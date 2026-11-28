@@ -107,7 +107,7 @@ class Outcome extends Model
      */
     public function fits(?Deal $for): bool
     {
-        $garage = $for instanceof Deal && $for->isGarageUs();
+        $garage = $for instanceof Deal && $for->isGarageUs() && ! $for->namesBuyer();
         $keeps = $for instanceof Deal && $for->isGarage();
         $picks = $for instanceof Deal && $for->buyerPicksUp();
         // Ветка «перевод поставщику»: за ТС заплатили нам — Р.О.С. или ПРАЙМ (18.10.2026: у ПРАЙМ Альфы шага перевода не было,

@@ -14,7 +14,7 @@
     $buyer = $contract->buyer;
     // Параллельная (07.11.2026) — тоже живая: её покупателя смотрят и заполняют за менеджера так же.
     // Покупатель с гаражом (24.11.2026) — его клиента выбираем и заводим за него так же, как покупателя менеджера.
-    $live = $deal->holderEditable() && ! $deal->isDirect() && ($manager?->isManager() || $deal->forGarageBuyer());
+    $live = $deal->holderEditable() && ! $deal->isDirect() && ($manager?->isManager() || $deal->forGarageBuyer() || $deal->ownSale());
     $isManager = $buyer && $buyer->id === $deal->buyer_id;
     $ready = $buyer?->party?->readyAsBuyer();
     $gap = $buyer?->party?->gapWord();
@@ -74,7 +74,8 @@
 {{-- Гаражная Совкомбанка (`namesBuyer`) — покупателя называет менеджер, сменить его можно (22.11.2026); прочая гаражная — нет. --}}
 @if ($canChange)
     @php
-        $rows = \App\Support\People::contractBuyers($manager, $manager->name, 'на себя, нужен паспорт', 'на себя, данные есть');
+        // «Под себя» (`Deal::ownSale`) — менеджера нет: только «+ Новый покупатель».
+        $rows = $manager ? \App\Support\People::contractBuyers($manager, $manager->name, 'на себя, нужен паспорт', 'на себя, данные есть') : collect();
     @endphp
     <form method="post" action="/work/deals/{{ $deal->id }}/contract" class="contents">
         @csrf @method('put')

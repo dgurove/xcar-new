@@ -65,6 +65,7 @@ use App\Offers\Console\SellFromStatementCommand;
 use App\Offers\Console\NoPayoutsCommand;
 use App\Offers\Console\CommissionOwnersCommand;
 use App\Offers\Console\CommissionOwnersTidyCommand;
+use App\Offers\Console\GarageCommissionCommand;
 use App\Offers\Console\ManagerDoneCommand;
 use App\Garage\Console\HolderSaleCommand;
 use App\Offers\Console\OwnerPassportsCommand;
@@ -149,6 +150,7 @@ return Application::configure(basePath: dirname(__DIR__))
         DealReconcileCommand::class,
         CommissionOwnersCommand::class,
         CommissionOwnersTidyCommand::class,
+        GarageCommissionCommand::class,
         ManagerDoneCommand::class,
         HolderSaleCommand::class,
         OwnerPassportsCommand::class,

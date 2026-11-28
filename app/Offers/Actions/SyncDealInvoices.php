@@ -83,7 +83,7 @@ final class SyncDealInvoices
         }
         // Платят поставщику сами по его счёту («Поставщику», ДКП, и гаражная «платит менеджер», 19.11.2026) — ход менеджера, как
         // при входе в шаг (`EnterStage`): наш счёт подбора (или его отсутствие) оплату страховой не держит.
-        $who = $deal->managerGap() || $deal->paysSupplierOn($position->stage) ? WaitsFor::Manager : WaitsFor::Us;
+        $who = ($deal->managerGap() && ! $deal->ownSale()) || $deal->paysSupplierOn($position->stage) ? WaitsFor::Manager : WaitsFor::Us;
         if ($position->waits_for !== $who) {
             // Ход менеджера («Укажите покупателя» после «Продаю») — часы оплаты (`Deal::payDue`), наш — без часов.
             $due = $who === WaitsFor::Manager && in_array($deal->invoiceGap(), ['buyer', 'passport'], true) ? $deal->payDue() : null;
@@ -175,7 +175,7 @@ final class SyncDealInvoices
             return $price && ($deal->payer_party_id || $deal->contract?->buyer_user_id) ? ['party' => $deal->payerParty(sale: true), 'vat' => DealContract::for($deal)->vatRate(),
                 'lines' => [['title' => $deal->offer->invoiceTitle(), 'qty' => 1, 'unit' => 'pc', 'price' => (float) $price, 'kind' => ChargeKind::Sale->value]]] : null;
         }
-        if (! $deal->isPrime() || $deal->cost === null || ! $deal->buyer) {
+        if (! $deal->isPrime() || $deal->cost === null || (! $deal->buyer && ! $deal->ownSale())) {
             return null;
         }
         $car = $deal->offer->invoiceTitle();

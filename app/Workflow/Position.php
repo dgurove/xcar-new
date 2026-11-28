@@ -361,6 +361,13 @@ class Position extends Model
             return $todo('gap:paid-'.$gap, 'Деньги пришли: '.$what, 1, $at, ['label' => $label, 'href' => $href]);
         }
 
+        // «Под себя» по комиссии (28.11.2026, `Deal::ownSale`): не продана — дела нет, машина в гараже; продали — покупатель
+        // за нами («Указать покупателя»), дальше счёт и договор как у ПРАЙМ.
+        if (! $ask && $this->awaitsInvoice() && $this->deal?->ownSale() && in_array($own = $this->deal->invoiceGap(), ['price', 'buyer', 'passport', 'unread', 'files'], true)) {
+            return $own === 'price' ? null : $todo('gap:own-buyer', 'Указать покупателя', 2,
+                button: ['label' => 'Указать покупателя', 'href' => '/offers/'.$offer->number.'?buyer=1#invoice-buyer']);
+        }
+
         if (! $ask && ! $garageUnpriced && $this->awaitsInvoice()) {
             $gap = $this->gap();
             $action = self::gapAction($gap, $this->deal);
@@ -546,6 +553,8 @@ class Position extends Model
             $gap === 'buyer' => 'нужен покупатель',
             $gap === 'passport' => 'не хватает данных покупателя',
             $gap === 'unread' => 'данные не распознались',
+            // «Под себя» — менеджера нет: ждём покупателя (оплату, подписанный договор).
+            $this->waitsFor() === WaitsFor::Manager && $deal?->ownSale() => $this->stage->isPayStep() ? 'ждём оплату покупателя' : 'ждём покупателя',
             $this->waitsFor() === WaitsFor::Manager => 'ждём менеджера',
             default => null,
         };
@@ -609,6 +618,10 @@ class Position extends Model
         }
         // Через связь: списки, где часы стоят в каждой строке, грузят её разом (`with('deal')`).
         $gap = $this->deal?->invoiceGap();
+        // «Под себя» (`Deal::ownSale`): покупателя называем мы — «Указать покупателя», а не «Выставить счёт» руками.
+        if ($this->deal?->ownSale() && in_array($gap, ['buyer', 'passport', 'unread', 'files'], true)) {
+            return 'own-buyer';
+        }
 
         return in_array($gap, ['share', 'commission', 'ros_requisites', 'send', 'unread'], true) ? $gap : 'invoice';
     }
@@ -623,6 +636,7 @@ class Position extends Model
         $money = Surface::Crm->url('/offers/'.$deal->offer->number.'#money');
 
         return match ($gap) {
+            'own-buyer' => ['title' => 'Указать покупателя', 'button' => 'Указать покупателя', 'url' => Surface::Crm->url('/offers/'.$deal->offer->number.'?buyer=1#invoice-buyer')],
             'share' => ['title' => 'Вписать услуги подбора', 'button' => 'Вписать услуги подбора', 'url' => $money],
             'commission' => ['title' => 'Назначить вознаграждение', 'button' => 'Назначить вознаграждение', 'url' => $money],
             // Паспорт приложен, а нужного счёту в нём не распознали (18.11.2026) — вписать по скану, шторка данных со сканом.
@@ -631,6 +645,10 @@ class Position extends Model
             // подбора или счёт за ТС (`Billing\PayOffer`, 17.11.2026, владелец: «кажется, что это счёт на машину»).
             'send' => (function () use ($deal, $money) {
                 $linked = \App\Billing\PayOffer::unsent($deal)->contains(fn ($i) => \App\Billing\PayOffer::linked($i));
+
+                if ($deal->ownSale()) {
+                    return ['title' => 'Выставить счёт покупателю', 'button' => 'Выставить счёт', 'url' => $money];
+                }
 
                 return $linked ? ['title' => 'Отправить менеджеру ссылку на оплату', 'button' => 'Отправить ссылку', 'url' => $money]
                     : ['title' => 'Отправить счёт менеджеру', 'button' => 'Отправить счёт', 'url' => $money];

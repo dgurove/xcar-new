@@ -62,7 +62,7 @@ final class SaveDealContract
                     'manager_id' => $deal->buyer_id, 'approved_at' => now(), 'approved_by' => $by->id, 'access' => []]);
                 $contract->buyer_user_id = $buyer->id;
             } elseif (($data['buyer_id'] ?? null) === 'draft') {
-                $contract->buyer_user_id = $this->fromDraft($contract, $data['buyer'] ?? [])->id;
+                $contract->buyer_user_id = $this->fromDraft($contract, $data['buyer'] ?? [], $by)->id;
                 $contract->draft_party_id = null;
             } elseif (($data['buyer_id'] ?? null) === 'me') {
                 // Покупатель — сам менеджер: он же и платит по счёту ПРАЙМ.
@@ -157,7 +157,7 @@ final class SaveDealContract
      * Новый покупатель из черновика плитки (21.11.2026, `Cabinet\DealController::buyerNew`): данные сохранили — только теперь он
      * встаёт в «Покупатели» менеджера, с контрагентом черновика (там уже скан паспорта). Имя — из ФИО или названия формы.
      */
-    private function fromDraft(DealContract $contract, array $buyer): User
+    private function fromDraft(DealContract $contract, array $buyer, User $by): User
     {
         $party = $contract->draftParty;
         if (! $party || User::where('party_id', $party->id)->exists()) {
@@ -167,7 +167,8 @@ final class SaveDealContract
         // Реквизиты в карточке организации файлами (27.11.2026) — названия ещё нет: «Новый покупатель», имя встанет, когда внесём данные.
         $name = $name !== '' ? $name : AddPerson::UNNAMED;
         [$first, $last] = ($buyer['kind'] ?? null) === 'company' ? [$name, ''] : (SaveBuyerData::nameParts($name) ?? [$name, '']);
-        $manager = $contract->deal->buyer;
+        // «Под себя» (`Deal::ownSale`) — менеджера нет: покупатель — того сотрудника, кто его завёл.
+        $manager = $contract->deal->buyer ?? $by;
         [$user] = app(AddPerson::class)(fn () => app(IssueInvite::class)->buyer($manager),
             ['first_name' => mb_substr($first, 0, 60), 'last_name' => mb_substr($last, 0, 60)], contact: true);
         $user->update(['party_id' => $party->id]);

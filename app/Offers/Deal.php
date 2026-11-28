@@ -317,8 +317,12 @@ class Deal extends Model implements HasMedia
      */
     public function payerUser(bool $sale = false): ?User
     {
-        if ($this->payer_party_id || ! $this->buyer) {
+        if ($this->payer_party_id) {
             return null;
+        }
+        // «Под себя» (`ownSale`) — менеджера нет: платит покупатель по договору.
+        if (! $this->buyer) {
+            return $sale && $this->ownSale() ? $this->contract?->buyer : null;
         }
         $contract = $this->contract;
 
@@ -1033,8 +1037,15 @@ class Deal extends Model implements HasMedia
 
     public function namesBuyer(): bool
     {
-        // «Взяли под себя» (платим мы, менеджера нет) — не она: там машину оплачиваем и оформляем на ПРАЙМ сами.
-        return $this->garage_payer === GaragePayer::Manager && $this->isCommission();
+        // «Платим мы» у комиссионного поставщика — тоже она (28.11.2026, владелец по BMW 120742/2026: «оплата поставщику только
+        // после оплаты покупателя»; было: «Взяли под себя» сразу платили поставщику, а счёта покупателю не было вовсе).
+        return in_array($this->garage_payer, [GaragePayer::Manager, GaragePayer::Us], true) && $this->isCommission();
+    }
+
+    /** Гаражная по комиссии без менеджера («под себя»): продаём сами — покупателя, счёт и договор ведёт сотрудник, ход наш. */
+    public function ownSale(): bool
+    {
+        return $this->buyer_id === null && $this->namesBuyer();
     }
 
     /** Договор собираем мы: ДКП собственника или ПРАЙМ (в том числе с менеджером гаражной); «страховой» — нет. */
@@ -1500,6 +1511,9 @@ class Deal extends Model implements HasMedia
         $sale ??= $this->amount;
         if (! $this->namesBuyer() || $sale === null || $this->cost === null) {
             return null;
+        }
+        if ($this->ownSale()) {
+            return 0;
         }
 
         return self::commissionFrom($sale - (int) $this->cost, $this->managerGarageCosts(), $this->ourGarageShare());

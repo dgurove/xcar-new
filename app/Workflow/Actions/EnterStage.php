@@ -127,7 +127,8 @@ final class EnterStage
         // Шаг просит подписанный договор, а наш договор менеджеру ещё не отправлен (27.11.2026): ход наш, без часов и без просьбы —
         // её заведёт «Отправить менеджеру» (`Offers\PassTurnOnContract`).
         $noContract = $track === Track::Sale && ! $back && $deal !== null && $deal->awaitsOurContract($to);
-        $waits = $ours || $awaitsLetter || $carried || $noContract ? WaitsFor::Us : ($needsBuyer ? WaitsFor::Manager : null);
+        // «Под себя» (`Deal::ownSale`) — менеджера нет: покупателя и цену называем мы.
+        $waits = $ours || $awaitsLetter || $carried || $noContract || ($needsBuyer && $deal->ownSale()) ? WaitsFor::Us : ($needsBuyer ? WaitsFor::Manager : null);
         $deadline = match (true) {
             $awaitsLetter => Stage::letterDeadline($now),
             // Ход менеджера «Укажите покупателя / паспорт» — часы оплаты сразу (27.10.2026, владелец: «на оплату вне

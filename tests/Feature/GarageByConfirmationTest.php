@@ -230,9 +230,10 @@ class GarageByConfirmationTest extends TestCase
         $this->assertFalse($car->fresh()->costs()->where('kind', Cost::SUPPLIER)->exists());
         $this->assertSame(0, Invoice::where('deal_id', $deal->id)->where('direction', 'owed')->where('state', '!=', 'void')->count());
 
-        // «Взяли под себя» (платим мы, без менеджера) — не она: машину оплачиваем и оформляем сами, расчёт по машине свой.
+        // «Взяли под себя» (платим мы, без менеджера) у комиссионного — тоже она (28.11.2026): поставщику после оплаты покупателя.
         $ours = (new Deal(['garage_payer' => GaragePayer::Us]))->setRelation('offer', $offer->fresh());
-        $this->assertFalse($ours->namesBuyer());
+        $this->assertTrue($ours->namesBuyer());
+        $this->assertTrue($ours->ownSale());
     }
 
     /** Жать первые не тупиковые кнопки ветки, пока не выполнится условие. */

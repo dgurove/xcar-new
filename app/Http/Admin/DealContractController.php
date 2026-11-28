@@ -374,7 +374,7 @@ class DealContractController
      */
     public function buyerNew(Request $request, Deal $deal, \App\Offers\Actions\OpenBuyerDraft $open)
     {
-        abort_unless($request->user()->canEditDeals() && $deal->holderEditable() && $deal->buyer && ! $deal->isDirect(), 404);
+        abort_unless($request->user()->canEditDeals() && $deal->holderEditable() && ($deal->buyer || $deal->ownSale()) && ! $deal->isDirect(), 404);
         $kind = $request->validate(['kind' => ['required', 'in:person,ip,company']])['kind'];
         $open($deal, $kind);
 
