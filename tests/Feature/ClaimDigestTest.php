@@ -3,14 +3,17 @@
 namespace Tests\Feature;
 
 use App\Mail\Account;
+use App\Mail\AddressKind;
 use App\Mail\Events\MessageSent;
 use App\Mail\Jobs\SendMessage;
 use App\Mail\Message;
 use App\Mail\Scope;
 use App\Mail\SendState;
+use App\Mail\Signoff;
 use App\Offers\Interest;
 use App\Offers\InterestState;
 use App\Offers\Offer;
+use App\Support\Surface;
 use App\Users\Role;
 use App\Users\User;
 use App\Vendors\Actions\MailClaimDigest;
@@ -18,7 +21,7 @@ use App\Vendors\ClaimRequest;
 use App\Vendors\Vendor;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
@@ -96,10 +99,10 @@ class ClaimDigestTest extends TestCase
     {
         config(['xcar.telegram.token' => 'test-token']);
         $said = [];
-        \Illuminate\Support\Facades\Http::fake(function ($r) use (&$said) {
+        Http::fake(function ($r) use (&$said) {
             $said[] = $r['text'] ?? '';
 
-            return \Illuminate\Support\Facades\Http::response(['ok' => true, 'result' => ['message_id' => 1]]);
+            return Http::response(['ok' => true, 'result' => ['message_id' => 1]]);
         });
         $owner = User::create(['name' => 'Дмитрий Гуров', 'phone' => '79000000003', 'roles' => [Role::Admin, Role::Owner], 'approved_at' => now()]);
         $owner->forceFill(['telegram_chat_id' => 555])->save();
@@ -111,12 +114,14 @@ class ClaimDigestTest extends TestCase
         $message = Message::with('addresses')->findOrFail($request->message_id);
         $this->assertSame('Согласование реализации', $message->subject);
         $this->assertSame('deal@xcar.test', $message->from_email);
-        $this->assertEqualsCanonicalizing(['yu.sedova@ins.test', 'e.martynov@ins.test'], $message->addressesOfKind(\App\Mail\AddressKind::To)->pluck('email')->all());
-        $this->assertSame(['andrey@example.com'], $message->addressesOfKind(\App\Mail\AddressKind::Bcc)->pluck('email')->all());
-        $this->assertStringContainsString("Просим согласовать возможность реализации по убыткам:", $message->text_body);
+        $this->assertEqualsCanonicalizing(['yu.sedova@ins.test', 'e.martynov@ins.test'], $message->addressesOfKind(AddressKind::To)->pluck('email')->all());
+        $this->assertSame(['andrey@example.com'], $message->addressesOfKind(AddressKind::Bcc)->pluck('email')->all());
+        $this->assertStringContainsString('Просим согласовать возможность реализации по убыткам:', $message->text_body);
         $this->assertStringContainsString("AUT-26-555555\nAUT-26-555556", $message->text_body);
         $this->assertStringContainsString('Оперативную оплату и вывоз гарантируем после проверки VIN.', $message->text_body);
-        $this->assertStringEndsWith("С уважением,\nАндрей Кузнецов", trim($message->text_body));
+        $this->assertStringContainsString("С уважением,\nАндрей Кузнецов\nXCAR | Генеральный директор", $message->text_body, 'подпись — `Signoff`');
+        $this->assertSame(1, substr_count($message->text_body, 'С уважением'));
+        $this->assertStringContainsString('cid:'.Signoff::LOGO_CID, $message->html_body);
         $this->assertSame($this->vendor->id, $message->thread->vendor_id, 'ответ страховой — в ветке вендора');
 
         // Не ушло — снова в очередь, третья неудача — номера в Telegram и владельцу «не ушло».
@@ -124,9 +129,9 @@ class ClaimDigestTest extends TestCase
         $message->forceFill(['send_state' => SendState::Failed, 'send_attempts' => 1])->save();
         $this->assertSame(1, $digest->retry());
         $this->assertSame(SendState::Queued, $message->fresh()->send_state);
-        $message->refresh()->forceFill(["send_state" => SendState::Failed, "send_attempts" => 3])->save();
+        $message->refresh()->forceFill(['send_state' => SendState::Failed, 'send_attempts' => 3])->save();
         $this->assertSame(0, $digest->retry());
-        $this->assertTrue(collect($said)->contains(fn ($t) => str_contains($t, "письмо с номерами не ушло")), json_encode($said, JSON_UNESCAPED_UNICODE));
+        $this->assertTrue(collect($said)->contains(fn ($t) => str_contains($t, 'письмо с номерами не ушло')), json_encode($said, JSON_UNESCAPED_UNICODE));
         $digest->retry();
         $this->assertSame(1, collect($said)->filter(fn ($t) => str_contains($t, 'не ушло'))->count(), 'сказали один раз');
 
@@ -140,7 +145,7 @@ class ClaimDigestTest extends TestCase
     {
         $owner = User::create(['name' => 'Дмитрий Гуров', 'phone' => '79000000003', 'roles' => [Role::Admin, Role::Owner], 'approved_at' => now()]);
         $a = $this->pending('AUT-26-666666');
-        $this->actingAs($owner)->post(\App\Support\Surface::Crm->url('/settings/vendors/'.$this->vendor->id.'/requests'), ['offers' => [$a->id]])
+        $this->actingAs($owner)->post(Surface::Crm->url('/settings/vendors/'.$this->vendor->id.'/requests'), ['offers' => [$a->id]])
             ->assertSessionHas('toast', fn ($t) => str_contains($t, 'письмом Т-Страхование'));
         Queue::assertPushed(SendMessage::class, 1);
 

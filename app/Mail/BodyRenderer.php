@@ -457,7 +457,9 @@ final class BodyRenderer
         foreach ($message->attachments->whereNotNull('content_id') as $attachment) {
             $map['cid:'.$attachment->content_id] = "{$base}/attachments/{$attachment->id}";
         }
-        $html = $map ? strtr($html, $map) : $html;
+        // Логотип нашей подписи (`Signoff`) — у нашего письма вложения нет, картинка с сайта.
+        $map += ['cid:'.Signoff::LOGO_CID => '/images/xcar-mail.png'];
+        $html = strtr($html, $map);
 
         // Картинка на вложение, которого в письме нет (подпись, скопированная из старого письма, 17.11.2026), — не показать:
         // вместо неё торчали битый значок и «cid:image002.png@01DA79E9…». Долой.

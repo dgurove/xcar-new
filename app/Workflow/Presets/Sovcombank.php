@@ -2,6 +2,8 @@
 
 namespace App\Workflow\Presets;
 
+use App\Mail\Template;
+
 /**
  * Продажа у Совкомбанка: всё — про обязанность.
  *
@@ -33,8 +35,8 @@ final class Sovcombank extends Route
             'docs' => [
                 'name' => self::DOCS_LETTER,
                 'subject' => '{{ claim_ref }}',
-                'body' => "Здравствуйте!\n\nПо договору комиссии № {{ commission_no }} ({{ car }}, VIN {{ vin }}) оплачено {{ price }} {{ payment }}.\n\nДоговор купли-продажи и акт приёма-передачи во вложении.\n\nС уважением,\nАндрей Кузнецов",
-                'attach' => \App\Mail\Template::SALE_DOCS,
+                'body' => "Здравствуйте!\n\nПо договору комиссии № {{ commission_no }} ({{ car }}, VIN {{ vin }}) оплачено {{ price }} {{ payment }}.\n\nДоговор купли-продажи и акт приёма-передачи во вложении.",
+                'attach' => Template::SALE_DOCS,
             ],
         ];
     }

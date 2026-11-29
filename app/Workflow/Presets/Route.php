@@ -2,6 +2,7 @@
 
 namespace App\Workflow\Presets;
 
+use App\Offers\Originals;
 use App\Workflow\Outcome;
 
 /**
@@ -52,25 +53,25 @@ abstract class Route
                 'name' => 'Поставщику: уведомление о покупке',
                 // 08.10.2026 владелец: в теме только номер убытка, цена — закупочная с наценкой к оценочной.
                 'subject' => '{{ claim_ref }}',
-                'body' => "Здравствуйте!\n\nВыражаем интерес в покупке {{ car }}, VIN {{ vin }} ({{ claim_ref }}) за {{ floor }}\n\nС уважением,\nАндрей Кузнецов",
+                'body' => "Здравствуйте!\n\nВыражаем интерес в покупке {{ car }}, VIN {{ vin }} ({{ claim_ref }}) за {{ floor }}",
             ],
             'confirmed' => [
                 'name' => 'Поставщику: подтверждение покупки',
                 // 27.10.2026, владелец: после согласия менеджера отвечаем поставщику «актуально» — тем же видом, что «интерес».
                 'subject' => '{{ claim_ref }}',
-                'body' => "Здравствуйте!\n\nПодтверждаем актуальность: покупаем {{ car }}, VIN {{ vin }} ({{ claim_ref }}) за {{ floor }}\n\nС уважением,\nАндрей Кузнецов",
+                'body' => "Здравствуйте!\n\nПодтверждаем актуальность: покупаем {{ car }}, VIN {{ vin }} ({{ claim_ref }}) за {{ floor }}",
             ],
             'requisites' => [
                 // 03.11.2026, Альфа: «Просьба прислать реквизиты для выставления счёта» — ответом на это письмо. {{ buyer }} —
                 // покупатель по договору, а где платим мы (Р.О.С., ПРАЙМ, гараж) — наши реквизиты; скан паспорта — вложением.
                 'name' => 'Поставщику: реквизиты для счёта',
                 'subject' => '{{ claim_ref }}',
-                'body' => "Здравствуйте!\n\nРеквизиты для счёта на {{ car }}, VIN {{ vin }} ({{ claim_ref }}):\n\n{{ buyer }}\n\nС уважением,\nАндрей Кузнецов",
+                'body' => "Здравствуйте!\n\nРеквизиты для счёта на {{ car }}, VIN {{ vin }} ({{ claim_ref }}):\n\n{{ buyer }}",
             ],
             'payment' => [
                 'name' => 'Поставщику: документ об оплате',
                 'subject' => 'Оплата {{ car }}, {{ claim_ref }}',
-                'body' => "Здравствуйте!\n\nСчёт за {{ car }}, {{ claim_ref }}, оплачен на сумму {{ price }}.\nДокумент об оплате во вложении.{{ signing_note }} Просим подтвердить поступление средств.\n\nС уважением,\nАндрей Кузнецов",
+                'body' => "Здравствуйте!\n\nСчёт за {{ car }}, {{ claim_ref }}, оплачен на сумму {{ price }}.\nДокумент об оплате во вложении.{{ signing_note }} Просим подтвердить поступление средств.",
             ],
         ];
     }
@@ -274,9 +275,9 @@ abstract class Route
     protected static function originalsStage(string $block): array
     {
         return ['originals' => [
-            'name' => \App\Offers\Originals::STAGE, 'block' => $block, 'waits_for' => 'us', 'limit_minutes' => 14 * self::DAY,
+            'name' => Originals::STAGE, 'block' => $block, 'waits_for' => 'us', 'limit_minutes' => 14 * self::DAY,
             'ask_text' => 'Собираем сканы и оригиналы документов',
-            'exits' => [[\App\Offers\Originals::DONE, 'staff', 'closed_won']],
+            'exits' => [[Originals::DONE, 'staff', 'closed_won']],
         ]];
     }
 

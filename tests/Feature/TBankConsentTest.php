@@ -2,17 +2,31 @@
 
 namespace Tests\Feature;
 
+use App\Cars\OwnerContacts;
 use App\Chats\Message as ChatMessage;
+use App\Logistics\Actions\Backdate;
+use App\Logistics\Actions\OpenPickup;
+use App\Logistics\Point;
 use App\Mail\Extraction\Code;
+use App\Mail\Extraction\Templates\Template;
 use App\Mail\Extraction\Templates\Tinkoff;
 use App\Mail\Message;
+use App\Mail\Thread;
 use App\Notifications\Notify;
 use App\Offers\Actions\AcceptBid;
+use App\Offers\Actions\AnswerReprice;
+use App\Offers\Actions\ApplyReprice;
+use App\Offers\Actions\DetectReprice;
 use App\Offers\Actions\FillFromLetter;
 use App\Offers\Actions\PlaceBid;
+use App\Offers\Actions\UpdateOffer;
 use App\Offers\DealScheme;
+use App\Offers\Handover;
 use App\Offers\Offer;
 use App\Offers\OfferState;
+use App\Offers\RepriceAsk;
+use App\Offers\RepriceFlow;
+use App\Offers\SupplierLetterWait;
 use App\Users\Role;
 use App\Users\User;
 use App\Vendors\Vendor;
@@ -20,9 +34,12 @@ use App\Workflow\Actions\ApplyPreset;
 use App\Workflow\Actions\EnterStage;
 use App\Workflow\Actions\TakeExit;
 use App\Workflow\Actor;
+use App\Workflow\Outcome;
 use App\Workflow\Preset;
+use App\Workflow\Requirement;
 use App\Workflow\Stage;
 use App\Workflow\Track;
+use App\Workflow\WaitsFor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -47,7 +64,7 @@ class TBankConsentTest extends TestCase
     {
         $account = DB::table('mail_accounts')->where('slug', 'deal')->value('id') ?? DB::table('mail_accounts')->insertGetId(['slug' => 'deal', 'title' => 'deal', 'email' => 'deal@xcar.ru', 'scope' => 'offers',
             'imap_host' => 'x', 'imap_username' => 'x', 'imap_password' => 'x', 'smtp_host' => 'x', 'smtp_username' => 'x', 'smtp_password' => 'x']);
-        $thread = \App\Mail\Thread::create(['account_id' => $account, 'subject' => $offer->claim_ref, 'offer_id' => $offer->id, 'last_message_at' => now()]);
+        $thread = Thread::create(['account_id' => $account, 'subject' => $offer->claim_ref, 'offer_id' => $offer->id, 'last_message_at' => now()]);
 
         return Message::create(['account_id' => $account, 'thread_id' => $thread->id, 'direction' => 'in', 'from_email' => 'p.roevnev@tbank.ru', 'date_at' => now(),
             'subject' => $offer->claim_ref.' || 2019 Mercedes-Benz C-class (Р380КХ774 / '.$vin.') || Москва',
@@ -81,11 +98,11 @@ class TBankConsentTest extends TestCase
     public function test_supplier_agreed_saves_several_owner_contacts(): void
     {
         [$offer, $deal] = $this->accepted();
-        $exit = \App\Workflow\Outcome::where('label', 'Поставщик согласовал')->whereHas('from', fn ($s) => $s->where('workflow_id', $offer->vendor->workflow(Track::Sale)->id))->firstOrFail();
+        $exit = Outcome::where('label', 'Поставщик согласовал')->whereHas('from', fn ($s) => $s->where('workflow_id', $offer->vendor->workflow(Track::Sale)->id))->firstOrFail();
         app(EnterStage::class)($offer, $exit->from);
         // Контакты из письма у машины есть, но менеджеру до «Поставщик согласовал» — ни в получении, ни в чате.
-        app(\App\Offers\Actions\UpdateOffer::class)($offer, \App\Cars\OwnerContacts::fields([['name' => 'Из Письма Человек', 'phone' => '+79001112233']]), null, ['why' => 'письмо']);
-        $handover = \App\Offers\Handover::for($deal->fresh());
+        app(UpdateOffer::class)($offer, OwnerContacts::fields([['name' => 'Из Письма Человек', 'phone' => '+79001112233']]), null, ['why' => 'письмо']);
+        $handover = Handover::for($deal->fresh());
         $this->assertNull($handover->name);
         $this->assertNull($handover->phone);
         $this->assertSame([], $handover->contacts);
@@ -101,7 +118,7 @@ class TBankConsentTest extends TestCase
         $this->assertSame('+7 967 124-01-10', $offer->insured_phone2);
         $this->assertCount(2, $offer->insured_contacts);
         $this->assertCount(2, $offer->position(Track::Sale)->payload['contacts']);
-        $this->assertSame(['Нужина Елена Александровна', 'Нужин Владислав Николаевич'], array_column(\App\Offers\Handover::for($deal->fresh())->contacts, 'name'));
+        $this->assertSame(['Нужина Елена Александровна', 'Нужин Владислав Николаевич'], array_column(Handover::for($deal->fresh())->contacts, 'name'));
         // В чат сделки менеджеру — делом шага и строками контактов с адресом.
         $text = (string) ChatMessage::whereNotNull('requirement_id')->latest('id')->value('text');
         $this->assertStringContainsString('Нужина Елена Александровна +7 906 041-41-67', $text);
@@ -113,9 +130,9 @@ class TBankConsentTest extends TestCase
         $car = $offer->fresh()->car;
         $car->update(['insured_phone' => '+7 900 555-66-77']);
         $this->assertSame([['name' => 'Нужина Елена Александровна', 'phone' => '+7 900 555-66-77'], ['name' => 'Нужин Владислав Николаевич', 'phone' => '+7 967 124-01-10']],
-            \App\Cars\OwnerContacts::listed($car->fresh()));
+            OwnerContacts::listed($car->fresh()));
         // Очистили список — владельца нет и в прежних полях.
-        $car->update(\App\Cars\OwnerContacts::fields([]));
+        $car->update(OwnerContacts::fields([]));
         $this->assertSame([null, null, null], [$car->fresh()->insured_name, $car->fresh()->insured_phone, $car->fresh()->insured_phone2]);
     }
 
@@ -128,17 +145,17 @@ class TBankConsentTest extends TestCase
         [$offer, $deal] = $this->accepted();
         $contact = Stage::where('workflow_id', $offer->vendor->workflow(Track::Sale)->id)->where('name', 'Связаться с владельцем')->firstOrFail();
         app(EnterStage::class)($offer, $contact);
-        $transport = app(\App\Logistics\Actions\OpenPickup::class)($offer->fresh(), $this->admin, \App\Logistics\Point::Keeper);
+        $transport = app(OpenPickup::class)($offer->fresh(), $this->admin, Point::Keeper);
         $position = $offer->fresh()->position(Track::Sale);
         $this->assertSame('Связаться с владельцем', $position->stage->name);
-        $this->assertSame(\App\Workflow\WaitsFor::Us, $position->waits_for);
+        $this->assertSame(WaitsFor::Us, $position->waits_for);
         $this->assertNull($position->deadline_at);
         $this->assertTrue($position->carried());
 
-        app(\App\Logistics\Actions\Backdate::class)($transport->fresh(), ['picked_at' => now()->toDateTimeString(), 'destination' => 'keeper'], $this->admin);
+        app(Backdate::class)($transport->fresh(), ['picked_at' => now()->toDateTimeString(), 'destination' => 'keeper'], $this->admin);
         $position = $offer->fresh()->position(Track::Sale);
         $this->assertSame('Подписанный договор', $position->stage->name);
-        $this->assertFalse(\App\Workflow\Requirement::where('deal_id', $deal->id)->whereNull('done_at')
+        $this->assertFalse(Requirement::where('deal_id', $deal->id)->whereNull('done_at')
             ->whereHas('stage', fn ($q) => $q->whereIn('name', ['Связаться с владельцем', 'Забрать автомобиль']))->exists());
     }
 
@@ -147,9 +164,9 @@ class TBankConsentTest extends TestCase
         [$offer, $deal] = $this->accepted();
         // Письмо Т-Страхования уже есть — ход наш, но менеджера спрашивает сотрудник кнопкой, как у Альфы.
         $this->assertSame('Ждём письмо поставщика', $offer->stage()->name);
-        $this->assertSame(\App\Workflow\WaitsFor::Us, $offer->position(Track::Sale)->waits_for);
+        $this->assertSame(WaitsFor::Us, $offer->position(Track::Sale)->waits_for);
         $this->assertFalse(ChatMessage::whereNotNull('requirement_id')->exists(), 'само менеджера не спрашиваем');
-        app(TakeExit::class)($offer, $offer->stage()->exitsFor(Actor::Staff, $deal)->firstWhere('label', \App\Offers\SupplierLetterWait::EXIT), Actor::Staff, $this->admin);
+        app(TakeExit::class)($offer, $offer->stage()->exitsFor(Actor::Staff, $deal)->firstWhere('label', SupplierLetterWait::EXIT), Actor::Staff, $this->admin);
         $offer = $offer->fresh();
         $stage = $offer->stage();
         $this->assertSame('Согласие менеджера', $stage->name);
@@ -165,7 +182,7 @@ class TBankConsentTest extends TestCase
         $this->assertSame('Письмо о покупке', $position->stage->name);
         $this->assertSame('unsent', $position->letterStatus());
         // Как пишет начальник: машина, VIN, номер и закупочная (после переоценки, если «Цена за Лот» была другой).
-        $this->assertSame("Здравствуйте!\n\nВыражаем готовность к покупке {{ car }}, VIN {{ vin }} ({{ claim_ref }}) за {{ floor }}\nПросим прислать контакты и данные для организации сделки.\n\nС уважением,\nАндрей Кузнецов", $position->stage->template->body);
+        $this->assertSame("Здравствуйте!\n\nВыражаем готовность к покупке {{ car }}, VIN {{ vin }} ({{ claim_ref }}) за {{ floor }}\nПросим прислать контакты и данные для организации сделки.", $position->stage->template->body);
     }
 
     public function test_without_supplier_letter_manager_is_not_asked_until_it_arrives_with_vin(): void
@@ -174,19 +191,19 @@ class TBankConsentTest extends TestCase
         $this->assertSame('Ждём письмо поставщика', $offer->stage()->name);
         $this->assertFalse(ChatMessage::whereNotNull('requirement_id')->exists(), 'без письма менеджера не спрашиваем');
 
-        $this->assertNotSame(\App\Workflow\WaitsFor::Us, $offer->position(Track::Sale)->waits_for);
+        $this->assertNotSame(WaitsFor::Us, $offer->position(Track::Sale)->waits_for);
 
         // Пришло письмо (как в `OnMessage`): VIN — в машину, ход — наш; сам шаг не уходит.
         $message = $this->tbankLetter($offer);
         app(FillFromLetter::class)($offer->fresh(), $message, read: false);
-        $this->assertTrue(\App\Offers\SupplierLetterWait::mark($offer->fresh()));
+        $this->assertTrue(SupplierLetterWait::mark($offer->fresh()));
         $this->assertSame('Ждём письмо поставщика', $offer->fresh()->stage()->name);
-        $this->assertSame(\App\Workflow\WaitsFor::Us, $offer->fresh()->position(Track::Sale)->waits_for);
+        $this->assertSame(WaitsFor::Us, $offer->fresh()->position(Track::Sale)->waits_for);
         $this->assertFalse(ChatMessage::whereNotNull('requirement_id')->exists());
 
         // «Спросить менеджера» — вопрос с VIN из письма.
         $o = $offer->fresh();
-        app(TakeExit::class)($o, $o->stage()->exitsFor(Actor::Staff, $deal)->firstWhere('label', \App\Offers\SupplierLetterWait::EXIT), Actor::Staff, $this->admin);
+        app(TakeExit::class)($o, $o->stage()->exitsFor(Actor::Staff, $deal)->firstWhere('label', SupplierLetterWait::EXIT), Actor::Staff, $this->admin);
         $this->assertSame('Согласие менеджера', $offer->fresh()->stage()->name);
         $this->assertStringContainsString('VIN WDD2050402R514538', ChatMessage::whereNotNull('requirement_id')->latest('id')->firstOrFail()->text);
     }
@@ -196,30 +213,30 @@ class TBankConsentTest extends TestCase
         [$offer, $deal] = $this->accepted();
         $message = Message::latest('id')->firstOrFail();
         // «Цена за Лот» 833 000 при закупочной 500 000 — переоценка на решение, сама цена не меняется.
-        $this->assertSame(833000, \App\Mail\Extraction\Templates\Template::lotPrice($message->ownText()));
-        $reprice = app(\App\Offers\Actions\DetectReprice::class)($offer->fresh(), $message);
+        $this->assertSame(833000, Template::lotPrice($message->ownText()));
+        $reprice = app(DetectReprice::class)($offer->fresh(), $message);
         $this->assertSame([500000, 833000], [$reprice->from_price, $reprice->to_price]);
         $this->assertSame(500000, $offer->fresh()->floor_price);
         // В сделке — шаг «Переоценка» без «Ответа поставщику»: ответом будет наше «Письмо о покупке».
-        $flow = \App\Offers\RepriceFlow::for($offer->fresh());
+        $flow = RepriceFlow::for($offer->fresh());
         $this->assertNotNull($flow);
         $this->assertNull($flow->answer());
 
         // «Спросить» менеджера по сделке → он назвал цену → приняли: это и есть «Беру в работу».
-        app(\App\Offers\Actions\ApplyReprice::class)($reprice->fresh(), $this->admin, 833000, [], \App\Offers\Actions\ApplyReprice::ASK);
-        $ask = \App\Offers\RepriceAsk::where('deal_id', $deal->id)->latest('id')->firstOrFail();
-        app(\App\Offers\Actions\AnswerReprice::class)->offer($ask, 900000, $this->manager, lowOk: true);
-        app(\App\Offers\Actions\AnswerReprice::class)->accept($ask->fresh(), $this->admin);
+        app(ApplyReprice::class)($reprice->fresh(), $this->admin, 833000, [], ApplyReprice::ASK);
+        $ask = RepriceAsk::where('deal_id', $deal->id)->latest('id')->firstOrFail();
+        app(AnswerReprice::class)->offer($ask, 900000, $this->manager, lowOk: true);
+        app(AnswerReprice::class)->accept($ask->fresh(), $this->admin);
         $this->assertSame('Письмо о покупке', $offer->fresh()->stage()->name);
         $this->assertSame(833000, $deal->fresh()->cost);
         $this->assertFalse(ChatMessage::where('text', 'like', Notify::CONSENT_ASK.'%')->exists(), 'второго вопроса «берём в работу?» нет');
-        $this->assertNull(\App\Offers\RepriceFlow::for($offer->fresh()));
+        $this->assertNull(RepriceFlow::for($offer->fresh()));
     }
 
     public function test_changed_mind_leads_back_to_bidding(): void
     {
         [$offer, $deal] = $this->accepted();
-        app(TakeExit::class)($offer, $offer->stage()->exitsFor(Actor::Staff, $deal)->firstWhere('label', \App\Offers\SupplierLetterWait::EXIT), Actor::Staff, $this->admin);
+        app(TakeExit::class)($offer, $offer->stage()->exitsFor(Actor::Staff, $deal)->firstWhere('label', SupplierLetterWait::EXIT), Actor::Staff, $this->admin);
         $offer = $offer->fresh();
         $exits = $offer->stage()->exitsFor(Actor::Manager, $deal);
         $this->assertSame(['Беру в работу', 'Отказываюсь'], $exits->pluck('label')->all());

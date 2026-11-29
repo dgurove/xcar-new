@@ -55,6 +55,10 @@ final class Sender
         }
         if ($message->html_body) {
             $email->html($message->html_body);
+            // Логотип подписи (`Signoff`) — частью письма по Content-ID, строки вложения у письма нет: скрепки не будет.
+            if (str_contains($message->html_body, 'cid:'.Signoff::LOGO_CID) && ! $message->attachments->contains('content_id', Signoff::LOGO_CID)) {
+                $email->addPart((new DataPart((string) file_get_contents(public_path('images/xcar-mail.png')), 'xcar.png', 'image/png'))->asInline()->setContentId(Signoff::LOGO_CID));
+            }
         }
         $headers = $email->getHeaders();
         if ($message->message_id) {

@@ -149,7 +149,8 @@ class AlfaRequisitesTest extends TestCase
         $this->assertNotNull($deal->fresh()->buyer_asked_at);
         $this->assertSame('requisites-asked', $offer->fresh()->position(Track::Sale)->todo()['key']);
         DealTabs::forget();
-        $this->assertSame('ask', DealTabs::map()[$offer->id][0] ?? null);
+        // Спросили — ждём менеджера (27.11.2026: вкладка «Ждём менеджера», подгруппа «Ждём реквизиты»).
+        $this->assertSame('manager', DealTabs::map()[$offer->id][0] ?? null);
 
         // «Заполнить за менеджера» ведёт с `?buyer=1` — шторка выбора покупателя открыта сразу (06.11.2026: ссылка только
         // прокручивала к карточке).

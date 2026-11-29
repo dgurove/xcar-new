@@ -7,8 +7,12 @@ use App\Mail\Composer;
 use App\Mail\Events\MessageSent;
 use App\Mail\Message;
 use App\Mail\SendState;
+use App\Mail\Signoff;
 use App\Notifications\SentOnce;
 use App\Offers\Actions\SendClaimRequest;
+use App\Support\Plural;
+use App\Telegram\Bot;
+use App\Users\Role;
 use App\Users\User;
 use App\Vendors\ClaimRequest;
 use App\Vendors\Vendor;
@@ -94,7 +98,7 @@ final class MailClaimDigest
     /**
      * Готовый запрос — письмом вендору «Согласование реализации» (14.11.2026, владелец: Андрею письмо приходило, а он его
      * Т-Страхованию не пересылал — «хочет, чтобы система их отправила»): с ящика CRM (`claim_digest.account`, deal@), кому и
-     * скрытая копия — из конфига, простым текстом, подпись — имя сотрудника `claim_digest.user`. Письмо встаёт в почту CRM,
+     * скрытая копия — из конфига, простым текстом, подпись — общая (`Mail\Signoff`). Письмо встаёт в почту CRM,
      * ответ страховой приходит в его ветку. Несколько запросов — одним письмом (догнать неотправленное, `claims:mail-requests`).
      * Ушло — владельцу в Telegram (`sent`), не ушло — повтор часами (`retry`), после третьей попытки — номера в Telegram.
      *
@@ -119,10 +123,10 @@ final class MailClaimDigest
             $message = $this->composer->create($account, [
                 'to' => implode(', ', $to), 'bcc' => implode(', ', (array) config('xcar.claim_digest.bcc')),
                 'subject' => (string) config('xcar.claim_digest.subject', 'Согласование реализации'),
-                'body' => self::body($refs, $signer?->name),
+                'body' => self::body($refs),
             ], null, $signer, dispatch: false);
             // Текстовая часть — те же строки как есть: разбор HTML терял пустые строки между абзацами или удваивал их.
-            $message->update(['text_body' => self::text($refs, $signer?->name)]);
+            $message->update(['text_body' => self::text($refs)."\n\n".Signoff::text($account, $signer)]);
             $message->thread?->update(['vendor_id' => $requests[0]->vendor_id]);
             ClaimRequest::whereIn('id', array_map(fn ($r) => $r->id, $requests))->update(['message_id' => $message->id]);
 
@@ -134,23 +138,20 @@ final class MailClaimDigest
     }
 
     /** Текст письма — как писал владелец Т-Страхованию сам: номера столбиком, без вёрстки. @return list<string> */
-    public static function lines(array $refs, ?string $signer): array
+    public static function lines(array $refs): array
     {
-        $lines = ['Добрый день!', '', 'Просим согласовать возможность реализации по убыткам:', '', ...$refs, '',
-            'Оперативную оплату и вывоз гарантируем после проверки VIN.', '', 'С уважением,'];
-        $signer && $lines[] = $signer;
-
-        return $lines;
+        return ['Добрый день!', '', 'Просим согласовать возможность реализации по убыткам:', '', ...$refs, '',
+            'Оперативную оплату и вывоз гарантируем после проверки VIN.'];
     }
 
-    public static function body(array $refs, ?string $signer): string
+    public static function body(array $refs): string
     {
-        return implode("<br>\n", array_map(fn ($l) => e($l), self::lines($refs, $signer)));
+        return implode("<br>\n", array_map(fn ($l) => e($l), self::lines($refs)));
     }
 
-    public static function text(array $refs, ?string $signer): string
+    public static function text(array $refs): string
     {
-        return implode("\n", self::lines($refs, $signer));
+        return implode("\n", self::lines($refs));
     }
 
     /** Письмо запроса ушло (`MessageSent`) — владельцу в Telegram. */
@@ -215,14 +216,14 @@ final class MailClaimDigest
     {
         $n = count($request->refs);
 
-        return $n.' '.\App\Support\Plural::of($n, ['номер', 'номера', 'номеров']);
+        return $n.' '.Plural::of($n, ['номер', 'номера', 'номеров']);
     }
 
     private function tellOwner(string $html): void
     {
-        foreach (User::withRole(\App\Users\Role::Owner)->whereNotNull('telegram_chat_id')->get() as $owner) {
+        foreach (User::withRole(Role::Owner)->whereNotNull('telegram_chat_id')->get() as $owner) {
             try {
-                app(\App\Telegram\Bot::class)->send((int) $owner->telegram_chat_id, $html);
+                app(Bot::class)->send((int) $owner->telegram_chat_id, $html);
             } catch (\Throwable $e) {
                 Log::warning('Номера «К запросу»: владельцу в Telegram не ушло: '.$e->getMessage());
             }

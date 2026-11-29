@@ -45,7 +45,7 @@ final class ExtraRequest
         $groups = [];
         foreach ($picked as $template) {
             $text = trim((string) preg_replace('/\s+/u', ' ', strtr((string) $template->body, ['{{ city }}' => (string) $city, '{{city}}' => (string) $city])));
-            $text = rtrim($text, " .,;");
+            $text = rtrim($text, ' .,;');
             if ($text === '') {
                 continue;
             }
@@ -101,13 +101,13 @@ final class ExtraRequest
         return $deal && $deal->isActive() && ! $deal->supplierPaid() && PaymentProofPdf::files($deal)->isEmpty() && ! $paying ? ' '.self::BEFORE_PAY : '';
     }
 
-    /** Текст письма: приветствие, просьба, подпись. Без галок — заготовка, которую дописывают руками. */
+    /** Текст письма: приветствие и просьба (подпись — `Mail\Signoff` при отправке). Без галок — заготовка, которую дописывают руками. */
     public static function text(Offer $offer, Collection $picked, ?string $city = null): string
     {
         $phrase = self::phrase($picked, $city);
         $ask = $phrase === '' ? 'Просьба ' : 'Просьба '.$phrase.self::tail($offer, $picked).'.';
 
-        return self::GREETING."\n\n".$ask."\n\n".Template::OFFERS_SIGN;
+        return self::GREETING."\n\n".$ask;
     }
 
     /**

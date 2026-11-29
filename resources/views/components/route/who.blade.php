@@ -25,7 +25,10 @@
     // Менеджер забирает сам, а контакта не видел — ход наш (25.11.2026, `ContactDue`): вместо «Ждём менеджера» — дело «Показать
     // контакты менеджеру» со шторкой (`x-deal.contact-shown`), кнопки за менеджера — под ним, как были.
     // `merged` — в шаге пути есть строка «что видит менеджер» (`x-deal.reply-review line`, 27.11.2026, вариант В2): контакт — в ней.
-    $contact = ! $merged && $side === 'manager' && $deal && auth()->user()?->canEditDeals() && \App\Offers\ContactDue::due($deal);
+    // В строке «что видит менеджер» ход тоже наш: «Наш ход», а не «Ждём менеджера» (30.11.2026, `ContactDueTest`).
+    $contactDue = $side === 'manager' && $deal && auth()->user()?->canEditDeals() && \App\Offers\ContactDue::due($deal);
+    $contact = ! $merged && $contactDue;
+    $manager = $merged && $contactDue ? null : $manager;
     // Менеджер забирает сам и уже видит контакт — строкой под ходом, над кнопками за него (25.11.2026): поправить и показать ещё.
     $contactSeen = ! $merged && ! $contact && $deal?->isActive() && $position->track === \App\Workflow\Track::Sale && auth()->user()?->canEditDeals()
         && $deal->buyerPicksUp() && ! $offer->pickedUp();
@@ -78,6 +81,7 @@
         (bool) $toSupplier => ['wallet', $toSupplier, $sinceHtml($since), $overdue, null],
         (bool) $debt => ['wallet', 'Менеджер должен '.$debt->amount(), e($debt->word()), $debt->late(), null],
         (bool) $asked => ['user', 'Ждём ответ менеджера', $sinceHtml($asked->created_at), $overdue, null],
+        $merged && $contactDue => ['timer', 'Наш ход', $sinceHtml($since), $overdue, null],
         $side === 'manager' => ['user', 'Ждём менеджера', $sinceHtml($since), $overdue, null],
         $side === 'us' => ['timer', 'Наш ход', $position->deadline_at ? ($overdue ? $late() : 'осталось '.$timer('until', $position->deadline_at)) : null, $overdue, null],
         default => ['clock', 'Ждём', $sinceHtml($since), $overdue, null],

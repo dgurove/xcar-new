@@ -2,10 +2,14 @@
 
 namespace App\Logistics;
 
+use App\Logistics\Events\TransportMoved;
+use App\Mail\Scope;
 use App\Mail\Template;
+use App\Notifications\DealEventNotice;
+use App\Notifications\Notify;
 use App\Offers\Deal;
 use App\Offers\Offer;
-use App\Users\User;
+use App\Support\Memo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -32,9 +36,9 @@ final class PickupLetters
     /** Шаблоны по умолчанию — заводятся миграцией, дальше правятся в настройках почты. */
     public const LETTERS = [
         'date' => ['name' => self::DATE, 'subject' => '{{ claim_ref }}', 'attach' => Template::PICKUP_DATE,
-            'body' => "Здравствуйте!\n\nВывоз {{ car }}, VIN {{ vin }} ({{ claim_ref }}): {{ pickup_at }}, {{ pickup_place }}.\nЗабирает {{ driver }}. Доверенность во вложении.\n\nС уважением,\nАндрей Кузнецов"],
+            'body' => "Здравствуйте!\n\nВывоз {{ car }}, VIN {{ vin }} ({{ claim_ref }}): {{ pickup_at }}, {{ pickup_place }}.\nЗабирает {{ driver }}. Доверенность во вложении."],
         'act' => ['name' => self::ACT, 'subject' => '{{ claim_ref }}', 'attach' => Template::PICKUP_ACT,
-            'body' => "Здравствуйте!\n\n{{ car }}, VIN {{ vin }} ({{ claim_ref }}) вывезено {{ picked_at }}. Акт приёма-передачи во вложении.\n\nС уважением,\nАндрей Кузнецов"],
+            'body' => "Здравствуйте!\n\n{{ car }}, VIN {{ vin }} ({{ claim_ref }}) вывезено {{ picked_at }}. Акт приёма-передачи во вложении."],
     ];
 
     /** Документ машины — акт или соглашение: прикладывается к письму о вывозе. */
@@ -44,10 +48,10 @@ final class PickupLetters
      * Дело одним условием над вывозом `pt` и машиной `po` (вендор с галкой). Миграция `pickup_letters` закрыла прошлое: дата — у
      * вывозов, чей день прошёл; акт — у забранных раньше недели.
      */
-    public const DUE_SQL = "exists (select 1 from offers po join vendors pv on pv.id = po.vendor_id and pv.pickup_letters
-        join transports pt on pt.car_id = po.car_id and pt.id = (".self::LATEST_SQL.")
+    public const DUE_SQL = 'exists (select 1 from offers po join vendors pv on pv.id = po.vendor_id and pv.pickup_letters
+        join transports pt on pt.car_id = po.car_id and pt.id = ('.self::LATEST_SQL.')
         where po.id = offer_positions.offer_id and ((pt.picked_at is not null and pt.supplier_act_at is null)
-            or (pt.picked_at is null and pt.pickup_at is not null and pt.supplier_told_for is distinct from pt.pickup_at)))";
+            or (pt.picked_at is null and pt.pickup_at is not null and pt.supplier_told_for is distinct from pt.pickup_at)))';
 
     /** Вывоз от владельца — последний живой вывоз продажи машины `pt` (как `Offer::pickupTask`): старые дел не дают. */
     public const LATEST_SQL = "select max(t2.id) from transports t2 where t2.car_id = pt.car_id and t2.origin = 'sale' and t2.kind = 'pickup' and t2.state <> 'cancelled'";
@@ -67,7 +71,7 @@ final class PickupLetters
             return null;
         }
         // По метке вложения, а не названию: его правят в настройках почты.
-        $template = Template::where('scope', \App\Mail\Scope::Offers)->where('attach', $kind === 'act' ? Template::PICKUP_ACT : Template::PICKUP_DATE)->orderBy('id')->value('id');
+        $template = Template::where('scope', Scope::Offers)->where('attach', $kind === 'act' ? Template::PICKUP_ACT : Template::PICKUP_DATE)->orderBy('id')->value('id');
 
         return [
             'kind' => $kind,
@@ -104,7 +108,7 @@ final class PickupLetters
             ->mapWithKeys(fn (Transport $t) => [(int) $t->offer_id => ['kind' => self::kindOf($t) ?? 'date',
                 'since' => $t->picked_at ?? $t->agreed_at ?? $t->updated_at]]);
 
-        return \App\Support\Memo::fresh() ? $load() : once($load);
+        return Memo::fresh() ? $load() : once($load);
     }
 
     /**
@@ -127,21 +131,21 @@ final class PickupLetters
             })
             ->pluck('pt.id')->map(fn ($id) => (int) $id)->unique()->values()->all();
 
-        return \App\Support\Memo::fresh() ? $load() : once($load);
+        return Memo::fresh() ? $load() : once($load);
     }
 
     /**
      * Ход вывоза (`TransportMoved`): назначили день («Созвонились», «Перенести») или забрали — дело письма появилось, админам
      * уведомление. Задним числом («Уже вывезли», `batch`) — без него.
      */
-    public static function moved(\App\Logistics\Events\TransportMoved $e): void
+    public static function moved(TransportMoved $e): void
     {
         if ($e->batch || ! in_array($e->step, ['agreed', 'picked'], true) || ! ($offer = $e->transport->saleOffer())) {
             return;
         }
         $offer->unsetRelation('pickupTask');
         if (($due = self::due($offer)) && $due['kind'] === ($e->step === 'picked' ? 'act' : 'date')) {
-            \App\Notifications\Notify::toDeals(\App\Notifications\DealEventNotice::pickupLetter($offer, $due['title'], $e->by));
+            Notify::toDeals(DealEventNotice::pickupLetter($offer, $due['title'], $e->by));
         }
     }
 

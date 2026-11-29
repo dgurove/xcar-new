@@ -5,6 +5,7 @@ namespace App\Offers;
 use App\Mail\Account;
 use App\Mail\Composer;
 use App\Mail\Message;
+use App\Mail\Parts;
 use App\Mail\SendState;
 use App\Mail\Thread;
 use App\Notifications\DealEventNotice;
@@ -18,6 +19,7 @@ use App\Workflow\Outcome;
 use App\Workflow\Stage;
 use App\Workflow\Track;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -92,7 +94,7 @@ final class PlannedLetters
                 throw ValidationException::withMessages(['body' => 'После согласия менеджера у этой сделки нет письма поставщику']);
             }
             // Вложения проверяем сейчас, а не через день у «Беру в работу»: файла нет — письмо не планируется.
-            $disk = \Illuminate\Support\Facades\Storage::disk(\App\Mail\Parts::CACHE_DISK);
+            $disk = Storage::disk(Parts::CACHE_DISK);
             foreach ((array) ($data['files'] ?? []) as $path) {
                 if (str_starts_with((string) $path, 'outbox/') && (! $disk->exists($path) || ! $disk->size($path))) {
                     throw ValidationException::withMessages(['files' => 'Файл «'.substr(basename((string) $path), 37).'» не загрузился, приложите его ещё раз']);
@@ -114,7 +116,7 @@ final class PlannedLetters
     /** Только поля формы, что нужны письму (`Composer::create`). */
     private static function form(array $data): array
     {
-        return array_intersect_key($data, array_flip(['to', 'cc', 'bcc', 'subject', 'body', 'files', 'inline', 'parent', 'thread', 'quote', 'forward', 'offer', 'template']));
+        return array_intersect_key($data, array_flip(['to', 'cc', 'bcc', 'subject', 'body', 'files', 'inline', 'parent', 'thread', 'quote', 'signature', 'forward', 'offer', 'template']));
     }
 
     /**

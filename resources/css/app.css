@@ -6001,6 +6001,11 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .compose-choice { @apply h-7 px-2.5; }
   .compose-choice-input { @apply h-7 w-36 rounded-full bg-surface-3 px-3 text-base outline-none placeholder:text-ink-dim focus:bg-surface-2; }
   .compose-requests-note { @apply text-sm text-ink-dim; }
+  /* Подпись (30.11.2026, `Signoff`) — галочкой под текстом и открыто под ней; снята — бледная. */
+  .compose-sign { @apply mt-3 flex flex-col gap-2 border-t border-line pt-3; }
+  .compose-sign-check { @apply gap-2 text-sm text-ink-muted; }
+  .compose-sign-body { @apply min-w-0 transition-opacity; }
+  .compose-sign:has(.compose-sign-check input:not(:checked)) .compose-sign-body { opacity: .35; }
   /* Исходное письмо — чипом под текстом; раскрытый встаёт во всю ширину, содержимое — под ним. */
   .compose-extras { @apply mt-3 flex flex-wrap items-start gap-1.5; }
   .compose-extras > details[open] { @apply basis-full; }

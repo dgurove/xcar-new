@@ -54,7 +54,8 @@
     @if ($accounts->count() > 1)
         <div class="compose-row">
             <span class="compose-label">От</span>
-            <select name="account" class="compose-from" aria-label="От кого">
+            <select name="account" class="compose-from" aria-label="От кого"
+                    onchange="this.closest('.compose').querySelectorAll('[data-sign-account]').forEach(s => s.hidden = s.dataset.signAccount !== this.value)">
                 @foreach ($accounts as $a)
                     {{-- Ящик другой стороны (у админа: storage@ в CRM, deal@ на парковке) — с её названием: письмо ляжет в её почту. --}}
                     <option value="{{ $a->slug }}" @selected(old('account', $account->slug) === $a->slug)>{{ $a->fromName() }} &lt;{{ $a->email }}&gt;@if ($a->scope !== $side), {{ $a->scope === \App\Mail\Scope::Park ? 'парковка' : 'CRM' }}@endif</option>
@@ -117,6 +118,15 @@
             </div>
         @endif
         <x-ui.editor name="body" :value="$defaults['body']" :focus="$parent && ($defaults['quote'] ?? null) === 'reply'" bare/>
+        {{-- Подпись — не в тексте, а под ним, как в почтовых клиентах (30.11.2026, владелец: «по умолчанию включена, галочкой,
+             а не дроп-дауном, и видна, пока пишешь»). Дописывает `Composer::create` (`Signoff`); подпись — ящика из «От». --}}
+        <div class="compose-sign">
+            <input type="hidden" name="signature" value="0">
+            <label class="check compose-sign-check"><input type="checkbox" name="signature" value="1" @checked(old('signature', '1') === '1')><span>Подпись</span></label>
+            @foreach ($accounts->count() > 1 ? $accounts : collect([$account]) as $a)
+                <div class="compose-sign-body" data-sign-account="{{ $a->slug }}" @if ($a->slug !== old('account', $account->slug)) hidden @endif>{!! \App\Mail\Signoff::html($a, auth()->user(), '/images/xcar-mail.png') !!}</div>
+            @endforeach
+        </div>
         {{-- Исходное письмо — чипом под текстом (04.11.2026): цитату при отправке приклеивает `Composer::create`, снятая галка —
              ответ без неё. «Из дела» снято (06.11.2026, владелец: «бесполезная херня»): файлы — скрепкой и «Документ из фото». --}}
         @if ($parent && ! empty($defaults['quote']))

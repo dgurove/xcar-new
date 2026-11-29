@@ -65,7 +65,8 @@ final class ParkLetter
 
             return null;
         }
-        $message = $this->composer->create($account, ['to' => $to, 'subject' => $subject, 'body' => $html, 'inline' => $inline], null, null);
+        // Пропуск — своя вёрстка с логотипом (`MailPass`), подписи (`Signoff`) не нужно.
+        $message = $this->composer->create($account, ['to' => $to, 'subject' => $subject, 'body' => $html, 'inline' => $inline, 'signature' => false], null, null);
         $message->thread->update(['vehicle_id' => $vehicle->id, 'buyer' => true]);
 
         return $message;

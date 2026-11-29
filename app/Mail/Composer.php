@@ -3,6 +3,8 @@
 namespace App\Mail;
 
 use App\Mail\Jobs\SendMessage;
+use App\Park\Request;
+use App\Park\RequestType;
 use App\Users\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -43,7 +45,7 @@ final class Composer
                 // получателей, потом письмо только для нас — акт о приёме должен уйти тем, кто был в заявке, а не в последнем»):
                 // страховая пишет по одной машине в разные ветки (ч.1, ч.3, «RE: … СРОЧНО»), и копия одной ветки их теряла.
                 if ($vehicleId = $parent->thread?->vehicle_id) {
-                    $intake = \App\Park\Request::where('vehicle_id', $vehicleId)->where('type', \App\Park\RequestType::Intake)->whereNotNull('letter_id')->orderBy('id')->value('letter_id');
+                    $intake = Request::where('vehicle_id', $vehicleId)->where('type', RequestType::Intake)->whereNotNull('letter_id')->orderBy('id')->value('letter_id');
                     $incoming = $intake && (int) $intake !== $parent->id ? $incoming->push((int) $intake) : $incoming;
                 }
                 $cc = [...$cc, ...Address::whereIn('message_id', $incoming)->whereIn('kind', [AddressKind::From, AddressKind::To, AddressKind::Cc])
@@ -60,7 +62,7 @@ final class Composer
             'to' => implode(', ', $to),
             'cc' => implode(', ', $cc),
             'subject' => $this->prefix(($forwarded ? Extraction\QuotationStripper::forwardedSubject($parent->text_body) : null) ?? $parent->subject, 'Re'),
-            'body' => $this->signature($account),
+            'body' => '',
             'quote' => 'reply',
         ];
     }
@@ -71,14 +73,14 @@ final class Composer
             'to' => '',
             'cc' => '',
             'subject' => $this->prefix($parent->subject, 'Fwd'),
-            'body' => $this->signature($parent->account->sender()),
+            'body' => '',
             'quote' => 'forward',
             'forward' => $parent->files()->pluck('id')->all(),
         ];
     }
 
     /**
-     * Письмо этапа ответом в переписку с вендором (05.10.2026): текст шаблона, подпись и цитата, тема «Re: …». Родитель —
+     * Письмо этапа ответом в переписку с вендором (05.10.2026): текст шаблона и цитата (подпись — при записи, `Signoff`), тема «Re: …». Родитель —
      * его последнее письмо, а пока он не писал — наше прошлое письмо по этой машине (`MailController::vendorLetter`): тогда
      * адресат — из шаблона, не мы сами. Ящик — тот, с которого отвечаем ($account уже `sender()`).
      */
@@ -99,7 +101,7 @@ final class Composer
             'to' => $to,
             'cc' => implode(', ', $cc),
             'subject' => $reply['subject'] ?: trim($rendered['subject']),
-            'body' => $this->text($rendered['body']).$this->signature($account),
+            'body' => $this->text($rendered['body']),
             'quote' => 'reply',
         ];
     }
@@ -108,7 +110,7 @@ final class Composer
     {
         $rendered = $template?->render($values) ?? ['subject' => '', 'body' => ''];
 
-        return ['to' => $values['to'] ?? '', 'cc' => $values['cc'] ?? '', 'subject' => $rendered['subject'], 'body' => $this->text($rendered['body']).$this->signature($account)];
+        return ['to' => $values['to'] ?? '', 'cc' => $values['cc'] ?? '', 'subject' => $rendered['subject'], 'body' => $this->text($rendered['body'])];
     }
 
     /** Текст шаблона без разметки — абзацами и строками (`Template::html`): редактор письма склеивал его в одну строку. */
@@ -130,13 +132,17 @@ final class Composer
     /**
      * inline — картинки в теле письма (QR пропуска): путь в outbox => Content-ID, на который ссылается `<img src="cid:…">`.
      *
-     * @param  array{to: string, cc?: string, bcc?: string, subject: string, body: string, quote?: string, files?: list<string>, forward?: list<int>, inline?: array<string, string>}  $data
+     * @param  array{to: string, cc?: string, bcc?: string, subject: string, body: string, quote?: string, signature?: bool|string, files?: list<string>, forward?: list<int>, inline?: array<string, string>}  $data
      */
     /** @param  bool  $dispatch  false — в очередь отправки письмо ставит вызвавший (`dispatch`), когда запишет его у себя */
     public function create(Account $account, array $data, ?Message $parent, ?User $by, ?Thread $thread = null, bool $dispatch = true): Message
     {
         $messageId = Str::uuid().'@'.(Str::after($account->email, '@') ?: 'xcar.ru');
         $html = trim((string) ($data['body'] ?? ''));
+        // Подпись — под текстом, над цитатой (30.11.2026, `Signoff`): в окне письма — галочкой, у писем от системы — всегда.
+        if (filter_var($data['signature'] ?? true, FILTER_VALIDATE_BOOL)) {
+            $html .= Signoff::html($account, $by);
+        }
         if ($parent && ! empty($data['quote'])) {
             $html = $this->withQuote($html, $parent, (string) $data['quote']);
         }
@@ -257,12 +263,6 @@ final class Composer
         }
 
         return preg_match('/^\s*'.$prefix.'\s*:/iu', $clean) ? $clean : "{$prefix}: {$clean}";
-    }
-
-    private function signature(Account $account): string
-    {
-        // Пустая строка над подписью — `<div><br></div>`: пустой `<p>` Trix выбрасывает, и курсор вставал в подпись.
-        return '<div><br></div>'.($account->signature ? '<div>'.$account->signature.'</div>' : '');
     }
 
     public function quote(Message $parent, string $title = 'Исходное письмо'): string

@@ -41,9 +41,6 @@
                 <x-ui.field name="smtp_password" label="Пароль" type="password" autocomplete="new-password" :placeholder="$new ? null : '••••••••'" class="sm:col-span-2"/>
             </div>
         </x-ui.card>
-        <x-ui.card title="Подпись">
-            <x-ui.editor name="signature" :value="$account->signature"/>
-        </x-ui.card>
         @if (!$new && ($folders ?? collect())->isNotEmpty())
             <x-ui.card title="Папки">
                 <div class="flex flex-col gap-2">

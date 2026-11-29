@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Billing\Actions\RecordPayment;
 use App\Billing\InvoiceState;
 use App\Billing\PaymentSource;
+use App\Cars\Brand;
+use App\Garage\GaragePayer;
 use App\Mail\Extraction\Code;
 use App\Mail\Extraction\Templates\Template;
 use App\Mail\Message;
@@ -23,12 +25,14 @@ use App\Offers\Actions\UpdateOffer;
 use App\Offers\BidState;
 use App\Offers\DealScheme;
 use App\Offers\DealState;
+use App\Offers\DealTabs;
 use App\Offers\Offer;
 use App\Offers\OfferState;
 use App\Offers\Pricing;
 use App\Offers\Reprice;
 use App\Offers\RepriceAsk;
 use App\Offers\RepriceFlow;
+use App\Support\Money;
 use App\Telegram\UpdateHandler;
 use App\Users\Role;
 use App\Users\User;
@@ -37,10 +41,12 @@ use App\Workflow\Actions\ApplyPreset;
 use App\Workflow\Actions\EnterStage;
 use App\Workflow\Actions\TakeExit;
 use App\Workflow\Actor;
+use App\Workflow\Position;
 use App\Workflow\Preset;
 use App\Workflow\Stage;
 use App\Workflow\Track;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
@@ -260,7 +266,7 @@ class RepriceTest extends TestCase
             && collect($n->toTelegram()['keyboard'][0])->pluck('text')->all() === ['Отказываюсь'] && $n->toTelegram()['button'] === 'Ввести цену');
         $this->assertSame('Назвать новую цену', $deal->fresh()->managerTask()['title']);
         $this->actingAs($this->roman)->get('http://xcar.localhost/deals/'.$deal->id)->assertOk()
-            ->assertSee('Новая цена подтверждения')->assertSee(\App\Support\Money::nums(594762), false)->assertSee(\App\Support\Money::nums(1150000), false);
+            ->assertSee('Новая цена подтверждения')->assertSee(Money::nums(594762), false)->assertSee(Money::nums(1150000), false);
 
         // Срок вышел — горит у нас.
         $this->travel(2)->days();
@@ -281,7 +287,7 @@ class RepriceTest extends TestCase
         $this->assertSame([594762, 1050000], [$deal->fresh()->cost, (int) $deal->fresh()->amount]);
         $position = $this->offer->fresh()->position();
         $this->assertSame('price-offer', $position->todo()['key']);
-        $this->assertTrue(\App\Workflow\Position::whereKey($position->id)->needsUs()->exists());
+        $this->assertTrue(Position::whereKey($position->id)->needsUs()->exists());
         $this->assertNotSame('Назвать новую цену', $deal->fresh()->managerTask()['title'] ?? null);
         Notification::assertSentTo($this->admin, RepriceAnsweredNotice::class, fn (RepriceAnsweredNotice $n) => $n->important() && str_contains($n->title(), 'предлагает'));
 
@@ -290,7 +296,7 @@ class RepriceTest extends TestCase
         $this->assertSame([RepriceAsk::COUNTERED, 1150000], [$ask->fresh()->state, $ask->fresh()->counter_price]);
         Notification::assertSentTo($this->roman, RepriceDecidedNotice::class, fn (RepriceDecidedNotice $n) => str_starts_with($n->title(), 'Контрпредложение'));
         $this->assertSame('Назвать новую цену', $deal->fresh()->managerTask()['title']);
-        $this->actingAs($this->roman)->get('http://xcar.localhost/deals/'.$deal->id)->assertSee('Контрпредложение')->assertSee(\App\Support\Money::nums(1150000), false);
+        $this->actingAs($this->roman)->get('http://xcar.localhost/deals/'.$deal->id)->assertSee('Контрпредложение')->assertSee(Money::nums(1150000), false);
         $this->actingAs($this->roman)->post('http://xcar.localhost/reprice-asks/'.$ask->id, ['do' => 'refuse'])->assertRedirect();
         $this->assertSame(RepriceAsk::OFFERED, $ask->fresh()->state);
 
@@ -299,7 +305,7 @@ class RepriceTest extends TestCase
         $deal = $deal->fresh();
         $this->assertSame([650000, 1100000, null], [$deal->cost, (int) $deal->amount, $deal->supplier_cost]);
         $this->assertSame(1100000, (int) $deal->bid->amount, 'подтверждение сделки — та же цена');
-        $this->actingAs($this->admin)->get('http://crm.xcar.localhost/offers/'.$this->offer->number)->assertOk()->assertSee(\App\Support\Money::rub(1100000), false);
+        $this->actingAs($this->admin)->get('http://crm.xcar.localhost/offers/'.$this->offer->number)->assertOk()->assertSee(Money::rub(1100000), false);
         $this->assertSame(InvoiceState::Void, $first->fresh()->state);
         $this->assertEqualsWithDelta(1100000 - 650000 - 20000, $deal->issuedInvoices()->where('state', InvoiceState::Issued)->sole()->total, 0.01);
         $this->assertSame(RepriceAsk::AGREED, $ask->fresh()->state);
@@ -319,27 +325,27 @@ class RepriceTest extends TestCase
         app(UpdateOffer::class)($this->offer->fresh(), ['floor_price' => 650000], $this->admin);
         app(ApplyReprice::class)($this->offer->fresh()->pendingReprice, $this->admin, 650000, [], 'ask');
         $this->assertTrue(RepriceAsk::sole()->isOpen());
-        $row = fn () => \App\Offers\DealTabs::rows(collect([$deal->fresh()->load('offer.positions.stage.block')]))->first();
+        $row = fn () => DealTabs::rows(collect([$deal->fresh()->load('offer.positions.stage.block')]))->first();
         $this->assertSame('manager', $row()['tab']);
 
-        $deal->forceFill(['garage_payer' => \App\Garage\GaragePayer::Manager])->save();
-        $this->assertNotNull(\App\Offers\RepriceFlow::for($this->offer->fresh()), 'у гаражной тот же шаг переоценки');
+        $deal->forceFill(['garage_payer' => GaragePayer::Manager])->save();
+        $this->assertNotNull(RepriceFlow::for($this->offer->fresh()), 'у гаражной тот же шаг переоценки');
         $this->assertSame('manager', $row()['tab']);
         $this->assertNotContains($row()['todo']['key'] ?? null, ['reply'], 'не «Прочитать ответ» — ждём менеджера');
-        $this->assertSame('reprice', \App\Offers\DealTabs::waits($deal->fresh()));
+        $this->assertSame('reprice', DealTabs::waits($deal->fresh()));
     }
 
     /** Гаражная — «Согласен» на новую закупочную, без цены подтверждения (17.11.2026, Audi RS 6 Сергея). */
     public function test_garage_question_is_agree_or_decline_without_price(): void
     {
         $deal = app(AcceptBid::class)(app(PlaceBid::class)($this->offer, $this->roman, 1050000), $this->admin, 20000, scheme: DealScheme::Insurer);
-        $deal->forceFill(['garage_payer' => \App\Garage\GaragePayer::Manager])->save();
+        $deal->forceFill(['garage_payer' => GaragePayer::Manager])->save();
         app(UpdateOffer::class)($this->offer->fresh(), ['floor_price' => 650000], $this->admin);
         app(ApplyReprice::class)($this->offer->fresh()->pendingReprice, $this->admin, 650000, [], 'ask');
         $ask = RepriceAsk::sole();
         $this->assertTrue($ask->agreesOnly());
         $this->assertSame('Ответить про новую закупочную', $deal->fresh()->managerTask()['title']);
-        $this->assertSame(['Согласен', 'Отказываюсь'], array_column(\App\Notifications\RepriceAskNotice::buttons($ask), 'text'));
+        $this->assertSame(['Согласен', 'Отказываюсь'], array_column(RepriceAskNotice::buttons($ask), 'text'));
 
         $card = $this->actingAs($this->roman)->get($deal->fresh()->href());
         $card->assertOk()->assertSee('Согласен на')->assertDontSee('Новая цена подтверждения');
@@ -347,7 +353,7 @@ class RepriceTest extends TestCase
         $this->actingAs($this->roman)->post('/reprice-asks/'.$ask->id, ['do' => 'agree_cost'])->assertRedirect();
         $this->assertSame(RepriceAsk::AGREED, $ask->fresh()->state);
         $this->assertSame(650000, $deal->fresh()->cost);
-        $this->assertNotSame('reprice', \App\Offers\DealTabs::rows(collect([$deal->fresh()->load('offer.positions.stage.block')]))->first()['tab']);
+        $this->assertNotSame('reprice', DealTabs::rows(collect([$deal->fresh()->load('offer.positions.stage.block')]))->first()['tab']);
     }
 
     public function test_admin_rejects_offered_price_or_enters_it_for_manager(): void
@@ -457,8 +463,8 @@ class RepriceTest extends TestCase
     public function test_declined_while_shown_to_all_keeps_intake_until_show_end(): void
     {
         // Готово к продаже: марка и кадр — иначе отказ увёл бы в черновики.
-        $this->offer->update(['brand_id' => \App\Cars\Brand::create(['slug' => 'bmw', 'name' => 'BMW'])->id]);
-        $this->offer->addMedia(\Illuminate\Http\UploadedFile::fake()->image('a.jpg', 800, 600))->toMediaCollection('photos');
+        $this->offer->update(['brand_id' => Brand::create(['slug' => 'bmw', 'name' => 'BMW'])->id]);
+        $this->offer->addMedia(UploadedFile::fake()->image('a.jpg', 800, 600))->toMediaCollection('photos');
         $deal = app(AcceptBid::class)(app(PlaceBid::class)($this->offer, $this->roman, 1050000), $this->admin, 20000, scheme: DealScheme::Insurer);
         app(UpdateOffer::class)($this->offer->fresh(), ['floor_price' => 650000], $this->admin);
         app(ApplyReprice::class)($this->offer->fresh()->pendingReprice, $this->admin, 650000, [], 'ask', publish: ['rules' => [], 'until' => now()->addDays(3)]);
@@ -570,7 +576,7 @@ class RepriceTest extends TestCase
         $this->assertStringContainsString('650 000', $flow->replyText());
         $position = $this->offer->fresh()->position(Track::Sale);
         $this->assertSame('Ответить поставщику про переоценку', $position->todo()['title'] ?? null);
-        $this->assertTrue(\App\Workflow\Position::whereKey($position->id)->needsUs()->exists());
+        $this->assertTrue(Position::whereKey($position->id)->needsUs()->exists());
 
         // Ответили письмом в ту же ветку — шаг ушёл.
         $sent = Message::create(['account_id' => $account, 'thread_id' => $letter->thread_id, 'direction' => 'out', 'from_email' => 'offer@xcar.ru', 'subject' => 'RE: 653253/2026']);
@@ -587,7 +593,7 @@ class RepriceTest extends TestCase
     public function test_garage_reprice_step_lasts_until_supplier_answered(): void
     {
         $deal = app(AcceptBid::class)(app(PlaceBid::class)($this->offer, $this->roman, 1050000), $this->admin, 20000, scheme: DealScheme::Insurer);
-        $deal->forceFill(['garage_payer' => \App\Garage\GaragePayer::Manager])->save();
+        $deal->forceFill(['garage_payer' => GaragePayer::Manager])->save();
         $this->offer->update(['claim_ref' => '653253/2026']);
         $account = DB::table('mail_accounts')->insertGetId(['slug' => 'offer', 'title' => 'offer', 'email' => 'offer@xcar.ru', 'scope' => 'offers',
             'imap_host' => 'x', 'imap_username' => 'x', 'imap_password' => 'x', 'smtp_host' => 'x', 'smtp_username' => 'x', 'smtp_password' => 'x']);
@@ -596,7 +602,7 @@ class RepriceTest extends TestCase
         $reprice = app(DetectReprice::class)($this->offer->fresh(), $letter);
         app(ApplyReprice::class)($reprice->fresh(), $this->admin, 650000, [], 'ask');
         $this->assertTrue(RepriceFlow::inRoute($this->offer->fresh()));
-        $tab = fn () => \App\Offers\DealTabs::rows(collect([$deal->fresh()->load('offer.positions.stage.block')]))->first();
+        $tab = fn () => DealTabs::rows(collect([$deal->fresh()->load('offer.positions.stage.block')]))->first();
 
         app(AnswerReprice::class)->agreeCost(RepriceAsk::where('deal_id', $deal->id)->sole(), $this->roman);
         $flow = RepriceFlow::for($this->offer->fresh());
@@ -604,7 +610,7 @@ class RepriceTest extends TestCase
         $this->assertSame('reprice', $tab()['tab'], 'согласен — но поставщику не ответили');
         $this->assertSame('reprice-answer', $tab()['todo']['key'] ?? null);
         $position = $this->offer->fresh()->position(Track::Sale);
-        $this->assertTrue(\App\Workflow\Position::whereKey($position->id)->needsUs()->exists());
+        $this->assertTrue(Position::whereKey($position->id)->needsUs()->exists());
 
         $sent = Message::create(['account_id' => $account, 'thread_id' => $letter->thread_id, 'direction' => 'out', 'from_email' => 'offer@xcar.ru', 'subject' => 'RE: 653253/2026']);
         Reprice::answeredBy($sent, $letter, $this->admin);
@@ -627,7 +633,7 @@ class RepriceTest extends TestCase
 
         $flow = RepriceFlow::for($this->offer->fresh());
         $this->assertSame([5550000, '+50 000 руб.'], [$flow->agreedAmount(), $flow->rise()]);
-        $this->assertSame("Добрый день! Наше предложение — 5 550 000 руб. (максимальная ставка 5 500 000 руб. +50 000 руб.).\n\nС уважением,\nАндрей Кузнецов", str_replace("\u{A0}", ' ', $flow->replyText()));
+        $this->assertSame('Добрый день! Наше предложение — 5 550 000 руб. (максимальная ставка 5 500 000 руб. +50 000 руб.).', str_replace("\u{A0}", ' ', $flow->replyText()));
         $this->assertSame(5550000, (int) $deal->fresh()->cost);
     }
 }

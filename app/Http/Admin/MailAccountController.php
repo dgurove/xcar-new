@@ -98,7 +98,6 @@ class MailAccountController
             'smtp_encryption' => ['required', Rule::in(['ssl', 'tls', 'none'])],
             'smtp_username' => ['required', 'string', 'max:120'],
             'smtp_password' => [$account ? 'nullable' : 'required', 'string', 'max:200'],
-            'signature' => ['nullable', 'string', 'max:5000'],
             'sync_from' => ['nullable', 'date'],
             'files_from' => ['nullable', 'date'],
         ]);

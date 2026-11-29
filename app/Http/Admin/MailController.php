@@ -4,6 +4,7 @@ namespace App\Http\Admin;
 
 use App\Billing\Actions\FixClosingDocument;
 use App\Billing\Acts\RegistryAct;
+use App\Billing\Bank\Transaction;
 use App\Billing\ChargeKind;
 use App\Billing\Closing;
 use App\Billing\Documents\InvoicePdf;
@@ -12,7 +13,11 @@ use App\Billing\Documents\StorageActPdf;
 use App\Billing\Invoice;
 use App\Billing\InvoiceState;
 use App\Billing\PartyKind;
+use App\Http\Middleware\KeepFlashInBackground;
 use App\Live\Stream;
+use App\Logistics\Actions\MarkPickupLetter;
+use App\Logistics\PickupLetters;
+use App\Logistics\Transport;
 use App\Mail\Account;
 use App\Mail\Actions\ArchiveThread;
 use App\Mail\Actions\DropFailed;
@@ -49,22 +54,29 @@ use App\Media\PhotoIngest;
 use App\Media\PhotosPdf;
 use App\Media\Thumb;
 use App\Offers\Actions\AutoOffer;
-use App\Offers\Actions\MarkSupplierRequestSent;
 use App\Offers\Actions\LogExtraRequest;
+use App\Offers\Actions\MarkSupplierRequestSent;
+use App\Offers\Actions\SkipSigningBooking;
+use App\Offers\Actions\StampDealMoney;
 use App\Offers\Documents\PaymentProofPdf;
 use App\Offers\Documents\SignedContractPdf;
+use App\Offers\ExtraAsk;
 use App\Offers\ExtraRequest;
 use App\Offers\Intake\OpenDraft;
+use App\Offers\Listeners\MarkSupplierLetter;
 use App\Offers\Offer;
-use App\Support\Surface;
 use App\Offers\OfferNumber;
 use App\Offers\OfferState;
+use App\Offers\PlannedLetter;
+use App\Offers\PlannedLetters;
 use App\Offers\Pricing;
 use App\Offers\Reprice;
 use App\Offers\Signing;
+use App\Offers\SupplierAddress;
 use App\Offers\SupplierRequest;
 use App\Park\Actions\MarkDoc;
 use App\Park\Actions\PurgeLetters;
+use App\Park\Actions\StoreByLetters;
 use App\Park\City;
 use App\Park\DocKind;
 use App\Park\DocState;
@@ -88,13 +100,15 @@ use App\Support\Money;
 use App\Support\Nav;
 use App\Support\OfficePreview;
 use App\Support\Sort;
+use App\Support\Surface;
 use App\Users\User;
 use App\Vendors\Actions\BindSender;
 use App\Vendors\Contact;
 use App\Vendors\ContactRole;
 use App\Vendors\Kind;
 use App\Vendors\Vendor;
-use App\Park\Actions\StoreByLetters;
+use App\Workflow\Actor;
+use App\Workflow\Outcome;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
@@ -912,7 +926,7 @@ class MailController
         }
         // Письма Совкомбанку о вывозе (23.11.2026, `Logistics\PickupLetters`): постоянные файлы шаблона (доверенность) и акт вывоза.
         if ($offer && $template?->exists && ! $request->old()) {
-            foreach (\App\Logistics\PickupLetters::files($offer, $template) as $media) {
+            foreach (PickupLetters::files($offer, $template) as $media) {
                 $defaults['files'][] = $outbox->put($media->getCustomProperty('title') ?: $media->file_name, file_get_contents($media->getPath()));
             }
         }
@@ -954,7 +968,7 @@ class MailController
             'plan' => $offer && preg_match('/^(\d{1,9}|wait)$/', (string) $request->query('plan')) ? (string) $request->query('plan') : null,
             'extra' => $extra, 'extraCity' => $extraCity, 'extraAll' => $extra !== null ? Template::requests()->get() : collect(),
             // Менеджер сам просил «Доп. запрос…» (27.11.2026, `ExtraWant`): кто и его комментарий — строкой над галками.
-            'extraWant' => $extra !== null ? \App\Offers\ExtraAsk::wanted($offer->deal)?->loadMissing('wanter') : null,
+            'extraWant' => $extra !== null ? ExtraAsk::wanted($offer->deal)?->loadMissing('wanter') : null,
             // Просим подтвердить оплату, а платёжки в системе нет (платил ПРАЙМ) — прикладывают скрепкой.
             'extraNoProof' => $extra !== null && $extra->contains(fn (Template $t) => $t->attach === Template::PAY_PROOF) && (! $offer->deal || PaymentProofPdf::files($offer->deal)->isEmpty()),
             // Номер, который письмо показало: при отправке он меняется на настоящий, если успел смениться (полночь, другой отправил).
@@ -1015,7 +1029,7 @@ class MailController
         $uri = $request->getRequestUri();
         // Предзагрузка и прочие фоновые запросы (наведение на уведомление «напишите письмо») окна не заказывают: метка `letters`
         // ставилась без клика и всплывала потом на чужих страницах (21.11.2026, письмо по другой машине у Андрея).
-        if (\App\Http\Middleware\KeepFlashInBackground::background($request)) {
+        if (KeepFlashInBackground::background($request)) {
             return redirect($this->base.'?compose='.urlencode($uri));
         }
         $from = (string) $request->headers->get('referer');
@@ -1093,7 +1107,7 @@ class MailController
         // Письмо с реквизитами покупателя (шаблон с `{{ buyer }}`) — только проверенными (26.11.2026, `Offers\Actions\CheckBuyer`):
         // «Проверить и отправить реквизиты» в шаге сделки сначала проверяет, потом открывает это окно.
         if ($this->scope === Scope::Offers && ! empty($data['offer']) && ctype_digit((string) $request->input('template'))
-            && preg_match('/\{\{ ?buyer ?\}\}/', (string) \App\Mail\Template::whereKey((int) $request->input('template'))->value('body')) === 1
+            && preg_match('/\{\{ ?buyer ?\}\}/', (string) Template::whereKey((int) $request->input('template'))->value('body')) === 1
             && ($deal = Offer::find($data['offer'])?->deal) && ! $deal->schemeOf()->paysCar() && ! $deal->isGarageUs() && $deal->contract?->needsBuyerCheck()) {
             return redirect($retry ?: url()->previous())->withInput()->withErrors(['body' => 'Реквизиты покупателя не проверены: «Проверить и отправить реквизиты» в шаге сделки']);
         }
@@ -1104,9 +1118,9 @@ class MailController
             abort_unless($request->user()->canEditDeals(), 403);
             $plan = (string) $request->input('plan');
             $offer = Offer::findOrFail($data['offer']);
-            $ask = $plan === 'wait' ? null : \App\Workflow\Outcome::where('actor', \App\Workflow\Actor::Staff->value)->findOrFail((int) $plan);
+            $ask = $plan === 'wait' ? null : Outcome::where('actor', Actor::Staff->value)->findOrFail((int) $plan);
             try {
-                $planned = app(\App\Offers\PlannedLetters::class)->plan($offer, $ask, $account,
+                $planned = app(PlannedLetters::class)->plan($offer, $ask, $account,
                     $data + ['template' => ctype_digit((string) $request->input('template')) ? (int) $request->input('template') : null], $request->user());
             } catch (ValidationException $e) {
                 return redirect($retry ?: url()->previous())->withInput()->withErrors($e->errors());
@@ -1174,7 +1188,7 @@ class MailController
         // Письмо по шаблону шага, а сделка ещё не на этом шаге (Т-Страхование: «готовность к покупке» до «Беру в работу») —
         // в историю тем же «письмом поставщику» с шаблоном: войдёт на шаг — засчитается (`MarkSupplierLetter::already`).
         if ($this->scope === Scope::Offers && ! empty($data['offer']) && ctype_digit((string) $request->input('template'))) {
-            \App\Offers\Listeners\MarkSupplierLetter::early($message, (int) $data['offer'], (int) $request->input('template'));
+            MarkSupplierLetter::early($message, (int) $data['offer'], (int) $request->input('template'));
         }
         if ($this->scope === Scope::Park && ! empty($data['vehicle']) && $message->thread && ! $message->thread->vehicle_id) {
             $message->thread->update(['vehicle_id' => $data['vehicle']]);
@@ -1218,8 +1232,8 @@ class MailController
         // Письмо о вывозе ушло — дело вывоза закрыто (`Logistics\PickupLetters`).
         if ($this->scope === Scope::Offers && ! empty($data['pickup_letter'])) {
             [$tid, $kind] = explode(':', $data['pickup_letter']);
-            if ($t = \App\Logistics\Transport::find((int) $tid)) {
-                app(\App\Logistics\Actions\MarkPickupLetter::class)($t, $kind, $request->user(), $message);
+            if ($t = Transport::find((int) $tid)) {
+                app(MarkPickupLetter::class)($t, $kind, $request->user(), $message);
             }
         }
         // Заявка поставщику ушла — сделки из её файла идут дальше «Заявка отправлена».
@@ -1525,7 +1539,7 @@ class MailController
     }
 
     /** Письмо запланировано (`PlannedLetters::plan`): редактору — тост, окно закрывается (`compose_send_controller`). */
-    public function planned(Request $request, \App\Offers\PlannedLetter $planned)
+    public function planned(Request $request, PlannedLetter $planned)
     {
         abort_unless($request->user()->canEditDeals() && $planned->created_by === $request->user()->id, 404);
 
@@ -1599,7 +1613,7 @@ class MailController
             // Запись на подписание у Альфы (11.11.2026): время, что выбрал менеджер, и адрес филиала.
             // Не в Москве — без записи (25.11.2026): «Подписание договора в г. Белгород, в рабочее время без записи».
             'signing' => $offer->deal?->signing_at ? Ago::at($offer->deal->signing_at, true, words: false)
-                : ($offer->deal && ! $offer->deal->signsByAppointment() ? \App\Offers\Actions\SkipSigningBooking::in($offer->deal->signingCity()->value('name')).', в рабочее время без записи' : ''),
+                : ($offer->deal && ! $offer->deal->signsByAppointment() ? SkipSigningBooking::in($offer->deal->signingCity()->value('name')).', в рабочее время без записи' : ''),
             // Город подписания (25.11.2026) — письму поставщику с документом об оплате: «г. Белгород».
             'signing_city' => ($c = $offer->deal?->signingCity()->value('name')) ? 'г. '.$c : '',
             // Фраза в письмо с документом об оплате, только когда город указан: « Подписание договора планируется в г. Белгород».
@@ -1612,14 +1626,14 @@ class MailController
             // Только читаем: `DealContract::for` завёл бы договор сделке, у которой его быть не должно.
             'commission_no' => ($offer->deal?->contract?->commission_no ?: $offer->claim_ref) ?? '',
             ...self::supplierPayment($offer),
-        ] + \App\Logistics\PickupLetters::placeholders($offer);
+        ] + PickupLetters::placeholders($offer);
     }
 
     /** Наш последний платёж поставщику по сделке из выписки: «платёжным поручением № 1341 от 16.11.2026». @return array{payment: string} */
     private static function supplierPayment(Offer $offer): array
     {
-        $tx = $offer->deal ? \App\Billing\Bank\Transaction::where('deal_id', $offer->deal->id)->where('direction', 'out')
-            ->whereIn('counterparty_inn', \App\Offers\Actions\StampDealMoney::supplierInns($offer->deal))->latest('booked_at')->first() : null;
+        $tx = $offer->deal ? Transaction::where('deal_id', $offer->deal->id)->where('direction', 'out')
+            ->whereIn('counterparty_inn', StampDealMoney::supplierInns($offer->deal))->latest('booked_at')->first() : null;
 
         return ['payment' => $tx ? trim('платёжным поручением'.($tx->doc_number ? ' № '.$tx->doc_number : '').($tx->booked_at ? ' от '.$tx->booked_at->format('d.m.Y') : '')) : ''];
     }
@@ -1755,7 +1769,7 @@ class MailController
     /** Письмо поставщика, на которое отвечать, — одна дверь с автоматом (`Offers\SupplierAddress`, 19.11.2026). */
     private static function vendorLetter(Offer $offer): ?Message
     {
-        return \App\Offers\SupplierAddress::letter($offer);
+        return SupplierAddress::letter($offer);
     }
 
     private function sendRules(Request $request): array
@@ -1771,6 +1785,7 @@ class MailController
             'subject' => ['nullable', 'string', 'max:255'],
             'body' => ['nullable', 'string', 'max:200000'],
             'quote' => ['nullable', 'in:reply,forward'], // цитату исходного письма приклеивает `Composer::create`
+            'signature' => ['nullable', 'boolean'], // подпись дописывает `Composer::create` (`Signoff`), снятая галочка — без неё
             'files' => ['nullable', 'array'],
             'files.*' => ['string'],
             'forward' => ['nullable', 'array'],
