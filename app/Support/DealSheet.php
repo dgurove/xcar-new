@@ -45,12 +45,18 @@ final class DealSheet
     public static function requested(): ?string
     {
         $user = auth()->user();
-        // XCAR Tasks (29.11.2026): `?notice=` из пуша — страница этого уведомления человека (`TasksView::sheet`).
+        // XCAR Tasks (29.11.2026): `?notice=` из пуша — страница этого уведомления человека (`TasksView::sheet`); строки ленты нет —
+        // адрес из `open` (только CRM и сайт: `sheet` чужие хосты не пускает).
         if ($user && Surface::current() === Surface::Tasks) {
             $id = request()->query('notice');
             $item = is_string($id) && Str::isUuid($id) ? $user->notifications()->find($id) : null;
+            $open = request()->query('open');
 
-            return $item ? TasksView::sheet($item->data, $user) : null;
+            return match (true) {
+                (bool) $item => TasksView::sheet($item->data, $user),
+                is_string($open) && preg_match('~^https?://~', $open) === 1 => TasksView::sheet(['href' => $open], $user),
+                default => null,
+            };
         }
         // Только XCAR Pay: в почте `?car=` — номер ТС парковки, а не машины CRM.
         if (! $user || Surface::current() !== Surface::Pay) {

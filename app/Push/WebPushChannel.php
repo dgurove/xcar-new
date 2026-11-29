@@ -6,6 +6,7 @@ use App\Notifications\ChatNotice;
 use App\Notifications\Notice;
 use App\Notifications\NoticeLink;
 use App\Notifications\Sent;
+use App\Notifications\TasksView;
 use App\Support\Surface;
 use App\Users\User;
 use Illuminate\Support\Collection;
@@ -26,7 +27,7 @@ final class WebPushChannel
         if ($subs->isEmpty() || ! config('xcar.vapid.public')) {
             return Sent::skipped('нет подписок');
         }
-        $subs = self::targets($subs, $notice);
+        $subs = self::targets($subs, $notice, $user);
         if ($subs->isEmpty()) {
             return Sent::skipped('нет подписок в этом приложении');
         }
@@ -52,9 +53,11 @@ final class WebPushChannel
             $surface = $sub->host ? Surface::fromHost($sub->host) : Surface::Site;
             // Путь — под приложение подписки (NoticeLink): путь сайта в CRM — «Такой страницы нет».
             $local = NoticeLink::for(['href' => $href, 'subject' => $notice->subject()], $surface);
-            // В XCAR Tasks пуш открывает ленту и сразу шторку этого уведомления (`DealSheet::requested`).
+            // В XCAR Tasks пуш открывает ленту и сразу шторку этого уведомления (`DealSheet::requested`). Строки ленты у него
+            // бывает нет (новые предложения сотруднику, второе сообщение чата менеджеру) — адрес шторки едет в `open`.
             if ($surface === Surface::Tasks && $notice->id && $local === '/account/notifications') {
-                $local .= '?notice='.$notice->id;
+                $sheet = TasksView::sheet(['href' => $href, 'subject' => $notice->subject()], $user, Surface::Tasks);
+                $local .= '?'.http_build_query(array_filter(['notice' => $notice->id, 'open' => $sheet]));
             }
             $navigate = NoticeLink::tracked(str_starts_with($local, 'http') ? $local : $surface->url($local), $notice, 'push');
             $badge = $badges[$surface->value] ??= $user->badgeCount($surface);
@@ -105,7 +108,7 @@ final class WebPushChannel
      * @param  Collection<int, Subscription>  $subs
      * @return Collection<int, Subscription>
      */
-    public static function targets(Collection $subs, Notice $notice): Collection
+    public static function targets(Collection $subs, Notice $notice, ?User $user = null): Collection
     {
         // Пуш — в приложение уведомления: парковки, логистики и CRM — только на подписки своего хоста, общее — на сайт и CRM.
         // Чат и почта (20.11.2026): есть подписка XCAR Chat (XCAR Mail) — сообщение (письмо) только туда, где его и читают; нет —
@@ -119,8 +122,10 @@ final class WebPushChannel
         };
         $own = $app && $subs->contains(fn ($s) => $s->host && Surface::fromHost($s->host) === $app);
         // XCAR Tasks (29.11.2026) — приложение уведомлений: есть его подписка — всё, что шло в CRM и на сайт (и чат, почта, деньги
-        // без своего приложения), только туда; парковка, логистика и партнёр — в свои, как были.
+        // без своего приложения), только туда; парковка, логистика и партнёр — в свои, как были. Tasks ему уже закрыт (сделки
+        // кончились) — как без подписки: в стену пуш не ведём.
         $tasks = ! $own && ! in_array($only, [Surface::Park, Surface::Logistics, Surface::Partner], true)
+            && (! $user || Surface::Tasks->opensFor($user))
             && $subs->contains(fn ($s) => $s->host && Surface::fromHost($s->host) === Surface::Tasks);
 
         return $subs->filter(function ($sub) use ($only, $app, $own, $tasks) {

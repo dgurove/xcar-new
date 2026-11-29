@@ -17,7 +17,7 @@ use Illuminate\Support\Str;
  * как её показать (banner_controller). surface — приложение, где она живёт: `park` — только на парковке, `crm` — только
  * в CRM, пусто — везде, кроме парковки. sound — звенит, но уходит сама (важная звенит всегда и висит до нажатия).
  *
- * @phpstan-type Payload array{id: string, subject: ?string, important: bool, sound: bool, surface: ?string, hrefs: array<string, string>, html: string, sheets?: array<string, string>}
+ * @phpstan-type Payload array{id: string, subject: ?string, important: bool, sound: bool, surface: ?string, notice: bool, hrefs: array<string, string>, html: string, sheets?: array<string, string>}
  */
 final class Banner
 {
@@ -75,6 +75,6 @@ final class Banner
             array_map(fn (Surface $s) => NoticeLink::for(['href' => $href, 'subject' => $subject], $s), Surface::cases()),
         );
 
-        return ['id' => $id, 'subject' => $subject, 'important' => $important, 'sound' => $sound, 'surface' => $surface?->value, 'hrefs' => $hrefs, 'html' => trim($html)];
+        return ['id' => $id, 'subject' => $subject, 'important' => $important, 'sound' => $sound, 'surface' => $surface?->value, 'notice' => $notice, 'hrefs' => $hrefs, 'html' => trim($html)];
     }
 }

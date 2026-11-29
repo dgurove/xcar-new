@@ -47,7 +47,7 @@ export default class extends Controller {
     // Пришла карточка: чужого приложения — мимо (парковка отдельно от CRM и сайта), уже есть — мимо, о том же
     // объекте — заменяет прежнюю.
     show(detail, { restored = false } = {}) {
-        if (!detail?.html || !this.mine(detail.surface) || this.find(detail.id)) return;
+        if (!detail?.html || !this.mine(detail) || this.find(detail.id)) return;
         const template = document.createElement('template');
         template.innerHTML = detail.html;
         const el = template.content.firstElementChild;
@@ -86,10 +86,11 @@ export default class extends Controller {
         if (/^https?:/.test(href) && new URL(href).host !== location.host) a.dataset.turbo = 'false';
     }
 
-    mine(surface) {
+    mine({ surface, notice }) {
         const here = document.querySelector('meta[name="surface"]')?.content || 'site';
-        // XCAR Tasks — лента CRM и сайта: их карточки и здесь.
-        if (here === 'tasks') return !surface || surface === 'crm';
+        // XCAR Tasks — лента CRM и сайта: их карточки уведомлений и здесь. Тосты без строки ленты (письмо в ящик, импорт, файлы)
+        // и карточки чата — нет: нажатие увело бы на ленту, а сообщение чата и так придёт строкой ленты.
+        if (here === 'tasks') return !!notice && (!surface || surface === 'crm');
         return surface ? surface === here : here !== 'park';
     }
 

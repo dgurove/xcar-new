@@ -37,9 +37,10 @@ export default class extends Controller {
             url.searchParams.delete('car');
             history.replaceState(history.state, '', url);
         }
-        // `?notice=` из пуша XCAR Tasks — так же разовый.
-        if (location.hostname.startsWith('tasks.') && url.searchParams.has('notice')) {
+        // `?notice=` и `?open=` из пуша XCAR Tasks — так же разовые.
+        if (location.hostname.startsWith('tasks.') && (url.searchParams.has('notice') || url.searchParams.has('open'))) {
             url.searchParams.delete('notice');
+            url.searchParams.delete('open');
             history.replaceState(history.state, '', url);
         }
         requestAnimationFrame(() => this.show(href));
