@@ -63,7 +63,7 @@ final class Signoff
             .'<div style="font-style:italic;color:'.self::SITE_GREEN.'">Наш сайт для партнеров — <a href="'.$site.'" style="color:'.self::LINK_GREEN.';text-decoration:underline">'.self::SITE.'</a></div>'
             // Логотип — на белой подложке шире себя: «[XCAR      ]» (владелец), на тёмной теме письма не теряется.
             .'<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:10px;border-collapse:separate"><tr>'
-            .'<td width="260" style="width:260px;background:#ffffff;padding:8px 12px">'
+            .'<td width="260" style="width:260px;background:#ffffff;padding:8px 12px 8px 0">'
             .'<a href="'.$site.'"><img src="'.e($src).'" alt="XCAR" width="120" height="30" style="display:block;width:120px;height:30px;border:0"></a>'
             .'</td></tr></table>'
             .'</div>';
