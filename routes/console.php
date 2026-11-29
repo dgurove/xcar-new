@@ -20,6 +20,9 @@ use Illuminate\Support\Facades\Schedule;
 // (нехватка памяти, перезагрузка сервера), оставлял часы, почту, Мигторг и банк молчать до суток. Срок — с запасом над
 // самим прогоном; часы и почта сверх того держат замок Postgres в самой команде (`HoldsSingleRun`).
 Schedule::command('offers:tick')->everyMinute()->withoutOverlapping(10);
+// Раскладка вкладок (`TabIndex`, 29.11.2026): события пересчитывают её сами, раз в минуту — то, что меняет время (приём, сроки,
+// просрочка шага).
+Schedule::command('tabs:index')->everyMinute()->withoutOverlapping(5)->runInBackground();
 // Дело «Укажите покупателя» — и сделкам, согласованным не живым «Беру в работу» (11.11.2026, `AskBuyer::sweep`).
 Schedule::command('deals:ask-buyers')->everyTenMinutes()->withoutOverlapping(30);
 // Собственник из договора комиссии — и где договор понадобился позже (передали держателю, сменили схему) или письмо пришло без
@@ -120,3 +123,9 @@ Artisan::command('deals:ask-buyers {--dry}', function (\App\Offers\Actions\AskBu
     }
     $this->info(($this->option('dry') ? 'Поставил бы: ' : 'Поставил молча: ').$deals->count());
 })->purpose('Дело «Укажите покупателя» всем согласованным без покупателя — молча (`AskBuyer::sweep`)');
+
+Artisan::command('tabs:index', function () {
+    $t = microtime(true);
+    \App\Offers\TabIndex::rebuild(wait: 60);
+    $this->info('Раскладка вкладок собрана за '.round(microtime(true) - $t, 2).' с');
+})->purpose('Собрать раскладку вкладок (offer_tab_index)');

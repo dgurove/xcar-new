@@ -166,7 +166,7 @@ class ExtraAsk extends Model
             ->whereExists(fn ($q) => $q->selectRaw('1')->from('deals as d')->whereColumn('d.id', 'extra_asks.deal_id')->whereRaw(Deal::ACTIVE_D))
             ->orderBy('id')->get()->keyBy('offer_id');
 
-        return app()->runningInConsole() ? $load() : once($load);
+        return \App\Support\Memo::fresh() ? $load() : once($load);
     }
 
     /** Открытая просьба, что держит эту идущую сделку. */

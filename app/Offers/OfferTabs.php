@@ -40,7 +40,9 @@ final class OfferTabs
     /** `offer_id` → ключ вкладки. @return array<int, string> */
     public static function map(): array
     {
-        return StaffCache::remember(self::CACHE, 30, fn () => self::layout(fn () => Offer::query()->notEmptyDraft()));
+        // Готовая раскладка (`TabIndex`, 29.11.2026); пока её нет — по-старому.
+        return TabIndex::ready() ? TabIndex::firsts()
+            : StaffCache::remember(self::CACHE, 30, fn () => self::layout(fn () => Offer::query()->notEmptyDraft()));
     }
 
     /**
@@ -51,14 +53,44 @@ final class OfferTabs
      */
     public static function carcade(): array
     {
+        if (TabIndex::ready()) {
+            return TabIndex::firsts('carcade');
+        }
+
+        return OfferController::carcadeId() ? StaffCache::remember(self::CACHE.':carcade', 30, fn () => self::carcadeLayout()) : [];
+    }
+
+    /** Раскладка Каркаде заново (`TabIndex::rebuild`). @return array<int, string> */
+    public static function carcadeLayout(): array
+    {
         $id = OfferController::carcadeId();
 
-        return $id ? StaffCache::remember(self::CACHE.':carcade', 30, fn () => OfferController::withoutApart(
-            fn () => self::layout(fn () => Offer::query()->notEmptyDraft()->where('offers.vendor_id', $id), [OfferController::CARCADE_TAB]))) : [];
+        return $id ? OfferController::withoutApart(
+            fn () => self::layout(fn () => Offer::query()->notEmptyDraft()->where('offers.vendor_id', $id), [OfferController::CARCADE_TAB])) : [];
+    }
+
+    /**
+     * Все вкладки, условиям которых машина подходит, по порядку колеса (`TabIndex::rebuild`: числа колеса считают любое
+     * совпадение, раскладка «Всех» — первое). @return list<array{0: int, 1: string}>
+     */
+    public static function memberships(): array
+    {
+        return array_map(fn ($row) => [(int) $row->id, $row->k], self::union(fn () => Offer::query()->notEmptyDraft()));
     }
 
     /** @param callable(): \Illuminate\Database\Eloquent\Builder $base @param list<string> $skip @return array<int, string> */
     private static function layout(callable $base, array $skip = []): array
+    {
+        $out = [];
+        foreach (self::union($base, $skip) as $row) {
+            $out[(int) $row->id] ??= $row->k;
+        }
+
+        return $out;
+    }
+
+    /** @param callable(): \Illuminate\Database\Eloquent\Builder $base @param list<string> $skip @return list<object{id: int, k: string}> */
+    private static function union(callable $base, array $skip = []): array
     {
         // Одним запросом (17.11.2026): номера всех вкладок — `union all` условий самих вкладок с порядком колеса; машина в
         // нескольких — первая по порядку, как прежде. Было ~24 выборки по одной.
@@ -69,12 +101,7 @@ final class OfferTabs
                 ->select('offers.id')->selectRaw('cast(? as text) as k, cast(? as int) as o', [$key, $i]);
             $union = $union ? $union->unionAll($q) : $q;
         }
-        $out = [];
-        foreach ($union ? DB::query()->fromSub($union, 't')->orderBy('o')->get() : [] as $row) {
-            $out[(int) $row->id] ??= $row->k;
-        }
-
-        return $out;
+        return $union ? DB::query()->fromSub($union, 't')->orderBy('id')->orderBy('o')->get()->all() : [];
     }
 
     public static function of(Offer $offer): string
@@ -164,6 +191,13 @@ final class OfferTabs
     public static function forget(): void
     {
         StaffCache::bump(StaffCache::TABS);
+        self::$memo = [];
+        TabIndex::dirty();
+    }
+
+    /** Забыть выражения по раскладке (`TabIndex::rebuild` собрал новую). */
+    public static function reset(): void
+    {
         self::$memo = [];
     }
 }

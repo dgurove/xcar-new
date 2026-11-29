@@ -141,7 +141,7 @@ class RepriceAsk extends Model
         $load = fn () => self::whereIn('reprice_asks.state', self::HIS_TURN)->whereNotNull('deal_id')->whereHas('deal', fn ($q) => $q->active())
             ->pluck('due_at', 'offer_id')->map(fn ($at) => Carbon::parse($at));
 
-        return app()->runningInConsole() ? $load() : once($load);
+        return \App\Support\Memo::fresh() ? $load() : once($load);
     }
 
     /** Менеджер назвал цену по идущей сделке — решаем мы: offer_id → когда назвал. Одним запросом, как `dealDue`. */
@@ -150,7 +150,7 @@ class RepriceAsk extends Model
         $load = fn () => self::where('reprice_asks.state', self::OFFERED)->whereNotNull('deal_id')->whereHas('deal', fn ($q) => $q->active())
             ->pluck('offered_at', 'offer_id')->map(fn ($at) => Carbon::parse($at));
 
-        return app()->runningInConsole() ? $load() : once($load);
+        return \App\Support\Memo::fresh() ? $load() : once($load);
     }
 
     public function late(): bool

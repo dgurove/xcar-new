@@ -90,6 +90,6 @@ class ReplyReview extends Model
             ->selectRaw('offer_id, min(created_at) as at')->groupBy('offer_id')
             ->pluck('at', 'offer_id')->map(fn ($at) => Carbon::parse($at));
 
-        return app()->runningInConsole() ? $load() : once($load);
+        return \App\Support\Memo::fresh() ? $load() : once($load);
     }
 }

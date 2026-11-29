@@ -294,19 +294,30 @@ final class DealTabs
     /** Вся раскладка: машина → [вкладка, наше ли дело, Каркаде, шаг просрочен, за что долг на оплате]. @return array<int, array{0: string, 1: bool, 2: bool, 3: bool, 4: list<string>}> */
     private static function raw(): array
     {
+        // Готовая раскладка (`TabIndex`, 29.11.2026); пока индекс строится — его же расчёт, а не прежняя таблица.
+        if (TabIndex::$building !== null) {
+            return TabIndex::$building;
+        }
+
+        return TabIndex::ready() ? TabIndex::deals() : StaffCache::remember(self::CACHE, 30, fn () => self::compute());
+    }
+
+    /** Раскладка заново, мимо индекса (`TabIndex::rebuild`). @return array<int, array{0: string, 1: bool, 2: bool, 3: bool, 4: list<string>}> */
+    public static function compute(): array
+    {
         $carcade = \App\Http\Admin\OfferController::carcadeId();
 
         // Непроданная гаражная «платит менеджер» — только в «Гараже» (17.11.2026, владелец), во вкладках сделки её нет.
         // Раскладке нужны шаг и дело, а не строка: без кадров машин (`offer.media`) — с ними выборка 360 сделок шла
         // полсекунды вместо 0,1 с, и это была главная цена пересчёта после каждого события (17.11.2026).
-        return StaffCache::remember(self::CACHE, 30, fn () => self::rows(Deal::active()->whereHas('offer', fn ($o) => $o->where('offers.state', OfferState::Sold))
+        return self::rows(Deal::active()->whereHas('offer', fn ($o) => $o->where('offers.state', OfferState::Sold))
             ->with(array_values(array_diff(self::WITH, ['offer.media'])))->get())->reject(fn (array $r) => $r['deal']->sellsFromGarage($r['deal']->offer?->position()?->stage))
             // Тихое дело (заявка Каркаде, `Position::todo` `quiet`) — во вкладке, но не в её счётчике.
             // Шаг просрочен (`Position::isOverdue`) — горящее для «только горящего» ответственного (`Responsibility`, 26.11.2026).
             // У «Ждём оплату» — за что долг (`payingParts`).
             ->mapWithKeys(fn (array $r) => [$r['deal']->offer_id => [$r['tab'], $r['todo'] !== null && empty($r['todo']['quiet']),
                 $carcade !== null && $r['deal']->offer?->vendor_id === $carcade, (bool) $r['deal']->offer?->position()?->isOverdue(),
-                $r['tab'] === 'paying' ? self::payingParts($r['deal']) : []]])->all());
+                $r['tab'] === 'paying' ? self::payingParts($r['deal']) : []]])->all();
     }
 
     /**
@@ -369,6 +380,7 @@ final class DealTabs
     public static function forget(): void
     {
         StaffCache::bump(StaffCache::TABS);
+        TabIndex::dirty();
     }
 
     /** Связи, что нужны делу шага (`Position::todo`) и строкам. */

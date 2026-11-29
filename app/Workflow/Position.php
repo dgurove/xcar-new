@@ -186,8 +186,8 @@ class Position extends Model
             return null;
         }
         // Первая оплата по ссылке — одним запросом на все сделки списка (16.11.2026: было по запросу на строку), как
-        // `RepriceAsk::dealDue`; в очереди и консоли — запросом.
-        $at = app()->runningInConsole()
+        // `RepriceAsk::dealDue`; в очереди и консоли вне пачки (`Memo::batch`) — запросом.
+        $at = \App\Support\Memo::fresh()
             ? (($min = Invoice::where('credit_deal_id', $deal->id)->where('kind', ChargeKind::Service)->where('state', InvoiceState::Paid)->min('created_at')) ? Carbon::parse($min) : null)
             : self::firstCredits()->get($deal->id);
         // Гаражную ещё не продали, а платил сам менеджер — предоплата, не продажа (24.11.2026, владелец: «это предоплата»):

@@ -36,6 +36,7 @@ use App\Garage\CarState;
 use App\Offers\DealTabs;
 use App\Offers\OfferFilters;
 use App\Offers\OfferTabs;
+use App\Offers\TabIndex;
 use App\Offers\TabOwner;
 use App\Purchases\Purchase;
 use App\Purchases\PurchaseState;
@@ -1132,7 +1133,8 @@ class OfferController
         // нажатия. Одно значение на всех, кто смотрит с тем же выбором фильтров, до ближайшего события про предложения
         // (`StaffCache::TABS`) или полминуты; пересчёт один на всех.
         $who = $user->canManageCrm() ? 'crm' : 'u'.$user->id;
-        $key = 'offers.counts:'.md5(json_encode([$who, array_keys(self::presets($user)), $facets?->state(), $facets?->searching(), $carcadeDefault]));
+        // Версия раскладки (`TabIndex`) — в ключе: собрали новую — числа по ней, а не прежние до конца срока.
+        $key = 'offers.counts:'.md5(json_encode([$who, array_keys(self::presets($user)), $facets?->state(), $facets?->searching(), $carcadeDefault, TabIndex::version()]));
 
         return StaffCache::remember($key, 30, fn () => self::count($user, $facets, $carcadeDefault), background: true);
     }
@@ -1150,6 +1152,9 @@ class OfferController
         $count = fn ($q) => $q->toBase()->cloneWithout(['orders', 'columns', 'limit', 'offset'])->cloneWithoutBindings(['order', 'select'])->selectRaw('count(*)');
         // Горящий срок обязывающего — один раз на все вкладки (`Binding::panicSql` тяжёлый: подзапросами по подтверждениям и сделкам).
         $hot = Offer::query()->whereRaw(\App\Offers\Responsibility::hotSql())->pluck('offers.id')->map(fn ($id) => (int) $id)->all();
+        // Раскладка — вид админа (`scopeFor` admin: true); у модератора условия части вкладок свои — ему по-старому, его машины
+        // и так списком номеров (`$visible`).
+        $indexed = $user->canManageCrm() && TabIndex::ready() ? array_flip(OfferTabs::keys()) : [];
         foreach (array_diff(array_keys(self::presets($user)), ['archive', 'all_archive']) as $key) {
             // «Закупки» — открытые закупки, как прежнее число таб-бара.
             if ($key === 'purchases') {
@@ -1157,7 +1162,11 @@ class OfferController
 
                 continue;
             }
-            $q = self::scopeFor($key, $base(), $user->canManageCrm());
+            // Вкладка из готовой раскладки (`TabIndex`, 29.11.2026) — номерами её машин, а не условиями по всей базе; вкладки не
+            // из раскладки — своими условиями.
+            $q = isset($indexed[$key])
+                ? $base()->whereIn('offers.id', TabIndex::members($key))
+                : self::scopeFor($key, $base(), $user->canManageCrm());
             if ($facets) {
                 // «Вкладка» и «Менеджер» — чипы только «Всех»: другие вкладки сами по вкладке, иначе их числа обнулялись бы.
                 // Вендор умолчанием — не чип: Каркаде вычитается ниже по правилу вкладки.
@@ -1244,11 +1253,16 @@ class OfferController
     private static function hotOf(array $hot, User $user): array
     {
         $out = [];
+        // Готовая раскладка — одним запросом по вкладкам (`TabIndex::countIn`), а не count на каждую.
+        $ready = $user->canManageCrm() && TabIndex::ready();
+        $indexed = $ready ? TabIndex::countIn($hot) : [];
+        $keys = $ready ? array_flip(OfferTabs::keys()) : [];
         foreach (array_keys(self::presets($user)) as $key) {
             if (array_key_exists($key, self::SUMMARIES) || in_array($key, ['all', 'purchases', 'archive'], true) || isset(DealTabs::ALL[$key]) || isset(PickupController::TABS[$key])) {
                 continue;
             }
-            $out[$key] = self::scopeFor($key, Offer::query()->whereIntegerInRaw('offers.id', $hot), $user->canManageCrm())->count();
+            $out[$key] = isset($keys[$key]) ? ($indexed[$key] ?? 0)
+                : self::scopeFor($key, Offer::query()->whereIntegerInRaw('offers.id', $hot), $user->canManageCrm())->count();
         }
 
         return $out;

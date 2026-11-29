@@ -44,7 +44,7 @@ final class ContactDue
             join offer_positions p on p.offer_id = co.id and p.track = 'sale'
             where co.is_demo is not true and ".self::CORE_SQL.' and '.self::HANDS_SQL));
 
-        return app()->runningInConsole() ? $load() : once($load);
+        return \App\Support\Memo::fresh() ? $load() : once($load);
     }
 
     /** offer_id → с какого момента ждёт (вошли в шаг). @return Collection<int, Carbon> */

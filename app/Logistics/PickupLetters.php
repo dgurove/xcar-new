@@ -104,7 +104,7 @@ final class PickupLetters
             ->mapWithKeys(fn (Transport $t) => [(int) $t->offer_id => ['kind' => self::kindOf($t) ?? 'date',
                 'since' => $t->picked_at ?? $t->agreed_at ?? $t->updated_at]]);
 
-        return app()->runningInConsole() ? $load() : once($load);
+        return \App\Support\Memo::fresh() ? $load() : once($load);
     }
 
     /**
@@ -127,7 +127,7 @@ final class PickupLetters
             })
             ->pluck('pt.id')->map(fn ($id) => (int) $id)->unique()->values()->all();
 
-        return app()->runningInConsole() ? $load() : once($load);
+        return \App\Support\Memo::fresh() ? $load() : once($load);
     }
 
     /**
