@@ -1,5 +1,5 @@
 <svg width="1500" height="1500" viewBox="0 0 1500 1500" fill="none" xmlns="http://www.w3.org/2000/svg">
 <rect width="1500" height="1500" fill="black"/>
-<!-- XCAR Tasks (29.11.2026): квадрат задачи белым, галка лаймом, как клапан у XCAR Mail и ремешок у XCAR Pay. Формы — Phosphor check-square (MIT). -->
-<g transform="translate(33.3 33.3) scale(5.6)"><rect x="32" y="32" width="192" height="192" rx="16" fill="white"/><path d="M80 132l32 32 64-64" stroke="#97BF0D" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+<!-- XCAR Tasks (29.11.2026, владелец: «не квадрат с галкой, а колокольчик»): колокольчик белым, язычок лаймом, как клапан у XCAR Mail и ремешок у XCAR Pay. Форма — Phosphor bell (MIT). -->
+<g transform="translate(110 90) scale(5)"><path fill="white" d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H208a16,16,0,0,0,13.8-24.06Z"/><path fill="#97BF0D" d="M98,212h60a30,30,0,0,1-60,0Z"/></g>
 </svg>
