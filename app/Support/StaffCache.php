@@ -19,7 +19,12 @@ use Illuminate\Support\Facades\Cache;
  *   оплату или парковку бьёт только `COUNTS` (`Publisher`), событие про предложения и прямой `forgetStaffCounts` — обе.
  * - Пересчёт — один на всех (замок): кто пришёл вторым, ждёт результат первого, а не считает то же рядом. Не дождался за
  *   `WAIT` секунд — считает сам, без замка: медленный сосед не роняет страницу.
- * - Значение хранится дольше срока свежести — устаревшее никому не отдаётся, только место в таблице кэша.
+ * - Значение хранится сутки — **устаревшее отдаётся, пока считается новое** (29.11.2026: прод пять раз упал по памяти; каждое
+ *   событие про предложения сбрасывало всё, ждавшие 4 с считали то же сами — раскладка сделок по 3000 запросов, числа
+ *   модератора по 2–20 с, десятки параллельно). Считает один (замок), остальные берут прежнее и не ждут. `background` —
+ *   и первый не ждёт: числа (колесо, таб-бар) пересчитываются после ответа (`defer`), и на весь сервер таких фоновых
+ *   пересчётов один за раз. Своё действие только что сбросило (`bump` в запросе со своей сессией) — следующий запрос
+ *   человека считает сразу: после «Оценить» он видит своё.
  */
 final class StaffCache
 {
@@ -32,21 +37,40 @@ final class StaffCache
 
     private const WAIT = 4;
 
+    /** Сколько хранится посчитанное: устаревшее нужно, чтобы было что отдать, пока считается новое. */
+    private const KEEP = 86400;
+
+    /** Метка сессии: человек сам только что что-то поменял — следующему его запросу считать свежее, а не отдавать прежнее. */
+    private const OWN = 'staff-cache-own';
+
     /**
      * @template T
      *
      * @param  Closure(): T  $compute
      * @param  ?string  $group  метка сброса; null — только срок
+     * @param  bool  $background  есть прежнее — отдать его, а пересчитать после ответа
      * @return T
      */
-    public static function remember(string $key, int $seconds, Closure $compute, ?string $group = self::TABS): mixed
+    public static function remember(string $key, int $seconds, Closure $compute, ?string $group = self::TABS, bool $background = false): mixed
     {
-        return self::perRequest('staff-cache:'.$key, function () use ($key, $seconds, $compute, $group) {
-            if (($hit = self::fresh($key, $seconds, $group)) !== null) {
+        return self::perRequest('staff-cache:'.$key, function () use ($key, $seconds, $compute, $group, $background) {
+            $hit = Cache::get('staff-cache:'.$key);
+            if (self::isFresh($hit, $seconds, $group)) {
                 return $hit['v'];
             }
-            $lock = Cache::lock('staff-cache-lock:'.$key, 30);
+            $stale = is_array($hit) && array_key_exists('v', $hit) ? $hit : null;
+            $own = self::own();
+            if ($stale && $background && ! $own && ! app()->runningInConsole()) {
+                defer(fn () => self::refresh($key, $seconds, $compute, $group), 'staff-cache:'.$key);
+
+                return $stale['v'];
+            }
+            $lock = Cache::lock('staff-cache-lock:'.$key, 60);
             if (! $lock->get()) {
+                // Считает сосед — прежнее сейчас, а не ждать его и не считать то же рядом.
+                if ($stale && ! $own) {
+                    return $stale['v'];
+                }
                 try {
                     $lock->block(self::WAIT);
                 } catch (LockTimeoutException) {
@@ -68,11 +92,46 @@ final class StaffCache
         });
     }
 
+    /** Пересчёт после ответа: один на ключ и один на сервер; занято — останется прежнее до следующего запроса. */
+    private static function refresh(string $key, int $seconds, Closure $compute, ?string $group): void
+    {
+        $lock = Cache::lock('staff-cache-lock:'.$key, 60);
+        if (! $lock->get()) {
+            return;
+        }
+        $busy = Cache::lock('staff-cache-busy', 120);
+        if (! $busy->get()) {
+            $lock->release();
+
+            return;
+        }
+        try {
+            self::forgetStamp($group);
+            if (! self::isFresh(Cache::get('staff-cache:'.$key), $seconds, $group)) {
+                self::store($key, $seconds, $compute);
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        } finally {
+            $busy->release();
+            $lock->release();
+        }
+    }
+
+    /** Человек сам только что поменял (метка `bump` в его сессии) — ему свежее. */
+    private static function own(): bool
+    {
+        return ! app()->runningInConsole() && request()->hasSession() && (bool) request()->session()->get(self::OWN);
+    }
+
     /** Расчёты группы устарели: посчитанное до этого момента больше не отдаётся. */
     public static function bump(string $group): void
     {
         Cache::forever('staff-cache-stamp:'.$group, microtime(true));
         self::forgetStamp($group);
+        if (! app()->runningInConsole() && request()->hasSession() && ! request()->isMethodSafe()) {
+            request()->session()->flash(self::OWN, true);
+        }
         // Что уже прочитано в этом запросе, посчитано до правки — читается заново.
         if (! app()->runningInConsole()) {
             foreach (request()->attributes->keys() as $name) {
@@ -96,11 +155,18 @@ final class StaffCache
     private static function fresh(string $key, int $seconds, ?string $group): ?array
     {
         $hit = Cache::get('staff-cache:'.$key);
+
+        return self::isFresh($hit, $seconds, $group) ? $hit : null;
+    }
+
+    /** @phpstan-assert-if-true array{v: mixed, at: float} $hit */
+    private static function isFresh(mixed $hit, int $seconds, ?string $group): bool
+    {
         if (! is_array($hit) || ! array_key_exists('v', $hit) || microtime(true) - $hit['at'] > $seconds) {
-            return null;
+            return false;
         }
 
-        return $group !== null && $hit['at'] <= self::stamp($group) ? null : $hit;
+        return $group === null || $hit['at'] > self::stamp($group);
     }
 
     private static function store(string $key, int $seconds, Closure $compute): mixed
@@ -108,7 +174,7 @@ final class StaffCache
         // Время — начала расчёта: правка, случившаяся, пока считали, делает значение устаревшим.
         $at = microtime(true);
         $value = $compute();
-        Cache::put('staff-cache:'.$key, ['v' => $value, 'at' => $at], max($seconds * 2, 120));
+        Cache::put('staff-cache:'.$key, ['v' => $value, 'at' => $at], max($seconds * 2, self::KEEP));
 
         return $value;
     }

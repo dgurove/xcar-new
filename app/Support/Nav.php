@@ -674,7 +674,7 @@ final class Nav
             ]];
         }, match (true) {
             ! $own => StaffCache::COUNTS, $site => StaffCache::SITE, default => null
-        });
+        }, background: true);
     }
 
     /**
@@ -866,7 +866,7 @@ final class Nav
             ];
 
             return $badges;
-        }, StaffCache::COUNTS);
+        }, StaffCache::COUNTS, background: true);
     }
 
     /** Только счётчики навигации (чат, почта, оплата, парковка): раскладку вкладок такое событие не меняет. */

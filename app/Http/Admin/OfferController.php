@@ -1134,13 +1134,16 @@ class OfferController
         $who = $user->canManageCrm() ? 'crm' : 'u'.$user->id;
         $key = 'offers.counts:'.md5(json_encode([$who, array_keys(self::presets($user)), $facets?->state(), $facets?->searching(), $carcadeDefault]));
 
-        return StaffCache::remember($key, 30, fn () => self::count($user, $facets, $carcadeDefault));
+        return StaffCache::remember($key, 30, fn () => self::count($user, $facets, $carcadeDefault), background: true);
     }
 
     /** @return array<string, int> */
     private static function count(User $user, ?Facets $facets, bool $carcadeDefault): array
     {
-        $base = fn () => Offer::inCrm($user)->notEmptyDraft();
+        // Видимость не админа (`scopeInCrm`: exists по сделкам, гаражу, закупкам, событиям почты) — один раз списком номеров, а
+        // не в каждом из сотни подзапросов вкладок: 29.11.2026 числа модератора так шли по 2–20 с и с фото в очереди уронили прод.
+        $visible = $user->isAdmin() ? null : Offer::inCrm($user)->pluck('offers.id')->map(fn ($id) => (int) $id)->all();
+        $base = fn () => $visible === null ? Offer::query()->notEmptyDraft() : Offer::query()->whereIntegerInRaw('offers.id', $visible ?: [0])->notEmptyDraft();
         // Все числа — одним запросом (17.11.2026): три десятка COUNT уходили в базу по одному, на каждый — свой круг.
         // Условия те же, что у списков вкладок (`scopeFor` и чипы), — подзапросами одного SELECT.
         $subs = [];
