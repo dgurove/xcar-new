@@ -184,8 +184,11 @@ timers() {
 }
 
 prune() { # три последних выпуска и образа: есть куда откатиться, корневой диск не растёт
+    # Кэш сборки на проде — и здесь (29.11.2026: с 10.11 образ собирается на zurich, чистка в ветке сборки на проде не
+    # звалась, и 11 ГБ старого кэша довели диск до 83 %). Кэш колёс pip не трогаем — он для запасной сборки там.
     remote "cd $ROOT/releases && ls -1dt dg-* 2>/dev/null | tail -n +4 | xargs -r rm -rf; \
-        docker images 'xcar/app' --format '{{.Tag}}' | sort -r | tail -n +4 | xargs -r -I{} docker rmi xcar/app:{} >/dev/null 2>&1 || true"
+        docker images 'xcar/app' --format '{{.Tag}}' | sort -r | tail -n +4 | xargs -r -I{} docker rmi xcar/app:{} >/dev/null 2>&1 || true; \
+        docker builder prune -f --filter until=48h --filter type!=exec.cachemount >/dev/null 2>&1 || true"
 }
 
 # На проде работает именно этот коммит (18.11.2026: выкладка отчиталась успехом, прод отвечал 200, а код был прежний).
