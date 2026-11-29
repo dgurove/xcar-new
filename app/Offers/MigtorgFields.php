@@ -10,7 +10,6 @@ use App\Cars\Fuel;
 use App\Cars\Papers;
 use App\Cars\Transmission;
 use App\Cars\Vin\Vin;
-use Illuminate\Support\Carbon;
 
 /**
  * Характеристики лота Мигторга → поля предложения (`Cars\Actions\FillCar`, только в пустые). Коды — их API («MECHANICAL»,
@@ -91,9 +90,8 @@ final class MigtorgFields
         $keys = $lot['keys_count'] ?? null;
         $put('has_keys', $keys === null ? null : (int) $keys > 0);
         $put('papers', ($lot['pts'] ?? null) === 'present' ? Papers::Pts->value : null);
-        // Конец торгов — срок страховой: до него она ждёт цену (как «ответить до» из письма); прошедший — не срок.
-        $end = isset($auction['end_date']) ? Carbon::parse($auction['end_date'], 'Europe/Moscow') : null;
-        $put('deadline', $end?->isFuture() ? $end->toDateTimeString() : null);
+        // Даты торгов лота не берём (29.11.2026, владелец: «на мигторге ненастоящие даты»): срок страховой и обязывающего —
+        // только из её письма.
 
         return $f;
     }
