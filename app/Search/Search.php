@@ -50,7 +50,7 @@ final class Search
             Surface::Logistics => self::logistics($user, $t),
             Surface::Site => self::site($user, $t),
             // У партнёра поиска в шапке нет: лупа его списка ищет только в его черновиках (`PartnerOffers`).
-            Surface::Partner, Surface::Chat, Surface::Mail, Surface::Pay => [],
+            Surface::Partner, Surface::Chat, Surface::Mail, Surface::Pay, Surface::Tasks => [],
         }, fn ($g) => $g['rows'] !== []);
     }
 
@@ -156,6 +156,7 @@ final class Search
             Surface::Chat => 'Имя, ТС, номер',
             Surface::Mail => 'Тема, номер, VIN',
             Surface::Pay => 'Имя, ТС, номер',
+            Surface::Tasks => 'Имя, ТС, номер',
         };
     }
 

@@ -52,7 +52,7 @@ export default class extends Controller {
         template.innerHTML = detail.html;
         const el = template.content.firstElementChild;
         if (!el) return;
-        this.link(el, detail.hrefs);
+        this.link(el, detail.hrefs, detail.sheets);
         if (detail.subject) this.element.querySelectorAll('.banner').forEach((old) => old.dataset.subject === detail.subject && this.drop(old));
         if (restored) el.classList.add('is-restored');
         this.element.append(el);
@@ -69,9 +69,18 @@ export default class extends Controller {
     }
 
     // Адрес — под это приложение (NoticeLink на сервере: путь сайта в CRM ведёт в CRM); чужой хост — полной загрузкой.
-    link(el, hrefs) {
+    // Сделка — шторкой, если она есть на странице (XCAR Tasks, лента уведомлений CRM и сайта, 29.11.2026, `TasksView::sheet`).
+    link(el, hrefs, sheets) {
         const a = el.querySelector('.banner-main');
-        const href = hrefs?.[document.querySelector('meta[name="surface"]')?.content || 'site'];
+        const here = document.querySelector('meta[name="surface"]')?.content || 'site';
+        const sheet = sheets?.[here];
+        if (a && sheet && document.querySelector('[data-controller~="deal-sheet"]')) {
+            a.setAttribute('href', sheet);
+            a.dataset.dealSheet = '';
+            a.dataset.turbo = 'false';
+            return;
+        }
+        const href = hrefs?.[here];
         if (!a || !href) return;
         a.setAttribute('href', href);
         if (/^https?:/.test(href) && new URL(href).host !== location.host) a.dataset.turbo = 'false';
@@ -79,6 +88,8 @@ export default class extends Controller {
 
     mine(surface) {
         const here = document.querySelector('meta[name="surface"]')?.content || 'site';
+        // XCAR Tasks — лента CRM и сайта: их карточки и здесь.
+        if (here === 'tasks') return !surface || surface === 'crm';
         return surface ? surface === here : here !== 'park';
     }
 

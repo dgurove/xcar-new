@@ -6,13 +6,20 @@ use App\Live\Publisher;
 use App\Live\Topics;
 use App\Notifications\Categories;
 use App\Notifications\Delivery;
+use App\Notifications\NoticeFaces;
 use App\Notifications\NoticeLink;
+use App\Notifications\TasksView;
+use App\Notifications\TelegramChannel;
 use App\Notifications\TestNotice;
 use App\Push\Subscription;
 use App\Push\WebPushChannel;
+use App\Support\Plural;
+use App\Support\Surface;
 use App\Users\Impersonation;
+use App\Users\SecurityLetter;
 use App\Users\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class NotificationController
 {
@@ -20,6 +27,12 @@ class NotificationController
     {
         // Фильтр (18.11.2026): «Ждут нас» — важные (`data.important`, у строк с 18.11), «Непрочитанные».
         $show = in_array($request->query('show'), ['ours', 'unread'], true) ? $request->query('show') : 'all';
+        // Пуш XCAR Tasks открыл ленту со шторкой своего уведомления (`?notice=`, `DealSheet::requested`) — оно прочитано.
+        if (TasksView::here() && is_string($id = $request->query('notice')) && Str::isUuid($id) && ! Impersonation::active()
+            && ($item = $request->user()->unreadNotifications()->whereKey($id)->first())) {
+            $item->markAsRead();
+            app(Publisher::class)->badges(Topics::user($request->user()));
+        }
         $base = fn () => $request->user()->noticesHere();
         $scope = fn ($q, string $what) => match ($what) {
             'ours' => $q->where('data->important', true),
@@ -28,7 +41,7 @@ class NotificationController
         };
 
         return view('cabinet.notifications', [
-            'items' => tap($scope($base(), $show)->latest()->paginate(40)->withQueryString(), fn ($p) => \App\Notifications\NoticeFaces::prime($p->items())),
+            'items' => tap($scope($base(), $show)->latest()->paginate(40)->withQueryString(), fn ($p) => NoticeFaces::prime($p->items())),
             'unread' => $request->user()->unreadCount(),
             'show' => $show,
             'counts' => ['ours' => $scope($base(), 'ours')->whereNull('read_at')->count(), 'unread' => $scope($base(), 'unread')->count()],
@@ -39,7 +52,7 @@ class NotificationController
     public function latest(Request $request)
     {
         return view('cabinet.notifications-latest', [
-            'items' => tap($request->user()->noticesHere()->latest()->limit(10)->get(), fn ($items) => \App\Notifications\NoticeFaces::prime($items)),
+            'items' => tap($request->user()->noticesHere()->latest()->limit(10)->get(), fn ($items) => NoticeFaces::prime($items)),
             'frame' => $request->header('Turbo-Frame', 'notifications-latest'),
         ]);
     }
@@ -49,6 +62,10 @@ class NotificationController
         $item = $request->user()->notifications()->findOrFail($id);
         Impersonation::active() || $item->markAsRead();
         Delivery::opened($request->user(), $id, 'feed');
+        // В XCAR Tasks — лента со шторкой этого уведомления.
+        if (TasksView::here()) {
+            return redirect('/account/notifications?notice='.$item->id);
+        }
 
         return redirect(NoticeLink::for($item->data));
     }
@@ -173,7 +190,7 @@ class NotificationController
     {
         $user = $request->user();
 
-        return back()->with('toast', \App\Users\SecurityLetter::verify($user) ? 'Письмо отправлено на '.$user->email : ($user->mailVerified() ? 'Почта уже подтверждена' : 'Письмо уже отправлено, проверьте почту'));
+        return back()->with('toast', SecurityLetter::verify($user) ? 'Письмо отправлено на '.$user->email : ($user->mailVerified() ? 'Почта уже подтверждена' : 'Письмо уже отправлено, проверьте почту'));
     }
 
     /** Ссылка из письма: тот же адрес, что был, — почта подтверждена; адрес сменили после письма — нет. */
@@ -194,11 +211,11 @@ class NotificationController
         // Пуш — на каждое устройство, мимо фильтра приложения: подписку логистики и парковки «Проверить» раньше не задевало.
         $ok = Subscription::where('user_id', $user->id)->get()->filter(fn (Subscription $sub) => WebPushChannel::test($sub));
         // Итог по каналам (18.11.2026: «точно ли придёт») — куда ушло и чего нет.
-        $crm = $ok->filter(fn (Subscription $s) => $s->host && \App\Support\Surface::fromHost($s->host) === \App\Support\Surface::Crm)->count();
+        $crm = $ok->filter(fn (Subscription $s) => $s->host && Surface::fromHost($s->host) === Surface::Crm)->count();
         // Telegram — сразу и по факту (19.11.2026: тост писал «Telegram» по одной настройке, даже когда бот был заблокирован).
-        $tg = $user->wantsTelegram() ? app(\App\Notifications\TelegramChannel::class)->send($user, new TestNotice) : null;
+        $tg = $user->wantsTelegram() ? app(TelegramChannel::class)->send($user, new TestNotice) : null;
         $went = array_filter(['лента', $tg?->status === 'sent' ? 'Telegram' : null,
-            $ok->isNotEmpty() ? 'пуш на '.$ok->count().' '.\App\Support\Plural::of($ok->count(), ['устройство', 'устройства', 'устройств']) : null]);
+            $ok->isNotEmpty() ? 'пуш на '.$ok->count().' '.Plural::of($ok->count(), ['устройство', 'устройства', 'устройств']) : null]);
         $toast = 'Отправили: '.implode(', ', $went);
         if ($tg && $tg->status !== 'sent') {
             return back()->with('toast-danger', $toast.'. В Telegram не ушло');
@@ -214,12 +231,12 @@ class NotificationController
      * Где у человека включены пуши — строкой под «На это устройство» (18.11.2026: начальник включил их только на xcar.ru на Маке,
      * а уведомления сделок живут в CRM — ни одного пуша за неделю). @return list<string>
      */
-    public static function devices(\App\Users\User $user): array
+    public static function devices(User $user): array
     {
         return Subscription::where('user_id', $user->id)->whereNull('failed_at')->get()->map(function (Subscription $s) {
-            $app = match ($s->host ? \App\Support\Surface::fromHost($s->host) : \App\Support\Surface::Site) {
-                \App\Support\Surface::Crm => 'CRM', \App\Support\Surface::Park => 'парковка', \App\Support\Surface::Logistics => 'логистика',
-                \App\Support\Surface::Partner => 'partner.xcar.ru', \App\Support\Surface::Chat => 'XCAR Chat', \App\Support\Surface::Mail => 'XCAR Mail', \App\Support\Surface::Pay => 'XCAR Pay', default => 'xcar.ru',
+            $app = match ($s->host ? Surface::fromHost($s->host) : Surface::Site) {
+                Surface::Crm => 'CRM', Surface::Park => 'парковка', Surface::Logistics => 'логистика',
+                Surface::Partner => 'partner.xcar.ru', Surface::Chat => 'XCAR Chat', Surface::Mail => 'XCAR Mail', Surface::Pay => 'XCAR Pay', Surface::Tasks => 'XCAR Tasks', default => 'xcar.ru',
             };
             $agent = (string) $s->agent;
             $device = match (true) {

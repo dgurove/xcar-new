@@ -64,12 +64,26 @@
 чатом и `x-deal.money` целиком), «Открыть сделку» — страница машины; сделки нет — прежнее окно. Пуш денег (`Notice::aboutMoney`: `MoneyNotice`, `InvoiceNudgeNotice`) — на подписку XCAR Pay, если
 она есть; значок — сотруднику то же, что у «Оплат» CRM (`MoneyController::todo`), менеджеру — его счета к оплате. Значок
 приложения — кошелёк (`resources/icons/pay.svg`).
+**XCAR Tasks** (`tasks.xcar.ru`, `Surface::Tasks`, 29.11.2026, начальник: «отдельное приложение для уведомлений», потом — список задач;
+владелец: «пусть пользуются и менеджеры, и сотрудники») — лента уведомлений своим приложением, пускает `canEditDeals() || hasDeals()`,
+вид по человеку (`Notifications\TasksView`: сотруднику — лента CRM, менеджеру — сайта, `User::noticesHere(Tasks)`). Свой путь —
+только корень (`routes/tasks.php` → `/account/notifications`), лента и настройки — общие пути `account` (`ResolveSurface::TASKS_SHARED`).
+Экран — та же лента, что в кабинете (`cabinet/notifications-feed`): «Уведомления» и аватар в ряду заголовка, без «назад». **Строка — шторкой**
+(`TasksView::sheet`, `x-ui.deal-sheet`): страница уведомления в основном приложении человека полным адресом (список `/offers?…peek=N`
+— сразу машина); в Tasks — всё, что ведёт в CRM или на сайт, **в ленте CRM и сайта — сделка и машина** (29.11.2026, владелец: «чтобы
+и там и там похоже и удобнее»), остальное там — переходом; чат во фрейме без своей «‹» (`.chat-back`). Карточка нового уведомления —
+той же шторкой, если она на странице (`Banner` `sheets`, `banner_controller`); в Tasks видны карточки CRM и сайта. Открытая лента
+дописывается сама (`refresh` `/account/notifications` из `PublishLiveUpdates::notification` и `ReadNotices` — ждёт закрытия шторки).
+**Пуш** (`WebPushChannel::targets`): есть подписка XCAR Tasks — всё, что шло в CRM и на сайт, только туда (чат, почта, деньги — в Chat,
+Mail, Pay, если стоят, иначе тоже в Tasks; парковка, логистика, партнёр — в свои); адрес — `/account/notifications?notice=<id>`:
+лента и сразу шторка этого уведомления (`DealSheet::requested`), оно прочитано. Значок — непрочитанные ленты. Под иконкой «XCAR Tasks»
+(имя на будущее), иконка — белый квадрат с лаймовой галкой (`resources/icons/tasks.svg`).
 **С какого ящика пишут — одна дверь `Mail\Senders`** (21.11.2026, владелец: «управляющий парковки — только storage@, модераторы CRM — только
 deal@, администраторы выбирают и там и там»): админ — все отправляющие ящики обеих сторон, почта CRM (`canCrmMail`) — ящики CRM, люди
 парковки (`canManagePark`) — ящики парковки, роли складываются; offer@ только принимает. «От» в редакторе (`compose`, `reply`) и проверка
 отправки (`send`) — только по ней, не по стороне экрана; ящик другой стороны в «От» — с её названием («, парковка»). Ответ на письмо
 другой стороны, видное в окне машины (`across`), уходит в ту же ветку. Тест — `MailSendersTest`.
-Названия приложений — XCAR, XCAR CRM, XCAR Park, XCAR Logistics, XCAR Partner, XCAR Chat, XCAR Mail, XCAR Pay (`Surface::label`).
+Названия приложений — XCAR, XCAR CRM, XCAR Park, XCAR Logistics, XCAR Partner, XCAR Chat, XCAR Mail, XCAR Pay, XCAR Tasks (`Surface::label`).
 Поверхность — `App\Support\Surface`, ставит `ResolveSurface` по хосту; кому хост
 открыт — одна дверь `Surface::opensFor` (CRM сотрудникам, стоянка по разделу); чужие маршруты на хосте — 404, чужой вошедший — стена
 `auth.foreign` (403, без шапки: в кабинет на сайт, написать, выйти). **Адреса только английские** (`/deals`,

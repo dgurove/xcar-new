@@ -40,12 +40,16 @@ final class ReadNotices
                 Surface::Chat => $q->where('data->surface', 'chat'),
                 Surface::Mail => $q->where('data->surface', 'mail'),
                 Surface::Pay => $q->where('data->surface', 'pay'),
+                // Лента XCAR Tasks — строки CRM и сайта.
+                Surface::Tasks => $q->where(fn ($w) => $w->whereNull('data->surface')->orWhere('data->surface', 'crm')),
             })
             ->update(['read_at' => now()]);
         if ($read > 0) {
             $topics = array_map(Topics::user(...), $userIds);
             $this->publish->badges($topics);
             $this->publish->noticesRead($topics, $subjects);
+            // Открыли сделку в шторке над лентой — её строки гаснут, когда шторку закроют.
+            $this->publish->refresh($topics, ['/account/notifications']);
         }
 
         return $read;

@@ -2,8 +2,10 @@
 
 namespace App\Live;
 
+use App\Chats\Chat;
 use App\Notifications\Notice;
 use App\Notifications\NoticeLink;
+use App\Notifications\TasksView;
 use App\Support\Surface;
 use App\Users\User;
 use App\Vendors\Vendor;
@@ -15,7 +17,7 @@ use Illuminate\Support\Str;
  * как её показать (banner_controller). surface — приложение, где она живёт: `park` — только на парковке, `crm` — только
  * в CRM, пусто — везде, кроме парковки. sound — звенит, но уходит сама (важная звенит всегда и висит до нажатия).
  *
- * @phpstan-type Payload array{id: string, subject: ?string, important: bool, sound: bool, surface: ?string, hrefs: array<string, string>, html: string}
+ * @phpstan-type Payload array{id: string, subject: ?string, important: bool, sound: bool, surface: ?string, hrefs: array<string, string>, html: string, sheets?: array<string, string>}
  */
 final class Banner
 {
@@ -29,9 +31,20 @@ final class Banner
 
         $car = $notice->car();
 
-        return self::make($id, $notice->titleFor($reader), $notice->textFor($reader), $notice->href(), $actor, $notice->icon(),
+        $banner = self::make($id, $notice->titleFor($reader), $notice->textFor($reader), $notice->href(), $actor, $notice->icon(),
             $notice->important(), $notice->subject(), $notice->surface(), $sound, $notice->alarm(), notice: true,
             car: $car, brief: $car ? $notice->brief($reader) : null, vendor: $actor || ! $reader?->isStaff() ? null : $notice->vendor());
+        // Сделка карточки — шторкой там, где она есть (29.11.2026): в XCAR Tasks и над лентой CRM и сайта (`TasksView::sheet`;
+        // клиент берёт адрес своего приложения, если шторка на странице).
+        if ($reader && $notice->href()) {
+            $data = ['href' => $notice->href(), 'subject' => $notice->subject()];
+            $banner['sheets'] = array_filter(array_combine(
+                ['tasks', 'crm', 'site'],
+                array_map(fn (Surface $s) => TasksView::sheet($data, $reader, $s), [Surface::Tasks, Surface::Crm, Surface::Site]),
+            ));
+        }
+
+        return $banner;
     }
 
     /** Событие без уведомления в ленте (письмо в ящик, файлы из письма): тихо, уходит само. @return Payload */
@@ -46,7 +59,7 @@ final class Banner
      */
     public static function chat(string $from, string $text, string $href, ?User $author, int $chat, ?Surface $surface = null): array
     {
-        return self::make((string) Str::uuid(), $from, $text, $href, $author, 'chat', true, \App\Chats\Chat::subject($chat), $surface);
+        return self::make((string) Str::uuid(), $from, $text, $href, $author, 'chat', true, Chat::subject($chat), $surface);
     }
 
     /** @return Payload */

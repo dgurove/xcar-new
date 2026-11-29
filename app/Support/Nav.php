@@ -110,6 +110,10 @@ final class Nav
         if ($surface === Surface::Pay) {
             return $user ? [self::item('Оплаты', PayView::home($user), icon: 'wallet', capsule: false) + ['own' => true]] : [];
         }
+        // XCAR Tasks (29.11.2026): только лента уведомлений и профиль — сотруднику CRM, менеджеру сайта (`Notifications\TasksView`).
+        if ($surface === Surface::Tasks) {
+            return $user ? [self::item('Уведомления', '/account/notifications', icon: 'bell', capsule: false) + ['own' => true]] : [];
+        }
 
         // Модератор: черновики, сделки и гараж вкладками «Предложений» (17.11.2026 — вся работа со сделками), почта по галке, чаты
         // с менеджерами, «Оплаты» (22.11.2026, начальник: «чтобы и модераторы видели, что по оплатам менеджеров») и профиль;
@@ -729,6 +733,10 @@ final class Nav
         if ($surface === Surface::Pay) {
             return array_filter([PayView::home($user) => $user->badgeCount(Surface::Pay)]);
         }
+        // Уведомлениям — непрочитанные его ленты.
+        if ($surface === Surface::Tasks) {
+            return array_filter(['/account/notifications' => $user->unreadCount(Surface::Tasks)]);
+        }
         $badges = ['/account/notifications' => $user->unreadCount()];
 
         if ($surface === Surface::Crm && ! $user->canManageCrm()) {
@@ -738,6 +746,7 @@ final class Nav
             $staff = self::staffCounts($surface);
             $staff['/work/money'] = $staff['money:deals'] ?? 0;
             $staff['/work/chats'] = ($staff['/work/chats'] ?? 0) + $user->unreadDirectChats();
+
             return array_filter($badges + array_intersect_key($staff, array_flip($keys)));
         }
         if ($surface === Surface::Park || $surface === Surface::Crm) {

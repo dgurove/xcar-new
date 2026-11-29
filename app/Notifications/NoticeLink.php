@@ -2,7 +2,9 @@
 
 namespace App\Notifications;
 
+use App\Billing\Invoice;
 use App\Chats\Chat;
+use App\Http\Admin\MoneyController;
 use App\Offers\OfferNumber;
 use App\Support\Paths;
 use App\Support\Surface;
@@ -38,6 +40,11 @@ final class NoticeLink
         $surface ??= Surface::current();
         $href = (string) ($data['href'] ?? '') ?: '/account/notifications';
         $subject = $data['subject'] ?? null;
+        // XCAR Tasks (29.11.2026): в нём только лента — настройки уведомлений как есть, остальное — лента; сделку строка и пуш
+        // открывают шторкой (`TasksView::sheet`, пуш — `?notice=`).
+        if ($surface === Surface::Tasks) {
+            return preg_match('~^/account/notifications(?:/settings)?(?:[?#]|$)~', self::local($href)) ? self::local($href) : '/account/notifications';
+        }
 
         if (str_starts_with($href, 'http')) {
             $host = parse_url($href, PHP_URL_HOST);
@@ -69,6 +76,7 @@ final class NoticeLink
             // XCAR Chat: в нём только чаты — обращение гостя по своей теме, остальное — список чатов.
             Surface::Mail => self::mail($href, $path),
             Surface::Pay => self::pay($href, $path),
+            Surface::Tasks => '/account/notifications',
             Surface::Chat => match (true) {
                 $path === '/contacts' => preg_match('~^/account/chats/(\d+)$~', (string) $subject, $m) ? Chat::path((int) $m[1]) : Chat::ROOT,
                 (bool) preg_match('~^/chats(?:/\d+)?$~', $path) => $href,
@@ -121,7 +129,7 @@ final class NoticeLink
         return match (true) {
             (bool) preg_match('~^/(?:account/money/deals|deals|work/deals)/(\d+)~', $path, $m) => '/?deal='.$m[1],
             // Страница счёта CRM — переадресация на машину CRM: в Pay — его карточка в «Оплатах».
-            (bool) preg_match('~^/work/money/invoices/(\d+)$~', $path, $m) => ($i = \App\Billing\Invoice::find((int) $m[1])) ? \App\Http\Admin\MoneyController::url($i) : '/',
+            (bool) preg_match('~^/work/money/invoices/(\d+)$~', $path, $m) => ($i = Invoice::find((int) $m[1])) ? MoneyController::url($i) : '/',
             (bool) preg_match('~^/(?:work/money|account/money)(?:/|$)~', $path) => $href,
             (bool) preg_match('~^/(?:offers|garage/cars)/(\d+)~', $path, $m) => '/?car='.$m[1],
             default => '/',

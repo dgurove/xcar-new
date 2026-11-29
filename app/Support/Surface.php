@@ -11,7 +11,9 @@ use App\Users\User;
  * партнёр — partner.xcar.ru для поставщиков (07.11.2026), чат — chat.xcar.ru (20.11.2026): те же чаты сайта и CRM отдельным
  * приложением, вид — по человеку (`Chat::staffView`), сделка — листом поверх чата (`x-ui.deal-sheet`); почта — mail.xcar.ru
  * (20.11.2026): почта CRM своим приложением, сделка письма — тем же листом; оплаты — pay.xcar.ru (22.11.2026): «Оплаты» CRM
- * сотрудникам и «Оплаты» менеджера своим приложением, вид — по человеку (`Billing\PayView`), сделка — тем же листом.
+ * сотрудникам и «Оплаты» менеджера своим приложением, вид — по человеку (`Billing\PayView`), сделка — тем же листом;
+ * уведомления — tasks.xcar.ru (29.11.2026, XCAR Tasks): лента уведомлений своим приложением, вид — по человеку
+ * (`Notifications\TasksView`), сделка — тем же листом; потом станет списком задач.
  * Определяется по хосту запроса в ResolveSurface; вне запроса — сайт.
  */
 enum Surface: string
@@ -24,6 +26,7 @@ enum Surface: string
     case Chat = 'chat';
     case Mail = 'mail';
     case Pay = 'pay';
+    case Tasks = 'tasks';
 
     public static function fromHost(string $host): self
     {
@@ -35,6 +38,7 @@ enum Surface: string
             config('xcar.chat_host') => self::Chat,
             config('xcar.mail_host') => self::Mail,
             config('xcar.pay_host') => self::Pay,
+            config('xcar.tasks_host') => self::Tasks,
             default => self::Site,
         };
     }
@@ -66,6 +70,7 @@ enum Surface: string
             self::Chat => config('xcar.chat_host'),
             self::Mail => config('xcar.mail_host'),
             self::Pay => config('xcar.pay_host'),
+            self::Tasks => config('xcar.tasks_host'),
         };
     }
 
@@ -121,6 +126,8 @@ enum Surface: string
             self::Mail => (bool) $user?->canCrmMail(),
             // XCAR Pay: сотрудникам со сделками (админ, модератор) — «Оплаты» CRM, менеджеру и покупателю со сделками — свои.
             self::Pay => (bool) $user && ($user->canEditDeals() || $user->hasDeals()),
+            // XCAR Tasks (29.11.2026, владелец: «пусть пользуются и менеджеры, и сотрудники») — те же, что у Pay.
+            self::Tasks => (bool) $user && ($user->canEditDeals() || $user->hasDeals()),
         };
     }
 
@@ -136,6 +143,7 @@ enum Surface: string
             self::Chat => 'XCAR Chat',
             self::Mail => 'XCAR Mail',
             self::Pay => 'XCAR Pay',
+            self::Tasks => 'XCAR Tasks',
         };
     }
 
@@ -159,16 +167,17 @@ enum Surface: string
             self::Mail => '/work/mail',
             // Корень сам ведёт по человеку: сотруднику — `/work/money`, менеджеру — `/account/money` (`routes/pay.php`).
             self::Pay => '/',
+            self::Tasks => '/account/notifications',
         };
     }
 
     /**
-     * Приложение одного раздела — XCAR Chat, XCAR Mail (20.11.2026) и XCAR Pay (22.11.2026): ни таб-бара, ни поиска, ни колокольчика, ни переходов в
+     * Приложение одного раздела — XCAR Chat, XCAR Mail (20.11.2026), XCAR Pay (22.11.2026) и XCAR Tasks (29.11.2026): ни таб-бара, ни поиска, ни колокольчика, ни переходов в
      * другие приложения (iPhone открыл бы их в Safari, где человек не вошёл); сделка — шторкой поверх (`x-ui.deal-sheet`).
      */
     public function single(): bool
     {
-        return in_array($this, [self::Chat, self::Mail, self::Pay], true);
+        return in_array($this, [self::Chat, self::Mail, self::Pay, self::Tasks], true);
     }
 
     /**

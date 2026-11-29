@@ -14,8 +14,8 @@
         </div>
         <div class="menu-group">
             <a href="/account" class="menu-item" role="menuitem"><x-ui.icon name="user" class="size-5 text-ink-muted"/>Профиль</a>
-            {{-- В XCAR Chat и XCAR Mail — и уведомления: какие темы и куда (пуш, Telegram). --}}
-            @if (\App\Support\Surface::current()->single())<a href="/account/notifications" class="menu-item" role="menuitem"><x-ui.icon name="bell" class="size-5 text-ink-muted"/>Уведомления</a>@endif
+            {{-- В XCAR Chat и XCAR Mail — и уведомления: какие темы и куда (пуш, Telegram); в XCAR Tasks лента и есть дом. --}}
+            @if (\App\Support\Surface::current()->single() && ! \App\Notifications\TasksView::here())<a href="/account/notifications" class="menu-item" role="menuitem"><x-ui.icon name="bell" class="size-5 text-ink-muted"/>Уведомления</a>@endif
             <button type="button" class="menu-item" role="menuitem" data-controller="theme" data-action="theme#toggle"><x-ui.icon name="sun" class="on-light size-5 text-ink-muted"/><x-ui.icon name="moon" class="on-dark size-5 text-ink-muted"/>Тема</button>
             <form method="post" action="/logout" class="contents">@csrf<button type="submit" class="menu-item" role="menuitem"><x-ui.icon name="exit" class="size-5 text-ink-muted"/>Выйти</button></form>
         </div>

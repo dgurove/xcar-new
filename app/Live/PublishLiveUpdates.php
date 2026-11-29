@@ -319,5 +319,7 @@ final class PublishLiveUpdates
             $this->publish->notice($topic, Banner::of($e->notification, (string) $e->notification->id, $e->notifiable));
         }
         $this->publish->badges($topic);
+        // Открытая лента дописывается сама (29.11.2026, XCAR Tasks держат открытым): морфом, когда шторка закрыта и палец не на экране.
+        $this->publish->refresh($topic, ['/account/notifications']);
     }
 }

@@ -2,13 +2,15 @@
 
 namespace App\Support;
 
+use App\Notifications\TasksView;
 use App\Offers\Deal;
 use App\Offers\Offer;
 use App\Offers\OfferNumber;
+use Illuminate\Support\Str;
 
 /**
  * Шторка сделки поверх приложения одного раздела (`x-ui.deal-sheet`, `deal_sheet_controller`): XCAR Chat и XCAR Mail
- * (20.11.2026), XCAR Pay (22.11.2026). Из установленного приложения в другое не уйти (iPhone открыл бы Safari, где человек не вошёл), поэтому
+ * (20.11.2026), XCAR Pay (22.11.2026), XCAR Tasks (29.11.2026); и над лентой уведомлений CRM и сайта (`TasksView::sheet`). Из установленного приложения в другое не уйти (iPhone открыл бы Safari, где человек не вошёл), поэтому
  * ссылка на машину грузит во фрейм шторки настоящую страницу CRM или сайта; вход общий (cookie `.xcar.ru`).
  */
 final class DealSheet
@@ -43,6 +45,13 @@ final class DealSheet
     public static function requested(): ?string
     {
         $user = auth()->user();
+        // XCAR Tasks (29.11.2026): `?notice=` из пуша — страница этого уведомления человека (`TasksView::sheet`).
+        if ($user && Surface::current() === Surface::Tasks) {
+            $id = request()->query('notice');
+            $item = is_string($id) && Str::isUuid($id) ? $user->notifications()->find($id) : null;
+
+            return $item ? TasksView::sheet($item->data, $user) : null;
+        }
         // Только XCAR Pay: в почте `?car=` — номер ТС парковки, а не машины CRM.
         if (! $user || Surface::current() !== Surface::Pay) {
             return null;

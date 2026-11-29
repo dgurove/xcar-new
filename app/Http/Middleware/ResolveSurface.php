@@ -40,6 +40,12 @@ class ResolveSurface
      */
     private const PAY_SHARED = ['login', 'logout', 'lock', 'password', 'passkey', 'up', 'media', 'live', 'account', 'parties', 'manifest.webmanifest', 'offline', 'push', 'sw.js', 'icons.svg', 'files', 'jpg', 'clean', 'client'];
 
+    /**
+     * XCAR Tasks (29.11.2026) из общих путей — вход, `account` (лента и настройки уведомлений, профиль), файлы и медиа, служебное;
+     * ни чатов, ни сделок сайта — сделка уведомления открывается шторкой со страницей CRM или сайта. Свой путь — корень (`routes/tasks.php`).
+     */
+    private const TASKS_SHARED = ['login', 'logout', 'lock', 'password', 'passkey', 'up', 'media', 'live', 'account', 'manifest.webmanifest', 'offline', 'push', 'sw.js', 'icons.svg', 'files', 'jpg', 'clean', 'client'];
+
     /** Что открыто на чужом хосте тому, кому туда нельзя: выйти и служебное. */
     private const ANYONE = ['login', 'logout', 'password', 'passkey', 'up', 'manifest.webmanifest', 'offline', 'sw.js', 'icons.svg', 'admin', 'client'];
 
@@ -58,6 +64,7 @@ class ResolveSurface
                 Surface::Chat => in_array($first, self::SHARED, true) || preg_match(self::CHAT_PATHS, $request->path()) === 1,
                 Surface::Mail => in_array($first, self::MAIL_SHARED, true),
                 Surface::Pay => in_array($first, self::PAY_SHARED, true),
+                Surface::Tasks => in_array($first, self::TASKS_SHARED, true),
                 default => in_array($first, self::SHARED, true),
             };
             abort_unless($own || $shared, 404);

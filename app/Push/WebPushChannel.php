@@ -2,11 +2,13 @@
 
 namespace App\Push;
 
+use App\Notifications\ChatNotice;
 use App\Notifications\Notice;
 use App\Notifications\NoticeLink;
 use App\Notifications\Sent;
 use App\Support\Surface;
 use App\Users\User;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Minishlink\WebPush\Subscription as PushSubscription;
 use Minishlink\WebPush\WebPush;
@@ -24,25 +26,7 @@ final class WebPushChannel
         if ($subs->isEmpty() || ! config('xcar.vapid.public')) {
             return Sent::skipped('нет подписок');
         }
-        // Пуш — в приложение уведомления: парковки, логистики и CRM — только на подписки своего хоста, общее — на сайт и CRM.
-        // Чат и почта (20.11.2026): есть подписка XCAR Chat (XCAR Mail) — сообщение (письмо) только туда, где его и читают; нет —
-        // как было. В XCAR Chat и XCAR Mail ничего, кроме своего, не идёт. Так же деньги и XCAR Pay (22.11.2026).
-        $only = $notice->surface();
-        $app = match (true) {
-            $notice instanceof \App\Notifications\ChatNotice => Surface::Chat,
-            $notice->aboutMail() => Surface::Mail,
-            $notice->aboutMoney() => Surface::Pay,
-            default => null,
-        };
-        $own = $app && $subs->contains(fn ($s) => $s->host && Surface::fromHost($s->host) === $app);
-        $subs = $subs->filter(function ($sub) use ($only, $app, $own) {
-            $host = $sub->host ? Surface::fromHost($sub->host) : Surface::Site;
-            if ($own || $host->single()) {
-                return $own && $host === $app;
-            }
-
-            return $only ? $host === $only : ! in_array($host, [Surface::Park, Surface::Logistics, Surface::Partner], true);
-        });
+        $subs = self::targets($subs, $notice);
         if ($subs->isEmpty()) {
             return Sent::skipped('нет подписок в этом приложении');
         }
@@ -68,6 +52,10 @@ final class WebPushChannel
             $surface = $sub->host ? Surface::fromHost($sub->host) : Surface::Site;
             // Путь — под приложение подписки (NoticeLink): путь сайта в CRM — «Такой страницы нет».
             $local = NoticeLink::for(['href' => $href, 'subject' => $notice->subject()], $surface);
+            // В XCAR Tasks пуш открывает ленту и сразу шторку этого уведомления (`DealSheet::requested`).
+            if ($surface === Surface::Tasks && $notice->id && $local === '/account/notifications') {
+                $local .= '?notice='.$notice->id;
+            }
             $navigate = NoticeLink::tracked(str_starts_with($local, 'http') ? $local : $surface->url($local), $notice, 'push');
             $badge = $badges[$surface->value] ??= $user->badgeCount($surface);
             $payloads[$sub->id] = self::queue($push, $sub, $notification + ['navigate' => $navigate, 'app_badge' => $badge], $notice->important());
@@ -109,6 +97,43 @@ final class WebPushChannel
         $failed = self::flush($push, $reasons, $again);
 
         return [$subs->count() - $failed, $subs->whereIn('endpoint', $again)->pluck('id')->all(), $reasons];
+    }
+
+    /**
+     * На какие подписки человека идёт этот пуш — в приложение уведомления (одна дверь; её же проверяют руками).
+     *
+     * @param  Collection<int, Subscription>  $subs
+     * @return Collection<int, Subscription>
+     */
+    public static function targets(Collection $subs, Notice $notice): Collection
+    {
+        // Пуш — в приложение уведомления: парковки, логистики и CRM — только на подписки своего хоста, общее — на сайт и CRM.
+        // Чат и почта (20.11.2026): есть подписка XCAR Chat (XCAR Mail) — сообщение (письмо) только туда, где его и читают; нет —
+        // как было. В XCAR Chat и XCAR Mail ничего, кроме своего, не идёт. Так же деньги и XCAR Pay (22.11.2026).
+        $only = $notice->surface();
+        $app = match (true) {
+            $notice instanceof ChatNotice => Surface::Chat,
+            $notice->aboutMail() => Surface::Mail,
+            $notice->aboutMoney() => Surface::Pay,
+            default => null,
+        };
+        $own = $app && $subs->contains(fn ($s) => $s->host && Surface::fromHost($s->host) === $app);
+        // XCAR Tasks (29.11.2026) — приложение уведомлений: есть его подписка — всё, что шло в CRM и на сайт (и чат, почта, деньги
+        // без своего приложения), только туда; парковка, логистика и партнёр — в свои, как были.
+        $tasks = ! $own && ! in_array($only, [Surface::Park, Surface::Logistics, Surface::Partner], true)
+            && $subs->contains(fn ($s) => $s->host && Surface::fromHost($s->host) === Surface::Tasks);
+
+        return $subs->filter(function ($sub) use ($only, $app, $own, $tasks) {
+            $host = $sub->host ? Surface::fromHost($sub->host) : Surface::Site;
+            if ($tasks) {
+                return $host === Surface::Tasks;
+            }
+            if ($own || $host->single()) {
+                return $own && $host === $app;
+            }
+
+            return $only ? $host === $only : ! in_array($host, [Surface::Park, Surface::Logistics, Surface::Partner], true);
+        });
     }
 
     /**

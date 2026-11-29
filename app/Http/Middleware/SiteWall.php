@@ -20,8 +20,8 @@ class SiteWall
     {
         // XCAR Chat (20.11.2026) — чаты и сотрудников, и менеджеров: в свой дом никого не уводим, а закрытый доступ покупателя
         // закрыт и здесь.
-        // XCAR Pay (22.11.2026) — так же: «Оплаты» менеджера `/account/money` живут и там.
-        $chat = in_array(Surface::current(), [Surface::Chat, Surface::Pay], true);
+        // XCAR Pay (22.11.2026) — так же: «Оплаты» менеджера `/account/money` живут и там; XCAR Tasks (29.11.2026) — его уведомления.
+        $chat = in_array(Surface::current(), [Surface::Chat, Surface::Pay, Surface::Tasks], true);
         if (Surface::current() !== Surface::Site && ! $chat) {
             return $next($request);
         }

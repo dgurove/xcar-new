@@ -256,6 +256,8 @@ body.surface-chat, body.surface-mail { --header-edge: var(--safe-top); --stick-t
 html.is-embedded body { --safe-top: 0px; --header-edge: 0px; --stick-top: 0px; --tabbar: 0px; --bottom-edge: 0px; --home-gap: 0px; }
 html.is-embedded #main > .container-site { padding-top: .5rem !important; }
 html.is-embedded .header, html.is-embedded #tabbar, html.is-embedded .footer, html.is-embedded .impersonation, html.is-embedded .back-title { display: none !important; }
+/* Чат в шторке (XCAR Tasks и лента уведомлений, 29.11.2026): «‹» к списку чатов не нужна — закрывает «‹» самой шторки. */
+html.is-embedded .chat-back { display: none !important; }
 /* На телефоне в шторке — блоки от края до края, без полей по бокам (20.11.2026, владелец); вложенный блок — как был. */
 @media (max-width: 639.98px) {
   html.is-embedded .container-site .box { margin-inline: -1rem; border-radius: 0; }

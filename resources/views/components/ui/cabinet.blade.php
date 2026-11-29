@@ -21,6 +21,7 @@
             \App\Support\Surface::Chat => ['Чаты', $surface->home()],
             \App\Support\Surface::Mail => ['Почта', $surface->home()],
             \App\Support\Surface::Pay => ['Оплаты', \App\Billing\PayView::home()],
+            \App\Support\Surface::Tasks => ['Уведомления', '/account/notifications'],
             default => ['Предложения', '/offers'],
         };
         $back = $back && $back[1] !== '/account' ? $back : $home;

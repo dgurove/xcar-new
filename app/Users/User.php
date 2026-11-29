@@ -17,7 +17,9 @@ use App\Mail\Scope;
 use App\Media\MediaUrl;
 use App\Notifications\Categories;
 use App\Notifications\PasswordResetLetter;
+use App\Notifications\TasksView;
 use App\Offers\Actions\SyncViewers;
+use App\Offers\Deal;
 use App\Offers\Interest;
 use App\Offers\Offer;
 use App\Park\City;
@@ -360,7 +362,7 @@ class User extends Authenticatable implements HasMedia, WebAuthnAuthenticatable
     {
         // Держатель без тумблера гаража и без машины в гараже, а сделка на нём ещё идёт (счёт, договор) — тоже свои сделки (26.11.2026).
         return $this->isManager() || $this->isSuperBuyer() || ($this->holdsAsBuyer() && ($this->canGarage()
-            || once(fn () => \App\Offers\Deal::where('buyer_id', $this->id)->live()->exists())));
+            || once(fn () => Deal::where('buyer_id', $this->id)->live()->exists())));
     }
 
     /**
@@ -1051,6 +1053,8 @@ class User extends Authenticatable implements HasMedia, WebAuthnAuthenticatable
             Surface::Mail => $this->notifications()->where('data->surface', 'mail'),
             // И у XCAR Pay: на значке — что ждёт в «Оплатах».
             Surface::Pay => $this->notifications()->where('data->surface', 'pay'),
+            // XCAR Tasks (29.11.2026) — лента основного приложения человека: сотруднику CRM, менеджеру сайта.
+            Surface::Tasks => $this->noticesHere(TasksView::feed($this)),
         };
     }
 
@@ -1102,6 +1106,11 @@ class User extends Authenticatable implements HasMedia, WebAuthnAuthenticatable
 
             // Менеджеру — то же, что у его разделов «Комиссии» и «ДКП».
             return $this->hasDeals() ? MoneyBook::ownToPay($this) : 0;
+        }
+
+        // XCAR Tasks — непрочитанные уведомления его ленты, без чатов.
+        if ($here === Surface::Tasks) {
+            return $this->unreadCount(Surface::Tasks);
         }
 
         // Чаты площадки — работа CRM: на значке сайта их нет (08.10.2026).

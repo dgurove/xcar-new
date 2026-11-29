@@ -13,6 +13,8 @@ return [
     'mail_host' => env('MAIL_APP_HOST', 'mail.localhost'),
     // XCAR Pay (22.11.2026) — «Оплаты» отдельным приложением: сотрудникам — оплаты менеджеров, менеджерам — свои.
     'pay_host' => env('PAY_HOST', 'pay.localhost'),
+    // XCAR Tasks (29.11.2026) — уведомления отдельным приложением (потом — список задач): сотрудникам и менеджерам.
+    'tasks_host' => env('TASKS_HOST', 'tasks.localhost'),
     // Короткие имена логистики (`log.`, `l.`, `go.` у хоста сайта) — 301 на неё (`RedirectLegacyPaths`); в `SITE_ADDRESSES`
     // прода они есть только ради сертификата.
     'logistics_aliases' => array_filter(explode(',', (string) env('LOGISTICS_ALIASES', 'log,l,go'))),
