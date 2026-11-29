@@ -317,6 +317,9 @@ final class PublishLiveUpdates
         // Не по ответственности сотрудника (`Notice::mutedFor`, 26.11.2026) — тоже только строка ленты.
         if ($e->notification instanceof Notice && ! $e->notification instanceof ChatNotice && ! $e->notification->quiet() && ! $e->notification->mutedFor($e->notifiable)) {
             $this->publish->notice($topic, Banner::of($e->notification, (string) $e->notification->id, $e->notifiable));
+        } elseif ($e->notification instanceof ChatNotice && ! $e->notification->quiet() && ! $e->notification->mutedFor($e->notifiable)) {
+            // В XCAR Tasks карточки чата live-канала нет (нажатие увело бы на ленту) — там карточка этой строки, шторкой чата.
+            $this->publish->notice($topic, ['only' => 'tasks'] + Banner::of($e->notification, (string) $e->notification->id, $e->notifiable));
         }
         $this->publish->badges($topic);
         // Открытая лента дописывается сама (29.11.2026, XCAR Tasks держат открытым): морфом, когда шторка закрыта и палец не на экране.

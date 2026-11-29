@@ -53,8 +53,8 @@ final class TasksView
         $path = (string) parse_url($url, PHP_URL_PATH);
         // Список CRM с окном машины (`/offers?…&peek=N`: оценки, «Горит») — сразу страница машины: шторка в шторке не нужна.
         parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
-        if ($host === Surface::Crm->host() && $path === '/offers' && is_string($query['peek'] ?? null) && ($offer = OfferNumber::find($query['peek']))) {
-            $url = $offer->crmUrl();
+        if ($host === Surface::Crm->host() && $path === '/offers' && is_string($query['peek'] ?? null) && ($car = self::car($query['peek']))) {
+            $url = $car;
             $path = (string) parse_url($url, PHP_URL_PATH);
         }
         if (! in_array($host, [Surface::Crm->host(), Surface::Site->host()], true) || str_starts_with($path, '/account/notifications')) {
@@ -65,6 +65,12 @@ final class TasksView
         }
 
         return $url;
+    }
+
+    /** Страница машины CRM по номеру — один запрос на номер за запрос (лента оценок, карточка считает три приложения). */
+    private static function car(string $number): ?string
+    {
+        return once(fn () => OfferNumber::find($number)?->crmUrl());
     }
 
     /** Страница сделки или машины: CRM `/offers/N`, `/work/deals/N`; сайт `/deals/N`, гараж `/garage/cars/N`. */

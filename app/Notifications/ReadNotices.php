@@ -28,7 +28,7 @@ final class ReadNotices
         if (! $userIds || ! $subjects) {
             return 0;
         }
-        $read = DB::connection('pgsql_async')->table('notifications')
+        $rows = DB::connection('pgsql_async')->table('notifications')
             ->whereIn('notifiable_id', $userIds)->whereNull('read_at')
             ->where(fn ($q) => $q->whereIn('data->subject', $subjects)->orWhereIn('data->href', $subjects))
             ->when($surface, fn ($q) => match ($surface) {
@@ -43,9 +43,14 @@ final class ReadNotices
                 // Лента XCAR Tasks — строки CRM и сайта.
                 Surface::Tasks => $q->where(fn ($w) => $w->whereNull('data->surface')->orWhere('data->surface', 'crm')),
             })
-            ->update(['read_at' => now()]);
+            ->get(['id', 'notifiable_id']);
+        if ($rows->isEmpty()) {
+            return 0;
+        }
+        $read = DB::connection('pgsql_async')->table('notifications')->whereIn('id', $rows->pluck('id'))->whereNull('read_at')->update(['read_at' => now()]);
         if ($read > 0) {
-            $topics = array_map(Topics::user(...), $userIds);
+            // Значки, карточки и лента — только тем, у кого строки правда погасли, а не всем, кто связан со сделкой.
+            $topics = array_map(Topics::user(...), $rows->pluck('notifiable_id')->unique()->map(fn ($id) => (int) $id)->values()->all());
             $this->publish->badges($topics);
             $this->publish->noticesRead($topics, $subjects);
             // Открыли сделку в шторке над лентой — её строки гаснут, когда шторку закроют.

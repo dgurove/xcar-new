@@ -86,8 +86,9 @@ export default class extends Controller {
         if (/^https?:/.test(href) && new URL(href).host !== location.host) a.dataset.turbo = 'false';
     }
 
-    mine({ surface, notice }) {
+    mine({ surface, notice, only }) {
         const here = document.querySelector('meta[name="surface"]')?.content || 'site';
+        if (only && only !== here) return false;
         // XCAR Tasks — лента CRM и сайта: их карточки уведомлений и здесь. Тосты без строки ленты (письмо в ящик, импорт, файлы)
         // и карточки чата — нет: нажатие увело бы на ленту, а сообщение чата и так придёт строкой ленты.
         if (here === 'tasks') return !!notice && (!surface || surface === 'crm');
