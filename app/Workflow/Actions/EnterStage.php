@@ -198,7 +198,7 @@ final class EnterStage
             ...($out ? ['fields' => $out] : []), ...($said ? ['label' => $said] : []), ...($for ? ['for' => $for] : []),
             ...($what ? ['what' => $what] : []),
         ]);
-        StageEntered::dispatch($offer, $track, $from, $to, $exit, $by, $deal, $letter, $quiet, $handover);
+        StageEntered::dispatch($offer, $track, $from, $to, $exit, $by, $deal, $letter, $quiet, $handover, $back);
         // Машина сделки на нашей парковке: стало можно забирать — выдача, пропуск, получатель (18.10.2026, одна дверь).
         if ($track === Track::Sale && $deal) {
             DB::afterCommit(function () use ($deal, $by) {

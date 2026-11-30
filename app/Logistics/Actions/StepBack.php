@@ -54,9 +54,15 @@ final class StepBack
         if ($t->channel === Channel::Auction) {
             return null;
         }
-        // Забирает менеджер сделки — снять его, пока не забрал (19.10.2026); «Забрал» он откатывает в своей сделке.
+        // Забирает менеджер сделки — снять его, пока не забрал (19.10.2026). «Забрал» («Автомобиль забрал» в сделке закрывает
+        // вывоз сразу «Привёз», `SelfPickup`) — откатить одним шагом и здесь (30.11.2026, Лада 799234/2026: нажали по ошибке, а в
+        // логистике отменить было нечем, откат в сделке шаг тут же нажимал снова).
         if ($t->channel === Channel::Manager) {
-            return in_array($t->state, [TransportState::Assigned, TransportState::Agreed], true) ? 'executor' : null;
+            return match ($t->state) {
+                TransportState::Assigned, TransportState::Agreed => 'executor',
+                TransportState::Moving, TransportState::Delivered => 'picked',
+                default => null,
+            };
         }
 
         // Отрезок маршрута, который открылся сам по «Привёз» на стоянку (20.10.2026): своих шагов у него ещё нет — последний
@@ -94,7 +100,8 @@ final class StepBack
         };
     }
 
-    public function __invoke(Transport $t, User $by): Transport
+    /** `$sale` — откатить и шаг продажи, что «Забрал» прошёл сам; false — откат пришёл из самой сделки (`SyncHandover::undone`). */
+    public function __invoke(Transport $t, User $by, bool $sale = true): Transport
     {
         $since = null;
         $step = DB::transaction(function () use ($t, $by, &$since) {
@@ -129,7 +136,7 @@ final class StepBack
         if (! in_array($step, ['executor', 'logist'], true)) {
             TransportMoved::dispatch($t, $by, 'undo:'.$step);
         }
-        if (in_array($step, ['picked', 'delivered'], true) && $since) {
+        if ($sale && in_array($step, ['picked', 'delivered'], true) && $since) {
             $this->unpressSale($t, $since, $by);
         }
 
@@ -150,7 +157,18 @@ final class StepBack
 
     private function unpick(Transport $t, User $by): void
     {
-        $t->update(['state' => $t->agreed_at ? TransportState::Agreed : TransportState::Assigned, 'picked_at' => null, 'delivered_at' => null]);
+        $self = $t->channel === Channel::Manager;
+        // «Сам» закрыт сразу «Привёз» к нему: гараж назад, а забирает тот, чья машина сейчас (гараж могли передать другому).
+        if ($self && $t->state === TransportState::Delivered) {
+            $this->unstartGarage($t, $by);
+        }
+        $now = $self ? \App\Logistics\Choices::managerOf($t) : null;
+        $was = $t->executor_id;
+        $t->update(['state' => $t->agreed_at ? TransportState::Agreed : TransportState::Assigned, 'picked_at' => null, 'delivered_at' => null]
+            + ($now && $now->id !== $t->executor_id ? ['executor_id' => $now->id, 'assigned_at' => now()] : []));
+        if ($now && $now->id !== $was) {
+            TransportEvent::record($t, 'assigned', $by, ['executor' => $now->id, 'was' => $was]);
+        }
         if ($offer = $t->saleOffer()) {
             // Со стоянки логиста — машина снова там, а не у владельца.
             ($this->place)($offer, $t->from_depot_id ? CarPlace::Depot : CarPlace::Owner, $by);
@@ -169,7 +187,18 @@ final class StepBack
             $next->update(['state' => TransportState::Planned, 'assigned_at' => null]);
         }
         $offer = $t->saleOffer();
-        $car = $offer?->garageCar()->first();
+        $this->unstartGarage($t, $by);
+        $t->update(['state' => TransportState::Moving, 'delivered_at' => null]);
+        if ($offer) {
+            ($this->place)($offer, CarPlace::Moving, $by);
+        }
+        Route::sync($t->route_id, $by);
+    }
+
+    /** Привёз — гараж начал подготовку: назад в «Ждём ТС», пока расходов нет. */
+    private function unstartGarage(Transport $t, User $by): void
+    {
+        $car = $t->saleOffer()?->garageCar()->first();
         if ($car && $car->state !== CarState::Waiting) {
             if ($car->state !== CarState::Repair || $car->costs()->exists()) {
                 throw ValidationException::withMessages(['transport' => 'В гараже уже идёт работа с ТС: «Привёз» не отменить']);
@@ -177,11 +206,6 @@ final class StepBack
             $car->moveTo(CarState::Waiting, by: $by);
             GarageChanged::dispatch($car);
         }
-        $t->update(['state' => TransportState::Moving, 'delivered_at' => null]);
-        if ($offer) {
-            ($this->place)($offer, CarPlace::Moving, $by);
-        }
-        Route::sync($t->route_id, $by);
     }
 
     /** Исполнитель снят: у логиста — снова ему выбирать, иначе — ведущим. */

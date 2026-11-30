@@ -78,6 +78,7 @@ final class HandOverGarage
             // Покупатель по договору — клиент прежнего менеджера: новому он не подходит (новый назовёт своего).
             DealContract::where('deal_id', $deal->id)->whereNotNull('buyer_user_id')->update(['buyer_user_id' => null]);
             $car->update(['manager_id' => $to?->id, 'buyer_price' => $to?->holdsAsBuyer() ? $buyerPrice : null]);
+            $this->carrier($offer, $from, $to, $by);
             $car->log($by, array_filter(['do' => 'holder', 'to' => $to?->name, 'from' => $from?->name,
                 'price' => $to?->holdsAsBuyer() ? $buyerPrice : null], fn ($v) => $v !== null));
 
@@ -105,6 +106,26 @@ final class HandOverGarage
 
             return $car;
         });
+    }
+
+    /**
+     * Прежний держатель сам забирал ТС и ещё не забрал — забирает новый (30.11.2026, Лада 799234/2026: гараж передали
+     * Тужикову, а вывоз остался на Мирошникове); «Себе» — вывоз снова ждёт исполнителя.
+     */
+    private function carrier(\App\Offers\Offer $offer, ?User $from, ?User $to, User $by): void
+    {
+        $t = $offer->unsetRelation('pickupTask')->pickup();
+        if (! $t || $t->channel !== \App\Logistics\Channel::Manager || ! $t->isOpen() || $t->state->picked() || ! $from || $t->executor_id !== $from->id) {
+            return;
+        }
+        if (! $to) {
+            app(\App\Logistics\Actions\AssignExecutor::class)->release($t, $by);
+
+            return;
+        }
+        $t->update(['executor_id' => $to->id, 'assigned_at' => now()]);
+        \App\Logistics\TransportEvent::record($t, 'assigned', $by, ['executor' => $to->id, 'was' => $from->id]);
+        \App\Logistics\Events\TransportAssigned::dispatch($t->fresh(['executor']), $from);
     }
 
     private function check(Car $car, ?User $to, ?int $buyerPrice): void

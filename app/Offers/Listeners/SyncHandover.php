@@ -98,6 +98,16 @@ final class SyncHandover
 
             return;
         }
+        // Откатили сделку на шаг получения (30.11.2026, Лада 799234/2026: «Автомобиль забрал» тут же нажимался снова — машина
+        // «у менеджера» по прошлому нажатию): шаг сам не проходим, а вывоз «сам», закрытый тем нажатием, — тоже назад.
+        if ($e->back) {
+            if ($deal?->isActive() && $e->to->handsStep()) {
+                $this->undone($offer, $e->by ?? $this->system());
+                $this->turn($offer->fresh(), $deal->fresh());
+            }
+
+            return;
+        }
         if (! $deal?->isActive() || $offer->car_place !== CarPlace::Keeper || $offer->standsWith()?->id !== $deal->buyer_id) {
             // Машина у нас (парковка, «Стоит у нас») — шаг получения проходит сам (15.11.2026, владелец).
             if ($deal && $e->to->handsStep() && $this->passIfWithUs($deal->setRelation('offer', $offer), $e->by ?? $this->system())) {
@@ -110,6 +120,15 @@ final class SyncHandover
             return;
         }
         $this->pressSale($deal->setRelation('offer', $offer), $e->by ?? $this->system());
+    }
+
+    /** Вывоз «сам», уже забранный, — откатить «Забрал» без нового отката сделки (`Logistics\Actions\StepBack`, `sale: false`). */
+    private function undone(Offer $offer, User $by): void
+    {
+        $t = $offer->unsetRelation('pickupTask')->pickup();
+        if ($t && $t->channel === \App\Logistics\Channel::Manager && $t->state->picked() && $t->isPickup()) {
+            app(\App\Logistics\Actions\StepBack::class)($t, $by, sale: false);
+        }
     }
 
     /**

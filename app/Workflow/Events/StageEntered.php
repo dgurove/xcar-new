@@ -25,5 +25,6 @@ final class StageEntered
         public ?int $letter = null,   // шаг сдвинул админ, показывая письмо менеджеру (`Disclose`): менеджеру пишет оно само
         public bool $quiet = false,   // «Уже продана…» закрыла давно проданную (`MarkSoldDeal`): менеджеру и сотрудникам ничего
         public bool $handover = false, // переприём на том же этапе (`Give::handOver`, 25.11.2026): новому менеджеру — как при входе
+        public bool $back = false,     // откат («Отменить шаг», «Вернуть на этот шаг»): слушатели не проходят шаг заново сами
     ) {}
 }
