@@ -2,6 +2,10 @@
 @if ($s['key'] === 'executor' && $s['status'] === 'current' && $t->state === \App\Logistics\TransportState::New)
     <x-ui.button type="button" size="sm" class="mt-2" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $sheet }}:open">Выбрать</x-ui.button>
 @endif
+{{-- Менеджер забирает сам (30.11.2026, владелец: «как прожать, что вывоз осуществлён») — «Забрал» за него, как его кнопка на сайте. --}}
+@if ($s['key'] === 'picked' && $s['status'] === 'current' && $t->isSelfPickup() && $t->executor && auth()->user()?->canEditDeals() && $t->saleOffer())
+    <form method="post" action="/offers/{{ $t->saleOffer()->number }}/pickup/self" class="mt-2" data-turbo-confirm="{{ $t->executor->shortName() }} забрал ТС?" data-turbo-confirm-label="Да, забрал">@csrf<x-ui.button size="sm">Забрал</x-ui.button></form>
+@endif
 {{-- Документы СДЭКом (26.11.2026, владелец: «Лиза готовит документы для вывоза и отправляет их СДЭКом, не знаю, отображаем ли мы это в
      CRM, надо отображать»): трек — копировать и «Где документы» у СДЭКа; не отправлены — кому и куда (пункт СДЭК исполнителя) и поле
      трека, «Документы отправлены» (`Logistics\Actions\Docs`, тот же, что в логистике); дошли — «Документы получены» за исполнителя. --}}

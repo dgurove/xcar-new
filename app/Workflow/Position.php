@@ -371,7 +371,9 @@ class Position extends Model
                 button: ['label' => 'Указать покупателя', 'href' => '/offers/'.$offer->number.'?buyer=1#invoice-buyer']);
         }
 
-        if (! $ask && ! $garageUnpriced && $this->awaitsInvoice()) {
+        // Счёт у менеджера уже есть (отправлен или по нему платили, `Deal::invoiceGap` = null) — «Выставить счёт» не дело
+        // (30.11.2026, JAC 1142118/2025: оплачен по выписке, а висел «Отправить счёт»).
+        if (! $ask && ! $garageUnpriced && $this->awaitsInvoice() && $this->deal?->invoiceGap() !== null) {
             $gap = $this->gap();
             $action = self::gapAction($gap, $this->deal);
 

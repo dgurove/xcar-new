@@ -288,6 +288,7 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         Route::delete('/offers/{offer}/pickup', [RouteController::class, 'dropPickup']);
         Route::post('/offers/{offer}/pickup/back', [RouteController::class, 'pickupBack']);
         Route::post('/offers/{offer}/pickup/backdate', [RouteController::class, 'pickupBackdate']);
+        Route::post('/offers/{offer}/pickup/self', [RouteController::class, 'pickupSelf']);
         Route::post('/work/deals/supplier-answer', [DealController::class, 'supplierAnswer']);
         Route::put('/work/deals/{deal}/receiver', [DealController::class, 'receiver']);
         Route::post('/work/deals/{deal}/contract-signed', [DealController::class, 'contractSigned']);

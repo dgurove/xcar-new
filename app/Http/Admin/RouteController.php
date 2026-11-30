@@ -330,6 +330,20 @@ class RouteController
         return back(fallback: "/offers/{$offer->number}")->with('toast', 'Вывоз: отменено «'.(TransportEvent::STEPS[$step] ?? 'шаг').'»');
     }
 
+    /**
+     * «Забрал» за менеджера, что забирает сам (30.11.2026, владелец по Sitrak 536849/2026: «как прожать, что вывоз осуществлён») —
+     * то же, что его «Забрал» на сайте (`SelfPickup`): машина у него, гараж — в подготовку, шаг сделки проходит сам.
+     */
+    public function pickupSelf(Request $request, Offer $offer, \App\Logistics\Actions\SelfPickup $self)
+    {
+        abort_unless($request->user()->canEditDeals(), 403);
+        $t = $offer->pickup() ?? abort(404);
+        abort_unless($t->isSelfPickup() && $t->executor && ! $t->state->picked(), 409, 'Вывоз уже не ждёт «Забрал»');
+        $self($offer, $t->executor, $request->user());
+
+        return back(fallback: "/offers/{$offer->number}")->with('toast', $t->executor->shortName().' забрал ТС')->with('toast-undo', 'transport');
+    }
+
     /** «Уже вывезли» из дорожки «Вывоз» — то же, что в логистике (`Logistics\Actions\Backdate`): ТС уже не у владельца. */
     public function pickupBackdate(Request $request, Offer $offer, Backdate $backdate)
     {

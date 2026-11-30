@@ -6,6 +6,7 @@ use App\Billing\Events\InvoiceIssued;
 use App\Billing\Events\InvoiceRecalled;
 use App\Billing\Events\InvoiceShown;
 use App\Billing\Events\InvoiceVoided;
+use App\Billing\Events\PaymentRecorded;
 use App\Chats\StepAsk;
 use App\Offers\Deal;
 use App\Workflow\Position;
@@ -22,7 +23,7 @@ use Illuminate\Support\Carbon;
  */
 final class PassTurnOnInvoice
 {
-    public function handle(InvoiceIssued|InvoiceShown|InvoiceVoided|InvoiceRecalled $e): void
+    public function handle(InvoiceIssued|InvoiceShown|InvoiceVoided|InvoiceRecalled|PaymentRecorded $e): void
     {
         $invoice = $e->invoice;
         if ($invoice->isOwed() || ! $invoice->deal_id) {
@@ -32,7 +33,9 @@ final class PassTurnOnInvoice
         // («Отправить счёт менеджеру», `Deal::invoiceGap`).
         // Отозвали (`InvoiceRecalled`, 19.11.2026) — как аннулировали: ход снова наш, пока счёт не отправят снова.
         $back = $e instanceof InvoiceVoided || $e instanceof InvoiceRecalled;
-        if (! $back && ! $invoice->shown_at) {
+        // По счёту заплатили, хоть его и не отправляли (выписка, 30.11.2026, JAC 1142118/2025) — менеджер о нём знает: ход его,
+        // как после «Отправить» (`Invoice::isShownToManager`).
+        if (! $back && ! $invoice->shown_at && ! ($e instanceof PaymentRecorded && $invoice->isShownToManager())) {
             return;
         }
         $deal = Deal::with('buyer')->find($invoice->deal_id);
@@ -52,7 +55,8 @@ final class PassTurnOnInvoice
                 'reminded_at' => null, 'overdue_at' => null,
             ]);
             $open = Requirement::where('deal_id', $deal->id)->where('stage_id', $position->stage_id)->whereNull('done_at')->exists();
-            if (! $open && $deal->buyer_id && $position->stage->awaitsManager($deal)) {
+            // Оплачен целиком — просить «Оплатите» нечего: шаг проходит своей дверью.
+            if (! $open && $deal->buyer_id && $position->stage->awaitsManager($deal) && $invoice->fresh()->state !== \App\Billing\InvoiceState::Paid) {
                 // Уведомления здесь нет (о счёте говорит своё), а в чат сделки — «Оплатите…» с кнопкой шага (`StepAsk`).
                 StepAsk::post(Requirement::askFor($deal, $position->stage, $position));
             }

@@ -16,12 +16,12 @@ use Illuminate\Support\Facades\DB;
 /**
  * Менеджер забрал машину сам — «Автомобиль забрал» в своей сделке на xcar.ru или «Забрал» в гараже (17.10.2026, владелец:
  * «он сам вывозит через CRM либо вообще покупатель вывозит; в логистике не надо отображать»). Его задача (или без исполнителя)
- * закрывается «Привёз» к нему — в логистике её не видно (`Transport::scopeInLogistics`), машина «у менеджера»; задачу, что
- * уже вёл логист или наши, отменяем: машина уехала без них.
+ * закрывается «Привёз» к нему — в логистике её не видно (`Transport::scopeInLogistics`), машина «у менеджера»; у задачи, что
+ * уже вёл логист или наши, исполнитель снимается — машина уехала без них. Из CRM «Забрал» за менеджера (30.11.2026) — то же.
  */
 final class SelfPickup
 {
-    public function __construct(private SetCarPlace $place, private Cancel $cancel) {}
+    public function __construct(private SetCarPlace $place, private AssignExecutor $assign) {}
 
     public function __invoke(Offer $offer, User $manager, User $by): ?Transport
     {
@@ -31,8 +31,11 @@ final class SelfPickup
         if (! $t || ! $t->isPickup() || $t->state->picked() || $offer->fresh('parkVehicle')->onPark()) {
             return $t;
         }
+        // Вёл логист или наши — исполнитель снимается (ему «вывоз не нужен»), а задача закрывается «Забрал» менеджера, а не
+        // отменой (30.11.2026, Sitrak 536849/2026: отмена не двигала ни место, ни гараж, ни шаг сделки — машина месяц числилась
+        // у владельца, вывоз открылся снова).
         if ($t->channel !== null && $t->channel !== Channel::Manager) {
-            return ($this->cancel)($t, $by, 'Менеджер забрал сам', system: true);
+            $t = $this->assign->release($t, $by);
         }
         DB::transaction(function () use ($t, $manager, $offer, $by) {
             $t->update([

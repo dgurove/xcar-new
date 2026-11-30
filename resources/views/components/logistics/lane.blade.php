@@ -124,6 +124,10 @@
         @unless ($told || ($compact && $manager))
         <x-logistics.steps :t="$t" ask extras="logistics.steps.lane" :with="['t' => $t, 'sheet' => $sheet]"/>
         @endunless
+        {{-- В окне лесенки у «забирает сам» нет — «Забрал» за него здесь же (30.11.2026), у сделки — шагом «Забрать автомобиль». --}}
+        @if ($compact && $manager && ! $told && $t->executor && ! $t->state->picked() && auth()->user()?->canEditDeals())
+            <form method="post" action="/offers/{{ $offer->number }}/pickup/self" data-turbo-confirm="{{ $t->executor->shortName() }} забрал ТС?" data-turbo-confirm-label="Да, забрал">@csrf<x-ui.button size="sm">Забрал</x-ui.button></form>
+        @endif
         @if ($t->state === TransportState::Cancelled)<p class="mt-2 text-sm text-ink-muted">Вывоз отменён{{ $t->cancel_reason ? ': '.$t->cancel_reason : '' }}</p>@endif
         @if ($events && ! $compact)
             <details class="group list mt-4">

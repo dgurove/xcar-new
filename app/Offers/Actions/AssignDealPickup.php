@@ -38,7 +38,7 @@ final class AssignDealPickup
         $manager = in_array($pickup, ['manager', 'taken'], true) ? $deal->buyer : null;
         $later = $pickup === 'later';
         if ($deal->isGarage()) {
-            ($this->ensure)($offer, $by, $manager, $where, $later, $at);
+            ($this->ensure)($offer, $by, $manager, $where, $later, $at, logistics: $pickup === 'us');
 
             return;
         }

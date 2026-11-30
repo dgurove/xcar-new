@@ -33,10 +33,18 @@ final class EnsurePickup
      * `$later` — «Не определено» (21.10.2026): кто повезёт, решат потом; задача тихо и с меткой. `$at` — когда ТС уже
      * привезли (`arrived`, 21.10.2026): вывоз закрывается «Привёз» этой датой (`Backdate`), и висящий «Без исполнителя» тоже.
      */
-    public function __invoke(Offer $offer, User $by, ?User $evacuator = null, string $where = 'owner', bool $later = false, ?Carbon $at = null): Offer
+    public function __invoke(Offer $offer, User $by, ?User $evacuator = null, string $where = 'owner', bool $later = false, ?Carbon $at = null, bool $logistics = false): Offer
     {
         $offer = $offer->fresh(['parkVehicle', 'garageCar.manager']);
         $car = $offer->garageCar;
+        // Кто везёт не сказано — сам менеджер гаража (30.11.2026, владелец: «по умолчанию менеджер гаража, с возможностью
+        // поменять, такой вопрос не стоит»). Логистика — только явным выбором (`$logistics`, «Отдать» → «Логистика»), «Не
+        // определено» — своим (`$later`).
+        // Только новому или заново открытому вывозу: открытый уже кто-то ведёт или его отдали в логистику руками («Передать в
+        // логистику», просьба менеджера) — тот выбор не перебивается.
+        if (! $evacuator && ! $logistics && ! $later && $car?->manager_id && ! Transport::openFor($offer)) {
+            $evacuator = $car->manager;
+        }
         // ТС у нас на стоянке или едет к нам (`Offer::onPark`) — выдача по заявке, не вывоз (13.11.2026).
         if (! $car || $offer->onPark() || $where === 'park') {
             return $offer;
