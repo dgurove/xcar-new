@@ -21,7 +21,7 @@ use Illuminate\Validation\ValidationException;
  * строки, `storage_billed_until`, файлы акта, `sent_at` (событие — `InvoiceIssued` из `IssueInvoice`). `$replaces` —
  * исправленный: прежний аннулируется, новый — с его номером и следующей редакцией, из тех же ТС; у ТС, чьё хранение
  * выставлено и позже (октябрь после исправленного сентября), «выставлено по» возвращается к концу более позднего счёта.
- * Документа уже нет — ошибка «уже отправлен».
+ * Документа уже нет — ошибка «уже отправлен». `$sent: false` — исправлен сам (`ReviseAfterDates`), страховой ещё не ушёл.
  */
 final class FixClosingDocument
 {
@@ -34,19 +34,26 @@ final class FixClosingDocument
      * `$code` и `$at` — «Отправили сами» за прошлые месяцы (05.11.2026, владелец: «сверю со старыми актами и прожму, что
      * отправлено»): документ ушёл раньше по-старому — со своим номером из архива и в свой день; срок оплаты — от этого дня.
      */
-    public function __invoke(CarbonInterface $month, string $group, User $by, ?Invoice $replaces = null, ?string $code = null, ?CarbonInterface $at = null): Invoice
+    public function __invoke(CarbonInterface $month, string $group, User $by, ?Invoice $replaces = null, ?string $code = null, ?CarbonInterface $at = null, bool $sent = true): Invoice
     {
         $this->skipped = [];
+        // Исправленный по датам ТС, ещё не ушедший страховой (`ReviseAfterDates`, `sent_at` пуст), и с тех пор не менялся — уходит
+        // он сам, новой редакции не нужно.
+        if ($sent && $replaces && ! $replaces->sent_at && ! Closing::drift($replaces)) {
+            $replaces->update(['sent_at' => $at ? Carbon::instance($at)->startOfDay() : now(), 'sent_by' => $by->id]);
+
+            return $replaces;
+        }
         try {
-            return $this->fix($month, $group, $by, $replaces, $code, $at);
+            return $this->fix($month, $group, $by, $replaces, $code, $at, $sent);
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['code' => 'Номер '.$code.' уже есть']);
         }
     }
 
-    private function fix(CarbonInterface $month, string $group, User $by, ?Invoice $replaces, ?string $code, ?CarbonInterface $at): Invoice
+    private function fix(CarbonInterface $month, string $group, User $by, ?Invoice $replaces, ?string $code, ?CarbonInterface $at, bool $sent): Invoice
     {
-        return DB::transaction(function () use ($month, $group, $by, $replaces, $code, $at) {
+        return DB::transaction(function () use ($month, $group, $by, $replaces, $code, $at, $sent) {
             $only = null;
             if ($replaces) {
                 $only = $replaces->registryVehicles()->pluck('id')->all();
@@ -85,7 +92,8 @@ final class FixClosingDocument
             // Прошлый документ (свой день отправки) с давно прошедшим сроком — просрочка отмечена сразу и молча: иначе часы
             // (`TickInvoices`) прислали бы «просрочен» на каждый отмеченный за всю историю. День отправки — до файла акта: акт
             // берёт дату счёта (17.11.2026: файл прикладывался раньше, и в акте оставалась сегодняшняя дата).
-            $invoice->update(array_filter($own, fn ($v) => $v !== null) + ['sent_at' => $at ? $day : now(), 'sent_by' => $by->id] + ($at ? ['issued_at' => $day->toDateString()] : [])
+            // Не ушёл (`$sent` — нет: исправлен сам по датам ТС) — без отметки отправки, «Отправить исправленный» поставит её.
+            $invoice->update(array_filter($own, fn ($v) => $v !== null) + ($sent ? ['sent_at' => $at ? $day : now(), 'sent_by' => $by->id] : []) + ($at ? ['issued_at' => $day->toDateString()] : [])
                 + ($at && $due->lt(now()->startOfDay()) ? ['overdue_at' => now()] : []));
             $texts?->delete();
             $this->act->attach($invoice->refresh());

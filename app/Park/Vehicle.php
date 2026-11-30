@@ -2,10 +2,12 @@
 
 namespace App\Park;
 
+use App\Billing\Actions\ReviseAfterDates;
 use App\Billing\Cadence;
 use App\Billing\Charge;
 use App\Billing\Invoice;
 use App\Billing\Party;
+use App\Billing\StorageDays;
 use App\Cars\DamageZone;
 use App\Cars\OnCar;
 use App\Cars\Vin\VinDecoder;
@@ -59,10 +61,25 @@ class Vehicle extends Model
         // ставка, своя сумма, срок покупателя, «выставлено по» вне системы (тип, негабарит и стоимость — у машины, `Car::booted`).
         static::saved(function (self $v) {
             if ($v->wasRecentlyCreated || $v->wasChanged(['accepted_at', 'released_at', 'state', 'vendor_id', 'yard_id', 'storage_rate', 'storage_total', 'buyer_free_until', 'storage_billed_until'])) {
-                \App\Billing\StorageDays::rebuild($v, outside: $v->wasChanged('storage_billed_until'));
+                StorageDays::rebuild($v, outside: $v->wasChanged('storage_billed_until'));
             }
             // Плательщик (страхователь, покупатель), вендор — группа документа: сверка отправленных считается заново.
-            \App\Billing\StorageDays::touch();
+            StorageDays::touch();
+        });
+        // Даты приёма и выдачи поменялись — отправленный реестр хранения их месяца исправляется сразу (`ReviseAfterDates`, 30.11.2026),
+        // после коммита: сутки уже пересобраны. Без человека (консоль, очередь) — нет: исправит «Исправить» руками.
+        static::saved(function (self $v) {
+            $by = auth()->user();
+            if (! $by instanceof User || ! $v->wasChanged(['accepted_at', 'released_at']) && ! ($v->wasRecentlyCreated && $v->accepted_at)) {
+                return;
+            }
+            $changes = [];
+            foreach (['accepted', 'released'] as $k) {
+                if ($v->wasRecentlyCreated ? $v->{$k.'_at'} : $v->wasChanged($k.'_at')) {
+                    $changes[$k] = [$v->wasRecentlyCreated ? null : ($v->getOriginal($k.'_at')), $v->{$k.'_at'}];
+                }
+            }
+            DB::afterCommit(fn () => rescue(fn () => app(ReviseAfterDates::class)(self::withoutGlobalScopes()->findOrFail($v->id), $changes, $by)));
         });
         // Город — одна дверь `CityGuess` (27.10.2026): парковка и решение человека не перетираются догадкой.
         static::saving(function (self $v) {
@@ -336,7 +353,7 @@ class Vehicle extends Model
     public const PICKUP_DAYS = 3;
 
     /** День забора, о котором договорились с покупателем, — `planned_at` открытой заявки на выдачу (`PlanPickup`). */
-    public function pickupAt(): ?\Illuminate\Support\Carbon
+    public function pickupAt(): ?Carbon
     {
         return $this->openRequest(RequestType::Release)?->planned_at;
     }

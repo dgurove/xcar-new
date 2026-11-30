@@ -805,7 +805,8 @@ class MailController
         // Живой документ месяца (`?closing=2026-09|p71:park`, исправленный — `&replaces=`): письмо с его счётом и актом,
         // номер — какой он получит; фиксируется отправкой (`send` → `FixClosingDocument`), закрыли не отправив — остался живым.
         $closing = ! $sale && $request->query('closing') ? self::closingKey((string) $request->query('closing'), $request->query('replaces')) : null;
-        $draft = $closing ? Closing::draft(...$closing) : null;
+        // Исправленный сам по датам ТС и ещё не ушедший (`ReviseAfterDates`) — в письме он сам, его номер и файлы (отправка ставит `sent_at`).
+        $draft = $closing ? ($closing[2] && ! $closing[2]->sent_at && ! Closing::drift($closing[2]) ? $closing[2] : Closing::draft(...$closing)) : null;
         abort_if($closing && ! $draft, 409, 'Документ уже отправлен');
         // Живой счёт покупателю на ТС — письмом той ТС, как выставленный (шаблон «Счёт за хранение», ветка ТС).
         if ($draft && ! $draft->isRegistry()) {

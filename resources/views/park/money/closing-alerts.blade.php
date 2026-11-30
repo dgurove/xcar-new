@@ -20,6 +20,10 @@
         @endif
     </div>
 @endif
+@if ($d->state === 'resend' && ($prior = \App\Billing\Invoice::ofPark()->where('seller', $i->seller)->where('code', $i->code)->where('revision', '<', $i->revision)->orderByDesc('revision')->first()))
+    {{-- Исправлен сам по датам ТС: прежняя редакция ушла страховой, эта — ещё нет. --}}
+    <div class="doc-alert">Исправлен по датам ТС: было <span class="nums">{{ Money::rub($prior->total) }}</span>, стало <span class="nums">{{ Money::rub($i->total) }}</span>, страховой ещё не отправлен</div>
+@endif
 @if ($d->state === 'blocked')
     <div class="doc-alert flex flex-wrap items-center gap-3" data-controller="sheet">
         <span class="min-w-0 flex-1">Нет реквизитов {{ $d->party?->name }} — без них счёт не собрать</span>

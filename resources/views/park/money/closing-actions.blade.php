@@ -20,6 +20,14 @@
         <button type="button" class="btn btn-s btn-quiet" data-action="sheet#open"><x-ui.icon name="check" class="size-4"/>Отправили сами</button>
         <x-ui.sheet :id="'fix-'.$d->key" title="Отправили сами">@include('park.money.closing-fix', ['replaces' => null])</x-ui.sheet>
     </span>
+@elseif ($manage && $d->state === 'resend')
+    {{-- Исправлен сам по датам ТС, страховой не ушёл (`ReviseAfterDates`): «Отправить» — письмо с файлами этой редакции,
+         отправка ставит `sent_at` (`FixClosingDocument`). --}}
+    @include('park.money.closing-send', ['label' => 'Отправить исправленный', 'class' => 'btn btn-s btn-accent', 'mailUrl' => '/mail/new?'.http_build_query(['closing' => $closingKey, 'replaces' => $i->id])])
+    <span data-controller="sheet" class="contents">
+        <button type="button" class="btn btn-s btn-quiet" data-action="sheet#open"><x-ui.icon name="check" class="size-4"/>Отправили сами</button>
+        <x-ui.sheet :id="'fix-r-'.$d->key" title="Исправленный отправили сами">@include('park.money.closing-fix', ['replaces' => $i])</x-ui.sheet>
+    </span>
 @elseif ($manage && $i)
     @if ($issued)
         <span data-controller="sheet" class="contents">

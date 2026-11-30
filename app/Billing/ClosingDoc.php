@@ -3,6 +3,7 @@
 namespace App\Billing;
 
 use App\Mail\AddressKind;
+use App\Mail\Thread;
 use App\Park\City;
 use App\Support\Ago;
 use App\Support\Docs;
@@ -25,7 +26,7 @@ final class ClosingDoc
     public const KEY = '/^(i\\d+|d\\d{6}-[A-Za-z0-9_-]+)$/';
 
     /** Порядок внутри месяца — сначала где нужен наш ход. */
-    private const ORDER = ['drift' => 0, 'answered' => 1, 'send' => 2, 'blocked' => 3, 'nobody' => 4, 'review' => 5, 'overdue' => 6, 'due' => 7, 'paid' => 8];
+    private const ORDER = ['drift' => 0, 'resend' => 1, 'answered' => 2, 'send' => 3, 'blocked' => 4, 'nobody' => 5, 'review' => 6, 'overdue' => 7, 'due' => 8, 'paid' => 9];
 
     /**
      * @param  Collection<int, array>  $rows  строки живого документа (`Closing::items` одной группы)
@@ -178,6 +179,8 @@ final class ClosingDoc
         $state = match (true) {
             (bool) $drift => 'drift',
             $invoice->state === InvoiceState::Paid => 'paid',
+            // Исправлен сам по датам ТС (`Actions\ReviseAfterDates`) — страховой ещё не ушёл.
+            ! $invoice->sent_at => 'resend',
             $invoice->isOverdue() => 'overdue',
             default => 'due',
         };
@@ -219,7 +222,7 @@ final class ClosingDoc
     /** Переписка по документам месяца: «месяц|группа» → кто написал последним (`in` — страховая, `out` — мы). @return array<string, string> */
     public static function talks(): array
     {
-        return once(fn () => \App\Mail\Thread::whereNotNull('closing_key')->orderBy('last_message_at')->pluck('last_direction', 'closing_key')
+        return once(fn () => Thread::whereNotNull('closing_key')->orderBy('last_message_at')->pluck('last_direction', 'closing_key')
             ->map(fn ($d) => $d instanceof \BackedEnum ? $d->value : (string) $d)->all());
     }
 
@@ -241,6 +244,7 @@ final class ClosingDoc
     {
         return match ($this->state) {
             'drift' => 'изменилось',
+            'resend' => 'отправить исправленный',
             'send' => 'отправить',
             'review' => 'на согласовании',
             'answered' => 'ответили',
@@ -255,7 +259,7 @@ final class ClosingDoc
     public function tone(): string
     {
         return match ($this->state) {
-            'send', 'answered' => 'text-urgent',
+            'send', 'answered', 'resend' => 'text-urgent',
             'review' => 'text-ink-muted',
             'drift', 'blocked', 'nobody', 'overdue' => 'text-danger',
             'paid' => 'text-accent-text',

@@ -6,11 +6,13 @@ use App\Billing\ActForm;
 use App\Billing\Actions\FixClosingDocument;
 use App\Billing\Actions\TickInvoices;
 use App\Billing\Actions\VoidInvoice;
+use App\Billing\Acts\RegistryAct;
 use App\Billing\Cadence;
 use App\Billing\Charge;
 use App\Billing\ChargeKind;
 use App\Billing\Closing;
 use App\Billing\ClosingDoc;
+use App\Billing\ClosingText;
 use App\Billing\Invoice;
 use App\Billing\InvoiceState;
 use App\Billing\Numbering;
@@ -20,6 +22,7 @@ use App\Park\City;
 use App\Park\Vehicle;
 use App\Park\VehicleState;
 use App\Park\Yard;
+use App\Support\Money;
 use App\Support\Surface;
 use App\Users\Role;
 use App\Users\User;
@@ -29,7 +32,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 /**
@@ -125,6 +127,43 @@ class ParkClosingDocsTest extends TestCase
     }
 
     /**
+     * Даты ТС поправили после отправки (30.11.2026, владелец по Kia Совкомбанка: «надо, чтобы пересчитывалась сразу», «и счёт
+     * тоже»): отправленный реестр её месяца исправляется сам — тот же номер, следующая редакция, страховой ещё не ушёл
+     * («отправить исправленный»); «Отправили сами» отмечает эту же редакцию, новой не заводит. Оплаченный не трогается.
+     */
+    public function test_dates_change_revises_sent_registry_at_once(): void
+    {
+        $month = Carbon::parse('2026-10-01');
+        $group = Closing::items($month)->map(fn ($i) => Closing::groupOf($i))->first();
+        $sent = app(FixClosingDocument::class)($month, $group, $this->admin);
+
+        $this->actingAs($this->admin)->from(Surface::Park->url('/cars/'.$this->vehicle->id))
+            ->post(Surface::Park->url('/cars/'.$this->vehicle->id.'/dates'), ['accepted_at' => '2026-10-05'])
+            ->assertSessionHas('toast', fn ($t) => str_contains($t, 'исправлен: '.Money::rub(3100).' → '.Money::rub(2700)));
+        $this->assertSame(InvoiceState::Void, $sent->fresh()->state);
+        $revised = Invoice::where('state', InvoiceState::Issued)->sole();
+        $this->assertSame([$sent->code, 1, 2700.0], [$revised->code, $revised->revision, (float) $revised->total]);
+        $this->assertNull($revised->sent_at);
+        $doc = ClosingDoc::find('i'.$revised->id);
+        $this->assertSame('resend', $doc->state);
+        $this->actingAs($this->admin)->get(Surface::Park->url('/money/closing/i'.$revised->id))->assertOk()
+            ->assertSee('Отправить исправленный')->assertSee('стало');
+
+        // Ушёл сам — та же редакция, новой нет.
+        $this->actingAs($this->admin)->post(Surface::Park->url('/money/draft/fix'), ['month' => '2026-10', 'group' => $group, 'replaces' => $revised->id, 'sent_on' => '2026-11-05'])
+            ->assertRedirect('/money/closing/i'.$revised->id);
+        $this->assertNotNull($revised->fresh()->sent_at);
+        $this->assertSame(2, Invoice::count());
+        $this->assertSame('due', ClosingDoc::find('i'.$revised->id)->state);
+
+        // Оплаченный (и частично) — сам не исправляется: «Изменилось после отправки».
+        $revised->update(['paid' => 1000]);
+        $this->actingAs($this->admin)->post(Surface::Park->url('/cars/'.$this->vehicle->id.'/dates'), ['accepted_at' => '2026-10-07']);
+        $this->assertSame(2, Invoice::count());
+        $this->assertNotNull(Closing::drift($revised->fresh()));
+    }
+
+    /**
      * Сентябрь и октябрь отправлены, сентябрь исправили: октябрь остаётся выставленным, второй раз не всплывает.
      */
     public function test_revising_earlier_month_keeps_later_billed(): void
@@ -209,7 +248,7 @@ class ParkClosingDocsTest extends TestCase
             'accepted_at' => '2026-09-10 10:00', 'released_at' => '2026-09-19 12:00', 'vin' => 'XW8ZZZ61ZHG035299', 'ref' => 'L-1', 'category' => 'passenger']);
 
         $this->assertNotNull(Closing::drift($sent->fresh()));
-        $this->assertFalse(\App\Billing\ClosingDoc::window()->flatten(1)->contains(fn ($d) => $d->invoice === null && $d->group === $group && $d->month->eq($sep)));
+        $this->assertFalse(ClosingDoc::window()->flatten(1)->contains(fn ($d) => $d->invoice === null && $d->group === $group && $d->month->eq($sep)));
         $revised = app(FixClosingDocument::class)($sep, $group, $this->admin, $sent->fresh());
         $this->assertEqualsCanonicalizing([$this->vehicle->id, $late->id], $revised->charges()->pluck('vehicle_id')->unique()->values()->all());
         $this->assertSame('2026-09-19', $late->fresh()->storage_billed_until->toDateString());
@@ -290,18 +329,18 @@ class ParkClosingDocsTest extends TestCase
         $this->actingAs($this->admin)->get(Surface::Park->url('/money/closing/'.$key))->assertOk()->assertSee('Текст счёта');
         $this->actingAs($this->admin)->post(Surface::Park->url('/money/closing/'.$key.'/text'), ['act_no' => '20261109-01', 'act_at' => '2026-11-09',
             'basis' => Closing::draft($month, $group)->basisText(), 'line_title' => Closing::draft($month, $group)->registryLine()])->assertRedirect();
-        $this->assertSame(['act_no' => '20261109-01', 'basis' => null, 'line_title' => null], \App\Billing\ClosingText::sole()->only(['act_no', 'basis', 'line_title']));
+        $this->assertSame(['act_no' => '20261109-01', 'basis' => null, 'line_title' => null], ClosingText::sole()->only(['act_no', 'basis', 'line_title']));
 
         $draft = Closing::draft($month, $group);
         $this->assertSame('20260511-01', $draft->code);                 // номер счёта — свой
         $this->assertStringEndsWith('согласно акту № 20261109-01 от 09.11.2026', $draft->registryLine());
-        $vars = (new \ReflectionMethod(\App\Billing\Acts\RegistryAct::class, 'vars'))->invoke(app(\App\Billing\Acts\RegistryAct::class), $draft, false);
+        $vars = (new \ReflectionMethod(RegistryAct::class, 'vars'))->invoke(app(RegistryAct::class), $draft, false);
         $this->assertSame(['20261109-01', '09.11.2026'], [$vars['number'], $vars['date']]);
 
         $sent = app(FixClosingDocument::class)($month, $group, $this->admin);
         $this->assertSame('20261109-01', $sent->act_no);
         $this->assertSame('2026-11-09', $sent->act_at->toDateString());
-        $this->assertSame(0, \App\Billing\ClosingText::count());
+        $this->assertSame(0, ClosingText::count());
 
         $this->actingAs($this->admin)->post(Surface::Park->url('/money/closing/i'.$sent->id.'/text'), ['act_no' => '20261110-01', 'act_at' => '2026-11-10',
             'basis' => 'Договор № 1', 'line_title' => 'Хранение за октябрь'])->assertRedirect();

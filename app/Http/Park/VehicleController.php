@@ -14,15 +14,16 @@ use App\Mail\Actions\LinkThread;
 use App\Mail\Actions\MarkThreadRead;
 use App\Mail\Candidate;
 use App\Mail\Direction;
+use App\Mail\Extraction\DocumentText;
 use App\Mail\Extraction\Patterns;
 use App\Mail\Message;
-use App\Mail\Extraction\DocumentText;
 use App\Mail\Scan\AutoScan;
 use App\Mail\Scan\Paper;
 use App\Mail\Scan\Reader;
 use App\Mail\Scan\VehicleSubject;
 use App\Mail\Thread;
 use App\Mail\Threads;
+use App\Mail\Twins;
 use App\Media\Actions\RotatePhoto;
 use App\Media\DocName;
 use App\Media\Hidden;
@@ -263,7 +264,7 @@ class VehicleController
         // «Ждут от нас» сверху карточки (19.10.2026, владелец: «непонятно, что от тебя хотят в этом окне»): письма без ответа
         // — последнее входящее ветки с `needs_reply_at`, то же правило, что шаг «Нужно ответить» в деле и почта.
         $waiting = Thread::ofCar($vehicle, $request->user())->whereNotNull('needs_reply_at')->pluck('id');
-        $asks = \App\Mail\Twins::collapse($messages->whereIn('thread_id', $waiting)->where('direction', Direction::In)->groupBy('thread_id')->map->last()->values());
+        $asks = Twins::collapse($messages->whereIn('thread_id', $waiting)->where('direction', Direction::In)->groupBy('thread_id')->map->last()->values());
 
         return view('park.vehicles.detail', Stay::of($vehicle, $request->user()) + [
             'asks' => $asks, 'tasks' => Tasks::of([$vehicle->id])[$vehicle->id] ?? [],
@@ -357,7 +358,11 @@ class VehicleController
             return back()->with('toast', 'Дата та же');
         }
 
-        return back()->with('toast', isset($data['released_at']) ? 'Дата выдачи поправлена' : 'Дата приёма поправлена');
+        // Отправленный счёт месяца исправился сам (`ReviseAfterDates`) — тут же словами, отправить его — в «Счетах и актах».
+        $revised = collect($request->attributes->get('closing-revised', []))
+            ->map(fn ($r) => 'счёт '.$r['invoice']->label().' исправлен: '.Money::rub($r['was']).' → '.Money::rub($r['invoice']->total))->implode(', ');
+
+        return back()->with('toast', (isset($data['released_at']) ? 'Дата выдачи поправлена' : 'Дата приёма поправлена').($revised ? ', '.$revised : ''));
     }
 
     /** День забора, о котором договорились (`PlanPickup`): кнопка-дата в окошке и в деле, пустая — договорённость снята. */
@@ -525,7 +530,7 @@ class VehicleController
         // Тот же текст в других ветках машины (`Mail\Twins`) — блок был один, закрываем все.
         $waiting = Thread::where('vehicle_id', $vehicle->id)->whereNotNull('needs_reply_at')->pluck('id');
         $last = Message::whereIn('thread_id', $waiting)->where('direction', Direction::In)->orderBy('date_at')->orderBy('id')->get()->groupBy('thread_id')->map->last()->values();
-        foreach (\App\Mail\Twins::of($message, $last->push($message)->unique('id'))->pluck('thread')->unique('id') as $thread) {
+        foreach (Twins::of($message, $last->push($message)->unique('id'))->pluck('thread')->unique('id') as $thread) {
             $threads->answered($thread, $request->user());
             app(MarkThreadRead::class)($thread);
         }
