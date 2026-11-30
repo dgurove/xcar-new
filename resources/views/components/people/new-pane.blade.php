@@ -4,7 +4,9 @@
      или ссылка с «Отправить» и «Скопировать». Поля — `_person[…]`: чужая форма их игнорирует. passport — покупателю можно
      сразу приложить паспорт (07.11.2026, владелец: «прикрепить фотки или пдф, чтобы сам имя фамилию распознал, а на
      следующем шаге сканы подставил и заполнил»): тогда имя по желанию, файлы уходят с ним (`StorePassportScan`). --}}
-@props(['kind', 'link' => false, 'uid', 'passport' => false, 'access' => true])
+{{-- kinds — покупатель сделки в CRM (30.11.2026, владелец: «жму „Новый покупатель“ — какой паспорт, это юрлицо»): сверху «Физ. лицо |
+     ИП | Юр. лицо»; ИП и юрлицо отправляют форму плитки вида (`x-deal.buyer`, id `{kinds}-ip|company`) — черновик с реквизитами. --}}
+@props(['kind', 'link' => false, 'uid', 'passport' => false, 'access' => true, 'kinds' => null])
 @php
     $f = fn (string $key) => '_person['.$key.']';
     $id = fn (string $key) => 'pp-'.$uid.'-'.$key;
@@ -15,6 +17,13 @@
             <div class="segment" role="radiogroup">
                 <label><input type="radio" name="_pp_mode_{{ $uid }}" value="person" checked data-action="people-pick#mode"><span>Ввести данные</span></label>
                 <label><input type="radio" name="_pp_mode_{{ $uid }}" value="link" data-action="people-pick#mode"><span>Ссылкой</span></label>
+            </div>
+        @endif
+        @if ($kind === 'buyer' && $kinds)
+            <div class="people-person segment" role="radiogroup">
+                <label><input type="radio" name="_pp_kind_{{ $uid }}" checked><span>Физ. лицо</span></label>
+                <label><button type="submit" form="{{ $kinds }}-ip" class="absolute inset-0 opacity-0" aria-label="ИП"></button><span>ИП</span></label>
+                <label><button type="submit" form="{{ $kinds }}-company" class="absolute inset-0 opacity-0" aria-label="Юр. лицо"></button><span>Юр. лицо</span></label>
             </div>
         @endif
         @if ($kind === 'buyer' && $passport)

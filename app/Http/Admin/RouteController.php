@@ -259,6 +259,15 @@ class RouteController
         return back(fallback: "/offers/{$offer->number}")->with('toast', $toast);
     }
 
+    /** «Напомнить поставщику» (30.11.2026, `Offers\SupplierNudge`): просьба отправить счёт или подтвердить оплату — ответом в его ветку. */
+    public function nudge(Request $request, Offer $offer, \App\Offers\Actions\NudgeSupplier $nudge)
+    {
+        abort_unless($request->user()->canEditDeals() && $offer->deal()->first()?->isActive(), 403);
+        $message = $nudge($offer, $request->user());
+
+        return back(fallback: "/offers/{$offer->number}")->with('toast', $message ? 'Напомнили поставщику' : 'Напоминать нечего: шаг уже не ждёт поставщика');
+    }
+
     /** Письмо поставщику о вывозе — сообщили не письмом (`Logistics\PickupLetters`). */
     public function pickupLetterSkip(Request $request, Offer $offer)
     {

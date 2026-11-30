@@ -79,13 +79,50 @@
     @endphp
     <form method="post" action="/work/deals/{{ $deal->id }}/contract" class="contents">
         @csrf @method('put')
-        <x-people.pick data-action="{{ $pickEvent }}:open@window->sheet#open" name="buyer_id" kind="buyer" passport :people="$rows" :value="$isManager ? 'me' : $buyer?->id" title="Покупатель" :deal="$deal->id" link autosubmit :open="$ask && ! $buyer"
-            :placeholder="'не выбран'" :label="$rowLabel" finish="Выбрать" :variant="$capped ? 'none' : 'row'"/>
-        @if ($capped && ! $buyer)
-            <button type="button" class="row w-full text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $pickEvent }}:open"><x-ui.icon name="user" class="size-5 shrink-0 text-ink-dim"/><span class="min-w-0 flex-1 text-danger">не выбран</span><x-ui.chevron/></button>
+        <x-people.pick data-action="{{ $pickEvent }}:open@window->sheet#open" name="buyer_id" kind="buyer" passport :people="$rows" :value="$isManager ? 'me' : $buyer?->id" title="Покупатель" :deal="$deal->id" link autosubmit :kinds="'buyer-new-'.$deal->id.$key"
+            :placeholder="'не выбран'" :label="$rowLabel" finish="Выбрать" :variant="$capped || ! $buyer ? 'none' : 'row'"/>
+        {{-- Покупателя нет — сначала вид (30.11.2026, владелец: «жму „Новый покупатель“ — какой нахуй паспорт, это юрлицо»): та же
+             шторка, что «Другой покупатель», — плитки «Физ. лицо / ИП / Юр. лицо» и «Из покупателей менеджера». --}}
+        @if (! $buyer)
+            @if ($capped)
+                <button type="button" class="row w-full text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $chooseSheet }}:open"><x-ui.icon name="user" class="size-5 shrink-0 text-ink-dim"/><span class="min-w-0 flex-1 text-danger">не выбран</span><x-ui.chevron/></button>
+            @else
+                <x-deal.sale-row :label="$rowLabel" value="не выбран" tone="danger" class="w-full text-left" data-controller="emit" data-action="emit#send" :data-emit-event-param="$chooseSheet.':open'"/>
+            @endif
         @endif
     </form>
+    {{-- «ИП» / «Юр. лицо» из панели «Новый покупатель» списка (`x-people.new-pane kinds`): те же плитки вида, формами вне формы договора. --}}
+    @foreach (['ip', 'company'] as $kindNew)
+        <form method="post" action="/work/deals/{{ $deal->id }}/buyer-new" id="buyer-new-{{ $deal->id }}{{ $key }}-{{ $kindNew }}" class="hidden">@csrf<input type="hidden" name="kind" value="{{ $kindNew }}"></form>
+    @endforeach
     @error('buyer_id')<p class="field-error px-4 py-2">{{ $message }}</p>@enderror
+    @if ($canChange)
+        {{-- Выбор покупателя за менеджера: новый — плитками вида (черновик, шторка «Новый покупатель» с адресом CRM), текущий — его
+             данные, из покупателей менеджера — список с поиском. --}}
+        <div class="contents" data-controller="sheet" data-action="{{ $chooseSheet }}:open@window->sheet#open">
+            <x-ui.sheet :id="$chooseSheet" title="Покупатель" :open="$ask && ! $buyer">
+                <div class="list-cap !px-0">Новый покупатель</div>
+                <x-deal.buyer-kind :deal="$deal" :base="'/work/deals/'.$deal->id"/>
+                @if ($buyer)<div class="list-cap !px-0 mt-4">Сейчас</div>@endif
+                <div @class(['list', 'mt-4' => ! $buyer])>
+                    @if ($buyer)
+                    <button type="button" class="row w-full text-left" data-controller="emit" data-action="sheet#close emit#send" data-emit-event-param="{{ $dataSheet }}:open">
+                        <x-ui.icon :name="$buyer->buyerIcon()" class="size-5 shrink-0 text-ink-dim"/>
+                        <span class="min-w-0 flex-1"><span class="block truncate">{{ $who }}</span><span @class(['row-sub', 'text-open' => $ready, 'text-danger' => ! $ready])>{{ $ready ? 'данные есть' : ($gap ?? 'нужны данные') }}</span></span>
+                        <span class="shrink-0 text-sm text-accent-text">Данные</span><x-ui.chevron/>
+                    </button>
+                    @endif
+                    <button type="button" class="row w-full text-left" data-controller="emit" data-action="sheet#close emit#send" data-emit-event-param="{{ $pickEvent }}:open">
+                        <x-ui.row-icon name="users" size="s"/><span class="min-w-0 flex-1">Из покупателей менеджера</span><x-ui.chevron/>
+                    </button>
+                </div>
+            </x-ui.sheet>
+        </div>
+    @endif
+    {{-- «Новый покупатель» после плитки — шторка черновика с адресом CRM (одна на страницу: у второго экземпляра её нет). --}}
+    @if ($canChange && $key === '')
+        @include('cabinet.deals.buyer-draft', ['deal' => $deal, 'draftBase' => '/work/deals/'.$deal->id, 'draftSheet' => 'deal-buyer-new-'.$deal->id])
+    @endif
 @endif
 {{-- Данные есть — та же шторка: посмотреть, поправить, скан PDF (05.11.2026). --}}
 @if ($buyer && $live)
@@ -128,31 +165,6 @@
             @endif
         </x-ui.sheet>
     </div>
-    @if ($canChange)
-        {{-- Выбор покупателя за менеджера: новый — плитками вида (черновик, шторка «Новый покупатель» с адресом CRM), текущий — его
-             данные, из покупателей менеджера — список с поиском. --}}
-        <div class="contents" data-controller="sheet" data-action="{{ $chooseSheet }}:open@window->sheet#open">
-            <x-ui.sheet :id="$chooseSheet" title="Покупатель">
-                <div class="list-cap !px-0">Новый покупатель</div>
-                <x-deal.buyer-kind :deal="$deal" :base="'/work/deals/'.$deal->id"/>
-                <div class="list-cap !px-0 mt-4">Сейчас</div>
-                <div class="list">
-                    <button type="button" class="row w-full text-left" data-controller="emit" data-action="sheet#close emit#send" data-emit-event-param="{{ $dataSheet }}:open">
-                        <x-ui.icon :name="$buyer->buyerIcon()" class="size-5 shrink-0 text-ink-dim"/>
-                        <span class="min-w-0 flex-1"><span class="block truncate">{{ $who }}</span><span @class(['row-sub', 'text-open' => $ready, 'text-danger' => ! $ready])>{{ $ready ? 'данные есть' : ($gap ?? 'нужны данные') }}</span></span>
-                        <span class="shrink-0 text-sm text-accent-text">Данные</span><x-ui.chevron/>
-                    </button>
-                    <button type="button" class="row w-full text-left" data-controller="emit" data-action="sheet#close emit#send" data-emit-event-param="{{ $pickEvent }}:open">
-                        <x-ui.row-icon name="users" size="s"/><span class="min-w-0 flex-1">Из покупателей менеджера</span><x-ui.chevron/>
-                    </button>
-                </div>
-            </x-ui.sheet>
-        </div>
-    @endif
-    {{-- «Новый покупатель» после плитки — шторка черновика с адресом CRM (одна на страницу: у второго экземпляра её нет). --}}
-    @if ($canChange && $key === '')
-        @include('cabinet.deals.buyer-draft', ['deal' => $deal, 'draftBase' => '/work/deals/'.$deal->id, 'draftSheet' => 'deal-buyer-new-'.$deal->id])
-    @endif
 @elseif ($buyer || ! $live)
     <div class="row">
         <span class="min-w-0 flex-1">@if ($buyer)<span class="block break-words">{{ $who }}</span>@if ($capped)@elseif ($ready)<span class="row-sub text-open">{{ $selfWord }}{{ $kindWord }}данные есть</span>@elseif ($isManager)<span class="row-sub">на себя</span>@endif @else<span class="text-ink-muted">Покупатель не выбран</span>@endif</span>

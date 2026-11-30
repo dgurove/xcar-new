@@ -572,6 +572,17 @@
                              первой, от трёх кнопок — своей строкой (17.11.2026, владелец: «главное действие — „Спросить менеджера“», а
                              больше всех была серая). --}}
                         <div @class(['step-acts mt-3', 'step-acts--lead' => $actCount >= 3])>
+                            {{-- «Напомнить поставщику» (30.11.2026, владелец: «ждём счёт — кнопка над „Счёт получен“»; `Offers\SupplierNudge`): наше письмо
+                                 шага ушло, ответа нет — просьба отправить счёт или подтвердить оплату ответом в его ветку; само — по рабочим
+                                 дням в 12:00 (`offers:nudge-suppliers`). Своей строкой над исходами. --}}
+                            @if ($deal && auth()->user()?->canEditDeals() && ($nudgeKind = \App\Offers\SupplierNudge::kindOf($position)))
+                                <form method="post" action="/offers/{{ $n }}/nudge" class="basis-full" data-turbo-confirm="Напомнить поставщику?"
+                                    data-turbo-confirm-text="Письмо: «Здравствуйте! {{ \App\Offers\SupplierNudge::ASKS[$nudgeKind] }}». Каждый рабочий день в 12:00 напоминаем и сами" data-turbo-confirm-label="Напомнить">
+                                    @csrf<button class="btn btn-s btn-quiet gap-2"><x-ui.icon name="bell" class="size-4"/>Напомнить поставщику</button>
+                                </form>
+                                @error('nudge')<p class="text-sm text-danger">{{ $message }}</p>@enderror
+                                @if ($nudgedAt = \App\Offers\SupplierNudge::lastAt($position))<p class="text-sm text-ink-muted">Напомнили {{ \App\Support\Ago::at($nudgedAt, true, words: false) }}</p>@endif
+                            @endif
                             {{-- Заявка поставщику пачкой: окно письма со списком файлом, отправили — все её сделки дальше. --}}
                             @if ($requests)
                                 <x-mail.window-button :url="'/work/mail/new?request='.$offer->vendor_id.'&then=close'" :label="'Заявка поставщику ('.$requests.')'" class="btn-s btn-accent step-main"/>

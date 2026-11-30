@@ -35,6 +35,8 @@ Schedule::command('park:tick')->everyFiveMinutes()->withoutOverlapping(15);
 Schedule::command('claims:digest')->everyFiveMinutes()->withoutOverlapping(15);
 Schedule::command('logistics:tick')->everyFifteenMinutes()->withoutOverlapping(30);
 Schedule::command('billing:tick')->dailyAt('09:05');
+// Напоминания поставщикам про счёт и подтверждение оплаты — по рабочим дням в 12:00 (30.11.2026, `Offers\SupplierNudge`).
+Schedule::command('offers:nudge-suppliers')->weekdays()->at('12:00')->withoutOverlapping(30);
 // «Напомнить через…» про счёт (19.11.2026, `NudgeInvoice::later`): напоминания на 10:00, проход раз в 15 минут.
 Schedule::command('billing:nudges')->everyFifteenMinutes()->withoutOverlapping(30);
 // Прозрачности водяных знаков по снятым и почищенным вручную кадрам — ночью, процессор свободен.

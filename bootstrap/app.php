@@ -61,6 +61,7 @@ use App\Media\Console\UnmarkPhotos;
 use App\Offers\Console\AutoDraftsCommand;
 use App\Offers\Console\BindingFromDocsCommand;
 use App\Offers\Console\LettersRecheckCommand;
+use App\Offers\Console\NudgeSuppliersCommand;
 use App\Offers\Console\ReviveClosedCommand;
 use App\Offers\Console\SellFromStatementCommand;
 use App\Offers\Console\NoPayoutsCommand;
@@ -157,6 +158,7 @@ return Application::configure(basePath: dirname(__DIR__))
         OwnerPassportsCommand::class,
         LetterImagesCommand::class,
         BindingFromDocsCommand::class,
+        NudgeSuppliersCommand::class,
         ReviveClosedCommand::class,
         LettersRecheckCommand::class,
         SellFromStatementCommand::class,

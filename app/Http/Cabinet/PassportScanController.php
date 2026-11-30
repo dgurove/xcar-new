@@ -104,8 +104,9 @@ class PassportScanController
     public static function staff(User $me, Party $party): bool
     {
         // И продавец ДКП собственника (25.11.2026: скан паспорта из письма страховой, `FillOwnerFromPassport`).
+        // И черновик нового покупателя сделки (30.11.2026: модератор в CRM заводил юрлицо — карточка и реквизиты текстом отвечали 404).
         return $me->isAdmin() || ($me->canEditDeals() && (DealContract::whereHas('buyer', fn ($q) => $q->where('party_id', $party->id))->exists()
-            || DealContract::where('seller_party_id', $party->id)->exists()));
+            || DealContract::where('seller_party_id', $party->id)->orWhere('draft_party_id', $party->id)->exists()));
     }
 
     private function state(Party $party): array

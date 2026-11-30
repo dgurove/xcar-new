@@ -38,6 +38,12 @@
         </div>
         <button type="button" class="passport-reread" data-card-files-target="reread" data-action="card-files#reread" @if ($reading) hidden @endif><x-ui.spark class="size-4"/>Распознать заново</button>
     @endif
+    {{-- Реквизиты текстом (30.11.2026, владелец: прислали сообщением, «какой паспорт, это юрлицо»): вставили — поля заполнились сами
+         (`card-files#paste` → `/parties/{id}/card/text`: тот же разбор, ЕГРЮЛ и справочник БИК). Поле с формой не сохраняется (`_card_text`). --}}
+    <div class="fields">
+        <x-ui.field type="textarea" name="_card_text" :id="'card-text-'.$party->id.'-'.$key" label="Вставить реквизиты текстом" rows="2" autocomplete="off"
+            data-card-files-target="text" data-action="paste->card-files#paste change->card-files#paste"/>
+    </div>
     <label class="btn btn-quiet btn-block cursor-pointer">
         <x-ui.icon name="clip" class="size-5"/> {{ $files->isEmpty() ? 'Приложить карточку организации' : 'Приложить ещё' }}
         <input type="file" class="sr-only" multiple accept="image/*,application/pdf,.pdf,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" data-action="change->card-files#add">

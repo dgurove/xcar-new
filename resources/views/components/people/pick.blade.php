@@ -16,7 +16,7 @@
 @props(['name', 'label' => null, 'value' => null, 'people' => collect(), 'kind', 'title' => null, 'newLabel' => null, 'link' => false,
     'deal' => null, 'autosubmit' => false, 'none' => null, 'variant' => 'field', 'placeholder' => 'Выбрать', 'required' => false, 'finish' => null,
     'only' => false, 'append' => null, 'reload' => false, 'trigger' => 'row', 'owner' => null, 'open' => false, 'passport' => false, 'search' => null, 'marks' => true,
-    'noneHolder' => null, 'noneChosen' => true, 'away' => null])
+    'noneHolder' => null, 'noneChosen' => true, 'away' => null, 'kinds' => null])
 @php
     $uid = 'pp'.substr(md5($name.$kind.uniqid('', true)), 0, 8);
     $people = collect($people);
@@ -153,7 +153,7 @@
             @endunless
             @if ($canCreate)
                 <div class="people-new-pane" data-new-title="{{ $newLabel }}">
-                    <x-people.new-pane :kind="$kind" :link="$link" :uid="$uid" :passport="$passport" :access="! $dataOnly"/>
+                    <x-people.new-pane :kind="$kind" :link="$link" :uid="$uid" :passport="$passport" :access="! $dataOnly" :kinds="$kinds"/>
                     <span hidden data-people-pick-target="finishLabel">{{ $finish }}</span>
                 </div>
             @endif

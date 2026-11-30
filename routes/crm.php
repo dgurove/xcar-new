@@ -224,6 +224,7 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         Route::post('/parties/{party}/card', [\App\Http\Cabinet\PartyCardController::class, 'store'])->middleware('throttle:30,1');
         Route::delete('/parties/{party}/card/{media}', [\App\Http\Cabinet\PartyCardController::class, 'destroy'])->whereNumber('media');
         Route::get('/parties/{party}/card/live', [\App\Http\Cabinet\PartyCardController::class, 'live']);
+        Route::post('/parties/{party}/card/text', [\App\Http\Cabinet\PartyCardController::class, 'text'])->middleware('throttle:30,1');
         Route::post('/parties/{party}/card/read', [\App\Http\Cabinet\PartyCardController::class, 'reread'])->middleware('throttle:10,1');
         Route::post('/parties/{party}/card/{media}/rotate', [\App\Http\Cabinet\PartyCardController::class, 'rotate'])->whereNumber('media')->middleware('throttle:30,1');
         Route::get('/work/deals/{deal}/dkp', [DealContractController::class, 'show']);
@@ -269,6 +270,7 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         Route::post('/offers/{offer}/deadline', [RouteController::class, 'deadline']);
         Route::get('/offers/{offer}/letter-ask', [RouteController::class, 'letterAsk']);
         Route::post('/offers/{offer}/letter-skip', [RouteController::class, 'letterSkip']);
+        Route::post('/offers/{offer}/nudge', [RouteController::class, 'nudge']);
         // Письмо поставщику о вывозе — «Без письма — сообщили сами» (23.11.2026, `Logistics\PickupLetters`).
         Route::post('/offers/{offer}/pickup-letter-skip', [RouteController::class, 'pickupLetterSkip']);
         // «Запросить реквизиты» в шаге «Письмо с реквизитами» (18.11.2026): менеджеру снова в чат сделки.
