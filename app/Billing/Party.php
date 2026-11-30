@@ -190,6 +190,38 @@ class Party extends Model implements HasMedia
         return $this->wasChanged();
     }
 
+    /** Поля реквизитов, что пишет распознанная карточка организации (`ReadCard`). */
+    public const CARD_FIELDS = ['name', 'inn', 'kpp', 'ogrn', 'legal_address', 'director', 'bank_name', 'bik', 'account', 'corr_account'];
+
+    /**
+     * Распознанная карточка организации — в данные (30.11.2026, как `fillFromScan` у паспорта): проверенное (ключ сошёлся, ЕГРЮЛ,
+     * справочник БИК — `checked`) пишется поверх, остальное — только в пустое; `$over` — «Распознать заново» и поворот: всё поверх.
+     * У ИП нет КПП и руководителя; карточка ИП у организации (и наоборот) — только цифры: название и ФИО решает человек.
+     */
+    public function fillFromCard(bool $over = false): bool
+    {
+        $file = $this->getMedia('card')->first(fn (Media $m) => $m->getCustomProperty('read') === 'done');
+        if (! $file || ! in_array($this->kind, [PartyKind::Company, PartyKind::Entrepreneur], true)) {
+            return false;
+        }
+        $read = array_intersect_key((array) $file->getCustomProperty('fields', []), array_flip(self::CARD_FIELDS));
+        $checked = (array) $file->getCustomProperty('checked', []);
+        $ip = strlen((string) ($read['inn'] ?? '')) === 12;
+        if ($ip !== ($this->kind === PartyKind::Entrepreneur)) {
+            $read = array_intersect_key($read, array_flip(['bank_name', 'bik', 'account', 'corr_account']));
+        }
+        if ($this->kind === PartyKind::Entrepreneur) {
+            unset($read['kpp'], $read['director']);
+        }
+        $set = array_filter($read, fn ($v, $k) => filled($v) && ($over || in_array($k, $checked, true) || blank($this->getRawOriginal($k))), ARRAY_FILTER_USE_BOTH);
+        if ($set === []) {
+            return false;
+        }
+        $this->fill($set)->save();
+
+        return $this->wasChanged();
+    }
+
     /** Физлицо (и самозанятый): у него паспорт, у организации и ИП — реквизиты. */
     public function isPerson(): bool
     {

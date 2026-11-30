@@ -20,15 +20,23 @@
         return collect([$name, \App\Support\Ago::at($m->created_at, time: true)])->filter()->implode(', ');
     };
 @endphp
-<div class="flex flex-col gap-2" data-controller="card-files{{ $pane ? ' doc-pane' : '' }}" data-card-files-url-value="/parties/{{ $party->id }}/card" data-card-files-key-value="{{ $key }}" data-card-files-count-value="{{ $files->count() }}">
+<div class="card-files flex flex-col gap-2" data-controller="card-files{{ $pane ? ' doc-pane' : '' }}" data-card-files-url-value="/parties/{{ $party->id }}/card" data-card-files-key-value="{{ $key }}" data-card-files-count-value="{{ $files->count() }}" data-card-files-reading-value="{{ $files->contains(fn ($m) => $m->getCustomProperty('read') === 'reading') ? 'true' : 'false' }}">
     @if ($files->isNotEmpty())
+        {{-- Распознавание (30.11.2026): у строки — искра, пока читаем, «не прочитано», поворот фото; «Распознать заново» под списком. --}}
+        @php $reading = $files->contains(fn ($m) => $m->getCustomProperty('read') === 'reading'); @endphp
         <div class="list">
             @foreach ($files as $m)
-                <x-ui.file class="row" :name="$m->file_name" :href="'/files/'.$m->id" :mime="$m->mime_type" :bytes="$m->size" :size="$who($m)" :data-doc-pane-row="$pane ? $m->id : null">
+                @php $state = (string) $m->getCustomProperty('read', 'none'); @endphp
+                <x-ui.file @class(['row card-row', 'spark-busy' => $state === 'reading']) :name="$m->file_name" :href="'/files/'.$m->id" :mime="$m->mime_type" :bytes="$m->size" :size="$who($m)" :data-doc-pane-row="$pane ? $m->id : null" data-card-files-target="row" :data-id="$m->id" :data-state="$state">
+                    <x-ui.spark class="scan-spark size-4 text-ink-muted"/><span class="scan-failed text-sm">не прочитано</span>
+                    @if (str_starts_with((string) $m->mime_type, 'image/'))
+                        <button type="button" class="btn btn-ghost btn-s card-rotate px-1.5 text-ink-muted" aria-label="Повернуть" title="Повернуть" data-action="card-files#rotate" data-card-files-id-param="{{ $m->id }}"><x-ui.icon name="rotate" class="size-5"/></button>
+                    @endif
                     <button type="button" class="btn btn-ghost btn-s px-1.5 text-ink-muted" aria-label="Удалить файл" data-action="card-files#remove" data-card-files-id-param="{{ $m->id }}"><x-ui.icon name="x" class="size-5"/></button>
                 </x-ui.file>
             @endforeach
         </div>
+        <button type="button" class="passport-reread" data-card-files-target="reread" data-action="card-files#reread" @if ($reading) hidden @endif><x-ui.spark class="size-4"/>Распознать заново</button>
     @endif
     <label class="btn btn-quiet btn-block cursor-pointer">
         <x-ui.icon name="clip" class="size-5"/> {{ $files->isEmpty() ? 'Приложить карточку организации' : 'Приложить ещё' }}

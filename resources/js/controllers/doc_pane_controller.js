@@ -22,7 +22,17 @@ export default class extends Controller {
         this.onChange = () => requestAnimationFrame(() => this.sync());
         this.onDraw = () => this.sync();
         this.onFull = () => this.full();
+        this.onRotate = () => this.rotate();
+        // Фото повернули на сервере (card_files_controller) — нарисовать заново, мимо кэша браузера.
+        this.onReload = (e) => {
+            if (e.detail?.id !== this.dialog.dataset.docPane) return;
+            this.pane.key = null;
+            this.pane.bust = Date.now();
+            this.draw();
+        };
         this.element.addEventListener('click', this.onClick);
+        this.element.addEventListener('doc-pane:rotate', this.onRotate);
+        this.element.addEventListener('doc-pane:reload', this.onReload);
         this.element.addEventListener('doc-pane:draw', this.onDraw);
         this.element.addEventListener('doc-pane:full', this.onFull);
         this.element.closest('form')?.addEventListener('change', this.onChange);
@@ -34,6 +44,8 @@ export default class extends Controller {
         this.element.removeEventListener('click', this.onClick);
         this.element.removeEventListener('doc-pane:draw', this.onDraw);
         this.element.removeEventListener('doc-pane:full', this.onFull);
+        this.element.removeEventListener('doc-pane:rotate', this.onRotate);
+        this.element.removeEventListener('doc-pane:reload', this.onReload);
         this.element.closest('form')?.removeEventListener('change', this.onChange);
         const dialog = this.dialog, pane = this.pane;
         // Блок заменили новым (загрузка, удаление) — его контроллер уже подключён или подключится в этой же задаче.
@@ -59,8 +71,7 @@ export default class extends Controller {
         bar ? bar.after(pane) : this.dialog.prepend(pane);
         pane.addEventListener('click', (e) => {
             const act = e.target.closest('[data-act]')?.dataset.act;
-            if (act === 'rotate') pane.view?.rotate?.();
-            if (act === 'full') this.dialog.querySelector('[data-controller~="doc-pane"]')?.dispatchEvent(new CustomEvent('doc-pane:full'));
+            if (act) this.dialog.querySelector('[data-controller~="doc-pane"]')?.dispatchEvent(new CustomEvent(`doc-pane:${act}`));
         });
         // Шторка открылась (у закрытой размеров нет) или ширина сменилась — нарисовать; высота шапки — отступ липкой полосы.
         pane.watch = new ResizeObserver(() => {
@@ -119,6 +130,13 @@ export default class extends Controller {
         this.draw();
     }
 
+    // Поворот: фото крутит сервер и читает карточку заново (card_files_controller#turn); PDF — только вид на экране.
+    rotate() {
+        const row = this.rows().find((r) => r.dataset.docPaneRow === this.dialog.dataset.docPane);
+        if (row?.querySelector('.card-rotate')) this.element.dispatchEvent(new CustomEvent('card-files:rotate', { detail: { id: row.dataset.docPaneRow } }));
+        else this.pane.view?.rotate?.();
+    }
+
     // «Во весь экран» — прежний просмотр (docs_controller ловит нажатие по ссылке файла).
     full() {
         const a = this.link(this.rows().find((r) => r.dataset.docPaneRow === this.dialog.dataset.docPane));
@@ -146,8 +164,9 @@ export default class extends Controller {
         const { render } = await import('../docs/viewer.js');
         if (token !== pane.token) return;
         const turn = `docs:rot:${key}`;
+        if (pane.bust) store.set(turn, '0');
         const view = await render(box, {
-            key, url: a.href, type: a.dataset.doc || '', name: a.dataset.docName || a.title || 'Файл', file: a.title || '',
+            key, url: pane.bust ? `${a.href}?v=${pane.bust}` : a.href, type: a.dataset.doc || '', name: a.dataset.docName || a.title || 'Файл', file: a.title || '',
             src: a.dataset.docSrc || null, photos: null, thread: null,
         }, {
             info: ({ kind } = {}) => { if (token === pane.token) rotate.hidden = !['image', 'pdf'].includes(kind); },

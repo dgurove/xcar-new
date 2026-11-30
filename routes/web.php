@@ -167,6 +167,9 @@ Route::middleware(['auth', 'wall'])->group(function () {
         // Карточка организации файлами (27.11.2026): у ИП и организации — вместо полей, внесём мы.
         Route::post('/parties/{party}/card', [\App\Http\Cabinet\PartyCardController::class, 'store'])->middleware('throttle:30,1');
         Route::delete('/parties/{party}/card/{media}', [\App\Http\Cabinet\PartyCardController::class, 'destroy'])->whereNumber('media');
+        Route::get('/parties/{party}/card/live', [\App\Http\Cabinet\PartyCardController::class, 'live']);
+        Route::post('/parties/{party}/card/read', [\App\Http\Cabinet\PartyCardController::class, 'reread'])->middleware('throttle:10,1');
+        Route::post('/parties/{party}/card/{media}/rotate', [\App\Http\Cabinet\PartyCardController::class, 'rotate'])->whereNumber('media')->middleware('throttle:30,1');
     });
 
     Route::get('/account/invoices/{invoice}/pdf', [MoneyController::class, 'pdf']);

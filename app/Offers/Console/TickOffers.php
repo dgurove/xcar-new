@@ -49,7 +49,7 @@ class TickOffers extends Command
                 // Письмо-предложение не завелось черновиком при приходе (выкладка); документы черновиков из писем дочитать —
                 // раз в пять минут, как у парковки: проход читает письма всех их веток.
                 + ['drafts' => $auto->catchUp(), 'read' => now()->minute % 5 === 0 ? AutoScan::sweep(offers: true) : 0]
-                + ['expired' => $this->expired(), 'passports' => \App\Billing\Jobs\ReadPassport::retryStuck()]
+                + ['expired' => $this->expired(), 'passports' => \App\Billing\Jobs\ReadPassport::retryStuck(), 'cards' => \App\Billing\Jobs\ReadCard::retryStuck()]
                 // Запланированные письма поставщику: потерянное — отправить, ненужное — снять (`PlannedLetters::sweep`).
                 + ['planned' => app(\App\Offers\PlannedLetters::class)->sweep()]
                 // Массовое сотрудникам — пачкой (`Notifications\Batch`): созревшие уходят одним уведомлением.

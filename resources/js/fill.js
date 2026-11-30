@@ -15,7 +15,13 @@ export function glow(el) {
 }
 
 // Поле по имени: у формы — и те, что стоят вне её с form= («Деньги» в редакторе справа).
-const field = (root, name) => (root.elements?.namedItem(name) ?? null) || root.querySelector(`[name="${name}"]`);
+// Одноимённых полей несколько (ИНН у ИП и организации в `x-billing.buyer-fields`) — видимое и включённое: скрытая группа
+// `reveal` выключается не сразу (до первого переключения вида она просто `hidden`).
+const field = (root, name) => {
+    const all = [...root.querySelectorAll(`[name="${name}"]`), ...(root.id ? document.querySelectorAll(`[form="${root.id}"][name="${name}"]`) : [])];
+
+    return all.find((el) => !el.disabled && !el.closest('[hidden]')) ?? all.find((el) => !el.disabled) ?? all[0] ?? null;
+};
 
 export function filler(root, { overwrite = false } = {}) {
     const steps = [];

@@ -99,7 +99,7 @@ export default class extends Controller {
         if (!/\n/.test(text.trim())) return;
         const found = parseRequisites(text);
         const fio = fioOf(found.org);
-        const org = [...this.element.querySelectorAll(`[name="${this.prefixValue}[org]"]`)].some((f) => !f.disabled);
+        const org = [...this.element.querySelectorAll(`[name="${this.prefixValue}[org]"]`)].some((f) => !f.disabled && !f.closest('[hidden]'));
         if (fio && !org) {
             delete found.org;
             found.name = fio;
@@ -114,7 +114,7 @@ export default class extends Controller {
 
     // Видимое поле этого имени (у ИП и организации свои ИНН — пишется во включённое); ФИО — только в пустое.
     write(key, value, overwrite) {
-        const el = [...this.element.querySelectorAll(`[name="${this.prefixValue}[${key}]"]`)].find((f) => !f.disabled);
+        const el = [...this.element.querySelectorAll(`[name="${this.prefixValue}[${key}]"]`)].find((f) => !f.disabled && !f.closest('[hidden]'));
         if (!el || (!overwrite && el.value !== '') || el.value === value) return false;
         el.value = value;
         el.dispatchEvent(new Event('input', { bubbles: true }));
