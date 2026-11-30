@@ -16,6 +16,9 @@ TAG="${TAG:-dg-$(date +%Y%m%d-%H%M%S)}"
 BUILD_ON="${BUILD_ON:-here}"
 # Реестр образов на zurich (только 127.0.0.1) и его порт на проде — обратным туннелем ssh на время `docker pull`.
 REGISTRY=127.0.0.1:5000
+# Коммит выкладки — один раз в начале (30.11.2026: соседняя сессия закоммитила посреди выкладки, и `verify` сверял прод с
+# новым HEAD — ложный «стоп» после удачной выкладки). Снимок, образ и проверка — по нему.
+REV="$(git rev-parse HEAD)"
 REMOTE_REGISTRY=127.0.0.1:5055
 cd "$(dirname "$0")/.."
 
@@ -43,7 +46,7 @@ fresh() {
     live=$(remote "cat $ROOT/current/RELEASE 2>/dev/null" || true)
     [ -n "$live" ] || return 0
     git cat-file -e "$live^{commit}" 2>/dev/null || git fetch -q origin 2>/dev/null || true
-    if git merge-base --is-ancestor "$live" HEAD 2>/dev/null; then return 0; fi
+    if git merge-base --is-ancestor "$live" "$REV" 2>/dev/null; then return 0; fi
     if [ "${FORCE:-}" = 1 ]; then echo "    на проде ${live:0:8}, в HEAD его нет — выкладываем по FORCE=1"; return 0; fi
     echo "стоп: на проде коммит ${live:0:8}, в твоём HEAD его нет — выкладка откатила бы чужую работу." >&2
     echo "      git pull --rebase и снова; намеренно — FORCE=1 ./deploy/deploy.sh" >&2
@@ -67,9 +70,9 @@ lint() {
 snapshot() {
     echo "==> снимок $TAG"
     remote "mkdir -p $(release_dir)"
-    COPYFILE_DISABLE=1 git archive --format=tar HEAD | ssh "$SSH_HOST" "tar -x -C $(release_dir)"
+    COPYFILE_DISABLE=1 git archive --format=tar "$REV" | ssh "$SSH_HOST" "tar -x -C $(release_dir)"
     # Какой коммит в выпуске: по нему `fresh` и `verify` (в образ попадает тем же файлом — `build`).
-    git rev-parse HEAD | ssh "$SSH_HOST" "cat > $(release_dir)/RELEASE"
+    echo "$REV" | ssh "$SSH_HOST" "cat > $(release_dir)/RELEASE"
     remote "cd $(release_dir)/deploy \
         && ln -sf $ROOT/env/.env .env \
         && ln -sf $ROOT/env/.env.app .env.app \
@@ -96,8 +99,8 @@ build() {
     echo "==> сборка образа здесь"
     local dir="${XDG_CACHE_HOME:-$HOME/.cache}/xcar-build/$TAG"
     rm -rf "$dir" && mkdir -p "$dir"
-    git archive --format=tar HEAD | tar -x -C "$dir"
-    git rev-parse HEAD > "$dir/RELEASE"
+    git archive --format=tar "$REV" | tar -x -C "$dir"
+    echo "$REV" > "$dir/RELEASE"
     nice -n 10 docker build -q -f "$dir/deploy/Dockerfile" --target app -t "xcar/app:$TAG" "$dir" >/dev/null
     rm -rf "$dir"
     docker builder prune -f --filter until=48h --filter type!=exec.cachemount >/dev/null 2>&1 || true
@@ -194,7 +197,7 @@ prune() { # три последних выпуска и образа: есть �
 # На проде работает именно этот коммит (18.11.2026: выкладка отчиталась успехом, прод отвечал 200, а код был прежний).
 verify() {
     local want got
-    want=$(git rev-parse HEAD)
+    want=$REV
     got=$(remote "docker exec xcar-app-1 cat /app/RELEASE 2>/dev/null" || true)
     [ "$want" = "$got" ] && { echo "    код на проде: ${want:0:8}"; return; }
     echo "стоп: на проде работает ${got:0:8}, а выкладывали ${want:0:8}" >&2
