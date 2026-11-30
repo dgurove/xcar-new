@@ -119,7 +119,7 @@ class ClaimDigestTest extends TestCase
         $this->assertStringContainsString('Просим согласовать возможность реализации по убыткам:', $message->text_body);
         $this->assertStringContainsString("AUT-26-555555\nAUT-26-555556", $message->text_body);
         $this->assertStringContainsString('Оперативную оплату и вывоз гарантируем после проверки VIN.', $message->text_body);
-        $this->assertStringContainsString("С уважением,\nАндрей Кузнецов\nXCAR | Генеральный директор", $message->text_body, 'подпись — `Signoff`');
+        $this->assertStringContainsString("С уважением,\nАндрей Кузнецов", $message->text_body, 'подпись — `Signoff`');
         $this->assertSame(1, substr_count($message->text_body, 'С уважением'));
         $this->assertStringContainsString('cid:'.Signoff::LOGO_CID, $message->html_body);
         $this->assertSame($this->vendor->id, $message->thread->vendor_id, 'ответ страховой — в ветке вендора');

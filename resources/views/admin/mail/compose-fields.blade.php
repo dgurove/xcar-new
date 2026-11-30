@@ -124,7 +124,7 @@
             <input type="hidden" name="signature" value="0">
             <label class="check compose-sign-check"><input type="checkbox" name="signature" value="1" @checked(old('signature', '1') === '1')><span>Подпись</span></label>
             @foreach ($accounts->count() > 1 ? $accounts : collect([$account]) as $a)
-                <div class="compose-sign-body" data-sign-account="{{ $a->slug }}" @if ($a->slug !== old('account', $account->slug)) hidden @endif>{!! \App\Mail\Signoff::html($a, auth()->user(), '/images/xcar-mail.png') !!}</div>
+                <div class="compose-sign-body" data-sign-account="{{ $a->slug }}" @if ($a->slug !== old('account', $account->slug)) hidden @endif>{!! \App\Mail\Signoff::html($a, auth()->user(), \App\Mail\Signoff::LOGO) !!}</div>
             @endforeach
         </div>
         {{-- Исходное письмо — чипом под текстом (04.11.2026): цитату при отправке приклеивает `Composer::create`, снятая галка —

@@ -458,7 +458,7 @@ final class BodyRenderer
             $map['cid:'.$attachment->content_id] = "{$base}/attachments/{$attachment->id}";
         }
         // Логотип нашей подписи (`Signoff`) — у нашего письма вложения нет, картинка с сайта.
-        $map += ['cid:'.Signoff::LOGO_CID => '/images/xcar-mail.png'];
+        $map += ['cid:'.Signoff::LOGO_CID => Signoff::LOGO];
         $html = strtr($html, $map);
 
         // Картинка на вложение, которого в письме нет (подпись, скопированная из старого письма, 17.11.2026), — не показать:
