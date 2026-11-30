@@ -192,6 +192,25 @@ final class Closing
      */
     public static function vehicles(CarbonInterface $end, array $replaced = [], ?array $only = null): Collection
     {
+        // Раз на запрос (30.11.2026: сверка каждого отправленного счёта выбирала все ТС заново — 0,9 с × 26 счетов, экран падал по
+        // 30 с): общая выборка по дню, ТС исправляемого счёта — дозапросом; модели — копиями, `items` правит их в памяти.
+        $memo = request()->attributes->get('closing-vehicles', []);
+        $day = Carbon::instance($end)->toDateString();
+        if ($only === null) {
+            $base = $memo[$day] ??= self::query($end, [], null);
+            request()->attributes->set('closing-vehicles', $memo);
+            $missing = array_values(array_diff($replaced, $base->modelKeys()));
+            $all = $missing ? $base->concat(self::query($end, $missing, $missing)) : $base;
+
+            return $all->map(fn ($v) => clone $v)->sortBy('accepted_at')->values();
+        }
+
+        return self::query($end, $replaced, $only);
+    }
+
+    /** @param  list<int>  $replaced  @param  ?list<int>  $only */
+    private static function query(CarbonInterface $end, array $replaced, ?array $only): Collection
+    {
         return Vehicle::whereIn('state', [VehicleState::Stored, VehicleState::Released])->whereNotNull('accepted_at')
             ->where(fn ($q) => $q->whereNull('storage_billed_until')->orWhereColumn('storage_billed_until', '<', 'released_at')->orWhere(fn ($w) => $w->whereNull('released_at')->where('storage_billed_until', '<', $end))
                 ->when($replaced, fn ($x) => $x->orWhereIn('id', $replaced)))
@@ -338,13 +357,17 @@ final class Closing
         ]);
         $key = self::CACHE.'drift:'.$invoice->id.':'.$invoice->updated_at?->timestamp.':'.md5($stamp);
 
-        return Cache::remember($key, 600, function () use ($invoice, $group, $ids) {
+        // «Без изменений» — `false`, а не null: null кэш не хранит, и акты без расхождений пересчитывались при каждом заходе
+        // (30.11.2026: «Счета и акты» — 20 с на 26 актах даже «тёплыми»).
+        $drift = Cache::remember($key, 600, function () use ($invoice, $group, $ids) {
             $draft = self::draft($invoice->month, $group, $invoice);
             $now = $draft ? (float) $draft->total : 0.0;
             $same = $draft && $draft->charges->pluck('vehicle_id')->unique()->sort()->values()->all() === collect($ids)->sort()->values()->all();
 
-            return abs($now - (float) $invoice->total) < 0.01 && $same ? null : ['was' => (float) $invoice->total, 'now' => $now];
+            return abs($now - (float) $invoice->total) < 0.01 && $same ? false : ['was' => (float) $invoice->total, 'now' => $now];
         });
+
+        return $drift ?: null;
     }
 
     /** Группа зафиксированного реестра — та же, что у живого документа (`groupOf`): по ней его исправляют. */
