@@ -22,5 +22,5 @@
     @error('accepted_at')<p class="field-error px-4 pb-2">{{ $message }}</p>@enderror
 @else
     <x-ui.date chip submit :clearable="false" name="accepted_at" :id="'de-accepted_at-'.$vehicle->id.'-'.$key" :value="$vehicle->accepted_at"
-        :max="now()" :quick="$hints" source="source" :form="$form ?? 'dates-'.$vehicle->id.'-accepted_at'" :icon="$icon" {{ $attributes->only('class') }}/>
+        :max="now()" :quick="$hints" source="source" :form="$form ?? 'dates-'.$vehicle->id.'-accepted_at-'.$key" :icon="$icon" {{ $attributes->only('class') }}/>
 @endif

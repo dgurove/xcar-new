@@ -24,9 +24,10 @@ final class SetDates
     /** Откуда взят день — словами в истории дела. */
     public const SOURCES = ['request' => 'по заявке', 'report' => 'по отчёту', 'system' => 'по заявке в системе'];
 
-    public function __invoke(Vehicle $vehicle, User $by, ?Carbon $accepted, ?Carbon $released, ?string $source = null): void
+    /** @return bool поменялось ли что-то: тот же день — тост «поправлена» врать не должен */
+    public function __invoke(Vehicle $vehicle, User $by, ?Carbon $accepted, ?Carbon $released, ?string $source = null): bool
     {
-        DB::transaction(function () use ($vehicle, $by, $accepted, $released, $source) {
+        $changed = DB::transaction(function () use ($vehicle, $by, $accepted, $released, $source) {
             $vehicle = Vehicle::withoutGlobalScopes()->whereKey($vehicle->id)->lockForUpdate()->firstOrFail();
             // День без времени (календари дат приёма и выдачи времени не спрашивают — 05.11.2026, владелец: «всем похер на
             // время, по умолчанию 12:00»): тот же день — время прежнее, другой — 12:00.
@@ -40,7 +41,7 @@ final class SetDates
                 'released_at' => $same($released, $vehicle->released_at) ? null : $released->copy()->second(0),
             ]);
             if (! $changes) {
-                return;
+                return false;
             }
             $errors = [];
             foreach ($changes as $key => $at) {
@@ -79,7 +80,11 @@ final class SetDates
                 'released' => isset($changes['released_at']) ? [$before['released'], $changes['released_at']->format('Y-m-d H:i')] : null,
                 'source' => isset($changes['accepted_at']) && $source !== null && isset(self::SOURCES[$source]) ? $source : null,
             ]));
+
+            return true;
         });
         Nav::forgetStaffCounts();
+
+        return $changed;
     }
 }

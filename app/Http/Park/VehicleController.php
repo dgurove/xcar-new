@@ -348,9 +348,13 @@ class VehicleController
         $data = $request->validate(['accepted_at' => ['nullable', 'date'], 'released_at' => ['nullable', 'date'], 'source' => ['nullable', 'string', 'max:16']]);
         // Дата — кнопка в строке, полей под ней нет: отказ — тостом, а не ошибкой у поля.
         try {
-            $dates($vehicle, $request->user(), isset($data['accepted_at']) ? Carbon::parse($data['accepted_at']) : null, isset($data['released_at']) ? Carbon::parse($data['released_at']) : null, $data['source'] ?? null);
+            $changed = $dates($vehicle, $request->user(), isset($data['accepted_at']) ? Carbon::parse($data['accepted_at']) : null, isset($data['released_at']) ? Carbon::parse($data['released_at']) : null, $data['source'] ?? null);
         } catch (ValidationException $e) {
             return back()->with('toast', collect($e->errors())->flatten()->first());
+        }
+
+        if (! $changed) {
+            return back()->with('toast', 'Дата та же');
         }
 
         return back()->with('toast', isset($data['released_at']) ? 'Дата выдачи поправлена' : 'Дата приёма поправлена');
