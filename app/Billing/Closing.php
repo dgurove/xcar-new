@@ -325,8 +325,13 @@ final class Closing
         $vendors = Vehicle::whereIn('id', $ids)->distinct()->pluck('vendor_id')->filter()->all();
         $stamp = implode(':', [
             Vehicle::whereIn('id', $ids)->max('updated_at'),
-            // Новая ТС месяца (заведена задним числом) — тоже повод: исправленный возьмёт и её.
-            Vehicle::max('updated_at'),
+            // Новая ТС месяца (заведена задним числом) — тоже повод: исправленный возьмёт и её. Только ТС того же вендора, что стояли
+            // в месяце акта, и только их число и последний номер (30.11.2026: `Vehicle::max('updated_at')` сбрасывал кэш всех актов
+            // от любой правки любой ТС — «Счета и акты» считались почти минуту и падали по 30 с).
+            $invoice->month ? Vehicle::whereNotIn('id', $ids)->whereIn('vendor_id', $vendors)->whereNotNull('accepted_at')
+                ->where('accepted_at', '<', $invoice->month->copy()->addMonth()->startOfMonth())
+                ->where(fn ($q) => $q->whereNull('released_at')->orWhere('released_at', '>=', $invoice->month->copy()->startOfMonth()))
+                ->selectRaw("count(*) || ':' || coalesce(max(id), 0) as k")->value('k') : null,
             Tariff::where(fn ($q) => $q->whereIn('vendor_id', $vendors)->orWhereNull('vendor_id'))->max('updated_at'),
             Vendor::whereIn('id', $vendors)->max('updated_at'),
             $invoice->party?->updated_at?->timestamp,
