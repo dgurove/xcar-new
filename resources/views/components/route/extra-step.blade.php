@@ -129,6 +129,8 @@
              счёт — в «Сделках» «Прочитать ответ поставщика», а в шаге нажать было некуда): «Счёт от … / Показать менеджеру?» и «Менеджер
              видит …» — те же строки, что в шаге пути (`x-deal.reply-review line`). Пока решает менеджер — «Менеджер видит» всегда. --}}
         @if ($phase === ExtraAsk::MANAGER || ($phase === ExtraAsk::SUPPLIER && $pending))
+            {{-- Пришло ещё письмо — плашкой с кнопками по его смыслу, как в шаге пути (30.11.2026, `x-deal.reply-card`). --}}
+            <x-deal.reply-card :deal="$deal"/>
             <x-deal.reply-review :deal="$deal" line :manual="false"/>
         @endif
         @if ($phase === ExtraAsk::MANAGER && $buyer)

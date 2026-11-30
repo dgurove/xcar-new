@@ -105,6 +105,26 @@ class ReplyReview extends Model
     }
 
     /**
+     * Письма разбора одной сделки для плашки письма в ходе сделки (30.11.2026, `x-deal.reply-card`) и шторки отказа: главное
+     * (`ReplyKind::lead`), его вид и все письма, новые сверху. Раз на запрос. Писем нет — null.
+     *
+     * @return array{letter: Message, kind: ReplyKind, letters: Collection<int, Message>}|null
+     */
+    public static function leadOf(Deal $deal): ?array
+    {
+        $id = $deal->id;
+        $load = function () use ($id) {
+            $letters = self::pending()->where('deal_id', $id)->with('message.attachments')->get()->pluck('message')->filter()
+                ->sortByDesc(fn (Message $m) => $m->date_at?->getTimestamp() ?? 0)->values();
+            $lead = ReplyKind::lead($letters);
+
+            return $lead ? ['letter' => $lead, 'kind' => ReplyKind::of($lead), 'letters' => $letters] : null;
+        };
+
+        return \App\Support\Memo::fresh() ? $load() : once($load);
+    }
+
+    /**
      * Письмо строкой вкладки «Поставщик ответил» (30.11.2026): что написал поставщик (`InsurerReplies::words`); счёт — «Прислали
      * счёт» (слова у Альфы — шаблон «Внимание!!! Оплата принимается только от плательщика…», файл — «5.pdf»); слов нет — о чём письмо.
      */

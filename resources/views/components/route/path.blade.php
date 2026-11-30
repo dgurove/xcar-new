@@ -299,6 +299,9 @@
                             @endforeach
                         </ol>
                     @endif
+                    {{-- Письмо поставщика на разборе — первым в шаге, с кнопками по смыслу письма (30.11.2026, `x-deal.reply-card`); кнопок
+                         самого шага до разбора нет (ниже `$letterWaits`). --}}
+                    @if ($deal && $position->track === \App\Workflow\Track::Sale)<x-deal.reply-card :deal="$deal"/>@endif
                     {{-- Ход менеджера (14.11.2026, владелец по 2611043624 «Связаться с владельцем»: «непонятно, что от нас требуется, и не можем
                          за него прокликать»): его ответы — кнопками за него, когда у нас своих нет; уход из сделки — только в «···». Данные
                          покупателя — своей кнопкой; без них ответ за него можно, только если договор уже подписан (`Deal::contractSigned`). --}}
@@ -325,7 +328,7 @@
                     {{-- Письмо ждёт разбора — оно строкой «Письмо от … / Показать менеджеру?» ниже (`x-deal.reply-review`); «Поставщик ответил»
                          о том же письме второй строкой не пишем (17.11.2026). --}}
                     @php $letterWaits = $deal?->buyer_id && $position->track === \App\Workflow\Track::Sale && auth()->user()?->canEditDeals()
-                        && \App\Offers\ReplyReview::pending()->where('deal_id', $deal->id)->exists(); @endphp
+                        && \App\Offers\ReplyReview::leadOf($deal) !== null; @endphp
                     {{-- Город подписания (25.11.2026, `x-deal.signing-city`): на оплате, когда впереди запись (Альфа), — всегда (без него
                          документ об оплате не пройдёт и за менеджера); на шагах подписания до записи — пока не указан. --}}
                     @if ($deal && $position->track === \App\Workflow\Track::Sale && auth()->user()?->canEditDeals() && ! $deal->contractSigned()
@@ -386,7 +389,8 @@
                                 <form method="post" action="/work/deals/{{ $deal->id }}/signed/nudge" class="contents">@csrf<button class="btn btn-s btn-quiet gap-2"><x-ui.icon name="bell" class="size-4"/>Напомнить менеджеру</button></form>
                             @endif
                             @if ($proofFor)
-                                <div><x-deal.payment-proof-sheet :id="'payment-proof-'.$position->id" :deal="$deal" :requirement="$req" :label="$reqFiles->isEmpty() ? 'Приложить документ об оплате за менеджера' : 'Приложить ещё за менеджера'"/></div>
+                                {{-- В окне короче (30.11.2026): полная подпись вылезала за край узкой колонки. --}}
+                                <div><x-deal.payment-proof-sheet :id="'payment-proof-'.$position->id" :deal="$deal" :requirement="$req" :label="$reqFiles->isEmpty() ? ($compact ? 'Документ об оплате за менеджера' : 'Приложить документ об оплате за менеджера') : 'Приложить ещё за менеджера'"/></div>
                             @endif
                             @if ($takeFor)
                                 <form method="post" action="/offers/{{ $n }}/exit/{{ $takeFor->id }}">
@@ -544,7 +548,9 @@
                     @endforeach
                     {{-- Услуги подбора гаражной на шаге оплаты поставщику не вписываются (20.11.2026, владелец: «услуги подбора ваще в другом
                          месте указываются») — только в «Деньгах» сделки. Главное здесь — «Показать счёт» поставщика. --}}
-                    @if ($wantsInvoice || $billNeeded || $moves->isNotEmpty() || $stage->template_id || $requests || $payNow->isNotEmpty())
+                    {{-- Пока письмо поставщика ждёт разбора — кнопок шага нет (30.11.2026, владелец: «поставщик написал про отказ, а в ходе
+                         сделки „Спросить менеджера“»): дело — в плашке письма выше; разобрали — кнопки вернутся. --}}
+                    @if (! $letterWaits && ($wantsInvoice || $billNeeded || $moves->isNotEmpty() || $stage->template_id || $requests || $payNow->isNotEmpty()))
                         @php
                             // Письмо с реквизитами без реквизитов — не кнопкой, а чего не хватает (03.11.2026, владелец: «почему
                             // „Написать поставщику“, если покупатель так и не заполнен»).

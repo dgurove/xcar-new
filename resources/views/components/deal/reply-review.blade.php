@@ -35,22 +35,10 @@
         @php
             $summary = ManagerView::summary($deal);
             $contactDue = ! $deal->isGarage() && \App\Offers\ContactDue::due($deal);
-            $files = $letters->sum(fn ($m) => \App\Offers\LetterFiles::of($m)->count());
-            $letterContact = $letters->contains(fn ($m) => \App\Offers\InsurerReplies::hasContact($m));
-            $contactNew = $letterContact || $contactDue;
-            $parts = array_filter([
-                $files ? $files.' '.\App\Support\Plural::of($files, ['документ', 'документа', 'документов']) : null,
-                $contactNew ? ($letters->isNotEmpty() ? 'контакт' : 'контакт для получения') : null,
-            ]);
-            $inside = implode(' и ', $parts);
-            $kind = $what === 'Счёт' ? 'счёт' : 'письмо';
-            $news = match (true) {
-                $letters->count() > 1 => $letters->count().' '.\App\Support\Plural::of($letters->count(), ['письмо', 'письма', 'писем']).', последнее '.Ago::at($letters->first()->date_at, true, words: false).($inside ? ': '.$inside : ''),
-                $letters->isNotEmpty() => $kind.' '.Ago::at($letters->first()->date_at, true, words: false).($inside ? ': '.$inside : ''),
-                $contactDue => 'контакт для получения',
-                default => null,
-            };
-            $count = $files + ($contactNew ? 1 : 0) ?: ($letters->isNotEmpty() ? 1 : 0);
+            // Письма на разборе — плашкой с кнопками первой в шаге (30.11.2026, `x-deal.reply-card`): «новое: письмо…» здесь его
+            // повторяло. Строка — только что видит менеджер и контакт для получения, если он нужен.
+            $news = $contactDue ? 'контакт для получения' : null;
+            $count = 1;
         @endphp
         <x-deal.manager-view :deal="$deal" :id="$letters->isNotEmpty() ? $id : $view" :letters="$letters->isNotEmpty() ? $letters : null" :reviews="$letters->isNotEmpty()"
             :focus="$letters->isEmpty() && $contactDue ? ManagerView::CONTACT : null" :open="$autoOpen">

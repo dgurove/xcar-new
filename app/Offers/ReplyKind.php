@@ -39,7 +39,7 @@ enum ReplyKind: string
             self::Booking => 'Запись на подписание',
             self::Handover => 'Готовы передать',
             self::Docs => 'Просят документы',
-            self::Question => 'Спрашивают',
+            self::Question => 'Вопрос поставщика',
             self::Files => 'Прислали документы',
             self::Other => 'Переписка',
         };

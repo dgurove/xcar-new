@@ -1,0 +1,66 @@
+{{-- Письмо поставщика первым в ходе сделки (30.11.2026, владелец по Hongqi H5 2610162212: «явно же письмо о том, что неактуально, —
+     почему в ходе сделки „Спросить менеджера“, а не две кнопки „Поставщик отказал / Поставщик ошибся“», «нам поставщик ответил —
+     это самое приоритетное»). Пока по сделке письмо на разборе (`ReplyReview::leadOf`), текущий шаг начинается с этой плашки:
+     что за письмо (`ReplyKind`), слова поставщика, две кнопки по делу (`ReplyKind::action`); кнопки самого шага до разбора не
+     рисуются (`x-route.path`). Шторка разбора — событием `disclose-{deal}` (её рисует `x-deal.reply-review line` рядом), отказ —
+     `declined:open` (`x-deal.declined-sheet`), остальное — `POST /work/deals/{deal}/reviews/done` (`Disclose::dismiss`). --}}
+@props(['deal'])
+@php
+    use App\Offers\InsurerReplies;
+    use App\Offers\ReplyKind;
+    use App\Support\Ago;
+    $lead = $deal->isActive() && $deal->buyer_id && auth()->user()?->canEditDeals() ? \App\Offers\ReplyReview::leadOf($deal) : null;
+@endphp
+@if ($lead)
+    @php
+        $letter = $lead['letter'];
+        $kind = $lead['kind'];
+        $action = $kind->action();
+        $number = $deal->offer->number;
+        $more = $lead['letters']->count() - 1;
+        $words = InsurerReplies::words($letter) ?: $letter->files()->pluck('filename')->implode(', ');
+        $title = $kind === ReplyKind::Other ? 'Поставщик ответил' : $kind->title();
+        // Шторка разбора: письмо проходит шаг (счёт, согласие, просьба реквизитов) — с отмеченным шагом.
+        $disclose = 'disclose-'.$deal->id.(\App\Offers\Actions\Disclose::stepExit($deal, $lead['letters']) ? ':step' : ':open');
+        $done = '/work/deals/'.$deal->id.'/reviews/done';
+        $letters = '/offers/'.$number.'/letters?at='.$letter->id;
+    @endphp
+    <div {{ $attributes->class('reply-card mt-3 rounded-(--radius-m) bg-surface-2 p-3') }}>
+        <div class="flex flex-wrap items-baseline gap-x-2">
+            <span @class(['text-sm', 'text-danger' => $action === 'declined', 'text-ink-muted' => $action !== 'declined'])>{{ $title }}</span>
+            <span class="nums text-sm text-ink-dim">{!! Ago::html($letter->date_at, true, words: false) !!}</span>
+        </div>
+        @if ($words !== '')
+            <button type="button" class="mt-1 block w-full text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $letters }}">
+                <span class="line-clamp-3 break-words">{{ $words }}</span>
+            </button>
+        @endif
+        @if ($more > 0)
+            <button type="button" class="mt-1 text-sm text-ink-muted" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $letters }}">ещё {{ $more }} {{ \App\Support\Plural::of($more, ['письмо', 'письма', 'писем']) }} ›</button>
+        @endif
+        {{-- Кнопки — рядом, длинная не влезла — каждая своей строкой (`.step-acts`, как кнопки шага). --}}
+        <div class="step-acts mt-3">
+            @switch($action)
+                @case('declined')
+                    <button type="button" class="btn btn-s btn-accent step-main" data-controller="emit" data-action="emit#send" data-emit-event-param="declined:open">Поставщик отказал…</button>
+                    <form method="post" action="{{ $done }}?why=mistake">@csrf<button class="btn btn-s btn-quiet">Поставщик ошибся</button></form>
+                    @break
+                @case('invoice')
+                    <button type="button" class="btn btn-s btn-accent step-main" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $disclose }}">Показать счёт менеджеру</button>
+                    <form method="post" action="{{ $done }}">@csrf<button class="btn btn-s btn-quiet">Не показывать</button></form>
+                    @break
+                @case('answer')
+                    <x-mail.window-button :url="'/offers/'.$number.'/letters?'.http_build_query(['reply' => 1, 'at' => $letter->id])" label="Ответить" icon="reply" class="btn-s btn-accent step-main"/>
+                    <form method="post" action="{{ $done }}?read=1">@csrf<button class="btn btn-s btn-quiet">Ответ не нужен</button></form>
+                    @break
+                @case('show')
+                    <button type="button" class="btn btn-s btn-accent step-main" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $disclose }}">Показать менеджеру…</button>
+                    <form method="post" action="{{ $done }}">@csrf<button class="btn btn-s btn-quiet">Не показывать</button></form>
+                    @break
+                @default
+                    <form method="post" action="{{ $done }}?read=1" class="step-main">@csrf<button class="btn btn-s btn-accent">Прочитано</button></form>
+                    <button type="button" class="btn btn-s btn-quiet" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $disclose }}">Показать менеджеру…</button>
+            @endswitch
+        </div>
+    </div>
+@endif

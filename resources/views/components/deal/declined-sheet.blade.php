@@ -8,6 +8,9 @@
     $pickup = $offer ? \App\Logistics\Transport::openFor($offer) : null;
     $askPickup = $pickup && ! $pickup->taken();
     $keep = (bool) $offer?->vendor?->pickup_on_arrival;
+    // Поставщик написал, что отказывает (30.11.2026, плашка письма `x-deal.reply-card`): причина — его словами.
+    $lead = \App\Offers\ReplyReview::leadOf($deal);
+    $said = $lead && $lead['kind'] === \App\Offers\ReplyKind::Declined ? \App\Offers\InsurerReplies::words($lead['letter']) : null;
 @endphp
 <div data-controller="sheet" data-action="declined:open@window->sheet#open" class="contents">
     <x-ui.sheet id="declined-{{ $deal->id }}" title="Поставщик отказал">
@@ -20,7 +23,7 @@
                 @endforeach
             </div>
             <div class="fields">
-                <x-ui.field type="textarea" name="note" :id="'declined-note-'.$deal->id" label="Почему" :value="old('note')" rows="2" required/>
+                <x-ui.field type="textarea" name="note" :id="'declined-note-'.$deal->id" label="Почему" :value="old('note', $said)" rows="2" required/>
             </div>
             @if ($askPickup)
                 <div>
