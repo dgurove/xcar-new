@@ -54,7 +54,9 @@ final class FixClosingDocument
                 ($this->void)($replaces, $by, 'Исправлен', revising: true);
                 $replaces->refresh();
             }
-            $rows = Closing::rowsOf($month, $group, null, $only);
+            // Исправленный — прежние ТС и новые невыставленные этого месяца (`Closing::rowsOf`).
+            $rows = Closing::rowsOf($month, $group);
+            $only = $only === null ? null : array_values(array_unique([...$only, ...$rows->pluck('vehicle.id')->all()]));
             if ($rows->isEmpty()) {
                 throw ValidationException::withMessages(['closing' => 'Документ уже отправлен']);
             }

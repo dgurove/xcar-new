@@ -32,7 +32,7 @@ use Throwable;
  */
 final class Closing
 {
-    private const CACHE = 'park.closing.v4:';
+    private const CACHE = 'park.closing.v5:';
 
     /**
      * Строки месяца — что ещё не зафиксировано. `$without` — как если бы этого счёта не было (сверка и исправление: его
@@ -325,6 +325,8 @@ final class Closing
         $vendors = Vehicle::whereIn('id', $ids)->distinct()->pluck('vendor_id')->filter()->all();
         $stamp = implode(':', [
             Vehicle::whereIn('id', $ids)->max('updated_at'),
+            // Новая ТС месяца (заведена задним числом) — тоже повод: исправленный возьмёт и её.
+            Vehicle::max('updated_at'),
             Tariff::where(fn ($q) => $q->whereIn('vendor_id', $vendors)->orWhereNull('vendor_id'))->max('updated_at'),
             Vendor::whereIn('id', $vendors)->max('updated_at'),
             $invoice->party?->updated_at?->timestamp,
@@ -359,8 +361,8 @@ final class Closing
      */
     public static function rowsOf(CarbonInterface $month, string $group, ?Invoice $replaces = null, ?array $only = null): Collection
     {
-        $only ??= $replaces?->registryVehicles()->pluck('id')->all();
-
+        // Исправленный — все невыставленные ТС месяца этой группы, а не только прежние (30.11.2026, владелец: Kia Ceed СОГАЗа
+        // завели задним числом — «где он в акте за июль?», «не надо отдельно»).
         return self::items($month, $replaces, $only)->filter(fn ($i) => self::groupOf($i) === $group)->values();
     }
 

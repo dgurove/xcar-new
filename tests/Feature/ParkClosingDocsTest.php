@@ -154,6 +154,26 @@ class ParkClosingDocsTest extends TestCase
     }
 
     /**
+     * ТС завели задним числом в отправленный месяц (30.11.2026, Kia Ceed СОГАЗа): отдельного документа нет, отправленный
+     * «изменился», исправленный берёт её вместе с прежними.
+     */
+    public function test_late_car_goes_into_revised_sent_month(): void
+    {
+        $this->vehicle->update(['accepted_at' => '2026-09-01 10:00']);
+        $sep = Carbon::parse('2026-09-01');
+        $group = Closing::items($sep)->map(fn ($i) => Closing::groupOf($i))->first();
+        $sent = app(FixClosingDocument::class)($sep, $group, $this->admin);
+        $late = Vehicle::create(['vendor_id' => $this->vehicle->vendor_id, 'yard_id' => $this->vehicle->yard_id, 'state' => VehicleState::Released,
+            'accepted_at' => '2026-09-10 10:00', 'released_at' => '2026-09-19 12:00', 'vin' => 'XW8ZZZ61ZHG035299', 'ref' => 'L-1', 'category' => 'passenger']);
+
+        $this->assertNotNull(Closing::drift($sent->fresh()));
+        $this->assertFalse(\App\Billing\ClosingDoc::window()->flatten(1)->contains(fn ($d) => $d->invoice === null && $d->group === $group && $d->month->eq($sep)));
+        $revised = app(FixClosingDocument::class)($sep, $group, $this->admin, $sent->fresh());
+        $this->assertEqualsCanonicalizing([$this->vehicle->id, $late->id], $revised->charges()->pluck('vehicle_id')->unique()->values()->all());
+        $this->assertSame('2026-09-19', $late->fresh()->storage_billed_until->toDateString());
+    }
+
+    /**
      * Октябрь отправили раньше сентября (30.11.2026): в октябре только октябрь, сентябрь остаётся живым со своими днями;
      * «выставлено по» без дыр — после сентября проходит и октябрь, второй раз ничего не всплывает.
      */

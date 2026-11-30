@@ -75,8 +75,11 @@ final class ClosingDoc
         foreach ($list as $month) {
             $mine = $sent->get($month->format('Y-m'), collect());
             $sentGroups = $mine->map(fn ($i) => Closing::groupOfInvoice($i))->filter()->all();
+            // Группа месяца уже отправлена — новое по ней (ТС, заведённая задним числом) не отдельным документом, а исправлением
+            // отправленного: его «Изменился после отправки» (`Closing::drift`) берёт и её (30.11.2026, владелец: «не надо отдельно»).
             $docs = Closing::items($month, vehicles: $vehicles)->groupBy(fn ($i) => Closing::groupOf($i))
-                ->map(fn ($rows, $group) => self::ofRows($month, (string) $group, $rows, in_array($group, $sentGroups, true)))->values()
+                ->reject(fn ($rows, $group) => in_array($group, $sentGroups, true))
+                ->map(fn ($rows, $group) => self::ofRows($month, (string) $group, $rows, false))->values()
                 ->concat($mine->map(fn ($i) => self::issued($month, $i)));
             if ($docs->isNotEmpty()) {
                 $out->put($month->format('Y-m'), $docs->sortBy(fn (self $d) => [self::ORDER[$d->state], -$d->amount])->values());
