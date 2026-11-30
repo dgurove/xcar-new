@@ -343,6 +343,21 @@ final class DealTabs
     }
 
     /**
+     * «Назначить вознаграждение» (30.11.2026, владелец: «почему 591387/2026 и подобных нет во вкладке»; «если цену продажи ещё не
+     * ввели — не надо, покупателя ещё не нашли; если деньги уже поступили — покупателя нашли»): список поверх раскладки, как
+     * «Ждём оплату подбора» — сделка остаётся и в своей вкладке. Вознаграждения нет (`Deal::rewardPending`), а покупатель найден:
+     * есть цена или деньги пришли (`Deal::credited`, зачёты из выписки до счёта). carcade — и сделки Каркаде. @return list<int>
+     */
+    public static function rewardIds(bool $carcade = false): array
+    {
+        $ids = array_keys($carcade ? self::raw() : self::map());
+
+        return StaffCache::remember(self::CACHE.':reward'.($carcade ? ':c' : ''), 30, fn () => $ids === [] ? [] : Deal::active()
+            ->whereIntegerInRaw('offer_id', $ids)->whereNull('commission')->with(['credits', 'garageCar', 'offer.vendor'])->get()
+            ->filter(fn (Deal $d) => $d->rewardPending() && ($d->amount !== null || $d->credited() > 0))->pluck('offer_id')->values()->all());
+    }
+
+    /**
      * Наше дело отправит реквизиты покупателя — письмо с реквизитами (платит покупатель), счёт за ТС на него, договор, — а этот их
      * вид сотрудник не проверил (`DealContract::needsBuyerCheck`, 26.11.2026).
      */

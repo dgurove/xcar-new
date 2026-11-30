@@ -177,6 +177,7 @@ class DealController
         $debts = $whole !== null && in_array($preset, ['paying', 'paying_fee'], true) ? self::debts($whole) : null;
         $groups = match (true) {
             $whole === null => null,
+            $preset === 'reward' => self::rewardGroups($whole),
             $debts !== null => self::payingGroups($whole, $live, $preset === 'paying_fee'),
             default => self::stageGroups($whole, $live),
         };
@@ -245,6 +246,26 @@ class DealController
      *
      * @return Collection<string, array>
      */
+    /**
+     * «Назначить вознаграждение» (30.11.2026): деньги уже пришли — первыми (ждут счёт), дальше остальные; у строки — «Назначить»,
+     * к «Деньгам» машины (тот же адрес, что у дела `commission`).
+     */
+    private static function rewardGroups(Collection $deals): Collection
+    {
+        $none = ['key' => '', 'title' => '', 'rank' => 0, 'since' => null, 'button' => null];
+        $row = fn (Deal $d) => ['deal' => $d, 'todo' => [...$none, 'key' => 'reward', 'title' => 'Назначить вознаграждение',
+            'button' => ['label' => 'Назначить', 'href' => '/offers/'.$d->offer?->number.'#money']]];
+        [$paid, $rest] = $deals->partition(fn (Deal $d) => $d->credited() > 0);
+        $groups = collect();
+        foreach ([['do:reward-paid', 'Деньги пришли', $paid, -1], ['do:reward', 'Назначить вознаграждение', $rest, 0]] as [$key, $title, $set, $rank]) {
+            if ($set->isNotEmpty()) {
+                $groups[$key] = ['title' => $title, 'ours' => true, 'rank' => $rank, 'size' => $set->count(), 'rows' => $set->map($row)->values()];
+            }
+        }
+
+        return $groups;
+    }
+
     private static function payingGroups(Collection $deals, ?array $live, bool $fee = false): Collection
     {
         $of = $deals->mapWithKeys(fn (Deal $d) => [$d->id => DealDebt::of($d)]);
@@ -381,6 +402,8 @@ class DealController
                 ->orWhere(fn ($s) => $s->whereNull('deals.cancelled_at')->whereIntegerInRaw('deals.offer_id', SelectionController::ids())))
                 // Каркаде — в «Предложениях из закупок» (24.11.2026).
                 ->whereHas('offer', fn ($o) => OfferController::carcadeApart($o, false)),
+            // Без вознаграждения, а покупатель найден — список поверх раскладки (30.11.2026, `DealTabs::rewardIds`).
+            'reward' => $q->active()->whereHas('offer', fn ($o) => $o->where('offers.state', OfferState::Sold)->whereIntegerInRaw('offers.id', DealTabs::rewardIds())),
             // Этап маршрута — раскладка `DealTabs`.
             default => $q->active()->whereHas('offer', fn ($o) => $o->where('offers.state', OfferState::Sold)->whereIn('offers.id', DealTabs::ids($preset))),
         };

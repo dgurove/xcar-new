@@ -741,6 +741,9 @@ class OfferController
         if ($preset === 'paying') {
             return $q->whereIntegerInRaw('offers.id', DealTabs::paying('car', ! self::$apart));
         }
+        if ($preset === 'reward') {
+            return $q->whereIntegerInRaw('offers.id', DealTabs::rewardIds(! self::$apart));
+        }
         if ($preset === 'paying_fee') {
             return $q->whereIntegerInRaw('offers.id', array_values(array_unique([...DealTabs::paying('fee', ! self::$apart), ...SelectionController::ids()])));
         }
@@ -1207,6 +1210,10 @@ class OfferController
         }
         // «Менеджер должен нам» (24.11.2026, вместе с «Оплатой за подбор») — красным, сколько ссылок подбора не выставлено на шаге
         // оплаты (тем же кругом машин, что число вкладки); остальное в ней — ожидание.
+        // «Назначить вознаграждение» — всё в ней наше дело (30.11.2026).
+        if (isset($counts['reward'])) {
+            $counts['reward_our'] = $counts['reward'];
+        }
         if (isset($counts['paying_fee'])) {
             $counts['paying_fee_our'] = self::carcadeApart($base(), false)->whereIntegerInRaw('offers.id', SelectionController::unsentIds())->count();
         }
@@ -1277,6 +1284,7 @@ class OfferController
             $ids = match ($tab) {
                 'paying' => DealTabs::paying('car'),
                 'paying_fee' => array_values(array_unique([...DealTabs::paying('fee'), ...SelectionController::ids()])),
+                'reward' => DealTabs::rewardIds(),
                 default => DealTabs::ids($tab),
             };
             // Оплата поставщику — не горящее (27.11.2026, владелец): Катя заходит сама, когда есть деньги.
