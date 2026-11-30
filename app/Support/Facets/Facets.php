@@ -277,8 +277,8 @@ final class Facets
     {
         $b = $q instanceof Relation ? $q->getQuery() : $q;
         $this->base = clone $b;
-        if (! $this->searching()) {
-            foreach ($this->facets as $key => $f) {
+        foreach ($this->facets as $key => $f) {
+            if ($this->narrows($key)) {
                 $this->narrow($b, $key, $f);
             }
         }
@@ -307,15 +307,28 @@ final class Facets
     public function applyTo(Builder|Relation $q, string|array|null $except = null): Builder|Relation
     {
         $b = $q instanceof Relation ? $q->getQuery() : $q;
-        if (! $this->searching()) {
-            foreach ($this->facets as $key => $f) {
-                if (! in_array($key, (array) $except, true)) {
-                    $this->narrow($b, $key, $f);
-                }
+        foreach ($this->facets as $key => $f) {
+            if (! in_array($key, (array) $except, true) && $this->narrows($key)) {
+                $this->narrow($b, $key, $f);
             }
         }
 
         return $q;
+    }
+
+    /**
+     * Чип сужает список. Лупа ищет мимо пилюль, но выбранный человеком чип держит (30.11.2026, владелец: «ставлю фильтр по
+     * вендору — при вводе в поиск он сбрасывается, оч неудобно»; до того поиск шёл мимо всех чипов). Умолчания экрана
+     * («Кроме Каркаде», включённый сам переключатель) поиск не сужают — их человек не выбирал.
+     */
+    private function narrows(string $key): bool
+    {
+        if (! $this->searching()) {
+            return true;
+        }
+        $raw = $this->request->query->has($key) ? $this->request->query($key) : null;
+
+        return is_string($raw) && $raw !== '' && ! $this->isImplied($key);
     }
 
     /** Колонка с исключением — `not in` (новый вендор появился — он в списке); своё условие — развёрнутым выбором. */

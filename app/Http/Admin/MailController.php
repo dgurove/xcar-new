@@ -298,11 +298,23 @@ class MailController
             'accounts' => $accounts,
             'mailbox' => $mailbox,
             'counts' => array_filter($counts),
-            // ?window=id — ссылка на ветку: список с открытым окном этой ветки.
-            'window' => $request->query('window') ? "{$this->base}/".(int) $request->query('window').'/window'
-                // ?compose= — редактор письма (`inWindow`): только новое письмо или ответ своей почты, не любой её адрес.
-                : (preg_match('#^'.preg_quote($this->base, '#').'/(new(\?|$)|\d+/reply/\d+)#', (string) $request->query('compose')) ? (string) $request->query('compose') : null),
+            'window' => $this->windowAsked($request),
         ]);
+    }
+
+    /**
+     * ?window=id — ссылка на ветку (поиск, «Открыть письмо»): список с открытым окном этой ветки; ?compose= — редактор письма
+     * (`inWindow`): только новое письмо или ответ своей почты, не любой её адрес. И у дел, и у писем строками: с 22.11.2026
+     * почта открывается «Цепочками» (`letters`), и окно из поиска не открывалось (30.11.2026, владелец: «находит письмо, но
+     * не открывается»).
+     */
+    private function windowAsked(Request $request): ?string
+    {
+        if ($request->query('window')) {
+            return "{$this->base}/".(int) $request->query('window').'/window';
+        }
+
+        return preg_match('#^'.preg_quote($this->base, '#').'/(new(\?|$)|\d+/reply/\d+)#', (string) $request->query('compose')) ? (string) $request->query('compose') : null;
     }
 
     /**
@@ -418,7 +430,7 @@ class MailController
             'crm' => ! $data['park'],
             'forced' => null,
             'counts' => array_filter(['in' => $this->inboxUnread($boxAccounts, $all), 'attention' => $data['park'] ? Boxes::attentionCount(Scope::Park) : 0]),
-            'window' => null,
+            'window' => $this->windowAsked($request),
         ]);
     }
 

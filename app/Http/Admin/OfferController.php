@@ -593,7 +593,7 @@ class OfferController
         self::forgetBindingSort($request, $askedSort);
         $cols = self::columns($preset, $request->user());
         $sort = self::sortFor($request, $preset, $cols, $admin);
-        // Поиск лупой идёт по всему разделу — мимо вкладки и чипов.
+        // Поиск лупой идёт по всему разделу — мимо вкладки; выбранные чипы держатся (`Facets::narrows`), умолчание «Кроме Каркаде» — нет.
         $searching = $facets->searching();
         // Вендор ни разу не выбирали — все, кроме Каркаде (их десятки из закупки, оценивают отдельно), на любой вкладке:
         // фильтр при переключении вкладок не меняется (владелец 04.10.2026). Сняли чип — ListPrefs помнит пустое, и
