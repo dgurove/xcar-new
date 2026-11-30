@@ -5278,6 +5278,8 @@ html.kb-open { --home-gap: 0px; }
     }
   }
   /* Плитки: по выбору всегда, без выбора — от 640. Переменные плитки в двух местах намеренно.
+     Цена — к низу своей растущей строки (30.11.2026, владелец: «суммы скачут»): в ряду у одной плитки тегов больше, у всех
+     цена на одной линии над городом и кнопкой, пустота — между тегами и ценой.
      Внизу город уступает кнопкам (столбец от нуля): капсула не сжимается, и иначе в узкой плитке она наезжала на город. */
   .cards--grid > .card { container-type: inline-size; }
   @media (min-width: 640px) { .cards:not(.cards--list) > .card { container-type: inline-size; } }
@@ -5292,7 +5294,7 @@ html.kb-open { --home-gap: 0px; }
     --float-pos: absolute; --frames-display: contents;
     --star-pos: absolute; --star-off: .75rem; --star-bg: rgb(18 18 18 / .55); --star-bg-hover: rgb(0 0 0 / .65); --star-ink: rgb(255 255 255 / .7);
     --glass-bg: rgb(18 18 18 / .55); --glass-ink: #fff; --glass-blur: blur(10px);
-    --aside-self: start; --aside-align: start; --aside-pad: .375rem .875rem 0; --place-pad: .5rem 0 .875rem .875rem;
+    --aside-self: start; --aside-align: end; --aside-pad: .375rem .875rem 0; --place-pad: .5rem 0 .875rem .875rem;
     --action-pad: .5rem .875rem .875rem .5rem; --action-self: end;
     --price-size: 1.125rem; --price-align: left;
     /* Новое и горящее: в плитке полоса от низа кадра (кадр шириной в --media-span высот), точки у названия нет. */
@@ -5310,7 +5312,7 @@ html.kb-open { --home-gap: 0px; }
       --float-pos: absolute; --frames-display: contents;
       --star-pos: absolute; --star-off: .75rem; --star-bg: rgb(18 18 18 / .55); --star-bg-hover: rgb(0 0 0 / .65); --star-ink: rgb(255 255 255 / .7);
       --glass-bg: rgb(18 18 18 / .55); --glass-ink: #fff; --glass-blur: blur(10px);
-      --aside-self: start; --aside-align: start; --aside-pad: .375rem .875rem 0; --place-pad: .5rem 0 .875rem .875rem;
+      --aside-self: start; --aside-align: end; --aside-pad: .375rem .875rem 0; --place-pad: .5rem 0 .875rem .875rem;
       --action-pad: .5rem .875rem .875rem .5rem; --action-self: end;
       --price-size: 1.125rem; --price-align: left;
     /* Новое и горящее: в плитке полоса от низа кадра (кадр шириной в --media-span высот), точки у названия нет. */
