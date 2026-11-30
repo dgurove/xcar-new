@@ -355,6 +355,21 @@
                                     @endforeach
                                 </div>
                             @endif
+                            {{-- Наше дело вкладки, не этого шага (30.11.2026, владелец: из «Проверить реквизиты» открыли — а в окне вывоз, «куда
+                                 нажимать»): одной кнопкой здесь, без своей плашки. Пока — «Проверить реквизиты» и «Заполнить из файлов». --}}
+                            @php
+                                // Только в окне (`compact`): на странице та же кнопка уже в «Деньгах» и договоре.
+                                $tabTodo = $compact && $deal?->isActive() && $deal->contract?->buyer && $position->track === \App\Workflow\Track::Sale && auth()->user()?->canEditDeals()
+                                    ? (\App\Offers\DealTabs::rows(collect([$deal]))->first()['todo'] ?? null) : null;
+                                $tabKey = (string) ($tabTodo['key'] ?? '');
+                                $tabFrom = (string) ($tabTodo['from'] ?? '');
+                            @endphp
+                            @if ($tabKey === 'verify:files')
+                                <x-deal.buyer-check :deal="$deal" then="" button="Заполнить реквизиты из файлов" lead class="step-main order-first"/>
+                            @elseif ($tabKey === 'verify' && $tabFrom !== 'letter:requisites' && ! $contractStep)
+                                {{-- Письмо с реквизитами шаг «Письмо с реквизитами» проверяет сам (ниже). --}}
+                                <x-deal.buyer-check :deal="$deal" :then="str_starts_with($tabFrom, 'contract:') ? 'contract' : 'bills'" lead class="step-main order-first"/>
+                            @endif
                             @php $noBuyer = $deal && auth()->user()?->canEditDeals() && \App\Offers\DealTabs::awaitsBuyer($deal, $position); @endphp
                             @if (($buyerData || $noBuyer) && auth()->user()?->canEditDeals())
                                 <a href="/offers/{{ $offer->number }}?buyer=1#invoice-buyer" class="btn btn-s btn-quiet" data-turbo-frame="_top">Заполнить реквизиты за менеджера</a>

@@ -20,6 +20,9 @@
         @csrf
         <button type="submit" class="{{ $class }}" aria-label="{{ $button['label'] }}"><span @class(['max-sm:hidden' => $timed])>{{ $button['label'] }}</span>{!! $time !!}</button>
     </form>
+@elseif (! empty($button['row']))
+    {{-- Дело делается в окне машины (кнопкой в текущем шаге, 30.11.2026): не ссылка — нажатие уходит строке, она открывает окно. --}}
+    <span role="button" class="{{ $class }}" aria-label="{{ $button['label'] }}"><span @class(['max-sm:hidden' => $timed])>{{ $button['label'] }}</span>{!! $time !!}</span>
 @elseif (isset($button['href']))
     <a href="{{ $button['href'] }}" data-turbo-frame="_top" class="{{ $class }}" aria-label="{{ $button['label'] }}"><span @class(['max-sm:hidden' => $timed])>{{ $button['label'] }}</span>{!! $time !!}</a>
 @endif

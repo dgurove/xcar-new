@@ -4,7 +4,7 @@
      поправить можно тут же; «Всё верно, …» — сохранить (сотрудник вписал — проверено, `CheckBuyer`) и сразу отправить то, ради чего
      проверяли (`then`: `invoice:N`, `bills`, `contract`, `letter`, `DealContractController::afterCheck`). Проверять нечего
      (`DealContract::needsBuyerCheck`) — компонент не рисуется, кнопку рисует вызывающий. --}}
-@props(['deal', 'then', 'label' => 'Отправить менеджеру', 'icon' => 'send'])
+@props(['deal', 'then', 'label' => 'Отправить менеджеру', 'icon' => 'send', 'button' => null, 'lead' => false])
 @php
     // Договор сделки — только прочитать: экран записей не заводит (`DealContract::for` создал бы пустой).
     $contract = $deal->contract?->loadMissing(['buyer.party']);
@@ -12,10 +12,17 @@
     $party = $buyer?->party;
     $id = 'buyer-check-'.$deal->id.'-'.\Illuminate\Support\Str::slug($then);
     $word = mb_lcfirst($label);
+    // Кнопка дела в текущем шаге окна (`lead`, `x-route.path`, 30.11.2026) — одна на сделку: «Деньги» и договор ниже её не повторяют.
+    $shown = request()->attributes->get('buyer-check-lead', []);
+    $skip = ! $lead && isset($shown[$deal->id]);
+    if ($lead) {
+        request()->attributes->set('buyer-check-lead', $shown + [$deal->id => true]);
+    }
 @endphp
-@if ($party && $contract?->needsBuyerCheck() && auth()->user()?->canEditDeals())
+{{-- then пустой — реквизиты карточкой файлами, полей нет (`Party::cardOnly`, «Заполнить из файлов»): заполнить и сохранить. --}}
+@if (! $skip && $party && ($then === '' ? $party->cardOnly() : $contract?->needsBuyerCheck()) && auth()->user()?->canEditDeals())
     <div class="contents" data-controller="sheet">
-        <button type="button" {{ $attributes->merge(['class' => 'btn btn-s gap-2'.(str_contains((string) $attributes->get('class'), 'btn-quiet') ? '' : ' btn-accent')]) }} data-action="sheet#open" aria-controls="{{ $id }}"><x-ui.icon name="check-circle" class="size-4 shrink-0"/>Проверить и {{ $word }}</button>
+        <button type="button" {{ $attributes->merge(['class' => 'btn btn-s gap-2'.(str_contains((string) $attributes->get('class'), 'btn-quiet') ? '' : ' btn-accent')]) }} data-action="sheet#open" aria-controls="{{ $id }}"><x-ui.icon name="check-circle" class="size-4 shrink-0"/>{{ $button ?? 'Проверить и '.$word }}</button>
         <x-ui.sheet :id="$id" title="Проверьте реквизиты покупателя" :open="old('_sheet') === $id" tall>
             {{-- Карточка организации файлами — в самих полях (`x-billing.card-files` в `buyer-fields`, 27.11.2026). --}}
             <form method="post" action="/work/deals/{{ $deal->id }}/contract" class="flex flex-col gap-3" id="{{ $id }}-form">
@@ -24,7 +31,7 @@
                 <input type="hidden" name="then" value="{{ $then }}">
                 <x-billing.buyer-fields :party="$party" :key="$id" :scan="$id.'-form'" :fallback="$buyer->name"/>
                 @error('buyer')<p class="field-error">{{ $message }}</p>@enderror
-                <x-ui.sheet-foot>Всё верно, {{ $word }}</x-ui.sheet-foot>
+                <x-ui.sheet-foot>{{ $then === '' ? 'Сохранить' : 'Всё верно, '.$word }}</x-ui.sheet-foot>
             </form>
         </x-ui.sheet>
     </div>

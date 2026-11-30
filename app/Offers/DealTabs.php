@@ -241,12 +241,12 @@ final class DealTabs
             // вносим мы: «Проверить реквизиты», своей подгруппой «Заполнить из файлов».
             if (! $repricing && $deal->contract?->buyer?->party?->cardOnly()) {
                 return [$deal->id => ['deal' => $deal, 'tab' => 'verify', 'todo' => [...($todo ?? []), 'key' => 'verify:files', 'title' => 'Заполнить из файлов', 'rank' => 1,
-                    'button' => ['label' => 'Заполнить', 'href' => '/offers/'.$deal->offer?->number.'?buyer=1']]]];
+                    'button' => ['label' => 'Заполнить', 'row' => true]]]];
             }
             // Отправляем реквизиты покупателя, а они не проверены — сначала проверка (26.11.2026): «Проверить реквизиты».
             if (! $repricing && self::verifies($deal, $todo)) {
-                return [$deal->id => ['deal' => $deal, 'tab' => 'verify', 'todo' => [...$todo, 'key' => 'verify', 'title' => 'Проверить реквизиты', 'rank' => 1,
-                    'button' => ['label' => 'Проверить', 'href' => '/offers/'.$deal->offer?->number]]]];
+                return [$deal->id => ['deal' => $deal, 'tab' => 'verify', 'todo' => [...$todo, 'from' => $todo['key'], 'key' => 'verify', 'title' => 'Проверить реквизиты', 'rank' => 1,
+                    'button' => ['label' => 'Проверить', 'row' => true]]]];
             }
 
             // Шаг оплаты, а менеджер не указал покупателя или его данные (Совкомбанк: без них нет счёта и договора) — «Спросить
