@@ -129,6 +129,11 @@
                     <button class="btn btn-s btn-quiet min-w-0 flex-1">{{ $label }}</button>
                 </form>
             @endforeach
+            @if ($restore ?? false)
+                <form method="post" action="/offers/{{ $n }}/restore-declined" class="flex min-w-0 flex-1" data-turbo-confirm="Восстановить сделку?" data-turbo-confirm-text="Сделка снова пойдёт у того же менеджера с шага, где её закрыли отказом" data-turbo-confirm-label="Да, восстановить">
+                    @csrf<button class="btn btn-s btn-accent min-w-0 flex-1">Восстановить</button>
+                </form>
+            @endif
             @if ($purge)
                 <form method="post" action="/offers/{{ $n }}/purge" class="flex" data-turbo-frame="_top" data-turbo-confirm="Удалить навсегда? Фото, документы, сделки, чаты и счета по нему удалятся без возврата" data-turbo-confirm-label="Удалить">
                     @csrf<button class="btn btn-s btn-danger">Удалить навсегда</button>

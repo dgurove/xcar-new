@@ -2,16 +2,20 @@
 
 namespace App\Http\Admin;
 
+use App\Billing\ChargeKind;
 use App\Billing\DealDebt;
+use App\Billing\InvoiceState;
 use App\Garage\Actions\MarkGarageSold;
 use App\Garage\CarState;
 use App\Live\Rows;
+use App\Media\PhotosPdf;
 use App\Offers\Actions\AttachSignedContract;
 use App\Offers\Actions\ChangeDealScheme;
 use App\Offers\Actions\DeclineBySupplier;
 use App\Offers\Actions\MarkContractSigned;
 use App\Offers\Actions\MarkSoldDeal;
 use App\Offers\Actions\ReopenDeal;
+use App\Offers\Actions\RestoreDeclined;
 use App\Offers\Actions\SetDealDate;
 use App\Offers\Actions\SetReceiver;
 use App\Offers\Actions\UpdateDealMoney;
@@ -23,6 +27,7 @@ use App\Offers\DealScheme;
 use App\Offers\DealTabs;
 use App\Offers\Documents\SignedContractPdf;
 use App\Offers\Giving;
+use App\Offers\Offer;
 use App\Offers\OfferFilters;
 use App\Offers\OfferNumber;
 use App\Offers\OfferState;
@@ -46,7 +51,6 @@ use App\Workflow\Outcome;
 use App\Workflow\Position;
 use App\Workflow\Stage;
 use App\Workflow\Track;
-use App\Media\PhotosPdf;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
@@ -244,12 +248,12 @@ class DealController
     {
         $of = $deals->mapWithKeys(fn (Deal $d) => [$d->id => DealDebt::of($d)]);
         // «Выставить ссылку» подбора — только во «Ждём оплату подбора» (26.11.2026).
-        $unsent = $fee ? array_flip(\App\Http\Admin\SelectionController::unsentIds()) : [];
+        $unsent = $fee ? array_flip(SelectionController::unsentIds()) : [];
         $stage = array_flip(DealTabs::paying($fee ? 'fee' : 'car'));
         $none = ['key' => '', 'title' => '', 'rank' => 0, 'since' => null, 'button' => null];
-        $unsentBill = fn (Deal $d) => $d->invoices->first(fn ($i) => $i->kind === \App\Billing\ChargeKind::Selection && $i->direction === 'issued'
-            && $i->state === \App\Billing\InvoiceState::Issued && ! $i->shown_at && (float) $i->paid <= 0);
-        $claimOf = fn (Deal $d) => $d->invoices->filter(fn ($i) => $i->direction === 'issued' && $i->state === \App\Billing\InvoiceState::Issued)
+        $unsentBill = fn (Deal $d) => $d->invoices->first(fn ($i) => $i->kind === ChargeKind::Selection && $i->direction === 'issued'
+            && $i->state === InvoiceState::Issued && ! $i->shown_at && (float) $i->paid <= 0);
+        $claimOf = fn (Deal $d) => $d->invoices->filter(fn ($i) => $i->direction === 'issued' && $i->state === InvoiceState::Issued)
             ->flatMap(fn ($i) => $i->claims)->sortBy('paid_at')->first();
         [$issue, $rest] = $deals->partition(fn (Deal $d) => isset($unsent[$d->offer_id]) && $unsentBill($d));
         [$claimed, $rest] = $rest->partition(fn (Deal $d) => $claimOf($d) !== null);
@@ -505,6 +509,14 @@ class DealController
         $decline($deal, $data['note'], $request->user(), dropPickup: ($data['pickup'] ?? 'keep') === 'drop');
 
         return back()->with('toast', 'Сделка закрыта: отказ поставщика');
+    }
+
+    /** «Восстановить» после отказа поставщика (30.11.2026): сделка снова у того же менеджера (`RestoreDeclined`). */
+    public function restoreDeclined(Request $request, Offer $offer, RestoreDeclined $restore)
+    {
+        $deal = $restore($offer, $request->user());
+
+        return back()->with('toast', 'Сделка снова идёт'.($deal->buyer ? ': '.$deal->buyer->shortName() : ''));
     }
 
     /** «Уже продана…» (14.11.2026): шаги до закрытия или до неподписанного договора — одним нажатием (`MarkSoldDeal`). */

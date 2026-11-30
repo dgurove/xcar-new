@@ -3,6 +3,7 @@
 namespace App\Offers;
 
 use App\Chats\Chat;
+use App\Garage\Actions\HandOverGarage;
 use App\Garage\Car as GarageCar;
 use App\Garage\CarLine;
 use App\Garage\CarState;
@@ -12,11 +13,14 @@ use App\Offers\Actions\MarkContractSigned;
 use App\Offers\Actions\MarkSoldDeal;
 use App\Offers\Actions\PublishDeal;
 use App\Offers\Actions\ReopenDeal;
+use App\Offers\Actions\RestoreDeclined;
 use App\Offers\Actions\ReturnToSale;
 use App\Offers\Actions\SellAtAuction;
+use App\Park\VehicleState;
 use App\Support\Money;
 use App\Users\Role;
 use App\Users\User;
+use App\Workflow\StepOffers;
 use App\Workflow\Track;
 use Illuminate\Support\Collection;
 
@@ -167,7 +171,7 @@ final class CarView
         $brandTop = $admin && $steps && ! $o->brand_id && ! $o->no_brand;
         // Слот, аукцион, «Без подтверждений», архив — плашка «что сейчас» (`now-block`) с кнопками; у гаража её нет.
         // Менеджер отказался, а есть кому отдать (19.11.2026) — плашка «Менеджер отказался»: отдать или «Вернуть в продажу…».
-        $refusedNow = $admin && ! $garageCar && $state === OfferState::Open && $o->refused_at && ! $o->lapse_since && \App\Offers\Offer::hasActiveBids($o->id);
+        $refusedNow = $admin && ! $garageCar && $state === OfferState::Open && $o->refused_at && ! $o->lapse_since && Offer::hasActiveBids($o->id);
         $nowKind = ! $admin || $garageCar ? null : match (true) {
             $refusedNow => 'refused',
             $scheduled => 'slot',
@@ -192,7 +196,7 @@ final class CarView
                 && ! $o->deal->supplier_paid_at && $o->deal->credited() == 0));
         // «Передать…» (19.11.2026, `HandOverGarage`): гаражная «платим мы» другому держателю без отмены сделки — и когда ТС уже у
         // нас на подготовке. Решение, как «Отдать», — админу. Открывает и нажатие на плашку держателя (`admin.car.facts`).
-        $handGarage = $admin && $garageCar && \App\Garage\Actions\HandOverGarage::blocked($garageCar) === null;
+        $handGarage = $admin && $garageCar && HandOverGarage::blocked($garageCar) === null;
         // Кнопка — только где «Цены» по шагам (`$steps`): у черновика на аукционе или «Без подтверждений» без цены «Цены» — разделом
         // без кнопок, и «Отдать…» остаётся в «⋯».
         $giveButton = $giveMenu && $rate && $steps && ! $this->page;
@@ -244,7 +248,10 @@ final class CarView
             'handGarage' => $handGarage,
             'resale' => $resale,
             'dealing' => $dealing,
-            'purge' => $admin && in_array($state, [OfferState::Archived, OfferState::Cancelled], true),
+            // Отказ поставщика — «Восстановить» вместо «Удалить навсегда» (30.11.2026, владелец: «удаление только после архива,
+            // архив — как корзина»).
+            'restore' => $restore = $state === OfferState::Cancelled && RestoreDeclined::allows($o, $this->user),
+            'purge' => $admin && ! $restore && in_array($state, [OfferState::Archived, OfferState::Cancelled], true),
             'askMenu' => ($correct || $rate) && $o->openEstimates->isEmpty() && $o->declinedEstimates->isEmpty(),
             'chats' => $this->chats,
             // «Сделать доп. запрос» над письмами (17.11.2026, `ExtraRequest`): сотруднику сделок с почтой (с 24.11.2026 и модератору),
@@ -429,7 +436,7 @@ final class CarView
         // «Выдача с парковки» — тоже тело раздела (19.11.2026): без неё в счёте раздел рисовался со своим «⋯», а его пункты
         // стояли и в «⋯» окна. Условие — то же, что у `admin.offers.garage-card`.
         $parked = $car->deal && $car->deal->state !== DealState::Cancelled ? $this->offer->parkVehicle : null;
-        $release = $parked && in_array($parked->state, [\App\Park\VehicleState::Stored, \App\Park\VehicleState::Expected], true)
+        $release = $parked && in_array($parked->state, [VehicleState::Stored, VehicleState::Expected], true)
             && ($car->deal->releasable() || $car->deal->passes()->exists());
 
         return ! $path && ! $money && ! $chat && ! $release && $car->costs->isEmpty();
@@ -507,7 +514,7 @@ final class CarView
 
         if ($this->admin) {
             // Что даёт текущий шаг пути — здесь второй раз не пишем (19.11.2026, владелец: «не должно быть двух плашек действий»).
-            $step = \App\Workflow\StepOffers::of($o, $this->user);
+            $step = StepOffers::of($o, $this->user);
             if ($v['publishItems'] && ! $v['publishButton']) {
                 $groups[] = [['kind' => 'view', 'view' => 'admin.car.publish-items'],
                     $emit('publish-day', 'Другой день…', 'calendar'), $emit('urgent', 'Срочно…', 'fire') + ['fire' => true]];
@@ -571,6 +578,9 @@ final class CarView
                         $o->parkVehicle && in_array($next, [OfferState::Archived, OfferState::Cancelled], true) ? 'ТС снимется с продажи, на парковке она остаётся с фото и документами' : null, true);
             }
             // Из архива — навсегда, со всем связанным (`PurgeOffer`).
+            if ($v['restore'] && $nowKind !== 'archive') {
+                $groups[] = [$post('/offers/'.$n.'/restore-declined', 'Восстановить', 'refresh', [])];
+            }
             if ($v['purge'] && $nowKind !== 'archive') {
                 $red[] = $post('/offers/'.$n.'/purge', 'Удалить навсегда', 'trash', [], true, 'Удалить навсегда?', 'Фото, документы, сделки, чаты и счета по нему удалятся без возврата', confirmLabel: 'Удалить') + ['top' => true];
             }
@@ -581,7 +591,7 @@ final class CarView
         array_push($groups, ...$work);
         // Модератору решения по сделке — после её работы (у админа они на своих местах выше).
         if ($this->deals && ! $this->admin) {
-            array_push($groups, ...array_filter($this->decisions(\App\Workflow\StepOffers::of($o, $this->user), $emit, $post)));
+            array_push($groups, ...array_filter($this->decisions(StepOffers::of($o, $this->user), $emit, $post)));
         }
         if ($deletable) {
             $groups[] = [$post('/offers/'.$n, 'Удалить черновик', 'trash', [], true, 'Удалить черновик?', 'Фото и документы удалятся вместе с ним', method: 'delete') + ['top' => true]];
@@ -599,7 +609,7 @@ final class CarView
      *
      * @return array{0: list<array<string, mixed>>, 1: list<array<string, mixed>>} пункты «сделка закрыта» и красные
      */
-    private function decisions(\App\Workflow\StepOffers $step, \Closure $emit, \Closure $post): array
+    private function decisions(StepOffers $step, \Closure $emit, \Closure $post): array
     {
         $o = $this->offer;
         $state = $o->state;

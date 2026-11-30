@@ -256,6 +256,7 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         // (`OfferController::state` модератору — только это). Цены и продажа — у админа ниже.
         Route::post('/offers/{offer}/state', [OfferController::class, 'state']);
         Route::post('/work/deals/{deal}/declined', [DealController::class, 'declined']);
+        Route::post('/offers/{offer}/restore-declined', [DealController::class, 'restoreDeclined']);
         Route::post('/work/deals/{deal}/sold', [DealController::class, 'sold']);
         Route::post('/work/deals/{deal}/reopen', [DealController::class, 'reopen']);
         Route::post('/work/deals/{deal}/take', [ParallelController::class, 'take']);
