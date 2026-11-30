@@ -80,6 +80,17 @@ class ReplyReview extends Model
     }
 
     /**
+     * Письмо само прошло шаг (оплата получена, просьба реквизитов — `OnInsurerReply::paid|requisitesAsked`): разбирать нечего —
+     * разбор закрыт, а не заведён. До 30.11.2026 закрывали только уже заведённый, а заводил его `queue` после шага — и четыре
+     * «Денежные средства на счету» Альфы висели в «Поставщик ответил» на «Подготовке договора».
+     */
+    public static function settle(Deal $deal, Message $message): void
+    {
+        $review = self::firstOrCreate(['message_id' => $message->id], ['deal_id' => $deal->id, 'offer_id' => $deal->offer_id, 'state' => self::PENDING]);
+        self::finish(self::whereKey($review->id), null);
+    }
+
+    /**
      * Ждущие разбора по предложениям: offer_id → когда пришло первое (списки «Сделок» спрашивают одним запросом, как
      * `RepriceAsk::dealDue`). @return Collection<int, Carbon>
      */
@@ -89,6 +100,37 @@ class ReplyReview extends Model
         $load = fn () => self::pending()->whereHas('deal', fn ($q) => $q->active())
             ->selectRaw('offer_id, min(created_at) as at')->groupBy('offer_id')
             ->pluck('at', 'offer_id')->map(fn ($at) => Carbon::parse($at));
+
+        return \App\Support\Memo::fresh() ? $load() : once($load);
+    }
+
+    /**
+     * Письмо строкой вкладки «Поставщик ответил» (30.11.2026): что написал поставщик (`InsurerReplies::words`); счёт — «Прислали
+     * счёт» (слова у Альфы — шаблон «Внимание!!! Оплата принимается только от плательщика…», файл — «5.pdf»); слов нет — о чём письмо.
+     */
+    public static function line(Message $letter): string
+    {
+        $kind = ReplyKind::of($letter);
+
+        return $kind === ReplyKind::Invoice ? $kind->title() : (InsurerReplies::words($letter) ?: $kind->title());
+    }
+
+    /**
+     * Что делать с письмами на разборе (30.11.2026, вкладка «Поставщик ответил» группами по делу, `ReplyKind::ACTIONS`): offer_id →
+     * когда пришло первое, главное письмо (`ReplyKind::lead`) и его вид. Одним запросом на все идущие сделки, как `waiting`.
+     *
+     * @return Collection<int, array{since: Carbon, letter: Message, kind: ReplyKind, count: int}>
+     */
+    public static function leads(): Collection
+    {
+        $load = fn () => self::pending()->whereHas('deal', fn ($q) => $q->active())->with('message.attachments')->get()
+            ->filter(fn (self $r) => $r->message !== null)->groupBy('offer_id')
+            ->map(function (Collection $rows) {
+                $letters = $rows->pluck('message');
+                $lead = ReplyKind::lead($letters);
+
+                return ['since' => $rows->min('created_at'), 'letter' => $lead, 'kind' => ReplyKind::of($lead), 'count' => $letters->count()];
+            });
 
         return \App\Support\Memo::fresh() ? $load() : once($load);
     }

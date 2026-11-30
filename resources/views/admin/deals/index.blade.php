@@ -4,7 +4,7 @@
     // Столбец кнопок — только когда в списке есть хоть одна кнопка дела (18.11.2026, владелец про «Ждём ответа»: «убери пустое
     // место, кнопки там не нужны»).
     $actions = $groups !== null && collect($groups)->contains(fn ($g) => collect($g['rows'] ?? [])->contains(fn ($r) => ! empty($r['todo']['button'])));
-    $table = \App\Http\Admin\DealController::table($groups !== null, $actions, ($preset ?? null) === 'extra', in_array($preset ?? null, ['paying', 'paying_fee'], true) && $debts !== null, ($preset ?? null) === 'originals');
+    $table = \App\Http\Admin\DealController::table($groups !== null, $actions, ($preset ?? null) === 'extra', in_array($preset ?? null, ['paying', 'paying_fee'], true) && $debts !== null, ($preset ?? null) === 'originals', ($preset ?? null) === 'answered');
 @endphp
 {{-- Вкладки сделки в «Предложениях» (16.11.2026: сделка — состояние предложения, `OfferController::DEAL_TABS`): то же колесо
      с разделами, что у предложений; вкладка — этап маршрута (`DealTabs`). Внутри — сначала наши дела зелёными группами, потом

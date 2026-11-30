@@ -74,24 +74,68 @@ final class InsurerReplies
      */
     public static function isThanks(Message $message): bool
     {
+        $text = trim((string) preg_replace('/^(?:[\s)(:!.,]*'.self::GREETING.')+/u', '', mb_strtolower(str_replace("\n", ' ', self::own($message)))));
+
+        return $text !== '' && preg_match('/^[\s)(:!.,]*(?:(?:спасибо|благодарю|принято|хорошо|ок|ok|понятно|понял[аи]?|отлично|супер)(?!\p{L})(?:\s+большое)?[\s)(:!.,]*)+$/u', $text) === 1;
+    }
+
+    /** Приветствие в начале письма — не слова письма. */
+    private const GREETING = '(?:всем\s+)?(?:привет|добрый\s+(?:день|вечер)|доброе\s+утро|здравствуйте|коллеги)(?!\p{L})';
+
+    /**
+     * Свои слова письма — строки ответа до подписи (подпись: «С уважением», линия «———», должность или короткая строка с именем
+     * отправителя), без пустых. Как написаны, строками.
+     */
+    public static function own(Message $message): string
+    {
         $names = array_values(array_filter(preg_split('/[\s,.]+/u', mb_strtolower((string) $message->from_name)) ?: [], fn ($w) => mb_strlen($w) >= 4));
         $sign = $names ? '/(?<!\p{L})(?:'.implode('|', array_map(fn ($w) => preg_quote($w, '/'), $names)).')(?!\p{L})/u' : null;
         $own = [];
         foreach (preg_split('/\R/u', $message->replyText()) ?: [] as $line) {
-            $line = mb_strtolower(trim($line));
+            $line = trim($line);
+            $low = mb_strtolower($line);
             if ($line === '') {
                 continue;
             }
-            // Подпись: «С уважением», линия, должность первой строкой или короткая строка с именем отправителя.
-            if (preg_match('/^(?:с\s+уважением|best\s+regards|[—–_-]{3,}|(?:ведущий|главный|старший)?\s*(?:специалист|руководитель|менеджер|начальник|эксперт|автоэксперт)(?!\p{L}))/u', $line)
-                || ($sign && preg_match($sign, $line) && count(preg_split('/\s+/u', $line)) <= 6)) {
+            if (preg_match('/^(?:с\s+уважением|best\s+regards|[—–_-]{3,}|(?:ведущий|главный|старший)?\s*(?:специалист|руководитель|менеджер|начальник|эксперт|автоэксперт)(?!\p{L}))/u', $low)
+                // Строка с именем — подпись, только если над ней уже были слова: первой строкой это обращение («Екатерина, доброе утро!»
+                // от Екатерины Виноградовой Кате).
+                || ($sign && $own && preg_match($sign, $low) && count(preg_split('/\s+/u', $low)) <= 6)) {
                 break;
             }
             $own[] = $line;
         }
-        $text = trim((string) preg_replace('/^(?:[\s)(:!.,]*(?:всем\s+)?(?:привет|добрый\s+(?:день|вечер)|доброе\s+утро|здравствуйте|коллеги)(?!\p{L}))+/u', '', implode(' ', $own)));
 
-        return $text !== '' && preg_match('/^[\s)(:!.,]*(?:(?:спасибо|благодарю|принято|хорошо|ок|ok|понятно|понял[аи]?|отлично|супер)(?!\p{L})(?:\s+большое)?[\s)(:!.,]*)+$/u', $text) === 1;
+        return implode("\n", $own);
+    }
+
+    /**
+     * Что написал поставщик — одной строкой для строки вкладки «Поставщик ответил» (30.11.2026): свои слова без приветствия
+     * с обращением («Андрей, доброе утро!», «Добрый день коллеги») и картинок подписи. Пусто — пустая строка.
+     */
+    public static function words(Message $message): string
+    {
+        $text = (string) preg_replace(['/\[cid:[^\]]*\]/iu', '/<(?:mailto:|https?:)[^>]*>/iu', '/\s+/u'], ['', '', ' '], self::own($message));
+        $text = (string) preg_replace('/^(?:[\s)(:!.,]*(?:\p{Lu}\p{Ll}+[\s,]+)?'.self::GREETING.')+[\s)(:!.,]*/iu', '', trim($text));
+
+        return \Illuminate\Support\Str::ucfirst(trim(mb_substr($text, 0, 300)));
+    }
+
+    /** Поставщик спрашивает: в своих словах есть вопрос («Подойдёт?», «когда можно ожидать подписания?»), а не «?» ссылки. */
+    public static function asks(Message $message): bool
+    {
+        return preg_match('/\?(?=\s|$)/u', self::own($message)) === 1;
+    }
+
+    /**
+     * Поставщик отказал (30.11.2026, Hongqi H5 0492/046/00302/26: «Неактуально, ТС реализовано» лежало в общей куче разборов):
+     * «неактуально», ТС уже продано или снято с торгов. «Поступили на реализацию» — не отказ (`ReplyKind::Sale`). Только свои слова.
+     */
+    public static function declines(Message $message): bool
+    {
+        $text = mb_strtolower(self::own($message));
+
+        return preg_match('/(?<!\p{L})не\s?актуальн(?!\w*\s*\?)|(?:тс|готс|автомобиль|машина)\s+(?:уже\s+)?(?:реализован|продан)|уже\s+(?:реализован|продан)|снят\w*\s+с\s+(?:реализации|торгов|продажи)/u', $text) === 1;
     }
 
     /** В ответе есть файлы: вложения или ссылка на облако (`CloudShare`). */

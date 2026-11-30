@@ -14,6 +14,7 @@ use Illuminate\Support\Collection;
  */
 enum ReplyKind: string
 {
+    case Declined = 'declined';
     case Paid = 'paid';
     case Invoice = 'invoice';
     case Requisites = 'requisites';
@@ -22,12 +23,14 @@ enum ReplyKind: string
     case Booking = 'booking';
     case Handover = 'handover';
     case Docs = 'docs';
+    case Question = 'question';
     case Files = 'files';
     case Other = 'other';
 
     public function title(): string
     {
         return match ($this) {
+            self::Declined => 'Поставщик отказал',
             self::Paid => 'Оплата получена',
             self::Invoice => 'Прислали счёт',
             self::Requisites => 'Просят реквизиты',
@@ -36,6 +39,7 @@ enum ReplyKind: string
             self::Booking => 'Запись на подписание',
             self::Handover => 'Готовы передать',
             self::Docs => 'Просят документы',
+            self::Question => 'Спрашивают',
             self::Files => 'Прислали документы',
             self::Other => 'Переписка',
         };
@@ -46,6 +50,8 @@ enum ReplyKind: string
         $text = mb_strtolower($message->replyText());
 
         return match (true) {
+            // «Неактуально, ТС реализовано» (30.11.2026) — первым: остальное по такой сделке уже не важно.
+            InsurerReplies::declines($message) => self::Declined,
             // Альфа: «Денежные средства на счету компании, прошу подготовить и подписать с контрагентом ДКП» (18.11.2026).
             InsurerReplies::confirmsPayment($message) => self::Paid,
             // Альфа: «Внимание!!! Оплата принимается только от плательщика по счету!!!» со счётом во вложении.
@@ -59,16 +65,52 @@ enum ReplyKind: string
             preg_match('/готов\w*\s+(?:к\s+)?переда|для\s+(?:оплаты\s+и\s+)?вывоза\s+\S+\s*,?\s*прошу\s+связаться|контактное\s+лицо|кто\s+будет\s+передавать/u', $text) === 1
                 || OwnerPhones::for($message) !== [] => self::Handover,
             preg_match('/(?:пришлите|прислать|направьте|направить|предоставьте|предоставить|просьба\s+дать|жд(?:у|[её]м))[^.!?\n]{0,80}(?:\bдкп?\b|\bапп\b|\bакт|документ|скан|подписанн|\bос\b)|подтверждающее\s+письмо|вывезли\s+тс\s+или\s+нет|где\s+находятся\s+[^.!?\n]{0,20}оригинал/u', $text) === 1 => self::Docs,
+            // Спрашивают (30.11.2026: «Подойдёт?», «когда можно ожидать для подписания?») — до файлов: с файлом спрашивают о нём.
+            InsurerReplies::asks($message) => self::Question,
             InsurerReplies::hasFiles($message) => self::Files,
             default => self::Other,
         };
     }
 
-    /** Самое важное из писем сделки на разборе (порядок случаев). @param Collection<int, Message> $letters */
+    /**
+     * Дела вкладки «Поставщик ответил» (30.11.2026, владелец: «всё в одну кучу свалено, Алина не понимает, что ей делать»): группа —
+     * что сделать с письмом, по порядку срочности. Ключ — дело `reply:<ключ>` (`Position::todo`).
+     */
+    public const ACTIONS = [
+        'declined' => 'Поставщик отказал',
+        'invoice' => 'Показать счёт менеджеру',
+        'answer' => 'Ответить поставщику',
+        'show' => 'Показать менеджеру',
+        'read' => 'Прочитать',
+    ];
+
+    /** Что сделать с таким письмом (`ACTIONS`): просят или спрашивают — ответить; есть что дать менеджеру — показать; прочее — прочитать. */
+    public function action(): string
+    {
+        return match ($this) {
+            self::Declined => 'declined',
+            self::Invoice => 'invoice',
+            self::Docs, self::Question, self::Sale => 'answer',
+            self::Other => 'read',
+            default => 'show',
+        };
+    }
+
+    /**
+     * Главное письмо сделки на разборе — по самому срочному делу, при равном — по виду (`cases`), потом свежее: по нему группа и
+     * слова в строке. @param Collection<int, Message> $letters
+     */
+    public static function lead(Collection $letters): ?Message
+    {
+        $actions = array_keys(self::ACTIONS);
+        $cases = array_flip(array_map(fn (self $k) => $k->value, self::cases()));
+
+        return $letters->sortBy(fn (Message $m) => [array_search(($kind = self::of($m))->action(), $actions, true), $cases[$kind->value], -($m->date_at?->getTimestamp() ?? 0)])->first();
+    }
+
+    /** Самое важное из писем сделки на разборе (`lead`). @param Collection<int, Message> $letters */
     public static function forDeal(Collection $letters): self
     {
-        $kinds = $letters->map(fn (Message $m) => self::of($m));
-
-        return collect(self::cases())->first(fn (self $kind) => $kinds->contains($kind)) ?? self::Other;
+        return ($lead = self::lead($letters)) ? self::of($lead) : self::Other;
     }
 }

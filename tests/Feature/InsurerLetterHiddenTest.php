@@ -71,7 +71,8 @@ class InsurerLetterHiddenTest extends TestCase
 
         // Админ — в «Разобрать ответ», видит письмо и пункты.
         $this->assertSame(1, ReplyReview::pending()->where('deal_id', $this->deal->id)->count());
-        $this->assertSame('Прочитать ответ поставщика', $this->offer->fresh()->position(Track::Sale)->todo()['title']);
+        // Письмо с телефоном собственника — «Показать менеджеру» во вкладке «Поставщик ответил» (30.11.2026, `ReplyKind::ACTIONS`).
+        $this->assertSame('reply:show', $this->offer->fresh()->position(Track::Sale)->todo()['key']);
         $this->actingAs($this->admin)->withHeaders(['Turbo-Frame' => 'detail'])->get("http://crm.xcar.localhost/offers?preset=answered&peek={$this->offer->fresh()->number}")->assertOk()
             // Окно «Что видит менеджер» из письма (25.11.2026): документ письма — видом («Паспорт собственника»), галка шага.
             ->assertSee('Письмо от Альфа тест')->assertSee('Паспорт собственника')->assertSee('Шаг «Поставщик согласовал»');
@@ -149,9 +150,9 @@ class InsurerLetterHiddenTest extends TestCase
 
         // Неразобранное письмо отменённой сделки машину в «Разобрать ответ» не держит.
         $this->letter("Добрый день! Ещё контакт +7 900 765-43-22\r\n");
-        $this->assertSame('Прочитать ответ поставщика', $this->offer->fresh()->position(Track::Sale)->todo()['title'] ?? null);
+        $this->assertSame('reply:show', $this->offer->fresh()->position(Track::Sale)->todo()['key'] ?? null);
         $this->deal->cancel();
-        $this->assertNotSame('Прочитать ответ поставщика', $this->offer->fresh()->position(Track::Sale)?->todo()['title'] ?? null);
+        $this->assertStringStartsNotWith('reply', $this->offer->fresh()->position(Track::Sale)?->todo()['key'] ?? '');
         $this->assertFalse(Position::where('offer_id', $this->offer->id)->where('track', 'sale')->whereRaw("exists (select 1 from reply_reviews rr join deals rd on rd.id = rr.deal_id where rr.offer_id = offer_positions.offer_id and rr.state = 'pending' and rd.closed_at is null and not rd.parallel)")->exists());
     }
 

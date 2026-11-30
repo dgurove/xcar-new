@@ -10,7 +10,8 @@
     $position = $offer->position();
     // Тихое дело (оплата поставщику, акт вывоза, оригиналы — 27.11.2026, владелец: «красное — только то, что надо срочно») срок
     // шага не красит: время серым, с начала дела.
-    $late = empty($todo['quiet']) && $position->isOverdue();
+    // Письмо на разборе горит своим (30.11.2026, как `Position::status`): срок шага к нему не относится — «Ждёт» с прихода письма.
+    $late = empty($todo['quiet']) && ! str_starts_with($todo['key'] ?? '', 'reply') && $position->isOverdue();
     // Доп. просьба держит сделку (18.11.2026): ждём — с начала её шага (просьба ушла, показали менеджеру).
     $ask = $table->has('asked') ? \App\Offers\ExtraAsk::holding($deal) : null;
     $at = $late ? $position->deadline_at : ($todo['since'] ?? ($ask ? ($ask->shown_at ?? $ask->answered_at ?? $ask->since_at) : null));
@@ -27,6 +28,9 @@
     $garage = $deal->garageCar?->state;
     // Красный таймер срока обязывающего — у номера убытка, как во всех строках (18.11.2026, владелец: «не во всех вкладках»).
     $burning = \App\Offers\Binding::matters($offer) && \App\Offers\Binding::panics($offer);
+    // «Поставщик ответил» (30.11.2026): что написал поставщик, его словами (`InsurerReplies::words`); слов нет — о чём письмо.
+    // Счёт — именем файла: слова у Альфы — шаблон «Внимание!!! Оплата принимается только от плательщика…».
+    $letter = $table->has('letter') && ! empty($todo['letter']) ? (\App\Offers\ReplyReview::line($todo['letter'])) : null;
 @endphp
 <tr data-detail-key="{{ $deal->offer->number }}" data-search-row id="deal-{{ $deal->id }}">
     @foreach ($table->columns as $key => $col)
@@ -38,12 +42,15 @@
         {{-- Телефон: под названием — за что и срок цветом; сумма или кнопка — справа (ячейка «Должен»). --}}
         <span class="cell-sub sm:hidden">@if ($debt){{ $debt->what ?: 'долг' }}@if (empty($todo['issue']) && empty($todo['claim'])) <span class="inline-block whitespace-nowrap {{ $debt->dueTone() }}">{{ $debt->dueWord() }}</span>@else <span class="nums">{{ \App\Support\Money::rub($debt->owed) }}</span>@endif @endif</span>
         @else
-        <span class="cell-sub sm:hidden">@if ($ask){{ \Illuminate\Support\Str::ucfirst($ask->phrase()) }}@else<x-vendor.ref :vendor-id="$offer->vendor_id" :ref="$offer->claim_ref">@if ($burning)<x-offer.binding :offer="$offer" icon/>@endif</x-vendor.ref>@endif{{ "" }}@if ($docs)<span class="ms-1.5 inline-flex gap-1 align-middle">@foreach ($docs as $o)<x-ui.icon :name="$o->icon()[0]" class="size-4 {{ $o->icon()[1] }}"/>@endforeach</span>@endif{{ "" }}@if ($wait && ! $inButton) <span class="inline-block whitespace-nowrap {{ $tone }}">{!! $wait !!}</span>@endif</span>
+        <span class="cell-sub sm:hidden">@if ($letter)<span class="block truncate">{{ $letter }}</span>@elseif ($ask){{ \Illuminate\Support\Str::ucfirst($ask->phrase()) }}@else<x-vendor.ref :vendor-id="$offer->vendor_id" :ref="$offer->claim_ref">@if ($burning)<x-offer.binding :offer="$offer" icon/>@endif</x-vendor.ref>@endif{{ "" }}@if ($docs)<span class="ms-1.5 inline-flex gap-1 align-middle">@foreach ($docs as $o)<x-ui.icon :name="$o->icon()[0]" class="size-4 {{ $o->icon()[1] }}"/>@endforeach</span>@endif{{ "" }}@if ($wait && ! $inButton) <span class="inline-block whitespace-nowrap {{ $tone }}">{!! $wait !!}</span>@endif</span>
         @endif
     </td>
         @break
         @case('vendor')
     <td class="{{ $col->classes() }}"><x-vendor.ref :vendor-id="$offer->vendor_id" :ref="$offer->claim_ref" cell>@if ($burning)<x-offer.binding :offer="$offer" icon fit/>@endif</x-vendor.ref></td>
+        @break
+        @case('letter')
+    <td class="{{ $col->classes() }}" @if ($letter) title="{{ $letter }}" @endif>{{ $letter ?? '' }}</td>
         @break
         @case('asked')
     <td class="{{ $col->classes() }}">{{ $ask ? \Illuminate\Support\Str::ucfirst($ask->phrase()) : '' }}</td>

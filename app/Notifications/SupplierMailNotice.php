@@ -41,7 +41,8 @@ final class SupplierMailNotice extends Notice
     public function brief(?\App\Users\User $user = null): string
     {
         $kind = $this->offer?->deal ? ReplyKind::of($this->letter) : ReplyKind::Other;
-        $what = $kind === ReplyKind::Other ? Str::limit((string) $this->text(), 90) : $kind->title();
+        // Вопрос — его словами: «Спрашивают» ничего не говорит.
+        $what = in_array($kind, [ReplyKind::Other, ReplyKind::Question], true) ? Str::limit((string) $this->text(), 90) : $kind->title();
 
         return $this->from->name.': '.($what ?: 'письмо');
     }

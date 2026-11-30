@@ -92,8 +92,16 @@ class SupplierPaidTest extends TestCase
         InsurerReplied::dispatch($deal, $this->letter($deal, "Добрый день!\nОплата не поступила."));
         $this->assertSame('Оплата счёта', $deal->offer->fresh()->position(Track::Sale)->stage->name);
 
-        InsurerReplied::dispatch($deal->fresh(), $this->letter($deal, "Добрый день! Денежные средства на счету компании, прошу подготовить и подписать с контрагентом ДКП, после чего передать поврежденное ТС."));
+        $paid = $this->letter($deal, "Добрый день! Денежные средства на счету компании, прошу подготовить и подписать с контрагентом ДКП, после чего передать поврежденное ТС.\nКонт. тел 8-918-398-86-46");
+        InsurerReplied::dispatch($deal->fresh(), $paid);
+        \App\Offers\Listeners\OnInsurerReply::queue($deal->fresh(), $paid);
+        // На проде вход в «Подготовку договора» разбирался после того, как разборы закрыл шаг (`CloseReviews`): повторим этот порядок.
+        $position = $deal->offer->fresh()->position(Track::Sale);
+        app(\App\Offers\Listeners\OnInsurerReply::class)->entered(new \App\Workflow\Events\StageEntered($deal->offer->fresh(), Track::Sale, null, $position->stage,
+            Outcome::where('stage_id', $position->stage_id)->first() ?? Outcome::first(), $this->admin, $deal->fresh()));
         $this->assertSame('Подготовка договора', $deal->offer->fresh()->position(Track::Sale)->stage->name);
         $this->assertNotNull($deal->fresh()->prepaid_at);
+        // Письмо само прошло шаг — на разборе его нет, хоть в нём и телефон (30.11.2026: четыре таких висели в «Поставщик ответил»).
+        $this->assertFalse(\App\Offers\ReplyReview::pending()->where('message_id', $paid->id)->exists());
     }
 }

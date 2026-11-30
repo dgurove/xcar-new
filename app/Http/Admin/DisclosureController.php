@@ -227,6 +227,7 @@ class DisclosureController
     {
         $disclose->dismiss($deal, $request->user());
 
-        return back(fallback: '/work/deals/'.$deal->id)->with('toast', 'Менеджеру ничего не показано');
+        // «Прочитано» из вкладки «Поставщик ответил» (30.11.2026, `Position::replyTodo`) — то же разбор без показа.
+        return back(fallback: '/work/deals/'.$deal->id)->with('toast', $request->boolean('read') ? 'Письмо прочитано' : 'Менеджеру ничего не показано');
     }
 }

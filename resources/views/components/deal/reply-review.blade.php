@@ -17,6 +17,10 @@
     $view = 'manager-view-'.$deal->id;
     $step = $letters->isNotEmpty() ? \App\Offers\Actions\Disclose::stepExit($deal, $letters) : null;
     $what = $step && \App\Offers\SupplierInvoice::needs($deal, $step) ? 'Счёт' : 'Письмо';
+    // «Показать» из вкладки «Поставщик ответил» (30.11.2026, `Position::replyTodo`): `?review=1` — окно разбора открыто сразу,
+    // одно на страницу (строка разбора бывает и в шаге пути, и в доп. просьбе).
+    $autoOpen = $letters->isNotEmpty() && ! $pill && request()->boolean('review') && ! request()->attributes->get('review-open');
+    $autoOpen && request()->attributes->set('review-open', true);
 @endphp
 @if ($live)
     @if ($pill)
@@ -49,7 +53,7 @@
             $count = $files + ($contactNew ? 1 : 0) ?: ($letters->isNotEmpty() ? 1 : 0);
         @endphp
         <x-deal.manager-view :deal="$deal" :id="$letters->isNotEmpty() ? $id : $view" :letters="$letters->isNotEmpty() ? $letters : null" :reviews="$letters->isNotEmpty()"
-            :focus="$letters->isEmpty() && $contactDue ? ManagerView::CONTACT : null">
+            :focus="$letters->isEmpty() && $contactDue ? ManagerView::CONTACT : null" :open="$autoOpen">
             <x-route.task-row :icon="$summary !== '' ? 'eye' : 'eye-off'" :count="$news ? '+'.$count : null">
                 {{ $summary !== '' ? 'Менеджер видит' : 'Менеджер ничего не видит' }}
                 @if ($summary !== '' || $news)
@@ -59,7 +63,7 @@
         </x-deal.manager-view>
     @elseif ($letters->isNotEmpty())
         <div {{ $attributes }}>
-            <x-deal.manager-view :deal="$deal" :id="$id" :letters="$letters" reviews>
+            <x-deal.manager-view :deal="$deal" :id="$id" :letters="$letters" reviews :open="$autoOpen">
                 <div class="proposal">
                     <div class="proposal-body">
                         <span class="proposal-mark" aria-hidden="true"><x-ui.icon name="mail" class="size-4"/></span>

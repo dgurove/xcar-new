@@ -109,7 +109,7 @@ final class OnInsurerReply
         try {
             app(ReadSettled::class)->byLetter($message, fn () => app(TakeExit::class)($offer, $exit, Actor::Staff, Robot::user(),
                 ['label' => $exit->label.' — по письму поставщика '.($message->date_at ?? now())->format('d.m')]));
-            ReplyReview::finish(ReplyReview::where('message_id', $message->id), null);
+            ReplyReview::settle($deal, $message);
             Disclose::publish($deal);
 
             return true;
@@ -139,6 +139,9 @@ final class OnInsurerReply
         try {
             app(ReadSettled::class)->byLetter($message, fn () => app(TakeExit::class)($offer, $exit, Actor::Staff, User::withRole(Role::Admin)->orderBy('id')->first(),
                 ['label' => $exit->label.' — по письму поставщика '.($message->date_at ?? now())->format('d.m')]));
+            // Шаг прошёл по письму — разбирать его нечего (30.11.2026).
+            ReplyReview::settle($deal, $message);
+            Disclose::publish($deal);
         } catch (\Throwable $err) {
             \Illuminate\Support\Facades\Log::warning('Оплата по письму поставщика не прошла шаг', ['deal' => $deal->id, 'error' => $err->getMessage()]);
         }
@@ -225,7 +228,9 @@ final class OnInsurerReply
         if ($asked && $this->requisitesAsked($deal, $asked)) {
             return;
         }
-        $letter = InsurerReplies::for($deal)->first(fn (Message $m) => InsurerReplies::hasContact($m) || InsurerReplies::asksRequisites($m));
+        // «Денежные средства на счету» — не ответ следующему шагу, хоть в нём и телефон: он уже прошёл шаг оплаты (30.11.2026, четыре
+        // Альфы снова встали на разбор на «Подготовке договора»).
+        $letter = InsurerReplies::for($deal)->first(fn (Message $m) => (InsurerReplies::hasContact($m) || InsurerReplies::asksRequisites($m)) && ! InsurerReplies::confirmsPayment($m));
         if (! $letter || ! Disclose::stepExit($deal->setRelation('offer', $e->offer), collect([$letter]))) {
             return;
         }

@@ -9,6 +9,7 @@ use App\Mail\Message;
 use App\Offers\Deal;
 use App\Offers\ExtraAsk;
 use App\Offers\Offer;
+use App\Offers\ReplyKind;
 use App\Offers\ReplyReview;
 use App\Offers\Reprice;
 use App\Offers\RepriceAsk;
@@ -351,14 +352,16 @@ class Position extends Model
         // остаток, когда назовут цену.
         $garageUnpriced = $gap === 'price' && $this->deal?->garageCar && ! $this->deal->garageCar->isSold();
         if ($at && ! $garageUnpriced && in_array($gap, ['price', 'buyer', 'passport'], true)) {
-            [$what, $label, $href] = match ($gap) {
-                'price' => ['записать продажу', 'Записать', '/offers/'.$offer->number.'?sold=1'],
-                'buyer' => ['нужен покупатель', 'Заполнить', '/offers/'.$offer->number.'?buyer=1#invoice-buyer'],
-                default => ['не хватает данных покупателя', 'Заполнить', '/offers/'.$offer->number.'?buyer=1#invoice-buyer'],
+            // Нет покупателя или его данных — это реквизиты, а не деньги (30.11.2026, владелец: «в „Деньги пришли“ висит „Нужен
+            // покупатель“ — это „Нужны реквизиты“»): вкладка «Проверить реквизиты» (`DealTabs::of`), дело — что заполнить.
+            [$title, $label, $href] = match ($gap) {
+                'price' => ['Деньги пришли: записать продажу', 'Записать', '/offers/'.$offer->number.'?sold=1'],
+                'buyer' => ['Указать покупателя', 'Заполнить', '/offers/'.$offer->number.'?buyer=1#invoice-buyer'],
+                default => ['Заполнить данные покупателя', 'Заполнить', '/offers/'.$offer->number.'?buyer=1#invoice-buyer'],
             };
 
             // Ключ — по тому, чего не хватает: группа «Ваш ход» берёт заголовок у ключа, а не у строки.
-            return $todo('gap:paid-'.$gap, 'Деньги пришли: '.$what, 1, $at, ['label' => $label, 'href' => $href]);
+            return $todo('gap:paid-'.$gap, $title, 1, $at, ['label' => $label, 'href' => $href]);
         }
 
         // «Под себя» по комиссии (28.11.2026, `Deal::ownSale`): не продана — дела нет, машина в гараже; продали — покупатель
@@ -407,7 +410,7 @@ class Position extends Model
         }
 
         if ($at = $this->replyPending()) {
-            return $todo('reply', 'Прочитать ответ поставщика', 0, $at, ['label' => 'Открыть', 'href' => '/offers/'.$offer->number]);
+            return $this->replyTodo($todo, $at);
         }
 
         // Менеджер забирает сам, а контакта не видел — показать (25.11.2026, `ContactDue`): без него он не знает, кому звонить.
@@ -456,7 +459,8 @@ class Position extends Model
         }
 
         return match (true) {
-            $letter === 'replied' => $todo('reply', 'Прочитать ответ поставщика', 0, $this->replyAt(), ['label' => 'Открыть письмо', 'letters' => '/offers/'.$offer->number.'/letters']),
+            // Ответ на письмо шага без разбора («Спасибо» и прочее, что `OnInsurerReply::queue` не заводит): прочитать и отметить шаг.
+            $letter === 'replied' => $todo('reply:read', ReplyKind::ACTIONS['read'], 4, $this->replyAt(), ['label' => 'Открыть письмо', 'letters' => '/offers/'.$offer->number.'/letters']),
             $letter === 'bounced' => $todo('bounced', 'Письмо поставщику не дошло', 1, button: $write('Написать снова')),
             // Письмо с реквизитами, а реквизитов нет совсем (18.11.2026, владелец: три случая; `Deal::requisitesState`): платит
             // покупатель — «Запросить реквизиты» у менеджера; запросили на этом шаге — ход его («requisites-asked», вкладка «Спросить
@@ -487,6 +491,28 @@ class Position extends Model
             $garageUnpriced && $this->awaitsInvoice() => null,
             default => $todo('stage:'.$this->stage->name, $this->fallbackTitle(), 5),
         };
+    }
+
+    /**
+     * Письма поставщика на разборе — дело по тому, что в главном письме (30.11.2026, владелец: «во вкладке „Поставщик ответил“ всё
+     * в одну кучу свалено, она не понимает, что ей делать»; `ReplyKind::ACTIONS`): отказал — окно машины («Поставщик отказал…» в
+     * нём); счёт и что дать менеджеру — страница со шторкой «Что видит менеджер» (`?review=1`); просят или спрашивают — окно писем
+     * на этом письме с ответом; прочее — «Прочитано» одним нажатием (то же «Не показывать»). `letter` — письмо для строки.
+     */
+    private function replyTodo(\Closure $todo, Carbon $at): array
+    {
+        $number = $this->offer->number;
+        $lead = ReplyReview::leads()->get($this->offer_id);
+        $action = $lead ? $lead['kind']->action() : 'read';
+        $button = match (true) {
+            $action === 'declined' || ! $lead => ['label' => 'Открыть', 'row' => true],
+            $action === 'answer' => ['label' => 'Ответить', 'letters' => '/offers/'.$number.'/letters?'.http_build_query(['reply' => 1, 'at' => $lead['letter']->id])],
+            $action === 'read' && $this->deal => ['label' => 'Прочитано', 'post' => '/work/deals/'.$this->deal->id.'/reviews/done?read=1'],
+            default => ['label' => 'Показать', 'href' => '/offers/'.$number.'?review=1'],
+        };
+
+        // Группы — по срочности дела, а не по алфавиту (`rank`).
+        return [...$todo('reply:'.$action, ReplyKind::ACTIONS[$action], (int) array_search($action, array_keys(ReplyKind::ACTIONS), true), $at, $button), 'letter' => $lead['letter'] ?? null, 'letters' => $lead['count'] ?? 0];
     }
 
     /** Дело шага «Письмо с реквизитами», когда реквизитов нет совсем (`todo`). */
@@ -522,7 +548,7 @@ class Position extends Model
         if ($todo = $this->todo()) {
             // Дела не по сроку шага (переоценка, письмо на разбор, деньги) горят своим: срок шага к ним не относится.
             $own = ! preg_match('/^(reprice|reply|price-offer|gap:paid)/', $todo['key']);
-            $red = in_array($todo['key'], ['price-ask', 'consent'], true) || str_starts_with($todo['key'], 'letter-agree:') || ($own && $late);
+            $red = in_array($todo['key'], ['price-ask', 'consent', 'reply:declined'], true) || str_starts_with($todo['key'], 'letter-agree:') || ($own && $late);
             $title = \App\Offers\DealTabs::TODO_TITLES[$todo['title']] ?? $todo['title'];
 
             return ['text' => mb_lcfirst($title), 'tone' => match (true) {

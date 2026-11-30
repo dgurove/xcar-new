@@ -225,7 +225,8 @@ class DealController
                     'ours' => $ours && empty($first['todo']['quiet']), 'rank' => $ours ? $first['todo']['rank'] : 1000 + array_search(strtok(substr($key, 5), ':'), array_keys($wait), true),
                     // Письмо шага согласования не ушло — группа красным (17.11.2026, владелец).
                     // Данные паспорта не распознались и договор не отправлен при оплаченном счёте — тоже (18.11.2026).
-                    'danger' => str_starts_with($key, 'do:letter-agree:') || in_array($key, ['do:gap:unread', 'do:contract:unread', 'do:contract:paid'], true),
+                    // Поставщик отказал (30.11.2026) — тоже: сделка, скорее всего, не состоится.
+                    'danger' => str_starts_with($key, 'do:letter-agree:') || in_array($key, ['do:gap:unread', 'do:contract:unread', 'do:contract:paid', 'do:reply:declined'], true),
                     'size' => $rows->count(),
                     'rows' => $rows->sortBy($since)->map(fn (array $r) => ['deal' => $r['deal'], 'todo' => $r['todo'] ?? ['key' => '', 'title' => '', 'rank' => 0, 'since' => null, 'button' => null], 'docs' => $r['docs'] ?? null])->values(),
                 ];
@@ -319,7 +320,7 @@ class DealController
      * (`x-deal.todo-row`): что сделать или кого ждём — заголовок группы, у строки — сколько ждёт и кнопка дела. «Завершённые» и
      * лупа — таблица с этапом, оплатой и суммой (`x-deal.table-row`).
      */
-    public static function table(bool $staged = false, bool $actions = true, bool $asked = false, bool $debt = false, bool $docs = false): Table
+    public static function table(bool $staged = false, bool $actions = true, bool $asked = false, bool $debt = false, bool $docs = false, bool $letter = false): Table
     {
         $title = new Column('title', 'Марка, модель', grow: true);
         // Ширина у каждого столбца (29.10.2026): без неё `x-ui.table :rest` гадали числом в виде, и название то резалось, то
@@ -331,6 +332,8 @@ class DealController
             // Кнопка дела — самой правой, за сроком «Ждёт».
             // «Доп. просьба» (18.11.2026) — что попросили у поставщика, своим столбцом: группа говорит, чего ждём, строка — о чём.
             ? Table::of(...array_filter([$title, $vendor, $asked ? new Column('asked', 'Попросили', from: 'sm', clip: true, cell: 'whitespace-nowrap', role: ColRole::State, rem: 16) : null,
+                // «Поставщик ответил» (30.11.2026): что написал поставщик — его словами, группа говорит, что с этим делать.
+                $letter ? new Column('letter', 'Письмо', from: 'sm', clip: true, cell: 'whitespace-nowrap', role: ColRole::State, rem: 22) : null,
                 // «Менеджер должен нам» (24.11.2026): за что, сколько и срок оплаты — вместо «Ждёт» (`DealDebt`).
                 $debt ? new Column('what', 'За что', from: 'sm', clip: true, role: ColRole::State, rem: 16) : null,
                 // «Оригиналы» (26.11.2026, владелец выбрал из макетов): значок на документ — чего не хватает, видно без окна; на
