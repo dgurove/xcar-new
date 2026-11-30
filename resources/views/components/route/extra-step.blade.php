@@ -18,6 +18,8 @@
     $menu = 'extra-more-'.$ask->id;
     $letters = fn (?int $id) => '/offers/'.$n.'/letters'.($id ? '?at='.$id : '');
     $pending = \App\Offers\ReplyReview::pending()->where('deal_id', $deal->id)->exists();
+    // Ждёт письмо о покупке (`ExtraWant::stageLetter`): просьба менеджера уходит им же, а ушла раньше отдельно — письмо шага дослать.
+    $stageLetter = \App\Offers\ExtraWant::stageLetter($offer);
     $later = array_values(array_filter([
         $phase === ExtraAsk::WANTED ? 'ответ поставщика' : null,
         $ask->asks_manager && in_array($phase, [ExtraAsk::WANTED, ExtraAsk::SUPPLIER], true) ? 'показать ответ менеджеру' : null,
@@ -72,7 +74,7 @@
             @endif
             @if ($ask->comment)<p class="reprice-decided">«{{ $ask->comment }}»</p>@endif
             <div class="reprice-acts">
-                <x-mail.window-button :url="\App\Offers\ExtraWant::letterUrl($ask, $offer)" label="Написать доп. запрос" icon="mail" class="btn-s btn-accent"/>
+                <x-mail.window-button :url="\App\Offers\ExtraWant::letterUrl($ask, $offer)" :label="$stageLetter ? 'Написать поставщику' : 'Написать доп. запрос'" icon="mail" class="btn-s btn-accent"/>
                 <div class="contents" data-controller="sheet">
                     <x-ui.button size="sm" variant="secondary" type="button" data-action="sheet#open" aria-controls="extra-skip-{{ $ask->id }}">Не запрашивать…</x-ui.button>
                     <x-ui.sheet :id="'extra-skip-'.$ask->id" title="Не запрашивать">
@@ -106,6 +108,15 @@
         @if ($ask->phone_answer && $ask->answered_at && ! $ask->answer_message_id)
             <p class="reprice-decided">Ответили: {{ $ask->phone_answer }}</p>
         @endif
+        @endif
+
+        {{-- Доп. запрос ушёл отдельным письмом, а письмо шага («Выражаем интерес…») — нет (30.11.2026, Beiben Z691/046/08214/26):
+             иначе шаг за просьбой не виден до её решения. --}}
+        @if ($phase !== ExtraAsk::WANTED && $stageLetter && ($stageUrl = $offer->vendorLetterUrl($stageLetter)))
+            <p class="reprice-done">{{ $stageLetter->name }}: письмо не отправлено</p>
+            <div class="reprice-acts">
+                <x-mail.window-button :url="$stageUrl" label="Написать поставщику" icon="send" class="btn-s btn-accent"/>
+            </div>
         @endif
 
         {{-- Что делать сейчас: ответ пришёл — письмо строкой «Показать менеджеру?» и «Вопрос не решён»; показали — менеджер решает. --}}

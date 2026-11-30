@@ -57,7 +57,8 @@ final class MarkSupplierLetter
         }
         // Доп. запрос поставщику (17.11.2026, `Offers\ExtraRequest`: «прислать ПТС и согласовать осмотр») — не письмо этапа:
         // иначе «Подтверждаем актуальность» стояло бы «ушло», хотя ушёл только запрос ПТС.
-        if (! empty($e->message->requests)) {
+        // Письмо шага с просьбой (`ExtraWant::stageLetter`) — письмо шага.
+        if (\App\Offers\ExtraRequest::only($e->message->requests)) {
             return;
         }
         $offer = $position->offer;
@@ -245,7 +246,7 @@ final class MarkSupplierLetter
     {
         $offer = Offer::find($offerId);
         $position = $offer?->position(Track::Sale);
-        if (! $offer?->deal()->exists() || ! $position || $position->stage->isLetterStep() || ! empty($message->requests)) {
+        if (! $offer?->deal()->exists() || ! $position || $position->stage->isLetterStep() || \App\Offers\ExtraRequest::only($message->requests)) {
             return;
         }
         if (! Stage::where('workflow_id', $position->stage->workflow_id)->where('template_id', $templateId)->exists()) {
@@ -259,7 +260,7 @@ final class MarkSupplierLetter
     {
         $position = self::position($e->message);
         // Не ушёл доп. запрос — письмо этапа от этого «не ушло» не становится: окно запроса скажет само.
-        if (! $position || ! empty($e->message->requests) || ! in_array($position->letterStatus(), ['unsent', 'failed', 'bounced'], true)) {
+        if (! $position || \App\Offers\ExtraRequest::only($e->message->requests) || ! in_array($position->letterStatus(), ['unsent', 'failed', 'bounced'], true)) {
             return;
         }
         $again = ($position->payload['letter_failed']['id'] ?? null) === $e->message->id;

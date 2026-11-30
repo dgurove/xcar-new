@@ -96,4 +96,53 @@ class ExtraRequestTest extends TestCase
         $this->assertSame('прислать ПТС и согласовать осмотр', $last['text']);
         $this->assertNull($last['answered']);
     }
+
+    /**
+     * Подтверждение с галками доп. запроса (30.11.2026, Beiben Z691/046/08214/26): письмо о покупке и просьба — одним письмом, оно
+     * засчитано и шагу, и просьбе; «перед оплатой» до согласования с поставщиком не пишется.
+     */
+    public function test_bid_request_goes_with_the_purchase_letter(): void
+    {
+        Notification::fake();
+        Queue::fake();
+        config(['xcar.mercure.hub' => '']);
+        $admin = User::create(['name' => 'Андрей', 'phone' => '79000000001', 'roles' => [Role::Admin], 'approved_at' => now()]);
+        $manager = User::create(['name' => 'Роман', 'phone' => '79000000002', 'roles' => [Role::Manager], 'approved_at' => now()]);
+        $vendor = Vendor::create(['name' => 'Альфа тест']);
+        app(ApplyPreset::class)($vendor->workflowOrNew(Track::Sale), Preset::Alfa);
+        $offer = Offer::create(['vendor_id' => $vendor->id, 'claim_ref' => 'Z691/046/08214/26', 'floor_price' => 900000, 'asking_price' => 1000000, 'bids_close_at' => now()->addDay()]);
+        $offer->forceFill(['state' => OfferState::Open])->save();
+        $offer->viewers()->create(['user_id' => $manager->id, 'opens_at' => now()]);
+        app(EnterStage::class)($offer, Stage::where('workflow_id', $vendor->fresh()->workflow(Track::Sale)->id)->where('name', 'Приём подтверждений')->firstOrFail());
+        $picked = $this->pick('Запросить ПТС', 'Согласовать осмотр');
+        $bid = app(PlaceBid::class)($offer, $manager, 1000000);
+        $bid->forceFill(['extra_picks' => $picked->pluck('id')->all()])->save();
+        app(AcceptBid::class)($bid, $admin, scheme: DealScheme::Prime);
+        $offer->refresh();
+        $position = fn () => Position::where('offer_id', $offer->id)->where('track', Track::Sale)->with('stage')->firstOrFail();
+        $this->assertSame('Письмо о покупке', $position()->stage->name);
+        $ask = \App\Offers\ExtraAsk::where('deal_id', $offer->deal->id)->firstOrFail();
+        $this->assertSame(\App\Offers\ExtraAsk::WANTED, $ask->phase());
+
+        // Окно письма шага — с галками просьбы, одним текстом, без «перед оплатой».
+        $url = $offer->vendorLetterUrl();
+        $this->assertStringContainsString('&extra=1', $url);
+        $this->assertSame($url, \App\Offers\ExtraWant::letterUrl($ask, $offer));
+        $body = ExtraRequest::withLetter('Выражаем интерес в покупке ТС за 1 000 000 ₽', $offer, $picked);
+        $this->assertSame("Выражаем интерес в покупке ТС за 1 000 000 ₽.\n\nПросьба прислать ПТС и согласовать осмотр.", $body);
+
+        DB::table('mail_accounts')->insert(['slug' => 'deal', 'title' => 'deal', 'email' => 'deal@xcar.ru', 'scope' => 'offers', 'is_active' => true,
+            'imap_host' => 'x', 'imap_username' => 'x', 'imap_password' => 'x', 'smtp_host' => 'x', 'smtp_username' => 'x', 'smtp_password' => 'x']);
+        $this->withoutMiddleware(\App\Http\Middleware\TouchSeen::class)->actingAs($admin)->withHeader('Turbo-Frame', 'letters-frame')->get('http://crm.xcar.localhost'.$url)->assertOk()->assertSee('Просьба прислать ПТС и согласовать осмотр.', false)->assertDontSee('перед оплатой');
+        $this->actingAs($admin)->post('http://crm.xcar.localhost/work/mail', ['account' => 'deal', 'to' => 'implementation@alfastrah.ru', 'subject' => $offer->claim_ref,
+            'body' => '<div>'.$body.'</div>', 'offer' => $offer->id, 'template' => (string) $position()->stage->template_id, 'extra' => $picked->pluck('id')->all()])->assertRedirect();
+        $letter = Message::where('direction', 'out')->latest('id')->firstOrFail();
+        $this->assertTrue($letter->requests['stage']);
+        MessageSent::dispatch($letter);
+
+        // Шаг — письмо ушло, просьба — ждём ответа поставщика на это письмо.
+        $this->assertSame('sent', $position()->letterStatus());
+        $this->assertSame(\App\Offers\ExtraAsk::SUPPLIER, $ask->fresh()->phase());
+        $this->assertSame($letter->id, $ask->fresh()->message_id);
+    }
 }

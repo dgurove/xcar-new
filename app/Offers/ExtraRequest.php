@@ -92,13 +92,33 @@ final class ExtraRequest
         return $parts ? implode(', ', $parts).' и '.$last : (string) $last;
     }
 
-    /** Хвост «перед оплатой»: идёт сделка, поставщику не заплачено и мы не просим подтвердить нашу оплату. */
+    /**
+     * Хвост «перед оплатой»: идёт сделка, поставщику не заплачено и мы не просим подтвердить нашу оплату. Пока сделка в
+     * «Согласовании с поставщиком» — нет (30.11.2026, начальник: «какой осмотр перед оплатой, нужно сначала предложение дать»).
+     */
     public static function tail(Offer $offer, Collection $picked): string
     {
         $deal = $offer->deal;
         $paying = $picked->contains(fn (Template $t) => $t->attach === Template::PAY_PROOF);
+        $agreeing = $offer->position(\App\Workflow\Track::Sale)?->stage->block?->name === \App\Workflow\Position::AGREE_BLOCK;
 
-        return $deal && $deal->isActive() && ! $deal->supplierPaid() && PaymentProofPdf::files($deal)->isEmpty() && ! $paying ? ' '.self::BEFORE_PAY : '';
+        return $deal && $deal->isActive() && ! $agreeing && ! $deal->supplierPaid() && PaymentProofPdf::files($deal)->isEmpty() && ! $paying ? ' '.self::BEFORE_PAY : '';
+    }
+
+    /**
+     * Письмо шага и просьба одним письмом (`ExtraWant::stageLetter`): текст шаблона, точка в конце, абзацем «Просьба …». Без галок
+     * — шаблон как есть.
+     */
+    public static function withLetter(string $body, Offer $offer, Collection $picked, ?string $city = null): string
+    {
+        $phrase = self::phrase($picked, $city);
+        if ($phrase === '') {
+            return $body;
+        }
+        $body = rtrim($body);
+        $body .= preg_match('/[.!?…]$/u', $body) ? '' : '.';
+
+        return $body."\n\nПросьба ".$phrase.self::tail($offer, $picked).'.';
     }
 
     /** Текст письма: приветствие и просьба (подпись — `Mail\Signoff` при отправке). Без галок — заготовка, которую дописывают руками. */
@@ -128,10 +148,17 @@ final class ExtraRequest
             && $m->attachments->contains(fn ($a) => mb_strtolower((string) $a->filename) === $name));
     }
 
-    /** Что записать письму: галки и фраза словами на момент отправки (`mail_messages.requests`). */
-    public static function record(Collection $picked, ?string $city = null): ?array
+    /** Что записать письму: галки и фраза словами на момент отправки (`mail_messages.requests`); `stage` — ушло письмом шага. */
+    public static function record(Collection $picked, ?string $city = null, bool $stage = false): ?array
     {
-        return $picked->isEmpty() ? null : ['ids' => $picked->pluck('id')->all(), 'names' => $picked->pluck('name')->all(), 'text' => self::phrase($picked, $city)];
+        return $picked->isEmpty() ? null : ['ids' => $picked->pluck('id')->all(), 'names' => $picked->pluck('name')->all(), 'text' => self::phrase($picked, $city)]
+            + ($stage ? ['stage' => true] : []);
+    }
+
+    /** Письмо — только доп. запрос, не письмо шага с просьбой (`record` со `stage`): шагом его не засчитывать. */
+    public static function only(?array $requests): bool
+    {
+        return ! empty($requests) && empty($requests['stage']);
     }
 
     /**

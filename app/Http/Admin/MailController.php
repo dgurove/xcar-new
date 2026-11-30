@@ -850,7 +850,11 @@ class MailController
         $extraCity = null;
         if ($extra !== null) {
             $extraCity = trim((string) $request->query('city', '')) ?: ExtraRequest::cityOf($offer, $extra);
-            $template = new Template(['subject' => '{{ claim_ref }}', 'body' => ExtraRequest::text($offer, $extra, $extraCity)]);
+            // С письмом шага (`template`, «Письмо о покупке») — одним письмом: «Выражаем интерес… Просьба прислать ПТС и согласовать
+            // осмотр» (30.11.2026, владелец по Beiben Z691/046/08214/26, `ExtraWant::stageLetter`).
+            $template = $template
+                ? new Template(['subject' => $template->subject, 'body' => ExtraRequest::withLetter((string) $template->body, $offer, $extra, $extraCity)])
+                : new Template(['subject' => '{{ claim_ref }}', 'body' => ExtraRequest::text($offer, $extra, $extraCity)]);
         }
         if ($vehicle) {
             // Письмо о машине отвечает в ту ветку, которой приехала заявка.
@@ -1136,7 +1140,8 @@ class MailController
         abort_unless($account, 404);
         // Доп. запрос поставщику — что спросили, словами на момент отправки (`mail_messages.requests`).
         if ($this->scope === Scope::Offers && ! empty($data['extra'])) {
-            $data['requests'] = ExtraRequest::record(ExtraRequest::picked($data['extra']), $data['extra_city'] ?? null);
+            $data['requests'] = ExtraRequest::record(ExtraRequest::picked($data['extra']), $data['extra_city'] ?? null,
+                stage: ! empty($data['offer']) && ctype_digit((string) $request->input('template')));
         }
         if (! $composer->emails($data['to'])) {
             return redirect($retry ?: url()->previous())->withInput()->withErrors(['to' => 'Нужен хотя бы один адрес']);

@@ -67,10 +67,38 @@ final class ExtraWant
         return array_values(array_intersect(array_map('intval', is_string($ids) ? (json_decode($ids, true) ?: []) : $ids), $valid));
     }
 
-    /** Окно письма доп. запроса с его галками (`MailController::compose` с `extra`). */
+    /**
+     * Окно письма доп. запроса с его галками (`MailController::compose` с `extra`). Сделка ждёт письма о покупке — то же окно, что
+     * у шага: одно письмо «Выражаем интерес… Просьба прислать ПТС и согласовать осмотр» (`stageLetter`).
+     */
     public static function letterUrl(ExtraAsk $ask, Offer $offer): string
     {
-        return '/work/mail/new?offer='.$offer->number.'&extra=1'.collect($ask->picks ?? [])->map(fn ($id) => '&pick[]='.(int) $id)->implode('');
+        if (self::stageLetter($offer)) {
+            return (string) $offer->vendorLetterUrl();
+        }
+
+        return '/work/mail/new?offer='.$offer->number.'&extra=1'.self::picksQuery($ask);
+    }
+
+    /** `&pick[]=…` галок просьбы — к адресу окна письма. */
+    public static function picksQuery(ExtraAsk $ask): string
+    {
+        return collect($ask->picks ?? [])->map(fn ($id) => '&pick[]='.(int) $id)->implode('');
+    }
+
+    /**
+     * Шаг сделки — неотправленное письмо поставщику в «Согласовании с поставщиком» («Письмо о покупке», «Подтверждение покупки»;
+     * 30.11.2026, владелец по Beiben Z691/046/08214/26: Роман подтвердил с галками ПТС и осмотра, ушёл только доп. запрос, а
+     * «Выражаем интерес» — нет, «должен быть не доп. запрос, а написать поставщику с доп. запросом»). Тогда просьба менеджера
+     * уходит этим письмом, а не своим.
+     */
+    public static function stageLetter(Offer $offer): ?\App\Workflow\Stage
+    {
+        $position = $offer->position(\App\Workflow\Track::Sale);
+        $stage = $position?->stage;
+
+        return $stage && $stage->isLetterStep() && $stage->block?->name === \App\Workflow\Position::AGREE_BLOCK
+            && in_array($position->letterStatus(), ['unsent', 'failed', 'bounced'], true) ? $stage : null;
     }
 
     /** Отмеченное словами через запятую: «ПТС, осмотр»; `lower` — внутри фразы («просит запросить: ПТС, осмотр»). */

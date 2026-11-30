@@ -418,7 +418,15 @@ class Offer extends Model
         // Переключили на другие реквизиты после письма (`TakeParallel`, 07.11.2026) — письмо «перевыставить счёт».
         $template = $stage?->template_id && $stage->isRequisitesStep() && $this->deal?->reissue_at ? Template::reissue($stage->template)->id : $stage?->template_id;
 
-        return $template ? "/work/mail/new?offer={$this->number}&template={$template}" : null;
+        if (! $template) {
+            return null;
+        }
+        // Менеджер ждёт доп. запрос, а это письмо о покупке — галки просьбы в то же письмо (`ExtraWant::stageLetter`). Просьба —
+        // запросом, а не `ExtraAsk::wanted`: тот помнит выборку запроса, а просьбу заводит то же принятие подтверждения.
+        $ask = $stage->block?->name === \App\Workflow\Position::AGREE_BLOCK && $stage->isLetterStep() && ($deal = $this->deal()->active()->first())
+            ? ExtraAsk::open()->where('deal_id', $deal->id)->whereNull('since_at')->latest('id')->first() : null;
+
+        return "/work/mail/new?offer={$this->number}&template={$template}".($ask?->picks ? '&extra=1'.ExtraWant::picksQuery($ask) : '');
     }
 
     /**
