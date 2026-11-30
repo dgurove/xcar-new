@@ -189,9 +189,10 @@ class MailController
         $with = ['account', 'vendor', 'offer', 'offer.vendor', 'vehicle', 'vehicle.yard', 'vehicle.vendor', 'candidate.vendor', 'latestMessage.author', 'latestIncoming'];
 
         $all = Thread::query()->whereIn('account_id', $boxAccounts->pluck('id'))->where('messages_count', '>', 0);
-        // «Входящие» и «Отправленные» — письма строками, письмо справа; лупа ищет делами, как во «Все».
-        if (! $forced && in_array($box, Boxes::LETTERS, true) && $q === '') {
-            return $this->letters($request, $box, $list, $boxAccounts, $all, ['sort' => $sort, 'accounts' => $accounts, 'mailbox' => $mailbox, 'park' => $park]);
+        // «Цепочки», «Входящие» и «Отправленные» — письма строками, письмо справа; лупа ищет там же, пачками и с письмом справа
+        // (30.11.2026, владелец: «в поиске старые цепочки, а не пачки, письма в отдельном окне»). Делами — только «Архив».
+        if (! $forced && in_array($box, Boxes::LETTERS, true)) {
+            return $this->letters($request, $box, $list, $boxAccounts, $all, ['sort' => $sort, 'accounts' => $accounts, 'mailbox' => $mailbox, 'park' => $park, 'q' => $q]);
         }
         // Ветки пилюли: по ним выбираются дела. Письма дела потом берутся все — действие требуется от дела,
         // а не от одного письма, поэтому секция не должна разваливаться под фильтром.
@@ -344,7 +345,9 @@ class MailController
         // «Цепочки» без пачек — плашками цепочек: страница — цепочки, а не письма.
         $plates = $box === 'chains' && ! $stack;
         $accounts = $boxAccounts->pluck('id');
-        $query = Boxes::letters($accounts, $box, $all);
+        // Лупа — по веткам (тема, адреса, номер, VIN, машина — `Thread::search`), и по архиву тоже: мимо пилюли «Архив».
+        $q = (string) ($data['q'] ?? '');
+        $query = $q === '' ? Boxes::letters($accounts, $box, $all) : Boxes::letters($accounts, $box, (clone $all)->search($q), archived: true);
         $facets->apply($query);
         $group = Boxes::group($this->scope);
         $order = fn ($q) => $q->orderByDesc('mail_messages.date_at')->orderByDesc('mail_messages.id');
@@ -425,7 +428,7 @@ class MailController
             'detail' => $detail,
             'letters' => true,
             'threads' => $page,
-            'q' => '',
+            'q' => $q,
             'facets' => $facets,
             'crm' => ! $data['park'],
             'forced' => null,
@@ -530,6 +533,14 @@ class MailController
     public function archive(Request $request, Thread $thread, ArchiveThread $archive)
     {
         $this->guard($thread);
+        // Ветка закрытой цепочки «Из писем» — вернуть цепочку целиком (`reviveChain`), иначе цепочка осталась бы «Закрыта».
+        $chain = $thread->archived_at && $thread->candidate_id ? Candidate::find($thread->candidate_id) : null;
+        if ($chain && $chain->scope === $this->scope && $chain->state === CandidateState::Closed) {
+            [$vehicle, $toast, $danger] = $this->reviveChain($chain, $archive, app(FreezeMessages::class), app(ChainBuilder::class));
+            $to = $request->header('Turbo-Frame') === 'letters-frame' ? "{$this->base}/{$thread->id}/window" : null;
+
+            return ($vehicle && ! $to ? redirect('/cars/'.$vehicle->id) : ($to ? redirect($to) : back()))->with($danger ? 'toast-danger' : 'toast', $toast);
+        }
         $thread->archived_at ? $archive->restoreWithCandidate($thread) : $archive($thread);
         if ($request->header('Turbo-Frame') === 'letters-frame') {
             return redirect("{$this->base}/{$thread->id}/window");
@@ -659,21 +670,35 @@ class MailController
     public function restoreChain(Candidate $candidate, ArchiveThread $archive, FreezeMessages $freeze, ChainBuilder $chains)
     {
         abort_if($candidate->scope !== $this->scope || ! in_array($candidate->state, [CandidateState::Closed, CandidateState::Rejected], true), 404);
+        [$vehicle, $toast, $danger] = $this->reviveChain($candidate, $archive, $freeze, $chains);
+        if ($vehicle) {
+            return redirect('/cars/'.$vehicle->id)->with('toast', $toast);
+        }
+
+        return back()->with($danger ? 'toast-danger' : 'toast', $toast);
+    }
+
+    /**
+     * Цепочка из архива снова ждёт: письма читаются заново, на парковке принятая по нашим письмам заводится сразу. Одна дверь
+     * у «Вернуть из архива» цепочки и у ветки, которую достали из архива (30.11.2026, SGZA0004753123D: ветку вернули, а
+     * цепочка осталась «Закрыта» и нигде не показывалась). @return array{0: ?Vehicle, 1: string, 2: bool}
+     */
+    private function reviveChain(Candidate $candidate, ArchiveThread $archive, FreezeMessages $freeze, ChainBuilder $chains): array
+    {
         $candidate->update(['closed_at' => null]);
         $this->toggleChain($candidate, true, $archive, $freeze, $chains);
         // Парковка: по нашим письмам принята (и выдана) — ТС заводится сразу, человек попадает в её дело.
         if ($this->scope === Scope::Park && ($vehicle = app(StoreByLetters::class)($candidate->refresh()))) {
-            return redirect('/cars/'.$vehicle->id)->with('toast', $vehicle->state === VehicleState::Released ? 'Заведена выданной по письмам' : 'Заведена по письмам');
+            return [$vehicle, $vehicle->state === VehicleState::Released ? 'Заведена выданной по письмам' : 'Заведена по письмам', false];
         }
         $candidate->refresh();
-
         if ($candidate->state === CandidateState::New) {
-            return back()->with('toast', 'Снова в «Из писем»');
+            return [null, 'Снова в «Из писем»', false];
         }
         // Выдана по письмам, а завести нельзя — свёртка закрыла её снова: почему.
         $why = app(StoreByLetters::class)->blocker((clone $candidate)->forceFill(['state' => CandidateState::New])) ?? 'ТС с этим номером уже есть';
 
-        return back()->with('toast-danger', 'Осталась в архиве: '.$why);
+        return [null, 'Осталась в архиве: '.$why, true];
     }
 
     /** Цепочка и её письма ходят в архив вместе; вернулась — письма читаются заново (свёртка размораживает). */

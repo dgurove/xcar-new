@@ -103,10 +103,10 @@ final class Boxes
      * Письма пилюли «Цепочки», «Входящие» или «Отправленные»: ящики, ветка жива (не в архиве); во «Входящих» — извне, в
      * «Отправленных» — наши, в «Цепочках» — и те и другие; `$threads` — ветки экрана.
      */
-    public static function letters($accounts, string $box, $threads)
+    public static function letters($accounts, string $box, $threads, bool $archived = false)
     {
         return Message::query()->select('mail_messages.*')->join('mail_threads', 'mail_threads.id', '=', 'mail_messages.thread_id')
-            ->whereIn('mail_messages.account_id', $accounts)->whereNull('mail_threads.archived_at')
+            ->whereIn('mail_messages.account_id', $accounts)->when(! $archived, fn ($q) => $q->whereNull('mail_threads.archived_at'))
             ->whereIn('mail_messages.thread_id', (clone $threads)->select('mail_threads.id'))
             ->when($box !== 'chains', fn ($q) => $q->where('mail_messages.outside', $box === 'in'));
     }
