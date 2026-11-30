@@ -8,12 +8,14 @@ use App\Billing\Payment;
 use App\Billing\PaymentSource;
 use App\Billing\PaymentState;
 use App\Offers\Deal;
+use App\Offers\DealContract;
 use App\Offers\DealDates;
 use App\Offers\OfferEventType;
 use App\Support\Money;
 use App\Users\User;
 use App\Workflow\Actions\TakeExit;
 use App\Workflow\Actor;
+use App\Workflow\Stage;
 use App\Workflow\Track;
 
 /**
@@ -57,18 +59,33 @@ final class MoneyIn
     }
 
     /** Закрывать ли шаг оплаты этой сделки деньгами без счёта. */
-    public static function closes(Deal $deal): bool
+    public static function closes(Deal $deal, ?Stage $stage = null): bool
     {
         if (! $deal->isActive() || ! DealDates::throughUs($deal) || $deal->hasManagerInvoice(sent: false) || $deal->forGarageBuyer()) {
             return false;
         }
-        if (! $deal->offer?->position(Track::Sale)?->stage?->isPayStep()) {
+        // И «Проверка оплаты» (30.11.2026): «Оплатил» уже нажали, а деньги пришли выпиской — ждать нечего.
+        $stage ??= $deal->offer?->position(Track::Sale)?->stage;
+        if (! $stage?->isPayStep() && ! $stage?->isPayCheck()) {
             return false;
         }
-        $base = (float) $deal->base();
+        $base = (float) self::due($deal);
 
         return (in_array('paid_in_at', $deal->dates_by_hand ?? [], true) && $deal->paid_in_at !== null)
             || ($base > 0 && self::received($deal) >= $base);
+    }
+
+    /**
+     * Сколько покупатель должен за машину: у поставщика по комиссии (Совкомбанк) — сумма договора (цена продажи минус
+     * вознаграждение, `DealContract::priceFor`), а не цена продажи (30.11.2026: пришло ровно по договору — шаг не закрывался).
+     */
+    public static function due(Deal $deal): ?int
+    {
+        if ($deal->isCommission() && ($price = DealContract::priceFor($deal)) !== null && $price > 0) {
+            return min($price, (int) ($deal->base() ?? $price));
+        }
+
+        return $deal->base();
     }
 
     /** «Страховой напрямую»: менеджер платит поставщику сам, дату оплаты вписали руками, а шаг всё ждёт его платёжку. */

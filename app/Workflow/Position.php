@@ -351,7 +351,9 @@ class Position extends Model
         // действие»; «цену продажи менеджер вписывает, пока её нет — и счёта нет»): пришедшее уже в оплатах сделки, счёт встанет на
         // остаток, когда назовут цену.
         $garageUnpriced = $gap === 'price' && $this->deal?->garageCar && ! $this->deal->garageCar->isSold();
-        if ($at && ! $garageUnpriced && in_array($gap, ['price', 'buyer', 'passport'], true)) {
+        // Поставщик по комиссии: деньги пришли — договор подписан, реквизиты покупателя не дело (`SovcomPaid`, 30.11.2026).
+        $signed = in_array($gap, ['buyer', 'passport'], true) && \App\Offers\SovcomPaid::applies($this->deal);
+        if ($at && ! $garageUnpriced && ! $signed && in_array($gap, ['price', 'buyer', 'passport'], true)) {
             // Нет покупателя или его данных — это реквизиты, а не деньги (30.11.2026, владелец: «в „Деньги пришли“ висит „Нужен
             // покупатель“ — это „Нужны реквизиты“»): вкладка «Проверить реквизиты» (`DealTabs::of`), дело — что заполнить.
             [$title, $label, $href] = match ($gap) {

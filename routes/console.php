@@ -53,6 +53,8 @@ Schedule::command('bank:sync --days=1 --digest')->dailyAt('06:10')->withoutOverl
 // Перепроверка выписки (17.11.2026): строка пришла раньше, чем завели сделку или машину, — привяжется сама; деньги без счёта
 // закрывают шаг оплаты (`StampDealMoney` → `MoneyIn`). Привязанное руками не трогается.
 Schedule::command('bank:link')->hourlyAt(25)->between('7:00', '23:00')->withoutOverlapping(60)->runInBackground();
+// Совкомбанк: деньги пришли — забрали и подписали, контакт из письма — менеджеру (30.11.2026, `SovcomPaid`); подстраховка событий.
+Schedule::command('deals:sovcom-paid --apply')->hourlyAt(40)->between('7:00', '23:00')->withoutOverlapping(30)->runInBackground();
 Schedule::command('mail:sync')->everyMinute()->withoutOverlapping(10)->runInBackground();
 // Без withoutOverlapping: очередь держит замок Postgres в самой команде — новый опрос ждёт прежний и подхватывает без паузы.
 Schedule::command('telegram:poll')->everyMinute()->runInBackground();

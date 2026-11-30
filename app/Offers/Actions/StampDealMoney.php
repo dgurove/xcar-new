@@ -54,6 +54,11 @@ final class StampDealMoney
         $deal = $deal->fresh();
         if ($deal->isActive()) {
             app(MoneyIn::class)($deal);
+            // Поставщик по комиссии: деньги пришли — ТС забрали, договор подписан (`SovcomPaid`, 30.11.2026).
+            $deal = $deal->fresh();
+            if (\App\Offers\SovcomPaid::applies($deal)) {
+                app(\App\Offers\SovcomPaid::class)($deal);
+            }
         }
 
         return $deal->fresh();

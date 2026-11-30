@@ -1068,8 +1068,10 @@ class Deal extends Model implements HasMedia
      */
     public function awaitsOurContract(Stage $stage): bool
     {
+        // Поставщик по комиссии и деньги пришли — договор уже подписан, ход менеджера: приложить (`SovcomPaid`, 30.11.2026).
         return $stage->asks === Asks::Document && $stage->aboutContract() && $this->isActive() && $this->hasContract()
-            && ! $this->contractSigned() && ! DealContract::for($this)->shownToManager() && SignedContractPdf::files($this)->isEmpty();
+            && ! $this->contractSigned() && ! DealContract::for($this)->shownToManager() && SignedContractPdf::files($this)->isEmpty()
+            && ! SovcomPaid::applies($this);
     }
 
     /**

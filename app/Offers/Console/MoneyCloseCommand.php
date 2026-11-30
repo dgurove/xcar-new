@@ -32,7 +32,7 @@ class MoneyCloseCommand extends Command
             if (MoneyIn::closes($deal) || MoneyIn::directDated($deal)) {
                 $got = MoneyIn::received($deal);
                 $why = MoneyIn::directDated($deal) ? 'оплата поставщику вписана руками'
-                    : ($got > 0 ? 'пришло '.Money::plain($got).' из '.Money::plain((float) $deal->base()) : '«Продано» вписано руками');
+                    : ($got > 0 ? 'пришло '.Money::plain($got).' из '.Money::plain((float) MoneyIn::due($deal)) : '«Продано» вписано руками');
                 $this->line($line($why));
                 $dry || $money($deal);
                 $count++;

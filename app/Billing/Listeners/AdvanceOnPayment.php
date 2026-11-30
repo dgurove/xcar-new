@@ -10,6 +10,7 @@ use App\Offers\Actions\SetDealDate;
 use App\Offers\Actions\StampDealMoney;
 use App\Offers\DealDates;
 use App\Offers\Deal;
+use App\Offers\SovcomPaid;
 use App\Users\User;
 use App\Workflow\Actions\TakeExit;
 use App\Workflow\Actor;
@@ -49,6 +50,19 @@ final class AdvanceOnPayment
      * деньги без счёта уже пришли (`MoneyIn::closes`, 17.11.2026) — шаг проходит тут же: ждать нечего.
      */
     public function entered(StageEntered $e): void
+    {
+        $this->enteredStep($e);
+        // Поставщик по комиссии (Совкомбанк): деньги пришли — забрали и подписали, при любом входе, и тихом (30.11.2026,
+        // `SovcomPaid`; 28.11 перенос `deals:garage-commission` поставил оплаченные на «Оплату счёта» без исхода).
+        if ($e->track === Track::Sale && ! $e->back) {
+            $deal = ($e->deal ?? $e->offer->deal()->first())?->fresh();
+            if ($deal && SovcomPaid::applies($deal)) {
+                app(SovcomPaid::class)($deal, $e->by);
+            }
+        }
+    }
+
+    private function enteredStep(StageEntered $e): void
     {
         if ($e->track !== Track::Sale || ! $e->exit) {
             return;

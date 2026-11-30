@@ -13,6 +13,7 @@ use App\Notifications\SupplierInvoiceArrivedNotice;
 use App\Offers\Actions\Disclose;
 use App\Offers\Actions\FillCommissionOwner;
 use App\Offers\Deal;
+use App\Offers\Actions\ShowContactFromLetter;
 use App\Offers\Events\InsurerReplied;
 use App\Offers\InsurerReplies;
 use App\Offers\Jobs\ShareReplyFiles;
@@ -88,6 +89,8 @@ final class OnInsurerReply
         $e->live && $this->paid($deal, $message);
         // Просит реквизиты для счёта — «Поставщик просит реквизиты» сам (20.11.2026, владелец: «у них всегда одна и та же формулировка»).
         $e->live && $this->requisitesAsked($deal, $message);
+        // Поставщик по комиссии дал контакт, у кого забирать, — менеджеру сам, только контакт (30.11.2026, `ShowContactFromLetter`).
+        $e->live && app(ShowContactFromLetter::class)($deal->fresh(['offer.vendor']), $message);
     }
 
     /**
@@ -204,6 +207,11 @@ final class OnInsurerReply
      */
     public function entered(StageEntered $e): void
     {
+        // Шаг получения, а контакт поставщика по комиссии пришёл раньше сделки — менеджеру сам (`ShowContactFromLetter`).
+        if ($e->track === Track::Sale && ! $e->back && $e->to->handsStep()) {
+            $deal = ($e->deal ?? $e->offer->deal()->first())?->fresh(['offer.vendor']);
+            $deal && app(ShowContactFromLetter::class)($deal);
+        }
         // Переприём на том же шаге (`Give::handOver`, `StageEntered::$handover`, 25.11.2026) — как вход: новому менеджеру та же просьба.
         if ($e->track !== Track::Sale || $e->to->waits_for !== WaitsFor::Supplier || (! $e->exit && ! $e->handover) || $e->letter) {
             return;
