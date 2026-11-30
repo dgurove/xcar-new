@@ -89,7 +89,7 @@ final class IssueInvoice
                 try {
                     $amounts[$v->id] = DB::transaction(function () use ($invoice, $party, $v, $r, $by) {
                         // Реестр эвакуации — без хранения: `until` пуст, в счёт идут только начисления.
-                        $sum = $r['until'] ? $this->storage($invoice, $party, $v, $r['until'], $by) : 0.0;
+                        $sum = $r['until'] ? $this->storage($invoice, $party, $v, $r['until'], $by, $r['since'] ?? null) : 0.0;
                         $charges = Charge::whereIn('id', $r['charges'] ?? [])->where('vehicle_id', $v->id)->whereNull('invoice_id')->whereNull('voided_at')->where('party_id', $party->id)->lockForUpdate()->get();
                         $charges->each->update(['invoice_id' => $invoice->id]);
 
@@ -142,22 +142,34 @@ final class IssueInvoice
      * Хранение одной ТС по день — строками счёта: отрезки этого плательщика, `storage_billed_until` двигается; уже
      * выставленное и чужой отрезок раньше своего — отказ. Возвращает сумму строк.
      */
-    private function storage(Invoice $invoice, Party $party, Vehicle $vehicle, CarbonInterface $storageUntil, User $by): float
+    private function storage(Invoice $invoice, Party $party, Vehicle $vehicle, CarbonInterface $storageUntil, User $by, ?CarbonInterface $since = null): float
     {
         $vehicle = Vehicle::whereKey($vehicle->id)->lockForUpdate()->firstOrFail();
         $until = Carbon::instance($storageUntil)->startOfDay();
         if ($vehicle->storage_billed_until && $until->lte($vehicle->storage_billed_until)) {
             throw ValidationException::withMessages(['storage_until' => 'Хранение по '.$vehicle->storage_billed_until->format('d.m.Y').' уже выставлено']);
         }
-        $lines = self::storageLines($vehicle, $party, $until, $any);
+        // Месяц закрытия — с первого невыставленного дня месяца (`Closing::unbilledFrom`), прошлый месяц мог быть не выставлен.
+        $since = $since ? Closing::unbilledFrom($vehicle, $since, Charge::where('vehicle_id', $vehicle->id)->where('kind', ChargeKind::Storage->value)
+            ->whereNull('voided_at')->whereNotNull('invoice_id')->whereHas('invoice', fn ($q) => $q->where('state', '!=', InvoiceState::Void->value))
+            ->orderBy('period_from')->get()) : null;
+        $lines = self::storageLines($vehicle, $party, $until, $any, $since);
         $total = 0.0;
-        $fresh = $vehicle->storage_billed_until === null;
+        // Строки идут с приёма — откат вернёт «не выставлялось», а не день до них.
+        $fresh = $vehicle->storage_billed_until === null && (! $since || $since->lte($vehicle->accepted_at->copy()->startOfDay()));
         foreach ($lines as $n => $charge) {
-            // Первая строка ТС, у которой хранение ещё не выставлялось: откат вернёт «не выставлялось», а не день до неё.
             $charge->forceFill(['invoice_id' => $invoice->id, 'created_by' => $by->id, 'starts_billing' => $fresh && $n === 0])->save();
             $total += $charge->amount;
         }
-        $vehicle->update(['storage_billed_until' => $any ? $until : $vehicle->storage_billed_until]);
+        if ($since) {
+            // «Выставлено по» — без дыр (`Closing::advanceBilled`); дни без начисления (нулевые отрезки) — тоже выставлены.
+            if ($any && ! $lines->count() && (! $vehicle->storage_billed_until || $vehicle->storage_billed_until->copy()->addDay()->gte($since))) {
+                $vehicle->update(['storage_billed_until' => $until]);
+            }
+            Closing::advanceBilled($vehicle->refresh());
+        } else {
+            $vehicle->update(['storage_billed_until' => $any ? $until : $vehicle->storage_billed_until]);
+        }
 
         return $total;
     }
@@ -169,10 +181,10 @@ final class IssueInvoice
      *
      * @return Collection<int, Charge>
      */
-    public static function storageLines(Vehicle $vehicle, Party $party, CarbonInterface $until, ?bool &$any = null): Collection
+    public static function storageLines(Vehicle $vehicle, Party $party, CarbonInterface $until, ?bool &$any = null, ?CarbonInterface $since = null): Collection
     {
         $lines = collect();
-        $segments = Accrual::storage($vehicle, Carbon::instance($until)->startOfDay());
+        $segments = Accrual::storage($vehicle, Carbon::instance($until)->startOfDay(), since: $since);
         $any = $segments->isNotEmpty(); // день, по который выставлено, двигается и нулевыми отрезками
         foreach ($segments as $s) {
             if ($s['amount'] <= 0) {

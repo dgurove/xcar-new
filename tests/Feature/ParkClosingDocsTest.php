@@ -154,8 +154,30 @@ class ParkClosingDocsTest extends TestCase
     }
 
     /**
+     * Октябрь отправили раньше сентября (30.11.2026): в октябре только октябрь, сентябрь остаётся живым со своими днями;
+     * «выставлено по» без дыр — после сентября проходит и октябрь, второй раз ничего не всплывает.
+     */
+    public function test_later_month_sent_first_keeps_earlier_open(): void
+    {
+        $this->vehicle->update(['accepted_at' => '2026-09-01 10:00']);
+        $sep = Carbon::parse('2026-09-01');
+        $oct = Carbon::parse('2026-10-01');
+        $group = Closing::items($oct)->map(fn ($i) => Closing::groupOf($i))->first();
+        $october = app(FixClosingDocument::class)($oct, $group, $this->admin);
+        $this->assertSame(31, (int) $october->charges()->sum('qty'));
+        $this->assertNull($this->vehicle->fresh()->storage_billed_until);
+        $this->assertSame(30, Closing::items($sep)->firstWhere('vehicle.id', $this->vehicle->id)['days']);
+        $this->assertNull(Closing::items($oct)->firstWhere('vehicle.id', $this->vehicle->id));
+
+        app(FixClosingDocument::class)($sep, $group, $this->admin);
+        $this->assertSame('2026-10-31', $this->vehicle->fresh()->storage_billed_until->toDateString());
+        $this->assertNull(Closing::draft($sep, $group));
+        $this->assertNull(Closing::draft($oct, $group));
+    }
+
+    /**
      * Документ месяца — строго свой месяц (05.11.2026, владелец: «в счёте за октябрь строки, выданные в сентябре»): по выдаче —
-     * выданные в нём; помесячно — в месяце первого невыставленного дня; эвакуация — в месяц своей даты.
+     * выданные в нём; помесячно — свои дни месяца (с 30.11.2026); эвакуация — в месяц своей даты.
      */
     public function test_month_holds_only_its_own_cars(): void
     {
@@ -173,9 +195,11 @@ class ParkClosingDocsTest extends TestCase
 
         // По выдаче: выданная 17.09 — только в сентябре, пока сентябрь не отправлен — тоже.
         $this->assertSame([$this->vehicle->id, $september->id], $cars($sep));
-        $this->assertSame([$october->id], $cars($oct));
-        // Помесячно: сентябрь не отправлен — ТС только в сентябре, 30 суток.
+        // Октябрь: выданная 10.10 по выдаче и помесячная своими днями.
+        $this->assertSame([$this->vehicle->id, $october->id], $cars($oct));
+        // Помесячно — свои дни в каждом месяце (30.11.2026): сентябрь не отправлен, а октябрь уже со своими 31 сутками.
         $this->assertSame(30, Closing::items($sep)->firstWhere('vehicle.id', $this->vehicle->id)['days']);
+        $this->assertSame(31, Closing::items($oct)->firstWhere('vehicle.id', $this->vehicle->id)['days']);
         // Эвакуация 01.09 — в сентябре, не в октябре.
         $this->assertSame([$this->vehicle->id], $cars($sep, true));
         $this->assertSame([], $cars($oct, true));

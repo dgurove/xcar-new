@@ -28,7 +28,8 @@ use Illuminate\Support\Facades\DB;
 final class Accrual
 {
     /** @return Collection<int, Segment> */
-    public static function storage(Vehicle $vehicle, ?CarbonInterface $until = null, bool $fromStart = false, bool $raw = false): Collection
+    /** `$since` — не раньше этого дня (месяц закрытия, 30.11.2026: свои дни месяца, даже если прошлый месяц не выставлен). */
+    public static function storage(Vehicle $vehicle, ?CarbonInterface $until = null, bool $fromStart = false, bool $raw = false, ?CarbonInterface $since = null): Collection
     {
         if (! $vehicle->accepted_at) {
             return collect();
@@ -36,6 +37,9 @@ final class Accrual
         $vehicle->loadMissing(['vendor', 'offer.deal']);
         $first = $vehicle->accepted_at->copy()->startOfDay();
         $from = $vehicle->storage_billed_until && ! $fromStart ? $vehicle->storage_billed_until->copy()->addDay()->startOfDay() : $first->copy();
+        if ($since && Carbon::instance($since)->startOfDay()->gt($from)) {
+            $from = Carbon::instance($since)->startOfDay();
+        }
         // Конец периода — день выдачи, но не позже `until` (закрытие месяца считает по конец месяца).
         $end = Carbon::instance($until ?? $vehicle->released_at ?? now())->startOfDay();
         if ($vehicle->released_at && $vehicle->released_at->copy()->startOfDay()->lt($end)) {

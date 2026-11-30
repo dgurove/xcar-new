@@ -60,9 +60,12 @@ final class Closing
         // Начисления позже месяца (октябрьские при сентябрьском документе) ждут своего месяца.
         $pendingBy = self::free($without)->whereIn('vehicle_id', $vehicles->modelKeys())->where('kind', '!=', ChargeKind::Tow->value)
             ->whereRaw('coalesce(period_from, created_at::date) <= ?', [$end->toDateString()])->get()->groupBy('vehicle_id');
+        // Выставленные отрезки хранения (кроме `$without`) — одной выборкой: месяц берёт только свои ещё не выставленные дни.
+        $billed = self::billedRows($vehicles->modelKeys(), $without);
         $items = collect();
         foreach ($vehicles as $v) {
             $cadence = $v->cadence();
+            $since = null;
             $released = $v->released_at?->copy()->startOfDay();
             // Документ месяца — строго свой месяц (05.11.2026, владелец: «в счёте за октябрь строки, выданные в сентябре, —
             // тупо рандом»): неотправленный сентябрь не переезжает в октябрь.
@@ -74,16 +77,18 @@ final class Closing
                 $until = $released;
                 $reason = 'выбыла '.Ago::day($released);
             } else {
-                // Помесячно — только в месяце первого невыставленного дня: дни сентября — в сентябре, октябрь — после него.
-                $first = $v->storage_billed_until ? $v->storage_billed_until->copy()->addDay()->startOfDay() : $v->accepted_at->copy()->startOfDay();
-                if ($first->lt($begin) || $first->gt($end)) {
+                // Помесячно — свои дни месяца у каждой ТС, что в нём стояла (30.11.2026, владелец: «в акте за июль нет выданной
+                // 29.07», «за октябрь только принятые в октябре»): прежде ТС жила только в месяце первого невыставленного дня, и
+                // пока тот не отправлен, следующих месяцев у неё не было. Выставленное — по строкам счетов (`unbilledFrom`).
+                $until = $released && $released->lt($end) ? $released : $end;
+                $since = self::unbilledFrom($v, $begin, $billed->get($v->id, collect()));
+                if ($since->gt($until)) {
                     continue;
                 }
-                $until = $released && $released->lt($end) ? $released : $end;
                 $reason = $released && $released->lt($end) ? 'выбыла '.Ago::day($released) : 'за '.Carbon::instance($month)->translatedFormat('F');
             }
             $groups = [];
-            foreach (Accrual::storage($v, $until)->filter(fn ($s) => $s['amount'] > 0) as $s) {
+            foreach (Accrual::storage($v, $until, since: $since)->filter(fn ($s) => $s['amount'] > 0) as $s) {
                 $last = $groups ? array_key_last($groups) : null;
                 if ($last !== null && $groups[$last]['payer'] === $s['payer']) {
                     $groups[$last]['to'] = $s['to'];
@@ -100,7 +105,7 @@ final class Closing
                 $charges = $party?->id ? $pending->where('party_id', $party->id) : collect();
                 $pending = $pending->diff($charges);
                 $items->push(['key' => $v->id.':'.$n, 'vehicle' => $v, 'payer' => $g['payer'], 'party' => $party, 'ready' => self::ready($party), 'cadence' => $cadence, 'from' => $g['from'], 'to' => $g['to'], 'days' => $g['days'],
-                    'amount' => round($g['amount'] + $charges->sum('amount'), 2), 'charges' => $charges->pluck('id')->values()->all(),
+                    'amount' => round($g['amount'] + $charges->sum('amount'), 2), 'charges' => $charges->pluck('id')->values()->all(), 'since' => $n === 0 ? $since : $g['from'],
                     // Хранение по этой ТС не выставлялось ни разу: период идёт с приёма, и «за сентябрь» врало бы.
                     // Сам период стоит рядом отдельным чипом, поэтому здесь — только почему сумма такая.
                     'reason' => $cadence !== Cadence::Release && $g['from']->lt($begin) ? 'с приёма' : $reason, 'tow' => false]);
@@ -108,6 +113,74 @@ final class Closing
         }
 
         return $items->concat(self::tows($end, $without, $only));
+    }
+
+    /**
+     * Первый невыставленный день помесячной ТС не раньше `$from`: после «выставлено по» (`storage_billed_until`, дыр до
+     * него нет) и после строк хранения, что накрывают этот день (месяц, отправленный раньше прошлого, — его строки).
+     *
+     * @param  Collection<int, Charge>  $rows  строки хранения ТС по началу
+     */
+    public static function unbilledFrom(Vehicle $vehicle, CarbonInterface $from, Collection $rows): Carbon
+    {
+        $day = Carbon::instance($from)->startOfDay();
+        $accepted = $vehicle->accepted_at->copy()->startOfDay();
+        if ($day->lt($accepted)) {
+            $day = $accepted;
+        }
+        if ($vehicle->storage_billed_until && $vehicle->storage_billed_until->copy()->startOfDay()->gte($day)) {
+            $day = $vehicle->storage_billed_until->copy()->addDay()->startOfDay();
+        }
+        foreach ($rows as $r) {
+            if ($r->period_from->lte($day) && $r->period_to->gte($day)) {
+                $day = $r->period_to->copy()->addDay()->startOfDay();
+            }
+        }
+
+        return $day;
+    }
+
+    /**
+     * «Выставлено по» без дыр (30.11.2026): с прежнего дня дальше, пока строки хранения идут подряд. Октябрь, отправленный
+     * раньше сентября, отметку не двигает (сентябрь иначе пропал бы); отправили сентябрь — она проходит и октябрь.
+     */
+    public static function advanceBilled(Vehicle $vehicle): void
+    {
+        $rows = self::billedRows([$vehicle->id])->get($vehicle->id, collect());
+        $day = $vehicle->storage_billed_until?->copy()->startOfDay();
+        $next = $day ? $day->copy()->addDay() : $vehicle->accepted_at?->copy()->startOfDay();
+        if (! $next) {
+            return;
+        }
+        $to = $day;
+        foreach ($rows as $r) {
+            if ($r->period_from->lte($next) && $r->period_to->gte($next)) {
+                $to = $r->period_to->copy()->startOfDay();
+                $next = $to->copy()->addDay();
+            }
+        }
+        if ($to && (! $day || $to->gt($day))) {
+            $vehicle->update(['storage_billed_until' => $to->toDateString()]);
+        }
+    }
+
+    /**
+     * Живые строки хранения ТС в живых счетах, по началу; `$without` — как если бы этого счёта не было.
+     *
+     * @param  list<int>  $ids
+     * @return Collection<int, Collection<int, Charge>>
+     */
+    private static function billedRows(array $ids, ?Invoice $without = null): Collection
+    {
+        if (! $ids) {
+            return collect();
+        }
+
+        return Charge::whereIn('vehicle_id', $ids)->where('kind', ChargeKind::Storage->value)->whereNull('voided_at')->whereNotNull('invoice_id')
+            ->whereNotNull('period_from')->whereNotNull('period_to')
+            ->whereHas('invoice', fn ($q) => $q->where('state', '!=', InvoiceState::Void->value))
+            ->when($without, fn ($q) => $q->where('invoice_id', '!=', $without->id))
+            ->orderBy('period_from')->get(['id', 'vehicle_id', 'invoice_id', 'period_from', 'period_to'])->groupBy('vehicle_id');
     }
 
     /**
@@ -204,7 +277,7 @@ final class Closing
         foreach ($rows as $i) {
             if (! $i['tow']) {
                 try {
-                    $charges = $charges->concat(IssueInvoice::storageLines($i['vehicle'], $party, $i['to']));
+                    $charges = $charges->concat(IssueInvoice::storageLines($i['vehicle'], $party, $i['to'], since: $i['since'] ?? null));
                 } catch (ValidationException $e) {
                     $skipped[] = $i['vehicle']->titleWithYear().': '.self::message($e);
 

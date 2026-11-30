@@ -71,7 +71,7 @@ final class FixClosingDocument
                     registry: $rows->map(fn ($i) => ['vehicle' => $i['vehicle']->fresh(), 'until' => null, 'charges' => $i['charges']])->values()->all()),
                 $first['payer'] === 'buyer' => $issue($party, $by, 'issued', ChargeKind::Storage, $day, $first['to'], $first['charges'], vehicle: $v->fresh(), code: $code, revision: $revision),
                 default => $issue($party, $by, 'issued', ChargeKind::Storage, $due, month: $month, code: $code, revision: $revision,
-                    registry: $rows->map(fn ($i) => ['vehicle' => $i['vehicle']->fresh(), 'until' => $i['to'], 'charges' => $i['charges']])->values()->all()),
+                    registry: $rows->map(fn ($i) => ['vehicle' => $i['vehicle']->fresh(), 'until' => $i['to'], 'since' => $i['since'] ?? null, 'charges' => $i['charges']])->values()->all()),
             };
             $this->skipped = $issue->skipped;
             if ($only) {
@@ -97,11 +97,9 @@ final class FixClosingDocument
     private function restoreLater(array $ids): void
     {
         foreach ($ids as $id) {
-            $to = Charge::where('vehicle_id', $id)->where('kind', ChargeKind::Storage)->whereNull('voided_at')
-                ->whereHas('invoice', fn ($q) => $q->where('state', '!=', InvoiceState::Void->value))->max('period_to');
-            $vehicle = Vehicle::whereKey($id)->lockForUpdate()->first();
-            if ($to && $vehicle && (! $vehicle->storage_billed_until || $vehicle->storage_billed_until->lt($to))) {
-                $vehicle->update(['storage_billed_until' => $to]);
+            // Без дыр (30.11.2026): строки подряд от прежнего дня, а не самый поздний конец — месяцы отправляют вразнобой.
+            if ($vehicle = Vehicle::whereKey($id)->lockForUpdate()->first()) {
+                Closing::advanceBilled($vehicle);
             }
         }
     }
