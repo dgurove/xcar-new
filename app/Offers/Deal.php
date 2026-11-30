@@ -1062,6 +1062,20 @@ class Deal extends Model implements HasMedia
         return $this->via !== null;
     }
 
+    /**
+     * Письмо поставщику с реквизитами покупателя — «Отправить реквизиты» в данных покупателя (30.11.2026, владелец: «всегда иметь
+     * кнопку „Отправить реквизиты“ в CRM в меню „Данные покупателя“»): шаблон шага реквизитов маршрута вендора, нет такого шага —
+     * общий «Поставщику: реквизиты для счёта». Сделка на этом шаге — письмо засчитается ему само (`MarkSupplierLetter`).
+     */
+    public function requisitesLetterUrl(): ?string
+    {
+        $offer = $this->offer;
+        $stage = $offer?->vendor?->workflow(\App\Workflow\Track::Sale)?->stages()->with('template')->get()->first(fn ($s) => $s->isRequisitesStep());
+        $template = $stage?->template_id ?? \App\Mail\Template::where('scope', \App\Mail\Scope::Offers)->where('name', 'Поставщику: реквизиты для счёта')->value('id');
+
+        return $offer && $template ? '/work/mail/new?offer='.$offer->number.'&template='.$template : null;
+    }
+
     /** Менеджера нет, сделку ведёт сотрудник: «под себя» (`ownSale`) или через поставщика (`viaSupplier`). */
     public function staffLed(): bool
     {

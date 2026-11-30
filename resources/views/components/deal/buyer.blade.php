@@ -160,6 +160,15 @@
                 </x-billing.buyer-fields>
                 <x-ui.sheet-foot>Сохранить</x-ui.sheet-foot>
             </form>
+            {{-- «Отправить реквизиты» поставщику (30.11.2026, владелец: «всегда иметь кнопку в меню „Данные покупателя“») — письмо
+                 шаблоном реквизитов (`Deal::requisitesLetterUrl`); не проверены — сначала проверка (`x-deal.buyer-check`). --}}
+            @if (($buyerParty->readyForInvoice() || $buyerParty->readyForContract()) && auth()->user()?->canEditDeals() && ($reqUrl = $deal->requisitesLetterUrl()))
+                @if ($deal->contract?->needsBuyerCheck())
+                    <div class="mt-3"><x-deal.buyer-check :deal="$deal" then="requisites" label="Отправить реквизиты" class="w-full"/></div>
+                @else
+                    <button type="button" class="btn btn-accent btn-s mt-3 w-full gap-2" data-controller="emit" data-action="sheet#close emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $reqUrl }}"><x-ui.icon name="send" class="size-4"/>Отправить реквизиты поставщику</button>
+                @endif
+            @endif
             @if ($canChange)
                 <button type="button" class="btn btn-quiet btn-s mt-3 w-full" data-controller="emit" data-action="sheet#close emit#send" data-emit-event-param="{{ $chooseSheet }}:open">Другой покупатель</button>
             @endif

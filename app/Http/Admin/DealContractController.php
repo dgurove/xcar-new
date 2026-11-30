@@ -509,6 +509,8 @@ class DealContractController
                 return back()->with('toast', 'Реквизиты проверены, договор отправлен менеджеру');
             })(),
             $then === 'letter' && ($url = $deal->offer?->vendorLetterUrl()) !== null => back()->with('letters', $url)->with('toast', 'Реквизиты проверены'),
+            // «Отправить реквизиты» из данных покупателя (30.11.2026) — письмо поставщику шаблоном реквизитов, на любом шаге.
+            $then === 'requisites' && ($url = $deal->requisitesLetterUrl()) !== null => back()->with('letters', $url)->with('toast', 'Реквизиты проверены'),
             default => null,
         };
     }
