@@ -232,6 +232,11 @@ class MoneyController
         $draft = $doc->live() && $doc->state !== 'nobody' ? Closing::draft($doc->month, $doc->group) : null;
         $invoice = $doc->invoice?->loadMissing(['party', 'charges.vehicle.vendor', 'payments', 'sender', 'sentMessage.addresses']);
         $charges = ($invoice ?? $draft)?->charges ?? collect();
+        // Отправленный изменился (`drift`) — таблица по исправленному: что уйдёт «Отправить исправленный», с новыми ТС (30.11.2026,
+        // владелец: «58 020 ₽, а Kia в таблице нет»).
+        if ($invoice && $doc->drift && $doc->group && ($revised = Closing::draft($doc->month, $doc->group, $invoice))) {
+            $charges = $revised->charges;
+        }
 
         return [
             'doc' => $doc, 'draft' => $draft, 'invoice' => $invoice, 'files' => $doc->files($draft),

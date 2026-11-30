@@ -55,6 +55,12 @@ class Vehicle extends Model
     {
         // Управляющий с городом видит только ТС своего города (`City`); город ТС — по парковке и вендору.
         static::addGlobalScope(City::SCOPE, fn (Builder $q) => ($city = City::viewing()) ? City::vehicles($q, $city) : null);
+        // Память расчёта хранения на запрос (`Closing::vehicles`, `Accrual::storage`) — сброс при любой записи ТС: после отправки
+        // или правки в том же запросе считается заново.
+        static::saved(function () {
+            request()->attributes->remove('closing-vehicles');
+            request()->attributes->remove('accrual-memo');
+        });
         // Город — одна дверь `CityGuess` (27.10.2026): парковка и решение человека не перетираются догадкой.
         static::saving(function (self $v) {
             if (! $v->exists || $v->isDirty(['yard_id', 'vendor_id', 'city_source'])) {

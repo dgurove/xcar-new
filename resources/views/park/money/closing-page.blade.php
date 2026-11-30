@@ -14,7 +14,8 @@
     <x-slot:sub class="doc-facts">
         <span class="{{ $d->tone() }}">{{ $d->state === 'send' ? 'не отправлен' : $d->word() }}</span>
         <span class="nums font-semibold text-ink">{{ Money::rub($sum) }}</span>
-        <span class="nums">{{ $d->cars }} ТС</span>
+        {{-- Изменился — число ТС исправленного (с новыми), как сумма. --}}
+        <span class="nums">{{ $d->drift ? $composition['cars']->pluck('vehicle.id')->unique()->count() : $d->cars }} ТС</span>
     </x-slot:sub>
     <x-slot:actions class="doc-acts">@include('park.money.closing-actions')</x-slot:actions>
     @include('park.money.closing-alerts')
