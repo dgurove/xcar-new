@@ -143,6 +143,16 @@ final class SovcomPaid
 
                     continue;
                 }
+                // Покупатель с гаражом: общий проход его оплату маршрутом не считает (`AdvanceOnPayment::pass`), а у поставщика по
+                // комиссии его оплаченный счёт — и есть оплата ТС (30.11.2026, три «под себя» встали на «Проверке оплаты»).
+                $got = $deal->forGarageBuyer() && $deal->payStepPaid()
+                    ? $stage->exitsFor(Actor::Staff, $deal)->first(fn (Outcome $e) => str_starts_with(mb_strtolower($e->label), 'оплата получена')) : null;
+                if ($got) {
+                    ($this->take)($offer, $got, Actor::Staff, null);
+                    $moved = true;
+
+                    continue;
+                }
                 break;
             }
             if ($deal->buyer_id && self::contractStep($stage) && $position->waits_for === WaitsFor::Us) {
