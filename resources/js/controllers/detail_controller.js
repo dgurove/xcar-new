@@ -669,7 +669,18 @@ export default class extends Controller {
 
     // Сдвиг полэкрана в px — из CSS (--sheet-half зарегистрирован длиной, app.css), чтобы снап кончался ровно там, где
     // лист встанет без сдвига в стиле.
-    get half() { return parseFloat(getComputedStyle(this.frameTarget).getPropertyValue('--sheet-half')) || 0; }
+    // До iOS 16.4 `@property` нет: значение приходит формулой («calc(32dvh - 56px)»), его меряем пробником (30.11.2026).
+    get half() {
+        const raw = getComputedStyle(this.frameTarget).getPropertyValue('--sheet-half').trim();
+        if (/^-?[\d.]+px$/.test(raw)) return parseFloat(raw);
+        if (!raw) return 0;
+        const probe = document.createElement('div');
+        probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;height:var(--sheet-half)';
+        this.frameTarget.append(probe);
+        const h = probe.getBoundingClientRect().height;
+        probe.remove();
+        return h || 0;
+    }
 
     // Лист трогается с места: из покоя (коробка = видимая часть, без transform) — во весь экран и сдвиг transform на то
     // же место, кадр в кадр (data-moving, app.css). Выезд при открытии или прежний переход сняты, их место — в стиле:

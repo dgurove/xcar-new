@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import laravel from 'laravel-vite-plugin';
 import tailwindcss from '@tailwindcss/vite';
 import { cpSync } from 'node:fs';
+import postcss from 'postcss';
 
 // Шрифты, cmaps и wasm pdf.js (шторка документов, resources/js/docs/pdf.js) — рядом со сборкой, /build/pdfjs.
 const pdfjsAssets = {
@@ -10,6 +11,27 @@ const pdfjsAssets = {
     closeBundle() {
         for (const dir of ['cmaps', 'standard_fonts', 'wasm', 'iccs']) {
             cpSync(`node_modules/pdfjs-dist/${dir}`, `public/build/pdfjs/${dir}`, { recursive: true });
+        }
+    },
+};
+
+// iOS 16 (и всё до Safari 17) не знает popover: полифил (`@oddbird/popover-polyfill`, app.js) ставит открытому класс
+// `.\:popover-open`, а правило с `:popover-open` такой браузер выбрасывает целиком — даже в списке. Каждому такому правилу —
+// копия рядом с классом вместо псевдокласса (30.11.2026, iPhone на iOS 16.3: меню висели открытыми).
+const popoverClass = {
+    name: 'popover-class',
+    apply: 'build',
+    generateBundle(_, bundle) {
+        for (const file of Object.values(bundle)) {
+            if (file.type !== 'asset' || !file.fileName.endsWith('.css')) continue;
+            const css = String(file.source);
+            if (!css.includes(':popover-open')) continue;
+            const root = postcss.parse(css);
+            // Сначала собрать, потом клонировать: копия тоже содержит «:popover-open», и обход клонировал бы её без конца.
+            const rules = [];
+            root.walkRules((rule) => { if (rule.selector.includes(':popover-open')) rules.push(rule); });
+            for (const rule of rules) rule.cloneAfter({ selector: rule.selector.replaceAll(':popover-open', '.\\:popover-open') });
+            file.source = root.toString();
         }
     },
 };
@@ -24,6 +46,7 @@ export default defineConfig({
         // проверяет на каждом элементе страницы — на «Все» CRM (30 тыс. узлов) это десятки мс на любой пересчёт (29.10.2026).
         tailwindcss({ optimize: { minify: true } }),
         pdfjsAssets,
+        popoverClass,
     ],
     build: { cssMinify: false },
     server: {

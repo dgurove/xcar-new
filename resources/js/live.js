@@ -3,6 +3,7 @@ import { markDirty } from './lib/sections';
 import { canceled } from './lib/visit-guard';
 import { onResume, RESUME } from './lib/resume';
 import { scrollTop, scrollToY } from './lib/scroller';
+import { visible } from './lib/visible';
 
 // Живые обновления — один EventSource на весь сеанс, а не на каждую страницу:
 // Turbo меняет тело, а соединение живёт в модуле; темы перечитываются на
@@ -294,7 +295,7 @@ document.addEventListener('turbo:load', () => {
 
 // Правят форму, что на экране: в закрытой шторке и в форме выбора галочками правки нет (`data-live-select`).
 const editing = () => [...document.querySelectorAll('form[data-dirty]:not([data-live-select])')]
-    .some((f) => f.checkVisibility?.() || [...f.elements].some((el) => el.type !== 'hidden' && el.checkVisibility?.()));
+    .some((f) => visible(f) || [...f.elements].some((el) => el.type !== 'hidden' && visible(el)));
 
 // Идёт визит Turbo (aria-busy на <html>) — его ответ придёт и сам решит, нужно ли ждущее.
 const visiting = () => document.documentElement.hasAttribute('aria-busy') && performance.now() - visitAt < 10_000;

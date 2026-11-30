@@ -8,6 +8,7 @@ import { refreshCsrf } from '../net';
 import { loadSortable } from '../lib/sortable';
 import { openLightbox, ICONS } from '../lightbox';
 import { photoMenu } from '../lib/photo-menu';
+import { visible } from '../lib/visible';
 
 // Фотографии: загрузка по одному файлу с прогрессом (выбор или drop на карточку), перестановка перетаскиванием,
 // действия глаз, поворот, корзина на плитке и в просмотрщике.
@@ -64,7 +65,7 @@ export default class extends Controller {
             document.addEventListener('paste', this.paste = (e) => {
                 const files = [...(e.clipboardData?.files || [])].filter(isImage);
                 const typing = e.target.closest?.('input, textarea, select, [contenteditable]');
-                if (!files.length || typing || !this.element.checkVisibility?.()) return;
+                if (!files.length || typing || !visible(this.element)) return;
                 e.preventDefault();
                 this.uploadFiles(files);
             });

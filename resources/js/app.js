@@ -1,6 +1,9 @@
 // Оболочка: Turbo делает из серверных страниц приложение, Stimulus отвечает за
 // поведение на месте. Контроллеры лежат в ./controllers/<имя>_controller.js
 // и подключаются по имени файла: photos_controller.js → data-controller="photos".
+// Popover (меню, «⋯», подсказки полей, календарь на ПК) — только с iOS 17: на iOS 16 меню висели открытыми, а нажатие падало
+// (30.11.2026). Полифил сам ничего не делает, где popover есть; копии правил `:popover-open` для него — `popoverClass` в vite.config.js.
+import '@oddbird/popover-polyfill';
 import { why as reloadWhy, reloadForBuild } from './reload-guard';
 import * as Turbo from '@hotwired/turbo';
 import { Application } from '@hotwired/stimulus';
