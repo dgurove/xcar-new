@@ -56,7 +56,7 @@ final class SellAtAuction
             'buyer_name' => ['nullable', 'string', 'max:200', 'required_unless:outside,1'],
             'buyer_phone' => ['nullable', 'string', 'max:40'],
             'buyer_inn' => ['nullable', 'regex:/^\s*(\d\s*){10}(\d\s*\d\s*)?$/'],
-            'price' => ['nullable', 'required_unless:outside,1'],
+            'price' => ['nullable'],
             'sold_on' => ['required', 'date', 'before_or_equal:today'],
             'outside' => ['nullable', 'boolean'],
         ];
@@ -73,11 +73,18 @@ final class SellAtAuction
     {
         $price = Money::rubles($data['price'] ?? null) ?: null;
         $outside = (bool) ($data['outside'] ?? false);
+        // С 30.11.2026 (владелец: «даже если отдали на аукцион — всё через нас, как в сделке») — обычная сделка через поставщика:
+        // счёт и ДКП ПРАЙМ, оплата, договор, расчёт с поставщиком (`SellToOutsideBuyer`). Сразу закрытая — только «Счёт выставлен
+        // вне системы».
+        if (! $outside) {
+            if (! self::allows($offer, $by)) {
+                throw ValidationException::withMessages(['offer' => 'Отметить продажу на аукционе сейчас нельзя']);
+            }
+
+            return app(SellToOutsideBuyer::class)($offer, $by, $data, 'auction');
+        }
         if (filled($data['buyer_phone'] ?? null) && ! Phone::normalize($data['buyer_phone'])) {
             throw ValidationException::withMessages(['buyer_phone' => 'Телефон в формате +7']);
-        }
-        if (! $outside && ! $price) {
-            throw ValidationException::withMessages(['price' => 'Цена на аукционе']);
         }
         $day = Carbon::parse($data['sold_on'], 'Europe/Moscow');
         $at = $day->isToday() ? now() : $day->setTime(12, 0);

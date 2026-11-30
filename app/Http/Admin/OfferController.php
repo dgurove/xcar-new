@@ -1878,6 +1878,15 @@ class OfferController
         return redirect("/offers/{$offer->number}")->with('toast', 'Продана на аукционе')->with(self::gone($request, $offer));
     }
 
+    /** Покупатель от поставщика или аукциона — сделка через поставщика (30.11.2026, `SellToOutsideBuyer`). */
+    public function outsideBuyer(Request $request, Offer $offer, \App\Offers\Actions\SellToOutsideBuyer $sell)
+    {
+        $via = $request->validate(['via' => ['required', 'in:supplier,auction']])['via'];
+        $sell($offer, $request->user(), $request->validate(\App\Offers\Actions\SellToOutsideBuyer::rules(), \App\Offers\Actions\SellToOutsideBuyer::messages()), $via);
+
+        return redirect("/offers/{$offer->number}")->with('toast', 'Сделка оформлена: счёт и договор ПРАЙМ')->with(self::gone($request, $offer));
+    }
+
     public function auctionUnsold(Request $request, Offer $offer, UndoAuctionSale $undo)
     {
         $offer = $undo($offer, $request->user());

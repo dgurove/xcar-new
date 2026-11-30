@@ -1,6 +1,6 @@
-{{-- «Продана на аукционе» (20.10.2026, Совкомбанк): покупатель аукциона — физлицо или организация, цена, когда; «Счёт
-     выставлен вне системы» — без счёта (покупатель и цена тогда по желанию). Сделка без менеджера закрывается сразу
-     (`SellAtAuction`). Открывает событие auction-sale-{номер}:open — кнопка плашки «На аукционе», пункт «Действий» и
+{{-- «Продана на аукционе» (20.10.2026, Совкомбанк): покупатель аукциона — физлицо или организация, когда; с 30.11.2026 — обычная
+     сделка через поставщика на сумму договора комиссии (`SellToOutsideBuyer`); «Счёт выставлен вне системы» — по-старому, сразу
+     закрыта (`SellAtAuction`). Открывает событие auction-sale-{номер}:open — кнопка плашки «На аукционе», пункт «Действий» и
      «Аукцион» в «Кто вывозит»; `action` — CRM `/offers/{n}/auction/sold` или логистика `/transports/{id}/auction`. --}}
 @props(['offer', 'action' => null])
 @php
@@ -11,7 +11,7 @@
 <div data-controller="sheet" data-action="auction-sale-{{ $n }}:open@window->sheet#open" class="contents">
     <x-ui.sheet id="auction-sale-{{ $n }}" title="Продана на аукционе">
         <form method="post" action="{{ $action }}" class="flex flex-col gap-4" data-controller="reveal"
-              data-turbo-confirm="Продана на аукционе?" data-turbo-confirm-text="Предложение закроется, вывоз отметится «Забрал аукцион»" data-turbo-confirm-label="Продана">
+              data-turbo-confirm="Продана на аукционе?" data-turbo-confirm-text="Сделка: счёт и договор ПРАЙМ на сумму договора комиссии, вывоз — забирает покупатель" data-turbo-confirm-label="Продана">
             @csrf
             <x-ui.segment name="buyer_kind" :options="['person' => 'Физ. лицо', 'company' => 'Юр. лицо']" :value="$kind" pick/>
             <div class="contents" data-reveal-target="pane" data-reveal-key="person" @if ($kind !== 'person') hidden @endif>
@@ -27,7 +27,6 @@
                 </div>
             </div>
             <div class="fields">
-                <x-ui.field name="price" :id="'auction-price-'.$n" label="Цена, ₽" :value="old('price')"/>
                 <x-ui.field name="sold_on" :id="'auction-day-'.$n" label="Когда" type="date" :value="old('sold_on', now()->toDateString())" :max="now()->toDateString()" required/>
             </div>
             <input type="hidden" name="outside" value="0">

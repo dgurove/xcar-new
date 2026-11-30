@@ -29,6 +29,9 @@ final class Sovcombank extends Route
 {
     public const DOCS_SENT = 'Документы отправлены';
 
+    /** Прежний шаг «покупатель от поставщика» — с 30.11.2026 вместо него сделка через поставщика (`SellToOutsideBuyer`). */
+    public const SUPPLIER_BUYER_PAPERS = 'Оформление сделки с покупателем поставщика';
+
     public function letters(): array
     {
         return parent::letters() + [

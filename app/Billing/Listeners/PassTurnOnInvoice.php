@@ -63,7 +63,7 @@ final class PassTurnOnInvoice
         } elseif ($back && $position->waits_for === null && ! $deal->hasManagerInvoice() && ! $deal->paysSupplierOn($position->stage)) {
             // Ход снова менеджера («Укажите покупателя») — часы оплаты от «Забрал» (`Deal::payDue`), наш — без часов.
             $gap = $deal->invoiceGap();
-            $position->update(['waits_for' => $deal->managerGap() && ! $deal->ownSale() ? WaitsFor::Manager : WaitsFor::Us,
+            $position->update(['waits_for' => $deal->managerGap() && ! $deal->staffLed() ? WaitsFor::Manager : WaitsFor::Us,
                 'deadline_at' => in_array($gap, ['buyer', 'passport'], true) ? $deal->payDue() : null, 'reminded_at' => null, 'overdue_at' => null]);
             Requirement::where('deal_id', $deal->id)->where('stage_id', $position->stage_id)->whereNull('done_at')->get()->each->delete();
         }

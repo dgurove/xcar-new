@@ -93,7 +93,21 @@ class Stage extends Model
      */
     public function exitsFor(Actor $actor, ?Deal $deal = null): Collection
     {
-        return $this->loadedExits()->where('actor', $actor)->filter(fn (Outcome $e) => $e->fits($deal))->values();
+        $exits = $this->loadedExits()->where('actor', $actor)->filter(fn (Outcome $e) => $e->fits($deal))->values();
+        // Сделка через поставщика (`Deal::viaSupplier`, 30.11.2026): менеджера нет, его ответы («Автомобиль забрал», «Оплатил»,
+        // «Договор приложен») — кнопки сотрудника по письму поставщика; куда сотрудник и так может (свой выход туда же) — не дублируем.
+        if ($actor === Actor::Staff && self::staffForManager($deal)) {
+            $to = $exits->pluck('to_id')->all();
+            $exits = $exits->concat($this->loadedExits()->where('actor', Actor::Manager)->filter(fn (Outcome $e) => $e->fits($deal) && ! in_array($e->to_id, $to, true)))->values();
+        }
+
+        return $exits;
+    }
+
+    /** Ответы менеджера жмёт сотрудник: сделка через поставщика, менеджера нет. */
+    public static function staffForManager(?Deal $deal): bool
+    {
+        return (bool) ($deal?->viaSupplier() && $deal->buyer_id === null);
     }
 
     /**

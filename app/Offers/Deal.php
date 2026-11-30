@@ -57,7 +57,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  * остальное — услуги подбора (`ours`). Выплат менеджеру, режима «выплачиваем» и зачёта «удержано» в системе нет.
  */
 #[Fillable(['manager_sees', 'offer_id', 'bid_id', 'buyer_id', 'amount', 'cost', 'supplier_cost', 'owner_price', 'share', 'commission', 'scheme', 'garage_payer', 'parallel', 'notes', 'closed_at', 'cancelled_at', 'close_reason', 'close_note', 'agreed_at', 'buyer_asked_at', 'signing_slots', 'signing_address', 'signing_at', 'signing_asked_at', 'signing_wish', 'signing_settlement_id', 'manager_done_at', 'prepaid_at', 'supplier_paid_at', 'contract_signed_at', 'contract_signed_by', 'paid_in_at', 'dates_by_hand',
-    'receiver_user_id', 'receiver_name', 'receiver_phone', 'receiver_at', 'auction_at', 'buyer_party_id', 'payer_party_id', 'fee_seller', 'shadow_stage_id', 'shadow_at', 'reissue_at'])]
+    'receiver_user_id', 'receiver_name', 'receiver_phone', 'receiver_at', 'auction_at', 'via', 'buyer_party_id', 'payer_party_id', 'fee_seller', 'shadow_stage_id', 'shadow_at', 'reissue_at'])]
 class Deal extends Model implements HasMedia
 {
     use FastAttributes;
@@ -320,9 +320,9 @@ class Deal extends Model implements HasMedia
         if ($this->payer_party_id) {
             return null;
         }
-        // «Под себя» (`ownSale`) — менеджера нет: платит покупатель по договору.
+        // Без менеджера («под себя», через поставщика — `staffLed`): платит покупатель по договору.
         if (! $this->buyer) {
-            return $sale && $this->ownSale() ? $this->contract?->buyer : null;
+            return $sale && $this->staffLed() ? $this->contract?->buyer : null;
         }
         $contract = $this->contract;
 
@@ -1048,6 +1048,26 @@ class Deal extends Model implements HasMedia
         return $this->buyer_id === null && $this->namesBuyer();
     }
 
+    /** Виды сделки через поставщика (`deals.via`, 30.11.2026). */
+    public const VIA = ['supplier' => 'Покупатель от поставщика', 'auction' => 'Аукцион'];
+
+    /**
+     * Сделка через поставщика (30.11.2026, владелец: «даже если поставщик назвал своего покупателя, даже если отдали на аукцион —
+     * всё через нас, как в сделке»; «формально менеджер — это Совком, они по почте пишут нам реквизиты»): менеджера нет,
+     * покупатель — по договору, шаги менеджера ждут поставщика и проводит их сотрудник (`EnterStage`, `x-route.path`), счёт и
+     * договор уходят поставщику письмом (`Offer::vendorLetterUrl`). Прежние закрытые продажи на аукционе — `isAuction`.
+     */
+    public function viaSupplier(): bool
+    {
+        return $this->via !== null;
+    }
+
+    /** Менеджера нет, сделку ведёт сотрудник: «под себя» (`ownSale`) или через поставщика (`viaSupplier`). */
+    public function staffLed(): bool
+    {
+        return $this->buyer_id === null && ($this->viaSupplier() || $this->namesBuyer());
+    }
+
     /** Договор собираем мы: ДКП собственника или ПРАЙМ (в том числе с менеджером гаражной); «страховой» — нет. */
     public function hasContract(): bool
     {
@@ -1697,7 +1717,8 @@ class Deal extends Model implements HasMedia
     public function scopeOf(Builder $q, User $user): Builder
     {
         // Продажи на аукционе — только в CRM: на сайте у них нет ни менеджера, ни страницы.
-        return $user->isAdmin() && ! $user->isManager() ? $q->whereNull('deals.auction_at') : $q->where('buyer_id', $user->id);
+        // Через поставщика (`via`) — тоже: менеджера нет.
+        return $user->isAdmin() && ! $user->isManager() ? $q->whereNull('deals.auction_at')->whereNull('deals.via') : $q->where('buyer_id', $user->id);
     }
 
     /**

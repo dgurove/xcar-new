@@ -80,6 +80,22 @@ class Position extends Model
         return $this->track === Track::Sale ? ExtraAsk::holding($this->deal) : null;
     }
 
+    /**
+     * Сделка через поставщика (`Deal::viaSupplier`, 30.11.2026, владелец: «формально менеджер — это Совком»): ход менеджера в ней —
+     * ход поставщика, записанным значением — его читают и SQL вкладок (`NEEDS_US_SQL`, `scopeWaiting`).
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (self $p) {
+            if ($p->track !== Track::Sale || ! ($p->waits_for === WaitsFor::Manager || ($p->waits_for === null && $p->stage?->waits_for === WaitsFor::Manager))) {
+                return;
+            }
+            if (\App\Offers\Deal::where('offer_id', $p->offer_id)->active()->whereNull('buyer_id')->whereNotNull('via')->exists()) {
+                $p->waits_for = WaitsFor::Supplier;
+            }
+        });
+    }
+
     /** Чей ход сейчас: свой у позиции, иначе этапа. Читать только так, не `stage->waits_for`. */
     public function waitsFor(): WaitsFor
     {
@@ -368,9 +384,12 @@ class Position extends Model
 
         // «Под себя» по комиссии (28.11.2026, `Deal::ownSale`): не продана — дела нет, машина в гараже; продали — покупатель
         // за нами («Указать покупателя»), дальше счёт и договор как у ПРАЙМ.
-        if (! $ask && $this->awaitsInvoice() && $this->deal?->ownSale() && in_array($own = $this->deal->invoiceGap(), ['price', 'buyer', 'passport', 'unread', 'files'], true)) {
-            return $own === 'price' ? null : $todo('gap:own-buyer', 'Указать покупателя', 2,
-                button: ['label' => 'Указать покупателя', 'href' => '/offers/'.$offer->number.'?buyer=1#invoice-buyer']);
+        if (! $ask && $this->awaitsInvoice() && $this->deal?->staffLed() && in_array($own = $this->deal->invoiceGap(), ['price', 'buyer', 'passport', 'unread', 'files'], true)) {
+            // Покупатель уже есть (сделка через поставщика заводит его сама) — не хватает его данных.
+            $what = $own === 'buyer' ? 'Указать покупателя' : 'Заполнить данные покупателя';
+
+            return $own === 'price' ? null : $todo('gap:own-buyer', $what, 2,
+                button: ['label' => $own === 'buyer' ? 'Указать покупателя' : 'Заполнить', 'href' => '/offers/'.$offer->number.'?buyer=1#invoice-buyer']);
         }
 
         // Счёт у менеджера уже есть (отправлен или по нему платили, `Deal::invoiceGap` = null) — «Выставить счёт» не дело
@@ -584,7 +603,7 @@ class Position extends Model
             $gap === 'passport' => 'не хватает данных покупателя',
             $gap === 'unread' => 'данные не распознались',
             // «Под себя» — менеджера нет: ждём покупателя (оплату, подписанный договор).
-            $this->waitsFor() === WaitsFor::Manager && $deal?->ownSale() => $this->stage->isPayStep() ? 'ждём оплату покупателя' : 'ждём покупателя',
+            $this->waitsFor() === WaitsFor::Manager && $deal?->staffLed() => $this->stage->isPayStep() ? 'ждём оплату покупателя' : 'ждём покупателя',
             $this->waitsFor() === WaitsFor::Manager => 'ждём менеджера',
             default => null,
         };
@@ -649,7 +668,7 @@ class Position extends Model
         // Через связь: списки, где часы стоят в каждой строке, грузят её разом (`with('deal')`).
         $gap = $this->deal?->invoiceGap();
         // «Под себя» (`Deal::ownSale`): покупателя называем мы — «Указать покупателя», а не «Выставить счёт» руками.
-        if ($this->deal?->ownSale() && in_array($gap, ['buyer', 'passport', 'unread', 'files'], true)) {
+        if ($this->deal?->staffLed() && in_array($gap, ['buyer', 'passport', 'unread', 'files'], true)) {
             return 'own-buyer';
         }
 
@@ -676,7 +695,7 @@ class Position extends Model
             'send' => (function () use ($deal, $money) {
                 $linked = \App\Billing\PayOffer::unsent($deal)->contains(fn ($i) => \App\Billing\PayOffer::linked($i));
 
-                if ($deal->ownSale()) {
+                if ($deal->staffLed()) {
                     return ['title' => 'Выставить счёт покупателю', 'button' => 'Выставить счёт', 'url' => $money];
                 }
 

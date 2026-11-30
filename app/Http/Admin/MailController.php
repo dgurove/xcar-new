@@ -12,6 +12,7 @@ use App\Billing\Documents\PassportPdf;
 use App\Billing\Documents\StorageActPdf;
 use App\Billing\Invoice;
 use App\Billing\InvoiceState;
+use App\Billing\Numbering;
 use App\Billing\PartyKind;
 use App\Http\Middleware\KeepFlashInBackground;
 use App\Live\Stream;
@@ -56,8 +57,12 @@ use App\Media\Thumb;
 use App\Offers\Actions\AutoOffer;
 use App\Offers\Actions\LogExtraRequest;
 use App\Offers\Actions\MarkSupplierRequestSent;
+use App\Offers\Actions\ShowToManager;
 use App\Offers\Actions\SkipSigningBooking;
 use App\Offers\Actions\StampDealMoney;
+use App\Offers\Deal;
+use App\Offers\DealContract;
+use App\Offers\DkpDocument;
 use App\Offers\Documents\PaymentProofPdf;
 use App\Offers\Documents\SignedContractPdf;
 use App\Offers\ExtraAsk;
@@ -930,6 +935,14 @@ class MailController
                 $defaults['subject'] = $line === '' ? $subject : ($subject === '' ? $line : $subject.' - '.$line);
             }
         }
+        // Сделка через поставщика (`Deal::viaSupplier`, 30.11.2026): счёт и договор ПРАЙМ — поставщику письмом, во вложении; отправка
+        // отмечает их отправленными (`send`, `deal_docs`), как «Отправить менеджеру».
+        $dealDocs = $sale && $offer && $request->boolean('deal_docs') ? $offer->deal()->active()->first() : null;
+        if ($dealDocs && ! $request->old()) {
+            foreach (self::dealDocs($dealDocs) as $name => $bytes) {
+                $defaults['files'][] = $outbox->put($name, $bytes);
+            }
+        }
         if ($invoice && ! $request->old()) {
             foreach (array_intersect(['file', 'act'], $send === 'act' ? ['act'] : ($send === 'invoice' ? ['file'] : ['file', 'act'])) as $collection) {
                 foreach ($invoice->getMedia($collection) as $media) {
@@ -1003,6 +1016,7 @@ class MailController
             'then' => $request->query('then') === 'close' ? 'close' : null,
             'requestDeals' => $supplierRequest?->deals->pluck('id')->implode(','),
             'pickupLetter' => $offer && preg_match('/^\d+:(?:date|act)$/', (string) $request->query('pickup')) ? (string) $request->query('pickup') : null,
+            'dealDocs' => (bool) $dealDocs,
             'closing' => $closing && ! $review ? $request->query('closing') : null, 'closingReplaces' => $closing[2]?->id ?? null, 'closingFiles' => $closingFiles, 'closingSend' => $send,
             'closingThread' => $closing ? $request->query('closing') : null,
             // «Спросить менеджера и запланировать письмо…» (27.11.2026, `Offers\PlannedLetters`): исход-вопрос или `wait` — уже спросили.
@@ -1231,6 +1245,16 @@ class MailController
         // в историю тем же «письмом поставщику» с шаблоном: войдёт на шаг — засчитается (`MarkSupplierLetter::already`).
         if ($this->scope === Scope::Offers && ! empty($data['offer']) && ctype_digit((string) $request->input('template'))) {
             MarkSupplierLetter::early($message, (int) $data['offer'], (int) $request->input('template'));
+        }
+        // Счёт и договор сделки через поставщика ушли письмом — отправлены (`ShowToManager`: номер, `shown_at`, ход дальше).
+        if ($this->scope === Scope::Offers && ! empty($data['deal_docs']) && ! empty($data['offer']) && ($deal = Deal::where('offer_id', $data['offer'])->active()->first())) {
+            $show = app(ShowToManager::class);
+            foreach (self::unsentSale($deal) as $inv) {
+                $show->invoice($deal, $inv, $request->user());
+            }
+            if ($deal->hasContract() && DealContract::for($deal)->sendable() && ! DealContract::for($deal)->shown_at) {
+                $show->contract($deal, $request->user());
+            }
         }
         if ($this->scope === Scope::Park && ! empty($data['vehicle']) && $message->thread && ! $message->thread->vehicle_id) {
             $message->thread->update(['vehicle_id' => $data['vehicle']]);
@@ -1814,6 +1838,28 @@ class MailController
         return SupplierAddress::letter($offer);
     }
 
+    /** Неотправленные счета сделки за ТС — их PDF в письмо поставщику и отметка «отправлен». */
+    private static function unsentSale(Deal $deal)
+    {
+        return $deal->issuedInvoices()->where('kind', ChargeKind::Sale->value)->where('state', InvoiceState::Issued->value)->whereNull('shown_at')->get();
+    }
+
+    /** Счёт и договор ПРАЙМ сделки через поставщика — файлами письма. @return array<string, string> имя → содержимое */
+    private static function dealDocs(Deal $deal): array
+    {
+        $out = [];
+        foreach (self::unsentSale($deal) as $inv) {
+            Numbering::assign($inv);
+            $out[InvoicePdf::fileName($inv)] = app(InvoicePdf::class)->render($inv);
+        }
+        if ($deal->hasContract() && DealContract::for($deal)->sendable()) {
+            $pdf = DealContractController::file($deal, 'pdf');
+            $out[(new DkpDocument(DealContract::for($deal)))->fileName()] = (string) $pdf->getContent();
+        }
+
+        return $out;
+    }
+
     private function sendRules(Request $request): array
     {
         return $request->validate([
@@ -1836,6 +1882,7 @@ class MailController
             'vehicle' => ['nullable', 'integer'],
             'invoice' => ['nullable', 'integer'],
             'report' => ['nullable', 'in:release'],
+            'deal_docs' => ['nullable', 'boolean'],
             'closing' => ['nullable', 'string', 'max:80'],
             'closing_replaces' => ['nullable', 'integer'],
             'closing_label' => ['nullable', 'string', 'max:60'],

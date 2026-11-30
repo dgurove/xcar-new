@@ -351,6 +351,7 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         Route::post('/offers/{offer}/auction', [OfferController::class, 'auction']);
         Route::delete('/offers/{offer}/auction', [OfferController::class, 'auctionCancel']);
         Route::post('/offers/{offer}/auction/sold', [OfferController::class, 'auctionSold']);
+        Route::post('/offers/{offer}/outside-buyer', [OfferController::class, 'outsideBuyer']);
         Route::delete('/offers/{offer}/auction/sold', [OfferController::class, 'auctionUnsold']);
         // «Предложено из заявок на приём» (13.10.2026): принять черновик или отклонить — ТС остаётся на парковке.
         Route::post('/offers/{offer}/proposal', [OfferController::class, 'acceptProposal']);

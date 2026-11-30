@@ -2,6 +2,8 @@
 
 namespace App\Workflow\Actions;
 
+use App\Workflow\Stage;
+
 use App\Offers\Offer;
 use App\Users\User;
 use App\Workflow\Actor;
@@ -26,7 +28,8 @@ final class TakeExit
             if ($position?->stage_id !== $exit->stage_id) {
                 throw ValidationException::withMessages(['exit' => 'Предложение уже не на этом этапе']);
             }
-            if ($exit->actor !== $as) {
+            // Сделка через поставщика: ответ менеджера — сотрудником (`Stage::staffForManager`).
+            if ($exit->actor !== $as && ! ($exit->actor === Actor::Manager && $as === Actor::Staff && Stage::staffForManager($offer->deal()->first()))) {
                 throw ValidationException::withMessages(['exit' => 'Эта кнопка не для вас']);
             }
             if (! $exit->fits($offer->deal()->first())) {

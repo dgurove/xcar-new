@@ -1678,7 +1678,9 @@ class Offer extends Model
             OfferState::Open => $user?->canManageCrm() && ($this->relationLoaded('bids') ? $this->bids->contains('state', BidState::Active) : self::hasActiveBids($this->id))
                 ? ($this->refused_at && ! $this->lapse_since ? $presets['refused'] : $presets['bids']) : $presets['published'],
             // Сделка — вкладкой этапа (16.11.2026: сделка — состояние предложения), выданная — «Завершённые».
-            OfferState::Sold => $presets[DealTabs::map()[$this->id][0] ?? 'agree'] ?? 'Сделка',
+            // Сделка через поставщика (30.11.2026): забирает не менеджер — покупатель.
+            OfferState::Sold => ($tab = DealTabs::map()[$this->id][0] ?? 'agree') === 'pickup' && $this->deal?->viaSupplier() && ! $this->deal->buyer_id
+                ? 'Покупатель забирает ТС' : ($presets[$tab] ?? 'Сделка'),
             OfferState::Delivered => $presets['finished'],
             // Гаражная после маршрута — «В гараже», расчёт закрыт — «Завершённые» (16.11.2026).
             OfferState::Garage => $this->garageCar?->state === CarState::Settled ? $presets['finished'] : $presets['garage'],

@@ -51,7 +51,15 @@
         </x-deal.doc-row>
         {{-- Не отправлен — выбор под строкой: главная «Заполнить…» (через Word), второй — как есть. Заполненный — одна лаймовая
              «Отправить менеджеру». --}}
-        @if (! $sent && $staff && $deal->buyer_id)
+        @if (! $sent && $staff && $deal->viaSupplier() && ! $deal->buyer_id)
+            {{-- Сделка через поставщика (30.11.2026): договор — поставщику письмом вместе со счётом (`x-deal.send-row`). --}}
+            <div class="send-under send-pair">
+                @if ($canEdit && ! $edited)
+                    <button type="button" class="btn btn-quiet btn-s gap-2" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $sheet }}:open"><x-ui.icon name="edit" class="size-4"/>Заполнить…</button>
+                @endif
+                <button type="button" class="btn btn-accent btn-s gap-2" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="/work/mail/new?offer={{ $deal->offer->number }}&deal_docs=1"><x-ui.icon name="send" class="size-4"/>Отправить поставщику</button>
+            </div>
+        @elseif (! $sent && $staff && $deal->buyer_id)
             <div class="send-under send-pair">
                 @if ($canEdit && ! $edited)
                     <button type="button" class="btn btn-accent btn-s gap-2" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $sheet }}:open"><x-ui.icon name="edit" class="size-4"/>Заполнить…</button>

@@ -38,7 +38,7 @@
     $asks = fn ($x) => $x->actor === Actor::Staff && $x->to?->asksConsent();
     // «Поставщик просит реквизиты» — всегда этими словами (18.11.2026, владелец: «кнопка „Отправить реквизиты“ вводит в
     // заблуждение»): отправка — уже в шаге «Письмо с реквизитами», там и покупатель.
-    $label = fn ($x) => $asks($x) ? 'Спросить менеджера' : $x->setRelation('from', $stage)->shownLabel();
+    $label = fn ($x) => $asks($x) ? 'Спросить менеджера' : $x->setRelation('from', $stage)->shownLabel($deal);
     $exits = $stage->exitsFor(Actor::Staff, $deal)->reject(fn ($x) => $x->acceptsBid());
     // «За менеджера» (28.10.2026, владелец: «он мне уже устно подтвердил»): его ответы шага — пунктами «···», нажимает
     // админ (`RouteController::forManager`, в «Истории» — «за менеджера»).
@@ -638,6 +638,13 @@
                                 @php $main = $variant === 'primary' ? 'step-main' : null; @endphp
                                 @if ($replyStep?->is($exit))
                                     <x-ui.button type="button" size="sm" :variant="$variant" :class="$main" data-controller="emit" data-action="emit#send" :data-emit-event-param="'disclose-'.$deal->id.':step'">{{ $label($exit) }}</x-ui.button>
+                                @elseif (! $deal && $exit->to?->name === \App\Workflow\Presets\Sovcombank::SUPPLIER_BUYER_PAPERS && \App\Offers\Actions\SellToOutsideBuyer::allows($offer, auth()->user()))
+                                    {{-- «Поставщик назвал покупателя» — сделка через поставщика (30.11.2026, `SellToOutsideBuyer`): кто и за сколько, дальше
+                                         обычный путь сделки, а не шаги с текстом. --}}
+                                    <div data-controller="sheet" @class([$main])>
+                                        <x-ui.button type="button" size="sm" :variant="$variant" data-action="sheet#open" aria-controls="outside-buyer-{{ $offer->id }}">{{ $label($exit) }}</x-ui.button>
+                                        <x-offer.outside-buyer-sheet :offer="$offer" via="supplier" :id="'outside-buyer-'.$offer->id"/>
+                                    </div>
                                 @elseif ($exit->to?->offer_state === \App\Offers\OfferState::Open && in_array($offer->state, [\App\Offers\OfferState::Draft, \App\Offers\OfferState::Gallery], true))
                                     {{-- «Выставить в продажу» — сейчас или в слот, как кнопка редактора. --}}
                                     <div data-controller="sheet" @class([$main])>

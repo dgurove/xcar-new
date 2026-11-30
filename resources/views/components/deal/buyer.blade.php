@@ -14,7 +14,7 @@
     $buyer = $contract->buyer;
     // Параллельная (07.11.2026) — тоже живая: её покупателя смотрят и заполняют за менеджера так же.
     // Покупатель с гаражом (24.11.2026) — его клиента выбираем и заводим за него так же, как покупателя менеджера.
-    $live = $deal->holderEditable() && ! $deal->isDirect() && ($manager?->isManager() || $deal->forGarageBuyer() || $deal->ownSale());
+    $live = $deal->holderEditable() && ! $deal->isDirect() && ($manager?->isManager() || $deal->forGarageBuyer() || $deal->staffLed());
     $isManager = $buyer && $buyer->id === $deal->buyer_id;
     $ready = $buyer?->party?->readyAsBuyer();
     $gap = $buyer?->party?->gapWord();

@@ -98,6 +98,15 @@ final class SyncHandover
 
             return;
         }
+        // Сделка через поставщика (30.11.2026): забрал покупатель — машина у покупателя, наш вывоз (если ещё открыт) не нужен.
+        if ($e->exit && $deal?->viaSupplier() && ! $deal->buyer_id && $e->exit->from?->handsStep() && ! $e->back) {
+            if (($t = \App\Logistics\Transport::openFor($offer)) && $t->isPickup() && ! $t->state->picked()) {
+                app(\App\Logistics\Actions\AuctionPickup::class)($offer, $e->by ?? $this->system(), now());
+            }
+            app(\App\Workflow\Actions\SetCarPlace::class)($offer->fresh(), \App\Offers\CarPlace::Buyer, $e->by ?? $this->system());
+
+            return;
+        }
         // Откатили сделку на шаг получения (30.11.2026, Лада 799234/2026: «Автомобиль забрал» тут же нажимался снова — машина
         // «у менеджера» по прошлому нажатию): шаг сам не проходим, а вывоз «сам», закрытый тем нажатием, — тоже назад.
         if ($e->back) {

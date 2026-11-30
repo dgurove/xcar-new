@@ -34,6 +34,8 @@
                  (28.10.2026, «Едет на парковку / забирает менеджер / Едет на нашу парковку / Забирает сам»). --}}
             @if ($handover->where && ! ($lane && ($handover->park || $offer->pickup())))<x-ui.place class="text-sm">{{ $handover->where === 'У вас' ? 'У менеджера' : $handover->where }}</x-ui.place>@endif
             @if ($lane)
+            @elseif ($deal->viaSupplier() && ! $deal->buyer_id)
+                <x-ui.state tone="open">забирает покупатель</x-ui.state>
             @elseif ($handover->buyerPicks)
                 <x-ui.state :tone="$handover->open ? 'open' : 'muted'">{{ $handover->open ? 'забирает менеджер, ему видно' : 'забирает менеджер' }}</x-ui.state>
             @elseif ($offer->pickup())
