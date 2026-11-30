@@ -981,6 +981,17 @@ class User extends Authenticatable implements HasMedia, WebAuthnAuthenticatable
     }
 
     /**
+     * Пуши потеряны (30.11.2026, Макаров: подписка истекла 13.11, и две недели пуши молча не шли): человек их включал,
+     * а живой подписки не осталось ни одной. Страница отдаёт это мета-тегом `push-lost` — телефон подписывается заново
+     * (`push-sync.js`) или открывает окно «Уведомления отключились» (`push_offer_controller`).
+     */
+    public function pushLost(): bool
+    {
+        return ($this->notification_settings['push'] ?? null) === true && ! $this->is_demo
+            && ! Subscription::where('user_id', $this->id)->whereNull('failed_at')->exists();
+    }
+
+    /**
      * Когда шторка подключения открывается сама (решение владельца 30.09.2026):
      * intro — один раз за всё время при входе; менеджеру и супер-покупателю без Telegram и без пушей — раз в сутки, пока не
      * подключит (21.10.2026, владелец: «менеджеры не видят, когда приходят новые машины»); bid — после подтверждения ценой

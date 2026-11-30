@@ -60,7 +60,7 @@
     @auth<meta name="badge-count" content="{{ auth()->user()->badgeCount() }}"><meta name="user-id" content="{{ auth()->id() }}">@unless (auth()->user()->wantsSound())<meta name="banner-sound" content="off">@endunless @endauth
     <meta name="surface" content="{{ $surface->value }}">
     @if ($lock)<meta name="lock" content="{{ $lock }}:{{ \App\Users\Access\Lock::until() ?? 0 }}">@endif
-    @if (config('xcar.vapid.public'))<meta name="vapid-key" content="{{ config('xcar.vapid.public') }}">@endif
+    @if (config('xcar.vapid.public'))<meta name="vapid-key" content="{{ config('xcar.vapid.public') }}">@auth @if (auth()->user()->pushLost())<meta name="push-lost" content="1">@endif @endauth @endif
     <link rel="preload" href="/fonts/onest-var.woff2" as="font" type="font/woff2" crossorigin>
     @if ($surface !== \App\Support\Surface::Site && ! $index)
     <meta name="robots" content="noindex, nofollow">

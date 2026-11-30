@@ -62,6 +62,7 @@ Route::post('/push/subscription', [PushController::class, 'store'])->middleware(
 Route::delete('/push/subscription', [PushController::class, 'destroy'])->middleware('auth');
 Route::post('/push/test', [PushController::class, 'test'])->middleware(['auth', 'throttle:6,1']);
 Route::post('/push/confirm', [PushController::class, 'confirm'])->middleware('auth');
+Route::post('/push/state', [PushController::class, 'state'])->middleware(['auth', 'throttle:20,1']);
 
 // Без стены: обращение (и гостю по cookie), юридические страницы.
 Route::get('/contacts', [EnquiryController::class, 'show']);

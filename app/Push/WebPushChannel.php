@@ -2,6 +2,7 @@
 
 namespace App\Push;
 
+use App\Notifications\PushLostNotice;
 use App\Notifications\ChatNotice;
 use App\Notifications\Notice;
 use App\Notifications\NoticeLink;
@@ -163,6 +164,24 @@ final class WebPushChannel
         return $push;
     }
 
+    /**
+     * Служба браузера выбросила подписку, и живых у человека не осталось — сказать ему в Telegram и ленту (`PushLostNotice`),
+     * не чаще раза в неделю: иначе пуши молча не идут неделями (30.11.2026, Макаров).
+     */
+    private static function lost(Subscription $dead): void
+    {
+        $user = User::find($dead->user_id);
+        if (! $user || ! $user->pushLost()) {
+            return;
+        }
+        $at = $user->notification_settings['push_lost_at'] ?? null;
+        if ($at && now()->subWeek()->lessThan($at)) {
+            return;
+        }
+        $user->forceFill(['notification_settings' => ['push_lost_at' => now()->toIso8601String()] + ($user->notification_settings ?? [])])->saveQuietly();
+        $user->notify(new PushLostNotice($dead->host));
+    }
+
     /** В очередь клиента; ответ — готовый JSON (для повтора). */
     private static function queue(WebPush $push, Subscription $sub, array $notification, bool $important): string
     {
@@ -198,7 +217,9 @@ final class WebPushChannel
             $failed++;
             $reasons[] = $report->isSubscriptionExpired() ? 'подписка отвалилась' : mb_substr((string) $report->getReason(), 0, 60);
             if ($report->isSubscriptionExpired()) {
+                $dead = Subscription::where('endpoint', $endpoint)->first();
                 Subscription::where('endpoint', $endpoint)->delete();
+                $dead && self::lost($dead);
             } else {
                 // Временное — нет ответа (DNS, сеть), 429 или 5xx: стоит повторить (`Jobs\RetryPush`), а подписка живая — `failed_at`
                 // не ставим: иначе после минутного сбоя DNS настройки говорили «Пуши не включены ни на одном устройстве».

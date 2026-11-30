@@ -17,6 +17,22 @@
         </x-ui.share-link>
         <x-users.link-mail :user="$user" :url="$link['url']" class="-mt-3 mb-6"/>
     @endif
+    {{-- Пуши (30.11.2026, Макаров две недели без пушей, и никто не знал): что сообщил его телефон (`push-sync.js` → `/push/state`),
+         без запроса на человека — только `notification_settings`. --}}
+    @php
+        $ns = $user->notification_settings ?? [];
+        $pd = $ns['push_device'] ?? null;
+        $pushState = match (true) {
+            ($ns['push'] ?? null) !== true => 'не включены',
+            ! $pd => 'включены',
+            $pd['permission'] === 'denied' => 'запрещены на телефоне',
+            $pd['permission'] === 'default' => 'разрешение отозвано',
+            ! ($pd['subscribed'] ?? false) => 'подписка пропала',
+            default => 'работают',
+        };
+        $pushBad = in_array($pushState, ['запрещены на телефоне', 'разрешение отозвано', 'подписка пропала'], true);
+    @endphp
+    <div class="list mb-3"><div class="row justify-between"><span class="text-ink-muted">Пуши</span><span @class(['text-danger' => $pushBad])>{{ $pushState }}@if ($pd && $pushBad) <span class="text-ink-muted">{{ \App\Support\Ago::day(\Illuminate\Support\Carbon::parse($pd['at'])) }}</span>@endif</span></div></div>
     <form method="post" action="{{ $base }}/{{ $user->id }}" class="user-form flex flex-col gap-3">
         @csrf @method('put')
         <input type="hidden" name="_user" value="{{ $user->id }}">

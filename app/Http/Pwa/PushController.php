@@ -59,6 +59,22 @@ class PushController
         return response()->json(['ok' => true]);
     }
 
+    /**
+     * Что с пушами на телефоне (30.11.2026): раз в день разрешение браузера и есть ли подписка (`push-sync.js`) — в шторке
+     * человека CRM видно, почему пуши не идут («разрешение отозвано»), а не гадаем.
+     */
+    public function state(Request $request)
+    {
+        $data = $request->validate(['permission' => ['required', 'in:granted,default,denied'], 'subscribed' => ['nullable', 'boolean']]);
+        $user = $request->user();
+        $user->forceFill(['notification_settings' => ['push_device' => [
+            'permission' => $data['permission'], 'subscribed' => $request->boolean('subscribed'),
+            'agent' => mb_substr((string) $request->userAgent(), 0, 255), 'at' => now()->toIso8601String(),
+        ]] + ($user->notification_settings ?? [])])->saveQuietly();
+
+        return response()->json(['ok' => true]);
+    }
+
     private function own(Request $request): Subscription
     {
         $endpoint = (string) $request->validate(['endpoint' => ['required', 'string', 'max:500']])['endpoint'];

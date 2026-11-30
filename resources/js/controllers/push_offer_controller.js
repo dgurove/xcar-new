@@ -1,11 +1,13 @@
 import { Controller } from '@hotwired/stimulus';
 import { openSheet, closeSheet } from '../sheet';
 import { browserName, confirm, fixSteps, needsHomeScreen, subscribe, subscription, supported, test } from '../lib/push';
+import { pushLost } from '../push-sync';
 
 // Окно «Уведомления на это устройство» (x-push.offer): предложение → разрешение → пробное и «Видите его?» → готово.
 // Само открывается на главном списке приложения, когда на устройстве пушей нет: не раньше шторки Telegram (она первая
 // на том же экране), не чаще раза в неделю и не больше трёх раз — память устройства, пуш у каждого устройства свой.
 const WEEK = 7 * 24 * 3600 * 1000;
+const DAY = 24 * 3600 * 1000;
 
 export default class extends Controller {
     static targets = ['step', 'scene', 'fixSteps', 'browser', 'siteSteps', 'blockedTitle'];
@@ -31,27 +33,42 @@ export default class extends Controller {
         try { return JSON.parse(localStorage.getItem(this.key)) || { n: 0, at: 0 }; } catch { return { n: 3, at: Date.now() }; }
     }
 
+    // Пуши потеряны (`push-lost`, 30.11.2026: у Макарова подписка истекла, а окно молчало — разрешение «запрещено» выходило
+    // сразу, а три показа за всё время кончились ещё до этого) — окно раз в сутки без лимита, при запрете — сразу как разрешить.
+    // Ссылка `?push=1` (сообщение «Пуши отключились») открывает его на любой странице.
     async intro() {
         clearTimeout(this.timer);
-        if (!this.introValue.includes(location.pathname)) return;
+        const url = new URL(location.href);
+        const asked = url.searchParams.get('push') === '1';
+        if (asked) { url.searchParams.delete('push'); history.replaceState(history.state, '', url); }
+        if (!asked && !this.introValue.includes(location.pathname)) return;
         if (!supported() && !needsHomeScreen()) return;
-        if ('Notification' in window && Notification.permission === 'denied') return;
+        const lost = pushLost();
+        const permission = 'Notification' in window ? Notification.permission : 'default';
+        // Потеряны, а разрешение есть — подпишет заново `keepPush`, окно не нужно.
+        if (lost && !asked && permission === 'granted') return;
+        if (permission === 'denied' && !lost && !asked) return;
         const { n, at } = this.memory();
-        if (n >= 3 || Date.now() - at < WEEK) return;
-        if (await subscription()) return;
+        if (!asked && (lost ? Date.now() - at < DAY : (n >= 3 || Date.now() - at < WEEK))) return;
+        if (!lost && !asked && await subscription()) return;
         // Шторка Telegram открывается на том же экране через 1,5 с — пусть будет одна: она открылась — в этот раз молчим.
         this.timer = setTimeout(() => {
             if (document.querySelector('dialog:modal')) return;
             try { localStorage.setItem(this.key, JSON.stringify({ n: n + 1, at: Date.now() })); } catch {}
-            this.open();
-        }, 2600);
+            this.open(permission === 'denied');
+        }, asked ? 300 : 2600);
     }
 
-    open() {
+    open(denied = false) {
         clearTimeout(this.timer);
         const dialog = this.element.querySelector('dialog');
         if (!dialog || dialog.open) return;
         this.show(needsHomeScreen() ? 'ios' : 'offer');
+        if (denied === true && !needsHomeScreen()) {
+            this.blockedTitleTarget.textContent = 'Уведомления запрещены для сайта';
+            this.fill(this.siteStepsTarget, siteSteps('denied'));
+            this.show('blocked');
+        }
         openSheet(dialog);
         this.play();
     }
