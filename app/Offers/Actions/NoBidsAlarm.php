@@ -26,7 +26,7 @@ final class NoBidsAlarm
     /** «Уведомить менеджеров» (CRM): всем, кому машина открыта, кроме подтвердивших. Возвращает, скольким ушло. */
     public function notify(Offer $offer): int
     {
-        $users = $this->audience($offer)->filter(fn (User $u) => $offer->regionOpenTo($u) && $offer->isVisibleTo($u));
+        $users = self::audience($offer);
         Notification::send($users, new NoBidsNotice($offer));
 
         return $users->count();
@@ -39,11 +39,12 @@ final class NoBidsAlarm
             ->whereDoesntHave('bids', fn ($b) => $b->whereIn('state', [BidState::Active, BidState::Accepted]));
     }
 
-    /** @return Collection<int, User> */
-    private function audience(Offer $offer): Collection
+    /** Менеджеры, кому машина уже открыта и видна (их регион). Им же — «Цена снижена» (`NotifyPriceDrop`). @return Collection<int, User> */
+    public static function audience(Offer $offer): Collection
     {
         $ids = DB::table('offer_viewers as v')->where('v.offer_id', $offer->id)->where('v.opens_at', '<=', now())->pluck('v.user_id');
 
-        return User::whereIn('id', $ids)->withRole(Role::Manager, Role::SuperBuyer)->whereNull('rejected_at')->get();
+        return User::whereIn('id', $ids)->withRole(Role::Manager, Role::SuperBuyer)->whereNull('rejected_at')->get()
+            ->filter(fn (User $u) => $offer->regionOpenTo($u) && $offer->isVisibleTo($u))->values();
     }
 }

@@ -2,20 +2,21 @@
 
 namespace App\Offers\Actions;
 
+use App\Cars\Sources\Pick;
 use App\Logistics\Actions\OpenPickup;
 use App\Logistics\Transport;
 use App\Mail\Actions\LinkThread;
 use App\Media\Jobs\StampPhotos;
+use App\Offers\AudienceRules;
 use App\Offers\Bid;
 use App\Offers\BidKind;
 use App\Offers\BidState;
 use App\Offers\Binding;
+use App\Offers\Exclusive;
 use App\Offers\Jobs\ImportMigtorgLot;
 use App\Offers\LegacyClaim;
 use App\Offers\Offer;
 use App\Offers\OfferEventType;
-use App\Offers\AudienceRules;
-use App\Offers\Exclusive;
 use App\Offers\OfferState;
 use App\Offers\Pricing;
 use App\Offers\Reprice;
@@ -23,7 +24,6 @@ use App\Offers\Valuations;
 use App\Support\Changes;
 use App\Users\User;
 use App\Vendors\Actions\LearnSenders;
-use App\Vendors\Vendor;
 use App\Workflow\Actions\StartRoute;
 use App\Workflow\Actions\TakeExit;
 use App\Workflow\Actor;
@@ -148,6 +148,7 @@ final class UpdateOffer
             }
         }
         // Правка пишет и предложение, и его машину (`Cars\Car`): история и «что поменялось» — по обеим.
+        $askingWas = (int) $offer->getOriginal('asking_price');
         $diff = Changes::ofLane($offer);
         $changed = [...array_keys($offer->getDirty()), ...$offer->carDirty()];
         // Кто вписал поля машины (`Car::stamp`): стёртое человеком источник не заполняет снова.
@@ -155,7 +156,7 @@ final class UpdateOffer
         $offer->save();
         // Человек поменял поле, о котором говорят источники, — его выбор гасит спор (`Pick::settle`).
         if ($by && $changed) {
-            app(\App\Cars\Sources\Pick::class)->settle($offer, $changed, $by);
+            app(Pick::class)->settle($offer, $changed, $by);
         }
         if ($waived || array_intersect(['audience_rules', 'vendor_id'], $changed)) {
             app(SyncViewers::class)($offer);
@@ -198,6 +199,10 @@ final class UpdateOffer
         // Цена продажи поставлена (своя админа, «Взять», «Из текста») — оценка менеджеров больше не нужна.
         if (in_array('asking_price', $changed, true) && $offer->asking_price) {
             app(CloseEstimates::class)($offer, $by);
+        }
+        // Цену продажи открытого снизили — менеджерам, кому машина открыта, «Цена снижена» (30.11.2026, владелец).
+        if (in_array('asking_price', $changed, true) && $askingWas && (int) $offer->asking_price < $askingWas) {
+            DB::afterCommit(fn () => app(NotifyPriceDrop::class)($offer, $askingWas));
         }
         // «С НДС» у машины в сделке — схема за ним сама: с НДС через Р.О.С. (17.11.2026, `SchemeFollowsVat`).
         // НДС поставщика ставкой (20.11.2026) — галка за ней ставится в `Offer::saving`, уже после списка изменений: смотрим и её.
