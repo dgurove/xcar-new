@@ -5,7 +5,8 @@ import { request } from '../lib/http';
 // PATCH с `name` (JSON-ответ — новое имя, `Media\DocName`), Esc или уход из поля без правки — как было. Своей формы нет:
 // строка бывает внутри формы отчёта о приёме.
 // Расширение — как `x-ui.file-name`: хвост до пяти знаков хоть с одной буквой («.pdf», а не «.11» в «Счёт от 12.11»).
-const EXT = /(?<=.)\.(?=[a-z0-9]{0,4}[a-z])[a-z0-9]{1,5}$/i;
+// Без lookbehind (просмотра назад): Safari до iOS 16.4 его не знает, и весь app.js не грузился (30.11.2026, iPhone на iOS 16.3).
+const EXT = /.(\.(?=[a-z0-9]{0,4}[a-z])[a-z0-9]{1,5})$/i;
 
 export default class extends Controller {
     static targets = ['edit', 'save'];
@@ -23,7 +24,7 @@ export default class extends Controller {
         e.preventDefault();
         const label = this.label;
         if (!label || this.input) return;
-        const ext = this.nameValue.match(EXT)?.[0] ?? '';
+        const ext = this.nameValue.match(EXT)?.[1] ?? '';
         this.ext = ext;
         this.input = Object.assign(document.createElement('input'), {
             type: 'text', className: 'field-input field-s file-rename-input', value: ext ? this.nameValue.slice(0, -ext.length) : this.nameValue,
@@ -66,7 +67,7 @@ export default class extends Controller {
             this.nameValue = answer.name;
             // Расширение — приглушённо, как в разметке (`x-ui.file-name`).
             if (this.label) {
-                const ext = answer.name.match(EXT)?.[0] ?? '';
+                const ext = answer.name.match(EXT)?.[1] ?? '';
                 const el = (cls, text) => Object.assign(document.createElement('span'), { className: cls, textContent: text });
                 const wrap = ext ? el('fname', '') : null;
                 if (wrap) wrap.append(el('fname-base', answer.name.slice(0, -ext.length)), el('file-ext', ext));

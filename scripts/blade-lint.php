@@ -55,6 +55,8 @@ $doors = [
     ['app/Http', '/\.php$/', "/preg_replace\('\/\\\\D\+\/'/", [], 'сумма из формы — App\\Support\\Money::rubles'],
     ['resources/js', '/\.js$/', '/history\.pushState/', ['resources/js/overlays.js'], 'запись истории — resources/js/overlays.js'],
     ['resources/js', '/\.js$/', '/visualViewport\??\.addEventListener/', ['resources/js/keyboard.js'], 'клавиатура — keyboard.js и событие keyboard:change'],
+    // Lookbehind в регулярке (30.11.2026): Safari до iOS 16.4 падает на разборе — весь app.js не грузится, «ничего не работает».
+    ['resources/js', '/\.js$/', '/\(\?<[=!]/', [], 'без lookbehind (?<= / (?<! — iOS до 16.4 не грузит app.js'],
     // Дата — «07.10 07:40» одним правилом (30.10.2026): в разметке Ago::html / x-ui.when, текстом Ago::at (документы — свой вид, с годом).
     ['resources/views', '/\.blade\.php$/', "/translatedFormat\\('j [MF](,? H:i)?'\\)/", [], 'дата — App\\Support\\Ago::html или x-ui.when'],
     ['app', '/\.php$/', "/translatedFormat\\('j [MF](,? H:i)?'\\)/", [], 'дата — App\\Support\\Ago::at'],
