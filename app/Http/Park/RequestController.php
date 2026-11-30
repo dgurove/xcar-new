@@ -372,7 +372,9 @@ class RequestController
         // Из окна действия: «Выдать и сформировать письмо» — окно писем с черновиком акта выдачи; без письма — акт ждёт задачей.
         if ($request->header('Turbo-Frame') === self::WINDOW) {
             $vehicle = $req->vehicle->fresh(['vendor']);
-            $letter = $request->input('then') === 'letter' && ActWindowController::billable($vehicle) ? $vehicle->reportUrl('release', "/cars/{$vehicle->id}") : null;
+            // Выдача без QR — тоже сразу письмо с актом (30.11.2026: Volvo Альфы выдали 20.11 «без QR», шторка `then` не шлёт,
+            // и акт висел задачей 10 дней, пока страховая не спросила сама).
+            $letter = ($request->input('then') === 'letter' || $request->boolean('without_qr')) && ActWindowController::billable($vehicle) ? $vehicle->reportUrl('release', "/cars/{$vehicle->id}") : null;
 
             return redirect(self::window($vehicle, 'done', $request, $letter ? ['letters' => $letter] : []))->with('toast', 'Выдана');
         }

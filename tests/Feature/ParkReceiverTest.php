@@ -57,6 +57,19 @@ class ParkReceiverTest extends TestCase
             ->assertOk()->assertJson(['status' => 'ok']);
     }
 
+    /** Выдача без QR из окна — сразу окно писем с актом выдачи, как «Выдать и сформировать письмо» (30.11.2026, Volvo Альфы). */
+    public function test_release_without_qr_opens_letter(): void
+    {
+        $id = $this->vehicle->id;
+        $response = $this->actingAs($this->receiver)->withHeader('Turbo-Frame', 'act-frame')->post(Surface::Park->url("/cars/{$id}/release"), [
+            'released_at' => now()->format('Y-m-d H:i'), 'without_qr' => 1, 'without_qr_reason' => 'Нет QR-кода у забирающего, страховая подтвердила',
+        ]);
+
+        $response->assertRedirect();
+        $this->assertSame(VehicleState::Released, $this->vehicle->refresh()->state);
+        $this->assertStringContainsString("/cars/{$id}/window/done?letters=", urldecode($response->headers->get('Location')));
+    }
+
     public function test_receiver_sees_no_money(): void
     {
         $id = $this->vehicle->id;
