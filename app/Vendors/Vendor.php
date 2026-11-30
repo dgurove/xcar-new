@@ -56,6 +56,12 @@ class Vendor extends Model implements HasMedia
     protected static function booted(): void
     {
         static::saved(fn () => self::forgetSenders());
+        // Кто платит хранение, с какого дня покупатель, множитель — сутки его ТС заново (`StorageDays`).
+        static::saved(function (self $v) {
+            if ($v->wasChanged(['storage_payer', 'buyer_pays_late', 'buyer_rate_multiplier'])) {
+                \App\Billing\Jobs\RebuildStorageDays::dispatch($v->id)->afterCommit();
+            }
+        });
         // Прежняя галка «Цены предложений с НДС» — за ставкой (20.11.2026).
         static::saving(function (self $v) {
             if ($v->isDirty('supplier_vat')) {

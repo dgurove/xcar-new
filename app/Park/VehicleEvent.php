@@ -23,6 +23,18 @@ class VehicleEvent extends Model
 
     protected $table = 'park_vehicle_events';
 
+    /** Приём, перестановка, погрузка — лента площадок, по ней ставка суток: сутки ТС заново (`StorageDays`). */
+    protected static function booted(): void
+    {
+        $rebuild = function (self $e) {
+            if (in_array($e->type, [EventType::Accepted, EventType::Moved, EventType::Departed], true) && ($v = Vehicle::withoutGlobalScopes()->find($e->vehicle_id))) {
+                \App\Billing\StorageDays::rebuild($v);
+            }
+        };
+        static::saved($rebuild);
+        static::deleted($rebuild);
+    }
+
     protected function casts(): array
     {
         return ['type' => EventType::class, 'payload' => 'array', 'created_at' => 'datetime'];

@@ -125,8 +125,7 @@ class ParkClosingDocsTest extends TestCase
     }
 
     /**
-     * Сентябрь и октябрь отправлены, сентябрь исправили: октябрь остаётся выставленным, второй раз не всплывает; просто
-     * аннулировать сентябрь, пока есть октябрь, нельзя.
+     * Сентябрь и октябрь отправлены, сентябрь исправили: октябрь остаётся выставленным, второй раз не всплывает.
      */
     public function test_revising_earlier_month_keeps_later_billed(): void
     {
@@ -138,12 +137,6 @@ class ParkClosingDocsTest extends TestCase
         $october = app(FixClosingDocument::class)($oct, $group, $this->admin);
         $this->assertSame('2026-10-31', $this->vehicle->fresh()->storage_billed_until->toDateString());
 
-        try {
-            app(VoidInvoice::class)($september->fresh(), $this->admin);
-            $this->fail('Сентябрь аннулирован при живом октябре');
-        } catch (ValidationException) {
-        }
-
         $this->vehicle->fresh()->update(['accepted_at' => '2026-09-03 10:00']);
         $this->assertSame(['was' => 3000.0, 'now' => 2800.0], Closing::drift($september->fresh()));
         $revised = app(FixClosingDocument::class)($sep, $group, $this->admin, $september->fresh());
@@ -151,6 +144,55 @@ class ParkClosingDocsTest extends TestCase
         $this->assertSame('2026-10-31', $this->vehicle->fresh()->storage_billed_until->toDateString());
         $this->assertNull(Closing::draft($oct, $group));             // октябрь не всплыл живым
         $this->assertSame(InvoiceState::Issued, $october->fresh()->state);
+    }
+
+    /**
+     * Сутки хранения (`StorageDays`, 30.11.2026): пересборка (правка даты, ставки) не снимает выставленное; прайс, заведённый
+     * задним числом, даёт невыставленные суммы, а не «вне системы»; нулевые сутки не двигают «выставлено по»; «выставлено по»,
+     * вписанное руками, — сутки до него выставлены вне системы.
+     */
+    public function test_storage_days_keep_billing_through_rebuilds(): void
+    {
+        $this->vehicle->update(['accepted_at' => '2026-09-01 10:00']);
+        $sep = Carbon::parse('2026-09-01');
+        $group = Closing::items($sep)->map(fn ($i) => Closing::groupOf($i))->first();
+        $september = app(FixClosingDocument::class)($sep, $group, $this->admin);
+        $this->vehicle->fresh()->update(['storage_rate' => 150]);
+        $this->assertSame(30, \Illuminate\Support\Facades\DB::table('park_storage_days')->whereIn('charge_id', $september->charges()->pluck('id'))->count());
+        $this->assertSame(['was' => 3000.0, 'now' => 4500.0], Closing::drift($september->fresh()));
+        $this->assertSame('2026-09-30', $this->vehicle->fresh()->storage_billed_until->toDateString());
+
+        // Без прайса — нулевые сутки: дата не двигается; прайс завели — суммы не выставлены.
+        $bare = Vehicle::create(['vendor_id' => $this->vendor->id, 'yard_id' => $this->vehicle->yard_id, 'state' => VehicleState::Stored, 'accepted_at' => '2026-10-10 10:00',
+            'vin' => 'XW8ZZZ61ZHG035288', 'ref' => 'B-1', 'category' => 'truck']);
+        $this->assertNull($bare->fresh()->storage_billed_until);
+        Tariff::create(['vendor_id' => $this->vendor->id, 'category' => 'truck', 'service' => 'storage', 'from_day' => 1, 'price' => 200, 'valid_from' => '2023-01-01']);
+        $this->assertSame(22, Closing::items(Carbon::parse('2026-10-01'))->firstWhere('vehicle.id', $bare->id)['days']);
+        $this->assertSame(0, \Illuminate\Support\Facades\DB::table('park_storage_days')->where('vehicle_id', $bare->id)->where('outside', true)->count());
+
+        // Вписали «выставлено по» руками (выставлено вне системы) — сутки до него не всплывают.
+        $bare->fresh()->update(['storage_billed_until' => '2026-10-31']);
+        $this->assertNull(Closing::items(Carbon::parse('2026-10-01'))->firstWhere('vehicle.id', $bare->id));
+        $this->assertSame('2026-10-31', $bare->fresh()->storage_billed_until->toDateString());
+    }
+
+    /**
+     * Сентябрь аннулировали при живом октябре (30.11.2026, сутки `StorageDays`): снова живы ровно сутки сентября, октябрь
+     * остаётся выставленным и не всплывает.
+     */
+    public function test_voiding_earlier_month_reopens_only_its_days(): void
+    {
+        $this->vehicle->update(['accepted_at' => '2026-09-01 10:00']);
+        $sep = Carbon::parse('2026-09-01');
+        $oct = Carbon::parse('2026-10-01');
+        $group = Closing::items($sep)->map(fn ($i) => Closing::groupOf($i))->first();
+        $september = app(FixClosingDocument::class)($sep, $group, $this->admin);
+        app(FixClosingDocument::class)($oct, $group, $this->admin);
+
+        app(VoidInvoice::class)($september->fresh(), $this->admin);
+        $this->assertSame(30, Closing::items($sep)->firstWhere('vehicle.id', $this->vehicle->id)['days']);
+        $this->assertNull(Closing::draft($oct, $group));
+        $this->assertNull($this->vehicle->fresh()->storage_billed_until);
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Billing\Bank\Console\MatchByVinCommand;
 use App\Billing\Bank\Console\PerpetualSecret;
 use App\Billing\Bank\Console\SyncBank;
 use App\Billing\Console\CloseMonthCommand;
+use App\Billing\Console\StorageDaysCommand;
 use App\Billing\Console\NudgeInvoices;
 use App\Billing\Requisites\Console\ImportBanks;
 use App\Billing\Console\TickBilling;
@@ -182,6 +183,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ClaimDigestCommand::class,
         MailClaimRequestsCommand::class,
         CloseMonthCommand::class,
+        StorageDaysCommand::class,
         LogisticsTick::class,
         MergeCancelledCommand::class,
         SyncMail::class,

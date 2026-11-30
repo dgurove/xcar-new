@@ -68,6 +68,13 @@ class Car extends Model implements HasMedia
 
     protected static function booted(): void
     {
+        // Тип, негабарит, стоимость — ставка хранения: правка из CRM пересобирает сутки ТС парковки этой машины (`StorageDays`;
+        // правка с парковки пересоберёт их записью самой ТС).
+        static::saved(function (self $car) {
+            if ($car->wasChanged(['category', 'oversize', 'value'])) {
+                Vehicle::withoutGlobalScopes()->where('car_id', $car->id)->get()->each(fn (Vehicle $v) => \App\Billing\StorageDays::rebuild($v));
+            }
+        });
         static::saving(function (self $car) {
             // Тип ТС — от кузова, иначе по марке и модели («Газель», «КАМАЗ»); вписанный руками не трогаем. У машины на
             // парковке тип — её ставка хранения: его ставит парковка, кузов из CRM его не меняет.

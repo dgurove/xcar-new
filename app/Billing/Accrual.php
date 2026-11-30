@@ -4,6 +4,7 @@ namespace App\Billing;
 
 use App\Cars\Category;
 use App\Park\Vehicle;
+use App\Park\VehicleState;
 use App\Vendors\Tariff;
 use App\Vendors\TariffService;
 use Carbon\CarbonInterface;
@@ -27,36 +28,63 @@ use Illuminate\Support\Facades\DB;
  */
 final class Accrual
 {
-    /** @return Collection<int, Segment> */
-    /** `$since` — не раньше этого дня (месяц закрытия, 30.11.2026: свои дни месяца, даже если прошлый месяц не выставлен). */
+    /**
+     * Отрезки хранения. Невыставленное (без `$fromStart`, `$raw`, `$since`) — из готовых суток `park_storage_days`
+     * (`StorageDays::segments`, 30.11.2026): что выставлено, знают сами сутки (`charge_id`), а не одна дата «выставлено по».
+     * Расчёт по дням (`$fromStart` — весь срок, `$since` — с этого дня) — для строителя суток и итогов «Наличия».
+     *
+     * @return Collection<int, Segment>
+     */
     public static function storage(Vehicle $vehicle, ?CarbonInterface $until = null, bool $fromStart = false, bool $raw = false, ?CarbonInterface $since = null): Collection
     {
         if (! $vehicle->accepted_at) {
             return collect();
         }
-        // Месяц закрытия (`$since`): весь срок ТС считается раз на запрос и режется по месяцу (30.11.2026: «Счета и акты»
-        // пересчитывали каждую ТС по суткам в каждом месяце истории и падали по 30 с). Ключ — всё, что меняет расчёт.
-        if ($since && ! $fromStart) {
-            $memo = request()->attributes->get('accrual-memo', []);
-            $key = implode('|', [$vehicle->id, $vehicle->storage_billed_until?->toDateString(), $vehicle->accepted_at?->toDateTimeString(), $vehicle->released_at?->toDateTimeString(), $vehicle->updated_at?->toDateTimeString(), (int) $raw]);
-            if (! isset($memo[$key])) {
-                $memo[$key] = self::storage($vehicle, null, false, $raw);
-                request()->attributes->set('accrual-memo', $memo);
-            }
-            $lo = Carbon::instance($since)->startOfDay();
-            $hi = Carbon::instance($until ?? $vehicle->released_at ?? now())->startOfDay();
-
-            return $memo[$key]->map(function (array $s) use ($lo, $hi) {
-                $from = $s['from']->gt($lo) ? $s['from'] : $lo;
-                $to = $s['to']->lt($hi) ? $s['to'] : $hi;
-                if ($from->gt($to)) {
-                    return null;
-                }
-                $days = (int) $from->diffInDays($to) + 1;
-
-                return ['from' => $from->copy(), 'to' => $to->copy(), 'days' => $days, 'amount' => round($days * $s['rate'], 2)] + $s;
-            })->filter()->values();
+        if (! $fromStart && ! $raw && $since === null) {
+            return StorageDays::segments($vehicle, $until);
         }
+
+        return self::compute($vehicle, $until, $fromStart, $raw, $since);
+    }
+
+    /**
+     * Сутки по одной: день, плательщик, ставка, площадка — для `StorageDays::rebuild`. Своя сумма выданной (`storage_total`)
+     * уже разложена по суткам (`ownTotal`); последние сутки добирают копейки, чтобы весь срок сошёлся ровно.
+     *
+     * @return list<array{day: string, payer: string, rate: float, amount: float, yard_id: ?int}>
+     */
+    public static function daily(Vehicle $vehicle, ?CarbonInterface $since = null): array
+    {
+        if (! $vehicle->accepted_at) {
+            return [];
+        }
+        $out = [];
+        $whole = $since === null;
+        // С приёма (`fromStart`): «выставлено по» сутки не режет — выставленное знают сами сутки.
+        $segments = self::compute($vehicle, null, true, false, $since, $out);
+        if ($whole && $out && $vehicle->storage_total !== null && $vehicle->state === VehicleState::Released) {
+            // Ставки отрезков после своей суммы — по дням; копейки отрезков (`ownTotal` округлял каждый) — на последние сутки.
+            $rates = [];
+            foreach ($segments as $s) {
+                for ($d = $s['from']->copy(); $d->lte($s['to']); $d->addDay()) {
+                    $rates[$d->toDateString()] = $s['rate'];
+                }
+            }
+            foreach ($out as &$o) {
+                $o['rate'] = $rates[$o['day']] ?? $o['rate'];
+                $o['amount'] = $o['rate'];
+            }
+            unset($o);
+            $out[count($out) - 1]['amount'] += round((float) $vehicle->storage_total - array_sum(array_column($out, 'amount')), 4);
+        }
+
+        return $out;
+    }
+
+    /** Расчёт по дням; `$days` — сюда же сутки по одной (`daily`). @return Collection<int, Segment> */
+    private static function compute(Vehicle $vehicle, ?CarbonInterface $until, bool $fromStart, bool $raw, ?CarbonInterface $since, ?array &$days = null): Collection
+    {
+        $days = [];
         $vehicle->loadMissing(['vendor', 'offer.deal']);
         $first = $vehicle->accepted_at->copy()->startOfDay();
         $from = $vehicle->storage_billed_until && ! $fromStart ? $vehicle->storage_billed_until->copy()->addDay()->startOfDay() : $first->copy();
@@ -99,6 +127,7 @@ final class Accrual
                 // Покупатель платит по ставке вендора (нет — по базовому прайсу), умноженной на множитель вендора.
                 $rate = ($rate ?: (self::rateOn($car, $yard, $day, $index, true, $today) ?? 0.0)) * $multiplier;
             }
+            $days[] = ['day' => $day, 'payer' => $payer, 'rate' => (float) $rate, 'amount' => (float) $rate, 'yard_id' => $yard];
             if ($current && $current['payer'] === $payer && abs($current['rate'] - $rate) < 0.005) {
                 $current['to'] = $day;
                 $current['days']++;
@@ -134,7 +163,7 @@ final class Accrual
      */
     private static function ownTotal(Vehicle $vehicle, Collection $segments, bool $whole): Collection
     {
-        if ($vehicle->storage_total === null || $vehicle->state !== \App\Park\VehicleState::Released || ! $vehicle->released_at || $segments->isEmpty()) {
+        if ($vehicle->storage_total === null || $vehicle->state !== VehicleState::Released || ! $vehicle->released_at || $segments->isEmpty()) {
             return $segments;
         }
         $full = $whole ? $segments : self::storage($vehicle, null, true, raw: true);

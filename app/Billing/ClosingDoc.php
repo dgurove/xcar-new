@@ -57,9 +57,8 @@ final class ClosingDoc
     public static function window(int $months = 6): Collection
     {
         $now = now()->startOfMonth();
-        $vehicles = Closing::vehicles(now()->startOfDay());
-        // Самый ранний невыставленный день — отсюда начинаются живые месяцы (помесячная ТС с истории — в своём).
-        $earliest = $vehicles->map(fn ($v) => $v->storage_billed_until?->copy()->addDay() ?? $v->accepted_at)->filter()->min();
+        // Самые ранние невыставленные сутки — отсюда начинаются живые месяцы.
+        $earliest = Closing::earliestOpen();
         $from = $now->copy()->subMonths($months - 1);
         $from = $earliest && $earliest->lt($from) ? Carbon::instance($earliest)->startOfMonth() : $from;
         // И отправленные раньше самого раннего живого (прошлое отмечают по месяцу — август 2024 отправлен, живой уже сентябрь):
@@ -71,13 +70,14 @@ final class ClosingDoc
             $list->push($m->copy());
         }
         $sent = self::sent($list);
+        $open = array_flip(StorageDays::openMonths());
         $out = collect();
         foreach ($list as $month) {
             $mine = $sent->get($month->format('Y-m'), collect());
             $sentGroups = $mine->map(fn ($i) => Closing::groupOfInvoice($i))->filter()->all();
             // Группа месяца уже отправлена — новое по ней (ТС, заведённая задним числом) не отдельным документом, а исправлением
             // отправленного: его «Изменился после отправки» (`Closing::drift`) берёт и её (30.11.2026, владелец: «не надо отдельно»).
-            $docs = Closing::items($month, vehicles: $vehicles)->groupBy(fn ($i) => Closing::groupOf($i))
+            $docs = (isset($open[$month->format('Y-m')]) ? Closing::items($month) : collect())->groupBy(fn ($i) => Closing::groupOf($i))
                 ->reject(fn ($rows, $group) => in_array($group, $sentGroups, true))
                 ->map(fn ($rows, $group) => self::ofRows($month, (string) $group, $rows, false))->values()
                 ->concat($mine->map(fn ($i) => self::issued($month, $i)));

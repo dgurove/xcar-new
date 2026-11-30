@@ -15,6 +15,19 @@ class Charge extends Model
 {
     use FastAttributes;
 
+    /** Строка хранения отмечает свои сутки (`StorageDays`): записана в счёт — выставлены ею, снята или погашена — свободны. */
+    protected static function booted(): void
+    {
+        static::saved(function (self $c) {
+            StorageDays::follow($c);
+            StorageDays::touch();
+        });
+        static::deleted(function (self $c) {
+            StorageDays::release([$c->id]);
+            StorageDays::touch();
+        });
+    }
+
     protected $table = 'billing_charges';
 
     protected function casts(): array

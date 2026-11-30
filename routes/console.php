@@ -26,6 +26,8 @@ Schedule::command('tabs:index')->everyMinute()->withoutOverlapping(5)->runInBack
 // Дело «Укажите покупателя» — и сделкам, согласованным не живым «Беру в работу» (11.11.2026, `AskBuyer::sweep`).
 // Справочник БИК ЦБ: название банка и корр. счёт для распознавания карточки организации (`Billing\Requisites\Banks`).
 Schedule::command('banks:import')->dailyAt('05:20')->withoutOverlapping(30)->runInBackground();
+// Сутки хранения парковки: новые сутки стоящим, пересборка всех — сторож (`Billing\StorageDays`).
+Schedule::command('park:storage-days')->dailyAt('00:10')->withoutOverlapping(60)->runInBackground();
 Schedule::command('deals:ask-buyers')->everyTenMinutes()->withoutOverlapping(30);
 // Собственник из договора комиссии — и где договор понадобился позже (передали держателю, сменили схему) или письмо пришло без
 // события (27.11.2026: у 8 из 19 сделок без собственника он лежал в договоре комиссии); вписанное руками не трогает.

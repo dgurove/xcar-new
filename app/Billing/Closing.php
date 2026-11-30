@@ -2,13 +2,10 @@
 
 namespace App\Billing;
 
-use App\Billing\Actions\IssueInvoice;
 use App\Park\City;
-use App\Park\EventType;
 use App\Park\Vehicle;
 use App\Park\VehicleState;
 use App\Support\Ago;
-use App\Vendors\Tariff;
 use App\Vendors\Vendor;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
@@ -35,203 +32,91 @@ final class Closing
     private const CACHE = 'park.closing.v5:';
 
     /**
-     * Строки месяца — что ещё не зафиксировано. `$without` — как если бы этого счёта не было (сверка и исправление: его
-     * ТС считаются с первого дня его строк, его начисления — свободными; в базе ничего не меняется); `$only` — только эти ТС.
+     * Строки месяца — невыставленные сутки хранения (`StorageDays`, 30.11.2026) одним запросом, на ТС и плательщика: помесячные
+     * ТС — сутки этого месяца (у каждой, что в нём стояла, отправлен прошлый месяц или нет), «по выбытию» — выбывшие в месяце,
+     * все их невыставленные сутки. `$without` — как если бы этого счёта не было (сверка и исправление: его сутки и начисления
+     * свободны; в базе ничего не меняется); `$only` — только эти ТС.
      *
      * @param  ?list<int>  $only
      * @return Collection<int, Item>
      */
-    public static function items(CarbonInterface $month, ?Invoice $without = null, ?array $only = null, ?Collection $vehicles = null): Collection
+    public static function items(CarbonInterface $month, ?Invoice $without = null, ?array $only = null): Collection
     {
+        StorageDays::extend();
         // Текущий месяц — по сегодня: будущие дни не считаются.
         $end = min(Carbon::instance($month)->endOfMonth()->startOfDay(), now()->startOfDay());
         $begin = Carbon::instance($month)->startOfMonth()->startOfDay();
-        // С какого дня ТС этого счёта снова «не выставлены» — с первого дня её строк в нём, как сделает `VoidInvoice`.
-        $replaced = $without ? $without->charges()->where('kind', ChargeKind::Storage)->whereNotNull('vehicle_id')->orderBy('period_from')->get()->groupBy('vehicle_id') : collect();
-        $vehicles ??= self::vehicles($end, $replaced->keys()->all(), $only);
-        foreach ($vehicles as $v) {
-            if ($rows = $replaced->get($v->id)) {
-                // Только в памяти: модель дальше идёт в `Accrual`, а не в базу.
-                $v->setAttribute('storage_billed_until', self::billedBefore($rows, $v));
-            }
-        }
+        $freed = $without ? $without->charges()->where('kind', ChargeKind::Storage->value)->pluck('id')->all() : [];
+        // Сутки месяца (по индексу дня) и все сутки выбывших в месяце («по выбытию» — за весь срок) — двумя выборками: условие
+        // «или» через ТС индекс дня не брало.
+        $cols = ['d.vehicle_id', 'd.day', 'd.payer', 'd.rate', 'd.amount'];
+        $scope = fn ($q) => $q->when($only !== null, fn ($x) => $x->whereIn('d.vehicle_id', $only ?: [0]));
+        $out = Vehicle::withoutGlobalScopes()->whereBetween('released_at', [$begin->toDateTimeString(), $end->copy()->endOfDay()->toDateTimeString()])->pluck('id')->all();
+        $days = StorageDays::open($freed)->whereBetween('d.day', [$begin->toDateString(), $end->toDateString()])->tap($scope)->get($cols)
+            ->concat($out ? StorageDays::open($freed)->whereIn('d.vehicle_id', $out)->where('d.day', '<', $begin->toDateString())->tap($scope)->get($cols) : [])
+            ->sortBy(fn ($d) => $d->vehicle_id.'|'.$d->day)->groupBy('vehicle_id');
+        $vehicles = $days->isEmpty() ? new \Illuminate\Database\Eloquent\Collection : Vehicle::whereIn('state', [VehicleState::Stored, VehicleState::Released])->whereIn('id', $days->keys())
+            ->with(['vendor.party', 'vendor.contacts', 'yard', 'ownerParty', 'buyerParty', 'offer.deal.buyer'])->orderBy('accepted_at')->get();
         // Начисления вне счёта — одной выборкой на всех: запрос на ТС давал 411 запросов на экран (аудит 20.10.2026).
         // Эвакуация — своим документом (архив «СТОЯНКА», 05.11.2026: у СОГАЗа свой договор, у Альфы свой счёт) — `tows()`.
         // Начисления позже месяца (октябрьские при сентябрьском документе) ждут своего месяца.
         $pendingBy = self::free($without)->whereIn('vehicle_id', $vehicles->modelKeys())->where('kind', '!=', ChargeKind::Tow->value)
             ->whereRaw('coalesce(period_from, created_at::date) <= ?', [$end->toDateString()])->get()->groupBy('vehicle_id');
-        // Выставленные отрезки хранения (кроме `$without`) — одной выборкой: месяц берёт только свои ещё не выставленные дни.
-        $billed = self::billedRows($vehicles->modelKeys(), $without);
         $items = collect();
         foreach ($vehicles as $v) {
             $cadence = $v->cadence();
-            $since = null;
             $released = $v->released_at?->copy()->startOfDay();
-            // Документ месяца — строго свой месяц (05.11.2026, владелец: «в счёте за октябрь строки, выданные в сентябре, —
-            // тупо рандом»): неотправленный сентябрь не переезжает в октябрь.
+            $outIn = $released && $released->between($begin, $end);
+            $mine = $days->get($v->id);
             if ($cadence === Cadence::Release) {
                 // «По выбытию» — только выбывшие в этом месяце, за весь невыставленный срок.
-                if (! $released || $released->lt($begin) || $released->gt($end)) {
+                if (! $outIn) {
                     continue;
                 }
-                $until = $released;
+                $mine = $mine->filter(fn ($d) => $d->day <= $released->toDateString());
                 $reason = 'выбыла '.Ago::day($released);
             } else {
-                // Помесячно — свои дни месяца у каждой ТС, что в нём стояла (30.11.2026, владелец: «в акте за июль нет выданной
-                // 29.07», «за октябрь только принятые в октябре»): прежде ТС жила только в месяце первого невыставленного дня, и
-                // пока тот не отправлен, следующих месяцев у неё не было. Выставленное — по строкам счетов (`unbilledFrom`).
-                $until = $released && $released->lt($end) ? $released : $end;
-                $since = self::unbilledFrom($v, $begin, $billed->get($v->id, collect()));
-                if ($since->gt($until)) {
-                    continue;
-                }
-                $reason = $released && $released->lt($end) ? 'выбыла '.Ago::day($released) : 'за '.Carbon::instance($month)->translatedFormat('F');
+                // Помесячно — сутки своего месяца (05.11.2026: выданное в сентябре не переезжает в октябрь; 30.11.2026: и октябрь
+                // не ждёт неотправленного сентября — «в акте за июль нет выданной 29.07», «за октябрь только принятые в октябре»).
+                $mine = $mine->filter(fn ($d) => $d->day >= $begin->toDateString() && $d->day <= $end->toDateString());
+                $reason = $outIn ? 'выбыла '.Ago::day($released) : 'за '.Carbon::instance($month)->translatedFormat('F');
             }
+            // Подряд одного плательщика — одна строка документа (покупатель, дальше снова вендор — три строки).
             $groups = [];
-            foreach (Accrual::storage($v, $until, since: $since)->filter(fn ($s) => $s['amount'] > 0) as $s) {
-                $last = $groups ? array_key_last($groups) : null;
-                if ($last !== null && $groups[$last]['payer'] === $s['payer']) {
-                    $groups[$last]['to'] = $s['to'];
-                    $groups[$last]['days'] += $s['days'];
-                    $groups[$last]['amount'] += $s['amount'];
+            foreach ($mine as $d) {
+                $n = count($groups) - 1;
+                if ($n >= 0 && $groups[$n]['payer'] === $d->payer) {
+                    $groups[$n]['rows'][] = $d;
                 } else {
-                    $groups[] = ['payer' => $s['payer'], 'from' => $s['from'], 'to' => $s['to'], 'days' => $s['days'], 'amount' => $s['amount']];
+                    $groups[] = ['payer' => $d->payer, 'rows' => [$d]];
                 }
             }
             $pending = $pendingBy->get($v->id, collect());
             foreach ($groups as $n => $g) {
+                $rows = collect($g['rows']);
                 $party = Ledger::payerParty($v, $g['payer'], false);
                 // Начисления вне счёта того же контрагента — в его первый документ.
                 $charges = $party?->id ? $pending->where('party_id', $party->id) : collect();
                 $pending = $pending->diff($charges);
-                $items->push(['key' => $v->id.':'.$n, 'vehicle' => $v, 'payer' => $g['payer'], 'party' => $party, 'ready' => self::ready($party), 'cadence' => $cadence, 'from' => $g['from'], 'to' => $g['to'], 'days' => $g['days'],
-                    'amount' => round($g['amount'] + $charges->sum('amount'), 2), 'charges' => $charges->pluck('id')->values()->all(), 'since' => $n === 0 ? $since : $g['from'],
-                    // Хранение по этой ТС не выставлялось ни разу: период идёт с приёма, и «за сентябрь» врало бы.
-                    // Сам период стоит рядом отдельным чипом, поэтому здесь — только почему сумма такая.
-                    'reason' => $cadence !== Cadence::Release && $g['from']->lt($begin) ? 'с приёма' : $reason, 'tow' => false]);
+                $from = Carbon::parse($rows->first()->day);
+                $to = Carbon::parse($rows->last()->day);
+                $items->push(['key' => $v->id.':'.$n, 'vehicle' => $v, 'payer' => $g['payer'], 'party' => $party, 'ready' => self::ready($party), 'cadence' => $cadence,
+                    'from' => $from, 'to' => $to, 'days' => $rows->count(), 'rows' => $rows,
+                    'amount' => round((float) $rows->sum('amount') + $charges->sum('amount'), 2), 'charges' => $charges->pluck('id')->values()->all(),
+                    'reason' => $reason, 'tow' => false]);
             }
         }
 
         return $items->concat(self::tows($end, $without, $only));
     }
 
-    /**
-     * Первый невыставленный день помесячной ТС не раньше `$from`: после «выставлено по» (`storage_billed_until`, дыр до
-     * него нет) и после строк хранения, что накрывают этот день (месяц, отправленный раньше прошлого, — его строки).
-     *
-     * @param  Collection<int, Charge>  $rows  строки хранения ТС по началу
-     */
-    public static function unbilledFrom(Vehicle $vehicle, CarbonInterface $from, Collection $rows): Carbon
+    /** Первый месяц с невыставленными сутками — с него начинаются живые месяцы «Счетов и актов». */
+    public static function earliestOpen(): ?Carbon
     {
-        $day = Carbon::instance($from)->startOfDay();
-        $accepted = $vehicle->accepted_at->copy()->startOfDay();
-        if ($day->lt($accepted)) {
-            $day = $accepted;
-        }
-        if ($vehicle->storage_billed_until && $vehicle->storage_billed_until->copy()->startOfDay()->gte($day)) {
-            $day = $vehicle->storage_billed_until->copy()->addDay()->startOfDay();
-        }
-        foreach ($rows as $r) {
-            if ($r->period_from->lte($day) && $r->period_to->gte($day)) {
-                $day = $r->period_to->copy()->addDay()->startOfDay();
-            }
-        }
+        StorageDays::extend();
+        $day = StorageDays::open()->min('d.day');
 
-        return $day;
-    }
-
-    /**
-     * «Выставлено по» без дыр (30.11.2026): с прежнего дня дальше, пока строки хранения идут подряд. Октябрь, отправленный
-     * раньше сентября, отметку не двигает (сентябрь иначе пропал бы); отправили сентябрь — она проходит и октябрь.
-     */
-    public static function advanceBilled(Vehicle $vehicle): void
-    {
-        $rows = self::billedRows([$vehicle->id])->get($vehicle->id, collect());
-        $day = $vehicle->storage_billed_until?->copy()->startOfDay();
-        $next = $day ? $day->copy()->addDay() : $vehicle->accepted_at?->copy()->startOfDay();
-        if (! $next) {
-            return;
-        }
-        $to = $day;
-        foreach ($rows as $r) {
-            if ($r->period_from->lte($next) && $r->period_to->gte($next)) {
-                $to = $r->period_to->copy()->startOfDay();
-                $next = $to->copy()->addDay();
-            }
-        }
-        if ($to && (! $day || $to->gt($day))) {
-            $vehicle->update(['storage_billed_until' => $to->toDateString()]);
-        }
-    }
-
-    /**
-     * Живые строки хранения ТС в живых счетах, по началу; `$without` — как если бы этого счёта не было.
-     *
-     * @param  list<int>  $ids
-     * @return Collection<int, Collection<int, Charge>>
-     */
-    private static function billedRows(array $ids, ?Invoice $without = null): Collection
-    {
-        if (! $ids) {
-            return collect();
-        }
-
-        return Charge::whereIn('vehicle_id', $ids)->where('kind', ChargeKind::Storage->value)->whereNull('voided_at')->whereNotNull('invoice_id')
-            ->whereNotNull('period_from')->whereNotNull('period_to')
-            ->whereHas('invoice', fn ($q) => $q->where('state', '!=', InvoiceState::Void->value))
-            ->when($without, fn ($q) => $q->where('invoice_id', '!=', $without->id))
-            ->orderBy('period_from')->get(['id', 'vehicle_id', 'invoice_id', 'period_from', 'period_to'])->groupBy('vehicle_id');
-    }
-
-    /**
-     * ТС, у которых что-то не выставлено по `$end`. Список «Счета и акты» берёт их раз на все месяцы окна (по сегодня —
-     * шире любого месяца) и отдаёт в `items`: выборка с лентой площадок — самая дорогая часть.
-     *
-     * @param  list<int>  $replaced  ТС исправляемого счёта
-     * @param  ?list<int>  $only
-     */
-    public static function vehicles(CarbonInterface $end, array $replaced = [], ?array $only = null): Collection
-    {
-        // Раз на запрос (30.11.2026: сверка каждого отправленного счёта выбирала все ТС заново — 0,9 с × 26 счетов, экран падал по
-        // 30 с): общая выборка по дню, ТС исправляемого счёта — дозапросом; модели — копиями, `items` правит их в памяти.
-        $memo = request()->attributes->get('closing-vehicles', []);
-        $day = Carbon::instance($end)->toDateString();
-        if ($only === null) {
-            $base = $memo[$day] ??= self::query($end, [], null);
-            request()->attributes->set('closing-vehicles', $memo);
-            $missing = array_values(array_diff($replaced, $base->modelKeys()));
-            $all = $missing ? $base->concat(self::query($end, $missing, $missing)) : $base;
-
-            return $all->map(fn ($v) => clone $v)->sortBy('accepted_at')->values();
-        }
-
-        return self::query($end, $replaced, $only);
-    }
-
-    /** @param  list<int>  $replaced  @param  ?list<int>  $only */
-    private static function query(CarbonInterface $end, array $replaced, ?array $only): Collection
-    {
-        return Vehicle::whereIn('state', [VehicleState::Stored, VehicleState::Released])->whereNotNull('accepted_at')
-            ->where(fn ($q) => $q->whereNull('storage_billed_until')->orWhereColumn('storage_billed_until', '<', 'released_at')->orWhere(fn ($w) => $w->whereNull('released_at')->where('storage_billed_until', '<', $end))
-                ->when($replaced, fn ($x) => $x->orWhereIn('id', $replaced)))
-            ->when($only !== null, fn ($q) => $q->whereIn('id', $only))
-            ->with(['vendor.party', 'vendor.contacts', 'yard', 'ownerParty', 'buyerParty', 'offer.deal.buyer',
-                // Лента площадок — заранее: ставка считается по площадке того дня, иначе запрос на каждую ТС.
-                'events' => fn ($e) => $e->whereIn('type', [EventType::Accepted, EventType::Moved, EventType::Departed])])->orderBy('accepted_at')->get();
-    }
-
-    /**
-     * По какой день ТС выставлена без этих строк хранения (их — по возрастанию начала): с приёма — «не выставлялось»,
-     * иначе день до первой. Одна дверь для аннулирования и сверки.
-     *
-     * @param  Collection<int, Charge>  $rows
-     */
-    public static function billedBefore(Collection $rows, Vehicle $vehicle): ?Carbon
-    {
-        $first = $rows->first();
-        $day = $first->period_from->copy()->subDay();
-
-        return $first->starts_billing || ($vehicle->accepted_at && $day->lt($vehicle->accepted_at->copy()->startOfDay())) ? null : $day;
+        return $day ? Carbon::parse($day)->startOfMonth() : null;
     }
 
     /** Начисления, свободные от счёта; у `$without` — и те, что он освободит при аннулировании (начисленные до него). */
@@ -274,7 +159,7 @@ final class Closing
 
     /**
      * Живой документ группы — счёт, не записанный в базу: строки хранения той же дверью, что запишет отправка
-     * (`IssueInvoice::storageLines`), начисления, итог, номер, который он получит сейчас. Нечего — null.
+     * (`StorageDays::lines`), начисления, итог, номер, который он получит сейчас. Нечего — null.
      */
     public static function draft(CarbonInterface $month, string $group, ?Invoice $replaces = null): ?Invoice
     {
@@ -296,14 +181,16 @@ final class Closing
         foreach ($rows as $i) {
             if (! $i['tow']) {
                 try {
-                    $charges = $charges->concat(IssueInvoice::storageLines($i['vehicle'], $party, $i['to'], since: $i['since'] ?? null));
+                    $charges = $charges->concat(StorageDays::lines($i['rows'], $i['vehicle'], $party));
                 } catch (ValidationException $e) {
                     $skipped[] = $i['vehicle']->titleWithYear().': '.self::message($e);
 
                     continue;
                 }
             }
-            $charges = $charges->concat(Charge::whereIn('id', $i['charges'])->get()->each->setRelation('vehicle', $i['vehicle']));
+            if ($i['charges']) {
+                $charges = $charges->concat(Charge::whereIn('id', $i['charges'])->get()->each->setRelation('vehicle', $i['vehicle']));
+            }
         }
         $total = round((float) $charges->sum('amount'), 2);
         $onTop = $vatRate && $party->vat_on_top;
@@ -328,8 +215,9 @@ final class Closing
     }
 
     /**
-     * Данные отправленного реестра хранения изменились (дата приёма или выдачи, ставка, тип ТС): сколько было и сколько
-     * сейчас по тем же ТС. Без изменений — null. Считается в памяти, в кэше на 10 минут до правки ТС или счёта.
+     * Отправленный реестр хранения разошёлся с сутками (дата приёма или выдачи, ставка, тип ТС, ТС задним числом в этом месяце):
+     * сколько было и сколько будет у исправленного. Без изменений — null. Считается запросом по суткам (`items` без этого
+     * счёта); на запрос — раз (экран зовёт сверку из списка, шапки и таблицы).
      *
      * @return ?array{was: float, now: float}
      */
@@ -338,32 +226,16 @@ final class Closing
         if (! $invoice->isRegistry() || $invoice->kind !== ChargeKind::Storage || $invoice->state === InvoiceState::Void || ! ($group = self::groupOfInvoice($invoice))) {
             return null;
         }
-        $ids = $invoice->registryVehicles()->pluck('id')->all();
-        // Ключ — всё, от чего зависит сумма: ТС (даты, тип, площадка), прайс, вендор (порядок счёта, плательщик), контрагент;
-        // иначе исправленную цену сверка не видела бы до конца кэша.
-        $vendors = Vehicle::whereIn('id', $ids)->distinct()->pluck('vendor_id')->filter()->all();
-        $stamp = implode(':', [
-            Vehicle::whereIn('id', $ids)->max('updated_at'),
-            // Новая ТС месяца (заведена задним числом) — тоже повод: исправленный возьмёт и её. Только ТС того же вендора, что стояли
-            // в месяце акта, и только их число и последний номер (30.11.2026: `Vehicle::max('updated_at')` сбрасывал кэш всех актов
-            // от любой правки любой ТС — «Счета и акты» считались почти минуту и падали по 30 с).
-            $invoice->month ? Vehicle::whereNotIn('id', $ids)->whereIn('vendor_id', $vendors)->whereNotNull('accepted_at')
-                ->where('accepted_at', '<', $invoice->month->copy()->addMonth()->startOfMonth())
-                ->where(fn ($q) => $q->whereNull('released_at')->orWhere('released_at', '>=', $invoice->month->copy()->startOfMonth()))
-                ->selectRaw("count(*) || ':' || coalesce(max(id), 0) as k")->value('k') : null,
-            Tariff::where(fn ($q) => $q->whereIn('vendor_id', $vendors)->orWhereNull('vendor_id'))->max('updated_at'),
-            Vendor::whereIn('id', $vendors)->max('updated_at'),
-            $invoice->party?->updated_at?->timestamp,
-        ]);
-        $key = self::CACHE.'drift:'.$invoice->id.':'.$invoice->updated_at?->timestamp.':'.md5($stamp);
-
-        // «Без изменений» — `false`, а не null: null кэш не хранит, и акты без расхождений пересчитывались при каждом заходе
-        // (30.11.2026: «Счета и акты» — 20 с на 26 актах даже «тёплыми»).
-        $drift = Cache::remember($key, 600, function () use ($invoice, $group, $ids) {
+        // Кэш — до любой правки суток и строк (`StorageDays::version`), контрагентов и вендоров (группа и плательщик), самого счёта.
+        $key = self::CACHE.'drift:'.$invoice->id.':'.$invoice->updated_at?->getTimestamp().':'.StorageDays::version().':'
+            .md5(Party::max('updated_at').'|'.Vendor::max('updated_at').'|'.today()->toDateString().'|'.City::viewing());
+        $drift = Cache::remember($key, 86400, function () use ($invoice, $group) {
+            $ids = $invoice->registryVehicles()->pluck('id')->sort()->values()->all();
             $draft = self::draft($invoice->month, $group, $invoice);
             $now = $draft ? (float) $draft->total : 0.0;
-            $same = $draft && $draft->charges->pluck('vehicle_id')->unique()->sort()->values()->all() === collect($ids)->sort()->values()->all();
+            $same = $draft && $draft->charges->pluck('vehicle_id')->filter()->unique()->sort()->values()->all() === $ids;
 
+            // «Без изменений» — false, а не null: null кэш не хранит.
             return abs($now - (float) $invoice->total) < 0.01 && $same ? false : ['was' => (float) $invoice->total, 'now' => $now];
         });
 

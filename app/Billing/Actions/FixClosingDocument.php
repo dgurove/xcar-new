@@ -2,13 +2,12 @@
 
 namespace App\Billing\Actions;
 
-use App\Billing\Charge;
 use App\Billing\ChargeKind;
 use App\Billing\Closing;
 use App\Billing\ClosingText;
 use App\Billing\Documents\StorageActPdf;
 use App\Billing\Invoice;
-use App\Billing\InvoiceState;
+use App\Billing\StorageDays;
 use App\Park\Vehicle;
 use App\Users\User;
 use Carbon\CarbonInterface;
@@ -73,7 +72,7 @@ final class FixClosingDocument
                     registry: $rows->map(fn ($i) => ['vehicle' => $i['vehicle']->fresh(), 'until' => null, 'charges' => $i['charges']])->values()->all()),
                 $first['payer'] === 'buyer' => $issue($party, $by, 'issued', ChargeKind::Storage, $day, $first['to'], $first['charges'], vehicle: $v->fresh(), code: $code, revision: $revision),
                 default => $issue($party, $by, 'issued', ChargeKind::Storage, $due, month: $month, code: $code, revision: $revision,
-                    registry: $rows->map(fn ($i) => ['vehicle' => $i['vehicle']->fresh(), 'until' => $i['to'], 'since' => $i['since'] ?? null, 'charges' => $i['charges']])->values()->all()),
+                    registry: $rows->map(fn ($i) => ['vehicle' => $i['vehicle']->fresh(), 'until' => $i['to'], 'since' => $i['from'], 'charges' => $i['charges']])->values()->all()),
             };
             $this->skipped = $issue->skipped;
             if ($only) {
@@ -95,14 +94,11 @@ final class FixClosingDocument
         });
     }
 
-    /** «Выставлено по» — не раньше конца живого счёта с хранением ТС (аннулирование исправленного его откатило). */
+    /** «Выставлено по» ТС исправленного — по их суткам (`StorageDays::sync`): аннулирование прежнего его откатило. */
     private function restoreLater(array $ids): void
     {
-        foreach ($ids as $id) {
-            // Без дыр (30.11.2026): строки подряд от прежнего дня, а не самый поздний конец — месяцы отправляют вразнобой.
-            if ($vehicle = Vehicle::whereKey($id)->lockForUpdate()->first()) {
-                Closing::advanceBilled($vehicle);
-            }
+        foreach (Vehicle::withoutGlobalScopes()->whereIn('id', $ids)->get() as $vehicle) {
+            StorageDays::sync($vehicle);
         }
     }
 }

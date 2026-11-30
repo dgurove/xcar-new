@@ -55,11 +55,14 @@ class Vehicle extends Model
     {
         // Управляющий с городом видит только ТС своего города (`City`); город ТС — по парковке и вендору.
         static::addGlobalScope(City::SCOPE, fn (Builder $q) => ($city = City::viewing()) ? City::vehicles($q, $city) : null);
-        // Память расчёта хранения на запрос (`Closing::vehicles`, `Accrual::storage`) — сброс при любой записи ТС: после отправки
-        // или правки в том же запросе считается заново.
-        static::saved(function () {
-            request()->attributes->remove('closing-vehicles');
-            request()->attributes->remove('accrual-memo');
+        // Сутки хранения (`Billing\StorageDays`) — заново, когда меняется то, от чего они: даты, состояние, площадка, вендор,
+        // ставка, своя сумма, срок покупателя, «выставлено по» вне системы (тип, негабарит и стоимость — у машины, `Car::booted`).
+        static::saved(function (self $v) {
+            if ($v->wasRecentlyCreated || $v->wasChanged(['accepted_at', 'released_at', 'state', 'vendor_id', 'yard_id', 'storage_rate', 'storage_total', 'buyer_free_until', 'storage_billed_until'])) {
+                \App\Billing\StorageDays::rebuild($v, outside: $v->wasChanged('storage_billed_until'));
+            }
+            // Плательщик (страхователь, покупатель), вендор — группа документа: сверка отправленных считается заново.
+            \App\Billing\StorageDays::touch();
         });
         // Город — одна дверь `CityGuess` (27.10.2026): парковка и решение человека не перетираются догадкой.
         static::saving(function (self $v) {

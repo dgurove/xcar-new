@@ -275,8 +275,13 @@ class Tariff extends Model
         static::saved(function (self $t) use ($flush) {
             $flush();
             Vendor::markOnPark($t->vendor_id);
+            // Сутки хранения его ТС — по новому прайсу (`StorageDays`), после записи и очередью: ТС бывает сотни.
+            \App\Billing\Jobs\RebuildStorageDays::dispatch($t->vendor_id)->afterCommit();
         });
-        static::deleted($flush);
+        static::deleted(function (self $t) use ($flush) {
+            $flush();
+            \App\Billing\Jobs\RebuildStorageDays::dispatch($t->vendor_id)->afterCommit();
+        });
     }
 
     /** @return Collection<int, self> */
