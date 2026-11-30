@@ -34,6 +34,29 @@ final class Accrual
         if (! $vehicle->accepted_at) {
             return collect();
         }
+        // Месяц закрытия (`$since`): весь срок ТС считается раз на запрос и режется по месяцу (30.11.2026: «Счета и акты»
+        // пересчитывали каждую ТС по суткам в каждом месяце истории и падали по 30 с). Ключ — всё, что меняет расчёт.
+        if ($since && ! $fromStart) {
+            $memo = request()->attributes->get('accrual-memo', []);
+            $key = implode('|', [$vehicle->id, $vehicle->storage_billed_until?->toDateString(), $vehicle->accepted_at?->toDateTimeString(), $vehicle->released_at?->toDateTimeString(), $vehicle->updated_at?->toDateTimeString(), (int) $raw]);
+            if (! isset($memo[$key])) {
+                $memo[$key] = self::storage($vehicle, null, false, $raw);
+                request()->attributes->set('accrual-memo', $memo);
+            }
+            $lo = Carbon::instance($since)->startOfDay();
+            $hi = Carbon::instance($until ?? $vehicle->released_at ?? now())->startOfDay();
+
+            return $memo[$key]->map(function (array $s) use ($lo, $hi) {
+                $from = $s['from']->gt($lo) ? $s['from'] : $lo;
+                $to = $s['to']->lt($hi) ? $s['to'] : $hi;
+                if ($from->gt($to)) {
+                    return null;
+                }
+                $days = (int) $from->diffInDays($to) + 1;
+
+                return ['from' => $from->copy(), 'to' => $to->copy(), 'days' => $days, 'amount' => round($days * $s['rate'], 2)] + $s;
+            })->filter()->values();
+        }
         $vehicle->loadMissing(['vendor', 'offer.deal']);
         $first = $vehicle->accepted_at->copy()->startOfDay();
         $from = $vehicle->storage_billed_until && ! $fromStart ? $vehicle->storage_billed_until->copy()->addDay()->startOfDay() : $first->copy();
