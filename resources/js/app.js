@@ -204,8 +204,16 @@ onMorphElement((event) => {
     // Фрейм в открытой модальной шторке (окно письма после «Принять», окно приёма парковки) грузит то, что поставил
     // клиент: морф страницы снимал ему src — запрос обрывался, окно оставалось заготовкой (18.10.2026).
     if (el instanceof HTMLElement && el.matches('turbo-frame') && el.closest('dialog')?.matches(':modal')) event.preventDefault();
+    // Открытый ответ на письмо (фрейм `reply*` без src, редактор грузит нажатие «Ответить»): живое обновление окна приходило с
+    // пустым фреймом и стирало редактор — «жму, поле прыгает и всё встаёт на свои места» (30.11.2026, Лиза).
+    if (el.matches('turbo-frame[id^="reply"]') && el.childElementCount && !el.dataset.replySent && !event.detail.newElement?.childElementCount && !event.detail.newElement?.getAttribute('src')) event.preventDefault();
     if (el === document.activeElement && el.matches('input, textarea, select')) event.preventDefault();
     if (el.matches('input, textarea') && el.value !== el.defaultValue) event.preventDefault();
+});
+// Письмо из фрейма ответа ушло — дальше морф снова властен над фреймом (сторож выше его больше не держит).
+addEventListener('turbo:submit-end', (e) => {
+    const frame = e.target.closest?.('turbo-frame[id^="reply"]');
+    if (frame && e.detail.success) frame.dataset.replySent = '1';
 });
 touchPrefetch();
 perf();
