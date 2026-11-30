@@ -21,7 +21,7 @@ use Throwable;
 /**
  * «Сразу в продажу» (13.10.2026, начальник): ТС вендора с `vendors.auto_sale` (АльфаСтрахование Москва и СПб), что
  * почта завела заявкой на приём, уходит в продажу сама, как кнопкой «В продажу» (`PutOnSale`), — когда документы
- * прочитаны (`AutoScan::finished`) и фото доехали (`ImportThreadFiles`). Закупочную черновику ставит правило от оценочной
+ * прочитаны (`AutoScan::finished`), а без оценочной — и фото доехали (`ImportThreadFiles`). Закупочную черновику ставит правило от оценочной
  * (`PutOnSale`, `Pricing::floorFrom`), продажной нет — он встаёт в «Без продажной цены».
  * Не сработало при письме (выкладка убила задачу, оценочная прочлась вторым проходом) — подбирают часы парковки (`sweep`).
  *
@@ -105,7 +105,15 @@ final class AutoSale
         $late = $vehicle->requests()->withoutGlobalScope(City::SCOPE)->where('type', RequestType::Intake)->whereNotNull('letter_id')
             ->where('created_at', '<', now()->subMinutes(self::WAIT))->exists();
 
-        return $late || (! ImportThreadFiles::progressOf($vehicle) && ! AutoScan::busy($vehicle));
+        if ($late) {
+            return true;
+        }
+        // Фото у ТС и черновика общие (`Cars\Car`) и доедут в черновик сами: оценочная прочлась — не ждём их (30.11.2026,
+        // Camry 0890/046/07319/26 четыре минуты качала 81 фото, начальник: «не подгружена»). Оценочной нет — ждём: документ
+        // бывает в облаке вместе с фото.
+        $valued = (int) $vehicle->carRecord()->value > 0;
+
+        return ! AutoScan::busy($vehicle) && ($valued || ! ImportThreadFiles::progressOf($vehicle));
     }
 
     private function candidates()
