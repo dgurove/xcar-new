@@ -30,6 +30,11 @@ final class YooKassa implements Gateway
         return filled(config('xcar.yookassa.shop_id')) && filled(config('xcar.yookassa.secret'));
     }
 
+    public function freshMinutes(): int
+    {
+        return AcquiringPayment::FRESH_MINUTES;
+    }
+
     public function create(PayLink $link, float $amount, string $returnUrl): Checkout
     {
         $invoice = $link->invoice;

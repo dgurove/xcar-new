@@ -7,6 +7,7 @@ use App\Billing\Acquiring\Actions\SettleAcquiring;
 use App\Billing\Acquiring\Actions\SettleRefund;
 use App\Billing\Acquiring\Actions\StartCheckout;
 use App\Billing\Acquiring\Gateway;
+use App\Billing\Acquiring\Gateways;
 use App\Billing\Acquiring\PayLink;
 use App\Notifications\MoneyNotice;
 use App\Park\City;
@@ -23,13 +24,19 @@ use Throwable;
 /**
  * Оплата по ссылке, сторона плательщика (без входа): сумма, за что, кому и «Оплатить» — дальше страница ЮKassa.
  * Строк счёта, вознаграждения и PDF здесь нет: платить может покупатель менеджера.
- * Вернулся с ЮKassa (`?back=1`) — статус сверяется сразу, не дожидаясь уведомления.
+ * Вернулся с ЮKassa (`?back=1`) — статус сверяется сразу, не дожидаясь уведомления. СБП через Сбер (`?sbp=1`) — QR на этой же
+ * странице: на телефоне кнопка открывает приложение банка, страница сама перечитывается и сверяет статус, пока не оплачено.
  */
 class PayController
 {
-    public function show(Request $request, string $code, SettleAcquiring $settle)
+    public function show(Request $request, string $code, SettleAcquiring $settle, Gateways $gateways)
     {
         $link = $this->link($code);
+        $qr = $request->boolean('sbp') ? $this->sberQr($link, $settle) : null;
+        if ($request->boolean('sbp') && ! $qr && $link->isOpen()) {
+            // QR протух или банк отказал — обычный экран: отказ словами, «Оплатить» заведёт новый.
+            return redirect('/pay/'.$code.'?back=1');
+        }
         $pending = $link->isOpen() ? $link->attempts()->whereIn('status', ['pending', 'waiting_for_capture'])->latest('id')->first() : null;
         if ($pending && $request->boolean('back')) {
             try {
@@ -48,10 +55,11 @@ class PayController
             'link' => $link, 'invoice' => $link->invoice, 'self' => $link->invoice->seller->party(),
             'processing' => $request->boolean('back') && $pending?->isPending(), 'failed' => $request->boolean('failed'),
             'declined' => $last?->status === 'canceled' ? $last : null,
+            'qr' => $qr, 'sbp' => (bool) $gateways->sbp($link->invoice),
         ]);
     }
 
-    public function go(Request $request, string $code, StartCheckout $start)
+    public function go(Request $request, string $code, StartCheckout $start, Gateways $gateways)
     {
         $link = $this->link($code);
         // Только почта для чека: имени плательщика нет нигде (18.11.2026).
@@ -59,10 +67,11 @@ class PayController
             'email' => ['nullable', 'email', 'max:120'],
         ], ['email.email' => 'Проверьте почту']);
         try {
-            $url = $start($link, $data['email'] ?? null);
+            $sbp = $request->input('via') === 'sbp' && $gateways->sbp($link->invoice);
+            $url = $start($link, $data['email'] ?? null, $sbp);
             Cache::forget('acquiring:failures');
 
-            return redirect()->away($url);
+            return $sbp ? redirect('/pay/'.$code.'?sbp=1') : redirect()->away($url);
         } catch (ValidationException $e) {
             throw $e;
         } catch (Throwable $e) {
@@ -110,6 +119,45 @@ class PayController
         }
 
         return response()->noContent();
+    }
+
+    /**
+     * Уведомление «Плати QR» Сбера. Как у ЮKassa: из тела — только номер заказа, статус перечитываем своим сертификатом.
+     * Для СБП Сбер уведомлений может и не слать — тогда оплату находит `acquiring:sync` и сама страница `/pay?sbp=1`.
+     */
+    public function sberHook(Request $request, SettleAcquiring $settle)
+    {
+        $id = (string) ($request->input('order_id') ?? $request->input('orderId') ?? '');
+        $attempt = $id === '' ? null : AcquiringPayment::where('provider', 'sber_qr')->where('external_id', $id)->first();
+        if (! $attempt) {
+            return response()->noContent();
+        }
+        try {
+            $settle($attempt);
+        } catch (Throwable $e) {
+            Log::warning('acquiring: уведомление Сбера '.$id.' — '.$e->getMessage());
+
+            return response()->noContent(500);
+        }
+
+        return response()->noContent();
+    }
+
+    /** Живой QR Сбера этой ссылки — сверенный со Сбером на каждом открытии; оплачен или протух — null. */
+    private function sberQr(PayLink $link, SettleAcquiring $settle): ?AcquiringPayment
+    {
+        $attempt = $link->isOpen() ? $link->attempts()->where('provider', 'sber_qr')->latest('id')->first() : null;
+        if (! $attempt?->isPending()) {
+            return null;
+        }
+        try {
+            $attempt = $settle($attempt);
+            $link->refresh();
+        } catch (Throwable $e) {
+            Log::warning('acquiring: QR Сбера на /pay — '.$e->getMessage());
+        }
+
+        return $link->isOpen() && $attempt->isPending() && $attempt->confirmation_url ? $attempt : null;
     }
 
     private function link(string $code): PayLink

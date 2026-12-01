@@ -2,12 +2,15 @@
 
 namespace App\Billing\Acquiring;
 
-/** Провайдер эквайринга: ЮKassa сейчас; свой шлюз Сбера (register.do) встал бы вторым классом. */
+/** Провайдер эквайринга: ЮKassa (карта, SberPay, СБП) и «Плати QR» Сбера (СБП напрямую, `SberQr`); какой у попытки — `Gateways`. */
 interface Gateway
 {
     public function name(): string;
 
     public function configured(): bool;
+
+    /** Сколько живёт страница оплаты (QR), прежде чем «Оплатить» заведёт новую попытку. */
+    public function freshMinutes(): int;
 
     public function create(PayLink $link, float $amount, string $returnUrl): Checkout;
 

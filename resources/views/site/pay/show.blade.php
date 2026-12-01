@@ -4,7 +4,9 @@
      чья это оплата и документы: страница открыта без входа. Кто платит и почту для чека спрашиваем здесь, у самого
      плательщика: ссылка заводится вместе со счётом, и почты может не быть. Известные — уже в полях. Вернулся с ЮKassa
      с отказом — над кнопкой «Оплата не прошла» и почему, кнопка та же. Уйти отсюда на сайт нельзя: знак не ссылка,
-     документы внизу открываются шторкой (плательщик — покупатель менеджера). --}}
+     документы внизу открываются шторкой (плательщик — покупатель менеджера). Счёт ПРАЙМа — две кнопки: «по СБП» (QR Сбера,
+     дешевле) и «Картой или SberPay» (ЮKassa). QR — на этой же странице: на телефоне кнопка в приложение банка, на ПК код;
+     страница перечитывается сама, пока не оплачено (`reload` every). --}}
 @php
     use App\Support\Money; use App\Billing\Acquiring\PayLinkState; use App\Billing\Acquiring\PayMethod;
     $attempt = $link->state === PayLinkState::Paid ? $link->attempts->firstWhere('payment_id', $link->payment_id) : null;
@@ -20,7 +22,17 @@
     };
 @endphp
 <x-pickup.layout title="Оплата" :home="false">
-    @if ($icon)
+    @if ($qr)
+        <div class="box money-hero !p-6" data-controller="reload" data-reload-url-value="/pay/{{ $link->code }}?sbp=1" data-reload-every-value="4000">
+            <span class="text-sm text-ink-muted">{{ $invoice->isDocument() ? 'Счёт '.$invoice->label().' от '.$invoice->issued_at->format('d.m.Y') : 'Оплата подбора' }}</span>
+            <span class="nums mt-2 text-[32px] font-semibold leading-tight">{{ Money::exact($qr->amount) }}</span>
+            <span class="mt-4 hidden w-56 md:block [&_svg]:h-auto [&_svg]:w-full">{!! \App\Support\Qr::svg($qr->confirmation_url) !!}</span>
+            <span class="mt-3 flex items-center gap-1.5 text-sm text-ink-muted"><x-ui.pay-mark name="sbp" class="h-4 w-auto"/>СБП</span>
+        </div>
+        <x-ui.button :href="$qr->confirmation_url" block class="mt-4 md:hidden">Открыть приложение банка</x-ui.button>
+        <span class="mt-4 flex items-center justify-center gap-2 text-sm text-ink-muted"><x-ui.icon name="clock" class="size-4"/>Ждём оплату</span>
+        <a href="/pay/{{ $link->code }}" class="mt-2 text-center text-sm text-ink-muted">Другой способ оплаты</a>
+    @elseif ($icon)
         <div class="money-hero py-6">
             <span class="row-icon row-icon-{{ $tone ?: 'plain' }} mb-3 !size-20"><x-ui.icon :name="$icon" class="size-10"/></span>
             <h1 class="text-2xl">{{ $title }}</h1>
@@ -49,15 +61,22 @@
             @csrf
             {{-- Только почта для чека (18.11.2026, владелец: «плательщика ваще вырезаем… по ссылке просто почта указывается и всё»). --}}
             <x-ui.field name="email" id="pay-email" label="Почта для чека" type="email" :value="old('email', $link->payer_email)" autocomplete="email" required/>
-            <x-ui.button block>{{ $declined ? 'Оплатить ещё раз' : 'Оплатить '.Money::exact($amount) }}</x-ui.button>
+            @if ($sbp)
+                <x-ui.button block name="via" value="sbp">{{ $declined ? 'Оплатить ещё раз по СБП' : 'Оплатить по СБП '.Money::exact($amount) }}</x-ui.button>
+                <x-ui.button variant="secondary" block name="via" value="card">Картой или SberPay</x-ui.button>
+            @else
+                <x-ui.button block>{{ $declined ? 'Оплатить ещё раз' : 'Оплатить '.Money::exact($amount) }}</x-ui.button>
+            @endif
         </form>
         @error('link')<div class="mt-2 text-center text-sm text-danger">{{ $message }}</div>@enderror
         @if ($failed)<div class="mt-2 text-center text-sm text-danger">Оплата сейчас недоступна, попробуйте через несколько минут</div>@endif
-        <div class="pay-methods mt-3">
-            <span><x-ui.pay-mark name="sbp" class="h-4 w-auto"/>СБП</span>
-            <span><x-ui.pay-mark name="sberpay" class="h-4 w-auto"/>SberPay</span>
-            <span><x-ui.pay-mark name="card" class="h-4 w-auto"/>Карта</span>
-        </div>
+        @unless ($sbp)
+            <div class="pay-methods mt-3">
+                <span><x-ui.pay-mark name="sbp" class="h-4 w-auto"/>СБП</span>
+                <span><x-ui.pay-mark name="sberpay" class="h-4 w-auto"/>SberPay</span>
+                <span><x-ui.pay-mark name="card" class="h-4 w-auto"/>Карта</span>
+            </div>
+        @endunless
     @endif
 
     <div class="list mt-6">

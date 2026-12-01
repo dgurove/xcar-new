@@ -84,6 +84,7 @@ Route::get('/P/{code}', [PickupController::class, 'scanned'])->where('code', '[0
 Route::get('/pay/{code}', [PayController::class, 'show'])->where('code', '[2-9a-z]{12}')->middleware('throttle:60,1');
 Route::post('/pay/{code}', [PayController::class, 'go'])->where('code', '[2-9a-z]{12}')->middleware('throttle:10,1');
 Route::post('/hooks/yookassa', [PayController::class, 'hook'])->middleware('throttle:120,1');
+Route::post('/hooks/sber-qr', [PayController::class, 'sberHook'])->middleware('throttle:120,1');
 // Лента чата открыта и гостю с обращением — право решает Chat::allows по cookie.
 Route::get('/chats/{chat}/messages', [ChatController::class, 'messages'])->middleware('throttle:120,1');
 Route::post('/chats/{chat}/messages', [ChatController::class, 'post'])->middleware('throttle:30,1');

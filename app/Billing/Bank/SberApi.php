@@ -139,8 +139,13 @@ final class SberApi
 
     private function http(): PendingRequest
     {
-        $cert = (string) config('xcar.sber.cert');
-        $options = ['verify' => config('xcar.sber.ca') ?: true, 'cert' => config('xcar.sber.cert_password') ? [$cert, config('xcar.sber.cert_password')] : $cert];
+        return self::mtls((string) config('xcar.sber.cert'), config('xcar.sber.cert_password'), config('xcar.sber.ca'));
+    }
+
+    /** Запрос с сертификатом клиента: p12/pfx или pem, корень «Russian Trusted Root CA» файлом (пусто — системный набор). Им же ходит `SberQr`. */
+    public static function mtls(string $cert, ?string $password, ?string $ca): PendingRequest
+    {
+        $options = ['verify' => $ca ?: true, 'cert' => $password ? [$cert, $password] : $cert];
         if (preg_match('/\.(p12|pfx)$/i', $cert)) {
             $options['cert_type'] = 'P12';
         }

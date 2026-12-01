@@ -171,6 +171,39 @@ return [
         'ca' => env('SBER_CA'),                      // корневой «Russian Trusted Root CA»; пусто — системный набор
     ],
 
+    // «Плати QR» Сбера (QR.API v3, 01.12.2026): СБП напрямую на счёт ПРАЙМа под каждый счёт — дешевле СБП через ЮKassa
+    // (`Acquiring\SberQr`). Не выписка СберБизнеса: свои MemberID, ClientID и сертификат приложения api.developer.sber.ru.
+    // tid — ID СБП торговой точки (на наклейке QR). Чек бьёт касса Эвотор (`evotor`).
+    'sber_qr' => [
+        'url' => env('SBER_QR_URL', 'https://mc.api.sberbank.ru:443/prod'),
+        'client_id' => env('SBER_QR_CLIENT_ID'),
+        'client_secret' => env('SBER_QR_CLIENT_SECRET'),
+        'member_id' => env('SBER_QR_MEMBER_ID'),
+        'tid' => env('SBER_QR_TID'),
+        'sbp_member_id' => env('SBER_QR_SBP_MEMBER_ID', '100000000111'), // Сбер в СБП
+        'cert' => env('SBER_QR_CERT'),                // p12 или pem приложения
+        'cert_password' => env('SBER_QR_CERT_PASSWORD'),
+        'ca' => env('SBER_QR_CA', env('SBER_CA')),
+        'ttl' => (int) env('SBER_QR_TTL', 20),        // минут живёт QR до нового «Оплатить»
+        // Комиссия Сбера, %: в статусе заказа её нет, а сверка перечислений (`ReconcilePayout`) ищет сумму «дошло». 0 — платит целиком.
+        'fee' => (float) env('SBER_QR_FEE', 0),
+        // ИНН Сбера: его зачисления по операциям СБП — уже учтённые оплаты по ссылкам (`MatchTransaction::isPayout`).
+        'payout_inn' => env('SBER_QR_PAYOUT_INN', '7707083893'),
+    ],
+
+    // Цифровая касса Эвотор (01.12.2026, оплачена на год): чеки 54-ФЗ по оплатам через Сбер — он их не бьёт (`Receipts\Evotor`).
+    // Логин, пароль и группа касс — из настроек интеграции в личном кабинете Эвотора; sno — система налогообложения ПРАЙМа
+    // (osn | usn_income | usn_income_outcome), без неё касса не подключена.
+    'evotor' => [
+        'url' => env('EVOTOR_URL', 'https://fiscalization.evotor.ru/possystem/v5'), // тест — https://fiscalizationtest.evotor.ru/possystem/v5
+        'login' => env('EVOTOR_LOGIN'),
+        'password' => env('EVOTOR_PASSWORD'),
+        'group' => env('EVOTOR_GROUP'),
+        'sno' => env('EVOTOR_SNO'),
+        'email' => env('EVOTOR_EMAIL'),               // почта отправителя чека; пусто — почта ПРАЙМа
+        'payment_address' => env('EVOTOR_PAYMENT_ADDRESS', 'xcar.ru'),
+    ],
+
     // Выписка СберБизнеса: уведомление «Поступление без счёта» и дайджест владельцу. Выключены, пока связь не настроена.
     'bank' => [
         'notify' => (bool) env('BANK_NOTIFY', false),

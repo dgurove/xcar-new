@@ -3,7 +3,7 @@
 namespace App\Billing;
 
 /**
- * НДС одним местом: НДС внутри суммы и код ставки в чеке ЮKassa; ставка — у продавца (`Seller::vatRate`).
+ * НДС одним местом: НДС внутри суммы и код ставки в чеке ЮKassa и кассы Эвотор; ставка — у продавца (`Seller::vatRate`).
  * НДС всегда внутри итога счёта: «в сумме» — строки уже с НДС, «сверху» — к строкам прибавлен НДС,
  * и в обоих случаях выделяется одинаково — итог × ставка / (100 + ставка).
  */
@@ -32,5 +32,11 @@ final class Vat
     public static function receiptCode(?int $rate): int
     {
         return $rate === null ? 1 : (self::RECEIPT[$rate] ?? 1);
+    }
+
+    /** Ставка в чеке кассы Эвотор (АТОЛ v5, `vat.type`): те же ставки, что у ЮKassa, словом. */
+    public static function kassaType(?int $rate): string
+    {
+        return $rate === null || ! isset(self::RECEIPT[$rate]) ? 'none' : 'vat'.$rate;
     }
 }

@@ -88,7 +88,21 @@ final class MatchTransaction
 
     public static function isPayout(Transaction $tx): bool
     {
-        return $tx->counterparty_inn && $tx->counterparty_inn === config('xcar.yookassa.payout_inn');
+        return self::payoutProvider($tx) !== null;
+    }
+
+    /**
+     * Чьё это перечисление оплат по ссылкам: ЮMoney — ЮKassa; Сбер с СБП или QR в назначении — «Плати QR»
+     * (от Сбера приходит и другое: проценты, возвраты комиссий).
+     */
+    public static function payoutProvider(Transaction $tx): ?string
+    {
+        return match (true) {
+            ! $tx->counterparty_inn => null,
+            $tx->counterparty_inn === config('xcar.yookassa.payout_inn') => 'yookassa',
+            $tx->counterparty_inn === config('xcar.sber_qr.payout_inn') && preg_match('/СБП|QR|быстр\w* платеж/iu', (string) $tx->purpose) => 'sber_qr',
+            default => null,
+        };
     }
 
     /** Счёт, который это поступление закрывает наверняка; сомнение — null, решит человек. */

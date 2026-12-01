@@ -3,7 +3,7 @@
 namespace App\Billing\Bank\Actions;
 
 use App\Billing\Acquiring\AcquiringPayment;
-use App\Billing\Acquiring\Gateway;
+use App\Billing\Acquiring\Gateways;
 use App\Billing\Bank\Transaction;
 use App\Support\Money;
 use Illuminate\Support\Carbon;
@@ -12,7 +12,9 @@ use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * Перечисление НКО «ЮМани» на расчётный счёт — уже учтённые оплаты по ссылкам, счёта оно не закрывает.
+ * Перечисление НКО «ЮМани» (или Сбера по СБП, `MatchTransaction::payoutProvider`) на расчётный счёт — уже учтённые оплаты
+ * по ссылкам этого провайдера, счёта оно не закрывает. Сбер комиссии в статусе не отдаёт: «дошло» по его оплате — сумма за
+ * вычетом `xcar.sber_qr.fee` (`SberQr`).
  * ЮKassa платит следующим рабочим днём за вычетом комиссии, а реестра «что вошло в поручение» по API нет,
  * поэтому сверяем суммой: успешные оплаты без перечисления за неделю до поступления, по времени оплаты,
  * набираются по `income_amount` до ровно суммы поступления. Сошлось — `matched` и оплатам проставлено
@@ -22,7 +24,7 @@ final class ReconcilePayout
 {
     private const DAYS = 7;
 
-    public function __construct(private Gateway $gateway) {}
+    public function __construct(private Gateways $gateways) {}
 
     public function __invoke(Transaction $tx): Transaction
     {
@@ -31,7 +33,7 @@ final class ReconcilePayout
             if ($tx->state === Transaction::MATCHED) {
                 return $tx;
             }
-            $open = $this->open($tx->booked_at);
+            $open = $this->open($tx->booked_at, (string) MatchTransaction::payoutProvider($tx));
             $sum = 0.0;
             foreach ($open as $n => $attempt) {
                 $sum = round($sum + $attempt->income_amount, 2);
@@ -55,15 +57,15 @@ final class ReconcilePayout
     }
 
     /** Успешные оплаты, ещё не нашедшие своего перечисления, — по времени оплаты; комиссию без неё дочитываем у провайдера. */
-    private function open(Carbon $booked): Collection
+    private function open(Carbon $booked, string $provider): Collection
     {
-        return AcquiringPayment::where('status', 'succeeded')->whereNull('payout_tx_id')
+        return AcquiringPayment::where('provider', $provider)->where('status', 'succeeded')->whereNull('payout_tx_id')
             ->where('created_at', '>=', $booked->copy()->subDays(self::DAYS)->startOfDay())->where('created_at', '<', $booked->copy()->startOfDay())
             ->get()
             ->each(function (AcquiringPayment $a) {
                 if ($a->income_amount === null) {
                     try {
-                        $a->update(['income_amount' => $this->gateway->fetch($a->external_id)->income]);
+                        $a->update(['income_amount' => $this->gateways->for($a)->fetch($a->external_id)->income]);
                     } catch (Throwable) {
                         // Провайдер молчит — оплата пойдёт в сверку без комиссии и, скорее всего, не сойдётся: решит человек.
                     }

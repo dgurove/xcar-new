@@ -3,7 +3,7 @@
 namespace App\Billing\Acquiring\Actions;
 
 use App\Billing\Acquiring\AcquiringPayment;
-use App\Billing\Acquiring\Gateway;
+use App\Billing\Acquiring\Gateways;
 use App\Billing\Acquiring\PayLink;
 use App\Billing\InvoiceState;
 use Illuminate\Support\Facades\DB;
@@ -16,15 +16,17 @@ use RuntimeException;
  * Запрос к провайдеру — вне транзакции: медленная ЮKassa не держит замок ссылки и соединение с базой.
  * Повтор с тем же телом в получасовом окне ЮKassa узнаёт по ключу идемпотентности и отдаёт тот же платёж — строку
  * попытки находим по его id (`AcquiringPayment::adopt`). Почту для чека и имя, если их не знали при выставлении,
- * вводит сам плательщик на `/pay` — они пишутся в ссылку до запроса.
+ * вводит сам плательщик на `/pay` — они пишутся в ссылку до запроса. `$sbp` — СБП напрямую через Сбер (`Gateways::sbp`),
+ * у счёта без него — ЮKassa; QR Сбера живёт меньше (`freshMinutes`), и попытка переиспользуется только своего провайдера.
  */
 final class StartCheckout
 {
-    public function __construct(private Gateway $gateway, private CancelPayLink $cancel) {}
+    public function __construct(private Gateways $gateways, private CancelPayLink $cancel) {}
 
-    public function __invoke(PayLink $link, ?string $email = null): string
+    public function __invoke(PayLink $link, ?string $email = null, bool $sbp = false): string
     {
-        [$amount, $reuse] = DB::transaction(function () use ($link, $email) {
+        $gateway = ($sbp ? $this->gateways->sbp($link->invoice) : null) ?? $this->gateways->get('yookassa');
+        [$amount, $reuse] = DB::transaction(function () use ($link, $email, $gateway) {
             $link = PayLink::whereKey($link->id)->lockForUpdate()->with('invoice')->firstOrFail();
             if (! $link->isOpen()) {
                 throw ValidationException::withMessages(['link' => 'Ссылка '.mb_strtolower($link->state->label())]);
@@ -45,8 +47,8 @@ final class StartCheckout
                 throw ValidationException::withMessages(['email' => 'Нужна почта: на неё придёт чек']);
             }
             $link->save();
-            $fresh = $link->attempts()->where('provider', $this->gateway->name())->where('status', 'pending')
-                ->where('amount', $amount)->where('created_at', '>', now()->subMinutes(AcquiringPayment::FRESH_MINUTES))->whereNotNull('confirmation_url')->latest('id')->first();
+            $fresh = $link->attempts()->where('provider', $gateway->name())->where('status', 'pending')
+                ->where('amount', $amount)->where('created_at', '>', now()->subMinutes($gateway->freshMinutes()))->whereNotNull('confirmation_url')->latest('id')->first();
 
             return [$amount, $fresh?->confirmation_url];
         });
@@ -56,10 +58,10 @@ final class StartCheckout
         if ($reuse) {
             return $reuse;
         }
-        $checkout = $this->gateway->create($link->fresh('invoice'), $amount, $link->url().'?back=1');
-        AcquiringPayment::adopt($checkout, $this->gateway->name());
+        $checkout = $gateway->create($link->fresh('invoice'), $amount, $link->url().'?back=1');
+        AcquiringPayment::adopt($checkout, $gateway->name());
         if (! $checkout->url) {
-            throw new RuntimeException('ЮKassa не дала страницу оплаты для '.$checkout->id.' ('.$checkout->status.')');
+            throw new RuntimeException($gateway->name().' не дал страницу оплаты для '.$checkout->id.' ('.$checkout->status.')');
         }
         $link->update(['error' => null, 'error_at' => null]);
 

@@ -4,7 +4,7 @@ namespace App\Billing\Acquiring\Actions;
 
 use App\Billing\Acquiring\AcquiringPayment;
 use App\Billing\Acquiring\Checkout;
-use App\Billing\Acquiring\Gateway;
+use App\Billing\Acquiring\Gateways;
 use App\Billing\Acquiring\PayLinkState;
 use App\Billing\Acquiring\PayMethod;
 use App\Billing\Actions\RecordPayment;
@@ -13,6 +13,7 @@ use App\Billing\Events\PaidOnline;
 use App\Billing\Invoice;
 use App\Billing\InvoiceState;
 use App\Billing\PaymentSource;
+use App\Billing\Receipts\Actions\Fiscalize;
 use App\Billing\Robot;
 use Illuminate\Support\Facades\DB;
 
@@ -23,14 +24,15 @@ use Illuminate\Support\Facades\DB;
  * Счёт закрыли раньше иначе, целиком или частью, — в счёт ложится остаток, остальное — переплата к возврату.
  * Перемены, о которых должен узнать человек, — `OnlinePaymentTrouble`: банк отклонил (бросил оплату — не повод),
  * переплата, чек не пробился. Каждая — один раз: по переходу статуса, а не по самому статусу.
+ * Сбер чеков не бьёт: его успешная оплата — приход кассой Эвотор (`Fiscalize`), один раз — пока статуса чека нет.
  */
 final class SettleAcquiring
 {
-    public function __construct(private Gateway $gateway, private RecordPayment $record, private EnsurePayLink $ensure) {}
+    public function __construct(private Gateways $gateways, private RecordPayment $record, private EnsurePayLink $ensure, private Fiscalize $fiscalize) {}
 
     public function __invoke(AcquiringPayment $attempt, ?Checkout $fresh = null): AcquiringPayment
     {
-        $fresh ??= $this->gateway->fetch($attempt->external_id);
+        $fresh ??= $this->gateways->for($attempt)->fetch($attempt->external_id);
         $paid = null;
         $trouble = [];
         $attempt = DB::transaction(function () use ($attempt, $fresh, &$paid, &$trouble) {
@@ -38,7 +40,7 @@ final class SettleAcquiring
             $was = $attempt->only(['status', 'receipt_status']);
             $attempt->update([
                 'status' => $fresh->status, 'cancel_reason' => $fresh->cancelReason ?? $attempt->cancel_reason, 'income_amount' => $fresh->income,
-                'method' => $fresh->method ?? $attempt->method, 'receipt_status' => $fresh->receipt, 'payload' => $fresh->raw, 'checked_at' => now(),
+                'method' => $fresh->method ?? $attempt->method, 'receipt_status' => $fresh->receipt ?? $attempt->receipt_status, 'payload' => $fresh->raw, 'checked_at' => now(),
             ]);
             if ($was['status'] !== 'canceled' && $fresh->status === 'canceled' && ! in_array($fresh->cancelReason, ['expired_on_confirmation', 'canceled_by_merchant', null], true)) {
                 $trouble[] = 'declined';
@@ -71,6 +73,9 @@ final class SettleAcquiring
 
             return $attempt;
         });
+        if ($attempt->provider === 'sber_qr' && $attempt->succeeded() && $attempt->receipt_status === null) {
+            $this->fiscalize->sell($attempt);
+        }
         if ($paid) {
             PaidOnline::dispatch(...$paid);
             // Заплатили часть (лимит одного платежа) — на остаток сразу следующая ссылка; `KeepPayLink` на оплату

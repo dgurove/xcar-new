@@ -1,13 +1,25 @@
 import { Controller } from '@hotwired/stimulus';
+import * as Turbo from '@hotwired/turbo';
 
 // Фрейм, который перечитывается по живому событию (карточка чата на странице сделки — по `live:chat`): адрес с меткой
 // времени, иначе тот же src Turbo не перезагрузит. key/match — перечитывать только своё: сотрудникам приходят сообщения
-// всех чатов, и карточка чата сделки в CRM ждёт свою машину (`detail.offer`).
+// всех чатов, и карточка чата сделки в CRM ждёт свою машину (`detail.offer`). every — перечитывать сам раз в столько мс:
+// только где события нет и быть не может (QR Сбера на `/pay`: о СБП-оплате Сбер не сообщает, статус спрашивает сервер).
+// Не фрейм — перечитывается вся страница морфом: ушло состояние с контроллером (оплачено) — опрос кончился сам.
 export default class extends Controller {
-    static values = { url: String, key: String, match: String };
+    static values = { url: String, key: String, match: String, every: Number };
+
+    connect() {
+        if (this.everyValue) this.timer = setInterval(() => document.hidden || this.load(), this.everyValue);
+    }
+
+    disconnect() {
+        clearInterval(this.timer);
+    }
 
     load(event) {
         if (this.keyValue && String(event?.detail?.[this.keyValue] ?? '') !== this.matchValue) return;
+        if (this.element.tagName !== 'TURBO-FRAME') return Turbo.visit(this.urlValue, { action: 'replace' });
         this.element.src = this.urlValue + (this.urlValue.includes('?') ? '&' : '?') + 't=' + Date.now();
     }
 }
