@@ -1301,7 +1301,20 @@ class Offer extends Model
     /** CRM: что человеку можно открыть и править. Админу — всё, модератору — предложения его группы не из закупки. */
     public function isEditableBy(User $user): bool
     {
-        return $user->isAdmin() || ($user->isModerator() && self::query()->whereKey($this->id)->inCrm($user)->exists());
+        if ($user->isAdmin()) {
+            return true;
+        }
+        if (! $user->isModerator()) {
+            return false;
+        }
+        // Машина, о которой пишут в почту CRM, — открыта тому, кто эту почту ведёт (01.12.2026, Лиза по 834641: письмо
+        // Совкомбанка в «Почте», «Chery Tiggo 8 ›» — «Такой страницы нет»: черновик завёл Андрей, не её группа). Только доступ
+        // к машине: в списки модератора чужие черновики не встают (`scopeInCrm`); закупочная — по-прежнему никому.
+        return self::query()->whereKey($this->id)->where(fn ($q) => $q->inCrm($user)
+            ->when($user->canCrmMail(), fn ($q) => $q->orWhere(fn ($m) => $m
+                ->whereExists(fn ($e) => $e->from('mail_threads')->whereColumn('mail_threads.offer_id', 'offers.id')
+                    ->join('mail_accounts', 'mail_accounts.id', '=', 'mail_threads.account_id')->where('mail_accounts.scope', \App\Mail\Scope::Offers->value))
+                ->whereDoesntHave('purchaseCar'))))->exists();
     }
 
     /**
