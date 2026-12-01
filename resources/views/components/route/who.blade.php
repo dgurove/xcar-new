@@ -66,6 +66,7 @@
     // «Ждём счёт / 2д 17ч»): значок, что происходит, ниже серым срок; просрочено — красной точкой у значка, не цветом текста;
     // нажимается — открывает письмо. [значок, заголовок, вторая строка (html), просрочено, адрес письма]
     $sinceHtml = fn ($at) => $at ? $timer('since', $at) : null;
+    $askText = $side === 'manager' && $deal ? \App\Workflow\Requirement::where('deal_id', $deal->id)->where('stage_id', $position->stage_id)->whereNull('done_at')->latest('id')->value('title') : null;
     $late = fn () => $position->deadline_at ? '<span class="whitespace-nowrap">просрочено '.$timer('since', $position->deadline_at).'</span>' : null;
     // Что ждём от поставщика — по выходам этапа (`SupplierWait`): письмо ушло или ждём его без нашего письма.
     $what = $side === 'supplier' && ($letter === 'sent' || $letter === null) ? \App\Workflow\SupplierWait::what($position->stage) : null;
@@ -82,7 +83,8 @@
         (bool) $debt => ['wallet', 'Менеджер должен '.$debt->amount(), e($debt->word()), $debt->late(), null],
         (bool) $asked => ['user', 'Ждём ответ менеджера', $sinceHtml($asked->created_at), $overdue, null],
         $merged && $contactDue => ['timer', 'Наш ход', $sinceHtml($since), $overdue, null],
-        $side === 'manager' => ['user', 'Ждём менеджера', $sinceHtml($since), $overdue, null],
+        // Что именно у него просили (01.12.2026, вариант В: «Ждём менеджера» без того, чего ждём, — непонятно): просьба шага словами.
+        $side === 'manager' => ['user', 'Ждём менеджера', trim(($askText ? '«'.e($askText).'», ' : '').$sinceHtml($since), ', '), $overdue, null],
         $side === 'us' => ['timer', 'Наш ход', $position->deadline_at ? ($overdue ? $late() : 'осталось '.$timer('until', $position->deadline_at)) : null, $overdue, null],
         default => ['clock', 'Ждём', $sinceHtml($since), $overdue, null],
     };
@@ -100,12 +102,15 @@
     @if ($contact)
         <x-deal.contact-shown :deal="$deal" as="task" :sub="$sinceHtml($since)" :danger="$overdue" {{ $attributes }}/>
     @elseif (($side || $what) && ($replied || $letter !== 'replied'))
+        {{-- `aside` — маленькая кнопка справа в строке («Напомнить», 01.12.2026). --}}
+        @if (isset($aside) && $aside->hasActualContent())<div class="step-turn">@endif
         <x-route.task-row :icon="$icon" :avatar="$face" :danger="$danger" :emit="$open" :static="! $open" {{ $attributes }}>
             {{ $title }}
             @if ($sub)
                 <x-slot:sub>{!! $sub !!}</x-slot:sub>
             @endif
         </x-route.task-row>
+        @if (isset($aside) && $aside->hasActualContent()){{ $aside }}</div>@endif
     @endif
 @endunless
 @if ($contactSeen)

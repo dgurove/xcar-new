@@ -94,6 +94,8 @@
                                     </form>
                                 @endif
                                 @if ($keeps)<button type="button" class="menu-item" role="menuitem" data-action="file-rename#start"><x-ui.icon name="edit" class="size-5 text-ink-muted"/>Переименовать</button>@endif
+                                {{-- «Удалить» (01.12.2026, `x-ui.paper-delete`): из письма — «Из письма не удаляется», документ парковки — у неё. --}}
+                                @if ($keeps && (! \App\Park\Sale::parkOwned($m) || \App\Media\PaperDelete::refusal($m)))<x-ui.paper-delete :media="$m" :action="$base"/>@endif
                             </x-ui.more>
                             <button type="button" class="btn btn-ghost btn-s px-2 text-accent-text" data-file-rename-target="save" data-action="file-rename#save" aria-label="Сохранить имя" hidden><x-ui.icon name="check" class="size-5"/></button>
                         </span>

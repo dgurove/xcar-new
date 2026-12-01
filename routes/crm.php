@@ -239,6 +239,8 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         Route::post('/work/deals/{deal}/signed', [DealController::class, 'signed']);
         Route::post('/work/deals/{deal}/signed/doc', [DealController::class, 'signedDoc']);
         Route::delete('/work/deals/{deal}/signed/{media}', [DealController::class, 'removeSigned']);
+        // «Не тот файл…» от менеджера (01.12.2026, `RejectManagerFile`): удалить и попросить заново.
+        Route::post('/work/deals/{deal}/files/{media}/reject', [DealController::class, 'rejectFile']);
         Route::get('/work/deals/{deal}/signed-contract.pdf', [DealController::class, 'signedPdf']);
         // Работа со сделкой модератору (17.11.2026, владелец с начальником: «модераторам полный доступ ко всем сделкам — данные
         // покупателей, отправка счёта и договора менеджеру и так далее»; чат с менеджером и гараж; 24.11.2026 — «всё по сделке»):

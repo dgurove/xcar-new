@@ -45,8 +45,20 @@ final class AttachRequirementFiles
 
             return;
         }
+        // Снимок к просьбе «приложите документ» — как прислали, с его именем (01.12.2026, владелец: «он не webp прикреплял, должен
+        // отображаться именно документ, который он прикрепил»): JPEG и PNG — как есть, HEIC — в JPEG (`PhotoIngest::toJpeg`). Прежде
+        // снимок шёл кадром машины (`PhotoIngest`, webp без имени) — в шаге «Менеджер приложил файл, WEBP».
         if ($image) {
-            $this->ingest->fromUpload($requirement, 'files', $file);
+            $title = self::clean(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) ?: 'foto';
+            $path = $file->getRealPath();
+            $jpeg = $this->ingest->isHeic($path) ? $this->ingest->toJpeg($path) : null;
+            $ext = $jpeg ? 'jpg' : (strtolower($file->getClientOriginalExtension()) ?: 'jpg');
+            try {
+                ($jpeg ? $requirement->addMedia($jpeg) : $requirement->addMedia($file))->usingFileName($title.'.'.$ext)->usingName($title)
+                    ->withCustomProperties(['title' => $title, 'sha' => hash_file('sha256', $path)])->toMediaCollection('files');
+            } finally {
+                $jpeg && is_file($jpeg) && @unlink($jpeg);
+            }
 
             return;
         }

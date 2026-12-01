@@ -475,6 +475,8 @@ class VehicleController
     public function destroyMedia(Vehicle $vehicle, Media $media)
     {
         abort_unless($this->owns($vehicle, $media), 404);
+        // Документ из письма не удаляется: письмо подгрузит его снова (01.12.2026, `Media\PaperDelete`).
+        abort_if(\App\Media\PaperDelete::refusal($media) !== null, 403, \App\Media\PaperDelete::FROM_MAIL);
         // У документа стадии нет: его удаление обновляет «Документы», а карточки кадров не трогает — иначе
         // читающая карточка «Фото от страховой» вернулась бы с плиткой камеры.
         $photo = $media->collection_name === 'photos' ? PhotoStage::of($media) : null;

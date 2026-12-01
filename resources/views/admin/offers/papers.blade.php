@@ -3,8 +3,8 @@
      машины — `Offer::managedBy`, `fileViewers`: сделки, в том числе параллельной, и держатель гаража; исполнителю вывоза
      файлы открывает своё правило `Logistics\FileAccess`). Справа «⋯» (`x-ui.more`: на телефоне шторка снизу, на ПК поповер):
      тумблер «Показывать менеджеру» (тем, кто ведёт сделки, `canEditDeals`), «Распознать» (прочитать заново,
-     `OfferPhotoController::scan`), «Переименовать» (поле прямо в строке, `file_rename_controller`), «Удалить» — не у документа
-     парковки: его удаляют на парковке, это её запись о машине. --}}
+     `OfferPhotoController::scan`), «Переименовать» (поле прямо в строке, `file_rename_controller`), «Удалить» (`x-ui.paper-delete`:
+     из письма — «Из письма не удаляется») — не у документа парковки: его удаляют на парковке, это её запись о машине. --}}
 @php
     $canAccess = (bool) auth()->user()?->canEditDeals();
     // Кто видит открытый — именами (владелец: «не „менеджер сделки“, а конкретно имя»); сделки ещё нет — «видит менеджер сделки».
@@ -40,11 +40,7 @@
                         </form>
                     @endif
                     <button type="button" class="menu-item" role="menuitem" data-action="file-rename#start"><x-ui.icon name="edit" class="size-5 text-ink-muted"/>Переименовать</button>
-                    @if ($own)
-                        <form method="post" action="{{ $base }}" data-turbo-confirm="Удалить документ?">@csrf @method('delete')
-                            <button class="menu-item text-danger" role="menuitem"><x-ui.icon name="trash" class="size-5"/>Удалить</button>
-                        </form>
-                    @endif
+                    @if ($own || \App\Media\PaperDelete::refusal($media))<x-ui.paper-delete :media="$media" :action="$base"/>@endif
                 </x-ui.more>
                 <button type="button" class="btn btn-ghost btn-s px-2 text-accent-text" data-file-rename-target="save" data-action="file-rename#save" aria-label="Сохранить имя" hidden><x-ui.icon name="check" class="size-5"/></button>
             </span>

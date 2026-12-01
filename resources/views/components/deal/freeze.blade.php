@@ -1,8 +1,9 @@
 {{-- Заморозка доступа менеджера в текущем шаге «Хода сделки» CRM (01.12.2026, владелец: «голубая кнопка „Заморозить доступ“ в
      каждый шаг, который „Ждём менеджера“, только админам»; макет CRM 1 и 2). Строка «Доступ заморожен» — кто и когда поставил,
      «Снять заморозку» — только поставившему. Долги сделки, что ещё не заморожены (`ManagerDebts::ofDeal`: шаг, подбор, оплата ТС,
-     оригиналы), — кнопкой «Заморозить доступ» и шторкой: что увидит менеджер и сколько ждём; долгов несколько — галками. --}}
-@props(['deal'])
+     оригиналы), — кнопкой «Заморозить доступ» и шторкой: что увидит менеджер и сколько ждём; долгов несколько — галками.
+     `menu` (01.12.2026, шаг из четырёх частей): кнопки нет — шторку открывает пункт «···» шага событием `freeze-{id}:open`. --}}
+@props(['deal', 'menu' => false])
 @php
     $me = auth()->user();
     $manager = $deal->buyer;
@@ -26,8 +27,8 @@
             @endif
         @endforeach
         @if ($debts->isNotEmpty())
-            <div class="contents" data-controller="sheet">
-                <button type="button" class="btn btn-s btn-ice gap-2" data-action="sheet#open"><x-ice.flake class="size-4"/>Заморозить доступ</button>
+            <div class="contents" data-controller="sheet" data-action="{{ $id }}:open@window->sheet#open">
+                @unless ($menu)<button type="button" class="btn btn-s btn-ice gap-2" data-action="sheet#open"><x-ice.flake class="size-4"/>Заморозить доступ</button>@endunless
                 <x-ui.sheet :id="$id" title="Заморозить доступ?">
                     <form method="post" action="/settings/users/{{ $manager->id }}/freeze" class="flex flex-col gap-4 text-left" data-turbo-frame="_top">
                         @csrf

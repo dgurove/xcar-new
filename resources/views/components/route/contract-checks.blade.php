@@ -1,0 +1,59 @@
+{{-- «Что нужно» шага договора (01.12.2026, владелец про шаг «Подписанный договор»: «лютейшее месиво — договор, собственник, „Ждём
+     менеджера“, файл, заморозка в одну кучу»; выбрал вариант В). Вместо `x-deal.contract-step` — пункты с отметками
+     (`x-route.step-check`), в каждом те же куски, что в «Деньгах»:
+     - «Договор купли-продажи» — наш договор (`x-deal.contract-doc`: скачать, «Отправить менеджеру», «Отозвать») или чего не хватает
+       (`x-deal.contract-gaps-sheet`, строки `x-deal.contract-gaps`);
+     - «Подписанный договор» — что прислал менеджер, каждым файлом (`x-route.manager-file`, «Не тот файл…»), «Приложить за менеджера»;
+       прислал, а шаг ещё ждёт — «пришёл, проверьте»;
+     - «Покупатель» и «Собственник» — значением под подписью (`x-deal.contract bare`, `x-deal.owner`). --}}
+@props(['deal', 'waiting' => false])
+@php
+    use App\Offers\DealContract;
+    use App\Offers\Documents\SignedContractPdf;
+    $canEdit = (bool) auth()->user()?->canEditDeals();
+    $files = SignedContractPdf::files($deal);
+    $signed = $files->isNotEmpty();
+    $contract = DealContract::for($deal)->loadMissing(['seller', 'buyer.party']);
+    $ready = $contract->sendable();
+    $word = $deal->hasContract() ? DealContract::word($deal, $contract, false) : null;
+    $mark = fn (?string $tone) => match ($tone) { 'ok' => 'ok', 'bad' => 'need', default => 'wait' };
+    $buyer = $contract->buyer;
+    $buyerReady = (bool) $buyer?->party?->readyAsBuyer();
+    $owner = \App\Offers\Actions\SetDealOwner::allows($deal);
+    $ownerReady = $contract->ownerReady();
+    $base = '/work/deals/'.$deal->id;
+@endphp
+<div {{ $attributes->class('step-checks') }}>
+    @if ($deal->hasContract())
+        <x-route.step-check :mark="$mark($word[1] ?? null)" label="Договор купли-продажи" :state="$word[0] ?? null">
+            <div class="list">
+                @if ($ready)
+                    <x-deal.contract-doc :deal="$deal"/>
+                @elseif ($canEdit && $deal->isActive())
+                    <x-deal.contract-gaps-sheet :deal="$deal"/>
+                @endif
+                @unless ($canEdit && $deal->isActive() && ! $ready)<x-deal.contract-gaps :deal="$deal" :price-row="true"/>@endunless
+            </div>
+        </x-route.step-check>
+    @endif
+    <x-route.step-check :mark="! $signed ? 'wait' : ($waiting ? 'check' : 'ok')" label="Подписанный договор"
+        :state="! $signed ? 'ждём от менеджера' : ($waiting ? 'пришёл, проверьте' : 'приложен '.\App\Support\Ago::day(SignedContractPdf::at($deal)))">
+        @foreach ($files as $f)<x-route.manager-file :media="$f" :deal="$deal"/>@endforeach
+        @if ($files->count() > 1)<a href="{{ $base }}/signed-contract.pdf" target="_blank" class="step-check-link" data-doc="pdf" data-doc-name="Подписанный договор">Открыть одним PDF</a>@endif
+        @if ($canEdit)
+            <x-deal.attach-signed :deal="$deal" :base="$base" button="step-check-link cursor-pointer">
+                <x-slot:trigger>{{ $signed ? 'Приложить ещё за менеджера' : 'Приложить за менеджера' }}</x-slot:trigger>
+            </x-deal.attach-signed>
+        @endif
+    </x-route.step-check>
+    @if ($deal->hasContract())
+        <x-route.step-check :mark="$buyerReady ? 'ok' : 'need'" label="Покупатель" :state="$buyer ? ($buyerReady ? null : ($buyer->party?->gapWord() ?? 'нужны данные')) : 'не выбран'">
+            <x-deal.contract :deal="$deal" bare :doc-row="false" capped/>
+        </x-route.step-check>
+    @endif
+    @if ($owner)
+        <x-route.step-check :mark="$ownerReady ? 'ok' : 'need'">
+            <div class="list"><x-deal.owner :deal="$deal" :editable="$canEdit"/></div>
+        </x-route.step-check>
+    @endif
+</div>

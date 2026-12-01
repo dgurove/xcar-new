@@ -786,6 +786,20 @@ class TransportController
     }
 
     /**
+     * «Удалить» документ машины в задаче (01.12.2026, `Media\PaperDelete`): ведущим и логисту; из письма и документ парковки — нет.
+     */
+    public function destroyFile(Request $request, Transport $transport, Media $media, Publisher $publish)
+    {
+        $this->acts($request, $transport);
+        abort_unless($this->keeps($request, $transport) && FileAccess::belongs($transport, $media) && $media->collection_name === 'papers', 404);
+        abort_if(\App\Park\Sale::parkOwned($media) || \App\Media\PaperDelete::refusal($media) !== null, 403, \App\Media\PaperDelete::FROM_MAIL);
+        $media->delete();
+        $publish->refresh(RefreshLogistics::topics($transport), ["/transports/{$transport->id}"]);
+
+        return back()->with('toast', 'Документ удалён');
+    }
+
+    /**
      * «+ Документ» в карточке задачи (22.10.2026, владелец: документы и фото исполнитель шлёт логисту почтой и мессенджерами,
      * прикрепляет она): документом машины, сразу видным логисту (`FileAccess` — отметка `logist`), исполнителю — глазом.
      */

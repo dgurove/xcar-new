@@ -1,0 +1,33 @@
+{{-- Файл, что прислал менеджер, — под пунктом шага (`x-route.step-check`, 01.12.2026, владелец: «должен отображаться именно документ,
+     который он прикрепил»; «у файлов иконки — квадраты со скруглёнными углами»): `x-ui.file` — значок типа, имя как прислали
+     (`DocName`), под ним кто и когда. «⋯» — «Не тот файл…»: шторка с причиной, «Удалить и попросить заново» (`RejectManagerFile`). --}}
+@props(['media', 'deal'])
+@php
+    $name = \App\Media\DocName::of($media);
+    $ext = strtolower(pathinfo((string) $media->file_name, PATHINFO_EXTENSION));
+    $by = $media->model instanceof \App\Workflow\Requirement ? $deal->buyer?->name : null;
+    $sub = trim(($by ? $by.', ' : '').\App\Support\Ago::at($media->created_at, true, words: false), ', ');
+    $id = 'reject-file-'.$media->id;
+    $can = auth()->user()?->canEditDeals() && $deal->isActive();
+    $askWhat = $media->collection_name === 'signed_contract' || ($media->model instanceof \App\Workflow\Requirement && $media->model->stage?->aboutContract()) ? 'Это не договор' : 'Это не тот документ';
+@endphp
+<x-ui.file :name="$name.($ext && ! str_ends_with(mb_strtolower($name), '.'.$ext) ? '.'.$ext : '')" :href="'/files/'.$media->id" :mime="$media->mime_type" :bytes="$media->size" :size="$sub">
+    @if ($can)
+        <x-ui.more :id="'file-more-'.$media->id" label="Действия с файлом" class="more-pill--bare">
+            <button type="button" class="menu-item w-full text-danger" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $id }}:open"><x-ui.icon name="x" class="size-5"/>Не тот файл…</button>
+        </x-ui.more>
+    @endif
+</x-ui.file>
+@if ($can)
+    <div class="contents" data-controller="sheet" data-action="{{ $id }}:open@window->sheet#open">
+        <x-ui.sheet :id="$id" title="Не тот файл">
+            <form method="post" action="/work/deals/{{ $deal->id }}/files/{{ $media->id }}/reject" class="flex flex-col gap-4">
+                @csrf
+                <x-ui.file :name="$name" :mime="$media->mime_type" :bytes="$media->size" :size="$sub"/>
+                <div class="fields"><x-ui.field name="reason" :id="$id.'-reason'" label="Что не так" :value="$askWhat" required/></div>
+                <p class="text-sm text-ink-muted">Файл удалится, шаг снова будет ждать его от менеджера. Ему в чат уйдёт причина и просьба приложить ещё раз</p>
+                <div class="sheet-foot"><button type="submit" class="btn btn-danger btn-block">Удалить и попросить заново</button></div>
+            </form>
+        </x-ui.sheet>
+    </div>
+@endif

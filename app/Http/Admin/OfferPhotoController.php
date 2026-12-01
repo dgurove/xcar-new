@@ -182,6 +182,8 @@ class OfferPhotoController
         $this->own($offer, $media);
         // Кадр парковки — её запись о машине: из продажи он уходит глазом, а не корзиной.
         abort_if(Sale::parkOwned($media), 403);
+        // Документ из письма не удаляется: письмо подгрузит его снова (01.12.2026, `Media\PaperDelete`).
+        abort_if(\App\Media\PaperDelete::refusal($media) !== null, 403, \App\Media\PaperDelete::FROM_MAIL);
         $media->delete();
 
         return $this->gallery($offer->refresh());

@@ -667,6 +667,16 @@ class DealController
             'Content-Disposition' => 'inline; filename*=UTF-8\'\''.rawurlencode(SignedContractPdf::fileName($deal))]);
     }
 
+    /** «Не тот файл…» (01.12.2026): файл менеджера удалить, сделку вернуть ждать его, менеджеру в чат причину. */
+    public function rejectFile(Request $request, Deal $deal, Media $media, \App\Workflow\Actions\RejectManagerFile $reject)
+    {
+        abort_unless($request->user()->canEditDeals(), 403);
+        $reason = trim((string) $request->validate(['reason' => ['required', 'string', 'max:300']], ['reason.required' => 'Что не так с файлом'])['reason']);
+        $reject($deal, $media, rtrim($reason, '.'), $request->user());
+
+        return back()->with('toast', 'Файл удалён, менеджера попросили заново');
+    }
+
     public function removeSigned(Request $request, Deal $deal, Media $media)
     {
         abort_unless(AttachSignedContract::allows($deal), 404);

@@ -238,6 +238,17 @@
                             default => null,
                         };
                         $req = ! $wantsInvoice && $stage->awaitsManager($deal) ? $requirements->first(fn ($r) => ! $r->done_at && $r->stage_id === $stage->id) : null;
+                        // Шаг из четырёх частей (01.12.2026, владелец: «лютейшее месиво»; вариант В): редкое — в «···» шага. Заморозка доступа
+                        // (`x-deal.freeze`) и «Что видит менеджер» (`x-deal.manager-view`) — пунктами меню, а не кнопкой и строкой в шаге.
+                        $saleDeal = $deal && $position->track === \App\Workflow\Track::Sale;
+                        $freezeDebts = $saleDeal && auth()->user()?->isAdmin() && $deal->buyer && ! $deal->buyer->isStaff() && ! $deal->buyer->isAdmin()
+                            ? \App\Offers\Debts\ManagerDebts::ofDeal($deal->loadMissing(\App\Offers\Debts\ManagerDebts::WITH))
+                                ->reject(fn ($d) => \App\Offers\Debts\Freezes::ofDeal($deal->id)->contains(fn ($f) => $f->key === $d->key))->values()
+                            : collect();
+                        $viewLive = $saleDeal && $deal->buyer_id && auth()->user()?->canEditDeals();
+                        $viewNews = $viewLive && ! $deal->isGarage() && \App\Offers\ContactDue::due($deal);
+                        $viewSummary = $viewLive && ! $viewNews ? \App\Offers\ManagerView::summary($deal) : null;
+                        $viewMenu = $viewLive && ! $viewNews;
                         // Данные покупателя для счёта поставщика (03.11.2026): их вносит и админ — «Заполнить» ведёт к карточке.
                         $buyerData = $req?->asks === \App\Workflow\Asks::Buyer;
                     @endphp
@@ -248,7 +259,7 @@
                             @if ($many && $blockName($block) !== $stage->name)<span class="step-kicker">{{ $blockName($block) }}</span>@endif
                             <span class="step-title block">{{ $stage->name }}</span>
                         </span>
-                        @if ($breaks->isNotEmpty() || $undo || $extend || $forManager->isNotEmpty() || in_array($position->letterStatus(), ['unsent', 'failed', 'bounced'], true))
+                        @if ($breaks->isNotEmpty() || $undo || $extend || $forManager->isNotEmpty() || $freezeDebts->isNotEmpty() || $viewMenu || in_array($position->letterStatus(), ['unsent', 'failed', 'bounced'], true))
                             {{-- «⋯» шага — общей пилюлей со шторкой действий (`x-ui.more`, 12.11.2026). --}}
                             @php $stepGroup = $undo || $extend || in_array($position->letterStatus(), ['unsent', 'failed', 'bounced'], true); @endphp
                             <x-ui.more :id="$menu" class="ml-auto mt-0.5 shrink-0">
@@ -279,6 +290,16 @@
                                         </form>
                                     @endforeach
                                     @if ($forManager->isNotEmpty())</div>@endif
+                                    @if ($viewMenu)
+                                        <div class="menu-group">
+                                            <button type="button" class="menu-item w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="manager-view-{{ $deal->id }}:open"><x-ui.icon :name="$viewSummary !== '' ? 'eye' : 'eye-off'" class="size-5 text-ink-muted"/><span class="min-w-0 flex-1 text-left">Что видит менеджер</span><span class="truncate text-sm text-ink-muted">{{ $viewSummary !== '' ? $viewSummary : 'ничего' }}</span></button>
+                                        </div>
+                                    @endif
+                                    @if ($freezeDebts->isNotEmpty())
+                                        <div class="menu-group">
+                                            <button type="button" class="menu-item w-full text-ice-deep" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="freeze-{{ $deal->id }}:open"><x-ice.flake class="size-5"/>Заморозить доступ…</button>
+                                        </div>
+                                    @endif
                                     @if ($breaks->isNotEmpty())<div class="menu-group">@endif
                                     @foreach ($breaks as $exit)
                                         <form method="post" action="/offers/{{ $n }}/exit/{{ $exit->id }}" class="contents" data-turbo-confirm="{{ $exit->confirm ?: $exit->label.'?' }}">@csrf<button class="menu-item w-full text-danger" role="menuitem">{{ $label($exit) }}</button></form>
@@ -344,27 +365,27 @@
                     @endif
                     {{-- Шаг подписанного договора (27.11.2026, владелец: «там должен сам договор отображаться и кнопки: скорректировать,
                          отправить, покупатель, если не заполнен»): блок «Договор» из «Денег» — тем же куском. --}}
-                    @if ($contractStep && auth()->user()?->canEditDeals())
-                        <x-deal.contract-step :deal="$deal" class="mt-3"/>
-                    @endif
                     {{-- Оригиналы документов (26.11.2026, `x-deal.originals`): где каждый и трек СДЭК; всё на месте — шаг проходит сам. --}}
                     @if ($deal && $position->track === \App\Workflow\Track::Sale && auth()->user()?->canEditDeals() && \App\Offers\Originals::applies($stage) && $deal->isActive())
                         <x-deal.originals :deal="$deal" class="mt-3"/>
                     @endif
+                    @php
+                        // «Напомнить» — маленькой кнопкой справа в строке «чей ход» (01.12.2026, вариант В), а не кнопкой во всю ширину.
+                        $noBuyer = $deal && auth()->user()?->canEditDeals() && \App\Offers\DealTabs::awaitsBuyer($deal, $position);
+                        $awaitsSigned = $deal && auth()->user()?->canEditDeals() && \App\Offers\DealTabs::awaitsSigned($deal, $position);
+                        $nudgeUrl = match (true) { $noBuyer => '/offers/'.$n.'/ask-buyer', $awaitsSigned => '/work/deals/'.$deal->id.'/signed/nudge', default => null };
+                        $nudgedAt = $noBuyer ? $deal->buyer_asked_at : null;
+                        // Файлы менеджера к просьбе шага — пунктом «что нужно» (не договор и не оплата: у них свои пункты).
+                        $askFiles = $reqFiles->isNotEmpty() && ! $contractStep && ! $stage->isPayStep() && ! $stage->aboutContract();
+                    @endphp
                     <x-route.who :position="$position" :offer="$offer" :deal="$deal" :named="! $compact" :replied="! $letterWaits"
                         :merged="$deal?->isActive() && $deal->buyer_id && $position->track === \App\Workflow\Track::Sale && auth()->user()?->canEditDeals()">
+                        @if ($nudgeUrl)
+                            <x-slot:aside>
+                                <form method="post" action="{{ $nudgeUrl }}" title="{{ $nudgedAt ? 'Напомнили '.\App\Support\Ago::at($nudgedAt, time: true) : 'Напомнить менеджеру в чат' }}">@csrf<button class="step-turn-chip">Напомнить</button></form>
+                            </x-slot:aside>
+                        @endif
                         <x-slot:acts>
-                            @if ($reqFiles->isNotEmpty())
-                                {{-- Строкой дела, как остальное в шаге (16.11.2026): имя файла с телефона — набор цифр, важно, что он есть. --}}
-                                <div class="w-full">
-                                    @foreach ($reqFiles as $f)
-                                        <x-route.task-row icon="file" :href="'/files/'.$f->id" target="_blank" class="!mt-0">
-                                            Менеджер приложил файл
-                                            <x-slot:sub>{{ mb_strtoupper(pathinfo($f->file_name, PATHINFO_EXTENSION)) }}, {{ \App\Support\FileSize::short($f->size) }}</x-slot:sub>
-                                        </x-route.task-row>
-                                    @endforeach
-                                </div>
-                            @endif
                             {{-- Наше дело вкладки, не этого шага (30.11.2026, владелец: из «Проверить реквизиты» открыли — а в окне вывоз, «куда
                                  нажимать»): одной кнопкой здесь, без своей плашки. Пока — «Проверить реквизиты» и «Заполнить из файлов». --}}
                             @php
@@ -380,24 +401,12 @@
                                 {{-- Письмо с реквизитами шаг «Письмо с реквизитами» проверяет сам (ниже). --}}
                                 <x-deal.buyer-check :deal="$deal" :then="str_starts_with($tabFrom, 'contract:') ? 'contract' : 'bills'" lead class="step-main order-first"/>
                             @endif
-                            @php $noBuyer = $deal && auth()->user()?->canEditDeals() && \App\Offers\DealTabs::awaitsBuyer($deal, $position); @endphp
                             @if (($buyerData || $noBuyer) && auth()->user()?->canEditDeals())
                                 <a href="/offers/{{ $offer->number }}?buyer=1#invoice-buyer" class="btn btn-s btn-quiet" data-turbo-frame="_top">Заполнить реквизиты за менеджера</a>
                             @endif
-                            {{-- Нет покупателя или его данных на оплате (26.11.2026, «Спросить менеджера»): напомнить в чат. --}}
-                            @if ($noBuyer)
-                                <form method="post" action="/offers/{{ $n }}/ask-buyer" class="contents">@csrf<button class="btn btn-s btn-quiet gap-2"><x-ui.icon name="bell" class="size-4"/>Напомнить менеджеру</button></form>
-                                @if ($deal->buyer_asked_at)<p class="w-full text-sm text-ink-muted">Напомнили {{ \App\Support\Ago::at($deal->buyer_asked_at, time: true) }}</p>@endif
-                            @endif
-                            {{-- Ждём от менеджера подписанный договор (26.11.2026, вкладка «Ждём договор»): приложить за него или напомнить в чат. --}}
-                            @if ($deal && auth()->user()?->canEditDeals() && \App\Offers\DealTabs::awaitsSigned($deal, $position))
-                                {{-- Договор в шаге (`x-deal.contract-step`) — там «Приложить подписанный», второй кнопкой не повторяем. --}}
-                                @unless ($contractStep)<x-deal.attach-signed :deal="$deal" :base="'/work/deals/'.$deal->id" label="Приложить договор за менеджера"/>@endunless
-                                <form method="post" action="/work/deals/{{ $deal->id }}/signed/nudge" class="contents">@csrf<button class="btn btn-s btn-quiet gap-2"><x-ui.icon name="bell" class="size-4"/>Напомнить менеджеру</button></form>
-                            @endif
-                            @if ($proofFor)
-                                {{-- В окне короче (30.11.2026): полная подпись вылезала за край узкой колонки. --}}
-                                <div><x-deal.payment-proof-sheet :id="'payment-proof-'.$position->id" :deal="$deal" :requirement="$req" :label="$reqFiles->isEmpty() ? ($compact ? 'Документ об оплате за менеджера' : 'Приложить документ об оплате за менеджера') : 'Приложить ещё за менеджера'"/></div>
+                            {{-- Ждём от менеджера подписанный договор не на шаге договора (там — пункт списка): приложить за него. Напомнить — в строке хода. --}}
+                            @if ($awaitsSigned && ! $contractStep)
+                                <x-deal.attach-signed :deal="$deal" :base="'/work/deals/'.$deal->id" label="Приложить договор за менеджера"/>
                             @endif
                             @if ($takeFor)
                                 <form method="post" action="/offers/{{ $n }}/exit/{{ $takeFor->id }}">
@@ -408,10 +417,23 @@
                             @foreach ($forKeys as $exit)
                                 <form method="post" action="/offers/{{ $n }}/exit/{{ $exit->id }}">@csrf<input type="hidden" name="for" value="manager"><x-ui.button size="sm" variant="secondary">За менеджера: {{ $exit->label }}</x-ui.button></form>
                             @endforeach
-                            {{-- Заморозка доступа менеджера (01.12.2026, `Offers\Debts`): только админам, в текущем шаге сделки. --}}
-                            @if ($deal && $position->track === \App\Workflow\Track::Sale && auth()->user()?->isAdmin())<x-deal.freeze :deal="$deal"/>@endif
                         </x-slot:acts>
                     </x-route.who>
+                    {{-- Заморозка доступа (01.12.2026, `Offers\Debts`): заморожен — строкой под ходом, заморозить — пунктом «···» (шторка здесь). --}}
+                    @if ($saleDeal && auth()->user()?->isAdmin())<x-deal.freeze :deal="$deal" menu/>@endif
+                    @if ($viewMenu)<x-deal.manager-view :deal="$deal"/>@endif
+                    {{-- Шаг договора — «что нужно» списком (01.12.2026, `x-route.contract-checks`): наш договор, подписанный, покупатель, собственник. --}}
+                    @if ($contractStep && auth()->user()?->canEditDeals())
+                        <x-route.contract-checks :deal="$deal" :waiting="$position->waitsFor() === WaitsFor::Manager"/>
+                    @endif
+                    {{-- Файлы к просьбе шага, что не договор и не оплата, — пунктом «что нужно» (01.12.2026). --}}
+                    @if ($askFiles)
+                        <div class="step-checks">
+                            <x-route.step-check mark="check" :label="$req->title ?: 'Документ от менеджера'" state="пришёл, проверьте">
+                                @foreach ($reqFiles as $f)<x-route.manager-file :media="$f" :deal="$deal"/>@endforeach
+                            </x-route.step-check>
+                        </div>
+                    @endif
                     {{-- Письмо поставщику, что уйдёт само по «Беру в работу» (27.11.2026, `Offers\PlannedLetters`). --}}
                     @if ($deal?->isActive() && $stage->asksConsent() && $position->track === \App\Workflow\Track::Sale && auth()->user()?->canEditDeals() && ! $extra)
                         <x-deal.planned-letter :deal="$deal" :offer="$offer" :stage="$stage"/>
@@ -458,40 +480,60 @@
                             @endforeach
                         </x-ui.info>
                     @endif
-                    {{-- Счёт поставщика на шаге оплаты (16.11.2026, владелец: «непонятно, показан ли ему счёт, пишет, что я должен ему что-то
-                         показывать»): показан — строкой «Счёт поставщика показан менеджеру» со временем, и общей кнопки «Показать менеджеру»
-                         тогда нет (она — в «···» разбора писем); не показан — красная строка ниже. Время — `shown_at` у файла
-                         (`SupplierInvoice::mark`), у прежних — последний показ по сделке. --}}
+                    {{-- Оплата — «что нужно» списком (01.12.2026, вариант В): счёт поставщика (видит ли менеджер), наш счёт и договор менеджеру,
+                         документ об оплате — каждым пунктом с отметкой; файлы — как прислали, с «Не тот файл…». Прежде — строками дел вперемешку,
+                         и «Менеджер ничего не видит» мелкой строкой (владелец: «почему он 50 дней не платит»). --}}
                     @php
-                        $billShown = $deal && \App\Offers\SupplierInvoice::onPay($deal, $stage) && auth()->user()?->canEditDeals() ? \App\Offers\SupplierInvoice::shown($offer)->first() : null;
+                        $canDeals = (bool) auth()->user()?->canEditDeals();
+                        $billOn = $deal && \App\Offers\SupplierInvoice::onPay($deal, $stage) && $canDeals;
+                        $billShown = $billOn ? \App\Offers\SupplierInvoice::shown($offer)->first() : null;
                         $billShownAt = $billShown ? (($at = $billShown->getCustomProperty('shown_at')) ? \Illuminate\Support\Carbon::parse($at) : (\App\Offers\Disclosures::shown($deal)->first()?->created_at ?? $billShown->updated_at)) : null;
+                        $billNeeded = $billOn && ! $billShown;
+                        $ourDocs = $deal && $stage->isPayStep() && $deal->buyer_id && $canDeals;
+                        $ourBills = $ourDocs ? $invoices->filter(fn ($i) => $i->direction === 'issued')->values() : collect();
+                        $ourContract = $ourDocs && $deal->hasContract() && \App\Offers\DealContract::for($deal)->sendable() ? \App\Offers\DealContract::for($deal) : null;
+                        $proofFiles = $deal && $canDeals ? \App\Offers\Documents\PaymentProofPdf::files($deal) : collect();
+                        $proofHere = $deal && ! $stage->isSupplierDocs() && ($stage->isPayStep() || ($stage->waits_for === WaitsFor::Supplier && $stage->template_id && $position->letterStatus() !== 'sent'));
+                        $proofItem = $proofFor || ($proofFiles->isNotEmpty() && $proofHere);
+                        $proofMark = $proofFiles->isEmpty() ? 'wait' : ($stage->isPayStep() && $position->waitsFor() === WaitsFor::Manager ? 'check' : 'ok');
                     @endphp
-                    @if ($billShown)
-                        <x-route.task-row icon="check" static>
-                            Счёт поставщика показан менеджеру
-                            <x-slot:sub>{!! \App\Support\Ago::html($billShownAt, true, words: false) !!}</x-slot:sub>
-                        </x-route.task-row>
-                    @endif
-                    {{-- Письмо поставщика ждёт разбора — строкой в шаге, а не лаймовой плашкой над путём (10.11.2026). --}}
-                    @if ($deal && $position->track === \App\Workflow\Track::Sale && auth()->user()?->canEditDeals())<x-deal.reply-review :deal="$deal" line :manual="false"/>@endif
-                    {{-- Менеджер платит поставщику по его счёту, а счёта не видит (10.11.2026, 0790/046/11079/26) — красной строкой, а главная
-                         кнопка шага — «Показать счёт» (20.11.2026, владелец: «тут должна быть кнопка „Показать счёт“»). --}}
-                    @php $billNeeded = $deal && \App\Offers\SupplierInvoice::onPay($deal, $stage) && auth()->user()?->canEditDeals() && \App\Offers\SupplierInvoice::shown($offer)->isEmpty(); @endphp
-                    @if ($billNeeded)
-                        <div class="contents" data-controller="sheet" data-action="invoice-pay-{{ $position->id }}:open@window->sheet#open">
-                            <x-route.task-row icon="file" urgent aria-controls="invoice-pay-{{ $position->id }}">Менеджер не видит счёт поставщика</x-route.task-row>
-                            <x-deal.supplier-invoice-sheet :id="'invoice-pay-'.$position->id" :deal="$deal"/>
+                    {{-- «Что видит менеджер» — пунктом «···»; строкой в шаге — только когда нужен контакт для получения (`ContactDue`). --}}
+                    @if ($viewNews)<x-deal.reply-review :deal="$deal" line :manual="false"/>@endif
+                    @if ($billOn || $ourBills->isNotEmpty() || $ourContract || $proofItem)
+                        <div class="step-checks">
+                            @if ($billShown)
+                                <x-route.step-check mark="ok" label="Счёт поставщика" :state="'у менеджера с '.\App\Support\Ago::day($billShownAt)">
+                                    <x-ui.file :name="\App\Media\DocName::of($billShown)" :href="'/files/'.$billShown->id" :mime="$billShown->mime_type" :bytes="$billShown->size"/>
+                                </x-route.step-check>
+                            @elseif ($billNeeded)
+                                <div class="contents" data-controller="sheet" data-action="invoice-pay-{{ $position->id }}:open@window->sheet#open">
+                                    <x-route.step-check mark="need" label="Счёт поставщика" state="менеджер не видит">
+                                        <button type="button" class="step-check-link" data-action="sheet#open">Показать менеджеру…</button>
+                                    </x-route.step-check>
+                                    <x-deal.supplier-invoice-sheet :id="'invoice-pay-'.$position->id" :deal="$deal"/>
+                                </div>
+                            @endif
+                            @foreach ($ourBills as $i)
+                                <x-route.step-check :mark="$i->isShownToManager() ? 'ok' : 'need'" :label="'Счёт '.$i->label()"><x-deal.send-task :deal="$deal" :invoice="$i"/></x-route.step-check>
+                            @endforeach
+                            @if ($ourContract)
+                                <x-route.step-check :mark="$ourContract->shownToManager() ? 'ok' : 'need'" label="Договор купли-продажи"><x-deal.send-task :deal="$deal"/></x-route.step-check>
+                            @endif
+                            @if ($proofItem)
+                                <x-route.step-check :mark="$proofMark" label="Документ об оплате" :state="$proofFiles->isEmpty() ? 'ждём от менеджера' : ($proofMark === 'check' ? 'пришёл, проверьте' : null)">
+                                    @foreach ($proofFiles as $f)<x-route.manager-file :media="$f" :deal="$deal"/>@endforeach
+                                    @if ($proofFiles->isNotEmpty())<a href="/work/deals/{{ $deal->id }}/payment-proof.pdf" target="_blank" class="step-check-link" data-doc="pdf" data-doc-name="Документ об оплате">PDF для страховой</a>@endif
+                                    @if ($proofFor)<x-deal.payment-proof-sheet :id="'payment-proof-'.$position->id" :deal="$deal" :requirement="$req" :label="$proofFiles->isEmpty() ? 'Приложить за менеджера' : 'Приложить ещё за менеджера'" button="step-check-link cursor-pointer"/>@endif
+                                    {{-- Платёжка на самом деле — чек нашего счёта (16.11.2026, «Это за другое»): пока письмо страховой не ушло. --}}
+                                    @if ($proofFiles->isNotEmpty() && ! $stage->isPayStep() && ($primeBill = \App\Billing\Actions\SwapPaymentProof::invoiceTarget($deal)))
+                                        @php $primeName = $primeBill->seller->config()['name'] ?? 'по счёту'; @endphp
+                                        <form method="post" action="/work/deals/{{ $deal->id }}/payment-proof/to-invoice" data-turbo-confirm="Это чек оплаты {{ $primeName }}? Он ляжет сообщением об оплате счёта {{ $primeBill->label() }}, шаг вернётся на «Оплату» и снова будет ждать чек поставщику" data-turbo-confirm-label="Перенести">
+                                            @csrf<button class="step-check-link">Это оплата {{ $primeName }}</button>
+                                        </form>
+                                    @endif
+                                </x-route.step-check>
+                            @endif
                         </div>
-                    @endif
-                    {{-- Наш счёт и договор на шаге оплаты (16.11.2026, владелец: «чтобы не удивлялись, почему не платят по счёту»): не
-                         отправлены менеджеру — рыжей строкой со шторкой «Отправить менеджеру», отправлены — строкой с галкой. --}}
-                    @if ($deal && $stage->isPayStep() && $deal->buyer_id && auth()->user()?->canEditDeals())
-                        @foreach ($invoices->filter(fn ($i) => $i->direction === 'issued') as $i)
-                            <x-deal.send-task :deal="$deal" :invoice="$i"/>
-                        @endforeach
-                        @if ($deal->hasContract() && \App\Offers\DealContract::for($deal)->sendable())
-                            <x-deal.send-task :deal="$deal"/>
-                        @endif
                     @endif
                     {{-- Оплата поставщику по договору комиссии (14.11.2026): назначенная им сумма не та, что мы переведём, — строкой дела,
                          к блоку «… по договору комиссии» в «Деньгах» (там обе суммы, назначение и реквизиты). --}}
@@ -504,22 +546,6 @@
                     {{-- Письмо о вывозе, а блок получения ещё не пройден (текущий или впереди) — делом текущего шага (24.11.2026). --}}
                     @if ($pickupLetter && ! $letterInBlock)
                         <x-route.pickup-letter :offer="$offer" :due="$pickupLetter"/>
-                    @endif
-                    {{-- Документ об оплате (10.11.2026): на шаге оплаты админ прикладывает за менеджера (чек прислал в чат), дальше — одним
-                         PDF для страховой (`PaymentProofPdf`), пока письмо об оплате не ушло. --}}
-                    @php $payProof = $deal && auth()->user()?->canEditDeals() ? \App\Offers\Documents\PaymentProofPdf::files($deal)->isNotEmpty() : false; @endphp
-                    @if ($payProof && ! $stage->isSupplierDocs() && ($stage->isPayStep() || ($stage->waits_for === WaitsFor::Supplier && $stage->template_id && $position->letterStatus() !== 'sent')))
-                        <x-route.task-row icon="file" :href="'/work/deals/'.$deal->id.'/payment-proof.pdf'" target="_blank">
-                            Документ об оплате
-                            <x-slot:sub>PDF для страховой</x-slot:sub>
-                        </x-route.task-row>
-                        {{-- Платёжка на самом деле — чек нашего счёта (16.11.2026, «Это за другое»): пока письмо страховой не ушло. --}}
-                        @if (! $stage->isPayStep() && ($primeBill = \App\Billing\Actions\SwapPaymentProof::invoiceTarget($deal)))
-                            @php $primeName = $primeBill->seller->config()['name'] ?? 'по счёту'; @endphp
-                            <form method="post" action="/work/deals/{{ $deal->id }}/payment-proof/to-invoice" class="mt-2" data-turbo-confirm="Это чек оплаты {{ $primeName }}? Он ляжет сообщением об оплате счёта {{ $primeBill->label() }}, шаг вернётся на «Оплату» и снова будет ждать чек поставщику" data-turbo-confirm-label="Перенести">
-                                @csrf<x-ui.button size="sm" variant="secondary">Это оплата {{ $primeName }}</x-ui.button>
-                            </form>
-                        @endif
                     @endif
                     @if ($position->fields())
                         <div class="mt-2 text-sm">@foreach ($position->fields() as $k => $v)<div><span class="text-ink-muted">{{ $k === 'contacts' ? 'Контакты' : (collect($stage->staff_fields)->firstWhere('key', $k)['label'] ?? $k) }}:</span> {{ is_array($v) ? collect($v)->map(fn ($c) => is_array($c) ? trim(($c['name'] ?? '').' '.($c['phone'] ?? '')) : (string) $c)->implode('; ') : $v }}</div>@endforeach</div>
