@@ -1,16 +1,24 @@
-{{-- Пункт «что нужно на шаге» текущего шага пути (01.12.2026, владелец выбрал вариант В: «документы шага списком с отметками»; до того
-     в шаге подряд шли договор, собственник, «Ждём менеджера», файлы, заморозка — «лютейшее месиво, без структуры»). Отметка слева:
-     `ok` — готово (лаймовая галка), `wait` — ждём (пустой круг), `check` — пришло, проверьте (лаймовый круг с «?»), `need` — нужно от
-     нас (красный круг с «!»). Над телом — название пункта и справа его состояние словом, тело — файлы и строки (`x-ui.file`,
-     строки «Продажи» подписью над значением, кнопки); без `label` — подпись даёт сама строка (покупатель, собственник). Обёртка списка — `.step-checks`. --}}
-@props(['mark' => 'wait', 'label' => null, 'state' => null])
+{{-- Секция текущего шага пути (01.12.2026, владелец выбрал макет «шаг одним языком»: «надо нормальный красивый дизайн всего
+     наполнения шага, в том числе „Ждём менеджера“ и „Что показываем“ — всё должно органично красиво выглядеть»). Всё внутри шага —
+     этой одной деталью: чей ход (`x-route.who`), письмо поставщика, документы, покупатель, собственник, оплата.
+     Подзаголовок 13 серым, сразу за ним маленький значок (`mark`: `ok` — готово, лаймовая галка; `wait` — ждём, пустой круг; `check` —
+     пришло, проверьте, лаймовое кольцо с «?»; `us` — наш ход, лаймовое кольцо с точкой; `need` — нужно от нас, красный «!»;
+     `ice` — заморожен, снежинка), справа на той же строке `state` — время, дата или состояние словом (`tone`: `late` и `need` —
+     красным, `ok` — лаймом). Ниже строки 15: файлы, люди, контрагенты, действия лаймовым кружком (`.step-check-link`). Между
+     секциями воздух (`.step-checks`), линий и плашек нет. Без `label` — подпись даёт сама строка (собственник). --}}
+@props(['mark' => 'wait', 'label' => null, 'state' => null, 'tone' => null])
 @php
-    $tone = ['ok' => 'text-open', 'check' => 'text-open', 'need' => 'text-danger', 'wait' => 'text-ink-muted'][$mark] ?? 'text-ink-muted';
+    $tone ??= ['ok' => 'muted', 'check' => 'muted', 'need' => 'need', 'wait' => 'muted', 'us' => 'muted', 'ice' => 'muted'][$mark] ?? 'muted';
 @endphp
 <div {{ $attributes->class(['step-check', 'step-check--'.$mark]) }}>
-    <span class="step-check-mark" aria-hidden="true">@if ($mark === 'ok')<x-ui.icon name="check" class="size-3"/>@elseif ($mark === 'check')?@elseif ($mark === 'need')!@endif</span>
-    <div class="step-check-main">
-        @if ($label || $state)<div class="step-check-head"><span>{{ $label }}</span>@if ($state)<span class="{{ $tone }} text-right">{{ $state }}</span>@endif</div>@endif
-        @if ($slot->isNotEmpty())<div @class(['step-check-body', '!mt-0' => ! $label && ! $state])>{{ $slot }}</div>@endif
-    </div>
+    @if ($label || $state)
+        <div class="step-check-head">
+            @if ($label)<span class="step-check-label">{{ $label }}</span>@endif
+            @if ($mark)
+                <span class="step-check-mark" aria-hidden="true">@if ($mark === 'ok')<x-ui.icon name="check" class="size-2.5"/>@elseif ($mark === 'check')?@elseif ($mark === 'need')!@elseif ($mark === 'ice')<x-ice.flake class="size-3.5"/>@endif</span>
+            @endif
+            @if ($state)<span class="step-check-state step-check-state--{{ $tone }}">{!! $state instanceof \Illuminate\Contracts\Support\Htmlable ? $state->toHtml() : e($state) !!}</span>@endif
+        </div>
+    @endif
+    @if ($slot->isNotEmpty())<div @class(['step-check-body', '!mt-0' => ! $label && ! $state])>{{ $slot }}</div>@endif
 </div>

@@ -5,7 +5,7 @@
      Слот `acts` — кнопки за менеджера под строкой во всю ширину шага. Под подпунктом «сейчас» в `x-route.path`.
      `replied` false — «Поставщик ответил» не рисуется: письмо ждёт разбора своей строкой «Письмо от … / Показать менеджеру?»
      (`x-deal.reply-review`), одно письмо двумя строками — лишнее (17.11.2026). --}}
-@props(['position', 'offer', 'deal' => null, 'named' => true, 'replied' => true, 'merged' => false])
+@props(['position', 'offer', 'deal' => null, 'named' => true, 'replied' => true, 'merged' => false, 'head' => null, 'mark' => null, 'state' => null, 'bare' => false])
 @php
     use App\Support\Ago;
     use App\Workflow\WaitsFor;
@@ -71,51 +71,72 @@
     // Что ждём от поставщика — по выходам этапа (`SupplierWait`): письмо ушло или ждём его без нашего письма.
     $what = $side === 'supplier' && ($letter === 'sent' || $letter === null) ? \App\Workflow\SupplierWait::what($position->stage) : null;
     $waitLetter = $letter === 'sent' && empty($position->payload['letter_by_hand']) ? $letters.(isset($position->payload['letter_id']) ? '?at='.$position->payload['letter_id'] : '') : null;
-    [$icon, $title, $sub, $danger, $open] = match (true) {
-        $letter === 'unsent' => ['send', 'Письмо поставщику не отправлено', null, $overdue, null],
-        $letter === 'failed' => ['alert', 'Письмо поставщику не ушло', null, true, null],
-        $letter === 'bounced' => ['alert', 'Письмо поставщику не доставлено', null, true, null],
-        $letter === 'replied' => ['reply', 'Поставщик ответил', Ago::html($position->replyAt(), true, words: false), false, $letters],
-        (bool) $what => ['clock', 'Ждём '.$what, $sinceHtml($letter === 'sent' ? $position->letterAt() : $since), $overdue, $waitLetter],
-        $invoice => ['file', 'Счёт не выставлен', $overdue ? $late() : null, $overdue, null],
-        $position->carried() => ['cat-truck', $driver?->shortName() ?? 'Вывоз', e($tripState), false, null],
-        (bool) $toSupplier => ['wallet', $toSupplier, $sinceHtml($since), $overdue, null],
-        (bool) $debt => ['wallet', 'Менеджер должен '.$debt->amount(), e($debt->word()), $debt->late(), null],
-        (bool) $asked => ['user', 'Ждём ответ менеджера', $sinceHtml($asked->created_at), $overdue, null],
-        $merged && $contactDue => ['timer', 'Наш ход', $sinceHtml($since), $overdue, null],
-        // Что именно у него просили (01.12.2026, вариант В: «Ждём менеджера» без того, чего ждём, — непонятно): просьба шага словами.
-        $side === 'manager' => ['user', 'Ждём менеджера', trim(($askText ? '«'.e($askText).'», ' : '').$sinceHtml($since), ', '), $overdue, null],
-        $side === 'us' => ['timer', 'Наш ход', $position->deadline_at ? ($overdue ? $late() : 'осталось '.$timer('until', $position->deadline_at)) : null, $overdue, null],
-        default => ['clock', 'Ждём', $sinceHtml($since), $overdue, null],
+    // Секцией шага (01.12.2026, владелец выбрал макет «шаг одним языком»): подзаголовок — что ждём, значок за ним, справа срок; ниже
+    // строка — кто (менеджер с аватаром, поставщик логотипом, водитель), под именем — что просили или сколько платит.
+    // [значок секции, подзаголовок, справа (html), просрочено, адрес письма, строка [кто, имя, под именем (html)] или null]
+    $user = $deal?->buyer;
+    $vendorRow = $offer->vendor ? ['vendor' => $offer->vendor, 'name' => $offer->vendor->name, 'sub' => null] : null;
+    $managerRow = fn (?string $under = null) => $user ? ['user' => $user, 'name' => $user->name, 'sub' => $under] : null;
+    $debtWord = $debt ? 'должен '.$debt->amount().($debt->word() ? ', '.$debt->word() : '') : null;
+    [$mk, $title, $sub, $danger, $open, $row] = match (true) {
+        $letter === 'unsent' => ['need', 'Письмо поставщику не отправлено', null, $overdue, null, $vendorRow],
+        $letter === 'failed' => ['need', 'Письмо поставщику не ушло', null, true, null, $vendorRow],
+        $letter === 'bounced' => ['need', 'Письмо поставщику не доставлено', null, true, null, $vendorRow],
+        $letter === 'replied' => ['check', 'Поставщик ответил', Ago::html($position->replyAt(), true, words: false), false, $letters, $vendorRow],
+        (bool) $what => ['wait', 'Ждём '.$what, $sinceHtml($letter === 'sent' ? $position->letterAt() : $since), $overdue, $waitLetter, $vendorRow],
+        $invoice => ['need', 'Счёт не выставлен', $overdue ? $late() : null, $overdue, null, null],
+        $position->carried() => ['wait', 'Ждём вывоз', null, false, null, ['user' => $driver, 'icon' => 'cat-truck', 'name' => $driver?->name ?? 'Водитель не назначен', 'sub' => e($tripState)]],
+        (bool) $toSupplier => ['wait', 'Ждём оплату', $sinceHtml($since), $overdue, null, $managerRow('платит '.e(($offer->vendor?->name ?? 'поставщику').' '.\App\Support\Money::rub((int) $deal->supplierPayment())))],
+        (bool) $debt => ['wait', 'Ждём оплату', $sinceHtml($since), $debt->late(), null, $managerRow(e($debtWord))],
+        (bool) $asked => ['wait', 'Ждём ответ менеджера', $sinceHtml($asked->created_at), $overdue, null, $managerRow()],
+        $merged && $contactDue => ['us', 'Наш ход', $sinceHtml($since), $overdue, null, null],
+        // Что именно у него просили (01.12.2026): просьба шага — под именем.
+        $side === 'manager' => ['wait', 'Ждём менеджера', $sinceHtml($since), $overdue, null, $managerRow($askText ? e($askText) : null)],
+        $side === 'us' => ['us', 'Наш ход', $position->deadline_at ? ($overdue ? $late() : 'осталось '.$timer('until', $position->deadline_at)) : null, $overdue, null, null],
+        default => ['wait', 'Ждём', $sinceHtml($since), $overdue, null, null],
     };
     // Менеджер отложил вопрос («Напомнить через…», `RemindAsks`, 19.11.2026) — сотруднику видно, когда ему напомним.
     $remindAt = $side === 'manager' && $deal ? (\App\Offers\ExtraAsk::holding($deal)?->remind_at ?? $deal->openRequirement?->remind_at) : null;
-    if ($remindAt?->isFuture()) {
-        $sub = trim(($sub ?? '').($sub ? ', ' : '').'напомним '.e(\App\Workflow\Actions\RemindAsks::when($remindAt)));
+    if ($remindAt?->isFuture() && $row) {
+        $row['sub'] = trim(($row['sub'] ?? '').(($row['sub'] ?? '') !== '' ? ', ' : '').'напомним '.e(\App\Workflow\Actions\RemindAsks::when($remindAt)));
     }
-    // На странице — аватар менеджера или водителя вместо значка (в окне менеджер — в шапке).
-    $face = $named ? ($manager ?? $driver) : null;
+    // Шаг сам говорит, чего ждёт (подписанный договор — `x-route.path`): свой подзаголовок, значок и время, строки — слотом `rows`.
+    $title = $head ?? $title;
+    $mk = $mark ?? $mk;
+    $sub = $state ?? $sub;
+    $row = $bare ? null : $row;
     $hasActs = isset($acts) && $acts->hasActualContent();
+    $hasRows = isset($rows) && $rows->hasActualContent();
+    $turnShown = ! (! $named && $trip && $trip->state !== \App\Logistics\TransportState::Delivered) && ! $contact && ($side || $what) && ($replied || $letter !== 'replied');
 @endphp
 @unless (! $named && $trip && $trip->state !== \App\Logistics\TransportState::Delivered)
     {{-- Окно: шаг везёт наша логистика — рейс со всем, что о нём, в дорожке «Вывоз» рядом; второй раз не пишем (12.11.2026). --}}
     @if ($contact)
-        <x-deal.contact-shown :deal="$deal" as="task" :sub="$sinceHtml($since)" :danger="$overdue" {{ $attributes }}/>
+        <div class="step-checks" {{ $attributes }}>
+            <x-route.step-check mark="us" label="Наш ход" :state="$sinceHtml($since) ? new \Illuminate\Support\HtmlString($sinceHtml($since)) : null" :tone="$overdue ? 'late' : null">
+                <x-deal.contact-shown :deal="$deal" as="task"/>
+            </x-route.step-check>
+        </div>
     @elseif (($side || $what) && ($replied || $letter !== 'replied'))
-        {{-- `aside` — маленькая кнопка справа в строке («Напомнить», 01.12.2026). --}}
-        @if (isset($aside) && $aside->hasActualContent())<div class="step-turn">@endif
-        <x-route.task-row :icon="$icon" :avatar="$face" :danger="$danger" :emit="$open" :static="! $open" {{ $attributes }}>
-            {{ $title }}
-            @if ($sub)
-                <x-slot:sub>{!! $sub !!}</x-slot:sub>
-            @endif
-        </x-route.task-row>
-        @if (isset($aside) && $aside->hasActualContent()){{ $aside }}</div>@endif
+        <div class="step-checks" {{ $attributes }}>
+            <x-route.step-check :mark="$mk" :label="$title" :state="$sub ? new \Illuminate\Support\HtmlString($sub) : null" :tone="$danger ? 'late' : null">
+                @if ($row)
+                    <x-route.task-row :icon="$row['icon'] ?? 'user'" :avatar="$row['user'] ?? null" :vendor="$row['vendor'] ?? null" :emit="$open" :static="! $open">
+                        {{ $row['name'] }}
+                        @if ($row['sub'] ?? null)
+                            <x-slot:sub>{!! $row['sub'] !!}</x-slot:sub>
+                        @endif
+                    </x-route.task-row>
+                @endif
+                @if ($contactSeen)<x-deal.contact-shown :deal="$deal" as="task"/>@endif
+                @if ($hasRows){{ $rows }}@endif
+            </x-route.step-check>
+        </div>
     @endif
 @endunless
-@if ($contactSeen)
+@if ($contactSeen && ! $turnShown)
     <x-deal.contact-shown :deal="$deal" as="task"/>
 @endif
 @if ($hasActs)
-    <div class="step-acts step-who-acts--bare">{{ $acts }}</div>
+    <div class="step-acts step-acts--stack mt-3">{{ $acts }}</div>
 @endif

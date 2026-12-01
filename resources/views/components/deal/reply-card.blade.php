@@ -25,29 +25,28 @@
         $done = '/work/deals/'.$deal->id.'/reviews/done';
         $letters = '/offers/'.$number.'/letters?at='.$letter->id;
     @endphp
-    <div {{ $attributes->class('reply-card mt-3 rounded-(--radius-m) bg-surface-2 p-3') }}>
-        <div class="flex flex-wrap items-baseline gap-x-2">
-            <span @class(['text-sm', 'text-danger' => $action === 'declined', 'text-ink-muted' => $action !== 'declined'])>{{ $title }}</span>
-            <span class="nums text-sm text-ink-dim">{!! Ago::html($letter->date_at, true, words: false) !!}</span>
-        </div>
+    {{-- Секцией шага (01.12.2026, макет «шаг одним языком»): «Поставщик написал» (или что за письмо) со значком и датой справа,
+         слова поставщика — строкой с его логотипом, кнопки — столбиком под ней. --}}
+    <div {{ $attributes->class('step-checks reply-card') }}>
+        <x-route.step-check :mark="$action === 'declined' ? 'need' : 'check'" :label="$title" :state="new \Illuminate\Support\HtmlString(Ago::html($letter->date_at, true, words: false))">
         @php
             // Письмо со счётом (01.12.2026, владелец: «лучше не текст письма, а сам счёт — они одно и то же пишут, когда счёт отправляют»):
             // вместо слов — файлы письма строками, нажатие открывает документ.
             $billFiles = $kind === ReplyKind::Invoice ? $letter->files()->reject(fn ($f) => $f->isImage()) : collect();
         @endphp
         @if ($billFiles->isNotEmpty())
-            <div class="mt-2 flex flex-col gap-2">
-                @foreach ($billFiles as $f)
-                    <x-ui.file :name="$f->filename" :href="'/work/mail/attachments/'.$f->id" :mime="$f->mime" :bytes="$letter->filesFrozen() ? null : $f->size"/>
-                @endforeach
-            </div>
+            @foreach ($billFiles as $f)
+                <x-ui.file :name="$f->filename" :href="'/work/mail/attachments/'.$f->id" :mime="$f->mime" :bytes="$letter->filesFrozen() ? null : $f->size"/>
+            @endforeach
         @elseif ($words !== '')
-            <button type="button" class="mt-1 block w-full text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $letters }}">
-                <span class="line-clamp-3 break-words">{{ $words }}</span>
+            <button type="button" class="step-task reply-card-words" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $letters }}">
+                <span class="step-task-icon">@if ($deal->offer->vendor)<x-vendor.logo :vendor="$deal->offer->vendor" class="!size-9"/>@else<x-ui.icon name="mail" class="size-4"/>@endif</span>
+                <span class="line-clamp-3 min-w-0 flex-1 break-words">{{ $words }}</span>
+                <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-dim"/>
             </button>
         @endif
         @if ($more > 0)
-            <button type="button" class="mt-1 text-sm text-ink-muted" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $letters }}">ещё {{ $more }} {{ \App\Support\Plural::of($more, ['письмо', 'письма', 'писем']) }} ›</button>
+            <button type="button" class="step-check-link step-check-link--plain" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $letters }}">ещё {{ $more }} {{ \App\Support\Plural::of($more, ['письмо', 'письма', 'писем']) }} ›</button>
         @endif
         {{-- Кнопки — рядом, длинная не влезла — каждая своей строкой (`.step-acts`, как кнопки шага). --}}
         @php
@@ -60,7 +59,8 @@
             $slotsExit = $signExits->first(fn ($e) => \App\Offers\Signing::slotsExit($e));
             $confirmExit = $signExits->first(fn ($e) => \App\Offers\Signing::confirmExit($e));
         @endphp
-        <div class="step-acts mt-3">
+        </x-route.step-check>
+        <div class="step-acts">
             @if ($slotsExit && $confirmExit)
                 @php $booked = $signReply?->kind === 'booked'; @endphp
                 <div data-controller="sheet" @class(['step-main' => ! $booked])>

@@ -33,7 +33,7 @@
     $pickupLetter = $t ? \App\Logistics\PickupLetters::due($offer) : null;
 @endphp
 @if ($t || $canOpen)
-<x-ui.card title="Вывоз" :class="$class" id="pickup">
+<x-ui.card title="Вывоз" :class="$class" id="pickup" fold>
     {{-- Рейс в логистике — пунктом «⋯», а не лаймовой «Логистика» под заголовком «Вывоз» (16.11.2026, владелец: «выбери что-то
          одно»). Менеджер забирает сам — это не логистика, пункта нет. --}}
     @php $tripUrl = $t && ! $manager ? Surface::Logistics->url('/transports/'.$t->id) : null; @endphp

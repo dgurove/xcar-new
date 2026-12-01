@@ -3334,7 +3334,8 @@ html.kb-open { --home-gap: 0px; }
   /* По буквам, а не по центрам: название шага и дата разного кегля («Письмо 22 сен»), по центрам дата стояла на 5 px ниже. */
   .step-head { display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; gap: .25rem .5rem; min-height: 1.875rem; }
   .step-title { font-weight: 500; font-size: var(--text-base); }
-  .step--next .step-title, .step--todo .step-title { color: var(--color-ink-muted); font-weight: 400; }
+  /* Пройденное и впереди — серым обычным (01.12.2026, макет «шаг одним языком»): выделен только текущий шаг. */
+  .step--next .step-title, .step--todo .step-title, .step--done .step-title { color: var(--color-ink-muted); font-weight: 400; }
   /* Текущий шаг — 15 весом 500, как в окне (16.11.2026: 17 читалось заголовком другой карточки). */
   .step--current .step-title { font-size: var(--text-base); font-weight: 500; }
   .step-hint { margin-top: .125rem; font-size: var(--text-sm); color: var(--color-ink-muted); }
@@ -3413,8 +3414,24 @@ html.kb-open { --home-gap: 0px; }
      «ушло 03.11 · ждём 1 д 14 ч» переносилось и разъезжалось под именем поставщика (05.11.2026). */
   .step-who button.state { display: inline; text-align: left; }
   /* Кнопки шага: делят ширину, перенеслись — каждая во всю ширину дорожки. */
-  .step-acts { display: flex; flex-wrap: wrap; gap: .5rem; }
-  .step-acts > form, .step-acts > div, .step-acts > a, .step-acts > button { flex: 1 1 auto; min-width: 0; }
+  /* «Ход сделки ›» (`x-ui.card fold`, `steps_fold_controller`, 01.12.2026, владелец: «только предыдущий, текущий и следующий, остальные
+     скрывать; заголовок кликабельным со стрелочкой»): дальние шаги скрыты, у последнего видимого линия вниз не тянется. */
+  .steps-fold-toggle { display: inline-flex; align-items: center; gap: .25rem; color: inherit; font: inherit; letter-spacing: inherit; }
+  .steps-fold-chev { transition: rotate var(--dur-fast); }
+  .steps-fold.is-open .steps-fold-chev { rotate: 90deg; }
+  .steps-fold--whole .steps-fold-chev { display: none; }
+  .steps-fold--whole .steps-fold-toggle { cursor: default; }
+  .steps-fold-count { margin-left: auto; font-size: var(--text-sm); color: var(--color-ink-dim); }
+  .steps-fold-head { display: flex; align-items: center; gap: .75rem; margin-bottom: .75rem; }
+  .steps-fold-head > .steps-fold-count { padding-right: .25rem; }
+  .steps-fold:not(.is-open) .steps > .step[data-far] { display: none; }
+  .steps-fold:not(.is-open) .steps > .step[data-end]::before { display: none; }
+  .steps-fold:not(.is-open) .steps > .step[data-end] > .step-body { padding-bottom: 0; }
+  /* Письмо поставщика секцией: кнопки ближе к ней, чем следующая секция. */
+  .reply-card > .step-acts { margin-top: -.5rem; }
+  /* Кнопки шага — столбиком во всю ширину (01.12.2026, макет «шаг одним языком»): главная лаймовая первой, остальные серые под ней. */
+  .step-acts { display: flex; flex-direction: column; gap: .5rem; }
+  .step-acts > form, .step-acts > div, .step-acts > a, .step-acts > button { flex: none; width: 100%; min-width: 0; }
   .step-acts > form > .btn, .step-acts > div > .btn { width: 100%; }
   .step-acts > p { flex-basis: 100%; }
   /* Главная кнопка шага — самая большая (17.11.2026, владелец: «главное действие — „Спросить менеджера“»): лаймовая первой, а при
@@ -3445,40 +3462,56 @@ html.kb-open { --home-gap: 0px; }
   .reply-acts .more-pill { height: 2rem; width: 2.5rem; }
   /* «Показать менеджеру» и «⋯» — прижаты вправо (первый из них сдвигает себя и следующих). */
   .reply-acts .reply-acts-end { margin-left: auto; }
-  /* «Что нужно на шаге» (`x-route.step-check`, 01.12.2026, вариант В): пункты через линию, отметка слева, состояние справа словом.
-     Внутри — строки «Продажи» без своей подписи и фона: подпись — у пункта, значение — слева под ней (владелец: «как собственник
-     указывается — пиздец»: подпись слева и значение справа в две строки). */
-  .step-checks { margin-top: .75rem; border-top: 1px solid color-mix(in oklab, var(--color-line) 70%, transparent); }
-  .step-check { display: grid; grid-template-columns: 1.375rem minmax(0, 1fr); column-gap: .625rem; padding-block: .75rem; border-bottom: 1px solid color-mix(in oklab, var(--color-line) 70%, transparent); }
-  .step-check-mark { display: grid; place-items: center; width: 1.375rem; height: 1.375rem; border-radius: 999px; font-size: var(--text-xs); font-weight: 600; line-height: 1; box-shadow: inset 0 0 0 1.5px var(--color-line); color: var(--color-ink-muted); }
+  /* Текущий шаг одним языком (01.12.2026, владелец выбрал макет: «надо нормальный красивый дизайн всего наполнения шага — всё должно
+     органично красиво выглядеть»). Всё внутри — секции одного вида (`x-route.step-check`): подзаголовок 13 серым, сразу за ним
+     значок 14 px (по владельцу: «галочки, кружочки, восклицательные знаки — справа от подзаголовков через пробел и поменьше»),
+     справа время, дата или состояние словом; ниже строки 15 — файл, человек, контрагент, действие лаймовым кружком. Между
+     секциями воздух, линий и плашек нет. */
+  .step-checks { display: flex; flex-direction: column; gap: 1.25rem; margin-top: 1.25rem; }
+  .step-check { min-width: 0; }
+  .step-check-head { display: flex; align-items: center; gap: .375rem; min-height: 1.125rem; font-size: var(--text-sm); line-height: 1.125rem; color: var(--color-ink-muted); }
+  .step-check-label { min-width: 0; overflow-wrap: anywhere; }
+  .step-check-mark { flex: none; display: grid; place-items: center; width: .875rem; height: .875rem; border-radius: 999px; font-size: .625rem; font-weight: 700; line-height: 1; box-shadow: inset 0 0 0 1.5px var(--color-ink-dim); color: var(--color-ink-muted); }
   .step-check--ok .step-check-mark { background: var(--color-accent); box-shadow: none; color: #fff; }
-  .step-check--check .step-check-mark { box-shadow: inset 0 0 0 2px var(--color-accent); color: var(--color-accent-text); }
-  .step-check--need .step-check-mark { box-shadow: inset 0 0 0 2px var(--color-danger); color: var(--color-danger); }
-  .step-check-main { min-width: 0; }
-  .step-check-head { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; min-height: 1.375rem; font-size: var(--text-sm); color: var(--color-ink-muted); }
-  .step-check-body { display: flex; flex-direction: column; gap: .5rem; margin-top: .375rem; min-width: 0; }
+  .step-check--check .step-check-mark { box-shadow: inset 0 0 0 1.5px var(--color-accent); color: var(--color-accent-text); }
+  .step-check--need .step-check-mark { background: var(--color-danger); box-shadow: none; color: #fff; }
+  .step-check--us .step-check-mark { box-shadow: inset 0 0 0 1.5px var(--color-accent); }
+  .step-check--us .step-check-mark::after { content: ''; width: .375rem; height: .375rem; border-radius: 999px; background: var(--color-accent); }
+  .step-check--ice .step-check-mark { box-shadow: none; color: var(--color-ice-deep); width: auto; }
+  .step-check-state { flex: none; max-width: 60%; margin-left: auto; padding-left: .5rem; text-align: right; color: var(--color-ink-muted); }
+  .step-check-state--need, .step-check-state--late { color: var(--color-danger); }
+  .step-check-state--ok { color: var(--color-accent-text); }
+  .step-check-body { display: flex; flex-direction: column; gap: .625rem; margin-top: .5rem; min-width: 0; }
   .step-check-body > .list, .step-check-body .list { background: transparent; border-radius: 0; }
-  .step-check-body .list > * + *::after { left: 0; }
-  .step-check-body .list .row { padding-inline: 0; min-height: 0; padding-block: .375rem; }
+  .step-check-body .list > * + *::after { display: none; }
+  .step-check-body .list .row { padding-inline: 0; min-height: 2.25rem; padding-block: 0; }
+  .step-check-body .list .row + .row { margin-top: .625rem; }
   .step-check-body .list-cap { display: none !important; }
-  /* Строка «Продажи» в пункте — подпись над значением, значение слева (не справа в две строки). */
+  /* Строка «Продажи» в секции — значение слева, своей подписи нет: подпись — у секции. */
   .step-check-body .sale-row { flex-wrap: wrap; row-gap: 0; align-items: center; }
   .step-check-body .sale-row-label { flex: 1 0 100%; order: -1; font-size: var(--text-sm); line-height: 1.375rem; }
   .step-check-body .sale-row-value { flex: 1 1 0; min-width: 0; max-width: none; text-align: left; }
   .step-check-body .send-under { padding-inline: 0 !important; }
-  .step-check-body .file-row { padding-block: .125rem; }
-  .step-check-link { align-self: flex-start; font-size: var(--text-sm); color: var(--color-accent-text); }
-  /* «Напомнить» — маленькой кнопкой справа в строке «чей ход» (01.12.2026). */
-  .step-turn { display: flex; align-items: center; gap: .5rem; }
-  .step-turn > .step-task { flex: 1 1 auto; min-width: 0; }
-  .step-turn > form { flex: none; margin-top: .5rem; }
-  .step-turn-chip { height: 1.875rem; padding-inline: .75rem; border-radius: 999px; background: var(--color-surface-2); font-size: var(--text-sm); font-weight: 500; color: var(--color-ink); white-space: nowrap; }
-  .step-task { margin-top: .5rem; display: flex; width: 100%; align-items: center; gap: .625rem; text-align: left; font-size: var(--text-sm); line-height: 1.125rem; color: var(--color-ink); }
-  .step-task-sub { display: block; color: var(--color-ink-muted); }
-  .step-task + .step-task { margin-top: .25rem; }
+  /* Подпись строки «Продажи» уже стоит подзаголовком секции («Собственник»). */
+  .step-check-bare .sale-row-label { display: none; }
+  .step-check-body .file-row { padding-block: 0; gap: .75rem; }
+  /* Действие в секции — строкой с лаймовым кружком «+» (как `x-ui.row-icon tone=accent`), словами лаймом; `--doc` — открыть
+     документ (серый кружок). */
+  .step-check-link { display: flex; align-items: center; gap: .75rem; min-height: 2.25rem; width: 100%; font-size: var(--text-base); line-height: 1.25rem; color: var(--color-accent-text); text-align: left; }
+  .step-check-link::before { content: ''; flex: none; width: 2.25rem; height: 2.25rem; border-radius: 999px; background: var(--color-accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center / 1.125rem no-repeat; }
+  .step-check-link--plain { min-height: 0; padding-left: 3rem; font-size: var(--text-sm); line-height: 1.125rem; }
+  .step-check-link--plain::before { display: none; }
+  .step-check-link--doc { color: var(--color-ink); }
+  .step-check-link--doc::before { background: var(--color-surface-3) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a7a74' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 3v5h5'/%3E%3C/svg%3E") center / 1.125rem no-repeat; }
+  /* Строка дела (`x-route.task-row`): значок 36 и текст 15, как строки секций; внутри секции отступы — у секции. */
+  .step-task { margin-top: .5rem; display: flex; width: 100%; align-items: center; gap: .75rem; text-align: left; font-size: var(--text-base); line-height: 1.25rem; color: var(--color-ink); }
+  .step-check-body .step-task { margin-top: 0; }
+  .step-task-sub { display: block; font-size: var(--text-sm); line-height: 1.125rem; color: var(--color-ink-muted); }
+  .step-task + .step-task { margin-top: .625rem; }
   /* «+3» — сколько нового показать менеджеру (строка «что видит менеджер», 27.11.2026): капсула постоянной ширины, не сжимается. */
   .step-task-count { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; min-width: 2.125rem; height: 1.375rem; padding-inline: .45rem; border-radius: 9999px; background: var(--color-accent); color: #fff; font-size: var(--text-xs); font-weight: 600; }
-  .step-task-icon { position: relative; display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: 999px; background: var(--color-surface-2); color: var(--color-ink-muted); }
+  .step-task-icon { position: relative; display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: 999px; background: var(--color-surface-3); color: var(--color-ink-muted); }
+  .step-task-icon:has(> .avatar), .step-task-icon:has(> .vendor-logo) { background: none; }
   .step-task-dot { position: absolute; top: 0; right: 0; width: .5rem; height: .5rem; border-radius: 999px; background: var(--color-urgent); }
   .step-task-dot--danger { background: var(--color-danger); }
   /* Наш ход — только часы строкой под названием шага, без знака и слова «XCAR» (12.11.2026, владелец). */

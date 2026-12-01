@@ -41,5 +41,5 @@
         <span class="min-w-0 flex-1"><span class="block text-danger">Запланированное письмо не ушло</span>@if ($planned->error)<span class="block text-sm text-ink-muted">{{ $planned->error }}</span>@endif</span>
     </div>
 @elseif ($letter && ($url = $offer->vendorLetterUrl($letter)))
-    <x-mail.window-button :url="$url.'&plan=wait'" label="Запланировать письмо…" icon="mail" class="btn-s btn-quiet mt-2 self-start"/>
+    <x-mail.window-button :url="$url.'&plan=wait'" label="Запланировать письмо…" icon="mail" class="btn-s btn-quiet mt-2 w-full"/>
 @endif

@@ -6,13 +6,13 @@
      - «Подписанный договор» — что прислал менеджер, каждым файлом (`x-route.manager-file`, «Не тот файл…»), «Приложить за менеджера»;
        прислал, а шаг ещё ждёт — «пришёл, проверьте»;
      - «Покупатель» и «Собственник» — значением под подписью (`x-deal.contract bare`, `x-deal.owner`). --}}
-@props(['deal', 'waiting' => false])
+@props(['deal', 'waiting' => false, 'signed' => true])
 @php
     use App\Offers\DealContract;
     use App\Offers\Documents\SignedContractPdf;
     $canEdit = (bool) auth()->user()?->canEditDeals();
     $files = SignedContractPdf::files($deal);
-    $signed = $files->isNotEmpty();
+    $hasSigned = $files->isNotEmpty();
     $contract = DealContract::for($deal)->loadMissing(['seller', 'buyer.party']);
     $ready = $contract->sendable();
     $word = $deal->hasContract() ? DealContract::word($deal, $contract, false) : null;
@@ -25,7 +25,7 @@
 @endphp
 <div {{ $attributes->class('step-checks') }}>
     @if ($deal->hasContract())
-        <x-route.step-check :mark="$mark($word[1] ?? null)" label="Договор купли-продажи" :state="$word[0] ?? null">
+        <x-route.step-check :mark="$mark($word[1] ?? null)" label="Наш договор" :state="$word[0] ?? null">
             <div class="list">
                 @if ($ready)
                     <x-deal.contract-doc :deal="$deal"/>
@@ -36,24 +36,27 @@
             </div>
         </x-route.step-check>
     @endif
-    <x-route.step-check :mark="! $signed ? 'wait' : ($waiting ? 'check' : 'ok')" label="Подписанный договор"
-        :state="! $signed ? 'ждём от менеджера' : ($waiting ? 'пришёл, проверьте' : 'приложен '.\App\Support\Ago::day(SignedContractPdf::at($deal)))">
-        @foreach ($files as $f)<x-route.manager-file :media="$f" :deal="$deal"/>@endforeach
-        @if ($files->count() > 1)<a href="{{ $base }}/signed-contract.pdf" target="_blank" class="step-check-link" data-doc="pdf" data-doc-name="Подписанный договор">Открыть одним PDF</a>@endif
-        @if ($canEdit)
-            <x-deal.attach-signed :deal="$deal" :base="$base" button="step-check-link cursor-pointer">
-                <x-slot:trigger>{{ $signed ? 'Приложить ещё за менеджера' : 'Приложить за менеджера' }}</x-slot:trigger>
-            </x-deal.attach-signed>
-        @endif
-    </x-route.step-check>
+    {{-- Ждём его от менеджера — он в секции хода (`x-route.path`, `signed` false). --}}
+    @if ($signed)
+        <x-route.step-check :mark="! $hasSigned ? 'wait' : ($waiting ? 'check' : 'ok')" label="Подписанный договор"
+            :state="! $hasSigned ? 'ждём от менеджера' : ($waiting ? 'пришёл, проверьте' : \App\Support\Ago::day(SignedContractPdf::at($deal)))">
+            @foreach ($files as $f)<x-route.manager-file :media="$f" :deal="$deal"/>@endforeach
+            @if ($files->count() > 1)<a href="{{ $base }}/signed-contract.pdf" target="_blank" class="step-check-link step-check-link--plain" data-doc="pdf" data-doc-name="Подписанный договор">Открыть одним PDF</a>@endif
+            @if ($canEdit)
+                <x-deal.attach-signed :deal="$deal" :base="$base" button="step-check-link cursor-pointer">
+                    <x-slot:trigger>{{ $hasSigned ? 'Приложить ещё за менеджера' : 'Приложить за менеджера' }}</x-slot:trigger>
+                </x-deal.attach-signed>
+            @endif
+        </x-route.step-check>
+    @endif
     @if ($deal->hasContract())
         <x-route.step-check :mark="$buyerReady ? 'ok' : 'need'" label="Покупатель" :state="$buyer ? ($buyerReady ? null : ($buyer->party?->gapWord() ?? 'нужны данные')) : 'не выбран'">
             <x-deal.contract :deal="$deal" bare :doc-row="false" capped/>
         </x-route.step-check>
     @endif
     @if ($owner)
-        <x-route.step-check :mark="$ownerReady ? 'ok' : 'need'">
-            <div class="list"><x-deal.owner :deal="$deal" :editable="$canEdit"/></div>
+        <x-route.step-check :mark="$ownerReady ? 'ok' : 'need'" label="Собственник" :state="$ownerReady ? null : 'нет данных'">
+            <div class="list step-check-bare"><x-deal.owner :deal="$deal" :editable="$canEdit"/></div>
         </x-route.step-check>
     @endif
 </div>

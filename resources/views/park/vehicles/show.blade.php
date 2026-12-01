@@ -115,7 +115,7 @@
             </form>
         @endif
         @if ($letters)@include('park.vehicles.letters-card')@endif
-        @include('park.vehicles.timeline')
+        <x-ui.steps-fold title="Ход дела">@include('park.vehicles.timeline')</x-ui.steps-fold>
         @foreach ($others as $r)
             <a href="/cars/{{ $vehicle->id }}?req={{ $r->id }}" class="row !py-2.5"><span class="chip bg-accent-soft text-accent-text">{{ $r->type->label() }}</span><span class="text-sm text-ink-muted">ещё открыта</span></a>
         @endforeach

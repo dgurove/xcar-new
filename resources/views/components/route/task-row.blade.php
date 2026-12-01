@@ -8,9 +8,9 @@
 <{{ $tag }} @if ($static) @elseif ($href) href="{{ $href }}" @elseif ($emit) type="button" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $emit }}" @else type="button" data-action="sheet#open" @endif {{ $attributes->class('step-task') }}>
     <span class="step-task-icon">
         @if ($avatar)
-            <x-ui.avatar :user="$avatar" :size="32"/>
+            <x-ui.avatar :user="$avatar" :size="36"/>
         @elseif ($vendor)
-            <x-vendor.logo :vendor="$vendor" class="!size-6"/>
+            <x-vendor.logo :vendor="$vendor" class="!size-9"/>
         @else
             <x-ui.icon :name="$icon" class="size-4"/>
         @endif

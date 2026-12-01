@@ -228,8 +228,10 @@
         @endif
 
         {{-- Ход лесенкой — тот же, что в CRM. --}}
-        <x-logistics.steps :t="$t" class="mt-5" extras="logistics.steps.detail"
-            :with="compact('t', 'id', 'step', 'docsDue', 'docsForm', 'executes', 'open', 'undoStep', 'undoLabel')"/>
+        <x-ui.steps-fold title="Ход вывоза" class="mt-5">
+            <x-logistics.steps :t="$t" extras="logistics.steps.detail"
+                :with="compact('t', 'id', 'step', 'docsDue', 'docsForm', 'executes', 'open', 'undoStep', 'undoLabel')"/>
+        </x-ui.steps-fold>
 
         {{-- История: кто что нажал, за кого и когда (`TransportEvent`). --}}
         @if (! $solo && $t->events()->exists())

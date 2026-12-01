@@ -331,7 +331,7 @@ class AlfaRequisitesTest extends TestCase
         $this->assertSame(0, $said->files()->count());
 
         $this->actingAs($this->manager)->get(Surface::Site->url('/deals/'.$deal->id))->assertOk()->assertSee('Счёт поставщика')->assertSee('от '.$pdf->created_at->timezone('Europe/Moscow')->format('d.m'))->assertSee('Только от плательщика');
-        $this->actingAs($this->admin)->followingRedirects()->get($crm('/work/deals/'.$deal->id))->assertOk()->assertSee('у менеджера с')->assertDontSee('менеджер не видит');
+        $this->actingAs($this->admin)->followingRedirects()->get($crm('/work/deals/'.$deal->id))->assertOk()->assertSee('видит '.$this->manager->name)->assertDontSee('менеджер не видит');
         $pdf->forgetCustomProperty(SupplierInvoice::PROP)->save();
         $this->actingAs($this->admin)->followingRedirects()->get($crm('/work/deals/'.$deal->id))->assertSee('менеджер не видит');
     }

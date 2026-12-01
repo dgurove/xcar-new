@@ -94,7 +94,7 @@
         </section>
     @endif
 
-    <x-logistics.steps :t="$t" :who="false" class="mt-6"/>
+    <x-ui.steps-fold title="Ход вывоза" class="mt-6"><x-logistics.steps :t="$t" :who="false"/></x-ui.steps-fold>
 
     @if ($errors->any())<x-ui.flash tone="danger" class="mt-4">{{ $errors->first() }}</x-ui.flash>@endif
 
