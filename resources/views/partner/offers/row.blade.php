@@ -10,9 +10,13 @@
     $priced = $offer->brand_id && $offer->model_id;
     // Вписал, но не отправил (`partner_price_at`) — его оценочная в поле, закупочная рядом, «Отправить» видна.
     $waiting = $offer->partner_price_at !== null && $offer->floor_price > 0;
+    // Условие B2B (01.12.2026): вписанное раньше или первое; ступени строки — его.
+    $terms ??= collect();
+    $term = $terms->firstWhere('id', $waiting ? $offer->b2b_term_id : null) ?? $terms->first();
+    $rules = $term?->rules() ?? \App\Offers\Pricing::rulesFor($offer);
 @endphp
 <tr id="partner-offer-{{ $offer->id }}" @class(['is-priced' => $waiting]) data-detail-key="{{ $offer->id }}" data-search-row data-controller="price-row"
-    data-price-row-url-value="{{ $href }}" data-price-row-rules-value="@json(\App\Offers\Pricing::rulesFor($offer))" data-action="click->price-row#open">
+    data-price-row-url-value="{{ $href }}" data-price-row-rules-value="@json($rules)" data-action="click->price-row#open">
     @foreach ($table->columns as $key => $col)
         @switch($key)
         @case('photo')
@@ -51,6 +55,15 @@
             </div>
         @else
             <a href="{{ $href }}" class="partner-price-fill">Заполнить <x-ui.icon name="chevron-right" class="size-4"/></a>
+        @endif
+    </td>
+        @break
+        @case('term')
+    <td class="{{ $col->classes() }}">
+        @if ($priced)
+            <select class="partner-term-select" aria-label="Условия" data-price-row-target="term" data-action="change->price-row#pick">
+                @foreach ($terms as $t)<option value="{{ $t->id }}" data-rules="@json($t->rules())" @selected($term?->is($t))>{{ $t->name }}</option>@endforeach
+            </select>
         @endif
     </td>
         @break

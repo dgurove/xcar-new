@@ -23,7 +23,9 @@ final class SendPrices
             $held = $offer->heldByPartner();
             DB::transaction(function () use ($offer, $user) {
                 $offer->forceFill(['partner_price_at' => null])->save();
-                $offer->log(OfferEventType::Note, $user, ['text' => 'Поставщик отправил цену']);
+                // С условием B2B (01.12.2026) — каким: «Поставщик отправил цену, условия «Стандарт»».
+                $term = $offer->b2b_term['name'] ?? null;
+                $offer->log(OfferEventType::Note, $user, ['text' => 'Поставщик отправил цену'.($term ? ', условия «'.$term.'»' : '')]);
             });
             Handover::after($offer, $held);
         }

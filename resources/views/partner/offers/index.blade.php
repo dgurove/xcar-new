@@ -29,10 +29,10 @@
         @if ($offers->isEmpty())
             <x-ui.empty>{{ $searching ? 'Ничего не нашлось' : 'Все цены вписаны' }}</x-ui.empty>
         @else
-            @php $columns = \App\Http\Partner\OfferController::table(); @endphp
+            @php $columns = \App\Http\Partner\OfferController::table($terms->count() > 1); @endphp
             <x-ui.table :table="$columns" id="partner-offers" :view="\App\Support\ListView::TABLE" :portion="$offers">
                 <x-slot:head><x-table.head :table="$columns" :sort="$sort"/></x-slot:head>
-                @foreach ($offers as $offer)@include('partner.offers.row', ['offer' => $offer, 'table' => $columns, 'covers' => $covers])@endforeach
+                @foreach ($offers as $offer)@include('partner.offers.row', ['offer' => $offer, 'table' => $columns, 'covers' => $covers, 'terms' => $terms])@endforeach
             </x-ui.table>
         @endif
     </div>

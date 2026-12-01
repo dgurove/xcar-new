@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
  * Старые адреса — 301 на нынешние:
  * - хост гаража `garage.<сайт>` (жил отдельно до 30.09.2026) → `<сайт>/garage/…`;
  * - короткие имена логистики `log.`, `l.`, `go.<сайт>` (`xcar.logistics_aliases`) → логистика тем же путём;
+ * - прежнее имя B2B `partner.<сайт>` (`xcar.partner_aliases`, 01.12.2026) → b2b тем же путём;
  * - переехавшие разделы (`/account/deals` → `/deals`, `Paths::MOVED`) — любым методом:
  *   открытая до выкладки страница шлёт формы на прежний адрес;
  * - транслит (письма, уведомления в базе, Telegram, закладки) по словарю Support\Paths —
@@ -29,6 +30,10 @@ class RedirectLegacyPaths
             if ($host === trim($alias).'.'.Surface::Site->host()) {
                 return redirect(Surface::Logistics->url($request->getPathInfo()).$query, $status);
             }
+        }
+
+        if (Surface::isPartnerAlias($host)) {
+            return redirect(Surface::Partner->url($request->getPathInfo()).$query, $status);
         }
 
         if ($host === 'garage.'.Surface::Site->host()) {

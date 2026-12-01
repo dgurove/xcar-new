@@ -5,8 +5,11 @@ return [
     'crm_host' => env('CRM_HOST', 'crm.localhost'),
     'park_host' => env('PARK_HOST', 'park.localhost'),
     'logistics_host' => env('LOGISTICS_HOST', 'logistics.localhost'),
-    // Партнёр (07.11.2026) — поставщики: сотрудники страховых заводят черновики и вписывают цены.
+    // B2B (07.11.2026, до 01.12.2026 — partner.xcar.ru) — поставщики: сотрудники страховых заводят черновики и вписывают цены.
     'partner_host' => env('PARTNER_HOST', 'partner.localhost'),
+    // Прежние имена B2B у хоста сайта (`partner.` → b2b.xcar.ru, 01.12.2026) — 301 тем же путём (`RedirectLegacyPaths`): ссылки
+    // в ушедших письмах (`Mail\Signoff`) и закладки. В `SITE_ADDRESSES` прода остаются ради сертификата.
+    'partner_aliases' => array_filter(explode(',', (string) env('PARTNER_ALIASES', 'partner'))),
     // XCAR Chat (20.11.2026) — чаты сайта и CRM отдельным приложением: сотрудникам — чаты площадки, менеджерам — свои.
     'chat_host' => env('CHAT_HOST', 'chat.localhost'),
     // XCAR Mail (20.11.2026) — почта CRM отдельным приложением: админам и модераторам с галкой «Почта».

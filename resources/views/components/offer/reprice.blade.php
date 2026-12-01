@@ -29,6 +29,8 @@
             <p class="nums text-sm text-ink-muted"><s>{{ Money::nums((int) $reprice->from_price) }}</s> → <span class="font-semibold text-ink">{{ Money::rub($reprice->to_price) }}</span> ({{ $diff > 0 ? '+' : '−' }}{{ Money::nums(abs($diff)) }})</p>
             {{-- У Альфы в письме — оценочная, закупочная — от неё (04.11.2026, владелец: «пишется, что новая закупочная, — неправда»). --}}
             @if ($reprice->value)<p class="nums text-sm text-ink-muted">оценочная {{ Money::nums($reprice->value) }} + {{ Money::nums($reprice->to_price - $reprice->value) }}</p>@endif
+            {{-- Условие B2B «без переоценок» (01.12.2026): не запрещаем, предупреждаем. --}}
+            @if (($final = \App\Vendors\B2bTerm::finalName($offer)) !== null)<p class="text-sm text-danger">По условиям «{{ $final }}» переоценок нет</p>@endif
         </div>
     </div>
     <div class="proposal-acts">
@@ -46,6 +48,7 @@
             @csrf @if ($errors->has('price_check'))<input type="hidden" name="price_ok" value="1">@endif
             <input type="hidden" name="_reprice" value="{{ $reprice->id }}">
             @error('reprice')<x-ui.flash tone="danger">{{ $message }}</x-ui.flash>@enderror
+            @if (($final = \App\Vendors\B2bTerm::finalName($offer)) !== null)<p class="text-sm text-danger">По условиям «{{ $final }}» страховая обещала цену без переоценок</p>@endif
             {{-- Оценочная из письма и выбор правила переоценки: +50 000 или +5 % (`Pricing::rebids`), меньшее — сразу в поле. --}}
             @if ($reprice->value)
                 <div class="flex flex-wrap items-center justify-between gap-2">

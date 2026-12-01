@@ -28,7 +28,7 @@
     @endif
 
     {{-- Пересчёт цены — на обёртке: кнопка телефона (плашка снизу) вне формы, а подпись у неё та же. --}}
-    <div class="contents" data-controller="value-floor" data-value-floor-rules-value="@json($rules)" data-action="floor-rules:change->value-floor#rules">
+    <div class="contents" data-controller="value-floor" data-value-floor-rules-value="@json($rules)">
     <form method="post" action="/offers/{{ $offer->id }}" id="partner-offer" class="partner-edit">
         @csrf @method('put')
         <div class="partner-edit-head flex flex-wrap items-center gap-2">
@@ -40,7 +40,7 @@
 
         <div class="partner-edit-photos">@include('partner.offers.photos', ['offer' => $offer])</div>
 
-        <div class="partner-edit-price">@include('partner.offers.price', ['offer' => $offer])</div>
+        <div class="partner-edit-price">@include('partner.offers.price', ['offer' => $offer, 'terms' => $terms])</div>
 
         {{-- Две колонки групп на широком ПК, каждая своей стопкой: свёрнутая «ПТС и СТС» не оставляет дыры рядом с «Осмотром». --}}
         <div class="partner-edit-fields">
@@ -83,7 +83,7 @@
     {{-- Телефон: «Сохранить» и «Отправить» — плашкой снизу; на ПК они в панели «Цена». --}}
     <x-ui.action-bar class="md:hidden">
         <button type="submit" form="partner-offer" class="btn btn-quiet min-w-0 flex-1">Сохранить</button>
-        <button type="submit" form="partner-offer" name="then" value="send" class="btn btn-accent min-w-0 flex-1" data-value-floor-target="button" hidden>Отправить</button>
+        <button type="submit" form="partner-offer" name="then" value="send" class="btn btn-accent min-w-0 flex-1" data-value-floor-target="button" hidden><span class="truncate" data-value-floor-target="label">Отправить</span></button>
     </x-ui.action-bar>
     </div>
 </x-ui.shell>

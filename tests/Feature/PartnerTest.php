@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 /**
- * Поставщик на partner.xcar.ru (07.11.2026, владелец: «не палить, что у нас есть парсер документов и Мигторг»; «тщательно
+ * Поставщик на b2b.xcar.ru (07.11.2026, владелец: «не палить, что у нас есть парсер документов и Мигторг»; «тщательно
  * проверить на отсутствие дыр»). Доступ и утечки — ошибка молчалива и дорога: поставщик увидел бы чужие машины, наши
  * вкладки, слово «Мигторг», источник поля или адрес медиатеки с именем `migtorg-N`.
  */
@@ -100,6 +100,7 @@ class PartnerTest extends TestCase
     public function test_update_takes_only_allowed_fields_and_counts_floor(): void
     {
         $offer = $this->draft($this->alfa, '0001/046/00004/26');
+        // Ступени ставим мы (условия B2B, 01.12.2026): свои ступени поставщика больше не встают.
         $rules = json_encode([[500_000, 50_000, 0], [2_000_000, 0, 12], [null, 200_000, 0]]);
 
         $this->actingAs($this->alfaMan)->put($this->url('/offers/'.$offer->id), [
@@ -109,12 +110,12 @@ class PartnerTest extends TestCase
 
         $offer->refresh();
         $this->assertSame(1_500_000, (int) $offer->value);
-        $this->assertSame(1_680_000, $offer->floor_price);
+        $this->assertSame(1_650_000, $offer->floor_price);
         $this->assertNull($offer->asking_price);
         $this->assertSame($this->alfa->id, $offer->vendor_id);
         $this->assertSame('0001/046/00004/26', $offer->claim_ref);
         $this->assertSame(45_000, (int) $offer->mileage);
-        $this->assertSame([[500_000, 50_000, 0], [2_000_000, 0, 12], [null, 200_000, 0]], Pricing::rulesFor($offer));
+        $this->assertSame(Pricing::RULES, Pricing::rulesFor($offer));
         // Цену вписал — у нас «Без продажной», а у поставщика остаётся, пока не нажмёт «Отправить» (08.11.2026).
         $this->assertNotNull($offer->partner_price_at);
         $this->assertTrue(\App\Http\Admin\OfferController::scopeFor('unpriced', Offer::whereKey($offer->id))->exists());
@@ -307,7 +308,7 @@ class PartnerTest extends TestCase
         $add = fn (array $extra) => $this->actingAs($admin)->post(Surface::Crm->url('/settings/users/invites'), ['mode' => 'person', 'role' => 'supplier',
             'vendor_id' => $this->alfa->id, 'first_name' => 'Олег', 'person_phone' => '+7 999 111-22-33'] + $extra);
 
-        $add(['person_login' => ''])->assertSessionHasNoErrors()->assertSessionHas('credentials', fn ($c) => $c['via'] === 'Логин' && $c['phone'] === 'alfa' && str_contains($c['url'], 'partner.'));
+        $add(['person_login' => ''])->assertSessionHasNoErrors()->assertSessionHas('credentials', fn ($c) => $c['via'] === 'Логин' && $c['phone'] === 'alfa' && str_contains($c['url'], Surface::Partner->host()));
         $user = User::where('login', 'alfa')->firstOrFail();
         $this->assertNull($user->phone);
         $this->assertTrue($user->isSupplier());

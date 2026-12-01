@@ -8,7 +8,7 @@ use App\Users\User;
 
 /**
  * Поверхность — одно из пяти приложений на своём хосте: сайт, CRM, стоянка, логистика (гараж — раздел сайта /garage) и
- * партнёр — partner.xcar.ru для поставщиков (07.11.2026), чат — chat.xcar.ru (20.11.2026): те же чаты сайта и CRM отдельным
+ * B2B — b2b.xcar.ru для поставщиков (07.11.2026, до 01.12.2026 — partner.xcar.ru), чат — chat.xcar.ru (20.11.2026): те же чаты сайта и CRM отдельным
  * приложением, вид — по человеку (`Chat::staffView`), сделка — листом поверх чата (`x-ui.deal-sheet`); почта — mail.xcar.ru
  * (20.11.2026): почта CRM своим приложением, сделка письма — тем же листом; оплаты — pay.xcar.ru (22.11.2026): «Оплаты» CRM
  * сотрудникам и «Оплаты» менеджера своим приложением, вид — по человеку (`Billing\PayView`), сделка — тем же листом;
@@ -39,8 +39,22 @@ enum Surface: string
             config('xcar.mail_host') => self::Mail,
             config('xcar.pay_host') => self::Pay,
             config('xcar.tasks_host') => self::Tasks,
-            default => self::Site,
+            // Прежнее имя B2B (partner.xcar.ru) — тоже B2B: старые подписки пушей хранят его.
+            default => self::isPartnerAlias($host) ? self::Partner : self::Site,
         };
+    }
+
+    /** Прежнее имя B2B (`partner.<сайт>`, `xcar.partner_aliases`), если это не нынешний хост B2B. */
+    public static function isPartnerAlias(string $host): bool
+    {
+        foreach (config('xcar.partner_aliases') as $alias) {
+            $old = trim($alias).'.'.self::Site->host();
+            if ($host === $old && $old !== config('xcar.partner_host')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** Поверхность запроса; до middleware (404 на чужом пути, страницы ошибок) — по хосту. */
@@ -139,7 +153,7 @@ enum Surface: string
             self::Crm => 'XCAR CRM',
             self::Park => 'XCAR Park',
             self::Logistics => 'XCAR Logistics',
-            self::Partner => 'XCAR Partner',
+            self::Partner => 'XCAR B2B',
             self::Chat => 'XCAR Chat',
             self::Mail => 'XCAR Mail',
             self::Pay => 'XCAR Pay',

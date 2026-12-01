@@ -667,6 +667,21 @@ html.kb-open { --home-gap: 0px; }
   .partner-floor { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding-top: 1rem; border-top: var(--hairline) solid var(--color-hairline); }
   .partner-floor-sum { font-size: 28px; font-weight: 600; line-height: 1.1; }
   .partner-floor-sum:empty::before { content: '—'; color: var(--color-ink-dim); font-weight: 400; }
+  /* Условия B2B строками (01.12.2026, макет 1 владельца): название, теги, своё текстом, справа закупочная по условию; выбранное —
+     галкой лаймом и закупочной крупнее (главный показатель). Строки через линию, как `.list`, без плашек. */
+  .partner-terms { display: flex; flex-direction: column; }
+  .partner-terms-head { @apply text-sm text-ink-muted; margin-bottom: .25rem; }
+  .partner-term { display: flex; align-items: flex-start; gap: .625rem; padding: .625rem 0; cursor: pointer; border-top: var(--hairline) solid var(--color-hairline); }
+  .partner-term-check { flex: none; margin-top: .0625rem; color: var(--color-accent-text); visibility: hidden; }
+  .partner-term:has(> input:checked) .partner-term-check { visibility: visible; }
+  .partner-term:has(> input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: var(--radius-s); }
+  .partner-term-main { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: .25rem; }
+  .partner-term-name { font-size: 15px; }
+  .partner-term-tags { display: flex; flex-wrap: wrap; gap: .25rem; }
+  .partner-term-note { @apply text-sm text-ink-muted; }
+  .partner-term-sum { flex: none; font-size: 15px; white-space: nowrap; }
+  .partner-term:has(> input:checked) .partner-term-sum { font-size: 17px; font-weight: 600; }
+  .partner-term-select { height: 2rem; max-width: 100%; padding: 0 .5rem; border-radius: var(--radius-s); background: var(--color-surface-2); font-size: 15px; }
 
   @media (min-width: 640px) { .surface-partner .table-wrap .table td.grow .cell-name { font-size: 15px; } }
   .retreat-link { @apply mx-auto -mt-1 block px-4 py-3 text-sm text-ink-muted hover:text-ink; }
@@ -881,6 +896,23 @@ html.kb-open { --home-gap: 0px; }
   .list.signing-days > * + *::after { left: .875rem; }
   .list.signing-days .row:has(input:checked) { @apply font-medium; }
   .list.signing-days .check input { width: 1.25rem; height: 1.25rem; }
+  /* Условия B2B столбцами (01.12.2026, «Настройки → B2B», вариант Б владельца): белый блок как `.list`, строки через линию,
+     подписи строк закреплены слева — на телефоне условия листаются вбок; скрытое от страховой — бледным. */
+  .b2b-terms { @apply overflow-x-auto rounded-(--radius-l) bg-surface; }
+  .b2b-terms table { border-collapse: separate; border-spacing: 0; min-width: 100%; }
+  .b2b-terms th, .b2b-terms td { padding: .625rem .875rem; text-align: left; vertical-align: top; font-weight: 400; min-width: 10rem; }
+  .b2b-terms tbody tr > * { border-top: 1px solid color-mix(in oklab, var(--color-line) 70%, transparent); }
+  .b2b-terms tbody th { @apply text-sm text-ink-muted; position: sticky; left: 0; z-index: 1; background: var(--color-surface); min-width: 8.5rem; width: 8.5rem; }
+  .b2b-terms thead th:first-child { position: sticky; left: 0; z-index: 1; background: var(--color-surface); }
+  .b2b-terms thead th { @apply text-lg font-medium; }
+  .b2b-terms .is-off { @apply text-ink-muted; }
+  .b2b-term-name { text-align: left; }
+  .b2b-term-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .b2b-terms thead .tag { @apply ml-1.5 align-middle; }
+  @media (max-width: 639px) {
+    .b2b-terms th, .b2b-terms td { padding: .625rem .75rem; min-width: 9rem; }
+    .b2b-terms tbody th { min-width: 6.5rem; width: 6.5rem; }
+  }
   .row-check .check { @apply ml-auto shrink-0; }
   .row-check .check input { width: 1.375rem; height: 1.375rem; border-radius: 9999px; background-color: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--color-ink) 24%, transparent); }
   .row-check .check input:checked { background-color: var(--color-accent); box-shadow: none; }

@@ -1,20 +1,29 @@
 import { Controller } from '@hotwired/stimulus';
-import { floorFrom } from '../lib/floor';
+import { floorFrom, markup } from '../lib/floor';
 import { nums, rub, rubles } from '../lib/money';
 
 // Оценочная → закупочная прямо в форме, по правилу сервера (`Offers\Pricing`, ступени — значением `rules`). Закупочная
 // пересчитывается, только пока она пустая или посчитана от прежней оценочной — вписанную рукой не трогаем. Ступени
 // предложения правят диапазоны (x-offer.floor-rules, событие floor-rules:change — `rules`). Закупочная бывает и не полем,
 // а итогом (`result`, у партнёра): тогда она всегда по ступеням. У партнёра ещё (08.11.2026): `button` — «Отправить»: видна,
-// только когда оценочная вписана.
+// только когда оценочная вписана. Условия B2B (01.12.2026, `Vendors\B2bTerm`): у партнёра вместо шкалы — строки условий
+// (`term` — радио со ступенями в `data-rules`, в строке своя закупочная `sum` и наценка `mark`), выбранное задаёт ступени
+// итога; `label` — «Отправить 1 100 000 ₽».
 
 export default class extends Controller {
-    static targets = ['value', 'floor', 'result', 'button'];
+    static targets = ['value', 'floor', 'result', 'button', 'term', 'sum', 'mark', 'label'];
     static values = { rules: Array };
 
     // Оценочной в форме может не быть (не Альфа, или она сверху карточки) — тогда считать нечего.
     connect() {
         this.was = this.hasValueTarget ? (rubles(this.valueTarget.value) ?? 0) : 0;
+        const chosen = this.termTargets.find((t) => t.checked);
+        if (chosen) this.rulesValue = JSON.parse(chosen.dataset.rules);
+        this.show();
+    }
+
+    pick(e) {
+        this.rulesValue = JSON.parse(e.currentTarget.dataset.rules);
         this.show();
     }
 
@@ -45,5 +54,15 @@ export default class extends Controller {
         const value = rubles(this.valueTarget.value) ?? 0;
         if (this.hasResultTarget) this.resultTarget.textContent = value ? rub(floorFrom(value, this.rulesValue)) : '';
         this.buttonTargets.forEach((b) => { b.hidden = !value; });
+        this.termTargets.forEach((t, i) => {
+            const rules = JSON.parse(t.dataset.rules);
+            if (this.sumTargets[i]) this.sumTargets[i].textContent = value ? rub(floorFrom(value, rules)) : '';
+            if (this.markTargets[i]) {
+                const word = value || rules.length === 1 ? markup(value || 1, rules, rub) : '';
+                this.markTargets[i].textContent = word;
+                this.markTargets[i].hidden = !word;
+            }
+        });
+        this.labelTargets.forEach((l) => { l.textContent = value ? `Отправить ${rub(floorFrom(value, this.rulesValue))}` : 'Отправить'; });
     }
 }

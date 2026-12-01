@@ -368,6 +368,7 @@ final class Nav
                     self::link('Вендоры', '/settings/vendors', icon: 'deal'),
                     ...($user->isAdmin() ? [self::link('Таймеры', '/settings/timers', icon: 'timer')] : []),
                     ...($user->isAdmin() ? [self::link('Напоминания поставщикам', '/settings/nudges', icon: 'refresh')] : []),
+                    ...($user->isAdmin() ? [self::link('B2B', '/settings/b2b', icon: 'building')] : []),
                     ...($user->isAdmin() ? [self::link('Банк', '/settings/bank', icon: 'bank')] : []),
                     ...($user->isAdmin() ? [self::link('Бот Telegram', '/settings/telegram', icon: 'send')] : []),
                     ...($user->isAdmin() ? [self::link('Доставка', '/settings/deliveries', icon: 'bell')] : []),

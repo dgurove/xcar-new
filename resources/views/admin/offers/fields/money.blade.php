@@ -15,7 +15,8 @@
     $garageOnly ??= false;
     $admin = auth()->user()->canManageCrm();
     $byValue = \App\Offers\Pricing::byValueIds();
-    // Ступени предложения (07.11.2026): свои ставит поставщик на partner.xcar.ru, иначе — вендора. Свои — и оценочная видна.
+    // Ступени предложения (07.11.2026): снимок условия B2B, по которому страховая отдала цену на b2b.xcar.ru (01.12.2026), иначе —
+    // условия вендора по умолчанию. Свои — и оценочная видна.
     $rules = \App\Offers\Pricing::autoRules($offer);
     $valued = \App\Offers\Pricing::valued($offer);
     $more = $offer->publish_price || $offer->min_bid_price || $offer->min_bid_share || $errors->hasAny(['publish_price', 'min_bid_price', 'min_bid_share']);
@@ -32,8 +33,8 @@
                 data-controller="digits" data-action="input->digits#format input->value-floor#sync" data-value-floor-target="value" value="{{ \App\Support\OldScalar::get('value', $offer->value ? \App\Support\Money::nums($offer->value) : '') }}"
                 @if ($now === 'floor' && $valued) data-detail-focus @endif>
         </div>
-        {{-- Диапазонов наценки в CRM нет (16.11.2026, владелец: «это только для partner.xcar»): ступени предложения считают
-             закупочную от оценочной на ходу (`value-floor`), правят их поставщик и шторка вендора. --}}
+        {{-- Диапазонов наценки в «Ценах» нет (16.11.2026, владелец): ступени предложения считают закупочную от оценочной на
+             ходу (`value-floor`), ставят их условия B2B («Настройки → B2B», 01.12.2026). --}}
         {{-- Закупочная и цена продажи — рядом (19.10.2026, владелец: «компактнее»). --}}
         <div class="grid grid-cols-2 gap-2">
             <div @class(['field', 'field-invalid' => $errors->has('floor_price'), 'col-span-2' => ! $admin || $garageOnly])>
@@ -54,6 +55,8 @@
                 </div>
             @endif
         </div>
+        {{-- Условие B2B, по которому страховая отдала цену (01.12.2026). --}}
+        <x-offer.b2b-term :offer="$offer"/>
         {{-- Срок обязывающего живёт в «Показе» (`x-offer.showing`, 19.10.2026, владелец). У модератора «Показа» нет — ему
              тихой строкой под ценами, нажатие — календарь. Только вендор по комиссии (Совкомбанк, `Binding::applies`). --}}
         @if (! $admin && ! $garageOnly)

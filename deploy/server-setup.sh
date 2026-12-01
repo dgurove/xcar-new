@@ -198,7 +198,7 @@ if [ ! -s .env ]; then
     cat > .env <<EOE
 TAG=
 ACME_EMAIL=
-SITE_ADDRESSES=http://$IP.nip.io, http://crm.$IP.nip.io, http://park.$IP.nip.io, http://logistics.$IP.nip.io, http://partner.$IP.nip.io, http://chat.$IP.nip.io
+SITE_ADDRESSES=http://$IP.nip.io, http://crm.$IP.nip.io, http://park.$IP.nip.io, http://logistics.$IP.nip.io, http://b2b.$IP.nip.io, http://chat.$IP.nip.io
 REDIRECT_ADDRESSES=http://$IP
 REDIRECT_TO=$IP.nip.io
 REDIRECT_SCHEME=http
@@ -244,7 +244,7 @@ SESSION_DOMAIN=.$HOST
 CRM_HOST=crm.$HOST
 PARK_HOST=park.$HOST
 LOGISTICS_HOST=logistics.$HOST
-PARTNER_HOST=partner.$HOST
+PARTNER_HOST=b2b.$HOST
 CHAT_HOST=chat.$HOST
 MAIL_APP_HOST=mail.$HOST
 PAY_HOST=pay.$HOST

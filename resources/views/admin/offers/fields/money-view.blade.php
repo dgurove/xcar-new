@@ -43,3 +43,4 @@
         </dd>
     @endforeach
 </dl>
+<x-offer.b2b-term :offer="$offer" class="mt-2"/>

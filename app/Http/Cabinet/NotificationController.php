@@ -236,7 +236,7 @@ class NotificationController
         return Subscription::where('user_id', $user->id)->whereNull('failed_at')->get()->map(function (Subscription $s) {
             $app = match ($s->host ? Surface::fromHost($s->host) : Surface::Site) {
                 Surface::Crm => 'CRM', Surface::Park => 'парковка', Surface::Logistics => 'логистика',
-                Surface::Partner => 'partner.xcar.ru', Surface::Chat => 'XCAR Chat', Surface::Mail => 'XCAR Mail', Surface::Pay => 'XCAR Pay', Surface::Tasks => 'XCAR Tasks', default => 'xcar.ru',
+                Surface::Partner => 'XCAR B2B', Surface::Chat => 'XCAR Chat', Surface::Mail => 'XCAR Mail', Surface::Pay => 'XCAR Pay', Surface::Tasks => 'XCAR Tasks', default => 'xcar.ru',
             };
             $agent = (string) $s->agent;
             $device = match (true) {

@@ -20,6 +20,7 @@ use App\Support\Sort;
 use App\Support\Table\Column;
 use App\Support\Table\ColRole;
 use App\Support\Table\Table;
+use App\Vendors\B2bTerm;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -62,16 +63,17 @@ class OfferController
             'offers' => $offers,
             'covers' => MediaController::covers($offers->getCollection()),
             'waiting' => PartnerOffers::priced(PartnerOffers::for($user))->count(),
+            'terms' => B2bTerm::of($user->vendor_id, shown: true),
             'sort' => $sort,
             'facets' => $facets,
             'searching' => $searching,
         ]);
     }
 
-    /** Таблица списка — одно описание на шапку и строки `partner/offers/row`. */
-    public static function table(): Table
+    /** Таблица списка — одно описание на шапку и строки `partner/offers/row`; `terms` — у вендора больше одного условия B2B. */
+    public static function table(bool $terms = false): Table
     {
-        return Table::of(
+        return Table::of(...array_filter([
             // Главный кадр — машину узнают глазом (08.11.2026); ширина ровно под кадр, его не меряют.
             new Column('photo', '', role: ColRole::Kind, rem: 4, fixed: true),
             new Column('title', 'Марка, модель', grow: true, sort: 'title'),
@@ -79,11 +81,13 @@ class OfferController
             new Column('city', 'Город', from: 'sm', clip: true, sort: 'city', role: ColRole::Place, rem: 8),
             // Цена прямо в строке (08.11.2026): оценочная полем, закупочная рядом на лету; Enter сохраняет (`price_row`).
             new Column('value', 'Оценочная', from: 'sm', role: ColRole::Amount, rem: 9.5, fixed: true),
+            // Условие B2B рядом с ценой (01.12.2026): системный выбор, когда их больше одного.
+            $terms ? new Column('term', 'Условия', from: 'sm', role: ColRole::Amount, rem: 9, fixed: true) : null,
             new Column('floor', 'Закупочная', from: 'sm', role: ColRole::Amount, rem: 7.5, fixed: true),
             // Вписанная цена ждёт «Отправить» (08.11.2026): кнопка у строки, все сразу — над списком.
             new Column('send', '', from: 'sm', role: ColRole::Amount, rem: 7, fixed: true),
             new Column('created', 'Заведено', from: 'sm', sort: 'created', cell: 'nums whitespace-nowrap', role: ColRole::When, rem: 7.5),
-        );
+        ]));
     }
 
     /** Окно «Номер убытка»: открыть своё, вернуть своё из архива, завести новое или «уже в работе». */
@@ -105,10 +109,13 @@ class OfferController
         abort_unless(PartnerOffers::opens($user, $offer), 404);
         $offer->load(['settlement', 'media', 'vendor']);
 
+        // Условия B2B вендора — строками в «Цене» (01.12.2026); ступени итога — выбранного (вписанного раньше) или первого.
+        $terms = B2bTerm::of($offer->vendor_id, shown: true);
+
         return view('partner.offers.edit', [
             'offer' => $offer,
-            'rules' => Pricing::rulesFor($offer),
-            'default' => Pricing::rulesFor($offer->vendor_id),
+            'terms' => $terms,
+            'rules' => OfferRequest::term($offer, $offer->partner_price_at ? $offer->b2b_term_id : null)?->rules() ?? Pricing::rulesFor($offer),
             'queue' => $this->queue($user, $offer),
         ]);
     }

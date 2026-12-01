@@ -535,6 +535,18 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
             // Напоминания поставщикам (01.12.2026): правила, частота и статистика (`Offers\SupplierNudge`).
             Route::get('/nudges', [\App\Http\Admin\SupplierNudgeController::class, 'index'])->middleware('ability:isAdmin');
             Route::put('/nudges/{kind}', [\App\Http\Admin\SupplierNudgeController::class, 'update'])->middleware('ability:isAdmin')->whereIn('kind', ['purchase', 'invoice', 'payment']);
+            // B2B (01.12.2026): условия страховых на b2b.xcar.ru и входы их сотрудников, только админу (`Admin\B2bController`).
+            Route::middleware('ability:isAdmin')->prefix('b2b')->controller(\App\Http\Admin\B2bController::class)->group(function () {
+                Route::get('/', 'index');
+                Route::post('/', 'connect');
+                Route::get('/{vendor}', 'show')->whereNumber('vendor');
+                Route::post('/{vendor}/terms', 'storeTerm')->whereNumber('vendor');
+                Route::put('/{vendor}/terms/{term}', 'updateTerm')->whereNumber(['vendor', 'term']);
+                Route::delete('/{vendor}/terms/{term}', 'destroyTerm')->whereNumber(['vendor', 'term']);
+                Route::post('/{vendor}/people', 'storePerson')->whereNumber('vendor');
+                Route::post('/{vendor}/people/{user}/password', 'password')->whereNumber(['vendor', 'user']);
+                Route::post('/{vendor}/people/{user}/access', 'access')->whereNumber(['vendor', 'user']);
+            });
             // Доставка уведомлений (30.10.2026): что ушло людям и открыли ли — по журналу `notice_deliveries`.
             Route::get('/deliveries', [DeliveryController::class, 'index']);
             // «Парсинг» (08.11.2026): спорные поля машин из источников — списком, выбор вариантом.

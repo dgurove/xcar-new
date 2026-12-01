@@ -9,21 +9,38 @@ import { rub, rubles } from '../lib/money';
 // `value_floor`). Enter — сохранить (`PUT /offers/{id}` тем же путём, что редактор: `_fields[]=value`, ответ JSON), фокус —
 // на поле следующей строки; строка остаётся с «Отправить» (владелец: «автоматически не отправлять»). «Отправить» —
 // `POST /offers/{id}/send`: строка уходит к нам, числа в заголовке и на «Отправить N» над списком — на одну меньше.
-// Нажатие по строке мимо поля и кнопок — редактор.
+// Нажатие по строке мимо поля и кнопок — редактор. Условие B2B (01.12.2026, `Vendors\B2bTerm`): у вендора их несколько —
+// системный выбор `term` в строке, ступени закупочной — выбранного (`data-rules` опции), уходит вместе с оценочной.
 
 export default class extends Controller {
-    static targets = ['input', 'floor', 'send'];
+    static targets = ['input', 'floor', 'send', 'term'];
     static values = { url: String, rules: Array };
 
     connect() {
         this.saved = this.value();
+        this.savedTerm = this.termId();
     }
 
     sync() {
         this.say('');
         const value = this.value();
         this.floorTarget.textContent = value ? rub(floorFrom(value, this.rulesValue)) : '';
-        this.element.classList.toggle('is-dirty', value !== this.saved);
+        this.element.classList.toggle('is-dirty', this.dirty());
+    }
+
+    // Другое условие — ступени его; вписанная цена сохраняется сразу (как Enter).
+    pick() {
+        this.rulesValue = JSON.parse(this.termTarget.selectedOptions[0]?.dataset.rules ?? '[]');
+        this.sync();
+        if (this.value() && this.saved) this.save();
+    }
+
+    termId() {
+        return this.hasTermTarget ? Number(this.termTarget.value) || null : null;
+    }
+
+    dirty() {
+        return this.value() !== this.saved || this.termId() !== this.savedTerm;
     }
 
     key(e) {
@@ -31,14 +48,15 @@ export default class extends Controller {
         if (e.key !== 'Enter') return;
         e.preventDefault();
         const next = this.next();
-        if (this.value() && this.value() !== this.saved) this.save();
+        if (this.value() && this.dirty()) this.save();
         next?.focus();
     }
 
     async save() {
         const value = this.value();
         this.element.classList.add('is-busy');
-        const r = await request(this.urlValue, { method: 'PUT', json: { value, _fields: ['value'] }, statuses: [422] });
+        const term = this.termId();
+        const r = await request(this.urlValue, { method: 'PUT', json: { value, b2b_term_id: term, _fields: ['value', 'b2b_term_id'] }, statuses: [422] });
         this.element.classList.remove('is-busy');
         if (!r) return;
         const data = await r.json().catch(() => ({}));
@@ -47,6 +65,7 @@ export default class extends Controller {
             return;
         }
         this.saved = value;
+        this.savedTerm = term;
         this.element.classList.remove('is-dirty');
         this.element.classList.toggle('is-priced', !!data.priced);
         this.waiting(data.waiting);
@@ -54,7 +73,7 @@ export default class extends Controller {
 
     async send() {
         // Вписали и сразу «Отправить», не нажав Enter, — сначала сохранить.
-        if (this.value() && this.value() !== this.saved) await this.save();
+        if (this.value() && this.dirty()) await this.save();
         if (!this.element.classList.contains('is-priced')) return;
         this.sendTarget.disabled = true;
         const r = await request(`${this.urlValue}/send`, { method: 'POST' });
@@ -83,7 +102,7 @@ export default class extends Controller {
     }
 
     open(e) {
-        if (e.target.closest('input, button, a, [role="button"], label') || getSelection()?.toString()) return;
+        if (e.target.closest('input, select, button, a, [role="button"], label') || getSelection()?.toString()) return;
         Turbo.visit(this.urlValue);
     }
 

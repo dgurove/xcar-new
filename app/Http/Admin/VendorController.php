@@ -11,7 +11,6 @@ use App\Offers\Binding;
 use App\Offers\Export\OffersXlsx;
 use App\Offers\Offer;
 use App\Offers\OfferState;
-use App\Offers\Pricing;
 use App\Offers\Tag;
 use App\Support\Facets\Facet;
 use App\Support\Facets\Facets;
@@ -297,8 +296,6 @@ class VendorController
             'pickup_letters' => ['boolean'],
             'claim_ref_optional' => ['boolean'],
             'audience_rules' => ['nullable', 'json'],
-            // Диапазоны наценки к оценочной по умолчанию (07.11.2026): у поставщика на partner.xcar.ru и у его предложений.
-            'floor_rules' => ['nullable', 'string', 'max:2000', fn ($a, $v, $fail) => filled($v) && Pricing::clean($v) === null ? $fail('Диапазоны не сходятся: границы должны расти, последний — «дальше»') : null],
             // Ящик продажи — только из ящиков CRM: парковочный отсюда не выбрать.
             'mail_account_id' => ['nullable', Rule::exists('mail_accounts', 'id')->where('scope', Scope::Offers->value)->whereNull('reply_account_id')],
             'senders' => ['nullable', 'string', 'max:2000'],
@@ -316,14 +313,10 @@ class VendorController
         }
         // Волны показа: «всем сразу» — то же, что ничего (AudienceRules::of по умолчанию).
         $rules = AudienceRules::normalize($request->input('audience_rules'));
-        // Ступени, равные умолчанию (у «Закупочная от оценочной» — `Pricing::RULES`, иначе +0), не свои: null.
-        $floorRules = Pricing::clean($request->input('floor_rules'));
-        $floorRules = $floorRules === ($request->boolean('floor_by_value') ? Pricing::RULES : Pricing::FLAT) ? null : $floorRules;
         $office = $request->boolean('_office') ? self::office($request) : $vendor->signing_office;
         $data = array_diff_key($data, array_flip(['office_address', 'office_from', 'office_to', 'office_days', 'office_contacts']));
         $vendor->update(array_merge($data, [
             'signing_office' => $office,
-            'floor_rules' => $request->has('floor_rules') ? $floorRules : $vendor->floor_rules,
             'audience_rules' => $request->filled('audience_rules') ? ($rules === AudienceRules::everyone() ? null : $rules) : $vendor->audience_rules,
             'senders' => $senders,
             'is_active' => $request->boolean('is_active'),

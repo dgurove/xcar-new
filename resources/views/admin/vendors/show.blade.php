@@ -42,12 +42,12 @@
                 </div>
                 {{-- Сумма страховой — оценочная (Альфа): закупочная от неё по правилу `Offers\Pricing`, в CRM поле «Оценочная». --}}
                 <x-ui.check name="floor_by_value" :checked="$vendor->floor_by_value">Закупочная от оценочной</x-ui.check>
-                {{-- Диапазоны наценки к оценочной (07.11.2026): умолчание предложений вендора — поставщик на partner.xcar.ru
-                     правит их у каждого своего предложения. --}}
-                <div class="flex flex-col gap-1.5">
-                    <x-offer.floor-rules :rules="\App\Offers\Pricing::rulesFor($vendor)" :default="$vendor->floor_by_value ? \App\Offers\Pricing::RULES : \App\Offers\Pricing::FLAT" id="vendor-floor-rules" label="Наценка к оценочной"/>
-                    @error('floor_rules')<span class="field-error">{{ $message }}</span>@enderror
-                </div>
+                {{-- Наценка к оценочной — условиями B2B (01.12.2026: условия ставим мы, страховая выбирает; первое — по умолчанию). --}}
+                <a href="/settings/b2b/{{ $vendor->id }}" class="flex items-center gap-2 px-1 text-sm">
+                    <span class="flex-1">Наценка к оценочной</span>
+                    <span class="truncate text-ink-muted">{{ \App\Offers\Pricing::rulesLabel(\App\Offers\Pricing::rulesFor($vendor)) }}</span>
+                    <x-ui.chevron/>
+                </a>
                 <x-ui.check name="to_gallery" :checked="$vendor->to_gallery">Черновики в галерею на {{ config('xcar.gallery_days') }} дня</x-ui.check>
                 {{-- Новый лот с номером этого вендора — черновик сам (`Offers\Intake\MigtorgDrafts`, 26.10.2026). --}}
                 <x-ui.check name="drafts_from_migtorg" :checked="$vendor->drafts_from_migtorg">Черновики с Мигторга</x-ui.check>

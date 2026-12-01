@@ -10,21 +10,24 @@ use App\Offers\Offer;
 use App\Offers\Partner\PartnerOffers;
 use App\Offers\Pricing;
 use App\Support\Money;
+use App\Vendors\B2bTerm;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Arr;
 
 /**
- * Правка черновика поставщиком (partner.xcar.ru, 07.11.2026) — белый список: ТС, документы ТС, характеристики, город, адрес
- * осмотра, описание, оценочная и её диапазоны, срок обязывающего (у вендора по комиссии). Вендор, номер убытка, цены продажи,
- * глазик VIN, показ и метки отбрасываются. Закупочную с клиента не берём: её считает сервер по диапазонам — и только когда
- * оценочную вписали (пустое поле оценочную машины не стирает: та же колонка — заявленная стоимость парковки). VIN другой
- * машины не пишется: «уже в работе» без подробностей. Чужое предложение — 404 ещё до проверки полей.
+ * Правка черновика поставщиком (b2b.xcar.ru, 07.11.2026) — белый список: ТС, документы ТС, характеристики, город, адрес
+ * осмотра, описание, оценочная и выбранное условие B2B, срок обязывающего (у вендора по комиссии). Вендор, номер убытка, цены
+ * продажи, глазик VIN, показ и метки отбрасываются. Закупочную с клиента не берём: её считает сервер по ступеням условия — и
+ * только когда оценочную вписали (пустое поле оценочную машины не стирает: та же колонка — заявленная стоимость парковки).
+ * Ступени сам поставщик больше не правит (01.12.2026, владелец: «условия выставляем МЫ, они выбирают» — `Vendors\B2bTerm`):
+ * условие — только показанное его вендору, чужое или скрытое — по умолчанию. VIN другой машины не пишется: «уже в работе» без
+ * подробностей. Чужое предложение — 404 ещё до проверки полей.
  */
 class OfferRequest extends FormRequest
 {
     public const BLOCKS = ['car', 'papers', 'specs'];
 
-    private const OWN = ['settlement_id', 'inspection_address', 'description', 'value', 'floor_rules', 'binding_until'];
+    private const OWN = ['settlement_id', 'inspection_address', 'description', 'value', 'b2b_term_id', 'binding_until'];
 
     public function authorize(): bool
     {
@@ -56,7 +59,7 @@ class OfferRequest extends FormRequest
             'inspection_address' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:5000'],
             'value' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
-            'floor_rules' => ['nullable', 'string', 'max:2000', fn ($a, $v, $fail) => filled($v) && Pricing::clean($v) === null ? $fail('Диапазоны не сходятся: границы должны расти, последний — «дальше»') : null],
+            'b2b_term_id' => ['nullable', 'integer'],
             'binding_until' => ['nullable', 'date'],
             '_fields' => ['nullable', 'array'],
         ];
@@ -89,7 +92,7 @@ class OfferRequest extends FormRequest
         });
     }
 
-    /** Данные для `UpdateOffer`: тронутое из белого списка; закупочная — по диапазонам с сервера. */
+    /** Данные для `UpdateOffer`: тронутое из белого списка; закупочная — по ступеням выбранного условия с сервера. */
     public function payload(Offer $offer): array
     {
         $only = $this->has('_fields') ? array_values((array) $this->input('_fields')) : null;
@@ -100,17 +103,32 @@ class OfferRequest extends FormRequest
         if (! Binding::applies($offer)) {
             unset($data['binding_until']);
         }
-        // Оценочную не вписали — она не трогается (и закупочной нет); вписали — закупочная по диапазонам, а диапазоны —
-        // своими у предложения (снимок того, по чему поставщик посчитал).
-        $rules = array_key_exists('floor_rules', $data) ? (Pricing::clean($data['floor_rules']) ?? Pricing::rulesFor($offer)) : Pricing::rulesFor($offer);
-        unset($data['floor_rules']);
+        $term = self::term($offer, $data['b2b_term_id'] ?? null);
+        unset($data['b2b_term_id']);
+        // Оценочную не вписали — она не трогается (и закупочной нет); вписали — закупочная по ступеням условия, у предложения —
+        // снимок условия и его ступени (по чему посчитали). Вендор без условий — ступени, как были.
         if (($data['value'] ?? null) > 0) {
+            $rules = $term?->rules() ?? Pricing::rulesFor($offer);
             $data['floor_rules'] = $rules;
             $data['floor_price'] = Pricing::floorFrom((int) $data['value'], $rules);
+            $data['b2b_term_id'] = $term?->id;
+            $data['b2b_term'] = $term?->snapshot();
+            // Срок обязывающего — от условия, если в нём он есть (и обязывающее у вендора вообще бывает).
+            if ($term?->binding_days && Binding::applies($offer)) {
+                $data['binding_until'] = now()->addDays($term->binding_days)->setTime(23, 59);
+            }
         } else {
             unset($data['value']);
         }
 
         return $data;
+    }
+
+    /** Условие, которое выбрал поставщик: только показанное его вендору, иначе — по умолчанию; у вендора без условий — нет. */
+    public static function term(Offer $offer, mixed $id): ?B2bTerm
+    {
+        $shown = B2bTerm::of($offer->vendor_id, shown: true);
+
+        return $shown->firstWhere('id', (int) $id) ?? $shown->first();
     }
 }

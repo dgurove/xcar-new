@@ -3,6 +3,7 @@
 namespace App\Offers;
 
 use App\Support\Money;
+use App\Vendors\B2bTerm;
 use App\Vendors\Vendor;
 
 /**
@@ -16,8 +17,9 @@ use App\Vendors\Vendor;
  * (`vendors.floor_by_value`, Альфа), у остальных это сама закупочная — `fromAmount`.
  *
  * Ступени — у предложения (07.11.2026, владелец: поставщик «регулирует диапазоны, меняет значения и добавляет новые, для
- * каждого предложения индивидуально»): `offers.floor_rules` → `vendors.floor_rules` → `RULES` у вендора с оценочной, иначе
- * `FLAT` (+0, закупочная = оценочная). Парковка считает по `RULES`, как прежде. Правило переоценки (`REBID`) — своё.
+ * каждого предложения индивидуально»): `offers.floor_rules` → условие B2B вендора по умолчанию (`B2bTerm`, 01.12.2026: условия
+ * ставим мы, страховая выбирает) → прежние `vendors.floor_rules` → `RULES` у вендора с оценочной, иначе `FLAT` (+0, закупочная =
+ * оценочная). Парковка считает по `RULES`, как прежде. Правило переоценки (`REBID`) — своё.
  */
 final class Pricing
 {
@@ -58,11 +60,12 @@ final class Pricing
             return self::clean($of->floor_rules) ?? self::rulesFor($of->vendor_id);
         }
         if ($of instanceof Vendor) {
-            return self::clean($of->floor_rules) ?? ($of->floor_by_value ? self::RULES : self::FLAT);
+            $of = $of->id;
         }
         $vendor = $of ? (self::vendors()[$of] ?? null) : null;
 
-        return self::clean($vendor['floor_rules'] ?? null) ?? (($vendor['floor_by_value'] ?? false) ? self::RULES : self::FLAT);
+        return self::clean($vendor['term'] ?? null) ?? self::clean($vendor['floor_rules'] ?? null)
+            ?? (($vendor['floor_by_value'] ?? false) ? self::RULES : self::FLAT);
     }
 
     /**
@@ -215,11 +218,27 @@ final class Pricing
         return array_keys(array_filter(self::vendors(), fn ($v) => $v['floor_by_value']));
     }
 
-    /** @return array<int, array{floor_by_value: bool, floor_rules: ?array}> */
+    /**
+     * Вендоры раз на запрос: «Закупочная от оценочной», прежние свои ступени и ступени условия B2B по умолчанию (`B2bTerm`,
+     * 01.12.2026: первое показанное страховой, иначе первое).
+     *
+     * @return array<int, array{floor_by_value: bool, floor_rules: ?array, term: ?array}>
+     */
     private static function vendors(): array
     {
-        return once(fn () => Vendor::query()->get(['id', 'floor_by_value', 'floor_rules'])
-            ->mapWithKeys(fn (Vendor $v) => [$v->id => ['floor_by_value' => (bool) $v->floor_by_value, 'floor_rules' => $v->floor_rules]])->all());
+        return once(function () {
+            $terms = B2bTerm::query()->orderByDesc('active')->orderBy('position')->orderBy('id')->get(['vendor_id', 'floor_rules'])
+                ->unique('vendor_id')->mapWithKeys(fn (B2bTerm $t) => [$t->vendor_id => $t->floor_rules]);
+
+            return Vendor::query()->get(['id', 'floor_by_value', 'floor_rules'])
+                ->mapWithKeys(fn (Vendor $v) => [$v->id => ['floor_by_value' => (bool) $v->floor_by_value, 'floor_rules' => $v->floor_rules, 'term' => $terms[$v->id] ?? null]])->all();
+        });
+    }
+
+    /** Условие B2B поменялось — ступени вендоров перечитать (`B2bTerm::saved`). */
+    public static function forget(): void
+    {
+        \Illuminate\Support\Once::flush();
     }
 
     /** @param list<int> $edges */
