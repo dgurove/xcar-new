@@ -578,8 +578,9 @@
                                  шага ушло, ответа нет — просьба отправить счёт или подтвердить оплату ответом в его ветку; само — по рабочим
                                  дням в 12:00 (`offers:nudge-suppliers`). Своей строкой над исходами. --}}
                             @if ($deal && auth()->user()?->canEditDeals() && ($nudgeKind = \App\Offers\SupplierNudge::kindOf($position)))
+                                @php $nudgeRule = \App\Offers\SupplierNudge::rule($nudgeKind); @endphp
                                 <form method="post" action="/offers/{{ $n }}/nudge" class="basis-full" data-turbo-confirm="Напомнить поставщику?"
-                                    data-turbo-confirm-text="Письмо: «Здравствуйте! {{ \App\Offers\SupplierNudge::ASKS[$nudgeKind] }}». Каждый рабочий день в 12:00 напоминаем и сами" data-turbo-confirm-label="Напомнить">
+                                    data-turbo-confirm-text="Письмо: {{ $nudgeKind === 'purchase' ? '«Дублирую» и текст письма о покупке' : '«Здравствуйте! '.\App\Offers\SupplierNudge::ASKS[$nudgeKind].'»' }}. {{ ! $nudgeRule['on'] ? 'Само не напоминаем' : ($nudgeRule['repeat'] === 1 ? 'Каждый рабочий день в 12:00 напоминаем и сами' : 'Сами напоминаем раз в '.$nudgeRule['repeat'].' дн') }}" data-turbo-confirm-label="Напомнить">
                                     @csrf<button class="btn btn-s btn-quiet gap-2"><x-ui.icon name="bell" class="size-4"/>Напомнить поставщику</button>
                                 </form>
                                 @error('nudge')<p class="text-sm text-danger">{{ $message }}</p>@enderror

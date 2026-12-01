@@ -87,4 +87,75 @@ class SupplierNudgeTest extends TestCase
         $this->assertCount(2, $ours());
         Carbon::setTestNow();
     }
+
+    /**
+     * «Письмо о покупке» (01.12.2026, владелец: Альфа просила не писать — процессы по полгода; «если не отвечают больше месяца —
+     * ненавязчиво: „Дублирую“ и текст прошлого письма»): 29 дней — нет, 30 — «Дублирую» и наш текст ответом без цитаты, журнал;
+     * повтор через 30 дней; ответ поставщика отмечен; вендор исключён в настройках — нет.
+     */
+    public function test_purchase_letter_duplicated_after_a_month_of_silence(): void
+    {
+        Notification::fake();
+        Queue::fake();
+        config(['xcar.mercure.hub' => '']);
+        Carbon::setTestNow(Carbon::parse('2026-12-01 11:00', 'Europe/Moscow'));
+        $admin = User::create(['name' => 'Андрей', 'phone' => '79000000011', 'roles' => [Role::Admin], 'approved_at' => now()]);
+        $manager = User::create(['name' => 'Роман', 'phone' => '79000000012', 'roles' => [Role::Manager], 'approved_at' => now()]);
+        $vendor = Vendor::create(['name' => 'АльфаСтрахование дубль']);
+        app(ApplyPreset::class)($vendor->workflowOrNew(Track::Sale), Preset::Alfa);
+        $offer = Offer::create(['vendor_id' => $vendor->id, 'claim_ref' => '5491/046/00777/26', 'floor_price' => 700000, 'asking_price' => 900000,
+            'bids_close_at' => now()->addDay(), 'contact_email' => 'claims@alfa.test']);
+        $offer->forceFill(['state' => OfferState::Open])->save();
+        $offer->viewers()->create(['user_id' => $manager->id, 'opens_at' => now()]);
+        $workflow = $vendor->fresh()->workflow(Track::Sale)->id;
+        app(EnterStage::class)($offer, Stage::where('workflow_id', $workflow)->where('name', 'Приём подтверждений')->firstOrFail());
+        app(AcceptBid::class)(app(PlaceBid::class)($offer->fresh(), $manager, 950000), $admin, scheme: DealScheme::Insurer);
+        app(EnterStage::class)($offer->fresh(), Stage::where('workflow_id', $workflow)->where('name', 'Письмо о покупке')->firstOrFail());
+
+        $account = DB::table('mail_accounts')->insertGetId(['slug' => 'deal', 'title' => 'deal', 'email' => 'deal@xcar.ru', 'scope' => 'offers',
+            'imap_host' => 'x', 'imap_username' => 'x', 'imap_password' => 'x', 'smtp_host' => 'x', 'smtp_username' => 'x', 'smtp_password' => 'x']);
+        $thread = Thread::create(['account_id' => $account, 'subject' => $offer->claim_ref, 'offer_id' => $offer->id, 'last_message_at' => now()->subDays(29)]);
+        $step = Message::create(['account_id' => $account, 'thread_id' => $thread->id, 'direction' => 'out', 'from_email' => 'deal@xcar.ru', 'from_name' => 'XCAR',
+            'message_id' => '<buy@xcar.ru>', 'date_at' => now()->subDays(29), 'subject' => $offer->claim_ref,
+            'text_body' => "Здравствуйте!\n\nВыражаем интерес в покупке Kia Rio за 700 000 ₽\n\nС уважением,\nАндрей Кузнецов"]);
+        $position = $offer->fresh()->position(Track::Sale);
+        $position->update(['waits_for' => null, 'payload' => [...($position->payload ?? []), 'letter_id' => $step->id, 'letter_at' => $step->date_at->toIso8601String()]]);
+        $ours = fn () => Message::where('thread_id', $thread->id)->where('direction', 'out')->whereKeyNot($step->id)->get();
+
+        // 29 дней — рано.
+        $this->artisan('offers:nudge-suppliers')->assertSuccessful();
+        $this->assertCount(0, $ours());
+
+        // 30-й день — «Дублирую» и наш текст, без цитаты и без второй подписи в тексте.
+        Carbon::setTestNow(now()->addDay());
+        $this->artisan('offers:nudge-suppliers')->assertSuccessful();
+        $this->assertCount(1, $ours());
+        $text = strip_tags((string) $ours()->first()->html_body);
+        $this->assertStringContainsString('Дублирую', $text);
+        $this->assertStringContainsString('Выражаем интерес в покупке Kia Rio', $text);
+        $this->assertStringNotContainsString('Исходное письмо', $text);
+        $this->assertSame(1, substr_count($text, 'С уважением'));
+        $this->assertDatabaseHas('supplier_nudges', ['offer_id' => $offer->id, 'kind' => 'purchase', 'by_id' => null]);
+
+        // Через неделю — нет (повтор раз в 30 дней), через 30 — снова.
+        Carbon::setTestNow(now()->addDays(7));
+        $this->artisan('offers:nudge-suppliers')->assertSuccessful();
+        $this->assertCount(1, $ours());
+        Carbon::setTestNow(now()->addDays(23));
+        $this->artisan('offers:nudge-suppliers')->assertSuccessful();
+        $this->assertCount(2, $ours());
+
+        // Ответ поставщика — напоминания отмечены отвеченными.
+        $reply = Message::create(['account_id' => $account, 'thread_id' => $thread->id, 'direction' => 'in', 'from_email' => 'claims@alfa.test',
+            'message_id' => '<ans@alfa.test>', 'date_at' => now()->addHour(), 'subject' => 'RE: '.$offer->claim_ref, 'text_body' => 'В работе']);
+        \App\Offers\SupplierNudge::answered($offer->fresh(), $reply->fresh());
+        $this->assertSame(2, \App\Offers\SupplierNudgeLog::where('offer_id', $offer->id)->whereNotNull('answered_at')->count());
+
+        // Вендор исключён в настройках — само не пишем.
+        \App\Support\Settings::put(\App\Offers\SupplierNudge::SETTING, ['purchase' => ['except' => [$vendor->id]]]);
+        Carbon::setTestNow(now()->addDays(31));
+        $this->artisan('offers:nudge-suppliers')->assertSuccessful();
+        $this->assertCount(2, $ours());
+        Carbon::setTestNow();
+    }
 }

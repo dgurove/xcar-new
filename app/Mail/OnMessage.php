@@ -104,6 +104,8 @@ final class OnMessage
             }
             // Письмо поставщика о вывозе («готовы к передаче», «ждёт звонка») — дело логистики (01.12.2026, `Logistics\PickupMail`).
             MessageStep::once($message, 'pickup-mail', fn () => \App\Logistics\PickupMail::onLetter($offer, $message));
+            // Ответ поставщика после напоминания — в статистику «Напоминаний поставщикам» (01.12.2026, `Offers\SupplierNudge`).
+            \App\Offers\SupplierNudge::answered($offer, $message);
             // Первый ответ поставщика по машине — доп. просьба получила ответ (18.11.2026, `Offers\ExtraAsk`): автоответ «отсутствую» — нет.
             if ($message->account->scope === Scope::Offers && $message->isFromVendor() && ! $message->isAutomatic()) {
                 app(SettleExtraAsk::class)->answered($offer, $message);

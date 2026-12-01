@@ -529,6 +529,9 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
             Route::get('/timers', [TimerController::class, 'index']);
             Route::put('/timers/row', [TimerController::class, 'updateRow']);
             Route::put('/timers/{stage}', [TimerController::class, 'update'])->whereNumber('stage');
+            // Напоминания поставщикам (01.12.2026): правила, частота и статистика (`Offers\SupplierNudge`).
+            Route::get('/nudges', [\App\Http\Admin\SupplierNudgeController::class, 'index'])->middleware('ability:isAdmin');
+            Route::put('/nudges/{kind}', [\App\Http\Admin\SupplierNudgeController::class, 'update'])->middleware('ability:isAdmin')->whereIn('kind', ['purchase', 'invoice', 'payment']);
             // Доставка уведомлений (30.10.2026): что ушло людям и открыли ли — по журналу `notice_deliveries`.
             Route::get('/deliveries', [DeliveryController::class, 'index']);
             // «Парсинг» (08.11.2026): спорные поля машин из источников — списком, выбор вариантом.

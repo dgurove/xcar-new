@@ -6,28 +6,62 @@ use App\Mail\Direction;
 use App\Mail\Message;
 use App\Mail\Template;
 use App\Mail\Thread;
+use App\Support\Settings;
 use App\Vendors\DealFormat;
 use App\Workflow\Position;
 use App\Workflow\Track;
 use App\Workflow\WaitsFor;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /**
- * Напомнить поставщику (30.11.2026, владелец: «в „Ждём поставщика“ → „Ждём счёт“ не хватает кнопки „Напомнить поставщику“ — мы же
- * отправили реквизиты», «каждый рабочий день в 12:00 автоматически», «так же с подтверждением оплаты — долбить, пока не
- * подтвердят»). Одна дверь: на каком шаге и что просим. Шаг ждёт поставщика, наше письмо шага ушло, а ответа нет
- * (`Position::letterStatus` `sent`): «Письмо с реквизитами» — счёт, «Подтверждение оплаты» — подтвердить оплату. Пишет
- * `Actions\NudgeSupplier`, само — `offers:nudge-suppliers` по рабочим дням в 12:00.
+ * Напомнить поставщику (30.11.2026, владелец: «в „Ждём счёт“ не хватает кнопки „Напомнить поставщику“», «каждый рабочий день в
+ * 12:00 автоматически», «так же с подтверждением оплаты — долбить, пока не подтвердят»; 01.12.2026: «в настройках раздел
+ * „Напоминания поставщикам“ — частота, статистика»; «Альфа просила не писать — у них процессы по полгода; если не отвечают больше
+ * месяца — ненавязчиво: „Дублирую“ и текст прошлого письма»). Одна дверь: на каком шаге что просим, когда пора само.
+ * Шаг ждёт поставщика, наше письмо шага ушло, а ответа нет (`Position::letterStatus` `sent`):
+ * - «Письмо о покупке» — `purchase`, «Дублирую» и текст нашего письма шага;
+ * - «Письмо с реквизитами» — `invoice`, «Просьба отправить счёт»;
+ * - «Подтверждение оплаты» — `payment`, «Просьба подтвердить оплату».
+ * Правила — «Настройки → Напоминания поставщикам» (`app_settings` `supplier_nudges`, `rule`): когда первое, как часто, сколько раз,
+ * сколько писем в день одному поставщику, кому нет. Пишет `Actions\NudgeSupplier`, журнал — `supplier_nudges`
+ * (`SupplierNudgeLog`), само — `offers:nudge-suppliers` по рабочим дням в 12:00.
  */
 final class SupplierNudge
 {
     /** Шаг → что просим. */
-    public const STAGES = ['Письмо с реквизитами' => 'invoice', 'Подтверждение оплаты' => 'payment'];
+    public const STAGES = ['Письмо о покупке' => 'purchase', 'Письмо с реквизитами' => 'invoice', 'Подтверждение оплаты' => 'payment'];
 
     /** Что просим — в «Историю» и переспрос кнопки. */
-    public const ASKS = ['invoice' => 'Просьба отправить счёт', 'payment' => 'Просьба подтвердить оплату'];
+    public const ASKS = ['purchase' => 'Дублирую', 'invoice' => 'Просьба отправить счёт', 'payment' => 'Просьба подтвердить оплату'];
 
-    /** Что напоминать на этом шаге; нечего — null. */
+    /** Название правила в настройках. */
+    public const TITLES = ['purchase' => 'Письмо о покупке', 'invoice' => 'Ждём счёт', 'payment' => 'Подтверждение оплаты'];
+
+    /**
+     * Правила по умолчанию: `on` — напоминать само, `first` — через сколько дней молчания после письма шага, `repeat` — через сколько
+     * дней повтор (1 — каждый рабочий день: команда идёт по будням), `max` — сколько раз всего (0 — без ограничения), `cap` — писем
+     * в день одному поставщику (0 — без ограничения), `except` — вендоры, кому не напоминаем.
+     */
+    public const DEFAULTS = [
+        'purchase' => ['on' => true, 'first' => 30, 'repeat' => 30, 'max' => 3, 'cap' => 10, 'except' => []],
+        'invoice' => ['on' => true, 'first' => 1, 'repeat' => 1, 'max' => 0, 'cap' => 0, 'except' => []],
+        'payment' => ['on' => true, 'first' => 1, 'repeat' => 1, 'max' => 0, 'cap' => 0, 'except' => []],
+    ];
+
+    public const SETTING = 'supplier_nudges';
+
+    /** @return array{on: bool, first: int, repeat: int, max: int, cap: int, except: list<int>} */
+    public static function rule(string $kind): array
+    {
+        $saved = (array) (Settings::get(self::SETTING, [])[$kind] ?? []);
+        $rule = array_replace(self::DEFAULTS[$kind], array_intersect_key($saved, self::DEFAULTS[$kind]));
+        $rule['except'] = array_values(array_map('intval', (array) $rule['except']));
+
+        return $rule;
+    }
+
+    /** Что напоминать на этом шаге (кнопка «Напомнить поставщику»); нечего — null. */
     public static function kindOf(?Position $position): ?string
     {
         $kind = self::STAGES[$position?->stage?->name ?? ''] ?? null;
@@ -38,18 +72,91 @@ final class SupplierNudge
         return $position->offer?->vendor?->deal_format === DealFormat::Wholesale ? null : $kind;
     }
 
-    public static function template(string $kind): Template
+    /** Когда ушло наше письмо шага. */
+    public static function letterAt(Position $position): ?Carbon
     {
-        return $kind === 'payment' ? Template::askPaymentConfirm() : Template::askInvoice();
-    }
-
-    /** Когда напоминали на этом шаге в последний раз (запись «Истории» с `nudge`). */
-    public static function lastAt(Position $position): ?Carbon
-    {
-        $at = $position->offer?->events()->where('type', OfferEventType::Note)->whereNotNull('payload->nudge')
-            ->where('created_at', '>=', $position->entered_at ?? now()->subYear())->max('created_at');
+        $at = $position->payload['letter_at'] ?? null;
 
         return $at ? Carbon::parse($at) : null;
+    }
+
+    /** Напоминания на этом шаге (с входа в него). */
+    public static function onStep(Position $position): Collection
+    {
+        return SupplierNudgeLog::where('offer_id', $position->offer_id)->where('sent_at', '>=', $position->entered_at ?? now()->subYear())
+            ->orderBy('sent_at')->get();
+    }
+
+    /** Когда напоминали на этом шаге в последний раз. */
+    public static function lastAt(Position $position): ?Carbon
+    {
+        return self::onStep($position)->last()?->sent_at;
+    }
+
+    /**
+     * Пора ли напомнить само: правило включено, вендор не исключён, молчание после письма шага — не меньше `first` дней, после
+     * прошлого напоминания — не меньше `repeat`, раз меньше `max`. Не пора — почему (строка отчёта команды), пора — null.
+     */
+    public static function wait(Position $position, string $kind, ?Carbon $now = null): ?string
+    {
+        $now ??= now();
+        $rule = self::rule($kind);
+        $nudges = self::onStep($position);
+        $letter = self::letterAt($position);
+
+        return match (true) {
+            ! $rule['on'] => 'правило выключено',
+            in_array((int) $position->offer?->vendor_id, $rule['except'], true) => 'вендору не напоминаем',
+            ! $letter => 'нет письма шага',
+            $rule['max'] > 0 && $nudges->count() >= $rule['max'] => 'напоминали '.$nudges->count().' раз',
+            $nudges->isEmpty() && self::days($letter, $now) < $rule['first'] => 'молчат '.self::days($letter, $now).' дн',
+            $nudges->isNotEmpty() && self::days($nudges->last()->sent_at, $now) < $rule['repeat'] => 'напоминали '.$nudges->last()->sent_at->format('d.m'),
+            default => null,
+        };
+    }
+
+    /** Полных дней между датами (по календарю, утро и вечер одного дня — 0). */
+    private static function days(Carbon $from, Carbon $to): int
+    {
+        return (int) $from->copy()->startOfDay()->diffInDays($to->copy()->startOfDay());
+    }
+
+    /**
+     * Все шаги, где ждём поставщика с нашим письмом: сделка, позиция и что просим — команде и разделу настроек. Самые давние
+     * письма — первыми (потолок в день берёт их).
+     *
+     * @return Collection<int, array{offer: Offer, position: Position, kind: string}>
+     */
+    public static function candidates(): Collection
+    {
+        return Deal::active()->whereHas('offer.positions', fn ($p) => $p->where('track', Track::Sale->value)
+            ->whereHas('stage', fn ($s) => $s->whereIn('name', array_keys(self::STAGES))))->with('offer.vendor')->get()
+            ->map(function (Deal $deal) {
+                $offer = $deal->offer;
+                $position = $offer?->position(Track::Sale)?->setRelation('offer', $offer);
+                $kind = self::kindOf($position);
+
+                return $kind ? ['offer' => $offer, 'position' => $position, 'kind' => $kind] : null;
+            })->filter()->sortBy(fn ($c) => self::letterAt($c['position'])?->getTimestamp() ?? 0)->values();
+    }
+
+    public static function template(string $kind): ?Template
+    {
+        return match ($kind) {
+            'payment' => Template::askPaymentConfirm(),
+            'invoice' => Template::askInvoice(),
+            default => null,
+        };
+    }
+
+    /**
+     * «Дублирую» и текст нашего письма шага — своими словами, без подписи и цитаты (`InsurerReplies::own`). Письма нет — null.
+     */
+    public static function duplicate(?Message $step): ?string
+    {
+        $own = $step ? trim((string) preg_replace('/\n{3,}/u', "\n\n", InsurerReplies::own($step))) : '';
+
+        return $own === '' ? null : "Дублирую\n\n".$own;
     }
 
     /** Сегодня поставщику по этой машине уже писали (письмо шага, напоминание, руками) — само не напоминаем. */
@@ -59,5 +166,15 @@ final class SupplierNudge
 
         return $threads->isNotEmpty() && Message::whereIn('thread_id', $threads)->where('direction', Direction::Out)
             ->where('date_at', '>=', now()->startOfDay())->exists();
+    }
+
+    /** Ответ поставщика по машине — напоминания до него отвечены (статистика раздела). */
+    public static function answered(Offer $offer, Message $message): void
+    {
+        if ($message->direction !== Direction::In || ! $message->isFromVendor() || $message->isAutomatic()) {
+            return;
+        }
+        SupplierNudgeLog::where('offer_id', $offer->id)->whereNull('answered_at')->where('sent_at', '<', $message->date_at ?? now())
+            ->update(['answered_at' => $message->date_at ?? now()]);
     }
 }
