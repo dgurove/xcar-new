@@ -896,37 +896,23 @@ html.kb-open { --home-gap: 0px; }
   .list.signing-days > * + *::after { left: .875rem; }
   .list.signing-days .row:has(input:checked) { @apply font-medium; }
   .list.signing-days .check input { width: 1.25rem; height: 1.25rem; }
-  /* Условия B2B столбцами (01.12.2026, «Настройки → B2B», вариант Б владельца): белый блок как `.list`, строки через линию,
-     подписи строк закреплены слева — на телефоне условия листаются вбок; скрытое от страховой — бледным. */
-  .b2b-terms { @apply overflow-x-auto rounded-(--radius-l) bg-surface; }
-  .b2b-terms table { border-collapse: separate; border-spacing: 0; min-width: 100%; }
-  .b2b-terms th, .b2b-terms td { padding: .625rem .875rem; text-align: left; vertical-align: top; font-weight: 400; min-width: 10rem; }
-  .b2b-terms tbody tr > * { border-top: 1px solid color-mix(in oklab, var(--color-line) 70%, transparent); }
-  .b2b-terms tbody th { @apply text-sm text-ink-muted; position: sticky; left: 0; z-index: 1; background: var(--color-surface); min-width: 8.5rem; width: 8.5rem; }
-  .b2b-terms thead th:first-child { position: sticky; left: 0; z-index: 1; background: var(--color-surface); }
-  .b2b-terms thead th { @apply text-lg font-medium; }
-  .b2b-terms .is-off { @apply text-ink-muted; }
-  .b2b-term-name { display: inline-flex; align-items: center; gap: .375rem; text-align: left; }
-  .b2b-term-edit { color: var(--color-accent-text); }
-  .b2b-term-cell { cursor: pointer; }
-  @media (hover: hover) { .b2b-term-cell:hover, .b2b-term-name:hover { color: var(--color-accent-text); } }
-  .b2b-terms thead .tag { @apply ml-1.5 align-middle; }
-  /* Диапазоны наценки (01.12.2026, макет А): шкала над списком только для показа, выбранная строка подсвечена, правка — отдельной
-     карточкой под списком. */
-  .rules-scale { pointer-events: none; }
-  .rules-item { position: relative; gap: .375rem; }
-  .rules-item > [data-value] { margin-left: auto; }
-  .rules-item + .rules-item::after { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: color-mix(in oklab, var(--color-line) 70%, transparent); }
-  .rules-item[aria-pressed="true"] { color: var(--color-accent-text); }
-  .rules-chev { flex: none; color: var(--color-ink-muted); }
-  .rules-edit { display: flex; flex-direction: column; gap: .5rem; padding-top: .5rem; }
-  .rules-edit[hidden] { display: none; }
-  .rules-edit-title { @apply text-sm text-ink-muted; }
-  .rules-remove { @apply self-start py-1 text-sm text-danger; }
-  @media (max-width: 639px) {
-    .b2b-terms th, .b2b-terms td { padding: .625rem .75rem; min-width: 9rem; }
-    .b2b-terms tbody th { min-width: 6.5rem; width: 6.5rem; }
-  }
+  /* Матрица наценок B2B (01.12.2026, макет v2 владельца): строки — диапазоны, столбцы — варианты, клетки — кнопки окна правки
+     (подсветка при наведении), последняя строка — условия вариантов мелким. Белый блок, как `.list`; не влезла — вбок. */
+  .b2b-matrix { @apply overflow-x-auto rounded-(--radius-l) bg-surface; }
+  .b2b-matrix table { border-collapse: separate; border-spacing: 0; min-width: 100%; }
+  .b2b-matrix th, .b2b-matrix td { padding: .25rem; text-align: right; vertical-align: middle; font-weight: 400; white-space: nowrap; }
+  .b2b-matrix tbody tr > * { border-top: 1px solid color-mix(in oklab, var(--color-line) 70%, transparent); }
+  .b2b-matrix tr > :first-child { text-align: left; }
+  .b2b-matrix thead th { @apply text-lg font-medium; }
+  .b2b-matrix tbody th { @apply text-sm text-ink-muted; }
+  .b2b-matrix .is-off { @apply text-ink-muted; }
+  .b2b-matrix .b2b-off { @apply block px-3 pb-1 text-xs font-normal text-ink-muted; }
+  .b2b-hit { display: block; width: 100%; padding: .5rem .75rem; border-radius: var(--radius-s); text-align: inherit; }
+  @media (hover: hover) { .b2b-hit:hover { background: var(--color-surface-2); } }
+  .b2b-conditions th, .b2b-conditions td { @apply text-sm text-ink-muted; white-space: normal; vertical-align: top; }
+  .b2b-conditions th { padding: .75rem 1rem; }
+  .b2b-conditions td { max-width: 16rem; }
+  [data-markup-cell-target="pick"][hidden] { display: none; }
   .row-check .check { @apply ml-auto shrink-0; }
   .row-check .check input { width: 1.375rem; height: 1.375rem; border-radius: 9999px; background-color: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--color-ink) 24%, transparent); }
   .row-check .check input:checked { background-color: var(--color-accent); box-shadow: none; }

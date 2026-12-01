@@ -543,6 +543,11 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
                 Route::post('/{vendor}/terms', 'storeTerm')->whereNumber('vendor');
                 Route::put('/{vendor}/terms/{term}', 'updateTerm')->whereNumber(['vendor', 'term']);
                 Route::delete('/{vendor}/terms/{term}', 'destroyTerm')->whereNumber(['vendor', 'term']);
+                // Матрица наценок (01.12.2026): клетка — надбавка варианта в диапазоне, диапазоны — у всех вариантов сразу.
+                Route::put('/{vendor}/cells', 'cell')->whereNumber('vendor');
+                Route::post('/{vendor}/ranges', 'addRange')->whereNumber('vendor');
+                Route::put('/{vendor}/ranges/{range}', 'updateRange')->whereNumber(['vendor', 'range']);
+                Route::delete('/{vendor}/ranges/{range}', 'destroyRange')->whereNumber(['vendor', 'range']);
                 Route::post('/{vendor}/people', 'storePerson')->whereNumber('vendor');
                 Route::post('/{vendor}/people/{user}/password', 'password')->whereNumber(['vendor', 'user']);
                 Route::post('/{vendor}/people/{user}/access', 'access')->whereNumber(['vendor', 'user']);

@@ -110,17 +110,18 @@ class B2bTermsTest extends TestCase
         $this->actingAs($this->admin)->get(Surface::Crm->url('/settings/b2b'))->assertOk()->assertSee('Т-Страхование');
 
         $base = Surface::Crm->url('/settings/b2b/'.$this->t->id);
-        $this->actingAs($this->admin)->post($base.'/terms', ['name' => 'Buy now', 'floor_rules' => json_encode([[null, 0, 15]]), 'final_price' => '1', 'active' => '1', 'first' => '1', 'pay_days' => '3'])
+        // Новый вариант — столбец с надбавками первого; первым по умолчанию.
+        $this->actingAs($this->admin)->post($base.'/terms', ['name' => 'Buy now', 'final_price' => '1', 'active' => '1', 'first' => '1', 'pay_days' => '3'])
             ->assertSessionHasNoErrors();
         $first = B2bTerm::defaultFor($this->t);
         $this->assertSame('Buy now', $first->name);
-        $this->assertSame([[null, 0, 15]], Pricing::rulesFor($this->t->id));
-        $this->actingAs($this->admin)->get($base)->assertOk()->assertSee('нет, цена окончательная')->assertSee('за 3 раб. дня');
+        $this->assertSame(B2bTerm::where('vendor_id', $this->t->id)->where('name', 'Стандарт')->value('floor_rules'), $first->floor_rules);
+        $this->actingAs($this->admin)->get($base)->assertOk()->assertSee('без переоценок, оплата 3 раб. дня');
 
         // Последнее показанное не скрыть и не удалить.
         $std = B2bTerm::where('vendor_id', $this->t->id)->where('name', 'Стандарт')->firstOrFail();
-        $this->actingAs($this->admin)->put($base.'/terms/'.$std->id, ['name' => 'Стандарт', 'floor_rules' => json_encode([[null, 0, 0]])])->assertSessionHasNoErrors();
-        $this->actingAs($this->admin)->put($base.'/terms/'.$first->id, ['name' => 'Buy now', 'floor_rules' => json_encode([[null, 0, 15]])])->assertSessionHasErrors('active');
+        $this->actingAs($this->admin)->put($base.'/terms/'.$std->id, ['name' => 'Стандарт'])->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->put($base.'/terms/'.$first->id, ['name' => 'Buy now'])->assertSessionHasErrors('active');
         $this->actingAs($this->admin)->delete($base.'/terms/'.$first->id)->assertSessionHasErrors('active');
         // Условие чужого вендора по адресу другого — 404.
         $this->actingAs($this->admin)->delete(Surface::Crm->url('/settings/b2b/'.$this->alfa->id.'/terms/'.$first->id))->assertNotFound();
@@ -156,5 +157,46 @@ class B2bTermsTest extends TestCase
         }
         $this->get('http://'.$old.'/offers/5?q=1')->assertRedirect(Surface::Partner->url('/offers/5').'?q=1')->assertStatus(301);
         $this->assertSame(Surface::Partner, Surface::fromHost($old));
+    }
+
+    /**
+     * Матрица (01.12.2026, начальник: «параллельную надбавку +100к… или 150к или 8 %, что меньше»): клетка — надбавка варианта в
+     * диапазоне; диапазоны — у всех вариантов сразу; «что меньше / больше» считает и сервер.
+     */
+    public function test_matrix_cells_and_ranges(): void
+    {
+        [$std, $now] = $this->terms();
+        $base = Surface::Crm->url('/settings/b2b/'.$this->alfa->id);
+        $cell = fn (array $d) => $this->actingAs($this->admin)->put($base.'/cells', $d);
+
+        // Buy now: до 500 000 +100 000 ₽ — сначала у Buy now один диапазон, у Стандарта три: границы берутся у первого.
+        $now->update(['floor_rules' => Pricing::RULES]);
+        $cell(['term' => $now->id, 'range' => 0, 'kind' => 'rub', 'rub' => '100 000'])->assertSessionHasNoErrors();
+        $cell(['term' => $now->id, 'range' => 1, 'kind' => 'both', 'rub' => '150 000', 'pct' => '8', 'pick' => 'min'])->assertSessionHasNoErrors();
+        $cell(['term' => $now->id, 'range' => 2, 'kind' => 'pct', 'pct' => '12,5'])->assertSessionHasNoErrors();
+        $rules = $now->fresh()->rules();
+        $this->assertSame([[500_000, 100_000, 0], [2_000_000, 150_000, 8, 'min'], [null, 0, 12.5]], $rules);
+        $this->assertSame(1_080_000, Pricing::floorFrom(1_000_000, $rules));
+        $this->assertSame(1_890_000, Pricing::floorFrom(1_750_000, $rules));
+        $this->assertSame('+8%', Pricing::markup(1_000_000, $rules));
+        $this->assertSame(\App\Support\Money::rub(150_000).' или 8%, меньшее', Pricing::stepLabel($rules[1]));
+        $this->assertSame(1_050_000, Pricing::floorFrom(1_000_000, [[null, 50_000, 5, 'max']]));
+        $cell(['term' => $now->id, 'range' => 1, 'kind' => 'both', 'rub' => '150 000'])->assertSessionHasErrors('rub');
+
+        // Диапазон: граница меняется у всех, «+ Диапазон» делит последний, «Убрать» сливает; неверная граница — ошибка.
+        $this->actingAs($this->admin)->put($base.'/ranges/0', ['below' => '600 000'])->assertSessionHasNoErrors();
+        $this->assertSame([600_000, 2_000_000], \App\Vendors\Actions\SaveB2bMatrix::bounds($this->alfa));
+        $this->assertSame(600_000, $now->fresh()->rules()[0][0]);
+        $this->actingAs($this->admin)->put($base.'/ranges/0', ['below' => '3 000 000'])->assertSessionHasErrors('below');
+        $this->actingAs($this->admin)->post($base.'/ranges')->assertSessionHasNoErrors();
+        $this->assertSame([600_000, 2_000_000, 4_000_000], \App\Vendors\Actions\SaveB2bMatrix::bounds($this->alfa));
+        $this->assertCount(4, $std->fresh()->rules());
+        $this->actingAs($this->admin)->delete($base.'/ranges/3')->assertSessionHasNoErrors();
+        $this->assertSame([600_000, 2_000_000], \App\Vendors\Actions\SaveB2bMatrix::bounds($this->alfa));
+        $this->assertSame([600_000, 2_000_000], array_column(array_slice($now->fresh()->rules(), 0, -1), 0));
+
+        // Чужой вендор — 404; страница рисуется.
+        $this->actingAs($this->admin)->put(Surface::Crm->url('/settings/b2b/'.$this->t->id.'/cells'), ['term' => $now->id, 'range' => 0, 'kind' => 'rub', 'rub' => '1'])->assertNotFound();
+        $this->actingAs($this->admin)->get($base)->assertOk()->assertSee(\App\Support\Money::rub(150_000).' или 8%, меньшее');
     }
 }

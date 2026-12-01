@@ -9,8 +9,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Условие B2B вендора — завести или поправить (01.12.2026, «Настройки → B2B», `Admin\B2bController`). Ступени — как у шкалы
- * (`Pricing::clean`), дни — пустые или 1–365. «По умолчанию» ставит условие первым и показанным страховой: по нему же
+ * Вариант B2B вендора — завести или поправить (01.12.2026, «Настройки → B2B», `Admin\B2bController`): название и условия, дни —
+ * пустые или 1–365. Надбавки по диапазонам — столбец матрицы (`SaveB2bMatrix`), здесь не правятся. «По умолчанию» ставит условие первым и показанным страховой: по нему же
  * закупочная из писем, СМС и бота (`Pricing::rulesFor`). Последнее показанное не скрыть: страховой нечего было бы выбрать.
  * Снимки у предложений правка не трогает — у них то, что выбрали тогда.
  */
@@ -22,7 +22,6 @@ final class SaveB2bTerm
 
         return [
             'name' => ['required', 'string', 'max:60'],
-            'floor_rules' => ['required', 'string', 'max:2000', fn ($a, $v, $fail) => Pricing::clean($v) === null ? $fail('Диапазоны не сходятся: границы должны расти, последний — «дальше»') : null],
             'final_price' => ['boolean'], 'no_auction' => ['boolean'], 'active' => ['boolean'], 'first' => ['boolean'],
             'binding_days' => $days, 'pay_days' => $days, 'pickup_days' => $days,
             'note' => ['nullable', 'string', 'max:1000'],
@@ -33,14 +32,15 @@ final class SaveB2bTerm
     {
         return DB::transaction(function () use ($vendor, $data, $term) {
             $all = B2bTerm::where('vendor_id', $vendor->id)->ordered()->lockForUpdate()->get();
-            $term ??= new B2bTerm(['vendor_id' => $vendor->id, 'position' => ($all->max('position') ?? -1) + 1]);
+            // Новый вариант — новый столбец матрицы: надбавки как у первого (границы общие, `SaveB2bMatrix`).
+            $term ??= new B2bTerm(['vendor_id' => $vendor->id, 'position' => ($all->max('position') ?? -1) + 1,
+                'floor_rules' => $all->first()?->rules() ?? Pricing::rulesFor($vendor)]);
             $active = (bool) ($data['active'] ?? false) || (bool) ($data['first'] ?? false);
             if (! $active && ! $all->where('active', true)->reject(fn (B2bTerm $t) => $t->is($term))->count()) {
                 throw ValidationException::withMessages(['active' => 'Хоть одно условие страховая должна видеть']);
             }
             $term->fill([
                 'name' => trim((string) $data['name']),
-                'floor_rules' => Pricing::clean($data['floor_rules']),
                 'final_price' => (bool) ($data['final_price'] ?? false),
                 'no_auction' => (bool) ($data['no_auction'] ?? false),
                 'binding_days' => ($data['binding_days'] ?? null) ?: null,

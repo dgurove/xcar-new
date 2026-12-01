@@ -8,6 +8,7 @@ use App\Users\Actions\IssueInvite;
 use App\Users\Actions\NewPassword;
 use App\Users\Role;
 use App\Users\User;
+use App\Vendors\Actions\SaveB2bMatrix;
 use App\Vendors\Actions\SaveB2bTerm;
 use App\Vendors\B2bTerm;
 use App\Vendors\Vendor;
@@ -58,6 +59,7 @@ class B2bController
         return view('admin.b2b.show', [
             'vendor' => $vendor,
             'terms' => B2bTerm::of($vendor),
+            'bounds' => SaveB2bMatrix::bounds($vendor),
             'people' => User::where('vendor_id', $vendor->id)->where(fn ($q) => self::staff($q))
                 ->orderByRaw('rejected_at is not null')->orderBy('first_name')->get(),
         ]);
@@ -85,6 +87,47 @@ class B2bController
         $save->delete($term);
 
         return back()->with('toast', 'Условие «'.$term->name.'» удалено');
+    }
+
+    /** Клетка матрицы: надбавка варианта в диапазоне (`SaveB2bMatrix::cell`). */
+    public function cell(Request $request, Vendor $vendor, SaveB2bMatrix $matrix)
+    {
+        abort_if($vendor->crm_vendor_id, 404);
+        // Поля приходят с разрядами и запятой: «100 000», «8,5».
+        $request->merge(['rub' => \App\Support\Money::rubles($request->input('rub')), 'pct' => filled($request->input('pct')) ? str_replace([',', ' '], ['.', ''], (string) $request->input('pct')) : null]);
+        $matrix->cell($vendor, $request->validate(SaveB2bMatrix::cellRules(), [], ['rub' => 'рубли', 'pct' => 'проценты']));
+
+        return back()->with('toast', 'Надбавка сохранена');
+    }
+
+    /** «+ Диапазон» — делит последний. */
+    public function addRange(Vendor $vendor, SaveB2bMatrix $matrix)
+    {
+        abort_if($vendor->crm_vendor_id, 404);
+        $matrix->add($vendor);
+
+        return back()->with('toast', 'Диапазон добавлен');
+    }
+
+    /** Граница диапазона — у всех вариантов сразу. */
+    public function updateRange(Request $request, Vendor $vendor, int $range, SaveB2bMatrix $matrix)
+    {
+        abort_if($vendor->crm_vendor_id, 404);
+        $below = \App\Support\Money::rubles($request->input('below'));
+        if (! $below) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['below' => 'Впишите границу']);
+        }
+        $matrix->bound($vendor, $range, $below);
+
+        return back()->with('toast', 'Диапазон сохранён');
+    }
+
+    public function destroyRange(Vendor $vendor, int $range, SaveB2bMatrix $matrix)
+    {
+        abort_if($vendor->crm_vendor_id, 404);
+        $matrix->remove($vendor, $range);
+
+        return back()->with('toast', 'Диапазон убран');
     }
 
     /** «+ Сотрудник»: человек логином (пустой — от вендора), пароль — шторкой входа один раз. */

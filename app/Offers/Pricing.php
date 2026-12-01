@@ -44,9 +44,32 @@ final class Pricing
     /** Закупочная от оценочной по ступеням (без них — `RULES`). Без наценки — сама оценочная, без округления. */
     public static function floorFrom(int $value, ?array $rules = null): int
     {
-        [, $add, $pct] = self::step($value, $rules ?? self::RULES);
+        $rule = self::step($value, $rules ?? self::RULES);
+        [, $add, $pct] = $rule;
+        if (! $add && ! $pct) {
+            return $value;
+        }
 
-        return $add || $pct ? self::ceilThousand($value + $add + $value * $pct / 100) : $value;
+        return self::ceilThousand(match ($rule[3] ?? null) {
+            // «150 000 ₽ или 8 %, что меньше / больше» (01.12.2026, матрица B2B): одна из двух надбавок, а не сумма.
+            'min' => min($value + $add, $value + $value * $pct / 100),
+            'max' => max($value + $add, $value + $value * $pct / 100),
+            default => $value + $add + $value * $pct / 100,
+        });
+    }
+
+    /** Надбавка ступени словами: «+50 000 ₽», «+10%», «150 000 ₽ или 8%, меньшее». */
+    public static function stepLabel(array $rule): string
+    {
+        [, $add, $pct] = $rule;
+        $p = fn ($v) => str_replace('.', ',', (string) $v).'%';
+        $pick = $rule[3] ?? null;
+
+        return match (true) {
+            $pick !== null && $add && $pct => Money::rub($add).' или '.$p($pct).($pick === 'min' ? ', меньшее' : ', большее'),
+            (bool) $pct => '+'.$p($pct),
+            default => '+'.Money::rub($add),
+        };
     }
 
     /**
@@ -106,14 +129,18 @@ final class Pricing
             if (! is_array($row) || count($row) < 3) {
                 return null;
             }
-            [$below, $add, $pct] = array_values($row);
+            $row = array_values($row);
+            [$below, $add, $pct] = $row;
+            // Четвёртый — «что меньше» / «что больше», когда заданы и рубли, и проценты (матрица B2B, 01.12.2026).
+            $pick = in_array($row[3] ?? null, ['min', 'max'], true) ? $row[3] : null;
             $below = $below === null || $below === '' ? null : Money::rubles($below);
             $add = Money::rubles($add ?? 0) ?? 0;
             $pct = is_numeric($pct = str_replace(',', '.', (string) ($pct ?? 0))) ? round((float) $pct, 2) : null;
             if ($pct === null || $pct < 0 || $pct > 100 || $add < 0 || ($below !== null && $below <= 0)) {
                 return null;
             }
-            $rows[] = [$below, $add, $pct == (int) $pct ? (int) $pct : $pct];
+            $pct = $pct == (int) $pct ? (int) $pct : $pct;
+            $rows[] = $pick && $add && $pct ? [$below, $add, $pct, $pick] : [$below, $add, $pct];
         }
         // Последняя — «дальше»: без границы, даже если границу вписали.
         $rows[array_key_last($rows)][0] = null;
@@ -129,7 +156,7 @@ final class Pricing
     public static function rulesLabel(array $rules): string
     {
         return implode(', ', array_map(fn ($r) => ($r[0] === null ? (count($rules) > 1 ? 'дальше ' : '') : 'до '.Money::nums($r[0]).' ')
-            .($r[2] ? '+'.str_replace('.', ',', (string) $r[2]).'%' : '+'.Money::rub($r[1])), $rules));
+            .self::stepLabel($r), $rules));
     }
 
     /**
@@ -160,7 +187,13 @@ final class Pricing
     /** Наценка словами для письма страховой: «+50 000 ₽», «+10%». */
     public static function markup(int $value, ?array $rules = null): string
     {
-        [, $add, $pct] = self::step($value, $rules ?? self::RULES);
+        $rule = self::step($value, $rules ?? self::RULES);
+        [, $add, $pct] = $rule;
+        // «Что меньше / больше» — какая из двух сработала при этой сумме.
+        if (($rule[3] ?? null) && $add && $pct) {
+            $byPct = $value * $pct / 100;
+            $pct = ($rule[3] === 'min' ? $byPct <= $add : $byPct >= $add) ? $pct : 0;
+        }
 
         return $pct ? '+'.str_replace('.', ',', (string) $pct).'%' : '+'.Money::rub($add);
     }
