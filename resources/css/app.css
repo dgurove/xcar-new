@@ -3879,15 +3879,18 @@ html.kb-open { --home-gap: 0px; }
     .sheet.is-closing { animation: dialog-in var(--dur-fast) var(--ease-in) reverse both; }
   }
   /* Документ рядом с полями (`doc_pane_controller`, x-billing.card-files, 30.11.2026): полоса — прямой ребёнок шторки, иначе
-     модальное окно делает её инертной. Телефон — липкой полосой под шапкой шторки (доля экрана, с клавиатурой — меньше), поля
-     листаются под ней; ПК — шторка шире, документ колонкой слева во всю высоту окна, поля справа. */
+     модальное окно делает её инертной. Телефон и планшет — липкой полосой под шапкой шторки (доля экрана, с клавиатурой —
+     меньше), поля листаются под ней. ПК (01.12.2026, владелец: «обычное меню, которое смещается левее, когда справа шторка
+     документа выходит») — панелью у правого края шириной `--docs-w` (как просмотр документов, тянут за левый край), шторка
+     с полями своей ширины сдвинута левее. */
   .doc-pane { --shadow-paper: 0 0 0 .5px rgb(0 0 0 / .06), 0 1px 3px rgb(0 0 0 / .1); position: relative; }
   .dark .doc-pane { --shadow-paper: 0 1px 3px rgb(0 0 0 / .5); }
   .doc-pane[hidden] { display: none; }
   .doc-pane-body { position: absolute; inset: 0; overflow: hidden; background: var(--color-surface-2); }
-  .doc-pane-tools { position: absolute; top: .5rem; right: .5rem; z-index: 1; display: flex; gap: .375rem; }
+  .doc-pane-head { position: absolute; top: .5rem; right: .5rem; z-index: 1; }
+  .doc-pane-tools { display: flex; gap: .375rem; }
   .doc-pane-btn { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 999px; background: var(--color-surface); color: var(--color-ink-muted); }
-  .doc-pane-btn[hidden] { display: none; }
+  .doc-pane-btn[hidden], .doc-pane-name, .doc-pane-btn.doc-pane-close, .doc-pane-edge { display: none; }
   @media (hover: hover) { .doc-pane-btn:hover { color: var(--color-ink); } }
   @media (max-width: 1023.98px) {
     .sheet--split > .doc-pane {
@@ -3900,15 +3903,21 @@ html.kb-open { --home-gap: 0px; }
     html.kb-open .sheet--split:modal { scroll-padding-top: calc(var(--pane-top, 0px) + 24dvh + .75rem); }
   }
   @media (min-width: 1024px) {
-    .sheet.sheet--split { max-width: min(84rem, calc(100vw - 4rem)); height: calc(100dvh - 4rem); }
-    .sheet.sheet--split[open] { display: grid; grid-template-columns: minmax(0, 1fr) 28rem; column-gap: 2.5rem; align-content: start; }
-    /* Колонка документа — во все строки сетки, липнет к верху окна; отрицательный нижний отступ гасит её высоту в строках, иначе
-       сетка растянула бы строки полей. */
+    /* Шторка своей ширины, сдвинута левее панели; места мало — ужимается, не уже 24rem. */
+    .sheet.sheet--split:modal { margin-right: calc(var(--docs-w, 44vw) + 2rem); width: calc(100vw - var(--docs-w, 44vw) - 4rem); }
     .sheet--split > .doc-pane {
-      grid-column: 1; grid-row: 1 / span 40; position: sticky; top: -1.25rem;
-      height: calc(100dvh - 4rem); margin: -1.25rem 0 calc(4rem - 100dvh + 1.25rem) -1.25rem;
+      position: fixed; z-index: 3; inset: 0 0 0 auto; width: var(--docs-w, 44vw); height: auto;
+      display: flex; flex-direction: column; border-radius: var(--radius-xl) 0 0 var(--radius-xl); background: var(--color-surface);
+      box-shadow: var(--shadow-drop); color: var(--color-ink); animation: docs-in var(--dur) var(--ease-out) both;
     }
-    .sheet--split > .doc-pane > .doc-pane-body { border-radius: var(--radius-xl) 0 0 var(--radius-xl); }
+    .doc-pane.is-moving { user-select: none; cursor: col-resize; }
+    .doc-pane.is-moving .doc-pane-body { pointer-events: none; }
+    .sheet--split > .doc-pane > .doc-pane-edge { display: block; position: absolute; inset: 0 auto 0 -4px; width: 10px; cursor: col-resize; z-index: 2; }
+    .sheet--split > .doc-pane > .doc-pane-head { position: static; display: flex; align-items: center; gap: .75rem; padding: .5rem .5rem .5rem 1.25rem; flex: none; }
+    .sheet--split > .doc-pane .doc-pane-name { display: block; min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+    .sheet--split > .doc-pane .doc-pane-btn.doc-pane-close { display: grid; }
+    .sheet--split > .doc-pane .doc-pane-btn { background: transparent; }
+    .sheet--split > .doc-pane > .doc-pane-body { position: relative; inset: auto; flex: 1; min-height: 0; border-radius: 0 0 0 var(--radius-xl); }
   }
   /* Диалог, который на широком экране стоит в потоке карточкой (блок сделки). */
   .sheet--inflow[open]:not(:modal) {
