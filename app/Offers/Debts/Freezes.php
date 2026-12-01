@@ -2,7 +2,6 @@
 
 namespace App\Offers\Debts;
 
-use App\Billing\Invoice;
 use App\Offers\Debts\Actions\SettleFreezes;
 use App\Users\User;
 use Illuminate\Support\Collection;
@@ -101,7 +100,8 @@ final class Freezes
         }
         $top = $all->first();
 
-        return ['top' => $top, 'more' => $all->count() - 1, 'print' => md5($all->pluck('id')->sort()->implode(',')), 'checking' => self::checking($top)];
+        // «И ещё N сделок» — сделками: по одной сделке бывает две заморозки (шаг и подбор).
+        return ['top' => $top, 'more' => $all->pluck('deal_id')->unique()->count() - 1, 'print' => md5($all->pluck('id')->sort()->implode(',')), 'checking' => self::checking($top)];
     }
 
     /** Оплата по заморозке заявлена («Оплатил наличными», документ об оплате) и ждёт нашей проверки. */
@@ -111,7 +111,7 @@ final class Freezes
             return false;
         }
 
-        return (Invoice::find((int) substr($freeze->anchor, 4))?->claimed() ?? 0) > 0;
+        return (ManagerDebts::invoiceOf($freeze)?->claimed() ?? 0) > 0;
     }
 
     /** Сделка держит заморозку — снежинка в строках вкладок CRM; все открытые — одним запросом на веб-запрос. */

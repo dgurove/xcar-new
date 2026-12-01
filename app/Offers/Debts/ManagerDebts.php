@@ -54,17 +54,22 @@ final class ManagerDebts
             return collect();
         }
         $out = collect();
-        $fee = self::openInvoice($deal, ChargeKind::Selection);
-        $car = self::openInvoice($deal, ChargeKind::Sale);
+        // Заявленная оплата («Оплатил наличными», документ об оплате) — уже наша проверка: счёт есть, долга по нему нет.
+        $feeBill = self::openInvoice($deal, ChargeKind::Selection);
+        $carBill = self::openInvoice($deal, ChargeKind::Sale);
+        $fee = $feeBill && $feeBill->claimed() <= 0 ? $feeBill : null;
+        $car = $carBill && $carBill->claimed() <= 0 ? $carBill : null;
         $position = $deal->offer?->position();
         $task = rescue(fn () => $deal->managerTask(), null, report: true);
         if ($task) {
             $req = $deal->openRequirement;
             $onPay = $req && $req->stage?->isPayStep();
-            if ($onPay && $fee && str_contains(mb_strtolower((string) $req->title), 'подбор')) {
+            if ($onPay && $feeBill && str_contains(mb_strtolower((string) $req->title), 'подбор')) {
                 // Шаг «Оплатить подбор» (Т-Страхование) — тот же долг, что и счёт подбора: ниже.
-            } elseif ($onPay && $car) {
-                $out->push(new Debt($deal, Debt::CAR, 'inv:'.$car->id, $task['title'], $car->shown_at ?? $req->created_at));
+            } elseif ($onPay && $carBill) {
+                if ($car) {
+                    $out->push(new Debt($deal, Debt::CAR, 'inv:'.$car->id, $task['title'], $car->shown_at ?? $req->created_at));
+                }
             } else {
                 [$anchor, $since] = self::anchor($deal, $task['kind']);
                 $out->push(new Debt($deal, Debt::STEP, $anchor, $task['title'], $since));
@@ -89,7 +94,10 @@ final class ManagerDebts
 
     /**
      * Погашен ли долг заморозки: `DebtFreeze::CLOSED` — сделка закрыта, `DONE` — ждём уже не этого, null — ждём.
-     * Оплата — только деньгами: счёт оплачен целиком или аннулирован (заявленная оплата — ещё не деньги).
+     * Оплата — только деньгами (заявленная оплата — ещё не деньги): счёт оплачен. Аннулирован — долг переезжает на счёт, что
+     * выставили вместо него (`invoiceOf`; деньги сделки изменены, сменили покупателя); замены нет — подбор сняли (погашен), а
+     * за ТС ждём, пока сделка на шаге оплаты: новый счёт встанет, когда будут данные покупателя (сам менеджер не разморозится
+     * сменой покупателя).
      */
     public static function settled(DebtFreeze $freeze): ?string
     {
@@ -98,13 +106,36 @@ final class ManagerDebts
             return DebtFreeze::CLOSED;
         }
         if (in_array($freeze->key, [Debt::FEE, Debt::CAR], true)) {
-            $invoice = Invoice::find((int) substr($freeze->anchor, 4));
+            $invoice = self::invoiceOf($freeze);
+            if ($invoice && $invoice->state !== InvoiceState::Void) {
+                return $invoice->state === InvoiceState::Issued && $invoice->remaining() > 0 ? null : DebtFreeze::DONE;
+            }
 
-            return ! $invoice || $invoice->state !== InvoiceState::Issued || $invoice->remaining() <= 0 ? DebtFreeze::DONE : null;
+            return $freeze->key === Debt::CAR && $deal->offer?->position()?->stage?->isPayStep() ? null : DebtFreeze::DONE;
         }
         $deal->loadMissing(self::WITH);
 
         return self::ofDeal($deal)->contains(fn (Debt $d) => $d->key === $freeze->key && $d->anchor === $freeze->anchor) ? null : DebtFreeze::DONE;
+    }
+
+    /**
+     * Счёт заморозки оплаты: её счёт, а аннулирован — выставленный после него счёт того же вида по сделке (перевыставили).
+     * Не оплата — null.
+     */
+    public static function invoiceOf(DebtFreeze $freeze): ?Invoice
+    {
+        if (! in_array($freeze->key, [Debt::FEE, Debt::CAR], true)) {
+            return null;
+        }
+        $id = (int) substr($freeze->anchor, 4);
+        $invoice = Invoice::find($id);
+        if ($invoice && $invoice->state !== InvoiceState::Void) {
+            return $invoice;
+        }
+
+        return Invoice::where('deal_id', $freeze->deal_id)->where('direction', 'issued')
+            ->where('kind', $freeze->key === Debt::FEE ? ChargeKind::Selection : ChargeKind::Sale)
+            ->where('id', '>', $id)->where('state', '!=', InvoiceState::Void)->latest('id')->first() ?? $invoice;
     }
 
     /** Текущий долг сделки этого вида (строка шага, окно). */
@@ -137,9 +168,12 @@ final class ManagerDebts
             return ['extra:'.$ask->id, $ask->shown_at ?? $ask->created_at];
         }
         // Вид дела — в отпечатке: шаг тот же, а дело сменилось («Указать покупателя» сделано, теперь «Оплатить счёт») — то, чего ждали,
-        // сделано, заморозка гаснет.
+        // сделано, заморозка гаснет. Просьба — шагом и входом в него, а не записью: её заводят заново, не дождавшись ответа
+        // (договор отозвали и отправили снова, счёт перевыставили, показали письмо), а ждём того же.
         if ($req = $deal->openRequirement) {
-            return ['req:'.$req->id.':'.$kind, $req->created_at];
+            $entered = $deal->isParallel() ? 0 : ($deal->offer?->position()?->entered_at?->getTimestamp() ?? 0);
+
+            return ['req:'.$req->stage_id.'@'.$entered.':'.$kind, $req->created_at];
         }
         if (in_array($kind, ['buyer', 'passport'], true) && $deal->buyer_asked_at) {
             return ['buyer:'.$deal->buyer_asked_at->getTimestamp().':'.$kind, $deal->buyer_asked_at];

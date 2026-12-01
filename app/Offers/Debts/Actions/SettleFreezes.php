@@ -2,12 +2,15 @@
 
 namespace App\Offers\Debts\Actions;
 
+use App\Billing\InvoiceState;
 use App\Live\Publisher;
 use App\Live\Topics;
+use App\Offers\Debts\Debt;
 use App\Offers\Debts\DebtFreeze;
 use App\Offers\Debts\Freezes;
 use App\Offers\Debts\ManagerDebts;
 use App\Offers\OfferEventType;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -46,6 +49,12 @@ final class SettleFreezes
         foreach ($ids as $id) {
             $done = DB::transaction(function () use ($id) {
                 $freeze = DebtFreeze::open()->whereKey($id)->lockForUpdate()->with('deal')->first();
+                // Счёт перевыставили — заморозка переезжает на новый (подбор — с новой суммой).
+                $invoice = $freeze ? ManagerDebts::invoiceOf($freeze) : null;
+                if ($invoice && 'inv:'.$invoice->id !== $freeze->anchor && $invoice->state !== InvoiceState::Void) {
+                    $freeze->update(['anchor' => 'inv:'.$invoice->id] + ($freeze->key === Debt::FEE && $invoice->remaining() > 0
+                        ? ['task' => 'Оплатить подбор '.Money::rub($invoice->remaining())] : []));
+                }
                 $reason = $freeze ? ManagerDebts::settled($freeze) : null;
                 if (! $reason) {
                     return null;

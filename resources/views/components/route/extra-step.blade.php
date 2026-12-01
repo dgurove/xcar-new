@@ -163,6 +163,11 @@
             </div>
         @endif
 
+        {{-- Решает менеджер — заморозка доступа и отсюда (01.12.2026, `Offers\Debts`): этап маршрута сейчас впереди, без кнопок. --}}
+        @if ($phase === ExtraAsk::MANAGER)
+            <x-deal.freeze :deal="$deal" class="mt-2"/>
+        @endif
+
         @if ($later)
             <p class="reprice-later">Потом: {{ implode(', ', $later) }}</p>
         @endif

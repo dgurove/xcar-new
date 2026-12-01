@@ -64,7 +64,7 @@ class DebtFreezeTest extends TestCase
         $debt = ManagerDebts::find($deal, Debt::STEP);
         $this->assertNotNull($debt, 'ждём подписанный договор — долг');
         $req = Requirement::where('deal_id', $deal->id)->whereNull('done_at')->sole();
-        $this->assertSame('req:'.$req->id.':ask', $debt->anchor);
+        $this->assertSame('req:'.$req->stage_id.'@'.$deal->offer->position()->entered_at->getTimestamp().':ask', $debt->anchor);
 
         // Модератору и менеджеру — нельзя; админ — можно.
         $this->actingAs($this->manager)->post(Surface::Crm->url('/work/deals/'.$deal->id.'/freeze'), ['key' => Debt::STEP])->assertForbidden();
@@ -96,6 +96,12 @@ class DebtFreezeTest extends TestCase
 
         // Срок просьбы вышел (сделка ушла в «Спросить менеджера») — просьба та же, заморозка держится.
         $req->update(['due_at' => now()->subDay()]);
+        app(SettleFreezes::class)->sweep();
+        $this->assertTrue($freeze->fresh()->isOpen());
+        // Просьбу завели заново (договор отозвали и отправили снова) — ждём того же, заморозка держится.
+        $req->update(['done_at' => now()]);
+        $again = $req->replicate();
+        $again->forceFill(['done_at' => null, 'created_at' => now()])->save();
         app(SettleFreezes::class)->sweep();
         $this->assertTrue($freeze->fresh()->isOpen());
 
@@ -153,7 +159,23 @@ class DebtFreezeTest extends TestCase
         app(SettleFreezes::class)->sweep();
         $this->assertSame(1, DebtFreeze::open()->count());
 
-        $fee->forceFill(['paid' => $fee->total, 'state' => InvoiceState::Paid])->save();
+        // «Оплатил наличными» — ещё не деньги: заморозка держится, а нового долга по такому счёту нет.
+        $claim = \App\Billing\Payment::create(['invoice_id' => $fee->id, 'party_id' => $fee->party_id, 'amount' => $fee->total, 'paid_at' => now(), 'source' => \App\Billing\PaymentSource::Cash, 'state' => \App\Billing\PaymentState::Claimed, 'created_by' => $this->manager->id]);
+        app(SettleFreezes::class)->sweep();
+        $this->assertSame(1, DebtFreeze::open()->count());
+        $this->assertNull(ManagerDebts::find($deal->fresh(), Debt::FEE), 'заявленная оплата — наша проверка, не долг');
+        $claim->delete();
+
+        // Счёт перевыставили (аннулирован, выставлен новый) — заморозка переезжает на новый, а не снимается.
+        $fee->forceFill(['state' => InvoiceState::Void, 'voided_at' => now()])->save();
+        $next = $fee->replicate();
+        $next->forceFill(['number' => $fee->number + 1, 'state' => InvoiceState::Issued, 'voided_at' => null, 'total' => 25000])->save();
+        app(SettleFreezes::class)->sweep();
+        $freeze = DebtFreeze::open()->sole();
+        $this->assertSame('inv:'.$next->id, $freeze->anchor);
+        $this->assertStringContainsString('25', $freeze->task);
+
+        $next->forceFill(['paid' => $next->total, 'state' => InvoiceState::Paid])->save();
         app(SettleFreezes::class)->sweep();
         $this->assertSame(0, DebtFreeze::open()->count());
     }

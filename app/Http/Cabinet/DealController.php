@@ -107,7 +107,7 @@ class DealController
         $sections = $staff ? null : self::sections($deals, $tasks, $turns);
         // Заморозка (01.12.2026, владелец выбрал вариант 1 макетов): сделки, из-за которых заморожен аккаунт, — первой группой,
         // красной полосой, сначала самые долгие; в своих разделах их тогда нет.
-        $iced = $staff ? collect() : \App\Offers\Debts\Freezes::of($me)->keyBy('deal_id');
+        $iced = $staff ? collect() : \App\Offers\Debts\Freezes::of($me)->unique('deal_id')->keyBy('deal_id');
         if ($sections !== null && $iced->isNotEmpty()) {
             $sections = array_filter(array_map(fn (array $s) => [...$s, 'deals' => $s['deals']->reject(fn (Deal $d) => $iced->has($d->id))->values()], $sections),
                 fn (array $s) => $s['deals']->isNotEmpty());

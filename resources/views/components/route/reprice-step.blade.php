@@ -117,6 +117,10 @@
                 @endif
             </div>
         @endif
+        {{-- Ждём его ответа про цену — заморозка доступа и отсюда (01.12.2026, `Offers\Debts`): этап маршрута сейчас впереди, без кнопок. --}}
+        @if ($taker === RepriceFlow::NOW && $ask?->isOpen())
+            <x-deal.freeze :deal="$flow->deal" class="mt-2"/>
+        @endif
         @if ($price === RepriceFlow::DONE && $flow->showsToAll())
             @php $publishedTo = \App\Offers\AudienceRules::summary(\App\Offers\AudienceRules::forDeal($offer)); @endphp
             <div class="step-who">
