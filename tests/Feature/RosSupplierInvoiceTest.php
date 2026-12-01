@@ -1,0 +1,85 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Mail\Message;
+use App\Mail\Thread;
+use App\Offers\Actions\AcceptBid;
+use App\Offers\Actions\PlaceBid;
+use App\Offers\DealScheme;
+use App\Offers\Offer;
+use App\Offers\OfferState;
+use App\Offers\ReplyReview;
+use App\Offers\SupplierInvoice;
+use App\Users\Role;
+use App\Users\User;
+use App\Vendors\Vendor;
+use App\Workflow\Actions\ApplyPreset;
+use App\Workflow\Actions\EnterStage;
+use App\Workflow\Preset;
+use App\Workflow\Stage;
+use App\Workflow\Track;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
+use Tests\TestCase;
+
+/**
+ * Счёт Альфы при схеме «Через Р.О.С.» (01.12.2026, владелец по 7806/046/03674/26: «что-то не так в ходе сделки с отправкой счёта»;
+ * «лучше не текст письма, а сам счёт»): счёт выставлен на Р.О.С., платим мы — «Счёт получен», а не «Показать счёт менеджеру»;
+ * менеджеру он не показан, шаг дальше.
+ */
+class RosSupplierInvoiceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_ros_deal_takes_supplier_invoice_without_showing_it(): void
+    {
+        Notification::fake();
+        Queue::fake();
+        config(['xcar.mercure.hub' => '']);
+        $admin = User::create(['name' => 'Андрей', 'phone' => '79000000001', 'roles' => [Role::Admin], 'approved_at' => now()]);
+        $manager = User::create(['name' => 'Дмитрий Макаров', 'phone' => '79000000002', 'roles' => [Role::Manager], 'approved_at' => now()]);
+        $vendor = Vendor::create(['name' => 'АльфаСтрахование тест']);
+        $vendor->forceFill(['pay_before_pickup' => true])->save();
+        app(ApplyPreset::class)($vendor->workflowOrNew(Track::Sale), Preset::Alfa);
+        $offer = Offer::create(['vendor_id' => $vendor->id, 'claim_ref' => '7806/046/03674/26', 'floor_price' => 1671000, 'asking_price' => 1910000,
+            'bids_close_at' => now()->addDay(), 'prices_include_vat' => true]);
+        $offer->forceFill(['state' => OfferState::Open])->save();
+        $offer->viewers()->create(['user_id' => $manager->id, 'opens_at' => now()]);
+        $stage = fn (string $name) => Stage::where('workflow_id', $vendor->fresh()->workflow(Track::Sale)->id)->where('name', $name)->firstOrFail();
+        app(EnterStage::class)($offer, $stage('Приём подтверждений'));
+        $deal = app(AcceptBid::class)(app(PlaceBid::class)($offer->fresh(), $manager, 1900000), $admin, scheme: DealScheme::Ros)->fresh();
+        $this->assertFalse($deal->paysSupplierSelf());
+        app(EnterStage::class)($offer->fresh(), $stage('Письмо с реквизитами'));
+
+        $account = DB::table('mail_accounts')->insertGetId(['slug' => 'deal', 'title' => 'deal', 'email' => 'deal@xcar.ru', 'scope' => 'offers', 'is_active' => true,
+            'imap_host' => 'x', 'imap_username' => 'x', 'imap_password' => 'x', 'smtp_host' => 'x', 'smtp_username' => 'x', 'smtp_password' => 'x']);
+        $thread = Thread::create(['account_id' => $account, 'offer_id' => $offer->id, 'subject' => $offer->claim_ref, 'last_message_at' => now()]);
+        $letter = Message::create(['account_id' => $account, 'thread_id' => $thread->id, 'direction' => 'in', 'from_email' => 'implementation@alfastrah.ru',
+            'date_at' => now(), 'subject' => 'RE: 7806/046/03674/26', 'text_body' => 'Добрый день! Внимание!!! Оплата принимается только от плательщика по счету!!!']);
+        $letter->attachments()->create(['filename' => '20261123223600.pdf', 'mime' => 'application/pdf', 'size' => 54000, 'is_inline' => false]);
+        $pdf = $offer->fresh()->addMediaFromString('%PDF-1.4 test')->usingFileName('20261123223600.pdf')
+            ->withCustomProperties(['letter' => $letter->id, 'source' => 'mail'])->toMediaCollection('papers');
+        ReplyReview::create(['message_id' => $letter->id, 'deal_id' => $deal->id, 'offer_id' => $offer->id, 'state' => ReplyReview::PENDING]);
+
+        // В плашке письма — файл счёта и «Счёт получен», а не «Показать счёт менеджеру».
+        $html = $this->actingAs($admin)->get('http://crm.xcar.localhost/offers/'.$offer->fresh()->number)->assertOk()->getContent();
+        $card = \Illuminate\Support\Str::after($html, 'reply-card');
+        $this->assertStringContainsString('20261123223600.pdf', $card);
+        $this->assertStringContainsString('Счёт получен', $card);
+        $this->assertStringNotContainsString('Показать счёт менеджеру', $html);
+        // Текст письма — в блоке писем сверху, в плашке шага — сам счёт.
+        $this->assertStringNotContainsString('Оплата принимается только', \Illuminate\Support\Str::before($card, 'step-acts'));
+
+        $this->actingAs($admin)->post('http://crm.xcar.localhost/work/deals/'.$deal->id.'/reviews/invoice')->assertSessionHasNoErrors();
+        $pdf = $pdf->fresh();
+        $this->assertTrue((bool) $pdf->getCustomProperty(SupplierInvoice::PROP));
+        $this->assertFalse((bool) $pdf->getCustomProperty('managers'));
+        $this->assertTrue(SupplierInvoice::shown($offer->fresh())->isEmpty());
+        $this->assertSame($pdf->id, SupplierInvoice::current($offer->fresh())->first()?->id);
+        $this->assertSame('Оплата счёта', $offer->fresh()->unsetRelation('positions')->position(Track::Sale)->stage->name);
+        $this->assertFalse(ReplyReview::pending()->where('deal_id', $deal->id)->exists());
+    }
+}

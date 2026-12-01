@@ -30,7 +30,18 @@
             <span @class(['text-sm', 'text-danger' => $action === 'declined', 'text-ink-muted' => $action !== 'declined'])>{{ $title }}</span>
             <span class="nums text-sm text-ink-dim">{!! Ago::html($letter->date_at, true, words: false) !!}</span>
         </div>
-        @if ($words !== '')
+        @php
+            // Письмо со счётом (01.12.2026, владелец: «лучше не текст письма, а сам счёт — они одно и то же пишут, когда счёт отправляют»):
+            // вместо слов — файлы письма строками, нажатие открывает документ.
+            $billFiles = $kind === ReplyKind::Invoice ? $letter->files()->reject(fn ($f) => $f->isImage()) : collect();
+        @endphp
+        @if ($billFiles->isNotEmpty())
+            <div class="mt-2 flex flex-col gap-2">
+                @foreach ($billFiles as $f)
+                    <x-ui.file :name="$f->filename" :href="'/work/mail/attachments/'.$f->id" :mime="$f->mime" :bytes="$letter->filesFrozen() ? null : $f->size"/>
+                @endforeach
+            </div>
+        @elseif ($words !== '')
             <button type="button" class="mt-1 block w-full text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $letters }}">
                 <span class="line-clamp-3 break-words">{{ $words }}</span>
             </button>
@@ -67,8 +78,14 @@
                     <form method="post" action="{{ $done }}?why=mistake">@csrf<button class="btn btn-s btn-quiet">Поставщик ошибся</button></form>
                     @break
                 @case('invoice')
-                    <button type="button" class="btn btn-s btn-accent step-main" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $disclose }}">Показать счёт менеджеру</button>
-                    <form method="post" action="{{ $done }}">@csrf<button class="btn btn-s btn-quiet">Не показывать</button></form>
+                    @if ($deal->paysSupplierSelf())
+                        <button type="button" class="btn btn-s btn-accent step-main" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $disclose }}">Показать счёт менеджеру</button>
+                        <form method="post" action="{{ $done }}">@csrf<button class="btn btn-s btn-quiet">Не показывать</button></form>
+                    @else
+                        {{-- Поставщику платим мы («Через Р.О.С.», 01.12.2026): счёт выставлен на нас, менеджеру он не нужен — он платит по нашему. --}}
+                        <form method="post" action="/work/deals/{{ $deal->id }}/reviews/invoice" class="step-main">@csrf<button class="btn btn-s btn-accent w-full">Счёт получен</button></form>
+                        <form method="post" action="{{ $done }}">@csrf<button class="btn btn-s btn-quiet">Это не счёт</button></form>
+                    @endif
                     @break
                 @case('answer')
                     <x-mail.window-button :url="'/offers/'.$number.'/letters?'.http_build_query(['reply' => 1, 'at' => $letter->id])" label="Ответить" icon="reply" class="btn-s btn-accent step-main"/>

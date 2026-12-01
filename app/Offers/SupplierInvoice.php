@@ -78,12 +78,25 @@ final class SupplierInvoice
     }
 
     /** Открыть менеджеру как счёт: имя «Счёт поставщика от 09.11.2026» вместо номера со сканера. */
-    public static function mark(Media $m): void
+    public static function mark(Media $m, bool $managers = true): void
     {
         $m->name = 'Счёт поставщика от '.$m->created_at->timezone('Europe/Moscow')->format('d.m.Y');
-        // Когда показали (16.11.2026): строка шага «Счёт поставщика показан менеджеру» — со временем.
         $m->forgetCustomProperty(self::STALE);
-        $m->setCustomProperty(self::PROP, true)->setCustomProperty('managers', true)->setCustomProperty('shown_at', $m->getCustomProperty('shown_at') ?? now()->toIso8601String())->save();
+        $m->setCustomProperty(self::PROP, true);
+        // Платим поставщику мы («Через Р.О.С.», ПРАЙМ; `TakeSupplierInvoice`, 01.12.2026) — счёт наш, менеджеру его не показываем.
+        if (! $managers) {
+            $m->save();
+
+            return;
+        }
+        // Когда показали (16.11.2026): строка шага «Счёт поставщика показан менеджеру» — со временем.
+        $m->setCustomProperty('managers', true)->setCustomProperty('shown_at', $m->getCustomProperty('shown_at') ?? now()->toIso8601String())->save();
+    }
+
+    /** Счёт поставщика сделки для CRM — показанный менеджеру или наш (платим мы, `mark` без показа), новые сверху. */
+    public static function current(Offer $offer): Collection
+    {
+        return $offer->getMedia('papers')->filter(fn (Media $m) => $m->getCustomProperty(self::PROP) && ! $m->getCustomProperty(self::STALE))->sortByDesc('id')->values();
     }
 
     /** Подпись строки выбора: «из письма 09.11», «загружен 09.11». */

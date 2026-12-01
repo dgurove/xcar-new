@@ -3,7 +3,8 @@
      в блок „Продажа“, в подблок „Поставщику“»). У ДКП — ещё взаимозачёт со страховой. Ждёт: $deal. --}}
 @php
     $offer = $deal->offer;
-    $bill = \App\Offers\SupplierInvoice::shown($offer)->first();
+    // Счёт поставщика — и тот, что платим мы («Через Р.О.С.», не показан менеджеру, 01.12.2026).
+    $bill = $offer ? \App\Offers\SupplierInvoice::current($offer)->first() : null;
     $proofStage = $offer?->position(\App\Workflow\Track::Sale)?->stage;
     $proofReq = $deal->openRequirement;
     $proofOpen = auth()->user()?->canEditDeals() && $proofReq && $proofReq->asks === \App\Workflow\Asks::Document && $proofStage?->isPayStep()

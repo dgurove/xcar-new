@@ -321,6 +321,7 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         Route::get('/work/deals/{deal}/payment-proof.pdf', [PaymentProofController::class, 'pdf']);
         Route::post('/work/deals/{deal}/payment-proof/to-invoice', [PaymentProofController::class, 'toInvoice']);
         Route::post('/work/deals/{deal}/reviews/done', [DisclosureController::class, 'dismiss']);
+        Route::post('/work/deals/{deal}/reviews/invoice', [DisclosureController::class, 'ourInvoice']);
         Route::get('/work/garage', [GarageController::class, 'index']);
         Route::get('/work/deals/{deal}/chat', [DealController::class, 'chat']);
         Route::post('/work/deals/{deal}/note', [DealController::class, 'note']);

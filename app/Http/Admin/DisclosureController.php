@@ -223,6 +223,15 @@ class DisclosureController
         return back(fallback: '/work/deals/'.$deal->id)->with('toast', 'Показ удалён');
     }
 
+    /** «Счёт получен» — платим поставщику мы («Через Р.О.С.»): счёт из письма в сделку, шаг дальше (`TakeSupplierInvoice`, 01.12.2026). */
+    public function ourInvoice(Request $request, Deal $deal, \App\Offers\Actions\TakeSupplierInvoice $take)
+    {
+        abort_unless($request->user()->canEditDeals(), 403);
+        $bill = $take($deal, $request->user());
+
+        return back(fallback: '/work/deals/'.$deal->id)->with('toast', $bill ? 'Счёт поставщика в сделке' : 'Письмо разобрано, файла счёта нет');
+    }
+
     public function dismiss(Request $request, Deal $deal, Disclose $disclose)
     {
         $disclose->dismiss($deal, $request->user());
