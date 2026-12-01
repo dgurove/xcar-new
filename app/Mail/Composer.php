@@ -106,6 +106,21 @@ final class Composer
         ];
     }
 
+    /**
+     * Другой адресат вместо того, кому шёл ответ («Реализация» вендора — `Vendor::saleTo`, 01.12.2026, владелец по
+     * Z691/046/01866/26: «из копии исключились участники переписки — это плохо»; Альфа: «просьба не исключать участников»):
+     * прежние адресаты «Кому» уходят в копию (автор письма, на которое отвечаем), кроме нового адресата и наших ящиков.
+     */
+    public function readdress(array $data, string $to): array
+    {
+        $split = fn ($list) => array_values(array_filter(array_map(fn ($e) => mb_strtolower(trim($e)), explode(',', (string) $list))));
+        $new = $split($to);
+        $ours = Account::query()->pluck('email')->map(fn ($e) => mb_strtolower((string) $e))->all();
+        $cc = array_values(array_diff(array_unique([...$split($data['cc'] ?? ''), ...$split($data['to'] ?? '')]), $new, $ours));
+
+        return ['to' => $to, 'cc' => implode(', ', $cc)] + $data;
+    }
+
     public function fresh(Account $account, ?Template $template = null, array $values = []): array
     {
         $rendered = $template?->render($values) ?? ['subject' => '', 'body' => ''];

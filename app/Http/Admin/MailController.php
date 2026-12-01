@@ -920,7 +920,8 @@ class MailController
         }
         $defaults = ($offer || $release || $closingThread) && $parent ? $composer->replyWith($parent, $account, $template, $values) : $composer->fresh($account, $template, $values);
         if ($saleTo ?? null) {
-            $defaults['to'] = $saleTo;
+            // Кому писали — в копию, а не за борт (01.12.2026, `Composer::readdress`).
+            $defaults = $composer->readdress($defaults, $saleTo);
         }
         // Победителю торгов (01.12.2026, `AuctionWinner`): адресат — он, копий поставщика нет.
         if ($offer && is_string($winner = $request->query('to')) && filter_var($winner, FILTER_VALIDATE_EMAIL)) {

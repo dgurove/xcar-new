@@ -164,4 +164,51 @@ class SigningRescheduleTest extends TestCase
         $this->assertSame('booked', $reply?->kind);
         $this->assertSame('2026-12-02 14:00', $reply->at->format('Y-m-d H:i'));
     }
+
+    /**
+     * «Записали 03.12 в 14:00» на то время, о котором просили, — «Запись подтверждена» сама, разбора нет (01.12.2026, владелец по
+     * Z691/046/01866/26: «как только подтвердили — сразу менеджеру; только если не уверены — спрашивать нас»). Другое время или без
+     * времени — на разборе, шаг стоит.
+     */
+    public function test_booked_letter_confirms_itself_only_when_sure(): void
+    {
+        $deal = $this->deal();
+        app(PickSigningTime::class)($deal, $this->manager, '2026-12-03 14:00');
+        $this->sent($deal);
+
+        Carbon::setTestNow(now()->addMinutes(20));
+        $other = $this->letter($deal, 'Записали 03.12 в 15:00', now());
+        OnInsurerReply::queue($deal->fresh(), $other);
+        InsurerReplied::dispatch($deal->fresh(), $other);
+        $this->assertSame('Запись на подписание', $this->stageName($deal));
+
+        Carbon::setTestNow(now()->addMinutes(20));
+        $booked = $this->letter($deal, "Добрый день. Просьба не исключать участников переписки. Записали 03.12 в 14:00\nС уважением, Фартушняк Дарья", now());
+        OnInsurerReply::queue($deal->fresh(), $booked);
+        InsurerReplied::dispatch($deal->fresh(), $booked);
+        $this->assertSame('Подписание', $this->stageName($deal));
+        $this->assertSame('2026-12-03 14:00', $deal->fresh()->signing_at->timezone('Europe/Moscow')->format('Y-m-d H:i'));
+        $this->assertFalse(ReplyReview::pending()->where('message_id', $booked->id)->exists());
+    }
+
+    public function test_booked_without_time_waits_for_staff(): void
+    {
+        $deal = $this->deal();
+        app(PickSigningTime::class)($deal, $this->manager, '2026-12-03 14:00');
+        $this->sent($deal);
+        Carbon::setTestNow(now()->addMinutes(20));
+        $booked = $this->letter($deal, 'Записали', now());
+        OnInsurerReply::queue($deal->fresh(), $booked);
+        InsurerReplied::dispatch($deal->fresh(), $booked);
+        $this->assertSame('Запись на подписание', $this->stageName($deal));
+    }
+
+    /** Другой адресат вместо автора письма («Реализация» вендора) — автор уходит в копию, а не за борт (01.12.2026). */
+    public function test_readdress_keeps_previous_recipient_in_copy(): void
+    {
+        $this->deal();
+        $data = app(\App\Mail\Composer::class)->readdress(['to' => 'TkachenkoEV@alfastrah.ru', 'cc' => 'third-party@alfastrah.ru, implementation@alfastrah.ru, deal@xcar.ru'], 'implementation@alfastrah.ru');
+        $this->assertSame('implementation@alfastrah.ru', $data['to']);
+        $this->assertSame('third-party@alfastrah.ru, tkachenkoev@alfastrah.ru', $data['cc']);
+    }
 }

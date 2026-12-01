@@ -34,7 +34,7 @@ final class TellSupplierNotActual
             $data = $parent ? $this->composer->replyWith($parent, $account, $template, $values) : $this->composer->fresh($account, $template, $values);
             // «Реализация» вендора — адресат письма по продаже, кто бы ни писал последним (как в окне письма).
             if ($sale = $offer->vendor?->saleTo()) {
-                $data['to'] = $sale;
+                $data = $this->composer->readdress($data, $sale);
             }
         }
         if (! $data || blank($data['to'])) {

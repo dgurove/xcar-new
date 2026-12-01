@@ -15,14 +15,19 @@ use Illuminate\Support\Carbon;
  * — `slots` «есть на 13.11 11, 12, 13» или «на 12:00 занято, можем на 13:00» (`instead`) — время «Поставщик предложил другое
  *   время»: само (`OnInsurerReply::signingSlots`, 01.12.2026) или шторкой (`x-deal.signing-slots-sheet`);
  * — `none` «никто не просил запись», «не записан» — ход наш, написать снова.
- * «Записали» и «не записали» шаг не двигают: решает сотрудник одним нажатием. Другое время — двигает само (01.12.2026).
+ * «Не записали» шаг не двигает. Другое время — двигает само (01.12.2026). «Записали» с временем в самом письме, равным тому, о
+ * котором просили (`exact`), — тоже само (`OnInsurerReply::signingBooked`, 01.12.2026, владелец по Z691/046/01866/26: «как только
+ * нам подтвердили — сразу менеджеру, а то мы письмо пропустили и всё сорвалось; только если система не уверена — спрашивать нас»);
+ * иначе решает сотрудник одним нажатием.
  */
 final class SigningReply
 {
     private const BOOKED = '/запис(?:али|ал|ан[аы]?|ь\s+подтвержд)/u';
 
     /** @param  list<Carbon>  $slots */
-    private function __construct(public readonly string $kind, public readonly Message $message, public readonly ?Carbon $at = null, public readonly array $slots = []) {}
+    /** `exact` — время «записали» названо в самом письме поставщика, а не выведено из нашего письма. `asked` — о каком просили. */
+    private function __construct(public readonly string $kind, public readonly Message $message, public readonly ?Carbon $at = null, public readonly array $slots = [],
+        public readonly bool $exact = false, public readonly ?Carbon $asked = null) {}
 
     public static function of(Deal $deal): ?self
     {
@@ -54,6 +59,7 @@ final class SigningReply
         if (preg_match(self::BOOKED, $text)) {
             // «Записали на 11:00» без даты — на день, о котором просили, а не на день письма (01.12.2026).
             $at = self::when($text, $base, $asked);
+            $exact = $at !== null;
             if (! $at) {
                 // «записали» без времени — на то, что мы назвали последним ответом, в день из его предложения.
                 $ours = $letters->filter(fn (Message $m) => $m->direction === Direction::Out && $m->date_at < $last->date_at)->last();
@@ -61,7 +67,10 @@ final class SigningReply
                 $at = $ours ? self::when(self::own($ours), $base, $offer[0] ?? null) : null;
             }
 
-            return new self('booked', $last, $at);
+            // О каком времени просили: выбранное (`signing_at`), иначе названное нашим письмом перед ответом.
+            $askedAt = $deal->signing_at?->copy()->timezone('Europe/Moscow') ?? ($ours ? self::when(self::own($ours), $ours->date_at ?? $base) : null);
+
+            return new self('booked', $last, $at, [], $exact, $askedAt);
         }
         if ($slots = self::offered($text, $base)) {
             return new self('slots', $last, null, $slots);

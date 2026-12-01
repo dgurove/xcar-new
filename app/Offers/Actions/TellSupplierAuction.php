@@ -34,7 +34,7 @@ final class TellSupplierAuction
         if ($account) {
             $data = $parent ? $this->composer->replyWith($parent, $account, $template, $values) : $this->composer->fresh($account, $template, $values);
             if ($sale = $offer->vendor?->saleTo()) {
-                $data['to'] = $sale;
+                $data = $this->composer->readdress($data, $sale);
             }
         }
         if (! $data || blank($data['to'])) {

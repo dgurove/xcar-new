@@ -93,8 +93,42 @@ final class OnInsurerReply
         $e->live && $this->contractReady($deal->fresh(['offer.vendor']), $message);
         // «На 12:00 занято, можем на 13:00» — «Поставщик предложил другое время» сам, менеджера спрашивают (01.12.2026).
         $e->live && $this->signingSlots($deal->fresh(['offer.vendor']), $message);
+        // «Записали 03.12 в 14:00» на то время, о котором просили, — «Запись подтверждена» сама, менеджеру — шаг «Подписание» (01.12.2026).
+        $e->live && $this->signingBooked($deal->fresh(['offer.vendor']), $message);
         // Поставщик по комиссии дал контакт, у кого забирать, — менеджеру сам, только контакт (30.11.2026, `ShowContactFromLetter`).
         $e->live && app(ShowContactFromLetter::class)($deal->fresh(['offer.vendor']), $message);
+    }
+
+    /**
+     * «Записали 03.12 в 14:00» (`SigningReply` `booked`, 01.12.2026, владелец по Z691/046/01866/26: «как только нам подтвердили —
+     * надо сразу автоматически менеджеру писать, что запись готова; только если система не уверена в разборе — спрашивать у нас»):
+     * время названо в самом письме (`exact`), впереди и то же, о котором просили, — «Запись подтверждена» от системы
+     * (`ConfirmSigning`), шаг «Подписание» задаёт менеджеру свой вопрос (чат, уведомление, Telegram), разбор письма снимается.
+     * Не уверены (время не названо, другое, прошло, исхода нет) — письмо остаётся на разборе сотруднику, как было.
+     */
+    public function signingBooked(Deal $deal, Message $message): bool
+    {
+        $reply = $deal->isActive() ? \App\Offers\SigningReply::of($deal) : null;
+        if (! $reply || $reply->kind !== 'booked' || $reply->message->id !== $message->id || ! $reply->exact || ! $reply->at || ! $reply->asked
+            || ! $reply->at->isFuture() || ! $reply->at->equalTo($reply->asked)) {
+            return false;
+        }
+        $offer = $deal->offer->unsetRelation('positions');
+        $exit = $offer->position(Track::Sale)?->stage?->loadedExits()->first(fn (Outcome $x) => \App\Offers\Signing::confirmExit($x));
+        if (! $exit) {
+            return false;
+        }
+        try {
+            app(ReadSettled::class)->byLetter($message, fn () => app(\App\Offers\Actions\ConfirmSigning::class)($deal, $exit, Robot::user(), $reply->at->format('Y-m-d H:i')));
+            ReplyReview::settle($deal, $message);
+            $offer->log(OfferEventType::Note, null, ['text' => 'Запись подтверждена по письму поставщика '.($message->date_at ?? now())->format('d.m').': '.\App\Offers\Signing::short($reply->at), 'letter' => $message->id]);
+
+            return true;
+        } catch (\Throwable $err) {
+            \Illuminate\Support\Facades\Log::warning('Запись по письму не прошла шаг', ['deal' => $deal->id, 'error' => $err->getMessage()]);
+
+            return false;
+        }
     }
 
     /**
