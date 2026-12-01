@@ -156,6 +156,10 @@ final class SaveDealContract
         $contract = $contract->fresh(['seller', 'buyer.party', 'deal.offer', 'deal.buyer']);
         // Выбрали покупателя без паспорта — ему самому «Нужны данные для договора» (19.10.2026): вносит в кабинете.
         $buyer = $contract->buyer;
+        // Сотрудникам — «Покупатель по сделке: … — кто, менеджер такой-то» (01.12.2026); без имени — когда оно встанет.
+        if ($buyer && $picked) {
+            \App\Notifications\Notify::dealBuyer($contract->deal, $buyer, changed: $wasName !== null);
+        }
         if ($buyer && $picked && $buyer->id !== $deal->buyer_id && ! $buyer->party?->readyAsBuyer()) {
             $buyer->notify(new BuyerContractDataNotice($deal));
         }

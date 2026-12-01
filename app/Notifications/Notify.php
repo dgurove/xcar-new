@@ -164,16 +164,57 @@ final class Notify
         self::toStaff(DealEventNotice::bidPlaced($e->bid, $e->byStaff ? $e->by : $e->bid->user), $e->by);
     }
 
-    /** Покупатель прошёл по ссылке: менеджеру — в ленту и push, владельцу — строка в Telegram. */
+    /**
+     * Покупатель прошёл по ссылке: менеджеру — в ленту и push, сотрудникам — лента, пуш и Telegram. С 01.12.2026 (владелец: «бесит,
+     * отправляется до того, как менеджер вводит данные»; «нормально: такая-то сделка, указан такой-то покупатель, менеджер такой-то»)
+     * — после коммита: без имени («Новый покупатель» по скану, `AddPerson::UNNAMED`) — ничего, скажем, когда имя встанет
+     * (`buyerNamed`); стоит в договоре сделки — сообщение о сделке (`dealBuyer` из `SaveDealContract`), а не о человеке.
+     */
     public function buyerJoined(BuyerJoined $e): void
     {
-        // Завёл сам менеджер («Ввести данные», «Новый покупатель», скан паспорта — `invites.manual`) — сообщать ему не о чем
-        // (11.11.2026); админ за него (CRM, сделка менеджера — ссылка всё равно от имени менеджера) — сказать надо.
-        if (! ($e->invite->manual && auth()->id() === $e->user->manager_id)) {
-            $e->user->manager?->notify(new BuyerJoinedNotice($e->user));
+        $id = $e->user->id;
+        $self = $e->invite->manual && auth()->id() === $e->user->manager_id;
+        \Illuminate\Support\Facades\DB::afterCommit(function () use ($id, $self) {
+            $user = User::with('manager', 'party')->find($id);
+            if (! $user || $user->name === \App\Users\Actions\AddPerson::UNNAMED) {
+                return;
+            }
+            // Завёл сам менеджер («Ввести данные», «Новый покупатель», скан паспорта — `invites.manual`) — сообщать ему не о чем
+            // (11.11.2026); админ за него (CRM, сделка менеджера — ссылка всё равно от имени менеджера) — сказать надо.
+            if (! $self) {
+                $user->manager?->notify(new BuyerJoinedNotice($user));
+            }
+            self::buyerToStaff($user);
+        });
+    }
+
+    /** Покупатель «Новый покупатель» получил имя (`SaveBuyerData::renameBuyer`): тогда и говорим — о сделке или о человеке. */
+    public static function buyerNamed(User $user): void
+    {
+        $deal = Deal::active()->whereHas('contract', fn ($c) => $c->where('buyer_user_id', $user->id))->latest('id')->first();
+        $deal ? self::dealBuyer($deal, $user) : self::buyerToStaff($user);
+    }
+
+    /** Новый покупатель не по сделке — сотрудникам «Сахиб Галимов завёл покупателя» (по сделке — `dealBuyer`). */
+    private static function buyerToStaff(User $user): void
+    {
+        if (\App\Offers\DealContract::where('buyer_user_id', $user->id)->exists()) {
+            return;
         }
-        // Админам — в ленту, пушем и в Telegram (18.11.2026; было только Telegram владельцу и админам).
-        Notification::send($this->staff(), new StaffNotice(new BuyerJoinedMessage($e->user->load('manager')), 'people', 'Новый покупатель', loud: false));
+        Notification::send(User::withRole(Role::Admin)->get(), new StaffNotice(new BuyerJoinedMessage($user->loadMissing('manager')), 'people', 'Новый покупатель', loud: false));
+    }
+
+    /**
+     * Покупатель по сделке (01.12.2026): «Покупатель по сделке: Tenet T7, 2025 — Иван Петров, менеджер Сахиб Галимов», тем, кто ведёт
+     * сделки, без автора. Без имени — молчим: скажем, когда оно встанет (`buyerNamed`).
+     */
+    public static function dealBuyer(Deal $deal, User $buyer, bool $changed = false): void
+    {
+        if ($buyer->name === \App\Users\Actions\AddPerson::UNNAMED || ! $deal->isActive()) {
+            return;
+        }
+        self::toDeals(new StaffNotice(new \App\Telegram\Messages\DealBuyer($deal->loadMissing('offer', 'buyer'), $buyer->loadMissing('party'), $changed),
+            'people', $changed ? 'Сменился покупатель' : 'Покупатель по сделке', loud: false), auth()->user());
     }
 
     /** Менеджер пришёл по ссылке админа — владельцу строка в Telegram. */

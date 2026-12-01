@@ -77,7 +77,13 @@ final class SaveBuyerData
             }
             [$first, $last] = $parts;
             if ($user->first_name !== $first || (string) $user->last_name !== $last) {
+                $was = $user->name;
                 $user->update(['first_name' => mb_substr($first, 0, 60), 'last_name' => mb_substr($last, 0, 60)]);
+                // «Новый покупатель» получил имя — теперь и сообщаем о нём (01.12.2026, `Notify::buyerNamed`).
+                if ($was === AddPerson::UNNAMED && $user->name !== AddPerson::UNNAMED) {
+                    $id = $user->id;
+                    \Illuminate\Support\Facades\DB::afterCommit(fn () => rescue(fn () => \App\Notifications\Notify::buyerNamed(User::with('manager', 'party')->findOrFail($id))));
+                }
             }
         }
     }

@@ -70,4 +70,62 @@ class AuctionDealTest extends TestCase
         User::create(['name' => 'Екатерина', 'phone' => '79099119119', 'email' => 'kate@example.test', 'roles' => [Role::Moderator], 'approved_at' => now()]);
         $this->assertContains('79099119119', User::staffContacts()['phones']);
     }
+    /**
+     * Уведомление о покупателе (01.12.2026, владелец: «бесит „Новый покупатель“, отправляется до того, как ввели данные»; «нормально:
+     * такая-то сделка, указан такой-то покупатель, менеджер такой-то»). Сообщение о сделке, а не о человеке, и только с именем.
+     */
+    public function test_buyer_notice_names_the_deal_and_waits_for_a_name(): void
+    {
+        Notification::fake();
+        config(['xcar.mercure.hub' => '']);
+        $admin = User::create(['name' => 'Андрей', 'phone' => '79000000001', 'roles' => [Role::Admin], 'approved_at' => now()]);
+        $lisa = User::create(['name' => 'Лиза', 'phone' => '79000000003', 'roles' => [Role::Moderator], 'approved_at' => now()]);
+        $vendor = Vendor::create(['name' => 'Совкомбанк тест', 'deal_format' => 'commission']);
+        app(ApplyPreset::class)($vendor->workflowOrNew(Track::Sale), Preset::Sovcombank);
+        $offer = app(StartRoute::class)(Offer::create(['vendor_id' => $vendor->id, 'floor_price' => 217142, 'asking_price' => 320000])->fresh(), $admin, Track::Sale)->fresh();
+        $this->actingAs($admin)->post('http://crm.xcar.localhost/offers/'.$offer->number.'/auction', ['mode' => 'now']);
+        $deal = Deal::where('offer_id', $offer->id)->firstOrFail();
+        $kinds = fn () => collect(Notification::sent($lisa, \App\Notifications\StaffNotice::class))->map(fn ($n) => $n->kind())->all();
+
+        // Плитка «Физ. лицо» — заготовка без имени: уведомлений нет.
+        $this->actingAs($admin)->post('http://crm.xcar.localhost/work/deals/'.$deal->id.'/buyer-new', ['kind' => 'person']);
+        $this->assertSame([], $kinds());
+
+        // Данные внесли — одно сообщение о сделке с именем, без «Новый покупатель».
+        $this->actingAs($admin)->put('http://crm.xcar.localhost/work/deals/'.$deal->id.'/contract', ['buyer_id' => 'draft', 'buyer' => [
+            'kind' => 'person', 'name' => 'Аллахяров Рустам Ильясович', 'birth_at' => '1997-01-01', 'passport' => '4519 391936',
+            'passport_issued' => 'ГУ МВД', 'passport_issued_at' => '2017-01-01', 'passport_code' => '770-001', 'reg_address' => 'г. Нальчик, ул. Ленина, 1',
+        ]])->assertSessionHasNoErrors();
+        $this->assertSame(['StaffNotice:DealBuyer'], $kinds());
+        $notice = collect(Notification::sent($lisa, \App\Notifications\StaffNotice::class))->first();
+        $this->assertStringStartsWith('Покупатель по сделке: ', $notice->title());
+        $this->assertStringContainsString('Рустам Аллахяров', (string) $notice->text());
+        $this->assertStringContainsString('Аукцион', (string) $notice->text());
+        // Автору — нет.
+        $this->assertSame([], collect(Notification::sent($admin, \App\Notifications\StaffNotice::class))->all());
+    }
+    /** Покупатель по скану — «Новый покупатель» без имени: молчим, ФИО прочиталось — сообщение о сделке. */
+    public function test_unnamed_buyer_is_announced_once_named(): void
+    {
+        Notification::fake();
+        config(['xcar.mercure.hub' => '']);
+        $admin = User::create(['name' => 'Андрей', 'phone' => '79000000001', 'roles' => [Role::Admin], 'approved_at' => now()]);
+        $lisa = User::create(['name' => 'Лиза', 'phone' => '79000000003', 'roles' => [Role::Moderator], 'approved_at' => now()]);
+        $vendor = Vendor::create(['name' => 'Совкомбанк тест', 'deal_format' => 'commission']);
+        app(ApplyPreset::class)($vendor->workflowOrNew(Track::Sale), Preset::Sovcombank);
+        $offer = app(StartRoute::class)(Offer::create(['vendor_id' => $vendor->id, 'floor_price' => 217142, 'asking_price' => 320000])->fresh(), $admin, Track::Sale)->fresh();
+        $deal = app(\App\Offers\Actions\SellToOutsideBuyer::class)->open($offer, $admin);
+        $party = \App\Billing\Party::create(['kind' => \App\Billing\PartyKind::Person, 'name' => '']);
+        $buyer = User::create(['first_name' => \App\Users\Actions\AddPerson::UNNAMED, 'last_name' => '', 'roles' => [Role::Buyer], 'party_id' => $party->id, 'approved_at' => now()]);
+        \App\Offers\DealContract::for($deal)->update(['buyer_user_id' => $buyer->id]);
+        \App\Notifications\Notify::dealBuyer($deal, $buyer->fresh());
+        $this->assertSame([], collect(Notification::sent($lisa, \App\Notifications\StaffNotice::class))->all());
+
+        $party->update(['name' => 'Петров Иван Сергеевич']);
+        $sent = collect(Notification::sent($lisa, \App\Notifications\StaffNotice::class));
+        $this->assertSame(['StaffNotice:DealBuyer'], $sent->map(fn ($n) => $n->kind())->all());
+        $this->assertStringContainsString('Иван Петров', (string) $sent->first()->text());
+        $party->update(['name' => 'Петров Иван Сергеевич ']);
+        $this->assertCount(1, Notification::sent($lisa, \App\Notifications\StaffNotice::class));
+    }
 }
