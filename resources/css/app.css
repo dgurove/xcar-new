@@ -911,17 +911,13 @@ html.kb-open { --home-gap: 0px; }
   .b2b-term-cell { cursor: pointer; }
   @media (hover: hover) { .b2b-term-cell:hover, .b2b-term-name:hover { color: var(--color-accent-text); } }
   .b2b-terms thead .tag { @apply ml-1.5 align-middle; }
-  /* Диапазоны наценки строками (01.12.2026): «до [ ] + [ ] [₽|%] ×» — поля серые, как поля ввода, строки через воздух. */
-  .rules-rows { display: flex; flex-direction: column; gap: .5rem; }
-  .rules-row { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) auto 1.5rem; align-items: center; gap: .375rem; }
-  .rules-row-to { @apply px-2.5 text-ink-muted; }
-  .rules-row-cell { display: flex; align-items: center; gap: .25rem; height: 2.75rem; padding: 0 .625rem; border-radius: var(--radius-m); background: var(--color-surface-2); }
-  .rules-row-cell > span { @apply text-sm text-ink-muted; }
-  .rules-row-cell > input { min-width: 0; flex: 1; text-align: right; font-size: 16px; background: transparent; outline: none; }
-  .rules-row-unit { display: inline-flex; height: 2.75rem; padding: .25rem; border-radius: var(--radius-m); background: var(--color-surface-2); }
-  .rules-row-unit > button { min-width: 1.875rem; border-radius: var(--radius-s); color: var(--color-ink-muted); }
-  .rules-row-unit > button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-ink); }
-  .rules-row-remove { height: 2rem; border-radius: 999px; color: var(--color-ink-muted); font-size: 20px; }
+  /* Диапазоны наценки списком (01.12.2026, макет А): строка — диапазон и наценка, открытая — поля под ней. */
+  .rules-item { display: flex; flex-direction: column; }
+  .rules-item + .rules-item { border-top: 1px solid color-mix(in oklab, var(--color-line) 70%, transparent); }
+  .rules-chev { flex: none; color: var(--color-ink-muted); transition: transform var(--dur-fast); }
+  .rules-item > .row[aria-expanded="true"] .rules-chev { transform: rotate(90deg); }
+  .rules-edit { display: flex; flex-direction: column; gap: .5rem; padding: 0 1rem .75rem; }
+  .rules-remove { @apply self-start text-sm text-danger; }
   @media (max-width: 639px) {
     .b2b-terms th, .b2b-terms td { padding: .625rem .75rem; min-width: 9rem; }
     .b2b-terms tbody th { min-width: 6.5rem; width: 6.5rem; }
