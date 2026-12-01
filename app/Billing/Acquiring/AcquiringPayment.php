@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * (`income_amount` — за вычетом комиссии). Успешная связана с оплатой счёта на `applied`; всё сверх
  * (счёт закрыли раньше иначе, целиком или частью) — переплата, её возвращают из CRM.
  */
-#[Fillable(['link_id', 'provider', 'external_id', 'status', 'cancel_reason', 'refund_id', 'refund_status', 'amount', 'surcharge', 'income_amount', 'method', 'confirmation_url', 'receipt_status', 'applied', 'refunded', 'payment_id', 'payout_tx_id', 'payload', 'checked_at'])]
+#[Fillable(['link_id', 'provider', 'external_id', 'status', 'cancel_reason', 'refund_id', 'refund_status', 'amount', 'surcharge', 'income_amount', 'method', 'confirmation_url', 'receipt_status', 'applied', 'refunded', 'refunded_at', 'payment_id', 'payout_tx_id', 'payload', 'checked_at'])]
 class AcquiringPayment extends Model
 {
     use FastAttributes;
@@ -26,7 +26,7 @@ class AcquiringPayment extends Model
 
     protected function casts(): array
     {
-        return ['amount' => 'float', 'surcharge' => 'float', 'income_amount' => 'float', 'applied' => 'float', 'refunded' => 'float', 'payload' => 'array', 'checked_at' => 'datetime'];
+        return ['amount' => 'float', 'surcharge' => 'float', 'income_amount' => 'float', 'applied' => 'float', 'refunded' => 'float', 'payload' => 'array', 'checked_at' => 'datetime', 'refunded_at' => 'datetime'];
     }
 
     /**

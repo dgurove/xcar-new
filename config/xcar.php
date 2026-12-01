@@ -209,6 +209,14 @@ return [
         'merchant' => env('SBP_LINK_MERCHANT', '781005372050'),
     ],
 
+    // Реестр платежей и возвратов по ссылкам за вчера бухгалтеру (02.12.2026, бухгалтер: «как ЮKassa, каждый день»):
+    // `billing:registry` в 07:00 с ящика CRM, xlsx вложением (`Billing\Registry`). Пустой день — без письма.
+    'registry' => [
+        'enabled' => (bool) env('REGISTRY', false),
+        'account' => env('REGISTRY_ACCOUNT', 'deal@xcar.ru'),
+        'to' => env('REGISTRY_TO', '6691111@mail.ru,info@regfile.ru'),
+    ],
+
     // Цифровая касса Эвотор (01.12.2026, оплачена на год): чеки 54-ФЗ по оплатам через Сбер — он их не бьёт (`Receipts\Evotor`).
     // Логин, пароль и группа касс — из настроек интеграции в личном кабинете Эвотора; sno — система налогообложения ПРАЙМа
     // (osn | usn_income | usn_income_outcome), без неё касса не подключена.

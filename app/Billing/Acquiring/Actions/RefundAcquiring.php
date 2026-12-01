@@ -33,7 +33,7 @@ final class RefundAcquiring
 
         $attempt = DB::transaction(function () use ($attempt, $by, $amount, $surplus, $refund) {
             $attempt = AcquiringPayment::whereKey($attempt->id)->lockForUpdate()->with('payment', 'link')->firstOrFail();
-            $attempt->update(['refunded' => round($attempt->refunded + $amount, 2), 'refund_id' => $refund['id'], 'refund_status' => $refund['status']]);
+            $attempt->update(['refunded' => round($attempt->refunded + $amount, 2), 'refunded_at' => now(), 'refund_id' => $refund['id'], 'refund_status' => $refund['status']]);
             if ($surplus) {
                 return $attempt;
             }
