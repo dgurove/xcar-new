@@ -1,7 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 
-// Сетка «день × час» подписания (`x-deal.signing-slots`, 11.11.2026): на кнопке — сколько слотов отмечено («Отправить, 3»),
-// без них она неактивна; ряд часов, что листается вбок, затухает справа,
+// Выбор дня подписания (`x-deal.signing-slots`, 01.12.2026; до того сетка «день × час»): без отметок кнопка неактивна; ряд, что листается вбок,
+// затухает справа,
 // пока есть куда листать (`is-end` — дошли до конца или всё влезло).
 export default class extends Controller {
     static targets = ['row', 'submit'];
@@ -21,7 +21,7 @@ export default class extends Controller {
     update() {
         const n = this.element.querySelectorAll('input[name="slots[]"]:checked').length;
         this.submitTarget.disabled = n === 0;
-        this.submitTarget.textContent = n ? `${this.labelValue}, ${n}` : this.labelValue;
+        this.submitTarget.textContent = this.labelValue;
     }
 
     edge(event) {

@@ -2,7 +2,7 @@
      (`x-deal.signing-slots`); названо — строкой «Покупатель может чт 12.11 в 12:00 или 14:00, пт 13.11 в 9:00» с «Изменить»,
      сетка раскрывается на месте. `picks` — шаг выбора: сразу сетка, «Записать». `readonly` — только строка (пишем поставщику).
      `action` — POST (сайт или CRM), `back` — куда вернуться. --}}
-@props(['deal', 'action' => null, 'back' => null, 'picks' => false, 'readonly' => false, 'open' => false])
+@props(['deal', 'action' => null, 'back' => null, 'picks' => false, 'readonly' => false, 'open' => false, 'hint' => null])
 @php $line = $picks ? null : \App\Offers\Signing::wishLine($deal); @endphp
 <div {{ $attributes }}>
     @if ($line && $readonly)
@@ -18,6 +18,6 @@
             <x-deal.signing-slots :deal="$deal" :action="$action" :back="$back" submit="Сохранить" class="mt-3"/>
         </details>
     @elseif (! $readonly)
-        <x-deal.signing-slots :deal="$deal" :action="$action" :back="$back" :submit="$picks ? 'Спросить время' : 'Отправить'"/>
+        <x-deal.signing-slots :deal="$deal" :action="$action" :back="$back" :hint="$hint" :submit="$picks ? 'Спросить время' : 'Отправить'"/>
     @endif
 </div>
