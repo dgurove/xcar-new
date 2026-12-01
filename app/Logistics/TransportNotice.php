@@ -107,7 +107,10 @@ final class TransportNotice extends Notice
     {
         return ($t->channel === Channel::Logist && ! $t->isExecutedBy($to)
             ? new self($t, 'Вывоз в регионе: '.$t->title(), self::where($t), true, true)
-            : new self($t, 'Вам вывоз: '.$t->title(), implode(', ', array_filter([self::where($t), $t->ownerName() ? 'владелец '.$t->ownerName() : null])), true, true))->variant('assigned', 'Вывоз поручен');
+            : new self($t, 'Вам вывоз: '.$t->title(), implode(', ', array_filter([self::where($t), $t->ownerName() ? 'владелец '.$t->ownerName() : null])), true, true,
+                // Исполнитель, чей дом — сайт (покупатель или менеджер с галкой «Исполнитель вывоза», 01.12.2026): сразу на страницу задачи
+                // без входа, а не в логистику; на сайте она же — группой «Вывезти» в «Гараже».
+                $t->isExecutedBy($to) && $t->trip_code && \App\Support\Surface::homeFor($to) === \App\Support\Surface::Site ? '/trip/'.$t->trip_code : null))->variant('assigned', 'Вывоз поручен');
     }
 
     /** Модератору — оформить и отправить документы СДЭКом. */

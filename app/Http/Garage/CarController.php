@@ -47,9 +47,29 @@ class CarController
         return view('garage.cars.index', [
             'cars' => $cars,
             'held' => $held,
+            'pickups' => self::pickups($user, $cars),
             // Закупочной у менеджера нет (15.10.2026) — и сортировки по ней.
             'sort' => Sort::from($request->query('sort'), $request->user()->isAdmin() ? self::SORTS : array_diff_key(self::SORTS, ['price' => 1]), 'stage'),
         ]);
+    }
+
+    /**
+     * Вывозы, что поручили ему как исполнителю (01.12.2026, владелец: «Ананьеву назначили вывоз, а они у него не отображаются»):
+     * покупатель или менеджер с галкой «Исполнитель вывоза» живёт на сайте, задачи — в логистике. Открытые, кроме вывоза машины его
+     * же гаража (она уже строкой своей машины). Админу — нет: он видит их в логистике. Строка ведёт на страницу задачи `/trip/…`.
+     *
+     * @return \Illuminate\Support\Collection<int, \App\Logistics\Transport>
+     */
+    public static function pickups(User $user, ?\Illuminate\Support\Collection $cars = null): \Illuminate\Support\Collection
+    {
+        if ($user->isAdmin()) {
+            return collect();
+        }
+        $own = ($cars ?? Car::of($user)->with('offer')->get())->map(fn (Car $c) => $c->offer?->car_id)->filter()->all();
+
+        return \App\Logistics\Transport::where('executor_id', $user->id)->open()->whereNotNull('trip_code')
+            ->when($own, fn ($q) => $q->whereNotIn('car_id', $own))
+            ->with(['offer.media', 'car'])->orderBy('assigned_at')->get()->filter(fn ($t) => $t->offer)->values();
     }
 
     public function show(Request $request, Offer $offer)

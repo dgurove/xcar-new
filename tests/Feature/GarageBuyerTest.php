@@ -348,6 +348,16 @@ class GarageBuyerTest extends TestCase
         $o = Transport::openFor($other->fresh());
         $this->assertSame(Channel::Partner, $o->channel);
         $this->assertSame($buyer->id, $o->executor_id);
+
+        // На сайте — в «Гараже» группой «Вывезти» (01.12.2026, владелец: «Ананьеву назначили вывоз, а они у него не отображаются»):
+        // чужая машина со ссылкой на страницу задачи; своя гаражная — только строкой своей машины, не второй раз.
+        $html = $this->actingAs($buyer)->get('http://xcar.localhost/garage?view=rows')->assertOk()->getContent();
+        $this->assertStringContainsString('Вывезти', $html);
+        $this->assertStringContainsString('/trip/'.$o->fresh()->trip_code, $html);
+        $this->assertStringNotContainsString('/trip/'.$t->fresh()->trip_code, $html);
+        $this->assertSame([$o->id], \App\Http\Garage\CarController::pickups($buyer)->pluck('id')->all());
+        // Уведомление «Вам вывоз» — на страницу задачи, а не в логистику.
+        $this->assertStringContainsString('/trip/'.$o->fresh()->trip_code, \App\Logistics\TransportNotice::assigned($o->fresh(), $buyer)->href());
     }
 
     /** «Уже у покупателя», когда ТС уже вывезли (617472, «Уже вывезли» к Ананьеву): сразу «Подготовка», а не «Ждёт ТС». */

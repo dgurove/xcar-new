@@ -71,6 +71,8 @@ final class NotifyLogistics
             return;
         }
         $to = $t->executor ?? ($t->channel === Channel::Logist ? $t->logist : null);
+        // Число «Гаража» сайта считает и его вывозы (01.12.2026, `Garage\CarController::pickups`) — у нового и у прежнего исполнителя заново.
+        collect([$t->executor, $e->previous])->filter()->each(fn (User $u) => \App\Support\Nav::touch($u));
         if ($to && $to->isNot($e->previous)) {
             $to->notify(TransportNotice::assigned($t, $to));
         }

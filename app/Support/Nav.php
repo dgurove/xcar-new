@@ -660,7 +660,8 @@ final class Nav
                 '/buyers' => $user->isManager() ? User::where('manager_id', $user->id)->count() : null,
                 // Как в заголовке «Гаража»: машины в работе, рассчитанные не считаются.
                 // И вывозы, порученные менеджеру (группа «Вывоз»): ТС у него, хоть и не его гаража.
-                '/garage' => $user->canGarage() ? GarageCar::of($user)->where('state', '!=', CarState::Settled)->count() : null,
+                // И вывозы, что ему поручили исполнителем (01.12.2026, `Garage\CarController::pickups`) — они в «Гараже» первой группой.
+                '/garage' => $user->canGarage() ? GarageCar::of($user)->where('state', '!=', CarState::Settled)->count() + \App\Http\Garage\CarController::pickups($user)->count() : null,
                 '/account/interests' => $user->isBuyer() || $user->isSuperBuyer() ? Interest::where('user_id', $user->id)->count() : null,
                 // Как список «Избранного»: только то, что человеку сейчас видно.
                 '/account/favorites' => Offer::visibleTo($user)->whereHas('favorites', fn ($f) => $f->where('user_id', $user->id))->count(),
