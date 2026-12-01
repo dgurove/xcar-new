@@ -3763,6 +3763,8 @@ html.kb-open { --home-gap: 0px; }
   .photo-pdf-thumb > img { width: 100%; height: 100%; object-fit: cover; }
   .photo-pdf-row-x { @apply grid size-8 place-items-center rounded-full text-lg leading-none text-ink-muted; }
   @media (hover: hover) { .photo-pdf-row-x:hover { @apply bg-hover; } }
+  .photo-pdf-add { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); align-items: center; gap: .75rem; cursor: pointer; @apply text-accent-text; }
+  .photo-pdf-add > .photo-pdf-thumb { @apply text-2xl font-light; }
   .report-shots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .375rem; }
   @container (min-width: 32rem) { .report-shots { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
   .report-shot { position: relative; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--radius-s); background: var(--color-surface-2); cursor: pointer; }

@@ -119,6 +119,14 @@ export default class extends Controller {
             box.append(tile);
         });
         if (this.hasMoreTarget && !this.many) box.append(this.moreTarget.content.cloneNode(true));
+        // Отдельными — «+ Ещё файл» строкой под файлами: тот же выбор.
+        if (this.many) {
+            const more = document.createElement('label');
+            more.className = 'photo-pdf-add';
+            more.innerHTML = '<span class="photo-pdf-thumb">+</span><span>Ещё файл</span><input type="file" multiple class="sr-only" data-action="change->photo-pdf#add">';
+            more.querySelector('input').accept = this.element.querySelector('input[type=file]')?.accept ?? '';
+            box.append(more);
+        }
         const images = this.files.filter((f) => f.kind === 'image').length;
         const word = this.files.some((f) => f.kind === 'word');
         const mixed = word && n > 1 && !this.many;

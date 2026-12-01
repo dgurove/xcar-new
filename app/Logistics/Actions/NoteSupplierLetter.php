@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Notification;
  */
 final class NoteSupplierLetter
 {
-    public function __invoke(Transport $t, Message $message): void
+    public function __invoke(Transport $t, Message $message, bool $quiet = false): void
     {
         if ($t->supplier_wrote_message_id === $message->id) {
             return;
@@ -30,8 +30,8 @@ final class NoteSupplierLetter
             OfferTabs::forget();
             SupplierWrote::dispatch($t, true);
         });
-        // Ведущим логистику — сразу, пушем и в Telegram: поставщик ждёт ответа.
-        DB::afterCommit(fn () => Notification::send(User::logisticsLeads()->get(), TransportNotice::supplierWrote($t->fresh(), InsurerReplies::words($message))));
+        // Ведущим логистику — сразу, пушем и в Telegram: поставщик ждёт ответа. Разбор прошлых писем — без пуша.
+        $quiet || DB::afterCommit(fn () => Notification::send(User::logisticsLeads()->get(), TransportNotice::supplierWrote($t->fresh(), InsurerReplies::words($message))));
     }
 
     /** Письмо разобрано: `done` — «Прочитано», `answered` — ответили в ветку. */
