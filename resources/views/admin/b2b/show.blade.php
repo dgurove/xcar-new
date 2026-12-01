@@ -50,13 +50,14 @@
 
         {{-- ПК: матрица. Подписи слева приглушённые, значения обычным. --}}
         <div class="b2b-matrix max-md:hidden">
-            <table @class(['has-x' => $terms->count() > 1])>
+            <table>
                 <thead>
                     <tr>
                         <th scope="col"></th>
                         @foreach ($terms as $t)
                             <th scope="col" @class(['is-off' => ! $t->active])>
-                                <span class="b2b-name"><button type="button" class="b2b-hit b2b-term" data-controller="emit" data-action="emit#send" data-emit-event-param="b2b-term-{{ $t->id }}:open">{{ $t->name }}</button>{!! $xTerm($t) !!}</span>
+                                {{-- Имена вариантов по правому краю — «×» слева от имени (владелец: «они справа выровнены — логично крестик слева»). --}}
+                                <span class="b2b-name">{!! $xTerm($t) !!}<button type="button" class="b2b-hit b2b-term" data-controller="emit" data-action="emit#send" data-emit-event-param="b2b-term-{{ $t->id }}:open">{{ $t->name }}</button></span>
                                 @unless ($t->active)<span class="b2b-off">скрыт</span>@endunless
                             </th>
                         @endforeach
@@ -93,7 +94,6 @@
                 </tbody>
             </table>
         </div>
-    </div>
 
     {{-- Телефон: разделы по диапазонам и условиям (в строке имя варианта серым, значение обычным), «+ …» под своими, ниже варианты. --}}
     <div class="b2b-phone md:hidden">
@@ -300,7 +300,8 @@
         </div>
     @endforeach
 
-    <h2 class="list-head mt-2">Сотрудники</h2>
+    {{-- Сотрудники — в том же блоке, что таблица: одна ширина (владелец: «какой смысл блоки разной ширины»). --}}
+    <h2 class="list-head mt-6">Сотрудники</h2>
     <div class="list">
         <div data-controller="sheet">
             <x-ui.sheet-row>
@@ -349,5 +350,6 @@
                 </x-ui.sheet>
             </div>
         @endforeach
+    </div>
     </div>
 </x-ui.cabinet>
