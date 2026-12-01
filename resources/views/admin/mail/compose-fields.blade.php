@@ -177,7 +177,7 @@
         <button type="button" class="compose-tool" data-action="photos#pick" aria-label="Приложить файл" title="Приложить файл"><x-ui.icon name="clip" class="size-5"/></button>
         {{-- Документ из фото одним PDF (06.11.2026, Сергей: акт выдачи проще сфоткать) — письма парковки о машине. --}}
         @if (($vehicle ?? null) && $mode !== 'forward')
-            <x-ui.photo-pdf :id="'pdf-'.($frame ?? 'page')" :url="$base.'/file/pdf'" :vehicle="$vehicle->id" append="#compose-files" label="" button="compose-tool"
+            <x-ui.photo-pdf :id="'pdf-'.($frame ?? 'page')" :url="$base.'/file/pdf'" split :vehicle="$vehicle->id" append="#compose-files" label="" button="compose-tool"
                 :name="($report ?? null) === 'release' ? 'Акт выдачи' : ''" :chips="['Акт выдачи', 'АПП', 'Разрешение на выдачу', 'Доверенность', 'Акт приёма']"/>
         @endif
         <button type="button" class="compose-tool compose-format" aria-label="Форматирование" title="Форматирование"

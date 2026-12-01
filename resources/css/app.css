@@ -3756,6 +3756,13 @@ html.kb-open { --home-gap: 0px; }
   .report-file { @apply w-full min-w-0 py-0.5; }
   .photo-pdf-bar { @apply h-1 overflow-hidden rounded-full bg-surface-3; }
   .photo-pdf-bar > span { display: block; height: 100%; width: calc(var(--p, 0) * 100%); background: var(--color-accent); transition: width .2s; }
+  /* «Отдельными файлами» (01.12.2026): строкой на файл — миниатюра, своё название, «×». */
+  .photo-pdf-rows { display: flex; flex-direction: column; gap: .5rem; }
+  .photo-pdf-row { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) 2rem; align-items: center; gap: .75rem; }
+  .photo-pdf-thumb { @apply grid place-items-center overflow-hidden rounded-lg bg-surface-2; aspect-ratio: 3 / 4; }
+  .photo-pdf-thumb > img { width: 100%; height: 100%; object-fit: cover; }
+  .photo-pdf-row-x { @apply grid size-8 place-items-center rounded-full text-lg leading-none text-ink-muted; }
+  @media (hover: hover) { .photo-pdf-row-x:hover { @apply bg-hover; } }
   .report-shots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .375rem; }
   @container (min-width: 32rem) { .report-shots { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
   .report-shot { position: relative; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--radius-s); background: var(--color-surface-2); cursor: pointer; }

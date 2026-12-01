@@ -7,11 +7,14 @@
      url — куда слать (бумаги ТС — `/cars/{v}/report/pdf` с kind; вложение письма — `/mail/file/pdf`, строка встаёт в append;
      сделка — `…/doc`, ответ `reload`); готово — событие `photo-pdf:saved` на обёртке. Поле названия без своей формы: внутри
      чужой формы оно лишнее и сервером не читается. Слот `trigger` — свой вид кнопки (строка «Продажи»), `fields` — что ещё
-     отправить (`pass` у платёжного поручения за менеджера). --}}
+     отправить (`pass` у платёжного поручения за менеджера). `split` — можно «Отдельными файлами» (01.12.2026, Лиза: «договор и акт
+     объединяются в один PDF — хочу акт отдельно»): выбрано больше одного — сегмент «Одним файлом | Отдельными файлами», отдельными —
+     у каждого файла своё название (у файла — его имя), каждый уходит своим документом тем же адресом. Там, где документ один
+     (документ об оплате, скан оригинала), его нет. --}}
 @props(['id', 'url', 'name' => '', 'chips' => [], 'kind' => null, 'stage' => null, 'vehicle' => null, 'append' => null, 'label' => 'Из фото',
-    'button' => 'btn btn-s btn-quiet shrink-0 rounded-full', 'always' => false, 'title' => 'Документ из фото', 'icon' => 'camera', 'word' => false, 'fields' => []])
+    'button' => 'btn btn-s btn-quiet shrink-0 rounded-full', 'always' => false, 'title' => 'Документ из фото', 'icon' => 'camera', 'word' => false, 'fields' => [], 'split' => false])
 @php $accept = 'image/*,.heic,.heif,.pdf'.($word ? ',.doc,.docx' : ''); @endphp
-<span class="contents" data-controller="sheet photo-pdf" data-photo-pdf-url-value="{{ $url }}" data-photo-pdf-name-value="{{ $name }}" @if ($word) data-photo-pdf-word-value="true" @endif
+<span class="contents" data-controller="sheet photo-pdf" data-photo-pdf-url-value="{{ $url }}" data-photo-pdf-name-value="{{ $name }}" @if ($word) data-photo-pdf-word-value="true" @endif @if ($split) data-photo-pdf-split-value="true" @endif
       @if ($fields) data-photo-pdf-fields-value="{{ json_encode($fields) }}" @endif
       @if ($kind) data-photo-pdf-kind-value="{{ $kind }}" @endif @if ($stage) data-photo-pdf-stage-value="{{ $stage }}" @endif @if ($vehicle) data-photo-pdf-vehicle-value="{{ $vehicle }}" @endif @if ($append) data-photo-pdf-append-value="{{ $append }}" @endif {{ $attributes }}>
     <label class="{{ $button }} cursor-pointer" aria-label="{{ $label ?: $title }}" title="{{ $label ?: $title }}">
@@ -29,7 +32,14 @@
                 <input type="file" accept="{{ $accept }}" multiple class="sr-only" data-action="change->photo-pdf#add">
             </label>
         </template>
-        <div class="fields mt-4">
+        @if ($split)
+            {{-- Радио без формы (`form` на несуществующую): внутри чужой формы (письмо) оно не уходит. --}}
+            <div class="segment mt-4" data-photo-pdf-target="modes" hidden>
+                <label><input type="radio" name="{{ $id }}-mode" value="one" form="{{ $id }}-none" checked data-action="photo-pdf#mode"><span>Одним файлом</span></label>
+                <label><input type="radio" name="{{ $id }}-mode" value="many" form="{{ $id }}-none" data-action="photo-pdf#mode"><span>Отдельными файлами</span></label>
+            </div>
+        @endif
+        <div class="fields mt-4" data-photo-pdf-target="one">
             <x-ui.field name="pdf_name" :id="$id.'-name'" label="Название" :value="$name" placeholder="Как назвать документ" data-photo-pdf-target="name" autocomplete="off"/>
         </div>
         @if ($chips)

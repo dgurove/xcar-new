@@ -10,12 +10,16 @@ import * as Turbo from '@hotwired/turbo';
 // читается), PDF и Word шлёт как есть — одним запросом; сервер собирает один документ (`PhotosPdf::document`). Word — только
 // один и без фото (иначе слово в шторке). Готово — событие `photo-pdf:saved` с ответом ({id|html, name, pages}), `html`
 // (строка вложения письма) встаёт в `append`, `reload` — страница перечитывается (сделка: тост пришёл с сервера).
+// `split` — можно «Отдельными файлами»: каждый файл своим документом и своим названием (запросы по очереди).
 export default class extends Controller {
-    static targets = ['pages', 'name', 'save', 'error', 'bar', 'more'];
-    static values = { url: String, kind: String, stage: String, vehicle: String, append: String, name: String, word: Boolean, fields: Object };
+    static targets = ['pages', 'name', 'save', 'error', 'bar', 'more', 'modes', 'one'];
+    static values = { url: String, kind: String, stage: String, vehicle: String, append: String, name: String, word: Boolean, fields: Object, split: Boolean };
 
     connect() {
         this.files = [];
+        // «Отдельными файлами» (01.12.2026, Лиза: «прикрепляю договор и акт — всё объединяется в один PDF, неудобно»): каждый
+        // файл — своим документом со своим названием, тем же адресом по очереди.
+        this.many = false;
     }
 
     disconnect() {
@@ -25,7 +29,7 @@ export default class extends Controller {
     add(e) {
         const picked = [...e.target.files].map((file) => ({ file, kind: kindOf(file) })).filter((f) => f.kind && (f.kind !== 'word' || this.wordValue));
         e.target.value = '';
-        picked.forEach((f) => this.files.push({ ...f, url: f.kind === 'image' ? URL.createObjectURL(f.file) : null }));
+        picked.forEach((f) => this.files.push({ ...f, url: f.kind === 'image' ? URL.createObjectURL(f.file) : null, title: null }));
         this.errorTarget.hidden = true;
         this.render();
         const dialog = this.element.querySelector('dialog');
@@ -45,86 +49,145 @@ export default class extends Controller {
         this.render();
     }
 
-    pick(e) {
-        this.nameTarget.value = e.params.name;
-        this.nameTarget.dispatchEvent(new Event('input', { bubbles: true }));
+    mode(e) {
+        this.many = e.target.value === 'many';
         this.errorTarget.hidden = true;
+        this.render();
+    }
+
+    // Чип названия: одним файлом — в поле названия, отдельными — в поле, где курсор (иначе в первое пустое).
+    pick(e) {
+        if (this.many) {
+            const field = this.pagesTarget.contains(this.lastTitle) ? this.lastTitle : this.pagesTarget.querySelector('input[data-index]:placeholder-shown') ?? this.pagesTarget.querySelector('input[data-index]');
+            if (field) {
+                field.value = e.params.name;
+                this.files[Number(field.dataset.index)].title = field.value;
+            }
+        } else {
+            this.nameTarget.value = e.params.name;
+            this.nameTarget.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        this.errorTarget.hidden = true;
+    }
+
+    title(e) {
+        this.lastTitle = e.target;
+        this.files[Number(e.target.dataset.index)].title = e.target.value;
+    }
+
+    // Название файла отдельно: своё вписанное, иначе имя файла без расширения; у фото — общее название с номером.
+    defaultTitle(f, i) {
+        if (f.kind !== 'image') return f.file.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim();
+        const base = this.nameTarget.value.trim();
+        return base ? `${base} ${i + 1}` : '';
     }
 
     render() {
         const box = this.pagesTarget;
+        const n = this.files.length;
+        const splittable = this.splitValue && n > 1;
+        if (!splittable) this.many = false;
+        if (this.hasModesTarget) {
+            this.modesTarget.hidden = !splittable;
+            const radio = this.modesTarget.querySelector(`input[value="${this.many ? 'many' : 'one'}"]`);
+            if (radio) radio.checked = true;
+        }
+        if (this.hasOneTarget) this.oneTarget.hidden = this.many;
+        box.classList.toggle('photo-pdf-rows', this.many);
+        box.classList.toggle('report-shots', !this.many);
         box.replaceChildren();
         this.files.forEach(({ url, file, kind }, i) => {
             const tile = document.createElement('div');
-            tile.className = 'report-shot photo-pdf-page' + (url ? '' : ' photo-pdf-file');
-            tile.innerHTML = (url ? '<img alt="">' : `<span class="photo-pdf-ext photo-pdf-ext--${kind}"></span><span class="photo-pdf-fname"></span>`)
-                + `<span class="photo-pdf-n nums">${i + 1}</span>`
-                + `<button type="button" class="photo-pdf-x" aria-label="Убрать" data-action="photo-pdf#remove" data-photo-pdf-index-param="${i}">×</button>`
-                + (i ? `<button type="button" class="photo-pdf-up" aria-label="Раньше" data-action="photo-pdf#earlier" data-photo-pdf-index-param="${i}">‹</button>` : '');
-            if (url) tile.querySelector('img').src = url;
-            else {
-                tile.querySelector('.photo-pdf-ext').textContent = (file.name.split('.').pop() || kind).toUpperCase();
-                tile.querySelector('.photo-pdf-fname').textContent = file.name;
+            if (this.many) {
+                tile.className = 'photo-pdf-row';
+                tile.innerHTML = `<span class="photo-pdf-thumb">${url ? '<img alt="">' : `<span class="photo-pdf-ext photo-pdf-ext--${kind}"></span>`}</span>`
+                    + `<input type="text" class="field-input" autocomplete="off" placeholder="Название" data-index="${i}" data-action="input->photo-pdf#title focus->photo-pdf#title">`
+                    + `<button type="button" class="photo-pdf-row-x" aria-label="Убрать" data-action="photo-pdf#remove" data-photo-pdf-index-param="${i}">×</button>`;
+                const input = tile.querySelector('input');
+                input.value = this.files[i].title ?? this.defaultTitle(this.files[i], i);
+                this.files[i].title = input.value;
+            } else {
+                tile.className = 'report-shot photo-pdf-page' + (url ? '' : ' photo-pdf-file');
+                tile.innerHTML = (url ? '<img alt="">' : `<span class="photo-pdf-ext photo-pdf-ext--${kind}"></span><span class="photo-pdf-fname"></span>`)
+                    + `<span class="photo-pdf-n nums">${i + 1}</span>`
+                    + `<button type="button" class="photo-pdf-x" aria-label="Убрать" data-action="photo-pdf#remove" data-photo-pdf-index-param="${i}">×</button>`
+                    + (i ? `<button type="button" class="photo-pdf-up" aria-label="Раньше" data-action="photo-pdf#earlier" data-photo-pdf-index-param="${i}">‹</button>` : '');
+                if (!url) tile.querySelector('.photo-pdf-fname').textContent = file.name;
             }
+            if (url) tile.querySelector('img').src = url;
+            else tile.querySelector('.photo-pdf-ext').textContent = (file.name.split('.').pop() || kind).toUpperCase();
             box.append(tile);
         });
-        if (this.hasMoreTarget) box.append(this.moreTarget.content.cloneNode(true));
-        const n = this.files.length;
+        if (this.hasMoreTarget && !this.many) box.append(this.moreTarget.content.cloneNode(true));
         const images = this.files.filter((f) => f.kind === 'image').length;
         const word = this.files.some((f) => f.kind === 'word');
-        const mixed = word && n > 1;
-        if (mixed) this.fail('Word прикладывается отдельно: уберите фото или Word');
+        const mixed = word && n > 1 && !this.many;
+        if (mixed) this.fail('Word одним файлом с другими не собрать: выберите «Отдельными файлами» или уберите лишнее');
         else if (this.errorTarget.textContent.startsWith('Word')) this.errorTarget.hidden = true;
         this.saveTarget.disabled = !n || mixed;
-        this.saveTarget.textContent = n === 1 && !images ? 'Сохранить'
+        this.saveTarget.textContent = this.many ? `Сохранить ${n} ${plural(n, 'документ', 'документа', 'документов')}`
+            : n === 1 && !images ? 'Сохранить'
             : images === n && n ? `Сохранить PDF, ${n} ${plural(n, 'страница', 'страницы', 'страниц')}` : 'Сохранить PDF';
+    }
+
+    // Один документ: файлы по порядку и название — одним запросом.
+    async send(files, name, from, to) {
+        const form = new FormData();
+        for (const [i, { file, kind }] of files.entries()) {
+            const page = kind === 'image' ? await shrink(file, { max: 2000, quality: 0.85 }) : file;
+            form.append('pages[]', page, page.name || `page-${i + 1}.jpg`);
+            this.progress(from + (to - from) * 0.6 * (i + 1) / files.length);
+        }
+        for (const [k, v] of Object.entries(this.fieldsValue)) form.append(k, v);
+        form.append('name', name);
+        if (this.kindValue) form.append('kind', this.kindValue);
+        if (this.stageValue) form.append('stage', this.stageValue);
+        if (this.vehicleValue) form.append('vehicle', this.vehicleValue);
+        // Отказ сервера — своими словами, «Нет связи» — только когда ответа нет вовсе (25.11.2026: 404 читался как обрыв).
+        const r = await request(this.urlValue, { method: 'POST', body: form, quiet: true, statuses: [403, 404, 413, 419, 422, 500, 502, 503, 504], timeout: 120000 });
+        const answer = r ? await r.json().catch(() => ({})) : null;
+        if (!r) throw new Error('Нет связи');
+        if (!r.ok) throw new Error(refusal(r.status, answer));
+        this.progress(to);
+
+        return answer;
     }
 
     async save() {
         const name = this.nameTarget.value.trim();
-        if (!name) return this.fail('Как назвать документ?', true);
         if (!this.files.length || this.busy) return;
+        if (this.many) {
+            const empty = this.files.findIndex((f) => !(f.title ?? '').trim());
+            if (empty >= 0) {
+                this.fail('Как назвать документ?');
+                this.pagesTarget.querySelector(`input[data-index="${empty}"]`)?.focus();
+                return;
+            }
+        } else if (!name) return this.fail('Как назвать документ?', true);
         this.busy = true;
         this.saveTarget.disabled = true;
         this.errorTarget.hidden = true;
         this.progress(0.05);
+        let done = 0;
         try {
-            const form = new FormData();
-            for (const [i, { file, kind }] of this.files.entries()) {
-                const page = kind === 'image' ? await shrink(file, { max: 2000, quality: 0.85 }) : file;
-                form.append('pages[]', page, page.name || `page-${i + 1}.jpg`);
-                this.progress(0.05 + 0.5 * (i + 1) / this.files.length);
+            const answers = [];
+            if (this.many) {
+                const n = this.files.length;
+                for (const [i, f] of this.files.entries()) {
+                    answers.push(await this.send([f], f.title.trim(), 0.05 + 0.95 * i / n, 0.05 + 0.95 * (i + 1) / n));
+                    done++;
+                }
+            } else {
+                answers.push(await this.send(this.files, name, 0.05, 1));
+                done = 1;
             }
-            for (const [k, v] of Object.entries(this.fieldsValue)) form.append(k, v);
-            form.append('name', name);
-            if (this.kindValue) form.append('kind', this.kindValue);
-            if (this.stageValue) form.append('stage', this.stageValue);
-            if (this.vehicleValue) form.append('vehicle', this.vehicleValue);
-            this.progress(0.7);
-            // Отказ сервера — своими словами, «Нет связи» — только когда ответа нет вовсе (25.11.2026: 404 читался как обрыв).
-            const r = await request(this.urlValue, { method: 'POST', body: form, quiet: true, statuses: [403, 404, 413, 419, 422, 500, 502, 503, 504], timeout: 120000 });
-            const answer = r ? await r.json().catch(() => ({})) : null;
-            if (!r) throw new Error('Нет связи');
-            if (!r.ok) throw new Error(refusal(r.status, answer));
-            this.progress(1);
-            // Сделка: файл лёг в договор или шаг, шаг мог пройти — страница целиком заново, тост — с сервера.
-            if (answer.reload) {
-                this.element.dispatchEvent(new CustomEvent('photo-pdf:saved', { bubbles: true, detail: answer }));
-                this.reset();
-                const open = this.element.querySelector('dialog');
-                if (open?.open) closeSheet(open);
-                Turbo.visit(location.href, { action: 'replace' });
-                return;
-            }
-            if (answer.html && this.appendValue) document.querySelector(this.appendValue)?.insertAdjacentHTML('beforeend', answer.html);
-            // Файлы шага окна приёма и выдачи — список бумаг заново потоком (`park.vehicles.papers-stream`).
-            if (answer.stream) Turbo.renderStreamMessage(answer.stream);
-            this.element.dispatchEvent(new CustomEvent('photo-pdf:saved', { bubbles: true, detail: answer }));
-            window.toast?.(answer.pages ? `${answer.name}, ${answer.pages} ${plural(answer.pages, 'страница', 'страницы', 'страниц')}` : answer.name);
-            this.reset();
-            const dialog = this.element.querySelector('dialog');
-            if (dialog?.open) closeSheet(dialog);
+            this.finish(answers);
         } catch (err) {
+            // Отдельными: ушедшие убираем из шторки, чтобы «Сохранить» не прислал их второй раз.
+            if (this.many && done) {
+                this.files.splice(0, done).forEach((f) => f.url && URL.revokeObjectURL(f.url));
+                this.render();
+            }
             this.fail(err.message || 'PDF не собрался');
         } finally {
             this.busy = false;
@@ -133,9 +196,34 @@ export default class extends Controller {
         }
     }
 
+    finish(answers) {
+        const last = answers[answers.length - 1] ?? {};
+        // Сделка: файл лёг в договор или шаг, шаг мог пройти — страница целиком заново, тост — с сервера.
+        if (answers.some((a) => a.reload)) {
+            answers.forEach((a) => this.element.dispatchEvent(new CustomEvent('photo-pdf:saved', { bubbles: true, detail: a })));
+            this.reset();
+            const open = this.element.querySelector('dialog');
+            if (open?.open) closeSheet(open);
+            Turbo.visit(location.href, { action: 'replace' });
+            return;
+        }
+        for (const answer of answers) {
+            if (answer.html && this.appendValue) document.querySelector(this.appendValue)?.insertAdjacentHTML('beforeend', answer.html);
+            // Файлы шага окна приёма и выдачи — список бумаг заново потоком (`park.vehicles.papers-stream`).
+            if (answer.stream) Turbo.renderStreamMessage(answer.stream);
+            this.element.dispatchEvent(new CustomEvent('photo-pdf:saved', { bubbles: true, detail: answer }));
+        }
+        window.toast?.(answers.length > 1 ? `Сохранено ${answers.length} ${plural(answers.length, 'документ', 'документа', 'документов')}`
+            : last.pages ? `${last.name}, ${last.pages} ${plural(last.pages, 'страница', 'страницы', 'страниц')}` : last.name);
+        this.reset();
+        const dialog = this.element.querySelector('dialog');
+        if (dialog?.open) closeSheet(dialog);
+    }
+
     reset() {
         this.files.forEach((f) => f.url && URL.revokeObjectURL(f.url));
         this.files = [];
+        this.many = false;
         this.nameTarget.value = this.nameValue;
         this.nameTarget.defaultValue = this.nameValue;
         this.render();

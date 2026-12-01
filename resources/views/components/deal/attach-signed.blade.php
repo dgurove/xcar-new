@@ -7,7 +7,7 @@
 @props(['deal', 'base', 'primary' => false, 'label' => null, 'wide' => false, 'button' => null])
 @php $more = \App\Offers\Documents\SignedContractPdf::files($deal)->isNotEmpty(); @endphp
 @if (\App\Offers\Actions\AttachSignedContract::allows($deal))
-    <x-ui.photo-pdf :id="'signed-'.$deal->id.'-'.substr(md5($base.($label ?? '').($button ?? '')), 0, 6)" :url="$base.'/signed/doc'" title="Договор купли-продажи" :name="'Договор купли-продажи '.$deal->offer->title()" icon="clip" word always
+    <x-ui.photo-pdf :id="'signed-'.$deal->id.'-'.substr(md5($base.($label ?? '').($button ?? '')), 0, 6)" :url="$base.'/signed/doc'" split title="Договор купли-продажи" :name="'Договор купли-продажи '.$deal->offer->title()" icon="clip" word always
         :label="$more ? 'Приложить ещё' : ($label ?? 'Приложить подписанный')"
         :button="$button ?? \Illuminate\Support\Arr::toCssClasses(['btn btn-s gap-2', 'w-full' => $wide, 'btn-accent' => $primary && ! $more, 'btn-quiet' => ! $primary || $more])" {{ $attributes }}>
         @isset($trigger)<x-slot:trigger>{{ $trigger }}</x-slot:trigger>@endisset

@@ -43,6 +43,7 @@ use App\Live\Console\ListsCheck;
 use App\Live\Console\ReleaseAnnounce;
 use App\Live\SubscriberCookie;
 use App\Logistics\Console\MergeCancelledCommand;
+use App\Logistics\Console\TidyCommand;
 use App\Logistics\Console\TickCommand as LogisticsTick;
 use App\Mail\Console\ArchiveStaleCandidates;
 use App\Mail\Console\BackfillMail;
@@ -189,6 +190,7 @@ return Application::configure(basePath: dirname(__DIR__))
         StorageDaysCommand::class,
         LogisticsTick::class,
         MergeCancelledCommand::class,
+        TidyCommand::class,
         SyncMail::class,
         WatchMail::class,
         ReconcileMail::class,

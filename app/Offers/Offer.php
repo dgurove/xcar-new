@@ -702,6 +702,8 @@ class Offer extends Model
     /** Где машина — словом для ссылки: «Сделка», «Гараж» или вкладка предложения. */
     public function crmPlace(?User $user = null): string
     {
+        $presets = OfferController::PRESETS;
+
         return match ($this->state) {
             // Гаражная после маршрута — «В гараже», расчёт закрыт — «Завершённые» (16.11.2026).
             OfferState::Garage => $this->garageCar?->state === CarState::Settled ? $presets['finished'] : $presets['garage'],

@@ -48,7 +48,7 @@
                      плитки — фото или файл как есть (PDF и прочее — в документы шага), «Документ из фото» — словом справа в строке
                      счёта (`x-ui.photo-pdf`: несколько снимков одним PDF с названием). --}}
                 <x-slot:bar>
-                    <x-ui.photo-pdf :id="'pdf-'.$vehicle->id.'-'.$stage->value" :url="'/cars/'.$vehicle->id.'/report/pdf'" :stage="$stage->value" label="Документ из фото" always button="letters-act"
+                    <x-ui.photo-pdf :id="'pdf-'.$vehicle->id.'-'.$stage->value" :url="'/cars/'.$vehicle->id.'/report/pdf'" split :stage="$stage->value" label="Документ из фото" always button="letters-act"
                         :name="$stage === PhotoStage::Release ? 'Акт выдачи' : ($stage === PhotoStage::Intake ? 'Акт приёма' : '')" :chips="['Акт выдачи', 'Акт приёма', 'АПП', 'Разрешение на выдачу', 'Доверенность']"/>
                 </x-slot:bar>
             @endif
