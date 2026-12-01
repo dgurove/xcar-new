@@ -3,7 +3,7 @@
      выбрал макет v2): строки — диапазоны оценки, столбцы — варианты (`B2bTerm`), в клетке — надбавка (`Pricing::stepLabel`),
      ниже — **условия строками** (01.12.2026, владелец: «как удобнее вводить дополнительные приколюхи текстовые»; макет v2):
      встроенные (`SaveB2bConditions::BUILTIN`) и свои (`B2bCondition`), в клетке «✓», значение или «нет». На ПК — таблица, на
-     телефоне — разделы по диапазонам и условиям, список «Варианты». Клетка, диапазон, условие и вариант правятся окном поверх
+     телефоне — переключатель вариантов и списки выбранного. Клетка, диапазон, условие и вариант правятся окном поверх
      (`emit` → `…:open`): клетка наценки — `SaveB2bMatrix::cell` («Рубли | Проценты | Оба», при «Оба» — «Что меньше | Что больше»,
      пример суммы — `markup_cell_controller`), клетка условия — «Нет | Есть» и значение (`SaveB2bConditions::set`), «+ Условие» —
      название, «Галочка | Со значением», отметки у вариантов, диапазон — граница и «Убрать», вариант — название, показ, порядок. Ниже — сотрудники страховой: свои логины, «Новый пароль», закрыть вход. --}}
@@ -44,7 +44,7 @@
         <div class="b2b-head">
             <x-vendor.logo :vendor="$vendor" class="size-7"/>
             <h1 class="min-w-0 flex-1 truncate text-xl leading-tight">{{ $vendor->name }}</h1>
-            <button type="button" class="b2b-add max-md:hidden" data-controller="emit" data-action="emit#send" data-emit-event-param="b2b-term-new:open">+ Вариант</button>
+            <button type="button" class="b2b-add" data-controller="emit" data-action="emit#send" data-emit-event-param="b2b-term-new:open">+ Вариант</button>
         </div>
         @error('below')<p class="field-error mb-2">{{ $message }}</p>@enderror
 
@@ -95,54 +95,66 @@
             </table>
         </div>
 
-    {{-- Телефон: разделы по диапазонам и условиям (в строке имя варианта серым, значение обычным), «+ …» под своими, ниже варианты. --}}
+    {{-- Телефон (01.12.2026, владелец выбрал макет А «переключатель»): сверху варианты сегментом (один — без сегмента), ниже
+         выбранный вариант двумя списками — «Наценка» по диапазонам и «Условия», подпись серым, значение обычным; название
+         диапазона и своего условия — своё окно, «×» сразу за ним, остальная строка — окно клетки; «+ …» последней строкой
+         списка; внизу «Название» и «Удалить вариант». Выбор — в адресе (`?v=`): после правки окном `back()` вернёт тот же. --}}
+    @php $cur = $terms->firstWhere('id', (int) request('v')) ?? $terms->first(); @endphp
+    @if ($cur)
     <div class="b2b-phone md:hidden">
-        @foreach ($ranges as $i)
-            <h3 class="b2b-gh"><span class="b2b-name"><button type="button" data-controller="emit" data-action="emit#send" data-emit-event-param="b2b-range-{{ $i }}:open">{{ $rangeLabel($i) }}</button>{!! $xRange($i) !!}</span></h3>
-            <div class="list">
+        @if ($terms->count() > 1)
+            <nav class="segment b2b-seg" aria-label="Варианты">
                 @foreach ($terms as $t)
-                    <button type="button" class="row text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="b2b-cell-{{ $t->id }}-{{ $i }}:open">
-                        <span class="min-w-0 flex-1 truncate text-ink-muted">{{ $t->name }}</span>
-                        <span class="nums">{{ Pricing::stepLabel($t->rules()[$i] ?? [null, 0, 0]) }}</span>
-                        <x-ui.chevron/>
-                    </button>
+                    <a href="?v={{ $t->id }}" data-turbo-action="replace" @if ($t->is($cur)) aria-current="true" @endif>{{ $t->name }}</a>
                 @endforeach
-            </div>
-        @endforeach
-        <div class="b2b-gh">{!! $addRange !!}</div>
-        @foreach ($condRows as $r)
-            <h3 class="b2b-gh">
-                @if ($r['own'])
-                    <span class="b2b-name"><button type="button" data-controller="emit" data-action="emit#send" data-emit-event-param="b2b-cond-{{ $r['own']->id }}:open">{{ $r['name'] }}</button>{!! $xCond($r['own']) !!}</span>
-                @else
-                    {{ $r['name'] }}
-                @endif
-            </h3>
-            <div class="list">
-                @foreach ($terms as $t)
-                    @php $v = SaveB2bConditions::cell($t, $r['key']); @endphp
-                    <button type="button" class="row text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="b2b-cc-{{ $t->id }}-{{ $r['key'] }}:open">
-                        <span class="min-w-0 flex-1 truncate text-ink-muted">{{ $t->name }}</span>
-                        <span @class(['nums', 'b2b-yes' => $v === '✓', 'b2b-none' => $v === null])>{{ $v ?? 'нет' }}</span>
-                        <x-ui.chevron/>
-                    </button>
-                @endforeach
-            </div>
-        @endforeach
-        <div class="b2b-gh"><button type="button" class="b2b-add" data-controller="emit" data-action="emit#send" data-emit-event-param="b2b-cond-new:open">+ Условие</button></div>
-        <h3 class="b2b-gh">Варианты</h3>
+            </nav>
+        @endif
+        <h3 class="b2b-gh">Наценка</h3>
         <div class="list">
-            @foreach ($terms as $t)
-                <div class="row">
-                    <span class="b2b-name min-w-0 flex-1"><button type="button" class="truncate text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="b2b-term-{{ $t->id }}:open">{{ $t->name }}</button>{!! $xTerm($t) !!}</span>
-                    @unless ($t->active)<span class="text-sm text-ink-muted">скрыт</span>@endunless
-                    <button type="button" aria-label="Изменить" data-controller="emit" data-action="emit#send" data-emit-event-param="b2b-term-{{ $t->id }}:open"><x-ui.chevron/></button>
+            @foreach ($ranges as $i)
+                <div class="row b2b-prow">
+                    <span class="b2b-name"><button type="button" data-controller="emit" data-action="emit#send" data-emit-event-param="b2b-range-{{ $i }}:open">{{ $rangeLabel($i) }}</button>{!! $xRange($i) !!}</span>
+                    <button type="button" class="b2b-pval nums" data-controller="emit" data-action="emit#send" data-emit-event-param="b2b-cell-{{ $cur->id }}-{{ $i }}:open">
+                        <span>{{ Pricing::stepLabel($cur->rules()[$i] ?? [null, 0, 0]) }}</span><x-ui.chevron/>
+                    </button>
                 </div>
             @endforeach
-            <button type="button" class="row b2b-add text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="b2b-term-new:open">+ Вариант</button>
+            <div class="row b2b-prow">{!! $addRange !!}</div>
+        </div>
+        <h3 class="b2b-gh">Условия</h3>
+        <div class="list">
+            @foreach ($condRows as $r)
+                @php $v = SaveB2bConditions::cell($cur, $r['key']); @endphp
+                <div class="row b2b-prow">
+                    <span class="b2b-name">
+                        @if ($r['own'])
+                            <button type="button" data-controller="emit" data-action="emit#send" data-emit-event-param="b2b-cond-{{ $r['own']->id }}:open">{{ $r['name'] }}</button>{!! $xCond($r['own']) !!}
+                        @else
+                            <span>{{ $r['name'] }}</span>
+                        @endif
+                    </span>
+                    <button type="button" class="b2b-pval" data-controller="emit" data-action="emit#send" data-emit-event-param="b2b-cc-{{ $cur->id }}-{{ $r['key'] }}:open">
+                        <span @class(['b2b-yes' => $v === '✓', 'b2b-none' => $v === null])>{{ $v ?? 'нет' }}</span><x-ui.chevron/>
+                    </button>
+                </div>
+            @endforeach
+            <div class="row b2b-prow"><button type="button" class="b2b-add" data-controller="emit" data-action="emit#send" data-emit-event-param="b2b-cond-new:open">+ Условие</button></div>
+        </div>
+        <h3 class="b2b-gh">Вариант</h3>
+        <div class="list">
+            <button type="button" class="row b2b-prow text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="b2b-term-{{ $cur->id }}:open">
+                <span class="b2b-name"><span>Название</span></span>
+                <span class="b2b-pval"><span>{{ $cur->name }}@unless ($cur->active)<span class="text-ink-muted">, скрыт</span>@endunless</span><x-ui.chevron/></span>
+            </button>
+            @if ($terms->count() > 1)
+                <form method="post" action="/settings/b2b/{{ $vendor->id }}/terms/{{ $cur->id }}" class="contents" data-turbo-confirm="Удалить вариант «{{ $cur->name }}»? У отправленных цен он останется" data-turbo-confirm-danger>
+                    @csrf @method('delete')
+                    <button class="row b2b-prow text-left text-danger">Удалить вариант</button>
+                </form>
+            @endif
         </div>
     </div>
-
+    @endif
     {{-- Окна клеток. --}}
     @foreach ($terms as $t)
         @foreach ($ranges as $i)
