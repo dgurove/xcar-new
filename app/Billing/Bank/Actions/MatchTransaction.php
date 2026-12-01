@@ -68,15 +68,17 @@ final class MatchTransaction
 
                 return null;
             }
-            if ($invoice->state !== InvoiceState::Issued || $invoice->isOwed() || $tx->amount > $invoice->remaining() + 0.005) {
+            // Оплата по наклейке пришла за вычетом комиссии Сбера — счёт закрывает заплаченное человеком.
+            $amount = \App\Billing\Acquiring\SbpLink::matches($tx) ? \App\Billing\Acquiring\SbpLink::gross($tx) : (float) $tx->amount;
+            if ($invoice->state !== InvoiceState::Issued || $invoice->isOwed() || $amount > $invoice->remaining() + 0.005) {
                 if ($manual) {
                     throw ValidationException::withMessages(['invoice' => 'Поступление больше остатка счёта '.$invoice->label()]);
                 }
 
                 return null;
             }
-            $claim = $invoice->claims()->get()->first(fn (Payment $p) => abs($p->amount - $tx->amount) < 0.005);
-            $payment = ($this->record)($invoice, $by, $tx->amount, $tx->booked_at, PaymentSource::Bank, $tx->doc_number,
+            $claim = $invoice->claims()->get()->first(fn (Payment $p) => abs($p->amount - $amount) < 0.005);
+            $payment = ($this->record)($invoice, $by, $amount, $tx->booked_at, PaymentSource::Bank, $tx->doc_number,
                 'из выписки'.($tx->counterparty ? ', '.$tx->counterparty : ''), $claim);
             $tx->update(['state' => Transaction::MATCHED, 'invoice_id' => $invoice->id, 'payment_id' => $payment->id, 'note' => null,
                 'decided_by' => $manual ? $by->id : null, 'decided_at' => now()]);

@@ -10,7 +10,7 @@ use Illuminate\Validation\ValidationException;
  * СБП по QR-наклейке ПРАЙМа (01.12.2026): у Сбера нет API на этот код, поэтому попытка — наше обещание суммы. Ссылка —
  * статическая ссылка НСПК с `sum` в копейках (банк подставит сумму, если умеет), плательщик платит в приложении банка, а
  * оплату находит выписка: строка СБП с той же суммой, что у ровно одной ждущей попытки (`Actions\ClaimSbpPayment` →
- * `payout_tx_id`). Ждут две попытки на одну сумму — вторая получает копейки сверху (`surcharge`), в счёт они не ложатся.
+ * `payout_tx_id`; Сбер зачисляет за вычетом комиссии 0,7 %, сумма плательщика — `gross`). Ждут две попытки на одну сумму — вторая получает копейки сверху (`surcharge`), в счёт они не ложатся.
  * Статус здесь читается из нашей же базы; возврата у такого QR нет — только переводом из СберБизнеса. Чек — Эвотор.
  */
 final class SbpLink implements Gateway
@@ -64,7 +64,7 @@ final class SbpLink implements Gateway
         };
 
         return new Checkout(
-            id: $id, status: $status, amount: $tx ? (float) $tx->amount : $attempt->amount, income: $tx ? (float) $tx->amount : null,
+            id: $id, status: $status, amount: $tx ? self::gross($tx) : $attempt->amount, income: $tx ? (float) $tx->amount : null,
             method: 'sbp', url: $attempt->confirmation_url, receipt: null,
             raw: ['metadata' => ['link' => (string) $attempt->link_id], 'tx' => $tx?->id], cancelReason: $reason,
         );
@@ -80,10 +80,20 @@ final class SbpLink implements Gateway
         return ['id' => $id, 'status' => 'pending', 'payment_id' => ''];
     }
 
-    /** Строка выписки — оплата по QR СБП (`xcar.sbp_link.match` по назначению и плательщику). */
+    /** Строка выписки — оплата по наклейке: зачисление Сбера с номером нашего мерчанта (`xcar.sbp_link.merchant`). */
     public static function matches(Transaction $tx): bool
     {
-        return $tx->isIncoming() && (bool) preg_match((string) config('xcar.sbp_link.match'), $tx->purpose.' '.$tx->counterparty);
+        $merchant = (string) config('xcar.sbp_link.merchant');
+
+        return $tx->isIncoming() && $merchant !== '' && preg_match('/Мерчант\s*№?\s*'.preg_quote($merchant, '/').'\b/u', (string) $tx->purpose) === 1;
+    }
+
+    /** Сколько заплатил человек: Сбер зачисляет за вычетом комиссии и пишет её в назначении («Комиссия 0.07»). */
+    public static function gross(Transaction $tx): float
+    {
+        $fee = preg_match('/Комиссия\s+([\d\s]+[.,]\d{1,2})/u', (string) $tx->purpose, $m) ? (float) str_replace([' ', ','], ['', '.'], $m[1]) : 0;
+
+        return round((float) $tx->amount + $fee, 2);
     }
 
     /** Копейки сверху, чтобы сумма не совпала с другой ждущей попыткой: иначе выписка не поймёт, чья оплата. */
