@@ -27,6 +27,8 @@ class PickupController
 {
     /** Вкладка → вкладка логистики, чьи столбцы у строки (`TransportController::columns`). */
     public const TABS = [
+        // «Поставщик написал» (01.12.2026): письмо поставщика о вывозе ждёт ответа (`Logistics\PickupMail`).
+        'pickup_mail' => 'mail',
         // «Показать контакты» (25.11.2026, владелец по BMW X5 915891/2026: «самая первая перед „Назначить исполнителя“, ответственные
         // Катя, Лиза, Алина»): менеджер забирает сам, а телефона владельца не видел (`Offers\ContactDue`).
         'pickup_contacts' => 'work',
@@ -37,7 +39,7 @@ class PickupController
     ];
 
     /** Вкладки, где ход наш: красный счётчик — все строки. «Везём» — ждём исполнителя. */
-    public const OURS = ['pickup_contacts', 'pickup_assign', 'pickup_docs', 'pickup_letters'];
+    public const OURS = ['pickup_mail', 'pickup_contacts', 'pickup_assign', 'pickup_docs', 'pickup_letters'];
 
     /** Текущие вывозы продажи у машин, что ещё продаются или в сделке (не архив). */
     private static function base(): Builder
@@ -54,6 +56,7 @@ class PickupController
         $q = self::base();
 
         return match ($tab) {
+            'pickup_mail' => $q->supplierWrote(),
             'pickup_contacts' => $q->whereIn('transports.id', \App\Offers\ContactDue::transportIds()),
             // «Не решили, кто вывозит» (`undecided`) — решает менеджер сделки, это не наш ход.
             'pickup_assign' => $q->where('transports.state', TransportState::New)->where('transports.undecided', false),
@@ -82,7 +85,7 @@ class PickupController
             return $detail->response();
         }
         $user = $request->user();
-        $q = self::query($tab)->with(['region', 'car', ...\App\Logistics\SaleState::WITH, 'executor', 'logist', 'toYard', 'client', 'depot', 'fromDepot', 'routeLegs.depot', 'routeLegs.toYard']);
+        $q = self::query($tab)->with(['supplierLetter', 'region', 'car', ...\App\Logistics\SaleState::WITH, 'executor', 'logist', 'toYard', 'client', 'depot', 'fromDepot', 'routeLegs.depot', 'routeLegs.toYard']);
         $term = trim((string) $request->query('q'));
         if ($term !== '') {
             $q->search($term, crm: true);

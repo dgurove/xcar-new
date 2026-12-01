@@ -45,6 +45,10 @@
     $vendorId = $t->vendorId();
     // Срок обязывающего предложения (19.10.2026): горит без покупателя — меткой у названия, строка в полный цвет.
     $binding = $has('binding') && $t->forSale() ? $t->offer : null;
+    // Поставщик написал о вывозе (01.12.2026, `PickupMail`) — дело наше: «ответить поставщику» зелёным вместо шага.
+    $wrote = $lead && $t->supplierWrote();
+    $nextWord = match (true) { $wrote => 'ответить поставщику', $late => 'не вывезли в срок', default => $t->next() };
+    $nextTone = match (true) { $wrote => 'text-accent-text', $late => 'text-danger', default => $t->state->tone() };
 @endphp
 <tr data-detail-key="{{ $rowKey }}" id="transport-{{ $rowKey }}" data-search-row @class(['is-dim' => $sale?->waiting && ! ($binding && \App\Offers\Binding::panics($binding))])>
     @foreach ($table->columns as $key => $col)
@@ -59,8 +63,9 @@
              дальше цветным словом целиком и куда — режется «…». Номер убытка, путь через стоянки, кто вывозит — в карточке и
              столбцах ПК, межрегион — чипом-фильтром и в карточке; «дальше без исполнителя» — оранжевой точкой у названия. --}}
         <span class="cell-sub cell-sub--one">
-            @if ($sale && $deciding)<span class="sm:hidden shrink-0 {{ $sale->tone }}" @if ($sale->hint) title="{{ $sale->hint }}" @endif>{{ $sale->word }}</span>
-            @elseif ($stepHere || (! $manager && ! $to))<span @class(['shrink-0', 'sm:hidden' => $has('step'), $late ? 'text-danger' : $t->state->tone()])>{{ $late ? 'не вывезли в срок' : $t->next() }}</span>@endif
+            @if ($wrote)<span @class(['shrink-0', 'sm:hidden' => $has('step') || $has('letter'), $nextTone])>{{ $nextWord }}</span>@if ($has('letter') && $t->supplierLetter)<span class="sm:hidden min-w-0 truncate text-ink-muted">{{ \App\Offers\InsurerReplies::words($t->supplierLetter) }}</span>@endif
+            @elseif ($sale && $deciding)<span class="sm:hidden shrink-0 {{ $sale->tone }}" @if ($sale->hint) title="{{ $sale->hint }}" @endif>{{ $sale->word }}</span>
+            @elseif ($stepHere || (! $manager && ! $to))<span @class(['shrink-0', 'sm:hidden' => $has('step'), $nextTone])>{{ $nextWord }}</span>@endif
             @if ($manager)<span class="sm:hidden min-w-0 truncate">→ {{ $manager->shortName() }}</span>@elseif ($to)<span class="sm:hidden min-w-0 truncate">→ {{ $to }}</span>@endif
         </span>
     </td>
@@ -84,7 +89,10 @@
     <td class="{{ $col->classes() }}">@if ($city = $t->city())<x-ui.place class="whitespace-nowrap text-ink-muted">{{ $city }}</x-ui.place>@endif</td>
         @break
         @case('step')
-    <td class="{{ $col->classes() }}"><span class="{{ $late ? 'text-danger' : $t->state->tone() }}">{{ $late ? 'не вывезли в срок' : $t->next() }}</span></td>
+    <td class="{{ $col->classes() }}"><span class="{{ $nextTone }}">{{ $nextWord }}</span></td>
+        @break
+        @case('letter')
+    <td class="{{ $col->classes() }}">@if ($wrote && $t->supplierLetter)<span class="block truncate" title="{{ \App\Offers\InsurerReplies::words($t->supplierLetter) }}">{{ \App\Offers\InsurerReplies::words($t->supplierLetter) ?: 'письмо без текста' }}</span>@endif</td>
         @break
         @case('who')
     <td class="{{ $col->classes() }}">@if ($who)<x-ui.person :user="$who"/>@elseif ($logist)<span class="text-ink-muted">у логиста {{ $logist->shortName() }}</span>@endif</td>

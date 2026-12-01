@@ -88,6 +88,8 @@ final class TransportEvent extends Model
             'auction' => 'Забрал аукцион',
             'auction_undone' => 'Продажа на аукционе отменена',
             'undone' => 'Отменили «'.(self::STEPS[$p['step'] ?? ''] ?? 'шаг').'»',
+            'supplier_wrote' => 'Поставщик написал'.(isset($p['words']) ? ': «'.\Illuminate\Support\Str::limit($p['words'], 120).'»' : ''),
+            'supplier_settled' => ($p['why'] ?? '') === 'answered' ? 'Ответили поставщику' : 'Письмо поставщика прочитано',
             default => $this->type,
         };
     }

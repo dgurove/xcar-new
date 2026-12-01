@@ -73,6 +73,8 @@
         </x-slot:actions>
     @endif
     @if ($t)
+        {{-- Поставщик написал о вывозе (01.12.2026, `PickupMail`) — первым, он ждёт ответа. --}}
+        <x-logistics.supplier-wrote :t="$t" :action="'/offers/'.$offer->number.'/pickup-letter-done'" class="mb-3"/>
         {{-- Не в срок и ключи — строкой, только когда есть что сказать. --}}
         @if ($t->isLate() || ($keys !== null && $keys <= 1))
             <div class="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">

@@ -279,6 +279,16 @@ class RouteController
         return back(fallback: "/offers/{$offer->number}")->with('toast', 'Без письма: отмечено');
     }
 
+    /** «Прочитано» у письма поставщика о вывозе в дорожке «Вывоз» (01.12.2026, `Logistics\PickupMail`). */
+    public function pickupLetterDone(Request $request, Offer $offer, \App\Logistics\Actions\NoteSupplierLetter $note)
+    {
+        abort_unless($request->user()->leadsLogistics(), 403);
+        $t = $offer->pickup() ?? abort(404);
+        $note->settle($t, $request->user());
+
+        return back(fallback: "/offers/{$offer->number}")->with('toast', 'Письмо прочитано');
+    }
+
     public function deadline(Request $request, Offer $offer, ExtendDeadline $extend)
     {
         $data = $request->validate(['track' => ['required', Rule::enum(Track::class)], 'days' => ['nullable', 'integer', 'min:1', 'max:60'], 'until' => ['nullable', 'date']]);

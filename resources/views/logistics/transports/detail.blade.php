@@ -105,6 +105,9 @@
         @endif
         @if ($errors->any())<x-ui.flash tone="danger" class="mt-3">{{ $errors->first() }}</x-ui.flash>@endif
 
+        {{-- Поставщик написал о вывозе — первым: он ждёт ответа (01.12.2026). --}}
+        <x-logistics.supplier-wrote :t="$t" :action="'/transports/'.$id.'/letter-done'" class="mt-4"/>
+
         {{-- Где продажа — тому, кто решает, кому отдать машину: покупатель есть — менеджер, к кому везти. --}}
         @if ($sale)
             <div class="list mt-4">
@@ -144,7 +147,24 @@
                         @if ($fromDepot->phone)<x-ui.tel :value="$fromDepot->phone"/>@endif
                     </div>
                 @endif
-                @if ($pickup && ($t->ownerName() || $phone || $t->ownerPhone2() || $editDetails))
+                {{-- В письмах контактов несколько («Готовы к передаче – 8-932…», «по вывозу — представитель Екатерина 8-909…»,
+                     01.12.2026) — каждым своей строкой, как в письме; иначе — владелец с телефонами. --}}
+                @php $contacts = $pickup && ! $t->from_phone && $t->car ? \App\Cars\OwnerContacts::listed($t->car) : []; @endphp
+                @if (count($contacts) > 1)
+                    @foreach ($contacts as $i => $c)
+                        <div class="row items-center justify-between gap-4">
+                            @if ($i === 0 && $editDetails)
+                                <button type="button" class="min-w-0 flex-1 text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="owner-{{ $id }}:open">
+                                    <span class="block text-sm text-ink-muted">Владелец</span>
+                                    <span class="flex items-center gap-1.5 break-words">{{ $c['name'] ?? 'Имени нет' }}<x-ui.icon name="edit" class="size-4 shrink-0 text-ink-dim"/></span>
+                                </button>
+                            @else
+                                <span class="min-w-0"><span class="block text-sm text-ink-muted">{{ $i === 0 ? 'Владелец' : 'Контакт' }}</span><span class="block break-words">{{ $c['name'] ?? 'Имени нет' }}</span></span>
+                            @endif
+                            @if ($c['phone'])<x-ui.tel :value="$c['phone']"/>@endif
+                        </div>
+                    @endforeach
+                @elseif ($pickup && ($t->ownerName() || $phone || $t->ownerPhone2() || $editDetails))
                     <div class="row items-center justify-between gap-4">
                         @if ($editDetails)
                             <button type="button" class="min-w-0 flex-1 text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="owner-{{ $id }}:open">
@@ -199,6 +219,13 @@
 
         {{-- Фото и документы машины с глазами «кто видит» (19.10.2026). --}}
         <x-logistics.files :t="$t"/>
+
+        {{-- Письма машины (01.12.2026, владелец: Совкомбанк пишет «ждёт звонка» — а в логистике этого не видно): те же строки, что
+             в CRM, окно писем с «Ответить» — маршруты почты CRM есть и на этом хосте; только тем, у кого почта CRM. --}}
+        @if ($offer && $me->canCrmMail() && ! $order)
+            @php $letters = \App\Mail\Thread::ofCar($offer, $me)->with(['messages.account', 'messages.author'])->get()->flatMap->messages; @endphp
+            <x-mail.letters :messages="$letters" :url="'/offers/'.$offer->number.'/letters'" split :fold="3" class="mt-5"/>
+        @endif
 
         {{-- Ход лесенкой — тот же, что в CRM. --}}
         <x-logistics.steps :t="$t" class="mt-5" extras="logistics.steps.detail"

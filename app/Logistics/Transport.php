@@ -53,7 +53,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
     'destination', 'reach', 'to_yard_id', 'depot_id', 'from_depot_id', 'previous_id', 'route_id', 'seq', 'current', 'pickup_note', 'cost', 'distance_km', 'state', 'invoice_id', 'garage_cost_id', 'created_by', 'assigned_at',
     'agreed_at', 'picked_at', 'delivered_at', 'cancelled_at', 'cancel_reason', 'late_noticed_at', 'region_id', 'nudged_at',
     'client_id', 'client_price', 'client_paid_at', 'executor_cost', 'executor_paid_at', 'from_contact', 'from_phone', 'to_contact',
-    'to_phone', 'comment', 'trip_code', 'undecided'])]
+    'to_phone', 'comment', 'trip_code', 'undecided', 'supplier_wrote_at', 'supplier_wrote_message_id'])]
 class Transport extends Model
 {
     use FastAttributes;
@@ -125,7 +125,31 @@ class Transport extends Model
             'supplier_act_at' => 'datetime',
             'supplier_told_message_id' => 'int',
             'supplier_act_message_id' => 'int',
+            // Поставщик написал по вывозу (`PickupMail`): когда и каким письмом.
+            'supplier_wrote_at' => 'datetime',
+            'supplier_wrote_message_id' => 'int',
         ];
+    }
+
+    /** Письмо поставщика о вывозе, что ждёт разбора (`PickupMail`). */
+    public function supplierLetter(): BelongsTo
+    {
+        return $this->belongsTo(\App\Mail\Message::class, 'supplier_wrote_message_id');
+    }
+
+    /** Шаги, на которых письмо поставщика о вывозе — наше дело: машину ещё не забрали. */
+    public const WROTE_STATES = [TransportState::New, TransportState::Logist, TransportState::Assigned, TransportState::Agreed];
+
+    /** Поставщик написал о вывозе, а мы не разобрали (дело «Поставщик написал»). */
+    public function supplierWrote(): bool
+    {
+        return $this->supplier_wrote_at !== null && in_array($this->state, self::WROTE_STATES, true);
+    }
+
+    /** То же условием SQL. */
+    public function scopeSupplierWrote(Builder $q): Builder
+    {
+        return $q->whereNotNull('transports.supplier_wrote_at')->whereIn('transports.state', array_map(fn ($s) => $s->value, self::WROTE_STATES));
     }
 
     /** Машина задачи. */
@@ -696,6 +720,7 @@ class Transport extends Model
     public function scopeStep(Builder $q, string $step): Builder
     {
         return match ($step) {
+            'mail' => $q->supplierWrote(),
             'new' => $q->where('state', TransportState::New),
             'logist' => $q->where(fn ($w) => $w->where('state', TransportState::Logist)
                 ->orWhere(fn ($a) => $a->where('channel', Channel::Logist->value)->whereIn('state', TransportState::OPEN)->whereRaw(self::AHEAD_UNASSIGNED_SQL))),

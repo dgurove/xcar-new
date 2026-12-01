@@ -15,7 +15,14 @@
     <x-reach.card title="Не пропускайте вывозы"/>
     <div id="transports" class="mt-4" @if ($pick) data-controller="pick" @endif>
         @if ($transports->isEmpty())
-            <x-ui.empty class="mt-6">{{ match ($preset) { 'new' => 'Всем вывозам выбран исполнитель', 'logist' => 'Логист всех назначил', 'work', 'moving' => 'Вывозов в работе нет', default => 'Вывозов нет' } }}</x-ui.empty>
+            @if ($outside->isNotEmpty() || $bare->isNotEmpty())
+            @elseif ($facets->active())
+                <x-ui.empty class="mt-6" :href="$facets->resetUrl()" link="Сбросить фильтр">По фильтру ничего</x-ui.empty>
+            @elseif ($facets->searching())
+                <x-ui.empty class="mt-6">Ничего не нашлось</x-ui.empty>
+            @else
+                <x-ui.empty class="mt-6">{{ match ($preset) { 'mail' => 'Новых писем о вывозе нет', 'new' => 'Всем вывозам выбран исполнитель', 'logist' => 'Логист всех назначил', 'work', 'moving' => 'Вывозов в работе нет', default => 'Вывозов нет' } }}</x-ui.empty>
+            @endif
         @else
             @if ($pick)
                 <div class="pick-all"><label class="row-check gap-3"><span class="check"><input type="checkbox" id="pick-all-transports" data-turbo-permanent data-pick-target="all" data-action="pick#pickAll"></span><span>Выбрать все</span></label></div>
@@ -52,5 +59,38 @@
                 </x-ui.action-bar>
             @endif
         @endif
+        {{-- Лупа находит всегда (01.12.2026): вывозы вне выбранного фильтра и машины без вывоза — своими группами под найденным. --}}
+        @if ($outside->isNotEmpty())
+            <section class="mt-6">
+                <h2 class="list-head">Вне фильтра <span class="nums text-ink-muted">{{ $outside->count() }}</span><a href="{{ $facets->resetUrl() }}" class="ml-auto text-sm font-normal text-accent-text" data-turbo-action="replace" data-turbo-prefetch="false">Сбросить фильтр</a></h2>
+                <x-ui.table :table="$columns" id="transports-outside">
+                    <x-slot:head><x-table.head :table="$columns" :sort="$sort"/></x-slot:head>
+                    @foreach ($outside as $t)<x-logistics.row :t="$t" :table="$columns" preset="all"/>@endforeach
+                </x-ui.table>
+            </section>
+        @endif
+        @if ($bare->isNotEmpty())
+            <section class="mt-6">
+                <h2 class="list-head">Вывоз не заведён</h2>
+                <div class="list">
+                    @foreach ($bare as $offer)
+                        @php $blocker = \App\Logistics\Actions\OpenPickup::blocker($offer); @endphp
+                        <div class="row">
+                            <x-ui.cat-icon :category="$offer->category()"/>
+                            <span class="min-w-0 flex-1">
+                                <span class="block truncate">{{ $offer->title() }}</span>
+                                <span class="row-sub"><x-vendor.ref :vendor="$offer->vendor" :ref="$offer->car?->claim_ref"/> {{ $blocker ?? $offer->crmTab() }}</span>
+                            </span>
+                            @unless ($blocker)
+                                <form method="post" action="/transports/open/{{ $offer->number }}" class="shrink-0">
+                                    @csrf<x-ui.button size="s">Завести вывоз</x-ui.button>
+                                </form>
+                            @endunless
+                        </div>
+                    @endforeach
+                </div>
+            </section>
+        @endif
     </div>
+    @if (auth()->user()->canCrmMail())<x-mail.window/>@endif
 </x-ui.shell>

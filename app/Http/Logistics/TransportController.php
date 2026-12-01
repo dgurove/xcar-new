@@ -15,6 +15,8 @@ use App\Logistics\Actions\Cancel;
 use App\Logistics\Actions\Deliver;
 use App\Logistics\Actions\Docs;
 use App\Logistics\Actions\LogistAssign;
+use App\Logistics\Actions\NoteSupplierLetter;
+use App\Logistics\Actions\OpenPickup;
 use App\Logistics\Actions\PickUp;
 use App\Logistics\Actions\RemoveStop;
 use App\Logistics\Actions\ReorderStops;
@@ -40,6 +42,7 @@ use App\Media\PhotoIngest;
 use App\Notifications\ReadNotices;
 use App\Offers\Actions\SellAtAuction;
 use App\Offers\Binding;
+use App\Offers\Offer;
 use App\Support\Detail;
 use App\Support\Facets\Common;
 use App\Support\Facets\Facet;
@@ -82,6 +85,8 @@ class TransportController
 
     /** Пилюли — шаги работы. Кому какие — `pills`. */
     private const PRESETS = [
+        // Поставщик написал о вывозе (01.12.2026, `Logistics\PickupMail`) — первым: он ждёт ответа.
+        'mail' => 'Поставщик написал',
         'new' => 'Без исполнителя',
         'logist' => 'У логиста',
         'work' => 'В работе',
@@ -108,20 +113,71 @@ class TransportController
         $sort = Sort::from($request->query('sort'), self::SORTS, self::defaultSort($preset));
 
         $query = $facets->apply(Transport::listed($user)->step($q !== '' ? 'all' : $preset))
-            ->with(['region', 'car', ...SaleState::WITH, 'executor', 'logist', 'toYard', 'client', 'depot', 'fromDepot', 'routeLegs.depot', 'routeLegs.toYard'])
+            ->with(self::ROW_WITH)
             ->search($q, crm: $user->leadsLogistics());
         self::sorted($query, $sort);
         // Открытые вкладки — целиком (таблицу листают и выбирают галочками); «Готово» и «Все» растут без конца — страницами.
         $transports = in_array($preset, ['done', 'all'], true) && $q === ''
             ? $query->paginate(ListView::perPage($request, ListView::PER_ROWS))->withQueryString()
             : $query->get();
+        [$outside, $bare] = $q !== '' ? self::beyond($user, $q, $sort, $facets, $transports) : [collect(), collect()];
 
         return view('logistics.transports.index', [
             'detail' => $detail, 'transports' => $transports, 'preset' => $preset, 'pills' => $pills, 'counts' => $counts, 'home' => $home, 'sort' => $sort,
-            'facets' => $facets,
+            'facets' => $facets, 'outside' => $outside, 'bare' => $bare,
             'pick' => self::pickable($user, $preset),
             'columns' => self::table($user, $preset),
         ]);
+    }
+
+    /** Связи строки вывоза. */
+    private const ROW_WITH = ['supplierLetter', 'region', 'car', ...SaleState::WITH, 'executor', 'logist', 'toYard', 'client', 'depot', 'fromDepot', 'routeLegs.depot', 'routeLegs.toYard'];
+
+    /**
+     * Лупа находит всегда (01.12.2026, Лиза искала 696962 — вывоз был, а запомненный фильтр «Совкомбанк, Ананьев» его прятал;
+     * владелец: «вбивает в поиск — и нихера нет»). Под найденным — вывозы вне выбранного фильтра своей группой, а ведущим ещё
+     * машины, у которых вывоза нет (или только отменённый), с «Завести вывоз».
+     *
+     * @return array{0: Collection<int, Transport>, 1: Collection<int, Offer>}
+     */
+    private static function beyond(User $user, string $q, Sort $sort, Facets $facets, Collection $found): array
+    {
+        $outside = collect();
+        if ($facets->active()) {
+            $query = Transport::listed($user)->step('all')->with(self::ROW_WITH)->search($q, crm: $user->leadsLogistics())
+                ->whereNotIn('transports.id', $found->pluck('id'));
+            self::sorted($query, $sort);
+            $outside = $query->limit(30)->get();
+        }
+        if (! $user->leadsLogistics()) {
+            return [$outside, collect()];
+        }
+        // У машины есть живой или законченный вывоз — она уже строкой выше; только отменённый — «Завести» откроет его снова.
+        $cars = $found->concat($outside)->reject(fn (Transport $t) => $t->state === TransportState::Cancelled)->pluck('car_id')->filter();
+        $bare = Offer::query()->searchCrm($q)->whereNotNull('offers.car_id')->whereNotIn('offers.car_id', $cars)
+            ->whereNotExists(fn ($e) => $e->from('transports')->whereColumn('transports.car_id', 'offers.car_id')
+                ->where('transports.state', '!=', TransportState::Cancelled->value))
+            ->with(['car', 'vendor'])->latest('offers.id')->limit(8)->get();
+
+        return [$outside, $bare];
+    }
+
+    /** «Прочитано» у письма поставщика о вывозе — дело «Поставщик написал» гаснет. */
+    public function letterDone(Request $request, Transport $transport, NoteSupplierLetter $note)
+    {
+        abort_unless($request->user()->leadsLogistics(), 404);
+        $note->settle($transport, $request->user());
+
+        return back()->with('toast', 'Письмо прочитано');
+    }
+
+    /** «Завести вывоз» из поиска: машина нашлась, а вывоза нет (`OpenPickup` — и снова открыть отменённый). */
+    public function open(Request $request, Offer $offer, OpenPickup $open)
+    {
+        abort_unless($request->user()->leadsLogistics(), 404);
+        $t = $open($offer, $request->user());
+
+        return redirect('/transports?preset=new&peek='.($t->route_id ?? $t->id))->with('toast', 'Вывоз заведён');
     }
 
     /**
@@ -138,6 +194,7 @@ class TransportController
     private static function homeOf(User $user, array $pills, \Closure $has): string
     {
         return match (true) {
+            isset($pills['mail']) && $has('mail') => 'mail',
             isset($pills['new']) && $has('new') => 'new',
             isset($pills['logist']) && ! $user->leadsLogistics() && $has('logist') => 'logist',
             default => 'work',
@@ -159,7 +216,7 @@ class TransportController
     private static function defaultSort(string $preset): string
     {
         return match ($preset) {
-            'new', 'logist' => '-created',
+            'new', 'logist', 'mail' => '-created',
             'done', 'all' => '-when',
             default => 'when',
         };
@@ -204,6 +261,8 @@ class TransportController
             // Откуда забирать — главный факт логиста (регионы): с 640, а не с 1536 (29.10.2026).
             'city' => new Column('city', 'Город', from: 'sm', aside: true, sort: 'city', rem: 7, clip: true, role: ColRole::Place),
             'step' => new Column('step', 'Что дальше', from: 'sm', role: ColRole::State, rem: 9),
+            // Письмо поставщика о вывозе — его слова (вкладка «Поставщик написал», 01.12.2026).
+            'letter' => new Column('letter', 'Письмо', from: 'sm', role: ColRole::State, rem: 16, clip: true),
             // Кто везёт — главное в вывозе (30.10.2026, владелец: «непонятно, а кто исполнитель»): уходит последним.
             'who' => new Column('who', 'Исполнитель', from: 'sm', sort: 'who', role: ColRole::Who, rem: 8, main: true),
             'created' => new Column('created', 'Поступила', from: $when ? '2xl' : null, aside: $when, sort: 'created', cell: 'nums whitespace-nowrap', role: ColRole::When, rem: 6.5),
@@ -239,11 +298,11 @@ class TransportController
             'to',
             'city',
             // Что дальше — своим столбцом там, где шаги разные (на «Без исполнителя» и «У логиста» он у всех один).
-            $deciding ? null : 'step',
+            $preset === 'mail' ? 'letter' : ($deciding ? null : 'step'),
             ($lead || $user->isLogist()) && $preset !== 'new' ? 'who' : null,
             // Поступила — тем, кто решает: ведущим и логисту (на «У логиста» это единственная дата).
             $lead || $user->isLogist() ? 'created' : null,
-            $deciding ? null : 'when',
+            $deciding || $preset === 'mail' ? null : 'when',
         ]));
     }
 
@@ -362,7 +421,7 @@ class TransportController
     private static function pills(User $user): array
     {
         return array_filter(self::PRESETS, fn ($label, $key) => match ($key) {
-            'new' => $user->leadsLogistics(),
+            'new', 'mail' => $user->leadsLogistics(),
             'logist' => $user->leadsLogistics() || $user->isLogist(),
             default => true,
         }, ARRAY_FILTER_USE_BOTH);

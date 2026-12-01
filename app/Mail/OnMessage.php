@@ -102,6 +102,8 @@ final class OnMessage
             } catch (Throwable $e) {
                 Log::warning('fill-from-letter: '.$e->getMessage(), ['offer' => $offer->id, 'message' => $message->id]);
             }
+            // Письмо поставщика о вывозе («готовы к передаче», «ждёт звонка») — дело логистики (01.12.2026, `Logistics\PickupMail`).
+            MessageStep::once($message, 'pickup-mail', fn () => \App\Logistics\PickupMail::onLetter($offer, $message));
             // Первый ответ поставщика по машине — доп. просьба получила ответ (18.11.2026, `Offers\ExtraAsk`): автоответ «отсутствую» — нет.
             if ($message->account->scope === Scope::Offers && $message->isFromVendor() && ! $message->isAutomatic()) {
                 app(SettleExtraAsk::class)->answered($offer, $message);
@@ -235,6 +237,8 @@ final class OnMessage
         // Наше письмо — вся цепочка до него прочитана, во всех её ветках и ящиках (ответ с deal@ на письмо в offer@ — другая
         // ветка), `ReadEarlier::chain`.
         app(ReadEarlier::class)->chain($message);
+        // Ответили в ветку, где ждало письмо поставщика о вывозе, — дело «Поставщик написал» гаснет.
+        \App\Logistics\PickupMail::answered($message);
         if ($park && ! $message->thread?->vehicle_id && ! $message->thread?->offer_id && ($candidate = $this->chains->attach($message, quiet: true))) {
             // Это письмо и есть «приняли, отчёт отправлен» — дальше ТС заводится сама.
             ($this->store)($candidate);

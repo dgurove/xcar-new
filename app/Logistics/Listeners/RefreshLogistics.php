@@ -4,6 +4,7 @@ namespace App\Logistics\Listeners;
 
 use App\Live\Publisher;
 use App\Live\Topics;
+use App\Logistics\Events\SupplierWrote;
 use App\Logistics\Events\TransportAssigned;
 use App\Logistics\Events\TransportMoved;
 use App\Logistics\Events\TransportRequested;
@@ -26,10 +27,11 @@ final class RefreshLogistics
             TransportRequested::class => 'refresh',
             TransportAssigned::class => 'refresh',
             TransportMoved::class => 'refresh',
+            SupplierWrote::class => 'refresh',
         ];
     }
 
-    public function refresh(TransportRequested|TransportAssigned|TransportMoved $e): void
+    public function refresh(TransportRequested|TransportAssigned|TransportMoved|SupplierWrote $e): void
     {
         $t = $e->transport;
         $topics = self::topics($t, $e instanceof TransportAssigned ? $e->previous?->id : null);

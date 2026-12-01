@@ -54,6 +54,12 @@ Route::domain(config('xcar.logistics_host'))->middleware(['auth', 'ability:canLo
     Route::get('/reference/models', [ReferenceController::class, 'models']);
     Route::post('/reference/models', [ReferenceController::class, 'createModel']);
     Route::get('/transports/{transport}', [TransportController::class, 'show'])->whereNumber('transport');
+    // Письма машины в окне вывоза (01.12.2026): окно писем и ответ — те же двери, что в CRM и XCAR Mail.
+    require __DIR__.'/mail-shared.php';
+    Route::get('/offers/{offer}/letters', [\App\Http\Admin\MailController::class, 'offerLetters'])->middleware(['ability:canCrmMail', 'offer.edit']);
+    Route::post('/transports/{transport}/letter-done', [TransportController::class, 'letterDone'])->whereNumber('transport');
+    // Поиск нашёл машину без вывоза (01.12.2026) — «Завести вывоз» ведущим.
+    Route::post('/transports/open/{offer}', [TransportController::class, 'open']);
     Route::put('/transports/executor', [TransportController::class, 'executorMany']);
     Route::post('/transports/cancel', [TransportController::class, 'cancelMany']);
     Route::put('/transports/backdate', [TransportController::class, 'backdateMany']);

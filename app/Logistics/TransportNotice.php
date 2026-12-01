@@ -59,6 +59,7 @@ final class TransportNotice extends Notice
     {
         return match (Str::after($this->kind(), ':')) {
             'requested', 'waiting' => ['pickup_assign'],
+            'supplier-wrote' => ['pickup_mail'],
             'docs-needed', 'docs-needed-many' => ['pickup_docs'],
             'late', 'unreachable' => ['pickup_moving'],
             'stale' => ['pickup_assign', 'pickup_moving'],
@@ -74,7 +75,16 @@ final class TransportNotice extends Notice
 
     public function urgent(): bool
     {
-        return in_array(Str::after($this->kind(), ':'), ['late', 'unreachable', 'stale'], true) || parent::urgent();
+        return in_array(Str::after($this->kind(), ':'), ['late', 'unreachable', 'stale', 'supplier-wrote'], true) || parent::urgent();
+    }
+
+    /** Поставщик написал о вывозе (`PickupMail`) — ведущим логистику: его слова, ответить или позвонить. */
+    public static function supplierWrote(Transport $t, string $words): self
+    {
+        $vendor = $t->offer?->vendor?->name;
+
+        return (new self($t, ($vendor ? $vendor.' пишет: ' : 'Поставщик пишет: ').$t->title(), $words !== '' ? Str::limit($words, 160) : null, true, true))
+            ->variant('supplier-wrote', 'Поставщик написал о вывозе');
     }
 
     /** Новый вывоз — админам: выбрать, кто вывозит. */
