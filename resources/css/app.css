@@ -909,9 +909,15 @@ html.kb-open { --home-gap: 0px; }
   .b2b-matrix .b2b-off { @apply block px-3 pb-1 text-xs font-normal text-ink-muted; }
   .b2b-hit { display: block; width: 100%; padding: .5rem .75rem; border-radius: var(--radius-s); text-align: inherit; }
   @media (hover: hover) { .b2b-hit:hover { background: var(--color-surface-2); } }
-  .b2b-conditions th, .b2b-conditions td { @apply text-sm text-ink-muted; white-space: normal; vertical-align: top; }
-  .b2b-conditions th { padding: .75rem 1rem; }
-  .b2b-conditions td { max-width: 16rem; }
+  /* Подзаголовки секций «Наценка» и «Условия» (01.12.2026): мелким серым, без линии сверху, с воздухом над «Условиями». */
+  .b2b-matrix tr.b2b-sec > th { @apply text-xs text-ink-muted; padding: 1rem 1rem .25rem; border-top: 0; text-align: left; }
+  .b2b-matrix tbody tr.b2b-sec:first-child > th { padding-top: .5rem; }
+  .b2b-matrix tr.b2b-sec + tr > * { border-top: 0; }
+  /* Длинное название условия переносится, а не раздвигает столбцы; «✓» — лаймом. */
+  .b2b-matrix .b2b-wrap { white-space: normal; }
+  .b2b-matrix tbody th .b2b-wrap { min-width: 10rem; max-width: 16rem; }
+  .b2b-yes { @apply text-accent-text; }
+  .b2b-matrix tr.b2b-add > th { text-align: left; }
   [data-markup-cell-target="pick"][hidden] { display: none; }
   .row-check .check { @apply ml-auto shrink-0; }
   .row-check .check input { width: 1.375rem; height: 1.375rem; border-radius: 9999px; background-color: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--color-ink) 24%, transparent); }

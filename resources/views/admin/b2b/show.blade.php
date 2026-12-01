@@ -1,19 +1,24 @@
 {{-- Страховая в «Настройках → B2B» (01.12.2026, `Admin\B2bController::show`). **Наценки матрицей** (начальник: «как в этом диапазоне
      параллельную надбавку +100к проставить и написать условия… или 150к или 8 %, что меньше», «матрицу формировать»; владелец
      выбрал макет v2): строки — диапазоны оценки, столбцы — варианты (`B2bTerm`), в клетке — надбавка (`Pricing::stepLabel`),
-     последняя строка — условия варианта. На ПК — таблица, на телефоне — разделы по диапазонам и список «Варианты». Клетка,
-     диапазон и вариант правятся окном поверх (`emit` → `…:open`): клетка — `SaveB2bMatrix::cell` («Рубли | Проценты | Оба»,
-     при «Оба» — «Что меньше | Что больше», пример суммы — `markup_cell_controller`), диапазон — граница и «Убрать», вариант —
-     название и условия (`SaveB2bTerm`). Ниже — сотрудники страховой: свои логины, «Новый пароль», закрыть вход. --}}
+     ниже — **условия строками** (01.12.2026, владелец: «как удобнее вводить дополнительные приколюхи текстовые»; макет v2):
+     встроенные (`SaveB2bConditions::BUILTIN`) и свои (`B2bCondition`), в клетке «✓», значение или «нет». На ПК — таблица, на
+     телефоне — разделы по диапазонам и условиям, список «Варианты». Клетка, диапазон, условие и вариант правятся окном поверх
+     (`emit` → `…:open`): клетка наценки — `SaveB2bMatrix::cell` («Рубли | Проценты | Оба», при «Оба» — «Что меньше | Что больше»,
+     пример суммы — `markup_cell_controller`), клетка условия — «Нет | Есть» и значение (`SaveB2bConditions::set`), «+ Условие» —
+     название, «Галочка | Со значением», отметки у вариантов, диапазон — граница и «Убрать», вариант — название, показ, порядок. Ниже — сотрудники страховой: свои логины, «Новый пароль», закрыть вход. --}}
 @php
     use App\Offers\Pricing;
     use App\Support\Ago;
     use App\Support\Money;
+    use App\Vendors\Actions\SaveB2bConditions;
     use App\Vendors\Actions\SaveB2bMatrix;
     use App\Vendors\B2bTerm;
     $ranges = range(0, count($bounds));
     $rangeLabel = fn (int $i) => SaveB2bMatrix::rangeLabel($bounds, $i);
-    $conditions = fn (B2bTerm $t) => implode(', ', B2bTerm::promises($t->only(['final_price', 'no_auction', 'binding_days', 'pay_days', 'pickup_days']))) ?: 'переоценки возможны';
+    // Строки условий: встроенные, затем свои — ключ клетки, название, вид, своё ли.
+    $condRows = collect(SaveB2bConditions::BUILTIN)->map(fn ($b, $key) => ['key' => $key, 'name' => $b[0], 'kind' => $b[1], 'own' => null])->values()
+        ->merge($conditions->map(fn ($c) => ['key' => 'c'.$c->id, 'name' => $c->name, 'kind' => $c->kind, 'own' => $c]));
     // Пример суммы в окне клетки — оценка внутри диапазона, круглая.
     $sample = function (int $i) use ($bounds) {
         $from = $bounds[$i - 1] ?? 0;
@@ -30,7 +35,7 @@
         <h1 class="min-w-0 flex-1 truncate text-2xl leading-tight">{{ $vendor->name }}</h1>
     </div>
 
-    <h2 class="list-head mt-6">Наценки
+    <h2 class="list-head mt-6">Варианты
         <span class="ml-auto flex items-center gap-4">
             <button type="button" class="text-sm font-medium text-accent-text" data-controller="emit" data-action="emit#send" data-emit-event-param="b2b-term-new:open">+ Вариант</button>
             <form method="post" action="/settings/b2b/{{ $vendor->id }}/ranges" class="contents">@csrf<button class="text-sm font-medium text-accent-text">+ Диапазон</button></form>
@@ -53,6 +58,7 @@
                 </tr>
             </thead>
             <tbody>
+                <tr class="b2b-sec"><th scope="rowgroup" colspan="{{ $terms->count() + 1 }}">Наценка</th></tr>
                 @foreach ($ranges as $i)
                     <tr>
                         <th scope="row"><button type="button" class="b2b-hit" data-controller="emit" data-action="emit#send" data-emit-event-param="b2b-range-{{ $i }}:open">{{ $rangeLabel($i) }}</button></th>
@@ -61,12 +67,23 @@
                         @endforeach
                     </tr>
                 @endforeach
-                <tr class="b2b-conditions">
-                    <th scope="row">Условия</th>
-                    @foreach ($terms as $t)
-                        <td><button type="button" class="b2b-hit" data-controller="emit" data-action="emit#send" data-emit-event-param="b2b-term-{{ $t->id }}:open">{{ $conditions($t) }}</button></td>
-                    @endforeach
-                </tr>
+                <tr class="b2b-sec"><th scope="rowgroup" colspan="{{ $terms->count() + 1 }}">Условия</th></tr>
+                @foreach ($condRows as $r)
+                    <tr>
+                        <th scope="row">
+                            @if ($r['own'])
+                                <button type="button" class="b2b-hit b2b-wrap" data-controller="emit" data-action="emit#send" data-emit-event-param="b2b-cond-{{ $r['own']->id }}:open">{{ $r['name'] }}</button>
+                            @else
+                                <span class="b2b-hit b2b-wrap">{{ $r['name'] }}</span>
+                            @endif
+                        </th>
+                        @foreach ($terms as $t)
+                            @php $v = SaveB2bConditions::cell($t, $r['key']); @endphp
+                            <td @class(['is-off' => ! $t->active])><button type="button" @class(['b2b-hit b2b-wrap', 'b2b-yes' => $v === '✓', 'text-ink-muted' => $v === null]) data-controller="emit" data-action="emit#send" data-emit-event-param="b2b-cc-{{ $t->id }}-{{ $r['key'] }}:open">{{ $v ?? 'нет' }}</button></td>
+                        @endforeach
+                    </tr>
+                @endforeach
+                <tr class="b2b-add"><th scope="row" colspan="{{ $terms->count() + 1 }}"><button type="button" class="b2b-hit text-accent-text" data-controller="emit" data-action="emit#send" data-emit-event-param="b2b-cond-new:open">+ Условие</button></th></tr>
             </tbody>
         </table>
     </div>
@@ -87,14 +104,30 @@
                 @endforeach
             </div>
         @endforeach
-        <h3 class="list-head mt-6">Варианты</h3>
+        <h2 class="list-head mt-8">Условия
+            <button type="button" class="ml-auto text-sm font-medium text-accent-text" data-controller="emit" data-action="emit#send" data-emit-event-param="b2b-cond-new:open">+ Условие</button>
+        </h2>
+        @foreach ($condRows as $r)
+            <h3 class="list-head mt-4 text-sm font-normal text-ink-muted"><span class="min-w-0 flex-1">{{ $r['name'] }}</span>
+                @if ($r['own'])<button type="button" class="ml-3 shrink-0 text-sm text-accent-text" data-controller="emit" data-action="emit#send" data-emit-event-param="b2b-cond-{{ $r['own']->id }}:open">изменить</button>@endif
+            </h3>
+            <div class="list">
+                @foreach ($terms as $t)
+                    @php $v = SaveB2bConditions::cell($t, $r['key']); @endphp
+                    <button type="button" @class(['row text-left', 'text-ink-muted' => ! $t->active]) data-controller="emit" data-action="emit#send" data-emit-event-param="b2b-cc-{{ $t->id }}-{{ $r['key'] }}:open">
+                        <span class="min-w-0 flex-1 truncate">{{ $t->name }}</span>
+                        <span @class(['nums', 'b2b-yes' => $v === '✓', 'text-ink-muted' => $v === null])>{{ $v ?? 'нет' }}</span>
+                        <x-ui.chevron/>
+                    </button>
+                @endforeach
+            </div>
+        @endforeach
+        <h2 class="list-head mt-8">Названия и показ</h2>
         <div class="list">
             @foreach ($terms as $t)
                 <button type="button" class="row text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="b2b-term-{{ $t->id }}:open">
-                    <span class="min-w-0 flex-1">
-                        <span class="block truncate">{{ $t->name }}@unless ($t->active) <span class="text-ink-muted">скрыт</span>@endunless</span>
-                        <span class="row-sub">{{ $conditions($t) }}</span>
-                    </span>
+                    <span class="min-w-0 flex-1 truncate">{{ $t->name }}</span>
+                    @unless ($t->active)<span class="text-sm text-ink-muted">скрыт</span>@endunless
                     <x-ui.chevron/>
                 </button>
             @endforeach
@@ -168,7 +201,65 @@
         </div>
     @endforeach
 
-    {{-- Окна вариантов: название и условия. --}}
+    {{-- Окна клеток условий: «Нет | Есть» и значение. --}}
+    @foreach ($terms as $t)
+        @foreach ($condRows as $r)
+            @php
+                $sid = 'b2b-cc-'.$t->id.'-'.$r['key'];
+                $isOn = SaveB2bConditions::cell($t, $r['key']) !== null;
+                $raw = $r['own'] ? (((array) $t->extras)[(string) $r['own']->id] ?? null) : $t->{$r['key']};
+            @endphp
+            <div class="contents" data-controller="sheet" data-action="{{ $sid }}:open@window->sheet#open">
+                <x-ui.sheet :id="$sid" :title="$r['name']">
+                    <form method="post" action="/settings/b2b/{{ $vendor->id }}/conditions/cell" class="flex flex-col gap-4" data-controller="reveal">
+                        @csrf @method('put')
+                        <input type="hidden" name="term" value="{{ $t->id }}">
+                        <input type="hidden" name="key" value="{{ $r['key'] }}">
+                        <p class="-mt-2 px-1 text-sm text-ink-muted">{{ $t->name }}</p>
+                        <x-ui.segment name="on" :options="['0' => 'Нет', '1' => 'Есть']" :value="$isOn ? '1' : '0'" pick/>
+                        @if ($r['kind'] !== 'check')
+                            <div class="fields" data-reveal-target="pane" data-reveal-key="1" @unless ($isOn) hidden @endunless>
+                                <x-ui.field name="value" :id="$sid.'-value'" :sheet="$sid" :label="$r['own'] ? 'Сколько' : 'Дней'" :value="is_string($raw) || is_int($raw) ? (string) $raw : null" :inputmode="$r['own'] ? null : 'numeric'"/>
+                            </div>
+                        @endif
+                        <x-ui.sheet-foot>Готово</x-ui.sheet-foot>
+                    </form>
+                </x-ui.sheet>
+            </div>
+        @endforeach
+    @endforeach
+
+    {{-- «+ Условие» и правка своего условия. --}}
+    @foreach ([...$conditions, null] as $c)
+        @php $sid = $c ? 'b2b-cond-'.$c->id : 'b2b-cond-new'; @endphp
+        <div class="contents" data-controller="sheet" data-action="{{ $sid }}:open@window->sheet#open">
+            <x-ui.sheet :id="$sid" :title="$c?->name ?? 'Новое условие'">
+                <form method="post" action="/settings/b2b/{{ $vendor->id }}/conditions{{ $c ? '/'.$c->id : '' }}" class="flex flex-col gap-4" data-controller="reveal">
+                    @csrf @if ($c) @method('put') @endif
+                    <div class="fields">
+                        <x-ui.field name="name" :id="$sid.'-name'" :sheet="$sid" label="Название" :value="$c?->name" placeholder="Документы курьером" required/>
+                    </div>
+                    @unless ($c)
+                        <x-ui.segment name="kind" :options="['check' => 'Галочка', 'value' => 'Со значением']" value="check" pick/>
+                        <div class="list" data-reveal-target="pane" data-reveal-key="check">
+                            @foreach ($terms as $t)
+                                <label class="row row-check"><span class="min-w-0 flex-1">{{ $t->name }}</span><span class="check"><input type="checkbox" name="terms[]" value="{{ $t->id }}"></span></label>
+                            @endforeach
+                        </div>
+                    @endunless
+                    <x-ui.sheet-foot>{{ $c ? 'Сохранить' : 'Добавить' }}</x-ui.sheet-foot>
+                </form>
+                @if ($c)
+                    <form method="post" action="/settings/b2b/{{ $vendor->id }}/conditions/{{ $c->id }}" class="mt-2" data-turbo-confirm="Удалить условие «{{ $c->name }}»? У вариантов оно пропадёт, у отправленных цен останется" data-turbo-confirm-danger>
+                        @csrf @method('delete')
+                        <x-ui.button variant="ghost" block class="text-danger">Удалить условие</x-ui.button>
+                    </form>
+                @endif
+            </x-ui.sheet>
+        </div>
+    @endforeach
+
+    {{-- Окна вариантов: название, показ, порядок. --}}
     @foreach ($sheets as $s)
         @php
             $t = $s['term'];
@@ -182,14 +273,6 @@
                     @csrf @if ($t) @method('put') @endif
                     <div class="fields">
                         <x-ui.field name="name" :id="$sid.'-name'" :sheet="$sid" label="Название" :value="$t?->name" required/>
-                    </div>
-                    <x-ui.check name="final_price" :checked="(bool) $t?->final_price" :old="$mine">Цена окончательная, без переоценок</x-ui.check>
-                    <x-ui.check name="no_auction" :checked="(bool) $t?->no_auction" :old="$mine">Без торгов</x-ui.check>
-                    <div class="fields">
-                        <x-ui.field name="binding_days" :id="$sid.'-binding'" :sheet="$sid" label="Срок обязывающего, дней" :value="$t?->binding_days" inputmode="numeric"/>
-                        <x-ui.field name="pay_days" :id="$sid.'-pay'" :sheet="$sid" label="Оплата, рабочих дней" :value="$t?->pay_days" inputmode="numeric"/>
-                        <x-ui.field name="pickup_days" :id="$sid.'-pickup'" :sheet="$sid" label="Вывоз, дней" :value="$t?->pickup_days" inputmode="numeric"/>
-                        <x-ui.field name="note" type="textarea" :id="$sid.'-note'" :sheet="$sid" label="Ещё условия" :value="$t?->note" rows="2"/>
                     </div>
                     <x-ui.check name="active" :checked="$t ? $t->active : true" :old="$mine">Показывать страховой</x-ui.check>
                     <x-ui.check name="first" :checked="$first" :old="$mine">По умолчанию, по нему закупочная из писем и СМС</x-ui.check>

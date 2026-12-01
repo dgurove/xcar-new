@@ -548,6 +548,11 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
                 Route::post('/{vendor}/ranges', 'addRange')->whereNumber('vendor');
                 Route::put('/{vendor}/ranges/{range}', 'updateRange')->whereNumber(['vendor', 'range']);
                 Route::delete('/{vendor}/ranges/{range}', 'destroyRange')->whereNumber(['vendor', 'range']);
+                // Условия вариантов строками матрицы (01.12.2026): клетка, свои условия.
+                Route::put('/{vendor}/conditions/cell', 'conditionCell')->whereNumber('vendor');
+                Route::post('/{vendor}/conditions', 'storeCondition')->whereNumber('vendor');
+                Route::put('/{vendor}/conditions/{condition}', 'updateCondition')->whereNumber(['vendor', 'condition']);
+                Route::delete('/{vendor}/conditions/{condition}', 'destroyCondition')->whereNumber(['vendor', 'condition']);
                 Route::post('/{vendor}/people', 'storePerson')->whereNumber('vendor');
                 Route::post('/{vendor}/people/{user}/password', 'password')->whereNumber(['vendor', 'user']);
                 Route::post('/{vendor}/people/{user}/access', 'access')->whereNumber(['vendor', 'user']);

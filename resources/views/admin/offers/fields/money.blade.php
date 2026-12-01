@@ -24,7 +24,7 @@
     $ring = '!ring-2 !ring-accent';
     $bindingDays = $offer->vendorBindingDays();
 @endphp
-<div class="flex flex-col gap-2" data-controller="min-bid value-floor" data-value-floor-rules-value="@json($rules)" data-action="floor-rules:change->value-floor#rules">
+<div class="flex flex-col gap-2" data-controller="min-bid value-floor" data-value-floor-rules-value="{{ json_encode($rules) }}" data-action="floor-rules:change->value-floor#rules">
     <div class="flex flex-col gap-2">
         {{-- Оценочная — только у вендора, чья закупочная от неё (`floor_by_value`, Альфа); сменили вендора — прячется сама. --}}
         <div class="field" data-controller="by-vendor" data-by-vendor-ids-value="{{ json_encode($byValue) }}" @unless ($valued || (! $admin && $offer->value)) hidden @endunless>

@@ -28,7 +28,7 @@
     @endif
 
     {{-- Пересчёт цены — на обёртке: кнопка телефона (плашка снизу) вне формы, а подпись у неё та же. --}}
-    <div class="contents" data-controller="value-floor" data-value-floor-rules-value="@json($rules)">
+    <div class="contents" data-controller="value-floor" data-value-floor-rules-value="{{ json_encode($rules) }}">
     <form method="post" action="/offers/{{ $offer->id }}" id="partner-offer" class="partner-edit">
         @csrf @method('put')
         <div class="partner-edit-head flex flex-wrap items-center gap-2">

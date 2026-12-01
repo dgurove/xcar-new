@@ -9,8 +9,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Вариант B2B вендора — завести или поправить (01.12.2026, «Настройки → B2B», `Admin\B2bController`): название и условия, дни —
- * пустые или 1–365. Надбавки по диапазонам — столбец матрицы (`SaveB2bMatrix`), здесь не правятся. «По умолчанию» ставит условие первым и показанным страховой: по нему же
+ * Вариант B2B вендора — завести или поправить (01.12.2026, «Настройки → B2B», `Admin\B2bController`): название, «Показывать
+ * страховой», «По умолчанию». Надбавки по диапазонам и условия — строки матрицы (`SaveB2bMatrix`, `SaveB2bConditions`), здесь не
+ * правятся; новый вариант берёт надбавки первого, условий у него нет. «По умолчанию» ставит условие первым и показанным страховой: по нему же
  * закупочная из писем, СМС и бота (`Pricing::rulesFor`). Последнее показанное не скрыть: страховой нечего было бы выбрать.
  * Снимки у предложений правка не трогает — у них то, что выбрали тогда.
  */
@@ -18,13 +19,9 @@ final class SaveB2bTerm
 {
     public static function rules(): array
     {
-        $days = ['nullable', 'integer', 'between:1,365'];
-
         return [
             'name' => ['required', 'string', 'max:60'],
-            'final_price' => ['boolean'], 'no_auction' => ['boolean'], 'active' => ['boolean'], 'first' => ['boolean'],
-            'binding_days' => $days, 'pay_days' => $days, 'pickup_days' => $days,
-            'note' => ['nullable', 'string', 'max:1000'],
+            'active' => ['boolean'], 'first' => ['boolean'],
         ];
     }
 
@@ -41,12 +38,6 @@ final class SaveB2bTerm
             }
             $term->fill([
                 'name' => trim((string) $data['name']),
-                'final_price' => (bool) ($data['final_price'] ?? false),
-                'no_auction' => (bool) ($data['no_auction'] ?? false),
-                'binding_days' => ($data['binding_days'] ?? null) ?: null,
-                'pay_days' => ($data['pay_days'] ?? null) ?: null,
-                'pickup_days' => ($data['pickup_days'] ?? null) ?: null,
-                'note' => trim((string) ($data['note'] ?? '')) ?: null,
                 'active' => $active,
             ])->save();
             if ($data['first'] ?? false) {

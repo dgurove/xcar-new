@@ -16,7 +16,7 @@
     $rules = $term?->rules() ?? \App\Offers\Pricing::rulesFor($offer);
 @endphp
 <tr id="partner-offer-{{ $offer->id }}" @class(['is-priced' => $waiting]) data-detail-key="{{ $offer->id }}" data-search-row data-controller="price-row"
-    data-price-row-url-value="{{ $href }}" data-price-row-rules-value="@json($rules)" data-action="click->price-row#open">
+    data-price-row-url-value="{{ $href }}" data-price-row-rules-value="{{ json_encode($rules) }}" data-action="click->price-row#open">
     @foreach ($table->columns as $key => $col)
         @switch($key)
         @case('photo')
@@ -62,7 +62,7 @@
     <td class="{{ $col->classes() }}">
         @if ($priced)
             <select class="partner-term-select" aria-label="Условия" data-price-row-target="term" data-action="change->price-row#pick">
-                @foreach ($terms as $t)<option value="{{ $t->id }}" data-rules="@json($t->rules())" @selected($term?->is($t))>{{ $t->name }}</option>@endforeach
+                @foreach ($terms as $t)<option value="{{ $t->id }}" data-rules="{{ json_encode($t->rules()) }}" @selected($term?->is($t))>{{ $t->name }}</option>@endforeach
             </select>
         @endif
     </td>

@@ -8,7 +8,9 @@ use App\Users\Actions\IssueInvite;
 use App\Users\Actions\NewPassword;
 use App\Users\Role;
 use App\Users\User;
+use App\Vendors\Actions\SaveB2bConditions;
 use App\Vendors\Actions\SaveB2bMatrix;
+use App\Vendors\B2bCondition;
 use App\Vendors\Actions\SaveB2bTerm;
 use App\Vendors\B2bTerm;
 use App\Vendors\Vendor;
@@ -60,6 +62,7 @@ class B2bController
             'vendor' => $vendor,
             'terms' => B2bTerm::of($vendor),
             'bounds' => SaveB2bMatrix::bounds($vendor),
+            'conditions' => B2bCondition::where('vendor_id', $vendor->id)->ordered()->get(),
             'people' => User::where('vendor_id', $vendor->id)->where(fn ($q) => self::staff($q))
                 ->orderByRaw('rejected_at is not null')->orderBy('first_name')->get(),
         ]);
@@ -128,6 +131,45 @@ class B2bController
         $matrix->remove($vendor, $range);
 
         return back()->with('toast', 'Диапазон убран');
+    }
+
+    /** Клетка условия: «Нет | Есть» и значение (`SaveB2bConditions::set`). */
+    public function conditionCell(Request $request, Vendor $vendor, SaveB2bConditions $conditions)
+    {
+        abort_if($vendor->crm_vendor_id, 404);
+        $data = $request->validate(['term' => ['required', 'integer'], 'key' => ['required', 'string', 'max:20', 'regex:/^([a-z_]+|c\d+)$/'],
+            'on' => ['required', 'boolean'], 'value' => ['nullable', 'string', 'max:60']]);
+        abort_unless(isset(SaveB2bConditions::BUILTIN[$data['key']]) || str_starts_with($data['key'], 'c'), 404);
+        $conditions->set($vendor, B2bTerm::findOrFail($data['term']), $data['key'], (bool) $data['on'], $data['value'] ?? null);
+
+        return back()->with('toast', 'Условие сохранено');
+    }
+
+    /** «+ Условие»: название, галочка или со значением, отметки у вариантов. */
+    public function storeCondition(Request $request, Vendor $vendor, SaveB2bConditions $conditions)
+    {
+        abort_if($vendor->crm_vendor_id, 404);
+        $data = $request->validate(['name' => ['required', 'string', 'max:80'], 'kind' => ['required', 'in:check,value'],
+            'terms' => ['array'], 'terms.*' => ['integer']], [], ['name' => 'название']);
+        $condition = $conditions->create($vendor, $data['name'], $data['kind'], $data['terms'] ?? []);
+
+        return back()->with('toast', 'Условие «'.$condition->name.'» добавлено');
+    }
+
+    public function updateCondition(Request $request, Vendor $vendor, B2bCondition $condition, SaveB2bConditions $conditions)
+    {
+        abort_unless($condition->vendor_id === $vendor->id, 404);
+        $conditions->rename($condition, $request->validate(['name' => ['required', 'string', 'max:80']], [], ['name' => 'название'])['name']);
+
+        return back()->with('toast', 'Условие сохранено');
+    }
+
+    public function destroyCondition(Vendor $vendor, B2bCondition $condition, SaveB2bConditions $conditions)
+    {
+        abort_unless($condition->vendor_id === $vendor->id, 404);
+        $conditions->delete($condition);
+
+        return back()->with('toast', 'Условие «'.$condition->name.'» удалено');
     }
 
     /** «+ Сотрудник»: человек логином (пустой — от вендора), пароль — шторкой входа один раз. */

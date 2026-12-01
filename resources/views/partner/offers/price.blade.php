@@ -31,10 +31,10 @@
         <div class="partner-terms" role="radiogroup" aria-label="Условия">
             <p class="partner-terms-head">Условия</p>
             @foreach ($terms as $t)
-                @php $rules = $t->rules(); $tags = B2bTerm::promises($t->only(['final_price', 'no_auction', 'binding_days', 'pay_days', 'pickup_days'])); @endphp
+                @php $rules = $t->rules(); $tags = $t->promiseTags(); @endphp
                 <label class="partner-term">
                     <input type="radio" name="b2b_term_id" value="{{ $t->id }}" class="sr-only" @checked($chosen?->is($t))
-                        data-rules="@json($rules)" data-value-floor-target="term" data-action="value-floor#pick">
+                        data-rules="{{ json_encode($rules) }}" data-value-floor-target="term" data-action="value-floor#pick">
                     <x-ui.icon name="check" class="partner-term-check size-5"/>
                     <span class="partner-term-main">
                         <span class="partner-term-name">{{ $t->name }}</span>

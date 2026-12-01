@@ -111,12 +111,12 @@ class B2bTermsTest extends TestCase
 
         $base = Surface::Crm->url('/settings/b2b/'.$this->t->id);
         // Новый вариант — столбец с надбавками первого; первым по умолчанию.
-        $this->actingAs($this->admin)->post($base.'/terms', ['name' => 'Buy now', 'final_price' => '1', 'active' => '1', 'first' => '1', 'pay_days' => '3'])
+        $this->actingAs($this->admin)->post($base.'/terms', ['name' => 'Buy now', 'active' => '1', 'first' => '1'])
             ->assertSessionHasNoErrors();
         $first = B2bTerm::defaultFor($this->t);
         $this->assertSame('Buy now', $first->name);
         $this->assertSame(B2bTerm::where('vendor_id', $this->t->id)->where('name', 'Стандарт')->value('floor_rules'), $first->floor_rules);
-        $this->actingAs($this->admin)->get($base)->assertOk()->assertSee('без переоценок, оплата 3 раб. дня');
+        $this->actingAs($this->admin)->get($base)->assertOk()->assertSee('Без переоценок');
 
         // Последнее показанное не скрыть и не удалить.
         $std = B2bTerm::where('vendor_id', $this->t->id)->where('name', 'Стандарт')->firstOrFail();
@@ -198,5 +198,44 @@ class B2bTermsTest extends TestCase
         // Чужой вендор — 404; страница рисуется.
         $this->actingAs($this->admin)->put(Surface::Crm->url('/settings/b2b/'.$this->t->id.'/cells'), ['term' => $now->id, 'range' => 0, 'kind' => 'rub', 'rub' => '1'])->assertNotFound();
         $this->actingAs($this->admin)->get($base)->assertOk()->assertSee(\App\Support\Money::rub(150_000).' или 8%, меньшее');
+    }
+
+    /**
+     * Условия строками матрицы (01.12.2026, владелец: «как удобнее вводить дополнительные приколюхи текстовые»): встроенная клетка,
+     * своё условие галочкой и со значением, переименовать, удалить; подписи — в тегах варианта и в снимке предложения; правка
+     * варианта условия не стирает.
+     */
+    public function test_conditions_rows(): void
+    {
+        [$std, $now] = $this->terms();
+        $base = Surface::Crm->url('/settings/b2b/'.$this->alfa->id);
+        $cell = fn (array $d) => $this->actingAs($this->admin)->put($base.'/conditions/cell', $d);
+
+        $cell(['term' => $std->id, 'key' => 'no_auction', 'on' => '1'])->assertSessionHasNoErrors();
+        $cell(['term' => $std->id, 'key' => 'pickup_days', 'on' => '1', 'value' => '5'])->assertSessionHasNoErrors();
+        $cell(['term' => $std->id, 'key' => 'pickup_days', 'on' => '1', 'value' => '0'])->assertSessionHasErrors('value');
+        $this->assertTrue($std->fresh()->no_auction);
+        $this->assertSame(5, $std->fresh()->pickup_days);
+
+        $this->actingAs($this->admin)->post($base.'/conditions', ['name' => 'Документы курьером', 'kind' => 'check', 'terms' => [$now->id]])->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->post($base.'/conditions', ['name' => 'Хранение за счёт страховой', 'kind' => 'value'])->assertSessionHasNoErrors();
+        [$courier, $storage] = \App\Vendors\B2bCondition::where('vendor_id', $this->alfa->id)->ordered()->get()->all();
+        $cell(['term' => $now->id, 'key' => 'c'.$storage->id, 'on' => '1', 'value' => '30 дней'])->assertSessionHasNoErrors();
+        $cell(['term' => $now->id, 'key' => 'c'.$storage->id, 'on' => '1', 'value' => ''])->assertSessionHasErrors('value');
+        $this->assertSame(['без переоценок', 'оплата 3 раб. дня', 'документы курьером', 'хранение за счёт страховой 30 дней'], $now->fresh()->promiseTags());
+        $this->assertSame(['документы курьером', 'хранение за счёт страховой 30 дней'], $now->fresh()->snapshot()['extras']);
+
+        // Правка варианта условия не стирает; чужой вендор — 404.
+        $this->actingAs($this->admin)->put($base.'/terms/'.$now->id, ['name' => 'Buy now', 'active' => '1'])->assertSessionHasNoErrors();
+        $this->assertTrue($now->fresh()->final_price);
+        $this->assertCount(2, (array) $now->fresh()->extras);
+        $this->actingAs($this->admin)->put(Surface::Crm->url('/settings/b2b/'.$this->t->id.'/conditions/'.$courier->id), ['name' => 'x'])->assertNotFound();
+
+        // Переименовать, удалить — у вариантов пропадает.
+        $this->actingAs($this->admin)->put($base.'/conditions/'.$courier->id, ['name' => 'Оригиналы курьером'])->assertSessionHasNoErrors();
+        $this->assertContains('оригиналы курьером', $now->fresh()->promiseTags());
+        $this->actingAs($this->admin)->delete($base.'/conditions/'.$courier->id)->assertSessionHasNoErrors();
+        $this->assertSame([(string) $storage->id => '30 дней'], (array) $now->fresh()->extras);
+        $this->actingAs($this->admin)->get($base)->assertOk()->assertSee('Хранение за счёт страховой')->assertSee('30 дней');
     }
 }

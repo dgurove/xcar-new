@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * страховая на b2b.xcar.ru выбирает одно у каждой цены (видит только `active`). Первое по порядку — по умолчанию: по нему же
  * закупочная из писем, СМС и бота (`Pricing::rulesFor`). Предложение хранит снимок (`offers.b2b_term`, `snapshot`).
  */
-#[Fillable(['vendor_id', 'name', 'position', 'active', 'floor_rules', 'final_price', 'no_auction', 'binding_days', 'pay_days', 'pickup_days', 'note'])]
+#[Fillable(['vendor_id', 'name', 'position', 'active', 'floor_rules', 'final_price', 'no_auction', 'binding_days', 'pay_days', 'pickup_days', 'note', 'extras'])]
 class B2bTerm extends Model
 {
     use FastAttributes;
@@ -36,6 +36,7 @@ class B2bTerm extends Model
             'binding_days' => 'int',
             'pay_days' => 'int',
             'pickup_days' => 'int',
+            'extras' => 'array',
         ];
     }
 
@@ -90,8 +91,27 @@ class B2bTerm extends Model
 
         return array_values(array_filter([
             $value ? Pricing::markup($value, $rules) : (count($rules) === 1 ? Pricing::markup(1, $rules) : null),
-            ...self::promises($this->only(['final_price', 'no_auction', 'binding_days', 'pay_days', 'pickup_days'])),
+            ...$this->promiseTags(),
         ]));
+    }
+
+    /** Гарантии, сроки и свои условия варианта словами (без наценки): теги у страховой и в CRM. @return list<string> */
+    public function promiseTags(): array
+    {
+        return self::promises($this->only(['final_price', 'no_auction', 'binding_days', 'pay_days', 'pickup_days']) + ['extras' => $this->extraLabels()]);
+    }
+
+    /**
+     * Свои условия, отмеченные у варианта (01.12.2026, `B2bCondition`), подписями по порядку строк матрицы.
+     *
+     * @return list<string>
+     */
+    public function extraLabels(): array
+    {
+        $marks = (array) $this->extras;
+
+        return B2bCondition::of((int) $this->vendor_id)->map(fn (B2bCondition $c) => $c->label($marks[(string) $c->id] ?? null))
+            ->filter()->values()->all();
     }
 
     /**
@@ -109,6 +129,8 @@ class B2bTerm extends Model
             $days($t['binding_days'] ?? null, 'обязывающее'),
             $days($t['pay_days'] ?? null, 'оплата', true),
             $days($t['pickup_days'] ?? null, 'вывоз'),
+            // Свои условия — подписями (у снимка предложения — как были в ту минуту).
+            ...array_map('strval', (array) ($t['extras'] ?? [])),
         ]));
     }
 
@@ -139,7 +161,7 @@ class B2bTerm extends Model
     public function snapshot(): array
     {
         return ['id' => $this->id, 'name' => $this->name, 'floor_rules' => $this->rules(),
-            ...$this->only(['final_price', 'no_auction', 'binding_days', 'pay_days', 'pickup_days', 'note'])];
+            ...$this->only(['final_price', 'no_auction', 'binding_days', 'pay_days', 'pickup_days', 'note']), 'extras' => $this->extraLabels()];
     }
 
     /** Для браузера страховой: ключ, ступени, название, теги без наценки. */
