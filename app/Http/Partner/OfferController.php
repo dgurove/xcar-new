@@ -80,10 +80,10 @@ class OfferController
             new Column('ref', '№ убытка', from: 'sm', role: ColRole::Code, rem: 10),
             new Column('city', 'Город', from: 'sm', clip: true, sort: 'city', role: ColRole::Place, rem: 8),
             // Цена прямо в строке (08.11.2026): оценочная полем, закупочная рядом на лету; Enter сохраняет (`price_row`).
-            new Column('value', 'Оценочная', from: 'sm', role: ColRole::Amount, rem: 9.5, fixed: true),
+            new Column('value', 'Максимальная ставка', from: 'sm', role: ColRole::Amount, rem: 9.5, fixed: true),
             // Условие B2B рядом с ценой (01.12.2026): системный выбор, когда их больше одного.
             $terms ? new Column('term', 'Условия', from: 'sm', role: ColRole::Amount, rem: 9, fixed: true) : null,
-            new Column('floor', 'Закупочная', from: 'sm', role: ColRole::Amount, rem: 7.5, fixed: true),
+            new Column('floor', 'Наше предложение', from: 'sm', role: ColRole::Amount, rem: 10.5, fixed: true),
             // Вписанная цена ждёт «Отправить» (08.11.2026): кнопка у строки, все сразу — над списком.
             new Column('send', '', from: 'sm', role: ColRole::Amount, rem: 7, fixed: true),
             new Column('created', 'Заведено', from: 'sm', sort: 'created', cell: 'nums whitespace-nowrap', role: ColRole::When, rem: 7.5),

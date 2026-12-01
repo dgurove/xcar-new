@@ -35,7 +35,8 @@
                     <th scope="col"></th>
                     @foreach ($terms as $t)
                         <th scope="col" @class(['is-off' => ! $t->active])>
-                            <button type="button" class="b2b-term-name" data-controller="emit" data-action="emit#send" data-emit-event-param="b2b-term-{{ $t->id }}:open">{{ $t->name }}</button>
+                            {{-- Правка — значком у названия и нажатием по любой клетке столбца (01.12.2026, владелец: «а как тут редактировать»). --}}
+                            <button type="button" class="b2b-term-name" data-controller="emit" data-action="emit#send" data-emit-event-param="b2b-term-{{ $t->id }}:open">{{ $t->name }}<x-ui.icon name="edit" class="b2b-term-edit size-4"/></button>
                             @unless ($t->active)<span class="tag">выкл</span>@endunless
                         </th>
                     @endforeach
@@ -47,7 +48,7 @@
                         <th scope="row">{{ $label }}</th>
                         @foreach ($terms as $t)
                             @php $v = $value($t); @endphp
-                            <td @class(['is-off' => ! $t->active, $loop->parent->first ? 'whitespace-pre' : 'whitespace-pre-line', 'text-ink-muted' => blank($v)])>{{ $v ?? 'нет' }}</td>
+                            <td @class(['b2b-term-cell', 'is-off' => ! $t->active, $loop->parent->first ? 'whitespace-pre' : 'whitespace-pre-line', 'text-ink-muted' => blank($v)]) data-controller="emit" data-action="click->emit#send" data-emit-event-param="b2b-term-{{ $t->id }}:open">{{ $v ?? 'нет' }}</td>
                         @endforeach
                     </tr>
                 @endforeach
@@ -71,7 +72,7 @@
                         <x-ui.field name="name" :id="$sid.'-name'" :sheet="$sid" label="Название" :value="$t?->name" required/>
                     </div>
                     <div class="flex flex-col gap-1.5">
-                        <x-offer.floor-rules :rules="$rules" :id="$sid.'-rules'" label="Наценка к оценочной"/>
+                        <x-b2b.rules-rows :rules="$rules"/>
                         @if ($mine)
                             @error('floor_rules')<span class="field-error">{{ $message }}</span>@enderror
                         @endif

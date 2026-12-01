@@ -49,7 +49,7 @@
     <td class="{{ $col->classes() }}">
         @if ($priced)
             <div class="partner-price flex">
-                <input type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="Вписать" aria-label="Оценочная, ₽" value="{{ $waiting && $offer->value ? \App\Support\Money::nums((int) $offer->value) : '' }}"
+                <input type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="Вписать" aria-label="Максимальная ставка, ₽" value="{{ $waiting && $offer->value ? \App\Support\Money::nums((int) $offer->value) : '' }}"
                     class="partner-price-input nums" data-controller="digits" data-price-row-target="input"
                     data-action="input->digits#format input->price-row#sync keydown->price-row#key">
             </div>

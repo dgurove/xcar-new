@@ -19,7 +19,7 @@
          — его число в поле. --}}
     <div class="fields">
         <div class="field @error('value') field-invalid @enderror">
-            <label for="partner-value" class="field-label">Оценочная, ₽</label>
+            <label for="partner-value" class="field-label">Максимальная ставка, ₽</label>
             <input type="text" id="partner-value" name="value" inputmode="decimal" autocomplete="off" enterkeyhint="done" class="field-input nums"
                 data-controller="digits" data-action="input->digits#format input->value-floor#sync" data-value-floor-target="value"
                 value="{{ \App\Support\OldScalar::get('value', $value ? \App\Support\Money::nums($value) : '') }}">
@@ -50,7 +50,7 @@
         </div>
     @else
         <div class="partner-floor">
-            <span class="text-ink-muted">Закупочная</span>
+            <span class="text-ink-muted">Наше предложение</span>
             <span class="partner-floor-sum nums" data-value-floor-target="result"></span>
         </div>
     @endif

@@ -67,7 +67,7 @@ class OfferRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['brand_id' => 'марка', 'model_id' => 'модель', 'value' => 'оценочная стоимость', 'vin' => 'VIN', 'year' => 'год'];
+        return ['brand_id' => 'марка', 'model_id' => 'модель', 'value' => 'максимальная ставка', 'vin' => 'VIN', 'year' => 'год'];
     }
 
     public function withValidator($validator): void
