@@ -35,9 +35,11 @@ final class SettleAcquiring
         $fresh ??= $this->gateways->for($attempt)->fetch($attempt->external_id);
         $paid = null;
         $trouble = [];
-        $attempt = DB::transaction(function () use ($attempt, $fresh, &$paid, &$trouble) {
+        $wasPaid = true;
+        $attempt = DB::transaction(function () use ($attempt, $fresh, &$paid, &$trouble, &$wasPaid) {
             $attempt = AcquiringPayment::whereKey($attempt->id)->lockForUpdate()->firstOrFail();
             $was = $attempt->only(['status', 'receipt_status']);
+            $wasPaid = $was['status'] === 'succeeded';
             $attempt->update([
                 'status' => $fresh->status, 'cancel_reason' => $fresh->cancelReason ?? $attempt->cancel_reason, 'income_amount' => $fresh->income,
                 'method' => $fresh->method ?? $attempt->method, 'receipt_status' => $fresh->receipt ?? $attempt->receipt_status, 'payload' => $fresh->raw, 'checked_at' => now(),
@@ -75,10 +77,11 @@ final class SettleAcquiring
 
             return $attempt;
         });
+        // Деньги пришли — чек нужен, даже если счёт закрыли раньше иначе и оплаты по нему нет (переплата).
+        if (! $wasPaid && $attempt->succeeded() && ! $this->gateways->for($attempt)->receipts()) {
+            $this->fiscalize->sell($paid[1] ?? null, $attempt->amount, $attempt);
+        }
         if ($paid) {
-            if (! $this->gateways->for($attempt)->receipts()) {
-                $this->fiscalize->sell($paid[1], $attempt->amount, $attempt);
-            }
             PaidOnline::dispatch(...$paid);
             // Заплатили часть (лимит одного платежа) — на остаток сразу следующая ссылка; `KeepPayLink` на оплату
             // сработал ещё внутри транзакции, когда эта ссылка была открыта.

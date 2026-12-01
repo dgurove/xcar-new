@@ -55,7 +55,12 @@
         @if ($declined)
             <div class="mt-4 flex items-center gap-3 rounded-(--radius-l) bg-danger/10 p-4">
                 <x-ui.icon name="x" class="size-5 shrink-0 text-danger"/>
-                <span class="min-w-0 flex-1"><span class="block font-medium">Оплата не прошла</span><span class="text-sm text-ink-muted">{{ Str::ucfirst($declined->cancelLabel() ?? 'отклонено') }}, деньги не списаны</span></span>
+                {{-- QR наклейки не «отклоняется»: вышел срок ожидания, а заплатить могли и другой суммой — «не списаны» не обещаем. --}}
+                @if ($declined->provider === 'sbp_link')
+                    <span class="min-w-0 flex-1"><span class="block font-medium">Оплата по QR не найдена</span><span class="text-sm text-ink-muted">Срок ожидания вышел</span></span>
+                @else
+                    <span class="min-w-0 flex-1"><span class="block font-medium">Оплата не прошла</span><span class="text-sm text-ink-muted">{{ Str::ucfirst($declined->cancelLabel() ?? 'отклонено') }}, деньги не списаны</span></span>
+                @endif
             </div>
         @endif
         <form method="post" action="/pay/{{ $link->code }}" class="mt-4 flex flex-col gap-3" data-turbo="false">

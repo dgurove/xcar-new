@@ -218,6 +218,7 @@ return Application::configure(basePath: dirname(__DIR__))
         OffersBotRun::class, OffersBotLane::class, OffersBotProfile::class,
         WhatsAppTick::class, WhatsAppTest::class, WhatsAppStatus::class, WhatsAppPoll::class,
         SyncAcquiring::class,
+        \App\Billing\Receipts\Console\SellTransaction::class,
         BackfillPayLinks::class,
         SyncBank::class,
         MatchByVinCommand::class,

@@ -58,7 +58,7 @@ class PayController
             'link' => $link, 'invoice' => $link->invoice, 'self' => $link->invoice->seller->party(),
             'processing' => $request->boolean('back') && $pending?->isPending(), 'failed' => $request->boolean('failed'),
             'declined' => $last?->status === 'canceled' ? $last : null,
-            'qr' => $qr, 'sbp' => (bool) $sbp, 'card' => round($link->amount + YooKassa::surcharge($link->amount), 2),
+            'qr' => $qr, 'sbp' => (bool) $sbp, 'card' => YooKassa::total(min($link->amount, max(0, $link->invoice->remaining()))),
         ]);
     }
 

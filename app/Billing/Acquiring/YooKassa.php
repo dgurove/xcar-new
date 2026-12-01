@@ -46,12 +46,26 @@ final class YooKassa implements Gateway
         return round($amount * (float) config('xcar.yookassa.surcharge') / 100, 2);
     }
 
+    /** С надбавкой платёж не выше лимита одного платежа: сверх — следующей ссылкой (`EnsurePayLink` после оплаты). */
+    public static function cap(float $amount): float
+    {
+        $rate = 1 + (float) config('xcar.yookassa.surcharge') / 100;
+
+        return min($amount, floor((float) config('xcar.yookassa.max_amount') / $rate * 100) / 100);
+    }
+
+    /** Сколько спишут картой за эту сумму счёта: с лимитом и надбавкой — то, что на кнопке `/pay`. */
+    public static function total(float $amount): float
+    {
+        $base = self::cap($amount);
+
+        return round($base + self::surcharge($base), 2);
+    }
+
     public function create(PayLink $link, float $amount, string $returnUrl): Checkout
     {
         $invoice = $link->invoice;
-        // С надбавкой платёж не выше лимита одного платежа: сверх — следующей ссылкой (`EnsurePayLink` после оплаты).
-        $rate = 1 + (float) config('xcar.yookassa.surcharge') / 100;
-        $amount = min($amount, floor((float) config('xcar.yookassa.max_amount') / $rate * 100) / 100);
+        $amount = self::cap($amount);
         $extra = self::surcharge($amount);
         // Машина — только в описании платежа: в чеке (тег 1030) остаётся проверенная услуга (`receiptTitle`).
         $what = 'Оплата по счёту '.$invoice->label().' от '.$invoice->issued_at->format('d.m.Y').(($car = $invoice->carLine()) ? ', '.$car : '');

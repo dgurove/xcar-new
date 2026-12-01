@@ -3,6 +3,8 @@
 namespace App\Billing\Acquiring;
 
 use App\Billing\Bank\Transaction;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -88,12 +90,28 @@ final class SbpLink implements Gateway
         return $tx->isIncoming() && $merchant !== '' && preg_match('/Мерчант\s*№?\s*'.preg_quote($merchant, '/').'\b/u', (string) $tx->purpose) === 1;
     }
 
-    /** Сколько заплатил человек: Сбер зачисляет за вычетом комиссии и пишет её в назначении («Комиссия 0.07»). */
+    /**
+     * Сколько заплатил человек: Сбер зачисляет за вычетом комиссии и пишет её в назначении («Комиссия 0.07»). Комиссии
+     * в строке мерчанта не нашлось — Сбер сменил формат, и попытки перестанут находиться: громко в лог.
+     */
     public static function gross(Transaction $tx): float
     {
-        $fee = preg_match('/Комиссия\s+([\d\s]+[.,]\d{1,2})/u', (string) $tx->purpose, $m) ? (float) str_replace([' ', ','], ['', '.'], $m[1]) : 0;
+        if (preg_match('/комисси\w*(?:\s+банка)?\s*[:\-]?\s*(\d[\d\s\x{00A0}]*(?:[.,]\d{1,2})?)/iu', (string) $tx->purpose, $m)) {
+            return round((float) $tx->amount + (float) str_replace([' ', "\u{00A0}", ','], ['', '', '.'], $m[1]), 2);
+        }
+        if (self::matches($tx)) {
+            Log::warning('sbp_link: в строке выписки '.$tx->id.' нет комиссии — «'.$tx->purpose.'»');
+        }
 
-        return round((float) $tx->amount + $fee, 2);
+        return round((float) $tx->amount, 2);
+    }
+
+    /** Когда заплатили: время операции из выписки (`operationDate`), без него — конец дня проводки. */
+    public static function paidAt(Transaction $tx): Carbon
+    {
+        $at = data_get($tx->payload, 'operationDate');
+
+        return $at ? Carbon::parse($at) : $tx->booked_at->copy()->endOfDay();
     }
 
     /** Копейки сверху, чтобы сумма не совпала с другой ждущей попыткой: иначе выписка не поймёт, чья оплата. */

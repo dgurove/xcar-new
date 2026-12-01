@@ -37,8 +37,9 @@ final class Evotor
     private function call(callable $send): array
     {
         $r = $send($this->http()->withHeaders(['Token' => $this->token()]));
-        // Токен истёк раньше наших 20 часов (у Эвотора их несколько, срок общий с первым) — один раз заново.
-        if (in_array((int) data_get($r->json(), 'error.code'), [11, 12, 13], true) || $r->status() === 401) {
+        // Токен истёк раньше наших 20 часов (у Эвотора их несколько, срок общий с первым) — 401 и код 10 MissingToken: один раз
+        // заново. С 401 приходит и код 33 (тот же external_id одновременно) — повтор отдаст uuid первого, вреда нет.
+        if ((int) data_get($r->json(), 'error.code') === 10 || $r->status() === 401) {
             Cache::forget('evotor:token');
             $r = $send($this->http()->withHeaders(['Token' => $this->token()]));
         }

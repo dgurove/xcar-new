@@ -109,7 +109,8 @@ deal@, администраторы выбирают и там и там»): а�
   FrankenPHP/Octane, Mercure внутри Caddy. Blade + Turbo + Stimulus
   (`resources/js/controllers/<имя>_controller.js`), никаких Alpine/Livewire/Vue.
 - Изменение состояния — Action + событие; контроллеры и экраны в модели не
-  пишут. Событие → Mercure → Turbo Stream, никаких `poll`. POST всегда
+  пишут. Событие → Mercure → Turbo Stream, никаких `poll` (одно исключение — экран QR на `/pay?sbp=1`: оплату по СБП узнаёт банк, события
+  у нас нет, страница сама перечитывается раз в 4 с — `reload_controller` every). POST всегда
   отвечает редиректом. Код по областям `app/{Offers,Mail,Park,Purchases,Users,
   Cars,Media,Live,Chats,Telegram,Workflow,Notifications,Push,Storage}`, HTTP по
   поверхностям `app/Http/{Site,Cabinet,Admin,Park,Auth}`, маршруты

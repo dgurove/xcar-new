@@ -4,10 +4,14 @@ namespace App\Billing\Receipts\Actions;
 
 use App\Billing\Acquiring\AcquiringPayment;
 use App\Billing\Acquiring\PayLink;
+use App\Billing\Acquiring\SbpLink;
+use App\Billing\Bank\Transaction;
 use App\Billing\Events\OnlinePaymentTrouble;
+use App\Billing\Invoice;
 use App\Billing\Payment;
 use App\Billing\Receipts\Evotor;
 use App\Billing\Receipts\Receipt;
+use App\Billing\Seller;
 use App\Billing\Vat;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -26,26 +30,57 @@ final class Fiscalize
 {
     public function __construct(private Evotor $kassa) {}
 
-    public function sell(Payment $payment, float $amount, ?AcquiringPayment $attempt = null): ?Receipt
+    /**
+     * Приход по оплате счёта; без оплаты (`$payment` null) — по попытке: деньги пришли, а счёт уже был закрыт иначе
+     * (переплата) — чек всё равно нужен.
+     */
+    public function sell(?Payment $payment, float $amount, ?AcquiringPayment $attempt = null): ?Receipt
     {
-        if (! $this->kassa->configured()) {
+        if (! $this->kassa->configured() || (! $payment && ! $attempt)) {
             return null;
         }
         $attempt?->update(['receipt_status' => 'pending']);
 
-        return $this->issue($payment, $attempt, Receipt::SELL, $amount, 'xcar-p'.$payment->id.'-sell');
+        return $this->issue($payment, $attempt, Receipt::SELL, $amount, ($payment ? 'xcar-p'.$payment->id : 'xcar-a'.$attempt->id).'-sell');
     }
 
-    /** Возврат прихода — только если приход по этой оплате был. */
-    public function refund(Payment $payment, float $amount): ?Receipt
+    /**
+     * Возврат прихода — только если приход по этой оплате (или попытке) был. Сумма не названа — весь приход без уже
+     * возвращённого: отменили оплату целиком.
+     */
+    public function refund(Payment|AcquiringPayment $of, ?float $amount = null): ?Receipt
     {
-        $sold = Receipt::where('payment_id', $payment->id)->where('operation', Receipt::SELL)->first();
+        $key = $of instanceof Payment ? 'payment_id' : 'attempt_id';
+        $sold = Receipt::where($key, $of->id)->where('operation', Receipt::SELL)->first();
         if (! $sold || ! $this->kassa->configured()) {
             return null;
         }
-        $n = Receipt::where('payment_id', $payment->id)->where('operation', Receipt::REFUND)->count();
+        $back = Receipt::where($key, $of->id)->where('operation', Receipt::REFUND);
+        $amount ??= round($sold->amount - (clone $back)->sum('amount'), 2);
+        if ($amount <= 0) {
+            return null;
+        }
 
-        return $this->issue($payment, $sold->attempt, Receipt::REFUND, $amount, 'xcar-p'.$payment->id.'-refund-'.($n + 1));
+        return $this->issue($sold->payment, $sold->attempt, Receipt::REFUND, $amount, $sold->external_id.'-refund-'.($back->count() + 1));
+    }
+
+    /**
+     * Приход по строке выписки без счёта: заплатили по наклейке на месте или проверяли QR (`receipts:sell-tx`). Позиция —
+     * названная, НДС — ставка ПРАЙМа; запрос хранится в документе, чтобы его можно было отправить снова.
+     */
+    public function sellTransaction(Transaction $tx, string $title, string $email, ?float $amount = null): ?Receipt
+    {
+        if (! $this->kassa->configured()) {
+            return null;
+        }
+        $sum = round($amount ?? SbpLink::gross($tx), 2);
+        $receipt = Receipt::firstOrCreate(['external_id' => 'xcar-tx'.$tx->id.'-sell'], ['operation' => Receipt::SELL, 'amount' => $sum, 'status' => 'new']);
+        if ($receipt->wasRecentlyCreated) {
+            $self = Seller::Prime->party();
+            $receipt->update(['payload' => ['request' => $this->document($receipt, $title, $email, (string) $self->inn, Seller::Prime->vatRate())]]);
+        }
+
+        return $receipt->status === 'new' ? $this->send($receipt) : $receipt;
     }
 
     /** Итог кассы по ждущему документу; «new» (запрос не ушёл) — отправить снова. */
@@ -59,10 +94,10 @@ final class Fiscalize
         return $this->settle($receipt, $r['status'], $r['error'], $r['payload']);
     }
 
-    private function issue(Payment $payment, ?AcquiringPayment $attempt, string $operation, float $amount, string $external): Receipt
+    private function issue(?Payment $payment, ?AcquiringPayment $attempt, string $operation, float $amount, string $external): Receipt
     {
         $receipt = Receipt::firstOrCreate(['external_id' => $external], [
-            'payment_id' => $payment->id, 'attempt_id' => $attempt?->id, 'operation' => $operation, 'amount' => round($amount, 2), 'status' => 'new',
+            'payment_id' => $payment?->id, 'attempt_id' => $attempt?->id, 'operation' => $operation, 'amount' => round($amount, 2), 'status' => 'new',
         ]);
 
         return $receipt->status === 'new' ? $this->send($receipt) : $receipt;
@@ -108,29 +143,39 @@ final class Fiscalize
 
     private function body(Receipt $receipt): array
     {
-        $payment = Payment::with('invoice.party')->findOrFail($receipt->payment_id);
-        $invoice = $payment->invoice;
-        $sum = round($receipt->amount, 2);
-        $email = PayLink::where('payment_id', $payment->id)->value('payer_email')
+        if ($request = data_get($receipt->payload, 'request')) {
+            return $request;
+        }
+        $payment = $receipt->payment_id ? Payment::with('invoice.party')->findOrFail($receipt->payment_id) : null;
+        $attempt = $receipt->attempt_id ? AcquiringPayment::with('link')->findOrFail($receipt->attempt_id) : null;
+        $invoice = $payment?->invoice ?? Invoice::withoutGlobalScope('demo')->with('party')->findOrFail($attempt->link->invoice_id);
+        $email = ($payment ? PayLink::where('payment_id', $payment->id)->value('payer_email') : null) ?: $attempt?->link?->payer_email
             ?: $invoice->party?->email ?: $invoice->manager()?->email ?: config('xcar.company.email');
+
+        return $this->document($receipt, $invoice->receiptTitle(), (string) $email, (string) $invoice->seller->party()->inn, $invoice->vatRate());
+    }
+
+    private function document(Receipt $receipt, string $title, string $email, string $inn, ?int $vat): array
+    {
+        $sum = round($receipt->amount, 2);
 
         return [
             'timestamp' => $receipt->created_at->format('d.m.Y H:i:s'),
             'external_id' => $receipt->external_id,
             'receipt' => [
-                'client' => ['email' => (string) $email],
+                'client' => ['email' => $email],
                 'company' => [
                     'email' => (string) (config('xcar.evotor.email') ?: config('xcar.company.email')),
                     'sno' => (string) config('xcar.evotor.sno'),
-                    'inn' => (string) $invoice->seller->party()->inn,
+                    'inn' => $inn,
                     'payment_address' => (string) config('xcar.evotor.payment_address'),
                 ],
                 'items' => [[
-                    'name' => Str::limit($invoice->receiptTitle(), 128, ''),
+                    'name' => Str::limit($title, 128, ''),
                     'price' => $sum, 'quantity' => 1, 'measure' => 0, 'sum' => $sum,
                     'payment_method' => 'full_payment',
                     'payment_object' => 4,
-                    'vat' => ['type' => Vat::kassaType($invoice->vatRate())],
+                    'vat' => ['type' => Vat::kassaType($vat)],
                 ]],
                 'payments' => [['type' => 1, 'sum' => $sum]],
                 'total' => $sum,

@@ -47,8 +47,8 @@ final class RefundAcquiring
             return $attempt;
         });
         // Полный возврат отменяет оплату — чек возврата бьёт слушатель `PaymentVoided`; переплату — здесь.
-        if ($surplus && $attempt->payment && ! $this->gateways->for($attempt)->receipts()) {
-            $this->fiscalize->refund($attempt->payment, $amount);
+        if ($surplus && ! $this->gateways->for($attempt)->receipts()) {
+            $this->fiscalize->refund($attempt->payment ?? $attempt, $amount);
         }
 
         return $attempt;
