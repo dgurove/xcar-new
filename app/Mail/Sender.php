@@ -14,6 +14,12 @@ use Throwable;
 /** Отправка по SMTP ящика и копия в «Отправленные» через APPEND: mail.ru сам её не кладёт. */
 final class Sender
 {
+    /** Широкий знак XCAR шапки писем `emails.layout` из ящика CRM (реестр бухгалтеру) — частью письма по Content-ID. */
+    public const LOGO_CID = 'logo@xcar.ru';
+
+    /** Картинки нашего вида, которые письмо вкладывает само, если тело на них ссылается: CID → файл в public. */
+    public const INLINE = [Signoff::LOGO_CID => Signoff::LOGO, self::LOGO_CID => '/images/xcar-mail.png'];
+
     public function __construct(private Threads $threads) {}
 
     public static function transport(Account $account): TransportInterface
@@ -55,9 +61,12 @@ final class Sender
         }
         if ($message->html_body) {
             $email->html($message->html_body);
-            // Логотип подписи (`Signoff`) — частью письма по Content-ID, строки вложения у письма нет: скрепки не будет.
-            if (str_contains($message->html_body, 'cid:'.Signoff::LOGO_CID) && ! $message->attachments->contains('content_id', Signoff::LOGO_CID)) {
-                $email->addPart((new DataPart((string) file_get_contents(public_path(ltrim(Signoff::LOGO, '/'))), 'xcar.png', 'image/png'))->asInline()->setContentId(Signoff::LOGO_CID));
+            // Логотип подписи (`Signoff`) и шапки (`emails.layout`) — частью письма по Content-ID, строки вложения у письма нет:
+            // скрепки не будет.
+            foreach (self::INLINE as $cid => $file) {
+                if (str_contains($message->html_body, 'cid:'.$cid) && ! $message->attachments->contains('content_id', $cid)) {
+                    $email->addPart((new DataPart((string) file_get_contents(public_path(ltrim($file, '/'))), basename($file), 'image/png'))->asInline()->setContentId($cid));
+                }
             }
         }
         $headers = $email->getHeaders();

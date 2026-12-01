@@ -1,13 +1,49 @@
-{{-- Тело письма бухгалтеру с реестром за день (`Billing\Registry\SendRegistry`): сводка, как в письме ЮKassa, строки во вложении. --}}
-@php use App\Billing\Registry\DailyRegistry; $money = fn ($v) => DailyRegistry::money((float) $v); $td = 'padding:6px 12px 6px 0;border-bottom:1px solid #e5e5e5'; @endphp
-<p>Реестр платежей и возвратов по ссылкам на оплату ООО «ПРАЙМ» (xcar.ru) за {{ $registry->day->format('d.m.Y') }} во вложении.</p>
-<p><b>Платежи</b></p>
-<table style="border-collapse:collapse">
-    <tr><td style="{{ $td }};color:#777">Способ</td><td style="{{ $td }};color:#777">Платежей</td><td style="{{ $td }};color:#777">Сумма</td><td style="{{ $td }};color:#777">Комиссия</td><td style="{{ $td }};color:#777">Зачислено</td></tr>
-    @foreach ($registry->totals() as $method => $t)
-        <tr @if ($method === 'Всего') style="font-weight:bold" @endif><td style="{{ $td }}">{{ $method }}</td><td style="{{ $td }}">{{ $t['count'] }}</td><td style="{{ $td }}">{{ $money($t['sum']) }}</td><td style="{{ $td }}">{{ $money($t['fee']) }}</td><td style="{{ $td }}">{{ $money($t['net']) }}</td></tr>
+{{-- Письмо бухгалтеру с реестром за день (`Billing\Registry\SendRegistry`), общим видом `emails.layout`: в карточке сводка,
+     как у ЮKassa (платежи, комиссия, зачислено, по способам, возвраты), строки каждого платежа — в xlsx вложением. --}}
+@extends('emails.layout', [
+    'logo' => 'cid:'.\App\Mail\Sender::LOGO_CID,
+    'eyebrow' => 'Реестр платежей и возвратов ООО «ПРАЙМ»',
+    'title' => 'За '.$registry->day->format('d.m.Y'),
+    'preheader' => 'Платежей '.$registry->totals()['Всего']['count'].' на '.\App\Billing\Registry\DailyRegistry::money($registry->totals()['Всего']['sum']),
+])
+@section('card')
+    @php
+        use App\Billing\Registry\DailyRegistry;
+        $money = fn ($v) => DailyRegistry::money((float) $v);
+        $totals = $registry->totals();
+        $all = $totals['Всего'];
+        $methods = array_filter($totals, fn ($k) => $k !== 'Всего', ARRAY_FILTER_USE_KEY);
+        $font = "font-family:Onest,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;";
+        $rows = [
+            ['head', 'Платежи'],
+            ['Сумма платежей', $money($all['sum']), true],
+            ['Платежей', $all['count']],
+            ['Комиссия', $money($all['fee'])],
+            ['Зачислено', $money($all['net']), true],
+        ];
+        if (count($methods) > 1) {
+            $rows[] = ['head', 'По способам'];
+            foreach ($methods as $method => $t) {
+                $rows[] = [$method, $t['count'].' на '.$money($t['sum'])];
+            }
+        }
+        // Возвратов не было — блока нет (пустой блок не рисуется).
+        if ($registry->refunds->isNotEmpty()) {
+            $rows[] = ['head', 'Возвраты'];
+            $rows[] = ['Сумма возвратов', $money($registry->refunds->sum('amount'))];
+            $rows[] = ['Возвратов', $registry->refunds->count()];
+        }
+    @endphp
+    @foreach ($rows as $i => $row)
+        @if ($row[0] === 'head')
+            <tr><td colspan="2" style="padding:{{ $i ? '20px' : '18px' }} 20px 6px 20px;{{ $font }}font-size:13px;line-height:18px;color:#808080;">{{ $row[1] }}</td></tr>
+        @else
+            @php $line = ($rows[$i - 1][0] ?? 'head') === 'head' ? '' : 'border-top:1px solid #ececec;'; @endphp
+            <tr>
+                <td style="padding:12px 8px 12px 20px;{{ $line }}{{ $font }}font-size:15px;line-height:20px;color:#808080;">{{ $row[0] }}</td>
+                <td align="right" style="padding:12px 20px 12px 8px;{{ $line }}{{ $font }}font-size:15px;line-height:20px;color:#1d1d1b;white-space:nowrap;{{ ! empty($row[2]) ? 'font-weight:600;' : '' }}">{{ $row[1] }}</td>
+            </tr>
+        @endif
     @endforeach
-</table>
-<p><b>Возвраты</b></p>
-<p>Возвратов {{ $registry->refunds->count() }} на {{ $money($registry->refunds->sum('amount')) }}</p>
-<p style="color:#777">Чеки по оплатам по QR Сбера пробивает касса Эвотор, по картам и SberPay их пробивает ЮKassa. Письмо отправлено автоматически.</p>
+    <tr><td colspan="2" style="padding:0 0 8px 0;"></td></tr>
+@endsection
