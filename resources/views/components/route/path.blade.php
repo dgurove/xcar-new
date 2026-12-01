@@ -463,10 +463,9 @@
                         @if (\App\Offers\Signing::named($deal))
                             <x-deal.signing-when :deal="$deal" :action="'/work/deals/'.$deal->id.'/signing-wish'" class="mt-2"/>
                         @else
-                            {{-- Строкой «День подписания — не назван — Указать» (01.12.2026, владелец выбрал вариант А: фраза и серая кнопка во всю
-                                 ширину «очень странно выглядели»); «Указать» раскрывает дни за менеджера. --}}
+                            {{-- «День подписания не назван, указать» 13 серым (01.12.2026, вариант 2 владельца); «указать» раскрывает дни за менеджера. --}}
                             <details class="signing-edit signing-day mt-3">
-                                <summary class="signing-day-row"><span class="min-w-0 flex-1">День подписания</span><span class="signing-edit-open text-ink-muted">не назван</span><span class="signing-day-act"><span class="signing-edit-open">Указать</span><span class="signing-edit-close">Свернуть</span></span></summary>
+                                <summary class="signing-day-row">День подписания <span class="signing-edit-open">не назван, </span><span class="signing-edit-close">за менеджера, </span><span class="signing-day-act"><span class="signing-edit-open">указать</span><span class="signing-edit-close">свернуть</span></span></summary>
                                 <x-deal.signing-slots :deal="$deal" :action="'/work/deals/'.$deal->id.'/signing-wish'" submit="Сохранить" class="mt-3"/>
                             </details>
                         @endif
@@ -626,7 +625,7 @@
                              три узкие дорожки редактора: «вёрстка — треш»; кнопки разной длины стояли лесенкой). Лаймовая (`step-main`) —
                              первой, от трёх кнопок — своей строкой (17.11.2026, владелец: «главное действие — „Спросить менеджера“», а
                              больше всех была серая). --}}
-                        <div @class(['step-acts mt-5', 'step-acts--lead' => $actCount >= 3])>
+                        <div @class(['step-acts mt-4', 'step-acts--lead' => $actCount >= 3])>
                             {{-- «Напомнить менеджеру» — в чат (01.12.2026, макет «шаг одним языком»: кнопкой шага, а не капсулой в строке хода). --}}
                             @if ($nudgeUrl)
                                 <form method="post" action="{{ $nudgeUrl }}" @class(['step-main' => $nudgeMain])>@csrf<x-ui.button size="sm" :variant="$nudgeMain ? 'primary' : 'secondary'">Напомнить менеджеру</x-ui.button></form>
@@ -838,6 +837,16 @@
                                     <x-deal.supplier-answer :deals="$waiting" :id="'supplier-answer-'.$position->id"/>
                                 </div>
                             @endif
+                            {{-- «Договор уже подписан» — в ряд с главной кнопкой шага (01.12.2026, владелец: две кнопки во всю ширину друг под другом
+                                 «тяжелее всего шага»). --}}
+                            @php $signedHere = $deal && $position->track === \App\Workflow\Track::Sale && auth()->user()?->canEditDeals() && $stage->aboutContract()
+                        && $stage->asks !== \App\Workflow\Asks::Document && \App\Offers\Actions\MarkContractSigned::allows($deal) && ! $stage->loadedExits()->contains(fn ($x) => str_contains(mb_strtolower($x->label), 'подписан')); $signedInActs = $signedHere; @endphp
+                            @if ($signedHere)
+                                <form method="post" action="/work/deals/{{ $deal->id }}/contract-signed" data-turbo-confirm="Договор с покупателем уже подписан?"
+                            data-turbo-confirm-text="Данные покупателя больше не нужны, шаги договора и подписания отметятся" data-turbo-confirm-label="Подписан">
+                            @csrf<x-ui.button size="sm" variant="secondary">Уже подписан</x-ui.button>
+                        </form>
+                            @endif
                         </div>
                         {{-- Что будет после кнопки (03.11.2026, «сотрудникам страшно нажимать») — в переспросе кнопки, а не строкой «Дальше:»
                              под ней (10.11.2026, владелец: «месиво»). --}}
@@ -846,22 +855,26 @@
                          доп. меню»): та же отметка, что в «⋯» (`MarkContractSigned`) — у Альфы подписание и закрывает сделку. У шага со своей
                          кнопкой «Договор подписан» и у шага, что просит сам подписанный договор файлом («Подписанный договор»: там его
                          прикладывают), её нет. --}}
-                    @if ($deal && $position->track === \App\Workflow\Track::Sale && auth()->user()?->canEditDeals() && $stage->aboutContract()
+                    {{-- Кнопок шага не было — своей строкой; были — она уже в их ряду (01.12.2026). --}}
+                    @if (! ($signedInActs ?? false) && $deal && $position->track === \App\Workflow\Track::Sale && auth()->user()?->canEditDeals() && $stage->aboutContract()
                         && $stage->asks !== \App\Workflow\Asks::Document && \App\Offers\Actions\MarkContractSigned::allows($deal) && ! $stage->loadedExits()->contains(fn ($x) => str_contains(mb_strtolower($x->label), 'подписан')))
                         <div class="step-acts mt-2"><form method="post" action="/work/deals/{{ $deal->id }}/contract-signed" data-turbo-confirm="Договор с покупателем уже подписан?"
                             data-turbo-confirm-text="Данные покупателя больше не нужны, шаги договора и подписания отметятся" data-turbo-confirm-label="Подписан">
-                            @csrf<x-ui.button size="sm" variant="secondary">Договор уже подписан</x-ui.button>
+                            @csrf<x-ui.button size="sm" variant="secondary">Уже подписан</x-ui.button>
                         </form></div>
                     @endif
+                    @php $signedInActs = false; @endphp
                     @if ($subs->where('state', \App\Workflow\Substeps::WAIT)->isNotEmpty())
-                        <ol class="substeps substeps--wait">
-                            @foreach ($subs->where('state', \App\Workflow\Substeps::WAIT) as $sub)
-                                <li class="substep substep--wait">
-                                    <span class="substep-dot"></span>
-                                    <div class="substep-body"><div class="substep-head"><span class="substep-title">{{ $sub['name'] }}</span>@if ($who = $whoOf($sub['stage']))<span class="substep-meta">{{ $who }}</span>@endif</div></div>
-                                </li>
-                            @endforeach
-                        </ol>
+                        {{-- Будущие шаги блока — одной строкой «Дальше: время подписания у менеджера, запись на подписание у АльфаСтрахование»
+                             (01.12.2026, вариант 2 владельца: точки будущих шагов в текущем отвлекали). --}}
+                        @php
+                            $nextWord = fn ($sub) => mb_strtolower(mb_substr($sub['name'], 0, 1)).mb_substr($sub['name'], 1).match ($sub['stage']?->waits_for) {
+                                WaitsFor::Manager => ' у менеджера',
+                                WaitsFor::Supplier => $offer->vendor ? ' у '.$offer->vendor->name : '',
+                                default => '',
+                            };
+                        @endphp
+                        <p class="substeps-next">Дальше: {{ $subs->where('state', \App\Workflow\Substeps::WAIT)->map($nextWord)->implode(', ') }}</p>
                     @endif
                 @else
                     <div class="step-head"><span class="step-title">{{ $blockName($block) }}</span></div>

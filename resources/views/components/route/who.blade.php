@@ -101,14 +101,17 @@
         $row['sub'] = trim(($row['sub'] ?? '').(($row['sub'] ?? '') !== '' ? ', ' : '').'напомним '.e(\App\Workflow\Actions\RemindAsks::when($remindAt)));
     }
     // Шаг сам говорит, чего ждёт (подписанный договор — `x-route.path`): свой подзаголовок, значок и время, строки — слотом `rows`.
-    // Ждём от поставщика — одной строкой «Ждём договор от [логотип] АльфаСтрахование» (01.12.2026, владелец выбрал вариант А: строка
+    // Ждём от поставщика — одной строкой «Ждём договор от АльфаСтрахование» (01.12.2026, владелец выбрал вариант А: строка
     // поставщика крупным значком под подзаголовком «очень странно выглядела»); письмо — нажатием имени.
     if ($what && $head === null && ($row['vendor'] ?? null) && empty($row['sub'])) {
-        $who = trim(\Illuminate\Support\Facades\Blade::render('<x-vendor.logo :vendor="$v" class="step-check-logo"/>', ['v' => $row['vendor']])).e($row['name']);
+        // Без логотипа (01.12.2026, вариант 2 владельца: главная строка шага крупно, «Ждём договор от АльфаСтрахование»).
+        $who = e($row['name']);
         $who = $open ? '<button type="button" class="step-check-who" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="'.e($open).'">'.$who.'</button>'
             : '<span class="step-check-who">'.$who.'</span>';
         $head = new \Illuminate\Support\HtmlString(e($title).' от '.$who);
         $row = null;
+        // Кружок «ждём» после имени читался переключателем, а «Ждём» и так сказано словом.
+        $mark = $mark ?? false;
     }
     $title = $head ?? $title;
     $mk = $mark ?? $mk;
@@ -122,13 +125,13 @@
     {{-- Окно: шаг везёт наша логистика — рейс со всем, что о нём, в дорожке «Вывоз» рядом; второй раз не пишем (12.11.2026). --}}
     @if ($contact)
         <div class="step-checks" {{ $attributes }}>
-            <x-route.step-check mark="us" label="Наш ход" :state="$sinceHtml($since) ? new \Illuminate\Support\HtmlString($sinceHtml($since)) : null" :tone="$overdue ? 'late' : null">
+            <x-route.step-check lead mark="us" label="Наш ход" :state="$sinceHtml($since) ? new \Illuminate\Support\HtmlString($sinceHtml($since)) : null" :tone="$overdue ? 'late' : null">
                 <x-deal.contact-shown :deal="$deal" as="task"/>
             </x-route.step-check>
         </div>
     @elseif (($side || $what) && ($replied || $letter !== 'replied'))
         <div class="step-checks" {{ $attributes }}>
-            <x-route.step-check :mark="$mk" :label="$title" :state="$sub ? new \Illuminate\Support\HtmlString($sub) : null" :tone="$danger ? 'late' : null">
+            <x-route.step-check lead :mark="$mk" :label="$title" :state="$sub ? new \Illuminate\Support\HtmlString($sub) : null" :tone="$danger ? 'late' : null">
                 @if ($row)
                     <x-route.task-row :icon="$row['icon'] ?? 'user'" :avatar="$row['user'] ?? null" :vendor="$row['vendor'] ?? null" :emit="$open" :static="! $open">
                         {{ $row['name'] }}
