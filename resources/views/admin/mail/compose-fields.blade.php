@@ -54,8 +54,40 @@
     @endif
     {{-- «От» — строкой, только когда есть из чего выбрать (04.11.2026, владелец про вид редактора: серая строка с одним ящиком
          занимала место на телефоне); один ящик — скрытым полем. --}}
-    @php $side = ($base ?? '/work/mail') === '/mail' ? \App\Mail\Scope::Park : \App\Mail\Scope::Offers; @endphp
-    @if ($accounts->count() > 1)
+    @php
+        $side = ($base ?? '/work/mail') === '/mail' ? \App\Mail\Scope::Park : \App\Mail\Scope::Offers;
+        // Окно писем (фрейм `letters-frame`): «От» — в заголовке окна, а не строкой (01.12.2026, владелец: «заголовок неадекватно
+        // много места занимает; „Новое письмо (deal@xcar.ru)“, по клику — выбор, справа кнопка на сделку, как в письмах»).
+        $inWindow = ($frame ?? null) === 'letters-frame';
+        $titleCar = $side === \App\Mail\Scope::Park ? (($vehicle ?? null) ?? $thread?->vehicle) : ($offer ?? $thread?->offer);
+    @endphp
+    @if ($inWindow)
+        <input type="hidden" name="account" value="{{ old('account', $account->slug) }}">
+        <template data-window-title>
+            <span class="compose-title">{{ match ($mode ?? 'new') { 'reply' => 'Ответ', 'forward' => 'Пересылка', default => 'Новое письмо' } }}
+                @if ($accounts->count() > 1)
+                    {{-- Без имени и вне формы (шаблон уезжает в шапку окна): выбор пишет скрытое поле формы и меняет подпись. --}}
+                    <span class="compose-title-pick">
+                        <span class="compose-title-from">(<span data-compose-from>{{ $accounts->firstWhere('slug', old('account', $account->slug))?->email ?? $account->email }}</span>)</span>
+                        <x-ui.icon name="chevron-down" class="compose-title-chev size-4"/>
+                        <select aria-label="От кого"
+                                onchange="const f = document.getElementById('compose-{{ $frame }}'); this.parentNode.querySelector('[data-compose-from]').textContent = this.selectedOptions[0].dataset.email; if (f) { f.elements.account.value = this.value; f.querySelectorAll('[data-sign-account]').forEach(s => s.hidden = s.dataset.signAccount !== this.value) }">
+                            @foreach ($accounts as $a)
+                                <option value="{{ $a->slug }}" data-email="{{ $a->email }}" @selected(old('account', $account->slug) === $a->slug)>{{ $a->email }}@if ($a->scope !== $side), {{ $a->scope === \App\Mail\Scope::Park ? 'парковка' : 'CRM' }}@endif</option>
+                            @endforeach
+                        </select>
+                    </span>
+                @else
+                    <span class="compose-title-from">({{ $account->email }})</span>
+                @endif
+            </span>
+        </template>
+        @if ($titleCar)
+            <template data-window-tools>
+                @if ($side === \App\Mail\Scope::Park)<x-mail.case-head :vehicle="$titleCar" :base="$base" park compact/>@else<x-mail.case-head :offer="$titleCar" :base="$base" compact/>@endif
+            </template>
+        @endif
+    @elseif ($accounts->count() > 1)
         <div class="compose-row">
             <span class="compose-label">От</span>
             <select name="account" class="compose-from" aria-label="От кого"
@@ -79,38 +111,7 @@
         <input id="compose-subject-{{ $frame ?? 'page' }}" name="subject" value="{{ old('subject', $defaults['subject']) }}" class="compose-input" autocomplete="off">
     </div>
     <div class="compose-body">
-        {{-- Доп. запрос поставщику (17.11.2026, владелец: «отметить галочками [Согласовать осмотр] и [Запросить ПТС]»): запросы из
-             «Настройки → Шаблоны» пилюлями в несколько строк, нажатие — письмо собирается заново (`ExtraRequest`); текст правили
-             руками — сначала спросит (`compose_requests_controller`). --}}
-        @if (($extra ?? null) !== null)
-            @php
-                $pickedIds = $extra->pluck('id')->all();
-                $cityT = \App\Offers\ExtraRequest::cityTemplate($extra);
-            @endphp
-            <div class="compose-requests" data-controller="compose-requests" data-compose-requests-frame-value="letters-frame">
-                @if ($extraWant ?? null)
-                    <p class="compose-requests-note">Просит {{ $extraWant->wanter?->shortName() ?? 'менеджер' }}: {{ \App\Offers\ExtraWant::words($extraWant, lower: true) }}@if ($extraWant->comment), «{{ $extraWant->comment }}»@endif</p>
-                @endif
-                <div class="compose-requests-list">
-                    @foreach ($extraAll as $t)
-                        @php $ids = in_array($t->id, $pickedIds, true) ? array_values(array_diff($pickedIds, [$t->id])) : [...$pickedIds, $t->id]; @endphp
-                        <a href="{{ request()->fullUrlWithQuery(['pick' => $ids]) }}" class="compose-template" @if (in_array($t->id, $pickedIds, true)) aria-current="true" @endif
-                           data-turbo-frame="letters-frame" data-turbo-prefetch="false" data-action="compose-requests#go">{{ $t->name }}</a>
-                    @endforeach
-                </div>
-                @if ($cityT)
-                    <div class="compose-requests-list">
-                        @foreach ($cityT->choices ?? [] as $c)
-                            <a href="{{ request()->fullUrlWithQuery(['city' => $c]) }}" class="compose-template compose-choice" @if ($extraCity === $c) aria-current="true" @endif
-                               data-turbo-frame="letters-frame" data-turbo-prefetch="false" data-action="compose-requests#go">{{ $c }}</a>
-                        @endforeach
-                        <input type="text" class="compose-choice-input" placeholder="Другой: в Казани" value="{{ in_array($extraCity, $cityT->choices ?? [], true) ? '' : $extraCity }}"
-                               data-url="{{ request()->fullUrlWithQuery(['city' => '__CITY__']) }}" data-action="change->compose-requests#city keydown.enter->compose-requests#city:prevent" aria-label="Другой город" form="none">
-                    </div>
-                @endif
-                @if ($extraNoProof ?? false)<p class="compose-requests-note">Документа об оплате в системе нет — приложите скрепкой</p>@endif
-            </div>
-        @endif
+        @if (($extra ?? null) !== null && ($extraNoProof ?? false))<p class="compose-note">Документа об оплате в системе нет — приложите скрепкой</p>@endif
         {{-- Шаблоны нового письма и готовые ответы парковки (`Template::replies`) — лентой чипов над текстом, а не строкой шапки
              (04.11.2026: подпись «Шаблон» ломала колонку подписей, белые пилюли резались краем). Ответ перечитывается в своём
              фрейме. Без предзагрузки: выбор «Фотоотчёта» собирает акт и кадры, наведение мышью не должно. --}}
@@ -121,7 +122,17 @@
                 @endforeach
             </div>
         @endif
-        <x-ui.editor name="body" :value="$defaults['body']" :focus="$parent && ($defaults['quote'] ?? null) === 'reply'" bare/>
+        @if (($extra ?? null) !== null)
+            {{-- Доп. запрос поставщику — лаймовой кнопкой справа на первой строке текста (01.12.2026, владелец выбрал «З» из восьми
+                 мест: «явное „Доп. запрос“ зелёным в поле, где пишется письмо»), выбор — шторкой (`x-mail.extra-pick`). Текст первой
+                 строки обтекает кнопку (`.compose-write--extra`). --}}
+            <div class="compose-write compose-write--extra">
+                <x-mail.extra-pick :picked="$extra" :all="$extraAll" :city="$extraCity ?? null" :want="$extraWant ?? null" :frame="$frame ?? 'letters-frame'"/>
+                <x-ui.editor name="body" :value="$defaults['body']" :focus="$parent && ($defaults['quote'] ?? null) === 'reply'" bare/>
+            </div>
+        @else
+            <x-ui.editor name="body" :value="$defaults['body']" :focus="$parent && ($defaults['quote'] ?? null) === 'reply'" bare/>
+        @endif
         {{-- Подпись — не в тексте, а под ним, как в почтовых клиентах (30.11.2026, владелец: «по умолчанию включена, галочкой,
              а не дроп-дауном, и видна, пока пишешь»). Дописывает `Composer::create` (`Signoff`); подпись — ящика из «От». --}}
         <div class="compose-sign">

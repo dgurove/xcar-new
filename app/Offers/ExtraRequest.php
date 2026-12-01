@@ -115,10 +115,16 @@ final class ExtraRequest
         if ($phrase === '') {
             return $body;
         }
+        $ask = 'Просьба '.$phrase.self::tail($offer, $picked).'.';
         $body = rtrim($body);
+        // Шаблон HTML (письма шагов, «<div>…</div>»): точка — внутри последнего абзаца, просьба — своим `<div>` (01.12.2026: к
+        // «Записи на подписание» дописывалось «</div>.\n\nПросьба …» — висячая точка и просьба без абзаца).
+        if (preg_match('#^(.*?)([.!?…])?((?:\s*(?:</[a-z0-9]+>|<br\s*/?>))+)$#su', $body, $m) && str_contains($body, '<')) {
+            return $m[1].($m[2] !== '' ? $m[2] : '.').$m[3].'<div><br></div><div>'.e($ask).'</div>';
+        }
         $body .= preg_match('/[.!?…]$/u', $body) ? '' : '.';
 
-        return $body."\n\nПросьба ".$phrase.self::tail($offer, $picked).'.';
+        return $body."\n\n".$ask;
     }
 
     /** Текст письма: приветствие и просьба (подпись — `Mail\Signoff` при отправке). Без галок — заготовка, которую дописывают руками. */

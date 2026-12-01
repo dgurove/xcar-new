@@ -6127,12 +6127,25 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .compose-templates::-webkit-scrollbar { display: none; }
   .compose-template { @apply inline-flex h-8 shrink-0 items-center rounded-full bg-surface-3 px-3 text-sm whitespace-nowrap text-ink hover:bg-line/60; }
   .compose-template[aria-current] { @apply bg-accent font-medium text-white hover:bg-accent-hover; }
-  /* Доп. запрос поставщику (17.11.2026): галки-пилюли в несколько строк, под ними варианты города и «Другой» полем. */
-  .compose-requests { @apply mb-3 flex flex-col gap-2 border-b border-line pb-3; }
-  .compose-requests-list { @apply flex flex-wrap gap-1.5; }
-  .compose-choice { @apply h-7 px-2.5; }
-  .compose-choice-input { @apply h-7 w-36 rounded-full bg-surface-3 px-3 text-base outline-none placeholder:text-ink-dim focus:bg-surface-2; }
-  .compose-requests-note { @apply text-sm text-ink-dim; }
+  /* Доп. запрос поставщику (01.12.2026, `x-mail.extra-pick`): лаймовой кнопкой на первой строке текста, выбор — шторкой со списком и поиском. */
+  .compose-write--extra { @apply relative; }
+  .compose-extra { @apply absolute top-0 right-0 z-[2] inline-flex h-8 items-center gap-1.5 rounded-full bg-accent pr-2 pl-2.5 text-sm font-medium whitespace-nowrap text-white hover:bg-accent-hover; }
+  .compose-extra-n { @apply inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white/30 px-1.5 text-xs font-medium; }
+  /* Место под кнопку — плавающим пустым блоком в первом абзаце: длинная первая строка переносится, а не уходит под кнопку. */
+  .compose-write--extra trix-editor > :first-child::before { content: ''; float: right; width: 11.5rem; height: 2rem; }
+  .compose-note { @apply mb-2 text-sm text-ink-dim; }
+  .extra-cities { @apply bg-surface-2 pl-4; }
+  .list > .extra-first::after { content: none; }
+  .extra-city-input { @apply h-9 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-dim; }
+  /* Заголовок окна письма: «Новое письмо (deal@xcar.ru ⌄)» — ящик тихим выбором (01.12.2026). */
+  .compose-title { @apply inline; }
+  .compose-title-from { @apply font-normal text-ink-muted; }
+  /* Ящиков несколько — системный выбор прозрачным поверх адреса: ширина — по адресу, а не по самому длинному варианту. */
+  .compose-title-pick { @apply relative inline-flex cursor-pointer items-center gap-0.5 whitespace-nowrap; }
+  .compose-title-pick > select { @apply absolute inset-0 cursor-pointer opacity-0; font-size: 16px; }
+  .compose-title-chev { @apply text-ink-dim; }
+  /* Машина письма в шапке окна — справа, на линии заголовка, не ужата до «Porsc…». */
+  .sheet-head .letter-car.pane-car { flex: none; max-width: min(16rem, 40vw); margin-top: .5rem; }
   /* Подпись (30.11.2026, `Signoff`) — галочкой под текстом и открыто под ней; снята — бледная. */
   .compose-sign { @apply mt-3 flex flex-col gap-2 border-t border-line pt-3; }
   .compose-sign-check { @apply gap-2 text-sm text-ink-muted; }
