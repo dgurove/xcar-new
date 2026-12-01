@@ -122,7 +122,8 @@ final class ReadCard implements ShouldQueue
     /** Одно и то же значение разным видом (кавычки, регистр, пробелы, «ё»). */
     private static function same(string $a, string $b): bool
     {
-        $n = fn (string $s) => preg_replace('/[^\p{L}\p{N}]+/u', '', str_replace('ё', 'е', mb_strtolower($s)));
+        // «ИП Фамилия Имя Отчество» из карточки и «Фамилия Имя Отчество» реестра — одно (01.12.2026, ИП Рогозинников).
+        $n = fn (string $s) => preg_replace('/[^\p{L}\p{N}]+/u', '', str_replace('ё', 'е', mb_strtolower(preg_replace('/^(ИП|индивидуальный\s+предприниматель)\s+/ui', '', trim($s)))));
 
         return $n($a) === $n($b);
     }
