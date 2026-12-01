@@ -16,6 +16,10 @@
 
 	servers {
 		trusted_proxies static private_ranges
+		# Без HTTP/3 (01.12.2026). QUIC идёт по UDP 443, а его в России глушат на мобильных сетях, и многие VPN возят
+		# UDP плохо: пакеты QUIC не дробятся, при узком туннеле теряются. Браузер, запомнивший `alt-svc: h3` на 30 дней,
+		# висел на QUIC, пока не откатывался на TCP: у одних сайт не открывался без VPN, у других только без него.
+		protocols h1 h2
 	}
 
 	# Воркеров по умолчанию четыре (два на ядро), и четыре медленных ответа — PDF или каталог телефону по слабой сети —
@@ -34,8 +38,14 @@
 }
 
 (common) {
+	# Журнал запросов — в файл: в stderr его глотает Octane, и до 01.12.2026 не было видно, кто приходит и у кого рвётся.
+	# В строке есть адрес, протокол, версия TLS, код, время и размер ответа. Cookie и Authorization Caddy вырезает сам.
 	log {
-		output stderr
+		output file /app/storage/logs/access.log {
+			roll_size 50MiB
+			roll_keep 7
+			roll_keep_for 168h
+		}
 		# Токен Mercure приезжает в строке запроса — в журнал не пускаем.
 		format filter {
 			request>uri query {
@@ -48,6 +58,8 @@
 
 	header {
 		-Server
+		# Стирает у браузеров запомненный HTTP/3 (см. `protocols` выше), чтобы они не ждали QUIC до конца срока.
+		Alt-Svc clear
 		X-Content-Type-Options nosniff
 		# Во фрейме — только у себя и у своих поддоменов: шторка сделки XCAR Chat (20.11.2026) грузит страницу CRM и сайта
 		# с chat.xcar.ru. Прежний `X-Frame-Options SAMEORIGIN` пускал только тот же хост.

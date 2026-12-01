@@ -49,7 +49,8 @@ services:
     ports:
       - "80:80"
       - "443:443"
-      - "443:443/udp"
+      # UDP 443 (HTTP/3) не публикуем с 01.12.2026, см. `protocols` в Caddyfile. В ufw порт открыт: закрытый отвечает
+      # ICMP, и браузер с запомненным h3 сразу уходит на TCP, а не ждёт.
     environment:
       <<: *app-env
       ACME_EMAIL: ${ACME_EMAIL:-proverka@xcar.ru}
@@ -58,6 +59,10 @@ services:
       REDIRECT_TO: ${REDIRECT_TO:-localhost}
       REDIRECT_SCHEME: ${REDIRECT_SCHEME:-https}
       CADDY_GLOBAL_EXTRA: ${CADDY_GLOBAL_EXTRA:-}
+    # У контейнера свой сетевой стек, хостовый sysctl на него не действует. Проба MTU включается, когда ответ
+    # теряется целиком (узкий VPN-туннель, ICMP режут по пути): ядро уменьшает сегменты само, а не шлёт их до таймаута.
+    sysctls:
+      net.ipv4.tcp_mtu_probing: 1
     volumes:
       - ${XCAR_DATA:-/srv/xcar/data}/storage:/app/storage
       - ${XCAR_DATA:-/srv/xcar/data}/media:/app/storage/app/media

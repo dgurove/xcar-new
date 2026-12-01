@@ -48,6 +48,22 @@ ufw allow 22/tcp >/dev/null
 ufw allow 80/tcp >/dev/null
 ufw allow 443/tcp >/dev/null
 ufw allow 443/udp >/dev/null
+# Входящим соединениям к сайту — сегменты не больше 1360 байт (01.12.2026). У людей с VPN туннель уже 1500, а
+# ICMP «нужна фрагментация» по пути часто режут: большие ответы терялись, страница висела. Правило в before.rules
+# (после reset, он их переписывает), стоимость — несколько процентов лишних пакетов на крупных ответах.
+if ! grep -q 'XCAR-MSS' /etc/ufw/before.rules; then
+    cat > /tmp/xcar-mss.rules <<'RULES'
+# XCAR-MSS: прижатие MSS для 80/443, см. deploy/server-setup.sh
+*mangle
+:PREROUTING ACCEPT [0:0]
+-A PREROUTING -i eth0 -p tcp -m multiport --dports 80,443 --tcp-flags SYN,RST SYN -m tcpmss --mss 1361:1536 -j TCPMSS --set-mss 1360
+COMMIT
+
+RULES
+    cat /tmp/xcar-mss.rules /etc/ufw/before.rules > /tmp/before.rules.new && mv /tmp/before.rules.new /etc/ufw/before.rules
+    chmod 640 /etc/ufw/before.rules
+    rm -f /tmp/xcar-mss.rules
+fi
 ufw --force enable >/dev/null
 
 if ! command -v docker >/dev/null; then
