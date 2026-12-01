@@ -38,7 +38,7 @@ final class PickSigningTime
         }
 
         return DB::transaction(function () use ($deal, $by, $time, $exit, $staff) {
-            $deal->update(['signing_at' => $time]);
+            $deal->update(['signing_at' => $time, 'signing_declined' => null]);
             if ($staff) {
                 Requirement::closeOpen($deal, $exit->stage_id, ['exit' => $exit->label, 'closed_by' => 'staff', 'by' => $by->id]);
                 ($this->take)($deal->offer, $exit, Actor::Manager, $by, ['for' => 'manager']);

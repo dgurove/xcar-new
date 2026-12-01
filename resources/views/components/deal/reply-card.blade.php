@@ -39,7 +39,28 @@
             <button type="button" class="mt-1 text-sm text-ink-muted" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $letters }}">ещё {{ $more }} {{ \App\Support\Plural::of($more, ['письмо', 'письма', 'писем']) }} ›</button>
         @endif
         {{-- Кнопки — рядом, длинная не влезла — каждая своей строкой (`.step-acts`, как кнопки шага). --}}
+        @php
+            // Ответ на запись на подписание (01.12.2026): «записали» — «Запись подтверждена…», другое время — «Поставщик предложил другое
+            // время…» той же шторкой, что у шага, с тем, что разобрал `SigningReply` (разобралось целиком — шаг прошёл сам).
+            $signStage = $kind === ReplyKind::Booking ? $deal->offer->position()?->stage?->loadMissing('exits') : null;
+            $signing = $signStage && \App\Offers\Signing::confirmable($signStage);
+            $signReply = $signing ? \App\Offers\SigningReply::of($deal) : null;
+            $signExits = $signing ? $signStage->loadedExits() : collect();
+            $slotsExit = $signExits->first(fn ($e) => \App\Offers\Signing::slotsExit($e));
+            $confirmExit = $signExits->first(fn ($e) => \App\Offers\Signing::confirmExit($e));
+        @endphp
         <div class="step-acts mt-3">
+            @if ($slotsExit && $confirmExit)
+                @php $booked = $signReply?->kind === 'booked'; @endphp
+                <div data-controller="sheet" @class(['step-main' => ! $booked])>
+                    <button type="button" @class(['btn btn-s', 'btn-accent' => ! $booked, 'btn-quiet' => $booked]) data-action="sheet#open" aria-controls="reply-slots-{{ $deal->id }}">Поставщик предложил другое время…</button>
+                    <x-deal.signing-slots-sheet :id="'reply-slots-'.$deal->id" :deal="$deal" :exit="$slotsExit" :reply="$signReply"/>
+                </div>
+                <div data-controller="sheet" @class(['step-main order-first' => $booked])>
+                    <button type="button" @class(['btn btn-s', 'btn-accent' => $booked, 'btn-quiet' => ! $booked]) data-action="sheet#open" aria-controls="reply-confirm-{{ $deal->id }}">Запись подтверждена…</button>
+                    <x-deal.signing-confirm-sheet :id="'reply-confirm-'.$deal->id" :deal="$deal" :exit="$confirmExit" :reply="$signReply"/>
+                </div>
+            @else
             @switch($action)
                 @case('declined')
                     <button type="button" class="btn btn-s btn-accent step-main" data-controller="emit" data-action="emit#send" data-emit-event-param="declined:open">Поставщик отказал…</button>
@@ -61,6 +82,7 @@
                     <form method="post" action="{{ $done }}?read=1" class="step-main">@csrf<button class="btn btn-s btn-accent">Прочитано</button></form>
                     <button type="button" class="btn btn-s btn-quiet" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $disclose }}">Показать менеджеру…</button>
             @endswitch
+            @endif
         </div>
     </div>
 @endif

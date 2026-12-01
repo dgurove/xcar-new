@@ -18,7 +18,7 @@ final class OfferSigningSlots
     public function __construct(private TakeExit $take) {}
 
     /** @param  list<string>  $slots */
-    public function __invoke(Deal $deal, Outcome $exit, User $by, array $slots, ?string $address): Deal
+    public function __invoke(Deal $deal, Outcome $exit, User $by, array $slots, ?string $address, ?string $note = null): Deal
     {
         abort_unless(Signing::slotsExit($exit) && $deal->isActive() && $deal->offer?->position()?->stage_id === $exit->stage_id, 404);
         $times = collect($slots)->map(fn ($s) => trim((string) $s))->filter()->map(function (string $s) {
@@ -36,15 +36,17 @@ final class OfferSigningSlots
             throw ValidationException::withMessages(['slots' => ucfirst($why)]);
         }
 
-        return DB::transaction(function () use ($deal, $exit, $by, $times, $address) {
+        return DB::transaction(function () use ($deal, $exit, $by, $times, $address, $note) {
             $deal->update([
                 'signing_slots' => $times->map(fn (Carbon $c) => $c->format('Y-m-d H:i'))->all(),
                 'signing_address' => trim((string) $address) ?: null,
                 'signing_at' => null,
                 // Просили своё — поставщик предложил другое: выбирает менеджер, названное заранее больше не в силе.
                 'signing_wish' => null,
+                // Новое время поставщика — прежний отказ покупателя больше не в силе.
+                'signing_declined' => null,
             ]);
-            ($this->take)($deal->offer, $exit, Actor::Staff, $by);
+            ($this->take)($deal->offer, $exit, Actor::Staff, $by, $note ? ['label' => $exit->label.' — '.$note] : []);
 
             return $deal->refresh();
         });

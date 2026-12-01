@@ -59,7 +59,12 @@ final class ExitWhat
         }
         // Названо заранее: «чт 12.11 в 12:00 или 14:00» — и прошедшие, запись о прошлом.
         $line = Signing::wishLine($deal, past: true);
+        if ($line) {
+            return ['Может подписать: '.$line];
+        }
+        // Время поставщика не подошло (`DeclineSigningSlots`, 01.12.2026).
+        $declined = Signing::declinedWords($deal);
 
-        return $line ? ['Может подписать: '.$line] : [];
+        return $declined !== '' ? ['Не подходит: '.$declined] : [];
     }
 }

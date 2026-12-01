@@ -126,6 +126,22 @@ final class Signing
         return $slots->isNotEmpty() ? $slots : null;
     }
 
+    /**
+     * Время поставщика, что покупателю не подошло (`deals.signing_declined`, `DeclineSigningSlots`, 01.12.2026): письмо «предложите
+     * другое время» и строка шага. @return Collection<int, Carbon>
+     */
+    public static function declined(Deal $deal): Collection
+    {
+        return collect($deal->signing_declined ?? [])->map(fn ($s) => Carbon::parse($s, 'Europe/Moscow'))->sort()->values();
+    }
+
+    /** «03.12 в 14:00», несколько — «03.12 в 14:00 и 15:30». */
+    public static function declinedWords(Deal $deal): string
+    {
+        return self::declined($deal)->groupBy(fn (Carbon $c) => $c->format('d.m'))
+            ->map(fn ($day, $d) => $d.' в '.$day->map(fn (Carbon $c) => $c->format('G:i'))->implode(' и '))->implode(', ');
+    }
+
     /** Ключ слота в форме и в `signing_wish.slots`: «2026-11-12 9:00». */
     public static function slotKey(Carbon $at): string
     {

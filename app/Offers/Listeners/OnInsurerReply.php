@@ -91,8 +91,40 @@ final class OnInsurerReply
         $e->live && $this->requisitesAsked($deal, $message);
         // «ДКП подготовлен» — «Договор готов» сам (01.12.2026, владелец: «зачем показывать это письмо, если менеджер уже выбрал время»).
         $e->live && $this->contractReady($deal->fresh(['offer.vendor']), $message);
+        // «На 12:00 занято, можем на 13:00» — «Поставщик предложил другое время» сам, менеджера спрашивают (01.12.2026).
+        $e->live && $this->signingSlots($deal->fresh(['offer.vendor']), $message);
         // Поставщик по комиссии дал контакт, у кого забирать, — менеджеру сам, только контакт (30.11.2026, `ShowContactFromLetter`).
         $e->live && app(ShowContactFromLetter::class)($deal->fresh(['offer.vendor']), $message);
+    }
+
+    /**
+     * Ответ на запись «на 12:00 занято, можем на 13:00» или «есть на 13.11 11, 12» (`SigningReply` `slots`, 01.12.2026, владелец:
+     * «надо спросить менеджера, смогут ли в 14:00») — «Запись на подписание» проходит «Поставщик предложил другое время» сама,
+     * от системы, с этим временем и прежним адресом филиала (`OfferSigningSlots`); менеджера спрашивают на «Времени подписания»
+     * (плитки, «Не подходит», своё время). Разбор письма снимается. Время не разобралось — письмо остаётся на разборе.
+     */
+    public function signingSlots(Deal $deal, Message $message): bool
+    {
+        if (! $deal->isActive() || ! ($reply = \App\Offers\SigningReply::of($deal)) || $reply->kind !== 'slots' || $reply->message->id !== $message->id) {
+            return false;
+        }
+        $offer = $deal->offer->unsetRelation('positions');
+        $exit = $offer->position(Track::Sale)?->stage?->loadedExits()->first(fn (Outcome $x) => \App\Offers\Signing::slotsExit($x));
+        if (! $exit) {
+            return false;
+        }
+        try {
+            app(ReadSettled::class)->byLetter($message, fn () => app(\App\Offers\Actions\OfferSigningSlots::class)($deal, $exit, Robot::user(),
+                array_map(fn ($c) => $c->format('Y-m-d H:i'), $reply->slots), $deal->signing_address, 'по письму поставщика '.($message->date_at ?? now())->format('d.m')));
+            ReplyReview::settle($deal, $message);
+            Disclose::publish($deal);
+
+            return true;
+        } catch (\Throwable $err) {
+            \Illuminate\Support\Facades\Log::warning('Другое время по письму не прошло шаг', ['deal' => $deal->id, 'error' => $err->getMessage()]);
+
+            return false;
+        }
     }
 
     /**

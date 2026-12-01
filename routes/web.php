@@ -254,6 +254,8 @@ Route::middleware(['auth', 'wall'])->group(function () {
             Route::post('/deals/{deal}/extra-want', [DealController::class, 'extraWant']);
             Route::post('/deals/{deal}/signing', [DealController::class, 'signing']);
             Route::post('/deals/{deal}/signing-wish', [DealController::class, 'signingWish']);
+            // Время поставщика покупателю не подходит (01.12.2026, `DeclineSigningSlots`).
+            Route::post('/deals/{deal}/signing-decline', [DealController::class, 'signingDecline']);
             // Город подписания (25.11.2026, `SetSigningCity`) и поиск города в его шторке.
             Route::post('/deals/{deal}/signing-city', [DealController::class, 'signingCity']);
             Route::get('/deals/{deal}/signing-city/places', [DealController::class, 'signingPlaces']);

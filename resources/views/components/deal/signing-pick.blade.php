@@ -1,6 +1,7 @@
 {{-- Поставщик предложил своё время (`Offers\Signing`, «Поставщик предложил другое время»): его варианты плитками — нажатие
      спрашивает «Записать на …?» и отвечает шаг (`PickSigningTime`); «Другое время…» — день и время плитками (`other` —
-     адрес `SaveSigningWish`, на шаге выбора это тот же ответ). `action` — адрес POST плитки (сайт или CRM). --}}
+     адрес `SaveSigningWish`, на шаге выбора это тот же ответ). `action` — адрес POST плитки (сайт или CRM). «Ни одно не
+     подходит» (01.12.2026, `DeclineSigningSlots`) — рядом `…/signing-decline`: письмо поставщику «предложите другое время» уйдёт само. --}}
 @props(['deal', 'action', 'other', 'back' => null])
 @php $slots = \App\Offers\Signing::slots($deal); @endphp
 <div {{ $attributes }}>
@@ -19,6 +20,11 @@
                 </form>
             @endforeach
         </div>
+        <form method="post" action="{{ preg_replace('#/signing$#', '/signing-decline', $action) }}" class="mt-3"
+            {{ \App\Offers\Warnings::html('Поставщику напишем, что время не подходит, и попросим предложить другое.', 'Да, не подходит') }}>
+            @csrf @if ($back)<input type="hidden" name="back" value="{{ $back }}">@endif
+            <button type="submit" class="btn btn-quiet btn-s btn-block">Ни одно не подходит</button>
+        </form>
     @endif
     {{-- Своё время — сетка на месте, не шторкой: шторка перехватывает жесты ряда часов. --}}
     <details class="signing-edit mt-3">

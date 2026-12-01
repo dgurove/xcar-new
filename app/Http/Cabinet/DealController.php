@@ -447,6 +447,14 @@ class DealController
         return $this->back($request, $deal)->with('toast', 'Покупатель может '.Signing::wishLine($deal));
     }
 
+    /** Время, что предложил поставщик, не подходит (01.12.2026, `DeclineSigningSlots`): «Ни одно не подходит» на шаге и в чате. */
+    public function signingDecline(Request $request, Deal $deal, \App\Offers\Actions\DeclineSigningSlots $decline)
+    {
+        $decline($deal, $request->user());
+
+        return $this->back($request, $deal)->with('toast', 'Попросим поставщика предложить другое время');
+    }
+
     /** Город подписания (25.11.2026, `SetSigningCity`): чипом или поиском в шторке «Другой город…». */
     public function signingCity(Request $request, Deal $deal, \App\Offers\Actions\SetSigningCity $set)
     {

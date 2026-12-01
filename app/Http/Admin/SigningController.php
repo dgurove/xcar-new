@@ -56,6 +56,15 @@ final class SigningController
         return back(fallback: '/work/deals/'.$deal->id)->with('toast', 'Покупатель может '.Signing::wishLine($deal));
     }
 
+    /** «Ни одно не подходит» за менеджера (01.12.2026, `DeclineSigningSlots`). */
+    public function decline(Request $request, Deal $deal, \App\Offers\Actions\DeclineSigningSlots $decline)
+    {
+        abort_unless($request->user()->canEditDeals(), 403);
+        $decline($deal, $request->user(), staff: true);
+
+        return back(fallback: '/work/deals/'.$deal->id)->with('toast', 'Попросим поставщика предложить другое время');
+    }
+
     /** Город подписания за менеджера (25.11.2026, `SetSigningCity`). */
     public function city(Request $request, Deal $deal, \App\Offers\Actions\SetSigningCity $set)
     {

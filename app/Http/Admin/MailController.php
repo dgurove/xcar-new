@@ -1690,6 +1690,8 @@ class MailController
             // Фраза в письмо с документом об оплате, только когда город указан: « Подписание договора планируется в г. Белгород».
             'signing_note' => $c ? ' Подписание договора планируется в г. '.$c.'.' : '',
             'signing_address' => $offer->deal?->signing_address ?? '',
+            // Время поставщика, что покупателю не подошло (01.12.2026, `DeclineSigningSlots`): «03.12 в 14:00».
+            'signing_declined' => $offer->deal ? Signing::declinedWords($offer->deal) : '',
             // Время записи словами для письма поставщику (11.11.2026): «в четверг 12.11 в 15:00».
             // Выбрано одно время — им, иначе дни и время, что назвал менеджер: «в четверг 12.11 или в пятницу 13.11, в 11:00 или 15:00».
             'signing_when' => $offer->deal ? ($offer->deal->signing_at ? Signing::words($offer->deal->signing_at) : Signing::wishWords($offer->deal)) : '',

@@ -62,6 +62,22 @@
                 <x-deal.remind :deal="$deal" :ask="$ask->requirement" :back="$back"/>
             </div>
         @endif
+    @elseif ($variant === 'keys' && \App\Support\Surface::current() !== \App\Support\Surface::Chat && \App\Offers\Signing::picks($ask->requirement?->stage?->loadMissing('exits'))
+        && ($signingSlots = \App\Offers\Signing::slots($deal))->isNotEmpty())
+        {{-- Поставщик предложил другое время (01.12.2026, владелец: «спросить менеджера, смогут ли в 14:00»): ответ прямо в чате —
+             «Подходит …» (`PickSigningTime`), «Не подходит» (`DeclineSigningSlots`), своё — на шаге. Письмо поставщику уйдёт само. --}}
+        @foreach ($signingSlots as $slot)
+            @php $when = \App\Offers\Signing::short($slot->copy()->timezone('Europe/Moscow')); @endphp
+            <form method="post" action="/deals/{{ $deal->id }}/signing" {{ \App\Offers\Warnings::html('Запишем покупателя на '.$when.'.', 'Да, подходит') }}>
+                @csrf<input type="hidden" name="at" value="{{ $slot->copy()->timezone('Europe/Moscow')->format('Y-m-d H:i') }}">@if ($back)<input type="hidden" name="back" value="{{ $back }}">@endif
+                <button type="submit" class="btn btn-accent btn-block">Подходит {{ $when }}</button>
+            </form>
+        @endforeach
+        <form method="post" action="/deals/{{ $deal->id }}/signing-decline" {{ \App\Offers\Warnings::html('Поставщику напишем, что время не подходит, и попросим предложить другое.', 'Да, не подходит') }}>
+            @csrf @if ($back)<input type="hidden" name="back" value="{{ $back }}">@endif
+            <button type="submit" class="btn btn-quiet btn-block">Не подходит</button>
+        </form>
+        <a href="{{ $ask->href() }}" class="btn btn-quiet btn-block">Другое время…</a>
     @elseif (\App\Support\Surface::current() === \App\Support\Surface::Chat)
         {{-- В XCAR Chat шаг сделки — шторкой поверх чата (`x-ui.deal-sheet`). --}}
         <a href="{{ \App\Chats\Chat::carHref($deal->offer, auth()->user(), $ask->href()) }}" @class(['btn btn-accent', 'btn-s' => in_array($size, ['s', 'sm'], true), 'btn-block' => $variant !== 'row']) {!! \App\Chats\Chat::sheetAttrs($deal->offer) !!}>{{ $ask->link }}</a>
