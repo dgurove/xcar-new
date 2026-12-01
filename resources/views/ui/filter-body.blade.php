@@ -45,7 +45,7 @@
         </button>
     </div>
     <div class="filter-pane" data-filter-target="pane" data-pane="saved" hidden>
-        <button type="button" class="filter-back" data-action="filter#pop"><x-ui.icon name="chevron-left" class="size-5"/>Сохранённые фильтры</button>
+        <div class="filter-pane-head"><button type="button" class="filter-back" data-action="filter#pop"><x-ui.icon name="chevron-left" class="size-5"/>Сохранённые фильтры</button></div>
         @if ($saved->isNotEmpty())
             <div class="list mb-4">
                 @foreach ($saved as $sf)
@@ -153,7 +153,13 @@
             $byKey = collect($chip->options)->keyBy('key');
         @endphp
         <div class="filter-pane" data-filter-target="pane" data-pane="{{ $key }}">
-            <button type="button" class="filter-back" data-action="filter#pop"><x-ui.icon name="chevron-left" class="size-5"/>{{ $f->title }}</button>
+            {{-- «‹ Вендор» и «Исключить все» — одной строкой (01.12.2026, владелец: экран параметра «очень странно выглядит» — между
+                 заголовком, кнопкой и списком зияли пустоты). --}}
+            @php $many = ! $f->dates && ! $f->single && count($chip->options) > 1; @endphp
+            <div class="filter-pane-head">
+                <button type="button" class="filter-back" data-action="filter#pop"><x-ui.icon name="chevron-left" class="size-5"/>{{ $f->title }}</button>
+                @if ($many)<button type="button" class="facet-all" data-action="filter#all" data-filter-key-param="{{ $key }}">{{ $on ? 'Выбрать все' : 'Исключить все' }}</button>@endif
+            </div>
             @if ($f->dates)
                 <div class="list mb-3">
                     @foreach ($chip->options as $o)
@@ -170,12 +176,9 @@
                 </div>
                 <button type="button" class="facet-all" data-action="filter#clear" data-filter-key-param="{{ $key }}">Любой</button>
             @else
-                @if (! $f->single && count($chip->options) > 1)
+                @if ($many && count($chip->options) > 8)
                     <div class="facet-tools">
-                        @if (count($chip->options) > 8)
-                            <input type="search" class="field-input field-s min-w-0 flex-1" placeholder="Найти" autocomplete="off" enterkeyhint="search" form="filter-none" data-action="input->filter#find keydown.enter->filter#stop">
-                        @endif
-                        <button type="button" class="facet-all" data-action="filter#all" data-filter-key-param="{{ $key }}">{{ $on ? 'Выбрать все' : 'Исключить все' }}</button>
+                        <input type="search" class="field-input field-s min-w-0 flex-1" placeholder="Найти" autocomplete="off" enterkeyhint="search" form="filter-none" data-action="input->filter#find keydown.enter->filter#stop">
                     </div>
                 @endif
                 @foreach ($groups as $label => $keys)

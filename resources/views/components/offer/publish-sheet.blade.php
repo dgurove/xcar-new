@@ -21,7 +21,7 @@
     {{-- Какую машину и за сколько выставляем — крупно сверху (09.11.2026: Evolute 2611093788 выставили, думая, что это другая
          машина: окошко сменило карточку, а шторка говорила только «Выставить в продажу»). --}}
     @if ($offer)
-        <div class="mb-4 rounded-(--radius-m) bg-surface-2 px-3 py-2.5">
+        <div class="mb-4">
             <div class="font-medium">{{ $offer->titleWithYear() }}</div>
             <div class="text-sm text-ink-muted">@if ($offer->claim_ref)<span class="nums">{{ $offer->claim_ref }}</span>, @endif цена продажи <span class="nums text-ink">{{ $offer->asking_price ? \App\Support\Money::rub($offer->asking_price) : 'не вписана' }}</span></div>
         </div>

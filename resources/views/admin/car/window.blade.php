@@ -90,7 +90,7 @@
             @if ($intake)@include('admin.offers.intake-block', ['showForm' => $form])@endif
             @if ($nowKind)@include('admin.offers.now-block')@endif
             @if ($correct && ($offer->openEstimates->isNotEmpty() || $offer->declinedEstimates->isNotEmpty()))
-                <div class="flex w-full flex-col rounded-(--radius-l) bg-surface-2 p-3">@include('admin.offers.estimates', ['correction' => true])</div>
+                <div class="flex w-full flex-col">@include('admin.offers.estimates', ['correction' => true])</div>
             @endif
             @if ($errors->has('state'))<x-ui.flash tone="danger" class="w-full">{{ $errors->first('state') }}</x-ui.flash>@endif
         </x-slot:actions>

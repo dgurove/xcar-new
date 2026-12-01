@@ -101,6 +101,15 @@
         $row['sub'] = trim(($row['sub'] ?? '').(($row['sub'] ?? '') !== '' ? ', ' : '').'напомним '.e(\App\Workflow\Actions\RemindAsks::when($remindAt)));
     }
     // Шаг сам говорит, чего ждёт (подписанный договор — `x-route.path`): свой подзаголовок, значок и время, строки — слотом `rows`.
+    // Ждём от поставщика — одной строкой «Ждём договор от [логотип] АльфаСтрахование» (01.12.2026, владелец выбрал вариант А: строка
+    // поставщика крупным значком под подзаголовком «очень странно выглядела»); письмо — нажатием имени.
+    if ($what && $head === null && ($row['vendor'] ?? null) && empty($row['sub'])) {
+        $who = trim(\Illuminate\Support\Facades\Blade::render('<x-vendor.logo :vendor="$v" class="step-check-logo"/>', ['v' => $row['vendor']])).e($row['name']);
+        $who = $open ? '<button type="button" class="step-check-who" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="'.e($open).'">'.$who.'</button>'
+            : '<span class="step-check-who">'.$who.'</span>';
+        $head = new \Illuminate\Support\HtmlString(e($title).' от '.$who);
+        $row = null;
+    }
     $title = $head ?? $title;
     $mk = $mark ?? $mk;
     $sub = $state ?? $sub;

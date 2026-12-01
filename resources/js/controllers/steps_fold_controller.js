@@ -6,11 +6,11 @@ import { onMorphAttribute } from '../lib/morph-guard';
 // логистике»). Карточка с путём (`x-ui.card fold`): у шагов `.steps` дальше соседей текущего — `data-far` (CSS их прячет, пока карточка
 // не `is-open`), у последнего видимого перед скрытыми — `data-end` (линия вниз не тянется); ничего не идёт — видны три последних.
 // Без карточки (логистика, парковка) — обёртка `x-ui.steps-fold` с заголовком «Ход вывоза ›», «Ход дела ›».
-// «6 из 9» — где сейчас. Живой морф раскрытое не сворачивает, а разметку шагов он приносит заново — после морфа считаем снова.
+// «6 из 9» — где сейчас, у заголовка. Живой морф раскрытое не сворачивает, а разметку шагов он приносит заново — после морфа считаем снова.
 const NOW = '.step--current, .step--ask, .step--open';
 
 export default class extends Controller {
-    static targets = ['button', 'count'];
+    static targets = ['button', 'count', 'menu'];
 
     connect() {
         this.mark = this.mark.bind(this);
@@ -51,6 +51,17 @@ export default class extends Controller {
         const now = steps.findIndex((s) => s.matches(NOW));
         this.element.classList.toggle('steps-fold--whole', hidden === 0);
         if (this.hasCountTarget) this.countTarget.textContent = now >= 0 && hidden ? `${now + 1} из ${steps.length}` : '';
+        this.lift(now >= 0 ? steps[now] : null);
+    }
+
+    // «⋯» текущего шага — в шапку карточки, в правый угол (01.12.2026, владелец: вместо «4 из 7», а счёт — к заголовку). Разметка
+    // шага приходит с сервера с «⋯» внутри; после морфа шапка снова пустая — переносим ещё раз.
+    lift(step) {
+        if (!this.hasMenuTarget) return;
+        const pill = step?.querySelector(':scope .step-head .more-pill');
+        const menu = pill?.parentElement;
+        if (menu && menu.parentElement !== this.menuTarget) this.menuTarget.replaceChildren(menu);
+        else if (!menu && !this.menuTarget.contains(document.activeElement)) this.menuTarget.replaceChildren();
     }
 
     toggle() {

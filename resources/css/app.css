@@ -1797,7 +1797,8 @@ html.kb-open { --home-gap: 0px; }
   .filter-range > :not(input):not(svg) { flex: none; white-space: nowrap; }
   .filter-range .filter-num { flex: 0 1 5.75rem; width: 5.75rem; min-width: 4.5rem; min-height: 0; height: 2rem; padding-inline: .375rem; text-align: right; letter-spacing: -.02em; border-radius: var(--radius-s); }
   .filter-range > .text-ink-dim { margin-inline: -.125rem; font-size: var(--text-sm); }
-  .filter-back { @apply -ml-1 mb-3 flex items-center gap-1 py-1 text-base font-medium; }
+  .filter-back { @apply -ml-1 flex items-center gap-1 py-1 text-base font-medium; }
+  .filter-pane-head { @apply mb-2 flex items-center justify-between gap-3; }
   /* Значок строки (`Facet::icon`) — серым, без подложки (правило «блоки цветом не заливаются»). */
   .filter-ico { @apply shrink-0 text-ink-muted; width: 18px; height: 18px; }
   /* Поле названия под списком действий экрана «Сохранённые фильтры» («Сохранить текущий…», «Переименовать…»). */
@@ -3421,9 +3422,13 @@ html.kb-open { --home-gap: 0px; }
   .steps-fold.is-open .steps-fold-chev { rotate: 90deg; }
   .steps-fold--whole .steps-fold-chev { display: none; }
   .steps-fold--whole .steps-fold-toggle { cursor: default; }
-  .steps-fold-count { margin-left: auto; font-size: var(--text-sm); color: var(--color-ink-dim); }
+  .steps-fold-count { margin-left: .375rem; font-weight: 400; color: var(--color-ink-dim); }
+  .steps-fold-count:empty { display: none; }
+  .steps-fold-menu { display: flex; margin-left: auto; }
+  .steps-fold-menu:empty { display: none; }
+  /* «⋯» шага, перенесённая в шапку, — вровень со строкой заголовка. */
+  .steps-fold-menu .more-pill { margin: -.25rem 0; }
   .steps-fold-head { display: flex; align-items: center; gap: .75rem; margin-bottom: .75rem; }
-  .steps-fold-head > .steps-fold-count { padding-right: .25rem; }
   .steps-fold:not(.is-open) .steps > .step[data-far] { display: none; }
   .steps-fold:not(.is-open) .steps > .step[data-end]::before { display: none; }
   .steps-fold:not(.is-open) .steps > .step[data-end] > .step-body { padding-bottom: 0; }
@@ -3471,6 +3476,10 @@ html.kb-open { --home-gap: 0px; }
   .step-check { min-width: 0; }
   .step-check-head { display: flex; align-items: center; gap: .375rem; min-height: 1.125rem; font-size: var(--text-sm); line-height: 1.125rem; color: var(--color-ink-muted); }
   .step-check-label { min-width: 0; overflow-wrap: anywhere; }
+  /* Поставщик в подзаголовке «Ждём договор от [логотип] АльфаСтрахование» — маленький логотип в строку, имя — кнопкой письма. */
+  .step-check-who { display: inline; color: inherit; font: inherit; }
+  button.step-check-who:hover { color: var(--color-ink); }
+  .step-check-logo { display: inline-grid !important; width: 1rem !important; height: 1rem !important; margin: 0 .25rem 0 .125rem; vertical-align: -3px; border-radius: 4px; font-size: 9px; }
   .step-check-mark { flex: none; display: grid; place-items: center; width: .875rem; height: .875rem; border-radius: 999px; font-size: .625rem; font-weight: 700; line-height: 1; box-shadow: inset 0 0 0 1.5px var(--color-ink-dim); color: var(--color-ink-muted); }
   .step-check--ok .step-check-mark { background: var(--color-accent); box-shadow: none; color: #fff; }
   .step-check--check .step-check-mark { box-shadow: inset 0 0 0 1.5px var(--color-accent); color: var(--color-accent-text); }
@@ -4569,6 +4578,10 @@ html.kb-open { --home-gap: 0px; }
   .signing-edit > summary { list-style: none; cursor: pointer; }
   .signing-edit > summary::-webkit-details-marker { display: none; }
   .signing-edit[open] .signing-edit-open { display: none; }
+  /* «День подписания — не назван — Указать» строкой между линиями (01.12.2026, вариант А). */
+  .signing-day-row { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; border-block: 1px solid color-mix(in oklab, var(--color-line) 70%, transparent); font-size: var(--text-base); white-space: nowrap; }
+  .signing-day-act { font-weight: 500; color: var(--color-accent-text); }
+  .signing-day[open] > .signing-day-row { border-bottom-color: transparent; }
   .signing-edit:not([open]) .signing-edit-close { display: none; }
   .slot-pick-time .slot-time { @apply text-base; }
   .appt { @apply rounded-(--radius-m) bg-surface-2 p-4; }
@@ -4781,6 +4794,25 @@ html.kb-open { --home-gap: 0px; }
 .sheet.sheet-export:popover-open { width: 26rem; }
 /* Шторка строки подтверждения поповером на ПК — шире: имя, цена и ряд «Написать | Отдать…» (19.11.2026). */
 .sheet.sheet-actions.bid-sheet:popover-open { width: 21rem; }
+
+/* Окна без серых плашек (01.12.2026, владелец про окно письма без подложки: «офигенно же, так гораздо лучше, поищи, где ещё»):
+   списки `.list`, поля `.fields`, одиночная строка и выбор «Кому показывать» в шторке и в окне сбоку — прямо на окне, по краю
+   заголовка, строки через линию на всю ширину. Вне слоёв — как поповер выше: перебивает его плотные отступы и утилиты разметки.
+   Серыми остаются сами элементы — поле поиска и ввода, теги, чат; шторка сделки (`.sheet-deal`) — обратная раскладка, белые
+   карточки на сером, её не трогаем. */
+.sheet:not(.sheet-deal) .list, .detail-card .list, .sheet:not(.sheet-deal) .fields, .detail-card .fields { background: none; border-radius: 0; }
+.sheet:not(.sheet-deal) .list, .detail-card .list { overflow: visible; }
+/* Строка — текстом по краю заголовка, а подсветка наведения и выбранной — чуть шире, за край (иначе упиралась в текст). */
+.sheet:not(.sheet-deal) .list .row, .detail-card .list .row { margin-inline: -.5rem; padding-inline: .5rem; border-radius: var(--radius-m); }
+.sheet:not(.sheet-deal) .list > * + *::after, .detail-card .list > * + *::after, .sheet:not(.sheet-deal) .list > * + .contents > .row:first-of-type::after, .detail-card .list > * + .contents > .row:first-of-type::after, .sheet:not(.sheet-deal) .list > * + .contents > .contents > .row:first-of-type::after, .detail-card .list > * + .contents > .contents > .row:first-of-type::after { left: 0; }
+.sheet:not(.sheet-deal) .list > * + .row::after, .detail-card .list > * + .row::after, .sheet:not(.sheet-deal) .list > * + .contents > .row:first-of-type::after, .detail-card .list > * + .contents > .row:first-of-type::after { left: .5rem; right: .5rem; }
+.sheet:not(.sheet-deal) .fields .field, .detail-card .fields .field { padding-inline: 0; }
+.sheet:not(.sheet-deal) .fields .field::after, .detail-card .fields .field::after { left: 0; }
+.sheet:not(.sheet-deal) .list-head, .detail-card .list-head { padding-inline: 0; }
+.sheet:not(.sheet-deal) .row:not(.list .row) { background: none; padding-inline: 0; }
+.sheet:not(.sheet-deal) .audience-pick { background: none; padding: 0; border-radius: 0; }
+.sheet:not(.sheet-deal) .audience-pick-head { margin: 0; padding: 0 0 .5rem; border-radius: 0; background: var(--color-surface); }
+.detail-card .now-card { background: none; padding: 0; border-radius: 0; }
 
 /* ------------------------------------------------------------- каркас */
 

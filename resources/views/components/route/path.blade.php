@@ -463,9 +463,10 @@
                         @if (\App\Offers\Signing::named($deal))
                             <x-deal.signing-when :deal="$deal" :action="'/work/deals/'.$deal->id.'/signing-wish'" class="mt-2"/>
                         @else
-                            <p class="mt-3 text-sm text-ink-muted">Менеджер ещё не назвал день подписания</p>
-                            <details class="signing-edit mt-2">
-                                <summary class="step-acts"><span class="btn btn-s btn-quiet"><span class="signing-edit-open">День за менеджера</span><span class="signing-edit-close">Свернуть</span></span></summary>
+                            {{-- Строкой «День подписания — не назван — Указать» (01.12.2026, владелец выбрал вариант А: фраза и серая кнопка во всю
+                                 ширину «очень странно выглядели»); «Указать» раскрывает дни за менеджера. --}}
+                            <details class="signing-edit signing-day mt-3">
+                                <summary class="signing-day-row"><span class="min-w-0 flex-1">День подписания</span><span class="signing-edit-open text-ink-muted">не назван</span><span class="signing-day-act"><span class="signing-edit-open">Указать</span><span class="signing-edit-close">Свернуть</span></span></summary>
                                 <x-deal.signing-slots :deal="$deal" :action="'/work/deals/'.$deal->id.'/signing-wish'" submit="Сохранить" class="mt-3"/>
                             </details>
                         @endif
