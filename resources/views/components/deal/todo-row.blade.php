@@ -37,7 +37,7 @@
         @switch($key)
         @case('title')
     <td class="{{ $col->classes() }}">
-        <x-cell.title :key="$deal->offer->number" :offer="$offer">@if ($garage)<span class="ms-1.5 whitespace-nowrap text-sm text-ink-muted">гараж</span>@endif</x-cell.title>
+        <x-cell.title :key="$deal->offer->number" :offer="$offer">@if ($garage)<span class="ms-1.5 whitespace-nowrap text-sm text-ink-muted">гараж</span>@endif{{ "" }}@if (\App\Offers\Debts\Freezes::frozenDeal($deal->id))<span class="ms-1.5 inline-flex text-ice-deep" title="Доступ менеджера заморожен"><x-ice.flake class="size-3.5"/></span>@endif</x-cell.title>
         @if ($table->has('owed'))
         {{-- Телефон: под названием — за что и срок цветом; сумма или кнопка — справа (ячейка «Должен»). --}}
         <span class="cell-sub sm:hidden">@if ($debt){{ $debt->what ?: 'долг' }}@if (empty($todo['issue']) && empty($todo['claim'])) <span class="inline-block whitespace-nowrap {{ $debt->dueTone() }}">{{ $debt->dueWord() }}</span>@else <span class="nums">{{ \App\Support\Money::rub($debt->owed) }}</span>@endif @endif</span>

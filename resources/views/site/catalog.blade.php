@@ -30,7 +30,7 @@
                     <x-slot:pillsExtra><a href="/offers/archive" class="pill">Архив</a></x-slot:pillsExtra>
                 @endif
                 <x-slot:extra>
-                    @if ($selecting && $offers->isNotEmpty() && ! \App\Support\ListView::isTable($view))<button type="button" class="btn btn-s btn-quiet shrink-0 rounded-full" data-action="selection#toggle" data-selection-target="toggle" aria-pressed="false"><x-ui.icon name="check-circle" class="size-4"/><span class="hidden sm:inline">Выбрать</span></button>@endif
+                    @if ($selecting && $offers->isNotEmpty() && ! \App\Support\ListView::isTable($view))<button type="button" class="btn btn-s btn-quiet shrink-0 rounded-full" @if (\App\Offers\Debts\Freezes::here()) data-ice-open @endif data-action="selection#toggle" data-selection-target="toggle" aria-pressed="false"><x-ui.icon name="check-circle" class="size-4"/><span class="hidden sm:inline">Выбрать</span></button>@endif
                     @unless ($none)<x-ui.view-switch :current="$view" :views="\App\Support\ListView::SHELVED"/>@endunless
                 </x-slot:extra>
             </x-ui.toolbar>

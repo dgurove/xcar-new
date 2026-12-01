@@ -35,6 +35,10 @@ final class AnswerCounter
         } elseif ($bid->user_id !== $manager->id) {
             throw ValidationException::withMessages(['counter' => 'Это не ваше подтверждение']);
         }
+        // «Согласен» открывает сделку — замороженному нельзя (01.12.2026, `Freezes`), «Отказаться» — можно.
+        if (! $staff && $agree) {
+            \App\Offers\Debts\Freezes::guard($manager, 'counter');
+        }
         $for = $staff ? ['for' => 'manager'] : [];
 
         $stuck = null;

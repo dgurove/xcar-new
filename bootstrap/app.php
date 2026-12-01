@@ -16,6 +16,7 @@ use App\Billing\Console\TickBilling;
 use App\Cars\Console\CollectValuesCommand;
 use App\Cars\Console\MergeCatalogCommand;
 use App\Http\Middleware\ActWindowBack;
+use App\Http\Middleware\DebtFreezeGate;
 use App\Http\Middleware\DemoReadOnly;
 use App\Http\Middleware\DetailBack;
 use App\Http\Middleware\DeviceGate;
@@ -234,7 +235,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(AuthenticatesRequests::class, ResolveSurface::class);
         // Связанный аккаунт (`UseLinkedAccount`) — до поверхности: стена и уход «в свой дом» смотрят на того, кто работает на хосте.
         $middleware->prependToPriorityList(ResolveSurface::class, UseLinkedAccount::class);
-        $middleware->web(append: [KeepFlashInBackground::class, NormalizeNumbers::class, UseLinkedAccount::class, ResolveSurface::class, SubscriberCookie::class, MarkInstalled::class, DetailBack::class, ActWindowBack::class, Impersonated::class, DeviceGate::class, TouchSeen::class, TrackNoticeOpen::class, ReadNoticesOnVisit::class, DemoReadOnly::class]);
+        $middleware->web(append: [KeepFlashInBackground::class, NormalizeNumbers::class, UseLinkedAccount::class, ResolveSurface::class, SubscriberCookie::class, MarkInstalled::class, DetailBack::class, ActWindowBack::class, Impersonated::class, DeviceGate::class, TouchSeen::class, TrackNoticeOpen::class, ReadNoticesOnVisit::class, DemoReadOnly::class, DebtFreezeGate::class]);
         $middleware->encryptCookies(except: [SubscriberCookie::NAME, 'theme', MarkInstalled::COOKIE, 'xcar-reset']);
         // Уведомления провайдеров: подписи у ЮKassa нет, статус перечитывается по API (`PayController::hook`).
         $middleware->validateCsrfTokens(except: ['hooks/*', 'mail/unsubscribe/*']);

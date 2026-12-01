@@ -34,6 +34,8 @@ final class ReviseBid
         if ($staff && ! $by->canManageCrm()) {
             throw ValidationException::withMessages(['amount' => 'Изменить можно только своё подтверждение']);
         }
+        // Замороженный своё подтверждение не меняет (01.12.2026, `Freezes`); админ в CRM — может.
+        $staff || \App\Offers\Debts\Freezes::guard($by);
         if (! in_array($kind, [BidKind::Buyer, BidKind::Garage], true)) {
             throw ValidationException::withMessages(['amount' => 'Так подтверждение не изменить']);
         }

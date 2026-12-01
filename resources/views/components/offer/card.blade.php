@@ -95,7 +95,8 @@
     </span>
     <div class="card-place">@if ($offer->saleCity())<x-ui.place class="truncate text-sm text-ink-dim">{{ $offer->saleCity()->title() }}</x-ui.place>@endif</div>
 
-    <div class="card-action">
+    {{-- Аккаунт заморожен (01.12.2026, `Freezes`): кнопки «Предложений» подо льдом, нажатие — окно; в галерее — как были. --}}
+    <div @class(['card-action', 'ice-zone' => ! $gallery && \App\Offers\Debts\Freezes::here()])>
         {{-- Глагол — лаймовой капсулой .btn-get, переход («Открыть») и сделанное — тихой; чат и показ — значками. --}}
         @if ($estimate)
             <a href="{{ $href }}" class="btn btn-get nums {{ $estimate->isGiven() ? 'btn-get-quiet' : '' }}">{{ $estimate->isGiven() ? 'Изменить' : ($estimate->isCorrection() ? 'Проверить цену' : 'Оценить') }}</a>

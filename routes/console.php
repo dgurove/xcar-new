@@ -136,4 +136,7 @@ Artisan::command('tabs:index', function () {
     $t = microtime(true);
     \App\Offers\TabIndex::rebuild(wait: 60);
     $this->info('Раскладка вкладок собрана за '.round(microtime(true) - $t, 2).' с');
+    // Подстраховка заморозок менеджеров (01.12.2026, `Offers\Debts`): погашенные — снять.
+    $lifted = rescue(fn () => app(\App\Offers\Debts\Actions\SettleFreezes::class)->sweep(), 0, report: true);
+    $lifted && $this->info('Заморозок снято: '.$lifted);
 })->purpose('Собрать раскладку вкладок (offer_tab_index)');

@@ -37,6 +37,8 @@ final class PlaceBid
         if (! $by->canBid()) {
             throw ValidationException::withMessages(['amount' => 'Подтверждать ценой здесь нельзя']);
         }
+        // Аккаунт заморожен за долги по сделкам (01.12.2026, `Offers\Debts\Freezes`): подтверждать нельзя нигде.
+        \App\Offers\Debts\Freezes::guard($by);
         // Круг видимости, без «своего подтверждения»: прежняя цена не даёт подтверждать заново вне круга.
         if (! Offer::whereKey($offer->id)->visibleTo($by)->exists() && ! $offer->isAskedOf($by)) {
             throw ValidationException::withMessages(['amount' => 'Это предложение вам не открыто']);

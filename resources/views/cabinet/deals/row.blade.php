@@ -34,7 +34,8 @@
     // Оранжевое — только просрочка того, кто смотрит: менеджеру — его ход, админу — любая (11.10.2026).
     $alarm = ! $paidUp && ($req?->due_at?->isPast() || ($position?->isOverdue() && ($staff || $position->waitsFor() === \App\Workflow\WaitsFor::Manager)));
 @endphp
-<a href="{{ $staff ? $deal->crmUrl() : ($garage ? $deal->href() : '/deals/'.$deal->id) }}" class="row" @if ($staff) data-turbo="false" @endif>
+@php $freeze ??= null; @endphp
+<a href="{{ $staff ? $deal->crmUrl() : ($garage ? $deal->href() : '/deals/'.$deal->id) }}" @class(['row', 'stripe' => $freeze]) @if ($freeze) style="--stripe: var(--color-danger)" @endif @if ($staff) data-turbo="false" @endif>
     <span class="row-photo max-sm:!h-[2.625rem] max-sm:!w-14"><x-offer.photo :media="$offer->mainPhoto()" :cat="$offer->category()->icon()" sizes="72px"/></span>
     <span class="min-w-0 flex-1">
         {{-- Телефон: сумма — справа в строке названия, что сейчас — под ним во всю ширину (16.11.2026: в строке статуса она
@@ -49,7 +50,10 @@
         @endif
         @if ($deal->declinedBySupplier())<span class="mt-1 block text-sm text-danger">Поставщик отказал в продаже</span>@endif
         @unless ($active)<span class="nums mt-1 block text-sm text-ink-muted sm:hidden">{{ \App\Support\Ago::html(($deal->closed_at ?? $deal->manager_done_at ?? $deal->updated_at), words: false) }}</span>@endunless
-        @if ($task)
+        @if ($freeze)
+            {{-- Из-за неё заморожен аккаунт (01.12.2026): что сделать и сколько ждём — красным. --}}
+            <span class="mt-1 block text-sm text-danger">{{ \App\Offers\Debts\Freezes::checking($freeze) ? 'Оплата на проверке' : \App\Users\Wording::mine($freeze->task) }}@if ($freeze->waiting_since), ждём <span class="nums whitespace-nowrap">{{ \App\Support\Ago::since($freeze->waiting_since, hours: true) }}</span>@endif</span>
+        @elseif ($task)
             @php $late = $task['due']?->isPast(); @endphp
             <span class="mt-1 block text-sm"><span class="font-medium">{{ ($turn ?? null)?->mine ? $turn->title : \App\Users\Wording::mine($task['title']) }}</span>@if ($late)<span class="text-danger">, просрочено на <span class="nums whitespace-nowrap" data-controller="timer" data-timer-since-value="{{ $task['due']->toIso8601String() }}" data-timer-coarse-value="true"></span></span>@elseif ($task['due'])<span class="text-ink-muted">, <span class="nums whitespace-nowrap" data-controller="timer" data-timer-until-value="{{ $task['due']->toIso8601String() }}" data-timer-coarse-value="true">{{ \App\Support\Ago::left($task['due']) }}</span></span>@endif</span>
         {{-- Наш ход — «На согласовании» / «В обработке» и сколько идёт (`Offers\Turn`, 18.11.2026), гаражная в «В гараже» — этап

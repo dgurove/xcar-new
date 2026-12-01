@@ -401,6 +401,8 @@
                             @foreach ($forKeys as $exit)
                                 <form method="post" action="/offers/{{ $n }}/exit/{{ $exit->id }}">@csrf<input type="hidden" name="for" value="manager"><x-ui.button size="sm" variant="secondary">За менеджера: {{ $exit->label }}</x-ui.button></form>
                             @endforeach
+                            {{-- Заморозка доступа менеджера (01.12.2026, `Offers\Debts`): только админам, в текущем шаге сделки. --}}
+                            @if ($deal && $position->track === \App\Workflow\Track::Sale && auth()->user()?->isAdmin())<x-deal.freeze :deal="$deal"/>@endif
                         </x-slot:acts>
                     </x-route.who>
                     {{-- Письмо поставщику, что уйдёт само по «Беру в работу» (27.11.2026, `Offers\PlannedLetters`). --}}

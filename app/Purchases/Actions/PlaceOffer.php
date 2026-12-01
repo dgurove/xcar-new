@@ -18,6 +18,8 @@ final class PlaceOffer
 {
     public function __invoke(Car $car, User $by, int $amount, ?string $comment = null): Bid
     {
+        // Цена за лот закупки — тоже подтверждение (01.12.2026, `Freezes`).
+        \App\Offers\Debts\Freezes::guard($by);
         if (! $car->purchase->acceptsOffers() || $car->offer) {
             throw ValidationException::withMessages(['amount' => 'Приём цен закрыт']);
         }

@@ -33,8 +33,8 @@
                 <x-slot:head><x-table.head :table="$table" :sort="$sort"/></x-slot:head>
                 @if ($sections)
                     @foreach ($sections as $key => $section)
-                        <x-table.group :table="$table" :key="$key" :title="$section['title']" :count="$section['deals']->count()" :ours="$key === 'mine'"/>
-                        @foreach ($section['deals'] as $deal)<x-deal.site-table-row :deal="$deal" :table="$table" :task="$tasks[$deal->id] ?? null" :turn="$turns[$deal->id] ?? null" :in-garage="$key === 'garage'"/>@endforeach
+                        <x-table.group :table="$table" :key="$key" :title="$section['title']" :count="$section['deals']->count()" :ours="$key === 'mine'" :danger="$key === 'ice'">@if ($key === 'ice')<x-slot:before><x-ice.flake class="mr-1 inline size-3.5 align-[-2px]"/></x-slot:before>@endif</x-table.group>
+                        @foreach ($section['deals'] as $deal)<x-deal.site-table-row :deal="$deal" :table="$table" :task="$tasks[$deal->id] ?? null" :turn="$turns[$deal->id] ?? null" :in-garage="$key === 'garage'" :freeze="$key === 'ice' ? ($iced[$deal->id] ?? null) : null"/>@endforeach
                     @endforeach
                 @else
                     @foreach ($deals as $deal)<x-deal.site-table-row :deal="$deal" :table="$table" staff/>@endforeach
@@ -45,10 +45,10 @@
     @elseif ($sections)
         @foreach ($sections as $key => $section)
             <section>
-                <h2 class="list-head">{{ $section['title'] }} <span class="nums">{{ $section['deals']->count() }}</span></h2>
+                <h2 @class(['list-head', 'text-danger' => $key === 'ice'])>@if ($key === 'ice')<x-ice.flake class="mr-1 inline size-3.5 align-[-2px]"/>@endif{{ $section['title'] }} <span class="nums">{{ $section['deals']->count() }}</span></h2>
                 <div class="list">
                     @foreach ($section['deals'] as $deal)
-                        @include('cabinet.deals.row', ['deal' => $deal, 'sectioned' => true, 'inGarage' => $key === 'garage', 'turn' => $turns[$deal->id] ?? null])
+                        @include('cabinet.deals.row', ['deal' => $deal, 'sectioned' => true, 'inGarage' => $key === 'garage', 'turn' => $turns[$deal->id] ?? null, 'freeze' => $key === 'ice' ? ($iced[$deal->id] ?? null) : null])
                     @endforeach
                 </div>
             </section>

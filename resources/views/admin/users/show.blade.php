@@ -38,6 +38,8 @@
                     @if ($user->email && ! $user->isBuyer())<a href="mailto:{{ $user->email }}" class="act"><span class="btn btn-quiet btn-round"><x-ui.icon name="mail"/></span>Написать</a>@endif
                     @if ($me->isAdmin() && $user->telegram_chat_id && \App\Support\Surface::current() === \App\Support\Surface::Crm)<a href="/settings/telegram/{{ $user->telegram_chat_id }}" class="act"><span class="btn btn-quiet btn-round"><x-ui.icon name="chat"/></span>Переписка</a>@endif
                     @if ($edits)<button type="button" class="act" data-action="sheet#open"><span class="btn btn-quiet btn-round"><x-ui.icon name="edit"/></span>Изменить</button>@endif
+                    {{-- Заморозка доступа за долги по сделкам (01.12.2026, `Offers\Debts`): только админу. --}}
+                    <x-admin.user-freeze :user="$user" as="act"/>
                     @if (\App\Users\Impersonation::allowed($me, $user) && $user->isApproved())
                         <form method="post" action="{{ $base }}/{{ $user->id }}/impersonate" class="contents">
                             @csrf<button type="submit" class="act"><span class="btn btn-quiet btn-round"><x-ui.icon name="login"/></span>Войти как</button>
@@ -103,6 +105,7 @@
         </div>
 
         <div class="min-w-0 lg:col-start-1 lg:row-start-1">
+            <x-admin.user-freeze :user="$user"/>
             {{-- Экраны человека: обзор (пустого нет — сразу активность), у менеджера и супер-покупателя деньги — как у вендора,
                  активность (30.10.2026). --}}
             {{-- Одна пилюля — не выбор: без обзора и денег пилюль нет. --}}

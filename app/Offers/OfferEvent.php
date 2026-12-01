@@ -73,7 +73,7 @@ class OfferEvent extends Model
     public function adminOnly(): bool
     {
         return $this->inPurchase() || in_array($this->type, [OfferEventType::BidPlaced, OfferEventType::BidWithdrawn, OfferEventType::BidAccepted, OfferEventType::BidDeclined,
-            OfferEventType::Counter, OfferEventType::Garage, OfferEventType::Estimate, OfferEventType::InsurerReplied, OfferEventType::SupplierLetter, OfferEventType::Parallel], true)
+            OfferEventType::Counter, OfferEventType::Garage, OfferEventType::Estimate, OfferEventType::InsurerReplied, OfferEventType::SupplierLetter, OfferEventType::Parallel, OfferEventType::Freeze], true)
             || ($this->type === OfferEventType::Updated && array_intersect(array_keys($this->payload['changes'] ?? []) ?: ($this->payload['fields'] ?? []),
                 ['asking_price', 'min_bid_price', 'cost', 'supplier_cost', 'deal_owner_price', 'amount', 'commission', 'share']));
     }
@@ -128,6 +128,13 @@ class OfferEvent extends Model
                 .(! empty($p['what']) ? ': '.implode(', ', (array) $p['what'])
                     : (! empty($p['fields']) ? ', '.collect($p['fields'])->map(fn ($v, $k) => mb_strtolower($k).' '.$v)->implode(', ') : '')),
             OfferEventType::Parallel => self::parallelText($p),
+            // Заморозка доступа менеджера (01.12.2026, `Offers\Debts`): поставили, сняли, оттаяла сама.
+            OfferEventType::Freeze => match ($p['do'] ?? null) {
+                'frozen' => 'Доступ заморожен: '.self::managerName((int) ($p['manager'] ?? 0)).(! empty($p['task']) ? ', ждём «'.$p['task'].'»' : ''),
+                'admin' => 'Заморозка снята: '.self::managerName((int) ($p['manager'] ?? 0)),
+                'done' => 'Заморозка снята сама: '.self::managerName((int) ($p['manager'] ?? 0)).(! empty($p['task']) ? ' сделал «'.$p['task'].'»' : ''),
+                default => 'Заморозка снята: сделка закрыта',
+            },
             OfferEventType::StageOverdue => 'Срок вышел: '.($p['stage'] ?? ''),
             OfferEventType::StageReminded => 'Срок подходит: '.($p['stage'] ?? ''),
             OfferEventType::RouteDropped => 'Вывоз отменён',

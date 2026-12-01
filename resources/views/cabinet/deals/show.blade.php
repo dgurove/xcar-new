@@ -28,6 +28,7 @@
     @if ($photos->isNotEmpty())<div class="mb-4 lg:mb-6"><x-offer.gallery :photos="$photos" :alt="$offer->titleWithYear()" strip :offer="$offer"/></div>@endif
     <div data-deal-offer="{{ $offer->number }}" class="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6">
         <section class="contents lg:col-start-1 lg:row-start-1 lg:flex lg:min-w-0 lg:flex-col lg:gap-4">
+            <x-ice.deal-plate :deal="$deal" class="order-1 min-w-0"/>
             <x-offer.reprice-ask :deal="$deal" class="order-1 min-w-0"/>
             {{-- Доп. просьба поставщику держит сделку (18.11.2026, `Offers\ExtraAsk`) — её задача вместо шага. --}}
             @if ($extraAsk = \App\Offers\ExtraAsk::holding($deal))

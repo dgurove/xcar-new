@@ -105,13 +105,22 @@ class DealController
         // Чей ход глазами менеджера (`Offers\Turn`, 18.11.2026) — тоже раз на сделку: им живут и разделы, и строка.
         $turns = $staff ? collect() : $deals->mapWithKeys(fn (Deal $d) => [$d->id => Turn::of($d, null, $tasks[$d->id], list: true)]);
         $sections = $staff ? null : self::sections($deals, $tasks, $turns);
+        // Заморозка (01.12.2026, владелец выбрал вариант 1 макетов): сделки, из-за которых заморожен аккаунт, — первой группой,
+        // красной полосой, сначала самые долгие; в своих разделах их тогда нет.
+        $iced = $staff ? collect() : \App\Offers\Debts\Freezes::of($me)->keyBy('deal_id');
+        if ($sections !== null && $iced->isNotEmpty()) {
+            $sections = array_filter(array_map(fn (array $s) => [...$s, 'deals' => $s['deals']->reject(fn (Deal $d) => $iced->has($d->id))->values()], $sections),
+                fn (array $s) => $s['deals']->isNotEmpty());
+            $frozen = $deals->filter(fn (Deal $d) => $iced->has($d->id))->sortBy(fn (Deal $d) => $iced[$d->id]->waiting_since?->getTimestamp() ?? PHP_INT_MAX)->values();
+            $sections = ($frozen->isNotEmpty() ? ['ice' => ['title' => 'Из-за них заморожен аккаунт', 'deals' => $frozen]] : []) + $sections;
+        }
 
         // Админ подтверждения решает в CRM — строки «Мои подтверждения» и «Ждут решения» у него нет.
         $bids = $me->hasDeals() ? self::waiting($me)->count() : 0;
         $pending = $me->hasDeals() ? self::pending($me)->get()->sortByDesc(fn (Bid $b) => $b->offer->bids_close_at?->getTimestamp())->values() : collect();
         $archived = self::deals($me)->where(fn ($q) => $q->whereNotNull('deals.closed_at')->orWhereNotNull('deals.manager_done_at'))->notSuperseded()->count();
 
-        return view('cabinet.deals.index', ['deals' => $deals, 'sections' => $sections, 'tasks' => $tasks, 'turns' => $turns, 'pending' => $pending, 'bids' => $bids, 'archived' => $archived,
+        return view('cabinet.deals.index', ['deals' => $deals, 'sections' => $sections, 'tasks' => $tasks, 'turns' => $turns, 'iced' => $iced, 'pending' => $pending, 'bids' => $bids, 'archived' => $archived,
             'sort' => $sort, 'view' => $view, 'table' => self::table($staff)]);
     }
 

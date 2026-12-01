@@ -156,6 +156,13 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
     Route::get('/reference/vendors', [ReferenceController::class, 'vendors']);
     Route::post('/reference/vendors', [ReferenceController::class, 'createVendor'])->middleware('ability:canManageCrm');
 
+    // Заморозка доступа менеджера за долги по сделкам (01.12.2026, `Offers\Debts`): только админам; снять — только поставивший.
+    Route::middleware('ability:isAdmin')->group(function () {
+        Route::post('/work/deals/{deal}/freeze', [\App\Http\Admin\FreezeController::class, 'deal']);
+        Route::post('/work/freezes/{freeze}/lift', [\App\Http\Admin\FreezeController::class, 'lift']);
+        Route::post('/settings/users/{user}/freeze', [\App\Http\Admin\FreezeController::class, 'manager']);
+    });
+
     // Сделки модератору (14.11.2026 — документы и сумма договора, 17.11 — ход сделки, 24.11.2026 — «всё по сделке»).
     Route::middleware('ability:canEditDeals')->group(function () {
         // «Выписка» СберБизнеса — в Настройках, админу и модератору (23.11.2026, владелец: «что привязалось, что нет, привязать

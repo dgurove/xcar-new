@@ -22,6 +22,10 @@
     <div class="mb-2 flex items-center justify-end lg:hidden">@if ($estimate)<h2 class="mr-auto truncate text-lg" data-estimate-title>{{ $estimate->isCorrection() ? 'Проверьте цену' : 'Оцените цену продажи' }}</h2>@endif<button type="button" class="sheet-close" data-action="sheet#close" aria-label="Закрыть"><x-ui.icon name="x" class="size-[18px]"/></button></div>
 @endif
 
+{{-- Аккаунт заморожен (01.12.2026, `Freezes`, вариант 4 макетов): цена видна, оценка, подтверждение и чат подо льдом, под ними
+     строка «Аккаунт заморожен» — нажатие открывает окно. Галерея — как была. --}}
+@php $ice = ! $gallery && \App\Offers\Debts\Freezes::here(); @endphp
+@if ($ice)<div class="ice-zone">@endif
 @if ($estimate)
     <x-offer.estimate-form :offer="$offer" :estimate="$estimate"/>
 @else
@@ -81,3 +85,4 @@
     @endif
 @endguest
 @endif
+@if ($ice)</div><x-ice.line class="mt-4"/>@endif

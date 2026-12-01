@@ -72,6 +72,7 @@
             <x-ui.docs/>
         @else
             <x-ui.docs/><x-deal.ask-sheet/><x-telegram.connect/><x-push.offer/><x-users.credentials/>
+            @if (\App\Offers\Debts\Freezes::here())<x-ice.dialog/>@endif
         @endif
     @endif
     {{-- Новые лоты Мигторга черновиками — капсула сотрудникам CRM (админы и модераторы, тема `staff`). --}}

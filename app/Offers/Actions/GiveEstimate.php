@@ -23,6 +23,8 @@ final class GiveEstimate
         if (! $estimate->isOpen() || $estimate->user_id !== $by->id) {
             throw ValidationException::withMessages(['amount' => 'Оценка уже не нужна']);
         }
+        // «Оценить» — кнопка «Предложений», у замороженного подо льдом (01.12.2026, `Freezes`).
+        \App\Offers\Debts\Freezes::guard($by);
         if ($amount < 1) {
             throw ValidationException::withMessages(['amount' => 'Укажите цену']);
         }

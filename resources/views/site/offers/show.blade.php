@@ -46,7 +46,8 @@
                     $pickable = \App\Offers\Showing::pickable($user);
                 @endphp
                 {{-- Шторка «Открыть покупателям» есть, только когда есть кого выбрать: без неё контроллер шторки падал без своего диалога. --}}
-                <section class="box order-3 lg:order-2" @if ($pickable) data-controller="sheet" data-action="show:open@window->sheet#open" @endif>
+                {{-- Аккаунт заморожен (01.12.2026, `Freezes`): «Открыть покупателям» тоже подо льдом. --}}
+                <section @class(['box order-3 lg:order-2', 'ice-zone' => \App\Offers\Debts\Freezes::here()]) @if ($pickable) data-controller="sheet" data-action="show:open@window->sheet#open" @endif>
                     <h2 class="box-title">Покупатели</h2>
                     @if ($seeAll || $showings->isNotEmpty() || $pickable)
                         @if ($seeAll)
