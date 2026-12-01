@@ -12,7 +12,7 @@
     @if ($back)<input type="hidden" name="back" value="{{ $back }}">@endif
     {{-- Список дней строками с галкой справа (01.12.2026, владелец выбрал «список дней», можно несколько). --}}
     <div>
-        <p class="mb-2 text-sm text-ink-muted">{{ $hint ?? 'Время спросим у поставщика' }}</p>
+        <p class="mb-1.5 text-sm text-ink-muted">{{ $hint ?? 'Время спросим у поставщика' }}</p>
         <div class="list signing-days">
             @foreach (Signing::workdays($deal) as $day)
                 <label class="row row-check">

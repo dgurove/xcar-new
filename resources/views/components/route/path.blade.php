@@ -440,7 +440,7 @@
                             <p class="mt-3 text-sm text-ink-muted">Выбрать за менеджера</p>
                             <x-deal.signing-pick :deal="$deal" :action="'/work/deals/'.$deal->id.'/signing'" :other="'/work/deals/'.$deal->id.'/signing-wish'" class="mt-2"/>
                         @else
-                            <x-deal.signing-when :deal="$deal" :action="'/work/deals/'.$deal->id.'/signing-wish'" picks hint="День за менеджера, время спросим у поставщика" class="mt-3"/>
+                            <x-deal.signing-when :deal="$deal" :action="'/work/deals/'.$deal->id.'/signing-wish'" picks hint="День за менеджера" class="mt-3"/>
                         @endif
                     @elseif ($deal && $position->track === \App\Workflow\Track::Sale && ! $deal->signing_at && \App\Offers\Signing::awaitsSlots($position->stage))
                         <x-deal.signing-when :deal="$deal" readonly class="mt-3"/>
