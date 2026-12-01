@@ -326,8 +326,8 @@ class DealController
     {
         // Вкладка «Оплата» (`all`, 16.11.2026) — и те, у кого долга нет: счёта ещё нет или оплачено, ждём поставщика.
         $rows = $deals->map(fn (Deal $deal) => ['deal' => $deal, 'debt' => DealDebt::of($deal)])->filter(fn ($r) => $all || ($r['debt'] && ! $r['debt']->paid()));
-        $groups = $rows->groupBy(fn ($r) => $r['deal']->isAuction() ? 'auction' : 'manager:'.$r['deal']->buyer_id)->map(fn (Collection $rows) => [
-            'title' => $rows->first()['deal']->isAuction() ? 'Аукцион' : ($rows->first()['deal']->buyer?->name ?? 'Без менеджера'),
+        $groups = $rows->groupBy(fn ($r) => ($w = $r['deal']->holderWord()) ? 'holder:'.$w : 'manager:'.$r['deal']->buyer_id)->map(fn (Collection $rows) => [
+            'title' => $rows->first()['deal']->holderWord() ?? ($rows->first()['deal']->buyer?->name ?? 'Без менеджера'),
             'owed' => $rows->sum(fn ($r) => $r['debt']?->owed ?? 0),
             'overdue' => $rows->sum(fn ($r) => $r['debt']?->overdue ?? 0),
             'rows' => $rows->sortBy(fn ($r) => [$r['debt']?->late() ? 0 : 1, $r['debt']?->due?->getTimestamp() ?? PHP_INT_MAX])->values(),

@@ -755,7 +755,10 @@ class OfferController
 
         return match ($preset) {
             'legacy' => LegacyClaim::onList($q->where('offers.state', OfferState::Draft)),
-            'auction' => $q->where('offers.state', OfferState::Draft)->whereNotNull('offers.auction_at'),
+            // И идущие сделки аукциона (01.12.2026, владелец: «аукцион — лишь свойство сделки, она ещё одновременно во вкладке „Аукцион“»).
+            'auction' => $q->where(fn ($w) => $w->where(fn ($d) => $d->where('offers.state', OfferState::Draft)->whereNotNull('offers.auction_at'))
+                ->orWhereExists(fn ($e) => $e->selectRaw('1')->from('deals')->whereColumn('deals.offer_id', 'offers.id')
+                    ->whereNull('deals.closed_at')->where('deals.via', 'auction'))),
             // Без закупочной — и с ценой продажи (15.11.2026, владелец: оценочная с парковки, а машина на Мигторге, — «пусть
             // останется цена продажи, но пока нет оценочной и закупочной, они черновики без закупочной»; `ParkValue`).
             // И приём закрывался без подтверждений — сначала закупочная («Без подтверждений» — только с ней).
@@ -1863,7 +1866,11 @@ class OfferController
     {
         $mode = $request->validate(['mode' => ['required', 'in:now,after']])['mode'];
         $offer = $mode === 'now' ? $send->now($offer, $request->user()) : $send->plan($offer, $request->user());
-        $toast = $mode === 'now' ? 'На аукционе' : 'Уйдёт на аукцион '.Ago::day($offer->bids_close_at, true).', если не будет подтверждений';
+        $toast = match (true) {
+            $mode !== 'now' => 'Уйдёт на аукцион '.Ago::day($offer->bids_close_at, true).', если не будет подтверждений',
+            $offer->deal !== null => 'На аукционе: сделка, ждём данные покупателя',
+            default => 'На аукционе',
+        };
 
         return redirect("/offers/{$offer->number}")->with('toast', $toast)->with(self::gone($request, $offer));
     }

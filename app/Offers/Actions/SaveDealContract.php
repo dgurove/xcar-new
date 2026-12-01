@@ -147,6 +147,10 @@ final class SaveDealContract
         if ($picked && $wasName && $deal->paysSupplierSelf() && ($days = \App\Offers\SupplierInvoice::retire($deal->offer, $wasName))) {
             $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Покупатель сменился, счёт поставщика от '.implode(', ', $days).' на прежнего ('.$wasName.'): нужен новый по новым реквизитам']);
         }
+        // Сделка аукциона или поставщика ждала покупателя («Запрос покупателя у поставщика», 01.12.2026) — назвали: дальше обычный путь.
+        if ($picked) {
+            app(SellToOutsideBuyer::class)->named($deal, $by);
+        }
         // Плательщик или его данные сменились — счёт ПРАЙМ встаёт сам (или перевыставляется, если за него не платили).
         ($this->invoices)($deal->fresh(['offer', 'buyer', 'contract.buyer']), $by);
         $contract = $contract->fresh(['seller', 'buyer.party', 'deal.offer', 'deal.buyer']);

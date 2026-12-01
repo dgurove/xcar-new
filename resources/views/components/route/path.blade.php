@@ -53,6 +53,13 @@
         $moves = $moves->reject(fn ($x) => $x->publishes())->values();
         $breaks = $deal ? $breaks : collect();
     }
+    // Сделка аукциона или поставщика ждёт покупателя (01.12.2026, `SellToOutsideBuyer::open`): одна кнопка — «Указать покупателя»
+    // (обычная шторка данных покупателя, сохранили — шаг сам дальше); «Покупатель не найден» не здесь — срыв: «Вернуть в продажу».
+    $askDeal = $deal?->viaSupplier() && \App\Offers\Actions\SellToOutsideBuyer::isAskStage($stage);
+    if ($askDeal) {
+        $breaks = collect();
+        $moves = $moves->filter(fn ($x) => $x->label === \App\Workflow\Presets\Sovcombank::SUPPLIER_NAMED)->values();
+    }
     // Исход сотрудника «… за менеджера» (Альфа: «Договор подписан за менеджера») — тот же ответ, что «За менеджера: «Договор
     // подписан»» в «⋯» шага: второй раз не даём (19.11.2026, владелец: «не должно быть двух плашек действий»).
     $forManager = $forManager->reject(fn ($x) => $moves->contains(fn ($m) => mb_strtolower($m->label) === mb_strtolower($x->label).' за менеджера'))->values();
@@ -641,7 +648,14 @@
                                 @php $main = $variant === 'primary' ? 'step-main' : null; @endphp
                                 @if ($replyStep?->is($exit))
                                     <x-ui.button type="button" size="sm" :variant="$variant" :class="$main" data-controller="emit" data-action="emit#send" :data-emit-event-param="'disclose-'.$deal->id.':step'">{{ $label($exit) }}</x-ui.button>
-                                @elseif (! $deal && $exit->to?->name === \App\Workflow\Presets\Sovcombank::SUPPLIER_BUYER_PAPERS && \App\Offers\Actions\SellToOutsideBuyer::allows($offer, auth()->user()))
+                                @elseif ($askDeal)
+                                    {{-- Победитель торгов из письма площадки (`AuctionWinner`, 01.12.2026): ему пишем за данными покупателя. --}}
+                                    @php $winner = $deal->via === 'auction' ? \App\Offers\AuctionWinner::of($offer) : null; @endphp
+                                    @if ($winner)
+                                        <p class="w-full text-sm">Победитель торгов <button type="button" class="text-accent-text" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="/work/mail/new?offer={{ $n }}&to={{ urlencode($winner->email) }}">{{ $winner->email }}</button> <span class="text-ink-muted">письмо {{ \App\Support\Ago::at($winner->at) }}</span></p>
+                                    @endif
+                                    <a href="/offers/{{ $n }}?buyer=1#invoice-buyer" @class(['btn btn-s', 'btn-accent' => $variant === 'primary', 'btn-quiet' => $variant !== 'primary', $main]) data-turbo-frame="_top">Указать покупателя</a>
+                                @elseif (! $deal && $exit->label === \App\Workflow\Presets\Sovcombank::SUPPLIER_NAMED && \App\Offers\Actions\SellToOutsideBuyer::allows($offer, auth()->user()))
                                     {{-- «Поставщик назвал покупателя» — сделка через поставщика (30.11.2026, `SellToOutsideBuyer`): кто и за сколько, дальше
                                          обычный путь сделки, а не шаги с текстом. --}}
                                     <div data-controller="sheet" @class([$main])>

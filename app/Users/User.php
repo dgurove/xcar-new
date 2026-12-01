@@ -544,6 +544,20 @@ class User extends Authenticatable implements HasMedia, WebAuthnAuthenticatable
         return $this->roleCan('isStaff');
     }
 
+    /**
+     * Почты и телефоны сотрудников CRM (админ, модератор): письмо поставщика «свяжитесь с нашим представителем Екатерина +7 909…»
+     * (01.12.2026) — это наш человек, а не контакт владельца и не покупатель аукциона. @return array{emails: list<string>, phones: list<string>}
+     */
+    public static function staffContacts(): array
+    {
+        return once(function () {
+            $staff = self::withRole(Role::Admin, Role::Moderator)->get(['email', 'phone']);
+
+            return ['emails' => $staff->pluck('email')->filter()->map(fn ($e) => mb_strtolower($e))->values()->all(),
+                'phones' => $staff->pluck('phone')->map(fn ($p) => \App\Support\Phone::normalize((string) $p))->filter()->values()->all()];
+        });
+    }
+
     public function isAdmin(): bool
     {
         return $this->hasRole(Role::Admin);

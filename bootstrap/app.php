@@ -67,6 +67,7 @@ use App\Offers\Console\BindingFromDocsCommand;
 use App\Offers\Console\LettersRecheckCommand;
 use App\Offers\Console\NudgeSuppliersCommand;
 use App\Offers\Console\ReviveClosedCommand;
+use App\Offers\Console\AuctionDealsCommand;
 use App\Offers\Console\SellFromStatementCommand;
 use App\Offers\Console\NoPayoutsCommand;
 use App\Offers\Console\CommissionOwnersCommand;
@@ -166,6 +167,7 @@ return Application::configure(basePath: dirname(__DIR__))
         BindingFromDocsCommand::class,
         NudgeSuppliersCommand::class,
         ReviveClosedCommand::class,
+        AuctionDealsCommand::class,
         LettersRecheckCommand::class,
         SellFromStatementCommand::class,
         NoPayoutsCommand::class,

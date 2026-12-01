@@ -15,7 +15,8 @@ use Illuminate\Validation\ValidationException;
  * отправят его, когда приём закончится без единого подтверждения, а будут подтверждения — план снимут. Пока план стоит,
  * у предложения в CRM метка «На аукцион». Снять — «Отменить отправку на аукцион» / «Вернуть в черновики» (`cancel`); «Вернуть в продажу…» — `ReturnToSale`.
  * Передали — поставщику со сроком обязывающего письмо «прошу передать на аукцион» (`TellSupplierAuction`, 27.11.2026); горящим
- * машина на аукционе больше не считается (`Binding::live`).
+ * машина на аукционе больше не считается (`Binding::live`). С 01.12.2026 передача у вендора с шагом «Запрос покупателя у
+ * поставщика» сразу заводит сделку без покупателя (`SellToOutsideBuyer::open`): она в «Сделках» и во вкладке «На аукцион».
  */
 final class SendToAuction
 {
@@ -36,6 +37,11 @@ final class SendToAuction
         if (\App\Offers\Binding::applies($offer)) {
             $id = $offer->id;
             \Illuminate\Support\Facades\DB::afterCommit(fn () => rescue(fn () => app(TellSupplierAuction::class)(Offer::findOrFail($id), $by)));
+        }
+        // Аукцион — свойство сделки (01.12.2026, владелец: «та же самая сделка, просто менеджером выступает Совком»): сделка
+        // через поставщика заводится сразу, шаг «Запрос покупателя у поставщика» (`SellToOutsideBuyer::open`).
+        if (app(SellToOutsideBuyer::class)->open($offer, $by)) {
+            return $offer->fresh();
         }
 
         return $offer;

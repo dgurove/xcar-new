@@ -31,7 +31,12 @@ use Illuminate\Validation\ValidationException;
  * Совком, они по почте пишут нам реквизиты»): сделка без менеджера (`deals.via` — `supplier` | `auction`, `Deal::viaSupplier`),
  * схема ПРАЙМ, сумма — договора комиссии (закупочная), без вознаграждения и подбора, покупатель по договору — заведённый сотрудником, как «под себя»; дальше обычный путь сделки вендора с получения
  * (`Workflow::dealEntry`): шаги менеджера ждут поставщика и проводит их сотрудник по его письмам, счёт и ДКП встают сами
- * (`SyncDealInvoices`) и уходят поставщику письмом. Машину забирает покупатель: наш вывоз, что ещё не везут, снимается.
+ * (`SyncDealInvoices`) и уходят поставщику письмом. Машину забирает покупатель поставщика: наш вывоз, что ещё не везут, снимается.
+ *
+ * Аукцион — свойство сделки (01.12.2026, владелец по 770985/2026: «когда машина уходит на аукцион, это та же самая сделка, просто
+ * менеджером выступает Совком»; «ждём, когда они напишут данные покупателя, либо сообщат по телефону — тогда вбиваем сами»): передали
+ * на аукцион — сделка заводится сразу (`open`), без покупателя, на шаге «Запрос покупателя у поставщика»; данные покупателя внесли в
+ * обычной шторке — шаг сам уходит на путь сделки (`named`). Вывоз у аукциона не снимается: забирает покупатель, мы или ещё кто-то.
  */
 final class SellToOutsideBuyer
 {
@@ -80,27 +85,98 @@ final class SellToOutsideBuyer
                 throw ValidationException::withMessages(['offer' => 'Оформить сделку с покупателем сейчас нельзя']);
             }
             $buyer = $this->buyer($data, $by);
-            $deal = new Deal(['offer_id' => $offer->id, 'buyer_id' => null, 'amount' => $price, 'cost' => $price, 'share' => 0, 'commission' => 0,
-                'scheme' => DealScheme::Prime, 'via' => $via, 'buyer_party_id' => $buyer->party_id]);
-            $deal->setRelation('offer', $offer)->save();
+            $deal = $this->deal($offer, $via, $price, $buyer->party_id);
             DealContract::for($deal)->update(['buyer_user_id' => $buyer->id]);
 
-            // Забирает покупатель — наш вывоз, что ещё не везут, не нужен.
-            if (($t = Transport::openFor($offer)) && $t->isPickup() && in_array($t->state, [TransportState::New, TransportState::Assigned, TransportState::Agreed, TransportState::Logist], true)) {
-                ($this->cancel)($t, $by, $via === 'auction' ? 'Забирает покупатель аукциона' : 'Забирает покупатель поставщика');
+            // Забирает покупатель поставщика — наш вывоз, что ещё не везут, не нужен. У аукциона — как договорятся (01.12.2026).
+            if ($via === 'supplier' && ($t = Transport::openFor($offer)) && $t->isPickup() && in_array($t->state, [TransportState::New, TransportState::Assigned, TransportState::Agreed, TransportState::Logist], true)) {
+                ($this->cancel)($t, $by, 'Забирает покупатель поставщика');
             }
             $offer->log(OfferEventType::Note, $by, ['text' => Deal::VIA[$via].': '.$buyer->name.', '.Money::rub($price)]);
-            if ($offer->state !== OfferState::Sold) {
-                $offer = ($this->state)($offer->fresh(), OfferState::Sold, $by, followRoute: false);
-            }
-            // Путь сделки вендора — с того шага, куда ведёт принятое подтверждение (получение).
-            $entry = $offer->vendor?->workflow(Track::Sale)?->dealEntry($deal->fresh());
-            if ($entry) {
-                ($this->enter)($offer->fresh(), $entry, $by);
-            }
+            $offer = $this->sold($offer, $by);
+            $this->route($offer, $deal, $by);
 
             return $deal->fresh();
         });
+    }
+
+    /**
+     * Передали на аукцион (01.12.2026): сделка без покупателя, сумма — договора комиссии (закупочная; нет — впишут в «Деньгах»),
+     * шаг «Запрос покупателя у поставщика» — ход Совкома. Нет такого шага у маршрута вендора — сделку не заводим, черновик просто
+     * на аукционе, как раньше.
+     */
+    public function open(Offer $offer, ?User $by, string $via = 'auction'): ?Deal
+    {
+        $ask = self::askStage($offer);
+        if (! $ask) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($offer, $by, $via, $ask) {
+            $offer = Offer::whereKey($offer->id)->lockForUpdate()->firstOrFail();
+            if (! self::allows($offer)) {
+                return null;
+            }
+            $deal = $this->deal($offer, $via, $offer->floor_price ? (int) $offer->floor_price : null, null);
+            $offer->log(OfferEventType::Note, $by, ['text' => Deal::VIA[$via].': сделка, ждём данные покупателя'
+                .($offer->floor_price ? ', '.Money::rub((int) $offer->floor_price) : '')]);
+            $offer = $this->sold($offer, $by);
+            ($this->enter)($offer->fresh(), $ask, $by);
+
+            return $deal->fresh();
+        });
+    }
+
+    /**
+     * Данные покупателя внесли (`SaveDealContract`): сделка через поставщика ещё на шаге запроса — дальше обычный путь сделки
+     * (получение, счёт и ДКП ПРАЙМ). Иначе ничего.
+     */
+    public function named(Deal $deal, ?User $by): bool
+    {
+        $deal = $deal->fresh(['offer', 'contract']);
+        $stage = $deal?->offer?->position(Track::Sale)?->stage;
+        if (! $deal || ! $deal->viaSupplier() || ! $deal->isActive() || ! $deal->contract?->buyer_user_id || ! $stage || ! self::isAskStage($stage)) {
+            return false;
+        }
+        $deal->forceFill(['buyer_party_id' => $deal->contract->buyer()->value('party_id')])->save();
+
+        return $this->route($deal->offer, $deal, $by);
+    }
+
+    /** Шаг «Запрос покупателя у поставщика» маршрута вендора — тот, у кого выход «Поставщик назвал покупателя». */
+    public static function askStage(Offer $offer): ?\App\Workflow\Stage
+    {
+        return $offer->vendor?->workflow(Track::Sale)?->stages()->with('exits.to')->get()->first(fn ($s) => self::isAskStage($s));
+    }
+
+    public static function isAskStage(\App\Workflow\Stage $stage): bool
+    {
+        return $stage->exits->contains(fn ($e) => $e->label === \App\Workflow\Presets\Sovcombank::SUPPLIER_NAMED);
+    }
+
+    private function deal(Offer $offer, string $via, ?int $price, ?int $party): Deal
+    {
+        $deal = new Deal(['offer_id' => $offer->id, 'buyer_id' => null, 'amount' => $price, 'cost' => $price, 'share' => 0, 'commission' => 0,
+            'scheme' => DealScheme::Prime, 'via' => $via, 'buyer_party_id' => $party]);
+        $deal->setRelation('offer', $offer)->save();
+
+        return $deal;
+    }
+
+    private function sold(Offer $offer, ?User $by): Offer
+    {
+        return $offer->state === OfferState::Sold ? $offer : ($this->state)($offer->fresh(), OfferState::Sold, $by, followRoute: false);
+    }
+
+    /** Путь сделки вендора — с того шага, куда ведёт принятое подтверждение (получение). */
+    private function route(Offer $offer, Deal $deal, ?User $by): bool
+    {
+        $entry = $offer->vendor?->workflow(Track::Sale)?->dealEntry($deal->fresh());
+        if ($entry) {
+            ($this->enter)($offer->fresh(), $entry, $by);
+        }
+
+        return (bool) $entry;
     }
 
     /** Покупатель по договору — заведённый сотрудником, как «под себя» (`SaveDealContract::fromDraft`): с контрагентом формы. */

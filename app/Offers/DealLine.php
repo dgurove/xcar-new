@@ -36,7 +36,7 @@ final class DealLine
         // Оформляет на себя (13.11.2026) — у имени: покупатель по договору он сам (договор списки берут сразу, без него — молча).
         $self = $deal->relationLoaded('contract') && $deal->selfBuy() ? ', на себя' : '';
 
-        return new self($word, $tone, $deal->isAuction() ? 'Аукцион' : ($deal->buyer ? $deal->buyer->shortName().$self : null), $deal->isAuction() ? null : $deal->buyer);
+        return new self($word, $tone, $deal->holderWord() ?? ($deal->buyer ? $deal->buyer->shortName().$self : null), $deal->holderWord() ? null : $deal->buyer);
     }
 
     /**

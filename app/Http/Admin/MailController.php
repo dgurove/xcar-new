@@ -922,6 +922,10 @@ class MailController
         if ($saleTo ?? null) {
             $defaults['to'] = $saleTo;
         }
+        // Победителю торгов (01.12.2026, `AuctionWinner`): адресат — он, копий поставщика нет.
+        if ($offer && is_string($winner = $request->query('to')) && filter_var($winner, FILTER_VALIDATE_EMAIL)) {
+            [$defaults['to'], $defaults['cc']] = [$winner, ''];
+        }
         // Адрес из копии вендора, ставший адресатом (общий total@ Т-Страхования, когда писем по сделке нет), в копии не повторяем.
         $to = array_map(fn ($a) => mb_strtolower(trim($a)), explode(',', (string) ($defaults['to'] ?? '')));
         $defaults['cc'] = implode(', ', array_filter(array_map('trim', explode(',', (string) ($defaults['cc'] ?? ''))), fn ($a) => $a !== '' && ! in_array(mb_strtolower($a), $to, true)));
@@ -940,6 +944,10 @@ class MailController
         // Сделка через поставщика (`Deal::viaSupplier`, 30.11.2026): счёт и договор ПРАЙМ — поставщику письмом, во вложении; отправка
         // отмечает их отправленными (`send`, `deal_docs`), как «Отправить менеджеру».
         $dealDocs = $sale && $offer && $request->boolean('deal_docs') ? $offer->deal()->active()->first() : null;
+        // Аукцион (01.12.2026): покупатель пишет нам сам — счёт и договор ему, если площадка назвала его адрес (`AuctionWinner`).
+        if ($dealDocs?->via === 'auction' && ! $request->query('to') && ($winner = \App\Offers\AuctionWinner::of($offer))) {
+            [$defaults['to'], $defaults['cc']] = [$winner->email, ''];
+        }
         if ($dealDocs && ! $request->old()) {
             foreach (self::dealDocs($dealDocs) as $name => $bytes) {
                 $defaults['files'][] = $outbox->put($name, $bytes);
