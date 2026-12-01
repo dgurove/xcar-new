@@ -89,8 +89,45 @@ final class OnInsurerReply
         $e->live && $this->paid($deal, $message);
         // Просит реквизиты для счёта — «Поставщик просит реквизиты» сам (20.11.2026, владелец: «у них всегда одна и та же формулировка»).
         $e->live && $this->requisitesAsked($deal, $message);
+        // «ДКП подготовлен» — «Договор готов» сам (01.12.2026, владелец: «зачем показывать это письмо, если менеджер уже выбрал время»).
+        $e->live && $this->contractReady($deal->fresh(['offer.vendor']), $message);
         // Поставщик по комиссии дал контакт, у кого забирать, — менеджеру сам, только контакт (30.11.2026, `ShowContactFromLetter`).
         $e->live && app(ShowContactFromLetter::class)($deal->fresh(['offer.vendor']), $message);
+    }
+
+    /**
+     * Письмо «ДКП подготовлен, приглашаем в офис …» (`SigningLetter::ready`, 01.12.2026, владелец: «сотрудникам не очевидно, что
+     * нажимать», «почему ждём договор, если он подготовлен») — «Подготовка договора» проходит «Договор готов» сама, от системы, в
+     * «Истории» — по письму; разбор письма снимается (адрес офиса уже в сделке — `queue` → `Disclose::keepOffice`). Дальше
+     * «Время подписания»: менеджер заранее назвал время — проходит сама (`ApplySigningWish`), и сделка на «Записи на подписание»
+     * с письмом этим временем; не назвал — его спросят как обычно.
+     */
+    public function contractReady(Deal $deal, Message $message): bool
+    {
+        if (! $deal->isActive() || ! \App\Offers\SigningLetter::ready($message)) {
+            return false;
+        }
+        $offer = $deal->offer->unsetRelation('positions');
+        $stage = $offer->position(Track::Sale)?->stage?->loadMissing('exits.to.exits');
+        if (! \App\Offers\Signing::asksTime($stage)) {
+            return false;
+        }
+        $exit = $stage->exitsFor(Actor::Staff, $deal)->first(fn (Outcome $x) => \App\Offers\Signing::picks($x->to));
+        if (! $exit) {
+            return false;
+        }
+        try {
+            app(ReadSettled::class)->byLetter($message, fn () => app(TakeExit::class)($offer, $exit, Actor::Staff, Robot::user(),
+                ['label' => $exit->label.' — по письму поставщика '.($message->date_at ?? now())->format('d.m')]));
+            ReplyReview::settle($deal, $message);
+            Disclose::publish($deal);
+
+            return true;
+        } catch (\Throwable $err) {
+            \Illuminate\Support\Facades\Log::warning('Договор готов по письму не прошёл шаг', ['deal' => $deal->id, 'error' => $err->getMessage()]);
+
+            return false;
+        }
     }
 
     /**
@@ -229,6 +266,11 @@ final class OnInsurerReply
                 app(AskBuyer::class)->nudge($deal, Robot::user());
             }
 
+            return;
+        }
+        // «ДКП подготовлен» пришло раньше, чем шаг его ждал — «Договор готов» сам (01.12.2026).
+        $ready = InsurerReplies::for($deal)->first(fn (Message $m) => \App\Offers\SigningLetter::ready($m));
+        if ($ready && $this->contractReady($deal, $ready)) {
             return;
         }
         // Просьба реквизитов пришла раньше, чем шаг её ждал (менеджер взял после письма) — шаг проходит сам.

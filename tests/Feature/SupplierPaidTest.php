@@ -104,4 +104,25 @@ class SupplierPaidTest extends TestCase
         // Письмо само прошло шаг — на разборе его нет, хоть в нём и телефон (30.11.2026: четыре таких висели в «Поставщик ответил»).
         $this->assertFalse(\App\Offers\ReplyReview::pending()->where('message_id', $paid->id)->exists());
     }
+    /**
+     * «ДКП подготовлен» (01.12.2026, владелец: «зачем показывать это письмо, если менеджер уже выбрал время»): «Подготовка договора»
+     * проходит сама; время назначено заранее — сразу «Запись на подписание», нет — «Время подписания». Разбора письма нет.
+     */
+    public function test_contract_ready_letter_passes_to_booking(): void
+    {
+        $text = "Добрый день!\nДКП подготовлен. Для подписания ДКП приглашаем Вас в офис по адресу: Москва, Золоторожский Вал, д.11, стр. 38 С пн-пт 9:00-18:00 СТРОГО ПО ПРЕДВАРИТЕЛЬНОЙ ЗАПИСИ!";
+        foreach (['5491/046/00863/26' => true, '5491/046/00864/26' => false] as $claim => $wish) {
+            $deal = $this->onInvoice($claim);
+            $workflow = $deal->offer->vendor->workflow(Track::Sale)->id;
+            app(EnterStage::class)($deal->offer->fresh(), Stage::where('workflow_id', $workflow)->where('name', 'Подготовка договора')->firstOrFail());
+            if ($wish) {
+                $deal->forceFill(['signing_wish' => ['slots' => [now()->addDays(2)->format('Y-m-d').' 14:00'], 'by' => $deal->buyer_id, 'saved_at' => now()->toIso8601String()]])->save();
+            }
+            $ready = $this->letter($deal, $text);
+            \App\Offers\Listeners\OnInsurerReply::queue($deal->fresh(), $ready);
+            InsurerReplied::dispatch($deal->fresh(), $ready);
+            $this->assertSame($wish ? 'Запись на подписание' : 'Время подписания', $deal->offer->fresh()->unsetRelation('positions')->position(Track::Sale)->stage->name, $claim);
+            $this->assertFalse(\App\Offers\ReplyReview::pending()->where('message_id', $ready->id)->exists(), 'письмо разобрано');
+        }
+    }
 }
