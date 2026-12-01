@@ -911,13 +911,18 @@ html.kb-open { --home-gap: 0px; }
   .b2b-term-cell { cursor: pointer; }
   @media (hover: hover) { .b2b-term-cell:hover, .b2b-term-name:hover { color: var(--color-accent-text); } }
   .b2b-terms thead .tag { @apply ml-1.5 align-middle; }
-  /* Диапазоны наценки списком (01.12.2026, макет А): строка — диапазон и наценка, открытая — поля под ней. */
-  .rules-item { display: flex; flex-direction: column; }
-  .rules-item + .rules-item { border-top: 1px solid color-mix(in oklab, var(--color-line) 70%, transparent); }
-  .rules-chev { flex: none; color: var(--color-ink-muted); transition: transform var(--dur-fast); }
-  .rules-item > .row[aria-expanded="true"] .rules-chev { transform: rotate(90deg); }
-  .rules-edit { display: flex; flex-direction: column; gap: .5rem; padding: 0 1rem .75rem; }
-  .rules-remove { @apply self-start text-sm text-danger; }
+  /* Диапазоны наценки (01.12.2026, макет А): шкала над списком только для показа, выбранная строка подсвечена, правка — отдельной
+     карточкой под списком. */
+  .rules-scale { pointer-events: none; }
+  .rules-item { position: relative; gap: .375rem; }
+  .rules-item > [data-value] { margin-left: auto; }
+  .rules-item + .rules-item::after { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: color-mix(in oklab, var(--color-line) 70%, transparent); }
+  .rules-item[aria-pressed="true"] { color: var(--color-accent-text); }
+  .rules-chev { flex: none; color: var(--color-ink-muted); }
+  .rules-edit { display: flex; flex-direction: column; gap: .5rem; padding-top: .5rem; }
+  .rules-edit[hidden] { display: none; }
+  .rules-edit-title { @apply text-sm text-ink-muted; }
+  .rules-remove { @apply self-start py-1 text-sm text-danger; }
   @media (max-width: 639px) {
     .b2b-terms th, .b2b-terms td { padding: .625rem .75rem; min-width: 9rem; }
     .b2b-terms tbody th { min-width: 6.5rem; width: 6.5rem; }
