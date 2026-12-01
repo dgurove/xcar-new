@@ -32,6 +32,7 @@ final class SaveDealContract
     public function __invoke(DealContract $contract, array $data, User $by): DealContract
     {
         $deal = $contract->deal;
+        $wasName = $contract->buyer_user_id ? $contract->buyer()->value('name') : null;
         // У супер-покупателя покупатель по договору — он сам: другого он не выбирает и не заводит.
         if ($deal->isDirect()) {
             unset($data['new_buyer'], $data['buyer_id'], $data['payer']);
@@ -140,6 +141,11 @@ final class SaveDealContract
                 ->with(['payments', 'claims'])->get()
                 ->filter(fn ($i) => $i->party_id !== $party?->id && $i->claims->isEmpty() && $i->payments->every(fn ($p) => $p->source->isSoft() || $p->voided_at))
                 ->each(fn ($i) => app(\App\Billing\Actions\VoidInvoice::class)($i, $by, 'Сменился покупатель'));
+        }
+        // Покупатель сам платит поставщику по его счёту, а счёт уже выставлен на прежнего (01.12.2026, 7925/046/01102/26) — тот счёт
+        // больше не счёт сделки: менеджеру скрыт, в CRM серым «на прежнего покупателя»; новый — по новым реквизитам.
+        if ($picked && $wasName && $deal->paysSupplierSelf() && ($days = \App\Offers\SupplierInvoice::retire($deal->offer, $wasName))) {
+            $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Покупатель сменился, счёт поставщика от '.implode(', ', $days).' на прежнего ('.$wasName.'): нужен новый по новым реквизитам']);
         }
         // Плательщик или его данные сменились — счёт ПРАЙМ встаёт сам (или перевыставляется, если за него не платили).
         ($this->invoices)($deal->fresh(['offer', 'buyer', 'contract.buyer']), $by);

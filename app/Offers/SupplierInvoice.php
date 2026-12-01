@@ -21,6 +21,9 @@ final class SupplierInvoice
 {
     public const PROP = 'supplier_invoice';
 
+    /** Счёт на прежнего покупателя (имя), сменился покупатель (01.12.2026): не «счёт сделки», менеджеру скрыт. */
+    public const STALE = 'buyer_changed';
+
     /** Выход сотрудника ведёт на оплату поставщику менеджером — без счёта поставщика его не пройти. */
     public static function needs(?Deal $deal, ?Outcome $exit): bool
     {
@@ -36,7 +39,27 @@ final class SupplierInvoice
     /** Показанные менеджеру счета поставщика, новые сверху. */
     public static function shown(Offer $offer): Collection
     {
-        return $offer->getMedia('papers')->filter(fn (Media $m) => $m->getCustomProperty(self::PROP) && ForManagers::is($m))->sortByDesc('id')->values();
+        return $offer->getMedia('papers')->filter(fn (Media $m) => $m->getCustomProperty(self::PROP) && ForManagers::is($m) && ! $m->getCustomProperty(self::STALE))->sortByDesc('id')->values();
+    }
+
+    /** Последний счёт на прежнего покупателя — строкой «на прежнего покупателя» в CRM, пока нового нет. */
+    public static function stale(Offer $offer): ?Media
+    {
+        return $offer->getMedia('papers')->filter(fn (Media $m) => $m->getCustomProperty(self::PROP) && $m->getCustomProperty(self::STALE))->sortByDesc('id')->first();
+    }
+
+    /**
+     * Сменился покупатель, на которого поставщик выставляет счёт (01.12.2026, владелец по 7925/046/01102/26: Альфа выставила на
+     * прежние реквизиты, клиент попросил на другого): показанные счета — на прежнего, менеджеру их больше нет, оплата их не ждёт;
+     * новый счёт поставщик выставит по новым реквизитам, его показывают тем же «Показать счёт менеджеру». @return list<string> даты
+     */
+    public static function retire(Offer $offer, string $was): array
+    {
+        return self::shown($offer)->map(function (Media $m) use ($was) {
+            $m->setCustomProperty(self::STALE, $was)->setCustomProperty('managers', false)->save();
+
+            return $m->created_at->timezone('Europe/Moscow')->format('d.m');
+        })->all();
     }
 
     /** Из чего выбрать: документы (PDF и файлы из писем, без кадров лота), из писем — первыми, новые сверху. */
@@ -59,6 +82,7 @@ final class SupplierInvoice
     {
         $m->name = 'Счёт поставщика от '.$m->created_at->timezone('Europe/Moscow')->format('d.m.Y');
         // Когда показали (16.11.2026): строка шага «Счёт поставщика показан менеджеру» — со временем.
+        $m->forgetCustomProperty(self::STALE);
         $m->setCustomProperty(self::PROP, true)->setCustomProperty('managers', true)->setCustomProperty('shown_at', $m->getCustomProperty('shown_at') ?? now()->toIso8601String())->save();
     }
 

@@ -21,6 +21,11 @@
     <x-deal.doc-row :href="'/files/'.$bill->id" title="Счёт поставщика" :date="\App\Support\Ago::day($bill->created_at)" :name="$bill->file_name" :mime="$bill->mime_type" :bytes="$bill->size">
         <span class="nums whitespace-nowrap">{{ $deal->isDirect() && $deal->owner_price === null ? 'уточним' : \App\Support\Money::rub((int) $deal->supplierPayment()) }}</span>
     </x-deal.doc-row>
+@elseif ($offer && ($old = \App\Offers\SupplierInvoice::stale($offer)))
+    {{-- Сменился покупатель (01.12.2026): прежний счёт — с красным «на прежнего покупателя», пока поставщик не выставит новый (`SupplierInvoice::retire`). --}}
+    <x-deal.doc-row :href="'/files/'.$old->id" title="Счёт поставщика" :date="\App\Support\Ago::day($old->created_at)" :name="$old->file_name" :mime="$old->mime_type" :bytes="$old->size">
+        <span class="text-danger">на прежнего покупателя</span>
+    </x-deal.doc-row>
 @endif
 @include('admin.deals.supplier-payment-proof')
 @if (! $proofOpen && ! $proofSent && $paid)

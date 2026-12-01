@@ -1139,6 +1139,17 @@ class Deal extends Model implements HasMedia
      * Супер-покупателю, аукциону и параллельной — нет: покупатель у них свой или его нет; гаражной — только «платит менеджер» с
      * шагом покупателя впереди.
      */
+    /**
+     * Покупателя по договору выбирают, а не только заполняют его данные (01.12.2026, владелец по 7925/046/01102/26: Альфа
+     * выставила счёт на Сергея Николаева, клиент попросил на другого — «тут фикс „на себя“ и никак не поменять»). Гаражная
+     * «платит менеджер» с нашим договором (ДКП ПРАЙМ с ним самим) и «платим мы» — нет; без нашего договора счёт выставляет
+     * поставщик на того, чьи реквизиты ему пришлют, — выбирают, как в обычной сделке.
+     */
+    public function picksBuyer(): bool
+    {
+        return ! $this->isGarage() || $this->forGarageBuyer() || $this->namesBuyer() || ($this->isGarageManager() && ! $this->hasContract());
+    }
+
     public function needsBuyer(): bool
     {
         // Договор подписан вне системы (`contractSigned`) — покупатель и его данные больше не нужны.
@@ -1879,6 +1890,9 @@ class Deal extends Model implements HasMedia
         return match (true) {
             $this->contract_signed_at !== null || $this->getMedia('signed_contract')->isNotEmpty() => 'Договор подписан, покупателя не поменять',
             \App\Offers\Actions\SetDealPayer::locked($this) => 'По счёту уже платили, покупателя не поменять',
+            // Покупатель сам заплатил поставщику по его счёту (01.12.2026): деньги от него — счёт на другого уже не выставят.
+            $this->paysSupplierSelf() && ($this->supplierPaid() || \App\Offers\Documents\PaymentProofPdf::files($this)->isNotEmpty())
+                => 'Поставщику уже заплатили, покупателя не поменять',
             default => null,
         };
     }
