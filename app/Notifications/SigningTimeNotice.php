@@ -29,7 +29,7 @@ final class SigningTimeNotice extends Notice
 
     public function title(): string
     {
-        return 'Когда покупатель сможет подписать договор? № '.$this->deal->offer->number;
+        return 'В какой день покупатель сможет подписать договор? № '.$this->deal->offer->number;
     }
 
     /** Без пояснения (18.11.2026, владелец: «описания убери везде»): заголовок — сам вопрос. */
@@ -60,9 +60,9 @@ final class SigningTimeNotice extends Notice
 
     public function toTelegram(): ?array
     {
-        return ['title' => 'Когда покупатель сможет подписать договор: '.$this->deal->offer->titleWithYear(),
+        return ['title' => 'В какой день покупатель сможет подписать договор: '.$this->deal->offer->titleWithYear(),
             'lines' => Text::lines($this->deal->offer),
-            'button' => 'Выбрать время'];
+            'button' => 'Выбрать день'];
     }
 
     public function speaksRoute(): bool

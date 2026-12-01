@@ -423,12 +423,12 @@
                          выбрать за него. --}}
                     @if ($deal && $position->track === \App\Workflow\Track::Sale && $deal->signing_at === null && auth()->user()?->canEditDeals()
                         && \App\Offers\Signing::asksTime($position->stage->loadMissing('exits.to.exits')))
-                        @if (\App\Offers\Signing::wish($deal))
+                        @if (\App\Offers\Signing::named($deal))
                             <x-deal.signing-when :deal="$deal" :action="'/work/deals/'.$deal->id.'/signing-wish'" class="mt-2"/>
                         @else
-                            <p class="mt-3 text-sm text-ink-muted">Менеджер ещё не назвал время подписания</p>
+                            <p class="mt-3 text-sm text-ink-muted">Менеджер ещё не назвал день подписания</p>
                             <details class="signing-edit mt-2">
-                                <summary class="step-acts"><span class="btn btn-s btn-quiet"><span class="signing-edit-open">Время за менеджера</span><span class="signing-edit-close">Свернуть</span></span></summary>
+                                <summary class="step-acts"><span class="btn btn-s btn-quiet"><span class="signing-edit-open">День за менеджера</span><span class="signing-edit-close">Свернуть</span></span></summary>
                                 <x-deal.signing-slots :deal="$deal" :action="'/work/deals/'.$deal->id.'/signing-wish'" submit="Сохранить" class="mt-3"/>
                             </details>
                         @endif

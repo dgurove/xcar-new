@@ -130,4 +130,38 @@ class SigningRescheduleTest extends TestCase
         $this->assertStringContainsString('03.12 в 15:00', $this->sent($deal)->text_body);
         $this->assertNull($deal->fresh()->signing_declined);
     }
+    /**
+     * Менеджер называет день, время даёт Альфа (01.12.2026, владелец: «сначала спрашиваем у менеджера дату, потом страховую — есть ли
+     * в этот день время, потом говорим менеджеру время»).
+     */
+    public function test_manager_names_a_day_supplier_gives_the_time(): void
+    {
+        $deal = $this->deal();
+        app(\App\Offers\Actions\SaveSigningWish::class)($deal, $this->manager, ['2026-12-02']);
+        $this->assertSame(['2026-12-02'], $deal->fresh()->signing_wish['days']);
+        $this->assertSame('Запись на подписание', $this->stageName($deal));
+        $ask = $this->sent($deal);
+        $this->assertStringContainsString('есть ли свободное время для подписания договора купли-продажи в среду 02.12', $ask->text_body);
+        $this->assertStringNotContainsString('Просим записать', $ask->text_body);
+
+        // «Есть 11:00 и 14:00» — без даты и без «занято»: время на спрошенный день, менеджеру выбор.
+        Carbon::setTestNow(now()->addMinutes(20));
+        $free = $this->letter($deal, "Добрый день! Есть 11:00 и 14:00.\nС уважением, Фартушняк Дарья", now());
+        OnInsurerReply::queue($deal->fresh(), $free);
+        InsurerReplied::dispatch($deal->fresh(), $free);
+        $this->assertSame('Время подписания', $this->stageName($deal));
+        $this->assertSame(['2026-12-02 11:00', '2026-12-02 14:00'], $deal->fresh()->signing_slots);
+
+        // «Подходит 14:00» — «просим записать … в 14:00».
+        app(PickSigningTime::class)($deal->fresh(), $this->manager, '2026-12-02 14:00');
+        $this->assertSame('Запись на подписание', $this->stageName($deal));
+        $this->assertStringContainsString('02.12 в 14:00', $this->sent($deal)->text_body);
+
+        // «Записали на 14:00» — без даты: на спрошенный день, а не на день письма.
+        Carbon::setTestNow(now()->addMinutes(20));
+        $this->letter($deal, 'Записали на 14:00', now());
+        $reply = \App\Offers\SigningReply::of($deal->fresh());
+        $this->assertSame('booked', $reply?->kind);
+        $this->assertSame('2026-12-02 14:00', $reply->at->format('Y-m-d H:i'));
+    }
 }

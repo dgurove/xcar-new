@@ -127,6 +127,38 @@ final class Signing
     }
 
     /**
+     * Дни, что назвал менеджер (`signing_wish.days`, 01.12.2026, владелец: «сначала спрашиваем у менеджера дату, потом страховую —
+     * есть ли в этот день время, потом говорим менеджеру время»): ещё не прошедшие, по порядку. Прежние пожелания с часами — `wish`.
+     *
+     * @return Collection<int, Carbon>|null
+     */
+    public static function days(Deal $deal, bool $past = false): ?Collection
+    {
+        $today = now('Europe/Moscow')->startOfDay();
+        $days = collect($deal->signing_wish['days'] ?? [])->map(function ($d) {
+            try {
+                return Carbon::createFromFormat('!Y-m-d', (string) $d, 'Europe/Moscow');
+            } catch (\Throwable) {
+                return null;
+            }
+        })->filter(fn (?Carbon $c) => $c && ($past || $c->gte($today)))->sort()->values();
+
+        return $days->isNotEmpty() ? $days : null;
+    }
+
+    /** Менеджер назвал, когда покупатель может: дни (с 01.12.2026) или прежние «день + час». */
+    public static function named(Deal $deal, bool $past = false): bool
+    {
+        return self::days($deal, $past) !== null || self::wish($deal, $past) !== null;
+    }
+
+    /** Ключ дня в форме и в `signing_wish.days`: «2026-12-02». */
+    public static function dayKey(Carbon $day): string
+    {
+        return $day->copy()->timezone('Europe/Moscow')->format('Y-m-d');
+    }
+
+    /**
      * Время поставщика, что покупателю не подошло (`deals.signing_declined`, `DeclineSigningSlots`, 01.12.2026): письмо «предложите
      * другое время» и строка шага. @return Collection<int, Carbon>
      */
@@ -151,7 +183,7 @@ final class Signing
     /** Дело «Когда покупатель сможет подписать?»: спросили заранее, не ответил и время ещё не выбрано. */
     public static function wishDue(Deal $deal): bool
     {
-        return $deal->signing_asked_at !== null && self::wish($deal) === null && $deal->signing_at === null && $deal->isActive();
+        return $deal->signing_asked_at !== null && ! self::named($deal) && $deal->signing_at === null && $deal->isActive();
     }
 
     /**
@@ -169,6 +201,10 @@ final class Signing
     /** «чт 12.11 в 12:00 или 14:00, пт 13.11 в 9:00» — строкой шага и чата; null — не названо. `past` — и прошедшие (запись о прошлом, `ExitWhat`). */
     public static function wishLine(Deal $deal, bool $past = false): ?string
     {
+        // Дни без часов (01.12.2026): «ср 02.12, чт 03.12».
+        if ($named = self::days($deal, $past)) {
+            return $named->map(fn (Carbon $d) => $d->locale('ru')->isoFormat('dd').' '.$d->format('d.m'))->implode(', ');
+        }
         $days = array_map(fn ($d) => $d['day']->locale('ru')->isoFormat('dd').' '.$d['day']->format('d.m').' в '.self::either($d['times']), self::byDay($deal, $past));
 
         return $days ? implode(', ', $days) : null;
@@ -177,6 +213,10 @@ final class Signing
     /** В письме: «в четверг 12.11 в 12:00 или 14:00; в пятницу 13.11 в 9:00». */
     public static function wishWords(Deal $deal): string
     {
+        // Дни без часов (01.12.2026): «в среду 02.12 или в четверг 03.12».
+        if ($named = self::days($deal)) {
+            return self::either($named->map(fn (Carbon $d) => self::on($d).' '.$d->format('d.m'))->all());
+        }
         $days = array_map(fn ($d) => self::on($d['day']).' '.$d['day']->format('d.m').' в '.self::either($d['times']), self::byDay($deal));
 
         // Дни — через «;»: внутри дня уже «или» («в 12:00 или 14:00»).

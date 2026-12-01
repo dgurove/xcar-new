@@ -27,7 +27,7 @@ final class ApplySigningWish
         // Только входом вперёд (исход есть): откат «Отменить» (`StepBack`, исхода нет) не проходим — иначе он тут же отменялся
         // (11.11.2026, BMW X6: три «Отменить» подряд возвращали шаг на «Запись» в ту же секунду).
         if (! $e->exit || $e->track !== Track::Sale || ! $deal?->isActive() || $deal->signing_at || $deal->signing_slots
-            || ! Signing::picks($e->to->loadMissing('exits')) || ! Signing::wish($deal)) {
+            || ! Signing::picks($e->to->loadMissing('exits')) || ! Signing::named($deal)) {
             return;
         }
         $offer = $e->offer->fresh();

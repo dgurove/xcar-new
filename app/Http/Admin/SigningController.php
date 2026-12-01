@@ -50,7 +50,7 @@ final class SigningController
     public function wish(Request $request, Deal $deal, SaveSigningWish $save)
     {
         abort_unless($request->user()->canEditDeals(), 403);
-        $data = $request->validate(['slots' => ['required', 'array', 'max:60'], 'slots.*' => ['string', 'max:16']], ['slots.required' => 'Отметьте хотя бы одно время']);
+        $data = $request->validate(['slots' => ['required', 'array', 'max:60'], 'slots.*' => ['string', 'max:16']], ['slots.required' => 'Отметьте хотя бы один день']);
         $deal = $save($deal, $request->user(), $data['slots'], staff: true);
 
         return back(fallback: '/work/deals/'.$deal->id)->with('toast', 'Покупатель может '.Signing::wishLine($deal));

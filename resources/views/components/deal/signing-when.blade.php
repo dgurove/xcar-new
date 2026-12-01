@@ -18,6 +18,6 @@
             <x-deal.signing-slots :deal="$deal" :action="$action" :back="$back" submit="Сохранить" class="mt-3"/>
         </details>
     @elseif (! $readonly)
-        <x-deal.signing-slots :deal="$deal" :action="$action" :back="$back" :submit="$picks ? 'Записать' : 'Отправить'"/>
+        <x-deal.signing-slots :deal="$deal" :action="$action" :back="$back" :submit="$picks ? 'Спросить время' : 'Отправить'"/>
     @endif
 </div>

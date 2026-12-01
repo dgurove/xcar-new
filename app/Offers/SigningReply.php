@@ -44,11 +44,16 @@ final class SigningReply
         }
         $text = self::own($last);
         $base = $last->date_at ?? now();
+        // Наше письмо перед ответом и день, о котором просили: из него, иначе выбранное время или названное менеджером.
+        $ours = $letters->filter(fn (Message $m) => $m->direction === Direction::Out && $m->date_at < $last->date_at)->last();
+        $asked = ($ours ? self::date(self::own($ours), $base) : null) ?? $deal->signing_at?->copy()->timezone('Europe/Moscow')
+            ?? Signing::days($deal, past: true)?->first() ?? Signing::wish($deal, past: true)?->first();
         if (preg_match('/никто\s+не\s+просил|не\s+записан|записи\s+нет|не\s+смогли\s+записать/u', $text)) {
             return new self('none', $last);
         }
         if (preg_match(self::BOOKED, $text)) {
-            $at = self::when($text, $base);
+            // «Записали на 11:00» без даты — на день, о котором просили, а не на день письма (01.12.2026).
+            $at = self::when($text, $base, $asked);
             if (! $at) {
                 // «записали» без времени — на то, что мы назвали последним ответом, в день из его предложения.
                 $ours = $letters->filter(fn (Message $m) => $m->direction === Direction::Out && $m->date_at < $last->date_at)->last();
@@ -62,10 +67,9 @@ final class SigningReply
             return new self('slots', $last, null, $slots);
         }
         // «На 12:00 занято, можем предложить на 13:00» (24.11.2026, Альфа; 01.12.2026, владелец: «надо спросить менеджера») —
-        // день тот, что мы просили: из нашего письма перед ответом, иначе выбранное время или пожелание менеджера.
-        $ours = $letters->filter(fn (Message $m) => $m->direction === Direction::Out && $m->date_at < $last->date_at)->last();
-        $asked = ($ours ? self::date(self::own($ours), $base) : null) ?? $deal->signing_at?->copy()->timezone('Europe/Moscow') ?? Signing::wish($deal, past: true)?->first();
-        if ($slots = self::instead($text, $base, $asked)) {
+        // день тот, что мы просили. Спрашивали «есть ли время» (менеджер назвал день, 01.12.2026) — время ответа и без «занято».
+        $askedTime = $ours && preg_match('/есть\s+ли\s+(?:свободн\w*\s+)?время/u', self::own($ours));
+        if ($slots = self::instead($text, $base, $asked, free: (bool) $askedTime)) {
             return new self('slots', $last, null, $slots);
         }
 
@@ -77,9 +81,10 @@ final class SigningReply
      *                      времени и своё взамен (только «чч:мм» после «можем / есть / свободно»: «12:00» до него — то, что занято). День — из письма,
      *                      иначе `$day`.
      */
-    public static function instead(string $text, Carbon $base, ?Carbon $day): array
+    public static function instead(string $text, Carbon $base, ?Carbon $day, bool $free = false): array
     {
-        if (! preg_match('/занят|не\s+можем|не\s+получится|нет\s+(?:свободн\w*\s+)?(?:времени|мест|окон)/u', $text)
+        // `free` — мы спрашивали «есть ли время» (01.12.2026): «Есть 11:00 и 14:00», «можем записать на 12:00» — без отказа.
+        if (! ($free || preg_match('/занят|не\s+можем|не\s+получится|нет\s+(?:свободн\w*\s+)?(?:времени|мест|окон)/u', $text))
             || ! preg_match('/(?:можем|можно|могу|есть|свободн\w*)(?:\s+(?:предложить|записать))?(?:\s+(?:только|на|в))*(?:\s+(\d{1,2}\.\d{1,2}(?:\.\d{2,4})?)(?:\s+(?:в|на))?)?\s+((?:\d{1,2}:\d{2}\s*(?:,|или|и|\s)\s*(?:на\s+|в\s+)?)*\d{1,2}:\d{2})/u', $text, $m)) {
             return [];
         }

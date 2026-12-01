@@ -28,8 +28,8 @@
     @endif
     {{-- Своё время — сетка на месте, не шторкой: шторка перехватывает жесты ряда часов. --}}
     <details class="signing-edit mt-3">
-        <summary class="text-sm text-ink-muted"><span class="signing-edit-open">Другое время…</span><span class="signing-edit-close">Свернуть</span></summary>
-        <p class="mb-3 mt-2 text-sm text-ink-muted">Спросим у поставщика, свободно ли</p>
-        <x-deal.signing-slots :deal="$deal" :action="$other" :back="$back" submit="Записать"/>
+        <summary class="text-sm text-ink-muted"><span class="signing-edit-open">Другой день…</span><span class="signing-edit-close">Свернуть</span></summary>
+        <p class="mb-3 mt-2 text-sm text-ink-muted">Спросим у поставщика время на этот день</p>
+        <x-deal.signing-slots :deal="$deal" :action="$other" :back="$back" submit="Спросить время"/>
     </details>
 </div>

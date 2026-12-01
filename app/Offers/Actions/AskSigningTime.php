@@ -17,12 +17,12 @@ use Illuminate\Support\Facades\DB;
  */
 final class AskSigningTime
 {
-    public const CHAT_TEXT = 'Привет, поставщик готовит договор. Когда покупатель сможет подписать? Время можно выбрать заранее — запишем сразу, как договор будет готов';
+    public const CHAT_TEXT = 'Привет, поставщик готовит договор. В какой день покупатель сможет подписать? Выберите день — спросим у поставщика свободное время';
 
     public function __invoke(Deal $deal, bool $notify = true): bool
     {
         $deal->refresh();
-        if ($deal->signing_asked_at || Signing::wish($deal) || ! $deal->buyer_id || ! $deal->isActive()) {
+        if ($deal->signing_asked_at || Signing::named($deal) || ! $deal->buyer_id || ! $deal->isActive()) {
             return false;
         }
         $deal->update(['signing_asked_at' => now()]);

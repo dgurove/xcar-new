@@ -373,7 +373,7 @@ class Deal extends Model implements HasMedia
      */
     // Доп. просьба (18.11.2026, `ExtraAsk`): пока ждём поставщика или показываем ответ — хода его нет; показали — его ход.
     public const MANAGER_TURN_SQL = "(exists (select 1 from reprice_asks a where a.deal_id = deals.id and a.state in ('pending', 'countered'))
-        or ((not ".ExtraAsk::DEAL_BEFORE_SQL.') and (('.self::ACTIVE_SQL." and deals.signing_asked_at is not null and deals.signing_at is null and coalesce(jsonb_array_length(deals.signing_wish->'slots'), 0) = 0)
+        or ((not ".ExtraAsk::DEAL_BEFORE_SQL.') and (('.self::ACTIVE_SQL." and deals.signing_asked_at is not null and deals.signing_at is null and coalesce(jsonb_array_length(deals.signing_wish->'slots'), 0) + coalesce(jsonb_array_length(deals.signing_wish->'days'), 0) = 0)
         or deals.buyer_asked_at is not null or exists (select 1 from requirements r where r.deal_id = deals.id and r.done_at is null)
         or (".self::ACTIVE_SQL." and exists (select 1 from offer_positions p join workflow_stages s on s.id = p.stage_id where p.offer_id = deals.offer_id
             and p.track = 'sale' and coalesce(p.waits_for, s.waits_for) = 'manager'))))
@@ -441,7 +441,7 @@ class Deal extends Model implements HasMedia
         }
         // Поставщик готовит договор — когда покупатель сможет подписать, день и время (11.11.2026, `Signing::wishDue`).
         if (Signing::wishDue($this)) {
-            return ['title' => 'Когда покупатель сможет подписать договор?', 'due' => null, 'kind' => 'signing'];
+            return ['title' => 'В какой день покупатель сможет подписать договор?', 'due' => null, 'kind' => 'signing'];
         }
         // Гаражная — дело только просьбой (как бейдж «Гаража», `Nav::asks`): «Укажите цену продажи» у неё — сама продажа
         // из гаража, она идёт неделями и в «Ваш ход» не встаёт (02.11.2026: 16 таких заслоняли настоящие дела).

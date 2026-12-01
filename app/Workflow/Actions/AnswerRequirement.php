@@ -53,7 +53,7 @@ final class AnswerRequirement
                 }
             }
             // Время подписания — только выбранным временем или названными днями и временем (`PickSigningTime`, `SaveSigningWish`).
-            if (\App\Offers\Signing::pickExit($exit) && ! $requirement->deal?->signing_at && ! ($requirement->deal && (\App\Offers\Signing::wish($requirement->deal) || \App\Offers\Signing::declined($requirement->deal)->isNotEmpty()))) {
+            if (\App\Offers\Signing::pickExit($exit) && ! $requirement->deal?->signing_at && ! ($requirement->deal && (\App\Offers\Signing::named($requirement->deal) || \App\Offers\Signing::declined($requirement->deal)->isNotEmpty()))) {
                 throw ValidationException::withMessages(['exit' => 'Сначала выберите время']);
             }
             if (Deal::closes($exit) && ($blocker = $requirement->deal?->closeBlocker())) {

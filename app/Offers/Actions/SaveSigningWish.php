@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Когда покупатель сможет подписать договор — слоты «день + час», сколько угодно (11.11.2026, Альфа: «напишите желаемую дату и
+ * С 01.12.2026 — только день (`signing_wish.days`): время спрашиваем у поставщика письмом «есть ли время» (`Template::askTime`).
+ * Прежде — когда покупатель сможет подписать договор — слоты «день + час», сколько угодно (11.11.2026, Альфа: «напишите желаемую дату и
  * время»; владелец: «в одни дни может в 12 и 14, в другие только в 9 и 16»): `deals.signing_wish.slots`, в письме записи —
  * «в четверг 12.11 в 12:00 или 14:00, в пятницу 13.11 в 9:00» (`Signing::wishWords`), какое подтвердили — вносим
  * шторкой «Запись подтверждена» (`ConfirmSigning`). Пока поставщик готовит договор — только сохраняем, «Время подписания»
@@ -25,19 +26,25 @@ final class SaveSigningWish
 {
     public function __construct(private AnswerRequirement $answer, private TakeExit $take) {}
 
-    /** @param  list<string>  $slots  «2026-11-12 9:00» — только из сетки (`Signing::grid`) */
+    /**
+     * @param  list<string>  $slots  дни «2026-12-02» — из ряда рабочих дней филиала (`Signing::workdays`, 01.12.2026, владелец: «сначала
+     *                       спрашиваем у менеджера дату, потом страховую — есть ли в этот день время»); прежние «2026-11-12 9:00» — из сетки
+     */
     public function __invoke(Deal $deal, User $by, array $slots, bool $staff = false): Deal
     {
         abort_unless($deal->isActive() && $deal->signing_at === null, 404);
+        $given = array_map(fn ($s) => trim((string) $s), $slots);
+        $days = array_values(array_intersect(Signing::workdays($deal)->map(fn (Carbon $d) => Signing::dayKey($d))->all(), $given));
         $grid = Signing::grid($deal)->flatten()->map(fn (Carbon $c) => Signing::slotKey($c))->all();
-        $slots = array_values(array_intersect($grid, array_map(fn ($s) => trim((string) $s), $slots)));
-        if ($slots === []) {
-            throw ValidationException::withMessages(['slots' => 'Отметьте хотя бы одно время']);
+        $slots = array_values(array_intersect($grid, $given));
+        if ($days === [] && $slots === []) {
+            throw ValidationException::withMessages(['slots' => 'Отметьте хотя бы один день']);
         }
+        $wish = $days !== [] ? ['days' => $days] : ['slots' => $slots];
 
-        return DB::transaction(function () use ($deal, $by, $slots, $staff) {
+        return DB::transaction(function () use ($deal, $by, $wish, $staff) {
             $deal->update([
-                'signing_wish' => ['slots' => $slots, 'by' => $by->id, 'saved_at' => now()->toIso8601String()],
+                'signing_wish' => $wish + ['by' => $by->id, 'saved_at' => now()->toIso8601String()],
                 'signing_asked_at' => $deal->signing_asked_at ?? now(),
                 // Назвал своё — письмо записи с ним, а не «предложите другое» (`SendSigningLetter`).
                 'signing_declined' => null,

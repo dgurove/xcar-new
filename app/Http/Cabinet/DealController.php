@@ -441,7 +441,7 @@ class DealController
     /** Когда покупатель сможет подписать договор (`SaveSigningWish`): день и время — со страницы сделки и из чата. */
     public function signingWish(Request $request, Deal $deal, SaveSigningWish $save)
     {
-        $data = $request->validate(['slots' => ['required', 'array', 'max:60'], 'slots.*' => ['string', 'max:16']], ['slots.required' => 'Отметьте хотя бы одно время']);
+        $data = $request->validate(['slots' => ['required', 'array', 'max:60'], 'slots.*' => ['string', 'max:16']], ['slots.required' => 'Отметьте хотя бы один день']);
         $deal = $save($deal, $request->user(), $data['slots']);
 
         return $this->back($request, $deal)->with('toast', 'Покупатель может '.Signing::wishLine($deal));

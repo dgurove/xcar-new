@@ -28,7 +28,7 @@ final class SupplierContractReadyNotice extends Notice
     {
         $wish = Signing::wishLine($this->deal);
 
-        return $wish ? 'Покупатель может '.$wish.', нужно написать поставщику о записи' : 'Менеджер ещё не назвал время подписания';
+        return $wish ? 'Покупатель может '.$wish.', нужно написать поставщику о записи' : 'Менеджер ещё не назвал день подписания';
     }
 
     public function href(): string

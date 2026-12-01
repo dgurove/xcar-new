@@ -77,7 +77,7 @@
             @csrf @if ($back)<input type="hidden" name="back" value="{{ $back }}">@endif
             <button type="submit" class="btn btn-quiet btn-block">Не подходит</button>
         </form>
-        <a href="{{ $ask->href() }}" class="btn btn-quiet btn-block">Другое время…</a>
+        <a href="{{ $ask->href() }}" class="btn btn-quiet btn-block">Другой день…</a>
     @elseif (\App\Support\Surface::current() === \App\Support\Surface::Chat)
         {{-- В XCAR Chat шаг сделки — шторкой поверх чата (`x-ui.deal-sheet`). --}}
         <a href="{{ \App\Chats\Chat::carHref($deal->offer, auth()->user(), $ask->href()) }}" @class(['btn btn-accent', 'btn-s' => in_array($size, ['s', 'sm'], true), 'btn-block' => $variant !== 'row']) {!! \App\Chats\Chat::sheetAttrs($deal->offer) !!}>{{ $ask->link }}</a>

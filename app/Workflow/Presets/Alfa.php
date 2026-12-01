@@ -103,7 +103,7 @@ final class Alfa extends Route
             ],
             'signing_time' => [
                 'name' => 'Время подписания', 'block' => 'signing', 'waits_for' => 'manager', 'limit_minutes' => self::DAY,
-                'ask_title' => 'Когда покупатель сможет подписать договор?', 'ask_text' => 'Договор готов — нужны дата и время, запишем у поставщика',
+                'ask_title' => 'В какой день покупатель сможет подписать договор?', 'ask_text' => 'Договор готов — назовите день, время спросим у поставщика',
                 'exits' => [['Время согласовано', 'manager', 'appointment']],
             ],
             'appointment' => [

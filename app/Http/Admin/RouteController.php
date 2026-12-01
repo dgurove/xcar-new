@@ -80,7 +80,7 @@ class RouteController
         if (Signing::confirmExit($exit) && ! $offer->deal?->signing_at) {
             throw ValidationException::withMessages(['exit' => 'Выберите, на когда записали']);
         }
-        if (Signing::pickExit($exit) && ! $offer->deal?->signing_at && ! ($offer->deal && (Signing::wish($offer->deal) || Signing::declined($offer->deal)->isNotEmpty()))) {
+        if (Signing::pickExit($exit) && ! $offer->deal?->signing_at && ! ($offer->deal && (Signing::named($offer->deal) || Signing::declined($offer->deal)->isNotEmpty()))) {
             throw ValidationException::withMessages(['exit' => 'Сначала выберите время']);
         }
         // Владелец списком контактов (`x-route.contacts`, 17.11.2026): первый — в поля имени и телефона шага, все — в шаг и машине.

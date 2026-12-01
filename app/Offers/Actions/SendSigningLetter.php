@@ -19,6 +19,7 @@ use App\Workflow\Track;
  * сделка вошла на «Запись на подписание» (`Signing::confirmable`) и письмо шага ещё не ушло — ответом в ветку поставщика по машине,
  * адресаты и ящик — как у окна письма (`SupplierAddress`), как `TellSupplierAuction`. Текст:
  * — время выбрано (`signing_at`) или менеджер назвал своё (`signing_wish`) — письмо шага «Поставщику: запись на подписание»;
+ * — менеджер назвал дни без часов (`signing_wish.days`, 01.12.2026) — «Поставщику: есть ли время для подписания» (`Template::askTime`);
  * — время поставщика не подошло (`signing_declined`) — «Поставщику: предложите другое время» (`Template::otherTime`).
  * Письмо засчитывается шагу само (`MarkSupplierLetter::sent`). Писать некому или не с чего — письма нет: в «Историю» и сотрудникам
  * громко, в шаге остаётся «Написать». Зовёт задание `Jobs\SendSigningLetter` после входа (`Listeners\SigningLetterOnEntry`).
@@ -35,11 +36,17 @@ final class SendSigningLetter
             || ! Signing::confirmable($position->stage->loadMissing('exits'))) {
             return null;
         }
-        $declined = ! $deal->signing_at && ! Signing::wish($deal) && Signing::declined($deal)->isNotEmpty();
-        if (! $deal->signing_at && ! Signing::wish($deal) && ! $declined) {
+        $declined = ! $deal->signing_at && ! Signing::named($deal) && Signing::declined($deal)->isNotEmpty();
+        if (! $deal->signing_at && ! Signing::named($deal) && ! $declined) {
             return null;
         }
-        $template = $declined ? Template::otherTime() : Template::find($position->stage->template_id);
+        // Названы дни без часов (01.12.2026) — спрашиваем, есть ли в эти дни время; выбрано время — «Просим записать».
+        $askDay = ! $deal->signing_at && Signing::days($deal) !== null;
+        $template = match (true) {
+            $declined => Template::otherTime(),
+            $askDay => Template::askTime(),
+            default => Template::find($position->stage->template_id),
+        };
         if (! $template) {
             return null;
         }
