@@ -142,7 +142,7 @@ final class DailyRegistry
             'time' => $time, 'at' => \PhpOffice\PhpSpreadsheet\Shared\Date::PHPToExcel($time->copy()), 'method' => self::method($a),
             'amount' => $a->amount, 'surcharge' => $a->surcharge ?: null, 'applied' => $a->applied ?: null, 'fee' => $fee, 'net' => $net,
             'invoice' => $invoice ? ($invoice->isDocument() ? $invoice->label().' от '.$invoice->issued_at->format('d.m.Y') : 'Оплата подбора') : null,
-            'title' => $invoice?->receiptTitle(), 'payer' => $a->link?->payerLabel() ?: $invoice?->party?->name, 'email' => $a->link?->payer_email,
+            'title' => $invoice?->receiptTitle(), 'payer' => self::payer($a), 'email' => $a->link?->payer_email,
             'receipt' => $receipt[0], 'receipt_url' => $receipt[1],
             'bank_doc' => $tx ? '№ '.$tx->doc_number.' от '.$tx->booked_at->format('d.m.Y') : null, 'id' => $a->external_id,
         ];
@@ -179,6 +179,15 @@ final class DailyRegistry
         };
 
         return ($at instanceof Carbon ? $at : ($at ? Carbon::parse($at) : $a->created_at))->copy()->setTimezone(config('app.timezone'));
+    }
+
+    /** Кто платил: имя со ссылки, иначе менеджер ссылки или счёта, иначе контрагент счёта (слова «покупатель» в реестре нет). */
+    private static function payer(AcquiringPayment $a): ?string
+    {
+        $link = $a->link;
+        $named = $link && $link->payer_kind !== \App\Billing\Acquiring\PayerKind::Self ? ($link->payer_name ?: $link->payerUser?->name) : $link?->creator?->name;
+
+        return $named ?: $link?->invoice?->manager()?->name ?: $link?->invoice?->party?->name;
     }
 
     private static function method(AcquiringPayment $a): string
