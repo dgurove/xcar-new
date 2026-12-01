@@ -90,21 +90,6 @@ class PartyCardController
         return response()->json(self::state($party));
     }
 
-    /**
-     * Реквизиты текстом (30.11.2026, владелец: реквизиты ООО прислали сообщением в WhatsApp, «какой паспорт, это юрлицо»): тот же разбор,
-     * что у файлов карточки (`CardText`, ЕГРЮЛ по ИНН, справочник БИК — `ReadCard::verify`), ответ — как у `live`; в поля ставит
-     * `card_files_controller#paste`, сохраняет форма. Ничего не пишет.
-     */
-    public function text(Request $request, Party $party)
-    {
-        $me = $request->user();
-        abort_unless(PassportScanController::staff($me, $party) || $party->managedBy($me), 404);
-        $text = (string) $request->validate(['text' => ['required', 'string', 'max:20000']])['text'];
-        $read = ReadCard::verify(\App\Billing\Requisites\CardText::parse($text));
-
-        return response()->json(['files' => [], 'reading' => false] + $read);
-    }
-
     /** Поставить чтение карточки: файлы — «читаем», одна задача на все. */
     private static function read(Party $party, bool $over = false): void
     {

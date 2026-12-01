@@ -18,7 +18,7 @@ const FIELDS = ['name', 'org', 'inn', 'ogrn', 'legal_address', 'director', 'bank
 export default class extends Controller {
     static values = { url: String, key: String, count: Number, reading: Boolean };
 
-    static targets = ['hint', 'error', 'row', 'reread', 'text'];
+    static targets = ['hint', 'error', 'row', 'reread'];
 
     connect() {
         this.relax(this.countValue > 0);
@@ -94,20 +94,6 @@ export default class extends Controller {
         const over = this.over;
         this.over = false;
         this.fill(data, over);
-    }
-
-    // Реквизиты текстом (30.11.2026): вставили или поправили — сервер разбирает тем же разбором, что файлы, и всё встаёт поверх.
-    async paste() {
-        await new Promise((r) => setTimeout(r, 0));
-        const text = this.textTarget.value.trim();
-        if (text.length < 10 || text === this.lastText) return;
-        this.lastText = text;
-        const body = new FormData();
-        body.append('text', text);
-        const r = await request(`${this.urlValue}/text`, { method: 'POST', body, accept: 'application/json', quiet: true });
-        const data = r?.ok ? await r.json().catch(() => null) : null;
-        if (!data || !Object.keys(data.fields || {}).length) return window.toast?.('В тексте не нашлось реквизитов');
-        await this.fill(data, true, 'Из текста');
     }
 
     // Прочитанное — в поля формы с подсветкой (fill.js): сверенное и «заново» — поверх, прочее — в пустые.

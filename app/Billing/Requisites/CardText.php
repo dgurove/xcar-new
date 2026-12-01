@@ -183,11 +183,19 @@ final class CardText
     private static function name(array $lines): ?string
     {
         $form = '(?:ООО|АО|ПАО|ЗАО|ОАО|НАО|ИП)';
+        $fio = '([А-ЯЁа-яё-]+\s+[А-ЯЁа-яё-]+\s+[А-ЯЁа-яё-]+)';
         $found = null;
-        foreach ($lines as $line) {
+        foreach ($lines as $i => $line) {
             $line = self::cyr($line);
-            if (preg_match('/обособлен/ui', $line)) {
+            // Банковские реквизиты пошли — названия дальше нет (01.12.2026, ИП Рогозинников: «В ФИЛИАЛ … АО "АЛЬФА-БАНК"» встал
+            // названием, а ЕГРЮЛ показал его «в документе» под ФИО).
+            if (preg_match('/обособлен/ui', $line) || preg_match('/^(банковские\s+реквизиты|р\/?\s*с(ч(ет)?)?\b|расч[её]тный\s+сч|бик\b)/ui', self::norm($line))) {
                 break;
+            }
+            // «Индивидуальный предприниматель» своей строкой, ФИО — следующей.
+            if ($found === null && preg_match('/^(индивидуальный\s+предприниматель|ип)\s*:?$/ui', trim($line))
+                && preg_match('/^'.$fio.'$/u', trim(self::cyr($lines[$i + 1] ?? '')), $m)) {
+                $found = 'ИП '.mb_convert_case(mb_strtolower($m[1]), MB_CASE_TITLE);
             }
             $parts = preg_split('/\s{3,}/u', $line) ?: [$line];
             foreach ($parts as $k => $part) {
@@ -197,6 +205,10 @@ final class CardText
                     if (preg_match('/\p{L}{2}/u', $value)) {
                         return self::quotes($value);
                     }
+                }
+                // Банк и его филиал — не название организации.
+                if (preg_match('/банк|филиал|^в\s/ui', $part)) {
+                    continue;
                 }
                 if ($found === null && preg_match('/(?<![\p{L}])'.$form.'\s*[«"“][^»"”]*\p{L}.*$/u', $part, $m)) {
                     $found = self::quotes($m[0]);
@@ -323,7 +335,8 @@ final class CardText
         foreach ($lines as $i => $line) {
             foreach (preg_split('/\s{3,}/u', $line) ?: [] as $k => $part) {
                 $plain = self::norm($part);
-                if (! preg_match('/^(наименование\s+)?банк(а)?(\s+получателя)?\s*:?\s*/u', $plain, $m)) {
+                // «Банк» целым словом: «Банковские реквизиты» — не подпись (01.12.2026, было «овские реквизиты:»).
+                if (! preg_match('/^(наименование\s+)?банк(а)?(?!\p{L})(\s+получателя)?\s*:?\s*/u', $plain, $m)) {
                     continue;
                 }
                 $value = trim(mb_substr($part, mb_strlen($m[0])));
