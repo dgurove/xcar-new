@@ -47,7 +47,8 @@
 {{-- Одна плашка, как в Gmail и Apple Mail (28.10.2026, владелец: «как нормальные люди бы этот редактор сделали»):
      шапка строками «От / Кому / Копия / Тема» с подписью слева, поле письма без рамки, вложения чипами, внизу «Отправить»,
      скрепка и «Aa» (панель форматирования). --}}
-<div class="compose min-w-0">
+{{-- В окне писем — без своей плашки, полями прямо в окне (01.12.2026, владелец: «убрать серую подложку, всё на уровень выше»); ответ в ленте ветки — плашкой. --}}
+<div @class(['compose min-w-0', 'compose--flat' => ($frame ?? null) === 'letters-frame'])>
     @if ($errors->any() && ! $errors->has('to') && ! $errors->has('cc'))<p class="field-error px-4 pt-3">{{ $errors->first() }}</p>@endif
     @if ($plan ?? null)
         <p class="flex items-center gap-2 px-4 pt-3 text-sm text-ink-muted"><x-ui.icon name="clock" class="size-4 shrink-0"/><span>Уйдёт само, когда менеджер нажмёт «Беру в работу»{{ $plan === 'wait' ? '' : '. Менеджера спросим сейчас' }}</span></p>

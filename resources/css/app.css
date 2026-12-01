@@ -6167,6 +6167,14 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .compose-file-failed { @apply flex items-center gap-2 rounded-(--radius-m) bg-danger/10 py-1 pr-1 pl-2 text-sm text-danger; }
   .compose-foot { @apply sticky bottom-0 flex items-center gap-1 rounded-b-(--radius-l) bg-surface-2 px-4 pt-1 pb-3; }
   .compose-foot > .btn { @apply mr-1; }
+  /* В окне писем — без плашки (01.12.2026): поля прямо в окне, по краям заголовка «Новое письмо» и крестика; линии — на всю
+     ширину содержимого окна, низ — цветом окна и прилипает к его низу. */
+  .compose--flat { background: none; border-radius: 0; }
+  .compose--flat .compose-row { @apply px-0; }
+  .compose--flat .compose-row:first-child { border-radius: 0; border-top: 1px solid color-mix(in oklab, var(--color-line) 60%, transparent); }
+  .compose--flat .compose-body { @apply px-0; }
+  .compose--flat .compose-foot { @apply rounded-none bg-surface px-0; }
+  .compose--flat .recipients-pop { @apply left-0; }
   .compose-tool { @apply grid size-9 place-items-center rounded-full text-ink-muted hover:bg-surface-3 hover:text-ink; }
   .compose-format { @apply text-sm font-medium; }
   .compose-format.is-on { @apply bg-surface-3 text-ink; }
