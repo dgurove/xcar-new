@@ -4,8 +4,8 @@
      чья это оплата и документы: страница открыта без входа. Кто платит и почту для чека спрашиваем здесь, у самого
      плательщика: ссылка заводится вместе со счётом, и почты может не быть. Известные — уже в полях. Вернулся с ЮKassa
      с отказом — над кнопкой «Оплата не прошла» и почему, кнопка та же. Уйти отсюда на сайт нельзя: знак не ссылка,
-     документы внизу открываются шторкой (плательщик — покупатель менеджера). Счёт ПРАЙМа — две кнопки: «по СБП» (QR Сбера,
-     дешевле) и «Картой или SberPay» (ЮKassa). QR — на этой же странице: на телефоне кнопка в приложение банка, на ПК код;
+     документы внизу открываются шторкой (плательщик — покупатель менеджера). Счёт ПРАЙМа — две кнопки: «по СБП» («Плати QR»
+     или наклейка, без надбавки) и «Картой или SberPay» (ЮKassa, сумма с надбавкой — `$card`). QR — на этой же странице: на телефоне кнопка в приложение банка, на ПК код;
      страница перечитывается сама, пока не оплачено (`reload` every). --}}
 @php
     use App\Support\Money; use App\Billing\Acquiring\PayLinkState; use App\Billing\Acquiring\PayMethod;
@@ -25,7 +25,8 @@
     @if ($qr)
         <div class="box money-hero !p-6" data-controller="reload" data-reload-url-value="/pay/{{ $link->code }}?sbp=1" data-reload-every-value="4000">
             <span class="text-sm text-ink-muted">{{ $invoice->isDocument() ? 'Счёт '.$invoice->label().' от '.$invoice->issued_at->format('d.m.Y') : 'Оплата подбора' }}</span>
-            <span class="nums mt-2 text-[32px] font-semibold leading-tight">{{ Money::exact($qr->amount) }}</span>
+            {{-- Сумма копируется нажатием: банк, что не подставил её из ссылки наклейки, просит ввести руками — ровно её, с копейками. --}}
+            <x-ui.copy-text class="nums mt-2 text-[32px] font-semibold leading-tight" :value="number_format($qr->amount, $qr->amount == floor($qr->amount) ? 0 : 2, ',', '')" done="Сумма в буфере">{{ Money::exact($qr->amount) }}</x-ui.copy-text>
             <span class="mt-4 hidden w-56 md:block [&_svg]:h-auto [&_svg]:w-full">{!! \App\Support\Qr::svg($qr->confirmation_url) !!}</span>
             <span class="mt-3 flex items-center gap-1.5 text-sm text-ink-muted"><x-ui.pay-mark name="sbp" class="h-4 w-auto"/>СБП</span>
         </div>
@@ -63,9 +64,9 @@
             <x-ui.field name="email" id="pay-email" label="Почта для чека" type="email" :value="old('email', $link->payer_email)" autocomplete="email" required/>
             @if ($sbp)
                 <x-ui.button block name="via" value="sbp">{{ $declined ? 'Оплатить ещё раз по СБП' : 'Оплатить по СБП '.Money::exact($amount) }}</x-ui.button>
-                <x-ui.button variant="secondary" block name="via" value="card">Картой или SberPay</x-ui.button>
+                <x-ui.button variant="secondary" block name="via" value="card">Картой или SberPay {{ Money::exact($card) }}</x-ui.button>
             @else
-                <x-ui.button block>{{ $declined ? 'Оплатить ещё раз' : 'Оплатить '.Money::exact($amount) }}</x-ui.button>
+                <x-ui.button block>{{ $declined ? 'Оплатить ещё раз' : 'Оплатить '.Money::exact($card) }}</x-ui.button>
             @endif
         </form>
         @error('link')<div class="mt-2 text-center text-sm text-danger">{{ $message }}</div>@enderror

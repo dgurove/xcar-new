@@ -6,16 +6,21 @@ use App\Billing\Invoice;
 use App\Billing\Seller;
 
 /**
- * Какой провайдер ведёт попытку: ЮKassa — карта, SberPay и СБП через неё; «Плати QR» Сбера — СБП напрямую, только счета ПРАЙМа
- * (QR выпущен на его счёт). Сводит, опрашивает и возвращает попытку тот, кто её завёл (`AcquiringPayment::provider`).
+ * Какой провайдер ведёт попытку: ЮKassa — карта и SberPay (с надбавкой); СБП — «Плати QR» Сбера, если подключён, иначе
+ * QR-наклейка ПРАЙМа (`SbpLink`), только счета ПРАЙМа. Сводит, опрашивает и возвращает попытку тот, кто её завёл
+ * (`AcquiringPayment::provider`).
  */
 final class Gateways
 {
-    public function __construct(private YooKassa $yookassa, private SberQr $sber) {}
+    public function __construct(private YooKassa $yookassa, private SberQr $sber, private SbpLink $link) {}
 
     public function get(?string $name): Gateway
     {
-        return $name === $this->sber->name() ? $this->sber : $this->yookassa;
+        return match ($name) {
+            $this->sber->name() => $this->sber,
+            $this->link->name() => $this->link,
+            default => $this->yookassa,
+        };
     }
 
     public function for(AcquiringPayment $attempt): Gateway
@@ -23,15 +28,19 @@ final class Gateways
         return $this->get($attempt->provider);
     }
 
-    /** СБП напрямую через Сбер для этого счёта; нет — СБП остаётся на странице ЮKassa. */
-    public function sbp(Invoice $invoice): ?SberQr
+    /** СБП мимо ЮKassa для этого счёта; нет — СБП остаётся на странице ЮKassa. */
+    public function sbp(Invoice $invoice): ?Gateway
     {
-        return $invoice->seller === Seller::Prime && $this->sber->configured() ? $this->sber : null;
+        if ($invoice->seller !== Seller::Prime) {
+            return null;
+        }
+
+        return collect([$this->sber, $this->link])->first(fn (Gateway $g) => $g->configured());
     }
 
     /** @return list<Gateway> подключённые */
     public function configured(): array
     {
-        return array_values(array_filter([$this->yookassa, $this->sber], fn (Gateway $g) => $g->configured()));
+        return array_values(array_filter([$this->yookassa, $this->sber, $this->link], fn (Gateway $g) => $g->configured()));
     }
 }

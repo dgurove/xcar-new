@@ -48,7 +48,7 @@ final class StartCheckout
             }
             $link->save();
             $fresh = $link->attempts()->where('provider', $gateway->name())->where('status', 'pending')
-                ->where('amount', $amount)->where('created_at', '>', now()->subMinutes($gateway->freshMinutes()))->whereNotNull('confirmation_url')->latest('id')->first();
+                ->whereRaw('amount - surcharge = ?', [$amount])->where('created_at', '>', now()->subMinutes($gateway->freshMinutes()))->whereNotNull('confirmation_url')->latest('id')->first();
 
             return [$amount, $fresh?->confirmation_url];
         });

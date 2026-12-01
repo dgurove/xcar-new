@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\DB;
  * Счёт закрыли раньше иначе, целиком или частью, — в счёт ложится остаток, остальное — переплата к возврату.
  * Перемены, о которых должен узнать человек, — `OnlinePaymentTrouble`: банк отклонил (бросил оплату — не повод),
  * переплата, чек не пробился. Каждая — один раз: по переходу статуса, а не по самому статусу.
- * Сбер чеков не бьёт: его успешная оплата — приход кассой Эвотор (`Fiscalize`), один раз — пока статуса чека нет.
+ * Провайдер без своих чеков (Сбер, СБП по наклейке): оплата счёта — приход кассой Эвотор (`Fiscalize`), один раз — при записи оплаты.
  */
 final class SettleAcquiring
 {
@@ -53,7 +53,9 @@ final class SettleAcquiring
             }
             $link = $attempt->link()->lockForUpdate()->first();
             $invoice = Invoice::withoutGlobalScope('demo')->find($link->invoice_id);
-            $amount = round(min($fresh->amount, $invoice->remaining()), 2);
+            // Надбавка за карту и копейки СБП в счёт не ложатся.
+            $base = round($fresh->amount - $attempt->surcharge, 2);
+            $amount = round(min($base, $invoice->remaining()), 2);
             if ($invoice->state !== InvoiceState::Issued || $amount <= 0) {
                 // Счёт уже закрыт иначе: всё заплаченное — переплата. Отмечаем `applied` нулём один раз — повтор не позовёт снова.
                 if ($was['status'] !== 'succeeded') {
@@ -67,16 +69,16 @@ final class SettleAcquiring
             $attempt->update(['payment_id' => $payment->id, 'applied' => $amount]);
             $link->update(['state' => PayLinkState::Paid, 'paid_at' => now(), 'payment_id' => $payment->id]);
             $paid = [$link, $payment];
-            if ($amount < $fresh->amount - 0.005) {
+            if ($amount < $base - 0.005) {
                 $trouble[] = 'overpaid';
             }
 
             return $attempt;
         });
-        if ($attempt->provider === 'sber_qr' && $attempt->succeeded() && $attempt->receipt_status === null) {
-            $this->fiscalize->sell($attempt);
-        }
         if ($paid) {
+            if (! $this->gateways->for($attempt)->receipts()) {
+                $this->fiscalize->sell($paid[1], $attempt->amount, $attempt);
+            }
             PaidOnline::dispatch(...$paid);
             // Заплатили часть (лимит одного платежа) — на остаток сразу следующая ссылка; `KeepPayLink` на оплату
             // сработал ещё внутри транзакции, когда эта ссылка была открыта.

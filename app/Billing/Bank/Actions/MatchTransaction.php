@@ -36,6 +36,10 @@ final class MatchTransaction
         if (! $tx->isIncoming() || $tx->state === Transaction::MATCHED) {
             return $tx;
         }
+        // Оплата по QR-наклейке, которую ждёт ровно одна попытка по ссылке (`ClaimSbpPayment`).
+        if (! $invoice && $by === null && app(\App\Billing\Acquiring\Actions\ClaimSbpPayment::class)($tx)) {
+            return $tx->fresh();
+        }
         if (! $invoice && self::isPayout($tx)) {
             return $tx->state === Transaction::IGNORED ? $tx : ($this->payout)($tx);
         }
@@ -92,15 +96,16 @@ final class MatchTransaction
     }
 
     /**
-     * Чьё это перечисление оплат по ссылкам: ЮMoney — ЮKassa; Сбер с СБП или QR в назначении — «Плати QR»
-     * (от Сбера приходит и другое: проценты, возвраты комиссий).
+     * Чьё это перечисление оплат по ссылкам: ЮMoney — ЮKassa; Сбер с СБП или QR в назначении — «Плати QR», пока он подключён
+     * (от Сбера приходит и другое: проценты, возвраты комиссий; оплаты по наклейке — `ClaimSbpPayment`).
      */
     public static function payoutProvider(Transaction $tx): ?string
     {
         return match (true) {
             ! $tx->counterparty_inn => null,
             $tx->counterparty_inn === config('xcar.yookassa.payout_inn') => 'yookassa',
-            $tx->counterparty_inn === config('xcar.sber_qr.payout_inn') && preg_match('/СБП|QR|быстр\w* платеж/iu', (string) $tx->purpose) => 'sber_qr',
+            app(\App\Billing\Acquiring\SberQr::class)->configured() && $tx->counterparty_inn === config('xcar.sber_qr.payout_inn')
+                && preg_match('/СБП|QR|быстр\w* платеж/iu', (string) $tx->purpose) => 'sber_qr',
             default => null,
         };
     }

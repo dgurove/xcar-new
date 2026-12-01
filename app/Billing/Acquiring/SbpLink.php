@@ -1,0 +1,103 @@
+<?php
+
+namespace App\Billing\Acquiring;
+
+use App\Billing\Bank\Transaction;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * СБП по QR-наклейке ПРАЙМа (01.12.2026): у Сбера нет API на этот код, поэтому попытка — наше обещание суммы. Ссылка —
+ * статическая ссылка НСПК с `sum` в копейках (банк подставит сумму, если умеет), плательщик платит в приложении банка, а
+ * оплату находит выписка: строка СБП с той же суммой, что у ровно одной ждущей попытки (`Actions\ClaimSbpPayment` →
+ * `payout_tx_id`). Ждут две попытки на одну сумму — вторая получает копейки сверху (`surcharge`), в счёт они не ложатся.
+ * Статус здесь читается из нашей же базы; возврата у такого QR нет — только переводом из СберБизнеса. Чек — Эвотор.
+ */
+final class SbpLink implements Gateway
+{
+    public function name(): string
+    {
+        return 'sbp_link';
+    }
+
+    public function configured(): bool
+    {
+        return (bool) config('xcar.sbp_link.enabled') && filled(config('xcar.sbp_link.url'));
+    }
+
+    public function receipts(): bool
+    {
+        return false;
+    }
+
+    /** Та же ссылка с той же суммой — та же попытка, пока она ждёт. */
+    public function freshMinutes(): int
+    {
+        return (int) config('xcar.sbp_link.days') * 24 * 60;
+    }
+
+    public function create(PayLink $link, float $amount, string $returnUrl): Checkout
+    {
+        $kop = (int) round($amount * 100);
+        $extra = self::extraKopecks($kop);
+        $sum = $kop + $extra;
+        $url = (string) config('xcar.sbp_link.url');
+        if (config('xcar.sbp_link.prefill')) {
+            $url .= '?'.http_build_query(['type' => '01', 'bank' => config('xcar.sbp_link.bank'), 'sum' => $sum, 'cur' => 'RUB']);
+        }
+
+        return new Checkout(
+            id: 'sbp-'.$link->id.'-'.Str::lower(Str::random(10)),
+            status: 'pending', amount: $sum / 100, income: null, method: 'sbp', url: $url, receipt: null,
+            raw: ['metadata' => ['link' => (string) $link->id]], surcharge: $extra / 100,
+        );
+    }
+
+    public function fetch(string $id): Checkout
+    {
+        $attempt = AcquiringPayment::where('external_id', $id)->firstOrFail();
+        $tx = $attempt->payout_tx_id ? Transaction::find($attempt->payout_tx_id) : null;
+        [$status, $reason] = match (true) {
+            $tx !== null => ['succeeded', null],
+            $attempt->created_at->lt(now()->subDays((int) config('xcar.sbp_link.days'))) => ['canceled', 'expired_on_confirmation'],
+            default => ['pending', null],
+        };
+
+        return new Checkout(
+            id: $id, status: $status, amount: $tx ? (float) $tx->amount : $attempt->amount, income: $tx ? (float) $tx->amount : null,
+            method: 'sbp', url: $attempt->confirmation_url, receipt: null,
+            raw: ['metadata' => ['link' => (string) $attempt->link_id], 'tx' => $tx?->id], cancelReason: $reason,
+        );
+    }
+
+    public function refund(AcquiringPayment $attempt, float $amount): array
+    {
+        throw ValidationException::withMessages(['refund' => 'Оплату по QR вернуть можно только переводом из СберБизнеса']);
+    }
+
+    public function fetchRefund(string $id): array
+    {
+        return ['id' => $id, 'status' => 'pending', 'payment_id' => ''];
+    }
+
+    /** Строка выписки — оплата по QR СБП (`xcar.sbp_link.match` по назначению и плательщику). */
+    public static function matches(Transaction $tx): bool
+    {
+        return $tx->isIncoming() && (bool) preg_match((string) config('xcar.sbp_link.match'), $tx->purpose.' '.$tx->counterparty);
+    }
+
+    /** Копейки сверху, чтобы сумма не совпала с другой ждущей попыткой: иначе выписка не поймёт, чья оплата. */
+    private static function extraKopecks(int $kop): int
+    {
+        $taken = AcquiringPayment::where('provider', 'sbp_link')->where('status', 'pending')
+            ->where('created_at', '>', now()->subDays((int) config('xcar.sbp_link.days')))
+            ->pluck('amount')->map(fn ($a) => (int) round($a * 100))->all();
+        foreach (range(0, 99) as $extra) {
+            if (! in_array($kop + $extra, $taken, true)) {
+                return $extra;
+            }
+        }
+
+        return 0;
+    }
+}

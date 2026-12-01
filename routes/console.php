@@ -49,6 +49,9 @@ Schedule::command('billing:close-month')->monthlyOn(1, '06:00');
 // Оплаты по ссылкам — подстраховка уведомлений ЮKassa; выписка Сбера — днём сегодняшняя, утром вчерашняя целиком и сводка.
 Schedule::command('acquiring:sync')->everyFiveMinutes()->withoutOverlapping(15);
 Schedule::command('bank:sync')->everyTenMinutes()->between('7:00', '23:00')->withoutOverlapping(30)->runInBackground();
+// Ждут оплату по QR-наклейке (`Acquiring\SbpLink`) — выписка за сегодня раз в минуту, в любое время: страница `/pay` ждёт её.
+Schedule::command('bank:sync')->everyMinute()->withoutOverlapping(5)->runInBackground()
+    ->when(fn () => \App\Billing\Acquiring\AcquiringPayment::where('provider', 'sbp_link')->where('status', 'pending')->where('created_at', '>', now()->subHour())->exists());
 Schedule::command('bank:sync --days=1 --digest')->dailyAt('06:10')->withoutOverlapping(60);
 // Перепроверка выписки (17.11.2026): строка пришла раньше, чем завели сделку или машину, — привяжется сама; деньги без счёта
 // закрывают шаг оплаты (`StampDealMoney` → `MoneyIn`). Привязанное руками не трогается.

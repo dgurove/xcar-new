@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * (`income_amount` — за вычетом комиссии). Успешная связана с оплатой счёта на `applied`; всё сверх
  * (счёт закрыли раньше иначе, целиком или частью) — переплата, её возвращают из CRM.
  */
-#[Fillable(['link_id', 'provider', 'external_id', 'status', 'cancel_reason', 'refund_id', 'refund_status', 'amount', 'income_amount', 'method', 'confirmation_url', 'receipt_status', 'applied', 'refunded', 'payment_id', 'payout_tx_id', 'payload', 'checked_at'])]
+#[Fillable(['link_id', 'provider', 'external_id', 'status', 'cancel_reason', 'refund_id', 'refund_status', 'amount', 'surcharge', 'income_amount', 'method', 'confirmation_url', 'receipt_status', 'applied', 'refunded', 'payment_id', 'payout_tx_id', 'payload', 'checked_at'])]
 class AcquiringPayment extends Model
 {
     use FastAttributes;
@@ -26,7 +26,7 @@ class AcquiringPayment extends Model
 
     protected function casts(): array
     {
-        return ['amount' => 'float', 'income_amount' => 'float', 'applied' => 'float', 'refunded' => 'float', 'payload' => 'array', 'checked_at' => 'datetime'];
+        return ['amount' => 'float', 'surcharge' => 'float', 'income_amount' => 'float', 'applied' => 'float', 'refunded' => 'float', 'payload' => 'array', 'checked_at' => 'datetime'];
     }
 
     /**
@@ -42,7 +42,7 @@ class AcquiringPayment extends Model
         }
 
         return self::firstOrCreate(['external_id' => $c->id], [
-            'link_id' => $link->id, 'provider' => $provider, 'status' => $c->status, 'cancel_reason' => $c->cancelReason, 'amount' => $c->amount,
+            'link_id' => $link->id, 'provider' => $provider, 'status' => $c->status, 'cancel_reason' => $c->cancelReason, 'amount' => $c->amount, 'surcharge' => $c->surcharge,
             'confirmation_url' => $c->url, 'payload' => $c->raw, 'checked_at' => now(),
         ]);
     }
@@ -96,10 +96,16 @@ class AcquiringPayment extends Model
         return $this->income_amount === null ? null : round($this->amount - $this->income_amount, 2);
     }
 
-    /** Заплачено сверх того, что легло в счёт, и ещё не возвращено. */
+    /** Сколько из заплаченного — за счёт: без надбавки за карту и копеек СБП (`surcharge`). */
+    public function base(): float
+    {
+        return round($this->amount - $this->surcharge, 2);
+    }
+
+    /** Заплачено сверх того, что легло в счёт, и ещё не возвращено; надбавка — не переплата. */
     public function overpaid(): float
     {
-        return $this->succeeded() ? max(0, round($this->amount - $this->applied - $this->refunded, 2)) : 0;
+        return $this->succeeded() ? max(0, round($this->base() - $this->applied - $this->refunded, 2)) : 0;
     }
 
     public function refundable(): float

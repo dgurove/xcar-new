@@ -9,6 +9,7 @@ use App\Billing\Acquiring\Actions\StartCheckout;
 use App\Billing\Acquiring\Gateway;
 use App\Billing\Acquiring\Gateways;
 use App\Billing\Acquiring\PayLink;
+use App\Billing\Acquiring\YooKassa;
 use App\Notifications\MoneyNotice;
 use App\Park\City;
 use App\Users\Role;
@@ -24,15 +25,17 @@ use Throwable;
 /**
  * Оплата по ссылке, сторона плательщика (без входа): сумма, за что, кому и «Оплатить» — дальше страница ЮKassa.
  * Строк счёта, вознаграждения и PDF здесь нет: платить может покупатель менеджера.
- * Вернулся с ЮKassa (`?back=1`) — статус сверяется сразу, не дожидаясь уведомления. СБП через Сбер (`?sbp=1`) — QR на этой же
- * странице: на телефоне кнопка открывает приложение банка, страница сама перечитывается и сверяет статус, пока не оплачено.
+ * Вернулся с ЮKassa (`?back=1`) — статус сверяется сразу, не дожидаясь уведомления. СБП (`?sbp=1`, «Плати QR» или наклейка) —
+ * QR на этой же странице: на телефоне кнопка открывает приложение банка, страница сама перечитывается, пока не оплачено.
+ * Картой — с надбавкой (`YooKassa::surcharge`), итог на кнопке.
  */
 class PayController
 {
     public function show(Request $request, string $code, SettleAcquiring $settle, Gateways $gateways)
     {
         $link = $this->link($code);
-        $qr = $request->boolean('sbp') ? $this->sberQr($link, $settle) : null;
+        $sbp = $gateways->sbp($link->invoice);
+        $qr = $request->boolean('sbp') && $sbp ? $this->sbpAttempt($link, $sbp->name(), $settle) : null;
         if ($request->boolean('sbp') && ! $qr && $link->isOpen()) {
             // QR протух или банк отказал — обычный экран: отказ словами, «Оплатить» заведёт новый.
             return redirect('/pay/'.$code.'?back=1');
@@ -55,7 +58,7 @@ class PayController
             'link' => $link, 'invoice' => $link->invoice, 'self' => $link->invoice->seller->party(),
             'processing' => $request->boolean('back') && $pending?->isPending(), 'failed' => $request->boolean('failed'),
             'declined' => $last?->status === 'canceled' ? $last : null,
-            'qr' => $qr, 'sbp' => (bool) $gateways->sbp($link->invoice),
+            'qr' => $qr, 'sbp' => (bool) $sbp, 'card' => round($link->amount + YooKassa::surcharge($link->amount), 2),
         ]);
     }
 
@@ -143,10 +146,13 @@ class PayController
         return response()->noContent();
     }
 
-    /** Живой QR Сбера этой ссылки — сверенный со Сбером на каждом открытии; оплачен или протух — null. */
-    private function sberQr(PayLink $link, SettleAcquiring $settle): ?AcquiringPayment
+    /**
+     * Живая попытка СБП этой ссылки (QR Сбера или наклейка) — сверенная на каждом открытии: у Сбера по API, у наклейки — с
+     * нашей выпиской. Оплачена или протухла — null.
+     */
+    private function sbpAttempt(PayLink $link, string $provider, SettleAcquiring $settle): ?AcquiringPayment
     {
-        $attempt = $link->isOpen() ? $link->attempts()->where('provider', 'sber_qr')->latest('id')->first() : null;
+        $attempt = $link->isOpen() ? $link->attempts()->where('provider', $provider)->latest('id')->first() : null;
         if (! $attempt?->isPending()) {
             return null;
         }
@@ -154,7 +160,7 @@ class PayController
             $attempt = $settle($attempt);
             $link->refresh();
         } catch (Throwable $e) {
-            Log::warning('acquiring: QR Сбера на /pay — '.$e->getMessage());
+            Log::warning('acquiring: СБП на /pay — '.$e->getMessage());
         }
 
         return $link->isOpen() && $attempt->isPending() && $attempt->confirmation_url ? $attempt : null;

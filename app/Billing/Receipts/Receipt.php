@@ -8,8 +8,8 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** Документ кассы Эвотор по оплате через Сбер: приход или возврат прихода (`Actions\Fiscalize`). */
-#[Fillable(['attempt_id', 'operation', 'amount', 'external_id', 'uuid', 'status', 'error', 'payload'])]
+/** Документ кассы Эвотор по оплате счёта (СБП по наклейке, «Плати QR»): приход или возврат прихода (`Actions\Fiscalize`). */
+#[Fillable(['attempt_id', 'payment_id', 'operation', 'amount', 'external_id', 'uuid', 'status', 'error', 'payload'])]
 class Receipt extends Model
 {
     use FastAttributes;
@@ -28,6 +28,11 @@ class Receipt extends Model
     public function attempt(): BelongsTo
     {
         return $this->belongsTo(AcquiringPayment::class, 'attempt_id');
+    }
+
+    public function payment(): BelongsTo
+    {
+        return $this->belongsTo(\App\Billing\Payment::class);
     }
 
     public function done(): bool

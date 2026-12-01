@@ -16,7 +16,7 @@ use RuntimeException;
  * счёта плательщик не видит. «Чеки от ЮKassa» уходят только на почту: без неё платёж с чеком не создаётся.
  * `Idempotence-Key` создания — от тела запроса и получасового окна: обрыв или 5xx повторяются тем же ключом, и ЮKassa
  * отдаёт уже заведённый платёж, а не второй. Платёж, о котором мы так и не узнали, найдётся по `metadata.link`
- * (уведомление, `AcquiringPayment::adopt`).
+ * (уведомление, `AcquiringPayment::adopt`). С 01.12.2026 к сумме — надбавка за карту (`surcharge`), в чеке второй позицией.
  */
 final class YooKassa implements Gateway
 {
@@ -30,25 +30,40 @@ final class YooKassa implements Gateway
         return filled(config('xcar.yookassa.shop_id')) && filled(config('xcar.yookassa.secret'));
     }
 
+    public function receipts(): bool
+    {
+        return (bool) config('xcar.yookassa.receipt');
+    }
+
     public function freshMinutes(): int
     {
         return AcquiringPayment::FRESH_MINUTES;
     }
 
+    /** Надбавка к оплате картой на эту сумму (`xcar.yookassa.surcharge`, 3,4 %): плательщик видит итог на кнопке `/pay`. */
+    public static function surcharge(float $amount): float
+    {
+        return round($amount * (float) config('xcar.yookassa.surcharge') / 100, 2);
+    }
+
     public function create(PayLink $link, float $amount, string $returnUrl): Checkout
     {
         $invoice = $link->invoice;
+        // С надбавкой платёж не выше лимита одного платежа: сверх — следующей ссылкой (`EnsurePayLink` после оплаты).
+        $rate = 1 + (float) config('xcar.yookassa.surcharge') / 100;
+        $amount = min($amount, floor((float) config('xcar.yookassa.max_amount') / $rate * 100) / 100);
+        $extra = self::surcharge($amount);
         // Машина — только в описании платежа: в чеке (тег 1030) остаётся проверенная услуга (`receiptTitle`).
         $what = 'Оплата по счёту '.$invoice->label().' от '.$invoice->issued_at->format('d.m.Y').(($car = $invoice->carLine()) ? ', '.$car : '');
         $body = [
-            'amount' => self::money($amount),
+            'amount' => self::money($amount + $extra),
             'capture' => true,
             'confirmation' => ['type' => 'redirect', 'return_url' => $returnUrl],
             'description' => Str::limit($what, 125, ''),
-            'metadata' => ['link' => (string) $link->id, 'invoice' => (string) $invoice->id],
+            'metadata' => ['link' => (string) $link->id, 'invoice' => (string) $invoice->id, 'surcharge' => number_format($extra, 2, '.', '')],
         ];
         if (config('xcar.yookassa.receipt')) {
-            $body['receipt'] = $this->receipt($link, $amount);
+            $body['receipt'] = $this->receipt($link, $amount, $extra);
         }
 
         $key = 'pay-'.$link->id.'-'.sha1(json_encode($body).'|'.intdiv(time(), AcquiringPayment::FRESH_MINUTES * 60));
@@ -95,7 +110,7 @@ final class YooKassa implements Gateway
      * Чек: покупатель — почта плательщика (чеки от ЮKassa уходят только на неё, телефон не нужен; имени нет — 18.11.2026), позиция одна.
      * ПРАЙМ продаёт только услугу подбора, поэтому признаки позиции — «Услуга» и «Полный расчёт», без настройки.
      */
-    private function receipt(PayLink $link, float $amount): array
+    private function receipt(PayLink $link, float $amount, float $extra = 0): array
     {
         $invoice = $link->invoice;
         $customer = array_filter([
@@ -111,7 +126,14 @@ final class YooKassa implements Gateway
                 'vat_code' => Vat::receiptCode($invoice->vatRate()),
                 'payment_subject' => 'service',
                 'payment_mode' => 'full_payment',
-            ]],
+            ], ...($extra > 0 ? [[
+                'description' => 'Комиссия за оплату картой',
+                'quantity' => 1,
+                'amount' => self::money($extra),
+                'vat_code' => Vat::receiptCode($invoice->vatRate()),
+                'payment_subject' => 'service',
+                'payment_mode' => 'full_payment',
+            ]] : [])],
         ];
     }
 
@@ -127,6 +149,8 @@ final class YooKassa implements Gateway
             receipt: data_get($p, 'receipt_registration'),
             raw: $p,
             cancelReason: data_get($p, 'cancellation_details.reason'),
+            // Надбавка — в метаданных платежа: её знает и платёж, найденный уведомлением, а не только ответ на создание.
+            surcharge: (float) data_get($p, 'metadata.surcharge', 0),
         );
     }
 

@@ -199,6 +199,8 @@ class AppServiceProvider extends ServiceProvider
         Event::listen([PaymentRecorded::class, PaymentVoided::class], StampPaidIn::class);
         Event::listen(PaymentClaimed::class, AdvanceOnClaim::class);
         Event::listen(PaymentConfirmed::class, AdvanceOnPayment::class);
+        // Оплата строкой выписки СБП-QR без попытки по ссылке — чек кассой Эвотор; отменили — возврат прихода (01.12.2026).
+        Event::listen([PaymentConfirmed::class, PaymentVoided::class], \App\Billing\Receipts\Listeners\ReceiptForSbp::class);
         Event::listen(StageEntered::class, [AdvanceOnPayment::class, 'entered']);
         Event::listen(StageEntered::class, \App\Billing\Listeners\StartInvoiceDue::class);
         Event::listen(PaymentRejected::class, ReturnOnReject::class);

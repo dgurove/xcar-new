@@ -15,6 +15,7 @@ final readonly class Checkout
         public ?string $receipt,
         public array $raw,
         public ?string $cancelReason = null,
+        public float $surcharge = 0,          // сверх суммы счёта: надбавка за карту или копейки СБП по наклейке
     ) {}
 
     /** Наша ссылка, к которой ЮKassa отнесла платёж (`metadata.link`): по ней находится платёж, которого у нас нет. */

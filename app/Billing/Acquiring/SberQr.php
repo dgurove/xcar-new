@@ -32,6 +32,11 @@ final class SberQr implements Gateway
         return collect(['client_id', 'client_secret', 'member_id', 'tid', 'cert'])->every(fn ($k) => filled(config('xcar.sber_qr.'.$k)));
     }
 
+    public function receipts(): bool
+    {
+        return false;
+    }
+
     public function freshMinutes(): int
     {
         return (int) config('xcar.sber_qr.ttl');

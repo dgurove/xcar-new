@@ -2,12 +2,15 @@
 
 namespace App\Billing\Acquiring;
 
-/** Провайдер эквайринга: ЮKassa (карта, SberPay, СБП) и «Плати QR» Сбера (СБП напрямую, `SberQr`); какой у попытки — `Gateways`. */
+/** Провайдер эквайринга: ЮKassa (карта, SberPay, СБП), «Плати QR» Сбера (`SberQr`) и СБП по QR-наклейке (`SbpLink`); какой у попытки — `Gateways`. */
 interface Gateway
 {
     public function name(): string;
 
     public function configured(): bool;
+
+    /** Бьёт ли провайдер чек сам (ЮKassa); нет — чек кассой Эвотор (`Receipts\Actions\Fiscalize`). */
+    public function receipts(): bool;
 
     /** Сколько живёт страница оплаты (QR), прежде чем «Оплатить» заведёт новую попытку. */
     public function freshMinutes(): int;

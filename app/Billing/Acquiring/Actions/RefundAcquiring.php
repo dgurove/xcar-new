@@ -14,7 +14,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * Вернуть деньги по ссылке: сначала у провайдера (чек возврата пробьёт он), потом у нас. Целиком — оплата
  * отменяется, счёт снова ждёт денег, ссылка гаснет. Только переплату (`$surplus`) — оплата счёта остаётся.
- * Чек возврата ЮKassa бьёт сама, по Сберу — касса Эвотор (`Fiscalize::refund`) после нашей записи.
+ * Чек возврата ЮKassa бьёт сама, по Сберу — касса Эвотор (`Fiscalize::refund`) после нашей записи. СБП по наклейке не вернуть
+ * (`SbpLink::refund` — ошибка словами).
  */
 final class RefundAcquiring
 {
@@ -45,8 +46,9 @@ final class RefundAcquiring
 
             return $attempt;
         });
-        if ($attempt->provider === 'sber_qr') {
-            $this->fiscalize->refund($attempt, $amount);
+        // Полный возврат отменяет оплату — чек возврата бьёт слушатель `PaymentVoided`; переплату — здесь.
+        if ($surplus && $attempt->payment && ! $this->gateways->for($attempt)->receipts()) {
+            $this->fiscalize->refund($attempt->payment, $amount);
         }
 
         return $attempt;
