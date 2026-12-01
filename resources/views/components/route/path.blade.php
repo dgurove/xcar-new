@@ -498,7 +498,11 @@
                         $proofMark = $proofFiles->isEmpty() ? 'wait' : ($stage->isPayStep() && $position->waitsFor() === WaitsFor::Manager ? 'check' : 'ok');
                     @endphp
                     {{-- «Что видит менеджер» — пунктом «···»; строкой в шаге — только когда нужен контакт для получения (`ContactDue`). --}}
-                    @if ($viewNews)<x-deal.reply-review :deal="$deal" line :manual="false"/>@endif
+                    @if ($viewNews)
+                        <x-deal.reply-review :deal="$deal" line :manual="false"/>
+                    @elseif ($viewLive)
+                        <x-deal.reply-review :deal="$deal" sheet/>
+                    @endif
                     @if ($billOn || $ourBills->isNotEmpty() || $ourContract || $proofItem)
                         <div class="step-checks">
                             @if ($billShown)

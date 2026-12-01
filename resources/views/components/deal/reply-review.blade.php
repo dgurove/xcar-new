@@ -6,7 +6,7 @@
        целиком: «Видит» / «Не видит», скрыть, показать, добавить, сообщения).
      - `pill` — «Что видит менеджер» пилюлей в ряду кнопок окна машины.
      - иначе (`compact`, плашка окна без пути) — письмо ждёт разбора: «Письмо», «Не показывать», «Показать менеджеру…». --}}
-@props(['deal', 'compact' => false, 'pill' => false, 'line' => false, 'manual' => false])
+@props(['deal', 'compact' => false, 'pill' => false, 'line' => false, 'manual' => false, 'sheet' => false])
 @php
     use App\Offers\ManagerView;
     use App\Support\Ago;
@@ -27,6 +27,12 @@
         <x-deal.manager-view :deal="$deal" :id="$view.'-pill'">
             <button type="button" {{ $attributes->class('pill pill-plain gap-1.5') }} data-action="sheet#open"><x-ui.icon name="users" class="size-4"/>Что видит менеджер</button>
         </x-deal.manager-view>
+    @elseif ($sheet)
+        {{-- Только окно разбора письма, без строки (01.12.2026): его открывают кнопки плашки письма `x-deal.reply-card`
+             событием `disclose-{deal}`, «что видит менеджер» — пунктом «···» шага. --}}
+        @if ($letters->isNotEmpty())
+            <x-deal.manager-view :deal="$deal" :id="$id" :letters="$letters" reviews :open="$autoOpen"/>
+        @endif
     @elseif ($line)
         {{-- Одна строка «что видит менеджер» (27.11.2026, владелец выбрал В2 из макетов: «три пункта об одном и том же»): глаз,
              «Менеджер видит» / «ничего не видит», под ним что видит и что нового — письма на разбор (документы, контакт) и контакт
