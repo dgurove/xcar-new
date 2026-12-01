@@ -2,14 +2,14 @@
 
 namespace App\Offers\Debts\Actions;
 
-use App\Live\Publisher;
-use App\Live\Topics;
 use App\Offers\Deal;
 use App\Offers\Debts\Debt;
 use App\Offers\Debts\DebtFreeze;
+use App\Offers\Debts\Events\FreezesChanged;
 use App\Offers\Debts\Freezes;
 use App\Offers\Debts\ManagerDebts;
 use App\Offers\OfferEventType;
+use App\Support\Ago;
 use App\Users\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -18,12 +18,11 @@ use Illuminate\Validation\ValidationException;
 /**
  * Заморозить доступ менеджера за долг по сделке (01.12.2026, владелец: голубая кнопка «Заморозить доступ» в шаге «Ждём менеджера»
  * и на его странице — галками по нескольким сделкам; видят только админы). Только по живому долгу (`ManagerDebts`), не админу; на
- * сделку и вид ожидания — одна заморозка (поставил другой админ — видно кто). В «Историю» машины; менеджеру лёд — сразу (Mercure).
+ * сделку и вид ожидания — одна заморозка (поставил другой админ — видно кто). В «Историю» машины; менеджеру лёд — сразу
+ * (`FreezesChanged`).
  */
 final class FreezeAccess
 {
-    public function __construct(private Publisher $publish) {}
-
     public function __invoke(Deal $deal, string $key, User $by): DebtFreeze
     {
         return $this->many([[$deal, $key]], $by)[0];
@@ -52,7 +51,7 @@ final class FreezeAccess
                     throw ValidationException::withMessages(['freeze' => $deal->offer?->titleWithYear().': менеджера уже не ждём']);
                 }
                 if ($was = DebtFreeze::open()->where('deal_id', $deal->id)->where('key', $debt->key)->with('author')->first()) {
-                    throw ValidationException::withMessages(['freeze' => $deal->offer?->titleWithYear().': уже заморожено, '.($was->author?->shortName() ?? 'админ').' '.$was->frozen_at->format('d.m H:i')]);
+                    throw ValidationException::withMessages(['freeze' => $deal->offer?->titleWithYear().': уже заморожено, '.($was->author?->shortName() ?? 'админ').', '.Ago::at($was->frozen_at, time: true)]);
                 }
                 try {
                     $freeze = DB::transaction(fn () => DebtFreeze::create(['manager_id' => $manager->id, 'deal_id' => $deal->id, 'offer_id' => $deal->offer_id, 'key' => $debt->key,
@@ -69,14 +68,11 @@ final class FreezeAccess
         });
         Freezes::forget();
         foreach (array_keys($managers) as $id) {
-            DB::afterCommit(fn () => rescue(fn () => $this->publish->refresh(Topics::user($id), self::PATHS), report: false));
+            DB::afterCommit(fn () => FreezesChanged::dispatch($id, true));
         }
 
         return $made;
     }
-
-    /** Страницы менеджера, где виден лёд: перечитать сразу. */
-    public const PATHS = ['/offers', '/deals', '/gallery', '/'];
 
     /** Вид долга по ключу формы (`deal:key`). */
     public static function parsePick(string $pick): ?array

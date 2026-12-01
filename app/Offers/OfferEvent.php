@@ -132,7 +132,8 @@ class OfferEvent extends Model
             OfferEventType::Freeze => match ($p['do'] ?? null) {
                 'frozen' => 'Доступ заморожен: '.self::managerName((int) ($p['manager'] ?? 0)).(! empty($p['task']) ? ', ждём «'.$p['task'].'»' : ''),
                 'admin' => 'Заморозка снята: '.self::managerName((int) ($p['manager'] ?? 0)),
-                'done' => 'Заморозка снята сама: '.self::managerName((int) ($p['manager'] ?? 0)).(! empty($p['task']) ? ' сделал «'.$p['task'].'»' : ''),
+                // Сама — ждём уже не этого: сделал менеджер, прошли за него или шаг сменился; кто — в соседних записях.
+                'done' => 'Заморозка снята сама: '.self::managerName((int) ($p['manager'] ?? 0)).(! empty($p['task']) ? ', «'.$p['task'].'» больше не ждём' : ''),
                 default => 'Заморозка снята: сделка закрыта',
             },
             OfferEventType::StageOverdue => 'Срок вышел: '.($p['stage'] ?? ''),

@@ -158,8 +158,8 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
 
     // Заморозка доступа менеджера за долги по сделкам (01.12.2026, `Offers\Debts`): только админам; снять — только поставивший.
     Route::middleware('ability:isAdmin')->group(function () {
-        Route::post('/work/deals/{deal}/freeze', [\App\Http\Admin\FreezeController::class, 'deal']);
         Route::post('/work/freezes/{freeze}/lift', [\App\Http\Admin\FreezeController::class, 'lift']);
+        Route::get('/settings/users/{user}/freeze', [\App\Http\Admin\FreezeController::class, 'list']);
         Route::post('/settings/users/{user}/freeze', [\App\Http\Admin\FreezeController::class, 'manager']);
     });
 

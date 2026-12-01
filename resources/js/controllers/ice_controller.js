@@ -7,6 +7,11 @@ import { Controller } from '@hotwired/stimulus';
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const SEEN = 'ice:seen';
+// Хранилище недоступно (частный режим, запрет сайта) — помним в памяти вкладки: Turbo не перезагружает модуль между страницами,
+// иначе окно открывалось бы на каждой.
+let seenHere = null;
+const seen = () => { try { return localStorage.getItem(SEEN) ?? seenHere; } catch { return seenHere; } };
+const remember = (print) => { seenHere = print; try { localStorage.setItem(SEEN, print); } catch {} };
 
 class Snow {
     constructor(canvas, o) {
@@ -131,18 +136,19 @@ export default class extends Controller {
 
     connect() {
         this.tap = this.tap.bind(this);
+        this.fit = this.fit.bind(this);
         document.addEventListener('click', this.tap, true);
         document.addEventListener('focusin', this.tap, true);
         document.addEventListener('submit', this.tap, true);
-        let seen = null;
-        try { seen = localStorage.getItem(SEEN); } catch {}
-        if (this.nowValue || seen !== this.printValue) requestAnimationFrame(() => this.open());
+        addEventListener('resize', this.fit);
+        if (this.nowValue || seen() !== this.printValue) requestAnimationFrame(() => this.open());
     }
 
     disconnect() {
         document.removeEventListener('click', this.tap, true);
         document.removeEventListener('focusin', this.tap, true);
         document.removeEventListener('submit', this.tap, true);
+        removeEventListener('resize', this.fit);
         this.outer?.stop();
         this.inside?.stop();
     }
@@ -171,7 +177,7 @@ export default class extends Controller {
     open() {
         const d = this.dialogTarget;
         if (d.open) return;
-        try { localStorage.setItem(SEEN, this.printValue); } catch {}
+        remember(this.printValue);
         d.classList.remove('is-closing');
         d.showModal();
         const r = this.cardTarget.getBoundingClientRect();
@@ -183,6 +189,13 @@ export default class extends Controller {
         this.inside ??= new Snow(this.innerTarget, { n: 26, min: 0.8, max: 2.4, speed: 0.45, stars: 0.3 });
         this.outer.start();
         this.inside.start();
+    }
+
+    // Повернули телефон или сменили окно — снег по новому размеру (иначе холст растянут старым).
+    fit() {
+        if (!this.dialogTarget.open) return;
+        if (this.outer?.run) this.outer.resize();
+        if (this.inside?.run) this.inside.resize();
     }
 
     close() {

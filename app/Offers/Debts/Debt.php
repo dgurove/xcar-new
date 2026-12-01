@@ -30,13 +30,5 @@ final class Debt
         public readonly string $anchor,
         public readonly string $task,
         public readonly ?CarbonInterface $since,
-        // Оплата заявлена («Оплатил наличными», документ об оплате), ждёт нашей проверки: заморозку не снимает.
-        public readonly bool $checking = false,
     ) {}
-
-    /** Оплата — гаснет только деньгами, а не ходом шага. */
-    public function paid(): bool
-    {
-        return in_array($this->key, [self::FEE, self::CAR], true);
-    }
 }

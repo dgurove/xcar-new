@@ -3,10 +3,9 @@
 namespace App\Offers\Debts\Actions;
 
 use App\Billing\InvoiceState;
-use App\Live\Publisher;
-use App\Live\Topics;
 use App\Offers\Debts\Debt;
 use App\Offers\Debts\DebtFreeze;
+use App\Offers\Debts\Events\FreezesChanged;
 use App\Offers\Debts\Freezes;
 use App\Offers\Debts\ManagerDebts;
 use App\Offers\OfferEventType;
@@ -22,8 +21,6 @@ use Illuminate\Support\Facades\DB;
  */
 final class SettleFreezes
 {
-    public function __construct(private Publisher $publish) {}
-
     /** Сколько снято. */
     public function forDeal(int $dealId): int
     {
@@ -72,7 +69,7 @@ final class SettleFreezes
         if ($lifted) {
             Freezes::forget();
             foreach (array_keys($managers) as $manager) {
-                rescue(fn () => $this->publish->refresh(Topics::user($manager), FreezeAccess::PATHS), report: false);
+                DB::afterCommit(fn () => FreezesChanged::dispatch($manager, false));
             }
         }
 

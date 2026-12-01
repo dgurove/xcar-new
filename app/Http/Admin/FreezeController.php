@@ -5,29 +5,23 @@ namespace App\Http\Admin;
 use App\Offers\Deal;
 use App\Offers\Debts\Actions\FreezeAccess;
 use App\Offers\Debts\Actions\LiftFreeze;
-use App\Offers\Debts\Debt;
 use App\Offers\Debts\DebtFreeze;
 use App\Users\User;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Заморозка доступа менеджера в CRM (01.12.2026, `Offers\Debts`): «Заморозить доступ» в шаге сделки, галками на странице менеджера,
- * «Снять заморозку» — только поставивший. Маршруты — `ability:isAdmin`.
+ * Заморозка доступа менеджера в CRM (01.12.2026, `Offers\Debts`): «Заморозить доступ» в шаге сделки и галками на странице менеджера
+ * (обе шторки шлют сюда, `manager`), «Снять заморозку» — только поставивший. Маршруты — `ability:isAdmin`.
  */
 class FreezeController
 {
-    public function deal(Request $request, Deal $deal, FreezeAccess $freeze)
+    /** Шторка «Заморозить доступ» страницы менеджера — по открытию (`x-admin.user-freeze`): долги считаются только тогда. */
+    public function list(User $user)
     {
-        $key = $request->validate(['key' => ['required', Rule::in([Debt::STEP, Debt::FEE, Debt::CAR, Debt::ORIGINALS])]])['key'];
-        try {
-            $freeze($deal, $key, $request->user());
-        } catch (ValidationException $e) {
-            return back()->with('toast-danger', self::said($e));
-        }
+        abort_unless($user->hasDeals() && ! $user->isAdmin() && ! $user->isStaff(), 404);
 
-        return back()->with('toast', 'Доступ заморожен: '.$deal->buyer?->shortName());
+        return view('admin.users.freeze-list', ['user' => $user]);
     }
 
     public function manager(Request $request, User $user, FreezeAccess $freeze)

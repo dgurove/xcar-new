@@ -33,7 +33,11 @@
                 <x-slot:head><x-table.head :table="$table" :sort="$sort"/></x-slot:head>
                 @if ($sections)
                     @foreach ($sections as $key => $section)
-                        <x-table.group :table="$table" :key="$key" :title="$section['title']" :count="$section['deals']->count()" :ours="$key === 'mine'" :danger="$key === 'ice'">@if ($key === 'ice')<x-slot:before><x-ice.flake class="mr-1 inline size-3.5 align-[-2px]"/></x-slot:before>@endif</x-table.group>
+                        <x-table.group :table="$table" :key="$key" :title="$section['title']" :count="$section['deals']->count()" :ours="$key === 'mine'" :danger="$key === 'ice'">
+                            @if ($key === 'ice')
+                                <x-slot:before><x-ice.flake class="mr-1 inline size-3.5 align-[-2px]"/></x-slot:before>
+                            @endif
+                        </x-table.group>
                         @foreach ($section['deals'] as $deal)<x-deal.site-table-row :deal="$deal" :table="$table" :task="$tasks[$deal->id] ?? null" :turn="$turns[$deal->id] ?? null" :in-garage="$key === 'garage'" :freeze="$key === 'ice' ? ($iced[$deal->id] ?? null) : null"/>@endforeach
                     @endforeach
                 @else

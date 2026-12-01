@@ -22,6 +22,7 @@ use App\Logistics\Listeners\RefreshLogistics;
 use App\Logistics\Transport;
 use App\Notifications\ChatNotice;
 use App\Notifications\Notice;
+use App\Offers\Debts\Events\FreezesChanged;
 use App\Offers\Events\BidAccepted;
 use App\Offers\Events\BidDeclined;
 use App\Offers\Events\BidPlaced;
@@ -54,6 +55,7 @@ final class PublishLiveUpdates
     {
         return [
             OfferPublished::class => 'offer',
+            FreezesChanged::class => 'freezes',
             OfferStateChanged::class => 'offer',
             BidPlaced::class => 'bid',
             BidAccepted::class => 'bidDecided',
@@ -83,6 +85,12 @@ final class PublishLiveUpdates
             InvoiceRecalled::class => 'invoice',
             InvoiceVoided::class => 'invoice',
         ];
+    }
+
+    /** Заморозка поставлена или снята — у менеджера лёд появляется или тает на открытых страницах. */
+    public function freezes(FreezesChanged $e): void
+    {
+        $this->publish->refresh(Topics::user($e->managerId), FreezesChanged::PATHS);
     }
 
     public function offer(OfferPublished|OfferStateChanged $e): void

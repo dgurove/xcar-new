@@ -67,7 +67,10 @@ class DebtFreezeTest extends TestCase
         $this->assertSame('req:'.$req->stage_id.'@'.$deal->offer->position()->entered_at->getTimestamp().':ask', $debt->anchor);
 
         // Модератору и менеджеру — нельзя; админ — можно.
-        $this->actingAs($this->manager)->post(Surface::Crm->url('/work/deals/'.$deal->id.'/freeze'), ['key' => Debt::STEP])->assertForbidden();
+        $this->actingAs($this->manager)->post(Surface::Crm->url('/settings/users/'.$this->manager->id.'/freeze'), ['picks' => [$deal->id.':'.Debt::STEP]])->assertForbidden();
+        $this->actingAs($this->manager)->get(Surface::Crm->url('/settings/users/'.$this->manager->id.'/freeze'))->assertForbidden();
+        // Шторка страницы менеджера — по открытию: его долги галками.
+        $this->actingAs($this->admin)->get(Surface::Crm->url('/settings/users/'.$this->manager->id.'/freeze'))->assertOk()->assertSee($deal->offer->titleWithYear());
         app(FreezeAccess::class)($deal, Debt::STEP, $this->admin);
         $this->assertTrue(Freezes::on($this->manager->fresh()));
         // Второй раз ту же сделку не заморозить.
@@ -84,6 +87,10 @@ class DebtFreezeTest extends TestCase
         $this->assertThrows(fn () => app(ReviseBid::class)($bid->fresh(), BidKind::Buyer, 1060000, $this->manager->fresh()), ValidationException::class, Freezes::MESSAGE);
         $bid->forceFill(['counter_amount' => 1070000, 'counter_state' => 'pending'])->save();
         $this->assertThrows(fn () => app(AnswerCounter::class)($bid->fresh(), $this->manager->fresh(), true), ValidationException::class, Freezes::MESSAGE);
+        // Отказаться от контрпредложения можно: это не подтверждение (как в Telegram).
+        $this->actingAs($this->manager)->from(Surface::Site->url('/offers/'.$spare->number))
+            ->post(Surface::Site->url('/confirmations/'.$bid->id.'/counter/answer'), ['agree' => 0])->assertRedirect()->assertSessionMissing('ice');
+        $this->assertNotSame('pending', $bid->fresh()->counter_state);
 
         // Окно у менеджера на сайте; лёд на кнопках «Предложений».
         $this->actingAs($this->manager)->get(Surface::Site->url('/deals'))->assertOk()->assertSee('Ваш аккаунт заморожен')->assertSee('Из-за них заморожен аккаунт');
