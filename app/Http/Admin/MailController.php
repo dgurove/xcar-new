@@ -55,6 +55,7 @@ use App\Media\PhotoIngest;
 use App\Media\PhotosPdf;
 use App\Media\Thumb;
 use App\Offers\Actions\AutoOffer;
+use App\Offers\Actions\CheckBuyer;
 use App\Offers\Actions\LogExtraRequest;
 use App\Offers\Actions\MarkSupplierRequestSent;
 use App\Offers\Actions\ShowToManager;
@@ -1161,12 +1162,15 @@ class MailController
         if (! $composer->emails($data['to'])) {
             return redirect($retry ?: url()->previous())->withInput()->withErrors(['to' => 'Нужен хотя бы один адрес']);
         }
-        // Письмо с реквизитами покупателя (шаблон с `{{ buyer }}`) — только проверенными (26.11.2026, `Offers\Actions\CheckBuyer`):
-        // «Проверить и отправить реквизиты» в шаге сделки сначала проверяет, потом открывает это окно.
-        if ($this->scope === Scope::Offers && ! empty($data['offer']) && ctype_digit((string) $request->input('template'))
-            && preg_match('/\{\{ ?buyer ?\}\}/', (string) Template::whereKey((int) $request->input('template'))->value('body')) === 1
-            && ($deal = Offer::find($data['offer'])?->deal) && ! $deal->schemeOf()->paysCar() && ! $deal->isGarageUs() && $deal->contract?->needsBuyerCheck()) {
-            return redirect($retry ?: url()->previous())->withInput()->withErrors(['body' => 'Реквизиты покупателя не проверены: «Проверить и отправить реквизиты» в шаге сделки']);
+        // Письмо с реквизитами покупателя (шаблон с `{{ buyer }}`), а они не проверены (`CheckBuyer::letterNeedsCheck`): окно спросило
+        // «Вы уверены?» — с согласием (`buyer_ok`) уходит, проверка засчитывается отправившему (01.12.2026, владелец: «пусть лучше
+        // спрашивает, чем запрет»); без него (окно открыто до выкладки) — назад, окно уже покажет вопрос.
+        if ($this->scope === Scope::Offers && ! empty($data['offer'])
+            && ($unchecked = CheckBuyer::letterNeedsCheck(Offer::find($data['offer']), $request->input('template')))) {
+            if (! $request->boolean('buyer_ok')) {
+                return redirect($retry ?: url()->previous())->withInput()->withErrors(['body' => 'Реквизиты покупателя не проверены, нажмите «Отправить» ещё раз']);
+            }
+            CheckBuyer::mark($unchecked, $request->user());
         }
 
         // «Запланировать» (27.11.2026, `Offers\PlannedLetters`): письмо не заводится, а ждёт «Беру в работу»; вопрос менеджеру —

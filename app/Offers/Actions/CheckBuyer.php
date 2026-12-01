@@ -2,9 +2,13 @@
 
 namespace App\Offers\Actions;
 
+use App\Billing\Invoice;
+use App\Mail\Template;
 use App\Offers\Deal;
 use App\Offers\DealContract;
+use App\Offers\Offer;
 use App\Offers\OfferEventType;
+use App\Support\Nav;
 use App\Users\User;
 use Illuminate\Validation\ValidationException;
 
@@ -26,7 +30,7 @@ final class CheckBuyer
         }
         $contract->forceFill(['buyer_checked_at' => now(), 'buyer_checked_by' => $by->id, 'buyer_checked_sum' => $sum])->save();
         $deal->offer?->log(OfferEventType::Note, $by, ['text' => 'Реквизиты покупателя проверены']);
-        \App\Support\Nav::forgetStaffCounts();
+        Nav::forgetStaffCounts();
     }
 
     /** Отправить менеджеру то, где реквизиты покупателя, — только проверенными. */
@@ -37,8 +41,23 @@ final class CheckBuyer
         }
     }
 
+    /**
+     * Письмо шаблоном с реквизитами покупателя (`{{ buyer }}`) по сделке, где они не проверены (`DealContract::needsBuyerCheck`).
+     * Не запрет, а вопрос (01.12.2026, владелец: «пусть лучше спрашивает, уверен ли я перед отправкой, чем запрет»): окно письма
+     * спрашивает «Вы уверены?», отправка с согласием засчитывает проверку тому, кто отправил (`MailController::send`).
+     */
+    public static function letterNeedsCheck(?Offer $offer, mixed $template): ?Deal
+    {
+        if (! $offer || ! ctype_digit((string) $template) || ! ($deal = $offer->deal) || $deal->schemeOf()->paysCar() || $deal->isGarageUs()) {
+            return null;
+        }
+        $body = (string) Template::whereKey((int) $template)->value('body');
+
+        return preg_match('/\{\{ ?buyer ?\}\}/', $body) === 1 && $deal->contract?->needsBuyerCheck() ? $deal : null;
+    }
+
     /** Счёт выставлен на покупателя — в нём его реквизиты. */
-    public static function onInvoice(Deal $deal, \App\Billing\Invoice $invoice): bool
+    public static function onInvoice(Deal $deal, Invoice $invoice): bool
     {
         $party = DealContract::where('deal_id', $deal->id)->first()?->buyerParty();
 

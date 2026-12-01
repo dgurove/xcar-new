@@ -5,6 +5,10 @@
 @if ($offer)<input type="hidden" name="offer" value="{{ $offer->id }}">@endif
 {{-- Шаблон, по которому писали: письмо шага, ушедшее раньше шага, засчитается при входе на него (`MarkSupplierLetter::early`). --}}
 @if ($offer && ctype_digit((string) request()->query('template')))<input type="hidden" name="template" value="{{ request()->query('template') }}">@endif
+{{-- Реквизиты покупателя в письме не проверены — «Вы уверены?» на «Отправить», а не запрет (01.12.2026, владелец: «бесит»;
+     `CheckBuyer::letterNeedsCheck`, согласие `buyer_ok` засчитывает проверку отправившему). --}}
+@php $buyerUnchecked = $offer && \App\Offers\Actions\CheckBuyer::letterNeedsCheck($offer, request()->query('template') ?? old('template')); @endphp
+@if ($buyerUnchecked)<input type="hidden" name="buyer_ok" value="1">@endif
 @if ($vehicle ?? null)<input type="hidden" name="vehicle" value="{{ $vehicle->id }}">@endif
 @if ($invoice ?? null)<input type="hidden" name="invoice" value="{{ $invoice->id }}">@endif
 @if ($report ?? null)<input type="hidden" name="report" value="{{ $report }}">@endif
@@ -166,7 +170,7 @@
     <div class="compose-foot">
         {{-- «Отправить» ждёт настоящей отправки (15.11.2026, владелец: «пока письмо не отправилось, редактор тупо не закрывается,
              анимация — в редакторе при нажатии на „Отправить“»): крутилка «Отправляем», ушло — зелёная с галкой «Отправлено». --}}
-        <button type="submit" class="btn btn-accent btn-s compose-send" data-compose-send-target="button">
+        <button type="submit" class="btn btn-accent btn-s compose-send" data-compose-send-target="button" @if ($buyerUnchecked ?? false) {{ \App\Offers\Warnings::html(\App\Offers\Warnings::BUYER_UNCHECKED, 'Да, отправить') }} @endif>
             <svg class="compose-send-mark" viewBox="0 0 24 24" aria-hidden="true"><circle class="compose-send-ring" cx="12" cy="12" r="9"/><path class="compose-send-tick" d="M7.5 12.4l3 3 6-6.4"/></svg>
             <span class="compose-send-label" data-compose-send-target="label">{{ ($plan ?? null) ? 'Запланировать' : 'Отправить' }}</span>
         </button>
