@@ -1833,6 +1833,10 @@ html.kb-open { --home-gap: 0px; }
   .toolbar-under { display: flex; align-items: center; gap: .5rem; min-width: 0; }
   .toolbar-under:empty { display: none; }
   .toolbar-under > .toolbar-row { flex: 1 1 0; margin-left: 0; padding-left: 0; scroll-padding-left: 0; }
+  /* Обычный тулбар с окном «Фильтр» (`x-ui.toolbar window`, «Наличие» парковки): переключатели («Без ставки») — своей строкой под
+     кнопками, а не между ними: иначе «Фильтр» и «Скачать» падали на строку ниже (02.12.2026). */
+  .toolbar > .toolbar-row--toggles { order: 10; flex-basis: 100%; }
+  .toolbar:has(> .toolbar-row--toggles) { flex-wrap: wrap; row-gap: .75rem; }
   .toolbar-toggles { min-width: 0; }
   .toolbar-toggles .toolbar-row > div { flex-wrap: nowrap; }
   /* ПК — те же ряды (17.11.2026, владелец выбрал «ряды, как на телефоне»: одной строкой вид и «Фильтр» падали одни на вторую);
@@ -3169,7 +3173,8 @@ html.kb-open { --home-gap: 0px; }
   /* Всё, что всплывает поверх, — цветом полосы хрома (02.12.2026, владелец: «шторки и окна не серым, а цветом нижнего тулбара,
      чтобы сливалось в единое»; тосты — «тоже таким цветом и без обводки»): фон панели — `--color-bar`, внутри на ступень
      светлее (поля, капсулы, строки) — ступенями тёмной темы, содержимое того же цвета. Светлая тема и так белая. */
-  .dark .menu, .dark .combobox-list { background: var(--color-surface); }
+  /* Меню и подсказки — ступенью светлее: поверх карточки и шторки того же цвета иначе без края (тень на тёмном не видна). */
+  .dark .menu, .dark .combobox-list { background: var(--color-surface-2); }
   .dark .menu, .dark .combobox-list, .dark .sheet, .dark .box, .dark .detail-card { --color-hover: var(--color-surface-3); }
   /* Линия — над каждым пунктом, кроме первого; пункт бывает и внутри формы (form > button). */
   .menu-item {

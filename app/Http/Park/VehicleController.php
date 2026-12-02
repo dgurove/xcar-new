@@ -781,9 +781,10 @@ class VehicleController
                 ->labels(fn (array $keys) => collect(OutMoney::LABELS)->only($keys)->map(fn ($label, $key) => new Option($key, $label))->all()) : null,
             // «Без ставки» — пока такие ТС есть: у них не заполнены тип или стоимость, либо у вендора нет прайса. Правят их в
             // карточке строки. Число — в границах выбранных парковок, как и прочие числа. Приёмщику ставок нет — и чипа тоже.
+            // Красной пилюлей в ряду (`quick`), а не только в окне: это дело, а не разрез — за окном его не замечали (02.12.2026).
             $money && $preset !== 'out' ? Facet::toggle('gap', 'Без ставки', function ($v) use ($request, &$noRate, &$facets) {
                 $v->whereIn('park_vehicles.id', $noRate ??= $this->noRate($request, $facets->selected('yard')));
-            })->icon('ban')->tone('pill-danger')->counted(function () use ($request, &$noRate, &$facets) {
+            })->icon('ban')->tone('pill-danger')->quick()->counted(function () use ($request, &$noRate, &$facets) {
                 return count($noRate ??= $this->noRate($request, $facets->selected('yard')));
             }) : null,
             // Задачи — рабочая очередь, а не разрез данных: последней строкой окна.
@@ -848,7 +849,9 @@ class VehicleController
         $facets = $this->facets($request);
         [$vehicles, $state] = $this->listQuery($request, $facets);
         // Имя файла — что в нём (02.12.2026): «Выданы, АльфаСтрахование СПб, принята 1 сен – 30 ноя, 02.12.2026.xlsx».
-        $picked = $facets->chips(true)->filter(fn ($c) => ($c->on ?? $c->selected !== []) && ! $c->facet->byDefault)
+        // Варианты считаются только у выбранного: `chips(true)` целиком считал бы все марки, модели и «Без ставки» ради имени.
+        $picked = collect($facets->keys())->filter(fn ($k) => $facets->on($k))->map(fn ($k) => $facets->chips(true, $k)->first())->filter()
+            ->filter(fn ($c) => ($c->on ?? $c->selected !== []) && ! $c->facet->byDefault)
             ->map(fn ($c) => match (true) {
                 $c->facet->toggle => mb_strtolower($c->facet->title),
                 $c->facet->range || $c->facet->dates => mb_strtolower($c->facet->title.' '.$c->label),

@@ -21,7 +21,11 @@
         $hint = $chips->filter(fn ($c) => ($c->on ?? $c->selected !== []) && ! $c->facet->byDefault && ! $facets->isImplied($c->facet->key))
             ->map(fn ($c) => $c->facet->toggle ? mb_strtolower($c->facet->title) : ($c->facet->range || $c->facet->dates ? $c->facet->title.' '.mb_strtolower($c->label) : $c->label))
             ->take(3)->implode(', ');
-        $hint = $hint !== '' ? mb_strtoupper(mb_substr($hint, 0, 1)).mb_substr($hint, 1) : (\App\Http\Admin\OfferController::PRESETS[request()->query('preset')] ?? 'Мой фильтр');
+        $hint = $hint !== '' ? mb_strtoupper(mb_substr($hint, 0, 1)).mb_substr($hint, 1) : (match ($facets->saved) {
+            // Без выбранного — название вкладки своего экрана: у «Наличия» парковки свои пилюли, по умолчанию «На парковке».
+            'park-cars' => \App\Http\Park\VehicleController::PRESETS[request()->query('preset', 'stored')] ?? null,
+            default => \App\Http\Admin\OfferController::PRESETS[request()->query('preset')] ?? null,
+        } ?? 'Мой фильтр');
     }
 @endphp
 @if ($pane === null)
