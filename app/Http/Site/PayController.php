@@ -56,12 +56,13 @@ class PayController
         // Вернулся с ЮKassa, а последняя попытка отменена — банк отказал или время вышло: экран «Не прошла» со словами.
         $last = $link->isOpen() && $request->boolean('back') ? $link->attempts()->latest('id')->first() : null;
 
-        return view('site.pay.show', [
+        // Без копий (02.12.2026): воркер приложения показывал страницу из кэша — со стёртой почтой и прежним состоянием ссылки.
+        return response()->view('site.pay.show', [
             'link' => $link, 'invoice' => $link->invoice, 'self' => $link->invoice->seller->party(),
             'processing' => $request->boolean('back') && $pending?->isPending(), 'failed' => $request->boolean('failed'),
             'declined' => $last?->status === 'canceled' ? $last : null,
             'qr' => $qr, 'sbp' => (bool) $sbp, 'pick' => $request->input('sbp') === 'pick', 'card' => YooKassa::total(min($link->amount, max(0, $link->invoice->remaining()))),
-        ]);
+        ])->header('Cache-Control', 'no-store');
     }
 
     public function go(Request $request, string $code, StartCheckout $start, Gateways $gateways)

@@ -24,7 +24,8 @@ const MEDIA_LIMIT = 300;
 const PAGES_LIMIT = 30;
 // Экраны, которые нельзя показывать из кэша: вход, выход, служебное.
 // Корень — лендинг гостя: вошедшему он редирект в список, из кэша его показывать нельзя.
-const NO_PAGE_CACHE = /^\/($|(login|logout|register|password|passkey|i|offline|dev|live|up)(\/|$))/;
+// Страница оплаты `/pay/{code}` — тоже (02.12.2026: из копии возвращалась стёртая почта, а «Оплачено» могло показаться старым).
+const NO_PAGE_CACHE = /^\/($|(login|logout|register|password|passkey|i|offline|dev|live|up|pay)(\/|$))/;
 // Предложения CRM до 04.11.2026 жили на корне и из кэша не показывались — на `/offers` так и остаётся; на сайте `/offers` —
 // каталог, он кэшируется как прежде.
 const NO_LIST_CACHE = self.location.hostname === '__CRM_HOST__' ? /^\/offers$/ : null;

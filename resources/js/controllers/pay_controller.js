@@ -66,6 +66,15 @@ export default class extends Controller {
         this.formTarget.querySelector('[name="email"]')?.focus();
     }
 
+    // Крестик в поле почты: пусто, фокус в поле, «Оплатить» снова неактивна.
+    clearMail() {
+        const input = this.formTarget.querySelector('[name="email"]');
+        if (!input) return;
+        input.value = '';
+        input.focus();
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
     gate() {
         const input = this.formTarget.querySelector('[name="email"]');
         const button = this.button();

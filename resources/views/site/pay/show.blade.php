@@ -106,15 +106,15 @@
                 <div class="list pay-ways" role="radiogroup" aria-label="Способ оплаты">
                     <label class="row pay-way">
                         <input type="radio" name="via" value="sbp" id="via-sbp" class="sr-only" @checked(old('via', 'sbp') !== 'card')>
-                        <span class="pay-radio" aria-hidden="true"></span>
                         <span class="pay-way-mark"><x-ui.pay-mark name="sbp" class="h-5 w-auto"/></span>
                         <span class="min-w-0 flex-1">По СБП</span>
+                        <span class="pay-radio" aria-hidden="true"></span>
                     </label>
                     <label class="row pay-way">
                         <input type="radio" name="via" value="card" id="via-card" class="sr-only" @checked(old('via') === 'card')>
-                        <span class="pay-radio" aria-hidden="true"></span>
                         <span class="pay-way-mark"><x-ui.pay-mark name="card" class="h-5 w-auto"/></span>
                         <span class="min-w-0 flex-1">Банковской картой</span>
+                        <span class="pay-radio" aria-hidden="true"></span>
                     </label>
                 </div>
             @endif
@@ -125,7 +125,10 @@
                 <div class="list"><button type="button" class="row pay-mail" data-pay-target="mailRow" data-action="pay#editMail"><x-ui.icon name="mail" class="size-5 shrink-0 text-ink-muted"/><span class="min-w-0 flex-1 truncate text-left">Чек на {{ $mail }}</span><x-ui.chevron/></button></div>
             @endif
             <div data-pay-target="mailField" @if ($mailRow) hidden @endif>
-                <x-ui.field name="email" id="pay-email" label="Почта для чека" type="email" :value="old('email', $known)" autocomplete="email" placeholder="name@mail.ru" required/>
+                {{-- Крестик в поле, как в iOS (владелец): виден, когда в поле что-то есть, стирает одним нажатием. --}}
+                <x-ui.field name="email" id="pay-email" label="Почта для чека" type="email" :value="old('email', $known)" autocomplete="email" placeholder="name@mail.ru" required>
+                    <x-slot:suffix><button type="button" class="pay-mail-x" data-action="pay#clearMail" aria-label="Стереть почту"><x-ui.icon name="x" class="size-3"/></button></x-slot:suffix>
+                </x-ui.field>
             </div>
             <x-ui.button block>{{ $declined ? 'Оплатить ещё раз' : 'Оплатить' }}</x-ui.button>
         </form>
