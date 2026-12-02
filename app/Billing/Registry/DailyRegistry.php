@@ -174,6 +174,7 @@ final class DailyRegistry
     {
         $at = match ($a->provider) {
             'sbp_link' => $a->payout ? SbpLink::paidAt($a->payout) : null,
+            'sber_ecom' => \App\Billing\Acquiring\SberEcom::paidAt((array) $a->payload),
             'sber_qr' => collect(data_get($a->payload, 'order_operation_params', []))->firstWhere('operation_type', 'PAY')['operation_date_time'] ?? null,
             default => data_get($a->payload, 'captured_at') ?? data_get($a->payload, 'created_at'),
         };
@@ -194,6 +195,7 @@ final class DailyRegistry
     {
         return match (true) {
             $a->provider === 'sbp_link' => 'СБП по QR Сбера',
+            $a->provider === 'sber_ecom' => 'СБП через шлюз Сбера',
             $a->provider === 'sber_qr' => 'СБП (Плати QR Сбера)',
             $a->method === 'bank_card' => 'Карта (ЮKassa)',
             $a->method === 'sberbank' => 'SberPay (ЮKassa)',

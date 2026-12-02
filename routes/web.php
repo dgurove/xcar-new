@@ -85,6 +85,9 @@ Route::get('/pay/{code}', [PayController::class, 'show'])->where('code', '[2-9a-
 Route::post('/pay/{code}', [PayController::class, 'go'])->where('code', '[2-9a-z]{12}')->middleware('throttle:10,1');
 Route::post('/hooks/yookassa', [PayController::class, 'hook'])->middleware('throttle:120,1');
 Route::post('/hooks/sber-qr', [PayController::class, 'sberHook'])->middleware('throttle:120,1');
+// Шлюз Сбера по документации шлёт POST JSON; прежние версии его шлюза слали GET с параметрами — принимаем оба: обработчик
+// только перечитывает статус заказа.
+Route::match(['get', 'post'], '/hooks/sber-ecom', [PayController::class, 'sberHook'])->middleware('throttle:120,1');
 // Лента чата открыта и гостю с обращением — право решает Chat::allows по cookie.
 Route::get('/chats/{chat}/messages', [ChatController::class, 'messages'])->middleware('throttle:120,1');
 Route::post('/chats/{chat}/messages', [ChatController::class, 'post'])->middleware('throttle:30,1');

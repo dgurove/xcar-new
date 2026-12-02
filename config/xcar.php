@@ -201,6 +201,20 @@ return [
     // СБП по QR-наклейке ПРАЙМа (01.12.2026, владелец: «ЮKassa — слишком дохрена», «Плати QR» Сбер не подключил): плательщика
     // с `/pay` ведём по статической ссылке НСПК, сумма — параметром `sum` (подставляют ли её банки — `prefill`). Оплату находит
     // выписка Sber API: строка с признаком `match` и той же суммой, что у ровно одной ждущей попытки (`Acquiring\SbpLink`).
+    // СБП через шлюз интернет-эквайринга Сбера (`Billing\Acquiring\SberEcom`, 02.12.2026): динамический QR на сумму счёта,
+    // уведомление и возврат по API. Спит, пока нет логина и пароля шлюза; включён — кнопка СБП на `/pay` идёт через него.
+    'sber_ecom' => [
+        'url' => env('SBER_ECOM_URL', 'https://epay.sberbank.ru/ecomm/gw/partner/api/v1'),
+        'login' => env('SBER_ECOM_LOGIN'),
+        'password' => env('SBER_ECOM_PASSWORD'),
+        'ca' => env('SBER_ECOM_CA', resource_path('certs/russian-trusted-ca.pem')), // epay.sberbank.ru — на корне Минцифры
+        'ttl' => (int) env('SBER_ECOM_TTL', 20),       // минут живёт QR до нового «Оплатить»
+        // Комиссия Сбера, %: если шлюз не отдаст `feeAmount`, «дошло» для сверки перечислений (`ReconcilePayout`) — по ней.
+        'fee' => (float) env('SBER_ECOM_FEE', 0.7),
+        // Номер мерчанта шлюза в назначении зачисления Сбера; пусто — зачисление эквайринга Сбера не от наклейки.
+        'merchant' => env('SBER_ECOM_MERCHANT'),
+    ],
+
     'sbp_link' => [
         'enabled' => (bool) env('SBP_LINK', false),
         'url' => env('SBP_LINK_URL', 'https://qr.nspk.ru/BS2A0013NALKU1LG8MU92EE38B8OLIP5'), // ID СБП 47010878

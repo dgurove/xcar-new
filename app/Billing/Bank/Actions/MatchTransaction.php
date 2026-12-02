@@ -98,15 +98,21 @@ final class MatchTransaction
     }
 
     /**
-     * Чьё это перечисление оплат по ссылкам: ЮMoney — ЮKassa; Сбер с СБП или QR в назначении — «Плати QR», пока он подключён
+     * Чьё это перечисление оплат по ссылкам: ЮMoney — ЮKassa; Сбер «по операциям эквайринга» не от мерчанта наклейки (или
+     * от мерчанта шлюза, если он задан) — шлюз эквайринга, пока он подключён; Сбер с СБП или QR в назначении — «Плати QR»
      * (от Сбера приходит и другое: проценты, возвраты комиссий; оплаты по наклейке — `ClaimSbpPayment`).
      */
     public static function payoutProvider(Transaction $tx): ?string
     {
+        $sber = $tx->counterparty_inn === config('xcar.sber_qr.payout_inn');
+        $merchant = (string) config('xcar.sber_ecom.merchant');
+
         return match (true) {
             ! $tx->counterparty_inn => null,
             $tx->counterparty_inn === config('xcar.yookassa.payout_inn') => 'yookassa',
-            app(\App\Billing\Acquiring\SberQr::class)->configured() && $tx->counterparty_inn === config('xcar.sber_qr.payout_inn')
+            $sber && app(\App\Billing\Acquiring\SberEcom::class)->configured() && ! \App\Billing\Acquiring\SbpLink::matches($tx)
+                && preg_match($merchant !== '' ? '/Мерчант\s*№?\s*'.preg_quote($merchant, '/').'\b/u' : '/эквайринг/iu', (string) $tx->purpose) => 'sber_ecom',
+            $sber && app(\App\Billing\Acquiring\SberQr::class)->configured()
                 && preg_match('/СБП|QR|быстр\w* платеж/iu', (string) $tx->purpose) => 'sber_qr',
             default => null,
         };

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * Перечисление НКО «ЮМани» (или Сбера по СБП, `MatchTransaction::payoutProvider`) на расчётный счёт — уже учтённые оплаты
+ * Перечисление НКО «ЮМани» (или Сбера по СБП и шлюзу эквайринга, `MatchTransaction::payoutProvider`) на расчётный счёт — уже учтённые оплаты
  * по ссылкам этого провайдера, счёта оно не закрывает. Сбер комиссии в статусе не отдаёт: «дошло» по его оплате — сумма за
  * вычетом `xcar.sber_qr.fee` (`SberQr`).
  * ЮKassa платит следующим рабочим днём за вычетом комиссии, а реестра «что вошло в поручение» по API нет,
@@ -33,7 +33,17 @@ final class ReconcilePayout
             if ($tx->state === Transaction::MATCHED) {
                 return $tx;
             }
-            $open = $this->open($tx->booked_at, (string) MatchTransaction::payoutProvider($tx));
+            $provider = (string) MatchTransaction::payoutProvider($tx);
+            $open = $this->open($tx->booked_at, $provider);
+            // Шлюз Сбера может зачислять каждую оплату отдельно и в тот же день (как наклейка — через минуту): сначала ищем
+            // ровно одну оплату, чья сумма «дошло» совпала с поступлением, — до копейки, комиссию Сбер округляет сам.
+            $one = $provider === 'sber_ecom' ? $open->filter(fn (AcquiringPayment $a) => abs($a->income_amount - $tx->amount) < 0.015) : collect();
+            if ($one->count() === 1) {
+                $one->first()->update(['payout_tx_id' => $tx->id]);
+                $tx->update(['state' => Transaction::MATCHED, 'note' => 'Эквайринг: оплата 1, комиссия '.Money::exact(round($one->first()->amount - $tx->amount, 2)), 'decided_at' => now()]);
+
+                return $tx;
+            }
             $sum = 0.0;
             foreach ($open as $n => $attempt) {
                 $sum = round($sum + $attempt->income_amount, 2);
@@ -59,8 +69,11 @@ final class ReconcilePayout
     /** Успешные оплаты, ещё не нашедшие своего перечисления, — по времени оплаты; комиссию без неё дочитываем у провайдера. */
     private function open(Carbon $booked, string $provider): Collection
     {
+        // ЮKassa платит следующим рабочим днём — оплаты до дня поступления; шлюз Сбера — бывает и в тот же день.
+        $until = $provider === 'sber_ecom' ? $booked->copy()->endOfDay() : $booked->copy()->startOfDay();
+
         return AcquiringPayment::where('provider', $provider)->where('status', 'succeeded')->whereNull('payout_tx_id')
-            ->where('created_at', '>=', $booked->copy()->subDays(self::DAYS)->startOfDay())->where('created_at', '<', $booked->copy()->startOfDay())
+            ->where('created_at', '>=', $booked->copy()->subDays(self::DAYS)->startOfDay())->where('created_at', '<', $until)
             ->get()
             ->each(function (AcquiringPayment $a) {
                 if ($a->income_amount === null) {

@@ -25,7 +25,7 @@ use Throwable;
 /**
  * Оплата по ссылке, сторона плательщика (без входа): сумма, за что, кому и «Оплатить» — дальше страница ЮKassa.
  * Строк счёта, вознаграждения и PDF здесь нет: платить может покупатель менеджера.
- * Вернулся с ЮKassa (`?back=1`) — статус сверяется сразу, не дожидаясь уведомления. СБП (`?sbp=1`, «Плати QR» или наклейка) —
+ * Вернулся с ЮKassa (`?back=1`) — статус сверяется сразу, не дожидаясь уведомления. СБП (`?sbp=1`: шлюз Сбера, «Плати QR» или наклейка) —
  * QR на этой же странице: на телефоне кнопка открывает приложение банка, страница сама перечитывается, пока не оплачено.
  * Картой — с надбавкой (`YooKassa::surcharge`), итог на кнопке.
  */
@@ -125,13 +125,16 @@ class PayController
     }
 
     /**
-     * Уведомление «Плати QR» Сбера. Как у ЮKassa: из тела — только номер заказа, статус перечитываем своим сертификатом.
-     * Для СБП Сбер уведомлений может и не слать — тогда оплату находит `acquiring:sync` и сама страница `/pay?sbp=1`.
+     * Уведомление Сбера: «Плати QR» (`order_id`) и шлюз эквайринга (`mdOrder`, `/hooks/sber-ecom`). Как у ЮKassa: из тела —
+     * только номер заказа, статус перечитываем своим входом — подписи у уведомления шлюза нет, подделать оплату так нельзя.
+     * Заказ не наш — 204 и тишина; ошибка — 500, Сбер повторит (шлюз — трижды через минуту), опрос `acquiring:sync` подберёт.
      */
     public function sberHook(Request $request, SettleAcquiring $settle)
     {
-        $id = (string) ($request->input('order_id') ?? $request->input('orderId') ?? '');
-        $attempt = $id === '' ? null : AcquiringPayment::where('provider', 'sber_qr')->where('external_id', $id)->first();
+        [$provider, $id] = $request->has('mdOrder')
+            ? ['sber_ecom', (string) $request->input('mdOrder')]
+            : ['sber_qr', (string) ($request->input('order_id') ?? $request->input('orderId') ?? '')];
+        $attempt = $id === '' ? null : AcquiringPayment::where('provider', $provider)->where('external_id', $id)->first();
         if (! $attempt) {
             return response()->noContent();
         }
@@ -147,7 +150,7 @@ class PayController
     }
 
     /**
-     * Живая попытка СБП этой ссылки (QR Сбера или наклейка) — сверенная на каждом открытии: у Сбера по API, у наклейки — с
+     * Живая попытка СБП этой ссылки (шлюз Сбера, QR Сбера или наклейка) — сверенная на каждом открытии: у Сбера по API, у наклейки — с
      * нашей выпиской. Оплачена или протухла — null.
      */
     private function sbpAttempt(PayLink $link, string $provider, SettleAcquiring $settle): ?AcquiringPayment
