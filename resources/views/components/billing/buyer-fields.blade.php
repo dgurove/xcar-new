@@ -47,7 +47,7 @@
     @endif
     <div class="flex flex-col gap-3" data-reveal-target="pane" data-reveal-key="person ip" @if ($kind === 'company') hidden @endif>
         <x-ui.field :name="$n('name')" :id="$id('p', 'name')" label="ФИО" :value="$company ? $fallback : $party?->name" required/>
-        @if ($phone)<x-ui.field :name="$n('phone')" :id="$id('p', 'phone')" label="Телефон" :value="\App\Support\Phone::format($party?->phone) ?: $party?->phone"/>@endif
+        @if ($phone)<x-ui.field :name="$n('phone')" :id="$id('p', 'phone')" label="Телефон" :value="implode(', ', $party?->phoneList() ?? [])" many/>@endif
         <div data-reveal-target="pane" data-reveal-key="person" @if ($kind !== 'person') hidden @endif>
             <x-billing.passport-fields :party="$party" :prefix="$prefix" :key="$key" bare :fio="false"/>
         </div>
@@ -59,7 +59,7 @@
     </div>
     <div class="flex flex-col gap-3" data-reveal-target="pane" data-reveal-key="company" data-requisites-paste-target="group" @if ($kind !== 'company') hidden @endif>
         <x-ui.field :name="$n('org')" :id="$id('org', 'name')" label="Название" :value="$company ? $party->name : null" required/>
-        @if ($phone)<x-ui.field :name="$n('phone')" :id="$id('org', 'phone')" label="Телефон" :value="\App\Support\Phone::format($party?->phone) ?: $party?->phone"/>@endif
+        @if ($phone)<x-ui.field :name="$n('phone')" :id="$id('org', 'phone')" label="Телефон" :value="implode(', ', $party?->phoneList() ?? [])" many/>@endif
         <x-ui.field :name="$n('inn')" :id="$id('org', 'inn')" label="ИНН" :value="$mine('inn', $company)" required/>
         <x-ui.field :name="$n('kpp')" :id="$id('org', 'kpp')" label="КПП" :value="$mine('kpp', $company)"/>
         <x-ui.field :name="$n('ogrn')" :id="$id('org', 'ogrn')" label="ОГРН" :value="$mine('ogrn', $company)"/>

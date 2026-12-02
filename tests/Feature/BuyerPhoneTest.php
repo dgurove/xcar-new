@@ -70,11 +70,12 @@ class BuyerPhoneTest extends TestCase
 
         // CRM: поле есть, телефон сохраняется приведённым и виден строкой в «Покупателе».
         $this->actingAs($this->admin)->get($crm.'/offers/'.$deal->offer->number)->assertOk();
-        $this->actingAs($this->admin)->put($crm.'/work/deals/'.$deal->id.'/contract', ['buyer' => $this->person() + ['phone' => '8 (916) 123-45-67']])
+        $this->actingAs($this->admin)->put($crm.'/work/deals/'.$deal->id.'/contract', ['buyer' => $this->person() + ['phone' => '8 (916) 123-45-67, +7 903 111-22-33']])
             ->assertSessionHasNoErrors();
         $party = DealContract::for($deal->fresh())->buyer->party->fresh();
         $this->assertSame('79161234567', $party->phone);
-        $this->actingAs($this->admin)->get($crm.'/offers/'.$deal->offer->number)->assertSee('+7 916 123-45-67');
+        $this->assertSame(['79161234567', '79031112233'], $party->phones);
+        $this->actingAs($this->admin)->get($crm.'/offers/'.$deal->offer->number)->assertSee('+7 916 123-45-67')->assertSee('+7 903 111-22-33');
 
         // Сайт: поля нет, присланный руками телефон не пишется, номер менеджеру не виден.
         $page = $this->actingAs($this->manager)->get(self::SITE.'/deals/'.$deal->id)->assertOk()->getContent();
@@ -82,5 +83,6 @@ class BuyerPhoneTest extends TestCase
         $this->assertStringNotContainsString('916 123-45-67', $page);
         $this->actingAs($this->manager)->put(self::SITE.'/deals/'.$deal->id.'/contract', ['buyer' => $this->person() + ['phone' => '+7 999 000-00-00']]);
         $this->assertSame('79161234567', $party->fresh()->phone);
+        $this->assertSame(['79161234567', '79031112233'], $party->fresh()->phones);
     }
 }

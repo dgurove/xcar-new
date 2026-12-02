@@ -2,7 +2,7 @@
      внутри поля справа вместо неё (номер убытка — значок Мигторга, x-offer.migtorg-field).
      required — звёздочка у подписи; без поля сервер не сохранит (атрибута required нет: поле в свёрнутом блоке
      браузер не покажет, и форма молча не уйдёт). --}}
-@props(['name', 'label' => null, 'type' => 'text', 'value' => null, 'options' => null, 'placeholder' => null, 'afterLabel' => null, 'span' => null, 'copy' => false, 'required' => false, 'digits' => false, 'notes' => [], 'sheet' => null, 'clear' => false])
+@props(['name', 'label' => null, 'type' => 'text', 'value' => null, 'options' => null, 'placeholder' => null, 'afterLabel' => null, 'span' => null, 'copy' => false, 'required' => false, 'digits' => false, 'notes' => [], 'sheet' => null, 'clear' => false, 'many' => false])
 @php
     $id = $attributes->get('id', 'f-'.str_replace(['[', ']'], ['-', ''], $name));
     // Поле набора (`rows[0][price]`): ошибки и old() лежат под точками — иначе строка лестницы прайса
@@ -83,6 +83,11 @@
             :min="$attributes->get('min', $past['min'] ?? null)" :max="$attributes->get('max', $past['max'] ?? null)" :years="$past ? 200 : null" :start="$past['start'] ?? null"
             :limit="$attributes->get('limit')" :placeholder="$placeholder" :clearable="! $required" :now="$attributes->has('now')" {{ $attributes->except(['id', 'min', 'max', 'limit', 'default-time', 'now'])->merge($wiring) }}/>
         @endif
+    @elseif ($type === 'tel' && ! $copy && ! (isset($suffix) && $suffix->isNotEmpty()))
+        {{-- Телефон — чипами (`x-ui.phones`, 02.12.2026, владелец: «ввод номеров везде к единому модулю»); `many` — несколько
+             номеров (число — не больше стольких). --}}
+        <x-ui.phones :name="$name" :id="$id" :value="$bound" :max="$many === true ? 10 : max(1, (int) $many)" :placeholder="$placeholder" :required="$required"
+            {{ $attributes->except(['id', 'many'])->merge($wiring) }}/>
     @elseif ($options !== null)
         <select id="{{ $id }}" name="{{ $name }}" {{ $attributes->except('id')->merge(['class' => 'field-input'] + $wiring) }}>
             @if ($placeholder)<option value="">{{ $placeholder }}</option>@endif

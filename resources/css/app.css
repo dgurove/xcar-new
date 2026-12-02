@@ -2302,8 +2302,10 @@ html.kb-open { --home-gap: 0px; }
   /* Плашка покупателя (18.11.2026): строка одна, а перед ней скрытая форма выбора — разделитель сверху ей не нужен. */
   .list.list-solo > *::after, .list.list-solo .row::after { content: none !important; }
   /* Телефон покупателя (`x-deal.buyer`, 02.12.2026) — второй строкой одиночной группы: линия над ним от текста, как у строк со значком. */
-  .list.list-solo > .row.buyer-phone::after { content: '' !important; position: absolute; top: 0; left: 4rem; right: 0; height: 1px; background: color-mix(in oklab, var(--color-line) 70%, transparent); }
-  .list.list-solo > .row.buyer-phone { position: relative; }
+  /* Покупатель с телефонами (02.12.2026): строка — не кнопка, кнопка имени растянута на всю строку, номера — над ней. */
+  .row.buyer-row { position: relative; }
+  .buyer-pick::before { content: ''; position: absolute; inset: 0; }
+  .buyer-tels { position: relative; z-index: 1; }
   /* Действия счёта в «Деньгах» сделки — продолжение его строки, без линии сверху (13.11.2026): «Скопировать», «Отправить»
      ссылку и тихое «Оплатили без ссылки…». */
   .invoice-acts { @apply flex flex-wrap items-center gap-2 px-4 pb-3 -mt-1; }
@@ -6267,6 +6269,24 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .recipient-label { @apply truncate pl-3; }
   .recipient-x { @apply grid h-full place-items-center px-2 text-ink-muted hover:text-ink; }
   .recipient.is-bad { @apply bg-danger/15 text-danger; }
+  /* Телефоны чипами (`x-ui.phones`, 02.12.2026): поле кита, внутри номера тегами, как адресаты письма; в строке `.fields` —
+     у правого края. */
+  .phones { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; padding-block: .6875rem; cursor: text; }
+  .phones-list { display: contents; }
+  /* Номера есть, а ввод пуст и без фокуса — места не держит (как у адресатов): иначе пустая строка под чипами; нажатие по
+     полю ставит в него курсор. */
+  .phones { position: relative; }
+  .phones.has-phones > .phones-input:not(:focus):placeholder-shown { position: absolute; width: 1px; min-width: 0; opacity: 0; }
+  .phones-input { min-width: 9rem; flex: 1 1 9rem; height: 1.875rem; padding: 0; border: 0; background: transparent; color: var(--color-ink); font-size: 1rem; outline: none; }
+  .phones-input::placeholder { color: var(--color-ink-dim); }
+  .phone-chip { display: inline-flex; max-width: 100%; height: 1.875rem; align-items: center; border-radius: 999px; background: var(--color-surface); color: var(--color-ink); }
+  .phone-chip-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: .75rem; }
+  .phone-chip-x { display: grid; height: 100%; place-items: center; padding-inline: .5rem .625rem; color: var(--color-ink-muted); }
+  @media (hover: hover) { .phone-chip-x:hover { color: var(--color-ink); } }
+  .phone-chip.is-bad { background: color-mix(in oklab, var(--color-danger) 15%, transparent); color: var(--color-danger); }
+  .fields .field .phones { justify-content: flex-end; padding-block: .4375rem; }
+  .fields .field .phones-input { text-align: right; }
+  .fields .field .phone-chip { background: var(--color-surface-3); }
   .recipients-pop { @apply absolute top-full left-4 z-(--z-pop) mt-1 flex w-80 max-w-[calc(100%-2rem)] flex-col overflow-hidden rounded-(--radius-m) bg-surface py-1 shadow-(--shadow-drop); }
   .recipients-option { @apply flex flex-col px-3 py-2 text-left; }
   .recipients-option.is-active, .recipients-option:hover { @apply bg-surface-3; }

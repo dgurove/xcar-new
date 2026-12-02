@@ -138,7 +138,11 @@ export default class extends Controller {
         this.formTarget.querySelectorAll('[data-people-field]').forEach((el) => {
             if (el.type === 'radio') el.checked = el.defaultChecked;
             else if (el.tagName === 'SELECT') el.selectedIndex = Math.max(0, [...el.options].findIndex((o) => o.defaultSelected));
-            else el.value = '';
+            else {
+                el.value = '';
+                // Телефон чипами (`phones_controller`) перечитывает скрытое поле по change.
+                if (el.type === 'hidden') el.dispatchEvent(new Event('change', { bubbles: true }));
+            }
         });
         this.files = [];
         this.drawFiles();

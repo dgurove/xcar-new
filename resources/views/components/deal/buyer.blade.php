@@ -50,7 +50,7 @@
     $cards = $buyer?->party ? $buyer->party->getMedia('card') : collect();
     // Телефон покупателя (02.12.2026) — вносит и видит только CRM: строкой под именем, номер `x-ui.tel` (нажатие — «Скопировать /
     // Позвонить»); нет — строки нет. Менеджеру на сайте не показывается.
-    $phone = auth()->user()?->canEditDeals() ? $buyer?->party?->phone : null;
+    $phone = auth()->user()?->canEditDeals() ? ($buyer?->party?->phoneList() ?? []) : [];
     // Покупателем вписано наше юрлицо (17.11.2026: Корабельников — «ООО «Р.О.С.»», чтобы Альфа выставила счёт на Р.О.С.): это
     // схема «Через Р.О.С.», а не покупатель. Строкой с причиной, админу — «Перевести через Р.О.С.».
     $ours = $buyer?->party ? (\App\Billing\Party::ours($buyer->party->inn) ?? ($buyer->party->is_self ? $buyer->party->seller : null)) : null;
@@ -139,7 +139,14 @@
             @php $choose = $deal->hasContract() && \App\Offers\Actions\SetDealPayer::editable($deal, auth()->user()); @endphp
             {{-- Без выбора плательщика («страховой напрямую», ДКП) — выбор покупателя (`$chooseSheet`): новый плитками, текущий, из
                  покупателей менеджера (26.11.2026); сменить нельзя — сразу данные. --}}
+            @if (! $phone)
             <button type="button" class="row w-full text-left" @if ($choose) data-controller="emit" data-action="emit#send" data-emit-event-param="deal-payer-{{ $deal->id }}:open" @elseif ($canChange) data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $chooseSheet }}:open" @else data-action="sheet#open" @endif><x-ui.avatar :user="$buyer" :size="36"/><span class="min-w-0 flex-1 truncate">{{ $who }}</span><x-ui.chevron/></button>
+            @else
+            {{-- Номера — второй строкой под именем через запятую (02.12.2026, владелец выбрал из макетов А: «компактнее»). Строка —
+                 не кнопка: ссылка номера в кнопке ломает нажатия; нажатие по строке ловит кнопка имени, растянутая на всю строку
+                 (`.buyer-pick::before`), номера — над ней. --}}
+            <div class="row buyer-row"><x-ui.avatar :user="$buyer" :size="36"/><span class="min-w-0 flex-1"><button type="button" class="buyer-pick block w-full truncate text-left" @if ($choose) data-controller="emit" data-action="emit#send" data-emit-event-param="deal-payer-{{ $deal->id }}:open" @elseif ($canChange) data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $chooseSheet }}:open" @else data-action="sheet#open" @endif>{{ $who }}</button><span class="row-sub buyer-tels"><x-ui.tels :value="$phone"/></span></span><x-ui.chevron/></div>
+            @endif
         @else
             <x-deal.sale-row :label="'Реквизиты'" :value="$ready ? trim($kindWord.'есть', ', ') : ($gap ?? 'нужны')" :tone="$ready ? null : 'danger'" class="w-full text-left" data-action="sheet#open"/>
         @endif
@@ -179,13 +186,10 @@
             @endif
         </x-ui.sheet>
     </div>
-    {{-- Строкой самой группы, а не внутри обёртки шторки: иначе без линии под именем. --}}
-    @if ($capped && $phone)<div class="row buyer-phone"><x-ui.row-icon name="phone" size="s"/><x-ui.tel :value="$phone" class="min-w-0 flex-1"/></div>@endif
 @elseif ($buyer || ! $live)
     <div class="row">
-        <span class="min-w-0 flex-1">@if ($buyer)<span class="block break-words">{{ $who }}</span>@if ($capped)@elseif ($ready)<span class="row-sub text-open">{{ $selfWord }}{{ $kindWord }}данные есть</span>@elseif ($isManager)<span class="row-sub">на себя</span>@endif @else<span class="text-ink-muted">Покупатель не выбран</span>@endif</span>
+        <span class="min-w-0 flex-1">@if ($buyer)<span class="block break-words">{{ $who }}</span>@if ($phone)<span class="row-sub"><x-ui.tels :value="$phone"/></span>@endif{{ "" }}@if ($capped)@elseif ($ready)<span class="row-sub text-open">{{ $selfWord }}{{ $kindWord }}данные есть</span>@elseif ($isManager)<span class="row-sub">на себя</span>@endif @else<span class="text-ink-muted">Покупатель не выбран</span>@endif</span>
     </div>
-    @if ($phone)<div class="row"><x-ui.row-icon name="phone" size="s"/><x-ui.tel :value="$phone" class="min-w-0 flex-1"/></div>@endif
     @if ($scanPdf)
         <x-ui.doc :doc="$scanPdf" class="row">
             <x-ui.row-icon name="file" size="s" tone="open"/>

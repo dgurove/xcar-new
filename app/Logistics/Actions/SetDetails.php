@@ -23,7 +23,7 @@ final class SetDetails
     {
         return [
             'owner_name' => ['sometimes', 'nullable', 'string', 'max:200'],
-            'owner_phone' => ['sometimes', 'nullable', 'string', 'max:40'],
+            'owner_phone' => ['sometimes', 'nullable', 'string', 'max:80'],
             'owner_phone2' => ['sometimes', 'nullable', 'string', 'max:40'],
             'comment' => ['sometimes', 'nullable', 'string', 'max:2000'],
         ];
@@ -39,6 +39,19 @@ final class SetDetails
     {
         if (! SetRoute::full($t, $by)) {
             throw ValidationException::withMessages(['transport' => 'Правят логист, админ и модераторы']);
+        }
+        // Номера владельца одним полем чипами (02.12.2026, `x-ui.phones`): первый — телефон, второй — второй телефон машины; у
+        // своего контакта задачи номер один.
+        if (array_key_exists('owner_phone', $data) && ! array_key_exists('owner_phone2', $data)) {
+            $list = Phone::list((string) $data['owner_phone']);
+            $max = self::ownContact($t) ? 1 : 2;
+            if (count($list) > $max) {
+                throw ValidationException::withMessages(['owner_phone' => $max === 1 ? 'Один номер' : 'Не больше двух номеров']);
+            }
+            $data['owner_phone'] = $list[0] ?? null;
+            if ($max === 2) {
+                $data['owner_phone2'] = $list[1] ?? null;
+            }
         }
         $phone = fn (string $key) => array_key_exists($key, $data) ? (Phone::normalize((string) $data[$key]) ?: null) : false;
         foreach (['owner_phone', 'owner_phone2'] as $key) {

@@ -394,7 +394,7 @@ class DealContractController
             if ($request->has('buyer')) {
                 $rules += PartyRules::passport('buyer', files: DealContract::cardFiled($deal, $request->input('buyer_id')));
                 // Телефон покупателя — только здесь, в CRM (02.12.2026): сайт его не принимает (правила кабинета без него).
-                $rules['buyer.phone'] = ['nullable', 'string', 'max:30'];
+                $rules['buyer.phone'] = ['nullable', 'string', 'max:200'];
             }
             PartyRules::squeeze($request);
             $data = $request->validate($rules, PartyRules::messages(), ['buyer.name' => 'ФИО покупателя', 'buyer.phone' => 'телефон'] + PartyRules::buyerLabels());

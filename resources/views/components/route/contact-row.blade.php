@@ -8,7 +8,7 @@
             <input id="{{ $id }}-name-{{ $i }}" name="contacts[{{ $i }}][name]" value="{{ $name }}" class="field-input" placeholder="ФИО" aria-label="{{ $labels[0] }}" autocomplete="off">
         </div>
         <div class="field route-contact-field">
-            <input id="{{ $id }}-phone-{{ $i }}" name="contacts[{{ $i }}][phone]" value="{{ $phone }}" type="tel" inputmode="tel" class="field-input" placeholder="Номер телефона" aria-label="{{ $labels[1] }}" autocomplete="off">
+            <x-ui.phones :name="'contacts['.$i.'][phone]'" :id="$id.'-phone-'.$i" :value="$phone" placeholder="Номер телефона" :aria-label="$labels[1]" autocomplete="off"/>
         </div>
     </div>
     @if ($removable)

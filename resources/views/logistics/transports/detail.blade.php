@@ -328,8 +328,8 @@
                     @csrf @method('put')
                     <div class="fields">
                         <x-ui.field name="owner_name" :id="'owner-name-'.$id" label="Имя" :value="old('owner_name', $t->ownerName())"/>
-                        <x-ui.field name="owner_phone" :id="'owner-phone-'.$id" label="Телефон" type="tel" :value="old('owner_phone', $phone ? Phone::format($phone) : $t->ownerPhone())"/>
-                        @unless ($ownContact)<x-ui.field name="owner_phone2" :id="'owner-phone2-'.$id" label="Второй телефон" type="tel" :value="old('owner_phone2', $t->car?->insured_phone2 ? Phone::format(Phone::normalize($t->car->insured_phone2) ?? '') : null)"/>@endunless
+                        <x-ui.field name="owner_phone" :id="'owner-phone-'.$id" label="Телефон" type="tel" :many="$ownContact ? false : 2"
+                            :value="old('owner_phone', implode(', ', array_filter([$phone ? Phone::format($phone) : $t->ownerPhone(), $ownContact ? null : $t->car?->insured_phone2])))"/>
                     </div>
                     <x-ui.sheet-foot>Сохранить</x-ui.sheet-foot>
                 </form>

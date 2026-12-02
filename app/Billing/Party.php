@@ -4,6 +4,7 @@ namespace App\Billing;
 
 use App\Billing\Actions\SaveBuyerData;
 use App\Park\Vehicle;
+use App\Support\Phone;
 use App\Support\Demo\HidesDemo;
 use App\Support\FastAttributes;
 use App\Users\User;
@@ -20,7 +21,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 /** Контрагент счёта: юрлицо, ИП, самозанятый или физлицо с паспортом. Строки `is_self` — мы, по одной на продавца (`seller`). */
 #[Fillable(['kind', 'name', 'is_self', 'seller', 'inn', 'kpp', 'ogrn', 'legal_address', 'director', 'director_basis', 'full_name', 'director_full', 'signed_by', 'bank_name', 'bik', 'account', 'corr_account',
-    'passport', 'passport_issued', 'passport_issued_at', 'passport_code', 'reg_address', 'birth_at', 'birth_place', 'phone', 'email', 'card', 'payment_purpose', 'notes', 'vat_on_top'])]
+    'passport', 'passport_issued', 'passport_issued_at', 'passport_code', 'reg_address', 'birth_at', 'birth_place', 'phone', 'phones', 'email', 'card', 'payment_purpose', 'notes', 'vat_on_top'])]
 class Party extends Model implements HasMedia
 {
     use FastAttributes;
@@ -38,6 +39,7 @@ class Party extends Model implements HasMedia
             if ($p->isDirty('passport_issued') && $p->passport_issued !== null) {
                 $p->passport_issued = mb_strtoupper(trim($p->passport_issued));
             }
+            self::syncPhones($p);
         });
         static::saved(fn (self $p) => $p->is_self ? null : Closing::forgetPending());
         // ФИО поменялось любым путём (форма, скан, «Распознать заново») — имя покупателя за ним (16.11.2026, владелец:
@@ -51,7 +53,31 @@ class Party extends Model implements HasMedia
 
     protected function casts(): array
     {
-        return ['kind' => PartyKind::class, 'is_self' => 'bool', 'seller' => Seller::class, 'birth_at' => 'date', 'passport_issued_at' => 'date', 'vat_on_top' => 'bool'];
+        return ['kind' => PartyKind::class, 'is_self' => 'bool', 'seller' => Seller::class, 'birth_at' => 'date', 'passport_issued_at' => 'date', 'vat_on_top' => 'bool', 'phones' => 'array'];
+    }
+
+    /**
+     * Телефоны одной правдой (02.12.2026, `x-ui.phones`): записали список — первый номер в `phone` (его читают ссылки оплаты,
+     * документы, прежние экраны; колонка — 20 знаков); записали `phone` мимо списка (реквизиты, плательщик, «из пользователя») —
+     * он первым в списке вместо прежнего первого, пустой — списка нет.
+     */
+    private static function syncPhones(self $p): void
+    {
+        if ($p->isDirty('phones')) {
+            $list = Phone::list($p->phones ?? []);
+            $p->phones = $list ?: null;
+            $p->phone = $list ? mb_substr($list[0], 0, 20) : null;
+        } elseif ($p->isDirty('phone')) {
+            $old = Phone::list($p->getOriginal('phones') ?? []);
+            $first = trim((string) $p->phone);
+            $p->phones = $first === '' ? null : Phone::list([$first, ...array_slice($old, 1)]);
+        }
+    }
+
+    /** @return list<string> все телефоны контрагента — списком или прежним одним полем */
+    public function phoneList(): array
+    {
+        return Phone::list($this->phones ?: $this->phone);
     }
 
     /** Номер карты — только цифры, из какой двери ни пришёл (форма даёт «2200 0000 …»): иначе в выплате и строке он разный. */
