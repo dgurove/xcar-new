@@ -16,7 +16,7 @@
             <form method="post" action="{{ $draftBase }}/contract" class="flex flex-col gap-3" id="{{ $draftSheet }}-form">
                 @csrf @method('put')
                 <input type="hidden" name="buyer_id" value="draft">
-                <x-billing.buyer-fields :party="$draft" :key="$draftSheet" :scan="$draftSheet.'-form'"/>
+                <x-billing.buyer-fields :party="$draft" :key="$draftSheet" :scan="$draftSheet.'-form'" :phone="str_starts_with($draftBase, '/work/')"/>
                 @error('buyer_id')<p class="field-error">{{ $message }}</p>@enderror
                 <x-ui.sheet-foot>Сохранить</x-ui.sheet-foot>
             </form>

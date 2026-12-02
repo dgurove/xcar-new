@@ -393,9 +393,11 @@ class DealContractController
             $rules = ['buyer_id' => ['nullable', 'string'], 'payer' => ['nullable', 'in:buyer,manager']];
             if ($request->has('buyer')) {
                 $rules += PartyRules::passport('buyer', files: DealContract::cardFiled($deal, $request->input('buyer_id')));
+                // Телефон покупателя — только здесь, в CRM (02.12.2026): сайт его не принимает (правила кабинета без него).
+                $rules['buyer.phone'] = ['nullable', 'string', 'max:30'];
             }
             PartyRules::squeeze($request);
-            $data = $request->validate($rules, PartyRules::messages(), ['buyer.name' => 'ФИО покупателя'] + PartyRules::buyerLabels());
+            $data = $request->validate($rules, PartyRules::messages(), ['buyer.name' => 'ФИО покупателя', 'buyer.phone' => 'телефон'] + PartyRules::buyerLabels());
             $contract = $save(DealContract::for($deal), $data, $request->user());
             // Данные покупателя вписал или поправил сотрудник — проверены (26.11.2026, `CheckBuyer`); из шторки проверки — и сразу
             // отправить то, ради чего проверяли (`then`).

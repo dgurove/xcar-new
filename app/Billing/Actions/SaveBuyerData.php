@@ -28,7 +28,12 @@ final class SaveBuyerData
     public function __invoke(Party $party, array $data, bool $keepKind = false): Party
     {
         $kind = in_array($data['kind'] ?? null, self::KINDS, true) ? $data['kind'] : 'person';
-        $fields = array_map(fn ($v) => is_string($v) ? (trim($v) === '' ? null : trim($v)) : $v, array_intersect_key($data, array_flip(self::FIELDS[$kind])));
+        // Телефон — у любого вида и только если его прислали: в CRM он есть в форме, на сайте его нет вовсе (правила кабинета без
+        // него) — там телефон не трогается (02.12.2026).
+        $fields = array_map(fn ($v) => is_string($v) ? (trim($v) === '' ? null : trim($v)) : $v, array_intersect_key($data, array_flip([...self::FIELDS[$kind], 'phone'])));
+        if (array_key_exists('phone', $fields) && $fields['phone'] !== null) {
+            $fields['phone'] = \App\Support\Phone::normalize($fields['phone']) ?? $fields['phone'];
+        }
         if (array_key_exists('org', $fields)) {
             $fields['name'] = $fields['org'];
             unset($fields['org']);

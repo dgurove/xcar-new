@@ -73,7 +73,7 @@
             <form method="post" action="/work/deals/{{ $deal->id }}/contract" class="flex flex-col gap-3" id="{{ $id }}-form">
                 @csrf @method('put')
                 <div class="list-cap !px-0">Покупатель</div>
-                <x-billing.buyer-fields :party="$party" :key="'gaps-buyer-'.$deal->id" :scan="$id.'-form'" :fallback="$buyer->name"/>
+                <x-billing.buyer-fields :party="$party" :key="'gaps-buyer-'.$deal->id" :scan="$id.'-form'" :fallback="$buyer->name" phone/>
                 <div class="sheet-foot flex flex-col gap-2">
                     <x-ui.button block>Сохранить</x-ui.button>
                     <button type="button" class="btn btn-ghost w-full" data-action="sheet#close">Отмена</button>

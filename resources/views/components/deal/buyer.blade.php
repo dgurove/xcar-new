@@ -48,6 +48,9 @@
     // Прежние «Реквизиты фотографией» (10–13.11.2026, «Карточка фирмы»): снимки, что прислал менеджер, — здесь же, чтобы внести
     // данные с них (13.11.2026, Тужиков прислал реквизиты фото, а в CRM их не было видно нигде: «не вижу ни в чате, ни в сделке»).
     $cards = $buyer?->party ? $buyer->party->getMedia('card') : collect();
+    // Телефон покупателя (02.12.2026) — вносит и видит только CRM: строкой под именем, номер `x-ui.tel` (нажатие — «Скопировать /
+    // Позвонить»); нет — строки нет. Менеджеру на сайте не показывается.
+    $phone = auth()->user()?->canEditDeals() ? $buyer?->party?->phone : null;
     // Покупателем вписано наше юрлицо (17.11.2026: Корабельников — «ООО «Р.О.С.»», чтобы Альфа выставила счёт на Р.О.С.): это
     // схема «Через Р.О.С.», а не покупатель. Строкой с причиной, админу — «Перевести через Р.О.С.».
     $ours = $buyer?->party ? (\App\Billing\Party::ours($buyer->party->inn) ?? ($buyer->party->is_self ? $buyer->party->seller : null)) : null;
@@ -146,7 +149,7 @@
             <form method="post" action="/work/deals/{{ $deal->id }}/contract" class="flex flex-col gap-3" id="{{ $dataSheet }}-form">
                 @csrf @method('put')
                 {{-- Вид у заведённого — только физлицо или ИП того же человека; организация — другой покупатель (26.11.2026). --}}
-                <x-billing.buyer-fields :party="$buyerParty" :key="'crm-buyer-'.$deal->id.$key" :scan="$dataSheet.'-form'" :fallback="$buyer->name" :kinds="$buyer->isBuyerDraft() ? null : $buyerParty->sameKinds()">
+                <x-billing.buyer-fields :party="$buyerParty" :key="'crm-buyer-'.$deal->id.$key" :scan="$dataSheet.'-form'" :fallback="$buyer->name" :kinds="$buyer->isBuyerDraft() ? null : $buyerParty->sameKinds()" phone>
                     {{-- Скан одним PDF — под плитками скана, а не над видом покупателя (06.11.2026). --}}
                     @if ($scanPdf)
                         <x-slot:scan-after>
@@ -176,10 +179,13 @@
             @endif
         </x-ui.sheet>
     </div>
+    {{-- Строкой самой группы, а не внутри обёртки шторки: иначе без линии под именем. --}}
+    @if ($capped && $phone)<div class="row buyer-phone"><x-ui.row-icon name="phone" size="s"/><x-ui.tel :value="$phone" class="min-w-0 flex-1"/></div>@endif
 @elseif ($buyer || ! $live)
     <div class="row">
         <span class="min-w-0 flex-1">@if ($buyer)<span class="block break-words">{{ $who }}</span>@if ($capped)@elseif ($ready)<span class="row-sub text-open">{{ $selfWord }}{{ $kindWord }}данные есть</span>@elseif ($isManager)<span class="row-sub">на себя</span>@endif @else<span class="text-ink-muted">Покупатель не выбран</span>@endif</span>
     </div>
+    @if ($phone)<div class="row"><x-ui.row-icon name="phone" size="s"/><x-ui.tel :value="$phone" class="min-w-0 flex-1"/></div>@endif
     @if ($scanPdf)
         <x-ui.doc :doc="$scanPdf" class="row">
             <x-ui.row-icon name="file" size="s" tone="open"/>

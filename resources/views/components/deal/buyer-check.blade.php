@@ -29,7 +29,7 @@
                 @csrf @method('put')
                 <input type="hidden" name="_sheet" value="{{ $id }}">
                 <input type="hidden" name="then" value="{{ $then }}">
-                <x-billing.buyer-fields :party="$party" :key="$id" :scan="$id.'-form'" :fallback="$buyer->name"/>
+                <x-billing.buyer-fields :party="$party" :key="$id" :scan="$id.'-form'" :fallback="$buyer->name" phone/>
                 @error('buyer')<p class="field-error">{{ $message }}</p>@enderror
                 <x-ui.sheet-foot>{{ $then === '' ? 'Сохранить' : 'Всё верно, '.$word }}</x-ui.sheet-foot>
             </form>
