@@ -43,11 +43,14 @@
             <span class="min-w-0 flex-1"><span class="block">Счёт за ТС</span>@if ($s = $sub($sale))<span class="row-sub">{{ $s }}</span>@endif</span>
             @if ($sale->state === InvoiceState::Paid)<span class="shrink-0 text-open">оплачен</span>@else<span class="nums shrink-0">{{ Money::rub($sale->remaining()) }}</span>@endif
         </a>
-        <div class="row pair-row">
+        {{-- Нажатие по строке — ссылка на подбор в буфер (02.12.2026, владелец: «выставил ссылку — а как её скопировать?»; пункт
+             «⋯» не находили), как строка счёта открывает PDF. --}}
+        @php $copyLink = $selection->state !== InvoiceState::Paid ? $selection->openLink() : null; @endphp
+        <{{ $copyLink ? 'button' : 'div' }} @if ($copyLink) type="button" data-controller="copy" data-copy-text-value="{{ $copyLink->url() }}" data-copy-done-value="Ссылка на подбор в буфере" data-action="copy#copy" @endif class="row pair-row w-full text-left">
             <span class="bill-link-icon"><x-ui.icon name="link" class="size-5"/></span>
             <span class="min-w-0 flex-1"><span class="block">Подбор по ссылке</span>@if ($s = $sub($selection, $sent && $link ? \App\Http\Admin\MoneyLinks::short($link)[0] : null))<span class="row-sub">{{ $s }}</span>@endif</span>
             @if ($selection->state === InvoiceState::Paid)<span class="shrink-0 text-open">оплачен</span>@else<span class="nums shrink-0">{{ Money::rub($selection->remaining()) }}</span>@endif
-        </div>
+        </{{ $copyLink ? 'button' : 'div' }}>
     </div>
     @if ($canEdit && $open->isNotEmpty())
         {{-- Реквизиты покупателя в счёте не проверены — «Проверить и отправить менеджеру» (26.11.2026, `x-deal.buyer-check`). --}}

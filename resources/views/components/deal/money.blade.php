@@ -19,9 +19,7 @@
     $credits = $deal->credits()->with(['party', 'offer', 'payments', 'payLinks.attempts', 'payLinks.creator', 'payLinks.payerUser'])->get();
     $extra = $credits->isNotEmpty() ? $deal->creditExtra() : 0;
     $issued = $invoices->reject(fn ($i) => $i->isOwed());
-    // Скопировать ссылку на подбор — пунктом «⋯» (25.11.2026: у строки ссылки в группе «Счёт и подбор» своих кнопок нет).
-    $pairBills = $issued->filter(fn ($i) => in_array($i->kind, [\App\Billing\ChargeKind::Sale, \App\Billing\ChargeKind::Selection], true) && $i->state !== InvoiceState::Void);
-    $pairLink = $pairBills->count() === 2 && $pairBills->contains(fn ($i) => $i->isDocument()) ? $pairBills->first(fn ($i) => ! $i->isDocument())?->openLink() : null;
+    // Ссылку на подбор копирует сама строка «Подбор по ссылке» (`admin/deals/money-pair`, 02.12.2026), в «⋯» её нет.
     // Этап «Проверка оплаты» сам показывает заявку менеджера с «Поступило» — здесь она только строкой, без второй пары кнопок.
     // Шаг оплаты сам несёт «Деньги пришли» (`x-route.path`) — у строки счёта её тогда нет.
     $payStep = $deal->isActive() && $offer->position()?->stage->isPayStep();
@@ -64,7 +62,7 @@
         $payerEdit = $payerRow && auth()->user()?->canEditDeals() && ! \App\Offers\Actions\SetDealPayer::locked($deal);
         $feeSellerEdit = $deal->buyer_id && auth()->user()?->canEditDeals() && $deal->moneyOpen() && ! \App\Offers\Actions\SetFeeSeller::locked($deal)
             && $invoices->contains(fn ($i) => $i->kind === \App\Billing\ChargeKind::Selection && ! $i->isOwed());
-        $moreMoney = $editMoney || (bool) $pairLink || $withContract || $schemeEdit || $payerEdit || $feeSellerEdit || $paidBy->contains->isDocument() || ($deal->moneyOpen() && $issued->isNotEmpty());
+        $moreMoney = $editMoney || $withContract || $schemeEdit || $payerEdit || $feeSellerEdit || $paidBy->contains->isDocument() || ($deal->moneyOpen() && $issued->isNotEmpty());
     @endphp
     {{-- «Изменить» — лаймовым словом в заголовке, как у ТС, цен, ДКП и заметки (07.10.2026), а не чипом среди схемы. --}}
     {{-- Гаражная Совкомбанка (`namesBuyer`): вознаграждение назначаем, когда менеджер назвал цену продажи. --}}
@@ -87,14 +85,13 @@
                             @if ($offsetEdit)<button type="button" class="menu-item w-full" data-controller="emit" data-action="emit#send" data-emit-event-param="offset-{{ $deal->id }}:open">Взаимозачёт со страховой…</button>@endif
                         </div>
                     @endif
-                    @if ($paidBy->contains->isDocument() || $pairLink || ($deal->moneyOpen() && $issued->isNotEmpty()))
+                    @if ($paidBy->contains->isDocument() || ($deal->moneyOpen() && $issued->isNotEmpty()))
                     <div class="menu-group">
                         {{-- Подбор — кнопкой «Оплатил наличными…» под своей ссылкой, в «⋯» его нет. --}}
                         @foreach ($paidBy->filter->isDocument() as $i)
                             <button type="button" class="menu-item w-full" data-controller="emit" data-action="emit#send" data-emit-event-param="paid-{{ $i->id }}:open">Оплатили без ссылки{{ $paidBy->filter->isDocument()->count() > 1 ? ($i->isDocument() ? ' по счёту '.$i->label() : ' за подбор') : '' }}…</button>
                         @endforeach
                         @if ($deal->moneyOpen() && $issued->isNotEmpty())<a href="/work/invoices/new?offer={{ $offer->number }}" class="menu-item w-full">Ещё счёт</a>@endif
-                        @if ($pairLink)<button type="button" class="menu-item w-full" data-controller="copy" data-copy-text-value="{{ $pairLink->url() }}" data-copy-done-value="Ссылка на подбор в буфере" data-action="copy#copy">Скопировать ссылку на подбор</button>@endif
                     </div>
                     @endif
                 </x-ui.more>
