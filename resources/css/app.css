@@ -2510,6 +2510,9 @@ html.kb-open { --home-gap: 0px; }
      (аватар и текст, чип человека, пилюля с аватаром) в правой группе (`num`) разворачивается — аватар последним, у правого
      края, одной вертикалью при любой длине даты или имени; блочный `flex` заодно прижимается вправо, а не влево. */
   .table td.num .face { flex-direction: row-reverse; }
+  /* Значок места — у края, по которому выровнен столбец (02.12.2026, владелец: «выравнивание справа — иконка справа»): «Парковка»,
+     «Город» и прочие места правой группы — «1 мая ⊙». */
+  .table td.num .place { flex-direction: row-reverse; }
   .table td.num .chip.face { padding-left: .625rem; padding-right: .125rem; }
   .table td.num .pill.face { padding-left: .75rem; padding-right: .25rem; }
   .table td.cell-dim { font-size: var(--text-sm); color: var(--color-ink-muted); }
@@ -2684,6 +2687,13 @@ html.kb-open { --home-gap: 0px; }
      не повторяются; на ПК и в подробной таблице — наоборот, ошибки во второй строке, третьей нет. */
   .cell-extra { display: none; }
   .alerts-inline { display: contents; }
+  /* Значок «что не так» — сразу за названием, как значок связи (02.12.2026, владелец: «почему такие отступы огромные»): во
+     втором этаже за пустыми номерами к нему набегали три отступа. На ПК — `alerts-title`, на телефоне — как было, ниже. */
+  .alerts-title { display: none; }
+  @media (min-width: 640px) {
+    .alerts-title { display: contents; }
+    .table-wrap .alerts-inline { display: none; }
+  }
   @media (max-width: 639.98px) {
     .table-wrap:not(.is-wide) .cell-extra { display: flex; flex-wrap: nowrap; overflow: hidden; white-space: nowrap; align-items: center; gap: .25rem .375rem; margin-top: 0; font-size: var(--text-sm); }
     .table-wrap:not(.is-wide) .cell-extra .tag { padding: 0 .4375rem; line-height: 1.35; }
