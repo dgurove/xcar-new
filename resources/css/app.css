@@ -3006,10 +3006,12 @@ html.kb-open { --home-gap: 0px; }
   .pay-waiting { display: inline-flex; align-items: center; gap: .5rem; color: var(--color-ink-muted); }
   .pay-waiting-dot { width: .5rem; height: .5rem; border-radius: 999px; background: var(--color-accent); animation: pay-blink 1.2s ease-in-out infinite; }
   @keyframes pay-blink { 50% { opacity: .25; } }
-  /* Окно QR на компьютере (макет «как Apple Pay»): заголовка шторки нет, крестик в углу, всё по центру. */
-  .pay-sbp--plain .sheet-bar { position: absolute; top: 1.25rem; right: 1.25rem; margin: 0; background: none; }
+  /* Окно QR на компьютере (макет «как Apple Pay»), ожидание и «Оплачено»: заголовка шторки нет, крестик в углу поверх, а не
+     своей строкой — `.sheet:modal > .sheet-bar` липкий и сильнее простого класса (03.12.2026, владелец: «под крестиком
+     лишняя строка»). */
+  .sheet.pay-sbp--plain:modal > .sheet-bar { position: absolute; top: 1.25rem; right: 1.25rem; margin: 0; padding: 0; background: none; }
   .pay-sbp--plain .sheet-bar h2 { display: none; }
-  .pay-sbp-qr .pay-qr-title { max-width: 22rem; margin-top: 0; font-size: var(--text-2xl); font-weight: 500; line-height: 1.2; text-wrap: balance; }
+  .pay-sbp-qr .pay-qr-title { max-width: 20rem; margin-top: 1.25rem; font-size: var(--text-2xl); font-weight: 500; line-height: 1.2; text-wrap: balance; }
   .pay-qr-sum { margin-top: -.625rem; color: var(--color-ink-muted); }
   .pay-qr-card { position: relative; display: block; width: 16rem; margin-top: .75rem; padding: 1rem; border-radius: 1.5rem; background: #fff; }
   .pay-qr-card svg { display: block; width: 100%; height: auto; }
@@ -3035,8 +3037,6 @@ html.kb-open { --home-gap: 0px; }
   .pay-bank-logo img.is-loaded { opacity: 1; }
   /* Ждём оплату (03.12.2026, «как карточка в App Store»): иконка 64 со скруглением iOS, название, крутилка, пилюля «Открыть»;
      под линией «Другой банк ›». Крестик шторки в углу (`pay-sbp--plain`), строка начинается под ним. */
-  /* Крестик поверх, а не своей строкой: `.sheet:modal > .sheet-bar` липкий и сильнее простого класса. */
-  .sheet.pay-sbp--float:modal > .sheet-bar { position: absolute; top: 1.25rem; right: 1.25rem; margin: 0; padding: 0; background: none; }
   .pay-sbp-wait { align-items: stretch; gap: 0; padding: 1.75rem 0 0; text-align: left; }
   .pay-wait-app { display: flex; align-items: center; gap: 1rem; padding-bottom: 1.25rem; }
   .pay-bank-logo--app { width: 4rem; height: 4rem; border-radius: 22.5%; font-size: 1.5rem; }
@@ -3051,6 +3051,13 @@ html.kb-open { --home-gap: 0px; }
   @keyframes pay-spokes { to { rotate: 360deg; } }
   .pay-open-pill { display: inline-flex; flex-shrink: 0; align-items: center; height: 2.25rem; padding: 0 1.125rem; border-radius: 999px; background: var(--color-accent); color: #fff; font-weight: 600; }
   @media (hover: hover) { .pay-open-pill:hover { background: var(--color-accent-hover); } }
+  /* Приложение банка не открылось (03.12.2026, `pay#missed`): слово состояния красным без крутилки, под ним QR этой оплаты на
+     белом и «Сохранить QR-код» во всю ширину — без плашки. */
+  .pay-wait-st.is-missed { color: var(--color-danger); }
+  .pay-wait-st.is-missed .pay-spokes { display: none; }
+  .pay-wait-missed { display: flex; flex-direction: column; align-items: center; gap: 1rem; padding-bottom: 1.25rem; }
+  .pay-wait-missed[hidden] { display: none; }
+  .pay-wait-missed img { display: block; width: 11.25rem; height: 11.25rem; border-radius: var(--radius-l); background: #fff; }
   .pay-wait-other { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 3.25rem; border-top: 1px solid var(--color-line); color: var(--color-ink); }
   @media (prefers-reduced-motion: reduce) { .pay-spokes { animation-duration: 2s; } .pay-waiting-dot { animation: none; } .pay-spin, .pay-form .btn[aria-busy="true"]::after { animation-duration: 2s; } .pay-roll-d, .pay-roll-strip { transition: none; } }
   .pay-state { display: flex; flex-direction: column; align-items: center; padding: 1.75rem 0 1.75rem; text-align: center; }
@@ -4311,7 +4318,7 @@ html.kb-open { --home-gap: 0px; }
   @media (max-width: 639.98px) and (pointer: coarse) {
     .sheet:modal:not(.sheet-tall) .sheet-close[data-action="sheet#close"] { display: none; }
     .sheet:modal:not(.sheet-tall) > .sheet-bar--bare { display: none; }
-    .sheet.pay-sbp--float:modal .pay-sbp-wait { padding-top: .25rem; }
+    .sheet.pay-sbp--plain:modal .pay-sbp-wait { padding-top: .25rem; }
   }
   /* Клавиатура на телефоне (07.10.2026): лист целиком в видимой части над ней (--vv-h из keyboard.js). Раньше высота
      считалась от всего экрана минус клавиатура, а iOS ещё и сдвигал экран к полю — верх листа (сумма) уходил за край. */

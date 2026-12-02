@@ -10,7 +10,7 @@ const touch = () => matchMedia('(pointer: coarse)').matches;
 const LAST = 'pay:bank';
 
 export default class extends Controller {
-    static targets = ['form', 'dialog', 'banks', 'list', 'search', 'none', 'wait', 'bankName', 'bankLogo', 'bankLetter', 'open', 'qr', 'code', 'done', 'mailRow', 'mailField', 'sum'];
+    static targets = ['form', 'dialog', 'banks', 'list', 'search', 'none', 'wait', 'bankName', 'bankLogo', 'bankLetter', 'open', 'status', 'missed', 'saveQr', 'qr', 'code', 'done', 'mailRow', 'mailField', 'sum'];
 
     connect() {
         // Последний выбранный банк — первым (у человека один-два банка).
@@ -54,6 +54,7 @@ export default class extends Controller {
 
     disconnect() {
         clearTimeout(this.timer);
+        this.disarm();
         document.removeEventListener('visibilitychange', this.onVisible);
         window.removeEventListener('pageshow', this.onShow);
     }
@@ -186,6 +187,7 @@ export default class extends Controller {
             return;
         }
         this.url = data.url;
+        this.nspk = data.nspk;
         this.statusUrl = data.status;
         if (touch()) {
             this.banks();
@@ -215,10 +217,22 @@ export default class extends Controller {
         this.noneTarget.hidden = shown > 0;
     }
 
+    /**
+     * Ссылка в банк — как у НСПК (`qr.nspk.ru`, 03.12.2026): у банка с веб-ссылкой (`data-web`, `SbpBanks`) — она + id и запрос
+     * ссылки оплаты (стоит приложение — откроется оно, нет — оплата на сайте банка), иначе схема банка `bank…://qr.nspk.ru/…`.
+     */
+    bankLink(row) {
+        if (!this.url) return null;
+        if (!row.dataset.web) return this.url.replace(/^https:\/\//, `${row.dataset.schema}://`);
+        const u = new URL(this.url);
+        const web = row.dataset.web;
+        return `${web}${web.endsWith('/') ? '' : '/'}${u.pathname.split('/').pop()}${u.search}`;
+    }
+
     // Банк выбран — сразу в его приложение (в жесте нажатия, иначе iOS не откроет), шторка ждёт оплату.
     pick(e) {
         const row = e.currentTarget;
-        const link = this.url?.replace(/^https:\/\//, `${row.dataset.schema}://`);
+        const link = this.bankLink(row);
         if (!link) return;
         try { localStorage.setItem(LAST, row.dataset.schema); } catch { /* без памяти */ }
         this.bankNameTarget.textContent = row.dataset.name;
@@ -229,8 +243,71 @@ export default class extends Controller {
         this.bankLogoTarget.onload = () => this.bankLogoTarget.classList.add('is-loaded');
         this.bankLogoTarget.src = `/pay/banks/${row.dataset.schema}.png`;
         this.openTarget.href = link;
-                this.show('wait');
+        this.missedReset();
+        this.show('wait');
+        this.launch(link);
+    }
+
+    // «Открыть» — снова в банк тем же путём (у `<a>` веб-ссылка увела бы со страницы ожидания).
+    reopen(e) {
+        e.preventDefault();
+        if (this.openTarget.href && !this.openTarget.href.endsWith('#')) this.launch(this.openTarget.href);
+    }
+
+    /**
+     * Веб-ссылка — новой вкладкой (страница с ожиданием оплаты остаётся), схема — переходом. Схема не открыла приложение (банка
+     * нет на телефоне, его сборка не знает ссылку — тогда iOS и Android молчат): страница за 2,5 с не ушла в фон — `missed`.
+     */
+    launch(link) {
+        this.missedReset();
+        // Веб-ссылка куда-то да приведёт (приложение или сайт банка) — её не сторожим.
+        if (/^https:/.test(link)) {
+            if (!window.open(link, '_blank')) window.location.href = link;
+            return;
+        }
         window.location.href = link;
+        const gone = () => { if (document.hidden) this.disarm(); };
+        const away = () => this.disarm();
+        document.addEventListener('visibilitychange', gone);
+        window.addEventListener('pagehide', away);
+        this.disarm = () => {
+            clearTimeout(this.missTimer);
+            document.removeEventListener('visibilitychange', gone);
+            window.removeEventListener('pagehide', away);
+            this.disarm = () => {};
+        };
+        this.missTimer = setTimeout(() => {
+            this.disarm();
+            if (!document.hidden && this.dialogTarget.open && !this.waitTarget.hidden) this.missed();
+        }, 2500);
+    }
+
+    disarm() {}
+
+    // Не открылось: вместо «Ждём оплату» — слово состояния, под ним QR этой оплаты и «Сохранить QR-код»; высота шторки едет.
+    missed() {
+        if (!this.nspk || !this.missedTarget.hidden) return;
+        const dialog = this.dialogTarget;
+        const was = dialog.getBoundingClientRect().height;
+        this.statusTarget.classList.add('is-missed');
+        this.statusTarget.querySelector('.pay-wait-word').textContent = 'Приложение не открылось';
+        this.saveQrTarget.src = this.nspk;
+        this.missedTarget.hidden = false;
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const now = dialog.getBoundingClientRect().height;
+        const ease = getComputedStyle(document.documentElement).getPropertyValue('--ease-sheet').trim() || 'ease-out';
+        dialog.style.overflow = 'hidden';
+        dialog.animate([{ height: `${was}px` }, { height: `${now}px` }], { duration: 300, easing: ease })
+            .finished.finally(() => { dialog.style.overflow = ''; });
+        this.missedTarget.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: ease });
+    }
+
+    missedReset() {
+        this.disarm();
+        if (!this.hasMissedTarget) return;
+        this.missedTarget.hidden = true;
+        this.statusTarget.classList.remove('is-missed');
+        this.statusTarget.querySelector('.pay-wait-word').textContent = 'Ждём оплату';
     }
 
     // Панели шторки меняются как в Apple Pay: высота едет, новая панель въезжает сдвигом (назад к банкам — с другой стороны).
@@ -242,7 +319,6 @@ export default class extends Controller {
         Object.entries(panes).forEach(([k, el]) => { el.hidden = k !== pane; });
         // Кроме списка банков — без заголовка шторки, крестик в углу.
         dialog.classList.toggle('pay-sbp--plain', pane !== 'banks');
-        dialog.classList.toggle('pay-sbp--float', pane === 'wait');
         if (pane === 'banks' && dialog.open) this.stick();
         if (was === null || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         const now = dialog.getBoundingClientRect().height;
