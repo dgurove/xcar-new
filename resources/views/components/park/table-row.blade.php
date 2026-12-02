@@ -28,7 +28,7 @@
     // «Нет парковки» — пустой столбец и задача «Указать парковку» в «Статусе».
     $hasAlerts = ! $out && collect(\App\Park\Alerts::of($vehicle))->reject(fn ($a) => $a['label'] === 'Нет типа' || $a['label'] === 'Нет парковки')->isNotEmpty();
     // Телефон (15.11.2026, владелец: «не вижу смысла обрезать, если справа есть место»): правых столбцов нет — сумма концом первой
-    // строки, дни и парковка — второй («286д ⊙ 1 мая», 02.12.2026, владелец: «ставку не писать, в две строки, а не три»; у
+    // строки, дни и парковка — второй («286д на 1 мая ⊙», 02.12.2026, владелец: «ставку не писать, в две строки, а не три»; у
     // выданной в «Все» — дата выдачи, парковка третьей), парковка со значком справа — третьей; столбцы
     // `days` и `amount` на телефоне скрыты (`phone-off`), на ПК и в подробной — как были.
     $ends = ! $out && ! $doc;
@@ -46,7 +46,7 @@
             {{-- Номера, потом ошибки данных («нет VIN», «нет тарифа»); тип не указан — знак вопроса вместо иконки, не слово.
                  Статус — своим столбцом; в краткой таблице телефона его нет, там то, что требует действия, — третьей строкой. --}}
             <span class="fit-core"><x-park.ref :vehicle="$vehicle" class="sm:hidden"/>@unless ($doc)<x-ui.plate :value="$vehicle->plate" class="sub-plate"/>@endunless</span>
-            @if ($ends)<span class="line-end sm:hidden">@if ($state === VehicleState::Released && $vehicle->released_at)<span>выдана {{ \App\Support\Ago::html($vehicle->released_at) }}</span>@elseif ($days !== null)<span class="nums">{{ $days }}д</span>@if ($vehicle->yard)<x-ui.place class="text-ink-muted">{{ $vehicle->yard->name }}</x-ui.place>@endif{{ "" }}@endif</span><span class="line-break sm:hidden"></span>@endif
+            @if ($ends)<span class="line-end sm:hidden">@if ($state === VehicleState::Released && $vehicle->released_at)<span>выдана {{ \App\Support\Ago::html($vehicle->released_at) }}</span>@elseif ($days !== null)<span class="nums">{{ $days }}д@if ($vehicle->yard) на@endif</span>@if ($vehicle->yard)<x-ui.place class="place--end text-ink-muted">{{ $vehicle->yard->name }}</x-ui.place>@endif{{ "" }}@endif</span><span class="line-break sm:hidden"></span>@endif
             @if ($hasAlerts)<span class="alerts-inline"><x-park.alerts :vehicle="$vehicle" plain :place="false" :skip="['Нет типа']"/></span>@endif
             {{-- Выданная на телефоне: когда и сколько стояла — здесь, а не третьим столбцом (30.10.2026, название сжималось до «Geely…»). --}}
             @if ($doc)
