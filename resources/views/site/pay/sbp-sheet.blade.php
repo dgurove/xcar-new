@@ -24,7 +24,7 @@
         </div>
         <p class="py-6 text-center text-ink-muted" data-pay-target="none" hidden>Не нашли</p>
     </div>
-    {{-- Ждём оплату (03.12.2026, владелец выбрал «как карточка в App Store»): иконка банка, название, крутилка iOS «Ждём оплату»,
+    {{-- Ждём оплату (03.12.2026, владелец выбрал «как карточка в App Store»): иконка банка, название, кружок «Ждём оплату»,
          справа пилюля «Открыть» (если приложение закрыли), под линией «Другой банк ›». Без суммы, получателя, колец и крупного
          заголовка — до того был логотип 72 по центру и две большие кнопки («кринж», «не Apple Pay way»). --}}
     <div class="pay-sbp-wait" data-pay-target="wait" hidden>
@@ -32,7 +32,7 @@
             <span class="pay-bank-logo pay-bank-logo--app" aria-hidden="true"><span data-pay-target="bankLetter"></span><img alt="" width="64" height="64" data-pay-target="bankLogo"></span>
             <span class="pay-wait-tx">
                 <h3 data-pay-target="bankName"></h3>
-                <span class="pay-wait-st"><span class="pay-spokes" aria-hidden="true">@for ($i = 0; $i < 8; $i++)<i style="--i: {{ $i }}"></i>@endfor</span>Ждём оплату</span>
+                <span class="pay-wait-st"><x-ui.spinner/>Ждём оплату</span>
             </span>
             <a href="#" class="pay-open-pill" data-pay-target="open" data-action="pay#reopen">Открыть</a>
         </div>
@@ -52,7 +52,7 @@
         <h3 class="pay-qr-title">Отсканируйте QR-код на мобильном устройстве</h3>
         <span class="pay-qr-sum nums">{{ \App\Support\Money::exact($amount) }}</span>
         <span class="pay-qr-card"><span data-pay-target="code"></span><span class="pay-qr-logo" aria-hidden="true"><img src="/pwa/site/icon-192.png" alt="" width="44" height="44"></span></span>
-        <span class="pay-qr-wait"><span class="pay-spin" aria-hidden="true"></span>Ждём оплату</span>
+        <span class="pay-qr-wait"><x-ui.spinner/>Ждём оплату</span>
         <button type="button" class="btn btn-quiet btn-block" data-action="sheet#close">Отмена</button>
     </div>
     {{-- Оплата пришла — «Готово», как у Apple Pay: та же живая отметка, что на экране «Оплачено», через 1,5 с — он сам. --}}

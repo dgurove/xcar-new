@@ -1256,6 +1256,11 @@ html.kb-open { --home-gap: 0px; }
 
   /* Серый чип в потоке: факт, таймер, ссылка-справка. */
   .chip { @apply inline-flex items-center gap-1 rounded-(--radius-s) bg-surface-3 px-2 py-1 text-sm leading-none; }
+  /* Кружок ожидания `x-ui.spinner` (03.12.2026): размер от строки, цвет — текста рядом. Крутится `transform` всего рисунка —
+     слой видеокарты, кадр без перерисовки и раскладки; `contain` держит его в своей коробке. */
+  .spinner { display: block; flex-shrink: 0; width: .95em; height: .95em; contain: strict; animation: spinner .8s linear infinite; }
+  @keyframes spinner { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2s; } }
   /* Человек чипом: аватар слева, имя. */
   /* Аватар и имя — по центру (20.10.2026: по базовой линии имя вставало вровень с низом картинки и уезжало вверх). */
   .chip.person { @apply max-w-full items-center gap-1.5 rounded-full py-0.5 pr-2.5 pl-0.5; }
@@ -3018,7 +3023,6 @@ html.kb-open { --home-gap: 0px; }
   .pay-qr-logo { position: absolute; left: 50%; top: 50%; width: 3.25rem; height: 3.25rem; translate: -50% -50%; padding: .25rem; border-radius: .875rem; background: #fff; }
   .pay-qr-logo img { display: block; width: 100%; height: 100%; border-radius: .625rem; }
   .pay-qr-wait { display: inline-flex; align-items: center; gap: .5rem; margin-top: .5rem; color: var(--color-ink-muted); }
-  .pay-spin { width: 1rem; height: 1rem; border: 2px solid color-mix(in srgb, var(--color-ink-muted) 30%, transparent); border-top-color: var(--color-ink-muted); border-radius: 50%; animation: pay-spin .8s linear infinite; }
   @keyframes pay-spin { to { rotate: 360deg; } }
   .pay-sbp-qr .btn { margin-top: .75rem; }
   .pay-sbp-wait, .pay-sbp-qr, .pay-sbp-done { display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: .5rem 0 .25rem; text-align: center; }
@@ -3045,10 +3049,6 @@ html.kb-open { --home-gap: 0px; }
   .pay-wait-tx { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: .1875rem; }
   .pay-wait-tx h3 { overflow: hidden; font-size: var(--text-lg); line-height: 1.375rem; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
   .pay-wait-st { display: flex; align-items: center; gap: .4375rem; color: var(--color-ink-muted); font-size: var(--text-sm); line-height: 1.125rem; }
-  /* Крутилка iOS: восемь лучей, ярче по кругу. */
-  .pay-spokes { position: relative; flex-shrink: 0; width: .8125rem; height: .8125rem; animation: pay-spokes .8s steps(8) infinite; }
-  .pay-spokes i { position: absolute; top: 0; left: calc(50% - .04rem); width: .08rem; height: .23rem; border-radius: 9px; background: currentColor; transform-origin: 50% .40625rem; rotate: calc(var(--i) * 45deg); opacity: calc(1 - var(--i) * .1); }
-  @keyframes pay-spokes { to { rotate: 360deg; } }
   .pay-open-pill { display: inline-flex; flex-shrink: 0; align-items: center; height: 1.875rem; padding: 0 1rem; border-radius: 999px; background: var(--color-accent); color: #fff; font-size: var(--text-base); font-weight: 600; }
   @media (hover: hover) { .pay-open-pill:hover { background: var(--color-accent-hover); } }
   /* Приложение банка не открылось (03.12.2026, `pay#missed`, владелец выбрал вариант Б): «Ждём оплату» остаётся (красное «Не
@@ -3066,7 +3066,7 @@ html.kb-open { --home-gap: 0px; }
   .pay-wait-save svg { translate: 0 .0625rem; }
   @media (hover: hover) { .pay-wait-save:hover { opacity: .8; } }
   .pay-wait-other { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 3.25rem; border-top: 1px solid var(--color-line); color: var(--color-ink); }
-  @media (prefers-reduced-motion: reduce) { .pay-spokes { animation-duration: 2s; } .pay-waiting-dot { animation: none; } .pay-spin, .pay-form .btn[aria-busy="true"]::after { animation-duration: 2s; } .pay-roll-d, .pay-roll-strip { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .pay-waiting-dot { animation: none; } .pay-form .btn[aria-busy="true"]::after { animation-duration: 2s; } .pay-roll-d, .pay-roll-strip { transition: none; } }
   .pay-state { display: flex; flex-direction: column; align-items: center; padding: 1.75rem 0 1.75rem; text-align: center; }
   .pay-sum--state { margin-top: 1.25rem; font-size: 2.5rem; }
   .pay-what--state { padding: .625rem .875rem; }
