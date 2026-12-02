@@ -1,7 +1,8 @@
-{{-- «Наличие»: пилюли «На парковке» и «Выданы» (выданные — архив дел под месяцами выдачи, свежие сверху, свои столбцы,
-     чипы «Месяц» и «Деньги»). Чипы — вендор, парковка,
-     тип ТС и «Без ставки», лупа ищет по ходу набора (по всем состояниям) и адрес не меняет; вид — таблица с карточкой
-     или карточки. Справа — «Скачать»: тот же список файлом с колонками таблицы парковки (сверка с вендором). --}}
+{{-- «Наличие»: пилюли «На парковке», «Выданы», «Все» (выданные — архив дел под месяцами выдачи, свежие сверху, свои столбцы).
+     Параметры — окном «Фильтр», как в CRM (02.12.2026, `VehicleController::facets`): когда принята и выдана, вендор, город,
+     парковка, тип, марка, модель, дней, счёт; «Без ставки» — красной пилюлей рядом. Лупа ищет по ходу набора (по всем
+     состояниям) и адрес не меняет; вид — таблица с карточкой или карточки. Справа — «Скачать»: тот же список с тем же
+     фильтром файлом (сверка с вендором). --}}
 @php use App\Support\ListView; $shelvable = ($grouped ?? false) || ($byMonth ?? false); $view = ListView::pick(request(), $vehicles->total(), shelves: $shelvable); @endphp
 <x-ui.shell title="Наличие" :count="$vehicles->total()" :detail="$detail" :phone-heading="false">
     @php
@@ -9,7 +10,7 @@
         $flatUrl = fn (bool $flat) => request()->fullUrlWithQuery(['flat' => $flat ? '1' : '', 'peek' => null, 'page' => null]);
         $toggles = $preset === 'out' ? [] : [['По парковкам', $flatUrl(! ($flat ?? false)), ! ($flat ?? false)]];
     @endphp
-    <x-ui.toolbar :sort="$sort" :pills="$presets" :pill="$preset" pill-param="preset" :counts="$counts" name="vehicles" :facets="$facets" :sort-toggles="$toggles"
+    <x-ui.toolbar :sort="$sort" :pills="$presets" :pill="$preset" pill-param="preset" :counts="$counts" name="vehicles" :facets="$facets" window :sort-toggles="$toggles"
                   search="Номер, VIN, госномер, СТС, марка" search-target="#cars" :q="$q">
         <x-slot:extra><x-ui.view-switch :current="$view" :views="$shelvable ? ListView::SHELVED : ListView::ALL"/></x-slot:extra>
         @if (auth()->user()->parkMoney())

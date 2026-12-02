@@ -15,6 +15,8 @@
     if ($pane === null) {
         $saved = $facets->savedFilters();
         $here = $facets->savedHere();
+        // Куда сохранять — адрес списка (`SavedFilter::PATHS`): «Предложения» — /offers/filters, «Наличие» парковки — /cars/filters.
+        $filtersUrl = (\App\Support\Facets\SavedFilter::PATHS[$facets->saved] ?? '/offers').'/filters';
         // Подсказка названия — что выбрано сейчас: «Иван Петров, горит срок». Умолчание экрана «Кроме Каркаде» — не выбор.
         $hint = $chips->filter(fn ($c) => ($c->on ?? $c->selected !== []) && ! $c->facet->byDefault && ! $facets->isImplied($c->facet->key))
             ->map(fn ($c) => $c->facet->toggle ? mb_strtolower($c->facet->title) : ($c->facet->range || $c->facet->dates ? $c->facet->title.' '.mb_strtolower($c->label) : $c->label))
@@ -67,7 +69,7 @@
             @endif
         </div>
         <div class="filter-edit" data-edit="new" hidden>
-            <form method="post" action="/offers/filters" class="flex items-center gap-2" data-turbo-frame="_top" data-action="submit->filter#send">
+            <form method="post" action="{{ $filtersUrl }}" class="flex items-center gap-2" data-turbo-frame="_top" data-action="submit->filter#send">
                 @csrf
                 <input type="hidden" name="list" value="{{ $facets->saved }}">
                 <input type="hidden" name="query" value="">
@@ -77,19 +79,19 @@
         </div>
         @if ($here)
             <div class="filter-edit" data-edit="rename" hidden>
-                <form method="post" action="/offers/filters/{{ $here->id }}" class="flex items-center gap-2" data-turbo-frame="_top" data-action="submit->filter#send">
+                <form method="post" action="{{ $filtersUrl }}/{{ $here->id }}" class="flex items-center gap-2" data-turbo-frame="_top" data-action="submit->filter#send">
                     @csrf
                     @method('patch')
                     <input type="text" name="name" value="{{ $here->name }}" maxlength="60" class="field-input field-s min-w-0 flex-1" aria-label="Название" required>
                     <button type="submit" class="btn btn-s btn-accent shrink-0">Переименовать</button>
                 </form>
             </div>
-            <form id="filter-update" method="post" action="/offers/filters/{{ $here->id }}" hidden data-turbo-frame="_top" data-action="submit->filter#send">
+            <form id="filter-update" method="post" action="{{ $filtersUrl }}/{{ $here->id }}" hidden data-turbo-frame="_top" data-action="submit->filter#send">
                 @csrf
                 @method('patch')
                 <input type="hidden" name="query" value="">
             </form>
-            <form id="filter-delete" method="post" action="/offers/filters/{{ $here->id }}" hidden data-turbo-frame="_top" data-action="submit->filter#send" data-confirm="Удалить фильтр «{{ $here->name }}»?" data-confirm-label="Удалить">
+            <form id="filter-delete" method="post" action="{{ $filtersUrl }}/{{ $here->id }}" hidden data-turbo-frame="_top" data-action="submit->filter#send" data-confirm="Удалить фильтр «{{ $here->name }}»?" data-confirm-label="Удалить">
                 @csrf
                 @method('delete')
             </form>

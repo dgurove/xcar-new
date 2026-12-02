@@ -22,8 +22,10 @@
      pillQuery — с чем уходят ссылки пилюль (по умолчанию — весь адрес страницы);
      rows — шапка вкладок колеса «Предложений» (`x-admin.tab-head`, 17.11.2026, владелец): ряд кнопок (слева лупа, сортировка и
      вид из слота `extra`, справа «Фильтр» — `x-ui.filter-button`, окно во фрейме карточки), под ним переключатели вкладки
-     (`Facet::quick`); на ПК — теми же рядами. Пилюль, действий и «Сбросить» в этом виде нет. --}}
-@props(['fit' => null, 'rows' => false, 'sort' => null, 'sortParam' => 'sort', 'pills' => [], 'dots' => [], 'pill' => '', 'pillParam' => 'view', 'pillDefault' => true, 'pillHome' => null, 'pillDrop' => [], 'counts' => [], 'badges' => [], 'bumps' => [], 'tones' => [], 'name' => 'list', 'action' => null, 'search' => null, 'searchTarget' => '#list', 'searchUrl' => null, 'q' => null, 'facets' => null, 'searchOpen' => false, 'sortToggles' => [], 'facetsReset' => true, 'pillQuery' => null])
+     (`Facet::quick`); на ПК — теми же рядами. Пилюль, действий и «Сбросить» в этом виде нет.
+     window — обычный тулбар с пилюлями, но чипы — окном «Фильтр» (`x-ui.filter-button` у правого края, перед действиями; ряда чипов
+     нет, только быстрые `Facet::quick`): парковка, 02.12.2026, владелец: «такие же классные фильтры, как в CRM». --}}
+@props(['fit' => null, 'rows' => false, 'window' => false, 'sort' => null, 'sortParam' => 'sort', 'pills' => [], 'dots' => [], 'pill' => '', 'pillParam' => 'view', 'pillDefault' => true, 'pillHome' => null, 'pillDrop' => [], 'counts' => [], 'badges' => [], 'bumps' => [], 'tones' => [], 'name' => 'list', 'action' => null, 'search' => null, 'searchTarget' => '#list', 'searchUrl' => null, 'q' => null, 'facets' => null, 'searchOpen' => false, 'sortToggles' => [], 'facetsReset' => true, 'pillQuery' => null])
 @php
     $action ??= '/'.ltrim(request()->path(), '/');
     // pillQuery — параметры, которые несут ссылки пилюль, вместо адреса страницы (архив: пилюли ведут в каталог, и поиск и чипы
@@ -137,15 +139,20 @@
     </div>
     @endif
 
-    @isset($actions)
+    @php $filterBtn = $window && $facets && $facets->all(); @endphp
+    @if (isset($actions) || $filterBtn)
         {{-- Действия экрана («+», «Из писем») — у правого края: добавление ищут справа, а вид, сортировка
              и фильтры остаются слева. Отступ, а не распорка: лишний gap ронял последнюю кнопку на строку ниже. --}}
-        <div class="toolbar-actions ml-auto flex shrink-0 items-center gap-2">{{ $actions }}</div>
-    @endisset
+        <div class="toolbar-actions ml-auto flex shrink-0 items-center gap-2">@if ($filterBtn)<x-ui.filter-button :facets="$facets"/>@endif{{ $actions ?? '' }}</div>
+    @endif
 
     {{-- Пока идёт живой поиск, сервер отдаёт страницу ради списка — чипы ему не нужны. --}}
     @if ($facets && ! request()->headers->has('X-List'))
-        <x-ui.facets :facets="$facets" :name="$name" :reset="$facetsReset"/>
+        @if ($window)
+            <x-ui.facets :facets="$facets" :name="$name" part="toggles"/>
+        @else
+            <x-ui.facets :facets="$facets" :name="$name" :reset="$facetsReset"/>
+        @endif
     @endif
 </div>
 @endif

@@ -5,7 +5,9 @@ namespace App\Http\Park;
 use App\Billing\Accrual;
 use App\Billing\Cadence;
 use App\Billing\Ledger;
+use App\Cars\Brand;
 use App\Cars\Car;
+use App\Cars\CarModel;
 use App\Cars\Vin\Vin;
 use App\Http\Admin\OfferPhotoController;
 use App\Live\Rows;
@@ -119,7 +121,8 @@ class VehicleController
         $facets = $this->facets($request);
         // Сортировка не помнится (12.10.2026, владелец: по умолчанию — по дате принятия, а у него открывалось запомненное
         // «Начислено»); «По парковкам» (`flat`) и чипы — помнятся.
-        ListPrefs::sync($request, 'park-vehicles', keep: [...$facets->keys(), 'flat'], sort: false);
+        // Промежутки дат и дней не помнятся (как «Заведено» в CRM): открыл «Наличие» завтра — без вчерашних «принята с … по …».
+        ListPrefs::sync($request, 'park-vehicles', keep: [...array_diff($facets->keys(), ['accepted', 'released', 'days']), 'flat'], sort: false);
         if (! $request->query->has(ListView::PARAM)) {
             $request->query->set(ListView::PARAM, ListView::TABLE);
         }
@@ -739,43 +742,54 @@ class VehicleController
         return redirect("/cars/{$vehicle->id}")->with('toast', 'Выдача отменена');
     }
 
-    /** Подсказка для комбобокса: по номеру, VIN, госномеру, марке. */
-    /** Чипы «Наличия»: вендор, парковка, тип ТС и «Без ставки» — одни у списка и у выгрузки. */
+    /**
+     * Параметры «Наличия» — одни у списка и у выгрузки. Окном «Фильтр», как в CRM (02.12.2026, владелец: «такие же классные
+     * фильтры, как в CRM: выгрузку по принятым и выданным за 3 месяца пришлось просить у тебя»): когда принята и выдана
+     * (промежуток дат), вендор, город, парковка, тип ТС, марка, модель, дней на парковке; деньги — тем, кто их видит
+     * (`parkMoney`): у выданных — счёт словом (`OutMoney`), у стоящих — «Без ставки». Документу «Счетов и актов» (`$list`) —
+     * чипы рядом, без денег: суммы у него свои.
+     */
     public function facets(Request $request, ?string $list = null): Facets
     {
         $noRate = null;
         $facets = null;
+        $money = $list === null && $request->user()->parkMoney();
+        $preset = $list !== null ? 'out' : self::preset($request);
+        // Окно — у «Наличия»; у документа «Счетов и актов» чипы рядом, как были: задачи, вендор, парковка, тип, месяц.
+        $window = $list === null;
 
-        // Выданным — месяц выдачи и деньги вместо «Без ставки» (ставка — дело стоящих). Документу «Счетов и актов» (`$list`)
-        // — те же чипы без «Деньги»: суммы у него свои.
-        if ($list !== null || self::preset($request) === 'out') {
-            return Facets::for($request, $list ?? 'park-vehicles',
-                Tasks::facet(),
-                Common::vendor('park_vehicles.vendor_id'),
-                Common::yard('park_vehicles.yard_id'),
-                Common::category(Car::sql('park_vehicles', 'category'), 'Без типа'),
-                Facet::column('month', 'Месяц', ['месяц', 'месяца', 'месяцев'], "to_char(park_vehicles.released_at, 'YYYY-MM')")->natural()
-                    ->labels(fn (array $keys) => collect($keys)->filter(fn ($k) => preg_match('/^\d{4}-\d{2}$/', $k))->sortDesc()
-                        ->mapWithKeys(fn ($k) => [$k => new Option($k, mb_convert_case(Carbon::createFromFormat('!Y-m', $k)->translatedFormat('F Y'), MB_CASE_TITLE))])->all()),
-                ...($list === null && $request->user()->parkMoney() ? [Facet::column('money', 'Деньги', ['состояние', 'состояния', 'состояний'], OutMoney::sql())->natural()
-                    ->labels(fn (array $keys) => collect(OutMoney::LABELS)->only($keys)->map(fn ($label, $key) => new Option($key, $label))->all())] : []),
-            );
-        }
-
-        return $facets = Facets::for($request, 'park-vehicles',
-            Tasks::facet(),
+        $facets = Facets::for($request, $list ?? 'park-vehicles', ...array_values(array_filter([
+            Tasks::facet()->icon('flag'),
+            $window ? Facet::dates('accepted', 'Принята', 'park_vehicles.accepted_at')->icon('req-intake') : null,
+            $window && $preset !== 'stored' ? Facet::dates('released', 'Выдана', 'park_vehicles.released_at')->icon('req-release') : null,
             Common::vendor('park_vehicles.vendor_id'),
-            Common::yard('park_vehicles.yard_id'),
+            $window ? Common::city('park_vehicles.city_id') : null,
+            Common::yard('park_vehicles.yard_id')->icon('parking'),
             Common::category(Car::sql('park_vehicles', 'category'), 'Без типа'),
-            // «Без ставки» — пока такие ТС есть: у них не заполнены тип или стоимость, либо у вендора нет прайса.
-            // Правят их в карточке строки. Число — в границах выбранных парковок, как и прочие числа.
-            // Приёмщику ставок нет — и чипа о них тоже.
-            ...($request->user()->parkMoney() ? [Facet::toggle('gap', 'Без ставки', function ($v) use ($request, &$noRate, &$facets) {
+            $window ? Facet::column('brand', 'Марка', ['марка', 'марки', 'марок'], Car::sql('park_vehicles', 'brand_id'))->numeric()->icon('award')
+                ->labels(fn (array $ids) => Brand::whereIn('id', array_map('intval', $ids))->get(['id', 'name'])
+                    ->mapWithKeys(fn (Brand $b) => [(string) $b->id => new Option((string) $b->id, $b->name)])->sortBy('label')->all()) : null,
+            $window ? Facet::column('model', 'Модель', ['модель', 'модели', 'моделей'], Car::sql('park_vehicles', 'model_id'))->numeric()->icon('car-front')
+                ->labels(fn (array $ids) => CarModel::whereIn('id', array_map('intval', $ids))->with('brand:id,name')->get(['id', 'brand_id', 'name'])
+                    ->mapWithKeys(fn (CarModel $m) => [(string) $m->id => new Option((string) $m->id, $m->name, hint: $m->brand?->name)])->all()) : null,
+            // Сутки — как в строке (`Vehicle::daysStored`): с дня приёма по день выдачи (стоит — по сегодня) включительно.
+            $window ? Facet::range('days', 'Дней на парковке', '(coalesce(park_vehicles.released_at, now())::date - park_vehicles.accepted_at::date + 1)', 'д')->icon('hourglass') : null,
+            // Месяц выдачи галками — как вели сверку с вендором до промежутка дат (09.10.2026); у документа «Счетов и актов» — тоже.
+            $preset === 'out' ? Facet::column('month', 'Месяц выдачи', ['месяц', 'месяца', 'месяцев'], "to_char(park_vehicles.released_at, 'YYYY-MM')")->natural()->icon('calendar')
+                ->labels(fn (array $keys) => collect($keys)->filter(fn ($k) => preg_match('/^\d{4}-\d{2}$/', $k))->sortDesc()
+                    ->mapWithKeys(fn ($k) => [$k => new Option($k, mb_convert_case(Carbon::createFromFormat('!Y-m', $k)->translatedFormat('F Y'), MB_CASE_TITLE))])->all()) : null,
+            $money && $preset !== 'stored' ? Facet::column('money', 'Счёт', ['состояние', 'состояния', 'состояний'], OutMoney::sql())->natural()->icon('wallet')
+                ->labels(fn (array $keys) => collect(OutMoney::LABELS)->only($keys)->map(fn ($label, $key) => new Option($key, $label))->all()) : null,
+            // «Без ставки» — пока такие ТС есть: у них не заполнены тип или стоимость, либо у вендора нет прайса. Правят их в
+            // карточке строки. Число — в границах выбранных парковок, как и прочие числа. Приёмщику ставок нет — и чипа тоже.
+            $money && $preset !== 'out' ? Facet::toggle('gap', 'Без ставки', function ($v) use ($request, &$noRate, &$facets) {
                 $v->whereIn('park_vehicles.id', $noRate ??= $this->noRate($request, $facets->selected('yard')));
-            })->tone('pill-danger')->counted(function () use ($request, &$noRate, &$facets) {
+            })->icon('ban')->tone('pill-danger')->counted(function () use ($request, &$noRate, &$facets) {
                 return count($noRate ??= $this->noRate($request, $facets->selected('yard')));
-            })] : []),
-        );
+            }) : null,
+        ])));
+
+        return $list === null ? $facets->saving('park-cars') : $facets;
     }
 
     /**
@@ -830,15 +844,28 @@ class VehicleController
      */
     public function export(Request $request)
     {
-        [$vehicles, $state] = $this->listQuery($request, $this->facets($request));
-        $name = ($state === VehicleState::Released ? 'Выданы ' : 'Наличие ').now()->format('d.m.Y').'.xlsx';
-        $vehicles = $vehicles->get();
+        $facets = $this->facets($request);
+        [$vehicles, $state] = $this->listQuery($request, $facets);
+        // Имя файла — что в нём (02.12.2026): «Выданы, АльфаСтрахование СПб, принята 1 сен – 30 ноя, 02.12.2026.xlsx».
+        $picked = $facets->chips(true)->filter(fn ($c) => ($c->on ?? $c->selected !== []) && ! $c->facet->byDefault)
+            ->map(fn ($c) => match (true) {
+                $c->facet->toggle => mb_strtolower($c->facet->title),
+                $c->facet->range || $c->facet->dates => mb_strtolower($c->facet->title.' '.$c->label),
+                // До трёх значений — именами («АльфаСтрахование, АльфаСтрахование СПб»), больше — как у чипа («5 вендоров»).
+                count($c->selected) <= 3 => collect($c->options)->filter(fn ($o) => in_array($o->key, $c->selected, true))->pluck('label')->implode(', ') ?: $c->label,
+                default => $c->label,
+            })
+            ->take(4)->implode(', ');
+        $what = $state === VehicleState::Released ? 'Выданы' : (self::preset($request) === 'all' ? 'Все ТС' : 'Наличие');
+        $name = str_replace(['/', '\\', ':'], ' ', trim($what.', '.$picked, ', ')).', '.now()->format('d.m.Y').'.xlsx';
+        $vehicles = $vehicles->with('city')->get();
         $totals = Accrual::cachedTotals($vehicles);
 
         return response()->streamDownload(fn () => VehicleExport::write($vehicles, 'php://output', $totals), $name,
             ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
     }
 
+    /** Подсказка для комбобокса: по номеру, VIN, госномеру, марке. */
     public function suggest(Request $request)
     {
         $q = trim((string) $request->query('q'));

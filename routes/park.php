@@ -61,6 +61,10 @@ Route::domain(config('xcar.park_host'))->middleware(['auth', 'section:park'])->g
 
     Route::get('/cars', [VehicleController::class, 'index']);
     Route::get('/cars/export', [VehicleController::class, 'export'])->middleware('ability:parkMoney');
+    // Сохранённые фильтры окна «Фильтр» «Наличия» (02.12.2026) — те же, что в CRM, только свои.
+    Route::post('/cars/filters', [\App\Http\Admin\SavedFilterController::class, 'store']);
+    Route::patch('/cars/filters/{filter}', [\App\Http\Admin\SavedFilterController::class, 'update'])->whereNumber('filter');
+    Route::delete('/cars/filters/{filter}', [\App\Http\Admin\SavedFilterController::class, 'destroy'])->whereNumber('filter');
     Route::get('/cars/{vehicle}', [VehicleController::class, 'show']);
     Route::get('/cars/{vehicle}/letters', [VehicleController::class, 'letters']);
     // «Поделиться» ТС — админам и всем людям парковки (02.11.2026, `User::sharesPark`).

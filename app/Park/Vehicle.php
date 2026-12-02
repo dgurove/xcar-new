@@ -382,6 +382,12 @@ class Vehicle extends Model
         return $this->belongsTo(Yard::class, 'yard_id');
     }
 
+    /** Город ТС (`CityGuess`): по парковке, вендору или решению человека — столбец «Город» выгрузки. */
+    public function city(): BelongsTo
+    {
+        return $this->belongsTo(\App\Cars\Settlement::class, 'city_id');
+    }
+
     /** Скрытие кадра — показ в продаже (CRM), дело на парковке видит все кадры. */
     protected function hides(Media $media): bool
     {
