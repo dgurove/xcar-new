@@ -19,6 +19,11 @@ use Illuminate\Support\Facades\Schedule;
 // Замок `withoutOverlapping` — со сроком в минутах (26.11.2026): без срока он живёт сутки, и планировщик, убитый не выкладкой
 // (нехватка памяти, перезагрузка сервера), оставлял часы, почту, Мигторг и банк молчать до суток. Срок — с запасом над
 // самим прогоном; часы и почта сверх того держат замок Postgres в самой команде (`HoldsSingleRun`).
+// Ждут оплату по QR-наклейке (`SbpLink::waiting`) — выписка первой в минуте, не за задачами переднего плана: раз в минуту, пока на
+// QR смотрят — раз в 5 с одним процессом (`bank:watch`, 03.12.2026). Нажали «Оплатить» посреди минуты — до её конца запасной
+// 5-секундный `bank:sync` ниже.
+Schedule::command('bank:watch')->everyMinute()->withoutOverlapping(2)->runInBackground()
+    ->when(fn () => \App\Billing\Acquiring\SbpLink::waiting());
 Schedule::command('offers:tick')->everyMinute()->withoutOverlapping(10);
 // Раскладка вкладок (`TabIndex`, 29.11.2026): события пересчитывают её сами, раз в минуту — то, что меняет время (приём, сроки,
 // просрочка шага).
@@ -51,13 +56,11 @@ Schedule::command('acquiring:sync')->everyFiveMinutes()->withoutOverlapping(15);
 // Реестр платежей и возвратов по ссылкам за вчера — бухгалтеру (`billing:registry`, 02.12.2026); выписка за вчера к 06:10 уже есть.
 Schedule::command('billing:registry')->dailyAt('07:00')->withoutOverlapping(30);
 Schedule::command('bank:sync')->everyTenMinutes()->between('7:00', '23:00')->withoutOverlapping(30)->runInBackground();
-// Ждут оплату по QR-наклейке (`Acquiring\SbpLink`) — выписка за сегодня раз в минуту, в любое время: страница `/pay` ждёт её.
-Schedule::command('bank:sync')->everyMinute()->withoutOverlapping(5)->runInBackground()
-    ->when(fn () => \App\Billing\Acquiring\AcquiringPayment::where('provider', 'sbp_link')->where('status', 'pending')->where('created_at', '>', now()->subHour())->exists());
-// На QR смотрят прямо сейчас (`SbpLink::WATCH`, ставит опрос `/pay`) — раз в 5 с: оплата видна на странице за секунды, а не за минуту.
-// Ушли со страницы — через 30 с метка гаснет. Два хода разом не идут: `bank:sync` держит свой замок.
+// Запасной ход `bank:watch` (03.12.2026): «Оплатить» нажали посреди минуты, а цикла ещё нет — раз в 5 с до начала следующей.
+// Два хода разом не идут: `bank:sync` держит свой замок.
 Schedule::command('bank:sync')->everyFiveSeconds()->withoutOverlapping(1)->runInBackground()
-    ->when(fn () => \Illuminate\Support\Facades\Cache::has(\App\Billing\Acquiring\SbpLink::WATCH));
+    ->when(fn () => \Illuminate\Support\Facades\Cache::has(\App\Billing\Acquiring\SbpLink::WATCH)
+        && ! \Illuminate\Support\Facades\Cache::has(\App\Billing\Bank\Console\WatchSbp::RUNNING));
 Schedule::command('bank:sync --days=1 --digest')->dailyAt('06:10')->withoutOverlapping(60);
 // Перепроверка выписки (17.11.2026): строка пришла раньше, чем завели сделку или машину, — привяжется сама; деньги без счёта
 // закрывают шаг оплаты (`StampDealMoney` → `MoneyIn`). Привязанное руками не трогается.

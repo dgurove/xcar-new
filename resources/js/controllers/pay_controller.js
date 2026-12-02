@@ -273,6 +273,8 @@ export default class extends Controller {
     async check() {
         clearTimeout(this.timer);
         if (!this.statusUrl || !this.dialogTarget.open) return;
+        // Вкладка скрыта — не спрашиваем (забытая вкладка опрашивала бы сутками), вернулись — проверка сразу (`onVisible`).
+        if (document.hidden) return this.poll();
         const s = await getJson(this.statusUrl, { quiet: true });
         if (s?.paid) {
             // «Готово», как у Apple Pay: отметка в шторке или окне, через 1,5 с — экран «Оплачено».

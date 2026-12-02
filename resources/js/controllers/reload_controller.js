@@ -23,7 +23,8 @@ export default class extends Controller {
     }
 
     load(event) {
-        if (this.keyValue && String(event?.detail?.[this.keyValue] ?? '') !== this.matchValue) return;
+        // key/match — только у события; такт `every` (без события) перечитывает без проверки.
+        if (this.keyValue && event && String(event.detail?.[this.keyValue] ?? '') !== this.matchValue) return;
         if (this.element.tagName !== 'TURBO-FRAME') return Turbo.visit(this.urlValue, { action: 'replace' });
         this.element.src = this.urlValue + (this.urlValue.includes('?') ? '&' : '?') + 't=' + Date.now();
     }

@@ -8,6 +8,7 @@ use App\Billing\Bank\Console\LinkCommand;
 use App\Billing\Bank\Console\MatchByVinCommand;
 use App\Billing\Bank\Console\PerpetualSecret;
 use App\Billing\Bank\Console\SyncBank;
+use App\Billing\Bank\Console\WatchSbp;
 use App\Billing\Console\CloseMonthCommand;
 use App\Billing\Console\StorageDaysCommand;
 use App\Billing\Console\NudgeInvoices;
@@ -223,6 +224,7 @@ return Application::configure(basePath: dirname(__DIR__))
         \App\Billing\Registry\Console\RegistryCommand::class,
         BackfillPayLinks::class,
         SyncBank::class,
+        WatchSbp::class,
         MatchByVinCommand::class,
         LinkCommand::class,
         HistoryCommand::class,

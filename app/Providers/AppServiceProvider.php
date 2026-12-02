@@ -114,6 +114,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Ссылка рейса исполнителя (`/trip/{code}`, 11 маршрутов) — один бюджет на все её действия, а не по 60 у каждого
+        // (`Http\Middleware\Throttle` считает по маршруту, 03.12.2026): страница с фото и загрузки укладываются, перебор — нет.
+        \Illuminate\Support\Facades\RateLimiter::for('trip', fn (\Illuminate\Http\Request $request) => \Illuminate\Cache\RateLimiting\Limit::perMinute(240)->by($request->ip()));
         // Своё действие (любой не-GET вошедшего) меняет его же числа навигации — они посчитаются заново (`Nav::touch`):
         // с 18.11.2026 личные числа сайта живут до события, а не полминуты.
         \Illuminate\Support\Facades\Event::listen(\Illuminate\Foundation\Http\Events\RequestHandled::class, function ($event) {

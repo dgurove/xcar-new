@@ -115,7 +115,7 @@ Route::domain(config('xcar.logistics_host'))->middleware(['auth', 'ability:canLo
 });
 
 // Страница задачи для исполнителя без входа (18.10.2026): ссылка из «Отправить исполнителю».
-Route::domain(config('xcar.logistics_host'))->prefix('/trip/{code}')->middleware('throttle:60,1')->group(function () {
+Route::domain(config('xcar.logistics_host'))->prefix('/trip/{code}')->middleware('throttle:trip')->group(function () {
     Route::get('/', [TripController::class, 'show']);
     Route::get('/files/{media}', [TripController::class, 'file']);
     Route::post('/call', [TripController::class, 'call']);

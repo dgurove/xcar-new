@@ -19,15 +19,46 @@ use Illuminate\Validation\ValidationException;
 final class SbpLink implements Gateway
 {
     /**
-     * Метка «на QR смотрят»: пока она есть, выписка забирается раз в 5 с, а не в минуту (`routes/console.php`). Сбер отдаёт
-     * строку сразу после оплаты (замер 02.12.2026: операция 11:07:23, у нас 11:08:08 — всё ожидание было тактом выписки).
+     * Метка «на QR смотрят»: пока она есть, выписка забирается раз в 5 с, а не в минуту (`bank:watch`). Сбер отдаёт строку
+     * сразу после оплаты (замер 02.12.2026: операция 11:07:23, у нас 11:08:08 — всё ожидание было тактом выписки).
      */
     public const WATCH = 'sbp_link:watch';
 
-    /** Плательщик ждёт на странице QR: ставит её опрос, гаснет через 30 с после последнего. */
-    public static function watch(): void
+    /** Кто-то нажимал «Оплатить» по СБП за последний час — выписка хотя бы раз в минуту, днём и ночью. */
+    public const PRESSED = 'sbp_link:pressed';
+
+    /** Сколько минут после «Оплатить» опрос страницы держит частую выписку: забытая вкладка не гоняет её сутками. */
+    public const ARMED_MINUTES = 20;
+
+    /** Нажали «Оплатить» по наклейке (`PayController::go`): частая выписка — на `ARMED_MINUTES`, минутная — на час. */
+    public static function arm(PayLink $link): void
     {
+        Cache::put(self::armedKey($link), true, now()->addMinutes(self::ARMED_MINUTES));
+        Cache::put(self::PRESSED, true, now()->addHour());
         Cache::put(self::WATCH, true, 30);
+    }
+
+    /**
+     * Опрос страницы QR: плательщик ждёт — метка на 30 с. Только в первые `ARMED_MINUTES` после «Оплатить»: дальше опрос
+     * ничего не продлевает (вкладку забыли открытой, или ссылку дёргает чужой), оплату найдёт минутная или дневная выписка.
+     */
+    public static function watch(PayLink $link): void
+    {
+        if (Cache::has(self::armedKey($link))) {
+            Cache::put(self::WATCH, true, 30);
+        }
+    }
+
+    /** Ждут ли оплату по наклейке: на QR смотрят, «Оплатить» жали за час, или попытку завели за час. */
+    public static function waiting(): bool
+    {
+        return Cache::has(self::WATCH) || Cache::has(self::PRESSED)
+            || AcquiringPayment::where('provider', 'sbp_link')->where('status', 'pending')->where('created_at', '>', now()->subHour())->exists();
+    }
+
+    private static function armedKey(PayLink $link): string
+    {
+        return 'sbp_link:armed:'.$link->id;
     }
 
     public function name(): string
@@ -45,10 +76,13 @@ final class SbpLink implements Gateway
         return false;
     }
 
-    /** Та же ссылка с той же суммой — та же попытка, пока она ждёт. */
+    /**
+     * Та же ссылка с той же суммой — та же попытка, пока она ждёт. На час меньше её жизни (`fetch` гасит её через `days`):
+     * взятая за минуту до конца попытка гасла, пока человек платил, и оплата оставалась «без счёта» (03.12.2026).
+     */
     public function freshMinutes(): int
     {
-        return (int) config('xcar.sbp_link.days') * 24 * 60;
+        return (int) config('xcar.sbp_link.days') * 24 * 60 - 60;
     }
 
     public function create(PayLink $link, float $amount, string $returnUrl): Checkout

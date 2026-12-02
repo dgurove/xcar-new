@@ -74,9 +74,13 @@ class PayController
             'email' => ['nullable', 'email', 'max:120'],
         ], ['email.email' => 'Проверьте почту']);
         try {
-            $sbp = $request->input('via') === 'sbp' && $gateways->sbp($link->invoice);
+            $gateway = $request->input('via') === 'sbp' ? $gateways->sbp($link->invoice) : null;
+            $sbp = (bool) $gateway;
             $url = $start($link, $data['email'] ?? null, $sbp);
             Cache::forget('acquiring:failures');
+            if ($gateway?->name() === 'sbp_link') {
+                SbpLink::arm($link);
+            }
 
             // СБП из скрипта страницы (`pay_controller`, 02.12.2026): без перехода — ссылка попытки и QR в ответ, страница
             // покажет шторку банков (телефон) или окно с QR (компьютер) и сама спросит, пришла ли оплата. QR — на эту же
@@ -195,7 +199,7 @@ class PayController
             return null;
         }
         if ($provider === 'sbp_link') {
-            SbpLink::watch();
+            SbpLink::watch($link);
         }
         try {
             $attempt = $settle($attempt);
