@@ -10,7 +10,7 @@ const touch = () => matchMedia('(pointer: coarse)').matches;
 const LAST = 'pay:bank';
 
 export default class extends Controller {
-    static targets = ['form', 'dialog', 'banks', 'list', 'search', 'none', 'wait', 'bankName', 'bankLogo', 'bankLetter', 'open', 'qr', 'code', 'done', 'mailRow', 'mailField'];
+    static targets = ['form', 'dialog', 'banks', 'list', 'search', 'none', 'wait', 'bankName', 'bankLogo', 'bankLetter', 'open', 'qr', 'code', 'done', 'mailRow', 'mailField', 'sum'];
 
     connect() {
         // Последний выбранный банк — первым (у человека один-два банка).
@@ -31,6 +31,9 @@ export default class extends Controller {
         // «Оплатить» неактивна, пока почта не похожа на настоящую (02.12.2026, владелец: «не давать кликать и выдавать ошибку»).
         this.onMail = () => this.gate();
         for (const type of ['input', 'change', 'focusout']) this.formTarget.addEventListener(type, this.onMail);
+        // Сменили способ — крупная сумма прокручивается к сумме способа (картой — с надбавкой).
+        this.onWay = (e) => { if (e.target.name === 'via' && this.hasSumTarget) this.roll(this.sumTarget.dataset[e.target.value === 'card' ? 'card' : 'sbp']); };
+        this.formTarget.addEventListener('change', this.onWay);
         // Вернулись «Назад» с ЮKassa (страница из кэша) — крутилка в кнопке гаснет.
         this.onShow = () => { this.button()?.removeAttribute('aria-busy'); this.gate(); };
         window.addEventListener('pageshow', this.onShow);
@@ -57,6 +60,74 @@ export default class extends Controller {
 
     button() {
         return this.formTarget.querySelector('button[type="submit"], button:not([type])');
+    }
+
+    /**
+     * Сумма как счётчик (владелец: «быстро прокручивалась и зеленела, когда меняется»): каждая цифра — окошко со столбиком
+     * 0–9, столбик едет от прежней цифры того же разряда (считая справа) к новой, справа налево с задержкой; ширина окошка
+     * едет под ширину цифры — цифры остаются пропорциональными. Новый разряд въезжает с нулевой ширины. Пока едет — лайм;
+     * в конце — снова обычный текст (выделение и диктор читают сумму, а не столбики).
+     */
+    roll(text) {
+        const el = this.sumTarget;
+        const old = this.shown ?? el.textContent.trim();
+        if (!text || text === old) return;
+        this.shown = text;
+        clearTimeout(this.rollDone);
+        const widths = this.digitWidths ??= this.measureDigits();
+        const was = [...old];
+        const now = [...text];
+        const box = document.createElement('span');
+        box.className = 'pay-roll';
+        box.setAttribute('aria-hidden', 'true');
+        const moves = [];
+        let order = 0;
+        for (let i = now.length - 1; i >= 0; i -= 1) {
+            const ch = now[i];
+            const prev = was[was.length - (now.length - i)];
+            if (!/\d/.test(ch)) {
+                const s = Object.assign(document.createElement('span'), { className: 'pay-roll-s', textContent: ch });
+                box.prepend(s);
+                continue;
+            }
+            const from = /\d/.test(prev ?? '') ? Number(prev) : null;
+            const to = Number(ch);
+            const col = document.createElement('span');
+            col.className = 'pay-roll-d';
+            col.style.width = `${from === null ? 0 : widths[from]}px`;
+            const strip = document.createElement('span');
+            strip.className = 'pay-roll-strip';
+            strip.style.transform = `translateY(${-1.1 * (from ?? to)}em)`;
+            for (let d = 0; d < 10; d += 1) strip.append(Object.assign(document.createElement('span'), { textContent: String(d) }));
+            col.append(strip);
+            box.prepend(col);
+            const delay = `${order * 35}ms`;
+            col.style.transitionDelay = delay;
+            strip.style.transitionDelay = delay;
+            order += 1;
+            moves.push(() => { col.style.width = `${widths[to]}px`; strip.style.transform = `translateY(${-1.1 * to}em)`; });
+        }
+        const said = Object.assign(document.createElement('span'), { className: 'sr-only', textContent: text });
+        el.replaceChildren(box, said);
+        el.classList.remove('is-rolled');
+        void el.offsetWidth;
+        el.classList.add('is-rolled');
+        requestAnimationFrame(() => requestAnimationFrame(() => moves.forEach((m) => m())));
+        this.rollDone = setTimeout(() => { if (this.shown === text) el.textContent = text; }, 500 + order * 35 + 150);
+    }
+
+    // Ширины цифр шрифта суммы — один раз: окошко цифры принимает ширину своей цифры.
+    measureDigits() {
+        const probe = document.createElement('span');
+        probe.className = 'pay-roll-probe';
+        this.sumTarget.append(probe);
+        const widths = [];
+        for (let d = 0; d < 10; d += 1) {
+            probe.textContent = String(d);
+            widths.push(probe.getBoundingClientRect().width);
+        }
+        probe.remove();
+        return widths;
     }
 
     // Строка «Чек на …» — нажатие открывает поле почты.

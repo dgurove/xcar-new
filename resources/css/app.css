@@ -2973,9 +2973,16 @@ html.kb-open { --home-gap: 0px; }
   .pay-way input:focus-visible ~ .pay-radio { outline: 2px solid var(--color-accent); outline-offset: 2px; }
   .pay-way-mark { display: grid; width: 1.75rem; place-items: center; flex-shrink: 0; }
   /* Сумма один раз (Apple Pay): крупно — по выбранному способу. Кнопка: неактивная — серая, после нажатия — крутилка. */
-  .pay-sum-card { display: none; }
-  .pay-main:has(#via-card:checked) .pay-sum-sbp { display: none; }
-  .pay-main:has(#via-card:checked) .pay-sum-card { display: inline; }
+  /* Счётчик суммы (`pay#roll`): цифра — окошко высотой в строку со столбиком 0–9, столбик едет к новой цифре, ширина окошка —
+     под ширину цифры (цифры пропорциональные); пока едет, сумма лаймовая. */
+  .pay-roll { display: inline-flex; line-height: 1.1; }
+  .pay-roll-d { display: inline-block; height: 1.1em; overflow: hidden; transition: width .5s var(--ease-sheet); }
+  .pay-roll-strip { display: flex; flex-direction: column; transition: transform .5s var(--ease-sheet); }
+  .pay-roll-strip > span { height: 1.1em; text-align: center; }
+  .pay-roll-s { white-space: pre; }
+  .pay-roll-probe { position: absolute; visibility: hidden; white-space: pre; }
+  .pay-sum.is-rolled { animation: pay-flash 1.3s ease-out; }
+  @keyframes pay-flash { 0%, 45% { color: var(--color-accent-text); } }
   .pay-form .btn:disabled { background: var(--color-surface-3); color: var(--color-ink-muted); opacity: 1; }
   .pay-form .btn[aria-busy="true"] { position: relative; color: transparent; pointer-events: none; }
   .pay-form .btn[aria-busy="true"]::after { content: ''; position: absolute; inset: 0; width: 1.375rem; height: 1.375rem; margin: auto; border: 2px solid rgb(255 255 255 / .35); border-top-color: #fff; border-radius: 50%; animation: pay-spin .8s linear infinite; }
@@ -3030,7 +3037,7 @@ html.kb-open { --home-gap: 0px; }
   .pay-bank-wait-name { font-size: var(--text-lg); font-weight: 500; }
   .pay-bank-wait-sub { margin-top: -.75rem; color: var(--color-ink-muted); }
   .pay-bank-wait-acts { display: flex; flex-direction: column; gap: .5rem; width: 100%; margin-top: .75rem; }
-  @media (prefers-reduced-motion: reduce) { .pay-waiting-dot { animation: none; } .pay-bank-ring { display: none; } .pay-spin, .pay-form .btn[aria-busy="true"]::after { animation-duration: 2s; } }
+  @media (prefers-reduced-motion: reduce) { .pay-waiting-dot { animation: none; } .pay-bank-ring { display: none; } .pay-spin, .pay-form .btn[aria-busy="true"]::after { animation-duration: 2s; } .pay-roll-d, .pay-roll-strip { transition: none; } }
   .pay-state { display: flex; flex-direction: column; align-items: center; padding: 1.75rem 0 1.75rem; text-align: center; }
   .pay-sum--state { margin-top: 1.25rem; font-size: 2.5rem; }
   .pay-what--state { padding: .625rem .875rem; }

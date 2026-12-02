@@ -85,10 +85,12 @@
             <x-ui.button :href="'/pay/'.$link->code.'?back=1'" block class="mt-5">Обновить</x-ui.button>
         @endif
     @else
-        {{-- Сумма один раз (02.12.2026, владелец выбрал «как Apple Pay»): крупно — по выбранному способу (картой — с надбавкой,
-             `:has` у `.pay-main`), в строках способов и на кнопке сумм нет. --}}
+        {{-- Сумма один раз (02.12.2026, владелец выбрал «как Apple Pay»): крупно — по выбранному способу (картой — с надбавкой),
+             в строках способов и на кнопке сумм нет. Сменили способ — цифры прокручиваются к новой сумме и сумма на миг лаймовая
+             (`pay#roll`, владелец: «чтобы быстро прокручивалась и зеленела»); без скрипта — текстом. --}}
+        @php $heroSum = $sbp ? (old('via') === 'card' ? $card : $amount) : $card; @endphp
         <div class="pay-main contents" data-controller="sheet pay">
-        <span class="pay-sum pay-sum--hero nums">@if ($sbp)<span class="pay-sum-sbp">{{ Money::exact($amount) }}</span><span class="pay-sum-card">{{ Money::exact($card) }}</span>@else{{ Money::exact($card) }}@endif</span>
+        <span class="pay-sum pay-sum--hero nums" data-pay-target="sum" aria-live="polite" @if ($sbp) data-sbp="{{ Money::exact($amount) }}" data-card="{{ Money::exact($card) }}" @endif>{{ Money::exact($heroSum) }}</span>
         @if ($declined)
             <div class="pay-alert">
                 <span class="pay-alert-mark"><x-ui.icon name="x" class="size-4"/></span>
