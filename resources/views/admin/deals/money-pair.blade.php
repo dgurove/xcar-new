@@ -48,7 +48,25 @@
         @php $copyLink = $selection->state !== InvoiceState::Paid ? $selection->openLink() : null; @endphp
         <{{ $copyLink ? 'button' : 'div' }} @if ($copyLink) type="button" data-controller="copy" data-copy-text-value="{{ $copyLink->url() }}" data-copy-done-value="Ссылка на подбор в буфере" data-action="copy#copy" @endif class="row pair-row w-full text-left">
             <span class="bill-link-icon"><x-ui.icon name="link" class="size-5"/></span>
-            <span class="min-w-0 flex-1"><span class="block">Подбор по ссылке</span>@if ($s = $sub($selection, $sent && $link ? \App\Http\Admin\MoneyLinks::short($link)[0] : null))<span class="row-sub">{{ $s }}</span>@endif</span>
+            {{-- Заголовок — что со ссылкой, подпись — сама ссылка (02.12.2026, владелец: «вместо „ООО ПРАЙМ, не открывали“ — саму
+                 ссылку, и не „Подбор по ссылке“, а „Ссылку не открывали“»). --}}
+            @php
+                $linkWord = match (true) {
+                    $selection->state === InvoiceState::Paid => 'Подбор оплачен',
+                    ! $sent || ! $link => 'Ссылка не отправлена',
+                    default => match ($link->status()[0]) {
+                        'paid' => 'Подбор оплачен',
+                        'canceled' => 'Ссылка отменена',
+                        'error' => 'Оплата не открылась',
+                        'new' => 'Ссылку не открывали',
+                        'pending' => 'Ссылку открыли',
+                        'abandoned' => 'Открыли, не оплатили',
+                        'declined' => 'Оплата не прошла',
+                        default => 'Ждём оплату по ссылке',
+                    },
+                };
+            @endphp
+            <span class="min-w-0 flex-1"><span class="block">{{ $linkWord }}</span>@if ($copyLink)<span class="row-sub block truncate">{{ preg_replace('#^https?://#', '', $copyLink->url()) }}</span>@endif</span>
             @if ($selection->state === InvoiceState::Paid)<span class="shrink-0 text-open">оплачен</span>@else<span class="nums shrink-0">{{ Money::rub($selection->remaining()) }}</span>@endif
         </{{ $copyLink ? 'button' : 'div' }}>
     </div>
