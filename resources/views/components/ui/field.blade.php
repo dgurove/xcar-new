@@ -2,7 +2,7 @@
      внутри поля справа вместо неё (номер убытка — значок Мигторга, x-offer.migtorg-field).
      required — звёздочка у подписи; без поля сервер не сохранит (атрибута required нет: поле в свёрнутом блоке
      браузер не покажет, и форма молча не уйдёт). --}}
-@props(['name', 'label' => null, 'type' => 'text', 'value' => null, 'options' => null, 'placeholder' => null, 'afterLabel' => null, 'span' => null, 'copy' => false, 'required' => false, 'digits' => false, 'notes' => [], 'sheet' => null])
+@props(['name', 'label' => null, 'type' => 'text', 'value' => null, 'options' => null, 'placeholder' => null, 'afterLabel' => null, 'span' => null, 'copy' => false, 'required' => false, 'digits' => false, 'notes' => [], 'sheet' => null, 'clear' => false])
 @php
     $id = $attributes->get('id', 'f-'.str_replace(['[', ']'], ['-', ''], $name));
     // Поле набора (`rows[0][price]`): ошибки и old() лежат под точками — иначе строка лестницы прайса
@@ -51,13 +51,16 @@
         if (! $attributes->has('data-digits-decimals-value')) $keys['data-digits-decimals-value'] = $rate ? '2' : '0';
     }
     if ($copy) $actions[] = 'input->copy#sync';
+    // «Очистить» у поля текста (01.12.2026, владелец: сотрудники не знают Ctrl+A и стирают текст письма бэкспейсом — «пытка»).
+    if ($clear) $actions[] = 'input->field-clear#sync';
     if ($controllers) $keys['data-controller'] = implode(' ', array_unique($controllers));
     if ($actions) $keys['data-action'] = implode(' ', array_unique($actions));
     $attributes = $attributes->except(['data-controller', 'data-action']);
     $wiring = array_intersect_key($keys, array_flip(['data-controller', 'data-action']));
 @endphp
-<div class="field {{ $span }} {{ $error ? 'field-invalid' : '' }}">
-    @if ($label && $afterLabel)<span class="field-label flex items-center gap-1.5"><label for="{{ $id }}">{{ $label }}@if ($required)<x-ui.req/>@endif</label>{{ $afterLabel }}</span>
+<div class="field {{ $span }} {{ $error ? 'field-invalid' : '' }}" @if ($clear) data-controller="field-clear" @endif>
+    @if ($label && $clear)<span class="field-label flex items-center gap-3"><label for="{{ $id }}" class="min-w-0 flex-1">{{ $label }}@if ($required)<x-ui.req/>@endif</label><button type="button" class="-my-1 shrink-0 py-1 font-medium text-accent-text" data-field-clear-target="button" data-action="field-clear#clear" @if (blank($bound)) hidden @endif>Очистить</button></span>
+    @elseif ($label && $afterLabel)<span class="field-label flex items-center gap-1.5"><label for="{{ $id }}">{{ $label }}@if ($required)<x-ui.req/>@endif</label>{{ $afterLabel }}</span>
     @elseif ($label)<label for="{{ $id }}" class="field-label">{{ $label }}@if ($required)<x-ui.req/>@endif</label>@endif
     @if (in_array($type, ['date', 'datetime-local'], true))
         {{-- Дата и время — свой выбор (`x-ui.date`, календарь), не системное поле: год текущий и время по умолчанию
@@ -88,7 +91,7 @@
             @endforeach
         </select>
     @elseif ($type === 'textarea')
-        <textarea id="{{ $id }}" name="{{ $name }}" placeholder="{{ $placeholder }}" {{ $attributes->except('id')->merge(['class' => 'field-input'] + $wiring) }}>{{ $bound }}</textarea>
+        <textarea id="{{ $id }}" name="{{ $name }}" placeholder="{{ $placeholder }}" @if ($clear) data-field-clear-target="input" @endif {{ $attributes->except('id')->merge(['class' => 'field-input'] + $wiring) }}>{{ $bound }}</textarea>
     @elseif (isset($suffix) && $suffix->isNotEmpty())
         <div class="vin-box">
             <input id="{{ $id }}" name="{{ $name }}" type="{{ $type }}" placeholder="{{ $placeholder }}" value="{{ $bound }}"

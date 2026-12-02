@@ -21,6 +21,21 @@
                 <span class="min-w-0 flex-1 font-medium">Новая просьба</span>
             </a>
         </div>
+        {{-- Сообщения менеджеру (01.12.2026, `Template::MANAGER`): текст в «Сообщение менеджеру» вместо текста письма поставщика. --}}
+        @if ($managers->isNotEmpty())
+            <p class="list-head mt-6">Сообщения менеджеру</p>
+            <div class="list">
+                @foreach ($managers as $template)
+                    <a href="{{ $base }}/{{ $template->id }}" class="row">
+                        <div class="min-w-0 flex-1">
+                            <div class="font-medium">{{ $template->name }}</div>
+                            <div class="mt-1 truncate text-sm text-ink-muted">{{ \Illuminate\Support\Str::limit(strip_tags((string) $template->body), 120) }}</div>
+                        </div>
+                        <x-ui.icon name="chevron-right" class="size-5 text-ink-dim"/>
+                    </a>
+                @endforeach
+            </div>
+        @endif
         <p class="list-head mt-6">Письма</p>
     @endif
     <div class="list">

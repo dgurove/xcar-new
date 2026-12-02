@@ -22,7 +22,14 @@ class MailTemplateController
     public function index()
     {
         return view('admin.mail.templates', ['templates' => Template::when($this->park(), fn ($q) => $q->where('scope', Scope::Park))
-            ->letters()->orderBy('scope')->orderBy('name')->get(), 'requests' => $this->park() ? collect() : Template::requests()->get(), 'base' => $this->base()]);
+            ->letters()->orderBy('scope')->orderBy('name')->get(), 'requests' => $this->park() ? collect() : Template::requests()->get(),
+            'managers' => $this->park() ? collect() : $this->managers(), 'base' => $this->base()]);
+    }
+
+    /** Сообщения менеджеру (`Template::MANAGER`) по порядку `MANAGER_TEXTS`; стёртый из базы заводится заново. */
+    private function managers()
+    {
+        return collect(array_keys(Template::MANAGER_TEXTS))->map(fn ($key) => Template::manager($key));
     }
 
     public function create(Request $request)
@@ -48,6 +55,7 @@ class MailTemplateController
     public function edit(Template $template)
     {
         abort_if($this->park() && $template->scope !== Scope::Park, 404);
+        abort_if($this->park() && $template->isManager(), 404);
 
         return $this->form($template);
     }
@@ -87,7 +95,7 @@ class MailTemplateController
     /** Постоянные файлы письма CRM (доверенность к письму о вывозе, 23.11.2026): добавить новые, снять отмеченные. */
     private function files(Request $request, Template $template): void
     {
-        if ($this->park() || $template->isRequest()) {
+        if ($this->park() || $template->isRequest() || $template->isManager()) {
             return;
         }
         foreach ((array) $request->input('drop_files', []) as $id) {
@@ -102,7 +110,7 @@ class MailTemplateController
     public function destroy(Template $template)
     {
         abort_if($this->park() && $template->scope !== Scope::Park, 404);
-        abort_if($template->isStep() || in_array($template->attach, Template::ROUTE_ATTACH, true), 403);
+        abort_if($template->isStep() || $template->isManager() || in_array($template->attach, Template::ROUTE_ATTACH, true), 403);
         $template->delete();
 
         return redirect($this->base())->with('toast', 'Удалён');
@@ -128,6 +136,12 @@ class MailTemplateController
 
     private function data(Request $request, ?Template $template = null): array
     {
+        // Сообщение менеджеру — название и текст; метка (`attach`), вид и сторона не меняются: по метке его находит `Template::manager`.
+        if ($template?->isManager()) {
+            $data = $request->validate(['name' => ['required', 'string', 'max:80'], 'body' => ['required', 'string', 'max:5000']], [], ['body' => 'Текст']);
+
+            return ['name' => $data['name'], 'body' => trim($data['body'])];
+        }
         // Доп. запрос — галка, фраза, варианты города и платёжка; темы, смысла письма и стороны у него нет.
         if (! $this->park() && ($template?->isRequest() ?? $request->input('kind') === Template::REQUEST)) {
             $data = $request->validate([

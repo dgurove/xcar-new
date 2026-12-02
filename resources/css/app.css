@@ -4878,6 +4878,13 @@ html.kb-open { --home-gap: 0px; }
    карточки на сером, её не трогаем. */
 .sheet:not(.sheet-deal) .list, .detail-card .list, .sheet:not(.sheet-deal) .fields, .detail-card .fields { background: none; border-radius: 0; }
 .sheet:not(.sheet-deal) .list, .detail-card .list { overflow: visible; }
+/* Список с прокруткой (`max-h-* overflow-y-auto`: «Кто заберёт», «Покупатель») листается в своей высоте — `visible` выше пускал его
+   поверх поля ниже; подсветке строки — поле внутри прокрутки. */
+.sheet:not(.sheet-deal) .list.overflow-y-auto, .detail-card .list.overflow-y-auto { overflow-y: auto; margin-inline: -.5rem; padding-inline: .5rem; }
+/* Контакты владельца (`x-route.contacts`) — два поля без подписей: это поле ввода, оно серое; плоским — две строки текста справа. */
+.sheet:not(.sheet-deal) .route-contact .fields, .detail-card .route-contact .fields { background: var(--color-surface-2); border-radius: var(--radius-l); }
+.sheet:not(.sheet-deal) .route-contact .fields .field, .detail-card .route-contact .fields .field { padding-inline: 1rem; }
+.sheet:not(.sheet-deal) .route-contact .fields .field::after, .detail-card .route-contact .fields .field::after { left: 1rem; }
 /* Строка — текстом по краю заголовка, а подсветка наведения и выбранной — чуть шире, за край (иначе упиралась в текст). */
 .sheet:not(.sheet-deal) .list .row, .detail-card .list .row { margin-inline: -.5rem; padding-inline: .5rem; border-radius: var(--radius-m); }
 .sheet:not(.sheet-deal) .list > * + *::after, .detail-card .list > * + *::after, .sheet:not(.sheet-deal) .list > * + .contents > .row:first-of-type::after, .detail-card .list > * + .contents > .row:first-of-type::after, .sheet:not(.sheet-deal) .list > * + .contents > .contents > .row:first-of-type::after, .detail-card .list > * + .contents > .contents > .row:first-of-type::after { left: 0; }

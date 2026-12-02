@@ -23,6 +23,18 @@
                     <div class="rounded-(--radius-m) bg-surface-2 p-3 text-ink-muted">Здравствуйте!<br><br>Просьба <span class="text-ink" data-sample>{{ $template->body ? \App\Offers\ExtraRequest::phrase(collect([$template]), $template->choices[0] ?? null) : '…' }}</span>.<br><br>{!! nl2br(e(\App\Mail\Signoff::text((new \App\Mail\Account)->forceFill(['scope' => \App\Mail\Scope::Offers])))) !!}</div>
                 </div>
             </x-ui.card>
+        @elseif ($template->isManager())
+            {{-- Сообщение менеджеру (01.12.2026, `Template::MANAGER`): текст в поле «Сообщение менеджеру» вместо текста письма
+                 поставщика; правят перед отправкой. Без «вы» (владелец). --}}
+            <x-ui.card>
+                <div class="flex flex-col gap-4">
+                    <x-ui.field name="name" label="Название" :value="$template->name" required/>
+                    <x-ui.field name="body" label="Текст" type="textarea" rows="5" :value="$template->body" required/>
+                    <div class="flex flex-wrap gap-1.5">
+                        @foreach (['insurer', 'car', 'vin', 'claim_ref', 'manager', ...($template->attach === 'contract' ? ['signing_place'] : [])] as $p)<span class="chip font-mono text-xs">&#123;&#123; {{ $p }} &#125;&#125;</span>@endforeach
+                    </div>
+                </div>
+            </x-ui.card>
         @else
         <x-ui.card>
             <div class="flex flex-col gap-4">
@@ -69,6 +81,6 @@
     </form>
     <x-ui.action-bar>
         <x-ui.button form="template-form" class="flex-1" data-save-bar-button data-save-bar="template-form" hidden>{{ ($new) ? 'Сохранить' : 'Сохранить изменения' }}</x-ui.button>
-        @unless ($new || $template->isStep() || in_array($template->attach, \App\Mail\Template::ROUTE_ATTACH, true))<form method="post" action="{{ $base }}/{{ $template->id }}" data-turbo-confirm="{{ $ask ? 'Удалить запрос?' : 'Удалить шаблон?' }}">@csrf @method('delete')<x-ui.button variant="danger" round class="btn-lg" aria-label="Удалить"><x-ui.icon name="x" class="size-5"/></x-ui.button></form>@endunless
+        @unless ($new || $template->isStep() || $template->isManager() || in_array($template->attach, \App\Mail\Template::ROUTE_ATTACH, true))<form method="post" action="{{ $base }}/{{ $template->id }}" data-turbo-confirm="{{ $ask ? 'Удалить запрос?' : 'Удалить шаблон?' }}">@csrf @method('delete')<x-ui.button variant="danger" round class="btn-lg" aria-label="Удалить"><x-ui.icon name="x" class="size-5"/></x-ui.button></form>@endunless
     </x-ui.action-bar>
 </x-ui.cabinet>

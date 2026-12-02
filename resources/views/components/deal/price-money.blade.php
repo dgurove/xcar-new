@@ -40,20 +40,26 @@
                 <summary class="text-accent-text">+ Наличными мимо счёта</summary>
                 <x-ui.field name="cash_part" label="Наличными мимо счёта, ₽" :value="$cash ? Money::nums((int) Money::rubles((string) $cash)) : null" :id="$fid.'-cash'" placeholder="0"/>
             </details>
+            {{-- НДС — над «Сохранить», а не под ним (01.12.2026, обход окон: поле под кнопкой читалось как «не сохранится»); поле
+                 своей формы (`form=`), сохраняется сразу выбором. --}}
+            @if (auth()->user()?->canEditDeals())
+                <div class="flex flex-col gap-1.5">
+                    <label class="text-sm text-ink-muted" for="deal-vat-{{ $deal->id }}">НДС в договоре и счёте за ТС</label>
+                    {{-- Ставок больше трёх (20.11.2026, бухгалтер: в счёте за ТС — НДС того, у кого забираем машину, 0 / 5 / 7 / 10 / 20 / 22) —
+                         выбором; откуда ставка, если не выбрана руками, — строкой ниже (`DealContract::vatSource`). --}}
+                    <select id="deal-vat-{{ $deal->id }}" name="vat_rate" class="field-input" form="deal-vat-form-{{ $deal->id }}" onchange="this.form.requestSubmit()">
+                        @foreach (\App\Billing\Vat::RATES as $r)
+                            <option value="{{ $r }}" @selected($contract->vatRate() === $r)>{{ \App\Billing\Vat::label($r) }}</option>
+                        @endforeach
+                    </select>
+                    @if ($why = $contract->vatSource())<span class="text-sm text-ink-muted">{{ $why }}</span>@endif
+                </div>
+            @endif
         </x-slot:after>
     @endif
 </x-offer.money-form>
 @if ($contract && auth()->user()?->canEditDeals())
-    <form method="post" action="/work/deals/{{ $deal->id }}/contract" data-controller="autosubmit" data-sheet-clean class="mt-4 flex flex-col gap-1.5">
+    <form method="post" action="/work/deals/{{ $deal->id }}/contract" id="deal-vat-form-{{ $deal->id }}" data-sheet-clean hidden>
         @csrf @method('put')
-        {{-- Ставок больше трёх (20.11.2026, бухгалтер: в счёте за ТС — НДС того, у кого забираем машину, 0 / 5 / 7 / 10 / 20 / 22) —
-             выбором; откуда ставка, если не выбрана руками, — строкой ниже (`DealContract::vatSource`). --}}
-        <label class="text-sm text-ink-muted" for="deal-vat-{{ $deal->id }}">НДС в договоре и счёте за ТС</label>
-        <select id="deal-vat-{{ $deal->id }}" name="vat_rate" class="field-input" data-action="change->autosubmit#submit">
-            @foreach (\App\Billing\Vat::RATES as $r)
-                <option value="{{ $r }}" @selected($contract->vatRate() === $r)>{{ \App\Billing\Vat::label($r) }}</option>
-            @endforeach
-        </select>
-        @if ($why = $contract->vatSource())<span class="text-sm text-ink-muted">{{ $why }}</span>@endif
     </form>
 @endif

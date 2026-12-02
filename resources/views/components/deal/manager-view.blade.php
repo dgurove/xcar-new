@@ -45,10 +45,20 @@
     if ($fromLetter && ($hasContact || \App\Offers\ContactDue::due($deal)) && $contactItem['can']) {
         $letterItems->prepend($contactItem);
     }
-    $lines = collect($proposals)->filter(fn ($p, $k) => str_starts_with($k, 'signing:'));
+    // Сообщение менеджеру — наш текст по шаблону (счёт, «договор готов», `Disclosures::templated`); в «договор готов» адрес и что
+    // взять уже в тексте — строками подписания не повторяем.
+    $draftLetter = $fromLetter ? Disclosures::draftLetter($letters, $letter?->id) : null;
+    $templated = $draftLetter ? Disclosures::templated($draftLetter) : null;
+    $lines = $templated === 'contract' ? collect() : collect($proposals)->filter(fn ($p, $k) => str_starts_with($k, 'signing:'));
+    // Счёт одним PDF письма — строкой «Счёт поставщика», имя файла (номер со сканера, «92») — в подписи, на кнопке «Показать: счёт».
+    $pdfs = $templated === 'invoice' ? $letterItems->filter(fn ($i) => $i['key'] !== ManagerView::CONTACT && ! $i['visible'] && str_ends_with(mb_strtolower((string) ($i['file'] ?? $i['media']?->file_name ?? '')), '.pdf')) : collect();
+    if ($pdfs->count() === 1) {
+        $bill = $pdfs->keys()->first();
+        $letterItems = $letterItems->replace([$bill => ['label' => 'Счёт поставщика', 'short' => 'счёт', 'sub' => $letterItems[$bill]['label'].', '.$letterItems[$bill]['sub']] + $letterItems[$bill]]);
+    }
     // Отмечено всё из письма: его файлы в документах — документы (фото ПТС, паспорта), кадры машины лежат в фото, а не здесь.
     $pre = fn ($i) => ! $i['visible'] && $i['can'];
-    $draft = $fromLetter ? Disclosures::draft($letters, $letter?->id ?? $letters->first()->id) : '';
+    $draft = $fromLetter ? Disclosures::draft($letters, $letter?->id ?? $letters->first()->id, $deal) : '';
     $step = $fromLetter ? Disclose::stepExit($deal, $letters) : null;
     $stepOn = $step && Disclose::stepByDefault($step, $letters, $deal);
     $seen = $items->where('visible', true)->values();
@@ -83,7 +93,7 @@
                                 <label class="row row-check mview-row">
                                     @include('admin.deals.manager-view-icon', ['i' => $i])
                                     <span class="min-w-0 flex-1"><span class="block truncate">{{ $i['label'] }}</span><span class="block truncate text-sm text-ink-muted">{{ $i['visible'] ? 'уже видит' : $i['sub'] }}</span></span>
-                                    @unless ($i['visible'])<span class="check"><input type="checkbox" name="show[]" value="{{ $i['key'] }}" data-label="{{ $i['key'] === ManagerView::CONTACT ? 'контакт' : $i['label'] }}" @checked($pre($i)) data-action="manager-view#update"></span>@endunless
+                                    @unless ($i['visible'])<span class="check"><input type="checkbox" name="show[]" value="{{ $i['key'] }}" data-label="{{ $i['key'] === ManagerView::CONTACT ? 'контакт' : ($i['short'] ?? $i['label']) }}" @checked($pre($i)) data-action="manager-view#update"></span>@endunless
                                 </label>
                             @endforeach
                             @foreach ($lines as $k => $p)
@@ -96,7 +106,7 @@
                         </div>
                     </div>
                 @endif
-                <x-ui.field type="textarea" name="text" label="Сообщение менеджеру" :id="$id.'-text'" :value="old('text', $draft)" rows="4" data-action="input->manager-view#update" data-manager-view-target="text"/>
+                <x-ui.field type="textarea" name="text" label="Сообщение менеджеру" clear :id="$id.'-text'" :value="old('text', $draft)" rows="4" data-action="input->manager-view#update" data-manager-view-target="text"/>
                 @if ($step)
                     <label class="flex items-center gap-3">
                         <input type="checkbox" name="step" value="{{ $step->id }}" class="switch" @checked($stepOn)>
@@ -150,7 +160,7 @@
                         <div hidden data-photos-target="progress" class="px-3 pb-3"><div class="mb-1 text-sm text-ink-muted" data-label></div><div class="h-1.5 overflow-hidden rounded-full bg-surface-3"><div class="h-full bg-accent transition-[width]" data-bar style="width:0"></div></div></div>
                     </div>
                 </div>
-                <x-ui.field type="textarea" name="text" label="Сообщение менеджеру" :id="$id.'-text'" :value="old('text')" rows="2" data-action="input->manager-view#update" data-manager-view-target="text"/>
+                <x-ui.field type="textarea" name="text" label="Сообщение менеджеру" clear :id="$id.'-text'" :value="old('text')" rows="2" data-action="input->manager-view#update" data-manager-view-target="text"/>
             @endif
             {{-- Кнопка — когда есть что сохранить; подпись — что именно («Показать: паспорт, СТС»), считает `manager_view_controller`. --}}
             <div class="sheet-foot" data-manager-view-target="foot" @if (! $fromLetter && ! $focus) hidden @endif>

@@ -81,15 +81,28 @@ final class SigningLetter
     public static function line(Message $message): ?string
     {
         $text = $message->replyText();
-        if (! ($address = self::address($text))) {
+        if (! ($place = self::place($message))) {
             return null;
         }
-        $hours = self::hours($text);
+
+        return 'Подписание '.(self::byAppointment($text) ? 'только по записи' : 'у поставщика').': '.$place;
+    }
+
+    /** Где подписывать: «Москва, Золоторожский Вал, д.11, стр. 38, пн–пт 9:00–18:00» (сообщение менеджеру «договор готов»). */
+    public static function place(Message $message): ?string
+    {
+        $text = $message->replyText();
+
+        return ($address = self::address($text)) ? self::where($address, self::hours($text)) : null;
+    }
+
+    /** @param  array{days: list<int>, from: string, to: string}|null  $hours */
+    public static function where(string $address, ?array $hours): string
+    {
         $names = [1 => 'пн', 2 => 'вт', 3 => 'ср', 4 => 'чт', 5 => 'пт', 6 => 'сб', 7 => 'вс'];
         $hm = fn (string $t) => preg_replace('/^0(\d)/', '$1', $t);
-        $when = $hours ? ', '.$names[$hours['days'][0]].'–'.$names[end($hours['days'])].' '.$hm($hours['from']).'–'.$hm($hours['to']) : '';
 
-        return 'Подписание '.(self::byAppointment($text) ? 'только по записи' : 'у поставщика').': '.$address.$when;
+        return $address.($hours ? ', '.$names[$hours['days'][0]].'–'.$names[end($hours['days'])].' '.$hm($hours['from']).'–'.$hm($hours['to']) : '');
     }
 
     /** Текст до сведений о стоянке: «обязательна предварительная запись» стоянки — не про офис. */

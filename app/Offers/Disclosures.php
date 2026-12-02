@@ -228,11 +228,52 @@ final class Disclosures
      *
      * @param  Collection<int, Message>  $letters
      */
-    public static function draft(Collection $letters, ?int $open = null): string
+    public static function draft(Collection $letters, ?int $open = null, ?Deal $deal = null): string
     {
-        $letter = ($open ? $letters->firstWhere('id', $open) : null) ?? $letters->sortByDesc(fn (Message $m) => $m->date_at)->first();
+        $letter = self::draftLetter($letters, $open);
+        if (! $letter) {
+            return '';
+        }
+        if ($deal && ($key = self::templated($letter))) {
+            return self::fromTemplate($key, $letter, $deal);
+        }
 
-        return $letter ? mb_substr(self::letterText($letter), 0, 5000) : '';
+        return mb_substr(self::letterText($letter), 0, 5000);
+    }
+
+    /** Письмо, чей текст идёт в поле: `$open` (с которого открыли), иначе самое новое. */
+    public static function draftLetter(Collection $letters, ?int $open = null): ?Message
+    {
+        return ($open ? $letters->firstWhere('id', $open) : null) ?? $letters->sortByDesc(fn (Message $m) => $m->date_at)->first();
+    }
+
+    /**
+     * Письмо, к которому менеджеру — наш текст по шаблону, а не текст письма (01.12.2026, владелец: «каждый раз приходится стирать»;
+     * `Template::MANAGER_TEXTS`): счёт — `invoice`, «договор готов» — `contract`; остальные — null.
+     */
+    public static function templated(Message $letter): ?string
+    {
+        return match (ReplyKind::of($letter)) {
+            ReplyKind::Invoice => 'invoice',
+            ReplyKind::ContractReady => 'contract',
+            default => null,
+        };
+    }
+
+    /** Текст шаблона сообщения менеджеру: подстановки письма поставщику и место подписания — из письма, иначе филиал вендора. */
+    public static function fromTemplate(string $key, Message $letter, Deal $deal): string
+    {
+        $office = Signing::office($deal);
+        $place = SigningLetter::place($letter) ?? ($office['address'] ? SigningLetter::where($office['address'], $office) : '');
+        $values = \App\Http\Admin\MailController::placeholders($deal->offer) + ['signing_place' => $place];
+
+        $body = \App\Mail\Template::manager($key)->render($values)['body'];
+        // Правили редактором с разметкой — текстом: абзацы и строки переносами.
+        if (str_contains($body, '<')) {
+            $body = html_entity_decode(strip_tags((string) preg_replace(['#<br\s*/?>#i', '#</(?:div|p)>#i'], "\n", $body)), ENT_QUOTES | ENT_HTML5);
+        }
+
+        return trim((string) preg_replace(['/[ \t]{2,}/u', '/\n{3,}/u'], [' ', "\n\n"], $body));
     }
 
     /**

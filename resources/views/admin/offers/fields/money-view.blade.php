@@ -23,15 +23,18 @@
                 <span class="contents" data-controller="sheet">
                     <button type="button" class="nums text-right" data-action="sheet#open">@if (($was = $history->previous($field)) && $was !== (int) $value)<s class="mr-1.5 text-sm font-normal text-ink-dim">{{ Money::nums($was) }}</s>@endif{{ Money::rub($value) }}</button>
                     <x-ui.sheet :id="'price-'.$field.'-'.$offer->number" :title="$label">
-                        <div class="flex flex-col gap-3 text-left text-sm font-normal">
+                        {{-- Строка изменения (01.12.2026, обход окон): сумма и дата «30.11 14:33» справа одной строкой (дата в xcar — dd.mm
+                             через `Ago`, всегда справа), ниже кто и почему — словами, а не «30 ноя» под суммой. --}}
+                        <div class="flex flex-col gap-3 text-left font-normal text-ink">
                             @foreach ($history->rows($field) as $row)
                                 <div>
-                                    <div class="nums leading-snug">{{ \App\Support\Changes::pair('floor_price', $row['was'], $row['now']) }}@if (! empty($row['deal'])) <span class="text-ink-muted">в сделке</span>@endif</div>
-                                    <div class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-ink-dim">
-                                        <span class="nums">{{ $row['at']->translatedFormat($row['at']->isCurrentYear() ? 'j M, H:i' : 'j M Y, H:i') }}</span>
-                                        @if ($row['user'])<span>{{ $row['user']->shortName() }}</span>@endif
-                                        @if ($row['why'])<span>{{ $row['why'] }}</span>@endif
+                                    <div class="flex items-baseline gap-3">
+                                        <span class="nums min-w-0 flex-1 leading-snug">{{ \App\Support\Changes::pair('floor_price', $row['was'], $row['now']) }}@if (! empty($row['deal'])) <span class="text-ink-muted">в сделке</span>@endif</span>
+                                        <span class="shrink-0 text-sm text-ink-muted">{!! \App\Support\Ago::html($row['at'], true, words: false) !!}</span>
                                     </div>
+                                    @if ($row['user'] || $row['why'])
+                                        <div class="mt-0.5 text-sm text-ink-muted">{{ implode(', ', array_filter([$row['user']?->shortName(), $row['why']])) }}</div>
+                                    @endif
                                 </div>
                             @endforeach
                         </div>

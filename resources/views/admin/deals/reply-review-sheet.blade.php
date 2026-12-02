@@ -35,15 +35,18 @@
             $sorted = $letters->sortByDesc(fn ($m) => $m->date_at)->values();
             // Показ контакта (`card`): письма — только откуда телефоны, их текст в сообщение не просится.
             $draftLetter = $card ? null : ((isset($message) ? $sorted->firstWhere('id', $message->id) : null) ?? $sorted->first());
-            $draft = $draftLetter ? Disclosures::draft($sorted, $draftLetter->id) : '';
+            $draft = $draftLetter ? Disclosures::draft($sorted, $draftLetter->id, $deal) : '';
+            $templated = $draftLetter ? Disclosures::templated($draftLetter) : null;
             $others = $card ? collect() : $sorted->reject(fn ($m) => $m->is($draftLetter))->map(fn ($m) => ['m' => $m, 'text' => Disclosures::letterText($m)])->filter(fn ($o) => $o['text'] !== '')->values();
-            $groups = array_values(array_filter(Disclosures::groups($proposals, $sorted, $draftLetter?->id), fn ($g) => $g['items']));
+            // «Договор готов» по шаблону — адрес и что взять уже в тексте сообщения, строками подписания не повторяем.
+            $shownItems = $templated === 'contract' ? array_filter($proposals, fn ($k) => ! str_starts_with($k, 'signing:'), ARRAY_FILTER_USE_KEY) : $proposals;
+            $groups = array_values(array_filter(Disclosures::groups($shownItems, $sorted, $draftLetter?->id), fn ($g) => $g['items']));
         @endphp
         {{-- Показ контакта (`card`): сначала контакты, своё сообщение — после «Другого контакта». --}}
         @unless ($card)
         <div>
-            <x-ui.field type="textarea" name="text" :label="$draftLetter ? 'Сообщение менеджеру' : 'Своё сообщение менеджеру'" :id="$id.'-text'" :value="old('_sheet') === $id ? old('text') : $draft" rows="7" data-action="input->disclose#update" data-disclose-target="note"/>
-            @if ($draftLetter && $draft !== '')
+            <x-ui.field type="textarea" name="text" clear :label="$draftLetter ? 'Сообщение менеджеру' : 'Своё сообщение менеджеру'" :id="$id.'-text'" :value="old('_sheet') === $id ? old('text') : $draft" rows="7" data-action="input->disclose#update" data-disclose-target="note"/>
+            @if ($draftLetter && $draft !== '' && ! $templated)
                 <p class="mt-1 text-xs text-ink-muted">Текст письма <span class="nums">{!! Ago::html($draftLetter->date_at, true, words: false) !!}</span> без приветствия и подписи, можно править</p>
             @endif
         </div>
@@ -99,8 +102,8 @@
                 </div>
             </div>
         <div>
-            <x-ui.field type="textarea" name="text" :label="$draftLetter ? 'Сообщение менеджеру' : 'Своё сообщение менеджеру'" :id="$id.'-text'" :value="old('_sheet') === $id ? old('text') : $draft" rows="3" data-action="input->disclose#update" data-disclose-target="note"/>
-            @if ($draftLetter && $draft !== '')
+            <x-ui.field type="textarea" name="text" clear :label="$draftLetter ? 'Сообщение менеджеру' : 'Своё сообщение менеджеру'" :id="$id.'-text'" :value="old('_sheet') === $id ? old('text') : $draft" rows="3" data-action="input->disclose#update" data-disclose-target="note"/>
+            @if ($draftLetter && $draft !== '' && ! $templated)
                 <p class="mt-1 text-xs text-ink-muted">Текст письма <span class="nums">{!! Ago::html($draftLetter->date_at, true, words: false) !!}</span> без приветствия и подписи, можно править</p>
             @endif
         </div>

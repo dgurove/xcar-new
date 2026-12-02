@@ -23,7 +23,7 @@
     <div data-edit-card-target="edit" hidden>
         <form method="post" action="/work/deals/{{ $deal->id }}/disclosures/{{ $disclosure->id }}" id="{{ $form }}" class="flex flex-col gap-4" data-controller="repeater">
             @csrf @method('put')
-            <x-ui.field type="textarea" name="text" label="Сообщение менеджеру" :id="$form.'-text'" :value="$text" rows="5"/>
+            <x-ui.field type="textarea" name="text" label="Сообщение менеджеру" clear :id="$form.'-text'" :value="$text" rows="5"/>
             <div>
                 <p class="field-label mb-1">Контакты</p>
                 <div class="flex flex-col gap-2" data-repeater-target="list">

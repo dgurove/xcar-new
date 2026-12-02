@@ -54,12 +54,44 @@ class Template extends Model implements HasMedia
     /** Письмо о дне вывоза (`Logistics\PickupLetters`): только метка — по ней шаблон и находят, название правят свободно. */
     public const PICKUP_DATE = 'pickdate';
 
+    /**
+     * Сообщение менеджеру из письма поставщика (01.12.2026, владелец: в «Сообщение менеджеру» вставал текст письма — «каждый раз
+     * приходится стирать, ещё и бэкспейсом — пытка»; «наш текст по шаблону»): вид шаблона, какой именно — меткой в `attach`
+     * (`MANAGER_TEXTS`), правится в «Настройки → Шаблоны», группа «Сообщения менеджеру». Без «вы» (владелец).
+     */
+    public const MANAGER = 'manager';
+
+    /** Метка → [название, текст по умолчанию]. `Offers\Disclosures::draft` берёт его вместо текста письма. */
+    public const MANAGER_TEXTS = [
+        'invoice' => ['Счёт поставщика', 'Счёт на оплату от {{ insurer }} во вложении. После оплаты нужно будет приложить документ об оплате'],
+        'contract' => ['Договор готов', 'Договор готов к подписанию. Адрес: {{ signing_place }}. С собой нужен паспорт покупателя или нотариальная доверенность'],
+    ];
+
     /** Вложения писем CRM, что ставит маршрут: по ним письмо и находят, правка текста их не снимает, удалить шаблон нельзя. */
     public const ROUTE_ATTACH = [self::SALE_DOCS, self::PICKUP_ACT, self::PICKUP_DATE];
 
     public function scopeLetters($query)
     {
         return $query->where('kind', self::LETTER);
+    }
+
+    /** Сообщения менеджеру в порядке `MANAGER_TEXTS`. */
+    public function scopeForManager($query)
+    {
+        return $query->where('kind', self::MANAGER)->orderBy('id');
+    }
+
+    public function isManager(): bool
+    {
+        return $this->kind === self::MANAGER;
+    }
+
+    /** Шаблон сообщения менеджеру по метке: заводится миграцией, стёрли из базы — заводится заново текстом по умолчанию. */
+    public static function manager(string $key): self
+    {
+        [$name, $body] = self::MANAGER_TEXTS[$key];
+
+        return self::firstOrCreate(['kind' => self::MANAGER, 'attach' => $key], ['scope' => Scope::Offers, 'name' => $name, 'body' => $body]);
     }
 
     /** Доп. запросы поставщику в порядке фраз письма. */
@@ -320,6 +352,10 @@ class Template extends Model implements HasMedia
             // Платёжки в выписке ещё нет — «оплачено 1 070 000 ₽.»; кто забирает неизвестно — без этой фразы (23.11.2026).
             if ($key === 'payment') {
                 $text = (string) preg_replace('/[ \t]*'.$tag.'/u', '', $text);
+            }
+            // Адреса подписания нет ни в письме, ни у вендора — без фразы «Адрес: …» (сообщение менеджеру «договор готов»).
+            if ($key === 'signing_place') {
+                $text = (string) preg_replace('/[^.!?\n]*'.$tag.'[^.!?\n]*[.!?]?/u', '', $text);
             }
             if ($key === 'driver') {
                 $text = (string) preg_replace('/[^.!?\n]*'.$tag.'[^.!?\n]*[.!?]?[ \t]*/u', '', $text);
