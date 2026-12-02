@@ -1,4 +1,9 @@
-{{-- Оплата по ссылке, как экран оплаты в приложении: карточка — фото ТС кружком, что это, счёт и сумма крупно; ниже кому,
+{{-- Оплата по ссылке (02.12.2026 переделана по макету А владельца, «как Apple Pay»): сверху карточка «что» строкой — фото
+     ТС квадратом, название, «Оплата подбора» или «Счёт №…»; сумма крупно; способ — выбором строками со своей суммой («По СБП»
+     без надбавки, «Банковской картой» с надбавкой `$card` (02.12.2026, владелец: не «Картой или SberPay»)), почта для чека и одна кнопка «Оплатить N» — сумма в ней по
+     выбранному способу (CSS `:has` у формы). Без шлюза СБП выбора нет: кнопка с суммой ЮKassa и знаки способов под ней.
+     Состояния (QR, оплачено, проверяется, ссылка не действует) — та же карточка «что» сверху. Получатель — в подвале.
+     Прежнее: оплата по ссылке, как экран оплаты в приложении: карточка — фото ТС кружком, что это, счёт и сумма крупно; ниже кому,
      кто платит и куда придёт чек; «Оплатить N» и способы значками. Оплачено, проверяется, ссылка не действует — экран
      состояния с большим кружком вместо кнопки. Строк счёта и вознаграждения нет: их видит только менеджер. Внизу мелко —
      чья это оплата и документы: страница открыта без входа. Кто платит и почту для чека спрашиваем здесь, у самого
@@ -22,58 +27,106 @@
     };
 @endphp
 <x-pickup.layout title="Оплата" :home="false">
-    @if ($qr)
-        <div class="box money-hero !p-6" data-controller="reload" data-reload-url-value="/pay/{{ $link->code }}?sbp=1" data-reload-every-value="4000">
-            <span class="text-sm text-ink-muted">{{ $invoice->isDocument() ? 'Счёт '.$invoice->label().' от '.$invoice->issued_at->format('d.m.Y') : 'Оплата подбора' }}</span>
-            {{-- Сумма копируется нажатием: банк, что не подставил её из ссылки наклейки, просит ввести руками — ровно её, с копейками. --}}
-            <x-ui.copy-text class="nums mt-2 text-[32px] font-semibold leading-tight" :value="number_format($qr->amount, $qr->amount == floor($qr->amount) ? 0 : 2, ',', '')" done="Сумма в буфере">{{ Money::exact($qr->amount) }}</x-ui.copy-text>
-            <span class="mt-4 hidden w-56 md:block [&_svg]:h-auto [&_svg]:w-full">{!! \App\Support\Qr::svg($qr->confirmation_url) !!}</span>
-            <span class="mt-3 flex items-center gap-1.5 text-sm text-ink-muted"><x-ui.pay-mark name="sbp" class="h-4 w-auto"/>СБП</span>
+    @php
+        $what = $offer ? $offer->titleWithYear() : ($invoice->car_title ?: ($invoice->isService() ? $invoice->receiptTitle() : null));
+        // Комиссия без счёта (18.11.2026) — «Оплата подбора», без номера.
+        $for = $invoice->isDocument() ? 'Счёт '.$invoice->label().' от '.$invoice->issued_at->format('d.m.Y') : 'Оплата подбора';
+    @endphp
+    @unless ($icon)
+        <div class="pay-what">
+            @if ($offer)<span class="pay-what-photo"><x-offer.photo :media="$offer->mainPhoto()" :cat="$offer->category()->icon()" sizes="48px"/></span>@endif
+            <span class="min-w-0 flex-1">@if ($what)<span class="block truncate">{{ $what }}</span>@endif<span @class(['block text-sm text-ink-muted' => $what, 'block' => ! $what])>{{ $for }}</span></span>
         </div>
-        <x-ui.button :href="$qr->confirmation_url" block class="mt-4 md:hidden">Открыть приложение банка</x-ui.button>
-        <span class="mt-4 flex items-center justify-center gap-2 text-sm text-ink-muted"><x-ui.icon name="clock" class="size-4"/>Ждём оплату</span>
-        <a href="/pay/{{ $link->code }}" class="mt-2 text-center text-sm text-ink-muted">Другой способ оплаты</a>
+    @endunless
+    @if ($qr)
+        <div class="pay-qr" data-controller="reload" data-reload-url-value="/pay/{{ $link->code }}?sbp=1" data-reload-every-value="4000">
+            {{-- Сумма копируется нажатием: банк, что не подставил её из ссылки наклейки, просит ввести руками — ровно её, с копейками. --}}
+            <x-ui.copy-text class="pay-sum nums" :value="number_format($qr->amount, $qr->amount == floor($qr->amount) ? 0 : 2, ',', '')" done="Сумма в буфере">{{ Money::exact($qr->amount) }}</x-ui.copy-text>
+            <span class="pay-qr-code">{!! \App\Support\Qr::svg($qr->confirmation_url) !!}</span>
+                    </div>
+        <x-ui.button :href="$qr->confirmation_url" block class="pay-touch mt-5">Открыть приложение банка</x-ui.button>
+        <span class="pay-waiting mt-4 self-center"><span class="pay-waiting-dot" aria-hidden="true"></span>Ждём оплату</span>
+        <a href="/pay/{{ $link->code }}" class="mt-2 text-center text-sm text-accent-text">Другой способ оплаты</a>
     @elseif ($icon)
-        <div class="money-hero py-6">
-            <span class="row-icon row-icon-{{ $tone ?: 'plain' }} mb-3 !size-20"><x-ui.icon :name="$icon" class="size-10"/></span>
-            <h1 class="text-2xl">{{ $title }}</h1>
-            @if ($link->state !== PayLinkState::Canceled)<span class="nums text-[32px] font-semibold leading-tight">{{ Money::exact($amount) }}</span>@endif
-            @if ($link->state === PayLinkState::Paid)
-                <span class="text-ink-muted">{{ \App\Support\Ago::html($link->paid_at, true, words: false) }}@if ($attempt) {{ PayMethod::label($attempt->method) }}@endif</span>
+        {{-- Экран состояния (02.12.2026, владелец выбрал макет 2 «живая отметка»: «должно быть прям КРАСИВО»): сверху отметка — у
+             «Оплачено» лаймовый круг выпрыгивает, галочка рисуется, расходится кольцо; сумма крупно, под ней когда; ниже карточка
+             «что» со способом и тихо куда ушёл чек. Проверяется — оранжевые часы, ссылка не действует — серый крестик. --}}
+        @php
+            $method = $attempt ? PayMethod::label($attempt->method) : null;
+            $paidAt = $link->paid_at ? \Illuminate\Support\Carbon::parse($link->paid_at)->timezone(config('app.timezone')) : null;
+        @endphp
+        <div class="pay-state">
+            <span @class(['pay-mark-big', 'pay-mark-big--'.($link->state === PayLinkState::Paid ? 'ok' : ($processing ? 'wait' : 'off'))])>
+                @if ($link->state === PayLinkState::Paid)
+                    <span class="pay-mark-ring" aria-hidden="true"></span>
+                    <svg class="pay-mark-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                @else
+                    <x-ui.icon :name="$icon" class="size-9"/>
+                @endif
+            </span>
+            @if ($link->state === PayLinkState::Canceled)
+                <h1 class="mt-6 text-xl">{{ $title }}</h1>
+            @else
+                <span class="pay-sum pay-sum--state nums">{{ Money::exact($amount) }}</span>
+                <span class="mt-1 text-ink-muted">@if ($link->state === PayLinkState::Paid)оплачено{{ $paidAt ? ' '.($paidAt->isCurrentYear() ? $paidAt->format('d.m') : $paidAt->format('d.m.Y')).' в '.$paidAt->format('H:i') : '' }}@else{{ Str::lcfirst($title) }}@endif</span>
             @endif
         </div>
+        @if ($what || $offer)
+            <div class="pay-what pay-what--state">
+                @if ($offer)<span class="pay-what-photo"><x-offer.photo :media="$offer->mainPhoto()" :cat="$offer->category()->icon()" sizes="40px"/></span>@endif
+                <span class="min-w-0 flex-1">@if ($what)<span class="block truncate">{{ $what }}</span>@endif<span class="block truncate text-sm text-ink-muted">{{ $invoice->isDocument() ? 'Счёт '.$invoice->label() : 'Оплата подбора' }}{{ $method ? ', '.$method : '' }}</span></span>
+            </div>
+        @endif
+        @if ($mail && $link->state === PayLinkState::Paid)<span class="mt-4 flex items-center justify-center gap-2 text-sm text-ink-muted"><x-ui.icon name="mail" class="size-4"/>Чек на {{ $mail }}</span>@endif
         @if ($processing)
-            <x-ui.button :href="'/pay/'.$link->code.'?back=1'" block>Обновить</x-ui.button>
+            <x-ui.button :href="'/pay/'.$link->code.'?back=1'" block class="mt-5">Обновить</x-ui.button>
         @endif
     @else
-        <div class="box money-hero !p-6">
-            @if ($offer)<span class="money-hero-photo"><x-offer.photo :media="$offer->mainPhoto()" :cat="$offer->category()->icon()" sizes="64px"/></span><span class="font-medium">{{ $offer->titleWithYear() }}</span>@elseif ($invoice->car_title)<span class="font-medium">{{ $invoice->car_title }}</span>@elseif ($invoice->isService())<span class="font-medium">{{ $invoice->receiptTitle() }}</span>@endif
-            {{-- Комиссия без счёта (18.11.2026) — «Оплата подбора», без номера. --}}
-            <span class="text-sm text-ink-muted">{{ $invoice->isDocument() ? 'Счёт '.$invoice->label().' от '.$invoice->issued_at->format('d.m.Y') : 'Оплата подбора' }}</span>
-            <span class="nums mt-2 text-[32px] font-semibold leading-tight">{{ Money::exact($amount) }}</span>
-        </div>
+        <span class="pay-sum pay-sum--hero nums">{{ Money::exact($amount) }}</span>
         @if ($declined)
-            <div class="mt-4 flex items-center gap-3 rounded-(--radius-l) bg-danger/10 p-4">
-                <x-ui.icon name="x" class="size-5 shrink-0 text-danger"/>
+            <div class="pay-alert">
+                <span class="pay-alert-mark"><x-ui.icon name="x" class="size-4"/></span>
                 {{-- QR наклейки не «отклоняется»: вышел срок ожидания, а заплатить могли и другой суммой — «не списаны» не обещаем. --}}
                 @if ($declined->provider === 'sbp_link')
-                    <span class="min-w-0 flex-1"><span class="block font-medium">Оплата по QR не найдена</span><span class="text-sm text-ink-muted">Срок ожидания вышел</span></span>
+                    <span class="min-w-0 flex-1"><span class="block">Оплата по QR не найдена</span><span class="text-sm text-ink-muted">Срок ожидания вышел</span></span>
                 @else
-                    <span class="min-w-0 flex-1"><span class="block font-medium">Оплата не прошла</span><span class="text-sm text-ink-muted">{{ Str::ucfirst($declined->cancelLabel() ?? 'отклонено') }}, деньги не списаны</span></span>
+                    <span class="min-w-0 flex-1"><span class="block">Оплата не прошла</span><span class="text-sm text-ink-muted">{{ Str::ucfirst($declined->cancelLabel() ?? 'отклонено') }}, деньги не списаны</span></span>
                 @endif
             </div>
         @endif
-        <form method="post" action="/pay/{{ $link->code }}" class="mt-4 flex flex-col gap-3" data-turbo="false">
+        <div class="contents" data-controller="sheet pay">
+        <form method="post" action="/pay/{{ $link->code }}" class="pay-form" data-turbo="false" data-pay-target="form" data-action="submit->pay#submit">
             @csrf
-            {{-- Только почта для чека (18.11.2026, владелец: «плательщика ваще вырезаем… по ссылке просто почта указывается и всё»). --}}
-            <x-ui.field name="email" id="pay-email" label="Почта для чека" type="email" :value="old('email', $link->payer_email)" autocomplete="email" required/>
             @if ($sbp)
-                <x-ui.button block name="via" value="sbp">{{ $declined ? 'Оплатить ещё раз по СБП' : 'Оплатить по СБП '.Money::exact($amount) }}</x-ui.button>
-                <x-ui.button variant="secondary" block name="via" value="card">Картой или SberPay {{ Money::exact($card) }}</x-ui.button>
+                <div class="list pay-ways" role="radiogroup" aria-label="Способ оплаты">
+                    <label class="row pay-way">
+                        <input type="radio" name="via" value="sbp" id="via-sbp" class="sr-only" @checked(old('via', 'sbp') !== 'card')>
+                        <span class="pay-radio" aria-hidden="true"></span>
+                        <span class="pay-way-mark"><x-ui.pay-mark name="sbp" class="h-5 w-auto"/></span>
+                        <span class="min-w-0 flex-1">По СБП</span>
+                        <span class="nums shrink-0">{{ Money::exact($amount) }}</span>
+                    </label>
+                    <label class="row pay-way">
+                        <input type="radio" name="via" value="card" id="via-card" class="sr-only" @checked(old('via') === 'card')>
+                        <span class="pay-radio" aria-hidden="true"></span>
+                        <span class="pay-way-mark"><x-ui.pay-mark name="card" class="h-5 w-auto"/></span>
+                        <span class="min-w-0 flex-1">Банковской картой</span>
+                        <span class="nums shrink-0 text-ink-muted">{{ Money::exact($card) }}</span>
+                    </label>
+                </div>
+            @endif
+            {{-- Только почта для чека (18.11.2026, владелец: «плательщика ваще вырезаем… по ссылке просто почта указывается и всё»). --}}
+            <x-ui.field name="email" id="pay-email" label="Почта для чека" type="email" :value="old('email', $link->payer_email)" autocomplete="email" placeholder="name@mail.ru" required/>
+            @if ($sbp)
+                <x-ui.button block>@if ($declined)Оплатить ещё раз@else<span class="pay-go-sbp">Оплатить {{ Money::exact($amount) }}</span><span class="pay-go-card">Оплатить {{ Money::exact($card) }}</span>@endif</x-ui.button>
             @else
                 <x-ui.button block>{{ $declined ? 'Оплатить ещё раз' : 'Оплатить '.Money::exact($card) }}</x-ui.button>
             @endif
         </form>
+        @if ($sbp)
+            @include('site.pay.sbp-sheet', ['amount' => $amount])
+        @endif
+        </div>
         @error('link')<div class="mt-2 text-center text-sm text-danger">{{ $message }}</div>@enderror
         @if ($failed)<div class="mt-2 text-center text-sm text-danger">Оплата сейчас недоступна, попробуйте через несколько минут</div>@endif
         @unless ($sbp)
@@ -85,12 +138,7 @@
         @endunless
     @endif
 
-    <div class="list mt-6">
-        <div class="row"><span class="min-w-0 flex-1 text-ink-muted">Получатель</span><span class="text-right">{{ $self->name }}</span></div>
-        @if ($mail && $link->state === PayLinkState::Paid)<div class="row"><span class="min-w-0 flex-1 text-ink-muted">Чек отправлен</span><span class="text-right">{{ $mail }}</span></div>@endif
-    </div>
-
-    <div class="mt-auto flex flex-col items-center gap-1 pt-8 text-center text-xs text-ink-dim">
+    <div class="mt-auto flex flex-col items-center gap-1 pt-10 text-center text-xs text-ink-dim">
         <span>{{ $self->name }}@if ($self->inn), ИНН {{ $self->inn }}@endif</span>
         <span class="flex gap-3">
             @foreach (['company' => ['О компании', 'О компании'], 'terms' => ['Соглашение', 'Соглашение'], 'privacy' => ['Данные', 'Обработка данных']] as $doc => [$label, $heading])

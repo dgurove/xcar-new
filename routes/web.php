@@ -83,6 +83,8 @@ Route::get('/P/{code}', [PickupController::class, 'scanned'])->where('code', '[0
 // Оплата по ссылке: страница плательщика без входа и уведомления ЮKassa (без CSRF — `hooks/*` в исключениях).
 Route::get('/pay/{code}', [PayController::class, 'show'])->where('code', '[2-9a-z]{12}')->middleware('throttle:60,1');
 Route::post('/pay/{code}', [PayController::class, 'go'])->where('code', '[2-9a-z]{12}')->middleware('throttle:10,1');
+Route::get('/pay/{code}/status', [PayController::class, 'status'])->where('code', '[2-9a-z]{12}')->middleware('throttle:60,1');
+Route::get('/pay/banks/{schema}.png', [PayController::class, 'bankLogo'])->where('schema', 'bank\d{12}')->middleware('throttle:300,1');
 Route::post('/hooks/yookassa', [PayController::class, 'hook'])->middleware('throttle:120,1');
 Route::post('/hooks/sber-qr', [PayController::class, 'sberHook'])->middleware('throttle:120,1');
 // Шлюз Сбера по документации шлёт POST JSON; прежние версии его шлюза слали GET с параметрами — принимаем оба: обработчик

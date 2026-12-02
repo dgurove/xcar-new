@@ -9,6 +9,8 @@ use App\Billing\Acquiring\Actions\StartCheckout;
 use App\Billing\Acquiring\Gateway;
 use App\Billing\Acquiring\Gateways;
 use App\Billing\Acquiring\PayLink;
+use App\Billing\Acquiring\PayLinkState;
+use App\Billing\Acquiring\SbpBanks;
 use App\Billing\Acquiring\YooKassa;
 use App\Notifications\MoneyNotice;
 use App\Park\City;
@@ -74,6 +76,12 @@ class PayController
             $url = $start($link, $data['email'] ?? null, $sbp);
             Cache::forget('acquiring:failures');
 
+            // СБП из скрипта страницы (`pay_controller`, 02.12.2026): без перехода — ссылка попытки и QR в ответ, страница
+            // покажет шторку банков (телефон) или окно с QR (компьютер) и сама спросит, пришла ли оплата.
+            if ($sbp && $request->expectsJson()) {
+                return response()->json(['url' => $url, 'qr' => \App\Support\Qr::svg($url), 'status' => '/pay/'.$code.'/status']);
+            }
+
             return $sbp ? redirect('/pay/'.$code.'?sbp=1') : redirect()->away($url);
         } catch (ValidationException $e) {
             throw $e;
@@ -86,9 +94,33 @@ class PayController
                 Notification::send(User::withRole(Role::Owner)->get(), MoneyNotice::gatewayDown($e->getMessage()));
             }
 
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'Оплата сейчас недоступна, попробуйте через несколько минут'], 503);
+            }
+
             // Признак в адресе, а не во flash: страницу перечитывает ещё и воркер, и flash доставался ему.
             return redirect('/pay/'.$code.'?failed=1');
         }
+    }
+
+    /** Пришла ли оплата по СБП (опрос шторки и окна QR раз в 4 с): попытка сверяется тем же `sbpAttempt` — у Сбера по API, у наклейки — выпиской. */
+    public function status(string $code, SettleAcquiring $settle, Gateways $gateways)
+    {
+        $link = $this->link($code);
+        if ($link->isOpen() && ($sbp = $gateways->sbp($link->invoice))) {
+            $this->sbpAttempt($link, $sbp->name(), $settle);
+        }
+
+        return response()->json(['paid' => $link->state === PayLinkState::Paid, 'open' => $link->isOpen()])->header('Cache-Control', 'no-store');
+    }
+
+    /** Логотип банка для шторки СБП — файлом у нас (`SbpBanks::logo`). */
+    public function bankLogo(string $schema)
+    {
+        $file = SbpBanks::logo($schema);
+        abort_unless($file, 404);
+
+        return response()->file($file, ['Content-Type' => 'image/png', 'Cache-Control' => 'public, max-age=604800']);
     }
 
     /**
