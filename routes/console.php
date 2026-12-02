@@ -54,6 +54,10 @@ Schedule::command('bank:sync')->everyTenMinutes()->between('7:00', '23:00')->wit
 // Ждут оплату по QR-наклейке (`Acquiring\SbpLink`) — выписка за сегодня раз в минуту, в любое время: страница `/pay` ждёт её.
 Schedule::command('bank:sync')->everyMinute()->withoutOverlapping(5)->runInBackground()
     ->when(fn () => \App\Billing\Acquiring\AcquiringPayment::where('provider', 'sbp_link')->where('status', 'pending')->where('created_at', '>', now()->subHour())->exists());
+// На QR смотрят прямо сейчас (`SbpLink::WATCH`, ставит опрос `/pay`) — раз в 5 с: оплата видна на странице за секунды, а не за минуту.
+// Ушли со страницы — через 30 с метка гаснет. Два хода разом не идут: `bank:sync` держит свой замок.
+Schedule::command('bank:sync')->everyFiveSeconds()->withoutOverlapping(1)->runInBackground()
+    ->when(fn () => \Illuminate\Support\Facades\Cache::has(\App\Billing\Acquiring\SbpLink::WATCH));
 Schedule::command('bank:sync --days=1 --digest')->dailyAt('06:10')->withoutOverlapping(60);
 // Перепроверка выписки (17.11.2026): строка пришла раньше, чем завели сделку или машину, — привяжется сама; деньги без счёта
 // закрывают шаг оплаты (`StampDealMoney` → `MoneyIn`). Привязанное руками не трогается.

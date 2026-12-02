@@ -10,11 +10,16 @@ export default class extends Controller {
     static values = { url: String, key: String, match: String, every: Number };
 
     connect() {
-        if (this.everyValue) this.timer = setInterval(() => document.hidden || this.load(), this.everyValue);
+        if (!this.everyValue) return;
+        this.timer = setInterval(() => document.hidden || this.load(), this.everyValue);
+        // Вернулись из приложения банка — сразу, не дожидаясь такта.
+        this.onVisible = () => document.visibilityState === 'visible' && this.load();
+        document.addEventListener('visibilitychange', this.onVisible);
     }
 
     disconnect() {
         clearInterval(this.timer);
+        if (this.onVisible) document.removeEventListener('visibilitychange', this.onVisible);
     }
 
     load(event) {

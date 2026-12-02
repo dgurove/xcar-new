@@ -4,6 +4,7 @@ namespace App\Billing\Acquiring;
 
 use App\Billing\Bank\Transaction;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -17,6 +18,18 @@ use Illuminate\Validation\ValidationException;
  */
 final class SbpLink implements Gateway
 {
+    /**
+     * Метка «на QR смотрят»: пока она есть, выписка забирается раз в 5 с, а не в минуту (`routes/console.php`). Сбер отдаёт
+     * строку сразу после оплаты (замер 02.12.2026: операция 11:07:23, у нас 11:08:08 — всё ожидание было тактом выписки).
+     */
+    public const WATCH = 'sbp_link:watch';
+
+    /** Плательщик ждёт на странице QR: ставит её опрос, гаснет через 30 с после последнего. */
+    public static function watch(): void
+    {
+        Cache::put(self::WATCH, true, 30);
+    }
+
     public function name(): string
     {
         return 'sbp_link';

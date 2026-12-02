@@ -11,6 +11,7 @@ use App\Billing\Acquiring\Gateways;
 use App\Billing\Acquiring\PayLink;
 use App\Billing\Acquiring\PayLinkState;
 use App\Billing\Acquiring\SbpBanks;
+use App\Billing\Acquiring\SbpLink;
 use App\Billing\Acquiring\YooKassa;
 use App\Notifications\MoneyNotice;
 use App\Park\City;
@@ -192,6 +193,9 @@ class PayController
         $attempt = $link->isOpen() ? $link->attempts()->where('provider', $provider)->latest('id')->first() : null;
         if (! $attempt?->isPending()) {
             return null;
+        }
+        if ($provider === 'sbp_link') {
+            SbpLink::watch();
         }
         try {
             $attempt = $settle($attempt);
