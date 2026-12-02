@@ -15,7 +15,7 @@
         </div>
         <div class="list pay-banks" data-pay-target="list">
             @foreach (\App\Billing\Acquiring\SbpBanks::all() as $bank)
-                <button type="button" class="row pay-bank" data-schema="{{ $bank['schema'] }}" data-name="{{ $bank['name'] }}" data-action="pay#pick">
+                <button type="button" class="row pay-bank" data-schema="{{ $bank['schema'] }}" data-name="{{ $bank['name'] }}" @if ($bank['web'] ?? null) data-web="{{ $bank['web'] }}" @endif data-action="pay#pick">
                     <span class="pay-bank-logo" aria-hidden="true">{{ mb_substr($bank['name'], 0, 1) }}<img src="/pay/banks/{{ $bank['schema'] }}.png" alt="" width="36" height="36" loading="lazy"></span>
                     <span class="min-w-0 flex-1 truncate text-left">{{ $bank['name'] }}</span>
                     <x-ui.chevron/>
@@ -34,7 +34,15 @@
                 <h3 data-pay-target="bankName"></h3>
                 <span class="pay-wait-st"><span class="pay-spokes" aria-hidden="true">@for ($i = 0; $i < 8; $i++)<i style="--i: {{ $i }}"></i>@endfor</span>Ждём оплату</span>
             </span>
-            <a href="#" class="pay-open-pill" data-pay-target="open">Открыть</a>
+            <a href="#" class="pay-open-pill" data-pay-target="open" data-action="pay#reopen">Открыть</a>
+        </div>
+        {{-- Приложение не открылось (03.12.2026: банка нет на телефоне или его сборка не знает ссылку; `pay#missed`; владелец выбрал
+             вариант Б) — QR этой оплаты: сохранить и оплатить по QR из галереи в приложении любого банка. Долгое нажатие на картинку —
+             то же «Скачать». «Ждём оплату» над ним не меняется: красное «Не открылось» владелец счёл враждебным. --}}
+        <div class="pay-wait-missed" data-pay-target="missed" data-controller="qr-file" data-qr-file-name-value="QR оплаты по СБП.png" hidden>
+            <span class="pay-wait-q">Приложение не открывается?</span>
+            <img alt="QR-код оплаты по СБП" width="148" height="148" data-pay-target="saveQr" data-qr-file-target="image">
+            <button type="button" class="pay-wait-save" data-action="qr-file#share"><x-ui.icon name="download" class="size-[17px]"/>Скачать QR-код</button>
         </div>
         <button type="button" class="pay-wait-other" data-action="pay#banks"><span>Другой банк</span><x-ui.chevron/></button>
     </div>

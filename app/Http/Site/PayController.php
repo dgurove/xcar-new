@@ -86,7 +86,10 @@ class PayController
             // покажет шторку банков (телефон) или окно с QR (компьютер) и сама спросит, пришла ли оплата. QR — на эту же
             // страницу с `?sbp=pick` (владелец: «чтобы на телефоне открылось наше»): телефон сразу показывает выбор банка.
             if ($sbp && $request->expectsJson()) {
-                return response()->json(['url' => $url, 'qr' => \App\Support\Qr::svg(url('/pay/'.$code.'?sbp=pick'), logo: true), 'status' => '/pay/'.$code.'/status']);
+                // `nspk` — QR самой ссылки оплаты картинкой (03.12.2026): приложение банка не открылось — сохранить и оплатить по QR из
+                // галереи в любом банке (`pay#missed`).
+                return response()->json(['url' => $url, 'qr' => \App\Support\Qr::svg(url('/pay/'.$code.'?sbp=pick'), logo: true),
+                    'nspk' => \App\Support\Qr::pngDataUri($url, 12, 4), 'status' => '/pay/'.$code.'/status']);
             }
 
             return $sbp ? redirect('/pay/'.$code.'?sbp=1') : redirect()->away($url);

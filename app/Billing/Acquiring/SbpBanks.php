@@ -32,21 +32,24 @@ final class SbpBanks
         'bank100000000013' => 'Совкомбанк',
     ];
 
-    /** @return list<array{schema: string, name: string}> частые первыми, остальные по алфавиту */
+    /** Ключ списка — с версией формата: в `v2` у банка ещё `web` (03.12.2026). */
+    private const CACHE = 'sbp:banks:v2';
+
+    /** @return list<array{schema: string, name: string, web: ?string}> частые первыми, остальные по алфавиту */
     public static function all(): array
     {
-        $list = Cache::get('sbp:banks');
-        if ($list === null || Cache::get('sbp:banks:fresh') === null) {
+        $list = Cache::get(self::CACHE);
+        if ($list === null || Cache::get(self::CACHE.':fresh') === null) {
             $fresh = self::fetch();
             if ($fresh) {
-                Cache::forever('sbp:banks', $list = $fresh);
-                Cache::put('sbp:banks:fresh', 1, now()->addDay());
+                Cache::forever(self::CACHE, $list = $fresh);
+                Cache::put(self::CACHE.':fresh', 1, now()->addDay());
             } else {
                 // НСПК не ответил — прежний список, следующая попытка через час.
-                Cache::put('sbp:banks:fresh', 1, now()->addHour());
+                Cache::put(self::CACHE.':fresh', 1, now()->addHour());
             }
         }
-        $list ??= array_map(fn ($s, $n) => ['schema' => $s, 'name' => $n], array_keys(self::TOP), self::TOP);
+        $list ??= array_map(fn ($s, $n) => ['schema' => $s, 'name' => $n, 'web' => null], array_keys(self::TOP), self::TOP);
 
         return $list;
     }
@@ -93,7 +96,13 @@ final class SbpBanks
         return $disk->path($path);
     }
 
-    /** @return list<array{schema: string, name: string}>|null */
+    /**
+     * Веб-ссылка банка (`webClientUrl` при `isWebClientActive`) — как у самого НСПК (`qr.nspk.ru`, 03.12.2026): по ней телефон
+     * открывает приложение банка (universal link), а нет приложения — оплату на сайте банка; схема `bank…://` без приложения
+     * молчит. Есть у Т-Банка, ВТБ, Альфы, Газпромбанка, Яндекса, Райффайзена, Совкомбанка; у Сбера и Озона нет.
+     *
+     * @return list<array{schema: string, name: string, web: ?string}>|null
+     */
     private static function fetch(): ?array
     {
         try {
@@ -109,7 +118,10 @@ final class SbpBanks
             $schema = (string) ($row['schema'] ?? '');
             $name = trim((string) ($row['bankName'] ?? ''));
             if (preg_match('/^bank\d{12}$/', $schema) && $name !== '') {
-                $banks[$schema] = ['schema' => $schema, 'name' => self::TOP[$schema] ?? $name];
+                $active = in_array($row['isWebClientActive'] ?? false, [true, 'true'], true);
+                $web = trim((string) ($row['webClientUrl'] ?? ''));
+                $banks[$schema] = ['schema' => $schema, 'name' => self::TOP[$schema] ?? $name,
+                    'web' => $active && preg_match('#^https://[^\s"\'<>]+$#', $web) ? $web : null];
             }
         }
         if (! $banks) {
