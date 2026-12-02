@@ -127,7 +127,7 @@
                     <button type="button" class="row w-full text-left" data-action="filter#push" data-filter-pane-param="{{ $key }}">
                         @if ($f->icon)<x-ui.icon :name="$f->icon" class="filter-ico size-[18px]"/>@endif
                         <span class="shrink-0">{{ $f->title }}</span>
-                        <span class="filter-value min-w-0 flex-1 truncate text-right" data-filter-label="{{ $key }}">{{ $chip->on ? $chip->label : 'Все' }}</span>
+                        <span class="filter-value min-w-0 flex-1 truncate text-right" data-filter-label="{{ $key }}" @if ($f->any) data-empty="{{ $f->any }}" @endif>{{ $chip->on ? $chip->label : ($f->any ?? 'Все') }}</span>
                         <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-dim"/>
                     </button>
                 @endif
@@ -176,7 +176,7 @@
                     <div class="facet-day"><span class="text-sm text-ink-dim">С</span><x-ui.date :name="'filter-'.$key.'-from'" :value="$chip->from" placeholder="Дата" form="filter-none" data-filter-day="{{ $key }}"/></div>
                     <div class="facet-day"><span class="text-sm text-ink-dim">По</span><x-ui.date :name="'filter-'.$key.'-to'" :value="$chip->to" placeholder="Дата" form="filter-none" data-filter-day="{{ $key }}"/></div>
                 </div>
-                <button type="button" class="facet-all" data-action="filter#clear" data-filter-key-param="{{ $key }}">Любой</button>
+                <button type="button" class="facet-all" data-action="filter#clear" data-filter-key-param="{{ $key }}">{{ $f->any ?? 'Любой' }}</button>
             @else
                 @if ($many && count($chip->options) > 8)
                     <div class="facet-tools">

@@ -4,7 +4,6 @@ namespace App\Http\Park;
 
 use App\Billing\Accrual;
 use App\Billing\Cadence;
-use App\Billing\Ledger;
 use App\Cars\Brand;
 use App\Cars\Car;
 use App\Cars\CarModel;
@@ -204,7 +203,8 @@ class VehicleController
         $data = [
             'vehicles' => $page,
             'sort' => $sort,
-            'debts' => $money && $doc === null ? Ledger::debtsByVehicle($page->pluck('id')->all()) : [],
+            // Долга в строках «Наличия» нет (02.12.2026, владелец: «сумма уже есть, для оплат есть раздел „Оплаты“»).
+            'debts' => [],
             'money' => $money,
             'totals' => $totals,
             'grouped' => $grouped,
@@ -744,10 +744,10 @@ class VehicleController
 
     /**
      * Параметры «Наличия» — одни у списка и у выгрузки. Окном «Фильтр», как в CRM (02.12.2026, владелец: «такие же классные
-     * фильтры, как в CRM: выгрузку по принятым и выданным за 3 месяца пришлось просить у тебя»): когда принята и выдана
-     * (промежуток дат), вендор, город, парковка, тип ТС, марка, модель, дней на парковке; деньги — тем, кто их видит
-     * (`parkMoney`): у выданных — счёт словом (`OutMoney`), у стоящих — «Без ставки». Документу «Счетов и актов» (`$list`) —
-     * чипы рядом, без денег: суммы у него свои.
+     * фильтры, как в CRM: выгрузку по принятым и выданным за 3 месяца пришлось просить у тебя»): от «когда» к «что» — дата приёма
+     * и дата выдачи (промежуток; «приняты, выданы — не очевидно, что это даты»), вендор, город, парковка, тип ТС, марка, модель,
+     * дней на парковке; деньги — тем, кто их видит (`parkMoney`): у выданных — счёт (`OutMoney`), у стоящих — «Без ставки»;
+     * задачи последними. Документу «Счетов и актов» (`$list`) — чипы рядом, без денег: суммы у него свои.
      */
     public function facets(Request $request, ?string $list = null): Facets
     {
@@ -759,9 +759,8 @@ class VehicleController
         $window = $list === null;
 
         $facets = Facets::for($request, $list ?? 'park-vehicles', ...array_values(array_filter([
-            Tasks::facet()->icon('flag'),
-            $window ? Facet::dates('accepted', 'Принята', 'park_vehicles.accepted_at')->icon('req-intake') : null,
-            $window && $preset !== 'stored' ? Facet::dates('released', 'Выдана', 'park_vehicles.released_at')->icon('req-release') : null,
+            $window ? Facet::dates('accepted', 'Дата приёма', 'park_vehicles.accepted_at')->icon('calendar')->any('Любая') : null,
+            $window && $preset !== 'stored' ? Facet::dates('released', 'Дата выдачи', 'park_vehicles.released_at')->icon('calendar')->any('Любая') : null,
             Common::vendor('park_vehicles.vendor_id'),
             $window ? Common::city('park_vehicles.city_id') : null,
             Common::yard('park_vehicles.yard_id')->icon('parking'),
@@ -787,6 +786,8 @@ class VehicleController
             })->icon('ban')->tone('pill-danger')->counted(function () use ($request, &$noRate, &$facets) {
                 return count($noRate ??= $this->noRate($request, $facets->selected('yard')));
             }) : null,
+            // Задачи — рабочая очередь, а не разрез данных: последней строкой окна.
+            Tasks::facet()->icon('flag'),
         ])));
 
         return $list === null ? $facets->saving('park-cars') : $facets;

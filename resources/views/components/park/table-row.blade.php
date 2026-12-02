@@ -5,7 +5,8 @@
      СТС, ПТС, полис, стоимость), коды копируются нажатием. Вендор — логотипом перед названием, пока его столбца (вместе с номером убытка) не видно, — до 640. Нажатие — карточка рядом.
      В «Все» выданная строка тусклая. 
      Выданная (`out`, пилюля «Выданы») — свои столбцы, архив дела: принята, выдана (под датой — сколько стояла), хранение
-     за весь срок и под ним деньги словом (`OutMoney`); ставки, статуса и «что не так» у неё нет. Столбцы —
+     за весь срок; ставки, статуса и «что не так» у неё нет. Долга и слова счёта в строке нет (02.12.2026, владелец: «сумма уже
+     есть, для оплат есть раздел „Оплаты“»): неоплаченное ищут фильтром «Счёт». Столбцы —
      `VehicleController::table` (выданные, деньги приёмщику), ячейки — в его порядке. Документ «Счетов и актов» — столбцы
      выданных, «Сумма» — деньги ТС в документе (`docsum`). --}}
 @props(['vehicle', 'table', 'total' => null, 'debt' => 0])
@@ -24,16 +25,14 @@
     $doc = $table->has('docsum');
     $dateCls = 'inline-flex items-center gap-1.5 nums underline decoration-dotted decoration-ink-dim underline-offset-4';
     $edit = auth()->user()?->parkDates();
-    $money = $out && $table->has('storage') ? \App\Park\OutMoney::of($vehicle) : null;
     // «Нет парковки» — пустой столбец и задача «Указать парковку» в «Статусе».
     $hasAlerts = ! $out && collect(\App\Park\Alerts::of($vehicle))->reject(fn ($a) => $a['label'] === 'Нет типа' || $a['label'] === 'Нет парковки')->isNotEmpty();
     // Телефон (15.11.2026, владелец: «не вижу смысла обрезать, если справа есть место»): правых столбцов нет — ставка и сумма
-    // концом первой строки, дни (у выданной — дата выдачи) и долг — второй, парковка со значком справа — третьей; столбцы
+    // концом первой строки, дни (у выданной — дата выдачи) — второй, парковка со значком справа — третьей; столбцы
     // `days` и `amount` на телефоне скрыты (`phone-off`), на ПК и в подробной — как были.
     $ends = ! $out && ! $doc;
-    // Выданная — так же: хранение концом первой строки, «не отправлено» / «не оплачено» — второй, «выдана …» и парковка — третьей.
+    // Выданная — так же: хранение концом первой строки, «выдана …» и парковка — ниже.
     $outEnds = $out && ! $doc && $table->has('storage');
-    $moneyWord = $debt > 0 ? ['text-urgent', 'не оплачено '.Money::nums($debt)] : ($money && ($money !== 'unbilled' || $amount > 0) ? [\App\Park\OutMoney::TONES[$money], mb_strtolower(\App\Park\OutMoney::LABELS[$money])] : null);
 @endphp
 {{-- `data-todo` — ТС, которой парковку указывают прямо в карточке: указали — карточка к следующей такой. --}}
 <tr data-detail-key="{{ $vehicle->id }}" data-search-row id="vehicle-{{ $vehicle->id }}" @if ($state === VehicleState::Stored && ! $vehicle->yard_id) data-todo @endif @class(['is-dim' => ! $out && $state === VehicleState::Released])>
@@ -46,7 +45,7 @@
             {{-- Номера, потом ошибки данных («нет VIN», «нет тарифа»); тип не указан — знак вопроса вместо иконки, не слово.
                  Статус — своим столбцом; в краткой таблице телефона его нет, там то, что требует действия, — третьей строкой. --}}
             <span class="fit-core"><x-park.ref :vehicle="$vehicle" class="sm:hidden"/>@unless ($doc)<x-ui.plate :value="$vehicle->plate" class="sub-plate"/>@endunless</span>
-            @if ($ends)<span class="line-end sm:hidden">@if ($debt > 0)<span class="text-danger">долг {{ Money::nums($debt) }}</span>@endif{{ "" }}@if ($state === VehicleState::Released && $vehicle->released_at)<span>выдана {{ \App\Support\Ago::html($vehicle->released_at) }}</span>@elseif ($days !== null)<span class="nums">{{ $days }}&nbsp;д</span>@endif</span><span class="line-break sm:hidden"></span>@elseif ($outEnds && $moneyWord)<span class="line-end sm:hidden {{ $moneyWord[0] }}">{{ $moneyWord[1] }}</span><span class="line-break sm:hidden"></span>@endif
+            @if ($ends)<span class="line-end sm:hidden">@if ($state === VehicleState::Released && $vehicle->released_at)<span>выдана {{ \App\Support\Ago::html($vehicle->released_at) }}</span>@elseif ($days !== null)<span class="nums">{{ $days }}&nbsp;д</span>@endif</span><span class="line-break sm:hidden"></span>@endif
             @if ($hasAlerts)<span class="alerts-inline"><x-park.alerts :vehicle="$vehicle" plain :place="false" :skip="['Нет типа']"/></span>@endif
             {{-- Выданная на телефоне: когда и сколько стояла — здесь, а не третьим столбцом (30.10.2026, название сжималось до «Geely…»). --}}
             @if ($doc)
@@ -134,8 +133,6 @@
         @case('storage')
     <td class="{{ $col->classes() }}{{ $outEnds ? ' phone-off' : '' }}">
         @if ($amount > 0)<span class="block">{{ Money::rub($amount) }}</span>@endif
-        @if ($debt > 0)<span class="cell-sub text-urgent">не оплачено {{ Money::nums($debt) }}</span>
-        @elseif ($money && ($money !== 'unbilled' || $amount > 0))<span class="cell-sub {{ \App\Park\OutMoney::TONES[$money] }}">{{ mb_strtolower(\App\Park\OutMoney::LABELS[$money]) }}</span>@endif
     </td>
         @break
         @case('docsum')
@@ -162,8 +159,7 @@
         @case('amount')
     <td class="{{ $col->classes() }}{{ $ends ? ' phone-off' : '' }}">
         @if ($amount > 0)<span class="block">{{ Money::rub($amount) }}</span>@endif
-        @if ($debt > 0)<span class="cell-sub text-danger">долг {{ Money::nums($debt) }}</span>
-        @elseif ($rate)<span class="cell-sub sm:hidden">{{ Money::rub($rate) }}/д{{ $vehicle->storage_rate !== null ? ', своя' : '' }}</span>@endif
+        @if ($rate)<span class="cell-sub sm:hidden">{{ Money::rub($rate) }}/д{{ $vehicle->storage_rate !== null ? ', своя' : '' }}</span>@endif
     </td>
         @break
         @endswitch

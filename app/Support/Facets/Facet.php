@@ -91,6 +91,10 @@ final class Facet
     /** Значок строки в окне «Фильтр» (`App\Support\Icons`, 17.11.2026, владелец: «очень не хватает иконок у строк фильтров»). */
     public ?string $icon = null;
 
+    /** Слово «ничего не выбрано» в окне «Фильтр» (строка и кнопка экрана): по умолчанию «Все» у строки и «Любой» у дат; «Дата
+     * приёма» парковки — «Любая» (02.12.2026, владелец: «не очевидно, что это даты»). */
+    public ?string $any = null;
+
     /** Быстрые варианты промежутка дат: словом, а не датами — «7 дней» завтра значит те же семь дней. */
     public const PERIODS = ['today' => 'Сегодня', 'yesterday' => 'Вчера', '7d' => '7 дней', '30d' => '30 дней', 'month' => 'Этот месяц', 'prev-month' => 'Прошлый месяц'];
 
@@ -290,6 +294,13 @@ final class Facet
     public function icon(string $name): self
     {
         $this->icon = $name;
+
+        return $this;
+    }
+
+    public function any(string $word): self
+    {
+        $this->any = $word;
 
         return $this;
     }

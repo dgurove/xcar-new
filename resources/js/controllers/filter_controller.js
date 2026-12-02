@@ -109,9 +109,10 @@ export default class extends Controller {
         if (all) all.textContent = off.length === 0 ? 'Исключить все' : 'Выбрать все';
     }
 
+    // Ничего не выбрано — «Все» или своё слово строки (`Facet::any` → `data-empty`: «Дата приёма — Любая», 02.12.2026).
     label(key, text) {
         const el = this.formTarget.querySelector(`[data-filter-label="${key}"]`);
-        if (el) el.textContent = text;
+        if (el) el.textContent = text === 'Все' && el.dataset.empty ? el.dataset.empty : text;
     }
 
     all({ params: { key } }) {
