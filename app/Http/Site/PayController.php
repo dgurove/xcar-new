@@ -89,7 +89,7 @@ class PayController
                 // `nspk` — QR самой ссылки оплаты картинкой (03.12.2026): приложение банка не открылось — сохранить и оплатить по QR из
                 // галереи в любом банке (`pay#missed`).
                 return response()->json(['url' => $url, 'qr' => \App\Support\Qr::svg(url('/pay/'.$code.'?sbp=pick'), logo: true),
-                    'nspk' => \App\Support\Qr::pngDataUri($url, 12, 4), 'status' => '/pay/'.$code.'/status']);
+                    'nspk' => \App\Support\Qr::pngDataUri($url, 12, 4), 'nspk_svg' => \App\Support\Qr::svg($url), 'status' => '/pay/'.$code.'/status']);
             }
 
             return $sbp ? redirect('/pay/'.$code.'?sbp=1') : redirect()->away($url);

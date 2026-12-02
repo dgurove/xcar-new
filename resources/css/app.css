@@ -3005,8 +3005,16 @@ html.kb-open { --home-gap: 0px; }
   .pay-qr { display: flex; flex-direction: column; align-items: center; gap: .75rem; margin-top: 1.5rem; }
   /* Телефон или компьютер — по пальцу, а не ширине окна (02.12.2026: узкое окно компьютера получало кнопку и внешнюю страницу
      НСПК с QR): QR — мыши, «Открыть приложение банка» — пальцу. */
-  .pay-qr-code { display: none; width: 14rem; padding: .75rem; border-radius: var(--radius-l); background: #fff; }
-  .pay-qr-code svg { width: 100%; height: auto; display: block; }
+  /* QR везде одним видом (03.12.2026, владелец: «без белой подложки, просто чёрный», «красивые, как в Telegram»; `App\Support\Qr`
+     рисует скруглённым): в светлой теме чёрный код прямо на фоне, в тёмной — тот же чёрный на белой плитке со скруглением, тесно по
+     коду: белый код на тёмном читают не все сканеры (банк, охрана на воротах), владелец выбрал плитку. Обёртке — класс `qr` и
+     ширина; своих белых подложек у мест нет. */
+  .qr { color: #000; }
+  .qr > svg { display: block; width: 100%; height: auto; }
+  /* Поле плитки — длиной: процент считался бы от ширины родителя, а не плитки. */
+  .dark .qr { padding: .75rem; border-radius: var(--radius-l); background: #fff; }
+  .dark .pay-qr-card { padding: 1rem; border-radius: 1.5rem; }
+  .pay-qr-code { display: none; width: 14rem; }
   @media (pointer: fine) { .pay-qr-code { display: block; } .pay-touch { display: none !important; } }
   .pay-waiting { display: inline-flex; align-items: center; gap: .5rem; color: var(--color-ink-muted); }
   .pay-waiting-dot { width: .5rem; height: .5rem; border-radius: 999px; background: var(--color-accent); animation: pay-blink 1.2s ease-in-out infinite; }
@@ -3018,7 +3026,7 @@ html.kb-open { --home-gap: 0px; }
   .pay-sbp--plain .sheet-bar h2 { display: none; }
   .pay-sbp-qr .pay-qr-title { max-width: 20rem; margin-top: 1.25rem; font-size: var(--text-2xl); font-weight: 500; line-height: 1.2; text-wrap: balance; }
   .pay-qr-sum { margin-top: -.625rem; color: var(--color-ink-muted); }
-  .pay-qr-card { position: relative; display: block; width: 16rem; margin-top: .75rem; padding: 1rem; border-radius: 1.5rem; background: #fff; }
+  .pay-qr-card { position: relative; display: block; width: 15rem; margin-top: .75rem; }
   .pay-qr-card svg { display: block; width: 100%; height: auto; }
   .pay-qr-logo { position: absolute; left: 50%; top: 50%; width: 3.25rem; height: 3.25rem; translate: -50% -50%; padding: .25rem; border-radius: .875rem; background: #fff; }
   .pay-qr-logo img { display: block; width: 100%; height: 100%; border-radius: .625rem; }
@@ -3057,13 +3065,12 @@ html.kb-open { --home-gap: 0px; }
   .pay-wait-missed { display: flex; flex-direction: column; align-items: center; margin-top: -.75rem; padding-bottom: 1rem; }
   .pay-wait-missed[hidden] { display: none; }
   .pay-wait-q { color: var(--color-ink-muted); font-size: var(--text-sm); line-height: 1.125rem; }
-  .pay-wait-missed img { display: block; width: 9.25rem; height: 9.25rem; background: #fff; }
-  /* У картинки QR своё белое поле (4 модуля, ~16 px): ссылка подтянута на него, чтобы зазоры вопрос — QR — ссылка были равны.
-     Ссылка 32 px, палец ловит шире (`::after`). Текст обычный, значок 17 px по середине строки, низом чуть ниже линии букв
-     (владелец: «не по низу текста»). */
-  .pay-wait-save { position: relative; display: inline-flex; align-items: center; gap: .4375rem; height: 2rem; margin-top: -.5rem; padding: 0 .5rem; color: var(--color-accent-text); }
+  /* QR — `.qr` без поля: отступы от края видимого (код в светлой теме, плитка в тёмной), а не от белого поля картинки — в тёмной
+     теме оно было видно, и подтянутые на него вопрос и ссылка липли к квадрату (03.12.2026, Android, «лажа с вёрсткой»). */
+  .pay-wait-missed .qr { width: 9.25rem; margin-top: .625rem; }
+  /* Ссылка 32 px, палец ловит шире (`::after`). Текст обычный, значок 17 px по середине строки (владелец: «не по низу текста»). */
+  .pay-wait-save { position: relative; display: inline-flex; align-items: center; gap: .4375rem; height: 2rem; margin-top: .25rem; padding: 0 .5rem; color: var(--color-accent-text); }
   .pay-wait-save::after { content: ''; position: absolute; inset: -.375rem -.5rem; }
-  .pay-wait-save svg { translate: 0 .0625rem; }
   @media (hover: hover) { .pay-wait-save:hover { opacity: .8; } }
   .pay-wait-other { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 3.25rem; border-top: 1px solid var(--color-line); color: var(--color-ink); }
   @media (prefers-reduced-motion: reduce) { .pay-waiting-dot { animation: none; } .pay-form .btn[aria-busy="true"]::after { animation-duration: 2s; } .pay-roll-d, .pay-roll-strip { transition: none; } }
@@ -3096,8 +3103,7 @@ html.kb-open { --home-gap: 0px; }
   .pass-state--urgent { @apply text-urgent; }
   .pass-state--closed { @apply text-closed; }
   .pass-state--danger { @apply text-danger; }
-  .pass-qr { @apply m-4 rounded-(--radius-l) bg-white p-3; }
-  .pass-qr > svg { display: block; width: 100%; height: auto; aspect-ratio: 1; }
+  .pass-qr { @apply m-6; }
   .pass-done { @apply m-4 flex aspect-[4/3] flex-col items-center justify-center gap-3 rounded-(--radius-l) bg-surface-2 text-ink-muted; }
   .pass-done-icon { @apply flex size-16 items-center justify-center rounded-full bg-closed-soft text-ink; }
   /* Страница скана обычной камерой: что делать — лаймовой плашкой с иконкой сверху. */

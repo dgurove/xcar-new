@@ -83,7 +83,7 @@
                 <h2 class="text-lg">Нажмите «Запустить»</h2>
                 <p>Вернитесь сюда, всё подключится само</p>
             </div>
-            @if ($start)<div class="tg-qr hidden sm:block">{!! \App\Support\Qr::svg($bot->startUrl($start)) !!}</div>@endif
+            @if ($start)<div class="tg-qr qr hidden sm:block">{!! \App\Support\Qr::svg($bot->startUrl($start)) !!}</div>@endif
             <div class="flex flex-col gap-1">
                 <button type="button" class="btn btn-quiet w-full" data-action="offers-feed#go" data-offers-feed-channel-param="tg">Открыть Telegram</button>
                 <button type="button" class="btn btn-ghost w-full" data-action="offers-feed#pick">Назад</button>
@@ -97,7 +97,7 @@
                     <h2 class="text-lg">Нажмите «Отправить» в WhatsApp</h2>
                     <p>Текст уже набран. Вернитесь сюда, всё подключится само</p>
                 </div>
-                @unless ($foreign)<div class="tg-qr hidden sm:block">{!! \App\Support\Qr::svg(\App\WhatsApp\LinkCode::url($user)) !!}</div>@endunless
+                @unless ($foreign)<div class="tg-qr qr hidden sm:block">{!! \App\Support\Qr::svg(\App\WhatsApp\LinkCode::url($user)) !!}</div>@endunless
                 <div class="flex flex-col gap-1">
                     <button type="button" class="btn btn-quiet w-full" data-action="offers-feed#go" data-offers-feed-channel-param="wa">Открыть WhatsApp</button>
                     <button type="button" class="btn btn-ghost w-full" data-action="offers-feed#pick">Назад</button>

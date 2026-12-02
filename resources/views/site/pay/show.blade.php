@@ -45,7 +45,7 @@
         <div class="pay-qr" data-controller="reload" data-reload-url-value="/pay/{{ $link->code }}?sbp=1" data-reload-every-value="4000">
             {{-- Сумма копируется нажатием: банк, что не подставил её из ссылки наклейки, просит ввести руками — ровно её, с копейками. --}}
             <x-ui.copy-text class="pay-sum nums" :value="number_format($qr->amount, $qr->amount == floor($qr->amount) ? 0 : 2, ',', '')" done="Сумма в буфере">{{ Money::exact($qr->amount) }}</x-ui.copy-text>
-            <span class="pay-qr-code">{!! \App\Support\Qr::svg($qr->confirmation_url) !!}</span>
+            <span class="pay-qr-code qr">{!! \App\Support\Qr::svg($qr->confirmation_url) !!}</span>
                     </div>
         <x-ui.button :href="$qr->confirmation_url" block class="pay-touch mt-5">Открыть приложение банка</x-ui.button>
         <span class="pay-waiting mt-4 self-center"><span class="pay-waiting-dot" aria-hidden="true"></span>Ждём оплату</span>

@@ -37,7 +37,7 @@
             <div class="flex w-full flex-col gap-1">
                 @if ($name)
                     <button type="button" class="btn btn-telegram w-full" data-lock-target="linkButton" data-action="lock#link" disabled><x-telegram.logo plain/>Подключить Telegram</button>
-                    <div class="tg-qr mt-2 hidden sm:block" data-lock-target="linkQr" hidden></div>
+                    <div class="tg-qr qr mt-2 hidden sm:block" data-lock-target="linkQr" hidden></div>
                 @endif
                 <form method="post" action="/logout" data-turbo="false">@csrf<button type="submit" class="btn btn-ghost btn-s w-full text-ink-dim">Выйти</button></form>
             </div>

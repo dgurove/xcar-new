@@ -69,7 +69,7 @@
                     <p>Вернитесь сюда, всё подключится само</p>
                 </div>
                 {{-- С компьютера Telegram обычно в телефоне: камерой по коду. --}}
-                @if ($start)<div class="tg-qr hidden sm:block">{!! \App\Support\Qr::svg($bot->startUrl($start)) !!}</div>@endif
+                @if ($start)<div class="tg-qr qr hidden sm:block">{!! \App\Support\Qr::svg($bot->startUrl($start)) !!}</div>@endif
                 <div class="flex flex-col gap-1">
                     <button type="button" class="btn btn-quiet w-full" data-action="telegram#go">Открыть Telegram</button>
                     <button type="button" class="btn btn-ghost w-full" data-action="telegram#dismiss">Отмена</button>

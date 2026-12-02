@@ -41,8 +41,8 @@
              то же «Скачать». «Ждём оплату» над ним не меняется: красное «Не открылось» владелец счёл враждебным. --}}
         <div class="pay-wait-missed" data-pay-target="missed" data-controller="qr-file" data-qr-file-name-value="QR оплаты по СБП.png" hidden>
             <span class="pay-wait-q">Приложение не открывается?</span>
-            <img alt="QR-код оплаты по СБП" width="148" height="148" data-pay-target="saveQr" data-qr-file-target="image">
-            <button type="button" class="pay-wait-save" data-action="qr-file#share"><x-ui.icon name="download" class="size-[17px]"/>Скачать QR-код</button>
+            <span class="qr" role="img" aria-label="QR-код оплаты по СБП" data-pay-target="saveQr"></span>
+            <button type="button" class="pay-wait-save" data-action="qr-file#save"><x-ui.icon name="download" class="size-[17px]"/>Скачать QR-код</button>
         </div>
         <button type="button" class="pay-wait-other" data-action="pay#banks"><span>Другой банк</span><x-ui.chevron/></button>
     </div>
@@ -51,7 +51,7 @@
     <div class="pay-sbp-qr" data-pay-target="qr" hidden>
         <h3 class="pay-qr-title">Отсканируйте QR-код на мобильном устройстве</h3>
         <span class="pay-qr-sum nums">{{ \App\Support\Money::exact($amount) }}</span>
-        <span class="pay-qr-card"><span data-pay-target="code"></span><span class="pay-qr-logo" aria-hidden="true"><img src="/pwa/site/icon-192.png" alt="" width="44" height="44"></span></span>
+        <span class="pay-qr-card qr"><span data-pay-target="code"></span><span class="pay-qr-logo" aria-hidden="true"><img src="/pwa/site/icon-192.png" alt="" width="44" height="44"></span></span>
         <span class="pay-qr-wait"><x-ui.spinner/>Ждём оплату</span>
         <button type="button" class="btn btn-quiet btn-block" data-action="sheet#close">Отмена</button>
     </div>

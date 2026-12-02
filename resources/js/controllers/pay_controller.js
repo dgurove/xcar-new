@@ -188,6 +188,7 @@ export default class extends Controller {
         }
         this.url = data.url;
         this.nspk = data.nspk;
+        this.nspkSvg = data.nspk_svg;
         this.statusUrl = data.status;
         if (touch()) {
             this.banks();
@@ -286,10 +287,11 @@ export default class extends Controller {
 
     // Не открылось: «Ждём оплату» остаётся (оплатить ещё можно), ниже — QR этой оплаты и «Скачать QR-код»; высота шторки едет.
     missed() {
-        if (!this.nspk || !this.missedTarget.hidden) return;
+        if (!this.nspk || !this.nspkSvg || !this.missedTarget.hidden) return;
         const dialog = this.dialogTarget;
         const was = dialog.getBoundingClientRect().height;
-        this.saveQrTarget.src = this.nspk;
+        this.saveQrTarget.innerHTML = this.nspkSvg;
+        this.missedTarget.dataset.qrFilePngValue = this.nspk;
         this.missedTarget.hidden = false;
         if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         const now = dialog.getBoundingClientRect().height;

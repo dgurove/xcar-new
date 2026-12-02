@@ -108,7 +108,7 @@
             <div class="list-cap">Пропуск на парковку</div>
             <div class="pass-card">
                 <div class="pass-state pass-state--open"><x-ui.icon name="check-circle" class="size-5"/>Покажите QR на воротах</div>
-                <div class="pass-qr mx-auto max-w-64">{!! \App\Park\PassQr::svg($parkPass) !!}</div>
+                <div class="pass-qr qr mx-auto max-w-64">{!! \App\Park\PassQr::svg($parkPass) !!}</div>
                 <div class="nums pb-4 text-center text-sm tracking-[.2em] text-ink-muted">{{ trim(chunk_split($parkPass->code, 5, ' ')) }}</div>
             </div>
             @if ($parkPass->vehicle?->yard)<div class="list mt-3"><x-pickup.yard :yard="$parkPass->vehicle->yard"/></div>@endif
