@@ -53,6 +53,8 @@ Schedule::command('park:purge-letters --apply')->dailyAt('04:40')->withoutOverla
 Schedule::command('billing:close-month')->monthlyOn(1, '06:00');
 // Оплаты по ссылкам — подстраховка уведомлений ЮKassa; выписка Сбера — днём сегодняшняя, утром вчерашняя целиком и сводка.
 Schedule::command('acquiring:sync')->everyFiveMinutes()->withoutOverlapping(15);
+// Чек не пробит за полчаса после оплаты — владельцу в Telegram, по каждому один раз (03.12.2026, `receipts:watch`).
+Schedule::command('receipts:watch')->everyTenMinutes()->withoutOverlapping(10);
 // Реестр платежей и возвратов по ссылкам за вчера — бухгалтеру (`billing:registry`, 02.12.2026); выписка за вчера к 06:10 уже есть.
 Schedule::command('billing:registry')->dailyAt('07:00')->withoutOverlapping(30);
 Schedule::command('bank:sync')->everyTenMinutes()->between('7:00', '23:00')->withoutOverlapping(30)->runInBackground();

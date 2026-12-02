@@ -13,6 +13,8 @@ use App\Billing\Receipts\Evotor;
 use App\Billing\Receipts\Receipt;
 use App\Billing\Seller;
 use App\Billing\Vat;
+use App\Telegram\Jobs\NotifyOwner;
+use App\Telegram\Messages\ReceiptState;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Throwable;
@@ -25,6 +27,7 @@ use Throwable;
  * Документ заводится строкой до запроса, `external_id` — от оплаты: сбой между кассой и нами повторяет тот же документ,
  * второго чека не будет. Итог кассы дочитывает `check` (`acquiring:sync`). Касса не подключена — чеков нет вовсе.
  * Статус прихода по попытке — в её `receipt_status` словами ЮKassa; не пробился — `OnlinePaymentTrouble`.
+ * Пробит или не пробился — владельцу в Telegram (`ReceiptState`, 03.12.2026), висит — `receipts:watch`.
  */
 final class Fiscalize
 {
@@ -121,7 +124,13 @@ final class Fiscalize
     private function settle(Receipt $receipt, string $status, ?string $error, ?array $payload = null): Receipt
     {
         $was = $receipt->status;
-        $receipt->update(['status' => in_array($status, ['wait', 'done', 'fail'], true) ? $status : 'wait', 'error' => $error, 'payload' => $payload ?? $receipt->payload]);
+        // Ответ кассы ложится рядом с запросом (`request` нужен повтору и почте чека в сообщении владельцу).
+        $receipt->update(['status' => in_array($status, ['wait', 'done', 'fail'], true) ? $status : 'wait', 'error' => $error,
+            'payload' => $payload ? [...($receipt->payload ?? []), ...$payload] : $receipt->payload]);
+        if ($was !== $receipt->status && in_array($receipt->status, ['done', 'fail'], true)) {
+            // Владельцу — лично и всегда; `OnlinePaymentTrouble` ниже — сотрудникам «Денег» (их лента и Telegram).
+            NotifyOwner::dispatch(new ReceiptState($receipt, $receipt->status));
+        }
         if ($receipt->operation === Receipt::SELL && $receipt->attempt_id) {
             $attempt = DB::transaction(function () use ($receipt) {
                 $attempt = AcquiringPayment::whereKey($receipt->attempt_id)->lockForUpdate()->firstOrFail();
@@ -146,13 +155,32 @@ final class Fiscalize
         if ($request = data_get($receipt->payload, 'request')) {
             return $request;
         }
-        $payment = $receipt->payment_id ? Payment::with('invoice.party')->findOrFail($receipt->payment_id) : null;
-        $attempt = $receipt->attempt_id ? AcquiringPayment::with('link')->findOrFail($receipt->attempt_id) : null;
-        $invoice = $payment?->invoice ?? Invoice::withoutGlobalScope('demo')->with('party')->findOrFail($attempt->link->invoice_id);
-        $email = ($payment ? PayLink::where('payment_id', $payment->id)->value('payer_email') : null) ?: $attempt?->link?->receiptEmail()
-            ?: $invoice->party?->email ?: $invoice->manager()?->email ?: config('xcar.company.email');
+        $invoice = self::invoiceOf($receipt);
 
-        return $this->document($receipt, $invoice->receiptTitle(), (string) $email, (string) $invoice->seller->party()->inn, $invoice->vatRate());
+        return $this->document($receipt, $invoice->receiptTitle(), self::email($receipt), (string) $invoice->seller->party()->inn, $invoice->vatRate());
+    }
+
+    /** Куда ушёл (уйдёт) чек: почта плательщика ссылки, иначе контрагента счёта, менеджера, наша. Им же — сообщение владельцу. */
+    public static function email(Receipt $receipt): string
+    {
+        if ($sent = data_get($receipt->payload, 'request.receipt.client.email')) {
+            return (string) $sent;
+        }
+        if (! $receipt->payment_id && ! $receipt->attempt_id) {
+            return (string) config('xcar.company.email');
+        }
+        $attempt = $receipt->attempt_id ? AcquiringPayment::with('link')->find($receipt->attempt_id) : null;
+        $invoice = self::invoiceOf($receipt);
+
+        return (string) (($receipt->payment_id ? PayLink::where('payment_id', $receipt->payment_id)->value('payer_email') : null) ?: $attempt?->link?->receiptEmail()
+            ?: $invoice->party?->email ?: $invoice->manager()?->email ?: config('xcar.company.email'));
+    }
+
+    private static function invoiceOf(Receipt $receipt): Invoice
+    {
+        $payment = $receipt->payment_id ? Payment::with('invoice.party')->findOrFail($receipt->payment_id) : null;
+
+        return $payment?->invoice ?? Invoice::withoutGlobalScope('demo')->with('party')->findOrFail(AcquiringPayment::with('link')->findOrFail($receipt->attempt_id)->link->invoice_id);
     }
 
     private function document(Receipt $receipt, string $title, string $email, string $inn, ?int $vat): array

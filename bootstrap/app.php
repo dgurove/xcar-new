@@ -221,6 +221,7 @@ return Application::configure(basePath: dirname(__DIR__))
         WhatsAppTick::class, WhatsAppTest::class, WhatsAppStatus::class, WhatsAppPoll::class,
         SyncAcquiring::class,
         \App\Billing\Receipts\Console\SellTransaction::class,
+        \App\Billing\Receipts\Console\WatchReceipts::class,
         \App\Billing\Registry\Console\RegistryCommand::class,
         BackfillPayLinks::class,
         SyncBank::class,

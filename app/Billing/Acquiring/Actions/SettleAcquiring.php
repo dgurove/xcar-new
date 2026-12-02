@@ -14,6 +14,8 @@ use App\Billing\Invoice;
 use App\Billing\InvoiceState;
 use App\Billing\PaymentSource;
 use App\Billing\Receipts\Actions\Fiscalize;
+use App\Telegram\Jobs\NotifyOwner;
+use App\Telegram\Messages\ReceiptState;
 use App\Billing\Robot;
 use Illuminate\Support\Facades\DB;
 
@@ -36,7 +38,9 @@ final class SettleAcquiring
         $paid = null;
         $trouble = [];
         $wasPaid = true;
-        $attempt = DB::transaction(function () use ($attempt, $fresh, &$paid, &$trouble, &$wasPaid) {
+        $receipt = null;
+        $own = $this->gateways->for($attempt)->receipts();
+        $attempt = DB::transaction(function () use ($attempt, $fresh, &$paid, &$trouble, &$wasPaid, &$receipt, $own) {
             $attempt = AcquiringPayment::whereKey($attempt->id)->lockForUpdate()->firstOrFail();
             $was = $attempt->only(['status', 'receipt_status']);
             $wasPaid = $was['status'] === 'succeeded';
@@ -49,6 +53,10 @@ final class SettleAcquiring
             }
             if ($was['receipt_status'] !== 'canceled' && $fresh->receipt === 'canceled') {
                 $trouble[] = 'receipt';
+            }
+            // Чек бьёт сам провайдер (ЮKassa) — исход владельцу (`ReceiptState`); чек кассы Эвотор пишет `Fiscalize`.
+            if ($own && $was['receipt_status'] !== $fresh->receipt && in_array($fresh->receipt, ['succeeded', 'canceled'], true)) {
+                $receipt = $fresh->receipt === 'succeeded' ? 'done' : 'fail';
             }
             if ($fresh->status !== 'succeeded' || $attempt->payment_id) {
                 return $attempt;
@@ -89,6 +97,9 @@ final class SettleAcquiring
         }
         foreach ($trouble as $what) {
             OnlinePaymentTrouble::dispatch($attempt, $what);
+        }
+        if ($receipt) {
+            NotifyOwner::dispatch(new ReceiptState($attempt, $receipt));
         }
 
         return $attempt;
