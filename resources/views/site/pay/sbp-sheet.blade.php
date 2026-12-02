@@ -24,18 +24,19 @@
         </div>
         <p class="py-6 text-center text-ink-muted" data-pay-target="none" hidden>Не нашли</p>
     </div>
-    {{-- Ждём оплату (владелец выбрал макет А): банк крупно, вокруг расходится кольцо — оно и есть «ждём». --}}
+    {{-- Ждём оплату (03.12.2026, владелец выбрал «как карточка в App Store»): иконка банка, название, крутилка iOS «Ждём оплату»,
+         справа пилюля «Открыть» (если приложение закрыли), под линией «Другой банк ›». Без суммы, получателя, колец и крупного
+         заголовка — до того был логотип 72 по центру и две большие кнопки («кринж», «не Apple Pay way»). --}}
     <div class="pay-sbp-wait" data-pay-target="wait" hidden>
-        <span class="pay-bank-wait" aria-hidden="true">
-            <span class="pay-bank-ring"></span><span class="pay-bank-ring"></span>
-            <span class="pay-bank-logo pay-bank-logo--big"><span data-pay-target="bankLetter"></span><img alt="" width="72" height="72" data-pay-target="bankLogo"></span>
-        </span>
-        <h3 class="pay-bank-wait-name" data-pay-target="bankName"></h3>
-        <span class="pay-bank-wait-sub">Ждём оплату <span class="nums">{{ \App\Support\Money::exact($amount) }}</span></span>
-        <span class="pay-bank-wait-acts">
-            <a href="#" class="btn btn-accent btn-block" data-pay-target="open">Открыть приложение</a>
-            <button type="button" class="btn btn-quiet btn-block" data-action="pay#banks">Другой банк</button>
-        </span>
+        <div class="pay-wait-app">
+            <span class="pay-bank-logo pay-bank-logo--app" aria-hidden="true"><span data-pay-target="bankLetter"></span><img alt="" width="64" height="64" data-pay-target="bankLogo"></span>
+            <span class="pay-wait-tx">
+                <h3 data-pay-target="bankName"></h3>
+                <span class="pay-wait-st"><span class="pay-spokes" aria-hidden="true">@for ($i = 0; $i < 8; $i++)<i style="--i: {{ $i }}"></i>@endfor</span>Ждём оплату</span>
+            </span>
+            <a href="#" class="pay-open-pill" data-pay-target="open">Открыть</a>
+        </div>
+        <button type="button" class="pay-wait-other" data-action="pay#banks"><span>Другой банк</span><x-ui.chevron/></button>
     </div>
     {{-- Компьютер (владелец выбрал макет «как Apple Pay»): не оплата, а переход на телефон — призыв заголовком, сумма, QR на эту
          же страницу со знаком XCAR в центре, крутилка «Ждём оплату», «Отмена». --}}

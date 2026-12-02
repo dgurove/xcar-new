@@ -223,12 +223,13 @@ export default class extends Controller {
         try { localStorage.setItem(LAST, row.dataset.schema); } catch { /* без памяти */ }
         this.bankNameTarget.textContent = row.dataset.name;
         this.bankLetterTarget.textContent = row.dataset.name.slice(0, 1);
+        // Логотип проявляется, когда загрузился; нет у НСПК (ВТБ) — видна буква.
         this.bankLogoTarget.hidden = false;
-        this.bankLogoTarget.classList.add('is-loaded');
+        this.bankLogoTarget.classList.remove('is-loaded');
+        this.bankLogoTarget.onload = () => this.bankLogoTarget.classList.add('is-loaded');
         this.bankLogoTarget.src = `/pay/banks/${row.dataset.schema}.png`;
         this.openTarget.href = link;
-        this.openTarget.textContent = 'Открыть приложение';
-        this.show('wait');
+                this.show('wait');
         window.location.href = link;
     }
 
@@ -239,8 +240,9 @@ export default class extends Controller {
         const from = Object.keys(panes).find((k) => !panes[k].hidden);
         const was = dialog.open && from && from !== pane ? dialog.getBoundingClientRect().height : null;
         Object.entries(panes).forEach(([k, el]) => { el.hidden = k !== pane; });
-        // QR и «Оплачено» — без заголовка шторки, крестик в углу.
-        dialog.classList.toggle('pay-sbp--plain', pane === 'qr' || pane === 'done');
+        // Кроме списка банков — без заголовка шторки, крестик в углу.
+        dialog.classList.toggle('pay-sbp--plain', pane !== 'banks');
+        dialog.classList.toggle('pay-sbp--float', pane === 'wait');
         if (pane === 'banks' && dialog.open) this.stick();
         if (was === null || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         const now = dialog.getBoundingClientRect().height;

@@ -3033,16 +3033,26 @@ html.kb-open { --home-gap: 0px; }
   .pay-bank-logo { position: relative; display: grid; width: 2.25rem; height: 2.25rem; flex-shrink: 0; place-items: center; overflow: hidden; border-radius: .625rem; background: var(--color-surface-3); color: var(--color-ink-muted); font-weight: 500; }
   .pay-bank-logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; opacity: 0; transition: opacity .2s; }
   .pay-bank-logo img.is-loaded { opacity: 1; }
-  /* Ждём оплату (макет А): логотип 72, вокруг два кольца расходятся по очереди. */
-  .pay-bank-wait { position: relative; display: grid; margin: 1.5rem 0 .75rem; }
-  .pay-bank-logo--big { width: 4.5rem; height: 4.5rem; border-radius: 1.25rem; font-size: 1.75rem; }
-  .pay-bank-ring { position: absolute; inset: 0; border: 2px solid var(--color-accent); border-radius: 1.25rem; opacity: 0; animation: pay-pulse 2s ease-out infinite; }
-  .pay-bank-ring + .pay-bank-ring { animation-delay: 1s; }
-  @keyframes pay-pulse { 0% { opacity: .8; transform: scale(1); } 100% { opacity: 0; transform: scale(1.6); } }
-  .pay-bank-wait-name { font-size: var(--text-lg); font-weight: 500; }
-  .pay-bank-wait-sub { margin-top: -.75rem; color: var(--color-ink-muted); }
-  .pay-bank-wait-acts { display: flex; flex-direction: column; gap: .5rem; width: 100%; margin-top: .75rem; }
-  @media (prefers-reduced-motion: reduce) { .pay-waiting-dot { animation: none; } .pay-bank-ring { display: none; } .pay-spin, .pay-form .btn[aria-busy="true"]::after { animation-duration: 2s; } .pay-roll-d, .pay-roll-strip { transition: none; } }
+  /* Ждём оплату (03.12.2026, «как карточка в App Store»): иконка 64 со скруглением iOS, название, крутилка, пилюля «Открыть»;
+     под линией «Другой банк ›». Крестик шторки в углу (`pay-sbp--plain`), строка начинается под ним. */
+  /* Крестик поверх, а не своей строкой: `.sheet:modal > .sheet-bar` липкий и сильнее простого класса. */
+  .sheet.pay-sbp--float:modal > .sheet-bar { position: absolute; top: 1.25rem; right: 1.25rem; margin: 0; padding: 0; background: none; }
+  .pay-sbp-wait { align-items: stretch; gap: 0; padding: 1.75rem 0 0; text-align: left; }
+  .pay-wait-app { display: flex; align-items: center; gap: 1rem; padding-bottom: 1.25rem; }
+  .pay-bank-logo--app { width: 4rem; height: 4rem; border-radius: 22.5%; font-size: 1.5rem; }
+  /* Белая иконка на белой шторке иначе без края — еле заметная граница, как у иконок в iOS. */
+  .pay-bank-logo--app::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .08); pointer-events: none; }
+  .pay-wait-tx { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: .375rem; }
+  .pay-wait-tx h3 { overflow: hidden; font-size: var(--text-lg); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+  .pay-wait-st { display: inline-flex; align-items: center; gap: .5rem; color: var(--color-ink-muted); font-size: var(--text-sm); }
+  /* Крутилка iOS: восемь лучей, ярче по кругу. */
+  .pay-spokes { position: relative; flex-shrink: 0; width: .875rem; height: .875rem; animation: pay-spokes .8s steps(8) infinite; }
+  .pay-spokes i { position: absolute; top: 0; left: calc(50% - .04rem); width: .08rem; height: .25rem; border-radius: 9px; background: currentColor; transform-origin: 50% .4375rem; rotate: calc(var(--i) * 45deg); opacity: calc(1 - var(--i) * .1); }
+  @keyframes pay-spokes { to { rotate: 360deg; } }
+  .pay-open-pill { display: inline-flex; flex-shrink: 0; align-items: center; height: 2.25rem; padding: 0 1.125rem; border-radius: 999px; background: var(--color-accent); color: #fff; font-weight: 600; }
+  @media (hover: hover) { .pay-open-pill:hover { background: var(--color-accent-hover); } }
+  .pay-wait-other { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 3.25rem; border-top: 1px solid var(--color-line); color: var(--color-ink); }
+  @media (prefers-reduced-motion: reduce) { .pay-spokes { animation-duration: 2s; } .pay-waiting-dot { animation: none; } .pay-spin, .pay-form .btn[aria-busy="true"]::after { animation-duration: 2s; } .pay-roll-d, .pay-roll-strip { transition: none; } }
   .pay-state { display: flex; flex-direction: column; align-items: center; padding: 1.75rem 0 1.75rem; text-align: center; }
   .pay-sum--state { margin-top: 1.25rem; font-size: 2.5rem; }
   .pay-what--state { padding: .625rem .875rem; }
@@ -4295,6 +4305,14 @@ html.kb-open { --home-gap: 0px; }
   .sheet-close { @apply flex size-9 shrink-0 items-center justify-center rounded-full text-ink-dim hover:bg-surface-3 hover:text-ink; }
   /* Пальцу — 44 px (у окна писем «‹» единственный способ закрыть, под часами). */
   @media (pointer: coarse) { .sheet-close { width: 2.75rem; height: 2.75rem; } }
+  /* Телефон: шторку снизу смахивают за ручку и закрывают нажатием по затемнению — крестик дублирует ручку и съедает строку
+     (03.12.2026, владелец: «крестик вообще не нужен, redundant»). Окна на компьютере и шторки во весь экран (`sheet-tall`,
+     там «‹») — как были; строка, где кроме крестика ничего нет (`sheet-bar--bare`), уходит целиком. */
+  @media (max-width: 639.98px) and (pointer: coarse) {
+    .sheet:modal:not(.sheet-tall) .sheet-close[data-action="sheet#close"] { display: none; }
+    .sheet:modal:not(.sheet-tall) > .sheet-bar--bare { display: none; }
+    .sheet.pay-sbp--float:modal .pay-sbp-wait { padding-top: .25rem; }
+  }
   /* Клавиатура на телефоне (07.10.2026): лист целиком в видимой части над ней (--vv-h из keyboard.js). Раньше высота
      считалась от всего экрана минус клавиатура, а iOS ещё и сдвигал экран к полю — верх листа (сумма) уходил за край. */
   @media (max-width: 639.98px) {
