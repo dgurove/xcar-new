@@ -112,7 +112,8 @@ deal@, администраторы выбирают и там и там»): а�
   пишут. Событие → Mercure → Turbo Stream, никаких `poll` (одно исключение — экран QR на `/pay?sbp=1`: оплату по СБП узнаёт банк, события
   у нас нет, страница сама перечитывается раз в 4 с — `reload_controller` every; у шлюза Сбера `SberEcom` событие — его уведомление
   `/hooks/sber-ecom`, но страница плательщика без входа живых обновлений не получает — тот же опрос; у наклейки опрос ставит метку `SbpLink::WATCH`, и пока на QR смотрят, выписка забирается раз в 5 с, а не в минуту). POST всегда
-  отвечает редиректом. Код по областям `app/{Offers,Mail,Park,Purchases,Users,
+  отвечает редиректом. `throttle:N,M` у нас — свой счётчик у каждого маршрута (`Http\Middleware\Throttle`, 03.12.2026: у Laravel
+  счётчик один на человека, и логотипы банков шторки СБП съедали лимит «Оплатить» — «Слишком много попыток»). Код по областям `app/{Offers,Mail,Park,Purchases,Users,
   Cars,Media,Live,Chats,Telegram,Workflow,Notifications,Push,Storage}`, HTTP по
   поверхностям `app/Http/{Site,Cabinet,Admin,Park,Auth}`, маршруты
   `routes/{web,crm,park,auth}.php`.

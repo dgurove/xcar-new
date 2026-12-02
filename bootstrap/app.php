@@ -36,6 +36,7 @@ use App\Http\Middleware\ResolveSurface;
 use App\Http\Middleware\ScalarSearch;
 use App\Http\Middleware\ServerTiming;
 use App\Http\Middleware\SiteWall;
+use App\Http\Middleware\Throttle;
 use App\Http\Middleware\TouchSeen;
 use App\Http\Middleware\TrackNoticeOpen;
 use App\Http\Middleware\UseLinkedAccount;
@@ -237,7 +238,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->redirectGuestsTo('/login');
         $middleware->redirectUsersTo(fn () => Surface::current()->home());
-        $middleware->alias(['ability' => EnsureAbility::class, 'section' => EnsureSection::class, 'park.manage' => EnsureParkManager::class, 'offer.edit' => EnsureOfferEditable::class, 'own' => EnsureOwn::class, 'wall' => SiteWall::class]);
+        $middleware->alias(['ability' => EnsureAbility::class, 'section' => EnsureSection::class, 'park.manage' => EnsureParkManager::class, 'offer.edit' => EnsureOfferEditable::class, 'own' => EnsureOwn::class, 'wall' => SiteWall::class, 'throttle' => Throttle::class]);
         $middleware->prepend([ServerTiming::class, RedirectLegacyPaths::class, MarkPrefetch::class, ScalarSearch::class]);
         // Поверхность и технические работы решаются до `auth`: гость на закрытой стоянке видит страницу, а не вход.
         $middleware->prependToPriorityList(AuthenticatesRequests::class, ResolveSurface::class);
