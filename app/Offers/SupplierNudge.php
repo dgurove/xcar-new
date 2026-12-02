@@ -9,6 +9,7 @@ use App\Mail\Thread;
 use App\Support\Settings;
 use App\Vendors\DealFormat;
 use App\Workflow\Position;
+use App\Workflow\SupplierWait;
 use App\Workflow\Track;
 use App\Workflow\WaitsFor;
 use Illuminate\Support\Carbon;
@@ -22,7 +23,10 @@ use Illuminate\Support\Collection;
  * Шаг ждёт поставщика, наше письмо шага ушло, а ответа нет (`Position::letterStatus` `sent`):
  * - «Письмо о покупке» — `purchase`, «Дублирую» и текст нашего письма шага;
  * - «Письмо с реквизитами» — `invoice`, «Просьба отправить счёт»;
- * - «Подтверждение оплаты» — `payment`, «Просьба подтвердить оплату».
+ * - «Подтверждение оплаты» — `payment`, «Просьба подтвердить оплату»;
+ * - «Письмо с реквизитами», а поставщик присылает не счёт, а договор (ИНСАЙТ, 02.12.2026, владелец: «мы счёт не формируем, оплата
+ *   по реквизитам в ДКП» — а мы им «Просьба отправить счёт» каждый день) — `contract`, «Просьба прислать договор». Что ждём —
+ *   по выходам шага (`Workflow\SupplierWait`), как в строке «Ждём от поставщика …».
  * Правила — «Настройки → Напоминания поставщикам» (`app_settings` `supplier_nudges`, `rule`): когда первое, как часто, сколько раз,
  * сколько писем в день одному поставщику, кому нет. Пишет `Actions\NudgeSupplier`, журнал — `supplier_nudges`
  * (`SupplierNudgeLog`), само — `offers:nudge-suppliers` по рабочим дням в 12:00.
@@ -33,10 +37,10 @@ final class SupplierNudge
     public const STAGES = ['Письмо о покупке' => 'purchase', 'Письмо с реквизитами' => 'invoice', 'Подтверждение оплаты' => 'payment'];
 
     /** Что просим — в «Историю» и переспрос кнопки. */
-    public const ASKS = ['purchase' => 'Дублирую', 'invoice' => 'Просьба отправить счёт', 'payment' => 'Просьба подтвердить оплату'];
+    public const ASKS = ['purchase' => 'Дублирую', 'invoice' => 'Просьба отправить счёт', 'payment' => 'Просьба подтвердить оплату', 'contract' => 'Просьба прислать договор'];
 
     /** Название правила в настройках. */
-    public const TITLES = ['purchase' => 'Письмо о покупке', 'invoice' => 'Ждём счёт', 'payment' => 'Подтверждение оплаты'];
+    public const TITLES = ['purchase' => 'Письмо о покупке', 'invoice' => 'Ждём счёт', 'payment' => 'Подтверждение оплаты', 'contract' => 'Ждём договор'];
 
     /**
      * Правила по умолчанию: `on` — напоминать само, `first` — через сколько дней молчания после письма шага, `repeat` — через сколько
@@ -47,6 +51,7 @@ final class SupplierNudge
         'purchase' => ['on' => true, 'first' => 30, 'repeat' => 30, 'max' => 3, 'cap' => 10, 'except' => []],
         'invoice' => ['on' => true, 'first' => 1, 'repeat' => 1, 'max' => 0, 'cap' => 0, 'except' => []],
         'payment' => ['on' => true, 'first' => 1, 'repeat' => 1, 'max' => 0, 'cap' => 0, 'except' => []],
+        'contract' => ['on' => true, 'first' => 1, 'repeat' => 1, 'max' => 0, 'cap' => 0, 'except' => []],
     ];
 
     public const SETTING = 'supplier_nudges';
@@ -69,7 +74,11 @@ final class SupplierNudge
             return null;
         }
         // Оптом (Каркаде) поставщик отвечает списком — по одной машине не напоминаем.
-        return $position->offer?->vendor?->deal_format === DealFormat::Wholesale ? null : $kind;
+        if ($position->offer?->vendor?->deal_format === DealFormat::Wholesale) {
+            return null;
+        }
+
+        return $kind === 'invoice' && SupplierWait::what($position->stage) === 'договор' ? 'contract' : $kind;
     }
 
     /** Когда ушло наше письмо шага. */
@@ -145,6 +154,7 @@ final class SupplierNudge
         return match ($kind) {
             'payment' => Template::askPaymentConfirm(),
             'invoice' => Template::askInvoice(),
+            'contract' => Template::askContract(),
             default => null,
         };
     }

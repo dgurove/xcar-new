@@ -96,6 +96,9 @@ final class DealTabs
     /** Группы «Ждём поставщика» по шагу: чего ждём. */
     public const WAIT_STAGES = ['Письмо с реквизитами' => 'Ждём счёт', 'Подтверждение оплаты' => 'Ждём подтверждение оплаты'];
 
+    /** Шаг реквизитов, где поставщик присылает договор, а не счёт (ИНСАЙТ, 02.12.2026, `SupplierWait`). */
+    private const WAIT_CONTRACT = 'Ждём договор';
+
     /** Заголовок группы дела, когда дело — само название этапа (`Position::todo` по умолчанию): действием, а не этапом. */
     public const TODO_TITLES = [
         // Менеджер сам попросил доп. запрос (27.11.2026, `Offers\ExtraWant`): группа — кто просит, дело в строке — что сделать.
@@ -110,6 +113,7 @@ final class DealTabs
     /** Блок шага продажи → вкладка; блок не из таблицы — согласование. Заявка Каркаде — то же письмо, что ещё не ушло. */
     public const BLOCKS = [
         'Реквизиты для счёта' => 'invoice',
+        'Реквизиты для договора' => 'invoice',
         'Собираем заявку поставщику' => 'letter',
         'Оплата' => 'paying',
         'Расчёт с поставщиком' => 'payout',
@@ -418,6 +422,10 @@ final class DealTabs
     /** Заголовок группы ожидания по ключу `waits`. */
     public static function waitTitle(string $key): string
     {
+        if ($key === 'supplier:contract') {
+            return self::WAIT_CONTRACT;
+        }
+
         return str_contains($key, ':') ? self::WAIT_STAGES[explode(':', $key, 2)[1]] : self::WAITS[$key];
     }
 
@@ -447,7 +455,11 @@ final class DealTabs
             ($block ?? null) === 'docs' && $position?->waitsFor() !== WaitsFor::Supplier => 'docs',
             $position?->waitsFor() === WaitsFor::Manager => 'manager',
             // Чего ждём от поставщика на шагах оплаты — своей группой («Ждём счёт», «Ждём подтверждение оплаты»).
-            $position?->waitsFor() === WaitsFor::Supplier => isset(self::WAIT_STAGES[$position->stage?->name]) ? 'supplier:'.$position->stage->name : 'supplier',
+            $position?->waitsFor() === WaitsFor::Supplier => match (true) {
+                ! isset(self::WAIT_STAGES[$position->stage?->name]) => 'supplier',
+                \App\Workflow\SupplierWait::what($position->stage) === 'договор' => 'supplier:contract',
+                default => 'supplier:'.$position->stage->name,
+            },
             default => 'other',
         };
     }
