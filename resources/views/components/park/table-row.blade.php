@@ -27,8 +27,9 @@
     $edit = auth()->user()?->parkDates();
     // «Нет парковки» — пустой столбец и задача «Указать парковку» в «Статусе».
     $hasAlerts = ! $out && collect(\App\Park\Alerts::of($vehicle))->reject(fn ($a) => $a['label'] === 'Нет типа' || $a['label'] === 'Нет парковки')->isNotEmpty();
-    // Телефон (15.11.2026, владелец: «не вижу смысла обрезать, если справа есть место»): правых столбцов нет — ставка и сумма
-    // концом первой строки, дни (у выданной — дата выдачи) — второй, парковка со значком справа — третьей; столбцы
+    // Телефон (15.11.2026, владелец: «не вижу смысла обрезать, если справа есть место»): правых столбцов нет — сумма концом первой
+    // строки, дни и парковка — второй («286д ⊙ 1 мая», 02.12.2026, владелец: «ставку не писать, в две строки, а не три»; у
+    // выданной в «Все» — дата выдачи, парковка третьей), парковка со значком справа — третьей; столбцы
     // `days` и `amount` на телефоне скрыты (`phone-off`), на ПК и в подробной — как были.
     $ends = ! $out && ! $doc;
     // Выданная — так же: хранение концом первой строки, «выдана …» и парковка — ниже.
@@ -40,12 +41,12 @@
         @switch($key)
         @case('title')
     <td class="{{ $col->classes() }}">
-        <x-ui.row-link :key="$vehicle->id"><span class="cell-title"><span class="cat-icon {{ $vehicle->category ? 'cat-'.$vehicle->category->value : 'cat-unknown' }}" title="{{ $vehicle->category?->label() ?? 'Тип не указан' }}"><x-ui.icon :name="$vehicle->category?->icon() ?? 'cat-unknown'" class="size-full"/></span><span class="cell-name">{{ $vehicle->titleWithYear() }}</span><x-car.keys :count="$vehicle->keys_count"/>@unless ($doc)<x-ui.plate :value="$vehicle->plate" class="title-plate"/>@endunless<x-ui.links :vehicle="$vehicle"/>{{ "" }}@if ($ends)<span class="line-end sm:hidden">@if ($rate)<span class="text-sm text-ink-muted">{{ Money::rub($rate) }}/д{{ $vehicle->storage_rate !== null ? ', своя' : '' }}</span>@elseif ($state === VehicleState::Stored)<span class="text-sm text-urgent">нет ставки</span>@endif{{ "" }}@if ($amount > 0)<span>{{ Money::rub($amount) }}</span>@endif</span>@elseif ($outEnds && $amount > 0)<span class="line-end sm:hidden"><span>{{ Money::rub($amount) }}</span></span>@endif</span></x-ui.row-link>
+        <x-ui.row-link :key="$vehicle->id"><span class="cell-title"><span class="cat-icon {{ $vehicle->category ? 'cat-'.$vehicle->category->value : 'cat-unknown' }}" title="{{ $vehicle->category?->label() ?? 'Тип не указан' }}"><x-ui.icon :name="$vehicle->category?->icon() ?? 'cat-unknown'" class="size-full"/></span><span class="cell-name">{{ $vehicle->titleWithYear() }}</span><x-car.keys :count="$vehicle->keys_count"/>@unless ($doc)<x-ui.plate :value="$vehicle->plate" class="title-plate"/>@endunless<x-ui.links :vehicle="$vehicle"/>{{ "" }}@if ($ends)<span class="line-end sm:hidden">@if (! $rate && $state === VehicleState::Stored)<span class="text-sm text-urgent">нет ставки</span>@endif{{ "" }}@if ($amount > 0)<span>{{ Money::rub($amount) }}</span>@endif</span>@elseif ($outEnds && $amount > 0)<span class="line-end sm:hidden"><span>{{ Money::rub($amount) }}</span></span>@endif</span></x-ui.row-link>
         <span @class(['cell-sub', 'cell-sub--wrap' => $ends || $outEnds]) data-controller="fitline">
             {{-- Номера, потом ошибки данных («нет VIN», «нет тарифа»); тип не указан — знак вопроса вместо иконки, не слово.
                  Статус — своим столбцом; в краткой таблице телефона его нет, там то, что требует действия, — третьей строкой. --}}
             <span class="fit-core"><x-park.ref :vehicle="$vehicle" class="sm:hidden"/>@unless ($doc)<x-ui.plate :value="$vehicle->plate" class="sub-plate"/>@endunless</span>
-            @if ($ends)<span class="line-end sm:hidden">@if ($state === VehicleState::Released && $vehicle->released_at)<span>выдана {{ \App\Support\Ago::html($vehicle->released_at) }}</span>@elseif ($days !== null)<span class="nums">{{ $days }}&nbsp;д</span>@endif</span><span class="line-break sm:hidden"></span>@endif
+            @if ($ends)<span class="line-end sm:hidden">@if ($state === VehicleState::Released && $vehicle->released_at)<span>выдана {{ \App\Support\Ago::html($vehicle->released_at) }}</span>@elseif ($days !== null)<span class="nums">{{ $days }}д</span>@if ($vehicle->yard)<x-ui.place class="text-ink-muted">{{ $vehicle->yard->name }}</x-ui.place>@endif{{ "" }}@endif</span><span class="line-break sm:hidden"></span>@endif
             @if ($hasAlerts)<span class="alerts-inline"><x-park.alerts :vehicle="$vehicle" plain :place="false" :skip="['Нет типа']"/></span>@endif
             {{-- Выданная на телефоне: когда и сколько стояла — здесь, а не третьим столбцом (30.10.2026, название сжималось до «Geely…»). --}}
             @if ($doc)
@@ -70,11 +71,11 @@
             </span>
         @endif
         {{-- Краткая таблица телефона: задача с точкой, как в столбце «Статус», и значок «что не так» — третьей строкой. --}}
-        @if (! $out && ($status['act'] || $hasAlerts || ($ends && $vehicle->yard)))
+        @if (! $out && ($status['act'] || $hasAlerts || ($ends && $vehicle->yard && $state === VehicleState::Released)))
             <span class="cell-extra">
                 @if ($status['act'])<span @class(['status-cell', 'is-act', 'is-late' => $status['late']])>{{ $status['label'] }}</span>@endif
                 @if ($hasAlerts)<x-park.alerts :vehicle="$vehicle" plain :place="false" :skip="['Нет типа']" at="phone"/>@endif
-                @if ($ends && $vehicle->yard)<span class="line-end"><x-ui.place class="place--end text-ink-muted">{{ $vehicle->yard->name }}</x-ui.place></span>@endif
+                @if ($ends && $vehicle->yard && $state === VehicleState::Released)<span class="line-end"><x-ui.place class="place--end text-ink-muted">{{ $vehicle->yard->name }}</x-ui.place></span>@endif
             </span>
         @endif
     </td>

@@ -1837,6 +1837,15 @@ html.kb-open { --home-gap: 0px; }
      кнопками, а не между ними: иначе «Фильтр» и «Скачать» падали на строку ниже (02.12.2026). */
   .toolbar > .toolbar-row--toggles { order: 10; flex-basis: 100%; }
   .toolbar:has(> .toolbar-row--toggles) { flex-wrap: wrap; row-gap: .75rem; }
+  /* Ростом и видом — как пилюли рядом (02.12.2026, владелец: «огромный розовый уродец»): белая, красное — только число. На ПК —
+     в том же ряду после пилюль, действия справа. */
+  .toolbar > .toolbar-row--toggles .pill { min-height: 1.875rem; }
+  .pill-count-danger .nums { color: var(--color-danger); opacity: 1; }
+  @media (min-width: 768px) {
+    .toolbar:has(> .toolbar-row--toggles) { flex-wrap: nowrap; }
+    .toolbar > .toolbar-row--toggles { order: 0; flex: 0 1 auto; }
+    .toolbar:has(> .toolbar-row--toggles) > .toolbar-actions { order: 1; }
+  }
   .toolbar-toggles { min-width: 0; }
   .toolbar-toggles .toolbar-row > div { flex-wrap: nowrap; }
   /* ПК — те же ряды (17.11.2026, владелец выбрал «ряды, как на телефоне»: одной строкой вид и «Фильтр» падали одни на вторую);

@@ -784,7 +784,7 @@ class VehicleController
             // Красной пилюлей в ряду (`quick`), а не только в окне: это дело, а не разрез — за окном его не замечали (02.12.2026).
             $money && $preset !== 'out' ? Facet::toggle('gap', 'Без ставки', function ($v) use ($request, &$noRate, &$facets) {
                 $v->whereIn('park_vehicles.id', $noRate ??= $this->noRate($request, $facets->selected('yard')));
-            })->icon('ban')->tone('pill-danger')->quick()->counted(function () use ($request, &$noRate, &$facets) {
+            })->icon('ban')->tone('pill-count-danger')->quick()->counted(function () use ($request, &$noRate, &$facets) {
                 return count($noRate ??= $this->noRate($request, $facets->selected('yard')));
             }) : null,
             // Задачи — рабочая очередь, а не разрез данных: последней строкой окна.
