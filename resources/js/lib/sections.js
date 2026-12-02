@@ -66,10 +66,22 @@ function ownerOf(url) {
 // адрес и чужой снимок, и он открывал другой раздел до перезапуска приложения. Чужое не пишется и не читается.
 const belongs = (url, tab) => { const owner = ownerOf(url); return owner === undefined || owner === pathOf(tab); };
 
+// Что в месте раздела не помнится — экран открывается своей вкладкой по умолчанию (02.12.2026, владелец про «Наличие» парковки:
+// «выставил „Все“ — при перезаходе опять „Все“, не надо это запоминать, по умолчанию „На парковке“»). Путь → параметры адреса.
+const FRESH = { '/cars': ['preset'] };
+
+// Адрес места без незапоминаемых параметров; убрали что-то — и прокрутку: она была от другой вкладки.
+function placeOf(url, y) {
+    const u = new URL(url, location.origin);
+    const drop = (FRESH[u.pathname] ?? []).filter((k) => u.searchParams.has(k));
+    drop.forEach((k) => u.searchParams.delete(k));
+    return { url: u.href, y: drop.length ? 0 : y };
+}
+
 /** Запомнить место раздела, что сейчас на экране. */
 export function remember() {
     if (!here?.tab || !belongs(here.url, here.tab)) return;
-    const place = { url: here.url, y: Math.round(knownY()), at: Date.now() };
+    const place = { ...placeOf(here.url, Math.round(knownY())), at: Date.now() };
     write(sessionStorage, here.tab, place);
     write(localStorage, here.tab, place);
 }

@@ -46,7 +46,7 @@
             {{-- Номера, потом ошибки данных («нет VIN», «нет тарифа»); тип не указан — знак вопроса вместо иконки, не слово.
                  Статус — своим столбцом; в краткой таблице телефона его нет, там то, что требует действия, — третьей строкой. --}}
             <span class="fit-core"><x-park.ref :vehicle="$vehicle" class="sm:hidden"/>@unless ($doc)<x-ui.plate :value="$vehicle->plate" class="sub-plate"/>@endunless</span>
-            @if ($ends)<span class="line-end sm:hidden">@if ($state === VehicleState::Released && $vehicle->released_at)<span>выдана {{ \App\Support\Ago::html($vehicle->released_at) }}</span>@elseif ($days !== null)<span class="nums">{{ $days }}д@if ($vehicle->yard) на@endif</span>@if ($vehicle->yard)<x-ui.place class="place--end text-ink-muted">{{ $vehicle->yard->name }}</x-ui.place>@endif{{ "" }}@endif</span><span class="line-break sm:hidden"></span>@endif
+            @if ($ends)<span class="line-end sm:hidden">@if ($state === VehicleState::Released && $vehicle->released_at)<span>выдана {{ \App\Support\Ago::html($vehicle->released_at) }}</span>@elseif ($days !== null)<span class="nums">{{ $days }}д{{ $vehicle->yard ? ' на' : ' без парковки' }}</span>@if ($vehicle->yard)<x-ui.place class="place--end text-ink-muted">{{ $vehicle->yard->name }}</x-ui.place>@endif{{ "" }}@endif</span><span class="line-break sm:hidden"></span>@endif
             @if ($hasAlerts)<span class="alerts-inline"><x-park.alerts :vehicle="$vehicle" plain :place="false" :skip="['Нет типа']"/></span>@endif
             {{-- Выданная на телефоне: когда и сколько стояла — здесь, а не третьим столбцом (30.10.2026, название сжималось до «Geely…»). --}}
             @if ($doc)
@@ -81,7 +81,8 @@
     </td>
         @break
         @case('yard')
-    <td class="{{ $col->classes() }}">@if ($vehicle->yard)<x-ui.place>{{ $vehicle->yard->name }}@if ($vehicle->spot)<span class="text-ink-muted">, {{ $vehicle->spot }}</span>@endif</x-ui.place>@endif</td>
+    {{-- Парковки нет — словами, а не пустой ячейкой (02.12.2026, владелец: «не хватает „без парковки“»). --}}
+    <td class="{{ $col->classes() }}">@if ($vehicle->yard)<x-ui.place>{{ $vehicle->yard->name }}@if ($vehicle->spot)<span class="text-ink-muted">, {{ $vehicle->spot }}</span>@endif</x-ui.place>@else<span class="text-ink-muted">без парковки</span>@endif</td>
         @break
         @case('color')
     <td class="{{ $col->classes() }}">{{ $vehicle->color }}</td>
