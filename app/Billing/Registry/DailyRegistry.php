@@ -142,7 +142,7 @@ final class DailyRegistry
             'time' => $time, 'at' => \PhpOffice\PhpSpreadsheet\Shared\Date::PHPToExcel($time->copy()), 'method' => self::method($a),
             'amount' => $a->amount, 'surcharge' => $a->surcharge ?: null, 'applied' => $a->applied ?: null, 'fee' => $fee, 'net' => $net,
             'invoice' => $invoice ? ($invoice->isDocument() ? $invoice->label().' от '.$invoice->issued_at->format('d.m.Y') : 'Оплата подбора') : null,
-            'title' => $invoice?->receiptTitle(), 'payer' => self::payer($a), 'email' => $a->link?->payer_email,
+            'title' => $invoice?->receiptTitle(), 'payer' => self::payer($a), 'email' => $a->link?->receiptEmail(),
             'receipt' => $receipt[0], 'receipt_url' => $receipt[1],
             'bank_doc' => $tx ? '№ '.$tx->doc_number.' от '.$tx->booked_at->format('d.m.Y') : null, 'id' => $a->external_id,
         ];

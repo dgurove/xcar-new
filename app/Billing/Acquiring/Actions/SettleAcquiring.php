@@ -69,7 +69,7 @@ final class SettleAcquiring
             $payment = ($this->record)($invoice, Robot::user(), $amount, now(), PaymentSource::Acquiring, $attempt->external_id,
                 'По ссылке '.PayMethod::label($fresh->method).($link->payer_name || $link->payer_user_id ? ', платил '.$link->payerLabel() : ''));
             $attempt->update(['payment_id' => $payment->id, 'applied' => $amount]);
-            $link->update(['state' => PayLinkState::Paid, 'paid_at' => now(), 'payment_id' => $payment->id]);
+            $link->update(['state' => PayLinkState::Paid, 'paid_at' => now(), 'payment_id' => $payment->id, 'payer_email' => $link->receiptEmail(), 'checkout_email' => null]);
             $paid = [$link, $payment];
             if ($amount < $base - 0.005) {
                 $trouble[] = 'overpaid';

@@ -60,7 +60,7 @@ class PayController
             'link' => $link, 'invoice' => $link->invoice, 'self' => $link->invoice->seller->party(),
             'processing' => $request->boolean('back') && $pending?->isPending(), 'failed' => $request->boolean('failed'),
             'declined' => $last?->status === 'canceled' ? $last : null,
-            'qr' => $qr, 'sbp' => (bool) $sbp, 'card' => YooKassa::total(min($link->amount, max(0, $link->invoice->remaining()))),
+            'qr' => $qr, 'sbp' => (bool) $sbp, 'pick' => $request->input('sbp') === 'pick', 'card' => YooKassa::total(min($link->amount, max(0, $link->invoice->remaining()))),
         ]);
     }
 
@@ -77,9 +77,10 @@ class PayController
             Cache::forget('acquiring:failures');
 
             // СБП из скрипта страницы (`pay_controller`, 02.12.2026): без перехода — ссылка попытки и QR в ответ, страница
-            // покажет шторку банков (телефон) или окно с QR (компьютер) и сама спросит, пришла ли оплата.
+            // покажет шторку банков (телефон) или окно с QR (компьютер) и сама спросит, пришла ли оплата. QR — на эту же
+            // страницу с `?sbp=pick` (владелец: «чтобы на телефоне открылось наше»): телефон сразу показывает выбор банка.
             if ($sbp && $request->expectsJson()) {
-                return response()->json(['url' => $url, 'qr' => \App\Support\Qr::svg($url), 'status' => '/pay/'.$code.'/status']);
+                return response()->json(['url' => $url, 'qr' => \App\Support\Qr::svg(url('/pay/'.$code.'?sbp=pick'), logo: true), 'status' => '/pay/'.$code.'/status']);
             }
 
             return $sbp ? redirect('/pay/'.$code.'?sbp=1') : redirect()->away($url);

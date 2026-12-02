@@ -96,7 +96,10 @@ class AcquiringFlowTest extends TestCase
         $this->post('/pay/'.$link->code)->assertSessionHasErrors('email');
         $this->post('/pay/'.$link->code, ['name' => 'Иван Петров', 'email' => 'ivan@example.test'])->assertRedirect('https://yoomoney.test/checkout/p-2');
 
-        $this->assertSame('ivan@example.test', $link->fresh()->payer_email);
+        // Введённая почта — только для этой оплаты (02.12.2026, владелец: «пусть не запоминается, если не оплатили»).
+        $this->assertNull($link->fresh()->payer_email);
+        $this->assertSame('ivan@example.test', $link->fresh()->checkout_email);
+        $this->get('/pay/'.$link->code)->assertDontSee('ivan@example.test');
         Http::assertSent(fn (Request $r) => data_get($r->data(), 'receipt.customer.email') === 'ivan@example.test');
     }
 

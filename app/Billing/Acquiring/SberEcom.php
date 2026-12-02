@@ -55,7 +55,7 @@ final class SberEcom implements Gateway
             'returnUrl' => $returnUrl,
             'description' => Str::limit(PaymentQr::purpose($invoice), 99, ''),
             // Банк уведомляет плательщика об операции на эту почту (требование регулятора в документации шлюза).
-            'email' => $link->payer_email,
+            'email' => $link->receiptEmail(),
             // Чуть дольше нашей страницы QR: «Оплатить» заведёт новый заказ раньше, чем шлюз погасит этот.
             'sessionTimeoutSecs' => ($this->freshMinutes() + 5) * 60,
             'dynamicCallbackUrl' => rtrim((string) config('app.url'), '/').'/hooks/sber-ecom',

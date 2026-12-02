@@ -10,10 +10,11 @@ use chillerlan\QRCode\QROptions;
 /** QR любой строки: SVG для экрана, PNG в data-URI для PDF (dompdf SVG из строки не рисует). */
 final class Qr
 {
-    public static function svg(string $text): string
+    /** logo — знак поверх середины (страница оплаты): запас на ошибки H, иначе закрытая середина не прочтётся. */
+    public static function svg(string $text, bool $logo = false): string
     {
         return (new QRCode(new QROptions([
-            'outputType' => QROutputInterface::MARKUP_SVG, 'eccLevel' => EccLevel::M, 'outputBase64' => false,
+            'outputType' => QROutputInterface::MARKUP_SVG, 'eccLevel' => $logo ? EccLevel::H : EccLevel::M, 'outputBase64' => false,
             'svgAddXmlHeader' => false, 'drawLightModules' => false, 'connectPaths' => true, 'quietzoneSize' => 2,
         ])))->render($text);
     }

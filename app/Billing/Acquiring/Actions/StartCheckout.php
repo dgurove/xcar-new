@@ -42,8 +42,9 @@ final class StartCheckout
 
                 return [0, null];
             }
-            $link->fill(array_filter(['payer_email' => trim((string) $email) ?: null]));
-            if (! filter_var((string) $link->payer_email, FILTER_VALIDATE_EMAIL)) {
+            // Введённая почта — только для этой оплаты (`checkout_email`), в почту ссылки — лишь при оплате (`SettleAcquiring`).
+            $link->fill(array_filter(['checkout_email' => mb_strtolower(trim((string) $email)) ?: null]));
+            if (! filter_var((string) $link->receiptEmail(), FILTER_VALIDATE_EMAIL)) {
                 throw ValidationException::withMessages(['email' => 'Нужна почта: на неё придёт чек']);
             }
             $link->save();

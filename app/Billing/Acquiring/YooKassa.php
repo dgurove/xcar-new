@@ -128,7 +128,7 @@ final class YooKassa implements Gateway
     {
         $invoice = $link->invoice;
         $customer = array_filter([
-            'email' => $link->payer_email ?: null,
+            'email' => $link->receiptEmail() ?: null,
         ]);
 
         return [

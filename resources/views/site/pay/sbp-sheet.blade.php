@@ -3,11 +3,16 @@
      банка ссылкой попытки, шторка ждёт оплату: банк, «Открыть …», «Другой банк». Компьютер — QR попытки и сумма. Оплата пришла
      (опрос `/pay/{code}/status`) — страница перечитывается на «Оплачено». Поясняющих фраз нет (владелец: нейрослоп). --}}
 <x-ui.sheet id="pay-sbp" title="Оплата по СБП" class="pay-sbp" data-pay-target="dialog">
+    {{-- Панели меняются сдвигом, высота шторки едет плавно (`pay#show`, владелец: «как Apple Pay»). --}}
+    <div class="pay-sbp-panes">
     <div data-pay-target="banks" hidden>
-        <label class="pay-bank-search">
-            <x-ui.icon name="search" class="size-4 shrink-0 text-ink-muted"/>
-            <input type="search" placeholder="Найти банк" autocomplete="off" enterkeyhint="search" data-pay-target="search" data-action="input->pay#search">
-        </label>
+        {{-- Поиск не уезжает: листается шторка, «Найти банк» липнет под заголовком (`--pay-bar` ставит `pay#show`). --}}
+        <div class="pay-bank-search-wrap">
+            <label class="pay-bank-search">
+                <x-ui.icon name="search" class="size-4 shrink-0 text-ink-muted"/>
+                <input type="search" placeholder="Найти банк" autocomplete="off" enterkeyhint="search" data-pay-target="search" data-action="input->pay#search">
+            </label>
+        </div>
         <div class="list pay-banks" data-pay-target="list">
             @foreach (\App\Billing\Acquiring\SbpBanks::all() as $bank)
                 <button type="button" class="row pay-bank" data-schema="{{ $bank['schema'] }}" data-name="{{ $bank['name'] }}" data-action="pay#pick">
@@ -19,15 +24,36 @@
         </div>
         <p class="py-6 text-center text-ink-muted" data-pay-target="none" hidden>Не нашли</p>
     </div>
+    {{-- Ждём оплату (владелец выбрал макет А): банк крупно, вокруг расходится кольцо — оно и есть «ждём». --}}
     <div class="pay-sbp-wait" data-pay-target="wait" hidden>
-        <span class="flex items-center justify-center gap-3"><span class="pay-bank-logo pay-bank-logo--big" aria-hidden="true"><span data-pay-target="bankLetter"></span><img alt="" width="40" height="40" data-pay-target="bankLogo"></span><span class="text-lg" data-pay-target="bankName"></span></span>
-        <span class="pay-waiting"><span class="pay-waiting-dot" aria-hidden="true"></span>Ждём оплату</span>
-        <a href="#" class="btn btn-accent btn-block" data-pay-target="open">Открыть</a>
-        <button type="button" class="text-accent-text" data-action="pay#banks">Другой банк</button>
+        <span class="pay-bank-wait" aria-hidden="true">
+            <span class="pay-bank-ring"></span><span class="pay-bank-ring"></span>
+            <span class="pay-bank-logo pay-bank-logo--big"><span data-pay-target="bankLetter"></span><img alt="" width="72" height="72" data-pay-target="bankLogo"></span>
+        </span>
+        <h3 class="pay-bank-wait-name" data-pay-target="bankName"></h3>
+        <span class="pay-bank-wait-sub">Ждём оплату <span class="nums">{{ \App\Support\Money::exact($amount) }}</span></span>
+        <span class="pay-bank-wait-acts">
+            <a href="#" class="btn btn-accent btn-block" data-pay-target="open">Открыть приложение</a>
+            <button type="button" class="btn btn-quiet btn-block" data-action="pay#banks">Другой банк</button>
+        </span>
     </div>
+    {{-- Компьютер (владелец выбрал макет «как Apple Pay»): не оплата, а переход на телефон — призыв заголовком, сумма, QR на эту
+         же страницу со знаком XCAR в центре, крутилка «Ждём оплату», «Отмена». --}}
     <div class="pay-sbp-qr" data-pay-target="qr" hidden>
-        <span class="pay-sum nums">{{ \App\Support\Money::exact($amount) }}</span>
-        <span class="pay-qr-code pay-qr-code--on" data-pay-target="code"></span>
-        <span class="pay-waiting"><span class="pay-waiting-dot" aria-hidden="true"></span>Ждём оплату</span>
+        <h3 class="pay-qr-title">Отсканируйте QR-код на мобильном устройстве</h3>
+        <span class="pay-qr-sum nums">{{ \App\Support\Money::exact($amount) }}</span>
+        <span class="pay-qr-card"><span data-pay-target="code"></span><span class="pay-qr-logo" aria-hidden="true"><img src="/pwa/site/icon-192.png" alt="" width="44" height="44"></span></span>
+        <span class="pay-qr-wait"><span class="pay-spin" aria-hidden="true"></span>Ждём оплату</span>
+        <button type="button" class="btn btn-quiet btn-block" data-action="sheet#close">Отмена</button>
+    </div>
+    {{-- Оплата пришла — «Готово», как у Apple Pay: та же живая отметка, что на экране «Оплачено», через 1,5 с — он сам. --}}
+    <div class="pay-sbp-done" data-pay-target="done" hidden>
+        <span class="pay-mark-big pay-mark-big--ok">
+            <span class="pay-mark-ring" aria-hidden="true"></span>
+            <svg class="pay-mark-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        </span>
+        <h3 class="pay-done-title">Оплачено</h3>
+        <span class="pay-qr-sum nums">{{ \App\Support\Money::exact($amount) }}</span>
+    </div>
     </div>
 </x-ui.sheet>

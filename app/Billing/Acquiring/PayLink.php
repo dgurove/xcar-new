@@ -28,7 +28,7 @@ use Illuminate\Support\Carbon;
  * попытки у провайдера (`AcquiringPayment`): каждое «Оплатить» берёт свежую или заводит новую, так что
  * ссылка не протухает вместе со страницей оплаты. У счёта открыта одна ссылка.
  */
-#[Fillable(['code', 'invoice_id', 'amount', 'payer_kind', 'payer_user_id', 'payer_name', 'payer_phone', 'payer_email', 'state', 'payment_id', 'paid_at', 'canceled_at', 'error', 'error_at', 'created_by', 'auto'])]
+#[Fillable(['code', 'invoice_id', 'amount', 'payer_kind', 'payer_user_id', 'payer_name', 'payer_phone', 'payer_email', 'checkout_email', 'state', 'payment_id', 'paid_at', 'canceled_at', 'error', 'error_at', 'created_by', 'auto'])]
 class PayLink extends Model
 {
     use FastAttributes;
@@ -40,6 +40,15 @@ class PayLink extends Model
     }
 
     protected $table = 'billing_pay_links';
+
+    /**
+     * Куда чек: почта, введённая на странице оплаты для этой оплаты (`checkout_email`), иначе известная от нас (`payer_email`).
+     * Введённая не запоминается, пока не оплатили (02.12.2026, владелец): при оплате она переходит в `payer_email`.
+     */
+    public function receiptEmail(): ?string
+    {
+        return $this->checkout_email ?: $this->payer_email;
+    }
 
     /** Без 0/O, 1/l/I: ссылку диктуют по телефону. */
     private const ALPHABET = '23456789abcdefghjkmnpqrstuvwxyz';

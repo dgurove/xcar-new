@@ -149,7 +149,7 @@ final class Fiscalize
         $payment = $receipt->payment_id ? Payment::with('invoice.party')->findOrFail($receipt->payment_id) : null;
         $attempt = $receipt->attempt_id ? AcquiringPayment::with('link')->findOrFail($receipt->attempt_id) : null;
         $invoice = $payment?->invoice ?? Invoice::withoutGlobalScope('demo')->with('party')->findOrFail($attempt->link->invoice_id);
-        $email = ($payment ? PayLink::where('payment_id', $payment->id)->value('payer_email') : null) ?: $attempt?->link?->payer_email
+        $email = ($payment ? PayLink::where('payment_id', $payment->id)->value('payer_email') : null) ?: $attempt?->link?->receiptEmail()
             ?: $invoice->party?->email ?: $invoice->manager()?->email ?: config('xcar.company.email');
 
         return $this->document($receipt, $invoice->receiptTitle(), (string) $email, (string) $invoice->seller->party()->inn, $invoice->vatRate());

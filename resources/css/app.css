@@ -2972,9 +2972,14 @@ html.kb-open { --home-gap: 0px; }
   .pay-way input:checked + .pay-radio { border: .4375rem solid var(--color-accent); }
   .pay-way input:focus-visible + .pay-radio { outline: 2px solid var(--color-accent); outline-offset: 2px; }
   .pay-way-mark { display: grid; width: 1.75rem; place-items: center; flex-shrink: 0; }
-  .pay-go-card { display: none; }
-  .pay-form:has(#via-card:checked) .pay-go-sbp { display: none; }
-  .pay-form:has(#via-card:checked) .pay-go-card { display: inline; }
+  /* Сумма один раз (Apple Pay): крупно — по выбранному способу. Кнопка: неактивная — серая, после нажатия — крутилка. */
+  .pay-sum-card { display: none; }
+  .pay-main:has(#via-card:checked) .pay-sum-sbp { display: none; }
+  .pay-main:has(#via-card:checked) .pay-sum-card { display: inline; }
+  .pay-form .btn:disabled { background: var(--color-surface-3); color: var(--color-ink-muted); opacity: 1; }
+  .pay-form .btn[aria-busy="true"] { position: relative; color: transparent; pointer-events: none; }
+  .pay-form .btn[aria-busy="true"]::after { content: ''; position: absolute; inset: 0; width: 1.375rem; height: 1.375rem; margin: auto; border: 2px solid rgb(255 255 255 / .35); border-top-color: #fff; border-radius: 50%; animation: pay-spin .8s linear infinite; }
+  .pay-mail { gap: .75rem; width: 100%; }
   .pay-alert { display: flex; align-items: center; gap: .75rem; margin-bottom: 1rem; padding: .75rem 1rem; border-radius: var(--radius-l); background: var(--color-surface); }
   .pay-alert-mark { display: grid; width: 1.75rem; height: 1.75rem; flex-shrink: 0; place-items: center; border-radius: 999px; background: var(--color-danger); color: #fff; }
   .pay-qr { display: flex; flex-direction: column; align-items: center; gap: .75rem; margin-top: 1.5rem; }
@@ -2982,23 +2987,47 @@ html.kb-open { --home-gap: 0px; }
      НСПК с QR): QR — мыши, «Открыть приложение банка» — пальцу. */
   .pay-qr-code { display: none; width: 14rem; padding: .75rem; border-radius: var(--radius-l); background: #fff; }
   .pay-qr-code svg { width: 100%; height: auto; display: block; }
-  .pay-qr-code--on { display: block; }
   @media (pointer: fine) { .pay-qr-code { display: block; } .pay-touch { display: none !important; } }
   .pay-waiting { display: inline-flex; align-items: center; gap: .5rem; color: var(--color-ink-muted); }
   .pay-waiting-dot { width: .5rem; height: .5rem; border-radius: 999px; background: var(--color-accent); animation: pay-blink 1.2s ease-in-out infinite; }
   @keyframes pay-blink { 50% { opacity: .25; } }
-  .pay-sbp-wait, .pay-sbp-qr { display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: .5rem 0 .25rem; text-align: center; }
-  .pay-sbp-wait[hidden], .pay-sbp-qr[hidden] { display: none; }
-  .pay-bank-search { display: flex; align-items: center; gap: .5rem; margin-bottom: .75rem; padding: 0 .875rem; border-radius: var(--radius-m); background: var(--color-surface-3); }
+  /* Окно QR на компьютере (макет «как Apple Pay»): заголовка шторки нет, крестик в углу, всё по центру. */
+  .pay-sbp--plain .sheet-bar { position: absolute; top: 1.25rem; right: 1.25rem; margin: 0; background: none; }
+  .pay-sbp--plain .sheet-bar h2 { display: none; }
+  .pay-sbp-qr .pay-qr-title { max-width: 22rem; margin-top: 0; font-size: var(--text-2xl); font-weight: 500; line-height: 1.2; text-wrap: balance; }
+  .pay-qr-sum { margin-top: -.625rem; color: var(--color-ink-muted); }
+  .pay-qr-card { position: relative; display: block; width: 16rem; margin-top: .75rem; padding: 1rem; border-radius: 1.5rem; background: #fff; }
+  .pay-qr-card svg { display: block; width: 100%; height: auto; }
+  .pay-qr-logo { position: absolute; left: 50%; top: 50%; width: 3.25rem; height: 3.25rem; translate: -50% -50%; padding: .25rem; border-radius: .875rem; background: #fff; }
+  .pay-qr-logo img { display: block; width: 100%; height: 100%; border-radius: .625rem; }
+  .pay-qr-wait { display: inline-flex; align-items: center; gap: .5rem; margin-top: .5rem; color: var(--color-ink-muted); }
+  .pay-spin { width: 1rem; height: 1rem; border: 2px solid color-mix(in srgb, var(--color-ink-muted) 30%, transparent); border-top-color: var(--color-ink-muted); border-radius: 50%; animation: pay-spin .8s linear infinite; }
+  @keyframes pay-spin { to { rotate: 360deg; } }
+  .pay-sbp-qr .btn { margin-top: .75rem; }
+  .pay-sbp-wait, .pay-sbp-qr, .pay-sbp-done { display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: .5rem 0 .25rem; text-align: center; }
+  .pay-sbp-wait[hidden], .pay-sbp-qr[hidden], .pay-sbp-done[hidden] { display: none; }
+  .pay-sbp-done { padding: 2.5rem 0 1.5rem; }
+  .pay-done-title { margin-top: .5rem; font-size: var(--text-2xl); font-weight: 500; }
+  /* Поиск банка липнет под заголовком шторки (`pay#stick`: --pay-bar, --pay-sheet-bg), листается шторка целиком. */
+  .pay-bank-search-wrap { position: sticky; top: var(--pay-bar, 0px); z-index: 2; margin: 0 -1.25rem; padding: 0 1.25rem .75rem; background: var(--pay-sheet-bg, var(--color-surface)); }
+  .pay-bank-search { display: flex; align-items: center; gap: .5rem; padding: 0 .875rem; border-radius: var(--radius-m); background: var(--color-surface-3); }
   .pay-bank-search input { min-width: 0; flex: 1; height: 2.75rem; border: 0; background: transparent; color: var(--color-ink); outline: none; }
   .pay-bank { gap: .75rem; width: 100%; }
   .pay-bank[hidden] { display: none; }
   /* Логотип банка поверх буквы: нет логотипа у НСПК (ВТБ) — картинка убирается (`pay_controller`), видна буква. */
   .pay-bank-logo { position: relative; display: grid; width: 2.25rem; height: 2.25rem; flex-shrink: 0; place-items: center; overflow: hidden; border-radius: .625rem; background: var(--color-surface-3); color: var(--color-ink-muted); font-weight: 500; }
-  .pay-bank-logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; }
-  .pay-bank-logo--big { width: 2.5rem; height: 2.5rem; }
-  .pay-banks { max-height: 60dvh; overflow-y: auto; }
-  @media (prefers-reduced-motion: reduce) { .pay-waiting-dot { animation: none; } }
+  .pay-bank-logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; opacity: 0; transition: opacity .2s; }
+  .pay-bank-logo img.is-loaded { opacity: 1; }
+  /* Ждём оплату (макет А): логотип 72, вокруг два кольца расходятся по очереди. */
+  .pay-bank-wait { position: relative; display: grid; margin: 1.5rem 0 .75rem; }
+  .pay-bank-logo--big { width: 4.5rem; height: 4.5rem; border-radius: 1.25rem; font-size: 1.75rem; }
+  .pay-bank-ring { position: absolute; inset: 0; border: 2px solid var(--color-accent); border-radius: 1.25rem; opacity: 0; animation: pay-pulse 2s ease-out infinite; }
+  .pay-bank-ring + .pay-bank-ring { animation-delay: 1s; }
+  @keyframes pay-pulse { 0% { opacity: .8; transform: scale(1); } 100% { opacity: 0; transform: scale(1.6); } }
+  .pay-bank-wait-name { font-size: var(--text-lg); font-weight: 500; }
+  .pay-bank-wait-sub { margin-top: -.75rem; color: var(--color-ink-muted); }
+  .pay-bank-wait-acts { display: flex; flex-direction: column; gap: .5rem; width: 100%; margin-top: .75rem; }
+  @media (prefers-reduced-motion: reduce) { .pay-waiting-dot { animation: none; } .pay-bank-ring { display: none; } .pay-spin, .pay-form .btn[aria-busy="true"]::after { animation-duration: 2s; } }
   .pay-state { display: flex; flex-direction: column; align-items: center; padding: 1.75rem 0 1.75rem; text-align: center; }
   .pay-sum--state { margin-top: 1.25rem; font-size: 2.5rem; }
   .pay-what--state { padding: .625rem .875rem; }

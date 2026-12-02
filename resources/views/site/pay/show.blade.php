@@ -16,8 +16,11 @@
     use App\Support\Money; use App\Billing\Acquiring\PayLinkState; use App\Billing\Acquiring\PayMethod;
     $attempt = $link->state === PayLinkState::Paid ? $link->attempts->firstWhere('payment_id', $link->payment_id) : null;
     $offer = $invoice->offer;
-    // Почта для чека — не целиком: ссылку могут переслать.
-    $mail = $link->payer_email ? preg_replace_callback('/^(.)(.*)(@.*)$/u', fn ($m) => $m[1].str_repeat('•', min(6, max(1, mb_strlen($m[2])))).$m[3], $link->payer_email) : null;
+    // Почта для чека — известная от нас (`payer_email`); введённая здесь не запоминается, пока не оплатили (02.12.2026,
+    // владелец). Исключение — QR с компьютера (`?sbp=pick`): только что введённую там подставляем, иначе банки не откроются сразу.
+    $known = ($pick ?? false) ? $link->receiptEmail() : $link->payer_email;
+    // Не целиком: ссылку могут переслать.
+    $mail = $known ? preg_replace_callback('/^(.)(.*)(@.*)$/u', fn ($m) => $m[1].str_repeat('•', min(6, max(1, mb_strlen($m[2])))).$m[3], $known) : null;
     $amount = $link->state === PayLinkState::Paid ? ($link->payment?->amount ?? $link->amount) : $link->amount;
     [$icon, $tone, $title] = match (true) {
         $link->state === PayLinkState::Paid => ['check', 'open', 'Оплачено'],
@@ -82,7 +85,10 @@
             <x-ui.button :href="'/pay/'.$link->code.'?back=1'" block class="mt-5">Обновить</x-ui.button>
         @endif
     @else
-        <span class="pay-sum pay-sum--hero nums">{{ Money::exact($amount) }}</span>
+        {{-- Сумма один раз (02.12.2026, владелец выбрал «как Apple Pay»): крупно — по выбранному способу (картой — с надбавкой,
+             `:has` у `.pay-main`), в строках способов и на кнопке сумм нет. --}}
+        <div class="pay-main contents" data-controller="sheet pay">
+        <span class="pay-sum pay-sum--hero nums">@if ($sbp)<span class="pay-sum-sbp">{{ Money::exact($amount) }}</span><span class="pay-sum-card">{{ Money::exact($card) }}</span>@else{{ Money::exact($card) }}@endif</span>
         @if ($declined)
             <div class="pay-alert">
                 <span class="pay-alert-mark"><x-ui.icon name="x" class="size-4"/></span>
@@ -94,7 +100,6 @@
                 @endif
             </div>
         @endif
-        <div class="contents" data-controller="sheet pay">
         <form method="post" action="/pay/{{ $link->code }}" class="pay-form" data-turbo="false" data-pay-target="form" data-action="submit->pay#submit">
             @csrf
             @if ($sbp)
@@ -104,24 +109,25 @@
                         <span class="pay-radio" aria-hidden="true"></span>
                         <span class="pay-way-mark"><x-ui.pay-mark name="sbp" class="h-5 w-auto"/></span>
                         <span class="min-w-0 flex-1">По СБП</span>
-                        <span class="nums shrink-0">{{ Money::exact($amount) }}</span>
                     </label>
                     <label class="row pay-way">
                         <input type="radio" name="via" value="card" id="via-card" class="sr-only" @checked(old('via') === 'card')>
                         <span class="pay-radio" aria-hidden="true"></span>
                         <span class="pay-way-mark"><x-ui.pay-mark name="card" class="h-5 w-auto"/></span>
                         <span class="min-w-0 flex-1">Банковской картой</span>
-                        <span class="nums shrink-0 text-ink-muted">{{ Money::exact($card) }}</span>
                     </label>
                 </div>
             @endif
             {{-- Только почта для чека (18.11.2026, владелец: «плательщика ваще вырезаем… по ссылке просто почта указывается и всё»). --}}
-            <x-ui.field name="email" id="pay-email" label="Почта для чека" type="email" :value="old('email', $link->payer_email)" autocomplete="email" placeholder="name@mail.ru" required/>
-            @if ($sbp)
-                <x-ui.button block>@if ($declined)Оплатить ещё раз@else<span class="pay-go-sbp">Оплатить {{ Money::exact($amount) }}</span><span class="pay-go-card">Оплатить {{ Money::exact($card) }}</span>@endif</x-ui.button>
-            @else
-                <x-ui.button block>{{ $declined ? 'Оплатить ещё раз' : 'Оплатить '.Money::exact($card) }}</x-ui.button>
+            {{-- Почта уже есть — строкой «Чек на …», как «Контакт» в Apple Pay; нажатие открывает поле (`pay#editMail`). --}}
+            @php $mailRow = $mail && ! $errors->has('email'); @endphp
+            @if ($mailRow)
+                <div class="list"><button type="button" class="row pay-mail" data-pay-target="mailRow" data-action="pay#editMail"><x-ui.icon name="mail" class="size-5 shrink-0 text-ink-muted"/><span class="min-w-0 flex-1 truncate text-left">Чек на {{ $mail }}</span><x-ui.chevron/></button></div>
             @endif
+            <div data-pay-target="mailField" @if ($mailRow) hidden @endif>
+                <x-ui.field name="email" id="pay-email" label="Почта для чека" type="email" :value="old('email', $known)" autocomplete="email" placeholder="name@mail.ru" required/>
+            </div>
+            <x-ui.button block>{{ $declined ? 'Оплатить ещё раз' : 'Оплатить' }}</x-ui.button>
         </form>
         @if ($sbp)
             @include('site.pay.sbp-sheet', ['amount' => $amount])
