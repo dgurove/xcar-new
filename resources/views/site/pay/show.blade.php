@@ -1,5 +1,5 @@
 {{-- Оплата по ссылке (02.12.2026 переделана по макету А владельца, «как Apple Pay»): сверху карточка «что» строкой — фото
-     ТС квадратом, название, «Оплата подбора» или «Счёт №…»; сумма крупно; способ — выбором строками со своей суммой («По СБП»
+     ТС квадратом, название, «Услуги подбора ТС» или «Счёт №…»; сумма крупно; способ — выбором строками со своей суммой («По СБП»
      без надбавки, «Банковской картой» с надбавкой `$card` (02.12.2026, владелец: не «Картой или SberPay»)), почта для чека и одна кнопка «Оплатить N» — сумма в ней по
      выбранному способу (CSS `:has` у формы). Без шлюза СБП выбора нет: кнопка с суммой ЮKassa и знаки способов под ней.
      Состояния (QR, оплачено, проверяется, ссылка не действует) — та же карточка «что» сверху. Получатель — в подвале.
@@ -32,8 +32,8 @@
 <x-pickup.layout title="Оплата" :home="false">
     @php
         $what = $offer ? $offer->titleWithYear() : ($invoice->car_title ?: ($invoice->isService() ? $invoice->receiptTitle() : null));
-        // Комиссия без счёта (18.11.2026) — «Оплата подбора», без номера.
-        $for = $invoice->isDocument() ? 'Счёт '.$invoice->label().' от '.$invoice->issued_at->format('d.m.Y') : 'Оплата подбора';
+        // Комиссия без счёта (18.11.2026) — без номера; «Услуги подбора ТС» (02.12.2026, владелец; было «Оплата подбора»).
+        $for = $invoice->isDocument() ? 'Счёт '.$invoice->label().' от '.$invoice->issued_at->format('d.m.Y') : 'Услуги подбора ТС';
     @endphp
     @unless ($icon)
         <div class="pay-what">
@@ -77,7 +77,7 @@
         @if ($what || $offer)
             <div class="pay-what pay-what--state">
                 @if ($offer)<span class="pay-what-photo"><x-offer.photo :media="$offer->mainPhoto()" :cat="$offer->category()->icon()" sizes="40px"/></span>@endif
-                <span class="min-w-0 flex-1">@if ($what)<span class="block truncate">{{ $what }}</span>@endif<span class="block truncate text-sm text-ink-muted">{{ $invoice->isDocument() ? 'Счёт '.$invoice->label() : 'Оплата подбора' }}{{ $method ? ', '.$method : '' }}</span></span>
+                <span class="min-w-0 flex-1">@if ($what)<span class="block truncate">{{ $what }}</span>@endif<span class="block truncate text-sm text-ink-muted">{{ $invoice->isDocument() ? 'Счёт '.$invoice->label() : 'Услуги подбора ТС' }}{{ $method ? ', '.$method : '' }}</span></span>
             </div>
         @endif
         @if ($mail && $link->state === PayLinkState::Paid)<span class="mt-4 flex items-center justify-center gap-2 text-sm text-ink-muted"><x-ui.icon name="mail" class="size-4"/>Чек на {{ $mail }}</span>@endif
