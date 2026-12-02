@@ -240,6 +240,15 @@ class Template extends Model implements HasMedia
         ]);
     }
 
+    /** Поставщик присылает договор вместо счёта (ИНСАЙТ, 02.12.2026, `SupplierNudge` `contract`). */
+    public static function askContract(): self
+    {
+        return self::firstOrCreate(['scope' => Scope::Offers, 'name' => 'Поставщику: напомнить про договор'], [
+            'subject' => '{{ claim_ref }}',
+            'body' => "Здравствуйте!\n\nПросьба прислать договор",
+        ]);
+    }
+
     public static function askPaymentConfirm(): self
     {
         return self::firstOrCreate(['scope' => Scope::Offers, 'name' => 'Поставщику: подтвердить оплату'], [
@@ -272,15 +281,6 @@ class Template extends Model implements HasMedia
 
         return implode('', array_map(function ($p) {
             $lines = array_map(fn ($l) => preg_replace('~(https?://\S+)~u', '<a href="$1">$1</a>', e($l)), preg_split('/\R/u', $p) ?: []);
-    /** Поставщик присылает договор вместо счёта (ИНСАЙТ, 02.12.2026, `SupplierNudge` `contract`). */
-    public static function askContract(): self
-    {
-        return self::firstOrCreate(['scope' => Scope::Offers, 'name' => 'Поставщику: напомнить про договор'], [
-            'subject' => '{{ claim_ref }}',
-            'body' => "Здравствуйте!\n\nПросьба прислать договор",
-        ]);
-    }
-
 
             return '<div>'.implode('<br>', $lines).'</div><div><br></div>';
         }, $paragraphs));
