@@ -288,19 +288,21 @@ html.kb-open { --home-gap: 0px; }
   body.chat-open { --page-room: 0px; }
 }
 
-/* Тёмная тема — ступени тёмной iOS: фон чёрный, группа светлее фона (#1c1c1e), внутри группы и в шторке —
-   ещё светлее (#2c2c2e), поле и переключатель — третья ступень (#3a3a3c). Раньше было наоборот: группы темнее
-   фона и выглядели провалами. */
+/* Тёмная тема: фон чёрный, группа, таблица, шторка и окно — цветом полосы хрома (#161616, 02.12.2026, владелец), поле и
+   капсула внутри — ступенью светлее (#242424), переключатель — третьей (#2f2f2f). Группы светлее фона, а не темнее: иначе
+   выглядели провалами. */
 .dark {
   color-scheme: dark;
   --color-bar: #161616;
   --color-ground: #000000;
-  --color-surface: #1c1c1e;
+  /* Содержимое — цветом полосы хрома (02.12.2026, владелец: «цвет самого содержания, таблицы — тоже такого цвета, а не светло-
+     серого»): таблицы, группы, карточки, шторки и окна — одного `#161616`, внутри на ступень светлее. */
+  --color-surface: #161616;
   --color-wheel: var(--color-ground);
-  --color-surface-2: #2c2c2e;
-  --color-surface-3: #3a3a3c;
-  --color-hover: #333336;
-  --color-line: #38383a;
+  --color-surface-2: #242424;
+  --color-surface-3: #2f2f2f;
+  --color-hover: #2f2f2f;
+  --color-line: #2a2a2a;
   --color-hairline: rgb(84 84 88 / .6);
   --color-ink: #ededed;
   --color-ink-muted: #a3a3a3;
@@ -3164,7 +3166,10 @@ html.kb-open { --home-gap: 0px; }
   .date-time .field-input { width: 4.5rem; min-height: 0; height: 2.25rem; padding: 0 .5rem; text-align: center; font-size: 16px; }
   /* В тёмной меню висит над группами того же тона — ступенью выше, и подсветка пункта тоже. Подсветка строк
      на второй ступени (шторка, плашка, карточка строки) — третьей ступенью, иначе её не видно. */
-  .dark .menu, .dark .combobox-list { background: var(--color-surface-2); }
+  /* Всё, что всплывает поверх, — цветом полосы хрома (02.12.2026, владелец: «шторки и окна не серым, а цветом нижнего тулбара,
+     чтобы сливалось в единое»; тосты — «тоже таким цветом и без обводки»): фон панели — `--color-bar`, внутри на ступень
+     светлее (поля, капсулы, строки) — ступенями тёмной темы, содержимое того же цвета. Светлая тема и так белая. */
+  .dark .menu, .dark .combobox-list { background: var(--color-surface); }
   .dark .menu, .dark .combobox-list, .dark .sheet, .dark .box, .dark .detail-card { --color-hover: var(--color-surface-3); }
   /* Линия — над каждым пунктом, кроме первого; пункт бывает и внутри формы (form > button). */
   .menu-item {
@@ -4397,6 +4402,10 @@ html.kb-open { --home-gap: 0px; }
       animation: dialog-in var(--dur) var(--ease-out);
     }
     .detail-card { border-radius: inherit; }
+    /* Подвал окна («Сбросить» / «Показать», «Сохранить изменения») — у низа колонки, с линией над ним, как на телефоне
+       (02.12.2026, владелец: кнопки висели сразу за списком, под ними пустота — «awkwardly»). */
+    .split-detail > .detail-card { min-height: 100%; }
+    .detail-card > .detail-body { flex-grow: 1; }
     /* Карточка встала справа — такой столбец уже написан в ней, а название снова читается целиком. Подробная таблица
        (`is-wide`) не прячет ничего — листается вбок (владелец 05.10.2026: «если подробная — чтобы все столбцы было видно»). */
     .split[data-open] .table-wrap:not(.is-wide) .col-detail-hide { display: none !important; }
@@ -4436,12 +4445,11 @@ html.kb-open { --home-gap: 0px; }
       height: 100%; overflow: hidden;
       border-radius: var(--radius-xl) var(--radius-xl) 0 0;
     }
-    /* Лист над таблицей того же цвета сливался с ней. В тёмной теме он на ступень светлее, как приподнятые
-       поверхности iOS: всё внутри поднимается вместе с ним (поля, капсулы), тень на тёмном не видна. */
-    .dark .split-detail {
-      --color-surface: #2c2c2e; --color-surface-2: #3a3a3c; --color-surface-3: #48484a; --color-line: #48484a;
-    }
-    .dark .split-detail { box-shadow: 0 -.5px 0 var(--color-line), 0 -8px 32px rgb(0 0 0 / .6); }
+    /* В тёмной теме лист — цветом таб-бара (02.12.2026, владелец: «чтобы сливалось в единое»; ступени — общим правилом
+       панелей): выезжает из-под таб-бара той же панелью, край над чёрным списком даёт сам цвет, без линии. */
+    .dark .split-detail { box-shadow: 0 -8px 32px rgb(0 0 0 / .6); }
+    /* Лист открыт — у таб-бара нет верхней линии: лист стоит на нём вплотную, и это одна панель. */
+    html.detail-open .tabbar { border-top-color: transparent; }
     .detail-body {
       flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
       padding-bottom: max(var(--home-gap), 1rem);
@@ -4696,8 +4704,10 @@ html.kb-open { --home-gap: 0px; }
   @keyframes toast-out { to { translate: 0 -120%; opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { @keyframes toast-in { from { opacity: 0; } } @keyframes toast-out { to { opacity: 0; } } }
   .toast-danger { @apply bg-danger; }
-  /* В тёмной хром почти чёрный и тост сливался со страницей — вторая ступень с волосяным краем. */
-  .dark .toast:not(.toast-danger) { background: var(--color-surface-2); box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .16), var(--shadow-drop); }
+  /* Тост — цветом полосы хрома, без обводки (02.12.2026, владелец): в светлой белый с тёмным текстом, в тёмной — как таб-бар.
+     Красный тост ошибки — красным. */
+  .toast:not(.toast-danger) { background: var(--color-bar); color: var(--color-ink); }
+  .toast:not(.toast-danger) .toast-action { background: color-mix(in srgb, var(--color-ink) 10%, transparent); }
   .toast:has(.toast-action) { @apply flex items-center gap-4; }
   .toast-action { @apply rounded-full bg-white/15 px-3 py-1 text-sm font-medium; }
 
@@ -4744,7 +4754,7 @@ html.kb-open { --home-gap: 0px; }
     z-index: calc(10 - var(--depth, 0));
     transition: translate var(--dur) var(--ease-spring), scale var(--dur) var(--ease-spring), opacity var(--dur-fast) linear;
     animation: banner-in-top var(--dur-slow) var(--ease-spring) backwards; }
-  .dark .banner { box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .16), var(--shadow-drop); }
+  /* Без обводки (02.12.2026, владелец), цветом полосы — общим правилом панелей. */
   .banner:not([data-depth="0"]) { height: var(--top-h, auto); overflow: hidden; }
   .banner:not([data-depth="0"]) > * { opacity: 0; }
   .banner[data-buried] { display: none; }
@@ -4763,7 +4773,7 @@ html.kb-open { --home-gap: 0px; }
   .banner-time { @apply shrink-0 text-xs text-ink-dim; }
   .banner-dot { @apply shrink-0 rounded-full; width: .4375rem; height: .4375rem; background: var(--color-accent); }
   .banner-close { @apply absolute -top-1.5 -left-1.5 hidden size-5 items-center justify-center rounded-full bg-surface text-ink-muted transition-opacity;
-    box-shadow: 0 0 0 .5px var(--color-line), 0 1px 3px rgb(0 0 0 / .12); }
+    box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
   .banners-bar, .banners-clear, .banners-more { @apply hidden; }
   @keyframes banner-in-top { from { translate: 0 -130%; opacity: 0; } }
   @keyframes banner-out-top { to { translate: 0 -130%; opacity: 0; } }
@@ -4786,9 +4796,9 @@ html.kb-open { --home-gap: 0px; }
     .banner-close { @apply flex opacity-0; }
     .banner:hover .banner-close, .banner:focus-within .banner-close { @apply opacity-100; }
     .banners-more { @apply pointer-events-auto block rounded-full bg-surface px-3 py-1 text-xs font-medium text-ink-muted;
-      box-shadow: 0 0 0 .5px var(--color-line), var(--shadow-drop); }
+      box-shadow: var(--shadow-drop); }
     .banners-clear { @apply pointer-events-auto block rounded-full bg-surface px-3 py-1 text-xs font-medium text-ink-muted opacity-0 transition-opacity;
-      box-shadow: 0 0 0 .5px var(--color-line), var(--shadow-drop); }
+      box-shadow: var(--shadow-drop); }
     .banners:hover .banners-clear { @apply opacity-100; }
     .banners-clear[hidden], .banners-more[hidden] { display: none; }
     .banners-bar { @apply flex gap-1.5; }

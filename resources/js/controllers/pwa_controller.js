@@ -13,7 +13,6 @@ export default class extends Controller {
         this.onLoad = () => this.badge();
         document.addEventListener('turbo:load', this.onLoad);
         document.addEventListener('badges:updated', this.onLoad);
-        this.installHint();
         // Android: Chrome отдаёт событие один раз на полную загрузку, дальше живёт в window
         // (тело страницы Turbo меняет, контроллер подключается заново).
         if (!window.installListening) {
@@ -96,16 +95,9 @@ export default class extends Controller {
         this.hint();
     }
 
-    // iOS: только «Поделиться → На экран Домой», подсказываем не чаще раза в неделю.
-    installHint() {
-        if (this.standalone || !this.ios || !document.querySelector('meta[name="badge-count"]')) return;
-        let last = 0;
-        try { last = Number(localStorage.getItem('install-hint') || 0); } catch {}
-        if (Date.now() - last < 7 * 86400 * 1000) return;
-        try { localStorage.setItem('install-hint', String(Date.now())); } catch {}
-        setTimeout(() => this.hint(), 3000);
-    }
-
+    // iOS: поставить можно только «Поделиться → На экран Домой» — подсказка по нажатию «Установить приложение». Сама, раз в
+    // неделю, она больше не всплывает (02.12.2026, владелец: тост висел поверх окна push-подписки «Сначала на экран „Домой“»,
+    // которое говорит то же самое, — «зачем она там вообще»).
     hint() {
         window.toast?.(`Добавьте ${document.querySelector('meta[name="apple-mobile-web-app-title"]')?.content ?? 'XCAR'} на экран «Домой»: Поделиться → На экран «Домой»`);
     }
