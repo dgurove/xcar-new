@@ -743,6 +743,11 @@ html.kb-open { --home-gap: 0px; }
   input.field-input::-webkit-date-and-time-value { text-align: left; margin: 0; }
   /* Поле в фокусе — тоном, как строка формы в .fields (обводок в ките нет): у одиночного поля фокус не был виден ничем. */
   .field-input:focus:not(.fields *) { background: color-mix(in oklab, var(--color-accent) 8%, var(--color-surface-3)); }
+  /* Поле, заполненное браузером (Safari, Chrome): его жёлто-зелёную заливку перекрывает тень цвета поля, текст — цвета
+     текста (02.12.2026, владелец: «некрасивый светло-зелёный, фу»). Отдельными селекторами, без `:is` списком. */
+  .field-input:-webkit-autofill { -webkit-box-shadow: 0 0 0 100px var(--color-surface-3) inset; box-shadow: 0 0 0 100px var(--color-surface-3) inset; -webkit-text-fill-color: var(--color-ink); caret-color: var(--color-ink); transition: background-color 9999s 0s; }
+  .field-input:-webkit-autofill:focus { -webkit-box-shadow: 0 0 0 100px color-mix(in oklab, var(--color-accent) 8%, var(--color-surface-3)) inset; box-shadow: 0 0 0 100px color-mix(in oklab, var(--color-accent) 8%, var(--color-surface-3)) inset; }
+  .field-input:autofill { box-shadow: 0 0 0 100px var(--color-surface-3) inset; -webkit-text-fill-color: var(--color-ink); }
   .field-error { @apply text-sm text-danger; }
   /* Вознаграждение ползунком (`x-deal.reward-split`, 16.11.2026): полоса высотой с поле, лаймом слева — доля менеджера,
      подписи «Менеджеру N» и «Нам M» по краям; над заливкой те же подписи белым (копия, обрезанная заливкой, — читается
