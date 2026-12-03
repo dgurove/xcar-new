@@ -29,6 +29,10 @@
 <div class="contents" data-controller="sheet give-to" data-action="{{ $bid ? 'give-bid-'.$bid->id : 'give-'.$n }}:open@window->sheet#open people:away->give-to#garage">
     {{ $slot }}
     <x-ui.sheet :id="$id" :title="$title" tall>
+        {{-- Отдают из «Отказ от сделки…» и сервер вернул ошибку (03.12.2026): причина — снова с формой (`refuse_controller`). --}}
+        @if (old('_sheet') === $id && filled(old('refuse.why')))
+            <template data-refuse-old data-why="{{ old('refuse.why') }}" data-note="{{ old('refuse.note') }}" data-say="{{ old('refuse.say') }}"></template>
+        @endif
         <div class="mb-4 flex flex-wrap items-center gap-1.5">@if ($bid)<x-ui.person :user="$bid->user" full/>@endif<span class="tag">{{ $offer->titleWithYear() }}</span>
             {{-- Срок обязывающего горит (19.10.2026): решать и платить поставщику — до него. --}}
             <x-offer.binding :offer="$offer" aside :pop="false"/>

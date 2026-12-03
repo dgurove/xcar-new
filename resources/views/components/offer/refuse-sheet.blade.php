@@ -15,6 +15,8 @@
     <x-ui.sheet :id="'refuse-'.$n" title="Отказ от сделки" tall>
         <p class="-mt-2 mb-3 text-sm text-ink-muted">{{ $deal->buyer?->shortName() }}, с <span class="nums">{{ $deal->created_at->format('d.m') }}</span>@if ($stage), шаг «{{ $stage->name }}»@endif</p>
         <form method="post" action="/offers/{{ $n }}/refuse" class="flex flex-col gap-4" data-refuse-target="form">
+            {{-- Enter в поле не жмёт первую кнопку формы («Вернуть в продажу»): кнопка по умолчанию выключена. --}}
+            <button type="submit" disabled hidden aria-hidden="true" tabindex="-1"></button>
             @csrf
             @error('refuse')<x-ui.flash tone="danger">{{ $message }}</x-ui.flash>@enderror
             @error('state')<x-ui.flash tone="danger">{{ $message }}</x-ui.flash>@enderror

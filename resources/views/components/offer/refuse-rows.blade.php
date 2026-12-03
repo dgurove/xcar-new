@@ -14,7 +14,8 @@
     $n = $offer->number;
     $bids = $offer->bids->where('state', BidState::Active)
         ->sortBy([fn ($a, $b) => $a->isGarage() <=> $b->isGarage(), ['amount', 'desc'], ['created_at', 'asc'], ['id', 'asc']])->values();
-    $deal = $offer->deal;
+    // Во вкладке «Отказ от сделки» сделки уже нет — платили ли поставщику, говорит сорвавшаяся (`RefuseDeal::lastRefused`).
+    $deal = $offer->deal ?? \App\Offers\Actions\RefuseDeal::lastRefused($offer);
     $paid = $deal ? \App\Offers\Actions\RefuseDeal::supplierPaid($deal) : false;
     $letter = $paid ? null : '/work/mail/new?offer='.$n.'&template='.\App\Mail\Template::notActual()->id.'&refuse=1';
     // Шторка несёт причину туда, куда ушли (`refuse#carry`, `refuse#mail`); плашка — сделка уже отменена с причиной.
@@ -67,7 +68,7 @@
                     <x-ui.segment name="hours" :options="collect(\App\Offers\Actions\ResaleRefused::HOURS)->mapWithKeys(fn ($h) => [$h => $h.' ч'])->all()" value="24"/>
                     <p class="text-sm text-ink-muted">Если за это время никто не подтвердит, машина снимется с продажи, а поставщику уйдёт «не актуально»</p>
                     <button type="submit" name="next" value="resale" class="btn btn-accent btn-block"
-                        data-turbo-confirm="{{ \App\Offers\Warnings::TITLE }}" data-turbo-confirm-text="Сделка отменится, машина вернётся в продажу" data-turbo-confirm-label="Да, вернуть в продажу" data-turbo-confirm-cancel="{{ \App\Offers\Warnings::CANCEL }}">Вернуть в продажу</button>
+                        data-turbo-confirm="{{ \App\Offers\Warnings::TITLE }}" data-turbo-confirm-text="Сделка отменится, машина вернётся в продажу" data-turbo-confirm-label="Да, вернуть в продажу" data-turbo-confirm-cancel="{{ \App\Offers\Warnings::CANCEL }}" data-turbo-confirm-danger>Вернуть в продажу</button>
                 </div>
             @else
                 <button type="button" class="bid-line-main" data-action="sheet#open">
@@ -80,7 +81,7 @@
         @if ($sheet)
             <div class="bid-line">
                 <button type="submit" name="next" value="later" class="bid-line-main"
-                    data-turbo-confirm="{{ \App\Offers\Warnings::TITLE }}" data-turbo-confirm-text="Сделка отменится, машина подождёт во вкладке «Отказ от сделки»" data-turbo-confirm-label="Да, отложить" data-turbo-confirm-cancel="{{ \App\Offers\Warnings::CANCEL }}">
+                    data-turbo-confirm="{{ \App\Offers\Warnings::TITLE }}" data-turbo-confirm-text="Сделка отменится, машина подождёт во вкладке «Отказ от сделки»" data-turbo-confirm-label="Да, отложить" data-turbo-confirm-cancel="{{ \App\Offers\Warnings::CANCEL }}" data-turbo-confirm-danger>
                     <x-ui.row-icon name="clock" size="s" class="!size-9"/>
                     <span class="min-w-0 flex-1">Решу позже</span>
                 </button>

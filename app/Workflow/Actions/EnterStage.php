@@ -76,10 +76,12 @@ final class EnterStage
 
         // Менеджер отказался от сделки (выход в приём, «Отказываюсь», 19.11.2026): срок приёма и показ решает отказ
         // (`ChangeOfferState` `refused`), а не срок этапа.
-        // Отказ от сделки админом (`RefuseDeal`, 03.12.2026): сделку уже отменил `ChangeOfferState`, маршрут догоняет его без
-        // выхода — отказ записан у машины (`refused_at` без авто-снятия), приём остаётся закрытым.
+        // Отказ от сделки админом (`RefuseDeal`, 03.12.2026): сделку только что отменил `ChangeOfferState`, маршрут догоняет его без
+        // выхода — отказ записан у машины этой минутой (`refused_at` без авто-снятия), приём остаётся закрытым. Позже машину во
+        // вкладке «Отказ от сделки» двигают по маршруту как обычно — приём открывается.
         $refused = $track === Track::Sale && $to->offer_state === OfferState::Open && ! $back
-            && (($deal?->isActive() && $exit?->isRetreat()) || ($offer->refused_at && ! $offer->lapse_since));
+            && (($deal?->isActive() && $exit?->isRetreat())
+                || ($offer->refused_at && ! $offer->lapse_since && $offer->refused_at->gte($now->copy()->subMinute())));
         if ($track === Track::Sale && $to->offer_state === OfferState::Open && ! $refused
             && (! $offer->bids_close_at || $offer->bids_close_at->isPast())) {
             // Как у публикации кнопкой: через N дней в 17:00 (`Slots::closeFor`), N — срок этапа «Приём» в днях.

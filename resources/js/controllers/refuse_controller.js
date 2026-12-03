@@ -3,45 +3,33 @@ import { closeSheet } from '../sheet';
 
 // «Отказ от сделки…» (03.12.2026, `x-offer.refuse-sheet`, `RefuseDeal`). Причина, комментарий и сообщение менеджеру — поля этой
 // шторки, а отдают машину шторкой «Отдать» (своя форма: цена, схема, вывоз) и отказываются от неё окном письма. Поэтому:
-// - `carry` — перед открытием шторки «Отдать» запоминает поля; её форма при отправке получает их скрытыми `refuse[…]`
-//   (`GiveController` пишет причину прежней сделке). Закрыли шторку не отправив, ушли со страницы или прошло 15 минут — забыто;
+// - `carry` — перед открытием шторки «Отдать» кладёт поля скрытыми `refuse[…]` прямо в её формы (`GiveController` пишет причину
+//   прежней сделке); закрыли шторку не отдав — убираются, перерисовали страницу — уходят вместе со старой шторкой. Сервер вернул
+//   ошибку — шторка открывается заново с `<template data-refuse-old>` (old()), причина снова уходит с формой;
 // - `mail` — окно письма «не актуально» с причиной в адресе (`MailController::compose` → `refuse_drop`);
 // - `resale` — «Вернуть в продажу» раскрывает часы под строкой.
-let pending = null;
 const FIELDS = ['why', 'note', 'say'];
-const TTL = 15 * 60 * 1000;
 
-function live() {
-    if (pending && Date.now() - pending.at > TTL) pending = null;
-    return pending;
-}
-
-// Форма шторки «Отдать», открытой из отказа, — с причиной (захват до Turbo: он собирает данные формы на `submit`).
-window.addEventListener('submit', (event) => {
-    const p = live();
-    const form = event.target;
-    if (!p || !(form instanceof HTMLFormElement) || form.closest('dialog')?.id !== p.dialog) return;
+function inject(form, values) {
     form.querySelectorAll('input[data-refuse-carried]').forEach((i) => i.remove());
     for (const key of FIELDS) {
-        if (!p.values[key]) continue;
+        if (!values[key]) continue;
         const input = document.createElement('input');
         input.type = 'hidden';
         input.name = `refuse[${key}]`;
-        input.value = p.values[key];
+        input.value = values[key];
         input.dataset.refuseCarried = '';
         form.append(input);
     }
-}, true);
+}
 
-// Закрыли шторку «Отдать», не отдав, — причина больше ни к чему (`close` не всплывает — ловим на захвате).
-window.addEventListener('close', (event) => {
-    if (pending && event.target instanceof HTMLDialogElement && event.target.id === pending.dialog) {
-        const id = pending.dialog;
-        // Отправка закрывает шторку после ответа — данные формы уже собраны.
-        setTimeout(() => { if (pending?.dialog === id) pending = null; }, 0);
-    }
+// Шторка «Отдать» вернулась с ошибкой (`give-sheet`: old()) — причина с её формой снова (захват до Turbo: он собирает данные на `submit`).
+window.addEventListener('submit', (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || form.querySelector('input[data-refuse-carried]')) return;
+    const old = form.closest('dialog')?.querySelector('template[data-refuse-old]');
+    if (old) inject(form, old.dataset);
 }, true);
-document.addEventListener('turbo:visit', () => { pending = null; });
 
 export default class extends Controller {
     static targets = ['form', 'resale', 'resaleRow'];
@@ -53,8 +41,15 @@ export default class extends Controller {
     }
 
     carry(event) {
-        const name = event.currentTarget.dataset.emitEventParam || '';
-        pending = { dialog: name.replace(/:open$/, ''), values: this.values(), at: Date.now() };
+        const id = (event.currentTarget.dataset.emitEventParam || '').replace(/:open$/, '');
+        const dialog = id && document.getElementById(id);
+        if (!(dialog instanceof HTMLDialogElement)) return;
+        const values = this.values();
+        dialog.querySelectorAll('form').forEach((form) => inject(form, values));
+        // Закрыли, не отдав, — причина больше ни к чему. Отправка закрывает шторку после ответа: данные формы уже собраны.
+        dialog.addEventListener('close', () => setTimeout(() => {
+            dialog.querySelectorAll('input[data-refuse-carried]').forEach((i) => i.remove());
+        }, 0), { once: true });
     }
 
     async mail(event) {

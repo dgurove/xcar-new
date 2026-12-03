@@ -1341,9 +1341,15 @@ class MailController
         $requested = $this->scope === Scope::Offers && ! empty($data['request_deals'])
             ? $sentRequest(array_map('intval', explode(',', $data['request_deals'])), $message, $request->user()) : null;
 
-        // Отказ от машины: письмо в очереди — сделка отменена с причиной, машина в «Архив».
+        // Отказ от машины: письмо в очереди — сделка отменена с причиной, машина в «Архив». Пока писали, машину успели отдать
+        // или вернуть (проверка была до письма) — письмо ушло, а отказ нет: громко, красным тостом, не 500.
+        $dropFailed = null;
         if ($drop) {
-            app(RefuseDeal::class)->drop($drop[0], $request->user(), $drop[1]);
+            try {
+                app(RefuseDeal::class)->drop($drop[0], $request->user(), $drop[1]);
+            } catch (ValidationException $e) {
+                $dropFailed = 'Письмо ушло, а отказ не оформлен: '.mb_strtolower(collect($e->errors())->flatten()->first() ?? 'ТС уже изменилась');
+            }
         }
 
         if ($inWindow) {
@@ -1351,11 +1357,11 @@ class MailController
             // нет»; владелец: «как в нормальных почтовых клиентах»): `compose_send_controller` узнаёт ответ по адресу
             // `messages/{id}/sent`, не даёт Turbo его рисовать и ждёт `send_state = sent` — галка на кнопке «Отправить».
             return redirect("{$this->base}/messages/{$message->id}/sent".($request->input('then') === 'close' ? '?then=close' : ''))
-                ->with('mail-requested', $requested);
+                ->with('mail-requested', $requested)->with($dropFailed ? ['toast-danger' => $dropFailed] : []);
         }
 
         // Не из окна (форма без фрейма) — ветка письма.
-        return redirect("{$this->base}/{$message->thread_id}")->with('toast', 'Письмо в очереди');
+        return redirect("{$this->base}/{$message->thread_id}")->with($dropFailed ? 'toast-danger' : 'toast', $dropFailed ?? 'Письмо в очереди');
     }
 
     /**
@@ -1634,7 +1640,9 @@ class MailController
         // Редактор ждёт галки (`compose_send_controller` шлёт заголовок, fetch несёт его и через редирект `send`): состояние сразу.
         if ($request->hasHeader('X-Compose-Send')) {
             return response()->json(['id' => $message->id] + $message->sendStatus() + ['thread' => "{$this->base}/{$message->thread_id}/window",
-                'toast' => $requested !== null ? "Заявка поставщику: {$requested} ТС" : null]);
+                'toast' => $requested !== null ? "Заявка поставщику: {$requested} ТС" : null,
+                // Письмо отказа ушло, а отказ не оформлен (`send`, `RefuseDeal::drop`) — красным.
+                'toastDanger' => session('toast-danger')]);
         }
         $window = redirect("{$this->base}/{$message->thread_id}/window");
         if ($request->query('then') === 'close') {

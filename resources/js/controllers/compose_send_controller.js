@@ -64,7 +64,7 @@ export default class extends Controller {
             delete this.element.dataset.draftKeep;
             this.element.dispatchEvent(new CustomEvent('draft:clear'));
             this.state('sent', 'Запланировано');
-            try { const data = JSON.parse(await res.responseText); if (data.toast) window.toast?.(data.toast); } catch { /* без тоста */ }
+            try { const data = JSON.parse(await res.responseText); if (data.toast) window.toast?.(data.toast); if (data.toastDanger) window.toast?.(data.toastDanger, 'danger'); } catch { /* без тоста */ }
             this.after = setTimeout(() => window.dispatchEvent(new CustomEvent('letters:close')), 900);
             return;
         }
@@ -77,6 +77,7 @@ export default class extends Controller {
         try {
             const data = JSON.parse(await res.responseText);
             if (data.toast) window.toast?.(data.toast);
+            if (data.toastDanger) window.toast?.(data.toastDanger, 'danger');
             this.apply(data);
         } catch { /* ответ без JSON — узнаем опросом */ }
         if (!this.done) this.poll();

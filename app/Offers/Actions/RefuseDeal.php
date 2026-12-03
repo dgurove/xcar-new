@@ -135,7 +135,19 @@ final class RefuseDeal
             };
         }
 
-        return $offer->state === OfferState::Open && $offer->refused_at && $by->canManageCrm() ? null : 'Отказаться от машины уже нельзя';
+        if ($offer->state !== OfferState::Open || ! $offer->refused_at || ! $by->canManageCrm()) {
+            return 'Отказаться от машины уже нельзя';
+        }
+        // Во вкладке «Отказ от сделки» сделки уже нет — платили ли поставщику, говорит сорвавшаяся.
+        $last = self::lastRefused($offer);
+
+        return $last && self::supplierPaid($last) ? 'Поставщику уже заплатили, от машины не отказаться' : null;
+    }
+
+    /** Сорвавшаяся сделка машины во вкладке «Отказ от сделки» — последняя отменённая с причиной `refused`. */
+    public static function lastRefused(Offer $offer): ?Deal
+    {
+        return Deal::where('offer_id', $offer->id)->where('close_reason', 'refused')->latest('cancelled_at')->latest('id')->first();
     }
 
     /**

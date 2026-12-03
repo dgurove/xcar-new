@@ -18,7 +18,7 @@
         {{-- «Отказ от сделки» (19.11.2026, начальник: «Менеджер отказался»; 03.12.2026 — и «Отказ от сделки…» админа, `RefuseDeal`): чья
              сделка сорвалась и почему (`close_note`), ниже — те же строки, что в шторке отказа (`x-offer.refuse-rows`): отдать
              подтвердившему или другому менеджеру, «Вернуть в продажу» на часы, «Написать отказ поставщику…». --}}
-        @php $refusedDeal = \App\Offers\Deal::where('offer_id', $offer->id)->where('close_reason', 'refused')->latest('cancelled_at')->first(); @endphp
+        @php $refusedDeal = \App\Offers\Actions\RefuseDeal::lastRefused($offer); @endphp
         <div>
             <h2 class="text-base font-medium">Отказ от сделки <span class="nums text-sm font-normal text-ink-muted">{!! \App\Support\Ago::html($offer->refused_at, true, words: false) !!}</span></h2>
             @if ($refusedDeal?->buyer || $refusedDeal?->close_note)

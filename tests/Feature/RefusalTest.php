@@ -272,13 +272,27 @@ class RefusalTest extends TestCase
         $this->actingAs($this->admin)->post('http://crm.xcar.localhost/work/mail', $letter)->assertSessionHasErrors('body');
         $this->assertSame($before, $sent());
         $this->assertSame(OfferState::Sold, $offer->fresh()->state);
-        // Менеджер такое письмо не отправит.
-        $this->actingAs($roman)->post('http://crm.xcar.localhost/work/mail', $letter + ['refuse' => self::WHY]);
+        // Модератор с почтой CRM пишет поставщику, но отказаться от машины письмом не может (только админ).
+        $moderator = User::create(['name' => 'Модератор', 'phone' => '79000000009', 'roles' => [Role::Moderator], 'access' => ['crm.mail'], 'approved_at' => now()]);
+        $this->actingAs($moderator)->post('http://crm.xcar.localhost/work/mail', $letter + ['refuse' => self::WHY])->assertForbidden();
+        $this->assertSame($before, $sent());
         $this->assertSame(OfferState::Sold, $offer->fresh()->state);
 
         $this->actingAs($this->admin)->post('http://crm.xcar.localhost/work/mail', $letter + ['refuse' => self::WHY])->assertSessionHasNoErrors();
         $this->assertSame($before + 1, $sent());
         $this->assertSame(OfferState::Archived, $offer->fresh()->state);
         $this->assertSame('Покупатель отказался, подорожала', $deal->fresh()->close_note);
+    }
+
+    public function test_no_drop_when_supplier_paid_by_refused_deal(): void
+    {
+        $roman = $this->manager('79000000002');
+        [$offer, $deal] = $this->taken($roman);
+        $deal->forceFill(['supplier_paid_at' => now()])->save();
+        $this->actingAs($this->admin)->post('http://crm.xcar.localhost/offers/'.$offer->number.'/refuse', ['refuse' => self::WHY, 'next' => 'later'])->assertSessionHasNoErrors();
+
+        $offer = $offer->fresh();
+        $this->assertSame('Отказ от сделки', $offer->crmTab($this->admin));
+        $this->assertSame('Поставщику уже заплатили, от машины не отказаться', \App\Offers\Actions\RefuseDeal::dropError($offer, null, $this->admin));
     }
 }
