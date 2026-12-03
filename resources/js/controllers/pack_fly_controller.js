@@ -103,6 +103,7 @@ export default class extends Controller {
         if (!this.hasStackTarget) return;
         const s = this.stackTarget;
         s.classList.remove('is-away');
+        if (!s.classList.contains('photo-stack')) return;
         s.classList.remove('is-settling');
         void s.offsetWidth;
         s.classList.add('is-settling');
@@ -116,8 +117,14 @@ export default class extends Controller {
         if (this.flown) { this.flown = false; this.land(); }
     }
 
+    // Карточки стопки или кадры ленты (`data-fly`), что видно в её коробке: у ленты — те, что сейчас на экране.
     cards() {
-        return this.hasStackTarget ? [...this.stackTarget.querySelectorAll('.stack-card')] : [];
+        if (!this.hasStackTarget) return [];
+        const box = this.stackTarget.getBoundingClientRect();
+        return [...this.stackTarget.querySelectorAll('[data-fly]')].filter((c) => {
+            const r = c.getBoundingClientRect();
+            return r.width > 0 && r.right > box.left + 1 && r.left < box.right - 1;
+        });
     }
 
     rects(cards) {

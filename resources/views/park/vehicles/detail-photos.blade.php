@@ -32,7 +32,7 @@
             // Окно выдачи — «Акт выдачи»: прикладывают акт, фото редко (06.11.2026, владелец).
             $title = $files && $stage === PhotoStage::Release ? 'Акт выдачи' : $stage->label();
         @endphp
-        <x-ui.photo-pack :id="$row" :photos="$photos" :title="$title" :when="$when" :hide="$me->isAdmin()" :stack="count($blocks) === 1 ? 5 : 3"
+        <x-ui.photo-pack :id="$row" :photos="$photos" :title="$title" :when="$when" :hide="$me->isAdmin()" :strip="count($blocks) === 1"
             data-photos-url-value="/cars/{{ $vehicle->id }}/media" data-photos-stage-value="{{ $stage->value }}" data-photos-group-value="car-{{ $vehicle->id }}"
             data-photos-order="{{ array_search($stage, PhotoStage::cases(), true) }}" :data-photos-readonly-value="$view ? 'true' : null"
             :data-photos-any-value="$files ? 'true' : null" :data-photos-other-value="$files ? 'papers' : null">

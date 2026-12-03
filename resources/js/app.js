@@ -353,7 +353,7 @@ function pressFeedback() {
 
 // Android: долгое нажатие по фото и хрому не открывает меню Chrome «Открыть в новой вкладке».
 document.addEventListener('contextmenu', (event) => {
-    if (event.target.closest('.tabbar, .header, .action-bar, .photo-strip, [data-gallery-target="strip"]')) event.preventDefault();
+    if (event.target.closest('.tabbar, .header, .action-bar, .photo-strip, .pack-strip, [data-gallery-target="strip"]')) event.preventDefault();
 });
 
 // Якорь на той же странице: плавно и без записи в историю («Смотреть предложения»).

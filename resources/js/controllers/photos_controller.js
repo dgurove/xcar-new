@@ -144,6 +144,8 @@ export default class extends Controller {
             el.append(words);
         });
         this.coverTargets.forEach((el) => el.classList.toggle('is-hidden', eye && cells.length > 0 && !open));
+        // Лента одной пачки — притушенные кадры как в плитке.
+        cells.forEach((c) => this.element.querySelector(`.pack-strip-item[data-id="${c.dataset.id}"]`)?.classList.toggle('is-hidden', c.dataset.hidden === '1'));
     }
 
     async all() {
@@ -655,6 +657,14 @@ export default class extends Controller {
         const img = event.currentTarget.closest('.photo-cell')?.querySelector('img') ?? event.currentTarget;
         const items = this.items();
         return this.show(Math.max(0, items.findIndex((it) => it.el === img)), items);
+    }
+
+    // Кадр ленты одной пачки (`x-ui.photo-pack strip`) — просмотр с него: у картинок ленты нет data-full, кадр ищется по id
+    // среди кадров плитки шторки.
+    openId(event) {
+        const id = event.currentTarget.dataset.id;
+        const items = this.items();
+        return this.show(Math.max(0, items.findIndex((it) => it.id === id)), items);
     }
 
     // Карточки группы — по стадиям (data-photos-order), не по месту на странице; из двух карточек одной стадии
