@@ -4,12 +4,13 @@ namespace App\Chats;
 
 use App\Chats\Actions\OpenChat;
 use App\Chats\Actions\PlatformMessage;
+use App\Chats\Actions\PostMessage;
 use App\Notifications\Notify;
 use App\Offers\Deal;
 use App\Offers\Handover;
 use App\Offers\SupplierInvoice;
-use App\Support\Ago;
 use App\Support\Money;
+use App\Users\User;
 use App\Users\Wording;
 use App\Workflow\Asks;
 use App\Workflow\Position;
@@ -150,6 +151,49 @@ final class StepAsk
             $by === null && $label !== null => $forStaff ? '«'.$label.'»' : Wording::for($r->user, $label),
             default => 'Шаг пройден',
         };
+    }
+
+    /** Кто закрыл просьбу так, что это ответ кнопкой: сам менеджер (пусто, `wish` — назвал время сам) или сотрудник за него. */
+    private const ANSWERED_BY = [null, 'wish', 'staff'];
+
+    /**
+     * Ответ кнопкой — сообщением в чате (03.12.2026, владелец по чату с Арменом: строка «✓ «Беру в работу» 03.12» под вопросом —
+     * «люди не понимают, что значит», «должно быть ответное сообщение от менеджера с временем»; выбрал вид с цитатой): под
+     * каждым вопросом этой просьбы — сообщение-ответ с цитатой вопроса (`reply_to`), меткой `ask = answer`, своим временем и
+     * местом в переписке. Ответил менеджер — от него словами кнопки, сотрудник за него — от сотрудника «За менеджера: …».
+     * Закрыто системой (стадия, сделка, оплата) — ничего: под вопросом остаётся строка `answered`. Пуша нет (`Notify::chat`):
+     * о согласии и отказе приходят свои уведомления. После коммита: номер сообщения — под замком чата.
+     */
+    public static function answer(int $requirementId): void
+    {
+        DB::afterCommit(function () use ($requirementId) {
+            $r = Requirement::with('user')->find($requirementId);
+            $answer = $r?->answer ?? [];
+            $label = $answer['label'] ?? $answer['exit'] ?? null;
+            $by = $answer['closed_by'] ?? null;
+            if (! $r || ! $r->done_at || ! is_string($label) || $label === '' || ! in_array($by, self::ANSWERED_BY, true)) {
+                return;
+            }
+            // Ответы до 19.11.2026 записаны прежней подписью отказа — нынешней (начальник: «Отказываюсь» везде).
+            $label = $label === 'Я передумал' ? 'Отказываюсь' : $label;
+            $author = $by === 'staff' ? User::find($answer['by'] ?? 0) : $r->user;
+            if (! $author) {
+                return;
+            }
+            $text = $by === 'staff' ? 'За менеджера: '.$label : $label;
+            foreach (self::messagesOf($r->id) as $ask) {
+                if (! $ask->chat || self::answerOf($ask)) {
+                    continue;
+                }
+                app(PostMessage::class)($ask->chat, $author, $text, [], $ask->seq, null, 'answer');
+            }
+        });
+    }
+
+    /** Сообщение-ответ кнопкой на этот вопрос, если оно есть (`answer`). */
+    public static function answerOf(Message $ask): ?Message
+    {
+        return Message::where('chat_id', $ask->chat_id)->where('ask', 'answer')->where('reply_to', $ask->seq)->first();
     }
 
     /** @return Collection<int, Message> сообщения с кнопками этой просьбы — перерисовать после ответа */

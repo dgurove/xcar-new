@@ -6928,7 +6928,10 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .msg.is-mine.has-step { align-items: flex-end; }
   .msg-step { width: min(85%, 20rem); margin-top: .375rem; }
   .msg-step .ask-action, .msg-step .ask-action-form, .msg-step-off { display: grid; gap: .375rem; }
-  .msg-step-off > span { padding: .5rem .75rem; border-radius: 999px; background: var(--color-surface-3); color: var(--color-ink-muted); text-align: center; font-size: var(--text-sm); }
+  /* Кнопки менеджера у сотрудника — клавиатурой Telegram (03.12.2026, владелец выбрал вариант А): во всю ширину под пузырём,
+     скругление 12, обычный размер, приглушённо, без нажатия. */
+  .msg-step-off { gap: .25rem; width: 100%; }
+  .msg-step-off > span { padding: .625rem .75rem; border-radius: var(--radius-m); background: var(--color-surface-2); color: var(--color-ink-muted); text-align: center; font-size: var(--text-base); line-height: 1.25; cursor: default; }
   .msg-step-done { display: flex; align-items: center; gap: .375rem; font-size: var(--text-sm); color: var(--color-ink-muted); }
   .msg-step-done > svg { color: var(--color-open); }
   .msg.is-mine .msg-step { display: flex; justify-content: flex-end; }

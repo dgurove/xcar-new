@@ -15,7 +15,8 @@
         @endif
     </div>
     @unless ($readonly)
-        {{-- Сотруднику в CRM — чип «С кнопками»: своё сообщение менеджеру с кнопками его открытого шага (`StepAsk::openFor`). --}}
-        <x-chat.bar :draft="'chat:'.($chat?->id ?? request()->path())" :step="$chat && \App\Chats\Chat::staffView($user) ? \App\Chats\StepAsk::openFor($chat) : null"/>
+        {{-- Чипа «С кнопками» над полем больше нет (03.12.2026, владелец: «юзлес»): вопрос с кнопками шага площадка шлёт сама
+             (`StepAsk::post`), напоминание — «Напомнить менеджеру». --}}
+        <x-chat.bar :draft="'chat:'.($chat?->id ?? request()->path())"/>
     @endunless
 </div>

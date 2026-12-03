@@ -2,10 +2,14 @@
 
 namespace App\Offers\Actions;
 
+use App\Chats\Actions\OpenChat;
+use App\Chats\Actions\PlatformMessage;
+use App\Chats\StepAsk;
 use App\Mail\Message;
 use App\Mail\Template;
 use App\Notifications\ExtraAskDecisionNotice;
 use App\Offers\Deal;
+use App\Offers\DealTabs;
 use App\Offers\ExtraAsk;
 use App\Offers\ExtraRequest;
 use App\Offers\Offer;
@@ -104,11 +108,11 @@ final class SettleExtraAsk
         $ask = $ask->fresh(['deal.buyer', 'offer']);
         $deal = $ask?->deal;
         if ($deal?->buyer && $ask->offer->chatOpenFor($deal->buyer)) {
-            app(\App\Chats\Actions\PlatformMessage::class)(app(\App\Chats\Actions\OpenChat::class)($ask->offer, $deal->buyer, greet: false),
+            app(PlatformMessage::class)(app(OpenChat::class)($ask->offer, $deal->buyer, greet: false),
                 'Доп. запрос поставщику отправлять не будем'.($text ? ': '.$text : ''));
         }
         $deal && Disclose::publish($deal);
-        \App\Offers\DealTabs::forget();
+        DealTabs::forget();
     }
 
     /** «Вопрос не решён» (ответ был пустым — «отсутствую на рабочем месте»): снова ждём первого ответа поставщика с этой минуты. */
@@ -170,8 +174,11 @@ final class SettleExtraAsk
             $this->close($deal, $decision, $by, $for);
             if ($exit?->to) {
                 // Просьба шага согласия закрыта этим же ответом — второго вопроса нет.
-                Requirement::where('deal_id', $deal->id)->whereNull('done_at')
-                    ->update(['done_at' => now(), 'answer' => json_encode(['exit' => $exit->label, 'fields' => [], 'extra' => true] + ($for ? ['closed_by' => 'staff', 'by' => $by->id] : []), JSON_UNESCAPED_UNICODE)]);
+                $open = Requirement::where('deal_id', $deal->id)->whereNull('done_at');
+                $ids = (clone $open)->pluck('id');
+                $open->update(['done_at' => now(), 'answer' => json_encode(['exit' => $exit->label, 'fields' => [], 'extra' => true] + ($for ? ['closed_by' => 'staff', 'by' => $by->id] : []), JSON_UNESCAPED_UNICODE)]);
+                // Мимо модели — ответ сообщением в чате сами (`StepAsk::answer`, 03.12.2026).
+                $ids->each(fn ($id) => StepAsk::answer($id));
                 ($this->enter)($offer, $exit->to, $by, $for ? ['for' => 'manager'] : [], $exit);
             }
         });

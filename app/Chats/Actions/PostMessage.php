@@ -7,6 +7,7 @@ use App\Chats\Chat;
 use App\Chats\Events\ChatMessagePosted;
 use App\Chats\Message;
 use App\Media\PhotoIngest;
+use App\Offers\SupplierPhones;
 use App\Users\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -28,22 +29,25 @@ final class PostMessage
     /** Предел на файл, МБ: 40 — как у документов ТС; запрос целиком держит `post_max_size` 64M. */
     public const MAX_MB = 40;
 
-    /** @param  list<UploadedFile>  $files */
-    public function __invoke(Chat $chat, ?User $by, ?string $text, array $files = [], ?int $replyTo = null, ?int $requirementId = null): Message
+    /**
+     * @param  list<UploadedFile>  $files
+     * @param  ?string  $ask  метка сообщения: `answer` — ответ кнопкой шага (`StepAsk::answer`)
+     */
+    public function __invoke(Chat $chat, ?User $by, ?string $text, array $files = [], ?int $replyTo = null, ?int $requirementId = null, ?string $ask = null): Message
     {
         $text = trim((string) $text);
         if ($text === '' && ! $files) {
             throw ValidationException::withMessages(['text' => 'Пустое сообщение']);
         }
         // Номер сотрудника поставщика менеджеру не пишем (`SupplierPhones`, 03.12.2026).
-        \App\Offers\SupplierPhones::guardChat($chat, $by, $text);
+        SupplierPhones::guardChat($chat, $by, $text);
         foreach ($files as $file) {
             if (! $file->isValid() || $file->getSize() > self::MAX_MB * 1024 * 1024) {
                 throw ValidationException::withMessages(['files' => 'Файл '.$file->getClientOriginalName().' больше '.self::MAX_MB.' МБ']);
             }
         }
 
-        $message = DB::transaction(function () use ($chat, $by, $text, $files, $replyTo, $requirementId) {
+        $message = DB::transaction(function () use ($chat, $by, $text, $files, $replyTo, $requirementId, $ask) {
             $chat = Chat::whereKey($chat->id)->lockForUpdate()->firstOrFail();
             $kind = $chat->isCounterpart($by) ? AuthorKind::Staff : AuthorKind::Participant;
             $seq = $chat->messages_count + 1;
@@ -51,7 +55,7 @@ final class PostMessage
             $replyTo = $replyTo && $replyTo < $seq ? $replyTo : null;
             $message = $chat->messages()->create(['seq' => $seq, 'author_id' => $by?->id, 'author_kind' => $kind, 'text' => $text ?: null, 'reply_to' => $replyTo,
                 // С кнопками шага (CRM, чип «С кнопками», 10.11.2026) — только сотрудник; что просьба этого чата, проверил контроллер.
-                'requirement_id' => $kind === AuthorKind::Staff ? $requirementId : null]);
+                'requirement_id' => $kind === AuthorKind::Staff ? $requirementId : null, 'ask' => $ask]);
             foreach ($files as $file) {
                 $mime = (string) $file->getMimeType();
                 // Кадр с телефона — 1600 px webp, как и везде; исходник в чате не нужен. Не прочёлся как фото — уходит файлом.

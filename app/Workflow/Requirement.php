@@ -4,6 +4,7 @@ namespace App\Workflow;
 
 use App\Chats\Events\ChatMessageChanged;
 use App\Chats\Message;
+use App\Chats\StepAsk;
 use App\Offers\Deal;
 use App\Offers\Offer;
 use App\Support\Ago;
@@ -46,6 +47,8 @@ class Requirement extends Model implements HasMedia
     {
         static::updated(function (self $r) {
             $r->wasChanged('done_at') && self::redrawChat(Message::where('requirement_id', $r->id)->get());
+            // Ответ кнопкой — сообщением в чате (03.12.2026, `StepAsk::answer`; кто закрыл — разбирает он сам).
+            $r->wasChanged('done_at') && $r->done_at && StepAsk::answer($r->id);
         });
         static::deleting(function (self $r) {
             self::redrawChat(Message::where('requirement_id', $r->id)->get());

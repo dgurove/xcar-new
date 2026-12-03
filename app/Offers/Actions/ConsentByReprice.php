@@ -2,6 +2,7 @@
 
 namespace App\Offers\Actions;
 
+use App\Chats\StepAsk;
 use App\Offers\Deal;
 use App\Offers\SupplierLetterWait;
 use App\Users\User;
@@ -31,8 +32,11 @@ final class ConsentByReprice
         if (! $take?->to) {
             return false;
         }
-        Requirement::where('deal_id', $deal->id)->where('stage_id', $consent->id)->whereNull('done_at')
-            ->update(['done_at' => now(), 'answer' => json_encode(['exit' => $take->label, 'fields' => [], 'reprice' => true], JSON_UNESCAPED_UNICODE)]);
+        $open = Requirement::where('deal_id', $deal->id)->where('stage_id', $consent->id)->whereNull('done_at');
+        $ids = (clone $open)->pluck('id');
+        $open->update(['done_at' => now(), 'answer' => json_encode(['exit' => $take->label, 'fields' => [], 'reprice' => true], JSON_UNESCAPED_UNICODE)]);
+        // Мимо модели — ответ сообщением в чате сами (`StepAsk::answer`, 03.12.2026).
+        $ids->each(fn ($id) => StepAsk::answer($id));
         app(EnterStage::class)($offer, $take->to, $by, [], $take);
 
         return true;

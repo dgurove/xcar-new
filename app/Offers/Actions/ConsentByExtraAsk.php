@@ -2,6 +2,7 @@
 
 namespace App\Offers\Actions;
 
+use App\Chats\StepAsk;
 use App\Offers\ExtraAsk;
 use App\Workflow\Actions\EnterStage;
 use App\Workflow\Actor;
@@ -35,8 +36,11 @@ final class ConsentByExtraAsk
         if (! $take?->to) {
             return;
         }
-        Requirement::where('deal_id', $deal->id)->where('stage_id', $e->to->id)->whereNull('done_at')
-            ->update(['done_at' => now(), 'answer' => json_encode(['exit' => $take->label, 'fields' => [], 'extra' => true], JSON_UNESCAPED_UNICODE)]);
+        $open = Requirement::where('deal_id', $deal->id)->where('stage_id', $e->to->id)->whereNull('done_at');
+        $ids = (clone $open)->pluck('id');
+        $open->update(['done_at' => now(), 'answer' => json_encode(['exit' => $take->label, 'fields' => [], 'extra' => true], JSON_UNESCAPED_UNICODE)]);
+        // Мимо модели — ответ сообщением в чате сами (`StepAsk::answer`, 03.12.2026).
+        $ids->each(fn ($id) => StepAsk::answer($id));
         ($this->enter)($e->offer->unsetRelation('positions'), $take->to, $deal->buyer, ['label' => $take->label.' после доп. запроса'], $take);
     }
 }

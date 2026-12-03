@@ -100,9 +100,15 @@ class ManagerAsksTest extends TestCase
             ->assertRedirect($deal->fresh()->href())->assertSessionHas('open_sheet', 'deal-buyer-ask-'.$deal->id);
         $this->assertNotNull($requirement->fresh()->done_at);
         $this->assertSame('Подтверждение покупки', $offer->fresh()->stage()->name);
-        // Под сообщением — ответ, а не кнопки.
+        // Под сообщением — ни кнопок, ни строки: ответ — сообщением менеджера с цитатой вопроса (03.12.2026, `StepAsk::answer`).
         $this->actingAs($this->manager)->get("http://xcar.localhost/chats/{$chat->id}/messages/{$message->seq}")->assertOk()
-            ->assertDontSee('name="requirement"', false)->assertSee('msg-step-done', false);
+            ->assertDontSee('name="requirement"', false)->assertDontSee('msg-step-done', false);
+        $reply = Message::where('chat_id', $chat->id)->where('ask', 'answer')->where('reply_to', $message->seq)->first();
+        $this->assertNotNull($reply, 'ответ кнопкой — сообщением');
+        $this->assertSame($this->manager->id, $reply->author_id);
+        $this->assertSame($take->label, $reply->text);
+        // Пуша о нём нет: о согласии свои уведомления сделки.
+        Notification::assertNotSentTo(\App\Users\User::withRole(\App\Users\Role::Admin)->get(), ChatNotice::class, fn ($n) => $n->message()->id === $reply->id);
 
         // Старая кнопка (вкладка не обновилась) на новый шаг не отвечает.
         $this->actingAs($this->manager)->post("http://xcar.localhost/deals/{$deal->id}/reply", ['exit' => $take->id, 'requirement' => $requirement->id])
