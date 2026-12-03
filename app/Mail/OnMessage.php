@@ -75,8 +75,7 @@ final class OnMessage
         $thread = $message->thread;
         // Номера сотрудников поставщика — в реестр до того, как письмо что-то впишет в машину (`SupplierPhones`, 03.12.2026).
         try {
-            $car = $linked instanceof Offer ? $linked->car_id : ($thread?->offer?->car_id ?? $thread?->vehicle?->car_id);
-            \App\Offers\SupplierPhones::learn($message, $car ? (int) $car : null);
+            \App\Offers\SupplierPhones::learn($message);
         } catch (Throwable $err) {
             Log::warning('supplier-phones: '.$err->getMessage(), ['message' => $message->id]);
         }

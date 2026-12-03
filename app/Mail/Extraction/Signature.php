@@ -71,7 +71,8 @@ final class Signature
         $line = trim(str_replace("\u{00A0}", ' ', $line));
         $words = preg_split('/\s+/u', $line, -1, PREG_SPLIT_NO_EMPTY) ?: [];
 
-        return $words !== [] && count($words) <= 3 && ! preg_match('/[.!?:,;)]/u', $line)
+        // С цифрами — не должность (03.12.2026, Совкомбанк: «+7-964-857-93-50 - Сергей» над «Корочкин Михаил» — контакт владельца).
+        return $words !== [] && count($words) <= 3 && ! preg_match('/[.!?:,;)\d]/u', $line)
             && ! preg_match('/^(?:спасибо|благодарю|пожалуйста|жду|ждем|ждём|ок|хорошо|добрый|здравствуйте)/iu', $line);
     }
 

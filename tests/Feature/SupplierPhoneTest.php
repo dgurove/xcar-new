@@ -89,7 +89,7 @@ class SupplierPhoneTest extends TestCase
     {
         [$offer, $deal] = $this->deal();
         $m = $this->letter($offer, self::REPLY);
-        SupplierPhones::learn($m, $offer->car_id);
+        SupplierPhones::learn($m);
         app(FillFromLetter::class)($offer, $m);
 
         $this->assertTrue(SupplierPhones::has(self::STAFF));
@@ -150,19 +150,23 @@ class SupplierPhoneTest extends TestCase
         $this->assertStringContainsString('444-55-66', (string) $said->text);
     }
 
-    public function test_phone_in_letters_about_two_cars_is_supplier(): void
+    public function test_owner_and_lessee_contacts_stay(): void
     {
         [$offer] = $this->deal();
-        $cars = [$offer, ...array_map(fn ($i) => Offer::create(['vendor_id' => $offer->vendor_id, 'claim_ref' => 'AUT-26-22222'.$i]), [1, 2])];
-        $yard = "Добрый день! По вывозу звоните на стоянку 8 (900) 777-88-99\nОльга Петрова";
-        // Клиент с несколькими машинами — не сотрудник, сколько бы машин ни было.
-        $client = "Просьба связаться с клиентом. Тел. клиента: +7 900 555-66-77 Симонова Екатерина\nОльга Петрова";
-        foreach ($cars as $i => $o) {
-            SupplierPhones::learn($this->letter($o, $yard), $o->car_id);
-            SupplierPhones::learn($this->letter($o, $client), $o->car_id);
-            $this->assertSame($i === 2, SupplierPhones::has('79007778899'));
+        // Совкомбанк (прод, письма 7905 и 9074): контакт владельца строкой прямо над именем — не должность и не подпись.
+        $sovcom = "Привет! Тут вышли на связь, готовы к передаче - 89099997440 Виталий\n\n+7-964-857-93-50 - Сергей\nOlga Petrova\n"
+            ."Руководитель направления\nтел.: +7 900 111-22-33\no.petrova@tinsurance.ru";
+        $this->assertSame([self::STAFF], SupplierPhones::ofLetter($this->letter($offer, $sovcom)));
+        // Цитата Т-Страхования (прод, письмо 9023): под строкой «… от адрес написал» — слова клиента, не подпись.
+        $quote = "Направляю контакт\n\nвоскресенье, 22 ноября 2026 г. в 11:44 +03:00 от o.petrova@tinsurance.ru<mailto:o.petrova@tinsurance.ru>:\n"
+            ."Леонидова Юлия Владимировна\n+7(964)877-96-65";
+        $this->assertSame([], SupplierPhones::ofLetter($this->letter($offer, $quote)));
+        // Представитель лизинга по трём машинам — не сотрудник поставщика: повтор не в счёт.
+        foreach ([1, 2, 3] as $i) {
+            $o = Offer::create(['vendor_id' => $offer->vendor_id, 'claim_ref' => 'AUT-26-22222'.$i]);
+            SupplierPhones::learn($this->letter($o, "Контакты представителя ЛК:\n\nГвоздев Илья 8-926-569-73-09\n\nOlga Petrova"));
         }
-        $this->assertFalse(SupplierPhones::has('79005556677'));
+        $this->assertFalse(SupplierPhones::has('79265697309'));
         // Номер сотрудника XCAR в реестр не идёт: ему звонить можно.
         $this->assertFalse(SupplierPhones::add('79000000001', null, SupplierPhones::MANUAL));
     }

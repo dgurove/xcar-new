@@ -13,10 +13,10 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Реестр номеров поставщиков по всем письмам (03.12.2026, `Offers\SupplierPhones`): подписи, номера у адреса поставщика и повторы
- * по разным машинам. Без `--apply` — отчёт: сколько номеров по поставщикам, в каких машинах они стоят контактом владельца и **каким
- * менеджерам уже ушли** (контакт показан, пункт показа, сообщение в чате сделки). С `--apply` — реестр и `letter_phones`
- * записываются, машины чистятся (`SupplierPhones::add` → `purge`). Показы и сообщения чата не трогает — только называет.
+ * Реестр номеров поставщиков по всем письмам (03.12.2026, `Offers\SupplierPhones`): подписи и номера у адреса поставщика. Без
+ * `--apply` — отчёт: сколько номеров по поставщикам, в каких машинах они стоят контактом владельца и **каким
+ * менеджерам уже ушли** (контакт показан, пункт показа, сообщение в чате сделки). С `--apply` — реестр
+ * записывается, машины чистятся (`SupplierPhones::add` → `purge`). Показы и сообщения чата не трогает — только называет.
  */
 class SupplierPhonesCommand extends Command
 {
@@ -27,36 +27,22 @@ class SupplierPhonesCommand extends Command
     public function handle(): int
     {
         $found = [];      // номер → [vendor, source, message]
-        $sightings = [];  // номер → [car_id => message_id]
-        $rows = [];       // letter_phones
         $n = 0;
         Message::query()->where('direction', Direction::In)->whereNotNull('thread_id')->with(['account', 'thread.offer', 'thread.vehicle'])
-            ->chunkById(300, function ($messages) use (&$found, &$sightings, &$rows, &$n) {
+            ->chunkById(300, function ($messages) use (&$found, &$n) {
                 foreach ($messages as $m) {
                     $n++;
                     if (! $m->isFromVendor() || $m->isAutomatic()) {
                         continue;
                     }
-                    $car = $m->thread?->offer?->car_id ?? $m->thread?->vehicle?->car_id;
                     $vendor = $m->thread?->offer?->vendor_id ?? $m->thread?->vehicle?->vendor_id;
-                    $signed = SupplierPhones::ofLetter($m);
-                    foreach ($signed as $p) {
-                        $found[$p] ??= ['vendor' => $vendor, 'source' => SupplierPhones::SIGNATURE, 'message' => $m->id, 'from' => $m->from_email];
-                    }
-                    foreach (SupplierPhones::ownWords($m, $signed) as $p) {
-                        $rows[] = ['message_id' => $m->id, 'phone' => $p, 'car_id' => $car];
-                        $car && $sightings[$p][$car] = ['vendor' => $vendor, 'message' => $m->id, 'from' => $m->from_email];
+                    foreach (SupplierPhones::ofLetter($m) as $p) {
+                        $found[$p] ??= ['vendor' => $vendor, 'source' => SupplierPhones::source($m, $p), 'message' => $m->id, 'from' => $m->from_email];
                     }
                 }
                 $this->output->write("\r  писем: {$n}");
             });
         $this->newLine();
-        foreach ($sightings as $p => $cars) {
-            if (count($cars) >= SupplierPhones::REPEAT_CARS && ! isset($found[$p])) {
-                $first = reset($cars);
-                $found[$p] = ['source' => SupplierPhones::REPEAT] + $first;
-            }
-        }
         $staff = \App\Users\User::staffContacts()['phones'];
         $found = array_diff_key($found, array_flip($staff));
         $known = SupplierPhones::all();
@@ -125,9 +111,6 @@ class SupplierPhonesCommand extends Command
             $this->comment('Без --apply ничего не записано');
 
             return self::SUCCESS;
-        }
-        foreach (array_chunk($rows, 1000) as $chunk) {
-            DB::table('letter_phones')->insertOrIgnore($chunk);
         }
         $added = 0;
         foreach ($found as $p => $f) {

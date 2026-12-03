@@ -23,10 +23,9 @@ use Illuminate\Validation\ValidationException;
  * Кардышевой, Т-Страхование, встал первым контактом владельца, менеджер позвонил ей; владелец: «контакт из подписи ни в коем
  * случае никогда не должен попадать к менеджеру — он уйдёт с ними напрямую работать»).
  *
- * Реестр `supplier_phones`, четыре источника: подпись письма поставщика (`Signature`, по имени отправителя и «С уважением»),
- * номер в двух строках от адреса поставщика (подпись в цитате: «Тел.» над «E-mail: …@tinsurance.ru»), один номер в своих словах
- * писем поставщика по трём и более машинам вне строк о клиенте (`letter_phones`; стоянка, отдел — клиент с двумя машинами и
- * «Контактное лицо» не в счёт), руками («Номер сотрудника поставщика»).
+ * Реестр `supplier_phones`, три источника: подпись письма поставщика (`Signature`, по имени отправителя и «С уважением»),
+ * номер в двух строках от адреса поставщика строкой подписи (подпись в цитате: «Тел.» над «E-mail: …@tinsurance.ru»), руками
+ * («Номер сотрудника поставщика»). Повтор по машинам — не признак: у лизинга и СТО машин много.
  * Пополняет `learn` при каждом письме поставщика (`OnMessage`), разово — `offers:supplier-phones`. Номера сотрудников XCAR сюда
  * не идут: им можно звонить, их отсекает `User::staffContacts`.
  *
@@ -41,16 +40,17 @@ final class SupplierPhones
 
     public const EMAIL = 'email';
 
-    public const REPEAT = 'repeat';
-
     public const MANUAL = 'manual';
 
-    public const SOURCES = [self::SIGNATURE => 'подпись письма', self::EMAIL => 'рядом с почтой поставщика', self::REPEAT => 'в письмах по разным машинам', self::MANUAL => 'отметили руками'];
+    public const SOURCES = [self::SIGNATURE => 'подпись письма', self::EMAIL => 'рядом с почтой поставщика', self::MANUAL => 'отметили руками'];
 
     private const CACHE = 'supplier-phones';
 
     /** Строк вокруг адреса поставщика, где номер — его. */
     private const NEAR = 2;
+
+    /** Строка подписи с адресом: «E-mail: x@y.ru», «Эл. почта: …», «x@y.ru», «x@y.ru<mailto:x@y.ru>» — и ничего больше. */
+    private const MAIL_LINE = '/^(?:(?:e-?mail|email|почта|эл\.?\s*почта|адрес)\s*:?\s*)?<?([\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+)>?(?:\s*<mailto:[^>]*>)*\s*$/iu';
 
     /** Бесплатные ящики: домен отправителя на них — не домен поставщика. */
     private const PUBLIC_DOMAINS = ['mail.ru', 'bk.ru', 'inbox.ru', 'list.ru', 'internet.ru', 'gmail.com', 'googlemail.com', 'yandex.ru',
@@ -269,18 +269,20 @@ final class SupplierPhones
             }
         }
         $signed = $out;
+        // Подпись в цитате: номер в той же строке или в двух соседних с адресом поставщика строкой подписи («E-mail: …», «Тел.» над
+        // ним), без пустых строк между ними; строка-вступление цитаты («… от m.kardysheva@… написал:») — не подпись, под ней чужие слова.
         $body = $m->text_body ?: app(Parser::class)->htmlToText((string) $m->html_body);
-        $lines = array_values(array_filter(array_map('trim', preg_split('/\R/u', (string) $body) ?: []), fn ($l) => $l !== ''));
+        $lines = array_map('trim', preg_split('/\R/u', (string) $body) ?: []);
         $emails = self::supplierEmails($m, $body);
         foreach ($lines as $i => $line) {
-            if (preg_match(QuotationStripper::HEADER_LINE, $line) || ! preg_match_all('/[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+/u', $line, $found)) {
+            if (! preg_match(self::MAIL_LINE, $line, $found) || ! self::isSupplierEmail(mb_strtolower($found[1]), $emails)) {
                 continue;
             }
-            if (! array_filter($found[0], fn ($e) => self::isSupplierEmail(mb_strtolower($e), $emails))) {
-                continue;
-            }
-            for ($j = max(0, $i - self::NEAR); $j <= min(count($lines) - 1, $i + self::NEAR); $j++) {
-                if (! preg_match(QuotationStripper::HEADER_LINE, $lines[$j]) && ! preg_match(self::CLIENT, $lines[$j])) {
+            foreach ([-1, 1] as $dir) {
+                for ($j = $i, $k = 0; $k <= self::NEAR && isset($lines[$j]) && $lines[$j] !== ''; $j += $dir, $k++) {
+                    if ($j !== $i && (preg_match(QuotationStripper::HEADER_LINE, $lines[$j]) || preg_match(self::CLIENT, $lines[$j]))) {
+                        break;
+                    }
                     foreach (Patterns::phones($lines[$j]) as $p) {
                         $n = Phone::normalize($p);
                         $n && (isset($signed[$n]) || ! isset($told[$n])) && $put($p);
@@ -293,68 +295,28 @@ final class SupplierPhones
         return $key ? self::$letters[$key] = $out : $out;
     }
 
-    /** Строка о клиенте: номер в ней — владельца или его человека, хоть и по нескольким машинам (у клиента бывает их несколько). */
-    private const CLIENT = '/клиент|собственник|владел|страховател|контактн\w*\s+лиц|водител|получател|покупател|ФИО/iu';
-
-    /** Машин, по которым номер встретился в своих словах писем поставщика, — с этого числа он сотрудника (стоянка, отдел). */
-    public const REPEAT_CARS = 3;
+    /** Строка о клиенте: номер в ней — владельца или его человека, хоть и рядом с подписью. */
+    private const CLIENT = '/клиент|собственник|владел|страховател|контактн\w*\s+лиц|водител|получател|покупател|ФИО|готов\w*\s+к\s+передач/iu';
 
     /**
-     * Номера своих слов письма — без подписи, номеров поставщика и строк о клиенте («Тел. клиента», «Контактное лицо»): их счёт по
-     * машинам — повтор. @return list<string>
-     */
-    public static function ownWords(Message $m, ?array $signed = null): array
-    {
-        $signed ??= self::ofLetter($m);
-        $out = [];
-        foreach (preg_split('/\R/u', Signature::cut($m->replyText(), $m->from_name)) ?: [] as $line) {
-            if (preg_match(self::CLIENT, $line)) {
-                continue;
-            }
-            foreach (Patterns::phones($line) as $p) {
-                $n = Phone::normalize($p);
-                $n && ! in_array($n, $signed, true) && $out[$n] = $n;
-            }
-        }
-
-        return array_values(array_diff($out, User::staffContacts()['phones']));
-    }
-
-    /**
-     * Письмо поставщика пришло: номера подписи и у его адреса — в реестр, номера своих слов — в `letter_phones` по машине, и номер,
-     * что уже стоял в письмах по другой машине, — в реестр повтором. Ответ — добавленные.
+     * Письмо поставщика пришло: номера подписи и у его адреса — в реестр. Повтор номера по машинам не в счёт (03.12.2026, прод:
+     * по трём и более машинам — представители лизинга «Европлан», «Simple», мастер СТО: их номера менеджеру как раз нужны).
+     * Ответ — добавленные.
      *
      * @return list<string>
      */
-    public static function learn(Message $m, ?int $carId = null): array
+    public static function learn(Message $m): array
     {
         if (! $m->isFromVendor() || $m->isAutomatic()) {
             return [];
         }
         $vendor = self::vendorOf($m);
         $added = [];
-        $signed = self::ofLetter($m);
-        foreach ($signed as $n) {
+        foreach (self::ofLetter($m) as $n) {
             self::add($n, $vendor, self::source($m, $n), $m) && $added[] = $n;
-        }
-        $own = self::ownWords($m, $signed);
-        DB::table('letter_phones')->where('message_id', $m->id)->delete();
-        if ($own) {
-            DB::table('letter_phones')->insertOrIgnore(array_map(fn ($n) => ['message_id' => $m->id, 'phone' => $n, 'car_id' => $carId], $own));
-        }
-        foreach ($own as $n) {
-            if ($carId && self::repeats($n)) {
-                self::add($n, $vendor, self::REPEAT, $m) && $added[] = $n;
-            }
         }
 
         return $added;
-    }
-
-    /** Номер в своих словах писем поставщика по `REPEAT_CARS` и более машинам. */
-    public static function repeats(string $phone): bool
-    {
-        return DB::table('letter_phones')->where('phone', $phone)->whereNotNull('car_id')->distinct()->count('car_id') >= self::REPEAT_CARS;
     }
 
     /**
@@ -487,7 +449,8 @@ final class SupplierPhones
         }
     }
 
-    private static function source(Message $m, string $n): string
+    /** Откуда номер письма: подпись своих слов или у адреса поставщика. */
+    public static function source(Message $m, string $n): string
     {
         foreach ([$m->ownText(), $m->replyText()] as $own) {
             foreach (Patterns::phones(Signature::split($own, $m->from_name)[1]) as $p) {
