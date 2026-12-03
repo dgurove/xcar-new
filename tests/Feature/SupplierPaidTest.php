@@ -105,6 +105,30 @@ class SupplierPaidTest extends TestCase
         $this->assertFalse(\App\Offers\ReplyReview::pending()->where('message_id', $paid->id)->exists());
     }
     /**
+     * Объявления поставщика (03.12.2026, владелец: «„Предлагаем принять участие в оценке…“, „ГОТС поступили на реализацию…“ —
+     * никогда менеджерам не показываем и даже предлагать не надо»): разбора нет, в «Показать менеджеру» ни пунктом, ни текстом.
+     */
+    public function test_announcement_letters_are_never_offered_to_manager(): void
+    {
+        $deal = $this->onInvoice('5491/046/00863/26');
+        $letters = [
+            $this->letter($deal, "Уважаемые партнеры, добрый день!\nПредлагаем принять участие в оценке ТС.\nЦена за Лот 819 000 р.\nМестонахождение Москва\nКонт. тел 8-918-398-86-46"),
+            $this->letter($deal, "Добрый день! ГОТС поступили на реализацию. Коллеги, просьба по запросу направить актуальные фото. Подтвердить актуальность предложения необходимо до переигровки."),
+        ];
+        foreach ($letters as $m) {
+            $this->assertTrue(\App\Offers\InsurerReplies::announces($m));
+            \App\Offers\Listeners\OnInsurerReply::queue($deal->fresh(), $m);
+        }
+        $this->assertSame(0, \App\Offers\ReplyReview::where('deal_id', $deal->id)->count());
+        $this->assertSame([], \App\Offers\Disclosures::proposals($deal->fresh(), collect($letters)));
+        $this->assertSame('', \App\Offers\Disclosures::draft(collect($letters)));
+        $this->actingAs($this->admin)->put('http://'.config('xcar.crm_host').'/work/deals/'.$deal->id.'/manager-view', ['text' => 'Посмотрите', 'message' => $letters[0]->id])
+            ->assertNotFound();
+        // Ответ по делу — как был.
+        $this->assertFalse(\App\Offers\InsurerReplies::announces($this->letter($deal, "Добрый день! Счёт во вложении.")));
+    }
+
+    /**
      * «ДКП подготовлен» (01.12.2026, владелец: «зачем показывать это письмо, если менеджер уже выбрал время»): «Подготовка договора»
      * проходит сама; время назначено заранее — сразу «Запись на подписание», нет — «Время подписания». Разбора письма нет.
      */

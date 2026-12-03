@@ -39,7 +39,7 @@ class DisclosureController
             'reviews' => ['nullable', 'boolean'],
         ]);
         $message = isset($data['message']) ? Message::with('thread')->find($data['message']) : null;
-        abort_if(isset($data['message']) && $message?->thread?->offer_id !== $deal->offer_id, 404);
+        abort_if(isset($data['message']) && ($message?->thread?->offer_id !== $deal->offer_id || \App\Offers\InsurerReplies::announces($message)), 404);
         $reviews = ! $message && $request->boolean('reviews');
         $letters = $message ? collect([$message]) : ($reviews ? ReplyReview::pending()->where('deal_id', $deal->id)->with('message')->get()->pluck('message')->filter()->values() : collect());
         $proposals = $letters->isNotEmpty() ? Disclosures::proposals($deal, $letters, $message?->id) : [];
@@ -77,7 +77,7 @@ class DisclosureController
         ]);
         // Из окна писем (16.11.2026) — одно письмо, любое из веток этой машины, а не только стоящие на разборе.
         $message = isset($data['message']) ? Message::with('thread')->find($data['message']) : null;
-        abort_if(isset($data['message']) && $message?->thread?->offer_id !== $deal->offer_id, 404);
+        abort_if(isset($data['message']) && ($message?->thread?->offer_id !== $deal->offer_id || \App\Offers\InsurerReplies::announces($message)), 404);
         // card — «Показать контакты менеджеру» (`x-deal.contact-shown`): пункты — карточка и письма с контактом, как в шторке
         // (`Disclosures::contactLetters`); письмо на разборе он не разбирает.
         $card = ! $message && $request->boolean('card');

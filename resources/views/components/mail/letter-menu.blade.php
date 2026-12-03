@@ -19,7 +19,8 @@
     $noReply = ($thread?->needs_reply_at || $replied || $dismiss) && \App\Mail\Threads::canAnswer(auth()->user());
     $declined = $deal && ! $deal->prepaid_at && auth()->user()->canEditDeals();
     $said = $declined ? trim(\Illuminate\Support\Str::limit(preg_replace('/\s+/u', ' ', (string) $m->shownText()), 60, '…')) : '';
-    $disclose = $deal?->buyer_id && $deal->isActive() && auth()->user()?->canEditDeals() ? 'disclose-letter-'.$m->id : null;
+    // Объявление поставщика («Предлагаем принять участие в оценке», «поступили на реализацию») менеджеру не предлагается (03.12.2026).
+    $disclose = $deal?->buyer_id && $deal->isActive() && auth()->user()?->canEditDeals() && ! \App\Offers\InsurerReplies::announces($m) ? 'disclose-letter-'.$m->id : null;
 @endphp
 @if ($thread)
 <x-ui.more :id="'letter-menu-'.$m->id">

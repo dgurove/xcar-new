@@ -32,7 +32,7 @@
             <a href="{{ $editor }}" class="btn btn-quiet"><x-ui.icon :name="$bounce ? 'mail' : 'reply'" class="size-4"/>{{ $bounce ? 'Переслать' : 'Ответить' }}</a>
             {{-- «Показать менеджеру» это письмо — окно «Что видит менеджер» из письма (`x-deal.manager-view`, 25.11.2026): его документы и
                  контакт отмечены, текст — в сообщение. Справа вместе с «⋯» (16.11.2026): слева — ответ, справа — что ещё сделать. --}}
-            @if ($deal?->buyer_id && $deal->isActive() && auth()->user()?->canEditDeals())
+            @if ($deal?->buyer_id && $deal->isActive() && auth()->user()?->canEditDeals() && ! \App\Offers\InsurerReplies::announces($message))
                 <x-deal.manager-view :deal="$deal" :id="'disclose-letter-'.$message->id" :letter="$message" top>
                     <button type="button" class="btn btn-quiet reply-acts-end" data-action="sheet#open"><x-ui.icon name="user" class="size-4"/>Показать менеджеру</button>
                 </x-deal.manager-view>

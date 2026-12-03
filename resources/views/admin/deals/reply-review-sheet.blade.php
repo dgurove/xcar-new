@@ -32,7 +32,8 @@
              письмо, с которого открыли, иначе самое новое), уходит то, что в поле. Ниже — что приложить галками и другие письма
              с «В сообщение». --}}
         @php
-            $sorted = $letters->sortByDesc(fn ($m) => $m->date_at)->values();
+            // Объявления поставщика («Предлагаем принять участие в оценке», `InsurerReplies::announces`) — ни текстом, ни письмом (03.12.2026).
+            $sorted = $letters->reject(fn ($m) => \App\Offers\InsurerReplies::announces($m))->sortByDesc(fn ($m) => $m->date_at)->values();
             // Показ контакта (`card`): письма — только откуда телефоны, их текст в сообщение не просится.
             $draftLetter = $card ? null : ((isset($message) ? $sorted->firstWhere('id', $message->id) : null) ?? $sorted->first());
             $draft = $draftLetter ? Disclosures::draft($sorted, $draftLetter->id, $deal) : '';

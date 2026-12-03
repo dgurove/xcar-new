@@ -282,6 +282,9 @@ final class OnInsurerReply
             || $message->direction !== Direction::In || $message->date_at?->lt($deal->created_at) || ! InsurerReplies::counts($message)
             // «Спасибо», «Принято» без файлов — разбирать нечего (23.11.2026, Совкомбанк); с файлами — смотреть файлы.
             || (InsurerReplies::isThanks($message) && ! InsurerReplies::hasFiles($message))
+            // «Предлагаем принять участие в оценке ТС», «ГОТС поступили на реализацию» (03.12.2026) — продвижение по этапам, не ответ
+            // по делу: разбирать нечего, менеджеру не показываем. Шаг «Ждём письмо поставщика» оно проходит само (`mark`).
+            || InsurerReplies::announces($message)
             // Письмо завело переоценку (04.11.2026) — его разбирают ею: «Спросить» менеджера цифрами, без слов письма.
             || Reprice::where('message_id', $message->id)->exists()) {
             return;
@@ -346,7 +349,7 @@ final class OnInsurerReply
         }
         // «Денежные средства на счету» — не ответ следующему шагу, хоть в нём и телефон: он уже прошёл шаг оплаты (30.11.2026, четыре
         // Альфы снова встали на разбор на «Подготовке договора»).
-        $letter = InsurerReplies::for($deal)->first(fn (Message $m) => (InsurerReplies::hasContact($m) || InsurerReplies::asksRequisites($m)) && ! InsurerReplies::confirmsPayment($m));
+        $letter = InsurerReplies::for($deal)->first(fn (Message $m) => (InsurerReplies::hasContact($m) || InsurerReplies::asksRequisites($m)) && ! InsurerReplies::confirmsPayment($m) && ! InsurerReplies::announces($m));
         if (! $letter || ! Disclose::stepExit($deal->setRelation('offer', $e->offer), collect([$letter]))) {
             return;
         }

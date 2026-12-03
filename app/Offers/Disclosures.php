@@ -52,7 +52,9 @@ final class Disclosures
             $out[$key] ??= ['kind' => $kind, 'value' => $kind === 'phone' && Phone::normalize($value) ? Phone::format(Phone::normalize($value)) : $value, 'media' => $media, 'group' => $group];
         };
         $offer = $deal->offer;
-        $letters = $letters->sortByDesc(fn (Message $m) => $m->date_at)->values();
+        // Объявление поставщика («Предлагаем принять участие в оценке», «поступили на реализацию», `InsurerReplies::announces`) —
+        // ни пунктами, ни файлами (03.12.2026, владелец: «подобных текстов вообще быть не должно»).
+        $letters = $letters->reject(fn (Message $m) => InsurerReplies::announces($m))->sortByDesc(fn (Message $m) => $m->date_at)->values();
         $open ??= $letters->first()?->id;
         // «Договор готов» (11.11.2026, `SigningLetter`): страхователь, его телефоны, адрес осмотра и стоянка поставщика тут ни
         // к чему — менеджеру где и как подписывать и что взять покупателю, отмечено сразу (`pick`).
@@ -124,7 +126,7 @@ final class Disclosures
     {
         return Message::query()->whereHas('thread', fn ($q) => $q->where('offer_id', $deal->offer_id))
             ->where('direction', \App\Mail\Direction::In)->latest('date_at')->limit(20)->get()
-            ->filter(fn (Message $m) => $m->isFromVendor() && (OwnerPhones::for($m) !== [] || $m->field('insured_phone') || $m->field('insured_name') || $m->field('location')))
+            ->filter(fn (Message $m) => $m->isFromVendor() && ! InsurerReplies::announces($m) && (OwnerPhones::for($m) !== [] || $m->field('insured_phone') || $m->field('insured_name') || $m->field('location')))
             ->take(3)->values();
     }
 
@@ -249,6 +251,8 @@ final class Disclosures
     /** Письмо, чей текст идёт в поле: `$open` (с которого открыли), иначе самое новое. */
     public static function draftLetter(Collection $letters, ?int $open = null): ?Message
     {
+        $letters = $letters->reject(fn (Message $m) => InsurerReplies::announces($m));
+
         return ($open ? $letters->firstWhere('id', $open) : null) ?? $letters->sortByDesc(fn (Message $m) => $m->date_at)->first();
     }
 
