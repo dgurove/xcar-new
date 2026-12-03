@@ -3,6 +3,7 @@
 namespace App\Workflow\Actions;
 
 use App\Offers\Offer;
+use App\Offers\OfferState;
 use App\Users\User;
 use App\Workflow\Stage;
 use App\Workflow\Track;
@@ -14,6 +15,11 @@ use Illuminate\Support\Facades\DB;
  * стоит, не трогается: смена вендора не отматывает сделанную работу.
  * Без ветки запускаются только маршруты «с каждым предложением»; с веткой —
  * она одна, и по кнопке: так вывоз заводится там, где он исключение.
+ *
+ * Исключение — продажа до сделки (03.12.2026, владелец про Renault Logan 784R/046/02463/26: Альфе ушло письмо
+ * Т-Страхования «Просим прислать контакты»): черновик встал на маршрут Т, через 2 с вендора сменили на Альфу, и машина
+ * два месяца шла чужим маршрутом с его шаблонами писем. Черновик или приём без идущей сделки на маршруте другого вендора
+ * переставляется на свой — работы там ещё нет.
  */
 final class StartRoute
 {
@@ -26,17 +32,25 @@ final class StartRoute
             return $offer;
         }
         foreach ($track ? [$track] : Track::cases() as $t) {
-            if ($offer->position($t)) {
+            if (($at = $offer->position($t)) && ! $this->foreign($offer, $at->stage, $t)) {
                 continue;
             }
             $workflow = $vendor->workflow($t);
             if (! $workflow?->is_active || (! $track && ! $workflow->auto_start) || ! ($start = $this->entry($offer, $workflow))) {
                 continue;
             }
-            $offer = DB::transaction(fn () => ($this->enter)($offer, $start, $by));
+            $offer = DB::transaction(fn () => ($this->enter)($offer, $start, $by, $at ? ['label' => 'Сменился вендор'] : []));
         }
 
         return $offer;
+    }
+
+    /** Ветка продажи стоит на маршруте другого вендора, а сделки ещё нет — переставить. */
+    private function foreign(Offer $offer, ?Stage $stage, Track $track): bool
+    {
+        return $track === Track::Sale && $stage && (int) $stage->workflow?->vendor_id !== (int) $offer->vendor_id
+            && in_array($offer->state, [OfferState::Draft, OfferState::Open], true)
+            && ! $offer->deal()->active()->exists();
     }
 
     /**
