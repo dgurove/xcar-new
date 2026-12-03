@@ -6146,7 +6146,7 @@ html[data-theme-switch] #header, html[data-theme-switch] #tabbar, html[data-them
   .photo-pack-head .photo-pack-title { flex: 1 1 auto; }
   .photo-pack-head .photo-count { @apply text-sm; flex: none; }
   .pack-strip {
-    display: flex; gap: 2px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none;
+    display: flex; min-width: 0; contain: inline-size; gap: 2px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none;
     margin-inline: calc(-1 * var(--pack-bleed, 0px));
     touch-action: pan-x pan-y;
   }
@@ -6155,18 +6155,6 @@ html[data-theme-switch] #header, html[data-theme-switch] #tabbar, html[data-them
   .pack-strip-item img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-select: none; user-select: none; }
   .pack-strip-item img:not([src]) { visibility: hidden; }
   .pack-strip-item.is-hidden img { opacity: .45; }
-  /* Кадры улетели в шторку — стопка (лента) пустая, пока они не вернутся (`pack_fly_controller`); стопка потом пружинит. */
-  .is-away [data-fly] { visibility: hidden; }
-  .photo-stack.is-settling { animation: stack-settle .5s cubic-bezier(.3, 1.5, .5, 1); }
-  @keyframes stack-settle { 0% { scale: .965; } 100% { scale: 1; } }
-  /* Полёт: шторка не выезжает, а проявляется — места клеток неподвижны; на уходе гаснет, кадры летят сами. Клетка, чей двойник
-     ещё в пути, спрятана. Двойники — в своём слое поверх всего (`.pack-fly`, popover). */
-  .photo-pack-sheet.is-flying[open] { animation: fade var(--dur) var(--ease-out) both; }
-  .photo-pack-sheet.is-flying.is-closing { animation: fade var(--dur) var(--ease-in) reverse both; }
-  .photo-pack-sheet .photo-cell.fly-hold { visibility: hidden; }
-  .pack-fly { position: fixed; inset: 0; width: auto; height: auto; margin: 0; padding: 0; border: 0; background: none; overflow: visible; pointer-events: none; }
-  .pack-fly-ghost { position: absolute; overflow: hidden; transform-origin: 0 0; will-change: transform, clip-path; }
-  .pack-fly-ghost img { width: 100%; height: 100%; object-fit: cover; }
   .photo-pack-sub { @apply text-sm text-ink-dim; }
   /* Счёт пачки: значок открытого глаза и «14 из 28». */
   /* Приглушённо, как дата пачки (владелец, 23.11.2026). */

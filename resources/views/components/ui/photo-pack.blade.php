@@ -11,8 +11,8 @@
      16:9 высотой 88 px внахлёст, главный слева, края — затемнением. Одна пачка (`strip`, тем же днём владелец: «без скругления,
      на всю ширину, горизонтальный скролл») — лентой край в край: строка подписи со счётом открывает шторку, кадр — просмотр с
      него (`photos#openId`); у картинок ленты только `data-src`, грузит `photo_strip_controller` — видимые после отрисовки окна,
-     дальше по порядку, когда ленту листают (300 кадров окно не держат). Нажатие на стопку или строку подписи — кадры, что видно,
-     вылетают на места в плитке шторки и слетаются обратно при закрытии (`pack_fly_controller`, `data-fly`). --}}
+     дальше по порядку, когда ленту листают (300 кадров окно не держат). Нажатие на стопку или строку подписи — шторка с плиткой обычным
+     открытием (тем же днём владелец: полёт кадров в шторку «ужасно смотрится» — снят). --}}
 @props(['id', 'photos', 'title' => null, 'when' => null, 'hide' => true, 'hideBy' => null, 'mainId' => null, 'all' => true, 'stack' => 3, 'strip' => false])
 @php
     $hidden = fn ($m) => $hide && ($hideBy ? $hideBy($m) : \App\Media\Hidden::is($m));
@@ -32,24 +32,24 @@
     $short = str_starts_with($label, 'Фото ') ? \Illuminate\Support\Str::ucfirst(mb_substr($label, 5)) : $label;
     $head = new \Illuminate\Support\HtmlString(e($label).($when ? ' <span class="nums text-ink-dim">'.e($when).'</span>' : ''));
 @endphp
-<div {{ $attributes->class(['photo-pack', 'photo-pack--strip' => $strip && $total]) }} data-controller="photos sheet pack-fly">
+<div {{ $attributes->class(['photo-pack', 'photo-pack--strip' => $strip && $total]) }} data-controller="photos sheet">
     @if ($strip && $total)
-        <button type="button" class="photo-pack-head" data-action="pack-fly#open">
+        <button type="button" class="photo-pack-head" data-action="sheet#open">
             <span class="photo-pack-title"><span>{{ $short }}</span>@if ($when)<span class="nums text-ink-dim">{{ $when }}</span>@endif</span>
             <span class="photo-count" data-photos-target="count">@if ($eye)<x-ui.icon name="eye" class="size-3.5"/>@endif{{ $words }}</span>
             <x-ui.chevron/>
         </button>
-        <div class="pack-strip" data-controller="photo-strip" data-pack-fly-target="stack">
+        <div class="pack-strip" data-controller="photo-strip">
             @foreach ($photos as $m)
-                <button type="button" @class(['pack-strip-item', 'is-hidden' => $hidden($m)]) data-id="{{ $m->id }}" data-fly data-action="photos#openId"><img data-src="{{ \App\Media\MediaUrl::for($m, 'w320') }}" alt="" decoding="async" draggable="false"></button>
+                <button type="button" @class(['pack-strip-item', 'is-hidden' => $hidden($m)]) data-id="{{ $m->id }}" data-action="photos#openId"><img data-src="{{ \App\Media\MediaUrl::for($m, 'w320') }}" alt="" decoding="async" draggable="false"></button>
             @endforeach
         </div>
     @else
-        <button type="button" class="photo-pack-cover" data-action="pack-fly#open">
+        <button type="button" class="photo-pack-cover" data-action="sheet#open">
             <span class="photo-pack-title"><span>{{ $short }}</span>@if ($when)<span class="nums text-ink-dim">{{ $when }}</span>@endif</span>
-            <span @class(['photo-pack-img', 'photo-stack' => $deck->isNotEmpty(), 'is-hidden' => $hide && $total && ! $open]) style="--n: {{ max(1, $deck->count()) }}" data-photos-target="cover" data-pack-fly-target="stack">
+            <span @class(['photo-pack-img', 'photo-stack' => $deck->isNotEmpty(), 'is-hidden' => $hide && $total && ! $open]) style="--n: {{ max(1, $deck->count()) }}" data-photos-target="cover">
                 @forelse ($deck as $k => $m)
-                    <span class="stack-card" style="--i: {{ $k }}" data-id="{{ $m->id }}" data-fly><img src="{{ \App\Media\MediaUrl::for($m, 'w320') }}" alt="" @if ($k) loading="lazy" @endif draggable="false"></span>
+                    <span class="stack-card" style="--i: {{ $k }}" data-id="{{ $m->id }}"><img src="{{ \App\Media\MediaUrl::for($m, 'w320') }}" alt="" @if ($k) loading="lazy" @endif draggable="false"></span>
                 @empty
                     <x-ui.icon name="camera" class="size-6"/>
                 @endforelse
