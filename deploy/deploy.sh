@@ -13,6 +13,8 @@ set -euo pipefail
 SSH_HOST="${SSH_HOST:-xcar-next}"
 ROOT=/srv/xcar
 TAG="${TAG:-dg-$(date +%Y%m%d-%H%M%S)}"
+# Начало выкладки: уведомления, упавшие с этой секунды, после `up` снова в очередь (`notices:retry-since`).
+STARTED=$(date +%s)
 BUILD_ON="${BUILD_ON:-here}"
 # Реестр образов на zurich (только 127.0.0.1) и его порт на проде — обратным туннелем ssh на время `docker pull`.
 REGISTRY=127.0.0.1:5000
@@ -176,6 +178,8 @@ up() {
     # Старый планировщик убит посреди задач, а их замки withoutOverlapping живут в кэше до своего срока (10–120 минут,
     # `routes/console.php`): часы и почта молчали бы после каждой выкладки. Новые контейнеры ещё ничего не держат.
     compose_in "$(release_dir)" exec -T scheduler php artisan schedule:clear-cache || true
+    # Уведомления, которые новый код не прочитал за старым (или убитые на переключении), — ещё раз (03.12.2026).
+    compose_in "$(release_dir)" exec -T app php artisan notices:retry-since "@$STARTED" || true
     remote "ln -sfn $(release_dir) $ROOT/current"
     timers
     prune
