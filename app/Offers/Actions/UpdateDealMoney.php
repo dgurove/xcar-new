@@ -56,7 +56,8 @@ final class UpdateDealMoney
             throw ValidationException::withMessages(['cash_part' => 'Не больше цены продажи за вычетом вознаграждения']);
         }
         $scheme ??= $deal->schemeOf();
-        $selection = $scheme->paysSelection() && ! $deal->isGarage();
+        // Покупатель потом (`buyerLater`) — подбор, как у обычной сделки: цена минус закупочная минус вознаграждение.
+        $selection = $scheme->paysSelection() && (! $deal->isGarage() || $deal->buyerLater());
         $wasSelection = $deal->paysSelection();
         // Гаражная Совкомбанка (`namesBuyer`) — деньги как у обычной ПРАЙМ: вознаграждение считаем мы, когда менеджер продал.
         $garage = $deal->isGarage() && ! $deal->namesBuyer();

@@ -310,7 +310,8 @@ class Car extends Model
      */
     public function papersPending(): bool
     {
-        return $this->dealOpen() && ! $this->deal->isCommission();
+        // Покупатель потом (`Deal::buyerLater`, 03.12.2026) — тоже: цену и покупателя называют, когда нашли, сделка может идти.
+        return $this->dealOpen() && ! $this->deal->isCommission() && ! $this->deal->buyerLater();
     }
 
     /** Гаражная Совкомбанка: деньги идут сделкой (счёт ПРАЙМ покупателю), расчёта по машине нет. */

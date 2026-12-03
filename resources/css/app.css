@@ -547,22 +547,18 @@ html.kb-open { --home-gap: 0px; }
   .give-garage:has(input[name="where"][value="park"]:checked) .give-carry { display: none; }
   /* «Когда» — только когда ТС уже не у владельца: «Уже у …» в гараж, «Уже забрал» в сделку (21.10.2026). */
   .pickup-choice:not(:has(input[name="where"][value="arrived"]:checked, input[name="pickup"][value="taken"]:checked)) .give-when { display: none; }
-  /* «Передать» строками (`x-garage.hand-over-sheet`, 03.12.2026, владелец выбрал вариант Б): строки по выбору — «Себе» и покупателю
-     нет «Платит», у «Себе» нет «Везёт» и «Сообщения», «Когда» — только при «Уже вывезли», «Везёт» — только у страховой;
+  /* «Передать» строками (`x-garage.hand-over-sheet`, 03.12.2026, владелец выбрал вариант Б): строки по выбору — у «Себе» нет «Везёт» и
+     «Сообщения», «Когда» — только при «Уже вывезли», «Везёт» — только у страховой;
      тот же держатель (`data-same`) — «Сохранить» и без «что изменится». */
   .hand-when, .hand-note { display: contents; }
-  .hand-over:has(input[name="whom"][value="self"]:checked) .hand-payer,
-  .hand-over:has(input[name="whom"][value="buyer"]:checked) .hand-payer,
   .hand-over:has(input[name="whom"][value="self"]:checked) .hand-carry,
   .hand-over:has(input[name="whom"][value="self"]:checked) .hand-note,
   .hand-over:has(select[name="where"] option[value="arrived"]:checked) .hand-carry,
   .hand-over:has(select[name="where"] option[value="park"]:checked) .hand-carry,
   .hand-over:not(:has(select[name="where"] option[value="arrived"]:checked)) .hand-when,
-  .hand-over .hand-share,
   .hand-over[data-same] .hand-effects,
   .hand-over .hand-save,
   .hand-over[data-same] .hand-go { display: none; }
-  .hand-over:has(select[name="payer"] option[value="manager"]:checked):has(input[name="whom"][value="manager"]:checked) .hand-share { display: block; }
   .hand-over[data-same] .hand-save { display: inline; }
   .hand-effects { display: flex; flex-direction: column; gap: .375rem; font-size: var(--text-sm); color: var(--color-ink-muted); }
   .hand-effects > li { display: flex; align-items: flex-start; gap: .5rem; }

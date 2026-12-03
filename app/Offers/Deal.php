@@ -56,7 +56,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  * вознаграждения менеджерам никогда не выплачиваем»): наши счёт и ДКП — цена минус вознаграждение, из них закупочная — за ТС,
  * остальное — услуги подбора (`ours`). Выплат менеджеру, режима «выплачиваем» и зачёта «удержано» в системе нет.
  */
-#[Fillable(['manager_sees', 'offer_id', 'bid_id', 'buyer_id', 'amount', 'cost', 'supplier_cost', 'owner_price', 'share', 'commission', 'scheme', 'garage_payer', 'parallel', 'notes', 'closed_at', 'cancelled_at', 'close_reason', 'close_note', 'agreed_at', 'buyer_asked_at', 'signing_slots', 'signing_address', 'signing_at', 'signing_asked_at', 'signing_wish', 'signing_declined', 'signing_settlement_id', 'manager_done_at', 'prepaid_at', 'supplier_paid_at', 'contract_signed_at', 'contract_signed_by', 'paid_in_at', 'dates_by_hand',
+#[Fillable(['manager_sees', 'offer_id', 'bid_id', 'buyer_id', 'amount', 'cost', 'supplier_cost', 'owner_price', 'share', 'commission', 'scheme', 'garage_payer', 'buyer_later', 'parallel', 'notes', 'closed_at', 'cancelled_at', 'close_reason', 'close_note', 'agreed_at', 'buyer_asked_at', 'signing_slots', 'signing_address', 'signing_at', 'signing_asked_at', 'signing_wish', 'signing_declined', 'signing_settlement_id', 'manager_done_at', 'prepaid_at', 'supplier_paid_at', 'contract_signed_at', 'contract_signed_by', 'paid_in_at', 'dates_by_hand',
     'receiver_user_id', 'receiver_name', 'receiver_phone', 'receiver_at', 'auction_at', 'via', 'buyer_party_id', 'payer_party_id', 'fee_seller', 'shadow_stage_id', 'shadow_at', 'reissue_at'])]
 class Deal extends Model implements HasMedia
 {
@@ -79,7 +79,7 @@ class Deal extends Model implements HasMedia
 
     protected function casts(): array
     {
-        return ['scheme_at' => 'datetime', 'parallel' => 'bool', 'amount' => 'int', 'cost' => 'int', 'supplier_cost' => 'int', 'owner_price' => 'int', 'share' => 'int', 'commission' => 'int', 'scheme' => DealScheme::class, 'garage_payer' => GaragePayer::class, 'closed_at' => 'datetime', 'cancelled_at' => 'datetime', 'agreed_at' => 'datetime', 'buyer_asked_at' => 'datetime', 'signing_slots' => 'array', 'signing_at' => 'datetime', 'signing_asked_at' => 'datetime', 'signing_wish' => 'array', 'signing_declined' => 'array', 'prepaid_at' => 'datetime', 'supplier_paid_at' => 'datetime', 'contract_signed_at' => 'datetime', 'paid_in_at' => 'datetime', 'dates_by_hand' => 'array', 'receiver_at' => 'datetime', 'auction_at' => 'datetime', 'shadow_at' => 'datetime', 'reissue_at' => 'datetime', 'manager_sees' => 'array', 'manager_done_at' => 'datetime'];
+        return ['scheme_at' => 'datetime', 'parallel' => 'bool', 'amount' => 'int', 'cost' => 'int', 'supplier_cost' => 'int', 'owner_price' => 'int', 'share' => 'int', 'commission' => 'int', 'scheme' => DealScheme::class, 'garage_payer' => GaragePayer::class, 'buyer_later' => 'bool', 'closed_at' => 'datetime', 'cancelled_at' => 'datetime', 'agreed_at' => 'datetime', 'buyer_asked_at' => 'datetime', 'signing_slots' => 'array', 'signing_at' => 'datetime', 'signing_asked_at' => 'datetime', 'signing_wish' => 'array', 'signing_declined' => 'array', 'prepaid_at' => 'datetime', 'supplier_paid_at' => 'datetime', 'contract_signed_at' => 'datetime', 'paid_in_at' => 'datetime', 'dates_by_hand' => 'array', 'receiver_at' => 'datetime', 'auction_at' => 'datetime', 'shadow_at' => 'datetime', 'reissue_at' => 'datetime', 'manager_sees' => 'array', 'manager_done_at' => 'datetime'];
     }
 
     public function offer(): BelongsTo
@@ -708,7 +708,7 @@ class Deal extends Model implements HasMedia
     /** Менеджер платит нам подбор по ссылке — у ДКП и «страховой напрямую»; гаражная — не по цене, а долей (`share`). */
     public function paysSelection(): bool
     {
-        return ! $this->isGarage() && $this->schemeOf()->paysSelection();
+        return (! $this->isGarage() || $this->buyerLater()) && $this->schemeOf()->paysSelection();
     }
 
     /**
@@ -993,7 +993,22 @@ class Deal extends Model implements HasMedia
             return $this->garage_payer === GaragePayer::Manager ? 'без оплаты, счёт '.$this->seller()->short().' при продаже' : 'поставщику платим мы';
         }
 
+        if ($this->buyerLater()) {
+            return 'поставщику платит покупатель';
+        }
+
         return $this->garage_payer === GaragePayer::Us ? 'поставщику платим мы' : 'поставщику платит менеджер';
+    }
+
+    /**
+     * Гараж менеджера, покупатель и цена потом (`deals.buyer_later`, 03.12.2026, владелец: «покупатель указывается потом, он может
+     * указать себя, может своего покупателя»; «ничего не указывается, пока не найдут покупателя»): плательщика при принятии не
+     * выбирают, поставщику платит покупатель, которого назовут, деньги — как у обычной сделки, когда назовут цену; вознаграждение
+     * — только руками. Через `namesBuyer` — как гаражная Совкомбанка, но без её счёта ПРАЙМ по доле.
+     */
+    public function buyerLater(): bool
+    {
+        return $this->buyer_later && $this->garage_payer === GaragePayer::Manager && ! $this->isCommission();
     }
 
     /**
@@ -1002,7 +1017,8 @@ class Deal extends Model implements HasMedia
      */
     public function isGarageManager(): bool
     {
-        return $this->garage_payer === GaragePayer::Manager && ! $this->isCommission();
+        // Покупатель потом (`buyerLater`, 03.12.2026) — не она: доли сразу и счёта на менеджера нет.
+        return $this->garage_payer === GaragePayer::Manager && ! $this->isCommission() && ! $this->buyer_later;
     }
 
     /**
@@ -1039,7 +1055,7 @@ class Deal extends Model implements HasMedia
     {
         // «Платим мы» у комиссионного поставщика — тоже она (28.11.2026, владелец по BMW 120742/2026: «оплата поставщику только
         // после оплаты покупателя»; было: «Взяли под себя» сразу платили поставщику, а счёта покупателю не было вовсе).
-        return in_array($this->garage_payer, [GaragePayer::Manager, GaragePayer::Us], true) && $this->isCommission();
+        return (in_array($this->garage_payer, [GaragePayer::Manager, GaragePayer::Us], true) && $this->isCommission()) || $this->buyerLater();
     }
 
     /** Гаражная по комиссии без менеджера («под себя»): продаём сами — покупателя, счёт и договор ведёт сотрудник, ход наш. */
@@ -1164,7 +1180,7 @@ class Deal extends Model implements HasMedia
         }
         // Гаражная «платит менеджер» у «страховой напрямую» (13.11.2026, Сергей Николаев берёт себе, Альфе платит сам): счёт
         // поставщик выставит на покупателя — его указывают так же; «платим мы» — на наше юрлицо, покупатель не нужен.
-        if ($this->isGarage()) {
+        if ($this->isGarage() && ! $this->buyerLater()) {
             return $this->isGarageManager() && ! $this->hasContract() && $this->buyerAhead();
         }
 
@@ -1562,7 +1578,8 @@ class Deal extends Model implements HasMedia
     public function suggestedCommission(?int $sale = null): ?int
     {
         $sale ??= $this->amount;
-        if (! $this->namesBuyer() || $sale === null || $this->cost === null) {
+        // Покупатель потом (`buyerLater`) — вознаграждение только руками (03.12.2026, владелец).
+        if (! $this->namesBuyer() || $this->buyerLater() || $sale === null || $this->cost === null) {
             return null;
         }
         if ($this->ownSale()) {
@@ -1607,7 +1624,7 @@ class Deal extends Model implements HasMedia
     public function sellSplit(?int $sale = null): ?array
     {
         $sale ??= $this->amount;
-        if (! $this->namesBuyer() || $sale === null) {
+        if (! $this->namesBuyer() || $this->buyerLater() || $sale === null) {
             return null;
         }
         $recorded = $this->commission !== null && $sale === (int) $this->amount;

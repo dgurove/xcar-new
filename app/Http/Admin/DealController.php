@@ -466,7 +466,8 @@ class DealController
         if ($amount !== null && ($amount !== $deal->amount || $cost !== null) && $floor !== null && $amount <= $floor && ! $request->boolean('loss')) {
             throw ValidationException::withMessages(['amount' => 'Цена продажи не выше закупочной '.Money::rub($floor)]);
         }
-        if ($amount !== null && $deal->namesBuyer() && $deal->amount === null && ($car = $deal->garageCar) && ! $car->isSold()) {
+        // Покупатель потом (`buyerLater`) — цена сделки, как у обычной: машина «Продана» не встаёт, вознаграждение — руками.
+        if ($amount !== null && $deal->namesBuyer() && ! $deal->buyerLater() && $deal->amount === null && ($car = $deal->garageCar) && ! $car->isSold()) {
             try {
                 app(MarkGarageSold::class)($car, ['sold_price' => $amount, 'sold_at' => now(), 'price_ok' => true]
                     + ($request->has('commission') && $commission !== null ? ['commission' => $commission] : []), $request->user());

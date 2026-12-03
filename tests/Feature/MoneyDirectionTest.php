@@ -99,6 +99,9 @@ class MoneyDirectionTest extends TestCase
         $offer = $this->offer(1300000, 'supplier');
         $this->passportFor($this->manager);
         $deal = app(AcceptBid::class)(app(PlaceBid::class)($offer, $this->manager, null, kind: BidKind::Garage), $this->admin, payer: GaragePayer::Manager, scheme: DealScheme::Prime, share: 50000);
+        // Прежняя «платит менеджер» с долей (с 03.12.2026 новые — «покупатель потом» без доли).
+        $deal->forceFill(['buyer_later' => false, 'share' => 50000])->save();
+        app(\App\Offers\Actions\SyncDealInvoices::class)($deal->fresh(), $this->admin);
         $this->sendToManager($deal);
 
         $ledger = new ManagerLedger($this->manager);

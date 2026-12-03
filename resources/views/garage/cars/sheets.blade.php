@@ -144,7 +144,20 @@
     </div>
 @endif
 
-@if (($buyerCar ?? $asBuyer ?? false) && $car->deal && $car->state !== \App\Garage\CarState::Settled)
+@if ($car->deal?->buyerLater() && $car->deal->isActive() && ! $car->isSold())
+    {{-- Цена продажи гаража «покупатель потом» (03.12.2026): только цена, вознаграждение назначаем мы (владелец: «только руками»). --}}
+    <div {!! $wrap('sale-price') !!}>
+        <x-ui.sheet id="sale-price-{{ $n }}" title="Цена продажи">
+            <form method="post" action="/garage/cars/{{ $n }}/sale-price" class="flex flex-col gap-3">
+                @csrf @method('put')
+                <div class="fields">
+                    <x-ui.field name="sale_price" label="Цена продажи, ₽" :value="old('sale_price', $car->deal->amount)" :id="'sale-price-'.$n.'-field'" required/>
+                </div>
+                <x-ui.sheet-foot type="submit" variant="primary">Сохранить</x-ui.sheet-foot>
+            </form>
+        </x-ui.sheet>
+    </div>
+@elseif (($buyerCar ?? $asBuyer ?? false) && $car->deal && $car->state !== \App\Garage\CarState::Settled)
     {{-- Цена продажи и вознаграждение покупателя с гаражом (27.11.2026, владелец: «продаёт за 900, вложил 123 — отнимаем, 50 его
          комиссия — отнимаем, остальное по счёту на ПРАЙМ»): счёт и договор его клиенту — цена минус его расходы и вознаграждение
          (`Deal::holderNet`, `SetGarageSalePrice`). --}}

@@ -54,6 +54,8 @@ class GaragePayerSwitchTest extends TestCase
         app(EnterStage::class)($offer, Stage::where('workflow_id', $workflow->id)->where('name', 'Приём подтверждений')->firstOrFail());
         $bid = app(PlaceBid::class)($offer->fresh(), $manager, null, null, BidKind::Garage);
         $old = app(AcceptBid::class)($bid, $admin, payer: GaragePayer::Us, scheme: DealScheme::Insurer);
+        // Прежняя «платим мы» с менеджером (до 03.12.2026 окно «Принять» ставило «Мы» само) — её и переводят.
+        $old->forceFill(['garage_payer' => GaragePayer::Us, 'buyer_later' => false])->save();
 
         // Поставщик согласовал, менеджер — «Забираю в гараж»: гаражная ветка «Оформляем на нас».
         $take = function (string $label, Actor $actor, User $by) use ($offer, &$old) {
@@ -87,6 +89,7 @@ class GaragePayerSwitchTest extends TestCase
 
         $this->assertSame(DealState::Cancelled, $old->fresh()->state);
         $this->assertSame(GaragePayer::Manager, $deal->garage_payer);
+        $this->assertTrue($deal->buyerLater(), 'менеджеру — покупатель потом (03.12.2026)');
         $this->assertSame(1, Car::where('offer_id', $offer->id)->where('state', CarState::Waiting)->count());
         $this->assertSame('Согласие менеджера', $offer->fresh()->stage()->name);
         $this->assertSame($manager->id, $pickup->fresh()->executor_id, 'вывоз остался за ним');

@@ -18,13 +18,12 @@
     $cost = GarageToDeal::cost($car);
     $ours = $car->spent(\App\Garage\Payer::Xcar);
     $way = old('to') === 'deal' ? 'deal' : 'garage';
-    // Кто платит поставщику — здесь же (03.12.2026, владелец: «„Отдать“ и „Передать“ объединить»): пока ТС едет и денег не было,
-    // и тому же менеджеру — он и выбран (`HandOverGarage::repayable`). Совкомбанк — платит менеджер, выбора нет.
-    $repay = \App\Garage\Actions\HandOverGarage::repayable($car) && ! $offer->garagePayerFixed();
+    // Тот же держатель выбран, пока ТС едет и денег не было (`HandOverGarage::repayable`): ему меняют вывоз и пишут сообщение.
+    // Кто платит поставщику не спрашиваем (03.12.2026, владелец: «выбора Мы / менеджер быть не должно») — `Offer::garagePayerFor`.
+    $repay = \App\Garage\Actions\HandOverGarage::repayable($car);
     $keep = $repay && $car->manager && ! $car->manager->holdsAsBuyer() ? $car->manager : null;
     // Строками, как `.fields` (03.12.2026, владелец выбрал вариант Б: «слева подписи приглушённые, справа значения нормальные»):
-    // Кому, Платит поставщику, Где ТС, Когда, Везёт, Сообщение; ниже — что изменится (`HandOverGarage::effects`).
-    $payerNow = old('payer', $car->deal?->garage_payer?->value ?? 'us');
+    // Кому, Где ТС, Когда, Везёт, Сообщение; ниже — что изменится (`HandOverGarage::effects`).
     $t = \App\Logistics\Transport::openFor($offer);
     $carries = ! $offer->pickedUp() || $offer->onPark();
     $whereNow = old('where', $offer->onPark() ? 'park' : 'owner');
@@ -60,15 +59,6 @@
                                 <x-ui.field name="buyer_price" label="Цена для покупателя, ₽" :value="old('buyer_price', $car->buyer_price ?? $offer->asking_price)" :id="$id.'-price'" required/>
                             </div>
                         @endif
-                        @if ($repay)
-                            <div class="field hand-payer">
-                                <label class="field-label" for="{{ $id }}-payer">Платит поставщику</label>
-                                <select id="{{ $id }}-payer" name="payer" class="field-input">
-                                    <option value="us" @selected($payerNow === 'us')>Мы</option>
-                                    <option value="manager" @selected($payerNow === 'manager') data-give-to-target="payerName">{{ $keep?->shortName() ?? 'Менеджер' }}</option>
-                                </select>
-                            </div>
-                        @endif
                         @if ($carries)
                             <div class="field">
                                 <label class="field-label" for="{{ $id }}-where">Где ТС</label>
@@ -94,17 +84,6 @@
                             <x-ui.field name="note" :id="$id.'-note'" label="Сообщение" type="textarea" placeholder="Необязательно, уйдёт в чат машины" :value="old('note')" rows="2"/>
                         </div>
                     </div>
-                    @if ($repay && ! $offer->vendor?->isCommission())
-                        {{-- Платит менеджер — его вознаграждение (как у «Отдать → В гараж», `x-garage.payer-choice`). --}}
-                        @php
-                            $gCost = $car->deal && $car->deal->cost !== null ? (int) $car->deal->cost : $offer->floor_price;
-                            $gShare = old('share', $car->deal?->share);
-                        @endphp
-                        <div class="hand-share">
-                            <x-deal.reward-split name="share" mode="ours" :id="$id.'-share'" :value="$gShare === null || $gShare === '' ? null : Money::rubles((string) $gShare)"
-                                :margin="$offer->asking_price && $gCost ? (int) $offer->asking_price - (int) $gCost : null"/>
-                        </div>
-                    @endif
                     @if ($effects)
                         <ul class="hand-effects">
                             @foreach ($effects as [$icon, $line])

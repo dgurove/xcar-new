@@ -25,6 +25,9 @@ final class SetGarageSalePrice
     public function __invoke(Car $car, int $price, User $by, ?int $commission = null): Car
     {
         $deal = $car->deal;
+        if ($deal?->buyerLater()) {
+            return $this->later($car, $price, $by);
+        }
         if (! $car->forBuyer() || ! $deal) {
             throw ValidationException::withMessages(['sale_price' => 'ТС не у покупателя']);
         }
@@ -55,6 +58,32 @@ final class SetGarageSalePrice
 
         // Ход в чате (03.12.2026, `ManagerSays`).
         \App\Chats\ManagerSays::garage($car, $by, 'Цена продажи '.\App\Support\Money::rub($price));
+
+        return $car;
+    }
+
+    /**
+     * Гараж менеджера, покупатель и цена потом (`Deal::buyerLater`, 03.12.2026, владелец: «должна быть возможность ввести цену
+     * продажи»): цену называет менеджер или мы, когда нашли покупателя; вознаграждение — только мы («только руками»). Деньги —
+     * одной дверью с шторкой CRM (`UpdateDealMoney`): договор, счёт и подбор встают по новой цене.
+     */
+    private function later(Car $car, int $price, User $by): Car
+    {
+        $deal = $car->deal;
+        if (! $deal->isActive() || $car->isSold()) {
+            throw ValidationException::withMessages(['sale_price' => 'Сделка уже закрыта']);
+        }
+        if ($deal->amount !== null && (int) $deal->amount === $price) {
+            return $car;
+        }
+        $check = \App\Offers\Margin::check($price, $deal->cost === null ? null : (int) $deal->cost);
+        // Лишний ноль — переспрос словами; «в минус» не держим: цену назвал тот, кто продаёт.
+        if ($check && $check['tone'] === 'typo') {
+            throw ValidationException::withMessages(['sale_price' => $check['title']]);
+        }
+        app(\App\Offers\Actions\UpdateDealMoney::class)($deal, $by, $deal->commission, amount: $price);
+        GarageChanged::dispatch($car->fresh());
+        \App\Chats\ManagerSays::garage($car, $by, 'Цена продажи '.Money::rub($price));
 
         return $car;
     }

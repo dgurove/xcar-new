@@ -89,7 +89,8 @@ final class SellFromStatement
         }
 
         // Гаражная Совкомбанка — вознаграждение 0 (не знаем, счёт тогда ровно на пришедшее); «Себе» — продали мы, его нет вовсе.
-        $reward = $deal->namesBuyer() ? 0 : null;
+        // Покупатель потом (`buyerLater`) — вознаграждение только руками.
+        $reward = $deal->namesBuyer() && ! $deal->buyerLater() ? 0 : null;
 
         return ['ok' => true, 'price' => $price, 'paid' => $price, 'reward' => $reward, 'payer' => $payers->first(), 'txs' => $txs, 'car' => $car];
     }

@@ -39,14 +39,14 @@ use Illuminate\Validation\ValidationException;
  * покупатель с гаражом или «Себе». Любой плательщик, и закрытая гаражная тоже, пока машину не продали и расчёт не выставлен.
  *
  * Кто платит поставщику: покупателю и «Себе» — мы; у Совкомбанка менеджер платит сам (ПРАЙМ по счёту, `Offer::garagePayerFixed`);
- * иначе — как было. Сменился плательщик у идущей сделки — сделка встаёт на свою ветку, как у «Отдать» (`Give::handOver`).
+ * остальным менеджерам — покупатель, которого назовут потом (`Deal::buyerLater`). Сменился плательщик у идущей сделки — сделка встаёт на свою ветку, как у «Отдать» (`Give::handOver`).
  * Расходы прежнего держателя переходят новому, что прежний уже платил, — история сделки, разбирают руками (владелец:
  * «забей»): неоплаченные счета прежнему гаснут и встают новому (`SyncDealInvoices`). Покупатель по договору прежнего
  * менеджера к новому не переходит — новый называет своего (`AskBuyer`).
  *
- * Кто платит и вознаграждение — выбором (03.12.2026, владелец: «„Отдать“ и „Передать“ объединить»; прежде это делало «Отдать»
- * гаражной, отменяя сделку и заводя новую): пока ТС едет и денег не было (`repayable`) — «Мы» или менеджер и его доля, тому же
- * держателю тоже. Потом плательщик прежний.
+ * Кто платит — не выбором, а правилом `Offer::garagePayerFor` (03.12.2026, владелец: «выбора Мы / менеджер быть не должно,
+ * покупатель указывается потом»): пока ТС едет и денег не было (`repayable`) — по правилу, потом плательщик прежний. `$pick` и
+ * `$share` с формы больше не приходят и не читаются.
  */
 final class HandOverGarage
 {
@@ -121,19 +121,24 @@ final class HandOverGarage
             $from = $car->manager;
             $was = clone $deal;
             $repay = self::repayable($car);
-            if ($pick && ! $repay && $pick !== $deal->garage_payer && $to && ! $to->holdsAsBuyer() && ! $offer->garagePayerFixed()) {
-                throw ValidationException::withMessages(['payer' => 'Кто платит, уже не поменять: ТС у нас или деньги по сделке были']);
-            }
-            $payer = match (true) {
-                $to === null || $to->holdsAsBuyer() => GaragePayer::Us,
-                $offer->garagePayerFixed() === GaragePayer::Manager => GaragePayer::Manager,
-                $repay && $pick !== null => $pick,
-                default => $deal->garage_payer,
+            // Плательщик — правилом (03.12.2026, `Offer::garagePayerFor`, владелец: «выбора Мы / менеджер быть не должно»): покупателю
+            // и «Себе» — мы, менеджеру — покупатель потом. Поставщику уже платили или ТС у нас (не `repayable`) — плательщик прежний,
+            // кроме покупателя и «Себе», как было.
+            [$rule, $ruleLater] = $offer->garagePayerFor($to);
+            [$payer, $later] = match (true) {
+                $rule === GaragePayer::Us => [GaragePayer::Us, false],
+                $offer->garagePayerFixed() === GaragePayer::Manager => [GaragePayer::Manager, false],
+                // Тому же менеджеру меняют вывоз или пишут слово — плательщик его сделки прежний: «где выбрано „платит менеджер“,
+                // пусть платит менеджер» (владелец, 03.12.2026), доля остаётся.
+                $car->manager_id === $to?->id && $deal->garage_payer === GaragePayer::Manager => [GaragePayer::Manager, (bool) $deal->buyer_later],
+                $repay => [$rule, $ruleLater],
+                default => [$deal->garage_payer, (bool) $deal->buyer_later],
             };
-            $keepShare = $payer === GaragePayer::Manager ? ($repay && $pick !== null ? $share : $deal->share) : null;
+            // Доля сразу — только у прежних «платит менеджер» (без `buyer_later`), тот же плательщик.
+            $keepShare = $payer === GaragePayer::Manager && ! $later ? $deal->share : null;
             // Тот же держатель — только когда меняются условия (плательщик, доля, вывоз).
             $same = $to?->id === $car->manager_id && $to !== null;
-            if (! $same || ($payer === $deal->garage_payer && $keepShare === $deal->share && ! $this->carryChanges($offer, $to, $carry))) {
+            if (! $same || ($payer === $deal->garage_payer && $later === (bool) $deal->buyer_later && $keepShare === $deal->share && ! $this->carryChanges($offer, $to, $carry))) {
                 $this->check($car, $to, $buyerPrice);
             }
 
@@ -142,7 +147,7 @@ final class HandOverGarage
                 ($this->void)($old, $by, 'ТС передана другому держателю');
             }
             // Держателю цену продажи назначают заново (26.11.2026): прежняя цена менеджера не встаёт ему в счёт и договор сама.
-            $deal->update(['buyer_id' => $to?->id, 'bid_id' => null, 'garage_payer' => $payer,
+            $deal->update(['buyer_id' => $to?->id, 'bid_id' => null, 'garage_payer' => $payer, 'buyer_later' => $later,
                 ...($to?->holdsAsBuyer() ? ['amount' => null, 'commission' => null] : []),
                 // Наша доля по ссылке — у «платит менеджер» не Совкомбанка; держатель сменился — доля та же, плательщик — нет.
                 'share' => $keepShare, ...($same ? [] : ['buyer_asked_at' => null])]);
@@ -154,9 +159,11 @@ final class HandOverGarage
             $carry === null ? $this->carrier($offer, $from, $to, $by) : $this->carry($offer, $from, $to, $carry, $by);
             $note = $to ? (trim((string) $note) ?: null) : null;
             // Тот же держатель и только вывоз — записи гаража нет: вывоз пишет свою историю.
-            if (! $same || $payer !== $was->garage_payer || $note) {
+            $payerChanged = $payer !== $was->garage_payer || $later !== (bool) $was->buyer_later;
+            if (! $same || $payerChanged || $note) {
                 $car->log($by, array_filter(['do' => 'holder', 'to' => $same ? null : $to?->name, 'from' => $same ? null : $from?->name,
-                    'price' => $to?->holdsAsBuyer() ? $buyerPrice : null, 'payer' => $payer !== $was->garage_payer ? $payer->value : null, 'note' => $note], fn ($v) => $v !== null));
+                    'price' => $to?->holdsAsBuyer() ? $buyerPrice : null, 'payer' => $payerChanged ? $payer->value : null,
+                    'later' => $payerChanged && $later ? true : null, 'note' => $note], fn ($v) => $v !== null));
             }
 
             $deal = $deal->fresh(['offer']);

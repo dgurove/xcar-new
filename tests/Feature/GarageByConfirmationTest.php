@@ -79,6 +79,13 @@ class GarageByConfirmationTest extends TestCase
         $bid = app(PlaceBid::class)($offer->fresh(), $manager, null, null, BidKind::Garage);
         $this->assertNull($bid->amount);
         $deal = app(AcceptBid::class)($bid, $admin, payer: GaragePayer::Us);
+        // С 03.12.2026 плательщика не выбирают (владелец: «„Мы“ — только если мы себе в гараж ставим»): менеджеру — покупатель
+        // потом, «Мы» с формы не читается, доли нет.
+        $this->assertSame(GaragePayer::Manager, $deal->garage_payer);
+        $this->assertTrue($deal->buyerLater());
+        $this->assertNull($deal->share);
+        // Прежние «платим мы» с менеджером, где поставщику уже платили, — гаражной веткой, как были.
+        $deal->forceFill(['garage_payer' => GaragePayer::Us, 'buyer_later' => false])->save();
         $this->assertSame(CarState::Waiting, Car::where('offer_id', $offer->id)->firstOrFail()->state);
 
         // По маршруту: обычной ветки («Беру в работу») гаражной сделке не видно, гаражная доводит до гаража.

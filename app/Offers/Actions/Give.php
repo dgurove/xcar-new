@@ -3,7 +3,6 @@
 namespace App\Offers\Actions;
 
 use App\Garage\Actions\ReserveCar;
-use App\Garage\GaragePayer;
 use App\Logistics\Listeners\NotifyLogistics;
 use App\Logistics\Transport;
 use App\Logistics\TransportNotice;
@@ -268,26 +267,24 @@ final class Give
     private function deal(Offer $offer, Giving $g, ?Bid $bid, ?User $manager, bool $garage, ?int $cost, bool $parallel = false): Deal
     {
         $scheme = DealScheme::resolve($offer, $g->scheme);
-        [$commission, $payer, $share] = [$g->commission, null, null];
+        [$commission, $payer, $share, $later] = [$g->commission, null, null, false];
         // Не вписали — доля менеджера от разницы, если она у него задана (13.11.2026, `users.deal_share`, `Deal::shareOf`).
         if ($commission === null && $manager?->deal_share !== null && $bid?->amount !== null && $cost !== null && ! $manager->isSuperBuyer()) {
             $commission = Deal::shareOf($bid->amount - $cost, $manager->deal_share);
         }
         if ($garage) {
-            // Без менеджера — «взяли под себя»: поставщику платим мы. Совкомбанк (менеджер платит ПРАЙМ по счёту) и маршрут
-            // без гаражной ветки (Т-Страхование) — платит менеджер, путём обычной сделки (`Offer::garagePayerFixed`).
-            // Покупателю — всегда мы: расчёта у него нет, он платит свою цену счётом ПРАЙМ (20.10.2026).
-            $payer = ! $manager || $manager->holdsAsBuyer() ? GaragePayer::Us : ($offer->garagePayerFixed() ?? $g->payer ?? GaragePayer::Us);
+            // Без менеджера — «взяли под себя» и покупателю с гаражом — мы (расчёта у него нет, он платит свою цену счётом ПРАЙМ,
+            // 20.10.2026). Совкомбанк — платит менеджер (ПРАЙМ по счёту). Остальным менеджерам, и Т-Страхованию тоже, — покупатель,
+            // которого назовут потом (`Deal::buyerLater`).
+            // Плательщик — правилом, без выбора (03.12.2026, `Offer::garagePayerFor`): менеджеру — покупатель потом, доли нет.
+            [$payer, $later] = $offer->garagePayerFor($manager);
             $commission = null;
-            // Наша доля — только у «платит менеджер»: он платит её по ссылке сразу (05.10.2026). Совкомбанк: доли нет —
-            // машина уходит без оплаты, нашу часть даёт продажа (`Deal::namesBuyer`).
-            $share = $payer === GaragePayer::Manager && ! $offer->vendor?->isCommission() ? $g->share : null;
         }
         // С машиной в памяти: новая идущая ставит указатель и у этого `$offer` (`Deal::saved`), а не только в базе.
         $deal = new Deal(['offer_id' => $offer->id, 'bid_id' => $bid?->id, 'buyer_id' => $manager?->id, 'amount' => $bid?->amount, 'parallel' => $parallel,
             'cost' => $cost, 'supplier_cost' => $offer->floor_price && $offer->floor_price !== $cost ? $offer->floor_price : null,
             'owner_price' => $scheme->paysSelection() && ! $garage ? ($g->ownerPrice ?? $offer->owner_price ?? $cost) : null,
-            'share' => $share, 'commission' => $commission, 'scheme' => $scheme, 'garage_payer' => $payer]);
+            'share' => $share, 'commission' => $commission, 'scheme' => $scheme, 'garage_payer' => $payer, 'buyer_later' => $later]);
         $deal->setRelation('offer', $offer)->save();
 
         return $deal;

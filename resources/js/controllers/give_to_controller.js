@@ -4,16 +4,15 @@ import { Controller } from '@hotwired/stimulus';
 // `whom` — выбор строки ставит скрытое радио `whom` (manager, buyer, self), а оно через `reveal` — поля своего вида.
 // `garage` — в «В сделку» выбрали покупателя с гаражом (`people:away`): шторка уходит на «В гараж» с ним выбранным.
 export default class extends Controller {
-    static targets = ['payerName', 'carrierName'];
+    static targets = ['carrierName'];
     static values = { current: String };
 
     whom(event) {
-        // «Передать» строками (03.12.2026): имя выбранного — в «Платит поставщику» и «Везёт»; выбран нынешний держатель —
+        // «Передать» строками (03.12.2026): имя выбранного — в «Везёт»; выбран нынешний держатель —
         // форма `data-same` (меняются только условия: «Сохранить», без строк «что изменится»).
         const name = event.detail?.name;
         const who = event.detail?.holder;
         if (name && who && who !== 'self') {
-            if (who === 'manager') this.payerNameTargets.forEach((o) => { o.textContent = name; });
             this.carrierNameTargets.forEach((o) => { o.textContent = `${name} сам`; });
         }
         if (this.hasCurrentValue) this.element.toggleAttribute('data-same', !!this.currentValue && String(event.detail?.id ?? '') === this.currentValue);

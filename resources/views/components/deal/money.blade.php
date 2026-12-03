@@ -140,12 +140,15 @@
         // Нас интересуют закупочная и услуги подбора (18.11.2026, владелец): вознаграждение менеджера — просто числом, без слов
         // о том, как он его получает; то, что остаётся нам сверх закупочной, — «Услуги подбора».
         // Вознаграждение — итогом карточки зелёным (18.11.2026, «квитанция»), не строкой расклада.
-        $rewardRow = ! $deal->isAuction() && ! $deal->isDirect() && (! $deal->isGarage() || $deal->namesBuyer());
+        // Покупатель потом без цены (`buyerLater`, 03.12.2026) — назначать вознаграждение и подбор не от чего: только «Цена продажи».
+        $noPriceYet = $deal->buyerLater() && $deal->amount === null;
+        $rewardRow = ! $deal->isAuction() && ! $deal->isDirect() && (! $deal->isGarage() || $deal->namesBuyer()) && ! $noPriceYet;
         $ours = $deal->ours() === null ? null : $deal->ours() + $deal->supplierGain();
         // Услуги подбора — счётом ниже (ДКП, «страховой», доля гаража): там же заголовком с суммой, второй раз строкой не пишем.
         $feeBilled = ($deal->paysSelection() || $deal->isGarageManager()) && $invoices->contains(fn ($i) => $i->kind === \App\Billing\ChargeKind::Selection && $i->state !== InvoiceState::Void);
         if ($deal->isGarageManager() && ! $feeBilled) {
             $rows[] = ['Услуги подбора', $deal->share !== null ? Money::rub($deal->share) : 'не вписано', $dd, true];
+        } elseif ($noPriceYet) {
         } elseif (! $feeBilled && ! $deal->isGarageManager() && $deal->rewardPending()) {
             // Вознаграждение не назначено — подбора ещё нет (22.11.2026): строкой «Назначить ›» в ту же шторку, что вознаграждение.
             $rows[] = ['Услуги подбора', null, '', true];
@@ -159,7 +162,9 @@
         // Блоки «Продажи» — по одному на каждого, кому платят (18.11.2026, владелец: «по несколько раз одно и то же», выбрал вариант А):
         // шапка — кому и одна сумма, под ней одно слово о деньгах (`Billing\PayWord`); в списке — только то, что требует данных
         // или файла. Кому платит покупатель, кто платит и кому подбор — пунктами «⋯»; сумма и НДС договора — нажатием на сумму.
-        $supplierBlock = in_array($deal->schemeOf(), [\App\Offers\DealScheme::Insurer, \App\Offers\DealScheme::OwnerDkp], true) && $deal->buyer_id && ! $deal->isAuction();
+        // Гаражная «платим мы» — поставщику платим мы, а не покупатель (03.12.2026, Camry 2611304926: «Покупатель платит страховой
+        // напрямую» и красное «Цена продажи не указана» без кнопки).
+        $supplierBlock = in_array($deal->schemeOf(), [\App\Offers\DealScheme::Insurer, \App\Offers\DealScheme::OwnerDkp], true) && $deal->buyer_id && ! $deal->isAuction() && ! $deal->isGarageUs();
         $ourBills = $issued->reject(fn ($i) => $i->state === InvoiceState::Void);
         $sale = $ourBills->first(fn ($i) => $i->kind === \App\Billing\ChargeKind::Sale);
         $selection = $ourBills->first(fn ($i) => $i->kind === \App\Billing\ChargeKind::Selection);
@@ -224,12 +229,13 @@
         // Подбор: строки ссылки и отметок — своей группой ниже; нечего показывать (оплачен) — его слово под «Услугами подбора».
         $selRows = $selection ? trim($billRows($selection, false)) : '';
         $selWord = $selection ? \App\Billing\PayWord::of($selection) : null;
-        $schemeWord = $deal->isAuction() ? null : match ($deal->schemeOf()) {
+        // «Платим мы» — строкой «В гараж» (`garagePayerLine`), покупатель с гаражом платит ПРАЙМ (`SyncDealInvoices::prime`).
+        $schemeWord = $deal->isAuction() || ($deal->isGarageUs() && ! $deal->forGarageBuyer()) ? null : ($deal->forGarageBuyer() ? 'через ПРАЙМ' : match ($deal->schemeOf()) {
             \App\Offers\DealScheme::Prime => 'через ПРАЙМ',
             \App\Offers\DealScheme::Ros => 'через Р.О.С.',
             \App\Offers\DealScheme::Insurer => 'страховой напрямую',
             \App\Offers\DealScheme::OwnerDkp => 'владельцу по ДКП',
-        };
+        });
     @endphp
     @php
         $garageBuyer = $deal->forGarageBuyer();
@@ -294,7 +300,8 @@
                 @php $priceTag = $editMoney ? 'button' : 'div'; @endphp
                 <{{ $priceTag }} @if ($editMoney) type="button" data-controller="emit" data-action="emit#send" data-emit-event-param="deal-money-{{ $deal->id }}:open" @endif class="row sale-row">
                     <span class="sale-row-label">Цена продажи</span>
-                    @if ($deal->amount !== null)<span class="sale-row-value nums font-semibold">{{ Money::rub($deal->amount) }}</span>@else<span class="sale-row-value text-danger">не указана</span>@endif
+                    {{-- Покупатель и цена потом (`namesBuyer`, 03.12.2026) — пустая цена не ошибка: «Указать». --}}
+                    @if ($deal->amount !== null)<span class="sale-row-value nums font-semibold">{{ Money::rub($deal->amount) }}</span>@elseif ($deal->namesBuyer())<span class="sale-row-value {{ $editMoney ? 'text-accent-text' : 'text-ink-muted' }}">{{ $editMoney ? 'Указать' : 'не указана' }}</span>@else<span class="sale-row-value text-danger">не указана</span>@endif
                     @if ($editMoney)<x-ui.chevron/>@else<x-ui.chevron-space/>@endif
                 </{{ $priceTag }}>
             @endif

@@ -78,8 +78,8 @@ final class MoneyBook
         $schemes = $tab === 'dkp' ? "('prime', 'ros')" : "('insurer', 'owner_dkp')";
 
         return "(deals.closed_at is null and deals.buyer_id is not null and deals.garage_payer is distinct from 'us' and ".self::NO_INVOICES."
-            and not (deals.garage_payer = 'manager' and deals.amount is null and exists (select 1 from offers mo join vendors mv on mv.id = mo.vendor_id
-                where mo.id = deals.offer_id and mv.deal_format = 'commission'))
+            and not (deals.garage_payer = 'manager' and deals.amount is null and (deals.buyer_later or exists (select 1 from offers mo join vendors mv on mv.id = mo.vendor_id
+                where mo.id = deals.offer_id and mv.deal_format = 'commission')))
             and (deals.garage_payer = 'manager' or deals.scheme in {$schemes}))";
     }
 
