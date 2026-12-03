@@ -302,10 +302,10 @@ final class CarView
     }
 
     /**
-     * Главное число справа от названия: у сделки — её цена (гаражная — «В гараж»), у гаража — `CarLine` с подписью; у
+     * Главное число справа от названия: у сделки — её цена, перед ней закупочная третьим (гаражная — «В гараж»), у гаража — `CarLine` с подписью; у
      * предложения числа нет — цены в «Ценах».
      *
-     * @return ?array{0: string, 1: ?string}
+     * @return ?array{0: string, 1: ?string, 2?: ?string}
      */
     public function aside(): ?array
     {
@@ -316,7 +316,11 @@ final class CarView
         }
         $deal = $this->deal;
         if ($deal && $this->showsDeal()) {
-            return [$deal->isGarage() ? 'В гараж' : Money::rub($deal->amount), null];
+            if ($deal->isGarage()) return ['В гараж', null];
+            // Закупочная перед ценой (03.12.2026, просьба CRM: «цену закупа, сумма → сумма») — тусклым «756 000 →».
+            $from = $deal->cost !== null && $deal->amount !== null ? Money::nums($deal->cost) : null;
+
+            return [Money::rub($deal->amount), null, $from];
         }
 
         return null;
@@ -356,7 +360,7 @@ final class CarView
             return $this->garageCar->isSold() ? ['payer'] : ['payer', 'cost'];
         }
 
-        return $this->deal && $this->showsDeal() && ! $this->deal->isGarage() ? ['amount'] : [];
+        return $this->deal && $this->showsDeal() && ! $this->deal->isGarage() ? ['amount', 'cost'] : [];
     }
 
     /** Окно о сделке: машина в сделке или выдана, или открыли со строки прошлой сделки — у шапки её цена и менеджер. */
