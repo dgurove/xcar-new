@@ -47,6 +47,8 @@ final class SelfPickup
         });
         TransportMoved::dispatch($t, $by, 'picked');
         TransportMoved::dispatch($t, $by, 'delivered');
+        // Ход сделки в чате (03.12.2026, `ManagerSays`): шаг проходит мимо просьбы (`SyncHandover`), а это его действие.
+        \App\Chats\ManagerSays::own($by) && \App\Chats\ManagerSays::post($offer, $by, 'Автомобиль забрал');
 
         return $t;
     }

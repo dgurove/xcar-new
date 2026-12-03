@@ -138,8 +138,9 @@ class GarageBuyerTest extends TestCase
         foreach (DatabaseNotification::where('notifiable_id', $this->buyer->id)->get() as $note) {
             $this->assertClean(json_encode($note->data, JSON_UNESCAPED_UNICODE));
         }
-        // Чат по машине — с площадкой, не с его менеджером.
-        $this->actingAs($this->buyer)->get(self::SITE.'/chats/offer/'.$n)->assertOk();
+        // Чат по машине — с площадкой, не с его менеджером (заведён — адрес уводит в него).
+        $this->actingAs($this->buyer)->followingRedirects()->get(self::SITE.'/chats/offer/'.$n)->assertOk();
+        $this->assertFalse(\App\Chats\Chat::where('offer_id', $offer->id)->where('user_id', $this->buyer->id)->whereNotNull('manager_id')->exists());
 
         // Продана — отметкой без суммы; счёт оплачен — расчёт закрыт.
         $deal->finish();

@@ -34,7 +34,7 @@ final class DeclineSigningSlots
                 'signing_slots' => null, 'signing_at' => null, 'signing_wish' => null,
             ]);
             $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Покупателю не подходит '.Signing::declinedWords($deal).', просим поставщика предложить другое время']);
-            $this->wish->pass($deal->fresh(['offer']), $by, $staff);
+            $this->wish->pass($deal->fresh(['offer']), $by, $staff, 'Не подходит '.Signing::declinedWords($deal->fresh()));
 
             return $deal->refresh();
         });

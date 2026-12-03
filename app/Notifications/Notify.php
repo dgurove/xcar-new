@@ -457,8 +457,9 @@ final class Notify
         if ($e->message->ask && ! $e->message->author_id) {
             return;
         }
-        // Ответ кнопкой шага сообщением (`StepAsk::answer`, 03.12.2026) — о согласии и отказе приходят свои уведомления сделки.
-        if ($e->message->ask === 'answer') {
+        // Ход сделки сообщением менеджера (`ManagerSays`, 03.12.2026: ответ на шаг, доп. запрос, вывоз…) — о событиях сделки свои
+        // уведомления, пуша чата нет.
+        if (\App\Chats\ManagerSays::is($e->message)) {
             return;
         }
         if ($e->message->author_kind === AuthorKind::Participant) {

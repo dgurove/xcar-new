@@ -163,6 +163,10 @@ final class SaveDealContract
         if ($buyer && $picked && $buyer->id !== $deal->buyer_id && ! $buyer->party?->readyAsBuyer()) {
             $buyer->notify(new BuyerContractDataNotice($deal));
         }
+        // Ход сделки в чате (03.12.2026, `ManagerSays`): назвал покупателя сам — его сообщением.
+        if ($buyer && $picked && $deal->offer && \App\Chats\ManagerSays::own($by)) {
+            \App\Chats\ManagerSays::post($deal->offer, $by, $buyer->id === $deal->buyer_id ? 'Покупатель — я сам' : 'Покупатель: '.$buyer->name);
+        }
 
         return ($this->settle)($contract);
     }

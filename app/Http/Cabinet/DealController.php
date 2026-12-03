@@ -382,7 +382,8 @@ class DealController
         if (! $move) {
             return redirect($deal->href().'#step')->with('toast', 'Приложено, ответьте на шаге');
         }
-        $answer($requirement->fresh(), $move, $me);
+        // Файлы уже в чате — ответ в чат без вложения (`StepAsk::answer`).
+        $answer($requirement->fresh(), $move, $me, [], ['chat' => true]);
 
         return $this->back($request, $deal->refresh())->with('toast', Wording::mine($move->label));
     }

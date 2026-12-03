@@ -32,7 +32,8 @@ final class SkipSigningBooking
             return false;
         }
         $city = $deal->signingCity()->value('name');
-        Requirement::closeOpen($deal, $stage->id, ['closed_by' => 'staff', 'by' => $by->id, 'exit' => 'Подписание без записи']);
+        // Шаги записи проходит система (не «за менеджера»: ход в чате о городе пишет сам менеджер, `SetSigningCity`).
+        Requirement::closeOpen($deal, $stage->id, ['closed_by' => 'system', 'by' => $by->id, 'exit' => 'Подписание без записи']);
         ($this->place)($offer, $signing, $by, payload: ['label' => 'Подписание '.self::in($city).' без записи']);
 
         return true;

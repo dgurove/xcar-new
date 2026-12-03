@@ -50,6 +50,16 @@ final class SetReceiver
         }
         $deal->update($fields);
         ($this->sync)($deal->fresh(), $by, explicit: true);
+        // Ход сделки в чате (03.12.2026, `ManagerSays`): «Заберу сам», «Заберёт: Иван Петров, +7 …» и когда.
+        if ($deal->offer && \App\Chats\ManagerSays::own($by)) {
+            $who = match (true) {
+                $fields['receiver_user_id'] === $deal->buyer_id => 'Заберу сам',
+                $fields['receiver_user_id'] !== null => 'Заберёт: '.User::whereKey($fields['receiver_user_id'])->value('name'),
+                default => 'Заберёт: '.$fields['receiver_name'].', '.$fields['receiver_phone'],
+            };
+            $at = $fields['receiver_at'] ? ', '.$fields['receiver_at']->copy()->timezone('Europe/Moscow')->format('d.m в G:i') : '';
+            \App\Chats\ManagerSays::post($deal->offer, $by, $who.$at);
+        }
 
         return $deal->fresh();
     }

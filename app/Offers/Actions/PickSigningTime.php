@@ -39,15 +39,18 @@ final class PickSigningTime
 
         return DB::transaction(function () use ($deal, $by, $time, $exit, $staff) {
             $deal->update(['signing_at' => $time, 'signing_declined' => null]);
+            // Слова в чат (`StepAsk::answer`, 03.12.2026): «Подойдёт чт 03.12 в 14:00».
+            $at = $time->copy()->timezone('Europe/Moscow');
+            $say = 'Подойдёт '.$at->locale('ru')->isoFormat('dd').' '.$at->format('d.m').' в '.$at->format('G:i');
             if ($staff) {
-                Requirement::closeOpen($deal, $exit->stage_id, ['exit' => $exit->label, 'closed_by' => 'staff', 'by' => $by->id]);
+                Requirement::closeOpen($deal, $exit->stage_id, ['exit' => $exit->label, 'closed_by' => 'staff', 'by' => $by->id, 'say' => $say]);
                 ($this->take)($deal->offer, $exit, Actor::Manager, $by, ['for' => 'manager']);
             } else {
                 $req = $deal->openRequirement()->where('stage_id', $exit->stage_id)->first();
                 if (! $req) {
                     throw ValidationException::withMessages(['at' => 'Время уже выбрано']);
                 }
-                ($this->answer)($req, $exit, $by);
+                ($this->answer)($req, $exit, $by, [], ['say' => $say]);
             }
 
             return $deal->refresh();

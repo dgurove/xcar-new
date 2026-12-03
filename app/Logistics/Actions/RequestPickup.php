@@ -37,6 +37,8 @@ final class RequestPickup
         }
         $offer->log(OfferEventType::Note, $by, ['text' => 'Менеджер попросил вывоз в логистике']);
         TransportRequested::dispatch($t->refresh());
+        // Ход сделки в чате (03.12.2026, `ManagerSays`).
+        \App\Chats\ManagerSays::own($by) && \App\Chats\ManagerSays::post($offer, $by, 'Прошу вывоз в логистике');
 
         return $t;
     }

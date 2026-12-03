@@ -55,6 +55,10 @@ final class RemindAsks
     {
         $ask->update(['remind_at' => $at]);
         $ask->deal?->offer?->log(OfferEventType::Note, $by, ['text' => $at ? 'Напомнить '.self::when($at) : 'Напоминание снято']);
+        // Ход сделки в чате (03.12.2026, `ManagerSays`): «Напомните в 18:30» — от него, сайт и Telegram.
+        if ($at && ($offer = $ask->deal?->offer) && \App\Chats\ManagerSays::own($by)) {
+            \App\Chats\ManagerSays::post($offer, $by, 'Напомните '.self::when($at));
+        }
     }
 
     /** Созревшие напоминания — разом из `offers:tick`. @return int сколько ушло */

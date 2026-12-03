@@ -3,13 +3,12 @@
 namespace App\Chats\Actions;
 
 use App\Chats\AuthorKind;
+use App\Chats\ChatFiles;
 use App\Chats\Chat;
 use App\Chats\Events\ChatMessagePosted;
 use App\Chats\Message;
 use App\Workflow\Requirement;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 /**
@@ -32,26 +31,7 @@ final class PlatformMessage
             $chat = Chat::whereKey($chat->id)->lockForUpdate()->firstOrFail();
             $seq = $chat->messages_count + 1;
             $message = $chat->messages()->create(['seq' => $seq, 'author_kind' => AuthorKind::Staff, 'text' => $text, 'requirement_id' => $requirement?->id, 'ask' => $ask]);
-            foreach ($media as $m) {
-                // Файл, собранный на лету (PDF нашего счёта, 25.11.2026): `['name' => …, 'body' => …]`.
-                if (is_array($m)) {
-                    $path = 'chats/'.$chat->id.'/'.Str::uuid().'.'.(pathinfo($m['name'], PATHINFO_EXTENSION) ?: 'pdf');
-                    Storage::disk('private')->put($path, $m['body']);
-                    $message->files()->create(['name' => mb_substr($m['name'], 0, 255), 'mime' => $m['mime'] ?? 'application/pdf', 'size' => strlen($m['body']), 'path' => $path]);
-
-                    continue;
-                }
-                if (! is_file($m->getPath())) {
-                    continue;
-                }
-                $path = 'chats/'.$chat->id.'/'.Str::uuid().'.'.(pathinfo($m->file_name, PATHINFO_EXTENSION) ?: 'pdf');
-                Storage::disk('private')->put($path, file_get_contents($m->getPath()));
-                // Имя — как его видит менеджер («Счёт поставщика от 10.11.2026.pdf»), а не имя файла со сканера.
-                $ext = pathinfo($m->file_name, PATHINFO_EXTENSION);
-                $name = trim((string) $m->name) ?: $m->file_name;
-                $name = $ext && ! str_ends_with(mb_strtolower($name), '.'.mb_strtolower($ext)) ? $name.'.'.$ext : $name;
-                $message->files()->create(['name' => mb_substr($name, 0, 255), 'mime' => $m->mime_type ?: 'application/pdf', 'size' => $m->size, 'path' => $path]);
-            }
+            ChatFiles::copy($message, $media);
             $chat->update(['messages_count' => $seq, 'last_message_at' => now(), 'unread_for_user' => $chat->unread_for_user + 1,
                 'unread_for_staff' => 0, 'read_seq_staff' => $seq]);
 

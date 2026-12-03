@@ -75,6 +75,10 @@ final class MarkGarageSold
         }
         GarageChanged::dispatch($car);
 
+        // Ход в чате (03.12.2026, `ManagerSays`): «Продана за 1 600 000 ₽» или «Продаю».
+        $sold = $car->fresh();
+        \App\Chats\ManagerSays::garage($car, $by, $sold->sold_at ? 'Продана'.($sold->sold_price ? ' за '.\App\Support\Money::rub((int) $sold->sold_price) : '') : 'Продаю');
+
         return $car;
     }
 }

@@ -53,6 +53,9 @@ final class SetGarageSalePrice
         ($this->sync)($deal->fresh(), $by);
         GarageChanged::dispatch($car);
 
+        // Ход в чате (03.12.2026, `ManagerSays`).
+        \App\Chats\ManagerSays::garage($car, $by, 'Цена продажи '.\App\Support\Money::rub($price));
+
         return $car;
     }
 }

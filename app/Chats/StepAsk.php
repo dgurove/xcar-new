@@ -4,7 +4,6 @@ namespace App\Chats;
 
 use App\Chats\Actions\OpenChat;
 use App\Chats\Actions\PlatformMessage;
-use App\Chats\Actions\PostMessage;
 use App\Notifications\Notify;
 use App\Offers\Deal;
 use App\Offers\Handover;
@@ -153,41 +152,48 @@ final class StepAsk
         };
     }
 
-    /** Кто закрыл просьбу так, что это ответ кнопкой: сам менеджер (пусто, `wish` — назвал время сам) или сотрудник за него. */
+    /** Кто закрыл просьбу так, что это ответ менеджера: сам (пусто, `wish` — назвал время сам) или сотрудник за него. */
     private const ANSWERED_BY = [null, 'wish', 'staff'];
 
     /**
-     * Ответ кнопкой — сообщением в чате (03.12.2026, владелец по чату с Арменом: строка «✓ «Беру в работу» 03.12» под вопросом —
-     * «люди не понимают, что значит», «должно быть ответное сообщение от менеджера с временем»; выбрал вид с цитатой): под
-     * каждым вопросом этой просьбы — сообщение-ответ с цитатой вопроса (`reply_to`), меткой `ask = answer`, своим временем и
-     * местом в переписке. Ответил менеджер — от него словами кнопки, сотрудник за него — от сотрудника «За менеджера: …».
-     * Закрыто системой (стадия, сделка, оплата) — ничего: под вопросом остаётся строка `answered`. Пуша нет (`Notify::chat`):
-     * о согласии и отказе приходят свои уведомления. После коммита: номер сообщения — под замком чата.
+     * Ответ на шаг — сообщением менеджера в чате (03.12.2026, владелец по чату с Арменом: строка «✓ «Беру в работу» 03.12» под
+     * вопросом — «люди не понимают, что значит»; вечером: «и когда в сделке нажимают — весь ход сделки в чате»): `ManagerSays`.
+     * Вопрос с кнопками в чате есть — ответом с цитатой последнего, нет — просто сообщением. Слова — `say`, если путь их положил
+     * («Подойдёт чт 03.12 в 14:00»), иначе подпись кнопки и ответы полей. Файлы просьбы (подписанный договор, документ об
+     * оплате) — вложением, кроме ответа файлом из самого чата (`chat`). Сотрудник за менеджера — от него «За менеджера: …» в чат
+     * менеджера. Закрыто системой (стадия, сделка, оплата) — ничего: под вопросом остаётся строка `answered`.
      */
     public static function answer(int $requirementId): void
     {
-        DB::afterCommit(function () use ($requirementId) {
-            $r = Requirement::with('user')->find($requirementId);
-            $answer = $r?->answer ?? [];
-            $label = $answer['label'] ?? $answer['exit'] ?? null;
-            $by = $answer['closed_by'] ?? null;
-            if (! $r || ! $r->done_at || ! is_string($label) || $label === '' || ! in_array($by, self::ANSWERED_BY, true)) {
-                return;
-            }
-            // Ответы до 19.11.2026 записаны прежней подписью отказа — нынешней (начальник: «Отказываюсь» везде).
-            $label = $label === 'Я передумал' ? 'Отказываюсь' : $label;
-            $author = $by === 'staff' ? User::find($answer['by'] ?? 0) : $r->user;
-            if (! $author) {
-                return;
-            }
-            $text = $by === 'staff' ? 'За менеджера: '.$label : $label;
-            foreach (self::messagesOf($r->id) as $ask) {
-                if (! $ask->chat || self::answerOf($ask)) {
-                    continue;
-                }
-                app(PostMessage::class)($ask->chat, $author, $text, [], $ask->seq, null, 'answer');
-            }
-        });
+        $r = Requirement::with('user')->find($requirementId);
+        $answer = $r?->answer ?? [];
+        $label = $answer['say'] ?? $answer['label'] ?? $answer['exit'] ?? null;
+        $by = $answer['closed_by'] ?? null;
+        // `quiet` — ход уже сказан своим сообщением (заявка об оплате, `ClaimPayment`).
+        if (! $r || ! $r->done_at || ! $r->user || ! empty($answer['quiet']) || ! is_string($label) || $label === '' || ! in_array($by, self::ANSWERED_BY, true)) {
+            return;
+        }
+        // Ответы до 19.11.2026 записаны прежней подписью отказа — нынешней (начальник: «Отказываюсь» везде).
+        $label = $label === 'Я передумал' ? 'Отказываюсь' : $label;
+        // Поля ответа словами («Время подписания: 03.12 14:00») — если слов своих нет.
+        if (! isset($answer['say']) && ($fields = array_filter((array) ($answer['fields'] ?? []), fn ($v) => $v !== null && $v !== ''))) {
+            $label .= ': '.implode(', ', array_map(fn ($k, $v) => $r->shown((string) $k, $v), array_keys($fields), $fields));
+        }
+        // «Сотрудник» с номером самого менеджера (`SkipSigningBooking` — город не Москва) — это он сам.
+        $staff = $by === 'staff' && (int) ($answer['by'] ?? 0) !== $r->user_id ? User::find($answer['by'] ?? 0) : null;
+        if ($by === 'staff' && (int) ($answer['by'] ?? 0) !== $r->user_id && ! $staff) {
+            return;
+        }
+        $offer = $r->offer ?? $r->deal?->offer;
+        if (! $offer) {
+            return;
+        }
+        $quote = self::messagesOf($r->id)->filter(fn (Message $m) => $m->chat && $m->chat->user_id === $r->user_id)->sortByDesc('id')->first();
+        if ($quote && self::answerOf($quote)) {
+            return;
+        }
+        $media = ! empty($answer['chat']) || $staff ? [] : $r->getMedia('files');
+        ManagerSays::post($offer, $staff ?? $r->user, $staff ? 'За менеджера: '.$label : $label, $quote, $media, $r->user);
     }
 
     /** Сообщение-ответ кнопкой на этот вопрос, если оно есть (`answer`). */

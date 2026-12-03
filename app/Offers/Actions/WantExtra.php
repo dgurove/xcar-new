@@ -2,8 +2,6 @@
 
 namespace App\Offers\Actions;
 
-use App\Chats\Actions\OpenChat;
-use App\Chats\Actions\PlatformMessage;
 use App\Notifications\DealEventNotice;
 use App\Notifications\Notify;
 use App\Offers\Deal;
@@ -67,9 +65,8 @@ final class WantExtra
         $deal->refresh();
         DB::afterCommit(function () use ($deal, $ask, $by) {
             $ask->setRelation('deal', $deal);
-            if ($deal->offer->chatOpenFor($by)) {
-                app(PlatformMessage::class)(app(OpenChat::class)($deal->offer, $by, greet: false), 'Вы попросили запросить у поставщика: '.ExtraWant::words($ask, lower: true));
-            }
+            // Ход сделки в чате — от него самого (03.12.2026, `ManagerSays`), а не площадкой «Вы попросили запросить…».
+            \App\Chats\ManagerSays::post($deal->offer, $by, 'Прошу запросить у поставщика: '.ExtraWant::words($ask, lower: true).($ask->comment ? "\n".$ask->comment : ''));
             Notify::toDeals(DealEventNotice::extraWanted($deal, $ask, $by));
         });
         DealTabs::forget();

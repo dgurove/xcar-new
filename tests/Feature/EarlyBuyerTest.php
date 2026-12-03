@@ -107,7 +107,8 @@ class EarlyBuyerTest extends TestCase
         // Не дал — запрос страховой ведёт сразу на «Письмо с реквизитами» (18.11.2026, 1e0877a1: покупатель — в самом шаге).
         $this->actingAs($this->admin)->get(Surface::Crm->url('/offers/'.$offer->number))->assertOk()
             // Покупатель — строкой «Продажи» «Покупатель — не выбран» (16.11.2026), не делом шага.
-            ->assertSee('не выбран')->assertDontSee('Указать покупателя')->assertDontSee('Отправить реквизиты');
+            // Кнопкой шага его нет (словами он есть в шторке «Заморозить доступ» — что ждём от менеджера, 01.12.2026).
+            ->assertSee('не выбран')->assertDontSee('>Указать покупателя</a>', false)->assertDontSee('Отправить реквизиты');
         $this->exit($offer, 'Поставщик просит реквизиты');
         $this->assertSame('Письмо с реквизитами', $offer->fresh()->stage()->name);
         $deal->fresh()->cancel();

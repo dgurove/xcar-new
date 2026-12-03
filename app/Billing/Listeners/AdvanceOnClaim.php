@@ -50,7 +50,8 @@ final class AdvanceOnClaim
             return;
         }
         $said = $e->payment->source === PaymentSource::Cash ? ['label' => 'Отдал наличными'] : [];
-        Requirement::closeOpen($deal, $position->stage_id, ['exit' => $exit->label, ...$said, 'fields' => []]);
+        // `quiet` — в чат ответ не пишем: об оплате уже сказала сама заявка (`ClaimPayment`, «Оплатил 150 000 ₽» с документом).
+        Requirement::closeOpen($deal, $position->stage_id, ['exit' => $exit->label, ...$said, 'fields' => [], 'quiet' => true]);
         ($this->take)($offer, $exit, Actor::Manager, $e->by, $said);
         $offer->log(OfferEventType::RequirementAnswered, $e->by, ['exit' => $exit->label, ...$said, 'fields' => []]);
     }

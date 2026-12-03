@@ -18,9 +18,13 @@ final class AnswerRequirement
 {
     public function __construct(private TakeExit $takeExit) {}
 
-    public function __invoke(Requirement $requirement, Outcome $exit, User $by, array $fields = []): Requirement
+    /**
+     * @param  array<string, mixed>  $extra  в ответ сверх выхода и полей: `say` — слова менеджера в чат (`StepAsk::answer`), `chat` —
+     *                                       ответ файлом из чата (файлы уже там)
+     */
+    public function __invoke(Requirement $requirement, Outcome $exit, User $by, array $fields = [], array $extra = []): Requirement
     {
-        return DB::transaction(function () use ($requirement, $exit, $by, $fields) {
+        return DB::transaction(function () use ($requirement, $exit, $by, $fields, $extra) {
             $requirement = Requirement::whereKey($requirement->id)->lockForUpdate()->firstOrFail();
             if ($requirement->user_id !== $by->id || ! $requirement->isOpen()) {
                 throw ValidationException::withMessages(['exit' => 'Ответ уже не нужен']);
@@ -74,7 +78,7 @@ final class AnswerRequirement
                 return $requirement->refresh();
             }
 
-            $requirement->update(['done_at' => now(), 'answer' => ['exit' => $exit->label, 'fields' => $answer]]);
+            $requirement->update(['done_at' => now(), 'answer' => ['exit' => $exit->label, 'fields' => $answer] + $extra]);
             // «Беру в работу» / «Я передумал» на согласии решает и доп. просьбу (18.11.2026, владелец: «окнул и сразу нажал — чтобы не
             // спрашивать его заново, берёт ли он в работу»).
             $requirement->deal && app(\App\Offers\Actions\SettleExtraAsk::class)->consentAnswered($requirement->deal, $exit, $by);

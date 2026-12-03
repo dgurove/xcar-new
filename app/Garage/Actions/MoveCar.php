@@ -43,6 +43,9 @@ final class MoveCar
         $car->moveTo($to, by: $by);
         GarageChanged::dispatch($car);
 
+        // Ход в чате (03.12.2026, `ManagerSays`): «Готова», «Подготовка»…
+        \App\Chats\ManagerSays::garage($car, $by, $to->label());
+
         return $car;
     }
 }

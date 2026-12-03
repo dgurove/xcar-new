@@ -7,6 +7,7 @@ use App\Notifications\RepriceDecidedNotice;
 use App\Offers\BidState;
 use App\Offers\Binding;
 use App\Offers\Offer;
+use App\Support\Money;
 use App\Offers\OfferEventType;
 use App\Offers\OfferState;
 use App\Offers\RepriceAsk;
@@ -65,6 +66,7 @@ final class AnswerReprice
         });
         $this->tellAdmins($ask, $by);
 
+        $this->said($ask, $by, 'Предлагаю '.Money::rub($price));
         return $ask;
     }
 
@@ -115,6 +117,7 @@ final class AnswerReprice
         });
         $this->tellAdmins($ask, $by);
 
+        $this->said($ask, $by, 'Согласен с ценой '.Money::rub((int) $ask->counter_price));
         return $ask;
     }
 
@@ -132,6 +135,7 @@ final class AnswerReprice
         });
         $this->tellAdmins($ask, $by);
 
+        $this->said($ask, $by, 'Не согласен, моя цена '.Money::rub((int) $ask->offered_price).' в силе');
         return $ask;
     }
 
@@ -156,6 +160,7 @@ final class AnswerReprice
         });
         $staff || $this->tellAdmins($ask, $by);
 
+        $this->said($ask, $by, 'Согласен с новой закупочной');
         return $ask;
     }
 
@@ -193,6 +198,7 @@ final class AnswerReprice
         });
         $rejected ? $ask->user?->notify(new RepriceDecidedNotice($ask, RepriceDecidedNotice::REJECTED)) : $this->tellAdmins($ask, $by);
 
+        $this->said($ask, $by, 'Не беру по новой цене');
         return $ask;
     }
 
@@ -255,5 +261,13 @@ final class AnswerReprice
     private function tellAdmins(RepriceAsk $ask, User $by): void
     {
         DB::afterCommit(fn () => Notification::send(User::withRole(Role::Admin)->get()->reject(fn (User $u) => $u->is($by)), new RepriceAnsweredNotice($ask)));
+    }
+
+    /** Ход сделки в чате (03.12.2026, `ManagerSays`): ответ по новой цене — сообщением самого менеджера; за него сотрудник — нет. */
+    private function said(RepriceAsk $ask, User $by, string $text): void
+    {
+        if ($by->id === $ask->user_id && ($offer = Offer::find($ask->offer_id))) {
+            \App\Chats\ManagerSays::post($offer, $by, $text);
+        }
     }
 }

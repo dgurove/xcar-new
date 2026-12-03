@@ -31,6 +31,10 @@ final class SetSigningCity
             $deal->forceFill(['signing_settlement_id' => $city->id])->save();
             $deal->offer?->log(OfferEventType::Note, $by, ['text' => 'Город подписания: '.$city->name.($deal->signsByAppointment() ? ', по записи' : ', без записи, в рабочее время')]);
             ($this->skip)($deal, $by);
+            // Ход сделки в чате (03.12.2026, `ManagerSays`): город назвал сам менеджер — его сообщением.
+            if ($by->id === $deal->buyer_id && $deal->offer) {
+                \App\Chats\ManagerSays::post($deal->offer, $by, 'Подпишем '.SkipSigningBooking::in($city->name).($deal->signsByAppointment() ? '' : ', без записи'));
+            }
         });
 
         return $deal->fresh();

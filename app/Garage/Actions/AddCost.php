@@ -40,6 +40,9 @@ final class AddCost
         Car::resyncHolder($car->fresh(), $by);
         GarageChanged::dispatch($car);
 
+        // Ход в чате (03.12.2026, `ManagerSays`): «Расход: ремонт 12 000 ₽».
+        \App\Chats\ManagerSays::garage($car, $by, 'Расход: '.mb_strtolower((string) $cost->title).' '.\App\Support\Money::rub((float) $cost->amount));
+
         return $cost;
     }
 }

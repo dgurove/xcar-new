@@ -2,6 +2,7 @@
 
 namespace App\Billing\Actions;
 
+use App\Chats\ManagerSays;
 use App\Billing\Events\PaymentClaimed;
 use App\Billing\Invoice;
 use App\Billing\InvoiceState;
@@ -47,6 +48,12 @@ final class ClaimPayment
 
             return $payment;
         });
+        // Ход сделки в чате (03.12.2026, `ManagerSays`): «Оплатил 150 000 ₽» с документом об оплате, «Отдал наличными …» — от него.
+        $deal = $invoice->deal;
+        if ($deal && $deal->offer && $by->id === $deal->buyer_id) {
+            $sum = Money::rub($payment->amount);
+            ManagerSays::post($deal->offer, $by, $source === PaymentSource::Cash ? 'Отдал наличными '.$sum : 'Оплатил '.$sum, null, $payment->getMedia('slip'));
+        }
         PaymentClaimed::dispatch($payment, $by);
 
         return $payment;

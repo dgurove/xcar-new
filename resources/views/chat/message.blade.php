@@ -15,8 +15,8 @@
     $photoOnly = !$deleted && !$m->text && $images->isNotEmpty() && $docs->isEmpty();
     // Под пузырём — кнопки шага (сообщение площадки с просьбой) или «Это чек об оплате» (файлы менеджера, шаг ждёт документ).
     // `ask` — вопрос площадки без просьбы шага (11.11.2026: «Когда покупатель сможет подписать?» — `x-chat.signing-keys`).
-    // Ответ кнопкой (`ask = answer`, `StepAsk::answer`) — обычный пузырь с цитатой, кнопок под ним нет.
-    $stepKeys = !$deleted && !$system && ($m->requirement_id || ($m->ask && $m->ask !== 'answer'));
+    // Ход сделки сообщением менеджера (`ask` answer/act, `ManagerSays`) — обычный пузырь, кнопок под ним нет.
+    $stepKeys = !$deleted && !$system && ($m->requirement_id || ($m->ask && !\App\Chats\ManagerSays::is($m)));
     $docPick = !$deleted && !$stepKeys && ($docAsk ?? null) && $m->author_kind === AuthorKind::Participant && $m->files->isNotEmpty()
         && $m->created_at->gte($docAsk->created_at->copy()->subDays(2));
     $author = $system || $cont ? null : $m->authorName($chat, $user);

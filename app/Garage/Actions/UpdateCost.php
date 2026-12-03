@@ -25,6 +25,9 @@ final class UpdateCost
         Car::resyncHolder($cost->car->fresh(), $by);
         GarageChanged::dispatch($cost->car);
 
+        // Ход в чате (03.12.2026, `ManagerSays`).
+        \App\Chats\ManagerSays::garage($cost->car, $by, 'Расход изменён: '.mb_strtolower((string) $cost->title).' '.\App\Support\Money::rub((float) $cost->amount));
+
         return $cost;
     }
 }

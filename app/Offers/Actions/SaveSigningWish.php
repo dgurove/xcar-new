@@ -50,9 +50,12 @@ final class SaveSigningWish
                 'signing_declined' => null,
             ]);
             $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Покупатель может подписать: '.Signing::wishLine($deal)]);
-            // Шаг уже просит время — это и есть ответ.
+            // Шаг уже просит время — это и есть ответ; нет — менеджер сказал заранее, тоже ходом в чате (03.12.2026, `ManagerSays`).
+            $say = 'Могу подписать: '.Signing::wishLine($deal->fresh());
             if (Signing::picks($deal->offer->unsetRelation('positions')->position()?->stage)) {
-                $this->pass($deal, $by, $staff);
+                $this->pass($deal, $by, $staff, $say);
+            } elseif (! $staff && $by->id === $deal->buyer_id) {
+                \App\Chats\ManagerSays::post($deal->offer, $by, $say);
             }
             Disclose::publish($deal);
 
@@ -61,7 +64,8 @@ final class SaveSigningWish
     }
 
     /** «Время согласовано» по названным дням и времени: ответ менеджера, за него — сотрудником или самим (`ApplySigningWish`). */
-    public function pass(Deal $deal, ?User $by, bool $staff): void
+    /** @param  ?string  $say  слова менеджера в чат (`StepAsk::answer`): «Могу подписать: …», «Не подходит …» */
+    public function pass(Deal $deal, ?User $by, bool $staff, ?string $say = null): void
     {
         $exit = $deal->offer->position()?->stage?->loadedExits()->first(fn ($e) => Signing::pickExit($e));
         if (! $exit) {
@@ -69,13 +73,13 @@ final class SaveSigningWish
         }
         $req = $deal->openRequirement()->where('stage_id', $exit->stage_id)->first();
         if (! $staff && $req && $by) {
-            ($this->answer)($req, $exit, $by);
+            ($this->answer)($req, $exit, $by, [], $say ? ['say' => $say] : []);
 
             return;
         }
         // Названо самим менеджером сделки — его ответ, не «за менеджера» (24.11.2026, `ApplySigningWish`).
         $own = $by !== null && $by->id === $deal->buyer_id;
-        Requirement::closeOpen($deal, $exit->stage_id, ['exit' => $exit->label, 'closed_by' => $by && ! $own ? 'staff' : 'wish', 'by' => $by?->id]);
+        Requirement::closeOpen($deal, $exit->stage_id, ['exit' => $exit->label, 'closed_by' => $by && ! $own ? 'staff' : 'wish', 'by' => $by?->id] + ($say ? ['say' => $say] : []));
         ($this->take)($deal->offer, $exit, Actor::Manager, $by, $own ? [] : ['for' => 'manager']);
     }
 }
