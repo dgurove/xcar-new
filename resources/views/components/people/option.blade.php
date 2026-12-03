@@ -1,7 +1,7 @@
 {{-- Человек строкой выбора — одна разметка на всё приложение: `x-people.pick`, «Кто платит» (`x-billing.payer-pick`),
      «Кто заберёт» (`x-deal.receiver-sheet`); тот же кусок отдаёт сервер для только что заведённого (`PeopleController`).
      Аватар, имя, подпись, галка; `action` — что делает выбор (по умолчанию — шторка `x-people.pick`). --}}
-@props(['person', 'name', 'checked' => false, 'type' => 'radio', 'action' => 'change->people-pick#choose', 'picker' => true, 'edit' => null, 'editEvent' => null, 'mark' => true])
+@props(['person', 'name', 'checked' => false, 'type' => 'radio', 'action' => 'change->people-pick#choose click->people-pick#again', 'picker' => true, 'edit' => null, 'editEvent' => null, 'mark' => true])
 {{-- picker=false — строка вне шторки `x-people.pick` (плательщик, получатель): без её меток поиска и адреса. --}}
 <label @class(['row row-check', 'people-option' => $picker, 'is-off' => $person['disabled'] ?? false]) @if ($picker) data-people-option data-search-text="{{ str_replace('ё', 'е', mb_strtolower($person['name'].' '.($person['sub'] ?? '').' '.($person['group'] ?? ''))) }}" @isset($person['address']) data-address="{{ $person['address'] }}" @endisset @isset($person['holder']) data-holder="{{ $person['holder'] }}" @endisset @endif>
     {{-- `logo` — площадка («Администрация XCAR» в «Написать» чатов): знак приложения, а не буквы. --}}

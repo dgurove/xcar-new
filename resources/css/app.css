@@ -4289,8 +4289,10 @@ html.kb-open { --home-gap: 0px; }
      как экран в iOS; высота шторки постоянная (`sheet-steady`), панель листается сама. */
   .people-sheet[open] { overflow: hidden; }
   .people-panes { display: grid; grid-template-columns: 100% 100%; flex: 1 1 auto; min-height: 0; overflow-x: clip; }
-  .people-panes > * { grid-row: 1; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 1rem;
+  .people-panes > * { grid-row: 1; min-width: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding-bottom: 1rem;
     transition: translate var(--dur-slow) var(--ease-sheet), visibility 0s linear var(--dur-slow); }
+  /* Вбок панель не листается (03.12.2026, владелец со снимка iPhone: список «Кому» съехал влево): строки `.list` в шторке на 8 px
+     шире панели, а `overflow-y: auto` делает прокручиваемой и ширину. */
   .people-list-pane { grid-column: 1; }
   /* Нельзя здесь (покупатель у поставщика без гаража, 25.11.2026): строка видна с причиной, не выбирается. */
   .people-option.is-off { opacity: .45; cursor: default; }

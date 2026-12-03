@@ -60,6 +60,19 @@ export default class extends Controller {
             return;
         }
         this.pick(event.target.value, name, option?.dataset.address, holder);
+        this.leave();
+    }
+
+    // Нажатие на уже выбранного (03.12.2026, владелец со снимка iPhone: «Кому» в «Передать…» не закрывался, кнопки не видно):
+    // `change` нет — выбор тот же, шторка просто закрывается. Новое значение закрывает `choose`.
+    again(event) {
+        if (!this.hasHiddenTarget || !event.target.checked || event.target.value !== this.hiddenTarget.value) return;
+        this.leave();
+    }
+
+    // Клавиатура поиска уходит до закрытия: иначе шторка под ней возвращается с размерами клавиатуры.
+    leave() {
+        if (this.dialog?.contains(document.activeElement)) document.activeElement.blur();
         closeSheet(this.dialog);
     }
 

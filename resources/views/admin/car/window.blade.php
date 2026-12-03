@@ -42,7 +42,7 @@
             <x-slot:aside>
                 <div class="flex items-start justify-between gap-3">
                     @if ($aside)
-                        <div><div class="nums whitespace-nowrap text-lg font-semibold">@if (! empty($aside[2]))<span class="font-normal text-ink-muted">{{ $aside[2] }} → </span>@endif{{ $aside[0] }}</div>@if ($aside[1])<div class="text-sm text-ink-muted">{{ $aside[1] }}</div>@endif</div>
+                        <div><div class="nums whitespace-nowrap text-lg font-semibold">@if (! empty($aside[2]))<span class="font-normal text-ink-muted">{{ $aside[2] }} → </span>@endif{{ "" }}@if (! empty($aside[3]))<label for="{{ $aside[3] }}" class="cursor-pointer font-normal text-accent-text">{{ $aside[0] }}</label>@else{{ $aside[0] }}@endif</div>@if ($aside[1])<div class="text-sm text-ink-muted">{{ $aside[1] }}</div>@endif</div>
                     @endif
                     <x-offer.binding :offer="$offer" aside class="ml-auto"/>
                 </div>

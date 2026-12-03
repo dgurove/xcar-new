@@ -111,7 +111,7 @@
                             <label class="row row-check people-option" data-people-option data-search-text="{{ str_replace('ё', 'е', mb_strtolower($none)) }}" @if ($noneHolder) data-holder="{{ $noneHolder }}" @endif>
                                 <x-ui.row-icon name="user" size="s" tone="muted"/>
                                 <span class="min-w-0 flex-1" data-people-name>{{ $none }}</span>
-                                <span class="check"><input type="radio" name="_pp_{{ $uid }}" value="" @checked(! $chosen && $noneChosen) data-action="change->people-pick#choose"></span>
+                                <span class="check"><input type="radio" name="_pp_{{ $uid }}" value="" @checked(! $chosen && $noneChosen) data-action="change->people-pick#choose click->people-pick#again"></span>
                             </label>
                         </div>
                     @endif
@@ -140,7 +140,7 @@
                         <label class="row row-check people-option" data-people-option data-search-text="">
                             <x-ui.row-icon name="user" size="s" tone="muted"/>
                             <span class="min-w-0 flex-1 text-ink-muted" data-people-name>{{ $none }}</span>
-                            <span class="check"><input type="radio" name="_pp_{{ $uid }}" value="" @checked(! $chosen) data-action="change->people-pick#choose"></span>
+                            <span class="check"><input type="radio" name="_pp_{{ $uid }}" value="" @checked(! $chosen) data-action="change->people-pick#choose click->people-pick#again"></span>
                         </label>
                     @endif
                     @foreach ($people as $p)

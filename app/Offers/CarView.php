@@ -302,10 +302,13 @@ final class CarView
     }
 
     /**
-     * Главное число справа от названия: у сделки — её цена, перед ней закупочная третьим (гаражная — «В гараж»), у гаража — `CarLine` с подписью; у
-     * предложения числа нет — цены в «Ценах».
+     * Главное число справа от названия: у сделки — её цена, перед ней закупочная третьим (гаражная — «В гараж»), у гаража — `CarLine` с подписью.
+     * У продающейся — так же «закупочная → цена продажи» (03.12.2026, владелец по окну черновика: срок обязывающего висел один
+     * справа — «всегда отображал бы цену там, даже если ниже блок с вводом: „1 307 999 → Оценить“»). Цены нет у черновика —
+     * «Оценить» четвёртым — id пустого поля «Цен» (`fields/money`, `idp` из `price-steps`), нажатие ставит туда курсор.
+     * Модератору цены продажи нет: только закупочная.
      *
-     * @return ?array{0: string, 1: ?string, 2?: ?string}
+     * @return ?array{0: string, 1: ?string, 2?: ?string, 3?: ?string}
      */
     public function aside(): ?array
     {
@@ -323,7 +326,22 @@ final class CarView
             return [Money::rub($deal->amount), null, $from];
         }
 
-        return null;
+        return $this->selling() ? $this->priceLine() : null;
+    }
+
+    /** «1 307 999 → 1 500 000 ₽», «1 307 999 → Оценить», «Оценить» — строка цен продающейся машины (`aside`). */
+    private function priceLine(): ?array
+    {
+        $o = $this->offer;
+        $floor = $o->floor_price ?: null;
+        $asking = $this->admin ? ($o->asking_price ?: null) : null;
+        $draft = $o->state === OfferState::Draft;
+        $field = fn (string $name) => 'price-'.$o->number.'-'.$name;
+        if ($asking) return [Money::rub($asking), null, $floor && $floor !== $asking ? Money::nums($floor) : null];
+        if ($floor && ! ($this->admin && $draft)) return [Money::rub($floor), null];
+        if (! $draft) return null;
+
+        return $floor ? ['Оценить', null, Money::nums($floor), $field('asking')] : ['Оценить', null, null, $field('floor')];
     }
 
     /**
