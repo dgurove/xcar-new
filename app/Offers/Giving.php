@@ -2,7 +2,6 @@
 
 namespace App\Offers;
 
-use App\Garage\GaragePayer;
 use App\Users\User;
 use Illuminate\Support\Carbon;
 
@@ -36,8 +35,6 @@ final readonly class Giving
         public ?DealScheme $scheme = null,
         public ?int $ownerPrice = null,
         public ?int $commission = null,
-        public ?GaragePayer $payer = null,
-        public ?int $share = null,
         public ?string $pickup = null,
         public string $where = 'owner',
         public bool $loss = false,

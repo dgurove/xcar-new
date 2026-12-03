@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Расход по машине: что, сколько, когда. Менеджер пишет свой — из своего кармана, пока машина у него. Сотрудник —
  * с принятия (наш эвакуатор) и выбирает, кто платил (06.10.2026: «добавлять, убирать, корректировать» — и расходы
- * менеджера с его слов); без выбора — мы.
+ * менеджера с его слов); выбор обязателен, у машины без менеджера — мы.
  */
 final class AddCost
 {
@@ -25,9 +25,14 @@ final class AddCost
         if (! $staff && ! $car->state->isWorking()) {
             throw ValidationException::withMessages(['amount' => 'Расходы вносят, когда ТС у вас']);
         }
-        $payer = $staff ? (Payer::tryFrom((string) ($data['paid_by'] ?? '')) ?? Payer::Xcar) : Payer::Manager;
-        if ($payer === Payer::Manager && ! $car->manager_id) {
+        // Кто платил — сотрудник выбирает сам, отметки по умолчанию нет (04.12.2026: «Мы» стояло само, и расход менеджера с его
+        // слов уходил в наши — ему в расчёте не возвращался). Без менеджера у машины — только мы.
+        $payer = $staff ? Payer::tryFrom((string) ($data['paid_by'] ?? '')) : Payer::Manager;
+        if (! $car->manager_id) {
             $payer = Payer::Xcar;
+        }
+        if (! $payer) {
+            throw ValidationException::withMessages(['paid_by' => 'Кто платил']);
         }
         $cost = $car->costs()->create([
             'title' => $data['title'],

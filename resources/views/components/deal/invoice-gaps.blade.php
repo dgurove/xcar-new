@@ -22,7 +22,8 @@
     $reading = ! $unread && $party?->scanState() === 'reading';
     $lead = $unread ? 'паспорт приложен, не распознано: ' : ($reading ? 'паспорт распознаётся, пока нет: ' : 'не указано: ');
     // Цены продажи или вознаграждения нет — форма цены (`x-deal.price-money`); данных договору не хватает — строка в шторку данных.
-    $money = (bool) array_intersect_key($blockers, ['price' => 1, 'commission' => 1]);
+    // «Цена сделки» (`amount`) — та же форма (04.12.2026: шторка оставалась с одной «Отменой»).
+    $money = (bool) array_intersect_key($blockers, ['price' => 1, 'commission' => 1, 'amount' => 1]);
     $contractData = $buyer && $deal->isLive() && $deal->hasContract() && array_intersect(\App\Offers\DealContract::for($deal)->missing(), ['данные покупателя', 'скан паспорта покупателя']);
     $scanPdf = ($unread || $reading) && $party->getMedia('passport')->isNotEmpty()
         ? ['url' => '/parties/'.$party->id.'/passport.pdf', 'type' => 'pdf', 'name' => \App\Billing\Documents\PassportPdf::fileName($party), 'label' => 'Паспорт'] : null;
@@ -45,7 +46,7 @@
                 </div>
             @endif
         @else
-            <p class="mb-3 text-ink-muted">Счёт не встал сам — выставьте его в «Деньгах»</p>
+            <p class="mb-3 text-ink-muted">Счёт не встал сам — выставьте его руками</p>
         @endif
         @if ($fields && $canEdit)
             {{-- Вид покупателя — сегментом, поля счёта своего вида (18.11.2026, владелец: «тут же должно быть указание типа покупателя,
@@ -94,8 +95,20 @@
             <x-deal.price-money :deal="$deal" submit="Сформировать счёт"/>
         @else
             <div class="sheet-foot flex flex-col gap-2">
+                {{-- Мешать нечему, а счёта нет — выставить руками тут же (04.12.2026: «в «Деньгах»» вело в блок, которого нет). --}}
+                @if (! $blockers && $canEdit && $deal->moneyOpen())
+                    <a href="/work/invoices/new?offer={{ $deal->offer?->number }}" class="btn btn-accent w-full" data-turbo-frame="_top">Выставить счёт</a>
+                @endif
                 @if (isset($blockers['buyer']) && $canEdit)
                     <button type="button" class="btn btn-accent w-full" data-controller="emit" data-action="sheet#close emit#send" data-emit-event-param="deal-buyer-pick-{{ $deal->id }}:open">Выбрать покупателя</button>
+                @endif
+                {{-- Доля прежней гаражной «платит менеджер» — шторкой денег сделки; реквизиты Р.О.С. — «Контрагенты» парковки
+                     (`Position::gapAction`), 04.12.2026: было красное «не указано» и одна «Отмена». --}}
+                @if (isset($blockers['share']) && $canEdit && $deal->moneyEditableBy(auth()->user()))
+                    <button type="button" class="btn btn-accent w-full" data-controller="emit" data-action="sheet#close emit#send" data-emit-event-param="deal-money-{{ $deal->id }}:open">Указать долю</button>
+                @endif
+                @if (isset($blockers['ros_requisites']) && $canEdit)
+                    <a href="{{ \App\Workflow\Position::gapAction('ros_requisites', $deal)['url'] }}" class="btn btn-accent w-full" data-turbo-frame="_top">Заполнить реквизиты Р.О.С.</a>
                 @endif
                 <button type="button" class="btn btn-ghost w-full" data-action="sheet#close">Отмена</button>
             </div>

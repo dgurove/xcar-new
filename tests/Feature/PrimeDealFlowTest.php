@@ -178,7 +178,7 @@ class PrimeDealFlowTest extends TestCase
         // Гаражной «платит менеджер» покупатель по ДКП — сам менеджер: счёт за машину — с его паспортом и сканом.
         $this->passportFor($this->manager);
         $bid = app(PlaceBid::class)($offer, $this->manager, null, kind: BidKind::Garage);
-        $deal = app(AcceptBid::class)($bid, $this->admin, payer: GaragePayer::Manager, scheme: DealScheme::Prime, share: 50000);
+        $deal = app(AcceptBid::class)($bid, $this->admin, scheme: DealScheme::Prime);
         // С 03.12.2026 новая гаражная менеджера — «покупатель потом» без доли; прежние с долей идут как были — их и проверяем.
         $this->assertTrue($deal->buyerLater());
         $deal->forceFill(['buyer_later' => false, 'share' => 50000])->save();

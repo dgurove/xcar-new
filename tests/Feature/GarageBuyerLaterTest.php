@@ -10,6 +10,7 @@ use App\Offers\Actions\PlaceBid;
 use App\Offers\Actions\SyncDealInvoices;
 use App\Offers\BidKind;
 use App\Offers\Deal;
+use App\Offers\DealScheme;
 use App\Offers\Offer;
 use App\Offers\OfferState;
 use App\Users\Role;
@@ -57,16 +58,16 @@ class GarageBuyerLaterTest extends TestCase
         app(ApplyPreset::class)($this->vendor->workflowOrNew(Track::Sale), Preset::Alfa);
     }
 
-    private function garageDeal(): Deal
+    private function garageDeal(?Vendor $vendor = null, DealScheme $scheme = DealScheme::Prime): Deal
     {
-        $offer = Offer::create(['vendor_id' => $this->vendor->id, 'floor_price' => 900000, 'asking_price' => 1200000, 'garage_allowed' => true, 'bids_close_at' => now()->addDay()]);
+        $vendor ??= $this->vendor;
+        $offer = Offer::create(['vendor_id' => $vendor->id, 'floor_price' => 900000, 'asking_price' => 1200000, 'garage_allowed' => true, 'bids_close_at' => now()->addDay()]);
         $offer->forceFill(['state' => OfferState::Open])->save();
         $offer->viewers()->create(['user_id' => $this->manager->id, 'opens_at' => now()]);
-        app(EnterStage::class)($offer, Stage::where('workflow_id', $this->vendor->fresh()->workflow(Track::Sale)->id)->where('name', 'Приём подтверждений')->firstOrFail());
+        app(EnterStage::class)($offer, Stage::where('workflow_id', $vendor->fresh()->workflow(Track::Sale)->id)->where('name', 'Приём подтверждений')->firstOrFail());
         $bid = app(PlaceBid::class)($offer->fresh(), $this->manager, null, null, BidKind::Garage);
 
-        // «Мы» с прежней формы не читается.
-        return app(AcceptBid::class)($bid, $this->admin, payer: GaragePayer::Us);
+        return app(AcceptBid::class)($bid, $this->admin, scheme: $scheme);
     }
 
     public function test_manager_garage_names_price_later_without_share(): void
@@ -149,5 +150,52 @@ class GarageBuyerLaterTest extends TestCase
         $this->assertSame(GaragePayer::Us, $paid->fresh()->garage_payer, 'где платили — руками');
         // Повтор ничего не находит.
         $this->artisan('deals:garage-buyer-later')->doesntExpectOutputToContain('переведу')->assertSuccessful();
+    }
+
+    public function test_tbank_without_garage_branch_keeps_buyer_later_on_hand_over(): void
+    {
+        // Т-Страхование без гаражной ветки: «Сохранить» тому же менеджеру (вывоз) снимал `buyer_later` — сделка становилась
+        // прежней «платит менеджер» без доли, с «Вписать услуги подбора».
+        $t = Vendor::create(['name' => 'Т-Страхование гараж']);
+        app(ApplyPreset::class)($t->workflowOrNew(Track::Sale), Preset::TBank);
+        $deal = $this->garageDeal($t, DealScheme::OwnerDkp);
+        $this->assertFalse($deal->offer->garageBranch());
+        $this->assertTrue($deal->buyerLater());
+        $car = Car::where('offer_id', $deal->offer_id)->firstOrFail();
+        app(\App\Garage\Actions\HandOverGarage::class)($car, $this->manager, null, $this->admin, carry: ['pickup' => 'logistics', 'where' => 'owner', 'at' => null]);
+        $this->assertTrue($deal->fresh()->buyerLater());
+    }
+
+    public function test_buyer_pays_supplier_himself_and_close_settles_car(): void
+    {
+        // Альфа «страховой напрямую»: покупатель платит Альфе по её счёту сам, как в обычной сделке (`paysSupplierSelf`).
+        $deal = $this->garageDeal(scheme: DealScheme::Insurer);
+        $this->assertTrue($deal->buyerLater());
+        $this->assertTrue($deal->paysSupplierSelf());
+
+        // Конец пути — сделка закрыта: машина «В продаже» без «Продана» гаража — расчёт закрыт, цена — цена сделки.
+        $deal->forceFill(['amount' => 1500000])->save();
+        $car = Car::where('offer_id', $deal->offer_id)->firstOrFail();
+        $car->moveTo(CarState::Selling);
+        app(\App\Offers\Actions\ChangeOfferState::class)($deal->offer->fresh(), OfferState::Delivered, $this->admin);
+        $car->refresh();
+        $this->assertSame(CarState::Settled, $car->state);
+        $this->assertSame(1500000, $car->sold_price);
+    }
+
+    public function test_restore_after_supplier_decline_returns_car_to_garage(): void
+    {
+        // «Поставщик отказал» снимает ждущую строку гаража, «Восстановить» её не возвращал (сделка 345, 30.11.2026).
+        $deal = $this->garageDeal();
+        $offer = $deal->offer;
+        app(\App\Offers\Actions\DeclineBySupplier::class)($deal, 'отмена', $this->admin);
+        $this->assertNull(Car::where('offer_id', $offer->id)->first());
+        $this->travel(1)->minutes();
+        app(\App\Offers\Actions\RestoreDeclined::class)($offer->fresh(), $this->admin);
+        $car = Car::where('offer_id', $offer->id)->first();
+        $this->assertNotNull($car);
+        $this->assertSame(CarState::Waiting, $car->state);
+        $this->assertSame($this->manager->id, $car->manager_id);
+        $this->assertSame($deal->id, $car->deal_id);
     }
 }

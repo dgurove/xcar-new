@@ -116,13 +116,15 @@ class SettlementController
         $car = $this->staffCar($request, $offer);
         $data = $request->validate([
             'commission' => ['nullable', 'integer', 'min:0'],
-            'payer' => ['nullable', 'in:manager,buyer'],
+            // Кто платит — без отметки по умолчанию (04.12.2026: «Платит менеджер» стояло само, счёт уходил ему, хотя платил его
+            // покупатель). Выбор есть, пока поставщику платил не сам менеджер (иначе счёт только ему).
+            'payer' => [Rule::requiredIf(fn () => $car->manager && ! $car->managerPaidSupplier()), 'nullable', 'in:manager,buyer'],
             'party_id' => ['nullable', Rule::when(fn () => ! in_array($request->input('party_id'), [null, '', 'new'], true), ['exists:billing_parties,id'])],
             'party_name' => [Rule::requiredIf(fn () => $request->input('payer') === 'buyer' && $request->input('party_id') === 'new'), 'nullable', 'string', 'max:255'],
             'party_kind' => ['nullable', Rule::enum(PartyKind::class)],
             'party_inn' => ['nullable', 'string', 'max:12'],
             'party_phone' => ['nullable', 'string', 'max:32'],
-        ], ['party_name.required' => 'Кто платит: название или ФИО']);
+        ], ['party_name.required' => 'Кто платит: название или ФИО', 'payer.required' => 'Кто платит']);
         $buyer = null;
         if (($data['payer'] ?? 'manager') === 'buyer') {
             $buyer = ($data['party_id'] ?? 'new') === 'new'

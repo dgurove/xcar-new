@@ -89,7 +89,7 @@
         @php $priceOpen = $car->deal->moneyEditable(); @endphp
         <{{ $priceOpen ? 'button type=button data-controller=emit data-action=emit#send data-emit-event-param=sale-price:open' : 'div' }} class="{{ $row }} w-full text-left">
             <span>Цена продажи</span>
-            <span class="flex items-center gap-2">@if ($car->deal->amount !== null)<span class="nums">{{ Money::rub($car->deal->amount) }}</span>@elseif ($priceOpen)<span class="text-accent-text">Указать</span>@else<span class="text-ink-muted">не указана</span>@endif @if ($priceOpen)<x-ui.chevron/>@endif</span>
+            <span class="flex items-center gap-2">@if ($car->deal->amount !== null)<span class="nums">{{ Money::rub($car->deal->amount) }}</span>@elseif ($priceOpen)<span class="text-accent-text">Указать</span>@else<span class="text-ink-muted">укажем мы: по счёту заявлена оплата</span>@endif @if ($priceOpen)<x-ui.chevron/>@endif</span>
         </{{ $priceOpen ? 'button' : 'div' }}>
     @endif
     @if (! $car->isSold())

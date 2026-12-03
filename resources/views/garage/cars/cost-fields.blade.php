@@ -19,12 +19,13 @@
 </div>
 {{-- Кто платил — выбирает сотрудник: свой расход или менеджера с его слов. «Оплата поставщику» — всегда менеджера. --}}
 @if (($staff ?? false) && ($car ?? $cost?->car)?->manager_id && ! $cost?->isSupplier())
-    @php $paid = old('paid_by', $cost?->payer?->value ?? 'xcar'); @endphp
+    @php $paid = old('paid_by', $cost?->payer?->value); @endphp
     <div class="flex flex-col gap-1.5">
         <span class="field-label">Платили</span>
         <div class="flex flex-wrap gap-2">
             <label class="choice"><input type="radio" name="paid_by" value="xcar" @checked($paid === 'xcar')><span>Мы</span></label>
             <label class="choice"><input type="radio" name="paid_by" value="manager" @checked($paid === 'manager')><span>Менеджер</span></label>
         </div>
+        @error('paid_by')<p class="field-error">{{ $message }}</p>@enderror
     </div>
 @endif

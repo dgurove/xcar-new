@@ -106,7 +106,11 @@ class OfferEvent extends Model
             OfferEventType::BidPlaced => ! empty($p['garage']) ? 'Подтверждение в гараж' : 'Подтверждение '.Money::plain($p['amount'] ?? 0),
             OfferEventType::BidAccepted => match (true) {
                 isset($p['buyer_price']) => 'В гараж покупателю за '.Money::rub($p['buyer_price']),
-                isset($p['garage']) => 'В гараж, поставщику '.(GaragePayer::tryFrom($p['garage']) === GaragePayer::Us ? 'платим мы' : 'платит '.mb_strtolower(GaragePayer::tryFrom($p['garage'])?->label() ?? '')),
+                isset($p['garage']) => 'В гараж, поставщику '.match (true) {
+                    GaragePayer::tryFrom($p['garage']) === GaragePayer::Us => 'платим мы',
+                    ! empty($p['later']) => 'платит покупатель, его назовут потом',
+                    default => 'платит '.mb_strtolower(GaragePayer::tryFrom($p['garage'])?->label() ?? ''),
+                },
                 // Закупочную менеджера поправили при принятии — было и стало.
                 isset($p['cost']) => 'Подтверждение принято, закупочная менеджера '.Money::plain((int) $p['cost'][0], sign: false).' → '.Money::rub((int) $p['cost'][1]),
                 // Сумма и чьё (24.11.2026, владелец: «кто решил — видно, что решили — нет»).

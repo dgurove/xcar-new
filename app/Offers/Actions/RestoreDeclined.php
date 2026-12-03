@@ -2,7 +2,10 @@
 
 namespace App\Offers\Actions;
 
+use App\Garage\Actions\ReserveCar;
+use App\Garage\Car as GarageCar;
 use App\Logistics\Events\TransportMoved;
+use App\Logistics\Point;
 use App\Logistics\Transport;
 use App\Logistics\TransportState;
 use App\Offers\Bid;
@@ -64,6 +67,7 @@ final class RestoreDeclined
                     ->whereBetween('cancelled_at', [$closed->copy()->subMinute(), $closed->copy()->addMinute()])->latest('id')->first();
                 $pickup?->update(['state' => TransportState::New, 'cancelled_at' => null, 'cancel_reason' => null]);
             }
+            $this->garage($deal->fresh(['buyer']), $offer, $by);
             if ($stage) {
                 ($this->enter)($offer->fresh(), $stage, $by, ['label' => 'Поставщик передумал'], back: true);
             }
@@ -74,5 +78,24 @@ final class RestoreDeclined
 
             return $deal->fresh();
         });
+    }
+
+    /**
+     * Гаражная: строку гаража отказ снял (`CancelDeal` — ждущую без расходов), без неё машины нет в «Гараже» менеджера
+     * (04.12.2026: сделка 345 Романа Мирошникова шла с 30.11 без машины в гараже). Встаёт снова «Ждёт машину»
+     * (`ReserveCar`; покупателю с гаражом — его прежняя цена из «Истории» принятия), вывоз снова везёт к нему.
+     */
+    public function garage(Deal $deal, Offer $offer, ?User $by): void
+    {
+        if (! $deal->isGarage() || ! $deal->buyer_id || GarageCar::where('offer_id', $offer->id)->exists()) {
+            return;
+        }
+        $price = $deal->buyer?->holdsAsBuyer() ? OfferEvent::where('offer_id', $offer->id)->where('type', OfferEventType::BidAccepted->value)
+            ->whereNotNull('payload->buyer_price')->latest('id')->value('payload->buyer_price') : null;
+        app(ReserveCar::class)($deal, $by, $price !== null ? (int) $price : null);
+        $open = Transport::openFor($offer);
+        if ($open && ! $open->taken() && $open->destination === null) {
+            $open->update(['destination' => Point::Keeper]);
+        }
     }
 }

@@ -546,17 +546,6 @@ class Offer extends Model
         return $this->vendor?->deal_format === DealFormat::Commission ? [GaragePayer::Manager, false] : [GaragePayer::Manager, true];
     }
 
-    /**
-     * Кто платит поставщику у гаражной сделки, когда выбирать нечего (тогда шторки «Принять» и «Отдать в гараж» вопроса не
-     * задают): у Совкомбанка (договор комиссии, `DealFormat::Commission`) поставщику всегда платит ООО «ПРАЙМ», а менеджер
-     * или покупатель — ПРАЙМ по счёту (10.10.2026, владелец), то есть «платит менеджер»; без гаражной ветки маршрута
-     * (Т-Страхование) — тоже менеджер. null — выбор есть.
-     */
-    public function garagePayerFixed(): ?GaragePayer
-    {
-        return $this->vendor?->deal_format === DealFormat::Commission || ! $this->garageBranch() ? GaragePayer::Manager : null;
-    }
-
     public function garageBranch(): bool
     {
         $workflow = $this->stage()?->workflow ?? $this->vendor?->workflow(Track::Sale);

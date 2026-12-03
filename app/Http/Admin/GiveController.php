@@ -2,12 +2,13 @@
 
 namespace App\Http\Admin;
 
+use App\Billing\Vat;
 use App\Garage\Actions\GarageToDeal;
 use App\Garage\Actions\HandOverGarage;
-use App\Garage\GaragePayer;
 use App\Mail\LetterPrompt;
 use App\Offers\Actions\Give;
 use App\Offers\Actions\RefuseDeal;
+use App\Offers\Actions\UpdateOffer;
 use App\Offers\Bid;
 use App\Offers\Deal;
 use App\Offers\DealScheme;
@@ -51,28 +52,24 @@ class GiveController
     public function holder(Request $request, Offer $offer, HandOverGarage $hand)
     {
         $car = $offer->garageCar()->firstOrFail();
-        $request->merge(['buyer_price' => blank($request->input('buyer_price')) ? null : Money::rubles($request->input('buyer_price')),
-            'share' => blank($request->input('share')) ? null : Money::signed($request->input('share'))]);
+        $request->merge(['buyer_price' => blank($request->input('buyer_price')) ? null : Money::rubles($request->input('buyer_price'))]);
         $data = $request->validate([
             'whom' => ['required', Rule::in(['manager', 'buyer', 'self'])],
             'manager_id' => [Rule::requiredIf($request->input('whom') !== 'self'), 'nullable', 'integer', 'exists:users,id'],
             'buyer_price' => ['nullable', 'integer', 'min:1'],
-            // Кто платит поставщику и доля (03.12.2026, «Отдать» гаражной влилось в «Передать»): поля есть, пока ТС едет.
-            'payer' => ['nullable', Rule::enum(GaragePayer::class)],
-            'share' => ['nullable', 'integer', 'min:0'],
             // Вывоз и слово новому (03.12.2026): строки «Где ТС», «Когда», «Везёт», «Сообщение» шторки.
             'pickup' => ['nullable', Rule::in(Giving::PICKUP)],
             'where' => ['nullable', Rule::in(array_keys(Giving::WHERE))],
             'arrived_at' => ['nullable', 'date', 'before_or_equal:now'],
             'note' => ['nullable', 'string', 'max:1000'],
-        ], ['manager_id.required' => 'Кому передать', 'share.min' => Giving::SHARE_LEFT, 'arrived_at.before_or_equal' => 'Не позже, чем сейчас']);
+        ], ['manager_id.required' => 'Кому передать', 'arrived_at.before_or_equal' => 'Не позже, чем сейчас']);
         $to = $data['whom'] === 'self' ? null : User::findOrFail($data['manager_id']);
         $same = $to && $to->id === $car->manager_id;
         $carry = isset($data['pickup']) || isset($data['where'])
             ? ['pickup' => $data['pickup'] ?? 'later', 'where' => $data['where'] ?? 'owner', 'at' => isset($data['arrived_at']) ? Carbon::parse($data['arrived_at']) : null]
             : null;
-        $hand($car, $to, $data['buyer_price'] ?? null, $request->user(), isset($data['payer']) ? GaragePayer::from($data['payer']) : null, $data['share'] ?? null,
-            $carry, $data['note'] ?? null);
+        // Кто платит поставщику — не спрашиваем (03.12.2026): правилом `Offer::garagePayerFor` в `HandOverGarage`.
+        $hand($car, $to, $data['buyer_price'] ?? null, $request->user(), $carry, $data['note'] ?? null);
         if ($same) {
             return back()->with('toast', 'Условия гаража изменены');
         }
@@ -83,11 +80,13 @@ class GiveController
     private function give(Request $request, Offer $offer, ?Bid $bid, Give $give)
     {
         $request->merge(array_map(fn ($v) => blank($v) ? null : Money::rubles($v), $request->only(['amount', 'commission', 'owner_price', 'buyer_price', 'cost'])));
-        // Услуги подбора — со знаком (`Money::signed`): ноль — без подбора, минус — вознаграждение больше разницы.
-        $request->merge(['share' => blank($request->input('share')) ? null : Money::signed($request->input('share'))]);
         $garage = $bid ? $bid->isGarage() : $request->input('to') === 'garage';
         $amount = $bid ? $bid->amount : ($request->integer('amount') ?: null);
+        // НДС поставщика не указан — окно спрашивает «С НДС | Без НДС» без отметки (04.12.2026, владелец: «Спрашивать НДС»;
+        // прежде схема вставала молча по «без НДС», а «Продажа» писала «без НДС», хотя его никто не выбирал).
+        $vatAsk = ! $garage && $offer->supplier_vat === null;
         $data = $request->validate([
+            'supplier_vat' => [Rule::requiredIf($vatAsk), 'nullable', 'integer', Rule::in(Vat::RATES)],
             'to' => ['nullable', Rule::in(['deal', 'garage'])],
             'manager_id' => ['nullable', 'integer', 'exists:users,id'],
             'amount' => ['nullable', 'integer', 'min:1'],
@@ -95,8 +94,6 @@ class GiveController
             'scheme' => ['nullable', Rule::enum(DealScheme::class)],
             // По ДКП — что покупатель отдаст страхователю: меньше цены менеджеру, иначе подбору не из чего.
             'owner_price' => ['nullable', 'integer', 'min:1', 'max:'.max(1, (int) $amount)],
-            'payer' => ['nullable', Rule::enum(GaragePayer::class)],
-            'share' => ['nullable', 'integer', 'min:0'],
             'buyer_price' => ['nullable', 'integer', 'min:1'],
             // Закупочная менеджера в сделке — правит админ при принятии (`Giving::cost`), гаражной её не вписывают.
             'cost' => ['nullable', 'integer', 'min:1'],
@@ -105,7 +102,7 @@ class GiveController
             'arrived_at' => ['nullable', 'date', 'before_or_equal:now'],
             // «Не снимать с продажи» (`x-offer.keep-selling`): сколько ещё часов остальные видят машину.
             'keep_hours' => ['nullable', 'required_if_accepted:keep', 'integer', 'min:1', 'max:168'],
-        ], ['arrived_at.before_or_equal' => 'Не позже, чем сейчас', 'share.min' => Giving::SHARE_LEFT,
+        ], ['supplier_vat.required' => 'С НДС или без НДС', 'arrived_at.before_or_equal' => 'Не позже, чем сейчас',
             'keep_hours.required_if_accepted' => 'Сколько часов', 'keep_hours.integer' => 'Целое число часов',
             'keep_hours.min' => 'Хотя бы час', 'keep_hours.max' => 'Не больше недели']);
         // Дата — только когда ТС уже не у владельца: «Уже у …» в гараж или «Уже забрал» в сделку.
@@ -119,17 +116,19 @@ class GiveController
             $data['manager_id'] = null;
             $data['pickup'] = 'us';
         }
-        $scheme = DealScheme::resolve($offer, DealScheme::tryFrom($data['scheme'] ?? ''));
+        // Ответ про НДС пишется в предложение после всех переспросов; схема по умолчанию и «Точно?» — уже от ответа (копией).
+        $vat = $offer->supplier_vat === null && isset($data['supplier_vat']) ? (int) $data['supplier_vat'] : null;
+        $probe = $vat === null ? $offer : (clone $offer)->forceFill(['supplier_vat' => $vat, 'prices_include_vat' => $vat > 0]);
+        $scheme = DealScheme::resolve($probe, DealScheme::tryFrom($data['scheme'] ?? ''));
         // Не та схема, что обычно у поставщика (03.11.2026: Land Cruiser 781R приняли «через ПРАЙМ», а договор напрямую) — переспросить.
-        if (! $garage && ! $request->boolean('scheme_ok') && ($ask = DealScheme::unusual($offer, $scheme))) {
+        if (! $garage && ! $request->boolean('scheme_ok') && ($ask = DealScheme::unusual($probe, $scheme))) {
             throw ValidationException::withMessages(['scheme' => $ask, 'scheme_check' => '1']);
         }
         if (! $garage && $scheme->paysSelection() && ! isset($data['owner_price']) && ! $offer->owner_price && ! $offer->floor_price) {
             throw ValidationException::withMessages(['owner_price' => $scheme === DealScheme::OwnerDkp ? 'Сколько покупатель отдаёт страхователю по ДКП' : 'Сколько покупатель отдаёт страховой']);
         }
         $money = ['scheme' => $scheme, 'ownerPrice' => $data['owner_price'] ?? null, 'commission' => $data['commission'] ?? null,
-            'payer' => GaragePayer::tryFrom($data['payer'] ?? ''),
-            'share' => $data['share'] ?? null, 'pickup' => $data['pickup'] ?? null, 'where' => $data['where'] ?? 'owner', 'loss' => $request->boolean('loss'),
+            'pickup' => $data['pickup'] ?? null, 'where' => $data['where'] ?? 'owner', 'loss' => $request->boolean('loss'),
             'buyerPrice' => $data['buyer_price'] ?? null, 'arrivedAt' => $arrivedAt,
             'cost' => ! $garage && $request->user()->isAdmin() ? ($data['cost'] ?? null) : null,
             // «Отдать… → Поручить параллельно» (07.11.2026): идущая остаётся, этому — параллельная; вывоз не трогаем.
@@ -142,6 +141,11 @@ class GiveController
         $giving = $bid ? Giving::bid($bid, ...$money)
             : new Giving($offer, isset($data['manager_id']) ? User::find($data['manager_id']) : null, $garage, $amount, ...$money);
 
+        // Тем же путём, что «Цены с НДС» редактора (`OfferRequest`, `fields/vat-check`): рукой, с записью в «Историю», до `Give`.
+        if ($vat !== null) {
+            app(UpdateOffer::class)($offer, ['supplier_vat' => $vat, 'supplier_vat_source' => 'human', 'supplier_vat_message_id' => null, 'supplier_vat_at' => now()],
+                $request->user(), ['why' => $bid ? 'При принятии подтверждения' : 'При передаче в сделку']);
+        }
         $handOver = $offer->deal()->exists();
         // Отдают из «Отказ от сделки…» (03.12.2026, `RefuseDeal`): причина едет с формой (`refuse[…]`) — у прежней сделки.
         $refuse = ! $money['parallel'] ? RefuseDeal::input($request) : null;

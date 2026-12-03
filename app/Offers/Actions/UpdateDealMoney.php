@@ -105,8 +105,8 @@ final class UpdateDealMoney
                 $garage => ($deal->share && $deal->offer->asking_price && $deal->cost !== null
                     ? 'Вознаграждение '.Money::rub((int) $deal->offer->asking_price - (int) $deal->cost - (int) $deal->share).', ' : '')
                     .'нам по ссылке '.($deal->share ? Money::rub($deal->share) : 'нет'),
-                $selection => $scheme->payeeLabel().' '.Money::rub((int) $deal->ownerPrice()).', вознаграждение '.($commission ? Money::rub($commission) : 'нет'),
-                default => $scheme->label().', вознаграждение '.($commission ? Money::rub($commission) : 'нет'),
+                $selection => $scheme->payeeLabel().' '.Money::rub((int) $deal->ownerPrice()).', вознаграждение '.($commission === null ? 'не назначено' : ($commission ? Money::rub($commission) : 'нет')),
+                default => $scheme->label().', вознаграждение '.($commission === null ? 'не назначено' : ($commission ? Money::rub($commission) : 'нет')),
             }]);
             if ($setCarPrice && $deal->contract->car_price !== $carPrice) {
                 $deal->contract->update(['car_price' => $carPrice]);

@@ -2,7 +2,6 @@
 
 namespace App\Offers\Actions;
 
-use App\Garage\GaragePayer;
 use App\Offers\Bid;
 use App\Offers\Deal;
 use App\Offers\DealScheme;
@@ -18,8 +17,8 @@ final class AcceptBid
     public function __construct(private Give $give) {}
 
     /** @param  bool  $loss  согласие принять не выше закупочной (переспросили в шторке) */
-    public function __invoke(Bid $bid, User $by, ?int $commission = null, ?GaragePayer $payer = null, DealScheme $scheme = DealScheme::Prime, ?int $ownerPrice = null, ?int $share = null, bool $loss = false): Deal
+    public function __invoke(Bid $bid, User $by, ?int $commission = null, DealScheme $scheme = DealScheme::Prime, ?int $ownerPrice = null, bool $loss = false): Deal
     {
-        return ($this->give)(Giving::bid($bid, scheme: $scheme, ownerPrice: $ownerPrice, commission: $commission, payer: $payer, share: $share, loss: $loss), $by);
+        return ($this->give)(Giving::bid($bid, scheme: $scheme, ownerPrice: $ownerPrice, commission: $commission, loss: $loss), $by);
     }
 }

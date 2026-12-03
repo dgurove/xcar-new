@@ -21,7 +21,7 @@
     <div {!! $wrap('cost-new') !!}>
         {{-- Открыта после ошибки — только своей (`_sheet`): у «Цены и вознаграждения» поле той же суммы `amount`, и её ошибка
              открывала расход поверх (27.11.2026, 467056). Без `_sheet` (форма без шторки) — как раньше. --}}
-        <x-ui.sheet id="cost-new" title="Записать расход" :open="($errors->has('title') || $errors->has('amount')) && in_array(old('_sheet'), [null, 'cost-new'], true) && ! $unpaid">
+        <x-ui.sheet id="cost-new" title="Записать расход" :open="($errors->has('title') || $errors->has('amount') || $errors->has('paid_by')) && in_array(old('_sheet'), [null, 'cost-new'], true) && ! $unpaid">
             <form method="post" action="/garage/cars/{{ $n }}/costs" class="flex flex-col gap-3">
                 @csrf
                 @include('garage.cars.cost-fields', ['cost' => null, 'sheet' => 'cost-new'])
@@ -77,7 +77,7 @@
     {{-- Вознаграждение вводится здесь же: суммы ниже пересчитываются на месте. Счёт — цена минус расходы менеджера минус
          вознаграждение, кто бы ни платил (18.11.2026: выплат менеджеру нет); ноль и меньше — расчёт закрывается без документа. --}}
     <div {!! $wrap('settle') !!}>
-        <x-ui.sheet id="settle" :title="$car->manager ? 'Выставить счёт' : 'Закрыть расчёт'">
+        <x-ui.sheet id="settle" :title="$car->manager ? 'Выставить счёт' : 'Закрыть расчёт'" :open="$errors->has('payer') || $errors->has('party_name')">
             <form method="post" action="/garage/cars/{{ $n }}/settle" class="flex flex-col gap-3" @if ($car->manager) data-controller="commission reveal" data-commission-margin-value="{{ $s['profit'] }}" data-commission-base-value="{{ $car->sold_price - $s['manager_costs'] }}" @endif>
                 @csrf
                 <div class="list">
@@ -99,9 +99,10 @@
                     {{-- Кто платит — как у сделки: менеджер или его покупатель, сумма та же. --}}
                     <div class="flex flex-col gap-3">
                         <div class="flex flex-wrap gap-2">
-                            <label class="choice"><input type="radio" name="payer" value="manager" @checked(old('payer', 'manager') === 'manager') data-action="reveal#pick"><span>Платит менеджер</span></label>
+                            <label class="choice"><input type="radio" name="payer" value="manager" @checked(old('payer') === 'manager') data-action="reveal#pick"><span>Платит менеджер</span></label>
                             <label class="choice"><input type="radio" name="payer" value="buyer" @checked(old('payer') === 'buyer') data-action="reveal#pick"><span>Платит покупатель</span></label>
                         </div>
+                        @error('payer')<p class="field-error">{{ $message }}</p>@enderror
                         <div data-reveal-target="pane" data-reveal-key="buyer" hidden>
                             <div class="fields">
                                 <x-ui.field name="party_id" label="Покупатель" :options="$parties" value="new"/>

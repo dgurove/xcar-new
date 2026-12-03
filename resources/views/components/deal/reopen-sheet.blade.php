@@ -36,7 +36,8 @@
             </div>
             @if ($undo)
                 <input type="hidden" name="undo_sold" value="0">
-                <x-ui.check name="undo_sold" :checked="true">Откатить «Уже продана»: {{ implode(', ', $undo) }}</x-ui.check>
+                {{-- Без галки по умолчанию (04.12.2026): откат снимает подтверждённые оплаты и «договор подписан» — только намеренно. --}}
+                <x-ui.check name="undo_sold" :checked="(bool) old('undo_sold')">Откатить «Уже продана»: {{ implode(', ', $undo) }}</x-ui.check>
             @endif
             @error('deal')<p class="field-error">{{ $message }}</p>@enderror
             @error('stage')<p class="field-error">{{ $message }}</p>@enderror

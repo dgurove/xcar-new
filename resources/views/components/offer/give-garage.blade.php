@@ -14,7 +14,6 @@
 @php
     $handOver = $offer->deal;
     $whom = $bid ? 'manager' : old('whom', 'manager');
-    $managerName = $bid?->user?->shortName() ?? 'Менеджер';
     $buyerBid = (bool) $bid?->user?->holdsAsBuyer();
     $hasBuyers = ! $bid && once(fn () => \App\Users\User::garageBuyers()->exists());
     $toBuyer = $hasBuyers && $offer->garageToBuyer();

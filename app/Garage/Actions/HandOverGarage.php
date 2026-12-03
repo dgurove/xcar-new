@@ -38,15 +38,14 @@ use Illuminate\Validation\ValidationException;
  * держатель меняется в той же сделке и той же строке гаража — этап, вывоз, расходы и история остаются. Кому — менеджер,
  * покупатель с гаражом или «Себе». Любой плательщик, и закрытая гаражная тоже, пока машину не продали и расчёт не выставлен.
  *
- * Кто платит поставщику: покупателю и «Себе» — мы; у Совкомбанка менеджер платит сам (ПРАЙМ по счёту, `Offer::garagePayerFixed`);
+ * Кто платит поставщику: покупателю и «Себе» — мы; у Совкомбанка менеджер платит сам (ПРАЙМ по счёту, `Offer::garagePayerFor`);
  * остальным менеджерам — покупатель, которого назовут потом (`Deal::buyerLater`). Сменился плательщик у идущей сделки — сделка встаёт на свою ветку, как у «Отдать» (`Give::handOver`).
  * Расходы прежнего держателя переходят новому, что прежний уже платил, — история сделки, разбирают руками (владелец:
  * «забей»): неоплаченные счета прежнему гаснут и встают новому (`SyncDealInvoices`). Покупатель по договору прежнего
  * менеджера к новому не переходит — новый называет своего (`AskBuyer`).
  *
  * Кто платит — не выбором, а правилом `Offer::garagePayerFor` (03.12.2026, владелец: «выбора Мы / менеджер быть не должно,
- * покупатель указывается потом»): пока ТС едет и денег не было (`repayable`) — по правилу, потом плательщик прежний. `$pick` и
- * `$share` с формы больше не приходят и не читаются.
+ * покупатель указывается потом»): пока ТС едет и денег не было (`repayable`) — по правилу, потом плательщик прежний.
  */
 final class HandOverGarage
 {
@@ -108,9 +107,9 @@ final class HandOverGarage
      * @param  array{pickup?: ?string, where?: ?string, at?: ?Carbon}|null  $carry  вывоз из шторки (03.12.2026):
      *                                                                              без него — прежний `carrier()`
      */
-    public function __invoke(Car $car, ?User $to, ?int $buyerPrice, User $by, ?GaragePayer $pick = null, ?int $share = null, ?array $carry = null, ?string $note = null): Car
+    public function __invoke(Car $car, ?User $to, ?int $buyerPrice, User $by, ?array $carry = null, ?string $note = null): Car
     {
-        return DB::transaction(function () use ($car, $to, $buyerPrice, $by, $pick, $share, $carry, $note) {
+        return DB::transaction(function () use ($car, $to, $buyerPrice, $by, $carry, $note) {
             $car = Car::whereKey($car->id)->lockForUpdate()->with(['manager', 'offer.vendor'])->firstOrFail();
             $deal = Deal::whereKey($car->deal_id)->lockForUpdate()->first();
             $car->setRelation('deal', $deal);
@@ -127,7 +126,9 @@ final class HandOverGarage
             [$rule, $ruleLater] = $offer->garagePayerFor($to);
             [$payer, $later] = match (true) {
                 $rule === GaragePayer::Us => [GaragePayer::Us, false],
-                $offer->garagePayerFixed() === GaragePayer::Manager => [GaragePayer::Manager, false],
+                // Совкомбанк (договор комиссии): поставщику платит ПРАЙМ, менеджер — ПРАЙМ по счёту, «покупатель потом» нет. Без
+                // гаражной ветки (Т-Страхование) — общим правилом: прежняя ветка до 04.12.2026 снимала им `buyer_later`.
+                $offer->vendor?->deal_format === \App\Vendors\DealFormat::Commission => [GaragePayer::Manager, false],
                 // Тому же менеджеру меняют вывоз или пишут слово — плательщик его сделки прежний: «где выбрано „платит менеджер“,
                 // пусть платит менеджер» (владелец, 03.12.2026), доля остаётся.
                 $car->manager_id === $to?->id && $deal->garage_payer === GaragePayer::Manager => [GaragePayer::Manager, (bool) $deal->buyer_later],

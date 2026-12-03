@@ -93,8 +93,8 @@ final class Give
             $previous = $offer->deal()->with('bid')->first();
             $same = false;
             if ($previous) {
-                // Гаражную меняют тому же менеджеру (плательщик, доля — «Изменить гараж», 13.11.2026): его вывоз и место в гараже
-                // остаются — машину не отбирают (было: вывоз Сергея Николаева отменился «Сделка отменена»).
+                // Гаражную тому же менеджеру (с 03.12.2026 условия гаражной меняет `HandOverGarage`, сюда — пересдача из
+                // «Отдать»): его вывоз и место в гараже остаются — машину не отбирают (было: вывоз отменился «Сделка отменена»).
                 $same = $previous->isGarage() && $garage && $manager && $previous->buyer_id === $manager->id;
                 // Вывоз нашей логистикой (не «забирает сам» прежнего менеджера) машине нужен и при новой сделке — не отменяется
                 // (25.11.2026: переприём отменял вывоз с назначенным водителем, `tellPickupWorkers` ниже его уже не находил).
@@ -119,7 +119,7 @@ final class Give
             $prior = $previous ?? CarryDeal::prior($offer);
             $carried = $prior && app(CarryDeal::class)($prior, $deal);
             $offer->log(OfferEventType::BidAccepted, $by, array_filter(['bid_id' => $bid?->id, 'amount' => $deal->amount, 'commission' => $deal->commission,
-                'garage' => $deal->garage_payer?->value, 'manager' => $bid ? null : $manager?->id,
+                'garage' => $deal->garage_payer?->value, 'later' => $deal->buyer_later ?: null, 'manager' => $bid ? null : $manager?->id,
                 'scheme' => $deal->scheme->value, 'dkp' => $deal->ownerPrice(), 'share' => $deal->share,
                 'cost' => $g->cost !== null && $bid && $g->cost !== $bid->frozenCost() ? [$bid->frozenCost(), $g->cost] : null,
                 'buyer_price' => $garage && $manager?->holdsAsBuyer() ? $g->buyerPrice : null], fn ($v) => $v !== null));

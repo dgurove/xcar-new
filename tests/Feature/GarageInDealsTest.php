@@ -46,7 +46,7 @@ class GarageInDealsTest extends TestCase
         $offer->viewers()->create(['user_id' => $manager->id, 'opens_at' => now()]);
         app(EnterStage::class)($offer, Stage::where('workflow_id', $vendor->fresh()->workflow(Track::Sale)->id)->where('name', 'Приём подтверждений')->firstOrFail());
         $bid = app(PlaceBid::class)($offer->fresh(), $manager, null, null, BidKind::Garage);
-        $deal = app(AcceptBid::class)($bid, $admin, payer: GaragePayer::Manager);
+        $deal = app(AcceptBid::class)($bid, $admin);
 
         $this->actingAs($manager)->get('http://xcar.localhost/deals')->assertOk()
             ->assertSee($offer->fresh()->titleWithYear())->assertSee('Гараж');

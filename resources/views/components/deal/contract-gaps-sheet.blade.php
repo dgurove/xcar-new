@@ -29,9 +29,11 @@
         in_array('покупатель', $missing, true) ? ['Покупатель', 'не выбран', 'deal-buyer-pick-'.$deal->id.':open', null] : null,
         array_intersect($missing, ['данные продавца', 'данные собственника']) && $contract->form() !== 'ros'
             ? [$deal->isDkp() ? 'Продавец' : 'Собственник', 'нет данных', (\App\Offers\Actions\SetDealOwner::allows($deal) ? 'deal-owner-' : 'dkp-').$deal->id.':open', null] : null,
-        in_array('данные продавца', $missing, true) && $contract->form() === 'ros' ? ['Реквизиты Р.О.С.', 'нет', null, null] : null,
+        // Реквизиты Р.О.С. — «Контрагенты» парковки (`Position::gapAction`); цена покупателя с гаражом — шторкой цены гаража
+        // (`sale-price`, шторки денег сделки у него нет — `moneyEditableBy`). 04.12.2026: обе строки были красными без выхода.
+        in_array('данные продавца', $missing, true) && $contract->form() === 'ros' ? ['Реквизиты Р.О.С.', 'нет', null, \App\Workflow\Position::gapAction('ros_requisites', $deal)['url']] : null,
         in_array('(Э)ПТС', $missing, true) ? ['ПТС', 'не внесён', null, $page.'#car-docs'] : null,
-        in_array('цена', $missing, true) ? ['Цена продажи', 'не указана', 'deal-money-'.$deal->id.':open', null] : null,
+        in_array('цена', $missing, true) ? ['Цена продажи', 'не указана', ($deal->moneyEditableBy(auth()->user()) ? 'deal-money-'.$deal->id : 'sale-price').':open', null] : null,
     ]);
 @endphp
 <div data-controller="sheet" class="contents">

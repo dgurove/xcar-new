@@ -703,11 +703,12 @@ class Deal extends Model implements HasMedia
     /**
      * Менеджер сам платит поставщику или собственнику по их счёту — «Поставщику» и ДКП, и у гаражной «платит менеджер»
      * (19.11.2026, владелец по 7925/046/01102/26: Сергей берёт себе, Альфа прислала счёт — в шаге «Счёт не выставлен» и
-     * «Вписать услуги подбора», счёт Альфы ему не показать). Подбор у гаражной — долей (`share`), не `paysSelection`.
+     * «Вписать услуги подбора», счёт Альфы ему не показать). Подбор у прежней гаражной — долей (`share`), не `paysSelection`.
+     * Гаражная «покупатель потом» (`buyerLater`) — как обычная сделка: покупатель платит поставщику сам по его счёту или ДКП.
      */
     public function paysSupplierSelf(): bool
     {
-        return $this->schemeOf()->paysSelection() && (! $this->isGarage() || $this->isGarageManager());
+        return $this->schemeOf()->paysSelection() && (! $this->isGarage() || $this->isGarageManager() || $this->buyerLater());
     }
 
     /**

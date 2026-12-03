@@ -144,7 +144,7 @@
                 {{-- В «Договоре и счёте» — файлом PDF со «Скачать» (16.11.2026, владелец: «чтобы поняли, что это файл»). --}}
                 <x-deal.dkp-file :deal="$deal" :title="'Договор'.($doc->number() ? ' № '.$doc->number() : ' купли-продажи')" class="row"/>
             @elseif ($labels)
-                <div class="row sale-row"><span class="sale-row-label">Договор</span><span @class(['sale-row-value', 'text-ink-muted' => $ready, 'text-danger' => ! $ready])>{{ $ready ? 'в обработке' : 'нужны данные' }}</span></div>
+                <div class="row sale-row"><span class="sale-row-label">Договор</span><span @class(['sale-row-value', 'text-ink-muted' => $ready, 'text-danger' => ! $ready])>{{ $ready ? 'в обработке' : ($canPick ?? true ? 'нужны данные' : 'нужны данные, внесёт XCAR') }}</span></div>
             @elseif (! $missing)
                 <x-ui.doc :doc="$pdf" class="row sale-row">
                     <span class="sale-row-label text-ink">{{ $prime ? 'ДКП '.$deal->seller()->short() : 'ДКП' }}{{ $doc->number() ? ' № '.$doc->number() : '' }}</span>

@@ -53,7 +53,7 @@ class GaragePayerSwitchTest extends TestCase
         $offer->viewers()->create(['user_id' => $manager->id, 'opens_at' => now()]);
         app(EnterStage::class)($offer, Stage::where('workflow_id', $workflow->id)->where('name', 'Приём подтверждений')->firstOrFail());
         $bid = app(PlaceBid::class)($offer->fresh(), $manager, null, null, BidKind::Garage);
-        $old = app(AcceptBid::class)($bid, $admin, payer: GaragePayer::Us, scheme: DealScheme::Insurer);
+        $old = app(AcceptBid::class)($bid, $admin, scheme: DealScheme::Insurer);
         // Прежняя «платим мы» с менеджером (до 03.12.2026 окно «Принять» ставило «Мы» само) — её и переводят.
         $old->forceFill(['garage_payer' => GaragePayer::Us, 'buyer_later' => false])->save();
 
@@ -82,7 +82,7 @@ class GaragePayerSwitchTest extends TestCase
         $car = Car::where('offer_id', $offer->id)->firstOrFail();
         $car->costs()->create(['title' => 'Эвакуатор', 'amount' => 5000, 'spent_at' => now(), 'payer' => \App\Garage\Payer::cases()[0]]);
 
-        $deal = app(Give::class)(new Giving($offer->fresh(), $manager, garage: true, scheme: DealScheme::Insurer, payer: GaragePayer::Manager), $admin);
+        $deal = app(Give::class)(new Giving($offer->fresh(), $manager, garage: true, scheme: DealScheme::Insurer), $admin);
         $this->assertSame($car->id, Car::where('offer_id', $offer->id)->sole()->id, 'та же строка гаража');
         $this->assertSame($deal->id, $car->fresh()->deal_id);
         $this->assertSame(1, $car->fresh()->costs()->count(), 'расход остался');

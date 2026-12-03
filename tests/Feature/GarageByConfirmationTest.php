@@ -78,7 +78,7 @@ class GarageByConfirmationTest extends TestCase
 
         $bid = app(PlaceBid::class)($offer->fresh(), $manager, null, null, BidKind::Garage);
         $this->assertNull($bid->amount);
-        $deal = app(AcceptBid::class)($bid, $admin, payer: GaragePayer::Us);
+        $deal = app(AcceptBid::class)($bid, $admin);
         // С 03.12.2026 плательщика не выбирают (владелец: «„Мы“ — только если мы себе в гараж ставим»): менеджеру — покупатель
         // потом, «Мы» с формы не читается, доли нет.
         $this->assertSame(GaragePayer::Manager, $deal->garage_payer);

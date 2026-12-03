@@ -25,9 +25,13 @@ final class CloseGarageDeal
         }
         // Совкомбанк (`namesBuyer`): машину продали через сделку — счёт ПРАЙМ покупателю оплачен, ПРАЙМ заплатил поставщику.
         // Расхода на закупочную у менеджера нет, расчёт по машине закрыт этим же.
+        // «Покупатель потом» (`buyerLater`, 04.12.2026): цену и покупателя называют в сделке, «Продана» гаража не нажимают —
+        // закрыли сделку, значит продали: расчёт по машине закрыт с какого бы этапа она ни была (иначе висела «В продаже»).
         if ($deal->namesBuyer()) {
             if ($car->state === CarState::Sold) {
                 $car->moveTo(CarState::Settled, by: $by);
+            } elseif ($deal->buyerLater() && $car->state !== CarState::Settled) {
+                $car->moveTo(CarState::Settled, ['sold_price' => $car->sold_price ?? $deal->amount, 'sold_at' => $car->sold_at ?? $deal->closed_at ?? now()], $by);
             }
             GarageChanged::dispatch($car);
 
