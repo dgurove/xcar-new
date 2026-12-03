@@ -6113,26 +6113,22 @@ html[data-theme-switch] #header, html[data-theme-switch] #tabbar, html[data-them
   .photo-pack-img { @apply relative flex aspect-[2/1] w-full items-center justify-center overflow-hidden rounded-(--radius-m) bg-surface-3 text-ink-muted; }
   .photo-pack-img img { width: 100%; height: 100%; object-fit: cover; }
   .photo-pack-img.is-hidden img { @apply opacity-70; }
-  /* Стопка кадров (03.12.2026, просьба CRM: «пачка на всю ширину, друг за другом со смещением по горизонтали»): верхний кадр
-     слева, за ним `--n − 1` выглядывают справа на `--step`, каждый ниже ростом и темнее; рамки, тени и подложки нет — края видно
-     по тону. Одна пачка — 2:1, две рядом — 4:3. Наведение мышью раздвигает задние, нажатие поджимает стопку. */
-  .photo-stack { --step: .5rem; aspect-ratio: 2 / 1; overflow: visible; background: none; border-radius: 0; transition: scale var(--dur-fast) var(--ease-out); }
-  .photo-packs--solo .photo-stack { --step: .625rem; }
-  .photo-packs:not(.photo-packs--solo) .photo-stack { aspect-ratio: 4 / 3; }
+  /* Стопка кадров (03.12.2026, просьба CRM: «пачка со смещением по горизонтали»; тем же днём владелец: «раздул фотки — окно не
+     юзабельно», «главную левее, одинаковой высоты, пять равномерно»): кадры 16:9 одной высоты 88 px внахлёст, главный слева и
+     сверху, остальные под ним правее с равным шагом до правого края (шаг не больше 80 % кадра — два-три кадра не разъезжаются);
+     край каждого — вырезом цвета листа, задние чуть темнее; рамки, тени и подложки нет. Наведение мышью чуть светлит, нажатие поджимает. */
+  .photo-stack { --h: 5.5rem; --w: calc(var(--h) * 16 / 9); height: var(--h); aspect-ratio: auto; overflow: visible; background: none; border-radius: 0; transition: scale var(--dur-fast) var(--ease-out); }
   .stack-card {
-    position: absolute; inset: 0 calc((var(--n) - 1) * var(--step)) 0 0; z-index: calc(var(--n) - var(--i));
+    position: absolute; top: 0; width: var(--w); height: var(--h); z-index: calc(var(--n) - var(--i));
+    left: calc(var(--i) * min((100% - var(--w)) / max(1, var(--n) - 1), var(--w) * .8));
     overflow: hidden; border-radius: var(--radius-m); background: var(--color-surface-3);
-    transform-origin: right center;
-    transform: translateX(calc(var(--i) * var(--step))) scale(calc(1 - var(--i) * .08));
-    filter: brightness(calc(1 - var(--i) * .14));
-    transition: transform .42s cubic-bezier(.3, 1.35, .5, 1);
+    filter: brightness(calc(1 - var(--i) * .08));
+    /* Край кадра над следующим — вырезом цвета листа (не тень и не рамка): иначе внахлёст кадры сливались в одну полосу. */
+    box-shadow: 2px 0 0 0 var(--color-surface);
   }
   .stack-card img { pointer-events: none; -webkit-user-select: none; user-select: none; }
   .photo-stack.is-hidden .stack-card img { @apply opacity-70; }
-  @media (hover: hover) {
-    .photo-pack-cover:hover .stack-card { transform: translateX(calc(var(--i) * (var(--step) + .3125rem))) scale(calc(1 - var(--i) * .07)); }
-    .photo-pack-cover:hover .stack-card:first-child { transform: translateX(-.125rem) scale(1.012); }
-  }
+  @media (hover: hover) { .photo-pack-cover:hover .photo-stack { filter: brightness(1.05); } }
   .photo-pack-cover:active .photo-stack { scale: .98; }
   /* Кадры улетели в шторку — стопка пустая, пока они не вернутся (`pack_fly_controller`); вернулись — пружинит. */
   .photo-stack.is-away .stack-card { visibility: hidden; }
