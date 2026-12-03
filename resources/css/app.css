@@ -6132,15 +6132,15 @@ html[data-theme-switch] #header, html[data-theme-switch] #tabbar, html[data-them
   @media (hover: hover) { .photo-pack-cover:hover .photo-stack { filter: brightness(1.05); } }
   .photo-pack-cover:active .photo-stack { scale: .98; }
   /* Лента одной пачки (03.12.2026, владелец: «без скругления, квадратные углы, на всю ширину, горизонтальный скролл»): строка
-     подписи со счётом и «›» — кнопка шторки; кадры 16:9 высотой 88 px через 2 px, край в край окна (`--pack-bleed` — поле
-     `.detail-body`), листаются вбок без полосы. Пока кадр не загружен — серая плашка; скрытый притушен, как в плитке. */
+     подписи со счётом и «›» — кнопка шторки; кадры 16:9 высотой 88 px через 2 px, край в край окна без отступа слева (тем же днём владелец: «слева убери
+     отступ»; `--pack-bleed` — поле `.detail-body`), листаются вбок без полосы. Пока кадр не загружен — серая плашка; скрытый притушен, как в плитке. */
   .detail-body { --pack-bleed: 1rem; }
   .photo-pack-head { @apply flex w-full min-w-0 items-center gap-2 text-left; margin-bottom: .375rem; }
   .photo-pack-head .photo-pack-title { flex: 1 1 auto; }
   .photo-pack-head .photo-count { @apply text-sm; flex: none; }
   .pack-strip {
     display: flex; gap: 2px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none;
-    margin-inline: calc(-1 * var(--pack-bleed, 0px)); padding-inline: var(--pack-bleed, 0px); scroll-padding-inline: var(--pack-bleed, 0px);
+    margin-inline: calc(-1 * var(--pack-bleed, 0px));
     touch-action: pan-x pan-y;
   }
   .pack-strip::-webkit-scrollbar { display: none; }
