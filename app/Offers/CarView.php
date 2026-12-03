@@ -318,7 +318,7 @@ final class CarView
         if ($deal && $this->showsDeal()) {
             if ($deal->isGarage()) return ['В гараж', null];
             // Закупочная перед ценой (03.12.2026, просьба CRM: «цену закупа, сумма → сумма») — тусклым «756 000 →».
-            $from = $deal->cost !== null && $deal->amount !== null ? Money::nums($deal->cost) : null;
+            $from = $deal->cost !== null && $deal->amount !== null && $deal->cost !== $deal->amount ? Money::nums($deal->cost) : null;
 
             return [Money::rub($deal->amount), null, $from];
         }

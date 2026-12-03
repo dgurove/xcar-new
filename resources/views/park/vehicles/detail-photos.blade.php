@@ -22,7 +22,7 @@
     $blocks = \App\Media\PhotoBlocks::of($only ? $all->filter(fn ($m) => PhotoStage::of($m) === $only)->values() : $all, $always);
     $pending = $mode === 'case' ? \App\Mail\Jobs\ImportThreadFiles::pending($vehicle) : 0;
 @endphp
-<div id="{{ $root }}" class="photo-packs">
+<div id="{{ $root }}" @class(['photo-packs', 'photo-packs--solo' => count($blocks) === 1])>
     @foreach ($blocks as ['stage' => $stage, 'photos' => $photos, 'when' => $when])
         @php
             $edit = match ($mode) { 'case' => $stage->addable($vehicle), 'step' => true, default => false };
@@ -32,7 +32,7 @@
             // Окно выдачи — «Акт выдачи»: прикладывают акт, фото редко (06.11.2026, владелец).
             $title = $files && $stage === PhotoStage::Release ? 'Акт выдачи' : $stage->label();
         @endphp
-        <x-ui.photo-pack :id="$row" :photos="$photos" :title="$title" :when="$when" :hide="$me->isAdmin()"
+        <x-ui.photo-pack :id="$row" :photos="$photos" :title="$title" :when="$when" :hide="$me->isAdmin()" :stack="count($blocks) === 1 ? 5 : 3"
             data-photos-url-value="/cars/{{ $vehicle->id }}/media" data-photos-stage-value="{{ $stage->value }}" data-photos-group-value="car-{{ $vehicle->id }}"
             data-photos-order="{{ array_search($stage, PhotoStage::cases(), true) }}" :data-photos-readonly-value="$view ? 'true' : null"
             :data-photos-any-value="$files ? 'true' : null" :data-photos-other-value="$files ? 'papers' : null">

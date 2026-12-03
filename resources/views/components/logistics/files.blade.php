@@ -37,17 +37,18 @@
         $hideBy = $who ? fn ($m) => ! FileAccess::sees($m, $who) : null;
     @endphp
     @if ($blocks || $pickup)
-        <div class="photo-packs">
+        @php $solo = count($blocks) + ($pickup ? 1 : 0) === 1; @endphp
+        <div @class(['photo-packs', 'photo-packs--solo' => $solo])>
             @foreach ($blocks as $i => ['stage' => $stage, 'photos' => $own, 'when' => $when])
                 @php $row = 'transport-'.$t->id.'-'.$stage->value; @endphp
-                <x-ui.photo-pack :id="$row" :photos="$own" :title="$stage->label()" :when="$when" :hide="(bool) $who" :hide-by="$hideBy" :all="false"
+                <x-ui.photo-pack :id="$row" :photos="$own" :title="$stage->label()" :when="$when" :hide="(bool) $who" :hide-by="$hideBy" :all="false" :stack="$solo ? 5 : 3"
                     data-photos-url-value="/transports/{{ $t->id }}/files" data-photos-readonly-value="true" data-photos-group-value="transport-{{ $t->id }}" data-photos-order="{{ $i }}">
                     <x-ui.photos :photos="$own" readonly :hide="(bool) $who" :hide-by="$hideBy" :eye-title="$eye" :main="false" :id="$row" grid/>
                 </x-ui.photo-pack>
             @endforeach
             @if ($pickup)
                 @php $row = 'transport-'.$t->id.'-pickup'; @endphp
-                <x-ui.photo-pack :id="$row" :photos="$shots" :title="\App\Park\PhotoStage::Pickup->label()" :when="\App\Media\PhotoBlocks::day($shots)" :hide="false"
+                <x-ui.photo-pack :id="$row" :photos="$shots" :title="\App\Park\PhotoStage::Pickup->label()" :when="\App\Media\PhotoBlocks::day($shots)" :hide="false" :stack="$solo ? 5 : 3"
                     data-photos-url-value="/transports/{{ $t->id }}/media" data-photos-stage-value="pickup" :data-photos-readonly-value="$shoots ? null : 'true'"
                     data-photos-group-value="transport-{{ $t->id }}" data-photos-order="{{ count($blocks) }}">
                     @if ($shoots)

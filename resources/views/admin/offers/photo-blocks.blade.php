@@ -20,10 +20,10 @@
     $viewers = $offer->fileViewers()->map->shortName()->implode(', ');
     $pending = $detail ? 0 : \App\Offers\Jobs\ImportMigtorgLot::pending($offer) + \App\Mail\Jobs\ImportThreadFiles::pending($offer);
 @endphp
-<div id="{{ $root }}" class="photo-packs">
+<div id="{{ $root }}" @class(['photo-packs', 'photo-packs--solo' => count($blocks) === 1])>
     @foreach ($blocks as $i => ['stage' => $stage, 'photos' => $photos, 'when' => $when])
         @php $first = $i === 0; $row = $root.'-'.$stage->value; @endphp
-        <x-ui.photo-pack :id="$row" :photos="$photos" :title="$stage->label()" :when="$when" :main-id="$mainId"
+        <x-ui.photo-pack :id="$row" :photos="$photos" :title="$stage->label()" :when="$when" :main-id="$mainId" :stack="count($blocks) === 1 ? 5 : 3"
             data-photos-url-value="/offers/{{ $n }}/media" data-photos-stage-value="{{ $stage->value }}" data-photos-group-value="offer-{{ $offer->id }}"
             data-photos-order="{{ $i }}" data-photos-viewers-value="{{ $viewers }}" :data-photos-any-value="$first ? 'true' : null">
             @include('admin.offers.photo-upload')
