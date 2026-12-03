@@ -213,7 +213,7 @@ final class MoneyBook
             and cp.source = 'credit' and cp.state = 'confirmed' and cp.voided_at is null), 0)";
 
     private const CREDIT_SHOWN = "(billing_invoices.credit_deal_id is null or billing_invoices.state = 'issued'
-        or exists (select 1 from deals cd where cd.id = billing_invoices.credit_deal_id and cd.state = 'cancelled')
+        or exists (select 1 from deals cd where cd.id = billing_invoices.credit_deal_id and cd.cancelled_at is not null)
         or billing_invoices.paid > ".self::CREDITED.' + 0.005)';
 
     /**

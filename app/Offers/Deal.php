@@ -44,7 +44,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 
@@ -116,13 +115,6 @@ class Deal extends Model implements HasMedia
                 $deal->scheme_at = now();
             }
         });
-        // Прежняя колонка `deals.state` живёт одну выкладку (16.11.2026, переход без простоя): старые контейнеры, что ещё
-        // работают, пока идёт выкладка, читают её — пишем туда выведенное состояние. Следующая выкладка колонку снимает.
-        static::saving(function (self $deal) {
-            if (self::$legacyState ??= Schema::hasColumn('deals', 'state')) {
-                $deal->attributes['state'] = $deal->state->value;
-            }
-        });
         static::saved(function (self $deal) {
             $moved = $deal->wasRecentlyCreated || $deal->wasChanged(['closed_at', 'cancelled_at', 'parallel']);
             // Идущие условия — текущие у машины (`offers.deal_id`): новая сделка, переоткрытая, взятая в работу параллельная.
@@ -140,9 +132,6 @@ class Deal extends Model implements HasMedia
             }
         });
     }
-
-    /** Есть ли ещё прежняя колонка `deals.state` (снимается следующей выкладкой). */
-    private static ?bool $legacyState = null;
 
     /**
      * Состояние условий — не своё поле, а факты (16.11.2026, начальник: «сделка — лишь состояние предложения»; миграция

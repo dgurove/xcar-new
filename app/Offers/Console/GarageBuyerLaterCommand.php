@@ -7,7 +7,6 @@ use App\Garage\GaragePayer;
 use App\Offers\Actions\Give;
 use App\Offers\Actions\SyncDealInvoices;
 use App\Offers\Deal;
-use App\Offers\DealState;
 use App\Users\User;
 use App\Workflow\Actions\EnterStage;
 use App\Workflow\Track;
@@ -36,7 +35,7 @@ final class GarageBuyerLaterCommand extends Command
 
             return self::FAILURE;
         }
-        $deals = Deal::where('state', DealState::Active)->where('garage_payer', GaragePayer::Us)->whereNotNull('buyer_id')
+        $deals = Deal::active()->where('garage_payer', GaragePayer::Us)->whereNotNull('buyer_id')
             ->with(['offer.vendor', 'buyer', 'garageCar'])->orderBy('id')->get()
             ->reject(fn (Deal $d) => $d->isCommission() || $d->buyer?->holdsAsBuyer());
         foreach ($deals as $deal) {

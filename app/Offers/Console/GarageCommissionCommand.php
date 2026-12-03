@@ -9,7 +9,6 @@ use App\Offers\Actions\SyncDealInvoices;
 use App\Offers\Actions\UpdateDealMoney;
 use App\Offers\Deal;
 use App\Offers\DealContract;
-use App\Offers\DealState;
 use App\Workflow\Actions\EnterStage;
 use App\Workflow\Track;
 use Illuminate\Console\Command;
@@ -37,7 +36,7 @@ final class GarageCommissionCommand extends Command
             return self::FAILURE;
         }
         $clear = array_map('intval', (array) $this->option('clear-paid'));
-        $deals = Deal::where('state', DealState::Active)->where('garage_payer', GaragePayer::Us)->with(['offer.vendor', 'garageCar'])->get()
+        $deals = Deal::active()->where('garage_payer', GaragePayer::Us)->with(['offer.vendor', 'garageCar'])->get()
             ->filter(fn (Deal $d) => $d->isCommission());
         foreach ($deals as $deal) {
             $offer = $deal->offer;

@@ -62,7 +62,7 @@ class ReadSettledCommand extends Command
             ->selectRaw("car_id, payload->>'to' as st, max(created_at) as at")->groupBy('car_id', 'st')->get())
             ->keyBy(fn ($r) => $r->car_id.':'.$r->st);
         $dealStart = DB::table('deals')->whereIn('offer_id', $rows->pluck('oid')->filter()->unique()->all())
-            ->whereIn('state', ['active', 'done'])->groupBy('offer_id')->selectRaw('offer_id, max(created_at) as at')->pluck('at', 'offer_id');
+            ->whereNull('cancelled_at')->whereRaw('(closed_at is not null or not parallel)')->groupBy('offer_id')->selectRaw('offer_id, max(created_at) as at')->pluck('at', 'offer_id');
         $byHand = DB::table('car_events')->whereIn('car_id', $cars)->where('type', 'created')->whereNotNull('user_id')->pluck('car_id')->flip();
         $settled = array_map(fn ($s) => $s->value, ReadSettled::STATES);
 

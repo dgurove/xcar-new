@@ -47,7 +47,7 @@ final class MoneyStage
         $closed = self::blockKey(self::CLOSED);
 
         return "(case
-            when {$deals}.state = 'cancelled' then '".self::CANCELLED."'
+            when {$deals}.cancelled_at is not null then '".self::CANCELLED."'
             when {$deals}.closed_at is null and exists (select 1 from offer_positions mp join workflow_stages ms on ms.id = mp.stage_id
                 join workflow_stages mc on mc.workflow_id = ms.workflow_id and mc.block_id = ms.block_id and mc.position >= ms.position
                 join workflow_exits me on me.stage_id = mc.id and me.actor = 'manager' and lower(trim(me.label)) in ({$takes})
