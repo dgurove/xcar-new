@@ -58,6 +58,10 @@ final class SetDetails
             if (filled($data[$key] ?? null) && ! $phone($key)) {
                 throw ValidationException::withMessages([$key => 'Номер телефона']);
             }
+            // Номер сотрудника поставщика — не владелец (`SupplierPhones`, 03.12.2026); свой контакт задачи (стоянка) — можно.
+            if (! self::ownContact($t) && $phone($key) && \App\Offers\SupplierPhones::has($phone($key))) {
+                throw ValidationException::withMessages([$key => 'Это телефон '.\App\Offers\SupplierPhones::whose($phone($key)).', владельцу его не пишем']);
+            }
         }
         $text = fn (string $key) => array_key_exists($key, $data) ? (trim((string) $data[$key]) ?: null) : false;
         $changed = [];

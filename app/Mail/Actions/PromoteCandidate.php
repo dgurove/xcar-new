@@ -103,7 +103,7 @@ final class PromoteCandidate
             // Срок обязывающего предложения — из протокола торгов во вложении (`DocumentFields::binding`).
             'binding_until' => $v('binding_until'),
             'insured_name' => $v('insured_name'),
-            'insured_phone' => $v('insured_phone'),
+            'insured_phone' => \App\Offers\SupplierPhones::has((string) $v('insured_phone')) ? null : $v('insured_phone'),
             'flags' => $v('flags') ?: null,
             'holder' => $v('holder'),
             'docs_required' => $v('docs_required') ?: null,

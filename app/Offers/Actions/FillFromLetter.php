@@ -44,8 +44,10 @@ final class FillFromLetter
         $data = [];
         // Наш сотрудник — не владелец (01.12.2026, 770985/2026: «по оплате и вывозу свяжитесь с нашим представителем, Екатерина
         // +79099119119» — Катя встала в контакты владельца): телефоны админов и модераторов из письма не берём.
-        $staff = \App\Users\User::staffContacts()['phones'];
-        $ours = fn ($phone) => in_array(\App\Support\Phone::normalize((string) $phone), $staff, true);
+        // Номер сотрудника поставщика — тоже не владелец (03.12.2026, сделка 578: «Тел. 8 (995) 303-75-81» из подписи Марины
+        // Кардышевой встал первым контактом, менеджер позвонил ей): подпись и адрес поставщика этого письма и реестр (`SupplierPhones`).
+        $staff = [...\App\Users\User::staffContacts()['phones'], ...\App\Offers\SupplierPhones::ofLetter($message)];
+        $ours = fn ($phone) => in_array(\App\Support\Phone::normalize((string) $phone), $staff, true) || \App\Offers\SupplierPhones::has((string) $phone);
         foreach (['insured_name' => 'insured_name', 'insured_phone' => 'insured_phone', 'inspection_address' => 'location'] as $column => $field) {
             $value = trim((string) $message->field($field));
             if ($field !== 'location' && $ours($message->field('insured_phone'))) {
@@ -67,7 +69,7 @@ final class FillFromLetter
         if ($offer->state !== OfferState::Draft && ! isset($data['insured_phone'], $data['insured_contacts'])) {
             $known = collect(OwnerContacts::of($offer))->pluck('phone')->map(fn ($p) => \App\Support\Phone::normalize((string) $p))->filter()->all();
             $fresh = collect([$message->field('insured_phone'), ...\App\Offers\OwnerPhones::for($message)])->filter()
-                ->map(fn ($p) => \App\Support\Phone::normalize((string) $p))->filter()->unique()->reject(fn ($p) => in_array($p, $known, true) || in_array($p, $staff, true))->values();
+                ->map(fn ($p) => \App\Support\Phone::normalize((string) $p))->filter()->unique()->reject(fn ($p) => in_array($p, $known, true) || $ours($p))->values();
             // Карточка без телефона, а он есть только строкой письма («Готовы к передаче – 8-988-967-10-40», BMW X5 915891/2026) — первым.
             if (! $known && $fresh->isNotEmpty() && ! isset($data['insured_phone']) && blank($offer->insured_phone)) {
                 $data['insured_phone'] = \App\Support\Phone::format($fresh->first());

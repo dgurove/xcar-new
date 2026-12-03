@@ -535,6 +535,10 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
             // Напоминания поставщикам (01.12.2026): правила, частота и статистика (`Offers\SupplierNudge`).
             Route::get('/nudges', [\App\Http\Admin\SupplierNudgeController::class, 'index'])->middleware('ability:isAdmin');
             Route::put('/nudges/{kind}', [\App\Http\Admin\SupplierNudgeController::class, 'update'])->middleware('ability:isAdmin')->whereIn('kind', ['purchase', 'invoice', 'payment']);
+            // Номера поставщиков (03.12.2026): менеджеру не уходят никогда (`Offers\SupplierPhones`); отметить может и модератор.
+            Route::get('/supplier-phones', [\App\Http\Admin\SupplierPhoneController::class, 'index'])->middleware('ability:isAdmin');
+            Route::post('/supplier-phones', [\App\Http\Admin\SupplierPhoneController::class, 'store']);
+            Route::delete('/supplier-phones/{phone}', [\App\Http\Admin\SupplierPhoneController::class, 'destroy'])->middleware('ability:isAdmin')->where('phone', '[0-9]+');
             // B2B (01.12.2026): условия страховых на b2b.xcar.ru и входы их сотрудников, только админу (`Admin\B2bController`).
             Route::middleware('ability:isAdmin')->prefix('b2b')->controller(\App\Http\Admin\B2bController::class)->group(function () {
                 Route::get('/', 'index');

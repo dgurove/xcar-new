@@ -85,6 +85,12 @@ class RouteController
         }
         // Владелец списком контактов (`x-route.contacts`, 17.11.2026): первый — в поля имени и телефона шага, все — в шаг и машине.
         $cf = Handover::contactFields($exit->to);
+        // Номер сотрудника поставщика — ошибкой, а не молча (`SupplierPhones`, 03.12.2026).
+        foreach ([...(array) $request->input('contacts', []), ...array_map(fn ($v) => ['phone' => $v], (array) $request->input('fields', []))] as $c) {
+            foreach (\App\Offers\SupplierPhones::inText(is_array($c) && is_scalar($c['phone'] ?? null) ? (string) $c['phone'] : '') as $n) {
+                throw ValidationException::withMessages(['contacts' => 'Это телефон '.\App\Offers\SupplierPhones::whose($n).', владельцу его не пишем']);
+            }
+        }
         $contacts = $cf && $request->has('contacts') ? OwnerContacts::clean((array) $request->input('contacts')) : null;
         if ($contacts !== null) {
             // Обязательные имя и телефон шага — ошибкой блока контактов: полей `fields.*` в шторке нет, их ошибку не видно.

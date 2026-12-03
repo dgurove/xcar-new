@@ -29,6 +29,8 @@ final class EditDisclosure
     public function __invoke(Disclosure $disclosure, User $by, ?array $items): ?Disclosure
     {
         $deal = $disclosure->deal;
+        // Номер сотрудника поставщика менеджеру не уходит (`SupplierPhones`, 03.12.2026).
+        $items && \App\Offers\SupplierPhones::guard($items);
         [$disclosure, $old] = DB::transaction(function () use ($disclosure, $deal, $by, $items) {
             Deal::whereKey($deal->id)->lockForUpdate()->firstOrFail();
             $disclosure = Disclosure::whereKey($disclosure->id)->firstOrFail();

@@ -38,7 +38,7 @@ final class OwnerContacts
     }
 
     /**
-     * Строки формы или письма — без пустых, телефон одного вида, один номер — один раз.
+     * Строки формы или письма — без пустых и без телефонов сотрудников поставщика, телефон одного вида, один номер — один раз.
      *
      * @return list<array{name: ?string, phone: ?string}>
      */
@@ -49,6 +49,11 @@ final class OwnerContacts
             $name = trim((string) preg_replace('/\s+/u', ' ', (string) ($row['name'] ?? '')));
             $raw = trim((string) ($row['phone'] ?? ''));
             $normalized = Phone::normalize($raw);
+            // Телефон сотрудника поставщика (`SupplierPhones`, 03.12.2026) — не контакт владельца: строка выпадает целиком, и при
+            // чтении (то, что уже лежит, не показывается), и при записи.
+            if ($normalized && \App\Offers\SupplierPhones::has($normalized)) {
+                continue;
+            }
             $phone = $normalized ? Phone::format($normalized) : ($raw !== '' ? $raw : null);
             if ($name === '' && $phone === null) {
                 continue;

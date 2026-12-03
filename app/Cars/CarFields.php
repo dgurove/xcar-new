@@ -153,7 +153,7 @@ final class CarFields
             'steering' => ['nullable', 'string', 'max:20'],
             'condition' => ['nullable', 'string', 'max:120'],
             'insured_name' => ['nullable', 'string', 'max:80'],
-            'insured_phone' => ['nullable', 'string', 'max:20'],
+            'insured_phone' => ['nullable', 'string', 'max:20', \App\Offers\SupplierPhones::rule()],
         ];
         $columns = $blocks ? collect($blocks)->flatMap(fn ($b) => self::BLOCKS[$b][1])->all() : array_keys($rules);
 

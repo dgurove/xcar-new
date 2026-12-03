@@ -75,12 +75,13 @@ class OfferRequest extends FormRequest
             'inspection_address' => ['nullable', 'string', 'max:255'],
             // Владелец и его телефоны — карточка «Получение» (19.10.2026: без правил форма молча их отбрасывала).
             'insured_name' => ['nullable', 'string', 'max:120'],
-            'insured_phone' => ['nullable', 'string', 'max:40'],
-            'insured_phone2' => ['nullable', 'string', 'max:40'],
+            // Номер сотрудника поставщика — ошибкой поля, молча не теряется (`SupplierPhones::rule`, 03.12.2026).
+            'insured_phone' => ['nullable', 'string', 'max:40', \App\Offers\SupplierPhones::rule()],
+            'insured_phone2' => ['nullable', 'string', 'max:40', \App\Offers\SupplierPhones::rule()],
             // Контакты владельца списком (`x-route.contacts`, 17.11.2026): пишутся через `OwnerContacts::fields`.
             'contacts' => ['nullable', 'array', 'max:10'],
             'contacts.*.name' => ['nullable', 'string', 'max:80'],
-            'contacts.*.phone' => ['nullable', 'string', 'max:40'],
+            'contacts.*.phone' => ['nullable', 'string', 'max:40', \App\Offers\SupplierPhones::rule()],
             'floor_price' => ['nullable', 'integer', 'max:100000000'],
             'value' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
             // Диапазоны наценки предложения (07.11.2026) — JSON из `x-offer.floor-rules`, приводит `Pricing::clean`.

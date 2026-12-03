@@ -73,6 +73,13 @@ final class OnMessage
         }
         $linked = $this->link->auto($message);
         $thread = $message->thread;
+        // Номера сотрудников поставщика — в реестр до того, как письмо что-то впишет в машину (`SupplierPhones`, 03.12.2026).
+        try {
+            $car = $linked instanceof Offer ? $linked->car_id : ($thread?->offer?->car_id ?? $thread?->vehicle?->car_id);
+            \App\Offers\SupplierPhones::learn($message, $car ? (int) $car : null);
+        } catch (Throwable $err) {
+            Log::warning('supplier-phones: '.$err->getMessage(), ['message' => $message->id]);
+        }
         // Ветка уже привязана — это переписка по машине, а не новая: в цепочки «Из писем» не идёт.
         // Иначе письмо (и наше тоже: ответ с актом двигает этап) — в цепочку по номерам и ветке.
         if (! $linked && ! $thread?->offer_id && ! $thread?->vehicle_id && ($candidate = $this->chains->attach($message, quiet: $e->quiet))) {

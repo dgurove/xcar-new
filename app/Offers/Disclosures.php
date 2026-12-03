@@ -40,7 +40,8 @@ final class Disclosures
         $out = [];
         $add = function (string $kind, ?string $value, string $group, ?int $media = null) use (&$out) {
             $value = trim((string) $value);
-            if ($value === '') {
+            // Номер сотрудника поставщика пунктом не предлагается никогда (`SupplierPhones`, 03.12.2026).
+            if ($value === '' || ($kind === 'phone' && SupplierPhones::has($value))) {
                 return;
             }
             $key = match ($kind) {
@@ -69,7 +70,7 @@ final class Disclosures
             foreach (OwnerPhones::for($m) as $phone) {
                 $add('phone', $phone, $group);
             }
-            $add('phone', $m->field('insured_phone'), $group);
+            OwnerPhones::foreign($m, $m->field('insured_phone')) || $add('phone', $m->field('insured_phone'), $group);
             $add('name', $m->field('insured_name'), $group);
             $add('address', VendorNames::strip($m->field('location')), $group);
             $own = $papers->filter(fn (Media $f) => (int) $f->getCustomProperty('letter') === $m->id);
@@ -220,7 +221,11 @@ final class Disclosures
             }
         }
 
-        return trim((string) VendorNames::strip($text));
+        // Подпись по имени отправителя ещё раз — общим разбором (`Signature::cut`: «Специалист / Марина Кардышева», имя латиницей в «От»),
+        // и номера сотрудников поставщика из всего, что осталось (`SupplierPhones`, 03.12.2026).
+        $text = \App\Mail\Extraction\Signature::cut($text, $m->from_name);
+
+        return trim(SupplierPhones::scrub((string) VendorNames::strip($text), SupplierPhones::ofLetter($m)));
     }
 
     /**
@@ -273,7 +278,7 @@ final class Disclosures
             $body = html_entity_decode(strip_tags((string) preg_replace(['#<br\s*/?>#i', '#</(?:div|p)>#i'], "\n", $body)), ENT_QUOTES | ENT_HTML5);
         }
 
-        return trim((string) preg_replace(['/[ \t]{2,}/u', '/\n{3,}/u'], [' ', "\n\n"], $body));
+        return SupplierPhones::scrub(trim((string) preg_replace(['/[ \t]{2,}/u', '/\n{3,}/u'], [' ', "\n\n"], $body)));
     }
 
     /**

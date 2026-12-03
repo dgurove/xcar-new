@@ -70,6 +70,7 @@ use App\Offers\Console\LettersRecheckCommand;
 use App\Offers\Console\NudgeSuppliersCommand;
 use App\Offers\Console\ReviveClosedCommand;
 use App\Offers\Console\AuctionDealsCommand;
+use App\Offers\Console\SupplierPhonesCommand;
 use App\Offers\Console\SellFromStatementCommand;
 use App\Offers\Console\NoPayoutsCommand;
 use App\Offers\Console\CommissionOwnersCommand;
@@ -170,6 +171,7 @@ return Application::configure(basePath: dirname(__DIR__))
         NudgeSuppliersCommand::class,
         ReviveClosedCommand::class,
         AuctionDealsCommand::class,
+        SupplierPhonesCommand::class,
         LettersRecheckCommand::class,
         SellFromStatementCommand::class,
         NoPayoutsCommand::class,

@@ -120,6 +120,7 @@ class DisclosureController
         }
         if (($raw = trim((string) ($data['contact_phone'] ?? ''))) !== '') {
             $phone = Phone::normalize($raw) ?? throw ValidationException::withMessages(['contact_phone' => 'Номер не похож на телефон']);
+            \App\Offers\SupplierPhones::has($phone) && throw ValidationException::withMessages(['contact_phone' => 'Это телефон '.\App\Offers\SupplierPhones::whose($phone).', менеджеру его не показываем']);
             $own[] = ['kind' => 'phone', 'value' => Phone::format($phone)];
         }
         if ($own) {

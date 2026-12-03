@@ -35,6 +35,8 @@ final class PostMessage
         if ($text === '' && ! $files) {
             throw ValidationException::withMessages(['text' => 'Пустое сообщение']);
         }
+        // Номер сотрудника поставщика менеджеру не пишем (`SupplierPhones`, 03.12.2026).
+        \App\Offers\SupplierPhones::guardChat($chat, $by, $text);
         foreach ($files as $file) {
             if (! $file->isValid() || $file->getSize() > self::MAX_MB * 1024 * 1024) {
                 throw ValidationException::withMessages(['files' => 'Файл '.$file->getClientOriginalName().' больше '.self::MAX_MB.' МБ']);

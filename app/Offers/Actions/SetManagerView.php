@@ -144,5 +144,7 @@ final class SetManagerView
         if ($show === [] && $hide === [] && trim((string) $text) === '' && ! $letter) {
             throw ValidationException::withMessages(['view' => 'Ничего не изменилось']);
         }
+        // Номер сотрудника поставщика в сообщении — до любых изменений (`SupplierPhones`, 03.12.2026).
+        \App\Offers\SupplierPhones::guardText($text, ['view']);
     }
 }

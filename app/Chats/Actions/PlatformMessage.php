@@ -26,6 +26,8 @@ final class PlatformMessage
      */
     public function __invoke(Chat $chat, string $text, ?Requirement $requirement = null, ?string $ask = null, iterable $media = []): Message
     {
+        // Номер сотрудника поставщика из сообщения площадки вырезается (`SupplierPhones`, 03.12.2026): контакт, текст письма.
+        $text = \App\Offers\SupplierPhones::scrub($text);
         $message = DB::transaction(function () use ($chat, $text, $requirement, $ask, $media) {
             $chat = Chat::whereKey($chat->id)->lockForUpdate()->firstOrFail();
             $seq = $chat->messages_count + 1;

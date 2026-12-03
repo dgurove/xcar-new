@@ -17,6 +17,7 @@ final class EditMessage
         if ($text === '' && $message->files()->doesntExist()) {
             throw ValidationException::withMessages(['text' => 'Пустое сообщение']);
         }
+        \App\Offers\SupplierPhones::guardChat($message->chat, $by, $text);
         if ($text !== (string) $message->text) {
             $message->update(['text' => $text ?: null, 'edited_at' => now()]);
             ChatMessageChanged::dispatch($message->load('chat'));

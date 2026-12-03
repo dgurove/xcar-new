@@ -87,6 +87,8 @@ class Car extends Model implements HasMedia
                 $car->unsetRelation('brand')->unsetRelation('model');
             }
             // Контакты владельца — список и прежние поля одной правдой (`OwnerContacts::sync`, 17.11.2026).
+            // Телефон сотрудника поставщика в прежние поля не пишется (`SupplierPhones::shield`, 03.12.2026).
+            \App\Offers\SupplierPhones::shield($car);
             OwnerContacts::sync($car);
             // «Марки нет» (12.11.2026) — пока марку не вписали: вписали — признак снимается сам.
             if ($car->brand_id && $car->no_brand) {
@@ -117,6 +119,20 @@ class Car extends Model implements HasMedia
                 DB::afterCommit(fn () => CarChanged::dispatch($car->id, $fields));
             }
         });
+    }
+
+    /**
+     * Телефон сотрудника поставщика контактом владельца не читается (`Offers\SupplierPhones`, 03.12.2026): прежние поля читают
+     * логистика, «Получение», уведомления — номер, попавший сюда до реестра, никуда не уходит.
+     */
+    public function getInsuredPhoneAttribute(?string $value): ?string
+    {
+        return \App\Offers\SupplierPhones::has($value) ? null : $value;
+    }
+
+    public function getInsuredPhone2Attribute(?string $value): ?string
+    {
+        return \App\Offers\SupplierPhones::has($value) ? null : $value;
     }
 
     public function setClaimRefAttribute(?string $value): void

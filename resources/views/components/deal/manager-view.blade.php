@@ -56,8 +56,14 @@
         $bill = $pdfs->keys()->first();
         $letterItems = $letterItems->replace([$bill => ['label' => 'Счёт поставщика', 'short' => 'счёт', 'sub' => $letterItems[$bill]['label'].', '.$letterItems[$bill]['sub']] + $letterItems[$bill]]);
     }
+    // В тексте файла номер сотрудника поставщика (`SupplierPhones::inFile`, 03.12.2026) — сам не отмечается, подписан красным.
+    $letterItems = $letterItems->map(function ($i) {
+        $file = $i['media'] ?? (str_starts_with($i['key'], 'att:') ? \App\Mail\Attachment::find((int) substr($i['key'], 4)) : null);
+
+        return ! $i['visible'] && $file && \App\Offers\SupplierPhones::inFile($file) ? ['warn' => 'в файле телефон сотрудника поставщика'] + $i : $i;
+    });
     // Отмечено всё из письма: его файлы в документах — документы (фото ПТС, паспорта), кадры машины лежат в фото, а не здесь.
-    $pre = fn ($i) => ! $i['visible'] && $i['can'];
+    $pre = fn ($i) => ! $i['visible'] && $i['can'] && empty($i['warn']);
     $draft = $fromLetter ? Disclosures::draft($letters, $letter?->id ?? $letters->first()->id, $deal) : '';
     $step = $fromLetter ? Disclose::stepExit($deal, $letters) : null;
     $stepOn = $step && Disclose::stepByDefault($step, $letters, $deal);
@@ -92,7 +98,7 @@
                             @foreach ($letterItems as $i)
                                 <label class="row row-check mview-row">
                                     @include('admin.deals.manager-view-icon', ['i' => $i])
-                                    <span class="min-w-0 flex-1"><span class="block truncate">{{ $i['label'] }}</span><span class="block truncate text-sm text-ink-muted">{{ $i['visible'] ? 'уже видит' : $i['sub'] }}</span></span>
+                                    <span class="min-w-0 flex-1"><span class="block truncate">{{ $i['label'] }}</span><span @class(['block truncate text-sm', 'text-danger' => ! empty($i['warn']), 'text-ink-muted' => empty($i['warn'])])>{{ $i['visible'] ? 'уже видит' : ($i['warn'] ?? $i['sub']) }}</span></span>
                                     @unless ($i['visible'])<span class="check"><input type="checkbox" name="show[]" value="{{ $i['key'] }}" data-label="{{ $i['key'] === ManagerView::CONTACT ? 'контакт' : ($i['short'] ?? $i['label']) }}" @checked($pre($i)) data-action="manager-view#update"></span>@endunless
                                 </label>
                             @endforeach
@@ -199,6 +205,20 @@
                 <x-ui.field name="inspection_address" label="Адрес" :value="$offer->inspection_address" :id="$id.'-address'"/>
                 <x-ui.sheet-foot>Сохранить</x-ui.sheet-foot>
             </form>
+            {{-- Номер оказался сотрудника поставщика (03.12.2026, `SupplierPhones`): отметить — уходит из контактов всех машин, менеджеру никогда. --}}
+            @php $cardPhones = collect(\App\Cars\OwnerContacts::of($offer))->pluck('phone')->filter()->values(); @endphp
+            @if ($cardPhones->isNotEmpty())
+                <p class="field-label mb-1 mt-6">Номер сотрудника поставщика</p>
+                <div class="list">
+                    @foreach ($cardPhones as $p)
+                        <form method="post" action="/settings/supplier-phones" data-turbo-confirm="Вы уверены?" data-turbo-confirm-text="{{ $p }} уйдёт из контактов владельца во всех машинах и менеджеру больше не покажется">
+                            @csrf
+                            <input type="hidden" name="phone" value="{{ $p }}"><input type="hidden" name="vendor_id" value="{{ $offer->vendor_id }}">
+                            <button class="row w-full text-left" data-turbo-confirm-label="Да, это сотрудник поставщика"><x-ui.row-icon name="ban" size="s" tone="danger"/><span class="flex-1 font-medium text-danger">{{ $p }}</span></button>
+                        </form>
+                    @endforeach
+                </div>
+            @endif
         </x-ui.sheet>
     </div>
 @endunless

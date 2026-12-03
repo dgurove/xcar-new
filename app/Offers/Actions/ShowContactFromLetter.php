@@ -77,7 +77,8 @@ final class ShowContactFromLetter
         $out = [];
         foreach ([...OwnerPhones::for($m), (string) $m->field('insured_phone')] as $raw) {
             $raw = trim($raw);
-            if ($raw === '') {
+            // Номер сотрудника поставщика (подпись, реестр) — не контакт (`OwnerPhones::foreign`, 03.12.2026).
+            if ($raw === '' || OwnerPhones::foreign($m, $raw)) {
                 continue;
             }
             $n = Phone::normalize($raw);

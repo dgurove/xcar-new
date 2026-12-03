@@ -135,7 +135,8 @@ class Candidate extends Model
             'brand_id' => $brand?->id, 'model_id' => $model?->id, 'category' => $this->value('category'), 'color' => $this->value('color'),
             'vendor_id' => $this->value('vendor_id') ?? Vendor::forSender($this->value('sender'), Scope::Park)?->id,
             'contact_name' => $this->value('insured_name'),
-            'contact_phone' => $this->value('insured_phone') ?? ((array) $this->value('phones'))[0] ?? null,
+            // Номер сотрудника поставщика — не контакт (`SupplierPhones`, 03.12.2026).
+            'contact_phone' => collect([$this->value('insured_phone'), ...(array) $this->value('phones')])->first(fn ($p) => filled($p) && ! \App\Offers\SupplierPhones::has((string) $p)),
             'value' => $this->value('value'),
             'flags' => $this->value('flags') ?: [], 'docs_required' => $this->value('docs_required') ?: [],
         ];

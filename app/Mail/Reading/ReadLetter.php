@@ -37,6 +37,7 @@ final class ReadLetter
         $fields = $isPark
             ? $this->park->extract($message->subject, $body, $message->from_email, $message->date_at, $message->attachments)
             : $this->offers->extract($message->subject, $body, $message->from_email, $message->date_at, $message->attachments);
+        $fields = self::withoutSupplierPhones($message, $fields);
         // У писем с предложениями смысла нет, кроме служебного: «Вход с нового устройства» не даёт ни полей, ни номеров.
         $intent = match (true) {
             $isPark => Intent::ofMessage($message),
@@ -73,6 +74,37 @@ final class ReadLetter
         });
 
         return $parsed;
+    }
+
+    /**
+     * Номера сотрудников поставщика — не владелец (03.12.2026, сделка 578: «Тел. 8 (995) 303-75-81» из подписи Марины Кардышевой
+     * лёг в `insured_phone`): номер подписи, у адреса поставщика или из реестра (`OwnerPhones::foreign`) выпадает из `insured_phone`
+     * (с ним и `insured_name` — взят рядом), `phones` и `contacts`.
+     */
+    private static function withoutSupplierPhones(Message $message, array $fields): array
+    {
+        $foreign = fn ($p) => \App\Offers\OwnerPhones::foreign($message, is_string($p) ? $p : null);
+        if (isset($fields['insured_phone']) && $foreign($fields['insured_phone']['value'] ?? null)) {
+            unset($fields['insured_phone'], $fields['insured_name']);
+        }
+        if (isset($fields['phones'])) {
+            $phones = array_values(array_filter((array) $fields['phones']['value'], fn ($p) => ! $foreign($p)));
+            if ($phones) {
+                $fields['phones']['value'] = $phones;
+            } else {
+                unset($fields['phones']);
+            }
+        }
+        if (isset($fields['contacts'])) {
+            $contacts = array_values(array_filter((array) $fields['contacts']['value'], fn ($c) => ! $foreign($c['phone'] ?? null)));
+            if ($contacts) {
+                $fields['contacts']['value'] = $contacts;
+            } else {
+                unset($fields['contacts']);
+            }
+        }
+
+        return $fields;
     }
 
     /**
