@@ -25,7 +25,7 @@
     </div>
 
     @if ($problems && $w->blocks->isNotEmpty())
-        <div class="box border-l-4 border-danger">
+        <div class="box stripe" style="--stripe: var(--color-danger)">
             <div class="mb-2 font-medium text-danger">Маршрут не включится</div>
             <ul class="flex flex-col gap-1 text-sm">@foreach ($problems as $p)<li>{{ $p }}</li>@endforeach</ul>
         </div>

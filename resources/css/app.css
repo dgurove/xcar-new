@@ -2190,11 +2190,12 @@ html.kb-open { --home-gap: 0px; }
   /* Полоса сбоку — прямая планка во всю высоту у края, а скругление блока её обрезает (22.11.2026, владелец: «даже если строки
      скруглённые, сбоку прямая полоса, а не „С“», «вписана и обрезается блоком, а не поверх»): слой той же формы
      (`border-radius: inherit`), планка — его фоном; inset-тень гнулась по углу. Цвет — --side, ширина — --side-w. Где ::before
-     уже занят разделителем (чаты) — ::after. */
+     уже занят разделителем (чаты) — ::after. Любая полоса сбоку — строка, блок, цитата в чате, чип ответа (03.12.2026, владелец:
+     цитата с «(» — «фу, у нас всегда прямая линия»): только так, `border-left` у скруглённого гнётся «(». */
   :is(.valuation-line.is-kept, .stripe, .box-nested.box-urgent, .bid-row--low, .bid-row--loss, .row.profit, .table tbody tr[aria-selected="true"] > td:first-child,
-    .list .row[aria-selected="true"], .route-leg--now .route-leg-body, .parsing-cell.is-now, .chat-row[aria-current], .inbox-row[aria-selected="true"], .inbox-row.is-unread) { position: relative; }
+    .list .row[aria-selected="true"], .route-leg--now .route-leg-body, .parsing-cell.is-now, .chat-row[aria-current], .inbox-row[aria-selected="true"], .inbox-row.is-unread, .msg-quote, .chat-state) { position: relative; }
   :is(.valuation-line.is-kept, .stripe, .box-nested.box-urgent, .bid-row--low, .bid-row--loss, .row.profit, .table tbody tr[aria-selected="true"] > td:first-child,
-    .list .row[aria-selected="true"], .route-leg--now .route-leg-body, .parsing-cell.is-now, .inbox-row[aria-selected="true"], .inbox-row.is-unread)::before,
+    .list .row[aria-selected="true"], .route-leg--now .route-leg-body, .parsing-cell.is-now, .inbox-row[aria-selected="true"], .inbox-row.is-unread, .msg-quote, .chat-state)::before,
   .chat-row[aria-current]::after {
     content: ''; position: absolute; z-index: 1; inset: 0; border-radius: inherit; pointer-events: none;
     background: linear-gradient(to right, var(--side) var(--side-w, 4px), transparent 0); }
@@ -6788,7 +6789,7 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .chat-send.is-empty { opacity: .45; }
   @media (hover: hover) { .chat-send:not(.is-empty):hover { background: var(--color-accent-hover); } }
   @media (min-width: 640px) { .chat-form .btn-round, .chat-send { width: 2.5rem; height: 2.5rem; } .chat-input { padding-block: .5rem; } }
-  .chat-state { display: flex; align-items: center; gap: .5rem; margin-bottom: .5rem; padding: .25rem .25rem .25rem .75rem; border-left: 2px solid var(--color-accent); border-radius: 6px; background: var(--color-surface-2); }
+  .chat-state { display: flex; align-items: center; gap: .5rem; margin-bottom: .5rem; padding: .25rem .25rem .25rem calc(.75rem + 3px); border-radius: 6px; background: var(--color-surface-2); --side: var(--color-accent); --side-w: 3px; }
   .chat-previews { display: flex; gap: .5rem; overflow-x: auto; margin-bottom: .5rem; scrollbar-width: none; }
   .chat-preview { position: relative; flex-shrink: 0; width: 4.5rem; height: 4.5rem; overflow: hidden; border-radius: var(--radius-s); background: var(--color-surface-3); }
   .chat-preview img { width: 100%; height: 100%; object-fit: cover; }
@@ -7009,7 +7010,7 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
     .msg:hover .msg-more, .msg-more:focus-visible { display: flex; }
     .msg-more:hover { color: var(--color-ink); background: var(--color-line); }
   }
-  .msg-quote { display: block; width: 100%; margin-bottom: .375rem; padding: .25rem .5rem; overflow: hidden; border-left: 2px solid var(--color-accent); border-radius: 6px; background: rgb(0 0 0 / .05); text-align: left; font-size: 13px; line-height: 1.3; white-space: nowrap; text-overflow: ellipsis; }
+  .msg-quote { display: block; width: 100%; margin-bottom: .375rem; padding: .25rem .5rem .25rem calc(.5rem + 3px); overflow: hidden; border-radius: 6px; --side: var(--color-accent); --side-w: 3px; background: rgb(0 0 0 / .05); text-align: left; font-size: 13px; line-height: 1.3; white-space: nowrap; text-overflow: ellipsis; }
   .dark .msg-quote { background: rgb(255 255 255 / .06); }
   .msg-quote-name { display: block; font-size: 12px; color: var(--color-accent-text); }
   /* Фото: одно — в свой размер без обрезки, несколько — сеткой 2×. Пузырь из одних фото — тонкая
