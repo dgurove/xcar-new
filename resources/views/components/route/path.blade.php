@@ -108,6 +108,19 @@
     // страховой она отмечала наш счёт подбора, а шаг — про оплату поставщику): отметка нашей оплаты — строкой «Деньги пришли?»
     // под счётом в блоке «ООО «ПРАЙМ»» «Продажи» (`x-deal.money`); оплата по-прежнему сама проходит шаг (`AdvanceOnPayment`).
     $payNow = collect();
+    // Шаг нашей оплаты поставщику (`Stage::paysOut`) без кнопки «Поставщику оплачено» (03.12.2026, владелец: «оплата поставщику не
+    // вручную проставляется, а автоматически из выписки Сбера»): выписка ставит `supplier_paid_at` и проходит шаг сама
+    // (`AdvanceOnPayment`, `SetDealDate::passPaid`); не узнала платёж — дата «Оплачено» во «Все сделки». Срывы — в «⋯», как были.
+    if ($deal && $stage->paysOut()) {
+        $moves = collect();
+    }
+    // «Назначить вознаграждение» — делом в ходе сделки (03.12.2026, владелец: «в ходе сделки у админа должно быть „Назначить
+    // вознаграждение“, а не оплата поставщику»): сделка во вкладке вознаграждения (`DealTabs::rewardIds`: цена есть или деньги
+    // пришли), правит деньги — кнопка шторки «Цена и вознаграждение» на любом шаге. Шаг оплаты без счёта и так ведёт туда же
+    // (`gap` `share` / `commission` ниже) — тогда второй не ставим.
+    $rewardHere = $deal && $position->track === \App\Workflow\Track::Sale && $deal->moneyEditableBy(auth()->user())
+        && ! ($wantsInvoice && in_array($position->gap(), ['share', 'commission'], true))
+        && in_array($offer->id, \App\Offers\DealTabs::rewardIds(), true);
     $undo = \App\Workflow\Actions\StepBack::undoable($offer, $position->track);
     // «Продлить срок» (19.01.2027, начальник): шагу с часами — +1 день, +3 дня, до даты (`ExtendDeadline`).
     $extend = $position->deadline_at !== null && auth()->user()?->canEditDeals();
@@ -604,7 +617,7 @@
                          месте указываются») — только в «Деньгах» сделки. Главное здесь — «Показать счёт» поставщика. --}}
                     {{-- Пока письмо поставщика ждёт разбора — кнопок шага нет (30.11.2026, владелец: «поставщик написал про отказ, а в ходе
                          сделки „Спросить менеджера“»): дело — в плашке письма выше; разобрали — кнопки вернутся. --}}
-                    @if (! $letterWaits && ($wantsInvoice || $billNeeded || $moves->isNotEmpty() || $stage->template_id || $requests || $payNow->isNotEmpty() || $nudgeUrl))
+                    @if (! $letterWaits && ($wantsInvoice || $billNeeded || $moves->isNotEmpty() || $stage->template_id || $requests || $payNow->isNotEmpty() || $nudgeUrl || $rewardHere))
                         @php
                             // Письмо с реквизитами без реквизитов — не кнопкой, а чего не хватает (03.11.2026, владелец: «почему
                             // „Написать поставщику“, если покупатель так и не заполнен»).
@@ -619,13 +632,22 @@
                             $invoiceButton = $wantsInvoice && $position->gap() !== 'send' && ! ($position->gap() === 'ros_requisites' && ! auth()->user()?->isParkAdmin());
                             // Сколько кнопок в ряду: от трёх лаймовая встаёт своей строкой во всю ширину (`.step-acts--lead`, 17.11.2026).
                             $actCount = ($requests ? 1 : 0) + ($invoiceButton ? 1 : 0) + ($billNeeded ? 1 : 0) + $payNow->count() + $moves->count()
-                                + ($stage->template_id ? 1 : 0) + ($waiting->count() > 1 ? 1 : 0);
+                                + ($stage->template_id ? 1 : 0) + ($waiting->count() > 1 ? 1 : 0) + ($rewardHere ? 1 : 0);
+                            // Вознаграждение — лаймовой, если у шага нет своей главной кнопки нашего хода (главное одно): та же проверка,
+                            // что у первого исхода ниже.
+                            $firstMove = $moves->first();
+                            $ownMain = $nudgeMain || $wantsInvoice || $billNeeded || $requests || $payNow->isNotEmpty() || ($firstMove
+                                && $position->letterStatus() !== 'unsent' && ! ($stage->waits_for === WaitsFor::Supplier && $position->letterStatus() === 'sent')
+                                && $firstMove->label !== \App\Workflow\Presets\Route::SUPPLIER_PAID);
                         @endphp
                         {{-- `.step-acts`: кнопки делят ширину дорожки, перенеслись — каждая во всю ширину (05.11.2026, владелец про
                              три узкие дорожки редактора: «вёрстка — треш»; кнопки разной длины стояли лесенкой). Лаймовая (`step-main`) —
                              первой, от трёх кнопок — своей строкой (17.11.2026, владелец: «главное действие — „Спросить менеджера“», а
                              больше всех была серая). --}}
                         <div @class(['step-acts mt-4', 'step-acts--lead' => $actCount >= 3])>
+                            @if ($rewardHere)
+                                <button type="button" @class(['btn btn-s', 'btn-accent step-main' => ! $ownMain, 'btn-quiet' => $ownMain]) data-controller="emit" data-action="emit#send" data-emit-event-param="deal-money-{{ $deal->id }}:open">Назначить вознаграждение</button>
+                            @endif
                             {{-- «Напомнить менеджеру» — в чат (01.12.2026, макет «шаг одним языком»: кнопкой шага, а не капсулой в строке хода). --}}
                             @if ($nudgeUrl)
                                 <form method="post" action="{{ $nudgeUrl }}" @class(['step-main' => $nudgeMain])>@csrf<x-ui.button size="sm" :variant="$nudgeMain ? 'primary' : 'secondary'">Напомнить менеджеру</x-ui.button></form>

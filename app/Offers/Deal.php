@@ -2025,6 +2025,17 @@ class Deal extends Model implements HasMedia
         return $this->relationLoaded('invoices') ? $this->invoices->isNotEmpty() : $this->invoices()->exists();
     }
 
+    /**
+     * Цену продажи и вознаграждение этот человек правит шторкой «Цена и вознаграждение» (`x-deal.money`): сотрудник, сделка не
+     * отменена, за наши счета не платили, гаражная — только «платит менеджер» или у комиссионного поставщика. Одна дверь для «Продажи»
+     * и кнопки «Назначить вознаграждение» в ходе сделки (`x-route.path`, 03.12.2026).
+     */
+    public function moneyEditableBy(?\App\Users\User $user): bool
+    {
+        return (bool) $user?->canEditDeals() && $this->moneyOpen() && $this->moneyEditable()
+            && (! $this->isGarage() || $this->isGarageManager() || $this->namesBuyer());
+    }
+
     /** Деньги сделки правятся, пока за наши счета не платили: счета, что ставятся сами, перевыставит `SyncDealInvoices`. */
     public function moneyEditable(): bool
     {

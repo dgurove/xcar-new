@@ -247,14 +247,15 @@ class DealController
      * @return Collection<string, array>
      */
     /**
-     * «Назначить вознаграждение» (30.11.2026): деньги уже пришли — первыми (ждут счёт), дальше остальные; у строки — «Назначить»,
-     * к «Деньгам» машины (тот же адрес, что у дела `commission`).
+     * «Назначить вознаграждение» (30.11.2026): деньги уже пришли — первыми (ждут счёт), дальше остальные. У строки — «Назначить»:
+     * окно машины, в ходе сделки первой — «Назначить вознаграждение» (03.12.2026, владелец: «начальник не понимает, что тут
+     * нажимать»; до того кнопка уводила на страницу к «Продаже», где было мелкое слово «Назначить»).
      */
     private static function rewardGroups(Collection $deals): Collection
     {
         $none = ['key' => '', 'title' => '', 'rank' => 0, 'since' => null, 'button' => null];
         $row = fn (Deal $d) => ['deal' => $d, 'todo' => [...$none, 'key' => 'reward', 'title' => 'Назначить вознаграждение',
-            'button' => ['label' => 'Назначить', 'href' => '/offers/'.$d->offer?->number.'#money']]];
+            'button' => ['label' => 'Назначить', 'row' => true]]];
         [$paid, $rest] = $deals->partition(fn (Deal $d) => $d->credited() > 0);
         $groups = collect();
         foreach ([['do:reward-paid', 'Деньги пришли', $paid, -1], ['do:reward', 'Назначить вознаграждение', $rest, 0]] as [$key, $title, $set, $rank]) {
