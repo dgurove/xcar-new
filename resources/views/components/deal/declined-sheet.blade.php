@@ -8,7 +8,7 @@
     $pickup = $offer ? \App\Logistics\Transport::openFor($offer) : null;
     $askPickup = $pickup && ! $pickup->taken();
     $keep = (bool) $offer?->vendor?->pickup_on_arrival;
-    // Поставщик написал, что отказывает (30.11.2026, плашка письма `x-deal.reply-card`): причина — его словами.
+    // Поставщик написал, что отказывает (30.11.2026): причина — его словами.
     $lead = \App\Offers\ReplyReview::leadOf($deal);
     $said = $lead && $lead['kind'] === \App\Offers\ReplyKind::Declined ? \App\Offers\InsurerReplies::words($lead['letter']) : null;
 @endphp

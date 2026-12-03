@@ -80,7 +80,8 @@ enum ReplyKind: string
      */
     public const ACTIONS = [
         'declined' => 'Поставщик отказал',
-        'invoice' => 'Показать счёт менеджеру',
+        // Счёт: менеджер платит поставщику сам — «Показать», платим мы (Р.О.С., ПРАЙМ) — «Счёт получен» (`Position::replyTodo`).
+        'invoice' => 'Прислали счёт',
         'answer' => 'Ответить поставщику',
         'show' => 'Показать менеджеру',
         'read' => 'Прочитать',
@@ -110,9 +111,4 @@ enum ReplyKind: string
         return $letters->first(fn (Message $m) => self::of($m) === self::Declined) ?? $letters->first();
     }
 
-    /** Вид главного письма сделки на разборе (`lead`). @param Collection<int, Message> $letters */
-    public static function forDeal(Collection $letters): self
-    {
-        return ($lead = self::lead($letters)) ? self::of($lead) : self::Other;
-    }
 }

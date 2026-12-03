@@ -105,7 +105,7 @@ class ReplyReview extends Model
     }
 
     /**
-     * Письма разбора одной сделки для плашки письма в ходе сделки (30.11.2026, `x-deal.reply-card`) и шторки отказа: главное
+     * Письма разбора одной сделки для шторки отказа (`x-deal.declined-sheet`): главное
      * (`ReplyKind::lead`), его вид и все письма, новые сверху. Раз на запрос. Писем нет — null.
      *
      * @return array{letter: Message, kind: ReplyKind, letters: Collection<int, Message>}|null

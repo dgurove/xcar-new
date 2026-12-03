@@ -2,10 +2,8 @@
      владелец: «глянь, как на других этапах — привести к единству»): значок, что происходит («Ждём менеджера», «Ждём счёт»,
      «Поставщик ответил», «Письмо поставщику не отправлено», «Наш ход»), ниже серым срок или дата; просрочено — красной точкой у
      значка; письмо — нажатием строки. На странице у менеджера и водителя — аватар вместо значка (`named`), в окне менеджер — в шапке.
-     Слот `acts` — кнопки за менеджера под строкой во всю ширину шага. Под подпунктом «сейчас» в `x-route.path`.
-     `replied` false — «Поставщик ответил» не рисуется: письмо ждёт разбора своей строкой «Письмо от … / Показать менеджеру?»
-     (`x-deal.reply-review`), одно письмо двумя строками — лишнее (17.11.2026). --}}
-@props(['position', 'offer', 'deal' => null, 'named' => true, 'replied' => true, 'merged' => false, 'head' => null, 'mark' => null, 'state' => null, 'bare' => false])
+     Слот `acts` — кнопки за менеджера под строкой во всю ширину шага. Под подпунктом «сейчас» в `x-route.path`. --}}
+@props(['position', 'offer', 'deal' => null, 'named' => true, 'merged' => false, 'head' => null, 'mark' => null, 'state' => null, 'bare' => false])
 @php
     use App\Support\Ago;
     use App\Workflow\WaitsFor;
@@ -119,7 +117,7 @@
     $row = $bare ? null : $row;
     $hasActs = isset($acts) && $acts->hasActualContent();
     $hasRows = isset($rows) && $rows->hasActualContent();
-    $turnShown = ! (! $named && $trip && $trip->state !== \App\Logistics\TransportState::Delivered) && ! $contact && ($side || $what) && ($replied || $letter !== 'replied');
+    $turnShown = ! (! $named && $trip && $trip->state !== \App\Logistics\TransportState::Delivered) && ! $contact && ($side || $what);
 @endphp
 @unless (! $named && $trip && $trip->state !== \App\Logistics\TransportState::Delivered)
     {{-- Окно: шаг везёт наша логистика — рейс со всем, что о нём, в дорожке «Вывоз» рядом; второй раз не пишем (12.11.2026). --}}
@@ -129,7 +127,7 @@
                 <x-deal.contact-shown :deal="$deal" as="task"/>
             </x-route.step-check>
         </div>
-    @elseif (($side || $what) && ($replied || $letter !== 'replied'))
+    @elseif (($side || $what))
         <div class="step-checks" {{ $attributes }}>
             <x-route.step-check lead :mark="$mk" :label="$title" :state="$sub ? new \Illuminate\Support\HtmlString($sub) : null" :tone="$danger ? 'late' : null">
                 @if ($row)

@@ -79,8 +79,12 @@ class SupplierNudgeTest extends TestCase
         $this->artisan('offers:nudge-suppliers')->assertSuccessful();
         $this->assertCount(2, $ours());
 
-        // Поставщик ответил — больше не напоминаем.
+        // Поставщик ответил — больше не напоминаем, напоминания до ответа отмечены отвеченными (статистика настроек).
         Carbon::setTestNow(now()->addDay());
+        $reply = Message::create(['account_id' => $account, 'thread_id' => $thread->id, 'direction' => 'in', 'from_email' => 'claims@alfa.test',
+            'message_id' => '<ans@alfa.test>', 'date_at' => now(), 'subject' => 'RE: '.$offer->claim_ref, 'text_body' => 'Оплата поступила']);
+        \App\Offers\SupplierNudge::answered($offer->fresh(), $reply->fresh());
+        $this->assertSame(2, \App\Offers\SupplierNudgeLog::where('offer_id', $offer->id)->whereNotNull('answered_at')->count());
         $position = $position->fresh();
         $position->update(['payload' => [...$position->payload, 'reply_at' => now()->toIso8601String()], 'waits_for' => WaitsFor::Us]);
         $this->artisan('offers:nudge-suppliers')->assertSuccessful();

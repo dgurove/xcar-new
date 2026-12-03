@@ -236,11 +236,11 @@ class DisclosureController
     public function dismiss(Request $request, Deal $deal, Disclose $disclose)
     {
         $disclose->dismiss($deal, $request->user());
-        // «Поставщик ошибся» (30.11.2026, плашка письма `x-deal.reply-card`): письмо об отказе пропущено, сделка идёт — в «Историю».
+        // «Поставщик ошибся» (30.11.2026, была кнопкой плашки письма в ходе сделки, снятой 03.12.2026): письмо об отказе пропущено, сделка идёт — в «Историю».
         $mistake = $request->query('why') === 'mistake';
         $mistake && $deal->offer->log(\App\Offers\OfferEventType::Note, $request->user(), ['text' => 'Поставщик ошибся: письмо пропущено']);
 
-        // «Прочитано» из вкладки «Поставщик ответил» и плашки письма (30.11.2026, `Position::replyTodo`) — тот же разбор без показа.
+        // «Прочитано» из вкладки «Поставщик ответил» (30.11.2026, `Position::replyTodo`) — тот же разбор без показа.
         return back(fallback: '/work/deals/'.$deal->id)->with('toast', match (true) {
             $mistake => 'Письмо пропущено',
             $request->boolean('read') => 'Письмо прочитано',

@@ -28,8 +28,8 @@
             <button type="button" {{ $attributes->class('pill pill-plain gap-1.5') }} data-action="sheet#open"><x-ui.icon name="users" class="size-4"/>Что видит менеджер</button>
         </x-deal.manager-view>
     @elseif ($sheet)
-        {{-- Только окно разбора письма, без строки (01.12.2026): его открывают кнопки плашки письма `x-deal.reply-card`
-             событием `disclose-{deal}`, «что видит менеджер» — пунктом «···» шага. --}}
+        {{-- Только окно разбора письма, без строки (01.12.2026): его открывает «Показать» вкладки «Поставщик ответил»
+             (`?review=1`), «что видит менеджер» — пунктом «···» шага. --}}
         @if ($letters->isNotEmpty())
             <x-deal.manager-view :deal="$deal" :id="$id" :letters="$letters" reviews :open="$autoOpen"/>
         @endif
@@ -41,8 +41,7 @@
         @php
             $summary = ManagerView::summary($deal);
             $contactDue = ! $deal->isGarage() && \App\Offers\ContactDue::due($deal);
-            // Письма на разборе — плашкой с кнопками первой в шаге (30.11.2026, `x-deal.reply-card`): «новое: письмо…» здесь его
-            // повторяло. Строка — только что видит менеджер и контакт для получения, если он нужен.
+            // Письма на разборе — во вкладке «Поставщик ответил» (с 03.12.2026 в ходе сделки их нет), «новое: письмо…» здесь не пишем. Строка — только что видит менеджер и контакт для получения, если он нужен.
             $news = $contactDue ? 'контакт для получения' : null;
             $count = 1;
         @endphp
