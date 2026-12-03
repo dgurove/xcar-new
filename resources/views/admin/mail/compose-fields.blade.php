@@ -27,6 +27,15 @@
 @if ($then ?? null)<input type="hidden" name="then" value="{{ $then }}">@endif
 {{-- «Запланировать» (27.11.2026, `Offers\PlannedLetters`): письмо уйдёт само по «Беру в работу». --}}
 @if ($plan ?? null)<input type="hidden" name="plan" value="{{ $plan }}">@endif
+{{-- «Написать отказ поставщику…» (03.12.2026, `RefuseDeal::drop`): письмо ушло — сделка отменена с причиной, машина в «Архив». --}}
+@if ($refuse ?? null)
+<input type="hidden" name="refuse_drop" value="1">
+@foreach (['why', 'note', 'say'] as $k)
+    @if (filled(old('refuse.'.$k, $refuse[$k] ?? null)))
+        <input type="hidden" name="refuse[{{ $k }}]" value="{{ old('refuse.'.$k, $refuse[$k]) }}">
+    @endif
+@endforeach
+@endif
 {{-- Заявка поставщику: сделки её файла — отправили письмо, они идут дальше «Заявка отправлена». --}}
 @if ($requestDeals ?? null)<input type="hidden" name="request_deals" value="{{ old('request_deals', $requestDeals) }}">@endif
 {{-- Письмо поставщику о вывозе (`Logistics\PickupLetters`): ушло — дело вывоза закрыто. --}}
@@ -50,6 +59,9 @@
 {{-- В окне писем — без своей плашки, полями прямо в окне (01.12.2026, владелец: «убрать серую подложку, всё на уровень выше»); ответ в ленте ветки — плашкой. --}}
 <div @class(['compose min-w-0', 'compose--flat' => ($frame ?? null) === 'letters-frame'])>
     @if ($errors->any() && ! $errors->has('to') && ! $errors->has('cc'))<p class="field-error px-4 pt-3">{{ $errors->first() }}</p>@endif
+    @if ($refuse ?? null)
+        <p class="flex items-center gap-2 px-4 pt-3 text-sm text-ink-muted"><x-ui.icon name="archive" class="size-4 shrink-0"/><span>{{ $refuse['deal'] ? 'Письмо уйдёт, сделка отменится, машина в «Архив»' : 'Письмо уйдёт, машина в «Архив»' }}</span></p>
+    @endif
     @if ($plan ?? null)
         <p class="flex items-center gap-2 px-4 pt-3 text-sm text-ink-muted"><x-ui.icon name="clock" class="size-4 shrink-0"/><span>Уйдёт само, когда менеджер нажмёт «Беру в работу»{{ $plan === 'wait' ? '' : '. Менеджера спросим сейчас' }}</span></p>
     @endif

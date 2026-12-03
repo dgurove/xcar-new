@@ -77,7 +77,7 @@ export default class extends Controller {
         if (this.readonlyValue) return;
         const Sortable = await loadSortable();
         if (!grid.isConnected) return;
-        this.sortable?.destroy();
+        this.dropSortable();
         this.sortable = Sortable.create(grid, {
             animation: 150,
             delay: 150,
@@ -99,8 +99,16 @@ export default class extends Controller {
         this.unpress?.();
         if (this.guard) this.element.removeEventListener('submit', this.guard, true);
         if (this.paste) document.removeEventListener('paste', this.paste);
-        this.sortable?.destroy();
+        this.dropSortable();
         // Просмотр не гасим: ответ на действие из него подменяет карточку вместе с этим контроллером.
+    }
+
+    // Перетаскивание кадров — один раз: морф страницы отключает контроллер (`disconnect`) и снова подключает сетку, а Sortable,
+    // уничтоженный дважды, падает («null is not an object (evaluating 'e[F]=null')», 03.12.2026, после «Отказ от сделки»).
+    dropSortable() {
+        const sortable = this.sortable;
+        this.sortable = null;
+        if (sortable?.el) sortable.destroy();
     }
 
     pick() { this.inputTarget.click(); }

@@ -12,6 +12,7 @@ use App\Offers\Actions\DropValuation;
 use App\Offers\Actions\MarkContractSigned;
 use App\Offers\Actions\MarkSoldDeal;
 use App\Offers\Actions\PublishDeal;
+use App\Offers\Actions\RefuseDeal;
 use App\Offers\Actions\ReopenDeal;
 use App\Offers\Actions\RestoreDeclined;
 use App\Offers\Actions\ReturnToSale;
@@ -171,7 +172,8 @@ final class CarView
         $brandTop = $admin && $steps && ! $o->brand_id && ! $o->no_brand;
         // Слот, аукцион, «Без подтверждений», архив — плашка «что сейчас» (`now-block`) с кнопками; у гаража её нет.
         // Менеджер отказался, а есть кому отдать (19.11.2026) — плашка «Менеджер отказался»: отдать или «Вернуть в продажу…».
-        $refusedNow = $admin && ! $garageCar && $state === OfferState::Open && $o->refused_at && ! $o->lapse_since && Offer::hasActiveBids($o->id);
+        // С 03.12.2026 — и без подтверждений: «Отказ от сделки… → Решу позже» (`RefuseDeal`) ждёт решения здесь же.
+        $refusedNow = $admin && ! $garageCar && $state === OfferState::Open && $o->refused_at && ! $o->lapse_since;
         $nowKind = ! $admin || $garageCar ? null : match (true) {
             $refusedNow => 'refused',
             $scheduled => 'slot',
@@ -244,6 +246,8 @@ final class CarView
             'publishButton' => $publishButton,
             'giveMenu' => $giveMenu,
             'handGarage' => $handGarage,
+            // «Отказ от сделки…» (03.12.2026): идущая сделка менеджера, админ CRM (`RefuseDeal::allows`).
+            'refuse' => $dealing && ! $garageCar && RefuseDeal::allows($o, $this->user),
             'resale' => $resale,
             'dealing' => $dealing,
             // Отказ поставщика — «Восстановить» вместо «Удалить навсегда» (30.11.2026, владелец: «удаление только после архива,
@@ -657,7 +661,11 @@ final class CarView
             $red[] = $emit('declined', 'Поставщик отказал…', 'x', true);
         }
         $deal = $state === OfferState::Sold && ! $this->garageCar;
-        if ($dealing && ! ($step->withdraws && $deal)) {
+        // Сделка менеджера (03.12.2026, `RefuseDeal`): «Отказ от сделки…» — одна шторка с причиной и тем, что с машиной (отдать
+        // другому, в продажу, решу позже, письмо отказа поставщику), на любом шаге, только админу (владелец: «только админы»).
+        if ($dealing && $this->vars['refuse']) {
+            $red[] = $emit('refuse-'.$o->number, 'Отказ от сделки…', 'x', true);
+        } elseif ($dealing && ! ($step->withdraws && $deal) && ! ($deal && $o->deal?->buyer_id && ! $o->deal->viaSupplier() && ! $o->deal->isAuction())) {
             if ($this->admin) {
                 $red[] = $emit('resale', $deal ? 'Отменить сделку' : 'Вернуть в продажу', 'undo', true);
             } elseif ($deal) {

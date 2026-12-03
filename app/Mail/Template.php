@@ -362,6 +362,8 @@ class Template extends Model implements HasMedia
             }
             if (isset(self::LABELS[$key])) {
                 $text = (string) preg_replace('/,?[ \t]*'.self::LABELS[$key].':?[ \t]*'.$tag.'/iu', '', $text);
+                // Подпись первой в скобках (03.12.2026, «не актуально»: «(VIN {{ vin }}, № убытка …)» без VIN давало «(, № убытка»).
+                $text = (string) preg_replace(['/\([ \t]*,[ \t]*/u', '/[ \t]*\([ \t]*\)/u'], ['(', ''], $text);
             }
         }
 

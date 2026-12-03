@@ -123,7 +123,7 @@ class RefusalTest extends TestCase
         [$roman, $denis] = [$this->manager('79000000002'), $this->manager('79000000003')];
         [$offer] = $this->atConsent($roman, [$denis]);
         $this->refuse($offer, $roman);
-        $this->assertSame('Менеджер отказался', $offer->fresh()->crmTab($this->admin));
+        $this->assertSame('Отказ от сделки', $offer->fresh()->crmTab($this->admin));
         Carbon::setTestNow(now()->addMinutes(10));
 
         $this->actingAs($this->admin)->post('http://crm.xcar.localhost/offers/'.$offer->number.'/refused-resale', ['hours' => 24])->assertSessionHasNoErrors()->assertRedirect();
@@ -177,5 +177,108 @@ class RefusalTest extends TestCase
         $this->assertSame(OfferState::Open, $offer->fresh()->state);
         $this->assertNull($offer->fresh()->lapse_since);
         $this->assertSame(0, Message::where('direction', Direction::Out)->count());
+    }
+
+    /** Сделка после «Беру в работу» (03.12.2026): отказаться менеджер уже не может — только админ «Отказ от сделки…». */
+    private function taken(User $taker, array $others = []): array
+    {
+        [$offer, $deal] = $this->atConsent($taker, $others);
+        $take = $this->position($offer)->stage->exits->firstWhere('label', 'Беру в работу');
+        $this->actingAs($taker)->post('/deals/'.$deal->id.'/reply', ['exit' => $take->id])->assertSessionHasNoErrors();
+        $this->assertNotSame('Согласие менеджера', $this->position($offer)->stage->name);
+
+        return [$offer->fresh(), $deal->fresh()];
+    }
+
+    private const WHY = ['why' => 'buyer', 'note' => 'подорожала', 'say' => 'Отказ согласован'];
+
+    public function test_refuse_later_waits_in_tab_with_reason(): void
+    {
+        $roman = $this->manager('79000000002');
+        [$offer, $deal] = $this->taken($roman);
+
+        $this->actingAs($this->admin)->post('http://crm.xcar.localhost/offers/'.$offer->number.'/refuse', ['refuse' => self::WHY, 'next' => 'later', 'hours' => 24])
+            ->assertSessionHasNoErrors()->assertRedirect();
+
+        $deal = $deal->fresh();
+        $this->assertNotNull($deal->cancelled_at);
+        $this->assertSame('refused', $deal->close_reason);
+        $this->assertSame('Покупатель отказался, подорожала', $deal->close_note);
+        $offer = $offer->fresh();
+        $this->assertSame(OfferState::Open, $offer->state);
+        $this->assertNotNull($offer->refused_at);
+        $this->assertNull($offer->lapse_since);
+        // Приём закрыт и маршрутом не открылся снова на 3 дня (`EnterStage`).
+        $this->assertTrue($offer->bids_close_at->lte(now()));
+        $this->assertSame('Отказ от сделки', $offer->crmTab($this->admin));
+        $this->assertTrue($offer->events()->where('payload->text', 'like', 'Отказ от сделки (%): покупатель отказался, подорожала')->exists());
+        $this->assertTrue(\App\Chats\Message::whereHas('chat', fn ($c) => $c->where('offer_id', $offer->id)->where('user_id', $roman->id))->where('text', 'Отказ согласован')->exists());
+        // Ни часы приёма, ни авто-снятие машину не трогают: ждёт админа.
+        Carbon::setTestNow(now()->addDays(2));
+        app(\App\Offers\Actions\ReturnClosedToRated::class)();
+        $this->assertSame(0, app(LapseRefused::class)->due());
+        $this->assertSame(OfferState::Open, $offer->fresh()->state);
+        $this->assertSame(0, Message::where('direction', Direction::Out)->count());
+
+        // Потом «Вернуть в продажу» с плашки вкладки — как обычный отказ.
+        $this->actingAs($this->admin)->post('http://crm.xcar.localhost/offers/'.$offer->number.'/refused-resale', ['hours' => 6])->assertSessionHasNoErrors();
+        $this->assertNotNull($offer->fresh()->lapse_since);
+    }
+
+    public function test_refuse_gives_reserve_with_reason(): void
+    {
+        [$roman, $denis] = [$this->manager('79000000002'), $this->manager('79000000003')];
+        [$offer, $deal] = $this->taken($roman, [$denis]);
+        $bid = $offer->bids()->where('user_id', $denis->id)->firstOrFail();
+
+        $this->actingAs($this->admin)->post('http://crm.xcar.localhost/confirmations/'.$bid->id.'/accept',
+            ['to' => 'deal', 'scheme' => DealScheme::Prime->value, 'scheme_ok' => 1, 'refuse' => ['why' => 'manager', 'note' => '', 'say' => '']])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('refused', $deal->fresh()->close_reason);
+        $this->assertSame('Менеджер отказался', $deal->fresh()->close_note);
+        $this->assertSame($denis->id, $offer->fresh()->deal->buyer_id);
+        $this->assertSame(OfferState::Sold, $offer->fresh()->state);
+        // Сообщение пустое — в чат не пишем.
+        $this->assertFalse(\App\Chats\Message::whereHas('chat', fn ($c) => $c->where('offer_id', $offer->id)->where('user_id', $roman->id))->where('text', 'Отказ согласован')->exists());
+    }
+
+    public function test_refuse_drop_archives_after_letter_only(): void
+    {
+        $roman = $this->manager('79000000002');
+        [$offer, $deal] = $this->taken($roman);
+        $refuse = app(\App\Offers\Actions\RefuseDeal::class);
+
+        $this->assertSame('Не выбрана причина отказа', \App\Offers\Actions\RefuseDeal::dropError($offer, null, $this->admin));
+        $this->assertNull(\App\Offers\Actions\RefuseDeal::dropError($offer, self::WHY, $this->admin));
+        $this->assertSame('Отказ от этой сделки так не оформить', \App\Offers\Actions\RefuseDeal::dropError($offer, self::WHY, $roman));
+        // Письмо ушло (`MailController::send` → `drop`): сделка отменена с причиной, машина в архиве.
+        $refuse->drop($offer, $this->admin, self::WHY);
+
+        $this->assertSame(OfferState::Archived, $offer->fresh()->state);
+        $this->assertSame('refused', $deal->fresh()->close_reason);
+        $this->assertNotNull($deal->fresh()->cancelled_at);
+    }
+
+    public function test_refuse_letter_sends_and_archives(): void
+    {
+        $roman = $this->manager('79000000002');
+        [$offer, $deal] = $this->taken($roman);
+        $letter = ['account' => 'deal', 'to' => 'claims@alfa.test', 'subject' => 'Тест', 'body' => '<div>Не актуально</div>', 'offer' => $offer->id, 'refuse_drop' => 1];
+        $sent = fn () => Message::where('direction', Direction::Out)->count();
+        $before = $sent();
+
+        // Без причины письмо не уходит и сделка цела.
+        $this->actingAs($this->admin)->post('http://crm.xcar.localhost/work/mail', $letter)->assertSessionHasErrors('body');
+        $this->assertSame($before, $sent());
+        $this->assertSame(OfferState::Sold, $offer->fresh()->state);
+        // Менеджер такое письмо не отправит.
+        $this->actingAs($roman)->post('http://crm.xcar.localhost/work/mail', $letter + ['refuse' => self::WHY]);
+        $this->assertSame(OfferState::Sold, $offer->fresh()->state);
+
+        $this->actingAs($this->admin)->post('http://crm.xcar.localhost/work/mail', $letter + ['refuse' => self::WHY])->assertSessionHasNoErrors();
+        $this->assertSame($before + 1, $sent());
+        $this->assertSame(OfferState::Archived, $offer->fresh()->state);
+        $this->assertSame('Покупатель отказался, подорожала', $deal->fresh()->close_note);
     }
 }

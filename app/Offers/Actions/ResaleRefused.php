@@ -29,6 +29,8 @@ final class ResaleRefused
             if ($offer->state !== OfferState::Open || ! $offer->refused_at || $offer->lapse_since) {
                 throw ValidationException::withMessages(['resale' => 'Вернуть так уже нельзя']);
             }
+            // После «Отказ от сделки… → Решу позже» цены и фото не проверялись (`ChangeOfferState` `hold`).
+            ChangeOfferState::assertReady($offer);
             $offer->forceFill(['bids_close_at' => Binding::clampClose($offer, now()->addHours($hours)), 'published_at' => now(), 'lapse_since' => now()])->save();
             app(SyncViewers::class)($offer);
             $offer->log(OfferEventType::Note, $by, ['text' => 'Вернули в продажу до '.Ago::at($offer->bids_close_at, true, words: false).'. Если никто не подтвердит, снимется, поставщику уйдёт «не актуально»']);

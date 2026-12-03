@@ -109,7 +109,7 @@ class OfferController
         'all_drafts' => 'Все черновики',
         'nofloor' => 'Заполнить закупочную', 'unpriced' => 'Заполнить цену продажи', 'estimating' => 'На оценке у менеджеров', 'priced' => 'Оцененные',
         'all_offers' => 'Все предложения',
-        'slots' => 'Публикация', 'published' => 'Опубликованные', 'refused' => 'Менеджер отказался', 'bids' => 'Есть подтверждения',
+        'slots' => 'Публикация', 'published' => 'Опубликованные', 'refused' => 'Отказ от сделки', 'bids' => 'Есть подтверждения',
         'all_deals' => 'Все сделки',
         ...self::DEAL_TABS,
         // Гараж — все гаражные машины до расчёта, параллельно их вкладкам сделки, как галерея (16.11.2026, начальник: «всего 5
@@ -783,9 +783,10 @@ class OfferController
             // «Без подтверждений» (06.11.2026, владелец; до того «Завершённые» с группой «В работе» — сделки и гараж, им там не
             // место): приём кончился без подтверждений — решить, вернуть в продажу или в архив. Список держат пустым.
             'done' => $q->where('offers.state', OfferState::Draft)->whereNull('slot_at')->whereNotNull('offers.intake_closed_at')->where('floor_price', '>', 0),
-            // «Менеджер отказался» (19.11.2026, начальник): отказался, а есть другие подтверждения — отдать другому или «Вернуть в
-            // продажу…» с авто-снятием (`ChangeOfferState` `refused`). Вернули с авто-снятием — уже не здесь, а в «Есть подтверждения».
-            'refused' => $q->where('offers.state', OfferState::Open)->whereNotNull('offers.refused_at')->whereNull('offers.lapse_since')->whereHas('bids', $bids),
+            // «Отказ от сделки» (19.11.2026, начальник, «Менеджер отказался»; 03.12.2026 — и `RefuseDeal`): сделка сорвалась, машина ждёт
+            // решения — отдать другому, «Вернуть в продажу…» с авто-снятием, отказаться письмом поставщику (`ChangeOfferState` `refused`).
+            // С подтверждениями и без («Решу позже»). Вернули с авто-снятием — уже не здесь: «Есть подтверждения» или «Опубликованные».
+            'refused' => $q->where('offers.state', OfferState::Open)->whereNotNull('offers.refused_at')->whereNull('offers.lapse_since'),
             'bids' => $q->where('offers.state', OfferState::Open)->whereHas('bids', $bids)
                 ->where(fn ($c) => $c->whereNull('offers.refused_at')->orWhereNotNull('offers.lapse_since')),
             // «Все» (21.10.2026, владелец: «все, в том числе завершённые и перешедшие в сделку, короче все кроме архивных»). Без
@@ -1540,6 +1541,21 @@ class OfferController
         $offer = $resale($offer, (int) $data['hours'], $request->user());
 
         return back()->with('toast', 'В продаже до '.Ago::day($offer->bids_close_at, true))->with(self::gone($request, $offer->refresh()));
+    }
+
+    /**
+     * «Отказ от сделки…» (03.12.2026, `RefuseDeal`): «Вернуть в продажу» на часы или «Решу позже». Отдать другому — шторкой «Отдать»
+     * (`GiveController`), отказаться от машины — письмом поставщику (`MailController::send`).
+     */
+    public function refuse(Request $request, Offer $offer, \App\Offers\Actions\RefuseDeal $refuse)
+    {
+        $why = \App\Offers\Actions\RefuseDeal::input($request) ?? throw ValidationException::withMessages(['refuse' => 'Почему отказ']);
+        $data = $request->validate(['next' => ['required', 'in:resale,later'],
+            'hours' => ['nullable', 'required_if:next,resale', 'integer', 'in:'.implode(',', \App\Offers\Actions\ResaleRefused::HOURS)]]);
+        $offer = $refuse($offer, $request->user(), $why, $data['next'], isset($data['hours']) ? (int) $data['hours'] : null);
+
+        return back()->with('toast', $data['next'] === 'resale' ? 'Сделка отменена, в продаже до '.Ago::day($offer->bids_close_at, true)
+            : 'Сделка отменена, ждёт во вкладке «Отказ от сделки»')->with(self::gone($request, $offer->refresh()));
     }
 
     /** «Не снимать автоматически» — авто-снятие после отказа менеджера гаснет. */

@@ -1691,8 +1691,13 @@ class Offer extends Model
                 $this->floor_price > 0 || $this->parkIntake() => $presets['unpriced'],
                 default => $presets['nofloor'],
             },
-            OfferState::Open => $user?->canManageCrm() && ($this->relationLoaded('bids') ? $this->bids->contains('state', BidState::Active) : self::hasActiveBids($this->id))
-                ? ($this->refused_at && ! $this->lapse_since ? $presets['refused'] : $presets['bids']) : $presets['published'],
+            // «Отказ от сделки» — и без подтверждений («Решу позже», `RefuseDeal`, 03.12.2026), как `OfferController::scopeFor`.
+            OfferState::Open => match (true) {
+                ! $user?->canManageCrm() => $presets['published'],
+                $this->refused_at && ! $this->lapse_since => $presets['refused'],
+                $this->relationLoaded('bids') ? $this->bids->contains('state', BidState::Active) : self::hasActiveBids($this->id) => $presets['bids'],
+                default => $presets['published'],
+            },
             // Сделка — вкладкой этапа (16.11.2026: сделка — состояние предложения), выданная — «Завершённые».
             // Сделка через поставщика (30.11.2026): забирает не менеджер — покупатель.
             OfferState::Sold => ($tab = DealTabs::map()[$this->id][0] ?? 'agree') === 'pickup' && $this->deal?->viaSupplier() && ! $this->deal->buyer_id

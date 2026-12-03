@@ -35,13 +35,14 @@ use Illuminate\Validation\ValidationException;
  * `batch` — «сейчас» пачкой из «Оцененных»: уведомление, как у слота, — одно на человека тиком часов.
  * `refused` — менеджер отказался от сделки (19.11.2026, начальник; `EnterStage` по выходу `isRetreat`, «Отказываюсь» от новой
  * цены): есть другие живые подтверждения — приём закрыт сразу, без «Новое предложение», машина ждёт админа во вкладке «Менеджер
- * отказался» (`refused_at`); нет — приём на 24 часа всем сразу и авто-снятие (`lapse_since`, `LapseRefused`).
+ * отказался» (`refused_at`); нет — приём на 24 часа всем сразу и авто-снятие (`lapse_since`, `LapseRefused`). `hold` — «Отказ от
+ * сделки…» админом (`RefuseDeal`, 03.12.2026): приём закрыт сразу и без подтверждений, машина ждёт решения во вкладке.
  */
 final class ChangeOfferState
 {
-    public function __invoke(Offer $offer, OfferState $next, ?User $by, bool $followRoute = true, ?Carbon $at = null, bool $batch = false, bool $auction = false, bool $refused = false): Offer
+    public function __invoke(Offer $offer, OfferState $next, ?User $by, bool $followRoute = true, ?Carbon $at = null, bool $batch = false, bool $auction = false, bool $refused = false, bool $hold = false): Offer
     {
-        return DB::transaction(function () use ($offer, $next, $by, $followRoute, $at, $batch, $auction, $refused) {
+        return DB::transaction(function () use ($offer, $next, $by, $followRoute, $at, $batch, $auction, $refused, $hold) {
             $offer = Offer::whereKey($offer->id)->lockForUpdate()->firstOrFail();
             // Слот могли убрать или перенести в последнюю секунду — тогда часы опоздали, публиковать нечего.
             if ($at && ! $offer->slot_at?->equalTo($at)) {
@@ -78,7 +79,10 @@ final class ChangeOfferState
                 Exclusive::guard($offer);
             }
             if ($next === OfferState::Open) {
-                self::assertReady($offer);
+                // Отказ от сделки «Решу позже» (`hold`) на витрину не выходит — цена и фото понадобятся «Вернуть в продажу» (`ResaleRefused`).
+                if (! ($refused && $hold)) {
+                    self::assertReady($offer);
+                }
                 // Номер — до даты выхода: `issue` выдаёт его только тому, кто ещё не выходил наружу.
                 OfferNumber::issue($offer);
                 if ($at) {
@@ -90,8 +94,8 @@ final class ChangeOfferState
                     }
                 } elseif ($refused) {
                     $offer->refused_at = now();
-                    if ($offer->bids()->where('state', BidState::Active)->exists()) {
-                        // Есть кому отдать — решает админ (вкладка «Менеджер отказался»): с витрины уходит, никого не зовём.
+                    if ($hold || $offer->bids()->where('state', BidState::Active)->exists()) {
+                        // Есть кому отдать или админ оформил отказ сам («Решу позже», `RefuseDeal`) — решает админ (вкладка «Менеджер отказался»): с витрины уходит, никого не зовём.
                         $offer->bids_close_at = now();
                         $offer->lapse_since = null;
                         $publish = false;

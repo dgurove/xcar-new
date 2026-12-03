@@ -45,7 +45,10 @@ final class NotifyBidsClosed
      */
     public function __invoke(): int
     {
+        // Отказ от сделки закрывает приём сразу (`ChangeOfferState` `refused`) — это не «приём закрыт», о нём уже сказали
+        // (`DealEventNotice::dealCancelled`); вернули в продажу (`lapse_since`) — снова как все.
         $offers = Offer::where('state', OfferState::Open)->where('bids_close_at', '<=', now())
+            ->where(fn ($q) => $q->whereNull('refused_at')->orWhereNotNull('lapse_since'))
             ->where(fn ($q) => $q->whereNull('bids_closed_notified_for')->orWhereColumn('bids_closed_notified_for', '!=', 'bids_close_at'))
             ->with('bids')->orderBy('id')->get();
         foreach ($offers->groupBy(fn (Offer $o) => $o->bids_close_at->format('Y-m-d H:i')) as $group) {

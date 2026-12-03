@@ -79,6 +79,7 @@ use App\Offers\Pricing;
 use App\Offers\Reprice;
 use App\Offers\Signing;
 use App\Offers\SupplierAddress;
+use App\Offers\Actions\RefuseDeal;
 use App\Offers\SupplierRequest;
 use App\Park\Actions\MarkDoc;
 use App\Park\Actions\PurgeLetters;
@@ -1032,6 +1033,11 @@ class MailController
             'closingThread' => $closing ? $request->query('closing') : null,
             // «Спросить менеджера и запланировать письмо…» (27.11.2026, `Offers\PlannedLetters`): исход-вопрос или `wait` — уже спросили.
             'plan' => $offer && preg_match('/^(\d{1,9}|wait)$/', (string) $request->query('plan')) ? (string) $request->query('plan') : null,
+            // «Написать отказ поставщику…» (03.12.2026, `RefuseDeal`): письмо ушло — сделка отменена, машина в «Архив».
+            'refuse' => $offer && $request->boolean('refuse') && $request->user()->canManageCrm()
+                ? ['why' => array_key_exists((string) $request->query('why'), RefuseDeal::WHY) ? (string) $request->query('why') : null,
+                    'note' => mb_substr((string) $request->query('note'), 0, 500), 'say' => mb_substr((string) $request->query('say'), 0, 1000),
+                    'deal' => $offer->state === \App\Offers\OfferState::Sold] : null,
             'extra' => $extra, 'extraCity' => $extraCity, 'extraAll' => $extra !== null ? Template::requests()->get() : collect(),
             // Менеджер сам просил «Доп. запрос…» (27.11.2026, `ExtraWant`): кто и его комментарий — строкой над галками.
             'extraWant' => $extra !== null ? ExtraAsk::wanted($offer->deal)?->loadMissing('wanter') : null,
@@ -1167,6 +1173,21 @@ class MailController
         if ($this->scope === Scope::Offers && ! empty($data['extra'])) {
             $data['requests'] = ExtraRequest::record(ExtraRequest::picked($data['extra']), $data['extra_city'] ?? null,
                 stage: ! empty($data['offer']) && ctype_digit((string) $request->input('template')));
+        }
+        // Письмо отказа от машины (`RefuseDeal::drop`): нельзя отказаться — письмо не уходит, ошибка в редакторе.
+        $drop = null;
+        if ($this->scope === Scope::Offers && $request->boolean('refuse_drop') && ! empty($data['offer'])) {
+            abort_unless($request->user()->canManageCrm(), 403);
+            $dropOffer = Offer::findOrFail($data['offer']);
+            try {
+                $dropWhy = RefuseDeal::input($request);
+            } catch (ValidationException) {
+                $dropWhy = null;
+            }
+            if ($error = RefuseDeal::dropError($dropOffer, $dropWhy, $request->user())) {
+                return redirect($retry ?: url()->previous())->withInput()->withErrors(['body' => $error]);
+            }
+            $drop = [$dropOffer, $dropWhy];
         }
         if (! $composer->emails($data['to'])) {
             return redirect($retry ?: url()->previous())->withInput()->withErrors(['to' => 'Нужен хотя бы один адрес']);
@@ -1319,6 +1340,11 @@ class MailController
         // Заявка поставщику ушла — сделки из её файла идут дальше «Заявка отправлена».
         $requested = $this->scope === Scope::Offers && ! empty($data['request_deals'])
             ? $sentRequest(array_map('intval', explode(',', $data['request_deals'])), $message, $request->user()) : null;
+
+        // Отказ от машины: письмо в очереди — сделка отменена с причиной, машина в «Архив».
+        if ($drop) {
+            app(RefuseDeal::class)->drop($drop[0], $request->user(), $drop[1]);
+        }
 
         if ($inWindow) {
             // Редактор не закрывается, пока письмо не ушло (15.11.2026, начальник «постоянно переживает, отправлено письмо или

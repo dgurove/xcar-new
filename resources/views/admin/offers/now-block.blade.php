@@ -15,23 +15,23 @@
 @endphp
 <section class="now-card flex w-full flex-col gap-3 rounded-(--radius-l) bg-surface-2 p-3">
     @if ($kind === 'refused')
-        {{-- Менеджер отказался, есть другие подтверждения (19.11.2026, начальник): отдать другому — «Принять» у подтверждения
-             в «Подтверждениях»; или «Вернуть в продажу…» на часы — никто не подтвердит, снимется и поставщику «не актуально». --}}
-        @php
-            $refuser = \App\Offers\Deal::where('offer_id', $offer->id)->where('close_reason', 'refused')->latest('cancelled_at')->first()?->buyer;
-            $waiting = \App\Offers\Bid::where('offer_id', $offer->id)->where('state', \App\Offers\BidState::Active)->count();
-        @endphp
+        {{-- «Отказ от сделки» (19.11.2026, начальник: «Менеджер отказался»; 03.12.2026 — и «Отказ от сделки…» админа, `RefuseDeal`): чья
+             сделка сорвалась и почему (`close_note`), ниже — те же строки, что в шторке отказа (`x-offer.refuse-rows`): отдать
+             подтвердившему или другому менеджеру, «Вернуть в продажу» на часы, «Написать отказ поставщику…». --}}
+        @php $refusedDeal = \App\Offers\Deal::where('offer_id', $offer->id)->where('close_reason', 'refused')->latest('cancelled_at')->first(); @endphp
         <div>
-            <h2 class="text-base font-medium">{{ $refuser ? $refuser->shortName().' отказался' : 'Менеджер отказался' }} <span class="nums text-sm font-normal text-ink-muted">{{ \App\Support\Ago::html($offer->refused_at, true, words: false) }}</span></h2>
-            <p class="mt-1 text-sm text-ink-muted">Подтверждений: <span class="nums">{{ $waiting }}</span>. Чтобы отдать другому, нажмите «Принять» у его подтверждения</p>
+            <h2 class="text-base font-medium">Отказ от сделки <span class="nums text-sm font-normal text-ink-muted">{!! \App\Support\Ago::html($offer->refused_at, true, words: false) !!}</span></h2>
+            @if ($refusedDeal?->buyer || $refusedDeal?->close_note)
+                <p class="mt-1 text-sm text-ink-muted">{{ collect([$refusedDeal->buyer?->shortName(), $refusedDeal->close_note])->filter()->implode(': ') }}</p>
+            @endif
         </div>
-        <div data-controller="sheet" class="flex">
-            <x-ui.button type="button" size="sm" variant="secondary" block data-action="sheet#open">Вернуть в продажу…</x-ui.button>
+        <div data-controller="sheet" class="contents">
+            <x-offer.refuse-rows :offer="$offer"/>
             <x-ui.sheet :id="'refused-resale-'.$n" title="Вернуть в продажу">
                 <form method="post" action="/offers/{{ $n }}/refused-resale" class="flex flex-col gap-4">
                     @csrf
                     <x-ui.segment name="hours" :options="collect(\App\Offers\Actions\ResaleRefused::HOURS)->mapWithKeys(fn ($h) => [$h => $h.' ч'])->all()" value="24"/>
-                    <p class="text-sm text-ink-muted">Если за это время никто не подтвердит, ТС снимется с продажи, а поставщику уйдёт письмо «не актуально»</p>
+                    <p class="text-sm text-ink-muted">Если за это время никто не подтвердит, машина снимется с продажи, а поставщику уйдёт «не актуально»</p>
                     <x-ui.sheet-foot type="submit" variant="primary">Вернуть в продажу</x-ui.sheet-foot>
                 </form>
             </x-ui.sheet>

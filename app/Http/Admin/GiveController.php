@@ -7,6 +7,7 @@ use App\Garage\Actions\HandOverGarage;
 use App\Garage\GaragePayer;
 use App\Mail\LetterPrompt;
 use App\Offers\Actions\Give;
+use App\Offers\Actions\RefuseDeal;
 use App\Offers\Bid;
 use App\Offers\Deal;
 use App\Offers\DealScheme;
@@ -142,6 +143,9 @@ class GiveController
             : new Giving($offer, isset($data['manager_id']) ? User::find($data['manager_id']) : null, $garage, $amount, ...$money);
 
         $handOver = $offer->deal()->exists();
+        // Отдают из «Отказ от сделки…» (03.12.2026, `RefuseDeal`): причина едет с формой (`refuse[…]`) — у прежней сделки.
+        $refuse = ! $money['parallel'] ? RefuseDeal::input($request) : null;
+        $previous = $refuse && RefuseDeal::allows($offer, $request->user()) ? $offer->deal()->first() : null;
         $before = $this->stageId($offer);
         // Машина в гараже — «Передать… → В сделку» (`GarageToDeal`, 19.11.2026): строка гаража снимается, закупочная по
         // умолчанию — гаражной плюс наши расходы.
@@ -150,6 +154,9 @@ class GiveController
             $giving = new Giving($offer, $giving->manager, false, $amount, ...['cost' => GarageToDeal::cost($car)] + $money);
         }
         $deal = $car ? app(GarageToDeal::class)($giving, $request->user()) : $give($giving, $request->user());
+        if ($previous && ($previous = $previous->fresh()) && ! $previous->isActive()) {
+            app(RefuseDeal::class)->mark($previous, $request->user(), $refuse);
+        }
         if ($deal->isParallel()) {
             return back()->with('toast', 'Поручили параллельно: '.$deal->buyer?->shortName());
         }
@@ -163,7 +170,7 @@ class GiveController
         $letter = $after && $after !== $before ? $offer->fresh()->vendorLetterUrl(Stage::find($after)) : null;
         $who = $deal->buyer?->shortName();
         $toast = match (true) {
-            $handOver => 'Отдали '.$who,
+            $handOver => 'Отдали: '.$who,
             $deal->isGarage() => $who ? 'В гараж: '.$who : 'В гараж, взяли под себя',
             default => 'В сделку: '.$who.', '.Money::rub($deal->amount),
         };

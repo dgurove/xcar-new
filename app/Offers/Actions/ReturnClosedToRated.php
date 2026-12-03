@@ -25,8 +25,10 @@ final class ReturnClosedToRated
     {
         $n = 0;
         // Первый взгляд оценившего (`FirstLook`) кончается тем же сроком — его решает `FirstLook::due`.
-        // Авто-снятие после отказа менеджера (`lapse_since`) решает `LapseRefused`.
+        // Авто-снятие после отказа менеджера (`lapse_since`) решает `LapseRefused`; отказ от сделки без него («Решу позже»,
+        // `RefuseDeal`, 03.12.2026) ждёт админа во вкладке «Отказ от сделки».
         $offers = Offer::where('state', OfferState::Open)->whereNull('auction_planned_at')->whereNull('first_look_until')->whereNull('lapse_since')
+            ->whereNull('refused_at')
             ->where('bids_close_at', '<=', now())->whereDoesntHave('deal')
             ->whereDoesntHave('bids', fn ($b) => $b->whereIn('state', [BidState::Active, BidState::Accepted]))->get();
         foreach ($offers as $offer) {
