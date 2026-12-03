@@ -167,6 +167,11 @@ class SupplierPhoneTest extends TestCase
             SupplierPhones::learn($this->letter($o, "Контакты представителя ЛК:\n\nГвоздев Илья 8-926-569-73-09\n\nOlga Petrova"));
         }
         $this->assertFalse(SupplierPhones::has('79265697309'));
+        // Письмо не поставщика и не по его машине (реквизиты покупателя) — номера не его сотрудников.
+        $thread = \App\Mail\Thread::create(['account_id' => $this->account, 'subject' => 'Реквизиты', 'last_message_at' => now()]);
+        $buyer = Message::create(['account_id' => $this->account, 'thread_id' => $thread->id, 'direction' => 'in', 'from_name' => 'Мария Матвеева',
+            'from_email' => 'm.matveeva@agroeco.ru', 'date_at' => now(), 'subject' => 'Реквизиты', 'text_body' => "Реквизиты во вложении\nМария Матвеева\nтел.: +7(473)262-02-44\ne-mail: m.matveeva@agroeco.ru"]);
+        $this->assertSame([], SupplierPhones::ofLetter($buyer));
         // Номер сотрудника XCAR в реестр не идёт: ему звонить можно.
         $this->assertFalse(SupplierPhones::add('79000000001', null, SupplierPhones::MANUAL));
     }

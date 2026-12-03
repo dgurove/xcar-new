@@ -241,7 +241,9 @@ final class SupplierPhones
      */
     public static function ofLetter(Message $m): array
     {
-        if (! $m->isFromVendor()) {
+        // Только письмо поставщика: отправитель — вендор или ветка машины вендора (03.12.2026, прод: «Реквизиты Агроэко» без машины —
+        // скорее покупатель, его номер — не поставщика).
+        if (! $m->isFromVendor() || ! self::vendorOf($m)) {
             return [];
         }
         // Одно письмо спрашивают несколько мест за запрос (`OwnerPhones`, `Disclosures`, `FillFromLetter`): память процесса.
