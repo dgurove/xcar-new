@@ -95,3 +95,12 @@ dialog.ice[open] .ice-drip { animation: ice-drip 3.2s 2.4s ease-in infinite; }
 .btn-ice-quiet { background: var(--color-ice-soft); color: var(--color-ice-deep); }
 .text-ice-deep { color: var(--color-ice-deep); }
 .step-task-icon.ice-line-dot { width: 2rem; height: 2rem; }
+
+/* Строки заморозки (03.12.2026, владелец: «компактнее»): плотность — общая у `.list` (правило 12 в app.css); сколько ждём — в шторке
+   справа на линии названия, в блоке (там справа «Снять») — красным в строке дела. */
+.freeze-side { flex-shrink: 0; align-self: flex-start; text-align: right; font-size: var(--text-sm); line-height: 1.25rem; }
+.freeze-side > * { display: block; }
+/* Чипы фильтра шторки: не влезли — лентой вбок, затухают у края (как `.toolbar-chips`), «Выбрать все» справа остаётся в строке. */
+.freeze-chips { display: flex; flex: 1; min-width: 0; gap: .5rem; overflow-x: auto; scrollbar-width: none; padding-right: 1.5rem;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent); }
+.freeze-chips::-webkit-scrollbar { display: none; }

@@ -29,6 +29,9 @@
       дата, подпись поля), 12 метка (тег, счётчик), 11 хром (таб-бар,
       значок). Вложенное не крупнее вмещающего. Размер задаётся классом
       кита, не по месту: `text-[18px]` в разметке — ошибка.
+  12. Интерфейс не раздувается (03.12.2026, владелец: «нигде не надо интерфейс так
+      раздувать»): строка списка от 44 px, поля 8 px, этажи 15/20 и 13/18 через
+      2 px, логотип вендора в рост цифр в 4 px от номера.
 
    Тёмная тема — класс .dark на <html>; всё тематическое описано здесь через
    `.dark …`, утилиты dark: не используются.
@@ -2214,9 +2217,10 @@ html.kb-open { --home-gap: 0px; }
   .mark-frame { @apply relative max-w-full; }
   .mark-frame.is-drawing { cursor: crosshair; touch-action: none; }
   .mark-box { @apply pointer-events-none absolute rounded-(--radius-s) bg-accent/35; }
-  /* Кружок значка в начале строки (x-ui.row-icon): 44 — раздел или действие, s (36) — строка «Настроек» и «Денег». */
-  .row-icon { @apply flex size-11 shrink-0 items-center justify-center rounded-full; }
-  .row-icon-s { @apply size-9; }
+  /* Кружок значка в начале строки (x-ui.row-icon): 36 — раздел или действие, s (32) — строка «Настроек» и «Денег». До 03.12.2026
+     44 и 36 — строка выходила 60 px при общих 44 (правило 12). */
+  .row-icon { @apply flex size-9 shrink-0 items-center justify-center rounded-full; }
+  .row-icon-s { @apply size-8; }
   .row-icon-plain { @apply bg-surface-3 text-ink; } .row-icon-accent { @apply bg-accent text-white; } .row-icon-soft { @apply bg-accent-soft text-accent-text; }
   .row-icon-open { @apply bg-open-soft text-open; } .row-icon-urgent { @apply bg-urgent-soft text-urgent; }
   .row-icon-danger { @apply bg-danger-soft text-danger; } .row-icon-muted { @apply bg-surface-3 text-ink-dim; }
@@ -2264,7 +2268,8 @@ html.kb-open { --home-gap: 0px; }
   .confirm-warn { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin-bottom: .75rem; border-radius: 9999px;
     background: var(--color-urgent); color: #fff; font-weight: 600; font-size: 1.25rem; }
   .field-input.is-shaking { animation: vin-shake .4s ease-in-out 1; }
-  .list .row { border-radius: 0; background: transparent; min-height: 3.5rem; padding: .625rem 1rem; gap: .75rem; }
+  /* Плотно везде (правило 12, 03.12.2026; до того 56 px и поля 10 px — «раздуто»): 44 px — палец iOS. */
+  .list .row { border-radius: 0; background: transparent; min-height: 2.75rem; padding: .5rem 1rem; gap: .75rem; }
   /* Окно машины — шкала окна (16.11.2026, владелец: «в „Продаже“ шрифты неадекватно огромные, всё скачет»): строки списков ниже и
      плотнее, как строки шага. */
   .detail-card .list .row, .sale-card .list .row { min-height: 2.75rem; padding: .5rem .75rem; }
@@ -2377,13 +2382,18 @@ html.kb-open { --home-gap: 0px; }
   /* Форма-группа (form.list): @csrf и @method идут первыми детьми — строка за ними не «вторая», линии над ней нет. */
   .list > input[type="hidden"] + :not(input)::after { content: none; }
   /* Линия между строками со значком — от текста, как в iOS, а не от края значка. */
-  .list > * + :has(> .row-icon)::after, .list > * + .contents > .row:first-of-type:has(> .row-icon)::after { left: 4.5rem; }
-  .list > * + :has(> .row-icon-s)::after, .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after { left: 4rem; }
+  .list > * + :has(> .row-icon)::after, .list > * + .contents > .row:first-of-type:has(> .row-icon)::after { left: 4rem; }
+  .list > * + :has(> .row-icon-s)::after, .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after { left: 3.75rem; }
   /* Вторая строка — чаще системная фраза (состояние, «удерживаете из оплаты»): она не режется многоточием, а переносится
      (05.10.2026, владелец: режем только данные извне — марку, имя, номер, — свой текст обязан помещаться). */
-  .list .row-sub { display: block; margin-top: .125rem; }
+  .list .row-sub { display: block; margin-top: 2px; line-height: 1.125rem; }
   /* Отступ между частями — справа от каждой, кроме последней: перенесённая часть начинается от края, а не со сдвигом. */
   .list .row-sub > :not(:last-child) { margin-right: .5rem; }
+  /* Номер с логотипом (`x-vendor.ref`) строкой списка: логотип в рост цифр и в 4 px от номера — общий отступ частей (.5rem и
+     пробел) у него раздувал строку (правило 12). */
+  .list .ref-line { display: flex; align-items: center; gap: .25rem; }
+  .list .ref-line > :not(:last-child) { margin-right: 0; }
+  .list .ref-line .vendor-logo { width: 1em; height: 1em; }
   /* Факт-тег во второй строке списка — просто текст: подложка на каждом факте и давала стену чипов. Цвет тега
      (срочно, опасно, лайм) остаётся цветом текста. */
   .list .row-sub .tag, .list .row-sub .chip { display: inline; padding: 0; border-radius: 0; background: none; font-size: inherit; font-weight: inherit; color: var(--tag-text, inherit); }

@@ -1,11 +1,11 @@
 {{-- Заморозка на странице менеджера в CRM (01.12.2026, владелец; макет CRM 3). `as="act"` — круглая «Заморозить» в ряду действий и
      шторка с галками (`admin/users/freeze-list`, грузится по открытию): все его долги (`ManagerDebts::of`), самые долгие первыми,
-     уже замороженные отмечены и не снимаются, справа — кто поставил. `as="block"` — «Заморозка»: по каким сделкам, что ждём, кто и когда поставил, «Снять» — только своё. Только админу. --}}
+     уже замороженные отмечены и не снимаются, справа — кто поставил. `as="block"` — «Заморозка»: по каким сделкам (логотип вендора и номер убытка — `x-vendor.ref`), что ждём, кто и когда поставил, «Снять» — только своё. Только админу. --}}
 @props(['user', 'as' => 'block'])
 @php
     $me = auth()->user();
     $show = $me?->isAdmin() && \App\Support\Surface::current() === \App\Support\Surface::Crm && $user->hasDeals() && ! $user->isAdmin() && ! $user->isStaff();
-    $open = $show && $as !== 'act' ? \App\Offers\Debts\DebtFreeze::open()->where('manager_id', $user->id)->with(['offer', 'author'])->orderBy('waiting_since')->get() : collect();
+    $open = $show && $as !== 'act' ? \App\Offers\Debts\DebtFreeze::open()->where('manager_id', $user->id)->with(['offer.vendor', 'author'])->orderBy('waiting_since')->get() : collect();
 @endphp
 @if ($show && $as === 'act')
     <div class="contents" data-controller="sheet">
@@ -24,7 +24,8 @@
                     <span class="ice-line-dot"><x-ice.flake class="size-[18px]"/></span>
                     <span class="min-w-0 flex-1">
                         <a href="/offers/{{ $f->offer?->number }}" class="block truncate">{{ $f->offer?->titleWithYear() }}</a>
-                        <span class="row-sub">{{ \App\Users\Wording::mine($f->task) }}@if ($f->waiting_since), ждём с {{ \App\Support\Ago::day($f->waiting_since) }}@endif</span>
+                        <x-vendor.ref class="row-sub" :vendor="$f->offer?->vendor" :ref="$f->offer?->claim_ref"/>
+                        <span class="row-sub"><span>{{ \App\Users\Wording::mine($f->task) }}</span>@if ($f->waiting_since)<span class="nums text-danger" title="ждём с {{ \App\Support\Ago::day($f->waiting_since) }}">{{ \App\Support\Ago::since($f->waiting_since, hours: true) }}</span>@endif</span>
                         <span class="row-sub">{{ $f->author?->name }}, {{ \App\Support\Ago::at($f->frozen_at, time: true) }}</span>
                     </span>
                     @if ($f->liftableBy($me))
