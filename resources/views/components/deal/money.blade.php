@@ -260,7 +260,7 @@
                     $over = $carNow !== null ? max(0, $carNow - $base) : 0;
                     $link = $carNow !== null ? (int) $deal->linkDue() : max(0, (int) $deal->selectionDue());
                     $cashNow = (int) $deal->contract?->cash_part;
-                    $vat = $contract ? ($contract->vatRate() ? "НДС\u{00A0}".$contract->vatRate()."\u{00A0}%" : "без\u{00A0}НДС") : null;
+                    $vat = $contract ? ($contract->vatRate() ? "НДС\u{00A0}".$contract->vatRate()."\u{00A0}%" : ($contract->vatUnknown() ? "НДС не\u{00A0}указан" : "без\u{00A0}НДС")) : null;
                     $tag = $editMoney ? 'button' : 'div';
                     $payee = $deal->schemeOf() === \App\Offers\DealScheme::OwnerDkp ? 'Собственнику' : 'Поставщику';
                 @endphp
@@ -421,7 +421,7 @@
         @endphp
             {{-- Со шкалой сумма счёта и наличные — строками долей выше (25.11.2026), здесь не повторяются. --}}
             @if ($carSum && ! $scale)
-                @php $sumText = Money::rub($carSum).($contract ? ($contract->vatRate() ? ', НДС '.$contract->vatRate().' %' : ', без НДС') : ''); @endphp
+                @php $sumText = Money::rub($carSum).($contract ? ($contract->vatRate() ? ', НДС '.$contract->vatRate().' %' : ($contract->vatUnknown() ? ', НДС не указан' : ', без НДС')) : ''); @endphp
                 @if ($priceEditable)<x-deal.sale-row label="Счёт и договор" :value="$sumText" data-controller="emit" data-action="emit#send" data-emit-event-param="deal-money-{{ $deal->id }}:open"/>@else<div class="row sale-row"><span class="sale-row-label">Счёт и договор</span><span class="sale-row-value nums">{{ $sumText }}</span><x-ui.chevron-space/></div>@endif
             @endif
             {{-- Часть мимо счёта — строкой, когда есть: из-за неё счёт и договор меньше цены продажи. --}}

@@ -10,11 +10,34 @@ import { nums, rub, rubles } from '../lib/money';
 // Вознаграждение — ползунком, суммой или процентом от разницы (16.11.2026, `reward_controller`): разницу ему отдаёт
 // shareMargin, доля менеджера `users.deal_share` — предзаполнением куска.
 export default class extends Controller {
-    static targets = ['display', 'amount', 'ours', 'due', 'oursOnly', 'dkpOnly', 'ownerDisplay', 'ownerAmount', 'offset', 'payee', 'price', 'margin', 'loss', 'costDisplay', 'costAmount'];
+    static targets = ['display', 'amount', 'ours', 'due', 'oursOnly', 'dkpOnly', 'ownerDisplay', 'ownerAmount', 'offset', 'payee', 'price', 'margin', 'loss', 'costDisplay', 'costAmount', 'vatRow'];
     static values = { margin: Number, base: Number, amount: Number, cost: Number };
 
     connect() {
+        if (this.hasVatRowTarget) this.vatAsks();
         this.input();
+    }
+
+    // НДС поставщика не указан — строка «С НДС | Без НДС» над схемой (04.12.2026, `money-form` `vatAsk`): ответ ставит схему по
+    // умолчанию для него (`data-scheme-vat` / `-novat`), пока схему не выбирали руками, и переспросы «Точно?» схем.
+    vat() {
+        const yes = this.vatAsks();
+        if (yes === null || this.schemePicked) return;
+        const want = this.vatRowTarget.dataset[yes ? 'schemeVat' : 'schemeNovat'];
+        const radio = this.element.querySelector(`input[name=scheme][value="${want}"]`);
+        if (radio) radio.checked = true;
+        this.scheme();
+    }
+
+    vatAsks() {
+        const picked = this.element.querySelector('input[name=supplier_vat]:checked');
+        if (!picked) return null;
+        const yes = Number(picked.value) > 0;
+        this.element.querySelectorAll('input[name=scheme]').forEach((el) => {
+            const ask = yes ? el.dataset.askVat : el.dataset.askNovat;
+            if (ask) el.dataset.ask = ask; else delete el.dataset.ask;
+        });
+        return yes;
     }
 
     money(v) {
@@ -28,7 +51,8 @@ export default class extends Controller {
         return this.element.querySelector('input[name=scheme]:checked')?.dataset.selection === '1';
     }
 
-    scheme() {
+    scheme(event) {
+        if (event) this.schemePicked = true;
         const picked = this.element.querySelector('input[name=scheme]:checked');
         if (this.hasPayeeTarget && picked?.dataset.payee) this.payeeTarget.textContent = picked.dataset.payee;
         this.oursOnlyTargets.forEach((el) => { el.hidden = this.dkp; });

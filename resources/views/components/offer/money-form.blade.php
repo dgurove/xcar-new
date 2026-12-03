@@ -18,15 +18,34 @@
      16.11.2026: вознаграждение — ползунком, суммой или процентом от разницы (`x-deal.reward-split`; чипа доли больше нет).
      25.11.2026: `rest`, `tone` — подпись остатка и тон полосы вознаграждения (`x-deal.reward-split`); слот `after` — под ней (шторка
      денег сделки ставит туда вторую полосу «на счёт | по ссылке» и наличные); `costFirst` — закупочная полем над слотом (над ценой
-     продажи; владелец: «первым закупочная, вторым продажная»), `costLabel` — её подпись, `rubLabel` — подпись поля вознаграждения. --}}
+     продажи; владелец: «первым закупочная, вторым продажная»), `costLabel` — её подпись, `rubLabel` — подпись поля вознаграждения.
+     04.12.2026: `vatAsk` — НДС поставщика не указан (`offers.supplier_vat` null): над схемой строка «НДС поставщика: С НДС | Без НДС»
+     без отметки и обязательная (владелец: «Спрашивать НДС»; прежде схема вставала молча по «без НДС»). Схема по умолчанию и «Точно?»
+     — от ответа (`commission#vat`): у каждой схемы оба переспроса, у формы обе схемы по умолчанию; пока ответа нет, схема не отмечена,
+     если от ответа она разная. --}}
 @props(['action', 'amount', 'cost' => null, 'commission' => null, 'submit' => 'Принять', 'confirm' => null, 'method' => 'post', 'id' => null, 'note' => null,
-    'scheme' => null, 'schemes' => null, 'ownerPrice' => null, 'fee' => true, 'ownerLocked' => false, 'supplierCost' => null, 'priced' => false, 'costEditable' => false, 'schemeLocked' => false, 'offer' => null, 'share' => null, 'prefill' => false, 'letter' => false, 'stored' => false, 'rest' => 'Подбор', 'tone' => null, 'costFirst' => false, 'costLabel' => 'Закупочная менеджера, ₽', 'rubLabel' => 'Менеджеру, ₽'])
+    'scheme' => null, 'schemes' => null, 'ownerPrice' => null, 'fee' => true, 'ownerLocked' => false, 'supplierCost' => null, 'priced' => false, 'costEditable' => false, 'schemeLocked' => false, 'offer' => null, 'share' => null, 'prefill' => false, 'letter' => false, 'stored' => false, 'rest' => 'Подбор', 'tone' => null, 'costFirst' => false, 'costLabel' => 'Закупочная менеджера, ₽', 'rubLabel' => 'Менеджеру, ₽', 'vatAsk' => false])
 @php
     use App\Offers\DealScheme;
     use App\Support\Money;
     $current = old('commission', $commission);
     $id ??= 'commission-'.uniqid();
     $scheme = DealScheme::tryFrom((string) old('scheme', $scheme?->value ?? '')) ?? $scheme;
+    // НДС спрашиваем — схема по умолчанию для обоих ответов (копией предложения: само оно не меняется, пока не приняли).
+    $vatAsk = $vatAsk && $offer && $scheme && ! $schemeLocked;
+    $vatOld = old('supplier_vat');
+    $withVat = $vatAsk ? (clone $offer)->forceFill(['supplier_vat' => 22, 'prices_include_vat' => true]) : null;
+    $noVat = $vatAsk ? (clone $offer)->forceFill(['supplier_vat' => 0, 'prices_include_vat' => false]) : null;
+    $vatDefaults = $vatAsk ? ['vat' => DealScheme::forOffer($withVat), 'novat' => DealScheme::forOffer($noVat)] : null;
+    if ($vatAsk && old('scheme') === null) {
+        $scheme = match (true) {
+            $vatOld !== null && $vatOld !== '' => (int) $vatOld > 0 ? $vatDefaults['vat'] : $vatDefaults['novat'],
+            $vatDefaults['vat'] === $vatDefaults['novat'] => $vatDefaults['vat'],
+            default => null,
+        };
+    }
+    // Ответ уже был (форма вернулась с ошибкой) — переспрос «Точно?» по нему.
+    $askOffer = $vatAsk && $vatOld !== null && $vatOld !== '' ? ((int) $vatOld > 0 ? $withVat : $noVat) : $offer;
     // ДКП и «страховой напрямую»: покупатель платит не нам — сумма ему, нам подбор, вознаграждение удерживает менеджер.
     $dkp = (bool) $scheme?->paysSelection();
     $payee = $scheme?->payeeLabel() ?? DealScheme::OwnerDkp->payeeLabel();
@@ -58,10 +77,22 @@
     {{-- Схема сделки меняется своей строкой «Схема» (`x-deal.scheme`, 03.11.2026): в «Деньгах» — только она сама, без выбора. --}}
     @if ($scheme && $schemeLocked)
         <input type="hidden" name="scheme" value="{{ $scheme->value }}">
-    @elseif ($scheme)
+    @elseif ($scheme || $vatAsk)
         {{-- Схема — строками с фразой, кто кому платит, умолчание первым и отмечено (03.11.2026, владелец: чипы «ПРАЙМ по счёту /
              Страховой напрямую» путали — Land Cruiser 781R приняли через ПРАЙМ, а договор напрямую). Не умолчание — «Точно?»
              (`data-ask`, `scheme-guard` в `price-guard.js`; сервер — `DealScheme::unusual` и `scheme_ok`). --}}
+        @if ($vatAsk)
+            <div class="flex flex-col gap-1.5" data-commission-target="vatRow" data-scheme-vat="{{ $vatDefaults['vat']->value }}" data-scheme-novat="{{ $vatDefaults['novat']->value }}">
+                <div class="flex items-center justify-between gap-3">
+                    <span class="field-label">НДС поставщика<x-ui.req/></span>
+                    <div class="segment min-w-48" data-action="change->commission#vat">
+                        <label><input type="radio" name="supplier_vat" value="22" required @checked($vatOld !== null && $vatOld !== '' && (int) $vatOld > 0)><span>С НДС</span></label>
+                        <label><input type="radio" name="supplier_vat" value="0" required @checked($vatOld !== null && $vatOld !== '' && (int) $vatOld === 0)><span>Без НДС</span></label>
+                    </div>
+                </div>
+                @error('supplier_vat')<p class="field-error text-right">{{ $message }}</p>@enderror
+            </div>
+        @endif
         <div class="flex flex-col gap-1.5">
             <span class="field-label">Договор и оплата за ТС</span>
             @if ($errors->has('scheme_check'))<input type="hidden" name="scheme_ok" value="1">@endif
@@ -69,7 +100,8 @@
                 @foreach ($schemes ?? DealScheme::casesFor(null) as $s)
                     <label class="row row-check">
                         <span class="min-w-0 flex-1"><span class="block">{{ $s->label() }}</span><span class="row-sub">{{ $s->hint() }}</span></span>
-                        <span class="check"><input type="radio" name="scheme" value="{{ $s->value }}" @checked($scheme === $s) data-action="commission#scheme" data-selection="{{ $s->paysSelection() ? 1 : 0 }}" data-payee="{{ $s->payeeLabel() }}" @if ($offer && ($ask = DealScheme::unusual($offer, $s))) data-ask="{{ $ask }}" @endif></span>
+                        <span class="check"><input type="radio" name="scheme" value="{{ $s->value }}" @checked($scheme === $s) data-action="commission#scheme" data-selection="{{ $s->paysSelection() ? 1 : 0 }}" data-payee="{{ $s->payeeLabel() }}" @if ($offer && ($ask = DealScheme::unusual($askOffer, $s))) data-ask="{{ $ask }}" @endif
+                            @if ($vatAsk) data-ask-vat="{{ DealScheme::unusual($withVat, $s) }}" data-ask-novat="{{ DealScheme::unusual($noVat, $s) }}" @endif></span>
                     </label>
                 @endforeach
             </div>
@@ -91,7 +123,7 @@
                 @error('cost')<p class="field-error">{{ $message }}</p>@enderror
             </div>
         @endif
-        @if ($scheme)
+        @if ($scheme || $vatAsk)
             <div class="field @error('owner_price') field-invalid @enderror" data-commission-target="dkpOnly" @unless ($dkp) hidden @endunless>
                 <label for="{{ $id }}-owner" class="field-label"><span data-commission-target="payee">{{ $payee }}</span>, ₽</label>
                 <input type="hidden" name="owner_price" data-commission-target="ownerAmount" value="{{ $owner }}">
@@ -109,7 +141,7 @@
         </div>
         {{ $after ?? '' }}
     </div>
-    @if ($margin !== null || $scheme)
+    @if ($margin !== null || $scheme || $vatAsk)
         {{-- Услуги подбора у ПРАЙМ — уже подписью на полосе вознаграждения (16.11.2026): строкой — только у ДКП и «страховой
              напрямую» (не из разницы) и без вознаграждения (супер-покупатель). --}}
         <dl class="grid grid-cols-[auto_1fr] items-baseline gap-x-4" @if ($fee) data-commission-target="dkpOnly" @unless ($dkp) hidden @endunless @endif>

@@ -172,6 +172,16 @@ class DealContract extends Model
         return $this->commissioned() ? (int) $this->deal->offer->supplier_vat : $seller->vatRate();
     }
 
+    /**
+     * Ставка не известна (04.12.2026, владелец: «Спрашивать НДС»): ПРАЙМ по комиссии, ставку не выбрали, а НДС поставщика не
+     * указан. Счёт и договор по-прежнему без НДС (`vatRate` — 0), но словами «без НДС» это не называем: его никто не выбирал.
+     */
+    public function vatUnknown(): bool
+    {
+        return $this->vat_rate === null && $this->form() !== 'owner' && $this->deal->seller() === Seller::Prime
+            && $this->commissioned() && $this->deal->offer->supplier_vat === null;
+    }
+
     /** Откуда ставка, когда её не выбрали руками: «как у поставщика, по письму 12.11» / «НДС поставщика не указан» / null. */
     public function vatSource(): ?string
     {

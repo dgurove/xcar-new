@@ -232,7 +232,7 @@ class RefusalTest extends TestCase
         $bid = $offer->bids()->where('user_id', $denis->id)->firstOrFail();
 
         $this->actingAs($this->admin)->post('http://crm.xcar.localhost/confirmations/'.$bid->id.'/accept',
-            ['to' => 'deal', 'scheme' => DealScheme::Prime->value, 'scheme_ok' => 1, 'refuse' => ['why' => 'manager', 'note' => '', 'say' => '']])
+            ['to' => 'deal', 'supplier_vat' => 0, 'scheme' => DealScheme::Prime->value, 'scheme_ok' => 1, 'refuse' => ['why' => 'manager', 'note' => '', 'say' => '']])
             ->assertSessionHasNoErrors();
 
         $this->assertSame('refused', $deal->fresh()->close_reason);

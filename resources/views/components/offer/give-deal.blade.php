@@ -4,6 +4,8 @@
      прежняя сделка отменится. Закупочную менеджера в сделке админ может поправить тут же (28.10.2026, `costEditable`). --}}
 {{-- Из гаража («Передать… → В сделку», `GarageToDeal`, 19.11.2026): `cost` — закупочная гаражной с нашими расходами, `note` — своя
      строка, письма о покупке нет (`letter`). --}}
+{{-- НДС поставщика не указан — спрашиваем «С НДС | Без НДС» без отметки (04.12.2026, владелец: «Спрашивать НДС», `vatAsk`): ответ
+     пишется в предложение до `Give`, схема по умолчанию — от него. --}}
 @props(['offer', 'bid' => null, 'prefix' => 'give', 'parallel' => false, 'cost' => null, 'note' => null, 'letter' => true])
 @php
     use App\Offers\DealScheme;
@@ -16,7 +18,7 @@
     $editCost = (bool) auth()->user()?->isAdmin();
 @endphp
 <x-offer.money-form :action="$bid ? '/confirmations/'.$bid->id.'/accept' : '/offers/'.$offer->number.'/give'" :amount="$amount" :priced="! $bid" :cost="$floor" :cost-editable="$editCost" :supplier-cost="$offer->floor_price"
-    :offer="$offer" :scheme="DealScheme::choiceFor($offer->vendor?->deal_format, DealScheme::forOffer($offer))" :schemes="DealScheme::casesFor($offer->vendor, $offer)" :owner-price="$offer->owner_price"
+    :offer="$offer" :vat-ask="$offer->supplier_vat === null && ! $bid?->isGarage()" :scheme="DealScheme::choiceFor($offer->vendor?->deal_format, DealScheme::forOffer($offer))" :schemes="DealScheme::casesFor($offer->vendor, $offer)" :owner-price="$offer->owner_price"
     :letter="$letter && ! $parallel && ! $handOver" :fee="! $bid?->user->isSuperBuyer()" :share="$bid?->user->deal_share" prefill :submit="$parallel ? 'Поручить' : ($handOver ? 'Отдать' : ($bid ? 'Принять' : 'Отдать'))" :id="$prefix.'-commission'"
     :note="$note ?? ($parallel ? $handOver?->buyer?->shortName().' остаётся в сделке, друг о друге они не узнают' : ($handOver ? 'Сделка отменится: '.$handOver->buyer?->shortName() : null))"
     :confirm="$loss ? 'Принять за '.Money::rub($bid->amount).' при закупочной '.Money::rub($floor).'? '.($under > 0 ? 'Сделка в минус '.Money::rub($under) : 'Наценки нет') : null">

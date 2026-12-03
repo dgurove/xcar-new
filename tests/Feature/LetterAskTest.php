@@ -86,7 +86,7 @@ class LetterAskTest extends TestCase
         [$offer, $bid] = $make();
         $this->assertTrue($offer->dealAsksLetter());
         $this->actingAs($admin)->from($list.'&peek='.$offer->number)
-            ->post(self::CRM.'/confirmations/'.$bid->id.'/accept', ['scheme' => DealScheme::Prime->value, 'scheme_ok' => 1, 'letter' => 'write'])
+            ->post(self::CRM.'/confirmations/'.$bid->id.'/accept', ['supplier_vat' => 0, 'scheme' => DealScheme::Prime->value, 'scheme_ok' => 1, 'letter' => 'write'])
             ->assertSessionHasNoErrors()->assertSessionHas('detail-hold')->assertSessionMissing('detail-gone')->assertSessionMissing('detail-advance');
         $this->assertSame('unsent', $offer->fresh()->position(Track::Sale)->letterStatus());
         $this->get($list.'&peek='.$offer->number, ['Turbo-Frame' => 'detail'])->assertOk()
@@ -94,7 +94,7 @@ class LetterAskTest extends TestCase
 
         [$offer, $bid] = $make();
         $this->from($list.'&peek='.$offer->number)
-            ->post(self::CRM.'/confirmations/'.$bid->id.'/accept', ['scheme' => DealScheme::Prime->value, 'scheme_ok' => 1, 'letter' => 'skip'])
+            ->post(self::CRM.'/confirmations/'.$bid->id.'/accept', ['supplier_vat' => 0, 'scheme' => DealScheme::Prime->value, 'scheme_ok' => 1, 'letter' => 'skip'])
             ->assertSessionHasNoErrors()->assertSessionMissing('detail-hold')->assertSessionHas('detail-gone');
         $this->assertSame('sent', $offer->fresh()->position(Track::Sale)->letterStatus());
     }

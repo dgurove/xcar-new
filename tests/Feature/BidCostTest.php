@@ -71,7 +71,7 @@ class BidCostTest extends TestCase
         $this->assertStringNotContainsString('ниже закупочной', $page);
 
         // Принятие Дениса кладёт в сделку его закупочную.
-        $this->actingAs($this->admin)->post(self::CRM.'/confirmations/'.$early->id.'/accept', ['to' => 'deal'])->assertRedirect();
+        $this->actingAs($this->admin)->post(self::CRM.'/confirmations/'.$early->id.'/accept', ['to' => 'deal', 'supplier_vat' => 0])->assertRedirect();
         $this->assertSame(529206, $this->offer->fresh()->deal->cost);
     }
 
@@ -79,7 +79,7 @@ class BidCostTest extends TestCase
     {
         $bid = PlaceBid::record($this->offer, $this->early, $this->early, 560000, null, BidKind::Buyer);
 
-        $this->actingAs($this->admin)->post(self::CRM.'/confirmations/'.$bid->id.'/accept', ['to' => 'deal', 'cost' => '400 000'])
+        $this->actingAs($this->admin)->post(self::CRM.'/confirmations/'.$bid->id.'/accept', ['to' => 'deal', 'supplier_vat' => 0, 'cost' => '400 000'])
             ->assertSessionHasNoErrors()->assertRedirect();
 
         $deal = $this->offer->fresh()->deal;
@@ -92,7 +92,7 @@ class BidCostTest extends TestCase
     {
         $bid = PlaceBid::record($this->offer, $this->early, $this->early, 560000, null, BidKind::Buyer);
 
-        $this->actingAs($this->admin)->post(self::CRM.'/confirmations/'.$bid->id.'/accept', ['to' => 'deal', 'cost' => '600 000'])
+        $this->actingAs($this->admin)->post(self::CRM.'/confirmations/'.$bid->id.'/accept', ['to' => 'deal', 'supplier_vat' => 0, 'cost' => '600 000'])
             ->assertSessionHasErrors('give');
         $this->assertNull($this->offer->fresh()->deal);
     }

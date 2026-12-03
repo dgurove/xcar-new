@@ -70,7 +70,7 @@ class GarageTellsLogisticsTest extends TestCase
     public function test_deal_tells_driver_too(): void
     {
         $this->actingAs($this->admin)->post('http://crm.xcar.localhost/offers/'.$this->offer->number.'/give', [
-            'to' => 'deal', 'manager_id' => $this->manager->id, 'amount' => '950 000', 'scheme' => 'prime', 'pickup' => 'us',
+            'to' => 'deal', 'manager_id' => $this->manager->id, 'amount' => '950 000', 'supplier_vat' => 0, 'scheme' => 'prime', 'pickup' => 'us',
         ]);
         Notification::assertSentTo($this->driver, TransportNotice::class, fn ($n) => str_starts_with($n->title(), 'В сделку:')
             && str_contains((string) $n->text(), 'Корабельников'));
