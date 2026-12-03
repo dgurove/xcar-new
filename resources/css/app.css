@@ -6134,7 +6134,14 @@ html[data-theme-switch] #header, html[data-theme-switch] #tabbar, html[data-them
   /* Лента одной пачки (03.12.2026, владелец: «без скругления, квадратные углы, на всю ширину, горизонтальный скролл»): строка
      подписи со счётом и «›» — кнопка шторки; кадры 16:9 высотой 88 px через 2 px, край в край окна без отступа слева (тем же днём владелец: «слева убери
      отступ»; `--pack-bleed` — поле `.detail-body`), листаются вбок без полосы. Пока кадр не загружен — серая плашка; скрытый притушен, как в плитке. */
+  /* Край ленты — поле того, в чём она стоит (03.12.2026, владелец про страницу машины: «тоже на всю ширину, без отступов по
+     бокам»): значения повторяют `padding` окна и блоков (`.box` p-5 sm:p-6, в CRM и на парковке 1rem; `.box-nested`). */
   .detail-body { --pack-bleed: 1rem; }
+  .box { --pack-bleed: 1.25rem; }
+  @media (min-width: 640px) { .box { --pack-bleed: 1.5rem; } }
+  .box-nested { --pack-bleed: 1rem; }
+  .surface-crm .box, .surface-park .box { --pack-bleed: 1rem; }
+  .surface-crm .box-nested, .surface-park .box-nested { --pack-bleed: .75rem; }
   .photo-pack-head { @apply flex w-full min-w-0 items-center gap-2 text-left; margin-bottom: .375rem; }
   .photo-pack-head .photo-pack-title { flex: 1 1 auto; }
   .photo-pack-head .photo-count { @apply text-sm; flex: none; }
