@@ -2,9 +2,7 @@
 
 namespace App\Offers\Listeners;
 
-use App\Mail\MessageStep;
 use App\Mail\Actions\ReadSettled;
-use App\Mail\Composer;
 use App\Mail\Direction;
 use App\Mail\Message;
 use App\Notifications\Notify;
@@ -42,14 +40,10 @@ use Illuminate\Support\Facades\Notification;
  * письмо — менеджеру вообще ничего не показываем и не говорим даже, что пришёл ответ»): ни уведомления, ни шага сделки, ни
  * телефонов. Сделка встаёт в CRM в «Разобрать ответ» (`ReplyReview`), админ показывает выбранное — `Actions\Disclose`, там же
  * галкой шаг, который раньше проходил сам. Здесь — только наше: запись в историю, файлы ответа к машине без «Видно менеджеру»
- * (`ShareReplyFiles`), просьба документов страховой, ход шага письма — наш.
+ * (`ShareReplyFiles`), ход шага письма — наш. Писем поставщику отсюда нет (03.12.2026).
  */
 final class OnInsurerReply
 {
-    public const ASK_DOCUMENTS = 'Нужны документы для проверки и подготовки ДКП.';
-
-    public function __construct(private Composer $composer) {}
-
     public function subscribe(Dispatcher $events): array
     {
         return [InsurerReplied::class => 'replied', StageEntered::class => 'entered'];
@@ -67,12 +61,9 @@ final class OnInsurerReply
         $message = $e->message->loadMissing(['attachments', 'account']);
         $contact = InsurerReplies::hasContact($message);
         $files = InsurerReplies::hasFiles($message);
-        // Контакт дали, а документов нет — сами просим их ответом на это же письмо (05.10.2026).
-        // Только по ДКП: у ПРАЙМ и «страховой напрямую» данные страхователя не нужны (05.10.2026).
-        // Письмо поставщику — раз на ответ (`MessageStep`): уходит раньше записи в историю, и дообработка ответа после обрыва
-        // отправила бы его второй раз.
-        $asked = $e->live && $deal->isDkp() && $contact && ! $files && MessageStep::once($message, 'ask-documents', fn () => $this->askForDocuments($deal, $message));
-        $offer->log(OfferEventType::InsurerReplied, null, array_filter(['letter' => $message->id, 'contact' => $contact, 'files' => $files, 'asked' => $asked]));
+        // Письма поставщику отсюда не уходят (03.12.2026, владелец про «Нужны документы для проверки и подготовки ДКП.», что с 05.10
+        // уходило само в ответ на контакт без файлов: «я такого не просил», ИНСАЙТ: «просил несогласованные действия отключить»).
+        $offer->log(OfferEventType::InsurerReplied, null, array_filter(['letter' => $message->id, 'contact' => $contact, 'files' => $files]));
         if ($files) {
             ShareReplyFiles::dispatch($message->id);
             // Договор комиссии пришёл после принятия — собственник для ДКП ПРАЙМ из него (14.11.2026).
@@ -355,24 +346,5 @@ final class OnInsurerReply
         }
         ReplyReview::updateOrCreate(['message_id' => $letter->id], ['deal_id' => $deal->id, 'offer_id' => $deal->offer_id, 'state' => ReplyReview::PENDING, 'done_by' => null, 'done_at' => null]);
         Disclose::publish($deal);
-    }
-
-    /**
-     * «Нужны документы для проверки и подготовки ДКП.» — ответом на письмо, с ящика, который пишет (deal@), всем, кто в
-     * переписке. Не просим, если документы по сделке уже приходили или мы уже просили.
-     */
-    private function askForDocuments(Deal $deal, Message $letter): bool
-    {
-        if (InsurerReplies::for($deal)->contains(fn (Message $m) => InsurerReplies::hasFiles($m->loadMissing('attachments')))
-            || $deal->offer->events()->where('type', OfferEventType::InsurerReplied)->where('created_at', '>=', $deal->created_at)->where('payload->asked', true)->exists()) {
-            return false;
-        }
-        $reply = $this->composer->reply($letter, all: true);
-        if (! $reply['to']) {
-            return false;
-        }
-        $this->composer->create($letter->account->sender(), [...$reply, 'body' => '<p>'.self::ASK_DOCUMENTS.'</p>'.$reply['body']], $letter, null);
-
-        return true;
     }
 }

@@ -21,7 +21,7 @@ class SupplierNudgeController
     {
         $candidates = SupplierNudge::candidates()->groupBy('kind');
         $since = now()->subDays(30);
-        $kinds = collect(array_keys(SupplierNudge::DEFAULTS))->mapWithKeys(function (string $kind) use ($candidates, $since) {
+        $kinds = collect(array_diff(array_keys(SupplierNudge::DEFAULTS), SupplierNudge::MANUAL))->mapWithKeys(function (string $kind) use ($candidates, $since) {
             $rule = SupplierNudge::rule($kind);
             $waiting = $candidates->get($kind, collect());
             // Напомним в ближайшие 12:00 — пора по правилу и с потолком писем в день одному поставщику.
@@ -59,7 +59,7 @@ class SupplierNudgeController
 
     public function update(Request $request, string $kind)
     {
-        abort_unless(isset(SupplierNudge::DEFAULTS[$kind]), 404);
+        abort_unless(isset(SupplierNudge::DEFAULTS[$kind]) && ! in_array($kind, SupplierNudge::MANUAL, true), 404);
         $data = $request->validate([
             'first' => ['required', 'integer', 'min:1', 'max:365'],
             'repeat' => ['required', 'integer', 'min:1', 'max:365'],

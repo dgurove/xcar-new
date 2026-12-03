@@ -93,7 +93,7 @@ class SupplierNudgeTest extends TestCase
      * ненавязчиво: „Дублирую“ и текст прошлого письма»): 29 дней — нет, 30 — «Дублирую» и наш текст ответом без цитаты, журнал;
      * повтор через 30 дней; ответ поставщика отмечен; вендор исключён в настройках — нет.
      */
-    public function test_purchase_letter_duplicated_after_a_month_of_silence(): void
+    public function test_purchase_letter_duplicated_only_by_button(): void
     {
         Notification::fake();
         Queue::fake();
@@ -122,40 +122,23 @@ class SupplierNudgeTest extends TestCase
         $position->update(['waits_for' => null, 'payload' => [...($position->payload ?? []), 'letter_id' => $step->id, 'letter_at' => $step->date_at->toIso8601String()]]);
         $ours = fn () => Message::where('thread_id', $thread->id)->where('direction', 'out')->whereKeyNot($step->id)->get();
 
-        // 29 дней — рано.
-        $this->artisan('offers:nudge-suppliers')->assertSuccessful();
-        $this->assertCount(0, $ours());
+        // Само не уходит никогда (03.12.2026, владелец: «Дублирую» о покупке — убрать): ни через 30 дней, ни через 60.
+        foreach ([30, 60] as $days) {
+            Carbon::setTestNow(Carbon::parse('2026-12-01 11:00', 'Europe/Moscow')->addDays($days));
+            $this->artisan('offers:nudge-suppliers')->assertSuccessful();
+            $this->assertCount(0, $ours());
+        }
+        $this->assertFalse(\App\Offers\SupplierNudge::rule('purchase')['on']);
 
-        // 30-й день — «Дублирую» и наш текст, без цитаты и без второй подписи в тексте.
-        Carbon::setTestNow(now()->addDay());
-        $this->artisan('offers:nudge-suppliers')->assertSuccessful();
+        // Кнопкой «Напомнить поставщику» — «Дублирую» и наш текст, без цитаты и без второй подписи в тексте.
+        $this->actingAs($admin)->post('http://crm.xcar.localhost/offers/'.$offer->fresh()->number.'/nudge')->assertRedirect()->assertSessionHasNoErrors();
         $this->assertCount(1, $ours());
         $text = strip_tags((string) $ours()->first()->html_body);
         $this->assertStringContainsString('Дублирую', $text);
         $this->assertStringContainsString('Выражаем интерес в покупке Kia Rio', $text);
         $this->assertStringNotContainsString('Исходное письмо', $text);
         $this->assertSame(1, substr_count($text, 'С уважением'));
-        $this->assertDatabaseHas('supplier_nudges', ['offer_id' => $offer->id, 'kind' => 'purchase', 'by_id' => null]);
-
-        // Через неделю — нет (повтор раз в 30 дней), через 30 — снова.
-        Carbon::setTestNow(now()->addDays(7));
-        $this->artisan('offers:nudge-suppliers')->assertSuccessful();
-        $this->assertCount(1, $ours());
-        Carbon::setTestNow(now()->addDays(23));
-        $this->artisan('offers:nudge-suppliers')->assertSuccessful();
-        $this->assertCount(2, $ours());
-
-        // Ответ поставщика — напоминания отмечены отвеченными.
-        $reply = Message::create(['account_id' => $account, 'thread_id' => $thread->id, 'direction' => 'in', 'from_email' => 'claims@alfa.test',
-            'message_id' => '<ans@alfa.test>', 'date_at' => now()->addHour(), 'subject' => 'RE: '.$offer->claim_ref, 'text_body' => 'В работе']);
-        \App\Offers\SupplierNudge::answered($offer->fresh(), $reply->fresh());
-        $this->assertSame(2, \App\Offers\SupplierNudgeLog::where('offer_id', $offer->id)->whereNotNull('answered_at')->count());
-
-        // Вендор исключён в настройках — само не пишем.
-        \App\Support\Settings::put(\App\Offers\SupplierNudge::SETTING, ['purchase' => ['except' => [$vendor->id]]]);
-        Carbon::setTestNow(now()->addDays(31));
-        $this->artisan('offers:nudge-suppliers')->assertSuccessful();
-        $this->assertCount(2, $ours());
+        $this->assertDatabaseHas('supplier_nudges', ['offer_id' => $offer->id, 'kind' => 'purchase', 'by_id' => $admin->id]);
         Carbon::setTestNow();
     }
 }

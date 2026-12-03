@@ -64,14 +64,12 @@ class RosSupplierInvoiceTest extends TestCase
             ->withCustomProperties(['letter' => $letter->id, 'source' => 'mail'])->toMediaCollection('papers');
         ReplyReview::create(['message_id' => $letter->id, 'deal_id' => $deal->id, 'offer_id' => $offer->id, 'state' => ReplyReview::PENDING]);
 
-        // В плашке письма — файл счёта и «Счёт получен», а не «Показать счёт менеджеру».
+        // Плашки письма в ходе сделки нет (03.12.2026): «Счёт получен» — кнопкой строки вкладки «Поставщик ответил», а не «Показать».
         $html = $this->actingAs($admin)->get('http://crm.xcar.localhost/offers/'.$offer->fresh()->number)->assertOk()->getContent();
-        $card = \Illuminate\Support\Str::after($html, 'reply-card');
-        $this->assertStringContainsString('20261123223600.pdf', $card);
-        $this->assertStringContainsString('Счёт получен', $card);
         $this->assertStringNotContainsString('Показать счёт менеджеру', $html);
-        // Текст письма — в блоке писем сверху, в плашке шага — сам счёт.
-        $this->assertStringNotContainsString('Оплата принимается только', \Illuminate\Support\Str::before($card, 'step-acts'));
+        $todo = $offer->fresh()->unsetRelation('positions')->position(Track::Sale)->todo();
+        $this->assertSame('reply:invoice', $todo['key']);
+        $this->assertSame('Счёт получен', $todo['button']['label']);
 
         $this->actingAs($admin)->post('http://crm.xcar.localhost/work/deals/'.$deal->id.'/reviews/invoice')->assertSessionHasNoErrors();
         $pdf = $pdf->fresh();

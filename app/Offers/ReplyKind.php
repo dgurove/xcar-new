@@ -8,8 +8,8 @@ use Illuminate\Support\Collection;
 /**
  * О чём письмо поставщика по сделке — подзаголовок вкладки «Разобрать ответ» (09.11.2026, владелец: «просто куча „Разобрать
  * ответ“ — непонятно»; начальник просит машины, по которым Альфа написала «ГОТС поступили на реализацию»). Только по своему
- * тексту письма (`Message::replyText`, без цитаты); порядок случаев — порядок важности и подзаголовков: у сделки с несколькими
- * письмами на разборе — самое важное (`forDeal`). Письма 09.11: у Альфы шаблоны (счёт, реквизиты, реализация), у Совкомбанка —
+ * тексту письма (`Message::replyText`, без цитаты); порядок случаев — порядок разбора. У сделки с несколькими письмами на
+ * разборе — отказ или самое новое (`lead`). Письма 09.11: у Альфы шаблоны (счёт, реквизиты, реализация), у Совкомбанка —
  * живая переписка, больше половины — «Понял-принял», «Уточняю».
  */
 enum ReplyKind: string
@@ -67,8 +67,8 @@ enum ReplyKind: string
             preg_match('/готов\w*\s+(?:к\s+)?переда|для\s+(?:оплаты\s+и\s+)?вывоза\s+\S+\s*,?\s*прошу\s+связаться|контактное\s+лицо|кто\s+будет\s+передавать/u', $text) === 1
                 || OwnerPhones::for($message) !== [] => self::Handover,
             preg_match('/(?:пришлите|прислать|направьте|направить|предоставьте|предоставить|просьба\s+дать|жд(?:у|[её]м))[^.!?\n]{0,80}(?:\bдкп?\b|\bапп\b|\bакт|документ|скан|подписанн|\bос\b)|подтверждающее\s+письмо|вывезли\s+тс\s+или\s+нет|где\s+находятся\s+[^.!?\n]{0,20}оригинал/u', $text) === 1 => self::Docs,
-            // Спрашивают (30.11.2026: «Подойдёт?», «когда можно ожидать для подписания?») — до файлов: с файлом спрашивают о нём.
-            InsurerReplies::asks($message) => self::Question,
+            // «Вопроса поставщика» по знаку «?» нет (03.12.2026, владелец: «я „вопрос поставщика“ не просил»; у ИНСАЙТа «когда можно ожидать
+            // для подписания?» от 27.11 висело над «ДКП готов, подписан» 03.12) — письмо идёт по содержанию. `Question` — прежним разборам.
             InsurerReplies::hasFiles($message) => self::Files,
             default => self::Other,
         };
@@ -92,25 +92,25 @@ enum ReplyKind: string
         return match ($this) {
             self::Declined => 'declined',
             self::Invoice => 'invoice',
-            self::Docs, self::Question, self::Sale => 'answer',
-            self::Other => 'read',
+            self::Docs, self::Sale => 'answer',
+            self::Other, self::Question => 'read',
             default => 'show',
         };
     }
 
     /**
-     * Главное письмо сделки на разборе — по самому срочному делу, при равном — по виду (`cases`), потом свежее: по нему группа и
-     * слова в строке. @param Collection<int, Message> $letters
+     * Главное письмо сделки на разборе — по нему группа вкладки «Поставщик ответил» и слова в строке: отказ поставщика, иначе самое
+     * новое (03.12.2026, владелец по ИНСАЙТу AC26K167913: «ты видишь, что в переписке сейчас?» — «когда можно ожидать для подписания?»
+     * от 27.11 перебивало «ДКП готов, подписан» от 03.12, потому что брали по срочности вида). @param Collection<int, Message> $letters
      */
     public static function lead(Collection $letters): ?Message
     {
-        $actions = array_keys(self::ACTIONS);
-        $cases = array_flip(array_map(fn (self $k) => $k->value, self::cases()));
+        $letters = $letters->sortByDesc(fn (Message $m) => $m->date_at?->getTimestamp() ?? 0)->values();
 
-        return $letters->sortBy(fn (Message $m) => [array_search(($kind = self::of($m))->action(), $actions, true), $cases[$kind->value], -($m->date_at?->getTimestamp() ?? 0)])->first();
+        return $letters->first(fn (Message $m) => self::of($m) === self::Declined) ?? $letters->first();
     }
 
-    /** Самое важное из писем сделки на разборе (`lead`). @param Collection<int, Message> $letters */
+    /** Вид главного письма сделки на разборе (`lead`). @param Collection<int, Message> $letters */
     public static function forDeal(Collection $letters): self
     {
         return ($lead = self::lead($letters)) ? self::of($lead) : self::Other;

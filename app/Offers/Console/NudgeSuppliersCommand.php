@@ -19,7 +19,7 @@ class NudgeSuppliersCommand extends Command
 {
     protected $signature = 'offers:nudge-suppliers {--dry : только показать, кому ушло бы} {--quiet-skips : без строк «не пора»}';
 
-    protected $description = 'Напомнить поставщикам: письмо о покупке, счёт, подтверждение оплаты';
+    protected $description = 'Напомнить поставщикам: счёт, договор, подтверждение оплаты (письмо о покупке — только кнопкой)';
 
     public function handle(NudgeSupplier $nudge): int
     {

@@ -121,12 +121,6 @@ final class InsurerReplies
         return \Illuminate\Support\Str::ucfirst(trim(mb_substr($text, 0, 300)));
     }
 
-    /** Поставщик спрашивает: в своих словах есть вопрос («Подойдёт?», «когда можно ожидать подписания?»), а не «?» ссылки. */
-    public static function asks(Message $message): bool
-    {
-        return preg_match('/\?(?=\s|$)/u', self::own($message)) === 1;
-    }
-
     /**
      * Поставщик отказал (30.11.2026, Hongqi H5 0492/046/00302/26: «Неактуально, ТС реализовано» лежало в общей куче разборов):
      * «неактуально», ТС уже продано или снято с торгов. «Поступили на реализацию» — не отказ (`ReplyKind::Sale`). Только свои слова.

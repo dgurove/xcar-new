@@ -56,12 +56,19 @@ final class SupplierNudge
 
     public const SETTING = 'supplier_nudges';
 
+    /**
+     * Только кнопкой, само не уходит и в настройках не правится (03.12.2026, владелец: «Дублирую» письма о покупке — убрать; 02.12
+     * ушло 13 таких Альфе и Т-Страхованию).
+     */
+    public const MANUAL = ['purchase'];
+
     /** @return array{on: bool, first: int, repeat: int, max: int, cap: int, except: list<int>} */
     public static function rule(string $kind): array
     {
         $saved = (array) (Settings::get(self::SETTING, [])[$kind] ?? []);
         $rule = array_replace(self::DEFAULTS[$kind], array_intersect_key($saved, self::DEFAULTS[$kind]));
         $rule['except'] = array_values(array_map('intval', (array) $rule['except']));
+        in_array($kind, self::MANUAL, true) && $rule['on'] = false;
 
         return $rule;
     }

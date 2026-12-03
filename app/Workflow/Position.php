@@ -531,6 +531,9 @@ class Position extends Model
             $action === 'declined' || ! $lead => ['label' => 'Открыть', 'row' => true],
             $action === 'answer' => ['label' => 'Ответить', 'letters' => '/offers/'.$number.'/letters?'.http_build_query(['reply' => 1, 'at' => $lead['letter']->id])],
             $action === 'read' && $this->deal => ['label' => 'Прочитано', 'post' => '/work/deals/'.$this->deal->id.'/reviews/done?read=1'],
+            // Счёт поставщика, а платим мы («Через Р.О.С.», ПРАЙМ): менеджеру показывать нечего — «Счёт получен» (`TakeSupplierInvoice`;
+            // до 03.12.2026 — кнопкой плашки письма в ходе сделки, плашку сняли).
+            $action === 'invoice' && $this->deal && ! $this->deal->paysSupplierSelf() => ['label' => 'Счёт получен', 'post' => '/work/deals/'.$this->deal->id.'/reviews/invoice'],
             default => ['label' => 'Показать', 'href' => '/offers/'.$number.'?review=1'],
         };
 
