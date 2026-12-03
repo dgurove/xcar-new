@@ -46,30 +46,7 @@
                 <x-ui.field name="buyer_price" label="Цена для покупателя, ₽" :value="old('buyer_price', $offer->asking_price)" :id="$prefix.'-garage-buyer-price'" required/>
             </div>
         @elseif ($branch)
-            <div class="flex flex-col gap-4" data-controller="reveal">
-                <div class="flex flex-col gap-1.5">
-                    <span class="field-label">Платит поставщику</span>
-                    <div class="flex flex-wrap gap-2">
-                        @foreach (\App\Garage\GaragePayer::cases() as $payer)
-                            <label class="choice"><input type="radio" name="payer" value="{{ $payer->value }}" @checked(old('payer', $handOver?->garage_payer?->value ?? 'us') === $payer->value) data-action="reveal#pick"><span>{{ $payer === \App\Garage\GaragePayer::Manager ? $managerName : $payer->label() }}</span></label>
-                        @endforeach
-                    </div>
-                </div>
-                @unless ($offer->vendor?->isCommission())
-                    <div class="flex flex-col gap-3" data-reveal-target="pane" data-reveal-key="manager" @if (old('payer', $handOver?->garage_payer?->value ?? 'us') !== 'manager') hidden @endif>
-                        {{-- Вознаграждение менеджеру (16.11.2026, владелец: «мы всегда писали вознаграждение менеджеру»; «Наша доля»
-                             с 05.10 — поле со стороны наших денег): ползунком, суммой или процентом от разницы — цена продажи
-                             минус закупочная; в форму по-прежнему «нам по ссылке» (`deals.share`), счёт со ссылкой тот же. Цены
-                             продажи нет — одно поле «Услуги подбора». --}}
-                        @php
-                            $gCost = $handOver?->isGarage() && $handOver->cost !== null ? (int) $handOver->cost : $offer->floor_price;
-                            $gShare = old('share', $handOver?->isGarage() ? $handOver->share : null);
-                        @endphp
-                        <x-deal.reward-split name="share" mode="ours" :id="$prefix.'-garage-share'" :value="$gShare === null || $gShare === '' ? null : \App\Support\Money::rubles((string) $gShare)"
-                            :margin="$offer->asking_price && $gCost ? (int) $offer->asking_price - (int) $gCost : null"/>
-                    </div>
-                @endunless
-            </div>
+            <x-garage.payer-choice :offer="$offer" :deal="$handOver?->isGarage() ? $handOver : null" :manager="$managerName" :prefix="$prefix"/>
         @endif
     </div>
     {{-- Где ТС и кто везёт — один кусок на оба сценария: «Себе» — «Уже у нас» и без «Везёт» (только логистика), CSS по

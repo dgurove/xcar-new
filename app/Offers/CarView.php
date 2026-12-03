@@ -189,13 +189,11 @@ final class CarView
         // «Отдать…» (`Give`, 18.10.2026): в сделку ценой или в гараж — из черновика, галереи и продажи, и без цены продажи
         // (12.11.2026, начальник: черновик «Без продажной цены» Зайцев сразу продал, а отдать можно было только в гараж). В окне у
         // черновика без цены — кнопкой «Отдать» в «Ценах» (`price-steps`, рядом с «Сохранить и дальше»), тогда в «⋯» его нет.
-        $giveMenu = $admin && ((! $garageCar && in_array($state, [OfferState::Draft, OfferState::Gallery, OfferState::Open], true))
-            // Гаражная, пока машина едет и денег по ней не было (13.11.2026, владелец: Сергей Николаев взял в гараж «платим мы», а
-            // Альфе платит он сам) — отдать заново: другому, другим плательщиком или в сделку (`Give`, этап — `handOver`).
-            || ($state === OfferState::Sold && $garageCar?->state === CarState::Waiting && $o->deal?->isGarage()
-                && ! $o->deal->supplier_paid_at && $o->deal->credited() == 0));
-        // «Передать…» (19.11.2026, `HandOverGarage`): гаражная «платим мы» другому держателю без отмены сделки — и когда ТС уже у
-        // нас на подготовке. Решение, как «Отдать», — админу. Открывает и нажатие на плашку держателя (`admin.car.facts`).
+        // У гаражной «Отдать…» нет (03.12.2026, владелец: «„Отдать“ и „Передать“ объединить, сам хз чем они отличаются»): прежде
+        // оно отменяло гаражную и заводило новую, чтобы сменить плательщика, — теперь это «Передать…» в той же сделке.
+        $giveMenu = $admin && ! $garageCar && in_array($state, [OfferState::Draft, OfferState::Gallery, OfferState::Open], true);
+        // «Передать…» (19.11.2026, `HandOverGarage`): гаражная другому держателю без отмены сделки, тому же — другие условия, пока ТС
+        // едет (`repayable`), или в сделку. Решение, как «Отдать», — админу. Открывает и нажатие на плашку держателя (`admin.car.facts`).
         $handGarage = $admin && $garageCar && HandOverGarage::blocked($garageCar) === null;
         // Кнопка — только где «Цены» по шагам (`$steps`): у черновика на аукционе или «Без подтверждений» без цены «Цены» — разделом
         // без кнопок, и «Отдать…» остаётся в «⋯».
@@ -319,7 +317,9 @@ final class CarView
         }
         $deal = $this->deal;
         if ($deal && $this->showsDeal()) {
-            if ($deal->isGarage()) return ['В гараж', null];
+            if ($deal->isGarage()) {
+                return ['В гараж', null];
+            }
             // Закупочная перед ценой (03.12.2026, просьба CRM: «цену закупа, сумма → сумма») — тусклым «756 000 →».
             $from = $deal->cost !== null && $deal->amount !== null && $deal->cost !== $deal->amount ? Money::nums($deal->cost) : null;
 
@@ -337,9 +337,15 @@ final class CarView
         $asking = $this->admin ? ($o->asking_price ?: null) : null;
         $draft = $o->state === OfferState::Draft;
         $field = fn (string $name) => 'price-'.$o->number.'-'.$name;
-        if ($asking) return [Money::rub($asking), null, $floor && $floor !== $asking ? Money::nums($floor) : null];
-        if ($floor && ! ($this->admin && $draft)) return [Money::rub($floor), null];
-        if (! $draft) return null;
+        if ($asking) {
+            return [Money::rub($asking), null, $floor && $floor !== $asking ? Money::nums($floor) : null];
+        }
+        if ($floor && ! ($this->admin && $draft)) {
+            return [Money::rub($floor), null];
+        }
+        if (! $draft) {
+            return null;
+        }
 
         return $floor ? ['Оценить', null, Money::nums($floor), $field('asking')] : ['Оценить', null, null, $field('floor')];
     }

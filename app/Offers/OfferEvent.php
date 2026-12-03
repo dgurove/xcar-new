@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Строка истории машины (`car_events`, 29.10.2026: одна история от закупки до сделки). Где это было — дорожка: продажа
@@ -293,7 +294,7 @@ class OfferEvent extends Model
     {
         $text = isset($p['ask']) ? once(fn () => DB::table('extra_asks')->where('id', $p['ask'])->value('text')) : null;
 
-        return $text ? ': «'.\Illuminate\Support\Str::limit(trim(preg_replace('/\s+/u', ' ', (string) $text)), 80, '…').'»' : '';
+        return $text ? ': «'.Str::limit(trim(preg_replace('/\s+/u', ' ', (string) $text)), 80, '…').'»' : '';
     }
 
     private static function purchaseText(OfferEventType $type, array $p): string
@@ -393,7 +394,10 @@ class OfferEvent extends Model
             // «Передать… → В сделку» (19.11.2026, `GarageToDeal`).
             'to_deal' => 'Из гаража в сделку: '.($p['to'] ?? ''),
             // «Передать…» (19.11.2026, `HandOverGarage`).
-            'holder' => isset($p['to']) ? 'Передана в гараж: '.$p['to'].(isset($p['price']) ? ', цена '.$sum('price') : '') : 'Взяли под себя'.(isset($p['from']) ? ', прежний держатель '.$p['from'] : ''),
+            // Тот же держатель, другие условия (03.12.2026): «Платит поставщику: менеджер».
+            'holder' => ! isset($p['to']) && ! isset($p['from']) && (isset($p['payer']) || isset($p['note'])) ? (isset($p['payer']) ? 'Платит поставщику: '.(($p['payer'] === 'manager') ? 'менеджер' : 'мы') : 'Держателю')
+                : (isset($p['to']) ? 'Передана в гараж: '.$p['to'].(isset($p['price']) ? ', цена '.$sum('price') : '') : 'Взяли под себя'.(isset($p['from']) ? ', прежний держатель '.$p['from'] : ''))
+                .(isset($p['note']) ? ': «'.$p['note'].'»' : ''),
             'buyer_price' => 'Цена покупателю: '.(isset($p['was']) ? $sum('was').' → ' : '').$sum('amount'),
             default => 'Гараж',
         };

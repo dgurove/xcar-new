@@ -286,7 +286,8 @@
         @if ($groups)
             {{-- Контроллер шторки — только вместе с ней: у сделки «···» нет, и пустой контроллер падал в консоль. --}}
             <div class="contents" data-controller="sheet">
-            <x-ui.button type="button" variant="secondary" round class="btn-lg" data-action="sheet#open" aria-label="Действия"><x-ui.icon name="more" class="size-6"/></x-ui.button>
+            {{-- «Сделка» с карандашом вместо «···» (03.12.2026, начальник: «так кнопка заметнее и понятнее для чего она»). --}}
+            <x-ui.button type="button" variant="secondary" class="btn-lg shrink-0" data-action="sheet#open"><x-ui.icon name="edit" class="size-5"/>Сделка</x-ui.button>
             {{-- Та же шторка действий, что у «⋯» окна (`x-ui.more`, 12.11.2026): кнопка — большая, рядом с главной в плашке. --}}
             <x-ui.sheet id="offer-actions" anchor bare class="sheet-actions">
                 <div class="sheet-actions-list" data-action="click->sheet#item">@include('admin.car.actions', ['mode' => 'menu', 'close' => ''])</div>

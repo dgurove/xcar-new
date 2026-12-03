@@ -56,7 +56,7 @@
             <x-slot:menu>
                 {{-- «⋯» пилюлей вровень с названием, действия — шторкой снизу на телефоне и поповером из пилюли на ПК (12.11.2026,
                      владелец выбрал из вариантов: круг 44 px раздвигал строки, меню всплывало поверх фото). --}}
-                <x-ui.more :id="'car-actions-'.$n" label="Действия">@include('admin.car.actions', ['mode' => 'menu', 'close' => ''])</x-ui.more>
+                <x-ui.more :id="'car-actions-'.$n" label="Действия" word="Сделка">@include('admin.car.actions', ['mode' => 'menu', 'close' => ''])</x-ui.more>
             </x-slot:menu>
         @endif
         <x-slot:actions>

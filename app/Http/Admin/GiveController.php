@@ -50,14 +50,31 @@ class GiveController
     public function holder(Request $request, Offer $offer, HandOverGarage $hand)
     {
         $car = $offer->garageCar()->firstOrFail();
-        $request->merge(['buyer_price' => blank($request->input('buyer_price')) ? null : Money::rubles($request->input('buyer_price'))]);
+        $request->merge(['buyer_price' => blank($request->input('buyer_price')) ? null : Money::rubles($request->input('buyer_price')),
+            'share' => blank($request->input('share')) ? null : Money::signed($request->input('share'))]);
         $data = $request->validate([
             'whom' => ['required', Rule::in(['manager', 'buyer', 'self'])],
             'manager_id' => [Rule::requiredIf($request->input('whom') !== 'self'), 'nullable', 'integer', 'exists:users,id'],
             'buyer_price' => ['nullable', 'integer', 'min:1'],
-        ], ['manager_id.required' => 'Кому передать']);
+            // Кто платит поставщику и доля (03.12.2026, «Отдать» гаражной влилось в «Передать»): поля есть, пока ТС едет.
+            'payer' => ['nullable', Rule::enum(GaragePayer::class)],
+            'share' => ['nullable', 'integer', 'min:0'],
+            // Вывоз и слово новому (03.12.2026): строки «Где ТС», «Когда», «Везёт», «Сообщение» шторки.
+            'pickup' => ['nullable', Rule::in(Giving::PICKUP)],
+            'where' => ['nullable', Rule::in(array_keys(Giving::WHERE))],
+            'arrived_at' => ['nullable', 'date', 'before_or_equal:now'],
+            'note' => ['nullable', 'string', 'max:1000'],
+        ], ['manager_id.required' => 'Кому передать', 'share.min' => Giving::SHARE_LEFT, 'arrived_at.before_or_equal' => 'Не позже, чем сейчас']);
         $to = $data['whom'] === 'self' ? null : User::findOrFail($data['manager_id']);
-        $hand($car, $to, $data['buyer_price'] ?? null, $request->user());
+        $same = $to && $to->id === $car->manager_id;
+        $carry = isset($data['pickup']) || isset($data['where'])
+            ? ['pickup' => $data['pickup'] ?? 'later', 'where' => $data['where'] ?? 'owner', 'at' => isset($data['arrived_at']) ? Carbon::parse($data['arrived_at']) : null]
+            : null;
+        $hand($car, $to, $data['buyer_price'] ?? null, $request->user(), isset($data['payer']) ? GaragePayer::from($data['payer']) : null, $data['share'] ?? null,
+            $carry, $data['note'] ?? null);
+        if ($same) {
+            return back()->with('toast', 'Условия гаража изменены');
+        }
 
         return back()->with('toast', $to ? 'Передана: '.$to->shortName() : 'Взяли под себя');
     }
