@@ -12,6 +12,9 @@ use Illuminate\Support\Facades\DB;
  * У счетов парковки ещё и номер документа «как раньше» (`code`, архив «СТОЯНКА», владелец 05.11.2026): день
  * выставления «ГГГГДДММ» и порядковый за день у продавца — «20261108-01», второй за день «20261108-02». Этим номером
  * подписаны и счёт, и его акт; сквозной `number` остаётся внутренним (выписка, файлы старых счетов).
+ *
+ * У остальных счетов ПРАЙМ и Р.О.С. (сделки, подбор, разовые ссылки) — номер по дате, как у договоров (`dated`, 04.12.2026):
+ * «ГГГГММДД-NN», очередь дня одна на обоих продавцов.
  */
 final class Numbering
 {
@@ -37,9 +40,32 @@ final class Numbering
             return false;
         }
         $year = (int) now()->format('Y');
-        $invoice->forceFill(['year' => $year, 'number' => self::next($invoice->seller, $year), 'issued_at' => now()->toDateString()])->save();
+        $invoice->forceFill(['year' => $year, 'number' => self::next($invoice->seller, $year), 'code' => self::dated($invoice->seller, (bool) $invoice->park),
+            'issued_at' => now()->toDateString()])->save();
 
         return true;
+    }
+
+    /**
+     * Номер счёта ПРАЙМ и Р.О.С. вне парковки — «ГГГГММДД-NN» (04.12.2026, владелец: «с праймом единая система — если 3 счёта по
+     * прайму выставили в этот же день, то по росу не первый, а четвёртый»): день — по Москве, число дня — одним атомарным запросом
+     * к `invoice_days` (как `Offers\ContractNumber`), очередь одна на обоих. Код уже занят документом парковки (у них «ГГГГДДММ» в
+     * том же столбце) — следующее число. Сквозной `number` остаётся внутренним (уникальный индекс, выписка по старым номерам).
+     * Парковка и другие продавцы — null.
+     */
+    public static function dated(Seller $seller, bool $park): ?string
+    {
+        if ($park || ! in_array($seller, [Seller::Prime, Seller::Ros], true)) {
+            return null;
+        }
+        $day = now('Europe/Moscow');
+        do {
+            $n = (int) DB::selectOne('insert into invoice_days (day, last) values (?, 1) on conflict (day) do update set last = invoice_days.last + 1 returning last',
+                [$day->toDateString()])->last;
+            $code = $day->format('Ymd').'-'.str_pad((string) $n, 2, '0', STR_PAD_LEFT);
+        } while (DB::table('billing_invoices')->whereIn('seller', [Seller::Prime->value, Seller::Ros->value])->where('code', $code)->exists());
+
+        return $code;
     }
 
     /** Счёт сделки менеджера ждёт номера до отправки ему; аукцион (без менеджера), парковка и прочие — номер сразу. */

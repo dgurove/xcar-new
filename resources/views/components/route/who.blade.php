@@ -76,6 +76,16 @@
     $vendorRow = $offer->vendor ? ['vendor' => $offer->vendor, 'name' => $offer->vendor->name, 'sub' => null] : null;
     $managerRow = fn (?string $under = null) => $user ? ['user' => $user, 'name' => $user->name, 'sub' => $under] : null;
     $debtWord = $debt ? 'должен '.$debt->amount().($debt->word() ? ', '.$debt->word() : '') : null;
+    // «Ждём оплату» — строкой тот, кто платит по счёту, а не менеджер (04.12.2026, владелец: «это не Роман должен, а покупатель его»):
+    // плательщик — менеджер — его строка с аватаром; покупатель — его имя; платят двое (подбор менеджер, ТС покупатель) — две строки.
+    $payerRows = $debt && ! $toSupplier ? \App\Billing\DealDebt::byPayer($deal)->map(function ($p) use ($user) {
+        [$party, $d] = $p;
+        $under = e($d->amount().($d->word() ? ', '.$d->word() : ''));
+
+        return $user && $party && $party->id === $user->party_id
+            ? ['user' => $user, 'name' => $user->name, 'sub' => $under]
+            : ['icon' => 'user', 'name' => $party?->title() ?? 'Покупатель', 'sub' => $under];
+    })->all() : [];
     [$mk, $title, $sub, $danger, $open, $row] = match (true) {
         $letter === 'unsent' => ['need', 'Письмо поставщику не отправлено', null, $overdue, null, $vendorRow],
         $letter === 'failed' => ['need', 'Письмо поставщику не ушло', null, true, null, $vendorRow],
@@ -85,7 +95,7 @@
         $invoice => ['need', 'Счёт не выставлен', $overdue ? $late() : null, $overdue, null, null],
         $position->carried() => ['wait', 'Ждём вывоз', null, false, null, ['user' => $driver, 'icon' => 'cat-truck', 'name' => $driver?->name ?? 'Водитель не назначен', 'sub' => e($tripState)]],
         (bool) $toSupplier => ['wait', 'Ждём оплату', $sinceHtml($since), $overdue, null, $managerRow('платит '.e(($offer->vendor?->name ?? 'поставщику').' '.\App\Support\Money::rub((int) $deal->supplierPayment())))],
-        (bool) $debt => ['wait', 'Ждём оплату', $sinceHtml($since), $debt->late(), null, $managerRow(e($debtWord))],
+        (bool) $debt => ['wait', 'Ждём оплату', $sinceHtml($since), $debt->late(), null, $payerRows[0] ?? $managerRow(e($debtWord))],
         (bool) $asked => ['wait', 'Ждём ответ менеджера', $sinceHtml($asked->created_at), $overdue, null, $managerRow()],
         $merged && $contactDue => ['us', 'Наш ход', $sinceHtml($since), $overdue, null, null],
         // Что именно у него просили (01.12.2026): просьба шага — под именем.
@@ -140,6 +150,14 @@
                             <x-slot:sub>{!! $row['sub'] !!}</x-slot:sub>
                         @endif
                     </x-route.task-row>
+                @endif
+                @if ($row && $title === 'Ждём оплату')
+                    @foreach (array_slice($payerRows, 1) as $more)
+                        <x-route.task-row :icon="$more['icon'] ?? 'user'" :avatar="$more['user'] ?? null" static>
+                            {{ $more['name'] }}
+                            <x-slot:sub>{!! $more['sub'] !!}</x-slot:sub>
+                        </x-route.task-row>
+                    @endforeach
                 @endif
                 @if ($contactSeen)<x-deal.contact-shown :deal="$deal" as="task"/>@endif
                 @if ($hasRows){{ $rows }}@endif

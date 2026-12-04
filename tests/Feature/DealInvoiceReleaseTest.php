@@ -105,17 +105,21 @@ class DealInvoiceReleaseTest extends TestCase
         // «Отправить менеджеру» — видит, уведомление, ход его.
         app(ShowToManager::class)->invoice($deal->fresh(), $invoice, $admin);
         $this->assertSame(1, $invoice->fresh()->number);
+        // Номер счёта ПРАЙМ и Р.О.С. — по дате, очередь дня общая (04.12.2026, `Numbering::dated`).
+        $code = now('Europe/Moscow')->format('Ymd').'-01';
+        $this->assertSame($code, $invoice->fresh()->code);
+        $this->assertSame('№ '.$code, $invoice->fresh()->label());
         // Отправлен — номер и настоящий QR сразу, у PDF новый адрес: открытый раньше файл телефон не подсунет.
         $this->assertStringNotContainsString('QR сформируется', $sheet());
         $this->assertStringContainsString('<td class="qr"><img src="data:image/png', $sheet());
         $this->assertNotSame($stamp, $invoice->fresh()->pdfStamp());
         $this->assertTrue($invoice->fresh()->isVisibleToManager($manager));
-        $this->assertStringContainsString('№ 1 у менеджера', $row());
+        $this->assertStringContainsString('№ '.$code.' у менеджера', $row());
         $this->assertStringNotContainsString('Менеджер не видит', $row());
         // Счёт — сообщением в чат с PDF (25.11.2026), уведомление «Счёт» его не дублирует.
         Notification::assertNotSentTo($manager, MoneyNotice::class);
         $said = \App\Chats\Message::whereHas('chat', fn ($q) => $q->where('offer_id', $deal->offer_id))->latest('id')->first();
-        $this->assertStringContainsString('№ 1', (string) $said?->text);
+        $this->assertStringContainsString('№ '.$code, (string) $said?->text);
         $this->assertSame(1, $said->files()->count());
         $this->assertStringEndsWith('.pdf', $said->files()->first()->name);
         $this->assertNull($position->fresh()->waits_for);
@@ -130,4 +134,16 @@ class DealInvoiceReleaseTest extends TestCase
             Notification::assertSentTo($manager, ContractReadyNotice::class);
         }
     }
+
+    /** Счета ПРАЙМ и Р.О.С. одной очередью дня: третий за день у Р.О.С. — «-03»; парковка и ИП — без кода; занятый парковкой код пропускается. */
+    public function test_prime_and_ros_share_daily_invoice_numbers(): void
+    {
+        $day = now('Europe/Moscow')->format('Ymd');
+        $this->assertSame($day.'-01', \App\Billing\Numbering::dated(\App\Billing\Seller::Prime, false));
+        $this->assertSame($day.'-02', \App\Billing\Numbering::dated(\App\Billing\Seller::Prime, false));
+        $this->assertSame($day.'-03', \App\Billing\Numbering::dated(\App\Billing\Seller::Ros, false));
+        $this->assertNull(\App\Billing\Numbering::dated(\App\Billing\Seller::Prime, true));
+        $this->assertNull(\App\Billing\Numbering::dated(\App\Billing\Seller::Park, false));
+    }
+
 }

@@ -11,7 +11,11 @@
         $at = $invoice->shown_at ?? $invoice->paid_at;
         $linked = \App\Billing\PayOffer::linked($invoice);
         $name = mb_lcfirst(\App\Billing\PayOffer::name($invoice));
-        $missing = $linked ? 'Менеджер не получил ссылку на оплату '.\App\Billing\PayOffer::what($invoice) : 'Менеджер не видит '.$name;
+        $missing = match (true) {
+            $linked => 'Менеджер не получил ссылку на оплату '.\App\Billing\PayOffer::what($invoice),
+            ! $invoice->isDocument() => 'Менеджер не видит оплату '.\App\Billing\PayOffer::what($invoice),
+            default => 'Менеджер не видит '.$name,
+        };
         $media = $invoice->hasPdf();
         $href = $media ? '/work/money/invoices/'.$invoice->id.'/pdf'.$invoice->pdfStamp() : \App\Http\Admin\MoneyController::url($invoice);
         $action = '/work/deals/'.$deal->id.'/invoices/'.$invoice->id.'/show';
@@ -43,7 +47,12 @@
         @endif
         @if ($cash)
             <div class="contents" data-controller="sheet">
-                <x-deal.sale-row label="Оплатили наличными?" value="Отметить" tone="accent" data-action="sheet#open"/>
+                {{-- Одной строкой, нажимается слово справа (04.12.2026, владелец: «строка ваще супер сломанная», «Отметить логичнее справа»;
+                     была `x-deal.sale-row`: в шаге её подпись уходит своей строкой мельче, а наведение красило прямоугольник). --}}
+                <div class="flex min-h-9 items-center justify-between gap-3">
+                    <span class="min-w-0 text-ink-muted">Оплатили наличными?</span>
+                    <button type="button" class="shrink-0 text-accent-text" data-action="sheet#open">Отметить</button>
+                </div>
                 <x-ui.sheet :id="'cash-'.$invoice->id" :title="$invoice->isDocument() ? 'Оплата по счёту '.$invoice->label() : 'Оплата подбора'">
                     <x-billing.pay-form :invoice="$invoice" :action="'/work/money/invoices/'.$invoice->id.'/payments'" :source="$invoice->isDocument() ? null : 'cash'" sheet/>
                 </x-ui.sheet>
@@ -51,8 +60,9 @@
         @endif
     </div>
 @elseif ($sent)
+    {{-- Счёт-документ — номером («№ 20261205-04 у менеджера»): за что он, уже сказано заголовком секции (`PayOffer::heading`). --}}
     <x-route.task-row icon="check" static>
-        {{ \Illuminate\Support\Str::ucfirst($name) }} у менеджера
+        {{ $invoice && $invoice->isDocument() ? $invoice->label() : \Illuminate\Support\Str::ucfirst($name) }} у менеджера
         @if ($at)<x-slot:sub>{!! \App\Support\Ago::html($at, true, words: false) !!}</x-slot:sub>@endif
     </x-route.task-row>
 @elseif (! $invoice)

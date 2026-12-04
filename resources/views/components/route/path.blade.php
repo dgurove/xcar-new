@@ -376,7 +376,7 @@
                          документ об оплате не пройдёт и за менеджера); на шагах подписания до записи — пока не указан. --}}
                     @if ($deal && $position->track === \App\Workflow\Track::Sale && auth()->user()?->canEditDeals() && ! $deal->contractSigned()
                         && (($stage->isPayStep() && \App\Offers\Signing::routeBooks($stage)) || $deal->needsSigningCity($stage)))
-                        <x-deal.signing-city :deal="$deal" :action="'/work/deals/'.$deal->id.'/signing-city'" search="/reference/settlements" class="mt-3"/>
+                        <x-deal.signing-city :deal="$deal" :action="'/work/deals/'.$deal->id.'/signing-city'" search="/reference/settlements" class="signing-city--step mt-3"/>
                     @endif
                     {{-- Шаг подписанного договора (27.11.2026, владелец: «там должен сам договор отображаться и кнопки: скорректировать,
                          отправить, покупатель, если не заполнен»): блок «Договор» из «Денег» — тем же куском. --}}
@@ -548,7 +548,7 @@
                                 </div>
                             @endif
                             @foreach ($ourBills as $i)
-                                <x-route.step-check :mark="$i->isShownToManager() ? 'ok' : 'need'" :label="'Счёт '.$i->label()"><x-deal.send-task :deal="$deal" :invoice="$i"/></x-route.step-check>
+                                <x-route.step-check :mark="$i->isShownToManager() ? 'ok' : 'need'" :label="\App\Billing\PayOffer::heading($i)"><x-deal.send-task :deal="$deal" :invoice="$i"/></x-route.step-check>
                             @endforeach
                             @if ($ourContract)
                                 <x-route.step-check :mark="$ourContract->shownToManager() ? 'ok' : 'need'" label="Договор купли-продажи"><x-deal.send-task :deal="$deal"/></x-route.step-check>

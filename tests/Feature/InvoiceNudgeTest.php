@@ -84,7 +84,7 @@ class InvoiceNudgeTest extends TestCase
         $this->actingAs($this->admin)->post($this->crm.'/work/deals/'.$deal->id.'/invoices/'.$invoice->id.'/nudge', ['when' => 'now'])->assertRedirect();
         Notification::assertSentTo($this->manager, InvoiceNudgeNotice::class);
         $text = NudgeInvoice::text($invoice->fresh());
-        $this->assertStringContainsString('№ '.$invoice->fresh()->number, $text);
+        $this->assertStringContainsString($invoice->fresh()->label(), $text);
         $this->assertStringContainsString('прошло 3 дня', $text);
         $this->assertStringContainsString('документ об оплате', $text);
         $this->assertTrue(Message::where('text', 'like', 'Отправили счёт%')->exists());

@@ -78,26 +78,44 @@ final class DealDebt
         $invoices = $deal->relationLoaded('invoices') ? $deal->invoices : $deal->invoices()->with('claims', 'party')->get();
         $open = DealMoney::payable($invoices)->filter(fn (Invoice $i) => $i->remaining() > 0)->values();
         if ($open->isNotEmpty()) {
-            $first = $open->first()->setRelation('deal', $deal);
-            $owed = round($open->sum(fn (Invoice $i) => $i->remaining()), 2);
-            $claimed = $open->contains(fn (Invoice $i) => $i->claimed() > 0);
-            $paid = round($open->sum(fn (Invoice $i) => $i->paidMoney()), 2);
-            $byBuyer = $deal->isPrime() && $deal->buyer && $first->party_id !== $deal->buyer->party_id;
-            $status = match (true) {
-                $claimed => 'сообщил об оплате — проверить',
-                $paid > 0 => 'оплачено '.Money::nums($paid).' из '.Money::nums($owed + $paid),
-                $byBuyer && $first->party => 'платит покупатель '.$first->party->name,
-                default => 'счёт от '.Ago::day($first->issued_at),
-            };
-
-            return new self($owed, round($open->filter->isOverdue()->sum(fn (Invoice $i) => $i->remaining()), 2), $first->due_at,
-                $claimed, $first->due_at ? null : $first->laterLabel(), $status, $claimed, self::whatOf($open, $deal));
+            return self::fromOpen($open, $deal);
         }
         if ($invoices->contains(fn (Invoice $i) => ! $i->isOwed())) {
             return new self(0, 0, null, false, null, 'оплачено');
         }
 
         return self::expected($deal);
+    }
+
+    /**
+     * Кто сколько должен — по плательщику счетов (04.12.2026, владелец про «Ждём оплату» в ходе сделки: «это не Роман должен, а
+     * покупатель его»): [плательщик, долг] по открытым счетам, первым — тот, чей срок раньше.
+     *
+     * @return \Illuminate\Support\Collection<int, array{0: ?Party, 1: self}>
+     */
+    public static function byPayer(Deal $deal): \Illuminate\Support\Collection
+    {
+        $open = DealMoney::payable($deal->invoices()->with('claims', 'party')->get())->filter(fn (Invoice $i) => $i->remaining() > 0)->values();
+
+        return $open->groupBy('party_id')->map(fn ($group) => [$group->first()->party, self::fromOpen($group->values(), $deal)])->values();
+    }
+
+    private static function fromOpen($open, Deal $deal): self
+    {
+        $first = $open->first()->setRelation('deal', $deal);
+        $owed = round($open->sum(fn (Invoice $i) => $i->remaining()), 2);
+        $claimed = $open->contains(fn (Invoice $i) => $i->claimed() > 0);
+        $paid = round($open->sum(fn (Invoice $i) => $i->paidMoney()), 2);
+        $byBuyer = $deal->isPrime() && $deal->buyer && $first->party_id !== $deal->buyer->party_id;
+        $status = match (true) {
+            $claimed => 'сообщил об оплате — проверить',
+            $paid > 0 => 'оплачено '.Money::nums($paid).' из '.Money::nums($owed + $paid),
+            $byBuyer && $first->party => 'платит покупатель '.$first->party->name,
+            default => 'счёт от '.Ago::day($first->issued_at),
+        };
+
+        return new self($owed, round($open->filter->isOverdue()->sum(fn (Invoice $i) => $i->remaining()), 2), $first->due_at,
+            $claimed, $first->due_at ? null : $first->laterLabel(), $status, $claimed, self::whatOf($open, $deal));
     }
 
     /** Счёта нет, а платёж ждём: шаг оплаты, ход менеджера («Укажите покупателя») или наш («Выставить счёт»). */
