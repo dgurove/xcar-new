@@ -596,7 +596,11 @@ class Invoice extends Model implements HasMedia
             ->whereHas('attachments', fn ($q) => $q->where('is_inline', false)->where(fn ($f) => $f->where('mime', 'application/pdf')->orWhere('filename', 'ilike', '%.pdf')))
             ->latest('date_at')->first();
 
-        return $reply ? $reply->attachments()->where('is_inline', false)->where(fn ($f) => $f->where('mime', 'application/pdf')->orWhere('filename', 'ilike', '%.pdf'))->orderBy('position')->get() : collect();
+        $files = $reply ? $reply->attachments()->where('is_inline', false)->where(fn ($f) => $f->where('mime', 'application/pdf')->orWhere('filename', 'ilike', '%.pdf'))->orderBy('position')->get() : collect();
+        // Одним письмом бухгалтеру ушло несколько документов (пять месяцев) — каждому его УПД: с его номером в имени файла.
+        $own = $files->filter(fn ($a) => str_contains((string) $a->filename, $this->docNo()));
+
+        return $own->isNotEmpty() ? $own->values() : $files;
     }
 
     /**
