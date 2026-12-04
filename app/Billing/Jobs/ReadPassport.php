@@ -44,6 +44,12 @@ final class ReadPassport implements ShouldQueue
         if (! $media) {
             return;
         }
+        // ИП: скан только лежит (`Party::readsPassport`) — и у задания, поставленного до того, как вид сменили.
+        if ($media->model instanceof Party && ! $media->model->readsPassport()) {
+            $media->setCustomProperty('read', 'kept')->forgetCustomProperty('over')->save();
+
+            return;
+        }
         $read = false;
         DocumentText::read([new PassportScan($media)], function ($file, ?string $text, ?int $turn = null) use ($media, &$read) {
             $read = true;
@@ -75,6 +81,11 @@ final class ReadPassport implements ShouldQueue
         Media::where('collection_name', 'passport')->where('custom_properties->read', 'reading')->where('updated_at', '<', now()->subMinutes(10))
             ->orderBy('id')->limit(20)->get()->each(function (Media $m) use (&$n) {
                 $n++;
+                if ($m->model instanceof Party && ! $m->model->readsPassport()) {
+                    $m->setCustomProperty('read', 'kept')->save();
+
+                    return;
+                }
                 $tries = (int) $m->getCustomProperty('read_tries', 0);
                 if ($tries >= 2) {
                     $m->setCustomProperty('read', 'failed')->save();

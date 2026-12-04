@@ -91,8 +91,15 @@ final class ReadCard implements ShouldQueue
             $fields[$key] = $value;
             $checked[$key] = true;
         };
+        $bank = isset($fields['bik']) ? Banks::find($fields['bik']) : null;
+        $reg = isset($fields['inn']) ? Egrul::find($fields['inn']) : null;
+        // ИНН банка из его строки — не покупателя (04.12.2026, ИП Мирзаев: ЕГРЮЛ по ИНН ТБанка вписал «АО «ТБАНК»» и его директора).
+        if ($reg && $bank && self::isBank($reg['name'], $bank['name'])) {
+            unset($fields['inn'], $checked['inn']);
+            $reg = null;
+        }
         $ip = isset($fields['inn']) && strlen($fields['inn']) === 12;
-        if (isset($fields['inn']) && ($reg = Egrul::find($fields['inn']))) {
+        if ($reg) {
             $ip = $reg['ip'];
             $take('name', $reg['name']);
             $take('ogrn', $reg['ogrn']);
@@ -104,7 +111,7 @@ final class ReadCard implements ShouldQueue
             isset($fields['name']) && $fields['name'] = trim(preg_replace('/^(ИП|индивидуальный\s+предприниматель)\s+/ui', '', $fields['name']));
             unset($fields['kpp'], $fields['director'], $differs['kpp'], $differs['director'], $checked['kpp'], $checked['director']);
         }
-        if (isset($fields['bik']) && ($bank = Banks::find($fields['bik']))) {
+        if ($bank) {
             $checked['bik'] = true;
             $take('bank_name', $bank['name']);
             unset($differs['bank_name']);
@@ -117,6 +124,18 @@ final class ReadCard implements ShouldQueue
         }
 
         return ['fields' => $fields, 'checked' => array_keys($checked), 'differs' => $differs, 'ip' => $ip];
+    }
+
+    /**
+     * Реестр по ИНН нашёл банк из справочника БИК: «АО «ТБАНК»» в «АО «ТБанк»», «АО «АЛЬФА-БАНК»» в «ФИЛИАЛ «…» АО «АЛЬФА-БАНК»».
+     * Только когда в названии реестра есть «банк» — организацию, чьё имя похоже на банк («Точка»), не трогаем.
+     */
+    private static function isBank(string $registry, string $bank): bool
+    {
+        $n = fn (string $s) => preg_replace('/[^\p{L}\p{N}]+/u', '', str_replace(['ё', 'банка'], ['е', 'банк'], mb_strtolower(preg_replace('/\b(ПАО|НАО|АО|ООО|ЗАО|ОАО)\b/u', '', $s))));
+        $reg = $n($registry);
+
+        return str_contains($reg, 'банк') && mb_strlen($reg) >= 4 && str_contains($n($bank), $reg);
     }
 
     /** Одно и то же значение разным видом (кавычки, регистр, пробелы, «ё»). */

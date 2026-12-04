@@ -7,7 +7,8 @@ import { openLightbox } from '../lightbox';
 // `live` раз в 2 с, пока читается, и ставит прочитанное в поля формы с подсветкой: ФИО и сверенное — поверх, прочее — в
 // пустые. Нажатие на скан — наш просмотр на весь экран по обеим страницам.
 export default class extends Controller {
-    static values = { url: String, form: String, prefix: String };
+    // reads: false — ИП, скан только лежит (`Party::readsPassport`): «Распознать заново» нет.
+    static values = { url: String, form: String, prefix: String, reads: { type: Boolean, default: true } };
 
     static targets = ['tile', 'reread'];
 
@@ -62,7 +63,7 @@ export default class extends Controller {
     }
 
     toggleReread(busy) {
-        if (this.hasRereadTarget) this.rereadTarget.hidden = busy || !this.tileTargets.some((t) => t.classList.contains('passport-tile--on'));
+        if (this.hasRereadTarget) this.rereadTarget.hidden = !this.readsValue || busy || !this.tileTargets.some((t) => t.classList.contains('passport-tile--on'));
     }
 
     disconnect() {

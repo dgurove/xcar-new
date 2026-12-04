@@ -34,6 +34,23 @@ final class CardText
             }
             // Подпись строкой выше без своих цифр («ОКПО» / «43578063»): число без своей подписи относится к ней.
             $above = $i > 0 && ! preg_match('/\d{6,}/', $lines[$i - 1]) ? self::norm($lines[$i - 1]) : '';
+            // Таблица: подписи строкой, числа строкой ниже по столбцам (04.12.2026, ИП Мирзаев: «ИНН ОГРНИП ОКПО ОКАТО ОКТМО» —
+            // из-за «ОКПО» в строке подписей выбрасывались и ИНН с ОГРНИП, а ИНН банка из «Расчетный счет ИНН КПП» вставал своим).
+            if ($table = self::table($line, $above)) {
+                $bankCols = false;
+                foreach ($table as [$label, $value]) {
+                    // ИНН и КПП правее банка, счёта или БИК («Расчетный счет | ИНН | КПП») — банка; левее («ИНН | КПП | Р/с | БИК») — свои.
+                    $bankCols = $bankCols || preg_match('/банк|бик|сч[её]т|корр|р\/?\s*с\b/u', $label);
+                    if (preg_match(self::FOREIGN, $label) || ($bankCols && preg_match('/инн|кпп/u', $label))) {
+                        continue;
+                    }
+                    foreach (self::numbers($value) as $n) {
+                        self::classify($n, $label, $branch, $nums);
+                    }
+                }
+
+                continue;
+            }
             foreach (self::cells($line) as $cell) {
                 $plain = self::norm($cell['label']);
                 if (preg_match(self::FOREIGN, trim($plain) !== '' ? $plain : $above)) {
@@ -128,6 +145,24 @@ final class CardText
         return $out;
     }
 
+    /**
+     * Строка из одних чисел под строкой подписей: пары «подпись столбца — число». Подписей столько же — по порядку, меньше —
+     * с правого края (у левого столбца подпись OCR теряет чаще). Не таблица — null.
+     *
+     * @return list<array{0: string, 1: string}>|null
+     */
+    private static function table(string $line, string $above): ?array
+    {
+        $values = preg_split('/\s{3,}|\t+/u', trim($line)) ?: [];
+        $heads = $above === '' ? [] : (preg_split('/\s{3,}|\t+/u', trim($above)) ?: []);
+        if (count($heads) < 2 || count($values) < 2 || count($heads) > count($values) || preg_grep('/\p{L}/u', $values)) {
+            return null;
+        }
+        $shift = count($values) - count($heads);
+
+        return array_map(fn ($v, $k) => [trim($heads[$k - $shift] ?? ''), $v], $values, array_keys($values));
+    }
+
     /** Числа ячейки: цифры подряд, а 20 цифр — и группами через пробел («4070 2810 …»). @return list<string> */
     private static function numbers(string $value): array
     {
@@ -186,7 +221,7 @@ final class CardText
         $fio = '([А-ЯЁа-яё-]+\s+[А-ЯЁа-яё-]+\s+[А-ЯЁа-яё-]+)';
         $found = null;
         foreach ($lines as $i => $line) {
-            $line = self::cyr($line);
+            $line = self::unglue(self::cyr($line));
             // Банковские реквизиты пошли — названия дальше нет (01.12.2026, ИП Рогозинников: «В ФИЛИАЛ … АО "АЛЬФА-БАНК"» встал
             // названием, а ЕГРЮЛ показал его «в документе» под ФИО).
             if (preg_match('/обособлен/ui', $line) || preg_match('/^(банковские\s+реквизиты|р\/?\s*с(ч(ет)?)?\b|расч[её]тный\s+сч|бик\b)/ui', self::norm($line))) {
@@ -194,7 +229,7 @@ final class CardText
             }
             // «Индивидуальный предприниматель» своей строкой, ФИО — следующей.
             if ($found === null && preg_match('/^(индивидуальный\s+предприниматель|ип)\s*:?$/ui', trim($line))
-                && preg_match('/^'.$fio.'$/u', trim(self::cyr($lines[$i + 1] ?? '')), $m)) {
+                && preg_match('/^'.$fio.'$/u', self::split(trim(self::cyr($lines[$i + 1] ?? ''))), $m)) {
                 $found = 'ИП '.mb_convert_case(mb_strtolower($m[1]), MB_CASE_TITLE);
             }
             $parts = preg_split('/\s{3,}/u', $line) ?: [$line];
@@ -203,7 +238,7 @@ final class CardText
                 if (preg_match('/^сокращ[^:]*:?\s*(.*)$/u', self::norm($part), $m)) {
                     $value = trim($m[1]) !== '' ? mb_substr($part, mb_strlen($part) - mb_strlen($m[1])) : ($parts[$k + 1] ?? '');
                     if (preg_match('/\p{L}{2}/u', $value)) {
-                        return self::quotes($value);
+                        return self::quotes(self::unglue($value));
                     }
                 }
                 // Банк и его филиал — не название организации.
@@ -213,13 +248,25 @@ final class CardText
                 if ($found === null && preg_match('/(?<![\p{L}])'.$form.'\s*[«"“][^»"”]*\p{L}.*$/u', $part, $m)) {
                     $found = self::quotes($m[0]);
                 }
-                if ($found === null && preg_match('/^(?:индивидуальный\s+предприниматель|ип)\s+([А-ЯЁа-яё-]+\s+[А-ЯЁа-яё-]+\s+[А-ЯЁа-яё-]+)/ui', $part, $m)) {
+                if ($found === null && preg_match('/^(?:индивидуальный\s+предприниматель|ип)\s+([А-ЯЁа-яё-]+\s+[А-ЯЁа-яё-]+\s+[А-ЯЁа-яё-]+)/ui', self::unglue($part), $m)) {
                     $found = 'ИП '.mb_convert_case(mb_strtolower($m[1]), MB_CASE_TITLE);
                 }
             }
         }
 
         return $found;
+    }
+
+    /** ФИО ИП со слипшимися словами OCR («ИП МирзаевМурад …» → «ИП Мирзаев Мурад …»); названия организаций («ТрансАвто») не трогаем. */
+    private static function unglue(string $value): string
+    {
+        return preg_match('/^\s*(ип|индивидуальный\s+предприниматель)\s/ui', $value) ? self::split($value) : $value;
+    }
+
+    /** Слова, слипшиеся у OCR: «МурадИбрагимгаджиевич» → «Мурад Ибрагимгаджиевич». */
+    private static function split(string $value): string
+    {
+        return preg_replace('/(\p{Ll})(\p{Lu})/u', '$1 $2', $value);
     }
 
     /** Кавычки — «ёлочками», недостающие закрывающие — в конец: «ООО«ТО«ПЕРСПЕКТИВА»» → «ООО «ТО «ПЕРСПЕКТИВА»»». */
@@ -286,14 +333,15 @@ final class CardText
             $address = $m[1].', '.trim(preg_split('/\s{3,}/u', $m[2])[0]);
             for ($j = $i + 1; $j < count($lines) && $j <= $i + 3; $j++) {
                 $next = trim(preg_split('/\s{3,}/u', $lines[$j])[0]);
-                $cont = str_ends_with(rtrim($address), ',') || preg_match('/^(д\.|дом|корп|к\.\s*\d|стр|пом|кв|оф|комн|лит|эт)/ui', $next);
+                $cont = str_ends_with(rtrim($address), ',') || preg_match('/^(д\.|дом|№|корп|к\.\s*\d|стр|пом|кв|оф|комн|лит|эт)/ui', $next);
                 if (! $cont || preg_match('/\d{9,}|инн|огрн|кпп|бик|счет|банк/ui', self::norm($next))) {
                     break;
                 }
                 $address .= ' '.$next;
             }
 
-            return trim(self::cyr(preg_replace('/\s+/u', ' ', $address)), ' ,.;');
+            // «№°6» — OCR дописал знак градуса к «№» (ИП Мирзаев, дом строкой ниже).
+            return trim(self::cyr(preg_replace(['/№\s*°?\s*/u', '/\s+/u'], ['№ ', ' '], $address)), ' ,.;');
         }
 
         return null;

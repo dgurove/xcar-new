@@ -85,10 +85,11 @@ final class StorePassportScan
     private function store(Party $party, string $page, callable $add, ?User $by): void
     {
         $old = $party->passportScan($page);
-        $media = $add(['page' => $page, 'read' => 'reading', 'by' => $by?->id]);
+        $reads = $party->readsPassport();
+        $media = $add(['page' => $page, 'read' => $reads ? 'reading' : 'kept', 'by' => $by?->id]);
         $old?->delete();
         $party->unsetRelation('media');
-        ReadPassport::dispatch($media->id);
+        $reads && ReadPassport::dispatch($media->id);
     }
 
     /** Первые страницы PDF картинками JPEG (200 dpi — строка паспорта мелкая). @return list<string> */

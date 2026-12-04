@@ -45,7 +45,7 @@ class PassportScanController
         $me = $request->user();
         abort_unless(self::staff($me, $party) || $party->managedBy($me), 404);
         $pages = $party->getMedia('passport');
-        abort_if($pages->isEmpty(), 404);
+        abort_if($pages->isEmpty() || ! $party->readsPassport(), 404);
         foreach ($pages as $media) {
             $media->setCustomProperty('turned', true)->setCustomProperty('read', 'reading')->setCustomProperty('over', true)->save();
             ReadPassport::dispatch($media->id);
@@ -69,7 +69,14 @@ class PassportScanController
         // Новый отпечаток — новый текст: по прежнему кэш отдал бы прочитанное до поворота.
         $path = $media->refresh()->getPath();
         is_file($path) && $media->setCustomProperty('sha', hash_file('sha256', $path));
-        $media->setCustomProperty('turned', true)->setCustomProperty('read', 'reading')->setCustomProperty('over', true)->save();
+        $media->setCustomProperty('turned', true);
+        // ИП: только повернуть (скан у него не читается, `Party::readsPassport`).
+        if (! $party->readsPassport()) {
+            $media->setCustomProperty('read', 'kept')->save();
+
+            return response()->json($this->state($party->fresh()));
+        }
+        $media->setCustomProperty('read', 'reading')->setCustomProperty('over', true)->save();
         ReadPassport::dispatch($media->id);
 
         return response()->json($this->state($party->fresh()));
@@ -112,15 +119,17 @@ class PassportScanController
     private function state(Party $party): array
     {
         $party->load('media');
+        // ИП: скан только лежит — и прочитанное до 04.12.2026 в форму не ставится (`Party::readsPassport`).
+        $reads = $party->readsPassport();
         $pages = [];
         foreach (array_keys(Party::PASSPORT_PAGES) as $page) {
             $m = $party->passportScan($page);
             $pages[$page] = $m ? [
-                'state' => $m->getCustomProperty('read', 'done'),
+                'state' => $reads ? $m->getCustomProperty('read', 'done') : 'kept',
                 'url' => '/files/'.$m->id.'?v='.$m->updated_at?->timestamp,
                 'thumb' => '/files/'.$m->id.'?thumb=1&v='.$m->updated_at?->timestamp,
-                'fields' => $m->getCustomProperty('fields', []),
-                'checked' => $m->getCustomProperty('checked', []),
+                'fields' => $reads ? $m->getCustomProperty('fields', []) : [],
+                'checked' => $reads ? $m->getCustomProperty('checked', []) : [],
             ] : null;
         }
 

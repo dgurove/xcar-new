@@ -6,15 +6,17 @@
 @props(['party', 'form', 'prefix' => 'buyer'])
 @php
     $pages = [];
+    // ИП: скан только лежит (`Party::readsPassport`) — без искры, «не прочитано» и подстановки в форму.
+    $reads = $party?->readsPassport() ?? true;
     foreach (\App\Billing\Party::PASSPORT_PAGES as $page => $label) {
         $m = $party?->passportScan($page);
         $v = $m?->updated_at?->timestamp;
-        $pages[$page] = ['label' => $label, 'media' => $m, 'state' => $m?->getCustomProperty('read', 'done'),
+        $pages[$page] = ['label' => $label, 'media' => $m, 'state' => $m ? ($reads ? $m->getCustomProperty('read', 'done') : 'kept') : null,
             'url' => $m ? '/files/'.$m->id.'?v='.$v : null, 'thumb' => $m ? '/files/'.$m->id.'?thumb=1&v='.$v : null];
     }
 @endphp
 @if ($party)
-<div class="passport-scan" data-controller="passport-scan" data-passport-scan-url-value="/parties/{{ $party->id }}/passport" data-passport-scan-form-value="{{ $form }}" data-passport-scan-prefix-value="{{ $prefix }}">
+<div class="passport-scan" data-controller="passport-scan" data-passport-scan-url-value="/parties/{{ $party->id }}/passport" data-passport-scan-form-value="{{ $form }}" data-passport-scan-prefix-value="{{ $prefix }}" @unless ($reads) data-passport-scan-reads-value="false" @endunless>
     @foreach ($pages as $page => $p)
         <div @class(['passport-tile', 'passport-tile--on' => $p['media'], 'spark-busy' => $p['state'] === 'reading']) data-passport-scan-target="tile" data-page="{{ $page }}" data-state="{{ $p['state'] ?? 'none' }}" @if ($p['media']) data-thumb="{{ $p['thumb'] }}" data-url="{{ $p['url'] }}" @endif>
             {{-- Со сканом — просмотр; пустая — выбор файла. PDF из двух страниц или две фотографии сразу — на обе плитки (19.10.2026). --}}
@@ -40,6 +42,6 @@
     {{-- «Распознать заново» (13.11.2026): прочитать оба скана снова, прочитанное — поверх полей; без скачивания и повторной
          загрузки. Есть скан и не читается — видна. --}}
     @php $any = collect($pages)->contains(fn ($p) => $p['media']); $busy = collect($pages)->contains(fn ($p) => $p['state'] === 'reading'); @endphp
-    <button type="button" class="passport-reread" data-passport-scan-target="reread" data-action="passport-scan#reread" @if (! $any || $busy) hidden @endif><x-ui.spark class="size-4"/>Распознать заново</button>
+    <button type="button" class="passport-reread" data-passport-scan-target="reread" data-action="passport-scan#reread" @if (! $any || $busy || ! $reads) hidden @endif><x-ui.spark class="size-4"/>Распознать заново</button>
 </div>
 @endif

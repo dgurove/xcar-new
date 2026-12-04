@@ -84,6 +84,23 @@ class CardTextTest extends TestCase
         $this->assertArrayNotHasKey('account', $f);
     }
 
+    /**
+     * Таблица OCR (04.12.2026, ИП Мирзаев): подписи строкой, числа строкой ниже. «ОКПО» в строке подписей не выбрасывает ИНН и
+     * ОГРНИП, а ИНН и КПП из строки «Расчетный счет | ИНН | КПП» — банка, не ИП.
+     */
+    public function test_ocr_table_headers_and_bank_inn(): void
+    {
+        $f = CardText::parse((string) file_get_contents(__DIR__.'/fixtures/card-ocr-mirzaev.txt'))['fields'];
+        $this->assertSame('052206352770', $f['inn']);
+        $this->assertSame('322057100098262', $f['ogrn']);
+        $this->assertArrayNotHasKey('kpp', $f);
+        $this->assertSame('044525974', $f['bik']);
+        $this->assertSame('40802810300006347460', $f['account']);
+        $this->assertSame('30101810145250000974', $f['corr_account']);
+        $this->assertSame('ИП Мирзаев Мурад Ибрагимгаджиевич', $f['name']);
+        $this->assertSame('368540, Респ Дагестан, Карабудахкентский р-н, село Манаскент, Турали № 6', $f['legal_address']);
+    }
+
     public function test_quotes(): void
     {
         $this->assertSame('ООО «ТО «ПЕРСПЕКТИВА»»', CardText::quotes('ООО "ТО "ПЕРСПЕКТИВА"'));
