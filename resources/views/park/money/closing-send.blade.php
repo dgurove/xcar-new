@@ -10,8 +10,12 @@
     ];
     // Бухгалтеру на УПД (04.12.2026, владелец: после сверки — не страховой, а бухгалтеру; его УПД — страховой): документ
     // закрепляется, страховой не ушёл («у бухгалтера» → «УПД готов» → «Отправить страховой»).
+    // По ЭДО (`vendors.billing_edo`): финал — «Подписали в ЭДО» рядом, письмом только сверка.
+    if ($edo ?? false) {
+        unset($options['Финальный']);
+    }
     if ($accountant ?? false) {
-        $options = ['На сверку' => $options['На сверку'], 'Бухгалтеру' => [['accountant', false, 'Счёт и акт на УПД']], 'Финальный' => $options['Финальный']];
+        $options = ['На сверку' => $options['На сверку'], 'Бухгалтеру' => [['accountant', false, 'Счёт и акт на УПД']]] + array_intersect_key($options, ['Финальный' => 1]);
     }
     $url = fn (string $send, bool $review = false) => $send === 'accountant' ? $mailUrl.'&accountant=1' : $mailUrl.'&'.http_build_query(array_filter(['send' => $send, 'review' => $review ? 1 : null]));
 @endphp

@@ -326,7 +326,12 @@ class MoneyController
             return redirect('/money/closing/'.ClosingDoc::liveKey($month, $group))->with('toast', implode(', ', $e->validator->errors()->all()));
         }
 
-        return redirect('/money/closing/i'.$invoice->id)->with('toast', 'Отмечен отправленным, '.$invoice->label().($fix->skipped ? '. Не вошли: '.implode('; ', $fix->skipped) : ''));
+        // «Подписали в ЭДО» (04.12.2026, `vendors.billing_edo`): канал — у счёта, в истории документа.
+        if ($request->boolean('edo')) {
+            $invoice->update(['sent_via' => 'edo']);
+        }
+
+        return redirect('/money/closing/i'.$invoice->id)->with('toast', ($request->boolean('edo') ? 'Подписан в ЭДО, ' : 'Отмечен отправленным, ').$invoice->label().($fix->skipped ? '. Не вошли: '.implode('; ', $fix->skipped) : ''));
     }
 
     /** @return array{0: Carbon, 1: string, 2: ?Invoice} */

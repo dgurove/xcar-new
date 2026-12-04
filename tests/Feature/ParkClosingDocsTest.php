@@ -521,4 +521,19 @@ class ParkClosingDocsTest extends TestCase
         $this->assertSame('2026-10-25', $stored->fresh()->released_at->toDateString());
         $this->assertSame(VehicleState::Released, $stored->fresh()->state);
     }
+
+    /** Документы по ЭДО (04.12.2026, Альфа Москва — Сергей подписывает сам): финального письма нет, «Подписали в ЭДО» — день и канал. */
+    public function test_edo_vendor_signs_instead_of_final_letter(): void
+    {
+        $this->vendor->update(['billing_edo' => true]);
+        $month = Carbon::parse('2026-10-01');
+        $group = Closing::items($month)->map(fn ($i) => Closing::groupOf($i))->first();
+        $this->actingAs($this->admin)->get(Surface::Park->url('/money/closing/'.ClosingDoc::liveKey($month, $group)))->assertOk()
+            ->assertSee('Подписали в ЭДО')->assertDontSee('Финальный')->assertSee('На сверку');
+        $this->post(Surface::Park->url('/money/draft/fix'), ['month' => '2026-10', 'group' => $group, 'sent_on' => '2026-11-04', 'edo' => 1])->assertRedirect();
+        $invoice = Invoice::firstOrFail();
+        $this->assertSame('edo', $invoice->sent_via);
+        $this->assertSame('2026-11-04', $invoice->sent_at->toDateString());
+        $this->get(Surface::Park->url('/money/closing/i'.$invoice->id))->assertOk()->assertSee('Подписан в ЭДО');
+    }
 }

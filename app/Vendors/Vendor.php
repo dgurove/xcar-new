@@ -43,7 +43,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
     'name', 'kind', 'is_active', 'on_park', 'notes',
     'agreement_number', 'agreement_date', 'agreement_until', 'act_form', 'tow_agreement_number', 'tow_agreement_date',
     'deal_format', 'to_gallery', 'drafts_from_migtorg', 'letters_to_telegram', 'pickup_on_arrival', 'pickup_letters', 'claim_ref_optional', 'payment_days', 'offers_include_vat', 'supplier_vat', 'supplier_vat_heavy', 'answer_hours', 'silence_means_buy', 'binding_days',
-    'storage_payer', 'buyer_pays_late', 'release_without_payment', 'release_by_qr', 'auto_sale', 'floor_by_value', 'buyer_rate_multiplier', 'billing_cadence',
+    'storage_payer', 'billing_edo', 'buyer_pays_late', 'release_without_payment', 'release_by_qr', 'auto_sale', 'floor_by_value', 'buyer_rate_multiplier', 'billing_cadence',
     'senders', 'parser', 'park_senders', 'mail_account_id', 'party_id', 'report_template_id', 'refusal_template_id', 'home_yard_id', 'park_seller',
     'intake_docs', 'intake_note', 'audience_rules', 'intake_report_docs', 'floor_rules', 'signing_office',
 ])]
@@ -104,6 +104,7 @@ class Vendor extends Model implements HasMedia
             'auto_sale' => 'bool',
             'floor_by_value' => 'bool',
             'buyer_pays_late' => 'bool',
+            'billing_edo' => 'bool',
             'buyer_rate_multiplier' => 'float',
             'billing_cadence' => Cadence::class,
             'park_seller' => Seller::class,

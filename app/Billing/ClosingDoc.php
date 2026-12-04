@@ -386,6 +386,7 @@ final class ClosingDoc
             $m = $invoice->sentMessage;
             $to = $m?->addressesOfKind(AddressKind::To)->pluck('email')->filter()->implode(', ');
             $out[] = ['at' => $invoice->sent_at, 'text' => match (true) {
+                $invoice->sent_via === 'edo' => 'Подписан в ЭДО'.($invoice->sender ? ', '.$invoice->sender->shortName() : ''),
                 (bool) $m => 'Отправлен письмом'.($to ? ' на '.$to : ''),
                 (bool) $invoice->sender => 'Отмечен отправленным, '.$invoice->sender->shortName(),
                 default => 'Отправлен',

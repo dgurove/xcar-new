@@ -38,7 +38,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  */
 #[Fillable(['seller', 'park', 'direction', 'year', 'number', 'code', 'revision', 'external_no', 'kind', 'month', 'party_id', 'vehicle_id', 'deal_id', 'offer_id', 'issued_at', 'due_at', 'vat', 'vat_rate', 'vat_on_top', 'total', 'paid', 'state', 'paid_at',
     'overdue_at', 'reminded_at', 'sent_at', 'sent_by', 'sent_message_id', 'voided_at', 'void_reason', 'notes', 'created_by', 'car_title', 'credit_deal_id', 'shown_at', 'shown_by', 'nudged_at', 'nudge_at',
-    'act_no', 'act_at', 'basis', 'line_title', 'requested_at', 'requested_by', 'manager_id', 'accountant_sent_at', 'accountant_message_id'])]
+    'act_no', 'act_at', 'basis', 'line_title', 'requested_at', 'requested_by', 'manager_id', 'accountant_sent_at', 'accountant_message_id', 'sent_via'])]
 class Invoice extends Model implements HasMedia
 {
     use FastAttributes;

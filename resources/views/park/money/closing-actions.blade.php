@@ -13,12 +13,16 @@
     $mailUrl = $d->live() ? '/mail/new?'.http_build_query(['closing' => $closingKey]) : '/mail/new?invoice='.$i->id;
     $reviseMail = $d->drift && $i->paid == 0 && $d->group ? '/mail/new?'.http_build_query(['closing' => $closingKey, 'replaces' => $i->id]) : null;
     $issued = $i && $i->state === InvoiceState::Issued;
+    // Документы по ЭДО (04.12.2026, `vendors.billing_edo`, Альфа Москва — Сергей подписывает сам): финальное письмо страховой не
+    // предлагается, вместо «Отправили сами» — «Подписали в ЭДО» (день, номер; `sent_via = edo`).
+    $edo = (bool) $d->vendor?->billing_edo;
+    $fixLabel = $edo ? 'Подписали в ЭДО' : 'Отправили сами';
 @endphp
 @if ($manage && in_array($d->state, ['send', 'review', 'answered'], true) && $d->live())
-    @include('park.money.closing-send', ['label' => 'Отправить', 'class' => 'btn btn-s btn-accent', 'accountant' => (bool) $d->group && ! str_starts_with((string) $d->what, 'покупатель') && (bool) $shown?->vat])
+    @include('park.money.closing-send', ['label' => $edo ? 'На сверку' : 'Отправить', 'class' => 'btn btn-s btn-accent', 'edo' => $edo, 'accountant' => (bool) $d->group && ! str_starts_with((string) $d->what, 'покупатель') && (bool) $shown?->vat])
     <span data-controller="sheet" class="contents">
-        <button type="button" class="btn btn-s btn-quiet" data-action="sheet#open"><x-ui.icon name="check" class="size-4"/>Отправили сами</button>
-        <x-ui.sheet :id="'fix-'.$d->key" title="Отправили сами">@include('park.money.closing-fix', ['replaces' => null])</x-ui.sheet>
+        <button type="button" class="btn btn-s btn-quiet" data-action="sheet#open"><x-ui.icon name="check" class="size-4"/>{{ $fixLabel }}</button>
+        <x-ui.sheet :id="'fix-'.$d->key" :title="$fixLabel">@include('park.money.closing-fix', ['replaces' => null, 'edo' => $edo])</x-ui.sheet>
     </span>
 @elseif ($manage && in_array($d->state, ['accountant', 'upd'], true))
     {{-- У бухгалтера на УПД (04.12.2026): пришёл ответ с PDF — «Отправить страховой» лаймовая, письмо с его УПД, нашим счётом и
@@ -32,10 +36,10 @@
 @elseif ($manage && $d->state === 'resend')
     {{-- Исправлен сам по датам ТС, страховой не ушёл (`ReviseAfterDates`): «Отправить» — письмо с файлами этой редакции,
          отправка ставит `sent_at` (`FixClosingDocument`). --}}
-    @include('park.money.closing-send', ['label' => 'Отправить исправленный', 'class' => 'btn btn-s btn-accent', 'mailUrl' => '/mail/new?'.http_build_query(['closing' => $closingKey, 'replaces' => $i->id])])
+    @include('park.money.closing-send', ['label' => $edo ? 'На сверку' : 'Отправить исправленный', 'class' => 'btn btn-s btn-accent', 'edo' => $edo, 'mailUrl' => '/mail/new?'.http_build_query(['closing' => $closingKey, 'replaces' => $i->id])])
     <span data-controller="sheet" class="contents">
-        <button type="button" class="btn btn-s btn-quiet" data-action="sheet#open"><x-ui.icon name="check" class="size-4"/>Отправили сами</button>
-        <x-ui.sheet :id="'fix-r-'.$d->key" title="Исправленный отправили сами">@include('park.money.closing-fix', ['replaces' => $i])</x-ui.sheet>
+        <button type="button" class="btn btn-s btn-quiet" data-action="sheet#open"><x-ui.icon name="check" class="size-4"/>{{ $fixLabel }}</button>
+        <x-ui.sheet :id="'fix-r-'.$d->key" :title="$edo ? 'Исправленный подписали в ЭДО' : 'Исправленный отправили сами'">@include('park.money.closing-fix', ['replaces' => $i, 'edo' => $edo])</x-ui.sheet>
     </span>
 @elseif ($manage && $i)
     @if ($issued)
