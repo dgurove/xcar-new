@@ -4,11 +4,16 @@
      вложениями и шаблоном (`MailController::compose`, `?send=` и `?review=1`, `Mail\Template::SENDS`). --}}
 @php
     $id = 'send-'.md5($mailUrl.$label);
-    $url = fn (string $send, bool $review = false) => $mailUrl.'&'.http_build_query(array_filter(['send' => $send, 'review' => $review ? 1 : null]));
     $options = [
         'На сверку' => [['act', true, 'Только акт'], ['both', true, 'Счёт и акт'], ['invoice', true, 'Только счёт']],
         'Финальный' => [['both', false, 'Счёт и акт'], ['act', false, 'Только акт'], ['invoice', false, 'Только счёт']],
     ];
+    // Бухгалтеру на УПД (04.12.2026, владелец: после сверки — не страховой, а бухгалтеру; его УПД — страховой): документ
+    // закрепляется, страховой не ушёл («у бухгалтера» → «УПД готов» → «Отправить страховой»).
+    if ($accountant ?? false) {
+        $options = ['На сверку' => $options['На сверку'], 'Бухгалтеру' => [['accountant', false, 'Счёт и акт на УПД']], 'Финальный' => $options['Финальный']];
+    }
+    $url = fn (string $send, bool $review = false) => $send === 'accountant' ? $mailUrl.'&accountant=1' : $mailUrl.'&'.http_build_query(array_filter(['send' => $send, 'review' => $review ? 1 : null]));
 @endphp
 <span data-controller="sheet" class="contents">
     <button type="button" class="{{ $class }}" data-action="sheet#open"><x-ui.icon name="send" class="size-4"/>{{ $label }}</button>

@@ -15,10 +15,19 @@
     $issued = $i && $i->state === InvoiceState::Issued;
 @endphp
 @if ($manage && in_array($d->state, ['send', 'review', 'answered'], true) && $d->live())
-    @include('park.money.closing-send', ['label' => 'Отправить', 'class' => 'btn btn-s btn-accent'])
+    @include('park.money.closing-send', ['label' => 'Отправить', 'class' => 'btn btn-s btn-accent', 'accountant' => (bool) $d->group && ! str_starts_with((string) $d->what, 'покупатель')])
     <span data-controller="sheet" class="contents">
         <button type="button" class="btn btn-s btn-quiet" data-action="sheet#open"><x-ui.icon name="check" class="size-4"/>Отправили сами</button>
         <x-ui.sheet :id="'fix-'.$d->key" title="Отправили сами">@include('park.money.closing-fix', ['replaces' => null])</x-ui.sheet>
+    </span>
+@elseif ($manage && in_array($d->state, ['accountant', 'upd'], true))
+    {{-- У бухгалтера на УПД (04.12.2026): пришёл ответ с PDF — «Отправить страховой» лаймовая, письмо с его УПД, нашим счётом и
+         актом (`?upd=1`), отправка ставит `sent_at`; ещё не пришёл — та же кнопка серой, без УПД. --}}
+    @php $insurerMail = '/mail/new?'.http_build_query(['closing' => $closingKey, 'replaces' => $i->id, 'send' => 'both'] + ($d->state === 'upd' ? ['upd' => 1] : [])); @endphp
+    <button type="button" class="btn btn-s {{ $d->state === 'upd' ? 'btn-accent' : 'btn-quiet' }}" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $insurerMail }}"><x-ui.icon name="send" class="size-4"/>Отправить страховой</button>
+    <span data-controller="sheet" class="contents">
+        <button type="button" class="btn btn-s btn-quiet" data-action="sheet#open"><x-ui.icon name="check" class="size-4"/>Отправили сами</button>
+        <x-ui.sheet :id="'fix-a-'.$d->key" title="Отправили страховой сами">@include('park.money.closing-fix', ['replaces' => $i])</x-ui.sheet>
     </span>
 @elseif ($manage && $d->state === 'resend')
     {{-- Исправлен сам по датам ТС, страховой не ушёл (`ReviseAfterDates`): «Отправить» — письмо с файлами этой редакции,

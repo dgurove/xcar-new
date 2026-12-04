@@ -179,6 +179,8 @@ final class ClosingDoc
         $state = match (true) {
             (bool) $drift => 'drift',
             $invoice->state === InvoiceState::Paid => 'paid',
+            // Ушёл бухгалтеру на УПД (04.12.2026), страховой ещё нет: ждём его ответ, пришёл с PDF — «УПД готов».
+            ! $invoice->sent_at && $invoice->accountant_sent_at => $invoice->updFiles()->isNotEmpty() ? 'upd' : 'accountant',
             // Исправлен сам по датам ТС (`Actions\ReviseAfterDates`) — страховой ещё не ушёл.
             ! $invoice->sent_at => 'resend',
             $invoice->isOverdue() => 'overdue',
@@ -245,6 +247,8 @@ final class ClosingDoc
         return match ($this->state) {
             'drift' => 'изменилось',
             'resend' => 'отправить исправленный',
+            'accountant' => 'у бухгалтера',
+            'upd' => 'УПД готов',
             'send' => 'отправить',
             'review' => 'на согласовании',
             'answered' => 'ответили',
@@ -259,8 +263,8 @@ final class ClosingDoc
     public function tone(): string
     {
         return match ($this->state) {
-            'send', 'answered', 'resend' => 'text-urgent',
-            'review' => 'text-ink-muted',
+            'send', 'answered', 'resend', 'upd' => 'text-urgent',
+            'review', 'accountant' => 'text-ink-muted',
             'drift', 'blocked', 'nobody', 'overdue' => 'text-danger',
             'paid' => 'text-accent-text',
             default => $this->invoice?->light() === 'urgent' ? 'text-urgent' : 'text-ink-muted',
@@ -293,6 +297,12 @@ final class ClosingDoc
             foreach ($i->getMedia('act')->values() as $n => $m) {
                 $ext = pathinfo($m->file_name, PATHINFO_EXTENSION);
                 $out[] = ['url' => $base.'/act'.($n ? '?n='.$n : ''), 'type' => $type($ext), 'name' => $m->file_name, 'label' => self::actLabel(pathinfo($m->file_name, PATHINFO_FILENAME)), 'ext' => $ext];
+            }
+            // УПД бухгалтера (04.12.2026) — из его ответа, рядом со счётом и актом.
+            if ($i->accountant_message_id) {
+                foreach ($i->updFiles() as $a) {
+                    $out[] = ['url' => '/mail/attachments/'.$a->id, 'type' => 'pdf', 'name' => $a->filename, 'label' => 'УПД', 'ext' => 'pdf'];
+                }
             }
 
             return $out;

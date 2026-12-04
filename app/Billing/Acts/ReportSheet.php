@@ -65,7 +65,7 @@ final class ReportSheet
         $v = fn (string $k) => (string) ($vars[$k] ?? '');
 
         $r = 1;
-        $r = self::line($s, $r, 'ОТЧЕТ-АКТ № '.$v('number'), $width, bold: true, center: true, size: 12);
+        $r = self::line($s, $r, 'ОТЧЕТ-АКТ'.($v('number') !== '' ? ' № '.$v('number') : ''), $width, bold: true, center: true, size: 12);
         $r = self::line($s, $r, 'сдачи-приемки оказанных услуг за период с '.$v('period'), $width, center: true);
         $r = self::line($s, $r, 'к договору № '.$v('contract'), $width, center: true) + 1;
         $r = self::line($s, $r, $v('preamble'), $width) + 1;

@@ -810,6 +810,21 @@ class MailController
         // Исправленный сам по датам ТС и ещё не ушедший (`ReviseAfterDates`) — в письме он сам, его номер и файлы (отправка ставит `sent_at`).
         $draft = $closing ? ($closing[2] && ! $closing[2]->sent_at && ! Closing::drift($closing[2]) ? $closing[2] : Closing::draft(...$closing)) : null;
         abort_if($closing && ! $draft, 409, 'Документ уже отправлен');
+        // На сверку — без номера (04.12.2026: четыре месяца одним днём получили один номер черновика, `Invoice::forReview`).
+        if ($review && $draft && ! $draft->exists) {
+            $draft->forReview = true;
+        }
+        // Бухгалтеру на УПД (04.12.2026, владелец: исправленное — не страховой, а бухгалтеру; его УПД — страховой): новое письмо на
+        // `xcar.accountant` с нашим счётом и актом, отправка закрепляет документ без «отправлен» (`send`, `closing_accountant`).
+        $accountant = $closing && ! $review && $request->boolean('accountant') && $draft->isRegistry();
+        if ($accountant) {
+            $template = Template::park('accountant');
+        }
+        // УПД бухгалтера — страховой (`?upd=1`, документ «УПД готов»): его PDF вложениями к нашему счёту и акту.
+        $upd = $closing && ! $review && $request->boolean('upd') && $closing[2]?->accountant_message_id ? $closing[2]->updFiles() : collect();
+        if ($upd->isNotEmpty()) {
+            $template = Template::park('registry-upd');
+        }
         // Живой счёт покупателю на ТС — письмом той ТС, как выставленный (шаблон «Счёт за хранение», ветка ТС).
         if ($draft && ! $draft->isRegistry()) {
             $vehicle = $draft->vehicle;
@@ -826,7 +841,7 @@ class MailController
             $registryValues = ['seller' => $seller->kind === PartyKind::Entrepreneur ? 'ИП '.str_replace('. ', '.', (string) $seller->director) : $seller->name,
                 'month' => mb_strtolower(($doc->month ?? now())->translatedFormat('F Y')), 'count' => (string) $doc->registryVehicles()->count(),
                 'invoice' => $doc->label(), 'sum' => Money::rub($doc->total),
-                'to' => $payer?->email(ContactRole::Accounting, ContactRole::Storage, ContactRole::Claims) ?? $doc->party->email ?? ''];
+                'to' => $accountant ? (string) config('xcar.accountant') : ($payer?->email(ContactRole::Accounting, ContactRole::Storage, ContactRole::Claims) ?? $doc->party->email ?? '')];
         }
         $thread = null;
         $parent = null;
@@ -914,7 +929,9 @@ class MailController
         $values += $registryValues;
         // Переписка по документу месяца (09.11.2026): была отправка на сверку — следующее письмо (финал, ещё сверка) ответом в
         // ту же ветку, у страховой оно встаёт в ту же переписку. Ветку знает `mail_threads.closing_key`.
-        $closingThread = $closing ? Thread::where('closing_key', (string) $request->query('closing'))->where('account_id', $account->id)->latest('last_message_at')->first() : null;
+        // Бухгалтеру — новым письмом; страховой — не в ветку бухгалтера (у неё тот же ключ документа).
+        $closingThread = $closing && ! $accountant ? Thread::where('closing_key', (string) $request->query('closing'))->where('account_id', $account->id)
+            ->when($closing[2]?->accountantMessage?->thread_id, fn ($q, $id) => $q->where('id', '!=', $id))->latest('last_message_at')->first() : null;
         if ($closingThread) {
             $thread = $closingThread;
             $parent = $closingThread->messages()->reorder()->orderByDesc('date_at')->first();
@@ -1020,6 +1037,9 @@ class MailController
         if ($draft && ! $request->old()) {
             $closingFiles = $this->closingFiles($draft, $outbox, $actPdf, $send);
             $defaults['files'] = [...($defaults['files'] ?? []), ...$closingFiles];
+            foreach ($upd as $file) {
+                $defaults['files'][] = $outbox->put($file->filename, (string) $file->contents());
+            }
         }
 
         return view('admin.mail.compose-frame', ['frame' => $request->header('Turbo-Frame'), 'account' => $account, 'accounts' => $accounts, 'thread' => $thread, 'parent' => $parent, 'report' => $release ? 'release' : null, 'defaults' => $defaults, 'invoice' => $invoice,
@@ -1030,7 +1050,7 @@ class MailController
             'pickupLetter' => $offer && preg_match('/^\d+:(?:date|act)$/', (string) $request->query('pickup')) ? (string) $request->query('pickup') : null,
             'dealDocs' => (bool) $dealDocs,
             'closing' => $closing && ! $review ? $request->query('closing') : null, 'closingReplaces' => $closing[2]?->id ?? null, 'closingFiles' => $closingFiles, 'closingSend' => $send,
-            'closingThread' => $closing ? $request->query('closing') : null,
+            'closingThread' => $closing ? $request->query('closing') : null, 'closingAccountant' => $accountant,
             // «Спросить менеджера и запланировать письмо…» (27.11.2026, `Offers\PlannedLetters`): исход-вопрос или `wait` — уже спросили.
             'plan' => $offer && preg_match('/^(\d{1,9}|wait)$/', (string) $request->query('plan')) ? (string) $request->query('plan') : null,
             // «Написать отказ поставщику…» (03.12.2026, `RefuseDeal`): письмо ушло — сделка отменена, машина в «Архив».
@@ -1241,14 +1261,20 @@ class MailController
                 if ($this->scope === Scope::Park && ! empty($data['closing'])) {
                     [$month, $group, $old] = self::closingKey($data['closing'], $data['closing_replaces'] ?? null);
                     $label = $data['closing_label'] ?? null;
-                    $fixed = app(FixClosingDocument::class)($month, $group, $request->user(), $old);
+                    // Бухгалтеру: документ закрепляется (номер — как у его УПД), но страховой ещё не ушёл (`sent: false`). Уже
+                    // закреплён и не менялся — тот же.
+                    $toAccountant = ! empty($data['closing_accountant']);
+                    $fixed = $toAccountant && $old && ! $old->sent_at && ! Closing::drift($old) ? $old
+                        : app(FixClosingDocument::class)($month, $group, $request->user(), $old, sent: ! $toAccountant);
                     $drop = $data['closing_files'] ?? [];
                     $send = array_key_exists((string) ($data['closing_send'] ?? ''), Template::SENDS) ? $data['closing_send'] : 'both';
                     $data['files'] = [...array_values(array_diff($data['files'] ?? [], $drop)), ...$this->closingFiles($fixed, $outbox, app(StorageActPdf::class), $send)];
                     foreach (['subject', 'body'] as $f) {
                         $data[$f] = $label ? str_replace($label, $fixed->label(), (string) ($data[$f] ?? '')) : ($data[$f] ?? null);
                     }
-                    $data['invoice'] = $fixed->id;
+                    if (! $toAccountant) {
+                        $data['invoice'] = $fixed->id;
+                    }
                 }
 
                 $message = $composer->create($account, $data, $parent, $request->user(), $thread);
@@ -1271,7 +1297,9 @@ class MailController
         if ($this->scope === Scope::Park && ! empty($data['closing_thread']) && $message->thread && preg_match('/^\d{4}-\d{2}\|.{1,60}$/u', $data['closing_thread'])) {
             $message->thread->update(['closing_key' => $data['closing_thread']]);
         }
-        if (! empty($fixed)) {
+        if (! empty($fixed) && ! empty($data['closing_accountant'])) {
+            $fixed->update(['accountant_sent_at' => now(), 'accountant_message_id' => $message->id]);
+        } elseif (! empty($fixed)) {
             $data['invoice'] = $fixed->id;
             // Документ месяца — с письмом, которым ушёл: история карточки «Отправлен письмом на …».
             $fixed->update(['sent_message_id' => $message->id]);
@@ -1939,6 +1967,7 @@ class MailController
             'closing_files' => ['nullable', 'array'],
             'closing_send' => ['nullable', 'string', 'in:both,act,invoice'],
             'closing_thread' => ['nullable', 'string', 'max:80'],
+            'closing_accountant' => ['nullable', 'boolean'],
             'closing_files.*' => ['string'],
             'request_deals' => ['nullable', 'string', 'regex:/^\d+(,\d+)*$/'],
             'pickup_letter' => ['nullable', 'string', 'regex:/^\d+:(?:date|act)$/'],

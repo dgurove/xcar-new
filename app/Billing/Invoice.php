@@ -38,7 +38,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  */
 #[Fillable(['seller', 'park', 'direction', 'year', 'number', 'code', 'revision', 'external_no', 'kind', 'month', 'party_id', 'vehicle_id', 'deal_id', 'offer_id', 'issued_at', 'due_at', 'vat', 'vat_rate', 'vat_on_top', 'total', 'paid', 'state', 'paid_at',
     'overdue_at', 'reminded_at', 'sent_at', 'sent_by', 'sent_message_id', 'voided_at', 'void_reason', 'notes', 'created_by', 'car_title', 'credit_deal_id', 'shown_at', 'shown_by', 'nudged_at', 'nudge_at',
-    'act_no', 'act_at', 'basis', 'line_title', 'requested_at', 'requested_by', 'manager_id'])]
+    'act_no', 'act_at', 'basis', 'line_title', 'requested_at', 'requested_by', 'manager_id', 'accountant_sent_at', 'accountant_message_id'])]
 class Invoice extends Model implements HasMedia
 {
     use FastAttributes;
@@ -82,7 +82,7 @@ class Invoice extends Model implements HasMedia
     protected function casts(): array
     {
         return ['seller' => Seller::class, 'kind' => ChargeKind::class, 'state' => InvoiceState::class, 'month' => 'date', 'issued_at' => 'date', 'due_at' => 'date', 'paid_at' => 'date', 'act_at' => 'date', 'vat' => 'bool', 'vat_rate' => 'int', 'vat_on_top' => 'bool', 'park' => 'bool',
-            'total' => 'float', 'paid' => 'float', 'revision' => 'int', 'overdue_at' => 'datetime', 'reminded_at' => 'datetime', 'sent_at' => 'datetime', 'voided_at' => 'datetime', 'shown_at' => 'datetime', 'requested_at' => 'datetime', 'nudged_at' => 'datetime', 'nudge_at' => 'datetime'];
+            'total' => 'float', 'paid' => 'float', 'revision' => 'int', 'overdue_at' => 'datetime', 'reminded_at' => 'datetime', 'sent_at' => 'datetime', 'voided_at' => 'datetime', 'shown_at' => 'datetime', 'requested_at' => 'datetime', 'nudged_at' => 'datetime', 'nudge_at' => 'datetime', 'accountant_sent_at' => 'datetime'];
     }
 
     public function registerMediaCollections(): void
@@ -563,10 +563,40 @@ class Invoice extends Model implements HasMedia
         return $this->belongsTo(User::class, 'manager_id');
     }
 
+    /**
+     * Черновик документа месяца на сверку (04.12.2026: четыре месяца, отправленные 09.11, ушли одним номером «20260911-01» —
+     * номер черновика берётся по дню отправки и ни за кем не закреплён): номера нет — в файлах и названиях «на сверку».
+     */
+    public bool $forReview = false;
+
     /** Номер для документа без «№»: «20261108-01» у парковки, иначе сквозной. */
     public function docNo(): string
     {
-        return (string) ($this->code ?? $this->number);
+        return $this->forReview ? '' : (string) ($this->code ?? $this->number);
+    }
+
+    /** Письмо бухгалтеру на УПД (`accountant_message_id`). */
+    public function accountantMessage(): BelongsTo
+    {
+        return $this->belongsTo(Message::class, 'accountant_message_id');
+    }
+
+    /**
+     * УПД от бухгалтера (04.12.2026): PDF из его ответов в ветке нашего письма, пришедших после него, — последний ответ с PDF.
+     *
+     * @return \Illuminate\Support\Collection<int, \App\Mail\Attachment>
+     */
+    public function updFiles(): \Illuminate\Support\Collection
+    {
+        $sent = $this->accountantMessage;
+        if (! $sent?->thread_id) {
+            return collect();
+        }
+        $reply = Message::where('thread_id', $sent->thread_id)->where('direction', \App\Mail\Direction::In)->where('date_at', '>=', $sent->date_at ?? $this->accountant_sent_at)
+            ->whereHas('attachments', fn ($q) => $q->where('is_inline', false)->where(fn ($f) => $f->where('mime', 'application/pdf')->orWhere('filename', 'ilike', '%.pdf')))
+            ->latest('date_at')->first();
+
+        return $reply ? $reply->attachments()->where('is_inline', false)->where(fn ($f) => $f->where('mime', 'application/pdf')->orWhere('filename', 'ilike', '%.pdf'))->orderBy('position')->get() : collect();
     }
 
     /**
@@ -639,11 +669,18 @@ class Invoice extends Model implements HasMedia
     /** Номер в имени файла: исправленный — «20261108-01 (ред 1)», как в архиве. */
     public function fileNo(): string
     {
+        if ($this->forReview) {
+            return mb_strtolower(($this->month ?? $this->issued_at ?? now())->translatedFormat('F Y')).' на сверку';
+        }
+
         return $this->docNo().($this->revision ? ' (ред '.$this->revision.')' : '');
     }
 
     public function label(): string
     {
+        if ($this->forReview) {
+            return '';
+        }
         // Наш счёт сделки до «Отправить менеджеру» номера не имеет (`Numbering::assign`): «Счёт без номера».
         return $this->code ? '№ '.$this->code.($this->revision ? ', ред. '.$this->revision : '') : ($this->number ? '№ '.$this->number : ($this->external_no ? $this->external_no
             : ($this->direction === 'issued' && $this->deal_id ? 'без номера' : $this->kind->label())));

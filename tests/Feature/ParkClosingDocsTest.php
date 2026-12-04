@@ -425,4 +425,57 @@ class ParkClosingDocsTest extends TestCase
         $this->assertStringEndsWith('.docx', $files[0]);
         $this->assertStringEndsWith('.xlsx', $files[1]);
     }
+
+    /**
+     * Сверка → бухгалтер → страховая (04.12.2026, владелец: исправленное по ответу страховой — не ей, а бухгалтеру Пауну; его
+     * УПД — страховой). На сверку — без номера; бухгалтеру — документ закреплён, страховой не ушёл («у бухгалтера»); его ответ
+     * с PDF — «УПД готов»; «Отправить страховой» — УПД вложением, отправка ставит `sent_at` тем же номером.
+     */
+    public function test_review_then_accountant_then_insurer(): void
+    {
+        \Illuminate\Support\Facades\Queue::fake();
+        $this->app['db']->extend('pgsql_async', fn () => $this->app['db']->connection('pgsql'));
+        Storage::fake(\App\Mail\Parts::CACHE_DISK);
+        \App\Mail\Account::create(['slug' => 'storage', 'title' => 'Стоянка', 'email' => 'storage@xcar.test', 'scope' => \App\Mail\Scope::Park, 'imap_host' => 'imap.test',
+            'imap_username' => 'storage@xcar.test', 'imap_password' => 'x', 'smtp_host' => 'smtp.test', 'smtp_username' => 'storage@xcar.test', 'smtp_password' => 'x']);
+        config(['xcar.accountant' => 'buh@regfile.test']);
+        $month = Carbon::parse('2026-10-01');
+        $group = Closing::items($month)->map(fn ($i) => Closing::groupOf($i))->first();
+        $key = '2026-10|'.$group;
+        $this->actingAs($this->admin);
+
+        // На сверку — номера нет ни в файлах, ни в письме.
+        $review = $this->get(Surface::Park->url('/mail/new?'.http_build_query(['closing' => $key, 'review' => 1, 'send' => 'both'])), ['Turbo-Frame' => 'letters-frame'])->assertOk();
+        $review->assertSee('на сверку.pdf')->assertDontSee('20260511-01');
+
+        // Бухгалтеру: адрес бухгалтера, письмо закрепляет документ, страховой не ушёл.
+        $compose = $this->get(Surface::Park->url('/mail/new?'.http_build_query(['closing' => $key, 'accountant' => 1])), ['Turbo-Frame' => 'letters-frame'])->assertOk();
+        $compose->assertSee('buh@regfile.test')->assertSee('name="closing_accountant"', false)->assertSee('УПД');
+        $this->post(Surface::Park->url('/mail'), ['account' => 'storage', 'to' => 'buh@regfile.test', 'subject' => 'УПД № 20260511-01', 'body' => 'Просьба сделать УПД',
+            'closing' => $key, 'closing_label' => '№ 20260511-01', 'closing_send' => 'both', 'closing_thread' => $key, 'closing_accountant' => 1])->assertSessionHasNoErrors();
+        $invoice = Invoice::firstOrFail();
+        $this->assertSame('20260511-01', $invoice->code);
+        $this->assertNull($invoice->sent_at);
+        $this->assertNotNull($invoice->accountant_sent_at);
+        $this->assertSame('accountant', ClosingDoc::find('i'.$invoice->id)->state);
+
+        // Ответ бухгалтера с PDF в той же ветке — «УПД готов».
+        $sent = $invoice->accountantMessage;
+        $reply = \App\Mail\Message::create(['account_id' => $sent->account_id, 'thread_id' => $sent->thread_id, 'direction' => 'in', 'subject' => 'Re: '.$sent->subject,
+            'from_email' => 'buh@regfile.test', 'date_at' => now()->addHour(), 'has_attachments' => true, 'attachments_count' => 1]);
+        Storage::disk(\App\Mail\Parts::CACHE_DISK)->put('mail/upd.pdf', '%PDF-1.4 upd');
+        \App\Mail\Attachment::create(['message_id' => $reply->id, 'filename' => 'УПД (статус 1) № 20260511-01.pdf', 'mime' => 'application/pdf', 'size' => 12, 'path' => 'mail/upd.pdf', 'is_inline' => false, 'position' => 0]);
+        $this->assertSame('upd', ClosingDoc::find('i'.$invoice->id)->state);
+        $this->get(Surface::Park->url('/money/closing/i'.$invoice->id))->assertOk()->assertSee('УПД готов')->assertSee('Отправить страховой');
+
+        // Страховой: УПД вложением, отправка ставит `sent_at`, номер тот же.
+        $this->get(Surface::Park->url('/mail/new?'.http_build_query(['closing' => $key, 'replaces' => $invoice->id, 'send' => 'both', 'upd' => 1])), ['Turbo-Frame' => 'letters-frame'])->assertOk()
+            ->assertSee('УПД (статус 1) № 20260511-01.pdf')->assertSee('Направляем УПД')->assertDontSee('buh@regfile.test');
+        $this->post(Surface::Park->url('/mail'), ['account' => 'storage', 'to' => 'schet@ins.test', 'subject' => 'Счёт', 'body' => 'Направляем',
+            'closing' => $key, 'closing_replaces' => $invoice->id, 'closing_label' => '№ 20260511-01', 'closing_send' => 'both', 'closing_thread' => $key])->assertSessionHasNoErrors();
+        $invoice->refresh();
+        $this->assertNotNull($invoice->sent_at);
+        $this->assertSame('20260511-01', $invoice->code);
+        $this->assertSame(1, Invoice::count());
+    }
 }
