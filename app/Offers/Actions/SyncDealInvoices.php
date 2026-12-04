@@ -274,7 +274,7 @@ final class SyncDealInvoices
         if ($requested && $kind === ChargeKind::Selection) {
             $invoice->forceFill(['requested_at' => $requested->requested_at, 'requested_by' => $requested->requested_by])->save();
         }
-        $deal->offer->log(OfferEventType::Note, $by, ['text' => $invoice->isDocument() ? 'Счёт '.$invoice->label().' на '.Money::rub($invoice->total).' — '.$want['party']->name : 'Подбор к оплате: '.Money::rub($invoice->total)]);
+        $deal->offer->log(OfferEventType::Note, $by, ['text' => $invoice->isDocument() ? \App\Billing\PayOffer::invoiceName($invoice).' на '.Money::rub($invoice->total).' — '.$want['party']->name : 'Подбор к оплате: '.Money::rub($invoice->total)]);
     }
 
     /**

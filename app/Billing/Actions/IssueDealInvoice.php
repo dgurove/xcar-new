@@ -42,7 +42,7 @@ final class IssueDealInvoice
                 default => Seller::Prime,
             };
             $invoice = ($this->issue)($party, $by, 'issued', $kind, $dueAt, lines: $lines, dealId: $deal->id, offerId: $offer->id, notes: $notes, seller: $seller);
-            $offer->log(OfferEventType::Note, $by, ['text' => 'Счёт '.$invoice->label().' на '.Money::rub($invoice->total).', платит '.$party->name]);
+            $offer->log(OfferEventType::Note, $by, ['text' => \App\Billing\PayOffer::invoiceName($invoice).' на '.Money::rub($invoice->total).', платит '.$party->name]);
 
             return $invoice;
         });
