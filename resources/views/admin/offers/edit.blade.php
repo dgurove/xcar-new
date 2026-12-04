@@ -50,7 +50,7 @@
         {{-- Номер убытка с логотипом вендора — первой пилюлей ростом с метки, копируется нажатием (04.12.2026, владелец: «очень не
              хватает перед тегами номера убытка с лого вендора», выбрал вариант Б). Остальные коды — в сводке машины справа
              (`x-car.summary`), когда она есть. --}}
-        @if ($offer->claim_ref)<x-vendor.ref :vendor-id="$offer->vendor_id" :ref="$offer->claim_ref" :prefix="$offer->leaseRef() ? 'ДЛ' : null" copy class="pill pill-plain nums gap-1.5 [&_.vendor-logo]:size-[18px]"/>@endif
+        @if ($offer->claim_ref)<x-vendor.ref :vendor-id="$offer->vendor_id" :ref="$offer->claim_ref" :prefix="$offer->leaseRef() ? 'ДЛ' : null" copy class="pill pill-plain nums !items-center gap-1.5 [&_.vendor-logo]:size-[18px]"/>@endif
         @unless ($carAside)<x-car.codes :offer="$offer" :no-ref="(bool) $offer->claim_ref"/>@endunless
         @if ($garageCar)
             {{-- Отданная в гараж — «в гараже», как в сделке, пока идут и бумаги со страховой (владелец 06.10.2026). --}}
