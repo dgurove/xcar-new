@@ -137,4 +137,30 @@ class BuyerCardFilesTest extends TestCase
         $party->forceFill(['bik' => null])->save();
         $this->assertTrue($party->fresh()->cardOnly());
     }
+
+    public function test_check_waits_until_files_are_read(): void
+    {
+        // 04.12.2026, 2610162225: проверили через 5 с после скана, через 40 с распознавание переписало поля — снова «Проверить».
+        $deal = $this->deal();
+        $this->actingAs($this->manager)->post(self::SITE.'/deals/'.$deal->id.'/buyer-new', ['kind' => 'company'])->assertSessionHasNoErrors();
+        $draft = DealContract::for($deal->fresh())->draftParty;
+        $this->actingAs($this->manager)->post(self::SITE.'/parties/'.$draft->id.'/card', ['key' => 'k', 'files' => [
+            \Illuminate\Http\UploadedFile::fake()->createWithContent('карточка.pdf', '%PDF-1.4 карточка'),
+        ]])->assertOk();
+        $this->actingAs($this->manager)->put(self::SITE.'/deals/'.$deal->id.'/contract', ['buyer_id' => 'draft', 'buyer' => ['kind' => 'company']])->assertSessionHasNoErrors();
+        $draft->fresh()->getMedia('card')->each(fn ($m) => $m->setCustomProperty('read', 'reading')->save());
+        $fields = ['buyer' => ['kind' => 'company', 'org' => 'ООО «Ромашка»', 'inn' => '7707083893', 'director' => 'Иванов И. И.', 'legal_address' => 'г. Москва']];
+
+        // «Всё верно» шторки проверки — рано.
+        $this->actingAs($this->admin)->put($this->crm.'/work/deals/'.$deal->id.'/contract', $fields + ['then' => 'contract'])
+            ->assertSessionHasErrors(['buyer' => 'Скан ещё распознаётся, подождите минуту']);
+        // Просто сохранили данные — сохранены, но не проверены.
+        $this->actingAs($this->admin)->put($this->crm.'/work/deals/'.$deal->id.'/contract', $fields)->assertSessionHasNoErrors();
+        $this->assertNull($deal->fresh()->contract->buyer_checked_sum);
+
+        // Дочитали — проверка встаёт.
+        $draft->fresh()->getMedia('card')->each(fn ($m) => $m->setCustomProperty('read', 'done')->save());
+        $this->actingAs($this->admin)->put($this->crm.'/work/deals/'.$deal->id.'/contract', $fields)->assertSessionHasNoErrors();
+        $this->assertTrue($deal->fresh()->contract->buyerChecked());
+    }
 }

@@ -126,6 +126,31 @@ class ReacceptCarryTest extends TestCase
         $this->assertSame('Гречишкин Константин Вячеславович', $car->fresh()->buyer_name);
     }
 
+    /** 2611053633 (04.12.2026): счёт клиенту отправили, а ход остался наш — сделка в «Не распределено» вместо «Ждём оплату ТС». */
+    public function test_client_invoice_shown_passes_turn_but_holders_own_does_not(): void
+    {
+        $deal = $this->deal(open: true);
+        $holder = User::create(['name' => 'Ананьев Владимир', 'phone' => '79000000009', 'roles' => [Role::Buyer], 'approved_at' => now(), 'garage_enabled' => true]);
+        $offer = $deal->offer->fresh();
+        app(CancelDeal::class)($deal->fresh(), $this->admin);
+        $offer->fresh()->forceFill(['state' => OfferState::Open])->save();
+        $garage = app(Give::class)(new Giving($offer->fresh(), $holder, garage: true, buyerPrice: 2700000), $this->admin);
+        $this->assertTrue($garage->fresh()->forGarageBuyer());
+        $pay = Stage::where('workflow_id', $this->vendor->fresh()->workflow(Track::Sale)->id)->where('name', 'Оплата счёта')->firstOrFail();
+        app(EnterStage::class)($offer->fresh(), $pay);
+        $position = fn () => $offer->fresh()->position(Track::Sale);
+        $make = fn (Party $party) => \App\Billing\Invoice::create(['deal_id' => $garage->id, 'party_id' => $party->id, 'kind' => ChargeKind::Sale,
+            'direction' => 'issued', 'state' => InvoiceState::Issued, 'amount' => 2700000, 'issued_at' => now(), 'shown_at' => now()]);
+
+        $position()->update(['waits_for' => \App\Workflow\WaitsFor::Us]);
+        \App\Billing\Events\InvoiceShown::dispatch($make(Party::forUser($holder)), $this->admin);
+        $this->assertSame('us', $position()->getRawOriginal('waits_for'), 'свой счёт держателя — долг, ход не трогаем');
+
+        $client = Party::create(['kind' => \App\Billing\PartyKind::Person, 'name' => 'Сележанова Светлана Юрьевна']);
+        \App\Billing\Events\InvoiceShown::dispatch($make($client), $this->admin);
+        $this->assertNull($position()->getRawOriginal('waits_for'), 'счёт клиенту отправлен — ждём оплату');
+    }
+
     private function manager(string $name, string $phone): User
     {
         $m = User::create(['name' => $name, 'phone' => $phone, 'roles' => [Role::Manager], 'approved_at' => now()]);

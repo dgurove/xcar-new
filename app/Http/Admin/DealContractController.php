@@ -407,6 +407,8 @@ class DealContractController
             }
             PartyRules::squeeze($request);
             $data = $request->validate($rules, PartyRules::messages(), ['buyer.name' => 'ФИО покупателя', 'buyer.phone' => 'телефон'] + PartyRules::buyerLabels());
+            // «Всё верно» шторки проверки — только по дочитанному скану (04.12.2026, `Party::reading`).
+            filled($request->input('then')) && \App\Offers\Actions\CheckBuyer::ready($deal);
             $contract = $save(DealContract::for($deal), $data, $request->user());
             // Данные покупателя вписал или поправил сотрудник — проверены (26.11.2026, `CheckBuyer`); из шторки проверки — и сразу
             // отправить то, ради чего проверяли (`then`).

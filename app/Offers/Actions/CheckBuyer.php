@@ -25,12 +25,21 @@ final class CheckBuyer
     {
         $contract = DealContract::where('deal_id', $deal->id)->first();
         $sum = $contract?->buyerSum();
-        if (! $sum || $contract->buyer_checked_sum === $sum || ! $by->canEditDeals()) {
+        // Скан ещё читается — то, что увидел сотрудник, распознавание вот-вот перепишет (`Party::reading`): не проверено.
+        if (! $sum || $contract->buyer_checked_sum === $sum || ! $by->canEditDeals() || $contract->buyerParty()?->reading()) {
             return;
         }
         $contract->forceFill(['buyer_checked_at' => now(), 'buyer_checked_by' => $by->id, 'buyer_checked_sum' => $sum])->save();
         $deal->offer?->log(OfferEventType::Note, $by, ['text' => 'Реквизиты покупателя проверены']);
         Nav::forgetStaffCounts();
+    }
+
+    /** «Всё верно» шторки проверки, пока скан или карточка распознаются, — рано: ошибкой словами под полями. */
+    public static function ready(Deal $deal): void
+    {
+        if (DealContract::where('deal_id', $deal->id)->first()?->buyerParty()?->reading()) {
+            throw ValidationException::withMessages(['buyer' => 'Скан ещё распознаётся, подождите минуту']);
+        }
     }
 
     /** Отправить менеджеру то, где реквизиты покупателя, — только проверенными. */

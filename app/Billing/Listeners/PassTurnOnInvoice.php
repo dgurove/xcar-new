@@ -40,8 +40,10 @@ final class PassTurnOnInvoice
         }
         $deal = Deal::with('buyer')->find($invoice->deal_id);
         $position = Position::where('offer_id', $deal?->offer_id)->where('track', Track::Sale)->with('stage.exits')->first();
-        // Покупатель с гаражом платит свою цену долгом (20.10.2026): его счёт с нашим маршрутом со страховой не связан.
-        if (! $deal?->isActive() || ! $position?->stage->isPayStep() || $deal->forGarageBuyer()) {
+        // Покупатель с гаражом платит свою цену долгом (20.10.2026): его счёт с нашим маршрутом со страховой не связан. Счёт за ТС
+        // его клиенту — другое (04.12.2026, 2611053633: отправили 30.11, а ход остался наш, сделка в «Не распределено»): по нему
+        // ждём оплату, как у всех, оплатят — «Продана» сама (`CloseWhenPaid::soldToClient`).
+        if (! $deal?->isActive() || ! $position?->stage->isPayStep() || ($deal->forGarageBuyer() && ! self::toClient($invoice, $deal))) {
             return;
         }
 
@@ -67,5 +69,12 @@ final class PassTurnOnInvoice
                 'deadline_at' => in_array($gap, ['buyer', 'passport'], true) ? $deal->payDue() : null, 'reminded_at' => null, 'overdue_at' => null]);
             Requirement::where('deal_id', $deal->id)->where('stage_id', $position->stage_id)->whereNull('done_at')->get()->each->delete();
         }
+    }
+
+    /** Счёт за ТС клиенту покупателя с гаражом, а не ему самому (тем же правилом, что `CloseWhenPaid::soldToClient`). */
+    private static function toClient(\App\Billing\Invoice $invoice, Deal $deal): bool
+    {
+        return $invoice->kind === \App\Billing\ChargeKind::Sale && $deal->buyer
+            && $invoice->party_id !== \App\Billing\Party::forUser($deal->buyer, create: false)->id;
     }
 }
