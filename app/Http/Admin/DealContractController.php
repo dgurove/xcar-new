@@ -373,7 +373,7 @@ class DealContractController
         abort_unless($request->user()->canManageCrm(), 403);
         $take($deal, $request->user());
 
-        return back()->with('toast', 'Закупочная как в договоре: '.\App\Support\Money::rub((int) $deal->contract->supplier_price));
+        return back()->with('toast', 'Закупочная исправлена');
     }
 
     /**

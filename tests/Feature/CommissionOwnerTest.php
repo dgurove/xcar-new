@@ -135,7 +135,7 @@ class CommissionOwnerTest extends TestCase
         DealContract::for($deal)->forceFill(['supplier_price' => 900000])->save();
         $page = 'http://'.config('xcar.crm_host').'/offers/'.$deal->offer->number;
         $url = 'http://'.config('xcar.crm_host').'/work/deals/'.$deal->id.'/contract-cost';
-        $this->actingAs($admin)->get($page)->assertOk()->assertSee('Закупочная в CRM')->assertSee('Закупочную как в договоре');
+        $this->actingAs($admin)->get($page)->assertOk()->assertSee('Исправить');
 
         $moderator = User::create(['name' => 'Катя', 'phone' => '79000000003', 'roles' => [Role::Moderator], 'approved_at' => now()]);
         $this->actingAs($moderator)->post($url)->assertForbidden();
@@ -145,6 +145,6 @@ class CommissionOwnerTest extends TestCase
         $this->assertSame(944000, (int) $deal->cost);
         $this->assertSame(900000, $deal->supplierCost());
         $this->assertSame(900000, (int) $deal->offer->floor_price);
-        $this->get($page)->assertOk()->assertDontSee('Закупочную как в договоре')->assertSee('Закупочная у менеджера');
+        $this->get($page)->assertOk()->assertDontSee('Исправить')->assertDontSee('Закупочная у менеджера');
     }
 }
