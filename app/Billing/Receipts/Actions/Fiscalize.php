@@ -10,6 +10,7 @@ use App\Billing\Events\OnlinePaymentTrouble;
 use App\Billing\Invoice;
 use App\Billing\Payment;
 use App\Billing\Receipts\Evotor;
+use App\Billing\Receipts\Jobs\CheckReceipt;
 use App\Billing\Receipts\Receipt;
 use App\Billing\Seller;
 use App\Billing\Vat;
@@ -27,6 +28,7 @@ use Throwable;
  * Документ заводится строкой до запроса, `external_id` — от оплаты: сбой между кассой и нами повторяет тот же документ,
  * второго чека не будет. Итог кассы дочитывает `check` (`acquiring:sync`). Касса не подключена — чеков нет вовсе.
  * Статус прихода по попытке — в её `receipt_status` словами ЮKassa; не пробился — `OnlinePaymentTrouble`.
+ * Итог кассы после первой отправки дочитывает `CheckReceipt` (секунды), запасной — `acquiring:sync` (раз в 5 минут).
  * Пробит или не пробился — владельцу в Telegram (`ReceiptState`, 03.12.2026), висит — `receipts:watch`.
  */
 final class Fiscalize
@@ -83,7 +85,7 @@ final class Fiscalize
             $receipt->update(['payload' => ['request' => $this->document($receipt, $title, $email, (string) $self->inn, Seller::Prime->vatRate())]]);
         }
 
-        return $receipt->status === 'new' ? $this->send($receipt) : $receipt;
+        return $receipt->status === 'new' ? $this->first($receipt) : $receipt;
     }
 
     /** Итог кассы по ждущему документу; «new» (запрос не ушёл) — отправить снова. */
@@ -103,7 +105,18 @@ final class Fiscalize
             'payment_id' => $payment?->id, 'attempt_id' => $attempt?->id, 'operation' => $operation, 'amount' => round($amount, 2), 'status' => 'new',
         ]);
 
-        return $receipt->status === 'new' ? $this->send($receipt) : $receipt;
+        return $receipt->status === 'new' ? $this->first($receipt) : $receipt;
+    }
+
+    /** Первая отправка: касса ответила «wait» — итог дочитывает `CheckReceipt` через секунды, а не `acquiring:sync` через минуты. */
+    private function first(Receipt $receipt): Receipt
+    {
+        $receipt = $this->send($receipt);
+        if ($receipt->status === 'wait') {
+            CheckReceipt::soon($receipt);
+        }
+
+        return $receipt;
     }
 
     private function send(Receipt $receipt): Receipt
