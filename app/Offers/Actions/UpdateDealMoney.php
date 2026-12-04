@@ -99,6 +99,9 @@ final class UpdateDealMoney
             }
             if ($sum !== null && $sum !== $sumWas) {
                 $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Сумма сделки '.($sumWas === null ? '' : Money::rub($sumWas).' → ').Money::rub($sum)]);
+                // Проданная гаражная Совкомбанка: «Продана за» в гараже — та же сумма сделки (`MarkGarageSold`), окно CRM её двигает.
+                $car = $deal->namesBuyer() && ! $deal->forGarageBuyer() ? $deal->garageCar : null;
+                $car && $car->sold_price !== null && $car->update(['sold_price' => $sum]);
             }
             // Всего, тумблер и вознаграждение — одной записью: доля за ценой (`Deal::saving`) не пересчитывает вписанное.
             $deal->update(($repriced ? ['amount' => $price] : []) + ['reward_on_top' => $onTop] + ($garage

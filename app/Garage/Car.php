@@ -239,7 +239,7 @@ class Car extends Model
     public function profit(): ?float
     {
         // У машины покупателя с гаражом — цена продажи его клиенту (26.11.2026); не назначена — его цена гаража как план.
-        $price = $this->forBuyer() ? ($this->deal?->amount ?? $this->buyer_price) : $this->sold_price;
+        $price = $this->forBuyer() ? ($this->deal?->salePrice() ?? $this->buyer_price) : $this->sold_price;
         $supplier = $this->settledByDeal() ? (int) $this->deal->cost : 0;
 
         return $price === null ? null : round($price - $this->invested() - $supplier, 2);
