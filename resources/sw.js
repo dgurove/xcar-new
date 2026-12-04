@@ -36,8 +36,10 @@ self.addEventListener('install', (event) => {
         let assets = [];
         try {
             const manifest = await (await fetch('/build/manifest.json', { cache: 'no-cache' })).json();
-            // Только точки входа (app.js, app.css) и их css — не каждый кусок сборки.
-            assets = Object.values(manifest).filter((e) => e.isEntry).flatMap((e) => [e.file, ...(e.css || [])]).map((f) => '/build/' + f);
+            // Точки входа (app.js, app.css) и их css — не каждый кусок сборки. И редактор письма с Trix (04.12.2026: после выкладки
+            // кусок редактора пришёл через 16 с после «Ответить», поле письма всё это время было пустой полосой).
+            const editor = /controllers\/editor_controller\.js$|\/trix\/|lib\/trix\.js$/;
+            assets = Object.entries(manifest).filter(([src, e]) => e.isEntry || editor.test(src)).flatMap(([, e]) => [e.file, ...(e.css || [])]).map((f) => '/build/' + f);
         } catch {}
         const precache = () => cache.addAll(['/offline', '/fonts/onest-var.woff2', ...assets]);
         // Места нет — освобождаем картинки и экраны прошлых версий и пробуем ещё раз; не вышло — ставимся без

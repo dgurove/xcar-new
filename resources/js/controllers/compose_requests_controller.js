@@ -10,14 +10,15 @@ export default class extends Controller {
     static values = { frame: String, base: String, picks: Array, city: String };
 
     connect() {
-        this.editor = this.element.closest('form')?.querySelector('trix-editor');
+        // Редактор и его запасное поле (`x-ui.editor`: пока Trix не пришёл, пишут в textarea).
+        this.editors = [...(this.element.closest('form')?.querySelectorAll('trix-editor, [data-editor-plain]') ?? [])];
         this.dirty = false;
         this.onEdit = () => { this.dirty = true; };
-        ['keydown', 'paste', 'cut', 'drop'].forEach((t) => this.editor?.addEventListener(t, this.onEdit));
+        this.editors.forEach((el) => ['keydown', 'paste', 'cut', 'drop'].forEach((t) => el.addEventListener(t, this.onEdit)));
     }
 
     disconnect() {
-        ['keydown', 'paste', 'cut', 'drop'].forEach((t) => this.editor?.removeEventListener(t, this.onEdit));
+        this.editors.forEach((el) => ['keydown', 'paste', 'cut', 'drop'].forEach((t) => el.removeEventListener(t, this.onEdit)));
     }
 
     filter() {

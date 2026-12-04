@@ -28,7 +28,15 @@ final class Composer
         $account = $parent->account->sender();
         // Письмо вендора, пересланное сотрудником со своего ящика: отвечаем вендору, а не сотруднику, темой из цитаты.
         $forwarded = $parent->isForwardedByStaff();
+        $ours = Account::query()->pluck('email')->map(fn ($e) => mb_strtolower((string) $e))->all();
         $to = array_filter([$forwarded ? $parent->field('sender') : $parent->replyToAddress()]);
+        // Ответ на своё письмо — тем, кому оно ушло, как в Gmail (04.12.2026, «Готовы рассмотреть покупку…» по 0802/046/02364/26:
+        // ответ ушёл «Кому: deal@xcar.ru» — нам самим, Альфа получила его только копией).
+        if (! $forwarded && ($parent->direction === Direction::Out || in_array(mb_strtolower((string) $parent->from_email), $ours, true))) {
+            $theirs = $parent->addressesOfKind(AddressKind::To)->pluck('email')->map(fn ($e) => mb_strtolower((string) $e))
+                ->reject(fn ($e) => $e === '' || in_array($e, $ours, true))->unique()->values()->all();
+            $to = $theirs ?: $to;
+        }
         $cc = [];
         // Пересланное сотрудником — его адресаты наши, участники переписки с вендором — в цитате; копию не собираем.
         if ($all && ! $forwarded) {
@@ -54,7 +62,6 @@ final class Composer
             if ($vendor = $parent->thread?->vendor) {
                 array_push($cc, ...array_map('mb_strtolower', $vendor->ccEmails(sale: $parent->account->scope !== Scope::Park)));
             }
-            $ours = Account::query()->pluck('email')->map(fn ($e) => mb_strtolower((string) $e))->all();
             $cc = array_values(array_diff(array_unique(array_filter($cc)), array_map('mb_strtolower', $to), $ours, [mb_strtolower($account->email)]));
         }
 

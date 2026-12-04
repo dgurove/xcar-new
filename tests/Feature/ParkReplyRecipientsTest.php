@@ -141,4 +141,23 @@ class ParkReplyRecipientsTest extends TestCase
         // Другие слова — отдельный блок.
         $this->assertCount(2, Twins::collapse(collect([$a, $other])));
     }
+
+    public function test_reply_to_own_letter_goes_to_its_recipients(): void
+    {
+        // 04.12.2026, 0802/046/02364/26: ответ на наше «Готовы рассмотреть покупку…» ушёл «Кому: deal@xcar.ru» — нам самим.
+        $this->setUpCar();
+        $thread = Thread::create(['account_id' => $this->account, 'subject' => '0802/046/02364/26']);
+        $ours = Message::create(['account_id' => $this->account, 'thread_id' => $thread->id, 'direction' => 'out',
+            'from_email' => 'storage@xcar.ru', 'subject' => $thread->subject, 'date_at' => '2026-12-01 15:23', 'text_body' => 'Готовы рассмотреть покупку']);
+        $ours->addresses()->create(['kind' => 'from', 'email' => 'storage@xcar.ru', 'position' => 0]);
+        $ours->addresses()->create(['kind' => 'to', 'email' => 'Third-Party@alfastrah.ru', 'position' => 1]);
+        $ours->addresses()->create(['kind' => 'cc', 'email' => 'implementation@alfastrah.ru', 'position' => 2]);
+        $ours->addresses()->create(['kind' => 'cc', 'email' => 'storage@xcar.ru', 'position' => 3]);
+
+        $reply = app(Composer::class)->reply($ours);
+
+        $this->assertSame('third-party@alfastrah.ru', $reply['to']);
+        $cc = array_filter(array_map('trim', explode(',', $reply['cc'])));
+        $this->assertSame(['implementation@alfastrah.ru'], array_values($cc));
+    }
 }

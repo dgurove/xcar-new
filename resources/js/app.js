@@ -27,6 +27,7 @@ import { pullToRefresh } from './lib/pull';
 import { keepPosition, onScroll as onPageScroll, quietHover, scrollTop, scrollToY } from './lib/scroller';
 import { keepPush } from './push-sync';
 import { csrf } from './lib/http';
+import { loadTrix } from './lib/trix';
 import avatarFallback from './lib/avatar-fallback';
 import photoFallback from './lib/photo-fallback';
 import { perf } from './lib/perf';
@@ -161,7 +162,8 @@ const loadLazy = (root) => {
         const selector = `[data-controller~="${name}"]`;
         if (!root.matches?.(selector) && !root.querySelector?.(selector)) continue;
         lazy.delete(name);
-        load().then((module) => application.register(name, module.default)).catch(() => { lazy.set(name, load); reloadForBuild(); });
+        // Редактор письма без своего куска не ломается — пишут в запасное поле (`x-ui.editor`); перезагрузка стёрла бы набранное.
+        load().then((module) => application.register(name, module.default)).catch(() => { lazy.set(name, load); if (name !== 'editor') reloadForBuild(); });
     }
 };
 loadLazy(document.documentElement);
@@ -237,6 +239,8 @@ keepPush();
 focusInvalid();
 formCheck();
 formFree();
+plainEditor();
+warmEditor();
 enterNext();
 relaunchScroll();
 keepPosition();
@@ -507,6 +511,44 @@ function focusInvalid() {
     const show = (root) => { const bad = firstInvalid(root); if (bad) focusField(bad, { keyboard: false }); };
     document.addEventListener('turbo:load', () => show(document));
     document.addEventListener('turbo:frame-load', (e) => { if (e.target.id !== 'detail') show(e.target); });
+}
+
+// Запасное поле письма (`x-ui.editor`, 04.12.2026): пока Trix не пришёл, пишут в обычный textarea без имени — ввод кладёт текст в
+// скрытое поле редактора строками, как Trix (`Template::html`: абзац — `<div>`, строка — `<br>`), сервер не отличает. Начали писать
+// (или встали в поле) — `editor-kept`: Trix его уже не подменит. Здесь, в основной сборке: кусок редактора может и не прийти.
+function plainEditor() {
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const html = (text) => text.trim().split(/\n{2,}/).map((p) => `<div>${p.split('\n').map(esc).join('<br>')}</div>`).join('<div><br></div>');
+    const keep = (e) => {
+        const area = e.target;
+        if (!(area instanceof HTMLTextAreaElement) || !('editorPlain' in area.dataset)) return;
+        const box = area.closest('.editor-wait, .editor-kept');
+        box?.classList.replace('editor-wait', 'editor-kept');
+        if (e.type !== 'input') return;
+        const input = box?.querySelector('input[type="hidden"]');
+        if (!input) return;
+        input.value = html(area.value);
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    document.addEventListener('focusin', keep);
+    document.addEventListener('input', keep);
+    // Trix объявил свои элементы — новые окна письма сразу с ним, без вспышки запасного поля (`.editor-wait` в app.css).
+    customElements.whenDefined('trix-editor').then(() => document.documentElement.classList.add('trix-ready'));
+}
+
+// Прогрев редактора там, где пишут письма (CRM, XCAR Mail, парковка; 04.12.2026: кусок редактора пришёл через 16 с после
+// «Ответить»): в простое после загрузки — кусок `editor` и Trix, чтобы к нажатию они уже были.
+function warmEditor() {
+    if (!document.body.matches('.surface-crm, .surface-park')) return;
+    const go = () => {
+        const load = lazy.get('editor');
+        if (load) {
+            lazy.delete('editor');
+            load().then((module) => application.register('editor', module.default)).catch(() => lazy.set('editor', load));
+        }
+        loadTrix().catch(() => {});
+    };
+    if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 1500);
 }
 
 // Поля, что стоят внутри чужой формы, но не её данные (28.10.2026, разбор «Заполните поле» у письма): панель

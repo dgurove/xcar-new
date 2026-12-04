@@ -6514,6 +6514,16 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   @media (min-width: 640px) { .surface-crm .editor-bare trix-editor, .surface-park .editor-bare trix-editor { font-size: var(--text-base); } }
   .editor-bare trix-toolbar { display: none !important; }
   .compose[data-format] .editor-bare trix-toolbar { @apply mt-2; display: block !important; }
+  /* Запасное поле письма (`x-ui.editor`, 04.12.2026): пока Trix не объявлен (`html.trix-ready`), видно оно, а пустой
+     `<trix-editor>` нулевой высоты спрятан; Trix объявлен — сразу он. Начали писать в запасное (`editor-kept`) — оно до конца
+     письма, Trix и его панель «Aa» спрятаны. */
+  .editor-plain { @apply block w-full; }
+  .editor-bare .editor-plain { @apply min-h-28 resize-none border-0 bg-transparent p-0 text-ink outline-none placeholder:text-ink-dim; font-size: 16px; field-sizing: content; }
+  @media (min-width: 640px) { .surface-crm .editor-bare .editor-plain, .surface-park .editor-bare .editor-plain { font-size: var(--text-base); } }
+  html.trix-ready .editor-wait .editor-plain { display: none; }
+  .editor-wait trix-editor { display: none !important; }
+  html.trix-ready .editor-wait trix-editor { display: block !important; }
+  .editor-kept trix-editor, .editor-kept trix-toolbar, .compose[data-format] .editor-kept trix-toolbar { display: none !important; }
   /* Готовые ответы — лентой чипов над текстом, листаются вбок и гаснут у края. */
   .compose-templates { @apply -mx-4 mb-3 flex gap-1.5 overflow-x-auto px-4; scrollbar-width: none; -webkit-mask-image: linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1.5rem), transparent); mask-image: linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1.5rem), transparent); }
   .compose-templates::-webkit-scrollbar { display: none; }
