@@ -70,7 +70,13 @@
                 {{-- Три ответа одним рядом во всю ширину, чип платёжки — над ними (16.11.2026). --}}
                 <div class="claim-acts">
                     <form method="post" action="/work/payments/{{ $p->id }}/confirm" class="contents" data-turbo-confirm="Поступила {{ Money::rub($p->amount) }}?">@csrf<x-ui.button size="sm">Поступила</x-ui.button></form>
-                    <a href="{{ \App\Http\Admin\MoneyController::url($i) }}" class="btn btn-s btn-quiet" data-turbo-frame="_top">Не поступила</a>
+                    {{-- «Не поступила» — шторкой на месте (04.12.2026: вела в прежнюю карточку счёта «Оплат»). --}}
+                    <div data-controller="sheet" class="contents">
+                        <button type="button" class="btn btn-s btn-quiet" data-action="sheet#open">Не поступила</button>
+                        <x-ui.sheet id="reject-bill-{{ $p->id }}" title="Оплата не поступила">
+                            <form method="post" action="/work/payments/{{ $p->id }}/reject" class="flex flex-col gap-3">@csrf<x-ui.field name="reason" label="Что не так" placeholder="Денег на счёте нет, документ об оплате не читается"/><x-ui.sheet-foot variant="secondary">Не поступила</x-ui.sheet-foot></form>
+                        </x-ui.sheet>
+                    </div>
                     <x-deal.claim-other :payment="$p"/>
                 </div>
             </x-slot:acts>

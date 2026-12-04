@@ -112,10 +112,11 @@
                         <x-deal.payment-sheet :deal="$deal" :bills="$pair" :payment="$p" :id="'pay-'.$p->id"/>
                     </div>
                 @else
-                    <a href="{{ \App\Http\Admin\MoneyController::url($p->invoice ?? $pair[$k]) }}" data-turbo-frame="_top" class="row sale-row">
+                    {{-- Пришло банком или по ссылке — просто строкой (04.12.2026: вела в прежнюю карточку счёта «Оплат», а всё о ней — здесь). --}}
+                    <div class="row sale-row">
                         <span class="min-w-0 flex-1"><span class="block">{{ $source($p) }}, {{ $p->paid_at->format('d.m') }}</span><span class="row-sub">{{ $k === 'sale' ? 'за счёт за ТС' : 'за подбор' }}</span></span>
-                        <span class="nums shrink-0">{{ Money::rub((float) $p->amount) }}</span><x-ui.chevron/>
-                    </a>
+                        <span class="nums shrink-0">{{ Money::rub((float) $p->amount) }}</span>
+                    </div>
                 @endif
             @endforeach
         </div>
