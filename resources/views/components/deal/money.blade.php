@@ -534,7 +534,8 @@
         <div class="list mt-4">@foreach ($otherBills as $i){!! $billRows($i, true) !!}@endforeach</div>
     @endif
     {{-- Счёт на комиссию — только по просьбе (18.11.2026): «Запросили счёт…» мелко справа под блоком. --}}
-    @php $paperFor = $canEdit && $deal->moneyOpen() ? $invoices->first(fn ($i) => \App\Billing\Invoice::feeByLink($i->kind, $i->seller) && ! $i->requested_at && $i->state === InvoiceState::Issued) : null; @endphp
+    {{-- До согласия поставщика — нет: выставлять рано, как и ссылку (`x-deal.issue-button`, 05.12.2026). --}}
+    @php $paperFor = $canEdit && $deal->moneyOpen() && $deal->buyerOpen() ? $invoices->first(fn ($i) => \App\Billing\Invoice::feeByLink($i->kind, $i->seller) && ! $i->requested_at && $i->state === InvoiceState::Issued) : null; @endphp
     @if ($paperFor)<x-billing.request-invoice :action="'/work/deals/'.$deal->id.'/invoices/'.$paperFor->id.'/paper'" staff class="mt-1"/>@endif
     {{-- Шторки «Оплатили без ссылки…» — их открывает пункт «⋯» карточки. --}}
     @foreach ($paidBy as $i)

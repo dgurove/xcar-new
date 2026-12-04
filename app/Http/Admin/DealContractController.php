@@ -248,6 +248,10 @@ class DealContractController
     public function issueInvoice(Request $request, Deal $deal, \App\Billing\Invoice $invoice, \App\Offers\Actions\ShowToManager $show)
     {
         abort_unless($invoice->deal_id === $deal->id && $deal->buyer_id, 404);
+        // Ссылку — только когда поставщик согласовал (`Deal::buyerOpen`, 05.12.2026): кнопки до того нет, старая страница — словами.
+        if (! $deal->buyerOpen()) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['invoice' => 'Поставщик ещё не согласовал, выставим после согласия']);
+        }
         $invoice = $show->invoice($deal, $invoice, $request->user());
         $link = $invoice->openLink();
 
@@ -261,6 +265,9 @@ class DealContractController
     public function paperInvoice(Request $request, Deal $deal, \App\Billing\Invoice $invoice, \App\Billing\Actions\RequestFeeInvoice $paper)
     {
         abort_unless($invoice->deal_id === $deal->id, 404);
+        if (! $deal->buyerOpen()) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['invoice' => 'Поставщик ещё не согласовал, выставим после согласия']);
+        }
         $paper($invoice, $request->user());
 
         return back()->with('toast', 'Счёт за подбор выставлен');

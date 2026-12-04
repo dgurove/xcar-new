@@ -226,4 +226,29 @@ class DkpDealFlowTest extends TestCase
         $this->assertEqualsWithDelta(80000, $invoice->fresh()->openLink()->amount, 0.01);
         $this->actingAs($this->admin)->get($crm.'/work/money')->assertOk()->assertDontSee('1 отправить');
     }
+
+    /**
+     * «Выставить» — только когда поставщик согласовал (05.12.2026, владелец по «Оплатам» Макарова: ссылки стояли у сделок на «Письме о
+     * покупке»): до согласия сервер отказывает словами и счёт менеджеру не уходит, в «Оплатах» по умолчанию такой сделки нет.
+     */
+    public function test_issue_waits_for_supplier_agreement(): void
+    {
+        [, $deal] = $this->deal(send: false);
+        $invoice = $deal->issuedInvoices()->sole();
+        $crm = 'http://'.config('xcar.crm_host');
+        $deal->forceFill(['agreed_at' => null])->save();
+
+        $this->assertFalse($deal->fresh()->buyerOpen());
+        $this->actingAs($this->admin)->postJson($crm.'/work/deals/'.$deal->id.'/invoices/'.$invoice->id.'/issue')->assertStatus(422)
+            ->assertJsonPath('message', 'Поставщик ещё не согласовал, выставим после согласия');
+        $this->assertNull($invoice->fresh()->shown_at);
+        $this->assertSame(0, \App\Billing\MoneyBook::open('fees', $this->manager, \App\Billing\MoneyBook::facets(\Illuminate\Http\Request::create('/')))->count());
+        // Статус выбран руками — видна (без кнопки).
+        $this->assertSame(1, \App\Billing\MoneyBook::open('fees', $this->manager, \App\Billing\MoneyBook::facets(\Illuminate\Http\Request::create('/?stage=')))->count());
+
+        $deal->forceFill(['agreed_at' => now()])->save();
+        $this->assertSame(1, \App\Billing\MoneyBook::open('fees', $this->manager, \App\Billing\MoneyBook::facets(\Illuminate\Http\Request::create('/')))->count());
+        $this->actingAs($this->admin)->postJson($crm.'/work/deals/'.$deal->id.'/invoices/'.$invoice->id.'/issue')->assertOk();
+        $this->assertNotNull($invoice->fresh()->shown_at);
+    }
 }

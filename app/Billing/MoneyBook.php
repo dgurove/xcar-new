@@ -66,6 +66,13 @@ final class MoneyBook
     private const SHOWN = "(bi.shown_at is not null or (bi.paid > coalesce((select sum(p.amount) from billing_payments p where p.invoice_id = bi.id and p.source = 'offset'), 0) + 0.005
         and (bi.kind <> 'selection' or bi.seller <> 'prime' or bi.requested_at is not null or bi.state = 'paid')))";
 
+    /**
+     * Поставщик ещё не согласовал (`Deal::buyerOpen`: `agreed_at` пуст и вендор не по комиссии) — ссылку на подбор выставлять рано
+     * (05.12.2026, владелец по «Оплатам» Макарова: «по умолчанию только после того, как поставщик согласовал»).
+     */
+    private const EARLY = "(deals.agreed_at is null and not exists (select 1 from offers ao join vendors av on av.id = ao.vendor_id
+        where ao.id = deals.offer_id and av.deal_format = 'commission'))";
+
     private const NO_INVOICES = "not exists (select 1 from billing_invoices bi where bi.deal_id = deals.id and bi.direction = 'issued' and bi.state <> 'void')";
 
     /**
@@ -130,6 +137,7 @@ final class MoneyBook
     {
         $q = self::deals($tab, $person, $search, $own)->where(fn ($w) => $w->whereRaw(self::hasTabInvoice($tab, open: true, split: ! $own))->orWhereRaw(self::awaits($tab)));
         $facets?->applyTo($q);
+        self::hideEarly($q, $tab, $facets, $own);
         $rows = $q->select('deals.*')->selectRaw(MoneyStage::sql().' as money_stage')
             ->when($own, fn ($x) => $x->selectRaw(self::hasTabInvoice($tab, open: true).' as tab_open'))
             ->with(self::with($tab, $own))->get()
@@ -187,8 +195,21 @@ final class MoneyBook
     {
         $q = self::deals($tab, $person, '', $own)->whereRaw(self::hasTabInvoice($tab, open: true, extra: $own ? self::SHOWN : '', split: ! $own));
         $facets?->applyTo($q);
+        self::hideEarly($q, $tab, $facets, $own);
 
         return $q;
+    }
+
+    /**
+     * По умолчанию (чип «Статус» не тронут, лупы нет — `Facets::isImplied`) у сотрудника нет сделок, где поставщик ещё не согласовал
+     * (`EARLY`), а счёт раздела менеджеру не отправлен и не оплачен: «Выставить» ему рано (`x-deal.issue-button`). Выбрали статус или
+     * ищут — видны, без кнопки. Экрану менеджера (`$own`) и так видно только отправленное.
+     */
+    private static function hideEarly(Builder $q, string $tab, ?Facets $facets, bool $own): void
+    {
+        if (! $own && $facets?->isImplied('stage')) {
+            $q->whereRaw('not ('.self::EARLY.' and not '.self::hasTabInvoice($tab, extra: self::SHOWN, split: true).')');
+        }
     }
 
     /**
