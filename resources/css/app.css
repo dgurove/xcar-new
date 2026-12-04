@@ -3654,26 +3654,18 @@ html.kb-open { --home-gap: 0px; }
      полоске, которая всё сдвигает — в итоге нихера места не остаётся»): точка — в строке названия, всё под ним (кто, кнопки)
      — от левого края шага, во всю ширину дорожки. */
   .substeps { display: flex; flex-direction: column; gap: .75rem; margin-top: 1rem; }
-  .substeps--done { gap: .25rem; margin-top: .375rem; }
+  .substeps--done { gap: .625rem; margin-top: .5rem; }
+  /* Пройденное — одной строкой (05.12.2026, вид В3, владелец выбрал из макетов): галка 16, исход, что решили темнее, справа дата;
+     кто решил — подсказкой строки (`x-route.done-row`). */
+  .substep { display: flex; align-items: baseline; gap: .5rem; min-width: 0; font-size: var(--text-base); line-height: 1.25rem; }
+  /* Галка — вровень с первой строкой: исход с тем, что решили, бывает в две-три строки. */
+  .substep-check { flex: none; align-self: flex-start; margin-top: .125rem; display: grid; place-items: center; width: 1rem; height: 1rem; border-radius: 999px; background: var(--color-accent); color: #fff; }
+  .substep-title { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
   .substeps--done .substep-title { font-weight: 400; }
-  .substep { position: relative; min-width: 0; }
-  .substep-dot { position: absolute; left: 0; top: .4375rem; display: flex; align-items: center; justify-content: center; width: .5rem; height: .5rem; border-radius: 999px; background: var(--color-line); color: #1d1d1b; }
-  .substep--done .substep-head { padding-left: 0; }
-  .substep--done .step-check-mark { align-self: center; }
-  .substep--now .substep-dot { width: .625rem; height: .625rem; top: .375rem; background: var(--color-urgent); }
-  .substep-body { min-width: 0; }
-  .substep-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .125rem .5rem; min-height: 1.375rem; padding-left: 1.25rem; }
-  .substep--wait .substep-dot { left: .1875rem; }
-  /* Подпункты шага — 13, как строки дел под ним (16.11.2026, пропорции). */
-  .substep-head { font-size: var(--text-sm); }
-  .substep-title { font-weight: 500; }
-  .substep--wait .substep-title { font-weight: 400; color: var(--color-ink-muted); }
-  .substep-meta { font-size: var(--text-sm); color: var(--color-ink-muted); }
-  /* Кто сделает будущий шаг — бледнее названия («Время подписания  менеджер» читалось одной фразой, 01.12.2026). */
-  .substep--wait .substep-meta { color: var(--color-ink-dim); }
+  .substep-meta { flex: none; font-size: var(--text-sm); color: var(--color-ink-muted); }
   .substeps-next { margin-top: 1rem; font-size: var(--text-sm); line-height: 1.125rem; color: var(--color-ink-dim); }
-  /* Что решили — под исходом, от его начала (24.11.2026, `x-route.done-row`): своя фраза, переносится, не режется. */
-  .substep-what { min-width: 0; font-weight: 500; color: var(--color-ink); overflow-wrap: anywhere; }
+  /* Что решили — сразу за исходом, темнее: «Время согласовано чт 26.11 в 11:00». */
+  .substep-what { font-weight: 500; color: var(--color-ink); }
   /* Блок получения пройден, а письмо поставщику о вывозе не ушло (24.11.2026, `x-route.pickup-letter`): не закрыт — без галки,
      рыжей точкой, как дело под ним. */
   .step--open .step-dot { width: 1.125rem; height: 1.125rem; margin-top: .375rem; background: var(--color-urgent); }
@@ -3721,9 +3713,13 @@ html.kb-open { --home-gap: 0px; }
      «Отказываюсь» / «Напомнить…» у менеджера): главная лаймовая первой, одна — во всю ширину, при трёх и больше главная своей
      строкой (`--lead`). */
   .step-acts { display: flex; flex-wrap: wrap; gap: .5rem; }
-  .step-acts > form, .step-acts > div, .step-acts > a, .step-acts > button { flex: 1 1 0; min-width: 0; }
+  /* Ширина кнопки — не меньше её надписи (05.12.2026, владелец: «просмотри внимательно другие этапы» — с `min-width: 0` три кнопки
+     ужимались в ряд, и «Поставщик предложил другое время» шла в четыре строки): не влезли в ряд — переносятся и встают во всю ширину. */
+  .step-acts > form, .step-acts > div, .step-acts > a, .step-acts > button { flex: 1 1 0; min-width: -webkit-fit-content; min-width: fit-content; }
   .step-acts > form > .btn, .step-acts > div > .btn { width: 100%; }
   .step-acts > p { flex-basis: 100%; }
+  /* «Записали на пн 07.12 в 10:00» — строкой над кнопками, а не между главной и серыми. */
+  .step-acts > .signing-reply { order: -2; }
   /* Главная кнопка шага — самая большая (17.11.2026, владелец: «главное действие — „Спросить менеджера“»): лаймовая первой, а при
      трёх кнопках и больше — своей строкой во всю ширину, серые делят строку под ней; иначе третья серая переносилась и вставала
      во всю ширину — больше главной («Подтверждение оплаты», «Подтверждение покупки», «Запись на подписание»). */
@@ -3753,49 +3749,42 @@ html.kb-open { --home-gap: 0px; }
   .reply-acts .more-pill { height: 2rem; width: 2.5rem; }
   /* «Показать менеджеру» и «⋯» — прижаты вправо (первый из них сдвигает себя и следующих). */
   .reply-acts .reply-acts-end { margin-left: auto; }
-  /* Текущий шаг одним языком (01.12.2026, владелец выбрал макет: «надо нормальный красивый дизайн всего наполнения шага — всё должно
-     органично красиво выглядеть»). Всё внутри — секции одного вида (`x-route.step-check`): подзаголовок 13 серым, сразу за ним
-     значок 14 px (по владельцу: «галочки, кружочки, восклицательные знаки — справа от подзаголовков через пробел и поменьше»),
-     справа время, дата или состояние словом; ниже строки 15 — файл, человек, контрагент, действие лаймовым кружком. Между
-     секциями воздух, линий и плашек нет. */
-  /* Ровный шаг (01.12.2026, владелец: «отступы скачут»): 12 px от названия шага, 16 между секциями. */
+  /* Текущий шаг одним языком (01.12.2026, владелец выбрал макет «шаг одним языком»). С 05.12.2026 — вид В3 (владелец: «не
+     чувствуется как классное нормальное приложение»; выбрал из трёх макетов): пункт — сама строка документа или человека, значок 36,
+     название, второй строкой состояние цветом; подписей над строками и значков-кружков нет; чего ещё нет — строка с пустой серой
+     плиткой (`.step-row`). Один левый край у всех строк, между пунктами воздух, линий и плашек нет. */
   .step-checks { display: flex; flex-direction: column; gap: 1rem; margin-top: .75rem; }
   .step-check { min-width: 0; }
-  .step-check-head { display: flex; align-items: center; gap: .375rem; min-height: 1.125rem; font-size: var(--text-sm); line-height: 1.125rem; color: var(--color-ink-muted); }
-  .step-check-label { min-width: 0; overflow-wrap: anywhere; }
-  /* Поставщик в подзаголовке «Ждём договор от [логотип] АльфаСтрахование» — маленький логотип в строку, имя — кнопкой письма. */
+  /* Главная строка шага — чей ход (`lead`): 15 цветом текста весом 500, время сразу за ней 13 серым. */
+  .step-check-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .375rem; font-size: var(--text-base); line-height: 1.25rem; color: var(--color-ink); }
+  .step-check-label { min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+  /* Поставщик в главной строке «Ждём договор от АльфаСтрахование» — имя кнопкой письма. */
   .step-check-who { display: inline; color: inherit; font: inherit; }
-  button.step-check-who:hover { color: var(--color-ink); }
+  button.step-check-who:hover { color: var(--color-ink-muted); }
   .step-check-logo { display: inline-grid !important; width: 1rem !important; height: 1rem !important; margin: 0 .25rem 0 .125rem; vertical-align: -3px; border-radius: 4px; font-size: 9px; }
-  .step-check-mark { flex: none; display: grid; place-items: center; width: .875rem; height: .875rem; border-radius: 999px; font-size: .625rem; font-weight: 700; line-height: 1; box-shadow: inset 0 0 0 1.5px var(--color-ink-dim); color: var(--color-ink-muted); }
-  .step-check--ok .step-check-mark, .substep--done .step-check-mark { background: var(--color-accent); box-shadow: none; color: #fff; }
-  .step-check--check .step-check-mark { box-shadow: inset 0 0 0 1.5px var(--color-accent); color: var(--color-accent-text); }
-  .step-check--need .step-check-mark { background: var(--color-danger); box-shadow: none; color: #fff; }
-  .step-check--us .step-check-mark { box-shadow: inset 0 0 0 1.5px var(--color-accent); }
-  .step-check--us .step-check-mark::after { content: ''; width: .375rem; height: .375rem; border-radius: 999px; background: var(--color-accent); }
-  .step-check--ice .step-check-mark { box-shadow: none; color: var(--color-ice-deep); width: auto; }
-  .step-check-state { flex: none; max-width: 60%; margin-left: auto; padding-left: .5rem; text-align: right; color: var(--color-ink-muted); }
+  .step-check-state { font-size: var(--text-sm); color: var(--color-ink-muted); }
+  /* Цвет состояния во второй строке строк пункта (`note` у файла, договора, покупателя): красным — нужно от нас, лаймом — пришло. */
   .step-check-state--need, .step-check-state--late { color: var(--color-danger); }
   .step-check-state--ok { color: var(--color-accent-text); }
-  /* Главная строка шага — чей ход (`lead`, 01.12.2026, вариант 2): 15 цветом текста, время сразу за ней 13 серым; нейтральный значок
-     («ждём», «наш ход») не нужен — сказано словом; «!» и «?» остаются. */
-  .step-check--lead > .step-check-head { align-items: baseline; font-size: var(--text-base); line-height: 1.25rem; color: var(--color-ink); }
-  .step-check--lead .step-check-state { margin-left: 0; padding-left: .25rem; font-size: var(--text-sm); text-align: left; }
-  .step-check--lead.step-check--wait .step-check-mark, .step-check--lead.step-check--us .step-check-mark { display: none; }
-  .step-check--lead .step-check-mark { align-self: center; }
-  .step-check-body { display: flex; flex-direction: column; gap: .625rem; margin-top: .5rem; min-width: 0; }
+  .step-check > .step-row { min-height: 2.25rem; gap: .75rem; padding: 0; border-radius: 0; background: transparent; }
+  .step-check-body { display: flex; flex-direction: column; gap: .625rem; margin-top: .625rem; min-width: 0; }
   .step-check-body > .list, .step-check-body .list { background: transparent; border-radius: 0; }
   .step-check-body .list > * + *::after { display: none; }
   .step-check-body .list .row { padding-inline: 0; min-height: 2.25rem; padding-block: 0; }
   .step-check-body .list .row + .row { margin-top: .625rem; }
   .step-check-body .list-cap { display: none !important; }
-  /* Строка «Продажи» в секции — значение слева, своей подписи нет: подпись — у секции. */
+  /* Этажи строк пункта — 15/20 и 13/18 через 2 px, как у строки файла (правило 12): пустая строка, покупатель. */
+  .step-check .row .block { line-height: 1.25rem; }
+  .step-check .row .row-sub { margin-top: .125rem; line-height: 1.125rem; }
+  /* Кнопка под пустой строкой («Приложить за менеджера») — во всю ширину блока через 8 px, как у документа об оплате (05.12.2026,
+     владелец про кнопку с края текста вплотную к строке: «вёрстка мега странная»). */
+  .step-row + .step-check-body { margin-top: .5rem !important; }
+  /* Строка «Продажи» в пункте (собственник) — значение строкой 15, подпись второй строкой 13 серым. */
   .step-check-body .sale-row { flex-wrap: wrap; row-gap: 0; align-items: center; }
-  .step-check-body .sale-row-label { flex: 1 0 100%; order: -1; font-size: var(--text-sm); line-height: 1.375rem; }
+  .step-check-body .sale-row-label { flex: 1 0 100%; order: 1; font-size: var(--text-sm); line-height: 1.125rem; }
   .step-check-body .sale-row-value { flex: 1 1 0; min-width: 0; max-width: none; text-align: left; }
-  .step-check-body .send-under { padding-inline: 0 !important; }
-  /* Подпись строки «Продажи» уже стоит подзаголовком секции («Собственник»). */
-  .step-check-bare .sale-row-label { display: none; }
+  /* «Отозвать», «Приложить подписанный» под строкой договора — через 8 px, как «Приложить за менеджера» под своей строкой. */
+  .step-check-body .send-under { padding: .5rem 0 0 !important; }
   .step-check-body .file-row { padding-block: 0; gap: .75rem; }
   /* Второстепенное действие в секции словами (`--plain`: «Открыть одним PDF», «PDF для страховой»), вровень с текстом строк.
      «Приложить за менеджера» — серой кнопкой со скрепкой (`.claim-acts`, 05.12.2026, владелец: лаймовый «+» «выглядит как кнопка»). */
@@ -3806,6 +3795,14 @@ html.kb-open { --home-gap: 0px; }
   .step-check-body .step-task { margin-top: 0; }
   .step-task-sub { display: block; font-size: var(--text-sm); line-height: 1.125rem; color: var(--color-ink-muted); }
   .step-task + .step-task { margin-top: .625rem; }
+  /* Дни подписания за менеджера в текущем шаге CRM — списком прямо на карточке, без серой плашки, кнопка — как кнопки шага 36 px
+     (05.12.2026: плашка и кнопка 56 px были отдельным видом посреди шага). На сайте у менеджера — как были. */
+  .step--current .list.signing-days { background: transparent; border-radius: 0; }
+  .step--current .list.signing-days .row { padding-inline: 0; }
+  .step--current .list.signing-days > * + *::after { left: 0; }
+  .step--current .slot-days > .btn { height: auto; min-height: 2.25rem; margin-top: .5rem; padding-block: .375rem; font-size: var(--text-sm); line-height: 1.25; }
+  /* «Просим записать / пн 07.12» строкой пункта (`x-deal.signing-when row`): дни — второй строкой 13 через 2 px. */
+  .step-wish > .block + .block { margin-top: .125rem; font-size: var(--text-sm); line-height: 1.125rem; }
   /* «+3» — сколько нового показать менеджеру (строка «что видит менеджер», 27.11.2026): капсула постоянной ширины, не сжимается. */
   .step-task-count { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; min-width: 2.125rem; height: 1.375rem; padding-inline: .45rem; border-radius: 9999px; background: var(--color-accent); color: #fff; font-size: var(--text-xs); font-weight: 600; }
   .step-task-dot { position: absolute; top: 0; right: 0; width: .5rem; height: .5rem; border-radius: 999px; background: var(--color-urgent); }
@@ -6346,12 +6343,12 @@ html[data-theme-switch] #header, html[data-theme-switch] #tabbar, html[data-them
      13 весом 500, одной высоты, длинная подпись переносится. Только кнопки самого шага (прямые и в своей форме), не шторок в нём. */
   /* Кнопки заявки об оплате («Поступила», «Не поступила», «Приложить за менеджера») — так же, и в «Деньгах» (05.12.2026, владелец: «компактнее»). */
   .step-acts > .btn-s, .step-acts > * > .btn-s, .step-who-acts > .btn-s, .step-who-acts > * > .btn-s, .signing-edit > summary .btn-s,
-  .claim-acts > .btn-s, .claim-acts > * > .btn-s, .claim-acts > * > * > .btn-s {
+  .claim-acts > .btn-s, .claim-acts > * > .btn-s, .claim-acts > * > * > .btn-s, .step-check-body .send-pair > .btn-s, .step-check-body .send-pair > * > .btn-s {
     height: auto; min-height: 2.25rem; padding-block: .375rem; font-size: var(--text-sm); font-weight: 500; line-height: 1.25; white-space: normal;
   }
   /* Серые — обычным весом и здесь (05.12.2026, правило `.btn-quiet`): весом 500 остаётся только главная. */
   .step-acts > .btn-quiet, .step-acts > * > .btn-quiet, .step-who-acts > .btn-quiet, .step-who-acts > * > .btn-quiet, .signing-edit > summary .btn-quiet,
-  .claim-acts > .btn-quiet, .claim-acts > * > .btn-quiet, .claim-acts > * > * > .btn-quiet { font-weight: 400; }
+  .claim-acts > .btn-quiet, .claim-acts > * > .btn-quiet, .claim-acts > * > * > .btn-quiet, .step-check-body .send-pair > .btn-quiet, .step-check-body .send-pair > * > .btn-quiet { font-weight: 400; }
   .detail-body .vincode-text, .detail-body .letter-box { font-size: var(--text-sm); }
   .detail-card .deal-chat { background: var(--color-surface-2); }
   /* Поля в карточке строки: плотнее, чем в редакторе, и не шире своей колонки (дата-время и VIN распирали её). */

@@ -4,7 +4,9 @@
      (его реквизиты, одна сторона на все сделки), распознанное из «Договора комиссии» в письмах (если отличается), нынешний с
      карандашом (поправить полями) и «Другой собственник» — физлицо, ИП или организация (`x-billing.buyer-fields`). Сервер —
      `PUT /work/deals/{id}/owner` → `SetDealOwner`. Открывает и событие `deal-owner-{id}:open` (окно «Договор невозможно сформировать»). --}}
-@props(['deal', 'editable' => true])
+{{-- `note` — пункт текущего шага (05.12.2026, вид В3): строкой со значком 36, как «Покупатель» над ним, — имя, второй строкой
+     «собственник» или чего не хватает красным; без него строка «Продажи» подписью слева. --}}
+@props(['deal', 'editable' => true, 'note' => false])
 @php
     use App\Billing\PartyKind;
     use App\Offers\Actions\FillCommissionOwner;
@@ -31,12 +33,20 @@
     $isVendor = $owner && $vendor && $owner->id === $vendor->id;
     $editOpen = $errors->any() && old('mode') === 'edit';
     $newOpen = $errors->any() && old('mode') === 'new';
+    $stepIcon = $owner?->kind === PartyKind::Person ? 'user' : 'building';
+    $stepSub = ! $owner ? 'собственник не указан' : ($ready ? 'собственник' : 'собственник, нет данных');
 @endphp
-@if (! $can)
+@if (! $can && $note)
+    <div class="row"><x-ui.row-icon :name="$stepIcon"/><span class="min-w-0 flex-1"><span class="block truncate">{{ $owner ? $value : 'Собственник' }}</span><span @class(['row-sub', 'step-check-state--need' => ! $ready])>{{ $stepSub }}</span></span></div>
+@elseif (! $can)
     <div class="row sale-row"><span class="sale-row-label">Собственник</span><span @class(['sale-row-value', 'text-danger' => ! $ready])>{{ $value }}</span><x-ui.chevron-space/></div>
 @else
 <div class="contents" data-controller="sheet" data-action="{{ $id }}:open@window->sheet#open">
-    <x-deal.sale-row label="Собственник" :value="$owner && ! $ready ? $value.', нет данных' : $value" :tone="$ready ? null : 'danger'" data-action="sheet#open"/>
+    @if ($note)
+        <button type="button" class="row w-full text-left" data-action="sheet#open"><x-ui.row-icon :name="$stepIcon"/><span class="min-w-0 flex-1"><span class="block truncate">{{ $owner ? $value : 'Собственник' }}</span><span @class(['row-sub', 'step-check-state--need' => ! $ready])>{{ $stepSub }}</span></span><x-ui.chevron/></button>
+    @else
+        <x-deal.sale-row label="Собственник" :value="$owner && ! $ready ? $value.', нет данных' : $value" :tone="$ready ? null : 'danger'" data-action="sheet#open"/>
+    @endif
     <x-ui.sheet :id="$id" title="Собственник">
         <form method="post" action="{{ $action }}" class="flex flex-col gap-4" data-controller="autosubmit">
             @csrf @method('put')

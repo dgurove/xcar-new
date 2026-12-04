@@ -1,7 +1,7 @@
 {{-- Договор, который ещё не готов, — строкой, как будто готов (18.11.2026, владелец: «договор так же», как счёт, только без
      «Сформировать без прописки»): без второй строки (с 22.11.2026). Под строкой — «Приложить подписанный» (подписали вне системы).
      Нажатие — шторка «Заполнить договор» (`x-deal.contract-fill`, 04.12.2026). --}}
-@props(['deal', 'attach' => false])
+@props(['deal', 'attach' => false, 'note' => null, 'noteTone' => 'muted'])
 @php
     $contract = \App\Offers\DealContract::for($deal);
     // Шаблон с прочерками — скачать и заполнить руками (23.11.2026, владелец: «мало ли что бывает»): Word / PDF у строки, «Заполнить…»
@@ -18,7 +18,7 @@
             <x-ui.file-icon name="dkp.pdf"/>
             {{-- Чего нет — не подписью (22.11.2026, владелец: «покупатель, продавец и ПТС уже рядом написаны — подпись не нужна»):
                  строками «Владелец», «ПТС», «Покупатель» рядом, словом «нужны данные» над блоком и списком в шторке. --}}
-            <span class="min-w-0 flex-1 truncate">Договор купли-продажи</span>
+            <span class="min-w-0 flex-1"><span class="block truncate">Договор купли-продажи</span>@if ($note)<span class="row-sub step-check-state--{{ $noteTone }}">{{ $note }}</span>@endif</span>
         </button>
         @if ($attach)<x-deal.dkp-download :deal="$deal" :base="$base" :name="$name"/>@endif
     </div>

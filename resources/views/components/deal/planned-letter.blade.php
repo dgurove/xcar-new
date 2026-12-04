@@ -12,9 +12,10 @@
 @endphp
 @if ($planned?->isPending())
     <div class="contents" data-controller="sheet">
-        <button type="button" class="mt-2 flex w-full items-center gap-2 text-left" data-action="sheet#open" aria-controls="{{ $id }}">
-            <x-ui.icon name="clock" class="size-4 shrink-0 text-accent-text"/>
-            <span class="min-w-0 flex-1"><span class="block">Письмо поставщику запланировано</span><span class="block text-sm text-ink-muted">уйдёт, когда менеджер возьмёт в работу</span></span>
+        {{-- Строкой пункта шага (05.12.2026, вид В3): значок плиткой 36 на общем левом краю, а не мелкие часы у текста. --}}
+        <button type="button" class="step-task" data-action="sheet#open" aria-controls="{{ $id }}">
+            <x-ui.row-icon name="clock"/>
+            <span class="min-w-0 flex-1"><span class="block">Письмо поставщику запланировано</span><span class="step-task-sub">уйдёт, когда менеджер возьмёт в работу</span></span>
             <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-dim"/>
         </button>
         <x-ui.sheet :id="$id" title="Запланированное письмо">
@@ -36,9 +37,9 @@
         </x-ui.sheet>
     </div>
 @elseif ($planned)
-    <div class="mt-2 flex items-start gap-2">
-        <x-ui.icon name="mail" class="mt-0.5 size-4 shrink-0 text-danger"/>
-        <span class="min-w-0 flex-1"><span class="block text-danger">Запланированное письмо не ушло</span>@if ($planned->error)<span class="block text-sm text-ink-muted">{{ $planned->error }}</span>@endif</span>
+    <div class="step-task">
+        <x-ui.row-icon name="mail" tone="danger"/>
+        <span class="min-w-0 flex-1"><span class="block text-danger">Запланированное письмо не ушло</span>@if ($planned->error)<span class="step-task-sub">{{ $planned->error }}</span>@endif</span>
     </div>
 @elseif ($letter && ($url = $offer->vendorLetterUrl($letter)))
     {{-- Тем же видом, что кнопки шага (`.step-acts`: 13, одна высота), а не крупнее соседней «Беру в работу» за менеджера. --}}

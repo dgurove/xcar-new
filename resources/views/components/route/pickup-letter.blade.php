@@ -12,8 +12,9 @@
     @else
         <x-route.task-row icon="send" urgent static class="!mt-0">{{ $due['title'] }}</x-route.task-row>
     @endif
-    <form method="post" action="/offers/{{ $offer->number }}/pickup-letter-skip" class="mt-2" data-turbo-confirm="Поставщику сообщили не письмом?" data-turbo-confirm-label="Сообщили сами">
+    {{-- Как кнопки шага (`.step-acts`: во всю ширину, 36 px), а не капсулой по своей ширине (05.12.2026). --}}
+    <div class="step-acts mt-2"><form method="post" action="/offers/{{ $offer->number }}/pickup-letter-skip" data-turbo-confirm="Поставщику сообщили не письмом?" data-turbo-confirm-label="Сообщили сами">
         @csrf<input type="hidden" name="kind" value="{{ $due['kind'] }}">
         <x-ui.button size="sm" variant="secondary">Без письма, сообщили сами</x-ui.button>
-    </form>
+    </form></div>
 </div>

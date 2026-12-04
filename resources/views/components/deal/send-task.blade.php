@@ -4,7 +4,7 @@
      менеджеру» (`x-deal.send-row`, тот же маршрут, что в «Продаже»). Отправлен — строкой файла, кто видит и с какого времени.
      `invoice` — счёт сделки; без него — договор. Счёт со ссылкой — «Ссылка на оплату подбора N ₽»; счёта за подбор нет (18.11.2026,
      владелец: «только либо по ссылке либо наличкой») — в шторке «К оплате» и сумма; запрошенный счёт — строкой-документом. --}}
-@props(['deal', 'invoice' => null])
+@props(['deal', 'invoice' => null, 'label' => null])
 @php
     if ($invoice) {
         $sent = $invoice->isShownToManager();
@@ -68,9 +68,17 @@
     </x-ui.file>
 @elseif ($sent)
     {{-- Счёт без PDF — номером («№ 20261205-04 у менеджера»): за что он, уже сказано заголовком секции (`PayOffer::heading`). --}}
+    @php
+        $what = $invoice && $invoice->isDocument() ? $invoice->label() : $name;
+        $when = $at ? \App\Support\Ago::html($at, true, words: false)->toHtml() : '';
+        // `label` — за что счёт строкой, «№ … у менеджера» и время — второй; без него — как было.
+        $sentSub = $label ? e($what).' у менеджера'.($when !== '' ? ' '.$when : '') : $when;
+    @endphp
     <x-route.task-row icon="check" static>
-        {{ $invoice && $invoice->isDocument() ? $invoice->label() : \Illuminate\Support\Str::ucfirst($name) }} у менеджера
-        @if ($at)<x-slot:sub>{!! \App\Support\Ago::html($at, true, words: false) !!}</x-slot:sub>@endif
+        {{ $label ?? (($invoice && $invoice->isDocument() ? $what : \Illuminate\Support\Str::ucfirst($name)).' у менеджера') }}
+        @if ($sentSub !== '')
+            <x-slot:sub>{!! $sentSub !!}</x-slot:sub>
+        @endif
     </x-route.task-row>
 @elseif (! $invoice)
     {{-- Договор (19.11.2026): все его действия — у строки договора в «Продаже» (`x-deal.contract-doc`: скачать Word или PDF,
@@ -78,9 +86,13 @@
     <x-route.task-row icon="file" urgent :href="'#dkp-row-'.$deal->id">Менеджер не видит {{ $name }}</x-route.task-row>
 @else
     <div class="contents" data-controller="sheet">
+        {{-- `label` — за что счёт (пункт шага без подписи над строкой, 05.12.2026, вид В3): им строка, «не видит» — второй строкой. --}}
         <x-route.task-row icon="file" urgent :aria-controls="$sheet">
-            {{ $missing ?? 'Менеджер не видит '.$name }}
-            @if ($sub)<x-slot:sub>{{ $sub }}</x-slot:sub>@endif
+            {{ $label ?? $missing ?? 'Менеджер не видит '.$name }}
+            @php $taskSub = $label ? trim(mb_lcfirst($missing ?? 'менеджер не видит '.$name).($sub ? ', '.$sub : '')) : $sub; @endphp
+            @if ($taskSub)
+                <x-slot:sub>{{ $taskSub }}</x-slot:sub>
+            @endif
         </x-route.task-row>
         <x-ui.sheet :id="$sheet" :title="$invoice ? \App\Billing\PayOffer::name($invoice) : 'Договор'">
             <div class="list">

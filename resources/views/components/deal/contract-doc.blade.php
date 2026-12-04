@@ -10,8 +10,8 @@
        данные сделки поменялись после правки — красным (`ContractEdit::stale`);
      - отправлен — под строкой «Приложить подписанный» | «Отозвать» (`ShowToManager::recallContract`, заполненный файл убирает); отправлен ли — словом подписи
        «Договор» (`x-deal.doc-cap` в `x-deal.money`).
-     `attach` — «Приложить подписанный» кнопкой (19.11.2026; прежде скрепкой справа). --}}
-@props(['deal', 'attach' => false])
+     `attach` — «Приложить подписанный» кнопкой (19.11.2026; прежде скрепкой справа). `note` — состояние второй строкой (пункт шага). --}}
+@props(['deal', 'attach' => false, 'note' => null, 'noteTone' => 'muted'])
 @php
     use App\Offers\ContractEdit;
     $contract = \App\Offers\DealContract::for($deal);
@@ -34,6 +34,8 @@
     <div class="contents">
         <x-deal.doc-row :href="$base.'/dkp.pdf'" :title="$title" :name="$isPdf ? 'dkp.pdf' : 'dkp.docx'" :bytes="$original?->size" :file="$name.'.pdf'" id="dkp-row-{{ $deal->id }}">
             {{-- Отправлен ли — словом подписи «Договор» над блоком (`x-deal.doc-cap`, 19.11.2026); здесь — только свойство файла. --}}
+            {{-- Состояние пункта шага пути («у менеджера», «не отправлен»), 05.12.2026 — вид В3. --}}
+            @if ($note)<span class="step-check-state--{{ $noteTone }}">{{ $note }}</span>@endif
             @if ($edited)<span class="tag">заполнен</span>@endif
             @if ($stale)<span class="text-danger">данные сделки менялись после заполнения</span>@endif
             <x-slot:dl><x-deal.dkp-download :deal="$deal" :base="$base" :name="$name" :word="! $isPdf"/></x-slot:dl>
@@ -86,7 +88,8 @@
                 @if ($canRecall)
                     <form method="post" action="{{ $base }}/contract/recall" class="contents" data-turbo-confirm="Отозвать {{ mb_strtolower(mb_substr($title, 0, 1)).mb_substr($title, 1) }}? Менеджер перестанет его видеть{{ $edited ? ', заполненный файл удалится' : '' }}">
                         @csrf
-                        <button type="submit" class="btn btn-quiet btn-s !flex-none !px-4">Отозвать</button>
+                        {{-- Одна — во всю ширину, как кнопки шага; рядом с «Приложить подписанный» — по своей ширине. --}}
+                        <button type="submit" @class(['btn btn-quiet btn-s', '!flex-none !px-4' => $canAttach])>Отозвать</button>
                     </form>
                 @endif
             </div>

@@ -2,7 +2,7 @@
      «Приложить ещё» (тот же документ одним PDF; выбор файлов скрытого `x-deal.slip-attach` через `<label for>` — кнопкой в ряд с
      «Поступила» на телефоне не влезало) и «Убрать» красным с «Вы уверены?» (`PaymentSlipController::destroy`), пока заявку не
      проверили и смотрит сотрудник; иначе — просто файл. `href` — адрес файла, `prefix` — своё имя, когда та же заявка ещё раз на странице. --}}
-@props(['payment', 'href', 'prefix' => ''])
+@props(['payment', 'href', 'prefix' => '', 'note' => null, 'noteTone' => 'muted'])
 @php
     $file = $payment->slip();
     $remove = $file && auth()->user()?->canEditDeals() && \App\Billing\Actions\AttachPaymentSlip::open($payment);
@@ -10,7 +10,7 @@
     $text = 'Документ об оплате уберётся'.($payment->invoice?->seller === \App\Billing\Seller::Ros ? ', и оплату будет нечем проверить, пока не приложат снова' : '');
 @endphp
 @if ($file)
-    <x-ui.file name="Документ об оплате" :mime="$file->mime_type" :bytes="$file->size" :size="\App\Support\Ago::at($file->created_at, true, words: false)" :href="$href" {{ $attributes }}>
+    <x-ui.file name="Документ об оплате" :mime="$file->mime_type" :bytes="$file->size" :size="\App\Support\Ago::at($file->created_at, true, words: false)" :href="$href" :note="$note" :note-tone="$noteTone" {{ $attributes }}>
         @if ($remove)
             <x-ui.more :id="$key.'-more'" label="Действия с файлом" class="more-pill--bare">
                 <label for="{{ $key }}-pick" class="menu-item w-full cursor-pointer" role="menuitem"><x-ui.icon name="clip" class="size-5"/>Приложить ещё</label>

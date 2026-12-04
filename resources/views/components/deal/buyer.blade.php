@@ -5,9 +5,11 @@
      счёта» поставщика (`x-deal.invoice-buyer`, 03.11.2026). --}}
 {{-- `capped` (18.11.2026, владелец: «Покупатель» и состояние — подписью над плашкой, в плашке имя, «в CRM тоже»): своя группа
      `.list` с подписью над ней; строка с именем открывает данные покупателя (там «Другой покупатель»), не выбран — выбор. --}}
+{{-- `note` — пункт шага пути (05.12.2026, вид В3): подписи над строкой нет, состояние — второй строкой под именем («покупатель,
+     данные есть»), без покупателя — строка «Покупатель / не выбран». --}}
 {{-- `key` — второй экземпляр на той же странице (шаг письма с реквизитами в пути, 26.11.2026): свои шторки, иначе событие открывало
      две сразу. --}}
-@props(['deal', 'contract' => null, 'autoOpen' => true, 'capped' => false, 'key' => ''])
+@props(['deal', 'contract' => null, 'autoOpen' => true, 'capped' => false, 'key' => '', 'note' => null, 'noteTone' => 'muted'])
 @php
     $contract ??= \App\Offers\DealContract::for($deal)->loadMissing(['buyer.party']);
     $manager = $deal->buyer;
@@ -90,7 +92,7 @@
              шторка, что «Другой покупатель», — плитки «Физ. лицо / ИП / Юр. лицо» и «Из покупателей менеджера». --}}
         @if (! $buyer)
             @if ($capped)
-                <button type="button" class="row w-full text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $chooseSheet }}:open"><x-ui.icon name="user" class="size-5 shrink-0 text-ink-dim"/><span class="min-w-0 flex-1 text-danger">не выбран</span><x-ui.chevron/></button>
+                <button type="button" class="row w-full text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $chooseSheet }}:open">@if ($note !== null)<x-ui.row-icon name="user"/><span class="min-w-0 flex-1"><span class="block">Покупатель</span><span class="row-sub step-check-state--{{ $noteTone }}">{{ $note }}</span></span>@else<x-ui.icon name="user" class="size-5 shrink-0 text-ink-dim"/><span class="min-w-0 flex-1 text-danger">не выбран</span>@endif<x-ui.chevron/></button>
             @else
                 <x-deal.sale-row :label="$rowLabel" value="не выбран" tone="danger" class="w-full text-left" data-controller="emit" data-action="emit#send" :data-emit-event-param="$chooseSheet.':open'"/>
             @endif
@@ -140,12 +142,12 @@
             {{-- Без выбора плательщика («страховой напрямую», ДКП) — выбор покупателя (`$chooseSheet`): новый плитками, текущий, из
                  покупателей менеджера (26.11.2026); сменить нельзя — сразу данные. --}}
             @if (! $phone)
-            <button type="button" class="row w-full text-left" @if ($choose) data-controller="emit" data-action="emit#send" data-emit-event-param="deal-payer-{{ $deal->id }}:open" @elseif ($canChange) data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $chooseSheet }}:open" @else data-action="sheet#open" @endif><x-ui.avatar :user="$buyer" :size="36"/><span class="min-w-0 flex-1 truncate">{{ $who }}</span><x-ui.chevron/></button>
+            <button type="button" class="row w-full text-left" @if ($choose) data-controller="emit" data-action="emit#send" data-emit-event-param="deal-payer-{{ $deal->id }}:open" @elseif ($canChange) data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $chooseSheet }}:open" @else data-action="sheet#open" @endif><x-ui.avatar :user="$buyer" :size="36"/><span class="min-w-0 flex-1"><span class="block truncate">{{ $who }}</span>@if ($note !== null)<span class="row-sub step-check-state--{{ $noteTone }}">{{ $note }}</span>@endif</span><x-ui.chevron/></button>
             @else
             {{-- Номера — второй строкой под именем через запятую (02.12.2026, владелец выбрал из макетов А: «компактнее»). Строка —
                  не кнопка: ссылка номера в кнопке ломает нажатия; нажатие по строке ловит кнопка имени, растянутая на всю строку
                  (`.buyer-pick::before`), номера — над ней. --}}
-            <div class="row buyer-row"><x-ui.avatar :user="$buyer" :size="36"/><span class="min-w-0 flex-1"><button type="button" class="buyer-pick block w-full truncate text-left" @if ($choose) data-controller="emit" data-action="emit#send" data-emit-event-param="deal-payer-{{ $deal->id }}:open" @elseif ($canChange) data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $chooseSheet }}:open" @else data-action="sheet#open" @endif>{{ $who }}</button><span class="row-sub buyer-tels"><x-ui.tels :value="$phone"/></span></span><x-ui.chevron/></div>
+            <div class="row buyer-row"><x-ui.avatar :user="$buyer" :size="36"/><span class="min-w-0 flex-1"><button type="button" class="buyer-pick block w-full truncate text-left" @if ($choose) data-controller="emit" data-action="emit#send" data-emit-event-param="deal-payer-{{ $deal->id }}:open" @elseif ($canChange) data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $chooseSheet }}:open" @else data-action="sheet#open" @endif>{{ $who }}</button><span class="row-sub buyer-tels">@if ($note !== null)<span class="step-check-state--{{ $noteTone }}">{{ $note }}</span>, @endif<x-ui.tels :value="$phone"/></span></span><x-ui.chevron/></div>
             @endif
         @else
             <x-deal.sale-row :label="'Реквизиты'" :value="$ready ? trim($kindWord.'есть', ', ') : ($gap ?? 'нужны')" :tone="$ready ? null : 'danger'" class="w-full text-left" data-action="sheet#open"/>

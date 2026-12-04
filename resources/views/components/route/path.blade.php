@@ -466,7 +466,9 @@
                     @if ($askFiles)
                         <div class="step-checks">
                             <x-route.step-check mark="check" :label="$req->title ?: 'Документ от менеджера'" state="пришёл, проверьте">
-                                @foreach ($reqFiles as $f)<x-route.manager-file :media="$f" :deal="$deal"/>@endforeach
+                                {{-- Что просили — в состоянии первого файла: имя файла как прислали бывает «IMG_4021.jpg» (05.12.2026, ревью В3). --}}
+                                @php $askNote = $req->title ? mb_lcfirst($req->title).', пришёл, проверьте' : 'пришёл, проверьте'; @endphp
+                                @foreach ($reqFiles as $f)<x-route.manager-file :media="$f" :deal="$deal" :note="$loop->first ? $askNote : null" note-tone="ok"/>@endforeach
                             </x-route.step-check>
                         </div>
                     @endif
@@ -482,7 +484,7 @@
                     @if ($deal && $position->track === \App\Workflow\Track::Sale && $deal->signing_at === null && auth()->user()?->canEditDeals()
                         && \App\Offers\Signing::asksTime($position->stage->loadMissing('exits.to.exits')))
                         @if (\App\Offers\Signing::named($deal))
-                            <x-deal.signing-when :deal="$deal" :action="'/work/deals/'.$deal->id.'/signing-wish'" class="mt-2"/>
+                            <x-deal.signing-when :deal="$deal" :action="'/work/deals/'.$deal->id.'/signing-wish'" row class="mt-2"/>
                         @else
                             {{-- «День подписания не назван, указать» 13 серым (01.12.2026, вариант 2 владельца); «указать» раскрывает дни за менеджера. --}}
                             <details class="signing-edit signing-day mt-3">
@@ -501,7 +503,7 @@
                             <x-deal.signing-when :deal="$deal" :action="'/work/deals/'.$deal->id.'/signing-wish'" picks hint="День за менеджера" class="mt-3"/>
                         @endif
                     @elseif ($deal && $position->track === \App\Workflow\Track::Sale && ! $deal->signing_at && \App\Offers\Signing::awaitsSlots($position->stage))
-                        <x-deal.signing-when :deal="$deal" readonly class="mt-3"/>
+                        <x-deal.signing-when :deal="$deal" readonly row class="mt-3"/>
                     @elseif ($deal && $position->track === \App\Workflow\Track::Sale && \App\Offers\Signing::booked($deal))
                         <x-deal.appointment :deal="$deal" :confirmed="$position->waitsFor() === \App\Workflow\WaitsFor::Manager" :ics="'/work/deals/'.$deal->id.'/signing.ics'" class="mt-3"/>
                     @endif
@@ -510,11 +512,18 @@
                         && (\App\Offers\Signing::awaitsSlots($position->stage) || \App\Offers\Signing::picks($position->stage) || (\App\Offers\Signing::booked($deal) && $position->waitsFor() !== \App\Workflow\WaitsFor::Manager))
                         ? \App\Offers\Signing::office($deal)['contacts'] : []; @endphp
                     @if ($officeContacts)
-                        <x-ui.info class="mt-3">
+                        {{-- Строками пункта, как человек шага (05.12.2026, вид В3): серая плашка с волосяной линией была отдельным видом. --}}
+                        <div class="mt-3">
                             @foreach ($officeContacts as $c)
-                                <x-ui.info-row icon="user">{{ trim($c['name'].($c['ext'] ? ', вн. '.$c['ext'] : '').($c['phone'] ? ', '.$c['phone'] : ''), ', ') }}</x-ui.info-row>
+                                @php $reach = trim(($c['ext'] ? 'вн. '.$c['ext'] : '').($c['ext'] && $c['phone'] ? ', ' : '').($c['phone'] ?? '')); @endphp
+                                <x-route.task-row icon="user" static>
+                                    {{ $c['name'] }}
+                                    @if ($reach !== '')
+                                        <x-slot:sub>{{ $reach }}</x-slot:sub>
+                                    @endif
+                                </x-route.task-row>
                             @endforeach
-                        </x-ui.info>
+                        </div>
                     @endif
                     {{-- Оплата — «что нужно» списком (01.12.2026, вариант В): счёт поставщика (видит ли менеджер), наш счёт и договор менеджеру,
                          документ об оплате — каждым пунктом с отметкой; файлы — как прислали, с «Не тот файл…». Прежде — строками дел вперемешку,
@@ -549,7 +558,8 @@
                         <div class="step-checks">
                             @if ($billShown)
                                 <x-route.step-check mark="ok" label="Счёт поставщика" :state="\App\Support\Ago::day($billShownAt)">
-                                    <x-ui.file :name="\App\Media\DocName::of($billShown)" :href="'/files/'.$billShown->id" :mime="$billShown->mime_type" :bytes="$billShown->size">
+                                    {{-- Названием «Счёт поставщика» (05.12.2026, ревью В3: подписи над строкой нет, а имя файла бывает «doc0123.pdf»); тип — по файлу. --}}
+                                    <x-ui.file :name="\App\Media\DocName::of($billShown)" title="Счёт поставщика" :href="'/files/'.$billShown->id" :mime="$billShown->mime_type" :bytes="$billShown->size">
                                         <x-slot:under><span class="paper-access is-open"><span class="flex items-center gap-1"><x-ui.icon name="eye" class="size-3.5 shrink-0"/>видит {{ $deal->buyer?->name ?? 'менеджер' }}</span></span></x-slot:under>
                                     </x-ui.file>
                                 </x-route.step-check>
@@ -560,14 +570,14 @@
                                 </div>
                             @endif
                             @foreach ($ourBills as $i)
-                                <x-route.step-check :mark="$i->isShownToManager() ? 'ok' : 'need'" :label="\App\Billing\PayOffer::heading($i)"><x-deal.send-task :deal="$deal" :invoice="$i"/></x-route.step-check>
+                                <x-route.step-check :mark="$i->isShownToManager() ? 'ok' : 'need'" :label="\App\Billing\PayOffer::heading($i)"><x-deal.send-task :deal="$deal" :invoice="$i" :label="\App\Billing\PayOffer::heading($i)"/></x-route.step-check>
                             @endforeach
                             @if ($ourContract)
                                 <x-route.step-check :mark="$ourContract->shownToManager() ? 'ok' : 'need'" label="Договор купли-продажи"><x-deal.send-task :deal="$deal"/></x-route.step-check>
                             @endif
                             @if ($proofItem)
-                                <x-route.step-check :mark="$proofMark" label="Документ об оплате" :state="$proofFiles->isEmpty() ? 'ждём от менеджера' : ($proofMark === 'check' ? 'пришёл, проверьте' : null)">
-                                    @foreach ($proofFiles as $f)<x-route.manager-file :media="$f" :deal="$deal"/>@endforeach
+                                <x-route.step-check :mark="$proofMark" label="Документ об оплате" :row="$proofFiles->isEmpty()" state="ждём от менеджера">
+                                    @foreach ($proofFiles as $f)<x-route.manager-file :media="$f" :deal="$deal" :note="$loop->first && $proofMark === 'check' ? 'пришёл, проверьте' : null" note-tone="ok"/>@endforeach
                                     @if ($proofFiles->isNotEmpty())<a href="/work/deals/{{ $deal->id }}/payment-proof.pdf" target="_blank" class="step-check-link step-check-link--plain" data-doc="pdf" data-doc-name="Документ об оплате">PDF для страховой</a>@endif
                                     {{-- «Приложить за менеджера» — серой кнопкой одним видом с заявкой (05.12.2026, владелец: лаймовый «+» и скрепка рядом — «бред»). --}}
                                     @if ($proofFor && ! $slipPay)<div class="claim-acts"><x-deal.payment-proof-sheet :id="'payment-proof-'.$position->id" :deal="$deal" :requirement="$req" :label="$proofFiles->isEmpty() ? 'Приложить за менеджера' : 'Приложить ещё за менеджера'" button="btn btn-s btn-quiet gap-2"/></div>@endif
@@ -581,9 +591,9 @@
                                 </x-route.step-check>
                             @endif
                             @if ($slipBill)
-                                <x-route.step-check :mark="! $slipFile ? 'wait' : ($slipClaim->staffChecks() ? 'check' : 'ok')" label="Документ об оплате"
-                                    :state="! $slipClaim ? 'ждём от менеджера' : (! $slipFile ? 'нет документа' : ($slipClaim->staffChecks() ? 'пришёл, проверьте' : $slipClaim->staffWait()))">
-                                    @if ($slipFile)<x-deal.slip-row :payment="$slipClaim" :href="\App\Support\Docs::media($slipFile)['url']" :prefix="'step-'.$position->id.'-'"/>@endif
+                                @php $slipState = ! $slipClaim ? 'ждём от менеджера' : (! $slipFile ? 'нет документа' : ($slipClaim->staffChecks() ? 'пришёл, проверьте' : $slipClaim->staffWait())); @endphp
+                                <x-route.step-check :mark="! $slipFile ? 'wait' : ($slipClaim->staffChecks() ? 'check' : 'ok')" label="Документ об оплате" :row="! $slipFile" :state="$slipState">
+                                    @if ($slipFile)<x-deal.slip-row :payment="$slipClaim" :href="\App\Support\Docs::media($slipFile)['url']" :prefix="'step-'.$position->id.'-'" :note="$slipState" :note-tone="$slipClaim->staffChecks() ? 'ok' : 'muted'"/>@endif
                                     @if ($slipClaim)
                                         <x-deal.claim-acts :payment="$slipClaim" :prefix="'step-'.$position->id.'-'"/>
                                     @else

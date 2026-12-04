@@ -3,9 +3,11 @@
      «не надо кучу места другими элементами отнимать»: веса справа нет, значок меньше, кнопки вплотную), справа действия из слота одной
      группой (`.file-acts`). title — название вместо имени файла (тип и значок — по `name`, «schet.pdf»); size — подпись строкой под именем («от 10.11»); date — «от 16.11» серым в строке имени (документ с названием:
      «Счёт поставщика от 16.11»). Нажатие открывает шторку документов (x-ui.docs); page — ссылка на страницу, а не на файл; auto —
-     шторка открывает его сама, как только страница показана. download — «Скачать» справа, file — имя скачанного. --}}
+     шторка открывает его сама, как только страница показана. download — «Скачать» справа, file — имя скачанного. note — состояние
+     первым во второй строке, цветом `noteTone` (`need` красным, `ok` лаймом; пункт шага пути, 05.12.2026: «пришёл, проверьте, Армен
+     Хачян, 03.12»). --}}
 @props(['name', 'href' => null, 'size' => null, 'bytes' => null, 'mime' => null, 'download' => false, 'auto' => false, 'refs' => [],
-    'title' => null, 'date' => null, 'file' => null, 'page' => false])
+    'title' => null, 'date' => null, 'file' => null, 'page' => false, 'note' => null, 'noteTone' => 'muted'])
 @php
     // webp открывается и скачивается JPEG-ом (`Media\WebpJpeg`) — и в строке «.jpg», 15.11.2026.
     $name = \App\Media\WebpJpeg::name((string) $name);
@@ -21,22 +23,25 @@
 {{-- Имя — `[data-file-name]` прямо в `.file-name` (его режет «…» и правит `file_rename_controller`); с датой — строкой «имя от дата». --}}
 @php ob_start(); @endphp
 @if ($date)<span class="truncate"><span data-file-name>{{ $shown }}</span> <span class="text-ink-muted">от {{ $date }}</span></span>@else<span data-file-name @if (isset($under)) class="block truncate" @endif>@if ($title){{ $title }}@else<x-ui.file-name :name="$shown"/>@endif</span>@endif
-@php $nameLine = trim(ob_get_clean()); @endphp
+@php
+    $nameLine = trim(ob_get_clean());
+    $subLine = ($note ? '<span class="step-check-state--'.e($noteTone).'">'.e($note).'</span>'.($size ? ', ' : '') : '').e((string) $size);
+@endphp
 <div {{ $attributes->merge(['class' => 'file-row']) }}>
     @if ($href && isset($under))
         {{-- Подпись под именем (`under`, «видит Иван Петров» у документа CRM, сумма и состояние счёта) — текстом статуса; значок и имя —
              ссылками порознь (у обеих те же `data-doc*`: шторка документов склеивает их по адресу), значок и «⋯» — по центру всего блока. --}}
         <a {{ $linkAttrs->merge(['class' => 'contents', 'tabindex' => '-1', 'aria-hidden' => 'true'])->except('data-doc-auto') }}><x-ui.file-icon :name="$name" :mime="$mime" :bytes="$bytes"/></a>
         {{-- Подпись — внутри ссылки имени: нажатие в любом месте строки открывает документ (23.11.2026, владелец). --}}
-        <a {{ $linkAttrs->merge(['class' => 'file-name file-name--under']) }}>{!! $nameLine !!}@if ($size)<span class="file-sub">{{ $size }}</span>@endif{{ $under }}</a>
+        <a {{ $linkAttrs->merge(['class' => 'file-name file-name--under']) }}>{!! $nameLine !!}@if ($subLine !== '')<span class="file-sub">{!! $subLine !!}</span>@endif{{ $under }}</a>
     @elseif ($href)
         <a {{ $linkAttrs->merge(['class' => 'contents']) }}>
             <x-ui.file-icon :name="$name" :mime="$mime" :bytes="$bytes"/>
-            <span class="file-name">{!! $nameLine !!}@if ($size)<span class="file-sub">{{ $size }}</span>@endif</span>
+            <span class="file-name">{!! $nameLine !!}@if ($subLine !== '')<span class="file-sub">{!! $subLine !!}</span>@endif</span>
         </a>
     @else
         <x-ui.file-icon :name="$name" :mime="$mime" :bytes="$bytes"/>
-        <span class="file-name">{!! $nameLine !!}@if ($size)<span class="file-sub">{{ $size }}</span>@endif</span>
+        <span class="file-name">{!! $nameLine !!}@if ($subLine !== '')<span class="file-sub">{!! $subLine !!}</span>@endif</span>
     @endif
     @if (($download && $href) || $slot->isNotEmpty())
         <span class="file-acts">
