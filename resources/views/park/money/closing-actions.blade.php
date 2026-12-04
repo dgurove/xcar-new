@@ -15,7 +15,7 @@
     $issued = $i && $i->state === InvoiceState::Issued;
 @endphp
 @if ($manage && in_array($d->state, ['send', 'review', 'answered'], true) && $d->live())
-    @include('park.money.closing-send', ['label' => 'Отправить', 'class' => 'btn btn-s btn-accent', 'accountant' => (bool) $d->group && ! str_starts_with((string) $d->what, 'покупатель')])
+    @include('park.money.closing-send', ['label' => 'Отправить', 'class' => 'btn btn-s btn-accent', 'accountant' => (bool) $d->group && ! str_starts_with((string) $d->what, 'покупатель') && (bool) $shown?->vat])
     <span data-controller="sheet" class="contents">
         <button type="button" class="btn btn-s btn-quiet" data-action="sheet#open"><x-ui.icon name="check" class="size-4"/>Отправили сами</button>
         <x-ui.sheet :id="'fix-'.$d->key" title="Отправили сами">@include('park.money.closing-fix', ['replaces' => null])</x-ui.sheet>

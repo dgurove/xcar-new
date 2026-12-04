@@ -816,7 +816,8 @@ class MailController
         }
         // Бухгалтеру на УПД (04.12.2026, владелец: исправленное — не страховой, а бухгалтеру; его УПД — страховой): новое письмо на
         // `xcar.accountant` с нашим счётом и актом, отправка закрепляет документ без «отправлен» (`send`, `closing_accountant`).
-        $accountant = $closing && ! $review && $request->boolean('accountant') && $draft->isRegistry();
+        // Только продавцу с НДС (ПРАЙМ): у ИП Кузнецов без НДС счёта-фактуры нет (04.12.2026, Паун).
+        $accountant = $closing && ! $review && $request->boolean('accountant') && $draft->isRegistry() && $draft->vat;
         if ($accountant) {
             $template = Template::park('accountant');
         }

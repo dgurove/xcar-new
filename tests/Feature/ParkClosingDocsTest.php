@@ -440,6 +440,10 @@ class ParkClosingDocsTest extends TestCase
             'imap_username' => 'storage@xcar.test', 'imap_password' => 'x', 'smtp_host' => 'smtp.test', 'smtp_username' => 'storage@xcar.test', 'smtp_password' => 'x']);
         config(['xcar.accountant' => 'buh@regfile.test']);
         $month = Carbon::parse('2026-10-01');
+        // У ИП без НДС счёта-фактуры нет (Паун, 04.12.2026): бухгалтеру — только у ПРАЙМ.
+        $group = Closing::items($month)->map(fn ($i) => Closing::groupOf($i))->first();
+        $this->actingAs($this->admin)->get(Surface::Park->url('/money/closing/'.ClosingDoc::liveKey($month, $group)))->assertOk()->assertDontSee('Счёт и акт на УПД');
+        $this->vendor->update(['park_seller' => Seller::Prime]);
         $group = Closing::items($month)->map(fn ($i) => Closing::groupOf($i))->first();
         $key = '2026-10|'.$group;
         $this->actingAs($this->admin);
