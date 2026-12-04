@@ -15,18 +15,19 @@
         @include('components.ui.share-link-buttons')
     </span>
 @elseif ($variant === 'row')
-    <div {{ $attributes->merge($copy)->class('row flex-wrap items-center gap-x-3 gap-y-2') }}>
+    {{-- Значок серый (05.12.2026, владелец: лаймовый кружок «выглядит как кнопка»), кнопки всегда в строке справа — подпись
+         ужимается и режется «…», а не кнопки уходят второй линией. --}}
+    <div {{ $attributes->merge($copy)->class('row items-center gap-3') }}>
         @if ($text !== null)<textarea hidden data-copy-target="message">{{ $text }}</textarea>@endif
         @if ($lead)
             {{ $lead }}
         @else
-            <x-ui.row-icon :name="$icon" tone="accent" size="s"/>
-            <span class="min-w-[9rem] flex-1">
-                <span class="block">{{ $label }}</span>
+            <x-ui.row-icon :name="$icon" size="s"/>
+            <span class="min-w-0 flex-1">
+                <span class="block truncate">{{ $label }}</span>
                 <span class="block truncate text-sm text-ink-muted">{{ $sub ?? preg_replace('#^https?://#', '', $url) }}</span>
             </span>
         @endif
-        {{-- В узкой колонке кнопки уходят второй линией справа, а не сжимают подпись. --}}
         <span class="ml-auto flex shrink-0 items-center gap-2">@include('components.ui.share-link-buttons')</span>
     </div>
 @else

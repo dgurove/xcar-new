@@ -2226,7 +2226,8 @@ html.kb-open { --home-gap: 0px; }
      44 и 36 — строка выходила 60 px при общих 44 (правило 12). */
   .row-icon { @apply flex size-9 shrink-0 items-center justify-center rounded-full; }
   .row-icon-s { @apply size-8; }
-  .row-icon-plain { @apply bg-surface-3 text-ink; } .row-icon-accent { @apply bg-accent text-white; } .row-icon-soft { @apply bg-accent-soft text-accent-text; }
+  /* Серый кружок — и значок серый, как у человека в шаге (`.step-task-icon`; 05.12.2026, владелец: «все иконки серые», чёрный — «новый стиль»). */
+  .row-icon-plain { @apply bg-surface-3 text-ink-muted; } .row-icon-accent { @apply bg-accent text-white; } .row-icon-soft { @apply bg-accent-soft text-accent-text; }
   .row-icon-open { @apply bg-open-soft text-open; } .row-icon-urgent { @apply bg-urgent-soft text-urgent; }
   .row-icon-danger { @apply bg-danger-soft text-danger; } .row-icon-muted { @apply bg-surface-3 text-ink-dim; }
   @media (hover: hover) { a.row:hover, button.row:hover, .row:has(> a:hover) { @apply bg-hover; } }
@@ -6349,11 +6350,14 @@ html[data-theme-switch] #header, html[data-theme-switch] #tabbar, html[data-them
   .detail-body .btn-s { font-size: var(--text-base); }
   /* Кнопки шага пути — тише самого шага (16.11.2026, владелец: «текст в кнопках огромный, что-то не так с пропорциями»): 36 px,
      13 весом 500, одной высоты, длинная подпись переносится. Только кнопки самого шага (прямые и в своей форме), не шторок в нём. */
-  .step-acts > .btn-s, .step-acts > * > .btn-s, .step-who-acts > .btn-s, .step-who-acts > * > .btn-s, .signing-edit > summary .btn-s {
+  /* Кнопки заявки об оплате («Поступила», «Не поступила», «Приложить за менеджера») — так же, и в «Деньгах» (05.12.2026, владелец: «компактнее»). */
+  .step-acts > .btn-s, .step-acts > * > .btn-s, .step-who-acts > .btn-s, .step-who-acts > * > .btn-s, .signing-edit > summary .btn-s,
+  .claim-acts > .btn-s, .claim-acts > * > .btn-s, .claim-acts > * > * > .btn-s {
     height: auto; min-height: 2.25rem; padding-block: .375rem; font-size: var(--text-sm); font-weight: 500; line-height: 1.25; white-space: normal;
   }
   /* Серые — обычным весом и здесь (05.12.2026, правило `.btn-quiet`): весом 500 остаётся только главная. */
-  .step-acts > .btn-quiet, .step-acts > * > .btn-quiet, .step-who-acts > .btn-quiet, .step-who-acts > * > .btn-quiet, .signing-edit > summary .btn-quiet { font-weight: 400; }
+  .step-acts > .btn-quiet, .step-acts > * > .btn-quiet, .step-who-acts > .btn-quiet, .step-who-acts > * > .btn-quiet, .signing-edit > summary .btn-quiet,
+  .claim-acts > .btn-quiet, .claim-acts > * > .btn-quiet, .claim-acts > * > * > .btn-quiet { font-weight: 400; }
   .detail-body .vincode-text, .detail-body .letter-box { font-size: var(--text-sm); }
   .detail-card .deal-chat { background: var(--color-surface-2); }
   /* Поля в карточке строки: плотнее, чем в редакторе, и не шире своей колонки (дата-время и VIN распирали её). */

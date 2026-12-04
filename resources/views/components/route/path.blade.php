@@ -568,7 +568,8 @@
                                 <x-route.step-check :mark="$proofMark" label="Документ об оплате" :state="$proofFiles->isEmpty() ? 'ждём от менеджера' : ($proofMark === 'check' ? 'пришёл, проверьте' : null)">
                                     @foreach ($proofFiles as $f)<x-route.manager-file :media="$f" :deal="$deal"/>@endforeach
                                     @if ($proofFiles->isNotEmpty())<a href="/work/deals/{{ $deal->id }}/payment-proof.pdf" target="_blank" class="step-check-link step-check-link--plain" data-doc="pdf" data-doc-name="Документ об оплате">PDF для страховой</a>@endif
-                                    @if ($proofFor && ! $slipPay)<x-deal.payment-proof-sheet :id="'payment-proof-'.$position->id" :deal="$deal" :requirement="$req" :label="$proofFiles->isEmpty() ? 'Приложить за менеджера' : 'Приложить ещё за менеджера'" button="step-check-link cursor-pointer"/>@endif
+                                    {{-- «Приложить за менеджера» — серой кнопкой одним видом с заявкой (05.12.2026, владелец: лаймовый «+» и скрепка рядом — «бред»). --}}
+                                    @if ($proofFor && ! $slipPay)<div class="claim-acts"><x-deal.payment-proof-sheet :id="'payment-proof-'.$position->id" :deal="$deal" :requirement="$req" :label="$proofFiles->isEmpty() ? 'Приложить за менеджера' : 'Приложить ещё за менеджера'" button="btn btn-s btn-quiet gap-2"/></div>@endif
                                     {{-- Платёжка на самом деле — чек нашего счёта (16.11.2026, «Это за другое»): пока письмо страховой не ушло. --}}
                                     @if ($proofFiles->isNotEmpty() && ! $stage->isPayStep() && ($primeBill = \App\Billing\Actions\SwapPaymentProof::invoiceTarget($deal)))
                                         @php $primeName = $primeBill->seller->config()['name'] ?? 'по счёту'; @endphp
@@ -583,9 +584,9 @@
                                     :state="! $slipClaim ? 'ждём от менеджера' : (! $slipFile ? 'нет документа' : ($slipClaim->staffChecks() ? 'пришёл, проверьте' : $slipClaim->staffWait()))">
                                     @if ($slipFile)<x-deal.slip-row :payment="$slipClaim" :href="\App\Support\Docs::media($slipFile)['url']" :prefix="'step-'.$position->id.'-'"/>@endif
                                     @if ($slipClaim)
-                                        <x-deal.claim-acts :payment="$slipClaim" :prefix="'step-'.$position->id.'-'" class="mt-2"/>
+                                        <x-deal.claim-acts :payment="$slipClaim" :prefix="'step-'.$position->id.'-'"/>
                                     @else
-                                        <x-deal.slip-attach :invoice="$slipBill" :prefix="'step-'.$position->id.'-'" button="step-check-link cursor-pointer"/>
+                                        <div class="claim-acts"><x-deal.slip-attach :invoice="$slipBill" :prefix="'step-'.$position->id.'-'"/></div>
                                     @endif
                                 </x-route.step-check>
                             @endif

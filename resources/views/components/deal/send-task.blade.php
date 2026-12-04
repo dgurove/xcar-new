@@ -1,7 +1,7 @@
 {{-- Счёт или договор сделки в шаге оплаты хода сделки (16.11.2026, владелец: «в ходе сделки тоже кнопки „Отправить договор“ и
      „Отправить счёт“, но только в этапе оплаты — а то сотрудники могут не заметить, что они не отправлены, и удивляться, почему
      не платят»). Не отправлен — рыжая строка дела «Менеджер не видит …», нажатие — шторка: документ (проверить PDF) и «Отправить
-     менеджеру» (`x-deal.send-row`, тот же маршрут, что в «Продаже»). Отправлен — тихая строка с галкой и временем.
+     менеджеру» (`x-deal.send-row`, тот же маршрут, что в «Продаже»). Отправлен — строкой файла, кто видит и с какого времени.
      `invoice` — счёт сделки; без него — договор. Счёт со ссылкой — «Ссылка на оплату подбора N ₽»; счёта за подбор нет (18.11.2026,
      владелец: «только либо по ссылке либо наличкой») — в шторке «К оплате» и сумма; запрошенный счёт — строкой-документом. --}}
 @props(['deal', 'invoice' => null])
@@ -60,8 +60,14 @@
             </div>
         @endif
     </div>
+@elseif ($sent && (! $invoice || ($invoice->isDocument() && $media)))
+    {{-- Отправленный счёт или договор — самим файлом (05.12.2026, владелец: «не галку отображать, а сам файл нормально»), под именем
+         кто видит и с какого времени, как счёт поставщика выше. --}}
+    <x-ui.file :name="($invoice ? \App\Billing\PayOffer::invoiceName($invoice) : \Illuminate\Support\Str::ucfirst($name)).'.pdf'" :href="$href" mime="application/pdf">
+        <x-slot:under><span class="paper-access is-open"><span class="flex items-center gap-1"><x-ui.icon name="eye" class="size-3.5 shrink-0"/>видит {{ $deal->buyer?->name ?? 'менеджер' }}@if ($at), {!! \App\Support\Ago::html($at, true, words: false) !!}@endif</span></span></x-slot:under>
+    </x-ui.file>
 @elseif ($sent)
-    {{-- Счёт-документ — номером («№ 20261205-04 у менеджера»): за что он, уже сказано заголовком секции (`PayOffer::heading`). --}}
+    {{-- Счёт без PDF — номером («№ 20261205-04 у менеджера»): за что он, уже сказано заголовком секции (`PayOffer::heading`). --}}
     <x-route.task-row icon="check" static>
         {{ $invoice && $invoice->isDocument() ? $invoice->label() : \Illuminate\Support\Str::ucfirst($name) }} у менеджера
         @if ($at)<x-slot:sub>{!! \App\Support\Ago::html($at, true, words: false) !!}</x-slot:sub>@endif

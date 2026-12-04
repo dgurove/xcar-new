@@ -19,7 +19,7 @@
             <x-ui.share-link variant="row" :url="$link->url()" title="Оплата по ссылке" :text="$link->message()" done="Ссылка на оплату в буфере">
                 <x-slot:lead>
                     <x-ui.icon name="link" class="size-5 shrink-0 text-ink-dim"/>
-                    <span class="min-w-[9rem] flex-1"><span class="block">Ссылка на оплату</span><span class="block truncate text-sm text-ink-muted">{{ $linkState }}</span></span>
+                    <span class="min-w-0 flex-1"><span class="block">Ссылка на оплату</span><span class="block truncate text-sm text-ink-muted">{{ $linkState }}</span></span>
                 </x-slot:lead>
             </x-ui.share-link>
         @endif
