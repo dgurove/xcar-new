@@ -188,18 +188,16 @@ class Chat extends Model
      */
     public static function carHref(Offer $offer, ?User $user = null, ?string $sitePath = null): string
     {
-        if (Surface::current() !== Surface::Chat) {
-            return $sitePath ?? '/offers/'.$offer->number;
-        }
+        $app = Surface::current() === Surface::Chat;
         $user ??= auth()->user();
-        if (self::staffView($user)) {
-            return Surface::Crm->url('/offers/'.$offer->number);
+        if (Surface::inCrm() || ($app && self::staffView($user))) {
+            return $app ? Surface::Crm->url('/offers/'.$offer->number) : ($sitePath ?? '/offers/'.$offer->number);
         }
-        // Менеджеру из плашки ТС — его идущая сделка по машине, если есть: ради неё шторку и открывают.
-        $path = $sitePath ?? ($user ? Deal::where('offer_id', $offer->id)->where('buyer_id', $user->id)->active()->latest('id')->first()?->href() : null)
-            ?? '/offers/'.$offer->number;
+        // Менеджеру плашка ТС ведёт в его сделку по машине, если есть (05.12.2026, владелец: на сайте вела в предложение —
+        // `Deal::forManager`); в XCAR Chat — полным адресом сайта для шторки.
+        $path = $sitePath ?? Deal::forManager($offer, $user)?->href() ?? '/offers/'.$offer->number;
 
-        return str_starts_with($path, 'http') ? $path : Surface::Site->url($path);
+        return ! $app || str_starts_with($path, 'http') ? $path : Surface::Site->url($path);
     }
 
     /** Атрибуты ссылки, что открывает шторку сделки в XCAR Chat; на других хостах — ничего (`Support\DealSheet`). */

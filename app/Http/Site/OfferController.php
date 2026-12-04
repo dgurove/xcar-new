@@ -8,6 +8,7 @@ use App\Media\Actions\WarmPhotos;
 use App\Offers\Bid;
 use App\Offers\BidState;
 use App\Offers\CatalogQuery;
+use App\Offers\Deal;
 use App\Offers\Interest;
 use App\Offers\Offer;
 use App\Offers\OfferState;
@@ -21,6 +22,11 @@ class OfferController
     public function show(Request $request, Offer $offer)
     {
         $user = $request->user();
+        // По машине у него сделка — страница сделки, а не витрина (05.12.2026, владелец: «даже если каким-то макаром в предложение
+        // попал, его должно в сделку закидывать»): старые ссылки ленты, Telegram, «Назад».
+        if ($deal = Deal::forManager($offer, $user)) {
+            return redirect($deal->href());
+        }
         // Ушло с витрины за последние 30 дней — архивная страница (23.11.2026, начальник): без причины, с «Написать». И тогда, когда
         // по прямой ссылке предложение ещё видно (приём закрыт, ждёт решения): для него оно ушло.
         if ($offer->isArchivedFor($user)) {

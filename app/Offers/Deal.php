@@ -1828,6 +1828,16 @@ class Deal extends Model implements HasMedia
         return Surface::Crm->url('/offers/'.$this->offer->number.($this->isGarage() ? '#garage' : ''));
     }
 
+    /**
+     * Сделка человека по машине — куда его вести вместо предложения (05.12.2026, владелец: «в чате тыкают на тачку — закидывает
+     * в предложение, а не в сделку»): последняя его, кроме отменённой (по ней машина снова предложение). Идущая, параллельная и
+     * законченная — да: у законченной своя страница в «Закончены». Плашка ТС чата (`Chat::carHref`), страница предложения сайта.
+     */
+    public static function forManager(Offer $offer, ?User $user): ?self
+    {
+        return $user ? self::where('offer_id', $offer->id)->where('buyer_id', $user->id)->whereNull('cancelled_at')->latest('id')->first() : null;
+    }
+
     /** Куда ведёт сделка менеджера: гаражная живёт в гараже, а не в «Сделках». */
     public function href(): string
     {
