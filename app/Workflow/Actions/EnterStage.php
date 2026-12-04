@@ -132,14 +132,23 @@ final class EnterStage
         // Шаг просит подписанный договор, а наш договор менеджеру ещё не отправлен (27.11.2026): ход наш, без часов и без просьбы —
         // её заведёт «Отправить менеджеру» (`Offers\PassTurnOnContract`).
         $noContract = $track === Track::Sale && ! $back && $deal !== null && $deal->awaitsOurContract($to);
+        // Телефон владельца вписан полями шага («Поставщик согласовал» Т-Страхования) — менеджер получит его текстом шага в чате:
+        // контакт показан (`ManagerView`), как показом из письма.
+        $cf = $track === Track::Sale && ! $back && $deal?->isActive() ? \App\Offers\Handover::contactFields($to) : null;
+        if ($cf && filled($payload[$cf['phone']] ?? null) && ! \App\Offers\ManagerView::sees($deal, \App\Offers\ManagerView::CONTACT)) {
+            $deal->forceFill(['manager_sees' => [\App\Offers\ManagerView::CONTACT => $now->toDateTimeString()] + ($deal->manager_sees ?? [])])->save();
+        }
+        // Связаться с владельцем или забрать, а контакт менеджеру не показан (04.12.2026): ход наш, без часов и просьбы — их заведёт
+        // показ контакта (`Offers\PassTurnOnContact`).
+        $noContact = $track === Track::Sale && ! $carried && $deal !== null && $deal->awaitsContact($to);
         // «Под себя» (`Deal::ownSale`) — менеджера нет: покупателя и цену называем мы.
-        $waits = $ours || $awaitsLetter || $carried || $noContract || ($needsBuyer && $deal->staffLed()) ? WaitsFor::Us : ($needsBuyer ? WaitsFor::Manager : null);
+        $waits = $ours || $awaitsLetter || $carried || $noContract || $noContact || ($needsBuyer && $deal->staffLed()) ? WaitsFor::Us : ($needsBuyer ? WaitsFor::Manager : null);
         $deadline = match (true) {
             $awaitsLetter => Stage::letterDeadline($now),
             // Ход менеджера «Укажите покупателя / паспорт» — часы оплаты сразу (27.10.2026, владелец: «на оплату вне
             // зависимости, указал он покупателя или нет»). Гаражная без цены продаёт сама — часов нет.
             $needsBuyer && $deal->invoiceGap() !== 'price' => $to->deadlineFor($offer, $now),
-            $noInvoice || $carried || $noContract => null,
+            $noInvoice || $carried || $noContract || $noContact => null,
             default => $to->deadlineFor($offer, $now),
         };
         // Позиция до входа — её письмо шага может засчитаться и после входа (`MarkSupplierLetter::already`).
@@ -190,7 +199,7 @@ final class EnterStage
             }
         }
 
-        if (! $quiet && ! $noInvoice && ! $carried && ! $noContract && $deal && $deal->isActive() && $deal->buyer_id && $to->awaitsManager($deal)) {
+        if (! $quiet && ! $noInvoice && ! $carried && ! $noContract && ! $noContact && $deal && $deal->isActive() && $deal->buyer_id && $to->awaitsManager($deal)) {
             Requirement::askFor($deal, $to, $position);
         }
 

@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { closeSheet } from '../sheet';
 
 // Сделка поверх чата в XCAR Chat и поверх почты в XCAR Mail (20.11.2026, `x-ui.deal-sheet`): установленное приложение не открывает другое (на iPhone
 // ссылка ушла бы в Safari, где человек даже не вошёл), поэтому сделку показываем шторкой с настоящей страницей CRM или сайта во
@@ -16,9 +17,14 @@ export default class extends Controller {
         this.dialogTarget.addEventListener('close', this.onClose);
         // Страница во фрейме говорит «отрисовалась» (`x-ui.layout`, `deal-ready`) — фрейм проявляется поверх силуэта. Пустой фрейм
         // Safari рисует белым в любой теме (22.11.2026, владелец: «тупо белый экран даже в тёмной теме»), поэтому до сигнала он прозрачен.
+        // `back` — у страницы своя «‹» в строке имени (чат): строка шторки с её «‹» на телефоне не нужна (`is-own-back`), а «‹» чата
+        // просит закрыть шторку (`deal-close`, `back_controller`) — 04.12.2026.
         this.onMessage = (event) => {
-            if (event.data?.xcar !== 'deal-ready' || event.source !== this.frameTarget.contentWindow) return;
+            const kind = event.data?.xcar;
+            if ((kind !== 'deal-ready' && kind !== 'deal-close') || event.source !== this.frameTarget.contentWindow) return;
             if (!/^https?:\/\/([a-z0-9-]+\.)*xcar\.(ru|localhost)(:\d+)?$/.test(event.origin)) return;
+            if (kind === 'deal-close') { closeSheet(this.dialogTarget); return; }
+            this.dialogTarget.classList.toggle('is-own-back', event.data.back === true);
             this.ready();
         };
         window.addEventListener('message', this.onMessage);
@@ -81,6 +87,7 @@ export default class extends Controller {
         const frame = this.frameTarget.cloneNode(false);
         frame.removeAttribute('src');
         frame.classList.remove('is-ready');
+        this.dialogTarget.classList.remove('is-own-back');
         if (href) {
             // Запасные пути, если сигнала нет (старая страница, чужая ошибка): `load` фрейма и 8 с — силуэт не висит вечно.
             frame.addEventListener('load', () => this.ready(), { once: true });

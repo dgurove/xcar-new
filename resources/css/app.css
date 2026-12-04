@@ -263,8 +263,9 @@ body.surface-chat, body.surface-mail, body.surface-pay, body.surface-tasks { --h
 html.is-embedded body { --safe-top: 0px; --header-edge: 0px; --stick-top: 0px; --tabbar: 0px; --bottom-edge: 0px; --home-gap: 0px; }
 html.is-embedded #main > .container-site { padding-top: .5rem !important; }
 html.is-embedded .header, html.is-embedded #tabbar, html.is-embedded .footer, html.is-embedded .impersonation, html.is-embedded .back-title { display: none !important; }
-/* Чат в шторке (XCAR Tasks и лента уведомлений, 29.11.2026): «‹» к списку чатов не нужна — закрывает «‹» самой шторки. */
-html.is-embedded .chat-back { display: none !important; }
+/* Чат в шторке (XCAR Tasks и лента уведомлений): на телефоне «‹» — в строке имени перед аватаркой и закрывает шторку
+   (`back_controller`), строку шторки с её «‹» прячет `is-own-back` (04.12.2026, владелец). Фрейм шире телефона — у шторки «×». */
+@media (min-width: 640px) { html.is-embedded .chat-back { display: none !important; } }
 /* На телефоне в шторке — блоки от края до края, без полей по бокам (20.11.2026, владелец); вложенный блок — как был. */
 @media (max-width: 639.98px) {
   html.is-embedded .container-site .box { margin-inline: -1rem; border-radius: 0; }
@@ -5189,6 +5190,8 @@ html.kb-open { --home-gap: 0px; }
     .sheet-deal.sheet:modal > .sheet-bar { justify-content: flex-end; padding: .5rem .5rem 0; }
     .sheet-deal.sheet-tall { max-width: 64rem; height: calc(100dvh - 4rem); }
   }
+  /* Чат во фрейме (`is-own-back`, `deal_sheet_controller`): на телефоне «‹» — в строке имени чата, своя строка шторки не нужна. `flex` у строки — утилита (слой выше), снимает только !important. */
+  @media (max-width: 639.98px) { .sheet-deal.sheet:modal.is-own-back > .sheet-bar { display: none !important; } }
   .header > div { position: relative; }
   .header::after { content: ''; position: absolute; inset: auto 0 0 0; height: var(--hairline); background: var(--color-hairline); opacity: 0; transition: opacity var(--dur-fast); }
   .header.is-scrolled::after { opacity: 1; }
@@ -6803,8 +6806,9 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .chat-back { display: none; }
   .chat-who { display: flex; flex: 1; align-items: center; gap: .625rem; min-width: 0; margin: -.25rem -.375rem; padding: .25rem .375rem; border-radius: var(--radius-m); color: inherit; text-align: left; text-decoration: none; }
   a.chat-who:hover, button.chat-who:hover { background: var(--color-hover); }
-  .chat-car { display: flex; flex-shrink: 0; align-items: center; gap: .625rem; min-height: 2.75rem; padding: .375rem .75rem; border-bottom: 1px solid var(--color-line); background: var(--color-surface-2); color: var(--color-ink); }
-  @media (hover: hover) { .chat-car:hover { background: var(--color-surface-3); } }
+  .chat-car { display: flex; flex-shrink: 0; align-items: center; gap: .625rem; min-height: 2.75rem; padding: .375rem .75rem; border-bottom: 1px solid var(--color-line); background: var(--color-bar); color: var(--color-ink); }
+  /* Строка сделки — белая, как строка имени над ней (04.12.2026, владелец); между ними — линия. */
+  @media (hover: hover) { .chat-car:hover { background: var(--color-surface-2); } }
   .chat-car-photo { flex-shrink: 0; width: 2.5rem; height: 1.75rem; overflow: hidden; border-radius: 6px; background: var(--color-surface-3); }
   .chat-car-photo img, .chat-car-photo svg { width: 100%; height: 100%; object-fit: cover; }
   .chat-none { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; height: 100%; color: var(--color-ink-muted); }

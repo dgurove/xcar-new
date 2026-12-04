@@ -47,6 +47,10 @@ final class StepAsk
             if ($r->stage && $deal->awaitsOurContract($r->stage)) {
                 return;
             }
+            // Связаться с владельцем, а контакта у менеджера нет (04.12.2026) — спросит показ контакта (`PassTurnOnContact`).
+            if ($r->stage && $deal->awaitsContact($r->stage)) {
+                return;
+            }
             // Оплатить страховой — сразу и сам счёт вложением (11.11.2026, владелец).
             $bill = $r->stage && $deal->paysSupplierOn($r->stage) ? SupplierInvoice::shown($deal->offer)->take(1) : collect();
             app(PlatformMessage::class)(app(OpenChat::class)($deal->offer, $deal->buyer, greet: false), self::text($r), $r, media: $bill);

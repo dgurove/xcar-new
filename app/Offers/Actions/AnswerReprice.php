@@ -263,11 +263,17 @@ final class AnswerReprice
         DB::afterCommit(fn () => Notification::send(User::withRole(Role::Admin)->get()->reject(fn (User $u) => $u->is($by)), new RepriceAnsweredNotice($ask)));
     }
 
-    /** Ход сделки в чате (03.12.2026, `ManagerSays`): ответ по новой цене — сообщением самого менеджера; за него сотрудник — нет. */
+    /**
+     * Ход сделки в чате (03.12.2026, `ManagerSays`): ответ по новой цене — сообщением самого менеджера; за него сотрудник — нет.
+     * Вопрос пришёл в чат («Привет, новая цена», `ApplyReprice::tellInChat`, 04.12.2026) — ответ цитатой на него.
+     */
     private function said(RepriceAsk $ask, User $by, string $text): void
     {
         if ($by->id === $ask->user_id && ($offer = Offer::find($ask->offer_id))) {
-            \App\Chats\ManagerSays::post($offer, $by, $text);
+            $quote = $ask->deal_id ? \App\Chats\Message::where('ask', 'reprice')->where('created_at', '>=', $ask->created_at)
+                ->whereHas('chat', fn ($q) => $q->where('offer_id', $ask->offer_id)->where('user_id', $ask->user_id)->whereNull('manager_id'))
+                ->oldest('id')->first() : null;
+            \App\Chats\ManagerSays::post($offer, $by, $text, $quote);
         }
     }
 }

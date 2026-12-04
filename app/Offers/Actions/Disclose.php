@@ -85,6 +85,8 @@ final class Disclose
             // Показали телефон — контакт для получения у менеджера живой, из карточки (`ManagerView`, 25.11.2026).
             if (collect($items)->contains(fn ($i) => ($i['kind'] ?? null) === 'phone') && ! \App\Offers\ManagerView::sees($deal, \App\Offers\ManagerView::CONTACT)) {
                 $deal->forceFill(['manager_sees' => [\App\Offers\ManagerView::CONTACT => now()->toDateTimeString()] + ($deal->manager_sees ?? [])])->save();
+                // Ждал контакта на связи с владельцем — теперь ход менеджера и вопрос в чат (04.12.2026).
+                \App\Offers\PassTurnOnContact::shown($deal);
             }
             $this->done($reviews, $by);
             $letter = $letters->max('id');

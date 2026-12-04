@@ -35,7 +35,7 @@
         </x-slot:aside>
 
         @if ($step && ! $staff)
-            <x-offer.reprice-ask :deal="$step['deal']"/>
+            <x-offer.reprice-ask :deal="$step['deal']" id="reprice"/>
             {{-- Доп. просьба поставщику держит сделку (18.11.2026, `Offers\ExtraAsk`) — её задача вместо шага, как на странице сделки. --}}
             @if ($extraAsk = \App\Offers\ExtraAsk::holding($step['deal']))
                 @include('cabinet.deals.extra-ask', $step + ['ask' => $extraAsk])

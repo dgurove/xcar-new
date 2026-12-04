@@ -67,6 +67,8 @@
         @if ($stepKeys)
             @if ($m->ask === 'signing')
                 <x-chat.signing-keys :chat="$chat" :user="$user" :readonly="$readonly"/>
+            @elseif ($m->ask === 'reprice')
+                <x-chat.reprice-keys :message="$m" :chat="$chat" :user="$user" :readonly="$readonly"/>
             @else
                 <x-chat.step-keys :message="$m" :chat="$chat" :user="$user" :readonly="$readonly"/>
             @endif

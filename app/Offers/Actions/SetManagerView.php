@@ -93,6 +93,7 @@ final class SetManagerView
             // Контакт без телефона (одно имя) — `Disclose` флаг не ставит.
             if ($contact && ! ManagerView::sees($deal->fresh(), ManagerView::CONTACT)) {
                 DB::table('deals')->where('id', $deal->id)->update(['manager_sees' => json_encode([ManagerView::CONTACT => now()->toDateTimeString()] + ($deal->fresh()->manager_sees ?? []))]);
+                \App\Offers\PassTurnOnContact::shown($deal);
             }
         }
         foreach (array_filter($show, fn ($k) => $k === 'contract' || str_starts_with($k, 'invoice:')) as $k) {
@@ -125,6 +126,8 @@ final class SetManagerView
                 $sees = $deal->fresh()->manager_sees ?? [];
                 unset($sees[ManagerView::CONTACT]);
                 DB::table('deals')->where('id', $deal->id)->update(['manager_sees' => $sees ? json_encode($sees) : null]);
+                // Контакта у него больше нет — связаться не с кем: ход снова наш (`PassTurnOnContact`, 04.12.2026).
+                \App\Offers\PassTurnOnContact::recalled($deal);
             }
             $deal->offer->getMedia('papers')->whereIn('id', $files)->each(fn ($m) => $m->setCustomProperty('managers', false)->save());
             $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Скрыли от менеджера: '.implode(', ', array_filter([$contact ? 'контакт' : null, $files ? 'документов '.count($files) : null]))]);

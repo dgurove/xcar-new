@@ -65,6 +65,17 @@ final class ContactDue
         return self::rows()->contains(fn ($r) => (int) $r->deal_id === $deal->id);
     }
 
+    /**
+     * Ждёт ли эта сделка показа контакта — свежим запросом и без условия шага (его проверяет тот, кто входит в шаг: позиция ещё
+     * прежняя). Для входа в шаг и прохода хода (`Deal::awaitsContact`, `PassTurnOnContact`): кэш запроса `rows` в транзакции устарел бы.
+     */
+    public static function pending(Deal $deal): bool
+    {
+        return DB::table('offers as co')->join('deals as d', 'd.offer_id', '=', 'co.id')
+            ->join('transports as pt', fn ($j) => $j->on('pt.car_id', '=', 'co.car_id')->whereRaw('pt.id = ('.\App\Logistics\PickupLetters::LATEST_SQL.')'))
+            ->where('d.id', $deal->id)->whereRaw(self::CORE_SQL)->exists();
+    }
+
     /** Когда менеджеру показали телефон (последний показ), null — не показывали. */
     public static function shownAt(Deal $deal): ?Carbon
     {

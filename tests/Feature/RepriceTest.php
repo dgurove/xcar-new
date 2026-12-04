@@ -4,12 +4,15 @@ namespace Tests\Feature;
 
 use App\Billing\Actions\RecordPayment;
 use App\Billing\InvoiceState;
+use App\Chats\Chat;
+use App\Chats\Message as ChatMessage;
 use App\Billing\PaymentSource;
 use App\Cars\Brand;
 use App\Garage\GaragePayer;
 use App\Mail\Extraction\Code;
 use App\Mail\Extraction\Templates\Template;
 use App\Mail\Message;
+use App\Notifications\ChatNotice;
 use App\Notifications\DealOpenedNotice;
 use App\Notifications\RepriceAnsweredNotice;
 use App\Notifications\RepriceAskNotice;
@@ -265,8 +268,16 @@ class RepriceTest extends TestCase
         Notification::assertSentTo($this->roman, RepriceAskNotice::class, fn (RepriceAskNotice $n) => $n->critical()
             && collect($n->toTelegram()['keyboard'][0])->pluck('text')->all() === ['Отказываюсь'] && $n->toTelegram()['button'] === 'Ввести цену');
         $this->assertSame('Назвать новую цену', $deal->fresh()->managerTask()['title']);
+        // И в чат машины (04.12.2026, владелец: «нажал применить переоценку — в чат не пишет»): сообщение площадки с фразой и
+        // «Ответить» к карточке новой цены; пуша чата нет — о вопросе сказал `RepriceAskNotice`.
+        $asked = ChatMessage::where('ask', 'reprice')->sole();
+        $this->assertSame(ApplyReprice::CHAT_TEXT."\n".$ask->phrase(), $asked->text);
+        $this->assertNull($asked->author_id);
+        Notification::assertNotSentTo($this->roman, ChatNotice::class, fn (ChatNotice $n) => $n->message()->is($asked));
+        $this->actingAs($this->roman)->get('http://xcar.localhost'.Chat::path($asked->chat_id))->assertOk()
+            ->assertSee('Ответить')->assertSee('/deals/'.$deal->id.'#reprice', false);
         $this->actingAs($this->roman)->get('http://xcar.localhost/deals/'.$deal->id)->assertOk()
-            ->assertSee('Новая цена подтверждения')->assertSee(Money::nums(594762), false)->assertSee(Money::nums(1150000), false);
+            ->assertSee('id="reprice"', false)->assertSee('Новая цена подтверждения')->assertSee(Money::nums(594762), false)->assertSee(Money::nums(1150000), false);
 
         // Срок вышел — горит у нас.
         $this->travel(2)->days();
@@ -284,6 +295,7 @@ class RepriceTest extends TestCase
         $this->actingAs($this->roman)->post('http://xcar.localhost/reprice-asks/'.$ask->id, ['do' => 'price', 'price' => '1 100 000'])->assertRedirect();
         $ask->refresh();
         $this->assertSame([RepriceAsk::OFFERED, 1100000], [$ask->state, $ask->offered_price]);
+        $this->assertSame($asked->seq, ChatMessage::where('ask', 'answer')->sole()->reply_to, 'ответ — цитатой на вопрос в чате');
         $this->assertSame([594762, 1050000], [$deal->fresh()->cost, (int) $deal->fresh()->amount]);
         $position = $this->offer->fresh()->position();
         $this->assertSame('price-offer', $position->todo()['key']);
@@ -311,6 +323,8 @@ class RepriceTest extends TestCase
         $this->assertSame(RepriceAsk::AGREED, $ask->fresh()->state);
         $this->assertNull($deal->marginMark());
         Notification::assertSentTo($this->roman, RepriceDecidedNotice::class, fn (RepriceDecidedNotice $n) => str_starts_with($n->title(), 'Цена принята'));
+        $this->actingAs($this->roman)->get('http://xcar.localhost'.Chat::path($asked->chat_id))->assertOk()
+            ->assertSee('Новая цена принята')->assertDontSee('/deals/'.$deal->id.'#reprice', false);
     }
 
     /** Админ отказал по названной цене — сделка отменена, менеджеру сообщение; цена за менеджера — сразу в сделку. */

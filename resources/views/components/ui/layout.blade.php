@@ -84,7 +84,10 @@
          фрейма (`x-ui.deal-sheet`), а не «я в каком-то фрейме»: чужой фрейм страницу без шапки не получит. --}}
     {{-- Отрисовалась — сказать шторке (`deal_sheet_controller`): до этого фрейм прозрачен поверх силуэта, иначе Safari показывал белый
          пустой фрейм (22.11.2026). Следующий кадр после разбора — первая отрисовка уже есть. --}}
-    <script>if (window.name === 'xcar-deal' && window.top !== window.self) { document.documentElement.classList.add('is-embedded'); addEventListener('DOMContentLoaded', () => requestAnimationFrame(() => setTimeout(() => parent.postMessage({ xcar: 'deal-ready' }, '*')))); }</script>
+    {{-- `back` — у страницы своя «‹» в строке имени (чат, `.chat-head`): шторка прячет свою строку с «‹» (`is-own-back`), «‹» чата
+         закрывает шторку (`back_controller`, 04.12.2026, владелец: «‹» в строке имени перед аватаркой). Переходы Turbo внутри
+         фрейма шлют сигнал заново (`turbo:load`): чат → сделка возвращает шторке её «‹». --}}
+    <script>if (window.name === 'xcar-deal' && window.top !== window.self) { document.documentElement.classList.add('is-embedded'); const ready = () => parent.postMessage({ xcar: 'deal-ready', back: !!document.querySelector('.chat-head') }, '*'); addEventListener('DOMContentLoaded', () => requestAnimationFrame(() => setTimeout(ready))); addEventListener('turbo:load', ready); }</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body data-controller="{{ trim('pwa '.$attributes->get('data-controller')) }}" data-nav-tab="{{ \App\Support\Nav::currentTab(auth()->user()) }}" {{ $attributes->except('data-controller')->merge(['class' => 'antialiased surface-'.$surface->value.$skin.(request()->attributes->get('chat-page') ? ' chat-open' : '')]) }}>

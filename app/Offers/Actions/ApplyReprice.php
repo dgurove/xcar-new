@@ -39,6 +39,9 @@ final class ApplyReprice
 
     public const ASK = 'ask';
 
+    /** Начало сообщения площадки о новой цене в чате машины (`tellInChat`). */
+    public const CHAT_TEXT = 'Привет, новая цена';
+
     public function __construct(private UpdateOffer $update, private SyncDealInvoices $invoices, private PublishDeal $publish) {}
 
     /**
@@ -113,6 +116,7 @@ final class ApplyReprice
         });
         foreach ($notify as $ask) {
             $ask->user->notify(new RepriceAskNotice($ask->load(['offer', 'deal'])));
+            $this->tellInChat($ask);
         }
         $show && ($this->publish)($show->fresh(), $publish['rules'], $publish['until'], $by, 'Опубликовано для других, пока менеджер сделки думает');
     }
@@ -140,6 +144,29 @@ final class ApplyReprice
             return;
         }
         $ask->update(['bid_id' => null, 'deal_id' => $deal->id, 'from_price' => (int) $deal->cost, 'shown_from' => $shown[0], 'shown_to' => $shown[1]]);
+        $this->tellInChat($ask);
+    }
+
+    /**
+     * Вопрос по сделке — и в чат машины менеджеру (04.12.2026, владелец: «нажал применить переоценку — в чат не пишет»; весь ход
+     * сделки виден в чате): сообщение площадки «Привет, новая цена» и строкой ниже `phrase`, под ним «Ответить» на сделку к
+     * карточке новой цены (`x-chat.reprice-keys`, `ask = reprice`). Пуша чата у него нет (`Notify::chat`): о вопросе уже сказал
+     * `RepriceAskNotice`. После коммита: вопрос должен быть виден, когда сообщение придёт.
+     */
+    private function tellInChat(RepriceAsk $ask): void
+    {
+        if (! $ask->deal_id) {
+            return;
+        }
+        $id = $ask->id;
+        DB::afterCommit(function () use ($id) {
+            $ask = RepriceAsk::with(['offer', 'user'])->find($id);
+            if (! $ask?->isOpen() || ! $ask->offer?->chatOpenFor($ask->user)) {
+                return;
+            }
+            app(\App\Chats\Actions\PlatformMessage::class)(app(\App\Chats\Actions\OpenChat::class)($ask->offer, $ask->user, greet: false),
+                self::CHAT_TEXT."\n".$ask->phrase(), ask: 'reprice');
+        });
     }
 
     /**

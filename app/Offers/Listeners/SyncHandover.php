@@ -152,7 +152,8 @@ final class SyncHandover
         if (! $deal?->isActive() || ! $position?->stage->handsStep()) {
             return;
         }
-        $ours = $deal->setRelation('offer', $offer->unsetRelation('pickupTask'))->carried();
+        // Ход наш и тогда, когда забирает сам менеджер, а контакта ему не показали (04.12.2026, `PassTurnOnContact`).
+        $ours = $deal->setRelation('offer', $offer->unsetRelation('pickupTask'))->carried() || $deal->awaitsContact($position->stage);
         if ($ours && $position->waits_for !== WaitsFor::Us) {
             $position->update(['waits_for' => WaitsFor::Us, 'deadline_at' => null, 'reminded_at' => null, 'overdue_at' => null]);
             Requirement::where('deal_id', $deal->id)->where('stage_id', $position->stage_id)->whereNull('done_at')->get()->each->delete();

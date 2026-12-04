@@ -155,4 +155,63 @@ class ContactDueTest extends TestCase
         app(\App\Offers\Actions\UpdateOffer::class)($offer->fresh(), ['inspection_address' => 'Волгоград, ул. Мира, 1'], null);
         $this->assertSame(2, \App\Offers\Disclosure::where('deal_id', $this->deal->id)->count());
     }
+    /**
+     * Т-Страхование: «Поставщик согласовал» без контакта (04.12.2026, Haval H7 2611304906: показали письмо «контакты передам на след.
+     * раб. неделе», а менеджеру сразу «Привет, нужно связаться с владельцем» и часы). Ход наш, в чате пусто; показали контакт —
+     * вопрос в чат и часы. Телефон полями шага — контакт показан сразу.
+     */
+    public function test_tbank_contact_step_waits_for_shown_contact(): void
+    {
+        Notification::fake();
+        config(['xcar.mercure.hub' => '']);
+        $this->admin = User::create(['name' => 'Катя', 'phone' => '79000000001', 'roles' => [Role::Admin], 'approved_at' => now()]);
+        $this->manager = User::create(['name' => 'Владислав Митрофанов', 'phone' => '79000000002', 'roles' => [Role::Manager], 'approved_at' => now()]);
+        $vendor = Vendor::create(['name' => 'Т-Страхование тест']);
+        app(ApplyPreset::class)($vendor->workflowOrNew(Track::Sale), Preset::TBank);
+        $deal = function (string $ref) use ($vendor): Deal {
+            $offer = Offer::create(['vendor_id' => $vendor->id, 'claim_ref' => $ref, 'floor_price' => 900000, 'owner_price' => 900000, 'asking_price' => 1160000, 'bids_close_at' => now()->addDay()]);
+            $offer->forceFill(['state' => OfferState::Open])->save();
+            $offer->viewers()->create(['user_id' => $this->manager->id, 'opens_at' => now()]);
+            app(EnterStage::class)($offer, Stage::where('workflow_id', $vendor->fresh()->workflow(Track::Sale)->id)->where('name', 'Приём подтверждений')->firstOrFail());
+            $deal = app(AcceptBid::class)(app(PlaceBid::class)($offer->fresh(), $this->manager, 1160000), $this->admin, 0, scheme: DealScheme::OwnerDkp)->fresh();
+            app(\App\Offers\Actions\AssignDealPickup::class)($offer->fresh(), $deal, 'manager', $this->admin);
+
+            return $deal->fresh();
+        };
+        $contact = fn (Deal $d) => Stage::where('workflow_id', $vendor->workflow(Track::Sale)->id)->where('name', 'Связаться с владельцем')->firstOrFail();
+        $asked = fn (Deal $d) => \App\Workflow\Requirement::where('deal_id', $d->id)->whereNull('done_at')->whereHas('stage', fn ($q) => $q->where('name', 'Связаться с владельцем'))->exists();
+        $said = fn (Deal $d) => \App\Chats\Message::whereHas('chat', fn ($q) => $q->where('offer_id', $d->offer_id))->where('text', 'like', '%связаться с владельцем%')->exists();
+
+        $first = $deal('AUT-26-990001');
+        app(EnterStage::class)($first->offer, $contact($first), $this->admin);
+        $position = $first->offer->fresh()->position(Track::Sale);
+        $this->assertSame('Связаться с владельцем', $position->stage->name);
+        $this->assertSame(\App\Workflow\WaitsFor::Us, $position->waits_for);
+        $this->assertNull($position->deadline_at);
+        $this->assertFalse($asked($first));
+        $this->assertFalse($said($first));
+        $this->assertSame('contact', $position->todo()['key']);
+
+        // Вписали и показали контакт — ход менеджера, часы и вопрос в чате.
+        $this->actingAs($this->admin)->put('http://crm.xcar.localhost/offers/'.$first->offer->number, ['_fields' => ['contacts'], 'contacts' => [['name' => 'Иван Сидоров', 'phone' => '8 921 340-06-57']]])->assertSessionHasNoErrors();
+        $this->put("http://crm.xcar.localhost/work/deals/{$first->id}/manager-view", ['show' => ['contact']])->assertSessionHasNoErrors();
+        $position = $first->offer->fresh()->position(Track::Sale);
+        $this->assertNull($position->waits_for);
+        $this->assertNotNull($position->deadline_at);
+        $this->assertTrue($asked($first));
+        $this->assertTrue($said($first));
+
+        // Скрыли контакт — снова наш ход, просьба снята.
+        $this->put("http://crm.xcar.localhost/work/deals/{$first->id}/manager-view", ['hide' => ['contact']])->assertSessionHasNoErrors();
+        $this->assertSame(\App\Workflow\WaitsFor::Us, $first->offer->fresh()->position(Track::Sale)->waits_for);
+        $this->assertFalse($asked($first));
+
+        // Телефон полями шага («Поставщик согласовал» с контактом) — показан, ход менеджера сразу.
+        $second = $deal('AUT-26-990002');
+        $cf = \App\Offers\Handover::contactFields($contact($second));
+        app(EnterStage::class)($second->offer, $contact($second), $this->admin, [$cf['name'] => 'Нужина Елена', $cf['phone'] => '+7 906 041-41-67']);
+        $this->assertNull($second->offer->fresh()->position(Track::Sale)->waits_for);
+        $this->assertTrue(\App\Offers\ManagerView::sees($second->fresh(), 'contact'));
+        $this->assertTrue($asked($second));
+    }
 }
