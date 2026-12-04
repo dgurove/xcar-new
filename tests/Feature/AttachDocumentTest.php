@@ -98,5 +98,21 @@ class AttachDocumentTest extends TestCase
         $this->actingAs($manager)->postJson(Surface::Site->url('/deals/'.$deal->id.'/signed/doc'), ['pages' => [UploadedFile::fake()->create('ДКП.docx', 20), UploadedFile::fake()->image('c.jpg')], 'name' => 'Договор'])
             ->assertStatus(422)->assertJsonPath('errors.name.0', 'Word прикладывается отдельно: уберите фото или Word');
         $this->assertCount(2, $deal->fresh()->getMedia('signed_contract'));
+
+        // Документ об оплате, когда оплату уже заявили целиком без файла (04.12.2026, Sitrak C7H: «Платить нечего»): к той же заявке,
+        // второй раз — тем же файлом одним PDF, новой заявки нет.
+        $invoice = app(\App\Billing\Actions\IssueInvoice::class)(\App\Billing\Party::forUser($manager), $admin, 'issued', \App\Billing\ChargeKind::Sale, now()->addDays(3), lines: [['title' => 'Транспортное средство', 'price' => 1700000]]);
+        $invoice->forceFill(['deal_id' => $deal->id, 'shown_at' => now()])->save();
+        $claim = app(\App\Billing\Actions\ClaimPayment::class)($invoice, $manager, 1700000, now());
+        $url = Surface::Site->url('/account/money/deals/'.$deal->id.'/pay/doc');
+        $this->actingAs($manager)->post($url, ['invoice' => $invoice->id, 'pages' => [UploadedFile::fake()->image('slip.jpg', 900, 1200)], 'name' => 'Документ об оплате'])
+            ->assertOk()->assertJson(['reload' => true]);
+        $this->assertSame(1, $invoice->claims()->count());
+        $this->assertNotNull($claim->fresh()->slip());
+        if (PdfJoin::available()) {
+            $this->actingAs($manager)->post($url, ['invoice' => $invoice->id, 'pages' => [$this->pdf(2)], 'name' => 'Документ об оплате'])->assertOk();
+            $this->assertSame(1, $invoice->claims()->count());
+            $this->assertSame(3, PdfJoin::pages($claim->fresh()->slip()->getPath()), 'прежний лист и новые две страницы — один PDF');
+        }
     }
 }

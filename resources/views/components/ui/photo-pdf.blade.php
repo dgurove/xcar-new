@@ -10,9 +10,10 @@
      отправить (`pass` у платёжного поручения за менеджера). `split` — можно «Отдельными файлами» (01.12.2026, Лиза: «договор и акт
      объединяются в один PDF — хочу акт отдельно»): выбрано больше одного — сегмент «Одним файлом | Отдельными файлами», отдельными —
      у каждого файла своё название (у файла — его имя), каждый уходит своим документом тем же адресом. Там, где документ один
-     (документ об оплате, скан оригинала), его нет. --}}
+     (документ об оплате, скан оригинала), его нет. `inputId` — id поля выбора: пункт меню `<label for>` в другом месте открывает
+     тот же выбор («Приложить ещё» в «⋯» документа об оплате, `x-deal.slip-row`). --}}
 @props(['id', 'url', 'name' => '', 'chips' => [], 'kind' => null, 'stage' => null, 'vehicle' => null, 'append' => null, 'label' => 'Из фото',
-    'button' => 'btn btn-s btn-quiet shrink-0 rounded-full', 'always' => false, 'title' => 'Документ из фото', 'icon' => 'camera', 'word' => false, 'fields' => [], 'split' => false])
+    'button' => 'btn btn-s btn-quiet shrink-0 rounded-full', 'always' => false, 'title' => 'Документ из фото', 'icon' => 'camera', 'word' => false, 'fields' => [], 'split' => false, 'inputId' => null])
 @php $accept = 'image/*,.heic,.heif,.pdf'.($word ? ',.doc,.docx' : ''); @endphp
 <span class="contents" data-controller="sheet photo-pdf" data-photo-pdf-url-value="{{ $url }}" data-photo-pdf-name-value="{{ $name }}" @if ($word) data-photo-pdf-word-value="true" @endif @if ($split) data-photo-pdf-split-value="true" @endif
       @if ($fields) data-photo-pdf-fields-value="{{ json_encode($fields) }}" @endif
@@ -23,7 +24,7 @@
         @else
             <x-ui.icon :name="$icon" class="size-4"/>@if ($label)<span @class(['hidden sm:inline' => ! $always])>{{ $label }}</span>@endif
         @endif
-        <input type="file" accept="{{ $accept }}" multiple class="sr-only" data-action="change->photo-pdf#add">
+        <input type="file" accept="{{ $accept }}" multiple class="sr-only" data-action="change->photo-pdf#add" @if ($inputId) id="{{ $inputId }}" @endif>
     </label>
     <x-ui.sheet :id="$id" :title="$title">
         <div class="report-shots photo-pdf-pages" data-photo-pdf-target="pages"></div>

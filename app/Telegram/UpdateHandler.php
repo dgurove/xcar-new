@@ -501,6 +501,12 @@ final class UpdateHandler
 
             return;
         }
+        // Кнопка старого сообщения у заявки, которую проверяем не мы (`Payment::staffChecks`): словами, без подтверждения.
+        if ($wait = $payment->staffWait()) {
+            $this->bot->answer($press->queryId, 'Нельзя подтвердить: '.$wait.'.');
+
+            return;
+        }
         $owner = Robot::user();
         app(ConfirmPayment::class)($payment, $owner);
         $this->bot->answer($press->queryId, 'Поступила.');

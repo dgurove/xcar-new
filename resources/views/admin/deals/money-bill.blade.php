@@ -56,8 +56,10 @@
     @elseif ($paidBy->contains('id', $i->id) && $i->claims->isEmpty())
         <div class="send-under send-pair">
             <button type="button" class="btn btn-accent btn-s gap-2" data-controller="emit" data-action="emit#send" data-emit-event-param="paid-{{ $i->id }}:open"><x-ui.icon name="check" class="size-4"/>Оплата получена</button>
-            @if (\App\Billing\Actions\NudgeInvoice::allows($i))<x-deal.nudge-sheet :deal="$deal" :invoice="$i"/>@endif
+            {{-- Документ об оплате за менеджера (04.12.2026): заявка за него на остаток с этим документом. --}}
+            <x-deal.slip-attach :invoice="$i" label="Приложить за менеджера" button="btn btn-quiet btn-s gap-2"/>
         </div>
+        @if (\App\Billing\Actions\NudgeInvoice::allows($i))<div class="send-under send-pair"><x-deal.nudge-sheet :deal="$deal" :invoice="$i"/></div>@endif
     @endif
 @endif
 @if (! $joint && ! $i->openLink() && ($i->isDocument() || $i->isShownToManager()))<x-billing.pay-status :invoice="$i" staff/>@endif

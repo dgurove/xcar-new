@@ -45,6 +45,10 @@
                         </x-ui.sheet>
                     </div>
                 @endif
+                {{-- Документ об оплате за менеджера (04.12.2026): заявка за него на остаток с этим документом. --}}
+                <x-deal.slip-attach :invoice="$i" prefix="detail-" button="act">
+                    <x-slot:trigger><span class="btn btn-quiet btn-round"><x-ui.icon name="clip"/></span>Документ</x-slot:trigger>
+                </x-deal.slip-attach>
                 @if ($i->number && $i->hasPdf())<x-ui.doc :doc="['url' => $href.'/pdf'.$i->pdfStamp(), 'type' => 'pdf', 'name' => \App\Billing\Documents\InvoicePdf::fileName($i), 'label' => 'Счёт '.$i->label()]" class="act"><span class="btn btn-quiet btn-round"><x-ui.icon name="file"/></span>PDF</x-ui.doc>@endif
             </div>
         @endif
@@ -67,19 +71,9 @@
             <div class="list mt-4">
                 @foreach ($i->claims as $p)
                     <x-money.payment :payment="$p" :slip="$href.'/payments/'.$p->id.'/slip'" staff>
-                        <x-slot:acts>
-                            <form method="post" action="/work/payments/{{ $p->id }}/confirm" class="contents" data-turbo-confirm="Поступила {{ Money::rub($p->amount) }}?">@csrf<button class="btn btn-s btn-accent">Поступила</button></form>
-                            <span data-controller="sheet" class="contents">
-                                <button type="button" class="btn btn-s btn-quiet" data-action="sheet#open">Не поступила</button>
-                                <x-ui.sheet :id="'reject-'.$p->id" title="Не поступила">
-                                    <form method="post" action="/work/payments/{{ $p->id }}/reject" class="flex flex-col gap-4">
-                                        @csrf
-                                        <x-ui.field name="reason" :id="'reason-'.$p->id" label="Что не так"/>
-                                        <x-ui.sheet-foot variant="secondary">Отметить</x-ui.sheet-foot>
-                                    </form>
-                                </x-ui.sheet>
-                            </span>
-                        </x-slot:acts>
+                        {{-- Проверяем мы — «Поступила / Не поступила»; ПРАЙМ ждёт выписку, Р.О.С. без документа — словом в строке
+                             (`Payment::staffChecks`); документ об оплате за менеджера — там же (`x-deal.claim-acts`). --}}
+                        <x-slot:acts><x-deal.claim-acts :payment="$p" prefix="detail-"/></x-slot:acts>
                     </x-money.payment>
                 @endforeach
             </div>

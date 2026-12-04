@@ -18,6 +18,11 @@ final class ConfirmPayment
         if ($claim->state !== PaymentState::Claimed) {
             throw ValidationException::withMessages(['payment' => 'Оплата уже '.mb_strtolower($claim->state->label())]);
         }
+        // ПРАЙМ подтверждает выписка, Р.О.С. — только по документу об оплате (`Payment::staffChecks`, 04.12.2026): старая кнопка
+        // Telegram или открытая страница мимо правила не пройдут.
+        if ($wait = $claim->staffWait()) {
+            throw ValidationException::withMessages(['payment' => 'Нельзя подтвердить: '.$wait]);
+        }
         $payment = ($this->record)($claim->invoice, $by, $claim->amount, $claim->paid_at, $claim->source, $claim->ref, $claim->note, $claim);
         PaymentConfirmed::dispatch($payment, $by);
 

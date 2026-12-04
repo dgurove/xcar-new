@@ -91,7 +91,9 @@
                                 <span class="tag nums">{{ $p->paid_at->format('d.m.Y') }}</span>
                                 @if ($p->ref)<span class="tag nums">№ {{ $p->ref }}</span>@endif
                                 @if ($slip = $p->slip())<x-ui.file name="Документ об оплате" :mime="$slip->mime_type" :bytes="$slip->size" :href="$base.'/payments/'.$p->id.'/slip'" class="w-full"/>@endif
-                                @if ($claims ?? null)
+                                @if (($claims ?? null) && ($wait = $p->staffWait()))
+                                    <span class="ml-auto text-sm text-ink-muted">{{ $wait }}</span>
+                                @elseif ($claims ?? null)
                                     <form method="post" action="{{ $claims }}/{{ $p->id }}/confirm" class="ml-auto contents" data-turbo-confirm="Поступила {{ Money::rub($p->amount) }}?">@csrf<x-ui.button size="sm">Поступила</x-ui.button></form>
                                     <div data-controller="sheet" class="contents">
                                         <x-ui.button type="button" size="sm" variant="ghost" data-action="sheet#open">Не поступила</x-ui.button>

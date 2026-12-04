@@ -3,6 +3,7 @@
 use App\Http\Admin\DealContractController;
 use App\Http\Admin\MoneyController;
 use App\Http\Admin\PayLinkController;
+use App\Http\Admin\PaymentSlipController;
 use Illuminate\Support\Facades\Route;
 
 // «Оплаты» одним куском на два хоста (22.11.2026): crm.xcar.ru и XCAR Pay (pay.xcar.ru). Подключают `routes/crm.php` и
@@ -29,6 +30,9 @@ Route::middleware('ability:canEditDeals')->group(function () {
     Route::post('/work/payments/{payment}/confirm', [MoneyController::class, 'confirm']);
     Route::post('/work/payments/{payment}/reject', [MoneyController::class, 'reject']);
     Route::post('/work/payments/{payment}/to-supplier', [MoneyController::class, 'toSupplier']);
+    // Документ об оплате за менеджера (04.12.2026): приложить к счёту (заявка за него) или к его заявке, убрать — `PaymentSlipController`.
+    Route::post('/work/money/invoices/{invoice}/slip', [PaymentSlipController::class, 'store']);
+    Route::delete('/work/payments/{payment}/slip', [PaymentSlipController::class, 'destroy']);
     Route::post('/work/money/invoices/{invoice}/links', [PayLinkController::class, 'store']);
     Route::delete('/work/money/links/{link}', [PayLinkController::class, 'destroy']);
     Route::put('/work/money/links/{link}/email', [PayLinkController::class, 'email']);

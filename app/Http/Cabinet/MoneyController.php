@@ -143,7 +143,8 @@ class MoneyController
 
     /**
      * «Приложить платёжное поручение» к нашему счёту одним документом (24.11.2026, `x-ui.photo-pdf`): фото и файлы собраны
-     * в один (`PhotosPdf`) и идут чеком «я оплатил» на остаток — как файл `slip` у «По счёту» (`PayChoice`).
+     * в один (`PhotosPdf`) и идут чеком «я оплатил» на остаток — как файл `slip` у «По счёту» (`PayChoice`); остаток уже заявлен —
+     * к его заявке (`AttachPaymentSlip`).
      */
     public function payDoc(Request $request, Deal $deal, PayChoice $choice, PhotosPdf $photos)
     {
@@ -155,6 +156,12 @@ class MoneyController
             return response()->json(['message' => $gap], 422);
         }
         $doc = $photos->fromRequest($request, $deal->offer->title());
+        // Оплату уже заявили целиком («Оплатил» без файла) — документ к ней, а не новой заявкой (04.12.2026: «Платить нечего»).
+        if (round($invoice->remaining() - $invoice->claimed(fresh: true), 2) <= 0 && app(\App\Billing\Actions\AttachPaymentSlip::class)($invoice, $me, $doc['file'])) {
+            session()->flash('toast', 'Документ приложен к оплате');
+
+            return response()->json(['reload' => true, 'name' => $doc['name'], 'pages' => $doc['pages']]);
+        }
         $pay = $request->duplicate($request->query->all(), ['way' => 'transfer', 'invoice' => $invoice->id], null, null, ['slip' => $doc['file']]);
         [$toast, $link] = $choice($pay, $invoice, $me);
         session()->flash('toast', $toast);

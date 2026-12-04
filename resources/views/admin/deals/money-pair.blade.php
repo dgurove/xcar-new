@@ -79,9 +79,15 @@
                 <button type="submit" class="btn btn-accent btn-s w-full gap-2"><x-ui.icon name="send" class="size-4"/>Отправить менеджеру</button>
             </form>
         @endif
-        <div class="contents" data-controller="sheet">
-            <button type="button" class="btn btn-quiet btn-s w-full" data-action="sheet#open" aria-controls="pay-new-{{ $deal->id }}">Оплата получена…</button>
-            <x-deal.payment-sheet :deal="$deal" :bills="$pair" :id="'pay-new-'.$deal->id"/>
+        {{-- Рядом — «Приложить за менеджера» документ об оплате счёта за ТС за менеджера (04.12.2026, владелец: прислал мимо сайта): заявка за него
+             на остаток, дальше как его «Оплатил». --}}
+        @php $slipHere = \App\Billing\Actions\AttachPaymentSlip::opensFor($sale); @endphp
+        <div @class(['grid gap-2', 'grid-cols-2' => $slipHere])>
+            <div class="contents" data-controller="sheet">
+                <button type="button" class="btn btn-quiet btn-s w-full" data-action="sheet#open" aria-controls="pay-new-{{ $deal->id }}">Оплата получена…</button>
+                <x-deal.payment-sheet :deal="$deal" :bills="$pair" :id="'pay-new-'.$deal->id"/>
+            </div>
+            @if ($slipHere)<x-deal.slip-attach :invoice="$sale" label="Приложить за менеджера"/>@endif
         </div>
         @if ($sent && ($nudge || $recall))
             <div @class(['grid gap-2', 'grid-cols-2' => $nudge && $recall])>

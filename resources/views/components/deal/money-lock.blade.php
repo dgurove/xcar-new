@@ -12,7 +12,7 @@
         @if ($why === 'claim')
             <p class="mb-3 text-ink-muted">Оплата {{ Money::rub($payment->amount) }} от {{ $who }} ждёт ответа: потом деньги правятся</p>
             <div class="list">
-                <x-money.payment :payment="$payment" :slip="'/work/money/invoices/'.$invoice->id.'/payments/'.$payment->id.'/slip'" staff>
+                <x-money.payment :payment="$payment" :slip="'/work/money/invoices/'.$invoice->id.'/payments/'.$payment->id.'/slip'" staff prefix="lock-">
                     <x-slot:acts><x-deal.claim-acts :payment="$payment" prefix="lock-"/></x-slot:acts>
                 </x-money.payment>
             </div>

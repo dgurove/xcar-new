@@ -26,6 +26,9 @@
     $way = $only && $pick ? $pick : old('way', $pick ?? ($online ? 'link' : ($transfer ? 'transfer' : 'cash')));
     $ways = array_filter(['link' => $online ? ['По ссылке', 'Получить ссылку'] : null, 'transfer' => $transfer ? ['По счёту', 'Я оплатил'] : null, 'cash' => ['Наличными', 'Отдал наличными']]);
     $me = auth()->user();
+    // Перевод на Р.О.С. — только с документом об оплате (04.12.2026, владелец: «обязательно платёжку должны прикладывать»): его
+    // выписки у нас нет, проверяем по документу (`Payment::staffChecks`). ПРАЙМ находит выписка — документ по желанию.
+    $slipNeeded = $invoices->contains(fn ($i) => $i->seller === \App\Billing\Seller::Ros);
 @endphp
 <x-ui.sheet :id="$id" :title="$only ? (['link' => 'Оплата онлайн', 'transfer' => 'Перевод по счёту', 'cash' => 'Наличными'][$way] ?? 'Оплатить') : 'Оплатить'" :open="$open">
     <form method="post" action="{{ $action }}" enctype="multipart/form-data" class="flex flex-col gap-4" data-controller="reveal pay-amount autosubmit">
@@ -91,7 +94,7 @@
             <div class="fields">
                 <x-ui.field name="paid_at" id="{{ $id }}-date-transfer" label="Дата оплаты" type="date" :value="now()->toDateString()" max="{{ now()->toDateString() }}"/>
                 <x-ui.field name="ref" id="{{ $id }}-ref" label="№ документа об оплате"/>
-                <x-ui.file-field name="slip" label="Документ об оплате" accept=".pdf,.jpg,.jpeg,.png,.heic,image/*"/>
+                <x-ui.file-field name="slip" label="Документ об оплате" accept=".pdf,.jpg,.jpeg,.png,.heic,image/*" :required="$slipNeeded"/>
             </div>
             <x-ui.sheet-foot>Я оплатил</x-ui.sheet-foot>
         </div>

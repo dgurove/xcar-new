@@ -100,8 +100,9 @@
     // (ждём поставщика) — нет (16.11.2026, владелец: «мы этого не знаем: сначала платёжку отправляем в Альфу, они отвечают,
     // что оплачено»): там «Отправить страховой», после письма — её ответ кнопками шага.
     $claims = $moves->contains($paidExit) && $stage->waits_for !== WaitsFor::Supplier && auth()->user()?->canEditDeals() ? $invoices->flatMap(fn ($i) => $i->claims->map(fn ($p) => [$i, $p])) : collect();
-    // Заявка менеджера об оплате — «Поступила / Не поступила» у неё, кнопок шага тогда нет.
-    if ($claims->isNotEmpty()) {
+    // Заявка менеджера об оплате — «Поступила / Не поступила» у неё, кнопок шага тогда нет. Заявку проверяем не мы (ПРАЙМ ждёт
+    // выписку, у Р.О.С. нет документа, `Payment::staffChecks`) — исходы шага остаются.
+    if ($claims->contains(fn ($c) => $c[1]->staffChecks())) {
         $moves = $moves->reject($paidExit);
     }
     // «Деньги пришли» в шаге больше нет (16.11.2026, владелец: «непонятно, зачем кнопка, что она делает»; на «Оплате счёта»
@@ -601,8 +602,9 @@
                                 <span class="text-sm text-ink-muted">Сообщили об оплате</span>
                                 <span class="nums font-semibold">{{ Money::rub($p->amount) }}</span>
                                 <span class="nums text-sm text-ink-dim">{{ \App\Support\Ago::html($p->paid_at, words: false) }}@if ($p->ref), № {{ $p->ref }}@endif</span>
+                                @if ($wait = $p->staffWait())<span class="text-sm text-ink-muted">{{ $wait }}</span>@endif
                             </div>
-                            @if ($slip = $p->slip())<x-ui.file name="Документ об оплате" :mime="$slip->mime_type" :bytes="$slip->size" :size="\App\Support\Ago::at($slip->created_at, true, words: false)" :href="\App\Support\Docs::media($slip)['url']" class="mt-2"/>@endif
+                            @if ($slip = $p->slip())<x-deal.slip-row :payment="$p" :href="\App\Support\Docs::media($slip)['url']" class="mt-2"/>@endif
                             <x-deal.claim-acts :payment="$p" class="mt-2"/>
                         </div>
                     @endforeach

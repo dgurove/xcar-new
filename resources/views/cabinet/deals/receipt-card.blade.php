@@ -103,7 +103,8 @@
             @php
                 $carPay = $ours && $sale && $mine && $sale->state === InvoiceState::Issued && $sale->remaining() > 0;
                 $saleWord = $ours && ($sale || $cb) ? \App\Billing\DocWord::manager($sale, $cbReady) : null;
-                $slipMore = $sale && ($salePayments->isNotEmpty() || $sale->claims()->exists());
+                // «Ещё» — когда документ уже есть: заявка без документа (или документ убрали в CRM, 05.12.2026) — «Приложить документ».
+                $slipMore = $sale && $salePayments->contains(fn ($p) => $p->state !== \App\Billing\PaymentState::Claimed || $p->slip() !== null);
                 $saleNo = $sale ? (str_starts_with($sale->label(), '№') ? $sale->label() : '№ '.$sale->label()) : null;
             @endphp
             @if ($saleWord)

@@ -55,4 +55,29 @@ class Payment extends Model implements HasMedia
     {
         return $this->getFirstMedia('slip');
     }
+
+    /**
+     * Заявку менеджера проверяем мы — «Поступила / Не поступила» (04.12.2026, владелец по Sitrak C7H: кнопки стояли у заявки без
+     * документа — «обязательно платёжку должны прикладывать», «у ПРАЙМ и Альфы этих кнопок не надо, только у Р.О.С.»): наличные — да;
+     * перевод на ПРАЙМ — нет, его подтверждает выписка (`MatchTransaction`); на Р.О.С. — только с документом об оплате (выписки
+     * Р.О.С. у нас нет); парковка — как было. Счёт Альфы не наш: документ уходит ей, ждём её ответа шагом.
+     */
+    public function staffChecks(): bool
+    {
+        return $this->staffWait() === null;
+    }
+
+    /** Чего ждём, если заявку проверяем не мы (или ещё не можем): словом в строке заявки; null — проверяем. */
+    public function staffWait(): ?string
+    {
+        if ($this->source === PaymentSource::Cash) {
+            return null;
+        }
+
+        return match ($this->invoice?->seller) {
+            Seller::Prime => 'ждём выписку',
+            Seller::Ros => $this->slip() ? null : 'нет документа об оплате',
+            default => null,
+        };
+    }
 }

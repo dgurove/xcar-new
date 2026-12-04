@@ -108,6 +108,7 @@
 
   --color-ink: #1d1d1b;
   --color-ink-muted: #808080;
+  --btn-quiet-ink: #545454;
   --color-ink-dim: #a7a7a7;
   --color-focus: #8e8e93;
   --color-ink-invert: #ffffff;
@@ -310,6 +311,7 @@ html.kb-open { --home-gap: 0px; }
   --color-hairline: rgb(84 84 88 / .6);
   --color-ink: #ededed;
   --color-ink-muted: #a3a3a3;
+  --btn-quiet-ink: #c4c4c4;
   --color-ink-dim: #8a8a8a;
   --color-ink-invert: #161616;
   --color-accent-hover: #7ca30b;
@@ -533,7 +535,9 @@ html.kb-open { --home-gap: 0px; }
   @media (min-width: 640px) { .btn-hero { @apply text-xl; height: 4.375rem; } }
 
   .btn-accent { @apply bg-accent text-white hover:bg-accent-hover; }
-  .btn-quiet  { @apply bg-surface-3 text-ink hover:bg-line; }
+  /* Серая — второстепенная: обычным весом и приглушённым цветом, как в iOS (05.12.2026, владелец: «чёрный жирный текст в серой
+     кнопке некрасиво, у второстепенных принято regular приглушённый»). Белые круглые кнопки тулбара — своим цветом ниже. */
+  .btn-quiet  { @apply bg-surface-3 hover:bg-line; color: var(--btn-quiet-ink); font-weight: 400; }
   .btn-ghost  { @apply text-ink hover:bg-surface-3; }
   /* Отступной ответ шага («Я передумал»): тихой строкой под главной кнопкой, палец — 44 px. */
   /* «Отдать в гараж» по сценарию «Кому» (19.10.2026): «Себе» — ТС «Уже у нас», «Везёт в гараж» нет (везёт логистика:
@@ -1579,7 +1583,7 @@ html.kb-open { --home-gap: 0px; }
      30 px чипов — ряд рваный; сначала было только до 768 px, а на ПК и планшете остались серые). */
   .toolbar-tools .btn-round, .toolbar-actions .btn-round { width: 2.25rem; height: 2.25rem; }
   .toolbar-actions .btn-s { height: 2.25rem; }
-  .toolbar-tools .btn-quiet, .title-actions .btn-quiet, .toolbar-actions .btn-quiet { background: var(--color-surface); }
+  .toolbar-tools .btn-quiet, .title-actions .btn-quiet, .toolbar-actions .btn-quiet { background: var(--color-surface); color: var(--color-ink); font-weight: 500; }
   .toolbar-chips .pill { min-height: 2.25rem; }
   /* Заголовок — одно название, без числа и стрелки (владелец: «криво, смещает всё»): число вкладки — в списке. */
   .tab-title-btn { @apply relative rounded-(--radius-s) text-left; font: inherit; color: inherit; transition: color var(--dur-fast); }
@@ -1849,7 +1853,7 @@ html.kb-open { --home-gap: 0px; }
   .toolbar-side { display: flex; align-items: center; gap: .5rem; flex-shrink: 0; }
   .toolbar-side--end { margin-left: auto; min-width: 0; flex-shrink: 1; }
   .toolbar-side .btn-round { width: 2.25rem; height: 2.25rem; }
-  .toolbar-side .btn-quiet { background: var(--color-surface); }
+  .toolbar-side .btn-quiet { background: var(--color-surface); color: var(--color-ink); font-weight: 500; }
   .toolbar-row { min-width: 0; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; margin-inline: -1rem; padding-inline: 1rem; scroll-padding-inline: 1rem; }
   .toolbar-row::-webkit-scrollbar { display: none; }
   .toolbar-row .pill { min-height: 2.25rem; }
@@ -3739,6 +3743,7 @@ html.kb-open { --home-gap: 0px; }
   /* Ряд под цепочкой писем (16.11.2026, вариант Б, как в Gmail): мелкие кнопки по ширине подписи, «⋯» той же высоты. */
   .reply-acts { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; }
   .reply-acts .btn { height: 2rem; gap: .375rem; padding-inline: .75rem; font-size: var(--text-sm); font-weight: 500; }
+  .reply-acts .btn-quiet { font-weight: 400; }
   .reply-acts .more-pill { height: 2rem; width: 2.5rem; }
   /* «Показать менеджеру» и «⋯» — прижаты вправо (первый из них сдвигает себя и следующих). */
   .reply-acts .reply-acts-end { margin-left: auto; }
@@ -4432,6 +4437,13 @@ html.kb-open { --home-gap: 0px; }
   .fields.fields-stack .field textarea.field-input { min-height: 1.5rem; resize: none; field-sizing: content; }
   .fields.fields-stack .field input.field-input::-webkit-date-and-time-value { text-align: left; }
   .fields.fields-stack .field-error { text-align: left; padding-bottom: 0; }
+  /* Текстовое поле (название, ФИО, адрес, почта; `x-ui.field` ставит `field-text`) — тем же видом в любой группе `.fields`
+     (04.12.2026, владелец: «логичнее поле ввода слева сверху подписывать», «только текстовые»): длинное значение не уезжает
+     вправо и не режется; суммы, числа, даты, выбор из списка — строкой, как были. */
+  .fields .field.field-text { display: flex; flex-direction: column; align-items: stretch; gap: .125rem; min-height: 0; padding-block: .5rem; }
+  .fields .field.field-text > .field-label { @apply text-sm; padding-block: 0; }
+  .fields .field.field-text .field-input { min-height: 1.5rem; text-align: left; text-overflow: clip; }
+  .fields .field.field-text > .field-error { text-align: left; padding-bottom: 0; }
   .fields .field-error { grid-column: 1 / -1; padding-bottom: .5rem; text-align: right; }
   .fields .field-invalid .field-input { box-shadow: none; --tw-ring-shadow: 0 0 #0000; }
   .fields .field-invalid .field-label { @apply text-danger; }
@@ -6340,6 +6352,8 @@ html[data-theme-switch] #header, html[data-theme-switch] #tabbar, html[data-them
   .step-acts > .btn-s, .step-acts > * > .btn-s, .step-who-acts > .btn-s, .step-who-acts > * > .btn-s, .signing-edit > summary .btn-s {
     height: auto; min-height: 2.25rem; padding-block: .375rem; font-size: var(--text-sm); font-weight: 500; line-height: 1.25; white-space: normal;
   }
+  /* Серые — обычным весом и здесь (05.12.2026, правило `.btn-quiet`): весом 500 остаётся только главная. */
+  .step-acts > .btn-quiet, .step-acts > * > .btn-quiet, .step-who-acts > .btn-quiet, .step-who-acts > * > .btn-quiet, .signing-edit > summary .btn-quiet { font-weight: 400; }
   .detail-body .vincode-text, .detail-body .letter-box { font-size: var(--text-sm); }
   .detail-card .deal-chat { background: var(--color-surface-2); }
   /* Поля в карточке строки: плотнее, чем в редакторе, и не шире своей колонки (дата-время и VIN распирали её). */

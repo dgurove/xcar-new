@@ -50,9 +50,11 @@ final class AdvanceOnClaim
             return;
         }
         $said = $e->payment->source === PaymentSource::Cash ? ['label' => 'Отдал наличными'] : [];
+        // Документ об оплате за него приложил сотрудник (`PaymentSlipController`) — в «Истории» «за менеджера».
+        $for = $e->by->id !== $deal->buyer_id ? ['for' => 'manager'] : [];
         // `quiet` — в чат ответ не пишем: об оплате уже сказала сама заявка (`ClaimPayment`, «Оплатил 150 000 ₽» с документом).
         Requirement::closeOpen($deal, $position->stage_id, ['exit' => $exit->label, ...$said, 'fields' => [], 'quiet' => true]);
-        ($this->take)($offer, $exit, Actor::Manager, $e->by, $said);
+        ($this->take)($offer, $exit, Actor::Manager, $e->by, $said + $for);
         $offer->log(OfferEventType::RequirementAnswered, $e->by, ['exit' => $exit->label, ...$said, 'fields' => []]);
     }
 }

@@ -40,7 +40,8 @@ final class PaymentClaimed extends Message
 
     protected function decisions(): array
     {
-        return [['text' => 'Поступила', 'callback_data' => 'claim:'.$this->payment->id.':ok']];
+        // Проверяем не мы (ПРАЙМ — выписка, Р.О.С. без документа об оплате, `Payment::staffChecks`) — без кнопки.
+        return $this->payment->staffChecks() ? [['text' => 'Поступила', 'callback_data' => 'claim:'.$this->payment->id.':ok']] : [];
     }
 
     protected function link(): array
