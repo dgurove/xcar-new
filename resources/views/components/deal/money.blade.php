@@ -29,7 +29,7 @@
 @endphp
 @php
     $scheme = $deal->schemeOf();
-    // Договор нашего юрлица: цена продажи и НДС — шторкой «Цена и вознаграждение» (`x-deal.price-money`), сумма договора считается сама.
+    // Договор нашего юрлица: цена продажи и НДС — окном «Вознаграждение и счёт» (`x-deal.money-sheet`), сумма договора считается сама.
     $contractRow = ! $deal->isAuction() && $deal->hasContract() && $scheme->paysCar();
 @endphp
 {{-- «Продажа» (15.11.2026, владелец: «„Деньги“ — нейрослопово», «один блок „Продажа“, второй „Оплата поставщику“»): кто продаёт,
@@ -80,7 +80,7 @@
                     @endif
                     @if ($editMoney || $withContract)
                         <div class="menu-group">
-                            @if ($editMoney)<button type="button" class="menu-item w-full" data-controller="emit" data-action="emit#send" data-emit-event-param="deal-money-{{ $deal->id }}:open">{{ $deal->isGarageManager() ? 'Вознаграждение…' : 'Цена и вознаграждение…' }}</button>@endif
+                            @if ($editMoney)<button type="button" class="menu-item w-full" data-controller="emit" data-action="emit#send" data-emit-event-param="deal-money-{{ $deal->id }}:open">{{ $deal->isGarageManager() ? 'Вознаграждение…' : ($deal->namesBuyer() && $deal->schemeOf()->paysCar() ? 'Счёт и вознаграждение…' : 'Вознаграждение и счёт…') }}</button>@endif
                             @if ($withContract)<button type="button" class="menu-item w-full" data-controller="emit" data-action="emit#send" data-emit-event-param="dkp-{{ $deal->id }}:open">Данные договора…</button>@endif
                             @if ($offsetEdit)<button type="button" class="menu-item w-full" data-controller="emit" data-action="emit#send" data-emit-event-param="offset-{{ $deal->id }}:open">Взаимозачёт со страховой…</button>@endif
                         </div>
@@ -101,7 +101,7 @@
             @if ($editMoney)
             {{-- Шторка денег сделки — пунктом «⋯» (15.11.2026: «Изменить» в заголовке «Продажи» было непонятно, что меняет). --}}
             <div data-controller="sheet" class="contents" data-action="deal-money-{{ $deal->id }}:open@window->sheet#open">
-                <x-ui.sheet id="deal-money-{{ $deal->id }}" :title="$deal->isGarageManager() ? 'Деньги сделки' : 'Цена и вознаграждение'">
+                <x-ui.sheet id="deal-money-{{ $deal->id }}" :title="$deal->isGarageManager() ? 'Деньги сделки' : ($deal->namesBuyer() && $deal->schemeOf()->paysCar() ? 'Счёт и вознаграждение' : 'Вознаграждение и счёт')">
                     @if ($deal->isGarageManager())
                         {{-- Гаражная «платит менеджер»: вознаграждение и услуги подбора ползунком (16.11.2026), в форму — услуги подбора
                              (`deals.share`), счёт со ссылкой встаёт сам (`SyncDealInvoices`). --}}
@@ -113,7 +113,7 @@
                     @else
                         {{-- Схема — своей строкой «Схема» (`x-deal.scheme`, 03.11.2026): здесь только вознаграждение. --}}
                         {{-- Цена продажи — полем (18.11.2026, владелец: «цена продажи по итогу часто другая»; и модератору). --}}
-                        <x-deal.price-money :deal="$deal" submit="Сохранить"/>
+                        <x-deal.money-sheet :deal="$deal"/>
                     @endif
                 </x-ui.sheet>
             </div>
@@ -243,8 +243,12 @@
         // Р.О.С. с известными деньгами — счёт за ТС (`Deal::carPrice`), подбор ссылкой (`linkDue`), менеджеру, наличные; у «страховой
         // напрямую» и ДКП — поставщику или собственнику, менеджеру, подбор. Гараж и аукцион — прежними строками.
         $carNow = $carBlock && ! $deal->isGarage() && ! $deal->isAuction() ? $deal->carPrice() : null;
-        $scale = $topPrice && $deal->amount !== null && ! $deal->isGarage() && ! $deal->isAuction()
-            && ($carNow !== null || ($supplierBlock && $deal->supplierPayment() !== null));
+        // Гараж с нашим счётом (Совкомбанк, покупатель потом; 04.12.2026, вариант Г): счёт — цена минус вознаграждение сверху и наличные
+        // (`DealContract::priceFor`). Вознаграждение не записано — счёта нет (`SyncDealInvoices::prime`): «Назначить», как у обычной.
+        $garageMoney = $carBlock && $deal->namesBuyer() && $deal->schemeOf()->paysCar() && $deal->amount !== null && $deal->cost !== null;
+        $garageBill = $garageMoney && $deal->commission !== null ? (int) $deal->amount - (int) $deal->commission - (int) $deal->contract?->cash_part : null;
+        $scale = $topPrice && $deal->amount !== null && ! $deal->isAuction()
+            && ($garageMoney || (! $deal->isGarage() && ($carNow !== null || ($supplierBlock && $deal->supplierPayment() !== null))));
     @endphp
     @if ($topPrice || $supplierSum || $shown || $rewardRow || $garageBuyer || ($feeBilled && $selection))
         {{-- Без своей подписи (22.11.2026, владелец: «шрифты скачут» — «Продажа» и «Итог» стояли двумя подписями подряд): список
@@ -255,36 +259,52 @@
             @endif
             @if ($scale)
                 @php
-                    $pending = $deal->rewardPending();
-                    $base = $carNow !== null ? (int) $deal->cost : (int) $deal->supplierPayment();
-                    $over = $carNow !== null ? max(0, $carNow - $base) : 0;
-                    $link = $carNow !== null ? (int) $deal->linkDue() : max(0, (int) $deal->selectionDue());
+                    $pending = $garageMoney ? $deal->commission === null : $deal->rewardPending();
+                    $base = $carNow !== null || $garageMoney ? (int) $deal->cost : (int) $deal->supplierPayment();
+                    // Гараж без вознаграждения — итог «Счёт и договор: после вознаграждения».
+                    $bill = $garageBill ?? $carNow ?? ($garageMoney ? (int) $deal->amount : null);
+                    $over = $bill !== null ? max(0, $bill - $base) : 0;
+                    $link = $garageBill !== null ? 0 : ($carNow !== null ? (int) $deal->linkDue() : max(0, (int) $deal->selectionDue()));
                     $cashNow = (int) $deal->contract?->cash_part;
-                    $vat = $contract ? ($contract->vatRate() ? "НДС\u{00A0}".$contract->vatRate()."\u{00A0}%" : ($contract->vatUnknown() ? "НДС не\u{00A0}указан" : "без\u{00A0}НДС")) : null;
+                    $reward = (int) $deal->commission;
                     $tag = $editMoney ? 'button' : 'div';
-                    $payee = $deal->schemeOf() === \App\Offers\DealScheme::OwnerDkp ? 'Собственнику' : 'Поставщику';
+                    $payee = $deal->schemeOf() === \App\Offers\DealScheme::OwnerDkp ? 'Собственнику' : 'Страховой';
+                    $billLine = 'Счёт и договор '.$deal->schemeOf()->short();
                 @endphp
-                {{-- Деньги одной плашкой (25.11.2026, владелец: «убрать разделения между составными частями, это как одно кликабельное — оно
-                     всё одно и то же окно открывает»; «подбор в счёте объединить с закупочной»; «закупочную серой, вознаграждение жёлтым»):
-                     цена, шкала и строки «Закупочная / На счёт / По ссылке / Вознаграждение» без линий, нажатие — шторка денег. --}}
+                {{-- Деньги одной плашкой (25.11.2026, владелец: «как одно кликабельное — оно всё одно и то же окно открывает»), строки — вариантом
+                     Г (04.12.2026, владелец: «путают цену продажи и цену продажи с вознаграждением»): обычная сделка — «Всего» (цена сделки),
+                     полоса, закупочная, вознаграждение, подбор в счёте и ссылкой, итогом «Счёт и договор»; вознаграждение не назначено —
+                     подбор и счёт «после вознаграждения»; гараж — «Счёт и договор» первым, вознаграждение сверху, итогом «Всего». --}}
                 <{{ $tag }} @if ($editMoney) type="button" data-controller="emit" data-action="emit#send" data-emit-event-param="deal-money-{{ $deal->id }}:open" @endif class="row sale-money">
-                    <span class="sale-money-line"><span class="sale-row-label">Цена продажи</span><span class="nums font-semibold">{{ Money::rub($deal->amount) }}@if ($editMoney)<x-ui.chevron class="sale-money-chev"/>@endif</span></span>
-                    {{-- Вознаграждение не назначено — что не легло в счёт, ещё не поделено между ссылкой и вознаграждением: светлой долей. --}}
-                    <x-deal.money-scale :parts="$pending
-                        ? ['car' => $over, 'rest' => $carNow !== null ? $link : max(0, (int) $deal->amount - $base - $cashNow), 'cash' => $cashNow]
-                        : ['car' => $over, 'link' => $link, 'mgr' => (int) $deal->commission, 'cash' => $cashNow]"/>
-                    @if ($carNow !== null)
-                        <span class="sale-money-line"><span><span class="share-dot share-dot--cost"></span>Закупочная@if ($vat) <span class="text-sm text-ink-muted">{{ $vat }}</span>@endif</span><span class="nums">{{ Money::rub($base) }}</span></span>
-                        <span class="sale-money-line"><span><span class="share-dot share-dot--car"></span>По счёту <span class="text-sm text-ink-muted">{{ $deal->seller()->config()['name'] ?? $deal->schemeOf()->short() }}</span></span><span class="nums">{{ Money::rub($carNow) }}</span></span>
+                    @if ($garageBill !== null)
+                        <span class="sale-money-line"><span class="sale-row-label">{{ $billLine }}</span><span class="nums font-semibold">{{ Money::rub($garageBill) }}@if ($editMoney)<x-ui.chevron class="sale-money-chev"/>@endif</span></span>
                     @else
-                        <span class="sale-money-line"><span><span class="share-dot share-dot--cost"></span>{{ $payee }}</span><span class="nums">{{ $supplierSum ?? Money::rub($base) }}</span></span>
+                        <span class="sale-money-line"><span class="sale-row-label">Всего</span><span class="nums font-semibold">{{ Money::rub($deal->amount) }}@if ($editMoney)<x-ui.chevron class="sale-money-chev"/>@endif</span></span>
                     @endif
-                    <span class="sale-money-line"><span><span class="share-dot share-dot--link"></span>По ссылке@if ($link > 0 && ! $pending) <span class="text-sm text-ink-muted">{{ $deal->feeSeller()->config()['name'] ?? '' }}</span>@endif</span>@if ($pending)<span class="text-ink-muted">назначим</span>@elseif ($link > 0)<span class="nums">{{ Money::rub($link) }}</span>@else<span class="text-ink-muted">нет</span>@endif</span>
+                    <x-deal.money-scale :parts="$pending
+                        ? ['rest' => max(0, (int) $deal->amount - $base - $cashNow), 'cash' => $cashNow]
+                        : ['car' => $over, 'link' => $link, 'mgr' => $reward, 'cash' => $cashNow]"/>
+                    <span class="sale-money-line"><span><span class="share-dot share-dot--cost"></span>{{ $bill !== null ? 'Закупочная' : $payee }}</span><span class="nums">{{ $bill === null && $supplierSum ? $supplierSum : Money::rub($base) }}</span></span>
                     @if ($rewardRow)
-                        <span class="sale-money-line"><span><span class="share-dot share-dot--mgr"></span>Вознаграждение</span>@if ($deal->commission !== null)<span class="nums">{{ Money::rub((int) $deal->commission) }}</span>@elseif ($editMoney)<span class="text-accent-text">Назначить</span>@else<span class="text-ink-muted">назначим</span>@endif</span>
+                        <span class="sale-money-line"><span><span class="share-dot share-dot--mgr"></span>{{ $garageMoney ? 'Вознаграждение сверху' : 'Вознаграждение' }}</span>@if ($garageBill !== null && ! $reward)<span class="text-ink-muted">не указано</span>@elseif ($deal->commission !== null)<span class="nums">{{ Money::rub($reward) }}</span>@elseif ($editMoney)<span class="text-accent-text">Назначить</span>@else<span class="text-ink-muted">назначим</span>@endif</span>
+                    @endif
+                    @if ($pending)
+                        <span class="sale-money-line"><span><span class="share-dot share-dot--car"></span>Подбор</span><span class="text-ink-muted">после вознаграждения</span></span>
+                    @else
+                        @if ($bill !== null && $over > 0)
+                            <span class="sale-money-line"><span><span class="share-dot share-dot--car"></span>Подбор в счёте</span><span class="nums">{{ Money::rub($over) }}</span></span>
+                        @endif
+                        @if ($link > 0 || $bill === null)
+                            <span class="sale-money-line"><span><span class="share-dot share-dot--link"></span>Подбор по ссылке@if ($link > 0) <span class="text-sm text-ink-muted">{{ $deal->feeSeller()->config()['name'] ?? '' }}</span>@endif</span>@if ($link > 0)<span class="nums">{{ Money::rub($link) }}</span>@else<span class="text-ink-muted">нет</span>@endif</span>
+                        @endif
                     @endif
                     @if ($cashNow)
                         <span class="sale-money-line"><span><span class="share-dot share-dot--cash"></span>Наличными мимо счёта</span><span class="nums">{{ Money::rub($cashNow) }}</span></span>
+                    @endif
+                    @if ($garageBill !== null)
+                        <span class="sale-money-line"><span class="sale-row-label">Всего</span><span class="nums">{{ Money::rub($deal->amount) }}</span></span>
+                    @elseif ($bill !== null)
+                        <span class="sale-money-line"><span class="sale-row-label">{{ $billLine }}</span>@if ($pending)<span class="text-ink-muted">после вознаграждения</span>@else<span class="nums font-semibold">{{ Money::rub($bill) }}</span>@endif</span>
                     @endif
                 </{{ $tag }}>
             @else
@@ -295,9 +315,9 @@
                 {{-- Сотруднику — шторкой цены гаража (`sale-price`, 04.12.2026: было серое «не указана» без выхода). --}}
                 @php $holderPrice = auth()->user()?->canEditDeals() && $deal->isLive() && $deal->garageCar && $deal->garageCar->state !== \App\Garage\CarState::Settled; @endphp
                 @if ($holderPrice)
-                    <x-deal.sale-row label="Цена продажи" :value="$deal->amount !== null ? Money::rub($deal->amount) : 'Указать'" :tone="$deal->amount === null ? 'accent' : null" class="w-full text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="sale-price:open"/>
+                    <x-deal.sale-row label="Всего" :value="$deal->amount !== null ? Money::rub($deal->amount) : 'Указать'" :tone="$deal->amount === null ? 'accent' : null" class="w-full text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="sale-price:open"/>
                 @else
-                <div class="row sale-row"><span class="sale-row-label">Цена продажи</span>@if ($deal->amount !== null)<span class="sale-row-value nums font-semibold">{{ Money::rub($deal->amount) }}</span>@else<span class="sale-row-value text-ink-muted">не указана</span>@endif<x-ui.chevron-space/></div>
+                <div class="row sale-row"><span class="sale-row-label">Всего</span>@if ($deal->amount !== null)<span class="sale-row-value nums font-semibold">{{ Money::rub($deal->amount) }}</span>@else<span class="sale-row-value text-ink-muted">не указана</span>@endif<x-ui.chevron-space/></div>
                 @endif
                 @if ($deal->commission !== null)<div class="row sale-row"><span class="sale-row-label">Вознаграждение покупателя</span><span class="sale-row-value nums">{{ Money::rub($deal->commission) }}</span></div>@endif
                 @if (($holderNet = $deal->holderNet()) !== null)<div class="row sale-row"><span class="sale-row-label">По счёту ПРАЙМ</span><span class="sale-row-value nums">{{ Money::rub($holderNet) }}</span></div>@endif
@@ -305,7 +325,8 @@
             @if ($topPrice)
                 @php $priceTag = $editMoney ? 'button' : 'div'; @endphp
                 <{{ $priceTag }} @if ($editMoney) type="button" data-controller="emit" data-action="emit#send" data-emit-event-param="deal-money-{{ $deal->id }}:open" @endif class="row sale-row">
-                    <span class="sale-row-label">Цена продажи</span>
+                    {{-- Гараж без цены вписывает счёт (`x-deal.money-sheet`) — «Счёт и договор: Указать»; цена есть — это «Всего» (с вознаграждением). --}}
+                    <span class="sale-row-label">{{ $deal->amount === null && $deal->namesBuyer() && $deal->schemeOf()->paysCar() ? 'Счёт и договор' : 'Всего' }}</span>
                     {{-- Покупатель и цена потом (`namesBuyer`, 03.12.2026) — пустая цена не ошибка: «Указать». --}}
                     @if ($deal->amount !== null)<span class="sale-row-value nums font-semibold">{{ Money::rub($deal->amount) }}</span>@elseif ($deal->namesBuyer())<span class="sale-row-value {{ $editMoney ? 'text-accent-text' : 'text-ink-muted' }}">{{ $editMoney ? 'Указать' : 'не указана' }}</span>@else<span class="sale-row-value text-danger">не указана</span>@endif
                     @if ($editMoney)<x-ui.chevron/>@else<x-ui.chevron-space/>@endif

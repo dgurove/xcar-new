@@ -221,7 +221,7 @@ class DealController
                 $since = fn (array $r) => ($r['todo']['since'] ?? $r['deal']->offer?->position()?->entered_at)?->getTimestamp() ?? PHP_INT_MAX;
 
                 return [
-                    'title' => $ours ? (DealTabs::TODO_TITLES[$first['todo']['title']] ?? $first['todo']['title']) : DealTabs::waitTitle(substr($key, 5)),
+                    'title' => $ours ? ($first['todo']['group'] ?? DealTabs::TODO_TITLES[$first['todo']['title']] ?? $first['todo']['title']) : DealTabs::waitTitle(substr($key, 5)),
                     // Тихое дело (заявка Каркаде) — название группы не зелёным.
                     'ours' => $ours && empty($first['todo']['quiet']), 'rank' => $ours ? $first['todo']['rank'] : 1000 + array_search(strtok(substr($key, 5), ':'), array_keys($wait), true),
                     // Письмо шага согласования не ушло — группа красным (17.11.2026, владелец).
@@ -432,6 +432,8 @@ class DealController
     {
         // Отменённая и параллельная — нет (22.11.2026, `Deal::moneyOpen`); закрытая — да, пока не платили (`UpdateDealMoney`).
         abort_unless($deal->moneyOpen(), 404);
+        // Поле наличных было в форме — до слияния ниже (оно кладёт ключ всегда): окно гаража его не рисует, и наличные стирались.
+        $cashSent = $request->has('cash_part');
         // Услуги подбора из ползунка вознаграждения (16.11.2026): минус — вознаграждение больше разницы, это ошибка; ноль — подбора нет
         // (19.11.2026, владелец: «за услуги подбора берём 0 ₽ в этот раз»), пусто — не вписаны.
         $request->merge(['share' => blank($request->input('share')) ? null : Money::signed($request->input('share')),
@@ -439,7 +441,14 @@ class DealController
             'cash_part' => blank($request->input('cash_part')) ? null : Money::rubles($request->input('cash_part')),
             'car_price' => blank($request->input('car_price')) ? null : Money::rubles($request->input('car_price')),
             'cost' => blank($request->input('cost')) ? null : Money::rubles($request->input('cost'))]);
+        // Вознаграждение и счёт гаража — полями с разрядами (окно `x-deal.money-sheet`); только присланные: нет поля — прежнее.
+        foreach (['commission', 'invoice'] as $key) {
+            if ($request->has($key)) {
+                $request->merge([$key => blank($request->input($key)) ? null : Money::rubles($request->input($key))]);
+            }
+        }
         $data = $request->validate(['commission' => ['nullable', 'integer', 'min:0'], 'amount' => ['nullable', 'integer', 'min:1'], 'cash_part' => ['nullable', 'integer', 'min:0'],
+            'invoice' => ['nullable', 'integer', 'min:1'],
             'car_price' => ['nullable', 'integer', 'min:0'], 'cost' => ['nullable', 'integer', 'min:1'],
             'scheme' => ['nullable', Rule::enum(DealScheme::class)],
             'share' => ['nullable', 'integer', 'min:0']], ['share.min' => Giving::SHARE_LEFT]);
@@ -449,6 +458,19 @@ class DealController
         // другой) — остаётся (22.11.2026, 2611123939: вторая отправка той же формы стёрла 27 429 ₽ в ноль). Было и стёрли — стёрто.
         if ($commission === null && $request->has('commission_was') && blank($request->input('commission_was')) && $deal->commission !== null) {
             $commission = $deal->commission;
+        }
+        // Гараж с нашим счётом (04.12.2026, вариант Г, владелец: «в гараже вознаграждение сверху приписывают: указывают 400 — это за подбор
+        // и за ТС, остальное вознаграждение могут указать, могут нет»): вписан счёт — цена = счёт + вознаграждение (нет — 0, доли нет).
+        if ($request->has('invoice') && $deal->namesBuyer() && $deal->schemeOf()->paysCar()) {
+            if (! isset($data['invoice'])) {
+                throw ValidationException::withMessages(['invoice' => 'Впишите сумму счёта и договора']);
+            }
+            if ($deal->cost !== null && $data['invoice'] < $deal->cost) {
+                throw ValidationException::withMessages(['invoice' => 'Не меньше закупочной '.Money::rub((int) $deal->cost)]);
+            }
+            $commission = (int) ($data['commission'] ?? 0);
+            $data['amount'] = $data['invoice'] + $commission + (int) $deal->contract?->cash_part;
+            $request->merge(['loss' => 1]);
         }
         $scheme = DealScheme::tryFrom($data['scheme'] ?? '');
         // Схема не из этого вендора (`DealScheme::casesFor`), как в «Принять», — по умолчанию предложения.
@@ -483,7 +505,7 @@ class DealController
         }
         // Сколько на счёт за ТС ПРАЙМ / Р.О.С. (25.11.2026, шкала «в счёт | ссылкой» шторки) — вместе с ценой, счета ставит `UpdateDealMoney`.
         $update($deal, $request->user(), $commission, $scheme, isset($data['share']) ? (int) $data['share'] : null, amount: $amount,
-            cash: $data['cash_part'] ?? null, setCash: $request->has('cash_part'),
+            cash: $data['cash_part'] ?? null, setCash: $cashSent,
             carPrice: $data['car_price'] ?? null, setCarPrice: $request->filled('car_price') && $deal->canSplitSelection(),
             cost: $cost, setCost: $cost !== null && $cost !== $deal->cost);
 

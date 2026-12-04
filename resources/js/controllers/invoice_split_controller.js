@@ -10,7 +10,7 @@ import { confirmSheet } from '../confirm';
 // уверены?» по концу ввода (`change`), «Ещё подумаю» возвращает всё в счёт.
 export default class extends Controller {
     static targets = ['bar', 'range', 'car', 'link', 'hidden', 'rest', 'carText', 'linkText'];
-    static values = { cost: Number, car: Number, ros: Boolean, set: Boolean, ask: String, title: String, ok: String, cancel: String };
+    static values = { cost: Number, amount: Number, car: Number, ros: Boolean, set: Boolean, ask: String, title: String, ok: String, cancel: String };
 
     connect() {
         this.form = this.element.closest('form');
@@ -26,10 +26,12 @@ export default class extends Controller {
         this.form?.removeEventListener('input', this.onForm);
     }
 
-    // Цена продажи, вознаграждение (скрытое поле полосы менеджера) и наличные — из той же формы.
+    // Цена продажи, вознаграждение и наличные — из той же формы; поля цены нет (окно денег сделки не правит её) — цена сделки.
     get cap() {
-        const v = (name) => rubles(this.form?.querySelector(`[name="${name}"]`)?.value) ?? 0;
-        return Math.max(0, v('amount') - v('commission') - v('cash_part'));
+        const field = (name) => this.form?.querySelector(`[name="${name}"]`);
+        const v = (name) => rubles(field(name)?.value) ?? 0;
+        const amount = field('amount') ? v('amount') : this.amountValue;
+        return Math.max(0, amount - v('commission') - v('cash_part'));
     }
 
     // Закупочная — полем той же шторки (25.11.2026), нет поля — какой была.

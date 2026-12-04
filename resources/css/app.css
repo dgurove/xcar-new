@@ -775,7 +775,7 @@ html.kb-open { --home-gap: 0px; }
   .reward-bar { position: relative; height: 2.75rem; border-radius: var(--radius-m); background: var(--color-surface-3); overflow: hidden; container-type: inline-size; touch-action: pan-y; }
   .reward-bar-fill { position: absolute; inset: 0 auto 0 0; width: var(--p, 0%); background: var(--color-accent); overflow: hidden; }
   .reward-bar.is-over .reward-bar-fill { background: var(--color-danger); }
-  /* Шторка денег сделки (25.11.2026, `x-deal.price-money`): доля менеджера — тёмно-серым, остаток в счёт — светлым лаймом, как на
+  /* Шторка денег сделки (25.11.2026, `x-deal.money-sheet`): доля менеджера — тёмно-серым, остаток в счёт — светлым лаймом, как на
      шкале «Продажи» (`x-deal.money-scale`); в «Принять» и «Отдать» полоса лаймовая, как была. */
   .reward-bar--mgr .reward-bar-fill { background: var(--color-share-mgr); }
   .reward-bar--mgr .reward-bar-fill .reward-bar-text, .reward-bar--mgr .reward-bar-fill .reward-bar-text > :last-child { color: #1d1d1b; }
@@ -2304,6 +2304,10 @@ html.kb-open { --home-gap: 0px; }
   .money-scale-seg--cash, .share-dot--cash { background: var(--color-share-cash); }
   .share-dot--cost { background: var(--color-share-cost); }
   .money-scale-seg--rest { background: var(--color-surface-3); }
+  /* Подписи концов полосы окна денег сделки (`x-deal.money-sheet`, 04.12.2026, вариант Г): «Счёт ПРАЙМ 735 000» слева, «Всего 800 000» справа. */
+  .money-ends { display: flex; justify-content: space-between; gap: .75rem; }
+  .money-ends b { font-weight: 500; }
+  .money-ends + .money-scale { flex-basis: auto; }
   .share-dot { display: inline-block; width: .625rem; height: .625rem; border-radius: 3px; margin-right: .5rem; flex-shrink: 0; }
   .signed-add.sale-row { cursor: pointer; }
   /* Сумма к переводу поставщику — числом окна (17), не 26: была крупнее всего в окне. */
