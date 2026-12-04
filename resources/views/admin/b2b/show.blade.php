@@ -3,8 +3,8 @@
      каждого крестик»; у «Отказных» диапазонов нет — одна строка «Любая оценка»). Один вид на телефоне и ПК (владелец: «как на
      телефоне»): сверху варианты сегментом (один — без сегмента, выбор в адресе `?v=`), ниже у выбранного «Наценка» по его
      диапазонам (`SaveB2bMatrix`: рубли, проценты, оба с «что меньше / больше», минусом — скидка к оценочной), «Условия» — только
-     то, что у него есть (`SaveB2bConditions::rows`), и «Вариант». Название диапазона и условия — своё окно, «×» сразу за ним,
-     остальная строка — окно значения; «+ …» последней строкой списка. Ниже — сотрудники страховой: свои логины, «Новый пароль»,
+     то, что у него есть (`SaveB2bConditions::rows`), и «Вариант». Диапазон — одно окно (границы, надбавка, «Убрать»), «×» сразу за
+     названием; условие — своё окно; «+ …» последней строкой списка. Ниже — сотрудники страховой: свои логины, «Новый пароль»,
      закрыть вход. --}}
 @php
     use App\Offers\Pricing;
@@ -30,7 +30,8 @@
     $sheets = collect([$cur])->filter()->map(fn ($t) => ['id' => 'b2b-term-'.$t->id, 'term' => $t])->push(['id' => 'b2b-term-new', 'term' => null]);
     // «×» сразу за названием (01.12.2026, владелец: «непонятно как удалять условия и убирать диапазоны»).
     $x = fn (string $action, string $confirm) => '<form method="post" action="'.e($action).'" class="b2b-x-form" data-turbo-confirm="'.e($confirm).'" data-turbo-confirm-danger>'
-        .csrf_field().method_field('delete').'<button class="b2b-x" aria-label="Убрать">×</button></form>';
+        .csrf_field().method_field('delete').'<button class="b2b-x" aria-label="Убрать" data-turbo-confirm-danger>×</button></form>';
+    $dropAsk = fn (int $i) => 'Убрать диапазон «'.$rangeLabel($i).'»? Надбавка соседнего займёт его место';
     $open = fn (string $sid) => 'data-controller="emit" data-action="emit#send" data-emit-event-param="'.$sid.':open"';
 @endphp
 <x-ui.cabinet :title="$vendor->name" :back="['B2B', '/settings/b2b']" :phone-heading="false">
@@ -40,7 +41,6 @@
             <h1 class="min-w-0 flex-1 truncate text-xl leading-tight">{{ $vendor->name }}</h1>
             <button type="button" class="b2b-add" {!! $open('b2b-term-new') !!}>+ Вариант</button>
         </div>
-        @error('below')<p class="field-error mb-2">{{ $message }}</p>@enderror
         @error('value')<p class="field-error mb-2">{{ $message }}</p>@enderror
         @error('name')<p class="field-error mb-2">{{ $message }}</p>@enderror
 
@@ -57,7 +57,7 @@
             <div class="list">
                 @foreach ($ranges as $i)
                     <div class="row b2b-prow">
-                        <span class="b2b-name"><button type="button" {!! $open('b2b-range-'.$i) !!}>{{ $rangeLabel($i) }}</button>@if (count($ranges) > 1){!! $x($base.'/ranges/'.$i, 'Убрать диапазон «'.$rangeLabel($i).'»? Надбавка соседнего займёт его место') !!}@endif</span>
+                        <span class="b2b-name"><button type="button" {!! $open('b2b-cell-'.$i) !!}>{{ $rangeLabel($i) }}</button>@if (count($ranges) > 1){!! $x($base.'/ranges/'.$i, $dropAsk($i)) !!}@endif</span>
                         <button type="button" class="b2b-pval nums" {!! $open('b2b-cell-'.$i) !!}>
                             <span>{{ Pricing::stepLabel($cur->rules()[$i] ?? [null, 0, 0]) }}</span><x-ui.chevron/>
                         </button>
@@ -103,19 +103,37 @@
             </div>
         </div>
 
-        {{-- Окна надбавок: «Плюс | Минус» (минус — скидка к оценочной, «Отказные»), «Рубли | Проценты | Оба». --}}
+        {{-- Окно диапазона (04.12.2026, начальник: «сам диапазон чтобы настраивался», «удаление и внутри»): границы «От» / «До» (от —
+             «до» соседа слева), «Плюс | Минус» (минус — скидка к оценочной, «Отказные»), «Рубли | Проценты | Оба»; «Убрать» — в заголовке. --}}
         @foreach ($ranges as $i)
             @php
                 $sid = 'b2b-cell-'.$i;
                 $rule = $cur->rules()[$i] ?? [null, 0, 0];
                 $kind = ($rule[3] ?? null) ? 'both' : ($rule[2] ? 'pct' : 'rub');
                 $minus = $rule[1] < 0 || $rule[2] < 0;
+                $from = $i > 0 ? $bounds[$i - 1] : null;
+                $to = $bounds[$i] ?? null;
             @endphp
             <div class="contents" data-controller="sheet" data-action="{{ $sid }}:open@window->sheet#open">
                 <x-ui.sheet :id="$sid" :title="$cur->name.', '.$rangeLabel($i)">
+                    @if (count($ranges) > 1)
+                        <x-slot:tools>
+                            <button type="submit" form="{{ $sid }}-drop" class="b2b-drop" data-turbo-confirm-danger>Убрать</button>
+                        </x-slot:tools>
+                    @endif
                     <form method="post" action="{{ $base }}/cells" class="flex flex-col gap-4" data-controller="markup-cell" data-markup-cell-sample-value="{{ $sample($i) }}">
                         @csrf @method('put')
                         <input type="hidden" name="range" value="{{ $i }}">
+                        @if ($bounds)
+                            <div class="fields" data-action="input->markup-cell#sync">
+                                @if ($from !== null)
+                                    <x-ui.field name="from" :id="$sid.'-from'" :sheet="$sid" label="От, ₽" :value="Money::nums($from)" digits required data-markup-cell-target="from"/>
+                                @endif
+                                @if ($to !== null)
+                                    <x-ui.field name="to" :id="$sid.'-to'" :sheet="$sid" label="До, ₽" :value="Money::nums($to)" digits required data-markup-cell-target="to"/>
+                                @endif
+                            </div>
+                        @endif
                         <div class="segment">
                             <label><input type="radio" name="sign" value="plus" @checked(! $minus) data-action="markup-cell#sync"><span>Плюс</span></label>
                             <label><input type="radio" name="sign" value="minus" @checked($minus) data-action="markup-cell#sync"><span>Минус</span></label>
@@ -127,7 +145,7 @@
                         </div>
                         <div class="fields">
                             <div data-markup-cell-target="rub" class="contents" data-action="input->markup-cell#sync">
-                                <x-ui.field name="rub" :id="$sid.'-rub'" :sheet="$sid" label="Рубли, ₽" :value="abs($rule[1]) ?: null" digits/>
+                                <x-ui.field name="rub" :id="$sid.'-rub'" :sheet="$sid" label="Рубли, ₽" :value="$rule[1] ? Money::nums(abs($rule[1])) : null" digits/>
                             </div>
                             <div data-markup-cell-target="pct" class="contents" data-action="input->markup-cell#sync">
                                 <x-ui.field name="pct" :id="$sid.'-pct'" :sheet="$sid" label="Проценты, %" :value="$rule[2] ? str_replace('.', ',', (string) abs($rule[2])) : null" inputmode="decimal"/>
@@ -138,36 +156,13 @@
                             <label><input type="radio" name="pick" value="max" @checked(($rule[3] ?? null) === 'max') data-action="markup-cell#sync"><span>Что больше</span></label>
                         </div>
                         <div class="list">
-                            <div class="row justify-between gap-4"><span class="nums">При {{ Money::nums($sample($i)) }} ₽</span><span class="nums" data-markup-cell-target="result"></span></div>
+                            <div class="row justify-between gap-4"><span class="nums">При <span data-markup-cell-target="sample">{{ Money::nums($sample($i)) }}</span> ₽</span><span class="nums" data-markup-cell-target="result"></span></div>
                         </div>
                         <x-ui.sheet-foot>Готово</x-ui.sheet-foot>
                     </form>
-                </x-ui.sheet>
-            </div>
-        @endforeach
-
-        {{-- Окна диапазонов варианта. --}}
-        @foreach ($ranges as $i)
-            @php $sid = 'b2b-range-'.$i; @endphp
-            <div class="contents" data-controller="sheet" data-action="{{ $sid }}:open@window->sheet#open">
-                <x-ui.sheet :id="$sid" :title="$rangeLabel($i)">
-                    @if ($i < count($bounds))
-                        <form method="post" action="{{ $base }}/ranges/{{ $i }}" class="flex flex-col gap-4">
-                            @csrf @method('put')
-                            <div class="fields">
-                                <x-ui.field name="below" :id="$sid.'-below'" :sheet="$sid" label="До, ₽" :value="$bounds[$i]" digits required/>
-                            </div>
-                            <x-ui.sheet-foot>Готово</x-ui.sheet-foot>
-                        </form>
-                    @elseif (count($bounds))
-                        <p class="px-1 text-sm text-ink-muted">Последний диапазон без верхней границы: его «от» — граница предыдущего</p>
-                    @else
-                        <p class="px-1 text-sm text-ink-muted">Одна надбавка на любую оценку. «+ Диапазон» делит её на две</p>
-                    @endif
                     @if (count($ranges) > 1)
-                        <form method="post" action="{{ $base }}/ranges/{{ $i }}" class="mt-2" data-turbo-confirm="Убрать диапазон «{{ $rangeLabel($i) }}»? Надбавка соседнего займёт его место" data-turbo-confirm-danger>
+                        <form id="{{ $sid }}-drop" method="post" action="{{ $base }}/ranges/{{ $i }}" hidden data-turbo-confirm="{{ $dropAsk($i) }}" data-action="turbo:submit-start->sheet#close">
                             @csrf @method('delete')
-                            <x-ui.button variant="ghost" block class="text-danger">Убрать диапазон</x-ui.button>
                         </form>
                     @endif
                 </x-ui.sheet>

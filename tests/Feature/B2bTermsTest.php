@@ -186,9 +186,13 @@ class B2bTermsTest extends TestCase
         $this->assertSame(\App\Support\Money::rub(150_000).' или 8%, меньшее', Pricing::stepLabel($rules[1]));
         $cell(['range' => 1, 'kind' => 'both', 'rub' => '150 000'])->assertSessionHasErrors('rub');
 
-        // Граница, «+ Диапазон», «Убрать» — только у этого варианта; у Стандарта как было.
-        $this->actingAs($this->admin)->put($base.'/ranges/0', ['below' => '600 000'])->assertSessionHasNoErrors();
-        $this->actingAs($this->admin)->put($base.'/ranges/0', ['below' => '3 000 000'])->assertSessionHasErrors('below');
+        // Границы в окне диапазона, «+ Диапазон», «Убрать» — только у этого варианта; у Стандарта как было.
+        $cell(['range' => 1, 'kind' => 'rub', 'rub' => '150 000', 'from' => '600 000', 'to' => '1 500 000'])->assertSessionHasNoErrors();
+        $this->assertSame([[600_000, 100_000, 0], [1_500_000, 150_000, 0], [null, 0, 12.5]], $now->fresh()->rules());
+        $cell(['range' => 1, 'kind' => 'rub', 'rub' => '150 000', 'from' => '600 000', 'to' => '500 000'])->assertSessionHasErrors('to');
+        $cell(['range' => 2, 'kind' => 'pct', 'pct' => '12,5', 'from' => '500 000'])->assertSessionHasErrors('from');
+        $cell(['range' => 1, 'kind' => 'rub', 'rub' => '150 000', 'from' => '600 000', 'to' => ''])->assertSessionHasErrors('to');
+        $cell(['range' => 2, 'kind' => 'pct', 'pct' => '12,5', 'from' => '2 000 000'])->assertSessionHasNoErrors();
         $this->actingAs($this->admin)->post($base.'/ranges')->assertSessionHasNoErrors();
         $this->assertSame([600_000, 2_000_000, 4_000_000], \App\Vendors\Actions\SaveB2bMatrix::bounds($now->fresh()));
         $this->assertSame(Pricing::RULES, $std->fresh()->rules());

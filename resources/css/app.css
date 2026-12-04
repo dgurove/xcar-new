@@ -941,6 +941,7 @@ html.kb-open { --home-gap: 0px; }
   @media (min-width: 768px) { .b2b-block { width: 100%; max-width: 36rem; align-self: flex-start; } }
   .b2b-head { @apply mb-3 flex items-center gap-2.5 px-1; }
   .b2b-add { @apply text-sm font-medium text-accent-text; }
+  .b2b-drop { @apply text-sm font-medium text-danger; }
   .b2b-name { display: inline-flex; align-items: center; }
   .b2b-x-form { display: contents; }
   .b2b-x { @apply -ml-1 px-1.5 text-base leading-none text-ink-dim; }

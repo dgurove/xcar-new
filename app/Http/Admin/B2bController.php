@@ -95,9 +95,16 @@ class B2bController
         $this->own($vendor, $term);
         // Поля приходят с разрядами и запятой: «100 000», «8,5».
         $request->merge(['rub' => \App\Support\Money::rubles($request->input('rub')), 'pct' => filled($request->input('pct')) ? str_replace([',', ' '], ['.', ''], (string) $request->input('pct')) : null]);
-        $matrix->cell($term, $request->validate(SaveB2bMatrix::cellRules(), [], ['rub' => 'рубли', 'pct' => 'проценты']));
+        // Границы — числом в данных, а не в запросе: ошибка вернёт в поле набранное с разрядами.
+        $bounds = [];
+        foreach (['from', 'to'] as $k) {
+            if ($request->has($k)) {
+                $bounds[$k] = filled($request->input($k)) ? \App\Support\Money::rubles($request->input($k)) : null;
+            }
+        }
+        $matrix->cell($term, [...$request->validate(SaveB2bMatrix::cellRules(), [], ['rub' => 'рубли', 'pct' => 'проценты']), ...$bounds]);
 
-        return $this->back($vendor, $term, 'Надбавка сохранена');
+        return $this->back($vendor, $term, 'Диапазон сохранён');
     }
 
     /** «+ Диапазон» варианта — делит его последний. */
@@ -107,19 +114,6 @@ class B2bController
         $matrix->add($term);
 
         return $this->back($vendor, $term, 'Диапазон добавлен');
-    }
-
-    /** Граница диапазона варианта. */
-    public function updateRange(Request $request, Vendor $vendor, B2bTerm $term, int $range, SaveB2bMatrix $matrix)
-    {
-        $this->own($vendor, $term);
-        $below = \App\Support\Money::rubles($request->input('below'));
-        if (! $below) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['below' => 'Впишите границу']);
-        }
-        $matrix->bound($term, $range, $below);
-
-        return $this->back($vendor, $term, 'Диапазон сохранён');
     }
 
     public function destroyRange(Vendor $vendor, B2bTerm $term, int $range, SaveB2bMatrix $matrix)

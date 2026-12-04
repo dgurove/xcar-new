@@ -46,12 +46,37 @@ final class SaveB2bMatrix
         ];
     }
 
-    /** Надбавка варианта в диапазоне; «Минус» — скидка (рубли и проценты со знаком минус). */
+    /**
+     * Окно диапазона: его границы и надбавка одной правкой (04.12.2026, начальник: «чтобы тут сам диапазон настраивался, а не только
+     * значения»). «От» — граница предыдущего («до» соседа), «до» — своя; у первого «от» нет, у последнего «до». «Минус» — скидка
+     * (рубли и проценты со знаком минус).
+     */
     public function cell(B2bTerm $term, array $data): void
     {
         $this->edit($term, function (array $rows) use ($data) {
             $i = (int) $data['range'];
             abort_unless(isset($rows[$i]), 404);
+            // Поле пришло — граница нужна (стёрли или 0 — ошибка под ним, а не тихо прежняя); не растут — ошибка под тем, что сломало порядок.
+            $last = count($rows) - 1;
+            foreach (['from' => $i - 1, 'to' => $i] as $field => $at) {
+                if (! array_key_exists($field, $data) || $at < 0 || $at >= $last) {
+                    continue;
+                }
+                if (! $data[$field]) {
+                    throw ValidationException::withMessages([$field => 'Впишите границу']);
+                }
+                $rows[$at][0] = (int) $data[$field];
+            }
+            $grows = fn (int $at) => $at <= 0 || $at >= $last || (int) $rows[$at - 1][0] < (int) $rows[$at][0];
+            if ($i > 0 && ! $grows($i - 1)) {
+                throw ValidationException::withMessages(['from' => 'Больше «от» предыдущего диапазона: '.\App\Support\Money::nums((int) $rows[$i - 2][0])]);
+            }
+            if ($i < $last && ! $grows($i)) {
+                throw ValidationException::withMessages(['to' => 'Больше «от»: '.\App\Support\Money::nums((int) $rows[$i - 1][0])]);
+            }
+            if ($i < $last - 1 && ! $grows($i + 1)) {
+                throw ValidationException::withMessages(['to' => 'Меньше «до» следующего диапазона: '.\App\Support\Money::nums((int) $rows[$i + 1][0])]);
+            }
             $sign = ($data['sign'] ?? 'plus') === 'minus' ? -1 : 1;
             $rub = (int) ($data['rub'] ?? 0);
             $pct = round((float) str_replace(',', '.', (string) ($data['pct'] ?? 0)), 2);
@@ -66,17 +91,6 @@ final class SaveB2bMatrix
                 'pct' => [$rows[$i][0], 0, $sign * $pct],
                 default => [$rows[$i][0], $sign * $rub, $sign * $pct, $data['pick'] ?? 'min'],
             };
-
-            return $rows;
-        });
-    }
-
-    /** Граница диапазона `i` (его «до»). */
-    public function bound(B2bTerm $term, int $i, int $below): void
-    {
-        $this->edit($term, function (array $rows) use ($i, $below) {
-            abort_unless(isset($rows[$i]) && $i < count($rows) - 1, 404);
-            $rows[$i][0] = $below;
 
             return $rows;
         });
@@ -114,7 +128,7 @@ final class SaveB2bMatrix
             $term = B2bTerm::whereKey($term->id)->lockForUpdate()->firstOrFail();
             $clean = Pricing::clean($change($term->rules()));
             if ($clean === null) {
-                throw ValidationException::withMessages(['below' => 'Границы должны расти: каждая больше предыдущей']);
+                throw ValidationException::withMessages(['to' => 'Границы должны расти: каждая больше предыдущей']);
             }
             $term->update(['floor_rules' => $clean]);
         });

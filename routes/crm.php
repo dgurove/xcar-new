@@ -554,7 +554,6 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
                 // Наценки и условия — у каждого варианта свои (04.12.2026): диапазоны, надбавка в диапазоне, строки условий.
                 Route::put('/{vendor}/terms/{term}/cells', 'cell')->whereNumber(['vendor', 'term']);
                 Route::post('/{vendor}/terms/{term}/ranges', 'addRange')->whereNumber(['vendor', 'term']);
-                Route::put('/{vendor}/terms/{term}/ranges/{range}', 'updateRange')->whereNumber(['vendor', 'term', 'range']);
                 Route::delete('/{vendor}/terms/{term}/ranges/{range}', 'destroyRange')->whereNumber(['vendor', 'term', 'range']);
                 Route::post('/{vendor}/terms/{term}/conditions', 'storeCondition')->whereNumber(['vendor', 'term']);
                 Route::put('/{vendor}/terms/{term}/conditions/{key}', 'updateCondition')->whereNumber(['vendor', 'term']);
