@@ -91,11 +91,14 @@
             </div>
             <label class="info-row cursor-pointer items-center">
                 <span class="min-w-0 flex-1">Забирает сам</span>
-                <input type="checkbox" name="self" value="1" class="switch" @checked($self)>
+                <input type="checkbox" name="self" value="1" class="switch" @checked($self) data-action="reveal#check" data-reveal-key-param="others">
             </label>
         </x-ui.info>
     @endif
-    <div class="assign-others">
+    {{-- Включён «Забирает сам» — блок не только спрятан, но и выключен (`reveal#check`): иначе обязательная дальность не
+         пускала бы форму. Свои панели вида и точки — вложенными `reveal`. --}}
+    <div class="assign-others" data-reveal-target="pane" data-reveal-key="others" @if ($self) hidden @endif>
+    <div class="contents" data-controller="reveal">
     @if ($options)
         <h3 class="list-head -mb-2">Кто вывозит</h3>
         <x-ui.segment name="channel" :options="$options" :value="$kind" pick/>
@@ -124,7 +127,9 @@
     @if ($options && (! $transport || $transport->isPickup()))
         <div class="assign-route contents">
         <h3 class="list-head -mb-2 mt-2">Куда везти</h3>
-        <x-ui.segment name="reach" :options="\App\Logistics\Reach::options()" :value="old('reach', $transport?->reach?->value)"/>
+        {{-- Обязательна и в браузере (04.12.2026, 828707/2026: Катя выбрала Павлова и город не из справочника — дальность
+             сама не встала, сервер отказал, а ошибка на телефоне была ниже экрана: «нажимаем „Назначить“ — ничего»). --}}
+        <x-ui.segment name="reach" :options="\App\Logistics\Reach::options()" :value="old('reach', $transport?->reach?->value)" required check-text="Внутри региона или между регионами"/>
         @error('reach')<p class="field-error -mt-2">{{ $message }}</p>@enderror
         @if ($route)
             <x-logistics.route-fields :t="$transport" :offer="$offer" :prefix="$prefix.'-route'" unknown/>
@@ -132,6 +137,7 @@
         @endif
         </div>
     @endif
+    </div>
     </div>
     @if ($options)
         <x-ui.button type="submit" variant="primary" block class="assign-submit">{{ $transport?->channel && $transport->channel !== Channel::Manager ? 'Сохранить' : 'Назначить' }}</x-ui.button>

@@ -20,7 +20,9 @@
 @php
     $uid = 'pp'.substr(md5($name.$kind.uniqid('', true)), 0, 8);
     $people = collect($people);
-    $chosen = $people->first(fn ($p) => (string) $p['id'] === (string) old($name, $value));
+    // old() — по точкам: `who[staff]` → `who.staff` (04.12.2026: после ошибки сервера выбранный исполнитель сбрасывался на «Выбрать»).
+    $picked = old(trim(preg_replace('/\[([^\]]+)\]/', '.$1', $name), '.'), $value);
+    $chosen = $people->first(fn ($p) => (string) $p['id'] === (string) $picked);
     $search ??= $people->count() >= 8;
     // Группы — по полю `group` строк (порядок групп — как пришли); выбранный — первым в своей группе.
     $grouped = $people->contains(fn ($p) => isset($p['group']))
@@ -78,7 +80,7 @@
         </button>
         @endif
     @endif
-    @unless ($only)<input type="hidden" name="{{ $name }}" value="{{ old($name, $value) }}" data-people-pick-target="hidden">@endunless
+    @unless ($only)<input type="hidden" name="{{ $name }}" value="{{ $picked }}" data-people-pick-target="hidden">@endunless
     @if ($error && $variant === 'field')<p class="field-error">{{ $error }}</p>@endif
 
     <x-ui.sheet :id="$uid" :title="$only ? $newLabel : ($title ?? $label ?? 'Выбор')" :open="$open" class="sheet-steady people-sheet">
