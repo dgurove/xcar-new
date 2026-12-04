@@ -201,7 +201,7 @@
                 {{-- Ссылка исполнителю — строкой: по ней он сам отмечает шаги, если умеет (чаще всё делает логист). --}}
                 @if ($open && $t->tripUrl() && ($admin || $mine) && ! $t->isExecutedBy($me) && ! $t->isSelfPickup())
                     <button type="button" class="row w-full items-center justify-between gap-4 text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="trip-{{ $id }}:open">
-                        <span class="flex items-center gap-3"><x-ui.icon name="link" class="size-5 text-ink-dim"/>Ссылка исполнителю</span><x-ui.chevron/>
+                        <span class="flex items-center gap-3"><x-ui.row-icon name="link" tile/>Ссылка исполнителю</span><x-ui.chevron/>
                     </button>
                 @endif
                 @if ($t->call_note)

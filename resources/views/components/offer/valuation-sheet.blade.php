@@ -17,18 +17,18 @@
             <div class="valuation-body">
                 <div class="list valuation-sources" data-valuation-target="sources">
                     <button type="button" class="row" data-action="valuation#pasteText">
-                        <x-ui.row-icon name="chat" tone="soft"/>
+                        <x-ui.row-icon name="chat"/>
                         <span class="min-w-0 flex-1 text-left">Вставить текст</span>
                         <kbd class="valuation-key">⌘V</kbd>
                     </button>
                     <label class="row">
-                        <x-ui.row-icon name="table" tone="soft"/>
+                        <x-ui.row-icon name="table"/>
                         <span class="min-w-0 flex-1">Таблица Excel</span>
                         <x-ui.chevron/>
                         <input type="file" accept=".xlsx,.xls,.csv,.ods" class="sr-only" data-action="change->valuation#pick">
                     </label>
                     <label class="row">
-                        <x-ui.row-icon name="photo" tone="soft"/>
+                        <x-ui.row-icon name="photo"/>
                         <span class="min-w-0 flex-1">Фото или скриншот</span>
                         <x-ui.chevron/>
                         <input type="file" accept="image/*" class="sr-only" data-action="change->valuation#pick">

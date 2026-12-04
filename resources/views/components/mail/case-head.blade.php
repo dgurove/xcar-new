@@ -32,7 +32,7 @@
         <a href="{{ $car['href'] }}" class="letter-car pane-car" data-turbo-frame="_top" {!! $car['sheet'] ?? '' !!}><x-ui.cat-icon :category="$car['cat']"/><span class="truncate">{{ $car['name'] }}</span><x-ui.icon name="chevron-right" class="size-3.5 shrink-0"/></a>
     @else
         <a href="{{ $car['href'] }}" class="case-head" data-turbo-frame="_top" {!! $car['sheet'] ?? '' !!}>
-            <span class="case-head-icon"><x-ui.cat-icon :category="$car['cat']"/></span>
+            <x-ui.row-icon><x-ui.cat-icon :category="$car['cat']"/></x-ui.row-icon>
             <span class="case-head-name">{{ $car['name'] }}</span>
             <span class="case-head-place">{{ $car['place'] }}</span>
             <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-dim"/>
@@ -51,7 +51,7 @@
 @elseif ($archived)
     <div @class(['case-head' => ! $compact, 'case-head-acts' => $compact])>
         @unless ($compact)
-            <span class="case-head-icon"><x-ui.cat-icon :category="\App\Cars\Category::guess($archived->title()) ?? \App\Cars\Category::Passenger"/></span>
+            <x-ui.row-icon><x-ui.cat-icon :category="\App\Cars\Category::guess($archived->title()) ?? \App\Cars\Category::Passenger"/></x-ui.row-icon>
             <span class="case-head-name">{{ $archived->title() }}</span>
             <span class="case-head-place">в архиве</span>
         @endunless
@@ -60,7 +60,7 @@
 @elseif ($loose)
     <div @class(['case-head case-head--loose' => ! $compact, 'case-head-acts' => $compact]) data-controller="unhide">
         @unless ($compact)
-            <span class="case-head-icon"><x-ui.icon name="cat-car" class="size-5 text-ink-dim"/></span>
+            <x-ui.row-icon name="cat-car"/>
             <span class="case-head-name text-ink-muted">ТС не привязано</span>
         @endunless
         <button type="button" class="btn btn-s btn-quiet case-head-do" data-action="unhide#show" data-unhide-target="trigger">Привязать</button>

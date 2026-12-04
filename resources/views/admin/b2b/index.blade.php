@@ -9,7 +9,7 @@
         @if ($others->isNotEmpty())
             <div data-controller="sheet">
                 <x-ui.sheet-row>
-                    <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-white"><x-ui.icon name="plus" class="size-4"/></span>
+                    <x-ui.row-icon name="plus" tone="accent" size="s"/>
                     <span class="min-w-0 flex-1 text-accent-text">Подключить</span>
                 </x-ui.sheet-row>
                 <x-ui.sheet id="b2b-connect" title="Подключить к b2b.xcar.ru">

@@ -105,7 +105,7 @@
                     @if ($i['kind'] === 'visit')
                         @php $v = $i['visit']; @endphp
                         <div class="row items-center gap-3">
-                            <x-ui.row-icon :name="$v->login ? 'login' : (str_contains($v->device(), 'iPhone') || str_contains($v->device(), 'Android') ? 'smartphone' : 'eye')" size="s" :tone="$v->login ? 'soft' : null"/>
+                            <x-ui.row-icon :name="$v->login ? 'login' : (str_contains($v->device(), 'iPhone') || str_contains($v->device(), 'Android') ? 'smartphone' : 'eye')" size="s"/>
                             <div class="min-w-0 flex-1">
                                 <div class="truncate">{{ $v->login ? 'Вход' : 'Заходил' }}@if ($v->surface), {{ $where[$v->surface->value] }}@endif</div>
                                 <div class="row-sub"><span>{{ $v->device() }}</span>@if ($v->ip)<span class="nums">{{ $v->ip }}</span>@endif</div>

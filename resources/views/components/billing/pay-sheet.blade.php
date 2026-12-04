@@ -83,12 +83,8 @@
         <div class="flex flex-col gap-3" data-reveal-target="pane" data-reveal-key="transfer" @if ($way !== 'transfer') hidden @endif>
             @if ($pdf && $one)
                 <div class="list">
-                    <x-ui.doc :doc="['url' => str_replace('{id}', $first->id, $pdf), 'type' => 'pdf', 'name' => \App\Billing\Documents\InvoicePdf::fileName($first), 'label' => 'Счёт '.$first->label()]" class="row">
-                        {{-- Тем же видом, что способ «Счёт» в квитанции платежа (15.11.2026): значок PDF с весом и номер. --}}
-                        <x-ui.file-icon name="schet.pdf"/>
-                        <span class="min-w-0 flex-1">Счёт {{ $first->label() }}</span>
-                        <x-ui.chevron/>
-                    </x-ui.doc>
+                    {{-- Счёт файлом со «Скачать», как любой документ сделки (`x-deal.doc-row`, 05.12.2026; был «›»). --}}
+                    <x-deal.doc-row :href="str_replace('{id}', $first->id, $pdf)" :title="'Счёт '.$first->label()" :date="\App\Support\Ago::day($first->issued_at)" name="schet.pdf" :file="\App\Billing\Documents\InvoicePdf::fileName($first)"/>
                 </div>
             @endif
             <div class="fields">

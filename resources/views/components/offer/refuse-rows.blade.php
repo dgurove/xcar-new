@@ -48,7 +48,7 @@
         @endforeach
         <div class="bid-line">
             <button type="button" class="bid-line-main" data-controller="emit" data-action="{{ $carry }}emit#send{{ $close }}" data-emit-event-param="give-{{ $n }}:open">
-                <x-ui.row-icon name="plus" size="s" class="!size-9"/>
+                <x-ui.row-icon name="plus"/>
                 <span class="min-w-0 flex-1">Другому менеджеру</span>
                 <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-muted"/>
             </button>
@@ -59,7 +59,7 @@
         <div class="bid-line">
             @if ($sheet)
                 <button type="button" class="bid-line-main group" data-action="refuse#resale" aria-expanded="false" data-refuse-target="resaleRow">
-                    <x-ui.row-icon name="undo" size="s" class="!size-9"/>
+                    <x-ui.row-icon name="undo"/>
                     <span class="min-w-0 flex-1">Вернуть в продажу</span>
                     <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-muted transition-transform group-aria-expanded:rotate-90"/>
                 </button>
@@ -72,7 +72,7 @@
                 </div>
             @else
                 <button type="button" class="bid-line-main" data-action="sheet#open">
-                    <x-ui.row-icon name="undo" size="s" class="!size-9"/>
+                    <x-ui.row-icon name="undo"/>
                     <span class="min-w-0 flex-1">Вернуть в продажу</span>
                     <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-muted"/>
                 </button>
@@ -82,7 +82,7 @@
             <div class="bid-line">
                 <button type="submit" name="next" value="later" class="bid-line-main"
                     data-turbo-confirm="{{ \App\Offers\Warnings::TITLE }}" data-turbo-confirm-text="Сделка отменится, машина подождёт во вкладке «Отказ от сделки»" data-turbo-confirm-label="Да, отложить" data-turbo-confirm-cancel="{{ \App\Offers\Warnings::CANCEL }}" data-turbo-confirm-danger>
-                    <x-ui.row-icon name="clock" size="s" class="!size-9"/>
+                    <x-ui.row-icon name="clock"/>
                     <span class="min-w-0 flex-1">Решу позже</span>
                 </button>
             </div>
@@ -90,7 +90,7 @@
         @if ($letter)
             <div class="bid-line">
                 <button type="button" class="bid-line-main text-danger" @if ($sheet) data-action="refuse#mail" data-refuse-url-param="{{ $letter }}" @else data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $letter }}" @endif>
-                    <x-ui.row-icon name="mail" size="s" class="!size-9 !text-danger"/>
+                    <x-ui.row-icon name="mail" class="!text-danger"/>
                     <span class="min-w-0 flex-1">Написать отказ поставщику…</span>
                     <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-muted"/>
                 </button>

@@ -8,10 +8,7 @@
     $isPdf = $original && \App\Offers\ContractEdit::isPdf($original);
     $base = '/deals/'.$deal->id;
 @endphp
-<div {{ $attributes->merge(['class' => 'file-row']) }}>
-    <a href="{{ $base }}/dkp.pdf" target="_blank" class="contents" data-doc="pdf" data-doc-name="{{ $title }}" title="{{ $title }}">
-        <x-ui.file-icon :name="$isPdf ? 'dkp.pdf' : 'dkp.docx'" :bytes="$original?->size"/>
-        <span class="file-name"><span data-file-name>{{ $title }}</span></span>
-    </a>
-    <span class="file-acts"><x-deal.dkp-download :deal="$deal" :base="$base" :name="$title" :word="! $isPdf"/></span>
-</div>
+{{-- Строкой `x-ui.file` (05.12.2026: была её копия руками); просмотр — PDF, значок — тип оригинала. --}}
+<x-ui.file :href="$base.'/dkp.pdf'" :name="$isPdf ? 'dkp.pdf' : 'dkp.docx'" mime="application/pdf" :bytes="$original?->size" :title="$title" {{ $attributes }}>
+    <x-deal.dkp-download :deal="$deal" :base="$base" :name="$title" :word="! $isPdf"/>
+</x-ui.file>

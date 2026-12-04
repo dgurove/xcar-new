@@ -11,7 +11,7 @@
     @if ($i->state !== InvoiceState::Paid)
         @if (! $i->isShownToManager())
             <div class="row">
-                <span class="bill-link-icon"><x-ui.icon name="link" class="size-5"/></span>
+                <x-ui.row-icon name="link" tile/>
                 <span class="min-w-0 flex-1"><span class="block">Ссылка на оплату</span><span class="row-sub">{{ $deal->buyerOpen() ? 'не выставлена' : 'после согласия поставщика' }}@if ($i->paid > 0), на <span class="nums">{{ Money::rub($i->remaining()) }}</span>@endif</span></span>
                 <x-deal.issue-button :deal="$deal" :invoice="$i"/>
             </div>

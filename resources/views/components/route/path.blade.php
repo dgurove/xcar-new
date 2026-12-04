@@ -415,9 +415,10 @@
                             <x-slot:rows>
                                 @foreach ($signedFiles as $f)<x-route.manager-file :media="$f" :deal="$deal"/>@endforeach
                                 @if ($signedFiles->count() > 1)<a href="/work/deals/{{ $deal->id }}/signed-contract.pdf" target="_blank" class="step-check-link step-check-link--plain" data-doc="pdf" data-doc-name="Подписанный договор">Открыть одним PDF</a>@endif
-                                <x-deal.attach-signed :deal="$deal" :base="'/work/deals/'.$deal->id" button="step-check-link cursor-pointer">
-                                    <x-slot:trigger>{{ $signedCame ? 'Приложить ещё за менеджера' : 'Приложить за менеджера' }}</x-slot:trigger>
-                                </x-deal.attach-signed>
+                                {{-- «Приложить за менеджера» — серой кнопкой со скрепкой, как у документа об оплате (05.12.2026, владелец: лаймовый «+» «выглядит как кнопка», «со скрепкой делали»). --}}
+                                <div class="claim-acts"><x-deal.attach-signed :deal="$deal" :base="'/work/deals/'.$deal->id" button="btn btn-s btn-quiet gap-2">
+                                    <x-slot:trigger><x-ui.icon name="clip" class="size-4"/>{{ $signedCame ? 'Приложить ещё за менеджера' : 'Приложить за менеджера' }}</x-slot:trigger>
+                                </x-deal.attach-signed></div>
                             </x-slot:rows>
                         @endif
                         <x-slot:acts>

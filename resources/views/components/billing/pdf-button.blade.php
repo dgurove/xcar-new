@@ -5,11 +5,6 @@
 @props(['invoice', 'url'])
 {{-- PDF рисуется при открытии из текущих данных (17.11.2026, `InvoicePdf`): веса до открытия нет. --}}
 @if ($invoice->hasPdf() && $invoice->state !== \App\Billing\InvoiceState::Void)
-    <div {{ $attributes->class('row') }}>
-        <a href="{{ $url }}" class="flex min-w-0 flex-1 items-center gap-3" data-doc="pdf" data-doc-name="Счёт {{ $invoice->label() }}" target="_blank">
-            <x-ui.file-icon name="schet.pdf"/>
-            <span class="min-w-0 flex-1 truncate">Счёт {{ $invoice->label() }} <span class="text-ink-muted">от {{ \App\Support\Ago::day($invoice->issued_at) }}</span></span>
-        </a>
-        <a href="{{ $url }}" download class="btn btn-ghost btn-s shrink-0 px-1.5 text-ink-muted" aria-label="Скачать PDF" title="Скачать PDF" data-controller="file" data-action="file#share" data-file-name="Счёт {{ $invoice->label() }}.pdf"><x-ui.icon name="download" class="size-5"/></a>
-    </div>
+    {{-- Строкой документа сделки (`x-deal.doc-row`, 05.12.2026: была её копия руками). --}}
+    <x-deal.doc-row :href="$url" :title="'Счёт '.$invoice->label()" :date="\App\Support\Ago::day($invoice->issued_at)" name="schet.pdf" :file="'Счёт '.$invoice->label().'.pdf'" {{ $attributes }}/>
 @endif

@@ -24,15 +24,8 @@
                 <span class="edit-step-n">2</span>
                 <div class="min-w-0 flex-1">
                     <div>Приложите заполненный</div>
-                    {{-- Вид поля, как `x-ui.file-field` (системного «Choose File» нет), со своим id: на странице полей файла много. --}}
-                    <div class="field mt-2 @error('file') field-invalid @enderror" data-controller="file-name">
-                        <label for="{{ $id }}-file" class="field-input flex cursor-pointer items-center gap-2">
-                            <x-ui.icon name="clip" class="size-4 shrink-0 text-ink-dim"/>
-                            <span class="min-w-0 truncate text-ink-muted" data-file-name-target="label">Выбрать файл .docx или .pdf</span>
-                        </label>
-                        <input id="{{ $id }}-file" name="file" type="file" accept="{{ ContractEdit::ACCEPT }}" required class="sr-only" data-action="change->file-name#show">
-                        @error('file')<p class="field-error">{{ $message }}</p>@enderror
-                    </div>
+                    {{-- Своим id: на странице полей файла много (05.12.2026: была копия `x-ui.file-field` руками). --}}
+                    <x-ui.file-field name="file" :id="$id.'-file'" span="mt-2" :accept="ContractEdit::ACCEPT" placeholder="Выбрать файл .docx или .pdf" required/>
                 </div>
             </div>
             {{-- «Сохранить и отправить» — сразу менеджеру, «Сохранить» — только приложить (23.11.2026, владелец). --}}

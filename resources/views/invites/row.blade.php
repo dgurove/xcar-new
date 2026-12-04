@@ -5,7 +5,7 @@
 @endphp
 <div data-controller="sheet" class="contents">
     <button type="button" class="row w-full text-left transition-colors hover:bg-hover" data-action="sheet#open">
-        <x-ui.row-icon :name="! $invite->forBuyer() ? 'user' : 'link'" :tone="$invite->isActive() ? 'soft' : 'plain'"/>
+        <x-ui.row-icon :name="! $invite->forBuyer() ? 'user' : 'link'" :tone="$invite->isActive() ? 'plain' : 'muted'"/>
         <span class="min-w-0 flex-1">
             <span class="block truncate font-medium">{{ $invite->title() }}</span>
             <span class="row-sub">

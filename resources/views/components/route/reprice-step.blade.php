@@ -126,7 +126,7 @@
         @if ($price === RepriceFlow::DONE && $flow->showsToAll())
             @php $publishedTo = \App\Offers\AudienceRules::summary(\App\Offers\AudienceRules::forDeal($offer)); @endphp
             <div class="step-who">
-                <span class="step-who-icon"><x-ui.icon name="users" class="size-4"/></span>
+                <x-ui.row-icon name="users" size="s"/>
                 <button type="button" class="min-w-0 text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="deal-publish:open">
                     <span class="block">{{ $publishedTo }}</span>
                     <span class="flex flex-wrap items-center gap-x-2 gap-y-1">

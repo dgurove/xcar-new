@@ -103,7 +103,7 @@
         @if ($proposals)
             <form method="post" action="/offers/{{ $n }}/estimates/keep" class="contents" data-turbo-confirm="Оставить цену {{ \App\Support\Money::rub($price) }}?" data-turbo-confirm-text="Корректировки менеджеров закроются" data-turbo-confirm-label="Оставить">
                 @csrf
-                <button type="submit" class="row w-full text-left"><x-ui.row-icon name="check" tone="soft" size="s"/><span class="min-w-0 flex-1">Оставить <span class="nums">{{ \App\Support\Money::rub($price) }}</span></span></button>
+                <button type="submit" class="row w-full text-left"><x-ui.row-icon name="check" size="s"/><span class="min-w-0 flex-1">Оставить <span class="nums">{{ \App\Support\Money::rub($price) }}</span></span></button>
             </form>
         @endif
         <x-offer.estimate-ask :offer="$offer" :managers="$managers" :label="$correction ? 'Спросить ещё' : 'Отдать ещё'"/>

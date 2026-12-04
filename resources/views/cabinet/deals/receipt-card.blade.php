@@ -248,7 +248,7 @@
                         <div class="list">
                             <div class="contents" data-controller="sheet">
                                 <div class="row">
-                                    <x-ui.icon name="link" class="size-5 shrink-0 text-ink-dim"/>
+                                    <x-ui.row-icon name="link" tile/>
                                     <span class="min-w-0 flex-1">Ссылка на оплату</span>
                                     <button type="button" class="btn btn-accent btn-xs shrink-0" data-action="sheet#open">Оплатить</button>
                                 </div>

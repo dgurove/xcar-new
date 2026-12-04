@@ -36,7 +36,7 @@
     {{-- 13.10.2026: шторкой с оценочной и закупочной (`x-park.sell-sheet`), а не подтверждением без цифр. --}}
     <span @class(['list mt-3' => $row === true, 'contents' => $row !== true]) data-controller="sheet">
         @if ($row)
-            <x-ui.sheet-row><x-ui.row-icon name="bag" tone="soft" size="s"/><span class="min-w-0 flex-1 text-accent-text">Выставить в продажу</span><x-ui.chevron/></x-ui.sheet-row>
+            <x-ui.sheet-row><x-ui.row-icon name="bag" size="s"/><span class="min-w-0 flex-1 text-accent-text">Выставить в продажу</span><x-ui.chevron/></x-ui.sheet-row>
         @else
             <button type="button" class="pill pill-soft gap-1.5" data-action="sheet#open"><x-ui.icon name="bag" class="size-4"/>В продажу</button>
         @endif

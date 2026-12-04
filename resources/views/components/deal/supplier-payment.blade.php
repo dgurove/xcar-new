@@ -102,11 +102,8 @@
                 @if ($bill || $proofOpen || $proofSent)
                     <div class="list">
                         @if ($bill)
-                            <x-ui.doc :doc="\App\Support\Docs::media($bill)" class="row">
-                                <x-ui.file-icon :name="$bill->file_name" :mime="$bill->mime_type" :bytes="$bill->size"/>
-                                <span class="min-w-0 flex-1 truncate">Счёт поставщика <span class="text-ink-muted">от {{ \App\Support\Ago::day($bill->created_at) }}</span></span>
-                                <x-ui.chevron/>
-                            </x-ui.doc>
+                            {{-- Тем же видом, что в «Поставщику» (`admin.deals.supplier-rows`): со «Скачать», а не «›» (05.12.2026). --}}
+                            <x-deal.doc-row :href="'/files/'.$bill->id" title="Счёт поставщика" :date="\App\Support\Ago::day($bill->created_at)" :name="$bill->file_name" :mime="$bill->mime_type" :bytes="$bill->size"/>
                         @endif
                         @include('admin.deals.supplier-payment-proof')
                     </div>

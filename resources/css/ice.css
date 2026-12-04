@@ -94,7 +94,7 @@ dialog.ice[open] .ice-drip { animation: ice-drip 3.2s 2.4s ease-in infinite; }
 @media (hover: hover) { .btn-ice:hover { background: var(--color-ice-deep); } }
 .btn-ice-quiet { background: var(--color-ice-soft); color: var(--color-ice-deep); }
 .text-ice-deep { color: var(--color-ice-deep); }
-.step-task-icon.ice-line-dot { width: 2rem; height: 2rem; }
+.step-task > .ice-line-dot { width: 2rem; height: 2rem; }
 
 /* Строки заморозки (03.12.2026, владелец: «компактнее»): плотность — общая у `.list` (правило 12 в app.css); сколько ждём — в шторке
    справа на линии названия, в блоке (там справа «Снять») — красным в строке дела. */

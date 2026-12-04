@@ -162,8 +162,8 @@
                         <x-slot:scan-after>
                             <div class="list mt-3">
                                 <x-ui.doc :doc="$scanPdf" class="row">
-                                    <x-ui.row-icon name="file" size="s" tone="open"/>
-                                    <span class="min-w-0 flex-1">Скан паспорта, PDF</span>
+                                    <x-ui.file-icon name="skan.pdf"/>
+                                    <span class="min-w-0 flex-1">Скан паспорта</span>
                                     <x-ui.chevron/>
                                 </x-ui.doc>
                             </div>
@@ -192,15 +192,15 @@
     </div>
     @if ($scanPdf)
         <x-ui.doc :doc="$scanPdf" class="row">
-            <x-ui.row-icon name="file" size="s" tone="open"/>
-            <span class="min-w-0 flex-1">Скан паспорта, PDF</span>
+            <x-ui.file-icon name="skan.pdf"/>
+            <span class="min-w-0 flex-1">Скан паспорта</span>
             <x-ui.chevron/>
         </x-ui.doc>
     @endif
 @endif
 @foreach ($cards as $n => $card)
     <x-ui.doc :doc="\App\Support\Docs::media($card)" class="row">
-        <x-ui.row-icon name="file" size="s" tone="urgent"/>
+        <x-ui.file-icon :name="$card->file_name" :mime="$card->mime_type" :bytes="$card->size"/>
         <span class="min-w-0 flex-1"><span class="block">Карточка организации{{ $cards->count() > 1 ? ' '.($n + 1) : '' }}</span>@if (! $ready)<span class="row-sub">внести данные покупателя</span>@endif</span>
         <x-ui.chevron/>
     </x-ui.doc>

@@ -47,7 +47,7 @@
              «⋯» не находили), как строка счёта открывает PDF. --}}
         @php $copyLink = $selection->state !== InvoiceState::Paid ? $selection->openLink() : null; @endphp
         <{{ $copyLink ? 'button' : 'div' }} @if ($copyLink) type="button" data-controller="copy" data-copy-text-value="{{ $copyLink->url() }}" data-copy-done-value="Ссылка на подбор в буфере" data-action="copy#copy" @endif class="row pair-row w-full text-left">
-            <span class="bill-link-icon"><x-ui.icon name="link" class="size-5"/></span>
+            <x-ui.row-icon name="link" tile/>
             {{-- Заголовок — что со ссылкой, подпись — сама ссылка (02.12.2026, владелец: «вместо „ООО ПРАЙМ, не открывали“ — саму
                  ссылку, и не „Подбор по ссылке“, а „Ссылку не открывали“»). --}}
             @php

@@ -4,7 +4,7 @@
      - hero — шторка: круглые кнопки с подписью «Отправить», «Скопировать» и свои после них (слот: «QR-код», «Открыть»);
        url — рамкой сверху (`showUrl`), text — готовое сообщение (`editable` — полем, его можно поправить), `below` — абзац под кнопками;
      - row — строка списка: значок, `label`, под ним `sub` (по умолчанию адрес без https), справа «Скопировать» кружком и
-       «Отправить» пилюлей; `lead` — своя левая часть (кнопка, что открывает шторку);
+       «Отправить» пилюлей; `lead` — свой текст вместо `label` и `sub` (кнопка, что открывает шторку; плитка ссылки — всегда, 05.12.2026);
      - buttons — только эти две кнопки (в строку, у которой своя разметка: ссылка в деньгах сделки). --}}
 @props(['url', 'text' => null, 'title' => null, 'done' => null, 'variant' => 'hero', 'editable' => false, 'rows' => 3, 'showUrl' => false,
     'label' => null, 'sub' => null, 'icon' => 'link', 'lead' => null, 'below' => null])
@@ -15,14 +15,14 @@
         @include('components.ui.share-link-buttons')
     </span>
 @elseif ($variant === 'row')
-    {{-- Значок — та же плитка, что у ссылки в «Счёт и подбор» (`.bill-link-icon`; 05.12.2026, владелец: лаймовый кружок «выглядит как
+    {{-- Значок — та же плитка, что у ссылки в «Счёт и подбор» (`x-ui.row-icon tile`; 05.12.2026, владелец: лаймовый кружок «выглядит как
          кнопка», «иконка ссылки уже есть, и она не круглая»), кнопки всегда в строке справа — подпись режется «…», кнопки не переносятся. --}}
     <div {{ $attributes->merge($copy)->class('row items-center gap-3') }}>
         @if ($text !== null)<textarea hidden data-copy-target="message">{{ $text }}</textarea>@endif
+        <x-ui.row-icon :name="$icon" tile/>
         @if ($lead)
             {{ $lead }}
         @else
-            <span class="bill-link-icon"><x-ui.icon :name="$icon" class="size-5"/></span>
             <span class="min-w-0 flex-1">
                 <span class="block truncate">{{ $label }}</span>
                 <span class="block truncate text-sm text-ink-muted">{{ $sub ?? preg_replace('#^https?://#', '', $url) }}</span>

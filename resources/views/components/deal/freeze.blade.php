@@ -17,7 +17,7 @@
     <div {{ $attributes->class('flex w-full flex-col gap-2') }}>
         @foreach ($open as $f)
             <div class="step-task">
-                <span class="step-task-icon ice-line-dot"><x-ice.flake class="size-4"/></span>
+                <span class="ice-line-dot"><x-ice.flake class="size-4"/></span>
                 <span class="min-w-0 flex-1"><span class="block">Доступ заморожен</span><span class="step-task-sub">{{ $f->author?->name ?? 'Админ' }}, {{ \App\Support\Ago::at($f->frozen_at, time: true) }}@if ($open->count() > 1 || $f->key !== \App\Offers\Debts\Debt::STEP), {{ mb_strtolower(mb_substr($f->task, 0, 1)).mb_substr($f->task, 1) }}@endif</span></span>
             </div>
             @if ($f->liftableBy($me))

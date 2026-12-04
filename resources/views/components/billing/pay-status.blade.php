@@ -52,18 +52,15 @@
         @if ($live)
             <x-ui.share-link variant="row" :url="$link->url()" :title="$link->title()" :text="$text" class="money-line">
                 <x-slot:lead>
-                    <button type="button" class="flex min-w-0 flex-1 items-center gap-3 text-left" data-action="sheet#open">
-                        <x-ui.row-icon name="qr" :tone="$tone === 'danger' ? 'danger' : 'urgent'" size="s"/>
-                        <span class="min-w-0 flex-1">
-                            <span class="block">Оплата по ссылке@if ($other) <span class="nums text-urgent">{{ Money::rub($link->amount) }}</span>@endif</span>
-                            <span class="row-sub !whitespace-normal {{ match ($tone) { 'danger' => '!text-danger', 'urgent' => '!text-urgent', default => '' } }}">{{ $state }}</span>
-                        </span>
+                    <button type="button" class="min-w-0 flex-1 text-left" data-action="sheet#open">
+                        <span class="block">Оплата по ссылке@if ($other) <span class="nums text-urgent">{{ Money::rub($link->amount) }}</span>@endif</span>
+                        <span class="row-sub !whitespace-normal {{ match ($tone) { 'danger' => '!text-danger', 'urgent' => '!text-urgent', default => '' } }}">{{ $state }}</span>
                     </button>
                 </x-slot:lead>
             </x-ui.share-link>
         @else
             <button type="button" class="row money-line w-full text-left" data-action="sheet#open">
-                <x-ui.row-icon name="qr" :tone="$tone === 'danger' ? 'danger' : 'urgent'" size="s"/>
+                <x-ui.row-icon name="link" tile/>
                 <span class="min-w-0 flex-1">
                     <span class="block">Оплата по ссылке</span>
                     <span class="row-sub !whitespace-normal {{ match ($tone) { 'danger' => '!text-danger', 'urgent' => '!text-urgent', default => '' } }}">{{ $state }}</span>
@@ -119,7 +116,7 @@
     <form method="post" action="{{ $create }}" class="contents">
         @csrf
         <button class="row w-full text-left">
-            <x-ui.row-icon name="qr" tone="accent" size="s"/>
+            <x-ui.row-icon name="plus" tone="accent" size="s"/>
             <span class="min-w-0 flex-1">Новая ссылка на оплату</span>
             <span class="nums shrink-0 text-ink-muted">{{ Money::rub(\App\Billing\Acquiring\PayLink::defaultAmount($i)) }}</span>
         </button>
