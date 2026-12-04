@@ -11,11 +11,13 @@ export function floorFrom(value, rules) {
     if (!add && !pct) return value;
     // «150 000 ₽ или 8 %, что меньше / больше» (матрица B2B, 01.12.2026) — одна из двух надбавок, как `Pricing::floorFrom`.
     const byRub = value + add, byPct = value + (value * pct) / 100;
-    return ceilThousand(pick === 'min' ? Math.min(byRub, byPct) : pick === 'max' ? Math.max(byRub, byPct) : value + add + (value * pct) / 100);
+    // Минус — скидка к оценочной («Отказные», 04.12.2026), ниже нуля не уходит.
+    return Math.max(0, ceilThousand(pick === 'min' ? Math.min(byRub, byPct) : pick === 'max' ? Math.max(byRub, byPct) : value + add + (value * pct) / 100));
 }
 
 export function markup(value, rules, rub) {
     const [, add, pct, pick] = step(value, rules);
     const usePct = pick && add && pct ? (pick === 'min' ? (value * pct) / 100 <= add : (value * pct) / 100 >= add) : !!pct;
-    return usePct ? `+${String(pct).replace('.', ',')}%` : `+${rub(add)}`;
+    const sign = (n) => (n < 0 ? '−' : '+');
+    return usePct ? `${sign(pct)}${String(Math.abs(pct)).replace('.', ',')}%` : `${sign(add)}${rub(Math.abs(add))}`;
 }

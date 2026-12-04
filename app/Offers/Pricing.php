@@ -50,26 +50,38 @@ final class Pricing
             return $value;
         }
 
-        return self::ceilThousand(match ($rule[3] ?? null) {
+        // Минус (04.12.2026, «Отказные»: закупочная ниже оценочной) — та же формула, ниже нуля не уходит.
+        return max(0, self::ceilThousand(match ($rule[3] ?? null) {
             // «150 000 ₽ или 8 %, что меньше / больше» (01.12.2026, матрица B2B): одна из двух надбавок, а не сумма.
             'min' => min($value + $add, $value + $value * $pct / 100),
             'max' => max($value + $add, $value + $value * $pct / 100),
             default => $value + $add + $value * $pct / 100,
-        });
+        }));
     }
 
-    /** Надбавка ступени словами: «+50 000 ₽», «+10%», «150 000 ₽ или 8%, меньшее». */
+    /** Надбавка ступени словами: «+50 000 ₽», «+10%», «150 000 ₽ или 8%, меньшее», скидка — «−5%», «−50 000 ₽». */
     public static function stepLabel(array $rule): string
     {
         [, $add, $pct] = $rule;
-        $p = fn ($v) => str_replace('.', ',', (string) $v).'%';
         $pick = $rule[3] ?? null;
+        $minus = $add < 0 || $pct < 0;
 
         return match (true) {
-            $pick !== null && $add && $pct => Money::rub($add).' или '.$p($pct).($pick === 'min' ? ', меньшее' : ', большее'),
-            (bool) $pct => '+'.$p($pct),
-            default => '+'.Money::rub($add),
+            $pick !== null && $add && $pct => ($minus ? '−' : '').Money::rub(abs($add)).' или '.self::pct(abs($pct)).($pick === 'min' ? ', меньшее' : ', большее'),
+            (bool) $pct => self::signed($pct, self::pct(abs($pct))),
+            default => self::signed($add, Money::rub(abs($add))),
         };
+    }
+
+    /** «+» или «−» перед суммой (ноль — «+0 ₽»). */
+    private static function signed(int|float $n, string $text): string
+    {
+        return ($n < 0 ? '−' : '+').$text;
+    }
+
+    private static function pct(int|float $v): string
+    {
+        return str_replace('.', ',', (string) $v).'%';
     }
 
     /**
@@ -136,7 +148,8 @@ final class Pricing
             $below = $below === null || $below === '' ? null : Money::rubles($below);
             $add = Money::rubles($add ?? 0) ?? 0;
             $pct = is_numeric($pct = str_replace(',', '.', (string) ($pct ?? 0))) ? round((float) $pct, 2) : null;
-            if ($pct === null || $pct < 0 || $pct > 100 || $add < 0 || ($below !== null && $below <= 0)) {
+            // Минус — скидка к оценочной (04.12.2026, «Отказные»): рубли и проценты одного знака.
+            if ($pct === null || $pct < -99 || $pct > 100 || ($add < 0 && $pct > 0) || ($add > 0 && $pct < 0) || ($below !== null && $below <= 0)) {
                 return null;
             }
             $pct = $pct == (int) $pct ? (int) $pct : $pct;
@@ -195,7 +208,7 @@ final class Pricing
             $pct = ($rule[3] === 'min' ? $byPct <= $add : $byPct >= $add) ? $pct : 0;
         }
 
-        return $pct ? '+'.str_replace('.', ',', (string) $pct).'%' : '+'.Money::rub($add);
+        return $pct ? self::signed($pct, self::pct(abs($pct))) : self::signed($add, Money::rub(abs($add)));
     }
 
     /**

@@ -11,8 +11,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Что поставщику открыто на partner.xcar.ru (07.11.2026) — одна дверь: список, лупа, число таба, редактор, фото и
- * документы. Черновики его вендора без закупочной (условие вкладки CRM «Без закупочной цены», `OfferController::scopeFor`),
+ * Что поставщику открыто на b2b.xcar.ru (07.11.2026) — одна дверь: список, лупа, число таба, редактор, фото и
+ * документы. Только номера, что добавили сотрудники его страховой (`partner_claimed_at`, 04.12.2026): черновики его вендора без закупочной (условие вкладки CRM «Без закупочной цены», `OfferController::scopeFor`),
  * не из закупки и ни разу не бывшие в сделке или гараже. Вписал цену — у нас оно сразу «Без продажной», а у него остаётся,
  * пока он не нажмёт «Отправить» (`partner_price_at`, 08.11.2026; `SendPrices`) или пока наши не двинут его дальше.
  */
@@ -28,9 +28,18 @@ final class PartnerOffers
         if (! $user->isSupplier() || ! $user->vendor_id) {
             return $q->whereRaw('false');
         }
-        self::eligible($q->where('offers.vendor_id', $user->vendor_id));
+        // Только номера, что добавили сотрудники его страховой (04.12.2026, начальник: «не отображать номера, которые они сами не
+        // добавляли»; `partner_claimed_at` ставит `FindClaim`), список общий у вендора.
+        self::eligible($q->where('offers.vendor_id', $user->vendor_id)->whereNotNull('offers.partner_claimed_at'));
 
         return self::listed($q);
+    }
+
+    /** Наш черновик его вендора, который ему можно отдать, но в его списке ещё нет: добавит номер — подтянется (`FindClaim`). */
+    public static function claimable(User $user, Offer $offer): bool
+    {
+        return $user->isSupplier() && $offer->vendor_id === $user->vendor_id && $offer->partner_claimed_at === null
+            && self::listed(self::eligible(Offer::whereKey($offer->id)))->exists();
     }
 
     /**

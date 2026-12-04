@@ -10,7 +10,6 @@ use App\Users\Role;
 use App\Users\User;
 use App\Vendors\Actions\SaveB2bConditions;
 use App\Vendors\Actions\SaveB2bMatrix;
-use App\Vendors\B2bCondition;
 use App\Vendors\Actions\SaveB2bTerm;
 use App\Vendors\B2bTerm;
 use App\Vendors\Vendor;
@@ -61,8 +60,6 @@ class B2bController
         return view('admin.b2b.show', [
             'vendor' => $vendor,
             'terms' => B2bTerm::of($vendor),
-            'bounds' => SaveB2bMatrix::bounds($vendor),
-            'conditions' => B2bCondition::where('vendor_id', $vendor->id)->ordered()->get(),
             'people' => User::where('vendor_id', $vendor->id)->where(fn ($q) => self::staff($q))
                 ->orderByRaw('rejected_at is not null')->orderBy('first_name')->get(),
         ]);
@@ -73,7 +70,7 @@ class B2bController
         abort_if($vendor->crm_vendor_id, 404);
         $term = $save($vendor, $request->validate(SaveB2bTerm::rules(), [], self::NAMES));
 
-        return back()->with('toast', 'Условие «'.$term->name.'» добавлено');
+        return $this->back($vendor, $term, 'Вариант «'.$term->name.'» добавлен');
     }
 
     public function updateTerm(Request $request, Vendor $vendor, B2bTerm $term, SaveB2bTerm $save)
@@ -81,7 +78,7 @@ class B2bController
         abort_unless($term->vendor_id === $vendor->id, 404);
         $save($vendor, $request->validate(SaveB2bTerm::rules(), [], self::NAMES), $term);
 
-        return back()->with('toast', 'Условие «'.$term->name.'» сохранено');
+        return $this->back($vendor, $term, 'Вариант «'.$term->name.'» сохранён');
     }
 
     public function destroyTerm(Vendor $vendor, B2bTerm $term, SaveB2bTerm $save)
@@ -89,87 +86,78 @@ class B2bController
         abort_unless($term->vendor_id === $vendor->id, 404);
         $save->delete($term);
 
-        return back()->with('toast', 'Условие «'.$term->name.'» удалено');
+        return redirect('/settings/b2b/'.$vendor->id)->with('toast', 'Вариант «'.$term->name.'» удалён');
     }
 
-    /** Клетка матрицы: надбавка варианта в диапазоне (`SaveB2bMatrix::cell`). */
-    public function cell(Request $request, Vendor $vendor, SaveB2bMatrix $matrix)
+    /** Надбавка варианта в диапазоне (`SaveB2bMatrix::cell`). */
+    public function cell(Request $request, Vendor $vendor, B2bTerm $term, SaveB2bMatrix $matrix)
     {
-        abort_if($vendor->crm_vendor_id, 404);
+        $this->own($vendor, $term);
         // Поля приходят с разрядами и запятой: «100 000», «8,5».
         $request->merge(['rub' => \App\Support\Money::rubles($request->input('rub')), 'pct' => filled($request->input('pct')) ? str_replace([',', ' '], ['.', ''], (string) $request->input('pct')) : null]);
-        $matrix->cell($vendor, $request->validate(SaveB2bMatrix::cellRules(), [], ['rub' => 'рубли', 'pct' => 'проценты']));
+        $matrix->cell($term, $request->validate(SaveB2bMatrix::cellRules(), [], ['rub' => 'рубли', 'pct' => 'проценты']));
 
-        return back()->with('toast', 'Надбавка сохранена');
+        return $this->back($vendor, $term, 'Надбавка сохранена');
     }
 
-    /** «+ Диапазон» — делит последний. */
-    public function addRange(Vendor $vendor, SaveB2bMatrix $matrix)
+    /** «+ Диапазон» варианта — делит его последний. */
+    public function addRange(Vendor $vendor, B2bTerm $term, SaveB2bMatrix $matrix)
     {
-        abort_if($vendor->crm_vendor_id, 404);
-        $matrix->add($vendor);
+        $this->own($vendor, $term);
+        $matrix->add($term);
 
-        return back()->with('toast', 'Диапазон добавлен');
+        return $this->back($vendor, $term, 'Диапазон добавлен');
     }
 
-    /** Граница диапазона — у всех вариантов сразу. */
-    public function updateRange(Request $request, Vendor $vendor, int $range, SaveB2bMatrix $matrix)
+    /** Граница диапазона варианта. */
+    public function updateRange(Request $request, Vendor $vendor, B2bTerm $term, int $range, SaveB2bMatrix $matrix)
     {
-        abort_if($vendor->crm_vendor_id, 404);
+        $this->own($vendor, $term);
         $below = \App\Support\Money::rubles($request->input('below'));
         if (! $below) {
             throw \Illuminate\Validation\ValidationException::withMessages(['below' => 'Впишите границу']);
         }
-        $matrix->bound($vendor, $range, $below);
+        $matrix->bound($term, $range, $below);
 
-        return back()->with('toast', 'Диапазон сохранён');
+        return $this->back($vendor, $term, 'Диапазон сохранён');
     }
 
-    public function destroyRange(Vendor $vendor, int $range, SaveB2bMatrix $matrix)
+    public function destroyRange(Vendor $vendor, B2bTerm $term, int $range, SaveB2bMatrix $matrix)
     {
-        abort_if($vendor->crm_vendor_id, 404);
-        $matrix->remove($vendor, $range);
+        $this->own($vendor, $term);
+        $matrix->remove($term, $range);
 
-        return back()->with('toast', 'Диапазон убран');
+        return $this->back($vendor, $term, 'Диапазон убран');
     }
 
-    /** Клетка условия: «Нет | Есть» и значение (`SaveB2bConditions::set`). */
-    public function conditionCell(Request $request, Vendor $vendor, SaveB2bConditions $conditions)
+    /** «+ Условие» варианта: встроенное с днями или своё с названием и значением. */
+    public function storeCondition(Request $request, Vendor $vendor, B2bTerm $term, SaveB2bConditions $conditions)
     {
-        abort_if($vendor->crm_vendor_id, 404);
-        $data = $request->validate(['term' => ['required', 'integer'], 'key' => ['required', 'string', 'max:20', 'regex:/^([a-z_]+|c\d+)$/'],
-            'on' => ['required', 'boolean'], 'value' => ['nullable', 'string', 'max:60']]);
-        abort_unless(isset(SaveB2bConditions::BUILTIN[$data['key']]) || str_starts_with($data['key'], 'c'), 404);
-        $conditions->set($vendor, B2bTerm::findOrFail($data['term']), $data['key'], (bool) $data['on'], $data['value'] ?? null);
+        $this->own($vendor, $term);
+        $data = $request->validate(['key' => ['required', 'string', 'in:own,'.implode(',', array_keys(SaveB2bConditions::BUILTIN))],
+            'name' => ['nullable', 'string', 'max:80'], 'value' => ['nullable', 'string', 'max:60']], [], ['name' => 'название', 'value' => 'значение']);
+        $conditions->add($term, $data['key'], $data['value'] ?? null, $data['name'] ?? null);
 
-        return back()->with('toast', 'Условие сохранено');
+        return $this->back($vendor, $term, 'Условие добавлено');
     }
 
-    /** «+ Условие»: название, галочка или со значением, отметки у вариантов. */
-    public function storeCondition(Request $request, Vendor $vendor, SaveB2bConditions $conditions)
+    /** Строка условия: дни встроенного, название и значение своего. */
+    public function updateCondition(Request $request, Vendor $vendor, B2bTerm $term, string $key, SaveB2bConditions $conditions)
     {
-        abort_if($vendor->crm_vendor_id, 404);
-        $data = $request->validate(['name' => ['required', 'string', 'max:80'], 'kind' => ['required', 'in:check,value'],
-            'terms' => ['array'], 'terms.*' => ['integer']], [], ['name' => 'название']);
-        $condition = $conditions->create($vendor, $data['name'], $data['kind'], $data['terms'] ?? []);
+        $this->own($vendor, $term);
+        $data = $request->validate(['name' => ['nullable', 'string', 'max:80'], 'value' => ['nullable', 'string', 'max:60']], [], ['name' => 'название', 'value' => 'значение']);
+        $conditions->set($term, self::key($key), $data['value'] ?? null, $data['name'] ?? null);
 
-        return back()->with('toast', 'Условие «'.$condition->name.'» добавлено');
+        return $this->back($vendor, $term, 'Условие сохранено');
     }
 
-    public function updateCondition(Request $request, Vendor $vendor, B2bCondition $condition, SaveB2bConditions $conditions)
+    /** «×» у условия: только у этого варианта. */
+    public function destroyCondition(Vendor $vendor, B2bTerm $term, string $key, SaveB2bConditions $conditions)
     {
-        abort_unless($condition->vendor_id === $vendor->id, 404);
-        $conditions->rename($condition, $request->validate(['name' => ['required', 'string', 'max:80']], [], ['name' => 'название'])['name']);
+        $this->own($vendor, $term);
+        $conditions->remove($term, self::key($key));
 
-        return back()->with('toast', 'Условие сохранено');
-    }
-
-    public function destroyCondition(Vendor $vendor, B2bCondition $condition, SaveB2bConditions $conditions)
-    {
-        abort_unless($condition->vendor_id === $vendor->id, 404);
-        $conditions->delete($condition);
-
-        return back()->with('toast', 'Условие «'.$condition->name.'» удалено');
+        return $this->back($vendor, $term, 'Условие убрано');
     }
 
     /** «+ Сотрудник»: человек логином (пустой — от вендора), пароль — шторкой входа один раз. */
@@ -212,6 +200,26 @@ class B2bController
     private static function staff(Builder $q): Builder
     {
         return $q->whereJsonContains('roles', Role::Supplier->value)->orWhereNotNull('rejected_at');
+    }
+
+    /** Вариант этого вендора, иначе 404. */
+    private function own(Vendor $vendor, B2bTerm $term): void
+    {
+        abort_unless($term->vendor_id === $vendor->id && ! $vendor->crm_vendor_id, 404);
+    }
+
+    /** Ключ строки условия: встроенный или «x{номер}» своего. */
+    private static function key(string $key): string
+    {
+        abort_unless(isset(SaveB2bConditions::BUILTIN[$key]) || preg_match('/^x\d{1,3}$/', $key), 404);
+
+        return $key;
+    }
+
+    /** На страницу вендора с тем же вариантом (`?v=`). */
+    private function back(Vendor $vendor, B2bTerm $term, string $toast)
+    {
+        return redirect('/settings/b2b/'.$vendor->id.'?v='.$term->id)->with('toast', $toast);
     }
 
     private function guard(Vendor $vendor, User $user): void

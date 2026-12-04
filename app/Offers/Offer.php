@@ -289,6 +289,7 @@ class Offer extends Model
             'value' => 'int',
             'value_at' => 'datetime',
             'partner_price_at' => 'datetime',
+            'partner_claimed_at' => 'datetime',
             'published_at' => 'datetime',
             'bids_close_at' => 'datetime',
             'sale_ended_at' => 'datetime',

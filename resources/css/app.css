@@ -933,47 +933,23 @@ html.kb-open { --home-gap: 0px; }
   .list.signing-days > * + *::after { left: .875rem; }
   .list.signing-days .row:has(input:checked) { @apply font-medium; }
   .list.signing-days .check input { width: 1.25rem; height: 1.25rem; }
-  /* Страница страховой в B2B (01.12.2026, макеты владельца): шапка и матрица — один блок по ширине таблицы, «+ Вариант» в строке
-     заголовка справа; строки — диапазоны и условия, столбцы — варианты, нажатие — окно правки. Подпись слева приглушённая, значение
-     обычным, «нет» — тусклым, «✓» — лаймом. «×» — сразу за названием. Белый блок, как `.list`; не влезла — вбок. */
+  /* Страница страховой в B2B (01.12.2026; с 04.12.2026 один вид на телефоне и ПК — владелец: «как на телефоне»): шапка, «+ Вариант»
+     в строке заголовка справа; варианты сегментом (не влезли — листаются вбок), ниже списки выбранного — диапазоны, условия,
+     вариант; подпись тусклым, «×» сразу за ней, значение обычным справа — его нажатие открывает окно; «✓» — лаймом. */
   .b2b-block { min-width: 0; }
-  /* По ширине таблицы: каркас настроек раскладывает детей колонкой и растягивает — `fit-content` и не тянуться. */
-  @media (min-width: 768px) { .b2b-block { width: fit-content; min-width: 24rem; max-width: 100%; align-self: flex-start; } }
+  /* Каркас настроек раскладывает детей колонкой и растягивает; на ПК — шириной списка настроек. */
+  @media (min-width: 768px) { .b2b-block { width: 100%; max-width: 36rem; align-self: flex-start; } }
   .b2b-head { @apply mb-3 flex items-center gap-2.5 px-1; }
   .b2b-add { @apply text-sm font-medium text-accent-text; }
-  .b2b-matrix { @apply overflow-x-auto rounded-(--radius-l) bg-surface; padding: .25rem 0; }
-  .b2b-matrix table { border-collapse: separate; border-spacing: 0; width: 100%; }
-  .b2b-matrix th, .b2b-matrix td { padding: 0 .25rem; text-align: right; vertical-align: middle; font-weight: 400; white-space: nowrap; }
-  .b2b-matrix tbody tr > * { border-top: 1px solid color-mix(in oklab, var(--color-line) 70%, transparent); }
-  .b2b-matrix tr > :first-child { text-align: left; }
-  .b2b-matrix thead th { @apply font-medium; }
-  .b2b-matrix tbody th { @apply text-ink-muted; }
-  .b2b-matrix .is-off { @apply text-ink-muted; }
-  .b2b-matrix .b2b-off { @apply block px-3 pb-1 text-xs font-normal text-ink-muted; }
-  .b2b-hit { display: block; width: 100%; padding: .5rem .75rem; border-radius: var(--radius-s); text-align: inherit; cursor: pointer; }
-  .b2b-name .b2b-hit { display: inline-block; width: auto; padding-right: .25rem; }
-  @media (hover: hover) { .b2b-hit:hover { background: var(--color-surface-2); } }
   .b2b-name { display: inline-flex; align-items: center; }
   .b2b-x-form { display: contents; }
   .b2b-x { @apply -ml-1 px-1.5 text-base leading-none text-ink-dim; }
   @media (hover: hover) { .b2b-x:hover { @apply text-danger; } }
-  /* Подзаголовки «Наценка» / «Условия» — мелким тусклым, без линии; строка «+ …» — под своими строками. */
-  .b2b-matrix tr.b2b-sec > th { @apply text-xs text-ink-dim; padding: .75rem 1rem .125rem; border-top: 0; text-align: left; }
-  .b2b-matrix tr.b2b-sec + tr > * { border-top: 0; }
-  .b2b-matrix tr.b2b-add-row > th { padding: .5rem 1rem; text-align: left; }
-  .b2b-matrix .b2b-wrap { white-space: normal; }
-  .b2b-matrix tbody th .b2b-wrap { min-width: 10rem; max-width: 16rem; }
-  /* У вариантов «×» слева от имени (имя по правому краю, на одной линии со значениями). */
-  .b2b-matrix thead .b2b-x { @apply -mr-1 ml-0; }
-  .b2b-matrix thead .b2b-name .b2b-hit { padding-left: .25rem; padding-right: .75rem; }
   .b2b-yes { @apply text-accent-text; }
-  .b2b-none { @apply text-ink-dim; }
-  /* Телефон: сверху варианты сегментом (не влезли — листаются вбок), ниже списки выбранного; подпись тусклым, «×» сразу за ней,
-     значение обычным справа — его нажатие открывает клетку. */
   .b2b-seg { @apply mb-1 flex overflow-x-auto; scrollbar-width: none; }
   .b2b-seg a { @apply min-w-0 flex-1 px-3; }
   .b2b-gh { @apply mt-4 mb-1.5 text-sm text-ink-muted; }
-  .b2b-phone > .b2b-gh:first-child { @apply mt-0; }
+  .b2b-variant > .b2b-gh:first-child { @apply mt-0; }
   .list .row.b2b-prow { @apply min-h-12 gap-1 py-0; }
   .b2b-prow .b2b-name { @apply min-w-0 shrink text-ink-muted; }
   .b2b-prow .b2b-name > button, .b2b-prow .b2b-name > span { @apply truncate py-3 text-left; }

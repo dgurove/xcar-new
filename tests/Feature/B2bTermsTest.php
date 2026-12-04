@@ -48,7 +48,11 @@ class B2bTermsTest extends TestCase
 
     private function draft(string $ref): Offer
     {
-        return Offer::create(['vendor_id' => $this->alfa->id, 'claim_ref' => $ref, 'brand_id' => $this->brand->id, 'model_id' => CarModel::where('brand_id', $this->brand->id)->value('id')]);
+        // Номер страховая уже добавила к себе (`partner_claimed_at`): иначе на b2b его нет.
+        $offer = Offer::create(['vendor_id' => $this->alfa->id, 'claim_ref' => $ref, 'brand_id' => $this->brand->id, 'model_id' => CarModel::where('brand_id', $this->brand->id)->value('id')]);
+        $offer->forceFill(['partner_claimed_at' => now()])->saveQuietly();
+
+        return $offer;
     }
 
     private function terms(): array
@@ -160,82 +164,91 @@ class B2bTermsTest extends TestCase
     }
 
     /**
-     * Матрица (01.12.2026, начальник: «параллельную надбавку +100к… или 150к или 8 %, что меньше»): клетка — надбавка варианта в
-     * диапазоне; диапазоны — у всех вариантов сразу; «что меньше / больше» считает и сервер.
+     * Наценка варианта (01.12.2026, начальник: «или 150к или 8 %, что меньше»): надбавка в диапазоне, «что меньше / больше» считает
+     * и сервер. С 04.12.2026 диапазоны у каждого варианта свои (начальник: «добавил диапазон по одному сценарию — и он во всех»),
+     * минус — скидка к оценочной («Отказные»).
      */
-    public function test_matrix_cells_and_ranges(): void
+    public function test_ranges_are_per_variant(): void
     {
         [$std, $now] = $this->terms();
-        $base = Surface::Crm->url('/settings/b2b/'.$this->alfa->id);
+        $base = Surface::Crm->url('/settings/b2b/'.$this->alfa->id.'/terms/'.$now->id);
         $cell = fn (array $d) => $this->actingAs($this->admin)->put($base.'/cells', $d);
 
-        // Buy now: до 500 000 +100 000 ₽ — сначала у Buy now один диапазон, у Стандарта три: границы берутся у первого.
         $now->update(['floor_rules' => Pricing::RULES]);
-        $cell(['term' => $now->id, 'range' => 0, 'kind' => 'rub', 'rub' => '100 000'])->assertSessionHasNoErrors();
-        $cell(['term' => $now->id, 'range' => 1, 'kind' => 'both', 'rub' => '150 000', 'pct' => '8', 'pick' => 'min'])->assertSessionHasNoErrors();
-        $cell(['term' => $now->id, 'range' => 2, 'kind' => 'pct', 'pct' => '12,5'])->assertSessionHasNoErrors();
+        $cell(['range' => 0, 'kind' => 'rub', 'rub' => '100 000'])->assertSessionHasNoErrors();
+        $cell(['range' => 1, 'kind' => 'both', 'rub' => '150 000', 'pct' => '8', 'pick' => 'min'])->assertSessionHasNoErrors();
+        $cell(['range' => 2, 'kind' => 'pct', 'pct' => '12,5'])->assertSessionHasNoErrors();
         $rules = $now->fresh()->rules();
         $this->assertSame([[500_000, 100_000, 0], [2_000_000, 150_000, 8, 'min'], [null, 0, 12.5]], $rules);
         $this->assertSame(1_080_000, Pricing::floorFrom(1_000_000, $rules));
         $this->assertSame(1_890_000, Pricing::floorFrom(1_750_000, $rules));
         $this->assertSame('+8%', Pricing::markup(1_000_000, $rules));
         $this->assertSame(\App\Support\Money::rub(150_000).' или 8%, меньшее', Pricing::stepLabel($rules[1]));
-        $this->assertSame(1_050_000, Pricing::floorFrom(1_000_000, [[null, 50_000, 5, 'max']]));
-        $cell(['term' => $now->id, 'range' => 1, 'kind' => 'both', 'rub' => '150 000'])->assertSessionHasErrors('rub');
+        $cell(['range' => 1, 'kind' => 'both', 'rub' => '150 000'])->assertSessionHasErrors('rub');
 
-        // Диапазон: граница меняется у всех, «+ Диапазон» делит последний, «Убрать» сливает; неверная граница — ошибка.
+        // Граница, «+ Диапазон», «Убрать» — только у этого варианта; у Стандарта как было.
         $this->actingAs($this->admin)->put($base.'/ranges/0', ['below' => '600 000'])->assertSessionHasNoErrors();
-        $this->assertSame([600_000, 2_000_000], \App\Vendors\Actions\SaveB2bMatrix::bounds($this->alfa));
-        $this->assertSame(600_000, $now->fresh()->rules()[0][0]);
         $this->actingAs($this->admin)->put($base.'/ranges/0', ['below' => '3 000 000'])->assertSessionHasErrors('below');
         $this->actingAs($this->admin)->post($base.'/ranges')->assertSessionHasNoErrors();
-        $this->assertSame([600_000, 2_000_000, 4_000_000], \App\Vendors\Actions\SaveB2bMatrix::bounds($this->alfa));
-        $this->assertCount(4, $std->fresh()->rules());
-        $this->actingAs($this->admin)->delete($base.'/ranges/3')->assertSessionHasNoErrors();
-        $this->assertSame([600_000, 2_000_000], \App\Vendors\Actions\SaveB2bMatrix::bounds($this->alfa));
-        $this->assertSame([600_000, 2_000_000], array_column(array_slice($now->fresh()->rules(), 0, -1), 0));
+        $this->assertSame([600_000, 2_000_000, 4_000_000], \App\Vendors\Actions\SaveB2bMatrix::bounds($now->fresh()));
+        $this->assertSame(Pricing::RULES, $std->fresh()->rules());
+        foreach ([3, 2, 1] as $i) {
+            $this->actingAs($this->admin)->delete($base.'/ranges/'.$i)->assertSessionHasNoErrors();
+        }
+        $this->assertSame([], \App\Vendors\Actions\SaveB2bMatrix::bounds($now->fresh()));
+        $this->actingAs($this->admin)->delete($base.'/ranges/0')->assertNotFound();
+
+        // «Отказные»: одна строка, минус — закупочная ниже оценочной.
+        $cell(['range' => 0, 'kind' => 'pct', 'sign' => 'minus', 'pct' => '5'])->assertSessionHasNoErrors();
+        $this->assertSame([[null, 0, -5]], $now->fresh()->rules());
+        $this->assertSame(950_000, Pricing::floorFrom(1_000_000, $now->fresh()->rules()));
+        $this->assertSame('−5%', Pricing::markup(1_000_000, $now->fresh()->rules()));
+        $cell(['range' => 0, 'kind' => 'rub', 'sign' => 'minus', 'rub' => '50 000'])->assertSessionHasNoErrors();
+        $this->assertSame('−'.\App\Support\Money::rub(50_000), Pricing::stepLabel($now->fresh()->rules()[0]));
+        $this->assertNull(Pricing::clean([[null, -10, 5]]));
 
         // Чужой вендор — 404; страница рисуется.
-        $this->actingAs($this->admin)->put(Surface::Crm->url('/settings/b2b/'.$this->t->id.'/cells'), ['term' => $now->id, 'range' => 0, 'kind' => 'rub', 'rub' => '1'])->assertNotFound();
-        $this->actingAs($this->admin)->get($base)->assertOk()->assertSee(\App\Support\Money::rub(150_000).' или 8%, меньшее');
+        $this->actingAs($this->admin)->put(Surface::Crm->url('/settings/b2b/'.$this->t->id.'/terms/'.$now->id.'/cells'), ['range' => 0, 'kind' => 'rub', 'rub' => '1'])->assertNotFound();
+        $this->actingAs($this->admin)->get(Surface::Crm->url('/settings/b2b/'.$this->alfa->id.'?v='.$now->id))->assertOk()->assertSee('Любая оценка');
     }
 
     /**
-     * Условия строками матрицы (01.12.2026, владелец: «как удобнее вводить дополнительные приколюхи текстовые»): встроенная клетка,
-     * своё условие галочкой и со значением, переименовать, удалить; подписи — в тегах варианта и в снимке предложения; правка
-     * варианта условия не стирает.
+     * Условия варианта (01.12.2026; с 04.12.2026 у каждого варианта свой перечень, начальник: «у каждого крестик»): встроенное с
+     * днями, своё с названием и значением, правка, «×» — только у этого варианта; подписи — в тегах и в снимке предложения.
      */
-    public function test_conditions_rows(): void
+    public function test_conditions_per_variant(): void
     {
         [$std, $now] = $this->terms();
-        $base = Surface::Crm->url('/settings/b2b/'.$this->alfa->id);
-        $cell = fn (array $d) => $this->actingAs($this->admin)->put($base.'/conditions/cell', $d);
+        $base = Surface::Crm->url('/settings/b2b/'.$this->alfa->id.'/terms/'.$std->id);
+        $nowBase = Surface::Crm->url('/settings/b2b/'.$this->alfa->id.'/terms/'.$now->id);
+        $add = fn (string $b, array $d) => $this->actingAs($this->admin)->post($b.'/conditions', $d);
 
-        $cell(['term' => $std->id, 'key' => 'no_auction', 'on' => '1'])->assertSessionHasNoErrors();
-        $cell(['term' => $std->id, 'key' => 'pickup_days', 'on' => '1', 'value' => '5'])->assertSessionHasNoErrors();
-        $cell(['term' => $std->id, 'key' => 'pickup_days', 'on' => '1', 'value' => '0'])->assertSessionHasErrors('value');
+        $add($base, ['key' => 'no_auction'])->assertSessionHasNoErrors();
+        $add($base, ['key' => 'pickup_days', 'value' => '5'])->assertSessionHasNoErrors();
+        $add($base, ['key' => 'binding_days', 'value' => '0'])->assertSessionHasErrors('value');
         $this->assertTrue($std->fresh()->no_auction);
         $this->assertSame(5, $std->fresh()->pickup_days);
+        $this->assertFalse((bool) $now->fresh()->no_auction);
 
-        $this->actingAs($this->admin)->post($base.'/conditions', ['name' => 'Документы курьером', 'kind' => 'check', 'terms' => [$now->id]])->assertSessionHasNoErrors();
-        $this->actingAs($this->admin)->post($base.'/conditions', ['name' => 'Хранение за счёт страховой', 'kind' => 'value'])->assertSessionHasNoErrors();
-        [$courier, $storage] = \App\Vendors\B2bCondition::where('vendor_id', $this->alfa->id)->ordered()->get()->all();
-        $cell(['term' => $now->id, 'key' => 'c'.$storage->id, 'on' => '1', 'value' => '30 дней'])->assertSessionHasNoErrors();
-        $cell(['term' => $now->id, 'key' => 'c'.$storage->id, 'on' => '1', 'value' => ''])->assertSessionHasErrors('value');
+        $add($nowBase, ['key' => 'own', 'name' => 'Документы курьером'])->assertSessionHasNoErrors();
+        $add($nowBase, ['key' => 'own', 'name' => 'Хранение за счёт страховой', 'value' => '30 дней'])->assertSessionHasNoErrors();
+        $add($nowBase, ['key' => 'own', 'name' => ''])->assertSessionHasErrors('name');
         $this->assertSame(['без переоценок', 'оплата 3 раб. дня', 'документы курьером', 'хранение за счёт страховой 30 дней'], $now->fresh()->promiseTags());
         $this->assertSame(['документы курьером', 'хранение за счёт страховой 30 дней'], $now->fresh()->snapshot()['extras']);
+        $this->assertSame([], $std->fresh()->extraLabels());
 
         // Правка варианта условия не стирает; чужой вендор — 404.
-        $this->actingAs($this->admin)->put($base.'/terms/'.$now->id, ['name' => 'Buy now', 'active' => '1'])->assertSessionHasNoErrors();
-        $this->assertTrue($now->fresh()->final_price);
-        $this->assertCount(2, (array) $now->fresh()->extras);
-        $this->actingAs($this->admin)->put(Surface::Crm->url('/settings/b2b/'.$this->t->id.'/conditions/'.$courier->id), ['name' => 'x'])->assertNotFound();
+        $this->actingAs($this->admin)->put(Surface::Crm->url('/settings/b2b/'.$this->alfa->id.'/terms/'.$now->id), ['name' => 'Buy now', 'active' => '1'])->assertSessionHasNoErrors();
+        $this->assertCount(2, $now->fresh()->extras);
+        $this->actingAs($this->admin)->put(Surface::Crm->url('/settings/b2b/'.$this->t->id.'/terms/'.$now->id.'/conditions/x0'), ['name' => 'x'])->assertNotFound();
 
-        // Переименовать, удалить — у вариантов пропадает.
-        $this->actingAs($this->admin)->put($base.'/conditions/'.$courier->id, ['name' => 'Оригиналы курьером'])->assertSessionHasNoErrors();
+        // Правка своего, «×» у встроенного и своего — только у этого варианта.
+        $this->actingAs($this->admin)->put($nowBase.'/conditions/x0', ['name' => 'Оригиналы курьером'])->assertSessionHasNoErrors();
         $this->assertContains('оригиналы курьером', $now->fresh()->promiseTags());
-        $this->actingAs($this->admin)->delete($base.'/conditions/'.$courier->id)->assertSessionHasNoErrors();
-        $this->assertSame([(string) $storage->id => '30 дней'], (array) $now->fresh()->extras);
-        $this->actingAs($this->admin)->get($base)->assertOk()->assertSee('Хранение за счёт страховой')->assertSee('30 дней');
+        $this->actingAs($this->admin)->delete($nowBase.'/conditions/x0')->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->delete($nowBase.'/conditions/final_price')->assertSessionHasNoErrors();
+        $this->assertSame(['оплата 3 раб. дня', 'хранение за счёт страховой 30 дней'], $now->fresh()->promiseTags());
+        $this->actingAs($this->admin)->delete($nowBase.'/conditions/x9')->assertNotFound();
+        $this->actingAs($this->admin)->get(Surface::Crm->url('/settings/b2b/'.$this->alfa->id.'?v='.$now->id))->assertOk()->assertSee('Хранение за счёт страховой')->assertSee('30 дней');
     }
 }

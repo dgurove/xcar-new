@@ -17,7 +17,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * «+ Новое» у поставщика начинается с номера убытка (07.11.2026, владелец):
- * - его черновик без закупочной — открывается редактор (`OPEN`);
+ * - его черновик без закупочной — открывается редактор (`OPEN`); наш, которого в списке страховой не было, — подтягивается
+ *   в её список (`partner_claimed_at`, 04.12.2026: видны только добавленные её сотрудниками номера);
  * - его предложение в архиве (отказ, не продали, сняли) — снова черновик без цен, редактор (`REOPENED`);
  * - номер есть где-то ещё — в работе у нас, у другого вендора, в таблице Кати, на аукционе, в сделке — «уже в работе»
  *   без подробностей (`BUSY`);
@@ -65,6 +66,7 @@ final class FindClaim
         if (! $offer) {
             // Машина у нас без продажи (своя на парковке) — предложение встаёт на неё же: одна машина — одна запись.
             $offer = ($this->create)($user, ['vendor_id' => $user->vendor_id, 'claim_ref' => $ref, 'prices_include_vat' => Vendor::offersVat($user->vendor_id), 'supplier_vat' => Vendor::supplierVat($user->vendor_id)], ['partner' => true], $car);
+            self::claim($offer);
 
             return [self::CREATED, $offer];
         }
@@ -74,11 +76,28 @@ final class FindClaim
         if (PartnerOffers::opens($user, $offer)) {
             return [self::OPEN, $offer];
         }
+        // Наш черновик его вендора, которого в его списке не было, — подтягивается к ним с нашими данными (04.12.2026).
+        if (PartnerOffers::claimable($user, $offer)) {
+            self::claim($offer);
+
+            return [self::OPEN, $offer];
+        }
         if (in_array($offer->state, [OfferState::Archived, OfferState::Cancelled], true) && PartnerOffers::eligible(Offer::whereKey($offer->id))->exists()) {
-            return [self::REOPENED, $this->reopen($offer, $user)];
+            $offer = $this->reopen($offer, $user);
+            self::claim($offer);
+
+            return [self::REOPENED, $offer];
         }
 
         return [self::BUSY, null];
+    }
+
+    /** Номер — в списке его страховой: видят все её сотрудники (`PartnerOffers::scope`). */
+    private static function claim(Offer $offer): void
+    {
+        if ($offer->partner_claimed_at === null) {
+            $offer->forceFill(['partner_claimed_at' => now()])->save();
+        }
     }
 
     /**

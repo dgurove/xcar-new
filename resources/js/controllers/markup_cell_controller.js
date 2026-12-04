@@ -2,7 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 import { floorFrom } from '../lib/floor';
 import { rub, rubles } from '../lib/money';
 
-// Окно клетки матрицы наценок B2B (01.12.2026, `admin/b2b/show`): «Рубли | Проценты | Оба» показывает свои поля, при «Оба» —
+// Окно надбавки варианта B2B (01.12.2026, `admin/b2b/show`): «Плюс | Минус», «Рубли | Проценты | Оба» показывает свои поля, при «Оба» —
 // «Что меньше | Что больше»; строка «При 1 000 000 ₽» — что получит страховая при такой оценке (`lib/floor.js`, как сервер).
 
 export default class extends Controller {
@@ -24,6 +24,8 @@ export default class extends Controller {
         const add = kind === 'pct' ? 0 : (rubles(this.rubTarget.querySelector('input')?.value ?? '') ?? 0);
         const pct = kind === 'rub' ? 0 : (Number(String(this.pctTarget.querySelector('input')?.value ?? '').replace(',', '.').replace(/[^\d.]/g, '')) || 0);
         const pick = kind === 'both' ? (this.element.querySelector('input[name=pick]:checked')?.value ?? 'min') : undefined;
-        this.resultTarget.textContent = rub(floorFrom(this.sampleValue, [[null, add, pct, pick]]));
+        // «Минус» — скидка к оценочной («Отказные», 04.12.2026).
+        const sign = this.element.querySelector('input[name=sign]:checked')?.value === 'minus' ? -1 : 1;
+        this.resultTarget.textContent = rub(floorFrom(this.sampleValue, [[null, sign * add, sign * pct, pick]]));
     }
 }

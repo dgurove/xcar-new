@@ -551,16 +551,14 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
                 Route::post('/{vendor}/terms', 'storeTerm')->whereNumber('vendor');
                 Route::put('/{vendor}/terms/{term}', 'updateTerm')->whereNumber(['vendor', 'term']);
                 Route::delete('/{vendor}/terms/{term}', 'destroyTerm')->whereNumber(['vendor', 'term']);
-                // Матрица наценок (01.12.2026): клетка — надбавка варианта в диапазоне, диапазоны — у всех вариантов сразу.
-                Route::put('/{vendor}/cells', 'cell')->whereNumber('vendor');
-                Route::post('/{vendor}/ranges', 'addRange')->whereNumber('vendor');
-                Route::put('/{vendor}/ranges/{range}', 'updateRange')->whereNumber(['vendor', 'range']);
-                Route::delete('/{vendor}/ranges/{range}', 'destroyRange')->whereNumber(['vendor', 'range']);
-                // Условия вариантов строками матрицы (01.12.2026): клетка, свои условия.
-                Route::put('/{vendor}/conditions/cell', 'conditionCell')->whereNumber('vendor');
-                Route::post('/{vendor}/conditions', 'storeCondition')->whereNumber('vendor');
-                Route::put('/{vendor}/conditions/{condition}', 'updateCondition')->whereNumber(['vendor', 'condition']);
-                Route::delete('/{vendor}/conditions/{condition}', 'destroyCondition')->whereNumber(['vendor', 'condition']);
+                // Наценки и условия — у каждого варианта свои (04.12.2026): диапазоны, надбавка в диапазоне, строки условий.
+                Route::put('/{vendor}/terms/{term}/cells', 'cell')->whereNumber(['vendor', 'term']);
+                Route::post('/{vendor}/terms/{term}/ranges', 'addRange')->whereNumber(['vendor', 'term']);
+                Route::put('/{vendor}/terms/{term}/ranges/{range}', 'updateRange')->whereNumber(['vendor', 'term', 'range']);
+                Route::delete('/{vendor}/terms/{term}/ranges/{range}', 'destroyRange')->whereNumber(['vendor', 'term', 'range']);
+                Route::post('/{vendor}/terms/{term}/conditions', 'storeCondition')->whereNumber(['vendor', 'term']);
+                Route::put('/{vendor}/terms/{term}/conditions/{key}', 'updateCondition')->whereNumber(['vendor', 'term']);
+                Route::delete('/{vendor}/terms/{term}/conditions/{key}', 'destroyCondition')->whereNumber(['vendor', 'term']);
                 Route::post('/{vendor}/people', 'storePerson')->whereNumber('vendor');
                 Route::post('/{vendor}/people/{user}/password', 'password')->whereNumber(['vendor', 'user']);
                 Route::post('/{vendor}/people/{user}/access', 'access')->whereNumber(['vendor', 'user']);

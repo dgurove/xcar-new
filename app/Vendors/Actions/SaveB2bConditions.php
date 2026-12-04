@@ -3,21 +3,20 @@
 namespace App\Vendors\Actions;
 
 use App\Support\Plural;
-use App\Vendors\B2bCondition;
 use App\Vendors\B2bTerm;
-use App\Vendors\Vendor;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Условия вариантов B2B строками матрицы (01.12.2026, владелец: «как удобнее сделать ввод всяких дополнительных приколюх
- * текстовых»; макет v2): встроенные строки — колонки варианта (`final_price`, `no_auction` — галочки; `binding_days`, `pay_days`,
- * `pickup_days` — дни), свои — `B2bCondition` (галочка или со значением), отметки — `B2bTerm::extras`. Клетка — «Нет | Есть» и
- * значение; своё условие — завести с отметками у вариантов, переименовать, удалить (у вариантов пропадает).
+ * Условия варианта B2B (01.12.2026, владелец: «как удобнее вводить дополнительные приколюхи текстовые»). С 04.12.2026 у каждого
+ * варианта свой перечень (начальник: «у каждого сценария свой перечень условий», «у каждого крестик, а не только у новых»): в
+ * списке — только то, что у варианта есть, «×» убирает у него, «+ Условие» добавляет ему. Встроенные — колонки варианта
+ * (`final_price`, `no_auction` — галочки; `binding_days`, `pay_days`, `pickup_days` — дни), свои — списком в `B2bTerm::extras`
+ * (`[{name, value}]` по порядку; ключ строки — «x{номер}»).
  */
 final class SaveB2bConditions
 {
-    /** Встроенные строки: ключ колонки варианта => [название, вид]. */
+    /** Встроенные: ключ колонки варианта => [название, вид]. */
     public const BUILTIN = [
         'final_price' => ['Без переоценок', 'check'],
         'no_auction' => ['Без торгов', 'check'],
@@ -26,89 +25,136 @@ final class SaveB2bConditions
         'pickup_days' => ['Вывоз', 'days'],
     ];
 
-    /** Значение клетки словами: «✓», «10 дней», «за 3 раб. дня», «30 дней»; не отмечено — null. */
-    public static function cell(B2bTerm $term, string $key): ?string
+    /**
+     * Что у варианта есть, по порядку: встроенные, затем свои — ключ, название, вид, значение словами.
+     *
+     * @return list<array{key: string, name: string, kind: string, value: ?string, raw: mixed}>
+     */
+    public static function rows(B2bTerm $term): array
     {
-        $days = fn (int $n, bool $work = false) => $n.' '.($work ? 'раб. ' : '').Plural::of($n, ['день', 'дня', 'дней']);
-        if (isset(self::BUILTIN[$key])) {
-            $v = $term->{$key};
-
-            return match (self::BUILTIN[$key][1]) {
-                'check' => $v ? '✓' : null,
-                'workdays' => $v ? 'за '.$days((int) $v, true) : null,
-                default => $v ? ($key === 'pickup_days' ? 'за ' : '').$days((int) $v) : null,
-            };
+        $rows = [];
+        foreach (self::BUILTIN as $key => [$name, $kind]) {
+            if ($text = self::builtin($term, $key)) {
+                $rows[] = ['key' => $key, 'name' => $name, 'kind' => $kind, 'value' => $text, 'raw' => $term->{$key}];
+            }
         }
-        $mark = ((array) $term->extras)[substr($key, 1)] ?? null;
+        foreach (B2bTerm::own($term->extras) as $i => $c) {
+            $rows[] = ['key' => 'x'.$i, 'name' => $c['name'], 'kind' => 'own', 'value' => $c['value'], 'raw' => $c['value']];
+        }
 
-        return $mark === true ? '✓' : (is_string($mark) && $mark !== '' ? $mark : null);
+        return $rows;
     }
 
-    /** Клетка: `key` — встроенный ключ или «c{id}» своего условия; `on` — есть ли у варианта; `value` — дни или текст. */
-    public function set(Vendor $vendor, B2bTerm $term, string $key, bool $on, ?string $value): void
+    /** Встроенные, которых у варианта ещё нет: «+ Условие». @return array<string, array{0: string, 1: string}> */
+    public static function missing(B2bTerm $term): array
     {
-        abort_unless($term->vendor_id === $vendor->id, 404);
-        $value = trim((string) $value);
-        if (isset(self::BUILTIN[$key])) {
-            if (self::BUILTIN[$key][1] === 'check') {
-                $term->update([$key => $on]);
+        return array_filter(self::BUILTIN, fn ($b, $key) => self::builtin($term, $key) === null, ARRAY_FILTER_USE_BOTH);
+    }
+
+    /** Встроенное словами: «✓», «10 дней», «за 3 раб. дня», «за 30 дней»; нет — null. */
+    private static function builtin(B2bTerm $term, string $key): ?string
+    {
+        $days = fn (int $n, bool $work = false) => $n.' '.($work ? 'раб. ' : '').Plural::of($n, ['день', 'дня', 'дней']);
+        $v = $term->{$key};
+
+        return match (self::BUILTIN[$key][1]) {
+            'check' => $v ? '✓' : null,
+            'workdays' => $v ? 'за '.$days((int) $v, true) : null,
+            default => $v ? ($key === 'pickup_days' ? 'за ' : '').$days((int) $v) : null,
+        };
+    }
+
+    /** «+ Условие»: встроенное (`key`) с днями или своё (`key` = own, название и необязательное значение). */
+    public function add(B2bTerm $term, string $key, ?string $value, ?string $name = null): void
+    {
+        $this->edit($term, function (B2bTerm $term) use ($key, $value, $name) {
+            if (isset(self::BUILTIN[$key])) {
+                $this->builtinSet($term, $key, $value);
 
                 return;
             }
-            $days = (int) \App\Support\Money::rubles($value);
-            if ($on && ($days < 1 || $days > 365)) {
-                throw ValidationException::withMessages(['value' => 'Дней: от 1 до 365']);
+            $name = trim((string) $name);
+            if ($name === '' || mb_strlen($name) > 80) {
+                throw ValidationException::withMessages(['name' => 'Впишите название, до 80 знаков']);
             }
-            $term->update([$key => $on ? $days : null]);
-
-            return;
-        }
-        $condition = B2bCondition::where('vendor_id', $vendor->id)->findOrFail((int) substr($key, 1));
-        if ($on && $condition->kind === 'value' && ($value === '' || mb_strlen($value) > 60)) {
-            throw ValidationException::withMessages(['value' => 'Впишите значение, до 60 знаков']);
-        }
-        $extras = (array) $term->extras;
-        if ($on) {
-            $extras[(string) $condition->id] = $condition->kind === 'value' ? $value : true;
-        } else {
-            unset($extras[(string) $condition->id]);
-        }
-        $term->update(['extras' => $extras ?: null]);
-    }
-
-    /** «+ Условие»: название, галочка или со значением, у каких вариантов отмечено (у значения — пусто до первой клетки). */
-    public function create(Vendor $vendor, string $name, string $kind, array $termIds): B2bCondition
-    {
-        return DB::transaction(function () use ($vendor, $name, $kind, $termIds) {
-            $condition = B2bCondition::create(['vendor_id' => $vendor->id, 'name' => trim($name), 'kind' => $kind === 'value' ? 'value' : 'check',
-                'position' => (int) B2bCondition::where('vendor_id', $vendor->id)->max('position') + 1]);
-            if ($condition->kind === 'check') {
-                foreach (B2bTerm::where('vendor_id', $vendor->id)->whereIn('id', array_map('intval', $termIds))->get() as $term) {
-                    $term->update(['extras' => [...(array) $term->extras, (string) $condition->id => true]]);
-                }
-            }
-
-            return $condition;
+            $term->extras = [...B2bTerm::own($term->extras), ['name' => $name, 'value' => self::text($value)]];
         });
     }
 
-    public function rename(B2bCondition $condition, string $name): void
+    /** Правка строки: дни встроенного или название и значение своего. */
+    public function set(B2bTerm $term, string $key, ?string $value, ?string $name = null): void
     {
-        $condition->update(['name' => trim($name)]);
+        $this->edit($term, function (B2bTerm $term) use ($key, $value, $name) {
+            if (isset(self::BUILTIN[$key])) {
+                $this->builtinSet($term, $key, $value);
+
+                return;
+            }
+            $own = B2bTerm::own($term->extras);
+            $i = self::index($key, $own);
+            $name = trim((string) ($name ?? $own[$i]['name']));
+            if ($name === '' || mb_strlen($name) > 80) {
+                throw ValidationException::withMessages(['name' => 'Впишите название, до 80 знаков']);
+            }
+            $own[$i] = ['name' => $name, 'value' => self::text($value)];
+            $term->extras = $own;
+        });
     }
 
-    /** Удалить условие — и отметки у вариантов. Снимки у предложений остаются как были. */
-    public function delete(B2bCondition $condition): void
+    /** «×»: убрать у варианта. Снимки у отправленных цен остаются как были. */
+    public function remove(B2bTerm $term, string $key): void
     {
-        DB::transaction(function () use ($condition) {
-            foreach (B2bTerm::where('vendor_id', $condition->vendor_id)->get() as $term) {
-                $extras = (array) $term->extras;
-                if (array_key_exists((string) $condition->id, $extras)) {
-                    unset($extras[(string) $condition->id]);
-                    $term->update(['extras' => $extras ?: null]);
-                }
+        $this->edit($term, function (B2bTerm $term) use ($key) {
+            if (isset(self::BUILTIN[$key])) {
+                $term->{$key} = self::BUILTIN[$key][1] === 'check' ? false : null;
+
+                return;
             }
-            $condition->delete();
+            $own = B2bTerm::own($term->extras);
+            array_splice($own, self::index($key, $own), 1);
+            $term->extras = $own ?: null;
+        });
+    }
+
+    private function builtinSet(B2bTerm $term, string $key, ?string $value): void
+    {
+        if (self::BUILTIN[$key][1] === 'check') {
+            $term->{$key} = true;
+
+            return;
+        }
+        $days = (int) \App\Support\Money::rubles((string) $value);
+        if ($days < 1 || $days > 365) {
+            throw ValidationException::withMessages(['value' => 'Дней: от 1 до 365']);
+        }
+        $term->{$key} = $days;
+    }
+
+    private static function text(?string $value): ?string
+    {
+        $value = trim((string) $value);
+        if (mb_strlen($value) > 60) {
+            throw ValidationException::withMessages(['value' => 'Значение — до 60 знаков']);
+        }
+
+        return $value === '' ? null : $value;
+    }
+
+    /** Номер своего условия из ключа «x{номер}»; нет такого — 404. */
+    private static function index(string $key, array $own): int
+    {
+        $i = str_starts_with($key, 'x') ? (int) substr($key, 1) : -1;
+        abort_unless(isset($own[$i]), 404);
+
+        return $i;
+    }
+
+    private function edit(B2bTerm $term, \Closure $change): void
+    {
+        DB::transaction(function () use ($term, $change) {
+            $term = B2bTerm::whereKey($term->id)->lockForUpdate()->firstOrFail();
+            $change($term);
+            $term->save();
         });
     }
 }

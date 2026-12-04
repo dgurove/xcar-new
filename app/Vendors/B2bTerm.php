@@ -101,17 +101,31 @@ class B2bTerm extends Model
         return self::promises($this->only(['final_price', 'no_auction', 'binding_days', 'pay_days', 'pickup_days']) + ['extras' => $this->extraLabels()]);
     }
 
-    /**
-     * Свои условия, отмеченные у варианта (01.12.2026, `B2bCondition`), подписями по порядку строк матрицы.
-     *
-     * @return list<string>
-     */
+    /** Свои условия варианта подписями по порядку: «документы курьером», «хранение за счёт страховой 30 дней». @return list<string> */
     public function extraLabels(): array
     {
-        $marks = (array) $this->extras;
+        return array_map(fn (array $c) => self::label($c['name'], $c['value']), self::own($this->extras));
+    }
 
-        return B2bCondition::of((int) $this->vendor_id)->map(fn (B2bCondition $c) => $c->label($marks[(string) $c->id] ?? null))
-            ->filter()->values()->all();
+    /**
+     * Свои условия варианта (04.12.2026: у каждого варианта свой перечень) — `[{name, value}]` по порядку; мусор — мимо.
+     *
+     * @return list<array{name: string, value: ?string}>
+     */
+    public static function own(mixed $extras): array
+    {
+        return array_values(array_filter(array_map(fn ($c) => is_array($c) && filled($c['name'] ?? null)
+            ? ['name' => (string) $c['name'], 'value' => filled($c['value'] ?? null) ? (string) $c['value'] : null] : null, (array) $extras)));
+    }
+
+    /** Тегом строчной, как встроенные («без переоценок»); сокращение («ПТС у нас») — как вписали; значение — следом. */
+    public static function label(string $name, ?string $value): string
+    {
+        $second = mb_substr($name, 1, 1);
+        $name = mb_strlen($name) > 1 && mb_strtoupper($second) === $second && mb_strtolower($second) !== $second
+            ? $name : mb_strtolower(mb_substr($name, 0, 1)).mb_substr($name, 1);
+
+        return $value ? $name.' '.$value : $name;
     }
 
     /**

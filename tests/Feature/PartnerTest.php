@@ -51,9 +51,15 @@ class PartnerTest extends TestCase
         $this->alfaMan = User::create(['name' => 'Ирина Соколова', 'login' => 'alfa.partner', 'roles' => [Role::Supplier], 'vendor_id' => $this->alfa->id, 'approved_at' => now()]);
     }
 
-    private function draft(Vendor $vendor, string $ref, array $extra = []): Offer
+    /** Черновик, номер которого страховая уже добавила к себе (`partner_claimed_at`); без него — наш, ей не виден. */
+    private function draft(Vendor $vendor, string $ref, array $extra = [], bool $claimed = true): Offer
     {
-        return Offer::create(['vendor_id' => $vendor->id, 'claim_ref' => $ref, 'brand_id' => $this->brand->id, 'model_id' => CarModel::where('brand_id', $this->brand->id)->value('id')] + $extra);
+        $offer = Offer::create(['vendor_id' => $vendor->id, 'claim_ref' => $ref, 'brand_id' => $this->brand->id, 'model_id' => CarModel::where('brand_id', $this->brand->id)->value('id')] + $extra);
+        if ($claimed) {
+            $offer->forceFill(['partner_claimed_at' => now()])->saveQuietly();
+        }
+
+        return $offer;
     }
 
     private function url(string $path): string
@@ -95,6 +101,24 @@ class PartnerTest extends TestCase
         $this->actingAs($this->alfaMan)->get($this->url('/offers/'.$mine->id))->assertOk();
         $this->actingAs($this->alfaMan)->get($this->url('/offers/'.$priced->id))->assertNotFound();
         $this->actingAs($this->alfaMan)->get($this->url('/offers/'.$foreign->id))->assertNotFound();
+    }
+
+    /**
+     * Только добавленные номера (04.12.2026, начальник: «не отображать номера, которые они сами не добавляли; добавили тот, что у
+     * нас есть, — пусть подтягивается»): наш черновик страховой не виден; ввела номер — он в её списке у всех её сотрудников.
+     */
+    public function test_only_claimed_numbers_shared_by_vendor(): void
+    {
+        $ours = $this->draft($this->alfa, '0001/046/00021/26', claimed: false);
+        $colleague = User::create(['name' => 'Ольга Петрова', 'login' => 'alfa.partner2', 'roles' => [Role::Supplier], 'vendor_id' => $this->alfa->id, 'approved_at' => now()]);
+
+        $this->actingAs($this->alfaMan)->get($this->url('/offers'))->assertOk()->assertDontSee('0001/046/00021/26');
+        $this->actingAs($this->alfaMan)->get($this->url('/offers/'.$ours->id))->assertNotFound();
+
+        $this->actingAs($this->alfaMan)->post($this->url('/offers/find'), ['claim_ref' => '0001/046/00021/26'])->assertRedirect($this->url('/offers/'.$ours->id));
+        $this->assertNotNull($ours->refresh()->partner_claimed_at);
+        $this->actingAs($colleague)->get($this->url('/offers'))->assertOk()->assertSee('0001/046/00021/26');
+        $this->actingAs($colleague)->get($this->url('/offers/'.$ours->id))->assertOk();
     }
 
     public function test_update_takes_only_allowed_fields_and_counts_floor(): void
@@ -140,6 +164,7 @@ class PartnerTest extends TestCase
         $this->assertSame(5_000, (int) $offer->mileage);
 
         $bare = Offer::create(['vendor_id' => $this->alfa->id, 'claim_ref' => '0001/046/00006/26']);
+        $bare->forceFill(['partner_claimed_at' => now()])->saveQuietly();
         $this->actingAs($this->alfaMan)->putJson($this->url('/offers/'.$bare->id), ['value' => '700 000', '_fields' => ['value']])
             ->assertUnprocessable()->assertJsonValidationErrors('brand_id');
         $this->assertNull($bare->refresh()->floor_price);
