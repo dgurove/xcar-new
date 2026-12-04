@@ -67,12 +67,7 @@
     <x-money.payment :payment="$p" :slip="'/work/money/invoices/'.$i->id.'/payments/'.$p->id.'/slip'" staff>
         @unless ($inStep)
             <x-slot:acts>
-                {{-- Три ответа одним рядом во всю ширину, чип платёжки — над ними (16.11.2026). --}}
-                <div class="claim-acts">
-                    <form method="post" action="/work/payments/{{ $p->id }}/confirm" class="contents" data-turbo-confirm="Поступила {{ Money::rub($p->amount) }}?">@csrf<x-ui.button size="sm">Поступила</x-ui.button></form>
-                    <a href="{{ \App\Http\Admin\MoneyController::url($i) }}" class="btn btn-s btn-quiet" data-turbo-frame="_top">Не поступила</a>
-                    <x-deal.claim-other :payment="$p"/>
-                </div>
+                <x-deal.claim-acts :payment="$p"/>
             </x-slot:acts>
         @endunless
     </x-money.payment>

@@ -20,7 +20,8 @@ use Illuminate\Validation\ValidationException;
  * собственнику или поставщику (`$setOwner`, 23.11.2026, владелец: «как настраивать взаимозачёт со страховой» — шторка
  * `x-deal.offset-sheet`). Закупочная в сделке закреплена с принятия (15.10.2026), с 24.11.2026 правится только здесь (`$setCost`,
  * с 25.11.2026 — полем шторки денег `x-deal.money-sheet`, владелец: «редактировать можно всё»), закупочная предложения — нет.
- * Пока за наши счета не платили (`Deal::moneyEditable`): счета, что ставятся сами, перевыставит `SyncDealInvoices`.
+ * Пока за наши счета не платили (`Deal::moneyEditable`): счета, что ставятся сами, перевыставит `SyncDealInvoices`; платили — только
+ * вознаграждение сверху (`Deal::paidRewardBase`).
  */
 final class UpdateDealMoney
 {
@@ -41,8 +42,16 @@ final class UpdateDealMoney
         ?int $cash = null, bool $setCash = false, ?int $owner = null, bool $setOwner = false, ?int $cost = null, bool $setCost = false,
         ?int $carPrice = null, bool $setCarPrice = false, ?bool $onTop = null): void
     {
+        // Платили — только вознаграждение сверху от той же суммы (`Deal::paidRewardBase`): счета и ссылка подбора не меняются.
         if (! $deal->moneyEditable()) {
-            throw ValidationException::withMessages(['commission' => 'По счёту сделки уже платили, сначала отмените оплату']);
+            $base = $deal->paidRewardBase();
+            $rewardOnly = $base !== null && $onTop === true && $sum === $base && ($scheme === null || $scheme === $deal->schemeOf())
+                && ! ($setCash && ($cash ?: null) !== ($deal->contract?->cash_part ?: null)) && ! $setOwner && ! $setCost && ! $setCarPrice;
+            if (! $rewardOnly) {
+                throw ValidationException::withMessages(['commission' => $base !== null
+                    ? 'По счёту уже платили: вознаграждение только сверху, сумма и счёт те же'
+                    : 'По счёту сделки уже платили, сначала отмените оплату']);
+            }
         }
         // Тумблер «в сумме» (04.12.2026): сумма сделки стоит, вознаграждение сверху двигает всего (`Deal::totalFor`).
         $onTopWas = $deal->rewardOnTop();

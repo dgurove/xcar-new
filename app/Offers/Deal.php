@@ -2086,6 +2086,45 @@ class Deal extends Model implements HasMedia
             && (! $this->isGarage() || $this->isGarageManager() || $this->namesBuyer());
     }
 
+    /**
+     * Почему деньги не правятся (04.12.2026, владелец по 69: «почему я не могу тут ничего нажать?» — заявка менеджера ждала ответа,
+     * а «Продажа» молчала): `claim` — заявка об оплате ждёт ответа, `paid` — по счёту платили не зачётом. Null — правятся или
+     * мешает не счёт.
+     *
+     * @return array{0: 'claim'|'paid', 1: \App\Billing\Payment, 2: Invoice}|null
+     */
+    public function moneyLock(): ?array
+    {
+        $invoices = $this->shownInvoices()->filter(fn (Invoice $i) => $i->direction === 'issued');
+        foreach ($invoices as $i) {
+            if ($claim = $i->claims->first()) {
+                return ['claim', $claim, $i];
+            }
+        }
+        foreach ($invoices as $i) {
+            if ($paid = $i->payments->first(fn ($p) => ! $p->source->isSoft() && ! $p->voided_at)) {
+                return ['paid', $paid, $i];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * По счёту заплатили банком, а вознаграждение ещё можно назначить сверху (04.12.2026, ревью: 364, 445, 515, 311 правили в базе —
+     * отменить банковскую оплату в CRM негде): сумма сделки — та, от которой считаются наши счета, сверху — вознаграждение, счета и
+     * ссылка подбора те же. Отдаёт эту сумму (`UpdateDealMoney` пускает только её); null — нельзя: заявка ждёт ответа, гаражная
+     * «платит менеджер» (деньги долей), цены нет.
+     */
+    public function paidRewardBase(): ?int
+    {
+        if (($this->moneyLock()[0] ?? null) !== 'paid' || ($this->isGarage() && ! $this->namesBuyer()) || $this->salePrice() === null) {
+            return null;
+        }
+
+        return (int) $this->salePrice() - ($this->rewardOnTop() ? 0 : (int) $this->commission);
+    }
+
     /** Деньги сделки правятся, пока за наши счета не платили: счета, что ставятся сами, перевыставит `SyncDealInvoices`. */
     public function moneyEditable(): bool
     {

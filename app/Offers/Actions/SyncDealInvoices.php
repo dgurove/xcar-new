@@ -68,6 +68,12 @@ final class SyncDealInvoices
             $this->slot($deal, $by, ChargeKind::Sale, $this->prime($deal));
         });
         ($this->credits)($deal, $by);
+        // Покупатель с гаражом: цена договора — сумма оплаченного счёта (`DealContract::priceFor`), а он мог только что встать
+        // заново и закрыться зачётом (04.12.2026, 188 и 506: договор остался на прежней цене).
+        if ($deal->forGarageBuyer() && ($contract = $deal->contract()->first()) && $contract->price !== ($price = DealContract::priceFor($deal->fresh()))) {
+            $contract->update(['price' => $price]);
+            $deal->setRelation('contract', $contract);
+        }
         $this->syncTurn($deal);
     }
 

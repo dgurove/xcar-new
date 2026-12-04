@@ -1,12 +1,12 @@
 {{-- «Это за другое» у сообщения менеджера об оплате ООО «ПРАЙМ» (16.11.2026, владелец по 2611134025: чек Альфы на 2,7 млн лёг к
      оплате подбора на 88 190 ₽): чек — на самом деле оплата поставщику. Шторка говорит, что будет, — `SwapPaymentProof::toSupplier`.
      Только где оплата поставщику есть и ждёт чек или подтверждения (`SwapPaymentProof::supplierTarget`). --}}
-@props(['payment'])
+@props(['payment', 'prefix' => ''])
 @php $target = \App\Billing\Actions\SwapPaymentProof::supplierTarget($payment); @endphp
 @if ($target)
     <div data-controller="sheet" class="contents">
         <x-ui.button type="button" size="sm" variant="secondary" data-action="sheet#open">Это за другое</x-ui.button>
-        <x-ui.sheet :id="'claim-other-'.$payment->id" title="Чек — оплата поставщику?">
+        <x-ui.sheet :id="$prefix.'claim-other-'.$payment->id" title="Чек — оплата поставщику?">
             <p class="text-ink-muted">
                 @if ($target->done_at)
                     Чек ляжет к платёжному поручению поставщику — уйдёт страховой вместе с ней.

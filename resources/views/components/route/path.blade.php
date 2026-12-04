@@ -118,7 +118,14 @@
     // вознаграждение“, а не оплата поставщику»): сделка во вкладке вознаграждения (`DealTabs::rewardIds`: цена есть или деньги
     // пришли), правит деньги — кнопка шторки «Цена и вознаграждение» на любом шаге. Шаг оплаты без счёта и так ведёт туда же
     // (`gap` `share` / `commission` ниже) — тогда второй не ставим.
-    $rewardHere = $deal && $position->track === \App\Workflow\Track::Sale && $deal->moneyEditableBy(auth()->user())
+    // Не правятся из-за счёта (заявка ждёт ответа, платили банком) — та же кнопка открывает шторку «Деньги сделки» (`x-deal.money-lock`,
+    // 04.12.2026): там ответ на заявку или вознаграждение сверху.
+    $rewardEvent = ! $deal || $position->track !== \App\Workflow\Track::Sale ? null : match (true) {
+        $deal->moneyEditableBy(auth()->user()) => 'deal-money-'.$deal->id,
+        auth()->user()?->canEditDeals() && $deal->moneyOpen() && $deal->moneyLock() !== null => 'money-lock-'.$deal->id,
+        default => null,
+    };
+    $rewardHere = $rewardEvent !== null
         && ! ($wantsInvoice && in_array($position->gap(), ['share', 'commission'], true))
         && in_array($offer->id, \App\Offers\DealTabs::rewardIds(), true);
     $undo = \App\Workflow\Actions\StepBack::undoable($offer, $position->track);
@@ -591,21 +598,12 @@
                     @foreach ($claims as [$invoice, $p])
                         <div class="mt-3 rounded-(--radius-m) bg-surface-2 p-3">
                             <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                                <span class="text-sm text-ink-muted">Менеджер сообщил об оплате</span>
+                                <span class="text-sm text-ink-muted">Сообщили об оплате</span>
                                 <span class="nums font-semibold">{{ Money::rub($p->amount) }}</span>
                                 <span class="nums text-sm text-ink-dim">{{ \App\Support\Ago::html($p->paid_at, words: false) }}@if ($p->ref), № {{ $p->ref }}@endif</span>
                             </div>
                             @if ($slip = $p->slip())<x-ui.file name="Документ об оплате" :mime="$slip->mime_type" :bytes="$slip->size" :size="\App\Support\Ago::at($slip->created_at, true, words: false)" :href="\App\Support\Docs::media($slip)['url']" class="mt-2"/>@endif
-                            <div class="claim-acts mt-2">
-                                <form method="post" action="/work/payments/{{ $p->id }}/confirm" class="contents" data-turbo-confirm="Поступила {{ Money::rub($p->amount) }}?">@csrf<x-ui.button size="sm">Поступила</x-ui.button></form>
-                                <div data-controller="sheet" class="contents">
-                                    <x-ui.button type="button" size="sm" variant="secondary" data-action="sheet#open">Не поступила</x-ui.button>
-                                    <x-ui.sheet id="reject-{{ $p->id }}" title="Оплата не поступила">
-                                        <form method="post" action="/work/payments/{{ $p->id }}/reject" class="flex flex-col gap-3">@csrf<x-ui.field name="reason" label="Что не так" placeholder="Денег на счёте нет, документ об оплате не читается"/><x-ui.sheet-foot variant="secondary">Не поступила</x-ui.sheet-foot></form>
-                                    </x-ui.sheet>
-                                </div>
-                                <x-deal.claim-other :payment="$p"/>
-                            </div>
+                            <x-deal.claim-acts :payment="$p" class="mt-2"/>
                         </div>
                     @endforeach
                     {{-- Услуги подбора гаражной на шаге оплаты поставщику не вписываются (20.11.2026, владелец: «услуги подбора ваще в другом
@@ -639,7 +637,7 @@
                              больше всех была серая). --}}
                         <div @class(['step-acts mt-4', 'step-acts--lead' => $actCount >= 3])>
                             @if ($rewardHere)
-                                <button type="button" @class(['btn btn-s', 'btn-accent step-main' => ! $ownMain, 'btn-quiet' => $ownMain]) data-controller="emit" data-action="emit#send" data-emit-event-param="deal-money-{{ $deal->id }}:open">Назначить вознаграждение</button>
+                                <button type="button" @class(['btn btn-s', 'btn-accent step-main' => ! $ownMain, 'btn-quiet' => $ownMain]) data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $rewardEvent }}:open">Назначить вознаграждение</button>
                             @endif
                             {{-- «Напомнить менеджеру» — в чат (01.12.2026, макет «шаг одним языком»: кнопкой шага, а не капсулой в строке хода). --}}
                             @if ($nudgeUrl)

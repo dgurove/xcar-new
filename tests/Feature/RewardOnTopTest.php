@@ -109,6 +109,31 @@ class RewardOnTopTest extends TestCase
         $this->assertEqualsWithDelta(1020000, $this->invoice($deal)->total, 0.01);
     }
 
+    /** Платили банком — деньги закрыты, но вознаграждение сверху от той же суммы ставится, счёт тот же (`Deal::paidRewardBase`). */
+    public function test_paid_by_bank_takes_reward_on_top_only(): void
+    {
+        $deal = $this->deal();
+        $invoice = $this->invoice($deal);
+        app(\App\Billing\Actions\RecordPayment::class)($invoice->fresh(), $this->admin, 100000, now(), \App\Billing\PaymentSource::Bank);
+        $deal = $deal->fresh();
+        $this->assertFalse($deal->moneyEditable());
+        $this->assertSame('paid', $deal->moneyLock()[0]);
+        $this->assertSame(1020000, $deal->paidRewardBase(), 'сумма, от которой считается счёт: 1 050 000 − 30 000 в сумме');
+
+        // Другая сумма — нельзя: счёт поменялся бы.
+        $this->actingAs($this->admin)->put('http://crm.xcar.localhost/work/deals/'.$deal->id.'/money', ['sum' => '1 050 000', 'commission' => '40 000', 'reward_in_sum' => '0', 'loss' => '1'])
+            ->assertSessionHasErrors('commission');
+
+        // Шторка «Деньги сделки»: сумма — та же база, сверху 40 000.
+        $this->money($deal, ['sum' => '1 020 000', 'commission' => '40 000', 'reward_in_sum' => '0', 'loss' => '1']);
+        $deal->refresh();
+        $this->assertTrue($deal->rewardOnTop());
+        $this->assertSame(40000, $deal->commission);
+        $this->assertSame(1060000, $deal->amount);
+        $this->assertSame($invoice->id, $this->invoice($deal)->id, 'оплаченный счёт не перевыставлен');
+        $this->assertEqualsWithDelta(1020000, $this->invoice($deal)->total, 0.01);
+    }
+
     public function test_reprice_keeps_reward_on_top(): void
     {
         $deal = $this->deal();
