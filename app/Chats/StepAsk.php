@@ -110,7 +110,7 @@ final class StepAsk
         if (! $chat->offer_id || ! $chat->user_id || $chat->manager_id) {
             return null;
         }
-        $deal = Deal::where('offer_id', $chat->offer_id)->where('buyer_id', $chat->user_id)->whereIn('state', ['active', 'parallel'])->latest('id')->first();
+        $deal = Deal::where('offer_id', $chat->offer_id)->where('buyer_id', $chat->user_id)->live()->latest('id')->first();
         $r = $deal?->openRequirement()->with('stage.exits')->first();
 
         return $r && $r->asks === Asks::Document ? $r->setRelation('deal', $deal) : null;
@@ -124,7 +124,7 @@ final class StepAsk
         }
 
         return Requirement::where('offer_id', $chat->offer_id)->where('user_id', $chat->user_id)->whereNull('done_at')
-            ->whereHas('deal', fn ($d) => $d->whereIn('state', ['active', 'parallel']))->latest('id')->first();
+            ->whereHas('deal', fn ($d) => $d->live())->latest('id')->first();
     }
 
     /** Что за документ — словами шага: чек об оплате, подписанный договор, иначе документ. */
