@@ -11,7 +11,7 @@
                 <div class="row flex-col items-stretch gap-2">
                     <span class="flex items-baseline gap-3">
                         <span class="min-w-0 flex-1 break-words">{{ $offer->titleWithYear() }}</span>
-                        <span class="nums shrink-0">{{ \App\Support\Money::rub($deal->amount) }}</span>
+                        <span class="nums shrink-0">{{ \App\Support\Money::rub($deal->salePrice()) }}</span>
                     </span>
                     <span class="row-sub mt-0"><span class="nums whitespace-nowrap">{{ $offer->leaseRef() ?? $offer->claim_ref ?? '№'.$offer->number }}</span><span>{{ $deal->buyer?->shortName() }}</span></span>
                     <span class="flex flex-wrap gap-1.5">

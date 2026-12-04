@@ -7,6 +7,7 @@ use App\Garage\CarState;
 use App\Garage\Events\GarageChanged;
 use App\Offers\Actions\SyncDealInvoices;
 use App\Offers\Actions\UpdateDealMoney;
+use App\Offers\Deal;
 use App\Offers\DealContract;
 use App\Offers\Margin;
 use App\Support\Money;
@@ -44,30 +45,24 @@ final class MarkGarageSold
         if ($check && in_array($check['tone'], ['typo', 'loss'], true) && empty($data['price_ok'])) {
             throw ValidationException::withMessages(['sold_price' => $check['title'], 'price_check' => $check['tone']]);
         }
+        // Совкомбанк (10.10.2026): цена продажи — цена сделки и договора; счёт ПРАЙМ и договор встанут, когда менеджер назовёт
+        // покупателя, а мы — его вознаграждение (`SyncDealInvoices`). Деньги считаются до «Продана»: ошибка суммы — без смены этапа.
+        $money = $car->settledByDeal() && ! $buyer ? $this->money($car->deal, $data, $mark) : null;
         $car->moveTo(CarState::Sold, [
             'sold_price' => $buyer ? null : $data['sold_price'],
             'sold_at' => $data['sold_at'] ?? now(),
             'buyer_name' => $staff ? ($data['buyer_name'] ?? null) : null,
             'buyer_phone' => $staff ? ($data['buyer_phone'] ?? null) : null,
         ], $by, $mark);
-        // Совкомбанк (10.10.2026): цена продажи — цена сделки и договора; счёт ПРАЙМ и договор встанут, когда менеджер назовёт
-        // покупателя, а мы — его вознаграждение (`SyncDealInvoices`).
-        if ($car->settledByDeal()) {
-            $deal = $car->deal;
-            // Продали за другую цену (после «Не продана») — прежнее вознаграждение считали от прежней, ставим заново.
-            $repriced = $deal->amount !== null && $deal->amount !== (int) $data['sold_price'];
-            $deal->update(['amount' => (int) $data['sold_price']]);
-            DealContract::for($deal)->update(['price' => DealContract::priceFor($deal->fresh())]);
-            // Вознаграждение — сразу по доле менеджера (12.11.2026, `Deal::suggestedCommission`): «Назначить вознаграждение»
-            // висело у четырёх продаж; поправить — прежней шторкой «Изменить» в CRM. Счета пересобирает `UpdateDealMoney`.
-            // Посчитанное заранее (`commission`, догадка по выписке — `SellFromStatement`) — оно.
-            $deal = $deal->fresh();
-            $fee = isset($data['commission']) ? (int) $data['commission'] : $deal->suggestedCommission();
-            if (($deal->commission === null || $repriced || isset($data['commission'])) && $deal->moneyEditable() && $fee !== null) {
-                app(UpdateDealMoney::class)($deal, $by, $fee, note: $mark && $fee === 0 ? 'Вознаграждение не знаем — догадка по выписке'
-                    : 'Вознаграждение '.Money::rub($fee).': менеджеру '.(100 - $deal->ourGarageShare()).' % навара'.($mark ? ' — догадка по выписке' : ''));
+        if ($money) {
+            ['deal' => $deal, 'sum' => $sum, 'onTop' => $onTop, 'fee' => $fee, 'note' => $note] = $money;
+            if ($deal->moneyEditable()) {
+                // Счета и договор пересобирает `UpdateDealMoney`; вознаграждение прежнее — без записи в «Историю» (`note` пустая).
+                app(UpdateDealMoney::class)($deal, $by, $fee ?? $deal->commission, note: $note ?? '', sum: $sum, onTop: $onTop);
             } else {
-                app(SyncDealInvoices::class)($deal, $by);
+                $deal->update(['amount' => Deal::totalFor($sum, $deal->commission, $onTop), 'reward_on_top' => $onTop]);
+                DealContract::for($deal)->update(['price' => DealContract::priceFor($deal->fresh())]);
+                app(SyncDealInvoices::class)($deal->fresh(), $by);
             }
         }
         if ($buyer && $car->buyerPaid()) {
@@ -77,8 +72,48 @@ final class MarkGarageSold
 
         // Ход в чате (03.12.2026, `ManagerSays`): «Продана за 1 600 000 ₽» или «Продаю».
         $sold = $car->fresh();
-        \App\Chats\ManagerSays::garage($car, $by, $sold->sold_at ? 'Продана'.($sold->sold_price ? ' за '.\App\Support\Money::rub((int) $sold->sold_price) : '') : 'Продаю');
+        $deal = $sold->settledByDeal() ? $sold->deal?->fresh() : null;
+        $top = $deal && $deal->rewardOnTop() && $deal->commission ? ', вознаграждение сверху '.Money::rub((int) $deal->commission) : '';
+        \App\Chats\ManagerSays::garage($car, $by, $sold->sold_at ? 'Продана'.($sold->sold_price ? ' за '.Money::rub((int) $sold->sold_price).$top : '') : 'Продаю');
 
         return $car;
+    }
+
+    /**
+     * Деньги продажи гаражной Совкомбанка. Тумблер «в сумме» (04.12.2026, владелец по 235): прислан — он, нет — тумблер сделки
+     * (гараж Совкомбанка — сверху). Сверху: цена — наш счёт и договор, вознаграждение — вписанное или 0 («не указано», на счёт не
+     * влияет). В сумме: вписанное или сразу по доле менеджера (12.11.2026, `Deal::suggestedCommission`; «Назначить вознаграждение»
+     * висело у четырёх продаж), счёт — цена минус оно. Покупатель потом (`Deal::buyerLater`) — только вписанное: доли и
+     * подстановки у него нет. Посчитанное заранее (догадка по выписке — `SellFromStatement`) — оно.
+     *
+     * @return array{deal: Deal, sum: int, onTop: bool, fee: ?int, note: ?string}
+     */
+    private function money(Deal $deal, array $data, array $mark): array
+    {
+        $sum = (int) $data['sold_price'];
+        $onTop = isset($data['reward_on_top']) ? (bool) $data['reward_on_top'] : $deal->rewardOnTop();
+        $given = isset($data['commission']);
+        $fee = match (true) {
+            $given => (int) $data['commission'],
+            $deal->buyerLater() => null,
+            $onTop => 0,
+            default => $deal->suggestedCommission($sum, false),
+        };
+        // Продали за другую цену (после «Не продана») или переключили тумблер — прежнее вознаграждение не в счёт, ставим заново.
+        $repriced = $deal->salePrice() !== null && ($deal->salePrice() !== $sum || $deal->rewardOnTop() !== $onTop);
+        $reset = $fee !== null && ($deal->commission === null || $repriced || $given);
+        $reward = $reset ? $fee : $deal->commission;
+        if (! $onTop && $reward !== null && $reward > $sum) {
+            throw ValidationException::withMessages(['commission' => 'Не больше суммы сделки '.Money::rub($sum)]);
+        }
+        $note = match (true) {
+            ! $reset => null,
+            $mark && $fee === 0 => 'Вознаграждение не знаем — догадка по выписке',
+            $onTop => $fee ? 'Вознаграждение '.Money::rub($fee).' сверху' : 'Вознаграждение сверху не указано',
+            $given => 'Вознаграждение '.Money::rub($fee).' в сумме',
+            default => 'Вознаграждение '.Money::rub($fee).': менеджеру '.(100 - $deal->ourGarageShare()).' % навара'.($mark ? ' — догадка по выписке' : ''),
+        };
+
+        return ['deal' => $deal, 'sum' => $sum, 'onTop' => $onTop, 'fee' => $reset ? $fee : null, 'note' => $note];
     }
 }

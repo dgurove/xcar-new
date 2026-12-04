@@ -33,7 +33,7 @@ final class InvoiceNeeded extends Message
 
         return Text::lines($this->deal->offer,
             $this->deal->buyer ? 'Менеджер '.$this->deal->buyer->name : null,
-            $this->deal->amount ? 'Цена подтверждения '.Money::rub($this->deal->amount) : null);
+            $this->deal->amount ? 'Цена подтверждения '.Money::rub((int) $this->deal->salePrice()) : null);
     }
 
     protected function decisions(): array

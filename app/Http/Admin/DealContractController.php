@@ -458,6 +458,48 @@ class DealContractController
     }
 
     /**
+     * «Заполнить договор» (04.12.2026, `x-deal.contract-gaps-sheet`; владелец: «удобный ввод недостающих данных прямо в ходе сделки…
+     * вписать корректно, чтобы документ сформировался, и отправить»): всё, чего не хватает договору, одной формой — продавец, ПТС,
+     * цена по ДКП, данные покупателя; дверь записи та же (`SaveDealContract`). Пустые поля ТС не затирают вписанное. `then=send` —
+     * договор стал готов, и сразу «Отправить менеджеру» (`ShowToManager::contract`, с проверкой реквизитов `CheckBuyer::gate`).
+     */
+    public function fill(Request $request, Deal $deal, SaveDealContract $save, \App\Offers\Actions\ShowToManager $show)
+    {
+        abort_unless($request->user()->canEditDeals() && $deal->isLive() && $deal->hasContract(), 404);
+        $contract = DealContract::for($deal);
+        $rules = ['vehicle' => ['nullable', 'array'], 'vehicle.pts' => ['nullable', 'string', 'max:40'], 'vehicle.price' => ['nullable', 'integer', 'min:1']];
+        if ($request->has('seller') && $deal->isDkp()) {
+            PartyRules::squeeze($request, 'seller');
+            $rules += PartyRules::passport('seller');
+        }
+        $buyer = $request->has('buyer') && $contract->buyer_user_id && $deal->holderEditable();
+        if ($buyer) {
+            PartyRules::squeeze($request);
+            $rules += PartyRules::passport('buyer', files: DealContract::cardFiled($deal, null)) + ['buyer.phone' => ['nullable', 'string', 'max:200']];
+        }
+        $request->has('vehicle.price') && $request->merge(['vehicle' => array_merge((array) $request->input('vehicle'), ['price' => Money::rubles($request->input('vehicle.price')) ?: null])]);
+        $data = $request->validate($rules, PartyRules::messages('seller') + PartyRules::messages(),
+            ['seller.name' => 'ФИО продавца', 'buyer.name' => 'ФИО покупателя', 'buyer.phone' => 'телефон', 'vehicle.pts' => 'ПТС', 'vehicle.price' => 'цена по ДКП'] + PartyRules::buyerLabels());
+        $vehicle = array_filter($data['vehicle'] ?? [], fn ($v) => $v !== null && $v !== '');
+        unset($data['vehicle']);
+        $vehicle && $data['vehicle'] = $vehicle;
+        // Скан ещё читается — ждём только перед отправкой (как `afterCheck`): сохранить поля можно сразу.
+        $buyer && $request->input('then') === 'send' && \App\Offers\Actions\CheckBuyer::ready($deal);
+        $data && $save($contract, $data, $request->user());
+        $buyer && \App\Offers\Actions\CheckBuyer::mark($deal->fresh(), $request->user());
+        $fresh = $deal->fresh();
+        $left = DealContract::for($fresh)->missing();
+        if ($request->input('then') === 'send' && ! $left && $fresh->buyer_id) {
+            \App\Offers\Actions\CheckBuyer::gate($fresh);
+            $show->contract($fresh, $request->user());
+
+            return back()->with('toast', 'Договор отправлен менеджеру');
+        }
+
+        return back()->with('toast', $left ? 'Сохранено, не хватает: '.implode(', ', $left) : 'Договор готов');
+    }
+
+    /**
      * Шторка «Счёт невозможно сформировать» (18.11.2026, `x-deal.invoice-gaps`): вид покупателя сегментом и поля счёта этого вида —
      * обязательными; «Сформировать без прописки» (`without_reg`) — отметка у договора, если физлицу не хватает одной прописки.
      * Дальше — та же дверь, что у данных покупателя (`SaveDealContract`).

@@ -115,7 +115,7 @@ final class DealDebt
         // Счёта нет: ПРАЙМ / Р.О.С. — платёж нам за ТС (с подбором, если цена выше закупочной), гаражная — за ТС, иначе — платёж
         // поставщику на шаге оплаты.
         $what = match (true) {
-            $deal->isPrime() && ! $deal->isGarage() => $deal->cost !== null && (int) $deal->amount > (int) $deal->cost ? 'за ТС и подбор' : 'за ТС',
+            $deal->isPrime() && ! $deal->isGarage() => $deal->cost !== null && (int) $deal->salePrice() > (int) $deal->cost ? 'за ТС и подбор' : 'за ТС',
             $deal->isGarage() => 'за ТС',
             default => 'поставщику',
         };

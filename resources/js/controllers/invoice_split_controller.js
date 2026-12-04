@@ -10,7 +10,7 @@ import { confirmSheet } from '../confirm';
 // уверены?» по концу ввода (`change`), «Ещё подумаю» возвращает всё в счёт.
 export default class extends Controller {
     static targets = ['bar', 'range', 'car', 'link', 'hidden', 'rest', 'carText', 'linkText'];
-    static values = { cost: Number, amount: Number, car: Number, ros: Boolean, set: Boolean, ask: String, title: String, ok: String, cancel: String };
+    static values = { cost: Number, sum: Number, top: Boolean, car: Number, ros: Boolean, set: Boolean, ask: String, title: String, ok: String, cancel: String };
 
     connect() {
         this.form = this.element.closest('form');
@@ -19,19 +19,24 @@ export default class extends Controller {
         this.agreed = this.cap - this.effective > 0;
         this.onForm = (e) => { if (!this.element.contains(e.target)) this.follow(); };
         this.form?.addEventListener('input', this.onForm);
+        this.form?.addEventListener('change', this.onForm);
         this.follow();
     }
 
     disconnect() {
         this.form?.removeEventListener('input', this.onForm);
+        this.form?.removeEventListener('change', this.onForm);
     }
 
-    // Цена продажи, вознаграждение и наличные — из той же формы; поля цены нет (окно денег сделки не правит её) — цена сделки.
+    // Сумма сделки, вознаграждение и наличные — из той же формы; поля суммы нет (окно денег сделки не правит её) — сумма сделки.
+    // Вознаграждение сверху (тумблер `reward_in_sum` выключен, `x-deal.reward-side`) из суммы не вычитается.
     get cap() {
-        const field = (name) => this.form?.querySelector(`[name="${name}"]`);
+        const field = (name) => this.form?.querySelector(`[name="${name}"]:not([type=hidden])`) ?? this.form?.querySelector(`[name="${name}"]`);
         const v = (name) => rubles(field(name)?.value) ?? 0;
-        const amount = field('amount') ? v('amount') : this.amountValue;
-        return Math.max(0, amount - v('commission') - v('cash_part'));
+        const sum = field('sum') ? v('sum') : this.sumValue;
+        const side = this.form?.querySelector('input[type=checkbox][name="reward_in_sum"]');
+        const onTop = side ? !side.checked : this.topValue;
+        return Math.max(0, sum - (onTop ? 0 : v('commission')) - v('cash_part'));
     }
 
     // Закупочная — полем той же шторки (25.11.2026), нет поля — какой была.

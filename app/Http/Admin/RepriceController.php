@@ -78,8 +78,9 @@ class RepriceController
         $deal = $request->has('commission') ? $offer->costDeal() : null;
         $commission = isset($data['commission']) ? (int) $data['commission'] : null;
         $reward = $deal && $deal->moneyEditable() && $commission !== $deal->commission;
-        if ($reward && $commission !== null && $deal->amount !== null && $commission > $deal->amount) {
-            throw ValidationException::withMessages(['commission' => 'Не больше цены подтверждения '.Money::rub($deal->amount)]);
+        // Потолок — сумма сделки, и только у вознаграждения в сумме: сверху оно к ней прибавляется (`Deal::rewardOnTop`).
+        if ($reward && $commission !== null && $deal->amount !== null && ! $deal->rewardOnTop() && $commission > $deal->salePrice()) {
+            throw ValidationException::withMessages(['commission' => 'Не больше суммы сделки '.Money::rub($deal->salePrice())]);
         }
         DB::transaction(function () use ($apply, $reprice, $request, $data, $prices, $publish, $reward, $deal, $commission) {
             $apply($reprice, $request->user(), $data['price'], $data['bids'] ?? [], $data['deal'] ?? null, $prices, $publish);

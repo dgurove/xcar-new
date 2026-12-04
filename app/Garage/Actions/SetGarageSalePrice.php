@@ -6,6 +6,7 @@ use App\Garage\Car;
 use App\Garage\CarState;
 use App\Garage\Events\GarageChanged;
 use App\Offers\Actions\SyncDealInvoices;
+use App\Offers\Deal;
 use App\Offers\OfferEventType;
 use App\Support\Money;
 use App\Users\User;
@@ -22,7 +23,8 @@ final class SetGarageSalePrice
 {
     public function __construct(private SyncDealInvoices $sync) {}
 
-    public function __invoke(Car $car, int $price, User $by, ?int $commission = null): Car
+    /** @param  ?bool  $onTop  вознаграждение сверху суммы (тумблер «в сумме», `Deal::rewardOnTop`); null — тумблер сделки */
+    public function __invoke(Car $car, int $price, User $by, ?int $commission = null, ?bool $onTop = null): Car
     {
         $deal = $car->deal;
         if ($deal?->buyerLater()) {
@@ -38,26 +40,28 @@ final class SetGarageSalePrice
             throw ValidationException::withMessages(['sale_price' => 'По счёту уже есть оплата: цену не поменять']);
         }
         $commission ??= $deal->commission;
+        $onTop ??= $deal->rewardOnTop();
         $spent = (int) round($car->extraSpent(\App\Garage\Payer::Manager));
-        if ($commission !== null && $commission > $price - $spent) {
+        // В сумме вознаграждение вычитается из цены, сверху — нет: счёт его клиенту (`Deal::holderNet`) — сумма минус расходы.
+        if ($commission !== null && ! $onTop && $commission > $price - $spent) {
             throw ValidationException::withMessages(['sale_commission' => 'Вознаграждение больше, чем остаётся после расходов']);
         }
-        if (! $by->garageStaff() && $price - $spent - (int) $commission < (int) $car->buyer_price) {
+        if (! $by->garageStaff() && $price - $spent - ($onTop ? 0 : (int) $commission) < (int) $car->buyer_price) {
             throw ValidationException::withMessages(['sale_price' => 'Слишком низкая цена']);
         }
-        [$was, $wasCommission] = [$deal->amount, $deal->commission];
-        if ($was !== null && (int) $was === $price && $wasCommission === $commission) {
+        [$was, $wasCommission, $wasTop] = [$deal->salePrice(), $deal->commission, $deal->rewardOnTop()];
+        if ($was !== null && $was === $price && $wasCommission === $commission && $wasTop === $onTop) {
             return $car;
         }
-        $deal->update(['amount' => $price, 'commission' => $commission]);
-        $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Цена продажи '.Money::rub($price).($was !== null && (int) $was !== $price ? ' (была '.Money::rub($was).')' : '')
-            .($commission !== null ? ', вознаграждение покупателя '.Money::rub($commission) : '')]);
+        $deal->update(['amount' => Deal::totalFor($price, $commission, $onTop), 'commission' => $commission, 'reward_on_top' => $onTop]);
+        $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Сумма сделки '.Money::rub($price).($was !== null && $was !== $price ? ' (была '.Money::rub($was).')' : '')
+            .($commission !== null ? ', вознаграждение покупателя '.Money::rub($commission).($onTop ? ' сверху' : '') : '')]);
         // Договор и неоплаченный счёт — на новую цену.
         ($this->sync)($deal->fresh(), $by);
         GarageChanged::dispatch($car);
 
         // Ход в чате (03.12.2026, `ManagerSays`).
-        \App\Chats\ManagerSays::garage($car, $by, 'Цена продажи '.\App\Support\Money::rub($price));
+        \App\Chats\ManagerSays::garage($car, $by, 'Сумма сделки '.\App\Support\Money::rub($price));
 
         return $car;
     }
@@ -73,7 +77,7 @@ final class SetGarageSalePrice
         if (! $deal->isActive() || $car->isSold()) {
             throw ValidationException::withMessages(['sale_price' => 'Сделка уже закрыта']);
         }
-        if ($deal->amount !== null && (int) $deal->amount === $price) {
+        if ($deal->salePrice() === $price) {
             return $car;
         }
         $check = \App\Offers\Margin::check($price, $deal->cost === null ? null : (int) $deal->cost);
@@ -81,7 +85,7 @@ final class SetGarageSalePrice
         if ($check && $check['tone'] === 'typo') {
             throw ValidationException::withMessages(['sale_price' => $check['title']]);
         }
-        app(\App\Offers\Actions\UpdateDealMoney::class)($deal, $by, $deal->commission, amount: $price);
+        app(\App\Offers\Actions\UpdateDealMoney::class)($deal, $by, $deal->commission, sum: $price);
         GarageChanged::dispatch($car->fresh());
         \App\Chats\ManagerSays::garage($car, $by, 'Цена продажи '.Money::rub($price));
 

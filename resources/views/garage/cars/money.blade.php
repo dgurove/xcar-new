@@ -38,14 +38,14 @@
     @if ($car->deal && $car->state !== \App\Garage\CarState::Settled)
         {{-- Цена продажи и вознаграждение покупателя (27.11.2026): счёт и договор его клиенту — цена минус его расходы и вознаграждение; «Покупателю за» — наш нижний предел. --}}
         <button type="button" class="row justify-between w-full text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="sale-price:open">
-            <span>Цена продажи</span>
-            <span class="flex items-center gap-2">@if ($car->deal->amount !== null)<span class="nums">{{ Money::rub($car->deal->amount) }}</span>@else<span class="text-accent-text">Указать</span>@endif<x-ui.chevron/></span>
+            <span>Сумма сделки</span>
+            <span class="flex items-center gap-2">@if ($car->deal->amount !== null)<span class="nums">{{ Money::rub($car->deal->salePrice()) }}</span>@else<span class="text-accent-text">Указать</span>@endif<x-ui.chevron/></span>
         </button>
     @elseif ($car->deal?->amount !== null)
-        <div class="row justify-between"><span>Цена продажи</span><span class="nums">{{ Money::rub($car->deal->amount) }}</span></div>
+        <div class="row justify-between"><span>Сумма сделки</span><span class="nums">{{ Money::rub($car->deal->salePrice()) }}</span></div>
     @endif
     @if ($car->deal?->commission !== null)
-        <div class="row justify-between"><span>Вознаграждение покупателя</span><span class="nums">{{ Money::rub($car->deal->commission) }}</span></div>
+        <div class="row justify-between"><span>{{ $car->deal->rewardOnTop() ? 'Вознаграждение покупателя сверху' : 'Вознаграждение покупателя' }}</span><span class="nums">{{ Money::rub($car->deal->commission) }}</span></div>
     @endif
     @if (($holderNet = $car->deal?->holderNet()) !== null)
         {{-- По счёту ПРАЙМ — цена минус расходы покупателя и его вознаграждение (27.11.2026, `Deal::holderNet`). --}}
@@ -88,8 +88,8 @@
              «Цена продажи» (`SetGarageSalePrice`); вознаграждение назначаем мы. В CRM цена — в «Продаже» сделки, здесь не повторяется. --}}
         @php $priceOpen = $car->deal->moneyEditable(); @endphp
         <{{ $priceOpen ? 'button type=button data-controller=emit data-action=emit#send data-emit-event-param=sale-price:open' : 'div' }} class="{{ $row }} w-full text-left">
-            <span>Цена продажи</span>
-            <span class="flex items-center gap-2">@if ($car->deal->amount !== null)<span class="nums">{{ Money::rub($car->deal->amount) }}</span>@elseif ($priceOpen)<span class="text-accent-text">Указать</span>@else<span class="text-ink-muted">укажем мы: по счёту заявлена оплата</span>@endif @if ($priceOpen)<x-ui.chevron/>@endif</span>
+            <span>Сумма сделки</span>
+            <span class="flex items-center gap-2">@if ($car->deal->amount !== null)<span class="nums">{{ Money::rub($car->deal->salePrice()) }}</span>@elseif ($priceOpen)<span class="text-accent-text">Указать</span>@else<span class="text-ink-muted">укажем мы: по счёту заявлена оплата</span>@endif @if ($priceOpen)<x-ui.chevron/>@endif</span>
         </{{ $priceOpen ? 'button' : 'div' }}>
     @endif
     @if (! $car->isSold())

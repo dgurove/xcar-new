@@ -59,7 +59,7 @@ final class DealMoney
         // Гаражная сделка цены подтверждения не знает: её счёт (Каркаде, платит менеджер) — от закупочной.
         $label = $deal->isGarage() ? 'В гараж' : 'Цена подтверждения';
         // Покупатель с гаражом закупочной и своей цены гаража не видит нигде (26.11.2026): его число — цена продажи.
-        $base = $deal->forGarageBuyer() ? (float) $deal->amount : (float) $deal->base();
+        $base = $deal->forGarageBuyer() ? (float) $deal->salePrice() : (float) $deal->base();
         if ($deal->forGarageBuyer()) {
             $label = 'Цена продажи';
         }

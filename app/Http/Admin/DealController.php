@@ -437,18 +437,17 @@ class DealController
         // Услуги подбора из ползунка вознаграждения (16.11.2026): минус — вознаграждение больше разницы, это ошибка; ноль — подбора нет
         // (19.11.2026, владелец: «за услуги подбора берём 0 ₽ в этот раз»), пусто — не вписаны.
         $request->merge(['share' => blank($request->input('share')) ? null : Money::signed($request->input('share')),
-            'amount' => blank($request->input('amount')) ? null : Money::rubles($request->input('amount')),
             'cash_part' => blank($request->input('cash_part')) ? null : Money::rubles($request->input('cash_part')),
             'car_price' => blank($request->input('car_price')) ? null : Money::rubles($request->input('car_price')),
             'cost' => blank($request->input('cost')) ? null : Money::rubles($request->input('cost'))]);
-        // Вознаграждение и счёт гаража — полями с разрядами (окно `x-deal.money-sheet`); только присланные: нет поля — прежнее.
-        foreach (['commission', 'invoice'] as $key) {
+        // Вознаграждение и сумма сделки — полями с разрядами (окно `x-deal.money-sheet`); только присланные: нет поля — прежнее.
+        foreach (['commission', 'sum'] as $key) {
             if ($request->has($key)) {
                 $request->merge([$key => blank($request->input($key)) ? null : Money::rubles($request->input($key))]);
             }
         }
-        $data = $request->validate(['commission' => ['nullable', 'integer', 'min:0'], 'amount' => ['nullable', 'integer', 'min:1'], 'cash_part' => ['nullable', 'integer', 'min:0'],
-            'invoice' => ['nullable', 'integer', 'min:1'],
+        $data = $request->validate(['commission' => ['nullable', 'integer', 'min:0'], 'sum' => ['nullable', 'integer', 'min:1'], 'cash_part' => ['nullable', 'integer', 'min:0'],
+            'reward_in_sum' => ['nullable', 'boolean'],
             'car_price' => ['nullable', 'integer', 'min:0'], 'cost' => ['nullable', 'integer', 'min:1'],
             'scheme' => ['nullable', Rule::enum(DealScheme::class)],
             'share' => ['nullable', 'integer', 'min:0']], ['share.min' => Giving::SHARE_LEFT]);
@@ -459,17 +458,22 @@ class DealController
         if ($commission === null && $request->has('commission_was') && blank($request->input('commission_was')) && $deal->commission !== null) {
             $commission = $deal->commission;
         }
-        // Гараж с нашим счётом (04.12.2026, вариант Г, владелец: «в гараже вознаграждение сверху приписывают: указывают 400 — это за подбор
-        // и за ТС, остальное вознаграждение могут указать, могут нет»): вписан счёт — цена = счёт + вознаграждение (нет — 0, доли нет).
-        if ($request->has('invoice') && $deal->namesBuyer() && $deal->schemeOf()->paysCar() && ! $deal->forGarageBuyer()) {
-            if (! isset($data['invoice'])) {
-                throw ValidationException::withMessages(['invoice' => 'Впишите сумму счёта и договора']);
+        // Тумблер «в сумме» (04.12.2026, владелец по 235: «815 это ТС + подбор, 85 это вознаграждение»): сверху — вознаграждение к
+        // сумме сделки, пустое — 0 («не указано», наш счёт от него не зависит); нет тумблера в форме — прежний (`Deal::rewardOnTop`).
+        $onTop = $request->has('reward_in_sum') ? ! $request->boolean('reward_in_sum') : null;
+        if ($onTop && $request->has('commission') && $commission === null) {
+            $commission = 0;
+        }
+        // Гараж с нашим счётом: сумму сделки вписывают (вариант Г, «указывают 400 — это за подбор и за ТС»); счёт и договор — она
+        // минус вознаграждение в сумме и наличные, не ниже закупочной.
+        if ($request->has('sum') && $deal->namesBuyer() && $deal->schemeOf()->paysCar() && ! $deal->forGarageBuyer()) {
+            if (! isset($data['sum'])) {
+                throw ValidationException::withMessages(['sum' => 'Впишите сумму сделки']);
             }
-            if ($deal->cost !== null && $data['invoice'] < $deal->cost) {
-                throw ValidationException::withMessages(['invoice' => 'Не меньше закупочной '.Money::rub((int) $deal->cost)]);
+            $bill = $data['sum'] - (($onTop ?? $deal->rewardOnTop()) ? 0 : (int) $commission) - (int) $deal->contract?->cash_part;
+            if ($deal->cost !== null && $bill < $deal->cost) {
+                throw ValidationException::withMessages(['sum' => 'Счёт '.Money::rub($bill).' меньше закупочной '.Money::rub((int) $deal->cost)]);
             }
-            $commission = (int) ($data['commission'] ?? 0);
-            $data['amount'] = $data['invoice'] + $commission + (int) $deal->contract?->cash_part;
             $request->merge(['loss' => 1]);
         }
         $scheme = DealScheme::tryFrom($data['scheme'] ?? '');
@@ -480,31 +484,35 @@ class DealController
         // Цена продажи (18.11.2026, владелец: «пусть цену продажи и сумму вознаграждения тоже могут менять», и модератор): не выше
         // закупочной — переспрос формы (`loss`). Гаражная Совкомбанка без цены — как «Продаю» менеджера (`MarkGarageSold`: машина
         // «Продана», вознаграждение — вписанное или по доле), иначе — цена сделки.
-        $amount = $data['amount'] ?? null;
+        $sum = $data['sum'] ?? null;
         // Закупочная в сделке ПРАЙМ / Р.О.С. — полем той же шторки (25.11.2026, владелец: «без отдельного окна»; с 24.11.2026 —
         // своей шторкой): договор и счёт за ТС встают заново, закупочная предложения не трогается.
         $cost = isset($data['cost']) && $deal->isPrime() && ! $deal->isGarage() && ! $deal->isAuction() && $deal->cost !== null ? (int) $data['cost'] : null;
         $floor = $cost ?? $deal->cost;
-        if ($amount !== null && ($amount !== $deal->amount || $cost !== null) && $floor !== null && $amount <= $floor && ! $request->boolean('loss')) {
-            throw ValidationException::withMessages(['amount' => 'Цена продажи не выше закупочной '.Money::rub($floor)]);
+        if ($sum !== null && ($sum !== $deal->salePrice() || $cost !== null) && $floor !== null && $sum <= $floor && ! $request->boolean('loss')) {
+            throw ValidationException::withMessages(['sum' => 'Сумма сделки не выше закупочной '.Money::rub($floor)]);
         }
-        // Покупатель потом (`buyerLater`) — цена сделки, как у обычной: машина «Продана» не встаёт, вознаграждение — руками.
-        if ($amount !== null && $deal->namesBuyer() && ! $deal->buyerLater() && $deal->amount === null && ($car = $deal->garageCar) && ! $car->isSold()) {
+        // Покупатель потом (`buyerLater`) — цена сделки, как у обычной: машина «Продана» не встаёт, вознаграждение — руками. Покупатель
+        // с гаражом (`forGarageBuyer`) — тоже: «Продана» у него только отметка без цены (`MarkGarageSold`), цена — его счёт.
+        if ($sum !== null && $deal->namesBuyer() && ! $deal->buyerLater() && ! $deal->forGarageBuyer() && $deal->amount === null && ($car = $deal->garageCar) && ! $car->isSold()) {
             try {
-                app(MarkGarageSold::class)($car, ['sold_price' => $amount, 'sold_at' => now(), 'price_ok' => true]
-                    + ($request->has('commission') && $commission !== null ? ['commission' => $commission] : []), $request->user());
+                app(MarkGarageSold::class)($car, ['sold_price' => $sum, 'sold_at' => now(), 'price_ok' => true]
+                    + ($request->has('commission') && $commission !== null ? ['commission' => $commission] : [])
+                    + ($onTop !== null ? ['reward_on_top' => $onTop] : []), $request->user());
             } catch (ValidationException $e) {
-                throw ValidationException::withMessages(['amount' => $e->validator->errors()->first('sold_price') ?: $e->getMessage()]);
+                // Вознаграждение больше суммы — под своим полем.
+                $e->validator->errors()->has('commission') && throw $e;
+                throw ValidationException::withMessages(['sum' => $e->validator->errors()->first('sold_price') ?: $e->getMessage()]);
             }
             if ($request->filled('cash_part')) {
                 $fresh = $deal->fresh(['offer', 'contract']);
                 $update($fresh, $request->user(), $fresh->commission, cash: $data['cash_part'] ?? null, setCash: true);
             }
 
-            return back()->with('toast', 'Цена продажи '.Money::rub($amount));
+            return back()->with('toast', 'Сумма сделки '.Money::rub($sum));
         }
         // Сколько на счёт за ТС ПРАЙМ / Р.О.С. (25.11.2026, шкала «в счёт | ссылкой» шторки) — вместе с ценой, счета ставит `UpdateDealMoney`.
-        $update($deal, $request->user(), $commission, $scheme, isset($data['share']) ? (int) $data['share'] : null, amount: $amount,
+        $update($deal, $request->user(), $commission, $scheme, isset($data['share']) ? (int) $data['share'] : null, sum: $sum, onTop: $onTop,
             cash: $data['cash_part'] ?? null, setCash: $cashSent,
             carPrice: $data['car_price'] ?? null, setCarPrice: $request->filled('car_price') && $deal->canSplitSelection(),
             cost: $cost, setCost: $cost !== null && $cost !== $deal->cost);

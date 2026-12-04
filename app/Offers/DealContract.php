@@ -292,6 +292,28 @@ class DealContract extends Model
         ]));
     }
 
+    /**
+     * Что вписать в договор — словами дела (04.12.2026, `Position::todo` «Заполнить договор: ПТС, прописка продавца»): у продавца — чего
+     * именно нет (паспорт или одна прописка), остальное — как в `missing`.
+     *
+     * @return list<string>
+     */
+    public function gapWords(): array
+    {
+        $seller = $this->seller;
+        $person = fn (string $who) => match (true) {
+            $who === 'продавца' && $seller && filled($seller->passport) && $seller->passport_issued_at && filled($seller->passport_issued) && $seller->birth_at && blank($seller->reg_address) => 'прописка '.$who,
+            $who === 'продавца' && (! $seller || blank($seller->passport)) => 'паспорт '.$who,
+            default => 'данные '.$who,
+        };
+
+        return array_map(fn (string $m) => match ($m) {
+            'данные продавца' => $this->form() === 'ros' ? 'реквизиты Р.О.С.' : $person('продавца'),
+            '(Э)ПТС' => 'ПТС',
+            default => $m,
+        }, $this->missing());
+    }
+
     public function isReady(): bool
     {
         return $this->missing() === [];

@@ -55,7 +55,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  * вознаграждения менеджерам никогда не выплачиваем»): наши счёт и ДКП — цена минус вознаграждение, из них закупочная — за ТС,
  * остальное — услуги подбора (`ours`). Выплат менеджеру, режима «выплачиваем» и зачёта «удержано» в системе нет.
  */
-#[Fillable(['manager_sees', 'offer_id', 'bid_id', 'buyer_id', 'amount', 'cost', 'supplier_cost', 'owner_price', 'share', 'commission', 'scheme', 'garage_payer', 'buyer_later', 'parallel', 'notes', 'closed_at', 'cancelled_at', 'close_reason', 'close_note', 'agreed_at', 'buyer_asked_at', 'signing_slots', 'signing_address', 'signing_at', 'signing_asked_at', 'signing_wish', 'signing_declined', 'signing_settlement_id', 'manager_done_at', 'prepaid_at', 'supplier_paid_at', 'contract_signed_at', 'contract_signed_by', 'paid_in_at', 'dates_by_hand',
+#[Fillable(['manager_sees', 'offer_id', 'bid_id', 'buyer_id', 'amount', 'cost', 'supplier_cost', 'owner_price', 'share', 'commission', 'reward_on_top', 'scheme', 'garage_payer', 'buyer_later', 'parallel', 'notes', 'closed_at', 'cancelled_at', 'close_reason', 'close_note', 'agreed_at', 'buyer_asked_at', 'signing_slots', 'signing_address', 'signing_at', 'signing_asked_at', 'signing_wish', 'signing_declined', 'signing_settlement_id', 'manager_done_at', 'prepaid_at', 'supplier_paid_at', 'contract_signed_at', 'contract_signed_by', 'paid_in_at', 'dates_by_hand',
     'receiver_user_id', 'receiver_name', 'receiver_phone', 'receiver_at', 'auction_at', 'via', 'buyer_party_id', 'payer_party_id', 'fee_seller', 'shadow_stage_id', 'shadow_at', 'reissue_at'])]
 class Deal extends Model implements HasMedia
 {
@@ -78,7 +78,7 @@ class Deal extends Model implements HasMedia
 
     protected function casts(): array
     {
-        return ['scheme_at' => 'datetime', 'parallel' => 'bool', 'amount' => 'int', 'cost' => 'int', 'supplier_cost' => 'int', 'owner_price' => 'int', 'share' => 'int', 'commission' => 'int', 'scheme' => DealScheme::class, 'garage_payer' => GaragePayer::class, 'buyer_later' => 'bool', 'closed_at' => 'datetime', 'cancelled_at' => 'datetime', 'agreed_at' => 'datetime', 'buyer_asked_at' => 'datetime', 'signing_slots' => 'array', 'signing_at' => 'datetime', 'signing_asked_at' => 'datetime', 'signing_wish' => 'array', 'signing_declined' => 'array', 'prepaid_at' => 'datetime', 'supplier_paid_at' => 'datetime', 'contract_signed_at' => 'datetime', 'paid_in_at' => 'datetime', 'dates_by_hand' => 'array', 'receiver_at' => 'datetime', 'auction_at' => 'datetime', 'shadow_at' => 'datetime', 'reissue_at' => 'datetime', 'manager_sees' => 'array', 'manager_done_at' => 'datetime'];
+        return ['scheme_at' => 'datetime', 'parallel' => 'bool', 'amount' => 'int', 'cost' => 'int', 'supplier_cost' => 'int', 'owner_price' => 'int', 'share' => 'int', 'commission' => 'int', 'reward_on_top' => 'bool', 'scheme' => DealScheme::class, 'garage_payer' => GaragePayer::class, 'buyer_later' => 'bool', 'closed_at' => 'datetime', 'cancelled_at' => 'datetime', 'agreed_at' => 'datetime', 'buyer_asked_at' => 'datetime', 'signing_slots' => 'array', 'signing_at' => 'datetime', 'signing_asked_at' => 'datetime', 'signing_wish' => 'array', 'signing_declined' => 'array', 'prepaid_at' => 'datetime', 'supplier_paid_at' => 'datetime', 'contract_signed_at' => 'datetime', 'paid_in_at' => 'datetime', 'dates_by_hand' => 'array', 'receiver_at' => 'datetime', 'auction_at' => 'datetime', 'shadow_at' => 'datetime', 'reissue_at' => 'datetime', 'manager_sees' => 'array', 'manager_done_at' => 'datetime'];
     }
 
     public function offer(): BelongsTo
@@ -102,7 +102,8 @@ class Deal extends Model implements HasMedia
             // Вознаграждение по доле менеджера идёт за деньгами (13.11.2026): поменялись цена или закупочная (переоценка,
             // контрпредложение, «Цена за менеджера»), а вознаграждение равно доле от прежних чисел — доля от новых. Вписанное
             // руками (не равное доле) не трогается.
-            if ($deal->exists && $deal->isDirty(['amount', 'cost']) && ! $deal->isDirty('commission') && $deal->commission !== null) {
+            // Вознаграждение сверху суммы (`rewardOnTop`) доли не знает — его вписывают.
+            if ($deal->exists && $deal->isDirty(['amount', 'cost']) && ! $deal->isDirty('commission') && $deal->commission !== null && ! $deal->rewardOnTop()) {
                 $was = $deal->defaultCommission($deal->getOriginal('amount'), $deal->getOriginal('cost'));
                 if ($was !== null && $was === $deal->commission && ($now = $deal->defaultCommission()) !== null) {
                     $deal->commission = $now;
@@ -1438,7 +1439,8 @@ class Deal extends Model implements HasMedia
         $sale = $this->invoices->first(fn (Invoice $i) => $i->direction === 'issued' && $i->kind === ChargeKind::Sale && $i->state !== InvoiceState::Void);
         $paid = $sale?->state === InvoiceState::Paid;
 
-        return $todo($paid ? 'contract:paid' : 'contract:unpaid', $paid ? 'Счёт оплачен' : 'Счёт не оплачен', $paid ? 2 : 3,
+        // Дело — глаголом (04.12.2026, владелец: «Счёт не оплачен» не говорит, что делать): оплачен — красной группой, как было.
+        return $todo($paid ? 'contract:paid' : 'contract:unpaid', $paid ? 'Отправить договор: счёт оплачен' : 'Отправить договор', $paid ? 2 : 3,
             ['label' => 'Отправить договор', 'post' => '/work/deals/'.$this->id.'/contract/show', 'confirm' => 'Отправить договор менеджеру?'],
             $contract->ready_at ?? $contract->updated_at);
     }
@@ -1564,6 +1566,30 @@ class Deal extends Model implements HasMedia
         return $this->hasOne(GarageCar::class);
     }
 
+    /**
+     * Вознаграждение сверху суммы сделки, а не внутри неё (04.12.2026, владелец по 235: «815 это ТС + подбор, 85 это
+     * вознаграждение»; «иногда сверху суммы сделки, иногда из разницы между суммой сделки и закупом»). Тумблер «в сумме» окна
+     * денег и шторок гаража (`deals.reward_on_top`); не трогали — по виду: гараж с нашим счётом (Совкомбанк, покупатель потом)
+     * — сверху (владелец: «в гараже вознаграждение сверху приписывают»), остальные — в сумме. `amount` — всегда всего, что
+     * платит покупатель: счета, договор и подбор от тумблера не зависят.
+     */
+    public function rewardOnTop(): bool
+    {
+        return $this->reward_on_top ?? ($this->namesBuyer() && ! $this->forGarageBuyer());
+    }
+
+    /** «Сумма сделки» — цена, которую назвали, без вознаграждения сверху (`rewardOnTop`). Цены нет — null. */
+    public function salePrice(): ?int
+    {
+        return $this->amount === null ? null : (int) $this->amount - ($this->rewardOnTop() ? (int) $this->commission : 0);
+    }
+
+    /** Всего платит покупатель: сумма сделки и вознаграждение, если оно сверху. Одна дверь этой арифметики. */
+    public static function totalFor(int $sum, ?int $reward, bool $onTop): int
+    {
+        return $sum + ($onTop ? (int) $reward : 0);
+    }
+
     /** Наша доля навара по гаражу Совкомбанка, если у менеджера своей нет (`users.garage_share`, 12.11.2026). */
     public const GARAGE_SHARE = 60;
 
@@ -1573,13 +1599,14 @@ class Deal extends Model implements HasMedia
      * машине, наша часть — доля навара (до тысячи вверх); счёт ему — закупочная плюс наша часть, остальное от продажи — его
      * (вознаграждение вместе с возвратом его расходов: счёт ПРАЙМ — продажа минус вознаграждение, `SyncDealInvoices`).
      * Одна дверь: «Продаю» (`MarkGarageSold`), подсказка в «Назначить вознаграждение», расчёт в шторке «Продаю»
-     * (`commission_controller#suggested` — то же правило). Не Совкомбанк или без цены — null.
+     * (`commission_controller#suggested` — то же правило). Не Совкомбанк, без цены или вознаграждение сверху (`$onTop`, по
+     * умолчанию — тумблер сделки) — null.
      */
-    public function suggestedCommission(?int $sale = null): ?int
+    public function suggestedCommission(?int $sale = null, ?bool $onTop = null): ?int
     {
-        $sale ??= $this->amount;
+        $sale ??= $this->salePrice();
         // Покупатель потом (`buyerLater`) — вознаграждение только руками (03.12.2026, владелец).
-        if (! $this->namesBuyer() || $this->buyerLater() || $sale === null || $this->cost === null) {
+        if (! $this->namesBuyer() || $this->buyerLater() || ($onTop ?? $this->rewardOnTop()) || $sale === null || $this->cost === null) {
             return null;
         }
         if ($this->ownSale()) {
@@ -1616,40 +1643,43 @@ class Deal extends Model implements HasMedia
 
     /**
      * Расчёт продажи гаражной Совкомбанка — одна дверь цифр (12.11.2026): шторки «Продаю» и «Продана», деньги гаража
-     * менеджера, «Деньги» CRM. Вознаграждение — записанное (при той же цене), иначе по доле (`suggestedCommission`); к оплате
-     * XCAR — цена минус удержанное вознаграждение; пришло — зачёт по VIN; остаток — к оплате минус пришло. Цены нет — null.
+     * менеджера, «Деньги» CRM. `$sale` — сумма сделки (`salePrice`). Вознаграждение — записанное (при той же сумме), иначе в
+     * сумме — по доле (`suggestedCommission`), сверху — 0; к оплате XCAR — в сумме цена минус удержанное вознаграждение, сверху
+     * — вся сумма; пришло — зачёт по VIN; остаток — к оплате минус пришло. Цены нет — null.
      *
-     * @return array{reward: int, payable: int, paid: float, rest: float}|null
+     * @return array{reward: int, payable: int, paid: float, rest: float, on_top: bool}|null
      */
-    public function sellSplit(?int $sale = null): ?array
+    public function sellSplit(?int $sale = null, ?bool $onTop = null): ?array
     {
-        $sale ??= $this->amount;
+        $sale ??= $this->salePrice();
+        $onTop ??= $this->rewardOnTop();
         if (! $this->namesBuyer() || $this->buyerLater() || $sale === null) {
             return null;
         }
-        $recorded = $this->commission !== null && $sale === (int) $this->amount;
-        $reward = $recorded ? (int) $this->commission : $this->suggestedCommission($sale);
+        $recorded = $this->commission !== null && $sale === $this->salePrice() && $onTop === $this->rewardOnTop();
+        $reward = $recorded ? (int) $this->commission : ($onTop ? 0 : $this->suggestedCommission($sale, false));
         if ($reward === null) {
             return null;
         }
-        // Наш счёт — цена минус вознаграждение (18.11.2026: вознаграждение менеджер получает не от нас).
-        $payable = $sale - $reward;
+        // Наш счёт — цена минус вознаграждение (18.11.2026: вознаграждение менеджер получает не от нас); сверху — вся сумма.
+        $payable = $onTop ? $sale : $sale - $reward;
         $paid = $this->credited();
 
-        return ['reward' => $reward, 'payable' => $payable, 'paid' => $paid, 'rest' => round($payable - $paid, 2)];
+        return ['reward' => $reward, 'payable' => $payable, 'paid' => $paid, 'rest' => round($payable - $paid, 2), 'on_top' => $onTop];
     }
 
     /**
      * Вознаграждение по умолчанию — доля менеджера от разницы (13.11.2026, владелец: «у Сахиба по умолчанию 50:50 от разницы
      * закупочной и продажной», 1 480 000 − 1 275 000 → 102 500; `users.deal_share`): целыми рублями, без округления до тысячи.
-     * Доли нет, цены или закупочной нет, гаражная и супер-покупателя (у них свои деньги) — null.
+     * Доли нет, цены или закупочной нет, гаражная и супер-покупателя (у них свои деньги), вознаграждение сверху суммы (`$onTop`,
+     * по умолчанию — тумблер сделки) — null.
      */
-    public function defaultCommission(?int $amount = null, ?int $cost = null): ?int
+    public function defaultCommission(?int $amount = null, ?int $cost = null, ?bool $onTop = null): ?int
     {
         $share = $this->buyer?->deal_share;
         $amount ??= $this->amount;
         $cost ??= $this->cost;
-        if ($share === null || $amount === null || $cost === null || $this->isGarage() || $this->isDirect()) {
+        if ($share === null || $amount === null || $cost === null || $this->isGarage() || $this->isDirect() || ($onTop ?? $this->rewardOnTop())) {
             return null;
         }
 
@@ -1692,7 +1722,7 @@ class Deal extends Model implements HasMedia
     /** Наценка над закупочной поставщика для CRM (`Margin`): у идущей сделки с ценой подтверждения. */
     public function marginMark(): ?array
     {
-        return $this->isActive() && ! $this->isGarage() ? Margin::of($this->amount, $this->supplierCost()) : null;
+        return $this->isActive() && ! $this->isGarage() ? Margin::of($this->salePrice(), $this->supplierCost()) : null;
     }
 
     /** Наша закупка у поставщика — только админу (маржа, оплата поставщику); новой не было — закреплённая `cost`. */
@@ -1731,10 +1761,13 @@ class Deal extends Model implements HasMedia
         return $this->garage_payer === GaragePayer::Us;
     }
 
-    /** От чего считать счёт и письма: цена подтверждения, у гаражной — закупочная. */
+    /**
+     * От чего считать счёт и письма: цена подтверждения — сумма сделки без вознаграждения сверху (`salePrice`, 04.12.2026: его
+     * покупатель платит менеджеру, не нам), у гаражной без цены — закупочная.
+     */
     public function base(): ?int
     {
-        return $this->amount ?? $this->cost;
+        return $this->salePrice() ?? $this->cost;
     }
 
     /**

@@ -477,8 +477,10 @@ class Position extends Model
             return $contract->sendable()
                 ? $this->deal->paperTodo() ?? $todo('contract:send', 'Отправить договор менеджеру', 2, $since,
                     ['label' => 'Отправить договор', 'post' => '/work/deals/'.$this->deal->id.'/contract/show', 'confirm' => 'Отправить договор менеджеру?'])
-                : $todo('contract:missing', 'Договор не готов: '.implode(', ', $contract->missing()), 2, $since,
-                    ['label' => 'Открыть', 'href' => '/offers/'.$offer->number.'#money']);
+                // Глаголом и что вписать (04.12.2026, владелец: Лиза и Алина «тупо не понимают, что делать»): «Заполнить договор: ПТС,
+                // прописка продавца», группа — «Заполнить договор»; кнопка открывает шторку с полями и документами (`?contract=1`).
+                : $todo('contract:missing', 'Заполнить договор: '.implode(', ', $contract->gapWords()), 2, $since,
+                    ['label' => 'Заполнить', 'href' => '/offers/'.$offer->number.'?contract=1']) + ['group' => 'Заполнить договор'];
         }
 
         return match (true) {

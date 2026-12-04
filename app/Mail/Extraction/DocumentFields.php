@@ -329,14 +329,84 @@ final class DocumentFields
         return array_values(array_filter(array_map(fn ($v) => mb_trim($v, " \t:—–-"), $m[1]), fn ($v) => $v !== ''));
     }
 
-    /** (Э)ПТС: 15 цифр электронного или «77 ТТ 123456» бумажного — после подписи «Паспорт ТС», «ПТС», «ЭПТС». */
+    /**
+     * (Э)ПТС: 15 цифр электронного или «77 ТТ 123456» бумажного — после подписи «Паспорт ТС», «ПТС», «ЭПТС». OCR СТС (04.12.2026,
+     * 11 договоров стояли без ПТС, хотя он в СТС): «Паспорт TC» латиницей, «Hacnopr TC.», 15 цифр с пробелом («1643 02051596860»),
+     * «0» вместо «О» в серии («77У0 711392»).
+     */
     public static function pts(string $text): ?string
     {
-        if (! preg_match('/(?:Паспорт\s+(?:ТС|транспортного\s+средства)|Электронный\s+паспорт(?:\s+ТС)?|\bЭ?ПТС\b)[^\d\n]{0,40}?(\d{15}\b|\d{2}\s?[А-ЯЁA-Z]{2}\s?№?\s?\d{6}\b)/u', $text, $m)) {
+        $label = '[ПH][аa][сc][пn][оo][рp][тtr]\s+(?:[ТT][СC]|транспортного\s+средства)|Электронный\s+паспорт(?:\s+ТС)?|\bЭ?ПТС\b';
+        if (! preg_match('/(?:'.$label.')[^\d\n]{0,40}?(\d(?:[ \t]?\d){14}(?!\d)|\d{2}[ \t]?(?=\d?[А-ЯЁA-Z])[А-ЯЁA-Z0-9]{2}[ \t]?№?[ \t]?\d{6}(?!\d))/u', $text, $m)) {
             return null;
         }
+        if (preg_match('/^\d{15}$/', $digits = (string) preg_replace('/\s+/', '', $m[1]))) {
+            return $digits;
+        }
+        preg_match('/^(\d{2})\s?(\S{2})\s?№?\s?(\d{6})$/u', mb_strtoupper($m[1]), $p);
 
-        return preg_match('/^\d{15}$/', $m[1]) ? $m[1] : (string) preg_replace('/^(\d{2})\s?([А-ЯЁA-Z]{2})\s?№?\s?(\d{6})$/u', '$1 $2 $3', mb_strtoupper($m[1]));
+        return $p[1].' '.strtr($p[2], ['0' => 'О', 'A' => 'А', 'B' => 'В', 'C' => 'С', 'E' => 'Е', 'H' => 'Н', 'K' => 'К', 'M' => 'М', 'O' => 'О', 'P' => 'Р', 'T' => 'Т', 'X' => 'Х', 'Y' => 'У']).' '.$p[3];
+    }
+
+    /**
+     * Собственник с оборота СТС (04.12.2026, владелец: «прописка продавца из СТС»): ФИО кириллицей и адрес из строк «Субъект РФ»,
+     * «Населённый пункт», «Улица», дом, «Корпус», «Квартира». OCR оборота кривой («Улуца», «ΔоM 24», цифры вместо города) —
+     * берётся только то, где есть слова кириллицей или номер; это подсказка в пустое поле, проверяет сотрудник с документом рядом.
+     *
+     * @return array{name: ?string, address: ?string}|null
+     */
+    public static function stsOwner(string $text): ?array
+    {
+        $lines = array_values(array_filter(array_map('trim', preg_split('/\R/u', $text)), fn ($l) => $l !== ''));
+        $at = null;
+        foreach ($lines as $i => $l) {
+            if (preg_match('/[сc][оo][бb]?[сc][тt][вb][еe][нn]+[иi][кk]\s*\(/ui', $l)) {
+                $at = $i;
+                break;
+            }
+        }
+        if ($at === null) {
+            return null;
+        }
+        // Слово с кириллицей («г», «ул», «Стачек») — латинские двойники букв в нём кириллицей («Lихaчeva» → «Lихачеvа»); номер — как есть.
+        $fix = fn (string $w) => preg_match('/[А-Яа-яЁё]/u', $w) ? strtr($w, ['a' => 'а', 'e' => 'е', 'o' => 'о', 'p' => 'р', 'c' => 'с', 'x' => 'х', 'y' => 'у', 'A' => 'А', 'E' => 'Е', 'O' => 'О', 'P' => 'Р', 'C' => 'С', 'X' => 'Х', 'K' => 'К', 'M' => 'М', 'H' => 'Н', 'T' => 'Т', 'B' => 'В']) : $w;
+        $words = fn (string $s) => trim(implode(' ', array_map($fix, array_filter(preg_split('/\s+/u', $s), fn ($w) => preg_match('/[А-Яа-яЁё]/u', $w) || preg_match('/^\d+[А-Яа-яЁё\/-]*$/u', $w)))), " ,.\t");
+        $name = [];
+        $parts = ['region' => null, 'city' => null, 'street' => null, 'house' => null, 'block' => null, 'flat' => null];
+        $region = false;
+        foreach (array_slice($lines, $at + 1, 24) as $l) {
+            if (preg_match('/собые\s+отметк|код\s+подразд/ui', $l)) {
+                break;
+            }
+            if ($region) {
+                $parts['region'] = $words($l) ?: null;
+                $region = false;
+            } elseif (preg_match('/(?:Субъект|Российской\s+Федерации)(.*)$/ui', $l, $m)) {
+                $rest = $words((string) preg_replace('/^.*Федерации/ui', '', $l));
+                $rest !== '' && ! preg_match('/^\d+$/', $rest) ? $parts['region'] = $rest : $region = true;
+            } elseif (preg_match('/пункт\w*(.*)$/ui', $l, $m)) {
+                // Город — только словами: цифры в этой строке — мусор OCR с соседней графы («599562 88 66»).
+                $parts['city'] = trim((string) preg_replace('/(?<!\S)\d[\d\/-]*(?!\S)/u', '', $words($m[1])), ' ,') ?: null;
+            } elseif (preg_match('/^У[лn][иiу]?[цц][аa]\s*(.*)$/ui', $l, $m)) {
+                $parts['street'] = $words($m[1]) ?: null;
+            } elseif (preg_match('/^Корпус\S*\s*(.*)$/ui', $l, $m)) {
+                $parts['block'] = $words($m[1]) ?: null;
+            } elseif (preg_match('/^Квартир\S*\s*(.*)$/ui', $l, $m)) {
+                $parts['flat'] = trim($m[1]) !== '' ? trim($m[1]) : null;
+            } elseif ($parts['street'] && ! $parts['house'] && preg_match('/^(?:\S{0,2}[оo][мmM]\.?\s*)?(\d+[А-Яа-яЁё\/-]*)$/u', $l, $m)) {
+                $parts['house'] = $m[1];
+            } elseif (! $parts['region'] && ! $region && count($name) < 3 && preg_match('/^[А-ЯЁ][А-ЯЁ-]+\.?$/u', $l)) {
+                $name[] = mb_convert_case(rtrim($l, '.'), MB_CASE_TITLE);
+            }
+        }
+        $address = implode(', ', array_filter([
+            $parts['region'], $parts['city'], $parts['street'],
+            $parts['house'] ? 'д. '.$parts['house'] : null, $parts['block'] ? 'корп. '.$parts['block'] : null, $parts['flat'] ? 'кв. '.$parts['flat'] : null,
+        ]));
+        // Без улицы и дома это не адрес прописки.
+        $address = $parts['street'] && $parts['house'] ? $address : null;
+
+        return ($name || $address) ? ['name' => $name ? implode(' ', $name) : null, 'address' => $address] : null;
     }
 
     /** СТС: «99 58 458318» после «Свидетельство о регистрации (ТС)» или «СТС». */

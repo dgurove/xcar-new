@@ -1,20 +1,24 @@
 import { Controller } from '@hotwired/stimulus';
 import { nums, rubles } from '../lib/money';
+import { garageReward } from '../lib/garage-share';
 
 // Окно денег сделки, вариант Г (04.12.2026, `x-deal.money-sheet`): полоса «что кому» и подписи её концов по ходу ввода.
-// car — ПРАЙМ / Р.О.С.: всего — цена сделки, счёт — поле `car_price` (`invoice_split_controller`), ссылка — остаток;
-// payee — страховой напрямую или владельцу: ему сумма, нам подбор ссылкой; garage — счёт вписан, вознаграждение сверху, всего = их сумма.
-// Вознаграждение не назначено — что не поделено, светлой долей.
+// Сумма сделки — строкой (`sum` значением) или полем `sum`; вознаграждение — в сумме или сверху (тумблер `reward_in_sum`,
+// `x-deal.reward-side`): всего = сумма + вознаграждение сверху. car — ПРАЙМ / Р.О.С.: счёт — поле `car_price`
+// (`invoice_split_controller`), ссылка — остаток; payee — страховой напрямую или владельцу: ему сумма, нам подбор ссылкой;
+// garage — счёт и договор одним счётом: сумма минус вознаграждение в сумме и наличные.
+// Вознаграждение в сумме не назначено — что не поделено, светлой долей; сверху пустое — 0, «не указано».
 export default class extends Controller {
-    static targets = ['invoice', 'reward', 'split', 'left', 'right', 'segCost', 'segCar', 'segLink', 'segMgr', 'segCash', 'segRest'];
-    static values = { mode: String, cost: Number, amount: Number, owner: Number, fee: Boolean, seller: String, ros: Boolean, spent: Number };
+    static targets = ['reward', 'side', 'hint', 'shareChip', 'split', 'left', 'right', 'segCost', 'segCar', 'segLink', 'segMgr', 'segCash', 'segRest'];
+    static values = { mode: String, cost: Number, sum: Number, top: Boolean, cash: Number, owner: Number, fee: Boolean, seller: String, ros: Boolean, spent: Number,
+        share: Number, garageSpent: Number };
 
     connect() {
         this.paint();
     }
 
     field(name) {
-        return this.element.querySelector(`[name="${name}"]`);
+        return this.element.querySelector(`[name="${name}"]:not([type=hidden])`) ?? this.element.querySelector(`[name="${name}"]`);
     }
 
     num(name) {
@@ -32,47 +36,78 @@ export default class extends Controller {
         requestAnimationFrame(() => this.draw());
     }
 
+    get onTop() {
+        return this.hasSideTarget ? !this.sideTarget.checked : this.topValue;
+    }
+
     draw() {
         const cost = this.costValue;
-        const reward = this.feeValue ? this.num('commission') : 0;
-        const cash = this.num('cash_part') ?? 0;
+        const onTop = this.onTop;
+        const typed = this.feeValue ? this.num('commission') : 0;
+        const reward = onTop ? (typed ?? 0) : typed;
+        const field = this.field('cash_part');
+        const cash = field ? (rubles(field.value) ?? 0) : this.cashValue;
+        const sum = this.field('sum') ? (this.num('sum') ?? 0) : this.sumValue;
+        const total = sum + (onTop ? reward : 0);
+        const reward0 = reward ?? 0;
+        this.placeholder(onTop);
+        this.chip(onTop, sum);
         let parts;
         let left;
         let right;
-        if (this.modeValue === 'garage') {
-            const invoice = this.num('invoice') ?? 0;
-            parts = { cost: Math.min(cost, invoice), car: Math.max(0, invoice - cost), mgr: reward ?? 0 };
-            left = invoice ? ['Счёт ' + this.sellerValue, invoice] : null;
-            right = invoice ? ['Всего', invoice + (reward ?? 0)] : null;
-        } else {
-            const total = this.num('amount') ?? this.amountValue;
+        const mgr = onTop ? ['Всего', total] : ['Менеджеру', reward0 + this.spentValue];
+        if (reward === null && this.feeValue) {
+            // В сумме, не назначено: делить нечего.
             const base = this.modeValue === 'payee' ? this.ownerValue : cost;
-            const rest = Math.max(0, total - base - cash - (reward ?? 0));
-            if (reward === null && this.feeValue) {
-                parts = { cost: base, rest: Math.max(0, total - base - cash), cash };
-                left = ['Не поделено', Math.max(0, total - base - cash)];
-                right = ['Менеджеру', null];
-            } else if (this.modeValue === 'payee') {
-                parts = { cost: base, link: rest, mgr: reward ?? 0 };
-                left = ['Подбор по ссылке', rest];
-                right = ['Менеджеру', reward ?? 0];
-            } else {
-                // Счёт — поле деления (`car_price`); его нет — умолчание: Р.О.С. — закупочная, ПРАЙМ — всё, кроме вознаграждения и наличных.
-                const car = Number(this.field('car_price')?.value) || (this.rosValue ? base : total - (reward ?? 0) - cash - this.spentValue);
-                parts = { cost: base, car: Math.max(0, car - base), link: Math.max(0, total - (reward ?? 0) - cash - this.spentValue - car), mgr: (reward ?? 0) + this.spentValue, cash };
-                left = ['Счёт ' + this.sellerValue, car];
-                right = ['Менеджеру', (reward ?? 0) + this.spentValue];
-            }
+            parts = { cost: Math.min(base, sum), rest: Math.max(0, sum - base - cash), cash };
+            left = ['Не поделено', Math.max(0, sum - base - cash)];
+            right = ['Менеджеру', null];
+        } else if (this.modeValue === 'garage') {
+            const invoice = Math.max(0, total - reward0 - cash);
+            parts = { cost: Math.min(cost, invoice), car: Math.max(0, invoice - cost), mgr: reward0, cash };
+            left = sum ? ['Счёт ' + this.sellerValue, invoice] : null;
+            right = sum ? mgr : null;
+        } else if (this.modeValue === 'payee') {
+            const base = this.ownerValue;
+            const rest = Math.max(0, total - base - cash - reward0);
+            parts = { cost: base, link: rest, mgr: reward0, cash };
+            left = ['Подбор по ссылке', rest];
+            right = mgr;
+        } else {
+            // Счёт — поле деления (`car_price`); его нет — умолчание: Р.О.С. — закупочная, ПРАЙМ — всё, кроме вознаграждения и наличных.
+            const free = total - reward0 - cash - this.spentValue;
+            const car = Number(this.field('car_price')?.value) || (this.rosValue ? cost : free);
+            parts = { cost, car: Math.max(0, car - cost), link: Math.max(0, free - car), mgr: reward0 + this.spentValue, cash };
+            left = ['Счёт ' + this.sellerValue, car];
+            right = mgr;
         }
         if (this.hasSplitTarget) this.splitTarget.hidden = this.modeValue === 'car' && this.feeValue && reward === null;
         const seg = { cost: this.segCostTarget, car: this.segCarTarget, link: this.segLinkTarget, mgr: this.segMgrTarget, cash: this.segCashTarget, rest: this.segRestTarget };
         for (const [key, el] of Object.entries(seg)) {
-            const sum = parts[key] ?? 0;
-            el.hidden = !(sum > 0) && key !== 'cost';
-            if (key !== 'cost') el.style.flexGrow = String(sum);
+            const part = parts[key] ?? 0;
+            el.hidden = !(part > 0) && key !== 'cost';
+            if (key !== 'cost') el.style.flexGrow = String(part);
         }
         this.leftTarget.innerHTML = this.end(left);
         this.rightTarget.innerHTML = this.end(right);
+    }
+
+    // В сумме пустое — «не назначено» (ждёт), сверху — «не указано» (0, на счёт не влияет).
+    placeholder(onTop) {
+        if (!this.hasRewardTarget) return;
+        const input = this.rewardTarget.matches('input') ? this.rewardTarget : this.rewardTarget.querySelector('input:not([type=hidden])');
+        if (input) input.placeholder = onTop ? 'не указано' : 'не назначено';
+    }
+
+    // Чип доли — только в сумме; у гаража Совкомбанка — от вписанной суммы, тем же правилом, что сервер (`garageReward`).
+    chip(onTop, sum) {
+        if (!this.hasHintTarget) return;
+        this.hintTarget.hidden = onTop;
+        if (!this.hasShareChipTarget) return;
+        const fee = garageReward(sum - this.costValue, this.garageSpentValue, this.shareValue);
+        this.shareChipTarget.hidden = !(sum > this.costValue);
+        this.shareChipTarget.dataset.dealMoneySumParam = String(fee);
+        this.shareChipTarget.textContent = `По доле ${100 - this.shareValue} %: ${nums(fee)}`;
     }
 
     end(part) {

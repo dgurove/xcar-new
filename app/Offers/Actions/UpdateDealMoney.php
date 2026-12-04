@@ -27,7 +27,9 @@ final class UpdateDealMoney
     public function __construct(private SyncDealInvoices $invoices) {}
 
     /**
-     * @param  ?int  $amount  цена продажи (`deals.amount`, 18.11.2026: «цена продажи по итогу часто другая») — null: не трогаем
+     * @param  ?string  $note  строка «Истории» вместо своей; '' — без строки
+     * @param  ?int  $sum  сумма сделки (`Deal::salePrice`, 18.11.2026: «цена продажи по итогу часто другая») — null: прежняя; всего
+     *                     (`deals.amount`) — она и вознаграждение, если оно сверху (`$onTop`, null — тумблер сделки, `Deal::rewardOnTop`)
      * @param  ?int  $cash  часть наличными мимо счёта (`deal_contracts.cash_part`, 18.11.2026 вместо суммы договора руками); трогаем,
      *                      только если `$setCash`
      * @param  ?int  $owner  собственнику по ДКП (`deals.owner_price`); трогаем, только если `$setOwner` — взаимозачёт со страховой
@@ -35,25 +37,30 @@ final class UpdateDealMoney
      * @param  ?int  $carPrice  на счёт за ТС ПРАЙМ / Р.О.С. (`deal_contracts.car_price`, `Deal::carPrice`); трогаем, только если
      *                          `$setCarPrice`; равно умолчанию (Р.О.С. — закупочная, ПРАЙМ — всё в счёте) — хранится пустым
      */
-    public function __invoke(Deal $deal, User $by, ?int $commission, ?DealScheme $scheme = null, ?int $share = null, ?string $note = null, ?int $amount = null,
+    public function __invoke(Deal $deal, User $by, ?int $commission, ?DealScheme $scheme = null, ?int $share = null, ?string $note = null, ?int $sum = null,
         ?int $cash = null, bool $setCash = false, ?int $owner = null, bool $setOwner = false, ?int $cost = null, bool $setCost = false,
-        ?int $carPrice = null, bool $setCarPrice = false): void
+        ?int $carPrice = null, bool $setCarPrice = false, ?bool $onTop = null): void
     {
         if (! $deal->moneyEditable()) {
             throw ValidationException::withMessages(['commission' => 'По счёту сделки уже платили, сначала отмените оплату']);
         }
-        $price = $amount ?? $deal->amount;
-        if ($commission !== null && $price !== null && $commission > $price) {
-            throw ValidationException::withMessages(['commission' => 'Не больше цены продажи '.Money::rub($price)]);
+        // Тумблер «в сумме» (04.12.2026): сумма сделки стоит, вознаграждение сверху двигает всего (`Deal::totalFor`).
+        $onTopWas = $deal->rewardOnTop();
+        $onTop ??= $onTopWas;
+        $sumWas = $deal->salePrice();
+        $sum ??= $sumWas;
+        $price = $sum === null ? null : Deal::totalFor($sum, $commission, $onTop);
+        if ($commission !== null && $sum !== null && ! $onTop && $commission > $sum) {
+            throw ValidationException::withMessages(['commission' => 'Не больше суммы сделки '.Money::rub($sum)]);
         }
-        if ($setCost && ($cost === null || $cost < 1 || ($price !== null && $cost > $price))) {
-            throw ValidationException::withMessages(['cost' => $price !== null ? 'Не больше цены продажи '.Money::rub($price) : 'Впишите закупочную']);
+        if ($setCost && ($cost === null || $cost < 1 || ($sum !== null && $cost > $sum))) {
+            throw ValidationException::withMessages(['cost' => $sum !== null ? 'Не больше суммы сделки '.Money::rub($sum) : 'Впишите закупочную']);
         }
         $was = $deal->amount;
-        $repriced = $amount !== null && $amount !== $was;
+        $repriced = $price !== null && $price !== $was;
         $cash = $cash ?: null;
         if ($setCash && $cash !== null && ($price === null || $cash > $price - (int) $commission)) {
-            throw ValidationException::withMessages(['cash_part' => 'Не больше цены продажи за вычетом вознаграждения']);
+            throw ValidationException::withMessages(['cash_part' => $onTop ? 'Не больше суммы сделки' : 'Не больше суммы сделки за вычетом вознаграждения']);
         }
         $scheme ??= $deal->schemeOf();
         // Покупатель потом (`buyerLater`) — подбор, как у обычной сделки: цена минус закупочная минус вознаграждение.
@@ -80,7 +87,7 @@ final class UpdateDealMoney
             }
         }
         $wasLink = $deal->splitsSelection();
-        DB::transaction(function () use ($deal, $by, $commission, $scheme, $selection, $wasSelection, $share, $garage, $note, $amount, $was, $repriced, $cash, $setCash, $owner, $setOwner, $cost, $setCost, $carPrice, $setCarPrice, $wasLink) {
+        DB::transaction(function () use ($deal, $by, $commission, $scheme, $selection, $wasSelection, $share, $garage, $note, $price, $repriced, $sum, $sumWas, $onTop, $onTopWas, $cash, $setCash, $owner, $setOwner, $cost, $setCost, $carPrice, $setCarPrice, $wasLink) {
             if ($setCost && $cost !== $deal->cost) {
                 $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Закупочная в сделке '.($deal->cost !== null ? Money::rub((int) $deal->cost).' → ' : '').Money::rub((int) $cost)]);
                 $deal->update(['cost' => $cost]);
@@ -90,23 +97,26 @@ final class UpdateDealMoney
                 $deal->contract->update(['cash_part' => $cash]);
                 $deal->offer->log(OfferEventType::Note, $by, ['text' => $cash ? 'Наличными мимо счёта '.Money::rub($cash) : 'Наличных мимо счёта нет']);
             }
-            if ($repriced) {
-                $deal->update(['amount' => $amount]);
-                $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Цена продажи '.($was === null ? '' : Money::rub($was).' → ').Money::rub($amount)]);
+            if ($sum !== null && $sum !== $sumWas) {
+                $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Сумма сделки '.($sumWas === null ? '' : Money::rub($sumWas).' → ').Money::rub($sum)]);
             }
-            $deal->update($garage
+            // Всего, тумблер и вознаграждение — одной записью: доля за ценой (`Deal::saving`) не пересчитывает вписанное.
+            $deal->update(($repriced ? ['amount' => $price] : []) + ['reward_on_top' => $onTop] + ($garage
                 ? ['scheme' => $scheme, 'share' => $deal->isGarageManager() ? $share : null]
                 : ['commission' => $commission, 'scheme' => $scheme,
                     // Сумма собственнику закреплена с принятия (15.10.2026, владелец: «никогда»); с 23.11.2026 — правится только шторкой
                     // «Взаимозачёт со страховой» (`$setOwner`, владелец: «как настраивать взаимозачёт»).
-                    'owner_price' => $selection ? ($setOwner ? ($owner ?? $deal->cost) : ($deal->owner_price ?? $deal->cost)) : null]);
-            $deal->offer->log(OfferEventType::Note, $by, ['text' => $note ?? match (true) {
+                    'owner_price' => $selection ? ($setOwner ? ($owner ?? $deal->cost) : ($deal->owner_price ?? $deal->cost)) : null]));
+            // «Вознаграждение 85 000 ₽ сверху»; «в сумме» — только когда было сверху (в сумме — как всегда у обычной сделки).
+            $side = $onTop ? ' сверху' : ($onTopWas ? ' в сумме' : '');
+            // Пустая `$note` — вознаграждение не трогали (`MarkGarageSold` с прежним): строки в «Историю» нет.
+            $note !== '' && $deal->offer->log(OfferEventType::Note, $by, ['text' => $note ?? match (true) {
                 // Гаражная «платит менеджер» — словами вознаграждения (16.11.2026): от разницы цены продажи и закупочной.
                 $garage => ($deal->share && $deal->offer->asking_price && $deal->cost !== null
                     ? 'Вознаграждение '.Money::rub((int) $deal->offer->asking_price - (int) $deal->cost - (int) $deal->share).', ' : '')
                     .'нам по ссылке '.($deal->share ? Money::rub($deal->share) : 'нет'),
-                $selection => $scheme->payeeLabel().' '.Money::rub((int) $deal->ownerPrice()).', вознаграждение '.($commission === null ? 'не назначено' : ($commission ? Money::rub($commission) : 'нет')),
-                default => $scheme->label().', вознаграждение '.($commission === null ? 'не назначено' : ($commission ? Money::rub($commission) : 'нет')),
+                $selection => $scheme->payeeLabel().' '.Money::rub((int) $deal->ownerPrice()).', вознаграждение '.($commission === null ? 'не назначено' : ($commission ? Money::rub($commission).$side : 'нет')),
+                default => $scheme->label().', вознаграждение '.($commission === null ? 'не назначено' : ($commission ? Money::rub($commission).$side : 'нет')),
             }]);
             if ($setCarPrice && $deal->contract->car_price !== $carPrice) {
                 $deal->contract->update(['car_price' => $carPrice]);

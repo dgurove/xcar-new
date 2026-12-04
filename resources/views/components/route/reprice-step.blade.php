@@ -79,7 +79,7 @@
                  сошлись (24.11.2026): наше контрпредложение новее его цены — на нём, иначе на его. --}}
             @php
                 $onCounter = $ask->counter_price && $ask->counter_at && (! $ask->offered_at || $ask->counter_at->gt($ask->offered_at));
-                $settled = $ask->agreesOnly() ? null : ($onCounter ? $ask->counter_price : ($ask->offered_price ?? (int) $flow->deal->amount));
+                $settled = $ask->agreesOnly() ? null : ($onCounter ? $ask->counter_price : ($ask->offered_price ?? (int) $flow->deal->salePrice()));
             @endphp
             <p class="reprice-decided nums">
                 @if ($ask->agreesOnly())

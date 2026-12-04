@@ -8,7 +8,7 @@
     $left = $holderInvoice ? $holderInvoice->remaining() : 0;
     $claimed = $holderInvoice && $left > 0 ? $holderInvoice->claimed() : 0;
     $mine = $car->extraSpent(\App\Garage\Payer::Manager);
-    $price = $car->deal?->amount;
+    $price = $car->deal?->salePrice();
     // По счёту ПРАЙМ — цена минус его расходы и вознаграждение (27.11.2026, `Deal::holderNet`).
     $net = $car->deal?->holderNet();
     $commission = $car->deal?->commission;
@@ -18,7 +18,7 @@
 <div class="list">
     <{{ $sellable ? 'button type=button data-controller=emit data-action=emit#send data-emit-event-param=sale-price:open' : 'div' }} class="row w-full items-center gap-3 py-4 text-left">
         <span class="flex min-w-0 flex-1 flex-col items-start gap-1">
-            <span class="text-sm text-ink-muted">Цена продажи</span>
+            <span class="text-sm text-ink-muted">Сумма сделки</span>
             @if ($price !== null)
                 <span class="nums text-[32px] leading-none font-bold">{{ Money::exact($price) }}</span>
             @else
@@ -31,7 +31,8 @@
     {{-- Из чего счёт (27.11.2026, владелец: «продаёт за 900, вложил 123 — отнимаем, 50 его комиссия — отнимаем, остальное по счёту на
          ПРАЙМ»). --}}
     @if ($price !== null && $mine > 0)<div class="row justify-between"><span>Ваши расходы</span><span class="nums">−{{ Money::rub($mine) }}</span></div>@endif
-    @if ($price !== null && $commission !== null)<div class="row justify-between"><span>Ваше вознаграждение</span><span class="nums">−{{ Money::rub($commission) }}</span></div>@endif
+    {{-- Вознаграждение сверху (04.12.2026, тумблер «в сумме») из суммы не вычитается — строкой без минуса. --}}
+    @if ($price !== null && $commission !== null)<div class="row justify-between"><span>{{ $car->deal->rewardOnTop() ? 'Ваше вознаграждение сверху' : 'Ваше вознаграждение' }}</span><span class="nums">{{ $car->deal->rewardOnTop() ? '' : '−' }}{{ Money::rub($commission) }}</span></div>@endif
     @if ($net !== null)<div class="row justify-between"><span>По счёту ПРАЙМ</span><span class="nums font-medium">{{ Money::rub($net) }}</span></div>@endif
     @if ($holderInvoice && $left > 0 && (float) $left !== (float) $net)
         <div class="row justify-between"><span>К оплате</span><span @class(['nums', 'text-danger' => $holderInvoice->isOverdue()])>{{ Money::rub($left) }}</span></div>

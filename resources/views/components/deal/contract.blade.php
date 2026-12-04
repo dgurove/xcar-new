@@ -13,7 +13,7 @@
     $doc_row = $docRow;
     // Поля договора — шторкой «Данные договора» (15.11.2026): открыта сама при ошибке формы или «Заполнить» из шага пути (`?dkp=1`),
     // пока чего-то не хватает; иначе — пунктом «⋯» «Продажи» (`dkp-{id}:open`) или «Изменить» окна модератора.
-    $editing = $errors->hasAny(['seller.*', 'vehicle.*']) || (request()->boolean('dkp') && $missing);
+    $editing = ($errors->hasAny(['seller.*', 'vehicle.*']) && old('_sheet') !== 'deal-contract-gaps-'.$deal->id) || (request()->boolean('dkp') && $missing);
     $form = 'dkp-'.$deal->id;
     $doc = new \App\Offers\DkpDocument($contract);
     $pdf = ['url' => '/work/deals/'.$deal->id.'/dkp.pdf', 'type' => 'pdf', 'name' => $doc->fileName(), 'label' => 'ДКП'];
@@ -40,7 +40,7 @@
                     <x-billing.passport-fields :party="$contract->seller" prefix="seller"/>
                 @endif
                 <div class="grid grid-cols-1 gap-3">
-                    {{-- У ПРАЙМ и Р.О.С. сумма договора считается из цены продажи (`DealContract::priceFor`, шторка `x-deal.price-money`). --}}
+                    {{-- У ПРАЙМ и Р.О.С. сумма договора считается из цены продажи (`DealContract::priceFor`, шторка `x-deal.money-sheet`). --}}
                     @unless ($prime || $contract->form() === 'ros')
                         <x-ui.field name="vehicle[price]" label="Цена по ДКП, ₽" :value="$contract->price ? \App\Support\Money::nums($contract->price) : null"/>
                     @endunless

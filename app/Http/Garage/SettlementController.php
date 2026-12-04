@@ -33,7 +33,8 @@ class SettlementController
     public function sold(Request $request, Offer $offer, MarkGarageSold $sold)
     {
         $car = $this->car($request, $offer);
-        $request->merge(['sold_price' => Money::rubles($request->input('sold_price'))]);
+        $request->merge(['sold_price' => Money::rubles($request->input('sold_price')),
+            'commission' => blank($request->input('commission')) ? null : Money::rubles($request->input('commission'))]);
         // Покупатель с гаражом — только отметка, без суммы (20.10.2026).
         $data = $request->validate([
             'sold_price' => $car->forBuyer() ? ['prohibited'] : ['required', 'integer', 'min:1'],
@@ -41,8 +42,20 @@ class SettlementController
             'buyer_name' => ['nullable', 'string', 'max:120'],
             'buyer_phone' => ['nullable', 'string', 'max:32'],
             'price_ok' => ['nullable', 'boolean'],
+            'reward_in_sum' => ['nullable', 'boolean'],
+            'commission' => ['nullable', 'integer', 'min:0'],
         ]);
-        $sold($car, ['sold_at' => now()] + array_filter($data), $request->user());
+        // Тумблер «в сумме» и вознаграждение (04.12.2026) — только у сделки с нашим счётом; ложь и ноль — тоже ответ, мимо `array_filter`.
+        // Менеджер вписывает вознаграждение только сверху: в сумме оно по его доле, своё число уменьшило бы наш счёт.
+        $money = [];
+        if ($car->settledByDeal() && $request->has('reward_in_sum')) {
+            $money['reward_on_top'] = ! $request->boolean('reward_in_sum');
+            if (isset($data['commission']) && ($money['reward_on_top'] || $request->user()->garageStaff())) {
+                $money['commission'] = (int) $data['commission'];
+            }
+        }
+        unset($data['reward_in_sum'], $data['commission']);
+        $sold($car, ['sold_at' => now()] + array_filter($data) + $money, $request->user());
 
         return back()->with('toast', $car->forBuyer() ? 'Продана' : 'Продана за '.Money::rub($data['sold_price']));
     }
@@ -102,12 +115,14 @@ class SettlementController
             'sale_commission' => filled($request->input('sale_commission')) ? Money::rubles($request->input('sale_commission')) : null]);
         // Покупатель потом (`Deal::buyerLater`) — только цена, вознаграждение назначаем мы.
         $later = (bool) $car->deal?->buyerLater();
-        $data = $request->validate(['sale_price' => ['required', 'integer', 'min:1'], 'sale_commission' => [$later ? 'nullable' : 'required', 'integer', 'min:0']],
-            ['sale_price.required' => 'Укажите цену продажи', 'sale_commission.required' => 'Укажите вознаграждение, можно 0']);
+        $data = $request->validate(['sale_price' => ['required', 'integer', 'min:1'], 'sale_commission' => [$later ? 'nullable' : 'required', 'integer', 'min:0'],
+            'reward_in_sum' => ['nullable', 'boolean']],
+            ['sale_price.required' => 'Укажите сумму сделки', 'sale_commission.required' => 'Укажите вознаграждение, можно 0']);
         $price = $data['sale_price'];
-        $set($car, $price, $request->user(), $later ? null : $data['sale_commission']);
+        // Тумблер «в сумме» у вознаграждения покупателя (04.12.2026); у «покупателя потом» вознаграждения в шторке нет.
+        $set($car, $price, $request->user(), $later ? null : $data['sale_commission'], $later || ! $request->has('reward_in_sum') ? null : ! $request->boolean('reward_in_sum'));
 
-        return back()->with('toast', 'Цена продажи '.Money::rub($price));
+        return back()->with('toast', 'Сумма сделки '.Money::rub($price));
     }
 
     /** Счёт по машине за вычетом расходов и вознаграждения менеджера: платит менеджер или его покупатель — плательщик, как у сделки. */

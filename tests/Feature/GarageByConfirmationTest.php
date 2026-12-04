@@ -202,7 +202,8 @@ class GarageByConfirmationTest extends TestCase
         // Продавать можно, пока сделка идёт: «Готова» — сразу в продажу, «Продаю» ценой.
         app(MoveCar::class)($car, CarState::Ready, $manager);
         $this->assertSame(CarState::Selling, $car->fresh()->state);
-        app(MarkGarageSold::class)($car->fresh(), ['sold_price' => 1500000], $manager);
+        // Тумблер «в сумме» включён (по умолчанию у гаража — сверху, 04.12.2026).
+        app(MarkGarageSold::class)($car->fresh(), ['sold_price' => 1500000, 'reward_on_top' => false], $manager);
         $this->assertSame(1500000, (int) $deal->fresh()->amount);
         // Вознаграждение — сразу по доле менеджера (12.11.2026, `Deal::suggestedCommission`), «Назначить» больше не ждёт.
         $this->assertSame($deal->fresh()->suggestedCommission(), $deal->fresh()->commission);

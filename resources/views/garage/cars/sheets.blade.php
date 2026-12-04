@@ -15,6 +15,12 @@
         .'" data-sell-split-share-value="'.$sellDeal->ourGarageShare().'" data-sell-split-paid-value="'.$sellDeal->credited().'" ' : '')
         .'data-price-guard="sold" data-price-guard-url="/garage/cars/'.$n.'/price-check"';
     $sellAgain = $errors->has('price_check');
+    // Вознаграждение в сумме или сверху (04.12.2026, владелец по 235; на сайте — тот же тумблер, по умолчанию сверху): поле
+    // вознаграждения с тумблером под суммой сделки (`x-deal.reward-side`). Менеджеру в сумме — его доля навара, поле только
+    // показывает её; сверху — вписывает сам. Покупатель потом — вознаграждение только наше, тумблера нет.
+    $sellSide = $sellDeal && ! $sellDeal->buyerLater() && ! $car->forBuyer();
+    $sellTop = $sellSide && $sellDeal->rewardOnTop();
+    $sellFee = fn (string $id) => $sellSide ? view('garage.cars.sell-fee', ['id' => $id, 'onTop' => $sellTop, 'mine' => ! $staff])->render() : '';
 @endphp
 
 @if ($canAdd)
@@ -37,9 +43,10 @@
         <x-ui.sheet id="selling" title="Продаю">
             <form method="post" action="/garage/cars/{{ $n }}/sold" class="flex flex-col gap-4" {!! $sellForm() !!}>
                 @csrf @if ($sellAgain)<input type="hidden" name="price_ok" value="1">@endif
-                <x-ui.field name="sold_price" label="За сколько, ₽" :value="old('sold_price')" required autofocus data-sell-split-target="price" data-action="input->sell-split#update"/>
+                <x-ui.field name="sold_price" :label="$sellSide ? 'Сумма сделки, ₽' : 'За сколько, ₽'" :value="old('sold_price')" required autofocus data-sell-split-target="price" data-action="input->sell-split#update"/>
+                {!! $sellFee('selling') !!}
                 @if ($sellDeal)
-                    <div class="list">@include('garage.cars.sell-split', ['deal' => $sellDeal, 'sale' => Money::rubles(old('sold_price')), 'live' => true])</div>
+                    <div class="list">@include('garage.cars.sell-split', ['deal' => $sellDeal, 'sale' => Money::rubles(old('sold_price')), 'live' => true, 'fee' => $sellSide])</div>
                 @endif
                 {{-- «Вы уверены?» (19.11.2026, `Offers\Warnings`): «Не продана» — только у сотрудника. После «Точно?» цены — без второго окна. --}}
                 <x-ui.sheet-foot type="submit" variant="primary" :data-turbo-confirm="$sellAgain ? null : \App\Offers\Warnings::TITLE" :data-turbo-confirm-text="$sellAgain ? null : \App\Offers\Warnings::SOLD"
@@ -56,7 +63,8 @@
             <form method="post" action="/garage/cars/{{ $n }}/sold" class="flex flex-col gap-3" {!! $sellForm() !!}>
                 @csrf @if ($sellAgain)<input type="hidden" name="price_ok" value="1">@endif
                 <div class="fields">
-                    <x-ui.field name="sold_price" label="За сколько, ₽" :value="old('sold_price')" autofocus data-sell-split-target="price" data-action="input->sell-split#update"/>
+                    <x-ui.field name="sold_price" :label="$sellSide ? 'Сумма сделки, ₽' : 'За сколько, ₽'" :value="old('sold_price')" autofocus data-sell-split-target="price" data-action="input->sell-split#update"/>
+                    {!! $sellFee('sold') !!}
                     <x-ui.field name="sold_at" label="Когда" type="date" :value="now()->toDateString()" max="{{ now()->toDateString() }}"/>
                     {{-- Покупатель Совкомбанка — в сделке (договор и счёт), второго имени у машины не нужно. --}}
                     @unless ($sellDeal)
@@ -65,7 +73,7 @@
                     @endunless
                 </div>
                 @if ($sellDeal)
-                    <div class="list">@include('garage.cars.sell-split', ['deal' => $sellDeal, 'sale' => Money::rubles(old('sold_price')), 'live' => true, 'dense' => true])</div>
+                    <div class="list">@include('garage.cars.sell-split', ['deal' => $sellDeal, 'sale' => Money::rubles(old('sold_price')), 'live' => true, 'dense' => true, 'fee' => $sellSide])</div>
                 @endif
                 <x-ui.sheet-foot type="submit" variant="primary">{{ $sellAgain ? 'Всё верно, продана' : 'Продана' }}</x-ui.sheet-foot>
             </form>
@@ -152,7 +160,7 @@
             <form method="post" action="/garage/cars/{{ $n }}/sale-price" class="flex flex-col gap-3">
                 @csrf @method('put')
                 <div class="fields">
-                    <x-ui.field name="sale_price" label="Цена продажи, ₽" :value="old('sale_price', $car->deal->amount)" :id="'sale-price-'.$n.'-field'" required/>
+                    <x-ui.field name="sale_price" label="Сумма сделки, ₽" :value="old('sale_price', $car->deal->salePrice())" :id="'sale-price-'.$n.'-field'" required/>
                 </div>
                 <x-ui.sheet-foot type="submit" variant="primary">Сохранить</x-ui.sheet-foot>
             </form>
@@ -162,16 +170,17 @@
     {{-- Цена продажи и вознаграждение покупателя с гаражом (27.11.2026, владелец: «продаёт за 900, вложил 123 — отнимаем, 50 его
          комиссия — отнимаем, остальное по счёту на ПРАЙМ»): счёт и договор его клиенту — цена минус его расходы и вознаграждение
          (`Deal::holderNet`, `SetGarageSalePrice`). --}}
-    @php $holderSpent = $car->extraSpent(\App\Garage\Payer::Manager); @endphp
     <div {!! $wrap('sale-price') !!}>
         <x-ui.sheet id="sale-price-{{ $n }}" title="Цена продажи">
             <form method="post" action="/garage/cars/{{ $n }}/sale-price" class="flex flex-col gap-3">
                 @csrf @method('put')
                 <div class="fields">
-                    <x-ui.field name="sale_price" label="Цена продажи, ₽" :value="old('sale_price', $car->deal->amount)" :id="'sale-price-'.$n.'-field'" required/>
-                    <x-ui.field name="sale_commission" :label="($asBuyer ?? false) ? 'Ваше вознаграждение, ₽' : 'Вознаграждение покупателя, ₽'" :value="old('sale_commission', $car->deal->commission)" :id="'sale-commission-'.$n.'-field'" digits required/>
+                    <x-ui.field name="sale_price" label="Сумма сделки, ₽" :value="old('sale_price', $car->deal->salePrice())" :id="'sale-price-'.$n.'-field'" required/>
+                    {{-- Тумблер «в сумме» (04.12.2026, `x-deal.reward-side`): сверху — к сумме, счёт ПРАЙМ его не вычитает. --}}
+                    <x-ui.field name="sale_commission" :label="($asBuyer ?? false) ? 'Ваше вознаграждение, ₽' : 'Вознаграждение покупателя, ₽'" :value="old('sale_commission', $car->deal->commission)" :id="'sale-commission-'.$n.'-field'" digits required>
+                        <x-slot:after-label><x-deal.reward-side :on-top="$car->deal->rewardOnTop()" :id="'sale-side-'.$n"/></x-slot:after-label>
+                    </x-ui.field>
                 </div>
-                <p class="px-1 text-sm text-ink-muted">По счёту ПРАЙМ: цена продажи минус {{ ($asBuyer ?? false) ? 'ваши расходы' : 'расходы покупателя' }}@if ($holderSpent > 0) ({{ \App\Support\Money::rub($holderSpent) }})@endif и вознаграждение</p>
                 <x-ui.sheet-foot type="submit" variant="primary">Сохранить</x-ui.sheet-foot>
             </form>
         </x-ui.sheet>

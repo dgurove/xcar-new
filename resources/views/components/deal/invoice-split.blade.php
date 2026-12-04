@@ -14,7 +14,7 @@
     $sovcom = $deal->offer->vendor?->parser === \App\Vendors\Parser::Sovcombank;
 @endphp
 <div class="flex flex-col gap-1.5 @error('car_price') field-invalid @enderror" data-controller="invoice-split"
-    data-invoice-split-cost-value="{{ $cost }}" data-invoice-split-amount-value="{{ (int) $deal->amount }}" data-invoice-split-car-value="{{ $car }}" data-invoice-split-ros-value="{{ $deal->seller() === \App\Billing\Seller::Ros ? 'true' : 'false' }}"
+    data-invoice-split-cost-value="{{ $cost }}" data-invoice-split-sum-value="{{ (int) $deal->salePrice() }}" data-invoice-split-top-value="{{ $deal->rewardOnTop() ? 'true' : 'false' }}" data-invoice-split-car-value="{{ $car }}" data-invoice-split-ros-value="{{ $deal->seller() === \App\Billing\Seller::Ros ? 'true' : 'false' }}"
     data-invoice-split-set-value="{{ $deal->contract?->car_price !== null || old('car_price') !== null ? 'true' : 'false' }}"
     @if ($sovcom) data-invoice-split-ask-value="{{ Warnings::SELECTION_APART_SOVCOM }}" data-invoice-split-title-value="{{ Warnings::TITLE }}"
         data-invoice-split-ok-value="Да, отдельной ссылкой" data-invoice-split-cancel-value="{{ Warnings::CANCEL }}" @endif>

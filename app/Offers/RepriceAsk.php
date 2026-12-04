@@ -161,7 +161,8 @@ class RepriceAsk extends Model
     /** Его цена подтверждения до вопроса: у сделки — сумма сделки, у подтверждения — его сумма. */
     public function amountWas(): ?int
     {
-        $v = $this->deal_id ? $this->deal?->amount : $this->bid?->amount;
+        // Сумма сделки без вознаграждения сверху (`Deal::salePrice`): её менеджер и подтверждал, её он и назовёт заново.
+        $v = $this->deal_id ? $this->deal?->salePrice() : $this->bid?->amount;
 
         return $v === null ? null : (int) $v;
     }

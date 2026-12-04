@@ -41,7 +41,7 @@
             <a href="{{ $deal->href() }}" class="ask-sheet-car" data-action="ask-sheet#look">
                 <span class="row-photo"><x-offer.photo :media="$offer->mainPhoto()" :cat="$offer->category()->icon()" sizes="72px" :cat="$offer->category()?->icon()"/></span>
                 <span class="min-w-0 flex-1"><span class="block truncate font-medium">{{ $offer->titleWithYear() }}</span>
-                    <span class="nums block text-sm text-ink-muted">{{ \App\Support\Money::rub($deal->isGarage() ? (int) $deal->cost : (int) $deal->amount) }}</span></span>
+                    <span class="nums block text-sm text-ink-muted">{{ \App\Support\Money::rub($deal->isGarage() ? (int) $deal->cost : (int) $deal->salePrice()) }}</span></span>
                 <x-ui.icon name="chevron-right" class="size-5 shrink-0 text-ink-dim"/>
             </a>
             <h3 class="mt-5 text-lg">{{ $question }}</h3>

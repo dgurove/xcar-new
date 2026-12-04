@@ -103,7 +103,7 @@
                         </div>
                     @endforeach
                     @if ($deal)
-                        <div class="row flex-col !items-stretch gap-2" data-reprice-target="row" data-amount="{{ (int) $deal->amount }}">
+                        <div class="row flex-col !items-stretch gap-2" data-reprice-target="row" data-amount="{{ (int) $deal->salePrice() }}">
                             <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                                 <span class="font-medium">Сделка</span>@if ($deal->buyer)<x-ui.person :user="$deal->buyer" full/>@endif
                                 <span class="nums text-sm text-ink-muted">закупочная {{ Money::nums((int) $deal->cost) }} → <span data-reprice-target="to">{{ Money::nums($reprice->to_price) }}</span></span>
@@ -129,10 +129,10 @@
                                 @php
                                     $rc = old('commission', $deal->commission);
                                     $rc = $rc === null || $rc === '' ? null : Money::rubles((string) $rc);
-                                    $rMargin = $deal->amount !== null && $deal->cost !== null ? (int) $deal->amount - (int) $deal->cost : null;
+                                    $rMargin = $deal->amount !== null && $deal->cost !== null ? (int) $deal->salePrice() - (int) $deal->cost : null;
                                     $rShare = $deal->isGarage() ? null : $deal->buyer?->deal_share;
                                 @endphp
-                                <div class="contents" data-reprice-target="rewardBox" data-amount="{{ (int) $deal->amount }}" data-cost="{{ (int) $deal->cost }}">
+                                <div class="contents" data-reprice-target="rewardBox" data-amount="{{ (int) $deal->salePrice() }}" data-cost="{{ (int) $deal->cost }}">
                                     <x-deal.reward-split name="commission" :id="$id.'-commission'" :value="$rc" :margin="$rMargin" placeholder="нет"
                                         :follow="$rShare !== null && $rc !== null && $rMargin !== null && $rc === \App\Offers\Deal::shareOf($rMargin, $rShare)"
                                         data-reprice-target="reward" data-action="input->reprice#update"/>

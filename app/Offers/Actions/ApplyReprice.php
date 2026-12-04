@@ -228,10 +228,11 @@ final class ApplyReprice
     public function updateDeal(Deal $deal, int $price, User $by, ?int $amount = null): void
     {
         $was = (int) $deal->cost;
-        $amountWas = $deal->amount === null ? null : (int) $deal->amount;
+        // Цена подтверждения — сумма сделки; вознаграждение сверху (`Deal::rewardOnTop`) остаётся сверху неё.
+        $amountWas = $deal->salePrice();
         $deal->forceFill([
             'cost' => $price,
-            ...($amount !== null ? ['amount' => $amount] : []),
+            ...($amount !== null ? ['amount' => Deal::totalFor($amount, $deal->commission, $deal->rewardOnTop())] : []),
             'supplier_cost' => null,
             'owner_price' => $deal->owner_price !== null && (int) $deal->owner_price === $was ? $price : $deal->owner_price,
         ])->save();

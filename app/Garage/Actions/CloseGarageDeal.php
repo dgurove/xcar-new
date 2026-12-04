@@ -31,7 +31,7 @@ final class CloseGarageDeal
             if ($car->state === CarState::Sold) {
                 $car->moveTo(CarState::Settled, by: $by);
             } elseif ($deal->buyerLater() && $car->state !== CarState::Settled) {
-                $car->moveTo(CarState::Settled, ['sold_price' => $car->sold_price ?? $deal->amount, 'sold_at' => $car->sold_at ?? $deal->closed_at ?? now()], $by);
+                $car->moveTo(CarState::Settled, ['sold_price' => $car->sold_price ?? $deal->salePrice(), 'sold_at' => $car->sold_at ?? $deal->closed_at ?? now()], $by);
             }
             GarageChanged::dispatch($car);
 

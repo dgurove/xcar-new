@@ -100,12 +100,20 @@ class GarageBuyerLaterTest extends TestCase
         $this->assertTrue($deal->rewardPending(), 'вознаграждение — руками, «Назначить вознаграждение»');
         $this->assertFalse(Car::where('offer_id', $offer->id)->firstOrFail()->isSold());
 
-        // CRM правит цену той же шторкой «Цена и вознаграждение», вознаграждение — руками.
-        $this->actingAs($this->admin)->put(self::CRM.'/work/deals/'.$deal->id.'/money', ['amount' => '1 450 000', 'commission' => '30 000'])
+        // CRM правит сумму той же шторкой, вознаграждение — руками; у гаража по умолчанию сверху (тумблер «в сумме», 04.12.2026).
+        $this->actingAs($this->admin)->put(self::CRM.'/work/deals/'.$deal->id.'/money', ['sum' => '1 450 000', 'commission' => '30 000', 'reward_in_sum' => '0'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $deal->refresh();
+        $this->assertSame(1450000, $deal->salePrice());
+        $this->assertSame(1480000, $deal->amount);
+        $this->assertSame(30000, $deal->commission);
+        // Тумблер «в сумме» — сумма та же, вознаграждение внутри неё.
+        $this->actingAs($this->admin)->put(self::CRM.'/work/deals/'.$deal->id.'/money', ['commission' => '30 000', 'reward_in_sum' => '1'])
             ->assertRedirect()->assertSessionHasNoErrors();
         $deal->refresh();
         $this->assertSame(1450000, $deal->amount);
-        $this->assertSame(30000, $deal->commission);
+        $this->assertSame(1450000, $deal->salePrice());
+        $this->assertFalse($deal->rewardOnTop());
         // Деньги — как у обычной сделки этой схемы: подбор по ссылке там, где он у схемы есть.
         $this->assertSame($deal->schemeOf()->paysSelection(), $deal->paysSelection());
         $this->assertFalse($deal->rewardPending());

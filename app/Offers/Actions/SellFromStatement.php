@@ -88,7 +88,8 @@ final class SellFromStatement
             return $no('сумма против закупочной: '.mb_lcfirst($check['title']));
         }
 
-        // Гаражная Совкомбанка — вознаграждение 0 (не знаем, счёт тогда ровно на пришедшее); «Себе» — продали мы, его нет вовсе.
+        // Гаражная Совкомбанка — пришедшее и есть сумма сделки, вознаграждение сверху 0 (не знаем, счёт тогда ровно на пришедшее);
+        // «Себе» — продали мы, его нет вовсе.
         // Покупатель потом (`buyerLater`) — вознаграждение только руками.
         $reward = $deal->namesBuyer() && ! $deal->buyerLater() ? 0 : null;
 
@@ -149,7 +150,7 @@ final class SellFromStatement
             try {
                 // Сумму против закупочной проверили на пришедшем (`guess`) — переспрашивать «точно?» некого.
                 return ($this->sold)($g['car'], array_filter(['sold_price' => $g['price'], 'sold_at' => $g['txs']->last()->booked_at, 'buyer_name' => $g['payer'],
-                    'commission' => $g['reward'], 'price_ok' => true], fn ($v) => $v !== null), $by, ['guess' => $what, 'tx' => $g['txs']->pluck('id')->all()]);
+                    'commission' => $g['reward'], 'reward_on_top' => $g['reward'] === null ? null : true, 'price_ok' => true], fn ($v) => $v !== null), $by, ['guess' => $what, 'tx' => $g['txs']->pluck('id')->all()]);
             } catch (Throwable $e) {
                 Log::warning('garage: продажа по выписке, сделка '.$deal->id.' — '.$e->getMessage());
 
