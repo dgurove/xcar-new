@@ -12,7 +12,8 @@
     use App\Offers\DealContract;
     use App\Support\Money;
     $scheme = $deal->schemeOf();
-    $garage = $deal->namesBuyer() && $scheme->paysCar();
+    // Покупатель с гаражом (`forGarageBuyer`) — не он: его цену и расходы ведёт шторка `sale-price` (`SetGarageSalePrice`).
+    $garage = $deal->namesBuyer() && $scheme->paysCar() && ! $deal->forGarageBuyer();
     $fee = ! $deal->isDirect() && ! $deal->isAuction();
     $contract = $deal->hasContract() && $scheme->paysCar() ? DealContract::for($deal) : null;
     $split = $contract && ! $garage && $deal->canSplitSelection();
@@ -37,11 +38,13 @@
         \App\Offers\DealScheme::OwnerDkp => 'владельцу по ДКП',
     };
     $seller = $scheme->short();
+    // Покупатель с гаражом: в счёт ПРАЙМ не идут и его расходы по машине (`Deal::holderNet`).
+    $spent = $deal->forGarageBuyer() ? (int) round((float) $deal->garageCar?->extraSpent(\App\Garage\Payer::Manager)) : 0;
 @endphp
 <form method="post" action="/work/deals/{{ $deal->id }}/money" class="flex flex-col gap-4" data-controller="deal-money"
     data-deal-money-mode-value="{{ $garage ? 'garage' : ($owner !== null ? 'payee' : 'car') }}" data-deal-money-cost-value="{{ (int) $cost }}"
     data-deal-money-amount-value="{{ (int) $amount }}" data-deal-money-owner-value="{{ (int) $owner }}" data-deal-money-fee-value="{{ $fee ? 'true' : 'false' }}"
-    data-deal-money-seller-value="{{ $seller }}" data-deal-money-ros-value="{{ $deal->seller() === \App\Billing\Seller::Ros ? 'true' : 'false' }}" data-action="input->deal-money#paint change->deal-money#paint">
+    data-deal-money-seller-value="{{ $seller }}" data-deal-money-spent-value="{{ $spent }}" data-deal-money-ros-value="{{ $deal->seller() === \App\Billing\Seller::Ros ? 'true' : 'false' }}" data-action="input->deal-money#paint change->deal-money#paint">
     @csrf @method('put')
     <input type="hidden" name="commission_was" value="{{ $deal->commission ?? '' }}">
     <div class="list">
@@ -69,7 +72,7 @@
         @endif
         @if ($fee)
             <div class="flex flex-col gap-1.5">
-                <x-ui.field name="commission" :label="$garage ? 'Вознаграждение сверху, ₽' : 'Вознаграждение менеджеру, ₽'" :value="$rewardShown" :id="$fid.'-reward'" :sheet="$sheet" digits
+                <x-ui.field name="commission" :label="$garage ? 'Вознаграждение сверху, ₽' : ($deal->forGarageBuyer() ? 'Вознаграждение покупателя, ₽' : 'Вознаграждение менеджеру, ₽')" :value="$rewardShown" :id="$fid.'-reward'" :sheet="$sheet" digits
                     :placeholder="$garage ? 'не указано' : 'не назначено'" data-deal-money-target="reward"/>
                 @if ($hint !== null)
                     <div><button type="button" class="chip" data-action="deal-money#hint" data-deal-money-sum-param="{{ $hint }}">По доле {{ $deal->buyer?->deal_share }} %: {{ Money::nums($hint) }}</button></div>

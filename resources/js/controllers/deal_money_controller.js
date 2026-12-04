@@ -7,7 +7,7 @@ import { nums, rubles } from '../lib/money';
 // Вознаграждение не назначено — что не поделено, светлой долей.
 export default class extends Controller {
     static targets = ['invoice', 'reward', 'split', 'left', 'right', 'segCost', 'segCar', 'segLink', 'segMgr', 'segCash', 'segRest'];
-    static values = { mode: String, cost: Number, amount: Number, owner: Number, fee: Boolean, seller: String, ros: Boolean };
+    static values = { mode: String, cost: Number, amount: Number, owner: Number, fee: Boolean, seller: String, ros: Boolean, spent: Number };
 
     connect() {
         this.paint();
@@ -58,10 +58,10 @@ export default class extends Controller {
                 right = ['Менеджеру', reward ?? 0];
             } else {
                 // Счёт — поле деления (`car_price`); его нет — умолчание: Р.О.С. — закупочная, ПРАЙМ — всё, кроме вознаграждения и наличных.
-                const car = Number(this.field('car_price')?.value) || (this.rosValue ? base : total - (reward ?? 0) - cash);
-                parts = { cost: base, car: Math.max(0, car - base), link: Math.max(0, total - (reward ?? 0) - cash - car), mgr: reward ?? 0, cash };
+                const car = Number(this.field('car_price')?.value) || (this.rosValue ? base : total - (reward ?? 0) - cash - this.spentValue);
+                parts = { cost: base, car: Math.max(0, car - base), link: Math.max(0, total - (reward ?? 0) - cash - this.spentValue - car), mgr: (reward ?? 0) + this.spentValue, cash };
                 left = ['Счёт ' + this.sellerValue, car];
-                right = ['Менеджеру', reward ?? 0];
+                right = ['Менеджеру', (reward ?? 0) + this.spentValue];
             }
         }
         if (this.hasSplitTarget) this.splitTarget.hidden = this.modeValue === 'car' && this.feeValue && reward === null;

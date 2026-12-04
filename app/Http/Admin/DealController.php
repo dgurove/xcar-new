@@ -461,7 +461,7 @@ class DealController
         }
         // Гараж с нашим счётом (04.12.2026, вариант Г, владелец: «в гараже вознаграждение сверху приписывают: указывают 400 — это за подбор
         // и за ТС, остальное вознаграждение могут указать, могут нет»): вписан счёт — цена = счёт + вознаграждение (нет — 0, доли нет).
-        if ($request->has('invoice') && $deal->namesBuyer() && $deal->schemeOf()->paysCar()) {
+        if ($request->has('invoice') && $deal->namesBuyer() && $deal->schemeOf()->paysCar() && ! $deal->forGarageBuyer()) {
             if (! isset($data['invoice'])) {
                 throw ValidationException::withMessages(['invoice' => 'Впишите сумму счёта и договора']);
             }
