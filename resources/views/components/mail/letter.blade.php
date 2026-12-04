@@ -135,6 +135,15 @@
                 @endif
             @endif
             <x-mail.letter-files :message="$m" :base="$base"/>
+            {{-- Правки страховой к отчёт-акту (04.12.2026, `ReportCorrections`): их xlsx в ветке документа месяца — шторка с правками. --}}
+            @if ($base === '/mail' && auth()->user()?->parkMoney() && \App\Billing\Acts\ReportCorrections::offered($m))
+                <div class="contents" data-controller="sheet">
+                    <button type="button" class="btn btn-s btn-accent mt-3 w-full sm:w-auto" data-action="sheet#open">Разобрать правки</button>
+                    <x-ui.sheet :id="'corrections-sheet-'.$m->id" title="Правки к отчёт-акту" tall>
+                        <turbo-frame id="corrections-{{ $m->id }}" src="/money/corrections/{{ $m->id }}" loading="lazy"><x-ui.skeleton :rows="4"/></turbo-frame>
+                    </x-ui.sheet>
+                </div>
+            @endif
             @if ($reply)
                 {{-- Ответ и пересылка — редактором здесь, под письмом; «Отмена» снова пустой фрейм. --}}
                 <turbo-frame id="reply-pane-{{ $m->id }}" class="mt-4 block empty:hidden" @if ($editor) src="{{ $editor }}" @endif></turbo-frame>

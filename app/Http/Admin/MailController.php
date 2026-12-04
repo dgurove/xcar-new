@@ -1166,7 +1166,7 @@ class MailController
         }
 
         // Готовый текст ответа (04.11.2026, «Ответить» в шаге «Переоценка»: «Согласны на новую стоимость …») — над подписью.
-        if ($this->scope === Scope::Offers && $mode === 'reply' && filled($request->query('text'))) {
+        if (in_array($this->scope, [Scope::Offers, Scope::Park], true) && $mode === 'reply' && filled($request->query('text'))) {
             $defaults['body'] = Template::html(mb_substr((string) $request->query('text'), 0, 2000)).$defaults['body'];
         }
 

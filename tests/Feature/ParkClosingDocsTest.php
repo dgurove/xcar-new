@@ -478,4 +478,43 @@ class ParkClosingDocsTest extends TestCase
         $this->assertSame('20260511-01', $invoice->code);
         $this->assertSame(1, Invoice::count());
     }
+
+    /**
+     * Правки страховой к отчёт-акту (04.12.2026, `ReportCorrections`): их xlsx (наш отчёт-акт с правками) и текст письма — правки
+     * строками; «Внести» — те же двери, что в карточке ТС. Ошибка дорогая: машина «на стоянке» не попадала в счёт месяца.
+     */
+    public function test_insurer_corrections_from_letter(): void
+    {
+        Storage::fake(\App\Mail\Parts::CACHE_DISK);
+        // Как Альфа СПб: счёт по выдаче, номер убытка «7892/046/05270/26».
+        $this->vendor->update(['billing_cadence' => Cadence::Release]);
+        $this->vehicle->update(['released_at' => '2026-10-20 12:00', 'state' => VehicleState::Released]);
+        $stored = Vehicle::create(['vendor_id' => $this->vendor->id, 'yard_id' => $this->vehicle->yard_id, 'state' => VehicleState::Stored, 'accepted_at' => '2026-10-05 10:00',
+            'vin' => 'XW8ZZZ61ZHG035221', 'ref' => '7892/046/05270/26', 'category' => 'passenger']);
+        $month = Carbon::parse('2026-10-01');
+        $group = Closing::items($month)->map(fn ($i) => Closing::groupOf($i))->first();
+        $ours = \App\Billing\Acts\ReportCorrections::ours($month, $group)->first();
+        $xlsx = \App\Billing\Acts\ReportSheet::build(['number' => '1', 'period' => 'октябрь'], [[
+            'vin' => 'XW8ZZZ61ZHG035999', 'accepted' => Carbon::parse('2026-10-01'), 'released' => Carbon::parse('2026-10-20'), 'ref' => $this->vehicle->ref,
+            'policy' => 'POL-1', 'plate' => '', 'car' => '', 'service' => 'ХРАНЕНИЕ', 'amount' => $ours['amount']]]);
+        $account = \App\Mail\Account::create(['slug' => 'storage', 'title' => 'Стоянка', 'email' => 'storage@xcar.test', 'scope' => \App\Mail\Scope::Park, 'imap_host' => 'imap.test',
+            'imap_username' => 'storage@xcar.test', 'imap_password' => 'x', 'smtp_host' => 'smtp.test', 'smtp_username' => 'storage@xcar.test', 'smtp_password' => 'x']);
+        $thread = \App\Mail\Thread::create(['account_id' => $account->id, 'subject' => 'RE: отчет-акт', 'closing_key' => '2026-10|'.$group, 'last_message_at' => now()]);
+        $letter = \App\Mail\Message::create(['account_id' => $account->id, 'thread_id' => $thread->id, 'direction' => 'in', 'subject' => 'RE: отчет-акт', 'from_email' => 'ins@ins.test',
+            'date_at' => now(), 'text_body' => "Во вложении с корректировкой. И нужно добавить ТС:\r\n\r\n".$stored->ref."\r\n\r\nавто\r\n\r\n05.10.2026\r\n\r\n25.10.2026\r\nFrom: XCar"]);
+        Storage::disk(\App\Mail\Parts::CACHE_DISK)->put('mail/their.xlsx', file_get_contents($xlsx));
+        \App\Mail\Attachment::create(['message_id' => $letter->id, 'filename' => 'Отчет-акт октябрь.xlsx', 'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'size' => 1, 'path' => 'mail/their.xlsx', 'is_inline' => false, 'position' => 0]);
+
+        $fix = \App\Billing\Acts\ReportCorrections::for($letter->fresh());
+        $items = collect($fix->items);
+        $this->assertSame(['field vin', 'field policy', 'add'], $items->map(fn ($x) => trim($x['kind'].' '.($x['kind'] === 'field' ? $x['field'] : '')))->all());
+        $this->assertGreaterThan(0, $items->firstWhere('kind', 'add')['delta']);
+
+        $this->actingAs($this->admin)->get(Surface::Park->url('/money/corrections/'.$letter->id))->assertOk()->assertSee('XW8ZZZ61ZHG035999')->assertSee('у нас на стоянке');
+        $this->actingAs($this->admin)->post(Surface::Park->url('/money/corrections/'.$letter->id), ['ids' => $items->pluck('id')->all()])->assertRedirect();
+        $this->assertSame('XW8ZZZ61ZHG035999', $this->vehicle->fresh()->vin);
+        $this->assertSame('POL-1', $this->vehicle->fresh()->policy_no);
+        $this->assertSame('2026-10-25', $stored->fresh()->released_at->toDateString());
+        $this->assertSame(VehicleState::Released, $stored->fresh()->state);
+    }
 }

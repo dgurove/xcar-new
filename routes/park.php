@@ -136,6 +136,9 @@ Route::domain(config('xcar.park_host'))->middleware(['auth', 'section:park'])->g
 
     // Деньги — управляющему и админу, не приёмщику (`User::parkMoney`): счета, долги, закрытие месяца, реквизиты плательщиков.
     Route::middleware('ability:parkMoney')->group(function () {
+        // «Разобрать правки» страховой к отчёт-акту (04.12.2026, `ReportCorrections`).
+        Route::get('/money/corrections/{message}', [\App\Http\Park\CorrectionsController::class, 'show'])->whereNumber('message');
+        Route::post('/money/corrections/{message}', [\App\Http\Park\CorrectionsController::class, 'apply'])->whereNumber('message');
         Route::get('/money', [MoneyController::class, 'index']);
         Route::get('/money/debts', [MoneyController::class, 'debts']);
         Route::get('/money/closing', [MoneyController::class, 'closing']);
