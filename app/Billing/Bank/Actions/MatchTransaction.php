@@ -186,7 +186,8 @@ final class MatchTransaction
             ->latest('issued_at')->limit(200)->get()
             ->filter(fn (Invoice $i) => $i->remaining() + 0.005 >= $tx->amount)
             ->sortByDesc(fn (Invoice $i) => ($tx->counterparty_inn && $i->party->inn === $tx->counterparty_inn ? 4 : 0)
-                + (abs($i->remaining() - $tx->amount) < 0.005 ? 2 : 0) + (in_array($i->number, $numbers, true) ? 1 : 0))
+                + (abs($i->remaining() - $tx->amount) < 0.005 ? 2 : 0)
+                + (in_array($i->number, $numbers, true) || ($i->code && str_contains((string) $tx->purpose, $i->code)) ? 1 : 0))
             ->values();
     }
 }

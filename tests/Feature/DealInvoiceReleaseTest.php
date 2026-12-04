@@ -90,7 +90,7 @@ class DealInvoiceReleaseTest extends TestCase
         $this->actingAs($admin);
         $row = fn () => \Illuminate\Support\Facades\Blade::render('<x-deal.send-task :deal="$deal" :invoice="$invoice"/>', ['deal' => $deal->fresh(), 'invoice' => $invoice->fresh()]);
         // Что уходит — словами `Billing\PayOffer` (17.11.2026): шлюз в тесте не подключён — счёт, а не ссылка; «без номера» не пишем.
-        $this->assertMatchesRegularExpression('/Менеджер не видит счёт за \S+\s*</u', $row());
+        $this->assertMatchesRegularExpression('/Менеджер не видит счёт\s*</u', $row());
         // Реквизиты покупателя не проверены (26.11.2026, `CheckBuyer`) — «Проверить и отправить», проверили — «Отправить менеджеру».
         $this->assertTrue(\App\Offers\DealContract::for($deal->fresh())->needsBuyerCheck());
         $this->assertStringContainsString('Всё верно, отправить', $row());
@@ -144,6 +144,12 @@ class DealInvoiceReleaseTest extends TestCase
         $this->assertSame($day.'-03', \App\Billing\Numbering::dated(\App\Billing\Seller::Ros, false));
         $this->assertNull(\App\Billing\Numbering::dated(\App\Billing\Seller::Prime, true));
         $this->assertNull(\App\Billing\Numbering::dated(\App\Billing\Seller::Park, false));
+        // Код уже занят (документ парковки того же вида) — следующее число дня, без ошибки уникального индекса.
+        \Illuminate\Support\Facades\DB::table('invoice_days')->where('day', now('Europe/Moscow')->toDateString())->update(['last' => 3]);
+        $party = \App\Billing\Party::create(['kind' => 'company', 'name' => 'ООО Тест']);
+        \App\Billing\Invoice::forceCreate(['seller' => 'prime', 'park' => true, 'direction' => 'issued', 'kind' => 'storage', 'party_id' => $party->id,
+            'code' => $day.'-04', 'issued_at' => now()->toDateString(), 'state' => 'issued']);
+        $this->assertSame($day.'-05', \App\Billing\Numbering::dated(\App\Billing\Seller::Ros, false));
     }
 
 }

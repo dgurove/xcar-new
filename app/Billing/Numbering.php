@@ -79,8 +79,14 @@ final class Numbering
     {
         DB::statement('select pg_advisory_xact_lock(?)', [self::LOCKS[$seller->value] + (int) $day->format('Y')]);
         $prefix = $day->format('Y').$day->format('d').$day->format('m').'-';
-        $last = DB::table('billing_invoices')->where('seller', $seller->value)->where('code', 'like', $prefix.'%')->max('code');
+        // Только документы парковки: в том же столбце — номера счетов сделок «ГГГГММДД-NN» (`dated`), их «-07» за 05.01 не должен
+        // сдвигать документ парковки за 01.05 на «-08»; совпавший с ними код пропускается.
+        $last = DB::table('billing_invoices')->where('seller', $seller->value)->where('park', true)->where('code', 'like', $prefix.'%')->max('code');
+        $n = (int) substr((string) $last, strlen($prefix)) + 1;
+        while (DB::table('billing_invoices')->where('seller', $seller->value)->where('park', false)->where('code', $prefix.str_pad((string) $n, 2, '0', STR_PAD_LEFT))->exists()) {
+            $n++;
+        }
 
-        return $prefix.str_pad((string) ((int) substr((string) $last, strlen($prefix)) + 1), 2, '0', STR_PAD_LEFT);
+        return $prefix.str_pad((string) $n, 2, '0', STR_PAD_LEFT);
     }
 }

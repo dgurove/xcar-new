@@ -11,10 +11,11 @@
         $at = $invoice->shown_at ?? $invoice->paid_at;
         $linked = \App\Billing\PayOffer::linked($invoice);
         $name = mb_lcfirst(\App\Billing\PayOffer::name($invoice));
+        // За что счёт — уже в заголовке секции (`PayOffer::heading`), строка его не повторяет (04.12.2026).
         $missing = match (true) {
-            $linked => 'Менеджер не получил ссылку на оплату '.\App\Billing\PayOffer::what($invoice),
-            ! $invoice->isDocument() => 'Менеджер не видит оплату '.\App\Billing\PayOffer::what($invoice),
-            default => 'Менеджер не видит '.$name,
+            $linked => 'Менеджер не получил ссылку на оплату',
+            ! $invoice->isDocument() => 'Не выставлена менеджеру',
+            default => 'Менеджер не видит счёт',
         };
         $media = $invoice->hasPdf();
         $href = $media ? '/work/money/invoices/'.$invoice->id.'/pdf'.$invoice->pdfStamp() : \App\Http\Admin\MoneyController::url($invoice);
@@ -40,7 +41,7 @@
     $cash = $invoice && $sent && ! $invoice->isDocument() && $invoice->state === \App\Billing\InvoiceState::Issued && $invoice->remaining() > 0 && auth()->user()?->canEditDeals();
 @endphp
 @if ($sent && ($openLink || $cash))
-    <div class="list mt-2">
+    <div class="list">
         @if ($openLink)
             @php [$linkState] = \App\Http\Admin\MoneyLinks::short($openLink); @endphp
             <x-ui.share-link variant="row" :url="$openLink->url()" :title="$openLink->title()" :text="$openLink->message()" label="Ссылка на оплату" :sub="$linkState.', '.\App\Support\Money::rub($openLink->amount)" done="Ссылка на оплату в буфере"/>
