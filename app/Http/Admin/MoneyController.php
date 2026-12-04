@@ -132,7 +132,7 @@ class MoneyController
         // пересекаются, угадывать по одному числу нельзя.
         $detail = Detail::of($request, fn (string $key) => $request->query('tab') === 'links'
             ? (($link = PayLink::whereHas('invoice', fn ($i) => self::dealOnly($i))->find($key)) ? $this->link($link) : null)
-            : (($invoice = self::dealOnly(Invoice::query())->find($key)) ? $this->card($request, $invoice) : null));
+            : (($invoice = self::dealOnly(Invoice::query())->find($key)) ? $this->card($invoice) : null));
         if ($detail->framed()) {
             return $detail->response();
         }
@@ -167,39 +167,22 @@ class MoneyController
         ]);
     }
 
-    /**
-     * Прежний адрес счёта или ссылки в разделе (`?peek=<счёт>`: уведомления и кнопки Telegram до 04.12.2026) — новый адрес у его
-     * человека (`url`): с машиной — окно «Оплата сделки»; иначе null. Лупа (`q`) и окно рядом (фрейм) остаются на месте.
-     */
+    /** Прежний адрес ручной ссылки или её счёта в разделе — новый адрес у её человека; иначе null. */
     private static function legacy(Request $request): ?string
     {
         $peek = (string) $request->query('peek');
-        if (! ctype_digit($peek) || $request->filled('q') || $request->header('Turbo-Frame') === Detail::FRAME) {
+        if (! ctype_digit($peek) || ! in_array($request->query('tab'), ['links', 'owed'], true) || $request->header('Turbo-Frame') === Detail::FRAME) {
             return null;
         }
-        $links = $request->query('tab') === 'links';
-        $invoice = $links ? PayLink::find((int) $peek)?->invoice : Invoice::find((int) $peek);
-        // Ссылка счёта сделки — её карточка (`link`), как была.
-        if (! $invoice || ($links && ! $invoice->isService())) {
-            return null;
-        }
+        $invoice = $request->query('tab') === 'links' ? PayLink::find((int) $peek)?->invoice : Invoice::find((int) $peek);
 
-        return self::url($invoice);
+        return $invoice?->isService() ? self::url($invoice) : null;
     }
 
-    /**
-     * Карточка счёта: у разовой оплаты — её последняя ссылка; счёт с машиной — окно «Оплата сделки» (`CarWindow::money`, 04.12.2026,
-     * владелец: «мы же убрали его полностью и заменили на нормальное окно сделки» — прежняя карточка счёта открывалась по старым
-     * ссылкам уведомлений и Telegram, из лупы «Оплат» и «Не поступила» в окне сделки); без машины — карточка счёта.
-     */
-    private function card(Request $request, Invoice $invoice)
+    /** Карточка счёта: у разовой оплаты — её последняя ссылка, у остальных — счёт. */
+    private function card(Invoice $invoice)
     {
-        if ($invoice->isService() && ($link = $invoice->payLinks()->reorder()->latest('id')->first())) {
-            return $this->link($link);
-        }
-        $offer = $invoice->isService() ? null : $invoice->carOffer();
-
-        return ($offer ? CarWindow::money($request, $offer, $invoice->deal ?? $invoice->creditDeal) : null) ?? $this->detail($invoice);
+        return ($invoice->isService() && ($link = $invoice->payLinks()->reorder()->latest('id')->first())) ? $this->link($link) : $this->detail($invoice);
     }
 
     /**
@@ -377,7 +360,7 @@ class MoneyController
     {
         $user = $person === 'none' ? null : User::findOrFail((int) $person);
         $detail = Detail::of($request, fn (string $key) => str_starts_with($key, 's')
-            ? (($i = self::dealOnly(Invoice::crmMoney())->find((int) substr($key, 1))) ? $this->card($request, $i) : null)
+            ? (($i = self::dealOnly(Invoice::crmMoney())->find((int) substr($key, 1))) ? $this->card($i) : null)
             // Машина — окном «Оплата сделки» (22.11.2026, начальник: «отдельно редактировать, что касается оплаты»), полное — кнопкой.
             : CarWindow::money($request, $o = OfferNumber::find($key), $o && $user ? Deal::where('offer_id', $o->id)->where('buyer_id', $user->id)->latest('id')->first() : null), invoices: true);
         if ($detail->framed()) {
@@ -418,18 +401,16 @@ class MoneyController
     }
 
     /**
-     * Адрес счёта в «Оплатах» (уведомления, Telegram, поиск): у своего человека окном рядом — счёт с машиной окном «Оплата сделки»
-     * (ключ — номер машины, как у строки `MoneyRow::key`, 04.12.2026), разовая оплата и счёт без машины — своей карточкой (`s{счёт}`).
+     * Адрес счёта в «Оплатах» (уведомления, Telegram): разовая оплата — окном у своего человека (22.11.2026, `s{счёт}`), прочие —
+     * карточкой счёта на своей вкладке.
      */
     public static function url(Invoice $i): string
     {
-        $tab = $i->isService() ? 'fees' : self::tabOf($i);
-        $person = $tab === 'payouts'
-            ? User::find(self::payouts(false)->whereKey($i->id)->selectRaw(self::RECIPIENT.' as person_id')->value('person_id'))
-            : $i->manager();
-        $offer = $i->isService() ? null : $i->carOffer();
+        if ($i->isService()) {
+            return self::personUrl($i->manager(), 'fees').'&peek=s'.$i->id;
+        }
 
-        return self::personUrl($person, $tab).'&peek='.($offer ? $offer->number : 's'.$i->id);
+        return '/work/money?tab='.self::tabOf($i).'&peek='.$i->id;
     }
 
     /** Ссылка на оплату в «Оплатах»: ручная — окно её счёта у человека, ссылка сделки — её карточка. */
