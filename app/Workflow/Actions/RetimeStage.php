@@ -53,7 +53,7 @@ final class RetimeStage
     /** Новый срок позиции; false — не трогать. */
     private function deadline(Stage $stage, Position $position, ?int $oldMinutes, bool $oldWorkdays): Carbon|null|false
     {
-        if ($stage->limit_minutes === null) {
+        if ($stage->limit_minutes === null || $stage->paysOut()) {
             return null;
         }
         if ($position->deadline_at === null) {

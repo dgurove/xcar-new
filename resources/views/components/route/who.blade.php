@@ -90,6 +90,9 @@
         $merged && $contactDue => ['us', 'Наш ход', $sinceHtml($since), $overdue, null, null],
         // Что именно у него просили (01.12.2026): просьба шага — под именем.
         $side === 'manager' => ['wait', 'Ждём менеджера', $sinceHtml($since), $overdue, null, $managerRow($askText ? e($askText) : null)],
+        // Наша оплата поставщику — секундомер с прихода денег, без срока и красного (04.12.2026, владелец: «не таймер, а секундомер —
+        // сколько прошло с момента оплаты»; `Stage::deadlineFrom`).
+        $side === 'us' && $position->stage->paysOut() => ['us', 'Наш ход', 'с оплаты '.$timer('since', $deal?->paid_in_at ?? $since), false, null, null],
         $side === 'us' => ['us', 'Наш ход', $position->deadline_at ? ($overdue ? $late() : 'осталось '.$timer('until', $position->deadline_at)) : null, $overdue, null, null],
         default => ['wait', 'Ждём', $sinceHtml($since), $overdue, null, null],
     };

@@ -260,6 +260,7 @@ class Stage extends Model
     {
         return match (true) {
             $this->waits_for === WaitsFor::Nobody => 'none',
+            $this->paysOut() => 'stopwatch',
             $this->deadline_source !== DeadlineSource::Own || $this->limit_minutes !== null => 'countdown',
             default => 'stopwatch',
         };
@@ -277,9 +278,13 @@ class Stage extends Model
         return ($at->hour < 18 ? $at->setTime(21, 0) : $at->addDay()->setTime(12, 0))->setTimezone(config('app.timezone'));
     }
 
+    /**
+     * Нашей оплате поставщику срока нет (04.12.2026, владелец: «не надо писать, что у нас на это три дня, из-за этого куча
+     * просрочек; не таймер, а секундомер — сколько прошло с оплаты»): в шаге — «с оплаты …» (`x-route.who`).
+     */
     public function deadlineFrom(Carbon $enteredAt): ?Carbon
     {
-        return $this->limit_minutes !== null && $this->waits_for !== WaitsFor::Nobody
+        return $this->limit_minutes !== null && $this->waits_for !== WaitsFor::Nobody && ! $this->paysOut()
             ? self::addLimit($enteredAt, $this->limit_minutes, (bool) $this->limit_workdays)
             : null;
     }
