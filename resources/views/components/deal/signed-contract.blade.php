@@ -6,7 +6,9 @@
      окна модератора. --}}
 {{-- `docTitle` — название строки файла: в «Продаже» CRM одна строка «Договор» («подписан 14.11» второй строкой, 18.11.2026,
      владелец: «по несколько раз одно и то же» — готовый договор тогда не рисуется). --}}
-@props(['deal', 'base', 'bare' => false, 'card' => false, 'label' => 'Подписанный договор', 'ask' => false, 'docTitle' => 'Подписанный договор'])
+{{-- `own` — менеджеру на сайте (04.12.2026, владелец: «должны видеть, что прикреплено, и убирать»): каждый лист своей строкой с «⋯ → Убрать»
+     (`x-deal.own-file`), а не одним сшитым PDF. --}}
+@props(['deal', 'base', 'bare' => false, 'card' => false, 'label' => 'Подписанный договор', 'ask' => false, 'docTitle' => 'Подписанный договор', 'own' => false])
 @php
     // Все листы — и приложенные к сделке, и ответ менеджера на шаг договора — одним PDF (17.11.2026, владелец: «как с платёжкой:
     // не фотками, а единым PDF в „Продаже“»; `SignedContractPdf`).
@@ -25,7 +27,12 @@
     </section>
 @elseif ($files->isNotEmpty() || $can)
     @php ob_start(); @endphp
-        @if ($files->isNotEmpty())
+        @if ($files->isNotEmpty() && $own)
+            @foreach ($files as $m)
+                <x-deal.own-file :media="$m" :deal="$deal" :action="$base.($m->collection_name === 'signed_contract' ? '/signed/' : '/files/').$m->id" class="row"/>
+            @endforeach
+            @if ($can)<div class="send-under"><x-deal.attach-signed :deal="$deal" :base="$base" wide/></div>@endif
+        @elseif ($files->isNotEmpty())
             {{-- Одной строкой: «Подписанный договор от 17.11», PDF из всех листов; «Добавить лист» — скрепкой справа (17.11.2026). --}}
             <x-deal.doc-row :href="$base.'/signed-contract.pdf'" :title="$docTitle" :name="\App\Offers\Documents\SignedContractPdf::fileName($deal)" :file="\App\Offers\Documents\SignedContractPdf::fileName($deal)">
                 {{-- Дата и число листов — второй строкой: в названии на телефоне дата резалась до «от 1…». --}}

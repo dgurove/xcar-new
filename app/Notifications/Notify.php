@@ -387,7 +387,9 @@ final class Notify
         $requirement = Requirement::where('deal_id', $deal->id)->where('stage_id', $e->to->id)->whereNull('done_at')->latest()->first();
         // Поставщик согласовал, а забирает сам менеджер — сразу с кем говорить и куда ехать (04.10.2026).
         $agreed = $e->exit && str_starts_with(mb_strtolower($e->exit->label), 'поставщик согласовал');
-        if ($requirement) {
+        if ($requirement && $e->back && $e->by?->is($deal->buyer)) {
+            // Менеджер сам убрал свой файл, и шаг вернулся ждать его (`RemoveManagerFile`): «Ваш ход» самому себе не шлём.
+        } elseif ($requirement) {
             self::yourTurn($deal->buyer, $requirement);
         } elseif ($agreed && $deal->buyerPicksUp() && ($handover = Handover::for($deal->setRelation('offer', $e->offer)))->open
             && $handover->park?->state !== VehicleState::Stored) {

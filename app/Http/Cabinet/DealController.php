@@ -44,6 +44,7 @@ use App\Users\Wording;
 use App\Workflow\Actions\AnswerRequirement;
 use App\Workflow\Actions\AttachChatFiles;
 use App\Workflow\Actions\AttachRequirementFiles;
+use App\Workflow\Actions\RemoveManagerFile;
 use App\Workflow\Asks;
 use App\Workflow\Outcome;
 use App\Workflow\Path;
@@ -617,15 +618,16 @@ class DealController
         return redirect($deal->href())->with('toast', 'Чек приложен к оплате '.($invoice->seller->config()['name'] ?? 'по счёту'));
     }
 
-    public function removeFile(Request $request, Deal $deal, Media $media)
+    /**
+     * «Убрать» своего файла (04.12.2026, `RemoveManagerFile`): у открытой просьбы — строки шага потоком, как было; прошедший шаг
+     * (договор, документ об оплате) — страница заново: шаг мог вернуться ждать документ.
+     */
+    public function removeFile(Request $request, Deal $deal, Media $media, RemoveManagerFile $remove)
     {
-        $requirement = $deal->openRequirement()->first() ?? $deal->sentPaymentProof();
-        abort_unless($requirement && $media->model_id === $requirement->id && $media->model_type === $requirement::class, 404);
-        // Ушедшая платёжка остаётся хотя бы одним файлом: убрать последний — значит отозвать оплату, а это не сюда.
-        abort_if($requirement->done_at && $requirement->getMedia('files')->count() < 2, 422);
-        $media->delete();
+        $open = $media->model instanceof Requirement && ! $media->model->done_at ? $media->model : null;
+        $remove($deal, $media, $request->user());
 
-        return $requirement->done_at ? redirect($deal->href().'#step') : $this->filesStream($deal, $requirement);
+        return $open ? $this->filesStream($deal, $open) : redirect($deal->href().'#money')->with('toast', 'Файл убран');
     }
 
     /** Файлы шага, его кнопки (появляются с первым файлом) и галка «Подписанный договор» — одним потоком. */
@@ -696,11 +698,10 @@ class DealController
             'Content-Disposition' => 'inline; filename*=UTF-8\'\''.rawurlencode(\App\Offers\Documents\SignedContractPdf::fileName($deal))]);
     }
 
-    public function removeSigned(Request $request, Deal $deal, Media $media)
+    public function removeSigned(Request $request, Deal $deal, Media $media, RemoveManagerFile $remove)
     {
-        abort_unless(AttachSignedContract::allows($deal), 404);
-        AttachSignedContract::remove($deal, $media, $request->user());
+        $remove($deal, $media, $request->user());
 
-        return back()->with('toast', 'Файл договора убран');
+        return redirect($deal->href().'#money')->with('toast', 'Файл договора убран');
     }
 }

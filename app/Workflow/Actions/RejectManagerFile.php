@@ -45,18 +45,7 @@ final class RejectManagerFile
         }
 
         DB::transaction(function () use ($deal, $media, $req, $contract, $reason, $by, $offer, $name, $position) {
-            $sha = $media->getCustomProperty('sha');
-            $media->delete();
-            // Подписанный договор лежит и в сделке, и копиями в просьбах шагов договора — убираем все копии этого файла.
-            if ($contract && $sha) {
-                $deal->getMedia('signed_contract')->filter(fn ($m) => $m->getCustomProperty('sha') === $sha)->each->delete();
-                Requirement::where('deal_id', $deal->id)->get()->each(fn (Requirement $r) => $r->getMedia('files')
-                    ->filter(fn ($m) => $m->getCustomProperty('sha') === $sha)->each->delete());
-            }
-            $deal->unsetRelation('media');
-            if ($contract && SignedContractPdf::files($deal->fresh())->isEmpty() && $deal->contract_signed_at) {
-                $deal->forceFill(['contract_signed_at' => null, 'contract_signed_by' => null])->save();
-            }
+            self::drop($deal, $media, $contract);
             $offer->log(OfferEventType::Note, $by, ['text' => 'Не тот файл «'.$name.'»: '.$reason]);
 
             $chat = app(OpenChat::class)($offer, $deal->buyer, greet: false);
@@ -72,5 +61,24 @@ final class RejectManagerFile
             }
         });
         RefreshDeal::of($deal);
+    }
+
+    /**
+     * Удалить файл менеджера (общее у «Не тот файл…» и «Убрать» самого менеджера, `RemoveManagerFile`): подписанный договор лежит и
+     * в сделке, и копиями в просьбах шагов договора — уходят все копии; листов договора не осталось — отметка «подписан» снимается.
+     */
+    public static function drop(Deal $deal, Media $media, bool $contract): void
+    {
+        $sha = $media->getCustomProperty('sha');
+        $media->delete();
+        if ($contract && $sha) {
+            $deal->getMedia('signed_contract')->filter(fn ($m) => $m->getCustomProperty('sha') === $sha)->each->delete();
+            Requirement::where('deal_id', $deal->id)->get()->each(fn (Requirement $r) => $r->getMedia('files')
+                ->filter(fn ($m) => $m->getCustomProperty('sha') === $sha)->each->delete());
+        }
+        $deal->unsetRelation('media');
+        if ($contract && SignedContractPdf::files($deal->fresh())->isEmpty() && $deal->contract_signed_at) {
+            $deal->forceFill(['contract_signed_at' => null, 'contract_signed_by' => null])->save();
+        }
     }
 }

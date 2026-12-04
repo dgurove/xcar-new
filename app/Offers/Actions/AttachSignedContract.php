@@ -80,7 +80,8 @@ final class AttachSignedContract
     public static function remove(Deal $deal, Media $media, User $by): void
     {
         abort_unless($media->model_type === Deal::class && (int) $media->model_id === $deal->id && $media->collection_name === 'signed_contract', 404);
-        $media->delete();
+        // Копии листа в просьбах шагов договора и отметка «подписан» — тем же ядром, что «Не тот файл…» (04.12.2026: отметка оставалась).
+        \App\Workflow\Actions\RejectManagerFile::drop($deal, $media, contract: true);
         Offer::find($deal->offer_id)?->log(OfferEventType::Note, $by, ['text' => 'Файл подписанного договора убрал '.$by->shortName()]);
         RefreshDeal::of($deal);
     }

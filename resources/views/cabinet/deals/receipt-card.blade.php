@@ -166,8 +166,9 @@
                         @foreach ($supplierFiles as $f)
                             <x-ui.file name="Счёт поставщика" :mime="$f->mime_type" :bytes="$f->size" :size="'от '.$f->created_at->timezone('Europe/Moscow')->format('d.m')" href="/files/{{ $f->id }}" download class="row"/>
                         @endforeach
+                        {{-- Свои листы — именем, как приложил, с «⋯ → Убрать» (04.12.2026, `x-deal.own-file`). --}}
                         @foreach ($proofs->concat($stepProofs) as $m)
-                            <x-ui.file name="Документ об оплате" :mime="$m->mime_type" :bytes="$m->size" :size="\App\Support\Ago::at($m->created_at, true, words: false)" href="/files/{{ $m->id }}" class="row"/>
+                            <x-deal.own-file :media="$m" :deal="$deal" :action="'/deals/'.$deal->id.'/files/'.$m->id" class="row"/>
                         @endforeach
                         @if ($supplierStep && $cityHere)
                             <div class="send-under">
@@ -219,7 +220,7 @@
                                 <x-deal.dkp-file :deal="$deal" :title="'Договор'.($dkp->number() ? ' № '.$dkp->number() : ' купли-продажи')" class="row"/>
                             @endif
                             @if ($signedFiles->isNotEmpty())
-                                <x-deal.signed-contract :deal="$deal" :base="'/deals/'.$deal->id" bare/>
+                                <x-deal.signed-contract :deal="$deal" :base="'/deals/'.$deal->id" bare own/>
                             @elseif ($canSign)
                                 <div class="send-under"><x-deal.attach-signed :deal="$deal" :base="'/deals/'.$deal->id" :primary="$signStep" wide/></div>
                             @endif
