@@ -18,6 +18,7 @@
     $ranges = range(0, count($bounds));
     $rangeLabel = fn (int $i) => SaveB2bMatrix::rangeLabel($bounds, $i);
     $conds = $cur ? SaveB2bConditions::rows($cur) : [];
+    $default = \App\Vendors\B2bTerm::pick($terms);
     $missing = $cur ? SaveB2bConditions::missing($cur) : [];
     // Пример суммы в окне надбавки — оценка внутри диапазона, круглая.
     $sample = function (int $i) use ($bounds) {
@@ -47,7 +48,7 @@
         @if ($cur)
         <div class="b2b-variant">
             @if ($terms->count() > 1)
-                <nav class="segment b2b-seg" aria-label="Варианты">
+                <nav class="segment b2b-seg" aria-label="Варианты" data-controller="b2b-order" data-action="scroll->b2b-order#edges">
                     @foreach ($terms as $t)
                         <a href="?v={{ $t->id }}" data-turbo-action="replace" @if ($t->is($cur)) aria-current="true" @endif>{{ $t->name }}</a>
                     @endforeach
@@ -222,16 +223,17 @@
         </div>
         @endif
 
-        {{-- Окна вариантов: название, показ, порядок. --}}
+        {{-- Окна вариантов: название, показ, «По умолчанию» (своя отметка, `B2bTerm::pick`), порядок. --}}
         @foreach ($sheets as $s)
             @php
                 $t = $s['term'];
                 $sid = $s['id'];
                 $mine = old('_sheet') === $sid;
-                $first = $t && $terms->first()?->is($t);
+                $first = $t && $t->is($default);
+                $at = $t ? $terms->search(fn ($x) => $x->is($t)) : false;
             @endphp
             <div class="contents" data-controller="sheet" data-action="{{ $sid }}:open@window->sheet#open">
-                <x-ui.sheet :id="$sid" :title="$t?->name ?? 'Новый вариант'">
+                <x-ui.sheet :id="$sid" :title="$t?->name ?? 'Новый вариант'" :open="session('b2b-open') === $sid">
                     <form method="post" action="/settings/b2b/{{ $vendor->id }}/terms{{ $t ? '/'.$t->id : '' }}" class="flex flex-col gap-4">
                         @csrf @if ($t) @method('put') @endif
                         <div class="fields">
@@ -241,9 +243,30 @@
                         <x-ui.check name="first" :checked="$first" :old="$mine">По умолчанию, по нему закупочная из писем и СМС</x-ui.check>
                         @if ($mine)
                             @error('active')<p class="field-error">{{ $message }}</p>@enderror
+                            @error('first')<p class="field-error">{{ $message }}</p>@enderror
+                        @endif
+                        @if ($t && $terms->count() > 1)
+                            {{-- Порядок для показа (04.12.2026, начальник; владелец выбрал макет Б): «‹» / «›» по краям, между ними варианты
+                                 в их порядке с этим подсвеченным; не помещаются — листаются в своей капсуле, края гаснут (`b2b_order_controller`). --}}
+                            <div class="b2b-order-row">
+                                <button type="submit" form="{{ $sid }}-left" class="b2b-order-step" aria-label="Левее" @disabled($at === 0)><x-ui.icon name="chevron-left" class="size-4"/></button>
+                                <div class="b2b-order" data-controller="b2b-order" data-action="scroll->b2b-order#edges">
+                                    @foreach ($terms as $o)
+                                        <span @class(['b2b-order-item', 'is-current' => $o->is($t)])>{{ $o->name }}</span>
+                                    @endforeach
+                                </div>
+                                <button type="submit" form="{{ $sid }}-right" class="b2b-order-step" aria-label="Правее" @disabled($at === $terms->count() - 1)><x-ui.icon name="chevron-right" class="size-4"/></button>
+                            </div>
                         @endif
                         <x-ui.sheet-foot>{{ $t ? 'Сохранить' : 'Добавить' }}</x-ui.sheet-foot>
                     </form>
+                    @if ($t && $terms->count() > 1)
+                        @foreach (['left', 'right'] as $dir)
+                            <form id="{{ $sid }}-{{ $dir }}" method="post" action="/settings/b2b/{{ $vendor->id }}/terms/{{ $t->id }}/move" hidden data-sheet-clean>
+                                @csrf <input type="hidden" name="dir" value="{{ $dir }}">
+                            </form>
+                        @endforeach
+                    @endif
                     @if ($t && $terms->count() > 1)
                         <form method="post" action="/settings/b2b/{{ $vendor->id }}/terms/{{ $t->id }}" class="mt-2" data-turbo-confirm="Удалить вариант «{{ $t->name }}»? У отправленных цен он останется" data-turbo-confirm-danger>
                             @csrf @method('delete')

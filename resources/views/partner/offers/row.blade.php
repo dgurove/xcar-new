@@ -12,7 +12,7 @@
     $waiting = $offer->partner_price_at !== null && $offer->floor_price > 0;
     // Условие B2B (01.12.2026): вписанное раньше или первое; ступени строки — его.
     $terms ??= collect();
-    $term = $terms->firstWhere('id', $waiting ? $offer->b2b_term_id : null) ?? $terms->first();
+    $term = $terms->firstWhere('id', $waiting ? $offer->b2b_term_id : null) ?? \App\Vendors\B2bTerm::pick($terms);
     $rules = $term?->rules() ?? \App\Offers\Pricing::rulesFor($offer);
 @endphp
 <tr id="partner-offer-{{ $offer->id }}" @class(['is-priced' => $waiting]) data-detail-key="{{ $offer->id }}" data-search-row data-controller="price-row"

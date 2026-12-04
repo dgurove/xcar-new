@@ -251,7 +251,9 @@ class PartnerTest extends TestCase
         $offer->refresh();
         $this->assertSame(640_000, (int) $offer->value);
         $this->assertNull($offer->floor_price);
-        $this->actingAs($this->alfaMan)->get($this->url('/offers/'.$offer->id))->assertOk()->assertDontSee('640');
+        // Сумма разрядами (любой пробел), а не голое «640»: его находило в метке времени страницы (`rendered-at`) — тест падал через раз.
+        $html = $this->actingAs($this->alfaMan)->get($this->url('/offers/'.$offer->id))->assertOk()->getContent();
+        $this->assertDoesNotMatchRegularExpression('/640[\s\x{a0}\x{202f}]?000/u', $html);
     }
 
     public function test_foreign_vin_is_busy_without_details(): void

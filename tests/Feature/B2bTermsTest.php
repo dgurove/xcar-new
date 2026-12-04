@@ -114,7 +114,7 @@ class B2bTermsTest extends TestCase
         $this->actingAs($this->admin)->get(Surface::Crm->url('/settings/b2b'))->assertOk()->assertSee('Т-Страхование');
 
         $base = Surface::Crm->url('/settings/b2b/'.$this->t->id);
-        // Новый вариант — столбец с надбавками первого; первым по умолчанию.
+        // Новый вариант — с надбавками первого, в конце; «По умолчанию» — его отметка.
         $this->actingAs($this->admin)->post($base.'/terms', ['name' => 'Buy now', 'active' => '1', 'first' => '1'])
             ->assertSessionHasNoErrors();
         $first = B2bTerm::defaultFor($this->t);
@@ -122,10 +122,29 @@ class B2bTermsTest extends TestCase
         $this->assertSame(B2bTerm::where('vendor_id', $this->t->id)->where('name', 'Стандарт')->value('floor_rules'), $first->floor_rules);
         $this->actingAs($this->admin)->get($base)->assertOk()->assertSee('Без переоценок');
 
-        // Последнее показанное не скрыть и не удалить.
+        // Порядок «‹ ›» — только для показа: умолчание и закупочная из писем не меняются; «По умолчанию» порядок не трогает.
+        $names = fn () => B2bTerm::of($this->t)->pluck('name')->all();
+        $this->assertSame(['Стандарт', 'Buy now'], $names());
+        $this->actingAs($this->admin)->post($base.'/terms/'.$first->id.'/move', ['dir' => 'left'])->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->post($base.'/terms/'.$first->id.'/move', ['dir' => 'left'])->assertSessionHasNoErrors();
+        $this->assertSame(['Buy now', 'Стандарт'], $names());
         $std = B2bTerm::where('vendor_id', $this->t->id)->where('name', 'Стандарт')->firstOrFail();
+        $std->update(['floor_rules' => [[null, 0, 7]]]);
+        $this->actingAs($this->admin)->put($base.'/terms/'.$std->id, ['name' => 'Стандарт', 'active' => '1', 'first' => '1'])->assertSessionHasNoErrors();
+        $this->assertSame(['Buy now', 'Стандарт'], $names());
+        $this->assertSame('Стандарт', B2bTerm::defaultFor($this->t)->name);
+        $this->assertSame([[null, 0, 7]], Pricing::rulesFor($this->t->id));
+        $this->actingAs($this->admin)->post($base.'/terms/'.$std->id.'/move', ['dir' => 'right'])->assertSessionHasNoErrors();
+        $this->assertSame(['Buy now', 'Стандарт'], $names());
+        $this->actingAs($this->admin)->post($base.'/terms/'.$std->id.'/move', ['dir' => 'up'])->assertSessionHasErrors('dir');
+        $this->actingAs($this->admin)->post(Surface::Crm->url('/settings/b2b/'.$this->alfa->id.'/terms/'.$std->id.'/move'), ['dir' => 'left'])->assertNotFound();
+
+        // Умолчание снимают, отмечая другой вариант: снятая галка у нынешнего — ошибка словами. Последнее показанное не скрыть и не удалить.
+        $std = B2bTerm::where('vendor_id', $this->t->id)->where('name', 'Стандарт')->firstOrFail();
+        $this->actingAs($this->admin)->put($base.'/terms/'.$std->id, ['name' => 'Стандарт'])->assertSessionHasErrors('first');
+        $this->actingAs($this->admin)->put($base.'/terms/'.$first->id, ['name' => 'Buy now', 'active' => '1', 'first' => '1'])->assertSessionHasNoErrors();
         $this->actingAs($this->admin)->put($base.'/terms/'.$std->id, ['name' => 'Стандарт'])->assertSessionHasNoErrors();
-        $this->actingAs($this->admin)->put($base.'/terms/'.$first->id, ['name' => 'Buy now'])->assertSessionHasErrors('active');
+        $this->actingAs($this->admin)->put($base.'/terms/'.$first->id, ['name' => 'Buy now'])->assertSessionHasErrors('first');
         $this->actingAs($this->admin)->delete($base.'/terms/'.$first->id)->assertSessionHasErrors('active');
         // Условие чужого вендора по адресу другого — 404.
         $this->actingAs($this->admin)->delete(Surface::Crm->url('/settings/b2b/'.$this->alfa->id.'/terms/'.$first->id))->assertNotFound();

@@ -266,14 +266,14 @@ final class Pricing
 
     /**
      * Вендоры раз на запрос: «Закупочная от оценочной», прежние свои ступени и ступени условия B2B по умолчанию (`B2bTerm`,
-     * 01.12.2026: первое показанное страховой, иначе первое).
+     * 01.12.2026: первое показанное страховой, иначе первое; с 04.12.2026 — отмеченное «По умолчанию», `B2bTerm::pick`).
      *
      * @return array<int, array{floor_by_value: bool, floor_rules: ?array, term: ?array}>
      */
     private static function vendors(): array
     {
         return once(function () {
-            $terms = B2bTerm::query()->orderByDesc('active')->orderBy('position')->orderBy('id')->get(['vendor_id', 'floor_rules'])
+            $terms = B2bTerm::query()->orderByRaw('(is_default and active) desc')->orderByDesc('active')->orderBy('position')->orderBy('id')->get(['vendor_id', 'floor_rules'])
                 ->unique('vendor_id')->mapWithKeys(fn (B2bTerm $t) => [$t->vendor_id => $t->floor_rules]);
 
             return Vendor::query()->get(['id', 'floor_by_value', 'floor_rules'])

@@ -942,13 +942,29 @@ html.kb-open { --home-gap: 0px; }
   .b2b-head { @apply mb-3 flex items-center gap-2.5 px-1; }
   .b2b-add { @apply text-sm font-medium text-accent-text; }
   .b2b-drop { @apply text-sm font-medium text-danger; }
+  /* Порядок вариантов в окне варианта: капсула как сегмент, пункты по ширине текста; не помещаются — листается, края гаснут
+     только там, где есть ещё (`b2b_order_controller` ставит is-left / is-right); стрелки вне капсулы — на них не наезжает. */
+  .b2b-order-row { @apply flex items-center gap-1.5; }
+  .b2b-order, .b2b-seg { --fade: 1.5rem; }
+  .b2b-order-step { @apply flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-3 text-ink; }
+  .b2b-order-step:disabled { @apply text-ink-dim; }
+  @media (hover: hover) { .b2b-order-step:not(:disabled):hover { @apply bg-line; } }
+  .b2b-order { @apply relative flex min-w-0 flex-1 gap-0.5 overflow-x-auto rounded-full bg-surface-3 p-1; scrollbar-width: none; }
+  .b2b-order::-webkit-scrollbar { display: none; }
+  .b2b-order.is-left, .b2b-seg.is-left { mask-image: linear-gradient(to right, transparent, #000 var(--fade)); }
+  .b2b-order.is-right, .b2b-seg.is-right { mask-image: linear-gradient(to left, transparent, #000 var(--fade)); }
+  .b2b-order.is-left.is-right, .b2b-seg.is-left.is-right { mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent); }
+  .b2b-order-item { @apply flex min-h-8 shrink-0 items-center whitespace-nowrap rounded-full px-2 text-sm text-ink-muted; }
+  .b2b-order-item.is-current { @apply text-ink; background: color-mix(in oklab, var(--color-ink) 14%, var(--color-surface-3)); }
   .b2b-name { display: inline-flex; align-items: center; }
   .b2b-x-form { display: contents; }
   .b2b-x { @apply -ml-1 px-1.5 text-base leading-none text-ink-dim; }
   @media (hover: hover) { .b2b-x:hover { @apply text-danger; } }
   .b2b-yes { @apply text-accent-text; }
-  .b2b-seg { @apply mb-1 flex overflow-x-auto; scrollbar-width: none; }
-  .b2b-seg a { @apply min-w-0 flex-1 px-3; }
+  .segment.b2b-seg { @apply relative mb-1 flex overflow-x-auto; scrollbar-width: none; }
+  /* Вариантов много — листаются вбок, а не наезжают надписями (04.12.2026): пункт не ужимается уже своего текста, края гаснут, как у
+     порядка в окне варианта (`b2b_order_controller`). */
+  .segment.b2b-seg a { @apply px-3; flex: 1 0 auto; }
   .b2b-gh { @apply mt-4 mb-1.5 text-sm text-ink-muted; }
   .b2b-variant > .b2b-gh:first-child { @apply mt-0; }
   .list .row.b2b-prow { @apply min-h-12 gap-1 py-0; }

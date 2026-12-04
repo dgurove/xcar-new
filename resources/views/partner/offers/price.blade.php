@@ -9,7 +9,7 @@
 @php
     use App\Vendors\B2bTerm;
     $value = $offer->partner_price_at && $offer->value ? (int) $offer->value : null;
-    $chosen = $terms->firstWhere('id', old('b2b_term_id', $offer->partner_price_at ? $offer->b2b_term_id : null)) ?? $terms->first();
+    $chosen = $terms->firstWhere('id', old('b2b_term_id', $offer->partner_price_at ? $offer->b2b_term_id : null)) ?? \App\Vendors\B2bTerm::pick($terms);
     // Срок обязывающего вписывает поставщик, только если выбранное условие не ставит его само (сейчас — у одного условия).
     $bindingByTerm = $terms->count() === 1 && $chosen?->binding_days;
 @endphp

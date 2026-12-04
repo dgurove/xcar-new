@@ -551,6 +551,7 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
                 Route::post('/{vendor}/terms', 'storeTerm')->whereNumber('vendor');
                 Route::put('/{vendor}/terms/{term}', 'updateTerm')->whereNumber(['vendor', 'term']);
                 Route::delete('/{vendor}/terms/{term}', 'destroyTerm')->whereNumber(['vendor', 'term']);
+                Route::post('/{vendor}/terms/{term}/move', 'moveTerm')->whereNumber(['vendor', 'term']);
                 // Наценки и условия — у каждого варианта свои (04.12.2026): диапазоны, надбавка в диапазоне, строки условий.
                 Route::put('/{vendor}/terms/{term}/cells', 'cell')->whereNumber(['vendor', 'term']);
                 Route::post('/{vendor}/terms/{term}/ranges', 'addRange')->whereNumber(['vendor', 'term']);

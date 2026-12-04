@@ -129,6 +129,6 @@ class OfferRequest extends FormRequest
     {
         $shown = B2bTerm::of($offer->vendor_id, shown: true);
 
-        return $shown->firstWhere('id', (int) $id) ?? $shown->first();
+        return $shown->firstWhere('id', (int) $id) ?? B2bTerm::pick($shown);
     }
 }

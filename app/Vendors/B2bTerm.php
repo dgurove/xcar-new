@@ -16,10 +16,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * и тогда это buy now — гарантируют, что переоценок больше не будет; чем меньше надбавка, тем для них лучше условия»).
  * У вендора несколько: наценка ступенями (`floor_rules`, как `Pricing::RULES`) и что за неё — цена окончательная (без
  * переоценок), без торгов, срок обязывающего, оплата и вывоз в днях, свой текст. Настраивают админы в «Настройках → B2B»,
- * страховая на b2b.xcar.ru выбирает одно у каждой цены (видит только `active`). Первое по порядку — по умолчанию: по нему же
- * закупочная из писем, СМС и бота (`Pricing::rulesFor`). Предложение хранит снимок (`offers.b2b_term`, `snapshot`).
+ * страховая на b2b.xcar.ru выбирает одно у каждой цены (видит только `active`). «По умолчанию» — своя отметка `is_default`
+ * (`pick`; до 04.12.2026 — первое по порядку, порядок теперь только для показа): по нему закупочная из писем, СМС и бота
+ * (`Pricing::rulesFor`), его b2b выбирает заранее. Предложение хранит снимок (`offers.b2b_term`, `snapshot`).
  */
-#[Fillable(['vendor_id', 'name', 'position', 'active', 'floor_rules', 'final_price', 'no_auction', 'binding_days', 'pay_days', 'pickup_days', 'note', 'extras'])]
+#[Fillable(['vendor_id', 'name', 'position', 'active', 'is_default', 'floor_rules', 'final_price', 'no_auction', 'binding_days', 'pay_days', 'pickup_days', 'note', 'extras'])]
 class B2bTerm extends Model
 {
     use FastAttributes;
@@ -30,6 +31,7 @@ class B2bTerm extends Model
     {
         return [
             'active' => 'bool',
+            'is_default' => 'bool',
             'floor_rules' => 'array',
             'final_price' => 'bool',
             'no_auction' => 'bool',
@@ -65,12 +67,16 @@ class B2bTerm extends Model
         return $id ? self::where('vendor_id', $id)->when($shown, fn ($q) => $q->where('active', true))->ordered()->get() : new Collection;
     }
 
-    /** Условие по умолчанию: первое показанное, иначе первое вообще. */
+    /** Условие по умолчанию вендора (`pick`). */
     public static function defaultFor(Vendor|int|null $vendor): ?self
     {
-        $all = self::of($vendor);
+        return self::pick(self::of($vendor));
+    }
 
-        return $all->firstWhere('active', true) ?? $all->first();
+    /** Умолчание среди условий: показанное с отметкой «По умолчанию», иначе первое показанное, иначе первое. */
+    public static function pick(\Illuminate\Support\Collection $terms): ?self
+    {
+        return $terms->first(fn (self $t) => $t->is_default && $t->active) ?? $terms->firstWhere('active', true) ?? $terms->first();
     }
 
     /** Ступени в порядке (`Pricing::clean`); битые — без наценки. */

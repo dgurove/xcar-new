@@ -81,6 +81,16 @@ class B2bController
         return $this->back($vendor, $term, 'Вариант «'.$term->name.'» сохранён');
     }
 
+    /** «‹» / «›» в окне варианта — порядок для показа (умолчание не меняется). */
+    public function moveTerm(Request $request, Vendor $vendor, B2bTerm $term, SaveB2bTerm $save)
+    {
+        abort_unless($term->vendor_id === $vendor->id, 404);
+        $save->move($term, $request->validate(['dir' => ['required', 'in:left,right']])['dir'] === 'left' ? -1 : 1);
+
+        // Окно варианта остаётся открытым — жать «‹ ›» дальше (общий сторож закрывает шторку после отправки, если сервер не просит иначе).
+        return $this->back($vendor, $term, 'Порядок сохранён')->with('b2b-open', 'b2b-term-'.$term->id);
+    }
+
     public function destroyTerm(Vendor $vendor, B2bTerm $term, SaveB2bTerm $save)
     {
         abort_unless($term->vendor_id === $vendor->id, 404);
