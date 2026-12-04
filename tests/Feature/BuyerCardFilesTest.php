@@ -106,4 +106,35 @@ class BuyerCardFilesTest extends TestCase
         $this->actingAs($this->manager)->put(self::SITE.'/deals/'.$deal->id.'/contract', ['buyer_id' => 'draft', 'buyer' => ['kind' => 'company']])
             ->assertSessionHasErrors(['buyer.org' => 'Укажите название организации']);
     }
+
+    public function test_entrepreneur_filled_from_card_waits_only_for_passport_scan(): void
+    {
+        // 04.12.2026, 368175/2026: Катя внесла ИП из карточки и проверила, а сделка висела «Заполнить из файлов» — не было скана
+        // паспорта. Скан из карточки не внести: дело — менеджеру «нужен скан паспорта», а не наше «из файлов».
+        $deal = $this->deal();
+        $this->actingAs($this->manager)->post(self::SITE.'/deals/'.$deal->id.'/buyer-new', ['kind' => 'ip'])->assertSessionHasNoErrors();
+        $draft = DealContract::for($deal->fresh())->draftParty;
+        $this->actingAs($this->manager)->post(self::SITE.'/parties/'.$draft->id.'/card', ['key' => 'k', 'files' => [
+            \Illuminate\Http\UploadedFile::fake()->create('комаров.docx', 10, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+        ]])->assertOk();
+        $this->actingAs($this->manager)->put(self::SITE.'/deals/'.$deal->id.'/contract', ['buyer_id' => 'draft', 'buyer' => ['kind' => 'ip']])->assertSessionHasNoErrors();
+        $party = $deal->fresh()->contract->buyer->party;
+        $this->assertTrue($party->cardOnly());
+
+        // Сотрудник внёс поля ИП с банком — скана паспорта нет.
+        $this->actingAs($this->admin)->put($this->crm.'/work/deals/'.$deal->id.'/contract', ['buyer' => ['kind' => 'ip',
+            'name' => 'Комаров Алексей Александрович', 'inn' => '524562958532', 'ogrn' => '323527500036694', 'legal_address' => 'г. Балашиха, ул. Летная, д. 9',
+            'bank_name' => 'АО «ТБанк»', 'bik' => '044525974', 'account' => '40802810300004482929']])->assertSessionHasNoErrors();
+        $party = $party->fresh();
+        $this->assertFalse($party->hasPassportScans());
+        $this->assertFalse($party->cardOnly());
+        $this->assertSame('нужен скан паспорта', $party->gapWord());
+        $this->assertNotSame('files', $deal->fresh()->invoiceGap());
+        $row = \App\Offers\DealTabs::rows(Deal::whereKey($deal->id)->with(\App\Offers\DealTabs::WITH)->get())->first();
+        $this->assertNotSame('verify:files', $row['todo']['key'] ?? null);
+
+        // Банка нет — это поле, его вносим мы: снова «из файлов».
+        $party->forceFill(['bik' => null])->save();
+        $this->assertTrue($party->fresh()->cardOnly());
+    }
 }

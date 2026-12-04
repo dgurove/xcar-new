@@ -295,11 +295,13 @@ class Party extends Model implements HasMedia
     /**
      * Реквизиты ИП или организации лежат карточкой файлами (`card`, 27.11.2026), а полей для счёта и договора нет: вносим мы —
      * ход наш, «Проверить реквизиты» → «Заполнить из файлов» (`DealTabs`), менеджера не спрашиваем (`Deal::invoiceGap` `files`).
+     * Только пока не хватает полей (и банка ИП): скан паспорта ИП из карточки не внести (04.12.2026, 368175/2026: Катя внесла и
+     * проверила ИП, а сделка висела в «Заполнить из файлов» из-за скана) — он идёт обычной дверью «нужен скан паспорта» (`buyerGap`).
      */
     public function cardOnly(): bool
     {
         return in_array($this->kind, [PartyKind::Company, PartyKind::Entrepreneur], true) && $this->getMedia('card')->isNotEmpty()
-            && ! $this->readyAsBuyer();
+            && (! $this->readyForContract() || ($this->kind === PartyKind::Entrepreneur && $this->bankMissing()));
     }
 
     /** Чего ещё нет у покупателя, когда сторона договора уже внесена: скана паспорта или банка ИП; null — всё есть или не внесена. */
