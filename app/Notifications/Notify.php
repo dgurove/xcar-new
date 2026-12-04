@@ -586,7 +586,8 @@ final class Notify
     public function paymentClaimed(PaymentClaimed $e): void
     {
         $p = $e->payment->load(['invoice.party', 'invoice.deal.offer', 'invoice.deal.buyer']);
-        Notification::send($this->moneyStaff($p->invoice), MoneyNotice::claimed($p)->withTelegram(new PaymentClaimedMessage($p)));
+        // Приложивший за менеджера сам себе не нужен (05.12.2026).
+        Notification::send($this->moneyStaff($p->invoice)->reject(fn (User $u) => $u->is($e->by)), MoneyNotice::claimed($p, $e->by)->withTelegram(new PaymentClaimedMessage($p, $e->by)));
     }
 
     public function paymentConfirmed(PaymentConfirmed $e): void

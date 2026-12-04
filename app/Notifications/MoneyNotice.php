@@ -147,13 +147,16 @@ final class MoneyNotice extends Notice
             ->tg($i, 'Оплата по :car не поступила', 'Оплата '.$i->byWhat().' не поступила', Money::rub($p->amount).', '.mb_lcfirst($p->reject_reason ?: 'Нужно проверить платёж и сообщить снова'))->about($i)->variant('payment-rejected', 'Оплата не поступила');
     }
 
-    public static function claimed(Payment $p): self
+    public static function claimed(Payment $p, ?User $by = null): self
     {
         $i = $p->invoice;
+        // Документ за менеджера приложил сотрудник (`PaymentSlipController`, 05.12.2026) — так и пишем, а не «менеджер сообщил».
+        $staff = $by && $i->deal && $by->id !== $i->deal->buyer_id;
+        $what = $staff ? $by->shortName().' приложил документ об оплате за менеджера: ' : ($i->deal?->buyer?->shortName() ?? $i->party->name).' сообщил об оплате ';
 
-        $notice = (new self(($i->deal?->buyer?->shortName() ?? $i->party->name).' сообщил об оплате '.Money::rub($p->amount).' '.$i->byWhat(), $i->deal?->offer?->titleWithYear() ?? Car::ofInvoice($i)?->offer->titleWithYear(), Car::ofInvoice($i)?->crmUrl() ?? MoneyController::url($i), $i->deal?->offer?->number, true))->about($i);
+        $notice = (new self($what.Money::rub($p->amount).' '.$i->byWhat(), $i->deal?->offer?->titleWithYear() ?? Car::ofInvoice($i)?->offer->titleWithYear(), Car::ofInvoice($i)?->crmUrl() ?? MoneyController::url($i), $i->deal?->offer?->number, true))->about($i);
         $notice->loud = true;
-        $notice->actor = $i->deal?->buyer;
+        $notice->actor = $staff ? $by : $i->deal?->buyer;
 
         return $notice->variant('claimed', 'Сообщили об оплате');
     }

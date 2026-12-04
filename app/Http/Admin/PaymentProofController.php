@@ -2,6 +2,7 @@
 
 namespace App\Http\Admin;
 
+use App\Billing\Actions\AttachPaymentSlip;
 use App\Billing\Actions\SwapPaymentProof;
 use App\Chats\Message;
 use App\Media\PhotosPdf;
@@ -15,6 +16,8 @@ use App\Workflow\Asks;
 use App\Workflow\Requirement;
 use App\Workflow\Track;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
@@ -30,13 +33,29 @@ final class PaymentProofController
         abort_unless($request->user()->canEditDeals(), 403);
         $requirement = $this->open($deal);
         $request->validate(['files' => ['array'], 'files.*' => ['file', 'max:30720'], 'message' => ['nullable', 'integer']]);
-        foreach ($request->file('files', []) as $file) {
-            $attach($requirement, $file);
-        }
+        $message = null;
         // Чек прислал в чат сделки (10.11.2026, `x-chat.doc-pick`): файлы его сообщения — без скачивания и новой загрузки.
         if ($request->filled('message')) {
             $message = Message::with(['files', 'chat'])->findOrFail((int) $request->input('message'));
             abort_unless($message->chat->offer_id === $deal->offer_id && $message->chat->user_id === $deal->buyer_id && ! $message->isDeleted(), 404);
+        }
+        // Наш счёт документом (Р.О.С., ПРАЙМ) — документ к заявке, а не в просьбу шага (`AttachPaymentSlip::billFor`).
+        if ($bill = AttachPaymentSlip::billFor($deal, $requirement->stage)) {
+            if ($gap = $deal->signingCityGap($requirement->stage)) {
+                throw ValidationException::withMessages(['payment_proof' => $gap]);
+            }
+            $files = [...$request->file('files', []), ...($message ? self::chatFiles($message) : [])];
+            if (! $files) {
+                throw ValidationException::withMessages(['payment_proof' => 'Добавьте чек, скан или файл документа об оплате']);
+            }
+            $made = app(AttachPaymentSlip::class)->put($bill, $request->user(), app(PhotosPdf::class)->upload($files, 'Документ об оплате', $deal->offer->title())['file']);
+
+            return back()->with('toast', $made->wasRecentlyCreated ? 'Документ приложен, оплата ждёт проверки' : 'Документ об оплате приложен');
+        }
+        foreach ($request->file('files', []) as $file) {
+            $attach($requirement, $file);
+        }
+        if ($message) {
             app(AttachChatFiles::class)($requirement, $message);
         }
         if ($requirement->refresh()->getMedia('files')->isEmpty()) {
@@ -62,6 +81,15 @@ final class PaymentProofController
             return response()->json(['message' => $gap], 422);
         }
         $doc = $photos->fromRequest($request, $deal->offer->title());
+        if ($bill = AttachPaymentSlip::billFor($deal, $requirement->stage)) {
+            if ($gap = $deal->signingCityGap($requirement->stage)) {
+                return response()->json(['message' => $gap], 422);
+            }
+            $made = app(AttachPaymentSlip::class)->put($bill, $request->user(), $doc['file']);
+            session()->flash('toast', $made->wasRecentlyCreated ? 'Документ приложен, оплата ждёт проверки' : 'Документ об оплате приложен');
+
+            return response()->json(['reload' => true, 'name' => $doc['name'], 'pages' => $doc['pages']]);
+        }
         $attach($requirement, $doc['file'], named: true);
         if ($request->boolean('pass') && ! $requirement->done_at) {
             $this->pass($deal, $requirement, $request, $take);
@@ -123,5 +151,27 @@ final class PaymentProofController
         abort_unless($requirement && $requirement->asks === Asks::Document && $stage?->isPayStep() && $requirement->stage_id === $stage->id, 404);
 
         return $requirement;
+    }
+
+    /**
+     * Файлы сообщения чата копиями (медиатека переносит загруженное — файл чата остаётся на месте); копии уберутся после ответа.
+     *
+     * @return list<UploadedFile>
+     */
+    public static function chatFiles(Message $message): array
+    {
+        $disk = Storage::disk('private');
+        $out = [];
+        foreach ($message->files as $file) {
+            if (! $disk->exists($file->path)) {
+                continue;
+            }
+            $tmp = tempnam(sys_get_temp_dir(), 'chat-file-');
+            copy($disk->path($file->path), $tmp);
+            app()->terminating(fn () => @unlink($tmp));
+            $out[] = new UploadedFile($tmp, $file->name, $file->mime, null, true);
+        }
+
+        return $out;
     }
 }

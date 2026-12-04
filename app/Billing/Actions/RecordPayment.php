@@ -45,6 +45,12 @@ final class RecordPayment
             $numbered = $source !== PaymentSource::Offset && \App\Billing\Numbering::assign($invoice);
             $paid = round($invoice->paid + $amount, 2);
             $invoice->update(['paid' => $paid] + ($paid >= $invoice->total - 0.005 ? ['state' => InvoiceState::Paid, 'paid_at' => $payment->paid_at] : []));
+            // Оплачен целиком другими оплатами — заявки «Оплатил» по нему проверять нечего (05.12.2026, Haval Jolion: заявку на 760 000 ₽
+            // закрыли наличными и банком руками, а она висела в «Оплатах» и в значке). Гасим тихо: не «Не поступила» менеджеру.
+            if ($invoice->state === InvoiceState::Paid) {
+                Payment::where('invoice_id', $invoice->id)->where('state', PaymentState::Claimed)->whereNull('voided_at')->whereKeyNot($payment->id)
+                    ->update(['voided_at' => now(), 'reject_reason' => 'Счёт оплачен', 'decided_at' => now()]);
+            }
             $invoice->vehicle?->log(EventType::Paid, $by, ['label' => $invoice->label(), 'amount' => $amount, 'left' => $invoice->fresh()->remaining()]);
             // Реестр: оплата — в ленте каждой его ТС, её долей.
             if ($invoice->isRegistry()) {

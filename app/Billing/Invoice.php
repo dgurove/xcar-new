@@ -239,10 +239,10 @@ class Invoice extends Model implements HasMedia
         return $this->hasMany(Payment::class, 'invoice_id')->whereNull('voided_at')->where('state', PaymentState::Confirmed)->orderBy('paid_at');
     }
 
-    /** Заявленные менеджером: платёжка приложена, сотрудник ещё не подтвердил. */
+    /** Заявленные менеджером: платёжка приложена, сотрудник ещё не подтвердил; погашенные оплатой счёта (`RecordPayment`) — нет. */
     public function claims(): HasMany
     {
-        return $this->hasMany(Payment::class, 'invoice_id')->where('state', PaymentState::Claimed)->orderBy('id');
+        return $this->hasMany(Payment::class, 'invoice_id')->where('state', PaymentState::Claimed)->whereNull('voided_at')->orderBy('id');
     }
 
     /** Все оплаты для ленты: принятые, заявленные, не поступившие; отменённые — нет. */

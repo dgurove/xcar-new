@@ -5,12 +5,14 @@ namespace Tests\Feature;
 use App\Billing\Actions\ClaimPayment;
 use App\Billing\Actions\ConfirmPayment;
 use App\Billing\Actions\IssueInvoice;
+use App\Billing\Actions\RecordPayment;
 use App\Billing\ChargeKind;
 use App\Billing\Party;
 use App\Billing\PaymentSource;
 use App\Billing\PaymentState;
 use App\Billing\Seller;
 use App\Http\Cabinet\PayChoice;
+use App\Notifications\MoneyNotice;
 use App\Users\Role;
 use App\Users\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -79,6 +81,16 @@ class ClaimCheckTest extends TestCase
         $this->actingAs($admin)->post($url, ['payment' => $made->id, 'pages' => [UploadedFile::fake()->image('slip.jpg', 900, 1200)], 'name' => 'Документ об оплате'])->assertOk();
         $this->assertSame(1, $ros3->claims()->count(), 'к той же заявке, новой нет');
         $this->assertTrue($made->fresh()->staffChecks());
+
+        // Счёт оплатили другими оплатами (05.12.2026, Haval Jolion) — заявка «Оплатил» гаснет сама, тихо, и из заявок уходит.
+        $ros4 = $issue(Seller::Ros);
+        $hang = $claim($ros4, $manager, 100000, now());
+        app(RecordPayment::class)($ros4, $admin, 40000, now(), PaymentSource::Cash);
+        $this->assertNull($hang->fresh()->voided_at, 'счёт ещё не оплачен целиком');
+        app(RecordPayment::class)($ros4, $admin, 60000, now());
+        $this->assertNotNull($hang->fresh()->voided_at);
+        $this->assertSame(0, $ros4->fresh()->claims()->count());
+        Notification::assertNothingSentTo($manager, MoneyNotice::class);
 
         // Перевод на Р.О.С. без документа заявкой не принимается.
         $ros2 = $issue(Seller::Ros);

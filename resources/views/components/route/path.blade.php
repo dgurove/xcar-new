@@ -366,6 +366,10 @@
                             $feeOnly = $ours->isNotEmpty() && ! $ours->contains(fn ($i) => $i->isDocument());
                             $proofFor = ! $feeOnly;
                         }
+                        // Платят наш счёт документом (Р.О.С., ПРАЙМ; 05.12.2026, Андрей по Sitrak C7H обвёл вторую «Приложить за
+                        // менеджера»): документ об оплате — у заявки «Оплатил» (`x-deal.slip-attach`, «Поступила» по нему), а не в просьбе
+                        // шага — та прошла бы шаг до денег, и заявка осталась бы без документа. Просьбой — только платёж поставщику самим.
+                        $slipPay = $proofFor && $deal && ! $deal->paysSupplierOn($stage);
                         $reqFiles = $req ? $req->getMedia('files') : collect();
                         // Оплату с документом проходят только с платёжкой (16.11.2026, владелец: «без этого следующий шаг не продвинется»):
                         // «Приложить документ за менеджера» и есть этот ход, голого «За менеджера: Оплатил, документ приложен» нет.
@@ -525,7 +529,13 @@
                         $ourContract = $ourDocs && $deal->hasContract() && \App\Offers\DealContract::for($deal)->sendable() ? \App\Offers\DealContract::for($deal) : null;
                         $proofFiles = $deal && $canDeals ? \App\Offers\Documents\PaymentProofPdf::files($deal) : collect();
                         $proofHere = $deal && ! $stage->isSupplierDocs() && ($stage->isPayStep() || ($stage->waits_for === WaitsFor::Supplier && $stage->template_id && $position->letterStatus() !== 'sent'));
-                        $proofItem = $proofFor || ($proofFiles->isNotEmpty() && $proofHere);
+                        // Наш счёт документом: пункт по заявке переводом (последней), нет её — счёт, по которому её можно завести
+                        // (`AttachPaymentSlip::opensFor`). Заявки уже стоят блоком «Сообщили об оплате» шага (`$claims`) — там и всё.
+                        $slipBill = $slipPay && $claims->isEmpty() ? $invoices->first(fn ($i) => $i->direction === 'issued' && $i->isDocument()
+                            && ($i->claims->contains('source', \App\Billing\PaymentSource::Bank) || \App\Billing\Actions\AttachPaymentSlip::opensFor($i))) : null;
+                        $slipClaim = $slipBill?->claims->where('source', \App\Billing\PaymentSource::Bank)->sortByDesc('id')->first();
+                        $slipFile = $slipClaim?->slip();
+                        $proofItem = ($proofFor && ! $slipPay) || ($proofFiles->isNotEmpty() && $proofHere);
                         $proofMark = $proofFiles->isEmpty() ? 'wait' : ($stage->isPayStep() && $position->waitsFor() === WaitsFor::Manager ? 'check' : 'ok');
                     @endphp
                     {{-- «Что видит менеджер» — пунктом «···»; строкой в шаге — только когда нужен контакт для получения (`ContactDue`). --}}
@@ -534,7 +544,7 @@
                     @elseif ($viewLive)
                         <x-deal.reply-review :deal="$deal" sheet/>
                     @endif
-                    @if ($billOn || $ourBills->isNotEmpty() || $ourContract || $proofItem)
+                    @if ($billOn || $ourBills->isNotEmpty() || $ourContract || $proofItem || $slipBill)
                         <div class="step-checks">
                             @if ($billShown)
                                 <x-route.step-check mark="ok" label="Счёт поставщика" :state="\App\Support\Ago::day($billShownAt)">
@@ -558,13 +568,24 @@
                                 <x-route.step-check :mark="$proofMark" label="Документ об оплате" :state="$proofFiles->isEmpty() ? 'ждём от менеджера' : ($proofMark === 'check' ? 'пришёл, проверьте' : null)">
                                     @foreach ($proofFiles as $f)<x-route.manager-file :media="$f" :deal="$deal"/>@endforeach
                                     @if ($proofFiles->isNotEmpty())<a href="/work/deals/{{ $deal->id }}/payment-proof.pdf" target="_blank" class="step-check-link step-check-link--plain" data-doc="pdf" data-doc-name="Документ об оплате">PDF для страховой</a>@endif
-                                    @if ($proofFor)<x-deal.payment-proof-sheet :id="'payment-proof-'.$position->id" :deal="$deal" :requirement="$req" :label="$proofFiles->isEmpty() ? 'Приложить за менеджера' : 'Приложить ещё за менеджера'" button="step-check-link cursor-pointer"/>@endif
+                                    @if ($proofFor && ! $slipPay)<x-deal.payment-proof-sheet :id="'payment-proof-'.$position->id" :deal="$deal" :requirement="$req" :label="$proofFiles->isEmpty() ? 'Приложить за менеджера' : 'Приложить ещё за менеджера'" button="step-check-link cursor-pointer"/>@endif
                                     {{-- Платёжка на самом деле — чек нашего счёта (16.11.2026, «Это за другое»): пока письмо страховой не ушло. --}}
                                     @if ($proofFiles->isNotEmpty() && ! $stage->isPayStep() && ($primeBill = \App\Billing\Actions\SwapPaymentProof::invoiceTarget($deal)))
                                         @php $primeName = $primeBill->seller->config()['name'] ?? 'по счёту'; @endphp
                                         <form method="post" action="/work/deals/{{ $deal->id }}/payment-proof/to-invoice" data-turbo-confirm="Это чек оплаты {{ $primeName }}? Он ляжет сообщением об оплате счёта {{ $primeBill->label() }}, шаг вернётся на «Оплату» и снова будет ждать чек поставщику" data-turbo-confirm-label="Перенести">
                                             @csrf<button class="step-check-link step-check-link--plain">Это оплата {{ $primeName }}</button>
                                         </form>
+                                    @endif
+                                </x-route.step-check>
+                            @endif
+                            @if ($slipBill)
+                                <x-route.step-check :mark="! $slipFile ? 'wait' : ($slipClaim->staffChecks() ? 'check' : 'ok')" label="Документ об оплате"
+                                    :state="! $slipClaim ? 'ждём от менеджера' : (! $slipFile ? 'нет документа' : ($slipClaim->staffChecks() ? 'пришёл, проверьте' : $slipClaim->staffWait()))">
+                                    @if ($slipFile)<x-deal.slip-row :payment="$slipClaim" :href="\App\Support\Docs::media($slipFile)['url']" :prefix="'step-'.$position->id.'-'"/>@endif
+                                    @if ($slipClaim)
+                                        <x-deal.claim-acts :payment="$slipClaim" :prefix="'step-'.$position->id.'-'" class="mt-2"/>
+                                    @else
+                                        <x-deal.slip-attach :invoice="$slipBill" :prefix="'step-'.$position->id.'-'" button="step-check-link cursor-pointer"/>
                                     @endif
                                 </x-route.step-check>
                             @endif

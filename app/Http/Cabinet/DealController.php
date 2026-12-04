@@ -376,6 +376,20 @@ class DealController
         $message = Message::with(['files', 'chat'])->findOrFail($data['message']);
         abort_unless($message->chat->offer_id === $deal->offer_id && $message->chat->user_id === $me->id
             && $message->author_kind === AuthorKind::Participant && ! $message->isDeleted(), 404);
+        // Наш счёт документом (Р.О.С., ПРАЙМ; 05.12.2026) — чек к заявке «Оплатил», как «Приложить документ» в деньгах сделки
+        // (`AttachPaymentSlip::put`), а не в просьбу шага: та прошла бы шаг до проверки денег.
+        if ($bill = \App\Billing\Actions\AttachPaymentSlip::billFor($deal, $requirement->stage)) {
+            if ($gap = $deal->signingCityGap($requirement->stage)) {
+                return redirect($deal->href().'#money')->with('toast', $gap);
+            }
+            if (! $files = \App\Http\Admin\PaymentProofController::chatFiles($message)) {
+                return $this->back($request, $deal)->with('toast', 'Файл не нашёлся, приложите его на шаге');
+            }
+            $doc = app(PhotosPdf::class)->upload($files, 'Документ об оплате', $deal->offer->title());
+            app(\App\Billing\Actions\AttachPaymentSlip::class)->put($bill, $me, $doc['file']);
+
+            return $this->back($request, $deal->refresh())->with('toast', 'Документ об оплате приложен');
+        }
         if ($attach($requirement, $message) === 0) {
             return $this->back($request, $deal)->with('toast', 'Файл не нашёлся, приложите его на шаге');
         }

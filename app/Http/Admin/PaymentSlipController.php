@@ -3,7 +3,6 @@
 namespace App\Http\Admin;
 
 use App\Billing\Actions\AttachPaymentSlip;
-use App\Billing\Actions\ClaimPayment;
 use App\Billing\Invoice;
 use App\Billing\Payment;
 use App\Billing\PaymentSource;
@@ -14,11 +13,11 @@ use Illuminate\Http\Request;
  * Документ об оплате за менеджера в CRM (04.12.2026, владелец: «у сотрудников должна быть возможность приложить документ об
  * оплате за менеджера… прикладывание и удаление, как договор»): менеджер прислал его мимо сайта (в чат, в мессенджер) — сотрудник
  * прикладывает сам. Есть заявка «Оплатил» — к ней (второй раз — одним PDF); нет — заявка за него на остаток с этим документом
- * (`ClaimPayment`, шаг идёт как от его «Оплатил»). «Убрать» — пока заявку не проверили. Ответ `x-ui.photo-pdf` — `{reload}`.
+ * (`AttachPaymentSlip::put`, шаг идёт как от его «Оплатил»). «Убрать» — пока заявку не проверили. Ответ `x-ui.photo-pdf` — `{reload}`.
  */
 final class PaymentSlipController
 {
-    public function store(Request $request, Invoice $invoice, PhotosPdf $photos, AttachPaymentSlip $attach, ClaimPayment $claim)
+    public function store(Request $request, Invoice $invoice, PhotosPdf $photos, AttachPaymentSlip $attach)
     {
         MoneyController::guardDeal($invoice);
         $me = $request->user();
@@ -35,14 +34,8 @@ final class PaymentSlipController
             return response()->json(['message' => $gap], 422);
         }
         $doc = $photos->fromRequest($request, $invoice->deal?->offer?->title() ?? '');
-        if ($payment) {
-            $attach->toPayment($payment, $me, $doc['file']);
-            session()->flash('toast', 'Документ об оплате приложен');
-        } else {
-            $claim($invoice, $me, $left, now(), $doc['file']);
-            $deal?->offer?->log(\App\Offers\OfferEventType::Note, $me, ['text' => 'Документ об оплате за менеджера приложил '.$me->shortName().': '.\App\Support\Money::rub($left).' ждут проверки']);
-            session()->flash('toast', 'Документ приложен, оплата ждёт проверки');
-        }
+        $made = $payment ? $attach->toPayment($payment, $me, $doc['file']) : $attach->put($invoice, $me, $doc['file']);
+        session()->flash('toast', $made->wasRecentlyCreated ? 'Документ приложен, оплата ждёт проверки' : 'Документ об оплате приложен');
 
         return response()->json(['reload' => true, 'name' => $doc['name'], 'pages' => $doc['pages']]);
     }

@@ -247,7 +247,7 @@ class MoneyController
     {
         $q = fn () => self::of($tab)->search($qs)->with(self::WITH);
         $claims = in_array($tab, self::OWED, true)
-            ? Payment::where('state', PaymentState::Claimed)->whereHas('invoice', fn ($i) => $i->whereIn('billing_invoices.id', self::of($tab)->search($qs)->select('billing_invoices.id')))
+            ? Payment::where('state', PaymentState::Claimed)->whereNull('voided_at')->whereHas('invoice', fn ($i) => $i->whereIn('billing_invoices.id', self::of($tab)->search($qs)->select('billing_invoices.id')))
                 ->with(['invoice' => fn ($i) => $i->with(self::WITH)])->orderBy('paid_at')->orderBy('id')->get()
             : collect();
         $tried = $tab === 'payouts' ? collect() : self::tried(self::of($tab)->search($qs))->pluck('billing_invoices.id');
@@ -297,7 +297,7 @@ class MoneyController
             }
             $open = MoneyBook::openDeals($t, $person, $facets);
             $counts[$t] = (clone $open)->count() + MoneyBook::serviceRows($t, $person, open: true, light: true)->count();
-            $todo = (clone $open)->whereRaw(MoneyBook::hasTabInvoice($t, open: true, split: true, extra: "(bi.shown_at is null and bi.paid <= 0 or exists (select 1 from billing_payments bp where bp.invoice_id = bi.id and bp.state = 'claimed'))"))->exists()
+            $todo = (clone $open)->whereRaw(MoneyBook::hasTabInvoice($t, open: true, split: true, extra: "(bi.shown_at is null and bi.paid <= 0 or exists (select 1 from billing_payments bp where bp.invoice_id = bi.id and bp.state = 'claimed' and bp.voided_at is null))"))->exists()
                 || ($t === 'fees' && MoneyLinks::tried());
             $tones[$t] = $todo ? 'pill-todo' : '';
         }
@@ -494,7 +494,7 @@ class MoneyController
         // Число общее для всех сотрудников (`Nav::staffCounts` в кэше), поэтому — флагом, а не по вошедшему.
         $deals = fn ($q) => $dealsOnly ? $q->where(fn ($w) => $w->whereNotNull('billing_invoices.deal_id')->orWhereNotNull('billing_invoices.credit_deal_id')) : $q;
 
-        return Payment::where('state', PaymentState::Claimed)->whereHas('invoice', fn ($i) => $deals($i->crmMoney()))->count()
+        return Payment::where('state', PaymentState::Claimed)->whereNull('voided_at')->whereHas('invoice', fn ($i) => $deals($i->crmMoney()))->count()
             + self::tried($deals(Invoice::crmMoney()))->count()
             + ($dealsOnly ? 0 : Invoice::crmMoney()->where('direction', 'owed')->whereIn('kind', self::PAYOUTS)->where('state', InvoiceState::Issued)->count());
     }

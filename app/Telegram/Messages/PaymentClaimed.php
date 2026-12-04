@@ -9,11 +9,12 @@ use App\Support\Ago;
 use App\Support\Money;
 use App\Support\Surface;
 use App\Telegram\Text;
+use App\Users\User;
 
 /** Менеджер сообщил об оплате счёта: кто, сколько, платёжка; «Поступило» подтверждает одним нажатием. */
 final class PaymentClaimed extends Message
 {
-    public function __construct(private Payment $payment) {}
+    public function __construct(private Payment $payment, private ?User $by = null) {}
 
     public function offer(): ?\App\Offers\Offer
     {
@@ -25,7 +26,12 @@ final class PaymentClaimed extends Message
         $i = $this->payment->invoice;
         $offer = $i->deal?->offer ?? Car::ofInvoice($i)?->offer;
 
-        return ($i->deal?->buyer?->name ?? $i->party->name).' сообщил об оплате'.($offer ? ': '.$offer->titleWithYear() : '');
+        // Документ за менеджера приложил сотрудник (05.12.2026) — его имя, а не «менеджер сообщил».
+        $who = $this->by && $i->deal && $this->by->id !== $i->deal->buyer_id
+            ? $this->by->shortName().' приложил документ об оплате за менеджера'
+            : ($i->deal?->buyer?->name ?? $i->party->name).' сообщил об оплате';
+
+        return $who.($offer ? ': '.$offer->titleWithYear() : '');
     }
 
     protected function lines(): array
@@ -34,7 +40,7 @@ final class PaymentClaimed extends Message
         $i = $p->invoice;
 
         return Text::lines($i->deal?->offer ?? Car::ofInvoice($i)?->offer,
-            Money::rub($p->amount).($p->source === PaymentSource::Cash ? ' наличными' : '').' от '.Ago::day($p->paid_at).($p->refNumber() ? ', п/п № '.$p->refNumber() : '').($p->slip() ? ', платёжное поручение приложено' : ''),
+            Money::rub($p->amount).($p->source === PaymentSource::Cash ? ' наличными' : '').' от '.Ago::day($p->paid_at).($p->refNumber() ? ', п/п № '.$p->refNumber() : '').($p->slip() ? ', документ об оплате приложен' : ''),
             $i->nounWithParty());
     }
 
