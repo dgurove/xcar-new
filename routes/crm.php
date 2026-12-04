@@ -223,6 +223,7 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         Route::post('/work/deals/{deal}/contract/edited', [DealContractController::class, 'edited']);
         Route::delete('/work/deals/{deal}/contract/edited', [DealContractController::class, 'unedit']);
         Route::post('/work/deals/{deal}/supplier-contract', [DealContractController::class, 'supplierContract']);
+        Route::post('/work/deals/{deal}/contract-cost', [DealContractController::class, 'contractCost']);
         Route::post('/parties/{party}/passport/{page}', [PassportScanController::class, 'upload'])->whereIn('page', ['main', 'reg'])->middleware('throttle:30,1');
         Route::get('/parties/{party}/passport/live', [PassportScanController::class, 'live']);
         Route::post('/parties/{party}/passport/read', [PassportScanController::class, 'read'])->middleware('throttle:10,1');

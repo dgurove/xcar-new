@@ -3,7 +3,7 @@
      платежа полем для копирования (оно своё у каждой сделки). Реквизитов нет (16.11.2026, владелец: «в банке получателя выбираем —
      всё предзаполняется»; посмотреть — карточка вендора).
      - ПРАЙМ / Р.О.С. (платим мы): получатель и сумма из «Договора комиссии» (`deal_contracts.supplier_*`, `FillCommissionOwner`),
-       иначе поставщик и `Deal::supplierCost`; не сходится с нашей суммой — красным; оплачено — `Deal::supplierPaid`
+       иначе поставщик и `Deal::supplierCost`; не сходится с нашей суммой — строками «По договору комиссии» и «Закупочная в CRM» (красным) и кнопка «Закупочную как в договоре» (`TakeContractCost`, 04.12.2026); оплачено — `Deal::supplierPaid`
        (`supplier_paid_at`). Р.О.С. переводит сам — словом под получателем.
      - «Страховой напрямую»: платит покупатель, реквизитов нет — счёт страховой файлом (`SupplierInvoice::shown`), состояние как у
        менеджера (платёжка у нас, подтвердил поставщик).
@@ -48,6 +48,9 @@
         $diff = $price !== null && $ours !== null ? $ours - $price : 0;
         $to = $contract?->supplier_requisites['name'] ?? $offer->vendor?->name ?? 'Поставщик';
         $basis = $contract?->commissioned() && $contract->commissionNo() ? 'договор комиссии № '.$contract->commissionNo() : null;
+        $split = $price !== null && $diff !== 0;
+        $managerCost = $deal->supplier_cost !== null && $deal->cost !== null && $amount !== null && (int) $deal->cost !== (int) $amount;
+        $take = $split && auth()->user()?->canManageCrm() && \App\Offers\Actions\TakeContractCost::gap($deal) !== null;
     }
     if ($kind === 'insurer') {
         // Платёж страховой у Альфы (оплата до вывоза) подтверждает поставщик: пока ждём — что платёжка у нас.
@@ -75,13 +78,29 @@
             @if ($kind === 'we')
                 <div>
                     <span class="block break-words">{{ $to }}</span>
-                    @if ($scheme === DealScheme::Ros)<span class="block text-sm text-ink-muted">переводит Р.О.С.</span>@elseif ($basis && ($paid || ! $contract?->supplier_purpose))<span class="block text-sm text-ink-muted">{{ $basis }}</span>@endif
-                    @if ($amount !== null)
-                        <x-ui.copy-text class="nums mt-1 block w-fit pay-sum {{ $diff !== 0 ? 'text-danger' : '' }}" :value="(string) $amount" done="Сумма в буфере">{{ Money::rub($amount) }}</x-ui.copy-text>
-                        @if ($diff !== 0)<span class="block text-sm text-danger">у нас {{ Money::rub($ours) }}, разница {{ Money::rub(abs($diff)) }}</span>@endif
-                        @if ($deal->supplier_cost !== null && $deal->cost !== null && (int) $deal->cost !== (int) $amount)<span class="block text-sm text-ink-muted">у менеджера закупочная {{ Money::rub($deal->cost) }}</span>@endif
+                    @if ($scheme === DealScheme::Ros)<span class="block text-sm text-ink-muted">переводит Р.О.С.</span>@elseif ($basis && ! $split && ($paid || ! $contract?->supplier_purpose))<span class="block text-sm text-ink-muted">{{ $basis }}</span>@endif
+                    @if ($amount !== null && ! $split)
+                        <x-ui.copy-text class="nums mt-1 block w-fit pay-sum" :value="(string) $amount" done="Сумма в буфере">{{ Money::rub($amount) }}</x-ui.copy-text>
                     @endif
                 </div>
+                {{-- Договор комиссии и закупочная расходятся (04.12.2026, вариант В): обе суммы строками с подписью, наша красным,
+                     ниже «Закупочную как в договоре» (`TakeContractCost`). Цена менеджера в сделке другая — тоже строкой. --}}
+                @if ($split || $managerCost)
+                    <div class="flex flex-col gap-2">
+                        @if ($split)
+                            <span class="sale-money-line"><span class="text-ink-muted">По договору комиссии</span><x-ui.copy-text class="nums" :value="(string) $price" done="Сумма в буфере">{{ Money::rub($price) }}</x-ui.copy-text></span>
+                            <span class="sale-money-line"><span class="text-ink-muted">Закупочная в CRM</span><span class="nums text-danger">{{ Money::rub($ours) }}</span></span>
+                        @endif
+                        @if ($managerCost)
+                            <span class="sale-money-line"><span class="text-ink-muted">Закупочная у менеджера</span><span class="nums">{{ Money::rub($deal->cost) }}</span></span>
+                        @endif
+                    </div>
+                @endif
+                @if ($take)
+                    <form method="post" action="/work/deals/{{ $deal->id }}/contract-cost" class="contents">@csrf
+                        <button type="submit" class="btn btn-s btn-quiet w-full" {{ \App\Offers\Warnings::html('Закупочная станет '.Money::rub($price).', как в договоре комиссии. Цена менеджера в сделке не изменится', 'Да, как в договоре') }}>Закупочную как в договоре</button>
+                    </form>
+                @endif
                 @if (! $paid && $contract?->supplier_purpose)<x-ui.copy-field label="Назначение платежа" done="Назначение в буфере">{{ $contract->supplier_purpose }}</x-ui.copy-field>@endif
             @elseif ($kind === 'insurer')
                 <div>

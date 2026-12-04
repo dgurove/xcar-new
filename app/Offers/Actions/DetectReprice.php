@@ -105,8 +105,9 @@ final class DetectReprice
         // Админ вписал закупочную в редакторе — шторка открывается у него следующей же отрисовкой карточки (одной меткой,
         // а не «создано недавно»: живое перечитывание открывало бы её снова). Всё остальное — письмо, модератор, парковка,
         // «Оценить из текста», Мигторг — админам уведомлением: иначе правка молча не применится, и никто не узнает.
-        $byEditor = $by?->canManageCrm() && $source === 'manual';
-        if ($byEditor && app()->bound('session') && request()->hasSession()) {
+        // «Закупочную как в договоре» (`TakeContractCost`) применяет её тут же — ни шторки, ни уведомления.
+        $byEditor = $by?->canManageCrm() && in_array($source, ['manual', 'contract'], true);
+        if ($byEditor && $source === 'manual' && app()->bound('session') && request()->hasSession()) {
             session()->flash('reprice-open', $reprice->id);
         }
         if (! $byEditor) {

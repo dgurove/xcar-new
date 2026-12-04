@@ -109,6 +109,7 @@ class Reprice extends Model
             'valuation' => 'из текста оценки',
             'migtorg' => 'с Мигторга',
             'file' => 'из файла',
+            'contract' => 'по договору комиссии',
             default => 'руками'.($this->author ? ', '.$this->author->shortName() : ''),
         };
     }

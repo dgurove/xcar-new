@@ -565,7 +565,7 @@
                     {{-- Оплата поставщику по договору комиссии (14.11.2026): назначенная им сумма не та, что мы переведём, — строкой дела,
                          к блоку «… по договору комиссии» в «Деньгах» (там обе суммы, назначение и реквизиты). --}}
                     @if ($deal && $stage->paysOut() && auth()->user()?->canEditDeals() && ($sp = $deal->contract?->supplier_price) !== null && ($sc = $deal->supplierCost()) !== null && $sp !== $sc)
-                        <x-route.task-row icon="file" urgent href="#money">По договору комиссии {{ \App\Support\Money::rub($sp) }}, у нас {{ \App\Support\Money::rub($sc) }}</x-route.task-row>
+                        <x-route.task-row icon="file" urgent href="#supplier-payment">По договору комиссии {{ \App\Support\Money::rub($sp) }}, закупочная в CRM {{ \App\Support\Money::rub($sc) }}</x-route.task-row>
                     {{-- Сколько платить — в самом шаге (24.11.2026, «Как работать»: Катя искала сумму в «Продаже» строкой «Закупочная»). --}}
                     @elseif ($deal && $stage->paysOut() && auth()->user()?->canEditDeals() && ($sc = $deal->supplierCost()))
                         <x-route.task-row icon="wallet" href="#money">Перевести поставщику {{ \App\Support\Money::rub($sc) }}</x-route.task-row>

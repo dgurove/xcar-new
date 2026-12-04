@@ -124,4 +124,27 @@ class CommissionOwnerTest extends TestCase
         // Страница машины: строка «Собственник».
         $this->get('http://'.config('xcar.crm_host').'/offers/'.$deal->offer->number)->assertOk()->assertSee('Собственник')->assertSee('АО «Другое»');
     }
+
+    /**
+     * «Закупочную как в договоре» (04.12.2026, Гранта 2610121899: договор 286 381 ₽, закупочная 525 555 ₽): закупочная — сумма
+     * договора, цена менеджера в сделке прежняя, поставщику — по договору; модератору — 403.
+     */
+    public function test_contract_cost_keeps_manager_price(): void
+    {
+        [$deal, $admin] = $this->deal();
+        DealContract::for($deal)->forceFill(['supplier_price' => 900000])->save();
+        $page = 'http://'.config('xcar.crm_host').'/offers/'.$deal->offer->number;
+        $url = 'http://'.config('xcar.crm_host').'/work/deals/'.$deal->id.'/contract-cost';
+        $this->actingAs($admin)->get($page)->assertOk()->assertSee('Закупочная в CRM')->assertSee('Закупочную как в договоре');
+
+        $moderator = User::create(['name' => 'Катя', 'phone' => '79000000003', 'roles' => [Role::Moderator], 'approved_at' => now()]);
+        $this->actingAs($moderator)->post($url)->assertForbidden();
+
+        $this->actingAs($admin)->post($url)->assertRedirect()->assertSessionHasNoErrors();
+        $deal = $deal->fresh();
+        $this->assertSame(944000, (int) $deal->cost);
+        $this->assertSame(900000, $deal->supplierCost());
+        $this->assertSame(900000, (int) $deal->offer->floor_price);
+        $this->get($page)->assertOk()->assertDontSee('Закупочную как в договоре')->assertSee('Закупочная у менеджера');
+    }
 }

@@ -367,6 +367,15 @@ class DealContractController
         return back()->with('toast', 'Договор от страховой приложен');
     }
 
+    /** «Закупочную как в договоре» в «Оплате поставщику» (04.12.2026, `TakeContractCost`): только админ CRM. */
+    public function contractCost(Request $request, Deal $deal, \App\Offers\Actions\TakeContractCost $take)
+    {
+        abort_unless($request->user()->canManageCrm(), 403);
+        $take($deal, $request->user());
+
+        return back()->with('toast', 'Закупочная как в договоре: '.\App\Support\Money::rub((int) $deal->contract->supplier_price));
+    }
+
     /**
      * Новый покупатель плиткой вида за менеджера (26.11.2026, владелец: «когда прикрепили покупателя, его ни от лица менеджера,
      * ни в CRM невозможно убрать»): черновик у договора (`OpenBuyerDraft`), шторка «Новый покупатель» (`cabinet.deals.buyer-draft`
