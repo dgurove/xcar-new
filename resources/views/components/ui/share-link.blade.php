@@ -15,14 +15,14 @@
         @include('components.ui.share-link-buttons')
     </span>
 @elseif ($variant === 'row')
-    {{-- Значок серый (05.12.2026, владелец: лаймовый кружок «выглядит как кнопка»), кнопки всегда в строке справа — подпись
-         ужимается и режется «…», а не кнопки уходят второй линией. --}}
+    {{-- Значок — та же плитка, что у ссылки в «Счёт и подбор» (`.bill-link-icon`; 05.12.2026, владелец: лаймовый кружок «выглядит как
+         кнопка», «иконка ссылки уже есть, и она не круглая»), кнопки всегда в строке справа — подпись режется «…», кнопки не переносятся. --}}
     <div {{ $attributes->merge($copy)->class('row items-center gap-3') }}>
         @if ($text !== null)<textarea hidden data-copy-target="message">{{ $text }}</textarea>@endif
         @if ($lead)
             {{ $lead }}
         @else
-            <x-ui.row-icon :name="$icon" size="s"/>
+            <span class="bill-link-icon"><x-ui.icon :name="$icon" class="size-5"/></span>
             <span class="min-w-0 flex-1">
                 <span class="block truncate">{{ $label }}</span>
                 <span class="block truncate text-sm text-ink-muted">{{ $sub ?? preg_replace('#^https?://#', '', $url) }}</span>

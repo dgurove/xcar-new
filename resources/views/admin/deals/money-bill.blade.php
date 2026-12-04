@@ -11,17 +11,12 @@
     @if ($i->state !== InvoiceState::Paid)
         @if (! $i->isShownToManager())
             <div class="row">
-                <x-ui.icon name="link" class="size-5 shrink-0 text-ink-dim"/>
+                <span class="bill-link-icon"><x-ui.icon name="link" class="size-5"/></span>
                 <span class="min-w-0 flex-1"><span class="block">Ссылка на оплату</span><span class="row-sub">не выставлена@if ($i->paid > 0), на <span class="nums">{{ Money::rub($i->remaining()) }}</span>@endif</span></span>
                 <x-deal.issue-button :deal="$deal" :invoice="$i"/>
             </div>
         @elseif ($link && $link->isOpen())
-            <x-ui.share-link variant="row" :url="$link->url()" title="Оплата по ссылке" :text="$link->message()" done="Ссылка на оплату в буфере">
-                <x-slot:lead>
-                    <x-ui.icon name="link" class="size-5 shrink-0 text-ink-dim"/>
-                    <span class="min-w-0 flex-1"><span class="block">Ссылка на оплату</span><span class="block truncate text-sm text-ink-muted">{{ $linkState }}</span></span>
-                </x-slot:lead>
-            </x-ui.share-link>
+            <x-ui.share-link variant="row" :url="$link->url()" title="Оплата по ссылке" :text="$link->message()" done="Ссылка на оплату в буфере" label="Ссылка на оплату" :sub="$linkState"/>
         @endif
         {{-- «Оплатил наличными…» под ссылкой — выставлена она или нет (22.11.2026, владелец: «где нажать, что уже наличными оплатил»;
              пункт «⋯» не находили): шторка — дата и сумма, остаток платят по ссылке (`KeepPayLink` ставит её на остаток). Выставлена —
