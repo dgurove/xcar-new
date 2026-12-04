@@ -24,7 +24,10 @@ use Illuminate\Events\Dispatcher;
  * - ответил поставщику в той же ветке после письма (`MessageSent`) — любым письмом, не только письмом шага: «ГОТС поступили на
  *   реализацию, подтвердите актуальность» — запрос к нам, наш ответ на него и есть разбор;
  * - ответил из своей почты с копией на наш ящик (`MessageParsed`, 23.11.2026: Катя ведёт Совкомбанк с личного адреса, deal@ — в
- *   копии; письмо входящее, но наше — `Message::isOurs`, а разбор висел: из 35 разборов Совкома 7 уже были отвечены так).
+ *   копии; письмо входящее, но наше — `Message::isOurs`, а разбор висел: из 35 разборов Совкома 7 уже были отвечены так);
+ * - ответил из самого ящика (deal@) почтовой программой или с телефона (04.12.2026, BMW X5 2611244523: «Судом уже грозятся» висело
+ *   в «Прочитать», хотя ответили через два часа): письмо пришло синком «Отправленных» — исходящее без автора и без `sent_at`
+ *   (то, что шлёт CRM, их ставит; наши автописьма разбор не закрывают), кто ответил — неизвестно.
  * Шаг менеджера разбор не гасит — менеджер письма не видел. В «Истории» — чем разобрано.
  */
 final class CloseReviews
@@ -58,7 +61,9 @@ final class CloseReviews
     public function staffMail(MessageParsed $e): void
     {
         $m = $e->message;
-        if ($m->direction !== Direction::In || ! ($by = self::staffSender($m)) || ! ($offer = $m->thread?->offer)) {
+        $box = $m->direction === Direction::Out && $m->created_by === null && $m->sent_at === null && ! self::forward($m);
+        $by = $m->direction === Direction::In ? self::staffSender($m) : null;
+        if ((! $by && ! $box) || ! ($offer = $m->thread?->offer)) {
             return;
         }
         $deal = Deal::where('offer_id', $offer->id)->active()->first();
@@ -74,10 +79,7 @@ final class CloseReviews
     public static function staffSender(Message $m): ?User
     {
         $email = mb_strtolower(trim((string) $m->from_email));
-        if ($email === '' || ! in_array($email, Message::ownEmails(), true) || $m->isForwardedByStaff()
-            || preg_match('/^\s*(?:fwd?|пересл)/iu', (string) $m->subject)
-            // Пересылка с mail.ru тему не меняет: «-------- Пересылаемое сообщение --------» в начале тела.
-            || preg_match('/^\s*(?:-{3,}\s*)?(?:Пересылаемое сообщение|Forwarded message|Original Message|Исходное сообщение)/iu', $m->replyText())) {
+        if ($email === '' || ! in_array($email, Message::ownEmails(), true) || self::forward($m)) {
             return null;
         }
         $user = User::whereRaw('lower(email) = ?', [$email])->first();
@@ -85,7 +87,15 @@ final class CloseReviews
         return $user?->isStaff() ? $user : null;
     }
 
-    private static function close(Offer $offer, $reviews, User $by, string $how): void
+    /** Пересланное письмо поставщика — не ответ: заголовок `Sender` (`isForwardedByStaff`), «Fwd:» в теме, «Пересылаемое сообщение». */
+    private static function forward(Message $m): bool
+    {
+        return $m->isForwardedByStaff() || preg_match('/^\s*(?:fwd?|пересл)/iu', (string) $m->subject)
+            // Пересылка с mail.ru тему не меняет: «-------- Пересылаемое сообщение --------» в начале тела.
+            || preg_match('/^\s*(?:-{3,}\s*)?(?:Пересылаемое сообщение|Forwarded message|Original Message|Исходное сообщение)/iu', $m->replyText());
+    }
+
+    private static function close(Offer $offer, $reviews, ?User $by, string $how): void
     {
         $done = ReplyReview::finish($reviews, $by);
         $done && $offer->log(OfferEventType::Note, $by, ['text' => ($done > 1 ? 'Письма разобраны ' : 'Письмо разобрано ').$how]);

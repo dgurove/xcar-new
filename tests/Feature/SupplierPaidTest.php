@@ -129,6 +129,28 @@ class SupplierPaidTest extends TestCase
     }
 
     /**
+     * Ответ из самого ящика deal@ (04.12.2026, BMW X5 2611244523: «Судом уже грозятся» висело в «Прочитать», хотя ответили через два
+     * часа с телефона): исходящее синком «Отправленных», без автора и `sent_at`, закрывает разбор; наше автописьмо и пересылка — нет.
+     */
+    public function test_reply_from_mailbox_closes_review(): void
+    {
+        $deal = $this->onInvoice('5491/046/00864/26');
+        $in = $this->letter($deal, 'Тут очень надо ускорить прием-передачу. Судом уже грозятся.');
+        $review = \App\Offers\ReplyReview::create(['deal_id' => $deal->id, 'offer_id' => $deal->offer_id, 'message_id' => $in->id, 'state' => \App\Offers\ReplyReview::PENDING]);
+        $out = fn (array $extra) => Message::create($extra + ['account_id' => $in->account_id, 'thread_id' => $in->thread_id, 'direction' => 'out', 'from_email' => 'deal@xcar.ru',
+            'date_at' => now()->addMinute(), 'subject' => 'RE: '.$in->subject, 'text_body' => 'Мы ждали документы. Сегодня должны прийти и вывезем.']);
+        $parsed = fn (Message $m) => \App\Mail\Events\MessageParsed::dispatch($m->fresh());
+
+        $parsed($out(['sent_at' => now()]));
+        $this->assertTrue($review->fresh()->state === \App\Offers\ReplyReview::PENDING, 'письмо, что шлёт CRM, — не ответ из ящика');
+        $parsed($out(['subject' => 'Fwd: '.$in->subject]));
+        $this->assertTrue($review->fresh()->state === \App\Offers\ReplyReview::PENDING, 'пересылка — не ответ');
+
+        $parsed($out([]));
+        $this->assertNotNull($review->fresh()->done_at, 'ответили из ящика — разобрано');
+    }
+
+    /**
      * «ДКП подготовлен» (01.12.2026, владелец: «зачем показывать это письмо, если менеджер уже выбрал время»): «Подготовка договора»
      * проходит сама; время назначено заранее — сразу «Запись на подписание», нет — «Время подписания». Разбора письма нет.
      */
