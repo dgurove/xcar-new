@@ -3550,9 +3550,9 @@ html.kb-open { --home-gap: 0px; }
   .file-name > [data-file-name] { @apply truncate; }
   /* Расширение файла — приглушённо везде (`x-ui.file-name`, 23.11.2026, владелец). */
   .file-ext { color: var(--color-ink-dim); }
-  .fname { display: inline-flex; max-width: 100%; min-width: 0; vertical-align: bottom; }
-  .fname-base { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .fname > .file-ext { flex: none; }
+  /* Имя важнее расширения (05.12.2026, владелец: «зачем обрезать названия и писать PDF, если на иконке видно»): одна строка с «…»
+     в конце — длинное имя показывается как можно дальше, расширение уходит первым; короткое — «Договор.pdf» целиком. */
+  .fname { display: inline-block; max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
   .file-sub { @apply truncate text-sm text-ink-muted; }
   .file-acts { @apply -mr-1 flex shrink-0 items-center gap-1.5; }
   /* Иконки действий: кнопка шириной с иконку и 4 px полей, между ними 6 px, высота 36 px — строки плотнее (13.11.2026). */
