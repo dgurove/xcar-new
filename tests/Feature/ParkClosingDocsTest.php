@@ -450,7 +450,7 @@ class ParkClosingDocsTest extends TestCase
 
         // Бухгалтеру: адрес бухгалтера, письмо закрепляет документ, страховой не ушёл.
         $compose = $this->get(Surface::Park->url('/mail/new?'.http_build_query(['closing' => $key, 'accountant' => 1])), ['Turbo-Frame' => 'letters-frame'])->assertOk();
-        $compose->assertSee('buh@regfile.test')->assertSee('name="closing_accountant"', false)->assertSee('УПД');
+        $compose->assertSee('buh@regfile.test')->assertSee('name="closing_accountant"', false)->assertSee('Счета фактуры');
         $this->post(Surface::Park->url('/mail'), ['account' => 'storage', 'to' => 'buh@regfile.test', 'subject' => 'УПД № 20260511-01', 'body' => 'Просьба сделать УПД',
             'closing' => $key, 'closing_label' => '№ 20260511-01', 'closing_send' => 'both', 'closing_thread' => $key, 'closing_accountant' => 1])->assertSessionHasNoErrors();
         $invoice = Invoice::firstOrFail();

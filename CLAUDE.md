@@ -4618,7 +4618,7 @@ fixed-слои, так же у Ionic и Framework7): `x-ui.shell` — `body.app-
   **Сверка → бухгалтер → страховая** (04.12.2026, Альфа СПб прислала отчёт-акты июль–октябрь с правками красным;
   владелец: «то, что скорректировали, — не страховой, а нашему бухгалтеру Александру Пауну, а его счёт-фактуру, счёт и акт —
   им»; правки вносят руками в карточке ТС): «Отправить» спрашивает и «Бухгалтеру — Счёт и акт на УПД» (`closing-send`
-  `accountant`, у реестра): письмо на `xcar.accountant` (`ACCOUNTANT_TO`, info@regfile.ru) шаблоном «Бухгалтеру: УПД»
+  `accountant`, у реестра): письмо на `xcar.accountant` (`ACCOUNTANT_TO`, info@regfile.ru) шаблоном «Бухгалтеру: счета-фактуры» (текст, каким писали Пауну руками 30.07)
   (`Template::PARK` `accountant`), отправка закрепляет документ без `sent_at` (`MailController::send` `closing_accountant`,
   `FixClosingDocument` `sent: false`; номер — как у его УПД), `billing_invoices.accountant_sent_at` / `accountant_message_id`,
   ветка — с ключом документа. Состояния `ClosingDoc`: «у бухгалтера», его ответ с PDF в ветке — «УПД готов»
