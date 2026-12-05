@@ -40,8 +40,10 @@
     </td>
         @break
         @case('interest')
+    {{-- Лайк сверху, срок снизу — всегда на своих местах (05.12.2026, владелец: «дата скачет», «как на ютубе», «число слева»):
+         число и палец, серый; я сам отметил — зелёный; нажатие — шторка «Интерес» страницы (`interest_like_controller`). --}}
     <td class="{{ $col->classes() }}">
-        @if ($count)<span class="text-accent-text">{{ $count }}</span>@endif
+        <button type="button" @class(['like', 'is-mine' => $offer->my_interest]) data-controller="emit" data-action="emit#send" data-emit-event-param="interest-like:open" data-emit-number-param="{{ $n }}" data-emit-offer-param="{{ $offer->id }}" aria-label="Интерес{{ $count ? ': '.$count : '' }}">@if ($count)<span class="nums">{{ $count }}</span>@endif<x-ui.icon name="thumbs-up" class="size-4"/></button>
         <span class="cell-sub sm:hidden nums">@if ($live)<span class="{{ $offer->isGalleryEndingSoon() ? '!text-urgent' : '' }}" data-controller="timer" data-timer-until-value="{{ $offer->gallery_until->toIso8601String() }}" data-timer-done-value="закрыта" data-timer-coarse-value="true" data-timer-word-value="">{{ \App\Support\Ago::left($offer->gallery_until, '') }}</span>@else{{ $gone }}@endif</span>
     </td>
         @break

@@ -20,6 +20,8 @@
             </x-ui.table>
         @endif
     </div>
+    {{-- «Интерес» по лайку строки — одна шторка на список (`x-offer.gallery-row`, 05.12.2026). --}}
+    <x-offer.interest-for :trigger="false" id="interest-for-gallery"/>
     {{-- Окно писем для карточки «Письма» в карточке строки. --}}
     <x-mail.window/>
 </x-ui.shell>

@@ -98,7 +98,9 @@ class GalleryController
     public static function base(): Builder
     {
         return Offer::query()->with(['settlement', 'parkVehicle:id,car_id,state,accepted_at,created_at', 'deal', 'garageCar'])
-            ->withCount('interests')->withMax('interests as interest_at', 'created_at');
+            ->withCount('interests')->withMax('interests as interest_at', 'created_at')
+            // Лайк строки зелёный, если интерес отметил я сам (05.12.2026, владелец: «как на ютубе»).
+            ->withExists(['interests as my_interest' => fn ($q) => $q->where('user_id', auth()->id() ?? 0)]);
     }
 
     /** «В галерее» — окно открыто; «Отклики» — побывавшие в галерее, у кого есть интерес (и после окна). */

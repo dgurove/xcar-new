@@ -154,7 +154,8 @@
                     @include('admin.offers.interests')
                 @endif
             </div>
-        @elseif ($third === 'interest' && ! $offer->isGallery())
+        {{-- Галерея: в окне — верхом (`admin/car/window`), на странице — здесь, в основной колонке, как подтверждения (05.12.2026, владелец). --}}
+        @elseif ($third === 'interest' && ! ($compact && $offer->isGallery()))
             <div class="flex min-w-0 flex-col gap-4">@include('admin.offers.interests')</div>
         @endif
     </div>
