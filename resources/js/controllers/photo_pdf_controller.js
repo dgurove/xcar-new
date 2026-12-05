@@ -29,7 +29,9 @@ export default class extends Controller {
     add(e) {
         const picked = [...e.target.files].map((file) => ({ file, kind: kindOf(file) })).filter((f) => f.kind && (f.kind !== 'word' || this.wordValue));
         e.target.value = '';
-        picked.forEach((f) => this.files.push({ ...f, url: f.kind === 'image' ? URL.createObjectURL(f.file) : null, title: null }));
+        // Адрес в памяти — и у PDF: плитка открывает выбранный файл шторкой документов до «Сохранить» (05.12.2026, менеджеры: «не
+        // можем посмотреть, то ли прикрепилось»). Word шторка рисует через сервер — ему адреса нет.
+        picked.forEach((f) => this.files.push({ ...f, url: f.kind !== 'word' ? URL.createObjectURL(f.file) : null, title: null }));
         this.errorTarget.hidden = true;
         this.render();
         const dialog = this.element.querySelector('dialog');
@@ -100,21 +102,27 @@ export default class extends Controller {
             const tile = document.createElement('div');
             if (this.many) {
                 tile.className = 'photo-pdf-row';
-                tile.innerHTML = `<span class="photo-pdf-thumb">${url ? '<img alt="">' : `<span class="photo-pdf-ext photo-pdf-ext--${kind}"></span>`}</span>`
+                tile.innerHTML = `<span class="photo-pdf-thumb">${kind === 'image' ? '<img alt="">' : `<span class="photo-pdf-ext photo-pdf-ext--${kind}"></span>`}${url ? OPEN : ''}</span>`
                     + `<input type="text" class="field-input" autocomplete="off" placeholder="Название" data-index="${i}" data-action="input->photo-pdf#title focus->photo-pdf#title">`
                     + `<button type="button" class="photo-pdf-row-x" aria-label="Убрать" data-action="photo-pdf#remove" data-photo-pdf-index-param="${i}">×</button>`;
                 const input = tile.querySelector('input');
                 input.value = this.files[i].title ?? this.defaultTitle(this.files[i], i);
                 this.files[i].title = input.value;
             } else {
-                tile.className = 'report-shot photo-pdf-page' + (url ? '' : ' photo-pdf-file');
-                tile.innerHTML = (url ? '<img alt="">' : `<span class="photo-pdf-ext photo-pdf-ext--${kind}"></span><span class="photo-pdf-fname"></span>`)
+                tile.className = 'report-shot photo-pdf-page' + (kind === 'image' ? '' : ' photo-pdf-file');
+                tile.innerHTML = (kind === 'image' ? '<img alt="">' : `<span class="photo-pdf-ext photo-pdf-ext--${kind}"></span><span class="photo-pdf-fname"></span>`)
+                    + (url ? OPEN : '')
                     + `<span class="photo-pdf-n nums">${i + 1}</span>`
                     + `<button type="button" class="photo-pdf-x" aria-label="Убрать" data-action="photo-pdf#remove" data-photo-pdf-index-param="${i}">×</button>`
                     + (i ? `<button type="button" class="photo-pdf-up" aria-label="Раньше" data-action="photo-pdf#earlier" data-photo-pdf-index-param="${i}">‹</button>` : '');
-                if (!url) tile.querySelector('.photo-pdf-fname').textContent = file.name;
+                if (kind !== 'image') tile.querySelector('.photo-pdf-fname').textContent = file.name;
             }
-            if (url) tile.querySelector('img').src = url;
+            if (url) {
+                const open = tile.querySelector('.photo-pdf-open');
+                Object.assign(open, { href: url, title: file.name });
+                Object.assign(open.dataset, { doc: kind, docName: file.name.replace(/\.[^.]+$/, '') });
+            }
+            if (kind === 'image') tile.querySelector('img').src = url;
             else tile.querySelector('.photo-pdf-ext').textContent = (file.name.split('.').pop() || kind).toUpperCase();
             box.append(tile);
         });
@@ -266,6 +274,10 @@ function refusal(status, answer) {
 }
 
 // Фото (и HEIC без типа), PDF, Word; остальное не берём.
+// Слой плитки, что открывает выбранный файл шторкой документов (`docs_controller` ловит `a[data-doc]`, в модальной шторке — поверх неё,
+// вкладками — все выбранные); «×», «‹» и номер лежат над ним.
+const OPEN = '<a class="photo-pdf-open" aria-label="Посмотреть"></a>';
+
 function kindOf(file) {
     if (file.type.startsWith('image/') || /\.(heic|heif)$/i.test(file.name)) return 'image';
     if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) return 'pdf';

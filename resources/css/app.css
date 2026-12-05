@@ -4136,7 +4136,10 @@ html.kb-open { --home-gap: 0px; }
   .report-shots.photo-pdf-pages { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
   @container (min-width: 32rem) { .report-shots.photo-pdf-pages { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   .photo-pdf-page { aspect-ratio: 3 / 4; cursor: default; }
-  .photo-pdf-n { @apply absolute bottom-1 left-1 grid h-5 min-w-5 place-items-center rounded-full bg-black/60 px-1.5 text-xs text-white; }
+  /* Плитка выбранного файла открывает его шторкой документов (`.photo-pdf-open` слоем, 05.12.2026, менеджеры: «не видно, то ли
+     прикрепилось»); номер нажатие пропускает, «×» и «‹» — над слоем. */
+  .photo-pdf-open { position: absolute; inset: 0; cursor: zoom-in; }
+  .photo-pdf-n { @apply pointer-events-none absolute bottom-1 left-1 grid h-5 min-w-5 place-items-center rounded-full bg-black/60 px-1.5 text-xs text-white; }
   .photo-pdf-x, .photo-pdf-up { @apply absolute top-1 grid size-6 place-items-center rounded-full bg-black/60 text-sm leading-none text-white; }
   .photo-pdf-x { right: .25rem; }
   .photo-pdf-up { left: .25rem; }
@@ -4146,7 +4149,7 @@ html.kb-open { --home-gap: 0px; }
   /* «Отдельными файлами» (01.12.2026): строкой на файл — миниатюра, своё название, «×». */
   .photo-pdf-rows { display: flex; flex-direction: column; gap: .5rem; }
   .photo-pdf-row { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) 2rem; align-items: center; gap: .75rem; }
-  .photo-pdf-thumb { @apply grid place-items-center overflow-hidden rounded-lg bg-surface-2; aspect-ratio: 3 / 4; }
+  .photo-pdf-thumb { @apply relative grid place-items-center overflow-hidden rounded-lg bg-surface-2; aspect-ratio: 3 / 4; }
   .photo-pdf-thumb > img { width: 100%; height: 100%; object-fit: cover; }
   .photo-pdf-row-x { @apply grid size-8 place-items-center rounded-full text-lg leading-none text-ink-muted; }
   @media (hover: hover) { .photo-pdf-row-x:hover { @apply bg-hover; } }
