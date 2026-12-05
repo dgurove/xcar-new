@@ -3774,9 +3774,18 @@ html.kb-open { --home-gap: 0px; }
      плиткой (`.step-row`). Один левый край у всех строк, между пунктами воздух, линий и плашек нет. */
   .step-checks { display: flex; flex-direction: column; gap: 1rem; margin-top: .75rem; }
   .step-check { min-width: 0; }
-  /* Главная строка шага — чей ход (`lead`): 15 цветом текста весом 500, время сразу за ней 13 серым. */
-  .step-check-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .375rem; font-size: var(--text-base); line-height: 1.25rem; color: var(--color-ink); }
-  .step-check-label { min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+  /* Главная строка шага — чей ход (`lead`) — тем же видом, что пройденное (`.substep`, 05.12.2026, владелец: «фразы без галочки —
+     тоже кружок: ждём — серые часы, надо что-то делать — пустой кружок», «жирным не выделять»): кружок 16, текст 15 обычным,
+     время справа 13 серым. */
+  .step-check-head { display: flex; align-items: baseline; gap: .5rem; font-size: var(--text-base); line-height: 1.25rem; color: var(--color-ink); }
+  .step-check-mark { flex: none; align-self: flex-start; margin-top: .125rem; display: grid; place-items: center; width: 1rem; height: 1rem; border-radius: 999px; }
+  .step-check-mark--ok { background: var(--color-accent); color: #fff; }
+  .step-check-mark--todo { border: 1.5px solid var(--color-ink-dim); }
+  /* Часы — залитым серым кружком с белыми стрелками, как галка пройденного (05.12.2026, владелец: «часы заполненные, а не контуром»). */
+  .step-check-mark--wait { background: var(--color-ink-dim); color: #fff; }
+  .step-check-mark--wait svg { stroke-width: 2.5; }
+  .step-check-label { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  .step-check-head > .step-check-state { flex: none; margin-left: auto; }
   /* Поставщик в главной строке «Ждём договор от АльфаСтрахование» — имя кнопкой письма. */
   .step-check-who { display: inline; color: inherit; font: inherit; }
   button.step-check-who:hover { color: var(--color-ink-muted); }

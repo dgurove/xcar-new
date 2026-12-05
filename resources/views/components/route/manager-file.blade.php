@@ -1,6 +1,7 @@
 {{-- Файл, что прислал менеджер, — под пунктом шага (`x-route.step-check`, 01.12.2026, владелец: «должен отображаться именно документ,
      который он прикрепил»; «у файлов иконки — квадраты со скруглёнными углами»): `x-ui.file` — значок типа, имя как прислали
-     (`DocName`), под ним кто и когда; `note` — состояние пункта перед ними («пришёл, проверьте», 05.12.2026). «⋯» — «Не тот файл…»: шторка с причиной, «Удалить и попросить заново» (`RejectManagerFile`). --}}
+     (`DocName`), под ним кто и когда; `note` — состояние пункта перед ними («пришёл, проверьте», 05.12.2026). «⋯» — «Не тот файл…»: шторка с причиной, «Удалить и попросить заново» (`RejectManagerFile`); над ним — пункты слота `menu`
+     («Перенести в оплату ООО «ПРАЙМ»…» у документа об оплате, `x-route.path`). --}}
 @props(['media', 'deal', 'note' => null, 'noteTone' => 'muted'])
 @php
     $name = \App\Media\DocName::of($media);
@@ -14,6 +15,7 @@
 <x-ui.file :name="$name.($ext && ! str_ends_with(mb_strtolower($name), '.'.$ext) ? '.'.$ext : '')" :href="'/files/'.$media->id" :mime="$media->mime_type" :bytes="$media->size" :size="$sub" :note="$note" :note-tone="$noteTone">
     @if ($can)
         <x-ui.more :id="'file-more-'.$media->id" label="Действия с файлом" class="more-pill--bare">
+            @isset($menu){{ $menu }}@endisset
             <button type="button" class="menu-item w-full text-danger" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $id }}:open"><x-ui.icon name="x" class="size-5"/>Не тот файл…</button>
         </x-ui.more>
     @endif

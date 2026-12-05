@@ -466,7 +466,7 @@ class AlfaRequisitesTest extends TestCase
         $this->actingAs($this->manager)->post(Surface::Site->url('/deals/'.$deal->id.'/receipt'), ['file' => UploadedFile::fake()->image('alfa.jpg', 500, 800), 'for' => 'invoice:'.$prime->id])->assertRedirect();
         $claim = $prime->fresh()->claims()->sole();
 
-        $this->actingAs($this->admin)->followingRedirects()->get($crm('/work/deals/'.$deal->id))->assertSee('Это за другое')->assertSee('Поступила')->assertDontSee('>Поступило<', false);
+        $this->actingAs($this->admin)->followingRedirects()->get($crm('/work/deals/'.$deal->id))->assertSee('Это за другое')->assertSee('ждём выписку')->assertDontSee('>Поступила<', false);
         $this->actingAs($this->admin)->post($crm('/work/payments/'.$claim->id.'/to-supplier'))->assertSessionHasNoErrors();
         $this->assertNull(Payment::find($claim->id));
         $this->assertSame('Подтверждение оплаты', $offer->fresh()->stage()->name);
@@ -475,7 +475,7 @@ class AlfaRequisitesTest extends TestCase
         $this->assertSame('staff', PaymentProofPdf::requirement($deal)->answer['closed_by']);
 
         // Обратно: платёжка поставщику — чек ПРАЙМ, шаг снова «Оплата счёта» и ждёт чек поставщику.
-        $this->actingAs($this->admin)->followingRedirects()->get($crm('/work/deals/'.$deal->id))->assertSee('Это оплата ООО');
+        $this->actingAs($this->admin)->followingRedirects()->get($crm('/work/deals/'.$deal->id))->assertSee('Перенести в оплату ООО');
         $this->actingAs($this->admin)->post($crm('/work/deals/'.$deal->id.'/payment-proof/to-invoice'))->assertSessionHasNoErrors();
         $this->assertSame('Оплата счёта', $offer->fresh()->stage()->name);
         $back = $prime->fresh()->claims()->sole();

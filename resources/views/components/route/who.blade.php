@@ -121,8 +121,6 @@
             : '<span class="step-check-who">'.$who.'</span>';
         $head = new \Illuminate\Support\HtmlString(e($title).' от '.$who);
         $row = null;
-        // Кружок «ждём» после имени читался переключателем, а «Ждём» и так сказано словом.
-        $mark = $mark ?? false;
     }
     $title = $head ?? $title;
     $mk = $mark ?? $mk;

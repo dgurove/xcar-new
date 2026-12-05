@@ -577,17 +577,24 @@
                             @endif
                             @if ($proofItem)
                                 <x-route.step-check :mark="$proofMark" label="Документ об оплате" :row="$proofFiles->isEmpty()" state="ждём от менеджера">
-                                    @foreach ($proofFiles as $f)<x-route.manager-file :media="$f" :deal="$deal" :note="$loop->first && $proofMark === 'check' ? 'пришёл, проверьте' : null" note-tone="ok"/>@endforeach
+                                    {{-- Платёжка на самом деле — чек нашего счёта (16.11.2026, «Это за другое»): пока письмо страховой не ушло — пунктом «⋯»
+                                         первого файла (05.12.2026, владелец: зелёное «Это оплата ООО «ПРАЙМ»» под файлом читалось утверждением, «неправда же»). --}}
+                                    @php $primeBill = $proofFiles->isNotEmpty() && ! $stage->isPayStep() ? \App\Billing\Actions\SwapPaymentProof::invoiceTarget($deal) : null; @endphp
+                                    @foreach ($proofFiles as $f)
+                                        <x-route.manager-file :media="$f" :deal="$deal" :note="$loop->first && $proofMark === 'check' ? 'пришёл, проверьте' : null" note-tone="ok">
+                                            @if ($loop->first && $primeBill)
+                                                @php $primeName = $primeBill->seller->config()['name'] ?? 'по счёту'; @endphp
+                                                <x-slot:menu>
+                                                    <form method="post" action="/work/deals/{{ $deal->id }}/payment-proof/to-invoice" data-turbo-confirm="Это чек оплаты {{ $primeName }}? Он ляжет сообщением об оплате счёта {{ $primeBill->label() }}, шаг вернётся на «Оплату» и снова будет ждать чек поставщику" data-turbo-confirm-label="Перенести">
+                                                        @csrf<button class="menu-item w-full" role="menuitem"><x-ui.icon name="refresh" class="size-5"/>Перенести в оплату {{ $primeName }}…</button>
+                                                    </form>
+                                                </x-slot:menu>
+                                            @endif
+                                        </x-route.manager-file>
+                                    @endforeach
                                     @if ($proofFiles->isNotEmpty())<a href="/work/deals/{{ $deal->id }}/payment-proof.pdf" target="_blank" class="step-check-link step-check-link--plain" data-doc="pdf" data-doc-name="Документ об оплате">PDF для страховой</a>@endif
                                     {{-- «Приложить за менеджера» — серой кнопкой одним видом с заявкой (05.12.2026, владелец: лаймовый «+» и скрепка рядом — «бред»). --}}
                                     @if ($proofFor && ! $slipPay)<div class="claim-acts"><x-deal.payment-proof-sheet :id="'payment-proof-'.$position->id" :deal="$deal" :requirement="$req" :label="$proofFiles->isEmpty() ? 'Приложить за менеджера' : 'Приложить ещё за менеджера'" button="btn btn-s btn-quiet gap-2"/></div>@endif
-                                    {{-- Платёжка на самом деле — чек нашего счёта (16.11.2026, «Это за другое»): пока письмо страховой не ушло. --}}
-                                    @if ($proofFiles->isNotEmpty() && ! $stage->isPayStep() && ($primeBill = \App\Billing\Actions\SwapPaymentProof::invoiceTarget($deal)))
-                                        @php $primeName = $primeBill->seller->config()['name'] ?? 'по счёту'; @endphp
-                                        <form method="post" action="/work/deals/{{ $deal->id }}/payment-proof/to-invoice" data-turbo-confirm="Это чек оплаты {{ $primeName }}? Он ляжет сообщением об оплате счёта {{ $primeBill->label() }}, шаг вернётся на «Оплату» и снова будет ждать чек поставщику" data-turbo-confirm-label="Перенести">
-                                            @csrf<button class="step-check-link step-check-link--plain">Это оплата {{ $primeName }}</button>
-                                        </form>
-                                    @endif
                                 </x-route.step-check>
                             @endif
                             @if ($slipBill)
