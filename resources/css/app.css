@@ -96,6 +96,8 @@
   --color-bar: #ffffff;
 
   --color-ground: #f7f7f7;
+  /* Фон переписки — как WhatsApp, нейтральнее его бежевого (05.12.2026, владелец выбрал W2). */
+  --color-chat: #eeece8;
   --color-surface: #ffffff;
   /* Заливка колеса вкладок во весь экран (`x-ui.tab-title`): белая, в тёмной теме — чёрная, как экран часов. */
   --color-wheel: var(--color-surface);
@@ -300,6 +302,7 @@ html.kb-open { --home-gap: 0px; }
   color-scheme: dark;
   --color-bar: #161616;
   --color-ground: #000000;
+  --color-chat: #0e0e0e;
   /* Содержимое — цветом полосы хрома (02.12.2026, владелец: «цвет самого содержания, таблицы — тоже такого цвета, а не светло-
      серого»): таблицы, группы, карточки, шторки и окна — одного `#161616`, внутри на ступень светлее. */
   --color-surface: #161616;
@@ -6835,6 +6838,14 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .chat-tall .chat-list { max-height: none; min-height: 50dvh; }
   .chat-screen { flex: 1 1 0; min-height: 0; }
   .chat-screen .chat-list { flex: 1 1 0; min-height: 0; max-height: none; }
+  /* Фон переписки — редкие точки сеткой (05.12.2026, владелец выбрал из шести: «точки реже лучше всего выглядят»): точка 1 px через
+     24 px. Узор у неподвижного экрана, лента прозрачная — при прокрутке фон не перерисовывается, сообщения едут поверх, как обои
+     Telegram. Врезки чата (шторка, карточка) — без узора. */
+  .chat-screen { --chat-dot: rgb(0 0 0 / .10); position: relative; background: radial-gradient(circle, var(--chat-dot) .6px, transparent 1px) 0 0 / 24px 24px, var(--color-chat); }
+  .dark .chat-screen { --chat-dot: rgb(255 255 255 / .08); }
+  /* Сообщения уходят под шапку плавно, а не срезом по тексту (05.12.2026): неподвижная полоса 16 px цветом фона поверх ленты. */
+  .chat-screen::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 1rem; z-index: 2; pointer-events: none; background: linear-gradient(var(--color-chat), transparent); }
+  .chat-screen .chat-list { background: transparent; }
   /* Пузыри без цвета (свои белые, 20.11.2026) — лента на сером фоне страницы: на белой панели ПК и в белой карточке свои
      пузыри иначе пропадали. */
   .chat-list { background: var(--color-ground); }
@@ -7001,11 +7012,16 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .msg.is-mine { justify-content: flex-end; }
   .msg.is-their { justify-content: flex-start; }
   .msg.is-system { justify-content: center; }
-  .msg-bubble { position: relative; max-width: min(85%, 34rem); padding: .5rem .75rem .375rem; border-radius: 18px; background: var(--color-surface-3); }
-  /* Без цвета (20.11.2026, владелец выбрал из трёх: светло-зелёные свои на белом — «вырвиглазно»): свои — белые, чужие — серые. */
-  .msg.is-mine .msg-bubble { background: var(--color-surface); }
-  .msg.is-their .msg-bubble { background: #e6e6e6; }
-  .dark .msg.is-their .msg-bubble { background: var(--color-surface-3); }
+  /* Как WhatsApp в нашем лайме (05.12.2026, владелец выбрал W2 из трёх; до того свои белые, чужие серые — «серое на сером мутно»):
+     фон `--color-chat`, чужие белые, свои светло-лаймовые в насыщенности WhatsApp, тень 1 px — пузырь чёткий (исключение из
+     «теней нет» только для пузырей); на ПК не шире 30rem — длинное сообщение не тянется полосой. */
+  .msg-bubble { position: relative; max-width: min(85%, 34rem); padding: .5rem .75rem .375rem; border-radius: 18px; background: var(--color-surface); box-shadow: 0 1px .5px rgb(11 20 26 / .13); }
+  @media (min-width: 1024px) { .msg-bubble { max-width: min(85%, 30rem); } }
+  .msg.is-mine .msg-bubble { background: #e3f6c4; }
+  .msg.is-their .msg-bubble { background: var(--color-surface); }
+  .dark .msg-bubble { box-shadow: none; }
+  .dark .msg.is-their .msg-bubble { background: #262626; }
+  .dark .msg.is-mine .msg-bubble { background: #3b4a17; }
   .msg.is-mine:not(:has(+ .msg.is-mine.is-cont)) .msg-bubble { border-end-end-radius: 6px; }
   .msg.is-their:not(:has(+ .msg.is-their.is-cont)) .msg-bubble { border-end-start-radius: 6px; }
   /* На пальце долгое нажатие — меню пузыря, а не выделение текста (скопировать — пунктом меню). */
@@ -7129,7 +7145,13 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .msg-file + .msg-file { margin-top: .5rem; }
   .msg-file-open { display: contents; color: inherit; }
   .msg-file .file-icon { grid-row: 1 / span 2; width: 2.75rem; height: 2.75rem; border-radius: .75rem; font-size: 11px; }
+  /* В пузыре плитка без своего цвета — затемнение подложки пузыря, как у WhatsApp (05.12.2026, владелец: разноцветные плитки на
+     лаймовом пузыре — «вырвиглазно»); тип — цветом слова. Вне чата плитки как были. */
+  .msg-file .file-icon, .msg-file .file-icon[class*="file-icon-"] { background: rgb(0 0 0 / .05); }
+  .dark .msg-file .file-icon, .dark .msg-file .file-icon[class*="file-icon-"] { background: rgb(255 255 255 / .08); }
   .msg-file-name { display: flex; min-width: 0; align-self: end; font-size: var(--text-base); font-weight: 500; line-height: 1.25; }
+  /* Расширение в чате — тем же цветом, что имя (05.12.2026, владелец: «.pdf в чатах не приглушать»); вне чата приглушённое. */
+  .msg-file-name .file-ext { color: inherit; opacity: 1; }
   .msg-file-sub { grid-column: 2; align-self: start; display: flex; gap: .375rem; margin-top: .125rem; font-size: var(--text-sm); line-height: 1.3; color: var(--color-ink-muted); }
   .msg-file-get { color: var(--color-accent-text); }
   .msg-tick { display: none; }
@@ -7142,7 +7164,7 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .msg.is-failed .msg-bubble::after { content: ''; position: absolute; left: -.75rem; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--color-danger); }
 
   /* Разделители: день липкой пилюлей по центру, «Новые сообщения» лаймовой строкой. */
-  .chat-day { position: sticky; top: .25rem; z-index: 1; align-self: center; margin: .5rem 0 .25rem; padding: .1875rem .625rem; border-radius: 999px; background: var(--color-surface-3); font-family: var(--font-ui); font-size: 12px; color: var(--color-ink-muted); }
+  .chat-day { position: sticky; top: .25rem; z-index: 1; align-self: center; margin: .5rem 0 .25rem; padding: .1875rem .625rem; border-radius: 999px; background: var(--color-surface); box-shadow: 0 1px .5px rgb(11 20 26 / .13); font-family: var(--font-ui); font-size: 12px; color: var(--color-ink-muted); }
   .chat-new { align-self: stretch; margin: .5rem 0 .25rem; padding: .25rem; border-radius: var(--radius-s); text-align: center; font-family: var(--font-ui); font-size: 12px; color: var(--color-accent-text); }
   .chat-more { height: 1px; }
 }
