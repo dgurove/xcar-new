@@ -7015,7 +7015,7 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   /* Как WhatsApp в нашем лайме (05.12.2026, владелец выбрал W2 из трёх; до того свои белые, чужие серые — «серое на сером мутно»):
      фон `--color-chat`, чужие белые, свои светло-лаймовые в насыщенности WhatsApp, тень 1 px — пузырь чёткий (исключение из
      «теней нет» только для пузырей); на ПК не шире 30rem — длинное сообщение не тянется полосой. */
-  .msg-bubble { position: relative; max-width: min(85%, 34rem); padding: .5rem .75rem .375rem; border-radius: 18px; background: var(--color-surface); box-shadow: 0 1px .5px rgb(11 20 26 / .13); }
+  .msg-bubble { position: relative; max-width: min(85%, 34rem); padding: .5rem .75rem .375rem; border-radius: 18px; background: var(--color-surface); box-shadow: 0 1px 1px rgb(11 20 26 / .13); }
   @media (min-width: 1024px) { .msg-bubble { max-width: min(85%, 30rem); } }
   .msg.is-mine .msg-bubble { background: #e3f6c4; }
   .msg.is-their .msg-bubble { background: var(--color-surface); }
@@ -7164,7 +7164,10 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .msg.is-failed .msg-bubble::after { content: ''; position: absolute; left: -.75rem; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--color-danger); }
 
   /* Разделители: день липкой пилюлей по центру, «Новые сообщения» лаймовой строкой. */
-  .chat-day { position: sticky; top: .25rem; z-index: 1; align-self: center; margin: .5rem 0 .25rem; padding: .1875rem .625rem; border-radius: 999px; background: var(--color-surface); box-shadow: 0 1px .5px rgb(11 20 26 / .13); font-family: var(--font-ui); font-size: 12px; color: var(--color-ink-muted); }
+  .chat-day { position: sticky; top: .25rem; z-index: 1; align-self: center; margin: .5rem 0 .25rem; padding: .1875rem .625rem; border-radius: 999px; background: var(--color-surface); box-shadow: 0 1px 1px rgb(11 20 26 / .13); font-family: var(--font-ui); font-size: 12px; color: var(--color-ink-muted); }
+  /* Тёмная — без тени, на ступень светлее ленты (05.12.2026, владелец: «артефакты на чипе даты»: дробная тень липкого чипа в Safari
+     давала светлые чёрточки у краёв). */
+  .dark .chat-day { background: var(--color-surface-2); box-shadow: none; }
   .chat-new { align-self: stretch; margin: .5rem 0 .25rem; padding: .25rem; border-radius: var(--radius-s); text-align: center; font-family: var(--font-ui); font-size: 12px; color: var(--color-accent-text); }
   .chat-more { height: 1px; }
 }
