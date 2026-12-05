@@ -42,6 +42,7 @@ import (
 	"time"
 
 	_ "github.com/mattn/go-sqlite3"
+	"github.com/skip2/go-qrcode"
 	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/proto/waCompanionReg"
 	"go.mau.fi/whatsmeow/proto/waE2E"
@@ -83,7 +84,7 @@ var (
 func main() {
 	log.SetFlags(0)
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "xcar-whatsapp pair <номер> | serve")
+		fmt.Fprintln(os.Stderr, "xcar-whatsapp pair <номер> | qr | serve")
 		os.Exit(2)
 	}
 	var err error
@@ -94,6 +95,8 @@ func main() {
 		} else {
 			err = pair(os.Args[2])
 		}
+	case "qr":
+		err = qrLogin()
 	case "serve":
 		err = serve()
 	default:
@@ -196,6 +199,51 @@ func pair(phone string) error {
 	// Дать телефону передать ключи и имя профиля, иначе «в сети» потом не поставить.
 	time.Sleep(30 * time.Second)
 	return nil
+}
+
+// qrLogin — привязка по QR (05.12.2026, владелец: «скидывай qr код»): каждый новый код — картинкой `qr.png` в stateDir и её
+// путём строкой в stdout; показ владельцу делает обёртка (`zurich/whatsapp-qr.sh`). Коды живут 60 с, потом по 20 с; через
+// ~2,5 минуты WhatsApp рвёт канал — запустить снова.
+func qrLogin() error {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+	cli, db, err := open(ctx)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	if cli.Store.ID != nil {
+		return fmt.Errorf("уже привязано к %s; чтобы привязать заново, удалите %s", cli.Store.ID.User, dataDir)
+	}
+	if err := os.MkdirAll(stateDir, 0o700); err != nil {
+		return err
+	}
+	ch, err := cli.GetQRChannel(ctx)
+	if err != nil {
+		return err
+	}
+	if err := cli.Connect(); err != nil {
+		return err
+	}
+	defer cli.Disconnect()
+	for evt := range ch {
+		switch evt.Event {
+		case "code":
+			png := filepath.Join(stateDir, "qr.png")
+			if err := qrcode.WriteFile(evt.Code, qrcode.Medium, 768, png); err != nil {
+				return err
+			}
+			fmt.Println(png)
+		case "success":
+			log.Printf("привязано: %s", cli.Store.ID)
+			// Дать телефону передать ключи и имя профиля, иначе «в сети» потом не поставить.
+			time.Sleep(30 * time.Second)
+			return nil
+		default:
+			return fmt.Errorf("QR: %s %v", evt.Event, evt.Error)
+		}
+	}
+	return errors.New("QR: канал закрыт")
 }
 
 type service struct {

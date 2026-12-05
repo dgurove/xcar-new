@@ -97,6 +97,8 @@ WhatsApp — так же: 9444 (туннель zurich) и 9446 (туннель �
 2. Привязать: `~/.local/bin/xcar-whatsapp pair <номер владельца>` при остановленной службе — код из 8 знаков уходит
    владельцу в Telegram, он вводит его: WhatsApp → Связанные устройства → Привязка устройства → «Связать по номеру
    телефона». Затем `systemctl --user restart xcar-whatsapp`.
+   Или по QR (05.12.2026): `./zurich/whatsapp-qr.sh` — сама останавливает службу, шлёт владельцу QR фото в Telegram
+   (каждые 20 с подменяет его в том же сообщении, окно ~2,5 минуты) и после привязки запускает службу снова.
 3. Группа: `curl -s -H "Authorization: Bearer $(sed -n 's/^TOKEN=//p' ~/.config/xcar-whatsapp/env)" 127.0.0.1:9480/groups`
    → JID нужной в `TARGET`, перезапуск службы.
 4. На проде в `/srv/xcar/env/.env.app`: `WHATSAPP_VIA=http://zurich:9444`, `WHATSAPP_TOKEN=<TOKEN отсюда>`.
