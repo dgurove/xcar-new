@@ -123,6 +123,25 @@ final class People
         return $managers->concat($rows)->values();
     }
 
+    /**
+     * «Чей интерес» в шторке «Интерес» (05.12.2026, владелец: «интерес может быть не только за менеджера, но и за покупателя»):
+     * первой строкой «Вы» (`id` — `me`), дальше «Менеджеры» и «Покупатели» с доступом (они видят галерею), у покупателя — чей он.
+     *
+     * @return Collection<int, Row>
+     */
+    public static function interested(User $me): Collection
+    {
+        return once(function () use ($me) {
+            $buyers = User::withRole(Role::Buyer)->withBuyerAccess()->where('is_demo', false)->whereNull('rejected_at')
+                ->with(['manager:id,name', ...User::withAvatar()])->orderBy('name')->get();
+
+            return collect([['id' => 'me', 'name' => 'Вы', 'sub' => $me->name] + self::row($me)])
+                ->concat(self::managers()->reject(fn ($r) => $r['id'] === $me->id)->map(fn ($r) => $r + ['group' => 'Менеджеры']))
+                ->concat($buyers->map(fn (User $u) => self::row($u, $u->manager ? 'покупатель '.$u->manager->shortName() : 'покупатель') + ['group' => 'Покупатели']))
+                ->values();
+        });
+    }
+
     public static function rows(iterable $people): Collection
     {
         return collect($people)->map(fn ($p) => self::row($p))->values();

@@ -28,18 +28,20 @@ class InterestController
      */
     public function store(Request $request, Offer $offer, RegisterInterest $register)
     {
+        // «Чей интерес» (05.12.2026): `who` — `me` или id менеджера либо покупателя с доступом; прежняя форма — `who=manager` и `manager_id`.
         $data = $request->validate([
-            'who' => ['required', 'in:manager,me'],
-            'manager_id' => ['nullable', 'required_if:who,manager', 'integer', 'exists:users,id'],
+            'who' => ['required', 'string', 'max:20'],
+            'manager_id' => ['nullable', 'integer'],
             'comment' => ['nullable', 'string', 'max:300'],
         ]);
-        $me = $data['who'] === 'me';
-        $user = $me ? $request->user() : User::findOrFail($data['manager_id']);
-        if (! $me && ! $user->isManager()) {
-            throw ValidationException::withMessages(['manager_id' => 'Это не менеджер']);
+        $who = $data['who'] === 'manager' ? (string) ($data['manager_id'] ?? '') : $data['who'];
+        $me = $who === 'me' || $who === (string) $request->user()->id;
+        $user = $me ? $request->user() : (ctype_digit($who) ? User::find((int) $who) : null);
+        if (! $me && ! ($user && ($user->isManager() || ($user->isBuyer() && $user->hasBuyerAccess())))) {
+            throw ValidationException::withMessages(['who' => 'Интерес можно отметить за менеджера или покупателя']);
         }
         $register($offer, $user, trim((string) ($data['comment'] ?? '')) ?: null, $me ? null : $request->user());
 
-        return back()->with('toast', $me ? 'Интерес отмечен' : 'Интерес '.$user->shortName().' внесён');
+        return back()->with('toast', $me ? 'Интерес отмечен' : 'Интерес отмечен: '.$user->shortName());
     }
 }
