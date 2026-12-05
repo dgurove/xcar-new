@@ -37,10 +37,9 @@
 @elseif (! $intake && ! $gallery && $car->selling() && $offer->closed() && $admin && ! $offer->refused_at)
     <x-ui.info-row icon="clock"><span class="text-ink-muted">приём закрыт</span></x-ui.info-row>
 @endif
-{{-- Окно галереи (08.10.2026): висит — сколько осталось, кончилось — до какого числа висело. --}}
-@if ($gallery)
-    <x-ui.info-row icon="grid"><span class="nums {{ $offer->isGalleryEndingSoon() ? 'text-urgent' : 'text-accent-text' }}">в галерее <span data-controller="timer" data-timer-until-value="{{ $offer->gallery_until->toIso8601String() }}" data-timer-done-value="закрыта" data-timer-coarse-value="true">{{ \App\Support\Ago::left($offer->gallery_until, 'ещё') }}</span></span></x-ui.info-row>
-@elseif ($offer->gallery_from && $car->selling())
+{{-- Окно галереи (08.10.2026): висит — карточкой «Галерея» с «+ Интерес» верхом окна и страницы (05.12.2026, владелец: «галерея
+     два раза написана», «Интерес» был внизу), здесь не повторяется; кончилось, а машина продаётся — до какого числа висело. --}}
+@if (! $gallery && $offer->gallery_from && $car->selling())
     <x-ui.info-row icon="grid"><span class="nums text-ink-muted">в галерее до {{ \App\Support\Ago::html($offer->gallery_until, true, words: false) }}</span></x-ui.info-row>
 @endif
 {{-- Опубликована для других менеджеров поверх сделки (`PublishDeal`, 12.11.2026): нажатие — шторка публикации (кому, срок, снять). --}}

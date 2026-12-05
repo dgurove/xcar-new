@@ -154,7 +154,7 @@
                     @include('admin.offers.interests')
                 @endif
             </div>
-        @elseif ($third === 'interest')
+        @elseif ($third === 'interest' && ! $offer->isGallery())
             <div class="flex min-w-0 flex-col gap-4">@include('admin.offers.interests')</div>
         @endif
     </div>

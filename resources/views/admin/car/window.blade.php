@@ -70,6 +70,8 @@
             @endphp
             @include('admin.car.facts')
             @include('admin.car.alerts')
+            {{-- Машина в галерее — карточка «Галерея» (срок и «+ Интерес») сразу под сведениями, а не внизу дорожек (05.12.2026). --}}
+            @if ($offer->isGallery())<div class="w-full">@include('admin.offers.interests')</div>@endif
             {{-- Ряд пилюль: остальные чаты; чат с менеджером сделки, «Показать» и ссылка — пилюлями, только когда плашки менеджера
                  нет (иначе чат — плашкой выше, 22.11.2026). --}}
             @php $pillChat = $dealChat && ! $car->holderDeal(); @endphp

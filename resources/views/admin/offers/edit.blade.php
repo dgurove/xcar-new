@@ -189,8 +189,10 @@
                 </div>
             @endif
             {{-- Что сейчас и что с этим сделать — верхом правой колонки, на телефоне сразу под шапкой. --}}
-            @if ($intake || $nowKind)
+            @if ($intake || $nowKind || $offer->isGallery())
                 <div class="order-first flex flex-col gap-4">
+                    {{-- Галерея — срок и «+ Интерес» верхом колонки, а не в дорожках (05.12.2026, владелец). --}}
+                    @if ($offer->isGallery())@include('admin.offers.interests')@endif
                     @if ($intake)@include('admin.offers.intake-block', ['showForm' => 'offer-form', 'showSummary' => $showingSummary])@endif
                     @if ($nowKind)@include('admin.offers.now-block', ['transitions' => $transitions->except(OfferState::Open->value)])@endif
                 </div>
