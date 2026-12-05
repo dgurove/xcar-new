@@ -269,6 +269,7 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         // параллельные сделки (07.11.2026, `Offers\Parallels`: «Взять в работу», «Снять»), «Отменить сделку» в черновики
         // (`OfferController::state` модератору — только это). Цены и продажа — у админа ниже.
         Route::post('/offers/{offer}/state', [OfferController::class, 'state']);
+        Route::post('/offers/{offer}/gallery-until', [OfferController::class, 'galleryUntil']);
         Route::post('/work/deals/{deal}/declined', [DealController::class, 'declined']);
         Route::post('/offers/{offer}/restore-declined', [DealController::class, 'restoreDeclined']);
         Route::post('/work/deals/{deal}/sold', [DealController::class, 'sold']);

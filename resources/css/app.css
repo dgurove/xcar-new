@@ -7139,11 +7139,12 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   /* Файл в пузыре — как в Telegram (25.11.2026, владелец): значок 44 скруглённым квадратом (как превью строки чата: 14 px на
      52 — 12 на 44), справа имя 15/500 и под ним вес и «Скачать»; пузырь с файлом не уже 16rem. */
   .msg.has-file .msg-bubble { min-width: min(16rem, 85vw); }
-  /* Лайк интереса в строке галереи CRM (05.12.2026, владелец: «как на ютубе», число слева): серый; отметил я сам — зелёный и
-     залитый. Касание шире значка (поля и отрицательный отступ). */
+  /* Лайк интереса в строке галереи CRM (05.12.2026, владелец: «как на ютубе», число слева): залитый (владелец: «не контурный»),
+     серый; отметил я сам — зелёный. Касание шире значка (поля и отрицательный отступ). */
   .like { display: inline-flex; align-items: center; gap: .25rem; margin: -.375rem 0 -.375rem -.5rem; padding: .375rem 0 .375rem .5rem; color: var(--color-ink-muted); font-size: var(--text-sm); line-height: 1.125rem; }
   .like.is-mine { color: var(--color-accent-text); }
-  .like.is-mine svg { fill: currentColor; }
+  .like svg { fill: currentColor; }
+  .row-icon.is-filled svg { fill: currentColor; }
   @media (hover: hover) { .like:hover { color: var(--color-ink); } .like.is-mine:hover { color: var(--color-accent-hover); } }
   .msg-file { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); column-gap: .75rem; align-items: center; margin: .25rem 0 .5rem; color: var(--color-ink); }
   .msg-file + .msg-file { margin-top: .5rem; }

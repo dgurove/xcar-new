@@ -1807,6 +1807,16 @@ class OfferController
         return $what.': '.$done.($failed ? ', не вышло '.count($failed).' — '.implode('; ', array_slice($failed, 0, 3)).(count($failed) > 3 ? '…' : '') : '');
     }
 
+    /** Срок в галерее — карандаш карточки «Галерея» (05.12.2026, `ShowInGallery::extend`). */
+    public function galleryUntil(Request $request, Offer $offer, ShowInGallery $gallery)
+    {
+        abort_unless($request->user()->canManageCrm(), 403);
+        $until = \Illuminate\Support\Carbon::parse($request->validate(['until' => ['required', 'date']])['until'], 'Europe/Moscow');
+        $gallery->extend($offer, $until, $request->user());
+
+        return back(fallback: "/offers/{$offer->number}")->with('toast', 'В галерее до '.Ago::day($offer->gallery_until, true));
+    }
+
     /** Состояние из меню; «Выставить в продажу» у черновика и галереи — с выбором слота (`when`), без него — сейчас. */
     public function state(Request $request, Offer $offer, ChangeOfferState $change, ScheduleOffer $schedule)
     {

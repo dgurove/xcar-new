@@ -40,6 +40,25 @@ final class ShowInGallery
         return $offer;
     }
 
+    /**
+     * Срок в галерее руками (05.12.2026, владелец: «не хватает возможности изменения срока, карандашика»): пока висит —
+     * новый конец окна, в будущем и не дальше 30 дней.
+     */
+    public function extend(Offer $offer, \Illuminate\Support\Carbon $until, User $by): Offer
+    {
+        if (! $offer->isGallery()) {
+            throw ValidationException::withMessages(['until' => 'Машина уже не в галерее']);
+        }
+        if ($until->lte(now()) || $until->gt(now()->addDays(30))) {
+            throw ValidationException::withMessages(['until' => 'Срок — в будущем и не дальше 30 дней']);
+        }
+        $offer->forceFill(['gallery_until' => $until])->save();
+        $offer->log(OfferEventType::Gallery, $by, ['until' => $until->toDateTimeString()]);
+        Nav::forgetStaffCounts();
+
+        return $offer;
+    }
+
     /** «Убрать из галереи»: окно закрывается сейчас, интерес остаётся. */
     public function hide(Offer $offer, User $by): Offer
     {
