@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Admin\PaymentProofController;
+use App\Http\Admin\RouteController;
 use App\Http\Chat\ChatController;
 use Illuminate\Support\Facades\Route;
 
@@ -18,4 +19,6 @@ Route::domain(config('xcar.chat_host'))->middleware(['auth', 'wall'])->group(fun
     // «Приложить за менеджера» под файлами в чате сделки (`x-chat.doc-pick`) — та же дверь, что в CRM: на этом хосте путь
     // `/work/deals/…/payment-proof` — сайтовый, менеджерский.
     Route::post('/chats/deals/{deal}/payment-proof', [PaymentProofController::class, 'store'])->middleware('ability:canEditDeals');
+    // Кнопки менеджера под вопросом в чате — нажать за него (`x-chat.step-keys`, 05.12.2026): та же дверь, что «За менеджера» в CRM.
+    Route::post('/chats/offers/{offer}/exit/{exit}', [RouteController::class, 'exit'])->middleware('ability:canEditDeals');
 });

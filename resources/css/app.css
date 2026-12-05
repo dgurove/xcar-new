@@ -266,7 +266,7 @@ html.is-embedded #main > .container-site { padding-top: .5rem !important; }
 html.is-embedded .header, html.is-embedded #tabbar, html.is-embedded .footer, html.is-embedded .impersonation, html.is-embedded .back-title { display: none !important; }
 /* Чат в шторке (XCAR Tasks и лента уведомлений): на телефоне «‹» — в строке имени перед аватаркой и закрывает шторку
    (`back_controller`), строку шторки с её «‹» прячет `is-own-back` (04.12.2026, владелец). Фрейм шире телефона — у шторки «×». */
-@media (min-width: 640px) { html.is-embedded .chat-back { display: none !important; } }
+@media (min-width: 640px) { html.is-embedded .chat-back { display: none !important; } html.is-embedded .chat-car { gap: .625rem; } html.is-embedded .chat-car-photo { width: 2.25rem; } }
 /* На телефоне в шторке — блоки от края до края, без полей по бокам (20.11.2026, владелец); вложенный блок — как был. */
 @media (max-width: 639.98px) {
   html.is-embedded .container-site .box { margin-inline: -1rem; border-radius: 0; }
@@ -5419,6 +5419,9 @@ html.kb-open { --home-gap: 0px; }
     body.app-shell { --tabbar-edge: var(--tabbar); }
     body.app-shell.surface-partner, body.app-shell.surface-chat, body.app-shell.surface-mail, body.app-shell.surface-pay, body.app-shell.surface-tasks, html.kb-open body.app-shell { --tabbar-edge: 0px; }
     html.detail-open .tabbar { z-index: calc(var(--z-panel) + 1); }
+    /* Экран переписки — поле ввода и таб-бар одной панелью, без линии между ними (05.12.2026, владелец: «объединил бы нижнюю
+       плашку ввода с нижним тулбаром»), как лист строки над таб-баром (`html.detail-open`). */
+    body.chat-open .tabbar { border-top-color: transparent; }
   }
   /* Клавиатура стоит — бара нет, без движения: на iOS он и так под ней (visibility — колонка не пересчитывается, длинный
      список под листом не раскладывается заново на каждое поле); там, где клавиатура ужимает окно (Android,
@@ -6838,17 +6841,27 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .chat:not(.chat-screen) .chat-list { border-radius: var(--radius-l); padding-inline: .75rem; }
 
   /* Бар поля: чип ответа или правки, превью, скрепка, капсула ввода, круглая «отправить». */
-  .chat-bar { flex-shrink: 0; padding: .5rem .75rem; border-top: 1px solid var(--color-line); background: var(--color-bar); }
+  /* Без линий (05.12.2026, владелец: линии под шапкой, под машиной и над полем — «2010-е»): панели белые, лента серая — край цветом. */
+  .chat-bar { flex-shrink: 0; padding: .5rem 1rem; background: var(--color-bar); }
   .chat:not(.chat-screen) .chat-bar { border-top: 0; background: transparent; padding: .5rem 0 0; }
   .chat-form { display: flex; align-items: flex-end; gap: .5rem; }
   .chat-form .btn-round, .chat-send { width: 2.75rem; height: 2.75rem; flex-shrink: 0; }
-  .chat-input { flex: 1 1 0; min-width: 0; padding: .625rem .875rem; border-radius: 1.375rem; background: var(--color-surface-3); }
+  /* Скрепка значком вровень с полем экрана (кнопка 44, значок 24). Поле — цветом ленты, светлее прежнего #ececec (05.12.2026). */
+  /* Скрепка приглушённой, тоньше и крупнее, как в мессенджерах (05.12.2026, владелец: «не ЧЁРНАЯ»): серая 24 px, линия 1.75. */
+  .chat-form > .btn-round:first-of-type { margin-left: -.625rem; color: var(--color-ink-muted); }
+  .chat-form > .btn-round:first-of-type svg { width: 1.5rem !important; height: 1.5rem !important; }
+  @media (hover: hover) { .chat-form > .btn-round:first-of-type:hover { color: var(--color-ink); } }
+  @media (min-width: 640px) { .chat-form > .btn-round:first-of-type { margin-left: -.5rem; } }
+  .chat-input { flex: 1 1 0; min-width: 0; padding: .625rem .875rem; border-radius: 1.375rem; background: var(--color-ground); }
   .chat-input textarea { display: block; width: 100%; max-height: 140px; margin: 0; padding: 0; border: 0; outline: 0; resize: none; background: transparent; color: var(--color-ink); font-family: var(--font-ui); font-size: 16px; line-height: 1.375; }
   .chat-input textarea::placeholder { color: var(--color-ink-dim); }
-  .chat-send { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--color-accent); color: #fff; transition: opacity var(--dur-fast), background-color var(--dur-fast); }
-  .chat-send.is-empty { opacity: .45; }
-  @media (hover: hover) { .chat-send:not(.is-empty):hover { background: var(--color-accent-hover); } }
-  @media (min-width: 640px) { .chat-form .btn-round, .chat-send { width: 2.5rem; height: 2.5rem; } .chat-input { padding-block: .5rem; } }
+  /* «Отправить» — сам значок, лаймовая стрелка без круга (05.12.2026, владелец: «логичнее просто зелёную, а не белую контурную
+     в зелёной круглой»); нечего слать — серая. Касание 44, острие вровень с полем экрана. */
+  .chat-send { display: inline-flex; align-items: center; justify-content: center; margin-right: -.5rem; background: transparent; color: var(--color-accent); transition: color var(--dur-fast); }
+  .chat-send svg { width: 1.75rem !important; height: 1.75rem !important; }
+  .chat-send.is-empty { color: var(--color-ink-dim); }
+  @media (hover: hover) { .chat-send:not(.is-empty):hover { color: var(--color-accent-hover); } }
+  @media (min-width: 640px) { .chat-form .btn-round, .chat-send { width: 2.5rem; height: 2.5rem; } .chat-send { margin-right: -.375rem; } .chat-input { padding-block: .5rem; } }
   .chat-state { display: flex; align-items: center; gap: .5rem; margin-bottom: .5rem; padding: .25rem .25rem .25rem calc(.75rem + 3px); border-radius: 6px; background: var(--color-surface-2); --side: var(--color-accent); --side-w: 3px; }
   .chat-previews { display: flex; gap: .5rem; overflow-x: auto; margin-bottom: .5rem; scrollbar-width: none; }
   .chat-preview { position: relative; flex-shrink: 0; width: 4.5rem; height: 4.5rem; overflow: hidden; border-radius: var(--radius-s); background: var(--color-surface-3); }
@@ -6862,15 +6875,18 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
 
   /* Экран: бар собеседника, полоска ТС, лента. */
   .chat-page { display: flex; flex-direction: column; min-height: 0; }
-  .chat-head { display: flex; flex-shrink: 0; align-items: center; gap: .625rem; min-height: 3.5rem; padding: .375rem .75rem; border-bottom: 1px solid var(--color-line); background: var(--color-bar); }
-  /* «‹» чата — та же кнопка, что в шапке оболочки (`header-btn header-sq`), только на телефоне (на ПК список рядом). */
-  .chat-back { display: none; }
+  /* Поле экрана — 16 px у шапки, строки машины, ленты и поля (05.12.2026, владелец: «отступы не совпадают»). */
+  .chat-head { display: flex; flex-shrink: 0; align-items: center; gap: .625rem; min-height: 3.5rem; padding: .375rem 1rem; background: var(--color-bar); }
+  /* «‹» чата — шевроном без серого квадрата, как в iOS (05.12.2026, владелец), только на телефоне (на ПК список рядом). Касание
+     44 px, шеврон вровень с полем экрана, аватар за ней с 52 px — с того же места название машины (фото 28 + 8). */
+  .chat-back { display: none; align-items: center; justify-content: center; flex-shrink: 0; width: 2.75rem; height: 2.75rem; margin: -.25rem 0 -.25rem -1.125rem; color: var(--color-ink); }
   .chat-who { display: flex; flex: 1; align-items: center; gap: .625rem; min-width: 0; margin: -.25rem -.375rem; padding: .25rem .375rem; border-radius: var(--radius-m); color: inherit; text-align: left; text-decoration: none; }
   a.chat-who:hover, button.chat-who:hover { background: var(--color-hover); }
-  .chat-car { display: flex; flex-shrink: 0; align-items: center; gap: .625rem; min-height: 2.75rem; padding: .375rem .75rem; border-bottom: 1px solid var(--color-line); background: var(--color-bar); color: var(--color-ink); }
-  /* Строка сделки — белая, как строка имени над ней (04.12.2026, владелец); между ними — линия. */
+  .chat-car { display: flex; flex-shrink: 0; align-items: center; gap: .625rem; min-height: 2.75rem; padding: .375rem 1rem; background: var(--color-bar); color: var(--color-ink); }
+  /* Строка сделки — белая, как строка имени над ней (04.12.2026, владелец). На ПК фото шириной аватара, под ним, название — под
+     именем; на телефоне фото — под «‹» с её отступом, название — с края аватара (05.12.2026, владелец). */
   @media (hover: hover) { .chat-car:hover { background: var(--color-surface-2); } }
-  .chat-car-photo { flex-shrink: 0; width: 2.5rem; height: 1.75rem; overflow: hidden; border-radius: 6px; background: var(--color-surface-3); }
+  .chat-car-photo { flex-shrink: 0; width: 2.25rem; height: 1.75rem; overflow: hidden; border-radius: 6px; background: var(--color-surface-3); }
   .chat-car-photo img, .chat-car-photo svg { width: 100%; height: 100%; object-fit: cover; }
   .chat-none { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; height: 100%; color: var(--color-ink-muted); }
   .avatar-xcar { background: var(--color-chrome); }
@@ -6902,10 +6918,14 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
        одна кнопка»). */
     .chat-head { min-height: 0; padding: calc(.5rem + var(--safe-top)) 1rem .5rem; }
     .chat-back { display: inline-flex; }
+    .chat-car { gap: .5rem; }
+    .chat-car-photo { width: 1.75rem; }
     /* Под полем — таб-бар, полосы «Домой» под ним нет; таб-бара нет (планшет) или клавиатура — как было. */
     .chat-screen { --home-gap: max(0px, calc(var(--safe-bottom) - var(--tabbar-edge, 0px))); }
     html.kb-open .chat-screen { --home-gap: 0px; }
-    .chat-screen .chat-bar { padding-bottom: max(var(--home-gap), .5rem); }
+    /* Под полем таб-бар — одна панель (05.12.2026): у таба свой верхний отступ, поэтому снизу поля .125rem, и поле стоит посередине
+       между верхом панели и значками; без таб-бара (клавиатура, XCAR Chat) — .5rem, как было. */
+    .chat-screen .chat-bar { padding-bottom: max(var(--home-gap), calc(.5rem - min(var(--tabbar-edge, 0px), .375rem))); }
     .chat-screen[data-chat-readonly-value="true"] .chat-list { padding-bottom: max(var(--home-gap), .75rem); }
   }
 
@@ -6970,8 +6990,7 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
     .chat-split .chat-list-head { position: sticky; top: 0; z-index: 2; padding: .75rem .75rem .5rem; background: var(--color-surface); }
     .chat-split .chat-pane, .chat-split.has-current .chat-pane { display: flex; flex-direction: column; }
     .chat-pane .chat-page { flex: 1 1 0; }
-    .chat-head, .chat-car { padding-inline: 1rem; }
-    .chat-screen .chat-list { padding: 1rem 1.5rem; }
+    .chat-screen .chat-list { padding: 1rem; }
     .chat-screen .chat-bar { padding: .75rem 1rem; }
   }
 
@@ -6996,17 +7015,31 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .msg-system { max-width: 85%; padding: .25rem .75rem; text-align: center; font-size: 13px; color: var(--color-ink-muted); }
   /* Кнопки шага под сообщением площадки и «Это чек об оплате» под файлами менеджера (10.11.2026, `x-chat.step-keys`,
      `x-chat.doc-pick`): как inline-кнопки Telegram — под пузырём его шириной, ответили — серой строкой с галкой. */
-  .msg.has-step { flex-direction: column; align-items: flex-start; }
-  .msg.is-mine.has-step { align-items: flex-end; }
-  .msg-step { width: min(85%, 20rem); margin-top: .375rem; }
-  .msg-step .ask-action, .msg-step .ask-action-form, .msg-step-off { display: grid; gap: .375rem; }
-  /* Кнопки менеджера у сотрудника — клавиатурой Telegram (03.12.2026, владелец выбрал вариант А): во всю ширину под пузырём,
-     скругление 12, обычный размер, приглушённо, без нажатия. */
-  .msg-step-off { gap: .25rem; width: 100%; }
-  .msg-step-off > span { padding: .625rem .75rem; border-radius: var(--radius-m); background: var(--color-surface-2); color: var(--color-ink-muted); text-align: center; font-size: var(--text-base); line-height: 1.25; cursor: default; }
-  .msg-step-done { display: flex; align-items: center; gap: .375rem; font-size: var(--text-sm); color: var(--color-ink-muted); }
+  /* Как в Telegram (05.12.2026, владелец: кнопки шире сообщения, плитами отдельно — «веет 2010-ми»; выбрал «как в Telegram»):
+     пузырь и кнопки — одна колонка одной ширины (шире кнопки — шире и пузырь), кнопки вплотную через 2 px, плитками: белые,
+     слово лаймом, углы 6, нижние внешние — как у пузыря. Одним видом у сотрудника (`x-chat.step-keys`) и у менеджера
+     (`x-deal.ask-action keys`, «Открыть сделку», «Ответить»): любая кнопка внутри `.msg-step` — плитка. */
+  .msg.has-step { display: grid; grid-template-columns: fit-content(min(85%, 34rem)); row-gap: 2px; justify-content: start; }
+  .msg.is-mine.has-step { justify-content: end; }
+  .msg.has-step > .msg-bubble { max-width: none; }
+  .msg-step { min-width: 0; }
+  .msg-step:has(.btn, .msg-step-key) { border-radius: 6px 6px 18px 18px; overflow: clip; }
+  .msg-step .ask-action, .msg-step .ask-action-form, .msg-step-keys { display: grid; gap: 2px; }
+  /* Ряд «Отказываюсь | Напомнить через…» (утилиты `mt-2 gap-2` — слоем выше, отсюда !important): в одну строку, если влезают
+     целиком, иначе по одной в строку, как в Telegram, без «…». */
+  .msg-step .ask-action > .flex { flex-wrap: wrap; margin-top: 0 !important; gap: 2px !important; }
+  .msg-step .ask-action > .flex > *, .msg-step .ask-action > .flex > .contents > .btn { flex: 1 1 max-content !important; min-width: 0; padding-inline: .75rem !important; }
+  .msg-step .btn .truncate { overflow: visible !important; white-space: normal !important; text-overflow: clip !important; }
+  .msg-step-keys.is-pair { grid-template-columns: 1fr 1fr; }
+  .msg-step .btn, .msg-step-key { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 2.5rem; height: auto; padding: .5rem .75rem;
+    border-radius: 6px; background: var(--color-surface); color: var(--color-accent-text); text-align: center; font-size: var(--text-base); font-weight: 500; line-height: 1.25; box-shadow: none; }
+  .msg-step .btn:active, .msg-step-key:active { background: var(--color-surface-2); }
+  @media (hover: hover) { .msg-step .btn:hover, .msg-step-key:hover { background: var(--color-surface-2); color: var(--color-accent-text); } }
+  /* «Ждём ответа менеджера» под вопросом о цене и времени — строкой, а не пилюлей: серая пилюля на сером читалась кнопкой. */
+  .msg-step-off > span { display: block; padding-inline: .25rem; font-size: var(--text-sm); line-height: 1.125rem; color: var(--color-ink-muted); }
+  .msg-step-done { display: flex; align-items: center; gap: .375rem; padding-inline: .25rem; font-size: var(--text-sm); color: var(--color-ink-muted); }
   .msg-step-done > svg { color: var(--color-open); }
-  .msg.is-mine .msg-step { display: flex; justify-content: flex-end; }
+  .msg.is-mine .msg-step-off, .msg.is-mine .msg-step-done { justify-content: flex-end; text-align: right; }
   .msg-step-chip > svg { color: var(--color-accent-text); }
   /* День и время подписания в сообщении (`x-chat.signing-keys`, 11.11.2026): плитки белыми на сером фоне чата, плотнее. */
   .msg-step .slot { background: var(--color-surface); }
