@@ -7143,8 +7143,9 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
      серый; отметил я сам — зелёный. Касание шире значка (поля и отрицательный отступ). */
   .like { display: inline-flex; align-items: center; gap: .25rem; margin: -.375rem 0 -.375rem -.5rem; padding: .375rem 0 .375rem .5rem; color: var(--color-ink-muted); font-size: var(--text-sm); line-height: 1.125rem; }
   .like.is-mine { color: var(--color-accent-text); }
-  .like svg { fill: currentColor; }
-  .row-icon.is-filled svg { fill: currentColor; }
+  /* Серый палец светлее числа (05.12.2026, владелец: «когда серая — более светло-серый»), мой — лаймовый целиком. */
+  .like svg { color: var(--color-ink-dim); }
+  .like.is-mine svg { color: currentColor; }
   @media (hover: hover) { .like:hover { color: var(--color-ink); } .like.is-mine:hover { color: var(--color-accent-hover); } }
   .msg-file { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); column-gap: .75rem; align-items: center; margin: .25rem 0 .5rem; color: var(--color-ink); }
   .msg-file + .msg-file { margin-top: .5rem; }
