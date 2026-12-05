@@ -2,6 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 import { openLightbox } from '../lightbox';
 import { badges, liveOpen } from '../live';
 import { copyText } from '../lib/clipboard';
+import { clipboardFiles, clipboardHasText } from '../lib/clipboard-files';
 import { post, request } from '../lib/http';
 import { shrink } from '../lib/image';
 import { scrollBehavior } from '../lib/motion';
@@ -436,9 +437,11 @@ export default class extends Controller {
         this.filesTarget.value = '';
     }
 
+    // ⌘V с фото или файлом — во вложения (`clipboardFiles`: и из `items`, как кладёт Safari); с простым текстом — текстом
+    // (ячейки Excel несут ещё и картинку — человеку нужен текст).
     paste(event) {
-        const files = [...(event.clipboardData?.files || [])];
-        if (files.length) { event.preventDefault(); this.add(files); }
+        const files = clipboardFiles(event);
+        if (files.length && !clipboardHasText(event)) { event.preventDefault(); this.add(files); }
     }
 
     over(event) {

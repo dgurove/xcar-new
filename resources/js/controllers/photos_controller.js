@@ -9,6 +9,7 @@ import { loadSortable } from '../lib/sortable';
 import { openLightbox, ICONS } from '../lightbox';
 import { photoMenu } from '../lib/photo-menu';
 import { visible } from '../lib/visible';
+import { clipboardFiles, clipboardHasText } from '../lib/clipboard-files';
 
 // Фотографии: загрузка по одному файлу с прогрессом (выбор или drop на карточку), перестановка перетаскиванием,
 // действия глаз, поворот, корзина на плитке и в просмотрщике.
@@ -23,7 +24,7 @@ let shown = null;
 
 export default class extends Controller {
     static targets = ['input', 'progress', 'grid', 'all', 'count', 'cover', 'failed', 'camera'];
-    static values = { url: String, collection: { type: String, default: 'photos' }, stage: String, readonly: Boolean, reload: Boolean, group: String, any: Boolean, other: String, viewers: String };
+    static values = { url: String, collection: { type: String, default: 'photos' }, stage: String, readonly: Boolean, reload: Boolean, group: String, any: Boolean, other: String, viewers: String, pasteFiles: Boolean };
 
     connect() {
         // Морф (живое обновление страницы, фрейма карточки, строки) возвращает кнопке «Скрыть все» и счёту пачки
@@ -58,12 +59,24 @@ export default class extends Controller {
             this.uploadFiles([...e.dataTransfer.files]);
         });
         this.pressMenu();
+        // Письмо (05.12.2026, владелец: «скопировал фотку, жму Ctrl+V — ничего»): ⌘V в любом месте формы, и в тексте тоже, — файлы
+        // во вложения, как скрепкой. Ловим раньше редактора (фаза захвата): Trix картинок не принимает (`editor_controller`).
+        // Простой текст в буфере — вставка текстом, как была.
+        if (this.pasteFilesValue) {
+            this.element.addEventListener('paste', this.pasteIn = (e) => {
+                const files = clipboardFiles(e);
+                if (!files.length || clipboardHasText(e)) return;
+                e.preventDefault();
+                e.stopPropagation();
+                this.uploadFiles(files);
+            }, true);
+        }
         // Скриншот или кадр, скопированный с портала страховой или из мессенджера: ⌘V — и он в фото. В поле ввода
         // вставка своя: кусок страницы портала несёт и текст, и картинку — человеку нужен текст. Скрытое карточка
         // (закрытая карточка строки) кадры не ловит.
         if (this.anyValue) {
             document.addEventListener('paste', this.paste = (e) => {
-                const files = [...(e.clipboardData?.files || [])].filter(isImage);
+                const files = clipboardFiles(e).filter(isImage);
                 const typing = e.target.closest?.('input, textarea, select, [contenteditable]');
                 if (!files.length || typing || !visible(this.element)) return;
                 e.preventDefault();
@@ -99,6 +112,7 @@ export default class extends Controller {
         this.unpress?.();
         if (this.guard) this.element.removeEventListener('submit', this.guard, true);
         if (this.paste) document.removeEventListener('paste', this.paste);
+        if (this.pasteIn) this.element.removeEventListener('paste', this.pasteIn, true);
         this.dropSortable();
         // Просмотр не гасим: ответ на действие из него подменяет карточку вместе с этим контроллером.
     }
