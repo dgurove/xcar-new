@@ -6841,10 +6841,8 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   /* Фон переписки — редкие точки сеткой (05.12.2026, владелец выбрал из шести: «точки реже лучше всего выглядят»): точка 1 px через
      24 px. Узор у неподвижного экрана, лента прозрачная — при прокрутке фон не перерисовывается, сообщения едут поверх, как обои
      Telegram. Врезки чата (шторка, карточка) — без узора. */
-  .chat-screen { --chat-dot: rgb(0 0 0 / .10); position: relative; background: radial-gradient(circle, var(--chat-dot) .6px, transparent 1px) 0 0 / 24px 24px, var(--color-chat); }
+  .chat-screen { --chat-dot: rgb(0 0 0 / .10); background: radial-gradient(circle, var(--chat-dot) .6px, transparent 1px) 0 0 / 24px 24px, var(--color-chat); }
   .dark .chat-screen { --chat-dot: rgb(255 255 255 / .08); }
-  /* Сообщения уходят под шапку плавно, а не срезом по тексту (05.12.2026): неподвижная полоса 16 px цветом фона поверх ленты. */
-  .chat-screen::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 1rem; z-index: 2; pointer-events: none; background: linear-gradient(var(--color-chat), transparent); }
   .chat-screen .chat-list { background: transparent; }
   /* Пузыри без цвета (свои белые, 20.11.2026) — лента на сером фоне страницы: на белой панели ПК и в белой карточке свои
      пузыри иначе пропадали. */
