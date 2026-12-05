@@ -215,10 +215,10 @@ final class MoneyNotice extends Notice
         return (new self($title, $i->deal?->offer?->titleWithYear() ?? Car::ofInvoice($i)?->offer->titleWithYear(), \App\Http\Admin\MoneyController::url($i), $i->deal?->offer?->number, true))->about($i)->variant('online-trouble-staff', 'Сбой оплаты по ссылке');
     }
 
-    /** «Оплатить» дважды подряд упало на стороне ЮKassa — сотрудникам: покупатели сейчас заплатить не могут. */
-    public static function gatewayDown(string $error): self
+    /** «Оплатить» дважды подряд упало на стороне провайдера (`PayController::go`; `$who` — кто: ЮKassa, шлюз Сбера…): покупатели сейчас заплатить не могут. */
+    public static function gatewayDown(string $error, string $who = 'ЮKassa'): self
     {
-        return (new self('ЮKassa не принимает оплату по ссылкам', Str::limit($error, 160), '/work/money', null, true))->variant('gateway-down', 'ЮKassa не принимает');
+        return (new self($who.' не принимает оплату по ссылкам', Str::limit($error, 160), '/work/money', null, true))->variant('gateway-down', $who.' не принимает');
     }
 
     /** Из выписки пришли деньги, которые сами к счёту не легли. */

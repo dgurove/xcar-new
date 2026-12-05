@@ -151,7 +151,7 @@ class PayLink extends Model
             && $invoice->seller === Seller::Prime
             // Счёт ПРАЙМ за машину по сделке платят по счёту, без ссылки (Совкомбанк, 05.10.2026); ссылка — у подбора и доли.
             && ! ($invoice->deal_id && $invoice->kind === ChargeKind::Sale)
-            && ($invoice->deal_id || $invoice->isService() || Car::ofInvoice($invoice)) && app(Gateway::class)->configured();
+            && ($invoice->deal_id || $invoice->isService() || Car::ofInvoice($invoice)) && app(\App\Billing\Acquiring\Gateways::class)->online();
     }
 
     /** Адрес без схемы — так его читают и диктуют: «xcar.ru/pay/k3m…». */

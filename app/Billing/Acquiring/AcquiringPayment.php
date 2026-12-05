@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * (`income_amount` — за вычетом комиссии). Успешная связана с оплатой счёта на `applied`; всё сверх
  * (счёт закрыли раньше иначе, целиком или частью) — переплата, её возвращают из CRM.
  */
-#[Fillable(['link_id', 'provider', 'external_id', 'status', 'cancel_reason', 'refund_id', 'refund_status', 'amount', 'surcharge', 'income_amount', 'method', 'confirmation_url', 'receipt_status', 'applied', 'refunded', 'refunded_at', 'payment_id', 'payout_tx_id', 'payload', 'checked_at'])]
+#[Fillable(['link_id', 'provider', 'via', 'external_id', 'status', 'cancel_reason', 'refund_id', 'refund_status', 'amount', 'surcharge', 'income_amount', 'method', 'confirmation_url', 'receipt_status', 'applied', 'refunded', 'refunded_at', 'payment_id', 'payout_tx_id', 'payload', 'checked_at'])]
 class AcquiringPayment extends Model
 {
     use FastAttributes;
@@ -32,17 +32,18 @@ class AcquiringPayment extends Model
     /**
      * Попытка по платежу провайдера — та же строка, если он у нас уже есть. Повтор создания с тем же ключом
      * идемпотентности возвращает тот же платёж, а платёж, ответ о котором потерялся, приходит уведомлением: обоих
-     * узнаём по id, второго — по `metadata.link`. Чужой платёж (ссылки нет) — null.
+     * узнаём по id, второго — по `metadata.link`. Чужой платёж (ссылки нет) — null. Заводит «Оплатить» — ссылка и вид
+     * (`via`) известны сами (`StartCheckout`): ответ провайдера без `metadata` попытку не теряет.
      */
-    public static function adopt(Checkout $c, string $provider): ?self
+    public static function adopt(Checkout $c, string $provider, ?PayLink $link = null, ?string $via = null): ?self
     {
-        $link = $c->linkId() ? PayLink::find($c->linkId()) : null;
+        $link ??= $c->linkId() ? PayLink::find($c->linkId()) : null;
         if (! $link) {
             return self::where('external_id', $c->id)->first();
         }
 
         return self::firstOrCreate(['external_id' => $c->id], [
-            'link_id' => $link->id, 'provider' => $provider, 'status' => $c->status, 'cancel_reason' => $c->cancelReason, 'amount' => $c->amount, 'surcharge' => $c->surcharge,
+            'link_id' => $link->id, 'provider' => $provider, 'via' => $via, 'status' => $c->status, 'cancel_reason' => $c->cancelReason, 'amount' => $c->amount, 'surcharge' => $c->surcharge,
             'confirmation_url' => $c->url, 'payload' => $c->raw, 'checked_at' => now(),
         ]);
     }

@@ -13,7 +13,7 @@
     // «По ссылке» всё равно здесь: выбрать, кто платит (05.10.2026, владелец), новая заменит прежнюю.
     // У счёта ПРАЙМ по сделке ссылки нет вовсе (Совкомбанк: «ссылка не используется», `PayLink::eligible`).
     // offline — ссылка уже стоит рядом (расчёт сделки): здесь только «по счёту» и «наличными».
-    $online = ! $offline && app(\App\Billing\Acquiring\Gateway::class)->configured() && $invoices->every(fn ($i) => PayLink::eligible($i));
+    $online = ! $offline && app(\App\Billing\Acquiring\Gateways::class)->online() && $invoices->every(fn ($i) => PayLink::eligible($i));
     $current = $one ? $first->openLink() : null;
     $left = $one ? max(0, round($first->remaining() - $first->claimed(), 2)) : null;
     $max = (float) config('xcar.yookassa.max_amount');

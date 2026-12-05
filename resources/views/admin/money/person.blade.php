@@ -16,7 +16,7 @@
     $sum = fn ($v) => $v > 0 ? '<span class="table-group-aside"><span class="nums">'.e(Money::rub($v)).'</span></span>' : '';
     $paidCount = $portion->total() + ($start ? $paid->filter(fn ($r) => $r->service && ! $r->service->isOwed())->count() : 0);
     $empty = $rows->isEmpty() && $paid->isEmpty();
-    $creates = ! $payout && auth()->user()->isAdmin() && app(\App\Billing\Acquiring\Gateway::class)->configured();
+    $creates = ! $payout && auth()->user()->isAdmin() && app(\App\Billing\Acquiring\Gateways::class)->online();
     $pay = \App\Billing\PayView::here();
 @endphp
 <x-ui.shell :title="$name" :detail="$detail">

@@ -11,22 +11,32 @@ use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 /**
- * Плательщик нажал «Оплатить»: свежая незавершённая попытка — та же страница провайдера, иначе новая
- * на сумму ссылки (или на остаток счёта, если часть уже закрыли иначе). Возвращает, куда перейти.
+ * Плательщик нажал «Оплатить»: свежая незавершённая попытка того же провайдера и вида (`via`: QR СБП или страница карты) —
+ * та же страница, иначе новая на сумму ссылки (или на остаток счёта, если часть уже закрыли иначе). Возвращает, куда
+ * перейти; `attempt` — саму попытку (SberPay SDK нужен номер заказа шлюза).
  * Запрос к провайдеру — вне транзакции: медленная ЮKassa не держит замок ссылки и соединение с базой.
  * Повтор с тем же телом в получасовом окне ЮKassa узнаёт по ключу идемпотентности и отдаёт тот же платёж — строку
  * попытки находим по его id (`AcquiringPayment::adopt`). Почту для чека и имя, если их не знали при выставлении,
- * вводит сам плательщик на `/pay` — они пишутся в ссылку до запроса. `$sbp` — СБП напрямую через Сбер (`Gateways::sbp`),
- * у счёта без него — ЮKassa; QR Сбера живёт меньше (`freshMinutes`), и попытка переиспользуется только своего провайдера.
+ * вводит сам плательщик на `/pay` — они пишутся в ссылку до запроса. `$way` — способ `/pay` (`Gateways::pick`: `sbp`,
+ * `sberpay`, `card`, `yookassa`); QR Сбера живёт меньше (`freshMinutes`), и попытка переиспользуется только своего провайдера.
  */
 final class StartCheckout
 {
     public function __construct(private Gateways $gateways, private CancelPayLink $cancel) {}
 
-    public function __invoke(PayLink $link, ?string $email = null, bool $sbp = false): string
+    public function __invoke(PayLink $link, ?string $email = null, string $way = 'card'): string
     {
-        $gateway = ($sbp ? $this->gateways->sbp($link->invoice) : null) ?? $this->gateways->get('yookassa');
-        [$amount, $reuse] = DB::transaction(function () use ($link, $email, $gateway) {
+        return (string) $this->attempt($link, $email, $way)->confirmation_url;
+    }
+
+    public function attempt(PayLink $link, ?string $email = null, string $way = 'card'): AcquiringPayment
+    {
+        $gateway = $this->gateways->pick($link->invoice, $way);
+        if (! $gateway) {
+            throw ValidationException::withMessages(['link' => 'Этот способ оплаты сейчас недоступен']);
+        }
+        $via = $way === 'sbp' ? 'sbp' : 'card';
+        [$amount, $reuse] = DB::transaction(function () use ($link, $email, $gateway, $via) {
             $link = PayLink::whereKey($link->id)->lockForUpdate()->with('invoice')->firstOrFail();
             if (! $link->isOpen()) {
                 throw ValidationException::withMessages(['link' => 'Ссылка '.mb_strtolower($link->state->label())]);
@@ -48,10 +58,10 @@ final class StartCheckout
                 throw ValidationException::withMessages(['email' => 'Нужна почта: на неё придёт чек']);
             }
             $link->save();
-            $fresh = $link->attempts()->where('provider', $gateway->name())->where('status', 'pending')
+            $fresh = $link->attempts()->where('provider', $gateway->name())->where('via', $via)->where('status', 'pending')
                 ->whereRaw('amount - surcharge = ?', [$amount])->where('created_at', '>', now()->subMinutes($gateway->freshMinutes()))->whereNotNull('confirmation_url')->latest('id')->first();
 
-            return [$amount, $fresh?->confirmation_url];
+            return [$amount, $fresh];
         });
         if ($amount <= 0) {
             throw ValidationException::withMessages(['link' => 'Счёт уже оплачен']);
@@ -59,13 +69,16 @@ final class StartCheckout
         if ($reuse) {
             return $reuse;
         }
-        $checkout = $gateway->create($link->fresh('invoice'), $amount, $link->url().'?back=1');
-        AcquiringPayment::adopt($checkout, $gateway->name());
-        if (! $checkout->url) {
+        $checkout = $gateway->create($link->fresh('invoice'), $amount, $link->url().'?back=1', $via);
+        $attempt = AcquiringPayment::adopt($checkout, $gateway->name(), $link, $via);
+        if (! $checkout->url || ! $attempt) {
             throw new RuntimeException($gateway->name().' не дал страницу оплаты для '.$checkout->id.' ('.$checkout->status.')');
+        }
+        if ($attempt->via === null) {
+            $attempt->update(['via' => $via]);
         }
         $link->update(['error' => null, 'error_at' => null]);
 
-        return $checkout->url;
+        return $attempt;
     }
 }

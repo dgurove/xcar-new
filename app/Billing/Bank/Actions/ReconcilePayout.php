@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * Перечисление НКО «ЮМани» (или Сбера по СБП и шлюзу эквайринга, `MatchTransaction::payoutProvider`) на расчётный счёт — уже учтённые оплаты
+ * Перечисление НКО «ЮМани» (или Сбера по СБП и шлюзу эквайринга, `MatchTransaction::payoutProvider`; у шлюза СБП и карта
+ * сверяются сначала порознь — `via`) на расчётный счёт — уже учтённые оплаты
  * по ссылкам этого провайдера, счёта оно не закрывает. Сбер комиссии в статусе не отдаёт: «дошло» по его оплате — сумма за
  * вычетом `xcar.sber_qr.fee` (`SberQr`).
  * ЮKassa платит следующим рабочим днём за вычетом комиссии, а реестра «что вошло в поручение» по API нет,
@@ -44,19 +45,17 @@ final class ReconcilePayout
 
                 return $tx;
             }
-            $sum = 0.0;
-            foreach ($open as $n => $attempt) {
-                $sum = round($sum + $attempt->income_amount, 2);
-                if (abs($sum - $tx->amount) < 0.005) {
-                    $taken = $open->take($n + 1);
+            // Шлюз Сбера: СБП и карта (с SberPay) могут приходить разными поручениями — сначала по одному виду, потом вместе.
+            $groups = $provider === 'sber_ecom'
+                ? [$open->where('via', 'sbp')->values(), $open->where('via', 'card')->values(), $open]
+                : [$open];
+            foreach ($groups as $group) {
+                if ($taken = self::prefix($group, $tx->amount)) {
                     AcquiringPayment::whereIn('id', $taken->pluck('id'))->update(['payout_tx_id' => $tx->id]);
-                    $fee = round($taken->sum('amount') - $sum, 2);
+                    $fee = round($taken->sum('amount') - $taken->sum('income_amount'), 2);
                     $tx->update(['state' => Transaction::MATCHED, 'note' => 'Эквайринг: оплат '.$taken->count().', комиссия '.Money::exact($fee), 'decided_at' => now()]);
 
                     return $tx;
-                }
-                if ($sum > $tx->amount) {
-                    break;
                 }
             }
             $expected = round($open->sum('income_amount'), 2);
@@ -64,6 +63,23 @@ final class ReconcilePayout
 
             return $tx;
         });
+    }
+
+    /** Первые по времени оплаты, чьё «дошло» в сумме ровно `$amount`; не сошлось — null. */
+    private static function prefix(Collection $open, float $amount): ?Collection
+    {
+        $sum = 0.0;
+        foreach ($open as $n => $attempt) {
+            $sum = round($sum + $attempt->income_amount, 2);
+            if (abs($sum - $amount) < 0.005) {
+                return $open->take($n + 1);
+            }
+            if ($sum > $amount) {
+                return null;
+            }
+        }
+
+        return null;
     }
 
     /** Успешные оплаты, ещё не нашедшие своего перечисления, — по времени оплаты; комиссию без неё дочитываем у провайдера. */

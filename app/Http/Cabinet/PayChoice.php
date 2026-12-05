@@ -53,7 +53,7 @@ final class PayChoice
         }
 
         if ($data['way'] === 'link') {
-            abort_unless(app(Gateway::class)->configured(), 422, 'Оплата по ссылке не подключена');
+            abort_unless(app(\App\Billing\Acquiring\Gateways::class)->online(), 422, 'Оплата по ссылке не подключена');
             $link = ($this->link)($invoice, $me, $amount, PayerKind::Other, email: $data['email'] ?? null);
 
             return ['Ссылка готова', $link];

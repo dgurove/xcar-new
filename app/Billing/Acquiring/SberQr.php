@@ -42,7 +42,7 @@ final class SberQr implements Gateway
         return (int) config('xcar.sber_qr.ttl');
     }
 
-    public function create(PayLink $link, float $amount, string $returnUrl): Checkout
+    public function create(PayLink $link, float $amount, string $returnUrl, string $via = 'sbp'): Checkout
     {
         $invoice = $link->invoice;
         $kop = (int) round($amount * 100);

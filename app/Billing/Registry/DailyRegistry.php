@@ -195,7 +195,11 @@ final class DailyRegistry
     {
         return match (true) {
             $a->provider === 'sbp_link' => 'СБП по QR Сбера',
-            $a->provider === 'sber_ecom' => 'СБП через шлюз Сбера',
+            $a->provider === 'sber_ecom' => match ($a->method) {
+                'bank_card' => 'Карта (шлюз Сбера)',
+                'sberbank' => 'SberPay (шлюз Сбера)',
+                default => $a->via === 'card' ? 'Карта или SberPay (шлюз Сбера)' : 'СБП через шлюз Сбера',
+            },
             $a->provider === 'sber_qr' => 'СБП (Плати QR Сбера)',
             $a->method === 'bank_card' => 'Карта (ЮKassa)',
             $a->method === 'sberbank' => 'SberPay (ЮKassa)',

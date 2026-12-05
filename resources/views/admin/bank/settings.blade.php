@@ -1,6 +1,11 @@
-{{-- Банк: подключение СберБизнеса для выписки (директор входит в СберБизнес ID, счёт, «Загрузить сейчас») и
-     состояние ЮKassa для оплаты по ссылке с адресом уведомлений, который вписывают в её кабинет. --}}
-@php $c = $connection; $hook = \App\Support\Surface::Site->url('/hooks/yookassa'); @endphp
+{{-- Банк: подключение СберБизнеса для выписки (директор входит в СберБизнес ID, счёт, «Загрузить сейчас»), шлюз эквайринга
+     Сбера (СБП, карта, SberPay на `/pay`: какие способы включены — `SBER_ECOM_WAYS`; адрес уведомлений шлюз берёт из заказа) и
+     ЮKassa с адресом уведомлений, который вписывают в её кабинет. --}}
+@php
+    $c = $connection; $hook = \App\Support\Surface::Site->url('/hooks/yookassa');
+    $ecom = app(\App\Billing\Acquiring\SberEcom::class);
+    $ecomWays = collect(['sbp' => 'СБП', 'card' => 'карта', 'sberpay' => 'SberPay'])->filter(fn ($w, $k) => $ecom->offers($k));
+@endphp
 <x-ui.cabinet title="Банк">
     <div class="flex max-w-[36rem] flex-col gap-6">
         <div>
@@ -43,9 +48,16 @@
         </div>
 
         <div>
+            <h2 class="list-head">Шлюз эквайринга Сбера</h2>
+            <div class="list">
+                <div class="row">{{ $ecom->configured() ? ($ecomWays->isEmpty() ? 'Подключён, способы выключены' : 'Подключён: '.$ecomWays->implode(', ')) : 'Не подключён' }}</div>
+            </div>
+        </div>
+
+        <div>
             <h2 class="list-head">ЮKassa</h2>
             <div class="list">
-                <div class="row">{{ app(\App\Billing\Acquiring\Gateway::class)->configured() ? 'Подключена' : 'Не подключена' }}</div>
+                <div class="row">{{ app(\App\Billing\Acquiring\YooKassa::class)->configured() ? 'Подключена' : 'Не подключена' }}</div>
             </div>
             <div class="mt-3"><x-ui.field name="hook" label="Адрес для уведомлений" :value="$hook" readonly copy/></div>
         </div>

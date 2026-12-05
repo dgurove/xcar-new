@@ -4,7 +4,7 @@ namespace App\Http\Admin;
 
 use App\Billing\Acquiring\AcquiringPayment;
 use App\Billing\Acquiring\ExistingLink;
-use App\Billing\Acquiring\Gateway;
+use App\Billing\Acquiring\Gateways;
 use App\Billing\Acquiring\LinkExists;
 use App\Billing\Acquiring\PayLink;
 use App\Billing\Acquiring\PayLinkState;
@@ -521,11 +521,11 @@ class MoneyController
      * (22.11.2026, владелец: «марку, модель и сумму указываем, а плательщика они сами — когда по ссылке переходят»): машина, сумма,
      * услуга и чья ссылка — менеджер (у машины со сделкой — её менеджер сам); почту для чека спрашивает `/pay`. После — туда же,
      * откуда создавали (`back`: раздел или страница человека), с карточкой ссылки рядом и её шторкой «Скопировать / Отправить».
-     * Без подключённой ЮKassa ссылки не будет — и счёт не выставляется.
+     * Без онлайн-оплаты (шлюз Сбера или ЮKassa) ссылки не будет — и счёт не выставляется.
      */
-    public function service(Request $request, IssueServiceInvoice $issue, Gateway $gateway)
+    public function service(Request $request, IssueServiceInvoice $issue, Gateways $gateways)
     {
-        abort_unless($gateway->configured(), 422, 'Оплата по ссылке не подключена');
+        abort_unless($gateways->online(), 422, 'Оплата по ссылке не подключена');
         $request->merge(['amount' => $request->filled('amount') ? Money::parse($request->input('amount')) : null]);
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'min:1'], 'title' => ['required', 'string', 'max:200'],

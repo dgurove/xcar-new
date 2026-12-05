@@ -178,7 +178,7 @@ class MoneyController
     {
         $me = $request->user();
         abort_unless($invoice->isVisibleToManager($me) && ! $invoice->isOwed(), 404);
-        abort_unless(app(Gateway::class)->configured(), 422, 'Оплата по ссылке не подключена');
+        abort_unless(app(\App\Billing\Acquiring\Gateways::class)->online(), 422, 'Оплата по ссылке не подключена');
         $request->merge(['amount' => $request->filled('amount') ? Money::parse($request->input('amount')) : null]);
         $data = $request->validate(['amount' => ['nullable', 'numeric', 'min:0.01']]);
         $party = $invoice->party;

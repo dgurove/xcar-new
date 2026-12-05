@@ -14,7 +14,7 @@
     <x-ui.toolbar name="money" :sort="$sort" :facets="$facets" search="Имя, ТС, номер" search-target="#money-feed">
         {{-- На телефоне обе раскладки — строки: переключателя нет, шапка в два ряда (09.10.2026). --}}
         <x-slot:extra><span class="contents max-sm:hidden"><x-ui.view-switch :views="[ListView::TABLE, ListView::LIST]" :current="$view"/></span></x-slot:extra>
-        @if (auth()->user()->isAdmin() && app(\App\Billing\Acquiring\Gateway::class)->configured())
+        @if (auth()->user()->isAdmin() && app(\App\Billing\Acquiring\Gateways::class)->online())
             <x-slot:actions>
                 @include('admin.money.service-sheet')
             </x-slot:actions>

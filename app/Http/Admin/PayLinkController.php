@@ -7,7 +7,7 @@ use App\Billing\Acquiring\Actions\CancelPayLink;
 use App\Billing\Acquiring\Actions\CreatePayLink;
 use App\Billing\Acquiring\Actions\RefundAcquiring;
 use App\Billing\Acquiring\Actions\SetPayerEmail;
-use App\Billing\Acquiring\Gateway;
+use App\Billing\Acquiring\Gateways;
 use App\Billing\Acquiring\PayerKind;
 use App\Billing\Acquiring\PayLink;
 use App\Billing\Actions\AttachServiceCar;
@@ -24,10 +24,10 @@ use Throwable;
 /** Ссылки на оплату из CRM: сотрудник заводит ссылку плательщику счёта, отменяет открытую, возвращает деньги по ссылке. */
 class PayLinkController
 {
-    public function store(Request $request, Invoice $invoice, CreatePayLink $create, Gateway $gateway, ReissueServiceInvoice $reissue)
+    public function store(Request $request, Invoice $invoice, CreatePayLink $create, Gateways $gateways, ReissueServiceInvoice $reissue)
     {
         MoneyController::guardDeal($invoice);
-        abort_unless($gateway->configured(), 422, 'Оплата по ссылке не подключена');
+        abort_unless($gateways->online(), 422, 'Оплата по ссылке не подключена');
         $request->merge(['amount' => $request->filled('amount') ? Money::parse($request->input('amount')) : null]);
         $data = $request->validate([
             'amount' => ['nullable', 'numeric', 'min:0.01'],

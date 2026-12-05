@@ -1,17 +1,14 @@
 {{-- Оплата по ссылке (02.12.2026 переделана по макету А владельца, «как Apple Pay»): сверху карточка «что» строкой — фото
-     ТС квадратом, название, «Услуги подбора ТС» или «Счёт №…»; сумма крупно; способ — выбором строками со своей суммой («По СБП»
-     без надбавки, «Банковской картой» с надбавкой `$card` (02.12.2026, владелец: не «Картой или SberPay»)), почта для чека и одна кнопка «Оплатить N» — сумма в ней по
-     выбранному способу (CSS `:has` у формы). Без шлюза СБП выбора нет: кнопка с суммой ЮKassa и знаки способов под ней.
+     ТС квадратом, название, «Услуги подбора ТС» или «Счёт №…»; сумма крупно — итог выбранного способа; способы строками
+     (`PayController::ways`, 05.12.2026, владелец: «По СБП» первым и выбран, «SberPay», «Банковской картой», «ЮKassa» с её знаком;
+     у карты, SberPay и ЮKassa — надбавка, сумма строки — `data-sum`); почта для чека и одна кнопка «Оплатить», у SberPay — зелёная
+     Сбера с его логотипом (правила бренда). Способ один (карта через ЮKassa, шлюза Сбера нет) — строк нет, знаки способов под кнопкой.
      Состояния (QR, оплачено, проверяется, ссылка не действует) — та же карточка «что» сверху. Получатель — в подвале.
-     Прежнее: оплата по ссылке, как экран оплаты в приложении: карточка — фото ТС кружком, что это, счёт и сумма крупно; ниже кому,
-     кто платит и куда придёт чек; «Оплатить N» и способы значками. Оплачено, проверяется, ссылка не действует — экран
-     состояния с большим кружком вместо кнопки. Строк счёта и вознаграждения нет: их видит только менеджер. Внизу мелко —
-     чья это оплата и документы: страница открыта без входа. Кто платит и почту для чека спрашиваем здесь, у самого
-     плательщика: ссылка заводится вместе со счётом, и почты может не быть. Известные — уже в полях. Вернулся с ЮKassa
-     с отказом — над кнопкой «Оплата не прошла» и почему, кнопка та же. Уйти отсюда на сайт нельзя: знак не ссылка,
-     документы внизу открываются шторкой (плательщик — покупатель менеджера). Счёт ПРАЙМа — две кнопки: «по СБП» (шлюз Сбера,
-     «Плати QR» или наклейка, без надбавки) и «Картой или SberPay» (ЮKassa, сумма с надбавкой — `$card`). QR — на этой же странице: на телефоне кнопка в приложение банка, на ПК код;
-     страница перечитывается сама, пока не оплачено (`reload` every). --}}
+     Строк счёта и вознаграждения нет: их видит только менеджер. Внизу мелко — чья это оплата и документы: страница открыта без
+     входа. Почту для чека спрашиваем здесь, у самого плательщика: ссылка заводится вместе со счётом, и почты может не быть.
+     Вернулся со страницы оплаты с отказом — над кнопкой «Оплата не прошла» и почему. Уйти отсюда на сайт нельзя: знак не ссылка,
+     документы внизу открываются шторкой (плательщик — покупатель менеджера). СБП — шторкой банков на телефоне и QR на компьютере
+     (`sbp-sheet`), страница сама спрашивает, пришла ли оплата. --}}
 @php
     use App\Support\Money; use App\Billing\Acquiring\PayLinkState; use App\Billing\Acquiring\PayMethod;
     $attempt = $link->state === PayLinkState::Paid ? $link->attempts->firstWhere('payment_id', $link->payment_id) : null;
@@ -88,9 +85,14 @@
         {{-- Сумма один раз (02.12.2026, владелец выбрал «как Apple Pay»): крупно — по выбранному способу (картой — с надбавкой),
              в строках способов и на кнопке сумм нет. Сменили способ — цифры прокручиваются к новой сумме и сумма на миг лаймовая
              (`pay#roll`, владелец: «чтобы быстро прокручивалась и зеленела»); без скрипта — текстом. --}}
-        @php $heroSum = $sbp ? (old('via') === 'card' ? $card : $amount) : $card; @endphp
-        <div class="pay-main contents" data-controller="sheet pay">
-        <span class="pay-sum pay-sum--hero nums" data-pay-target="sum" aria-live="polite" @if ($sbp) data-sbp="{{ Money::exact($amount) }}" data-card="{{ Money::exact($card) }}" @endif>{{ Money::exact($heroSum) }}</span>
+        @php
+            $choose = count($ways) > 1 || (count($ways) === 1 && ! isset($ways['card']));
+            $chosen = array_key_exists((string) old('via'), $ways) ? old('via') : array_key_first($ways);
+            $heroSum = $ways[$chosen][1] ?? $amount;
+            $sbp = isset($ways['sbp']);
+        @endphp
+        <div class="pay-main contents" data-controller="sheet pay" data-pay-sdk-value="{{ $sdk }}">
+        <span class="pay-sum pay-sum--hero nums" data-pay-target="sum" aria-live="polite">{{ Money::exact($heroSum) }}</span>
         @if ($declined)
             <div class="pay-alert">
                 <span class="pay-alert-mark"><x-ui.icon name="x" class="size-4"/></span>
@@ -104,20 +106,18 @@
         @endif
         <form method="post" action="/pay/{{ $link->code }}" class="pay-form" data-turbo="false" data-pay-target="form" data-action="submit->pay#submit">
             @csrf
-            @if ($sbp)
+            @if ($choose)
                 <div class="list pay-ways" role="radiogroup" aria-label="Способ оплаты">
-                    <label class="row pay-way">
-                        <input type="radio" name="via" value="sbp" id="via-sbp" class="sr-only" @checked(old('via', 'sbp') !== 'card')>
-                        <span class="pay-way-mark"><x-ui.pay-mark name="sbp" class="h-5 w-auto"/></span>
-                        <span class="min-w-0 flex-1">По СБП</span>
-                        <span class="pay-radio" aria-hidden="true"></span>
-                    </label>
-                    <label class="row pay-way">
-                        <input type="radio" name="via" value="card" id="via-card" class="sr-only" @checked(old('via') === 'card')>
-                        <span class="pay-way-mark"><x-ui.pay-mark name="card" class="h-5 w-auto"/></span>
-                        <span class="min-w-0 flex-1">Банковской картой</span>
-                        <span class="pay-radio" aria-hidden="true"></span>
-                    </label>
+                    @foreach ($ways as $way => [$label, $total])
+                        <label class="row pay-way">
+                            <input type="radio" name="via" value="{{ $way }}" id="via-{{ $way }}" class="sr-only" data-sum="{{ Money::exact($total) }}" @checked($way === $chosen)>
+                            <span class="pay-way-mark"><x-ui.pay-mark :name="['sbp' => 'sbp-color', 'sberpay' => 'sberpay-badge', 'card' => 'card-color'][$way] ?? $way" :class="(['sbp' => 'h-6.5', 'sberpay' => 'h-4.5', 'card' => 'h-4.75', 'yookassa' => 'h-5.5'][$way] ?? 'h-5').' w-auto'"/></span>
+                            {{-- Знаки одного веса на глаз (05.12.2026, владелец: «визуально по размеру отличаются»): тонкий СБП выше, залитые плашки ниже. --}}
+                            {{-- Пояснение под каждым способом (05.12.2026, владелец): у SberPay — требование Сбера к названию способа. --}}
+                            <span class="min-w-0 flex-1">{{ $label }}<span class="pay-way-hint">{{ ['sbp' => 'Без комиссии', 'sberpay' => 'Быстрая оплата для клиентов Сбера'][$way] ?? 'С комиссией' }}</span></span>
+                            <span class="pay-radio" aria-hidden="true"></span>
+                        </label>
+                    @endforeach
                 </div>
             @endif
             {{-- Только почта для чека (18.11.2026, владелец: «плательщика ваще вырезаем… по ссылке просто почта указывается и всё»). --}}
@@ -132,7 +132,19 @@
                     <x-slot:suffix><button type="button" class="pay-mail-x" data-action="pay#clearMail" aria-label="Стереть почту"><x-ui.icon name="x" class="size-3"/></button></x-slot:suffix>
                 </x-ui.field>
             </div>
-            <x-ui.button block>{{ $declined ? 'Оплатить ещё раз' : 'Оплатить' }}</x-ui.button>
+            {{-- Кнопка по выбранному способу (05.12.2026, владелец выбрал вариант 1): СБП — чёрная (в тёмной теме белая) «Оплатить по [знак] СБП»,
+                 SberPay — зелёная Сбера с его логотипом (правила бренда), карта — наша лаймовая «Оплатить картой» с белой картой, ЮKassa — её
+                 синяя «Оплатить в [Ю] Kassa». Какая видна — CSS по отмеченной строке (`.pay-go-*`); без выбора — просто «Оплатить». --}}
+            @php $go = $declined ? 'Оплатить ещё раз' : 'Оплатить'; @endphp
+            <x-ui.button block class="pay-go">
+                <span class="pay-go-text">{{ $go }}</span>
+                @if ($choose)
+                    <span class="pay-go-way pay-go-sbp">{{ $go }} по<x-ui.pay-mark name="sbp-color" class="pay-go-mark h-6"/>СБП</span>
+                    <span class="pay-go-way pay-go-sberpay">{{ $go }}<x-ui.pay-mark name="sberpay-word" class="pay-go-logo"/></span>
+                    <span class="pay-go-way pay-go-card">{{ $go }} картой<x-ui.pay-mark name="card-mono" class="pay-go-mark h-4"/></span>
+                    <span class="pay-go-way pay-go-yookassa">{{ $go }} в<x-ui.pay-mark name="yookassa-mono" class="pay-go-mark h-4.25"/>Kassa</span>
+                @endif
+            </x-ui.button>
         </form>
         @if ($sbp)
             @include('site.pay.sbp-sheet', ['amount' => $amount])
@@ -140,7 +152,7 @@
         </div>
         @error('link')<div class="mt-2 text-center text-sm text-danger">{{ $message }}</div>@enderror
         @if ($failed)<div class="mt-2 text-center text-sm text-danger">Оплата сейчас недоступна, попробуйте через несколько минут</div>@endif
-        @unless ($sbp)
+        @unless ($choose)
             <div class="pay-methods mt-3">
                 <span><x-ui.pay-mark name="sbp" class="h-4 w-auto"/>СБП</span>
                 <span><x-ui.pay-mark name="sberpay" class="h-4 w-auto"/>SberPay</span>

@@ -6,12 +6,12 @@ use App\Billing\Acquiring\AcquiringPayment;
 use App\Billing\Acquiring\Actions\SettleAcquiring;
 use App\Billing\Acquiring\Actions\SettleRefund;
 use App\Billing\Acquiring\Actions\StartCheckout;
-use App\Billing\Acquiring\Gateway;
 use App\Billing\Acquiring\Gateways;
 use App\Billing\Acquiring\PayLink;
 use App\Billing\Acquiring\PayLinkState;
 use App\Billing\Acquiring\SbpBanks;
 use App\Billing\Acquiring\SbpLink;
+use App\Billing\Acquiring\Surcharge;
 use App\Billing\Acquiring\YooKassa;
 use App\Notifications\MoneyNotice;
 use App\Park\City;
@@ -26,11 +26,13 @@ use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
- * Оплата по ссылке, сторона плательщика (без входа): сумма, за что, кому и «Оплатить» — дальше страница ЮKassa.
+ * Оплата по ссылке, сторона плательщика (без входа): сумма, за что, кому, способ и «Оплатить».
  * Строк счёта, вознаграждения и PDF здесь нет: платить может покупатель менеджера.
- * Вернулся с ЮKassa (`?back=1`) — статус сверяется сразу, не дожидаясь уведомления. СБП (`?sbp=1`: шлюз Сбера, «Плати QR» или наклейка) —
- * QR на этой же странице: на телефоне кнопка открывает приложение банка, страница сама перечитывается, пока не оплачено.
- * Картой — с надбавкой (`YooKassa::surcharge`), итог на кнопке.
+ * Способы строками (`ways`, 05.12.2026, владелец): «По СБП» (шлюз Сбера, «Плати QR» или наклейка) — QR на этой же странице,
+ * на телефоне кнопка открывает приложение банка; «SberPay» — оплата Сбера через его SDK (`pay_controller`); «Банковской
+ * картой» — страница оплаты шлюза Сбера; «ЮKassa» — её страница со всеми её способами. Карта, SberPay и ЮKassa — с надбавкой
+ * (`Surcharge`), крупная сумма — итог выбранного. Шлюз Сбера не включён — карта через ЮKassa, как было, строки «ЮKassa» нет.
+ * Вернулся со страницы оплаты (`?back=1`, у SberPay ещё `bankInvoiceId`) — статус сверяется сразу, не дожидаясь уведомления.
  */
 class PayController
 {
@@ -43,8 +45,13 @@ class PayController
             // QR протух или банк отказал — обычный экран: отказ словами, «Оплатить» заведёт новый.
             return redirect('/pay/'.$code.'?back=1');
         }
-        $pending = $link->isOpen() ? $link->attempts()->whereIn('status', ['pending', 'waiting_for_capture'])->latest('id')->first() : null;
-        if ($pending && $request->boolean('back')) {
+        // SberPay возвращает на `sberpay.backurl` со своими `state` и `bankInvoiceId`: склеит адрес вторым «?» — `back` не прочтётся.
+        $back = $request->boolean('back') || $request->filled('bankInvoiceId');
+        // Вернулся из SberPay — сверяем его заказ, даже если после него заводили другой (QR СБП в другой вкладке).
+        $waiting = fn () => $link->attempts()->whereIn('status', ['pending', 'waiting_for_capture']);
+        $pending = ! $link->isOpen() ? null
+            : ($request->filled('bankInvoiceId') ? $waiting()->where('external_id', (string) $request->input('bankInvoiceId'))->first() : null) ?? $waiting()->latest('id')->first();
+        if ($pending && $back) {
             try {
                 $settle($pending);
                 $link->refresh();
@@ -55,16 +62,20 @@ class PayController
         }
 
         // Вернулся с ЮKassa, а последняя попытка отменена — банк отказал или время вышло: экран «Не прошла» со словами.
-        $last = $link->isOpen() && $request->boolean('back') ? $link->attempts()->latest('id')->first() : null;
+        $last = $link->isOpen() && $back ? $link->attempts()->latest('id')->first() : null;
 
         // Без копий (02.12.2026): воркер приложения показывал страницу из кэша — со стёртой почтой и прежним состоянием ссылки.
         return response()->view('site.pay.show', [
             'link' => $link, 'invoice' => $link->invoice, 'self' => $link->invoice->seller->party(),
-            'processing' => $request->boolean('back') && $pending?->isPending(), 'failed' => $request->boolean('failed'),
+            'processing' => $back && $pending?->isPending(), 'failed' => $request->boolean('failed'),
             'declined' => $last?->status === 'canceled' ? $last : null,
-            'qr' => $qr, 'sbp' => (bool) $sbp, 'pick' => $request->input('sbp') === 'pick', 'card' => YooKassa::total(min($link->amount, max(0, $link->invoice->remaining()))),
+            'qr' => $qr, 'ways' => $this->ways($link, $gateways), 'pick' => $request->input('sbp') === 'pick',
+            'sdk' => (string) config('xcar.sber_ecom.sdk'),
         ])->header('Cache-Control', 'no-store');
     }
+
+    /** Способы `/pay` по порядку строк (05.12.2026, владелец: СБП, SberPay, карта, ЮKassa). */
+    private const WAYS = ['sbp', 'sberpay', 'card', 'yookassa'];
 
     public function go(Request $request, string $code, StartCheckout $start, Gateways $gateways)
     {
@@ -73,35 +84,48 @@ class PayController
         $data = $request->validate([
             'email' => ['nullable', 'email', 'max:120'],
         ], ['email.email' => 'Проверьте почту']);
+        $way = (string) $request->input('via', 'card');
+        $way = in_array($way, self::WAYS, true) ? $way : 'card';
         try {
-            $gateway = $request->input('via') === 'sbp' ? $gateways->sbp($link->invoice) : null;
-            $sbp = (bool) $gateway;
-            $url = $start($link, $data['email'] ?? null, $sbp);
+            $attempt = $start->attempt($link, $data['email'] ?? null, $way);
+            $url = (string) $attempt->confirmation_url;
             Cache::forget('acquiring:failures');
-            if ($gateway?->name() === 'sbp_link') {
+            if ($attempt->provider === 'sbp_link') {
                 SbpLink::arm($link);
             }
 
             // СБП из скрипта страницы (`pay_controller`, 02.12.2026): без перехода — ссылка попытки и QR в ответ, страница
             // покажет шторку банков (телефон) или окно с QR (компьютер) и сама спросит, пришла ли оплата. QR — на эту же
             // страницу с `?sbp=pick` (владелец: «чтобы на телефоне открылось наше»): телефон сразу показывает выбор банка.
-            if ($sbp && $request->expectsJson()) {
+            if ($way === 'sbp' && $request->expectsJson()) {
                 // `nspk` — QR самой ссылки оплаты картинкой (03.12.2026): приложение банка не открылось — сохранить и оплатить по QR из
                 // галереи в любом банке (`pay#missed`).
                 return response()->json(['url' => $url, 'qr' => \App\Support\Qr::svg(url('/pay/'.$code.'?sbp=pick'), logo: true),
                     'nspk' => \App\Support\Qr::pngDataUri($url, 12, 4), 'nspk_svg' => \App\Support\Qr::svg($url), 'status' => '/pay/'.$code.'/status']);
             }
+            // SberPay (05.12.2026): заказ шлюза картой, его номер — `bankInvoiceId` для SDK Сбера, он уводит страницу на оплату
+            // Сбера и обратно на `back` — тот же адрес, что `sberpay.backurl` заказа (`SberEcom::create`). SDK не загрузился —
+            // страница оплаты шлюза (`fallback`), SberPay там тоже есть; без скрипта — сразу она.
+            if ($way === 'sberpay' && $request->expectsJson()) {
+                return response()->json(['invoice' => $attempt->external_id, 'back' => $link->url().'?back=1', 'fallback' => $url]);
+            }
 
-            return $sbp ? redirect('/pay/'.$code.'?sbp=1') : redirect()->away($url);
+            return $way === 'sbp' ? redirect('/pay/'.$code.'?sbp=1') : redirect()->away($url);
         } catch (ValidationException $e) {
             throw $e;
         } catch (Throwable $e) {
             Log::warning('acquiring: «Оплатить» по '.$code.' — '.$e->getMessage());
             $link->update(['error' => Str::limit($e->getMessage(), 250, ''), 'error_at' => now()]);
-            // Два отказа шлюза подряд — ЮKassa не отвечает или ключи не те: технический сбой — только главному администратору
+            // Два отказа шлюза подряд — шлюз не отвечает или ключи не те: технический сбой — только главному администратору
             // (03.11.2026, владелец: «все ошибки только мне»), не чаще раза в час.
             if (Cache::increment('acquiring:failures') >= 2 && Cache::add('acquiring:down-told', 1, now()->addHour())) {
-                Notification::send(User::withRole(Role::Owner)->get(), MoneyNotice::gatewayDown($e->getMessage()));
+                $who = match ($gateways->pick($link->invoice, $way)?->name()) {
+                    'sber_ecom' => 'Шлюз Сбера',
+                    'sber_qr' => '«Плати QR» Сбера',
+                    'sbp_link' => 'QR-наклейка',
+                    default => 'ЮKassa',
+                };
+                Notification::send(User::withRole(Role::Owner)->get(), MoneyNotice::gatewayDown($e->getMessage(), $who));
             }
 
             if ($request->expectsJson()) {
@@ -138,7 +162,7 @@ class PayController
      * подделать «succeeded» так нельзя. Платёж, которого у нас нет (ответ на создание потерялся), заводится по
      * `metadata.link` перечитанного платежа; чужой — 204 и тишина. `refund.*` — статус возврата.
      */
-    public function hook(Request $request, Gateway $gateway, SettleAcquiring $settle, SettleRefund $refund)
+    public function hook(Request $request, YooKassa $gateway, SettleAcquiring $settle, SettleRefund $refund)
     {
         $id = (string) $request->input('object.id');
         $event = (string) $request->input('event');
@@ -197,7 +221,8 @@ class PayController
      */
     private function sbpAttempt(PayLink $link, string $provider, SettleAcquiring $settle): ?AcquiringPayment
     {
-        $attempt = $link->isOpen() ? $link->attempts()->where('provider', $provider)->latest('id')->first() : null;
+        // Только QR: у шлюза Сбера тем же провайдером идут и заказы картой (`via`).
+        $attempt = $link->isOpen() ? $link->attempts()->where('provider', $provider)->where('via', 'sbp')->latest('id')->first() : null;
         if (! $attempt?->isPending()) {
             return null;
         }
@@ -212,6 +237,30 @@ class PayController
         }
 
         return $link->isOpen() && $attempt->isPending() && $attempt->confirmation_url ? $attempt : null;
+    }
+
+    /**
+     * Строки способов с итогом каждого (`Gateways::pick`): ключ => [подпись, сумма]. Строка «ЮKassa» — только когда карту
+     * принимает шлюз Сбера: иначе карта и есть ЮKassa. Способ один — строк нет, кнопка «Оплатить» с его суммой.
+     *
+     * @return array<string, array{0: string, 1: float}>
+     */
+    private function ways(PayLink $link, Gateways $gateways): array
+    {
+        if (! $link->isOpen()) {
+            return [];
+        }
+        $invoice = $link->invoice;
+        $base = min($link->amount, max(0, $invoice->remaining()));
+        $card = $gateways->pick($invoice, 'card');
+        $ways = [
+            'sbp' => $gateways->pick($invoice, 'sbp') ? ['По СБП', (float) $link->amount] : null,
+            'sberpay' => $gateways->pick($invoice, 'sberpay') ? ['SberPay', Surcharge::total($base, Surcharge::rate('sber_ecom', 'card'))] : null,
+            'card' => $card ? ['Банковской картой', Surcharge::total($base, Surcharge::rate($card->name(), 'card'))] : null,
+            'yookassa' => $card?->name() === 'sber_ecom' && $gateways->pick($invoice, 'yookassa') ? ['ЮKassa', YooKassa::total($base)] : null,
+        ];
+
+        return array_filter($ways);
     }
 
     private function link(string $code): PayLink

@@ -243,7 +243,7 @@
                     @if ($selection || ! $deal->rewardPending())<span class="nums shrink-0">{{ Money::rub((int) ($selection ? ($selection->state === InvoiceState::Paid ? $selection->total : $selection->remaining()) : $deal->ours())) }}</span>@else<span class="shrink-0 text-ink-muted">уточним</span>@endif
                 </div>
                 @if ($feePay)
-                    @php $online = app(\App\Billing\Acquiring\Gateway::class)->configured() && \App\Billing\Acquiring\PayLink::eligible($selection); @endphp
+                    @php $online = app(\App\Billing\Acquiring\Gateways::class)->online() && \App\Billing\Acquiring\PayLink::eligible($selection); @endphp
                     @if ($online)
                         <div class="list">
                             <div class="contents" data-controller="sheet">

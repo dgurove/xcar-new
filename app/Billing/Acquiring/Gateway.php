@@ -2,7 +2,10 @@
 
 namespace App\Billing\Acquiring;
 
-/** Провайдер эквайринга: ЮKassa (карта, SberPay, СБП), «Плати QR» Сбера (`SberQr`) и СБП по QR-наклейке (`SbpLink`); какой у попытки — `Gateways`. */
+/**
+ * Провайдер эквайринга: шлюз Сбера (`SberEcom`: СБП, карта, SberPay), ЮKassa (её страница: карта, SberPay, T-Pay, Alfa Pay, СБП),
+ * «Плати QR» Сбера (`SberQr`) и СБП по QR-наклейке (`SbpLink`); какой у попытки — `Gateways`.
+ */
 interface Gateway
 {
     public function name(): string;
@@ -15,7 +18,11 @@ interface Gateway
     /** Сколько живёт страница оплаты (QR), прежде чем «Оплатить» заведёт новую попытку. */
     public function freshMinutes(): int;
 
-    public function create(PayLink $link, float $amount, string $returnUrl): Checkout;
+    /**
+     * Новый платёж на сумму счёта `$amount` (надбавку способа провайдер добавляет сам, `Surcharge`). `$via` — вид заказа:
+     * `sbp` (QR СБП) или `card` (страница оплаты картой; у шлюза Сбера тот же заказ платят и SberPay).
+     */
+    public function create(PayLink $link, float $amount, string $returnUrl, string $via = 'card'): Checkout;
 
     public function fetch(string $id): Checkout;
 

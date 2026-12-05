@@ -85,7 +85,7 @@ final class SbpLink implements Gateway
         return (int) config('xcar.sbp_link.days') * 24 * 60 - 60;
     }
 
-    public function create(PayLink $link, float $amount, string $returnUrl): Checkout
+    public function create(PayLink $link, float $amount, string $returnUrl, string $via = 'sbp'): Checkout
     {
         $kop = (int) round($amount * 100);
         $extra = self::extraKopecks($kop);

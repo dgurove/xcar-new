@@ -22,13 +22,14 @@ use Throwable;
 
 /**
  * Чек 54-ФЗ кассой Эвотор по оплате счёта, которую провайдер сам не пробил: СБП по QR-наклейке (найденная выпиской или
- * привязанная руками) и «Плати QR» Сбера. Вид тот же, что у ЮKassa (`YooKassa::receipt`): одна позиция, услуга, полный расчёт,
+ * привязанная руками), «Плати QR» и шлюз Сбера. Вид тот же, что у ЮKassa (`YooKassa::receipt`): одна позиция (с надбавкой за карту — две), услуга, полный расчёт,
  * НДС ставкой счёта. Чек — на почту плательщика ссылки, иначе контрагента счёта или менеджера, иначе на нашу.
  * Приход — после оплаты, возврат прихода — когда оплату отменили (`PaymentVoided`) или вернули переплату.
  * Документ заводится строкой до запроса, `external_id` — от оплаты: сбой между кассой и нами повторяет тот же документ,
  * второго чека не будет. Итог кассы дочитывает `check` (`acquiring:sync`). Касса не подключена — чеков нет вовсе.
  * Статус прихода по попытке — в её `receipt_status` словами ЮKassa; не пробился — `OnlinePaymentTrouble`.
  * Итог кассы после первой отправки дочитывает `CheckReceipt` (секунды), запасной — `acquiring:sync` (раз в 5 минут).
+ * Надбавка за карту и SberPay шлюза Сбера — второй позицией (`cardFee`).
  * Пробит или не пробился — владельцу в Telegram (`ReceiptState`, 03.12.2026), висит — `receipts:watch`.
  */
 final class Fiscalize
@@ -170,7 +171,19 @@ final class Fiscalize
         }
         $invoice = self::invoiceOf($receipt);
 
-        return $this->document($receipt, $invoice->receiptTitle(), self::email($receipt), (string) $invoice->seller->party()->inn, $invoice->vatRate());
+        return $this->document($receipt, $invoice->receiptTitle(), self::email($receipt), (string) $invoice->seller->party()->inn, $invoice->vatRate(), self::cardFee($receipt));
+    }
+
+    /**
+     * Надбавка за карту и SberPay шлюза Сбера (`Acquiring\Surcharge`) — второй позицией «Комиссия за оплату картой», как было в
+     * чеке ЮKassa (05.12.2026). Только в чеке на весь платёж (приход или полный возврат); копейки СБП по наклейке — не надбавка.
+     */
+    private static function cardFee(Receipt $receipt): float
+    {
+        $attempt = $receipt->attempt_id ? AcquiringPayment::find($receipt->attempt_id) : null;
+
+        return $attempt && $attempt->via === 'card' && $attempt->surcharge > 0 && abs($receipt->amount - $attempt->amount) < 0.005
+            ? round($attempt->surcharge, 2) : 0.0;
     }
 
     /** Куда ушёл (уйдёт) чек: почта плательщика ссылки, иначе контрагента счёта, менеджера, наша. Им же — сообщение владельцу. */
@@ -196,9 +209,19 @@ final class Fiscalize
         return $payment?->invoice ?? Invoice::withoutGlobalScope('demo')->with('party')->findOrFail(AcquiringPayment::with('link')->findOrFail($receipt->attempt_id)->link->invoice_id);
     }
 
-    private function document(Receipt $receipt, string $title, string $email, string $inn, ?int $vat): array
+    private function document(Receipt $receipt, string $title, string $email, string $inn, ?int $vat, float $fee = 0): array
     {
         $sum = round($receipt->amount, 2);
+        $item = fn (string $name, float $price) => [
+            'name' => Str::limit($name, 128, ''),
+            'price' => $price, 'quantity' => 1, 'measure' => 0, 'sum' => $price,
+            'payment_method' => 'full_payment',
+            'payment_object' => 4,
+            'vat' => ['type' => Vat::kassaType($vat)],
+        ];
+        $items = $fee > 0 && $fee < $sum
+            ? [$item($title, round($sum - $fee, 2)), $item('Комиссия за оплату картой', $fee)]
+            : [$item($title, $sum)];
 
         return [
             'timestamp' => $receipt->created_at->format('d.m.Y H:i:s'),
@@ -211,13 +234,7 @@ final class Fiscalize
                     'inn' => $inn,
                     'payment_address' => (string) config('xcar.evotor.payment_address'),
                 ],
-                'items' => [[
-                    'name' => Str::limit($title, 128, ''),
-                    'price' => $sum, 'quantity' => 1, 'measure' => 0, 'sum' => $sum,
-                    'payment_method' => 'full_payment',
-                    'payment_object' => 4,
-                    'vat' => ['type' => Vat::kassaType($vat)],
-                ]],
+                'items' => $items,
                 'payments' => [['type' => 1, 'sum' => $sum]],
                 'total' => $sum,
                 'internet' => true,

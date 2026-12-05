@@ -5,11 +5,15 @@ import { request, getJson } from '../lib/http';
 // Оплата по СБП без ухода со страницы (02.12.2026, владелец: «как сделали бы нормальные люди»): «Оплатить» при выбранном СБП
 // шлёт форму в фоне, ответ — ссылка попытки НСПК и её QR. Телефон (палец, а не ширина окна) — шторка банков: нажатие сразу
 // открывает приложение банка (`bank…://qr.nspk.ru/…`), шторка ждёт; компьютер — QR в окне. Пока открыто — раз в 4 с спрашиваем
-// `/pay/{code}/status`, вернулись из банка — сразу; оплачено — страница на «Оплачено». Карта — обычная отправка формы.
+// `/pay/{code}/status`, вернулись из банка — сразу; оплачено — страница на «Оплачено». Карта и ЮKassa — обычная отправка формы.
+// SberPay (05.12.2026) — заказ шлюза в фоне, дальше SDK Сбера (`vendor/sberpay-widget`, грузится только здесь) уводит страницу на
+// оплату Сбера и возвращает на `/pay/{code}?back=1`; SDK не загрузился или не увёл — страница оплаты шлюза, SberPay там тоже есть.
 const touch = () => matchMedia('(pointer: coarse)').matches;
 const LAST = 'pay:bank';
 
 export default class extends Controller {
+    static values = { sdk: String };
+
     static targets = ['form', 'dialog', 'banks', 'list', 'search', 'none', 'wait', 'bankName', 'bankLogo', 'bankLetter', 'open', 'missed', 'saveQr', 'qr', 'code', 'done', 'mailRow', 'mailField', 'sum'];
 
     connect() {
@@ -31,10 +35,10 @@ export default class extends Controller {
         // «Оплатить» неактивна, пока почта не похожа на настоящую (02.12.2026, владелец: «не давать кликать и выдавать ошибку»).
         this.onMail = () => this.gate();
         for (const type of ['input', 'change', 'focusout']) this.formTarget.addEventListener(type, this.onMail);
-        // Сменили способ — крупная сумма прокручивается к сумме способа (картой — с надбавкой).
-        this.onWay = (e) => { if (e.target.name === 'via' && this.hasSumTarget) this.roll(this.sumTarget.dataset[e.target.value === 'card' ? 'card' : 'sbp']); };
+        // Сменили способ — крупная сумма прокручивается к сумме способа (`data-sum` строки: картой, SberPay, ЮKassa — с надбавкой).
+        this.onWay = (e) => { if (e.target.name === 'via' && this.hasSumTarget && e.target.dataset.sum) this.roll(e.target.dataset.sum); };
         this.formTarget.addEventListener('change', this.onWay);
-        // Вернулись «Назад» с ЮKassa (страница из кэша) — крутилка в кнопке гаснет.
+        // Вернулись «Назад» со страницы оплаты (страница из кэша) — крутилка в кнопке гаснет.
         this.onShow = () => { this.button()?.removeAttribute('aria-busy'); this.gate(); };
         window.addEventListener('pageshow', this.onShow);
         this.gate();
@@ -156,34 +160,19 @@ export default class extends Controller {
 
     async submit(e) {
         const via = this.formTarget.querySelector('input[name="via"]:checked')?.value;
-        if (via !== 'sbp' || !this.hasDialogTarget) {
-            // Карта — обычная отправка на ЮKassa: в кнопке крутилка, пока уходим.
+        const sber = via === 'sberpay';
+        if (!sber && (via !== 'sbp' || !this.hasDialogTarget)) {
+            // Карта и ЮKassa — обычная отправка на их страницу: в кнопке крутилка, пока уходим.
             if (!e.defaultPrevented) (e.submitter || this.button())?.setAttribute('aria-busy', 'true');
             return;
         }
         e.preventDefault();
         if (this.busy) return;
-        this.busy = true;
         const button = e.submitter || this.button();
-        button?.setAttribute('aria-busy', 'true');
-        this.fieldError(null);
-        let r;
-        try {
-            r = await request(this.formTarget.action, { method: 'POST', body: new FormData(this.formTarget), statuses: [422, 503] });
-        } finally {
-            this.busy = false;
-            button?.removeAttribute('aria-busy');
-        }
-        if (!r) return;
-        const data = await r.json().catch(() => null);
-        if (r.status === 422) {
-            const errors = data?.errors || {};
-            if (errors.email) this.fieldError(errors.email[0]);
-            else window.toast?.(Object.values(errors)[0]?.[0] || 'Не получилось', 'danger');
-            return;
-        }
-        if (r.status === 503 || !data?.url) {
-            window.toast?.(data?.message || 'Оплата сейчас недоступна, попробуйте через несколько минут', 'danger');
+        const data = await this.post(button, sber ? 'invoice' : 'url');
+        if (!data) return;
+        if (sber) {
+            this.sberpay(data, button);
             return;
         }
         this.url = data.url;
@@ -199,6 +188,54 @@ export default class extends Controller {
         openSheet(this.dialogTarget);
         if (touch()) this.stick();
         this.poll();
+    }
+
+    // «Оплатить» в фоне (`PayController::go`): ответ с ключом `key` — данные попытки; ошибка почты — под полем, прочее — тостом.
+    async post(button, key) {
+        this.busy = true;
+        button?.setAttribute('aria-busy', 'true');
+        this.fieldError(null);
+        let r = null;
+        let data = null;
+        try {
+            r = await request(this.formTarget.action, { method: 'POST', body: new FormData(this.formTarget), statuses: [422, 503] });
+            data = r ? await r.json().catch(() => null) : null;
+        } finally {
+            this.busy = false;
+            button?.removeAttribute('aria-busy');
+        }
+        if (!r) return null;
+        if (r.status === 422) {
+            const errors = data?.errors || {};
+            if (errors.email) this.fieldError(errors.email[0]);
+            else window.toast?.(Object.values(errors)[0]?.[0] || 'Не получилось', 'danger');
+            return null;
+        }
+        if (r.status === 503 || !data?.[key]) {
+            window.toast?.(data?.message || 'Оплата сейчас недоступна, попробуйте через несколько минут', 'danger');
+            return null;
+        }
+        return data;
+    }
+
+    /**
+     * SberPay: SDK Сбера по номеру заказа шлюза (`bankInvoiceId`) уводит страницу на оплату Сбера, назад — на `back`. Не
+     * загрузился, упал или за 10 с страница не ушла — страница оплаты шлюза (`fallback`). Ушли в кэш (`pagehide`) — запасной
+     * переход снят: вернувшись «Назад», страница его не сделает.
+     */
+    async sberpay(data, button) {
+        button?.setAttribute('aria-busy', 'true');
+        let timer = 0;
+        const away = () => clearTimeout(timer);
+        const fallback = () => { away(); window.location.href = data.fallback; };
+        window.addEventListener('pagehide', away, { once: true });
+        timer = setTimeout(fallback, 10000);
+        try {
+            const { createWidget } = await import('../vendor/sberpay-widget/index.js');
+            createWidget(this.sdkValue || 'PRODUCTION').open({ bankInvoiceId: data.invoice, backUrl: data.back }).catch(fallback);
+        } catch {
+            fallback();
+        }
     }
 
     banks() {

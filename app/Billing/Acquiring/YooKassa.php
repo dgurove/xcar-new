@@ -40,29 +40,24 @@ final class YooKassa implements Gateway
         return AcquiringPayment::FRESH_MINUTES;
     }
 
-    /** Надбавка к оплате картой на эту сумму (`xcar.yookassa.surcharge`, 3,4 %): плательщик видит итог на кнопке `/pay`. */
+    /** Надбавка ЮKassa на эту сумму (`xcar.yookassa.surcharge`, 3,4 %), см. `Surcharge`. */
     public static function surcharge(float $amount): float
     {
-        return round($amount * (float) config('xcar.yookassa.surcharge') / 100, 2);
+        return Surcharge::of($amount, Surcharge::rate('yookassa', 'card'));
     }
 
-    /** С надбавкой платёж не выше лимита одного платежа: сверх — следующей ссылкой (`EnsurePayLink` после оплаты). */
     public static function cap(float $amount): float
     {
-        $rate = 1 + (float) config('xcar.yookassa.surcharge') / 100;
-
-        return min($amount, floor((float) config('xcar.yookassa.max_amount') / $rate * 100) / 100);
+        return Surcharge::cap($amount, Surcharge::rate('yookassa', 'card'));
     }
 
-    /** Сколько спишут картой за эту сумму счёта: с лимитом и надбавкой — то, что на кнопке `/pay`. */
+    /** Сколько спишут через ЮKassa за эту сумму счёта: с лимитом и надбавкой — то, что на `/pay`. */
     public static function total(float $amount): float
     {
-        $base = self::cap($amount);
-
-        return round($base + self::surcharge($base), 2);
+        return Surcharge::total($amount, Surcharge::rate('yookassa', 'card'));
     }
 
-    public function create(PayLink $link, float $amount, string $returnUrl): Checkout
+    public function create(PayLink $link, float $amount, string $returnUrl, string $via = 'card'): Checkout
     {
         $invoice = $link->invoice;
         $amount = self::cap($amount);

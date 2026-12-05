@@ -201,16 +201,25 @@ return [
     // СБП по QR-наклейке ПРАЙМа (01.12.2026, владелец: «ЮKassa — слишком дохрена», «Плати QR» Сбер не подключил): плательщика
     // с `/pay` ведём по статической ссылке НСПК, сумма — параметром `sum` (подставляют ли её банки — `prefill`). Оплату находит
     // выписка Sber API: строка с признаком `match` и той же суммой, что у ровно одной ждущей попытки (`Acquiring\SbpLink`).
-    // СБП через шлюз интернет-эквайринга Сбера (`Billing\Acquiring\SberEcom`, 02.12.2026): динамический QR на сумму счёта,
-    // уведомление и возврат по API. Спит, пока нет логина и пароля шлюза; включён — кнопка СБП на `/pay` идёт через него.
+    // Шлюз интернет-эквайринга Сбера (`Billing\Acquiring\SberEcom`): СБП динамическим QR (02.12.2026), карта любого банка и
+    // SberPay (05.12.2026, вместо ЮKassa). Спит, пока нет логина и пароля шлюза; включён — способы из `ways` на `/pay` идут через него.
+    // Тестовый контур: SBER_ECOM_URL=https://ecomtest.sberbank.ru/ecomm/gw/partner/api/v1, SBER_ECOM_SDK=SANDBOX.
     'sber_ecom' => [
         'url' => env('SBER_ECOM_URL', 'https://epay.sberbank.ru/ecomm/gw/partner/api/v1'),
         'login' => env('SBER_ECOM_LOGIN'),
         'password' => env('SBER_ECOM_PASSWORD'),
         'ca' => env('SBER_ECOM_CA', resource_path('certs/russian-trusted-ca.pem')), // epay.sberbank.ru — на корне Минцифры
-        'ttl' => (int) env('SBER_ECOM_TTL', 20),       // минут живёт QR до нового «Оплатить»
+        'ttl' => (int) env('SBER_ECOM_TTL', 20),       // минут живёт QR и страница карты до нового «Оплатить»
+        // Какие способы `/pay` ведёт шлюз (`SberEcom::offers`): `sbp`, `card`, `sberpay` — включать по одному, откат без выкладки.
+        'ways' => array_values(array_filter(array_map('trim', explode(',', (string) env('SBER_ECOM_WAYS', 'sbp,card,sberpay'))))),
+        // Надбавка к карте и SberPay, % (05.12.2026, владелец: «карта и SberPay +2,9 %» — покрывает 2,81 %), СБП — без неё.
+        'surcharge' => (float) env('SBER_ECOM_SURCHARGE', 2.9),
+        // SberPay SDK на `/pay`: `PRODUCTION` или `SANDBOX` (тестовый контур).
+        'sdk' => env('SBER_ECOM_SDK', 'PRODUCTION'),
         // Комиссия Сбера, %: если шлюз не отдаст `feeAmount`, «дошло» для сверки перечислений (`ReconcilePayout`) — по ней.
+        // СБП — 0,7 %, карта и SberPay — 2,81 % (с НДС).
         'fee' => (float) env('SBER_ECOM_FEE', 0.7),
+        'fee_card' => (float) env('SBER_ECOM_FEE_CARD', 2.81),
         // Номер мерчанта шлюза в назначении зачисления Сбера; пусто — зачисление эквайринга Сбера не от наклейки.
         'merchant' => env('SBER_ECOM_MERCHANT'),
     ],

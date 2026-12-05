@@ -3017,8 +3017,8 @@ html.kb-open { --home-gap: 0px; }
   /* Страницы покупателя (x-pickup.layout): колонка до 28rem на фоне страницы, знак сверху. */
   .pickup-main { @apply mx-auto flex min-h-dvh w-full max-w-md flex-col px-4; padding-top: calc(var(--safe-top) + 1.25rem); padding-bottom: calc(var(--safe-bottom) + 2rem); }
   .pickup-logo { @apply mb-6 self-center; }
-  /* Оплата по ссылке (`site/pay/show`, 02.12.2026, макет А владельца): «что» строкой, сумма крупно, способ выбором строками
-     с радио, почта, одна кнопка; сумма на кнопке — по отмеченному способу (`:has` у формы). */
+  /* Оплата по ссылке (`site/pay/show`, 02.12.2026, макет А владельца): «что» строкой, сумма крупно (по выбранному способу,
+     `pay#roll`), способ выбором строками с радио, почта, одна кнопка. */
   .pay-what { display: flex; align-items: center; gap: .75rem; padding: .75rem; border-radius: var(--radius-l); background: var(--color-surface); }
   .pay-what-photo { width: 3rem; height: 3rem; flex-shrink: 0; overflow: hidden; border-radius: .75rem; background: var(--color-surface-3); }
   .pay-what-photo img { width: 100%; height: 100%; object-fit: cover; }
@@ -3029,7 +3029,26 @@ html.kb-open { --home-gap: 0px; }
   .pay-radio { width: 1.375rem; height: 1.375rem; flex-shrink: 0; border-radius: 999px; border: 2px solid var(--color-ink-dim); transition: border-width .15s; }
   .pay-way input:checked ~ .pay-radio { border: .4375rem solid var(--color-accent); }
   .pay-way input:focus-visible ~ .pay-radio { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-  .pay-way-mark { display: grid; width: 1.75rem; place-items: center; flex-shrink: 0; }
+  .pay-way-mark { display: grid; width: 2.5rem; place-items: center; flex-shrink: 0; }
+  .pay-way-hint { display: block; font-size: var(--text-sm); color: var(--color-ink-muted); }
+  /* Кнопка по способу (05.12.2026, владелец выбрал вариант 1): своя надпись и цвет у отмеченной строки. SberPay — #21A038 и белый
+     логотип (правила Сбера), СБП — чёрная, в тёмной теме белая, ЮKassa — её синий #0070F0, карта — наша лаймовая. Высота и
+     скругление — наши. Неактивная (почты нет) — серая, как остальные; крутилка — цветом надписи (`--pay-spin`). */
+  .pay-go-way { display: none; align-items: center; gap: .5rem; }
+  .pay-go-mark { width: auto; flex: none; }
+  .pay-go-logo { height: 1.25rem; width: auto; }
+  .pay-form:has(#via-sbp:checked) .pay-go-text, .pay-form:has(#via-sberpay:checked) .pay-go-text { display: none; }
+  .pay-form:has(#via-card:checked) .pay-go-text, .pay-form:has(#via-yookassa:checked) .pay-go-text { display: none; }
+  .pay-form:has(#via-sbp:checked) .pay-go-sbp, .pay-form:has(#via-sberpay:checked) .pay-go-sberpay { display: inline-flex; }
+  .pay-form:has(#via-card:checked) .pay-go-card, .pay-form:has(#via-yookassa:checked) .pay-go-yookassa { display: inline-flex; }
+  .pay-form:has(#via-sberpay:checked) .pay-go { --pay-go: #21a038; --pay-go-hover: #1d8f32; --pay-go-ink: #fff; }
+  .pay-form:has(#via-sbp:checked) .pay-go { --pay-go: #000; --pay-go-hover: #262626; --pay-go-ink: #fff; }
+  .dark .pay-form:has(#via-sbp:checked) .pay-go { --pay-go: #fff; --pay-go-hover: #e6e6e6; --pay-go-ink: #000; }
+  .pay-form:has(#via-yookassa:checked) .pay-go { --pay-go: #0070f0; --pay-go-hover: #0062d4; --pay-go-ink: #fff; }
+  .pay-form .pay-go { background: var(--pay-go, var(--color-accent)); color: var(--pay-go-ink, #fff); --pay-spin: var(--pay-go-ink, #fff); }
+  .pay-form .pay-go:hover, .pay-form .pay-go:active { background: var(--pay-go-hover, var(--color-accent-hover)); }
+  .pay-form .pay-go:disabled { background: var(--color-surface-3); color: var(--color-ink-muted); }
+  .pay-form .pay-go[aria-busy="true"] > * { visibility: hidden; }
   /* Сумма один раз (Apple Pay): крупно — по выбранному способу. Кнопка: неактивная — серая, после нажатия — крутилка. */
   /* Счётчик суммы (`pay#roll`): цифра — окошко высотой в строку со столбиком 0–9, столбик едет к новой цифре, ширина окошка —
      под ширину цифры (цифры пропорциональные); пока едет, сумма лаймовая. */
@@ -3043,7 +3062,7 @@ html.kb-open { --home-gap: 0px; }
   @keyframes pay-flash { 0%, 45% { color: var(--color-accent-text); } }
   .pay-form .btn:disabled { background: var(--color-surface-3); color: var(--color-ink-muted); opacity: 1; }
   .pay-form .btn[aria-busy="true"] { position: relative; color: transparent; pointer-events: none; }
-  .pay-form .btn[aria-busy="true"]::after { content: ''; position: absolute; inset: 0; width: 1.375rem; height: 1.375rem; margin: auto; border: 2px solid rgb(255 255 255 / .35); border-top-color: #fff; border-radius: 50%; animation: pay-spin .8s linear infinite; }
+  .pay-form .btn[aria-busy="true"]::after { content: ''; position: absolute; inset: 0; width: 1.375rem; height: 1.375rem; margin: auto; border: 2px solid color-mix(in srgb, var(--pay-spin, #fff) 35%, transparent); border-top-color: var(--pay-spin, #fff); border-radius: 50%; animation: pay-spin .8s linear infinite; }
   .pay-mail { gap: .75rem; width: 100%; }
   /* Крестик в поле почты (как в iOS): серый кружок справа, только когда в поле что-то есть. */
   .pay-mail-x { position: absolute; top: 50%; right: .875rem; display: grid; width: 1.375rem; height: 1.375rem; place-items: center; translate: 0 -50%; border-radius: 999px; background: var(--color-ink-dim); color: var(--color-surface); }

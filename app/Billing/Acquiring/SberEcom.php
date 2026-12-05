@@ -11,11 +11,16 @@ use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * СБП через шлюз интернет-эквайринга Сбера (02.12.2026, Сбер на заявку по QR.API: «приём по СБП — через шлюз банка, прямой
- * протокол»; тестового контура не дали — по документации ecom.yaml 1.1.13). Заказ `register.do` с `qrType` DYNAMIC_QR_SBP —
- * одноразовая ссылка НСПК на точную сумму (`sbpPayload`, qr.nspk.ru): на компьютере её QR сканируют с `/pay`, на телефоне
- * она открывает приложение банка. Об оплате шлюз шлёт уведомление (`/hooks/sber-ecom`, без подписи — статус перечитываем
- * `getOrderStatusExtended.do`), протухший заказ гасит сам (`sessionTimeoutSecs`). Возврат — `refund.do`.
+ * Шлюз интернет-эквайринга Сбера (ecom.yaml 1.1.13): СБП (02.12.2026, Сбер на заявку по QR.API: «приём по СБП — через шлюз
+ * банка, прямой протокол»), карта любого банка и SberPay (05.12.2026, владелец: «вместо ЮKassa», тариф 2,81 %, СБП 0,7 %).
+ * Заказ — `register.do`, вид — `$via`:
+ * - `sbp`: `qrType` DYNAMIC_QR_SBP — одноразовая ссылка НСПК на точную сумму (`sbpPayload`, qr.nspk.ru): на компьютере её QR
+ *   сканируют с `/pay`, на телефоне она открывает приложение банка;
+ * - `card`: страница оплаты Сбера (`formUrl`) и тот же заказ для SberPay SDK на `/pay` (`orderId` — его `bankInvoiceId`,
+ *   возврат — `sberpay.backurl`); к сумме — надбавка за карту (`Surcharge`, `xcar.sber_ecom.surcharge`).
+ * Какие виды открыты — `xcar.sber_ecom.ways` (`offers`). Чем заплатили — `cardAuthInfo.paymentWay` статуса.
+ * Об оплате шлюз шлёт уведомление (`/hooks/sber-ecom`, без подписи — статус перечитываем `getOrderStatusExtended.do`),
+ * протухший заказ гасит сам (`sessionTimeoutSecs`). Возврат — `refund.do`.
  * Вход — логин и пароль в теле запроса, сертификата клиента нет; сервер — на корне Минцифры (`resources/certs`).
  * Статусы приводятся к словам ЮKassa (`pending` / `succeeded` / `canceled`), чтобы попытку сводили те же `SettleAcquiring`
  * и `acquiring:sync`. Чек — касса Эвотор (`Receipts\Actions\Fiscalize`), шлюзу корзину не передаём.
@@ -45,33 +50,49 @@ final class SberEcom implements Gateway
         return (int) config('xcar.sber_ecom.ttl');
     }
 
-    public function create(PayLink $link, float $amount, string $returnUrl): Checkout
+    /** Открыт ли у шлюза этот способ `/pay` (`sbp`, `card`, `sberpay`): подключён и есть в `xcar.sber_ecom.ways`. */
+    public function offers(string $way): bool
+    {
+        return $this->configured() && in_array($way, (array) config('xcar.sber_ecom.ways'), true);
+    }
+
+    public function create(PayLink $link, float $amount, string $returnUrl, string $via = 'card'): Checkout
     {
         $invoice = $link->invoice;
+        $card = $via !== 'sbp';
+        $rate = Surcharge::rate($this->name(), $via);
+        $amount = $card ? Surcharge::cap($amount, $rate) : $amount;
+        $extra = $card ? Surcharge::of($amount, $rate) : 0.0;
         $body = array_filter([
-            'orderNumber' => 'xcar-'.$link->id.'-'.now()->format('ymdHis'),
-            'amount' => (int) round($amount * 100),
+            // Буква вида — в номере: карта и СБП одной ссылки могут завестись в одну секунду.
+            'orderNumber' => 'xcar-'.$link->id.'-'.now()->format('ymdHis').($card ? 'c' : 's'),
+            'amount' => (int) round(($amount + $extra) * 100),
             'currency' => '643',
+            'language' => 'ru',
             'returnUrl' => $returnUrl,
             'description' => Str::limit(PaymentQr::purpose($invoice), 99, ''),
             // Банк уведомляет плательщика об операции на эту почту (требование регулятора в документации шлюза).
             'email' => $link->receiptEmail(),
-            // Чуть дольше нашей страницы QR: «Оплатить» заведёт новый заказ раньше, чем шлюз погасит этот.
+            // Чуть дольше нашей страницы: «Оплатить» заведёт новый заказ раньше, чем шлюз погасит этот.
             'sessionTimeoutSecs' => ($this->freshMinutes() + 5) * 60,
             'dynamicCallbackUrl' => rtrim((string) config('app.url'), '/').'/hooks/sber-ecom',
-            'jsonParams' => ['qrType' => 'DYNAMIC_QR_SBP', 'sbp.scenario' => 'C2B'],
-        ], fn ($v) => $v !== null && $v !== '');
+            'jsonParams' => $card
+                // SberPay SDK возвращает плательщика сюда же; адрес должен совпасть с `backUrl` виджета (`pay_controller`).
+                ? array_filter(['sberpay.backurl' => $this->offers('sberpay') ? $returnUrl : null])
+                : ['qrType' => 'DYNAMIC_QR_SBP', 'sbp.scenario' => 'C2B'],
+        ], fn ($v) => $v !== null && $v !== '' && $v !== []);
         $r = $this->call('register.do', $body);
-        $payload = data_get($r, 'externalParams.sbpPayload');
-        if (blank($r['orderId'] ?? null) || blank($payload)) {
-            throw new RuntimeException('Сбер не выдал QR СБП: '.self::error($r));
+        $url = $card ? ($r['formUrl'] ?? null) : data_get($r, 'externalParams.sbpPayload');
+        if (blank($r['orderId'] ?? null) || blank($url)) {
+            throw new RuntimeException('Сбер не открыл '.($card ? 'оплату картой' : 'QR СБП').': '.self::error($r));
         }
 
         // Ссылку на нашу ссылку кладём сами: по ней `AcquiringPayment::adopt` заводит попытку, как у ЮKassa по `metadata.link`.
         return new Checkout(
-            id: (string) $r['orderId'], status: 'pending', amount: $body['amount'] / 100, income: null, method: 'sbp',
-            url: (string) $payload, receipt: null,
+            id: (string) $r['orderId'], status: 'pending', amount: $body['amount'] / 100, income: null, method: $card ? null : 'sbp',
+            url: (string) $url, receipt: null,
             raw: $r + ['orderNumber' => $body['orderNumber'], 'metadata' => ['link' => (string) $link->id]],
+            surcharge: $extra,
         );
     }
 
@@ -129,7 +150,7 @@ final class SberEcom implements Gateway
             2, 4 => ['succeeded', null],
             // 3 — отменён: у СБП отмены после оплаты нет, но если деньги прошли — это оплата.
             3 => $paid > 0 ? ['succeeded', null] : ['canceled', 'canceled_by_merchant'],
-            6 => ['canceled', (int) ($r['actionCode'] ?? 0) === self::EXPIRED ? 'expired_on_confirmation' : 'declined'],
+            6 => ['canceled', self::declined($r)],
             // Заказ «не оплачен» спустя час после конца его жизни — шлюз уже не примет оплату: не ждём вечно.
             default => self::stale($r) ? ['canceled', 'expired_on_confirmation'] : ['pending', null],
         };
@@ -138,9 +159,11 @@ final class SberEcom implements Gateway
         if ($kop === null) {
             throw new RuntimeException('Сбер: заказ '.$id.' оплачен, а суммы оплаты в ответе нет');
         }
+        $method = self::method($r);
         $fee = (int) data_get($r, 'paymentAmountInfo.feeAmount', 0);
-        $income = $fee > 0 ? ($kop - $fee) / 100 : round($kop / 100 * (1 - (float) config('xcar.sber_ecom.fee') / 100), 2);
-        // Чья ссылка — из нашего номера заказа `xcar-{ссылка}-{время}` (по нему `adopt` заводит потерянную попытку).
+        $rate = (float) config($method === 'sbp' ? 'xcar.sber_ecom.fee' : 'xcar.sber_ecom.fee_card');
+        $income = $fee > 0 ? ($kop - $fee) / 100 : round($kop / 100 * (1 - $rate / 100), 2);
+        // Чья ссылка — из нашего номера заказа `xcar-{ссылка}-{время}{вид}` (по нему `adopt` заводит потерянную попытку).
         $link = preg_match('/^xcar-(\d+)-/', (string) ($r['orderNumber'] ?? ''), $m) ? $m[1] : null;
 
         return new Checkout(
@@ -148,12 +171,38 @@ final class SberEcom implements Gateway
             status: $status,
             amount: round($kop / 100, 2),
             income: $status === 'succeeded' ? round($income, 2) : null,
-            method: 'sbp',
+            method: $method,
             url: null,
             receipt: null,
             raw: $r + ['metadata' => ['link' => $link]],
             cancelReason: $reason,
         );
+    }
+
+    /**
+     * Чем заплатили — словами ЮKassa (`PayMethod`): `cardAuthInfo.paymentWay` шлюза. Не заплатили — по виду заказа: у
+     * QR СБП есть `sbpPayload`, иначе это страница карты; неизвестно — null (`SettleAcquiring` оставит прежнее).
+     */
+    private static function method(array $r): ?string
+    {
+        return match ((string) data_get($r, 'cardAuthInfo.paymentWay', '')) {
+            'SBERPAY_SBP_C2B_DYN', 'SBERPAY_SBP_C2B_DYN_SUBS' => 'sbp',
+            'SBRF_SBOL', 'SBOL_BINDING', 'SBERPAY_SDK_SBOL', 'SBERID_SBOL_BINDING' => 'sberbank',
+            'CARD', 'CARD_BINDING', 'ECOM_SDK_CARD', 'ECOM_SDK_BINDING', 'SBERID_CARD_BINDING' => 'bank_card',
+            default => str_ends_with((string) ($r['orderNumber'] ?? ''), 'c') ? null : 'sbp',
+        };
+    }
+
+    /** Почему не прошёл (`orderStatus` 6) — словами ЮKassa для `AcquiringPayment::cancelLabel`. */
+    private static function declined(array $r): string
+    {
+        return match ((int) ($r['actionCode'] ?? 0)) {
+            self::EXPIRED => 'expired_on_confirmation',
+            116 => 'insufficient_funds',
+            101 => 'card_expired',
+            104, 118, 120, 902 => 'payment_method_restricted',
+            default => 'declined',
+        };
     }
 
     private static function stale(array $r): bool
