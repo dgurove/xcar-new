@@ -7,6 +7,7 @@ use App\Garage\GaragePayer;
 use App\Offers\Actions\Give;
 use App\Offers\Actions\SyncDealInvoices;
 use App\Offers\Deal;
+use App\Offers\DealScheme;
 use App\Users\User;
 use App\Workflow\Actions\EnterStage;
 use App\Workflow\Track;
@@ -19,10 +20,13 @@ use Illuminate\Support\Facades\DB;
  * `Manager` с `buyer_later` (`Deal::buyerLater`): покупателя и цену назовут потом, вознаграждение — руками. Ветка маршрута: до
  * развилки — ничего; на «Согласии менеджера» — тот же шаг тихо (кнопки своей ветки); на гаражной ветке, пока поставщику не платили,
  * — на согласие (`Give::handOver`). Где мы уже платили или деньги были — только в список, разбирают руками. Без уведомлений.
+ * Прежние «платит менеджер» с ДКП собственника и «страховой напрямую» (05.12.2026, владелец по Geely Coolray, сделка 578: «почему я не
+ * могу указать покупателя», «не могу вписать цену продажи») — туда же, пока доли нет: покупатель там всегда сам менеджер, цены
+ * продажи в CRM нет. Прежние ПРАЙМ «платит менеджер» — нет: у них счёт ПРАЙМ на закупочную.
  */
 final class GarageBuyerLaterCommand extends Command
 {
-    protected $signature = 'deals:garage-buyer-later {--apply} {--by= : кто переносит (id сотрудника), для «Истории»}';
+    protected $signature = 'deals:garage-buyer-later {--apply} {--by= : кто переносит (id сотрудника), для «Истории»} {--only= : номера сделок через запятую}';
 
     protected $description = 'Гаражные менеджеров «платим мы» — на «покупатель и цена потом»';
 
@@ -35,7 +39,11 @@ final class GarageBuyerLaterCommand extends Command
 
             return self::FAILURE;
         }
-        $deals = Deal::active()->where('garage_payer', GaragePayer::Us)->whereNotNull('buyer_id')
+        $only = array_filter(array_map('intval', explode(',', (string) $this->option('only'))));
+        $deals = Deal::active()->whereNotNull('buyer_id')
+            ->where(fn ($q) => $q->where('garage_payer', GaragePayer::Us)->orWhere(fn ($q) => $q->where('garage_payer', GaragePayer::Manager)
+                ->where('buyer_later', false)->whereIn('scheme', [DealScheme::OwnerDkp, DealScheme::Insurer])))
+            ->when($only, fn ($q) => $q->whereIn('id', $only))
             ->with(['offer.vendor', 'buyer', 'garageCar'])->orderBy('id')->get()
             ->reject(fn (Deal $d) => $d->isCommission() || $d->buyer?->holdsAsBuyer());
         foreach ($deals as $deal) {
@@ -45,6 +53,7 @@ final class GarageBuyerLaterCommand extends Command
             $line = $offer->number.' сделка '.$deal->id.' '.$offer->title().' | '.($offer->vendor?->name ?? '—').' | '.$deal->buyer?->shortName()
                 .' | '.($stage?->name ?? '—').' | гараж '.($car?->state?->label() ?? '—');
             $why = match (true) {
+                $deal->garage_payer === GaragePayer::Manager && $deal->share !== null => 'доля вписана',
                 $deal->supplier_paid_at !== null || $deal->prepaid_at !== null => 'поставщику уже платили',
                 $deal->credited() > 0 => 'по сделке пришли деньги',
                 $deal->issuedInvoices()->where('state', '!=', \App\Billing\InvoiceState::Void)->exists() => 'есть наш счёт',
@@ -67,7 +76,9 @@ final class GarageBuyerLaterCommand extends Command
                 $was = clone $deal;
                 $deal->update(['garage_payer' => GaragePayer::Manager, 'buyer_later' => true, 'share' => null]);
                 $car?->log($by, ['do' => 'holder', 'payer' => GaragePayer::Manager->value, 'later' => true,
-                    'note' => 'Поставщику платит покупатель, которого назовут потом (окно «Принять» ставило «Мы» само)']);
+                    'note' => $was->garage_payer === GaragePayer::Us
+                    ? 'Поставщику платит покупатель, которого назовут потом (окно «Принять» ставило «Мы» само)'
+                    : 'Покупатель и цена продажи — потом, вознаграждение руками (прежняя схема «платит менеджер с долей»)']);
                 $deal = $deal->fresh(['offer']);
                 if ($garageStep) {
                     $give->handOver($offer->fresh(), $was, $deal, $by);
