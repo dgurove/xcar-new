@@ -29,6 +29,9 @@ class PeopleController
 {
     public const KINDS = ['buyer', 'contractor', 'logist', 'driver', 'client', 'depot'];
 
+    /** Кого заводят с паспортом и без обязательного телефона, кроме покупателя: сотрудник и исполнитель вывоза. */
+    public const PASSPORT_KINDS = ['driver', 'contractor'];
+
     public function store(Request $request, AddPerson $add, IssueInvite $issue, StorePassportScan $store)
     {
         $me = $request->user();
@@ -81,25 +84,29 @@ class PeopleController
         }
 
         $buyer = $kind === 'buyer';
+        // Сотрудник и исполнитель вывоза (06.12.2026, владелец: «телефон не должен быть обязательным, паспорт — опционально, но если
+        // прикрепили — пусть распознаётся»): без телефона заводится без входа, его просто выбирают в задаче; паспорт — как у покупателя.
+        $loose = in_array($kind, self::PASSPORT_KINDS, true);
         // Покупатель с паспортом (07.11.2026, владелец): имя по желанию — встанет со скана (`ReadPassport::passportName`).
-        $passport = $buyer ? array_values(array_filter((array) $request->file('passport', []))) : [];
+        $passport = $buyer || $loose ? array_values(array_filter((array) $request->file('passport', []))) : [];
         $passport && validator(['passport' => $passport], ['passport' => ['array', 'max:2'], 'passport.*' => PassportScanController::FILE])->validate();
         $rules = AddPerson::rules(contact: $buyer);
+        $loose && $rules['person_phone'] = ['nullable', 'string', 'max:40'];
         $passport && $rules['first_name'] = ['nullable', 'string', 'max:60'];
         $v = validator($data, $rules + ($kind === 'contractor'
             ? ['logistics_city' => ['nullable', 'string', 'max:120'], 'cdek_point' => ['nullable', 'string', 'max:300']] : []),
-            ['first_name.required' => $buyer ? 'Имя или паспорт' : 'Имя', 'person_phone.required' => 'Телефон'])->validate();
+            ['first_name.required' => $buyer || $loose ? 'Имя или паспорт' : 'Имя', 'person_phone.required' => 'Телефон'])->validate();
         // «С доступом» (11.11.2026): чем войдёт — проверяем до того, как заведём, иначе ошибка оставила бы его без доступа.
         $open = $buyer && ($data['access'] ?? null) === 'open';
         if ($open) {
             GiveBuyerAccess::contact(null, $data['contact'] ?? null);
         }
         if ($passport && trim((string) ($v['first_name'] ?? '')) === '' && trim((string) ($v['last_name'] ?? '')) === '') {
-            [$v['first_name'], $v['last_name']] = [AddPerson::UNNAMED, ''];
+            [$v['first_name'], $v['last_name']] = [AddPerson::UNNAMED_AS[$kind], ''];
         }
         [$user, $credentials] = $add($invite, $v, array_filter([
             'logistics_city' => $v['logistics_city'] ?? null, 'cdek_point' => $v['cdek_point'] ?? null,
-        ]), contact: $buyer);
+        ]), contact: $buyer || $loose);
         if ($open) {
             $credentials = app(GiveBuyerAccess::class)($user, $data['contact'] ?? null, ($data['buyer_sees'] ?? 'all') === 'picked' ? 'picked' : 'all');
         }
@@ -113,6 +120,15 @@ class PeopleController
         $toast = $buyer && ! $deal && ! $credentials ? $user->name.' — в «Без доступа»' : null;
 
         return response()->json(self::answer(People::row($user->fresh())) + ['credentials' => $credentials, 'go' => $go, 'toast' => $toast]);
+    }
+
+    /** Паспорт сотрудника и исполнителя вывоза из шторки «Паспорт» (`x-people.passport`, `PersonPassport`). */
+    public function passport(Request $request, User $user)
+    {
+        abort_unless(\App\Users\PersonPassport::allows($request->user(), $user), 404);
+        \App\Users\PersonPassport::save($request, $user);
+
+        return back()->with('toast', 'Паспорт сохранён');
     }
 
     /** Кто кого заводит. */

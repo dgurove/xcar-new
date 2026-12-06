@@ -38,7 +38,7 @@
         <input type="hidden" name="_user" value="{{ $user->id }}">
         <div class="fields">
             <x-ui.field name="first_name" id="user-first-{{ $user->id }}" label="Имя" :value="$user->first_name" required/>
-            <x-ui.field name="last_name" id="user-last-{{ $user->id }}" label="Фамилия" :value="$user->last_name" :required="! $user->isBuyer()"/>
+            <x-ui.field name="last_name" id="user-last-{{ $user->id }}" label="Фамилия" :value="$user->last_name" :required="! $user->isBuyer() && ! \App\Users\PersonPassport::of($user)"/>
         </div>
         @if ($park)
             <div class="fields">

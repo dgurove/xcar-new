@@ -76,7 +76,7 @@ final class SaveBuyerData
             return;
         }
         $users = User::where('party_id', $party->id)->get()
-            ->filter(fn (User $u) => $u->name === AddPerson::UNNAMED || $u->isBuyer() || $u->isSuperBuyer());
+            ->filter(fn (User $u) => AddPerson::unnamed($u->name) || $u->isBuyer() || $u->isSuperBuyer() || $u->isDriver() || $u->isContractor());
         foreach ($users as $user) {
             $parts = $party->kind === PartyKind::Company ? [$name, ''] : self::nameParts($name, (string) $user->name);
             if ($parts === null) {

@@ -676,19 +676,21 @@ class UserController
             'phone' => $request->filled('phone') ? Phone::normalize($request->input('phone')) : null,
             'login' => mb_strtolower(trim((string) $request->input('login'))) ?: null,
         ]);
+        // Сотрудник и исполнитель вывоза (06.12.2026, `PersonPassport`): бывает без входа и без фамилии — его просто выбирают в вывозе.
+        $loose = $user && \App\Users\PersonPassport::of($user);
         $data = $request->validate([
             'first_name' => ['required', 'string', 'max:60'],
-            'last_name' => ['required', 'string', 'max:60'],
+            'last_name' => [$loose ? 'nullable' : 'required', 'string', 'max:60'],
             'phone' => ['nullable', 'digits:11', Rule::unique('users', 'phone')->ignore($user)],
             'email' => ['nullable', 'email', 'max:190', Rule::unique('users', 'email')->ignore($user)],
             'login' => ['nullable', 'string', \App\Http\Auth\InviteController::LOGIN_RULE, Rule::unique('users', 'login')->ignore($user)],
         ], ['login.regex' => 'Логин латиницей, от трёх знаков: буквы, цифры, точка']);
         $data += ['phone' => null, 'email' => null, 'login' => null];
-        if (! $data['phone'] && ! $data['email'] && ! $data['login']) {
+        if (! $loose && ! $data['phone'] && ! $data['email'] && ! $data['login']) {
             throw ValidationException::withMessages(['phone' => 'Нужен телефон, почта или логин: чем-то человек должен входить']);
         }
 
-        return ['first_name' => trim($data['first_name']), 'last_name' => trim($data['last_name']), 'email' => $data['email'] ?: null,
+        return ['first_name' => trim($data['first_name']), 'last_name' => trim((string) $data['last_name']), 'email' => $data['email'] ?: null,
             'phone' => $data['phone'] ?: null, 'login' => $data['login']];
     }
 

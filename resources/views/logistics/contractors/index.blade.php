@@ -17,7 +17,7 @@
 
     @if ($pill === 'people')
         <div class="list">
-            @if ($me->isLogist())<x-logistics.contractor-new label="Добавить исполнителя"/>@endif
+            @if ($me->isLogist())<x-people.pick name="contractor" kind="contractor" only reload placeholder="Добавить исполнителя"/>@endif
                 @foreach ($people as $user)
                     <div class="contents" data-controller="sheet">
                         <x-ui.sheet-row>
@@ -30,18 +30,26 @@
                             <x-ui.chevron/>
                         </x-ui.sheet-row>
                         <x-ui.sheet id="contractor-{{ $user->id }}" :title="$user->name">
-                            <form method="post" action="/contractors/{{ $user->id }}" class="flex flex-col gap-4">
+                            {{-- Паспорт — тем же куском, что у покупателя (06.12.2026, `Users\PersonPassport`): скан распознаётся в поля ниже,
+                                 «Сохранить» — всё одной формой. --}}
+                            @php $party = \App\Billing\Party::forUser($user); @endphp
+                            <form method="post" action="/contractors/{{ $user->id }}" class="flex flex-col gap-4" id="contractor-form-{{ $user->id }}">
                                 @csrf @method('put')
                                 <div class="fields">
+                                    <x-ui.field name="person_phone" id="contractor-phone-{{ $user->id }}" label="Телефон" type="tel" :value="$user->phone"/>
                                     <x-ui.field name="logistics_city" id="contractor-city-{{ $user->id }}" label="Город" :value="$user->logistics_city"/>
                                     <x-ui.field name="cdek_point" id="contractor-cdek-{{ $user->id }}" label="Пункт СДЭК" type="textarea" :value="$user->cdek_point"/>
                                 </div>
-                                @if ($user->phone)<x-ui.tel :value="$user->phone"/>@endif
+                                <h3 class="list-head -mb-2">Паспорт</h3>
+                                <x-billing.passport-scan :party="$party" form="contractor-form-{{ $user->id }}"/>
+                                <x-billing.passport-fields :party="$party" prefix="buyer" :key="'contractor-'.$user->id" :required="false"/>
                                 <x-ui.sheet-foot>Сохранить</x-ui.sheet-foot>
                             </form>
+                            @if ($user->phone)
                             <form method="post" action="/contractors/{{ $user->id }}/password" class="mt-2" data-turbo-confirm="Прежний пароль {{ $user->shortName() }} перестанет действовать">
                                 @csrf<x-ui.button variant="quiet" block>Новый пароль</x-ui.button>
                             </form>
+                            @endif
                             <form method="post" action="/contractors/{{ $user->id }}/revoke" class="mt-2" data-turbo-confirm="Закрыть {{ $user->shortName() }} доступ?">
                                 @csrf<x-ui.button variant="ghost" block>Закрыть доступ</x-ui.button>
                             </form>

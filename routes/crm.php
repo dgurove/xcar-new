@@ -178,6 +178,7 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         // «+ Новый покупатель» сделки (и модератору, 20.11.2026) и «+ Новый логист / сотрудник» вывоза (только админ —
         // `PeopleController::allows`), данные входа и ссылка нового — письмом.
         Route::post('/people', [PeopleController::class, 'store']);
+        Route::put('/people/{user}/passport', [PeopleController::class, 'passport'])->whereNumber('user');
         Route::post('/people/credentials-mail/{token}', [PeopleMailController::class, 'credentials']);
         Route::post('/people/{user}/password-link-mail', [PeopleMailController::class, 'passwordLink']);
         Route::get('/work/deals/{deal}', [DealController::class, 'show']);

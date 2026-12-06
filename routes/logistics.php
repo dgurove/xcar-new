@@ -25,6 +25,13 @@ Route::domain(config('xcar.logistics_host'))->middleware(['auth', 'ability:canLo
     Route::get('/search', SearchController::class);
     // «+ Новый исполнитель / заказчик / логист / сотрудник» в шторке выбора (18.10.2026).
     Route::post('/people', [PeopleController::class, 'store']);
+    // Паспорт сотрудника и исполнителя вывоза (06.12.2026, `Users\PersonPassport`): шторка и скан, как у покупателя в CRM.
+    Route::put('/people/{user}/passport', [PeopleController::class, 'passport'])->whereNumber('user');
+    Route::post('/parties/{party}/passport/{page}', [\App\Http\Cabinet\PassportScanController::class, 'upload'])->whereIn('page', ['main', 'reg'])->middleware('throttle:30,1');
+    Route::get('/parties/{party}/passport/live', [\App\Http\Cabinet\PassportScanController::class, 'live']);
+    Route::post('/parties/{party}/passport/read', [\App\Http\Cabinet\PassportScanController::class, 'read'])->middleware('throttle:10,1');
+    Route::post('/parties/{party}/passport/{page}/rotate', [\App\Http\Cabinet\PassportScanController::class, 'rotate'])->whereIn('page', ['main', 'reg'])->middleware('throttle:30,1');
+    Route::get('/parties/{party}/passport.pdf', [\App\Http\Cabinet\PassportScanController::class, 'pdf']);
     Route::post('/people/credentials-mail/{token}', [\App\Http\PeopleMailController::class, 'credentials']);
     Route::post('/people/{user}/password-link-mail', [\App\Http\PeopleMailController::class, 'passwordLink']);
     Route::get('/transports', [TransportController::class, 'index']);
@@ -97,7 +104,6 @@ Route::domain(config('xcar.logistics_host'))->middleware(['auth', 'ability:canLo
 
     Route::middleware('ability:managesContractors')->group(function () {
         Route::get('/contractors', [ContractorController::class, 'index']);
-        Route::post('/contractors', [ContractorController::class, 'store']);
         Route::post('/contractors/invites', [ContractorController::class, 'invite']);
         Route::post('/contractors/{user}/password', [ContractorController::class, 'password'])->whereNumber('user');
         Route::post('/contractors/invites/{invite}/off', [InviteController::class, 'disable']);

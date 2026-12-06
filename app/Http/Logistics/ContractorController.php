@@ -4,7 +4,6 @@ namespace App\Http\Logistics;
 
 use App\Http\Cabinet\InviteController;
 use App\Logistics\Transport;
-use App\Users\Actions\AddPerson;
 use App\Users\Actions\DecideAccess;
 use App\Users\Actions\IssueInvite;
 use App\Users\Actions\NewPassword;
@@ -48,23 +47,6 @@ class ContractorController
         return redirect(InviteController::home())->with('invite', $invite->id);
     }
 
-    /**
-     * Исполнитель сразу, без ссылки (18.10.2026, владелец: «исполнителя вывоза надо создавать не по ссылке, а сразу ввести
-     * его данные»): та же ссылка исполнителю (`IssueInvite::contractor`) и тут же регистрация по ней (`AddPerson`) — её
-     * человек, вход по телефону и паролю; пароль — шторкой входа. Страница задачи по ссылке (`/trip/…`) работает и без входа.
-     */
-    public function store(Request $request, IssueInvite $issue, AddPerson $add)
-    {
-        $me = $request->user();
-        abort_unless($me->isLogist(), 404);
-        $data = $request->validate(AddPerson::rules() + self::FIELDS);
-        [$user, $credentials] = $add(fn () => $issue->contractor($me, $data['first_name']), $data, array_filter([
-            'logistics_city' => $data['logistics_city'] ?? null, 'cdek_point' => $data['cdek_point'] ?? null,
-        ]));
-
-        return redirect('/contractors')->with('credentials', $credentials);
-    }
-
     /** Новый пароль своему исполнителю — шторка входа, как после «Добавить». */
     public function password(Request $request, User $user, NewPassword $new)
     {
@@ -79,7 +61,18 @@ class ContractorController
     public function update(Request $request, User $user)
     {
         $this->guard($request, $user);
-        $user->update($request->validate(self::FIELDS));
+        $data = $request->validate(self::FIELDS + ['person_phone' => ['nullable', 'string', 'max:40']]);
+        // Телефон по желанию (06.12.2026): вписали — с ним вход («Новый пароль»), стёрли — входа нет.
+        $phone = \App\Support\Phone::normalize($data['person_phone'] ?? null);
+        if (trim((string) ($data['person_phone'] ?? '')) !== '' && ! $phone) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['person_phone' => 'Телефон: +7 и 10 цифр']);
+        }
+        if ($phone && User::where('phone', $phone)->whereKeyNot($user->id)->exists()) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['person_phone' => 'Этот телефон уже занят']);
+        }
+        $user->update(['phone' => $phone] + array_diff_key($data, ['person_phone' => 1]));
+        // Паспорт — той же формой (`Users\PersonPassport`).
+        $request->has('buyer') && \App\Users\PersonPassport::save($request, $user);
 
         return back()->with('toast', 'Сохранено');
     }

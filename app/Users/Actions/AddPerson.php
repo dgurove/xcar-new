@@ -23,6 +23,14 @@ final class AddPerson
     /** Имя покупателя, заведённого по одному скану паспорта: настоящее встанет, когда скан прочитается (`ReadPassport`). */
     public const UNNAMED = 'Новый покупатель';
 
+    /** То же у сотрудника и исполнителя вывоза (06.12.2026): заведены по скану паспорта, имя встанет с него. */
+    public const UNNAMED_AS = ['buyer' => self::UNNAMED, 'driver' => 'Новый сотрудник', 'contractor' => 'Новый исполнитель'];
+
+    public static function unnamed(?string $name): bool
+    {
+        return in_array($name, self::UNNAMED_AS, true);
+    }
+
     public function __construct(private AcceptInvite $accept) {}
 
     /**

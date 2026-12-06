@@ -114,6 +114,10 @@ final class FileController
         if ($media->model_type === Requirement::class && $user->canEditDeals() && Requirement::whereKey($media->model_id)->whereNotNull('deal_id')->exists()) {
             return true;
         }
+        // Паспорт сотрудника и исполнителя вывоза — тем, кто его правит (`PersonPassport`: модератор, логист своего).
+        if ($media->model_type === Party::class && \App\Users\PersonPassport::partyAllows($user, (int) $media->model_id)) {
+            return true;
+        }
         if ($user->isModerator()) {
             if ($media->model_type === Party::class) {
                 return $user->canEditDeals() && DealContract::whereHas('buyer', fn ($q) => $q->where('party_id', $media->model_id))->exists();

@@ -8,6 +8,9 @@
      ИП | Юр. лицо»; ИП и юрлицо отправляют форму плитки вида (`x-deal.buyer`, id `{kinds}-ip|company`) — черновик с реквизитами. --}}
 @props(['kind', 'link' => false, 'uid', 'passport' => false, 'access' => true, 'kinds' => null])
 @php
+    // Сотрудник и исполнитель вывоза (06.12.2026, владелец): паспорт по желанию и распознаётся, телефон необязателен — без него нет входа.
+    $loose = in_array($kind, \App\Http\PeopleController::PASSPORT_KINDS, true);
+    $passport = ($kind === 'buyer' && $passport) || $loose;
     $f = fn (string $key) => '_person['.$key.']';
     $id = fn (string $key) => 'pp-'.$uid.'-'.$key;
 @endphp
@@ -26,7 +29,7 @@
                 <label><button type="submit" form="{{ $kinds }}-company" class="absolute inset-0 opacity-0" aria-label="Юр. лицо"></button><span>Юр. лицо</span></label>
             </div>
         @endif
-        @if ($kind === 'buyer' && $passport)
+        @if ($passport)
             {{-- Паспорт — первым и отдельно от имени (11.11.2026, владелец: «не доходит, что имя и фамилию необязательно
                  вводить, если прикрепить паспорт»): кнопка, под ней что будет, ниже «или вручную» — имя без звёздочки
                  (сервер требует имя или паспорт). Страницы можно в любом порядке — `ReadPassport` разложит сам. --}}
@@ -53,11 +56,11 @@
                 <x-ui.field :name="$f('phone')" :id="$id('phone')" label="Телефон" type="tel" data-people-field="phone"/>
                 <x-ui.field :name="$f('address')" :id="$id('address')" label="Откуда забирать" type="textarea" data-people-field="address"/>
             @else
-                <x-ui.field :name="$f('first_name')" :id="$id('first')" label="Имя" :required="! ($kind === 'buyer' && $passport)" autocomplete="off" data-people-field="first_name"/>
+                <x-ui.field :name="$f('first_name')" :id="$id('first')" label="Имя" :required="! $passport" autocomplete="off" data-people-field="first_name"/>
                 <x-ui.field :name="$f('last_name')" :id="$id('last')" label="Фамилия" autocomplete="off" data-people-field="last_name"/>
                 {{-- Покупатель — по имени (05.11.2026, владелец: «не хотят прикладывать данные покупателей, потому что просит
                      телефон — убери; почту тоже не надо»): вход ему дают потом, на его странице. --}}
-                @unless ($kind === 'buyer')<x-ui.field :name="$f('person_phone')" :id="$id('phone')" label="Телефон" type="tel" required data-people-field="person_phone"/>@endunless
+                @unless ($kind === 'buyer')<x-ui.field :name="$f('person_phone')" :id="$id('phone')" label="Телефон" type="tel" :required="! $loose" data-people-field="person_phone"/>@endunless
                 @if ($kind === 'buyer')
                 @elseif ($kind === 'contractor')
                     <x-ui.field :name="$f('logistics_city')" :id="$id('city')" label="Город" data-people-field="logistics_city"/>

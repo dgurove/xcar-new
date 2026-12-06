@@ -62,8 +62,10 @@
             @endif
             {{-- Паспорт покупателя (16.11.2026, владелец: из «Кто заберёт» и «Кто платит» — карандашом сюда, править данные): та же
                  шторка со сканом, что у менеджера в кабинете (`cabinet/buyers/show`), сохранение — `UserController::passport`. --}}
-            @if ($me->canManageCrm() && ! $park && $user->isBuyer())
-                @php $bp = $user->party; $bpReady = $bp?->readyAsBuyer(); @endphp
+            {{-- И сотруднику и исполнителю вывоза (06.12.2026, `Users\PersonPassport`): скан распознаётся, поля правятся тут же. --}}
+            @php $staffPassport = \App\Users\PersonPassport::allows($me, $user); @endphp
+            @if (($me->canManageCrm() && ! $park && $user->isBuyer()) || $staffPassport)
+                @php $bp = $staffPassport ? \App\Billing\Party::forUser($user) : $user->party; $bpReady = $bp?->readyAsBuyer(); @endphp
                 <div class="list mt-4" data-controller="sheet">
                     <x-ui.sheet-row>
                         <x-ui.row-icon name="file" size="s"/>
@@ -73,9 +75,9 @@
                     </x-ui.sheet-row>
                     <x-ui.sheet id="passport" title="Паспорт" :open="request()->boolean('passport') || $errors->has('buyer.*')">
                         <x-billing.passport-scan :party="$bp" form="crm-buyer-passport-form"/>
-                        <form method="post" action="/settings/users/{{ $user->id }}/passport" class="flex flex-col gap-3" id="crm-buyer-passport-form">
+                        <form method="post" action="{{ $staffPassport ? '/people/'.$user->id.'/passport' : '/settings/users/'.$user->id.'/passport' }}" class="flex flex-col gap-3" id="crm-buyer-passport-form">
                             @csrf @method('put')
-                            <x-billing.passport-fields :party="$bp ?? new \App\Billing\Party(['name' => $user->name])" prefix="buyer"/>
+                            <x-billing.passport-fields :party="$bp ?? new \App\Billing\Party(['name' => $user->name])" prefix="buyer" :required="! $staffPassport"/>
                             <x-ui.sheet-foot>Сохранить</x-ui.sheet-foot>
                         </form>
                     </x-ui.sheet>
