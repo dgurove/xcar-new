@@ -59,11 +59,15 @@ final class QuotationStripper
         return $note !== '' ? mb_substr($note, 0, 1000) : null;
     }
 
-    /** Свои слова письма: до цитаты прежней переписки («From: … Subject: …», «-----Original Message-----»). У пересылки — всё. */
+    /**
+     * Свои слова письма: до цитаты прежней переписки («From: … Subject: …», «-----Original Message-----»). У пересылки — всё.
+     * У «От / From» двоеточие обязательно (06.12.2026, Т-Страхование: «Отправьте, пожалуйста, паспорт…» считалось шапкой «От:» —
+     * от письма оставалось «Добрый день!», в ленте «Без своих слов»).
+     */
     public static function ownText(?string $body): string
     {
         $text = self::strip($body);
-        if (self::forwardedBody($body) !== null || ! preg_match('/^\s*(?:От|От кого|From|-+\s*(?:Original Message|Исходное сообщение)\s*-+)\s*:?/umi', $text, $m, PREG_OFFSET_CAPTURE)) {
+        if (self::forwardedBody($body) !== null || ! preg_match('/^\s*(?:(?:От|От кого|From)\s*:|-+\s*(?:Original Message|Исходное сообщение)\s*-+)/umi', $text, $m, PREG_OFFSET_CAPTURE)) {
             return $text;
         }
 
