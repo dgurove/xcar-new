@@ -19,22 +19,30 @@ class ListsController
 
     public function favorites(Request $request)
     {
-        $detail = Detail::of($request, fn (string $key) => ($offer = OfferNumber::find($key)) && $offer->isVisibleTo($request->user()) ? app(OfferController::class)->detail($request, $offer) : null);
+        // Ушедшее в архив менеджера (`Offer::isArchivedFor`) окно тоже открывает — архивным видом (`OfferController::detail`).
+        $detail = Detail::of($request, fn (string $key) => ($offer = OfferNumber::find($key)) && ($offer->isVisibleTo($request->user()) || $offer->isArchivedFor($request->user())) ? app(OfferController::class)->detail($request, $offer) : null);
         if ($detail->framed()) {
             return $detail->response();
         }
         ListPrefs::sync($request, 'favorites');
         $sort = Sort::from($request->query('sort'), self::FAVORITE_SORTS, '-added');
         $dir = $sort->dir();
-        // Избранное — только то, что человеку и сейчас видно (`Offer::visibleTo`, у всех ролей): закрытое менеджером
-        // покупателю, снятое с продажи — менеджеру. Карточке — то же, что в каталоге (`CatalogQuery::cards`): только фото,
-        // своя закладка, «новое», «Ваша цена» и интерес одним запросом, а не по запросу на карточку.
+        // Избранное — то, что человеку сейчас видно (`Offer::visibleTo`, у всех ролей): закрытое менеджером покупателю, снятое
+        // с продажи — менеджеру. Карточке — то же, что в каталоге (`CatalogQuery::cards`): только фото, своя закладка, «новое»,
+        // «Ваша цена» и интерес одним запросом, а не по запросу на карточку.
         $user = $request->user();
         // Своё живое подтверждение держит машину и здесь, как страницу (`isVisibleTo`): приняли другого — у ждущего
         // резервом она не пропадает (15.10.2026).
-        $offers = CatalogQuery::cards($user)->where(fn ($v) => $v->visibleTo($user)
-            ->orWhereHas('bids', fn ($b) => $b->where('user_id', $user->id)->where('state', \App\Offers\BidState::Active)))
-            ->whereHas('favorites', fn ($f) => $f->where('user_id', $user->id));
+        // Ушло с витрины — ещё `Offer::ARCHIVE_DAYS` дней архивным (06.12.2026, владелец: менеджер должен успеть написать «верните
+        // в продажу»), тем же правилом, что архив (`archivedFor`, только менеджеру, как `isArchivedFor`). Признак — столбцом
+        // `in_archive` (подзапрос без связи со строкой, Postgres считает его раз на выборку), а не запросом на строку; как и
+        // страница ТС (`OfferController::show`), архивное выше видимости.
+        $archived = Offer::query()->when($user->isManager(), fn ($q) => $q->archivedFor($user), fn ($q) => $q->whereRaw('false'))->select('offers.id');
+        $offers = CatalogQuery::cards($user)->whereHas('favorites', fn ($f) => $f->where('user_id', $user->id))
+            ->where(fn ($v) => $v->visibleTo($user)
+                ->orWhereHas('bids', fn ($b) => $b->where('user_id', $user->id)->where('state', \App\Offers\BidState::Active))
+                ->orWhereIn('offers.id', $archived))
+            ->selectRaw('offers.id in ('.$archived->toSql().') as in_archive', $archived->getBindings());
         // Добавлено — когда отметил человек, а не когда заведено предложение (было `latest()` по предложению).
         match ($sort->key) {
             'price' => $offers->orderByRaw("asking_price {$dir} nulls last"),

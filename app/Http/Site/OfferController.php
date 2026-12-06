@@ -105,6 +105,17 @@ class OfferController
     public function detail(Request $request, Offer $offer)
     {
         $user = $request->user();
+        // Ушло из продажи, а у менеджера в избранном (06.12.2026) — окно архивное, как страница (`show`): без срока и подтверждения,
+        // «Написать» и закладка, чтобы снять.
+        if ($offer->isArchivedFor($user)) {
+            $offer->load(['settlement', 'saleSettlement', 'media', 'favorites' => fn ($f) => $f->where('user_id', $user->id)]);
+
+            return view('site.offers.archived-detail', [
+                'offer' => $offer,
+                'chat' => Chat::where('offer_id', $offer->id)->where('user_id', $user->id)->first(),
+                'canChat' => $offer->chatOpenFor($user),
+            ]);
+        }
         abort_unless($offer->isVisibleTo($user), 404);
         ReadOffer::mark($user, $offer);
         $offer->load(['settlement', 'saleSettlement', 'media', 'favorites' => fn ($f) => $f->where('user_id', $user?->id ?? 0)]);

@@ -114,6 +114,34 @@ class OfferArchiveTest extends TestCase
         $this->actingAs($this->armen)->get('http://xcar.localhost/offers/'.$other->number)->assertOk()->assertDontSeeText('в архиве');
     }
 
+    /** «Избранное» (06.12.2026, владелец): ушедшее висит там архивным 30 дней — плитка, строка и окно без причины ухода, снять можно. */
+    public function test_favorites_keep_archived(): void
+    {
+        $n = $this->offer->number;
+        foreach ([$this->armen, $this->olga] as $m) {
+            \App\Offers\Favorite::create(['user_id' => $m->id, 'offer_id' => $this->offer->id]);
+        }
+        $list = fn (User $u, string $q = '') => $this->actingAs($u)->get('http://xcar.localhost/account/favorites'.$q);
+        $list($this->armen, '?vid=grid')->assertOk()->assertSee('/offers/'.$n, false)->assertSeeText('Написать')
+            ->assertDontSeeText('970')->assertDontSee('data-timer-until-value', false);
+        $list($this->armen, '?vid=table')->assertOk()->assertSeeText('В архиве')->assertDontSeeText('970')->assertDontSee('data-timer-until-value', false);
+        // Окно строки — архивное: «в архиве», «Написать», ни срока, ни подтверждения.
+        $this->actingAs($this->armen)->withHeader('Turbo-Frame', 'detail')->get('http://xcar.localhost/account/favorites?peek='.$n)
+            ->assertOk()->assertSeeText('в архиве')->assertSeeText('Написать')->assertDontSeeText('Подтвердить')->assertDontSeeText('риём')->assertDontSeeText('970');
+        // Не открывалась — в избранном её нет, окно не открывается.
+        $list($this->olga)->assertOk()->assertDontSee('/offers/'.$n, false);
+        $this->actingAs($this->olga)->withHeader('Turbo-Frame', 'detail')->get('http://xcar.localhost/account/favorites?peek='.$n)->assertDontSeeText('Написать');
+        $this->actingAs($this->olga)->post('http://xcar.localhost/offers/'.$n.'/favorites')->assertNotFound();
+        // Снять можно, поставить снова — нет.
+        $this->actingAs($this->armen)->post('http://xcar.localhost/offers/'.$n.'/favorites')->assertOk();
+        $this->assertFalse(\App\Offers\Favorite::where('user_id', $this->armen->id)->where('offer_id', $this->offer->id)->exists());
+        $this->actingAs($this->armen)->post('http://xcar.localhost/offers/'.$n.'/favorites')->assertNotFound();
+        // Через 30 дней уходит и из избранного.
+        \App\Offers\Favorite::create(['user_id' => $this->armen->id, 'offer_id' => $this->offer->id]);
+        $this->travel(Offer::ARCHIVE_DAYS + 1)->days();
+        $list($this->armen)->assertOk()->assertDontSee('/offers/'.$n, false);
+    }
+
     public function test_writes_about_archived(): void
     {
         $this->actingAs($this->armen)->get('http://xcar.localhost/chats/offer/'.$this->offer->number)->assertOk();

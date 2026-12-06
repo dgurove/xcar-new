@@ -1,8 +1,9 @@
 {{-- Плитка архива менеджера (`Offer::scopeArchivedFor`, 23.11.2026, начальник: «видеть, почему она туда попала, они не должны,
      просто архив»): раскладка `.card` та же, что у `x-offer.card` (кадр, название, цена, город, кнопка), но без всего, что говорит
      о судьбе ТС, — ни срока приёма, ни меток, ни избранного, ни своей цены, ни «Просмотрено»; цена — как была на витрине.
-     Якоря живых обновлений (`data-offer-number`) нет: события каталога сняли бы плитку. Главное — «Написать» (чат по ТС с площадкой). --}}
-@props(['offer', 'view' => null])
+     Якоря живых обновлений (`data-offer-number`) нет: события каталога сняли бы плитку. Главное — «Написать» (чат по ТС с площадкой).
+     favorite — закладка на кадре, как у `x-offer.card` («Избранное», 06.12.2026: ушедшее висит там архивным, чтобы снять со звезды). --}}
+@props(['offer', 'view' => null, 'favorite' => false])
 @php
     $price = \App\Offers\PriceView::for($offer, auth()->user());
     $href = "/offers/{$offer->number}";
@@ -10,6 +11,7 @@
 @endphp
 <article {{ $attributes->merge(['class' => 'card group']) }}>
     <x-ui.card-media :photos="$photos" :href="$href" :cat="$offer->category()->icon()" :sizes="\App\Support\ListView::sizes($view)"/>
+    @if ($favorite)<x-offer.favorite :offer="$offer"/>@endif
 
     <div class="card-body">
         <div class="card-title">

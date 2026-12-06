@@ -2,20 +2,24 @@
      «рекомендуем», под ним номер, приём (срок с иконкой секундомера, 07.10.2026: «осталось» и голое «12 д 5 ч» владельцу не нравились)
      и город; от 640 номер, приём и город встают
      столбцами. Справа цена так, как видит человек, или «Узнать», под ней заявленная, на телефоне без «сколько прошло» (07.10.2026, владелец: «зачем писать 2 дн»), на ПК — столбцом. Нажатие — карточка.
-     Столбцы — `CatalogController::table` (шапка и заголовки пачек — по нему же). --}}
+     Столбцы — `CatalogController::table` (шапка и заголовки пачек — по нему же).
+     Ушедшее из продажи в «Избранном» (`in_archive`, 06.12.2026) — архивной строкой, как плитка `x-offer.archive-card`: ни срока,
+     ни точек, ни своей цены, «в архиве» на месте срока, цена как была; нажатие — архивное окно с «Написать». --}}
 @props(['offer', 'table', 'context' => null, 'estimate' => null, 'only' => false])
 @php
     $user = auth()->user();
     $n = $offer->number;
-    $gallery = $offer->isGallery();
+    $archived = (bool) ($offer->in_archive ?? false);
+    $gallery = ! $archived && $offer->isGallery();
     $price = \App\Offers\PriceView::for($offer, $user);
     $bids = $user?->bidsOnSite() ?? false;
-    $left = $gallery || !$bids ? null : $offer->secondsLeft();
+    $left = $gallery || $archived || !$bids ? null : $offer->secondsLeft();
     // Новое и горящее — точкой перед названием, как непрочитанное (владелец 10.10.2026); горящее важнее.
     // Отдано на оценку (11.10.2026): ход менеджера — оранжевой точкой; у черновика номер временный, его не пишем.
     // Открыто только ему (пачка «Открыты только Вам», 11.10.2026) — красной точкой, важнее нового и горящего.
     // Срочное (12.10.2026) — огненной точкой, важнее всего, кроме оценки.
     $tone = match (true) {
+        $archived => null,
         $estimate !== null => $estimate->isGiven() ? null : 'hot',
         $offer->isUrgent() => 'urgent',
         $only => 'only',
@@ -24,7 +28,7 @@
         $offer->isFresh() => 'fresh',
         default => null,
     };
-    $myBid = $bids && !$gallery && $offer->relationLoaded('bids') ? $offer->bids->firstWhere('user_id', $user->id) : null;
+    $myBid = $bids && !$gallery && !$archived && $offer->relationLoaded('bids') ? $offer->bids->firstWhere('user_id', $user->id) : null;
     // Галерея: «Проявить интерес» прямо в строке (владелец 11.10.2026: в строчном виде кнопки не хватало), как у плитки.
     $myInterest = $gallery && $user ? ($offer->relationLoaded('interests') ? $offer->interests->firstWhere('user_id', $user->id) : $offer->interests()->where('user_id', $user->id)->first()) : null;
     $href = $context?->offerUrl($offer) ?? '/offers/'.$n;
@@ -35,7 +39,8 @@
     // столбца; оценка и галерея (кнопки) — столбцом, как было.
     $plainEnd = $table->has('price') && ! $estimate && ! $gallery;
 @endphp
-<tr data-detail-key="{{ $n }}" data-search-row id="offer-{{ $n }}" data-offer-number="{{ $n }}" @if ($user) data-viewed-key="{{ $n }}" @endif @if ($offer->viewed) data-viewed @endif>
+{{-- У архивной якоря живых обновлений нет, как у плитки архива: события продажи сняли бы строку. --}}
+<tr data-detail-key="{{ $n }}" data-search-row id="offer-{{ $n }}" @unless ($archived) data-offer-number="{{ $n }}" @endunless @if ($user) data-viewed-key="{{ $n }}" @endif @if ($offer->viewed) data-viewed @endif>
     @foreach ($table->columns as $key => $col)
         @switch($key)
         @case('title')
@@ -46,11 +51,12 @@
             @if ($estimate)@unless ($estimate->isGiven())<span class="cell-timer sm:hidden"><x-ui.icon name="timer" class="size-3.5"/><x-offer.estimate-left :estimate="$estimate" word=""/></span>@endunless
             @elseif ($gallery)<x-offer.gallery-left :offer="$offer" word="" class="sm:hidden"/>
             @elseif ($left !== null && $left > 0)<span class="cell-timer sm:hidden {{ $offer->isEndingSoon() ? 'text-urgent' : 'text-ink-muted' }}"><x-ui.icon name="timer" class="size-3.5"/><span class="nums" data-controller="timer" data-timer-until-value="{{ $offer->closesAt()->toIso8601String() }}" data-timer-done-value="приём закрыт" data-timer-coarse-value="true" data-timer-word-value="">{{ \App\Support\Ago::left($offer->closesAt(), '') }}</span></span>
+            @elseif ($archived)<span class="sm:hidden">в архиве</span>
             @elseif ($bids && !$offer->openFor($user))<span class="sm:hidden">приём закрыт</span>@endif
             @if ($plainEnd && ($price->withFrom() && $price->shown() || $myBid))<span class="line-end sm:hidden">@if ($price->shown() && $price->withFrom())<span>{{ $price::money($price->from) }}</span>@endif{{ "" }}@if ($myBid?->hasPendingCounter())<span class="text-accent-text">контр {{ $price::money($myBid->counter_amount) }}</span>@elseif ($myBid)<span>{{ $myBid->isGarage() ? 'в гараж' : 'ваша '.$price::money($myBid->amount) }}</span>@endif</span><span class="line-break sm:hidden"></span>@endif
             @if ($city)<x-ui.place class="sm:hidden">{{ $city }}</x-ui.place>@endif
             {{-- Открывал — «просмотрено» (`ReadOffer`); показывает `data-viewed` строки, его же ставит клик (`app.js`). --}}
-            @if ($user)<span class="row-viewed">просмотрено</span>@endif
+            @if ($user && ! $archived)<span class="row-viewed">просмотрено</span>@endif
         </span>
     </td>
         @break
@@ -62,6 +68,7 @@
         @if ($estimate)@unless ($estimate->isGiven())<span class="cell-timer"><x-ui.icon name="timer" class="size-3.5"/><x-offer.estimate-left :estimate="$estimate" word=""/></span>@endunless
         @elseif ($gallery)<x-offer.gallery-left :offer="$offer"/>
         @elseif ($left !== null && $left > 0)<span class="cell-timer {{ $offer->isEndingSoon() ? 'text-urgent' : 'text-ink-muted' }}"><x-ui.icon name="timer" class="size-3.5"/><span class="nums" data-controller="timer" data-timer-until-value="{{ $offer->closesAt()->toIso8601String() }}" data-timer-done-value="Приём закрыт" data-timer-coarse-value="true" data-timer-word-value="">{{ \App\Support\Ago::left($offer->closesAt(), '') }}</span></span>
+        @elseif ($archived)<span class="text-ink-dim">В архиве</span>
         @elseif ($bids && !$offer->openFor($user))<span class="text-ink-dim">Приём закрыт</span>@endif
     </td>
         @break

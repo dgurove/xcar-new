@@ -12,7 +12,10 @@
         </x-ui.table>
         @else
         <div class="{{ \App\Support\ListView::containerClass($view) }}" data-controller="ticker">
-            @foreach ($offers as $offer)<x-offer.card :offer="$offer"/>@endforeach
+            {{-- Ушедшее из продажи (`in_archive`, `ListsController::favorites`) — плиткой архива: без срока, «Написать». --}}
+            @foreach ($offers as $offer)
+                @if ($offer->in_archive)<x-offer.archive-card :offer="$offer" :view="$view" favorite/>@else<x-offer.card :offer="$offer"/>@endif
+            @endforeach
         </div>
         @endif
         <x-ui.pager :of="$offers" :sizes="\App\Support\ListView::perSizes($view)"/>
