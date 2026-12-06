@@ -29,6 +29,7 @@
                     <x-ui.field name="deal_format" label="Формат сделки" :options="DealFormat::options()" :value="$vendor->deal_format->value"/>
                     <x-ui.field name="answer_hours" label="Ответ, часов" :value="$vendor->answer_hours"/>
                     <x-ui.field name="binding_days" label="Срок предложения, дней" :value="$vendor->binding_days"/>
+                    <x-ui.field name="sale_days" label="Приём, дней" :value="$vendor->sale_days" :placeholder="(string) config('xcar.bids_window_days')"/>
                 </div>
                 {{-- Волны показа его предложений, у которых нет своих: группы менеджеров и люди, через сколько. --}}
                 <x-audience.field :value="$vendor->audience_rules ? json_encode($vendor->audience_rules) : ''" :rules="$vendor->audience_rules" inline/>
@@ -57,6 +58,10 @@
                 {{-- Письма о вывозе (Совкомбанк, 23.11.2026, `Logistics\PickupLetters`): дата вывоза и акт после — делом письма. --}}
                 <x-ui.check name="pickup_letters" :checked="$vendor->pickup_letters">Письма о вывозе: дата и акт</x-ui.check>
                 <x-ui.check name="claim_ref_optional" :checked="$vendor->claim_ref_optional">Бывает без номера убытка</x-ui.check>
+                {{-- Срок продажи (06.12.2026, `SaleTerm`): приём по умолчанию, машина на нашей стоянке — до заявки на выдачу (Альфа сама
+                     нашла покупателя), после отказа менеджера сутки и «не актуально» — только у кого так договорились (Т-Страхование). --}}
+                <x-ui.check name="sale_park_open" :checked="$vendor->sale_park_open">На нашей стоянке — до заявки на выдачу</x-ui.check>
+                <x-ui.check name="refusal_not_actual" :checked="$vendor->refusal_not_actual">После отказа менеджера — сутки и «не актуально»</x-ui.check>
                 {{-- Метки по умолчанию (11.10.2026, начальник): черновик вендора получает их сам, у одного предложения их можно
                      снять. Та же связь — «Ставится вендорам» в «Настройках → Метки». --}}
                 @php $mine = $vendor->defaultTags->pluck('id')->all(); @endphp

@@ -8,6 +8,7 @@ use App\Offers\Binding;
 use App\Offers\Estimate;
 use App\Offers\Offer;
 use App\Offers\OfferState;
+use App\Offers\SaleTerm;
 use App\Offers\Slots;
 use App\Support\Ago;
 use App\Users\User;
@@ -88,7 +89,7 @@ final class FirstLook
             $own = $offer->bids_close_at?->gt($offer->first_look_until) && $offer->bids_close_at->isFuture();
             ($this->update)($offer->refresh(), [
                 'audience_rules' => AudienceRules::everyone(), 'first_look_until' => null, 'first_look_user_id' => null,
-            ] + ($own ? [] : ['bids_close_at' => Binding::clampClose($offer, Slots::closeFor(now()))]),
+            ] + ($own ? [] : ['bids_close_at' => SaleTerm::closeAt($offer, now())]),
                 null, ['why' => 'Эксклюзив кончился без подтверждения — всем']);
 
             return true;

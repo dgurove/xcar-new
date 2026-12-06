@@ -63,10 +63,15 @@
                     <span class="min-w-0 flex-1">Вернуть в продажу</span>
                     <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-muted transition-transform group-aria-expanded:rotate-90"/>
                 </button>
-                {{-- На сколько часов — тут же, под строкой: никто не подтвердит — в архив и поставщику «не актуально». --}}
+                {{-- На сколько часов — тут же, под строкой: никто не подтвердит — в архив и поставщику «не актуально» (только
+                     Т-Страхование, `SaleTerm::refusalLapses`); у остальных — срок поставщика строкой. --}}
                 <div class="refuse-resale flex flex-col gap-3 px-4 pb-3" data-refuse-target="resale" hidden>
-                    <x-ui.segment name="hours" :options="collect(\App\Offers\Actions\ResaleRefused::HOURS)->mapWithKeys(fn ($h) => [$h => $h.' ч'])->all()" value="24"/>
-                    <p class="text-sm text-ink-muted">Если за это время никто не подтвердит, машина снимется с продажи, а поставщику уйдёт «не актуально»</p>
+                    @if (\App\Offers\SaleTerm::refusalLapses($offer))
+                        <x-ui.segment name="hours" :options="collect(\App\Offers\Actions\ResaleRefused::HOURS)->mapWithKeys(fn ($h) => [$h => $h.' ч'])->all()" value="24"/>
+                        <p class="text-sm text-ink-muted">Если за это время никто не подтвердит, машина снимется с продажи, а поставщику уйдёт «не актуально»</p>
+                    @else
+                        <x-offer.resale-term :offer="$offer"/>
+                    @endif
                     <button type="submit" name="next" value="resale" class="btn btn-accent btn-block"
                         data-turbo-confirm="{{ \App\Offers\Warnings::TITLE }}" data-turbo-confirm-text="Сделка отменится, машина вернётся в продажу" data-turbo-confirm-label="Да, вернуть в продажу" data-turbo-confirm-cancel="{{ \App\Offers\Warnings::CANCEL }}" data-turbo-confirm-danger>Вернуть в продажу</button>
                 </div>

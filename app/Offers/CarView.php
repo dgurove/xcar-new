@@ -183,7 +183,8 @@ final class CarView
             default => null,
         };
         // Открытое — блок «Приём» сверху (`intake-block`): срок и продление кнопками.
-        $intake = $admin && ! $garageCar && $state === OfferState::Open && $o->bids_close_at && ! $refusedNow;
+        // Без срока (`SaleTerm`, 06.12.2026: Альфа на нашей стоянке) — тоже блок «Приём»: «Приём без срока».
+        $intake = $admin && ! $garageCar && $state === OfferState::Open && ! $refusedNow;
         // «Выставить в продажу» у черновика и галереи; без цены продажи публиковать нечего.
         $publishItems = $admin && in_array($state, [OfferState::Draft, OfferState::Gallery], true) && ! $scheduled && $o->asking_price && $o->floor_price && ! $auction && ! $unsold;
         // Оценённый черновик — «Выставить в продажу» кнопкой в «Ценах» (19.10.2026), не пунктом меню.

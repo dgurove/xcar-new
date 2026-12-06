@@ -56,6 +56,7 @@ use App\Offers\PriceGuard;
 use App\Offers\Pricing;
 use App\Offers\Reprice;
 use App\Offers\SaleCity;
+use App\Offers\SaleTerm;
 use App\Offers\Slots;
 use App\Support\Ago;
 use App\Support\Detail;
@@ -81,6 +82,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class OfferController
@@ -1537,10 +1539,11 @@ class OfferController
     /** «Менеджер отказался» → «Вернуть в продажу…» на часы (`ResaleRefused`). */
     public function refusedResale(Request $request, Offer $offer, \App\Offers\Actions\ResaleRefused $resale)
     {
-        $data = $request->validate(['hours' => ['required', 'integer', 'in:'.implode(',', \App\Offers\Actions\ResaleRefused::HOURS)]]);
-        $offer = $resale($offer, (int) $data['hours'], $request->user());
+        // Часы — только у Т-Страхования (`SaleTerm::refusalLapses`, 06.12.2026): остальным — срок поставщика.
+        $data = $request->validate(['hours' => [Rule::requiredIf(SaleTerm::refusalLapses($offer)), 'nullable', 'integer', 'in:'.implode(',', \App\Offers\Actions\ResaleRefused::HOURS)]]);
+        $offer = $resale($offer, isset($data['hours']) ? (int) $data['hours'] : null, $request->user());
 
-        return back()->with('toast', 'В продаже до '.Ago::day($offer->bids_close_at, true))->with(self::gone($request, $offer->refresh()));
+        return back()->with('toast', $offer->bids_close_at ? 'В продаже до '.Ago::day($offer->bids_close_at, true) : 'В продаже без срока')->with(self::gone($request, $offer->refresh()));
     }
 
     /**
@@ -1551,10 +1554,10 @@ class OfferController
     {
         $why = \App\Offers\Actions\RefuseDeal::input($request) ?? throw ValidationException::withMessages(['refuse' => 'Почему отказ']);
         $data = $request->validate(['next' => ['required', 'in:resale,later'],
-            'hours' => ['nullable', 'required_if:next,resale', 'integer', 'in:'.implode(',', \App\Offers\Actions\ResaleRefused::HOURS)]]);
+            'hours' => ['nullable', Rule::requiredIf($request->input('next') === 'resale' && SaleTerm::refusalLapses($offer)), 'integer', 'in:'.implode(',', \App\Offers\Actions\ResaleRefused::HOURS)]]);
         $offer = $refuse($offer, $request->user(), $why, $data['next'], isset($data['hours']) ? (int) $data['hours'] : null);
 
-        return back()->with('toast', $data['next'] === 'resale' ? 'Сделка отменена, в продаже до '.Ago::day($offer->bids_close_at, true)
+        return back()->with('toast', $data['next'] === 'resale' ? 'Сделка отменена, в продаже '.($offer->bids_close_at ? 'до '.Ago::day($offer->bids_close_at, true) : 'без срока')
             : 'Сделка отменена, ждёт во вкладке «Отказ от сделки»')->with(self::gone($request, $offer->refresh()));
     }
 
@@ -1572,11 +1575,11 @@ class OfferController
         // от сейчас, не позже срока обязывающего (`Binding::clampClose`).
         $data = $request->validate(['minutes' => ['required_without:renew', 'integer', 'in:15,60'], 'renew' => ['nullable', 'boolean']]);
         $from = $offer->bids_close_at?->isFuture() ? $offer->bids_close_at : now();
-        $until = $request->boolean('renew') ? Binding::clampClose($offer, Slots::closeFor(now())) : $from->copy()->addMinutes((int) $data['minutes']);
+        $until = $request->boolean('renew') ? SaleTerm::closeAt($offer, now()) : $from->copy()->addMinutes((int) $data['minutes']);
         $offer = $update($offer, ['bids_close_at' => $until], $request->user());
 
         // Из «Приём закрыт» строка уходит сразу (в «Опубликованные»), числа вкладок — следом, без обновления страницы.
-        return back()->with('toast', 'Приём до '.Ago::day($offer->bids_close_at, true))->with(self::gone($request, $offer->refresh()));
+        return back()->with('toast', $offer->bids_close_at ? 'Приём до '.Ago::day($offer->bids_close_at, true) : 'Приём без срока')->with(self::gone($request, $offer->refresh()));
     }
 
     /**

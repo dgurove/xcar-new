@@ -30,8 +30,13 @@
             <x-ui.sheet :id="'refused-resale-'.$n" title="Вернуть в продажу">
                 <form method="post" action="/offers/{{ $n }}/refused-resale" class="flex flex-col gap-4">
                     @csrf
-                    <x-ui.segment name="hours" :options="collect(\App\Offers\Actions\ResaleRefused::HOURS)->mapWithKeys(fn ($h) => [$h => $h.' ч'])->all()" value="24"/>
-                    <p class="text-sm text-ink-muted">Если за это время никто не подтвердит, машина снимется с продажи, а поставщику уйдёт «не актуально»</p>
+                    {{-- Часы и «не актуально» — только у Т-Страхования (06.12.2026, `SaleTerm::refusalLapses`); остальным — срок поставщика. --}}
+                    @if (\App\Offers\SaleTerm::refusalLapses($offer))
+                        <x-ui.segment name="hours" :options="collect(\App\Offers\Actions\ResaleRefused::HOURS)->mapWithKeys(fn ($h) => [$h => $h.' ч'])->all()" value="24"/>
+                        <p class="text-sm text-ink-muted">Если за это время никто не подтвердит, машина снимется с продажи, а поставщику уйдёт «не актуально»</p>
+                    @else
+                        <x-offer.resale-term :offer="$offer"/>
+                    @endif
                     <x-ui.sheet-foot type="submit" variant="primary">Вернуть в продажу</x-ui.sheet-foot>
                 </form>
             </x-ui.sheet>

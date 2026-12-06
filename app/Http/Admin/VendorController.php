@@ -295,6 +295,10 @@ class VendorController
             'pickup_on_arrival' => ['boolean'],
             'pickup_letters' => ['boolean'],
             'claim_ref_optional' => ['boolean'],
+            // Срок продажи (06.12.2026, `SaleTerm`): приём по умолчанию, на нашей стоянке без срока, «не актуально» после отказа.
+            'sale_days' => ['nullable', 'integer', 'between:1,60'],
+            'sale_park_open' => ['boolean'],
+            'refusal_not_actual' => ['boolean'],
             'audience_rules' => ['nullable', 'json'],
             // Ящик продажи — только из ящиков CRM: парковочный отсюда не выбрать.
             'mail_account_id' => ['nullable', Rule::exists('mail_accounts', 'id')->where('scope', Scope::Offers->value)->whereNull('reply_account_id')],
@@ -330,6 +334,9 @@ class VendorController
             'pickup_on_arrival' => $request->boolean('pickup_on_arrival'),
             'pickup_letters' => $request->boolean('pickup_letters'),
             'claim_ref_optional' => $request->boolean('claim_ref_optional'),
+            'sale_days' => $request->filled('sale_days') ? $request->integer('sale_days') : null,
+            'sale_park_open' => $request->boolean('sale_park_open'),
+            'refusal_not_actual' => $request->boolean('refusal_not_actual'),
         ]));
 
         // Метки по умолчанию из шторки «Продажа» (11.10.2026): та же связь, что «Ставится вендорам» у метки.

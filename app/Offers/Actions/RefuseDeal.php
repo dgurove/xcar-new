@@ -16,6 +16,7 @@ use App\Offers\Documents\PaymentProofPdf;
 use App\Offers\Offer;
 use App\Offers\OfferEventType;
 use App\Offers\OfferState;
+use App\Offers\SaleTerm;
 use App\Support\Ago;
 use App\Support\Money;
 use App\Users\User;
@@ -77,7 +78,7 @@ final class RefuseDeal
     /** «Вернуть в продажу» на часы (`resale`) или «Решу позже» (`later`): сделка отменена, машина ждёт во вкладке или продаётся. */
     public function __invoke(Offer $offer, User $by, array $refuse, string $next, ?int $hours = null): Offer
     {
-        if (! in_array($next, ['resale', 'later'], true) || ($next === 'resale' && ! in_array($hours, ResaleRefused::HOURS, true))) {
+        if (! in_array($next, ['resale', 'later'], true) || ($next === 'resale' && SaleTerm::refusalLapses($offer) && ! in_array($hours, ResaleRefused::HOURS, true))) {
             throw ValidationException::withMessages(['refuse' => 'Что сделать с машиной']);
         }
         // В продажу без цены и фото не выйти — до отмены сделки, а не после неё (`ResaleRefused` проверит ещё раз).

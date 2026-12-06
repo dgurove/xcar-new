@@ -15,8 +15,8 @@ use App\Offers\Listeners\MarkSupplierLetter;
 use App\Offers\Offer;
 use App\Offers\OfferEventType;
 use App\Offers\OfferState;
+use App\Offers\SaleTerm;
 use App\Offers\Signing;
-use App\Offers\Slots;
 use App\Users\User;
 use App\Workflow\Events\StageEntered;
 use App\Workflow\ExitWhat;
@@ -84,8 +84,9 @@ final class EnterStage
                 || ($offer->refused_at && ! $offer->lapse_since && $offer->refused_at->gte($now->copy()->subMinute())));
         if ($track === Track::Sale && $to->offer_state === OfferState::Open && ! $refused
             && (! $offer->bids_close_at || $offer->bids_close_at->isPast())) {
-            // Как у публикации кнопкой: через N дней в 17:00 (`Slots::closeFor`), N — срок этапа «Приём» в днях.
-            $offer->bids_close_at = Binding::clampClose($offer, Slots::closeFor($now, $to->limit_minutes ? max(1, intdiv($to->limit_minutes, 1440)) : null));
+            // Как у публикации кнопкой: через N дней в 17:00 (`Slots::closeFor`), N — срок поставщика (`SaleTerm`, Альфа — неделя),
+            // иначе срок этапа «Приём» в днях; на нашей стоянке у Альфы — без срока.
+            $offer->bids_close_at = SaleTerm::closeAt($offer, $now, $offer->vendor?->sale_days ?? ($to->limit_minutes ? max(1, intdiv($to->limit_minutes, 1440)) : null));
             $offer->save();
         }
 

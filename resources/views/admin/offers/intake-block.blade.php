@@ -3,20 +3,25 @@
      без подтверждений (вкладка «Приём закрыт») — главное «Возобновить до …» одним нажатием (обычный срок от сейчас, не
      позже срока обязывающего — `Binding::clampClose`) и «+1 ч»; закрыт с подтверждениями — выбирают подтверждение ниже,
      продление серым. Другая дата и кому показывать — строкой «Показ» (шторка). Горит без подтверждений (3 часа до конца, ни
-     одного) — ещё «Снизить цену» (шторка) и «Уведомить менеджеров» (`NoBidsAlarm::notify`), 22.10.2026. --}}
+     одного) — ещё «Снизить цену» (шторка) и «Уведомить менеджеров» (`NoBidsAlarm::notify`), 22.10.2026.
+     Без срока (06.12.2026, `SaleTerm`: Альфа на нашей стоянке — до заявки на выдачу) — «Приём без срока», продлевать нечего;
+     дату ставят строкой «Показ». --}}
 @php
     $closeAt = $offer->bids_close_at;
-    $live = $closeAt->isFuture();
-    $renewAt = \App\Offers\Binding::clampClose($offer, \App\Offers\Slots::closeFor(now()));
-    $renew = ! $live && $waiting->isEmpty() && $renewAt->isFuture();
+    $endless = $closeAt === null;
+    $live = $endless || $closeAt->isFuture();
+    $renewAt = \App\Offers\SaleTerm::closeAt($offer, now());
+    $renew = ! $live && $waiting->isEmpty() && ($renewAt === null || $renewAt->isFuture());
     // Горит без подтверждений (22.10.2026, владелец): до конца приёма 3 часа, а подтверждений нет — снизить цену или позвать
     // менеджеров тут же, рядом с продлением.
-    $burning = $live && $waiting->isEmpty() && $closeAt->lte(now()->addHours(\App\Offers\Actions\NoBidsAlarm::HOURS));
+    $burning = ! $endless && $live && $waiting->isEmpty() && $closeAt->lte(now()->addHours(\App\Offers\Actions\NoBidsAlarm::HOURS));
 @endphp
 <section class="now-card flex w-full flex-col gap-3 rounded-(--radius-l) bg-surface-2 p-3">
     <div class="flex flex-wrap items-baseline gap-x-2">
-        <h2 class="text-base font-medium">{{ $live ? 'Приём до '.\App\Support\Ago::day($closeAt, true) : 'Приём закрыт' }}</h2>
-        @if ($live)
+        <h2 class="text-base font-medium">{{ $endless ? 'Приём без срока' : ($live ? 'Приём до '.\App\Support\Ago::day($closeAt, true) : 'Приём закрыт') }}</h2>
+        @if ($endless)
+            @if (\App\Offers\SaleTerm::untilRelease($offer))<span class="text-sm text-ink-muted">до заявки на выдачу</span>@endif
+        @elseif ($live)
             <span class="nums text-sm {{ $offer->isEndingSoon() ? 'text-urgent' : 'text-ink-muted' }}" data-controller="timer" data-timer-until-value="{{ $closeAt->toIso8601String() }}" data-timer-done-value="закрыт" data-timer-coarse-value="true">{{ \App\Support\Ago::left($closeAt, 'ещё') }}</span>
         @else
             <span class="nums text-sm text-ink-muted">{{ \App\Support\Ago::html($closeAt, true, words: false) }}</span>
@@ -38,10 +43,11 @@
         </div>
     @endif
     {{-- «Показ» — строкой в блоке «Цены» (`x-offer.showing-line`, 23.11.2026), не здесь. --}}
+    @unless ($endless)
     <div class="flex flex-wrap gap-2">
         @if ($renew)
             <form method="post" action="/offers/{{ $n }}/extend" class="flex min-w-0 flex-1">@csrf<input type="hidden" name="renew" value="1">
-                <button class="btn btn-s btn-accent min-w-0 flex-1">Возобновить до {{ \App\Offers\Slots::phrase($renewAt) }}</button>
+                <button class="btn btn-s btn-accent min-w-0 flex-1">{{ $renewAt ? 'Возобновить до '.\App\Offers\Slots::phrase($renewAt) : 'Возобновить без срока' }}</button>
             </form>
         @endif
         @if ($burning)
@@ -56,6 +62,7 @@
             </form>
         @endforeach
     </div>
+    @endunless
     @if ($burning)
         <div class="contents" data-controller="sheet" data-action="lower-{{ $n }}:open@window->sheet#open">
             <x-ui.sheet :id="'lower-'.$n" title="Снизить цену">

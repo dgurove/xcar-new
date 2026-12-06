@@ -19,7 +19,7 @@ use App\Offers\Offer;
 use App\Offers\OfferEventType;
 use App\Offers\OfferNumber;
 use App\Offers\OfferState;
-use App\Offers\Slots;
+use App\Offers\SaleTerm;
 use App\Users\User;
 use App\Workflow\Actions\EnterStage;
 use App\Workflow\Requirement;
@@ -35,7 +35,8 @@ use Illuminate\Validation\ValidationException;
  * `batch` — «сейчас» пачкой из «Оцененных»: уведомление, как у слота, — одно на человека тиком часов.
  * `refused` — менеджер отказался от сделки (19.11.2026, начальник; `EnterStage` по выходу `isRetreat`, «Отказываюсь» от новой
  * цены): есть другие живые подтверждения — приём закрыт сразу, без «Новое предложение», машина ждёт админа во вкладке «Менеджер
- * отказался» (`refused_at`); нет — приём на 24 часа всем сразу и авто-снятие (`lapse_since`, `LapseRefused`). `hold` — «Отказ от
+ * отказался» (`refused_at`); нет — всем сразу: у Т-Страхования (`vendors.refusal_not_actual`) на 24 часа и авто-снятие
+ * (`lapse_since`, `LapseRefused`), у остальных (06.12.2026) — обычной продажей на срок поставщика (`SaleTerm`). `hold` — «Отказ от
  * сделки…» админом (`RefuseDeal`, 03.12.2026): приём закрыт сразу и без подтверждений, машина ждёт решения во вкладке.
  */
 final class ChangeOfferState
@@ -88,9 +89,10 @@ final class ChangeOfferState
                 if ($at) {
                     // Слотом — ровно в 16:00: от этого времени считаются волны показа и срок приёма.
                     $offer->published_at = $at;
-                    // «Приём до» вписали перед выставлением («Показ», 19.10.2026) — он и остаётся, если позже выхода; иначе срок по умолчанию.
+                    // «Приём до» вписали перед выставлением («Показ», 19.10.2026) — он и остаётся, если позже выхода; иначе срок по умолчанию
+                    // поставщика (`SaleTerm`: Альфа — неделя, на нашей стоянке — без срока).
                     if (! $offer->bids_close_at || $offer->bids_close_at->lte($at)) {
-                        $offer->bids_close_at = Binding::clampClose($offer, Slots::closeFor($at));
+                        $offer->bids_close_at = SaleTerm::closeAt($offer, $at);
                     }
                 } elseif ($refused) {
                     $offer->refused_at = now();
@@ -100,11 +102,17 @@ final class ChangeOfferState
                         $offer->lapse_since = null;
                         $publish = false;
                     } else {
-                        // Отдать некому — сутки в продаже всем сразу; никто не подтвердил — в архив и «не актуально» (`LapseRefused`).
+                        // Отдать некому — в продаже всем сразу. Т-Страхованию (`refusal_not_actual`) — сутки, никто не подтвердил — в
+                        // архив и «не актуально» (`LapseRefused`); остальным (06.12.2026, владелец: «альфе нет, в продажу на
+                        // максимальный срок») — без письма, срок поставщика, не меньше недели, на нашей стоянке — без срока.
+                        $lapses = SaleTerm::refusalLapses($offer);
                         $offer->published_at = now();
                         $offer->audience_rules = AudienceRules::everyone();
-                        $offer->bids_close_at = Binding::clampClose($offer, now()->addDay());
-                        $offer->lapse_since = now();
+                        $offer->bids_close_at = $lapses ? Binding::clampClose($offer, now()->addDay())
+                            : SaleTerm::closeAt($offer, now(), max(SaleTerm::REFUSAL_DAYS, (int) $offer->vendor?->sale_days));
+                        $offer->lapse_since = $lapses ? now() : null;
+                        // Без авто-снятия — обычная продажа, не вкладка «Менеджер отказался» (она — `refused_at` без `lapse_since`).
+                        $offer->refused_at = $lapses ? $offer->refused_at : null;
                     }
                 } else {
                     // Волны показа — от этого выхода из черновика (13.10.2026): «остальным через 5 дней» считаются заново, а
@@ -112,8 +120,8 @@ final class ChangeOfferState
                     // сделки (сорвалась) — прежние: кому было открыто, тому открыто и сейчас.
                     $offer->published_at = in_array($from, [OfferState::Draft, OfferState::Garage], true) ? now() : ($offer->published_at ?? now());
                     if (! $offer->bids_close_at || $offer->bids_close_at->isPast()) {
-                        // Срок приёма по умолчанию — через 3 дня в 17:00 (владелец 04.10.2026), а не текущая минута.
-                        $offer->bids_close_at = Binding::clampClose($offer, Slots::closeFor(now()));
+                        // Срок приёма по умолчанию — через 3 дня в 17:00 (владелец 04.10.2026), у поставщика — свой (`SaleTerm`).
+                        $offer->bids_close_at = SaleTerm::closeAt($offer, now());
                     }
                 }
             }
