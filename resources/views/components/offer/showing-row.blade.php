@@ -27,7 +27,9 @@
     $id = 'showing-'.$offer->number.'-'.$form;
 @endphp
 @if (auth()->user()->canManageCrm())
-<div class="contents" data-controller="sheet">
+{{-- Нажатие на «Приём до …» плашки «Приём» (`intake-block`, 06.12.2026, владелец: «как нормально срок поменять») — та же шторка
+     событием `showing-{номер}:open`. --}}
+<div class="contents" data-controller="sheet" data-action="showing-{{ $offer->number }}:open@window->sheet#open">
     <button type="button" {{ $attributes->class(['showing-row']) }} data-action="sheet#open">
         <x-ui.icon name="users" class="size-5 shrink-0 text-ink-muted"/>
         <span class="min-w-0 flex-1">

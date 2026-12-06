@@ -194,6 +194,25 @@ class RefusalTest extends TestCase
         $this->assertNull(\App\Offers\SaleTerm::closeAt($offer->fresh(), now()));
     }
 
+    /** Вернули до 06.12.2026 (сутки и «не актуально» у любого): у вендора без «не актуально» часы не снимают и не пишут. */
+    public function test_old_lapse_of_other_vendor_is_released_not_archived(): void
+    {
+        $roman = $this->manager('79000000002');
+        [$offer] = $this->atConsent($roman);
+        $this->refuse($offer, $roman);
+        $this->assertNotNull($offer->fresh()->lapse_since);
+        $this->vendor->update(['refusal_not_actual' => false, 'sale_days' => 7]);
+
+        Carbon::setTestNow(now()->addDay()->addMinute());
+        $this->assertSame(0, app(LapseRefused::class)->due());
+        $offer = $offer->fresh();
+        $this->assertSame(OfferState::Open, $offer->state);
+        $this->assertNull($offer->lapse_since);
+        $this->assertNull($offer->refused_at);
+        $this->assertSame('2026-11-27 17:00', $offer->bids_close_at->format('Y-m-d H:i'));
+        $this->assertSame(0, Message::where('direction', Direction::Out)->count());
+    }
+
     public function test_new_bid_during_lapse_keeps_car(): void
     {
         [$roman, $denis] = [$this->manager('79000000002'), $this->manager('79000000003')];

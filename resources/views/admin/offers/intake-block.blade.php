@@ -17,8 +17,10 @@
     $burning = ! $endless && $live && $waiting->isEmpty() && $closeAt->lte(now()->addHours(\App\Offers\Actions\NoBidsAlarm::HOURS));
 @endphp
 <section class="now-card flex w-full flex-col gap-3 rounded-(--radius-l) bg-surface-2 p-3">
-    <div class="flex flex-wrap items-baseline gap-x-2">
-        <h2 class="text-base font-medium">{{ $endless ? 'Приём без срока' : ($live ? 'Приём до '.\App\Support\Ago::day($closeAt, true) : 'Приём закрыт') }}</h2>
+    {{-- Срок — нажатием на заголовок (06.12.2026, владелец: «как нормально срок поменять, я охуею до 7 дней по 1ч прокликивать»):
+         шторка «Показ» строки «Цен» (`x-offer.showing-row`, событие `showing-{номер}:open`), «Конец приёма» — календарём. --}}
+    <button type="button" class="flex flex-wrap items-baseline gap-x-2 text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="showing-{{ $n }}:open">
+        <h2 class="flex items-center gap-1 text-base font-medium">{{ $endless ? 'Приём без срока' : ($live ? 'Приём до '.\App\Support\Ago::day($closeAt, true) : 'Приём закрыт') }}<x-ui.icon name="edit" class="size-4 shrink-0 text-ink-dim"/></h2>
         @if ($endless)
             @if (\App\Offers\SaleTerm::untilRelease($offer))<span class="text-sm text-ink-muted">до заявки на выдачу</span>@endif
         @elseif ($live)
@@ -26,7 +28,7 @@
         @else
             <span class="nums text-sm text-ink-muted">{{ \App\Support\Ago::html($closeAt, true, words: false) }}</span>
         @endif
-    </div>
+    </button>
     {{-- Эксклюзив оценившего (`FirstLook`, 02.11.2026): сначала только ему, потом всем. --}}
     @if ($offer->first_look_until)
         {{-- Эксклюзив кончился, а подтверждение живое — всем, только когда по нему откажут (07.11.2026). --}}

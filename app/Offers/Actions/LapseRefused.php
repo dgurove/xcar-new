@@ -8,6 +8,7 @@ use App\Offers\BidState;
 use App\Offers\Offer;
 use App\Offers\OfferEventType;
 use App\Offers\OfferState;
+use App\Offers\SaleTerm;
 use App\Users\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -19,6 +20,8 @@ use Throwable;
  * подтвердил — в «Архив» и поставщику «не актуально» (`TellSupplierNotActual`). Подтвердили — авто-снятия нет, решает админ
  * («Есть подтверждения»). Часы — `offers:tick`, до `ReturnClosedToRated` (тот такие не берёт). Под замком строки: второй тик
  * ничего не делает. Срок продлили («+1 ч») — ждём нового конца.
+ * Только у вендора с «не актуально» после отказа (`vendors.refusal_not_actual`, Т-Страхование, 06.12.2026): у остальных авто-снятие
+ * гаснет, машина остаётся обычной продажей на срок поставщика (`release`), письма нет.
  */
 final class LapseRefused
 {
@@ -48,6 +51,11 @@ final class LapseRefused
             if (! $offer?->lapse_since || $offer->state !== OfferState::Open || ! $offer->bids_close_at?->isPast() || $offer->deal()->exists()) {
                 return null;
             }
+            if (! SaleTerm::refusalLapses($offer)) {
+                self::release($offer, $by);
+
+                return null;
+            }
             // Подтвердили после возврата — снимать нельзя: дальше обычная «Есть подтверждения».
             if ($offer->bids()->where('state', BidState::Active)->where('created_at', '>', $offer->lapse_since)->exists()) {
                 $offer->forceFill(['lapse_since' => null])->save();
@@ -67,5 +75,17 @@ final class LapseRefused
         $letter && Notify::toStaff(new RefusalNotice($lapsed, 'Снято с продажи', 'После отказа менеджера никто не подтвердил, поставщику ушло «не актуально»'));
 
         return true;
+    }
+
+    /**
+     * Авто-снятие гаснет (вендор без «не актуально»): обычная продажа на срок поставщика, не меньше недели, на нашей стоянке — без
+     * срока (`SaleTerm`). Тот же исход, что у отказа после 06.12.2026 (`ChangeOfferState` refused).
+     */
+    public static function release(Offer $offer, ?User $by = null): void
+    {
+        $offer->forceFill(['lapse_since' => null, 'refused_at' => null,
+            'bids_close_at' => SaleTerm::closeAt($offer, now(), max(SaleTerm::REFUSAL_DAYS, (int) $offer->vendor?->sale_days))])->save();
+        $offer->log(OfferEventType::Note, $by, ['text' => 'Не снимаем после отказа, «не актуально» не пишем: в продаже '
+            .($offer->bids_close_at ? 'до '.\App\Support\Ago::at($offer->bids_close_at, true, words: false) : 'без срока')]);
     }
 }
