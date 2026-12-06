@@ -41,6 +41,7 @@ final class TelegramChannel
             return Sent::skipped('Telegram не привязан');
         }
         $lines = array_filter($message['lines'], fn ($l) => $l !== null && $l !== '');
+        \App\Telegram\Text::staff($user) && $lines = \App\Telegram\Text::forStaff($lines);
         // Шаг сделки супер-покупателю — без слова «менеджер» (`Users\Wording`); готовый HTML строки — как есть.
         $say = fn ($l) => $l instanceof \Illuminate\Support\HtmlString || ! $notice->speaksRoute() ? $l : Wording::for($user, (string) $l);
         $text = implode("\n", ['<b>'.e($say($message['title'])).'</b>', ...array_map(fn ($l) => e($say($l)), $lines)]);

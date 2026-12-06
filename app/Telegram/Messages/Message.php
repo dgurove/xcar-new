@@ -21,7 +21,8 @@ abstract class Message
 
     public function text(?string $trace = null): string
     {
-        $lines = array_filter($this->lines(), fn ($l) => $l !== null && $l !== '');
+        // Уходит только админам (`NotifyOwner`, правка после нажатия) — номер убытка вместо #номера (`Text::forStaff`).
+        $lines = \App\Telegram\Text::forStaff(array_filter($this->lines(), fn ($l) => $l !== null && $l !== ''));
         $text = '<b>'.e($this->title()).'</b>'."\n".implode("\n", array_map(fn ($l) => e($l), $lines));
 
         return $trace ? $text."\n\n".e($trace) : $text;

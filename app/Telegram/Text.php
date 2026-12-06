@@ -46,4 +46,30 @@ final class Text
     {
         return '#'.$offer->number;
     }
+
+    /**
+     * Сотруднику — номер убытка вместо нашего #номера (06.12.2026, владелец: «модераторам и админам номер убытка полезнее, чем
+     * внутренний»; менеджерам — никогда). Строка `#номер` из `tag` меняется на убыток в <code> (касание копирует, поиск Telegram его
+     * находит); убытка нет — #номер как был. Кому — `staff`.
+     *
+     * @param  list<mixed>  $lines
+     * @return list<mixed>
+     */
+    public static function forStaff(array $lines): array
+    {
+        return array_map(function ($l) {
+            if (! is_string($l) || ! preg_match('/^#(\d+)$/', $l, $m)) {
+                return $l;
+            }
+            $ref = Offer::where('number', $m[1])->first()?->claim_ref;
+
+            return $ref ? new HtmlString('<code>'.e($ref).'</code>') : $l;
+        }, $lines);
+    }
+
+    /** Админ или модератор CRM: им номер убытка в Telegram. Менеджер без этих ролей — нет. */
+    public static function staff(\App\Users\User $user): bool
+    {
+        return $user->isAdmin() || $user->isModerator();
+    }
 }
