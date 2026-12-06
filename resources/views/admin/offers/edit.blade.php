@@ -114,7 +114,7 @@
     {{-- Раскладка (23.11.2026, владелец выбрал из макетов): слева письма с доп. просьбами одной карточкой, под ними дорожки
          (`admin.offers.lanes`: «Продажа», «Вывоз», «Гараж» / «Подтверждения»; у сделки — ход с вывозом под ним и «Продажа» справа, её
          «Подтверждения» — справа над «Историей»), у пустого черновика — поля ТС; справа
-         чаты и «что сейчас», «Цены», «Показ», заметка сделки, фото со сводкой ТС, «Документы» строками, «История». На телефоне
+         фото со сводкой ТС и «Документы» строками (на ПК — верхом, 06.12.2026), чаты и «что сейчас», «Цены», «Показ», заметка сделки, «История». На телефоне
          одной колонкой по order-* тем же порядком. Колонки — по ширине
          содержимого (@container): с открытой справа шторкой документов редактор в одну колонку. --}}
     <div class="@container">
@@ -178,6 +178,17 @@
                     @if ($offer->interests->isNotEmpty())@include('admin.offers.interests')@endif
                 </div>
             @endif
+            {{-- Фото пачками и сводка ТС (`x-car.summary`), под ними «Документы» — на ПК верхом правой колонки, над чатом, сразу под метками
+                 (06.12.2026, начальник; до того — под «Ценами»). На телефоне — как были: под «Ценами», чат сделки самым верхом.
+                 Без заголовка «Фотографии»: подписи пачек и так «От страховой …». Кадры письма прикрепляются после «Завести»
+                 (ImportThreadFiles): строка хода и заглушки в пачке, attach_controller переспрашивает их, пока строка есть. --}}
+            <x-ui.card class="order-4 !pb-3 @4xl:order-first" data-controller="attach" data-attach-url-value="/offers/{{ $n }}/attach" data-attach-car-value="{{ $offer->car_id }}">
+                <x-mail.attach-line :model="$offer"/>
+                @include('admin.offers.gallery')
+                @if ($carAside)<x-car.summary :offer="$offer" :sheet="'car-edit-'.$n"/>@endif
+            </x-ui.card>
+            {{-- Документы — строками (23.11.2026, владелец: «компактнее, в боковое меню»), на ПК под фото. --}}
+            @include('admin.offers.papers-block', ['inHead' => true, 'cardClass' => 'order-5 @4xl:order-first'])
             @if ($dealChat || $otherChats->isNotEmpty())
                 <div class="order-first flex flex-col gap-4">
                     @if ($dealChat)<x-deal.chat-card :deal="$deal" :chat="$car->dealChat()"/>@endif
@@ -195,14 +206,6 @@
                     @if ($nowKind)@include('admin.offers.now-block', ['transitions' => $transitions->except(OfferState::Open->value)])@endif
                 </div>
             @endif
-            {{-- Фото пачками и сводка ТС (`x-car.summary`) — справа под «Ценами» (23.11.2026, владелец: «цены над блоком с фотками»).
-                 Без заголовка «Фотографии»: подписи пачек и так «От страховой …». Кадры письма прикрепляются после «Завести»
-                 (ImportThreadFiles): строка хода и заглушки в пачке, attach_controller переспрашивает их, пока строка есть. --}}
-            <x-ui.card class="order-4 !pb-3 @4xl:order-2" data-controller="attach" data-attach-url-value="/offers/{{ $n }}/attach" data-attach-car-value="{{ $offer->car_id }}">
-                <x-mail.attach-line :model="$offer"/>
-                @include('admin.offers.gallery')
-                @if ($carAside)<x-car.summary :offer="$offer" :sheet="'car-edit-'.$n"/>@endif
-            </x-ui.card>
             {{-- Деньги — справа над «Историей», у всех; поля ходят в форму оффера через form=. На телефоне — сразу под ТС. --}}
             {{-- Цены — так же: суммы текстом, «Изменить» — поля, «Готово» — сохранить (поля привязаны к форме через form=). --}}
             <x-ui.card class="order-3 @4xl:order-1" :data-controller="$published ? 'edit-card' : null" data-edit-card-form-value="offer-form" :data-edit-card-editing-value="$published && ! $foldMoney ? 'true' : null">
@@ -249,8 +252,6 @@
                 $own = auth()->user()->canManageCrm() ? $offer->car->events : $offer->car->events->reject(fn ($e) => $e->adminOnly());
                 $events = \App\Cars\LaneHistory::merge($own->take(30), \App\Cars\LaneHistory::forOffer($offer)->take(30))->take(30);
             @endphp
-            {{-- Документы — строками справа над «Историей» (23.11.2026, владелец: «компактнее, в боковое меню»; были во всю ширину внизу). --}}
-            @include('admin.offers.papers-block', ['inHead' => true, 'cardClass' => 'order-5'])
             <x-ui.card title="История" class="order-6"><x-car.history :events="$events"/></x-ui.card>
         </div>
 

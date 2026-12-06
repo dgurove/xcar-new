@@ -6213,6 +6213,10 @@ html[data-theme-switch] #header, html[data-theme-switch] #tabbar, html[data-them
     filter: brightness(calc(1 - var(--i) * .12));
     box-shadow: 4px 0 10px -2px rgb(0 0 0 / .45);
   }
+  /* Тень — только на кадр позади, наружу стопки нет (06.12.2026, начальник: «у фоток внешние тени убрать, между фотками пусть будут»):
+     у последнего кадра её нет, остальное режет край стопки (шаг кадров бывает уже тени). */
+  .stack-card:last-child { box-shadow: none; }
+  .photo-stack { clip-path: inset(0 round var(--radius-m)); }
   .stack-card img { pointer-events: none; -webkit-user-select: none; user-select: none; }
   .photo-stack.is-hidden .stack-card img { @apply opacity-70; }
   @media (hover: hover) { .photo-pack-cover:hover .photo-stack { filter: brightness(1.05); } }
