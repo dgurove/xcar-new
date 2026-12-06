@@ -114,7 +114,7 @@
     {{-- Раскладка (23.11.2026, владелец выбрал из макетов): слева письма с доп. просьбами одной карточкой, под ними дорожки
          (`admin.offers.lanes`: «Продажа», «Вывоз», «Гараж» / «Подтверждения»; у сделки — ход с вывозом под ним и «Продажа» справа, её
          «Подтверждения» — справа над «Историей»), у пустого черновика — поля ТС; справа
-         фото со сводкой ТС и «Документы» строками (на ПК — верхом, 06.12.2026), чаты и «что сейчас», «Цены», «Показ», заметка сделки, «История». На телефоне
+         чаты, фото со сводкой ТС и «Документы» строками (на ПК — сразу под чатами, 06.12.2026), «что сейчас», «Цены», «Показ», заметка сделки, «История». На телефоне
          одной колонкой по order-* тем же порядком. Колонки — по ширине
          содержимого (@container): с открытой справа шторкой документов редактор в одну колонку. --}}
     <div class="@container">
@@ -178,17 +178,6 @@
                     @if ($offer->interests->isNotEmpty())@include('admin.offers.interests')@endif
                 </div>
             @endif
-            {{-- Фото пачками и сводка ТС (`x-car.summary`), под ними «Документы» — на ПК верхом правой колонки, над чатом, сразу под метками
-                 (06.12.2026, начальник; до того — под «Ценами»). На телефоне — как были: под «Ценами», чат сделки самым верхом.
-                 Без заголовка «Фотографии»: подписи пачек и так «От страховой …». Кадры письма прикрепляются после «Завести»
-                 (ImportThreadFiles): строка хода и заглушки в пачке, attach_controller переспрашивает их, пока строка есть. --}}
-            <x-ui.card class="order-4 !pb-3 @4xl:order-first" data-controller="attach" data-attach-url-value="/offers/{{ $n }}/attach" data-attach-car-value="{{ $offer->car_id }}">
-                <x-mail.attach-line :model="$offer"/>
-                @include('admin.offers.gallery')
-                @if ($carAside)<x-car.summary :offer="$offer" :sheet="'car-edit-'.$n"/>@endif
-            </x-ui.card>
-            {{-- Документы — строками (23.11.2026, владелец: «компактнее, в боковое меню»), на ПК под фото. --}}
-            @include('admin.offers.papers-block', ['inHead' => true, 'cardClass' => 'order-5 @4xl:order-first'])
             @if ($dealChat || $otherChats->isNotEmpty())
                 <div class="order-first flex flex-col gap-4">
                     @if ($dealChat)<x-deal.chat-card :deal="$deal" :chat="$car->dealChat()"/>@endif
@@ -199,6 +188,17 @@
                     @endforeach
                 </div>
             @endif
+            {{-- Фото пачками и сводка ТС (`x-car.summary`), под ними «Документы» — на ПК верхом правой колонки под чатами
+                 (06.12.2026, начальник, тем же днём владелец: «чаты всё-таки над фотками»; до того — под «Ценами»). На телефоне — как были: под «Ценами», чат сделки самым верхом.
+                 Без заголовка «Фотографии»: подписи пачек и так «От страховой …». Кадры письма прикрепляются после «Завести»
+                 (ImportThreadFiles): строка хода и заглушки в пачке, attach_controller переспрашивает их, пока строка есть. --}}
+            <x-ui.card class="order-4 !pb-3 @4xl:order-first" data-controller="attach" data-attach-url-value="/offers/{{ $n }}/attach" data-attach-car-value="{{ $offer->car_id }}">
+                <x-mail.attach-line :model="$offer"/>
+                @include('admin.offers.gallery')
+                @if ($carAside)<x-car.summary :offer="$offer" :sheet="'car-edit-'.$n"/>@endif
+            </x-ui.card>
+            {{-- Документы — строками (23.11.2026, владелец: «компактнее, в боковое меню»), на ПК под фото. --}}
+            @include('admin.offers.papers-block', ['inHead' => true, 'cardClass' => 'order-5 @4xl:order-first'])
             {{-- Что сейчас и что с этим сделать — верхом правой колонки, на телефоне сразу под шапкой. --}}
             @if ($intake || $nowKind)
                 <div class="order-first flex flex-col gap-4">
