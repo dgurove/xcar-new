@@ -2,13 +2,27 @@
 
 namespace App\Offers\Actions;
 
+use App\Billing\Acquiring\Actions\CancelPayLink;
+use App\Billing\Documents\InvoicePdf;
+use App\Billing\Events\InvoiceRecalled;
 use App\Billing\Events\InvoiceShown;
 use App\Billing\Invoice;
 use App\Billing\InvoiceState;
+use App\Billing\Numbering;
+use App\Billing\PayOffer;
+use App\Chats\Actions\OpenChat;
+use App\Chats\Actions\PlatformMessage;
+use App\Live\RefreshDeal;
 use App\Notifications\ContractReadyNotice;
+use App\Notifications\DealEventNotice;
+use App\Notifications\DocRecalledNotice;
+use App\Notifications\Notify;
+use App\Offers\ContractEdit;
+use App\Offers\ContractNumber;
 use App\Offers\Deal;
 use App\Offers\DealContract;
 use App\Offers\OfferEventType;
+use App\Offers\PassTurnOnContract;
 use App\Users\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -21,8 +35,14 @@ use Illuminate\Validation\ValidationException;
  */
 final class ShowToManager
 {
+    /** Вознаграждение не назначено — счёт и договор не уходят (07.12.2026, `Deal::rewardBlocks`). */
+    public const REWARD_FIRST = 'Сначала назначить вознаграждение: сколько и в сумме или сверху';
+
     public function invoice(Deal $deal, Invoice $invoice, User $by): Invoice
     {
+        if ($deal->fresh()->rewardBlocks() && ! $invoice->shown_at) {
+            throw ValidationException::withMessages(['show' => self::REWARD_FIRST]);
+        }
         $shown = DB::transaction(function () use ($deal, $invoice, $by) {
             $invoice = Invoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
             if ($invoice->deal_id !== $deal->id || $invoice->direction !== 'issued' || $invoice->state === InvoiceState::Void) {
@@ -32,9 +52,9 @@ final class ShowToManager
                 return null;
             }
             // Номер и дата счёта — днём отправки (`Numbering::assign`, 16.11.2026): до неё счёт без номера.
-            \App\Billing\Numbering::assign($invoice);
+            Numbering::assign($invoice);
             $invoice->update(['shown_at' => now(), 'shown_by' => $by->id]);
-            $deal->offer->log(OfferEventType::Note, $by, ['text' => \App\Billing\PayOffer::sent($invoice)]);
+            $deal->offer->log(OfferEventType::Note, $by, ['text' => PayOffer::sent($invoice)]);
 
             return $invoice;
         });
@@ -59,12 +79,12 @@ final class ShowToManager
             return;
         }
         $link = $invoice->openLink();
-        $text = \App\Billing\PayOffer::line($invoice).($link ? "\nОплата картой, СБП или SberPay по ссылке:\n".$link->url() : '');
+        $text = PayOffer::line($invoice).($link ? "\nОплата картой, СБП или SberPay по ссылке:\n".$link->url() : '');
         rescue(function () use ($deal, $invoice, $text) {
             $files = $invoice->isDocument()
-                ? [['name' => \App\Billing\Documents\InvoicePdf::fileName($invoice), 'body' => app(\App\Billing\Documents\InvoicePdf::class)->render($invoice)]]
+                ? [['name' => InvoicePdf::fileName($invoice), 'body' => app(InvoicePdf::class)->render($invoice)]]
                 : [];
-            app(\App\Chats\Actions\PlatformMessage::class)(app(\App\Chats\Actions\OpenChat::class)($deal->offer, $deal->buyer, greet: false), $text, media: $files);
+            app(PlatformMessage::class)(app(OpenChat::class)($deal->offer, $deal->buyer, greet: false), $text, media: $files);
         }, report: true);
     }
 
@@ -109,17 +129,17 @@ final class ShowToManager
             }
             $invoice->update(['shown_at' => null, 'shown_by' => null]);
             foreach ($invoice->payLinks()->get() as $link) {
-                app(\App\Billing\Acquiring\Actions\CancelPayLink::class)($link, $by);
+                app(CancelPayLink::class)($link, $by);
             }
             $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Счёт '.$invoice->label().' отозван у менеджера']);
 
             return $invoice;
         });
         if ($done) {
-            \App\Billing\Events\InvoiceRecalled::dispatch($done->fresh(), $by);
+            InvoiceRecalled::dispatch($done->fresh(), $by);
             $what = 'Счёт'.($done->number ? ' № '.$done->docNo() : '');
-            $deal->buyer?->notify(new \App\Notifications\DocRecalledNotice($deal, $what));
-            \App\Notifications\Notify::toDeals(\App\Notifications\DealEventNotice::recalled($deal->loadMissing('offer'), $what, $by), $by);
+            $deal->buyer?->notify(new DocRecalledNotice($deal, $what));
+            Notify::toDeals(DealEventNotice::recalled($deal->loadMissing('offer'), $what, $by), $by);
         }
 
         return $done ?? $invoice->fresh();
@@ -145,7 +165,7 @@ final class ShowToManager
             $c->update(['shown_at' => null, 'shown_by' => null]);
             // Заполненный файл уходит вместе с отзывом (26.11.2026, владелец: Лиза приложила паспорт вместо договора, отозвала —
             // а паспорт остался «заполненным договором»): после отзыва договор снова из данных сделки, «Заполнить…» — заново.
-            $dropped = \App\Offers\ContractEdit::has($deal);
+            $dropped = ContractEdit::has($deal);
             $dropped && EditContract::drop($deal, $c);
             $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Договор'.($c->code ? ' № '.$c->code : '').' отозван у менеджера'.($dropped ? ', заполненный файл убран' : '')]);
 
@@ -153,10 +173,10 @@ final class ShowToManager
         });
         if ($done) {
             $what = 'Договор'.($done->code ? ' № '.$done->code : '');
-            $deal->buyer?->notify(new \App\Notifications\DocRecalledNotice($deal, $what));
-            \App\Notifications\Notify::toDeals(\App\Notifications\DealEventNotice::recalled($deal->loadMissing('offer'), $what, $by), $by);
-            \App\Offers\PassTurnOnContract::recalled($deal);
-            \App\Live\RefreshDeal::of($deal);
+            $deal->buyer?->notify(new DocRecalledNotice($deal, $what));
+            Notify::toDeals(DealEventNotice::recalled($deal->loadMissing('offer'), $what, $by), $by);
+            PassTurnOnContract::recalled($deal);
+            RefreshDeal::of($deal);
         }
 
         return $done ?? DealContract::for($deal)->fresh();
@@ -165,6 +185,9 @@ final class ShowToManager
     public function contract(Deal $deal, User $by): DealContract
     {
         $contract = DealContract::for($deal);
+        if ($deal->fresh()->rewardBlocks() && ! $contract->shown_at) {
+            throw ValidationException::withMessages(['show' => self::REWARD_FIRST]);
+        }
         if (! $contract->sendable()) {
             throw ValidationException::withMessages(['show' => 'Договор ещё не готов: '.implode(', ', $contract->missing())]);
         }
@@ -174,7 +197,7 @@ final class ShowToManager
                 return null;
             }
             // Номер — днём отправки (`ContractNumber`): в той же транзакции, сорвалась отправка — номер не выдан.
-            $code = \App\Offers\ContractNumber::assign($c);
+            $code = ContractNumber::assign($c);
             $c->update(['shown_at' => now(), 'shown_by' => $by->id]);
             $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Договор'.($code ? ' № '.$code : '').' отправлен менеджеру']);
 
@@ -184,7 +207,7 @@ final class ShowToManager
             $deal->buyer?->notify(new ContractReadyNotice($deal));
             Disclose::publish($deal);
             // Шаг «Подписанный договор» ждал нас — теперь ход менеджера: просьба и сообщение в чат.
-            \App\Offers\PassTurnOnContract::shown($deal);
+            PassTurnOnContract::shown($deal);
         }
 
         return $fresh ?? $contract->fresh();

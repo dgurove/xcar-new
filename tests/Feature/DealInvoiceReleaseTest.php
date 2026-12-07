@@ -2,10 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Billing\DealMoney;
 use App\Billing\Invoice;
+use App\Billing\Numbering;
+use App\Billing\Party;
+use App\Billing\Seller;
+use App\Chats\Message;
 use App\Notifications\ContractReadyNotice;
 use App\Notifications\MoneyNotice;
 use App\Offers\Actions\AcceptBid;
+use App\Offers\Actions\CheckBuyer;
 use App\Offers\Actions\PlaceBid;
 use App\Offers\Actions\SaveDealContract;
 use App\Offers\Actions\ShowToManager;
@@ -26,6 +32,8 @@ use App\Workflow\Stage;
 use App\Workflow\Track;
 use App\Workflow\WaitsFor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -70,7 +78,7 @@ class DealInvoiceReleaseTest extends TestCase
         $this->assertSame('без номера', $invoice->label());
         $this->assertFalse($invoice->isVisibleToManager($manager));
         $this->assertSame(0, Invoice::visibleToManager($manager)->count());
-        $this->assertSame('Счёт готовится', \App\Billing\DealMoney::of($deal->fresh())->phrase);
+        $this->assertSame('Счёт готовится', DealMoney::of($deal->fresh())->phrase);
         Notification::assertNotSentTo($manager, MoneyNotice::class);
         Notification::assertNotSentTo($manager, ContractReadyNotice::class);
         $this->assertFalse(DealContract::for($deal->fresh())->shownToManager());
@@ -86,16 +94,17 @@ class DealInvoiceReleaseTest extends TestCase
         $this->assertSame(WaitsFor::Us, $position->waits_for);
         $this->assertSame('send', $deal->fresh()->invoiceGap());
         Notification::assertNotSentTo($manager, MoneyNotice::class);
-        // В ходе сделки на шаге оплаты — строка «Менеджер не видит счёт» со шторкой отправки (`x-deal.send-task` в `x-route.path`).
+        // В ходе сделки на шаге оплаты — кнопка «Отправить счёт …» со шторкой отправки (`x-deal.send-task` в `x-route.path`; до
+        // 07.12.2026 — строка «Менеджер не видит счёт»).
         $this->actingAs($admin);
-        $row = fn () => \Illuminate\Support\Facades\Blade::render('<x-deal.send-task :deal="$deal" :invoice="$invoice"/>', ['deal' => $deal->fresh(), 'invoice' => $invoice->fresh()]);
+        $row = fn () => Blade::render('<x-deal.send-task :deal="$deal" :invoice="$invoice"/>', ['deal' => $deal->fresh(), 'invoice' => $invoice->fresh()]);
         // Что уходит — словами `Billing\PayOffer` (17.11.2026): шлюз в тесте не подключён — счёт, а не ссылка; «без номера» не пишем.
-        $this->assertMatchesRegularExpression('/Менеджер не видит счёт\s*</u', $row());
+        $this->assertMatchesRegularExpression('/>Отправить счёт [\d\s\x{a0}]+₽</u', $row());
         // Реквизиты покупателя не проверены (26.11.2026, `CheckBuyer`) — «Проверить и отправить», проверили — «Отправить менеджеру».
-        $this->assertTrue(\App\Offers\DealContract::for($deal->fresh())->needsBuyerCheck());
+        $this->assertTrue(DealContract::for($deal->fresh())->needsBuyerCheck());
         $this->assertStringContainsString('Всё верно, отправить', $row());
         $this->assertStringNotContainsString('/work/deals/'.$deal->id.'/invoices/'.$invoice->id.'/show', $row());
-        \App\Offers\Actions\CheckBuyer::mark($deal->fresh(), $admin);
+        CheckBuyer::mark($deal->fresh(), $admin);
         $this->assertStringContainsString('/work/deals/'.$deal->id.'/invoices/'.$invoice->id.'/show', $row());
         // Не отправлен — на месте QR заглушка (21.11.2026, владелец: «QR сформируется после отправки»).
         $sheet = fn () => view('billing.docs.invoice', ['invoice' => $invoice->fresh(), 'self' => $invoice->seller->party()])->render();
@@ -114,11 +123,12 @@ class DealInvoiceReleaseTest extends TestCase
         $this->assertStringContainsString('<td class="qr"><img src="data:image/png', $sheet());
         $this->assertNotSame($stamp, $invoice->fresh()->pdfStamp());
         $this->assertTrue($invoice->fresh()->isVisibleToManager($manager));
-        $this->assertStringContainsString('№ '.$code.' у менеджера', $row());
-        $this->assertStringNotContainsString('Менеджер не видит', $row());
+        // Отправленный — самим файлом «видит …» (05.12.2026), а не строкой «№ … у менеджера».
+        $this->assertStringContainsString('видит '.$manager->name, $row());
+        $this->assertStringNotContainsString('Отправить счёт', $row());
         // Счёт — сообщением в чат с PDF (25.11.2026), уведомление «Счёт» его не дублирует.
         Notification::assertNotSentTo($manager, MoneyNotice::class);
-        $said = \App\Chats\Message::whereHas('chat', fn ($q) => $q->where('offer_id', $deal->offer_id))->latest('id')->first();
+        $said = Message::whereHas('chat', fn ($q) => $q->where('offer_id', $deal->offer_id))->latest('id')->first();
         $this->assertStringContainsString('№ '.$code, (string) $said?->text);
         $this->assertSame(1, $said->files()->count());
         $this->assertStringEndsWith('.pdf', $said->files()->first()->name);
@@ -139,17 +149,16 @@ class DealInvoiceReleaseTest extends TestCase
     public function test_prime_and_ros_share_daily_invoice_numbers(): void
     {
         $day = now('Europe/Moscow')->format('Ymd');
-        $this->assertSame($day.'-01', \App\Billing\Numbering::dated(\App\Billing\Seller::Prime, false));
-        $this->assertSame($day.'-02', \App\Billing\Numbering::dated(\App\Billing\Seller::Prime, false));
-        $this->assertSame($day.'-03', \App\Billing\Numbering::dated(\App\Billing\Seller::Ros, false));
-        $this->assertNull(\App\Billing\Numbering::dated(\App\Billing\Seller::Prime, true));
-        $this->assertNull(\App\Billing\Numbering::dated(\App\Billing\Seller::Park, false));
+        $this->assertSame($day.'-01', Numbering::dated(Seller::Prime, false));
+        $this->assertSame($day.'-02', Numbering::dated(Seller::Prime, false));
+        $this->assertSame($day.'-03', Numbering::dated(Seller::Ros, false));
+        $this->assertNull(Numbering::dated(Seller::Prime, true));
+        $this->assertNull(Numbering::dated(Seller::Park, false));
         // Код уже занят (документ парковки того же вида) — следующее число дня, без ошибки уникального индекса.
-        \Illuminate\Support\Facades\DB::table('invoice_days')->where('day', now('Europe/Moscow')->toDateString())->update(['last' => 3]);
-        $party = \App\Billing\Party::create(['kind' => 'company', 'name' => 'ООО Тест']);
-        \App\Billing\Invoice::forceCreate(['seller' => 'prime', 'park' => true, 'direction' => 'issued', 'kind' => 'storage', 'party_id' => $party->id,
+        DB::table('invoice_days')->where('day', now('Europe/Moscow')->toDateString())->update(['last' => 3]);
+        $party = Party::create(['kind' => 'company', 'name' => 'ООО Тест']);
+        Invoice::forceCreate(['seller' => 'prime', 'park' => true, 'direction' => 'issued', 'kind' => 'storage', 'party_id' => $party->id,
             'code' => $day.'-04', 'issued_at' => now()->toDateString(), 'state' => 'issued']);
-        $this->assertSame($day.'-05', \App\Billing\Numbering::dated(\App\Billing\Seller::Ros, false));
+        $this->assertSame($day.'-05', Numbering::dated(Seller::Ros, false));
     }
-
 }

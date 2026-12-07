@@ -3,7 +3,9 @@
      отправляется»; вариант А макетов): «1 Где будет подписание договора?» чипами — Москва, город, где стоит ТС, уже выбранный, «Другой
      город…» (шторка с поиском по справочнику) — выбор сразу отправляется (`SetSigningCity`). Выбран — галка и строка, что это значит.
      `step` — номер в паре «1 город / 2 документ об оплате» блока оплаты; без него — строкой шага подписания. `action` — куда слать,
-     `search` — поиск городов (сайт — свой адрес сделки, CRM — справочник). --}}
+     `search` — поиск городов (сайт — свой адрес сделки, CRM — справочник).
+     Город выбран — одной строкой «Подписание: Брянск / без записи, в рабочее время ›», выбор — шторкой (07.12.2026, владелец: «почему
+     тут выбор города, если город выбран, или он не выбран, ничего не понимаю»); чипами — пока не выбран. --}}
 @props(['deal', 'action', 'search', 'step' => null])
 @php
     $moscow = \App\Park\City::main();
@@ -16,34 +18,18 @@
     ])->filter()->values();
     $sheet = 'signing-city-'.$deal->id.($step ? '-s' : '');
 @endphp
-<div {{ $attributes->class(['signing-city']) }}>
-    <p class="signing-city-q">
-        @if ($step)<span @class(['signing-city-num', 'is-done' => $chosen])>@if ($chosen)<x-ui.icon name="check" class="size-3.5"/>@else{{ $step }}@endif</span>@endif
-        <span>Где будет подписание договора?@unless ($chosen)<x-ui.req/>@endunless</span>
-    </p>
-    <div class="signing-city-chips">
-        @foreach ($chips as $c)
-            <form method="post" action="{{ $action }}" class="contents" data-turbo-frame="_top">
-                @csrf<input type="hidden" name="settlement_id" value="{{ $c['id'] }}"><input type="hidden" name="back" value="{{ request()->getRequestUri() }}#money">
-                <button type="submit" @class(['signing-city-chip', 'is-on' => $chosen?->id === $c['id']])>{{ $c['name'] }}@if ($c['note'])<small>{{ $c['note'] }}</small>@endif</button>
-            </form>
-        @endforeach
-        <div class="contents" data-controller="sheet">
-            <button type="button" class="signing-city-chip" data-action="sheet#open">Другой город…</button>
-            <x-ui.sheet :id="$sheet" title="Город подписания">
-                <form method="post" action="{{ $action }}" class="flex flex-col gap-4" data-turbo-frame="_top">
-                    @csrf<input type="hidden" name="back" value="{{ request()->getRequestUri() }}#money">
-                    <div class="fields"><x-ui.combobox name="settlement_id" label="Город" :url="$search" :id="$sheet.'-q'" placeholder="Начните писать название" required :old="false"/></div>
-                    <x-ui.sheet-foot type="submit">Выбрать</x-ui.sheet-foot>
-                </form>
-            </x-ui.sheet>
-        </div>
+@if ($chosen && ! ($errors ?? null)?->has('settlement_id'))
+    <div {{ $attributes->class(['signing-city-line contents']) }} data-controller="sheet">
+        <x-route.task-row icon="map-pin">
+            Подписание: {{ $chosen->name }}
+            <x-slot:sub>{{ $deal->signsByAppointment() ? 'по записи, время спросим с готовым договором' : 'без записи, в рабочее время' }}</x-slot:sub>
+        </x-route.task-row>
+        <x-ui.sheet :id="$sheet.'-pick'" title="Город подписания">
+            @include('deals.signing-city-pick')
+        </x-ui.sheet>
     </div>
-    @if ($chosen)
-        <p class="signing-city-means">
-            <x-ui.icon :name="$deal->signsByAppointment() ? 'calendar' : 'clock'" class="size-4 shrink-0"/>
-            <span>{{ $deal->signsByAppointment() ? 'По записи, время спросим, когда договор будет готов' : 'Без записи, в рабочее время офиса, адрес пришлём с готовым договором' }}</span>
-        </p>
-    @endif
-    @error('settlement_id')<p class="field-error">{{ $message }}</p>@enderror
+@else
+<div {{ $attributes->class(['signing-city']) }}>
+    @include('deals.signing-city-pick')
 </div>
+@endif

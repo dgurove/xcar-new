@@ -205,16 +205,17 @@ class GarageByConfirmationTest extends TestCase
         // Тумблер «в сумме» включён (по умолчанию у гаража — сверху, 04.12.2026).
         app(MarkGarageSold::class)($car->fresh(), ['sold_price' => 1500000, 'reward_on_top' => false], $manager);
         $this->assertSame(1500000, (int) $deal->fresh()->amount);
-        // Вознаграждение — сразу по доле менеджера (12.11.2026, `Deal::suggestedCommission`), «Назначить» больше не ждёт.
-        $this->assertSame($deal->fresh()->suggestedCommission(), $deal->fresh()->commission);
+        // Вознаграждение — только руками (07.12.2026, владелец по 819056; до того — по доле менеджера): не назначено.
+        $this->assertNull($deal->fresh()->commission);
+        $this->assertTrue($deal->fresh()->rewardPending());
         $this->assertSame('buyer', $deal->fresh()->invoiceGap());
 
         app(SaveDealContract::class)(DealContract::for($deal->fresh()), ['buyer_id' => 'new', 'new_buyer' => ['phone' => '+7 900 555-44-33'],
             'buyer' => ['kind' => 'person', 'name' => 'Покупаев Пётр Петрович', 'birth_at' => '1985-05-05', 'passport' => '11 11 111111',
                 'passport_issued' => 'ГУ МВД', 'passport_issued_at' => '2010-10-10', 'reg_address' => 'г. Москва']], $manager);
-        // ФИО и прописка есть — счёт встаёт и без скана (18.11.2026, `Party::invoiceGaps`); поправим вознаграждение на 100 000,
-        // как правят в «Изменить», — счёт перевыставится.
-        $this->assertSame('send', $deal->fresh()->invoiceGap());
+        // ФИО и прописка есть, но вознаграждение не назначено — сначала оно (07.12.2026); назначим 100 000, как в «Цена и
+        // вознаграждение», — счёт встанет.
+        $this->assertSame('commission', $deal->fresh()->invoiceGap());
 
         $deal->fresh()->update(['commission' => 100000]);
         app(SyncDealInvoices::class)($deal->fresh(), $admin);

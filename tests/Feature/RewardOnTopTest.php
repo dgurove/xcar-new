@@ -2,13 +2,19 @@
 
 namespace Tests\Feature;
 
+use App\Billing\Actions\RecordPayment;
+use App\Billing\ChargeKind;
 use App\Billing\InvoiceState;
+use App\Billing\PaymentSource;
+use App\Http\Middleware\TouchSeen;
 use App\Offers\Actions\AcceptBid;
+use App\Offers\Actions\ApplyReprice;
+use App\Offers\Actions\CheckBuyer;
 use App\Offers\Actions\PlaceBid;
 use App\Offers\Actions\SaveDealContract;
+use App\Offers\Actions\ShowToManager;
 use App\Offers\Deal;
 use App\Offers\DealContract;
-use App\Offers\Actions\ApplyReprice;
 use App\Offers\DealScheme;
 use App\Offers\Offer;
 use App\Offers\OfferState;
@@ -62,9 +68,32 @@ class RewardOnTopTest extends TestCase
         return $deal->fresh();
     }
 
+    /**
+     * Сначала вознаграждение, потом счёт (07.12.2026, владелец по 819056: «Алина отправила счёт, не подумав, включено ли вознаграждение»):
+     * пока не назначено — дело «Назначить вознаграждение», счёт и договор не уходят; вписанный 0 — решение, счёт уходит.
+     */
+    public function test_reward_first_then_invoice(): void
+    {
+        $deal = $this->deal();
+        $this->money($deal, ['commission' => '', 'reward_in_sum' => '0']);
+        $deal->refresh();
+        $this->assertTrue($deal->rewardBlocks());
+        $this->assertSame('commission', $deal->invoiceGap());
+        $invoice = $this->invoice($deal);
+        CheckBuyer::mark($deal, $this->admin);
+        $this->withoutMiddleware(TouchSeen::class)->actingAs($this->admin)->post('http://crm.xcar.localhost/work/deals/'.$deal->id.'/invoices/'.$invoice->id.'/show')
+            ->assertSessionHasErrors(['show' => ShowToManager::REWARD_FIRST]);
+        $this->assertNull($invoice->fresh()->shown_at);
+
+        $this->money($deal, ['commission' => '0', 'reward_in_sum' => '0']);
+        $this->assertSame('send', $deal->fresh()->invoiceGap());
+        $this->withoutMiddleware(TouchSeen::class)->actingAs($this->admin)->post('http://crm.xcar.localhost/work/deals/'.$deal->id.'/invoices/'.$invoice->id.'/show')->assertSessionHasNoErrors();
+        $this->assertNotNull($invoice->fresh()->shown_at);
+    }
+
     private function invoice(Deal $deal)
     {
-        return $deal->fresh()->issuedInvoices()->where('kind', \App\Billing\ChargeKind::Sale)->where('state', '!=', InvoiceState::Void)->sole();
+        return $deal->fresh()->issuedInvoices()->where('kind', ChargeKind::Sale)->where('state', '!=', InvoiceState::Void)->sole();
     }
 
     private function money(Deal $deal, array $data): void
@@ -94,11 +123,15 @@ class RewardOnTopTest extends TestCase
         $this->assertSame(1050000, $deal->salePrice());
         $this->assertEqualsWithDelta(1050000, $this->invoice($deal)->total, 0.01);
 
-        // Сверху пустое — 0, не «не назначено».
+        // Сверху пустое — не назначено (07.12.2026, владелец по 819056: молчаливый 0 пропускал счёт без решения), 0 — только вписанный.
         $this->money($deal, ['commission' => '', 'reward_in_sum' => '0']);
         $deal->refresh();
-        $this->assertSame(0, $deal->commission);
+        $this->assertNull($deal->commission);
         $this->assertSame(1050000, $deal->amount);
+        $this->assertTrue($deal->rewardPending());
+        $this->money($deal, ['commission' => '0', 'reward_in_sum' => '0']);
+        $deal->refresh();
+        $this->assertSame(0, $deal->commission);
         $this->assertFalse($deal->rewardPending());
 
         // Обратно в сумме — сумма та же, вознаграждение внутри неё.
@@ -114,7 +147,7 @@ class RewardOnTopTest extends TestCase
     {
         $deal = $this->deal();
         $invoice = $this->invoice($deal);
-        app(\App\Billing\Actions\RecordPayment::class)($invoice->fresh(), $this->admin, 100000, now(), \App\Billing\PaymentSource::Bank);
+        app(RecordPayment::class)($invoice->fresh(), $this->admin, 100000, now(), PaymentSource::Bank);
         $deal = $deal->fresh();
         $this->assertFalse($deal->moneyEditable());
         $this->assertSame('paid', $deal->moneyLock()[0]);

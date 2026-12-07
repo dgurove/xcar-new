@@ -62,6 +62,9 @@
     $payStage = $live ? $offer->position(\App\Workflow\Track::Sale)?->stage : null;
     $cityHere = $payStage && $payStage->isPayStep() && ! $deal->contractSigned() && \App\Offers\Signing::routeBooks($payStage);
     $cityGap = $cityHere && $deal->needsSigningCity($payStage);
+    // Сообщил об оплате, проверяем мы (07.12.2026, владелец выбрал вариант Б; `Offers\PaymentCheck`): счёт — «проверяем», документ —
+    // строкой оплаты; ни города чипами, ни «Приложить ещё», ни «Наличными…»; город — строкой под счётом.
+    $checking = $live && $mine && $payStage?->isPayStep() && \App\Offers\PaymentCheck::waiting()->has($deal->offer_id);
     $carTitle = $ours ? ($sale?->seller ?? $deal->seller())->config()['name'] : ($scheme === DealScheme::Insurer ? 'Поставщику' : 'Собственнику');
     $carSum = $ours ? ($sale ? $sale->total : \App\Offers\DealContract::priceFor($deal)) : ($deal->isDirect() && $deal->owner_price === null ? null : ($toSupplier ? $deal->supplierPayment() : $deal->ownerPrice()));
     $carState = $ours ? $stateOf($sale) : ($deal->prepaid_at ? ['оплачено', 'text-open'] : ($proofs->isNotEmpty() ? ['ждём подтверждения', 'text-ink-muted'] : null));
@@ -101,8 +104,8 @@
                  красиво»), как «Покупатель»: «Счёт — к оплате до 03.12», «Договор — готов». Кнопки — под строкой документа и не уходят,
                  пока счёт не оплачен целиком (владелец: «вдруг он часть оплатил, а потом доприложил ещё»): приложил — «Приложить ещё». --}}
             @php
-                $carPay = $ours && $sale && $mine && $sale->state === InvoiceState::Issued && $sale->remaining() > 0;
-                $saleWord = $ours && ($sale || $cb) ? \App\Billing\DocWord::manager($sale, $cbReady) : null;
+                $carPay = ! $checking && $ours && $sale && $mine && $sale->state === InvoiceState::Issued && $sale->remaining() > 0;
+                $saleWord = $ours && ($sale || $cb) ? ($checking && $sale ? ['проверяем оплату', 'muted'] : \App\Billing\DocWord::manager($sale, $cbReady)) : null;
                 // «Ещё» — когда документ уже есть: заявка без документа (или документ убрали в CRM, 05.12.2026) — «Приложить документ».
                 $slipMore = $sale && $salePayments->contains(fn ($p) => $p->state !== \App\Billing\PaymentState::Claimed || $p->slip() !== null);
                 $saleNo = $sale ? (str_starts_with($sale->label(), '№') ? $sale->label() : '№ '.$sale->label()) : null;
@@ -128,10 +131,16 @@
                             @foreach ($salePayments as $p)
                                 <x-money.payment :payment="$p" :slip="'/account/money/invoices/'.$sale->id.'/payments/'.$p->id.'/slip'"/>
                             @endforeach
+                            @if ($checking && $cityHere)
+                                <x-deal.signing-city :deal="$deal" :action="'/deals/'.$deal->id.'/signing-city'" :search="'/deals/'.$deal->id.'/signing-city/places'"/>
+                            @endif
                             @if ($carPay && $cityHere)
                                 <div class="send-under">
                                     <x-deal.signing-city :deal="$deal" step="1" :action="'/deals/'.$deal->id.'/signing-city'" :search="'/deals/'.$deal->id.'/signing-city/places'"/>
-                                    <p @class(['signing-city-q mt-4', 'is-off' => $cityGap])><span @class(['signing-city-num', 'is-wait' => $cityGap])>2</span><span>Документ об оплате</span></p>
+                                    {{-- Город выбран — он строкой (`x-deal.signing-city`), «1 / 2» не нужны. --}}
+                                    @if ($cityGap)
+                                        <p class="signing-city-q mt-4 is-off"><span class="signing-city-num is-wait">2</span><span>Документ об оплате</span></p>
+                                    @endif
                                 </div>
                             @endif
                             @if ($carPay && $cityGap)

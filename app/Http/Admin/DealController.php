@@ -44,6 +44,7 @@ use App\Support\Table\ColRole;
 use App\Support\Table\Column;
 use App\Support\Table\Table;
 use App\Users\User;
+use App\Workflow\Actions\RejectManagerFile;
 use App\Workflow\Actions\TakeExit;
 use App\Workflow\Actor;
 use App\Workflow\Asks;
@@ -459,11 +460,9 @@ class DealController
             $commission = $deal->commission;
         }
         // Тумблер «в сумме» (04.12.2026, владелец по 235: «815 это ТС + подбор, 85 это вознаграждение»): сверху — вознаграждение к
-        // сумме сделки, пустое — 0 («не указано», наш счёт от него не зависит); нет тумблера в форме — прежний (`Deal::rewardOnTop`).
+        // сумме сделки; нет тумблера в форме — прежний (`Deal::rewardOnTop`). Пустое — не назначено и «сверху» (07.12.2026, владелец по
+        // 819056: молчаливый 0 «не указано» пропускал счёт без решения о вознаграждении); 0 — только вписанный.
         $onTop = $request->has('reward_in_sum') ? ! $request->boolean('reward_in_sum') : null;
-        if ($onTop && $request->has('commission') && $commission === null) {
-            $commission = 0;
-        }
         // Гараж с нашим счётом: сумму сделки вписывают (вариант Г, «указывают 400 — это за подбор и за ТС»); счёт и договор — она
         // минус вознаграждение в сумме и наличные, не ниже закупочной.
         if ($request->has('sum') && $deal->namesBuyer() && $deal->schemeOf()->paysCar() && ! $deal->forGarageBuyer()) {
@@ -700,7 +699,7 @@ class DealController
     }
 
     /** «Не тот файл…» (01.12.2026): файл менеджера удалить, сделку вернуть ждать его, менеджеру в чат причину. */
-    public function rejectFile(Request $request, Deal $deal, Media $media, \App\Workflow\Actions\RejectManagerFile $reject)
+    public function rejectFile(Request $request, Deal $deal, Media $media, RejectManagerFile $reject)
     {
         abort_unless($request->user()->canEditDeals(), 403);
         $reason = trim((string) $request->validate(['reason' => ['required', 'string', 'max:300']], ['reason.required' => 'Что не так с файлом'])['reason']);

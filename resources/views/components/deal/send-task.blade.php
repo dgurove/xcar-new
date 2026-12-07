@@ -1,7 +1,8 @@
 {{-- Счёт или договор сделки в шаге оплаты хода сделки (16.11.2026, владелец: «в ходе сделки тоже кнопки „Отправить договор“ и
      „Отправить счёт“, но только в этапе оплаты — а то сотрудники могут не заметить, что они не отправлены, и удивляться, почему
      не платят»). Не отправлен — рыжая строка дела «Менеджер не видит …», нажатие — шторка: документ (проверить PDF) и «Отправить
-     менеджеру» (`x-deal.send-row`, тот же маршрут, что в «Продаже»). Отправлен — строкой файла, кто видит и с какого времени.
+     менеджеру» (`x-deal.send-row`, тот же маршрут, что в «Продаже»). С 07.12.2026 — кнопкой «Отправить счёт 650 000 ₽» / «Отправить
+     договор», а не строкой «Менеджер не видит …» (владелец по 819056). Отправлен — строкой файла, кто видит и с какого времени.
      `invoice` — счёт сделки; без него — договор. Счёт со ссылкой — «Ссылка на оплату подбора N ₽»; счёта за подбор нет (18.11.2026,
      владелец: «только либо по ссылке либо наличкой») — в шторке «К оплате» и сумма; запрошенный счёт — строкой-документом. --}}
 @props(['deal', 'invoice' => null, 'label' => null])
@@ -11,12 +12,6 @@
         $at = $invoice->shown_at ?? $invoice->paid_at;
         $linked = \App\Billing\PayOffer::linked($invoice);
         $name = mb_lcfirst(\App\Billing\PayOffer::name($invoice));
-        // За что счёт — уже в заголовке секции (`PayOffer::heading`), строка его не повторяет (04.12.2026).
-        $missing = match (true) {
-            $linked => 'Менеджер не получил ссылку на оплату',
-            ! $invoice->isDocument() => 'Не выставлена менеджеру',
-            default => 'Менеджер не видит счёт',
-        };
         $media = $invoice->hasPdf();
         $href = $media ? '/work/money/invoices/'.$invoice->id.'/pdf'.$invoice->pdfStamp() : \App\Http\Admin\MoneyController::url($invoice);
         $action = '/work/deals/'.$deal->id.'/invoices/'.$invoice->id.'/show';
@@ -83,17 +78,14 @@
 @elseif (! $invoice)
     {{-- Договор (19.11.2026): все его действия — у строки договора в «Продаже» (`x-deal.contract-doc`: скачать Word или PDF,
          «Отправить как есть», «Исправить…»); строка дела ведёт к ней, второй шторки с тем же договором нет. --}}
-    <x-route.task-row icon="file" urgent :href="'#dkp-row-'.$deal->id">Менеджер не видит {{ $name }}</x-route.task-row>
+    {{-- Действием, а не «Менеджер не видит договор» (07.12.2026, владелец по 819056: «вместо отправки — устаревшие строки»). --}}
+    <div class="claim-acts"><a href="#dkp-row-{{ $deal->id }}" class="btn btn-s btn-quiet w-full">Отправить договор</a></div>
 @else
     <div class="contents" data-controller="sheet">
         {{-- `label` — за что счёт (пункт шага без подписи над строкой, 05.12.2026, вид В3): им строка, «не видит» — второй строкой. --}}
-        <x-route.task-row icon="file" urgent :aria-controls="$sheet">
-            {{ $label ?? $missing ?? 'Менеджер не видит '.$name }}
-            @php $taskSub = $label ? trim(mb_lcfirst($missing ?? 'менеджер не видит '.$name).($sub ? ', '.$sub : '')) : $sub; @endphp
-            @if ($taskSub)
-                <x-slot:sub>{{ $taskSub }}</x-slot:sub>
-            @endif
-        </x-route.task-row>
+        {{-- Кнопкой действия с суммой, а не рыжей строкой «Менеджер не видит счёт» (07.12.2026, владелец по 819056); за что счёт — заголовок
+             пункта (`label`). Нажатие — та же шторка: PDF и «Отправить менеджеру». --}}
+        <div class="claim-acts"><button type="button" class="btn btn-s btn-accent w-full" data-action="sheet#open" aria-controls="{{ $sheet }}">{{ \App\Billing\PayOffer::sendLabel($invoice) }}{{ $sub ? ' '.$sub : '' }}</button></div>
         <x-ui.sheet :id="$sheet" :title="$invoice ? \App\Billing\PayOffer::name($invoice) : 'Договор'">
             <div class="list">
                 @if ($invoice && $linked)

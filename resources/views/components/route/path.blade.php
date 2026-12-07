@@ -123,6 +123,12 @@
     if ($deal && $stage->paysOut()) {
         $moves = collect();
     }
+    // Менеджер сообщил об оплате, проверяем мы (07.12.2026, `Offers\PaymentCheck`, владелец выбрал вариант Б): шаг — «Проверить оплату»
+    // с заявкой, документом и «Поступила / Не поступила» (`x-route.payment-check`); исходов шага, счетов и города чипами тогда нет.
+    $checking = $deal && $position->track === \App\Workflow\Track::Sale && auth()->user()?->canEditDeals() ? \App\Offers\PaymentCheck::of($deal) : null;
+    if ($checking) {
+        $moves = collect();
+    }
     // «Назначить вознаграждение» — делом в ходе сделки (03.12.2026, владелец: «в ходе сделки у админа должно быть „Назначить
     // вознаграждение“, а не оплата поставщику»): сделка во вкладке вознаграждения (`DealTabs::rewardIds`: цена есть или деньги
     // пришли), правит деньги — кнопка шторки «Цена и вознаграждение» на любом шаге. Шаг оплаты без счёта и так ведёт туда же
@@ -387,12 +393,13 @@
                         // Оплату с документом проходят только с платёжкой (16.11.2026, владелец: «без этого следующий шаг не продвинется»):
                         // «Приложить документ за менеджера» и есть этот ход, голого «За менеджера: Оплатил, документ приложен» нет.
                         $forKeys = $proofFor || $feeOnly ? $forKeys->reject(fn ($x) => in_array($x->label, \App\Offers\Documents\PaymentProofPdf::EXITS, true)) : $forKeys;
+                        $forKeys = $checking ? collect() : $forKeys;
                     @endphp
                     {{-- Всё, что за менеджера, — под строкой «Менеджер» (16.11.2026, владелец: «„Беру в работу за менеджера“ должно быть под
                          „Менеджер“, а так они разорваны»): что он уже приложил, данные покупателя, документ об оплате, его ответы. --}}
                     {{-- Город подписания (25.11.2026, `x-deal.signing-city`): на оплате, когда впереди запись (Альфа), — всегда (без него
                          документ об оплате не пройдёт и за менеджера); на шагах подписания до записи — пока не указан. --}}
-                    @if ($deal && $position->track === \App\Workflow\Track::Sale && auth()->user()?->canEditDeals() && ! $deal->contractSigned()
+                    @if ($deal && ! $checking && $position->track === \App\Workflow\Track::Sale && auth()->user()?->canEditDeals() && ! $deal->contractSigned()
                         && (($stage->isPayStep() && \App\Offers\Signing::routeBooks($stage)) || $deal->needsSigningCity($stage)))
                         <x-deal.signing-city :deal="$deal" :action="'/work/deals/'.$deal->id.'/signing-city'" search="/reference/settlements" class="signing-city--step mt-3"/>
                     @endif
@@ -421,13 +428,15 @@
                     @endphp
                     <x-route.who :position="$position" :offer="$offer" :deal="$deal" :named="! $compact"
                         :merged="$deal?->isActive() && $deal->buyer_id && $position->track === \App\Workflow\Track::Sale && auth()->user()?->canEditDeals()"
-                        :head="$approvalOpen ? 'Ждём согласования' : ($signedTurn ? ($signedCame ? 'Проверить подписанный договор' : 'Ждём подписанный договор') : null)"
-                        :mark="$approvalOpen ? 'wait' : ($signedCame ? 'check' : null)" :bare="$approvalOpen || $signedCame" :calm="(bool) $approvalOpen"
-                        :state="$approvalOpen ? new \Illuminate\Support\HtmlString('<span class=\'nums\' data-controller=\'timer\' data-timer-since-value=\''.$approvalOpen->created_at->toIso8601String().'\' data-timer-coarse-value=\'true\'></span>')
+                        :head="$approvalOpen ? 'Ждём согласования' : ($checking ? 'Проверить оплату' : ($signedTurn ? ($signedCame ? 'Проверить подписанный договор' : 'Ждём подписанный договор') : null))"
+                        :mark="$approvalOpen ? 'wait' : ($checking || $signedCame ? 'check' : null)" :bare="$approvalOpen || $checking || $signedCame" :calm="$approvalOpen || $checking"
+                        :state="($headSince = $approvalOpen?->created_at ?? $checking?->created_at) ? new \Illuminate\Support\HtmlString('<span class=\'nums\' data-controller=\'timer\' data-timer-since-value=\''.$headSince->toIso8601String().'\' data-timer-coarse-value=\'true\'></span>')
                             : ($signedCame ? \App\Support\Ago::html(\App\Offers\Documents\SignedContractPdf::at($deal), true, words: false) : null)">
                         {{-- Ждём согласования «Беру в работу» за менеджера (07.12.2026, `Offers\TakeApprovals`) — главной строкой шага. --}}
                         @if ($approvalOpen)
                             <x-slot:rows><x-route.take-approval-row :approval="$approvalOpen" :offer="$offer"/></x-slot:rows>
+                        @elseif ($checking)
+                            <x-slot:rows><x-route.payment-check :payment="$checking" :deal="$deal" :position="$position"/></x-slot:rows>
                         @elseif ($signedTurn)
                             <x-slot:rows>
                                 @foreach ($signedFiles as $f)<x-route.manager-file :media="$f" :deal="$deal"/>@endforeach
@@ -556,8 +565,11 @@
                         $billShownAt = $billShown ? (($at = $billShown->getCustomProperty('shown_at')) ? \Illuminate\Support\Carbon::parse($at) : (\App\Offers\Disclosures::shown($deal)->first()?->created_at ?? $billShown->updated_at)) : null;
                         $billNeeded = $billOn && ! $billShown;
                         $ourDocs = $deal && $stage->isPayStep() && $deal->buyer_id && $canDeals;
-                        $ourBills = $ourDocs ? $invoices->filter(fn ($i) => $i->direction === 'issued')->values() : collect();
-                        $ourContract = $ourDocs && $deal->hasContract() && \App\Offers\DealContract::for($deal)->sendable() ? \App\Offers\DealContract::for($deal) : null;
+                        // Вознаграждение не назначено — неотправленных счёта и договора в шаге нет: главная кнопка — «Назначить вознаграждение»
+                        // (`Deal::invoiceGap` `commission`, 07.12.2026, владелец по 819056: «сначала вознаграждение, потом отправлять счёт»).
+                        $rewardFirst = $ourDocs && $deal->rewardBlocks();
+                        $ourBills = $ourDocs ? $invoices->filter(fn ($i) => $i->direction === 'issued' && ! ($rewardFirst && ! $i->isShownToManager()))->values() : collect();
+                        $ourContract = $ourDocs && $deal->hasContract() && \App\Offers\DealContract::for($deal)->sendable() && ! ($rewardFirst && ! \App\Offers\DealContract::for($deal)->shownToManager()) ? \App\Offers\DealContract::for($deal) : null;
                         $proofFiles = $deal && $canDeals ? \App\Offers\Documents\PaymentProofPdf::files($deal) : collect();
                         $proofHere = $deal && ! $stage->isSupplierDocs() && ($stage->isPayStep() || ($stage->waits_for === WaitsFor::Supplier && $stage->template_id && $position->letterStatus() !== 'sent'));
                         // Наш счёт документом: пункт по заявке переводом (последней), нет её — счёт, по которому её можно завести
@@ -575,7 +587,7 @@
                     @elseif ($viewLive)
                         <x-deal.reply-review :deal="$deal" sheet/>
                     @endif
-                    @if ($billOn || $ourBills->isNotEmpty() || $ourContract || $proofItem || $slipBill)
+                    @if (! $checking && ($billOn || $ourBills->isNotEmpty() || $ourContract || $proofItem || $slipBill))
                         <div class="step-checks">
                             @if ($billShown)
                                 <x-route.step-check mark="ok" label="Счёт поставщика" :state="\App\Support\Ago::day($billShownAt)">

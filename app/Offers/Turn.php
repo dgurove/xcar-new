@@ -2,8 +2,12 @@
 
 namespace App\Offers;
 
+use App\Garage\Car;
+use App\Garage\CarState;
 use App\Support\ShowMemo;
+use App\Users\User;
 use App\Users\Wording;
+use App\Workflow\Block;
 use App\Workflow\Path;
 use App\Workflow\Position;
 use App\Workflow\Stage;
@@ -25,6 +29,9 @@ final class Turn
 
     public const WORKING = 'В обработке';
 
+    /** Менеджер сообщил об оплате, проверяем мы (`PaymentCheck`). */
+    public const CHECKING = 'Проверяем оплату';
+
     private function __construct(
         public readonly bool $mine,
         public readonly string $title,
@@ -44,6 +51,10 @@ final class Turn
         $position ??= $deal->offer?->position(Track::Sale);
         if (! $position) {
             return null;
+        }
+        // Сообщил об оплате, проверяем мы (07.12.2026, владелец: «там должно быть чётко — проверяем оплату»; `PaymentCheck`).
+        if ($position->stage?->isPayStep() && ($at = PaymentCheck::waiting()->get($deal->offer_id))) {
+            return new self(false, self::CHECKING, null, $at);
         }
         $task = $task === false ? $deal->managerTask() : $task;
         if ($task ??= $list ? null : self::garageTask($deal, $position)) {
@@ -70,7 +81,7 @@ final class Turn
      *
      * @param  array<string, mixed>  $view
      */
-    public static function ofGarage(\App\Garage\Car $car, \App\Users\User $viewer, array $view): ?self
+    public static function ofGarage(Car $car, User $viewer, array $view): ?self
     {
         if ($view['staff'] || $car->dealOpen()) {
             return null;
@@ -82,16 +93,16 @@ final class Turn
         return match (true) {
             $car->isWaiting() => PickupState::of($car->offer, $viewer)[1] === 'urgent' ? new self(true, 'Забрать ТС', null, null) : null,
             // Покупатель с гаражом продаёт после закрытой сделки — его ход тот же, что при открытой (`garageTask`, 26.11.2026).
-            $car->forBuyer() && in_array($car->state, [\App\Garage\CarState::Selling, \App\Garage\CarState::Sold], true)
+            $car->forBuyer() && in_array($car->state, [CarState::Selling, CarState::Sold], true)
                 && in_array($gap = $car->deal?->invoiceGap(), ['price', 'buyer', 'passport'], true) => new self(true, match ($gap) {
                     'price' => 'Указать цену продажи', 'buyer' => 'Указать покупателя', default => 'Приложить паспорт покупателя',
                 }, null, null),
-            $car->state === \App\Garage\CarState::Sold && $car->settledByDeal() => match ($car->deal?->invoiceGap()) {
+            $car->state === CarState::Sold && $car->settledByDeal() => match ($car->deal?->invoiceGap()) {
                 'buyer' => new self(true, 'Указать покупателя', null, null),
                 'passport' => new self(true, 'Приложить паспорт покупателя', null, null),
                 default => null,
             },
-            $car->state === \App\Garage\CarState::Sold && $view['unpaid'] && $car->invoice_to !== 'buyer' => new self(true, 'Оплатить счёт', $view['current']?->due_at, null),
+            $car->state === CarState::Sold && $view['unpaid'] && $car->invoice_to !== 'buyer' => new self(true, 'Оплатить счёт', $view['current']?->due_at, null),
             default => null,
         };
     }
@@ -103,7 +114,7 @@ final class Turn
      * серым только его шаги по главной дороге маршрута (`Path::ladder … guess`) и конец («Сделка закрыта»). Подпунктов нет.
      *
      * @param  Collection<int, array{at: Carbon, block: string, stage_id: ?int}>  $journal  `Path::journal` с начала сделки
-     * @param  Collection<int, \App\Workflow\Block>  $blocks  `Path::ladder` с этапами
+     * @param  Collection<int, Block>  $blocks  `Path::ladder` с этапами
      * @return list<array{title: string, state: string, mine: bool, at: ?Carbon, took: ?int, turn: ?self}>
      */
     public static function path(Deal $deal, ?Position $position, Collection $journal, Collection $blocks): array
@@ -211,7 +222,7 @@ final class Turn
     {
         // Покупатель с гаражом (26.11.2026): его ход — цена продажи и клиент, как только машина в продаже, на каком бы шаге со
         // страховой ни стояла сделка (она ждёт нашей оплаты поставщику, и шага оплаты он не видит никогда).
-        $holder = $deal->forGarageBuyer() && in_array($deal->garageCar?->state, [\App\Garage\CarState::Selling, \App\Garage\CarState::Sold], true);
+        $holder = $deal->forGarageBuyer() && in_array($deal->garageCar?->state, [CarState::Selling, CarState::Sold], true);
         if (! $deal->isGarage() || ! ($holder || $position->stage?->isPayStep()) || ! $deal->hasContract()) {
             return null;
         }

@@ -19,6 +19,7 @@ use App\Offers\ExtraAsk;
 use App\Offers\ExtraWant;
 use App\Offers\Offer;
 use App\Offers\OfferEventType;
+use App\Offers\PaymentCheck;
 use App\Offers\ReplyKind;
 use App\Offers\ReplyReview;
 use App\Offers\Reprice;
@@ -181,12 +182,22 @@ class Position extends Model
         if ($ask = $this->extraAsk()) {
             return in_array($ask->phase(), [ExtraAsk::SHOW, ExtraAsk::WANTED], true) || $this->repricePending() || $this->priceAskLate() !== null || $this->priceOffered() !== null
                 || $this->replyPending() !== null || $this->repriceUnanswered() !== null || $this->moneyArrived() !== null || $this->pickupLetter() !== null
-                || $this->contactDue() !== null;
+                || $this->contactDue() !== null || $this->paymentClaimed() !== null;
         }
 
         return ($this->waitsFor() === WaitsFor::Us && ! $this->carried()) || in_array($this->letterStatus(), ['unsent', 'failed', 'bounced', 'replied'], true)
             || $this->consentLate() || $this->repricePending() || $this->priceAskLate() !== null || $this->priceOffered() !== null || $this->replyPending() !== null
-            || $this->repriceUnanswered() !== null || $this->moneyArrived() !== null || $this->pickupLetter() !== null || $this->contactDue() !== null;
+            || $this->repriceUnanswered() !== null || $this->moneyArrived() !== null || $this->pickupLetter() !== null || $this->contactDue() !== null
+            || $this->paymentClaimed() !== null;
+    }
+
+    /**
+     * Менеджер сообщил об оплате счёта за ТС, проверяем мы (07.12.2026, `Offers\PaymentCheck`: Р.О.С. с документом, наличные): ход
+     * наш — «Проверить оплату». Когда сообщил; одним запросом на все сделки списка.
+     */
+    public function paymentClaimed(): ?Carbon
+    {
+        return $this->track === Track::Sale ? PaymentCheck::waiting()->get($this->offer_id) : null;
     }
 
     /**
@@ -451,6 +462,12 @@ class Position extends Model
 
         if ($at = $this->replyPending()) {
             return $this->replyTodo($todo, $at);
+        }
+
+        // Менеджер сообщил об оплате, проверяем мы (07.12.2026, `PaymentCheck`): «Проверить оплату» — вкладка «Проверить оплату»
+        // (`DealTabs::of` по ключу этапа проверки), кнопки «Поступила / Не поступила» — в шаге окна.
+        if (! $ask && ($at = $this->paymentClaimed())) {
+            return $todo('stage:Проверка оплаты', 'Проверить оплату', 1, $at, ['label' => 'Проверить', 'href' => '/offers/'.$offer->number]);
         }
 
         // Менеджер забирает сам, а контакта не видел — показать (25.11.2026, `ContactDue`): без него он не знает, кому звонить.
@@ -766,6 +783,7 @@ class Position extends Model
         or (offer_positions.track = 'sale' and exists (select 1 from deals d where d.offer_id = offer_positions.offer_id and ".Deal::ACTIVE_D.')
             and '.PickupLetters::DUE_SQL.")
         or (offer_positions.track = 'sale' and ".ContactDue::DUE_SQL.")
+        or (offer_positions.track = 'sale' and ".PaymentCheck::DUE_SQL.")
         or (offer_positions.track = 'sale' and exists (select 1 from reprice_asks a join deals d on d.id = a.deal_id
             where a.offer_id = offer_positions.offer_id and a.state in ('pending', 'countered') and a.due_at < now() and ".Deal::ACTIVE_D."))
         or (offer_positions.track = 'sale' and exists (select 1 from reprice_asks a join deals d on d.id = a.deal_id

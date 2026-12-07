@@ -407,7 +407,8 @@ class Deal extends Model implements HasMedia
         }
         $req = $this->openRequirement;
         if ($req) {
-            if ($position?->stage->isPayStep() && $this->payStepPaid()) {
+            // Оплатил и сообщил, проверяем мы (07.12.2026, `PaymentCheck`): его дела нет — «Проверяем оплату» (`Turn::of`).
+            if ($position?->stage->isPayStep() && ($this->payStepPaid() || PaymentCheck::waiting()->has($this->offer_id))) {
                 return null;
             }
             // Просит подписанный договор, а договора ещё нет — не выбран покупатель или нет его данных (11.11.2026, владелец по
@@ -444,7 +445,8 @@ class Deal extends Model implements HasMedia
         if ($this->isGarage()) {
             return null;
         }
-        if (! $position || $position->waitsFor() !== WaitsFor::Manager || $position->awaitsInvoice()) {
+        if (! $position || $position->waitsFor() !== WaitsFor::Manager || $position->awaitsInvoice()
+            || ($position->stage->isPayStep() && PaymentCheck::waiting()->has($this->offer_id))) {
             return null;
         }
         $gap = $position->stage->isPayStep() && $this->hasContract() ? $this->invoiceGap() : null;
@@ -1356,9 +1358,10 @@ class Deal extends Model implements HasMedia
         if ($this->hasManagerInvoice()) {
             return null;
         }
-        // Счёт сформирован, но менеджеру ещё не отправлен — проверить и отправить (16.11.2026).
+        // Счёт сформирован, но менеджеру ещё не отправлен — проверить и отправить (16.11.2026). Вознаграждение не назначено — сначала
+        // оно (07.12.2026, владелец по 819056: «Алина отправила счёт, не подумав, включено ли вознаграждение в сумму»; `ShowToManager`).
         if ($this->hasManagerInvoice(sent: false)) {
-            return 'send';
+            return $this->rewardBlocks() ? 'commission' : 'send';
         }
 
         return match (true) {
@@ -2053,6 +2056,16 @@ class Deal extends Model implements HasMedia
     public function rewardPending(): bool
     {
         return $this->commission === null && ! $this->isAuction() && ! $this->isDirect() && (! $this->isGarage() || $this->namesBuyer());
+    }
+
+    /**
+     * Вознаграждение не назначено, а счёт и договор от него зависят — менеджеру их не отправить (07.12.2026, владелец по 819056:
+     * «сначала „Назначить вознаграждение“ — сколько и в сумме или сверху, потом отправлять счёт»; `ShowToManager`, `invoiceGap`).
+     * Сделка через поставщика — без вознаграждения вовсе.
+     */
+    public function rewardBlocks(): bool
+    {
+        return $this->rewardPending() && ! $this->viaSupplier();
     }
 
     public function ours(): ?int
