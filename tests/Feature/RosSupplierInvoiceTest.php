@@ -79,5 +79,10 @@ class RosSupplierInvoiceTest extends TestCase
         $this->assertSame($pdf->id, SupplierInvoice::current($offer->fresh())->first()?->id);
         $this->assertSame('Оплата счёта', $offer->fresh()->unsetRelation('positions')->position(Track::Sale)->stage->name);
         $this->assertFalse(ReplyReview::pending()->where('deal_id', $deal->id)->exists());
+        // Платят нам на Р.О.С. — «Поставщик подтвердил оплату» в шаге нет (07.12.2026, тот же 7806/046/03674/26).
+        $pay = $stage('Оплата счёта');
+        $this->assertFalse($pay->exitsFor(\App\Workflow\Actor::Staff, $deal->fresh())->contains('label', \App\Workflow\Presets\Route::SUPPLIER_PAID));
+        $deal->forceFill(['scheme' => DealScheme::Insurer])->save();
+        $this->assertTrue($pay->fresh()->exitsFor(\App\Workflow\Actor::Staff, $deal->fresh())->contains('label', \App\Workflow\Presets\Route::SUPPLIER_PAID));
     }
 }

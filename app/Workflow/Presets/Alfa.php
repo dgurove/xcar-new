@@ -35,7 +35,8 @@ final class Alfa extends Route
         $payment['invoice']['exits'] = [
             ['Оплатил, документ приложен', 'manager', 'ros_transfer', 'ros'],
             ['Оплатил, документ приложен', 'manager', 'payment_check', 'not_ros'],
-            [self::SUPPLIER_PAID, 'staff', 'contract'],
+            // Альфа подтвердила оплату — только когда покупатель платил ей; при Р.О.С. и ПРАЙМ проверяем мы (07.12.2026, 7806/046/03674/26).
+            [self::SUPPLIER_PAID, 'staff', 'contract', 'not_ros'],
         ];
         // Перевод с Р.О.С. — между оплатой и проверкой Альфой: порядок в блоке — порядок пути.
         $payment = ['invoice' => $payment['invoice'], 'ros_transfer' => null, 'payment_check' => $payment['payment_check']];
