@@ -249,6 +249,8 @@ final class CarView
             'handGarage' => $handGarage,
             // «Отказ от сделки…» (03.12.2026): идущая сделка менеджера, админ CRM (`RefuseDeal::allows`).
             'refuse' => $dealing && ! $garageCar && RefuseDeal::allows($o, $this->user),
+            // «Отменить аукцион…» (07.12.2026, `UndoAuctionTransfer`): идущая сделка аукциона, админ CRM.
+            'undoAuction' => $dealing && ! $garageCar && \App\Offers\Actions\UndoAuctionTransfer::allows($o, $this->user),
             'resale' => $resale,
             'dealing' => $dealing,
             // Отказ поставщика — «Восстановить» вместо «Удалить навсегда» (30.11.2026, владелец: «удаление только после архива,
@@ -664,6 +666,9 @@ final class CarView
         $deal = $state === OfferState::Sold && ! $this->garageCar;
         // Сделка менеджера (03.12.2026, `RefuseDeal`): «Отказ от сделки…» — одна шторка с причиной и тем, что с машиной (отдать
         // другому, в продажу, решу позже, письмо отказа поставщику), на любом шаге, только админу (владелец: «только админы»).
+        if ($dealing && $this->vars['undoAuction']) {
+            $red[] = $emit('undo-auction-'.$o->number, 'Отменить аукцион…', 'undo', true);
+        }
         if ($dealing && $this->vars['refuse']) {
             $red[] = $emit('refuse-'.$o->number, 'Отказ от сделки…', 'x', true);
         } elseif ($dealing && ! ($step->withdraws && $deal) && ! ($deal && $o->deal?->buyer_id && ! $o->deal->viaSupplier() && ! $o->deal->isAuction())) {

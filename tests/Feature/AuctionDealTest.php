@@ -128,4 +128,77 @@ class AuctionDealTest extends TestCase
         $party->update(['name' => 'Петров Иван Сергеевич ']);
         $this->assertCount(1, Notification::sent($lisa, \App\Notifications\StaffNotice::class));
     }
+
+    /**
+     * «Отменить аукцион…» (07.12.2026, владелец по ТОНАРу 736723/2026: передали по ошибке, а это сделка Романа на 1 000 000; пришло 950 000 —
+     * вознаграждение 50 000 наличными). Без покупателя и денег — снова к подтверждениям; с деньгами — та же сделка становится сделкой менеджера.
+     */
+    public function test_undo_auction_before_buyer_returns_to_bids(): void
+    {
+        [$admin, $offer, $bid, , $before] = $this->auctionWithBid();
+        $this->assertTrue(\App\Offers\Actions\UndoAuctionTransfer::allows($offer->fresh(), $admin));
+
+        $this->actingAs($admin)->post('http://crm.xcar.localhost/offers/'.$offer->number.'/auction/undo')
+            ->assertSessionHasNoErrors()->assertSessionHas('toast', 'Аукцион отменён: снова к подтверждениям');
+
+        $offer = $offer->fresh();
+        $this->assertSame(OfferState::Draft, $offer->state);
+        $this->assertNull($offer->auction_at);
+        $this->assertNull($offer->deal()->first());
+        $this->assertSame(\App\Offers\BidState::Active, $bid->fresh()->state);
+        // Шаг — тот, с которого передали на аукцион.
+        $this->assertSame($before, $offer->position(Track::Sale)->stage_id);
+    }
+
+    public function test_undo_auction_after_money_makes_it_the_managers_deal(): void
+    {
+        [$admin, $offer, $bid, $roman] = $this->auctionWithBid();
+        $deal = Deal::where('offer_id', $offer->id)->firstOrFail();
+        $this->actingAs($admin)->post('http://crm.xcar.localhost/work/deals/'.$deal->id.'/buyer-new', ['kind' => 'person']);
+        $this->actingAs($admin)->put('http://crm.xcar.localhost/work/deals/'.$deal->id.'/contract', ['buyer_id' => 'draft', 'buyer' => [
+            'kind' => 'person', 'name' => 'Аллахяров Рустам Ильясович', 'birth_at' => '1997-01-01', 'passport' => '4519 391936',
+            'passport_issued' => 'ГУ МВД', 'passport_issued_at' => '2017-01-01', 'passport_code' => '770-001', 'reg_address' => 'г. Нальчик, ул. Ленина, 1',
+        ]])->assertSessionHasNoErrors();
+        // Покупатель заплатил ПРАЙМу 600 000 — зачётом в сделку.
+        $credit = app(\App\Billing\Actions\IssueServiceInvoice::class)(['name' => 'Аллахяров Рустам Ильясович'], $admin, 600000, \App\Billing\ServiceTitle::DEFAULT, $offer->fresh());
+        $this->assertSame($deal->id, $credit->credit_deal_id);
+        app(\App\Billing\Actions\RecordPayment::class)($credit->fresh(), $admin, 600000, now(), \App\Billing\PaymentSource::Bank);
+        $this->assertSame('manager', \App\Offers\Actions\UndoAuctionTransfer::mode($deal->fresh()));
+
+        // Вознаграждение не вписали — сумма сделки минус пришедшее.
+        $this->actingAs($admin)->post('http://crm.xcar.localhost/offers/'.$offer->number.'/auction/undo', ['bid' => (string) $bid->id])
+            ->assertSessionHasNoErrors()->assertSessionHas('toast', 'Аукцион отменён: сделка '.$roman->shortName());
+
+        $deal = $deal->fresh();
+        $this->assertNull($deal->via);
+        $this->assertSame($roman->id, $deal->buyer_id);
+        $this->assertSame(1000000, $deal->amount);
+        $this->assertSame(400000, $deal->commission);
+        $this->assertSame(\App\Offers\BidState::Accepted, $bid->fresh()->state);
+        $this->assertSame($roman->id, $deal->contract->buyer->manager_id);
+        $sale = $deal->issuedInvoices()->where('kind', \App\Billing\ChargeKind::Sale)->where('state', '!=', \App\Billing\InvoiceState::Void)->get();
+        $this->assertCount(1, $sale);
+        $this->assertEqualsWithDelta(600000, $sale->first()->total, 0.01);
+        $this->assertSame(\App\Billing\InvoiceState::Paid, $sale->first()->state);
+        $this->assertNotSame(\App\Workflow\WaitsFor::Supplier, Position::where('offer_id', $offer->id)->where('track', Track::Sale)->first()->waits_for);
+        $this->assertFalse(\App\Offers\Actions\UndoAuctionTransfer::allows($offer->fresh(), $admin));
+    }
+
+    /** @return array{0: User, 1: Offer, 2: \App\Offers\Bid, 3: User, 4: int} */
+    private function auctionWithBid(): array
+    {
+        Notification::fake();
+        config(['xcar.mercure.hub' => '']);
+        $admin = User::create(['name' => 'Андрей', 'phone' => '79000000001', 'roles' => [Role::Admin], 'approved_at' => now()]);
+        $roman = User::create(['first_name' => 'Роман', 'last_name' => 'Корабельников', 'phone' => '79000000017', 'roles' => [Role::Manager], 'approved_at' => now()]);
+        $vendor = Vendor::create(['name' => 'Совкомбанк тест', 'deal_format' => 'commission']);
+        app(ApplyPreset::class)($vendor->workflowOrNew(Track::Sale), Preset::Sovcombank);
+        $offer = app(StartRoute::class)(Offer::create(['vendor_id' => $vendor->id, 'floor_price' => 846560, 'asking_price' => 1110000])->fresh(), $admin, Track::Sale)->fresh();
+        $bid = \App\Offers\Actions\PlaceBid::record($offer, $roman, $admin, 1000000, null, \App\Offers\BidKind::Buyer);
+        $before = $offer->position(Track::Sale)->stage_id;
+        $this->actingAs($admin)->post('http://crm.xcar.localhost/offers/'.$offer->number.'/auction', ['mode' => 'now'])->assertSessionHasNoErrors();
+        $this->assertSame('auction', Deal::where('offer_id', $offer->id)->value('via'));
+
+        return [$admin, $offer->fresh(), $bid, $roman, $before];
+    }
 }

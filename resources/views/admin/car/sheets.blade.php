@@ -13,6 +13,7 @@
     <x-offer.refuse-sheet :offer="$offer"/>
     @unless ($giveMenu)<x-offer.give-sheet :offer="$offer"/>@endunless
 @endif
+@if ($undoAuction ?? false)<x-offer.undo-auction-sheet :offer="$offer"/>@endif
 @if ($handGarage ?? false)<x-garage.hand-over-sheet :offer="$offer" :car="$car->garageCar"/>@endif
 @if ($admin && \App\Offers\Actions\PublishDeal::allows($offer))<x-offer.deal-publish-sheet :offer="$offer"/>@endif
 @if ($publishButton)@include('admin.offers.publish-sheet-slot')@endif

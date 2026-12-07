@@ -22,6 +22,7 @@ use App\Offers\Actions\SellAtAuction;
 use App\Offers\Actions\SendToAuction;
 use App\Offers\Actions\ShowInGallery;
 use App\Offers\Actions\UndoAuctionSale;
+use App\Offers\Actions\UndoAuctionTransfer;
 use App\Offers\Actions\UnlistParkOffer;
 use App\Offers\Actions\UnscheduleOffer;
 use App\Offers\Actions\UpdateOffer;
@@ -1911,6 +1912,34 @@ class OfferController
         $was = $planned ? 'Отправка на аукцион отменена' : 'В черновиках: '.$offer->crmTab();
 
         return redirect("/offers/{$offer->number}")->with('toast', $was)->with(self::gone($request, $offer));
+    }
+
+    /**
+     * «Отменить аукцион…» (07.12.2026, `UndoAuctionTransfer`, шторка `x-offer.undo-auction-sheet`): без покупателя и денег — снова к
+     * подтверждениям; иначе — сделка менеджера по подтверждению (`bid`) или «Другому менеджеру» (`bid=other`, кто и за сколько).
+     */
+    public function auctionUndo(Request $request, Offer $offer, UndoAuctionTransfer $undo)
+    {
+        if (! UndoAuctionTransfer::allows($offer, $request->user())) {
+            abort(403);
+        }
+        $data = $request->validate(['bid' => ['nullable', 'string', 'max:20'], 'manager_id' => ['nullable', 'integer'],
+            'amount' => ['nullable', 'string', 'max:20'], 'commission' => ['nullable', 'string', 'max:20']]);
+        if (UndoAuctionTransfer::mode($offer->deal) === 'back') {
+            $offer = $undo->back($offer, $request->user());
+
+            return redirect("/offers/{$offer->number}")->with('toast', 'Аукцион отменён: снова к подтверждениям')->with(self::gone($request, $offer));
+        }
+        $other = ($data['bid'] ?? null) === 'other';
+        $bid = $other ? null : \App\Offers\Bid::where('offer_id', $offer->id)->find((int) ($data['bid'] ?? 0));
+        if (! $other && ! $bid) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['auction' => 'Чья это сделка']);
+        }
+        $commission = filled($data['commission'] ?? null) ? Money::rubles($data['commission']) : null;
+        $deal = $undo->toManager($offer, $request->user(), $bid, $other ? User::find($data['manager_id'] ?? 0) : null,
+            $other ? (Money::rubles($data['amount'] ?? '') ?: null) : null, $commission);
+
+        return redirect("/offers/{$offer->number}")->with('toast', 'Аукцион отменён: сделка '.$deal->buyer?->shortName());
     }
 
     /**
