@@ -151,11 +151,16 @@
                 </div>
                 {{-- За него — двумя кнопками в ряд, как «Согласен / Отказался» переоценки. --}}
                 <div class="step-who-acts">
-                    {{-- «Берёт» за него — только админ (07.12.2026, начальник; `User::takesForManager`). --}}
-                    @if (auth()->user()?->takesForManager())
-                        <form method="post" action="/offers/{{ $n }}/extra-asks/decide" data-turbo-confirm="За менеджера: «{{ $labels['take'] }}»?" data-turbo-confirm-label="Да">
+                    {{-- «Берёт» за него сразу — админ; модератор у менеджера с `staff_takes` (Сахиб) — с «Вы уверены?»; остальные модераторы —
+                         шторкой «Согласовать с Андреем» (07.12.2026, `Offers\TakeApprovals`). Ждём согласования — кнопки нет. --}}
+                    @php $approvalOpen = \App\Offers\TakeApprovals::open($deal); @endphp
+                    @if ($approvalOpen)
+                    @elseif (auth()->user()?->takesForManager($buyer))
+                        <form method="post" action="/offers/{{ $n }}/extra-asks/decide" @if (auth()->user()->takesForWarned($buyer)) {{ \App\Offers\Warnings::html(\App\Offers\Warnings::takeFor($buyer), 'Да, беру в работу') }} @else data-turbo-confirm="За менеджера: «{{ $labels['take'] }}»?" data-turbo-confirm-label="Да" @endif>
                             @csrf<input type="hidden" name="decision" value="take"><x-ui.button size="sm" variant="secondary">Берёт</x-ui.button>
                         </form>
+                    @elseif (auth()->user()?->canEditDeals())
+                        <button type="button" class="btn btn-s btn-quiet" data-controller="emit" data-action="emit#send" data-emit-event-param="take-approval-{{ $deal->id }}:open" data-emit-url-param="/offers/{{ $n }}/extra-asks/decide" data-emit-label-param="{{ $labels['take'] }}" data-emit-fields-param="decision=take">Берёт</button>
                     @endif
                     <form method="post" action="/offers/{{ $n }}/extra-asks/decide" data-turbo-confirm="За менеджера: «{{ $labels['drop'] }}»?" data-turbo-confirm-text="Сделка отменится, ТС вернётся в продажу" data-turbo-confirm-label="Отменить сделку">
                         @csrf<input type="hidden" name="decision" value="drop"><x-ui.button size="sm" variant="secondary" class="text-danger">Не берёт</x-ui.button>

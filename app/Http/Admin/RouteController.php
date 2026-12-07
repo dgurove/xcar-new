@@ -31,6 +31,8 @@ use App\Offers\Slots;
 use App\Offers\SupplierInvoice;
 use App\Offers\SupplierLetterWait;
 use App\Offers\SupplierPhones;
+use App\Offers\TakeApproval;
+use App\Offers\TakeApprovals;
 use App\Support\Ago;
 use App\Users\User;
 use App\Workflow\Actions\ExtendDeadline;
@@ -38,11 +40,11 @@ use App\Workflow\Actions\PlaceOnStage;
 use App\Workflow\Actions\SkipLetter;
 use App\Workflow\Actions\StepBack;
 use App\Workflow\Actions\TakeExit;
+use App\Workflow\Actions\TakeForManager;
 use App\Workflow\Actor;
 use App\Workflow\Asks;
 use App\Workflow\Outcome;
 use App\Workflow\Path;
-use App\Workflow\Requirement;
 use App\Workflow\Stage;
 use App\Workflow\Track;
 use Illuminate\Http\Request;
@@ -63,11 +65,11 @@ class RouteController
         // («Подтверждений нет» на выборе подтверждения) — тоже решение по продаже.
         abort_if(! $request->user()->canManageCrm() && ($exit->loadMissing('to.block')->publishes()
             || (! $offer->deal?->isActive() && $exit->to?->block?->isDeadEnd())), 403);
-        // «Беру в работу» за менеджера (и «Уже согласился») — только админ (07.12.2026, `User::takesForManager`): словами до любых
-        // перемен, а не 403 посреди транзакции (окно, открытое до выкладки, ещё шлёт «Уже согласился»).
-        if (! $request->user()->takesForManager() && (($request->input('for') === 'manager' && $exit->takes()) || $request->boolean('then_take'))) {
-            return back(fallback: "/offers/{$offer->number}")->with('toast-danger', '«Беру в работу» за менеджера может нажать только администратор');
-        }
+        // «Беру в работу» за менеджера (и «Уже согласился») сразу — админ (07.12.2026, `User::takesForManager`); модератор просит
+        // админа согласовать (`Offers\TakeApprovals`, шторка `x-route.take-approval-sheet` шлёт сюда же с комментарием) — ниже,
+        // когда поля шага собраны. Менеджер с `staff_takes` (Сахиб) — модератор жмёт сам, «Вы уверены?» спросил вид.
+        $taking = ($request->input('for') === 'manager' && $exit->takes()) || $request->boolean('then_take');
+        $approval = $taking && ! $request->user()->takesForManager($offer->deal?->isActive() ? $offer->deal->buyer : null);
         $when = Slots::when($request->input('when'), $request->input('day'), Slots::NOW);
         // Выход в продажу из черновика — с решением об эксклюзиве за оценку (`Exclusive::undecided`), и сейчас, и слотом; решение —
         // одной транзакцией с выходом: не вышло (нет фото) — и решения нет, шторка спросит снова.
@@ -142,12 +144,23 @@ class RouteController
         if (count($contacts ?? []) > 1) {
             $payload['contacts'] = $contacts;
         }
+        if ($approval) {
+            abort_unless($request->user()->canEditDeals(), 403);
+            $consent = $request->boolean('then_take') && $exit->to?->asksConsent();
+            $skipped = $consent && $request->boolean('skip_precheck') ? (bool) $offer->deal()->first()?->needsPrecheck() : false;
+            TakeApprovals::ask($offer, $consent ? TakeApproval::CONSENT : TakeApproval::EXIT, $exit, $request->user(),
+                $request->string('approval_note')->value(), $consent ? ['payload' => $payload, 'skipped' => $skipped] : []);
+
+            return back(fallback: "/offers/{$offer->number}")->with('toast', 'Попросили '.TakeApprovals::whom().' согласовать');
+        }
         $offer = DB::transaction(function () use ($request, $offer, $exit, $take, $payload, $contacts, $publishes) {
             if ($publishes) {
                 Exclusive::decideFrom($request, $offer);
             }
             if ($request->input('for') === 'manager') {
-                return $this->forManager($offer, $exit, $take, $request->user());
+                abort_unless($request->user()->canEditDeals(), 403);
+
+                return app(TakeForManager::class)->exit($offer, $exit, $request->user());
             }
             // Подтверждённые контакты — машине: их читают логистика и CRM (`OwnerContacts`). Очистили все — владельца нет.
             if ($contacts !== null) {
@@ -155,31 +168,20 @@ class RouteController
                 $offer->refresh();
             }
             $skipped = $request->boolean('skip_precheck') && $exit->to?->asksConsent() ? $offer->deal()->first()?->needsPrecheck() : false;
+            // «Уже согласился»: наш исход и сразу за менеджера «Беру в работу» (`TakeForManager::consent`).
+            if ($request->boolean('then_take') && $exit->to?->asksConsent()) {
+                return app(TakeForManager::class)->consent($offer, $exit, $request->user(), $payload, (bool) $skipped);
+            }
             $offer = $take($offer, $exit, Actor::Staff, $request->user(), $payload);
             // «Сразу спросить менеджера» без доп. запроса ПТС и осмотра, который он просит (`Deal::needsPrecheck`) — строкой «Истории».
             if ($skipped) {
                 $offer->log(OfferEventType::Note, $request->user(), ['text' => 'Сразу спросили менеджера, без доп. запроса ПТС и осмотра']);
             }
-            if ($request->boolean('then_take') && $exit->to?->asksConsent()) {
-                $deal = $offer->deal()->first();
-                $agree = $exit->to->exitsFor(Actor::Manager, $deal)->first(fn (Outcome $x) => $x->takes());
-                if (! $agree) {
-                    throw ValidationException::withMessages(['exit' => 'Не нашли «Беру в работу» у этой сделки']);
-                }
-                $offer = $this->forManager($offer, $agree, $take, $request->user());
-            }
 
             return $offer;
         });
         if ($request->input('for') === 'manager' || $request->boolean('then_take')) {
-            // «Беру в работу» за менеджера, и сделка встала на письмо поставщику (Т-Страхование: «готовность к покупке»
-            // после согласия) — тот же вопрос с черновиком, что после «Принять» (19.11.2026, Андрей по AUT-26-369145: «даже
-            // не предложило написать письмо»).
-            $fresh = $offer->fresh();
-            $now = $fresh->stage();
-            if ($now?->isLetterStep() && $fresh->position()?->letterStatus() === 'unsent' && ($url = $fresh->vendorLetterUrl($now))) {
-                LetterPrompt::ask($request->user(), $offer, $url.'&then=close');
-            }
+            TakeForManager::prompt($offer, $request->user());
 
             return back(fallback: "/offers/{$offer->number}")->with('toast', 'За менеджера: «'.($request->boolean('then_take') ? 'Беру в работу' : $exit->label).'»')
                 ->with('toast-undo', (bool) StepBack::undoable($offer, $exit->from->workflow->track));
@@ -208,25 +210,6 @@ class RouteController
         DB::transaction(fn () => $ask->nudge($deal, $request->user()));
 
         return back(fallback: "/offers/{$offer->number}")->with('toast', 'Запросили у менеджера');
-    }
-
-    /** Исход менеджера, нажатый сотрудником: его просьба закрыта этим ответом (кнопки Telegram скажут «Уже отвечено»). */
-    private function forManager(Offer $offer, Outcome $exit, TakeExit $take, User $by): Offer
-    {
-        abort_unless($by->canEditDeals(), 403);
-        abort_if($exit->takes() && ! $by->takesForManager(), 403, '«Беру в работу» за менеджера — только администратор');
-        $exit->loadMissing('from');
-        $deal = $offer->deal()->first();
-        if ($exit->actor !== Actor::Manager || ! $deal?->buyer_id) {
-            throw ValidationException::withMessages(['exit' => 'Это не ответ менеджера']);
-        }
-        // Данные покупателя для счёта (03.11.2026) — «за менеджера» без них письмо поставщику ушло бы пустым.
-        if ($exit->from?->asks === Asks::Buyer && ! $deal->contractSigned() && ! $deal->contract?->buyer?->party?->readyAsBuyer()) {
-            throw ValidationException::withMessages(['exit' => 'Сначала данные покупателя со сканом паспорта — «Покупатель для счёта»']);
-        }
-        Requirement::closeOpen($deal, $exit->stage_id, ['exit' => $exit->label, 'closed_by' => 'staff', 'by' => $by->id]);
-
-        return $take($offer, $exit, Actor::Manager, $by, ['for' => 'manager']);
     }
 
     /** «Вернуть на этот шаг» у пройденного блока пути: назад — только туда, где предложение уже было. */

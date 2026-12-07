@@ -43,8 +43,14 @@
     // «За менеджера» (28.10.2026, владелец: «он мне уже устно подтвердил»): его ответы шага — пунктами «···», нажимает
     // админ (`RouteController::forManager`, в «Истории» — «за менеджера»).
     $forManager = $deal?->buyer_id && auth()->user()?->canEditDeals() ? $stage->exitsFor(Actor::Manager, $deal) : collect();
-    // «Беру в работу» за менеджера — только админ (07.12.2026, начальник: у модераторов убрать; `User::takesForManager`).
-    $forManager = auth()->user()?->takesForManager() ? $forManager : $forManager->reject(fn ($x) => $x->takes());
+    // «Беру в работу» за менеджера (07.12.2026, `Offers\TakeApprovals`): админ — сразу (`direct`); модератор у менеджера с
+    // `staff_takes` (Сахиб) — сразу, но с «Вы уверены?» (`warn`, `Warnings::takeFor`); остальным модераторам — шторка «Согласовать
+    // с Андреем» (`ask`). Ждём согласования — кнопок «Беру в работу» за него нет, в шаге «Ждём согласования».
+    $approvalOpen = $deal ? \App\Offers\TakeApprovals::open($deal) : null;
+    $takeMode = $deal?->buyer_id && auth()->user()?->canEditDeals()
+        ? (auth()->user()->takesForManager($deal->buyer) ? (auth()->user()->takesForWarned($deal->buyer) ? 'warn' : 'direct') : 'ask') : null;
+    $takeEvent = $deal ? 'take-approval-'.$deal->id.':open' : null;
+    $forManager = $approvalOpen ? $forManager->reject(fn ($x) => $x->takes()) : $forManager;
     $takeFor = $stage->asksConsent() ? $forManager->first(fn ($x) => $x->takes()) : null;
     // Имена блоков как есть: кто вывозит, видно строкой над путём («Стоит у Сергей К.» имя не склоняет).
     $blockName = fn ($block) => $block->name;
@@ -305,9 +311,14 @@
                                     @if ($stepGroup)</div>@endif
                                     @if ($forManager->isNotEmpty())<div class="menu-group">@endif
                                     @foreach ($forManager as $exit)
-                                        {{-- Уход в продажу («Я передумал») отменяет сделку — переспрашиваем; остальное — сразу. --}}
+                                        {{-- Уход в продажу («Я передумал») отменяет сделку — переспрашиваем; остальное — сразу. «Беру в работу» модератора — шторкой
+                                             согласования или с «Вы уверены?» (`$takeMode`). --}}
                                         @php $retreat = $exit->isRetreat(); @endphp
-                                        <form method="post" action="/offers/{{ $n }}/exit/{{ $exit->id }}" class="contents" @if ($retreat) data-turbo-confirm="За менеджера: «{{ $exit->label }}»?" data-turbo-confirm-text="Сделка отменится, ТС вернётся в продажу" data-turbo-confirm-label="Отменить сделку" @endif>
+                                        @if ($exit->takes() && $takeMode === 'ask')
+                                            <button type="button" class="menu-item w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $takeEvent }}" data-emit-url-param="/offers/{{ $n }}/exit/{{ $exit->id }}" data-emit-label-param="{{ $exit->label }}" data-emit-fields-param="for=manager"><x-ui.icon name="user" class="size-4"/>За менеджера: «{{ $exit->label }}»</button>
+                                            @continue
+                                        @endif
+                                        <form method="post" action="/offers/{{ $n }}/exit/{{ $exit->id }}" class="contents" @if ($retreat) data-turbo-confirm="За менеджера: «{{ $exit->label }}»?" data-turbo-confirm-text="Сделка отменится, ТС вернётся в продажу" data-turbo-confirm-label="Отменить сделку" @elseif ($exit->takes() && $takeMode === 'warn') {{ \App\Offers\Warnings::html(\App\Offers\Warnings::takeFor($deal->buyer), 'Да, беру в работу') }} @endif>
                                             @csrf<input type="hidden" name="for" value="manager">
                                             <button class="menu-item w-full {{ $retreat ? 'text-danger' : '' }}" role="menuitem"><x-ui.icon name="user" class="size-4"/>За менеджера: «{{ $exit->label }}»</button>
                                         </form>
@@ -410,10 +421,14 @@
                     @endphp
                     <x-route.who :position="$position" :offer="$offer" :deal="$deal" :named="! $compact"
                         :merged="$deal?->isActive() && $deal->buyer_id && $position->track === \App\Workflow\Track::Sale && auth()->user()?->canEditDeals()"
-                        :head="$signedTurn ? ($signedCame ? 'Проверить подписанный договор' : 'Ждём подписанный договор') : null"
-                        :mark="$signedCame ? 'check' : null" :bare="$signedCame"
-                        :state="$signedCame ? \App\Support\Ago::html(\App\Offers\Documents\SignedContractPdf::at($deal), true, words: false) : null">
-                        @if ($signedTurn)
+                        :head="$approvalOpen ? 'Ждём согласования' : ($signedTurn ? ($signedCame ? 'Проверить подписанный договор' : 'Ждём подписанный договор') : null)"
+                        :mark="$approvalOpen ? 'wait' : ($signedCame ? 'check' : null)" :bare="$approvalOpen || $signedCame" :calm="(bool) $approvalOpen"
+                        :state="$approvalOpen ? new \Illuminate\Support\HtmlString('<span class=\'nums\' data-controller=\'timer\' data-timer-since-value=\''.$approvalOpen->created_at->toIso8601String().'\' data-timer-coarse-value=\'true\'></span>')
+                            : ($signedCame ? \App\Support\Ago::html(\App\Offers\Documents\SignedContractPdf::at($deal), true, words: false) : null)">
+                        {{-- Ждём согласования «Беру в работу» за менеджера (07.12.2026, `Offers\TakeApprovals`) — главной строкой шага. --}}
+                        @if ($approvalOpen)
+                            <x-slot:rows><x-route.take-approval-row :approval="$approvalOpen" :offer="$offer"/></x-slot:rows>
+                        @elseif ($signedTurn)
                             <x-slot:rows>
                                 @foreach ($signedFiles as $f)<x-route.manager-file :media="$f" :deal="$deal"/>@endforeach
                                 @if ($signedFiles->count() > 1)<a href="/work/deals/{{ $deal->id }}/signed-contract.pdf" target="_blank" class="step-check-link step-check-link--plain" data-doc="pdf" data-doc-name="Подписанный договор">Открыть одним PDF</a>@endif
@@ -446,8 +461,10 @@
                             @if ($awaitsSigned && ! $contractStep)
                                 <x-deal.attach-signed :deal="$deal" :base="'/work/deals/'.$deal->id" label="Приложить договор за менеджера"/>
                             @endif
-                            @if ($takeFor)
-                                <form method="post" action="/offers/{{ $n }}/exit/{{ $takeFor->id }}">
+                            @if ($takeFor && $takeMode === 'ask')
+                                <div><button type="button" class="btn btn-s btn-quiet w-full" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $takeEvent }}" data-emit-url-param="/offers/{{ $n }}/exit/{{ $takeFor->id }}" data-emit-label-param="{{ $takeFor->label }}" data-emit-fields-param="for=manager">«{{ $takeFor->label }}» за менеджера</button></div>
+                            @elseif ($takeFor)
+                                <form method="post" action="/offers/{{ $n }}/exit/{{ $takeFor->id }}" @if ($takeMode === 'warn') {{ \App\Offers\Warnings::html(\App\Offers\Warnings::takeFor($deal->buyer), 'Да, беру в работу') }} @endif>
                                     @csrf<input type="hidden" name="for" value="manager">
                                     <x-ui.button size="sm" variant="secondary">«{{ $takeFor->label }}» за менеджера</x-ui.button>
                                 </form>
@@ -457,6 +474,8 @@
                             @endforeach
                         </x-slot:acts>
                     </x-route.who>
+                    {{-- «Согласовать с Андреем» — модератору, пока просьбы нет (`x-route.take-approval-sheet`, его же зовёт «Берёт» доп. просьбы). --}}
+                    @if ($takeMode === 'ask' && ! $approvalOpen)<x-route.take-approval-sheet :deal="$deal" :offer="$offer"/>@endif
                     {{-- Заморозка доступа (01.12.2026, `Offers\Debts`): заморожен — строкой под ходом, заморозить — пунктом «···» (шторка здесь). --}}
                     @if ($saleDeal && auth()->user()?->isAdmin())<x-deal.freeze :deal="$deal" menu/>@endif
                     @if ($viewMenu)<x-deal.manager-view :deal="$deal"/>@endif
@@ -829,12 +848,12 @@
                                         {{-- Менеджер просит сначала ПТС и осмотр (20.11.2026, Корабельников по грузовым Альфы, `Deal::needsPrecheck`):
                                              доп. запрос с отмеченными «Запросить ПТС» и «Согласовать осмотр» — главной; пропустить — рядом. --}}
                                         <x-mail.window-button :url="'/work/mail/new?offer='.$n.'&extra=1'.\App\Offers\Deal::precheckPicks()" label="Отправить доп. запрос" icon="mail" class="btn-s btn-accent step-main"/>
-                                        <form method="post" action="/offers/{{ $n }}/exit/{{ $exit->id }}" data-controller="ask-consent" data-action="submit->ask-consent#ask" @unless (auth()->user()?->takesForManager()) data-ask-consent-take-value="false" @endunless>
+                                        <form method="post" action="/offers/{{ $n }}/exit/{{ $exit->id }}" data-controller="ask-consent" data-action="submit->ask-consent#ask" @if ($approvalOpen || ! $takeMode) data-ask-consent-take-value="false" @elseif ($takeMode === 'ask') data-ask-consent-approve-value="{{ $takeEvent }}" @elseif ($takeMode === 'warn') data-ask-consent-warn-value="{{ \App\Offers\Warnings::takeFor($deal->buyer) }}" @endif>
                                             @csrf<input type="hidden" name="then_take" value="" data-ask-consent-target="take"><input type="hidden" name="skip_precheck" value="1"><x-ui.button size="sm" variant="secondary">Сразу спросить менеджера</x-ui.button>
                                         </form>
                                     @elseif ($asks($exit))
                                         {{-- Спросить или «Уже согласился» — одной шторкой (`ask_consent_controller`, 28.10.2026). --}}
-                                        <form method="post" action="/offers/{{ $n }}/exit/{{ $exit->id }}" data-controller="ask-consent" data-action="submit->ask-consent#ask" @unless (auth()->user()?->takesForManager()) data-ask-consent-take-value="false" @endunless @class([$main])>
+                                        <form method="post" action="/offers/{{ $n }}/exit/{{ $exit->id }}" data-controller="ask-consent" data-action="submit->ask-consent#ask" @if ($approvalOpen || ! $takeMode) data-ask-consent-take-value="false" @elseif ($takeMode === 'ask') data-ask-consent-approve-value="{{ $takeEvent }}" @elseif ($takeMode === 'warn') data-ask-consent-warn-value="{{ \App\Offers\Warnings::takeFor($deal->buyer) }}" @endif @class([$main])>
                                             @csrf<input type="hidden" name="then_take" value="" data-ask-consent-target="take"><x-ui.button size="sm" :variant="$variant">{{ $label($exit) }}</x-ui.button>
                                         </form>
                                         {{-- «Спросить менеджера и запланировать письмо…» (27.11.2026, начальник): окно письма шага после согласия, вместо

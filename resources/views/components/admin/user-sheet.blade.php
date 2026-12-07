@@ -114,6 +114,8 @@
                 <x-ui.check name="consent_precheck" :checked="old('consent_precheck', $user->consent_precheck)" id="precheck-{{ $user->id }}">Грузовые Альфы: сначала доп. запрос ПТС и осмотра</x-ui.check>
                 {{-- «Доп. запрос…» рядом с «Беру в работу» (27.11.2026, Корабельников): сам отмечает, что запросить (`Offers\ExtraWant`). --}}
                 <x-ui.check name="extra_ask_button" :checked="old('extra_ask_button', $user->extra_ask_button)" id="extra-ask-button-{{ $user->id }}">Кнопка «Доп. запрос…» у «Беру в работу»</x-ui.check>
+                {{-- «Беру в работу» за него модератор жмёт сам, с «Вы уверены?», без согласования админа (07.12.2026, Сахиб; `Offers\TakeApprovals`). --}}
+                <x-ui.check name="staff_takes" :checked="old('staff_takes', $user->staff_takes)" id="staff-takes-{{ $user->id }}">Модераторы жмут «Беру в работу» без согласования</x-ui.check>
             </div>
             <div data-super class="flex flex-col gap-3">
                 <x-admin.garage-toggle :user="$user"/>

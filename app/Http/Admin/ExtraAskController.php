@@ -5,6 +5,9 @@ namespace App\Http\Admin;
 use App\Offers\Actions\SettleExtraAsk;
 use App\Offers\ExtraAsk;
 use App\Offers\Offer;
+use App\Offers\TakeApproval;
+use App\Offers\TakeApprovals;
+use App\Workflow\Actions\TakeForManager;
 use Illuminate\Http\Request;
 
 /**
@@ -38,16 +41,19 @@ final class ExtraAskController
         return back(fallback: "/offers/{$offer->number}")->with('toast', 'Доп. запрос снят, менеджеру написали в чат');
     }
 
-    public function decide(Request $request, Offer $offer, SettleExtraAsk $settle)
+    public function decide(Request $request, Offer $offer, SettleExtraAsk $settle, TakeForManager $take)
     {
         $data = $request->validate(['decision' => ['required', 'in:'.ExtraAsk::TAKE.','.ExtraAsk::DROP]]);
         $deal = $offer->deal()->first();
         abort_unless($deal?->isActive(), 404);
-        // «Берёт» за менеджера — только админ (07.12.2026, `User::takesForManager`), «Не берёт» — и модератор.
-        if ($data['decision'] === ExtraAsk::TAKE && ! $request->user()->takesForManager()) {
-            return back(fallback: "/offers/{$offer->number}")->with('toast-danger', '«Берёт» за менеджера может нажать только администратор');
+        // «Берёт» за менеджера сразу — админ (07.12.2026, `User::takesForManager`) и модератор у менеджера с `staff_takes`; остальным
+        // модераторам — просьба согласовать (`Offers\TakeApprovals`). «Не берёт» — и модератор.
+        if ($data['decision'] === ExtraAsk::TAKE && ! $request->user()->takesForManager($deal->buyer)) {
+            TakeApprovals::ask($offer, TakeApproval::EXTRA, null, $request->user(), $request->string('approval_note')->value());
+
+            return back(fallback: "/offers/{$offer->number}")->with('toast', 'Попросили '.TakeApprovals::whom().' согласовать');
         }
-        $settle->decide($deal, $data['decision'], $request->user());
+        $data['decision'] === ExtraAsk::TAKE ? $take->extra($deal, $request->user()) : $settle->decide($deal, $data['decision'], $request->user());
 
         return back(fallback: "/offers/{$offer->number}")->with('toast', $data['decision'] === ExtraAsk::TAKE ? 'Менеджер берёт — сделка идёт дальше' : 'Сделка отменена');
     }

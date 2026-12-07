@@ -4,7 +4,7 @@
      только просроченное и горящий обязывающий) и «Пуш и Telegram» (уведомления по её строкам; лента — всем); первой строкой —
      горящий срок обязывающего во всех вкладках (красным, без уведомлений и без «Только мои»). Самой первой — «Уведомлять обо всём»
      (27.11.2026, `Responsibility::EVERYTHING`): пуш и Telegram обо всём, как у ответственного за все вкладки. --}}
-@php($groups = ['' => [\App\Offers\Responsibility::EVERYTHING => 'Уведомлять обо всём', \App\Offers\Responsibility::BINDING => 'Горящий срок обязывающего во всех вкладках'] + ($groups[''] ?? [])] + $groups)
+@php($groups = ['' => [\App\Offers\Responsibility::EVERYTHING => 'Уведомлять обо всём', \App\Offers\Responsibility::BINDING => 'Горящий срок обязывающего во всех вкладках', \App\Offers\Responsibility::TAKE_APPROVER => 'Согласует «Беру в работу» за менеджера'] + ($groups[''] ?? [])] + $groups)
 <x-ui.cabinet title="Ответственные">
     @foreach ($groups as $head => $tabs)
         <div>
@@ -13,7 +13,7 @@
             @foreach ($tabs as $key => $label)
                 @php($people = $owners[$key] ?? collect())
                 {{-- «Уведомлять обо всём» (27.11.2026) — как горящий срок: не вкладка, только люди галками, без «за что». --}}
-                @php($binding = in_array($key, [\App\Offers\Responsibility::BINDING, \App\Offers\Responsibility::EVERYTHING], true))
+                @php($binding = in_array($key, \App\Offers\Responsibility::SPECIAL, true))
                 <div data-controller="sheet" class="contents">
                     <x-ui.sheet-row>
                         <span class="min-w-0 flex-1 truncate">{{ $label }}</span>

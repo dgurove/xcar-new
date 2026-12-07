@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Once;
 
 /**
  * Ответственный за вкладку «Предложений» (18.11.2026, владелец): вкладка — ключ `OfferController::PRESETS`, у вкладки
@@ -41,7 +42,7 @@ final class TabOwner extends Model
      */
     public static function presetsOf(User $user): array
     {
-        return array_values(array_diff(array_keys(self::of($user)), [Responsibility::BINDING, Responsibility::EVERYTHING]));
+        return array_values(array_diff(array_keys(self::of($user)), Responsibility::SPECIAL));
     }
 
     /**
@@ -88,6 +89,6 @@ final class TabOwner extends Model
 
     public static function forget(): void
     {
-        \Illuminate\Support\Once::flush();
+        Once::flush();
     }
 }

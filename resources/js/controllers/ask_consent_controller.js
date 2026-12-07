@@ -6,8 +6,10 @@ import { confirmSheet } from '../confirm';
 // менеджера «Беру в работу» (`RouteController::exit`).
 export default class extends Controller {
     static targets = ['take'];
-    // Модератору «Уже согласился» нет (07.12.2026: «Беру в работу» за менеджера — только админ, `User::takesForManager`).
-    static values = { take: { type: Boolean, default: true } };
+    // «Уже согласился» нет, пока ждём согласования админа (`take: false`). Модератор (07.12.2026, `Offers\TakeApprovals`): `approve` —
+    // событие шторки «Согласовать с Андреем», «Уже согласился» открывает её с полями формы; `warn` — менеджер с `staff_takes`
+    // (Сахиб): модератор жмёт сам, но сначала «Вы уверены?» (`Warnings::takeFor`).
+    static values = { take: { type: Boolean, default: true }, approve: String, warn: String };
 
     async ask(event) {
         // Наша же отправка после ответа — пропускаем (requestSubmit снова зовёт submit).
@@ -21,6 +23,14 @@ export default class extends Controller {
             ...(this.takeValue ? { alt: { label: 'Уже согласился' } } : {}),
         });
         if (!answer) return;
+        if (answer === 'alt' && this.approveValue) {
+            const fields = new URLSearchParams(new FormData(this.element));
+            fields.delete('_token');
+            fields.set('then_take', '1');
+            window.dispatchEvent(new CustomEvent(this.approveValue, { detail: { url: this.element.action, label: 'Беру в работу', fields: fields.toString() } }));
+            return;
+        }
+        if (answer === 'alt' && this.warnValue && !(await confirmSheet('Вы уверены?', { label: 'Да, беру в работу', cancel: 'Ещё подумаю', danger: false, text: this.warnValue }))) return;
         this.takeTarget.value = answer === 'alt' ? '1' : '';
         // requestSubmit зовёт submit синхронно: флаг живёт ровно на эту отправку и не застревает, если её проглотили.
         this.sending = true;

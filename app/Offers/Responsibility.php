@@ -4,6 +4,7 @@ namespace App\Offers;
 
 use App\Http\Admin\OfferController;
 use App\Http\Admin\PickupController;
+use App\Http\Admin\SelectionController;
 use App\Logistics\Transport;
 use App\Notifications\Notice;
 use App\Users\User;
@@ -36,6 +37,16 @@ final class Responsibility
      * уведомлений. Красные счётчики и «Только мои» эта строка не трогает (`assigned`, `TabOwner::presetsOf`).
      */
     public const EVERYTHING = 'everything';
+
+    /**
+     * Не вкладка: кто согласует «Беру в работу» за менеджера, нажатое модератором (07.12.2026, владелец: «у Андрея спрашивало»;
+     * `Offers\TakeApprovals::pinged`): ему Telegram с кнопками и пуш, пока не ответит. Только админы; никого — всем админам.
+     * Красные счётчики и «Только мои» не трогает.
+     */
+    public const TAKE_APPROVER = 'take_approver';
+
+    /** Строки «Ответственных», что не вкладки. */
+    public const SPECIAL = [self::EVERYTHING, self::BINDING, self::TAKE_APPROVER];
 
     /**
      * Вывоз горит (одно условие для подгруппы вкладки и счётчика): день вывоза прошёл без «Забрал» (`Transport::isLate`), сутки у
@@ -124,7 +135,7 @@ final class Responsibility
     /** Отвечает ли человек за что-нибудь (иначе — всё как раньше: «Ответственных» ему не задали). */
     public static function assigned(User $user): bool
     {
-        return array_diff_key(TabOwner::of($user), [self::EVERYTHING => true]) !== [];
+        return array_diff_key(TabOwner::of($user), [self::EVERYTHING => true, self::TAKE_APPROVER => true]) !== [];
     }
 
     /**
@@ -192,7 +203,7 @@ final class Responsibility
             if ($tab !== 'paying' || in_array('car', $parts, true)) {
                 $tabs[] = $tab;
             }
-            if (in_array('fee', $parts, true) || in_array($offer->id, \App\Http\Admin\SelectionController::ids(), true)) {
+            if (in_array('fee', $parts, true) || in_array($offer->id, SelectionController::ids(), true)) {
                 $tabs[] = 'paying_fee';
             }
         } else {

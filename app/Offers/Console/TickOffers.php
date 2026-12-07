@@ -2,6 +2,8 @@
 
 namespace App\Offers\Console;
 
+use App\Billing\Jobs\ReadCard;
+use App\Billing\Jobs\ReadPassport;
 use App\Live\Publisher;
 use App\Live\Topics;
 use App\Mail\Scan\AutoScan;
@@ -9,10 +11,12 @@ use App\Notifications\Batch;
 use App\Offers\Actions\AutoOffer;
 use App\Offers\Actions\BindingAlarm;
 use App\Offers\Actions\FirstLook;
+use App\Offers\Actions\LapseRefused;
 use App\Offers\Actions\NotifyBidsClosed;
 use App\Offers\Actions\NotifyNewOffers;
 use App\Offers\Actions\NotifyViewers;
 use App\Offers\Actions\PublishDueSlots;
+use App\Offers\Actions\RemindCounter;
 use App\Offers\Actions\RemindEstimates;
 use App\Offers\Actions\RemindUnreadClosing;
 use App\Offers\Actions\ReturnClosedToRated;
@@ -22,7 +26,10 @@ use App\Offers\Bid;
 use App\Offers\BidState;
 use App\Offers\Offer;
 use App\Offers\OfferState;
+use App\Offers\PlannedLetters;
+use App\Offers\TakeApprovals;
 use App\Support\HoldsSingleRun;
+use App\Workflow\Actions\RemindAsks;
 use App\Workflow\Actions\RemindStalled;
 use App\Workflow\Actions\StagesDigest;
 use App\Workflow\Actions\TickStages;
@@ -38,7 +45,7 @@ class TickOffers extends Command
 
     protected $description = 'Часы предложений: слот 16:00, черновики в галерею, исходы по времени, просрочки, напоминания, «приём закрыт» владельцу, следующие волны показа, новые предложения пачкой после 5 минут тишины, напоминания об оценке, на аукцион без подтверждений, черновики из писем, мягкие напоминания менеджеру о шагах без срока, «Напомнить через…» менеджера, после отказа менеджера никто не подтвердил — в архив и «не актуально», паника по сроку обязывающего предложения, за 3 часа до конца приёма — об избранном, непросмотренных и открытых без подтверждений, за 30 минут — об избранном, приём закрыт без подтверждений — в «Оцененные», эксклюзив оценившего кончился без подтверждения — всем';
 
-    public function handle(PublishDueSlots $slots, TickStages $tick, NotifyBidsClosed $closed, NotifyViewers $waves, NotifyNewOffers $digest, ShowInGallery $gallery, RemindEstimates $estimates, AutoOffer $auto, SendToAuction $auction, StagesDigest $hot, RemindStalled $stalled, BindingAlarm $binding, RemindUnreadClosing $unread, ReturnClosedToRated $rated, FirstLook $firstLook, \App\Workflow\Actions\RemindAsks $remind, \App\Offers\Actions\LapseRefused $lapse, \App\Offers\Actions\RemindCounter $counterRemind): int
+    public function handle(PublishDueSlots $slots, TickStages $tick, NotifyBidsClosed $closed, NotifyViewers $waves, NotifyNewOffers $digest, ShowInGallery $gallery, RemindEstimates $estimates, AutoOffer $auto, SendToAuction $auction, StagesDigest $hot, RemindStalled $stalled, BindingAlarm $binding, RemindUnreadClosing $unread, ReturnClosedToRated $rated, FirstLook $firstLook, RemindAsks $remind, LapseRefused $lapse, RemindCounter $counterRemind): int
     {
         return $this->holdingSingleRun('offers:tick', function () use ($slots, $tick, $closed, $waves, $digest, $gallery, $estimates, $auto, $auction, $hot, $stalled, $binding, $unread, $rated, $firstLook, $remind, $lapse, $counterRemind) {
             // Утренняя сводка «Горит» — раз в день с 10:00 (`StagesDigest`).
@@ -49,9 +56,11 @@ class TickOffers extends Command
                 // Письмо-предложение не завелось черновиком при приходе (выкладка); документы черновиков из писем дочитать —
                 // раз в пять минут, как у парковки: проход читает письма всех их веток.
                 + ['drafts' => $auto->catchUp(), 'read' => now()->minute % 5 === 0 ? AutoScan::sweep(offers: true) : 0]
-                + ['expired' => $this->expired(), 'passports' => \App\Billing\Jobs\ReadPassport::retryStuck(), 'cards' => \App\Billing\Jobs\ReadCard::retryStuck()]
+                + ['expired' => $this->expired(), 'passports' => ReadPassport::retryStuck(), 'cards' => ReadCard::retryStuck()]
                 // Запланированные письма поставщику: потерянное — отправить, ненужное — снять (`PlannedLetters::sweep`).
-                + ['planned' => app(\App\Offers\PlannedLetters::class)->sweep()]
+                + ['planned' => app(PlannedLetters::class)->sweep()]
+                // «Беру в работу» за менеджера ждёт согласования админа: каждые 15 минут — снова, ненужные — снять (`TakeApprovals::sweep`).
+                + ['approvals' => TakeApprovals::sweep()]
                 // Массовое сотрудникам — пачкой (`Notifications\Batch`): созревшие уходят одним уведомлением.
                 + ['batches' => Batch::flush()];
             $this->line(collect($counts)->filter()->map(fn ($n, $k) => "{$k}: {$n}")->implode(', ') ?: 'тихо');

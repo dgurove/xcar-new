@@ -5,6 +5,8 @@ namespace App\Providers;
 use App\Billing\Acquiring\Gateway;
 use App\Billing\Acquiring\YooKassa;
 use App\Billing\Events\InvoiceIssued;
+use App\Billing\Events\InvoiceRecalled;
+use App\Billing\Events\InvoiceShown;
 use App\Billing\Events\InvoiceVoided;
 use App\Billing\Events\PaymentClaimed;
 use App\Billing\Events\PaymentConfirmed;
@@ -19,6 +21,8 @@ use App\Billing\Listeners\KeepPayLink;
 use App\Billing\Listeners\PassTurnOnInvoice;
 use App\Billing\Listeners\ReturnOnReject;
 use App\Billing\Listeners\StampPaidIn;
+use App\Billing\Listeners\StartInvoiceDue;
+use App\Billing\Receipts\Listeners\ReceiptForSbp;
 use App\Cars\Car;
 use App\Cars\Events\CarChanged;
 use App\Cars\Jobs\ReadCarDocs;
@@ -31,11 +35,15 @@ use App\Garage\Listeners\ReopenWhenVoided;
 use App\Garage\Listeners\StartPrepOnArrival;
 use App\Live\PublishLiveUpdates;
 use App\Live\RefreshCar;
+use App\Logistics\Actions\MarkPickupLetter;
 use App\Logistics\Events\TransportMoved;
 use App\Logistics\Listeners\NotifyLogistics;
 use App\Logistics\Listeners\RecordHistory;
 use App\Logistics\Listeners\RecordOnOffer;
 use App\Logistics\Listeners\RefreshLogistics;
+use App\Logistics\PickupLetters;
+use App\Mail\Actions\ReadSettled;
+use App\Mail\Events\MessageFailed;
 use App\Mail\Events\MessageSent;
 use App\Mail\Extraction\AttachmentReader;
 use App\Mail\Extraction\TextAttachmentReader;
@@ -45,21 +53,29 @@ use App\Media\StampOnAdd;
 use App\Notifications\CollapseNotices;
 use App\Notifications\Notify;
 use App\Notifications\RecordDelivery;
+use App\Notifications\RetryDelivery;
 use App\Offers\Actions\AdvanceOnBuyerData;
+use App\Offers\Actions\ConsentByExtraAsk;
+use App\Offers\Debts\Listeners\SettleOnDealChange;
 use App\Offers\Events\OfferPublished;
 use App\Offers\Events\OfferStateChanged;
 use App\Offers\Listeners\ApplySigningWish;
-use App\Offers\Listeners\SigningLetterOnEntry;
-use App\Offers\Listeners\MarkSupplierLetterWait;
 use App\Offers\Listeners\CloseReviews;
 use App\Offers\Listeners\FollowParallels;
 use App\Offers\Listeners\MarkSupplierLetter;
+use App\Offers\Listeners\MarkSupplierLetterWait;
 use App\Offers\Listeners\OnInsurerReply;
+use App\Offers\Listeners\OpenOriginals;
 use App\Offers\Listeners\RetractWhenGone;
+use App\Offers\Listeners\SigningLetterOnEntry;
+use App\Offers\Listeners\SkipSigningBooking;
 use App\Offers\Listeners\SyncHandover;
+use App\Offers\Listeners\SyncManagerDone;
 use App\Offers\Offer;
 use App\Offers\OfferState;
+use App\Offers\PlannedLetters;
 use App\Offers\Share\Jobs\PrepareSharePdf;
+use App\Offers\TakeApprovals;
 use App\Park\Actions\SendPickupLink;
 use App\Park\Events\VehicleAccepted;
 use App\Park\Events\VehicleCancelled;
@@ -69,6 +85,7 @@ use App\Park\Listeners\ReleaseSold;
 use App\Park\Listeners\ReportDelivery;
 use App\Park\Listeners\SyncOffer;
 use App\Support\FastDate;
+use App\Support\Nav;
 use App\Users\Access\EnrollOnLogin;
 use App\Users\Auth\WebAuthnProvider;
 use App\Users\Listeners\RecordLogin;
@@ -77,15 +94,20 @@ use App\Vendors\Actions\MailClaimDigest;
 use App\Workflow\Events\StageEntered;
 use ArrayObject;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Http\Events\RequestHandled;
+use Illuminate\Http\Request;
 use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Queue\Events\JobQueued;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use Laragear\WebAuthn\Assertion\Validator\AssertionValidator;
@@ -116,12 +138,12 @@ class AppServiceProvider extends ServiceProvider
     {
         // Ссылка рейса исполнителя (`/trip/{code}`, 11 маршрутов) — один бюджет на все её действия, а не по 60 у каждого
         // (`Http\Middleware\Throttle` считает по маршруту, 03.12.2026): страница с фото и загрузки укладываются, перебор — нет.
-        \Illuminate\Support\Facades\RateLimiter::for('trip', fn (\Illuminate\Http\Request $request) => \Illuminate\Cache\RateLimiting\Limit::perMinute(240)->by($request->ip()));
+        RateLimiter::for('trip', fn (Request $request) => Limit::perMinute(240)->by($request->ip()));
         // Своё действие (любой не-GET вошедшего) меняет его же числа навигации — они посчитаются заново (`Nav::touch`):
         // с 18.11.2026 личные числа сайта живут до события, а не полминуты.
-        \Illuminate\Support\Facades\Event::listen(\Illuminate\Foundation\Http\Events\RequestHandled::class, function ($event) {
+        Event::listen(RequestHandled::class, function ($event) {
             if (! $event->request->isMethodSafe() && ($user = $event->request->user())) {
-                \App\Support\Nav::touch($user);
+                Nav::touch($user);
             }
         });
         // У машины появился документ — её документы читаются сами (`Cars\Jobs\ReadCarDocs`, 07.11.2026).
@@ -150,12 +172,12 @@ class AppServiceProvider extends ServiceProvider
         Event::subscribe(ApplySigningWish::class);
         Event::subscribe(SigningLetterOnEntry::class);
         // До `Notify`: подписание не в Москве — «Время подписания» и запись проходятся сразу (25.11.2026).
-        Event::subscribe(\App\Offers\Listeners\SkipSigningBooking::class);
+        Event::subscribe(SkipSigningBooking::class);
         // Для менеджера сделка закрыта, когда впереди только наши шаги (25.11.2026, `deals.manager_done_at`).
-        Event::subscribe(\App\Offers\Listeners\SyncManagerDone::class);
-        Event::subscribe(\App\Offers\Debts\Listeners\SettleOnDealChange::class);
+        Event::subscribe(SyncManagerDone::class);
+        Event::subscribe(SettleOnDealChange::class);
         // Шаг «Оригиналы» Совкомбанка — документы, что должны дойти (26.11.2026, `Offers\Originals`).
-        Event::subscribe(\App\Offers\Listeners\OpenOriginals::class);
+        Event::subscribe(OpenOriginals::class);
         // «Ждём письмо поставщика», а письмо уже есть — ход наш, «Спросить менеджера» (`SupplierLetterWait`).
         Event::subscribe(MarkSupplierLetterWait::class);
         Event::subscribe(Notify::class);
@@ -168,7 +190,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(NotificationSent::class, CollapseNotices::class);
         Event::listen(NotificationSent::class, RecordDelivery::class);
         // Номер попытки задания — каналам уведомлений для журнала («с 2-й попытки», `RetryDelivery`), без запроса на отправку.
-        Event::listen(\Illuminate\Queue\Events\JobProcessing::class, fn ($e) => \App\Notifications\RetryDelivery::$attempt = $e->job->attempts());
+        Event::listen(JobProcessing::class, fn ($e) => RetryDelivery::$attempt = $e->job->attempts());
         Event::subscribe(PublishLiveUpdates::class);
         Event::subscribe(OnMessage::class);
         Event::subscribe(SyncOffer::class);
@@ -179,37 +201,39 @@ class AppServiceProvider extends ServiceProvider
         Event::subscribe(OnInsurerReply::class);
         Event::listen(StageEntered::class, [AdvanceOnBuyerData::class, 'entered']);
         // «Беру в работу» уже сказано в доп. просьбе (27.11.2026) — «Согласие менеджера» проходит само.
-        Event::listen(StageEntered::class, [\App\Offers\Actions\ConsentByExtraAsk::class, 'entered']);
+        Event::listen(StageEntered::class, [ConsentByExtraAsk::class, 'entered']);
         // Запланированное письмо поставщику уходит по «Беру в работу», снимается по отказу (27.11.2026, `PlannedLetters`).
-        Event::listen(StageEntered::class, [\App\Offers\PlannedLetters::class, 'entered']);
+        Event::listen(StageEntered::class, [PlannedLetters::class, 'entered']);
+        // «Беру в работу» за менеджера ждал согласования, а шаг сменился — просьба не нужна (`Offers\TakeApprovals`, 07.12.2026).
+        Event::listen(StageEntered::class, [TakeApprovals::class, 'entered']);
         Event::listen(StageEntered::class, [FollowParallels::class, 'handle']);
         // Шаг сдвинул сотрудник — почта машины до этого прочитана (`ReadSettled`).
-        Event::listen(StageEntered::class, [\App\Mail\Actions\ReadSettled::class, 'onStage']);
+        Event::listen(StageEntered::class, [ReadSettled::class, 'onStage']);
         Event::subscribe(CloseReviews::class);
         Event::subscribe(MarkSupplierLetter::class);
         Event::listen(OfferStateChanged::class, RetractWhenGone::class);
         Event::listen(TransportMoved::class, StartPrepOnArrival::class);
         // Письма поставщику о вывозе (23.11.2026, Совкомбанк): назначили день или забрали — админам уведомление о деле письма.
-        Event::listen(TransportMoved::class, [\App\Logistics\PickupLetters::class, 'moved']);
-        Event::listen(\App\Mail\Events\MessageFailed::class, [\App\Logistics\Actions\MarkPickupLetter::class, 'failed']);
+        Event::listen(TransportMoved::class, [PickupLetters::class, 'moved']);
+        Event::listen(MessageFailed::class, [MarkPickupLetter::class, 'failed']);
         Event::listen(VehicleSold::class, SendPickupLink::class);
         Event::listen(VehicleAccepted::class, ReleaseSold::class);
         // ТС приняли — заявки на приём прочитаны; выдали или отменили — все письма до этого (`ReadSettled`).
-        Event::listen(VehicleAccepted::class, fn (VehicleAccepted $e) => app(\App\Mail\Actions\ReadSettled::class)->vehicle($e->vehicle, intake: true));
-        Event::listen([VehicleReleased::class, VehicleCancelled::class], fn (VehicleReleased|VehicleCancelled $e) => app(\App\Mail\Actions\ReadSettled::class)->vehicle($e->vehicle));
+        Event::listen(VehicleAccepted::class, fn (VehicleAccepted $e) => app(ReadSettled::class)->vehicle($e->vehicle, intake: true));
+        Event::listen([VehicleReleased::class, VehicleCancelled::class], fn (VehicleReleased|VehicleCancelled $e) => app(ReadSettled::class)->vehicle($e->vehicle));
         Event::listen(PaymentRecorded::class, AdvanceOnPayment::class);
         Event::listen(PaymentRecorded::class, CloseWhenPaid::class);
         Event::listen([PaymentRecorded::class, PaymentVoided::class], StampPaidIn::class);
         Event::listen(PaymentClaimed::class, AdvanceOnClaim::class);
         Event::listen(PaymentConfirmed::class, AdvanceOnPayment::class);
         // Оплата строкой выписки СБП-QR без попытки по ссылке — чек кассой Эвотор; отменили — возврат прихода (01.12.2026).
-        Event::listen([PaymentConfirmed::class, PaymentVoided::class], \App\Billing\Receipts\Listeners\ReceiptForSbp::class);
+        Event::listen([PaymentConfirmed::class, PaymentVoided::class], ReceiptForSbp::class);
         Event::listen(StageEntered::class, [AdvanceOnPayment::class, 'entered']);
-        Event::listen(StageEntered::class, \App\Billing\Listeners\StartInvoiceDue::class);
+        Event::listen(StageEntered::class, StartInvoiceDue::class);
         Event::listen(PaymentRejected::class, ReturnOnReject::class);
         Event::listen([PaymentRecorded::class, InvoiceVoided::class], CloseLinksWhenSettled::class);
-        Event::listen([InvoiceIssued::class, \App\Billing\Events\InvoiceShown::class, PaymentRecorded::class, PaymentVoided::class], KeepPayLink::class);
-        Event::listen([InvoiceIssued::class, \App\Billing\Events\InvoiceShown::class, InvoiceVoided::class, \App\Billing\Events\InvoiceRecalled::class, \App\Billing\Events\PaymentRecorded::class], PassTurnOnInvoice::class);
+        Event::listen([InvoiceIssued::class, InvoiceShown::class, PaymentRecorded::class, PaymentVoided::class], KeepPayLink::class);
+        Event::listen([InvoiceIssued::class, InvoiceShown::class, InvoiceVoided::class, InvoiceRecalled::class, PaymentRecorded::class], PassTurnOnInvoice::class);
         Event::listen([InvoiceVoided::class, PaymentVoided::class], ReopenWhenVoided::class);
         Event::listen([PaymentRecorded::class, PaymentVoided::class, InvoiceVoided::class], CreditDealOnManual::class);
         Event::listen(Login::class, AttachGuestEnquiry::class);

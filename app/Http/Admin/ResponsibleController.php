@@ -40,7 +40,11 @@ final class ResponsibleController
             'groups' => $groups,
             'owners' => $owners,
             'rows' => $rows,
-            'staff' => fn (string $preset) => in_array($preset, [Responsibility::BINDING, Responsibility::EVERYTHING], true) ? $staff : $staff->filter(fn ($u) => isset($open[$u->id][$preset]))->values(),
+            'staff' => fn (string $preset) => match (true) {
+                $preset === Responsibility::TAKE_APPROVER => $staff->filter(fn ($u) => $u->isAdmin())->values(),
+                in_array($preset, Responsibility::SPECIAL, true) => $staff,
+                default => $staff->filter(fn ($u) => isset($open[$u->id][$preset]))->values(),
+            },
         ]);
     }
 
@@ -48,6 +52,10 @@ final class ResponsibleController
     {
         $set($preset, (array) $request->input('users', []), (array) $request->input('scope', []), (array) $request->input('notify', []));
 
-        return back()->with('toast', 'Ответственные: '.(OfferController::PRESETS[$preset] ?? ($preset === Responsibility::EVERYTHING ? 'уведомлять обо всём' : 'горящий срок обязывающего')));
+        return back()->with('toast', 'Ответственные: '.(OfferController::PRESETS[$preset] ?? match ($preset) {
+            Responsibility::EVERYTHING => 'уведомлять обо всём',
+            Responsibility::TAKE_APPROVER => 'согласует «Беру в работу» за менеджера',
+            default => 'горящий срок обязывающего',
+        }));
     }
 }

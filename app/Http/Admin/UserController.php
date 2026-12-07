@@ -52,6 +52,7 @@ use App\Users\BuyerGroup;
 use App\Users\CrmArea;
 use App\Users\Invite;
 use App\Users\ManagerResponse;
+use App\Users\PersonPassport;
 use App\Users\Role;
 use App\Users\User;
 use App\Users\UserGroup;
@@ -677,7 +678,7 @@ class UserController
             'login' => mb_strtolower(trim((string) $request->input('login'))) ?: null,
         ]);
         // Сотрудник и исполнитель вывоза (06.12.2026, `PersonPassport`): бывает без входа и без фамилии — его просто выбирают в вывозе.
-        $loose = $user && \App\Users\PersonPassport::of($user);
+        $loose = $user && PersonPassport::of($user);
         $data = $request->validate([
             'first_name' => ['required', 'string', 'max:60'],
             'last_name' => [$loose ? 'nullable' : 'required', 'string', 'max:60'],
@@ -743,6 +744,8 @@ class UserController
         $data['deal_share'] = in_array(Role::Manager, $data['roles'], true) && $dealShare !== null && $dealShare !== '' ? (int) $dealShare : null;
         $data['consent_precheck'] = in_array(Role::Manager, $data['roles'], true) && $request->boolean('consent_precheck');
         $data['extra_ask_button'] = in_array(Role::Manager, $data['roles'], true) && $request->boolean('extra_ask_button');
+        // Модераторы жмут за него «Беру в работу» без согласования админа (07.12.2026, Сахиб; `User::takesForManager`).
+        $data['staff_takes'] = in_array(Role::Manager, $data['roles'], true) && $request->boolean('staff_takes');
 
         return $data;
     }

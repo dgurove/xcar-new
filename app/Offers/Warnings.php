@@ -3,6 +3,7 @@
 namespace App\Offers;
 
 use App\Mail\Template;
+use App\Users\User;
 use App\Workflow\Actor;
 use App\Workflow\Outcome;
 use Illuminate\Support\HtmlString;
@@ -93,6 +94,15 @@ final class Warnings
     {
         return new HtmlString(collect(self::attrs($text, $ok, $danger))->filter(fn ($v) => $v !== null)
             ->map(fn ($v, $k) => $k.'="'.e($v).'"')->implode(' '));
+    }
+
+    /**
+     * «Беру в работу» за менеджера модератором без согласования (07.12.2026, владелец: «для Сахиба модераторы могут нажимать, просто
+     * дисклеймер им показывать»; `User::takesForWarned`): вопрос с именем менеджера, имя не склоняется.
+     */
+    public static function takeFor(?User $manager): string
+    {
+        return ($manager?->name ?? 'Менеджер').' точно сказал «Беру в работу»? После нажатия сделка идёт дальше, отказаться от машины уже нельзя';
     }
 
     /** Письмо шаблоном «Подтверждаем актуальность» — переспросить (`CONFIRM_PURCHASE`). */

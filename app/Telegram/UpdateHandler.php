@@ -10,19 +10,29 @@ use App\Billing\Payment;
 use App\Billing\PaymentSource;
 use App\Billing\PaymentState;
 use App\Billing\Robot;
+use App\Chats\Actions\PostMessage;
+use App\Chats\Message;
 use App\Notifications\CounterOfferedNotice;
+use App\Notifications\ExtraAskDecisionNotice;
 use App\Notifications\RepriceAskNotice;
+use App\Notifications\TakeApprovalNotice;
 use App\Notifications\TelegramChannel;
 use App\Notifications\YourTurnNotice;
 use App\Offers\Actions\AnswerCounter;
 use App\Offers\Actions\AnswerReprice;
 use App\Offers\Actions\ApplyValuations;
+use App\Offers\Actions\SettleExtraAsk;
 use App\Offers\Bid;
 use App\Offers\Deal;
+use App\Offers\ExtraAsk;
 use App\Offers\RepriceAsk;
+use App\Offers\TakeApproval;
+use App\Offers\TakeApprovals;
 use App\Offers\ValuationSheet;
 use App\Offers\ValuationText;
+use App\Offers\Warnings;
 use App\Support\Ago;
+use App\Support\Money;
 use App\Support\Plural;
 use App\Support\Surface;
 use App\Telegram\Actions\DecideLogin;
@@ -41,8 +51,10 @@ use App\Workflow\Actions\AnswerRequirement;
 use App\Workflow\Actions\RemindAsks;
 use App\Workflow\Requirement;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -124,6 +136,12 @@ final class UpdateHandler
 
             return;
         }
+        // Согласовать «Беру в работу» за менеджера, нажатое модератором (07.12.2026, `Offers\TakeApprovals`) — любой админ.
+        if ($press->topic === 'approve') {
+            $this->approve($press);
+
+            return;
+        }
         // Кнопки лежат в чатах владельца и админов, но переслать сообщение и нажать может кто угодно.
         if (! in_array($press->fromId, $this->bot->ownerChats(), true)) {
             $this->bot->answer($press->queryId, 'Кнопка не для этого аккаунта');
@@ -192,7 +210,7 @@ final class UpdateHandler
      *
      * @return array{0: string, 1: string, 2: list<list<array<string, string>>>}|null
      */
-    private static function remind(Press $press, string $topic, string $which, Requirement|\App\Offers\ExtraAsk $ask, User $user, array $buttons, array $open): ?array
+    private static function remind(Press $press, string $topic, string $which, Requirement|ExtraAsk $ask, User $user, array $buttons, array $open): ?array
     {
         if ($which === 'remind') {
             $hours = collect(RemindAsks::CHOICES)->map(fn ($label, $when) => ['text' => str_replace([' часов', ' часа', ' час'], ' ч', $label), 'callback_data' => "{$topic}:{$press->id}:in{$when}"])->values();
@@ -244,8 +262,8 @@ final class UpdateHandler
         }
         $this->confirmed($press, 'counter', $text,
             [['text' => 'Согласен', 'callback_data' => "counter:{$bid->id}:yes"], ['text' => 'Отказаться', 'callback_data' => "counter:{$bid->id}:no"]], $open,
-            ['yes' => [\App\Offers\Warnings::telegram('ТС закрепится за вами по этой цене.'), 'Да, согласен', \App\Offers\Warnings::CANCEL],
-                'no' => [\App\Offers\Warnings::telegram(\App\Offers\Warnings::BID_OFF), 'Да, отказываюсь', \App\Offers\Warnings::CANCEL]],
+            ['yes' => [Warnings::telegram('ТС закрепится за вами по этой цене.'), 'Да, согласен', Warnings::CANCEL],
+                'no' => [Warnings::telegram(Warnings::BID_OFF), 'Да, отказываюсь', Warnings::CANCEL]],
             function (string $which) use ($bid, $user, $open) {
                 if (! in_array($which, ['yes', 'no'], true)) {
                     return null;
@@ -282,8 +300,8 @@ final class UpdateHandler
             return;
         }
         $this->confirmed($press, 'reprice', $text, RepriceAskNotice::buttons($ask), $open,
-            ['no' => [\App\Offers\Warnings::telegram($ask->declineMeans()), 'Да, отказываюсь', \App\Offers\Warnings::CANCEL],
-                'yes' => [\App\Offers\Warnings::telegram('Закупочная станет '.\App\Support\Money::rub($ask->to_price).'.'), 'Да, согласен', \App\Offers\Warnings::CANCEL]],
+            ['no' => [Warnings::telegram($ask->declineMeans()), 'Да, отказываюсь', Warnings::CANCEL],
+                'yes' => [Warnings::telegram('Закупочная станет '.Money::rub($ask->to_price).'.'), 'Да, согласен', Warnings::CANCEL]],
             function (string $which) use ($ask, $user) {
                 // Гаражная — «Согласен» на новую закупочную (17.11.2026, `RepriceAsk::agreesOnly`).
                 if ($which === 'yes' && $ask->agreesOnly()) {
@@ -326,7 +344,7 @@ final class UpdateHandler
             return;
         }
         $this->confirmed($press, 'turn', $text, YourTurnNotice::consentButtons($r), $open,
-            ['take' => [\App\Offers\Warnings::telegram(\App\Offers\Warnings::TAKE), 'Да, беру', \App\Offers\Warnings::CANCEL], 'drop' => [\App\Offers\Warnings::telegram(\App\Offers\Warnings::DEAL_OFF), 'Да, отказываюсь', \App\Offers\Warnings::CANCEL]],
+            ['take' => [Warnings::telegram(Warnings::TAKE), 'Да, беру', Warnings::CANCEL], 'drop' => [Warnings::telegram(Warnings::DEAL_OFF), 'Да, отказываюсь', Warnings::CANCEL]],
             function (string $which) use ($r, $user, $press, $open) {
                 if ($which === 'remind' || str_starts_with($which, 'in')) {
                     return self::remind($press, 'turn', $which, $r, $user, YourTurnNotice::consentButtons($r), $open);
@@ -344,17 +362,17 @@ final class UpdateHandler
     /** «Беру в работу» / «Отказываюсь» по доп. просьбе (`ExtraAskDecisionNotice`): нажать может только менеджер сделки. */
     private function extra(Press $press): void
     {
-        $ask = \App\Offers\ExtraAsk::with(['offer', 'deal'])->find($press->id);
+        $ask = ExtraAsk::with(['offer', 'deal'])->find($press->id);
         $user = User::where('telegram_chat_id', $press->fromId)->first();
         if (! $ask || ! $user || ! $ask->deal || $ask->deal->buyer_id !== $user->id) {
             $this->bot->answer($press->queryId, 'Кнопка не для этого аккаунта');
 
             return;
         }
-        $notice = \App\Notifications\ExtraAskDecisionNotice::class;
-        $text = self::body($notice::question($ask).': '.$ask->offer->titleWithYear(), \App\Telegram\Text::lines($ask->offer, 'Поставщик ответил на просьбу: '.$ask->phrase()));
+        $notice = ExtraAskDecisionNotice::class;
+        $text = self::body($notice::question($ask).': '.$ask->offer->titleWithYear(), Text::lines($ask->offer, 'Поставщик ответил на просьбу: '.$ask->phrase()));
         $open = [[TelegramChannel::button('Открыть сделку', Surface::Site->url($ask->deal->href()))]];
-        $labels = \App\Offers\ExtraAsk::labels($ask->deal);
+        $labels = ExtraAsk::labels($ask->deal);
         if (! $ask->isOpen() || ! $ask->deal->isActive()) {
             $this->bot->answer($press->queryId, 'Уже отвечено');
             $this->bot->edit($press->chatId, $press->messageId, $text('Уже отвечено'), $open);
@@ -362,15 +380,15 @@ final class UpdateHandler
             return;
         }
         $this->confirmed($press, 'extra', $text, $notice::buttons($ask), $open,
-            ['take' => [\App\Offers\Warnings::telegram(\App\Offers\Warnings::TAKE), 'Да, беру', \App\Offers\Warnings::CANCEL], 'drop' => [\App\Offers\Warnings::telegram(\App\Offers\Warnings::DEAL_OFF), 'Да, отказываюсь', \App\Offers\Warnings::CANCEL]],
+            ['take' => [Warnings::telegram(Warnings::TAKE), 'Да, беру', Warnings::CANCEL], 'drop' => [Warnings::telegram(Warnings::DEAL_OFF), 'Да, отказываюсь', Warnings::CANCEL]],
             function (string $which) use ($ask, $user, $labels, $press, $open, $notice) {
                 if ($which === 'remind' || str_starts_with($which, 'in')) {
-                    return $ask->phase() === \App\Offers\ExtraAsk::MANAGER ? self::remind($press, 'extra', $which, $ask, $user, $notice::buttons($ask), $open) : null;
+                    return $ask->phase() === ExtraAsk::MANAGER ? self::remind($press, 'extra', $which, $ask, $user, $notice::buttons($ask), $open) : null;
                 }
-                if (! in_array($which, [\App\Offers\ExtraAsk::TAKE, \App\Offers\ExtraAsk::DROP], true)) {
+                if (! in_array($which, [ExtraAsk::TAKE, ExtraAsk::DROP], true)) {
                     return null;
                 }
-                app(\App\Offers\Actions\SettleExtraAsk::class)->decide($ask->deal, $which, $user);
+                app(SettleExtraAsk::class)->decide($ask->deal, $which, $user);
 
                 return [$labels[$which], $labels[$which].' '.Ago::day(now(), true)];
             });
@@ -484,7 +502,6 @@ final class UpdateHandler
         $this->bot->edit($press->chatId, $press->messageId, $message->text('Оплачен '.Ago::day(now(), true)), $message->afterDecision());
     }
 
-
     /** «Поступило» под сообщением менеджера — заявленная оплата становится оплатой. */
     private function claim(Press $press): void
     {
@@ -511,6 +528,53 @@ final class UpdateHandler
         app(ConfirmPayment::class)($payment, $owner);
         $this->bot->answer($press->queryId, 'Поступила.');
         $this->bot->edit($press->chatId, $press->messageId, $message->text('Поступила '.Ago::day(now(), true)), $message->afterDecision());
+    }
+
+    /**
+     * «Согласовать» / «Не согласовать» под просьбой модератора (`TakeApprovalNotice`): одно нажатие, без переспроса — скорость
+     * важнее, ошибку отменяют «Отменить шаг» в CRM. Нажать может только админ; сообщение становится итогом, копии у других
+     * админов снимаются (`TakeApprovals::decide`).
+     */
+    private function approve(Press $press): void
+    {
+        $user = User::where('telegram_chat_id', $press->fromId)->first();
+        if (! $user?->isAdmin()) {
+            $this->bot->answer($press->queryId, 'Кнопка не для этого аккаунта');
+
+            return;
+        }
+        $a = TakeApproval::with(['asker', 'exit', 'deal.buyer', 'offer', 'decider'])->find($press->id);
+        if (! $a?->offer) {
+            $this->bot->answer($press->queryId, 'Просьбы уже нет');
+
+            return;
+        }
+        $text = self::body($a->phrase(), TakeApprovalNotice::lines($a));
+        $open = [[TelegramChannel::button('Открыть сделку', Surface::Crm->url('/offers/'.$a->offer->number))]];
+        $said = fn (TakeApproval $x) => match ($x->decision) {
+            TakeApproval::APPROVED => 'Согласовал '.($x->decider?->name ?? 'админ').' '.Ago::day($x->decided_at ?? now(), true),
+            TakeApproval::DECLINED => 'Не согласовал '.($x->decider?->name ?? 'админ').' '.Ago::day($x->decided_at ?? now(), true),
+            TakeApproval::WITHDRAWN => 'Просьбу отозвали',
+            default => 'Уже не нужно: сделка ушла с этого шага',
+        };
+        if (! $a->isOpen()) {
+            $this->bot->answer($press->queryId, 'Уже решено');
+            $this->bot->edit($press->chatId, $press->messageId, $text($said($a)), $open);
+
+            return;
+        }
+        // Нажатое сообщение остаётся итогом: снимаются только копии (`Retract` по предмету).
+        ChatMessage::where('chat_id', $press->chatId)->where('message_id', $press->messageId)->update(['subject' => null]);
+        try {
+            $done = TakeApprovals::decide($a, $press->action === 'ok', $user);
+        } catch (ValidationException $e) {
+            $this->bot->answer($press->queryId, (string) collect($e->errors())->flatten()->first());
+
+            return;
+        }
+        $done = $done?->fresh(['decider']) ?? $a->fresh(['decider']);
+        $this->bot->answer($press->queryId, $done->decision === TakeApproval::APPROVED ? 'Согласовано' : ($done->decision === TakeApproval::DECLINED ? 'Не согласовано' : 'Уже не нужно'));
+        $this->bot->edit($press->chatId, $press->messageId, $text($said($done)), $open);
     }
 
     /** «Войти» или «Это не я» под «Вход на xcar.ru». */
@@ -793,7 +857,7 @@ final class UpdateHandler
     private function replyToChat(int $chatId, int $messageId, array $message): void
     {
         $user = User::where('telegram_chat_id', $chatId)->first();
-        $chat = \App\Chats\Message::with('chat')->find($messageId)?->chat;
+        $chat = Message::with('chat')->find($messageId)?->chat;
         if (! $user || ! $chat || ! $chat->canPost($user)) {
             $this->reply($chatId, 'В этот чат ответить нельзя', null);
 
@@ -818,11 +882,11 @@ final class UpdateHandler
 
                 return;
             }
-            $files[] = new \Illuminate\Http\UploadedFile(\Illuminate\Support\Facades\Storage::disk('private')->path($got[1]),
+            $files[] = new UploadedFile(Storage::disk('private')->path($got[1]),
                 (string) ($file['file_name'] ?? basename($got[1])), $file['mime_type'] ?? null, null, true);
         }
         try {
-            app(\App\Chats\Actions\PostMessage::class)($chat, $user, $text, $files);
+            app(PostMessage::class)($chat, $user, $text, $files);
         } catch (ValidationException $e) {
             $this->reply($chatId, e(collect($e->errors())->flatten()->first() ?? 'Не отправилось'), null);
 

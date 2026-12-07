@@ -3,7 +3,7 @@
      «Поставщик ответил», «Письмо поставщику не отправлено», «Наш ход»), ниже серым срок или дата; просрочено — красной точкой у
      значка; письмо — нажатием строки. На странице у менеджера и водителя — аватар вместо значка (`named`), в окне менеджер — в шапке.
      Слот `acts` — кнопки за менеджера под строкой во всю ширину шага. Под подпунктом «сейчас» в `x-route.path`. --}}
-@props(['position', 'offer', 'deal' => null, 'named' => true, 'merged' => false, 'head' => null, 'mark' => null, 'state' => null, 'bare' => false])
+@props(['position', 'offer', 'deal' => null, 'named' => true, 'merged' => false, 'head' => null, 'mark' => null, 'state' => null, 'bare' => false, 'calm' => false])
 @php
     use App\Support\Ago;
     use App\Workflow\WaitsFor;
@@ -128,6 +128,8 @@
     $title = $head ?? $title;
     $mk = $mark ?? $mk;
     $sub = $state ?? $sub;
+    // Свой срок у строки (`calm`: ждём согласования «Беру в работу», 07.12.2026) — просрочка шага её не красит.
+    $danger = $calm ? false : $danger;
     $row = $bare ? null : $row;
     $hasActs = isset($acts) && $acts->hasActualContent();
     $hasRows = isset($rows) && $rows->hasActualContent();

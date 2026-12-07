@@ -295,6 +295,9 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         // Запланированное письмо поставщику (27.11.2026, `Offers\PlannedLetters`): отменить.
         Route::delete('/offers/{offer}/planned-letter', [\App\Http\Admin\PlannedLetterController::class, 'destroy']);
         Route::post('/offers/{offer}/extra-asks/decide', [ExtraAskController::class, 'decide']);
+        // «Беру в работу» за менеджера от модератора — согласовать админом (07.12.2026, `Offers\TakeApprovals`): «Согласовать»,
+        // «Не согласовать» — админ, «Отозвать» — кто ведёт сделки.
+        Route::post('/offers/{offer}/take-approval/{approval}/{decision}', [\App\Http\Admin\TakeApprovalController::class, 'decide'])->whereIn('decision', ['approve', 'decline', 'withdraw']);
         Route::post('/offers/{offer}/pickup', [RouteController::class, 'pickup']);
         Route::post('/offers/{offer}/media/{media}/managers', [OfferPhotoController::class, 'managers']);
         Route::post('/offers/{offer}/media/{media}/scan', [OfferPhotoController::class, 'scan']);

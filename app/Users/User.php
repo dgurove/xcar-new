@@ -56,7 +56,7 @@ use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
-#[Fillable(['consent_precheck', 'extra_ask_button', 'name', 'first_name', 'last_name', 'phone', 'login', 'email', 'password', 'roles', 'access', 'notification_settings', 'approved_at', 'approved_by', 'rejected_at', 'manager_id', 'invite_id', 'contact_fields', 'park_readonly', 'party_id', 'park_city_id', 'park_requests_city_id', 'buyer_sees', 'buyer_show_vin', 'buyer_access_at', 'logist_id', 'logistics_city', 'cdek_point', 'garage_enabled', 'garage_price_shown', 'garage_share', 'deal_share', 'offer_regions', 'vendor_id'])]
+#[Fillable(['consent_precheck', 'extra_ask_button', 'staff_takes', 'name', 'first_name', 'last_name', 'phone', 'login', 'email', 'password', 'roles', 'access', 'notification_settings', 'approved_at', 'approved_by', 'rejected_at', 'manager_id', 'invite_id', 'contact_fields', 'park_readonly', 'party_id', 'park_city_id', 'park_requests_city_id', 'buyer_sees', 'buyer_show_vin', 'buyer_access_at', 'logist_id', 'logistics_city', 'cdek_point', 'garage_enabled', 'garage_price_shown', 'garage_share', 'deal_share', 'offer_regions', 'vendor_id'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements HasMedia, WebAuthnAuthenticatable
 {
@@ -125,6 +125,7 @@ class User extends Authenticatable implements HasMedia, WebAuthnAuthenticatable
             'garage_enabled' => 'bool',
             'consent_precheck' => 'bool',
             'extra_ask_button' => 'bool',
+            'staff_takes' => 'bool',
             'garage_share' => 'int',
             'deal_share' => 'int',
             'garage_price_shown' => 'bool',
@@ -564,12 +565,20 @@ class User extends Authenticatable implements HasMedia, WebAuthnAuthenticatable
     }
 
     /**
-     * «Беру в работу» за менеджера (и «Уже согласился», «Берёт» доп. просьбы) — только админ (07.12.2026, начальник: «у модераторов
-     * убрать»); прочие ответы «За менеджера: …» модератору остаются (`canEditDeals`).
+     * «Беру в работу» за менеджера (и «Уже согласился», «Берёт» доп. просьбы) сразу — админ (07.12.2026, начальник: «у модераторов
+     * убрать»); модератор — у менеджера с `staff_takes` (тот же день, владелец: «для Сахиба модераторы могут нажимать, просто
+     * дисклеймер им показывать», `Warnings::takeFor`), остальным он просит админа согласовать (`Offers\TakeApprovals`). Прочие
+     * ответы «За менеджера: …» модератору остаются (`canEditDeals`).
      */
-    public function takesForManager(): bool
+    public function takesForManager(?self $manager = null): bool
     {
-        return $this->isAdmin();
+        return $this->isAdmin() || ($manager?->staff_takes && $this->canEditDeals());
+    }
+
+    /** Модератор жмёт «Беру в работу» за этого менеджера без согласования, но с «Вы уверены?» (`Warnings::takeFor`). */
+    public function takesForWarned(?self $manager): bool
+    {
+        return ! $this->isAdmin() && $this->takesForManager($manager);
     }
 
     /** Вся CRM, а не только черновики (Role::canManageCrm) — для `ability:canManageCrm` и проверок в видах. */
