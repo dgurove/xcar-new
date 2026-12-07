@@ -29,7 +29,7 @@
         <div class="flex flex-wrap items-start gap-x-3 gap-y-2">
             <div class="flex min-w-[min(100%,14rem)] flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
             {{-- В дорожке «Вывоз» своего заголовка нет — подписью, чей контакт: иначе «Добавить» висело одно (03.11.2026). --}}
-            @if ($lane)<span class="text-sm text-ink-muted">Контакт владельца</span>@else<h2 class="{{ $compact ? 'detail-section !mb-0' : 'box-title' }}">Получение автомобиля</h2>@endif
+            @if ($lane)<span class="list-cap !px-0 !pb-0">Владелец</span>@else<h2 class="{{ $compact ? 'detail-section !mb-0' : 'box-title' }}">Получение автомобиля</h2>@endif
             {{-- В дорожке «Вывоз» кто забирает и где — её собственные строки и лесенка: здесь бы это шло вторым и третьим разом
                  (28.10.2026, «Едет на парковку / забирает менеджер / Едет на нашу парковку / Забирает сам»). --}}
             @if ($handover->where && ! ($lane && ($handover->park || $offer->pickup())))<x-ui.place class="text-sm">{{ $handover->where === 'У вас' ? 'У менеджера' : $handover->where }}</x-ui.place>@endif
@@ -46,7 +46,8 @@
                 @if ($sheet && ! $lane)
                     <button type="button" class="btn btn-s btn-quiet" data-controller="emit" data-action="emit#send" data-emit-event-param="pickup-{{ $offer->number }}:open">Кто забирает</button>
                 @endif
-                @unless ($handover->park)<button type="button" class="edit-card-toggle" data-edit-card-target="button" data-action="edit-card#toggle" @if ($noContact) data-idle="Добавить" @endif>{{ $editing ? 'Готово' : ($noContact ? 'Добавить' : 'Изменить') }}</button>@endunless
+                {{-- Вне правки кнопки нет — правку открывает строка владельца; в правке — «Готово» (`.owner-done`, по `data-editing`). --}}
+                @unless ($handover->park)<button type="button" class="edit-card-toggle owner-done" data-edit-card-target="button" data-action="edit-card#toggle">{{ $editing ? 'Готово' : 'Изменить' }}</button>@endunless
             </span>
         </div>
         @if ($handover->park)
@@ -54,21 +55,35 @@
             <x-deal.park-release :deal="$deal" :vehicle="$handover->park"/>
         @else
         <div data-edit-card-target="view" @if ($editing) hidden @endif>
-            @if (count($listed) > 1)
-                <div class="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2.5 leading-snug">
-                    @foreach ($listed as $c)
-                        <div class="min-w-0"><div class="field-label">{{ $loop->first ? 'Владелец' : 'Ещё контакт' }}</div><div class="mt-0.5 break-words">{{ $c['name'] ?: '—' }}</div></div>
-                        <div class="min-w-0">@if ($c['phone'])<div class="field-label">Телефон</div><x-ui.tel :value="$c['phone']" :text="$c['phone']" class="mt-0.5 block w-fit"/>@endif</div>
-                    @endforeach
-                    @if ($offer->inspection_address)<div class="col-span-2 min-w-0"><div class="field-label">Адрес</div><div class="mt-0.5 break-words">{{ $offer->inspection_address }}</div></div>@endif
-                </div>
-            @elseif (! $empty)<div class="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2.5 leading-snug">
-                @if ($offer->insured_name)<div class="min-w-0"><div class="field-label">Владелец</div><div class="mt-0.5 break-words">{{ $offer->insured_name }}</div></div>@endif
-                @if ($offer->insured_phone)<div class="min-w-0"><div class="field-label">Телефон</div><x-ui.tel :value="$offer->insured_phone" :text="$offer->insured_phone" class="mt-0.5 block w-fit"/></div>@endif
-                {{-- Второй телефон владельца (19.10.2026) — тем же видом, под первым. --}}
-                @if ($offer->insured_phone2)<div class="col-start-2 min-w-0"><div class="field-label">Ещё телефон</div><x-ui.tel :value="$offer->insured_phone2" :text="$offer->insured_phone2" class="mt-0.5 block w-fit"/></div>@endif
-                @if ($offer->inspection_address)<div class="col-span-2 min-w-0"><div class="field-label">Адрес</div><div class="mt-0.5 break-words">{{ $offer->inspection_address }}</div></div>@endif
-            </div>@endif
+            {{-- Владелец — строкой, как «Покупатель» (07.12.2026, владелец: «не „Контакт владельца“, а „Владелец“, как „Покупатель“: иконку
+                 и номера телефонов»): значок, имя, под ним номера (`x-ui.tels`: «Скопировать / Позвонить») и адрес; контактов несколько —
+                 строка на каждого. Строка — не кнопка (номер в кнопке не нажать): правку открывает кнопка имени, растянутая на строку
+                 (`.buyer-pick`). Нет никого — «не указан» красным. --}}
+            <div @class(['list mt-2', 'list-solo' => count($listed) < 2])>
+                {{-- Без записанного списка второй телефон (`insured_phone2`) — того же человека: одной строкой. --}}
+                @forelse ($listed ?: array_slice($contacts, 0, 1) as $c)
+                    @php
+                        $title = $c['name'] ?: $c['phone'];
+                        $tels = $c['name'] ? $c['phone'] : null;
+                        $phones = implode(', ', array_unique(array_filter([$tels, ! $listed && $c['phone'] !== $offer->insured_phone2 ? $offer->insured_phone2 : null])));
+                        $place = $loop->first ? $offer->inspection_address : null;
+                    @endphp
+                    <div class="row buyer-row">
+                        <x-ui.icon name="user" class="size-5 shrink-0 text-ink-dim"/>
+                        <span class="min-w-0 flex-1">
+                            <button type="button" class="buyer-pick block w-full truncate text-left" data-action="edit-card#toggle">{{ $title }}</button>
+                            @if ($phones !== '' || $place)<span class="row-sub buyer-tels">@if ($phones !== '')<x-ui.tels :value="$phones"/>@endif{{ "" }}@if ($phones !== '' && $place)<span class="text-ink-muted">, </span>@endif{{ $place }}</span>@endif
+                        </span>
+                        <x-ui.chevron/>
+                    </div>
+                @empty
+                    <button type="button" class="row w-full text-left" data-action="edit-card#toggle">
+                        <x-ui.icon name="user" class="size-5 shrink-0 text-ink-dim"/>
+                        <span class="min-w-0 flex-1"><span class="block text-danger">не указан</span>@if ($offer->inspection_address)<span class="row-sub">{{ $offer->inspection_address }}</span>@endif</span>
+                        <x-ui.chevron/>
+                    </button>
+                @endforelse
+            </div>
             {{-- Видит ли его менеджер и «Показать менеджеру» — прямо под контактом (15.11.2026). --}}
             <x-deal.contact-shown :deal="$deal" class="mt-3"/>
         </div>
