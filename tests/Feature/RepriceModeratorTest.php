@@ -87,5 +87,32 @@ class RepriceModeratorTest extends TestCase
         $this->assertSame(Reprice::APPLIED, $reprice->fresh()->state);
         $this->assertSame(433200, (int) $deal->fresh()->cost);
         $money('500 000')->assertSessionHasNoErrors();
+
+        // Выбор по сделке — сменить потом (`SwitchRepriceCost`): «Как было» — менеджеру прежняя, поставщику новая; и обратно.
+        $deal = $deal->fresh();
+        $this->assertSame([594762, 433200], array_slice(\App\Offers\Actions\SwitchRepriceCost::for($deal), 1));
+        $switch = fn (string $choice) => $this->withoutMiddleware(TouchSeen::class)->actingAs($moderator)
+            ->post('http://crm.xcar.localhost/work/deals/'.$deal->id.'/reprice-cost', ['choice' => $choice])->assertSessionHasNoErrors();
+        $switch('keep');
+        $this->assertSame(594762, (int) $deal->fresh()->cost);
+        $this->assertSame(433200, (int) $deal->fresh()->supplier_cost);
+        $switch('update');
+        $this->assertSame(433200, (int) $deal->fresh()->cost);
+        $this->assertNull($deal->fresh()->supplier_cost);
+        $crm = $this->withoutMiddleware(TouchSeen::class)->actingAs($moderator)->get('http://crm.xcar.localhost/offers/'.$offer->fresh()->number)->getContent();
+        $this->assertStringContainsString('После переоценки', $crm);
+
+        // Менеджеру закупочной нет нигде (единый счёт ПРАЙМ, `Deal::hidesCost`): ни в гараже, ни в «Сделках», ни вопросом переоценки.
+        $this->assertTrue($deal->fresh()->hidesCost());
+        $this->assertNull(\App\Offers\RepriceAsk::shownFor($manager, $deal->fresh(), $offer->fresh(), 594762, 433200));
+        $site = fn (string $url) => $this->withoutMiddleware(TouchSeen::class)->actingAs($manager)->get('http://xcar.localhost'.$url)->assertOk()->getContent();
+        foreach (['/garage/cars/'.$offer->fresh()->number, '/garage', '/deals'] as $url) {
+            $html = $site($url);
+            $this->assertStringNotContainsString('Закупочная', $html, $url);
+            $this->assertStringNotContainsString(Money::nums(433200), $html, $url);
+            $this->assertStringNotContainsString('sell-split-cost', $html, $url);
+        }
+        // Продана, вознаграждение назначили мы — «Стоимость ТС» (ТС + подбор), а не «К оплате XCAR» от закупочной.
+        $this->assertStringContainsString('Стоимость ТС', $site('/garage/cars/'.$offer->fresh()->number));
     }
 }

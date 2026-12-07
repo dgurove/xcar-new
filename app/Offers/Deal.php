@@ -708,6 +708,48 @@ class Deal extends Model implements HasMedia
             ->map(fn ($id) => '&pick[]='.$id)->implode('');
     }
 
+    /**
+     * Закупочную менеджеру после ухода в сделку не показываем (07.12.2026, владелец по 653253/2026: «понятное дело, что они видят
+     * её в предложении, но после того как в сделку ушло — больше не должны видеть; они ввели цену продажи, мы — вознаграждение,
+     * выставили счёт, и уже тогда видят стоимость ТС»): деньги идут единым счётом ПРАЙМ — ТС и подбор одной строкой (не ссылкой
+     * отдельно, не «Поставщику» или ДКП собственника, где менеджер сам платит закупочную). Одна дверь сайта: гараж
+     * (`Car::managerPrice`, «Продаю»), строки «Сделок», вопрос переоценки (`RepriceAsk::shownFor`), проверка цены продажи.
+     * Число, что менеджер видит вместо неё, — «Стоимость ТС» (`managerCarPrice`).
+     */
+    public function hidesCost(): bool
+    {
+        return $this->schemeOf() === DealScheme::Prime && ! $this->paysSelection() && ! $this->splitsSelection();
+    }
+
+    /**
+     * «Стоимость ТС» менеджеру (ТС + подбор одной строкой): сумма счёта за ТС — известна, когда назначено вознаграждение и
+     * встал счёт; до того — null (пишем цену продажи, если она есть, — `managerPriceLine`).
+     */
+    public function managerCarPrice(): ?int
+    {
+        if ($this->commission === null) {
+            return null;
+        }
+        $invoice = $this->relationLoaded('invoices')
+            ? $this->invoices->first(fn ($i) => $i->kind === \App\Billing\ChargeKind::Sale && $i->direction === 'issued' && $i->state !== \App\Billing\InvoiceState::Void)
+            : $this->issuedInvoices()->where('kind', \App\Billing\ChargeKind::Sale)->where('state', '!=', \App\Billing\InvoiceState::Void)->first();
+
+        return $invoice ? (int) round((float) $invoice->total) : null;
+    }
+
+    /**
+     * Цена сделки в строках сайта менеджера: где закуп скрыт — «Стоимость ТС», без неё — сумма сделки (цена продажи), нет и её —
+     * null; иначе — как было (гаражная — закреплённая закупочная, остальные — сумма).
+     */
+    public function managerListPrice(): ?int
+    {
+        if ($this->hidesCost()) {
+            return $this->managerCarPrice() ?? ($this->amount !== null ? (int) $this->salePrice() : null);
+        }
+
+        return $this->isGarage() ? ($this->cost !== null ? (int) $this->cost : null) : ($this->amount !== null ? (int) $this->amount : null);
+    }
+
     /** Менеджер платит нам подбор по ссылке — у ДКП и «страховой напрямую»; гаражная — не по цене, а долей (`share`). */
     public function paysSelection(): bool
     {

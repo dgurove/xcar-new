@@ -144,6 +144,10 @@ class Car extends Model
      */
     public function managerPrice(): ?int
     {
+        // Единый счёт ПРАЙМ (Совкомбанк) — закупочной менеджеру нет вовсе (07.12.2026, `Deal::hidesCost`).
+        if ($this->deal?->hidesCost()) {
+            return null;
+        }
         $price = $this->deal?->cost;
 
         return $price ? (int) $price : null;

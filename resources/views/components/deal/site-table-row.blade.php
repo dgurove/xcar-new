@@ -14,7 +14,8 @@
     $garage = $deal->isGarage();
     $href = $staff ? $deal->crmUrl() : ($garage ? $deal->href() : '/deals/'.$deal->id);
     // Покупателю с гаражом — цена продажи, а не закупочная (26.11.2026: `cost` гаражной сделки — закуп, ему не видно нигде).
-    $amount = Money::rub($garage && ! $deal->forGarageBuyer() ? $deal->cost : $deal->amount);
+    // Единый счёт ПРАЙМ — без закупочной (07.12.2026, `Deal::managerListPrice`).
+    $amount = ($p = $deal->forGarageBuyer() ? $deal->amount : $deal->managerListPrice()) !== null ? Money::rub((int) $p) : '';
     $req = $deal->openRequirement;
     $paidUp = $req && $position?->stage->isPayStep() && $deal->fullyPaid();
     $late = $task ? (bool) $task['due']?->isPast() : false;

@@ -110,6 +110,8 @@ final class ApplyReprice
                 }
             }
 
+            // Закупочная сделки до решения — чтобы «Как было» можно было вернуть потом (`SwitchRepriceCost`, 07.12.2026).
+            $liveDeal && $choices['deal_was'] = $dealWas;
             $reprice->update(['state' => Reprice::APPLIED, 'to_price' => $price, 'choices' => $choices, 'decided_by' => $by->id, 'decided_at' => now()]);
             $offer->log(OfferEventType::Reprice, $by, ['reprice' => $reprice->id, 'state' => Reprice::APPLIED, 'from' => $from, 'to' => $price, 'people' => $people]);
             app(\App\Mail\Actions\ReadSettled::class)->message($reprice->message_id); // решили — письмо прочитано

@@ -123,7 +123,8 @@ final class CarLine
 
         return match ($car->state) {
             // До продажи — закупочная: сотруднику нынешняя, менеджеру закреплённая при подтверждении (16.10.2026).
-            CarState::Waiting, CarState::Repair, CarState::Ready, CarState::Selling => [$car->priceFor($staff), 'закупочная'],
+            // Единый счёт ПРАЙМ — менеджеру без неё (07.12.2026, `Deal::hidesCost`): числа нет.
+            CarState::Waiting, CarState::Repair, CarState::Ready, CarState::Selling => ($p = $car->priceFor($staff)) !== null ? [$p, 'закупочная'] : [null, null],
             CarState::Sold => $current && $current->remaining() > 0
                 ? [$current->remaining(), $car->invoice_to === 'buyer' ? 'платит покупатель' : ($staff ? 'отдаёт нам' : 'отдать нам')]
                 : [$car->sold_price, $staff ? 'счёта нет' : 'продана за'],

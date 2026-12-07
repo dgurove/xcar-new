@@ -11,14 +11,17 @@
     // Продажа Совкомбанка (12.11.2026): под ценой — расчёт строками (`garage.cars.sell-split`), цена под вопросом —
     // лист до отправки (`price-guard.js` режим `sold`), без скрипта — ошибка `price_check` и согласие на повтор.
     $sellDeal = $car->settledByDeal() ? $car->deal : null;
-    $sellForm = fn () => ($sellDeal ? 'data-controller="sell-split" data-sell-split-cost-value="'.(int) $sellDeal->cost.'" data-sell-split-spent-value="'.$sellDeal->managerGarageCosts()
+    // Единый счёт ПРАЙМ (07.12.2026, владелец: «они ввели цену продажи, мы — вознаграждение»; `Deal::hidesCost`): менеджеру — только
+    // цена продажи, без расчёта и вознаграждения — они считаются от закупочной, а её ему не видно; закупочной нет и в разметке.
+    $blind = ! $staff && $sellDeal?->hidesCost();
+    $sellForm = fn () => ($sellDeal && ! $blind ? 'data-controller="sell-split" data-sell-split-cost-value="'.(int) $sellDeal->cost.'" data-sell-split-spent-value="'.$sellDeal->managerGarageCosts()
         .'" data-sell-split-share-value="'.$sellDeal->ourGarageShare().'" data-sell-split-paid-value="'.$sellDeal->credited().'" ' : '')
         .'data-price-guard="sold" data-price-guard-url="/garage/cars/'.$n.'/price-check"';
     $sellAgain = $errors->has('price_check');
     // Вознаграждение в сумме или сверху (04.12.2026, владелец по 235; на сайте — тот же тумблер, по умолчанию сверху): поле
     // вознаграждения с тумблером под суммой сделки (`x-deal.reward-side`). Менеджеру в сумме — его доля навара, поле только
     // показывает её; сверху — вписывает сам. Покупатель потом — вознаграждение только наше, тумблера нет.
-    $sellSide = $sellDeal && ! $sellDeal->buyerLater() && ! $car->forBuyer();
+    $sellSide = $sellDeal && ! $blind && ! $sellDeal->buyerLater() && ! $car->forBuyer();
     $sellTop = $sellSide && $sellDeal->rewardOnTop();
     $sellFee = fn (string $id) => $sellSide ? view('garage.cars.sell-fee', ['id' => $id, 'onTop' => $sellTop, 'mine' => ! $staff])->render() : '';
 @endphp
@@ -43,9 +46,9 @@
         <x-ui.sheet id="selling" title="Продаю">
             <form method="post" action="/garage/cars/{{ $n }}/sold" class="flex flex-col gap-4" {!! $sellForm() !!}>
                 @csrf @if ($sellAgain)<input type="hidden" name="price_ok" value="1">@endif
-                <x-ui.field name="sold_price" :label="$sellSide ? 'Сумма сделки, ₽' : 'За сколько, ₽'" :value="old('sold_price')" required autofocus data-sell-split-target="price" data-action="input->sell-split#update"/>
+                <x-ui.field name="sold_price" :label="$sellSide || $blind ? 'Сумма сделки, ₽' : 'За сколько, ₽'" :value="old('sold_price')" required autofocus data-sell-split-target="price" data-action="input->sell-split#update"/>
                 {!! $sellFee('selling') !!}
-                @if ($sellDeal)
+                @if ($sellDeal && ! $blind)
                     <div class="list">@include('garage.cars.sell-split', ['deal' => $sellDeal, 'sale' => Money::rubles(old('sold_price')), 'live' => true, 'fee' => $sellSide])</div>
                 @endif
                 {{-- «Вы уверены?» (19.11.2026, `Offers\Warnings`): «Не продана» — только у сотрудника. После «Точно?» цены — без второго окна. --}}
@@ -63,7 +66,7 @@
             <form method="post" action="/garage/cars/{{ $n }}/sold" class="flex flex-col gap-3" {!! $sellForm() !!}>
                 @csrf @if ($sellAgain)<input type="hidden" name="price_ok" value="1">@endif
                 <div class="fields">
-                    <x-ui.field name="sold_price" :label="$sellSide ? 'Сумма сделки, ₽' : 'За сколько, ₽'" :value="old('sold_price')" autofocus data-sell-split-target="price" data-action="input->sell-split#update"/>
+                    <x-ui.field name="sold_price" :label="$sellSide || $blind ? 'Сумма сделки, ₽' : 'За сколько, ₽'" :value="old('sold_price')" autofocus data-sell-split-target="price" data-action="input->sell-split#update"/>
                     {!! $sellFee('sold') !!}
                     <x-ui.field name="sold_at" label="Когда" type="date" :value="now()->toDateString()" max="{{ now()->toDateString() }}"/>
                     {{-- Покупатель Совкомбанка — в сделке (договор и счёт), второго имени у машины не нужно. --}}
@@ -72,7 +75,7 @@
                         <x-ui.field name="buyer_phone" label="Телефон" :value="old('buyer_phone')"/>
                     @endunless
                 </div>
-                @if ($sellDeal)
+                @if ($sellDeal && ! $blind)
                     <div class="list">@include('garage.cars.sell-split', ['deal' => $sellDeal, 'sale' => Money::rubles(old('sold_price')), 'live' => true, 'dense' => true, 'fee' => $sellSide])</div>
                 @endif
                 <x-ui.sheet-foot type="submit" variant="primary">{{ $sellAgain ? 'Всё верно, продана' : 'Продана' }}</x-ui.sheet-foot>

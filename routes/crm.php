@@ -302,6 +302,8 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         Route::delete('/offers/{offer}/reprices/{reprice}', [\App\Http\Admin\RepriceController::class, 'dismiss']);
         Route::post('/offers/{offer}/reprices/{reprice}/answered', [\App\Http\Admin\RepriceController::class, 'answered']);
         Route::post('/offers/{offer}/reprice-asks/{ask}', [\App\Http\Admin\RepriceController::class, 'answer']);
+        // Решение по сделке после переоценки — поменять потом (07.12.2026, `SwitchRepriceCost`): «Как было» | «По переоценке».
+        Route::post('/work/deals/{deal}/reprice-cost', [\App\Http\Admin\RepriceController::class, 'dealCost']);
         // «Беру в работу» за менеджера от модератора — согласовать админом (07.12.2026, `Offers\TakeApprovals`): «Согласовать»,
         // «Не согласовать» — админ, «Отозвать» — кто ведёт сделки.
         Route::post('/offers/{offer}/take-approval/{approval}/{decision}', [\App\Http\Admin\TakeApprovalController::class, 'decide'])->whereIn('decision', ['approve', 'decline', 'withdraw']);

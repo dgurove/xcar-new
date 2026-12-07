@@ -92,6 +92,15 @@ class RepriceController
         return back(fallback: "/offers/{$offer->number}")->with('toast', 'Переоценка применена');
     }
 
+    /** «Закупочная менеджера» после переоценки: «Как было» | «По переоценке» (`x-offer.reprice-cost`, 07.12.2026). */
+    public function dealCost(Request $request, \App\Offers\Deal $deal, \App\Offers\Actions\SwitchRepriceCost $switch)
+    {
+        $choice = $request->validate(['choice' => ['required', Rule::in([\App\Offers\Actions\SwitchRepriceCost::KEEP, \App\Offers\Actions\SwitchRepriceCost::UPDATE])]])['choice'];
+        $switch($deal, $choice, $request->user());
+
+        return back(fallback: '/offers/'.$deal->offer->number)->with('toast', 'Сохранено');
+    }
+
     /**
      * Новая цена после переоценки (10.11.2026): за менеджера (он сказал устно) — цена, «согласен» / «отказался» на наше
      * контрпредложение, отказ; наше решение по названной им цене — принять, контрпредложение, отказать.

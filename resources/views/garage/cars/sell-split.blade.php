@@ -10,7 +10,10 @@
     $live ??= false;
     $dense ??= false;
     $fee ??= false;
-    $split = $deal->sellSplit($sale ?? null);
+    // Единый счёт ПРАЙМ (07.12.2026, `Deal::hidesCost`): менеджеру расчёт — только с назначенным нами вознаграждением (подсказка
+    // считается от закупочной), к оплате — «Стоимость ТС».
+    $blind = ! $staff && $deal->hidesCost();
+    $split = $blind && $deal->commission === null ? null : $deal->sellSplit($sale ?? null);
     $paid = $deal->credited();
     $rest = $split['rest'] ?? null;
     $done = $rest !== null && abs($rest) < 1;
@@ -23,7 +26,7 @@
     <span @class(['nums', 'profit-sum' => ! $staff && $split, 'text-ink-dim' => ! $split]) {!! $target('reward') !!} data-sign="{{ $staff ? '' : '+' }}">{{ $split ? ($staff ? '' : '+').Money::rub($split['reward']) : '—' }}</span>
 </div>
 @endunless
-<div class="{{ $row }}"><span class="min-w-0 flex-1">К оплате XCAR</span><span @class(['nums', 'text-ink-dim' => ! $split]) {!! $target('payable') !!}>{{ $split ? Money::rub($split['payable']) : '—' }}</span></div>
+<div class="{{ $row }}"><span class="min-w-0 flex-1">{{ $blind ? 'Стоимость ТС' : 'К оплате XCAR' }}</span><span @class(['nums', 'text-ink-dim' => ! $split]) {!! $target('payable') !!}>{{ $split ? Money::rub($split['payable']) : '—' }}</span></div>
 @if ($paid > 0)
     <div class="{{ $row }}"><span class="min-w-0 flex-1">Уже пришло</span><span class="nums">{{ Money::rub($paid) }}</span></div>
     <div class="{{ $row }}">

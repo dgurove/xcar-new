@@ -42,7 +42,8 @@ final class MarkGarageSold
         $buyer = $car->forBuyer();
         // Лишний ноль и продажа в минус — переспрос (12.11.2026: Haval 10 000 000 при закупочной 476 190), как цена в CRM
         // (`Margin::check`, согласие `price_ok`, форма ставит его сама после ошибки `price_check`).
-        $check = $buyer ? null : Margin::check((int) $data['sold_price'], $car->deal?->cost);
+        // Менеджеру единого счёта ПРАЙМ — без неё (07.12.2026, `Deal::hidesCost`): её слова называют закупочную; цену проверим мы.
+        $check = $buyer || (! $staff && $car->deal?->hidesCost()) ? null : Margin::check((int) $data['sold_price'], $car->deal?->cost);
         if ($check && in_array($check['tone'], ['typo', 'loss'], true) && empty($data['price_ok'])) {
             throw ValidationException::withMessages(['sold_price' => $check['title'], 'price_check' => $check['tone']]);
         }

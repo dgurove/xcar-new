@@ -2,8 +2,8 @@
      отменить»; `Offers\Reprice`). Плашка наверху окошка и редактора: было → стало, откуда, «Открыть письмо», «Отклонить» и
      «Применить…». Шторка — новая цена (правится), у открытого цена продажи (заявленная пустая — идёт за закупочной), и решение по каждому, кто сейчас
      подтвердил, и по сделке: «Оставить | Обновить | Спросить» в любую сторону (03.11.2026, владелец: менеджера спрашивает только
-     админ; «Спросить» — вопрос `RepriceAsk` цифрами, ни слова письма; кто разницы не видит — без «Спросить»), заранее не
-     отмечено ничего, «Применить» — когда решено по всем (`reprice_controller`). Вписали закупочную в редакторе при подтвердивших — шторка открывается у автора сама, один раз. --}}
+     админ; «Спросить» — вопрос `RepriceAsk` цифрами, ни слова письма; кто разницы не видит — без «Спросить»); с 07.12.2026
+     отмечено сразу (`$pick`: упала — «Оставить», выросла — «Спросить»), «Применить» — когда решено по всем (`reprice_controller`). Вписали закупочную в редакторе при подтвердивших — шторка открывается у автора сама, один раз. --}}
 @props(['offer', 'reprice', 'sheetOnly' => false])
 @php
     use App\Support\Money;
@@ -16,6 +16,9 @@
     $open = $offer->state === \App\Offers\OfferState::Open;
     // Вознаграждение правится, где его показывают «Деньги» сделки (`x-deal.money`) и по счёту ещё не платили.
     // Модератор разбирает сам, с предупреждением (07.12.2026, `Warnings::repriceStaff`): строкой в шторке и «Вы уверены?».
+    // Что отмечено сразу (07.12.2026, владелец: «если меньше стала — по умолчанию не говорить, если подорожала — конечно говорить»):
+    // упала — «Оставить», выросла — «Спросить», где спросить нельзя — «Обновить»; вернулись с ошибкой — как выбрали.
+    $pick = fn (?string $old, int $from, bool $asks) => $old ?? ($reprice->to_price < $from ? 'keep' : ($asks ? 'ask' : 'update'));
     $warn = auth()->user()?->canManageCrm() ? null : \App\Offers\Warnings::repriceStaff();
     $rewardEditable = $deal && ! $dealLocked && ! $deal->isAuction() && (! $deal->isGarage() || ($deal->namesBuyer() && $deal->amount !== null));
 @endphp
@@ -92,6 +95,7 @@
                         @php
                             $cost = (int) $bid->frozenCost();
                             $asks = \App\Offers\RepriceAsk::shownFor($bid->user, $bid, $offer, $cost, $reprice->to_price) !== null;
+                            $chosen = $pick(old('bids.'.$bid->id), $cost, $asks);
                         @endphp
                         <div class="row flex-col !items-stretch gap-2" data-reprice-target="row" data-amount="{{ (int) $bid->amount }}">
                             <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -99,9 +103,9 @@
                                 <span class="nums text-sm text-ink-muted">{{ $bid->isGarage() ? 'в гараж' : Money::rub($bid->amount) }}, закупочная {{ Money::nums($cost) }} → <span data-reprice-target="to">{{ Money::nums($reprice->to_price) }}</span></span>
                             </div>
                             <div class="segment">
-                                <label><input type="radio" name="bids[{{ $bid->id }}]" value="keep" @checked(old('bids.'.$bid->id) === 'keep') data-action="reprice#update">Оставить</label>
-                                <label><input type="radio" name="bids[{{ $bid->id }}]" value="update" @checked(old('bids.'.$bid->id) === 'update') data-action="reprice#update">Обновить</label>
-                                @if ($asks)<label><input type="radio" name="bids[{{ $bid->id }}]" value="ask" @checked(old('bids.'.$bid->id) === 'ask') data-action="reprice#update">Спросить</label>@endif
+                                <label><input type="radio" name="bids[{{ $bid->id }}]" value="keep" @checked($chosen === 'keep') data-action="reprice#update">Оставить</label>
+                                <label><input type="radio" name="bids[{{ $bid->id }}]" value="update" @checked($chosen === 'update') data-action="reprice#update">Обновить</label>
+                                @if ($asks)<label><input type="radio" name="bids[{{ $bid->id }}]" value="ask" @checked($chosen === 'ask') data-action="reprice#update">Спросить</label>@endif
                             </div>
                             <p class="text-sm text-danger" data-reprice-target="loss" hidden></p>
                         </div>
@@ -113,14 +117,18 @@
                                 <span class="nums text-sm text-ink-muted">закупочная {{ Money::nums((int) $deal->cost) }} → <span data-reprice-target="to">{{ Money::nums($reprice->to_price) }}</span></span>
                             </div>
                             {{-- По счёту уже платили — только «Оставить»: вместо других — словом, почему. --}}
+                            @php
+                                $dealAsks = \App\Offers\RepriceAsk::shownFor($deal->buyer, $deal, $offer, (int) $deal->cost, $reprice->to_price) !== null;
+                                $dealChosen = $pick(old('deal'), (int) $deal->cost, $dealAsks);
+                            @endphp
                             <div class="segment">
-                                <label><input type="radio" name="deal" value="keep" @checked(old('deal') === 'keep' || $dealLocked) data-action="reprice#update">Оставить</label>
+                                <label><input type="radio" name="deal" value="keep" @checked($dealChosen === 'keep' || $dealLocked) data-action="reprice#update">Оставить</label>
                                 @if ($dealLocked)
                                     <label class="opacity-40"><input type="radio" disabled>Уже платили</label>
                                 @else
-                                    <label><input type="radio" name="deal" value="update" @checked(old('deal') === 'update') data-action="reprice#update">Обновить</label>
-                                    @if (\App\Offers\RepriceAsk::shownFor($deal->buyer, $deal, $offer, (int) $deal->cost, $reprice->to_price) !== null)
-                                        <label><input type="radio" name="deal" value="ask" @checked(old('deal') === 'ask') data-action="reprice#update">Спросить</label>
+                                    <label><input type="radio" name="deal" value="update" @checked($dealChosen === 'update' && ! $dealLocked) data-action="reprice#update">Обновить</label>
+                                    @if ($dealAsks)
+                                        <label><input type="radio" name="deal" value="ask" @checked($dealChosen === 'ask') data-action="reprice#update">Спросить</label>
                                     @endif
                                 @endif
                             </div>

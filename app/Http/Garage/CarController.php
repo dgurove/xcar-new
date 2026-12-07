@@ -191,7 +191,9 @@ class CarController
             new Column('stage', 'Этап', from: 'sm', role: ColRole::State, rem: 11),
             new Column('taken', 'В гараже с', from: 'lg', aside: true, cell: 'nums', role: ColRole::When, rem: 5.5),
             // Покупателю с гаражом — цена продажи его клиенту (`Car::priceFor`, 26.11.2026), второго столбца продажи у него нет.
-            new Column('price', $user->holdsAsBuyer() ? 'Цена продажи' : 'Закупочная', from: 'sm', num: true, sort: 'price', cell: 'nums', rem: 7),
+            // Менеджеру слова «закупочная» нет (07.12.2026, `Deal::hidesCost`): у единого счёта ПРАЙМ ячейка пустая, у остальных — цена,
+            // которую он сам платит поставщику.
+            new Column('price', $user->holdsAsBuyer() ? 'Цена продажи' : ($staff ? 'Закупочная' : 'Цена ТС'), from: 'sm', num: true, sort: 'price', cell: 'nums', rem: 7),
             new Column('spent', 'Расходы', from: 'sm', num: true, cell: 'nums', rem: 5.5),
             $user->holdsAsBuyer() ? null : new Column('sold', 'Цена продажи', from: 'sm', num: true, cell: 'nums', rem: 7),
             new Column('sum', 'Сумма', num: true, phone: true, cell: 'nums'),

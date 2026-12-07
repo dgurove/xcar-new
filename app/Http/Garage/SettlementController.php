@@ -68,7 +68,9 @@ class SettlementController
     {
         $car = $this->car($request, $offer);
         $price = Money::rubles($request->input('sold_price'));
-        $check = $price && ! $car->forBuyer() ? Margin::check($price, $car->deal?->cost) : null;
+        // Менеджеру единого счёта ПРАЙМ — без проверки: её слова называют закупочную (07.12.2026, `Deal::hidesCost`).
+        $blind = ! $request->user()->canEditDeals() && $car->deal?->hidesCost();
+        $check = $price && ! $car->forBuyer() && ! $blind ? Margin::check($price, $car->deal?->cost) : null;
         $risky = $check && in_array($check['tone'], ['typo', 'loss'], true);
 
         return response()->json(['warnings' => $risky ? [['name' => $offer->titleWithYear(), 'title' => $check['title'], 'text' => $check['text']]] : []]);

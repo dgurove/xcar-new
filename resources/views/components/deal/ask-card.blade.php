@@ -12,7 +12,7 @@
         <span class="row-photo"><x-offer.photo :media="$offer->mainPhoto()" :cat="$offer->category()->icon()" sizes="72px"/></span>
         <span class="min-w-0">
             <span class="block truncate font-medium">{{ $offer->titleWithYear() }}</span>
-            <span class="nums block text-sm text-ink-muted">{{ \App\Support\Money::rub($deal->isGarage() ? (int) $deal->cost : (int) $deal->salePrice()) }}</span>
+            <span class="nums block text-sm text-ink-muted">{{ ($p = $deal->isGarage() && ! $deal->hidesCost() ? $deal->cost : ($deal->managerCarPrice() ?? $deal->salePrice())) !== null ? \App\Support\Money::rub((int) $p) : '' }}</span>
         </span>
     </a>
     <a href="{{ $deal->href() }}" class="ask-card-task">

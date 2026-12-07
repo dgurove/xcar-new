@@ -80,7 +80,8 @@ final class SetGarageSalePrice
         if ($deal->salePrice() === $price) {
             return $car;
         }
-        $check = \App\Offers\Margin::check($price, $deal->cost === null ? null : (int) $deal->cost);
+        // Менеджеру единого счёта ПРАЙМ — без неё: её слова называют закупочную (07.12.2026, `Deal::hidesCost`).
+        $check = ! $by->canEditDeals() && $deal->hidesCost() ? null : \App\Offers\Margin::check($price, $deal->cost === null ? null : (int) $deal->cost);
         // Лишний ноль — переспрос словами; «в минус» не держим: цену назвал тот, кто продаёт.
         if ($check && $check['tone'] === 'typo') {
             throw ValidationException::withMessages(['sale_price' => $check['title']]);

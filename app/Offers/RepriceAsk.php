@@ -229,7 +229,8 @@ class RepriceAsk extends Model
 
             return [Offer::declaredFrom($from), Offer::declaredFrom($to)];
         }
-        return $on->paysSelection() || $on->isGarage() ? [$from, $to] : null;
+        // Единый счёт ПРАЙМ, и гаражный тоже (07.12.2026, `Deal::hidesCost`): закупочной у него нет — вопроса нет, цена встаёт молча.
+        return ! $on->hidesCost() && ($on->paysSelection() || $on->isGarage()) ? [$from, $to] : null;
     }
 
     /** Чем для менеджера выражена перемена: цена «от» подтверждения или закупочная сделки. */
