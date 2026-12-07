@@ -35,6 +35,7 @@ final class SupplierVatCommand extends Command
             ->where(fn ($q) => $q->whereNull('supplier_vat_source')->orWhere('supplier_vat_source', '!=', 'human'))
             ->orderBy('id')->pluck('id');
         $rows = [];
+        $held = [];
         foreach ($ids as $id) {
             $offer = Offer::with('vendor')->find($id);
             $found = $this->letter($offer);
@@ -49,8 +50,16 @@ final class SupplierVatCommand extends Command
             $invoice = $deal?->isPrime() && $deal->contract?->vat_rate === null
                 ? $deal->issuedInvoices()->where('kind', ChargeKind::Sale)->where('state', '!=', InvoiceState::Void)->latest('id')->first() : null;
             $reissue = $invoice && (int) $invoice->vat_rate !== $found['rate'] ? ($invoice->state === InvoiceState::Paid ? 'оплачен '.Vat::label($invoice->vat_rate) : 'перевыставится с '.Vat::label($invoice->vat_rate)) : '';
-            $rows[] = [$offer->number, $offer->vendor?->name, $offer->supplier_vat === null ? '—' : Vat::label($offer->supplier_vat), Vat::label($found['rate']),
+            $row = [$offer->number, $offer->vendor?->name, $offer->supplier_vat === null ? '—' : Vat::label($offer->supplier_vat), Vat::label($found['rate']),
                 ($found['source'] === 'letter' ? 'письмо ' : 'документ ').$found['at']->format('d.m'), Str::limit($found['snippet'] ?? '', 70), $reissue];
+            // Идущая сделка — только списком (07.12.2026: прогон стал ночным, а смена НДС на ходу перевыставляет счёт за ТС;
+            // письмо и документ по ходу сделки по-прежнему ставят его сами — `OnMessage`, `Collect`).
+            if ($deal) {
+                $held[] = $row;
+
+                continue;
+            }
+            $rows[] = $row;
             if ($apply) {
                 SupplierVat::put($offer, $found['rate'], $found['source'], $found['message_id'], $found['at']);
             }
@@ -93,6 +102,10 @@ final class SupplierVatCommand extends Command
             }
         }
         $this->table(['№', 'Вендор', 'Было', 'Стало', 'Откуда', 'Кусок', 'Счёт за ТС'], $rows);
+        if ($held) {
+            $this->line('Идущие сделки: НДС по письмам и документам другой — не трогаю, решать руками:');
+            $this->table(['№', 'Вендор', 'Было', 'Стало', 'Откуда', 'Кусок', 'Счёт за ТС'], $held);
+        }
         if ($deals) {
             $this->line('Идущие сделки без ставки — не трогаю, решать руками:');
             $this->table(['№', 'Вендор', 'ТС', 'По вендору', 'Схема'], $deals);
