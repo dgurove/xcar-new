@@ -54,7 +54,8 @@ final class SupplierVatCommand extends Command
                 ($found['source'] === 'letter' ? 'письмо ' : 'документ ').$found['at']->format('d.m'), Str::limit($found['snippet'] ?? '', 70), $reissue];
             // Идущая сделка — только списком (07.12.2026: прогон стал ночным, а смена НДС на ходу перевыставляет счёт за ТС;
             // письмо и документ по ходу сделки по-прежнему ставят его сами — `OnMessage`, `Collect`).
-            if ($deal) {
+            // Пусто → «без НДС» счёт не меняет (пустой — и так без НДС): пишется и в сделке.
+            if ($deal && ! ($offer->supplier_vat === null && $found['rate'] === 0)) {
                 $held[] = $row;
 
                 continue;
