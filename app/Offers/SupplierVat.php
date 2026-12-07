@@ -186,7 +186,16 @@ final class SupplierVat
     public static function onOwner(Offer $offer): bool
     {
         try {
-            return ($found = self::fromOwner($offer)) ? self::put($offer, $found['rate'], 'owner', null, null, note: $found['note']) : false;
+            if (! ($found = self::fromOwner($offer))) {
+                return false;
+            }
+            // Идущая сделка: подсказка ставку не меняет (счёт и схема — по письму или руками), кроме пустой → «без НДС» (счёт тот же).
+            if ($offer->supplier_vat !== $found['rate'] && ! ($offer->supplier_vat === null && $found['rate'] === 0)
+                && Deal::where('offer_id', $offer->id)->active()->exists()) {
+                return false;
+            }
+
+            return self::put($offer, $found['rate'], 'owner', null, null, note: $found['note']);
         } catch (Throwable $e) {
             Log::warning('НДС поставщика по собственнику не встал', ['offer' => $offer->id, 'error' => $e->getMessage()]);
 
@@ -255,8 +264,11 @@ final class SupplierVat
             return false;
         }
         $was = $offer->supplier_vat;
+        // Письмо или документ поставщика — схема сделки за ставкой, как при правке руками (08.12.2026, владелец: Альфа пишет «C НДС» в
+        // письме с реквизитами — сделка должна уйти на Р.О.С.): `SchemeFollowsVat` без пользователя не работает, правит система.
+        $as = $by ?? (in_array($source, ['letter', 'document'], true) && Deal::where('offer_id', $offer->id)->active()->exists() ? Robot::user() : null);
         app(UpdateOffer::class)($offer, ['supplier_vat' => $rate, 'supplier_vat_source' => $source, 'supplier_vat_message_id' => $messageId, 'supplier_vat_at' => $at ?? now(), 'supplier_vat_note' => $note],
-            $by, ['why' => 'НДС поставщика '.self::fromWord($source)]);
+            $as, ['why' => 'НДС поставщика '.self::fromWord($source)]);
         // Пустой НДС и «без НДС» — одна ставка счёта (`DealContract::vatRate`): перевыставлять и будить сотрудников незачем.
         if ($was === $rate || ($was === null && $rate === 0)) {
             return true;

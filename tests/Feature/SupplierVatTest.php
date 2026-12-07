@@ -126,6 +126,39 @@ class SupplierVatTest extends TestCase
     }
 
     /** Альфа: «НДС поставщика» 22 % — сделка через Р.О.С., убрали — снова напрямую Альфе по её счёту (20.11.2026, владелец). */
+    /**
+     * Письмо поставщика «C НДС» / «Без НДС» — схема за ним, как при правке руками (08.12.2026, владелец); тип собственника в идущей сделке
+     * ставку не меняет — подсказка.
+     */
+    public function test_scheme_follows_letter_vat_but_not_owner_hint(): void
+    {
+        Notification::fake();
+        $admin = User::create(['name' => 'Владелец', 'phone' => '79000000001', 'roles' => [Role::Admin], 'approved_at' => now()]);
+        $manager = User::create(['name' => 'Роман', 'phone' => '79000000002', 'roles' => [Role::Manager], 'approved_at' => now()]);
+        $vendor = Vendor::create(['name' => 'Альфа тест']);
+        $vendor->forceFill(['pay_before_pickup' => true])->save();
+        app(ApplyPreset::class)($vendor->workflowOrNew(Track::Sale), Preset::Alfa);
+        \App\Billing\Party::seller(\App\Billing\Seller::Ros);
+        $offer = Offer::create(['vendor_id' => $vendor->id, 'floor_price' => 900000, 'asking_price' => 1000000, 'bids_close_at' => now()->addDay()]);
+        $offer->forceFill(['state' => OfferState::Open])->save();
+        $offer->viewers()->create(['user_id' => $manager->id, 'opens_at' => now()]);
+        app(EnterStage::class)($offer, Stage::where('workflow_id', $vendor->fresh()->workflow(Track::Sale)->id)->where('name', 'Приём подтверждений')->firstOrFail());
+        $deal = app(AcceptBid::class)(app(PlaceBid::class)($offer->fresh(), $manager, 1000000), $admin, scheme: DealScheme::Insurer);
+
+        // Тип собственника ЮЛ с Мигторга — в идущей сделке ни ставки, ни схемы.
+        \Illuminate\Support\Facades\DB::table('migtorg_lots')->insert(['id' => 78, 'claim_ref' => 'X', 'title' => 'X', 'seen_at' => now(), 'offer_id' => $offer->id,
+            'data' => json_encode(['lot' => [], 'owner' => 'company'])]);
+        $this->assertFalse(SupplierVat::onOwner($offer->fresh()));
+        $this->assertNull($offer->fresh()->supplier_vat);
+        $this->assertSame(DealScheme::Insurer, $deal->fresh()->schemeOf());
+
+        // Письмо «C НДС» — Р.О.С.; потом «Без НДС» — снова «Напрямую».
+        SupplierVat::put($offer->fresh(), 22, 'letter', null, now());
+        $this->assertSame(DealScheme::Ros, $deal->fresh()->schemeOf());
+        SupplierVat::put($offer->fresh(), 0, 'letter', null, now()->addMinute());
+        $this->assertSame(DealScheme::Insurer, $deal->fresh()->schemeOf());
+    }
+
     public function test_alfa_scheme_follows_supplier_vat_both_ways(): void
     {
         Notification::fake();
