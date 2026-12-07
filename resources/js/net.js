@@ -14,6 +14,38 @@ import { stopVisit } from './lib/visit-guard';
 // что он ещё доделает.
 // 500 на отправке формы — тост, форма и шторка с набранным на месте (не голая страница ошибки).
 const TIMEOUT = 50_000;
+// Первая попытка перехода или фрейма (GET) — 15 с, дальше тихий повтор с полным сроком (07.12.2026, Сергей на МегаФоне: нажатие
+// не доходило до сервера, а тост «Нет связи» висел до конца 50 с). Страницы сервер отдаёт за 0,2–2 с.
+const FIRST_TRY = 15_000;
+// Обрывы копятся здесь и уходят следующим удачным запросом (`/client/failed` `kind=net`, журнал `net`, `net:failures`): маячок
+// в момент обрыва по мёртвому соединению не дойдёт.
+const NET_LOG = 'net:failures';
+const retried = new Map();
+let hiddenAt = null;
+let away = 0;
+let backAt = 0;
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) hiddenAt = Date.now();
+    else if (hiddenAt) { away = Date.now() - hiddenAt; backAt = Date.now(); hiddenAt = null; }
+});
+function noteFailure(entry) {
+    try {
+        const list = JSON.parse(localStorage.getItem(NET_LOG) || '[]');
+        list.push({
+            ...entry, at: Date.now(), hidden: backAt && Date.now() - backAt < 120_000 ? away : 0,
+            sw: !!navigator.serviceWorker?.controller, online: navigator.onLine !== false,
+            app: !!(navigator.standalone || window.matchMedia?.('(display-mode: standalone)').matches),
+        });
+        localStorage.setItem(NET_LOG, JSON.stringify(list.slice(-30)));
+    } catch {}
+}
+function sendFailures() {
+    let list;
+    try { list = JSON.parse(localStorage.getItem(NET_LOG) || '[]'); } catch { return; }
+    if (!list.length || navigator.onLine === false) return;
+    const left = list.filter((e) => !navigator.sendBeacon?.('/client/failed', new Blob([JSON.stringify({ _token: csrf(), kind: 'net', ...e })], { type: 'application/json' })));
+    try { left.length ? localStorage.setItem(NET_LOG, JSON.stringify(left)) : localStorage.removeItem(NET_LOG); } catch {}
+}
 
 // «Не получилось» — словами по ответу и с причиной владельцу (04.11.2026: Сергей на парковке жал «Ответить», видел «Не
 // получилось», а на сервере следов не было — 4xx не отчитываются). Beacon в `/client/failed` (`ClientFailureController`).
@@ -35,11 +67,14 @@ export function netGuards() {
     // отменяем и шлём turbo:fetch-request-error, как при обрыве: дальше ветка ниже и карточка строки (detail_controller).
     // Форма с выбранными файлами — без срока: фото по слабой сети честно грузятся дольше. Предзагрузку не трогаем.
     const latest = new WeakMap();
+    const begun = new WeakMap();
     document.addEventListener('turbo:before-fetch-request', (event) => {
         const { fetchOptions, url } = event.detail;
+        const target = event.target === document ? document.documentElement : event.target;
+        begun.set(target, Date.now());
         if (!AbortSignal.any || !fetchOptions.signal) return;
         if (fetchOptions.body instanceof FormData && [...fetchOptions.body.values()].some((v) => v instanceof File && v.size)) return;
-        const target = event.target === document ? document.documentElement : event.target;
+        const get = (fetchOptions.method || 'GET').toUpperCase() === 'GET';
         const token = {};
         const stop = new AbortController();
         latest.set(target, token);
@@ -50,7 +85,7 @@ export function netGuards() {
             target.dispatchEvent(new CustomEvent('turbo:fetch-request-error', {
                 bubbles: true, cancelable: true, detail: { request: { url }, error: new DOMException('Нет ответа', 'TimeoutError') },
             }));
-        }, TIMEOUT);
+        }, get && !retried.has(String(url?.href ?? url)) ? FIRST_TRY : TIMEOUT);
     });
 
     document.addEventListener('turbo:before-fetch-response', async (event) => {
@@ -92,6 +127,23 @@ export function netGuards() {
         event.preventDefault();
         const { request } = event.detail;
         const form = event.target instanceof HTMLFormElement ? event.target : null;
+        const href = String(request?.url?.href ?? request?.url ?? '');
+        const target = event.target === document ? document.documentElement : event.target;
+        const frame = event.target?.matches?.('turbo-frame') ? event.target : null;
+        noteFailure({
+            url: (() => { try { const u = new URL(href, location.href); return (u.host !== location.host ? u.host : '') + u.pathname + u.search; } catch { return href; } })().slice(0, 500),
+            waited: begun.has(target) ? Date.now() - begun.get(target) : null, attempt: retried.has(href) ? 2 : 1,
+            error: String(event.detail.error?.name || event.detail.error?.message || '').slice(0, 40), frame: form ? 'form' : (frame?.id || null),
+        });
+        // Переход или фрейм (не форма, не карточка строки — у неё своё «Повторить») — один тихий повтор: обрыв на мобильной сети
+        // часто одиночный, а тост с «Повторить» человек видел на каждом втором нажатии.
+        if (!form && href && !retried.has(href) && !frame?.matches('#detail')) {
+            retried.set(href, Date.now());
+            setTimeout(() => retried.delete(href), 120_000);
+            if (frame) frame.reload?.();
+            else Turbo.visit(href, { action: 'replace' });
+            return;
+        }
         if (!form) stopVisit();
         // Карточка строки сама пишет «Нет связи» с «Повторить» на месте заготовки (detail_controller#failed); повтор
         // визитом открыл бы весь список заново.
@@ -103,7 +155,8 @@ export function netGuards() {
         window.toast?.('Нет связи', { kind: 'danger', action: { label: 'Повторить', run: again } });
     });
     window.addEventListener('online', () => { document.documentElement.removeAttribute('data-net'); const r = retry; retry = null; r?.(); flush(); });
-    document.addEventListener('turbo:load', () => navigator.onLine !== false && flush());
+    document.addEventListener('turbo:load', () => { if (navigator.onLine !== false) { flush(); sendFailures(); } });
+    sendFailures();
     window.addEventListener('offline', () => document.documentElement.setAttribute('data-net', 'offline'));
     if (navigator.onLine === false) document.documentElement.setAttribute('data-net', 'offline');
 

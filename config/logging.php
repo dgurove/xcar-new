@@ -85,6 +85,16 @@ return [
 
         // Каждый GET страницы и замеры с телефонов (`ServerTiming`, `PerfController`): время, запросы, вид запроса.
         // Сводка — `perf:pages`. Строка — JSON после сообщения `page` или `tap`.
+        // Обрывы связи с телефонов (07.12.2026, `net.js` → `/client/failed` `kind=net`): запрос не дошёл или не вернулся;
+        // сводка — `net:failures`.
+        'net' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/net.log'),
+            'level' => 'info',
+            'days' => 30,
+            'replace_placeholders' => true,
+        ],
+
         'perf' => [
             'driver' => 'daily',
             'path' => storage_path('logs/perf.log'),

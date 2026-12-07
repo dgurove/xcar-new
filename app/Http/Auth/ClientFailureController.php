@@ -15,6 +15,20 @@ class ClientFailureController
 {
     public function __invoke(Request $request)
     {
+        // Обрыв связи (07.12.2026, Сергей на МегаФоне: «Нет связи», а запрос до сервера не дошёл): телефон копит обрывы и шлёт их
+        // следующим удачным запросом — в свой журнал `net` (`net:failures`), без Telegram.
+        if ($request->input('kind') === 'net') {
+            $net = $request->validate([
+                'url' => 'required|string|max:500',
+                'at' => 'nullable|integer', 'waited' => 'nullable|integer', 'hidden' => 'nullable|integer',
+                'attempt' => 'nullable|integer', 'error' => 'nullable|string|max:40', 'sw' => 'nullable|boolean',
+                'online' => 'nullable|boolean', 'frame' => 'nullable|string|max:60', 'app' => 'nullable|boolean',
+            ]);
+            Log::channel('net')->info('fail', [...$net, 'user' => $request->user()?->id, 'host' => $request->getHost(), 'ip' => $request->ip(),
+                'ua' => mb_substr((string) $request->userAgent(), 0, 160)]);
+
+            return response()->noContent();
+        }
         $data = $request->validate([
             'url' => 'required|string|max:500',
             'status' => 'nullable|integer',

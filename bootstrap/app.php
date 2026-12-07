@@ -110,6 +110,7 @@ use App\Push\Console\MakeKeys;
 use App\Storage\Console\Gc;
 use App\Storage\Console\Report;
 use App\Support\Console\PerfDigestCommand;
+use App\Support\Console\NetFailuresCommand;
 use App\Support\Console\PerfPagesCommand;
 use App\Support\Surface;
 use App\Telegram\Console\Poll;
@@ -148,6 +149,7 @@ return Application::configure(basePath: dirname(__DIR__))
         PerfDigestCommand::class,
         \App\Support\Console\ReleaseOrphans::class,
         PerfPagesCommand::class,
+        NetFailuresCommand::class,
         CollectValuesCommand::class,
         ListsCheck::class,
         ReleaseAnnounce::class,

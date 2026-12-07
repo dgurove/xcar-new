@@ -35,6 +35,8 @@ export default class extends Controller {
     async register() {
         // Была петля перезагрузок (reload-guard) — до конца сеанса без воркера.
         if (!('serviceWorker' in navigator) || window.swRegistered || window.reloadStorm) return;
+        // «Сбросить приложение» в профиле — сутки без воркера (`app_reset_controller`).
+        try { if (Number(localStorage.getItem('sw:off')) > Date.now()) return; } catch {}
         window.swRegistered = true;
         try {
             const registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });

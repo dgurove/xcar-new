@@ -146,6 +146,12 @@
 
     <x-offers-feed.rows/>
 
+    {{-- «Сбросить приложение» (07.12.2026): снять service worker и кэши у этого телефона, вход остаётся (`app_reset_controller`). --}}
+    <form method="get" action="/account" class="list" data-turbo-confirm="Сбросить приложение? Сохранённые экраны удалятся, вход останется" data-controller="app-reset" data-app-reset-now-value="{{ request()->boolean('reset-app') ? 'true' : 'false' }}">
+        <input type="hidden" name="reset-app" value="1">
+        <button class="row w-full justify-center">Сбросить приложение</button>
+    </form>
+
     <form method="post" action="/logout" class="list" data-turbo-confirm="Выйти?">
         @csrf
         <button class="row w-full justify-center text-danger">Выйти</button>
