@@ -2,6 +2,8 @@
 
 namespace App\Offers;
 
+use App\Mail\Template;
+use App\Workflow\Actor;
 use App\Workflow\Outcome;
 use Illuminate\Support\HtmlString;
 
@@ -48,6 +50,14 @@ final class Warnings
     /** Письмо с реквизитами покупателя, а они не проверены (`CheckBuyer::letterNeedsCheck`, 01.12.2026): вопрос, а не запрет. */
     public const BUYER_UNCHECKED = 'Реквизиты покупателя не проверены. Отправить как есть? Отправка засчитает проверку.';
 
+    /**
+     * Письмо поставщику «Подтверждаем актуальность» (шаблон `PURCHASE_CONFIRM`, 07.12.2026, начальник: «перед отправкой в Альфу
+     * высвечивать дисклеймер, как менеджерам»; текст выбрал владелец). На «Отправить» и «Запланировать» окна письма.
+     */
+    public const CONFIRM_PURCHASE = 'Поставщик примет письмо как решение о покупке и выставит счёт. Отказаться от машины после этого уже нельзя.';
+
+    public const PURCHASE_CONFIRM = 'Поставщику: подтверждение покупки';
+
     /** Гараж «Забрал» (`SelfPickup`): вернуть — «Ещё не вывезли» у сотрудника. */
     public const PICKED = 'Вывоз закроется. Вернуть сможет только администратор.';
 
@@ -64,7 +74,7 @@ final class Warnings
     /** Берёт ли менеджер ТС этим ответом шага: «Беру в работу», «Покупаю», после осмотра — «Осмотрел, берём». */
     public static function takes(Outcome $exit): bool
     {
-        return $exit->takes() || ($exit->actor === \App\Workflow\Actor::Manager && mb_strtolower(trim($exit->label)) === 'осмотрел, берём');
+        return $exit->takes() || ($exit->actor === Actor::Manager && mb_strtolower(trim($exit->label)) === 'осмотрел, берём');
     }
 
     /**
@@ -83,6 +93,12 @@ final class Warnings
     {
         return new HtmlString(collect(self::attrs($text, $ok, $danger))->filter(fn ($v) => $v !== null)
             ->map(fn ($v, $k) => $k.'="'.e($v).'"')->implode(' '));
+    }
+
+    /** Письмо шаблоном «Подтверждаем актуальность» — переспросить (`CONFIRM_PURCHASE`). */
+    public static function confirmsPurchase(mixed $template): bool
+    {
+        return ctype_digit((string) $template) && Template::whereKey((int) $template)->where('name', self::PURCHASE_CONFIRM)->exists();
     }
 
     /** Переспрос в Telegram: вопрос и текст одним сообщением. */

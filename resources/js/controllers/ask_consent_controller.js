@@ -6,6 +6,8 @@ import { confirmSheet } from '../confirm';
 // менеджера «Беру в работу» (`RouteController::exit`).
 export default class extends Controller {
     static targets = ['take'];
+    // Модератору «Уже согласился» нет (07.12.2026: «Беру в работу» за менеджера — только админ, `User::takesForManager`).
+    static values = { take: { type: Boolean, default: true } };
 
     async ask(event) {
         // Наша же отправка после ответа — пропускаем (requestSubmit снова зовёт submit).
@@ -15,8 +17,8 @@ export default class extends Controller {
             form: this.element,
             label: 'Спросить менеджера',
             danger: false,
-            text: 'Ответ — до 17:00 завтра, поставщику пока ничего не уходит. Менеджер уже согласился — дальше сразу, без вопроса',
-            alt: { label: 'Уже согласился' },
+            text: 'Ответ — до 17:00 завтра, поставщику пока ничего не уходит.' + (this.takeValue ? ' Менеджер уже согласился — дальше сразу, без вопроса' : ''),
+            ...(this.takeValue ? { alt: { label: 'Уже согласился' } } : {}),
         });
         if (!answer) return;
         this.takeTarget.value = answer === 'alt' ? '1' : '';

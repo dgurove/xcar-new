@@ -9,6 +9,15 @@
      `CheckBuyer::letterNeedsCheck`, согласие `buyer_ok` засчитывает проверку отправившему). --}}
 @php $buyerUnchecked = $offer && \App\Offers\Actions\CheckBuyer::letterNeedsCheck($offer, request()->query('template') ?? old('template')); @endphp
 @if ($buyerUnchecked)<input type="hidden" name="buyer_ok" value="1">@endif
+{{-- «Подтверждаем актуальность» — «Вы уверены?» на «Отправить» (07.12.2026, начальник; `Warnings::CONFIRM_PURCHASE`). Письмо о покупке
+     («Выражаем интерес»), а по машине оно уже уходило, — сразу ошибкой: второе не уйдёт (`Offers\InterestLetter`). --}}
+@php
+    $sendWarn = collect([
+        $offer && \App\Offers\Warnings::confirmsPurchase(request()->query('template') ?? old('template')) ? \App\Offers\Warnings::CONFIRM_PURCHASE : null,
+        $buyerUnchecked ? \App\Offers\Warnings::BUYER_UNCHECKED : null,
+    ])->filter()->implode("\n\n");
+    $interestRepeat = $offer && ! $errors->any() && \App\Offers\InterestLetter::isTemplate(request()->query('template')) ? \App\Offers\InterestLetter::blockError($offer) : null;
+@endphp
 @if ($vehicle ?? null)<input type="hidden" name="vehicle" value="{{ $vehicle->id }}">@endif
 @if ($invoice ?? null)<input type="hidden" name="invoice" value="{{ $invoice->id }}">@endif
 @if ($report ?? null)<input type="hidden" name="report" value="{{ $report }}">@endif
@@ -59,7 +68,7 @@
      скрепка и «Aa» (панель форматирования). --}}
 {{-- В окне писем — без своей плашки, полями прямо в окне (01.12.2026, владелец: «убрать серую подложку, всё на уровень выше»); ответ в ленте ветки — плашкой. --}}
 <div @class(['compose min-w-0', 'compose--flat' => ($frame ?? null) === 'letters-frame'])>
-    @if ($errors->any() && ! $errors->has('to') && ! $errors->has('cc'))<p class="field-error px-4 pt-3">{{ $errors->first() }}</p>@endif
+    @if ($errors->any() && ! $errors->has('to') && ! $errors->has('cc'))<p class="field-error px-4 pt-3">{{ $errors->first() }}</p>@elseif ($interestRepeat)<p class="field-error px-4 pt-3">{{ $interestRepeat }}</p>@endif
     @if ($refuse ?? null)
         <p class="flex items-center gap-2 px-4 pt-3 text-sm text-ink-muted"><x-ui.icon name="archive" class="size-4 shrink-0"/><span>{{ $refuse['deal'] ? 'Письмо уйдёт, сделка отменится, машина в «Архив»' : 'Письмо уйдёт, машина в «Архив»' }}</span></p>
     @endif
@@ -195,7 +204,7 @@
     <div class="compose-foot">
         {{-- «Отправить» ждёт настоящей отправки (15.11.2026, владелец: «пока письмо не отправилось, редактор тупо не закрывается,
              анимация — в редакторе при нажатии на „Отправить“»): крутилка «Отправляем», ушло — зелёная с галкой «Отправлено». --}}
-        <button type="submit" class="btn btn-accent btn-s compose-send" data-compose-send-target="button" @if ($buyerUnchecked ?? false) {{ \App\Offers\Warnings::html(\App\Offers\Warnings::BUYER_UNCHECKED, 'Да, отправить') }} @endif>
+        <button type="submit" class="btn btn-accent btn-s compose-send" data-compose-send-target="button" @if ($sendWarn !== '') {{ \App\Offers\Warnings::html($sendWarn, ($plan ?? null) ? 'Да, запланировать' : 'Да, отправить') }} @endif>
             <svg class="compose-send-mark" viewBox="0 0 24 24" aria-hidden="true"><circle class="compose-send-ring" cx="12" cy="12" r="9"/><path class="compose-send-tick" d="M7.5 12.4l3 3 6-6.4"/></svg>
             <span class="compose-send-label" data-compose-send-target="label">{{ ($plan ?? null) ? 'Запланировать' : 'Отправить' }}</span>
         </button>

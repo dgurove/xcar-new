@@ -11,15 +11,21 @@ use App\Mail\Extraction\Intent;
 use App\Mail\Message;
 use App\Mail\Scope;
 use App\Notifications\SupplierLetterNotice;
+use App\Offers\Actions\PassSupplierDocs;
 use App\Offers\Deal;
+use App\Offers\ExtraRequest;
+use App\Offers\InterestLetter;
 use App\Offers\Offer;
 use App\Offers\OfferEvent;
 use App\Offers\OfferEventType;
+use App\Users\User;
 use App\Workflow\Position;
 use App\Workflow\Stage;
 use App\Workflow\Track;
 use App\Workflow\WaitsFor;
+use Carbon\CarbonInterface;
 use Illuminate\Events\Dispatcher;
+use Illuminate\Support\Carbon;
 
 /**
  * Письмо поставщику ушло (11.10.2026, начальник: «не понимаю, мы реально отправили письмо и ждём или ещё не отправили»):
@@ -58,7 +64,7 @@ final class MarkSupplierLetter
         // Доп. запрос поставщику (17.11.2026, `Offers\ExtraRequest`: «прислать ПТС и согласовать осмотр») — не письмо этапа:
         // иначе «Подтверждаем актуальность» стояло бы «ушло», хотя ушёл только запрос ПТС.
         // Письмо шага с просьбой (`ExtraWant::stageLetter`) — письмо шага.
-        if (\App\Offers\ExtraRequest::only($e->message->requests)) {
+        if (ExtraRequest::only($e->message->requests)) {
             return;
         }
         $offer = $position->offer;
@@ -80,7 +86,7 @@ final class MarkSupplierLetter
             Deal::where('offer_id', $offer->id)->active()->whereNotNull('reissue_at')->update(['reissue_at' => null]);
         }
         // Документы поставщику (Совкомбанк) — ответа не будет: шаг проходит сам.
-        \App\Offers\Actions\PassSupplierDocs::after($offer, $message->author);
+        PassSupplierDocs::after($offer, $message->author);
     }
 
     /**
@@ -98,6 +104,11 @@ final class MarkSupplierLetter
     {
         if (! $to->template_id) {
             return null;
+        }
+        // Письмо о покупке — одно на машину (07.12.2026, начальник: второе «Выражаем интерес» Альфа читает как подтверждение):
+        // ушло когда-либо — засчитано, что бы ни было после (отказ, переоценка, другой менеджер, проход вперёд).
+        if (InterestLetter::isTemplate($to->template_id) && ($sent = InterestLetter::sent($offer))) {
+            return $sent;
         }
         // Письмо с реквизитами — про покупателя этой сделки: другой сделке оно не годится, а «перевыставить счёт» (`reissue_at`)
         // пишется заново. Письмо о покупке — про машину, переходит и к другому менеджеру.
@@ -159,24 +170,46 @@ final class MarkSupplierLetter
         // Ответ — из истории (`insurer_replied` в ветке письма) или из прежней позиции того же письма (`OnInsurerReply::mark` события
         // не пишет).
         $replyAt = self::replyAfter($offer, $at, $sent->thread_id)?->date_at
-            ?? (($before?->payload['letter_id'] ?? null) === $sent->id && isset($before->payload['reply_at']) ? \Illuminate\Support\Carbon::parse($before->payload['reply_at']) : null);
+            ?? (($before?->payload['letter_id'] ?? null) === $sent->id && isset($before->payload['reply_at']) ? Carbon::parse($before->payload['reply_at']) : null);
         self::mark($position, $offer, $at, ['letter_id' => $sent->id], $replyAt);
     }
 
+    /**
+     * Шаг письма о покупке, письма не было, а переписка с поставщиком по машине шла до сделки (07.12.2026, Z691/046/18227/25,
+     * `InterestLetter::talked`): письмо не нужно — `letter_skip`, ход наш без часов письма, дело «Спросить менеджера»
+     * (`Position::todo`), в «Историю» — почему. Зовут вход на этап (`EnterStage`) и `offers:letters-recheck`. Засчитано — true.
+     */
+    public static function skipTalked(Position $position, Offer $offer, Stage $to, ?User $by = null, bool $apply = true): bool
+    {
+        if (! InterestLetter::isTemplate($to->template_id) || isset($position->payload['letter_skip'])
+            || InterestLetter::sent($offer) || ! ($talk = InterestLetter::talked($offer))) {
+            return false;
+        }
+        if ($apply) {
+            $at = $talk->sent_at ?? $talk->date_at ?? $talk->created_at;
+            // Срок письма шага (`Stage::letterDeadline`) к «Спросить менеджера» не относится — без часов, как у `SupplierLetterWait`.
+            $position->update(['deadline_at' => null, 'reminded_at' => null, 'overdue_at' => null,
+                'payload' => [...($position->payload ?? []), 'letter_skip' => ['id' => $talk->id, 'at' => $at->toIso8601String()]]]);
+            $offer->log(OfferEventType::Note, $by, ['text' => 'Письмо о покупке не нужно: переписка с поставщиком с '.$at->copy()->timezone('Europe/Moscow')->format('d.m')]);
+        }
+
+        return true;
+    }
+
     /** То же для «сообщили не письмом» (`byHand`): ответ — любой после отметки, ветки у неё нет. */
-    public static function creditByHand(Position $position, Offer $offer, \Carbon\CarbonInterface $at): void
+    public static function creditByHand(Position $position, Offer $offer, CarbonInterface $at): void
     {
         self::mark($position, $offer, $at, ['letter_by_hand' => true], self::replyAfter($offer, $at)?->date_at);
     }
 
-    private static function mark(Position $position, Offer $offer, \Carbon\CarbonInterface $at, array $what, ?\Carbon\CarbonInterface $replyAt): void
+    private static function mark(Position $position, Offer $offer, CarbonInterface $at, array $what, ?CarbonInterface $replyAt): void
     {
         $payload = [...array_diff_key($position->payload ?? [], array_flip(['letter_id', 'letter_by_hand', 'reply_at', 'letter_failed', 'letter_bounced'])),
             ...$what, 'letter_at' => $at->toIso8601String()];
         $position->update($replyAt
             ? ['waits_for' => WaitsFor::Us, 'deadline_at' => null, 'reminded_at' => null, 'overdue_at' => null,
                 'payload' => $payload + ['reply_at' => $replyAt->toIso8601String()]]
-            : ['waits_for' => null, 'deadline_at' => $position->stage->deadlineFor($offer, \Illuminate\Support\Carbon::instance($at)->copy()), 'reminded_at' => null, 'overdue_at' => null,
+            : ['waits_for' => null, 'deadline_at' => $position->stage->deadlineFor($offer, Carbon::instance($at)->copy()), 'reminded_at' => null, 'overdue_at' => null,
                 'payload' => $payload]);
     }
 
@@ -185,7 +218,7 @@ final class MarkSupplierLetter
      * чужой ветке — телефон для вывоза, ответ на доп. просьбу — шагу не ответ) и позже «Ответ не нужен» (`Position::replyHandled`) —
      * разобранный ответ не воскресает.
      */
-    public static function replyAfter(Offer $offer, \Carbon\CarbonInterface $at, ?int $thread = null): ?Message
+    public static function replyAfter(Offer $offer, CarbonInterface $at, ?int $thread = null): ?Message
     {
         $ids = OfferEvent::where('offer_id', $offer->id)->where('type', OfferEventType::InsurerReplied->value)->latest('id')->limit(20)->get()
             ->map(fn (OfferEvent $e) => $e->payload['letter'] ?? null)->filter()->values();
@@ -193,7 +226,7 @@ final class MarkSupplierLetter
             return null;
         }
         $handled = OfferEvent::where('offer_id', $offer->id)->where('type', OfferEventType::Note->value)->where('payload->reply_handled', true)->max('created_at');
-        $since = $handled && \Illuminate\Support\Carbon::parse($handled)->gt($at) ? \Illuminate\Support\Carbon::parse($handled) : $at;
+        $since = $handled && Carbon::parse($handled)->gt($at) ? Carbon::parse($handled) : $at;
 
         return Message::whereIn('id', $ids)->where('direction', Direction::In->value)->where('date_at', '>', $since)
             ->when($thread, fn ($q) => $q->where('thread_id', $thread))->latest('date_at')->first();
@@ -203,7 +236,7 @@ final class MarkSupplierLetter
      * «Сообщили не письмом» этого шага (`SkipLetter`, отметка с шаблоном) — когда; тем же правилом, что письмо (`already`): разговор
      * не начинался заново, шаг не проходили вперёд (кроме отката), реквизиты — этой сделке или нашего же юрлица.
      */
-    public static function byHand(Offer $offer, Stage $to, bool $undo = false): ?\Carbon\CarbonInterface
+    public static function byHand(Offer $offer, Stage $to, bool $undo = false): ?CarbonInterface
     {
         if (! $to->template_id) {
             return null;
@@ -226,12 +259,12 @@ final class MarkSupplierLetter
     }
 
     /** Письмо реквизитов ушло при прежней сделке машины, и тогда, как и сейчас, поставщику платило то же наше юрлицо. */
-    private static function fromOurSeller(Offer $offer, \App\Offers\Deal $deal, \Carbon\CarbonInterface $at): bool
+    private static function fromOurSeller(Offer $offer, Deal $deal, CarbonInterface $at): bool
     {
         if (! $deal->isPrime()) {
             return false;
         }
-        $then = \App\Offers\Deal::where('offer_id', $offer->id)->whereKeyNot($deal->id)->where('created_at', '<=', $at)
+        $then = Deal::where('offer_id', $offer->id)->whereKeyNot($deal->id)->where('created_at', '<=', $at)
             ->where(fn ($q) => $q->whereNull('cancelled_at')->orWhere('cancelled_at', '>=', $at))->latest('id')->first();
 
         return $then && $then->isPrime() && $then->seller() === $deal->seller();
@@ -246,7 +279,7 @@ final class MarkSupplierLetter
     {
         $offer = Offer::find($offerId);
         $position = $offer?->position(Track::Sale);
-        if (! $offer?->deal()->exists() || ! $position || $position->stage->isLetterStep() || \App\Offers\ExtraRequest::only($message->requests)) {
+        if (! $offer?->deal()->exists() || ! $position || $position->stage->isLetterStep() || ExtraRequest::only($message->requests)) {
             return;
         }
         if (! Stage::where('workflow_id', $position->stage->workflow_id)->where('template_id', $templateId)->exists()) {
@@ -260,7 +293,7 @@ final class MarkSupplierLetter
     {
         $position = self::position($e->message);
         // Не ушёл доп. запрос — письмо этапа от этого «не ушло» не становится: окно запроса скажет само.
-        if (! $position || \App\Offers\ExtraRequest::only($e->message->requests) || ! in_array($position->letterStatus(), ['unsent', 'failed', 'bounced'], true)) {
+        if (! $position || ExtraRequest::only($e->message->requests) || ! in_array($position->letterStatus(), ['unsent', 'failed', 'bounced'], true)) {
             return;
         }
         $again = ($position->payload['letter_failed']['id'] ?? null) === $e->message->id;

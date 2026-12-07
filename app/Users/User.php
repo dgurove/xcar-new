@@ -554,13 +554,22 @@ class User extends Authenticatable implements HasMedia, WebAuthnAuthenticatable
             $staff = self::withRole(Role::Admin, Role::Moderator)->get(['email', 'phone']);
 
             return ['emails' => $staff->pluck('email')->filter()->map(fn ($e) => mb_strtolower($e))->values()->all(),
-                'phones' => $staff->pluck('phone')->map(fn ($p) => \App\Support\Phone::normalize((string) $p))->filter()->values()->all()];
+                'phones' => $staff->pluck('phone')->map(fn ($p) => Phone::normalize((string) $p))->filter()->values()->all()];
         });
     }
 
     public function isAdmin(): bool
     {
         return $this->hasRole(Role::Admin);
+    }
+
+    /**
+     * «Беру в работу» за менеджера (и «Уже согласился», «Берёт» доп. просьбы) — только админ (07.12.2026, начальник: «у модераторов
+     * убрать»); прочие ответы «За менеджера: …» модератору остаются (`canEditDeals`).
+     */
+    public function takesForManager(): bool
+    {
+        return $this->isAdmin();
     }
 
     /** Вся CRM, а не только черновики (Role::canManageCrm) — для `ability:canManageCrm` и проверок в видах. */

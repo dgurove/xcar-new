@@ -90,6 +90,9 @@
         $letter === 'unsent' => ['need', 'Письмо поставщику не отправлено', null, $overdue, null, $vendorRow],
         $letter === 'failed' => ['need', 'Письмо поставщику не ушло', null, true, null, $vendorRow],
         $letter === 'bounced' => ['need', 'Письмо поставщику не доставлено', null, true, null, $vendorRow],
+        // Письмо о покупке не нужно — переписка с поставщиком была до сделки (07.12.2026): строка поставщика, ход наш.
+        $letter === 'talked' => ['check', 'Письмо о покупке не нужно', e('переписка с '.(\App\Offers\InterestLetter::skipped($position)['at']?->copy()->timezone('Europe/Moscow')->format('d.m') ?? '…')), false,
+            $letters.(($id = \App\Offers\InterestLetter::skipped($position)['id'] ?? null) ? '?at='.$id : ''), $vendorRow],
         $letter === 'replied' => ['check', 'Поставщик ответил', Ago::html($position->replyAt(), true, words: false), false, $letters, $vendorRow],
         (bool) $what => ['wait', 'Ждём '.$what, $sinceHtml($letter === 'sent' ? $position->letterAt() : $since), $overdue, $waitLetter, $vendorRow],
         $invoice => ['need', 'Счёт не выставлен', $overdue ? $late() : null, $overdue, null, null],

@@ -6,21 +6,31 @@ use App\Cars\OwnerContacts;
 use App\Logistics\Actions\AssignExecutor;
 use App\Logistics\Actions\Backdate;
 use App\Logistics\Actions\Cancel as CancelTransport;
+use App\Logistics\Actions\MarkPickupLetter;
+use App\Logistics\Actions\NoteSupplierLetter;
 use App\Logistics\Actions\OpenPickup;
+use App\Logistics\Actions\SelfPickup;
 use App\Logistics\Actions\SetRoute;
 use App\Logistics\Actions\StepBack as TransportStepBack;
 use App\Logistics\Channel;
+use App\Logistics\PickupLetters;
 use App\Logistics\Transport;
 use App\Logistics\TransportEvent;
 use App\Mail\LetterPrompt;
+use App\Offers\Actions\AskBuyer;
+use App\Offers\Actions\NudgeSupplier;
 use App\Offers\Actions\ScheduleOffer;
 use App\Offers\Actions\UpdateOffer;
+use App\Offers\Exclusive;
 use App\Offers\Handover;
 use App\Offers\Offer;
+use App\Offers\OfferEventType;
 use App\Offers\OfferState;
 use App\Offers\Signing;
 use App\Offers\Slots;
 use App\Offers\SupplierInvoice;
+use App\Offers\SupplierLetterWait;
+use App\Offers\SupplierPhones;
 use App\Support\Ago;
 use App\Users\User;
 use App\Workflow\Actions\ExtendDeadline;
@@ -53,13 +63,18 @@ class RouteController
         // («Подтверждений нет» на выборе подтверждения) — тоже решение по продаже.
         abort_if(! $request->user()->canManageCrm() && ($exit->loadMissing('to.block')->publishes()
             || (! $offer->deal?->isActive() && $exit->to?->block?->isDeadEnd())), 403);
+        // «Беру в работу» за менеджера (и «Уже согласился») — только админ (07.12.2026, `User::takesForManager`): словами до любых
+        // перемен, а не 403 посреди транзакции (окно, открытое до выкладки, ещё шлёт «Уже согласился»).
+        if (! $request->user()->takesForManager() && (($request->input('for') === 'manager' && $exit->takes()) || $request->boolean('then_take'))) {
+            return back(fallback: "/offers/{$offer->number}")->with('toast-danger', '«Беру в работу» за менеджера может нажать только администратор');
+        }
         $when = Slots::when($request->input('when'), $request->input('day'), Slots::NOW);
         // Выход в продажу из черновика — с решением об эксклюзиве за оценку (`Exclusive::undecided`), и сейчас, и слотом; решение —
         // одной транзакцией с выходом: не вышло (нет фото) — и решения нет, шторка спросит снова.
         $publishes = $exit->to?->offer_state === OfferState::Open && in_array($offer->state, [OfferState::Draft, OfferState::Gallery], true);
         if ($when !== Slots::NOW && $publishes) {
             $offer = DB::transaction(function () use ($request, $offer, $when, $schedule) {
-                \App\Offers\Exclusive::decideFrom($request, $offer);
+                Exclusive::decideFrom($request, $offer);
 
                 return $schedule($offer, $when, $request->user(), until: Slots::urgentUntil($request->input('urgent_until')));
             });
@@ -87,8 +102,8 @@ class RouteController
         $cf = Handover::contactFields($exit->to);
         // Номер сотрудника поставщика — ошибкой, а не молча (`SupplierPhones`, 03.12.2026).
         foreach ([...(array) $request->input('contacts', []), ...array_map(fn ($v) => ['phone' => $v], (array) $request->input('fields', []))] as $c) {
-            foreach (\App\Offers\SupplierPhones::inText(is_array($c) && is_scalar($c['phone'] ?? null) ? (string) $c['phone'] : '') as $n) {
-                throw ValidationException::withMessages(['contacts' => 'Это телефон '.\App\Offers\SupplierPhones::whose($n).', владельцу его не пишем']);
+            foreach (SupplierPhones::inText(is_array($c) && is_scalar($c['phone'] ?? null) ? (string) $c['phone'] : '') as $n) {
+                throw ValidationException::withMessages(['contacts' => 'Это телефон '.SupplierPhones::whose($n).', владельцу его не пишем']);
             }
         }
         $contacts = $cf && $request->has('contacts') ? OwnerContacts::clean((array) $request->input('contacts')) : null;
@@ -129,7 +144,7 @@ class RouteController
         }
         $offer = DB::transaction(function () use ($request, $offer, $exit, $take, $payload, $contacts, $publishes) {
             if ($publishes) {
-                \App\Offers\Exclusive::decideFrom($request, $offer);
+                Exclusive::decideFrom($request, $offer);
             }
             if ($request->input('for') === 'manager') {
                 return $this->forManager($offer, $exit, $take, $request->user());
@@ -143,7 +158,7 @@ class RouteController
             $offer = $take($offer, $exit, Actor::Staff, $request->user(), $payload);
             // «Сразу спросить менеджера» без доп. запроса ПТС и осмотра, который он просит (`Deal::needsPrecheck`) — строкой «Истории».
             if ($skipped) {
-                $offer->log(\App\Offers\OfferEventType::Note, $request->user(), ['text' => 'Сразу спросили менеджера, без доп. запроса ПТС и осмотра']);
+                $offer->log(OfferEventType::Note, $request->user(), ['text' => 'Сразу спросили менеджера, без доп. запроса ПТС и осмотра']);
             }
             if ($request->boolean('then_take') && $exit->to?->asksConsent()) {
                 $deal = $offer->deal()->first();
@@ -181,12 +196,12 @@ class RouteController
         // Туда же, откуда нажали: страница сделки, редактор или карточка строки (DetailBack), а не всегда в редактор.
         // Шаг можно отменить — в тосте «Отменить».
         // «Письмо поставщика пришло» — по сути вопрос менеджеру ушёл (18.11.2026): тост — что сделали.
-        return back(fallback: "/offers/{$offer->number}")->with('toast', $exit->label === \App\Offers\SupplierLetterWait::EXIT ? 'Спросили менеджера' : $exit->label)
+        return back(fallback: "/offers/{$offer->number}")->with('toast', $exit->label === SupplierLetterWait::EXIT ? 'Спросили менеджера' : $exit->label)
             ->with('toast-undo', (bool) StepBack::undoable($offer, $exit->from->workflow->track));
     }
 
     /** «Запросить реквизиты» (18.11.2026): покупателя нет или у него ничего не внесено — менеджеру снова в чат сделки. */
-    public function askBuyer(Request $request, Offer $offer, \App\Offers\Actions\AskBuyer $ask)
+    public function askBuyer(Request $request, Offer $offer, AskBuyer $ask)
     {
         $deal = $offer->deal()->first();
         abort_unless($deal?->isActive() && $deal->buyer_id, 404);
@@ -199,6 +214,7 @@ class RouteController
     private function forManager(Offer $offer, Outcome $exit, TakeExit $take, User $by): Offer
     {
         abort_unless($by->canEditDeals(), 403);
+        abort_if($exit->takes() && ! $by->takesForManager(), 403, '«Беру в работу» за менеджера — только администратор');
         $exit->loadMissing('from');
         $deal = $offer->deal()->first();
         if ($exit->actor !== Actor::Manager || ! $deal?->buyer_id) {
@@ -266,7 +282,7 @@ class RouteController
     }
 
     /** «Напомнить поставщику» (30.11.2026, `Offers\SupplierNudge`): просьба отправить счёт или подтвердить оплату — ответом в его ветку. */
-    public function nudge(Request $request, Offer $offer, \App\Offers\Actions\NudgeSupplier $nudge)
+    public function nudge(Request $request, Offer $offer, NudgeSupplier $nudge)
     {
         abort_unless($request->user()->canEditDeals() && $offer->deal()->first()?->isActive(), 403);
         $message = $nudge($offer, $request->user());
@@ -278,15 +294,15 @@ class RouteController
     public function pickupLetterSkip(Request $request, Offer $offer)
     {
         $kind = $request->validate(['kind' => ['required', 'in:date,act']])['kind'];
-        $due = \App\Logistics\PickupLetters::due($offer);
+        $due = PickupLetters::due($offer);
         abort_unless($due && $due['kind'] === $kind, 409, 'Это письмо уже не ждёт');
-        app(\App\Logistics\Actions\MarkPickupLetter::class)($due['transport'], $kind, $request->user());
+        app(MarkPickupLetter::class)($due['transport'], $kind, $request->user());
 
         return back(fallback: "/offers/{$offer->number}")->with('toast', 'Без письма: отмечено');
     }
 
     /** «Прочитано» у письма поставщика о вывозе в дорожке «Вывоз» (01.12.2026, `Logistics\PickupMail`). */
-    public function pickupLetterDone(Request $request, Offer $offer, \App\Logistics\Actions\NoteSupplierLetter $note)
+    public function pickupLetterDone(Request $request, Offer $offer, NoteSupplierLetter $note)
     {
         abort_unless($request->user()->leadsLogistics(), 403);
         $t = $offer->pickup() ?? abort(404);
@@ -350,7 +366,7 @@ class RouteController
      * «Забрал» за менеджера, что забирает сам (30.11.2026, владелец по Sitrak 536849/2026: «как прожать, что вывоз осуществлён») —
      * то же, что его «Забрал» на сайте (`SelfPickup`): машина у него, гараж — в подготовку, шаг сделки проходит сам.
      */
-    public function pickupSelf(Request $request, Offer $offer, \App\Logistics\Actions\SelfPickup $self)
+    public function pickupSelf(Request $request, Offer $offer, SelfPickup $self)
     {
         abort_unless($request->user()->canEditDeals(), 403);
         $t = $offer->pickup() ?? abort(404);

@@ -21,7 +21,8 @@ use Illuminate\Support\Collection;
  * „Напоминания поставщикам“ — частота, статистика»; «Альфа просила не писать — у них процессы по полгода; если не отвечают больше
  * месяца — ненавязчиво: „Дублирую“ и текст прошлого письма»). Одна дверь: на каком шаге что просим, когда пора само.
  * Шаг ждёт поставщика, наше письмо шага ушло, а ответа нет (`Position::letterStatus` `sent`):
- * - «Письмо о покупке» — `purchase`, «Дублирую» и текст нашего письма шага, только кнопкой (`MANUAL`, 03.12.2026);
+ * - «Письмо о покупке» — нет (07.12.2026, начальник: второе «Выражаем интерес» Альфа читает как подтверждение покупки,
+ *   `Offers\InterestLetter`); до того `purchase` — «Дублирую» и текст письма шага (с 03.12.2026 только кнопкой);
  * - «Письмо с реквизитами» — `invoice`, «Просьба отправить счёт»;
  * - «Подтверждение оплаты» — `payment`, «Просьба подтвердить оплату»;
  * - «Письмо с реквизитами», а поставщик присылает не счёт, а договор (ИНСАЙТ, 02.12.2026, владелец: «мы счёт не формируем, оплата
@@ -33,8 +34,8 @@ use Illuminate\Support\Collection;
  */
 final class SupplierNudge
 {
-    /** Шаг → что просим. */
-    public const STAGES = ['Письмо о покупке' => 'purchase', 'Письмо с реквизитами' => 'invoice', 'Подтверждение оплаты' => 'payment'];
+    /** Шаг → что просим. `purchase` («Дублирую» письма о покупке) снят 07.12.2026: остался только в журнале (`ASKS`, `TITLES`). */
+    public const STAGES = ['Письмо с реквизитами' => 'invoice', 'Подтверждение оплаты' => 'payment'];
 
     /** Что просим — в «Историю» и переспрос кнопки. */
     public const ASKS = ['purchase' => 'Дублирую', 'invoice' => 'Просьба отправить счёт', 'payment' => 'Просьба подтвердить оплату', 'contract' => 'Просьба прислать договор'];
@@ -48,7 +49,6 @@ final class SupplierNudge
      * в день одному поставщику (0 — без ограничения), `except` — вендоры, кому не напоминаем.
      */
     public const DEFAULTS = [
-        'purchase' => ['on' => false, 'first' => 30, 'repeat' => 30, 'max' => 3, 'cap' => 10, 'except' => []],
         'invoice' => ['on' => true, 'first' => 1, 'repeat' => 1, 'max' => 0, 'cap' => 0, 'except' => []],
         'payment' => ['on' => true, 'first' => 1, 'repeat' => 1, 'max' => 0, 'cap' => 0, 'except' => []],
         'contract' => ['on' => true, 'first' => 1, 'repeat' => 1, 'max' => 0, 'cap' => 0, 'except' => []],
@@ -56,19 +56,12 @@ final class SupplierNudge
 
     public const SETTING = 'supplier_nudges';
 
-    /**
-     * Только кнопкой, само не уходит и в настройках не правится (03.12.2026, владелец: «Дублирую» письма о покупке — убрать; 02.12
-     * ушло 13 таких Альфе и Т-Страхованию).
-     */
-    public const MANUAL = ['purchase'];
-
     /** @return array{on: bool, first: int, repeat: int, max: int, cap: int, except: list<int>} */
     public static function rule(string $kind): array
     {
         $saved = (array) (Settings::get(self::SETTING, [])[$kind] ?? []);
         $rule = array_replace(self::DEFAULTS[$kind], array_intersect_key($saved, self::DEFAULTS[$kind]));
         $rule['except'] = array_values(array_map('intval', (array) $rule['except']));
-        in_array($kind, self::MANUAL, true) && $rule['on'] = false;
 
         return $rule;
     }
@@ -164,16 +157,6 @@ final class SupplierNudge
             'contract' => Template::askContract(),
             default => null,
         };
-    }
-
-    /**
-     * «Дублирую» и текст нашего письма шага — своими словами, без подписи и цитаты (`InsurerReplies::own`). Письма нет — null.
-     */
-    public static function duplicate(?Message $step): ?string
-    {
-        $own = $step ? trim((string) preg_replace('/\n{3,}/u', "\n\n", InsurerReplies::own($step))) : '';
-
-        return $own === '' ? null : "Дублирую\n\n".$own;
     }
 
     /** Сегодня поставщику по этой машине уже писали (письмо шага, напоминание, руками) — само не напоминаем. */

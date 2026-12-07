@@ -11,7 +11,9 @@ use App\Offers\Actions\ChangeOfferState;
 use App\Offers\Actions\DeclineBySupplier;
 use App\Offers\Actions\SyncParkRelease;
 use App\Offers\Binding;
+use App\Offers\Handover;
 use App\Offers\Listeners\MarkSupplierLetter;
+use App\Offers\ManagerView;
 use App\Offers\Offer;
 use App\Offers\OfferEventType;
 use App\Offers\OfferState;
@@ -135,9 +137,9 @@ final class EnterStage
         $noContract = $track === Track::Sale && ! $back && $deal !== null && $deal->awaitsOurContract($to);
         // Телефон владельца вписан полями шага («Поставщик согласовал» Т-Страхования) — менеджер получит его текстом шага в чате:
         // контакт показан (`ManagerView`), как показом из письма.
-        $cf = $track === Track::Sale && ! $back && $deal?->isActive() ? \App\Offers\Handover::contactFields($to) : null;
-        if ($cf && filled($payload[$cf['phone']] ?? null) && ! \App\Offers\ManagerView::sees($deal, \App\Offers\ManagerView::CONTACT)) {
-            $deal->forceFill(['manager_sees' => [\App\Offers\ManagerView::CONTACT => $now->toDateTimeString()] + ($deal->manager_sees ?? [])])->save();
+        $cf = $track === Track::Sale && ! $back && $deal?->isActive() ? Handover::contactFields($to) : null;
+        if ($cf && filled($payload[$cf['phone']] ?? null) && ! ManagerView::sees($deal, ManagerView::CONTACT)) {
+            $deal->forceFill(['manager_sees' => [ManagerView::CONTACT => $now->toDateTimeString()] + ($deal->manager_sees ?? [])])->save();
         }
         // Связаться с владельцем или забрать, а контакт менеджеру не показан (04.12.2026): ход наш, без часов и просьбы — их заведёт
         // показ контакта (`Offers\PassTurnOnContact`).
@@ -181,6 +183,9 @@ final class EnterStage
                 MarkSupplierLetter::creditByHand($position, $offer, $handAt);
             } elseif ($sent) {
                 MarkSupplierLetter::credit($position, $offer, $sent, $before);
+            } elseif (! $back) {
+                // Письма о покупке не было, а переписка с поставщиком шла до шага — письмо не нужно, спросить менеджера (07.12.2026).
+                MarkSupplierLetter::skipTalked($position, $offer, $to, $by);
             }
         }
 

@@ -43,6 +43,8 @@
     // «За менеджера» (28.10.2026, владелец: «он мне уже устно подтвердил»): его ответы шага — пунктами «···», нажимает
     // админ (`RouteController::forManager`, в «Истории» — «за менеджера»).
     $forManager = $deal?->buyer_id && auth()->user()?->canEditDeals() ? $stage->exitsFor(Actor::Manager, $deal) : collect();
+    // «Беру в работу» за менеджера — только админ (07.12.2026, начальник: у модераторов убрать; `User::takesForManager`).
+    $forManager = auth()->user()?->takesForManager() ? $forManager : $forManager->reject(fn ($x) => $x->takes());
     $takeFor = $stage->asksConsent() ? $forManager->first(fn ($x) => $x->takes()) : null;
     // Имена блоков как есть: кто вывозит, видно строкой над путём («Стоит у Сергей К.» имя не склоняет).
     $blockName = fn ($block) => $block->name;
@@ -692,7 +694,7 @@
                             @if ($deal && auth()->user()?->canEditDeals() && ($nudgeKind = \App\Offers\SupplierNudge::kindOf($position)))
                                 @php $nudgeRule = \App\Offers\SupplierNudge::rule($nudgeKind); @endphp
                                 <form method="post" action="/offers/{{ $n }}/nudge" class="basis-full" data-turbo-confirm="Напомнить поставщику?"
-                                    data-turbo-confirm-text="Письмо: {{ $nudgeKind === 'purchase' ? '«Дублирую» и текст письма о покупке' : '«Здравствуйте! '.\App\Offers\SupplierNudge::ASKS[$nudgeKind].'»' }}. {{ ! $nudgeRule['on'] ? 'Само не напоминаем' : ($nudgeRule['repeat'] === 1 ? 'Каждый рабочий день в 12:00 напоминаем и сами' : 'Сами напоминаем раз в '.$nudgeRule['repeat'].' дн') }}" data-turbo-confirm-label="Напомнить">
+                                    data-turbo-confirm-text="Письмо: «Здравствуйте! {{ \App\Offers\SupplierNudge::ASKS[$nudgeKind] }}». {{ ! $nudgeRule['on'] ? 'Само не напоминаем' : ($nudgeRule['repeat'] === 1 ? 'Каждый рабочий день в 12:00 напоминаем и сами' : 'Сами напоминаем раз в '.$nudgeRule['repeat'].' дн') }}" data-turbo-confirm-label="Напомнить">
                                     @csrf<button class="btn btn-s btn-quiet gap-2"><x-ui.icon name="bell" class="size-4"/>Напомнить поставщику</button>
                                 </form>
                                 @error('nudge')<p class="text-sm text-danger">{{ $message }}</p>@enderror
@@ -827,12 +829,12 @@
                                         {{-- Менеджер просит сначала ПТС и осмотр (20.11.2026, Корабельников по грузовым Альфы, `Deal::needsPrecheck`):
                                              доп. запрос с отмеченными «Запросить ПТС» и «Согласовать осмотр» — главной; пропустить — рядом. --}}
                                         <x-mail.window-button :url="'/work/mail/new?offer='.$n.'&extra=1'.\App\Offers\Deal::precheckPicks()" label="Отправить доп. запрос" icon="mail" class="btn-s btn-accent step-main"/>
-                                        <form method="post" action="/offers/{{ $n }}/exit/{{ $exit->id }}" data-controller="ask-consent" data-action="submit->ask-consent#ask">
+                                        <form method="post" action="/offers/{{ $n }}/exit/{{ $exit->id }}" data-controller="ask-consent" data-action="submit->ask-consent#ask" @unless (auth()->user()?->takesForManager()) data-ask-consent-take-value="false" @endunless>
                                             @csrf<input type="hidden" name="then_take" value="" data-ask-consent-target="take"><input type="hidden" name="skip_precheck" value="1"><x-ui.button size="sm" variant="secondary">Сразу спросить менеджера</x-ui.button>
                                         </form>
                                     @elseif ($asks($exit))
                                         {{-- Спросить или «Уже согласился» — одной шторкой (`ask_consent_controller`, 28.10.2026). --}}
-                                        <form method="post" action="/offers/{{ $n }}/exit/{{ $exit->id }}" data-controller="ask-consent" data-action="submit->ask-consent#ask" @class([$main])>
+                                        <form method="post" action="/offers/{{ $n }}/exit/{{ $exit->id }}" data-controller="ask-consent" data-action="submit->ask-consent#ask" @unless (auth()->user()?->takesForManager()) data-ask-consent-take-value="false" @endunless @class([$main])>
                                             @csrf<input type="hidden" name="then_take" value="" data-ask-consent-target="take"><x-ui.button size="sm" :variant="$variant">{{ $label($exit) }}</x-ui.button>
                                         </form>
                                         {{-- «Спросить менеджера и запланировать письмо…» (27.11.2026, начальник): окно письма шага после согласия, вместо
@@ -872,6 +874,9 @@
                                 @php $missing = $reqState === 'partial' ? ($deal->contract?->buyer?->party?->gapWord() ?? mb_lcfirst($requisitesGap)) : null; @endphp
                                 <x-mail.window-button :url="$offer->vendorLetterUrl($stage)" icon="send" :label="$position->letterStatus() === 'bounced' ? 'Отправить снова' : 'Отправить реквизиты'" class="btn-accent btn-s step-main order-first"
                                     :data-emit-confirm-param="$missing ? 'Заполнены не все данные: '.$missing.'. Отправить реквизиты?' : null"/>
+                            @elseif ($stage->template_id && \App\Offers\InterestLetter::skipped($position))
+                                {{-- Письмо о покупке не нужно — переписка с поставщиком была до сделки (07.12.2026, Z691/046/18227/25): кнопки письма
+                                     нет, почему — строкой хода (`x-route.who`), дело шага — «Спросить менеджера». --}}
                             @elseif ($stage->template_id)
                                 {{-- Письмо не ушло — это и есть дело шага: лаймовой первой; ушло — серой «Написать ещё». --}}
                                 @if ($position->letterStatus() === 'failed' && ($failedId = $position->payload['letter_failed']['id'] ?? null))

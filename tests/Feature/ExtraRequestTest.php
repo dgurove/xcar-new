@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\TouchSeen;
 use App\Mail\Events\MessageSent;
 use App\Mail\Message;
 use App\Mail\Template;
@@ -9,7 +10,9 @@ use App\Mail\Thread;
 use App\Offers\Actions\AcceptBid;
 use App\Offers\Actions\PlaceBid;
 use App\Offers\DealScheme;
+use App\Offers\ExtraAsk;
 use App\Offers\ExtraRequest;
+use App\Offers\ExtraWant;
 use App\Offers\Offer;
 use App\Offers\OfferEventType;
 use App\Offers\OfferState;
@@ -99,7 +102,7 @@ class ExtraRequestTest extends TestCase
 
     /**
      * Подтверждение с галками доп. запроса (30.11.2026, Beiben Z691/046/08214/26): письмо о покупке и просьба — одним письмом, оно
-     * засчитано и шагу, и просьбе; «перед оплатой» до согласования с поставщиком не пишется.
+     * засчитано и шагу, и просьбе; «перед принятием решения» до согласования с поставщиком не пишется.
      */
     public function test_bid_request_goes_with_the_purchase_letter(): void
     {
@@ -121,19 +124,19 @@ class ExtraRequestTest extends TestCase
         $offer->refresh();
         $position = fn () => Position::where('offer_id', $offer->id)->where('track', Track::Sale)->with('stage')->firstOrFail();
         $this->assertSame('Письмо о покупке', $position()->stage->name);
-        $ask = \App\Offers\ExtraAsk::where('deal_id', $offer->deal->id)->firstOrFail();
-        $this->assertSame(\App\Offers\ExtraAsk::WANTED, $ask->phase());
+        $ask = ExtraAsk::where('deal_id', $offer->deal->id)->firstOrFail();
+        $this->assertSame(ExtraAsk::WANTED, $ask->phase());
 
-        // Окно письма шага — с галками просьбы, одним текстом, без «перед оплатой».
+        // Окно письма шага — с галками просьбы, одним текстом, без «перед принятием решения».
         $url = $offer->vendorLetterUrl();
         $this->assertStringContainsString('&extra=1', $url);
-        $this->assertSame($url, \App\Offers\ExtraWant::letterUrl($ask, $offer));
+        $this->assertSame($url, ExtraWant::letterUrl($ask, $offer));
         $body = ExtraRequest::withLetter('Выражаем интерес в покупке ТС за 1 000 000 ₽', $offer, $picked);
         $this->assertSame("Выражаем интерес в покупке ТС за 1 000 000 ₽.\n\nПросьба прислать ПТС и согласовать осмотр.", $body);
 
         DB::table('mail_accounts')->insert(['slug' => 'deal', 'title' => 'deal', 'email' => 'deal@xcar.ru', 'scope' => 'offers', 'is_active' => true,
             'imap_host' => 'x', 'imap_username' => 'x', 'imap_password' => 'x', 'smtp_host' => 'x', 'smtp_username' => 'x', 'smtp_password' => 'x']);
-        $this->withoutMiddleware(\App\Http\Middleware\TouchSeen::class)->actingAs($admin)->withHeader('Turbo-Frame', 'letters-frame')->get('http://crm.xcar.localhost'.$url)->assertOk()->assertSee('Просьба прислать ПТС и согласовать осмотр.', false)->assertDontSee('перед оплатой');
+        $this->withoutMiddleware(TouchSeen::class)->actingAs($admin)->withHeader('Turbo-Frame', 'letters-frame')->get('http://crm.xcar.localhost'.$url)->assertOk()->assertSee('Просьба прислать ПТС и согласовать осмотр.', false)->assertDontSee('перед принятием решения');
         $this->actingAs($admin)->post('http://crm.xcar.localhost/work/mail', ['account' => 'deal', 'to' => 'implementation@alfastrah.ru', 'subject' => $offer->claim_ref,
             'body' => '<div>'.$body.'</div>', 'offer' => $offer->id, 'template' => (string) $position()->stage->template_id, 'extra' => $picked->pluck('id')->all()])->assertRedirect();
         $letter = Message::where('direction', 'out')->latest('id')->firstOrFail();
@@ -142,7 +145,7 @@ class ExtraRequestTest extends TestCase
 
         // Шаг — письмо ушло, просьба — ждём ответа поставщика на это письмо.
         $this->assertSame('sent', $position()->letterStatus());
-        $this->assertSame(\App\Offers\ExtraAsk::SUPPLIER, $ask->fresh()->phase());
+        $this->assertSame(ExtraAsk::SUPPLIER, $ask->fresh()->phase());
         $this->assertSame($letter->id, $ask->fresh()->message_id);
     }
 }

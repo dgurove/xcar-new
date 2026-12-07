@@ -39,20 +39,7 @@ final class NudgeSupplier
         $parent = $step?->thread?->offer_id === $offer->id ? $step : SupplierAddress::letter($offer);
         $account = SupplierAddress::account($offer, $parent);
         $template = SupplierNudge::template($kind);
-        if ($kind === 'purchase') {
-            // «Дублирую» и текст нашего письма о покупке (01.12.2026, владелец) — ответом в его ветку, без цитаты: письмо и так целиком.
-            $text = SupplierNudge::duplicate($step?->thread?->offer_id === $offer->id ? $step : null);
-            if (! $text || ! $parent) {
-                if ($by) {
-                    throw ValidationException::withMessages(['nudge' => 'Письма о покупке нет в почте, напишите сами']);
-                }
-
-                return null;
-            }
-            $data = $account ? ['body' => \App\Mail\Template::html($text), 'quote' => ''] + $this->composer->replyWith($parent, $account, null, $values) : null;
-        } else {
-            $data = $account ? ($parent ? $this->composer->replyWith($parent, $account, $template, $values) : $this->composer->fresh($account, $template, $values)) : null;
-        }
+        $data = $account ? ($parent ? $this->composer->replyWith($parent, $account, $template, $values) : $this->composer->fresh($account, $template, $values)) : null;
         // У вендора нет адреса «Реализации», а наше письмо шага уходило кому-то — ему же (адресаты ветки в копии).
         if ($data && blank($data['to']) && filled($data['cc'])) {
             $cc = array_values(array_filter(array_map('trim', explode(',', $data['cc']))));

@@ -5,17 +5,30 @@ namespace App\Workflow;
 use App\Billing\ChargeKind;
 use App\Billing\Invoice;
 use App\Billing\InvoiceState;
+use App\Billing\PayOffer;
+use App\Logistics\PickupLetters;
 use App\Mail\Message;
+use App\Mail\Template;
+use App\Offers\Actions\SellFromStatement;
+use App\Offers\ContactDue;
 use App\Offers\Deal;
+use App\Offers\DealContract;
+use App\Offers\DealDates;
+use App\Offers\DealTabs;
 use App\Offers\ExtraAsk;
+use App\Offers\ExtraWant;
 use App\Offers\Offer;
+use App\Offers\OfferEventType;
 use App\Offers\ReplyKind;
 use App\Offers\ReplyReview;
 use App\Offers\Reprice;
 use App\Offers\RepriceAsk;
+use App\Offers\SovcomPaid;
 use App\Offers\SupplierLetterWait;
 use App\Support\Ago;
 use App\Support\FastAttributes;
+use App\Support\Memo;
+use App\Support\ShowMemo;
 use App\Support\Surface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -23,6 +36,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Где оффер стоит на ветке маршрута. Чей ход — `waitsFor()`: этап задаёт его, позиция может перебить (`waits_for`) —
@@ -90,7 +104,7 @@ class Position extends Model
             if ($p->track !== Track::Sale || ! ($p->waits_for === WaitsFor::Manager || ($p->waits_for === null && $p->stage?->waits_for === WaitsFor::Manager))) {
                 return;
             }
-            if (\App\Offers\Deal::where('offer_id', $p->offer_id)->active()->whereNull('buyer_id')->whereNotNull('via')->exists()) {
+            if (Deal::where('offer_id', $p->offer_id)->active()->whereNull('buyer_id')->whereNotNull('via')->exists()) {
                 $p->waits_for = WaitsFor::Supplier;
             }
         });
@@ -119,6 +133,9 @@ class Position extends Model
             isset($this->payload['letter_bounced']) => 'bounced',
             isset($this->payload['letter_at']) => 'sent',
             isset($this->payload['letter_failed']) => 'failed',
+            // Письмо о покупке не нужно: с поставщиком уже переписывались до сделки (`InterestLetter::talked`, 07.12.2026):
+            // ход наш, дело — спросить менеджера.
+            isset($this->payload['letter_skip']) => 'talked',
             $this->waits_for === WaitsFor::Us => 'unsent',
             default => null,
         };
@@ -150,7 +167,7 @@ class Position extends Model
         ]);
         // «Ответ не нужен» письма не оставляет — отметка в истории (25.11.2026): переприём или откат не вернут разобранный ответ
         // (`MarkSupplierLetter::replyAfter`).
-        $letter || $this->offer?->log(\App\Offers\OfferEventType::Note, null, ['text' => 'Ответ поставщика разобран, ждём его', 'reply_handled' => true]);
+        $letter || $this->offer?->log(OfferEventType::Note, null, ['text' => 'Ответ поставщика разобран, ждём его', 'reply_handled' => true]);
 
         return true;
     }
@@ -178,7 +195,7 @@ class Position extends Model
      */
     public function contactDue(): ?Carbon
     {
-        return $this->track === Track::Sale ? \App\Offers\ContactDue::waiting()->get($this->offer_id) : null;
+        return $this->track === Track::Sale ? ContactDue::waiting()->get($this->offer_id) : null;
     }
 
     /**
@@ -187,7 +204,7 @@ class Position extends Model
      */
     public function pickupLetter(): ?array
     {
-        return $this->track === Track::Sale ? \App\Logistics\PickupLetters::waiting()->get($this->offer_id) : null;
+        return $this->track === Track::Sale ? PickupLetters::waiting()->get($this->offer_id) : null;
     }
 
     /**
@@ -199,19 +216,19 @@ class Position extends Model
         $deal = $this->track === Track::Sale ? $this->deal : null;
         // Любой наш счёт менеджеру (у ДКП это подбор, не «продажа») — деньги ложатся на него; «страховой напрямую» за машину
         // нам не платят вовсе (17.11.2026: у обеих висело ложное «Деньги пришли»).
-        if (! $deal || ! \App\Offers\DealDates::throughUs($deal) || $deal->hasManagerInvoice(sent: false)) {
+        if (! $deal || ! DealDates::throughUs($deal) || $deal->hasManagerInvoice(sent: false)) {
             return null;
         }
         // Первая оплата по ссылке — одним запросом на все сделки списка (16.11.2026: было по запросу на строку), как
         // `RepriceAsk::dealDue`; в очереди и консоли вне пачки (`Memo::batch`) — запросом.
-        $at = \App\Support\Memo::fresh()
+        $at = Memo::fresh()
             ? (($min = Invoice::where('credit_deal_id', $deal->id)->where('kind', ChargeKind::Service)->where('state', InvoiceState::Paid)->min('created_at')) ? Carbon::parse($min) : null)
             : self::firstCredits()->get($deal->id);
         // Гаражную ещё не продали, а платил сам менеджер — предоплата, не продажа (24.11.2026, владелец: «это предоплата»):
         // нашего дела «Деньги пришли» нет, цену он назовёт, когда продаст.
         // Покупатель сделки у гаражной Совкомбанка — сам менеджер (`buyer_id`), машина — `garageCar` в любом случае.
         $car = $deal->garageCar;
-        if ($at && $car && ! $car->isSold() && \App\Offers\Actions\SellFromStatement::prepaid($deal)) {
+        if ($at && $car && ! $car->isSold() && SellFromStatement::prepaid($deal)) {
             return null;
         }
 
@@ -310,7 +327,7 @@ class Position extends Model
         if (! str_starts_with(mb_strtolower($name), 'ждём')) {
             return $name;
         }
-        \Illuminate\Support\Facades\Log::warning('deals: наш ход на шаге ожидания без своего дела', ['stage' => $name, 'offer' => $this->offer_id]);
+        Log::warning('deals: наш ход на шаге ожидания без своего дела', ['stage' => $name, 'offer' => $this->offer_id]);
 
         return 'Проверить: '.mb_lcfirst($name);
     }
@@ -324,9 +341,9 @@ class Position extends Model
     public static function letterAction(Stage $stage): array
     {
         // Название шаблона — раз на запрос: строк сделок сотни, шаблонов единицы.
-        $name = $stage->template_id ? \App\Support\ShowMemo::get('template-name:'.$stage->template_id, fn () => \App\Mail\Template::whereKey($stage->template_id)->value('name')) : null;
+        $name = $stage->template_id ? ShowMemo::get('template-name:'.$stage->template_id, fn () => Template::whereKey($stage->template_id)->value('name')) : null;
         // Документы поставщику — по метке вложения, а не названию: название правят в настройках почты.
-        if ($stage->template_id && \App\Support\ShowMemo::get('template-attach:'.$stage->template_id, fn () => \App\Mail\Template::whereKey($stage->template_id)->value('attach')) === \App\Mail\Template::SALE_DOCS) {
+        if ($stage->template_id && ShowMemo::get('template-attach:'.$stage->template_id, fn () => Template::whereKey($stage->template_id)->value('attach')) === Template::SALE_DOCS) {
             return ['docs', 'Отправить документы'];
         }
 
@@ -368,7 +385,7 @@ class Position extends Model
         // остаток, когда назовут цену.
         $garageUnpriced = $gap === 'price' && $this->deal?->garageCar && ! $this->deal->garageCar->isSold();
         // Поставщик по комиссии: деньги пришли — договор подписан, реквизиты покупателя не дело (`SovcomPaid`, 30.11.2026).
-        $signed = in_array($gap, ['buyer', 'passport'], true) && \App\Offers\SovcomPaid::applies($this->deal);
+        $signed = in_array($gap, ['buyer', 'passport'], true) && SovcomPaid::applies($this->deal);
         if ($at && ! $garageUnpriced && ! $signed && in_array($gap, ['price', 'buyer', 'passport'], true)) {
             // Нет покупателя или его данных — это реквизиты, а не деньги (30.11.2026, владелец: «в „Деньги пришли“ висит „Нужен
             // покупатель“ — это „Нужны реквизиты“»): вкладка «Проверить реквизиты» (`DealTabs::of`), дело — что заполнить.
@@ -424,7 +441,7 @@ class Position extends Model
 
         // Менеджер сам попросил «Доп. запрос…» (27.11.2026, `Offers\ExtraWant`) — написать поставщику с его галками.
         if ($ask?->phase() === ExtraAsk::WANTED) {
-            return $todo('extra-want', 'Написать доп. запрос', 0, $ask->asked_at, ['label' => 'Написать', 'letters' => \App\Offers\ExtraWant::letterUrl($ask, $offer)]);
+            return $todo('extra-want', 'Написать доп. запрос', 0, $ask->asked_at, ['label' => 'Написать', 'letters' => ExtraWant::letterUrl($ask, $offer)]);
         }
 
         // Поставщик ответил на доп. просьбу — показать менеджеру (или «Вопрос не решён»): своим делом, а не «Прочитать ответ».
@@ -445,7 +462,7 @@ class Position extends Model
         // долго доставать, это норм; красные кружки — то, что надо срочно»): серым, без счётчика, и срочное дело шага (договор,
         // счёт) его не ждёт — показывается первым. Дата вывоза — как было: без неё не забрать.
         if (($pickup = $this->pickupLetter()) && ! ($this->actAside && $pickup['kind'] === 'act')) {
-            $url = \App\Logistics\PickupLetters::due($offer)['url'] ?? null;
+            $url = PickupLetters::due($offer)['url'] ?? null;
             $letter = $todo('letter-pickup:'.$pickup['kind'], $pickup['kind'] === 'act' ? 'Отправить поставщику акт вывоза' : 'Сообщить поставщику дату вывоза', 1,
                 $pickup['since'], $url ? ['label' => 'Написать', 'letters' => $url] : null);
             if ($pickup['kind'] !== 'act') {
@@ -472,7 +489,7 @@ class Position extends Model
         // Шаг ждёт подписанный договор, а наш менеджеру не отправлен (27.11.2026): готов — дело «Отправить договор» по оплате
         // счёта (`Deal::paperTodo`, вкладка «Отправить договор»), не готов — чего не хватает, там же.
         if ($this->waitsFor() === WaitsFor::Us && $this->deal?->awaitsOurContract($this->stage)) {
-            $contract = \App\Offers\DealContract::for($this->deal);
+            $contract = DealContract::for($this->deal);
 
             return $contract->sendable()
                 ? $this->deal->paperTodo() ?? $todo('contract:send', 'Отправить договор менеджеру', 2, $since,
@@ -490,8 +507,7 @@ class Position extends Model
             // Письмо с реквизитами, а реквизитов нет совсем (18.11.2026, владелец: три случая; `Deal::requisitesState`): платит
             // покупатель — «Запросить реквизиты» у менеджера; запросили на этом шаге — ход его («requisites-asked», вкладка «Спросить
             // менеджера», `DealTabs`); платим мы — свои реквизиты «Заполнить». Внесено не всё — письмо можно: дело «Отправить реквизиты».
-            in_array($letter, ['unsent', 'failed'], true) && $this->stage->isRequisitesStep() && $this->deal?->requisitesState() === 'none'
-                => $this->requisitesTodo($todo, $since),
+            in_array($letter, ['unsent', 'failed'], true) && $this->stage->isRequisitesStep() && $this->deal?->requisitesState() === 'none' => $this->requisitesTodo($todo, $since),
             // Письмо об интересе после «Принять» не ушло (17.11.2026, владелец: «для Альфы обязательно нужно письмо, оч плохо, если
             // приняли, а письмо не отправили — заметно, своей подгруппой, красным»; за день 4 таких у Андрея): первый шаг письма
             // согласования с поставщиком — своим делом первым, красным (`status`, группа `x-table.group danger`).
@@ -506,8 +522,9 @@ class Position extends Model
             $this->stage->isRequestStep() => [...$todo('request:'.$offer->vendor_id, 'Отправить заявку поставщику', 4), 'quiet' => true],
             // Письмо Т-Страхования пришло — спросить менеджера (18.11.2026, владелец: «как это „Ждём письмо поставщика“ и при этом ход
             // наш — они туда не зайдут»): своим делом и своей вкладкой «Спросить менеджера», кнопка — тот же выход, что в окне.
-            $this->stage->name === \App\Offers\SupplierLetterWait::STAGE && ($ask = \App\Offers\SupplierLetterWait::exitOf($this->stage))
-                => $todo('ask-consent', 'Берёт ли в работу', 1, button: ['label' => 'Спросить', 'post' => '/offers/'.$offer->number.'/exit/'.$ask->id, 'confirm' => 'Спросить менеджера, берёт ли в работу?']),
+            // Письмо о покупке не нужно — переписка с поставщиком была до сделки (07.12.2026, Z691/046/18227/25): то же дело.
+            $letter === 'talked' && ($ask = $this->stage->exitsFor(Actor::Staff, $this->deal)->first(fn ($x) => $x->to?->asksConsent())) => $todo('ask-consent', 'Берёт ли в работу', 1, button: ['label' => 'Спросить', 'post' => '/offers/'.$offer->number.'/exit/'.$ask->id, 'confirm' => 'Спросить менеджера, берёт ли в работу?']),
+            $this->stage->name === SupplierLetterWait::STAGE && ($ask = SupplierLetterWait::exitOf($this->stage)) => $todo('ask-consent', 'Берёт ли в работу', 1, button: ['label' => 'Спросить', 'post' => '/offers/'.$offer->number.'/exit/'.$ask->id, 'confirm' => 'Спросить менеджера, берёт ли в работу?']),
             // Наша оплата поставщику — тихо (27.11.2026, владелец: «бабки на счёте редко есть, Катя сама зайдёт и посмотрит, не надо
             // светить красным»): во вкладке «Оплатить поставщику» серым, без счётчика и бейджа (`NEEDS_US_SQL`).
             $this->stage->paysOut() => [...$todo('stage:'.$this->stage->name, $this->fallbackTitle(), 5), 'quiet' => true],
@@ -577,7 +594,7 @@ class Position extends Model
             // Дела не по сроку шага (переоценка, письмо на разбор, деньги) горят своим: срок шага к ним не относится.
             $own = ! preg_match('/^(reprice|reply|price-offer|gap:paid)/', $todo['key']);
             $red = in_array($todo['key'], ['price-ask', 'consent', 'reply:declined'], true) || str_starts_with($todo['key'], 'letter-agree:') || ($own && $late);
-            $title = \App\Offers\DealTabs::TODO_TITLES[$todo['title']] ?? $todo['title'];
+            $title = DealTabs::TODO_TITLES[$todo['title']] ?? $todo['title'];
 
             return ['text' => mb_lcfirst($title), 'tone' => match (true) {
                 ! empty($todo['quiet']) => 'text-ink-muted',
@@ -633,7 +650,7 @@ class Position extends Model
 
     // `letter_by_hand` — «Без письма — сообщили сами» (`SkipLetter`): печатался в шаге строкой «letter_by_hand: 1» (16.11.2026).
     /** Служебные ключи позиции (письмо поставщику) — не поля этапа: на экране их нет. */
-    public const LETTER_KEYS = ['letter_id', 'letter_at', 'reply_at', 'letter_failed', 'letter_bounced', 'letter_by_hand'];
+    public const LETTER_KEYS = ['letter_id', 'letter_at', 'reply_at', 'letter_failed', 'letter_bounced', 'letter_by_hand', 'letter_skip'];
 
     /** Поля этапа, что вписали люди (адрес, дата вывоза…), — без служебных ключей. */
     public function fields(): array
@@ -698,7 +715,7 @@ class Position extends Model
             // Счёт готов, менеджер его не видит, пока сотрудник не проверит и не отправит (16.11.2026). Что уходит — ссылка на оплату
             // подбора или счёт за ТС (`Billing\PayOffer`, 17.11.2026, владелец: «кажется, что это счёт на машину»).
             'send' => (function () use ($deal, $money) {
-                $linked = \App\Billing\PayOffer::unsent($deal)->contains(fn ($i) => \App\Billing\PayOffer::linked($i));
+                $linked = PayOffer::unsent($deal)->contains(fn ($i) => PayOffer::linked($i));
 
                 if ($deal->staffLed()) {
                     return ['title' => 'Выставить счёт покупателю', 'button' => 'Выставить счёт', 'url' => $money];
@@ -728,7 +745,7 @@ class Position extends Model
     // Метки письма — только на этапе письма (`Stage::isLetterStep`), «менеджер не ответил» — только пока ход его
     // (`consentLate`): без этого число пилюли «Ваш ход» расходилось со строками (27.10.2026). Ждущая переоценка — `repricePending`,
     // письмо на разбор — `replyPending`, ответ поставщику на переоценку — `repriceUnanswered`, письмо о вывозе — `pickupLetter`, контакт менеджеру — `contactDue`.
-    public const NEEDS_US_SQL = "coalesce(((not ".ExtraAsk::HOLDS_SQL.") and ((coalesce(offer_positions.waits_for, (select s.waits_for from workflow_stages s where s.id = offer_positions.stage_id)) = 'us'
+    public const NEEDS_US_SQL = 'coalesce(((not '.ExtraAsk::HOLDS_SQL.") and ((coalesce(offer_positions.waits_for, (select s.waits_for from workflow_stages s where s.id = offer_positions.stage_id)) = 'us'
             and not exists (select 1 from workflow_exits x where x.stage_id = offer_positions.stage_id and lower(x.label) = 'заявка отправлена')
             and not exists (select 1 from workflow_stages s2, jsonb_array_elements(coalesce(s2.staff_fields::jsonb, '[]'::jsonb)) f
                 where s2.id = offer_positions.stage_id and lower(f->>'label') ~ 'оплат|платёж|платеж|перевод')
@@ -746,9 +763,9 @@ class Position extends Model
         or (offer_positions.track = 'sale' and exists (select 1 from offer_reprices r where r.offer_id = offer_positions.offer_id and r.state = 'pending'))
         or (offer_positions.track = 'sale' and exists (select 1 from reply_reviews rr join deals d on d.id = rr.deal_id
             where rr.offer_id = offer_positions.offer_id and rr.state = 'pending' and ".Deal::ACTIVE_D."))
-        or (offer_positions.track = 'sale' and exists (select 1 from deals d where d.offer_id = offer_positions.offer_id and ".Deal::ACTIVE_D.")
-            and ".\App\Logistics\PickupLetters::DUE_SQL.")
-        or (offer_positions.track = 'sale' and ".\App\Offers\ContactDue::DUE_SQL.")
+        or (offer_positions.track = 'sale' and exists (select 1 from deals d where d.offer_id = offer_positions.offer_id and ".Deal::ACTIVE_D.')
+            and '.PickupLetters::DUE_SQL.")
+        or (offer_positions.track = 'sale' and ".ContactDue::DUE_SQL.")
         or (offer_positions.track = 'sale' and exists (select 1 from reprice_asks a join deals d on d.id = a.deal_id
             where a.offer_id = offer_positions.offer_id and a.state in ('pending', 'countered') and a.due_at < now() and ".Deal::ACTIVE_D."))
         or (offer_positions.track = 'sale' and exists (select 1 from reprice_asks a join deals d on d.id = a.deal_id

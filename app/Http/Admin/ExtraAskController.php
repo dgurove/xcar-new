@@ -43,6 +43,10 @@ final class ExtraAskController
         $data = $request->validate(['decision' => ['required', 'in:'.ExtraAsk::TAKE.','.ExtraAsk::DROP]]);
         $deal = $offer->deal()->first();
         abort_unless($deal?->isActive(), 404);
+        // «Берёт» за менеджера — только админ (07.12.2026, `User::takesForManager`), «Не берёт» — и модератор.
+        if ($data['decision'] === ExtraAsk::TAKE && ! $request->user()->takesForManager()) {
+            return back(fallback: "/offers/{$offer->number}")->with('toast-danger', '«Берёт» за менеджера может нажать только администратор');
+        }
         $settle->decide($deal, $data['decision'], $request->user());
 
         return back(fallback: "/offers/{$offer->number}")->with('toast', $data['decision'] === ExtraAsk::TAKE ? 'Менеджер берёт — сделка идёт дальше' : 'Сделка отменена');

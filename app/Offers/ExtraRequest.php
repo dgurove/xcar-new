@@ -6,6 +6,8 @@ use App\Mail\Direction;
 use App\Mail\Message;
 use App\Mail\Template;
 use App\Offers\Documents\PaymentProofPdf;
+use App\Workflow\Position;
+use App\Workflow\Track;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -23,8 +25,11 @@ final class ExtraRequest
 {
     public const GREETING = 'Здравствуйте!';
 
-    /** Хвост фразы, пока поставщику не заплачено: «…согласовать осмотр перед оплатой» (как писал Андрей). */
-    public const BEFORE_PAY = 'перед оплатой';
+    /**
+     * Хвост фразы, пока поставщику не заплачено: «…согласовать осмотр перед принятием решения». До 07.12.2026 — «перед оплатой»
+     * (как писал Андрей), но Альфа читала это как решение купить и выставляла счёт (начальник).
+     */
+    public const BEFORE_DECISION = 'перед принятием решения';
 
     /**
      * Отмеченные галки в порядке фраз.
@@ -93,16 +98,16 @@ final class ExtraRequest
     }
 
     /**
-     * Хвост «перед оплатой»: идёт сделка, поставщику не заплачено и мы не просим подтвердить нашу оплату. Пока сделка в
+     * Хвост «перед принятием решения»: идёт сделка, поставщику не заплачено и мы не просим подтвердить нашу оплату. Пока сделка в
      * «Согласовании с поставщиком» — нет (30.11.2026, начальник: «какой осмотр перед оплатой, нужно сначала предложение дать»).
      */
     public static function tail(Offer $offer, Collection $picked): string
     {
         $deal = $offer->deal;
         $paying = $picked->contains(fn (Template $t) => $t->attach === Template::PAY_PROOF);
-        $agreeing = $offer->position(\App\Workflow\Track::Sale)?->stage->block?->name === \App\Workflow\Position::AGREE_BLOCK;
+        $agreeing = $offer->position(Track::Sale)?->stage->block?->name === Position::AGREE_BLOCK;
 
-        return $deal && $deal->isActive() && ! $agreeing && ! $deal->supplierPaid() && PaymentProofPdf::files($deal)->isEmpty() && ! $paying ? ' '.self::BEFORE_PAY : '';
+        return $deal && $deal->isActive() && ! $agreeing && ! $deal->supplierPaid() && PaymentProofPdf::files($deal)->isEmpty() && ! $paying ? ' '.self::BEFORE_DECISION : '';
     }
 
     /**

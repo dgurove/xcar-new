@@ -58,9 +58,11 @@ use App\Offers\Actions\AutoOffer;
 use App\Offers\Actions\CheckBuyer;
 use App\Offers\Actions\LogExtraRequest;
 use App\Offers\Actions\MarkSupplierRequestSent;
+use App\Offers\Actions\RefuseDeal;
 use App\Offers\Actions\ShowToManager;
 use App\Offers\Actions\SkipSigningBooking;
 use App\Offers\Actions\StampDealMoney;
+use App\Offers\AuctionWinner;
 use App\Offers\Deal;
 use App\Offers\DealContract;
 use App\Offers\DkpDocument;
@@ -69,6 +71,7 @@ use App\Offers\Documents\SignedContractPdf;
 use App\Offers\ExtraAsk;
 use App\Offers\ExtraRequest;
 use App\Offers\Intake\OpenDraft;
+use App\Offers\InterestLetter;
 use App\Offers\Listeners\MarkSupplierLetter;
 use App\Offers\Offer;
 use App\Offers\OfferNumber;
@@ -79,7 +82,6 @@ use App\Offers\Pricing;
 use App\Offers\Reprice;
 use App\Offers\Signing;
 use App\Offers\SupplierAddress;
-use App\Offers\Actions\RefuseDeal;
 use App\Offers\SupplierRequest;
 use App\Park\Actions\MarkDoc;
 use App\Park\Actions\PurgeLetters;
@@ -965,7 +967,7 @@ class MailController
         // отмечает их отправленными (`send`, `deal_docs`), как «Отправить менеджеру».
         $dealDocs = $sale && $offer && $request->boolean('deal_docs') ? $offer->deal()->active()->first() : null;
         // Аукцион (01.12.2026): покупатель пишет нам сам — счёт и договор ему, если площадка назвала его адрес (`AuctionWinner`).
-        if ($dealDocs?->via === 'auction' && ! $request->query('to') && ($winner = \App\Offers\AuctionWinner::of($offer))) {
+        if ($dealDocs?->via === 'auction' && ! $request->query('to') && ($winner = AuctionWinner::of($offer))) {
             [$defaults['to'], $defaults['cc']] = [$winner->email, ''];
         }
         if ($dealDocs && ! $request->old()) {
@@ -1044,7 +1046,9 @@ class MailController
         }
 
         return view('admin.mail.compose-frame', ['frame' => $request->header('Turbo-Frame'), 'account' => $account, 'accounts' => $accounts, 'thread' => $thread, 'parent' => $parent, 'report' => $release ? 'release' : null, 'defaults' => $defaults, 'invoice' => $invoice,
-            'mode' => 'new', 'templates' => $extra !== null ? collect() : Template::where('scope', $this->scope)->letters()->orderBy('name')->get(), 'offer' => $offer, 'vehicle' => $vehicle, 'base' => $this->base,
+            'mode' => 'new', 'templates' => $extra !== null ? collect() : Template::where('scope', $this->scope)->letters()->orderBy('name')->get()
+                // Письмо о покупке по машине уже уходило или не нужно — его пилюли нет (07.12.2026, `Offers\InterestLetter`).
+                ->when($offer && InterestLetter::blockError($offer), fn ($all) => $all->reject(fn (Template $t) => InterestLetter::isTemplate($t->id))->values()), 'offer' => $offer, 'vehicle' => $vehicle, 'base' => $this->base,
             // Черновик после «Принять» (BidController::accepted): отправили — окно закрывается, человек идёт дальше по списку.
             'then' => $request->query('then') === 'close' ? 'close' : null,
             'requestDeals' => $supplierRequest?->deals->pluck('id')->implode(','),
@@ -1058,7 +1062,7 @@ class MailController
             'refuse' => $offer && $request->boolean('refuse') && $request->user()->canManageCrm()
                 ? ['why' => array_key_exists((string) $request->query('why'), RefuseDeal::WHY) ? (string) $request->query('why') : null,
                     'note' => mb_substr((string) $request->query('note'), 0, 500), 'say' => mb_substr((string) $request->query('say'), 0, 1000),
-                    'deal' => $offer->state === \App\Offers\OfferState::Sold] : null,
+                    'deal' => $offer->state === OfferState::Sold] : null,
             'extra' => $extra, 'extraCity' => $extraCity, 'extraAll' => $extra !== null ? Template::requests()->get() : collect(),
             // Менеджер сам просил «Доп. запрос…» (27.11.2026, `ExtraWant`): кто и его комментарий — строкой над галками.
             'extraWant' => $extra !== null ? ExtraAsk::wanted($offer->deal)?->loadMissing('wanter') : null,
@@ -1212,6 +1216,16 @@ class MailController
         }
         if (! $composer->emails($data['to'])) {
             return redirect($retry ?: url()->previous())->withInput()->withErrors(['to' => 'Нужен хотя бы один адрес']);
+        }
+        // Письмо о покупке («Выражаем интерес…») — одно на машину (07.12.2026, начальник: второе Альфа читает как подтверждение):
+        // шаблоном или теми же словами, а по машине оно уже уходило или не нужно (переписка была до сделки) — не уходит
+        // (`Offers\InterestLetter::blockError`).
+        // Машина — из формы, иначе ветки ответа (ответ в ветке машины уходит и без `offer`).
+        $interestOffer = $this->scope !== Scope::Offers ? null : (! empty($data['offer']) ? Offer::find($data['offer'])
+            : (! empty($data['parent']) ? Message::find($data['parent'])?->thread?->offer : (! empty($data['thread']) ? Thread::find($data['thread'])?->offer : null)));
+        if ($interestOffer && (InterestLetter::isTemplate($request->input('template')) || InterestLetter::looksLike($data['body'] ?? ''))
+            && ($error = InterestLetter::blockError($interestOffer))) {
+            return redirect($retry ?: url()->previous())->withInput()->withErrors(['body' => $error]);
         }
         // Письмо с реквизитами покупателя (шаблон с `{{ buyer }}`), а они не проверены (`CheckBuyer::letterNeedsCheck`): окно спросило
         // «Вы уверены?» — с согласием (`buyer_ok`) уходит, проверка засчитывается отправившему (01.12.2026, владелец: «пусть лучше

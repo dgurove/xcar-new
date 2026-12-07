@@ -10,14 +10,20 @@ use App\Billing\Payment;
 use App\Billing\PaymentSource;
 use App\Billing\PaymentState;
 use App\Billing\Seller;
+use App\Cars\Settlement;
 use App\Garage\Car as GarageCar;
+use App\Garage\CarState;
 use App\Garage\GaragePayer;
 use App\Garage\Payer;
 use App\Logistics\Channel;
+use App\Mail\Scope;
 use App\Mail\Template;
 use App\Notifications\ExtraAskDecisionNotice;
+use App\Offers\Actions\MarkSoldDeal;
+use App\Offers\Actions\SetDealPayer;
 use App\Offers\Documents\PaymentProofPdf;
 use App\Offers\Documents\SignedContractPdf;
+use App\Park\City;
 use App\Park\Pass;
 use App\Park\Vehicle;
 use App\Park\VehicleState;
@@ -479,7 +485,7 @@ class Deal extends Model implements HasMedia
      * С какого момента идёт эта продажа машины: начало первой сделки цепочки переприёмов (`from_deal_id`, `CarryDeal`), иначе своё.
      * Переоценка, разобранная при прежней сделке, — и этой (26.11.2026).
      */
-    public function since(): \Illuminate\Support\Carbon
+    public function since(): Carbon
     {
         $first = $this;
         for ($i = 0; $first->from_deal_id && $i < 10 && ($up = self::find($first->from_deal_id)); $i++) {
@@ -684,6 +690,11 @@ class Deal extends Model implements HasMedia
         if (! $stage || ! $stage->exitsFor(Actor::Staff, $this)->contains(fn (Outcome $x) => $x->to?->asksConsent())) {
             return false;
         }
+        // Переписка с поставщиком была до сделки (письмо о покупке не нужно, `letter_skip`, 07.12.2026): ПТС и осмотр уже обсуждали —
+        // сразу спросить менеджера (владелец: «либо спросить менеджера, либо спросить и запланировать письмо»).
+        if ($this->offer->position(Track::Sale)?->letterStatus() === 'talked') {
+            return false;
+        }
 
         return ! ExtraAsk::where('deal_id', $this->id)->exists();
     }
@@ -790,7 +801,7 @@ class Deal extends Model implements HasMedia
         if (! $this->isActive() || ! $this->buyer_id || $this->isParallel() || $this->isAuction()) {
             return false;
         }
-        $stage = $this->offer?->unsetRelation('positions')->position(\App\Workflow\Track::Sale)?->stage;
+        $stage = $this->offer?->unsetRelation('positions')->position(Track::Sale)?->stage;
         if (! $stage || $stage->awaitsManager($this) || $this->openRequirement()->exists() || $this->managerTask() !== null) {
             return false;
         }
@@ -800,11 +811,11 @@ class Deal extends Model implements HasMedia
         }
 
         // Договор с ним есть, а подписанного нет — приложить его тоже он.
-        if ($this->hasContract() && ! $this->contractSigned() && \App\Offers\Documents\SignedContractPdf::files($this)->isEmpty()) {
+        if ($this->hasContract() && ! $this->contractSigned() && SignedContractPdf::files($this)->isEmpty()) {
             return false;
         }
         // Оригиналы у него (Р.О.С. или ПРАЙМ, шаг «Оригиналы», 26.11.2026) — прислать их тоже он.
-        if (\App\Offers\Originals::managerOwes($this)) {
+        if (Originals::managerOwes($this)) {
             return false;
         }
         // Машину забирает он сам и ещё не забрал — его дело, и у гаражной тоже (`closeBlocker` гаражную не держит).
@@ -813,7 +824,7 @@ class Deal extends Model implements HasMedia
             return false;
         }
 
-        return \App\Offers\Actions\MarkSoldDeal::unpaid($this)->isEmpty() && $this->closeBlocker() === null;
+        return MarkSoldDeal::unpaid($this)->isEmpty() && $this->closeBlocker() === null;
     }
 
     /** Отметка `manager_done_at` по `doneForManager`: ставится и снимается. Да — изменилась. */
@@ -823,7 +834,7 @@ class Deal extends Model implements HasMedia
         if ($done === ($this->manager_done_at !== null)) {
             return false;
         }
-        \Illuminate\Support\Facades\DB::table('deals')->where('id', $this->id)->update(['manager_done_at' => $done ? now() : null]);
+        DB::table('deals')->where('id', $this->id)->update(['manager_done_at' => $done ? now() : null]);
         $this->manager_done_at = $done ? now() : null;
 
         return true;
@@ -836,15 +847,15 @@ class Deal extends Model implements HasMedia
     }
 
     /** Город подписания договора у поставщика (25.11.2026, `signing_settlement_id`). */
-    public function signingCity(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function signingCity(): BelongsTo
     {
-        return $this->belongsTo(\App\Cars\Settlement::class, 'signing_settlement_id');
+        return $this->belongsTo(Settlement::class, 'signing_settlement_id');
     }
 
     /** Подписание в Москве — по записи; город не указан — как раньше, тоже по записи. Остальные города — без записи. */
     public function signsByAppointment(): bool
     {
-        return $this->signing_settlement_id === null || $this->signing_settlement_id === \App\Park\City::main();
+        return $this->signing_settlement_id === null || $this->signing_settlement_id === City::main();
     }
 
     /**
@@ -858,12 +869,12 @@ class Deal extends Model implements HasMedia
         if ($this->signing_settlement_id !== null || ! $this->isActive() || $this->contractSigned() || $this->isAuction() || $this->isGarage()) {
             return false;
         }
-        $stage ??= $this->offer?->position(\App\Workflow\Track::Sale)?->stage;
-        if (! $stage || ! ($stage->isPayStep() || \App\Offers\Signing::beforeBooking($stage))) {
+        $stage ??= $this->offer?->position(Track::Sale)?->stage;
+        if (! $stage || ! ($stage->isPayStep() || Signing::beforeBooking($stage))) {
             return false;
         }
 
-        return \App\Offers\Signing::routeBooks($stage);
+        return Signing::routeBooks($stage);
     }
 
     /** Документ об оплате без города подписания не принимается (25.11.2026): шаг оплаты, а город нужен — текст отказа. */
@@ -1083,8 +1094,8 @@ class Deal extends Model implements HasMedia
     public function requisitesLetterUrl(): ?string
     {
         $offer = $this->offer;
-        $stage = $offer?->vendor?->workflow(\App\Workflow\Track::Sale)?->stages()->with('template')->get()->first(fn ($s) => $s->isRequisitesStep());
-        $template = $stage?->template_id ?? \App\Mail\Template::where('scope', \App\Mail\Scope::Offers)->where('name', 'Поставщику: реквизиты для счёта')->value('id');
+        $stage = $offer?->vendor?->workflow(Track::Sale)?->stages()->with('template')->get()->first(fn ($s) => $s->isRequisitesStep());
+        $template = $stage?->template_id ?? Template::where('scope', Scope::Offers)->where('name', 'Поставщику: реквизиты для счёта')->value('id');
 
         return $offer && $template ? '/work/mail/new?offer='.$offer->number.'&template='.$template : null;
     }
@@ -1941,7 +1952,7 @@ class Deal extends Model implements HasMedia
         if (! $this->forGarageBuyer() || $this->amount === null || $this->commission === null) {
             return null;
         }
-        $spent = (int) round((float) $this->garageCar?->extraSpent(\App\Garage\Payer::Manager));
+        $spent = (int) round((float) $this->garageCar?->extraSpent(Payer::Manager));
 
         return max(0, (int) $this->amount - $spent - (int) $this->commission);
     }
@@ -1955,10 +1966,9 @@ class Deal extends Model implements HasMedia
     {
         return match (true) {
             $this->contract_signed_at !== null || $this->getMedia('signed_contract')->isNotEmpty() => 'Договор подписан, покупателя не поменять',
-            \App\Offers\Actions\SetDealPayer::locked($this) => 'По счёту уже платили, покупателя не поменять',
+            SetDealPayer::locked($this) => 'По счёту уже платили, покупателя не поменять',
             // Покупатель сам заплатил поставщику по его счёту (01.12.2026): деньги от него — счёт на другого уже не выставят.
-            $this->paysSupplierSelf() && ($this->supplierPaid() || \App\Offers\Documents\PaymentProofPdf::files($this)->isNotEmpty())
-                => 'Поставщику уже заплатили, покупателя не поменять',
+            $this->paysSupplierSelf() && ($this->supplierPaid() || PaymentProofPdf::files($this)->isNotEmpty()) => 'Поставщику уже заплатили, покупателя не поменять',
             default => null,
         };
     }
@@ -1971,7 +1981,7 @@ class Deal extends Model implements HasMedia
     public function holderEditable(): bool
     {
         return $this->isLive() || ($this->state !== DealState::Cancelled && $this->forGarageBuyer()
-            && ($car = $this->garageCar) && $car->state !== \App\Garage\CarState::Settled);
+            && ($car = $this->garageCar) && $car->state !== CarState::Settled);
     }
 
     /** Параллельные той же машины (у главной): метка «+N» в «Сделках» CRM. */
@@ -2090,7 +2100,7 @@ class Deal extends Model implements HasMedia
      * отменена, за наши счета не платили, гаражная — только «платит менеджер» или у комиссионного поставщика. Одна дверь для «Продажи»
      * и кнопки «Назначить вознаграждение» в ходе сделки (`x-route.path`, 03.12.2026).
      */
-    public function moneyEditableBy(?\App\Users\User $user): bool
+    public function moneyEditableBy(?User $user): bool
     {
         return (bool) $user?->canEditDeals() && $this->moneyOpen() && $this->moneyEditable()
             && (! $this->isGarage() || $this->isGarageManager() || $this->namesBuyer());
@@ -2101,7 +2111,7 @@ class Deal extends Model implements HasMedia
      * а «Продажа» молчала): `claim` — заявка об оплате ждёт ответа, `paid` — по счёту платили не зачётом. Null — правятся или
      * мешает не счёт.
      *
-     * @return array{0: 'claim'|'paid', 1: \App\Billing\Payment, 2: Invoice}|null
+     * @return array{0: 'claim'|'paid', 1: Payment, 2: Invoice}|null
      */
     public function moneyLock(): ?array
     {
@@ -2156,10 +2166,10 @@ class Deal extends Model implements HasMedia
             return true;
         }
         $issued = $this->issuedInvoices()->where('state', '!=', InvoiceState::Void)->get();
-        $car = $issued->filter(fn (Invoice $i) => $i->kind === \App\Billing\ChargeKind::Sale);
+        $car = $issued->filter(fn (Invoice $i) => $i->kind === ChargeKind::Sale);
 
         return $car->isNotEmpty() && $car->every(fn (Invoice $i) => $i->state === InvoiceState::Paid)
-            && $issued->reject(fn (Invoice $i) => $i->state === InvoiceState::Paid)->every(fn (Invoice $i) => $i->kind === \App\Billing\ChargeKind::Selection && ! $i->isDocument());
+            && $issued->reject(fn (Invoice $i) => $i->state === InvoiceState::Paid)->every(fn (Invoice $i) => $i->kind === ChargeKind::Selection && ! $i->isDocument());
     }
 
     public function fullyPaid(): bool

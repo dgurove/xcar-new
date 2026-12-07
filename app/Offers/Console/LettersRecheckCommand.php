@@ -4,7 +4,6 @@ namespace App\Offers\Console;
 
 use App\Live\RefreshDeal;
 use App\Offers\Listeners\MarkSupplierLetter;
-use App\Offers\Offer;
 use App\Workflow\Position;
 use App\Workflow\Track;
 use Illuminate\Console\Command;
@@ -34,6 +33,17 @@ class LettersRecheckCommand extends Command
                 $this->line("№ {$offer->number} {$offer->title()}: «{$position->stage->name}», сообщили не письмом {$handAt->format('d.m H:i')}");
                 if ($this->option('apply')) {
                     MarkSupplierLetter::creditByHand($position, $offer, $handAt);
+                    RefreshDeal::of($offer->deal);
+                }
+
+                continue;
+            }
+            // Письмо о покупке не нужно: переписка с поставщиком была до шага (07.12.2026, `MarkSupplierLetter::skipTalked`).
+            if (! $sent && MarkSupplierLetter::skipTalked($position, $offer, $position->stage, apply: false)) {
+                $n++;
+                $this->line("№ {$offer->number} {$offer->title()}: «{$position->stage->name}», письмо о покупке не нужно — переписка с поставщиком была");
+                if ($this->option('apply')) {
+                    MarkSupplierLetter::skipTalked($position, $offer, $position->stage);
                     RefreshDeal::of($offer->deal);
                 }
 
