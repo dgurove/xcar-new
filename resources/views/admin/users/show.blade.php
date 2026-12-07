@@ -23,7 +23,7 @@
                     <div class="detail-line basis-full !mt-0.5 text-sm lg:justify-center">
                         @if ($user->login)<span class="nums">{{ $user->login }}</span>@endif
                         @if ($user->phone)<x-ui.phone :user="$user"/>@endif
-                        @if ($user->email)<a href="mailto:{{ $user->email }}" class="text-accent-text">{{ $user->email }}</a>@endif
+                        @if ($user->email)<x-ui.email :value="$user->email"/>@endif
                         @if ($user->telegram_username)<a href="https://t.me/{{ $user->telegram_username }}" target="_blank" rel="noopener" data-turbo="false" class="text-accent-text">{{ '@'.$user->telegram_username }}</a>@elseif ($user->telegram_chat_id)<span>Telegram</span>@endif
                     </div>
                     <div class="detail-line basis-full !mt-0 text-sm text-ink-muted lg:justify-center">

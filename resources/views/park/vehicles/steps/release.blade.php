@@ -40,11 +40,11 @@
                 <span class="block truncate">{{ $pass->name }}</span>
                 <span class="block text-sm text-ink-muted">{{ implode(', ', array_filter(['по сделке XCAR', ($m = $pass->deal?->buyer) && $m->name !== $pass->name ? 'менеджер '.$m->shortName() : null, ($w = $pass->whenLabel('j M')) ? 'приедет '.$w : null])) }}</span>
             </span>
-            @if ($pass->phone)<span class="nums shrink-0 text-sm text-ink-muted">{{ $pass->phone }}</span>@endif
+            @if ($pass->phone)<x-ui.tel :value="$pass->phone" class="shrink-0 text-sm"/>@endif
         </div>
     @elseif (! $qr && $who)
         <div class="row justify-between">
-            <span class="min-w-0"><span class="block truncate">{{ $who }}</span>@if ($vehicle->pickup_phone)<span class="nums block text-sm text-ink-muted">{{ $vehicle->pickup_phone }}</span>@endif</span>
+            <span class="min-w-0"><span class="block truncate">{{ $who }}</span>@if ($vehicle->pickup_phone)<x-ui.tel :value="$vehicle->pickup_phone" class="block w-fit text-sm"/>@endif</span>
         </div>
     @elseif (! $qr && $handles)
         <div class="row justify-between">

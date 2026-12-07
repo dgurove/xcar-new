@@ -6,7 +6,7 @@
         <div class="row justify-between">
             <span class="min-w-0"><span class="block">{{ $pass->name }}</span><span class="block text-sm text-ink-muted">{{ ($w = $pass->whenLabel()) ? 'заберёт '.$w : '' }}</span></span>
         </div>
-        <div class="row justify-between"><span class="nums shrink-0 whitespace-nowrap">{{ $pass->phone }}</span><span class="min-w-0 truncate text-ink-muted">{{ $pass->email }}</span></div>
+        <div class="row justify-between"><x-ui.tel :value="$pass->phone" class="shrink-0"/>@if ($pass->email)<x-ui.email :value="$pass->email" class="min-w-0 truncate"/>@endif</div>
         @if ($pass->requestMessage)
             <button type="button" class="row justify-between w-full text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="/cars/{{ $vehicle->id }}/letters">
                 <span>Запрос страховой</span>

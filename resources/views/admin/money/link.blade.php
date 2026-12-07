@@ -140,7 +140,7 @@
                     <x-ui.chevron/>
                 </button>
             @elseif ($link->payer_email)
-                <div class="row"><span class="shrink-0 text-ink-muted">Чек</span><span class="min-w-0 flex-1 truncate text-right">{{ $link->payer_email }}</span></div>
+                <div class="row"><span class="shrink-0 text-ink-muted">Чек</span><span class="min-w-0 flex-1 truncate text-right"><x-ui.email :value="$link->payer_email"/></span></div>
             @endif
         </div>
 

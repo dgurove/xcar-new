@@ -2,7 +2,7 @@
     <dl>
         <div>
             <dt class="text-sm text-ink-dim">Почта</dt>
-            <dd class="mt-1"><a href="mailto:hello@xcar.ru" class="text-accent-text hover:underline">hello@xcar.ru</a></dd>
+            <dd class="mt-1"><x-ui.email value="hello@xcar.ru"/></dd>
         </div>
     </dl>
 

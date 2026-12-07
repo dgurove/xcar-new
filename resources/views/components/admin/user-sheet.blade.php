@@ -64,7 +64,7 @@
             <div class="detail-line !mt-0 text-sm text-ink-muted">
                 @if ($user->login)<span class="nums">{{ $user->login }}</span>@endif
                 @if ($user->phone)<x-ui.tel :value="$user->phone"/>@endif
-                @if ($user->email)<span>{{ $user->email }}</span>@endif
+                @if ($user->email)<x-ui.email :value="$user->email"/>@endif
             </div>
             <div class="fields">
                 <x-ui.field name="manager_id" label="Менеджер" :options="$managers->mapWithKeys(fn ($m) => [$m->id => $m->name])" :value="$user->manager_id" placeholder="Без менеджера"/>
