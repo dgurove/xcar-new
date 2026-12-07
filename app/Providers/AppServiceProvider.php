@@ -145,6 +145,10 @@ class AppServiceProvider extends ServiceProvider
             if (! $event->request->isMethodSafe() && ($user = $event->request->user())) {
                 Nav::touch($user);
             }
+            // Раскладка вкладок, тронутая этим запросом и не прочитанная до ответа, — до ответа же (`TabIndex::flush`).
+            if (! $event->request->isMethodSafe()) {
+                \App\Offers\TabIndex::flush();
+            }
         });
         // У машины появился документ — её документы читаются сами (`Cars\Jobs\ReadCarDocs`, 07.11.2026).
         Media::created(function ($media) {
@@ -184,6 +188,8 @@ class AppServiceProvider extends ServiceProvider
         Event::subscribe(NotifyLogistics::class);
         Event::subscribe(RecordOnOffer::class);
         Event::listen(TransportMoved::class, RecordHistory::class);
+        // Чью машину тронул изменяющий запрос — раскладка вкладок до ответа пересчитывает только её (`TabIndex::patch`, 07.12.2026).
+        Event::listen(['eloquent.saved: *', 'eloquent.deleted: *'], fn (string $event, array $models) => \App\Offers\TabIndex::touch($models[0] ?? null));
         // Файлы письма легли в очередь — в ход машины (`Cars\Progress`), только реально поставленные.
         Event::listen(JobQueued::class, fn (JobQueued $e) => $e->job instanceof ImportThreadFiles && $e->job->announce());
         Event::subscribe(RefreshLogistics::class);

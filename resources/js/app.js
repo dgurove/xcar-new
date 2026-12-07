@@ -318,6 +318,29 @@ function pressFeedback() {
         if (event.detail.formSubmission.method.toLowerCase() !== 'get') event.target.dataset.sending = String(Date.now());
     });
     document.addEventListener('turbo:submit-end', (event) => { delete event.target.dataset.sending; });
+    // Ответа нет дольше мгновения — видно, что идёт (07.12.2026, Андрей: «жму „Взять“ — нихера не происходит»; ответ шёл 5 с,
+    // экран стоял как был, он уходил к следующей машине): окно машины бледнеет и не нажимается, сверху «Сохраняем…» до ответа.
+    // Письмо («Отправить», `compose_send_controller`) показывает своё.
+    const waits = new WeakMap();
+    document.addEventListener('turbo:submit-start', (event) => {
+        const form = event.target;
+        if (event.detail.formSubmission.method.toLowerCase() === 'get' || form.matches?.('[data-controller~="compose-send"]')) return;
+        const frame = form.closest('turbo-frame#detail');
+        const wait = { frame };
+        wait.timer = setTimeout(() => {
+            frame?.classList.add('is-sending');
+            wait.toast = window.toast?.('Сохраняем…', { sticky: true });
+        }, 400);
+        waits.set(form, wait);
+    });
+    document.addEventListener('turbo:submit-end', (event) => {
+        const wait = waits.get(event.target);
+        if (!wait) return;
+        waits.delete(event.target);
+        clearTimeout(wait.timer);
+        wait.toast?.close();
+        wait.frame?.classList.remove('is-sending');
+    });
     window.addEventListener('submit', (event) => {
         const form = event.target;
         if (!form?.dataset?.sending || Date.now() - Number(form.dataset.sending) > 60_000) return;

@@ -308,8 +308,12 @@ final class DealTabs
         return TabIndex::ready() ? TabIndex::deals() : StaffCache::remember(self::CACHE, 30, fn () => self::compute());
     }
 
-    /** Раскладка заново, мимо индекса (`TabIndex::rebuild`). @return array<int, array{0: string, 1: bool, 2: bool, 3: bool, 4: list<string>}> */
-    public static function compute(): array
+    /**
+     * Раскладка заново, мимо индекса (`TabIndex::rebuild`; только эти машины — `TabIndex::patch`). @param ?list<int> $offerIds
+     *
+     * @return array<int, array{0: string, 1: bool, 2: bool, 3: bool, 4: list<string>}>
+     */
+    public static function compute(?array $offerIds = null): array
     {
         $carcade = \App\Http\Admin\OfferController::carcadeId();
 
@@ -317,6 +321,7 @@ final class DealTabs
         // Раскладке нужны шаг и дело, а не строка: без кадров машин (`offer.media`) — с ними выборка 360 сделок шла
         // полсекунды вместо 0,1 с, и это была главная цена пересчёта после каждого события (17.11.2026).
         return self::rows(Deal::active()->whereHas('offer', fn ($o) => $o->where('offers.state', OfferState::Sold))
+            ->when($offerIds !== null, fn ($q) => $q->whereIntegerInRaw('offer_id', $offerIds))
             // Кроме переоценки (07.12.2026, владелец по 653253/2026: переоценка от 28.10 сорок дней ждала в «Гараже», Андрей её не
             // видел): ждущая или неотвеченная поставщику — и в «Переоценке», в «Гараже» машина остаётся своей раскладкой.
             ->with(array_values(array_diff(self::WITH, ['offer.media'])))->get())->reject(fn (array $r) => $r['tab'] !== 'reprice' && $r['deal']->sellsFromGarage($r['deal']->offer?->position()?->stage))

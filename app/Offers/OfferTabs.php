@@ -61,31 +61,37 @@ final class OfferTabs
     }
 
     /** Раскладка Каркаде заново (`TabIndex::rebuild`). @return array<int, string> */
-    public static function carcadeLayout(): array
+    public static function carcadeLayout(?array $ids = null): array
     {
         $id = OfferController::carcadeId();
 
         return $id ? OfferController::withoutApart(
-            fn () => self::layout(fn () => Offer::query()->notEmptyDraft()->where('offers.vendor_id', $id), [OfferController::CARCADE_TAB])) : [];
+            fn () => self::layout(fn () => self::base($ids)->where('offers.vendor_id', $id), [OfferController::CARCADE_TAB])) : [];
     }
 
     /**
      * Все вкладки, условиям которых машина подходит, по порядку колеса (`TabIndex::rebuild`: числа колеса считают любое
      * совпадение, раскладка «Всех» — первое). @return list<array{0: int, 1: string}>
      */
-    public static function memberships(): array
+    public static function memberships(?array $ids = null): array
     {
-        return array_map(fn ($row) => [(int) $row->id, $row->k], self::union(fn () => Offer::query()->notEmptyDraft()));
+        return array_map(fn ($row) => [(int) $row->id, $row->k], self::union(fn () => self::base($ids)));
     }
 
     /**
      * Вкладки модератора, где его условие не как у админа (`OfferController::MODERATOR_OWN`, `scopeFor` admin: false), — для
      * его чисел колеса из готовой раскладки (`TabIndex::rebuild`, 07.12.2026). @return list<array{0: int, 1: string}>
      */
-    public static function moderatorMemberships(): array
+    public static function moderatorMemberships(?array $ids = null): array
     {
         return array_map(fn ($row) => [(int) $row->id, $row->k],
-            self::union(fn () => Offer::query()->notEmptyDraft(), array_values(array_diff(self::keys(), OfferController::MODERATOR_OWN)), admin: false));
+            self::union(fn () => self::base($ids), array_values(array_diff(self::keys(), OfferController::MODERATOR_OWN)), admin: false));
+    }
+
+    /** Машины раскладки: все или только эти (`TabIndex::patch` — тронутые своим POST). @param ?list<int> $ids */
+    private static function base(?array $ids): \Illuminate\Database\Eloquent\Builder
+    {
+        return Offer::query()->notEmptyDraft()->when($ids !== null, fn ($q) => $q->whereIntegerInRaw('offers.id', $ids));
     }
 
     /** @param callable(): \Illuminate\Database\Eloquent\Builder $base @param list<string> $skip @return array<int, string> */

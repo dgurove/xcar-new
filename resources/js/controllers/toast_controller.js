@@ -6,7 +6,7 @@ import { isClosing } from '../sheet';
 // и после полного, и после морфа (редирект на тот же адрес connect не повторяет).
 // Клиент зовёт window.toast('текст'), toast('текст', 'danger'),
 // toast('текст', { href }) — сообщение можно нажать, или
-// toast('текст', { action: { label, run } }) — с кнопкой внутри.
+// toast('текст', { action: { label, run } }) — с кнопкой внутри; { sticky: true } — до `close()` у ответа.
 export default class extends Controller {
     connect() {
         window.toast = (text, options) => this.show(text, options);
@@ -114,6 +114,8 @@ export default class extends Controller {
             el.append(button);
         }
         this.host().append(el);
+        // `sticky` — висит, пока его не уберут (`close` у ответа): «Сохраняем…» до ответа сервера (app.js `pressFeedback`).
+        if (typeof options === 'object' && options?.sticky) return { close: () => this.leave(el) };
         // Уходит вверх сам, при удержании ждёт, смахивается вверх.
         const ttl = href || action ? 8000 : 4000;
         let timer = setTimeout(() => this.leave(el), ttl);

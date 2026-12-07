@@ -4653,6 +4653,10 @@ html.kb-open { --home-gap: 0px; }
   .blank-value { height: .75rem; width: 7.5rem; border-radius: var(--radius-s); }
   .blank-row:nth-child(2n) .blank-label { width: 4rem; }
   .blank-row:nth-child(3n) .blank-value { width: 5rem; }
+  /* Сохранение из окна идёт дольше мгновения (app.js `pressFeedback`, 07.12.2026) — окно не нажимается до ответа, его тело бледнеет
+     (сам лист — нет: на телефоне сквозь него проступал список). */
+  .split-detail.is-sending > * { pointer-events: none; }
+  .split-detail.is-sending .detail-body { opacity: .5; transition: opacity var(--dur-fast); }
   @media (min-width: 1024px) {
     .split { display: flex; align-items: flex-start; gap: 1rem; }
     .split-main { flex: 1 1 auto; min-width: 0; }
