@@ -33,10 +33,27 @@
         @if (old('_sheet') === $id && filled(old('refuse.why')))
             <template data-refuse-old data-why="{{ old('refuse.why') }}" data-note="{{ old('refuse.note') }}" data-say="{{ old('refuse.say') }}"></template>
         @endif
-        <div class="mb-4 flex flex-wrap items-center gap-1.5">@if ($bid)<x-ui.person :user="$bid->user" full/>@endif<span class="tag">{{ $offer->titleWithYear() }}</span>
-            {{-- Срок обязывающего горит (19.10.2026): решать и платить поставщику — до него. --}}
-            <x-offer.binding :offer="$offer" aside :pop="false"/>
-        </div>
+        {{-- Шапка подтверждения (07.12.2026, макет владельца): кто и какая машина слева, сумма справа — главным числом. --}}
+        @if ($bid)
+            <div class="give-head">
+                <x-ui.avatar :user="$bid->user" :size="40"/>
+                <div class="min-w-0 flex-1">
+                    <div class="truncate">{{ $bid->user->name }}</div>
+                    <div class="give-head-sub"><span class="truncate">{{ $offer->titleWithYear() }}</span>
+                        {{-- Срок обязывающего горит (19.10.2026): решать и платить поставщику — до него. --}}
+                        <x-offer.binding :offer="$offer" aside :pop="false"/>
+                    </div>
+                </div>
+                @if ($bid->amount !== null)
+                    <div class="nums font-medium whitespace-nowrap">{{ \App\Support\Money::rub($bid->amount) }}</div>
+                @endif
+            </div>
+        @else
+            <div class="mb-4 flex flex-wrap items-center gap-1.5"><span class="tag">{{ $offer->titleWithYear() }}</span>
+                {{-- Срок обязывающего горит (19.10.2026): решать и платить поставщику — до него. --}}
+                <x-offer.binding :offer="$offer" aside :pop="false"/>
+            </div>
+        @endif
         @if ($twoWays)
             <div class="flex flex-col gap-4" data-controller="reveal">
                 <x-ui.segment name="_how" :options="['full' => 'Полностью', 'parallel' => 'Параллельно']" :value="old('parallel') ? 'parallel' : 'full'" pick/>

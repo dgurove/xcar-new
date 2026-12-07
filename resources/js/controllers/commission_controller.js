@@ -14,27 +14,34 @@ export default class extends Controller {
     static values = { margin: Number, base: Number, amount: Number, cost: Number };
 
     connect() {
-        if (this.hasVatRowTarget) this.vatAsks();
+        if (this.hasVatRowTarget) this.vatGate(this.vatAsks() !== null);
         this.input();
     }
 
     // НДС поставщика не указан — строка «С НДС | Без НДС» над схемой (04.12.2026, `money-form` `vatAsk`): ответ ставит схему по
     // умолчанию для него (`data-scheme-vat` / `-novat`), пока схему не выбирали руками, и переспросы «Точно?» схем.
+    // «Неизвестен» (07.12.2026) — схема и переспросы по самому предложению; пока ответа нет, форма `is-vat-wait` и кнопки неактивны.
     vat() {
         const yes = this.vatAsks();
+        this.vatGate(yes !== null);
         if (yes === null || this.schemePicked) return;
-        const want = this.vatRowTarget.dataset[yes ? 'schemeVat' : 'schemeNovat'];
+        const want = this.vatRowTarget.dataset[yes === 'unknown' ? 'schemeUnknown' : yes ? 'schemeVat' : 'schemeNovat'];
         const radio = this.element.querySelector(`input[name=scheme][value="${want}"]`);
         if (radio) radio.checked = true;
         this.scheme();
     }
 
+    vatGate(answered) {
+        this.element.classList.toggle('is-vat-wait', !answered);
+        this.element.querySelectorAll('button[type=submit]').forEach((b) => { b.disabled = !answered; });
+    }
+
     vatAsks() {
         const picked = this.element.querySelector('input[name=supplier_vat]:checked');
         if (!picked) return null;
-        const yes = Number(picked.value) > 0;
+        const yes = picked.value === 'unknown' ? 'unknown' : Number(picked.value) > 0;
         this.element.querySelectorAll('input[name=scheme]').forEach((el) => {
-            const ask = yes ? el.dataset.askVat : el.dataset.askNovat;
+            const ask = yes === 'unknown' ? el.dataset.askUnknown : yes ? el.dataset.askVat : el.dataset.askNovat;
             if (ask) el.dataset.ask = ask; else delete el.dataset.ask;
         });
         return yes;

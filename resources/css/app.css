@@ -555,6 +555,16 @@ html.kb-open { --home-gap: 0px; }
   .give-garage:has(input[name="where"][value="park"]:checked) .give-carry { display: none; }
   /* «Когда» — только когда ТС уже не у владельца: «Уже у …» в гараж, «Уже забрал» в сделку (21.10.2026). */
   .pickup-choice:not(:has(input[name="where"][value="arrived"]:checked, input[name="pickup"][value="taken"]:checked)) .give-when { display: none; }
+  /* «Принять подтверждение» (07.12.2026, макет владельца): шапка — кто и машина слева, сумма справа; пока НДС поставщика не выбран
+     (`x-offer.money-form` `is-vat-wait`), всё ниже приглушено, кнопки серые, главная — «Укажите НДС поставщика». */
+  .give-head { @apply mb-5 flex items-center gap-3; }
+  .give-head-sub { @apply flex min-w-0 items-center gap-1.5 text-sm text-ink-muted; }
+  .vat-off { display: none; }
+  .is-vat-wait .vat-off { display: inline; }
+  .is-vat-wait .vat-on { display: none; }
+  .is-vat-wait .vat-gated { opacity: .4; pointer-events: none; transition: opacity .15s; }
+  .vat-gated { transition: opacity .15s; }
+  .is-vat-wait .btn:disabled { @apply bg-surface-3 text-ink-muted; opacity: 1; font-weight: 400; }
   /* «Передать» строками (`x-garage.hand-over-sheet`, 03.12.2026, владелец выбрал вариант Б): строки по выбору — у «Себе» нет «Везёт» и
      «Сообщения», «Когда» — только при «Уже вывезли», «Везёт» — только у страховой;
      тот же держатель (`data-same`) — «Сохранить» и без «что изменится». */

@@ -22,9 +22,13 @@
      04.12.2026: `vatAsk` — НДС поставщика не указан (`offers.supplier_vat` null): над схемой строка «НДС поставщика: С НДС | Без НДС»
      без отметки и обязательная (владелец: «Спрашивать НДС»; прежде схема вставала молча по «без НДС»). Схема по умолчанию и «Точно?»
      — от ответа (`commission#vat`): у каждой схемы оба переспроса, у формы обе схемы по умолчанию; пока ответа нет, схема не отмечена,
-     если от ответа она разная. --}}
+     если от ответа она разная.
+     07.12.2026 (владелец: зелёная «не нажималась» — проверка молча гасила отправку без НДС; макет одобрен): третий ответ «Неизвестен»
+     (`unknown` — НДС предложения не пишется, схема и «Точно?» по самому предложению), пока ответа нет — форма `is-vat-wait`: всё ниже
+     приглушено (`.vat-gated`), кнопки `disabled`, главная говорит «Укажите НДС поставщика» (`commission#vat` снимает). `headed` — сумма
+     уже в шапке шторки (принятие подтверждения), строки «Цена подтверждения» нет; слот `pick` — «Забирает автомобиль» над кнопками. --}}
 @props(['action', 'amount', 'cost' => null, 'commission' => null, 'submit' => 'Принять', 'confirm' => null, 'method' => 'post', 'id' => null, 'note' => null,
-    'scheme' => null, 'schemes' => null, 'ownerPrice' => null, 'fee' => true, 'ownerLocked' => false, 'supplierCost' => null, 'priced' => false, 'costEditable' => false, 'schemeLocked' => false, 'offer' => null, 'share' => null, 'prefill' => false, 'letter' => false, 'stored' => false, 'rest' => 'Подбор', 'tone' => null, 'costFirst' => false, 'costLabel' => 'Закупочная менеджера, ₽', 'rubLabel' => 'Менеджеру, ₽', 'vatAsk' => false])
+    'scheme' => null, 'schemes' => null, 'ownerPrice' => null, 'fee' => true, 'ownerLocked' => false, 'supplierCost' => null, 'priced' => false, 'costEditable' => false, 'schemeLocked' => false, 'offer' => null, 'share' => null, 'prefill' => false, 'letter' => false, 'stored' => false, 'rest' => 'Подбор', 'tone' => null, 'costFirst' => false, 'costLabel' => 'Закупочная менеджера, ₽', 'rubLabel' => 'Менеджеру, ₽', 'vatAsk' => false, 'headed' => false])
 @php
     use App\Offers\DealScheme;
     use App\Support\Money;
@@ -36,16 +40,19 @@
     $vatOld = old('supplier_vat');
     $withVat = $vatAsk ? (clone $offer)->forceFill(['supplier_vat' => 22, 'prices_include_vat' => true]) : null;
     $noVat = $vatAsk ? (clone $offer)->forceFill(['supplier_vat' => 0, 'prices_include_vat' => false]) : null;
-    $vatDefaults = $vatAsk ? ['vat' => DealScheme::forOffer($withVat), 'novat' => DealScheme::forOffer($noVat)] : null;
+    $vatUnknown = $vatOld === 'unknown';
+    $vatAnswered = $vatOld !== null && $vatOld !== '';
+    $vatDefaults = $vatAsk ? ['vat' => DealScheme::forOffer($withVat), 'novat' => DealScheme::forOffer($noVat), 'unknown' => $scheme] : null;
+    $vatWait = $vatAsk && ! $vatAnswered;
     if ($vatAsk && old('scheme') === null) {
         $scheme = match (true) {
-            $vatOld !== null && $vatOld !== '' => (int) $vatOld > 0 ? $vatDefaults['vat'] : $vatDefaults['novat'],
-            $vatDefaults['vat'] === $vatDefaults['novat'] => $vatDefaults['vat'],
+            $vatUnknown => $vatDefaults['unknown'],
+            $vatAnswered => (int) $vatOld > 0 ? $vatDefaults['vat'] : $vatDefaults['novat'],
             default => null,
         };
     }
-    // Ответ уже был (форма вернулась с ошибкой) — переспрос «Точно?» по нему.
-    $askOffer = $vatAsk && $vatOld !== null && $vatOld !== '' ? ((int) $vatOld > 0 ? $withVat : $noVat) : $offer;
+    // Ответ уже был (форма вернулась с ошибкой) — переспрос «Точно?» по нему; «Неизвестен» — по самому предложению.
+    $askOffer = $vatAsk && $vatAnswered && ! $vatUnknown ? ((int) $vatOld > 0 ? $withVat : $noVat) : $offer;
     // ДКП и «страховой напрямую»: покупатель платит не нам — сумма ему, нам подбор, вознаграждение удерживает менеджер.
     $dkp = (bool) $scheme?->paysSelection();
     $payee = $scheme?->payeeLabel() ?? DealScheme::OwnerDkp->payeeLabel();
@@ -57,7 +64,7 @@
         $current = \App\Offers\Deal::shareOf($margin, $share);
     }
 @endphp
-<form method="post" action="{{ $action }}" class="flex flex-col gap-4" data-scheme-guard data-controller="commission" data-commission-amount-value="{{ $amount }}" @if ($costNow !== null) data-commission-cost-value="{{ $costNow }}" @endif
+<form method="post" action="{{ $action }}" class="flex flex-col gap-4{{ $vatWait ? ' is-vat-wait' : '' }}" data-scheme-guard data-controller="commission" data-commission-amount-value="{{ $amount }}" @if ($costNow !== null) data-commission-cost-value="{{ $costNow }}" @endif
     @if ($margin !== null) data-commission-margin-value="{{ $margin }}" @endif @if ($confirm) data-turbo-confirm="{{ $confirm }}" @endif>
     @csrf
     @if ($method !== 'post')@method($method)@endif
@@ -82,18 +89,17 @@
              Страховой напрямую» путали — Land Cruiser 781R приняли через ПРАЙМ, а договор напрямую). Не умолчание — «Точно?»
              (`data-ask`, `scheme-guard` в `price-guard.js`; сервер — `DealScheme::unusual` и `scheme_ok`). --}}
         @if ($vatAsk)
-            <div class="flex flex-col gap-1.5" data-commission-target="vatRow" data-scheme-vat="{{ $vatDefaults['vat']->value }}" data-scheme-novat="{{ $vatDefaults['novat']->value }}">
-                <div class="flex items-center justify-between gap-3">
-                    <span class="field-label">НДС поставщика<x-ui.req/></span>
-                    <div class="segment min-w-48" data-action="change->commission#vat">
-                        <label><input type="radio" name="supplier_vat" value="22" required @checked($vatOld !== null && $vatOld !== '' && (int) $vatOld > 0)><span>С НДС</span></label>
-                        <label><input type="radio" name="supplier_vat" value="0" required @checked($vatOld !== null && $vatOld !== '' && (int) $vatOld === 0)><span>Без НДС</span></label>
-                    </div>
+            <div class="flex flex-col gap-2" data-commission-target="vatRow" data-scheme-vat="{{ $vatDefaults['vat']->value }}" data-scheme-novat="{{ $vatDefaults['novat']->value }}" data-scheme-unknown="{{ $vatDefaults['unknown']?->value }}">
+                <span class="field-label">НДС поставщика<x-ui.req/></span>
+                <div class="segment" data-action="change->commission#vat">
+                    <label><input type="radio" name="supplier_vat" value="22" @checked($vatAnswered && ! $vatUnknown && (int) $vatOld > 0)><span>С НДС</span></label>
+                    <label><input type="radio" name="supplier_vat" value="0" @checked($vatAnswered && ! $vatUnknown && (int) $vatOld === 0)><span>Без НДС</span></label>
+                    <label><input type="radio" name="supplier_vat" value="unknown" @checked($vatUnknown)><span>Неизвестен</span></label>
                 </div>
-                @error('supplier_vat')<p class="field-error text-right">{{ $message }}</p>@enderror
+                @error('supplier_vat')<p class="field-error">{{ $message }}</p>@enderror
             </div>
         @endif
-        <div class="flex flex-col gap-1.5">
+        <div class="vat-gated flex flex-col gap-1.5">
             <span class="field-label">Договор и оплата за ТС</span>
             @if ($errors->has('scheme_check'))<input type="hidden" name="scheme_ok" value="1">@endif
             <div class="list">
@@ -101,20 +107,15 @@
                     <label class="row row-check">
                         <span class="min-w-0 flex-1"><span class="block">{{ $s->label() }}</span><span class="row-sub">{{ $s->hint() }}</span></span>
                         <span class="check"><input type="radio" name="scheme" value="{{ $s->value }}" @checked($scheme === $s) data-action="commission#scheme" data-selection="{{ $s->paysSelection() ? 1 : 0 }}" data-payee="{{ $s->payeeLabel() }}" @if ($offer && ($ask = DealScheme::unusual($askOffer, $s))) data-ask="{{ $ask }}" @endif
-                            @if ($vatAsk) data-ask-vat="{{ DealScheme::unusual($withVat, $s) }}" data-ask-novat="{{ DealScheme::unusual($noVat, $s) }}" @endif></span>
+                            @if ($vatAsk) data-ask-vat="{{ DealScheme::unusual($withVat, $s) }}" data-ask-novat="{{ DealScheme::unusual($noVat, $s) }}" data-ask-unknown="{{ DealScheme::unusual($offer, $s) }}" @endif></span>
                     </label>
                 @endforeach
             </div>
             @error('scheme')<p class="field-error">{{ $message }}</p>@enderror
         </div>
     @endif
-    <dl class="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-1.5">
-        @unless ($priced)<dt class="text-sm text-ink-dim">Цена подтверждения</dt><dd class="nums text-right font-medium">{{ Money::rub($amount) }}</dd>@endunless
-        @unless ($costEditable)<dt class="text-sm text-ink-dim">Закупочная</dt><dd class="nums text-right">{{ $cost === null ? 'не указана' : Money::rub($cost) }}</dd>@endunless
-        @if ($supplierCost !== null && $supplierCost !== $costNow)<dt class="text-sm text-ink-dim">Закупочная поставщика</dt><dd class="nums text-right">{{ Money::rub($supplierCost) }}</dd>@endif
-        @if ($margin !== null || $costEditable)<dt class="text-sm text-ink-dim" data-commission-target="oursOnly" @if ($dkp) hidden @endif>Разница</dt><dd class="nums text-right font-semibold {{ $margin < 0 ? 'text-danger' : '' }}" data-commission-target="oursOnly margin" @if ($dkp) hidden @endif>{{ $margin === null || ($priced && ! $amount) ? '' : Money::rub($margin) }}</dd>@endif
-    </dl>
-    <div class="flex flex-col gap-3">
+    <div class="vat-gated flex flex-col gap-3">
+        @if ($headed)<span class="field-label -mb-1">Деньги</span>@endif
         @if ($costEditable && ! $costFirst)
             <div class="field @error('cost') field-invalid @enderror">
                 <label for="{{ $id }}-cost" class="field-label">{{ $costLabel }}</label>
@@ -132,6 +133,12 @@
                 @error('owner_price')<p class="field-error">{{ $message }}</p>@enderror
             </div>
         @endif
+        <dl class="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-1.5">
+            @unless ($priced || $headed)<dt class="text-sm text-ink-dim">Цена подтверждения</dt><dd class="nums text-right font-medium">{{ Money::rub($amount) }}</dd>@endunless
+            @unless ($costEditable)<dt class="text-sm text-ink-dim">Закупочная</dt><dd class="nums text-right">{{ $cost === null ? 'не указана' : Money::rub($cost) }}</dd>@endunless
+            @if ($supplierCost !== null && $supplierCost !== $costNow)<dt class="text-sm text-ink-dim">Закупочная поставщика</dt><dd class="nums text-right">{{ Money::rub($supplierCost) }}</dd>@endif
+            @if ($margin !== null || $costEditable)<dt class="text-sm text-ink-dim" data-commission-target="oursOnly" @if ($dkp) hidden @endif>Разница</dt><dd class="nums text-right font-semibold {{ $margin < 0 ? 'text-danger' : '' }}" data-commission-target="oursOnly margin" @if ($dkp) hidden @endif>{{ $margin === null || ($priced && ! $amount) ? '' : Money::rub($margin) }}</dd>@endif
+        </dl>
         {{-- Вознаграждение ползунком, суммой или процентом от разницы (`x-deal.reward-split`, 16.11.2026); доля менеджера
              `users.deal_share` — предзаполнением, поле идёт за разницей процентом, пока сумму не вписали руками. --}}
         <div @unless ($fee) hidden @endunless>
@@ -144,14 +151,20 @@
     @if ($margin !== null || $scheme || $vatAsk)
         {{-- Услуги подбора у ПРАЙМ — уже подписью на полосе вознаграждения (16.11.2026): строкой — только у ДКП и «страховой
              напрямую» (не из разницы) и без вознаграждения (супер-покупатель). --}}
-        <dl class="grid grid-cols-[auto_1fr] items-baseline gap-x-4" @if ($fee) data-commission-target="dkpOnly" @unless ($dkp) hidden @endunless @endif>
+        <dl class="vat-gated grid grid-cols-[auto_1fr] items-baseline gap-x-4" @if ($fee) data-commission-target="dkpOnly" @unless ($dkp) hidden @endunless @endif>
             <dt class="text-sm text-ink-dim">Услуги подбора</dt>
             <dd class="nums text-right text-lg font-semibold" data-commission-target="ours">{{ $margin !== null && ($amount || ! $priced) ? Money::rub($margin - (int) $current) : '' }}</dd>
         </dl>
     @endif
     @if ($note ?? null)<p class="text-sm text-ink-muted">{{ $note }}</p>@endif
+    {{-- «Забирает автомобиль» (`x-offer.pickup-choice`) — внизу, над кнопками (07.12.2026, макет владельца). --}}
+    @isset($pick)<div class="vat-gated flex flex-col gap-4">{{ $pick }}</div>@endisset
     {{-- Над кнопкой — «Не снимать с продажи» у «Принять» / «Отдать» (`x-offer.keep-selling`). --}}
     {{ $keep ?? '' }}
     {{-- Принятие, после которого маршрут попросит письмо вендору, — выбор «и написать письмо» / «без письма» (`x-offer.give-foot`). --}}
-    @if ($letter && $offer)<x-offer.give-foot :offer="$offer" :label="$submit"/>@else<x-ui.sheet-foot>{{ $submit }}</x-ui.sheet-foot>@endif
+    @if ($letter && $offer)
+        <x-offer.give-foot :offer="$offer" :label="$submit" :off="$vatWait"/>
+    @else
+        <x-ui.sheet-foot :disabled="$vatWait">@if ($vatAsk)<span class="vat-off">Укажите НДС поставщика</span><span class="vat-on">{{ $submit }}</span>@else{{ $submit }}@endif</x-ui.sheet-foot>
+    @endif
 </form>

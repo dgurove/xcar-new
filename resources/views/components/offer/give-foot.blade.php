@@ -2,12 +2,14 @@
      отправлять, пока явно не нажмёт, дальше нельзя»): маршрут после принятия попросит письмо вендору (`Offer::dealAsksLetter`)
      — две кнопки, выбор уходит полем `letter` (`GiveController::done`): «и написать письмо» — редактор над той же машиной,
      «без письма» — шаг закрыт как «сообщили сами» (поставщик уже знает). Письма не будет — одна кнопка, как раньше. --}}
-@props(['offer', 'label', 'letter' => true])
+{{-- `off` — НДС поставщика ещё не выбран (07.12.2026, `x-offer.money-form` `is-vat-wait`): кнопки неактивны, главная говорит, чего
+     не хватает; `commission#vat` включает. --}}
+@props(['offer', 'label', 'letter' => true, 'off' => false])
 @if ($letter && $offer->dealAsksLetter())
     <div class="sheet-foot flex flex-col gap-2">
-        <x-ui.button block type="submit" variant="primary" name="letter" value="write"><x-ui.icon name="send" class="size-4"/>{{ $label }} и написать письмо</x-ui.button>
-        <x-ui.button block type="submit" variant="quiet" name="letter" value="skip">{{ $label }} без письма</x-ui.button>
+        <x-ui.button block type="submit" variant="primary" name="letter" value="write" :disabled="$off"><span class="vat-off">Укажите НДС поставщика</span><span class="vat-on inline-flex items-center gap-2"><x-ui.icon name="send" class="size-4"/>{{ $label }} и написать письмо</span></x-ui.button>
+        <x-ui.button block type="submit" variant="quiet" name="letter" value="skip" :disabled="$off">{{ $label }} без письма</x-ui.button>
     </div>
 @else
-    <x-ui.sheet-foot type="submit" variant="primary">{{ $label }}</x-ui.sheet-foot>
+    <x-ui.sheet-foot type="submit" variant="primary" :disabled="$off"><span class="vat-off">Укажите НДС поставщика</span><span class="vat-on">{{ $label }}</span></x-ui.sheet-foot>
 @endif

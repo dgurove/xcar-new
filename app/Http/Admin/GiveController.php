@@ -86,7 +86,8 @@ class GiveController
         // прежде схема вставала молча по «без НДС», а «Продажа» писала «без НДС», хотя его никто не выбирал).
         $vatAsk = ! $garage && $offer->supplier_vat === null;
         $data = $request->validate([
-            'supplier_vat' => [Rule::requiredIf($vatAsk), 'nullable', 'integer', Rule::in(Vat::RATES)],
+            // «Неизвестен» (07.12.2026, владелец: зелёная «не нажималась», пока НДС не выбран) — предложение не трогаем, схема по нему.
+            'supplier_vat' => [Rule::requiredIf($vatAsk), 'nullable', Rule::in([...array_map('strval', Vat::RATES), 'unknown'])],
             'to' => ['nullable', Rule::in(['deal', 'garage'])],
             'manager_id' => ['nullable', 'integer', 'exists:users,id'],
             'amount' => ['nullable', 'integer', 'min:1'],
@@ -102,7 +103,7 @@ class GiveController
             'arrived_at' => ['nullable', 'date', 'before_or_equal:now'],
             // «Не снимать с продажи» (`x-offer.keep-selling`): сколько ещё часов остальные видят машину.
             'keep_hours' => ['nullable', 'required_if_accepted:keep', 'integer', 'min:1', 'max:168'],
-        ], ['supplier_vat.required' => 'С НДС или без НДС', 'arrived_at.before_or_equal' => 'Не позже, чем сейчас',
+        ], ['supplier_vat.required' => 'С НДС, без НДС или неизвестен', 'arrived_at.before_or_equal' => 'Не позже, чем сейчас',
             'keep_hours.required_if_accepted' => 'Сколько часов', 'keep_hours.integer' => 'Целое число часов',
             'keep_hours.min' => 'Хотя бы час', 'keep_hours.max' => 'Не больше недели']);
         // Дата — только когда ТС уже не у владельца: «Уже у …» в гараж или «Уже забрал» в сделку.
@@ -117,7 +118,7 @@ class GiveController
             $data['pickup'] = 'us';
         }
         // Ответ про НДС пишется в предложение после всех переспросов; схема по умолчанию и «Точно?» — уже от ответа (копией).
-        $vat = $offer->supplier_vat === null && isset($data['supplier_vat']) ? (int) $data['supplier_vat'] : null;
+        $vat = $offer->supplier_vat === null && is_numeric($data['supplier_vat'] ?? null) ? (int) $data['supplier_vat'] : null;
         $probe = $vat === null ? $offer : (clone $offer)->forceFill(['supplier_vat' => $vat, 'prices_include_vat' => $vat > 0]);
         $scheme = DealScheme::resolve($probe, DealScheme::tryFrom($data['scheme'] ?? ''));
         // Не та схема, что обычно у поставщика (03.11.2026: Land Cruiser 781R приняли «через ПРАЙМ», а договор напрямую) — переспросить.

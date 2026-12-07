@@ -285,15 +285,17 @@ class AlfaRequisitesTest extends TestCase
         $this->assertNull($offer->supplier_vat);
         $bid = app(PlaceBid::class)($offer, $this->manager, 1200000);
 
-        // В окне — строка НДС без отметки, обязательная; схема не отмечена: от ответа она разная.
+        // В окне — строка НДС без отметки (с 07.12.2026 и «Неизвестен»), кнопки неактивны; схема не отмечена: от ответа она разная.
         $this->actingAs($this->admin);
         $html = (string) $this->blade('<x-offer.give-deal :offer="$offer" :bid="$bid"/>', ['offer' => $offer, 'bid' => $bid]);
         $this->assertStringContainsString('НДС поставщика', $html);
-        $this->assertSame(2, preg_match_all('/name="supplier_vat" value="\d+" required\s*>/', $html));
+        $this->assertSame(3, preg_match_all('/name="supplier_vat" value="(\d+|unknown)"\s*>/', $html));
+        $this->assertStringContainsString('is-vat-wait', $html);
+        $this->assertMatchesRegularExpression('/<button type="submit"[^>]*disabled/', $html);
         $this->assertDoesNotMatchRegularExpression('/name="(scheme|supplier_vat)"[^>]*checked/', $html);
 
         $url = 'http://'.config('xcar.crm_host').'/confirmations/'.$bid->id.'/accept';
-        $this->post($url, ['to' => 'deal', 'pickup' => 'us'])->assertSessionHasErrors(['supplier_vat' => 'С НДС или без НДС']);
+        $this->post($url, ['to' => 'deal', 'pickup' => 'us'])->assertSessionHasErrors(['supplier_vat' => 'С НДС, без НДС или неизвестен']);
         $this->assertNull($offer->fresh()->deal);
         $this->assertNull($offer->fresh()->supplier_vat);
 
@@ -304,6 +306,29 @@ class AlfaRequisitesTest extends TestCase
         $this->assertTrue($offer->prices_include_vat);
         $this->assertSame(DealScheme::Ros, $offer->deal->scheme);
         $this->assertTrue($offer->events()->where('type', OfferEventType::Updated)->where('user_id', $this->admin->id)->exists());
+    }
+
+    /** «Неизвестен» (07.12.2026, владелец): принимается, НДС предложения не пишется, схема — по самому предложению. */
+    public function test_unknown_vat_answer_accepts_without_writing_vat(): void
+    {
+        Notification::fake();
+        $this->admin = User::create(['name' => 'Андрей', 'phone' => '79000000001', 'roles' => [Role::Admin], 'approved_at' => now()]);
+        $this->manager = User::create(['name' => 'Денис', 'phone' => '79000000002', 'roles' => [Role::Manager], 'approved_at' => now()]);
+        $vendor = Vendor::create(['name' => 'Альфа НДС']);
+        $vendor->forceFill(['pay_before_pickup' => true])->save();
+        app(ApplyPreset::class)($vendor->workflowOrNew(Track::Sale), Preset::Alfa);
+        $offer = Offer::create(['vendor_id' => $vendor->id, 'floor_price' => 900000, 'asking_price' => 1200000, 'bids_close_at' => now()->addDay()]);
+        $offer->forceFill(['state' => OfferState::Open])->save();
+        $offer->viewers()->create(['user_id' => $this->manager->id, 'opens_at' => now()]);
+        $bid = app(PlaceBid::class)($offer->fresh(), $this->manager, 1200000);
+
+        $url = 'http://'.config('xcar.crm_host').'/confirmations/'.$bid->id.'/accept';
+        $this->actingAs($this->admin)->post($url, ['to' => 'deal', 'supplier_vat' => 'unknown', 'pickup' => 'us'])->assertSessionHasNoErrors();
+        $offer = $offer->fresh();
+        $this->assertNotNull($offer->deal);
+        $this->assertNull($offer->supplier_vat);
+        $this->assertSame(DealScheme::forOffer($offer), $offer->deal->scheme);
+        $this->assertFalse($offer->events()->where('type', OfferEventType::Updated)->where('user_id', $this->admin->id)->exists());
     }
 
     public function test_alfa_scheme_choices_default_first_and_prime_asks_twice(): void
