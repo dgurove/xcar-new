@@ -7,7 +7,10 @@
      списков) открывает окно сразу. Только тем, кто ведёт сделки.
      Показывать нечего (07.12.2026, владелец: «почему светит „Показать контакты менеджеру“, если нету нихуя?») — ни контакта в
      карточке (`OwnerContacts::of`), ни письма с ним (`Disclosures::contactLetters`): под контактом строки нет (там «Добавить»), в шаге —
-     «Контакта владельца нет», окно то же, с карандашом «Контакт». --}}
+     «Контакта владельца нет», окно то же, с карандашом «Контакт».
+     `link` — словом справа от подписи «Владелец» в «Вывозе» (07.12.2026, владелец выбрал макет В2: строка «Показать контакты
+     менеджеру» под контактом — «халтурный дизайн»): не показан — оранжевым «Показать менеджеру» с перечёркнутым глазом, показан —
+     «видит Роман К.» лаймом, забрали — «видел …» серым; нажатие — то же окно. Показывать нечего — ничего. --}}
 @props(['deal', 'as' => 'block', 'sub' => null, 'danger' => false])
 @php
     use App\Offers\ContactDue;
@@ -19,7 +22,16 @@
     $nothing = $live && ! $shownAt && ! \App\Cars\OwnerContacts::of($deal->offer) && \App\Offers\Disclosures::contactLetters($deal)->isEmpty();
     $id = 'manager-view-contact-'.$as.'-'.$deal->id;
 @endphp
-@if ($live && (! $shownAt || $open || $as === 'block') && ! ($nothing && $as === 'block'))
+@if ($as === 'link')
+    @if ($live && ! $nothing)
+        @php $who = $deal->buyer?->shortName() ?? 'менеджер'; @endphp
+        <x-deal.manager-view :deal="$deal" :id="$id" :focus="$shownAt ? null : ManagerView::CONTACT">
+            <button type="button" {{ $attributes->class(['owner-seen list-cap-act', '!text-urgent' => ! $shownAt, '!text-ink-dim !font-normal' => $shownAt && ! $open, '!font-normal' => $shownAt && $open]) }} data-action="sheet#open">
+                <x-ui.icon :name="$shownAt ? 'eye' : 'eye-off'" class="size-3.5 shrink-0"/>{{ ! $shownAt ? 'Показать менеджеру' : ($open ? 'видит '.$who : 'видел '.$who) }}
+            </button>
+        </x-deal.manager-view>
+    @endif
+@elseif ($live && (! $shownAt || $open || $as === 'block') && ! ($nothing && $as === 'block'))
     @if ($shownAt && ! $open)
         <p {{ $attributes->class('text-sm text-ink-muted') }}>Менеджер видел контакт с <span class="nums">{{ \App\Support\Ago::day($shownAt) }}</span></p>
     @else
