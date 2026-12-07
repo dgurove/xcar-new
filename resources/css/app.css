@@ -7213,6 +7213,9 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .sheet > div:first-child, .sheet::before, .photo-strip, .pack-strip, .photo-row, [data-gallery-target="strip"], main h1, .btn, .header-btn {
     -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
   }
+  /* Реквизиты «О компании» и шторки на оплате — текст для копирования (07.12.2026, владелец: «почему нельзя выделять и копировать»):
+     строки-не-ссылки выделяются (этим слоем: правило выше его перебивает). */
+  .list-copy > div.row { -webkit-user-select: text; user-select: text; cursor: auto; }
   /* Ссылки строк таблиц, групп строк, меню и подсказок: долгое нажатие открывало лист Safari с превью ссылки
      (15.10.2026) — выделение текста (номера, VIN) у них остаётся. */
   .table tbody tr, .list, .segment, .menu, .combobox-list, .car-field-hints, .search-link, .chat-row { -webkit-touch-callout: none; }

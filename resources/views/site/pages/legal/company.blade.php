@@ -1,7 +1,7 @@
 {{-- Реквизиты, связь, оплата: страница «О компании» и шторка на оплате (plain — без ссылок на сайт). --}}
 @php $plain ??= false; $c = config('xcar.company'); @endphp
 <h2 class="list-head">Реквизиты</h2>
-<div class="list">
+<div class="list list-copy">
     <div class="row justify-between gap-4"><span class="text-ink-muted">Наименование</span><span class="text-right">{{ $c['full_name'] }}</span></div>
     <div class="row justify-between gap-4"><span class="text-ink-muted">ИНН / КПП</span><span class="nums text-right">{{ $c['inn'] }} / {{ $c['kpp'] }}</span></div>
     <div class="row justify-between gap-4"><span class="text-ink-muted">ОГРН</span><span class="nums text-right">{{ $c['ogrn'] }}</span></div>
@@ -14,14 +14,14 @@
 </div>
 
 <h2 class="list-head">Связь</h2>
-<div class="list">
+<div class="list list-copy">
     <div class="row justify-between gap-4"><span class="text-ink-muted">Телефон</span><x-ui.tel :value="$c['phone']" :text="$c['phone']"/></div>
     <a href="mailto:{{ $c['email'] }}" class="row justify-between gap-4"><span class="text-ink-muted">Почта</span><span class="text-accent-text">{{ $c['email'] }}</span></a>
     <div class="row justify-between gap-4"><span class="text-ink-muted">Почтовый адрес</span><span class="text-right">{{ $c['address'] }}</span></div>
 </div>
 
 <h2 class="list-head">Оплата и получение</h2>
-<div class="list">
+<div class="list list-copy">
     <div class="row justify-between gap-4"><span class="text-ink-muted">Оплата</span><span class="text-right">переводом по счёту, картой, через СБП или SberPay по ссылке</span></div>
     <div class="row justify-between gap-4"><span class="text-ink-muted">Получение</span><span class="text-right">самовывоз с парковки, указанной в предложении, по пропуску после оплаты</span></div>
     @unless ($plain)<a href="/terms" class="row justify-between"><span>Пользовательское соглашение</span><x-ui.icon name="chevron-right" class="size-5 text-ink-dim"/></a>@endunless
