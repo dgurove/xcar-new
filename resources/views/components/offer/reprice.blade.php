@@ -15,6 +15,8 @@
     $dealLocked = $deal && ! $deal->moneyEditable();
     $open = $offer->state === \App\Offers\OfferState::Open;
     // Вознаграждение правится, где его показывают «Деньги» сделки (`x-deal.money`) и по счёту ещё не платили.
+    // Модератор разбирает сам, с предупреждением (07.12.2026, `Warnings::repriceStaff`): строкой в шторке и «Вы уверены?».
+    $warn = auth()->user()?->canManageCrm() ? null : \App\Offers\Warnings::repriceStaff();
     $rewardEditable = $deal && ! $dealLocked && ! $deal->isAuction() && (! $deal->isGarage() || ($deal->namesBuyer() && $deal->amount !== null));
 @endphp
 {{-- `reprice:open` — «Принять…» из шага «Переоценка» (`x-route.path`). --}}
@@ -35,7 +37,7 @@
     </div>
     <div class="proposal-acts">
         @if ($reprice->message_id)<x-mail.window-button :url="'/offers/'.$offer->number.'/letters?at='.$reprice->message_id" label="Письмо" class="btn-s"/>@endif
-        <form method="post" action="/offers/{{ $offer->number }}/reprices/{{ $reprice->id }}" data-turbo-confirm="Отклонить переоценку? Закупочная останется {{ Money::rub((int) $reprice->from_price) }}" data-turbo-confirm-label="Отклонить">
+        <form method="post" action="/offers/{{ $offer->number }}/reprices/{{ $reprice->id }}" data-turbo-confirm="Отклонить переоценку? Закупочная останется {{ Money::rub((int) $reprice->from_price) }}" data-turbo-confirm-label="Отклонить" @if ($warn) data-turbo-confirm-text="{{ $warn }}" @endif>
             @csrf @method('delete')
             <button class="btn btn-s btn-quiet text-danger">Отклонить</button>
         </form>
@@ -44,10 +46,12 @@
     @endunless
     <x-ui.sheet :id="$id" title="Переоценка" tall :open="$mine || old('_reprice') == $reprice->id">
         <form method="post" action="/offers/{{ $offer->number }}/reprices/{{ $reprice->id }}" class="flex flex-col gap-4" data-controller="reprice" @if ($offer->state === \App\Offers\OfferState::Open) data-price-guard="whole" data-price-guard-offer="{{ $offer->number }}" data-price-guard-floor="price" @endif
-              data-reprice-from-value="{{ (int) $reprice->from_price }}" data-reprice-publish-value="{{ (int) $offer->publish_price }}" @if ($offer->min_bid_share) data-reprice-share-value="{{ $offer->min_bid_share }}" @endif>
+              data-reprice-from-value="{{ (int) $reprice->from_price }}" data-reprice-publish-value="{{ (int) $offer->publish_price }}" @if ($offer->min_bid_share) data-reprice-share-value="{{ $offer->min_bid_share }}" @endif
+              @if ($warn) {{ \App\Offers\Warnings::html($warn, 'Да, применить') }} @endif>
             @csrf @if ($errors->has('price_check'))<input type="hidden" name="price_ok" value="1">@endif
             <input type="hidden" name="_reprice" value="{{ $reprice->id }}">
             @error('reprice')<x-ui.flash tone="danger">{{ $message }}</x-ui.flash>@enderror
+            @if ($warn)<p class="text-sm text-ink-muted">{{ $warn }}</p>@endif
             @if (($final = \App\Vendors\B2bTerm::finalName($offer)) !== null)<p class="text-sm text-danger">По условиям «{{ $final }}» страховая обещала цену без переоценок</p>@endif
             {{-- Оценочная из письма и выбор правила переоценки: +50 000 или +5 % (`Pricing::rebids`), меньшее — сразу в поле. --}}
             @if ($reprice->value)

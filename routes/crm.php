@@ -295,6 +295,13 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         // Запланированное письмо поставщику (27.11.2026, `Offers\PlannedLetters`): отменить.
         Route::delete('/offers/{offer}/planned-letter', [\App\Http\Admin\PlannedLetterController::class, 'destroy']);
         Route::post('/offers/{offer}/extra-asks/decide', [ExtraAskController::class, 'decide']);
+        // Переоценку разбирает и модератор (07.12.2026, владелец по 653253/2026: «модераторам тоже, просто с дисклеймером — лучше
+        // уточнить у Андрея»; `x-offer.reprice`, `Warnings::repriceStaff`): применить, отклонить, «Ответили не письмом», ответ за
+        // менеджера по новой цене. Публикация сделки для других — админу (`canManageCrm`).
+        Route::post('/offers/{offer}/reprices/{reprice}', [\App\Http\Admin\RepriceController::class, 'apply']);
+        Route::delete('/offers/{offer}/reprices/{reprice}', [\App\Http\Admin\RepriceController::class, 'dismiss']);
+        Route::post('/offers/{offer}/reprices/{reprice}/answered', [\App\Http\Admin\RepriceController::class, 'answered']);
+        Route::post('/offers/{offer}/reprice-asks/{ask}', [\App\Http\Admin\RepriceController::class, 'answer']);
         // «Беру в работу» за менеджера от модератора — согласовать админом (07.12.2026, `Offers\TakeApprovals`): «Согласовать»,
         // «Не согласовать» — админ, «Отозвать» — кто ведёт сделки.
         Route::post('/offers/{offer}/take-approval/{approval}/{decision}', [\App\Http\Admin\TakeApprovalController::class, 'decide'])->whereIn('decision', ['approve', 'decline', 'withdraw']);
@@ -410,14 +417,10 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         Route::post('/offers/{offer}/give', [GiveController::class, 'store']);
         // «Передать…» гаражную другому держателю без отмены сделки (19.11.2026, `HandOverGarage`).
         Route::post('/offers/{offer}/garage-holder', [GiveController::class, 'holder']);
-        // Переоценка закупочной на решение (28.10.2026, `x-offer.reprice`).
-        Route::post('/offers/{offer}/reprices/{reprice}', [RepriceController::class, 'apply']);
-        Route::delete('/offers/{offer}/reprices/{reprice}', [RepriceController::class, 'dismiss']);
-        Route::post('/offers/{offer}/reprice-asks/{ask}', [RepriceController::class, 'answer']);
+        // Переоценка закупочной на решение (28.10.2026, `x-offer.reprice`) — с 07.12.2026 и модератору (группа `canEditDeals` выше).
         // Публикация машины в сделке для других менеджеров (`PublishDeal`): опубликовать или поправить, «Снять публикацию».
         Route::post('/offers/{offer}/deal-publication', [RepriceController::class, 'publish']);
         Route::delete('/offers/{offer}/deal-publication', [RepriceController::class, 'unpublish']);
-        Route::post('/offers/{offer}/reprices/{reprice}/answered', [RepriceController::class, 'answered']);
 
         Route::post('/confirmations/{bid}/accept', [GiveController::class, 'accept']);
         Route::post('/offers/{offer}/confirmations', [BidController::class, 'storeFor']);

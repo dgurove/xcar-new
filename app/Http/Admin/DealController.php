@@ -471,7 +471,11 @@ class DealController
             }
             $bill = $data['sum'] - (($onTop ?? $deal->rewardOnTop()) ? 0 : (int) $commission) - (int) $deal->contract?->cash_part;
             if ($deal->cost !== null && $bill < $deal->cost) {
-                throw ValidationException::withMessages(['sum' => 'Счёт '.Money::rub($bill).' меньше закупочной '.Money::rub((int) $deal->cost)]);
+                // Ждёт переоценка — сказать, что держит (07.12.2026, 653253/2026: переоценка до 433 200 сорок дней ждала решения, а
+                // Алина видела только «меньше закупочной 594 762» и не понимала, что делать).
+                $reprice = $deal->offer?->pendingReprice;
+                throw ValidationException::withMessages(['sum' => 'Счёт '.Money::rub($bill).' меньше закупочной '.Money::rub((int) $deal->cost)
+                    .($reprice ? '. Сначала разобрать переоценку: '.Money::rub((int) $reprice->to_price) : '')]);
             }
             $request->merge(['loss' => 1]);
         }
@@ -489,7 +493,9 @@ class DealController
         $cost = isset($data['cost']) && $deal->isPrime() && ! $deal->isGarage() && ! $deal->isAuction() && $deal->cost !== null ? (int) $data['cost'] : null;
         $floor = $cost ?? $deal->cost;
         if ($sum !== null && ($sum !== $deal->salePrice() || $cost !== null) && $floor !== null && $sum <= $floor && ! $request->boolean('loss')) {
-            throw ValidationException::withMessages(['sum' => 'Сумма сделки не выше закупочной '.Money::rub($floor)]);
+            $reprice = $cost === null ? $deal->offer?->pendingReprice : null;
+            throw ValidationException::withMessages(['sum' => 'Сумма сделки не выше закупочной '.Money::rub($floor)
+                .($reprice ? '. Сначала разобрать переоценку: '.Money::rub((int) $reprice->to_price) : '')]);
         }
         // Покупатель потом (`buyerLater`) — цена сделки, как у обычной: машина «Продана» не встаёт, вознаграждение — руками. Покупатель
         // с гаражом (`forGarageBuyer`) — тоже: «Продана» у него только отметка без цены (`MarkGarageSold`), цена — его счёт.

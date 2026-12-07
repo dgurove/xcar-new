@@ -95,7 +95,7 @@
         @if ($price === RepriceFlow::NOW)
             <div class="reprice-acts">
                 <x-ui.button type="button" size="sm" data-controller="emit" data-action="emit#send" data-emit-event-param="reprice:open">Принять…</x-ui.button>
-                <form method="post" action="/offers/{{ $n }}/reprices/{{ $reprice->id }}" class="contents" data-turbo-confirm="Отклонить переоценку? Закупочная останется {{ Money::rub((int) $reprice->from_price) }}" data-turbo-confirm-label="Отклонить">
+                <form method="post" action="/offers/{{ $n }}/reprices/{{ $reprice->id }}" class="contents" data-turbo-confirm="Отклонить переоценку? Закупочная останется {{ Money::rub((int) $reprice->from_price) }}" data-turbo-confirm-label="Отклонить" @unless (auth()->user()?->canManageCrm()) data-turbo-confirm-text="{{ \App\Offers\Warnings::repriceStaff() }}" @endunless>
                     @csrf @method('delete')<x-ui.button size="sm" variant="secondary">Отклонить</x-ui.button>
                 </form>
             </div>
@@ -134,9 +134,12 @@
                         @if ($flow->reserves)<span class="tag nums">{{ $flow->reserves }} {{ \App\Support\Plural::of($flow->reserves, ['подтверждение', 'подтверждения', 'подтверждений']) }}</span>@endif
                     </span>
                 </button>
+                {{-- Публикация сделки для других — админу (`canManageCrm`), модератор разбирает только саму переоценку. --}}
+                @if (auth()->user()?->canManageCrm())
                 <form method="post" action="/offers/{{ $n }}/deal-publication" class="step-who-acts" data-turbo-confirm="{{ \App\Offers\Actions\PublishDeal::STOP_CONFIRM }}" data-turbo-confirm-text="{{ \App\Offers\Actions\PublishDeal::STOP_TEXT }}" data-turbo-confirm-label="Снять">
                     @csrf @method('delete')<button type="submit" class="btn btn-s btn-quiet shrink-0 !h-8 rounded-full !px-3.5">Снять публикацию</button>
                 </form>
+                @endif
             </div>
         @endif
         @if ($answer === RepriceFlow::NOW)

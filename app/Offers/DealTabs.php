@@ -317,7 +317,9 @@ final class DealTabs
         // Раскладке нужны шаг и дело, а не строка: без кадров машин (`offer.media`) — с ними выборка 360 сделок шла
         // полсекунды вместо 0,1 с, и это была главная цена пересчёта после каждого события (17.11.2026).
         return self::rows(Deal::active()->whereHas('offer', fn ($o) => $o->where('offers.state', OfferState::Sold))
-            ->with(array_values(array_diff(self::WITH, ['offer.media'])))->get())->reject(fn (array $r) => $r['deal']->sellsFromGarage($r['deal']->offer?->position()?->stage))
+            // Кроме переоценки (07.12.2026, владелец по 653253/2026: переоценка от 28.10 сорок дней ждала в «Гараже», Андрей её не
+            // видел): ждущая или неотвеченная поставщику — и в «Переоценке», в «Гараже» машина остаётся своей раскладкой.
+            ->with(array_values(array_diff(self::WITH, ['offer.media'])))->get())->reject(fn (array $r) => $r['tab'] !== 'reprice' && $r['deal']->sellsFromGarage($r['deal']->offer?->position()?->stage))
             // Тихое дело (заявка Каркаде, `Position::todo` `quiet`) — во вкладке, но не в её счётчике.
             // Шаг просрочен (`Position::isOverdue`) — горящее для «только горящего» ответственного (`Responsibility`, 26.11.2026).
             // У «Ждём оплату» — за что долг (`payingParts`).

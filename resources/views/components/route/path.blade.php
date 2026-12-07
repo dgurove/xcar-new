@@ -87,9 +87,10 @@
     }
     // Переоценка в сделке — свой шаг «Переоценка» перед этапом маршрута (04.11.2026, владелец: «почему согласование с
     // поставщиком, если идёт переоценка — мы ещё ничего не приняли»): пока он не пройден, этап ждёт впереди без кнопок.
-    // Модератору шаг — без решений (его кнопки — маршруты админа), но этап держится и у него: иначе его кнопки жались мимо переоценки.
+    // Этап держится и у модератора: иначе его кнопки жались мимо переоценки.
     $repricing = $position->track === \App\Workflow\Track::Sale && auth()->user()?->canEditDeals() ? \App\Offers\RepriceFlow::for($offer) : null;
-    $reflow = auth()->user()?->canManageCrm() ? $repricing : null;
+    // С 07.12.2026 решения шага и у модератора (владелец по 653253/2026: «модераторам тоже, с дисклеймером»; `x-offer.reprice`).
+    $reflow = $repricing;
     // Доп. просьба поставщику держит ход сделки (18.11.2026, `Offers\ExtraAsk`): свой шаг на месте этапа, этап ждёт следом без кнопок.
     $extra = $position->track === \App\Workflow\Track::Sale && auth()->user()?->canEditDeals() ? \App\Offers\ExtraAsk::holding($deal) : null;
     // Ответы — только идущей сделки (06.11.2026, владелец: Макаров «передумал» в сделке № 83, машину отдали Трофимову, а в шаге
@@ -179,12 +180,6 @@
     @foreach ($path as $step)
         {{-- Переоценка встаёт на место текущего этапа: пройденные — выше, этап — следом за ней. --}}
         @if ($reflow && $step['state'] === Path::CURRENT)<x-route.reprice-step :flow="$reflow"/>@endif
-        @if ($repricing && ! $reflow && $step['state'] === Path::CURRENT)
-            <div class="step step--current">
-                <span class="step-dot"></span>
-                <div class="step-body"><div class="step-head"><span class="step-title">Переоценка</span></div><p class="mt-1 text-sm text-ink-muted">решает администратор</p></div>
-            </div>
-        @endif
         @if ($extra && $step['state'] === Path::CURRENT)<x-route.extra-step :ask="$extra" :deal="$deal"/>@endif
         {{-- Этап ждёт впереди (назначение цены, переоценка, доп. просьба), а письмо о вывозе — нет: своим шагом рядом с ними,
              иначе дело пропало бы и из пути, и из дорожки «Вывоз» (24.11.2026). --}}
