@@ -15,6 +15,7 @@ use App\Billing\Acquiring\Surcharge;
 use App\Billing\Acquiring\YooKassa;
 use App\Notifications\MoneyNotice;
 use App\Park\City;
+use App\Support\Qr;
 use App\Users\Role;
 use App\Users\User;
 use Illuminate\Http\Request;
@@ -100,8 +101,8 @@ class PayController
             if ($way === 'sbp' && $request->expectsJson()) {
                 // `nspk` — QR самой ссылки оплаты картинкой (03.12.2026): приложение банка не открылось — сохранить и оплатить по QR из
                 // галереи в любом банке (`pay#missed`).
-                return response()->json(['url' => $url, 'qr' => \App\Support\Qr::svg(url('/pay/'.$code.'?sbp=pick'), logo: true),
-                    'nspk' => \App\Support\Qr::pngDataUri($url, 12, 4), 'nspk_svg' => \App\Support\Qr::svg($url), 'status' => '/pay/'.$code.'/status']);
+                return response()->json(['url' => $url, 'qr' => Qr::svg(url('/pay/'.$code.'?sbp=pick'), logo: true),
+                    'nspk' => Qr::pngDataUri($url, 12, 4), 'nspk_svg' => Qr::svg($url), 'status' => '/pay/'.$code.'/status']);
             }
             // SberPay (05.12.2026): заказ шлюза картой, его номер — `bankInvoiceId` для SDK Сбера, он уводит страницу на оплату
             // Сбера и обратно на `back` — тот же адрес, что `sberpay.backurl` заказа (`SberEcom::create`). SDK не загрузился —
@@ -251,6 +252,11 @@ class PayController
             return [];
         }
         $invoice = $link->invoice;
+        // Демо-кабинет для проверки Сбера (07.12.2026, владелец): СБП, SberPay и карта по одной сумме ссылки, без надбавок и
+        // без ЮKassa, и без шлюза — платежа по демо-ссылке всё равно нет (`StartCheckout::attempt`).
+        if ($invoice->is_demo) {
+            return array_map(fn (string $label) => [$label, (float) $link->amount], ['sbp' => 'По СБП', 'sberpay' => 'SberPay', 'card' => 'Банковской картой']);
+        }
         $base = min($link->amount, max(0, $invoice->remaining()));
         $card = $gateways->pick($invoice, 'card');
         $ways = [

@@ -113,8 +113,10 @@
                             <input type="radio" name="via" value="{{ $way }}" id="via-{{ $way }}" class="sr-only" data-sum="{{ Money::exact($total) }}" @checked($way === $chosen)>
                             <span class="pay-way-mark"><x-ui.pay-mark :name="['sbp' => 'sbp-color', 'sberpay' => 'sberpay-badge', 'card' => 'card-color'][$way] ?? $way" :class="(['sbp' => 'h-6.5', 'sberpay' => 'h-4.5', 'card' => 'h-4.75', 'yookassa' => 'h-5.5'][$way] ?? 'h-5').' w-auto'"/></span>
                             {{-- Знаки одного веса на глаз (05.12.2026, владелец: «визуально по размеру отличаются»): тонкий СБП выше, залитые плашки ниже. --}}
-                            {{-- Пояснение под каждым способом (05.12.2026, владелец): у SberPay — требование Сбера к названию способа. --}}
-                            <span class="min-w-0 flex-1">{{ $label }}<span class="pay-way-hint">{{ ['sbp' => 'Без комиссии', 'sberpay' => 'Быстрая оплата для клиентов Сбера'][$way] ?? 'С комиссией' }}</span></span>
+                            {{-- Пояснение под каждым способом (05.12.2026, владелец): у SberPay — требование Сбера к названию способа. У демо-счёта
+                                 (проверка Сбера, 07.12.2026) суммы одинаковые, и слов о комиссии нет: строки только у SberPay. --}}
+                            @php $hint = ['sberpay' => 'Быстрая оплата для клиентов Сбера', ...($invoice->is_demo ? [] : ['sbp' => 'Без комиссии', 'card' => 'С комиссией', 'yookassa' => 'С комиссией'])][$way] ?? null; @endphp
+                            <span class="min-w-0 flex-1">{{ $label }}@if ($hint)<span class="pay-way-hint">{{ $hint }}</span>@endif</span>
                             <span class="pay-radio" aria-hidden="true"></span>
                         </label>
                     @endforeach

@@ -55,7 +55,7 @@ final class SeedDemo extends Command
         // Дальше команда смотрит глазами демо-пользователя: демо-записи ей видны.
         Auth::setUser($user);
 
-        DB::transaction(function () use ($user, $pdf) {
+        DB::transaction(function () use ($user) {
             $this->wipe($user);
             // Карта для выплат — демонстрационная, чтобы в «Деньгах» не висело «Реквизиты не указаны».
             $party = Party::create(['kind' => PartyKind::Person, 'name' => $user->name, 'phone' => $user->phone, 'card' => '2200000000000004'])->forceFill(['is_demo' => true]);

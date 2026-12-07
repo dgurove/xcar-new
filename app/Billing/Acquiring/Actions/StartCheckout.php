@@ -31,6 +31,10 @@ final class StartCheckout
 
     public function attempt(PayLink $link, ?string $email = null, string $way = 'card'): AcquiringPayment
     {
+        // Демо-кабинет для проверяющих: страница оплаты настоящая, а платёж по ней — нет, каким бы способом ни нажали.
+        if ($link->invoice->is_demo) {
+            throw ValidationException::withMessages(['link' => 'Оплата сейчас недоступна']);
+        }
         $gateway = $this->gateways->pick($link->invoice, $way);
         if (! $gateway) {
             throw ValidationException::withMessages(['link' => 'Этот способ оплаты сейчас недоступен']);
