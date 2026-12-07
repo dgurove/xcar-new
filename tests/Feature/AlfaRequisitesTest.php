@@ -308,6 +308,30 @@ class AlfaRequisitesTest extends TestCase
         $this->assertTrue($offer->events()->where('type', OfferEventType::Updated)->where('user_id', $this->admin->id)->exists());
     }
 
+    /** Ставка известна не руками — всё равно спрашиваем, с источником и обводкой вероятного варианта (07.12.2026, владелец). */
+    public function test_known_vat_still_asked_with_source(): void
+    {
+        $this->admin = User::create(['name' => 'Андрей', 'phone' => '79000000001', 'roles' => [Role::Admin], 'approved_at' => now()]);
+        $this->manager = User::create(['name' => 'Денис', 'phone' => '79000000002', 'roles' => [Role::Manager], 'approved_at' => now()]);
+        $vendor = Vendor::create(['name' => 'Альфа НДС']);
+        $offer = Offer::create(['vendor_id' => $vendor->id, 'floor_price' => 900000, 'asking_price' => 1200000, 'bids_close_at' => now()->addDay()]);
+        $offer->forceFill(['state' => OfferState::Open, 'supplier_vat' => 0, 'supplier_vat_source' => 'owner', 'supplier_vat_note' => 'Описание лота на Мигторге: собственник ФЛ'])->save();
+        $offer->viewers()->create(['user_id' => $this->manager->id, 'opens_at' => now()]);
+        $bid = app(PlaceBid::class)($offer->fresh(), $this->manager, 1200000);
+
+        $this->actingAs($this->admin);
+        $html = (string) $this->blade('<x-offer.give-deal :offer="$offer" :bid="$bid"/>', ['offer' => $offer->fresh(), 'bid' => $bid]);
+        $this->assertStringContainsString('Описание лота на Мигторге: собственник ФЛ, значит скорее без НДС', $html);
+        $this->assertMatchesRegularExpression('/<label class="vat-sug"><input type="radio" name="supplier_vat" value="0"/', $html);
+        $this->assertStringContainsString('is-vat-wait', $html);
+
+        $url = 'http://'.config('xcar.crm_host').'/confirmations/'.$bid->id.'/accept';
+        $this->post($url, ['to' => 'deal', 'pickup' => 'us'])->assertSessionHasErrors('supplier_vat');
+        $this->post($url, ['to' => 'deal', 'supplier_vat' => 0, 'pickup' => 'us'])->assertSessionHasNoErrors();
+        $this->assertSame('human', $offer->fresh()->supplier_vat_source);
+        $this->assertNull($offer->fresh()->supplier_vat_note);
+    }
+
     /** «Неизвестен» (07.12.2026, владелец): принимается, НДС предложения не пишется, схема — по самому предложению. */
     public function test_unknown_vat_answer_accepts_without_writing_vat(): void
     {

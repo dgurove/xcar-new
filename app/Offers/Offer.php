@@ -63,7 +63,7 @@ use Illuminate\Support\Facades\DB;
     'brand_id', 'no_brand', 'model_id', 'year', 'mileage', 'vin', 'show_vin', 'body', 'transmission', 'drive', 'fuel',
     'engine_volume', 'engine_power', 'color', 'damage_cause', 'damage_zones', 'is_runnable', 'has_keys', 'papers',
     'incident_date', 'description', 'settlement_id', 'sale_settlement_id', 'inspection_address', 'show_address', 'floor_price', 'owner_price', 'value', 'publish_price',
-    'asking_price', 'min_bid_price', 'min_bid_share', 'prices_include_vat', 'supplier_vat', 'supplier_vat_source', 'supplier_vat_message_id', 'supplier_vat_at', 'tags', 'tag_colors', 'bids_close_at', 'sort_weight',
+    'asking_price', 'min_bid_price', 'min_bid_share', 'prices_include_vat', 'supplier_vat', 'supplier_vat_source', 'supplier_vat_message_id', 'supplier_vat_at', 'supplier_vat_note', 'tags', 'tag_colors', 'bids_close_at', 'sort_weight',
     'chat_enabled', 'share_locked', 'share_locked_by_estimate', 'audience_rules', 'recommended', 'vendor_id', 'claim_ref', 'insurer_deadline_at', 'car_place',
     'answer_by', 'insured_name', 'insured_phone', 'insured_phone2', 'insured_contacts', 'flags', 'holder', 'docs_required', 'contact_name', 'contact_email',
     'garage_allowed', 'deal_show_until', 'deal_published_at', 'deal_audience_rules', 'binding_until', 'held_by', 'plate', 'sts', 'pts', 'body_no', 'chassis_no', 'policy_no', 'vehicle_category', 'first_look_until', 'first_look_user_id', 'floor_rules', 'value_from', 'b2b_term_id', 'b2b_term',

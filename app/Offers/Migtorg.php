@@ -95,9 +95,31 @@ final class Migtorg
             'status' => $auction['status'] ?? null,
             'city' => trim((string) ($lot['city']['title'] ?? '')) ?: null,
             'section' => in_array($type, self::SECTIONS, true) ? $type : $section,
-            'data' => ['lot' => array_intersect_key($lot, array_flip(self::LOT_KEYS)), 'end_date' => $auction['end_date'] ?? null],
+            'data' => ['lot' => array_intersect_key($lot, array_flip(self::LOT_KEYS)), 'end_date' => $auction['end_date'] ?? null]
+                + array_filter(['owner' => self::ownerOf($auction['description'] ?? null)]),
             'photos' => self::filesOf($auction),
         ];
+    }
+
+    /**
+     * Кто собственник по описанию лота (07.12.2026, Андрей: «если собственник в Мигторге прописан как юрлицо — есть НДС, физик —
+     * нет»): отдельного поля у лота нет, продавец пишет в описании «Собственник ФЛ.» / «Собственник ЮЛ.» (Альфа — в 19 лотах из 23).
+     * `company` | `person` | `ip` или null — не сказано. Сверка по проду: из 11 машин с известным НДС совпало 10 (ЮЛ на упрощёнке —
+     * без НДС), поэтому это подсказка переспросу, а не факт (`SupplierVat::fromOwner`).
+     */
+    public static function ownerOf(?string $description): ?string
+    {
+        $t = html_entity_decode(strip_tags((string) $description), ENT_QUOTES | ENT_HTML5);
+        if (! preg_match('/собственник\s*[:\-–—]?\s*(ФЛ|ЮЛ|ИП|физ\w*|юр\w*)(?![\p{L}])/iu', $t, $m)) {
+            return null;
+        }
+        $w = mb_strtolower($m[1]);
+
+        return match (true) {
+            $w === 'юл' || str_starts_with($w, 'юр') => 'company',
+            $w === 'ип' => 'ip',
+            default => 'person',
+        };
     }
 
     /**

@@ -26,7 +26,10 @@
      07.12.2026 (владелец: зелёная «не нажималась» — проверка молча гасила отправку без НДС; макет одобрен): третий ответ «Неизвестен»
      (`unknown` — НДС предложения не пишется, схема и «Точно?» по самому предложению), пока ответа нет — форма `is-vat-wait`: всё ниже
      приглушено (`.vat-gated`), кнопки `disabled`, главная говорит «Укажите НДС поставщика» (`commission#vat` снимает). `headed` — сумма
-     уже в шапке шторки (принятие подтверждения), строки «Цена подтверждения» нет; слот `pick` — «Забирает автомобиль» над кнопками. --}}
+     уже в шапке шторки (принятие подтверждения), строки «Цена подтверждения» нет; слот `pick` — «Забирает автомобиль» над кнопками.
+     С того же вечера (владелец: «если определили, всё равно надо, чтоб нажали; писать — судя по такому-то источнику с НДС, выберите»;
+     «визуально выделять вариант, который скорее всего, зелёным обводить») спрашиваем и при известной ставке, кроме вписанной руками:
+     над сегментом — откуда она (`SupplierVat::hint`), её вариант обведён лаймом (`.vat-sug`), но не отмечен. --}}
 @props(['action', 'amount', 'cost' => null, 'commission' => null, 'submit' => 'Принять', 'confirm' => null, 'method' => 'post', 'id' => null, 'note' => null,
     'scheme' => null, 'schemes' => null, 'ownerPrice' => null, 'fee' => true, 'ownerLocked' => false, 'supplierCost' => null, 'priced' => false, 'costEditable' => false, 'schemeLocked' => false, 'offer' => null, 'share' => null, 'prefill' => false, 'letter' => false, 'stored' => false, 'rest' => 'Подбор', 'tone' => null, 'costFirst' => false, 'costLabel' => 'Закупочная менеджера, ₽', 'rubLabel' => 'Менеджеру, ₽', 'vatAsk' => false, 'headed' => false])
 @php
@@ -37,8 +40,11 @@
     $scheme = DealScheme::tryFrom((string) old('scheme', $scheme?->value ?? '')) ?? $scheme;
     // НДС спрашиваем — схема по умолчанию для обоих ответов (копией предложения: само оно не меняется, пока не приняли).
     $vatAsk = $vatAsk && $offer && $scheme && ! $schemeLocked;
+    $vatHint = $vatAsk ? \App\Offers\SupplierVat::hint($offer) : null;
+    // «С НДС» — ставкой подсказки, если она не 22 (ПРАЙМ 5 %, «НДС 20 %» в документе), иначе общей.
+    $vatRate = $vatHint && $vatHint['rate'] > 0 ? $vatHint['rate'] : 22;
     $vatOld = old('supplier_vat');
-    $withVat = $vatAsk ? (clone $offer)->forceFill(['supplier_vat' => 22, 'prices_include_vat' => true]) : null;
+    $withVat = $vatAsk ? (clone $offer)->forceFill(['supplier_vat' => $vatRate, 'prices_include_vat' => true]) : null;
     $noVat = $vatAsk ? (clone $offer)->forceFill(['supplier_vat' => 0, 'prices_include_vat' => false]) : null;
     $vatUnknown = $vatOld === 'unknown';
     $vatAnswered = $vatOld !== null && $vatOld !== '';
@@ -91,9 +97,10 @@
         @if ($vatAsk)
             <div class="flex flex-col gap-2" data-commission-target="vatRow" data-scheme-vat="{{ $vatDefaults['vat']->value }}" data-scheme-novat="{{ $vatDefaults['novat']->value }}" data-scheme-unknown="{{ $vatDefaults['unknown']?->value }}">
                 <span class="field-label">НДС поставщика<x-ui.req/></span>
+                @if ($vatHint)<p class="vat-hint"><x-ui.icon name="sparkles" class="size-4 shrink-0"/><span>{{ $vatHint['text'] }}</span></p>@endif
                 <div class="segment" data-action="change->commission#vat">
-                    <label><input type="radio" name="supplier_vat" value="22" @checked($vatAnswered && ! $vatUnknown && (int) $vatOld > 0)><span>С НДС</span></label>
-                    <label><input type="radio" name="supplier_vat" value="0" @checked($vatAnswered && ! $vatUnknown && (int) $vatOld === 0)><span>Без НДС</span></label>
+                    <label @class(['vat-sug' => $vatHint && $vatHint['rate'] > 0])><input type="radio" name="supplier_vat" value="{{ $vatRate }}" @checked($vatAnswered && ! $vatUnknown && (int) $vatOld > 0)><span>{{ $vatRate === 22 ? 'С НДС' : 'НДС '.\App\Billing\Vat::label($vatRate) }}</span></label>
+                    <label @class(['vat-sug' => $vatHint && $vatHint['rate'] === 0])><input type="radio" name="supplier_vat" value="0" @checked($vatAnswered && ! $vatUnknown && (int) $vatOld === 0)><span>Без НДС</span></label>
                     <label><input type="radio" name="supplier_vat" value="unknown" @checked($vatUnknown)><span>Неизвестен</span></label>
                 </div>
                 @error('supplier_vat')<p class="field-error">{{ $message }}</p>@enderror

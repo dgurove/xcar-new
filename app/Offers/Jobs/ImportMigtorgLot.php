@@ -292,6 +292,8 @@ final class ImportMigtorgLot implements ShouldQueue
             $filled = $apply($offer, MigtorgFields::of($card), null, FillCar::EMPTY, log: ['source' => 'migtorg', 'lot' => $this->lotId]);
             self::glow($offer, $filled);
             $offer->refresh();
+            // «Собственник ЮЛ/ФЛ» в описании лота — НДС поставщика подсказкой (07.12.2026, `SupplierVat::onOwner`).
+            \App\Offers\SupplierVat::onOwner($offer);
             // Лот — источник вариантов полей (`Cars\Sources`): где он расходится с вписанным — выбор в карточке.
             ReadCarDocs::dispatch((int) $offer->car_id);
             $this->refresh($publish, $offer);

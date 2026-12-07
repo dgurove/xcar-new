@@ -55,6 +55,20 @@ final class SupplierVatCommand extends Command
                 SupplierVat::put($offer, $found['rate'], $found['source'], $found['message_id'], $found['at']);
             }
         }
+        // Тип собственника (07.12.2026, `SupplierVat::fromOwner`): где ставки нет, она вендорская или прошлая по собственнику —
+        // и черновики, их принимают первыми.
+        $owners = Offer::query()->whereIn('state', [OfferState::Draft, OfferState::Gallery, OfferState::Open])
+            ->where(fn ($q) => $q->whereNull('supplier_vat_source')->orWhereIn('supplier_vat_source', ['vendor', 'owner']))->orderBy('id')->pluck('id');
+        foreach ($owners as $id) {
+            $offer = Offer::with('vendor')->find($id);
+            if (! ($found = SupplierVat::fromOwner($offer)) || ($offer->supplier_vat === $found['rate'] && $offer->supplier_vat_source === 'owner')) {
+                continue;
+            }
+            $rows[] = [$offer->number, $offer->vendor?->name, $offer->supplier_vat === null ? '—' : Vat::label($offer->supplier_vat), Vat::label($found['rate']), 'собственник', $found['note'], ''];
+            if ($apply) {
+                SupplierVat::put($offer, $found['rate'], 'owner', null, null, note: $found['note']);
+            }
+        }
         // Ставки нет нигде — умолчание вендора (грузовым своё, `supplier_vat_heavy`): черновики, галерея, продажа. Идущие сделки —
         // только списком: схему денег на ходу не меняем.
         $deals = [];

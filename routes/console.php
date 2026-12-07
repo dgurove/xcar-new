@@ -92,6 +92,9 @@ Schedule::call(fn () => Visit::prune())->dailyAt('04:48')->name('user-visits:pru
 // одной команды разные замки `withoutOverlapping`, и дневной прогон мог идти вместе с ночным.
 Schedule::command('migtorg:sync')->everyTenMinutes()->when(fn () => (now()->hour >= 8 && now()->hour < 21) || now()->minute < 10)
     ->withoutOverlapping(60)->runInBackground();
+// НДС поставщика (07.12.2026, владелец: «ищи ещё способы определять»): письма, документы, тип собственника — ночью по всем живым,
+// вписанное руками не трогается (`SupplierVat`).
+Schedule::command('offers:supplier-vat --apply')->dailyAt('03:40')->withoutOverlapping(120)->runInBackground();
 // Коды от бота (замок менеджеров) живут минуты — старше двух дней не нужны.
 Schedule::call(fn () => AccessCode::where('created_at', '<', now()->subDays(2))->delete())->dailyAt('04:50')->name('access-codes:prune');
 // Входы админа за человека, из которых не вышли кнопкой, — закрыть сроком сессии.

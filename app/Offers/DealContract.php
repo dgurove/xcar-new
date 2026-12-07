@@ -197,7 +197,7 @@ class DealContract extends Model
         }
 
         return 'как у поставщика'.match ($offer->supplier_vat_source) {
-            'letter' => ', по письму', 'document' => ', по документу', 'vendor' => ', как у вендора', default => '',
+            'letter' => ', по письму', 'document' => ', по документу', 'vendor' => ', как у вендора', 'owner' => ', по собственнику', default => '',
         }.($offer->supplier_vat_at && in_array($offer->supplier_vat_source, ['letter', 'document'], true) ? ' '.$offer->supplier_vat_at->format('d.m') : '');
     }
 

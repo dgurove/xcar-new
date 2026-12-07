@@ -127,6 +127,13 @@ class MigtorgSync extends Command
         $drafted = MigtorgDrafts::run();
         // Лот появился позже оценочной черновика — она неактуальна (`Valuations::sweep`).
         $stale = Valuations::sweep();
+        // Тип собственника из описания лота — НДС предложениям, где сильнее ничего нет (07.12.2026, `SupplierVat::onOwner`).
+        $owned = Offer::whereIn('id', DB::table('migtorg_lots')->whereNotNull('offer_id')->whereNull('gone_at')
+            ->whereRaw("data->>'owner' in ('company', 'person')")->select('offer_id'))
+            ->where(fn ($q) => $q->whereNull('supplier_vat_source')->orWhereIn('supplier_vat_source', ['vendor', 'owner']))->get();
+        foreach ($owned as $offer) {
+            \App\Offers\SupplierVat::onOwner($offer);
+        }
         $this->line('Лотов: '.count($rows).", ушли: {$gone}, взяты предложениями: {$started}, новых черновиков: {$drafted}, неактуальных оценочных снято: {$stale}");
 
         return self::SUCCESS;

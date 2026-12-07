@@ -10,7 +10,7 @@
     $word = fn (int $r) => $r ? 'с НДС '.\App\Billing\Vat::label($r) : 'без НДС';
     $from = match ($offer->supplier_vat_source) {
         // «как у вендора» не пишем (20.11.2026, владелец: вёрстка «Цен» разъехалась) — только откуда пришла из писем.
-        'letter' => 'по письму', 'document' => 'по документу', default => null,
+        'letter' => 'по письму', 'document' => 'по документу', 'owner' => 'по собственнику', default => null,
     };
 @endphp
 <span class="select-text" data-controller="select-text">
@@ -26,6 +26,6 @@
     @if ($offer->supplier_vat_message_id)
         <button type="button" class="font-normal text-ink-dim hover:text-accent-text" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="/offers/{{ $offer->number }}/letters?at={{ $offer->supplier_vat_message_id }}">{{ $from }}@if ($offer->supplier_vat_at) {{ $offer->supplier_vat_at->format('d.m') }}@endif</button>
     @else
-        <span class="font-normal text-ink-dim">{{ $from }}</span>
+        <span class="font-normal text-ink-dim" @if ($offer->supplier_vat_note) title="{{ $offer->supplier_vat_note }}" @endif>{{ $from }}</span>
     @endif
 @endif

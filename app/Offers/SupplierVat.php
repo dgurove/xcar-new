@@ -8,7 +8,6 @@ use App\Billing\Vat;
 use App\Cars\Car;
 use App\Cars\Sources\Collect;
 use App\Mail\Attachment;
-use App\Mail\Direction;
 use App\Mail\Extraction\DocumentText;
 use App\Mail\Message;
 use App\Notifications\DealEventNotice;
@@ -33,17 +32,34 @@ use Throwable;
  * правки счетов хранения «НДС 5 % = …»).
  *
  * Вписал человек — не перебиваем; свежее письмо или документ перебивает прежний автомат.
+ *
+ * 07.12.2026 (владелец: «поищи ещё способы определять НДС», «при передаче в сделку всё равно переспрашивать, писать — судя по такому-то
+ * источнику»): тип собственника — источник `owner` (`fromOwner`: описание лота Мигторга «Собственник ЮЛ/ФЛ», письмо «принадлежит
+ * юрлицу»), слабее письма и документа, сильнее вендора, словами в `supplier_vat_note`. Документ с нашим ИНН больше не пропускается
+ * целиком — только где мы покупатель или комиссионер (`WE_BUY`), а не продавец (`WE_SELL`): договор комиссии Совкомбанка, где ПРАЙМ комиссионер, и есть их «НДС не
+ * облагается» (62 таких по проду выпадали). Переспрос «Принять» показывает, откуда ставка (`hint`).
  */
 final class SupplierVat
 {
     /** Документ не о продаже машины поставщиком: ремонт, наши счета и акты, хранение. */
-    private const SKIP = '/заказ[\s-]*наряд|ремонтн\w*\s+работ|хранени[ея]\s+(?:ТС|транспорт|автомоб)|5007110932|9704056013/ui';
+    private const SKIP = '/заказ[\s-]*наряд|ремонтн\w*\s+работ|хранени[ея]\s+(?:ТС|транспорт|автомоб)/ui';
+
+    /** Наш ИНН или имя в документе (ПРАЙМ, Р.О.С.). */
+    private const US = '/5007110932|9704056013|ООО\W{0,3}(?:ПРАЙМ|Р\.?\s?О\.?\s?С\b)/ui';
+
+    /**
+     * Мы в нём покупатель или комиссионер — документ поставщика (договор комиссии Совкомбанка, счёт Альфы на Р.О.С.). Мы продавец,
+     * поставщик или исполнитель — наш (счёт, ДКП покупателю, хранение «НДС 5 %»): пропуск, как и без ясной роли.
+     */
+    private const WE_BUY = '/(?:Покупател\w*|Комиссионер\w*|Плательщик\w*|Заказчик\w*)\W{0,40}(?:ООО\W{0,3})?[«"]?\s*(?:ПРАЙМ|Р\.?\s?О\.?\s?С\b)|(?:Покупател\w*|Комиссионер\w*|Плательщик\w*|Заказчик\w*)[^.]{0,160}(?:5007110932|9704056013)/ui';
+
+    private const WE_SELL = '/(?:Продав\w*|Поставщик\w*|Исполнитель)\W{0,40}(?:ООО\W{0,3})?[«"]?\s*(?:ПРАЙМ|Р\.?\s?О\.?\s?С\b)|(?:Продав\w*|Поставщик\w*|Исполнитель)[^.]{0,160}(?:5007110932|9704056013)/ui';
 
     /** Ставка из текста или null — ничего про НДС не сказано. */
     public static function fromText(string $text): ?int
     {
         $t = (string) preg_replace('/[\s\x{00A0}]+/u', ' ', $text);
-        if ($t === '' || preg_match(self::SKIP, $t)) {
+        if ($t === '' || preg_match(self::SKIP, $t) || (preg_match(self::US, $t) && (! preg_match(self::WE_BUY, $t) || preg_match(self::WE_SELL, $t)))) {
             return null;
         }
         $nds = 'НДС';
@@ -102,24 +118,31 @@ final class SupplierVat
     /**
      * Ставка из документов поставщика по машине — самого свежего письма, где она есть (договор комиссии, его счёт или ДКП).
      *
-     * @return array{rate: int, at: Carbon, message_id: int, snippet: string}|null
+     * @return array{rate: int, at: Carbon, message_id: ?int, snippet: string}|null
      */
     public static function fromDocuments(Car $car): ?array
     {
         $found = null;
         foreach (Collect::files($car) as $file) {
-            if (! $file instanceof Attachment || $file->isPhoto() || ! ($message = $file->message) || $message->direction !== Direction::In || $message->isOurs()) {
+            // Вложение письма поставщика (и пересылки сотрудника — `isFromVendor`) или документ машины, приложенный руками (07.12.2026).
+            if ($file instanceof Attachment) {
+                if ($file->isPhoto() || ! ($message = $file->message) || ! $message->isFromVendor()) {
+                    continue;
+                }
+                [$at, $messageId] = [$message->date_at ?? $message->created_at, $message->id];
+            } elseif ($file instanceof \App\Mail\Scan\Paper) {
+                [$at, $messageId] = [$file->media->created_at, null];
+            } else {
                 continue;
             }
             $text = $file->isImage() ? DocumentText::cached($file) : DocumentText::layer($file);
             if (! $text || ! self::saleDocument($text) || ($rate = self::fromText($text)) === null) {
                 continue;
             }
-            $at = $message->date_at ?? $message->created_at;
             if (! $found || $at->gt($found['at'])) {
                 $flat = (string) preg_replace('/\s+/u', ' ', $text);
                 $pos = mb_stripos($flat, 'НДС');
-                $found = ['rate' => $rate, 'at' => $at, 'message_id' => $message->id, 'snippet' => $pos === false ? '' : mb_substr($flat, max(0, $pos - 40), 80)];
+                $found = ['rate' => $rate, 'at' => $at, 'message_id' => $messageId, 'snippet' => $pos === false ? '' : mb_substr($flat, max(0, $pos - 40), 80)];
             }
         }
 
@@ -137,6 +160,63 @@ final class SupplierVat
 
         return (bool) preg_match('/сч[её]т\s+на\s+оплату|оплата\s+за\s+поврежд|договор\w*\s+комисси|договор\w*\s+купли[\s-]*продажи/ui', $t)
             && ! preg_match('/страхов\w+\s+возмещени|абандон/ui', $t);
+    }
+
+    /**
+     * НДС по типу собственника — подсказка, а не факт (ЮЛ на упрощёнке — без НДС): описание лота Мигторга (`Migtorg::ownerOf`), письмо
+     * «принадлежит юрлицу» (`Flag::LegalOwner`). ИП — без вывода: чаще упрощёнка.
+     *
+     * @return array{rate: int, note: string}|null
+     */
+    public static function fromOwner(Offer $offer): ?array
+    {
+        $lot = \Illuminate\Support\Facades\DB::table('migtorg_lots')->where('offer_id', $offer->id)->whereNotNull('data')->orderByDesc('id')->value('data');
+        $owner = $lot ? (json_decode($lot, true)['owner'] ?? null) : null;
+        if ($owner === 'company' || $owner === 'person') {
+            return ['rate' => $owner === 'company' ? 22 : 0, 'note' => 'Описание лота на Мигторге: собственник '.($owner === 'company' ? 'ЮЛ' : 'ФЛ')];
+        }
+        if (in_array(Flag::LegalOwner->value, (array) ($offer->carRecord()?->flags ?? []), true)) {
+            return ['rate' => 22, 'note' => 'Письмо поставщика: собственник юрлицо'];
+        }
+
+        return null;
+    }
+
+    /** Тип собственника известен — ставка источником `owner`, если сильнее ничего нет (Мигторг, ночной прогон). */
+    public static function onOwner(Offer $offer): bool
+    {
+        try {
+            return ($found = self::fromOwner($offer)) ? self::put($offer, $found['rate'], 'owner', null, null, note: $found['note']) : false;
+        } catch (Throwable $e) {
+            Log::warning('НДС поставщика по собственнику не встал', ['offer' => $offer->id, 'error' => $e->getMessage()]);
+
+            return false;
+        }
+    }
+
+    /**
+     * Откуда стоит ставка — для переспроса «Принять» (07.12.2026, владелец: «судя по такому-то источнику с НДС, выберите»). Вписанное
+     * руками не переспрашиваем — null.
+     *
+     * @return array{rate: int, text: string}|null
+     */
+    public static function hint(Offer $offer): ?array
+    {
+        if ($offer->supplier_vat === null || $offer->supplier_vat_source === 'human') {
+            return null;
+        }
+        $rate = (int) $offer->supplier_vat;
+        $word = $rate ? 'с НДС '.Vat::label($rate) : 'без НДС';
+        $on = $offer->supplier_vat_at?->format('d.m');
+        $text = match ($offer->supplier_vat_source) {
+            'owner' => ($offer->supplier_vat_note ?: 'Тип собственника').', значит скорее '.$word,
+            'letter' => 'Письмо поставщика'.($on ? ' от '.$on : '').': '.$word,
+            'document' => 'Документ поставщика'.($on ? ' от '.$on : '').': '.$word,
+            'vendor' => 'Обычно у '.($offer->vendor?->name ?? 'поставщика').' '.$word,
+            default => 'В карточке машины '.$word,
+        };
+
+        return ['rate' => $rate, 'text' => $text];
     }
 
     /** Письмо поставщика по машине — его ставка, если сказана (`OnMessage`). */
@@ -163,18 +243,20 @@ final class SupplierVat
      * Записать ставку: вписанную человеком не трогаем, прежний автомат свежее — тоже. Сделка идёт и ставка в договоре не вписана
      * руками — счёт за ТС перевыставляется за ней (`SyncDealInvoices`), админам строкой; оплаченный — громко, разобраться.
      */
-    public static function put(Offer $offer, int $rate, string $source, ?int $messageId, ?Carbon $at, ?User $by = null): bool
+    public static function put(Offer $offer, int $rate, string $source, ?int $messageId, ?Carbon $at, ?User $by = null, ?string $note = null): bool
     {
         if (! in_array($rate, Vat::RATES, true) || $offer->supplier_vat_source === 'human'
-            || ($offer->supplier_vat_at && $at && $at->lt($offer->supplier_vat_at) && in_array($offer->supplier_vat_source, ['letter', 'document'], true))) {
+            || ($offer->supplier_vat_at && $at && $at->lt($offer->supplier_vat_at) && in_array($offer->supplier_vat_source, ['letter', 'document'], true))
+            // Тип собственника — слабее письма и документа.
+            || ($source === 'owner' && in_array($offer->supplier_vat_source, ['letter', 'document'], true))) {
             return false;
         }
-        if ($offer->supplier_vat === $rate && $offer->supplier_vat_source === $source) {
+        if ($offer->supplier_vat === $rate && $offer->supplier_vat_source === $source && $offer->supplier_vat_note === $note) {
             return false;
         }
         $was = $offer->supplier_vat;
-        app(UpdateOffer::class)($offer, ['supplier_vat' => $rate, 'supplier_vat_source' => $source, 'supplier_vat_message_id' => $messageId, 'supplier_vat_at' => $at ?? now()],
-            $by, ['why' => 'НДС поставщика '.($source === 'letter' ? 'по письму' : 'по документу')]);
+        app(UpdateOffer::class)($offer, ['supplier_vat' => $rate, 'supplier_vat_source' => $source, 'supplier_vat_message_id' => $messageId, 'supplier_vat_at' => $at ?? now(), 'supplier_vat_note' => $note],
+            $by, ['why' => 'НДС поставщика '.self::fromWord($source)]);
         if ($was === $rate) {
             return true;
         }
@@ -186,11 +268,17 @@ final class SupplierVat
             if (! $paid) {
                 app(SyncDealInvoices::class)($deal->fresh(), $by ?? Robot::user());
             }
-            $what = 'НДС поставщика '.Vat::label($rate).($source === 'letter' ? ' по письму' : ' по документу')
+            $what = 'НДС поставщика '.Vat::label($rate).' '.self::fromWord($source)
                 .($paid ? ', а счёт за ТС уже оплачен с другим НДС: разберитесь' : ', счёт за ТС по нему');
             Notify::toDeals(DealEventNotice::supplierVat($deal, $what, $paid));
         }
 
         return true;
+    }
+
+    /** «по письму» / «по документу» / «по собственнику» — в «Историю» и уведомление. */
+    public static function fromWord(?string $source): string
+    {
+        return match ($source) { 'letter' => 'по письму', 'document' => 'по документу', 'owner' => 'по собственнику', 'vendor' => 'как у вендора', default => '' };
     }
 }

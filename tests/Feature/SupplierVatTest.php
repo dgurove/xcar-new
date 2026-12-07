@@ -52,10 +52,40 @@ class SupplierVatTest extends TestCase
             'Добрый день, машину заберём завтра' => null,
             'Заказ-наряд № 12, работы, в т.ч. НДС 20% - 1 200,00' => null,
             'ООО «ПРАЙМ», ИНН 5007110932, в том числе НДС 5 %: 12 648,57' => null,
+            // 07.12.2026: мы комиссионер или покупатель — документ поставщика; мы продавец или поставщик — наш.
+            'Комиссионер: ООО «ПРАЙМ», ИНН 5007110932. по договору комиссии № 870308/2026. НДС не облагается»' => 0,
+            'Покупатель: ООО «Р.О.С.», ИНН 9704056013. Оплата за поврежденное ТС, в т.ч. НДС 22% - 60 049,18 руб.' => 22,
+            'Поставщик: ООО «ПРАЙМ», ИНН 5007110932, Покупатель: Иванов. В том числе НДС 5 %: 12 648,57' => null,
         ];
         foreach ($cases as $text => $rate) {
             $this->assertSame($rate, SupplierVat::fromText($text), $text);
         }
+    }
+
+    /** Тип собственника — подсказкой (07.12.2026): Мигторг «Собственник ЮЛ/ФЛ», слабее письма, сильнее вендора, руками — не трогает. */
+    public function test_owner_type_from_migtorg_is_weaker_than_letter(): void
+    {
+        $this->assertSame('company', \App\Offers\Migtorg::ownerOf('<p>Комиссия&nbsp;включена.<strong>Собственник ЮЛ.</strong>'));
+        $this->assertSame('person', \App\Offers\Migtorg::ownerOf('Собственник Фл.'));
+        $this->assertSame('ip', \App\Offers\Migtorg::ownerOf('Собственник ИП'));
+        $this->assertNull(\App\Offers\Migtorg::ownerOf('Возможны скрытые повреждения'));
+        $this->assertSame('company', \App\Offers\Migtorg::row(['id' => 1, 'description' => 'Собственник ЮЛ.', 'lot' => []])['data']['owner']);
+
+        $vendor = Vendor::create(['name' => 'Альфа ЮЛ']);
+        $offer = Offer::create(['vendor_id' => $vendor->id, 'floor_price' => 900000]);
+        \Illuminate\Support\Facades\DB::table('migtorg_lots')->insert(['id' => 77, 'claim_ref' => 'X', 'title' => 'X', 'seen_at' => now(), 'offer_id' => $offer->id,
+            'data' => json_encode(['lot' => [], 'owner' => 'company'])]);
+        $this->assertTrue(SupplierVat::onOwner($offer->fresh()));
+        $offer = $offer->fresh();
+        $this->assertSame(22, $offer->supplier_vat);
+        $this->assertSame('owner', $offer->supplier_vat_source);
+        $this->assertSame("Описание лота на Мигторге: собственник ЮЛ, значит скорее с НДС 22\u{00A0}%", SupplierVat::hint($offer)['text']);
+
+        SupplierVat::put($offer, 0, 'letter', null, now());
+        $this->assertFalse(SupplierVat::onOwner($offer->fresh()));
+        $this->assertSame(0, $offer->fresh()->supplier_vat);
+        $offer->fresh()->forceFill(['supplier_vat_source' => 'human'])->save();
+        $this->assertNull(SupplierVat::hint($offer->fresh()));
     }
 
     public function test_only_sale_documents_count(): void

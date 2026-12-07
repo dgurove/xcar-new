@@ -84,7 +84,8 @@ class GiveController
         $amount = $bid ? $bid->amount : ($request->integer('amount') ?: null);
         // НДС поставщика не указан — окно спрашивает «С НДС | Без НДС» без отметки (04.12.2026, владелец: «Спрашивать НДС»;
         // прежде схема вставала молча по «без НДС», а «Продажа» писала «без НДС», хотя его никто не выбирал).
-        $vatAsk = ! $garage && $offer->supplier_vat === null;
+        // С 07.12.2026 (владелец: «если определили, всё равно надо, чтоб нажали») — спрашиваем всегда, кроме вписанного руками.
+        $vatAsk = ! $garage && $offer->supplier_vat_source !== 'human';
         $data = $request->validate([
             // «Неизвестен» (07.12.2026, владелец: зелёная «не нажималась», пока НДС не выбран) — предложение не трогаем, схема по нему.
             'supplier_vat' => [Rule::requiredIf($vatAsk), 'nullable', Rule::in([...array_map('strval', Vat::RATES), 'unknown'])],
@@ -118,7 +119,7 @@ class GiveController
             $data['pickup'] = 'us';
         }
         // Ответ про НДС пишется в предложение после всех переспросов; схема по умолчанию и «Точно?» — уже от ответа (копией).
-        $vat = $offer->supplier_vat === null && is_numeric($data['supplier_vat'] ?? null) ? (int) $data['supplier_vat'] : null;
+        $vat = $vatAsk && is_numeric($data['supplier_vat'] ?? null) ? (int) $data['supplier_vat'] : null;
         $probe = $vat === null ? $offer : (clone $offer)->forceFill(['supplier_vat' => $vat, 'prices_include_vat' => $vat > 0]);
         $scheme = DealScheme::resolve($probe, DealScheme::tryFrom($data['scheme'] ?? ''));
         // Не та схема, что обычно у поставщика (03.11.2026: Land Cruiser 781R приняли «через ПРАЙМ», а договор напрямую) — переспросить.
@@ -144,7 +145,7 @@ class GiveController
 
         // Тем же путём, что «Цены с НДС» редактора (`OfferRequest`, `fields/vat-check`): рукой, с записью в «Историю», до `Give`.
         if ($vat !== null) {
-            app(UpdateOffer::class)($offer, ['supplier_vat' => $vat, 'supplier_vat_source' => 'human', 'supplier_vat_message_id' => null, 'supplier_vat_at' => now()],
+            app(UpdateOffer::class)($offer, ['supplier_vat' => $vat, 'supplier_vat_source' => 'human', 'supplier_vat_message_id' => null, 'supplier_vat_at' => now(), 'supplier_vat_note' => null],
                 $request->user(), ['why' => $bid ? 'При принятии подтверждения' : 'При передаче в сделку']);
         }
         $handOver = $offer->deal()->exists();

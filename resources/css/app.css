@@ -564,6 +564,10 @@ html.kb-open { --home-gap: 0px; }
   .is-vat-wait .vat-on { display: none; }
   .is-vat-wait .vat-gated { opacity: .4; pointer-events: none; transition: opacity .15s; }
   .vat-gated { transition: opacity .15s; }
+  /* Вероятный по источнику вариант (`SupplierVat::hint`) — лаймовой обводкой (владелец: «зелёным обводить»), отмечают сами. */
+  .segment label.vat-sug { box-shadow: inset 0 0 0 1.5px var(--color-accent); }
+  .vat-hint { @apply flex items-start gap-1.5 text-sm text-ink-muted; }
+  .vat-hint svg { margin-top: 1px; color: var(--color-accent-text); }
   .is-vat-wait .btn:disabled { @apply bg-surface-3 text-ink-muted; opacity: 1; font-weight: 400; }
   /* «Передать» строками (`x-garage.hand-over-sheet`, 03.12.2026, владелец выбрал вариант Б): строки по выбору — у «Себе» нет «Везёт» и
      «Сообщения», «Когда» — только при «Уже вывезли», «Везёт» — только у страховой;
@@ -2365,6 +2369,9 @@ html.kb-open { --home-gap: 0px; }
   .row.buyer-row { position: relative; }
   .buyer-pick::before { content: ''; position: absolute; inset: 0; }
   .buyer-tels { position: relative; z-index: 1; }
+  /* «Владелец» в «Вывозе» (`x-deal.handover`, 07.12.2026): правку открывает строка, «Готово» над ней — только в правке. */
+  .owner-done { display: none; }
+  [data-editing] .owner-done { display: inline-flex; }
   /* Действия счёта в «Деньгах» сделки — продолжение его строки, без линии сверху (13.11.2026): «Скопировать», «Отправить»
      ссылку и тихое «Оплатили без ссылки…». */
   .invoice-acts { @apply flex flex-wrap items-center gap-2 px-4 pb-3 -mt-1; }
