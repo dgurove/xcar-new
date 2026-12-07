@@ -2,6 +2,7 @@
 
 namespace App\Media;
 
+use App\Live\RefreshCar;
 use App\Offers\Offer;
 use App\Offers\OfferState;
 use App\Park\Vehicle;
@@ -52,13 +53,14 @@ final class Hidden
      */
     public static function set(iterable $media, bool $hidden): void
     {
-        DB::transaction(function () use ($media, $hidden) {
+        // Экраны машины — одним событием после всех кадров (`RefreshCar::batch`).
+        RefreshCar::batch(fn () => DB::transaction(function () use ($media, $hidden) {
             foreach ($media as $m) {
                 if (self::is($m) !== $hidden) {
                     $m->setCustomProperty('hidden', $hidden)->save();
                 }
             }
-        });
+        }));
     }
 
     /** Глаз: переключить и сохранить. */

@@ -3,8 +3,8 @@
 namespace App\Media;
 
 use App\Cars\Car;
+use App\Offers\Estimate;
 use App\Offers\EstimateState;
-use App\Offers\Offer;
 use App\Users\User;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
@@ -33,17 +33,30 @@ final class CleanFor
         return self::answered((int) $media->model_id, (int) $user->id);
     }
 
-    /** Ответил по машине и сейчас не оценивает; раз на запрос — каталог спрашивает по кадру. */
+    /**
+     * Ответил по машине и сейчас не оценивает. Все оценки менеджера с машинами — одной выборкой на запрос (07.12.2026: лента
+     * спрашивала по два запроса на каждую машину, 39 машин — 78 запросов; оценок у самого занятого менеджера ~600 строк).
+     */
     private static function answered(int $carId, int $userId): bool
     {
-        return once(function () use ($carId, $userId) {
-            $offer = Offer::where('car_id', $carId)->first(['id', 'share_locked']);
-            if (! $offer || $offer->share_locked) {
-                return false;
-            }
-            $states = $offer->estimates()->where('user_id', $userId)->pluck('state')->map(fn ($s) => $s instanceof EstimateState ? $s : EstimateState::from($s));
+        return self::answeredCars($userId)[$carId] ?? false;
+    }
 
-            return $states->isNotEmpty() && ! $states->contains(EstimateState::Asked);
+    /** @return array<int, bool> car_id => ответил и не оценивает, а «Запретить шеринг» не стоит */
+    private static function answeredCars(int $userId): array
+    {
+        return once(function () use ($userId) {
+            $cars = [];
+            Estimate::query()->join('offers', 'offers.id', '=', 'offer_estimates.offer_id')
+                ->where('offer_estimates.user_id', $userId)->whereNotNull('offers.car_id')
+                ->toBase()->get(['offers.car_id', 'offers.share_locked', 'offer_estimates.state'])
+                ->each(function ($row) use (&$cars) {
+                    $car = (int) $row->car_id;
+                    $ok = ! $row->share_locked && $row->state !== EstimateState::Asked->value;
+                    $cars[$car] = ($cars[$car] ?? true) && $ok;
+                });
+
+            return $cars;
         });
     }
 }

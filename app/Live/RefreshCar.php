@@ -79,6 +79,37 @@ final class RefreshCar
             return;
         }
         $id = (int) $media->model_id;
+        if (self::$batch !== null) {
+            self::$batch[$id] = true;
+
+            return;
+        }
         DB::afterCommit(fn () => CarChanged::dispatch($id, ['photos']));
+    }
+
+    /** Машины, чьи кадры правит идущая пачка (`batch`); вне пачки — null. @var array<int, true>|null */
+    private static ?array $batch = null;
+
+    /**
+     * Пачка правок кадров — одно «машина изменилась» на машину после неё, а не на каждый кадр (07.12.2026: «Скрыть все» на
+     * сотне кадров слало сотню событий, по ~25 запросов каждое, — 1300–5200 запросов и до 9 с у Андрея). Упало — ничего не шлём.
+     */
+    public static function batch(callable $work): mixed
+    {
+        if (self::$batch !== null) {
+            return $work();
+        }
+        self::$batch = [];
+        try {
+            $result = $work();
+            $cars = array_keys(self::$batch);
+        } finally {
+            self::$batch = null;
+        }
+        foreach ($cars as $id) {
+            DB::afterCommit(fn () => CarChanged::dispatch($id, ['photos']));
+        }
+
+        return $result;
     }
 }

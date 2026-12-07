@@ -69,7 +69,7 @@ class ServerTiming
             $response->header('Server-Timing', $timing);
             $status = method_exists($response, 'getStatusCode') ? $response->getStatusCode() : 200;
             if ($app >= self::SLOW_MS || self::$queries >= self::MANY_QUERIES || $status >= 500) {
-                self::record($request, $status, $app, $db);
+                self::record($request, $status, $app, $db, $status >= 500 ? ($response->exception ?? null) : null);
             }
             // Только удавшиеся: редирект дёшев, 404 картинки без медиатеки (локально) — шум, 5xx — в журнале медленных.
             if ($request->isMethod('GET') && $status === 200) {
@@ -131,10 +131,11 @@ class ServerTiming
         }
     }
 
-    private static function record(Request $request, int $status, float $app, float $db): void
+    /** У 5xx — что упало, классом, строкой кода и началом текста (07.12.2026: пять 500 на `/clean`, а stderr контейнера уже сменился). */
+    private static function record(Request $request, int $status, float $app, float $db, ?Throwable $error = null): void
     {
         try {
-            Log::channel('slow')->info('slow', [
+            Log::channel('slow')->info('slow', ($error ? ['err' => class_basename($error).' '.basename($error->getFile()).':'.$error->getLine().' '.mb_substr($error->getMessage(), 0, 200)] : []) + [
                 'm' => $request->method(),
                 'host' => $request->getHost(),
                 'path' => self::path($request),
