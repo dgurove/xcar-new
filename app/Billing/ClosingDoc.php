@@ -102,9 +102,26 @@ final class ClosingDoc
         $stamp = collect(['park_vehicles', 'billing_invoices', 'billing_charges', 'billing_parties', 'vendors', 'park_tariffs'])
             ->map(fn ($t) => DB::table($t)->max('updated_at'))->implode('|');
         $city = City::viewing();
+        // Устаревшее — сразу, пересчёт после ответа (07.12.2026: любая правка ТС меняла ключ, и первый открывший «Оплаты» парковки
+        // ждал пересчёт всех документов окна — 10 с; так же, как `Support\StaffCache`). Посчитанного нет вовсе — считаем сейчас.
+        $key = 'park.closing.summary:'.$city;
+        $hit = Cache::get($key);
+        if (is_array($hit) && ($hit['stamp'] ?? null) === $stamp) {
+            return $hit['v'];
+        }
+        $fill = function () use ($key, $stamp): array {
+            $v = self::window()->flatten(1)->countBy(fn (self $d) => $d->state)->all();
+            Cache::put($key, ['stamp' => $stamp, 'v' => $v], 86400);
 
-        return Cache::remember('park.closing.summary:'.$city.':'.md5($stamp), 3600,
-            fn () => self::window()->flatten(1)->countBy(fn (self $d) => $d->state)->all());
+            return $v;
+        };
+        if (is_array($hit) && array_key_exists('v', $hit) && ! app()->runningInConsole()) {
+            \Illuminate\Support\defer($fill, $key);
+
+            return $hit['v'];
+        }
+
+        return $fill();
     }
 
     /** Живой документ по ключу строки (карточка рядом): месяц и группа — в самом ключе. */
