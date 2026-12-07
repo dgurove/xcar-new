@@ -97,7 +97,11 @@ final class PromoteCandidate
             'vendor_id' => $vendor?->id,
             'prices_include_vat' => $v('vat') ?? Vendor::offersVat($vendor?->id),
             'supplier_vat' => $v('vat') === null ? Vendor::supplierVat($vendor?->id) : ($v('vat') ? 22 : 0),
-            'supplier_vat_source' => $v('vat') === null ? null : 'letter',
+            // Откуда ставка (08.12.2026): по вендору — `vendor` (прежде без источника, и переспрос «Принять» не говорил, откуда она),
+            // по письму — с письмом и его датой: свежее письмо или документ сравниваются с ней (`SupplierVat::put`).
+            'supplier_vat_source' => $v('vat') === null ? (Vendor::supplierVat($vendor?->id) === null ? null : 'vendor') : 'letter',
+            'supplier_vat_message_id' => $v('vat') === null ? null : $candidate->message?->id,
+            'supplier_vat_at' => $v('vat') === null ? null : ($candidate->message?->date_at ?? now()),
             'answer_by' => $v('answer_by'),
             'insurer_deadline_at' => $answerBy?->toDateString(),
             // Срок обязывающего предложения — из протокола торгов во вложении (`DocumentFields::binding`).

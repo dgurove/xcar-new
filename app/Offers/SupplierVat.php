@@ -36,7 +36,7 @@ use Throwable;
  * 07.12.2026 (владелец: «поищи ещё способы определять НДС», «при передаче в сделку всё равно переспрашивать, писать — судя по такому-то
  * источнику»): тип собственника — источник `owner` (`fromOwner`: описание лота Мигторга «Собственник ЮЛ/ФЛ», письмо «принадлежит
  * юрлицу»), слабее письма и документа, сильнее вендора, словами в `supplier_vat_note`. Документ с нашим ИНН больше не пропускается
- * целиком — только где мы покупатель или комиссионер (`WE_BUY`), а не продавец (`WE_SELL`): договор комиссии Совкомбанка, где ПРАЙМ комиссионер, и есть их «НДС не
+ * целиком — только где мы покупатель или комиссионер, а не продавец (`ours`): договор комиссии Совкомбанка, где ПРАЙМ комиссионер, и есть их «НДС не
  * облагается» (62 таких по проду выпадали). Переспрос «Принять» показывает, откуда ставка (`hint`).
  */
 final class SupplierVat
@@ -47,19 +47,46 @@ final class SupplierVat
     /** Наш ИНН или имя в документе (ПРАЙМ, Р.О.С.). */
     private const US = '/5007110932|9704056013|ООО\W{0,3}(?:ПРАЙМ|Р\.?\s?О\.?\s?С\b)/ui';
 
-    /**
-     * Мы в нём покупатель или комиссионер — документ поставщика (договор комиссии Совкомбанка, счёт Альфы на Р.О.С.). Мы продавец,
-     * поставщик или исполнитель — наш (счёт, ДКП покупателю, хранение «НДС 5 %»): пропуск, как и без ясной роли.
-     */
-    private const WE_BUY = '/(?:Покупател\w*|Комиссионер\w*|Плательщик\w*|Заказчик\w*)\W{0,40}(?:ООО\W{0,3})?[«"]?\s*(?:ПРАЙМ|Р\.?\s?О\.?\s?С\b)|(?:Покупател\w*|Комиссионер\w*|Плательщик\w*|Заказчик\w*)[^.]{0,160}(?:5007110932|9704056013)/ui';
+    /** Подпись стороны: покупатель (группа 1) или продавец (группа 2). */
+    private const ROLE = '/(Покупател|Комиссионер|Плательщик|Заказчик)|(Продав|Поставщик|Исполнитель)/ui';
 
-    private const WE_SELL = '/(?:Продав\w*|Поставщик\w*|Исполнитель)\W{0,40}(?:ООО\W{0,3})?[«"]?\s*(?:ПРАЙМ|Р\.?\s?О\.?\s?С\b)|(?:Продав\w*|Поставщик\w*|Исполнитель)[^.]{0,160}(?:5007110932|9704056013)/ui';
+    /** Подпись дальше этого (байт) от нашего имени — не о нём. */
+    private const ROLE_REACH = 400;
+
+    /**
+     * Мы в документе покупатель или комиссионер — он поставщика (договор комиссии Совкомбанка, ДКП и счёт Альфы на Р.О.С.), продавец,
+     * поставщик или исполнитель — наш (счёт, ДКП покупателю), роли не видно — тоже пропуск (хранение «НДС 5 %»). Роль —
+     * по ближайшей подписи перед нашим именем или ИНН (08.12.2026, ревью: ДКП в две колонки после распознавания — одна строка, «Продавец»
+     * Альфы и «Покупатель» Р.О.С. рядом). Хоть одно место продавцом — наш.
+     */
+    private static function ours(string $t): bool
+    {
+        if (! preg_match_all(self::US, $t, $us, PREG_OFFSET_CAPTURE)) {
+            return false;
+        }
+        preg_match_all(self::ROLE, $t, $roles, PREG_OFFSET_CAPTURE | PREG_SET_ORDER);
+        $buy = false;
+        foreach ($us[0] as [, $at]) {
+            $near = null;
+            foreach ($roles as $r) {
+                if ($r[0][1] < $at && $at - $r[0][1] <= self::ROLE_REACH) {
+                    $near = isset($r[2]) && $r[2][1] >= 0 ? 'sell' : 'buy';
+                }
+            }
+            if ($near === 'sell') {
+                return true;
+            }
+            $buy = $buy || $near === 'buy';
+        }
+
+        return ! $buy;
+    }
 
     /** Ставка из текста или null — ничего про НДС не сказано. */
     public static function fromText(string $text): ?int
     {
         $t = (string) preg_replace('/[\s\x{00A0}]+/u', ' ', $text);
-        if ($t === '' || preg_match(self::SKIP, $t) || (preg_match(self::US, $t) && (! preg_match(self::WE_BUY, $t) || preg_match(self::WE_SELL, $t)))) {
+        if ($t === '' || preg_match(self::SKIP, $t) || self::ours($t)) {
             return null;
         }
         $nds = 'НДС';
@@ -82,7 +109,9 @@ final class SupplierVat
         if (preg_match('/'.$nds.'\s*[-–—:]?\s*'.$num.'\s*(?:руб\.?|₽|р\.)?\s*\(\s*(\d{1,2})\s*%\s*\)/ui', $t, $m) && ($r = self::rate($m[2])) !== null) {
             return self::amount($m[1]) == 0.0 ? 0 : $r;
         }
-        if (preg_match('/без\s+'.$nds.'|'.$nds.'\s+не\s+облага|упрощ[её]нн\w*\s+систем\w*\s+налогооблож/ui', $t)) {
+        // «УСН» (08.12.2026): ИП и организации на упрощёнке пишут в реквизитах просто «УСН» / «применяет УСН» — без НДС.
+        if (preg_match('/без\s+'.$nds.'|'.$nds.'\s+не\s+облага|упрощ[её]нн\w*\s+систем\w*\s+налогооблож/ui', $t)
+            || preg_match('/(?<![\p{L}])УСН(?![\p{L}])/u', $t)) {
             return 0;
         }
         // «НДС 20 %», «ставка НДС 22%».
@@ -232,8 +261,17 @@ final class SupplierVat
     public static function onLetter(Offer $offer, Message $message): void
     {
         if (($rate = self::fromLetter($message)) !== null) {
-            self::put($offer, $rate, 'letter', $message->id, $message->date_at ?? $message->created_at);
+            self::put($offer, $rate, 'letter', $message->id, $message->date_at ?? $message->created_at, self::actor($offer));
         }
+    }
+
+    /**
+     * Кто правит за живое письмо или документ поставщика в идущей сделке — система (`Robot`): без пользователя схема за НДС не идёт
+     * (08.12.2026, владелец: Альфа пишет «C НДС» в письме с реквизитами — сделка должна уйти на Р.О.С.). Без сделки — никто.
+     */
+    private static function actor(Offer $offer): ?User
+    {
+        return Deal::where('offer_id', $offer->id)->active()->exists() ? Robot::user() : null;
     }
 
     /** Документы машины прочитаны — ставка из самого свежего, где она есть (`Collect`). */
@@ -241,7 +279,7 @@ final class SupplierVat
     {
         try {
             if (($offer = $car->offer) && ($doc = self::fromDocuments($car))) {
-                self::put($offer, $doc['rate'], 'document', $doc['message_id'], $doc['at']);
+                self::put($offer, $doc['rate'], 'document', $doc['message_id'], $doc['at'], self::actor($offer));
             }
         } catch (Throwable $e) {
             Log::warning('НДС поставщика из документов не встал', ['car' => $car->id, 'error' => $e->getMessage()]);
@@ -264,11 +302,10 @@ final class SupplierVat
             return false;
         }
         $was = $offer->supplier_vat;
-        // Письмо или документ поставщика — схема сделки за ставкой, как при правке руками (08.12.2026, владелец: Альфа пишет «C НДС» в
-        // письме с реквизитами — сделка должна уйти на Р.О.С.): `SchemeFollowsVat` без пользователя не работает, правит система.
-        $as = $by ?? (in_array($source, ['letter', 'document'], true) && Deal::where('offer_id', $offer->id)->active()->exists() ? Robot::user() : null);
+        // Схема сделки идёт за ставкой (`SchemeFollowsVat`) только при пользователе: его дают живые письмо и документ (`onLetter`,
+        // `onDocuments` — `actor`), ночной прогон и подсказка собственника — нет.
         app(UpdateOffer::class)($offer, ['supplier_vat' => $rate, 'supplier_vat_source' => $source, 'supplier_vat_message_id' => $messageId, 'supplier_vat_at' => $at ?? now(), 'supplier_vat_note' => $note],
-            $as, ['why' => 'НДС поставщика '.self::fromWord($source)]);
+            $by, ['why' => 'НДС поставщика '.self::fromWord($source)]);
         // Пустой НДС и «без НДС» — одна ставка счёта (`DealContract::vatRate`): перевыставлять и будить сотрудников незачем.
         if ($was === $rate || ($was === null && $rate === 0)) {
             return true;

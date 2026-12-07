@@ -120,7 +120,14 @@ class GiveController
         }
         // Ответ про НДС пишется в предложение после всех переспросов; схема по умолчанию и «Точно?» — уже от ответа (копией).
         $vat = $vatAsk && is_numeric($data['supplier_vat'] ?? null) ? (int) $data['supplier_vat'] : null;
-        $probe = $vat === null ? $offer : (clone $offer)->forceFill(['supplier_vat' => $vat, 'prices_include_vat' => $vat > 0]);
+        // «Неизвестен», а ставка стояла сама (вендор, письмо, собственник) — человек её не подтвердил: сделка без неё, ставка снимается
+        // (08.12.2026, ревью: иначе «Неизвестен» уводил на Р.О.С. по угаданным 22 %).
+        $forget = $vatAsk && ($data['supplier_vat'] ?? null) === 'unknown' && $offer->supplier_vat !== null;
+        $probe = match (true) {
+            $vat !== null => (clone $offer)->forceFill(['supplier_vat' => $vat, 'prices_include_vat' => $vat > 0]),
+            $forget => (clone $offer)->forceFill(['supplier_vat' => null, 'prices_include_vat' => false]),
+            default => $offer,
+        };
         $scheme = DealScheme::resolve($probe, DealScheme::tryFrom($data['scheme'] ?? ''));
         // Не та схема, что обычно у поставщика (03.11.2026: Land Cruiser 781R приняли «через ПРАЙМ», а договор напрямую) — переспросить.
         if (! $garage && ! $request->boolean('scheme_ok') && ($ask = DealScheme::unusual($probe, $scheme))) {
@@ -144,9 +151,10 @@ class GiveController
             : new Giving($offer, isset($data['manager_id']) ? User::find($data['manager_id']) : null, $garage, $amount, ...$money);
 
         // Тем же путём, что «Цены с НДС» редактора (`OfferRequest`, `fields/vat-check`): рукой, с записью в «Историю», до `Give`.
-        if ($vat !== null) {
-            app(UpdateOffer::class)($offer, ['supplier_vat' => $vat, 'supplier_vat_source' => 'human', 'supplier_vat_message_id' => null, 'supplier_vat_at' => now(), 'supplier_vat_note' => null],
-                $request->user(), ['why' => $bid ? 'При принятии подтверждения' : 'При передаче в сделку']);
+        if ($vat !== null || $forget) {
+            app(UpdateOffer::class)($offer, ['supplier_vat' => $vat, 'supplier_vat_source' => $vat === null ? null : 'human', 'supplier_vat_message_id' => null,
+                'supplier_vat_at' => $vat === null ? null : now(), 'supplier_vat_note' => null],
+                $request->user(), ['why' => ($bid ? 'При принятии подтверждения' : 'При передаче в сделку').($vat === null ? ': НДС неизвестен' : '')]);
         }
         $handOver = $offer->deal()->exists();
         // Отдают из «Отказ от сделки…» (03.12.2026, `RefuseDeal`): причина едет с формой (`refuse[…]`) — у прежней сделки.

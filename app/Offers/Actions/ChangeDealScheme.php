@@ -18,7 +18,8 @@ final class ChangeDealScheme
 {
     public function __construct(private UpdateDealMoney $money, private AdvanceOnBuyerData $advance) {}
 
-    public function __invoke(Deal $deal, DealScheme $scheme, User $by, bool $ok = true): Deal
+    /** @param  ?string  $why  откуда смена, дописывается в «Историю» («по письму поставщика» — `SchemeFollowsVat`) */
+    public function __invoke(Deal $deal, DealScheme $scheme, User $by, bool $ok = true, ?string $why = null): Deal
     {
         $deal->loadMissing('offer.vendor');
         if (! in_array($scheme, DealScheme::casesFor($deal->offer->vendor, $deal->offer), true)) {
@@ -41,7 +42,7 @@ final class ChangeDealScheme
         if ($deal->payer?->isOurs()) {
             $deal->forceFill(['payer_party_id' => null])->save();
         }
-        ($this->money)($deal->fresh(), $by, $deal->commission, $scheme, $deal->share, 'Схема: '.$was->label().' → '.$scheme->label());
+        ($this->money)($deal->fresh(), $by, $deal->commission, $scheme, $deal->share, 'Схема: '.$was->label().' → '.$scheme->label().($why ? ', '.$why : ''));
         $deal = $deal->fresh(['offer', 'contract.buyer.party']);
         // «Через Р.О.С.» — с НДС (17.11.2026, владелец): цены машины встают «С НДС» сами (галки НДС в окне сделки нет); обратно
         // схема за НДС идёт сама (`SchemeFollowsVat`), здесь круга нет — схема уже Р.О.С.

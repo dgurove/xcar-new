@@ -34,7 +34,9 @@ final class SchemeFollowsVat
         if (! $want || $want === $now || ! in_array($now, self::FOLLOWING, true) || ! in_array($want, DealScheme::casesFor($offer->vendor, $offer), true)) {
             return null;
         }
-        ($this->change)($deal, $want, $by);
+        // Ставку поставило письмо или документ поставщика — в «Истории» так и сказано: правит система, а не тот, чьё имя стоит.
+        $why = match ($offer->supplier_vat_source) { 'letter' => 'по письму поставщика', 'document' => 'по документу поставщика', default => null };
+        ($this->change)($deal, $want, $by, why: $why);
 
         return $want;
     }

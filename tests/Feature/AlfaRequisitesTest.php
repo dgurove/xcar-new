@@ -322,7 +322,9 @@ class AlfaRequisitesTest extends TestCase
         $this->actingAs($this->admin);
         $html = (string) $this->blade('<x-offer.give-deal :offer="$offer" :bid="$bid"/>', ['offer' => $offer->fresh(), 'bid' => $bid]);
         $this->assertStringContainsString('Описание лота на Мигторге: собственник ФЛ, значит скорее без НДС', $html);
-        $this->assertMatchesRegularExpression('/<label class="vat-sug"><input type="radio" name="supplier_vat" value="0"/', $html);
+        // Обведён вариант подсказки («без НДС»), и только он.
+        $this->assertMatchesRegularExpression('/<label[^>]*\\bvat-sug\\b[^>]*>\\s*<input[^>]*name="supplier_vat"[^>]*value="0"/', $html);
+        $this->assertSame(1, substr_count($html, 'vat-sug'));
         $this->assertStringContainsString('is-vat-wait', $html);
 
         $url = 'http://'.config('xcar.crm_host').'/confirmations/'.$bid->id.'/accept';
@@ -330,6 +332,28 @@ class AlfaRequisitesTest extends TestCase
         $this->post($url, ['to' => 'deal', 'supplier_vat' => 0, 'pickup' => 'us'])->assertSessionHasNoErrors();
         $this->assertSame('human', $offer->fresh()->supplier_vat_source);
         $this->assertNull($offer->fresh()->supplier_vat_note);
+    }
+
+    /** «Неизвестен» при угаданной ставке (08.12.2026, ревью): ставка снимается, сделка — как без НДС, а не на Р.О.С. по угаданным 22 %. */
+    public function test_unknown_answer_drops_guessed_vat(): void
+    {
+        Notification::fake();
+        $this->admin = User::create(['name' => 'Андрей', 'phone' => '79000000001', 'roles' => [Role::Admin], 'approved_at' => now()]);
+        $this->manager = User::create(['name' => 'Денис', 'phone' => '79000000002', 'roles' => [Role::Manager], 'approved_at' => now()]);
+        $vendor = Vendor::create(['name' => 'Альфа НДС']);
+        $vendor->forceFill(['pay_before_pickup' => true])->save();
+        app(ApplyPreset::class)($vendor->workflowOrNew(Track::Sale), Preset::Alfa);
+        $offer = Offer::create(['vendor_id' => $vendor->id, 'floor_price' => 900000, 'asking_price' => 1200000, 'bids_close_at' => now()->addDay()]);
+        $offer->forceFill(['state' => OfferState::Open, 'supplier_vat' => 22, 'supplier_vat_source' => 'owner', 'supplier_vat_note' => 'Описание лота на Мигторге: собственник ЮЛ'])->save();
+        $offer->viewers()->create(['user_id' => $this->manager->id, 'opens_at' => now()]);
+        $bid = app(PlaceBid::class)($offer->fresh(), $this->manager, 1200000);
+
+        $url = 'http://'.config('xcar.crm_host').'/confirmations/'.$bid->id.'/accept';
+        $this->actingAs($this->admin)->post($url, ['to' => 'deal', 'supplier_vat' => 'unknown', 'pickup' => 'us'])->assertSessionHasNoErrors();
+        $offer = $offer->fresh();
+        $this->assertNull($offer->supplier_vat);
+        $this->assertNull($offer->supplier_vat_source);
+        $this->assertSame(DealScheme::Insurer, $offer->deal->scheme);
     }
 
     /** «Неизвестен» (07.12.2026, владелец): принимается, НДС предложения не пишется, схема — по самому предложению. */

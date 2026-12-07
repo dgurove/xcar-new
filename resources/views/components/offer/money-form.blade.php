@@ -46,9 +46,11 @@
     $vatOld = old('supplier_vat');
     $withVat = $vatAsk ? (clone $offer)->forceFill(['supplier_vat' => $vatRate, 'prices_include_vat' => true]) : null;
     $noVat = $vatAsk ? (clone $offer)->forceFill(['supplier_vat' => 0, 'prices_include_vat' => false]) : null;
+    // «Неизвестен» — без угаданной ставки (`GiveController` её снимает): схема и «Точно?» как у предложения без НДС.
+    $unknownVat = $vatAsk ? (clone $offer)->forceFill(['supplier_vat' => null, 'prices_include_vat' => false]) : null;
     $vatUnknown = $vatOld === 'unknown';
     $vatAnswered = $vatOld !== null && $vatOld !== '';
-    $vatDefaults = $vatAsk ? ['vat' => DealScheme::forOffer($withVat), 'novat' => DealScheme::forOffer($noVat), 'unknown' => $scheme] : null;
+    $vatDefaults = $vatAsk ? ['vat' => DealScheme::forOffer($withVat), 'novat' => DealScheme::forOffer($noVat), 'unknown' => DealScheme::choiceFor($offer->vendor?->deal_format, DealScheme::forOffer($unknownVat))] : null;
     $vatWait = $vatAsk && ! $vatAnswered;
     if ($vatAsk && old('scheme') === null) {
         $scheme = match (true) {
@@ -58,7 +60,11 @@
         };
     }
     // Ответ уже был (форма вернулась с ошибкой) — переспрос «Точно?» по нему; «Неизвестен» — по самому предложению.
-    $askOffer = $vatAsk && $vatAnswered && ! $vatUnknown ? ((int) $vatOld > 0 ? $withVat : $noVat) : $offer;
+    $askOffer = match (true) {
+        $vatAsk && $vatUnknown => $unknownVat,
+        $vatAsk && $vatAnswered => (int) $vatOld > 0 ? $withVat : $noVat,
+        default => $offer,
+    };
     // ДКП и «страховой напрямую»: покупатель платит не нам — сумма ему, нам подбор, вознаграждение удерживает менеджер.
     $dkp = (bool) $scheme?->paysSelection();
     $payee = $scheme?->payeeLabel() ?? DealScheme::OwnerDkp->payeeLabel();
@@ -114,7 +120,7 @@
                     <label class="row row-check">
                         <span class="min-w-0 flex-1"><span class="block">{{ $s->label() }}</span><span class="row-sub">{{ $s->hint() }}</span></span>
                         <span class="check"><input type="radio" name="scheme" value="{{ $s->value }}" @checked($scheme === $s) data-action="commission#scheme" data-selection="{{ $s->paysSelection() ? 1 : 0 }}" data-payee="{{ $s->payeeLabel() }}" @if ($offer && ($ask = DealScheme::unusual($askOffer, $s))) data-ask="{{ $ask }}" @endif
-                            @if ($vatAsk) data-ask-vat="{{ DealScheme::unusual($withVat, $s) }}" data-ask-novat="{{ DealScheme::unusual($noVat, $s) }}" data-ask-unknown="{{ DealScheme::unusual($offer, $s) }}" @endif></span>
+                            @if ($vatAsk) data-ask-vat="{{ DealScheme::unusual($withVat, $s) }}" data-ask-novat="{{ DealScheme::unusual($noVat, $s) }}" data-ask-unknown="{{ DealScheme::unusual($unknownVat, $s) }}" @endif></span>
                     </label>
                 @endforeach
             </div>

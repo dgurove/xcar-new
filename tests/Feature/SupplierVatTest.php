@@ -56,6 +56,9 @@ class SupplierVatTest extends TestCase
             'Комиссионер: ООО «ПРАЙМ», ИНН 5007110932. по договору комиссии № 870308/2026. НДС не облагается»' => 0,
             'Покупатель: ООО «Р.О.С.», ИНН 9704056013. Оплата за поврежденное ТС, в т.ч. НДС 22% - 60 049,18 руб.' => 22,
             'Поставщик: ООО «ПРАЙМ», ИНН 5007110932, Покупатель: Иванов. В том числе НДС 5 %: 12 648,57' => null,
+            // ДКП в две колонки после распознавания — одной строкой: роль по ближайшей подписи (08.12.2026).
+            'Продавец: АО «АльфаСтрахование», ИНН 7713056834 Покупатель: ООО «Р.О.С.», ИНН 9704056013 Цена 1 000 000 руб., в т.ч. НДС 22% - 180 327,87 руб.' => 22,
+            'Индивидуальный предприниматель Петров П. П., ИНН 772800000000, УСН' => 0,
         ];
         foreach ($cases as $text => $rate) {
             $this->assertSame($rate, SupplierVat::fromText($text), $text);
@@ -152,10 +155,18 @@ class SupplierVatTest extends TestCase
         $this->assertNull($offer->fresh()->supplier_vat);
         $this->assertSame(DealScheme::Insurer, $deal->fresh()->schemeOf());
 
-        // Письмо «C НДС» — Р.О.С.; потом «Без НДС» — снова «Напрямую».
-        SupplierVat::put($offer->fresh(), 22, 'letter', null, now());
+        // Ночной прогон (без пользователя) ставку пишет, схему — нет.
+        SupplierVat::put($offer->fresh(), 22, 'document', null, now()->subDay());
+        $this->assertSame(22, $offer->fresh()->supplier_vat);
+        $this->assertSame(DealScheme::Insurer, $deal->fresh()->schemeOf());
+        SupplierVat::put($offer->fresh(), 0, 'document', null, now()->subDay()->addMinute());
+
+        // Живое письмо «C НДС» (`onLetter` — от системы) — Р.О.С. с пометкой в «Истории»; потом «Без НДС» — снова «Напрямую».
+        SupplierVat::put($offer->fresh(), 22, 'letter', null, now(), \App\Billing\Robot::user());
         $this->assertSame(DealScheme::Ros, $deal->fresh()->schemeOf());
-        SupplierVat::put($offer->fresh(), 0, 'letter', null, now()->addMinute());
+        $history = $offer->fresh()->events()->get()->map(fn ($e) => json_encode($e->payload, JSON_UNESCAPED_UNICODE))->implode(' ');
+        $this->assertStringContainsString('по письму поставщика', $history);
+        SupplierVat::put($offer->fresh(), 0, 'letter', null, now()->addMinute(), \App\Billing\Robot::user());
         $this->assertSame(DealScheme::Insurer, $deal->fresh()->schemeOf());
     }
 
