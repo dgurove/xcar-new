@@ -49,19 +49,21 @@ final class StaffCache
      * @param  Closure(): T  $compute
      * @param  ?string  $group  метка сброса; null — только срок
      * @param  bool  $background  есть прежнее — отдать его, а пересчитать после ответа
+     * @param  ?float  $since  версия данных, по которым считают (`TabIndex::version`): посчитанное по другой — устаревшее, как
+     *                         после сброса группы; в ключе она оставляла бы новый ключ пустым — и каждый раз считать до ответа
      * @return T
      */
-    public static function remember(string $key, int $seconds, Closure $compute, ?string $group = self::TABS, bool $background = false): mixed
+    public static function remember(string $key, int $seconds, Closure $compute, ?string $group = self::TABS, bool $background = false, ?float $since = null): mixed
     {
-        return self::perRequest('staff-cache:'.$key, function () use ($key, $seconds, $compute, $group, $background) {
+        return self::perRequest('staff-cache:'.$key, function () use ($key, $seconds, $compute, $group, $background, $since) {
             $hit = Cache::get('staff-cache:'.$key);
-            if (self::isFresh($hit, $seconds, $group)) {
+            if (self::isFresh($hit, $seconds, $group, $since)) {
                 return $hit['v'];
             }
             $stale = is_array($hit) && array_key_exists('v', $hit) ? $hit : null;
             $own = self::own();
             if ($stale && $background && ! $own && ! app()->runningInConsole()) {
-                defer(fn () => self::refresh($key, $seconds, $compute, $group), 'staff-cache:'.$key);
+                defer(fn () => self::refresh($key, $seconds, $compute, $group, $since), 'staff-cache:'.$key);
 
                 return $stale['v'];
             }
@@ -74,18 +76,18 @@ final class StaffCache
                 try {
                     $lock->block(self::WAIT);
                 } catch (LockTimeoutException) {
-                    return self::store($key, $seconds, $compute);
+                    return self::store($key, $seconds, $compute, $since);
                 }
                 // Пока ждали, сосед посчитал — берём его.
                 self::forgetStamp($group);
-                if (($hit = self::fresh($key, $seconds, $group)) !== null) {
+                if (($hit = self::fresh($key, $seconds, $group, $since)) !== null) {
                     $lock->release();
 
                     return $hit['v'];
                 }
             }
             try {
-                return self::store($key, $seconds, $compute);
+                return self::store($key, $seconds, $compute, $since);
             } finally {
                 $lock->release();
             }
@@ -93,7 +95,7 @@ final class StaffCache
     }
 
     /** Пересчёт после ответа: один на ключ и один на сервер; занято — останется прежнее до следующего запроса. */
-    private static function refresh(string $key, int $seconds, Closure $compute, ?string $group): void
+    private static function refresh(string $key, int $seconds, Closure $compute, ?string $group, ?float $since = null): void
     {
         $lock = Cache::lock('staff-cache-lock:'.$key, 60);
         if (! $lock->get()) {
@@ -107,8 +109,8 @@ final class StaffCache
         }
         try {
             self::forgetStamp($group);
-            if (! self::isFresh(Cache::get('staff-cache:'.$key), $seconds, $group)) {
-                self::store($key, $seconds, $compute);
+            if (! self::isFresh(Cache::get('staff-cache:'.$key), $seconds, $group, $since)) {
+                self::store($key, $seconds, $compute, $since);
             }
         } catch (\Throwable $e) {
             report($e);
@@ -152,29 +154,29 @@ final class StaffCache
     }
 
     /** @return ?array{v: mixed, at: float} значение, посчитанное после сброса группы и моложе срока */
-    private static function fresh(string $key, int $seconds, ?string $group): ?array
+    private static function fresh(string $key, int $seconds, ?string $group, ?float $since = null): ?array
     {
         $hit = Cache::get('staff-cache:'.$key);
 
-        return self::isFresh($hit, $seconds, $group) ? $hit : null;
+        return self::isFresh($hit, $seconds, $group, $since) ? $hit : null;
     }
 
     /** @phpstan-assert-if-true array{v: mixed, at: float} $hit */
-    private static function isFresh(mixed $hit, int $seconds, ?string $group): bool
+    private static function isFresh(mixed $hit, int $seconds, ?string $group, ?float $since = null): bool
     {
-        if (! is_array($hit) || ! array_key_exists('v', $hit) || microtime(true) - $hit['at'] > $seconds) {
+        if (! is_array($hit) || ! array_key_exists('v', $hit) || microtime(true) - $hit['at'] > $seconds || ($hit['s'] ?? null) !== $since) {
             return false;
         }
 
         return $group === null || $hit['at'] > self::stamp($group);
     }
 
-    private static function store(string $key, int $seconds, Closure $compute): mixed
+    private static function store(string $key, int $seconds, Closure $compute, ?float $since = null): mixed
     {
-        // Время — начала расчёта: правка, случившаяся, пока считали, делает значение устаревшим.
+        // Время — начала расчёта: правка, случившаяся, пока считали, делает значение устаревшим. Версия — та, что была до расчёта.
         $at = microtime(true);
         $value = $compute();
-        Cache::put('staff-cache:'.$key, ['v' => $value, 'at' => $at], max($seconds * 2, self::KEEP));
+        Cache::put('staff-cache:'.$key, ['v' => $value, 'at' => $at, ...($since !== null ? ['s' => $since] : [])], max($seconds * 2, self::KEEP));
 
         return $value;
     }

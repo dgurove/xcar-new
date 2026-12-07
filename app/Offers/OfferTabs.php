@@ -78,6 +78,16 @@ final class OfferTabs
         return array_map(fn ($row) => [(int) $row->id, $row->k], self::union(fn () => Offer::query()->notEmptyDraft()));
     }
 
+    /**
+     * Вкладки модератора, где его условие не как у админа (`OfferController::MODERATOR_OWN`, `scopeFor` admin: false), — для
+     * его чисел колеса из готовой раскладки (`TabIndex::rebuild`, 07.12.2026). @return list<array{0: int, 1: string}>
+     */
+    public static function moderatorMemberships(): array
+    {
+        return array_map(fn ($row) => [(int) $row->id, $row->k],
+            self::union(fn () => Offer::query()->notEmptyDraft(), array_values(array_diff(self::keys(), OfferController::MODERATOR_OWN)), admin: false));
+    }
+
     /** @param callable(): \Illuminate\Database\Eloquent\Builder $base @param list<string> $skip @return array<int, string> */
     private static function layout(callable $base, array $skip = []): array
     {
@@ -90,13 +100,13 @@ final class OfferTabs
     }
 
     /** @param callable(): \Illuminate\Database\Eloquent\Builder $base @param list<string> $skip @return list<object{id: int, k: string}> */
-    private static function union(callable $base, array $skip = []): array
+    private static function union(callable $base, array $skip = [], bool $admin = true): array
     {
         // Одним запросом (17.11.2026): номера всех вкладок — `union all` условий самих вкладок с порядком колеса; машина в
         // нескольких — первая по порядку, как прежде. Было ~24 выборки по одной.
         $union = null;
         foreach (array_diff(self::keys(), $skip) as $i => $key) {
-            $q = OfferController::scopeFor($key, $base(), true)->toBase()
+            $q = OfferController::scopeFor($key, $base(), $admin)->toBase()
                 ->cloneWithout(['orders', 'columns', 'limit', 'offset'])->cloneWithoutBindings(['order', 'select'])
                 ->select('offers.id')->selectRaw('cast(? as text) as k, cast(? as int) as o', [$key, $i]);
             $union = $union ? $union->unionAll($q) : $q;

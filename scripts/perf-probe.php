@@ -12,7 +12,8 @@
  *   php scripts/perf-probe.php /deals --host=site --user=6
  *
  * Ключи: --user=3, --host=crm|site|park|logistics|partner, --frame=имя, --rows=ключи, --list, --top=6 (сколько строк
- * разбора), --trace (места в коде вместо текста запросов), --dups (одинаковые запросы с теми же значениями), --cold (разбор холодного прогона, а не тёплого).
+ * разбора), --trace (места в коде вместо текста запросов), --dups (одинаковые запросы с теми же значениями), --cold (разбор холодного прогона, а не тёплого), --no-index (без
+ * готовой раскладки вкладок, как сразу после выкладки).
  *
  * Мерить только так, а не `tinker`-ом: в консоли пакетные выборки на запрос (`once` в `RepriceAsk::dealDue`,
  * `ReplyReview::waiting`, `Position::firstCredits`) намеренно отключены, и список сделок даёт по четыре запроса на строку —
@@ -26,6 +27,9 @@ require __DIR__.'/../vendor/autoload.php';
 $app = require __DIR__.'/../bootstrap/app.php';
 $kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
 $kernel->bootstrap();
+// Готовая раскладка вкладок (`TabIndex`) на проде собрана всегда (`tabs:index` раз в минуту): её версию берём из общего кэша,
+// иначе холодный прогон считал бы всё по-старому, как сразу после выкладки. `--no-index` — как без индекса.
+$tabIndex = Illuminate\Support\Facades\Cache::store('database')->get(App\Offers\TabIndex::VERSION);
 config(['cache.default' => 'array']);
 $app->forgetInstance('cache.store');
 
@@ -37,7 +41,7 @@ use Illuminate\Support\Once;
 $urls = [];
 $opt = ['user' => 3, 'host' => 'crm', 'top' => 6];
 foreach (array_slice($argv, 1) as $arg) {
-    if (preg_match('/^--([a-z]+)(?:=(.*))?$/', $arg, $m)) {
+    if (preg_match('/^--([a-z-]+)(?:=(.*))?$/', $arg, $m)) {
         $opt[$m[1]] = $m[2] ?? true;
     } else {
         $urls[] = $arg;
@@ -97,6 +101,9 @@ $hit = function (string $url, bool $cold) use ($app, $kernel, $host, $headers, $
         Once::flush();
         if ($cold) {
             Cache::flush();
+            if ($GLOBALS['tabIndex'] !== null && ! isset($opt['no-index'])) {
+                Cache::forever(App\Offers\TabIndex::VERSION, $GLOBALS['tabIndex']);
+            }
         }
         $request = Request::create('http://'.$host.$url, 'GET');
         $request->headers->set('Accept', 'text/html');

@@ -2,6 +2,7 @@
 
 namespace App\Offers;
 
+use App\Http\Admin\OfferController;
 use App\Offers\Jobs\RebuildTabIndex;
 use App\Support\Memo;
 use App\Support\StaffCache;
@@ -21,10 +22,14 @@ use Illuminate\Support\Facades\DB;
  * - Своё действие — сразу: POST, что сбросил раскладку, пересчитывает её сам при первом чтении после правки (`ensure`), до
  *   своего ответа: пилюля после «Оценить» и строка во «Всех» верные.
  * - Индекса ещё нет (сразу после выкладки) — читатели считают по-старому.
+ * - Модератор (07.12.2026): вкладки, где его условие не как у админа (`OfferController::MODERATOR_OWN`), лежат ещё раз видом
+ *   `moder` — по `scopeFor` admin: false; остальные у него те же, что у админа. Его числа колеса — тоже из индекса: условиями
+ *   по базе они шли по секунде на каждую страницу (версия индекса в ключе чисел меняется раз в минуту).
  */
 final class TabIndex
 {
-    private const VERSION = 'tab-index-version';
+    /** Версия раскладки в кэше; новое в составе индекса — новый ключ: пока новый не собран, читатели считают по-старому. */
+    public const VERSION = 'tab-index-v2';
 
     private const DIRTY = 'tab-index-dirty';
 
@@ -86,6 +91,7 @@ final class TabIndex
                 self::$building = $deals;
                 try {
                     $offers = OfferTabs::memberships();
+                    $moder = OfferTabs::moderatorMemberships();
                     $carcade = OfferTabs::carcadeLayout();
                 } finally {
                     self::$building = null;
@@ -100,6 +106,10 @@ final class TabIndex
                     $rows[] = ['kind' => 'offer', 'offer_id' => $id, 'tab' => $tab, 'first' => ! isset($first[$id]), 'ours' => false, 'carcade' => false,
                         'overdue' => false, 'parts' => null];
                     $first[$id] = true;
+                }
+                foreach ($moder as [$id, $tab]) {
+                    $rows[] = ['kind' => 'moder', 'offer_id' => $id, 'tab' => $tab, 'first' => false, 'ours' => false, 'carcade' => false,
+                        'overdue' => false, 'parts' => null];
                 }
                 foreach ($carcade as $id => $tab) {
                     $rows[] = ['kind' => 'carcade', 'offer_id' => $id, 'tab' => $tab, 'first' => true, 'ours' => false, 'carcade' => true,
@@ -136,10 +146,16 @@ final class TabIndex
         return self::read($kind, fn ($r) => $r->tab, firstOnly: true);
     }
 
-    /** Номера машин вкладки предложений подзапросом — для `whereIn('offers.id', …)`. */
-    public static function members(string $tab): Builder
+    /** Номера машин вкладки предложений подзапросом — для `whereIn('offers.id', …)`. admin — вид `scopeFor` (модератору — false). */
+    public static function members(string $tab, bool $admin = true): Builder
     {
-        return DB::table('offer_tab_index')->select('offer_id')->where('kind', 'offer')->where('tab', $tab);
+        return DB::table('offer_tab_index')->select('offer_id')->where('kind', self::kind($tab, $admin))->where('tab', $tab);
+    }
+
+    /** Вид строк вкладки: у модератора свои — только там, где его условие другое. */
+    private static function kind(string $tab, bool $admin): string
+    {
+        return ! $admin && in_array($tab, OfferController::MODERATOR_OWN, true) ? 'moder' : 'offer';
     }
 
     /**
@@ -147,13 +163,15 @@ final class TabIndex
      *
      * @return array<string, int>
      */
-    public static function countIn(array $ids): array
+    public static function countIn(array $ids, bool $admin = true): array
     {
         if (! $ids) {
             return [];
         }
 
-        return DB::table('offer_tab_index')->where('kind', 'offer')->whereIntegerInRaw('offer_id', $ids)
+        return DB::table('offer_tab_index')->whereIntegerInRaw('offer_id', $ids)
+            ->where(fn ($k) => $admin ? $k->where('kind', 'offer')
+                : $k->where(fn ($o) => $o->where('kind', 'offer')->whereNotIn('tab', OfferController::MODERATOR_OWN))->orWhere('kind', 'moder'))
             ->selectRaw('tab, count(*) as n')->groupBy('tab')->pluck('n', 'tab')->map(fn ($n) => (int) $n)->all();
     }
 

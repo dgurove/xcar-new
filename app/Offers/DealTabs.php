@@ -359,7 +359,7 @@ final class DealTabs
         $ids = array_keys($carcade ? self::raw() : self::map());
 
         return StaffCache::remember(self::CACHE.':reward'.($carcade ? ':c' : ''), 30, fn () => $ids === [] ? [] : Deal::active()
-            ->whereIntegerInRaw('offer_id', $ids)->whereNull('commission')->with(['credits', 'garageCar', 'offer.vendor'])->get()
+            ->whereIntegerInRaw('offer_id', $ids)->whereNull('commission')->with(['credits', 'garageCar', 'offer.vendor', 'buyer'])->get()
             ->filter(fn (Deal $d) => $d->rewardPending() && ($d->amount !== null || $d->credited() > 0))->pluck('offer_id')->values()->all());
     }
 

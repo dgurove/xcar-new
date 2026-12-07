@@ -136,6 +136,12 @@ class OfferController
     /** Вкладка Каркаде в закупке (`PRESETS`). */
     public const CARCADE_TAB = 'from_purchases';
 
+    /**
+     * Вкладки, где условие модератора не как у админа (`scopeFor` admin: false): готовая раскладка держит их для него отдельно
+     * (`TabIndex`, вид `moder`). Новое `$admin` в условии вкладки — сюда же.
+     */
+    public const MODERATOR_OWN = ['nofloor', 'unpriced', 'priced', 'published'];
+
     /** До сделки и идущая сделка: откуда Каркаде убран в свою вкладку (24.11.2026). Гараж, выданные и архив — как у всех. */
     private const BEFORE_DEAL = [OfferState::Draft, OfferState::Gallery, OfferState::Open, OfferState::Sold];
 
@@ -1145,28 +1151,33 @@ class OfferController
         // нажатия. Одно значение на всех, кто смотрит с тем же выбором фильтров, до ближайшего события про предложения
         // (`StaffCache::TABS`) или полминуты; пересчёт один на всех.
         $who = $user->canManageCrm() ? 'crm' : 'u'.$user->id;
-        // Версия раскладки (`TabIndex`) — в ключе: собрали новую — числа по ней, а не прежние до конца срока.
-        $key = 'offers.counts:'.md5(json_encode([$who, array_keys(self::presets($user)), $facets?->state(), $facets?->searching(), $carcadeDefault, TabIndex::version()]));
+        // Версия раскладки (`TabIndex`) — меткой свежести: собрали новую — числа по ней, а не прежние до конца срока. Не в ключе
+        // (07.12.2026): индекс собирается раз в минуту, и под новым ключом прежнего не было — у модератора числа почти всегда
+        // считались до ответа; теперь прежние отдаются, а пересчёт — после ответа, как после события.
+        $key = 'offers.counts:'.md5(json_encode([$who, array_keys(self::presets($user)), $facets?->state(), $facets?->searching(), $carcadeDefault]));
 
-        return StaffCache::remember($key, 30, fn () => self::count($user, $facets, $carcadeDefault), background: true);
+        return StaffCache::remember($key, 30, fn () => self::count($user, $facets, $carcadeDefault), background: true, since: TabIndex::version());
     }
 
     /** @return array<string, int> */
     private static function count(User $user, ?Facets $facets, bool $carcadeDefault): array
     {
-        // Видимость не админа (`scopeInCrm`: exists по сделкам, гаражу, закупкам, событиям почты) — один раз списком номеров, а
-        // не в каждом из сотни подзапросов вкладок: 29.11.2026 числа модератора так шли по 2–20 с и с фото в очереди уронили прод.
-        $visible = $user->isAdmin() ? null : Offer::inCrm($user)->pluck('offers.id')->map(fn ($id) => (int) $id)->all();
-        $base = fn () => $visible === null ? Offer::query()->notEmptyDraft() : Offer::query()->whereIntegerInRaw('offers.id', $visible ?: [0])->notEmptyDraft();
+        // Круг машин человека — один раз, материализованным `crm_circle` в начале общего SELECT, а не в каждом из сорока подзапросов
+        // вкладок: видимость не админа (`scopeInCrm`: exists по сделкам, гаражу, закупкам, событиям почты) так шла по 2–20 с и с
+        // фото в очереди уронила прод 29.11.2026; потом — списком номеров, но тысяча номеров в каждом подзапросе — 300 КБ SQL, и
+        // база только планировала его 130–180 мс (07.12.2026); `notEmptyDraft` в каждом — ещё столько же и у админа.
+        $circle = ($user->isAdmin() ? Offer::query() : Offer::inCrm($user))->notEmptyDraft()->toBase()->select('offers.id');
+        $base = fn () => Offer::query()->whereRaw('offers.id in (select id from crm_circle)');
         // Все числа — одним запросом (17.11.2026): три десятка COUNT уходили в базу по одному, на каждый — свой круг.
         // Условия те же, что у списков вкладок (`scopeFor` и чипы), — подзапросами одного SELECT.
         $subs = [];
         $count = fn ($q) => $q->toBase()->cloneWithout(['orders', 'columns', 'limit', 'offset'])->cloneWithoutBindings(['order', 'select'])->selectRaw('count(*)');
         // Горящий срок обязывающего — один раз на все вкладки (`Binding::panicSql` тяжёлый: подзапросами по подтверждениям и сделкам).
         $hot = Offer::query()->whereRaw(\App\Offers\Responsibility::hotSql())->pluck('offers.id')->map(fn ($id) => (int) $id)->all();
-        // Раскладка — вид админа (`scopeFor` admin: true); у модератора условия части вкладок свои — ему по-старому, его машины
-        // и так списком номеров (`$visible`).
-        $indexed = $user->canManageCrm() && TabIndex::ready() ? array_flip(OfferTabs::keys()) : [];
+        // Раскладка — и модератору (07.12.2026): вкладки, где его условие другое, лежат в ней его видом (`MODERATOR_OWN`), его
+        // машины — кругом `crm_circle`. Условиями по базе его числа шли по секунде на каждую страницу.
+        $admin = $user->canManageCrm();
+        $indexed = TabIndex::ready() ? array_flip(OfferTabs::keys()) : [];
         foreach (array_diff(array_keys(self::presets($user)), ['archive', 'all_archive']) as $key) {
             // «Закупки» — открытые закупки, как прежнее число таб-бара.
             if ($key === 'purchases') {
@@ -1177,8 +1188,8 @@ class OfferController
             // Вкладка из готовой раскладки (`TabIndex`, 29.11.2026) — номерами её машин, а не условиями по всей базе; вкладки не
             // из раскладки — своими условиями.
             $q = isset($indexed[$key])
-                ? $base()->whereIn('offers.id', TabIndex::members($key))
-                : self::scopeFor($key, $base(), $user->canManageCrm());
+                ? $base()->whereIn('offers.id', TabIndex::members($key, $admin))
+                : self::scopeFor($key, $base(), $admin);
             if ($facets) {
                 // «Вкладка» и «Менеджер» — чипы только «Всех»: другие вкладки сами по вкладке, иначе их числа обнулялись бы.
                 // Вендор умолчанием — не чип: Каркаде вычитается ниже по правилу вкладки.
@@ -1190,6 +1201,11 @@ class OfferController
                 $q->where(fn ($v) => $v->whereNull('offers.vendor_id')->orWhere('offers.vendor_id', '!=', $carcade));
             }
             $subs[$key] = $count($q);
+            // «Менеджер должен нам» (24.11.2026, вместе с «Оплатой за подбор») — красным, сколько ссылок подбора не выставлено на шаге
+            // оплаты (тем же кругом машин, что число вкладки, без чипов); остальное в ней — ожидание.
+            if ($key === 'paying_fee') {
+                $subs['paying_fee_our'] = $count(self::carcadeApart($base(), false)->whereIntegerInRaw('offers.id', SelectionController::unsentIds()));
+            }
             // У «Из таблицы Кати» в числе и незаведённые номера — призрачные строки. Черновик из письма встаёт туда из
             // призрака, и число не меняется, — пилюле отдельно число черновиков: выросло — она вспыхивает (flip.js).
             if ($key === 'legacy' && self::ghostsShown($facets)) {
@@ -1205,7 +1221,14 @@ class OfferController
         foreach ($subs as $alias => $sub) {
             $select->selectSub($sub, $alias);
         }
-        $row = $subs ? (array) $select->first() : [];
+        // Без JIT: сорок подзапросов с кругом модератора база оценивает выше порога `jit_above_cost`, и компиляция шла 500 мс при
+        // 45 мс самого запроса (07.12.2026). `set local` — только на эту транзакцию.
+        $row = $subs ? (array) DB::transaction(function () use ($circle, $select) {
+            DB::statement('set local jit = off');
+
+            return DB::selectOne('with crm_circle(id) as materialized ('.$circle->toSql().') '.$select->toSql(),
+                [...$circle->getBindings(), ...$select->getBindings()]);
+        }) : [];
         $counts = array_map('intval', $row);
         if (array_key_exists('legacy', $counts)) {
             $counts['legacy_drafts'] = $counts['legacy'];
@@ -1217,14 +1240,9 @@ class OfferController
         foreach (DealTabs::ours() as $tab => $n) {
             $counts[$tab.'_our'] = $n;
         }
-        // «Менеджер должен нам» (24.11.2026, вместе с «Оплатой за подбор») — красным, сколько ссылок подбора не выставлено на шаге
-        // оплаты (тем же кругом машин, что число вкладки); остальное в ней — ожидание.
         // «Назначить вознаграждение» — всё в ней наше дело (30.11.2026).
         if (isset($counts['reward'])) {
             $counts['reward_our'] = $counts['reward'];
-        }
-        if (isset($counts['paying_fee'])) {
-            $counts['paying_fee_our'] = self::carcadeApart($base(), false)->whereIntegerInRaw('offers.id', SelectionController::unsentIds())->count();
         }
         // «Вывоз» — там, где ход наш, красным всё (`PickupController::OURS`).
         foreach (PickupController::OURS as $tab) {
@@ -1270,8 +1288,8 @@ class OfferController
     {
         $out = [];
         // Готовая раскладка — одним запросом по вкладкам (`TabIndex::countIn`), а не count на каждую.
-        $ready = $user->canManageCrm() && TabIndex::ready();
-        $indexed = $ready ? TabIndex::countIn($hot) : [];
+        $ready = TabIndex::ready();
+        $indexed = $ready ? TabIndex::countIn($hot, $user->canManageCrm()) : [];
         $keys = $ready ? array_flip(OfferTabs::keys()) : [];
         foreach (array_keys(self::presets($user)) as $key) {
             if (array_key_exists($key, self::SUMMARIES) || in_array($key, ['all', 'purchases', 'archive'], true) || isset(DealTabs::ALL[$key]) || isset(PickupController::TABS[$key])) {
