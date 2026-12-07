@@ -257,7 +257,8 @@ final class SupplierVat
         $was = $offer->supplier_vat;
         app(UpdateOffer::class)($offer, ['supplier_vat' => $rate, 'supplier_vat_source' => $source, 'supplier_vat_message_id' => $messageId, 'supplier_vat_at' => $at ?? now(), 'supplier_vat_note' => $note],
             $by, ['why' => 'НДС поставщика '.self::fromWord($source)]);
-        if ($was === $rate) {
+        // Пустой НДС и «без НДС» — одна ставка счёта (`DealContract::vatRate`): перевыставлять и будить сотрудников незачем.
+        if ($was === $rate || ($was === null && $rate === 0)) {
             return true;
         }
         $deal = Deal::where('offer_id', $offer->id)->active()->latest('id')->first();
