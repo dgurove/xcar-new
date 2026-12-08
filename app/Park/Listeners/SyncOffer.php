@@ -2,17 +2,15 @@
 
 namespace App\Park\Listeners;
 
-use App\Garage\CarState;
-use App\Garage\Events\GarageChanged;
 use App\Logistics\Actions\Cancel;
 use App\Logistics\Actions\SelfPickup;
 use App\Logistics\Channel;
 use App\Logistics\Transport;
 use App\Offers\CarPlace;
 use App\Offers\Deal;
+use App\Offers\Listeners\SyncHandover;
 use App\Offers\Offer;
 use App\Offers\OfferEventType;
-use App\Offers\Listeners\SyncHandover;
 use App\Offers\OfferState;
 use App\Park\Events\VehicleAccepted;
 use App\Park\Events\VehicleReleased;
@@ -87,10 +85,7 @@ final class SyncOffer
         if ($car = $offer->garageCar()->first()) {
             // Выдали её менеджеру (без менеджера — нам): стоит у него, подготовка начинается.
             ($this->setPlace)($offer, $car->manager_id ? CarPlace::Keeper : CarPlace::WithUs, $by);
-            if ($car->state === CarState::Waiting) {
-                $car->moveTo(CarState::Repair, by: $by);
-                GarageChanged::dispatch($car);
-            }
+            $car->startPrep($by);
 
             return;
         }

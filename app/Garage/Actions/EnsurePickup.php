@@ -2,8 +2,6 @@
 
 namespace App\Garage\Actions;
 
-use App\Garage\CarState;
-use App\Garage\Events\GarageChanged;
 use App\Logistics\Actions\AssignExecutor;
 use App\Logistics\Actions\Backdate;
 use App\Logistics\Actions\OpenPickup;
@@ -13,7 +11,6 @@ use App\Logistics\Transport;
 use App\Offers\Actions\AssignDealPickup;
 use App\Offers\CarPlace;
 use App\Offers\Offer;
-use App\Park\VehicleState;
 use App\Users\User;
 use App\Workflow\Actions\SetCarPlace;
 use Illuminate\Support\Carbon;
@@ -45,6 +42,10 @@ final class EnsurePickup
         if (! $evacuator && ! $logistics && ! $later && $car?->manager_id && ! Transport::openFor($offer)) {
             $evacuator = $car->manager;
         }
+        // Машину уже не везут (своя у нас, привезли по адресу) — гараж сразу на подготовке (08.12.2026, `Car::arrived`).
+        if ($car?->arrived()) {
+            $car->startPrep($by);
+        }
         // ТС у нас на стоянке или едет к нам (`Offer::onPark`) — выдача по заявке, не вывоз (13.11.2026).
         if (! $car || $offer->onPark() || $where === 'park') {
             return $offer;
@@ -62,10 +63,7 @@ final class EnsurePickup
                 $car = $offer->garageCar;
             }
             ($this->place)($offer, $to?->place() ?? CarPlace::WithUs, $by);
-            if ($car->state === CarState::Waiting) {
-                $car->moveTo(CarState::Repair, by: $by);
-                GarageChanged::dispatch($car);
-            }
+            $car->startPrep($by);
 
             return $offer;
         }

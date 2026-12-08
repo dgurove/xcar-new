@@ -33,6 +33,10 @@ final class ReserveCar
         // Первый шаг пути машины — строкой «Истории» (`Car::stages`).
         $car->log($by, ['do' => 'stage', 'state' => CarState::Waiting->value]);
         GarageChanged::dispatch($car);
+        // Машину уже не везут (своя на нашей парковке, привезли по адресу) — сразу подготовка (08.12.2026, `Car::arrived`).
+        if ($car->arrived()) {
+            $car->startPrep($by);
+        }
 
         return $car;
     }

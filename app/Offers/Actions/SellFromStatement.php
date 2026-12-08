@@ -11,6 +11,7 @@ use App\Offers\Deal;
 use App\Offers\Margin;
 use App\Offers\OfferEventType;
 use App\Support\Money;
+use App\Users\Role;
 use App\Users\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -60,8 +61,8 @@ final class SellFromStatement
         if ($car->forBuyer()) {
             return $no('машина у покупателя с гаражом');
         }
-        if (! $car->state->isWorking()) {
-            return $no('машину ещё везут');
+        if (! $car->state->sellable()) {
+            return $no('продажа уже записана');
         }
         $txs = self::arrivals($deal);
         if ($txs->isEmpty()) {
@@ -118,7 +119,7 @@ final class SellFromStatement
         $words = fn (string $n) => array_values(array_filter(preg_split('/\s+/u', mb_strtolower(trim($n))), fn ($w) => mb_strlen($w) > 1));
         $have = $words($payer);
         // `once`, а не `static`: воркер Octane живёт долго, а менеджеры заводятся.
-        $managers = once(fn () => \App\Users\User::withRole(\App\Users\Role::Manager)->pluck('name')->map($words)->filter(fn ($w) => count($w) >= 2)->all());
+        $managers = once(fn () => User::withRole(Role::Manager)->pluck('name')->map($words)->filter(fn ($w) => count($w) >= 2)->all());
 
         return collect($managers)->contains(fn ($w) => ! array_diff($w, $have));
     }

@@ -78,6 +78,7 @@ use App\Offers\Console\CommissionOwnersCommand;
 use App\Offers\Console\CommissionOwnersTidyCommand;
 use App\Offers\Console\GarageBuyerLaterCommand;
 use App\Offers\Console\GarageCommissionCommand;
+use App\Garage\Console\UnstickCommand;
 use App\Offers\Console\ManagerDoneCommand;
 use App\Garage\Console\HolderSaleCommand;
 use App\Offers\Console\OwnerPassportsCommand;
@@ -167,6 +168,7 @@ return Application::configure(basePath: dirname(__DIR__))
         CommissionOwnersCommand::class,
         CommissionOwnersTidyCommand::class,
         GarageCommissionCommand::class,
+        UnstickCommand::class,
         GarageBuyerLaterCommand::class,
         ManagerDoneCommand::class,
         HolderSaleCommand::class,

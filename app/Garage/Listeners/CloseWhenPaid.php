@@ -6,10 +6,10 @@ use App\Billing\ChargeKind;
 use App\Billing\Events\PaymentRecorded;
 use App\Billing\InvoiceState;
 use App\Billing\Party;
-use App\Offers\Deal;
 use App\Garage\Car;
 use App\Garage\CarState;
 use App\Garage\Events\GarageChanged;
+use App\Offers\Deal;
 
 /**
  * Счёт по машине оплачен — менеджером или его покупателем — расчёт закрыт: состояние ставится само, руками отмечать нечего
@@ -47,7 +47,7 @@ final class CloseWhenPaid
             return null;
         }
         $car = Car::where('deal_id', $deal->id)->first();
-        if (! $car || ! $car->state->isWorking() || $car->papersPending()) {
+        if (! $car || ! $car->state->sellable() || $car->papersPending()) {
             return null;
         }
         $car->moveTo(CarState::Sold, ['sold_at' => now(), 'buyer_name' => $car->buyer_name ?? $invoice->party?->name], $e->by, ['client' => $invoice->party?->name]);

@@ -65,6 +65,16 @@ enum CarState: string
         return in_array($this, [self::Repair, self::Ready, self::Selling], true);
     }
 
+    /**
+     * Продать можно (08.12.2026, владелец по Geely 456988/2026: «ТС ещё не забрали» при машине у нас — «дебилизм»): любой этап до
+     * «Продана», и пока машину везут. Одна дверь сотрудника (`MarkGarageSold`), выписки (`SellFromStatement`), оплаты клиента
+     * (`CloseWhenPaid`) и шторки «Продана». Менеджер на сайте продаёт по-прежнему из «В продаже».
+     */
+    public function sellable(): bool
+    {
+        return $this === self::Waiting || $this->isWorking();
+    }
+
     /** Этапы дорожки «Гараж» — подготовка. */
     public function isPrep(): bool
     {

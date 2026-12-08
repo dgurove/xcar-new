@@ -5,7 +5,9 @@ namespace App\Garage;
 use App\Billing\ChargeKind;
 use App\Billing\Invoice;
 use App\Billing\InvoiceState;
+use App\Offers\Actions\SyncDealInvoices;
 use App\Offers\Binding;
+use App\Offers\CarPlace;
 use App\Offers\Deal;
 use App\Offers\DealState;
 use App\Offers\Offer;
@@ -13,6 +15,7 @@ use App\Offers\OfferEvent;
 use App\Offers\OfferEventType;
 use App\Support\FastAttributes;
 use App\Support\Surface;
+use App\Users\Role;
 use App\Users\User;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -202,8 +205,8 @@ class Car extends Model
         if (! $car->forBuyer() || ! $car->deal || $car->buyerHasPaid()) {
             return;
         }
-        $by ??= User::withRole(\App\Users\Role::Admin)->orderBy('id')->first();
-        $by && app(\App\Offers\Actions\SyncDealInvoices::class)($car->deal->fresh(), $by);
+        $by ??= User::withRole(Role::Admin)->orderBy('id')->first();
+        $by && app(SyncDealInvoices::class)($car->deal->fresh(), $by);
     }
 
     /** Подпись цены тому, кто смотрит: покупателю с гаражом — «Цена продажи», остальным — «Закупочная». */
@@ -295,6 +298,40 @@ class Car extends Model
     public function isWaiting(): bool
     {
         return $this->state === CarState::Waiting;
+    }
+
+    /** Машина у держателя — «Вывоз» → «Подготовка» (`StartPrepOnArrival`, выдача с парковки, `EnsurePickup`). Не «Вывоз» — ничего. */
+    public function startPrep(?User $by): void
+    {
+        if ($this->state !== CarState::Waiting) {
+            return;
+        }
+        $this->moveTo(CarState::Repair, by: $by);
+        Events\GarageChanged::dispatch($this);
+    }
+
+    /**
+     * Машину уже не везут (08.12.2026, Geely 456988/2026: под себя завели 20.10, а у нас на парковке она с 07.07 — гараж стоял
+     * на «Вывозе»): взяли под себя, а она на нашей парковке, или забрали и довезли (не едет, не на стоянке логиста). Машину
+     * менеджера на нашей парковке везёт выдача (`Park\Listeners\SyncOffer`) — она ещё в пути.
+     */
+    public function arrived(): bool
+    {
+        $offer = $this->offer;
+        if (! $offer) {
+            return false;
+        }
+        // Своя (без менеджера) — у нас на парковке или у нас вне её; привезли по адресу исполнителя — кому бы ни была (так же
+        // ставит «Привёз», `StartPrepOnArrival`). «У менеджера» не берём: при передаче гаража это прежний держатель.
+        if ($offer->onPark()) {
+            return ! $this->manager_id && ! $offer->awaitingPark();
+        }
+
+        return match ($offer->car_place) {
+            CarPlace::Ours, CarPlace::WithUs => ! $this->manager_id,
+            CarPlace::Elsewhere => $offer->pickedUp(),
+            default => false,
+        };
     }
 
     /**
