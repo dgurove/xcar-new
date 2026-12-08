@@ -70,3 +70,30 @@ export function perf() {
         where = '';
     });
 }
+
+// Окно машины на ПК ушло под шапку (08.12.2026, начальник в Safari 18.6; у нас не повторялось): один раз за страницу — числа
+// раскладки в журнал (`PerfController`, строка `layout`), чтобы видеть, что сдвинулось, а не гадать.
+export function watchDetailLayout() {
+    let sent = false;
+    let queued = false;
+    const check = () => {
+        queued = false;
+        if (sent || innerWidth < 1024) return;
+        const d = document.querySelector('.split-detail:not(:empty)');
+        const head = document.querySelector('.header');
+        if (!d || !head) return;
+        const top = d.getBoundingClientRect().top;
+        const hdr = head.getBoundingClientRect().bottom;
+        if (top >= hdr - 2) return;
+        sent = true;
+        const s = document.getElementById('scroller');
+        const row = { what: 'layout', to: location.pathname + location.search, top, hdr, vh: innerHeight, vw: innerWidth, st: s?.scrollTop, max: s ? s.scrollHeight - s.clientHeight : null,
+            split: d.closest('.split')?.getBoundingClientRect().bottom, h: d.getBoundingClientRect().height, zoom: Math.round((outerWidth / innerWidth) * 100),
+            html: document.documentElement.scrollTop, body: document.body.scrollTop };
+        try { navigator.sendBeacon?.('/live/perf', new Blob([JSON.stringify({ _token: csrf(), ...row })], { type: 'application/json' })); } catch {}
+    };
+    const soon = () => { if (!queued) { queued = true; requestAnimationFrame(() => setTimeout(check, 300)); } };
+    document.addEventListener('scroll', soon, { capture: true, passive: true });
+    document.addEventListener('turbo:frame-load', soon);
+    document.addEventListener('turbo:load', () => { sent = false; soon(); });
+}

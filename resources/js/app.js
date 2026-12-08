@@ -30,7 +30,7 @@ import { csrf } from './lib/http';
 import { loadTrix } from './lib/trix';
 import avatarFallback from './lib/avatar-fallback';
 import photoFallback from './lib/photo-fallback';
-import { perf } from './lib/perf';
+import { perf, watchDetailLayout } from './lib/perf';
 import { sections } from './lib/sections';
 import { visitGuard } from './lib/visit-guard';
 import { setAddress } from './lib/address';
@@ -219,6 +219,7 @@ addEventListener('turbo:submit-end', (e) => {
 });
 touchPrefetch();
 perf();
+watchDetailLayout();
 visitGuard();
 sections({ onStale: () => refreshPage() });
 cleanLaunchAddress();
