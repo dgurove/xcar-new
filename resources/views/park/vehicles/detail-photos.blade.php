@@ -1,7 +1,9 @@
 {{-- Кадры ТС парковки пачками по стадии (`Media\PhotoBlocks`, владелец 05.10.2026) — обложками (`x-ui.photo-pack`, 23.11.2026), кадры
      — плиткой в шторке. Один кусок на все места парковки (23.11.2026, владелец: «приводи всё к единым модулям»; были лента окна
      из «Заявок», развёрнутая плитка дела и карточки окон шага):
-     - `mode=window` (по умолчанию) — окно «Наличия» и «Заявок»: смотреть, поворот — `canManagePark`, глаз — админу;
+     - `mode=window` (по умолчанию) — окно «Наличия» и «Заявок»: смотреть, поворот и удаление — `canManagePark`, глаз — админу
+       (08.12.2026, Никита: загрузил к Subaru фото Mercedes и не нашёл, где удалить: в окне корзина была только в просмотре во
+       весь экран, в меню долгого нажатия «Удалить» не было — оно берёт кнопки плитки);
      - `mode=case` — дело ТС: в пачку, куда можно класть сейчас (`PhotoStage::addable`), — добавить, повернуть, удалить; в
        остальные — только смотреть; заглушки кадров письма, что ещё едут, — в «От страховой»;
      - `mode=view` + `only` — пройденный шаг на шкале дела: одна пачка только для просмотра;
@@ -52,7 +54,7 @@
                         :name="$stage === PhotoStage::Release ? 'Акт выдачи' : ($stage === PhotoStage::Intake ? 'Акт приёма' : '')" :chips="['Акт выдачи', 'Акт приёма', 'АПП', 'Разрешение на выдачу', 'Доверенность']"/>
                 </x-slot:bar>
             @endif
-            <x-ui.photos :photos="$photos" :readonly="$view" :add="$edit" :add-label="$files ? 'Фото или файл' : 'Добавить фото'" :deletable="$edit && $me->canManagePark()" :hide="$me->isAdmin()"
+            <x-ui.photos :photos="$photos" :readonly="$view" :add="$edit" :add-label="$files ? 'Фото или файл' : 'Добавить фото'" :deletable="($edit || $mode === 'window') && $me->canManagePark()" :hide="$me->isAdmin()"
                 :rotatable="$me->canManagePark()" :main="false" :id="$row" grid :pending="$stage === PhotoStage::Vendor ? $pending : 0"/>
             @if ($files)<div class="mt-3 [&>.papers-list[hidden]]:hidden">@include('park.vehicles.papers', ['papersStage' => $stage])</div>@endif
         </x-ui.photo-pack>
