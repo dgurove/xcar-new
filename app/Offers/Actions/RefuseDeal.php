@@ -47,12 +47,15 @@ final class RefuseDeal
 
     public function __construct(private ChangeOfferState $change, private ResaleRefused $resale) {}
 
-    /** Идущая сделка менеджера (не гаражная, не аукцион, не через поставщика) — её отказ оформляет админ CRM. */
+    /**
+     * Идущая сделка менеджера (не гаражная, не аукцион, не через поставщика) — её отказ и передачу другому оформляет админ CRM, с
+     * 08.12.2026 и модератор (владелец: «передавать сделку другому менеджеру — у модераторов как у админов»).
+     */
     public static function allows(Offer $offer, ?User $user): bool
     {
         $deal = $offer->state === OfferState::Sold ? $offer->deal : null;
 
-        return (bool) $user?->canManageCrm() && $deal?->isActive() && $deal->buyer_id && ! $deal->isGarage() && ! $deal->isAuction()
+        return (bool) $user?->canEditDeals() && $deal?->isActive() && $deal->buyer_id && ! $deal->isGarage() && ! $deal->isAuction()
             && ! $deal->viaSupplier() && ! $offer->garageCar()->exists();
     }
 

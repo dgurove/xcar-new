@@ -174,6 +174,13 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
     Route::middleware('ability:canEditDeals')->group(function () {
         // «+ Подтверждение» за менеджера или «Себе» (08.12.2026, владелец: вносят и модераторы; принимает админ — `/accept` ниже).
         Route::post('/offers/{offer}/confirmations', [BidController::class, 'storeFor']);
+        // Передать сделку другому (08.12.2026, владелец: «у модераторов как у админов»): «Отдать…» и «Принять…» резерва, «Передать…»
+        // гаражную, «Отказ от сделки…». Модератору — только идущую сделку или гараж (`GiveController::guard`); принять в сделку из
+        // продажи и отдать черновик — админу.
+        Route::post('/offers/{offer}/give', [GiveController::class, 'store']);
+        Route::post('/offers/{offer}/garage-holder', [GiveController::class, 'holder']);
+        Route::post('/confirmations/{bid}/accept', [GiveController::class, 'accept']);
+        Route::post('/offers/{offer}/refuse', [OfferController::class, 'refuse']);
         // «Выписка» СберБизнеса — в Настройках, админу и модератору (23.11.2026, владелец: «что привязалось, что нет, привязать
         // руками — модераторы и администраторы», «пусть в настройках остаётся»); подключение банка — только админу.
         Route::get('/settings/bank/statement', [BankController::class, 'index']);
@@ -408,8 +415,6 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         // «Менеджер отказался» (19.11.2026): вернуть в продажу на часы с авто-снятием и «Не снимать автоматически».
         Route::post('/offers/{offer}/refused-resale', [OfferController::class, 'refusedResale']);
         Route::post('/offers/{offer}/keep-on-sale', [OfferController::class, 'keepOnSale']);
-        // «Отказ от сделки…» (03.12.2026, `RefuseDeal`): вернуть в продажу на часы или «Решу позже».
-        Route::post('/offers/{offer}/refuse', [OfferController::class, 'refuse']);
         // «Точно?» перед ценой под вопросом (02.11.2026, `PriceGuard`): форма цены и публикация спрашивают до отправки.
         Route::post('/offers/price-check', [OfferController::class, 'priceCheck'])->middleware('throttle:60,1');
         // Пачкой из «Оцененных» и «Публикации»: галочки строк, `offers[]` — номера.
@@ -424,15 +429,11 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         Route::post('/offers/purge', [OfferController::class, 'purgeMany']);
         Route::post('/offers/{offer}/purge', [OfferController::class, 'purge']);
         Route::post('/offers/{offer}/unschedule', [OfferController::class, 'unschedule']);
-        Route::post('/offers/{offer}/give', [GiveController::class, 'store']);
-        // «Передать…» гаражную другому держателю без отмены сделки (19.11.2026, `HandOverGarage`).
-        Route::post('/offers/{offer}/garage-holder', [GiveController::class, 'holder']);
         // Переоценка закупочной на решение (28.10.2026, `x-offer.reprice`) — с 07.12.2026 и модератору (группа `canEditDeals` выше).
         // Публикация машины в сделке для других менеджеров (`PublishDeal`): опубликовать или поправить, «Снять публикацию».
         Route::post('/offers/{offer}/deal-publication', [RepriceController::class, 'publish']);
         Route::delete('/offers/{offer}/deal-publication', [RepriceController::class, 'unpublish']);
 
-        Route::post('/confirmations/{bid}/accept', [GiveController::class, 'accept']);
         Route::post('/offers/{offer}/interests', [InterestController::class, 'store']);
         Route::post('/confirmations/{bid}/decline', [BidController::class, 'decline']);
         // «Изменить…» подтверждения (22.11.2026): цена и вид «Для покупателя» ↔ «В гараж»; `/amount` — прежняя форма «Поправить цену».

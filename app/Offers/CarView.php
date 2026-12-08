@@ -17,6 +17,7 @@ use App\Offers\Actions\ReopenDeal;
 use App\Offers\Actions\RestoreDeclined;
 use App\Offers\Actions\ReturnToSale;
 use App\Offers\Actions\SellAtAuction;
+use App\Offers\Actions\UndoAuctionTransfer;
 use App\Park\VehicleState;
 use App\Support\Money;
 use App\Users\Role;
@@ -197,7 +198,8 @@ final class CarView
         $giveMenu = $admin && ! $garageCar && in_array($state, [OfferState::Draft, OfferState::Gallery, OfferState::Open], true);
         // «Передать…» (19.11.2026, `HandOverGarage`): гаражная другому держателю без отмены сделки, тому же — другие условия, пока ТС
         // едет (`repayable`), или в сделку. Решение, как «Отдать», — админу. Открывает и нажатие на плашку держателя (`admin.car.facts`).
-        $handGarage = $admin && $garageCar && HandOverGarage::blocked($garageCar) === null;
+        // С 08.12.2026 и модератору (владелец: «передавать сделку другому менеджеру — у модераторов как у админов»).
+        $handGarage = $this->deals && $garageCar && HandOverGarage::blocked($garageCar) === null;
         // Кнопка — только где «Цены» по шагам (`$steps`): у черновика на аукционе или «Без подтверждений» без цены «Цены» — разделом
         // без кнопок, и «Отдать…» остаётся в «⋯».
         $giveButton = $giveMenu && $rate && $steps && ! $this->page;
@@ -250,7 +252,7 @@ final class CarView
             // «Отказ от сделки…» (03.12.2026): идущая сделка менеджера, админ CRM (`RefuseDeal::allows`).
             'refuse' => $dealing && ! $garageCar && RefuseDeal::allows($o, $this->user),
             // «Отменить аукцион…» (07.12.2026, `UndoAuctionTransfer`): идущая сделка аукциона, админ CRM.
-            'undoAuction' => $dealing && ! $garageCar && \App\Offers\Actions\UndoAuctionTransfer::allows($o, $this->user),
+            'undoAuction' => $dealing && ! $garageCar && UndoAuctionTransfer::allows($o, $this->user),
             'resale' => $resale,
             'dealing' => $dealing,
             // Отказ поставщика — «Восстановить» вместо «Удалить навсегда» (30.11.2026, владелец: «удаление только после архива,
@@ -547,6 +549,10 @@ final class CarView
             }
         }
 
+        // «Передать…» гаражную (08.12.2026 — и модератору, `handGarage`).
+        if ($v['handGarage']) {
+            $groups[] = [$emit('garage-holder-'.$n, 'Передать…', 'user')];
+        }
         if ($this->admin) {
             // Что даёт текущий шаг пути — здесь второй раз не пишем (19.11.2026, владелец: «не должно быть двух плашек действий»).
             $step = StepOffers::of($o, $this->user);
@@ -556,9 +562,6 @@ final class CarView
             }
             if ($v['giveMenu'] && ! $v['publishButton'] && ! $v['giveButton']) {
                 $groups[] = [$emit('give-'.$n, 'Отдать…', 'deal')];
-            }
-            if ($v['handGarage']) {
-                $groups[] = [$emit('garage-holder-'.$n, 'Передать…', 'user')];
             }
             // Машина в сделке (и гаражной, пока не привезли) — показать остальным менеджерам поверх неё (12.11.2026, владелец:
             // «она в сделке у этого менеджера, но начальник хочет опубликовать её для других»; `PublishDeal`): идёт — та же

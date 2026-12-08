@@ -31,6 +31,8 @@
     $inGarage = $garage && ! $ours ? (int) ($parked[$bid->user_id] ?? 0) : 0;
     // Вносит и модератор (08.12.2026, владелец), а решает — принять, отклонить, торговаться — админ.
     $boss = (bool) auth()->user()?->canManageCrm();
+    // Отдать резерву идущую сделку — и модератору (08.12.2026, владелец: «передавать сделку другому менеджеру — как у админов»).
+    $hands = $boss || ($give && \App\Http\Admin\GiveController::handsOver(auth()->user(), $offer));
 @endphp
 @php
     $n = $bid->id;
@@ -108,10 +110,10 @@
                 {{-- Просит доп. запрос, если примут (27.11.2026, `bids.extra_picks`) — видно при выборе, кого принять. --}}
                 @if ($bid->extra_picks)<p class="mt-2 text-sm">Просит запросить: {{ \App\Offers\ExtraWant::wordsOf($bid->extra_picks, lower: true) }}</p>@endif
                 @if ($bid->byStaff())<p class="mt-1 text-sm text-ink-dim">внёс {{ $bid->placedBy?->shortName() }}</p>@endif
-                @if ($talk || ($active && $boss) || $dealUrl)
+                @if ($talk || ($active && $hands) || $dealUrl)
                     <div class="bid-sheet-acts">
                         @if ($talk)<x-offer.chat-button :offer="$offer" :user="$who" :chats="$chats"/>@endif
-                        @if ($active && $boss)
+                        @if ($active && $hands)
                             <button type="button" class="btn btn-accent min-w-0 flex-1" data-controller="emit" data-action="emit#send sheet#close" data-emit-event-param="give-bid-{{ $n }}:open">{{ $give ? 'Отдать…' : 'Принять…' }}</button>
                         @elseif ($dealUrl)
                             <a href="{{ $dealUrl }}" class="btn btn-quiet min-w-0 flex-1" data-turbo-frame="_top">Перейти к сделке</a>
@@ -142,7 +144,7 @@
     @else
         <div class="bid-line-main">{!! $main !!}</div>
     @endif
-    @if ($active && $boss)<x-offer.give-sheet :offer="$offer" :bid="$bid"/>@endif
+    @if ($active && $hands)<x-offer.give-sheet :offer="$offer" :bid="$bid"/>@endif
     {{-- Шторки пунктов — вне шторки строки (поповер прячет вложенное), открываются событием. --}}
     @if ($fix)<x-offer.bid-revise :bid="$bid" :offer="$offer" :event="'bid-revise-'.$n" staff :in-garage="(int) ($parked[$bid->user_id] ?? 0)"/>@endif
     @if ($haggle)<x-offer.counter-sheet :offer="$offer" :bid="$bid" :event="'counter-'.$n"/>@endif

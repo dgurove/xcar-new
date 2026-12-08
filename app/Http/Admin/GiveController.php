@@ -37,12 +37,30 @@ class GiveController
 {
     public function store(Request $request, Offer $offer, Give $give)
     {
+        self::guard($request->user(), $offer);
+
         return $this->give($request, $offer, null, $give);
     }
 
     public function accept(Request $request, Bid $bid, Give $give)
     {
+        self::guard($request->user(), $bid->offer);
+
         return $this->give($request, $bid->offer, $bid, $give);
+    }
+
+    /**
+     * Модератор передаёт только идущую сделку или гаражную (08.12.2026, владелец: «передавать сделку другому менеджеру — у модераторов
+     * как у админов»); принять подтверждение из продажи и отдать черновик — админ.
+     */
+    public static function guard(User $by, Offer $offer): void
+    {
+        abort_unless($by->canManageCrm() || self::handsOver($by, $offer), 404);
+    }
+
+    public static function handsOver(?User $by, Offer $offer): bool
+    {
+        return (bool) $by?->canEditDeals() && ($offer->deal()->active()->exists() || $offer->garageCar()->exists());
     }
 
     /**
@@ -51,6 +69,7 @@ class GiveController
      */
     public function holder(Request $request, Offer $offer, HandOverGarage $hand)
     {
+        self::guard($request->user(), $offer);
         $car = $offer->garageCar()->firstOrFail();
         $request->merge(['buyer_price' => blank($request->input('buyer_price')) ? null : Money::rubles($request->input('buyer_price'))]);
         $data = $request->validate([
