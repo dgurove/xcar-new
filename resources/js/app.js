@@ -321,7 +321,17 @@ function pressFeedback() {
     // Ответа нет дольше мгновения — видно, что идёт (07.12.2026, Андрей: «жму „Взять“ — нихера не происходит»; ответ шёл 5 с,
     // экран стоял как был, он уходил к следующей машине): окно машины бледнеет и не нажимается, сверху «Сохраняем…» до ответа.
     // Письмо («Отправить», `compose_send_controller`) показывает своё.
-    const waits = new WeakMap();
+    // Снимается слушателем на самой форме, а не на document (08.12.2026, Андрей: окно Haval бледное, ничего не нажать): живое
+    // обновление успевало заменить форму до ответа, `turbo:submit-end` уходил с оторванного узла и до document не всплывал —
+    // окно оставалось «Сохраняем…» навсегда, на всех машинах. Подстраховка — новая страница или минута без ответа.
+    const sending = new Set();
+    const settle = (wait) => {
+        if (!sending.delete(wait)) return;
+        clearTimeout(wait.timer);
+        clearTimeout(wait.limit);
+        wait.toast?.close();
+        if (![...sending].some((other) => other.frame === wait.frame)) wait.frame?.classList.remove('is-sending');
+    };
     document.addEventListener('turbo:submit-start', (event) => {
         const form = event.target;
         if (event.detail.formSubmission.method.toLowerCase() === 'get' || form.matches?.('[data-controller~="compose-send"]')) return;
@@ -331,16 +341,11 @@ function pressFeedback() {
             frame?.classList.add('is-sending');
             wait.toast = window.toast?.('Сохраняем…', { sticky: true });
         }, 400);
-        waits.set(form, wait);
+        wait.limit = setTimeout(() => settle(wait), 60_000);
+        sending.add(wait);
+        form.addEventListener('turbo:submit-end', () => settle(wait), { once: true });
     });
-    document.addEventListener('turbo:submit-end', (event) => {
-        const wait = waits.get(event.target);
-        if (!wait) return;
-        waits.delete(event.target);
-        clearTimeout(wait.timer);
-        wait.toast?.close();
-        wait.frame?.classList.remove('is-sending');
-    });
+    document.addEventListener('turbo:load', () => [...sending].forEach(settle));
     window.addEventListener('submit', (event) => {
         const form = event.target;
         if (!form?.dataset?.sending || Date.now() - Number(form.dataset.sending) > 60_000) return;
