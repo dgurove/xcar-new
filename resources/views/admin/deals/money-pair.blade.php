@@ -27,6 +27,9 @@
     $payments = collect($pair)->flatMap(fn ($i, $k) => $i->payments->map(fn ($p) => [$p, $k]))->sortBy(fn ($r) => [$r[0]->paid_at, $r[0]->id])->values();
     $recall = $canEdit && collect($pair)->contains(fn ($i) => \App\Offers\Actions\ShowToManager::canRecallInvoice($i));
     $nudge = $canEdit && collect($pair)->contains(fn ($i) => \App\Billing\Actions\NudgeInvoice::allows($i));
+    // Подбор отмечает только принимающий оплату подбора (08.12.2026, `FeeTakers`): остальным «Оплата получена…» — за счёт за ТС.
+    $feeOk = \App\Billing\FeeTakers::allows(auth()->user());
+    $payable = $feeOk || ($sale->state === InvoiceState::Issued && $sale->remaining() > 0);
     $source = fn ($p) => match (true) {
         $p->source === PaymentSource::Cash => 'Наличными',
         $p->source === PaymentSource::Acquiring => 'По ссылке',
@@ -82,11 +85,13 @@
         {{-- Рядом — «Приложить за менеджера» документ об оплате счёта за ТС за менеджера (04.12.2026, владелец: прислал мимо сайта): заявка за него
              на остаток, дальше как его «Оплатил». --}}
         @php $slipHere = \App\Billing\Actions\AttachPaymentSlip::opensFor($sale); @endphp
-        <div @class(['grid gap-2', 'grid-cols-2' => $slipHere])>
+        <div @class(['grid gap-2', 'grid-cols-2' => $slipHere && $payable])>
+            @if ($payable)
             <div class="contents" data-controller="sheet">
                 <button type="button" class="btn btn-quiet btn-s w-full" data-action="sheet#open" aria-controls="pay-new-{{ $deal->id }}">Оплата получена…</button>
                 <x-deal.payment-sheet :deal="$deal" :bills="$pair" :id="'pay-new-'.$deal->id"/>
             </div>
+            @endif
             @if ($slipHere)<x-deal.slip-attach :invoice="$sale" label="Приложить за менеджера"/>@endif
         </div>
         @if ($sent && ($nudge || $recall))
@@ -108,7 +113,7 @@
         <div class="list-cap !px-0 mt-2">Получено</div>
         <div class="list">
             @foreach ($payments as [$p, $k])
-                @php $manual = $canEdit && \App\Http\Admin\DealContractController::manualPayment($p); @endphp
+                @php $manual = $canEdit && ($feeOk || $k !== 'selection') && \App\Http\Admin\DealContractController::manualPayment($p); @endphp
                 @if ($manual)
                     <div class="contents" data-controller="sheet">
                         <button type="button" class="row sale-row" data-action="sheet#open" aria-controls="pay-{{ $p->id }}">

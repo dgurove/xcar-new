@@ -8,13 +8,15 @@
     $other = \App\Billing\Actions\SwapPaymentProof::supplierTarget($p);
     // Документ об оплате за менеджера — кнопкой, пока его нет; есть — «Приложить ещё» в «⋯» его строки (`x-deal.slip-row`).
     $attach = ! $p->slip() && auth()->user()?->canEditDeals() && \App\Billing\Actions\AttachPaymentSlip::open($p);
+    // «Поступила / Не поступила» у подбора — только принимающему оплату подбора (08.12.2026, `FeeTakers`).
+    $checks = $p->staffChecks() && \App\Billing\FeeTakers::may(auth()->user(), $p->invoice);
 @endphp
 {{-- Ни проверить, ни перенести нечего — ничего: пустой ряд кнопок оставлял дыру под строкой заявки. --}}
-@if ($p->staffChecks() || $other || $attach)
+@if ($checks || $other || $attach)
 <div {{ $attributes->class('claim-acts') }}>
     {{-- Проверяем не мы (ПРАЙМ — выписка) или нет документа об оплате у Р.О.С. — без «Поступила» и «Не поступила» (`Payment::staffChecks`,
          04.12.2026, владелец); что ждём — словом в строке заявки (`x-money.payment`). --}}
-    @if ($p->staffChecks())
+    @if ($checks)
     <form method="post" action="/work/payments/{{ $p->id }}/confirm" class="contents" data-turbo-confirm="Поступила {{ Money::rub($p->amount) }}?">@csrf<x-ui.button size="sm">Поступила</x-ui.button></form>
     <div data-controller="sheet" class="contents">
         <button type="button" class="btn btn-s btn-quiet" data-action="sheet#open">Не поступила</button>

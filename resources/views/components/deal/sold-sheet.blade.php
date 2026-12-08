@@ -10,7 +10,8 @@
     $offer = $deal->offer;
     // Шторка трижды спрашивает, куда встанет сделка (`MarkSoldDeal::run`): позиции — один раз (16.11.2026, окно сделки).
     $offer?->loadMissing(['positions.stage.block', 'positions.stage.exits.to']);
-    $bills = MarkSoldDeal::unpaid($deal);
+    // Подбор спрашиваем только у принимающего оплату подбора (08.12.2026, `FeeTakers`): у остальных он остаётся неоплаченным.
+    $bills = MarkSoldDeal::unpaid($deal)->filter(fn ($i) => \App\Billing\FeeTakers::may(auth()->user(), $i))->values();
     $owed = (int) round($bills->sum(fn ($i) => $i->remaining()));
     $asksMoney = $bills->isNotEmpty() || ! $deal->agreed();
     $asksSupplier = MarkSoldDeal::asksSupplier($deal);

@@ -130,6 +130,8 @@ class DealContractController
     {
         abort_unless($request->user()->canEditDeals(), 404);
         [$invoice, $amount, $source, $at] = $this->paymentFields($request, $deal);
+        // Подбор отмечает только принимающий оплату подбора (08.12.2026, `FeeTakers`).
+        \App\Billing\FeeTakers::guard($request->user(), $invoice, 'for');
         $record($invoice, $request->user(), $amount, $at, $source);
 
         return back()->with('toast', 'Записано: '.\App\Support\Money::rub($amount).' '.($invoice->isDocument() ? 'за счёт за ТС' : 'за подбор'));
@@ -139,9 +141,11 @@ class DealContractController
     public function updatePayment(Request $request, Deal $deal, \App\Billing\Payment $payment, \App\Billing\Actions\RecordPayment $record, \App\Billing\Actions\VoidPayment $void)
     {
         abort_unless($request->user()->canEditDeals() && $payment->invoice?->deal_id === $deal->id && self::manualPayment($payment), 404);
+        \App\Billing\FeeTakers::guard($request->user(), $payment->invoice, 'for');
         \Illuminate\Support\Facades\DB::transaction(function () use ($request, $deal, $payment, $record, $void) {
             $void($payment, $request->user(), 'Исправлено');
             [$invoice, $amount, $source, $at] = $this->paymentFields($request, $deal->fresh());
+            \App\Billing\FeeTakers::guard($request->user(), $invoice, 'for');
             $record($invoice, $request->user(), $amount, $at, $source);
             $deal->offer->log(\App\Offers\OfferEventType::Note, $request->user(), ['text' => 'Оплата исправлена: '.\App\Support\Money::rub((float) $payment->amount).' → '
                 .\App\Support\Money::rub($amount).($source === \App\Billing\PaymentSource::Cash ? ' наличными' : ' безналом').' '.($invoice->isDocument() ? 'за счёт за ТС' : 'за подбор')]);
@@ -153,6 +157,7 @@ class DealContractController
     public function deletePayment(Request $request, Deal $deal, \App\Billing\Payment $payment, \App\Billing\Actions\VoidPayment $void)
     {
         abort_unless($request->user()->canEditDeals() && $payment->invoice?->deal_id === $deal->id && self::manualPayment($payment), 404);
+        \App\Billing\FeeTakers::guard($request->user(), $payment->invoice);
         $void($payment, $request->user(), 'Удалена в сделке');
         $deal->offer->log(\App\Offers\OfferEventType::Note, $request->user(), ['text' => 'Оплата удалена: '.\App\Support\Money::rub((float) $payment->amount)]);
 

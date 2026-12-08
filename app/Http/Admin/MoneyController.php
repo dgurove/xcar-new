@@ -619,6 +619,8 @@ class MoneyController
     public function confirm(Request $request, Payment $payment, ConfirmPayment $confirm)
     {
         self::guardDeal($payment->invoice);
+        // Подбор — только принимающий оплату подбора (08.12.2026, `FeeTakers`).
+        \App\Billing\FeeTakers::guard($request->user(), $payment->invoice);
         $confirm($payment, $request->user());
 
         return back()->with('toast', 'Оплата принята');
@@ -636,6 +638,7 @@ class MoneyController
     public function reject(Request $request, Payment $payment, RejectPayment $reject)
     {
         self::guardDeal($payment->invoice);
+        \App\Billing\FeeTakers::guard($request->user(), $payment->invoice);
         $reject($payment, $request->user(), $request->validate(['reason' => ['nullable', 'string', 'max:255']])['reason'] ?? null);
 
         return back()->with('toast', 'Отмечено: не поступила');

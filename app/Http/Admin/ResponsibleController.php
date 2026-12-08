@@ -41,7 +41,7 @@ final class ResponsibleController
             'owners' => $owners,
             'rows' => $rows,
             'staff' => fn (string $preset) => match (true) {
-                $preset === Responsibility::TAKE_APPROVER => $staff->filter(fn ($u) => $u->isAdmin())->values(),
+                in_array($preset, [Responsibility::TAKE_APPROVER, Responsibility::FEE_TAKER], true) => $staff->filter(fn ($u) => $u->isAdmin())->values(),
                 in_array($preset, Responsibility::SPECIAL, true) => $staff,
                 default => $staff->filter(fn ($u) => isset($open[$u->id][$preset]))->values(),
             },
@@ -55,6 +55,7 @@ final class ResponsibleController
         return back()->with('toast', 'Ответственные: '.(OfferController::PRESETS[$preset] ?? match ($preset) {
             Responsibility::EVERYTHING => 'уведомлять обо всём',
             Responsibility::TAKE_APPROVER => 'согласует «Беру в работу» за менеджера',
+            Responsibility::FEE_TAKER => 'принимает оплату подбора',
             default => 'горящий срок обязывающего',
         }));
     }

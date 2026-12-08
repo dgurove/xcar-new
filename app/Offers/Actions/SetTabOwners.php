@@ -26,7 +26,8 @@ final class SetTabOwners
         // «Уведомлять обо всём» (27.11.2026): не вкладка, любой сотрудник, без «за что» — только пуш и Telegram обо всём.
         $everything = $preset === Responsibility::EVERYTHING;
         // «Согласует «Беру в работу» за менеджера» (07.12.2026, `TakeApprovals`): только админы, всегда с Telegram и пушем.
-        $approver = $preset === Responsibility::TAKE_APPROVER;
+        // «Принимает оплату подбора» (08.12.2026, `FeeTakers`) — так же только админы.
+        $approver = in_array($preset, [Responsibility::TAKE_APPROVER, Responsibility::FEE_TAKER], true);
         $everything = $everything || $approver;
         abort_unless($binding || $everything || isset(OfferController::PRESETS[$preset]), 404);
         $allowed = TabOwner::staff()->filter(fn ($u) => $approver ? $u->isAdmin() : ($binding || $everything || isset(OfferController::presets($u)[$preset])))->pluck('id')->all();

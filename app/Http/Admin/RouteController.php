@@ -2,6 +2,7 @@
 
 namespace App\Http\Admin;
 
+use App\Billing\FeeTakers;
 use App\Cars\OwnerContacts;
 use App\Logistics\Actions\AssignExecutor;
 use App\Logistics\Actions\Backdate;
@@ -144,6 +145,12 @@ class RouteController
         if (count($contacts ?? []) > 1) {
             $payload['contacts'] = $contacts;
         }
+        // «Оплата получена» на «Проверке оплаты подбора» отмечает только принимающий оплату подбора (08.12.2026, `FeeTakers`):
+        // у остальных при неоплаченном подборе сделка идёт дальше тем же выходом, в «Истории» — «Дальше без оплаты подбора».
+        $blind = FeeTakers::blindExit($exit, $offer->deal?->isActive() ? $offer->deal : null, $request->user());
+        if ($blind) {
+            $payload['label'] = FeeTakers::UNPAID_LABEL;
+        }
         if ($approval) {
             abort_unless($request->user()->canEditDeals(), 403);
             $consent = $request->boolean('then_take') && $exit->to?->asksConsent();
@@ -198,7 +205,7 @@ class RouteController
         // Туда же, откуда нажали: страница сделки, редактор или карточка строки (DetailBack), а не всегда в редактор.
         // Шаг можно отменить — в тосте «Отменить».
         // «Письмо поставщика пришло» — по сути вопрос менеджеру ушёл (18.11.2026): тост — что сделали.
-        return back(fallback: "/offers/{$offer->number}")->with('toast', $exit->label === SupplierLetterWait::EXIT ? 'Спросили менеджера' : $exit->label)
+        return back(fallback: "/offers/{$offer->number}")->with('toast', $exit->label === SupplierLetterWait::EXIT ? 'Спросили менеджера' : ($blind ? FeeTakers::UNPAID_LABEL : $exit->label))
             ->with('toast-undo', (bool) StepBack::undoable($offer, $exit->from->workflow->track));
     }
 

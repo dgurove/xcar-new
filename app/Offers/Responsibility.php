@@ -45,8 +45,14 @@ final class Responsibility
      */
     public const TAKE_APPROVER = 'take_approver';
 
+    /**
+     * Не вкладка: кто руками отмечает оплату подбора (08.12.2026, владелец: «только Андрей и Дмитрий»; `Billing\FeeTakers`). Только
+     * админы, владелец может всегда. Красные счётчики, «Только мои» и уведомления не трогает.
+     */
+    public const FEE_TAKER = 'fee_taker';
+
     /** Строки «Ответственных», что не вкладки. */
-    public const SPECIAL = [self::EVERYTHING, self::BINDING, self::TAKE_APPROVER];
+    public const SPECIAL = [self::EVERYTHING, self::BINDING, self::TAKE_APPROVER, self::FEE_TAKER];
 
     /**
      * Вывоз горит (одно условие для подгруппы вкладки и счётчика): день вывоза прошёл без «Забрал» (`Transport::isLate`), сутки у
@@ -135,7 +141,7 @@ final class Responsibility
     /** Отвечает ли человек за что-нибудь (иначе — всё как раньше: «Ответственных» ему не задали). */
     public static function assigned(User $user): bool
     {
-        return array_diff_key(TabOwner::of($user), [self::EVERYTHING => true, self::TAKE_APPROVER => true]) !== [];
+        return array_diff_key(TabOwner::of($user), [self::EVERYTHING => true, self::TAKE_APPROVER => true, self::FEE_TAKER => true]) !== [];
     }
 
     /**

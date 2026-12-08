@@ -44,7 +44,8 @@
     $main = match (true) {
         $paid => null,
         $unsent && $deal && $first => 'issue',
-        (bool) $claim => 'claim',
+        // «Пришли» у подбора — только принимающему оплату подбора (08.12.2026, `FeeTakers`).
+        $claim && \App\Billing\FeeTakers::may(auth()->user(), $claim->invoice) => 'claim',
         $payout => 'payout',
         default => null,
     };

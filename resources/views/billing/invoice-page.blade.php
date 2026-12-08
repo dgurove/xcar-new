@@ -91,7 +91,7 @@
                                 <span class="tag nums">{{ $p->paid_at->format('d.m.Y') }}</span>
                                 @if ($p->ref)<span class="tag nums">№ {{ $p->ref }}</span>@endif
                                 @if ($slip = $p->slip())<x-ui.file name="Документ об оплате" :mime="$slip->mime_type" :bytes="$slip->size" :href="$base.'/payments/'.$p->id.'/slip'" class="w-full"/>@endif
-                                @if (($claims ?? null) && ($wait = $p->staffWait()))
+                                @if (($claims ?? null) && ($wait = $p->staffWait() ?? (\App\Billing\FeeTakers::may(auth()->user(), $i) ? null : \App\Billing\FeeTakers::checker())))
                                     <span class="ml-auto text-sm text-ink-muted">{{ $wait }}</span>
                                 @elseif ($claims ?? null)
                                     <form method="post" action="{{ $claims }}/{{ $p->id }}/confirm" class="ml-auto contents" data-turbo-confirm="Поступила {{ Money::rub($p->amount) }}?">@csrf<x-ui.button size="sm">Поступила</x-ui.button></form>
@@ -159,7 +159,8 @@
             @endif
         </div>
     </div>
-    @if ($i->state === InvoiceState::Issued && $canManage)
+    {{-- Подбор — только принимающему оплату подбора (08.12.2026, `FeeTakers`). --}}
+    @if ($i->state === InvoiceState::Issued && $canManage && \App\Billing\FeeTakers::may(auth()->user(), $i))
         <div data-controller="sheet">
             <x-ui.action-bar><x-ui.button type="button" class="min-w-0 flex-1" data-action="sheet#open">{{ $i->isOwed() ? 'Перечислено' : 'Оплачен' }}</x-ui.button></x-ui.action-bar>
             <x-ui.sheet id="pay" :title="$i->isOwed() ? 'Перечисление' : 'Оплата'"><x-billing.pay-form :invoice="$i" :action="$base.'/payments'" :sources="$sources" sheet/></x-ui.sheet>

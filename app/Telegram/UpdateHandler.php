@@ -496,6 +496,12 @@ final class UpdateHandler
 
             return;
         }
+        // Подбор — только принимающий оплату подбора (08.12.2026, `FeeTakers`).
+        if (! \App\Billing\FeeTakers::may(User::where('telegram_chat_id', $press->fromId)->first(), $invoice)) {
+            $this->bot->answer($press->queryId, \App\Billing\FeeTakers::why().'.');
+
+            return;
+        }
         $owner = Robot::user();
         app(RecordPayment::class)($invoice, $owner, $invoice->remaining(), null, PaymentSource::Bank, null, 'из Telegram');
         $this->bot->answer($press->queryId, 'Оплачен.');
@@ -521,6 +527,11 @@ final class UpdateHandler
         // Кнопка старого сообщения у заявки, которую проверяем не мы (`Payment::staffChecks`): словами, без подтверждения.
         if ($wait = $payment->staffWait()) {
             $this->bot->answer($press->queryId, 'Нельзя подтвердить: '.$wait.'.');
+
+            return;
+        }
+        if (! \App\Billing\FeeTakers::may(User::where('telegram_chat_id', $press->fromId)->first(), $payment->invoice)) {
+            $this->bot->answer($press->queryId, \App\Billing\FeeTakers::why().'.');
 
             return;
         }

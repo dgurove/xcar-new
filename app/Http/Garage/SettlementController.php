@@ -159,6 +159,7 @@ class SettlementController
         $car = $this->staffCar($request, $offer);
         $invoice = $car->invoice ?? $car->holderInvoice();
         abort_unless($invoice, 404);
+        \App\Billing\FeeTakers::guard($request->user(), $invoice, 'amount');
         $request->merge(['amount' => Money::parse($request->input('amount'))]);
         // Поля — общей формы «Деньги пришли» (`x-billing.pay-form`, 28.10.2026): откуда, номер и скан платёжки, заметка.
         $data = $request->validate([

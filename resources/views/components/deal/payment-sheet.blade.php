@@ -12,7 +12,9 @@
     $left = collect($bills)->map(fn ($i) => (int) round($i->remaining()));
     // «Всё» при правке — остаток вместе с этой оплатой (она погаснет перед новой); на экране — настоящий остаток.
     $whole = $left->map(fn ($v, $k) => $v + ($payment && $k === $current ? (int) round((float) $payment->amount) : 0));
-    $options = $whole->filter(fn ($v, $k) => $v > 0 || $k === $current)->keys()->mapWithKeys(fn ($k) => [$k => $names[$k]])->all();
+    // Подбор — только принимающему оплату подбора (08.12.2026, `FeeTakers`).
+    $feeOk = \App\Billing\FeeTakers::allows(auth()->user());
+    $options = $whole->filter(fn ($v, $k) => ($v > 0 || $k === $current) && ($feeOk || $k !== 'selection'))->keys()->mapWithKeys(fn ($k) => [$k => $names[$k]])->all();
     $for = old('_sheet') === $id ? old('for', $current ?? array_key_first($options)) : ($current ?? array_key_first($options));
     $source = old('_sheet') === $id ? old('source', $payment?->source->value ?? 'bank') : ($payment?->source->value ?? 'bank');
     $amount = old('_sheet') === $id ? old('amount') : ($payment ? Money::nums((int) $payment->amount) : null);

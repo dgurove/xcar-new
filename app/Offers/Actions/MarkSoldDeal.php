@@ -3,6 +3,7 @@
 namespace App\Offers\Actions;
 
 use App\Billing\Actions\RecordPayment;
+use App\Billing\FeeTakers;
 use App\Billing\Invoice;
 use App\Billing\InvoiceState;
 use App\Billing\PaymentSource;
@@ -110,15 +111,19 @@ final class MarkSoldDeal
             if ($managerPaid === false && $bills->isEmpty()) {
                 throw ValidationException::withMessages(['deal' => 'Счёта менеджеру по сделке нет — долгу не на чем висеть: выставьте счёт в «Деньгах» сделки или ответьте «Да»']);
             }
+            // Подбор отмечает только принимающий оплату подбора (08.12.2026, `FeeTakers`): у остальных «Да» оплачивает счёт за ТС, а
+            // подбор остаётся в «Ждём оплату подбора» — сделка закрыта, подбор не оплачен, это норма.
+            $paying = $bills->filter(fn (Invoice $b) => FeeTakers::may($by, $b))->values();
+            $feeLeft = $managerPaid && $paying->count() < $bills->count();
             if ($managerPaid) {
-                foreach ($bills as $bill) {
+                foreach ($paying as $bill) {
                     $snap['payments'][] = ($this->pay)($bill, $by, $bill->remaining(), $at, PaymentSource::Bank, note: 'Уже продана: оплачено вне системы')->id;
                 }
                 // Оплата сдвигает сделку (даты, шаг) — дальше работаем со свежей.
                 $deal->refresh()->setRelation('offer', $offer);
                 // Счёта нет (ПРАЙМ без покупателя), а «заплатил» сказал человек — «Продано» его датой, руками: оплаты, по которой
                 // `StampDealMoney` её бы поставил, нет.
-                if ($bills->isEmpty() && DealDates::soldColumn($deal) === 'paid_in_at' && ! $deal->paid_in_at) {
+                if ($paying->isEmpty() && DealDates::soldColumn($deal) === 'paid_in_at' && ! $deal->paid_in_at) {
                     $deal->forceFill(['paid_in_at' => $at, 'dates_by_hand' => array_values(array_unique([...($deal->dates_by_hand ?? []), 'paid_in_at']))])->save();
                 }
             }
@@ -147,7 +152,7 @@ final class MarkSoldDeal
                 }
             }
 
-            $offer->log(OfferEventType::Note, $by, ['text' => self::summary($signed, $managerPaid, $bills, $run, $at), 'sold' => $snap]);
+            $offer->log(OfferEventType::Note, $by, ['text' => self::summary($signed, $managerPaid, $managerPaid ? $paying : $bills, $run, $at, $feeLeft), 'sold' => $snap]);
             Requirement::closeOpen($deal, $stage->id, ['closed_by' => 'staff', 'by' => $by->id, 'exit' => 'Уже продана']);
             if ($run->stop->id !== $stage->id) {
                 ($this->place)($offer->fresh(), $run->stop, $by, payload: ['label' => 'Уже продана', ...($closes ? ['quiet' => true] : [])]);
@@ -166,12 +171,13 @@ final class MarkSoldDeal
     }
 
     /** «Уже продана 12.11: договор подписан, менеджер заплатил 120 000 ₽, поставщику оплачено — сделка закрыта». */
-    private static function summary(bool $signed, ?bool $managerPaid, Collection $bills, FastForward $run, Carbon $at): string
+    private static function summary(bool $signed, ?bool $managerPaid, Collection $bills, FastForward $run, Carbon $at, bool $feeLeft = false): string
     {
         $sum = (int) round($bills->sum(fn (Invoice $i) => $i->remaining()));
         $parts = array_filter([
             $signed ? 'договор подписан' : 'договор ещё не подписан',
             $managerPaid === null || ! $sum ? null : ($managerPaid ? 'менеджер заплатил '.Money::rub($sum) : 'долг менеджера '.Money::rub($sum)),
+            $feeLeft ? 'подбор не оплачен' : null,
             $run->passesSupplierPayout() ? 'поставщику оплачено' : null,
         ]);
 

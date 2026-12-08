@@ -51,7 +51,8 @@ final class SetDealDate
 
             if ($by && $what === DealDates::SOLD && $column === 'paid_in_at') {
                 if ($at && ! $was) {
-                    foreach (MarkSoldDeal::unpaid($deal) as $bill) {
+                    // Подбор — только принимающий оплату подбора (08.12.2026, `FeeTakers`): у остальных он остаётся неоплаченным.
+                    foreach (MarkSoldDeal::unpaid($deal)->filter(fn ($b) => \App\Billing\FeeTakers::may($by, $b)) as $bill) {
                         ($this->pay)($bill, $by, $bill->remaining(), $at, PaymentSource::Bank, note: 'Оплачено: дата во «Все»');
                     }
                     $deal->refresh()->setRelation('offer', $offer);

@@ -586,7 +586,8 @@ class DealController
     public function sold(Request $request, Deal $deal, MarkSoldDeal $mark)
     {
         // Про деньги — только явным ответом (14.11.2026, 666916: «Да» по умолчанию подтверждали не глядя).
-        $asksMoney = MarkSoldDeal::unpaid($deal)->isNotEmpty() || ! $deal->agreed();
+        // Подбор — только у принимающего оплату подбора (08.12.2026, `FeeTakers`), как в шторке.
+        $asksMoney = MarkSoldDeal::unpaid($deal)->contains(fn ($i) => \App\Billing\FeeTakers::may($request->user(), $i)) || ! $deal->agreed();
         $data = $request->validate(['signed' => ['required', Rule::in(['yes', 'no'])],
             'manager_paid' => [$asksMoney ? 'required' : 'nullable', Rule::in(['yes', 'no'])],
             'supplier_paid' => [MarkSoldDeal::asksSupplier($deal) ? 'required' : 'nullable', Rule::in(['yes', 'no'])],

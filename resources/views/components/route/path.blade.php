@@ -38,7 +38,10 @@
     $asks = fn ($x) => $x->actor === Actor::Staff && $x->to?->asksConsent();
     // «Поставщик просит реквизиты» — всегда этими словами (18.11.2026, владелец: «кнопка „Отправить реквизиты“ вводит в
     // заблуждение»): отправка — уже в шаге «Письмо с реквизитами», там и покупатель.
-    $label = fn ($x) => $asks($x) ? 'Спросить менеджера' : $x->setRelation('from', $stage)->shownLabel($deal);
+    // «Оплата получена» на «Проверке оплаты подбора» — только у принимающего оплату подбора (08.12.2026, `FeeTakers`); у остальных
+    // при неоплаченном подборе тот же выход — «Дальше без оплаты подбора».
+    $feeBlind = $stage->name === \App\Billing\FeeTakers::CHECK_STAGE && ! \App\Billing\FeeTakers::allows(auth()->user()) && \App\Billing\FeeTakers::unpaid($deal);
+    $label = fn ($x) => $asks($x) ? 'Спросить менеджера' : ($feeBlind && $x->label === \App\Billing\FeeTakers::PAID_EXIT ? \App\Billing\FeeTakers::UNPAID_LABEL : $x->setRelation('from', $stage)->shownLabel($deal));
     $exits = $stage->exitsFor(Actor::Staff, $deal)->reject(fn ($x) => $x->acceptsBid());
     // «За менеджера» (28.10.2026, владелец: «он мне уже устно подтвердил»): его ответы шага — пунктами «···», нажимает
     // админ (`RouteController::forManager`, в «Истории» — «за менеджера»).
