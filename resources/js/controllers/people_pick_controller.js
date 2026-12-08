@@ -48,6 +48,8 @@ export default class extends Controller {
     // `away` — виды строк, что выбираются не здесь («В сделку»: покупатель с гаражом — только в гараж, 25.11.2026): поле не
     // меняется, событие `people:away` уводит выбор туда, где его можно сделать.
     choose(event) {
+        // Тот же выбор второй раз (щелчок и `change` одного нажатия — оба сюда): шторка только закрывается.
+        if (this.hasHiddenTarget && event.target.checked && event.target.value === this.hiddenTarget.value && this.chosen === event.target) { this.leave(); return; }
         const option = event.target.closest('[data-people-option]');
         const name = option?.querySelector('[data-people-name]')?.textContent.trim() ?? '';
         const holder = option?.dataset.holder;
@@ -59,21 +61,30 @@ export default class extends Controller {
             this.element.dispatchEvent(new CustomEvent('people:away', { bubbles: true, detail: { id: event.target.value, name, holder } }));
             return;
         }
+        this.chosen = event.target;
         this.pick(event.target.value, name, option?.dataset.address, holder);
         this.leave();
     }
 
     // Нажатие на уже выбранного (03.12.2026, владелец со снимка iPhone: «Кому» в «Передать…» не закрывался, кнопки не видно):
     // `change` нет — выбор тот же, шторка просто закрывается. Новое значение закрывает `choose`.
+    // 08.12.2026 (владелец с iPhone: «выбрал менеджера — непонятно, куда нажимать»; в эмуляции не повторилось): выбор и по
+    // щелчку, не только по `change` — iOS мог отметить строку без `change`, и шторка оставалась с галкой.
     again(event) {
-        if (!this.hasHiddenTarget || !event.target.checked || event.target.value !== this.hiddenTarget.value) return;
+        if (!this.hasHiddenTarget || !event.target.checked) return;
+        if (event.target.value !== this.hiddenTarget.value) { this.choose(event); return; }
         this.leave();
     }
 
     // Клавиатура поиска уходит до закрытия: иначе шторка под ней возвращается с размерами клавиатуры.
+    // Не закрылась за анимацию (08.12.2026, iPhone: галка стоит, шторка висит) — закрываем без неё.
     leave() {
         if (this.dialog?.contains(document.activeElement)) document.activeElement.blur();
-        closeSheet(this.dialog);
+        const d = this.dialog;
+        if (!d) return;
+        closeSheet(d);
+        clearTimeout(this.stuck);
+        this.stuck = setTimeout(() => { if (d.open) { d.classList.remove('is-closing'); d.close(); } }, 600);
     }
 
     pick(id, name, address, holder) {
