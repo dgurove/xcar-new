@@ -15,13 +15,15 @@
     // Подбор — только принимающему оплату подбора (08.12.2026, `FeeTakers`).
     $feeOk = \App\Billing\FeeTakers::allows(auth()->user());
     $options = $whole->filter(fn ($v, $k) => ($v > 0 || $k === $current) && ($feeOk || $k !== 'selection'))->keys()->mapWithKeys(fn ($k) => [$k => $names[$k]])->all();
-    $for = old('_sheet') === $id ? old('for', $current ?? array_key_first($options)) : ($current ?? array_key_first($options));
+    // Наличными обычно платят подбор (08.12.2026) — он и отмечен, если его можно записать.
+    $pick = $current ?? (isset($options['selection']) ? 'selection' : array_key_first($options));
+    $for = old('_sheet') === $id ? old('for', $pick) : $pick;
     $source = old('_sheet') === $id ? old('source', $payment?->source->value ?? 'bank') : ($payment?->source->value ?? 'bank');
     $amount = old('_sheet') === $id ? old('amount') : ($payment ? Money::nums((int) $payment->amount) : null);
     $date = old('_sheet') === $id ? old('paid_at') : ($payment?->paid_at ?? now('Europe/Moscow'))->format('Y-m-d');
     $action = $payment ? '/work/deals/'.$deal->id.'/payments/'.$payment->id : '/work/deals/'.$deal->id.'/bills/paid';
 @endphp
-<x-ui.sheet :id="$id" :title="$payment ? 'Оплата' : 'Оплата получена'">
+<x-ui.sheet :id="$id" :title="$payment ? 'Оплата' : 'Оплатили наличными'">
     <form method="post" action="{{ $action }}" class="flex flex-col gap-4" data-controller="payment-sheet" data-payment-sheet-left-value="{{ $left->toJson() }}" data-payment-sheet-whole-value="{{ $whole->toJson() }}">
         @csrf
         @if ($payment)@method('put')@endif
@@ -36,10 +38,16 @@
             <span class="text-sm text-ink-muted">осталось <span class="nums" data-payment-sheet-target="left">{{ Money::rub($left[$for] ?? 0) }}</span></span>
             @error('for')<p class="field-error">{{ $message }}</p>@enderror
         </div>
-        <div class="flex flex-col gap-1.5">
-            <span class="field-label">Как</span>
-            <x-ui.segment name="source" :options="['bank' => 'Безнал', 'cash' => 'Наличными']" :value="$source"/>
-        </div>
+        {{-- Безнал приходит выпиской сам (08.12.2026, владелец: «„Оплата получена…“ заменить на „Оплатили наличными…“») — новая оплата
+             только наличными; правка вписанной руками — как была записана. --}}
+        @if ($payment && $payment->source->value !== 'cash')
+            <div class="flex flex-col gap-1.5">
+                <span class="field-label">Как</span>
+                <x-ui.segment name="source" :options="['bank' => 'Безнал', 'cash' => 'Наличными']" :value="$source"/>
+            </div>
+        @else
+            <input type="hidden" name="source" value="cash">
+        @endif
         <div class="field @error('amount') field-invalid @enderror">
             <div class="flex items-baseline justify-between gap-3">
                 <label for="{{ $id }}-amount" class="field-label">Сколько, ₽</label>

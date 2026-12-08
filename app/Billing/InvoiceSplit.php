@@ -16,8 +16,17 @@ use App\Offers\DealState;
  */
 final class InvoiceSplit
 {
-    /** Счёт за ТС ПРАЙМ / Р.О.С. с подбором внутри: сумма больше закупочной сделки. */
+    /**
+     * Счёт за ТС ПРАЙМ с подбором внутри: сумма больше закупочной сделки — делится между «ДКП» и «Комиссиями». Р.О.С. — целиком в «ДКП»
+     * (08.12.2026, владелец: «Р.О.С. не должен вообще в комиссиях светиться»).
+     */
     public static function splits(Invoice $i, ?Deal $deal): bool
+    {
+        return $i->seller === Seller::Prime && self::withFee($i, $deal);
+    }
+
+    /** Счёт за ТС ПРАЙМ / Р.О.С. больше закупочной — подбор внутри (словом «за ТС и подбор», `DealDebt`). */
+    public static function withFee(Invoice $i, ?Deal $deal): bool
     {
         return $i->kind === ChargeKind::Sale && in_array($i->seller, [Seller::Prime, Seller::Ros], true)
             && $deal?->cost !== null && (float) $i->total > (float) $deal->cost + 0.005;

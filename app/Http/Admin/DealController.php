@@ -277,8 +277,10 @@ class DealController
         $none = ['key' => '', 'title' => '', 'rank' => 0, 'since' => null, 'button' => null];
         $unsentBill = fn (Deal $d) => $d->invoices->first(fn ($i) => $i->kind === ChargeKind::Selection && $i->direction === 'issued'
             && $i->state === InvoiceState::Issued && ! $i->shown_at && (float) $i->paid <= 0);
-        $claimOf = fn (Deal $d) => $d->invoices->filter(fn ($i) => $i->direction === 'issued' && $i->state === InvoiceState::Issued)
-            ->flatMap(fn ($i) => $i->claims)->sortBy('paid_at')->first();
+        // Заявка своей вкладки (08.12.2026): «Ждём оплату подбора» — не по счёту за ТС, «…ТС» — по нему; и только наша проверка.
+        $claimOf = fn (Deal $d) => $d->invoices->filter(fn ($i) => $i->direction === 'issued' && $i->state === InvoiceState::Issued
+            && ($i->kind === ChargeKind::Sale) !== $fee)
+            ->flatMap(fn ($i) => $i->claims->each(fn ($p) => $p->setRelation('invoice', $i)))->filter(fn ($p) => $p->staffChecks())->sortBy('paid_at')->first();
         [$issue, $rest] = $deals->partition(fn (Deal $d) => isset($unsent[$d->offer_id]) && $unsentBill($d));
         [$claimed, $rest] = $rest->partition(fn (Deal $d) => $claimOf($d) !== null);
         [$onStep, $others] = $rest->partition(fn (Deal $d) => isset($stage[$d->offer_id]));

@@ -52,7 +52,9 @@ class InvoiceSplitTest extends TestCase
         $fee = (new Invoice)->forceFill(['kind' => ChargeKind::Selection, 'seller' => Seller::Prime, 'total' => 100_000, 'paid' => 0]);
         $this->assertFalse(InvoiceSplit::splits($fee, $this->deal(1_350_000)));
         $this->assertSame([1_450_000.0, 0.0], InvoiceSplit::part($this->sale(1_450_000, 0), $this->deal(null), 'dkp'));
-        $this->assertTrue(InvoiceSplit::splits($this->sale(1_450_000, 0, Seller::Ros), $this->deal(1_350_000)));
+        // Р.О.С. — целиком в «ДКП» (08.12.2026, владелец: «Р.О.С. не должен вообще в комиссиях светиться»), но «за ТС и подбор» словом.
+        $this->assertFalse(InvoiceSplit::splits($this->sale(1_450_000, 0, Seller::Ros), $this->deal(1_350_000)));
+        $this->assertTrue(InvoiceSplit::withFee($this->sale(1_450_000, 0, Seller::Ros), $this->deal(1_350_000)));
     }
 
     public function test_service_link_rest_goes_car_then_fee(): void

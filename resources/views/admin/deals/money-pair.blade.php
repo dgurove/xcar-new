@@ -27,7 +27,7 @@
     $payments = collect($pair)->flatMap(fn ($i, $k) => $i->payments->map(fn ($p) => [$p, $k]))->sortBy(fn ($r) => [$r[0]->paid_at, $r[0]->id])->values();
     $recall = $canEdit && collect($pair)->contains(fn ($i) => \App\Offers\Actions\ShowToManager::canRecallInvoice($i));
     $nudge = $canEdit && collect($pair)->contains(fn ($i) => \App\Billing\Actions\NudgeInvoice::allows($i));
-    // Подбор отмечает только принимающий оплату подбора (08.12.2026, `FeeTakers`): остальным «Оплата получена…» — за счёт за ТС.
+    // Подбор отмечает только принимающий оплату подбора (08.12.2026, `FeeTakers`): остальным «Оплатили наличными…» — за счёт за ТС.
     $feeOk = \App\Billing\FeeTakers::allows(auth()->user());
     $payable = $feeOk || ($sale->state === InvoiceState::Issued && $sale->remaining() > 0);
     $source = fn ($p) => match (true) {
@@ -88,7 +88,7 @@
         <div @class(['grid gap-2', 'grid-cols-2' => $slipHere && $payable])>
             @if ($payable)
             <div class="contents" data-controller="sheet">
-                <button type="button" class="btn btn-quiet btn-s w-full" data-action="sheet#open" aria-controls="pay-new-{{ $deal->id }}">Оплата получена…</button>
+                <button type="button" class="btn btn-quiet btn-s w-full" data-action="sheet#open" aria-controls="pay-new-{{ $deal->id }}">Оплатили наличными…</button>
                 <x-deal.payment-sheet :deal="$deal" :bills="$pair" :id="'pay-new-'.$deal->id"/>
             </div>
             @endif

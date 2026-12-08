@@ -59,7 +59,7 @@ final class DealDebt
     private static function whatOf(iterable $open, Deal $deal): string
     {
         return collect($open)->map(fn (Invoice $i) => match ($i->kind) {
-            ChargeKind::Sale => InvoiceSplit::splits($i, $deal) ? 'за ТС и подбор' : 'за ТС',
+            ChargeKind::Sale => InvoiceSplit::withFee($i, $deal) ? 'за ТС и подбор' : 'за ТС',
             ChargeKind::Selection => 'подбор',
             ChargeKind::Service => 'по ссылке',
             default => mb_strtolower($i->kind->label()),

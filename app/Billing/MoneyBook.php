@@ -39,10 +39,13 @@ final class MoneyBook
         return "(select dc.cost from deals dc where dc.id = {$i}.deal_id)";
     }
 
-    /** Счёт за ТС ПРАЙМ / Р.О.С. с подбором внутри — как `InvoiceSplit::splits`: сумма больше закупочной сделки. */
+    /**
+     * Счёт за ТС ПРАЙМ с подбором внутри — как `InvoiceSplit::splits`: сумма больше закупочной сделки. Р.О.С. в «Комиссиях» не бывает
+     * (08.12.2026, владелец: «Р.О.С. не должен вообще в комиссиях светиться» — Sitrak C7H, счёт Р.О.С. 1 700 000 там читали как подбор).
+     */
     public static function splitSql(string $i = 'billing_invoices'): string
     {
-        return "({$i}.kind = 'sale' and {$i}.seller in ('prime', 'ros') and {$i}.total > ".self::costSql($i).' + 0.005)';
+        return "({$i}.kind = 'sale' and {$i}.seller = 'prime' and {$i}.total > ".self::costSql($i).' + 0.005)';
     }
 
     /**
@@ -53,7 +56,8 @@ final class MoneyBook
     {
         $state = match (true) {
             ! $open => "<> 'void'",
-            $split && $tab === 'dkp' => "= 'issued' and bi.paid + 0.005 < least(bi.total, coalesce(".self::costSql('bi').', bi.total))',
+            // Машина до закупочной — только у счёта ПРАЙМ (`InvoiceSplit::splits`); Р.О.С. — целиком (08.12.2026).
+            $split && $tab === 'dkp' => "= 'issued' and bi.paid + 0.005 < case when bi.seller = 'prime' then least(bi.total, coalesce(".self::costSql('bi').', bi.total)) else bi.total end',
             default => "= 'issued'",
         };
 

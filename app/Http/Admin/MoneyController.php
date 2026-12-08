@@ -297,7 +297,9 @@ class MoneyController
             }
             $open = MoneyBook::openDeals($t, $person, $facets);
             $counts[$t] = (clone $open)->count() + MoneyBook::serviceRows($t, $person, open: true, light: true)->count();
-            $todo = (clone $open)->whereRaw(MoneyBook::hasTabInvoice($t, open: true, split: true, extra: "(bi.shown_at is null and bi.paid <= 0 or exists (select 1 from billing_payments bp where bp.invoice_id = bi.id and bp.state = 'claimed' and bp.voided_at is null))"))->exists()
+            // Заявка в «Комиссиях» — только по подбору: заявка по счёту за ТС — дело «ДКП» (08.12.2026).
+            $claimed = "exists (select 1 from billing_payments bp where bp.invoice_id = bi.id and bp.state = 'claimed' and bp.voided_at is null)".($t === 'fees' ? " and bi.kind <> 'sale'" : '');
+            $todo = (clone $open)->whereRaw(MoneyBook::hasTabInvoice($t, open: true, split: true, extra: "(bi.shown_at is null and bi.paid <= 0 or {$claimed})"))->exists()
                 || ($t === 'fees' && MoneyLinks::tried());
             $tones[$t] = $todo ? 'pill-todo' : '';
         }

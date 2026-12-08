@@ -172,12 +172,23 @@ final class MoneyRow
     /** Сколько пишет, что заплатил (заявки менеджера). */
     public function claimed(): float
     {
-        return round((float) $this->open()->sum(fn (Invoice $i) => $i->claims->sum('amount')), 2);
+        return round((float) $this->claimable()->sum(fn (Invoice $i) => $i->claims->sum('amount')), 2);
     }
 
+    /** Заявка, что проверяем мы («Поступила» строки): только по счёту этого раздела и только наша проверка (`Payment::staffChecks`). */
     public function claim(): ?\App\Billing\Payment
     {
-        return $this->open()->flatMap(fn (Invoice $i) => $i->claims)->first();
+        return $this->claimable()->flatMap(fn (Invoice $i) => $i->claims->each(fn ($p) => $p->setRelation('invoice', $i)))
+            ->first(fn (\App\Billing\Payment $p) => $p->staffChecks());
+    }
+
+    /**
+     * Счета, чьи заявки — дело строки: в «Комиссиях» не счёт за ТС (08.12.2026, Sitrak C7H: «сообщил об оплате 1 700 000 ₽» и «Пришли»
+     * у ссылки на подбор подтверждали перевод за машину) — заявка по нему целиком про машину, она в «ДКП».
+     */
+    private function claimable(): Collection
+    {
+        return $this->open()->reject(fn (Invoice $i) => $this->tab === 'fees' && $i->kind === ChargeKind::Sale)->values();
     }
 
     public function overdue(): float

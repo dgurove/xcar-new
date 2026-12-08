@@ -3,7 +3,7 @@
      не две строки»). Слева — значок типа, марка с годом; «Статус» — этап сделки (`MoneyStage`), «Оплата» — что с деньгами словом
      (`MoneyRows::state`, у оплаченной — как заплатили, у сделки без счёта — чего не хватает). Справа — сумма и сколько прошло с
      выставления («6д 5ч», срок прошёл — красным), у оплаченной — день оплаты. Кнопки строки (владелец: «без необходимости
-     проваливаться внутрь»): «Выставить» — на месте даты, остальные — в «Оплате» за словом; «Оплатил наличными» в строке нет — в окне (23.11.2026, владелец: «убери из строк»); «Оплатил наличными» (без «Напомнить» — владелец 22.11.2026); «Пришли»; «Назначить менеджера»;
+     проваливаться внутрь»): «Поступила» — на месте даты, «Отправить ссылку» и остальные — в «Оплате»; «Оплатил наличными» в строке нет — в окне (23.11.2026, владелец: «убери из строк»); «Поступила»; «Назначить менеджера»;
      «Выплатить». На телефоне — два этажа и одна главная кнопка во втором. Нажатие — окно машины рядом, без машины — карточка счёта;
      в XCAR Pay (22.11.2026) машина — шторкой со страницей CRM (`Support\DealSheet`): окно машины там не живёт, его действия — в CRM. --}}
 @props(['table', 'row' => null, 'invoice' => null, 'tab' => null, 'attempts' => null, 'tried' => null])
@@ -17,13 +17,15 @@
     $payout = $r->service?->isOwed() ?? false;
     $service = $r->service && ! $payout;
     $unsent = $r->unsent()->isNotEmpty();
+    // «Отправить ссылку» — только у ссылки на подбор: счёт за ТС кнопка строки не отправляет (08.12.2026; отправляют в окне).
+    $issueBill = $r->unsent()->first(fn ($i) => ! $i->isDocument());
     $deal = $r->deal;
     // Что с деньгами одним словом: оплачено — как; счёта нет — чего не хватает; не выставлен — ничего (это и есть кнопка и группа);
     // ждём — что со ссылкой или заявкой; по ссылке пытались и не вышло — её слово.
     [$word, $tone] = match (true) {
         $paid => [R::paidWays($r->invoices, $attempts ?? collect()), 'text-ink-muted'],
         $r->gap !== null => [$r->gap, $r->gap === R::gap('commission') ? 'text-accent-text' : 'text-ink-muted'],
-        $unsent => [null, ''],
+        $unsent => $issueBill ? [null, ''] : ['счёт не отправлен', 'text-ink-muted'],
         // Подбор внутри счёта за ТС ПРАЙМ (раздел «Комиссии», 23.11.2026): ссылка и её состояние — у машины в «ДКП».
         // 24.11.2026, начальник: «как-то помечать» сумму, что не своей ссылкой, а частью счёта, — «в счёте 882 000 ₽».
         $r->inCarInvoice() => ['в счёте '.Money::rub($r->invoices->sum(fn ($i) => (float) $i->total)), 'text-ink-muted'],
@@ -43,8 +45,8 @@
     // Главная кнопка строки (телефон): наш ход.
     $main = match (true) {
         $paid => null,
-        $unsent && $deal && $first => 'issue',
-        // «Пришли» у подбора — только принимающему оплату подбора (08.12.2026, `FeeTakers`).
+        $issueBill && $deal => 'issue',
+        // «Поступила» у подбора — только принимающему оплату подбора (08.12.2026, `FeeTakers`).
         $claim && \App\Billing\FeeTakers::may(auth()->user(), $claim->invoice) => 'claim',
         $payout => 'payout',
         default => null,
@@ -57,8 +59,9 @@
 @endphp
 @php ob_start(); @endphp
 @switch($main)
-    @case('issue')<x-deal.issue-button :deal="$deal" :invoice="$first"/>@break
-    @case('claim')<form method="post" action="/work/payments/{{ $claim->id }}/confirm" class="contents" data-turbo-confirm="Поступила {{ Money::rub($claim->amount) }}?" data-turbo-confirm-text="Не поступила — откройте строку: там «Не поступила»">@csrf<button type="submit" class="btn btn-accent btn-xs">Пришли</button></form>@break
+    @case('issue')<x-deal.issue-button :deal="$deal" :invoice="$issueBill"/>@break
+    {{-- «Поступила», а не «Пришли» (08.12.2026, владелец: «дурацкое слово»), как у заявки в окне (`x-deal.claim-acts`). --}}
+    @case('claim')<form method="post" action="/work/payments/{{ $claim->id }}/confirm" class="contents" data-turbo-confirm="Поступила {{ Money::rub($claim->amount) }}?" data-turbo-confirm-text="Не поступила — откройте строку: там «Не поступила»">@csrf<button type="submit" class="btn btn-accent btn-xs">Поступила</button></form>@break
     @case('payout')<button type="button" class="btn btn-accent btn-xs" data-controller="emit" data-action="emit#send" data-emit-event-param="pay-{{ $r->service->id }}:open">Выплатить</button>@break
 @endswitch
 @php $button = trim(ob_get_clean()); @endphp
@@ -83,7 +86,7 @@
     {{-- Слово и кнопки строки (23.11.2026, владелец: кнопки — в «Оплате», не отдельным столбцом без заголовка; «Оплатил наличными» —
          не в строке, а в окне). --}}
     <td class="{{ $col->classes() }}"><span class="pay-cell">@if ($word)<span class="pay-word {{ $tone }}">{{ $word }}</span>@endif<span class="row-acts">
-        @if ($main === 'claim' || $main === 'payout'){!! $button !!}@endif
+        @if ($main === 'issue' || $main === 'payout'){!! $button !!}@endif
         @if ($assign)<x-money.assign-sheet :invoice="$r->service"/>@endif
     </span></span></td>
         @break
@@ -97,8 +100,9 @@
     <td class="{{ $col->classes() }} phone-off {{ $paid ? 'text-open' : '' }}">@if ($amount > 0){{ Money::nums($amount) }}@endif</td>
         @break
         @case('since')
-    {{-- «Выставить» — здесь, на месте даты; без «Оплаты» с кнопками («Оплата за подбор») — и прочая главная кнопка. --}}
-    @php $here = $main === 'issue' || ($button && ! $table->has('pay')); @endphp
+    {{-- «Поступила» — здесь, на месте даты; «Отправить ссылку» — в «Оплате» (08.12.2026: в столбце даты она резалась, а «Оплата» у
+         неотправленной пустая); без «Оплаты» («Оплата за подбор») — любая главная кнопка. --}}
+    @php $here = $main === 'claim' || ($button && ! $table->has('pay')); @endphp
     <td class="{{ $col->classes() }} {{ $here ? '' : $sinceTone }}">@if ($here){!! $button !!}@else{{ $sinceText }}@endif</td>
         @break
         @endswitch
