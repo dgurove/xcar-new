@@ -63,7 +63,7 @@ final class DealEventNotice extends Notice
             'deals', null, loud: true, path: self::dealPath($deal));
     }
 
-    /** Шаг сделки сдвинул сотрудник: «Андрей Кузнецов: «Оплата получена» → «Подписание»». */
+    /** Шаг сделки сдвинул сотрудник: «Андрей Кузнецов: «Оплата получена», дальше «Подписание»». */
     public static function stageMoved(Deal $deal, Stage $to, ?Outcome $exit, User $by): self
     {
         return new self($deal->offer, 'stage', 'Шаг сделки сдвинули', self::step($exit, $to), null, 'deals', $by, path: self::dealPath($deal));
@@ -155,7 +155,8 @@ final class DealEventNotice extends Notice
 
     private static function step(?Outcome $exit, Stage $to): string
     {
-        return $exit ? '«'.trim($exit->label).'» → '.$to->name : $to->name;
+        // «Алина Ходасевич: Оплата подбора» читали как «Алина оплатила подбор» (08.12.2026, владелец): шаг — словом «шаг».
+        return $exit ? '«'.trim($exit->label).'», дальше «'.$to->name.'»' : 'сделка на шаге «'.$to->name.'»';
     }
 
     private static function dealPath(Deal $deal): string

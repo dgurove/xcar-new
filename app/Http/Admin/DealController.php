@@ -240,8 +240,8 @@ class DealController
 
     /**
      * «Менеджер должен нам» одной вкладкой с бывшей «Оплатой за подбор» (24.11.2026, владелец: «объединим»): сделки шага оплаты и
-     * сделки с открытым счётом подбора на любом этапе (`scope`). Группы: «Выставить ссылку» (подбор не отправлен, а сделка на шаге
-     * оплаты — `SelectionController::unsentIds`, кнопка «Выставить»), «Подтвердить оплату» (менеджер сообщил — «Пришли»), наши дела
+     * сделки с открытым счётом подбора на любом этапе (`scope`). Группы: «Отправить ссылку» (подбор не отправлен, а сделка на шаге
+     * оплаты — `SelectionController::unsentIds`, кнопка «Отправить ссылку»), «Подтвердить оплату» (менеджер сообщил — «Пришли»), наши дела
      * шага оплаты (`stageGroups`), остальное — «Ждём менеджера». Строка — долг сделки (`DealDebt`: за что, сколько, срок), в группе
      * сначала просроченные, дальше по сроку; сумма — в заголовке группы.
      *
@@ -271,7 +271,7 @@ class DealController
     private static function payingGroups(Collection $deals, ?array $live, bool $fee = false): Collection
     {
         $of = $deals->mapWithKeys(fn (Deal $d) => [$d->id => DealDebt::of($d)]);
-        // «Выставить ссылку» подбора — только во «Ждём оплату подбора» (26.11.2026).
+        // «Отправить ссылку» подбора — только во «Ждём оплату подбора» (26.11.2026).
         $unsent = $fee ? array_flip(SelectionController::unsentIds()) : [];
         $stage = array_flip(DealTabs::paying($fee ? 'fee' : 'car'));
         $none = ['key' => '', 'title' => '', 'rank' => 0, 'since' => null, 'button' => null];
@@ -285,7 +285,7 @@ class DealController
 
         $groups = collect();
         if ($issue->isNotEmpty()) {
-            $groups['do:issue'] = ['title' => 'Выставить ссылку', 'ours' => true, 'danger' => true, 'rank' => -2, 'size' => $issue->count(),
+            $groups['do:issue'] = ['title' => 'Отправить ссылку', 'ours' => true, 'danger' => true, 'rank' => -2, 'size' => $issue->count(),
                 'rows' => $issue->map(fn (Deal $d) => ['deal' => $d, 'todo' => [...$none, 'key' => 'issue', 'issue' => $unsentBill($d)]])];
         }
         if ($claimed->isNotEmpty()) {

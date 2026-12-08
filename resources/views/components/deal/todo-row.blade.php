@@ -69,14 +69,14 @@
     <td class="{{ $col->classes() }} {{ $debt ? '' : 'text-ink-dim' }}" @if ($debt) title="{{ $debt->label() }}" @endif>{{ $debt?->label() ?? '—' }}</td>
         @break
         @case('owed')
-    {{-- Просроченная часть — красным; весь долг просрочен — всё число красным. На телефоне у строк «Выставить ссылку» и
+    {{-- Просроченная часть — красным; весь долг просрочен — всё число красным. На телефоне у строк «Отправить ссылку» и
          «Подтвердить оплату» здесь кнопка (на ПК она на месте срока). --}}
     @php($act = ! empty($todo['issue']) || ! empty($todo['claim']))
     <td class="{{ $col->classes() }} {{ $debt && $debt->overdue >= $debt->owed && $debt->late() ? 'text-danger' : '' }}">@if ($act)<span class="sm:hidden"><x-deal.todo-pay-action :deal="$deal" :todo="$todo"/></span>@endif<span @class(['max-sm:hidden' => $act])>@if ($debt){{ \App\Support\Money::rub($debt->owed) }}@if ($debt->late() && $debt->overdue < $debt->owed)<span class="cell-sub text-danger">просрочено {{ \App\Support\Money::rub($debt->overdue) }}</span>@endif @endif</span></td>
         @break
         @case('due')
     {{-- «Менеджер должен нам» (24.11.2026, вместе с «Оплатой за подбор»): наш ход — кнопкой на месте срока, как было в «Оплате за
-         подбор»: «Выставить» неотправленный подбор, «Пришли» — менеджер сообщил об оплате. --}}
+         подбор»: «Отправить ссылку» на неотправленный подбор, «Пришли» — менеджер сообщил об оплате. --}}
     @php($claim = $todo['claim'] ?? null)
     <td class="{{ $col->classes() }} whitespace-nowrap {{ empty($todo['issue']) && ! $claim ? $debt?->dueTone() : '' }}">@if (! empty($todo['issue']) || $claim)<x-deal.todo-pay-action :deal="$deal" :todo="$todo"/>@else{{ $debt?->dueWord() }}@endif</td>
         @break
