@@ -719,14 +719,10 @@
                             @endif
                             {{-- «Напомнить поставщику» (30.11.2026, владелец: «ждём счёт — кнопка над „Счёт получен“»; `Offers\SupplierNudge`): наше письмо
                                  шага ушло, ответа нет — просьба отправить счёт или подтвердить оплату ответом в его ветку; само — по рабочим
-                                 дням в 12:00 (`offers:nudge-suppliers`). Своей строкой над исходами. --}}
-                            @if ($deal && auth()->user()?->canEditDeals() && ($nudgeKind = \App\Offers\SupplierNudge::kindOf($position)))
-                                @php $nudgeRule = \App\Offers\SupplierNudge::rule($nudgeKind); @endphp
-                                <form method="post" action="/offers/{{ $n }}/nudge" class="basis-full" data-turbo-confirm="Напомнить поставщику?"
-                                    data-turbo-confirm-text="Письмо: «Здравствуйте! {{ \App\Offers\SupplierNudge::ASKS[$nudgeKind] }}». {{ ! $nudgeRule['on'] ? 'Само не напоминаем' : ($nudgeRule['repeat'] === 1 ? 'Каждый рабочий день в 12:00 напоминаем и сами' : 'Сами напоминаем раз в '.$nudgeRule['repeat'].' дн') }}" data-turbo-confirm-label="Напомнить">
-                                    @csrf<button class="btn btn-s btn-quiet gap-2"><x-ui.icon name="bell" class="size-4"/>Напомнить поставщику</button>
-                                </form>
-                                @error('nudge')<p class="text-sm text-danger">{{ $message }}</p>@enderror
+                                 дням в 12:00 (`offers:nudge-suppliers`). С 08.12.2026 кнопка открывает редактор (владелец: «нажатие — только
+                                 редактор»), ушло — «Напомнили …» (`MailController::send`, `nudge`). Своей строкой над исходами. --}}
+                            @if ($deal && auth()->user()?->canEditDeals() && ($nudgeKind = \App\Offers\SupplierNudge::kindOf($position)) && ($nudgeTpl = \App\Offers\SupplierNudge::template($nudgeKind)))
+                                <x-mail.window-button :url="'/work/mail/new?offer='.$n.'&template='.$nudgeTpl->id.'&nudge='.$nudgeKind.'&then=close'" label="Напомнить поставщику" icon="bell" class="btn-s basis-full gap-2"/>
                                 @if ($nudgedAt = \App\Offers\SupplierNudge::lastAt($position))<p class="text-sm text-ink-muted">Напомнили {{ \App\Support\Ago::at($nudgedAt, true, words: false) }}</p>@endif
                             @endif
                             {{-- Заявка поставщику пачкой: окно письма со списком файлом, отправили — все её сделки дальше. --}}

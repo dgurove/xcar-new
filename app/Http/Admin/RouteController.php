@@ -19,7 +19,6 @@ use App\Logistics\Transport;
 use App\Logistics\TransportEvent;
 use App\Mail\LetterPrompt;
 use App\Offers\Actions\AskBuyer;
-use App\Offers\Actions\NudgeSupplier;
 use App\Offers\Actions\ScheduleOffer;
 use App\Offers\Actions\UpdateOffer;
 use App\Offers\Exclusive;
@@ -189,6 +188,7 @@ class RouteController
         });
         if ($request->input('for') === 'manager' || $request->boolean('then_take')) {
             TakeForManager::prompt($offer, $request->user());
+            Signing::promptLetter($offer, $request->user());
 
             return back(fallback: "/offers/{$offer->number}")->with('toast', 'За менеджера: «'.($request->boolean('then_take') ? 'Беру в работу' : $exit->label).'»')
                 ->with('toast-undo', (bool) StepBack::undoable($offer, $exit->from->workflow->track));
@@ -201,6 +201,8 @@ class RouteController
             && in_array($offer->fresh()->position()?->letterStatus(), ['unsent', null], true) && ($url = $offer->fresh()->vendorLetterUrl($now))) {
             LetterPrompt::ask($request->user(), $offer, $url.'&then=close');
         }
+        // Встали на «Запись на подписание» («Договор готов» и пожелание менеджера) — письмо только из редактора (08.12.2026).
+        Signing::promptLetter($offer, $request->user());
 
         // Туда же, откуда нажали: страница сделки, редактор или карточка строки (DetailBack), а не всегда в редактор.
         // Шаг можно отменить — в тосте «Отменить».
@@ -269,15 +271,6 @@ class RouteController
         }
 
         return back(fallback: "/offers/{$offer->number}")->with('toast', $toast);
-    }
-
-    /** «Напомнить поставщику» (30.11.2026, `Offers\SupplierNudge`): просьба отправить счёт или подтвердить оплату — ответом в его ветку. */
-    public function nudge(Request $request, Offer $offer, NudgeSupplier $nudge)
-    {
-        abort_unless($request->user()->canEditDeals() && $offer->deal()->first()?->isActive(), 403);
-        $message = $nudge($offer, $request->user());
-
-        return back(fallback: "/offers/{$offer->number}")->with('toast', $message ? 'Напомнили поставщику' : 'Напоминать нечего: шаг уже не ждёт поставщика');
     }
 
     /** Письмо поставщику о вывозе — сообщили не письмом (`Logistics\PickupLetters`). */

@@ -67,7 +67,6 @@ use App\Offers\Listeners\MarkSupplierLetterWait;
 use App\Offers\Listeners\OnInsurerReply;
 use App\Offers\Listeners\OpenOriginals;
 use App\Offers\Listeners\RetractWhenGone;
-use App\Offers\Listeners\SigningLetterOnEntry;
 use App\Offers\Listeners\SkipSigningBooking;
 use App\Offers\Listeners\SyncHandover;
 use App\Offers\Listeners\SyncManagerDone;
@@ -174,7 +173,6 @@ class AppServiceProvider extends ServiceProvider
         }
         // До `Notify`: «Время подписания», названное заранее, проходит само — «Ваш ход» по нему не уходит.
         Event::subscribe(ApplySigningWish::class);
-        Event::subscribe(SigningLetterOnEntry::class);
         // До `Notify`: подписание не в Москве — «Время подписания» и запись проходятся сразу (25.11.2026).
         Event::subscribe(SkipSigningBooking::class);
         // Для менеджера сделка закрыта, когда впереди только наши шаги (25.11.2026, `deals.manager_done_at`).

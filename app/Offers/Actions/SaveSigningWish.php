@@ -46,7 +46,7 @@ final class SaveSigningWish
             $deal->update([
                 'signing_wish' => $wish + ['by' => $by->id, 'saved_at' => now()->toIso8601String()],
                 'signing_asked_at' => $deal->signing_asked_at ?? now(),
-                // Назвал своё — письмо записи с ним, а не «предложите другое» (`SendSigningLetter`).
+                // Назвал своё — письмо записи с ним, а не «предложите другое» (`Signing::letterTemplate`).
                 'signing_declined' => null,
             ]);
             $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Покупатель может подписать: '.Signing::wishLine($deal)]);

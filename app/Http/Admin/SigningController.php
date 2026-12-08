@@ -2,10 +2,13 @@
 
 namespace App\Http\Admin;
 
+use App\Cars\Settlement;
 use App\Offers\Actions\ConfirmSigning;
+use App\Offers\Actions\DeclineSigningSlots;
 use App\Offers\Actions\OfferSigningSlots;
 use App\Offers\Actions\PickSigningTime;
 use App\Offers\Actions\SaveSigningWish;
+use App\Offers\Actions\SetSigningCity;
 use App\Offers\Deal;
 use App\Offers\Signing;
 use App\Support\Ago;
@@ -42,6 +45,7 @@ final class SigningController
     {
         abort_unless($request->user()->canEditDeals(), 403);
         $deal = $pick($deal, $request->user(), (string) $request->validate(['at' => ['required', 'string', 'max:30']])['at'], staff: true);
+        Signing::promptLetter($deal->offer, $request->user());
 
         return back(fallback: '/work/deals/'.$deal->id)->with('toast', 'Записываем на '.Ago::at($deal->signing_at, true, words: false));
     }
@@ -52,25 +56,27 @@ final class SigningController
         abort_unless($request->user()->canEditDeals(), 403);
         $data = $request->validate(['slots' => ['required', 'array', 'max:60'], 'slots.*' => ['string', 'max:16']], ['slots.required' => 'Отметьте хотя бы один день']);
         $deal = $save($deal, $request->user(), $data['slots'], staff: true);
+        Signing::promptLetter($deal->offer, $request->user());
 
         return back(fallback: '/work/deals/'.$deal->id)->with('toast', 'Покупатель может '.Signing::wishLine($deal));
     }
 
     /** «Ни одно не подходит» за менеджера (01.12.2026, `DeclineSigningSlots`). */
-    public function decline(Request $request, Deal $deal, \App\Offers\Actions\DeclineSigningSlots $decline)
+    public function decline(Request $request, Deal $deal, DeclineSigningSlots $decline)
     {
         abort_unless($request->user()->canEditDeals(), 403);
         $decline($deal, $request->user(), staff: true);
+        Signing::promptLetter($deal->offer, $request->user());
 
-        return back(fallback: '/work/deals/'.$deal->id)->with('toast', 'Попросим поставщика предложить другое время');
+        return back(fallback: '/work/deals/'.$deal->id)->with('toast', 'Напишите поставщику: предложите другое время');
     }
 
     /** Город подписания за менеджера (25.11.2026, `SetSigningCity`). */
-    public function city(Request $request, Deal $deal, \App\Offers\Actions\SetSigningCity $set)
+    public function city(Request $request, Deal $deal, SetSigningCity $set)
     {
         abort_unless($request->user()->canEditDeals(), 403);
         $data = $request->validate(['settlement_id' => ['required', 'integer', 'exists:settlements,id']], ['settlement_id.required' => 'Выберите город']);
-        $deal = $set($deal, \App\Cars\Settlement::findOrFail($data['settlement_id']), $request->user());
+        $deal = $set($deal, Settlement::findOrFail($data['settlement_id']), $request->user());
 
         return back(fallback: '/work/deals/'.$deal->id)->with('toast', 'Город подписания: '.$deal->signingCity?->name);
     }

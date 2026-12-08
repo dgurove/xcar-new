@@ -3,10 +3,12 @@
 namespace App\Offers\Actions;
 
 use App\Offers\BidState;
+use App\Offers\Binding;
 use App\Offers\Offer;
 use App\Offers\OfferEventType;
 use App\Offers\OfferState;
 use App\Users\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -22,7 +24,8 @@ final class SendToAuction
 {
     public function __construct(private ChangeOfferState $change) {}
 
-    public function now(Offer $offer, ?User $by, ?string $why = null): Offer
+    /** `letter` — письмо «прошу передать на аукцион» само (план, `due`); кнопка передаёт `false` и открывает редактор (08.12.2026). */
+    public function now(Offer $offer, ?User $by, ?string $why = null, bool $letter = true): Offer
     {
         if (! in_array($offer->state, [OfferState::Open, OfferState::Draft, OfferState::Gallery], true) || $offer->onAuction()) {
             throw ValidationException::withMessages(['auction' => 'Это предложение на аукцион не отправить']);
@@ -34,9 +37,9 @@ final class SendToAuction
         $offer->log(OfferEventType::Auction, $by, array_filter(['to' => true, 'why' => $why]));
         // Поставщику «прошу передать на аукцион» (27.11.2026) — у вендоров со сроком обязывающего (Совкомбанк: аукцион — его),
         // после записи; не ушло — не роняет передачу, `TellSupplierAuction` сам пишет в «Историю» и админам.
-        if (\App\Offers\Binding::applies($offer)) {
+        if ($letter && Binding::applies($offer)) {
             $id = $offer->id;
-            \Illuminate\Support\Facades\DB::afterCommit(fn () => rescue(fn () => app(TellSupplierAuction::class)(Offer::findOrFail($id), $by)));
+            DB::afterCommit(fn () => rescue(fn () => app(TellSupplierAuction::class)(Offer::findOrFail($id), $by)));
         }
         // Аукцион — свойство сделки (01.12.2026, владелец: «та же самая сделка, просто менеджером выступает Совком»): сделка
         // через поставщика заводится сразу, шаг «Запрос покупателя у поставщика» (`SellToOutsideBuyer::open`).

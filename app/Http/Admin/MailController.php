@@ -58,6 +58,7 @@ use App\Offers\Actions\AutoOffer;
 use App\Offers\Actions\CheckBuyer;
 use App\Offers\Actions\LogExtraRequest;
 use App\Offers\Actions\MarkSupplierRequestSent;
+use App\Offers\Actions\NudgeSupplier;
 use App\Offers\Actions\RefuseDeal;
 use App\Offers\Actions\ShowToManager;
 use App\Offers\Actions\SkipSigningBooking;
@@ -82,6 +83,7 @@ use App\Offers\Pricing;
 use App\Offers\Reprice;
 use App\Offers\Signing;
 use App\Offers\SupplierAddress;
+use App\Offers\SupplierNudge;
 use App\Offers\SupplierRequest;
 use App\Park\Actions\MarkDoc;
 use App\Park\Actions\PurgeLetters;
@@ -1053,6 +1055,8 @@ class MailController
             'then' => $request->query('then') === 'close' ? 'close' : null,
             'requestDeals' => $supplierRequest?->deals->pluck('id')->implode(','),
             'pickupLetter' => $offer && preg_match('/^\d+:(?:date|act)$/', (string) $request->query('pickup')) ? (string) $request->query('pickup') : null,
+            // «Напомнить поставщику» (08.12.2026: нажатие — только редактор): ушло — «Напомнили …» и журнал, как у автомата.
+            'nudgeKind' => $offer && array_key_exists((string) $request->query('nudge'), SupplierNudge::ASKS) ? (string) $request->query('nudge') : null,
             'dealDocs' => (bool) $dealDocs,
             'closing' => $closing && ! $review ? $request->query('closing') : null, 'closingReplaces' => $closing[2]?->id ?? null, 'closingFiles' => $closingFiles, 'closingSend' => $send,
             'closingThread' => $closing ? $request->query('closing') : null, 'closingAccountant' => $accountant,
@@ -1379,6 +1383,10 @@ class MailController
             if ($t = Transport::find((int) $tid)) {
                 app(MarkPickupLetter::class)($t, $kind, $request->user(), $message);
             }
+        }
+        // Напоминание поставщику ушло из редактора — «Напомнили …» в шаге и журнал напоминаний (`NudgeSupplier::record`).
+        if ($this->scope === Scope::Offers && ! empty($data['nudge']) && ! empty($data['offer']) && ($nudged = Offer::find($data['offer']))) {
+            NudgeSupplier::record($nudged, $data['nudge'], $message, $request->user());
         }
         // Заявка поставщику ушла — сделки из её файла идут дальше «Заявка отправлена».
         $requested = $this->scope === Scope::Offers && ! empty($data['request_deals'])
@@ -1986,6 +1994,7 @@ class MailController
             'closing_files.*' => ['string'],
             'request_deals' => ['nullable', 'string', 'regex:/^\d+(,\d+)*$/'],
             'pickup_letter' => ['nullable', 'string', 'regex:/^\d+:(?:date|act)$/'],
+            'nudge' => ['nullable', 'string', 'in:'.implode(',', array_keys(SupplierNudge::ASKS))],
             'extra' => ['nullable', 'array', 'max:30'],
             'extra.*' => ['integer'],
             'extra_city' => ['nullable', 'string', 'max:80'],

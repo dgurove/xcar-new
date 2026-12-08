@@ -2,20 +2,25 @@
 
 namespace Tests\Feature;
 
+use App\Http\Admin\MailController;
+use App\Mail\Composer;
 use App\Mail\Message;
 use App\Mail\Thread;
 use App\Offers\Actions\AcceptBid;
 use App\Offers\Actions\DeclineSigningSlots;
 use App\Offers\Actions\PickSigningTime;
 use App\Offers\Actions\PlaceBid;
+use App\Offers\Actions\SaveSigningWish;
 use App\Offers\Deal;
 use App\Offers\DealScheme;
 use App\Offers\Events\InsurerReplied;
-use App\Offers\Jobs\SendSigningLetter;
 use App\Offers\Listeners\OnInsurerReply;
 use App\Offers\Offer;
 use App\Offers\OfferState;
 use App\Offers\ReplyReview;
+use App\Offers\Signing;
+use App\Offers\SigningReply;
+use App\Offers\SupplierAddress;
 use App\Users\Role;
 use App\Users\User;
 use App\Vendors\Vendor;
@@ -33,7 +38,7 @@ use Tests\TestCase;
 
 /**
  * Альфа: «на 13:00 занято, можем предложить на 14:00» (01.12.2026, владелец: «спросить менеджера; да — пишем записывайте на 14:00,
- * нет — предложите другое»). Письма уходят поставщику сами — ошибка молчалива и дорога: не то время или не тому.
+ * нет — предложите другое»). С 08.12.2026 письмо записи само не уходит — окно письма тем же шаблоном: не то время или не тому — дорого.
  */
 class SigningRescheduleTest extends TestCase
 {
@@ -86,15 +91,28 @@ class SigningRescheduleTest extends TestCase
         return $deal->offer->fresh()->unsetRelation('positions')->position(Track::Sale)->stage->name;
     }
 
-    /** Задание письма записи — отправить сейчас; что ушло. */
+    /**
+     * Письмо записи само не уходит (08.12.2026): исходящих нет, дело «Написать» — окно письма шаблоном `Signing::letterTemplate`.
+     * Отправляем, как отправил бы сотрудник из окна (тот же шаблон ответом в ветку поставщика); что ушло.
+     */
     private function sent(Deal $deal): Message
     {
-        $job = Queue::pushed(SendSigningLetter::class)->last();
-        $this->assertNotNull($job, 'письмо записи не поставлено');
-        app()->call([$job, 'handle']);
+        $offer = $deal->offer->fresh();
+        $this->assertSame(0, Message::where('direction', 'out')->where('date_at', '>=', now()->subMinute())->count(), 'письмо ушло само');
+        $position = $offer->position(Track::Sale);
+        $this->assertSame('unsent', $position->letterStatus());
+        $template = Signing::letterTemplate($deal->fresh(), $position->stage);
+        $this->assertNotNull($template);
+        $this->assertStringContainsString('template='.$template->id, (string) $offer->vendorLetterUrl());
+        $offer->loadMissing('vendor.contacts', 'vendor.mailAccount');
+        $values = MailController::placeholders($offer) + ['to' => SupplierAddress::to($offer) ?? '', 'cc' => implode(', ', SupplierAddress::cc($offer))];
+        $parent = SupplierAddress::letter($offer);
+        $account = SupplierAddress::account($offer, $parent);
+        $composer = app(Composer::class);
+        $message = $composer->create($account, $composer->replyWith($parent, $account, $template, $values), $parent, null);
         Queue::fake();
 
-        return Message::where('direction', 'out')->latest('id')->firstOrFail();
+        return $message;
     }
 
     public function test_busy_time_asks_manager_then_yes_books_and_no_asks_supplier(): void
@@ -130,6 +148,7 @@ class SigningRescheduleTest extends TestCase
         $this->assertStringContainsString('03.12 в 15:00', $this->sent($deal)->text_body);
         $this->assertNull($deal->fresh()->signing_declined);
     }
+
     /**
      * Менеджер называет день, время даёт Альфа (01.12.2026, владелец: «сначала спрашиваем у менеджера дату, потом страховую — есть ли
      * в этот день время, потом говорим менеджеру время»).
@@ -137,7 +156,7 @@ class SigningRescheduleTest extends TestCase
     public function test_manager_names_a_day_supplier_gives_the_time(): void
     {
         $deal = $this->deal();
-        app(\App\Offers\Actions\SaveSigningWish::class)($deal, $this->manager, ['2026-12-02']);
+        app(SaveSigningWish::class)($deal, $this->manager, ['2026-12-02']);
         $this->assertSame(['2026-12-02'], $deal->fresh()->signing_wish['days']);
         $this->assertSame('Запись на подписание', $this->stageName($deal));
         $ask = $this->sent($deal);
@@ -160,7 +179,7 @@ class SigningRescheduleTest extends TestCase
         // «Записали на 14:00» — без даты: на спрошенный день, а не на день письма.
         Carbon::setTestNow(now()->addMinutes(20));
         $this->letter($deal, 'Записали на 14:00', now());
-        $reply = \App\Offers\SigningReply::of($deal->fresh());
+        $reply = SigningReply::of($deal->fresh());
         $this->assertSame('booked', $reply?->kind);
         $this->assertSame('2026-12-02 14:00', $reply->at->format('Y-m-d H:i'));
     }
@@ -207,7 +226,7 @@ class SigningRescheduleTest extends TestCase
     public function test_readdress_keeps_previous_recipient_in_copy(): void
     {
         $this->deal();
-        $data = app(\App\Mail\Composer::class)->readdress(['to' => 'TkachenkoEV@alfastrah.ru', 'cc' => 'third-party@alfastrah.ru, implementation@alfastrah.ru, deal@xcar.ru'], 'implementation@alfastrah.ru');
+        $data = app(Composer::class)->readdress(['to' => 'TkachenkoEV@alfastrah.ru', 'cc' => 'third-party@alfastrah.ru, implementation@alfastrah.ru, deal@xcar.ru'], 'implementation@alfastrah.ru');
         $this->assertSame('implementation@alfastrah.ru', $data['to']);
         $this->assertSame('third-party@alfastrah.ru, tkachenkoev@alfastrah.ru', $data['cc']);
     }

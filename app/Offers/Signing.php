@@ -2,6 +2,9 @@
 
 namespace App\Offers;
 
+use App\Mail\LetterPrompt;
+use App\Mail\Template;
+use App\Users\User;
 use App\Workflow\Actor;
 use App\Workflow\Outcome;
 use App\Workflow\Stage;
@@ -20,6 +23,37 @@ final class Signing
     public const SLOTS_EXIT = 'поставщик предложил другое время';
 
     public const PICK_EXIT = 'время согласовано';
+
+    /**
+     * Шаблон письма «Записи на подписание» для окна письма (`Offer::vendorLetterUrl`). С 08.12.2026 письмо само не уходит
+     * (владелец: Алина нажала «Показать менеджеру», а Альфе ушло «есть ли время… сегодня»; «нажатие — только редактор»):
+     * время поставщика не подошло (`signing_declined`) — «предложите другое время» (`Template::otherTime`); менеджер назвал дни
+     * без часов — «есть ли время» (`Template::askTime`); иначе — шаблон шага «Просим записать».
+     */
+    public static function letterTemplate(Deal $deal, Stage $stage): ?Template
+    {
+        if (! $deal->signing_at && ! self::named($deal) && self::declined($deal)->isNotEmpty()) {
+            return Template::otherTime();
+        }
+        if (! $deal->signing_at && self::days($deal) !== null) {
+            return Template::askTime();
+        }
+
+        return $stage->template_id ? Template::find($stage->template_id) : null;
+    }
+
+    /**
+     * Сотрудник нажал, и сделка встала на «Запись» с неотправленным письмом — сразу вопрос с черновиком (`LetterPrompt`),
+     * как после «Принять». Письмо уходит только из редактора (08.12.2026).
+     */
+    public static function promptLetter(Offer $offer, User $by): void
+    {
+        $fresh = $offer->fresh();
+        $now = $fresh?->stage();
+        if ($now && self::confirmable($now->loadMissing('exits')) && $fresh->position()?->letterStatus() === 'unsent' && ($url = $fresh->vendorLetterUrl($now))) {
+            LetterPrompt::ask($by, $offer, $url.'&then=close');
+        }
+    }
 
     /** Исход «Поставщик прислал время»: только со слотами — шторкой, голым нажатием нельзя. */
     public static function slotsExit(?Outcome $exit): bool
@@ -144,6 +178,18 @@ final class Signing
         })->filter(fn (?Carbon $c) => $c && ($past || $c->gte($today)))->sort()->values();
 
         return $days->isNotEmpty() ? $days : null;
+    }
+
+    /**
+     * Названное заранее ещё впереди — после сегодняшнего дня (08.12.2026, Mazda CX-5: менеджер 03.12 назвал вт 08.12, «Договор готов»
+     * пришёл 08.12 в 13:17, Альфа: «на сегодня записи нет»). Сегодня и раньше — само не проходит (`ApplySigningWish`): шаг спрашивает
+     * менеджера заново, один раз, когда договор уже готов, а не по кругу, пока поставщик готовит.
+     */
+    public static function ahead(Deal $deal): bool
+    {
+        $end = now('Europe/Moscow')->endOfDay();
+
+        return (bool) (self::days($deal)?->contains(fn (Carbon $d) => $d->gt($end)) || self::wish($deal)?->contains(fn (Carbon $c) => $c->gt($end)));
     }
 
     /** Менеджер назвал, когда покупатель может: дни (с 01.12.2026) или прежние «день + час». */
@@ -290,7 +336,7 @@ final class Signing
 
     /**
      * @return Collection<int, Carbon> ближайшие рабочие дни филиала — строки сетки времени. С сегодня, если у филиала сегодня
-     * ещё остался час (25.11.2026, владелец: «бесит, что дату подписания сегодняшнюю нельзя выбрать»; до того — с завтра).
+     *                                 ещё остался час (25.11.2026, владелец: «бесит, что дату подписания сегодняшнюю нельзя выбрать»; до того — с завтра).
      */
     public static function workdays(Deal $deal, int $count = 5): Collection
     {
@@ -351,7 +397,7 @@ final class Signing
     public static function ics(Deal $deal): string
     {
         $at = $deal->signing_at->copy()->utc();
-        $esc = fn (string $s) => str_replace(["\\", ';', ',', "\n"], ['\\\\', '\;', '\,', '\n'], $s);
+        $esc = fn (string $s) => str_replace(['\\', ';', ',', "\n"], ['\\\\', '\;', '\,', '\n'], $s);
         $title = 'Подписание договора: '.$deal->offer->titleWithYear();
 
         return implode("\r\n", array_filter([

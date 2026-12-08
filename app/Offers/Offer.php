@@ -21,6 +21,7 @@ use App\Logistics\TransportKind;
 use App\Logistics\TransportState;
 use App\Mail\Candidate;
 use App\Mail\Message;
+use App\Mail\Scope;
 use App\Mail\Template;
 use App\Mail\Thread;
 use App\Offers\Partner\Handover;
@@ -419,13 +420,17 @@ class Offer extends Model
         $stage ??= $this->stage();
         // Переключили на другие реквизиты после письма (`TakeParallel`, 07.11.2026) — письмо «перевыставить счёт».
         $template = $stage?->template_id && $stage->isRequisitesStep() && $this->deal?->reissue_at ? Template::reissue($stage->template)->id : $stage?->template_id;
+        // «Запись на подписание» (08.12.2026): тот текст, что раньше уходил сам — «есть ли время», «предложите другое» или «просим записать».
+        if ($stage && $this->deal && Signing::confirmable($stage->loadMissing('exits'))) {
+            $template = Signing::letterTemplate($this->deal, $stage)?->id ?? $template;
+        }
 
         if (! $template) {
             return null;
         }
         // Менеджер ждёт доп. запрос, а это письмо о покупке — галки просьбы в то же письмо (`ExtraWant::stageLetter`). Просьба —
         // запросом, а не `ExtraAsk::wanted`: тот помнит выборку запроса, а просьбу заводит то же принятие подтверждения.
-        $ask = $stage->block?->name === \App\Workflow\Position::AGREE_BLOCK && $stage->isLetterStep() && ($deal = $this->deal()->active()->first())
+        $ask = $stage->block?->name === Position::AGREE_BLOCK && $stage->isLetterStep() && ($deal = $this->deal()->active()->first())
             ? ExtraAsk::open()->where('deal_id', $deal->id)->whereNull('since_at')->latest('id')->first() : null;
 
         return "/work/mail/new?offer={$this->number}&template={$template}".($ask?->picks ? '&extra=1'.ExtraWant::picksQuery($ask) : '');
@@ -538,7 +543,7 @@ class Offer extends Model
      *
      * @return array{0: GaragePayer, 1: bool}
      */
-    public function garagePayerFor(?\App\Users\User $holder): array
+    public function garagePayerFor(?User $holder): array
     {
         if (! $holder || $holder->holdsAsBuyer()) {
             return [GaragePayer::Us, false];
@@ -1315,13 +1320,14 @@ class Offer extends Model
         if (! $user->isModerator()) {
             return false;
         }
+
         // Машина, о которой пишут в почту CRM, — открыта тому, кто эту почту ведёт (01.12.2026, Лиза по 834641: письмо
         // Совкомбанка в «Почте», «Chery Tiggo 8 ›» — «Такой страницы нет»: черновик завёл Андрей, не её группа). Только доступ
         // к машине: в списки модератора чужие черновики не встают (`scopeInCrm`); закупочная — по-прежнему никому.
         return self::query()->whereKey($this->id)->where(fn ($q) => $q->inCrm($user)
             ->when($user->canCrmMail(), fn ($q) => $q->orWhere(fn ($m) => $m
                 ->whereExists(fn ($e) => $e->from('mail_threads')->whereColumn('mail_threads.offer_id', 'offers.id')
-                    ->join('mail_accounts', 'mail_accounts.id', '=', 'mail_threads.account_id')->where('mail_accounts.scope', \App\Mail\Scope::Offers->value))
+                    ->join('mail_accounts', 'mail_accounts.id', '=', 'mail_threads.account_id')->where('mail_accounts.scope', Scope::Offers->value))
                 ->whereDoesntHave('purchaseCar'))))->exists();
     }
 

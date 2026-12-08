@@ -19,8 +19,8 @@ use Illuminate\Validation\ValidationException;
  * подтвердить оплату» на «Подтверждении оплаты», «Дублирую» и текст письма на «Письме о покупке» (01.12.2026). Запись — в
  * «Историю» и журнал `supplier_nudges`. Ответом в ветку нашего письма шага (реквизиты, документ об оплате) — поставщик
  * видит, о чём речь; письма шага нет — как окно письма (`SupplierAddress`), как `TellSupplierAuction`. Ход шага не меняет: ждём
- * его ответа дальше. Кнопкой — `by` сотрудник (нет адреса — ошибка у кнопки), само (`offers:nudge-suppliers`) — без него (нет
- * адреса — строкой в «Историю»).
+ * его ответа дальше. Само (`offers:nudge-suppliers`), нет адреса — строкой в «Историю». Кнопка «Напомнить поставщику» с 08.12.2026
+ * открывает окно письма (владелец: «нажатие — только редактор»), ушло — `record`.
  */
 final class NudgeSupplier
 {
@@ -58,10 +58,19 @@ final class NudgeSupplier
         if ($message->thread && ! $message->thread->offer_id) {
             $message->thread->update(['offer_id' => $offer->id]);
         }
+        self::record($offer, $kind, $message, $by);
+
+        return $message;
+    }
+
+    /**
+     * Напоминание ушло — «Напомнили …» в шаге (запись «Истории» с `nudge`, `SupplierNudge::lastAt`) и журнал `supplier_nudges`.
+     * Само — отсюда, кнопкой — из окна письма (`MailController::send`, `nudge`; с 08.12.2026 кнопка открывает редактор).
+     */
+    public static function record(Offer $offer, string $kind, Message $message, ?User $by): void
+    {
         $offer->log(OfferEventType::Note, $by, ['text' => 'Поставщику: «'.SupplierNudge::ASKS[$kind].'»'.($by ? '' : ', само'), 'letter' => $message->id, 'nudge' => $kind]);
         SupplierNudgeLog::create(['offer_id' => $offer->id, 'deal_id' => $offer->deal_id, 'vendor_id' => $offer->vendor_id, 'kind' => $kind,
             'message_id' => $message->id, 'by_id' => $by?->id, 'sent_at' => now()]);
-
-        return $message;
     }
 }

@@ -257,7 +257,7 @@ class Template extends Model implements HasMedia
     }
 
     /**
-     * Время поставщика покупателю не подходит (01.12.2026, `DeclineSigningSlots`, `SendSigningLetter`): «предложите другое время».
+     * Время поставщика покупателю не подходит (01.12.2026, `DeclineSigningSlots`, `Signing::letterTemplate`): «предложите другое время».
      * Заводится при первом таком письме, дальше правится в настройках почты.
      */
     public static function otherTime(): self
@@ -270,7 +270,7 @@ class Template extends Model implements HasMedia
 
     /**
      * Менеджер назвал день, а не время (01.12.2026, владелец: «сначала спрашиваем у менеджера дату, потом страховую — есть ли в этот
-     * день время»): «есть ли свободное время …» (`SendSigningLetter`). Заводится при первом таком письме, дальше правится в настройках почты.
+     * день время»): «есть ли свободное время …» (`Signing::letterTemplate`). Заводится при первом таком письме, дальше правится в настройках почты.
      */
     public static function askTime(): self
     {

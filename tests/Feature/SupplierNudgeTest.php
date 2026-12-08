@@ -132,12 +132,11 @@ class SupplierNudgeTest extends TestCase
         $position->update(['waits_for' => null, 'payload' => [...($position->payload ?? []), 'letter_id' => $step->id, 'letter_at' => $step->date_at->toIso8601String()]]);
         $ours = fn () => Message::where('thread_id', $thread->id)->where('direction', 'out')->whereKeyNot($step->id)->get();
 
-        // Ни само, ни кнопкой «Дублирую» не уходит.
+        // Само «Дублирую» не уходит (кнопки нет: с 08.12.2026 «Напомнить поставщику» — окно письма).
         foreach ([30, 60] as $days) {
             Carbon::setTestNow(Carbon::parse('2026-12-01 11:00', 'Europe/Moscow')->addDays($days));
             $this->artisan('offers:nudge-suppliers')->assertSuccessful();
         }
-        $this->actingAs($admin)->post('http://crm.xcar.localhost/offers/'.$offer->fresh()->number.'/nudge')->assertRedirect();
         $this->assertCount(0, $ours());
         $this->assertSame($step->id, InterestLetter::sent($offer)?->id);
 

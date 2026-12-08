@@ -4,10 +4,14 @@ namespace App\Http\Admin;
 
 use App\Cars\Car;
 use App\Cars\Vin\Vin;
+use App\Garage\CarState;
 use App\Live\Rows;
+use App\Logistics\PickupLetters;
 use App\Mail\Candidate;
 use App\Mail\Extraction\Code;
+use App\Mail\LetterPrompt;
 use App\Mail\Scan\AutoScan;
+use App\Mail\Template;
 use App\Media\Actions\WarmPhotos;
 use App\Offers\Actions\ChangeOfferState;
 use App\Offers\Actions\CreateOffer;
@@ -15,10 +19,13 @@ use App\Offers\Actions\DropValuation;
 use App\Offers\Actions\MergeOffers;
 use App\Offers\Actions\NoBidsAlarm;
 use App\Offers\Actions\PurgeOffer;
+use App\Offers\Actions\RefuseDeal;
+use App\Offers\Actions\ResaleRefused;
 use App\Offers\Actions\ResolveProposal;
 use App\Offers\Actions\ReturnToSale;
 use App\Offers\Actions\ScheduleOffer;
 use App\Offers\Actions\SellAtAuction;
+use App\Offers\Actions\SellToOutsideBuyer;
 use App\Offers\Actions\SendToAuction;
 use App\Offers\Actions\ShowInGallery;
 use App\Offers\Actions\UndoAuctionSale;
@@ -26,21 +33,16 @@ use App\Offers\Actions\UndoAuctionTransfer;
 use App\Offers\Actions\UnlistParkOffer;
 use App\Offers\Actions\UnscheduleOffer;
 use App\Offers\Actions\UpdateOffer;
+use App\Offers\Bid;
 use App\Offers\BidKind;
 use App\Offers\BidState;
 use App\Offers\Binding;
 use App\Offers\CarView;
 use App\Offers\CarWindow;
 use App\Offers\CatalogQuery;
+use App\Offers\Deal;
 use App\Offers\DealDates;
-use App\Garage\CarState;
 use App\Offers\DealTabs;
-use App\Offers\OfferFilters;
-use App\Offers\OfferTabs;
-use App\Offers\TabIndex;
-use App\Offers\TabOwner;
-use App\Purchases\Purchase;
-use App\Purchases\PurchaseState;
 use App\Offers\Estimate;
 use App\Offers\EstimateState;
 use App\Offers\Exclusive;
@@ -51,14 +53,21 @@ use App\Offers\LegacyClaim;
 use App\Offers\Margin;
 use App\Offers\Offer;
 use App\Offers\OfferEventType;
+use App\Offers\OfferFilters;
 use App\Offers\OfferNumber;
 use App\Offers\OfferState;
+use App\Offers\OfferTabs;
 use App\Offers\PriceGuard;
 use App\Offers\Pricing;
 use App\Offers\Reprice;
+use App\Offers\Responsibility;
 use App\Offers\SaleCity;
 use App\Offers\SaleTerm;
 use App\Offers\Slots;
+use App\Offers\TabIndex;
+use App\Offers\TabOwner;
+use App\Purchases\Purchase;
+use App\Purchases\PurchaseState;
 use App\Support\Ago;
 use App\Support\Detail;
 use App\Support\Facets\Common;
@@ -178,7 +187,7 @@ class OfferController
      */
     public function windowSheets(Request $request, Offer $offer)
     {
-        $deal = $request->query('deal') ? \App\Offers\Deal::find((int) $request->query('deal')) : null;
+        $deal = $request->query('deal') ? Deal::find((int) $request->query('deal')) : null;
 
         return view('admin.car.sheets', CarView::for($offer, $request->user(), deal: $deal?->offer_id === $offer->id ? $deal : null)->vars());
     }
@@ -191,7 +200,7 @@ class OfferController
     public function money(Request $request, Offer $offer)
     {
         // Строка «Оплат» — сделка человека (`?deal=`): машину после отмены могли отдать другому.
-        $deal = $request->query('deal') ? \App\Offers\Deal::find((int) $request->query('deal')) : null;
+        $deal = $request->query('deal') ? Deal::find((int) $request->query('deal')) : null;
         $vars = CarView::for($offer, $request->user(), deal: $deal?->offer_id === $offer->id ? $deal : null)->vars();
         if (! ($vars['deal'] ?? $vars['garageCar']?->deal)) {
             return redirect("/offers/{$offer->number}");
@@ -288,7 +297,7 @@ class OfferController
      * каждой (аватарки). Вкладки ожидания (`DealTabs::WAITING`) ответственного не имеют, и с «Только мои» их нет (владелец):
      * там нашего дела нет. null — не сотрудник CRM.
      *
-     * @return array{on: bool, locked: bool, keys: list<string>, owners: array<string, \Illuminate\Support\Collection>, people: ?\Illuminate\Support\Collection, as: ?int}|null
+     * @return array{on: bool, locked: bool, keys: list<string>, owners: array<string, Collection>, people: ?Collection, as: ?int}|null
      */
     public static function tabMine(?User $user): ?array
     {
@@ -841,12 +850,12 @@ class OfferController
     {
         return Facet::custom('estimator', 'На оценке у', ['менеджер', 'менеджера', 'менеджеров'],
             fn (Builder $q, array $ids) => $q->whereHas('estimates', fn ($e) => $e->open()->whereIn('offer_estimates.user_id', array_map('intval', $ids))),
-            fn (Builder $q) => \App\Offers\Estimate::query()->open()
+            fn (Builder $q) => Estimate::query()->open()
                 ->whereIn('offer_estimates.offer_id', Facet::bare((clone $q)->toBase())->select('offers.id'))
                 ->selectRaw('offer_estimates.user_id, count(distinct offer_estimates.offer_id) as n')->groupBy('offer_estimates.user_id')
                 ->pluck('n', 'user_id')->map(fn ($n) => (int) $n)->mapWithKeys(fn ($n, $id) => [(string) $id => $n])->all(),
-        )->labels(fn (array $ids) => \App\Users\User::whereIn('id', array_map('intval', $ids))->with(\App\Users\User::withAvatar())->get()
-            ->mapWithKeys(fn ($u) => [(string) $u->id => new \App\Support\Facets\Option((string) $u->id, $u->shortName(), user: $u)])->all())
+        )->labels(fn (array $ids) => User::whereIn('id', array_map('intval', $ids))->with(User::withAvatar())->get()
+            ->mapWithKeys(fn ($u) => [(string) $u->id => new Option((string) $u->id, $u->shortName(), user: $u)])->all())
             ->icon('user')->dropdown();
     }
 
@@ -1173,7 +1182,7 @@ class OfferController
         $subs = [];
         $count = fn ($q) => $q->toBase()->cloneWithout(['orders', 'columns', 'limit', 'offset'])->cloneWithoutBindings(['order', 'select'])->selectRaw('count(*)');
         // Горящий срок обязывающего — один раз на все вкладки (`Binding::panicSql` тяжёлый: подзапросами по подтверждениям и сделкам).
-        $hot = Offer::query()->whereRaw(\App\Offers\Responsibility::hotSql())->pluck('offers.id')->map(fn ($id) => (int) $id)->all();
+        $hot = Offer::query()->whereRaw(Responsibility::hotSql())->pluck('offers.id')->map(fn ($id) => (int) $id)->all();
         // Раскладка — и модератору (07.12.2026): вкладки, где его условие другое, лежат в ней его видом (`MODERATOR_OWN`), его
         // машины — кругом `crm_circle`. Условиями по базе его числа шли по секунде на каждую страницу.
         $admin = $user->canManageCrm();
@@ -1252,7 +1261,7 @@ class OfferController
         }
         // Письма поставщику о вывозе — красным только дата (27.11.2026): акт вывоза ждёт тихо.
         if (isset($counts['pickup_letters'])) {
-            $counts['pickup_letters_our'] = min($counts['pickup_letters'], count(\App\Logistics\PickupLetters::dueTransportIds('date')));
+            $counts['pickup_letters_our'] = min($counts['pickup_letters'], count(PickupLetters::dueTransportIds('date')));
         }
         // Горящее вкладок предложений — отдельным лёгким запросом по горящим машинам (их единицы), а не вторым проходом условий
         // каждой вкладки в общем SELECT: 26.11.2026 так запрос чисел модератора шёл по 25 с и уронил прод.
@@ -1556,10 +1565,10 @@ class OfferController
 
     /** Продлить приём на ходу: от текущего срока, если он ещё не прошёл, иначе от сейчас. */
     /** «Менеджер отказался» → «Вернуть в продажу…» на часы (`ResaleRefused`). */
-    public function refusedResale(Request $request, Offer $offer, \App\Offers\Actions\ResaleRefused $resale)
+    public function refusedResale(Request $request, Offer $offer, ResaleRefused $resale)
     {
         // Часы — только у Т-Страхования (`SaleTerm::refusalLapses`, 06.12.2026): остальным — срок поставщика.
-        $data = $request->validate(['hours' => [Rule::requiredIf(SaleTerm::refusalLapses($offer)), 'nullable', 'integer', 'in:'.implode(',', \App\Offers\Actions\ResaleRefused::HOURS)]]);
+        $data = $request->validate(['hours' => [Rule::requiredIf(SaleTerm::refusalLapses($offer)), 'nullable', 'integer', 'in:'.implode(',', ResaleRefused::HOURS)]]);
         $offer = $resale($offer, isset($data['hours']) ? (int) $data['hours'] : null, $request->user());
 
         return back()->with('toast', $offer->bids_close_at ? 'В продаже до '.Ago::day($offer->bids_close_at, true) : 'В продаже без срока')->with(self::gone($request, $offer->refresh()));
@@ -1569,11 +1578,11 @@ class OfferController
      * «Отказ от сделки…» (03.12.2026, `RefuseDeal`): «Вернуть в продажу» на часы или «Решу позже». Отдать другому — шторкой «Отдать»
      * (`GiveController`), отказаться от машины — письмом поставщику (`MailController::send`).
      */
-    public function refuse(Request $request, Offer $offer, \App\Offers\Actions\RefuseDeal $refuse)
+    public function refuse(Request $request, Offer $offer, RefuseDeal $refuse)
     {
-        $why = \App\Offers\Actions\RefuseDeal::input($request) ?? throw ValidationException::withMessages(['refuse' => 'Почему отказ']);
+        $why = RefuseDeal::input($request) ?? throw ValidationException::withMessages(['refuse' => 'Почему отказ']);
         $data = $request->validate(['next' => ['required', 'in:resale,later'],
-            'hours' => ['nullable', Rule::requiredIf($request->input('next') === 'resale' && SaleTerm::refusalLapses($offer)), 'integer', 'in:'.implode(',', \App\Offers\Actions\ResaleRefused::HOURS)]]);
+            'hours' => ['nullable', Rule::requiredIf($request->input('next') === 'resale' && SaleTerm::refusalLapses($offer)), 'integer', 'in:'.implode(',', ResaleRefused::HOURS)]]);
         $offer = $refuse($offer, $request->user(), $why, $data['next'], isset($data['hours']) ? (int) $data['hours'] : null);
 
         return back()->with('toast', $data['next'] === 'resale' ? 'Сделка отменена, в продаже '.($offer->bids_close_at ? 'до '.Ago::day($offer->bids_close_at, true) : 'без срока')
@@ -1581,7 +1590,7 @@ class OfferController
     }
 
     /** «Не снимать автоматически» — авто-снятие после отказа менеджера гаснет. */
-    public function keepOnSale(Request $request, Offer $offer, \App\Offers\Actions\ResaleRefused $resale)
+    public function keepOnSale(Request $request, Offer $offer, ResaleRefused $resale)
     {
         $resale->keep($offer, $request->user());
 
@@ -1833,7 +1842,7 @@ class OfferController
     public function galleryUntil(Request $request, Offer $offer, ShowInGallery $gallery)
     {
         abort_unless($request->user()->canManageCrm(), 403);
-        $until = \Illuminate\Support\Carbon::parse($request->validate(['until' => ['required', 'date']])['until'], 'Europe/Moscow');
+        $until = Carbon::parse($request->validate(['until' => ['required', 'date']])['until'], 'Europe/Moscow');
         $gallery->extend($offer, $until, $request->user());
 
         return back(fallback: "/offers/{$offer->number}")->with('toast', 'В галерее до '.Ago::day($offer->gallery_until, true));
@@ -1913,7 +1922,11 @@ class OfferController
     public function auction(Request $request, Offer $offer, SendToAuction $send)
     {
         $mode = $request->validate(['mode' => ['required', 'in:now,after']])['mode'];
-        $offer = $mode === 'now' ? $send->now($offer, $request->user()) : $send->plan($offer, $request->user());
+        $offer = $mode === 'now' ? $send->now($offer, $request->user(), letter: false) : $send->plan($offer, $request->user());
+        // Кнопкой — «прошу передать на аукцион» окном письма, а не само (08.12.2026, владелец: «нажатие — только редактор»).
+        if ($mode === 'now' && Binding::applies($offer)) {
+            LetterPrompt::push($request->user(), '/work/mail/new?offer='.$offer->number.'&template='.Template::toAuction()->id.'&then=close');
+        }
         $toast = match (true) {
             $mode !== 'now' => 'Уйдёт на аукцион '.Ago::day($offer->bids_close_at, true).', если не будет подтверждений',
             $offer->deal !== null => 'На аукционе: сделка, ждём данные покупателя',
@@ -1949,9 +1962,9 @@ class OfferController
             return redirect("/offers/{$offer->number}")->with('toast', 'Аукцион отменён: снова к подтверждениям')->with(self::gone($request, $offer));
         }
         $other = ($data['bid'] ?? null) === 'other';
-        $bid = $other ? null : \App\Offers\Bid::where('offer_id', $offer->id)->find((int) ($data['bid'] ?? 0));
+        $bid = $other ? null : Bid::where('offer_id', $offer->id)->find((int) ($data['bid'] ?? 0));
         if (! $other && ! $bid) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['auction' => 'Чья это сделка']);
+            throw ValidationException::withMessages(['auction' => 'Чья это сделка']);
         }
         $commission = filled($data['commission'] ?? null) ? Money::rubles($data['commission']) : null;
         $deal = $undo->toManager($offer, $request->user(), $bid, $other ? User::find($data['manager_id'] ?? 0) : null,
@@ -1972,10 +1985,10 @@ class OfferController
     }
 
     /** Покупатель от поставщика или аукциона — сделка через поставщика (30.11.2026, `SellToOutsideBuyer`). */
-    public function outsideBuyer(Request $request, Offer $offer, \App\Offers\Actions\SellToOutsideBuyer $sell)
+    public function outsideBuyer(Request $request, Offer $offer, SellToOutsideBuyer $sell)
     {
         $via = $request->validate(['via' => ['required', 'in:supplier,auction']])['via'];
-        $sell($offer, $request->user(), $request->validate(\App\Offers\Actions\SellToOutsideBuyer::rules(), \App\Offers\Actions\SellToOutsideBuyer::messages()), $via);
+        $sell($offer, $request->user(), $request->validate(SellToOutsideBuyer::rules(), SellToOutsideBuyer::messages()), $via);
 
         return redirect("/offers/{$offer->number}")->with('toast', 'Сделка оформлена: счёт и договор ПРАЙМ')->with(self::gone($request, $offer));
     }

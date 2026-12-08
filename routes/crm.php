@@ -282,7 +282,6 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         Route::post('/offers/{offer}/deadline', [RouteController::class, 'deadline']);
         Route::get('/offers/{offer}/letter-ask', [RouteController::class, 'letterAsk']);
         Route::post('/offers/{offer}/letter-skip', [RouteController::class, 'letterSkip']);
-        Route::post('/offers/{offer}/nudge', [RouteController::class, 'nudge']);
         // Письмо поставщику о вывозе — «Без письма — сообщили сами» (23.11.2026, `Logistics\PickupLetters`).
         Route::post('/offers/{offer}/pickup-letter-skip', [RouteController::class, 'pickupLetterSkip']);
         Route::post('/offers/{offer}/pickup-letter-done', [RouteController::class, 'pickupLetterDone']);
