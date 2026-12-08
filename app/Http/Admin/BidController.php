@@ -25,7 +25,7 @@ class BidController
             'kind' => ['nullable', Rule::enum(BidKind::class)],
             'amount' => ['nullable', 'string', 'max:20'],
             'comment' => ['nullable', 'string', 'max:300'],
-        ]);
+        ], ['manager_id.required' => 'Менеджер не выбран. Взять себе — «⋯» → «Отдать…» → «В гараж» → «Себе»']);
         $manager = User::findOrFail($data['manager_id']);
         $amount = Money::rubles($data['amount'] ?? null) ?: null;
         $place($offer, $manager, $request->user(), $amount, BidKind::tryFrom($data['kind'] ?? '') ?? BidKind::Buyer, trim((string) ($data['comment'] ?? '')) ?: null);

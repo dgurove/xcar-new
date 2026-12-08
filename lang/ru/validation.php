@@ -160,6 +160,7 @@ return [
     'uuid'                   => 'Значение поля :attribute должно быть корректным UUID',
     'attributes'             => [
         'brand_id'                 => 'марка',
+        'manager_id'               => 'менеджер',
         'notes'                    => 'заметка',
         'insured_name'             => 'владелец',
         'insured_phone'            => 'телефон владельца',
