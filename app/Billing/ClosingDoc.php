@@ -25,8 +25,11 @@ final class ClosingDoc
     /** Ключ строки для карточки рядом (`Detail`): отправленный — `i{id}`, живой — `d{ГГГГММ}-{группа base64url}`. */
     public const KEY = '/^(i\\d+|d\\d{6}-[A-Za-z0-9_-]+)$/';
 
-    /** Порядок внутри месяца — сначала где нужен наш ход. */
-    private const ORDER = ['drift' => 0, 'resend' => 1, 'answered' => 2, 'send' => 3, 'blocked' => 4, 'nobody' => 5, 'review' => 6, 'overdue' => 7, 'due' => 8, 'paid' => 9];
+    /**
+     * Порядок внутри месяца — сначала где нужен наш ход. Каждое состояние `ofRows` / `issued` — здесь (08.12.2026: «у бухгалтера»
+     * и «УПД готов» с 04.12 сюда не попали, и первый такой счёт уронил «Оплаты» и «Счета и акты» парковки).
+     */
+    private const ORDER = ['drift' => 0, 'resend' => 1, 'upd' => 2, 'answered' => 3, 'send' => 4, 'blocked' => 5, 'nobody' => 6, 'review' => 7, 'accountant' => 8, 'overdue' => 9, 'due' => 10, 'paid' => 11];
 
     /**
      * @param  Collection<int, array>  $rows  строки живого документа (`Closing::items` одной группы)
@@ -83,7 +86,7 @@ final class ClosingDoc
                 ->map(fn ($rows, $group) => self::ofRows($month, (string) $group, $rows, false))->values()
                 ->concat($mine->map(fn ($i) => self::issued($month, $i)));
             if ($docs->isNotEmpty()) {
-                $out->put($month->format('Y-m'), $docs->sortBy(fn (self $d) => [self::ORDER[$d->state], -$d->amount])->values());
+                $out->put($month->format('Y-m'), $docs->sortBy(fn (self $d) => [self::ORDER[$d->state] ?? 99, -$d->amount])->values());
             }
         }
 
