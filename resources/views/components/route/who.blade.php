@@ -96,7 +96,11 @@
         $letter === 'replied' => ['check', 'Поставщик ответил', Ago::html($position->replyAt(), true, words: false), false, $letters, $vendorRow],
         (bool) $what => ['wait', 'Ждём '.$what, $sinceHtml($letter === 'sent' ? $position->letterAt() : $since), $overdue, $waitLetter, $vendorRow],
         // Чего не хватает словом (07.12.2026, владелец по 819056): вознаграждение не назначено — сначала оно; счёт есть — не отправлен.
-        $invoice => ['need', match ($position->gap()) { 'commission' => 'Вознаграждение не назначено', 'send' => 'Счёт не отправлен', default => 'Счёт не выставлен' }, $overdue ? $late() : null, $overdue, null, null],
+        // Не отправлена только ссылка на оплату подбора — ссылкой, а не счётом (08.12.2026, владелец: «почему „Счётом“, если это ссылка»;
+        // как `DealDebt`: не документ — ссылка).
+        $invoice => ['need', match ($position->gap()) { 'commission' => 'Вознаграждение не назначено',
+            'send' => $deal && ($unsent = \App\Billing\PayOffer::unsent($deal))->isNotEmpty() && $unsent->every(fn ($i) => ! $i->isDocument()) ? 'Ссылка на оплату не отправлена' : 'Счёт не отправлен',
+            default => 'Счёт не выставлен' }, $overdue ? $late() : null, $overdue, null, null],
         $position->carried() => ['wait', 'Ждём вывоз', null, false, null, ['user' => $driver, 'icon' => 'cat-truck', 'name' => $driver?->name ?? 'Водитель не назначен', 'sub' => e($tripState)]],
         (bool) $toSupplier => ['wait', 'Ждём оплату', $sinceHtml($since), $overdue, null, $managerRow('платит '.e(($offer->vendor?->name ?? 'поставщику').' '.\App\Support\Money::rub((int) $deal->supplierPayment())))],
         (bool) $debt => ['wait', 'Ждём оплату', $sinceHtml($since), $debt->late(), null, $payerRows[0] ?? $managerRow(e($debtWord))],
