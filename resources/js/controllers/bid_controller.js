@@ -70,7 +70,9 @@ export default class extends Controller {
         const value = Number(this.split(this.displayTarget.value)[0]) || 0;
         this.amountTarget.value = value || '';
         if (this.hasSubmitTarget) this.submitTarget.disabled = !value && !this.garageValue;
-        const noManager = this.staffValue && !this.element.querySelector('input[name="manager_id"]')?.value;
+        // За кого (08.12.2026): менеджер выбран или «Себе» (`whom=self`) — тогда кнопки жмутся.
+        const self = this.element.querySelector('input[name="whom"][value="self"]')?.checked;
+        const noManager = this.staffValue && !self && !this.element.querySelector('input[name="manager_id"]')?.value;
         // Без цены «Для покупателя» не выключается — ведёт на шаг цены (`buyer`).
         if (this.hasBuyerTarget) this.buyerTarget.disabled = noManager;
         if (this.hasAskSubmitTarget) this.askSubmitTarget.disabled = noManager;

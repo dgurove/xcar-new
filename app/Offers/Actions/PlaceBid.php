@@ -5,7 +5,9 @@ namespace App\Offers\Actions;
 use App\Offers\Bid;
 use App\Offers\BidKind;
 use App\Offers\BidState;
+use App\Offers\Debts\Freezes;
 use App\Offers\Events\BidPlaced;
+use App\Offers\ExtraWant;
 use App\Offers\Offer;
 use App\Offers\OfferEventType;
 use App\Users\User;
@@ -38,14 +40,14 @@ final class PlaceBid
             throw ValidationException::withMessages(['amount' => 'Подтверждать ценой здесь нельзя']);
         }
         // Аккаунт заморожен за долги по сделкам (01.12.2026, `Offers\Debts\Freezes`): подтверждать нельзя нигде.
-        \App\Offers\Debts\Freezes::guard($by);
+        Freezes::guard($by);
         // Круг видимости, без «своего подтверждения»: прежняя цена не даёт подтверждать заново вне круга.
         if (! Offer::whereKey($offer->id)->visibleTo($by)->exists() && ! $offer->isAskedOf($by)) {
             throw ValidationException::withMessages(['amount' => 'Это предложение вам не открыто']);
         }
 
         // Галки — только у менеджера с кнопкой, только из шаблонов доп. запроса.
-        $extra = $by->extra_ask_button ? \App\Offers\ExtraWant::only($extra) : [];
+        $extra = $by->extra_ask_button ? ExtraWant::only($extra) : [];
 
         return DB::transaction(function () use ($offer, $by, $amount, $comment, $kind, $lowOk, $extra) {
             $offer = Offer::whereKey($offer->id)->lockForUpdate()->firstOrFail();
@@ -84,17 +86,20 @@ final class PlaceBid
      * Записать живое подтверждение менеджера, прежнее его — отозвать. Общий шаг с `PlaceBidFor` (админ за менеджера:
      * $by — админ, `placed_by`). Вызывать под замком строки предложения.
      */
-    public static function record(Offer $offer, User $manager, User $by, ?int $amount, ?string $comment, BidKind $kind, array $extra = []): Bid
+    public static function record(Offer $offer, User $manager, User $by, ?int $amount, ?string $comment, BidKind $kind, array $extra = [], bool $ours = false): Bid
     {
-        $staff = ! $manager->is($by);
-        // Прежнее живое — заменено, а не отозвано: менеджер видел у старой цены «Отозвано» и не понимал, что случилось.
-        $offer->bids()->where('user_id', $manager->id)->where('state', BidState::Active)->update(['state' => BidState::Replaced]);
+        // «Себе» (08.12.2026): `user_id` — кто внёс, сотрудник; оно всегда «внесено сотрудником».
+        $staff = $ours || ! $manager->is($by);
+        // Прежнее живое — заменено, а не отозвано: менеджер видел у старой цены «Отозвано» и не понимал, что случилось. «Себе» на
+        // машину одно, кто бы его ни внёс.
+        $offer->bids()->where('state', BidState::Active)->when($ours, fn ($q) => $q->where('ours', true), fn ($q) => $q->where('user_id', $manager->id)->where('ours', false))
+            ->update(['state' => BidState::Replaced]);
         // Закупочная на момент его подтверждения (15.10.2026, 28.10.2026 владелец: «за менеджером — когда он подтвердил»):
         // с ней он придёт в сделку; правка закупочной потом его не касается, новые подтверждения — с новой.
         $bid = $offer->bids()->create(['user_id' => $manager->id, 'placed_by' => $staff ? $by->id : null, 'kind' => $kind, 'amount' => $amount, 'comment' => $comment, 'state' => BidState::Active,
-            'cost' => $offer->floor_price, 'extra_picks' => $extra ?: null]);
+            'cost' => $offer->floor_price, 'extra_picks' => $extra ?: null, 'ours' => $ours]);
         $offer->log(OfferEventType::BidPlaced, $by, ['bid_id' => $bid->id, 'amount' => $amount, ...($kind === BidKind::Garage ? ['garage' => true] : []),
-            ...($staff ? ['by_staff' => true, 'manager' => $manager->name] : [])]);
+            ...($ours ? ['by_staff' => true, 'ours' => true] : ($staff ? ['by_staff' => true, 'manager' => $manager->name] : []))]);
         BidPlaced::dispatch($bid, $by, $staff);
 
         return $bid;

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Admin\AlarmController;
+use App\Http\Admin\B2bController;
 use App\Http\Admin\BankController;
 use App\Http\Admin\BidController;
 use App\Http\Admin\ChatController;
@@ -9,6 +10,7 @@ use App\Http\Admin\DealController;
 use App\Http\Admin\DeliveryController;
 use App\Http\Admin\DisclosureController;
 use App\Http\Admin\ExtraAskController;
+use App\Http\Admin\FreezeController;
 use App\Http\Admin\GalleryController;
 use App\Http\Admin\GarageController;
 use App\Http\Admin\GiveController;
@@ -20,7 +22,6 @@ use App\Http\Admin\LegacyClaimController;
 use App\Http\Admin\MailAccountController;
 use App\Http\Admin\MailController;
 use App\Http\Admin\MailTemplateController;
-use App\Http\Admin\PickupController;
 use App\Http\Admin\OfferController;
 use App\Http\Admin\OfferDraftController;
 use App\Http\Admin\OfferEstimateController;
@@ -29,6 +30,8 @@ use App\Http\Admin\OfferValuationController;
 use App\Http\Admin\ParallelController;
 use App\Http\Admin\ParsingController;
 use App\Http\Admin\PaymentProofController;
+use App\Http\Admin\PickupController;
+use App\Http\Admin\PlannedLetterController;
 use App\Http\Admin\PurchaseCarPhotoController;
 use App\Http\Admin\PurchaseController;
 use App\Http\Admin\ReferenceController;
@@ -37,7 +40,10 @@ use App\Http\Admin\ResponsibleController;
 use App\Http\Admin\RouteController;
 use App\Http\Admin\SavedFilterController;
 use App\Http\Admin\SigningController;
+use App\Http\Admin\SupplierNudgeController;
+use App\Http\Admin\SupplierPhoneController;
 use App\Http\Admin\TagController;
+use App\Http\Admin\TakeApprovalController;
 use App\Http\Admin\TelegramChatController;
 use App\Http\Admin\TimerController;
 use App\Http\Admin\UserController;
@@ -47,6 +53,7 @@ use App\Http\Admin\VendorController;
 use App\Http\Admin\WatermarkController;
 use App\Http\Admin\WorkflowController;
 use App\Http\Cabinet\InviteController;
+use App\Http\Cabinet\PartyCardController;
 use App\Http\Cabinet\PassportScanController;
 use App\Http\Cabinet\ProfileController;
 use App\Http\Cabinet\RegionController;
@@ -158,13 +165,15 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
 
     // Заморозка доступа менеджера за долги по сделкам (01.12.2026, `Offers\Debts`): только админам; снять — только поставивший.
     Route::middleware('ability:isAdmin')->group(function () {
-        Route::post('/work/freezes/{freeze}/lift', [\App\Http\Admin\FreezeController::class, 'lift']);
-        Route::get('/settings/users/{user}/freeze', [\App\Http\Admin\FreezeController::class, 'list']);
-        Route::post('/settings/users/{user}/freeze', [\App\Http\Admin\FreezeController::class, 'manager']);
+        Route::post('/work/freezes/{freeze}/lift', [FreezeController::class, 'lift']);
+        Route::get('/settings/users/{user}/freeze', [FreezeController::class, 'list']);
+        Route::post('/settings/users/{user}/freeze', [FreezeController::class, 'manager']);
     });
 
     // Сделки модератору (14.11.2026 — документы и сумма договора, 17.11 — ход сделки, 24.11.2026 — «всё по сделке»).
     Route::middleware('ability:canEditDeals')->group(function () {
+        // «+ Подтверждение» за менеджера или «Себе» (08.12.2026, владелец: вносят и модераторы; принимает админ — `/accept` ниже).
+        Route::post('/offers/{offer}/confirmations', [BidController::class, 'storeFor']);
         // «Выписка» СберБизнеса — в Настройках, админу и модератору (23.11.2026, владелец: «что привязалось, что нет, привязать
         // руками — модераторы и администраторы», «пусть в настройках остаётся»); подключение банка — только админу.
         Route::get('/settings/bank/statement', [BankController::class, 'index']);
@@ -231,11 +240,11 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         Route::post('/parties/{party}/passport/read', [PassportScanController::class, 'read'])->middleware('throttle:10,1');
         Route::post('/parties/{party}/passport/{page}/rotate', [PassportScanController::class, 'rotate'])->whereIn('page', ['main', 'reg'])->middleware('throttle:30,1');
         Route::get('/parties/{party}/passport.pdf', [PassportScanController::class, 'pdf']);
-        Route::post('/parties/{party}/card', [\App\Http\Cabinet\PartyCardController::class, 'store'])->middleware('throttle:30,1');
-        Route::delete('/parties/{party}/card/{media}', [\App\Http\Cabinet\PartyCardController::class, 'destroy'])->whereNumber('media');
-        Route::get('/parties/{party}/card/live', [\App\Http\Cabinet\PartyCardController::class, 'live']);
-        Route::post('/parties/{party}/card/read', [\App\Http\Cabinet\PartyCardController::class, 'reread'])->middleware('throttle:10,1');
-        Route::post('/parties/{party}/card/{media}/rotate', [\App\Http\Cabinet\PartyCardController::class, 'rotate'])->whereNumber('media')->middleware('throttle:30,1');
+        Route::post('/parties/{party}/card', [PartyCardController::class, 'store'])->middleware('throttle:30,1');
+        Route::delete('/parties/{party}/card/{media}', [PartyCardController::class, 'destroy'])->whereNumber('media');
+        Route::get('/parties/{party}/card/live', [PartyCardController::class, 'live']);
+        Route::post('/parties/{party}/card/read', [PartyCardController::class, 'reread'])->middleware('throttle:10,1');
+        Route::post('/parties/{party}/card/{media}/rotate', [PartyCardController::class, 'rotate'])->whereNumber('media')->middleware('throttle:30,1');
         Route::get('/work/deals/{deal}/dkp', [DealContractController::class, 'show']);
         Route::get('/work/deals/{deal}/dkp.pdf', [DealContractController::class, 'show']);
         Route::get('/work/deals/{deal}/dkp.docx', [DealContractController::class, 'show']);
@@ -292,20 +301,20 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         Route::post('/offers/{offer}/extra-asks/{ask}/phone', [ExtraAskController::class, 'phone']);
         Route::post('/offers/{offer}/extra-asks/{ask}/skip', [ExtraAskController::class, 'skip']);
         // Запланированное письмо поставщику (27.11.2026, `Offers\PlannedLetters`): отменить.
-        Route::delete('/offers/{offer}/planned-letter', [\App\Http\Admin\PlannedLetterController::class, 'destroy']);
+        Route::delete('/offers/{offer}/planned-letter', [PlannedLetterController::class, 'destroy']);
         Route::post('/offers/{offer}/extra-asks/decide', [ExtraAskController::class, 'decide']);
         // Переоценку разбирает и модератор (07.12.2026, владелец по 653253/2026: «модераторам тоже, просто с дисклеймером — лучше
         // уточнить у Андрея»; `x-offer.reprice`, `Warnings::repriceStaff`): применить, отклонить, «Ответили не письмом», ответ за
         // менеджера по новой цене. Публикация сделки для других — админу (`canManageCrm`).
-        Route::post('/offers/{offer}/reprices/{reprice}', [\App\Http\Admin\RepriceController::class, 'apply']);
-        Route::delete('/offers/{offer}/reprices/{reprice}', [\App\Http\Admin\RepriceController::class, 'dismiss']);
-        Route::post('/offers/{offer}/reprices/{reprice}/answered', [\App\Http\Admin\RepriceController::class, 'answered']);
-        Route::post('/offers/{offer}/reprice-asks/{ask}', [\App\Http\Admin\RepriceController::class, 'answer']);
+        Route::post('/offers/{offer}/reprices/{reprice}', [RepriceController::class, 'apply']);
+        Route::delete('/offers/{offer}/reprices/{reprice}', [RepriceController::class, 'dismiss']);
+        Route::post('/offers/{offer}/reprices/{reprice}/answered', [RepriceController::class, 'answered']);
+        Route::post('/offers/{offer}/reprice-asks/{ask}', [RepriceController::class, 'answer']);
         // Решение по сделке после переоценки — поменять потом (07.12.2026, `SwitchRepriceCost`): «Как было» | «По переоценке».
-        Route::post('/work/deals/{deal}/reprice-cost', [\App\Http\Admin\RepriceController::class, 'dealCost']);
+        Route::post('/work/deals/{deal}/reprice-cost', [RepriceController::class, 'dealCost']);
         // «Беру в работу» за менеджера от модератора — согласовать админом (07.12.2026, `Offers\TakeApprovals`): «Согласовать»,
         // «Не согласовать» — админ, «Отозвать» — кто ведёт сделки.
-        Route::post('/offers/{offer}/take-approval/{approval}/{decision}', [\App\Http\Admin\TakeApprovalController::class, 'decide'])->whereIn('decision', ['approve', 'decline', 'withdraw']);
+        Route::post('/offers/{offer}/take-approval/{approval}/{decision}', [TakeApprovalController::class, 'decide'])->whereIn('decision', ['approve', 'decline', 'withdraw']);
         Route::post('/offers/{offer}/pickup', [RouteController::class, 'pickup']);
         Route::post('/offers/{offer}/media/{media}/managers', [OfferPhotoController::class, 'managers']);
         Route::post('/offers/{offer}/media/{media}/scan', [OfferPhotoController::class, 'scan']);
@@ -424,7 +433,6 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         Route::delete('/offers/{offer}/deal-publication', [RepriceController::class, 'unpublish']);
 
         Route::post('/confirmations/{bid}/accept', [GiveController::class, 'accept']);
-        Route::post('/offers/{offer}/confirmations', [BidController::class, 'storeFor']);
         Route::post('/offers/{offer}/interests', [InterestController::class, 'store']);
         Route::post('/confirmations/{bid}/decline', [BidController::class, 'decline']);
         // «Изменить…» подтверждения (22.11.2026): цена и вид «Для покупателя» ↔ «В гараж»; `/amount` — прежняя форма «Поправить цену».
@@ -547,14 +555,14 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
             Route::put('/timers/row', [TimerController::class, 'updateRow']);
             Route::put('/timers/{stage}', [TimerController::class, 'update'])->whereNumber('stage');
             // Напоминания поставщикам (01.12.2026): правила, частота и статистика (`Offers\SupplierNudge`).
-            Route::get('/nudges', [\App\Http\Admin\SupplierNudgeController::class, 'index'])->middleware('ability:isAdmin');
-            Route::put('/nudges/{kind}', [\App\Http\Admin\SupplierNudgeController::class, 'update'])->middleware('ability:isAdmin')->whereIn('kind', ['purchase', 'invoice', 'payment']);
+            Route::get('/nudges', [SupplierNudgeController::class, 'index'])->middleware('ability:isAdmin');
+            Route::put('/nudges/{kind}', [SupplierNudgeController::class, 'update'])->middleware('ability:isAdmin')->whereIn('kind', ['purchase', 'invoice', 'payment']);
             // Номера поставщиков (03.12.2026): менеджеру не уходят никогда (`Offers\SupplierPhones`); отметить может и модератор.
-            Route::get('/supplier-phones', [\App\Http\Admin\SupplierPhoneController::class, 'index'])->middleware('ability:isAdmin');
-            Route::post('/supplier-phones', [\App\Http\Admin\SupplierPhoneController::class, 'store']);
-            Route::delete('/supplier-phones/{phone}', [\App\Http\Admin\SupplierPhoneController::class, 'destroy'])->middleware('ability:isAdmin')->where('phone', '[0-9]+');
+            Route::get('/supplier-phones', [SupplierPhoneController::class, 'index'])->middleware('ability:isAdmin');
+            Route::post('/supplier-phones', [SupplierPhoneController::class, 'store']);
+            Route::delete('/supplier-phones/{phone}', [SupplierPhoneController::class, 'destroy'])->middleware('ability:isAdmin')->where('phone', '[0-9]+');
             // B2B (01.12.2026): условия страховых на b2b.xcar.ru и входы их сотрудников, только админу (`Admin\B2bController`).
-            Route::middleware('ability:isAdmin')->prefix('b2b')->controller(\App\Http\Admin\B2bController::class)->group(function () {
+            Route::middleware('ability:isAdmin')->prefix('b2b')->controller(B2bController::class)->group(function () {
                 Route::get('/', 'index');
                 Route::post('/', 'connect');
                 Route::get('/{vendor}', 'show')->whereNumber('vendor');

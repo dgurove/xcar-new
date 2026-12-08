@@ -2,29 +2,39 @@
 
 namespace App\Http\Cabinet;
 
+use App\Billing\Actions\AttachPaymentSlip;
 use App\Billing\Actions\ClaimPayment;
 use App\Billing\Invoice;
 use App\Billing\InvoiceState;
-use App\Billing\Party;
-use App\Billing\PartyKind;
 use App\Billing\PaymentSource;
+use App\Cars\Settlement;
 use App\Chats\AuthorKind;
 use App\Chats\Message;
+use App\Http\Admin\PaymentProofController;
+use App\Http\Admin\ReferenceController;
 use App\Live\RefreshDeal;
 use App\Live\Stream;
-use App\Media\PhotosPdf;
 use App\Logistics\Actions\RequestPickup;
 use App\Logistics\Actions\SelfPickup;
+use App\Media\PhotosPdf;
 use App\Offers\Actions\AttachSignedContract;
+use App\Offers\Actions\DeclineSigningSlots;
+use App\Offers\Actions\OpenBuyerDraft;
 use App\Offers\Actions\PickSigningTime;
 use App\Offers\Actions\SaveSigningWish;
 use App\Offers\Actions\SetReceiver;
+use App\Offers\Actions\SetSigningCity;
+use App\Offers\Actions\SettleExtraAsk;
+use App\Offers\Actions\WantExtra;
 use App\Offers\Bid;
 use App\Offers\BidState;
 use App\Offers\Deal;
-use App\Offers\DealContract;
 use App\Offers\DealState;
+use App\Offers\Debts\Freezes;
 use App\Offers\Disclosures;
+use App\Offers\Documents\SignedContractPdf;
+use App\Offers\ExtraAsk;
+use App\Offers\ExtraWant;
 use App\Offers\Handover;
 use App\Offers\OfferState;
 use App\Offers\Parallels;
@@ -36,14 +46,15 @@ use App\Support\ListView;
 use App\Support\Portion;
 use App\Support\SafeBack;
 use App\Support\Sort;
-use App\Support\Table\Table;
 use App\Support\Table\ColRole;
 use App\Support\Table\Column;
+use App\Support\Table\Table;
 use App\Users\User;
 use App\Users\Wording;
 use App\Workflow\Actions\AnswerRequirement;
 use App\Workflow\Actions\AttachChatFiles;
 use App\Workflow\Actions\AttachRequirementFiles;
+use App\Workflow\Actions\RemindAsks;
 use App\Workflow\Actions\RemoveManagerFile;
 use App\Workflow\Asks;
 use App\Workflow\Outcome;
@@ -108,7 +119,7 @@ class DealController
         $sections = $staff ? null : self::sections($deals, $tasks, $turns);
         // Заморозка (01.12.2026, владелец выбрал вариант 1 макетов): сделки, из-за которых заморожен аккаунт, — первой группой,
         // красной полосой, сначала самые долгие; в своих разделах их тогда нет.
-        $iced = $staff ? collect() : \App\Offers\Debts\Freezes::of($me)->unique('deal_id')->keyBy('deal_id');
+        $iced = $staff ? collect() : Freezes::of($me)->unique('deal_id')->keyBy('deal_id');
         if ($sections !== null && $iced->isNotEmpty()) {
             $sections = array_filter(array_map(fn (array $s) => [...$s, 'deals' => $s['deals']->reject(fn (Deal $d) => $iced->has($d->id))->values()], $sections),
                 fn (array $s) => $s['deals']->isNotEmpty());
@@ -202,7 +213,7 @@ class DealController
 
     private static function bids(User $me)
     {
-        return Bid::with(['offer', 'offer.media'])->where('user_id', $me->id)->latest();
+        return Bid::with(['offer', 'offer.media'])->ofManagers()->where('user_id', $me->id)->latest();
     }
 
     /**
@@ -301,15 +312,15 @@ class DealController
      * Доп. просьба поставщику (18.11.2026, `Offers\ExtraAsk`): ответ менеджера — «Беру в работу» / «Я передумал» (после согласия —
      * «Всё в порядке, берём» / «Не берём»). На «Согласии менеджера» это и ответ шага — второго вопроса нет.
      */
-    public function extraAsk(Request $request, Deal $deal, \App\Offers\Actions\SettleExtraAsk $settle)
+    public function extraAsk(Request $request, Deal $deal, SettleExtraAsk $settle)
     {
-        $data = $request->validate(['decision' => ['required', 'in:'.\App\Offers\ExtraAsk::TAKE.','.\App\Offers\ExtraAsk::DROP]]);
-        $labels = \App\Offers\ExtraAsk::labels($deal);
-        if (! \App\Offers\ExtraAsk::holding($deal)?->asks_manager) {
+        $data = $request->validate(['decision' => ['required', 'in:'.ExtraAsk::TAKE.','.ExtraAsk::DROP]]);
+        $labels = ExtraAsk::labels($deal);
+        if (! ExtraAsk::holding($deal)?->asks_manager) {
             return $this->back($request, $deal)->with('toast', 'Ответ уже не нужен');
         }
         $settle->decide($deal, $data['decision'], $request->user());
-        if ($data['decision'] === \App\Offers\ExtraAsk::DROP) {
+        if ($data['decision'] === ExtraAsk::DROP) {
             return redirect($deal->isGarage() ? '/garage' : '/deals')->with('toast', 'Сделка отменена');
         }
         $deal->refresh();
@@ -322,10 +333,10 @@ class DealController
     }
 
     /** «Доп. запрос…» (27.11.2026, `Offers\ExtraWant`): что запросить у поставщика — галками, комментарий по желанию. */
-    public function extraWant(Request $request, Deal $deal, \App\Offers\Actions\WantExtra $want)
+    public function extraWant(Request $request, Deal $deal, WantExtra $want)
     {
         $data = $request->validate(['picks' => ['nullable', 'array', 'max:20'], 'picks.*' => ['integer'], 'comment' => ['nullable', 'string', 'max:500']]);
-        if (! \App\Offers\ExtraWant::can($deal, $request->user())) {
+        if (! ExtraWant::can($deal, $request->user())) {
             return $this->back($request, $deal)->with('toast', 'Доп. запрос уже идёт');
         }
         $want($deal, $request->user(), $data['picks'] ?? [], $data['comment'] ?? null);
@@ -378,15 +389,15 @@ class DealController
             && $message->author_kind === AuthorKind::Participant && ! $message->isDeleted(), 404);
         // Наш счёт документом (Р.О.С., ПРАЙМ; 05.12.2026) — чек к заявке «Оплатил», как «Приложить документ» в деньгах сделки
         // (`AttachPaymentSlip::put`), а не в просьбу шага: та прошла бы шаг до проверки денег.
-        if ($bill = \App\Billing\Actions\AttachPaymentSlip::billFor($deal, $requirement->stage)) {
+        if ($bill = AttachPaymentSlip::billFor($deal, $requirement->stage)) {
             if ($gap = $deal->signingCityGap($requirement->stage)) {
                 return redirect($deal->href().'#money')->with('toast', $gap);
             }
-            if (! $files = \App\Http\Admin\PaymentProofController::chatFiles($message)) {
+            if (! $files = PaymentProofController::chatFiles($message)) {
                 return $this->back($request, $deal)->with('toast', 'Файл не нашёлся, приложите его на шаге');
             }
             $doc = app(PhotosPdf::class)->upload($files, 'Документ об оплате', $deal->offer->title());
-            app(\App\Billing\Actions\AttachPaymentSlip::class)->put($bill, $me, $doc['file']);
+            app(AttachPaymentSlip::class)->put($bill, $me, $doc['file']);
 
             return $this->back($request, $deal->refresh())->with('toast', 'Документ об оплате приложен');
         }
@@ -415,7 +426,7 @@ class DealController
         $me = $request->user();
         abort_unless($deal->holderEditable() && $deal->buyer_id === $me->id && ! $me->isSuperBuyer(), 404);
         $kind = $request->validate(['kind' => ['required', 'in:person,ip,company']])['kind'];
-        app(\App\Offers\Actions\OpenBuyerDraft::class)($deal, $kind);
+        app(OpenBuyerDraft::class)($deal, $kind);
 
         return $this->back($request, $deal)->with('open_sheet', 'deal-buyer-new');
     }
@@ -434,16 +445,16 @@ class DealController
      */
     public function remind(Request $request, Deal $deal)
     {
-        $data = $request->validate(['when' => ['nullable', 'in:'.implode(',', array_keys(\App\Workflow\Actions\RemindAsks::CHOICES))], 'extra' => ['nullable', 'boolean'],
+        $data = $request->validate(['when' => ['nullable', 'in:'.implode(',', array_keys(RemindAsks::CHOICES))], 'extra' => ['nullable', 'boolean'],
             'back' => ['nullable', 'string', 'max:500']]);
-        $ask = $request->boolean('extra') ? \App\Offers\ExtraAsk::holding($deal) : $deal->openRequirement()->first();
-        if (! $ask || ($ask instanceof \App\Offers\ExtraAsk && $ask->phase() !== \App\Offers\ExtraAsk::MANAGER)) {
+        $ask = $request->boolean('extra') ? ExtraAsk::holding($deal) : $deal->openRequirement()->first();
+        if (! $ask || ($ask instanceof ExtraAsk && $ask->phase() !== ExtraAsk::MANAGER)) {
             return $this->back($request, $deal)->with('toast', 'Ответ уже не нужен');
         }
-        $at = filled($data['when'] ?? null) ? \App\Workflow\Actions\RemindAsks::at($data['when']) : null;
-        \App\Workflow\Actions\RemindAsks::set($ask, $at, $request->user());
+        $at = filled($data['when'] ?? null) ? RemindAsks::at($data['when']) : null;
+        RemindAsks::set($ask, $at, $request->user());
 
-        return $this->back($request, $deal)->with('toast', $at ? 'Напомним '.\App\Workflow\Actions\RemindAsks::when($at) : 'Не напомним');
+        return $this->back($request, $deal)->with('toast', $at ? 'Напомним '.RemindAsks::when($at) : 'Не напомним');
     }
 
     /** Время подписания у поставщика — плиткой или своим (`PickSigningTime`). */
@@ -464,7 +475,7 @@ class DealController
     }
 
     /** Время, что предложил поставщик, не подходит (01.12.2026, `DeclineSigningSlots`): «Ни одно не подходит» на шаге и в чате. */
-    public function signingDecline(Request $request, Deal $deal, \App\Offers\Actions\DeclineSigningSlots $decline)
+    public function signingDecline(Request $request, Deal $deal, DeclineSigningSlots $decline)
     {
         $decline($deal, $request->user());
 
@@ -472,10 +483,10 @@ class DealController
     }
 
     /** Город подписания (25.11.2026, `SetSigningCity`): чипом или поиском в шторке «Другой город…». */
-    public function signingCity(Request $request, Deal $deal, \App\Offers\Actions\SetSigningCity $set)
+    public function signingCity(Request $request, Deal $deal, SetSigningCity $set)
     {
         $data = $request->validate(['settlement_id' => ['required', 'integer', 'exists:settlements,id']], ['settlement_id.required' => 'Выберите город']);
-        $deal = $set($deal, \App\Cars\Settlement::findOrFail($data['settlement_id']), $request->user());
+        $deal = $set($deal, Settlement::findOrFail($data['settlement_id']), $request->user());
 
         return $this->back($request, $deal)->with('toast', 'Город подписания: '.$deal->signingCity?->name);
     }
@@ -483,7 +494,7 @@ class DealController
     /** Поиск города в шторке «Другой город…» — тот же справочник, что у CRM (`ReferenceController::settlements`). */
     public function signingPlaces(Request $request, Deal $deal)
     {
-        return app(\App\Http\Admin\ReferenceController::class)->settlements($request);
+        return app(ReferenceController::class)->settlements($request);
     }
 
     /** Встреча в календарь телефона: подписание на час, с адресом. */
@@ -620,7 +631,7 @@ class DealController
         }
         $invoice = $deal->issuedInvoices()->whereKey((int) substr($data['for'], 8))->firstOrFail();
         abort_unless($invoice->isVisibleToManager($me) && ! $invoice->isOwed(), 404);
-        if ($gap = $deal->signingCityGap($deal->offer->position(\App\Workflow\Track::Sale)?->stage)) {
+        if ($gap = $deal->signingCityGap($deal->offer->position(Track::Sale)?->stage)) {
             return redirect($deal->href().'#money')->with('toast', $gap);
         }
         $left = round($invoice->remaining() - $invoice->claimed(), 2);
@@ -706,10 +717,10 @@ class DealController
     /** Подписанный договор одним PDF — файлы сделки и ответы шага договора (`SignedContractPdf`, 17.11.2026). */
     public function signedPdf(Deal $deal)
     {
-        $pdf = \App\Offers\Documents\SignedContractPdf::render($deal) ?? abort(404);
+        $pdf = SignedContractPdf::render($deal) ?? abort(404);
 
         return response($pdf, 200, ['Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename*=UTF-8\'\''.rawurlencode(\App\Offers\Documents\SignedContractPdf::fileName($deal))]);
+            'Content-Disposition' => 'inline; filename*=UTF-8\'\''.rawurlencode(SignedContractPdf::fileName($deal))]);
     }
 
     public function removeSigned(Request $request, Deal $deal, Media $media, RemoveManagerFile $remove)

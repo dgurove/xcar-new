@@ -17,20 +17,26 @@ use Illuminate\Validation\Rule;
 
 class BidController
 {
-    /** Подтверждение за менеджера (`PlaceBidFor`): менеджер без интернета — встаёт в список, принимают обычным «Принять». */
+    /**
+     * «+ Подтверждение» (`PlaceBidFor`): за менеджера без интернета или «Себе» (08.12.2026, `whom=self` и менеджер не выбран) —
+     * встаёт в список, принимают обычным «Принять». Вносят админ и модератор.
+     */
     public function storeFor(Request $request, Offer $offer, PlaceBidFor $place)
     {
+        $ours = $request->input('whom') === 'self' && blank($request->input('manager_id'));
         $data = $request->validate([
-            'manager_id' => ['required', 'integer', 'exists:users,id'],
+            'manager_id' => [$ours ? 'nullable' : 'required', 'integer', 'exists:users,id'],
             'kind' => ['nullable', Rule::enum(BidKind::class)],
             'amount' => ['nullable', 'string', 'max:20'],
             'comment' => ['nullable', 'string', 'max:300'],
-        ], ['manager_id.required' => 'Менеджер не выбран. Взять себе — «⋯» → «Отдать…» → «В гараж» → «Себе»']);
-        $manager = User::findOrFail($data['manager_id']);
+        ], ['manager_id.required' => 'За кого: «Себе» или менеджер']);
+        $by = $request->user();
+        $manager = $ours ? $by : User::findOrFail($data['manager_id']);
         $amount = Money::rubles($data['amount'] ?? null) ?: null;
-        $place($offer, $manager, $request->user(), $amount, BidKind::tryFrom($data['kind'] ?? '') ?? BidKind::Buyer, trim((string) ($data['comment'] ?? '')) ?: null);
+        $kind = BidKind::tryFrom($data['kind'] ?? '') ?? BidKind::Buyer;
+        $place($offer, $manager, $by, $amount, $kind, trim((string) ($data['comment'] ?? '')) ?: null, $ours);
 
-        return back()->with('toast', 'Подтверждение '.$manager->shortName().' внесено');
+        return back()->with('toast', $ours ? ($kind === BidKind::Garage ? 'Себе в гараж — внесено' : 'Подтверждение «Себе» внесено') : 'Подтверждение '.$manager->shortName().' внесено');
     }
 
     /**

@@ -262,7 +262,23 @@ class User extends Authenticatable implements HasMedia, WebAuthnAuthenticatable
      */
     public function bidsOnSite(): bool
     {
-        return $this->canBid() || $this->isAdmin();
+        return $this->canBid() || $this->isAdmin() || $this->moderatesOnSite();
+    }
+
+    /**
+     * Модератор на xcar.ru (08.12.2026, владелец: «чтобы администраторы и модераторы могли на XCar.ru подтверждать на себя или на
+     * других менеджеров, как в CRM»): до того сайта у него не было (`SiteWall` уводил в CRM). Видит его, как админ: всё открытое,
+     * цены, «Подтвердить предложение» за менеджера или «Себе». Менеджер-модератор на сайте — менеджер, как был.
+     */
+    public function moderatesOnSite(): bool
+    {
+        return $this->isModerator() && ! $this->hasRole(Role::Manager, Role::SuperBuyer) && Surface::current() === Surface::Site;
+    }
+
+    /** Сотрудник на сайте подтверждает за других (за менеджера или «Себе»): админ и модератор (08.12.2026). */
+    public function bidsForOthers(): bool
+    {
+        return $this->canEditDeals();
     }
 
     public function canShare(): bool

@@ -3,6 +3,8 @@
 namespace App\Offers\Actions;
 
 use App\Garage\Actions\ReserveCar;
+use App\Garage\Car;
+use App\Garage\Events\GarageChanged;
 use App\Logistics\Listeners\NotifyLogistics;
 use App\Logistics\Transport;
 use App\Logistics\TransportNotice;
@@ -60,12 +62,13 @@ final class Give
         return DB::transaction(function () use ($g, $by) {
             $offer = Offer::whereKey($g->offer->id)->lockForUpdate()->firstOrFail();
             // Из гаража — только через «Передать… → В сделку» (`GarageToDeal`): он сначала снимает строку гаража (19.11.2026).
-            $fromGarage = $offer->state === OfferState::Garage && ! \App\Garage\Car::where('offer_id', $offer->id)->exists();
+            $fromGarage = $offer->state === OfferState::Garage && ! Car::where('offer_id', $offer->id)->exists();
             if (! $fromGarage && ! in_array($offer->state, [OfferState::Draft, OfferState::Gallery, OfferState::Open, OfferState::Sold], true)) {
                 throw ValidationException::withMessages(['give' => 'Отдать можно из черновика, продажи или сделки']);
             }
             $bid = $g->bid ? $this->activeBid($g->bid, $offer) : null;
-            $manager = $bid?->user ?? $g->manager;
+            // «Себе» (08.12.2026, `Bid::isOurs`): `user_id` — кто внёс, держателя нет — «Взяли под себя» или сделка «Себе» (`via = own`).
+            $manager = $bid ? ($bid->isOurs() ? null : $bid->user) : $g->manager;
             $garage = $bid ? $bid->isGarage() : $g->garage;
             $this->check($offer, $manager, $garage, $bid ? $bid->amount : $g->amount, $bid !== null);
             $this->checkBuyer($offer, $manager, $garage, $g->buyerPrice);
@@ -131,10 +134,10 @@ final class Give
             }
             // «Изменить гараж» тому же менеджеру — его строка гаража с расходами переходит к новой сделке (25.11.2026: `ReserveCar` сносил
             // ждущую строку, расходы уходили каскадом; уже у менеджера — встала бы вторая строка).
-            $kept = $same ? \App\Garage\Car::where('offer_id', $offer->id)->where('deal_id', $previous->id)->first() : null;
+            $kept = $same ? Car::where('offer_id', $offer->id)->where('deal_id', $previous->id)->first() : null;
             if ($kept) {
                 $kept->update(['deal_id' => $deal->id] + ($manager?->holdsAsBuyer() ? ['buyer_price' => $g->buyerPrice] : []));
-                \App\Garage\Events\GarageChanged::dispatch($kept);
+                GarageChanged::dispatch($kept);
             } elseif ($garage) {
                 ($this->reserve)($deal, $by, $manager?->holdsAsBuyer() ? $g->buyerPrice : null);
             }
@@ -272,6 +275,11 @@ final class Give
         if ($commission === null && $manager?->deal_share !== null && $bid?->amount !== null && $cost !== null && ! $manager->isSuperBuyer()) {
             $commission = Deal::shareOf($bid->amount - $cost, $manager->deal_share);
         }
+        // «Себе» для покупателя (08.12.2026, `Deal::ownBuyer`): менеджера нет — и вознаграждения нет, вся разница наша.
+        $own = $bid?->isOurs() && ! $garage;
+        if ($own) {
+            [$commission, $share] = [0, 0];
+        }
         if ($garage) {
             // Без менеджера — «взяли под себя» и покупателю с гаражом — мы (расчёта у него нет, он платит свою цену счётом ПРАЙМ,
             // 20.10.2026). Совкомбанк — платит менеджер (ПРАЙМ по счёту). Остальным менеджерам, и Т-Страхованию тоже, — покупатель,
@@ -281,7 +289,7 @@ final class Give
             $commission = null;
         }
         // С машиной в памяти: новая идущая ставит указатель и у этого `$offer` (`Deal::saved`), а не только в базе.
-        $deal = new Deal(['offer_id' => $offer->id, 'bid_id' => $bid?->id, 'buyer_id' => $manager?->id, 'amount' => $bid?->amount, 'parallel' => $parallel,
+        $deal = new Deal(['offer_id' => $offer->id, 'bid_id' => $bid?->id, 'buyer_id' => $manager?->id, 'amount' => $bid?->amount, 'parallel' => $parallel, 'via' => $own ? 'own' : null,
             'cost' => $cost, 'supplier_cost' => $offer->floor_price && $offer->floor_price !== $cost ? $offer->floor_price : null,
             'owner_price' => $scheme->paysSelection() && ! $garage ? ($g->ownerPrice ?? $offer->owner_price ?? $cost) : null,
             'share' => $share, 'commission' => $commission, 'scheme' => $scheme, 'garage_payer' => $payer, 'buyer_later' => $later]);

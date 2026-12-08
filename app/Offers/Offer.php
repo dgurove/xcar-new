@@ -985,7 +985,7 @@ class Offer extends Model
         if (! $user || $user->isSupplier()) {
             return $q->whereRaw('false');
         }
-        if ($user->isAdmin()) {
+        if ($user->isAdmin() || $user->moderatesOnSite()) {
             return $q;
         }
         // Ролей может быть несколько (менеджер и модератор): видно то, что видно хоть одной из них.
@@ -1094,7 +1094,7 @@ class Offer extends Model
             // страницу (`isVisibleTo`).
             ->when($user, fn ($r) => $r->orWhere(fn ($b) => $b->where('offers.state', OfferState::Sold)->whereHas('deal')
                 ->where('offers.bids_close_at', '>', now())
-                ->whereHas('bids', fn ($x) => $x->where('user_id', $user->id)->where('state', BidState::Active)))));
+                ->whereHas('bids', fn ($x) => $x->ofManagers()->where('user_id', $user->id)->where('state', BidState::Active)))));
     }
 
     /** Сколько дней ушедшее с витрины стоит в архиве менеджера. */
@@ -1138,7 +1138,7 @@ class Offer extends Model
         return $q->whereHas('viewers', fn ($v) => $v->where('user_id', $user->id)->whereRaw("offer_viewers.opens_at <= {$left}"))
             // Его просят оценить (`isAskedOf`) — это задача «Нужно оценить» со своей страницей, а не архив.
             ->where(fn ($e) => $e->where('offers.state', '!=', OfferState::Draft)->orWhereDoesntHave('estimates', fn ($x) => $x->open()->where('user_id', $user->id)))
-            ->whereDoesntHave('bids', fn ($b) => $b->where('user_id', $user->id)->whereIn('state', [BidState::Active, BidState::Accepted]))
+            ->whereDoesntHave('bids', fn ($b) => $b->ofManagers()->where('user_id', $user->id)->whereIn('state', [BidState::Active, BidState::Accepted]))
             ->whereNotExists(fn ($d) => $d->from('deals')->whereColumn('deals.offer_id', 'offers.id')->where('deals.buyer_id', $user->id)->whereNull('deals.cancelled_at'))
             ->whereNotExists(fn ($g) => $g->from('garage_cars')->whereColumn('garage_cars.offer_id', 'offers.id')->where('garage_cars.manager_id', $user->id));
     }
@@ -1254,8 +1254,8 @@ class Offer extends Model
      */
     public function isVisibleTo(?User $user): bool
     {
-        return $user?->isAdmin() || self::query()->whereKey($this->id)->visibleTo($user)->exists()
-            || ($user && $this->bids()->where('user_id', $user->id)->whereIn('state', [BidState::Active, BidState::Accepted])->exists())
+        return $user?->isAdmin() || $user?->moderatesOnSite() || self::query()->whereKey($this->id)->visibleTo($user)->exists()
+            || ($user && $this->bids()->ofManagers()->where('user_id', $user->id)->whereIn('state', [BidState::Active, BidState::Accepted])->exists())
             || $this->isAskedOf($user);
     }
 

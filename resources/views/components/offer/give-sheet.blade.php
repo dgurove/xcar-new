@@ -14,7 +14,7 @@
     // параллельно (прежняя остаётся, никто не знает о другом, `Parallels`).
     // Гаражную открывают на «В гараж» (13.11.2026): её меняют, а не переводят в сделку.
     $to = old('to', $handOver && $offer->deal->isGarage() ? 'garage' : 'deal');
-    $twoWays = $handOver && $bid && ! $bid->isGarage() && ! $offer->deal->isGarage() && ! $offer->deal->isAuction();
+    $twoWays = $handOver && $bid && ! $bid->isGarage() && ! $bid->isOurs() && ! $offer->deal->isGarage() && ! $offer->deal->isAuction();
     $title = match (true) {
         $twoWays => 'Отдать',
         // Гаражная, что ещё едет (13.11.2026): чаще всего тому же менеджеру меняют, кто платит поставщику.
@@ -36,9 +36,9 @@
         {{-- Шапка подтверждения (07.12.2026, макет владельца): кто и какая машина слева, сумма справа — главным числом. --}}
         @if ($bid)
             <div class="give-head">
-                <x-ui.avatar :user="$bid->user" :size="40"/>
+                @if ($bid->isOurs())<x-chat.avatar :size="40"/>@else<x-ui.avatar :user="$bid->user" :size="40"/>@endif
                 <div class="min-w-0 flex-1">
-                    <div class="truncate">{{ $bid->user->name }}</div>
+                    <div class="truncate">{{ $bid->isOurs() ? \App\Offers\Bid::OURS : $bid->user->name }}</div>
                     <div class="give-head-sub"><span class="truncate">{{ $offer->titleWithYear() }}</span>
                         {{-- Срок обязывающего горит (19.10.2026): решать и платить поставщику — до него. --}}
                         <x-offer.binding :offer="$offer" aside :pop="false"/>

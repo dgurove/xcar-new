@@ -100,7 +100,7 @@ final class SyncViewers
      */
     private function held(Offer $offer, array $opens, ?CarbonInterface $since = null): array
     {
-        $bidders = $offer->bids()->whereIn('state', [BidState::Active, BidState::Accepted])
+        $bidders = $offer->bids()->ofManagers()->whereIn('state', [BidState::Active, BidState::Accepted])
             ->when($since, fn ($q) => $q->where('created_at', '>=', $since))->pluck('user_id')->unique()
             ->filter(fn ($id) => isset($opens[$id]));
         if ($bidders->isEmpty()) {
@@ -127,7 +127,7 @@ final class SyncViewers
         Offer::where(fn ($q) => $q->whereIn('state', [OfferState::Open, OfferState::Gallery])
             ->orWhere(fn ($d) => $d->where('state', OfferState::Sold)->whereNotNull('deal_published_at')))
             ->with(['vendor', 'deal'])->lazyById()->each(function (Offer $o) use (&$people) {
-            $this($o, $people);
-        });
+                $this($o, $people);
+            });
     }
 }

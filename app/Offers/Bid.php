@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * `Bid::price`.
  */
 #[Fillable(['offer_id', 'purchase_car_id', 'user_id', 'placed_by', 'kind', 'amount', 'comment', 'state', 'decided_at', 'decided_by', 'cost',
-    'counter_amount', 'counter_comment', 'counter_by', 'counter_at', 'counter_state', 'counter_remind_at', 'extra_picks'])]
+    'counter_amount', 'counter_comment', 'counter_by', 'counter_at', 'counter_state', 'counter_remind_at', 'extra_picks', 'ours'])]
 class Bid extends Model
 {
     use FastAttributes;
@@ -56,7 +56,7 @@ class Bid extends Model
     {
         return ['state' => BidState::class, 'kind' => BidKind::class, 'amount' => 'int', 'cost' => 'int', 'decided_at' => 'datetime',
             'counter_amount' => 'int', 'counter_at' => 'datetime', 'counter_state' => CounterState::class, 'counter_remind_at' => 'datetime',
-            'extra_picks' => 'array'];
+            'extra_picks' => 'array', 'ours' => 'bool'];
     }
 
     public function offer(): BelongsTo
@@ -125,6 +125,30 @@ class Bid extends Model
     public function byStaff(): bool
     {
         return $this->placed_by !== null;
+    }
+
+    /**
+     * «Себе» (08.12.2026, владелец: «подтверждение на себя, чтобы висело одним из подтверждений с возможностью принять»): берём мы
+     * сами — в гараж («Взяли под себя») или своему покупателю (сделка `via = own`). `user_id` — кто внёс, а не держатель: ему ничего
+     * не шлём, машину ему не показываем, контрпредложений и вопросов о цене у такого нет. Принять — `Give` без менеджера.
+     */
+    public function isOurs(): bool
+    {
+        return (bool) $this->ours;
+    }
+
+    /** Кто в строке подтверждения: менеджер или «Себе». */
+    public function holderName(): string
+    {
+        return $this->isOurs() ? self::OURS : (string) $this->user?->shortName();
+    }
+
+    public const OURS = 'Себе';
+
+    /** Подтверждения менеджеров, без «Себе»: кому слать, показывать машину, задавать вопросы. */
+    public function scopeOfManagers(Builder $q): Builder
+    {
+        return $q->where('bids.ours', false);
     }
 
     /** «В гараж»: без цены, менеджер забирает машину себе на подготовку. */

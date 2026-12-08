@@ -51,7 +51,7 @@ final class CatalogQuery
      */
     public static function openedAtSql(?User $user): string
     {
-        if (! $user || $user->isAdmin()) {
+        if (! $user || $user->isAdmin() || $user->moderatesOnSite()) {
             return 'offers.published_at';
         }
         $id = (int) $user->id;
@@ -113,7 +113,7 @@ final class CatalogQuery
             // «Сгорает!» (22.10.2026): есть ли у машины живые подтверждения хоть у кого — одним подзапросом.
             $q->selectRaw('exists(select 1 from bids x where x.offer_id = offers.id and x.state in (?, ?)) as any_bids', [BidState::Active->value, BidState::Accepted->value]);
             // «Ваша цена» на карточке — своё действующее подтверждение, тем же правилом, что на странице предложения.
-            $q->with(['bids' => fn ($b) => $b->where('user_id', $user->id)->whereIn('state', [BidState::Active, BidState::Accepted])]);
+            $q->with(['bids' => fn ($b) => $b->ofManagers()->where('user_id', $user->id)->whereIn('state', [BidState::Active, BidState::Accepted])]);
         }
         if ($user && ($user->isBuyer() || $gallery)) {
             // На карточке нужен свой интерес (покупателю, а в галерее и менеджеру).

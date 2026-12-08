@@ -105,8 +105,10 @@ class Position extends Model
             if ($p->track !== Track::Sale || ! ($p->waits_for === WaitsFor::Manager || ($p->waits_for === null && $p->stage?->waits_for === WaitsFor::Manager))) {
                 return;
             }
-            if (Deal::where('offer_id', $p->offer_id)->active()->whereNull('buyer_id')->whereNotNull('via')->exists()) {
-                $p->waits_for = WaitsFor::Supplier;
+            // «Себе» для покупателя (08.12.2026, `Deal::ownBuyer`): менеджера нет и поставщик ни при чём — ход наш.
+            $via = Deal::where('offer_id', $p->offer_id)->active()->whereNull('buyer_id')->whereNotNull('via')->value('via');
+            if ($via !== null) {
+                $p->waits_for = $via === 'own' ? WaitsFor::Us : WaitsFor::Supplier;
             }
         });
     }

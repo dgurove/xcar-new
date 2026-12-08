@@ -88,7 +88,8 @@ class Reprice extends Model
      */
     public static function affected(Offer $offer): array
     {
-        $bids = $offer->bids()->where('state', BidState::Active)->with('user')->orderBy('id')->get();
+        // «Себе» (08.12.2026) спрашивать о новой цене некого.
+        $bids = $offer->bids()->ofManagers()->where('state', BidState::Active)->with('user')->orderBy('id')->get();
         $deal = $offer->costDeal();
 
         return ['bids' => $bids, 'deal' => $deal && $deal->state === DealState::Active ? $deal : null];

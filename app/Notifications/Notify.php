@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Billing\Acquiring\AcquiringPayment;
 use App\Billing\Events\InvoiceIssued;
 use App\Billing\Events\InvoiceOverdue;
+use App\Billing\Events\InvoiceShown;
 use App\Billing\Events\OnlinePaymentTrouble;
 use App\Billing\Events\PaidOnline;
 use App\Billing\Events\PaymentClaimed;
@@ -15,15 +16,20 @@ use App\Billing\Invoice;
 use App\Billing\InvoiceState;
 use App\Chats\AuthorKind;
 use App\Chats\Events\ChatMessagePosted;
+use App\Chats\ManagerSays;
 use App\Chats\Presence;
 use App\Chats\StepAsk;
 use App\Garage\Car as GarageCar;
 use App\Mail\CandidateState;
+use App\Mail\Events\MessageSent;
 use App\Mail\Scope;
 use App\Offers\Actions\NotifyViewers;
+use App\Offers\Actions\ShowToManager;
 use App\Offers\Deal;
+use App\Offers\DealContract;
 use App\Offers\Estimate;
 use App\Offers\Events\BidAccepted;
+use App\Offers\Events\BidPlaced;
 use App\Offers\Events\CounterAnswered;
 use App\Offers\Events\CounterOffered;
 use App\Offers\Events\EstimateGiven;
@@ -50,11 +56,13 @@ use App\Park\RequestState;
 use App\Park\VehicleState;
 use App\Telegram\Jobs\NotifyOwner;
 use App\Telegram\Messages\BuyerJoined as BuyerJoinedMessage;
+use App\Telegram\Messages\DealBuyer;
 use App\Telegram\Messages\InvoiceNeeded as InvoiceNeededMessage;
 use App\Telegram\Messages\ManagerJoined as ManagerJoinedMessage;
 use App\Telegram\Messages\OnlinePayment as OnlinePaymentMessage;
 use App\Telegram\Messages\PaymentClaimed as PaymentClaimedMessage;
 use App\Telegram\Messages\RosTransferDue;
+use App\Users\Actions\AddPerson;
 use App\Users\Events\AccessDecided;
 use App\Users\Events\BuyerJoined;
 use App\Users\Events\ManagerJoined;
@@ -64,11 +72,13 @@ use App\Vendors\DealFormat;
 use App\Workflow\Events\StageDue;
 use App\Workflow\Events\StageEntered;
 use App\Workflow\Position;
+use App\Workflow\Presets\Route;
 use App\Workflow\Requirement;
 use App\Workflow\Track;
 use App\Workflow\WaitsFor;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Events\Dispatcher;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
 /** Кому что рассказать, когда в офферах что-то произошло. */
@@ -107,15 +117,15 @@ final class Notify
             ReleasedWithoutQr::class => 'parkWithoutQr',
             InvoiceOverdue::class => 'invoiceOverdue',
             InvoiceIssued::class => 'invoiceIssued',
-            \App\Billing\Events\InvoiceShown::class => 'invoiceIssued',
+            InvoiceShown::class => 'invoiceIssued',
             PaymentClaimed::class => 'paymentClaimed',
             PaymentConfirmed::class => 'paymentConfirmed',
             PaymentRejected::class => 'paymentRejected',
             PaymentRecorded::class => 'paymentRecorded',
             PaidOnline::class => 'paidOnline',
             OnlinePaymentTrouble::class => 'onlinePaymentTrouble',
-            \App\Mail\Events\MessageSent::class => 'letterSent',
-            \App\Offers\Events\BidPlaced::class => 'bidPlaced',
+            MessageSent::class => 'letterSent',
+            BidPlaced::class => 'bidPlaced',
         ];
     }
 
@@ -147,7 +157,7 @@ final class Notify
      * Наше письмо поставщику по идущей сделке и доп. просьба (18.11.2026, начальник: «даже когда отправлено письмо или доп.
      * запрос») — админам, кроме автора.
      */
-    public function letterSent(\App\Mail\Events\MessageSent $e): void
+    public function letterSent(MessageSent $e): void
     {
         $message = $e->message->loadMissing(['account', 'thread.offer.deal', 'author']);
         $offer = $message->thread?->offer;
@@ -159,7 +169,7 @@ final class Notify
     }
 
     /** Новое подтверждение менеджера — админам («Подтверждения и приём»). */
-    public function bidPlaced(\App\Offers\Events\BidPlaced $e): void
+    public function bidPlaced(BidPlaced $e): void
     {
         self::toStaff(DealEventNotice::bidPlaced($e->bid, $e->byStaff ? $e->by : $e->bid->user), $e->by);
     }
@@ -174,9 +184,9 @@ final class Notify
     {
         $id = $e->user->id;
         $self = $e->invite->manual && auth()->id() === $e->user->manager_id;
-        \Illuminate\Support\Facades\DB::afterCommit(function () use ($id, $self) {
+        DB::afterCommit(function () use ($id, $self) {
             $user = User::with('manager', 'party')->find($id);
-            if (! $user || $user->name === \App\Users\Actions\AddPerson::UNNAMED) {
+            if (! $user || $user->name === AddPerson::UNNAMED) {
                 return;
             }
             // Завёл сам менеджер («Ввести данные», «Новый покупатель», скан паспорта — `invites.manual`) — сообщать ему не о чем
@@ -198,7 +208,7 @@ final class Notify
     /** Новый покупатель не по сделке — сотрудникам «Сахиб Галимов завёл покупателя» (по сделке — `dealBuyer`). */
     private static function buyerToStaff(User $user): void
     {
-        if (\App\Offers\DealContract::where('buyer_user_id', $user->id)->exists()) {
+        if (DealContract::where('buyer_user_id', $user->id)->exists()) {
             return;
         }
         Notification::send(User::withRole(Role::Admin)->get(), new StaffNotice(new BuyerJoinedMessage($user->loadMissing('manager')), 'people', 'Новый покупатель', loud: false));
@@ -210,10 +220,10 @@ final class Notify
      */
     public static function dealBuyer(Deal $deal, User $buyer, bool $changed = false): void
     {
-        if ($buyer->name === \App\Users\Actions\AddPerson::UNNAMED || ! $deal->isActive()) {
+        if ($buyer->name === AddPerson::UNNAMED || ! $deal->isActive()) {
             return;
         }
-        self::toDeals(new StaffNotice(new \App\Telegram\Messages\DealBuyer($deal->loadMissing('offer', 'buyer'), $buyer->loadMissing('party'), $changed),
+        self::toDeals(new StaffNotice(new DealBuyer($deal->loadMissing('offer', 'buyer'), $buyer->loadMissing('party'), $changed),
             'people', $changed ? 'Сменился покупатель' : 'Покупатель по сделке', loud: false), auth()->user());
     }
 
@@ -256,7 +266,10 @@ final class Notify
         // Сделка этого подтверждения, а не машины: у параллельной (07.11.2026) идущая — чужая, её номер и сумма ему ни о чём.
         $deal = Deal::where('bid_id', $e->bid->id)->live()->latest('id')->first();
         if ($deal) {
-            $e->bid->user->notify(new BidAcceptedNotice($deal->load('offer')));
+            // «Себе» (08.12.2026): `user_id` — кто внёс, а не держатель: «Ваше подтверждение принято» ему не о чем.
+            if (! $e->bid->isOurs()) {
+                $e->bid->user->notify(new BidAcceptedNotice($deal->load('offer')));
+            }
             self::toDeals(DealEventNotice::dealOpened($deal->load('buyer'), $e->by), $e->by);
         }
     }
@@ -354,7 +367,7 @@ final class Notify
         }
         // Альфа оплачена — теперь можно забирать (10.10.2026): тому, кто забирает, контакт и адрес.
         if ($deal?->prepaid_at && $e->exit && $e->offer->vendor?->pay_before_pickup
-            && in_array(mb_strtolower(trim($e->exit->label)), ['оплата получена', 'поставщику оплачено', mb_strtolower(\App\Workflow\Presets\Route::SUPPLIER_PAID)], true)) {
+            && in_array(mb_strtolower(trim($e->exit->label)), ['оплата получена', 'поставщику оплачено', mb_strtolower(Route::SUPPLIER_PAID)], true)) {
             $this->pickupOpened($deal->setRelation('offer', $e->offer));
         }
         // Каркаде: поставщик согласовал заявку — теперь можно забирать (11.10.2026), до того менеджер только ждал.
@@ -461,7 +474,7 @@ final class Notify
         }
         // Ход сделки сообщением менеджера (`ManagerSays`, 03.12.2026: ответ на шаг, доп. запрос, вывоз…) — о событиях сделки свои
         // уведомления, пуша чата нет.
-        if (\App\Chats\ManagerSays::is($e->message)) {
+        if (ManagerSays::is($e->message)) {
             return;
         }
         if ($e->message->author_kind === AuthorKind::Participant) {
@@ -562,7 +575,7 @@ final class Notify
     }
 
     /** Счёт по сделке выставлен — менеджеру сделки (платит он или его покупатель — всё равно ему). */
-    public function invoiceIssued(InvoiceIssued|\App\Billing\Events\InvoiceShown $e): void
+    public function invoiceIssued(InvoiceIssued|InvoiceShown $e): void
     {
         $i = $e->invoice;
         // Счёт сделки менеджер узнаёт, когда его отправил сотрудник (`InvoiceShown`, 16.11.2026), а не когда он встал.
@@ -572,7 +585,7 @@ final class Notify
         $i->load(['party', 'deal.offer', 'deal.buyer']);
         // Счёт уходит в чат (`ShowToManager::toChat`: комиссия ссылкой с 18.11.2026, счёт-документ с PDF с 25.11.2026): уведомление
         // чата и есть это.
-        if (\App\Offers\Actions\ShowToManager::chats($i)) {
+        if (ShowToManager::chats($i)) {
             return;
         }
         // Деньги по сделке уже пришли (зачёт по VIN, 12.11.2026) — счёт закрывается ими сам, «оплатить» менеджеру не пишем.
@@ -635,7 +648,6 @@ final class Notify
         }
         Notification::send($this->moneyStaff($i), MoneyNotice::onlineTroubleStaff($a, $e->what)->withTelegram(new OnlinePaymentMessage($a, $e->what)));
     }
-
 
     /** Люди парковки; с городом объекта — только те, кому он виден (`Park\City`: администраторы и управляющие без города — все). */
     /**

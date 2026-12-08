@@ -8,6 +8,7 @@ use App\Notifications\Notify;
 use App\Offers\Bid;
 use App\Offers\BidKind;
 use App\Offers\BidState;
+use App\Offers\Debts\Freezes;
 use App\Offers\Offer;
 use App\Offers\OfferEventType;
 use App\Support\Money;
@@ -30,12 +31,13 @@ final class ReviseBid
 {
     public function __invoke(Bid $bid, BidKind $kind, ?int $amount, User $by, bool $lowOk = false): Bid
     {
-        $staff = ! $bid->user->is($by);
+        // «Себе» (08.12.2026, `Bid::isOurs`) правит только админ, как чужое.
+        $staff = $bid->isOurs() || ! $bid->user->is($by);
         if ($staff && ! $by->canManageCrm()) {
             throw ValidationException::withMessages(['amount' => 'Изменить можно только своё подтверждение']);
         }
         // Замороженный своё подтверждение не меняет (01.12.2026, `Freezes`); админ в CRM — может.
-        $staff || \App\Offers\Debts\Freezes::guard($by);
+        $staff || Freezes::guard($by);
         if (! in_array($kind, [BidKind::Buyer, BidKind::Garage], true)) {
             throw ValidationException::withMessages(['amount' => 'Так подтверждение не изменить']);
         }
@@ -62,7 +64,7 @@ final class ReviseBid
             }
             app(MakeCounter::class)->withdraw($offer, $bid, $by);
             $bid->update(['kind' => $kind, 'amount' => $amount]);
-            $offer->log(OfferEventType::Note, $by, ['text' => 'Подтверждение '.$bid->user->shortName().': '.self::word($wasKind, $was).' → '.self::word($kind, $amount)
+            $offer->log(OfferEventType::Note, $by, ['text' => 'Подтверждение '.$bid->holderName().': '.self::word($wasKind, $was).' → '.self::word($kind, $amount)
                 .($staff ? '' : ', изменил сам')]);
 
             return [$was, $wasKind];
@@ -71,6 +73,9 @@ final class ReviseBid
             return $bid;
         }
         $bid->load('offer', 'user');
+        if ($bid->isOurs()) {
+            return $bid;
+        }
         $staff
             ? $bid->user->notify(new BidCorrectedNotice($bid, $was, $wasKind, $by))
             : Notify::toStaff(DealEventNotice::bidRevised($bid, $wasKind, $was), $by);

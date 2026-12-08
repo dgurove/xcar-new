@@ -26,26 +26,29 @@ class BidController
     {
         $me = $request->user();
         $kind = BidKind::tryFrom((string) $request->input('kind')) ?? BidKind::Buyer;
-        // Админ подтверждает за менеджера (08.10.2026): та же форма, в шторке — за кого.
-        $staff = $me->isAdmin() && ! $me->isManager();
+        // Сотрудник подтверждает за кого-то (08.10.2026 админ; 08.12.2026 владелец: и модератор, и «Себе» — `whom=self`): та же
+        // форма, в шторке — за кого. Сотрудник-менеджер (Катя) выбрал себя — его обычное подтверждение.
+        $staff = $me->bidsForOthers();
+        $ours = $staff && $request->input('whom') === 'self' && blank($request->input('manager_id'));
         $data = $request->validate([
             'amount' => [$kind === BidKind::Buyer ? 'required' : 'nullable', 'string'],
             'comment' => ['nullable', 'string', 'max:500'],
-            'manager_id' => [$staff ? 'required' : 'nullable', 'integer'],
+            'manager_id' => [$staff && ! $ours ? 'required' : 'nullable', 'integer'],
             'extra' => ['nullable', 'array', 'max:20'],
             'extra.*' => ['integer'],
-        ], ['manager_id.required' => 'Выберите менеджера']);
+        ], ['manager_id.required' => 'За кого: «Себе» или менеджер']);
         $amount = Money::rubles($data['amount'] ?? null) ?: null;
+        $self = $staff && ! $ours && (int) $data['manager_id'] === $me->id && $me->canBid();
 
-        if (! $staff) {
+        if (! $staff || $self) {
             $bid = $place($offer, $me, $amount, $data['comment'] ?? null, $kind, $request->boolean('low_ok'), $data['extra'] ?? []);
 
             return back()->with('toast', ($kind === BidKind::Garage ? 'В гараж, ждёт решения' : 'Подтверждение отправлено').($bid->extra_picks ? ', доп. запрос сделаем, когда примут' : ''));
         }
 
-        $manager = User::withRole(Role::Manager)->find($data['manager_id']);
+        $manager = $ours ? $me : User::withRole(Role::Manager)->find($data['manager_id']);
         if (! $manager) {
-            throw ValidationException::withMessages(['manager_id' => 'Выберите менеджера']);
+            throw ValidationException::withMessages(['manager_id' => 'За кого: «Себе» или менеджер']);
         }
         // Как у менеджера: приём открыт или идёт сделка, цена по зонам. `PlaceBidFor` их не проверяет — он для CRM.
         if (! $offer->bidsOpen() && ! $offer->canBidInDeal($me)) {
@@ -54,9 +57,10 @@ class BidController
         if ($kind === BidKind::Buyer && $amount) {
             PlaceBid::checkZone($offer, $amount, $request->boolean('low_ok'));
         }
-        $placeFor($offer, $manager, $me, $amount, $kind, $data['comment'] ?? null);
+        $placeFor($offer, $manager, $me, $amount, $kind, $data['comment'] ?? null, $ours);
+        $who = $ours ? 'Себе' : 'за '.$manager->shortName();
 
-        return back()->with('toast', ($kind === BidKind::Garage ? 'В гараж за ' : 'Подтверждение за ').$manager->shortName().' внесено');
+        return back()->with('toast', ($kind === BidKind::Garage ? 'В гараж, ' : 'Подтверждение, ').$who.' — внесено');
     }
 
     /**
@@ -66,7 +70,7 @@ class BidController
     public function check(Request $request, Offer $offer)
     {
         $amount = Money::rubles($request->input('amount')) ?: 0;
-        abort_unless($request->user()->canBid() || $request->user()->isAdmin(), 403);
+        abort_unless($request->user()->bidsOnSite(), 403);
 
         return response()->json(['zone' => $amount ? $offer->bidZone($amount) : 'ok']);
     }

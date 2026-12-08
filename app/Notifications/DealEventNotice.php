@@ -8,6 +8,8 @@ use App\Offers\Actions\ReviseBid;
 use App\Offers\Bid;
 use App\Offers\BidKind;
 use App\Offers\Deal;
+use App\Offers\ExtraAsk;
+use App\Offers\ExtraWant;
 use App\Offers\Offer;
 use App\Support\Money;
 use App\Support\Surface;
@@ -50,9 +52,9 @@ final class DealEventNotice extends Notice
     }
 
     /** Менеджер сам попросил «Доп. запрос…» (27.11.2026, `Offers\ExtraWant`) — громко: ждёт наше письмо. */
-    public static function extraWanted(Deal $deal, \App\Offers\ExtraAsk $ask, User $manager): self
+    public static function extraWanted(Deal $deal, ExtraAsk $ask, User $manager): self
     {
-        return new self($deal->offer, 'extra-want', 'Менеджер просит доп. запрос', 'просит запросить: '.\App\Offers\ExtraWant::words($ask, lower: true), $ask->comment,
+        return new self($deal->offer, 'extra-want', 'Менеджер просит доп. запрос', 'просит запросить: '.ExtraWant::words($ask, lower: true), $ask->comment,
             'managers', $manager, loud: true, path: self::dealPath($deal));
     }
 
@@ -129,7 +131,15 @@ final class DealEventNotice extends Notice
     {
         $bid->loadMissing('offer', 'user');
 
-        return new self($bid->offer, 'bid', 'Новое подтверждение', 'подтверждает '.Money::rub((int) $bid->amount), null, 'bids', $by ?? $bid->user,
+        // Внёс сотрудник (08.12.2026: вносят и модераторы, принимает админ) — за кого: «Себе» или менеджер; гаражное — словом, не «0 ₽».
+        $what = $bid->isGarage() ? 'в гараж' : Money::rub((int) $bid->amount);
+        $text = match (true) {
+            $bid->isOurs() => 'Себе: '.$what,
+            $by !== null && ! $by->is($bid->user) => 'за '.$bid->user->name.': '.$what,
+            default => $bid->isGarage() ? 'берёт в гараж' : 'подтверждает '.$what,
+        };
+
+        return new self($bid->offer, 'bid', 'Новое подтверждение', $text, null, 'bids', $by ?? $bid->user,
             path: '/offers/'.$bid->offer->number);
     }
 

@@ -163,12 +163,12 @@ class Outcome extends Model
      * в маршруте подпись остаётся — по ней узнают шаг (`SyncHandover`, `SyncOffer`, `StepBack`), меняется только видимое.
      * Наша кнопка рядом с ответом менеджера («Автомобиль забрал», «Договор у покупателя») говорит, что это за него.
      */
-    public function shownLabel(?\App\Offers\Deal $deal = null): string
+    public function shownLabel(?Deal $deal = null): string
     {
         $label = mb_strtolower(trim($this->label));
         $mirror = fn (string $manager) => $this->from?->loadedExits()->contains(fn (self $e) => $e->actor === Actor::Manager && mb_strtolower(trim($e->label)) === $manager);
         // Сделка через поставщика (30.11.2026): менеджера нет — забирает покупатель.
-        $via = $deal?->viaSupplier() && ! $deal->buyer_id;
+        $via = ($deal?->viaSupplier() || $deal?->ownBuyer()) && ! $deal->buyer_id;
 
         return match (true) {
             $label === 'автомобиль передан' && $mirror('автомобиль забрал') => $via ? 'Покупатель забрал автомобиль' : 'Менеджер забрал автомобиль',

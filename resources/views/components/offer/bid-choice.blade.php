@@ -8,7 +8,10 @@
      поле формы — одно значение (`bid#askInput`). --}}
 @props(['offer', 'garage' => true, 'staff' => false])
 @php
-    $title = $staff ? 'За какого менеджера?' : 'Подтвердить предложение?';
+    $title = 'Подтвердить предложение?';
+    // За кого (08.12.2026): «Себе» первой строкой (`whom=self`, `Bid::isOurs`), дальше менеджеры; сотрудник-менеджер (Катя) — сразу он сам.
+    $me = auth()->user();
+    $whom = old('whom', 'manager');
     $asking = (int) $offer->asking_price;
     $discounts = $asking ? $offer->bidDiscounts(auth()->user()) : [];
 @endphp
@@ -16,7 +19,11 @@
     <x-ui.sheet id="bid-choice-{{ $offer->number }}" :title="$title">
         <div class="flex flex-col gap-4" data-bid-target="choicePane">
             @if ($staff)
-                <div class="fields"><x-people.pick name="manager_id" label="Менеджер" kind="manager" :people="\App\Support\People::managers()" title="Менеджер" placeholder="Выбрать менеджера"/></div>
+                <div class="contents" data-controller="give-to" data-action="people:picked->give-to#whom people:picked->bid#update">
+                    <div hidden><input type="radio" name="whom" value="manager" @checked($whom !== 'self')><input type="radio" name="whom" value="self" @checked($whom === 'self')></div>
+                    <div class="fields"><x-people.pick name="manager_id" label="За кого" kind="manager" :people="\App\Support\People::managers()" title="За кого" placeholder="Выбрать" search
+                        none="{{ \App\Offers\Bid::OURS }}" none-holder="self" :none-chosen="$whom === 'self'" :value="old('manager_id', $me->canBid() ? $me->id : null)"/></div>
+                </div>
             @endif
             <button type="submit" name="kind" value="buyer" class="btn btn-accent w-full nums" data-bid-target="buyer" data-action="bid#buyer"><span>Для покупателя<span data-bid-target="sum" hidden></span></span></button>
             @if ($garage)

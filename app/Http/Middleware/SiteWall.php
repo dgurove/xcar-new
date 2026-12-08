@@ -44,7 +44,8 @@ class SiteWall
                 : ($request->expectsJson() ? abort(403) : response()->view($user->isRejected() ? 'auth.rejected' : 'auth.waiting', ['user' => $user], 403));
         }
         // Управляющему парковкой и модератору сайта нет: их место — park.xcar и CRM, туда и уводим.
-        if ($home = Surface::onlyFor($user)) {
+        // Модератору сайт открыт с 08.12.2026 (`User::moderatesOnSite`): подтверждать за менеджеров и «Себе»; дом — по-прежнему CRM.
+        if (($home = Surface::onlyFor($user)) && ! ($home === Surface::Crm && $user->isModerator())) {
             return $request->expectsJson() ? abort(403) : redirect()->away($home->url());
         }
         // Покупатель без менеджера — только свой гараж (21.10.2026): предложения, галерея и интерес ему пусты.

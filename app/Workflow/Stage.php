@@ -2,7 +2,6 @@
 
 namespace App\Workflow;
 
-use App\Support\ShowMemo;
 use App\Billing\WorkDays;
 use App\Http\Admin\MailController;
 use App\Mail\Template;
@@ -10,7 +9,9 @@ use App\Offers\CarPlace;
 use App\Offers\Deal;
 use App\Offers\Offer;
 use App\Offers\OfferState;
+use App\Offers\SupplierLetterWait;
 use App\Support\FastAttributes;
+use App\Support\ShowMemo;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -104,10 +105,10 @@ class Stage extends Model
         return $exits;
     }
 
-    /** Ответы менеджера жмёт сотрудник: сделка через поставщика, менеджера нет. */
+    /** Ответы менеджера жмёт сотрудник: сделка через поставщика или «Себе» (`Deal::ownBuyer`), менеджера нет. */
     public static function staffForManager(?Deal $deal): bool
     {
-        return (bool) ($deal?->viaSupplier() && $deal->buyer_id === null);
+        return (bool) (($deal?->viaSupplier() || $deal?->ownBuyer()) && $deal->buyer_id === null);
     }
 
     /**
@@ -177,7 +178,7 @@ class Stage extends Model
      */
     public function isSupplierDocs(): bool
     {
-        return $this->isLetterStep() && $this->template?->attach === \App\Mail\Template::SALE_DOCS;
+        return $this->isLetterStep() && $this->template?->attach === Template::SALE_DOCS;
     }
 
     /** Шаг письма с реквизитами для счёта (`{{ buyer }}` в шаблоне, 03.11.2026, Альфа). */
@@ -230,7 +231,7 @@ class Stage extends Model
     {
         // «Ждём письмо поставщика» (Т-Страхование, `SupplierLetterWait`, 15.11.2026) — тоже согласование: счёта ещё нет.
         return $this->loadedExits()->contains(fn (Outcome $e) => preg_match('/^поставщик (согласовал|отказал)/u', mb_strtolower($e->label)) === 1
-            || $e->takes() || $e->label === \App\Offers\SupplierLetterWait::EXIT);
+            || $e->takes() || $e->label === SupplierLetterWait::EXIT);
     }
 
     /** Выход менеджера «Оплатил, документ приложен» этого этапа — его жмут заявка об оплате и сама оплата. */

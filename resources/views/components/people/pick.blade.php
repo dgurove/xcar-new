@@ -139,10 +139,11 @@
                         </button>
                     @endif
                     @if ($none)
-                        <label class="row row-check people-option" data-people-option data-search-text="">
+                        {{-- `noneHolder` — «Себе» как выбор, а не «никто» (08.12.2026, «+ Подтверждение»): обычным текстом, ищется словом, событие с `holder`. --}}
+                        <label class="row row-check people-option" data-people-option data-search-text="{{ $noneHolder ? str_replace('ё', 'е', mb_strtolower($none)) : '' }}" @if ($noneHolder) data-holder="{{ $noneHolder }}" @endif>
                             <x-ui.row-icon name="user" size="s" tone="muted"/>
-                            <span class="min-w-0 flex-1 text-ink-muted" data-people-name>{{ $none }}</span>
-                            <span class="check"><input type="radio" name="_pp_{{ $uid }}" value="" @checked(! $chosen) data-action="change->people-pick#choose click->people-pick#again"></span>
+                            <span @class(['min-w-0 flex-1', 'text-ink-muted' => ! $noneHolder]) data-people-name>{{ $none }}</span>
+                            <span class="check"><input type="radio" name="_pp_{{ $uid }}" value="" @checked(! $chosen && $noneChosen) data-action="change->people-pick#choose click->people-pick#again"></span>
                         </label>
                     @endif
                     @foreach ($people as $p)

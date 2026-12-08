@@ -137,7 +137,7 @@ class OfferController
     private static function mine(Offer $offer, ?User $user, ?Chat $chat, bool $canChat): array
     {
         return [
-            'myBid' => $user ? $offer->bids()->where('user_id', $user->id)->whereIn('state', [BidState::Active, BidState::Accepted])->latest('id')->first() : null,
+            'myBid' => $user ? $offer->bids()->ofManagers()->where('user_id', $user->id)->whereIn('state', [BidState::Active, BidState::Accepted])->latest('id')->first() : null,
             'myInterest' => $user ? $offer->interests()->where('user_id', $user->id)->first() : null,
             'chat' => $chat,
             'canChat' => $canChat,

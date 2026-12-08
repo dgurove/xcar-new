@@ -19,7 +19,7 @@
 @endphp
 <x-offer.money-form :action="$bid ? '/confirmations/'.$bid->id.'/accept' : '/offers/'.$offer->number.'/give'" :amount="$amount" :priced="! $bid" :cost="$floor" :cost-editable="$editCost" :supplier-cost="$offer->floor_price"
     :offer="$offer" :vat-ask="$offer->supplier_vat_source !== 'human' && ! $bid?->isGarage()" :scheme="DealScheme::choiceFor($offer->vendor?->deal_format, DealScheme::forOffer($offer))" :schemes="DealScheme::casesFor($offer->vendor, $offer)" :owner-price="$offer->owner_price"
-    :letter="$letter && ! $parallel && ! $handOver" :fee="! $bid?->user->isSuperBuyer()" :share="$bid?->user->deal_share" prefill :submit="$parallel ? 'Поручить' : ($handOver ? 'Отдать' : ($bid ? 'Принять' : 'Отдать'))" :id="$prefix.'-commission'"
+    :letter="$letter && ! $parallel && ! $handOver" :fee="! $bid?->user->isSuperBuyer() && ! $bid?->isOurs()" :share="$bid?->isOurs() ? null : $bid?->user->deal_share" prefill :submit="$parallel ? 'Поручить' : ($handOver ? 'Отдать' : ($bid ? 'Принять' : 'Отдать'))" :id="$prefix.'-commission'"
     :headed="(bool) $bid" :note="$note ?? ($parallel ? $handOver?->buyer?->shortName().' остаётся в сделке, друг о друге они не узнают' : ($handOver ? 'Сделка отменится: '.$handOver->buyer?->shortName() : null))"
     :confirm="$loss ? 'Принять за '.Money::rub($bid->amount).' при закупочной '.Money::rub($floor).'? '.($under > 0 ? 'Сделка в минус '.Money::rub($under) : 'Наценки нет') : null">
     <input type="hidden" name="to" value="deal">
@@ -39,7 +39,7 @@
     {{-- Параллельной ТС не забирают: вывоз — у главной. Внизу, над кнопками (07.12.2026, макет владельца). --}}
     @unless ($parallel)
         <x-slot:pick>
-            <x-offer.pickup-choice :offer="$offer" :manager="$bid?->user"/>
+            <x-offer.pickup-choice :offer="$offer" :manager="$bid?->isOurs() ? null : $bid?->user"/>
         </x-slot:pick>
         <x-slot:keep>
             <x-offer.keep-selling :offer="$offer" :prefix="$prefix"/>

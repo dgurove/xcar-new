@@ -3,6 +3,7 @@
 namespace App\Http\Cabinet;
 
 use App\Http\Site\OfferController;
+use App\Offers\BidState;
 use App\Offers\CatalogQuery;
 use App\Offers\Interest;
 use App\Offers\Offer;
@@ -40,7 +41,7 @@ class ListsController
         $archived = Offer::query()->when($user->isManager(), fn ($q) => $q->archivedFor($user), fn ($q) => $q->whereRaw('false'))->select('offers.id');
         $offers = CatalogQuery::cards($user)->whereHas('favorites', fn ($f) => $f->where('user_id', $user->id))
             ->where(fn ($v) => $v->visibleTo($user)
-                ->orWhereHas('bids', fn ($b) => $b->where('user_id', $user->id)->where('state', \App\Offers\BidState::Active))
+                ->orWhereHas('bids', fn ($b) => $b->ofManagers()->where('user_id', $user->id)->where('state', BidState::Active))
                 ->orWhereIn('offers.id', $archived))
             ->selectRaw('offers.id in ('.$archived->toSql().') as in_archive', $archived->getBindings());
         // Добавлено — когда отметил человек, а не когда заведено предложение (было `latest()` по предложению).

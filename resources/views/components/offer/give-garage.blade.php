@@ -13,7 +13,8 @@
 @props(['offer', 'bid' => null, 'prefix' => 'give'])
 @php
     $handOver = $offer->deal;
-    $whom = $bid ? 'manager' : old('whom', 'manager');
+    // «Себе» в гараж (08.12.2026, `Bid::isOurs`) — принятие идёт сценарием «Себе»: держателя нет, везёт логистика или уже у нас.
+    $whom = $bid ? ($bid->isOurs() ? 'self' : 'manager') : old('whom', 'manager');
     $buyerBid = (bool) $bid?->user?->holdsAsBuyer();
     $hasBuyers = ! $bid && once(fn () => \App\Users\User::garageBuyers()->exists());
     $toBuyer = $hasBuyers && $offer->garageToBuyer();
@@ -27,6 +28,9 @@
 <form method="post" action="{{ $bid ? '/confirmations/'.$bid->id.'/accept' : '/offers/'.$offer->number.'/give' }}" {{ $attributes->class(['give-garage flex flex-col gap-4']) }} data-controller="reveal give-to" data-action="people:picked->give-to#whom">
     @csrf<input type="hidden" name="to" value="garage">
     @error('give')<x-ui.flash tone="danger">{{ $message }}</x-ui.flash>@enderror
+    @if ($bid?->isOurs())
+        <div hidden><input type="radio" name="whom" value="self" checked></div>
+    @endif
     @unless ($bid)
         {{-- Вид выбранного — скрытым радио: по нему `reveal` и CSS (`.give-garage`) показывают свои поля. --}}
         <div hidden><x-ui.segment name="whom" :options="array_filter(['manager' => 'Менеджеру', 'buyer' => $toBuyer ? 'Покупателю' : null, 'self' => 'Себе'])" :value="$whom" pick/></div>
@@ -47,7 +51,7 @@
     </div>
     {{-- Где ТС и кто везёт — один кусок на оба сценария: «Себе» — «Уже у нас» и без «Везёт» (только логистика), CSS по
          выбранному «Кому» (`.give-garage`). --}}
-    <x-offer.pickup-choice :offer="$offer" garage :manager="$bid?->user"/>
+    <x-offer.pickup-choice :offer="$offer" garage :manager="$bid?->isOurs() ? null : $bid?->user"/>
     {{-- У гаражной строки об отмене нет (13.11.2026): тому же менеджеру чаще меняют условия гаража, а не отбирают машину. --}}
     @if ($handOver && ! $handOver->isGarage())<p class="text-sm text-ink-muted">{{ $handOver->buyer ? 'Сделка с '.$handOver->buyer->shortName().' отменится' : 'Прежняя сделка отменится' }}</p>@endif
     <x-offer.keep-selling :offer="$offer" :prefix="$prefix.'-garage'"/>

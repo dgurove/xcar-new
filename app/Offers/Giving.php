@@ -55,6 +55,6 @@ final readonly class Giving
     /** Принять готовое подтверждение: кому, куда и цена — из него. */
     public static function bid(Bid $bid, mixed ...$rest): self
     {
-        return new self($bid->offer, $bid->user, $bid->isGarage(), $bid->amount, $bid, ...$rest);
+        return new self($bid->offer, $bid->isOurs() ? null : $bid->user, $bid->isGarage(), $bid->amount, $bid, ...$rest);
     }
 }

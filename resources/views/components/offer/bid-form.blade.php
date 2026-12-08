@@ -10,11 +10,12 @@
     $withdraw ??= $myBid ? '/confirmations/'.$myBid->id.'/withdraw' : null;
 @endphp
 @php
-    // Админ подтверждает за менеджера (08.10.2026): та же форма, в шторке в конце — за кого. Можно ли в гараж, решит
-    // менеджер (`PlaceBidFor`), поэтому админу «В гараж» — по галке предложения.
-    $staff = $offer && auth()->user()->isAdmin() && ! auth()->user()->isManager();
+    // Сотрудник подтверждает за менеджера (08.10.2026 админ; 08.12.2026 и модератор, и «Себе» — владелец: «как и в CRM»): та же
+    // форма, в шторке в конце — за кого. «В гараж» сотруднику — всегда: «Себе» в гараж можно у любой машины, менеджеру — сервер
+    // проверит галку (`PlaceBidFor`).
+    $staff = $offer && auth()->user()->bidsForOthers();
     // Можно в гараж — «Подтвердить» спрашивает, куда берёт; без галки — отправляет цену, как раньше.
-    $garage = $offer && ($staff ? (bool) $offer->garage_allowed : $offer->garageAllowedFor(auth()->user()));
+    $garage = $offer && ($staff || $offer->garageAllowedFor(auth()->user()));
     // Зона цены — при отправке (`bid_controller`, `Offer::bidZone`); своё ниже порога — янтарной строкой под ценой.
     $check = $offer ? '/offers/'.$offer->number.'/confirm/check' : '';
     $lowMine = $offer && $myBid && ! $myBid->isGarage() && $myBid->amount && $offer->bidZone($myBid->amount) === 'low';

@@ -731,8 +731,8 @@ class Deal extends Model implements HasMedia
             return null;
         }
         $invoice = $this->relationLoaded('invoices')
-            ? $this->invoices->first(fn ($i) => $i->kind === \App\Billing\ChargeKind::Sale && $i->direction === 'issued' && $i->state !== \App\Billing\InvoiceState::Void)
-            : $this->issuedInvoices()->where('kind', \App\Billing\ChargeKind::Sale)->where('state', '!=', \App\Billing\InvoiceState::Void)->first();
+            ? $this->invoices->first(fn ($i) => $i->kind === ChargeKind::Sale && $i->direction === 'issued' && $i->state !== InvoiceState::Void)
+            : $this->issuedInvoices()->where('kind', ChargeKind::Sale)->where('state', '!=', InvoiceState::Void)->first();
 
         return $invoice ? (int) round((float) $invoice->total) : null;
     }
@@ -1110,8 +1110,11 @@ class Deal extends Model implements HasMedia
         return $this->buyer_id === null && $this->namesBuyer();
     }
 
-    /** Виды сделки через поставщика (`deals.via`, 30.11.2026). */
-    public const VIA = ['supplier' => 'Покупатель от поставщика', 'auction' => 'Аукцион'];
+    /**
+     * Сделки без менеджера (`deals.via`): через поставщика (30.11.2026) и «Себе» — приняли наше подтверждение для покупателя
+     * (08.12.2026, `Bid::isOurs`, `ownBuyer`).
+     */
+    public const VIA = ['supplier' => 'Покупатель от поставщика', 'auction' => 'Аукцион', 'own' => 'Себе'];
 
     /**
      * Сделка через поставщика (30.11.2026, владелец: «даже если поставщик назвал своего покупателя, даже если отдали на аукцион —
@@ -1121,7 +1124,18 @@ class Deal extends Model implements HasMedia
      */
     public function viaSupplier(): bool
     {
-        return $this->via !== null;
+        return $this->via === 'supplier' || $this->via === 'auction';
+    }
+
+    /**
+     * «Себе» для покупателя (08.12.2026, владелец: «подтверждение на себя… как у менеджера: для покупателя или в гараж»): приняли наше
+     * подтверждение с ценой — сделка без менеджера на эту цену, вознаграждения нет, покупатель наш. Ведёт сотрудник (`staffLed`):
+     * данные покупателя, счёт и договор — в CRM, шаги менеджера — кнопками сотрудника, ход наш (не поставщика, как у `viaSupplier`);
+     * поставщику ничего не пишется, вывоз остаётся.
+     */
+    public function ownBuyer(): bool
+    {
+        return $this->via === 'own';
     }
 
     /** Кто вместо менеджера в строках «Сделок»: «Аукцион» (и прежняя продажа на аукционе), «Покупатель от поставщика». */
@@ -1144,10 +1158,10 @@ class Deal extends Model implements HasMedia
         return $offer && $template ? '/work/mail/new?offer='.$offer->number.'&template='.$template : null;
     }
 
-    /** Менеджера нет, сделку ведёт сотрудник: «под себя» (`ownSale`) или через поставщика (`viaSupplier`). */
+    /** Менеджера нет, сделку ведёт сотрудник: «под себя» (`ownSale`), «Себе» для покупателя (`ownBuyer`) или через поставщика (`viaSupplier`). */
     public function staffLed(): bool
     {
-        return $this->buyer_id === null && ($this->viaSupplier() || $this->namesBuyer());
+        return $this->buyer_id === null && ($this->via !== null || $this->namesBuyer());
     }
 
     /** Договор собираем мы: ДКП собственника или ПРАЙМ (в том числе с менеджером гаражной); «страховой» — нет. */

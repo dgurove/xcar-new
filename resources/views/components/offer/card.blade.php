@@ -40,7 +40,7 @@
     };
     // Своё действующее подтверждение — «Ваша цена» вместо «Подтвердить». Каталог догружает его одним запросом.
     $myBid = $bidder && !$gallery ? ($offer->relationLoaded('bids') ? $offer->bids->firstWhere('user_id', $user->id)
-        : $offer->bids()->where('user_id', $user->id)->whereIn('state', [\App\Offers\BidState::Active, \App\Offers\BidState::Accepted])->first()) : null;
+        : $offer->bids()->ofManagers()->where('user_id', $user->id)->whereIn('state', [\App\Offers\BidState::Active, \App\Offers\BidState::Accepted])->first()) : null;
 @endphp
 <article id="offer-{{ $n }}" data-offer-number="{{ $n }}" @if ($user) data-viewed-key="{{ $n }}" @endif @if ($offer->viewed) data-viewed @endif {{ $attributes->merge(['class' => 'card group'.($tone ? ' card--'.$tone : '')]) }}>
     <x-ui.card-media :photos="$photos" :href="$href" :cat="$offer->category()->icon()" :eager="$eager" :sizes="$cover ? \App\Support\ListView::sizes(\App\Support\ListView::SHELF) : null"/>

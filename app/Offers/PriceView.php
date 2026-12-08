@@ -3,7 +3,6 @@
 namespace App\Offers;
 
 use App\Support\Money;
-use App\Users\Role;
 use App\Users\User;
 
 /**
@@ -33,7 +32,7 @@ final class PriceView
         $from = match (true) {
             $staffCrm => $offer->floor_price,
             // Черновик на оценке без заявленной (админ скрыл при просьбе) — менеджеру и «от» нет.
-            $user->isAdmin(), $user->isManager() => $offer->declaredFor($user),
+            $user->isAdmin(), $user->isManager(), $user->moderatesOnSite() => $offer->declaredFor($user),
             default => null,
         };
         $declared = $staffCrm && $offer->declaredPrice() !== $offer->floor_price ? $offer->declaredPrice() : null;

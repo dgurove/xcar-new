@@ -26,7 +26,11 @@
     $give = (bool) $offer->deal;
     // «Отдать…» (07.11.2026): у сделки покупателя окно спрашивает — передать полностью или поручить параллельно.
     $twoWays = $give && ! $garage && ! $offer->deal->isGarage() && ! $offer->deal->isAuction();
-    $inGarage = $garage ? (int) ($parked[$bid->user_id] ?? 0) : 0;
+    // «Себе» (08.12.2026, `Bid::isOurs`): берём мы — значок XCAR вместо аватара, без чата, контрпредложения и «в гараже у него».
+    $ours = $bid->isOurs();
+    $inGarage = $garage && ! $ours ? (int) ($parked[$bid->user_id] ?? 0) : 0;
+    // Вносит и модератор (08.12.2026, владелец), а решает — принять, отклонить, торговаться — админ.
+    $boss = (bool) auth()->user()?->canManageCrm();
 @endphp
 @php
     $n = $bid->id;
@@ -34,11 +38,11 @@
     $counter = $bid->hasPendingCounter();
     // «Изменить…» (22.11.2026; прежде «Поправить цену…» только у ценового): цена и вид «Для покупателя» ↔ «В гараж» — у любого
     // живого ценового или гаражного (`x-offer.bid-revise`, `ReviseBid`).
-    $fix = $active && in_array($bid->kind, [\App\Offers\BidKind::Buyer, \App\Offers\BidKind::Garage], true);
+    $fix = $boss && $active && in_array($bid->kind, [\App\Offers\BidKind::Buyer, \App\Offers\BidKind::Garage], true);
     // Контрпредложение — и резерву при идущей сделке (19.11.2026, владелец): согласится — сделка сразу его (`AnswerCounter`).
-    $haggle = $active && ! $garage;
+    $haggle = $boss && $active && ! $garage && ! $ours;
     $who = $bid->user;
-    $talk = $who->hasDeals() && ($active || $accepted);
+    $talk = ! $ours && $who->hasDeals() && ($active || $accepted);
     $sheet = $active || $accepted;
     $diffText = $diff ? ($diff > 0 ? '+' : '−').Money::nums(abs($diff)) : null;
     $alerts = $high || ($loss && $active) || (! $active && ! $accepted) || $counter || $bid->counterDeclined();
@@ -68,9 +72,9 @@
         @elseif ($byCounter)<span>по контрпредложению{{ $wasBefore ? ', было ' : '' }}@if ($wasBefore)<span class="nums">{{ Money::nums($wasBefore) }}</span>@endif</span>@endif
     @php $alert = ob_get_clean(); $rowAlert = (! $active && ! $accepted) || $counter || $byCounter || ($bid->extra_picks && $active); @endphp
     @php ob_start(); @endphp
-        <x-ui.avatar :user="$who" :size="36"/>
+        @if ($ours)<x-chat.avatar :size="36"/>@else<x-ui.avatar :user="$who" :size="36"/>@endif
         <span class="min-w-0 flex-1">
-            <span class="bid-line-name">{{ $who->shortName() }}</span>
+            <span class="bid-line-name">{{ $bid->holderName() }}</span>
             <span class="bid-line-row">
                 <span class="bid-amount nums font-semibold">{{ $garage ? 'В гараж' : Money::rub($price) }}</span>
                 <span class="bid-line-when nums">{{ \App\Support\Ago::html($bid->created_at, true, words: false) }}</span>
@@ -92,9 +96,9 @@
             <x-slot:trigger><button type="button" class="bid-line-main" data-action="sheet#open" aria-haspopup="dialog" aria-controls="bid-menu-{{ $n }}">{!! $main !!}</button></x-slot:trigger>
             <div class="bid-sheet-head">
                 <div class="flex items-center gap-3">
-                    <x-ui.avatar :user="$who" :size="40"/>
+                    @if ($ours)<x-chat.avatar :size="40"/>@else<x-ui.avatar :user="$who" :size="40"/>@endif
                     <div class="min-w-0 flex-1">
-                        <div class="bid-line-name">{{ $who->shortName() }}@if ($who->isSuperBuyer()) <span class="text-sm font-normal text-ink-dim">супер-покупатель</span>@endif</div>
+                        <div class="bid-line-name">{{ $bid->holderName() }}@if (! $ours && $who->isSuperBuyer()) <span class="text-sm font-normal text-ink-dim">супер-покупатель</span>@endif</div>
                         <div class="text-sm text-ink-dim nums">{{ \App\Support\Ago::html($bid->created_at, true, words: false) }}</div>
                     </div>
                     <span class="bid-line-end">{!! $sum !!}</span>
@@ -104,10 +108,10 @@
                 {{-- Просит доп. запрос, если примут (27.11.2026, `bids.extra_picks`) — видно при выборе, кого принять. --}}
                 @if ($bid->extra_picks)<p class="mt-2 text-sm">Просит запросить: {{ \App\Offers\ExtraWant::wordsOf($bid->extra_picks, lower: true) }}</p>@endif
                 @if ($bid->byStaff())<p class="mt-1 text-sm text-ink-dim">внёс {{ $bid->placedBy?->shortName() }}</p>@endif
-                @if ($talk || $active || $dealUrl)
+                @if ($talk || ($active && $boss) || $dealUrl)
                     <div class="bid-sheet-acts">
                         @if ($talk)<x-offer.chat-button :offer="$offer" :user="$who" :chats="$chats"/>@endif
-                        @if ($active)
+                        @if ($active && $boss)
                             <button type="button" class="btn btn-accent min-w-0 flex-1" data-controller="emit" data-action="emit#send sheet#close" data-emit-event-param="give-bid-{{ $n }}:open">{{ $give ? 'Отдать…' : 'Принять…' }}</button>
                         @elseif ($dealUrl)
                             <a href="{{ $dealUrl }}" class="btn btn-quiet min-w-0 flex-1" data-turbo-frame="_top">Перейти к сделке</a>
@@ -121,7 +125,7 @@
                     @if ($haggle)<button type="button" class="menu-item" data-controller="emit" data-action="emit#send" data-emit-event-param="counter-{{ $n }}:open"><x-ui.icon name="refresh" class="size-5 text-ink-muted"/>{{ $counter ? 'Другая цена…' : 'Контрпредложение…' }}</button>@endif
                 </div>
             @endif
-            @if ($counter)
+            @if ($counter && $boss)
                 {{-- Менеджер ответил устно (28.10.2026) — за него: «Согласен» сразу отдаёт ему ТС, как его собственное «Согласен». --}}
                 <div class="menu-group">
                     <form method="post" action="/confirmations/{{ $n }}/counter/answer" data-turbo-confirm="{{ \App\Offers\Warnings::TITLE }}" data-turbo-confirm-text="За менеджера: согласен на {{ Money::rub($bid->counter_amount) }}. ТС сразу уйдёт ему в сделку@if ($give), сделка {{ $offer->deal->buyer?->shortName() }} отменится @endif" data-turbo-confirm-label="Да, согласен" data-turbo-confirm-cancel="{{ \App\Offers\Warnings::CANCEL }}">@csrf<input type="hidden" name="agree" value="1"><button type="submit" class="menu-item w-full"><x-ui.icon name="check" class="size-5 text-ink-muted"/>За менеджера: согласен…</button></form>
@@ -129,16 +133,16 @@
                     <form method="post" action="/confirmations/{{ $n }}/counter/withdraw" data-turbo-confirm="Отозвать контрпредложение?" data-turbo-confirm-label="Отозвать">@csrf<button type="submit" class="menu-item w-full"><x-ui.icon name="undo" class="size-5 text-ink-muted"/>Отозвать контрпредложение…</button></form>
                 </div>
             @endif
-            @if ($active)
+            @if ($active && $boss)
                 <div class="menu-group">
-                    <form method="post" action="/confirmations/{{ $n }}/decline" data-turbo-confirm="Отклонить подтверждение {{ $who->shortName() }}?" data-turbo-confirm-label="Отклонить" data-turbo-confirm-danger>@csrf<button type="submit" class="menu-item w-full text-danger"><x-ui.icon name="x" class="size-5"/>Отклонить…</button></form>
+                    <form method="post" action="/confirmations/{{ $n }}/decline" data-turbo-confirm="Отклонить подтверждение {{ $bid->holderName() }}?" data-turbo-confirm-label="Отклонить" data-turbo-confirm-danger>@csrf<button type="submit" class="menu-item w-full text-danger"><x-ui.icon name="x" class="size-5"/>Отклонить…</button></form>
                 </div>
             @endif
         </x-ui.more>
     @else
         <div class="bid-line-main">{!! $main !!}</div>
     @endif
-    @if ($active)<x-offer.give-sheet :offer="$offer" :bid="$bid"/>@endif
+    @if ($active && $boss)<x-offer.give-sheet :offer="$offer" :bid="$bid"/>@endif
     {{-- Шторки пунктов — вне шторки строки (поповер прячет вложенное), открываются событием. --}}
     @if ($fix)<x-offer.bid-revise :bid="$bid" :offer="$offer" :event="'bid-revise-'.$n" staff :in-garage="(int) ($parked[$bid->user_id] ?? 0)"/>@endif
     @if ($haggle)<x-offer.counter-sheet :offer="$offer" :bid="$bid" :event="'counter-'.$n"/>@endif
