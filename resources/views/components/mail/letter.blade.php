@@ -144,6 +144,16 @@
                     </x-ui.sheet>
                 </div>
             @endif
+            {{-- Поставщик просит реквизиты по идущей сделке — «Отправить реквизиты» прямо у письма, на любом шаге (09.12.2026, владелец по
+                 Z691/046/02300/26: «нигде нет возможности»; Р.О.С. — сразу, покупатель не нужен). Окно письма шаблоном реквизитов ответом в
+                 ветку (`Deal::requisitesSendUrl`); ушло раньше шага — засчитается при входе (`MarkSupplierLetter::early`). --}}
+            @php
+                $reqDeal = $reply && ! $park && ! $ours && ! $continuation && auth()->user()?->canEditDeals() ? $thread?->offer?->deal : null;
+                $reqUrl = $reqDeal && $m->date_at?->gte($reqDeal->created_at) && \App\Offers\InsurerReplies::asksRequisites($m) ? $reqDeal->requisitesSendUrl() : null;
+            @endphp
+            @if ($reqUrl)
+                <x-mail.window-button :url="$reqUrl" icon="send" label="Отправить реквизиты" class="btn-accent btn-s mt-3 w-full sm:w-auto"/>
+            @endif
             @if ($reply)
                 {{-- Ответ и пересылка — редактором здесь, под письмом; «Отмена» снова пустой фрейм. --}}
                 <turbo-frame id="reply-pane-{{ $m->id }}" class="mt-4 block empty:hidden" @if ($editor) src="{{ $editor }}" @endif></turbo-frame>

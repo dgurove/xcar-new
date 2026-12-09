@@ -67,6 +67,11 @@ final class MarkSupplierLetter
         if (ExtraRequest::only($e->message->requests)) {
             return;
         }
+        // Шаг реквизитов — только письмом с реквизитами (09.12.2026, Z691/046/02300/26: ответ «просим согласовать осмотр» закрыл шаг,
+        // и «Отправить реквизиты» пропала — Андрей писал Альфе руками).
+        if ($position->stage->isRequisitesStep() && ! self::carriesRequisites($e->message, $position->offer->deal)) {
+            return;
+        }
         $offer = $position->offer;
         $message = $e->message;
         $at = $message->sent_at ?? $message->date_at ?? now();
@@ -336,6 +341,21 @@ final class MarkSupplierLetter
         return $letters->first(fn (Message $l) => $l->message_id && str_contains($text, trim($l->message_id, '<>')))
             ?? $letters->first(fn (Message $l) => $l->thread_id === $bounce->thread_id)
             ?? ($to ? $letters->first(fn (Message $l) => str_contains(mb_strtolower((string) $l->to_preview), $to) && $l->subject && str_contains($text, $l->subject)) : null);
+    }
+
+    /**
+     * Наше письмо и правда с реквизитами для счёта (09.12.2026): в своём тексте, без цитаты, ИНН того, на кого счёт
+     * (`Deal::supplierInvoicee`), слово «реквизиты», «счёт на …» или, когда платим мы, имя нашего юрлица («Делайте счёт на РОС»).
+     */
+    public static function carriesRequisites(Message $message, ?Deal $deal): bool
+    {
+        $text = mb_strtolower($message->replyText());
+        $inn = preg_replace('/\D+/', '', (string) $deal?->supplierInvoicee()?->inn);
+        $ours = $deal && ($deal->schemeOf()->paysCar() || $deal->isGarageUs())
+            && preg_match('/(?<![\p{L}\d])'.preg_quote(mb_strtolower(str_replace('.', '', $deal->seller()->short())), '/').'(?![\p{L}\d])/u', str_replace('.', '', $text)) === 1;
+
+        return $ours || str_contains($text, 'реквизит') || preg_match('/сч[её]т\p{L}*\s+на\s/u', $text) === 1
+            || (strlen($inn) >= 10 && preg_match('/(?<!\d)'.$inn.'(?!\d)/', $text) === 1);
     }
 
     /** Позиция сделки, которой адресовано наше письмо из ветки предложения с ящика продаж. */

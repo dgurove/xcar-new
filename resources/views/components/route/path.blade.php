@@ -910,6 +910,10 @@
                                 @elseif (in_array($position->letterStatus(), ['unsent', 'bounced'], true))
                                     {{-- Письмо — окном писем, как везде (28.10.2026: ссылка уводила на отдельную страницу); ушло — в окне его ветка, закрыли — шаг перечитан. --}}
                                     <x-mail.window-button :url="$offer->vendorLetterUrl($stage)" icon="send" :label="$position->letterStatus() === 'bounced' ? 'Написать снова' : ($deal && str_contains((string) $stage->template?->body, 'Документ об оплате') ? 'Отправить страховой' : 'Написать поставщику')" class="btn-accent btn-s step-main order-first"/>
+                                @elseif ($stage->isRequisitesStep() && $deal?->requisitesSendUrl())
+                                    {{-- Реквизиты ушли, а поставщик просит снова или письмо потерял — словами, что уйдёт (09.12.2026, Z691/046/02300/26:
+                                         «Написать ещё» не узнали, Андрей писал руками). --}}
+                                    <x-mail.window-button :url="$offer->vendorLetterUrl($stage)" icon="send" label="Отправить реквизиты ещё раз" class="btn-s"/>
                                 @else
                                     <x-mail.window-button :url="$offer->vendorLetterUrl($stage)" icon="send" :label="$position->letterStatus() ? 'Написать ещё' : 'Письмо вендору'" class="btn-s"/>
                                 @endif

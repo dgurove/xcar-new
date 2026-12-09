@@ -1158,6 +1158,21 @@ class Deal extends Model implements HasMedia
         return $offer && $template ? '/work/mail/new?offer='.$offer->number.'&template='.$template : null;
     }
 
+    /**
+     * «Отправить реквизиты» поставщику — одна дверь кнопок у его письма «просят реквизиты», в шаге и во вкладке «Поставщик ответил»
+     * (09.12.2026, владелец по Z691/046/02300/26: «если Р.О.С. — реквизиты отправляем сразу, как просят, не ждём покупателя»):
+     * сделка идёт и реквизиты есть (`requisitesGap`; платим мы — только наши, покупатель не нужен). Ещё не поздно: стоим на шаге
+     * реквизитов или до счёта поставщика не на другом шаге письма — иначе письмо засчиталось бы чужому шагу (`MarkSupplierLetter::sent`).
+     * null — кнопки нет.
+     */
+    public function requisitesSendUrl(): ?string
+    {
+        $stage = $this->isActive() && $this->requisitesGap() === null ? $this->offer?->position(Track::Sale)?->stage : null;
+        $early = $stage && ! $stage->isLetterStep() && SupplierInvoice::current($this->offer)->isEmpty();
+
+        return $stage && ($stage->isRequisitesStep() || $early) ? $this->requisitesLetterUrl() : null;
+    }
+
     /** Менеджера нет, сделку ведёт сотрудник: «под себя» (`ownSale`), «Себе» для покупателя (`ownBuyer`) или через поставщика (`viaSupplier`). */
     public function staffLed(): bool
     {

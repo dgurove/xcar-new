@@ -564,8 +564,13 @@ class Position extends Model
     {
         $number = $this->offer->number;
         $lead = ReplyReview::leads()->get($this->offer_id);
-        $action = $lead ? $lead['kind']->action() : 'read';
+        // Просят реквизиты, а счёт — на нас (Р.О.С., ПРАЙМ): менеджеру показывать нечего, отвечаем сами (09.12.2026, Z691/046/02300/26:
+        // письмо показали Корабельникову, Андрей писал Альфе руками).
+        $requisites = $lead && $lead['kind'] === ReplyKind::Requisites && $this->deal && ($this->deal->schemeOf()->paysCar() || $this->deal->isGarageUs())
+            ? $this->deal->requisitesSendUrl() : null;
+        $action = $requisites ? 'answer' : ($lead ? $lead['kind']->action() : 'read');
         $button = match (true) {
+            (bool) $requisites => ['label' => 'Реквизиты', 'letters' => $requisites],
             $action === 'declined' || ! $lead => ['label' => 'Открыть', 'row' => true],
             $action === 'answer' => ['label' => 'Ответить', 'letters' => '/offers/'.$number.'/letters?'.http_build_query(['reply' => 1, 'at' => $lead['letter']->id])],
             $action === 'read' && $this->deal => ['label' => 'Прочитано', 'post' => '/work/deals/'.$this->deal->id.'/reviews/done?read=1'],
