@@ -22,8 +22,8 @@
         $preset === 'bids' && $admin => $offers->getCollection()->groupBy(fn ($o) => OfferController::pickGroup($o))->sortKeys(),
         $preset === 'estimating' => $offers->getCollection()->groupBy(fn ($o) => 'est'.OfferController::estimateGroup($o))->sortKeys(),
         // На парковке — первыми; группы с подписью, только когда такие есть (`OfferController::PARK_GROUPS`).
-        in_array($preset, OfferController::PARK_TABS, true) && $admin && $offers->getCollection()->contains(fn ($o) => $o->onPark())
-            => $offers->getCollection()->groupBy(fn ($o) => 'park'.($o->onPark() ? 0 : 1))->sortKeys(),
+        in_array($preset, OfferController::PARK_TABS, true) && $admin && $offers->getCollection()->contains(fn ($o) => OfferController::parkGroup($o) < 2)
+            => $offers->getCollection()->groupBy(fn ($o) => 'park'.OfferController::parkGroup($o))->sortKeys(),
         default => collect(['' => $offers->getCollection()]),
     };
     // «Срок обязывающего сгорел» и «Горит срок обязывающего» — первыми группами над группами вкладки (`OfferController::HOT`,

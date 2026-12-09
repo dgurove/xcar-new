@@ -644,6 +644,10 @@ class OfferController
         Binding::select($q);
         // Горит ли срок обязывающего — для первых групп вкладки (`HOT`): 2 — сгорел, 1 — горит, 0 — нет.
         $q->selectRaw(Binding::levelSql().' as binding_soon');
+        // Вернулась из «Без подтверждений» и ещё не выставлена снова — красный «!» в строке и своя группа (09.12.2026).
+        if ($admin) {
+            $q->selectRaw(Offer::REVIVED_SQL.' as revived_again');
+        }
         // «Все» — с какого момента машина в своей вкладке (17.11.2026, `OfferTabs::sinceSql`): «6д 5ч» справа в строке и столбцом.
         if (self::summary($preset) !== null && ! $searching) {
             $q->selectRaw(OfferTabs::sinceSql().' as tab_since');
@@ -889,14 +893,26 @@ class OfferController
     /**
      * «Заполнить цену продажи» админа — машины на нашей парковке первыми своей группой (22.10.2026, начальник: у них приоритет),
      * остальные — «Не у нас». На парковке — ТС той же машины ждёт приёма или стоит (`Offer::onPark`). Так же «Без подтверждений»
-     * (09.12.2026, владелец: машины со стоянки терялись среди 556 закрытых без подтверждений).
+     * (09.12.2026, владелец: машины со стоянки терялись среди 556 закрытых без подтверждений). Выше всех — «Не собрали
+     * подтверждений»: вернулась из «Без подтверждений» и ещё не выставлена снова (`Offer::REVIVED_SQL`, 09.12.2026, владелец выбрал
+     * группу и красный «!» в строке).
      */
-    public const PARK_GROUPS = ['На парковке', 'Не у нас'];
+    public const PARK_GROUPS = ['Не собрали подтверждений', 'На парковке', 'Не у нас'];
 
     /** Вкладки админа с группами `PARK_GROUPS`. */
     public const PARK_TABS = ['unpriced', 'done'];
 
-    private const PARK_GROUP = "case when exists (select 1 from park_vehicles v where v.car_id = offers.car_id and v.state in ('expected', 'stored')) then 0 else 1 end";
+    private const PARK_GROUP = "case when ".Offer::REVIVED_SQL." then 0 when exists (select 1 from park_vehicles v where v.car_id = offers.car_id and v.state in ('expected', 'stored')) then 1 else 2 end";
+
+    /** Группа строки (`PARK_GROUPS`) — то же правило, что у порядка; `revived_again` — колонка списка. */
+    public static function parkGroup(Offer $offer): int
+    {
+        return match (true) {
+            (bool) $offer->revived_again => 0,
+            $offer->onPark() => 1,
+            default => 2,
+        };
+    }
 
     /**
      * «На оценке у менеджеров» — группами (02.11.2026, владелец): «Оценённые» — хотя бы один менеджер оценил, решение за

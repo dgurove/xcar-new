@@ -148,6 +148,11 @@ class ParkIntakeUnpricedTest extends TestCase
         $this->assertNotNull($was['letter'], 'письмо заявки — ссылкой');
         $this->assertNotNull($was['intake_at']);
         $this->assertStringContainsString('Было опубликовано', view('admin.offers.revived', ['offer' => $offer->fresh()])->render());
+        // Красный «!» и группа «Не собрали подтверждений» — пока не выставили снова.
+        $marked = fn () => Offer::whereKey($offer->id)->whereRaw(Offer::REVIVED_SQL)->exists();
+        $this->assertTrue($marked());
+        $offer->forceFill(['published_at' => now()->addMinute()])->save();
+        $this->assertFalse($marked(), 'выставили снова — пометки нет');
         $this->assertTrue($offer->events()->where('type', 'revived')->get()->contains(fn ($e) => str_contains($e->text(), 'заявка на приём после показа')));
     }
 

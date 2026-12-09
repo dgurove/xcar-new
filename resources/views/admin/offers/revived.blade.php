@@ -14,7 +14,7 @@
     @if ($revived['shown_at'])
         {{-- Красный кружок с «!» насквозь (09.12.2026, владелец: «чтобы заметили»), «Было опубликовано» — его слова. --}}
         <p @class(['revived-line !mt-0 text-sm text-ink-muted', 'mb-3' => $spaced ?? false])>
-            <svg viewBox="0 0 16 16" class="revived-mark" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0Zm-.95 3.4h1.9l-.32 5.9H7.37l-.32-5.9ZM8 10.5a1.15 1.15 0 1 1 0 2.3 1.15 1.15 0 0 1 0-2.3Z"/></svg>
+            <x-offer.revived-mark/>
             <span>Было опубликовано {!! \App\Support\Ago::html($revived['shown_at'], words: false) !!}@if ($revived['closed_at'])–{!! \App\Support\Ago::html($revived['closed_at'], words: false) !!}@endif{{ $price ? ' за '.$price : '' }}, {{ $said }}@if ($revived['letter'] || $revived['intake']),@endif
             @if ($revived['letter'])
                 <button type="button" class="reprice-letter" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="/offers/{{ $offer->number }}/letters?at={{ $revived['letter']->id }}">{{ $cause }} {!! \App\Support\Ago::html($causeAt, words: false) !!} ›</button>

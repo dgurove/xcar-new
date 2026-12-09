@@ -1994,6 +1994,12 @@ class Offer extends Model
      * продажи, показ с по (`shown_at` — с 09.12.2026), сколько подтверждений, письмо (у заявки — её письмо) — пока машину не
      * выставили снова. @return array{asking: int, bids: int, shown_at: ?Carbon, closed_at: ?Carbon, letter: ?Message, intake: bool, intake_at: ?Carbon}|null
      */
+    /**
+     * Вернулась из «Без подтверждений» (`ReviveClosed`) и ещё не выставлена снова — колонкой списка `revived_again`
+     * (`OfferController::listQuery`): красный «!» в строке (`x-offer.revived-mark`) и группа «Не собрали подтверждений» (09.12.2026).
+     */
+    public const REVIVED_SQL = "(offers.state = 'draft' and exists (select 1 from car_events re where re.offer_id = offers.id and re.type = 'revived' and (offers.published_at is null or re.created_at >= offers.published_at)))";
+
     public function revival(): ?array
     {
         if ($this->state !== OfferState::Draft) {
