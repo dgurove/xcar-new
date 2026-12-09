@@ -35,13 +35,18 @@ final class ReturnClosedToRated
             try {
                 // Одной транзакцией: живая строка списка (`Offer::saved` → после коммита) уже видит метку и встаёт во
                 // «Без подтверждений», а не на миг в «Оцененные».
-                DB::transaction(function () use ($offer) {
+                $offer = DB::transaction(function () use ($offer) {
                     $closed = $offer->bids_close_at;
                     $offer = ($this->change)($offer, OfferState::Draft, null);
                     // Во вкладку пришло, когда кончился приём, — не когда часы дошли (старые закрытые встали разом).
                     DB::table('offers')->where('id', $offer->id)->update(['intake_closed_at' => $closed, 'tab_at' => $closed]);
+
+                    return $offer;
                 });
                 $n++;
+                // Пока шёл приём, пришла заявка на приём (ТС едет к нам или уже стоит) — не в «Без подтверждений», а снова в «Без
+                // продажной цены» (09.12.2026, Zeekr 0830/046/01121/26; `ReviveClosed::onIntake`, свою ошибку он пишет в лог сам).
+                ReviveClosed::onIntake($offer->refresh());
             } catch (Throwable $e) {
                 Log::warning('offers: приём закрыт, в «Без подтверждений» не ушло', ['offer' => $offer->id, 'error' => $e->getMessage()]);
             }

@@ -218,7 +218,7 @@
                 @if ($published)
                     <div data-edit-card-target="view" @unless ($foldMoney) hidden @endunless>@include('admin.offers.fields.money-view', ['garageOnly' => (bool) $garageView])</div>
                 @endif
-                @include('admin.offers.revived')
+                @include('admin.offers.revived', ['spaced' => true])
                 <div @if ($published) data-edit-card-target="edit" @if ($foldMoney) hidden @endif @endif>@include('admin.offers.fields.money', ['form' => 'offer-form', 'garageOnly' => (bool) $garageView])</div>
                 {{-- «Показ» — последней строкой «Цен» в любом состоянии (23.11.2026, владелец: «иногда показ объединён с блоком цен, иногда
                      нет — показ в любом случае объединять»): `x-offer.showing-line` — показ предложения или публикация сделки для других; у

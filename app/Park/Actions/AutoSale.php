@@ -4,6 +4,7 @@ namespace App\Park\Actions;
 
 use App\Mail\Jobs\ImportThreadFiles;
 use App\Mail\Scan\AutoScan;
+use App\Offers\Actions\ReviveClosed;
 use App\Offers\Offer;
 use App\Offers\OfferEventType;
 use App\Offers\OfferState;
@@ -59,8 +60,13 @@ final class AutoSale
         if ($holder) {
             // Оценочную сняли как неактуальную (правило Мигторга, «Оценочная неактуальна») — ждём оценку поставщика в «Без закупочной».
             $dropped = $holder->value === null && $holder->value_at !== null;
-
-            return $holder->state === OfferState::Draft && ! $dropped ? $this->mark($holder) : null;
+            if ($holder->state !== OfferState::Draft || $dropped) {
+                return null;
+            }
+            $holder = $this->mark($holder);
+            // Показывали до заявки и приём закрыт без подтверждений — снова в «Без продажной цены» (`ReviveClosed::onIntake`,
+            // 09.12.2026); в продаже — вернёт закрытие приёма (`ReturnClosedToRated`).
+            return ReviveClosed::onIntake($holder) ?? $holder;
         }
         try {
             $offer = ($this->sell)($vehicle, null);
@@ -93,7 +99,11 @@ final class AutoSale
     /** Часы парковки (`park:tick`): ТС, что должны были уйти в продажу, но не ушли. Возвращает, сколько ушло. */
     public function sweep(): int
     {
-        return $this->candidates()->get()->filter(fn (Vehicle $v) => $this($v))->count();
+        $sold = $this->candidates()->get()->filter(fn (Vehicle $v) => $this($v))->count();
+        // Подстраховка: заявка на приём за `DAYS` после показа, а машина всё в «Без подтверждений» (`ReviveClosed::sleeping`).
+        ReviveClosed::sleeping(now()->subDays(self::DAYS))->get()->each(fn (Offer $o) => ReviveClosed::onIntake($o));
+
+        return $sold;
     }
 
     private function ready(Vehicle $vehicle): bool
@@ -118,19 +128,27 @@ final class AutoSale
 
     private function candidates()
     {
-        return Vehicle::withoutGlobalScope(City::SCOPE)
+        return self::parked(Vehicle::withoutGlobalScope(City::SCOPE))
             // Продажи нет или она черновик, ещё не предложенный из заявки (`Proposal` — один раз на машину).
             ->where(fn ($v) => $v->whereDoesntHave('car.offer')->orWhereHas('car.offer', fn ($o) => $o->where('offers.state', OfferState::Draft)
                 ->whereNull('offers.park_intake_at')->whereDoesntHave('events', fn ($e) => $e->where('type', OfferEventType::Proposal))))
-            ->whereNull('sold_at')
+            ->whereHas('requests', fn ($q) => $q->withoutGlobalScope(City::SCOPE)->where('type', RequestType::Intake)
+                ->whereNotNull('letter_id')->where('created_at', '>', now()->subDays(self::DAYS)));
+    }
+
+    /**
+     * ТС «Сразу в продажу» у нас: ждёт приёма или стоит, не продана, вендор с `auto_sale`, не отклонена и без заявки на выдачу.
+     * Её же будит заявка на приём из «Без подтверждений» (`ReviveClosed::intakeOf`).
+     */
+    public static function parked($vehicles)
+    {
+        return $vehicles->whereNull('park_vehicles.sold_at')
             // Ждёт приёма или уже принята (FAW Z691/046/10289/26: приняли раньше, чем вписали марку, — черновика не было вовсе).
-            ->whereIn('state', [VehicleState::Expected, VehicleState::Stored])
+            ->whereIn('park_vehicles.state', [VehicleState::Expected, VehicleState::Stored])
             ->whereHas('vendor', fn ($q) => $q->where('auto_sale', true))
             // Отклонили или сняли с продажи — больше сама не выставляется.
             ->whereDoesntHave('events', fn ($q) => $q->where('type', EventType::Unlinked))
             // Заявка на выдачу — продана не через нас (13.11.2026, владелец: «нет смысла заводить»; `Sale::soldElsewhere`).
-            ->whereDoesntHave('requests', fn ($q) => $q->withoutGlobalScope(City::SCOPE)->where('type', RequestType::Release))
-            ->whereHas('requests', fn ($q) => $q->withoutGlobalScope(City::SCOPE)->where('type', RequestType::Intake)
-                ->whereNotNull('letter_id')->where('created_at', '>', now()->subDays(self::DAYS)));
+            ->whereDoesntHave('requests', fn ($q) => $q->withoutGlobalScope(City::SCOPE)->where('type', RequestType::Release));
     }
 }

@@ -888,9 +888,13 @@ class OfferController
 
     /**
      * «Заполнить цену продажи» админа — машины на нашей парковке первыми своей группой (22.10.2026, начальник: у них приоритет),
-     * остальные — «Не у нас». На парковке — ТС той же машины ждёт приёма или стоит (`Offer::onPark`).
+     * остальные — «Не у нас». На парковке — ТС той же машины ждёт приёма или стоит (`Offer::onPark`). Так же «Без подтверждений»
+     * (09.12.2026, владелец: машины со стоянки терялись среди 556 закрытых без подтверждений).
      */
     public const PARK_GROUPS = ['На парковке', 'Не у нас'];
+
+    /** Вкладки админа с группами `PARK_GROUPS`. */
+    public const PARK_TABS = ['unpriced', 'done'];
 
     private const PARK_GROUP = "case when exists (select 1 from park_vehicles v where v.car_id = offers.car_id and v.state in ('expected', 'stored')) then 0 else 1 end";
 
@@ -921,11 +925,13 @@ class OfferController
     {
         $dir = $sort->dir();
         $pick = in_array($preset, self::OPEN, true) && $admin;
-        if ($preset === 'unpriced' && $admin) {
-            $q->orderByRaw(self::PARK_GROUP);
-        }
+        // Горящий обязывающий — выше групп вкладки, как в шаблоне (`admin/offers/index`): иначе порция строк (`Portion`) несла бы
+        // сначала всю парковку, а горящие не у нас — во второй сотне.
         if (in_array($preset, self::HOT, true)) {
             $q->orderByRaw(Binding::levelSql().' desc');
+        }
+        if (in_array($preset, self::PARK_TABS, true) && $admin) {
+            $q->orderByRaw(self::PARK_GROUP);
         }
         if (self::summary($preset) !== null) {
             $q->orderByRaw(OfferTabs::orderSql());
@@ -990,7 +996,7 @@ class OfferController
     private static function groupCounts(Builder $q, string $preset, bool $admin): array
     {
         [$expr, $prefix] = match (true) {
-            $preset === 'unpriced' && $admin => [self::PARK_GROUP, 'park'],
+            in_array($preset, self::PARK_TABS, true) && $admin => [self::PARK_GROUP, 'park'],
             $preset === 'estimating' => [self::ESTIMATE_GROUP, 'est'],
             $preset === 'bids' && $admin => [self::PICK_GROUP, ''],
             self::summary($preset) !== null => [OfferTabs::sql(), 'tab:'],

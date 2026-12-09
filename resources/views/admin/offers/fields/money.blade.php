@@ -24,7 +24,7 @@
     $ring = '!ring-2 !ring-accent';
     $bindingDays = $offer->vendorBindingDays();
 @endphp
-<div class="flex flex-col gap-2" data-controller="min-bid value-floor" data-value-floor-rules-value="{{ json_encode($rules) }}" data-action="floor-rules:change->value-floor#rules">
+<div class="flex flex-col gap-2" data-put-scope data-controller="min-bid value-floor" data-value-floor-rules-value="{{ json_encode($rules) }}" data-action="floor-rules:change->value-floor#rules">
     <div class="flex flex-col gap-2">
         {{-- Оценочная — только у вендора, чья закупочная от неё (`floor_by_value`, Альфа); сменили вендора — прячется сама. --}}
         <div class="field" data-controller="by-vendor" data-by-vendor-ids-value="{{ json_encode($byValue) }}" @unless ($valued || (! $admin && $offer->value)) hidden @endunless>
@@ -55,6 +55,11 @@
                 </div>
             @endif
         </div>
+        {{-- Вернулась из «Без подтверждений» (`ReviveClosed`, 09.12.2026, владелец: «снова опубликовать — может, такую же цену или
+             пониже»): прежняя цена продажи и подсказки ниже — чипами под ценами, в поле «Цена продажи». --}}
+        @if ($admin && ! $garageOnly && ($was = $offer->revival()['asking'] ?? 0))
+            @include('admin.offers.price-hints', ['asking' => $was, 'name' => 'asking_price'])
+        @endif
         {{-- Условие B2B, по которому страховая отдала цену (01.12.2026). --}}
         <x-offer.b2b-term :offer="$offer"/>
         {{-- Срок обязывающего живёт в «Показе» (`x-offer.showing`, 19.10.2026, владелец). У модератора «Показа» нет — ему

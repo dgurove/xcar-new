@@ -1990,23 +1990,27 @@ class Offer extends Model
     }
 
     /**
-     * Что было до возврата письмом из «Без подтверждений» (`ReviveClosed`, 18.11.2026): цена продажи, сколько подтверждений,
-     * когда закрыт приём, письмо — пока машину не выставили снова. @return array{asking: int, bids: int, closed_at: ?Carbon, letter: ?Message}|null
+     * Что было до возврата из «Без подтверждений» письмом (`ReviveClosed`, 18.11.2026) или заявкой на приём (09.12.2026): цена
+     * продажи, показ с по (`shown_at` — с 09.12.2026), сколько подтверждений, письмо (у заявки — её письмо) — пока машину не
+     * выставили снова. @return array{asking: int, bids: int, shown_at: ?Carbon, closed_at: ?Carbon, letter: ?Message, intake: bool, intake_at: ?Carbon}|null
      */
     public function revival(): ?array
     {
         if ($this->state !== OfferState::Draft) {
             return null;
         }
-        $event = $this->events()->where('type', OfferEventType::Revived)->latest('id')->first();
+        // «Цены» окна зовут дважды: строка и подсказки цены (`fields/money`) — одним запросом.
+        $event = once(fn () => $this->events()->where('type', OfferEventType::Revived)->latest('id')->first());
         if (! $event || ($this->published_at && $event->created_at->lt($this->published_at))) {
             return null;
         }
         $p = $event->payload;
 
         return ['asking' => (int) ($p['asking'] ?? 0), 'bids' => (int) ($p['bids'] ?? 0),
+            'shown_at' => isset($p['shown_at']) ? Carbon::parse($p['shown_at']) : null,
             'closed_at' => isset($p['closed_at']) ? Carbon::parse($p['closed_at']) : null,
-            'letter' => isset($p['letter']) ? Message::find($p['letter']) : null];
+            'letter' => isset($p['letter']) ? Message::find($p['letter']) : null, 'intake' => isset($p['intake']),
+            'intake_at' => isset($p['intake_at']) ? Carbon::parse($p['intake_at']) : null];
     }
 
     public function log(OfferEventType $type, ?User $user = null, array $payload = []): OfferEvent

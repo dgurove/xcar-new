@@ -22,7 +22,7 @@
         $preset === 'bids' && $admin => $offers->getCollection()->groupBy(fn ($o) => OfferController::pickGroup($o))->sortKeys(),
         $preset === 'estimating' => $offers->getCollection()->groupBy(fn ($o) => 'est'.OfferController::estimateGroup($o))->sortKeys(),
         // На парковке — первыми; группы с подписью, только когда такие есть (`OfferController::PARK_GROUPS`).
-        $preset === 'unpriced' && $admin && $offers->getCollection()->contains(fn ($o) => $o->onPark())
+        in_array($preset, OfferController::PARK_TABS, true) && $admin && $offers->getCollection()->contains(fn ($o) => $o->onPark())
             => $offers->getCollection()->groupBy(fn ($o) => 'park'.($o->onPark() ? 0 : 1))->sortKeys(),
         default => collect(['' => $offers->getCollection()]),
     };

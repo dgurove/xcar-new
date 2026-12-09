@@ -11,6 +11,7 @@ use App\Offers\Binding;
 use App\Offers\CarPlace;
 use App\Offers\DealState;
 use App\Offers\Offer;
+use App\Offers\Pricing;
 use App\Offers\OfferEventType;
 use App\Offers\OfferState;
 use App\Users\User;
@@ -44,6 +45,22 @@ final class ReturnToSale
      * Приём кончился без подтверждений — черновик во вкладке «Без подтверждений» (06.11.2026, владелец: «удобно решить —
      * снова публиковать, для кого и на какой срок, или архивировать»): плашка окошка и пачка вкладки возвращают его сюда же.
      */
+    /**
+     * Подсказки новой цены продажи от прежней (подтверждений не было — чаще всего дорого): «−5 %», «−10 %», «−50 000», не ниже
+     * `Pricing::MIN`; «Как было» — сама прежняя. Плашка «Без подтверждений» и «Цены» машины, что вернулась (`ReviveClosed`).
+     *
+     * @return array<string, int>
+     */
+    public static function hints(int $asking): array
+    {
+        if ($asking <= 0) {
+            return [];
+        }
+        $cut = fn (float $k) => (int) (floor($asking * $k / 1000) * 1000);
+
+        return array_filter(['−5 %' => $cut(.95), '−10 %' => $cut(.9), '−50 000' => $asking - 50000], fn ($v) => $v >= Pricing::MIN) + ['Как было' => $asking];
+    }
+
     public static function unsold(Offer $offer): bool
     {
         // Без закупочной (оценочная с парковки снята, `ParkValue`) — сначала «Цены» по шагам, как у «Без закупочной».

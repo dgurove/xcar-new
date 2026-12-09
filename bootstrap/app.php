@@ -70,6 +70,7 @@ use App\Offers\Console\BindingFromDocsCommand;
 use App\Offers\Console\LettersRecheckCommand;
 use App\Offers\Console\NudgeSuppliersCommand;
 use App\Offers\Console\ReviveClosedCommand;
+use App\Offers\Console\ReviveParkedCommand;
 use App\Offers\Console\AuctionDealsCommand;
 use App\Offers\Console\SupplierPhonesCommand;
 use App\Offers\Console\SellFromStatementCommand;
@@ -177,6 +178,7 @@ return Application::configure(basePath: dirname(__DIR__))
         BindingFromDocsCommand::class,
         NudgeSuppliersCommand::class,
         ReviveClosedCommand::class,
+        ReviveParkedCommand::class,
         AuctionDealsCommand::class,
         SupplierPhonesCommand::class,
         LettersRecheckCommand::class,

@@ -123,6 +123,89 @@ class ParkIntakeUnpricedTest extends TestCase
         $this->assertSame(1, app(AutoSale::class)->sweep(), 'чтение застряло — черновик всё равно');
     }
 
+    /**
+     * Заявка на приём после показа возвращает машину из «Без подтверждений» в «Заполнить цену продажи» (09.12.2026, Zeekr
+     * 0830/046/01121/26: заявка пришла, пока машина была в продаже, приём закрылся без подтверждений — и машина со стоянки 12 дней
+     * лежала в «Без подтверждений»). Пока шёл приём — возвращает закрытие приёма.
+     */
+    public function test_request_during_sale_returns_car_to_unpriced_when_intake_closes(): void
+    {
+        $vehicle = $this->vehicle(value: 3040000);
+        $offer = $this->shown($vehicle, closed: false);
+
+        app(\App\Offers\Actions\ReturnClosedToRated::class)();
+
+        $offer->refresh();
+        $this->assertSame(\App\Offers\OfferState::Draft, $offer->state);
+        $this->assertNull($offer->intake_closed_at, 'не «Без подтверждений»');
+        $this->assertNull($offer->asking_price);
+        $this->assertTrue($this->in('unpriced', $offer));
+        $this->assertFalse($this->in('done', $offer));
+        $was = $offer->revival();
+        $this->assertSame(3540000, $was['asking']);
+        $this->assertTrue($was['intake']);
+        $this->assertSame($offer->published_at->toDateString(), $was['shown_at']->toDateString());
+        $this->assertNotNull($was['letter'], 'письмо заявки — ссылкой');
+        $this->assertNotNull($was['intake_at']);
+        $this->assertStringContainsString('Продавали', view('admin.offers.revived', ['offer' => $offer->fresh()])->render());
+        $this->assertTrue($offer->events()->where('type', 'revived')->get()->contains(fn ($e) => str_contains($e->text(), 'заявка на приём после показа')));
+    }
+
+    /** Состояние Zeekr на проде: метка заявки уже стоит, `AutoSale` её не берёт — подбирает сторож `park:tick`. */
+    public function test_marked_car_in_done_is_picked_up_by_sweep(): void
+    {
+        $vehicle = $this->vehicle(value: 3040000);
+        $offer = $this->shown($vehicle, closed: true);
+        $offer->forceFill(['park_intake_at' => now()])->save();
+        $offer->log(\App\Offers\OfferEventType::Proposal, null, ['existing' => true]);
+        $this->assertTrue($this->in('done', $offer->fresh()));
+
+        app(AutoSale::class)->sweep();
+
+        $this->assertTrue($this->in('unpriced', $offer->fresh()));
+        // Второй проход ничего не трогает.
+        app(AutoSale::class)->sweep();
+        $this->assertSame(1, $offer->events()->where('type', 'revived')->count());
+    }
+
+    /** Заявка после закрытия приёма, черновик ещё не помечен — `AutoSale` помечает и возвращает. */
+    public function test_request_after_close_returns_car_via_auto_sale(): void
+    {
+        $vehicle = $this->vehicle(value: 3040000);
+        $offer = $this->shown($vehicle, closed: true);
+
+        app(AutoSale::class)->sweep();
+
+        $offer->refresh();
+        $this->assertNotNull($offer->park_intake_at);
+        $this->assertTrue($this->in('unpriced', $offer));
+    }
+
+    /** Выставили уже со стоянки и подтверждений не было — обычные «Без подтверждений», группой «На парковке». */
+    public function test_request_before_show_stays_in_done(): void
+    {
+        $vehicle = $this->vehicle(value: 3040000, at: now()->subDays(6));
+        $offer = $this->shown($vehicle, closed: true);
+        $offer->forceFill(['park_intake_at' => now()->subDays(6)])->save();
+        $offer->log(\App\Offers\OfferEventType::Proposal);
+
+        app(AutoSale::class)->sweep();
+        app(\App\Offers\Actions\ReturnClosedToRated::class)();
+
+        $this->assertTrue($this->in('done', $offer->fresh()));
+        $this->assertNull(\App\Offers\Actions\ReviveClosed::intakeOf($offer->fresh()));
+    }
+
+    /** Машина машины `$vehicle`: показ с позавчера за 3 540 000, приём кончился (`closed` — уже в «Без подтверждений»). */
+    private function shown(Vehicle $vehicle, bool $closed): Offer
+    {
+        $offer = new Offer(['vendor_id' => $this->vendor->id, 'floor_price' => 3240000, 'asking_price' => 3540000, 'value' => 3040000]);
+        $offer->forceFill(['car_id' => $vehicle->car_id, 'published_at' => now()->subDays(3), 'bids_close_at' => now()->subMinutes(2),
+            'state' => $closed ? \App\Offers\OfferState::Draft : \App\Offers\OfferState::Open, 'intake_closed_at' => $closed ? now()->subMinutes(2) : null])->save();
+
+        return $offer->fresh();
+    }
+
     private function in(string $tab, Offer $offer, bool $admin = true): bool
     {
         return OfferController::scopeFor($tab, Offer::query(), admin: $admin)->whereKey($offer->id)->exists();

@@ -61,8 +61,6 @@
         @php
             $asking = (int) $offer->asking_price;
             $times = $offer->events()->where('type', \App\Offers\OfferEventType::StateChanged)->where('payload->to', OfferState::Open->value)->count();
-            $cut = fn (float $k) => (int) (floor($asking * $k / 1000) * 1000);
-            $hints = $asking ? array_filter(['−5 %' => $cut(.95), '−10 %' => $cut(.9), '−50 000' => $asking - 50000], fn ($v) => $v >= \App\Offers\Pricing::MIN) : [];
         @endphp
         {{-- Плотно, как «Цены» черновика (06.11.2026, владелец: «зачем огромный отступ, шрифт огромный»): дата — в строке
              заголовка, поля — подписью сверху на светлой плашке, а не строкой настроек. --}}
@@ -81,14 +79,7 @@
                     </div>
                     @error('asking_price')<span class="field-error">{{ $message }}</span>@enderror
                 </div>
-                @if ($hints)
-                    <div class="sheet-chips">
-                        @foreach ($hints as $label => $value)
-                            <button type="button" class="chip nums" data-controller="put" data-action="put#set" data-put-value-param="{{ \App\Support\Money::nums($value) }}" data-put-keep-param="true">{{ $label }}</button>
-                        @endforeach
-                        <button type="button" class="chip nums" data-controller="put" data-action="put#set" data-put-value-param="{{ \App\Support\Money::nums($asking) }}" data-put-keep-param="true">Как было</button>
-                    </div>
-                @endif
+                @include('admin.offers.price-hints', ['asking' => $asking])
                 @if ($offer->floor_price)
                     <p class="flex flex-wrap items-baseline gap-x-2 text-sm text-ink-muted"><span class="nums">закупочная {{ \App\Support\Money::rub($offer->floor_price) }}</span><x-offer.margin :m="$offer->marginMark()"/></p>
                 @endif
