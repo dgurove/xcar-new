@@ -60,8 +60,11 @@ export default class extends Controller {
         this.load();
         this.form = this.valueTarget.form;
         // Отправка: недописанный номер — чипом; без номера при обязательном или с неверным — ошибка у поля.
+        // Только своей формы — той, к которой поле относится сейчас (09.12.2026, «Назначить вывоз» молчал: телефон «+ Новый
+        // логист» стоит внутри формы вывоза, отвязан от неё `formFree`; после морфа страницы контроллер подключился раньше
+        // отвязки, взял форму вывоза и держал её пустым обязательным номером, ошибка — в невидимом поле).
         this.onSubmit = (e) => {
-            if (!this.element.isConnected) return;
+            if (!this.element.isConnected || this.valueTarget.form !== e.target) return;
             this.commit(true);
             const bad = this.list.find((p) => !sane(p));
             const error = this.overflow
