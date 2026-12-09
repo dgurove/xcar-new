@@ -23,6 +23,8 @@
     $input = 'field-input nums'.($plate ? ' !bg-surface' : '');
     $ring = '!ring-2 !ring-accent';
     $bindingDays = $offer->vendorBindingDays();
+    // Вернулась из «Без подтверждений» (`ReviveClosed`): прежняя цена продажи — бледно в пустом поле и чипами под ценами.
+    $was = $admin && ! $garageOnly ? ($offer->revival()['asking'] ?? 0) : 0;
 @endphp
 <div class="flex flex-col gap-2" data-put-scope data-controller="min-bid value-floor" data-value-floor-rules-value="{{ json_encode($rules) }}" data-action="floor-rules:change->value-floor#rules">
     <div class="flex flex-col gap-2">
@@ -48,7 +50,7 @@
             @if ($admin && ! $garageOnly)
                 <div class="field @error('asking_price') field-invalid @enderror">
                     <label for="{{ $idp }}asking" class="field-label">Цена продажи, ₽</label>
-                    <input type="text" id="{{ $idp }}asking" name="asking_price" @if ($form) form="{{ $form }}" @endif @if ($now) data-save-own @endif inputmode="decimal" autocomplete="off" enterkeyhint="go" class="{{ $input }} {{ $now === 'asking' ? $ring : '' }}"
+                    <input type="text" id="{{ $idp }}asking" name="asking_price" @if ($was) placeholder="{{ \App\Support\Money::nums($was) }}" @endif @if ($form) form="{{ $form }}" @endif @if ($now) data-save-own @endif inputmode="decimal" autocomplete="off" enterkeyhint="go" class="{{ $input }} {{ $now === 'asking' ? $ring : '' }}"
                         data-controller="digits" data-action="input->digits#format" value="{{ \App\Support\OldScalar::get('asking_price', $offer->asking_price ? \App\Support\Money::nums($offer->asking_price) : '') }}"
                         @if ($now === 'asking') data-detail-focus @endif>
                     @error('asking_price')<span class="field-error">{{ $message }}</span>@enderror
@@ -56,8 +58,9 @@
             @endif
         </div>
         {{-- Вернулась из «Без подтверждений» (`ReviveClosed`, 09.12.2026, владелец: «снова опубликовать — может, такую же цену или
-             пониже»): прежняя цена продажи и подсказки ниже — чипами под ценами, в поле «Цена продажи». --}}
-        @if ($admin && ! $garageOnly && ($was = $offer->revival()['asking'] ?? 0))
+             пониже»; «в самом поле полупрозрачно старую цену, чтобы точно заметили»): прежняя цена — бледно в пустом поле, она и
+             подсказки ниже — чипами под ценами, в поле «Цена продажи». --}}
+        @if ($was)
             @include('admin.offers.price-hints', ['asking' => $was, 'name' => 'asking_price'])
         @endif
         {{-- Условие B2B, по которому страховая отдала цену (01.12.2026). --}}

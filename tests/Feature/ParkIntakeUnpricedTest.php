@@ -147,7 +147,7 @@ class ParkIntakeUnpricedTest extends TestCase
         $this->assertSame($offer->published_at->toDateString(), $was['shown_at']->toDateString());
         $this->assertNotNull($was['letter'], 'письмо заявки — ссылкой');
         $this->assertNotNull($was['intake_at']);
-        $this->assertStringContainsString('Продавали', view('admin.offers.revived', ['offer' => $offer->fresh()])->render());
+        $this->assertStringContainsString('Было опубликовано', view('admin.offers.revived', ['offer' => $offer->fresh()])->render());
         $this->assertTrue($offer->events()->where('type', 'revived')->get()->contains(fn ($e) => str_contains($e->text(), 'заявка на приём после показа')));
     }
 

@@ -3686,6 +3686,10 @@ html.kb-open { --home-gap: 0px; }
   .reprice-line > s, .reprice-meta s { color: var(--color-ink-dim); }
   .reprice-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: .125rem .75rem; margin-top: .125rem; font-size: var(--text-sm); color: var(--color-ink-muted); }
   .reprice-letter { color: inherit; }
+  /* «Было опубликовано …» у «Цен» машины, что вернулась из «Без подтверждений» (`admin/offers/revived`): красный кружок с «!»
+     насквозь на первой строке, перенос — под текст, а не под значок. */
+  .revived-line { display: flex; gap: .375rem; align-items: flex-start; }
+  .revived-mark { flex: none; width: 1rem; height: 1rem; margin-top: .0625rem; color: var(--color-danger); }
   .reprice-done, .reprice-later { margin-top: .5rem; font-size: var(--text-sm); color: var(--color-ink-muted); }
   /* Что решили по переоценке — числами, тёмным (24.11.2026); кто и когда — `.reprice-done` под ним. */
   .reprice-decided { margin-top: .5rem; font-size: var(--text-sm); }
