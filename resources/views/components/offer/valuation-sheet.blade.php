@@ -52,7 +52,7 @@
                 </div>
 
                 <div class="valuation-editor" data-valuation-target="editor" hidden>
-                    <p class="valuation-note" data-valuation-target="note" hidden>Проверьте суммы и нажмите «Разобрать»</p>
+                    <p class="valuation-note" data-valuation-target="note" hidden>Проверить суммы, затем «Разобрать»</p>
                     <textarea class="field-input valuation-text" rows="3" placeholder="Номер убытка, сумма, VIN, город" autocomplete="off" spellcheck="false"
                               data-valuation-target="text" data-action="input->valuation#typed"></textarea>
                 </div>

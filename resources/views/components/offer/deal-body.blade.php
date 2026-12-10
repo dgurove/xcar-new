@@ -19,7 +19,7 @@
     $closeInPrice = $inSheet && ! $estimate && $price->shown();
 @endphp
 @if ($inSheet && ! $closeInPrice)
-    <div class="mb-2 flex items-center justify-end lg:hidden">@if ($estimate)<h2 class="mr-auto truncate text-lg" data-estimate-title>{{ $estimate->isCorrection() ? 'Проверьте цену' : 'Оцените цену продажи' }}</h2>@endif<button type="button" class="sheet-close" data-action="sheet#close" aria-label="Закрыть"><x-ui.icon name="x" class="size-[18px]"/></button></div>
+    <div class="mb-2 flex items-center justify-end lg:hidden">@if ($estimate)<h2 class="mr-auto truncate text-lg" data-estimate-title>{{ $estimate->isCorrection() ? 'Проверить цену' : 'Оценить цену продажи' }}</h2>@endif<button type="button" class="sheet-close" data-action="sheet#close" aria-label="Закрыть"><x-ui.icon name="x" class="size-[18px]"/></button></div>
 @endif
 
 {{-- Аккаунт заморожен (01.12.2026, `Freezes`, вариант 4 макетов): цена видна, оценка, подтверждение и чат подо льдом, под ними
@@ -62,7 +62,7 @@
         @if ($myInterest)
             <p class="flash flash-accent mt-6">{{ $gallery ? ($user->isBuyer() ? 'Сообщим о выходе в продажу' : 'Интерес отправлен') : ($myInterest->state === \App\Offers\InterestState::New ? ($manager ? $manager->shortName().' свяжется с вами' : 'Менеджер свяжется с Вами') : 'С Вами связались') }}</p>
             @if ($myInterest->comment)<p class="mt-2 text-sm text-ink-muted">{{ $myInterest->comment }}</p>@endif
-            <form method="post" action="/offers/{{ $offer->number }}/interest" class="mt-3" data-turbo-confirm="Снять интерес?" data-turbo-confirm-label="Снять" @unless ($gallery && ! $manager) data-turbo-confirm-text="{{ $manager?->shortName() ?? 'Менеджер' }} увидит, что вы передумали" @endunless>
+            <form method="post" action="/offers/{{ $offer->number }}/interest" class="mt-3" data-turbo-confirm="Снять интерес?" data-turbo-confirm-label="Снять" @unless ($gallery && ! $manager) data-turbo-confirm-text="{{ $manager?->shortName() ?? 'Менеджер' }} увидит, что интерес снят" @endunless>
                 @csrf @method('delete')
                 <button type="submit" class="btn btn-s btn-ghost w-full">Передумал</button>
             </form>

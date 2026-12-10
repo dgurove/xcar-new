@@ -31,7 +31,7 @@ final class SwapSpots
             }
             // Без места — не обмен: стоящая ТС осталась бы без места. Такую ставят на свободное.
             if (! $a->spot || ! $b->spot) {
-                throw ValidationException::withMessages(['spot' => 'Место '.($a->spot ?: $b->spot).' занято, выберите свободное']);
+                throw ValidationException::withMessages(['spot' => 'Место '.($a->spot ?: $b->spot).' занято, нужно свободное']);
             }
             [$sa, $sb] = [$a->spot, $b->spot];
             $yard = $a->yard->name;

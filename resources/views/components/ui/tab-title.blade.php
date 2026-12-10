@@ -171,7 +171,7 @@
                 </div>
             @endforeach
             @if ($mine !== null && ! $mine['keys'])
-                <p class="tab-wheel-none">Вам не назначены вкладки</p>
+                <p class="tab-wheel-none">Вкладки не назначены</p>
             @endif
         </nav>
         {{-- Модератору тумблера нет: у него всегда только свои (24.11.2026, владелец). --}}

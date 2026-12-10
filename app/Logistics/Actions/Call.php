@@ -66,7 +66,7 @@ final class Call
     private function guard(Transport $t, User $by): void
     {
         if (! $t->isHandledBy($by)) {
-            throw ValidationException::withMessages(['transport' => 'Задача поручена не вам']);
+            throw ValidationException::withMessages(['transport' => 'Задача поручена другому']);
         }
         if (! $t->isPickup() || ! in_array($t->state, [TransportState::Assigned, TransportState::Agreed], true)) {
             throw ValidationException::withMessages(['transport' => 'Вывоз '.mb_strtolower($t->state->label())]);

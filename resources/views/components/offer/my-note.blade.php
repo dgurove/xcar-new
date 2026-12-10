@@ -14,7 +14,7 @@
     <label {{ $attributes->class(['note-card', 'note-card--bare' => $bare]) }}>
         <x-ui.icon name="edit" class="note-card-icon size-[18px]"/>
         <textarea class="note-field" rows="1" maxlength="{{ \App\Offers\OfferNote::MAX }}" aria-label="Заметка"
-            placeholder="Заметка, видна только вам"
+            placeholder="Личная заметка"
             @if ($readonly) readonly @else data-controller="note" data-note-url-value="/offers/{{ $offer->number }}/note" data-action="input->note#changed blur->note#flush" @endif>{{ $text }}</textarea>
     </label>
 @endif

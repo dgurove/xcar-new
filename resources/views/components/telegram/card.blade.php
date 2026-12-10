@@ -10,7 +10,7 @@
                 <x-telegram.logo class="size-10"/>
                 <span class="min-w-0 flex-1">
                     <span class="block">Сделки в Telegram</span>
-                    <span class="block text-sm text-ink-muted">Узнавайте первым, что выбрали вас</span>
+                    <span class="block text-sm text-ink-muted">Сразу, если выбрали</span>
                 </span>
                 {{-- На телефоне кнопкой служит вся карточка: пилюля съедала текст. --}}
                 <span class="btn btn-s btn-telegram shrink-0 !h-8 rounded-full !px-3.5 max-sm:hidden">Подключить</span>

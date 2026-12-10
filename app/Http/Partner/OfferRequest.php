@@ -82,7 +82,7 @@ class OfferRequest extends FormRequest
             $brand = array_key_exists('brand_id', $data) ? $data['brand_id'] : $offer?->brand_id;
             $model = array_key_exists('model_id', $data) ? $data['model_id'] : $offer?->model_id;
             if (filled($data['value'] ?? null) && (! $brand || ! $model)) {
-                $v->errors()->add($brand ? 'model_id' : 'brand_id', 'Укажите марку и модель');
+                $v->errors()->add($brand ? 'model_id' : 'brand_id', 'Нужны марка и модель');
             }
             // VIN другой машины у нас — ни слияния, ни её номера и названия в ошибке.
             $vin = Vin::full((string) ($data['vin'] ?? ''));

@@ -22,7 +22,7 @@ final class Preview
         if (Surface::current() === Surface::Logistics && ($user->isLogist() || $user->isContractor() || $user->isDriver())) {
             return $user->isLogist()
                 ? ['title' => 'Вывоз в регионе: Kia Rio, 2021', 'lines' => ['Казань, ул. Победы, 12'], 'button' => 'Открыть']
-                : ['title' => 'Вам вывоз: Kia Rio, 2021', 'lines' => ['Казань, ул. Победы, 12, владелец Иван П.'], 'button' => 'Открыть'];
+                : ['title' => 'Вывоз поручен: Kia Rio, 2021', 'lines' => ['Казань, ул. Победы, 12, владелец Иван П.'], 'button' => 'Открыть'];
         }
         if (! $user->usesSite()) {
             return ['title' => 'На выдачу: Kia Rio, 2021', 'lines' => ['Заберёт Иван П. +7 900 000-00-00'], 'button' => 'Открыть'];
@@ -32,7 +32,7 @@ final class Preview
         }
 
         if ($user->isBuyer()) {
-            return ['title' => ($user->manager?->shortName() ?? 'Иван П.').' открыл вам Kia Rio, 2021', 'lines' => [Money::rub(1250000), 'Посмотрите и отметьте интерес, если подходит'], 'button' => 'Посмотреть'];
+            return ['title' => ($user->manager?->shortName() ?? 'Иван П.').' открыл Kia Rio, 2021', 'lines' => [Money::rub(1250000), 'Если подходит, можно отметить интерес'], 'button' => 'Посмотреть'];
         }
 
         return $user->hasDeals()

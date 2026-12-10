@@ -75,7 +75,7 @@ final class ManagerView
         $phones = implode(', ', array_filter(array_column($contacts, 'phone')));
         $out[] = ['key' => self::CONTACT, 'group' => 'contact', 'icon' => 'user', 'file' => null, 'media' => null, 'letter' => null, 'edit' => true, 'href' => null,
             'label' => $first ? ($first['name'] ?: $first['phone']) : 'Контакт не указан',
-            'sub' => $first ? trim('Контакт для получения'.($phones !== '' && $first['name'] ? ', '.$phones : '').(count($contacts) > 1 ? ', ещё '.(count($contacts) - 1) : '').($offer->inspection_address ? ', '.$offer->inspection_address : ''), ', ') : 'впишите, чтобы показать',
+            'sub' => $first ? trim('Контакт для получения'.($phones !== '' && $first['name'] ? ', '.$phones : '').(count($contacts) > 1 ? ', ещё '.(count($contacts) - 1) : '').($offer->inspection_address ? ', '.$offer->inspection_address : ''), ', ') : 'нужно вписать, чтобы показать',
             'visible' => self::sees($deal, self::CONTACT), 'can' => $first !== null];
         foreach ($offer->getMedia('papers')->sortByDesc('id') as $m) {
             $word = self::docWord($m);

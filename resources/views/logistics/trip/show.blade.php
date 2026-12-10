@@ -104,7 +104,7 @@
         <section class="mt-6">
             <div class="list-cap">Пропуск на парковку</div>
             <div class="pass-card">
-                <div class="pass-state pass-state--open"><x-ui.icon name="check-circle" class="size-5"/>Покажите QR на воротах</div>
+                <div class="pass-state pass-state--open"><x-ui.icon name="check-circle" class="size-5"/>QR показать на воротах</div>
                 <div class="pass-qr qr mx-auto max-w-64">{!! \App\Park\PassQr::svg($parkPass) !!}</div>
                 <div class="nums pb-4 text-center text-sm tracking-[.2em] text-ink-muted">{{ trim(chunk_split($parkPass->code, 5, ' ')) }}</div>
             </div>
@@ -129,7 +129,7 @@
             </form>
         </section>
     @elseif ($step === 'docs')
-        <form method="post" action="{{ $base }}/received" class="mt-6" data-turbo-confirm="Документы у вас?">@csrf<x-ui.button block>Получил документы</x-ui.button></form>
+        <form method="post" action="{{ $base }}/received" class="mt-6" data-turbo-confirm="Документы получены?">@csrf<x-ui.button block>Получил документы</x-ui.button></form>
     @elseif ($step === 'pickup')
         <section class="mt-6">
             <h2 class="list-head">Забрали ТС</h2>

@@ -22,7 +22,7 @@ final class SecurityLetter
         }
         $html = view('emails.notice', [
             'title' => 'Пароль изменён', 'subtitle' => $user->name.', '.now('Europe/Moscow')->translatedFormat('j F, G:i'),
-            'note' => 'Если это были не вы, напишите нам: войти можно по ссылке «Забыли пароль» на странице входа',
+            'note' => 'Если пароль менял кто-то другой, нужно написать нам: войти можно по ссылке «Забыли пароль» на странице входа',
             'button' => ['text' => 'Войти', 'url' => Surface::homeFor($user)->url('/login')],
         ])->render();
         SystemMail::queue(SystemMail::make($user->email, $user->name, 'Пароль на xcar изменён', $html));
@@ -32,7 +32,7 @@ final class SecurityLetter
     {
         $html = view('emails.notice', [
             'title' => 'Почта изменена', 'subtitle' => 'Письма теперь будут приходить на '.($user->email ?: 'другой адрес'),
-            'note' => 'Если это были не вы, напишите нам',
+            'note' => 'Если почту менял кто-то другой, нужно написать нам',
         ])->render();
         SystemMail::queue(SystemMail::make($old, $user->name, 'Почта в xcar изменена', $html));
     }
@@ -45,11 +45,11 @@ final class SecurityLetter
         }
         $url = URL::temporarySignedRoute('mail.verify', now()->addDays(3), ['user' => $user->id, 'hash' => sha1((string) $user->email)]);
         $html = view('emails.notice', [
-            'title' => 'Подтвердите почту', 'subtitle' => $user->email, 'preheader' => 'Одна кнопка — и важные уведомления будут приходить сюда',
+            'title' => 'Подтверждение почты', 'subtitle' => $user->email, 'preheader' => 'Одна кнопка — и важные уведомления будут приходить сюда',
             'button' => ['text' => 'Подтвердить', 'url' => $url],
-            'note' => 'Если вы не указывали эту почту в XCAR, просто удалите письмо',
+            'note' => 'Если эту почту в XCAR не указывали, письмо можно удалить',
         ])->render();
-        SystemMail::queue(SystemMail::make($user->email, $user->name, 'Подтвердите почту в XCAR', $html));
+        SystemMail::queue(SystemMail::make($user->email, $user->name, 'Подтверждение почты в XCAR', $html));
 
         return true;
     }

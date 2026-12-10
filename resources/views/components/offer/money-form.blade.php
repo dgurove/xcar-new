@@ -178,6 +178,6 @@
     @if ($letter && $offer)
         <x-offer.give-foot :offer="$offer" :label="$submit" :off="$vatWait"/>
     @else
-        <x-ui.sheet-foot :disabled="$vatWait">@if ($vatAsk)<span class="vat-off">Укажите НДС поставщика</span><span class="vat-on">{{ $submit }}</span>@else{{ $submit }}@endif</x-ui.sheet-foot>
+        <x-ui.sheet-foot :disabled="$vatWait">@if ($vatAsk)<span class="vat-off">Нужен НДС поставщика</span><span class="vat-on">{{ $submit }}</span>@else{{ $submit }}@endif</x-ui.sheet-foot>
     @endif
 </form>

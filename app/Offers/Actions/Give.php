@@ -83,7 +83,7 @@ final class Give
             // подняли, пока шторка была открыта, — нажать ещё раз, форма спросит уже с новой.
             if (! $garage && ! $g->loss && $cost && $bid->amount <= $cost) {
                 $under = $cost - $bid->amount;
-                throw ValidationException::withMessages(['give' => ($under > 0 ? 'Сделка в минус '.Money::rub($under) : 'Без наценки').' при закупочной '.Money::rub($cost).': отдайте ещё раз']);
+                throw ValidationException::withMessages(['give' => ($under > 0 ? 'Сделка в минус '.Money::rub($under) : 'Без наценки').' при закупочной '.Money::rub($cost).': если всё верно, отдать ещё раз']);
             }
 
             if ($g->parallel) {

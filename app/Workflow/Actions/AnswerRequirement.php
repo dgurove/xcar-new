@@ -43,14 +43,14 @@ final class AnswerRequirement
                 foreach ($requirement->fields as $field) {
                     $value = trim((string) ($fields[$field['key']] ?? ''));
                     if ($value === '') {
-                        throw ValidationException::withMessages(["fields.{$field['key']}" => 'Заполните']);
+                        throw ValidationException::withMessages(["fields.{$field['key']}" => 'Нужно заполнить']);
                     }
                     // Дата со временем (Альфа, «Время подписания») — одним видом, словами её рисует `Requirement::shown`.
                     if (($field['type'] ?? '') === 'datetime') {
                         try {
                             $value = \Illuminate\Support\Carbon::parse($value)->format('Y-m-d H:i');
                         } catch (\Throwable) {
-                            throw ValidationException::withMessages(["fields.{$field['key']}" => 'Выберите дату и время']);
+                            throw ValidationException::withMessages(["fields.{$field['key']}" => 'Нужны дата и время']);
                         }
                     }
                     $answer[$field['key']] = $value;
@@ -58,13 +58,13 @@ final class AnswerRequirement
             }
             // Время подписания — только выбранным временем или названными днями и временем (`PickSigningTime`, `SaveSigningWish`).
             if (\App\Offers\Signing::pickExit($exit) && ! $requirement->deal?->signing_at && ! ($requirement->deal && (\App\Offers\Signing::named($requirement->deal) || \App\Offers\Signing::declined($requirement->deal)->isNotEmpty()))) {
-                throw ValidationException::withMessages(['exit' => 'Сначала выберите время']);
+                throw ValidationException::withMessages(['exit' => 'Время не выбрано']);
             }
             if (Deal::closes($exit) && ($blocker = $requirement->deal?->closeBlocker())) {
                 throw ValidationException::withMessages(['exit' => $blocker]);
             }
             if ($requirement->asks === Asks::Document && $requirement->getMedia('files')->isEmpty()) {
-                throw ValidationException::withMessages(['files' => 'Приложите документ']);
+                throw ValidationException::withMessages(['files' => 'Нужен документ']);
             }
             // Данные покупателя для счёта (03.11.2026): шаг проходит сам, когда они есть, — кнопкой без них нельзя.
             if ($requirement->asks === Asks::Buyer && ! $requirement->deal?->contract?->buyer?->party?->readyAsBuyer()) {

@@ -130,17 +130,17 @@ class Invite extends Model
         $city = ($name = City::name($this->park_city_id)) ? " ({$name})" : '';
 
         return match ($this->role) {
-            Role::Moderator => 'Вам откроется доступ к предложениям в CRM XCAR',
-            Role::Admin => 'Вам откроется доступ к CRM XCAR с правами администратора',
+            Role::Moderator => 'Доступ к предложениям в CRM XCAR',
+            Role::Admin => 'Доступ к CRM XCAR с правами администратора',
             // «Супер» — имя для админов: человеку он просто покупатель (владелец 10.10.2026).
-            Role::SuperBuyer => 'Вам откроется доступ к предложениям XCAR',
+            Role::SuperBuyer => 'Доступ к предложениям XCAR',
             Role::Parking => $this->park_readonly
-                ? 'Вам откроется приём и выдача ТС на парковке XCAR'.$city
-                : 'Вам откроется парковка XCAR'.$city.': заявки, приём, выдача и оплаты',
-            Role::Logist => 'Вам откроется Logistics XCAR: вывозы в регионах и ваши исполнители',
-            Role::Driver, Role::Contractor => 'Вам откроется Logistics XCAR: ваши вывозы',
-            Role::Supplier => 'Вам откроется Partner XCAR: ваши ТС для XCAR и их цены',
-            default => 'Вам откроется доступ к предложениям XCAR и кабинету менеджера',
+                ? 'Приём и выдача ТС на парковке XCAR'.$city
+                : 'Парковка XCAR'.$city.': заявки, приём, выдача и оплаты',
+            Role::Logist => 'Logistics XCAR: вывозы в регионах и свои исполнители',
+            Role::Driver, Role::Contractor => 'Logistics XCAR: свои вывозы',
+            Role::Supplier => 'Partner XCAR: свои ТС для XCAR и их цены',
+            default => 'Доступ к предложениям XCAR и кабинету менеджера',
         };
     }
 
@@ -152,12 +152,12 @@ class Invite extends Model
     public function message(): string
     {
         if ($this->forBuyer()) {
-            return ($this->manager ? $this->manager->name.' приглашает вас' : 'Вас приглашают').' в XCAR';
+            return ($this->manager ? $this->manager->name.' приглашает' : 'Приглашение').' в XCAR';
         }
         if ($this->role === Role::SuperBuyer) {
-            return 'Вас приглашают в XCAR. Ссылка одноразовая'.($this->expires_at ? ', действует до '.Ago::day($this->expires_at, true) : '');
+            return 'Приглашение в XCAR. Ссылка одноразовая'.($this->expires_at ? ', действует до '.Ago::day($this->expires_at, true) : '');
         }
-        $text = 'Вас приглашают в XCAR '.match ($this->role) {
+        $text = 'Приглашение в XCAR '.match ($this->role) {
             Role::Manager => 'менеджером',
             Role::Moderator => 'модератором',
             Role::Admin => 'администратором',

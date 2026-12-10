@@ -208,7 +208,7 @@ class VinDecoder
         if (! $reliable) {
             $confidence = 'low';
             $result->warnings[] = 'у этого производителя 10-й символ не гарантирует год выпуска: '
-                .'сверьте с ПТС'.($since ? " (по ISO он кодируется только с {$since} года)" : '');
+                .'сверить с ПТС'.($since ? " (по ISO он кодируется только с {$since} года)" : '');
         } else {
             $confidence = ($scheme['check_digit_required'] ?? false) ? 'high' : 'medium';
         }

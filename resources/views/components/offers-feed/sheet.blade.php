@@ -13,7 +13,7 @@
     $groupName = $group['name'] ?: 'XCAR | Предложения';
     // Строки выбора: канал, знак, название, что приходит, подключён ли.
     $rows = array_filter([
-        $feed->telegram() ? ['tg', 'telegram', 'Telegram', 'Каждое новое ТС лично вам', $feed->subscribed(), 'подписаны'] : null,
+        $feed->telegram() ? ['tg', 'telegram', 'Telegram', 'Каждое новое ТС лично', $feed->subscribed(), 'подписаны'] : null,
         $feed->whatsapp() ? ['wa', 'whatsapp', 'WhatsApp', 'Все новые — в группе, ваши — лично', $feed->linked(), 'подключён'] : null,
     ]);
 @endphp
@@ -45,7 +45,7 @@
             </div>
             <div class="tg-lead">
                 <h2 class="text-lg">Новые предложения в телефон</h2>
-                <p>Каждое ТС с PDF для клиента сразу после выхода — просто перешлите. Выберите, куда, или оба</p>
+                <p>Каждое ТС с PDF для клиента сразу после выхода, останется переслать. Можно оба канала</p>
             </div>
             <div class="list">
                 @foreach ($rows as [$channel, $logo, $name, $sub, $on, $onWord])
@@ -72,7 +72,7 @@
                 @endforeach
             </div>
             <div class="flex flex-col gap-1">
-                @if ($foreign)<p class="tg-stop" data-offers-feed-target="stop" hidden>Вы вошли как {{ $user->firstName() }}. Подключает менеджер сам, со своего телефона</p>@endif
+                @if ($foreign)<p class="tg-stop" data-offers-feed-target="stop" hidden>Вход как {{ $user->firstName() }}. Подключает менеджер сам, со своего телефона</p>@endif
                 <button type="button" class="btn btn-ghost w-full" data-action="offers-feed#dismiss">Не сейчас</button>
             </div>
         </div>
@@ -80,8 +80,8 @@
         <div class="tg-step" data-offers-feed-target="step" data-step="wait-tg" hidden>
             <div class="tg-wait"><x-telegram.logo class="size-full"/></div>
             <div class="tg-lead">
-                <h2 class="text-lg">Нажмите «Запустить»</h2>
-                <p>Вернитесь сюда, всё подключится само</p>
+                <h2 class="text-lg">Нужно нажать «Запустить»</h2>
+                <p>Затем вернуться сюда, всё подключится само</p>
             </div>
             @if ($start)<div class="tg-qr qr hidden sm:block">{!! \App\Support\Qr::svg($bot->startUrl($start)) !!}</div>@endif
             <div class="flex flex-col gap-1">
@@ -94,8 +94,8 @@
             <div class="tg-step" data-offers-feed-target="step" data-step="wait-wa" hidden>
                 <div class="tg-wait is-wa"><x-whatsapp.logo class="size-full"/></div>
                 <div class="tg-lead">
-                    <h2 class="text-lg">Нажмите «Отправить» в WhatsApp</h2>
-                    <p>Текст уже набран. Вернитесь сюда, всё подключится само</p>
+                    <h2 class="text-lg">Нужно нажать «Отправить» в WhatsApp</h2>
+                    <p>Текст уже набран. Затем вернуться сюда, всё подключится само</p>
                 </div>
                 @unless ($foreign)<div class="tg-qr qr hidden sm:block">{!! \App\Support\Qr::svg(\App\WhatsApp\LinkCode::url($user)) !!}</div>@endunless
                 <div class="flex flex-col gap-1">

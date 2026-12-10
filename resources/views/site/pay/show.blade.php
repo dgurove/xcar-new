@@ -153,7 +153,7 @@
         @endif
         </div>
         @error('link')<div class="mt-2 text-center text-sm text-danger">{{ $message }}</div>@enderror
-        @if ($failed)<div class="mt-2 text-center text-sm text-danger">Оплата сейчас недоступна, попробуйте через несколько минут</div>@endif
+        @if ($failed)<div class="mt-2 text-center text-sm text-danger">Оплата сейчас недоступна, можно повторить через несколько минут</div>@endif
         @unless ($choose)
             <div class="pay-methods mt-3">
                 <span><x-ui.pay-mark name="sbp" class="h-4 w-auto"/>СБП</span>

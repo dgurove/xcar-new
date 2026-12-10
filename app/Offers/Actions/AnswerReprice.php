@@ -46,7 +46,7 @@ final class AnswerReprice
 
         $ask = $this->locked($ask, function (RepriceAsk $ask, Offer $offer) use ($price, $by, $staff, $lowOk) {
             if (! $ask->hisTurn()) {
-                throw ValidationException::withMessages(['reprice' => 'Цену уже назвали — ждите решения']);
+                throw ValidationException::withMessages(['reprice' => 'Цену уже назвали, ждём решения']);
             }
             // Админ за менеджера решает сам — порог ему не помеха, но ниже новой закупочной без «в минус» не пускаем.
             $staff ? $this->notBelowCost($ask, $price) : PlaceBid::checkZone($offer, $price, $lowOk);
@@ -111,7 +111,7 @@ final class AnswerReprice
         $staff = $this->staff($ask, $by);
         $ask = $this->locked($ask, function (RepriceAsk $ask, Offer $offer) use ($by, $staff) {
             if (! $ask->isCountered()) {
-                throw ValidationException::withMessages(['reprice' => 'Контрпредложения нет — назовите свою цену']);
+                throw ValidationException::withMessages(['reprice' => 'Контрпредложения нет, нужна своя цена']);
             }
             $this->settle($ask, $offer, $by, $ask->counter_price, $staff);
         });
@@ -149,7 +149,7 @@ final class AnswerReprice
         $staff = $this->staff($ask, $by);
         $ask = $this->locked($ask, function (RepriceAsk $ask, Offer $offer) use ($by, $staff) {
             if (! $ask->agreesOnly()) {
-                throw ValidationException::withMessages(['reprice' => 'Назовите новую цену подтверждения']);
+                throw ValidationException::withMessages(['reprice' => 'Нужна новая цена подтверждения']);
             }
             if (! $ask->deal->moneyEditable()) {
                 throw ValidationException::withMessages(['reprice' => 'По счёту сделки уже платили — закупочную меняет админ в CRM']);

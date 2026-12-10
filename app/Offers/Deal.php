@@ -924,7 +924,7 @@ class Deal extends Model implements HasMedia
     /** Документ об оплате без города подписания не принимается (25.11.2026): шаг оплаты, а город нужен — текст отказа. */
     public function signingCityGap(?Stage $stage): ?string
     {
-        return $stage?->isPayStep() && $this->needsSigningCity($stage) ? 'Сначала укажите город подписания' : null;
+        return $stage?->isPayStep() && $this->needsSigningCity($stage) ? 'Сначала нужен город подписания' : null;
     }
 
     public function paysSupplierOn(?Stage $stage): bool
@@ -943,14 +943,14 @@ class Deal extends Model implements HasMedia
         // бывает и не привозит, а сделку тогда было бы не закрыть никогда.
         $park = $this->isGarage() ? null : $this->offer?->parkVehicle()->first();
         if ($park?->state === VehicleState::Stored) {
-            return 'Сначала заберите автомобиль с парковки';
+            return 'Сначала автомобиль нужно забрать с парковки';
         }
         $pickup = $this->isGarage() ? null : $this->offer?->pickup();
         if (! $pickup || $pickup->taken()) {
             return null;
         }
 
-        return $pickup->channel === Channel::Manager ? 'Сначала отметьте «Автомобиль забрал»' : 'Автомобиль ещё не забрали';
+        return $pickup->channel === Channel::Manager ? 'Сначала нужно отметить «Автомобиль забрал»' : 'Автомобиль ещё не забрали';
     }
 
     /**
@@ -1951,7 +1951,7 @@ class Deal extends Model implements HasMedia
     /** Текст к ссылке для «Отправить»: машина и куда ведёт, адрес — следом. */
     public function personText(): string
     {
-        return $this->offer->titleWithYear().($this->isGarage() ? ' — в вашем гараже XCAR:' : ' — ваша сделка в XCAR:');
+        return $this->offer->titleWithYear().($this->isGarage() ? ', в гараже XCAR:' : ', сделка в XCAR:');
     }
 
     /** Сделку закрыл отказ поставщика (28.10.2026, `DeclineBySupplier`, этап «Отказ поставщика»): причина — `close_note`. */

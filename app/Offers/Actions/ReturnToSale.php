@@ -75,11 +75,11 @@ final class ReturnToSale
         }
         $car = GarageCar::where('offer_id', $offer->id)->first();
         if ($car?->isSold()) {
-            throw ValidationException::withMessages(['state' => 'Менеджер уже продал ТС из гаража: сначала снимите продажу']);
+            throw ValidationException::withMessages(['state' => 'Менеджер уже продал ТС из гаража: сначала нужно снять продажу']);
         }
         // У покупателя с гаражом расходы — его (20.10.2026): машину у него забрать можно, пока он не платил.
         if ($car?->forBuyer() ? $car->buyerHasPaid() : $car?->costs()->exists()) {
-            throw ValidationException::withMessages(['state' => $car->forBuyer() ? 'Покупатель уже платил: сначала верните оплату' : 'По ТС в гараже есть расходы: сначала уберите их']);
+            throw ValidationException::withMessages(['state' => $car->forBuyer() ? 'Покупатель уже платил: сначала нужно вернуть оплату' : 'По ТС в гараже есть расходы: сначала их нужно убрать']);
         }
 
         if ($error = Binding::closeError($offer, $closeAt)) {

@@ -52,7 +52,7 @@
                             </form>
                             <form method="post" action="/buyers/groups/{{ $group->id }}" class="mt-2"
                                 data-turbo-confirm="Удалить группу «{{ $group->name }}»?" data-turbo-confirm-label="Удалить"
-                                data-turbo-confirm-text="Покупатели останутся у вас, но то, что было открыто им через группу, закроется.">
+                                data-turbo-confirm-text="Покупатели останутся, но то, что было открыто им через группу, закроется">
                                 @csrf @method('delete')
                                 <x-ui.button block variant="danger">Удалить группу</x-ui.button>
                             </form>

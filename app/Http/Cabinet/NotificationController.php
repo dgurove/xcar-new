@@ -190,7 +190,7 @@ class NotificationController
     {
         $user = $request->user();
 
-        return back()->with('toast', SecurityLetter::verify($user) ? 'Письмо отправлено на '.$user->email : ($user->mailVerified() ? 'Почта уже подтверждена' : 'Письмо уже отправлено, проверьте почту'));
+        return back()->with('toast', SecurityLetter::verify($user) ? 'Письмо отправлено на '.$user->email : ($user->mailVerified() ? 'Почта уже подтверждена' : 'Письмо уже отправлено, нужно проверить почту'));
     }
 
     /** Ссылка из письма: тот же адрес, что был, — почта подтверждена; адрес сменили после письма — нет. */

@@ -31,7 +31,7 @@ export default class extends Controller {
             this.commit();
             const required = this.valueTarget.dataset.required !== undefined;
             const bad = this.list.find((r) => !EMAIL.test(r.email));
-            const error = bad ? `Проверьте адрес ${bad.email}` : (required && !this.list.length ? 'Нужен хотя бы один адрес' : null);
+            const error = bad ? `Адрес с ошибкой: ${bad.email}` : (required && !this.list.length ? 'Нужен хотя бы один адрес' : null);
             this.showError(error);
             if (error) { e.preventDefault(); e.stopImmediatePropagation(); this.inputTarget.focus(); }
         };

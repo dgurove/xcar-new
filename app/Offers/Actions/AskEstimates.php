@@ -41,7 +41,7 @@ final class AskEstimates
         $base = $offer->asking_price ?: null;
         $managers = collect($managers)->filter(fn (User $u) => $u->isManager())->unique('id');
         if ($managers->isEmpty()) {
-            throw ValidationException::withMessages(['managers' => 'Выберите менеджера']);
+            throw ValidationException::withMessages(['managers' => 'Менеджер не выбран']);
         }
 
         $created = DB::transaction(function () use ($offer, $managers, $by, $base, $declared, $days, $exclusive) {

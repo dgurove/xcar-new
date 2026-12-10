@@ -15,7 +15,7 @@
         <x-ui.sheet :id="$sheet" title="Город подписания">
             <form method="post" action="{{ $action }}" class="flex flex-col gap-4" data-turbo-frame="_top">
                 @csrf<input type="hidden" name="back" value="{{ request()->getRequestUri() }}#money">
-                <div class="fields"><x-ui.combobox name="settlement_id" label="Город" :url="$search" :id="$sheet.'-q'" placeholder="Начните писать название" required :old="false"/></div>
+                <div class="fields"><x-ui.combobox name="settlement_id" label="Город" :url="$search" :id="$sheet.'-q'" placeholder="Поиск по названию" required :old="false"/></div>
                 <x-ui.sheet-foot type="submit">Выбрать</x-ui.sheet-foot>
             </form>
         </x-ui.sheet>

@@ -28,7 +28,7 @@ export default class extends Controller {
         this.toggleReread(true);
         const data = await getJson(`${this.urlValue}/read`, { method: 'POST', quiet: true });
         if (data) this.apply(data);
-        else window.toast?.('Не получилось, попробуйте ещё раз');
+        else window.toast?.('Не получилось, можно повторить');
     }
 
     // Повернуть страницу (16.11.2026): кадр крутится сразу, нажатия подряд копятся и уходят одним запросом через 600 мс;

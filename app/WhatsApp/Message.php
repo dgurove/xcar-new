@@ -55,7 +55,7 @@ final class Message
         $city = collect(Caption::fields($offer, null))->firstWhere('key', 'city')['value'] ?? null;
         $due = 'до '.Ago::day($estimate->due_at, true);
         $lines = $estimate->isCorrection()
-            ? ['*Проверьте цену*', $offer->titleWithYear(), $city, Money::rub($estimate->base_price).', '.$due]
+            ? ['*Нужна проверка цены*', $offer->titleWithYear(), $city, Money::rub($estimate->base_price).', '.$due]
             : ['*Нужна оценка*', $offer->titleWithYear(), $city, 'Оценить '.$due,
                 $estimate->exclusive_days ? 'После оценки — '.Estimate::daysWord($estimate->exclusive_days).' персонально' : null];
         $lines[] = Surface::Site->url('/offers/'.$offer->number);

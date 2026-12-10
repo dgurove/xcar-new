@@ -28,7 +28,7 @@ export default class extends Controller {
         const boxes = this.element.querySelectorAll('input[type=checkbox]');
         if (!a.hasAttribute('data-doc-query-any') && boxes.length && !this.element.querySelector('input[type=checkbox]:checked')) {
             event.preventDefault();
-            window.toast?.('Выберите, что выгружать', 'danger');
+            window.toast?.('Не выбрано, что выгружать', 'danger');
             return;
         }
         this.sync();

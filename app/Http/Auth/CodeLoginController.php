@@ -49,7 +49,7 @@ final class CodeLoginController
         }
         $user = $access->user;
         if (! $user || ! $user->isApproved() || $user->isRejected() || $user->telegram_chat_id === null) {
-            return (new CodeRefused('gone', 'Код устарел, запросите новый'))->toResponse();
+            return (new CodeRefused('gone', 'Код устарел, нужен новый'))->toResponse();
         }
         Auth::login($user, true);
         $request->session()->regenerate();

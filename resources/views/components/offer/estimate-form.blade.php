@@ -24,7 +24,7 @@
     $open = match (true) { $errors->has('wish') => 'decline', $errors->has('amount') => 'form', default => $home };
     $back = $given ? 'done' : ($correction ? 'choose' : null);
     $money = fn ($v) => \App\Support\Money::nums($v);
-    $title = $correction ? 'Проверьте цену' : 'Оцените цену продажи';
+    $title = $correction ? 'Проверить цену' : 'Оценить цену продажи';
     // Ориентир отказа: с чем сравнить желаемую — цена XCAR у корректировки, иначе заявленная, если её показали.
     $mark = $correction ? $estimate->base_price : $declared;
 @endphp
@@ -35,7 +35,7 @@
         <div data-estimate-edit-target="pane" data-pane="done" data-title="{{ $title }}" @if ($open !== 'done') hidden @endif>
             <div class="money-hero">
                 <svg class="estimate-ok" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"/><path d="M20 33l8 8 16-17"/></svg>
-                <span class="money-hero-cap">{{ match (true) { $estimate->agreed() => 'Вы согласны с ценой', $correction => 'Ваша цена', default => 'Ваша оценка' } }}</span>
+                <span class="money-hero-cap">{{ match (true) { $estimate->agreed() => 'Согласие с ценой', $correction => 'Ваша цена', default => 'Ваша оценка' } }}</span>
                 <span class="money-hero-sum nums">{{ $money($estimate->amount) }} <small>₽</small></span>
                 <span class="money-hero-state text-ink-muted">отправлено {{ \App\Support\Ago::html($estimate->estimated_at, time: true, short: true) }}</span>
                 @if ($correction && ! $estimate->agreed())<span class="money-hero-car nums">цена XCAR {{ \App\Support\Money::rub($estimate->base_price) }}</span>
@@ -71,7 +71,7 @@
         <div class="money-hero">
             <label for="estimate-amount" class="money-hero-cap">{{ $correction ? 'Ваша цена' : 'Ваша оценка' }}</label>
             <span class="mt-1 flex items-baseline justify-center gap-1.5">
-                <input id="estimate-amount" type="text" name="amount" required inputmode="decimal" enterkeyhint="send" autocomplete="off" placeholder="0" data-check-text="Укажите цену"
+                <input id="estimate-amount" type="text" name="amount" required inputmode="decimal" enterkeyhint="send" autocomplete="off" placeholder="0" data-check-text="Нужна цена"
                     class="pay-amount estimate-amount nums" data-controller="digits" data-action="input->digits#format" data-estimate-edit-target="input"
                     value="{{ old('amount', $given && ! $estimate->agreed() ? $money($estimate->amount) : '') }}" @if ($open === 'form' && ! $given) autofocus @endif>
                 <span class="text-2xl font-medium text-ink-muted">₽</span>
@@ -95,7 +95,7 @@
         <div class="money-hero">
             <label for="estimate-wish" class="money-hero-cap">Желаемая стоимость</label>
             <span class="mt-1 flex items-baseline justify-center gap-1.5">
-                <input id="estimate-wish" type="text" name="wish" required inputmode="decimal" enterkeyhint="next" autocomplete="off" data-check-text="Укажите желаемую стоимость"
+                <input id="estimate-wish" type="text" name="wish" required inputmode="decimal" enterkeyhint="next" autocomplete="off" data-check-text="Нужна желаемая стоимость"
                     class="pay-amount estimate-amount nums" data-controller="digits" data-action="input->digits#format input->estimate-edit#diff" data-estimate-edit-target="wish" value="{{ old('wish') }}">
                 <span class="text-2xl font-medium text-ink-muted">₽</span>
             </span>

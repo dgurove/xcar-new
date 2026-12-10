@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class AskSigningTime
 {
-    public const CHAT_TEXT = 'Привет, поставщик готовит договор. В какой день покупатель сможет подписать? Выберите день — спросим у поставщика свободное время';
+    public const CHAT_TEXT = 'Привет, поставщик готовит договор. В какой день покупатель сможет подписать? Спросим у поставщика свободное время на этот день';
 
     public function __invoke(Deal $deal, bool $notify = true): bool
     {

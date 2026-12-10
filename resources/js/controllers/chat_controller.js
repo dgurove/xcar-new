@@ -569,7 +569,7 @@ export default class extends Controller {
             if (!r) throw new Error('Не отправилось');
             if (!r.ok) {
                 const d = await r.json().catch(() => ({}));
-                throw new Error(d.message || (r.status === 401 || r.status === 419 ? 'Войдите заново' : 'Не отправилось'));
+                throw new Error(d.message || (r.status === 401 || r.status === 419 ? 'Нужен вход заново' : 'Не отправилось'));
             }
             if (!this.urlValue) {
                 this.urlValue = r.headers.get('X-Chat-Url') || '';

@@ -38,7 +38,7 @@ final class ConnectLink
         $offers = app(Offers\OffersBot::class)->username();
 
         return "<b>У XCAR два бота</b>\n"
-            .($main ? "@{$main}: ваши сделки, ваш ход, оплаты и сообщения чатов\n" : '')
+            .($main ? "@{$main}: сделки, дела, оплаты и сообщения чатов\n" : '')
             .($offers ? "@{$offers}: новые предложения для менеджеров\n" : '')
             ."Подключите оба. Чтобы бот знал вас, войдите через XCAR";
     }

@@ -14,7 +14,7 @@ final class ClearGarageSold
     public function __invoke(Car $car, ?User $by = null): void
     {
         if ($car->invoice_id || $car->state !== CarState::Sold) {
-            throw ValidationException::withMessages(['car' => 'По ТС выставлен счёт: сначала аннулируйте его']);
+            throw ValidationException::withMessages(['car' => 'По ТС выставлен счёт: сначала его нужно аннулировать']);
         }
 
         $car->moveTo(CarState::Selling, ['sold_price' => null, 'sold_at' => null, 'buyer_name' => null, 'buyer_phone' => null, 'commission' => null, 'invoice_to' => null], $by);

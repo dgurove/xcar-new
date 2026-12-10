@@ -156,7 +156,7 @@ export default class extends Controller {
         // Шаг «Цена для покупателя»: Enter в его поле отправляет первой кнопкой формы — это тоже «для покупателя».
         if (this.pricing && event.submitter?.value !== 'garage') {
             event.preventDefault();
-            if (!this.amountTarget.value) return this.askRefuse('Укажите цену');
+            if (!this.amountTarget.value) return this.askRefuse('Нужна цена');
             if (!this.checkValue) { this.passing = true; this.element.requestSubmit(this.askSubmitTarget); this.passing = false; return; }
             this.verify(this.askSubmitTarget);
             return;
@@ -187,7 +187,7 @@ export default class extends Controller {
             if (zone === 'low' || zone === 'high') {
                 // Вдвое выше цены продажи — почти всегда лишний ноль (02.11.2026): переспрашиваем сумму.
                 const sure = zone === 'high'
-                    ? await confirmSheet('Проверьте сумму', { text: 'Цена больше чем вдвое выше цены продажи', label: 'Всё верно', warn: true, danger: false })
+                    ? await confirmSheet('Проверить сумму', { text: 'Цена больше чем вдвое выше цены продажи', label: 'Всё верно', warn: true, danger: false })
                     : await confirmSheet('Вы уверены?', { text: 'Такая цена требует дополнительного согласования с поставщиком', label: 'Уверен', warn: true, danger: false });
                 if (!sure) return;
                 this.lowTarget.value = '1';

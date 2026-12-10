@@ -81,7 +81,7 @@ final class SendMessage implements ShouldQueue
     {
         $n = 0;
         foreach (Message::where('send_state', SendState::Sending->value)->where('updated_at', '<', now()->subMinutes(15))->get() as $message) {
-            if (Message::whereKey($message->id)->where('send_state', SendState::Sending->value)->update(['send_state' => SendState::Failed->value, 'send_error' => 'Отправка прервалась — проверьте «Отправленные» и повторите, если письма там нет', 'updated_at' => now()])) {
+            if (Message::whereKey($message->id)->where('send_state', SendState::Sending->value)->update(['send_state' => SendState::Failed->value, 'send_error' => 'Отправка прервалась: если письма нет в «Отправленных», нужно повторить', 'updated_at' => now()])) {
                 self::tellAuthor($message->refresh());
                 MessageFailed::dispatch($message);
                 $n++;

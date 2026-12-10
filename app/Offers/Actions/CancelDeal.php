@@ -45,7 +45,7 @@ final class CancelDeal
         $car = $deal->isGarage() ? GarageCar::where('deal_id', $deal->id)->first() : null;
         if ($car && ! $keepCar && ($car->state !== CarState::Waiting || $car->costs()->exists())) {
             throw ValidationException::withMessages(['state' => $car->state === CarState::Waiting
-                ? 'По ТС уже есть расходы: сначала уберите их'
+                ? 'По ТС уже есть расходы: сначала их нужно убрать'
                 : 'ТС уже у менеджера: сделку так не отменить']);
         }
         $deal->cancel();

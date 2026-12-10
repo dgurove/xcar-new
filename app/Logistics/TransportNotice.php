@@ -107,7 +107,7 @@ final class TransportNotice extends Notice
     {
         return ($t->channel === Channel::Logist && ! $t->isExecutedBy($to)
             ? new self($t, 'Вывоз в регионе: '.$t->title(), self::where($t), true, true)
-            : new self($t, 'Вам вывоз: '.$t->title(), implode(', ', array_filter([self::where($t), $t->ownerName() ? 'владелец '.$t->ownerName() : null])), true, true,
+            : new self($t, 'Вывоз поручен: '.$t->title(), implode(', ', array_filter([self::where($t), $t->ownerName() ? 'владелец '.$t->ownerName() : null])), true, true,
                 // Исполнитель, чей дом — сайт (покупатель или менеджер с галкой «Исполнитель вывоза», 01.12.2026): сразу на страницу задачи
                 // без входа, а не в логистику; на сайте она же — группой «Вывезти» в «Гараже».
                 $t->isExecutedBy($to) && $t->trip_code && \App\Support\Surface::homeFor($to) === \App\Support\Surface::Site ? '/trip/'.$t->trip_code : null))->variant('assigned', 'Вывоз поручен');
@@ -116,7 +116,7 @@ final class TransportNotice extends Notice
     /** Модератору — оформить и отправить документы СДЭКом. */
     public static function docsNeeded(Transport $t): self
     {
-        return (new self($t, 'Отправьте документы: '.$t->title(), implode(', ', array_filter([$t->executor?->name, $t->executor?->cdek_point])), true, true))->variant('docs-needed', 'Отправьте документы');
+        return (new self($t, 'Отправить документы: '.$t->title(), implode(', ', array_filter([$t->executor?->name, $t->executor?->cdek_point])), true, true))->variant('docs-needed', 'Отправить документы');
     }
 
     /** Исполнителю — трек отправленных документов. */
@@ -163,8 +163,8 @@ final class TransportNotice extends Notice
     public static function callDue(Transport $t): self
     {
         return ($t->state === TransportState::Logist
-            ? new self($t, 'Назначьте исполнителя: '.$t->title(), self::where($t), true, true)
-            : new self($t, 'Созвонитесь с владельцем: '.$t->title(), implode(', ', array_filter([$t->ownerName(), $t->ownerPhone()])), true, true))->variant('call-due', 'Назначить или созвониться');
+            ? new self($t, 'Назначить исполнителя: '.$t->title(), self::where($t), true, true)
+            : new self($t, 'Созвониться с владельцем: '.$t->title(), implode(', ', array_filter([$t->ownerName(), $t->ownerPhone()])), true, true))->variant('call-due', 'Назначить или созвониться');
     }
 
     /**
@@ -174,13 +174,13 @@ final class TransportNotice extends Notice
     public static function assignedMany(int $n, bool $logist): self
     {
         return ($logist
-            ? new self(null, 'Вывозы в регионах: '.$n, 'назначьте исполнителей и цену', true, true, '/transports?preset=logist')
-            : new self(null, 'Вам вывозов: '.$n, 'созвонитесь с владельцами', true, true, '/transports?preset=work'))->variant('assigned-many', 'Вывозы поручены');
+            ? new self(null, 'Вывозы в регионах: '.$n, 'нужно назначить исполнителей и цену', true, true, '/transports?preset=logist')
+            : new self(null, 'Поручено вывозов: '.$n, 'нужно созвониться с владельцами', true, true, '/transports?preset=work'))->variant('assigned-many', 'Вывозы поручены');
     }
 
     public static function docsNeededMany(int $n): self
     {
-        return (new self(null, 'Отправьте документы: '.$n.' '.Plural::of($n, ['вывоз', 'вывоза', 'вывозов']), null, true, true, '/documents'))->variant('docs-needed-many', 'Отправьте документы, пачкой');
+        return (new self(null, 'Отправить документы: '.$n.' '.Plural::of($n, ['вывоз', 'вывоза', 'вывозов']), null, true, true, '/documents'))->variant('docs-needed-many', 'Отправить документы, пачкой');
     }
 
     /** Отменили пачкой — другим админам одной строкой. */

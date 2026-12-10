@@ -255,14 +255,14 @@ export default class extends Controller {
         this.index = -1;
         this.docScope = null;
         this.collect(null);
-        this.title('Выберите документ');
+        this.title('Документ не выбран');
         this.metaTarget.textContent = '';
         this.countTarget.textContent = '';
         this.countTarget.classList.remove('is-shown');
         [this.rotateTarget, this.printTarget, this.scanTarget, this.downloadTarget].forEach((el) => { el.hidden = true; });
         const empty = document.createElement('div');
         empty.className = 'docs-empty';
-        empty.textContent = this.items.length ? 'Выберите документ' : 'Документов нет';
+        empty.textContent = this.items.length ? 'Документ не выбран' : 'Документов нет';
         this.bodyTarget.replaceChildren(empty);
     }
 

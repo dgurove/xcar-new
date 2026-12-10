@@ -86,7 +86,7 @@ class BidController
         $mine = $deal && $deal->buyer_id === $request->user()->id;
 
         return $agree ? redirect($mine ? $deal->href() : '/offers/'.$bid->offer->number)->with('toast', $mine ? 'Сделка открыта' : 'Согласие принято')
-            : back()->with('toast', 'Вы отказались, подтверждение снято');
+            : back()->with('toast', 'Отказ принят, подтверждение снято');
     }
 
     /** «Напомнить через…» в ответе на контрпредложение (19.11.2026): часы снова пришлют его (`RemindCounter`). Пусто — снять. */
@@ -127,7 +127,7 @@ class BidController
         if ($do === 'refuse') {
             $answer->refuseCounter($ask, $by);
 
-            return back()->with('toast', 'Ваша цена в силе — ждём решения');
+            return back()->with('toast', 'Цена в силе, ждём решения');
         }
         $answer->offer($ask, Money::rubles($request->validate(['price' => 'required'])['price']), $by, $request->boolean('low_ok'));
 
@@ -142,7 +142,7 @@ class BidController
     {
         abort_unless($bid->user_id === $request->user()->id, 403);
         $kind = BidKind::tryFrom((string) $request->input('kind')) ?? BidKind::Buyer;
-        $data = $request->validate(['amount' => [$kind === BidKind::Buyer ? 'required' : 'nullable', 'string', 'max:20']], ['amount.required' => 'Впишите цену']);
+        $data = $request->validate(['amount' => [$kind === BidKind::Buyer ? 'required' : 'nullable', 'string', 'max:20']], ['amount.required' => 'Нужна цена']);
         $bid = $revise($bid, $kind, Money::rubles($data['amount'] ?? null) ?: null, $request->user(), $request->boolean('low_ok'));
 
         return back()->with('toast', $bid->kind === BidKind::Garage ? 'Подтверждение: в гараж' : 'Подтверждение: '.Money::rub((int) $bid->amount));

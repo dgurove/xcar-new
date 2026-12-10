@@ -51,7 +51,7 @@ class PasswordController
         });
 
         if ($status !== Password::PasswordReset) {
-            throw ValidationException::withMessages(['email' => 'Ссылка устарела, запросите новую']);
+            throw ValidationException::withMessages(['email' => 'Ссылка устарела, нужна новая']);
         }
 
         return redirect(Surface::current()->home())->with('toast', 'Пароль обновлён');
@@ -81,7 +81,7 @@ class PasswordController
             throw ValidationException::withMessages(['password' => 'Вход только через Telegram']);
         }
         if (! $link->user->hasBuyerAccess()) {
-            throw ValidationException::withMessages(['password' => 'Доступ закрыт — его открывает ваш менеджер']);
+            throw ValidationException::withMessages(['password' => 'Доступ закрыт, его открывает менеджер']);
         }
 
         $data = $request->validate(['password' => ['required', 'string', 'min:8', 'confirmed']]);

@@ -21,7 +21,7 @@
     @if ($turn = \App\Offers\Turn::of($deal))<x-deal.turn-head :turn="$turn"/>@endif
     {{-- Он сам просил «Доп. запрос…» (27.11.2026, `ExtraWant`): что отметил — строкой под шапкой, пока ждём письма и ответа. --}}
     @if ($ask->wanted_by && in_array($phase, [ExtraAsk::WANTED, ExtraAsk::SUPPLIER], true))
-        <p class="mt-2 text-ink-muted">{{ $phase === ExtraAsk::WANTED ? 'Вы попросили запросить' : 'Запросили у поставщика' }}: {{ \App\Offers\ExtraWant::words($ask, lower: true) }}</p>
+        <p class="mt-2 text-ink-muted">{{ $phase === ExtraAsk::WANTED ? 'Просьба запросить' : 'Запросили у поставщика' }}: {{ \App\Offers\ExtraWant::words($ask, lower: true) }}</p>
     @endif
     @if ($answer->isNotEmpty())@include('cabinet.deals.disclosures', ['disclosures' => $answer, 'early' => collect(), 'late' => $answer])@endif
     @if ($ask->asks_manager)

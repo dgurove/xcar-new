@@ -30,15 +30,15 @@ final class MakeBuyer
             throw ValidationException::withMessages(['user' => 'Он уже покупатель']);
         }
         if (! $manager->isManager() || $manager->is($user)) {
-            throw ValidationException::withMessages(['manager_id' => 'Выберите менеджера, к которому прикрепить покупателя']);
+            throw ValidationException::withMessages(['manager_id' => 'Нужен менеджер, к которому прикрепить покупателя']);
         }
         if ($blockers = self::blockers($user)) {
-            throw ValidationException::withMessages(['user' => 'Сначала передайте или закройте его дела: '.implode(', ', $blockers)]);
+            throw ValidationException::withMessages(['user' => 'Сначала нужно передать или закрыть его дела: '.implode(', ', $blockers)]);
         }
 
         $buyers = $user->buyers()->get();
         if ($buyers->isNotEmpty() && ! $transferTo) {
-            throw ValidationException::withMessages(['transfer_to' => 'Выберите менеджера, к которому перейдут покупатели']);
+            throw ValidationException::withMessages(['transfer_to' => 'Нужен менеджер, к которому перейдут покупатели']);
         }
         if ($transferTo && ($transferTo->is($user) || ! $transferTo->isManager())) {
             throw ValidationException::withMessages(['transfer_to' => 'Покупателей можно передать только менеджеру']);

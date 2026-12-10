@@ -18,8 +18,8 @@ class InterestController
 
         return back()->with('toast', match (true) {
             $offer->isGallery() => 'Интерес отправлен',
-            $user->isBuyer() && (bool) $user->manager => $user->manager->shortName().' свяжется с вами',
-            default => 'Менеджер свяжется с вами',
+            $user->isBuyer() && (bool) $user->manager => $user->manager->shortName().' свяжется',
+            default => 'Менеджер свяжется',
         });
     }
 

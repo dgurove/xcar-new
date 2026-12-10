@@ -102,10 +102,10 @@ class InviteController
         abort_unless($invite->isManageableBy($me) && $invite->isActive(), 404);
         $to = $request->validate(['email' => ['required', 'email', 'max:190']], [], ['email' => 'почта'])['email'];
         if (! \Illuminate\Support\Facades\Cache::add('invite-mail:'.$invite->id, true, 60)) {
-            return back()->with('toast', 'Письмо уже ушло, подождите минуту');
+            return back()->with('toast', 'Письмо уже ушло, следующее через минуту');
         }
         $html = view('emails.notice', [
-            'title' => 'Приглашение в XCAR', 'subtitle' => $me->name.' приглашает вас в XCAR', 'preheader' => 'Ссылка, чтобы войти в XCAR',
+            'title' => 'Приглашение в XCAR', 'subtitle' => $me->name.' приглашает в XCAR', 'preheader' => 'Ссылка, чтобы войти в XCAR',
             'button' => ['text' => 'Принять приглашение', 'url' => $invite->url()],
             'note' => $invite->expires_at ? 'Ссылка одноразовая и работает до '.\App\Support\Ago::at($invite->expires_at, true) : null,
         ])->render();

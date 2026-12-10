@@ -45,7 +45,7 @@ export default class extends Controller {
                 if (busy || failed) {
                     e.preventDefault();
                     e.stopImmediatePropagation();
-                    window.toast?.(busy ? 'Файлы ещё загружаются — дождитесь' : 'Файл не загрузился — повторите или уберите', 'danger');
+                    window.toast?.(busy ? 'Файлы ещё загружаются' : 'Файл не загрузился: повторить или убрать', 'danger');
                 }
             }, true);
         }

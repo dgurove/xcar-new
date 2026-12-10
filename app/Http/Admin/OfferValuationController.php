@@ -95,8 +95,8 @@ final class OfferValuationController
             'vin' => ['array'], 'vin.*' => ['nullable', 'string', 'max:20'], 'city' => ['array'], 'city.*' => ['nullable', 'integer']]);
         $saved = Cache::pull("valuation:{$data['token']}");
         if (! $saved || $saved['user'] !== $request->user()->id) {
-            return $request->expectsJson() ? response()->json(['title' => 'Разбор устарел', 'sub' => 'Вставьте текст ещё раз'])
-                : back()->with('toast', 'Разбор устарел, вставьте текст ещё раз');
+            return $request->expectsJson() ? response()->json(['title' => 'Разбор устарел', 'sub' => 'Нужно вставить текст ещё раз'])
+                : back()->with('toast', 'Разбор устарел, нужно вставить текст ещё раз');
         }
         ['done' => $done, 'repriced' => $repriced, 'created' => $created, 'vin' => $vinDone, 'city' => $cityDone, 'vin_taken' => $vinTaken]
             = $apply($request->user(), $saved, array_map('intval', $data['offers'] ?? []), $data['keep'] ?? [], $data['create'] ?? [], $data['vin'] ?? [], $data['city'] ?? []);

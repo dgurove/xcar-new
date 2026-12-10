@@ -12,7 +12,7 @@
             </x-slot:actions>
         @endif
     </x-ui.toolbar>
-    <x-reach.card title="Не пропускайте вывозы"/>
+    <x-reach.card title="Чтобы не пропускать вывозы"/>
     <div id="transports" class="mt-4" @if ($pick) data-controller="pick" @endif>
         @if ($transports->isEmpty())
             @if ($outside->isNotEmpty() || $bare->isNotEmpty())

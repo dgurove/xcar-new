@@ -49,7 +49,7 @@
     {{-- Компьютер (владелец выбрал макет «как Apple Pay»): не оплата, а переход на телефон — призыв заголовком, сумма, QR на эту
          же страницу со знаком XCAR в центре, крутилка «Ждём оплату», «Отмена». --}}
     <div class="pay-sbp-qr" data-pay-target="qr" hidden>
-        <h3 class="pay-qr-title">Отсканируйте QR-код на мобильном устройстве</h3>
+        <h3 class="pay-qr-title">QR-код для камеры телефона</h3>
         <span class="pay-qr-sum nums">{{ \App\Support\Money::exact($amount) }}</span>
         <span class="pay-qr-card qr"><span data-pay-target="code"></span><span class="pay-qr-logo" aria-hidden="true"><img src="/pwa/site/icon-192.png" alt="" width="44" height="44"></span></span>
         <span class="pay-qr-wait"><x-ui.spinner/>Ждём оплату</span>

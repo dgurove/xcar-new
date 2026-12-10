@@ -32,7 +32,7 @@
 
         <div class="lock-step" data-lock-target="step" data-step="link" hidden>
             <div class="lock-mark" data-lock-target="linkMark"><x-telegram.logo class="size-full"/></div>
-            <h2 class="text-lg">Подключите Telegram</h2>
+            <h2 class="text-lg">Нужен Telegram</h2>
             <p class="lock-note" data-lock-target="linkNote" aria-live="polite"></p>
             <div class="flex w-full flex-col gap-1">
                 @if ($name)

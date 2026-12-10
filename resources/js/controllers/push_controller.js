@@ -59,7 +59,7 @@ export default class extends Controller {
         this.note = '';
         const { state, sub } = await subscribe();
         // Chrome прячет запрос: вместо окна — зачёркнутый колокольчик в адресной строке, «Включить» будто не сработало.
-        if (state === 'default') this.note = 'Разрешите уведомления: значок колокольчика в адресной строке';
+        if (state === 'default') this.note = 'Нужно разрешить уведомления: значок колокольчика в адресной строке';
         if (state === 'failed') window.toast?.('Не получилось включить уведомления', 'danger');
         if (sub) { this.sub = sub; this.check(); }
         this.render();

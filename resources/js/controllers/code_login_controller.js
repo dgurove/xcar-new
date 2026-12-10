@@ -28,7 +28,7 @@ export default class extends Controller {
         const login = document.querySelector('input[name="login"]');
         if (!login?.value.trim()) {
             login?.focus();
-            this.note('Введите логин, телефон или почту', true);
+            this.note('Нужен логин, телефон или почта', true);
             return;
         }
         if (this.requestTarget.disabled) return;
@@ -39,7 +39,7 @@ export default class extends Controller {
         const data = r ? await r.json().catch(() => ({})) : {};
         if (!r?.ok) {
             this.requestTarget.disabled = false;
-            this.note(data.error || (data.errors ? 'Введите логин, телефон или почту' : r?.status === 429 ? 'Слишком много попыток' : 'Нет связи'), true);
+            this.note(data.error || (data.errors ? 'Нужен логин, телефон или почта' : r?.status === 429 ? 'Слишком много попыток' : 'Нет связи'), true);
             return;
         }
         this.nonce = data.nonce;
@@ -76,7 +76,7 @@ export default class extends Controller {
         if (!this.nonce || this.verifying) return;
         this.verifying = true;
         let signed;
-        try { signed = await proof(this.nonce); } catch { this.verifying = false; this.note('Браузер не дал ключ устройства, обновите его', true); return; }
+        try { signed = await proof(this.nonce); } catch { this.verifying = false; this.note('Браузер не дал ключ устройства, нужно обновить браузер', true); return; }
         // 410 и 422 — отказ словами сервера. Проверка без кода (вернулись на вкладку) — в фоне, без тоста; набранный код
         // без ответа — тостом, иначе цифры просто висели бы.
         const r = await this.post('/login/code/verify', { ...signed, ...(code ? { code } : {}) }, { quiet: !code, statuses: [410, 422] });

@@ -16,14 +16,14 @@
         </p>
         {{-- Живые дела не дадут сохранить (MakeBuyer::blockers): предупреждаем до нажатия, а не после. --}}
         <p class="text-sm text-ink-muted">
-            Если у него есть живые подтверждения, сделки или машины в гараже, сначала передайте или закройте их.
+            Если у него есть живые подтверждения, сделки или машины в гараже, сначала их нужно передать или закрыть
         </p>
         <div class="fields">
             <x-ui.field name="manager_id" label="Менеджер" :options="$options" :value="old('manager_id')"
-                placeholder="Выберите менеджера" required/>
+                placeholder="Не выбран" required/>
             @if ($buyers)
                 <x-ui.field name="transfer_to" :label="'Передать покупателей ('.$buyers.')'" :options="$options"
-                    :value="old('transfer_to')" placeholder="Выберите менеджера" required/>
+                    :value="old('transfer_to')" placeholder="Не выбран" required/>
             @endif
         </div>
         <x-buyer.sees-segment :value="old('buyer_sees', 'all')"/>

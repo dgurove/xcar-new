@@ -397,7 +397,7 @@ class TransportController
     /** Действие на каждую отмеченную задачу: что не прошло (уже забрали, закрыта), остальное не роняет — тост считает. */
     private function many(Request $request, \Closure $act, string $done, string $one)
     {
-        $ids = $request->validate(['transports' => ['required', 'array', 'max:500'], 'transports.*' => ['integer']], ['transports.required' => 'Отметьте задачи'])['transports'];
+        $ids = $request->validate(['transports' => ['required', 'array', 'max:500'], 'transports.*' => ['integer']], ['transports.required' => 'Задачи не отмечены'])['transports'];
         $ok = 0;
         $failed = [];
         foreach (Transport::whereKey($ids)->get() as $t) {

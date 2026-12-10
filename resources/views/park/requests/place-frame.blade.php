@@ -12,7 +12,7 @@
         @if ($stored)
             <div class="flex flex-col gap-3" data-controller="spots" data-spots-map-value="{{ json_encode($yardRows) }}">
                 <div class="fields">
-                    <x-park.yard-field :yards="$yards" :value="$vehicle->yard_id" required placeholder="Выберите" data-spots-target="yard" data-action="change->spots#sync"/>
+                    <x-park.yard-field :yards="$yards" :value="$vehicle->yard_id" required placeholder="Не выбрана" data-spots-target="yard" data-action="change->spots#sync"/>
                     <x-ui.field name="spot" label="Место" :value="$vehicle->spot" list="place-spots-{{ $vehicle->id }}" autocapitalize="characters"/>
                     <datalist id="place-spots-{{ $vehicle->id }}" data-spots-target="list"></datalist>
                 </div>
@@ -20,7 +20,7 @@
             </div>
         @else
             <div class="fields">
-                <x-park.yard-field :yards="$yards" label="Парковка приёма" :value="$req->yard_id" required placeholder="Выберите"/>
+                <x-park.yard-field :yards="$yards" label="Парковка приёма" :value="$req->yard_id" required placeholder="Не выбрана"/>
             </div>
         @endif
         <x-ui.sheet-foot>{{ $button }}</x-ui.sheet-foot>

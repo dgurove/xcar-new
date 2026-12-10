@@ -17,8 +17,8 @@ final class NudgeSignedContract
     public static function run(Deal $deal, User $by): void
     {
         $chat = app(OpenChat::class)($deal->offer, $deal->buyer, greet: false);
-        app(PlatformMessage::class)($chat, 'Приложите, пожалуйста, фото подписанного договора купли-продажи: '.$deal->offer->title()
-            .'. Кнопка «Приложить подписанный» в сделке');
+        app(PlatformMessage::class)($chat, 'Нужно фото подписанного договора купли-продажи: '.$deal->offer->title()
+            .', кнопка «Приложить подписанный» в сделке');
         $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Напомнили менеджеру приложить подписанный договор']);
     }
 }

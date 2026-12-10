@@ -40,7 +40,7 @@ class PeopleMailController
         abort_unless(str_starts_with($url, \App\Support\Surface::Site->url('/password/link/')) && $user->email, 404);
         $html = view('emails.password', [
             'title' => 'Новый пароль', 'subtitle' => $user->name, 'preheader' => 'Ссылка, чтобы задать новый пароль',
-            'button' => ['text' => 'Задать пароль', 'url' => $url], 'note' => 'Ссылка работает сутки и один раз. Если пароль не меняли, просто удалите письмо',
+            'button' => ['text' => 'Задать пароль', 'url' => $url], 'note' => 'Ссылка работает сутки и один раз. Если пароль не меняли, письмо можно удалить',
         ])->render();
         SystemMail::queue(SystemMail::make($user->email, $user->name, 'Новый пароль на xcar', $html));
 

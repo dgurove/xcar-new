@@ -12,7 +12,7 @@ use Illuminate\Console\Command;
 final class SetProfile extends Command
 {
     /** Второй бот — о новых предложениях (21.10.2026, владелец: «рекомендуем подписаться на оба»); вход — «Войти через XCAR». */
-    public const DESCRIPTION = 'Уведомления XCAR по вашим сделкам: выбрали ваше подтверждение, ваш ход, оплаты и сообщения чатов. Новые предложения присылает @xcar_offers_bot. Нажмите «Запустить» и войдите через XCAR';
+    public const DESCRIPTION = 'Уведомления XCAR по сделкам: выбранные подтверждения, дела, оплаты и сообщения чатов. Новые предложения присылает @xcar_offers_bot. Вход через XCAR после «Запустить»';
 
     public const SHORT = 'Сделки xcar.ru в Telegram';
 

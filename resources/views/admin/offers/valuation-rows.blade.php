@@ -14,7 +14,7 @@
     $all = collect($items);
     $groups = collect([
         'fill' => ['Заполним', $all->whereIn('status', ['conflict', 'fill'])->sortBy(fn ($i) => ($i['status'] === 'conflict' || $i['gaps']) ? 0 : ($i['suspicious'] ? 1 : 2))->values()],
-        'check' => ['Проверьте', $all->whereIn('status', ['check', 'dispute'])->values()],
+        'check' => ['Проверить', $all->whereIn('status', ['check', 'dispute'])->values()],
         'absent' => ['Нет в CRM', $all->whereIn('status', ['absent', 'missing'])->filter(fn ($i) => ! $i['archived'])->sortBy(fn ($i) => $i['suspicious'] ? 0 : 1)->values()],
         // Убранные в архив — своей группой без галки (14.11.2026, владелец: «мы их убираем, а они снова появляются»).
         'archived' => ['В архиве', $all->whereIn('status', ['absent', 'missing'])->filter(fn ($i) => $i['archived'])->values()],
@@ -135,11 +135,11 @@
                     @if ($vinGap || $cityGap)
                         <div class="valuation-gaps">
                             @if ($vinGap)
-                                <input type="text" name="vin[{{ $o->id }}]" maxlength="17" class="field-input field-s valuation-input nums uppercase" placeholder="Нет VIN, впишите"
+                                <input type="text" name="vin[{{ $o->id }}]" maxlength="17" class="field-input field-s valuation-input nums uppercase" placeholder="Нет VIN"
                                        autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" data-action="input->valuation#count">
                             @endif
                             @if ($cityGap)
-                                <div class="valuation-input" data-action="change->valuation#count"><x-ui.combobox name="city[{{ $o->id }}]" label="" url="/reference/settlements" placeholder="Нет города, впишите"/></div>
+                                <div class="valuation-input" data-action="change->valuation#count"><x-ui.combobox name="city[{{ $o->id }}]" label="" url="/reference/settlements" placeholder="Нет города"/></div>
                             @endif
                         </div>
                     @endif

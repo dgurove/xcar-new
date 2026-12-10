@@ -36,7 +36,7 @@ final class OurTurnNotice extends Notice
 
     public function text(): ?string
     {
-        return ($this->to->isLetterStep() ? 'Напишите поставщику: ' : 'Ваш ход: ').'«'.$this->to->name.'»';
+        return ($this->to->isLetterStep() ? 'Написать поставщику: ' : 'Ваш ход: ').'«'.$this->to->name.'»';
     }
 
     public function href(): string

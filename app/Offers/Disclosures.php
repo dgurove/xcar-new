@@ -296,7 +296,7 @@ final class Disclosures
     {
         $items = [];
         foreach ($pick as $key => $value) {
-            $item = $proposals[$key] ?? throw ValidationException::withMessages(['disclose' => 'Пункты изменились — откройте шторку заново']);
+            $item = $proposals[$key] ?? throw ValidationException::withMessages(['disclose' => 'Пункты изменились, нужно открыть шторку заново']);
             if ($item['kind'] === 'file') {
                 $items[] = ['kind' => 'file', 'value' => $item['value'], 'media' => $item['media']];
 

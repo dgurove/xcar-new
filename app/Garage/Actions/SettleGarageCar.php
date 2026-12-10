@@ -34,7 +34,7 @@ final class SettleGarageCar
             throw ValidationException::withMessages(['car' => 'У покупателя расчёта нет: он платит свою цену счётом']);
         }
         if ($car->sold_price === null) {
-            throw ValidationException::withMessages(['car' => 'Сначала внесите итог продажи']);
+            throw ValidationException::withMessages(['car' => 'Сначала нужен итог продажи']);
         }
         if ($car->invoice_id) {
             throw ValidationException::withMessages(['car' => 'Счёт уже выставлен']);

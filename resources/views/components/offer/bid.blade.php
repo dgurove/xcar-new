@@ -65,7 +65,7 @@
         <span class="bid-amount nums font-semibold">{{ $garage ? 'В гараж' : Money::rub($price) }}</span>
         @if ($diffText)<span class="bid-line-diff nums">{{ $diffText }}</span>@elseif ($inGarage)<span class="bid-line-diff nums">в гараже {{ $inGarage }}</span>@endif
     @php $sum = ob_get_clean(); ob_start(); @endphp
-        @if ($high)<x-ui.state tone="danger">больше чем вдвое выше цены, проверьте сумму</x-ui.state>@endif
+        @if ($high)<x-ui.state tone="danger">больше чем вдвое выше цены, проверить сумму</x-ui.state>@endif
         @if ($loss && $active)<x-ui.state tone="danger">{{ $under > 0 ? 'ниже закупочной на '.Money::nums($under) : 'равна закупочной' }}</x-ui.state>@endif
         {{-- Принятое — под подписью «Принято», словом не повторяется. --}}
         @if (! $active && ! $accepted && ! $refusedCounter)<x-ui.state :tone="$bid->state === BidState::Declined ? 'danger' : 'closed'">{{ mb_strtolower($bid->state->label()) }}</x-ui.state>@endif

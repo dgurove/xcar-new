@@ -34,7 +34,7 @@ final class Transfer
             }
             $city = $to?->settlement_id ?? $city;
             if (! $city || (int) $city === (int) $vehicle->city_id) {
-                throw ValidationException::withMessages(['to' => 'Выберите другой город']);
+                throw ValidationException::withMessages(['to' => 'Нужен другой город']);
             }
             if ($vehicle->accepted_at && $day->copy()->startOfDay()->lt($vehicle->accepted_at->copy()->startOfDay())) {
                 throw ValidationException::withMessages(['day' => 'Перевод раньше приёма']);

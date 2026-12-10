@@ -41,7 +41,7 @@ final class WantExtra
         $choices = ExtraWant::choices()->keyBy('id');
         $picks = array_values(array_unique(array_filter(array_map('intval', $picks), fn (int $id) => $choices->has($id))));
         if ($picks === []) {
-            throw ValidationException::withMessages(['picks' => 'Отметьте, что запросить']);
+            throw ValidationException::withMessages(['picks' => 'Что запросить?']);
         }
         $comment = trim((string) $comment) ?: null;
 

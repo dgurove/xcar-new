@@ -46,7 +46,7 @@ class BidController
     public function revise(Request $request, Bid $bid, ReviseBid $revise)
     {
         $kind = BidKind::tryFrom((string) $request->input('kind')) ?? $bid->kind;
-        $data = $request->validate(['amount' => [$kind === BidKind::Buyer ? 'required' : 'nullable', 'string', 'max:20']], ['amount.required' => 'Впишите цену']);
+        $data = $request->validate(['amount' => [$kind === BidKind::Buyer ? 'required' : 'nullable', 'string', 'max:20']], ['amount.required' => 'Нужна цена']);
         $bid = $revise($bid, $kind, Money::rubles($data['amount'] ?? null) ?: null, $request->user());
 
         return back()->with('toast', 'Подтверждение '.$bid->user->shortName().': '.($bid->kind === BidKind::Garage ? 'в гараж' : Money::rub((int) $bid->amount)));
@@ -65,7 +65,7 @@ class BidController
         $data = $request->validate([
             'counter_amount' => ['required', 'string', 'max:20'],
             'counter_comment' => ['nullable', 'string', 'max:500'],
-        ], ['counter_amount.required' => 'Впишите цену']);
+        ], ['counter_amount.required' => 'Нужна цена']);
         $make($bid, $request->user(), Money::rubles($data['counter_amount']), trim((string) ($data['counter_comment'] ?? '')) ?: null);
 
         return back()->with('toast', 'Контрпредложение отправлено '.$bid->user->shortName());

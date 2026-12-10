@@ -32,7 +32,7 @@ final class PushLostNotice extends Notice
 
     public function text(): ?string
     {
-        return 'Браузер перестал их присылать. Откройте XCAR и включите снова';
+        return 'Браузер перестал их присылать, нужно снова включить в XCAR';
     }
 
     public function href(): string

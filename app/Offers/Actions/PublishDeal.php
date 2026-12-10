@@ -53,7 +53,7 @@ final class PublishDeal
         $rules = AudienceRules::normalize($rules ?: AudienceRules::everyone());
         // «Выбранным» и никого не выбрали — это не публикация: её никто не увидит, а шапка скажет «у других менеджеров».
         if (AudienceRules::nobody($rules)) {
-            throw ValidationException::withMessages(['audience_rules' => 'Выберите, кому показывать']);
+            throw ValidationException::withMessages(['audience_rules' => 'Кому показывать?']);
         }
         $running = $offer->showsDealAsOpen();
         $stored = AudienceRules::isEveryone($rules) ? null : $rules;

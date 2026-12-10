@@ -38,8 +38,8 @@ final class TellSupplierNotActual
             }
         }
         if (! $data || blank($data['to'])) {
-            $offer->log(OfferEventType::Note, $by, ['text' => 'Письмо поставщику «не актуально» не ушло: нет адреса, напишите сами']);
-            Notify::toStaff(new \App\Notifications\RefusalNotice($offer, 'Не ушло «не актуально»', 'Нет адреса поставщика, напишите сами'));
+            $offer->log(OfferEventType::Note, $by, ['text' => 'Письмо поставщику «не актуально» не ушло: нет адреса, написать вручную']);
+            Notify::toStaff(new \App\Notifications\RefusalNotice($offer, 'Не ушло «не актуально»', 'Нет адреса поставщика, написать вручную'));
 
             return null;
         }

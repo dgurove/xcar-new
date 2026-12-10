@@ -29,7 +29,7 @@ final class GarageToDeal
     public static function blocked(Car $car): ?string
     {
         return HandOverGarage::blocked($car)
-            ?? ($car->costs()->where('payer', Payer::Manager)->exists() ? 'У ТС есть расходы менеджера: сначала уберите их или передайте в гараж' : null);
+            ?? ($car->costs()->where('payer', Payer::Manager)->exists() ? 'У ТС есть расходы менеджера: сначала их нужно убрать или передать в гараж' : null);
     }
 
     /** Закупочная новой сделки: закупочная гаражной плюс наши расходы (ремонт, вывоз). */

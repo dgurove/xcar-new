@@ -43,7 +43,7 @@ export default class extends Controller {
         const data = await response?.json().catch(() => null);
         if (!data) {
             this.scanTarget.hidden = false;
-            this.render('danger', 'Код не проверен, попробуйте ещё раз');
+            this.render('danger', 'Код не проверен, можно повторить');
             haptic('error');
             return;
         }

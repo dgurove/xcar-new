@@ -72,7 +72,7 @@
     @if ($manager)
         {{-- Покупателю — его менеджер; с телефоном вся строка звонит. --}}
         <div class="[&>.list-head]:pt-0">
-            <div class="list-head">Ваш менеджер</div>
+            <div class="list-head">Менеджер</div>
             <div class="list">
                 <x-ui.person-row :user="$manager" :size="44" class="row"/>
             </div>

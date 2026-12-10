@@ -13,7 +13,7 @@
 <x-ui.sheet id="user-{{ $user->id }}" :title="$user->name" tall :open="($link['user'] ?? null) === $user->id || (int) old('_user') === $user->id">
     @if (($link['user'] ?? null) === $user->id)
         <x-ui.share-link :url="$link['url']" title="Ссылка для нового пароля" show-url class="mb-6">
-            <x-slot:below><p class="text-sm text-ink-muted">Действует сутки, один раз. Отдайте её {{ $user->shortName() }} любым способом.</p></x-slot:below>
+            <x-slot:below><p class="text-sm text-ink-muted">Действует сутки, один раз. Передать {{ $user->shortName() }} любым способом</p></x-slot:below>
         </x-ui.share-link>
         <x-users.link-mail :user="$user" :url="$link['url']" class="-mt-3 mb-6"/>
     @endif
@@ -95,7 +95,7 @@
             {{-- Сняли «Менеджер» у того, у кого есть покупатели, — к кому они перейдут. --}}
             @if ($user->isManager() && ($buyers = $user->buyers()->count()))
                 <div data-transfer class="fields">
-                    <x-ui.field name="transfer_to" :label="'Передать покупателей ('.$buyers.')'" :options="$managers->reject(fn ($m) => $m->is($user))->mapWithKeys(fn ($m) => [$m->id => $m->name])" placeholder="Выберите менеджера"/>
+                    <x-ui.field name="transfer_to" :label="'Передать покупателей ('.$buyers.')'" :options="$managers->reject(fn ($m) => $m->is($user))->mapWithKeys(fn ($m) => [$m->id => $m->name])" placeholder="Не выбран"/>
                 </div>
             @endif
             <div data-managers class="flex flex-col gap-3">
@@ -125,7 +125,7 @@
             </div>
             {{-- Поставщик (partner.xcar.ru, 07.11.2026) — его вендор. --}}
             <div data-supplier class="fields">
-                <x-ui.field name="vendor_id" label="Вендор поставщика" :options="\App\Vendors\Vendor::query()->whereNull('crm_vendor_id')->where('is_active', true)->orderBy('name')->pluck('name', 'id')" placeholder="Выберите вендора" :value="old('vendor_id', $user->vendor_id)"/>
+                <x-ui.field name="vendor_id" label="Вендор поставщика" :options="\App\Vendors\Vendor::query()->whereNull('crm_vendor_id')->where('is_active', true)->orderBy('name')->pluck('name', 'id')" placeholder="Не выбран" :value="old('vendor_id', $user->vendor_id)"/>
             </div>
             <x-ui.check name="mail" :checked="$user->wantsMail()">Письма о событиях</x-ui.check>
         @endif

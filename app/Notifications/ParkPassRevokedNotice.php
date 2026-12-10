@@ -25,7 +25,7 @@ final class ParkPassRevokedNotice extends Notice
 
     public function text(): ?string
     {
-        return \Illuminate\Support\Str::ucfirst($this->reason)."\nВыберите в сделке, кто заберёт, выдадим новый";
+        return \Illuminate\Support\Str::ucfirst($this->reason)."\nНовый выдадим, когда в сделке будет указано, кто заберёт";
     }
 
     public function href(): string

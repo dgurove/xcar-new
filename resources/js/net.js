@@ -49,7 +49,7 @@ function sendFailures() {
 
 // «Не получилось» — словами по ответу и с причиной владельцу (04.11.2026: Сергей на парковке жал «Ответить», видел «Не
 // получилось», а на сервере следов не было — 4xx не отчитываются). Beacon в `/client/failed` (`ClientFailureController`).
-const FAILED = { 401: 'Войдите снова', 403: 'Нет доступа', 404: 'Не найдено', 419: 'Сессия обновилась, повторите', 423: 'Устройство заблокировано' };
+const FAILED = { 401: 'Нужен вход заново', 403: 'Нет доступа', 404: 'Не найдено', 419: 'Сессия обновилась, нужно повторить', 423: 'Устройство заблокировано' };
 function failed(kind, url, status, frame = null, redirected = null) {
     const own = (u) => { try { const x = new URL(u, location.href); return x.pathname + x.search; } catch { return String(u ?? ''); } };
     navigator.sendBeacon?.('/client/failed', new Blob([JSON.stringify({
@@ -95,7 +95,7 @@ export function netGuards() {
             event.preventDefault();
             form.dataset.retried = '1';
             if (await refreshCsrf()) form.requestSubmit(submitters.get(form) ?? undefined);
-            else window.toast?.('Сессия обновилась, отправьте ещё раз', 'danger');
+            else window.toast?.('Сессия обновилась, нужно отправить ещё раз', 'danger');
             setTimeout(() => delete form.dataset.retried, 5000);
             return;
         }

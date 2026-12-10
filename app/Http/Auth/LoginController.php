@@ -44,11 +44,11 @@ class LoginController
         // замок выключат. Говорим это только тому, кто знает пароль: иначе по ответу узнавали бы, чей это телефон.
         $user = Auth::getLastAttempted();
         if (Lock::enabled() && $user instanceof User && $user->underLock() && $user->telegram_chat_id !== null) {
-            throw ValidationException::withMessages(['login' => 'Вход по паролю закрыт, войдите через Telegram']);
+            throw ValidationException::withMessages(['login' => 'Вход по паролю закрыт, только через Telegram']);
         }
         // Покупатель без доступа (11.11.2026): пароль у него сброшен при закрытии, но и со старым — не пускаем.
         if ($user instanceof User && ! $user->hasBuyerAccess()) {
-            throw ValidationException::withMessages(['login' => 'Доступ закрыт — его открывает ваш менеджер']);
+            throw ValidationException::withMessages(['login' => 'Доступ закрыт, его открывает менеджер']);
         }
         Auth::login($user, $request->boolean('remember', true));
 

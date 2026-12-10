@@ -35,7 +35,7 @@ final class Docs
     public function receive(Transport $t, User $by): Transport
     {
         if (! $t->isHandledBy($by)) {
-            throw ValidationException::withMessages(['transport' => 'Задача поручена не вам']);
+            throw ValidationException::withMessages(['transport' => 'Задача поручена другому']);
         }
         // Логист и ведущие отмечают и без трека (22.10.2026, владелец: исполнители ничего не нажимают, документы доходят
         // мимо системы); исполнителю — только когда трек есть.

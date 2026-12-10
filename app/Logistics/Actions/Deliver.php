@@ -28,7 +28,7 @@ final class Deliver
     public function __invoke(Transport $t, User $by): Transport
     {
         if (! $t->isHandledBy($by)) {
-            throw ValidationException::withMessages(['transport' => 'Задача поручена не вам']);
+            throw ValidationException::withMessages(['transport' => 'Задача поручена другому']);
         }
         if ($t->state !== TransportState::Moving) {
             throw ValidationException::withMessages(['transport' => $t->state->picked() ? 'Уже привезли' : 'Сначала «Забрал»']);

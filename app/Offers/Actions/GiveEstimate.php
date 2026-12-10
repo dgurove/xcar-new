@@ -26,7 +26,7 @@ final class GiveEstimate
         // «Оценить» — кнопка «Предложений», у замороженного подо льдом (01.12.2026, `Freezes`).
         \App\Offers\Debts\Freezes::guard($by);
         if ($amount < 1) {
-            throw ValidationException::withMessages(['amount' => 'Укажите цену']);
+            throw ValidationException::withMessages(['amount' => 'Нужна цена']);
         }
         // Не ниже заявленной (11.10.2026, владелец); «Согласен» с ценой XCAR не проверяется. Заявленную ему скрыли — без суммы.
         $declared = $estimate->offer->declaredPrice();

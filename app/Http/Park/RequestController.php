@@ -209,7 +209,7 @@ class RequestController
         $type = RequestType::from($data['type']);
         $vehicle = ! empty($data['vehicle_id']) ? Vehicle::find($data['vehicle_id']) : null;
         if ($type !== RequestType::Intake && ! $vehicle) {
-            return back()->withInput()->withErrors(['vehicle_id' => 'Выберите ТС']);
+            return back()->withInput()->withErrors(['vehicle_id' => 'Нужно выбрать ТС']);
         }
         $candidate = ! empty($data['candidate_id']) ? Candidate::where('scope', MailScope::Park)->find($data['candidate_id']) : null;
         if ($candidate) {
@@ -356,8 +356,8 @@ class RequestController
             'pass' => ['nullable', 'string', 'max:200'], 'pass_confirm' => ['nullable', 'boolean'],
             'without_qr_reason' => [Rule::requiredIf($request->boolean('without_qr')), 'nullable', 'string', 'min:20', 'max:500'],
         ] + self::inspectionRules(), [
-            'without_qr_reason.required' => 'Напишите, почему выдаёте без QR',
-            'without_qr_reason.min' => 'Опишите причину подробнее, от 20 знаков',
+            'without_qr_reason.required' => 'Нужна причина выдачи без QR',
+            'without_qr_reason.min' => 'Нужна причина подробнее, от 20 знаков',
         ]);
         $at = isset($data['released_at']) ? Carbon::parse($data['released_at']) : null;
         // Сначала дата приёма: выдача сверяет свою дату с ней. Поправленная остаётся, даже если выдача не прошла, — она верная.

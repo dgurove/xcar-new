@@ -49,7 +49,7 @@ final class SetDealPayer
 
     public static function messages(): array
     {
-        return ['name.required' => 'Укажите, кто платит', 'inn.required_if' => 'Нужен ИНН', 'inn.regex' => 'ИНН — 10 или 12 цифр', 'email.email' => 'Проверьте почту'];
+        return ['name.required' => 'Кто платит?', 'inn.required_if' => 'Нужен ИНН', 'inn.regex' => 'ИНН — 10 или 12 цифр', 'email.email' => 'Почта с ошибкой'];
     }
 
     /** Счёт с плательщиком — только счёт сделки за ТС (18.11.2026, владелец: «для комиссий нет»). */

@@ -48,6 +48,6 @@ class MailSendWaitTest extends TestCase
         $this->assertNull(Message::find($failed->id));
         $this->assertNotNull(Message::find($message->id));
 
-        $this->assertSame('Адрес получателя не существует или закрыт, проверьте «Кому»', SendError::words('Expected response code 250 but got 550: Mailbox unavailable'));
+        $this->assertSame('Адрес получателя не существует или закрыт, нужно проверить «Кому»', SendError::words('Expected response code 250 but got 550: Mailbox unavailable'));
     }
 }

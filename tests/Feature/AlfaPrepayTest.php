@@ -196,7 +196,7 @@ class AlfaPrepayTest extends TestCase
         // Оплату получили — Альфа готовит договор (подписание, 11.11.2026); машину забирает менеджер и ещё не забрал — не закрыть.
         $this->assertSame('Подготовка договора', $offer->fresh()->stage()->name);
         app(AssignDealPickup::class)($offer->fresh(), $deal->fresh(), 'manager', $this->admin);
-        $this->assertSame('Сначала отметьте «Автомобиль забрал»', $deal->fresh()->closeBlocker());
+        $this->assertSame('Сначала нужно отметить «Автомобиль забрал»', $deal->fresh()->closeBlocker());
         // Подписание в Белгороде — без записи (25.11.2026): «Договор готов» сразу на «Подписание»; закрыть сделку «Договор подписан»
         // нельзя, пока не забрал.
         $this->exit($offer, 'Договор готов');

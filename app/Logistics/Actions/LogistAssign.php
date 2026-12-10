@@ -53,7 +53,7 @@ final class LogistAssign
         $who = User::find($data['executor_id']);
         // Логист распределяет, а не везёт: исполнитель — его человек (18.10.2026, владелец).
         if (! $who || $who->rejected_at || ! ($who->isContractor() && $who->logist_id === $logist?->id)) {
-            throw ValidationException::withMessages(['executor_id' => 'Выберите своего исполнителя']);
+            throw ValidationException::withMessages(['executor_id' => 'Нужен свой исполнитель']);
         }
         $cost = Money::rubles($data['cost'] ?? null);
         if (! $cost) {

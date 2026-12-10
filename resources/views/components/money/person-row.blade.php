@@ -61,7 +61,7 @@
 @switch($main)
     @case('issue')<x-deal.issue-button :deal="$deal" :invoice="$issueBill"/>@break
     {{-- «Поступила», а не «Пришли» (08.12.2026, владелец: «дурацкое слово»), как у заявки в окне (`x-deal.claim-acts`). --}}
-    @case('claim')<form method="post" action="/work/payments/{{ $claim->id }}/confirm" class="contents" data-turbo-confirm="Поступила {{ Money::rub($claim->amount) }}?" data-turbo-confirm-text="Не поступила — откройте строку: там «Не поступила»">@csrf<button type="submit" class="btn btn-accent btn-xs">Поступила</button></form>@break
+    @case('claim')<form method="post" action="/work/payments/{{ $claim->id }}/confirm" class="contents" data-turbo-confirm="Поступила {{ Money::rub($claim->amount) }}?" data-turbo-confirm-text="Не поступила? Кнопка «Не поступила» в самой строке">@csrf<button type="submit" class="btn btn-accent btn-xs">Поступила</button></form>@break
     @case('payout')<button type="button" class="btn btn-accent btn-xs" data-controller="emit" data-action="emit#send" data-emit-event-param="pay-{{ $r->service->id }}:open">Выплатить</button>@break
 @endswitch
 @php $button = trim(ob_get_clean()); @endphp

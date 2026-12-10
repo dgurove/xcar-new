@@ -73,7 +73,7 @@ final class DealMoney
             $later = $open->first()->laterLabel(true);
             $what = $open->contains(fn (Invoice $i) => $i->kind === ChargeKind::Selection) ? 'подбор ' : 'счёт ';
 
-            return new self(($staff ? 'Оплатит ' : 'Оплатите ').$what.$later,
+            return new self(($staff ? 'Оплатит ' : 'Оплатить ').$what.$later,
                 round($open->sum(fn (Invoice $i) => $i->remaining()), 2), 'plain', 'open', $staff ? 'будет должен' : 'К оплате позже');
         }
         if ($open->isNotEmpty()) {
@@ -95,9 +95,9 @@ final class DealMoney
                 $first->paidMoney() > 0 => 'Оплачено '.Money::rub($first->paidMoney()).', остаток до ',
                 $byBuyer => $staff ? 'Платит покупатель, до ' : 'Покупатель оплачивает до ',
                 $staff => 'Оплатит до ',
-                $deal->isGarageManager() && $first->kind === ChargeKind::Selection => 'Оплатите долю до ',
-                $first->kind === ChargeKind::Selection => 'Оплатите подбор до ',
-                default => 'Оплатите до ',
+                $deal->isGarageManager() && $first->kind === ChargeKind::Selection => 'Оплатить долю до ',
+                $first->kind === ChargeKind::Selection => 'Оплатить подбор до ',
+                default => 'Оплатить до ',
             };
 
             return new self($phrase.$date($first->due_at), $left, $first->light() === 'urgent' ? 'urgent' : 'plain', 'pay', $caption, ...$money);
@@ -145,7 +145,7 @@ final class DealMoney
             return match (true) {
                 $invoice->claimed() > 0 => new self($staff ? 'Сообщил об оплате' : 'Оплата ждёт подтверждения', $left, 'muted', 'pay', $caption, ...$money),
                 $invoice->isOverdue() => new self($invoice->overdueLabel(true), $left, 'urgent', 'pay', $caption, ...$money),
-                default => new self(($staff ? 'Оплатит до ' : 'Оплатите до ').$date($invoice->due_at), $left, $invoice->light() === 'urgent' ? 'urgent' : 'plain', 'pay', $caption, ...$money),
+                default => new self(($staff ? 'Оплатит до ' : 'Оплатить до ').$date($invoice->due_at), $left, $invoice->light() === 'urgent' ? 'urgent' : 'plain', 'pay', $caption, ...$money),
             };
         }
         return $invoice ? new self('Оплачено', (float) $invoice->total, 'muted', 'closed', $staff ? 'оплатил' : 'Отдали нам') : null;
@@ -163,8 +163,8 @@ final class DealMoney
         $date = fn ($at) => Ago::day($at);
 
         return $payout->state === InvoiceState::Issued
-            ? new self(($staff ? 'Выплатить до ' : 'К выплате до ').$date($payout->due_at), $payout->remaining(), 'accent', 'payout', $staff ? 'должны ему' : 'Вам к выплате', toHim: $payout->remaining())
-            : new self(($staff ? 'Выплатили ' : 'Выплачено ').$date($payout->paid_at), (float) $payout->total, 'muted', 'closed', $staff ? 'выплатили' : 'Вам выплачено');
+            ? new self(($staff ? 'Выплатить до ' : 'К выплате до ').$date($payout->due_at), $payout->remaining(), 'accent', 'payout', $staff ? 'должны ему' : 'К выплате', toHim: $payout->remaining())
+            : new self(($staff ? 'Выплатили ' : 'Выплачено ').$date($payout->paid_at), (float) $payout->total, 'muted', 'closed', $staff ? 'выплатили' : 'Выплачено');
     }
 
     public function needsAction(): bool

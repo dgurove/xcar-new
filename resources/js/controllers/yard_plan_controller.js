@@ -110,7 +110,7 @@ export default class extends Controller {
         if (!id) this.moveTo(spot.dataset.spot);
         // Машина без места (из лотка) не меняется местами: стоящая осталась бы без места.
         else if (this.carsValue[this.selected]?.spot) this.swapWith(id);
-        else window.toast?.(`Место ${spot.dataset.spot} занято, выберите свободное`, 'danger');
+        else window.toast?.(`Место ${spot.dataset.spot} занято, нужно свободное`, 'danger');
     }
 
     // Машина из лотка «без места».

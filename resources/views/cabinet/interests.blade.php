@@ -1,7 +1,7 @@
 {{-- Интерес покупателя: строки с фото и ценой; проданное или закрытое — с пометкой, ссылки нет. --}}
 <x-ui.cabinet title="Интерес">
     @if ($interests->isEmpty())
-        <x-ui.empty href="/offers" link="В предложения">Вы ещё ничего не отметили</x-ui.empty>
+        <x-ui.empty href="/offers" link="В предложения">Пока ничего не отмечено</x-ui.empty>
     @else
         <x-ui.toolbar :sort="$sort" name="interests" class="mb-4"/>
         <div class="list">

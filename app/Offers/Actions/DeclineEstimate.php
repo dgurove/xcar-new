@@ -24,7 +24,7 @@ final class DeclineEstimate
             throw ValidationException::withMessages(['wish' => 'Оценка уже не нужна']);
         }
         if ($wish < 1) {
-            throw ValidationException::withMessages(['wish' => 'Укажите желаемую стоимость']);
+            throw ValidationException::withMessages(['wish' => 'Нужна желаемая стоимость']);
         }
         $reason = trim((string) $reason) ?: null;
         $estimate->update(['state' => EstimateState::Declined, 'declined_at' => now(), 'wish_price' => $wish, 'decline_reason' => $reason]);

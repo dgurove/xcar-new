@@ -39,7 +39,7 @@
     <div class="list">@foreach ($head as $value => $label){!! $radio((string) $value, $label) !!}@endforeach</div>
 @endif
 <div class="fields" data-action="combobox:chosen->city-places#chosen">
-    <x-ui.combobox name="to_city_id" :id="$prefix.'-city'" text-name="to_city" label="Город" url="/reference/settlements" :value="$city?->id" :text="$city?->title()" placeholder="Начните вводить город"/>
+    <x-ui.combobox name="to_city_id" :id="$prefix.'-city'" text-name="to_city" label="Город" url="/reference/settlements" :value="$city?->id" :text="$city?->title()" placeholder="Поиск города"/>
 </div>
 <div class="list">
     @foreach ($yards as $value => $label)

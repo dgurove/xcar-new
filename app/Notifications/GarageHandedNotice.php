@@ -20,12 +20,12 @@ final class GarageHandedNotice extends Notice
 
     public function title(): string
     {
-        return $this->offer->titleWithYear().($this->toHim ? ': в вашем гараже' : ': передана из вашего гаража');
+        return $this->offer->titleWithYear().($this->toHim ? ': в гараже' : ': передана из гаража');
     }
 
     public function brief(?\App\Users\User $user = null): string
     {
-        return $this->toHim ? 'В вашем гараже' : 'Передана из вашего гаража';
+        return $this->toHim ? 'В гараже' : 'Передана из гаража';
     }
 
     public function href(): string

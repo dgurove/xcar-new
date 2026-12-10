@@ -29,9 +29,9 @@ final class PlaceBid
 
     /** Ниже порога (`Offer::minBid`) — можно, но переспрашиваем (26.10.2026); без JS форма вернётся с этой ошибкой. */
     /** Вдвое выше цены продажи — лишний ноль? Отправить можно, переспросив (`Offer::bidZone` — `high`). */
-    public const CHECK_AMOUNT = 'Цена больше чем вдвое выше цены продажи — проверьте сумму и подтвердите ещё раз';
+    public const CHECK_AMOUNT = 'Цена больше чем вдвое выше цены продажи. Если сумма верна, подтвердить ещё раз';
 
-    public const NEEDS_CONSENT = 'Такая цена требует дополнительного согласования с поставщиком — подтвердите ещё раз';
+    public const NEEDS_CONSENT = 'Такая цена требует дополнительного согласования с поставщиком. Подтвердить ещё раз?';
 
     /** @param list<int|string> $extra  «Доп. запрос…» в подтверждении (27.11.2026, `ExtraWant`): что запросить, если примут */
     public function __invoke(Offer $offer, User $by, ?int $amount, ?string $comment = null, BidKind $kind = BidKind::Buyer, bool $lowOk = false, array $extra = []): Bid
@@ -43,7 +43,7 @@ final class PlaceBid
         Freezes::guard($by);
         // Круг видимости, без «своего подтверждения»: прежняя цена не даёт подтверждать заново вне круга.
         if (! Offer::whereKey($offer->id)->visibleTo($by)->exists() && ! $offer->isAskedOf($by)) {
-            throw ValidationException::withMessages(['amount' => 'Это предложение вам не открыто']);
+            throw ValidationException::withMessages(['amount' => 'Это предложение не открыто']);
         }
 
         // Галки — только у менеджера с кнопкой, только из шаблонов доп. запроса.
@@ -61,7 +61,7 @@ final class PlaceBid
                 $amount = null;
             } else {
                 if (! $amount) {
-                    throw ValidationException::withMessages(['amount' => 'Впишите цену']);
+                    throw ValidationException::withMessages(['amount' => 'Нужна цена']);
                 }
                 self::checkZone($offer, $amount, $lowOk);
             }

@@ -87,7 +87,7 @@ final class OfferEstimateController
             $given = (array) $request->input('declared', []);
             foreach ($ids as $id) {
                 if (! in_array((string) ($given[$id] ?? ''), ['0', '1'], true)) {
-                    throw ValidationException::withMessages(['managers' => 'Выберите, показывать ли заявленную']);
+                    throw ValidationException::withMessages(['managers' => 'Нужно выбрать, показывать ли заявленную']);
                 }
                 $answers[$id] = $given[$id] === '1';
             }
@@ -168,7 +168,7 @@ final class OfferEstimateController
         // Обещан эксклюзив за оценку (`Exclusive`) — крестик снимает его только с подтверждением (`waive=1` из предупреждения).
         if ($estimate->exclusive_days > 0 && ! $estimate->withdrawn_at && ! $estimate->exclusive_until) {
             if (! $request->boolean('waive')) {
-                return back()->withErrors(['estimate' => 'Обещан эксклюзив за оценку — снимите с подтверждением']);
+                return back()->withErrors(['estimate' => 'Обещан эксклюзив за оценку, снять можно только с подтверждением']);
             }
             Exclusive::waive($offer, $request->user(), collect([$estimate]));
         }

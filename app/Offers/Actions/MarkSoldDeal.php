@@ -91,14 +91,14 @@ final class MarkSoldDeal
             $stage = $offer->stage();
             $run = self::run($deal, $signed, $supplierPaid !== false);
             if (! $stage || ! $run?->stop) {
-                throw ValidationException::withMessages(['deal' => 'Маршрут сделки дальше не идёт — проведите шаг вручную']);
+                throw ValidationException::withMessages(['deal' => 'Маршрут сделки дальше не идёт, шаг нужно провести вручную']);
             }
             $closes = $run->closes();
             // Продана и договор подписан — ТС у покупателя, даже если сделка ещё ждёт нашей оплаты поставщику.
             $handed = $closes || $signed;
             $open = $handed ? Transport::openFor($offer) : null;
             if ($open && (! $open->isPickup() || $open->taken())) {
-                throw ValidationException::withMessages(['deal' => 'ТС везут — сначала закройте вывоз']);
+                throw ValidationException::withMessages(['deal' => 'ТС везут, сначала нужно закрыть вывоз']);
             }
 
             // Счета встают при согласовании — прыжок мимо него их бы не поставил (`EnterStage` ставит только по пути).
@@ -109,7 +109,7 @@ final class MarkSoldDeal
             $snap = ['deal' => $deal->id, 'from' => $stage->id, 'place' => $offer->car_place?->value, 'payments' => []];
             // Долг держит только выставленный счёт («Нам должны» — по счетам, `DealDebt`): без него «долг» потерялся бы молча.
             if ($managerPaid === false && $bills->isEmpty()) {
-                throw ValidationException::withMessages(['deal' => 'Счёта менеджеру по сделке нет — долгу не на чем висеть: выставьте счёт в «Деньгах» сделки или ответьте «Да»']);
+                throw ValidationException::withMessages(['deal' => 'Счёта менеджеру по сделке нет, долгу не на чем висеть: нужен счёт в «Деньгах» сделки или ответ «Да»']);
             }
             // Подбор отмечает только принимающий оплату подбора (08.12.2026, `FeeTakers`): у остальных «Да» оплачивает счёт за ТС, а
             // подбор остаётся в «Ждём оплату подбора» — сделка закрыта, подбор не оплачен, это норма.

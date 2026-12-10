@@ -87,18 +87,18 @@ class RouteController
         }
         // На оплату поставщику менеджером — только со счётом поставщика (`SupplierInvoice`, шторка «Счёт поставщика»).
         if ($request->input('for') !== 'manager' && SupplierInvoice::needs($offer->deal?->isActive() ? $offer->deal : null, $exit)) {
-            throw ValidationException::withMessages(['exit' => 'Сначала выберите счёт поставщика — менеджер платит по нему']);
+            throw ValidationException::withMessages(['exit' => 'Сначала нужен счёт поставщика: менеджер платит по нему']);
         }
         // Свободное время поставщика — шторкой слотов (`OfferSigningSlots`), время за менеджера — выбором (`PickSigningTime`).
         if (Signing::slotsExit($exit)) {
-            throw ValidationException::withMessages(['exit' => 'Внесите время, что предложил поставщик']);
+            throw ValidationException::withMessages(['exit' => 'Нужно время, что предложил поставщик']);
         }
         // «Запись подтверждена» — с временем, что подтвердил поставщик (шторка, `ConfirmSigning`).
         if (Signing::confirmExit($exit) && ! $offer->deal?->signing_at) {
-            throw ValidationException::withMessages(['exit' => 'Выберите, на когда записали']);
+            throw ValidationException::withMessages(['exit' => 'Нужно время записи']);
         }
         if (Signing::pickExit($exit) && ! $offer->deal?->signing_at && ! ($offer->deal && (Signing::named($offer->deal) || Signing::declined($offer->deal)->isNotEmpty()))) {
-            throw ValidationException::withMessages(['exit' => 'Сначала выберите время']);
+            throw ValidationException::withMessages(['exit' => 'Сначала нужно время']);
         }
         // Владелец списком контактов (`x-route.contacts`, 17.11.2026): первый — в поля имени и телефона шага, все — в шаг и машине.
         $cf = Handover::contactFields($exit->to);
@@ -113,7 +113,7 @@ class RouteController
             // Обязательные имя и телефон шага — ошибкой блока контактов: полей `fields.*` в шторке нет, их ошибку не видно.
             $byKey = collect($exit->staffFields())->keyBy('key');
             if ((($byKey[$cf['name']]['required'] ?? false) && ! ($contacts[0]['name'] ?? null)) || (($byKey[$cf['phone']]['required'] ?? false) && ! ($contacts[0]['phone'] ?? null))) {
-                throw ValidationException::withMessages(['contacts' => 'Впишите ФИО и телефон']);
+                throw ValidationException::withMessages(['contacts' => 'Нужны ФИО и телефон']);
             }
             $request->merge(['fields' => [...(array) $request->input('fields', []), $cf['name'] => $contacts[0]['name'] ?? '', $cf['phone'] => $contacts[0]['phone'] ?? '']]);
         }
@@ -121,7 +121,7 @@ class RouteController
         foreach ($exit->staffFields() as $field) {
             $value = trim((string) $request->input("fields.{$field['key']}", ''));
             if ($value === '' && ($field['required'] ?? false)) {
-                throw ValidationException::withMessages(["fields.{$field['key']}" => 'Заполните']);
+                throw ValidationException::withMessages(["fields.{$field['key']}" => 'Нужно заполнить']);
             }
             if ($value !== '') {
                 // Дата со временем — словами, как её прочтёт менеджер: «20 октября, 10:00».

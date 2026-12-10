@@ -35,7 +35,7 @@
     </div>
 
     @if ($revoked)
-        <p class="text-sm font-medium text-urgent">Парковка погасила пропуск{{ $revoked->revoke_reason ? ': '.mb_lcfirst($revoked->revoke_reason) : '' }}. Выберите, кто заберёт, выдадим новый</p>
+        <p class="text-sm font-medium text-urgent">Парковка погасила пропуск{{ $revoked->revoke_reason ? ': '.mb_lcfirst($revoked->revoke_reason) : '' }}. Нужно выбрать, кто заберёт, выдадим новый</p>
     @elseif ($pass?->used_at)
         <p class="font-medium text-open">Выдан {{ \App\Support\Ago::html($pass->used_at, true, words: false) }}</p>
     @elseif ($pass)
@@ -44,7 +44,7 @@
             <div class="pass-qr mx-auto max-w-64">{!! \App\Park\PassQr::svg($pass) !!}</div>
             <div class="nums pb-4 text-center text-sm tracking-[.2em] text-ink-muted">{{ trim(chunk_split($pass->code, 5, ' ')) }}</div>
         </div>
-        @php $passText = 'Пропуск на получение '.$deal->offer->titleWithYear()."\n".($vehicle->yard ? 'Парковка «'.$vehicle->yard->name.'», '.$vehicle->yard->fullAddress()."\n" : '').'Покажите QR на воротах:'; @endphp
+        @php $passText = 'Пропуск на получение '.$deal->offer->titleWithYear()."\n".($vehicle->yard ? 'Парковка «'.$vehicle->yard->name.'», '.$vehicle->yard->fullAddress()."\n" : '').'QR для ворот:'; @endphp
         <x-ui.share-link :url="$url" :title="'Пропуск '.$deal->offer->titleWithYear()" done="Ссылка на пропуск в буфере" :text="$passText"/>
     @endif
 </section>

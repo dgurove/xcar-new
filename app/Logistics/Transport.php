@@ -612,10 +612,10 @@ class Transport extends Model
             return null;
         }
         if ($this->isPickup() && $this->state === TransportState::Assigned) {
-            return 'Сначала созвонитесь с владельцем';
+            return 'Сначала нужно созвониться с владельцем';
         }
         if ($this->awaitsDocs()) {
-            return $this->docs_sent_at ? 'Отметьте, что документы получены' : 'Ждём, когда отправим документы';
+            return $this->docs_sent_at ? 'Нужно отметить, что документы получены' : 'Ждём, когда отправим документы';
         }
         $hold = $this->saleOffer()?->deal?->pickupHold();
 

@@ -41,7 +41,7 @@ export default class extends Controller {
     label() {
         const form = this.formTarget;
         const mode = form.querySelector('input[name="mode"]:checked')?.value || 'pick';
-        let text = 'Выберите вендора';
+        let text = 'Вендор не выбран';
         let ready = false;
         if (mode === 'pick') {
             const picked = form.querySelector('input[name="vendor_id"]:checked');

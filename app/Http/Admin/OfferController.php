@@ -1639,7 +1639,7 @@ class OfferController
     public function lowerPrice(Request $request, Offer $offer, UpdateOffer $update)
     {
         abort_unless($offer->state === OfferState::Open, 422);
-        $raw = (int) Money::rubles($request->validate(['asking_price' => ['required', 'string', 'max:20']], ['asking_price.required' => 'Впишите цену'])['asking_price']);
+        $raw = (int) Money::rubles($request->validate(['asking_price' => ['required', 'string', 'max:20']], ['asking_price.required' => 'Нужна цена'])['asking_price']);
         if (! $raw || $raw >= (int) $offer->asking_price) {
             return back()->withErrors(['asking_price' => 'Ниже нынешней '.Money::rub($offer->asking_price)]);
         }
@@ -1744,7 +1744,7 @@ class OfferController
                 });
                 $done++;
             } catch (ValidationException $e) {
-                $failed[] = $offer->titleWithYear().', '.(isset($e->errors()['exclusive']) ? 'не выбрано, кому эксклюзив за оценку: откройте «Выставить в продажу» заново'
+                $failed[] = $offer->titleWithYear().', '.(isset($e->errors()['exclusive']) ? 'не выбрано, кому эксклюзив за оценку: нужно открыть «Выставить в продажу» заново'
                     : 'нет '.str_replace(['Для публикации не хватает: ', 'фотографии'], ['', 'фото'], (string) collect($e->errors())->flatten()->first()));
             }
         }
@@ -1878,7 +1878,7 @@ class OfferController
         abort_unless($request->user()->canManageCrm() || ($offer->state === OfferState::Sold && $next === OfferState::Draft), 403);
         // В сделку руками нельзя: сделку заводит «Принять» у подтверждения.
         if ($next === OfferState::Sold) {
-            return back()->withErrors(['state' => 'Примите подтверждение менеджера, сделка заведётся сама']);
+            return back()->withErrors(['state' => 'Нужно принять подтверждение менеджера, сделка заведётся сама']);
         }
         // «В галерею» — окно показа черновика, не переход; висит — «Убрать из галереи».
         if ($next === OfferState::Gallery) {
@@ -2034,7 +2034,7 @@ class OfferController
             'asking_price' => ['required', 'string', 'max:20'], 'bids_close_at' => ['nullable', 'date', 'after:now'], 'audience_rules' => ['nullable', 'json'],
             'binding_until' => ['nullable', 'date'], 'stays' => ['nullable', 'boolean'], 'settlement_id' => ['nullable', 'integer', 'exists:settlements,id'], 'inspection_address' => ['nullable', 'string', 'max:500'],
             'min_bid_price' => ['nullable', 'string', 'max:20'], 'min_bid_share' => ['nullable', 'string', 'max:10']],
-            ['asking_price.required' => 'Укажите цену продажи', 'bids_close_at.after' => 'Срок приёма — позже, чем сейчас']);
+            ['asking_price.required' => 'Нужна цена продажи', 'bids_close_at.after' => 'Срок приёма — позже, чем сейчас']);
         $money = fn (?string $v) => Money::rubles($v) ?: null;
         $prices = array_map($money, array_intersect_key($data, array_flip(['floor_price', 'publish_price', 'asking_price', 'min_bid_price'])) + ['floor_price' => null, 'publish_price' => null]);
         // Доля до продажной (16.11.2026): «0,6» → 0.6, пусто — по умолчанию; поле не пришло — не трогаем.

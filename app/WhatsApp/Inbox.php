@@ -23,7 +23,7 @@ final class Inbox
         $key = 'reply:'.$row['jid'].':'.($row['at'] ?? $row['id']);
         $user = LinkCode::owner($m[1]);
         if ($user === null) {
-            $this->sender->reply($row['jid'], 'Ссылка устарела — нажмите «Подключить WhatsApp» в XCAR ещё раз', $key);
+            $this->sender->reply($row['jid'], 'Ссылка устарела, нужно ещё раз нажать «Подключить WhatsApp» в XCAR', $key);
 
             return;
         }

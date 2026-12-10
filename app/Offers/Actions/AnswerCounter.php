@@ -33,7 +33,7 @@ final class AnswerCounter
             abort_unless($staff->canManageCrm(), 403);
             $manager = $bid->user;
         } elseif ($bid->user_id !== $manager->id) {
-            throw ValidationException::withMessages(['counter' => 'Это не ваше подтверждение']);
+            throw ValidationException::withMessages(['counter' => 'Это чужое подтверждение']);
         }
         // «Согласен» открывает сделку — замороженному нельзя (01.12.2026, `Freezes`), «Отказаться» — можно.
         if (! $staff && $agree) {

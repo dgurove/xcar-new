@@ -469,7 +469,7 @@ class DealController
         // минус вознаграждение в сумме и наличные, не ниже закупочной.
         if ($request->has('sum') && $deal->namesBuyer() && $deal->schemeOf()->paysCar() && ! $deal->forGarageBuyer()) {
             if (! isset($data['sum'])) {
-                throw ValidationException::withMessages(['sum' => 'Впишите сумму сделки']);
+                throw ValidationException::withMessages(['sum' => 'Нужна сумма сделки']);
             }
             $bill = $data['sum'] - (($onTop ?? $deal->rewardOnTop()) ? 0 : (int) $commission) - (int) $deal->contract?->cash_part;
             if ($deal->cost !== null && $bill < $deal->cost) {
@@ -594,7 +594,7 @@ class DealController
             'manager_paid' => [$asksMoney ? 'required' : 'nullable', Rule::in(['yes', 'no'])],
             'supplier_paid' => [MarkSoldDeal::asksSupplier($deal) ? 'required' : 'nullable', Rule::in(['yes', 'no'])],
             'sold_on' => ['required', 'date', 'before_or_equal:today']],
-            ['manager_paid.required' => 'Ответьте: менеджер заплатил?', 'supplier_paid.required' => 'Ответьте: мы заплатили поставщику?'], ['sold_on' => 'когда продали']);
+            ['manager_paid.required' => 'Нужен ответ: менеджер заплатил?', 'supplier_paid.required' => 'Нужен ответ: мы заплатили поставщику?'], ['sold_on' => 'когда продали']);
         $deal = $mark($deal, $request->user(), $data['signed'] === 'yes', isset($data['manager_paid']) ? $data['manager_paid'] === 'yes' : null,
             isset($data['supplier_paid']) ? $data['supplier_paid'] === 'yes' : null, Carbon::parse($data['sold_on'], 'Europe/Moscow'));
 
@@ -679,7 +679,7 @@ class DealController
     public function signed(Request $request, Deal $deal, AttachSignedContract $attach)
     {
         $request->validate(['files' => ['required', 'array', 'max:20'], 'files.*' => ['file', 'max:30720']],
-            ['files.required' => 'Выберите файл договора', 'files.*.max' => 'Файл больше 30 МБ']);
+            ['files.required' => 'Файл договора не выбран', 'files.*.max' => 'Файл больше 30 МБ']);
         foreach ($request->file('files') as $file) {
             $attach($deal, $file, $request->user());
         }

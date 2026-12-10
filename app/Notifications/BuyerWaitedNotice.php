@@ -25,7 +25,7 @@ final class BuyerWaitedNotice extends Notice
 
     public function text(): ?string
     {
-        return 'В продаже, откройте покупателю';
+        return 'В продаже, можно открыть покупателю';
     }
 
     public function href(): string

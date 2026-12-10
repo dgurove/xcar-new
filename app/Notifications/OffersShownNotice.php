@@ -23,15 +23,15 @@ final class OffersShownNotice extends Notice
         if ($n === 1) {
             $offer = Offer::find($this->offerIds[0]);
 
-            return $this->manager->shortName().' открыл вам '.($offer?->titleWithYear() ?? 'автомобиль');
+            return $this->manager->shortName().' открыл '.($offer?->titleWithYear() ?? 'автомобиль');
         }
 
-        return $this->manager->shortName().' открыл вам '.$n.' '.Plural::of($n, ['автомобиль', 'автомобиля', 'автомобилей']);
+        return $this->manager->shortName().' открыл '.$n.' '.Plural::of($n, ['автомобиль', 'автомобиля', 'автомобилей']);
     }
 
     public function text(): ?string
     {
-        return count($this->offerIds) === 1 ? 'Посмотрите и отметьте интерес, если подходит' : 'Всё в вашей ленте';
+        return count($this->offerIds) === 1 ? 'Если подходит, можно отметить интерес' : 'Всё в ленте';
     }
 
     public function href(): string

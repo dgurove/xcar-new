@@ -87,7 +87,7 @@ final class Sender
             // Альфа: «Письмо пришло без вложения»).
             $contents = $attachment->contents();
             if ($contents === null || $contents === '') {
-                throw new RuntimeException('Нет файла вложения «'.$attachment->filename.'» — приложите его заново');
+                throw new RuntimeException('Нет файла вложения «'.$attachment->filename.'», нужно приложить его заново');
             }
             // Картинка в теле (QR пропуска) — частью письма по Content-ID, а не файлом: так её показывают почтовики.
             if ($attachment->is_inline && $attachment->content_id) {

@@ -43,7 +43,7 @@ final class PlaceBidFor
                 }
                 $amount = null;
             } elseif (! $amount) {
-                throw ValidationException::withMessages(['amount' => 'Впишите цену']);
+                throw ValidationException::withMessages(['amount' => 'Нужна цена']);
             }
 
             return PlaceBid::record($offer, $manager, $by, $amount, $comment, $kind, ours: $ours);

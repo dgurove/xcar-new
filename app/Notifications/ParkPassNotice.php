@@ -30,7 +30,7 @@ final class ParkPassNotice extends Notice
 
         return implode("\n", array_filter([
             $yard ? 'Парковка «'.$yard->name.'», '.$yard->fullAddress() : null,
-            'Пропуск в сделке, заберёт '.($this->vehicle->pickup_name ?? 'вы'),
+            'Пропуск в сделке'.($this->vehicle->pickup_name ? ', заберёт '.$this->vehicle->pickup_name : ''),
         ]));
     }
 

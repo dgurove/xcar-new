@@ -57,10 +57,10 @@ async function listBackCameras() {
 function permissionHint() {
     const ua = navigator.userAgent;
     if (/iPhone|iPad|iPod/i.test(ua) && /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|YaBrowser/i.test(ua)) {
-        return 'В Safari нажмите «аА» в адресной строке → «Настройки веб-сайта» → Камера → Разрешить';
+        return 'В Safari «аА» в адресной строке → «Настройки веб-сайта» → Камера → Разрешить';
     }
-    if (/Chrome|CriOS|EdgA|YaBrowser|OPR/i.test(ua)) return 'Нажмите на значок слева от адреса сайта и разрешите камеру';
-    return 'Разрешите камеру для этого сайта в настройках браузера';
+    if (/Chrome|CriOS|EdgA|YaBrowser|OPR/i.test(ua)) return 'Значок слева от адреса сайта, затем разрешить камеру';
+    return 'Нужно разрешить камеру для этого сайта в настройках браузера';
 }
 
 function cameraError(error) {
@@ -74,7 +74,7 @@ function cameraError(error) {
             return { message: 'Камера не найдена', hint: null };
         case 'NotReadableError':
         case 'TrackStartError':
-            return { message: 'Камера занята', hint: 'Закройте другие приложения с камерой и попробуйте снова' };
+            return { message: 'Камера занята', hint: 'Нужно закрыть другие приложения с камерой и повторить' };
         default:
             return { message: 'Камера не открылась', hint: null };
     }
@@ -270,9 +270,9 @@ export class QrScanner {
         try { this.imageCapture = window.ImageCapture && track ? new window.ImageCapture(track) : null; } catch { this.imageCapture = null; }
         await detectorReady;
         if (session !== this.session) return;
-        this.hint.textContent = 'Наведите на QR-код';
+        this.hint.textContent = 'Камеру на QR-код';
         clearTimeout(this.hintTimer);
-        this.hintTimer = setTimeout(() => { if (this.hint) this.hint.textContent = 'Не читается? Поднесите ближе, уберите блик с экрана'; }, SEARCH_HINT_AFTER_MS);
+        this.hintTimer = setTimeout(() => { if (this.hint) this.hint.textContent = 'Не читается? Ближе и без блика на экране'; }, SEARCH_HINT_AFTER_MS);
         this.misses = 0;
         this.frames = 0;
         this.scanned = false;

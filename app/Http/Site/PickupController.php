@@ -51,12 +51,12 @@ class PickupController
         ]) + [
             'pickup_on' => ['required', 'date', 'after_or_equal:today', 'before:+6 months'],
         ], [
-            'name.required' => 'Укажите фамилию, имя и отчество', 'name.min' => 'Укажите фамилию, имя и отчество',
-            'name.regex' => 'Укажите фамилию, имя и отчество',
-            'phone.required' => 'Укажите телефон', 'email.required' => 'Укажите почту: на неё придёт QR-код',
-            'email.email' => 'Проверьте почту', 'pickup_on.required' => 'Выберите, когда заберёте ТС', 'pickup_on.before' => 'Выберите дату в ближайшие полгода',
-            'phone.regex' => 'Проверьте номер телефона',
-            'pickup_on.after_or_equal' => 'Выберите сегодня или позже',
+            'name.required' => 'Нужны фамилия, имя и отчество', 'name.min' => 'Нужны фамилия, имя и отчество',
+            'name.regex' => 'Нужны фамилия, имя и отчество',
+            'phone.required' => 'Нужен телефон', 'email.required' => 'Нужна почта: на неё придёт QR-код',
+            'email.email' => 'Почта с ошибкой', 'pickup_on.required' => 'Нужен день получения ТС', 'pickup_on.before' => 'Нужна дата в ближайшие полгода',
+            'phone.regex' => 'Номер телефона с ошибкой',
+            'pickup_on.after_or_equal' => 'Нужна дата не раньше сегодня',
             'consent.accepted' => 'Нужно согласие на обработку данных',
         ]);
         $submit($vehicle, $data);

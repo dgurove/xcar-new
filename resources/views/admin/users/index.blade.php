@@ -48,8 +48,8 @@
         <div>
             <div class="list-head pt-0">Telegram</div>
             <div class="list">
-                @php $botsText = "Подключите ботов XCAR, чтобы не пропускать новые ТС и сделки:\n1. {$mainBot} ваши сделки, ваш ход, оплаты и чаты\n2. {$offersBot} новые предложения"; @endphp
-                <x-ui.share-link variant="row" url="В каждом нажмите «Запустить», затем «Войти через XCAR»" title="Боты XCAR" done="Текст в буфере" icon="send"
+                @php $botsText = "Боты XCAR, чтобы не пропускать новые ТС и сделки:\n1. {$mainBot} сделки, ваш ход, оплаты и чаты\n2. {$offersBot} новые предложения"; @endphp
+                <x-ui.share-link variant="row" url="В каждом «Запустить», затем «Войти через XCAR»" title="Боты XCAR" done="Текст в буфере" icon="send"
                     :text="$botsText" label="Пригласить в ботов Telegram" :sub="$mainBot.' и '.$offersBot"/>
             </div>
         </div>

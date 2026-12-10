@@ -6,7 +6,7 @@
 <x-ui.sheet :id="'pickup-ask-'.$deal->id" title="Попросить вывоз">
     <div class="list">
         <div class="row"><x-ui.row-icon name="cat-truck" size="s"/><span class="min-w-0">Логистика XCAR назначит исполнителя</span></div>
-        <div class="row"><x-ui.row-icon name="map-pin" size="s"/><span class="min-w-0">Исполнитель заберёт автомобиль и привезёт вам</span></div>
+        <div class="row"><x-ui.row-icon name="map-pin" size="s"/><span class="min-w-0">Исполнитель заберёт автомобиль и привезёт</span></div>
         <div class="row"><x-ui.row-icon name="check" size="s"/><span class="min-w-0">Шаг «Автомобиль забрал» пройдёт сам, когда привезут</span></div>
     </div>
     <form method="post" action="/deals/{{ $deal->id }}/pickup" class="sheet-foot mt-5 flex flex-col gap-2">

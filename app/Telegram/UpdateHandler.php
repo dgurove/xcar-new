@@ -174,7 +174,7 @@ final class UpdateHandler
         if ($action === 'back' || isset($asks[$action])) {
             // Третьим — своё «нет» (19.11.2026, «Вы уверены?»: «Ещё подумаю», `Offers\Warnings`), иначе «Назад».
             [$question, $yes, $no] = ($asks[$action] ?? ['', '']) + [2 => 'Назад'];
-            $this->bot->answer($press->queryId, $question !== '' ? 'Подтвердите' : '');
+            $this->bot->answer($press->queryId, $question !== '' ? 'Нужно подтвердить' : '');
             // Кнопки — рядом или рядами (согласие: «Беру в работу», под ним «Отказываюсь» и «Напомнить через…»).
             $this->bot->edit($press->chatId, $press->messageId, $text($question), [
                 ...($action === 'back' ? self::rows($buttons) : [[['text' => $yes, 'callback_data' => "{$topic}:{$press->id}:sure{$action}"], ['text' => $no, 'callback_data' => "{$topic}:{$press->id}:back"]]]),
@@ -439,7 +439,7 @@ final class UpdateHandler
         $user = User::where('telegram_chat_id', $press->fromId)->first();
         $saved = Cache::get("valuation-bot:{$press->id}");
         if (! $user?->isAdmin() || ! $saved || $saved['user'] !== $user->id) {
-            $this->bot->answer($press->queryId, $saved ? 'Кнопка не для этого аккаунта' : 'Разбор устарел, пришлите фото ещё раз');
+            $this->bot->answer($press->queryId, $saved ? 'Кнопка не для этого аккаунта' : 'Разбор устарел, нужно прислать фото ещё раз');
 
             return;
         }
@@ -782,7 +782,7 @@ final class UpdateHandler
     {
         // Модератор: новые цепочки «Из писем» (с галкой почты) и вход в CRM — кнопка в CRM, не на сайт.
         if ($user->isModerator()) {
-            return [$user->canCrmMail() ? 'Сюда придут заявки с почты, которые надо завести' : 'Заявки с почты придут, когда вам откроют почту в CRM',
+            return [$user->canCrmMail() ? 'Сюда придут заявки с почты, которые надо завести' : 'Заявки с почты придут, когда откроют почту в CRM',
                 ['text' => 'Открыть CRM', 'url' => Surface::Crm->url(Surface::Crm->home())]];
         }
         // Управляющий парковкой (без сайта): заявки, продажи, сроки и оплаты — кнопка на парковку.
@@ -791,7 +791,7 @@ final class UpdateHandler
         }
         // Покупатель: машины, что откроет менеджер, и его сообщения — кнопка в ленту.
         if ($user->isBuyer()) {
-            return ['Сюда придут автомобили, которые откроет '.($user->manager?->shortName() ?? 'ваш менеджер').', и сообщения из чата', ['text' => 'Открыть предложения', 'url' => Surface::Site->url('/offers')]];
+            return ['Сюда придут автомобили, которые откроет '.($user->manager?->shortName() ?? 'менеджер').', и сообщения из чата', ['text' => 'Открыть предложения', 'url' => Surface::Site->url('/offers')]];
         }
         if (! $user->hasDeals()) {
             return ['Сюда придут оплаты, выплаты и просроченные счета с кнопкой решения', $this->open()];

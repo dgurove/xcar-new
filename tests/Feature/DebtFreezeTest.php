@@ -93,7 +93,7 @@ class DebtFreezeTest extends TestCase
         $this->assertNotSame('pending', $bid->fresh()->counter_state);
 
         // Окно у менеджера на сайте; лёд на кнопках «Предложений».
-        $this->actingAs($this->manager)->get(Surface::Site->url('/deals'))->assertOk()->assertSee('Ваш аккаунт заморожен')->assertSee('Из-за них заморожен аккаунт');
+        $this->actingAs($this->manager)->get(Surface::Site->url('/deals'))->assertOk()->assertSee('Аккаунт заморожен')->assertSee('Из-за них заморожен аккаунт');
         $this->actingAs($this->manager)->get(Surface::Site->url('/offers'))->assertOk()->assertSee('ice-zone', false);
 
         // Снять может только поставивший.

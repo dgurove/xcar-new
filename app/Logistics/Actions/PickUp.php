@@ -46,7 +46,7 @@ final class PickUp
     public function __invoke(Transport $t, array $data, User $by): Transport
     {
         if (! $t->isHandledBy($by)) {
-            throw ValidationException::withMessages(['transport' => 'Задача поручена не вам']);
+            throw ValidationException::withMessages(['transport' => 'Задача поручена другому']);
         }
         if (! in_array($t->state, [TransportState::Assigned, TransportState::Agreed], true)) {
             throw ValidationException::withMessages(['transport' => 'Вывоз '.mb_strtolower($t->state->label())]);
@@ -58,7 +58,7 @@ final class PickUp
         if (! $t->isPickup()) {
             // Со стоянки логиста — куда дальше должно быть решено: иначе «Привёз» поставил бы машину «у нас» наугад.
             if ($t->from_depot_id && $t->destination === null) {
-                throw ValidationException::withMessages(['transport' => 'Сначала укажите, куда везти']);
+                throw ValidationException::withMessages(['transport' => 'Сначала нужно указать, куда везти']);
             }
             $t->update(['state' => TransportState::Moving, 'picked_at' => now()]);
             if ($t->from_depot_id && ($offer = $t->saleOffer())) {
@@ -80,7 +80,7 @@ final class PickUp
             $to === Point::Other && ! $address => throw ValidationException::withMessages(['to_address' => 'Адрес']),
             // Админ и логист отмечают факт за исполнителя и без кадров: фото исполнитель шлёт логисту потом, почтой и
             // мессенджером (22.10.2026), она прикрепит их в карточке.
-            ! $by->leadsLogistics() && ! $t->hasLogist($by) && $t->photos('pickup')->isEmpty() => throw ValidationException::withMessages(['photos' => 'Добавьте фото приёма']),
+            ! $by->leadsLogistics() && ! $t->hasLogist($by) && $t->photos('pickup')->isEmpty() => throw ValidationException::withMessages(['photos' => 'Нужны фото приёма']),
             default => null,
         };
 

@@ -24,7 +24,7 @@ export default class extends Controller {
             if (!this.pending && !this.failed()) return;
             e.preventDefault();
             e.stopImmediatePropagation();
-            window.toast?.(this.pending ? 'Файлы ещё загружаются — дождитесь' : 'Файл не загрузился — повторите или уберите', 'danger');
+            window.toast?.(this.pending ? 'Файлы ещё загружаются' : 'Файл не загрузился: повторить или убрать', 'danger');
         }, true);
         this.count();
     }
@@ -224,7 +224,7 @@ export default class extends Controller {
         if (this.pending) {
             this.submitTarget.textContent = `Загружается ${this.pending} ${plural(this.pending, ['файл', 'файла', 'файлов'])}`;
         } else if (failed) {
-            this.submitTarget.textContent = `Не загрузилось ${failed}: нажмите на красное — повторить или ×`;
+            this.submitTarget.textContent = `Не загрузилось ${failed}: красное нажать, чтобы повторить, или ×`;
         } else {
             const parts = [photos ? `${photos} фото` : '', docs ? `${docs} ${plural(docs, ['документ', 'документа', 'документов'])}` : ''].filter(Boolean);
             this.submitTarget.textContent = parts.length ? `Отправить ${parts.join(' и ')}` : 'Отправить отчёт';

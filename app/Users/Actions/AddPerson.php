@@ -153,7 +153,7 @@ final class AddPerson
             'via' => $via,
             'phone' => $login,
             'password' => $password,
-            'text' => "Вам открыт доступ к XCAR\n{$via}: {$login}\nПароль: {$password}\nВход:",
+            'text' => "Доступ к XCAR открыт\n{$via}: {$login}\nПароль: {$password}\nВход:",
         ];
     }
 

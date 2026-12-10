@@ -28,7 +28,7 @@ final class PdfJoin
         try {
             $run = Process::timeout(60)->run([$unite, ...$paths, $out]);
             if (! $run->successful() || ! is_file($out)) {
-                throw new RuntimeException('PDF не склеился, приложите файлы по одному');
+                throw new RuntimeException('PDF не склеился, файлы нужно приложить по одному');
             }
 
             return (string) file_get_contents($out);

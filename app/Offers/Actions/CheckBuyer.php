@@ -38,7 +38,7 @@ final class CheckBuyer
     public static function ready(Deal $deal): void
     {
         if (DealContract::where('deal_id', $deal->id)->first()?->buyerParty()?->reading()) {
-            throw ValidationException::withMessages(['buyer' => 'Скан ещё распознаётся, подождите минуту']);
+            throw ValidationException::withMessages(['buyer' => 'Скан ещё распознаётся, это около минуты']);
         }
     }
 
@@ -46,7 +46,7 @@ final class CheckBuyer
     public static function gate(Deal $deal): void
     {
         if (DealContract::where('deal_id', $deal->id)->first()?->needsBuyerCheck()) {
-            throw ValidationException::withMessages(['buyer' => 'Сначала проверьте реквизиты покупателя']);
+            throw ValidationException::withMessages(['buyer' => 'Сначала нужно проверить реквизиты покупателя']);
         }
     }
 

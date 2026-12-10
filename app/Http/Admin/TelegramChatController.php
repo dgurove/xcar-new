@@ -65,7 +65,7 @@ class TelegramChatController
         } catch (Throwable $e) {
             // Отказ Telegram уже в переписке пузырём с причиной — лента его покажет; сбой сети — ошибкой в поле.
             if (! ($e instanceof RequestException && $e->response->clientError())) {
-                throw new HttpResponseException(response()->json(['message' => 'Telegram не ответил, попробуйте ещё раз'], 422));
+                throw new HttpResponseException(response()->json(['message' => 'Telegram не ответил, можно повторить'], 422));
             }
         }
 

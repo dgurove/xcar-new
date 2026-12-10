@@ -372,7 +372,7 @@ class DealContractController
     public function supplierContract(Request $request, Deal $deal)
     {
         abort_unless($request->user()->canEditDeals() && \App\Offers\SupplierContract::applies($deal), 404);
-        $file = $request->validate(['file' => ['required', 'file', 'max:20480', 'mimes:pdf,jpg,jpeg,png,heic,doc,docx']], ['file.required' => 'Выберите файл'])['file'];
+        $file = $request->validate(['file' => ['required', 'file', 'max:20480', 'mimes:pdf,jpg,jpeg,png,heic,doc,docx']], ['file.required' => 'Файл не выбран'])['file'];
         \App\Offers\SupplierContract::attach($deal->offer, $file);
         $deal->offer->log(\App\Offers\OfferEventType::Note, $request->user(), ['text' => 'Договор от страховой приложен']);
 
@@ -605,7 +605,7 @@ class DealContractController
     {
         abort_unless($request->user()->canEditDeals(), 404);
         $file = $request->validate(['file' => ['required', 'file', 'max:20480']],
-            ['file.required' => 'Выберите заполненный договор', 'file.max' => 'Файл больше 20 МБ'])['file'];
+            ['file.required' => 'Заполненный договор не выбран', 'file.max' => 'Файл больше 20 МБ'])['file'];
         $edit->attach($deal, $file, $request->user());
         // «Сохранить и отправить» (23.11.2026, владелец): приложенный сразу менеджеру — той же дверью, что «Отправить менеджеру».
         if ($request->boolean('send') && $deal->buyer_id) {
@@ -648,7 +648,7 @@ class DealContractController
                 $bytes = DkpWord::docx($deal);
             } catch (\RuntimeException $e) {
                 report($e);
-                abort(503, 'Word сейчас не собрать, скачайте PDF');
+                abort(503, 'Word сейчас не собрать, есть PDF');
             }
 
             return self::download($bytes, $name.'.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', true);

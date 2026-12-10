@@ -50,7 +50,7 @@ final class UpdateDealMoney
             if (! $rewardOnly) {
                 throw ValidationException::withMessages(['commission' => $base !== null
                     ? 'По счёту уже платили: вознаграждение только сверху, сумма и счёт те же'
-                    : 'По счёту сделки уже платили, сначала отмените оплату']);
+                    : 'По счёту сделки уже платили, сначала нужно отменить оплату']);
             }
         }
         // Тумблер «в сумме» (04.12.2026): сумма сделки стоит, вознаграждение сверху двигает всего (`Deal::totalFor`).
@@ -63,7 +63,7 @@ final class UpdateDealMoney
             throw ValidationException::withMessages(['commission' => 'Не больше суммы сделки '.Money::rub($sum)]);
         }
         if ($setCost && ($cost === null || $cost < 1 || ($sum !== null && $cost > $sum))) {
-            throw ValidationException::withMessages(['cost' => $sum !== null ? 'Не больше суммы сделки '.Money::rub($sum) : 'Впишите закупочную']);
+            throw ValidationException::withMessages(['cost' => $sum !== null ? 'Не больше суммы сделки '.Money::rub($sum) : 'Нужна закупочная']);
         }
         $was = $deal->amount;
         $repriced = $price !== null && $price !== $was;

@@ -20,7 +20,21 @@ use Illuminate\Support\Facades\DB;
 final class AutoReply
 {
     /** Слова, по которым автоответ отличают от других сообщений площадки без автора (`PlatformMessage`). */
-    public const MARK = 'Получили Ваше сообщение';
+    public const MARK = 'Сообщение получили';
+
+    /** Прежние слова (до 10.12.2026, без «Ваше» — владелец): старые автоответы в чатах узнаются и стираются так же. */
+    public const MARKS = [self::MARK, 'Получили Ваше сообщение'];
+
+    public static function marked(?string $text): bool
+    {
+        foreach (self::MARKS as $mark) {
+            if (str_contains((string) $text, $mark)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /**
      * Нужен ли автоответ на это сообщение: чат площадки, написал участник, ни автоответа, ни сотрудника в этом чате ещё
@@ -41,7 +55,11 @@ final class AutoReply
     {
         $gone = DB::transaction(function () use ($chat) {
             $chat = Chat::whereKey($chat->id)->lockForUpdate()->firstOrFail();
-            $auto = $chat->messages()->where('author_kind', AuthorKind::Staff)->whereNull('author_id')->where('text', 'like', '%'.self::MARK.'%')->get();
+            $auto = $chat->messages()->where('author_kind', AuthorKind::Staff)->whereNull('author_id')->where(function ($q) {
+                foreach (self::MARKS as $mark) {
+                    $q->orWhere('text', 'like', '%'.$mark.'%');
+                }
+            })->get();
             foreach ($auto as $message) {
                 if ($message->seq > $chat->read_seq_user && $chat->unread_for_user > 0) {
                     $chat->decrement('unread_for_user');

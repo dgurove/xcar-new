@@ -121,7 +121,7 @@ export default class extends Controller {
             this.done = false;
             clearTimeout(this.timer);
             this.idle();
-            this.say(error || 'Почтовый сервер не принял письмо, попробуйте ещё раз', true);
+            this.say(error || 'Почтовый сервер не принял письмо, можно повторить', true);
         }
     }
 

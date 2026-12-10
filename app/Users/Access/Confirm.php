@@ -27,21 +27,21 @@ final class Confirm
     {
         $access = AccessCode::whereIn('purpose', $purposes)->find(Lock::codeId($request));
         if (! $access || ! $access->isLive()) {
-            throw new CodeRefused('gone', $access?->denied_at ? 'Отклонено в Telegram' : 'Код устарел, запросите новый');
+            throw new CodeRefused('gone', $access?->denied_at ? 'Отклонено в Telegram' : 'Код устарел, нужен новый');
         }
         $digits = preg_replace('/\D/', '', (string) $typed);
         if ($digits !== '') {
             if (! $access->matches($digits)) {
                 $access->increment('attempts');
                 throw new CodeRefused($access->attempts >= AccessCode::ATTEMPTS ? 'gone' : 'wrong',
-                    $access->attempts >= AccessCode::ATTEMPTS ? 'Код погашен, запросите новый' : 'Неверный код');
+                    $access->attempts >= AccessCode::ATTEMPTS ? 'Код погашен, нужен новый' : 'Неверный код');
             }
         } elseif (! $access->approved_at) {
             throw new CodeRefused('wait');
         }
         $jwk = DeviceKey::parse($key);
         if (! $jwk || ! DeviceKey::verify($jwk, $access->nonce, $signature)) {
-            throw new CodeRefused('key', 'Браузер не подтвердил ключ, обновите страницу');
+            throw new CodeRefused('key', 'Браузер не подтвердил ключ, нужно обновить страницу');
         }
 
         return [$access, $jwk];

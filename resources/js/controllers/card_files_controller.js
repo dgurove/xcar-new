@@ -40,7 +40,7 @@ export default class extends Controller {
         this.reading();
         const data = await getJson(`${this.urlValue}/read`, { method: 'POST', quiet: true });
         if (data) this.apply(data);
-        else window.toast?.('Не получилось, попробуйте ещё раз');
+        else window.toast?.('Не получилось, можно повторить');
     }
 
     rotate({ params }) {

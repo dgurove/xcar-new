@@ -55,7 +55,7 @@ final class OpenOrder
     public static function messages(): array
     {
         return [
-            'client_id.required' => 'Выберите заказчика', 'brand_id.required' => 'Марка',
+            'client_id.required' => 'Заказчик не выбран', 'brand_id.required' => 'Марка',
             'from_address.required' => 'Откуда забрать', 'to_address.required' => 'Куда везти',
         ];
     }
@@ -70,11 +70,11 @@ final class OpenOrder
         }
         $client = Client::of($by)->whereNull('archived_at')->find($data['client_id']);
         if (! $client) {
-            throw ValidationException::withMessages(['client_id' => 'Выберите заказчика']);
+            throw ValidationException::withMessages(['client_id' => 'Заказчик не выбран']);
         }
         $who = ($data['executor_id'] ?? null) ? User::find($data['executor_id']) : null;
         if ($who && ($who->rejected_at || ! ($who->isContractor() && $who->logist_id === $by->id))) {
-            throw ValidationException::withMessages(['executor_id' => 'Выберите своего исполнителя']);
+            throw ValidationException::withMessages(['executor_id' => 'Нужен свой исполнитель']);
         }
         if ($t && $t->state->picked() && $t->executor_id !== $who?->id) {
             throw ValidationException::withMessages(['executor_id' => 'ТС уже забрали: исполнителя не поменять']);

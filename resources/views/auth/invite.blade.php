@@ -2,9 +2,9 @@
      менеджеру (ссылка админа, одноразовая) — имя, логин, пароль, телефон, почта. Форма уходит без Turbo: управляющего и
      модератора ответ уводит на park.xcar или CRM, а редирект на другой хост запрос Turbo (fetch) не проходит — CORS. --}}
 @php($manager = $invite->forBuyer() ? $invite->manager : null)
-<x-ui.auth :title="! $invite->isActive() ? 'Ссылка не действует' : ($manager ? $manager->shortName().' приглашает вас в XCAR' : 'Вас приглашают в XCAR')">
+<x-ui.auth :title="! $invite->isActive() ? 'Ссылка не действует' : ($manager ? $manager->shortName().' приглашает в XCAR' : 'Приглашение в XCAR')">
     @if (! $invite->isActive())
-        <p class="mt-4 text-ink-muted">{{ $invite->isUsedUp() ? 'По этой ссылке уже зарегистрировались' : ($invite->isExpired() ? 'Срок ссылки вышел, попросите новую' : 'Попросите новую ссылку'.($manager ? ' у '.$manager->shortName() : '')) }}</p>
+        <p class="mt-4 text-ink-muted">{{ $invite->isUsedUp() ? 'По этой ссылке уже зарегистрировались' : ($invite->isExpired() ? 'Срок ссылки вышел, нужна новая' : 'Нужна новая ссылка'.($manager ? ' от '.$manager->shortName() : '')) }}</p>
         <a href="/login" class="btn btn-quiet mt-6 w-full">У меня уже есть аккаунт</a>
     @else
         @if ($manager)
@@ -12,14 +12,14 @@
                 <x-ui.avatar :user="$manager" :size="48" class="text-lg"/>
                 <div class="min-w-0">
                     <div class="truncate font-medium">{{ $manager->name }}</div>
-                    <div class="text-sm text-ink-muted">ваш менеджер</div>
+                    <div class="text-sm text-ink-muted">менеджер</div>
                 </div>
             </div>
         @else
             <p class="mt-4 text-ink-muted">{{ $invite->intro() }}</p>
         @endif
         @if ($preview)
-            <p class="mt-5 text-sm text-ink-muted">Так ссылку видит {{ $manager ? 'покупатель' : 'тот, кого вы зовёте' }}. Регистрируется он сам, по вашей ссылке</p>
+            <p class="mt-5 text-sm text-ink-muted">Так ссылку видит {{ $manager ? 'покупатель' : 'приглашённый' }}. Регистрируется он сам, по этой ссылке</p>
         @else
         <form method="post" action="/i/{{ $invite->code }}" enctype="multipart/form-data" class="mt-6 space-y-3" data-controller="login" data-turbo="false">
             @csrf
@@ -37,7 +37,7 @@
             <input name="login" required autocomplete="username" autocapitalize="none" spellcheck="false" class="field-input" placeholder="Логин, например ivan.petrov" value="{{ old('login') }}" data-login-target="login" data-action="input->login#touched">
             <input name="password" type="password" required autocomplete="new-password" class="field-input" placeholder="Пароль, от восьми знаков">
             @if ($invite->allows('phone'))
-                <x-ui.phones name="phone" id="invite-phone" :required="! $invite->forBuyer()" :placeholder="$invite->forBuyer() ? 'Телефон, если хотите' : 'Телефон'" :value="old('phone')"/>
+                <x-ui.phones name="phone" id="invite-phone" :required="! $invite->forBuyer()" :placeholder="$invite->forBuyer() ? 'Телефон, по желанию' : 'Телефон'" :value="old('phone')"/>
             @endif
             @if ($invite->allows('email'))
                 <input name="email" type="email" inputmode="email" autocomplete="email" class="field-input" placeholder="Почта, если есть" value="{{ old('email') }}">

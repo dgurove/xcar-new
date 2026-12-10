@@ -134,7 +134,7 @@ final class ChatNotice extends Notice
     public function toTelegram(): ?array
     {
         $m = $this->message;
-        if ($m->author_kind !== AuthorKind::Participant && ! $m->author_id && str_contains((string) $m->text, AutoReply::MARK)) {
+        if ($m->author_kind !== AuthorKind::Participant && ! $m->author_id && AutoReply::marked($m->text)) {
             return null;
         }
         $chat = $m->chat;

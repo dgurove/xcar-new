@@ -38,7 +38,7 @@ export default class extends Controller {
         if (submitter?.name) data.append(submitter.name, submitter.value);
         // Кнопке с data-file-any галки не нужны (упрощённая выгрузка — ДЛ и наша цена).
         if (!submitter?.hasAttribute('data-file-any') && el.querySelector('input[type=checkbox]') && !el.querySelector('input[type=checkbox]:checked')) {
-            window.toast?.('Выберите, что выгружать', 'danger');
+            window.toast?.('Не выбрано, что выгружать', 'danger');
             return null;
         }
         // У кнопки может быть свой formaction (акт сверки и Excel из одной формы).

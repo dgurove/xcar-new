@@ -52,7 +52,7 @@ class ReportController
         $photos = $own($data['photos'] ?? [], 'photos');
         $docs = array_filter(array_map(fn ($ids) => $own($ids, 'papers'), array_intersect_key($data['docs'] ?? [], array_flip($kinds))));
         if (! $photos && ! $docs) {
-            return back()->withInput()->withErrors(['report' => 'Отметьте фото или добавьте документ']);
+            return back()->withInput()->withErrors(['report' => 'Нужно отметить фото или добавить документ']);
         }
         $parent = $this->parent($vehicle, $data['parent'] ?? null);
 

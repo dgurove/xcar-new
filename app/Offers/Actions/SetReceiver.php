@@ -40,7 +40,7 @@ final class SetReceiver
             // Свой покупатель менеджера сделки — не любой человек системы.
             $buyer = User::whereKey((int) $who)->where('manager_id', $deal->buyer_id)->first();
             if (! $buyer) {
-                throw ValidationException::withMessages(['who' => 'Выберите, кто заберёт']);
+                throw ValidationException::withMessages(['who' => 'Кто заберёт?']);
             }
             $fields['receiver_user_id'] = $buyer->id;
         }

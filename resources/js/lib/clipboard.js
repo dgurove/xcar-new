@@ -19,7 +19,7 @@ export async function copyText(text, done = 'В буфере') {
     if (ok) {
         if (done) window.toast?.(done);
     } else {
-        window.toast?.('Не получилось скопировать, выделите и скопируйте руками', 'danger');
+        window.toast?.('Не получилось скопировать, нужно выделить и скопировать руками', 'danger');
     }
     return ok;
 }

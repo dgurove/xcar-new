@@ -33,7 +33,7 @@ final class MakeManager
             throw ValidationException::withMessages(['user' => 'Он не покупатель']);
         }
         if ($blockers = self::blockers($user)) {
-            throw ValidationException::withMessages(['user' => 'Сначала закройте его дела: '.implode(', ', $blockers)]);
+            throw ValidationException::withMessages(['user' => 'Сначала нужно закрыть его дела: '.implode(', ', $blockers)]);
         }
 
         // Чем человек войдёт: у покупателя контакта может не быть вовсе (заведён по одному имени) — менеджеру без него

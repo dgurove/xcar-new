@@ -22,7 +22,7 @@ final class BuyerInterestNotice extends Notice
 
     public function text(): ?string
     {
-        return $this->interest->comment ?: 'Свяжитесь с покупателем.';
+        return $this->interest->comment ?: 'Нужно связаться с покупателем';
     }
 
     public function href(): string

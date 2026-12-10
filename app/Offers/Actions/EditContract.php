@@ -64,7 +64,7 @@ final class EditContract
                 $pdf = Soffice::convert((string) file_get_contents($file->getRealPath()), $ext, 'pdf');
             } catch (\Throwable $e) {
                 report($e);
-                throw ValidationException::withMessages(['file' => 'Не получилось открыть файл: сохраните его в Word (.docx) и приложите снова']);
+                throw ValidationException::withMessages(['file' => 'Не получилось открыть файл, нужен Word (.docx)']);
             }
         }
         $contract = $this->word($deal, $by);
@@ -85,7 +85,7 @@ final class EditContract
     {
         $contract = DealContract::for($deal);
         if ($contract->shown_at !== null) {
-            throw ValidationException::withMessages(['file' => 'Договор у менеджера: сначала отзовите его']);
+            throw ValidationException::withMessages(['file' => 'Договор у менеджера: сначала его нужно отозвать']);
         }
         self::drop($deal, $contract);
         $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Договор снова сформирован из данных сделки']);

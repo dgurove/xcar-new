@@ -29,9 +29,9 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  */
 final class RemoveManagerFile
 {
-    public const LATE = 'Уже приняли, напишите в чат';
+    public const LATE = 'Уже приняли, убрать можно через чат';
 
-    public const SENT = 'Ушёл поставщику, напишите в чат';
+    public const SENT = 'Ушёл поставщику, убрать можно через чат';
 
     public function __construct(private PlaceOnStage $place) {}
 
@@ -40,7 +40,7 @@ final class RemoveManagerFile
     {
         abort_unless(self::belongs($deal, $media), 404);
         if (! $deal->isActive()) {
-            return 'Сделка закрыта, напишите в чат';
+            return 'Сделка закрыта, убрать можно через чат';
         }
         $position = $deal->offer?->position(Track::Sale);
         foreach (self::holders($deal, $media)->filter->done_at as $req) {

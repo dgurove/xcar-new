@@ -205,13 +205,13 @@ final class ApplyReprice
         foreach ($live as $bid) {
             $choice = $bids[$bid->id] ?? $bids[(string) $bid->id] ?? null;
             if (! in_array($choice, [self::KEEP, self::UPDATE, self::ASK], true)) {
-                throw ValidationException::withMessages(['reprice' => 'Решите по каждому, кто подтвердил: '.$bid->user->shortName()]);
+                throw ValidationException::withMessages(['reprice' => 'Нужно решение по каждому, кто подтвердил: '.$bid->user->shortName()]);
             }
             $out['bids'][$bid->id] = $choice;
         }
         if ($liveDeal) {
             if (! in_array($deal, [self::KEEP, self::UPDATE, self::ASK], true)) {
-                throw ValidationException::withMessages(['reprice' => 'Решите по сделке: оставить прежнюю закупочную, обновить или спросить']);
+                throw ValidationException::withMessages(['reprice' => 'Нужно решение по сделке: оставить прежнюю закупочную, обновить или спросить']);
             }
             if ($deal !== self::KEEP && ! $liveDeal->moneyEditable()) {
                 throw ValidationException::withMessages(['reprice' => 'По счёту сделки уже платили — закупочную в ней можно только оставить']);

@@ -27,7 +27,7 @@ final class MarkGarageSold
     public function __invoke(Car $car, array $data, User $by, array $mark = []): Car
     {
         if ($car->isFrozen()) {
-            throw ValidationException::withMessages(['sold_price' => 'По ТС выставлен счёт: сначала аннулируйте его']);
+            throw ValidationException::withMessages(['sold_price' => 'По ТС выставлен счёт: сначала его нужно аннулировать']);
         }
         $staff = $by->garageStaff();
         if ($car->papersPending()) {

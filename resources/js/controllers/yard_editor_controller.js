@@ -140,7 +140,7 @@ export default class extends Controller {
     remove() {
         const r = this.row();
         if (!r) return;
-        if (this.taken.has(r.id)) { this.say(`В ряду ${r.name || 'без буквы'} стоят машины, сначала переставьте их`); return; }
+        if (this.taken.has(r.id)) { this.say(`В ряду ${r.name || 'без буквы'} стоят машины, сначала их нужно переставить`); return; }
         this.change(() => { this.rows = this.rows.filter((x) => x !== r); });
         this.select(null);
     }

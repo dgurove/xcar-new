@@ -75,7 +75,7 @@ class BuyerChangeTest extends TestCase
         $this->actingAs($this->manager)->post(self::SITE.'/deals/'.$deal->id.'/buyer-new', ['kind' => 'company'])->assertSessionHasNoErrors();
         $this->assertSame(PartyKind::Company, DealContract::for($deal->fresh())->draftParty->kind);
         $empty = $this->actingAs($this->manager)->put(self::SITE.'/deals/'.$deal->id.'/contract', ['buyer_id' => 'draft', 'buyer' => ['kind' => 'company']]);
-        $empty->assertSessionHasErrors(['buyer.org' => 'Укажите название организации', 'buyer.inn' => 'Укажите ИНН']);
+        $empty->assertSessionHasErrors(['buyer.org' => 'Нужно название организации', 'buyer.inn' => 'Нужен ИНН']);
         $this->actingAs($this->manager)->put(self::SITE.'/deals/'.$deal->id.'/contract', ['buyer_id' => 'draft', 'buyer' => ['kind' => 'company',
             'org' => 'ООО «Ромашка»', 'inn' => '7707083893', 'director' => 'Иванов И. И.', 'legal_address' => 'г. Москва']])->assertSessionHasNoErrors();
         $company = DealContract::for($deal->fresh())->buyer;

@@ -104,7 +104,7 @@ class BuyerCardFilesTest extends TestCase
         // Без файлов поля по-прежнему обязательны.
         $this->actingAs($this->manager)->post(self::SITE.'/deals/'.$deal->id.'/buyer-new', ['kind' => 'company']);
         $this->actingAs($this->manager)->put(self::SITE.'/deals/'.$deal->id.'/contract', ['buyer_id' => 'draft', 'buyer' => ['kind' => 'company']])
-            ->assertSessionHasErrors(['buyer.org' => 'Укажите название организации']);
+            ->assertSessionHasErrors(['buyer.org' => 'Нужно название организации']);
     }
 
     public function test_entrepreneur_filled_from_card_waits_only_for_passport_scan(): void
@@ -153,7 +153,7 @@ class BuyerCardFilesTest extends TestCase
 
         // «Всё верно» шторки проверки — рано.
         $this->actingAs($this->admin)->put($this->crm.'/work/deals/'.$deal->id.'/contract', $fields + ['then' => 'contract'])
-            ->assertSessionHasErrors(['buyer' => 'Скан ещё распознаётся, подождите минуту']);
+            ->assertSessionHasErrors(['buyer' => 'Скан ещё распознаётся, это около минуты']);
         // Просто сохранили данные — сохранены, но не проверены.
         $this->actingAs($this->admin)->put($this->crm.'/work/deals/'.$deal->id.'/contract', $fields)->assertSessionHasNoErrors();
         $this->assertNull($deal->fresh()->contract->buyer_checked_sum);

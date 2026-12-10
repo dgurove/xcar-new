@@ -131,7 +131,7 @@ export default class extends Controller {
         const link = this.state === 'link';
         this.stepTargets.forEach((step) => { step.hidden = step.dataset.step !== (link ? 'link' : 'code'); });
         this.titleTarget.textContent = this.mode === 'renew' ? `Ещё ${this.minutesValue} ${plural(this.minutesValue, ['минута', 'минуты', 'минут'])}`
-            : this.state === 'enroll' ? 'Подтвердите вход' : 'Продолжить работу';
+            : this.state === 'enroll' ? 'Подтверждение входа' : 'Продолжить работу';
         this.closeTarget.hidden = this.mode !== 'renew';
         this.dialogTarget.classList.toggle('is-frozen', this.mode === 'freeze');
         this.inputTarget.value = '';
@@ -235,7 +235,7 @@ export default class extends Controller {
             signed = await proof(this.nonce);
         } catch {
             this.verifying = false;
-            this.note('Браузер не дал ключ устройства, обновите его', true);
+            this.note('Браузер не дал ключ устройства, нужно обновить браузер', true);
             return;
         }
         if (code) this.note('Проверяем');
@@ -347,7 +347,7 @@ export default class extends Controller {
     async prepareLink() {
         if (!this.hasLinkButtonTarget || this.linking) return;
         const r = await this.post('/lock/link', {});
-        if (!r?.ok) { this.linkNoteTarget.textContent = r ? 'Не получилось, обновите страницу' : 'Нет связи'; return; }
+        if (!r?.ok) { this.linkNoteTarget.textContent = r ? 'Не получилось, нужно обновить страницу' : 'Нет связи'; return; }
         this.linking = await r.json();
         this.nonce = this.linking.nonce;
         if (this.linking.topics !== undefined) document.dispatchEvent(new CustomEvent('live:retopic', { detail: { topics: this.linking.topics } }));
@@ -357,7 +357,7 @@ export default class extends Controller {
 
     link() {
         if (!this.linking) return;
-        this.linkNoteTarget.textContent = 'Нажмите «Запустить» и вернитесь сюда';
+        this.linkNoteTarget.textContent = 'Нужно нажать «Запустить» и вернуться сюда';
         this.go(this.linking.app, this.linking.web);
     }
 

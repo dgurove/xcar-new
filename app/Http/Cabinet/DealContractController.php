@@ -22,7 +22,7 @@ class DealContractController
         abort_unless($deal->buyer_id === $request->user()->id && $deal->isActive(), 404);
         $party = $set($deal, $request->user(), $request->validate(\App\Offers\Actions\SetDealPayer::rules(), \App\Offers\Actions\SetDealPayer::messages()));
 
-        return back()->with('toast', $party->id === $request->user()->party_id ? 'Платите вы' : 'Платит '.$party->name);
+        return back()->with('toast', $party->id === $request->user()->party_id ? 'Платит сам' : 'Платит '.$party->name);
     }
 
     /** «Запросить счёт…» у комиссии (18.11.2026): счёт подбора — документом с номером и PDF (`RequestFeeInvoice`). */

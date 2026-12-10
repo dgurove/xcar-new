@@ -47,13 +47,13 @@ final class AssignExecutor
         }
         // Свой исполнитель — чужую машину; менеджер сделки или держатель гаража свою забирает сам («… сам»).
         if ($kind === Channel::Partner && $who && $who->is(Choices::managerOf($t))) {
-            throw ValidationException::withMessages(['executor_id' => $who->shortName().' — это его ТС: выберите «'.$who->shortName().' сам»']);
+            throw ValidationException::withMessages(['executor_id' => $who->shortName().': это его ТС, нужно выбрать «'.$who->shortName().' сам»']);
         }
 
         // Маршрут через стоянки (20.10.2026, `Logistics\Route`) ведёт логист: отдать его другому виду — сначала убрать стоянки.
         $ahead = Transport::where('route_id', $t->route_id)->where('seq', '>', $t->seq)->where('state', TransportState::Planned)->get();
         if ($ahead->isNotEmpty() && $kind !== Channel::Logist) {
-            throw ValidationException::withMessages(['channel' => 'В маршруте есть стоянки: их ведёт логист. Сначала уберите стоянки']);
+            throw ValidationException::withMessages(['channel' => 'В маршруте есть стоянки: их ведёт логист. Сначала нужно убрать стоянки']);
         }
 
         return DB::transaction(function () use ($t, $kind, $who, $by, $cdek, $batch, $ahead) {
@@ -115,12 +115,12 @@ final class AssignExecutor
             throw ValidationException::withMessages(['executor_id' => 'У '.$who->shortName().' закрыт доступ']);
         }
         match ($kind) {
-            Channel::Logist => $who?->isLogist() ?: throw ValidationException::withMessages(['executor_id' => 'Выберите логиста']),
-            Channel::Staff => $who?->isDriver() ?: throw ValidationException::withMessages(['executor_id' => 'Выберите сотрудника на вывозе']),
-            Channel::Partner => $who && Choices::partnerable($who) ?: throw ValidationException::withMessages(['executor_id' => 'Выберите менеджера или исполнителя']),
+            Channel::Logist => $who?->isLogist() ?: throw ValidationException::withMessages(['executor_id' => 'Логист не выбран']),
+            Channel::Staff => $who?->isDriver() ?: throw ValidationException::withMessages(['executor_id' => 'Сотрудник на вывозе не выбран']),
+            Channel::Partner => $who && Choices::partnerable($who) ?: throw ValidationException::withMessages(['executor_id' => 'Нужен менеджер или исполнитель']),
             Channel::Manager => $who ?: throw ValidationException::withMessages(['executor_id' => 'Кто именно']),
             // Аукцион назначают не формой, а продажей: «Продана на аукционе» (`SellAtAuction`).
-            Channel::Auction => throw ValidationException::withMessages(['channel' => 'Отметьте продажу на аукционе']),
+            Channel::Auction => throw ValidationException::withMessages(['channel' => 'Нужно отметить продажу на аукционе']),
         };
     }
 

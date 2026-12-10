@@ -67,7 +67,7 @@
     <div class="row flex-col items-stretch gap-2">
         <p class="text-danger">{{ \App\Billing\Party::oursMessage($ours) }}</p>
         @if ($toRos)
-            <form method="post" action="/work/deals/{{ $deal->id }}/scheme" data-turbo-confirm="Перевести сделку через Р.О.С.?" data-turbo-confirm-text="Покупатель заплатит Р.О.С. по счёту с НДС, Р.О.С. заплатит поставщику. Покупателем впишите того, кто покупает">
+            <form method="post" action="/work/deals/{{ $deal->id }}/scheme" data-turbo-confirm="Перевести сделку через Р.О.С.?" data-turbo-confirm-text="Покупатель заплатит Р.О.С. по счёту с НДС, Р.О.С. заплатит поставщику. Покупателем нужно вписать того, кто покупает">
                 @csrf<input type="hidden" name="scheme" value="ros"><input type="hidden" name="scheme_ok" value="1">
                 <button class="btn btn-s btn-accent">Перевести через Р.О.С.</button>
             </form>

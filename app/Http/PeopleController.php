@@ -159,9 +159,9 @@ class PeopleController
     private static function linkText(string $kind): string
     {
         return match ($kind) {
-            'buyer' => 'Вас приглашают в XCAR: откройте ссылку и зарегистрируйтесь',
-            'contractor' => 'Вас приглашают в Logistics XCAR: откройте ссылку и зарегистрируйтесь',
-            default => 'Вас приглашают в XCAR: откройте ссылку и зарегистрируйтесь',
+            'buyer' => 'Приглашение в XCAR: регистрация по ссылке',
+            'contractor' => 'Приглашение в Logistics XCAR: регистрация по ссылке',
+            default => 'Приглашение в XCAR: регистрация по ссылке',
         };
     }
 }

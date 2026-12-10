@@ -115,7 +115,7 @@ class YardController
     public function destroy(Yard $yard)
     {
         if (Vehicle::where('yard_id', $yard->id)->exists() || ParkRequest::where('yard_id', $yard->id)->exists() || Tariff::where('yard_id', $yard->id)->exists()) {
-            throw ValidationException::withMessages(['name' => 'На парковке есть ТС, заявки или прайс, закройте её']);
+            throw ValidationException::withMessages(['name' => 'На парковке есть ТС, заявки или прайс, её можно только закрыть']);
         }
         $yard->delete();
 

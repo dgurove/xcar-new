@@ -123,7 +123,7 @@ export default class extends Controller {
         body.append('file', sheet ? file : await shrink(file, { max: 2400, quality: 0.92 }));
         const data = await getJson(this.fileUrlValue, { method: 'POST', body, timeout: 60_000, quiet: true });
         this.reading = false;
-        if (!data) return this.fileState('fail', 'Не получилось прочитать, попробуйте ещё раз');
+        if (!data) return this.fileState('fail', 'Не получилось прочитать, можно повторить');
         if (!data.text) return this.fileState('fail', sheet ? 'В таблице нет номеров убытка' : 'На фото нет номеров убытка');
         this.fileState('done', size(file.size));
         if (data.sure) {
@@ -161,7 +161,7 @@ export default class extends Controller {
         const started = performance.now();
         // Сбой пишется в самом окне разбора, поэтому запрос — без тоста.
         const data = await getJson(this.urlValue, { method: 'POST', json: this.ask(text), quiet: true });
-        if (!data) return this.fail('Не получилось разобрать, попробуйте ещё раз');
+        if (!data) return this.fail('Не получилось разобрать, можно повторить');
         await sleep(Math.max(0, 300 - (performance.now() - started)));
 
         const { counts } = data;

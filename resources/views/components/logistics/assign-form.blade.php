@@ -120,7 +120,7 @@
             </div>
         @endif
     @else
-        <x-ui.empty>Пока некому: позовите логиста или сотрудника ссылкой в «Пользователях»</x-ui.empty>
+        <x-ui.empty>Пока некому, позвать логиста или сотрудника можно ссылкой в «Пользователях»</x-ui.empty>
     @endif
     @error('channel')<p class="field-error">{{ $message }}</p>@enderror
     @error('executor_id')<p class="field-error">{{ $message }}</p>@enderror

@@ -19,7 +19,7 @@ final class SetOfferRegions
         $all = Region::pluck('id')->all();
         $ids = array_values(array_intersect($all, array_map('intval', $ids)));
         if (! $ids) {
-            throw ValidationException::withMessages(['regions' => 'Отметьте хотя бы один регион']);
+            throw ValidationException::withMessages(['regions' => 'Нужен хотя бы один регион']);
         }
         sort($ids);
         $user->update(['offer_regions' => count($ids) === count($all) ? null : $ids]);

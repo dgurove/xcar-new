@@ -37,7 +37,7 @@ final class PayChoice
             'paid_at' => ['exclude_if:way,link', 'nullable', 'date', 'before_or_equal:today'],
             'ref' => ['exclude_unless:way,transfer', 'nullable', 'string', 'max:60'],
             'slip' => ['exclude_unless:way,transfer', 'nullable', 'file', 'max:20480', 'mimes:pdf,jpg,jpeg,png,heic'],
-        ], ['email.email' => 'Проверьте почту']);
+        ], ['email.email' => 'Почта с ошибкой']);
         // Комиссия без счёта — только ссылкой или наличными (18.11.2026): перевода по счёту нет, пока счёт не запросили.
         if ($data['way'] === 'transfer' && ! $invoice->isDocument()) {
             throw ValidationException::withMessages(['way' => 'Подбор оплачивается по ссылке или наличными. Нужен счёт — «Запросить счёт…»']);
@@ -45,7 +45,7 @@ final class PayChoice
         // Перевод на Р.О.С. — только с документом об оплате (04.12.2026, владелец): выписки Р.О.С. у нас нет, заявку проверяем по нему
         // (`Payment::staffChecks`). ПРАЙМ находит выписка — документ по желанию.
         if ($data['way'] === 'transfer' && $invoice->seller === \App\Billing\Seller::Ros && ! $request->hasFile('slip')) {
-            throw ValidationException::withMessages(['slip' => 'Приложите документ об оплате']);
+            throw ValidationException::withMessages(['slip' => 'Нужен документ об оплате']);
         }
         $amount = isset($data['amount']) ? (float) $data['amount'] : ($data['way'] === 'link' ? PayLink::defaultAmount($invoice) : round($invoice->remaining() - $invoice->claimed(), 2));
         if ($amount <= 0) {

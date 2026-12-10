@@ -150,7 +150,7 @@
                             @if ($carPay && $cityGap)
                                 <div class="send-under">
                                     <button type="button" class="btn btn-s btn-quiet w-full gap-2 opacity-50" disabled><x-ui.icon name="clip" class="size-4"/>Приложить документ об оплате</button>
-                                    <p class="field-error">Сначала укажите город подписания</p>
+                                    <p class="field-error">Сначала нужен город подписания</p>
                                 </div>
                             @elseif ($carPay)
                                 <div class="send-under send-pair">
@@ -194,7 +194,7 @@
                         @if ($supplierStep && $cityGap)
                             <div class="send-under">
                                 <button type="button" class="btn btn-s btn-quiet w-full gap-2 opacity-50" disabled><x-ui.icon name="clip" class="size-4"/>Приложить документ об оплате</button>
-                                <p class="field-error">Сначала укажите город подписания</p>
+                                <p class="field-error">Сначала нужен город подписания</p>
                             </div>
                         @elseif ($supplierStep)
                             {{-- «Приложить» одним документом (24.11.2026, `x-ui.photo-pdf`): фото и файлы — один документ об оплате. --}}

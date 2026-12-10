@@ -96,7 +96,7 @@ final class Handler
 
             return;
         }
-        $this->bot->quietly(fn () => $this->bot->say($chatId, 'Сюда приходят новые предложения, как только они выходят. Каждое — PDF с текстом для клиента: просто перешлите его',
+        $this->bot->quietly(fn () => $this->bot->say($chatId, 'Сюда приходят новые предложения, как только они выходят. Каждое с PDF для клиента, его можно переслать',
             ['inline_keyboard' => [[Card::site('🌐 XCAR', Card::url('offers', $this->bot->logsIn()), $this->bot->logsIn())]]]));
     }
 
@@ -177,7 +177,7 @@ final class Handler
         $main = $user->telegram_chat_id === null ? app(Bot::class)->startUrl('hi') : null;
         // Полным именем: видно, под каким аккаунтом бот (21.10.2026).
         $this->bot->quietly(fn () => $this->bot->say($chatId, 'Готово, '.e($user->name).'. Новые предложения пришлю, как только они выйдут'
-            .($main ? "\nСделки, ваш ход, оплаты и чаты: @".app(Bot::class)->username() : ''),
+            .($main ? "\nСделки, оплаты и чаты: @".app(Bot::class)->username() : ''),
             $main ? ['inline_keyboard' => [[['text' => 'Подключить @'.app(Bot::class)->username(), 'url' => $main]]]] : null));
     }
 
@@ -213,8 +213,8 @@ final class Handler
         $out = app(LogoutTelegram::class)($chatId);
         $this->bot->quietly(fn () => $this->bot->say($chatId, match (true) {
             $out === LogoutTelegram::LOCKED => 'Выйти нельзя, пока вход в XCAR только через Telegram',
-            $out instanceof User => 'Вы вышли из аккаунта '.e($out->name),
-            default => 'Вы не вошли',
+            $out instanceof User => 'Выход из аккаунта '.e($out->name),
+            default => 'Вход не выполнен',
         }, $out === LogoutTelegram::LOCKED ? null : ['inline_keyboard' => [[['text' => 'Войти через XCAR', 'url' => ConnectLink::url(ConnectLink::OFFERS)]]]]));
     }
 
@@ -226,7 +226,7 @@ final class Handler
     {
         $main = app(Bot::class)->startUrl('hi');
         if ($user) {
-            $this->bot->quietly(fn () => $this->bot->say($chatId, 'Это бот для менеджеров XCAR. Ваши уведомления приходят в @'.app(Bot::class)->username(),
+            $this->bot->quietly(fn () => $this->bot->say($chatId, 'Это бот для менеджеров XCAR. Уведомления приходят в @'.app(Bot::class)->username(),
                 $main ? ['inline_keyboard' => [[['text' => 'Открыть @'.app(Bot::class)->username(), 'url' => $main]]]] : null));
 
             return;

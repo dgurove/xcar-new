@@ -84,7 +84,7 @@ class PayController
         // Только почта для чека: имени плательщика нет нигде (18.11.2026).
         $data = $request->validate([
             'email' => ['nullable', 'email', 'max:120'],
-        ], ['email.email' => 'Проверьте почту']);
+        ], ['email.email' => 'Почта с ошибкой']);
         $way = (string) $request->input('via', 'card');
         $way = in_array($way, self::WAYS, true) ? $way : 'card';
         try {
@@ -130,7 +130,7 @@ class PayController
             }
 
             if ($request->expectsJson()) {
-                return response()->json(['message' => 'Оплата сейчас недоступна, попробуйте через несколько минут'], 503);
+                return response()->json(['message' => 'Оплата сейчас недоступна, можно повторить через несколько минут'], 503);
             }
 
             // Признак в адресе, а не во flash: страницу перечитывает ещё и воркер, и flash доставался ему.

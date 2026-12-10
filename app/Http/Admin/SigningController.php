@@ -54,7 +54,7 @@ final class SigningController
     public function wish(Request $request, Deal $deal, SaveSigningWish $save)
     {
         abort_unless($request->user()->canEditDeals(), 403);
-        $data = $request->validate(['slots' => ['required', 'array', 'max:60'], 'slots.*' => ['string', 'max:16']], ['slots.required' => 'Отметьте хотя бы один день']);
+        $data = $request->validate(['slots' => ['required', 'array', 'max:60'], 'slots.*' => ['string', 'max:16']], ['slots.required' => 'Нужен хотя бы один день']);
         $deal = $save($deal, $request->user(), $data['slots'], staff: true);
         Signing::promptLetter($deal->offer, $request->user());
 
@@ -68,14 +68,14 @@ final class SigningController
         $decline($deal, $request->user(), staff: true);
         Signing::promptLetter($deal->offer, $request->user());
 
-        return back(fallback: '/work/deals/'.$deal->id)->with('toast', 'Напишите поставщику: предложите другое время');
+        return back(fallback: '/work/deals/'.$deal->id)->with('toast', 'Поставщику нужно предложить другое время');
     }
 
     /** Город подписания за менеджера (25.11.2026, `SetSigningCity`). */
     public function city(Request $request, Deal $deal, SetSigningCity $set)
     {
         abort_unless($request->user()->canEditDeals(), 403);
-        $data = $request->validate(['settlement_id' => ['required', 'integer', 'exists:settlements,id']], ['settlement_id.required' => 'Выберите город']);
+        $data = $request->validate(['settlement_id' => ['required', 'integer', 'exists:settlements,id']], ['settlement_id.required' => 'Город не выбран']);
         $deal = $set($deal, Settlement::findOrFail($data['settlement_id']), $request->user());
 
         return back(fallback: '/work/deals/'.$deal->id)->with('toast', 'Город подписания: '.$deal->signingCity?->name);

@@ -63,7 +63,7 @@ final class SaveB2bMatrix
                     continue;
                 }
                 if (! $data[$field]) {
-                    throw ValidationException::withMessages([$field => 'Впишите границу']);
+                    throw ValidationException::withMessages([$field => 'Нужна граница']);
                 }
                 $rows[$at][0] = (int) $data[$field];
             }
@@ -84,7 +84,7 @@ final class SaveB2bMatrix
                 throw ValidationException::withMessages(['pct' => 'Скидка — до 99 %']);
             }
             if ($data['kind'] === 'both' && (! $rub || ! $pct)) {
-                throw ValidationException::withMessages(['rub' => 'Впишите и рубли, и проценты']);
+                throw ValidationException::withMessages(['rub' => 'Нужны и рубли, и проценты']);
             }
             $rows[$i] = match ($data['kind']) {
                 'rub' => [$rows[$i][0], $sign * $rub, 0],

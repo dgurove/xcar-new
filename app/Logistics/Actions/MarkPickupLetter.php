@@ -36,7 +36,7 @@ final class MarkPickupLetter
             $t->forceFill($t->supplier_act_message_id === $id ? ['supplier_act_at' => null, 'supplier_act_message_id' => null] : [])
                 ->forceFill($t->supplier_told_message_id === $id ? ['supplier_told_at' => null, 'supplier_told_for' => null, 'supplier_told_message_id' => null] : [])
                 ->save();
-            $t->offer?->log(OfferEventType::Note, null, ['text' => 'Письмо поставщику о вывозе не ушло, напишите снова']);
+            $t->offer?->log(OfferEventType::Note, null, ['text' => 'Письмо поставщику о вывозе не ушло, нужно написать снова']);
             app(self::class)->refresh($t);
         }
     }

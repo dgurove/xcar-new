@@ -29,13 +29,13 @@
                     @if ($asSheet)<div class="mb-2 flex justify-end lg:hidden"><button type="button" class="sheet-close" data-action="sheet#close" aria-label="Закрыть"><x-ui.icon name="x" class="size-[18px]"/></button></div>@endif
                     <h2 class="box-title">Предложение</h2>
                     @if ($mine?->state === \App\Offers\BidState::Accepted)
-                        <p class="flash flash-accent mt-4">Ваша цена {{ \App\Support\Money::rub($mine->amount) }} выбрана, с Вами свяжутся</p>
+                        <p class="flash flash-accent mt-4">Цена {{ \App\Support\Money::rub($mine->amount) }} выбрана, скоро свяжутся</p>
                     @elseif ($purchase->acceptsOffers())
                         @if ($mine && \App\Purchases\Actions\CarryPrices::carried($mine, $car))<p class="mt-1 text-sm text-ink-dim">Цена из прошлой закупки</p>@endif
                         <form method="post" action="/purchases/{{ $purchase->number }}/{{ $car->ref }}/price{{ $suffix }}" class="mt-4 flex flex-col gap-3" data-controller="bid" data-bid-asking-value="0" data-bid-min-value="0">
                             @csrf
                             <input type="hidden" name="amount" data-bid-target="amount" value="{{ old('amount', $mine?->amount) }}">
-                            <input type="text" required inputmode="decimal" enterkeyhint="go" data-check-text="Укажите цену" class="field-input nums text-lg" placeholder="Предложение, ₽" data-bid-target="display" data-action="input->bid#input" value="{{ old('amount', $mine?->amount ? \App\Support\Money::nums($mine->amount) : '') }}" autocomplete="off">
+                            <input type="text" required inputmode="decimal" enterkeyhint="go" data-check-text="Нужна цена" class="field-input nums text-lg" placeholder="Предложение, ₽" data-bid-target="display" data-action="input->bid#input" value="{{ old('amount', $mine?->amount ? \App\Support\Money::nums($mine->amount) : '') }}" autocomplete="off">
                             @error('amount')<p class="text-sm text-danger">{{ $message }}</p>@enderror
                             <textarea name="comment" rows="3" class="field-input !min-h-0 sm:text-sm" placeholder="Комментарий">{{ old('comment', $mine?->comment) }}</textarea>
                             <button type="submit" class="btn btn-accent w-full" data-bid-target="submit">{{ $mine ? 'Изменить' : 'Предложить' }}</button>

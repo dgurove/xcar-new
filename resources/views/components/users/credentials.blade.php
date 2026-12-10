@@ -3,7 +3,7 @@
      лист текстом (WhatsApp, Telegram), «Скопировать» — тот же текст в буфер, «На почту» — письмом с no-reply. --}}
 @php $c = session('credentials'); @endphp
 @if ($c)
-    @php $text = $c['text'] ?? "Вам открыт доступ к XCAR\nТелефон: {$c['phone']}\nПароль: {$c['password']}\nВход:"; @endphp
+    @php $text = $c['text'] ?? "Доступ к XCAR открыт\nТелефон: {$c['phone']}\nПароль: {$c['password']}\nВход:"; @endphp
     <div class="contents" data-controller="sheet">
         <x-ui.sheet id="credentials" title="Данные для входа" open>
             <div class="flex flex-col gap-4">

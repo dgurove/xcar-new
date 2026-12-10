@@ -606,7 +606,7 @@ class VehicleController
             default => null,
         };
         if ($mode && ! $floor) {
-            throw ValidationException::withMessages([$mode === 'own' ? 'floor' : 'value' => $mode === 'own' ? 'Впишите закупочную' : 'Впишите оценочную']);
+            throw ValidationException::withMessages([$mode === 'own' ? 'floor' : 'value' => $mode === 'own' ? 'Нужна закупочная' : 'Нужна оценочная']);
         }
         $by = $request->user();
         if ($value && $value !== (int) $vehicle->value) {
@@ -660,7 +660,7 @@ class VehicleController
             $data = $request->validate([
                 'storage_total' => ['required', 'numeric', 'min:0', 'max:100000000'],
                 'storage_rate_note' => ['nullable', 'string', 'max:120'],
-            ], ['storage_total.required' => 'Впишите сумму']);
+            ], ['storage_total.required' => 'Нужна сумма']);
             $update($vehicle, ['storage_total' => (float) $data['storage_total']] + array_intersect_key($data, ['storage_rate_note' => 1]), $request->user());
 
             return back()->with('toast', 'Хранение '.Money::rub($vehicle->storage_total));

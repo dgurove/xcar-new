@@ -27,7 +27,7 @@ final class CancelVehicle
                 throw ValidationException::withMessages(['state' => 'Отменить можно только ожидаемую или едущую ТС']);
             }
             if ($vehicle->accepted_at) {
-                throw ValidationException::withMessages(['state' => 'ТС уже стояла у нас, примите её или отмените перегон']);
+                throw ValidationException::withMessages(['state' => 'ТС уже стояла у нас, нужно принять её или отменить перегон']);
             }
             $vehicle->update(['state' => VehicleState::Cancelled, 'cancelled_at' => now(), 'cancel_reason' => $reason ?: null]);
             Request::where('vehicle_id', $vehicle->id)->whereIn('state', RequestState::open())

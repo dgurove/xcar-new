@@ -170,7 +170,7 @@ final class MoneyNotice extends Notice
         $deal = $i->deal;
         $sum = Money::rub((int) ($deal?->supplierCost() ?? $i->total));
         $from = $i->seller->short();
-        $notice = (new self('Переведите '.$sum.' '.($deal?->offer?->vendor?->name ?? 'поставщику').' с '.$from, 'Оплачен счёт '.$from.' '.$i->label().', '.($deal?->offer?->titleWithYear() ?? $i->party->name),
+        $notice = (new self('Перевести '.$sum.' '.($deal?->offer?->vendor?->name ?? 'поставщику').' с '.$from, 'Оплачен счёт '.$from.' '.$i->label().', '.($deal?->offer?->titleWithYear() ?? $i->party->name),
             Surface::Crm->url('/work/deals/'.$i->deal_id), $deal?->offer?->number, true))->about($i);
         $notice->loud = true;
 

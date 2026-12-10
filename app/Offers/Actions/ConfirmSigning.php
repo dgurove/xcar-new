@@ -31,7 +31,7 @@ final class ConfirmSigning
             $at = null;
         }
         if (! $at) {
-            throw ValidationException::withMessages(['confirm' => 'Выберите, на когда записали']);
+            throw ValidationException::withMessages(['confirm' => 'На когда записали?']);
         }
         if (! $at || ($at->isPast() && ! $past)) {
             throw ValidationException::withMessages(['confirm' => 'Это время уже прошло']);

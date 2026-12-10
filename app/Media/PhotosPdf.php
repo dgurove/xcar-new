@@ -50,7 +50,7 @@ final class PhotosPdf
         $files = array_values($files);
         $word = array_filter($files, fn (UploadedFile $f) => self::isWord($f));
         if ($word && count($files) > 1) {
-            throw new DocumentRefused('Word прикладывается отдельно: уберите фото или Word');
+            throw new DocumentRefused('Word прикладывается отдельно: нужно убрать фото или Word');
         }
         if ($word) {
             return ['body' => (string) file_get_contents($files[0]->getRealPath()), 'ext' => strtolower($files[0]->getClientOriginalExtension()) ?: 'docx', 'pages' => 0];
@@ -133,7 +133,7 @@ final class PhotosPdf
             'pages' => ['required', 'array', 'min:1', 'max:'.self::MAX_PAGES],
             'pages.*' => ['required', 'file', 'max:30720'],
             'name' => ['required', 'string', 'max:120'],
-        ], ['name.required' => 'Как назвать документ?', 'pages.required' => 'Выберите фото или файл', 'pages.*.max' => 'Файл больше 30 МБ']);
+        ], ['name.required' => 'Как назвать документ?', 'pages.required' => 'Фото или файл не выбраны', 'pages.*.max' => 'Файл больше 30 МБ']);
         try {
             return $this->upload($request->file('pages'), $data['name'], $line);
         } catch (DocumentRefused $e) {
@@ -194,7 +194,7 @@ final class PhotosPdf
             Image::useImageDriver('gd')->loadFile($path)->quality(85)->save($jpg);
         } catch (Throwable) {
             @unlink($jpg);
-            throw new RuntimeException('снимок не читается, снимите заново');
+            throw new RuntimeException('снимок не читается, нужно снять заново');
         }
 
         return $jpg;

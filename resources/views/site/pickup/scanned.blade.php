@@ -5,7 +5,7 @@
     @if ($pass)
         <div class="scan-lead">
             <span class="scan-lead-icon"><x-ui.icon name="qr" class="size-7"/></span>
-            <div class="min-w-0 text-lg font-medium">Покажите QR сотруднику парковки</div>
+            <div class="min-w-0 text-lg font-medium">QR для сотрудника парковки</div>
         </div>
         <div class="mt-6"><x-pickup.title :vehicle="$pass->vehicle" eyebrow="Пропуск на получение"/></div>
         <div class="pass-state pass-state--{{ $tone }} mt-4 rounded-(--radius-l)"><x-ui.icon :name="['open' => 'check-circle', 'urgent' => 'refresh', 'closed' => 'check-circle', 'danger' => 'x'][$tone]" class="size-5"/>{{ $status }}</div>
@@ -18,7 +18,7 @@
         <div class="flex flex-1 flex-col items-center justify-center pb-16 text-center">
             <span class="scan-lead-icon scan-lead-icon--danger"><x-ui.icon name="x" class="size-7"/></span>
             <h1 class="mt-4 text-2xl">Код не найден</h1>
-            <p class="mt-2 text-ink-muted">Проверьте ссылку из письма</p>
+            <p class="mt-2 text-ink-muted">Нужно проверить ссылку из письма</p>
             <a href="/" class="btn btn-quiet mt-6">На xcar.ru</a>
         </div>
     @endif

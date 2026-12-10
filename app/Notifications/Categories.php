@@ -78,7 +78,7 @@ final class Categories
         if ($user->hasRole(Role::Manager)) {
             $add([
                 'on' => ['offers' => 'Новые предложения', 'purchases' => 'Новые закупки', 'interest' => 'Интерес покупателей', 'people' => 'Новые покупатели', 'chats' => 'Чаты'],
-                'always' => ['Ответ на подтверждение', 'Сделки: дела и сроки', 'Счета', 'Выбор вашей цены в закупке'],
+                'always' => ['Ответ на подтверждение', 'Сделки: дела и сроки', 'Счета', 'Выбрали цену в закупке'],
             ]);
         }
         if ($user->hasRole(Role::SuperBuyer)) {
@@ -118,7 +118,7 @@ final class Categories
         if ($user->hasRole(Role::Parking)) {
             $add([
                 'on' => ['park' => 'Заявки и письма', ...($user->parkMoney() ? ['park_money' => 'Оплаты'] : [])],
-                'always' => ['Вам назначено', 'Срок вышел', ...($user->parkMoney() ? ['Просроченные счета'] : [])],
+                'always' => ['Назначено мне', 'Срок вышел', ...($user->parkMoney() ? ['Просроченные счета'] : [])],
             ]);
         }
         // Логистика (17.10.2026): ведущим (админ, модераторы — 18.10.2026) и логисту — новый вывоз и ход (выключаемо);
@@ -127,7 +127,7 @@ final class Categories
             $add(['on' => ['logistics' => 'Вывоз'], 'always' => []]);
         }
         if ($user->hasRole(Role::Logist, Role::Driver, Role::Contractor) || $user->carriesForLogistics()) {
-            $add(['on' => [], 'always' => ['Вывоз поручен вам']]);
+            $add(['on' => [], 'always' => ['Вывоз поручен мне']]);
         }
         if ($user->hasRole(Role::Moderator)) {
             $add(['on' => [], 'always' => ['Документы на вывоз']]);
@@ -150,10 +150,10 @@ final class Categories
     public static function mail(User $user): array
     {
         return [
-            ...($user->hasRole(Role::Manager, Role::SuperBuyer) || ($user->holdsAsBuyer() && $user->canGarage()) ? ['deals' => 'Сделки: дела, счета', 'bids' => 'Выбрали ваше подтверждение'] : []),
+            ...($user->hasRole(Role::Manager, Role::SuperBuyer) || ($user->holdsAsBuyer() && $user->canGarage()) ? ['deals' => 'Сделки: дела, счета', 'bids' => 'Выбрали подтверждение'] : []),
             ...($user->hasRole(Role::Admin) ? ['deals' => 'Сделки: ход за нами', 'money' => 'Деньги'] : []),
             ...($user->hasRole(Role::Parking, Role::ParkAdmin) ? ['park' => 'Парковка: заявки и письма', ...($user->hasRole(Role::ParkAdmin) || $user->parkMoney() ? ['park_money' => 'Парковка: оплаты'] : [])] : []),
-            ...($user->hasRole(Role::Logist, Role::Driver, Role::Contractor) || $user->carriesForLogistics() ? ['logistics' => 'Вывоз поручен вам'] : []),
+            ...($user->hasRole(Role::Logist, Role::Driver, Role::Contractor) || $user->carriesForLogistics() ? ['logistics' => 'Вывоз поручен мне'] : []),
         ];
     }
 

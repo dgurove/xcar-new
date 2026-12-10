@@ -21,7 +21,7 @@
                 <span class="ice-cube" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="10" rx="3" fill="currentColor" fill-opacity=".15"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><circle cx="12" cy="15.5" r="1.4" fill="currentColor"/></svg>
                 </span>
-                <h2 id="ice-title" class="ice-title">Ваш аккаунт заморожен</h2>
+                <h2 id="ice-title" class="ice-title">Аккаунт заморожен</h2>
                 <p class="ice-lead">Подтверждать предложения можно будет, когда будут закрыты долги по сделкам</p>
                 @if ($offer && $top->deal)
                     <a href="{{ $top->deal->href() }}" class="ice-debt">

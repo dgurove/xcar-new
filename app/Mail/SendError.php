@@ -17,13 +17,13 @@ final class SendError
         $line = trim((string) strtok($error, "\n"));
 
         return match (true) {
-            (bool) preg_match('/\b(550|551|553)\b|mailbox (unavailable|not found)|user unknown|no such user/i', $line) => 'Адрес получателя не существует или закрыт, проверьте «Кому»',
-            (bool) preg_match('/\b552\b|too large|size limit/i', $line) => 'Письмо слишком большое, уберите часть вложений',
-            (bool) preg_match('/\b535\b|authenticat|password/i', $line) => 'Почта не приняла пароль ящика, напишите владельцу',
-            (bool) preg_match('/timed? ?out|connection (refused|could not)|unable to connect|getaddrinfo/i', $line) => 'Нет связи с почтовым сервером, попробуйте снова',
+            (bool) preg_match('/\b(550|551|553)\b|mailbox (unavailable|not found)|user unknown|no such user/i', $line) => 'Адрес получателя не существует или закрыт, нужно проверить «Кому»',
+            (bool) preg_match('/\b552\b|too large|size limit/i', $line) => 'Письмо слишком большое, нужно убрать часть вложений',
+            (bool) preg_match('/\b535\b|authenticat|password/i', $line) => 'Почта не приняла пароль ящика, нужно написать владельцу',
+            (bool) preg_match('/timed? ?out|connection (refused|could not)|unable to connect|getaddrinfo/i', $line) => 'Нет связи с почтовым сервером, можно повторить',
             (bool) preg_match('/прервалась/u', $line) => $line,
             (bool) preg_match('/\p{Cyrillic}/u', $line) => mb_substr($line, 0, 200),
-            default => 'Письмо не ушло, попробуйте ещё раз',
+            default => 'Письмо не ушло, можно повторить',
         };
     }
 }

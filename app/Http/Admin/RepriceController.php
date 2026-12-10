@@ -71,7 +71,7 @@ class RepriceController
             $publish = ['rules' => json_decode((string) ($data['audience_rules'] ?? ''), true) ?: [], 'until' => $until];
             // До переоценки, а не после: публикация идёт вслед за ней, и «никому» не должно оставить переоценку применённой наполовину.
             if (AudienceRules::nobody($publish['rules'] ?: AudienceRules::everyone())) {
-                throw ValidationException::withMessages(['audience_rules' => 'Выберите, кому показывать']);
+                throw ValidationException::withMessages(['audience_rules' => 'Нужно выбрать, кому показывать']);
             }
         }
         // Вознаграждение сделки — поле шторки (13.11.2026): поменяли — `UpdateDealMoney` вслед за переоценкой, одной транзакцией.
@@ -151,7 +151,7 @@ class RepriceController
         $data = $request->validate(['until' => ['required', 'date', 'after:now'], 'audience_rules' => ['nullable', 'json'],
             'publish_price' => ['nullable', 'integer', 'min:1'], 'asking_price' => ['required', 'integer', 'min:1'],
             'min_bid_price' => ['nullable', 'integer', 'min:1'], 'min_bid_share' => ['nullable', 'numeric', 'between:0,1']],
-            ['until.required' => 'До когда', 'until.after' => 'Срок уже прошёл', 'asking_price.required' => 'Укажите цену продажи']);
+            ['until.required' => 'До когда', 'until.after' => 'Срок уже прошёл', 'asking_price.required' => 'Нужна цена продажи']);
         $until = Carbon::parse($data['until']);
         $offer->loadMissing('deal');
         if (! PublishDeal::allows($offer)) {
@@ -163,7 +163,7 @@ class RepriceController
         $running = $offer->showsDealAsOpen();
         // Новая публикация — «Кому» обязательно (16.11.2026, владелец: «Всем» не выбирается само, сначала вопрос «Кому?»).
         if (! $running && blank($data['audience_rules'] ?? null)) {
-            throw ValidationException::withMessages(['audience_rules' => 'Выберите, кому показывать']);
+            throw ValidationException::withMessages(['audience_rules' => 'Нужно выбрать, кому показывать']);
         }
         // Цены — предложения, не сделки (12.11.2026, начальник): их видят те, кому публикуем; сделку держат `deals.amount` и
         // `deals.cost`. Закупочная не правится — значит, и переоценки нет. Под вопросом против закупочной — «Точно?»: при

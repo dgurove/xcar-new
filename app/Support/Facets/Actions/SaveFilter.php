@@ -17,10 +17,10 @@ final class SaveFilter
     {
         $name = $name === null ? null : trim(preg_replace('/\s+/u', ' ', $name));
         if ($name !== null && $name === '') {
-            throw ValidationException::withMessages(['name' => 'Впишите название']);
+            throw ValidationException::withMessages(['name' => 'Нужно название']);
         }
         if (! $filter && SavedFilter::where('user_id', $user->id)->where('list', $list)->count() >= SavedFilter::LIMIT) {
-            throw ValidationException::withMessages(['name' => 'Сохранённых фильтров уже '.SavedFilter::LIMIT.', удалите ненужный']);
+            throw ValidationException::withMessages(['name' => 'Сохранённых фильтров уже '.SavedFilter::LIMIT.', лишний нужно удалить']);
         }
         $clean = $query === null ? null : collect($query)
             ->filter(fn ($v, $k) => is_string($k) && preg_match('/^[a-z_]{1,24}$/', $k) && ! in_array($k, SavedFilter::DROP, true) && (is_string($v) || is_int($v) || $v === null))

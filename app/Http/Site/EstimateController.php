@@ -22,13 +22,13 @@ class EstimateController
         if ($request->boolean('agree') && $estimate->isCorrection()) {
             $give($estimate, $estimate->base_price, $request->user());
 
-            return back()->with('toast', 'Вы согласны с ценой '.Money::rub($estimate->base_price));
+            return back()->with('toast', 'Согласие с ценой '.Money::rub($estimate->base_price));
         }
-        $raw = (string) $request->validate(['amount' => ['required', 'string', 'max:30']], ['amount.required' => 'Укажите цену'])['amount'];
+        $raw = (string) $request->validate(['amount' => ['required', 'string', 'max:30']], ['amount.required' => 'Нужна цена'])['amount'];
         $amount = (int) Money::rubles($raw);
         $give($estimate, $amount, $request->user());
 
-        return back()->with('toast', ($estimate->isCorrection() ? 'Ваша цена ' : 'Оценка ').Money::rub($amount).' отправлена');
+        return back()->with('toast', ($estimate->isCorrection() ? 'Цена ' : 'Оценка ').Money::rub($amount).' отправлена');
     }
 
     /** «Отказаться от оценки» (11.10.2026): желаемая стоимость обязательна, причина — по желанию. */
@@ -39,7 +39,7 @@ class EstimateController
             throw ValidationException::withMessages(['wish' => 'Оценка уже не нужна']);
         }
         $data = $request->validate(['wish' => ['required', 'string', 'max:30'], 'reason' => ['nullable', 'string', 'max:500']],
-            ['wish.required' => 'Укажите желаемую стоимость']);
+            ['wish.required' => 'Нужна желаемая стоимость']);
         $wish = (int) Money::rubles($data['wish']);
         $decline($estimate, $wish, $data['reason'] ?? null, $request->user());
 

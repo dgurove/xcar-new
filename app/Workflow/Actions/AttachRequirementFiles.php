@@ -95,7 +95,7 @@ final class AttachRequirementFiles
             $requirement->unsetRelation('media');
         }
         if ($pages === []) {
-            throw ValidationException::withMessages(['file' => 'Не получилось прочитать снимок, приложите другой файл']);
+            throw ValidationException::withMessages(['file' => 'Не получилось прочитать снимок, нужен другой файл']);
         }
         $pdf = Pdf::render('park.report.scan', ['pages' => array_map(fn ($j) => 'data:image/jpeg;base64,'.base64_encode($j), $pages)]);
         $requirement->addMediaFromString($pdf)->usingFileName(self::proofName($requirement))

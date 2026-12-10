@@ -38,8 +38,8 @@ final class TellSupplierAuction
             }
         }
         if (! $data || blank($data['to'])) {
-            $offer->log(OfferEventType::Note, $by, ['text' => 'Письмо поставщику «передать на аукцион» не ушло: нет адреса, напишите сами']);
-            Notify::toStaff(new RefusalNotice($offer, 'Не ушло «передать на аукцион»', 'Нет адреса поставщика, напишите сами'));
+            $offer->log(OfferEventType::Note, $by, ['text' => 'Письмо поставщику «передать на аукцион» не ушло: нет адреса, написать вручную']);
+            Notify::toStaff(new RefusalNotice($offer, 'Не ушло «передать на аукцион»', 'Нет адреса поставщика, написать вручную'));
 
             return null;
         }

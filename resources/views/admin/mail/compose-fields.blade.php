@@ -137,7 +137,7 @@
         <input id="compose-subject-{{ $frame ?? 'page' }}" name="subject" value="{{ old('subject', $defaults['subject']) }}" class="compose-input" autocomplete="off">
     </div>
     <div class="compose-body">
-        @if (($extra ?? null) !== null && ($extraNoProof ?? false))<p class="compose-note">Документа об оплате в системе нет — приложите скрепкой</p>@endif
+        @if (($extra ?? null) !== null && ($extraNoProof ?? false))<p class="compose-note">Документа об оплате в системе нет, приложить скрепкой</p>@endif
         {{-- Шаблоны нового письма и готовые ответы парковки (`Template::replies`) — лентой чипов над текстом, а не строкой шапки
              (04.11.2026: подпись «Шаблон» ломала колонку подписей, белые пилюли резались краем). Ответ перечитывается в своём
              фрейме. Без предзагрузки: выбор «Фотоотчёта» собирает акт и кадры, наведение мышью не должно. --}}

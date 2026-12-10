@@ -73,7 +73,7 @@ export default class extends Controller {
         const data = await getJson(this.urlValue + '?' + params, { signal: this.pending.signal, quiet: true });
         if (seq !== this.seq) return;
         if (!data) {
-            this.sampleTarget.textContent = 'Не загрузилось, откройте ещё раз';
+            this.sampleTarget.textContent = 'Не загрузилось, нужно открыть ещё раз';
             return;
         }
         this.cols_ = data.cols;
@@ -105,7 +105,7 @@ export default class extends Controller {
         this.fileTarget.setAttribute('aria-disabled', keys.length ? 'false' : 'true');
         this.fileTarget.href = this.urlValue + '?' + this.query();
         if (!keys.length) {
-            this.sampleTarget.textContent = 'Отметьте хотя бы один столбец';
+            this.sampleTarget.textContent = 'Нужен хотя бы один столбец';
             return;
         }
         if (!this.rows_) {

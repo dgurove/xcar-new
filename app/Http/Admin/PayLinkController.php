@@ -33,7 +33,7 @@ class PayLinkController
             'amount' => ['nullable', 'numeric', 'min:0.01'],
             'name' => ['nullable', 'string', 'max:160'],
             'email' => ['nullable', 'email', 'max:120'],
-        ], ['email.email' => 'Проверьте почту']);
+        ], ['email.email' => 'Почта с ошибкой']);
         // Ручная ссылка, по которой не платили, — счёт на новую сумму целиком, а не ссылка на часть.
         if ($invoice->isService() && $invoice->paid == 0 && isset($data['amount']) && ! $invoice->claims()->exists()) {
             $link = $reissue($invoice, $request->user(), (float) $data['amount'])->openLink();
@@ -51,7 +51,7 @@ class PayLinkController
     public function email(Request $request, PayLink $link, SetPayerEmail $set)
     {
         MoneyController::guardDeal($link->invoice);
-        $data = $request->validate(['email' => ['required', 'email', 'max:120']], ['email.required' => 'Впишите почту', 'email.email' => 'Проверьте почту']);
+        $data = $request->validate(['email' => ['required', 'email', 'max:120']], ['email.required' => 'Нужна почта', 'email.email' => 'Почта с ошибкой']);
         $set($link, $data['email']);
 
         return back()->with('toast', 'Почта для чека сохранена')->with('open-link', $link->id);

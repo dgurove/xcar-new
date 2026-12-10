@@ -68,10 +68,10 @@ class EnquiryController
             'text' => ['required', 'string', 'max:4000'],
             'consent' => [$user ? 'nullable' : 'accepted'],
         ], [
-            'name.required' => 'Как к Вам обращаться?',
+            'name.required' => 'Нужно имя',
             'email.required' => 'Куда прислать ответ?',
-            'email.email' => 'Проверьте почту',
-            'text.required' => 'Напишите, с чем к нам.',
+            'email.email' => 'Почта с ошибкой',
+            'text.required' => 'Нужно написать, с чем к нам',
             'consent.accepted' => 'Без согласия на обработку данных сообщение не отправить.',
         ]);
 

@@ -47,7 +47,7 @@ class DeviceGate
             // Без смены remember_token: «запомнить меня» на новом устройстве человека остаётся рабочим. Причина — в
             // сессию при любом запросе: фрейм и fetch получают 401, и клиент сам уходит на /login, где её и покажут.
             // Вход по кнопке Telegram живёт 12 часов (`TelegramEntry`) — причина своя, не «другое устройство».
-            $reason = TelegramEntry::expired($request) ? 'Вход из Telegram закончился, войдите снова' : 'Вы вошли на другом устройстве';
+            $reason = TelegramEntry::expired($request) ? 'Вход из Telegram закончился, нужно войти снова' : 'Вход с другого устройства';
             Auth::guard()->logoutCurrentDevice();
             $request->session()->invalidate();
             $request->session()->regenerateToken();

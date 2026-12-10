@@ -17,7 +17,7 @@
         $zoneMine = ! $deal && ! $bid->isGarage() && $bid->amount ? $offer->bidZone($bid->amount) : 'ok';
         $lowMine = $zoneMine === 'low';
     @endphp
-    <span class="text-right text-sm {{ $deal ? 'text-accent-text' : 'text-ink-muted' }}">{{ $deal ? ($deal->isGarage() ? 'В гараже' : 'Сделка') : 'Ждёт решения' }}@if ($lowMine)<span class="block text-warn">Нужно согласование с поставщиком</span>@elseif ($zoneMine === 'high')<span class="block text-danger">Проверьте сумму: больше чем вдвое выше цены</span>@endif</span>
+    <span class="text-right text-sm {{ $deal ? 'text-accent-text' : 'text-ink-muted' }}">{{ $deal ? ($deal->isGarage() ? 'В гараже' : 'Сделка') : 'Ждёт решения' }}@if ($lowMine)<span class="block text-warn">Нужно согласование с поставщиком</span>@elseif ($zoneMine === 'high')<span class="block text-danger">Больше чем вдвое выше цены, проверить сумму</span>@endif</span>
 @if ($deal)</a>@else</div>@endif
 {{-- Ждёт решения — «Изменить» (22.11.2026, владелец): цена и «Для покупателя» ↔ «В гараж», та же шторка, что у админа. --}}
 @if (! $deal && $bid->state === \App\Offers\BidState::Active && in_array($bid->kind, [\App\Offers\BidKind::Buyer, \App\Offers\BidKind::Garage], true))

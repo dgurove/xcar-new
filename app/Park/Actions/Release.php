@@ -69,7 +69,7 @@ final class Release
                     $code = Pass::codeFrom((string) ($qr['pass'] ?? ''));
                     $pass = $code ? Pass::where('code', $code)->lockForUpdate()->first() : null;
                     if (! $pass || $pass->vehicle_id !== $vehicle->id || ! $pass->isLive()) {
-                        throw ValidationException::withMessages(['pass' => 'Отсканируйте QR покупателя или выдайте без QR с причиной']);
+                        throw ValidationException::withMessages(['pass' => 'Нужен QR покупателя или выдача без QR с причиной']);
                     }
                     if (! $pass->isConfirmed()) {
                         if (empty($qr['confirm'])) {

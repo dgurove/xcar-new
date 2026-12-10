@@ -394,7 +394,7 @@ class DealController
                 return redirect($deal->href().'#money')->with('toast', $gap);
             }
             if (! $files = PaymentProofController::chatFiles($message)) {
-                return $this->back($request, $deal)->with('toast', 'Файл не нашёлся, приложите его на шаге');
+                return $this->back($request, $deal)->with('toast', 'Файл не нашёлся, нужно приложить его на шаге');
             }
             $doc = app(PhotosPdf::class)->upload($files, 'Документ об оплате', $deal->offer->title());
             app(AttachPaymentSlip::class)->put($bill, $me, $doc['file']);
@@ -402,11 +402,11 @@ class DealController
             return $this->back($request, $deal->refresh())->with('toast', 'Документ об оплате приложен');
         }
         if ($attach($requirement, $message) === 0) {
-            return $this->back($request, $deal)->with('toast', 'Файл не нашёлся, приложите его на шаге');
+            return $this->back($request, $deal)->with('toast', 'Файл не нашёлся, нужно приложить его на шаге');
         }
         $move = $requirement->stage?->isPayStep() ? $deal->proofMove($requirement->stage) : $deal->soleMove($requirement->stage);
         if (! $move) {
-            return redirect($deal->href().'#step')->with('toast', 'Приложено, ответьте на шаге');
+            return redirect($deal->href().'#step')->with('toast', 'Приложено, нужен ответ на шаге');
         }
         // Файлы уже в чате — ответ в чат без вложения (`StepAsk::answer`).
         $answer($requirement->fresh(), $move, $me, [], ['chat' => true]);
@@ -468,7 +468,7 @@ class DealController
     /** Когда покупатель сможет подписать договор (`SaveSigningWish`): день и время — со страницы сделки и из чата. */
     public function signingWish(Request $request, Deal $deal, SaveSigningWish $save)
     {
-        $data = $request->validate(['slots' => ['required', 'array', 'max:60'], 'slots.*' => ['string', 'max:16']], ['slots.required' => 'Отметьте хотя бы один день']);
+        $data = $request->validate(['slots' => ['required', 'array', 'max:60'], 'slots.*' => ['string', 'max:16']], ['slots.required' => 'Нужен хотя бы один день']);
         $deal = $save($deal, $request->user(), $data['slots']);
 
         return $this->back($request, $deal)->with('toast', 'Покупатель может '.Signing::wishLine($deal));
@@ -485,7 +485,7 @@ class DealController
     /** Город подписания (25.11.2026, `SetSigningCity`): чипом или поиском в шторке «Другой город…». */
     public function signingCity(Request $request, Deal $deal, SetSigningCity $set)
     {
-        $data = $request->validate(['settlement_id' => ['required', 'integer', 'exists:settlements,id']], ['settlement_id.required' => 'Выберите город']);
+        $data = $request->validate(['settlement_id' => ['required', 'integer', 'exists:settlements,id']], ['settlement_id.required' => 'Город не выбран']);
         $deal = $set($deal, Settlement::findOrFail($data['settlement_id']), $request->user());
 
         return $this->back($request, $deal)->with('toast', 'Город подписания: '.$deal->signingCity?->name);
@@ -611,7 +611,7 @@ class DealController
         $data = $request->validate([
             'file' => ['required', 'file', 'max:20480', 'mimes:pdf,jpg,jpeg,png,heic,heif,webp'],
             'for' => ['required', 'string', 'regex:/^(supplier|invoice:\d+)$/'],
-        ], ['file.required' => 'Выберите файл чека', 'file.mimes' => 'Нужен снимок или PDF', 'file.max' => 'Файл больше 20 МБ', 'for.required' => 'Выберите, за что чек']);
+        ], ['file.required' => 'Файл чека не выбран', 'file.mimes' => 'Нужен снимок или PDF', 'file.max' => 'Файл больше 20 МБ', 'for.required' => 'Нужно выбрать, за что чек']);
         if ($data['for'] === 'supplier') {
             // Шаг ждёт платёжку — она и ответ; платёжка ушла, поставщик не подтвердил — ещё лист к ней (`sentPaymentProof`).
             $open = $deal->openRequirement()->first();
@@ -674,7 +674,7 @@ class DealController
     public function signed(Request $request, Deal $deal, AttachSignedContract $attach)
     {
         $request->validate(['files' => ['required', 'array', 'max:20'], 'files.*' => ['file', 'max:30720']],
-            ['files.required' => 'Выберите файл договора', 'files.*.max' => 'Файл больше 30 МБ']);
+            ['files.required' => 'Файл договора не выбран', 'files.*.max' => 'Файл больше 30 МБ']);
         $this->attachSigned($deal, $attach, $request->user(), $request->file('files'));
 
         return back()->with('toast', 'Подписанный договор приложен');

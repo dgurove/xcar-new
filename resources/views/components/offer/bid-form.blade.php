@@ -33,7 +33,7 @@
         @if ($offer)<input type="hidden" name="low_ok" value="{{ $errors->has('low') ? '1' : '' }}" data-bid-target="low">@endif
         <div class="flex gap-2">
             <input type="hidden" name="amount" data-bid-target="amount" value="{{ old('amount', $myBid?->amount) }}">
-            <input type="text" @unless ($garage) required @endunless inputmode="decimal" autocomplete="off" enterkeyhint="go" data-check-text="Укажите цену" class="field-input field-s nums min-w-0 flex-1" placeholder="{{ $label }}" aria-label="{{ $label }}" data-bid-target="display" data-action="input->bid#input" value="{{ old('amount', $myBid?->amount ? \App\Support\Money::nums($myBid->amount) : '') }}" data-detail-focus>
+            <input type="text" @unless ($garage) required @endunless inputmode="decimal" autocomplete="off" enterkeyhint="go" data-check-text="Нужна цена" class="field-input field-s nums min-w-0 flex-1" placeholder="{{ $label }}" aria-label="{{ $label }}" data-bid-target="display" data-action="input->bid#input" value="{{ old('amount', $myBid?->amount ? \App\Support\Money::nums($myBid->amount) : '') }}" data-detail-focus>
             <button type="submit" class="btn btn-s btn-accent shrink-0" data-bid-target="submit">{{ $myBid ? 'Изменить' : ($offer ? 'Подтвердить' : 'Предложить') }}</button>
         </div>
         @error('amount')<p class="text-sm {{ $errors->has('low') ? 'text-urgent' : 'text-danger' }}">{{ $message }}</p>@enderror
@@ -79,7 +79,7 @@
     @endif
     <label for="bid-amount" class="mt-4 block text-sm text-ink-dim">Цена, ₽</label>
     <input type="hidden" name="amount" data-bid-target="amount" value="{{ old('amount', $myBid?->amount) }}">
-    <input id="bid-amount" type="text" @unless ($garage) required @endunless inputmode="decimal" enterkeyhint="go" data-check-text="Укажите цену" class="field-input nums mt-1.5 text-lg" data-bid-target="display" data-action="input->bid#input" value="{{ old('amount', $myBid?->amount ? \App\Support\Money::nums($myBid->amount) : '') }}" autocomplete="off">
+    <input id="bid-amount" type="text" @unless ($garage) required @endunless inputmode="decimal" enterkeyhint="go" data-check-text="Нужна цена" class="field-input nums mt-1.5 text-lg" data-bid-target="display" data-action="input->bid#input" value="{{ old('amount', $myBid?->amount ? \App\Support\Money::nums($myBid->amount) : '') }}" autocomplete="off">
     @error('amount')<p class="mt-1.5 text-sm {{ $errors->has('low') ? 'text-urgent' : 'text-danger' }}">{{ $message }}</p>@enderror
     <p class="mt-1.5 text-sm text-danger" data-bid-target="error" hidden></p>
     <textarea name="comment" rows="2" class="field-input mt-4 !min-h-0 sm:text-sm" placeholder="Комментарий">{{ old('comment', $myBid?->comment) }}</textarea>

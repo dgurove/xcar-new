@@ -77,7 +77,7 @@ final class UndoAuctionTransfer
             $offer = Offer::whereKey($offer->id)->lockForUpdate()->firstOrFail();
             $deal = self::dealOf($offer, $by) ?? throw ValidationException::withMessages(['auction' => 'Сделки аукциона уже нет']);
             if (self::mode($deal) !== 'back') {
-                throw ValidationException::withMessages(['auction' => 'Покупатель уже назван или пришли деньги: выберите, чья это сделка']);
+                throw ValidationException::withMessages(['auction' => 'Покупатель уже назван или пришли деньги: чья это сделка?']);
             }
             $before = $this->stageBefore($offer, $deal);
             // Сделка отменяется (подтверждения у неё нет — отклонять некого), черновик без аукциона: `auction_at` снят ещё при «Продано».

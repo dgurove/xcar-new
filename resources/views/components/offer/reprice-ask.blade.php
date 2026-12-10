@@ -43,7 +43,7 @@
             @csrf<input type="hidden" name="do" value="decline">
             <button type="submit" class="btn btn-quiet w-full" data-turbo-confirm-danger>Отказываюсь</button>
         </form>
-        <p class="mt-2 text-sm">Ответьте до <span class="nums">{{ Ago::html($ask->due_at->setTimezone('Europe/Moscow'), true, words: false) }}</span></p>
+        <p class="mt-2 text-sm">Ответ нужен до <span class="nums">{{ Ago::html($ask->due_at->setTimezone('Europe/Moscow'), true, words: false) }}</span></p>
     </div>
 @elseif ($ask)
     @php $p = $ask->pairs(); $was = $ask->amountWas(); $low = $errors->has('low'); @endphp
@@ -65,6 +65,6 @@
             @csrf<input type="hidden" name="do" value="decline">
             <button type="submit" class="btn btn-quiet w-full" data-turbo-confirm-danger>Отказываюсь</button>
         </form>
-        <p class="mt-2 text-sm">Ответьте до <span class="nums">{{ Ago::html($ask->due_at->setTimezone('Europe/Moscow'), true, words: false) }}</span></p>
+        <p class="mt-2 text-sm">Ответ нужен до <span class="nums">{{ Ago::html($ask->due_at->setTimezone('Europe/Moscow'), true, words: false) }}</span></p>
     </div>
 @endif

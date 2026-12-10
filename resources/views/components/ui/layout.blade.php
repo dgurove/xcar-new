@@ -97,7 +97,7 @@
         <form method="post" action="/login/as/exit" data-turbo="false" data-turbo-permanent id="impersonation" class="impersonation">
             @csrf
             <x-ui.avatar :user="$as->user" :size="28"/>
-            <span class="impersonation-name">Вы в кабинете {{ $as->user->name }}</span>
+            <span class="impersonation-name">В кабинете {{ $as->user->name }}</span>
             <button type="submit" class="impersonation-exit">Выйти</button>
         </form>
         <div class="impersonation-room" aria-hidden="true"></div>

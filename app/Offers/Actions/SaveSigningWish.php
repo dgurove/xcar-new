@@ -38,7 +38,7 @@ final class SaveSigningWish
         $grid = Signing::grid($deal)->flatten()->map(fn (Carbon $c) => Signing::slotKey($c))->all();
         $slots = array_values(array_intersect($grid, $given));
         if ($days === [] && $slots === []) {
-            throw ValidationException::withMessages(['slots' => 'Отметьте хотя бы один день']);
+            throw ValidationException::withMessages(['slots' => 'Нужен хотя бы один день']);
         }
         $wish = $days !== [] ? ['days' => $days] : ['slots' => $slots];
 

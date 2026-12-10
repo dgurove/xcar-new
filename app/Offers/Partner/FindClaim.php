@@ -44,7 +44,7 @@ final class FindClaim
         $ref = (string) Code::normalize(trim($ref));
         $key = Code::key($ref);
         if (! $key || mb_strlen($ref) > 60 || ! $user->isSupplier() || ! $user->vendor_id) {
-            throw ValidationException::withMessages(['claim_ref' => 'Впишите номер убытка']);
+            throw ValidationException::withMessages(['claim_ref' => 'Нужен номер убытка']);
         }
 
         return Cache::lock("draft:claim:{$key}", 30)->block(15, fn () => $this->find($user, $ref, $key));

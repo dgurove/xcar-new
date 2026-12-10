@@ -54,7 +54,7 @@ final class ReviseBid
                 $amount = null;
             } else {
                 if (! $amount || $amount < 1) {
-                    throw ValidationException::withMessages(['amount' => 'Впишите цену']);
+                    throw ValidationException::withMessages(['amount' => 'Нужна цена']);
                 }
                 $staff || PlaceBid::checkZone($offer, $amount, $lowOk);
             }

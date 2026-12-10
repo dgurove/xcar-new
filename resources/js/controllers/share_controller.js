@@ -354,7 +354,7 @@ export default class extends Controller {
                 if (e.name === 'AbortError') return;
                 if (e.name === 'ShareTimeout') {
                     this.beacon('share-hang', e, facts);
-                    this.status('Лист открывается долго, нажмите ещё раз');
+                    this.status('Лист открывается долго, можно нажать ещё раз');
                     return;
                 }
                 this.markBroken();
@@ -376,7 +376,7 @@ export default class extends Controller {
         if (this.sending) return;
         this.writeCaption();
         const count = this.selectedPhotos().length;
-        if (!count) { window.toast?.('Отметьте фото'); return; }
+        if (!count) { window.toast?.('Фото не отмечены'); return; }
         if (count > MAX_FILES) { await this.sendZip(); return; }
         if (this.photosError) {
             this.fail('photos-prepare', this.photosError, 'Фото не скачались');

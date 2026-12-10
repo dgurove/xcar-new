@@ -57,7 +57,7 @@ final class RemindCounter
         $bid->user->notify(new CounterOfferedNotice($bid));
         if ($bid->offer->chatOpenFor($bid->user)) {
             app(PlatformMessage::class)(app(OpenChat::class)($bid->offer, $bid->user, greet: false),
-                'Напоминаем: контрпредложение '.Money::rub($bid->counter_amount).' по '.$bid->offer->titleWithYear().'. Ответьте в предложении');
+                'Напоминаем: контрпредложение '.Money::rub($bid->counter_amount).' по '.$bid->offer->titleWithYear().'. Ответ в предложении');
         }
         $bid->offer->log(OfferEventType::Note, null, ['text' => 'Напомнили менеджеру о контрпредложении: '.$bid->user->shortName()]);
 

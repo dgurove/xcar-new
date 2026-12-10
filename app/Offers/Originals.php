@@ -161,7 +161,7 @@ final class Originals
     private static function write(Original $item, string $state, ?string $track, User $by, ?string $kind = null): Original
     {
         if (! isset($item->choices()[$state])) {
-            throw ValidationException::withMessages(['state' => 'Выберите, где документ']);
+            throw ValidationException::withMessages(['state' => 'Где документ?']);
         }
         $track = $track !== null ? strtoupper(preg_replace('/\s+/u', '', $track)) : null;
         if ($state === 'sent' && ! preg_match('/^[A-Z0-9-]{6,40}$/', (string) $track)) {
@@ -292,8 +292,8 @@ final class Originals
         $noScans = $owed->contains(fn (Original $o) => $o->needs_scan && $o->scans()->isEmpty());
         $chat = app(\App\Chats\Actions\OpenChat::class)($deal->offer, $deal->buyer, greet: false);
         app(\App\Chats\Actions\PlatformMessage::class)($chat, 'Нужны оригиналы документов по '.$deal->offer->title().': '
-            .$owed->pluck('title')->implode(', ').'. Отправьте их нам СДЭКом и напишите трек-номер в этот чат'
-            .($noScans ? '. Сканы пришлите сюда же' : ''));
+            .$owed->pluck('title')->implode(', ').'. Нужно отправить их СДЭКом, трек-номер в этот чат'
+            .($noScans ? ', сканы сюда же' : ''));
         $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Попросили менеджера прислать оригиналы: '.$owed->pluck('title')->implode(', ')]);
 
         return true;

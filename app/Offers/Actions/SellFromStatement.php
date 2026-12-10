@@ -178,6 +178,6 @@ final class SellFromStatement
         $sold->update(['payload' => array_merge($sold->payload, ['late' => $noted->merge($new->pluck('id'))->values()->all()])]);
         $deal->offer->log(OfferEventType::Note, $by, ['text' => 'После продажи по догадке ещё поступление '
             .$new->map(fn (Transaction $tx) => Money::rub($tx->amount).' '.$tx->booked_at->format('d.m'))->implode(', ')
-            .' — цена продажи осталась '.Money::rub((int) $car->sold_price).', проверьте']);
+            .', цена продажи осталась '.Money::rub((int) $car->sold_price).', нужно проверить']);
     }
 }

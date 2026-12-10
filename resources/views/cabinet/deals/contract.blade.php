@@ -124,7 +124,7 @@
                  в пользователей, это бред»): «Я сам», свои покупатели, «+ Новый покупатель» тут же — данными (пароль, вход) или
                  ссылкой, что помнит сделку. Выбор сразу сохраняется; данных для договора нет — следом их шторка со сканом. --}}
             @php
-                $rows = \App\Support\People::contractBuyers($me, 'Я сам', 'ваши данные для договора');
+                $rows = \App\Support\People::contractBuyers($me, 'Я сам', 'свои данные для договора');
             @endphp
             <form method="post" action="/deals/{{ $deal->id }}/contract" class="contents">
                 @csrf @method('put')

@@ -32,7 +32,7 @@ final class DeclineBySupplier
             throw ValidationException::withMessages(['note' => 'Сделка уже закрыта']);
         }
         if ($note === '') {
-            throw ValidationException::withMessages(['note' => 'Напишите причину']);
+            throw ValidationException::withMessages(['note' => 'Нужна причина']);
         }
         $offer = $deal->offer;
 

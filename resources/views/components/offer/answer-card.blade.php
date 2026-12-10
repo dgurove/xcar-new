@@ -10,7 +10,7 @@
     <div class="nums mt-1 text-[32px] font-bold leading-tight">{{ \App\Support\Money::rub((int) $sum) }}</div>
     @if ($sub)<div class="nums mt-1 text-sm text-ink-muted">{{ $sub }}</div>@endif
     @if ($quote)<p class="mt-2 text-sm">«{{ $quote }}»</p>@endif
-    @if ($due)<p class="mt-2 text-sm">Ответьте до <span class="nums">{{ \App\Support\Ago::html($due->setTimezone('Europe/Moscow'), true, words: false) }}</span></p>@endif
+    @if ($due)<p class="mt-2 text-sm">Ответ нужен до <span class="nums">{{ \App\Support\Ago::html($due->setTimezone('Europe/Moscow'), true, words: false) }}</span></p>@endif
     <div class="mt-4 flex flex-col gap-2">
         {{-- Вопрос — «Вы уверены?» (19.11.2026, `Offers\Warnings`: что делаем, видно по кнопке), ниже — что будет. --}}
         <form method="post" action="{{ $action }}" data-turbo-confirm="{{ \App\Offers\Warnings::TITLE }}" @if ($agreeText ?? $agreeAsk) data-turbo-confirm-text="{{ $agreeText ?? $agreeAsk }}" @endif data-turbo-confirm-label="Да, {{ mb_lcfirst($agree) }}" data-turbo-confirm-cancel="{{ \App\Offers\Warnings::CANCEL }}">

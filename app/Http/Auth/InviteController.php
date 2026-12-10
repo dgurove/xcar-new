@@ -23,11 +23,11 @@ class InviteController
         $invite->load('manager');
         if ($user = $request->user()) {
             if ($user->isBuyer() && $user->manager_id === $invite->manager_id) {
-                return redirect(Surface::current()->home())->with('toast', 'Вы уже в xcar');
+                return redirect(Surface::current()->home())->with('toast', 'Вход в xcar уже выполнен');
             }
             // Свою ссылку менеджер смотрит глазами покупателя, админ — любую; остальным тут делать нечего.
             if ($user->id !== $invite->manager_id && ! $user->isAdmin()) {
-                return redirect(Surface::current()->home())->with('toast', 'Вы уже вошли как '.$user->shortName());
+                return redirect(Surface::current()->home())->with('toast', 'Уже выполнен вход: '.$user->shortName());
             }
         }
 
@@ -60,8 +60,8 @@ class InviteController
             $rules['email'] = ['nullable', 'email', 'max:190', Rule::unique('users', 'email')];
         }
         $data = $request->validate($rules, [
-            'first_name.required' => 'Введите имя',
-            'last_name.required' => 'Введите фамилию',
+            'first_name.required' => 'Нужно имя',
+            'last_name.required' => 'Нужна фамилия',
             'login.regex' => 'Логин латиницей, от трёх знаков: буквы, цифры, точка',
             'login.unique' => 'Этот логин уже занят',
             'phone.regex' => 'Нужен номер из 11 цифр, например +7 900 123-45-67',

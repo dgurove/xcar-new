@@ -12,7 +12,7 @@
 @props(['mark' => 'wait', 'label' => null, 'state' => null, 'tone' => null, 'lead' => false, 'row' => null, 'icon' => 'file'])
 @php
     $tone ??= ['ok' => 'muted', 'check' => 'ok', 'need' => 'need', 'wait' => 'muted', 'us' => 'muted', 'ice' => 'muted'][$mark] ?? 'muted';
-    $word = $state ?? (['ok' => 'готово', 'check' => 'пришло, проверьте', 'need' => 'нужно от нас', 'wait' => 'ждём', 'us' => 'наш ход', 'ice' => 'заморожен'][$mark] ?? null);
+    $word = $state ?? (['ok' => 'готово', 'check' => 'пришло, проверить', 'need' => 'нужно от нас', 'wait' => 'ждём', 'us' => 'наш ход', 'ice' => 'заморожен'][$mark] ?? null);
     $html = fn ($v) => $v instanceof \Illuminate\Contracts\Support\Htmlable ? $v->toHtml() : e($v);
     $row ??= ! $lead && $slot->isEmpty();
 @endphp

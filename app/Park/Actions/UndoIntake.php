@@ -43,10 +43,10 @@ final class UndoIntake
         $vehicle = DB::transaction(function () use ($vehicle, $by, $reason) {
             $vehicle = Vehicle::whereKey($vehicle->id)->lockForUpdate()->firstOrFail();
             if (! self::allowed($vehicle)) {
-                throw ValidationException::withMessages(['state' => 'Приём не отменить: хранение уже выставлено или есть оплаты, сначала аннулируйте счета']);
+                throw ValidationException::withMessages(['state' => 'Приём не отменить: хранение уже выставлено или есть оплаты, сначала нужно аннулировать счета']);
             }
             if (Request::where('vehicle_id', $vehicle->id)->where('type', RequestType::Release)->whereIn('state', RequestState::open())->exists()) {
-                throw ValidationException::withMessages(['state' => 'Сначала отмените открытую выдачу']);
+                throw ValidationException::withMessages(['state' => 'Сначала нужно отменить открытую выдачу']);
             }
             foreach (Invoice::where('vehicle_id', $vehicle->id)->where('direction', 'owed')->where('state', InvoiceState::Issued)->get() as $owed) {
                 ($this->void)($owed, $by, 'Приём отменён');

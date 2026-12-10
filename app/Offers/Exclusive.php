@@ -169,7 +169,7 @@ final class Exclusive
             ->groupBy('offer_id')->map(fn ($group, $id) => ['offer' => $offers[$id], 'estimates' => $group->values()]);
     }
 
-    public const ASK = 'Выберите, кому эксклюзив за оценку';
+    public const ASK = 'Кому эксклюзив за оценку?';
 
     /** Ошибка «не решили»: `exclusive` — пачке (своя строка тоста), `state` — красной плашкой окна и страницы, иначе её не видно. */
     public static function unanswered(): ValidationException

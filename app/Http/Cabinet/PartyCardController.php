@@ -29,7 +29,7 @@ class PartyCardController
         $me = $request->user();
         abort_unless(PassportScanController::staff($me, $party) || $party->managedBy($me), 404);
         $request->validate(['files' => ['required', 'array', 'max:20'], 'files.*' => self::FILE],
-            ['files.required' => 'Выберите файлы', 'files.*.max' => 'Файл больше 30 МБ', 'files.*.mimetypes' => 'Нужен PDF, Word или фото']);
+            ['files.required' => 'Файлы не выбраны', 'files.*.max' => 'Файл больше 30 МБ', 'files.*.mimetypes' => 'Нужен PDF, Word или фото']);
         foreach ($request->file('files') as $file) {
             str_starts_with((string) $file->getMimeType(), 'image/')
                 ? $ingest->fromUpload($party, 'card', $file, ['by' => $me->id])

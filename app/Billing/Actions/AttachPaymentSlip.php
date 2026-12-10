@@ -131,7 +131,7 @@ final class AttachPaymentSlip
             $offer->log(OfferEventType::Note, $by, ['text' => 'Документ об оплате убрал '.$by->shortName()]);
             if ($deal->buyer) {
                 $chat = app(\App\Chats\Actions\OpenChat::class)($offer, $deal->buyer, greet: false);
-                app(\App\Chats\Actions\PlatformMessage::class)($chat, 'Документ об оплате '.Money::rub($payment->amount).' не подошёл. Приложите, пожалуйста, верный: '.$offer->title());
+                app(\App\Chats\Actions\PlatformMessage::class)($chat, 'Документ об оплате '.Money::rub($payment->amount).' не подошёл. Нужен верный: '.$offer->title());
             }
         }
         app(PublishLiveUpdates::class)->payment(new PaymentClaimed($payment->fresh(), $by));

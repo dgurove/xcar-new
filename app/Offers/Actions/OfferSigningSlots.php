@@ -29,7 +29,7 @@ final class OfferSigningSlots
             }
         })->filter(fn (Carbon $c) => $c->isFuture())->unique(fn (Carbon $c) => $c->format('Y-m-d H:i'))->sort()->values();
         if ($times->isEmpty()) {
-            throw ValidationException::withMessages(['slots' => 'Добавьте хотя бы одно время']);
+            throw ValidationException::withMessages(['slots' => 'Нужно хотя бы одно время']);
         }
         // Часы филиала вендора (`vendors.signing_office`) — время вне них, скорее всего, опечатка.
         if ($deal->offer?->vendor?->signing_office && ($why = $times->map(fn (Carbon $c) => Signing::outsideHours($deal, $c))->filter()->first())) {

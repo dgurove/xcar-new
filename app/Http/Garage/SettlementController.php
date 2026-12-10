@@ -119,7 +119,7 @@ class SettlementController
         $later = (bool) $car->deal?->buyerLater();
         $data = $request->validate(['sale_price' => ['required', 'integer', 'min:1'], 'sale_commission' => [$later ? 'nullable' : 'required', 'integer', 'min:0'],
             'reward_in_sum' => ['nullable', 'boolean']],
-            ['sale_price.required' => 'Укажите сумму сделки', 'sale_commission.required' => 'Укажите вознаграждение, можно 0']);
+            ['sale_price.required' => 'Нужна сумма сделки', 'sale_commission.required' => 'Нужно вознаграждение, можно 0']);
         $price = $data['sale_price'];
         // Тумблер «в сумме» у вознаграждения покупателя (04.12.2026); у «покупателя потом» вознаграждения в шторке нет.
         $set($car, $price, $request->user(), $later ? null : $data['sale_commission'], $later || ! $request->has('reward_in_sum') ? null : ! $request->boolean('reward_in_sum'));

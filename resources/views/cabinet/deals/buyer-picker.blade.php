@@ -16,7 +16,7 @@
     $recent = $recentIds->map(fn ($id) => $mine->firstWhere('id', $id))->filter()
         ->concat($mine->whereNotIn('id', $recentIds->all())->take(3 - $recentIds->count()))->take(3);
     $state = fn ($u) => $u->party?->readyAsBuyer() ? ['данные есть', 'text-open'] : [$u->party?->gapWord() ?? 'нужны данные', 'text-urgent'];
-    $rows = \App\Support\People::contractBuyers($me, 'Я сам', 'ваши данные для договора');
+    $rows = \App\Support\People::contractBuyers($me, 'Я сам', 'свои данные для договора');
 @endphp
 <div><x-deal.buyer-kind :deal="$deal"/></div>
 @if ($draftParty && ! $draft)
@@ -39,7 +39,7 @@
         <input type="hidden" name="buyer_id" value="me">
         <button type="submit" class="row w-full text-left">
             <x-ui.avatar :user="$me" :size="28"/>
-            <span class="min-w-0 flex-1"><span class="block">Я сам</span><span @class(['row-sub', 'text-open' => $me->party?->readyAsBuyer(), 'text-urgent' => ! $me->party?->readyAsBuyer()])>{{ $me->party?->readyAsBuyer() ? 'данные есть' : 'нужны ваши данные' }}</span></span>
+            <span class="min-w-0 flex-1"><span class="block">Я сам</span><span @class(['row-sub', 'text-open' => $me->party?->readyAsBuyer(), 'text-urgent' => ! $me->party?->readyAsBuyer()])>{{ $me->party?->readyAsBuyer() ? 'данные есть' : 'нужны данные' }}</span></span>
             <x-ui.chevron/>
         </button>
     </form>

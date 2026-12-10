@@ -101,6 +101,6 @@ export default class extends Controller {
     // неделю, она больше не всплывает (02.12.2026, владелец: тост висел поверх окна push-подписки «Сначала на экран „Домой“»,
     // которое говорит то же самое, — «зачем она там вообще»).
     hint() {
-        window.toast?.(`Добавьте ${document.querySelector('meta[name="apple-mobile-web-app-title"]')?.content ?? 'XCAR'} на экран «Домой»: Поделиться → На экран «Домой»`);
+        window.toast?.(`${document.querySelector('meta[name="apple-mobile-web-app-title"]')?.content ?? 'XCAR'} на экран «Домой»: Поделиться → На экран «Домой»`);
     }
 }

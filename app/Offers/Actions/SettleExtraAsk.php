@@ -168,7 +168,7 @@ final class SettleExtraAsk
                 ? ($stage?->asksConsent() ? $stage->loadMissing('exits.to')->exits->first(fn (Outcome $e) => $e->takes()) : null)
                 : $consent?->loadMissing('exits.to')->exits->first(fn (Outcome $e) => $e->isRetreat());
             if ($decision === ExtraAsk::DROP && ! $exit?->to) {
-                throw ValidationException::withMessages(['extra' => 'Отменить сделку отсюда нельзя — отмените её в CRM']);
+                throw ValidationException::withMessages(['extra' => 'Отменить сделку отсюда нельзя, только в CRM']);
             }
             $for = $by->id !== $deal->buyer_id;
             $this->close($deal, $decision, $by, $for);

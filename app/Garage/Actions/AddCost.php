@@ -19,7 +19,7 @@ final class AddCost
     public function __invoke(Car $car, array $data, User $by): Cost
     {
         if ($car->isFrozen()) {
-            throw ValidationException::withMessages(['amount' => 'По ТС выставлен счёт: сначала аннулируйте его']);
+            throw ValidationException::withMessages(['amount' => 'По ТС выставлен счёт: сначала его нужно аннулировать']);
         }
         $staff = $by->garageStaff();
         if (! $staff && ! $car->state->isWorking()) {

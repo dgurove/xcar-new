@@ -11,7 +11,7 @@
             <div class="edit-step">
                 <span class="edit-step-n">1</span>
                 <div class="min-w-0 flex-1">
-                    <div>Скачайте Word и заполните</div>
+                    <div>Скачать Word и заполнить</div>
                     {{-- Строкой документа сделки (`x-deal.doc-row`, как «Счёт за ТС» рядом; 20.11.2026, владелец: чип «⤓ ДКП … .docx» — «уродство»). --}}
                     <div class="list mt-2">
                         <x-deal.doc-row :href="$base.'/dkp.docx?edit=1'" :title="$name" :name="$name.'.docx'" mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document">
@@ -23,7 +23,7 @@
             <div class="edit-step">
                 <span class="edit-step-n">2</span>
                 <div class="min-w-0 flex-1">
-                    <div>Приложите заполненный</div>
+                    <div>Приложить заполненный</div>
                     {{-- Своим id: на странице полей файла много (05.12.2026: была копия `x-ui.file-field` руками). --}}
                     <x-ui.file-field name="file" :id="$id.'-file'" span="mt-2" :accept="ContractEdit::ACCEPT" placeholder="Выбрать файл .docx или .pdf" required/>
                 </div>

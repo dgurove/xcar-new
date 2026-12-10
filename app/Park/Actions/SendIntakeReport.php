@@ -49,7 +49,7 @@ final class SendIntakeReport
         $pick = fn (array $ids, string $collection) => collect($ids)->map(function ($id) use ($media, $collection) {
             $m = $media->get((int) $id);
             if (! $m || $m->collection_name !== $collection) {
-                throw new RuntimeException('Файла №'.$id.' у ТС больше нет — откройте отчёт заново');
+                throw new RuntimeException('Файла №'.$id.' у ТС больше нет, нужно открыть отчёт заново');
             }
 
             return $m;
@@ -169,7 +169,7 @@ final class SendIntakeReport
             foreach ($group as $m) {
                 $type = @getimagesize($m->getPath())[2] ?? null;
                 if (! in_array($type, [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_GIF], true)) {
-                    throw new RuntimeException('Снимок «'.$m->file_name.'» не читается — снимите документ заново');
+                    throw new RuntimeException('Снимок «'.$m->file_name.'» не читается, нужно снять документ заново');
                 }
             }
             $pdf = Pdf::render('park.report.scan', ['pages' => $group->sortBy(fn (Media $m) => [(int) $m->getCustomProperty('page'), $m->id])->map(fn (Media $m) => $m->getPath())->values()->all()],

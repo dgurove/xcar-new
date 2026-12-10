@@ -115,12 +115,12 @@ final class PartyRules
     public static function messages(string $prefix = 'buyer'): array
     {
         return collect([
-            'name.required_unless' => 'Укажите ФИО', 'name.required_if' => 'Укажите ФИО', 'org.required_if' => 'Укажите название организации',
-            'inn.required_if' => 'Укажите ИНН', 'inn.digits_between' => 'ИНН: 10 или 12 цифр', 'inn.digits' => 'ИНН ИП: 12 цифр',
-            'kpp.digits' => 'КПП: 9 цифр', 'ogrn.required_if' => 'Укажите ОГРНИП', 'ogrn.digits_between' => 'ОГРН: 13 цифр, ОГРНИП: 15',
-            'ogrn.digits' => 'ОГРНИП: 15 цифр', 'legal_address.required_if' => 'Укажите юридический адрес',
-            'director.required_if' => 'Укажите руководителя', 'bank_name.required_if' => 'Укажите банк', 'bik.required_if' => 'Укажите БИК',
-            'bik.digits' => 'БИК: 9 цифр', 'account.required_if' => 'Укажите расчётный счёт', 'account.digits' => 'Расчётный счёт: 20 цифр',
+            'name.required_unless' => 'Нужны ФИО', 'name.required_if' => 'Нужны ФИО', 'org.required_if' => 'Нужно название организации',
+            'inn.required_if' => 'Нужен ИНН', 'inn.digits_between' => 'ИНН: 10 или 12 цифр', 'inn.digits' => 'ИНН ИП: 12 цифр',
+            'kpp.digits' => 'КПП: 9 цифр', 'ogrn.required_if' => 'Нужен ОГРНИП', 'ogrn.digits_between' => 'ОГРН: 13 цифр, ОГРНИП: 15',
+            'ogrn.digits' => 'ОГРНИП: 15 цифр', 'legal_address.required_if' => 'Нужен юридический адрес',
+            'director.required_if' => 'Нужен руководитель', 'bank_name.required_if' => 'Нужен банк', 'bik.required_if' => 'Нужен БИК',
+            'bik.digits' => 'БИК: 9 цифр', 'account.required_if' => 'Нужен расчётный счёт', 'account.digits' => 'Расчётный счёт: 20 цифр',
             'corr_account.digits' => 'Корр. счёт: 20 цифр', 'birth_at.before' => 'Дата рождения должна быть в прошлом',
             'birth_at.date' => 'Дата рождения в виде дд.мм.гггг', 'passport_issued_at.before_or_equal' => 'Дата выдачи не может быть позже сегодня',
             'passport_issued_at.date' => 'Дата выдачи в виде дд.мм.гггг',

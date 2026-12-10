@@ -79,7 +79,7 @@ final class PlannedLetters
                 throw ValidationException::withMessages(['body' => 'Сделки нет или она закрыта']);
             }
             if (self::pending($deal)) {
-                throw ValidationException::withMessages(['body' => 'Письмо уже запланировано — отмените его в шаге, чтобы написать заново']);
+                throw ValidationException::withMessages(['body' => 'Письмо уже запланировано, чтобы написать заново, его нужно отменить в шаге']);
             }
             $stage = $offer->unsetRelation('positions')->position(Track::Sale)?->stage;
             if ($ask) {
@@ -97,7 +97,7 @@ final class PlannedLetters
             $disk = Storage::disk(Parts::CACHE_DISK);
             foreach ((array) ($data['files'] ?? []) as $path) {
                 if (str_starts_with((string) $path, 'outbox/') && (! $disk->exists($path) || ! $disk->size($path))) {
-                    throw ValidationException::withMessages(['files' => 'Файл «'.substr(basename((string) $path), 37).'» не загрузился, приложите его ещё раз']);
+                    throw ValidationException::withMessages(['files' => 'Файл «'.substr(basename((string) $path), 37).'» не загрузился, нужно приложить ещё раз']);
                 }
             }
             $planned = PlannedLetter::create([

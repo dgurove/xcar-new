@@ -279,7 +279,7 @@ export default class extends Controller {
         // Текст — с сервера (`AddPerson::credentials`), одной копией с шторкой `x-users.credentials`.
         this.shareText = `${c.text}\n${c.url}`;
         this.doneTitleTarget.textContent = c.name;
-        this.doneSubTarget.textContent = 'Отправьте данные для входа';
+        this.doneSubTarget.textContent = 'Данные для входа нужно отправить';
         this.rows([[c.via || 'Телефон', c.phone], ['Пароль', c.password], ['Вход', c.url.replace(/^https?:\/\//, '')]]);
         this.finishTarget.textContent = this.hasFinishLabelTarget ? this.finishLabelTarget.textContent : 'Готово';
         this.formTarget.hidden = true;

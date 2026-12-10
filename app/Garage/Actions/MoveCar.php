@@ -27,7 +27,7 @@ final class MoveCar
             }
         } else {
             if ($car->manager_id !== $by->id) {
-                throw ValidationException::withMessages(['car' => 'Это не ваше ТС']);
+                throw ValidationException::withMessages(['car' => 'Это чужое ТС']);
             }
             if (($car->state->advance()[0] ?? null) !== $to) {
                 throw ValidationException::withMessages(['car' => 'С этапа «'.$car->state->label().'» кнопкой дальше не уйти']);

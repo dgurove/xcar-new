@@ -170,7 +170,7 @@ export default class extends Controller {
             location.href = (await r.json()).href;
         } else if (r.status === 422) {
             this.cancel();
-            window.toast?.('Браузер не дал ключ устройства, обновите его', 'danger');
+            window.toast?.('Браузер не дал ключ устройства, нужно обновить браузер', 'danger');
         } else if (r.status === 410) {
             // «Это не я» или ссылка устарела — страница входа выдаст новую.
             Turbo.visit(location.href, { action: 'replace' });
@@ -180,7 +180,7 @@ export default class extends Controller {
     // Кнопка входа ждёт: кольцо и «Подтвердите вход в Telegram», под ней «Отмена».
     pending(on) {
         this.original ??= this.labelTarget.innerHTML;
-        this.labelTarget.innerHTML = on ? '<span class="tg-spin"></span>Подтвердите вход в Telegram' : this.original;
+        this.labelTarget.innerHTML = on ? '<span class="tg-spin"></span>Ждём подтверждения в Telegram' : this.original;
         if (this.hasCancelTarget) this.cancelTarget.hidden = !on;
     }
 

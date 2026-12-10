@@ -493,9 +493,9 @@
                     {{-- Файлы к просьбе шага, что не договор и не оплата, — пунктом «что нужно» (01.12.2026). --}}
                     @if ($askFiles)
                         <div class="step-checks">
-                            <x-route.step-check mark="check" :label="$req->title ?: 'Документ от менеджера'" state="пришёл, проверьте">
+                            <x-route.step-check mark="check" :label="$req->title ?: 'Документ от менеджера'" state="пришёл, проверить">
                                 {{-- Что просили — в состоянии первого файла: имя файла как прислали бывает «IMG_4021.jpg» (05.12.2026, ревью В3). --}}
-                                @php $askNote = $req->title ? mb_lcfirst($req->title).', пришёл, проверьте' : 'пришёл, проверьте'; @endphp
+                                @php $askNote = $req->title ? mb_lcfirst($req->title).', пришёл, проверить' : 'пришёл, проверить'; @endphp
                                 @foreach ($reqFiles as $f)<x-route.manager-file :media="$f" :deal="$deal" :note="$loop->first ? $askNote : null" note-tone="ok"/>@endforeach
                             </x-route.step-check>
                         </div>
@@ -612,7 +612,7 @@
                                          первого файла (05.12.2026, владелец: зелёное «Это оплата ООО «ПРАЙМ»» под файлом читалось утверждением, «неправда же»). --}}
                                     @php $primeBill = $proofFiles->isNotEmpty() && ! $stage->isPayStep() ? \App\Billing\Actions\SwapPaymentProof::invoiceTarget($deal) : null; @endphp
                                     @foreach ($proofFiles as $f)
-                                        <x-route.manager-file :media="$f" :deal="$deal" :note="$loop->first && $proofMark === 'check' ? 'пришёл, проверьте' : null" note-tone="ok">
+                                        <x-route.manager-file :media="$f" :deal="$deal" :note="$loop->first && $proofMark === 'check' ? 'пришёл, проверить' : null" note-tone="ok">
                                             @if ($loop->first && $primeBill)
                                                 @php $primeName = $primeBill->seller->config()['name'] ?? 'по счёту'; @endphp
                                                 <x-slot:menu>
@@ -629,7 +629,7 @@
                                 </x-route.step-check>
                             @endif
                             @if ($slipBill)
-                                @php $slipState = ! $slipClaim ? 'ждём от менеджера' : (! $slipFile ? 'нет документа' : ($slipClaim->staffChecks() ? 'пришёл, проверьте' : $slipClaim->staffWait())); @endphp
+                                @php $slipState = ! $slipClaim ? 'ждём от менеджера' : (! $slipFile ? 'нет документа' : ($slipClaim->staffChecks() ? 'пришёл, проверить' : $slipClaim->staffWait())); @endphp
                                 <x-route.step-check :mark="! $slipFile ? 'wait' : ($slipClaim->staffChecks() ? 'check' : 'ok')" label="Документ об оплате" :row="! $slipFile" :state="$slipState">
                                     @if ($slipFile)<x-deal.slip-row :payment="$slipClaim" :href="\App\Support\Docs::media($slipFile)['url']" :prefix="'step-'.$position->id.'-'" :note="$slipState" :note-tone="$slipClaim->staffChecks() ? 'ok' : 'muted'"/>@endif
                                     @if ($slipClaim)

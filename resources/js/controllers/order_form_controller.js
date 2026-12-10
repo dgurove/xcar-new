@@ -25,7 +25,7 @@ export default class extends Controller {
         this.marginTarget.hidden = !(price && cost);
         if (!price || !cost) return;
         const left = price - cost;
-        this.marginTarget.textContent = left >= 0 ? `Останется вам ${rub(left)}` : `В минус ${rub(-left)}`;
+        this.marginTarget.textContent = left >= 0 ? `Останется ${rub(left)}` : `В минус ${rub(-left)}`;
         this.marginTarget.classList.toggle('text-danger', left < 0);
     }
 }

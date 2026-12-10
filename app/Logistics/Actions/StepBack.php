@@ -182,7 +182,7 @@ final class StepBack
         $next = $t->destination === Point::Depot ? Route::after($t) : null;
         if ($next && $next->state !== TransportState::Planned) {
             if ($next->state->picked() || $next->agreed_at || ! in_array($next->state, [TransportState::New, TransportState::Logist, TransportState::Assigned], true)) {
-                throw ValidationException::withMessages(['transport' => 'Следующий отрезок уже идёт: сначала отмените его шаг']);
+                throw ValidationException::withMessages(['transport' => 'Следующий отрезок уже идёт: сначала нужно отменить его шаг']);
             }
             $next->update(['state' => TransportState::Planned, 'assigned_at' => null]);
         }

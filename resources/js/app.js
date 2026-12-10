@@ -633,19 +633,19 @@ function formCheck() {
         const v = el.validity, dated = ['date', 'datetime-local', 'month', 'time'].includes(el.type);
         if (v.valueMissing) {
             if (el.dataset.checkText) return el.dataset.checkText;
-            if (el.type === 'checkbox') return 'Поставьте галку';
-            if (el.type === 'radio' || el.tagName === 'SELECT') return 'Выберите вариант';
-            if (el.type === 'file') return 'Добавьте файл';
-            return 'Заполните поле';
+            if (el.type === 'checkbox') return 'Нужна галка';
+            if (el.type === 'radio' || el.tagName === 'SELECT') return 'Вариант не выбран';
+            if (el.type === 'file') return 'Нужен файл';
+            return 'Нужно заполнить';
         }
-        if (v.typeMismatch) return el.type === 'email' ? 'Почта с ошибкой' : el.type === 'url' ? 'Ссылка с ошибкой' : 'Проверьте значение';
+        if (v.typeMismatch) return el.type === 'email' ? 'Почта с ошибкой' : el.type === 'url' ? 'Ссылка с ошибкой' : 'Значение с ошибкой';
         if (v.tooShort) return `Не короче ${el.minLength} ${signs(el.minLength)}`;
         if (v.tooLong) return `Не длиннее ${el.maxLength} ${signs(el.maxLength)}`;
         if (v.rangeUnderflow) return `${dated ? 'Не раньше' : 'Не меньше'} ${day(el.min)}`;
         if (v.rangeOverflow) return `${dated ? 'Не позже' : 'Не больше'} ${day(el.max)}`;
-        if (v.badInput) return dated ? 'Проверьте дату' : 'Введите число';
+        if (v.badInput) return dated ? 'Дата с ошибкой' : 'Нужно число';
         if (v.customError) return el.validationMessage;
-        return el.title || 'Проверьте значение';
+        return el.title || 'Значение с ошибкой';
     };
 
     // Поле → как снять его ошибку.

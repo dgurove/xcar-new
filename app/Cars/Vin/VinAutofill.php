@@ -98,7 +98,7 @@ class VinAutofill
         if ($result->confidence('year') === 'low') {
             // Renault, Mercedes, BMW год в VIN не пишут: подставить «2012»
             // Москвичу 2023 года хуже, чем оставить пусто — по году считают цену.
-            $skipped[] = 'год: у этой марки в VIN не кодируется, смотрите ПТС';
+            $skipped[] = 'год: у этой марки в VIN не кодируется, смотреть в ПТС';
         } elseif (is_int($year) && $year >= 1900 && $year <= (int) date('Y')) {
             $values['year'] = $year;
             $filled[] = "год: {$year}";

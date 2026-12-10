@@ -26,7 +26,7 @@ final class PickSigningTime
         try {
             $time = Carbon::parse($at);
         } catch (\Throwable) {
-            throw ValidationException::withMessages(['at' => 'Выберите время']);
+            throw ValidationException::withMessages(['at' => 'Время не выбрано']);
         }
         if ($time->isPast()) {
             throw ValidationException::withMessages(['at' => 'Это время уже прошло']);

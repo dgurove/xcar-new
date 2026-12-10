@@ -22,7 +22,7 @@ class PasskeyController
             return response()->json(['message' => 'Вход только через Telegram'], 422);
         }
         if ($request->user()->webAuthnCredentials()->count() >= self::MAX_KEYS) {
-            return response()->json(['message' => 'Слишком много ключей, удалите лишние'], 422);
+            return response()->json(['message' => 'Слишком много ключей, лишние нужно удалить'], 422);
         }
 
         // Дискавери-ключ: при входе телефон сам предложит нужный, ничего вводить не надо.
@@ -51,7 +51,7 @@ class PasskeyController
             // Только этот браузер: Auth::logout сменил бы remember_token и выкинул «запомнить меня» на устройстве человека.
             Auth::guard()->logoutCurrentDevice();
 
-            return response()->json(['message' => 'Вход по ключу закрыт, войдите через Telegram'], 422);
+            return response()->json(['message' => 'Вход по ключу закрыт, только через Telegram'], 422);
         }
 
         return response()->json(['redirect' => LoginController::home()]);

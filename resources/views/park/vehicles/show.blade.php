@@ -317,7 +317,7 @@
                 <form method="post" action="/cars/{{ $vehicle->id }}/logistics" class="flex flex-col gap-4">
                     @csrf
                     <div class="fields">
-                        <x-ui.field name="to_yard_id" id="vehicle-{{ $vehicle->id }}-to-yard" label="На парковку" :options="\App\Park\Yard::withoutGlobalScopes()->where('is_active', true)->where('id', '!=', $vehicle->yard_id)->orderBy('name')->pluck('name', 'id')" placeholder="Выберите"/>
+                        <x-ui.field name="to_yard_id" id="vehicle-{{ $vehicle->id }}-to-yard" label="На парковку" :options="\App\Park\Yard::withoutGlobalScopes()->where('is_active', true)->where('id', '!=', $vehicle->yard_id)->orderBy('name')->pluck('name', 'id')" placeholder="Не выбрана"/>
                         <x-ui.field name="to_address" id="vehicle-{{ $vehicle->id }}-to-address" label="Или по адресу"/>
                     </div>
                     <x-ui.sheet-foot>Отправить</x-ui.sheet-foot>

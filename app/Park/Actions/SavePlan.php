@@ -28,7 +28,7 @@ final class SavePlan
             $stored = Vehicle::where('yard_id', $yard->id)->where('state', VehicleState::Stored)->whereNotNull('spot')->orderBy('id')->lockForUpdate()->get();
             $yard = Yard::whereKey($yard->id)->lockForUpdate()->firstOrFail();
             if ($yard->planRev() !== $rev) {
-                throw ValidationException::withMessages(['plan' => 'Схему поменяли, откройте её заново']);
+                throw ValidationException::withMessages(['plan' => 'Схему поменяли, нужно открыть её заново']);
             }
 
             // Каждое место старой схемы → его код в новой: тот же ряд, то же место по порядку от начала ряда; ряда нет, ряд
@@ -56,7 +56,7 @@ final class SavePlan
                     continue;
                 }
                 if ($target[$v->spot] === null) {
-                    throw ValidationException::withMessages(['plan' => 'На месте '.$v->spot.' стоит '.$name($v).', сначала переставьте её']);
+                    throw ValidationException::withMessages(['plan' => 'На месте '.$v->spot.' стоит '.$name($v).', сначала нужно переставить её']);
                 }
                 if ($target[$v->spot] !== $v->spot) {
                     $moving->push($v);
@@ -65,7 +65,7 @@ final class SavePlan
             // Новый код места уже у ТС, записанной свободным текстом, — двух машин на одном месте не бывает.
             foreach ($moving as $v) {
                 if ($other = $taken[$target[$v->spot]] ?? null) {
-                    throw ValidationException::withMessages(['plan' => 'Место '.$target[$v->spot].' уже записано за '.$name($other).', поменяйте ей место']);
+                    throw ValidationException::withMessages(['plan' => 'Место '.$target[$v->spot].' уже записано за '.$name($other).', ей нужно другое место']);
                 }
             }
 

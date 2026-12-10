@@ -20,7 +20,7 @@
         {{-- Ни закупочной, ни заявленной (14.10.2026, владелец): отдать можно, но шторка переспрашивает; менеджер видит
              черновик как при «Скрыть» — без заявленной и без порога. --}}
         <form method="post" action="/offers/{{ $n }}/estimates" class="flex flex-col gap-4" data-controller="select"
-            @if (! $declared) data-turbo-confirm="Вы уверены, что хотите отправить на оценку без закупочной цены?" data-turbo-confirm-label="Отдать" @endif>
+            @if (! $declared) data-turbo-confirm="Отправить на оценку без закупочной цены?" data-turbo-confirm-label="Отдать" @endif>
             @csrf
             <x-offer.estimate-fields :managers="$managers" :asked="$asked" :pick="$pick" :declared="$declared ?: null"
                 :exclusive="! ($offer->asking_price || $asked)" :submit="$offer->asking_price ? 'Спросить' : 'Отдать'"/>

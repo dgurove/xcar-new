@@ -34,7 +34,7 @@ final class ServiceTitle
         $t = trim(preg_replace('/\s+/u', ' ', $title));
         $plain = str_replace('ё', 'е', mb_strtolower($t));
         if (mb_strlen($t) < 10) {
-            return 'Назовите услугу: что именно оплачивают';
+            return 'Нужно название услуги: что именно оплачивают';
         }
         if (mb_strlen($t) > 128) {
             return 'Не длиннее 128 знаков: столько помещается в чек';
@@ -46,7 +46,7 @@ final class ServiceTitle
         }
         $words = array_filter(preg_split('/[^\p{L}]+/u', $plain), fn ($w) => $w !== '' && ! in_array($w, self::FILLER, true));
         if (! $words) {
-            return 'Назовите услугу: «'.$t.'» в чеке не годится';
+            return 'Нужно другое название услуги: «'.$t.'» в чеке не годится';
         }
 
         return null;

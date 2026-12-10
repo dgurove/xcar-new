@@ -9,7 +9,7 @@
     $state = match (true) {
         (bool) $pass?->used_at => ['выдан '.\App\Support\Ago::day($pass->used_at, true), 'text-open'],
         (bool) $pass => ['пропуск выдан'.(($w = $pass->whenLabel('j M')) ? ', приедет '.$w : ''), 'text-open'],
-        ! $receiver => ['укажите, кто заберёт, и выдадим пропуск', 'text-urgent'],
+        ! $receiver => ['нужно указать, кто заберёт', 'text-urgent'],
         (bool) $revoked => ['пропуск погашен парковкой'.($revoked->revoke_reason ? ': '.mb_lcfirst($revoked->revoke_reason) : ''), 'text-urgent'],
         $deal->releasable() => ['пропуск ещё не выдан', 'text-ink-muted'],
         default => [$deal->pickupHold() ?? 'когда поставщик согласует', 'text-ink-muted'],

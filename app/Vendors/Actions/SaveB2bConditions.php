@@ -75,7 +75,7 @@ final class SaveB2bConditions
             }
             $name = trim((string) $name);
             if ($name === '' || mb_strlen($name) > 80) {
-                throw ValidationException::withMessages(['name' => 'Впишите название, до 80 знаков']);
+                throw ValidationException::withMessages(['name' => 'Нужно название, до 80 знаков']);
             }
             $term->extras = [...B2bTerm::own($term->extras), ['name' => $name, 'value' => self::text($value)]];
         });
@@ -94,7 +94,7 @@ final class SaveB2bConditions
             $i = self::index($key, $own);
             $name = trim((string) ($name ?? $own[$i]['name']));
             if ($name === '' || mb_strlen($name) > 80) {
-                throw ValidationException::withMessages(['name' => 'Впишите название, до 80 знаков']);
+                throw ValidationException::withMessages(['name' => 'Нужно название, до 80 знаков']);
             }
             $own[$i] = ['name' => $name, 'value' => self::text($value)];
             $term->extras = $own;

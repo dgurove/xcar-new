@@ -79,7 +79,7 @@
         @if ($term)
             <x-ui.empty :href="$base" link="Все покупатели">Никого не нашлось</x-ui.empty>
         @elseif ($manages && $accessCounts['open'] + $accessCounts['none'])
-            <x-ui.empty>{{ $access === 'none' ? 'Все ваши покупатели с доступом' : 'Доступ к предложениям пока никому не открыт' }}</x-ui.empty>
+            <x-ui.empty>{{ $access === 'none' ? 'Все покупатели с доступом' : 'Доступ к предложениям пока никому не открыт' }}</x-ui.empty>
         @else
             <x-ui.empty>Покупателей пока нет</x-ui.empty>
         @endif

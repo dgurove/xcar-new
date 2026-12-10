@@ -107,7 +107,7 @@ final class TakeApprovals
             }
         } else {
             if (! $exit || ! $stage || $exit->stage_id !== $stage->id) {
-                throw ValidationException::withMessages(['take' => 'Шаг уже другой, обновите страницу']);
+                throw ValidationException::withMessages(['take' => 'Шаг уже другой, нужно обновить страницу']);
             }
             TakeForManager::check($offer, $kind === TakeApproval::CONSENT ? TakeForManager::agreeAfter($exit, $deal) : $exit);
         }

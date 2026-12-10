@@ -21,7 +21,7 @@ final class RosTransferDue extends Message
     {
         $deal = $this->invoice->deal;
 
-        return 'Переведите '.Money::rub((int) ($deal?->supplierCost() ?? $this->invoice->total)).' '.($deal?->offer?->vendor?->name ?? 'поставщику').' с '.$this->invoice->seller->short();
+        return 'Перевести '.Money::rub((int) ($deal?->supplierCost() ?? $this->invoice->total)).' '.($deal?->offer?->vendor?->name ?? 'поставщику').' с '.$this->invoice->seller->short();
     }
 
     protected function lines(): array

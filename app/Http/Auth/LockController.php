@@ -63,7 +63,7 @@ final class LockController
                 : response()->json(['nonce' => $current->nonce, 'resend' => AccessCode::RESEND - $age, 'approved' => $current->approved_at !== null, 'topics' => implode(',', Topics::here($user))]);
         }
         if (RateLimiter::tooManyAttempts($hour = 'lock-code:'.$user->id, 12)) {
-            return response()->json(['error' => 'Слишком много кодов, попробуйте через '.ceil(RateLimiter::availableIn($hour) / 60).' мин'], 429);
+            return response()->json(['error' => 'Слишком много кодов, следующий через '.ceil(RateLimiter::availableIn($hour) / 60).' мин'], 429);
         }
         RateLimiter::hit($hour, 3600);
         try {
@@ -122,10 +122,10 @@ final class LockController
     public static function sendFailed(Throwable $e, int $user)
     {
         if (Bot::chatGone($e)) {
-            return response()->json(['state' => 'blocked', 'error' => 'Бот остановлен, откройте его и нажмите «Запустить»'], 409);
+            return response()->json(['state' => 'blocked', 'error' => 'Бот остановлен: нужно открыть его и нажать «Запустить»'], 409);
         }
         Log::warning('Код: Telegram не принял сообщение', ['user' => $user, 'error' => app(Bot::class)->scrub($e->getMessage())]);
 
-        return response()->json(['error' => 'Telegram не ответил, попробуйте ещё раз'], 503);
+        return response()->json(['error' => 'Telegram не ответил, можно повторить'], 503);
     }
 }

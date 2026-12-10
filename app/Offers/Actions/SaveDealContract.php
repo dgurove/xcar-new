@@ -70,7 +70,7 @@ final class SaveDealContract
                 [$contract->buyer_user_id, $contract->payer] = [$deal->buyer_id, 'manager'];
             } elseif (! empty($data['buyer_id'])) {
                 $buyer = User::whereKey($data['buyer_id'])->where('manager_id', $deal->buyer_id)->first()
-                    ?? throw ValidationException::withMessages(['buyer_id' => 'Это не ваш покупатель']);
+                    ?? throw ValidationException::withMessages(['buyer_id' => 'Это чужой покупатель']);
                 // Заведённый раньше «покупатель» — наше юрлицо (ООО «Р.О.С.» Корабельникова, 17.11.2026) — не покупатель.
                 if ($buyer->party && ($ours = Party::ours($buyer->party->inn) ?? ($buyer->party->is_self ? $buyer->party->seller : null))) {
                     throw ValidationException::withMessages(['buyer_id' => Party::oursMessage($ours)]);
@@ -179,7 +179,7 @@ final class SaveDealContract
     {
         $party = $contract->draftParty;
         if (! $party || User::where('party_id', $party->id)->exists()) {
-            throw ValidationException::withMessages(['buyer_id' => 'Данные нового покупателя устарели, выберите вид ещё раз']);
+            throw ValidationException::withMessages(['buyer_id' => 'Данные нового покупателя устарели, нужно выбрать вид ещё раз']);
         }
         $name = trim(preg_replace('/\s+/u', ' ', (string) (($buyer['kind'] ?? null) === 'company' ? ($buyer['org'] ?? '') : ($buyer['name'] ?? ''))));
         // Реквизиты в карточке организации файлами (27.11.2026) — названия ещё нет: «Новый покупатель», имя встанет, когда внесём данные.

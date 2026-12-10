@@ -24,7 +24,7 @@ final class ChooseOffer
             $bid->refresh();
             $newer = $car->bids()->where('user_id', $bid->user_id)->where('id', '>', $bid->id)->exists();
             if ($newer || ! in_array($bid->state, [BidState::Active, BidState::Declined, BidState::Accepted], true)) {
-                throw ValidationException::withMessages(['offer' => 'Цену уже сменили или отозвали — обновите страницу']);
+                throw ValidationException::withMessages(['offer' => 'Цену уже сменили или отозвали, нужно обновить страницу']);
             }
             if ($bid->state === BidState::Accepted) {
                 return $bid;

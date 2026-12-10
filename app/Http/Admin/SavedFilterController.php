@@ -20,7 +20,7 @@ final class SavedFilterController
     {
         return $this->said(function () use ($request, $save) {
             $data = $request->validate(['list' => 'required|in:'.implode(',', array_keys(SavedFilter::PATHS)), 'name' => 'required|string|max:200', 'query' => 'required|string|max:8000'],
-                ['name.required' => 'Впишите название', 'query.required' => 'Не получилось прочитать выбор — обновите страницу']);
+                ['name.required' => 'Нужно название', 'query.required' => 'Не получилось прочитать выбор, нужно обновить страницу']);
             $filter = $save($request->user(), $data['list'], $data['name'], $this->query($data['query']));
 
             return redirect($filter->url())->with('toast', 'Фильтр «'.$filter->name.'» сохранён');
@@ -32,7 +32,7 @@ final class SavedFilterController
         $row = $this->own($request, $filter);
 
         return $this->said(function () use ($request, $row, $save) {
-            $data = $request->validate(['name' => 'required_without:query|nullable|string|max:200', 'query' => 'nullable|string|max:8000'], ['name.required_without' => 'Впишите название']);
+            $data = $request->validate(['name' => 'required_without:query|nullable|string|max:200', 'query' => 'nullable|string|max:8000'], ['name.required_without' => 'Нужно название']);
             $save($request->user(), $row->list, $data['name'] ?? null, isset($data['query']) ? $this->query($data['query']) : null, $row);
 
             return isset($data['query']) ? redirect($row->url())->with('toast', 'Фильтр «'.$row->name.'» обновлён') : back();
@@ -67,7 +67,7 @@ final class SavedFilterController
     {
         $q = json_decode($json, true);
         if (! is_array($q)) {
-            throw ValidationException::withMessages(['query' => 'Не получилось прочитать выбор — обновите страницу']);
+            throw ValidationException::withMessages(['query' => 'Не получилось прочитать выбор, нужно обновить страницу']);
         }
 
         return $q;

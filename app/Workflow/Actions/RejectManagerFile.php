@@ -41,7 +41,7 @@ final class RejectManagerFile
         abort_unless($req || $contract, 404);
         $position = $offer->position(Track::Sale);
         if ($req && $req->done_at && $req->stage_id !== $position?->stage_id && $req->stage?->isPayStep() && $position?->letterStatus() === 'sent') {
-            throw ValidationException::withMessages(['file' => 'Документ уже ушёл поставщику письмом, напишите ему сами']);
+            throw ValidationException::withMessages(['file' => 'Документ уже ушёл поставщику письмом, написать ему вручную']);
         }
 
         DB::transaction(function () use ($deal, $media, $req, $contract, $reason, $by, $offer, $name, $position) {
@@ -50,7 +50,7 @@ final class RejectManagerFile
 
             $chat = app(OpenChat::class)($offer, $deal->buyer, greet: false);
             $what = $contract ? 'подписанный договор купли-продажи' : mb_strtolower(mb_substr((string) ($req?->title ?? 'документ'), 0, 1)).mb_substr((string) ($req?->title ?? 'документ'), 1);
-            app(PlatformMessage::class)($chat, 'Файл «'.$name.'» не подошёл: '.$reason.'. Приложите, пожалуйста, '.$what.' ещё раз: '.$offer->title());
+            app(PlatformMessage::class)($chat, 'Файл «'.$name.'» не подошёл: '.$reason.'. Нужно приложить '.$what.' ещё раз: '.$offer->title());
 
             // Шаг прошёл этим ответом — назад на него: новая просьба и уведомление встают сами (`EnterStage` → `Notify::stageEntered`).
             $back = $req?->done_at && $req->stage && $req->stage_id !== $position?->stage_id ? $req->stage : null;

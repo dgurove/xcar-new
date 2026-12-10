@@ -163,7 +163,7 @@ class DisclosureController
             $media = SupplierInvoice::candidates($offer)->firstWhere('id', (int) ($data['media'] ?? 0));
         }
         if (! $media) {
-            throw ValidationException::withMessages(['invoice' => 'Выберите счёт или добавьте файл']);
+            throw ValidationException::withMessages(['invoice' => 'Нужен счёт или файл']);
         }
         $items = [['kind' => 'file', 'value' => $media->name, 'media' => $media->id]];
         if ($text = trim((string) ($data['text'] ?? ''))) {

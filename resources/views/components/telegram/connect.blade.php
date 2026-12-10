@@ -26,13 +26,13 @@
     };
     [$head, $lead] = match (true) {
         // Логистика и парковка — по хосту: у человека бывает и роль сайта, а шторка — про то, что он сейчас делает.
-        $surface === \App\Support\Surface::Logistics && (bool) $user?->isLogist() => ['Вывозы в Telegram', 'Новые вывозы в ваших регионах и когда пора назначить исполнителя'],
+        $surface === \App\Support\Surface::Logistics && (bool) $user?->isLogist() => ['Вывозы в Telegram', 'Новые вывозы в своих регионах и когда пора назначить исполнителя'],
         $surface === \App\Support\Surface::Logistics && $carrier => ['Вывозы в Telegram', 'Новое поручение и трек документов сразу в бот'],
         $surface === \App\Support\Surface::Park => ['Заявки в Telegram', 'Новые заявки на приём и выдачу сразу в бот'],
         // Покупателю — машины от менеджера и его ответы (12.10.2026); сама шторка — при входе и после интереса.
-        (bool) $user?->isBuyer() => ['Новые автомобили в Telegram', ($user->manager?->shortName() ?? 'Менеджер').' откроет вам автомобиль или ответит в чате, сообщение придёт сразу'],
+        (bool) $user?->isBuyer() => ['Новые автомобили в Telegram', ($user->manager?->shortName() ?? 'Менеджер').' откроет автомобиль или ответит в чате, сообщение придёт сразу'],
         // Менеджеру и супер-покупателю — и новые машины пачкой (21.10.2026).
-        (bool) $user?->hasDeals() => ['Не пропускайте новые ТС', 'Новые предложения, ваш ход по сделкам и оплаты сразу в бот'],
+        (bool) $user?->hasDeals() => ['Новые ТС в Telegram', 'Новые предложения, ваш ход по сделкам и оплаты сразу в бот'],
         // Модератору — заявки с почты прямо в бот (владелец 02.10.2026: вход без пароля не привлекает).
         (bool) $user?->isModerator() => ['Заявки с почты в Telegram', 'Новые заявки от страховых будут приходить в бот'],
         default => ['Счета и оплаты в Telegram', 'Оплаты, выплаты и просроченные счета с кнопкой решения'],
@@ -52,11 +52,11 @@
             <div class="tg-step" data-telegram-target="step" data-step="offer">
                 <x-telegram.bubble :message="\App\Telegram\Preview::for($user)"/>
                 <div class="tg-lead">
-                    <h2 class="text-lg" data-telegram-target="title" @if ($user->isBuyer()) data-bid="Ответ менеджера придёт в Telegram" @elseif ($user->hasDeals()) data-bid="Узнайте первым, если выберут вас" @endif>{{ $head }}</h2>
+                    <h2 class="text-lg" data-telegram-target="title" @if ($user->isBuyer()) data-bid="Ответ менеджера придёт в Telegram" @elseif ($user->hasDeals()) data-bid="Если выберут, сообщение придёт сразу" @endif>{{ $head }}</h2>
                     <p>{{ $lead }}</p>
                 </div>
                 <div class="flex flex-col gap-1">
-                    @if ($foreign)<p class="tg-stop" data-telegram-target="stop" hidden>Вы вошли как {{ $user->firstName() }}. Telegram {{ $user->isManager() ? 'менеджер' : 'человек' }} подключает сам, со своего телефона</p>@endif
+                    @if ($foreign)<p class="tg-stop" data-telegram-target="stop" hidden>Вход как {{ $user->firstName() }}. Telegram {{ $user->isManager() ? 'менеджер' : 'человек' }} подключает сам, со своего телефона</p>@endif
                     <button type="button" class="btn btn-telegram w-full" data-action="telegram#go"><x-telegram.logo plain/>Подключить Telegram</button>
                     <button type="button" class="btn btn-ghost w-full" data-action="telegram#dismiss">Не сейчас</button>
                 </div>
@@ -65,8 +65,8 @@
             <div class="tg-step" data-telegram-target="step" data-step="wait" hidden>
                 <div class="tg-wait"><x-telegram.logo class="size-full"/></div>
                 <div class="tg-lead">
-                    <h2 class="text-lg">Нажмите «Запустить»</h2>
-                    <p>Вернитесь сюда, всё подключится само</p>
+                    <h2 class="text-lg">Нужно нажать «Запустить»</h2>
+                    <p>Затем вернуться сюда, всё подключится само</p>
                 </div>
                 {{-- С компьютера Telegram обычно в телефоне: камерой по коду. --}}
                 @if ($start)<div class="tg-qr qr hidden sm:block">{!! \App\Support\Qr::svg($bot->startUrl($start)) !!}</div>@endif

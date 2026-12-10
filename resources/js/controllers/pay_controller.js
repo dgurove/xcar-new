@@ -212,7 +212,7 @@ export default class extends Controller {
             return null;
         }
         if (r.status === 503 || !data?.[key]) {
-            window.toast?.(data?.message || 'Оплата сейчас недоступна, попробуйте через несколько минут', 'danger');
+            window.toast?.(data?.message || 'Оплата сейчас недоступна, можно повторить через несколько минут', 'danger');
             return null;
         }
         return data;

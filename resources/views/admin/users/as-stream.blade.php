@@ -6,7 +6,7 @@
     <div id="as-sheet" data-controller="sheet" class="contents" data-turbo-temporary>
         <x-ui.sheet id="as-dialog" :title="'Вход как '.$user->shortName()" open>
             <x-ui.share-link :url="$url" :title="'Вход как '.$user->shortName()" show-url>
-                <x-slot:below><p class="text-sm text-ink-muted">Откройте в окне инкогнито, иначе здесь вы выйдете</p></x-slot:below>
+                <x-slot:below><p class="text-sm text-ink-muted">Только в окне инкогнито, иначе этот вход закончится</p></x-slot:below>
             </x-ui.share-link>
         </x-ui.sheet>
     </div>

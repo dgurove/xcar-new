@@ -10,6 +10,6 @@
             @include('logistics.money.xcar')
         </section>
     @empty
-        <x-ui.empty>Логистов нет: позовите ссылкой в CRM «Пользователи»</x-ui.empty>
+        <x-ui.empty>Логистов нет, позвать можно ссылкой в CRM «Пользователи»</x-ui.empty>
     @endforelse
 </x-ui.shell>

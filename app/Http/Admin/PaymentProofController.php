@@ -46,7 +46,7 @@ final class PaymentProofController
             }
             $files = [...$request->file('files', []), ...($message ? self::chatFiles($message) : [])];
             if (! $files) {
-                throw ValidationException::withMessages(['payment_proof' => 'Добавьте чек, скан или файл документа об оплате']);
+                throw ValidationException::withMessages(['payment_proof' => 'Нужен чек, скан или файл документа об оплате']);
             }
             $made = app(AttachPaymentSlip::class)->put($bill, $request->user(), app(PhotosPdf::class)->upload($files, 'Документ об оплате', $deal->offer->title())['file']);
 
@@ -59,7 +59,7 @@ final class PaymentProofController
             app(AttachChatFiles::class)($requirement, $message);
         }
         if ($requirement->refresh()->getMedia('files')->isEmpty()) {
-            throw ValidationException::withMessages(['payment_proof' => 'Добавьте чек, скан или файл документа об оплате']);
+            throw ValidationException::withMessages(['payment_proof' => 'Нужен чек, скан или файл документа об оплате']);
         }
         if (! $request->boolean('pass')) {
             return back()->with('toast', 'Документ приложен');

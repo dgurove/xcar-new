@@ -30,7 +30,7 @@ final class ReorderStops
         $stops = $legs->slice(0, -1)->map(fn (Transport $leg) => (int) $leg->depot_id)->values()->all();
         $order = array_map('intval', $order);
         if (count($order) !== count($stops) || array_diff($order, $stops) || array_diff($stops, $order)) {
-            throw ValidationException::withMessages(['order' => 'Маршрут поменялся, обновите страницу']);
+            throw ValidationException::withMessages(['order' => 'Маршрут поменялся, нужно обновить страницу']);
         }
         foreach ($stops as $k => $depot) {
             if ($order[$k] !== $depot && ! Route::movable($legs[$k], $legs[$k + 1])) {

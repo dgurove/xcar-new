@@ -28,7 +28,7 @@ final class BuyerJoinedNotice extends Notice
         return match (true) {
             ! $this->buyer->hasBuyerAccess() => 'Без доступа к предложениям',
             $this->buyer->buyerSeesAll() => 'Видит все предложения',
-            default => 'Откройте ему предложения',
+            default => 'Можно открыть ему предложения',
         };
     }
 

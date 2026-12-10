@@ -69,7 +69,7 @@ export default class extends Controller {
             const bad = this.list.find((p) => !sane(p));
             const error = this.overflow
                 ? `Не больше ${this.maxValue === 2 ? 'двух номеров' : this.maxValue + ' номеров'}`
-                : bad ? `Проверьте номер ${bad}`
+                : bad ? `Номер с ошибкой: ${bad}`
                 : (this.valueTarget.dataset.required !== undefined && !this.list.length ? 'Нужен номер телефона' : null);
             this.showError(error);
             if (error) { e.preventDefault(); e.stopImmediatePropagation(); this.inputTarget.hidden = false; this.inputTarget.focus(); }

@@ -23,11 +23,11 @@ final class ReturnFromGarage
     {
         // У покупателя с гаражом его расходы — его: забрать машину мешает только его оплата (20.10.2026).
         if ($car->isSold() || ($car->forBuyer() ? $car->buyerHasPaid() : $car->costs()->exists())) {
-            throw ValidationException::withMessages(['car' => $car->forBuyer() && ! $car->isSold() ? 'Покупатель уже платил: сначала верните оплату' : 'По ТС уже есть расходы или продажа']);
+            throw ValidationException::withMessages(['car' => $car->forBuyer() && ! $car->isSold() ? 'Покупатель уже платил: сначала нужно вернуть оплату' : 'По ТС уже есть расходы или продажа']);
         }
         // Сделка со страховой ещё идёт — её отменяет «Отказываюсь» или отмена сделки в CRM, а не «Отдали по ошибке».
         if ($car->dealOpen()) {
-            throw ValidationException::withMessages(['car' => 'Идёт сделка со страховой: отмените её']);
+            throw ValidationException::withMessages(['car' => 'Идёт сделка со страховой, сначала её нужно отменить']);
         }
 
         DB::transaction(function () use ($car, $by) {

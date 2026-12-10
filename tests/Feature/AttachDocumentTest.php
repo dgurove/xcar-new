@@ -96,7 +96,7 @@ class AttachDocumentTest extends TestCase
 
         // Word с фото — словами, ничего не легло.
         $this->actingAs($manager)->postJson(Surface::Site->url('/deals/'.$deal->id.'/signed/doc'), ['pages' => [UploadedFile::fake()->create('ДКП.docx', 20), UploadedFile::fake()->image('c.jpg')], 'name' => 'Договор'])
-            ->assertStatus(422)->assertJsonPath('errors.name.0', 'Word прикладывается отдельно: уберите фото или Word');
+            ->assertStatus(422)->assertJsonPath('errors.name.0', 'Word прикладывается отдельно: нужно убрать фото или Word');
         $this->assertCount(2, $deal->fresh()->getMedia('signed_contract'));
 
         // Документ об оплате, когда оплату уже заявили целиком без файла (04.12.2026, Sitrak C7H: «Платить нечего»): к той же заявке,

@@ -138,7 +138,7 @@ export default class extends Controller {
         const images = this.files.filter((f) => f.kind === 'image').length;
         const word = this.files.some((f) => f.kind === 'word');
         const mixed = word && n > 1 && !this.many;
-        if (mixed) this.fail('Word одним файлом с другими не собрать: выберите «Отдельными файлами» или уберите лишнее');
+        if (mixed) this.fail('Word одним файлом с другими не собрать, нужно «Отдельными файлами» или убрать лишнее');
         else if (this.errorTarget.textContent.startsWith('Word')) this.errorTarget.hidden = true;
         this.saveTarget.disabled = !n || mixed;
         this.saveTarget.textContent = this.many ? `Сохранить ${n} ${plural(n, 'документ', 'документа', 'документов')}`
@@ -269,8 +269,8 @@ function plural(n, one, few, many) {
 function refusal(status, answer) {
     if (status === 422) return answer?.errors?.name?.[0] || Object.values(answer?.errors ?? {})[0]?.[0] || answer?.message || 'PDF не собрался';
     if (status === 413) return 'Файлы слишком большие';
-    if (status === 403 || status === 404 || status === 419) return 'Сюда приложить нельзя, обновите страницу';
-    return 'PDF не собрался, попробуйте ещё раз';
+    if (status === 403 || status === 404 || status === 419) return 'Сюда приложить нельзя, нужно обновить страницу';
+    return 'PDF не собрался, можно повторить';
 }
 
 // Фото (и HEIC без типа), PDF, Word; остальное не берём.

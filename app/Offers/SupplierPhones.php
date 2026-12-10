@@ -214,7 +214,7 @@ final class SupplierPhones
 
     private static function refusal(string $n): string
     {
-        return 'Телефон '.self::whose($n).' '.Phone::format($n).' менеджеру не показываем, уберите его';
+        return 'Телефон '.self::whose($n).' '.Phone::format($n).' менеджеру не показываем, его нужно убрать';
     }
 
     /** Правило поля телефона (ручной ввод): номер поставщика — ошибкой, молча не теряется. */

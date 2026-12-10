@@ -35,7 +35,7 @@ final class SetFeeSeller
     public function __invoke(Deal $deal, User $by, Seller $seller): void
     {
         if (! in_array($seller, self::SELLERS, true)) {
-            throw ValidationException::withMessages(['fee_seller' => 'Выберите ООО «ПРАЙМ» или ООО «Р.О.С.»']);
+            throw ValidationException::withMessages(['fee_seller' => 'Нужно выбрать ООО «ПРАЙМ» или ООО «Р.О.С.»']);
         }
         DB::transaction(function () use ($deal, $by, $seller) {
             $deal = Deal::whereKey($deal->id)->lockForUpdate()->firstOrFail();

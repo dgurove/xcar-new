@@ -31,7 +31,7 @@ class FreezeController
         $deals = Deal::whereIn('id', $picks->pluck(0))->where('buyer_id', $user->id)->get()->keyBy('id');
         $list = $picks->filter(fn (array $p) => $deals->has($p[0]))->map(fn (array $p) => [$deals[$p[0]], $p[1]])->values()->all();
         if (! $list) {
-            return back()->with('toast-danger', 'Отметьте сделки');
+            return back()->with('toast-danger', 'Сделки не отмечены');
         }
         try {
             $made = $freeze->many($list, $request->user());

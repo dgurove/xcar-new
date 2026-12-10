@@ -27,7 +27,7 @@ final class CounterAnsweredNotice extends Notice
         // Резерв согласился при идущей сделке, а передать сразу не вышло (19.11.2026) — передать руками «Отдать…».
         $how = match (true) {
             ! $this->agreed => ', подтверждение снято',
-            $this->stuck !== null => ', передайте вручную: '.$this->stuck,
+            $this->stuck !== null => ', передать вручную: '.$this->stuck,
             default => ', сделка открыта',
         };
 

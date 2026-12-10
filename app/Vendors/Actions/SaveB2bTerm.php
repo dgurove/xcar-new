@@ -35,7 +35,7 @@ final class SaveB2bTerm
                 'floor_rules' => $all->first()?->rules() ?? Pricing::rulesFor($vendor)]);
             // Умолчание снимают, отмечая другой вариант: сняли галку у нынешнего — сказать словами, а не молча оставить (`B2bTerm::pick`).
             if ($term->exists && ! ($data['first'] ?? false) && B2bTerm::pick($all)?->is($term)) {
-                throw ValidationException::withMessages(['first' => 'По умолчанию всегда один вариант: отметьте другой']);
+                throw ValidationException::withMessages(['first' => 'По умолчанию всегда один вариант: нужно отметить другой']);
             }
             $active = (bool) ($data['active'] ?? false) || (bool) ($data['first'] ?? false);
             if (! $active && ! $all->where('active', true)->reject(fn (B2bTerm $t) => $t->is($term))->count()) {

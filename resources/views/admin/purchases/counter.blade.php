@@ -12,7 +12,7 @@
     @unless ($purchase->vendor)
         <form method="post" action="/purchases/{{ $n }}" class="mb-4" data-controller="autosubmit">
             @csrf @method('put')
-            <x-ui.field name="vendor_id" label="Поставщик" :options="$vendors->all()" placeholder="Выберите" data-action="change->autosubmit#submit"/>
+            <x-ui.field name="vendor_id" label="Поставщик" :options="$vendors->all()" placeholder="Не выбран" data-action="change->autosubmit#submit"/>
         </form>
     @endunless
 

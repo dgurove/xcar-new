@@ -29,7 +29,7 @@ final class MoveToOffers
     {
         $vendor = $purchase->vendor;
         if (! $vendor) {
-            throw ValidationException::withMessages(['file' => 'Выберите поставщика в закупке']);
+            throw ValidationException::withMessages(['file' => 'В закупке не выбран поставщик']);
         }
         $prices = collect($rows)->filter(fn ($r) => $r['price'])->mapWithKeys(fn ($r) => [mb_strtolower(trim($r['dl'])) => $r['price']]);
         $cars = $purchase->cars()->whereDoesntHave('offer')->get()->filter(fn (Car $c) => $prices->has(mb_strtolower(trim((string) $c->dl))));

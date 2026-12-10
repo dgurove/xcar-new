@@ -191,7 +191,7 @@ class MoneyController
     public function linkEmail(Request $request, PayLink $link, SetPayerEmail $set)
     {
         abort_unless($link->invoice->isVisibleToManager($request->user()) && ! $link->invoice->isOwed(), 404);
-        $data = $request->validate(['email' => ['required', 'email', 'max:120']], ['email.required' => 'Впишите почту', 'email.email' => 'Проверьте почту']);
+        $data = $request->validate(['email' => ['required', 'email', 'max:120']], ['email.required' => 'Нужна почта', 'email.email' => 'Почта с ошибкой']);
         $set($link, $data['email']);
 
         return back()->with('toast', 'Почта для чека сохранена')->with('open-link', $link->id);

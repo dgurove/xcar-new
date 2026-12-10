@@ -57,7 +57,7 @@
     @if ($releaseDebt > 0 && $money)
         <div class="row justify-between"><span class="text-danger">Не оплачено</span><span class="nums text-danger">{{ Money::rub($releaseDebt) }}</span></div>
     @elseif ($releaseDebt > 0 && $debtBlocks)
-        <div class="row"><span class="text-danger">Выдача после оплаты счёта — позвоните управляющему</span></div>
+        <div class="row"><span class="text-danger">Выдача после оплаты счёта, нужен звонок управляющему</span></div>
     @endif
     @if ($cashDue > 0)
         <label class="row justify-between cursor-pointer"><span class="min-w-0"><span class="block">Получить наличными с покупателя</span><span class="nums block text-sm text-danger">{{ Money::rub($cashDue) }}</span></span><input type="checkbox" switch name="cash" value="1" @checked(old('cash')) class="switch shrink-0" aria-label="Получил наличными"></label>

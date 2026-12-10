@@ -59,7 +59,7 @@ final class CreatePayLink
                 PayerKind::Other => [$name, $email],
             };
             if (filled($email) && ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
-                throw ValidationException::withMessages(['email' => 'Проверьте почту: на неё придёт чек']);
+                throw ValidationException::withMessages(['email' => 'Почта с ошибкой: на неё придёт чек']);
             }
             PayLink::where('invoice_id', $invoice->id)->where('state', PayLinkState::Open)->get()->each(fn (PayLink $old) => ($this->cancel)($old, $by));
             $link = PayLink::create([

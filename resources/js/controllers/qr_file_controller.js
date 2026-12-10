@@ -28,7 +28,7 @@ export default class extends Controller {
         try {
             await navigator.share({ files });
         } catch (e) {
-            if (e.name !== 'AbortError') window.toast?.('Лист не открылся, скачайте QR', 'danger');
+            if (e.name !== 'AbortError') window.toast?.('Лист не открылся, QR можно скачать', 'danger');
         }
     }
 

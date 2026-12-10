@@ -96,7 +96,7 @@ final class SellAtAuction
             }
             // Машину везёт отрезок не от владельца (со стоянки логиста, перевод парковки) — сначала его довезти или отменить.
             if (($open = Transport::openFor($offer)) && ! $open->isPickup()) {
-                throw ValidationException::withMessages(['offer' => 'ТС везут со стоянки логиста: сначала отмените или довезите этот отрезок']);
+                throw ValidationException::withMessages(['offer' => 'ТС везут со стоянки логиста: сначала этот отрезок нужно отменить или довезти']);
             }
             $party = $this->party($data);
             $deal = new Deal(['offer_id' => $offer->id, 'buyer_id' => null, 'amount' => $price, 'cost' => $offer->floor_price,

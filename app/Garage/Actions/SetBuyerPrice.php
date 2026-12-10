@@ -27,7 +27,7 @@ final class SetBuyerPrice
             throw ValidationException::withMessages(['buyer_price' => 'Расчёт закрыт']);
         }
         if ($car->buyerHasPaid()) {
-            throw ValidationException::withMessages(['buyer_price' => 'По счёту уже есть оплата: сначала верните её']);
+            throw ValidationException::withMessages(['buyer_price' => 'По счёту уже есть оплата: сначала её нужно вернуть']);
         }
         $was = $car->buyer_price;
         if ($was === $price) {

@@ -23,7 +23,7 @@
                             <div class="flex flex-col gap-5">
                                 <div class="flex flex-col items-center gap-1 text-center">
                                     <x-telegram.logo class="mb-2 size-16"/>
-                                    <span class="text-lg">Каждое новое ТС лично вам</span>
+                                    <span class="text-lg">Каждое новое ТС лично</span>
                                     <span class="text-sm text-ink-muted">PDF с текстом для клиента — в Telegram</span>
                                 </div>
                                 <form method="post" action="/account/offers-bot" class="list" data-turbo-confirm="Отписаться от бота предложений?" data-turbo-confirm-label="Отписаться" data-turbo-confirm-text="Новые предложения перестанут приходить в Telegram">
@@ -71,7 +71,7 @@
                                         </a>
                                     @endif
                                 </div>
-                                <form method="post" action="/account/whatsapp" class="list" data-turbo-confirm="Отключить WhatsApp?" data-turbo-confirm-label="Отключить" data-turbo-confirm-text="Предложения только вам и просьбы оценить перестанут приходить в WhatsApp. Из группы выйдите в самом WhatsApp">
+                                <form method="post" action="/account/whatsapp" class="list" data-turbo-confirm="Отключить WhatsApp?" data-turbo-confirm-label="Отключить" data-turbo-confirm-text="Предложения только вам и просьбы оценить перестанут приходить в WhatsApp. Из группы выйти можно в самом WhatsApp">
                                     @csrf @method('delete')
                                     <button class="row w-full justify-center text-danger">Отключить WhatsApp</button>
                                 </form>

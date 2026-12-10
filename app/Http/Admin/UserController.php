@@ -538,7 +538,7 @@ class UserController
         $leaving = $user->isManager() && ! in_array(Role::Manager, $data['roles'], true) && $user->buyers()->exists();
         if ($leaving) {
             $to = $request->validate(['transfer_to' => ['required', Rule::exists('users', 'id')->whereNot('id', $user->id)->where(fn ($q) => $q->whereJsonContains('roles', Role::Manager->value))]],
-                ['transfer_to.required' => 'Выберите менеджера, к которому перейдут покупатели'])['transfer_to'];
+                ['transfer_to.required' => 'Нужен менеджер, к которому перейдут покупатели'])['transfer_to'];
         }
         // Роль ждущему через шторку — это и есть допуск: без approved_at менеджер остался бы за стеной и пропал бы из «Ждут».
         if (! $user->isApproved() && $data['roles'] !== [Role::Visitor]) {
@@ -585,8 +585,8 @@ class UserController
                 ->whereNotNull('approved_at')
                 ->where(fn ($q) => $q->whereJsonContains('roles', Role::Manager->value))],
         ], [
-            'manager_id.required' => 'Выберите менеджера',
-            'transfer_to.required' => 'Выберите менеджера, к которому перейдут покупатели',
+            'manager_id.required' => 'Менеджер не выбран',
+            'transfer_to.required' => 'Нужен менеджер, к которому перейдут покупатели',
         ]);
         if ($request->boolean('access') && ! $user->hasSignInContact() && ! filled($data['contact'] ?? null)) {
             throw ValidationException::withMessages(['contact' => 'Телефон или почта — чем он будет входить']);
@@ -705,8 +705,8 @@ class UserController
             'roles' => [$self || $parkRoles ? 'nullable' : 'required', 'array', 'min:1'],
             'roles.*' => [Rule::in(array_map(fn (Role $r) => $r->value, self::ROLES))],
         ], [
-            'roles.required' => 'Отметьте хотя бы одну роль',
-            'roles.min' => 'Отметьте хотя бы одну роль',
+            'roles.required' => 'Нужна хотя бы одна роль',
+            'roles.min' => 'Нужна хотя бы одна роль',
         ]);
         // Ролей бывает несколько; себе админ «Админ» не снимет — остаётся при любых галках.
         $roles = array_map(fn ($r) => Role::from($r), (array) ($data['roles'] ?? []));
@@ -719,7 +719,7 @@ class UserController
             throw ValidationException::withMessages(['roles' => 'Поставщик не совмещается с другими ролями']);
         }
         if (in_array(Role::Supplier, $roles, true)) {
-            $data['vendor_id'] = (int) $request->validate(['vendor_id' => ['required', Rule::exists('vendors', 'id')->whereNull('crm_vendor_id')]], ['vendor_id.required' => 'Выберите вендора'])['vendor_id'];
+            $data['vendor_id'] = (int) $request->validate(['vendor_id' => ['required', Rule::exists('vendors', 'id')->whereNull('crm_vendor_id')]], ['vendor_id.required' => 'Вендор не выбран'])['vendor_id'];
         } else {
             $data['vendor_id'] = null;
         }

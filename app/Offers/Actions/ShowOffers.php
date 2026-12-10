@@ -31,7 +31,7 @@ final class ShowOffers
     {
         $offers = Offer::whereIn('id', $offerIds)->where('state', OfferState::Open)->visibleTo($manager)->get();
         if ($offers->isEmpty()) {
-            throw ValidationException::withMessages(['offers' => 'Эти предложения вам не открыты']);
+            throw ValidationException::withMessages(['offers' => 'Эти предложения не открыты']);
         }
         $users = User::whereIn('id', $userIds)->where('manager_id', $manager->id)->pluck('id')->all();
         $groups = BuyerGroup::whereIn('id', $groupIds)->where('manager_id', $manager->id)->pluck('id')->all();

@@ -534,7 +534,7 @@ class MoneyController
             'manager_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where(fn ($q) => $q->whereJsonContains('roles', 'manager'))],
             'offer_id' => ['nullable', 'integer', 'exists:offers,id'], 'car_title' => ['nullable', 'string', 'max:160'],
             'back' => ['nullable', 'string', 'max:300'],
-        ], ['amount.required' => 'Сколько платят', 'title.required' => 'Назовите услугу', 'manager_id.exists' => 'Это не менеджер']);
+        ], ['amount.required' => 'Сколько платят', 'title.required' => 'Нужно название услуги', 'manager_id.exists' => 'Это не менеджер']);
         $offer = ! empty($data['offer_id']) ? Offer::find($data['offer_id']) : null;
         $manager = ! empty($data['manager_id']) ? User::find($data['manager_id']) : null;
         try {

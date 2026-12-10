@@ -25,7 +25,7 @@ final class BankDigest extends Message
         return [
             $this->unmatched > 0 ? 'Без счёта: '.$this->unmatched.' на '.Money::rub($this->sum) : null,
             $this->error ? 'Выписка не загружается: '.$this->error : null,
-            $this->daysLeft !== null && $this->daysLeft <= 14 ? 'Подключение СберБизнеса закончится через '.$this->daysLeft.' дн, подключите заново в настройках CRM' : null,
+            $this->daysLeft !== null && $this->daysLeft <= 14 ? 'Подключение СберБизнеса закончится через '.$this->daysLeft.' дн, подключить заново можно в настройках CRM' : null,
         ];
     }
 
