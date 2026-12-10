@@ -156,7 +156,7 @@ No ACK), до crm.xcar.ru не доходило 16 попыток из 26, ya.ru
 
 Route 53 (аккаунт владельца, пользователь IAM `xcar-dns`, ключ — `~/.config/xcar-edge/aws`, 600; ID зоны и проверки —
 `~/.config/xcar-edge/ids`): зона `xcar.ru`, NS `ns-441.awsdns-55.com`, `ns-1470.awsdns-55.org`, `ns-678.awsdns-20.net`,
-`ns-2036.awsdns-62.co.uk`. Записи собирает `edge/route53.py` (имена сайта — алиасом на `edge`: RU → прод, остальные →
+`ns-2036.awsdns-62.co.uk` (делегировано в RU-CENTER, в .ru с 10.12.2026 15:22; TTL NS у .ru — 4 суток). Записи собирает `edge/route53.py` (имена сайта — алиасом на `edge`: RU → прод, остальные →
 `front` = Цюрих, пока проверка HTTPS `/up` через Цюрих проходит, иначе прод; почта VK WorkSpace как на mail.ru). Поменять:
 
     export AWS_SHARED_CREDENTIALS_FILE=~/.config/xcar-edge/aws; read Z HC < ~/.config/xcar-edge/ids
