@@ -89,7 +89,7 @@ final class RegistryAct
         $short = fn (Party $x) => $x->kind === PartyKind::Entrepreneur ? 'ИП '.str_replace('. ', '.', (string) $x->director) : $x->name;
 
         return [
-            // Номер и дата акта — свои, если вписали (`Invoice::actNo` / `actDate`), иначе счёта.
+            // Номер и дата акта — счёта (`Invoice::actNo` / `actDate`).
             'number' => $invoice->actNo(),
             'date' => $invoice->actDate()->format('d.m.Y'),
             'date_words' => $invoice->actDate()->locale('ru')->isoFormat('D MMMM YYYY').' г.',

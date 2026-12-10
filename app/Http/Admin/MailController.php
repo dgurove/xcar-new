@@ -65,6 +65,7 @@ use App\Offers\Actions\ShowToManager;
 use App\Offers\Actions\SkipSigningBooking;
 use App\Offers\Actions\StampDealMoney;
 use App\Offers\AuctionWinner;
+use App\Offers\ContractNumber;
 use App\Offers\Deal;
 use App\Offers\DealContract;
 use App\Offers\DkpDocument;
@@ -1967,9 +1968,19 @@ class MailController
     /** Счёт и договор ПРАЙМ сделки через поставщика — файлами письма. @return array<string, string> имя → содержимое */
     private static function dealDocs(Deal $deal): array
     {
+        // Номера счёта за ТС и договора — вместе и до файлов, одной транзакцией (`Offers\DealNumber`, 10.12.2026): договор уходил
+        // в письме без номера (номер ему давала только отправка), а счёт нумеровался вне транзакции.
+        DB::transaction(function () use ($deal) {
+            foreach (self::unsentSale($deal) as $inv) {
+                Numbering::assign(Invoice::whereKey($inv->id)->lockForUpdate()->first());
+            }
+            if ($deal->hasContract() && ($c = DealContract::for($deal))->sendable()) {
+                ContractNumber::assign(DealContract::whereKey($c->id)->lockForUpdate()->first());
+            }
+        });
+        $deal->unsetRelation('contract');
         $out = [];
         foreach (self::unsentSale($deal) as $inv) {
-            Numbering::assign($inv);
             $out[InvoicePdf::fileName($inv)] = app(InvoicePdf::class)->render($inv);
         }
         if ($deal->hasContract() && DealContract::for($deal)->sendable()) {

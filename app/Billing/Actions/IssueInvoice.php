@@ -5,6 +5,7 @@ namespace App\Billing\Actions;
 use App\Billing\Charge;
 use App\Billing\ChargeKind;
 use App\Billing\Closing;
+use App\Billing\DocNumbers;
 use App\Billing\Events\InvoiceIssued;
 use App\Billing\Invoice;
 use App\Billing\InvoiceState;
@@ -68,14 +69,21 @@ final class IssueInvoice
             // Счёт сделки менеджера — без номера до «Отправить менеджеру» (`Numbering::assign`, 16.11.2026).
             // Комиссия ПРАЙМ — без номера вовсе, пока счёт не запросили (`Invoice::feeByLink`, 18.11.2026).
             $numbered = $issued && ! Numbering::deferred($issued, $park, $dealId) && ! Invoice::feeByLink($kind, $seller);
+            // Номер документа — из единой базы (`DocNumbers`, 10.12.2026): переданный (документ месяца, исправленный — тот же номер и
+            // следующая редакция) или следующий за сегодня; счёт за ТС сделки — общий с договором, днём номера (`DealNumber`).
+            $day = now()->startOfDay();
+            if ($numbered && $code === null) {
+                [$code, $day] = Numbering::codeFor($seller, $park, $kind, $dealId);
+            }
             $invoice = Invoice::create([
                 'seller' => $seller, 'park' => $park, 'direction' => $direction, 'year' => $numbered ? $year : null, 'number' => $numbered ? Numbering::next($seller, $year) : null,
-                // Исправленный документ (`FixClosingDocument` с прежним номером) — тот же номер и следующая редакция.
-                // Прочие счета ПРАЙМ и Р.О.С. — номер по дате, очередь дня общая (`Numbering::dated`, 04.12.2026).
-                'code' => $issued && $park ? ($code ?? Numbering::code($seller, now())) : ($numbered ? Numbering::dated($seller, false) : null), 'revision' => $revision,
+                'code' => $numbered ? $code : null, 'revision' => $revision,
                 'external_no' => $externalNo, 'kind' => $kind, 'month' => $registry && $month ? Carbon::instance($month)->startOfMonth()->toDateString() : null, 'party_id' => $party->id, 'vehicle_id' => $vehicle?->id, 'deal_id' => $dealId, 'offer_id' => $offerId,
-                'issued_at' => now()->toDateString(), 'due_at' => $dueAt ? Carbon::instance($dueAt)->toDateString() : null, 'vat' => (bool) $vatRate, 'vat_rate' => $vatRate, 'vat_on_top' => $vatOnTop, 'state' => InvoiceState::Issued, 'notes' => $notes, 'created_by' => $by->id,
+                'issued_at' => $day->toDateString(), 'due_at' => $dueAt ? Carbon::instance($dueAt)->toDateString() : null, 'vat' => (bool) $vatRate, 'vat_rate' => $vatRate, 'vat_on_top' => $vatOnTop, 'state' => InvoiceState::Issued, 'notes' => $notes, 'created_by' => $by->id,
             ]);
+            if ($invoice->code) {
+                DocNumbers::link($invoice->code, ['invoice_id' => $invoice->id, 'deal_id' => $dealId]);
+            }
             $total = 0.0;
             if ($vehicle && $storageUntil) {
                 $total += $this->storage($invoice, $party, $vehicle, $storageUntil, $by);

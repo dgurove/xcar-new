@@ -5,9 +5,9 @@ namespace App\Billing\Actions;
 use App\Billing\ChargeKind;
 use App\Billing\Closing;
 use App\Billing\ClosingText;
+use App\Billing\DocNumbers;
 use App\Billing\Documents\StorageActPdf;
 use App\Billing\Invoice;
-use App\Billing\Numbering;
 use App\Billing\Seller;
 use App\Billing\StorageDays;
 use App\Park\Vehicle;
@@ -71,23 +71,24 @@ final class FixClosingDocument
             $first = $rows->first();
             $v = $first['vehicle'];
             $party = Closing::payer($first);
-            // Документ месяца — номером и датой 1-го числа следующего месяца, номер закреплён сверкой или сейчас (`ClosingText::reserve`,
-            // 10.12.2026, владелец: «отчет-акт за ноябрь и счет за ноябрь оба 1 декабря»); срок оплаты — от дня отправки. Свой
-            // номер из архива («Отправили сами» за прошлое) — со своим днём, как был.
+            // Номер — из единой базы (`DocNumbers`, 10.12.2026): документ месяца — номером и датой 1-го числа следующего месяца на месте
+            // страховой, закреплённым полночью, сверкой или сейчас (`ClosingText::reserve`; владелец: «отчет-акт за ноябрь и счет
+            // за ноябрь оба 1 декабря»); срок оплаты — от дня отправки. Исправленный — прежним номером и днём. Свой номер из архива
+            // («Отправили сами» за прошлое) — в базу (занят — ошибка у поля) и со своим днём. Счёт покупателю — следующий за сегодня.
             $own = $code !== null && trim($code) !== '' ? trim($code) : null;
             $monthly = $first['tow'] || $first['payer'] !== 'buyer';
             $texts = ClosingText::for($month, $group);
             // Шторка «Отправили сами» / «Подписали в ЭДО» подставляет номер документа — он не свой.
-            if ($own !== null && $monthly && ! $replaces && $own === ($texts?->code() ?? Numbering::code(Seller::ofVendor($v->vendor), ClosingText::day($month)))) {
+            if ($own !== null && $monthly && ! $replaces && $own === ClosingText::preview($month, $group)) {
                 $own = null;
             }
-            if ($monthly && ! $replaces && $own === null) {
-                $texts = ClosingText::reserve($month, $group, Seller::ofVendor($v->vendor));
+            if ($own !== null && ! $replaces) {
+                DocNumbers::claim($own, $monthly ? 'month' : 'invoice', ['seller' => Seller::ofVendor($v->vendor)->value, 'closing' => $month->format('Y-m').'|'.$group]);
+            } elseif ($monthly && ! $replaces) {
+                $texts = ClosingText::reserve($month, $group, Seller::ofVendor($v->vendor), $party?->name);
             }
-            // Свой номер акта не номером дня («12/2026») — счёт всё равно номером 1-го числа.
-            $code = $replaces?->code ?? $own ?? ($monthly ? $texts?->code() : null) ?? ($monthly ? Numbering::code(Seller::ofVendor($v->vendor), ClosingText::day($month)) : null);
-            // Новая редакция — днём прежней (как у черновика, `Closing::draft`).
-            $dated = ! $monthly ? null : ($replaces ? $replaces->issued_at : ($own ? null : ClosingText::day($month)));
+            $code = $replaces?->code ?? $own ?? ($monthly ? $texts?->code : null);
+            $dated = ! $monthly ? null : ($replaces ? $replaces->issued_at : ($own ? null : DocNumbers::dayOf($code)));
             $revision = $replaces ? $replaces->revision + 1 : 0;
             $day = $at ? Carbon::instance($at)->startOfDay() : now();
             $due = $day->copy()->addWeekdays($v->vendor?->payment_days ?? 5);
@@ -103,7 +104,7 @@ final class FixClosingDocument
             if ($only) {
                 $this->restoreLater($only);
             }
-            // Свой текст черновика (номер и дата акта, основание, строка — `ClosingText`), у новой редакции без своего — прежнего
+            // Свой текст черновика (основание, строка — `ClosingText`), у новой редакции без своего — прежнего
             // счёта: в записанный счёт, черновику он больше не нужен.
             $fields = $texts ? $texts->only(ClosingText::FIELDS) : ($replaces ? $replaces->only(ClosingText::FIELDS) : []);
             // Прошлый документ (свой день отправки) с давно прошедшим сроком — просрочка отмечена сразу и молча: иначе часы

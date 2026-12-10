@@ -194,16 +194,18 @@ final class Closing
         }
         $total = round((float) $charges->sum('amount'), 2);
         $onTop = $vatRate && $party->vat_on_top;
-        // Свой текст документа (номер и дата акта, основание, строка): черновика — `ClosingText`, иначе исправляемого счёта.
-        // Номер, закреплённый сверкой, — и номер счёта (10.12.2026, владелец: «тем же номером, что акт», 1-го числа).
+        // Свой текст документа (основание, строка): черновика — `ClosingText`, иначе исправляемого счёта.
         $texts = ClosingText::for($month, $group);
+        // Номер — какой документ получит (`DocNumbers`, 10.12.2026): документ месяца — закреплённый или его место на 1-е число,
+        // исправленный — прежний; дата — день номера (1-е число), исправленный — прежнего; счёт покупателю — следующий за сегодня.
+        $code = $replaces?->code ?? ($registry ? ClosingText::preview($month, $group) : DocNumbers::peek(now()->startOfDay()));
         $invoice = new Invoice([
             'seller' => $seller, 'park' => true, 'direction' => 'issued', 'year' => (int) now()->format('Y'),
             'number' => $replaces?->number ?? Numbering::next($seller, (int) now()->format('Y')),
-            'code' => $replaces?->code ?? ($registry ? $texts?->code() : null) ?? Numbering::code($seller, $registry ? ClosingText::day($month) : now()), 'revision' => $replaces ? $replaces->revision + 1 : 0,
+            'code' => $code, 'revision' => $replaces ? $replaces->revision + 1 : 0,
             'kind' => $first['tow'] ? ChargeKind::Tow : ChargeKind::Storage, 'month' => $registry ? Carbon::instance($month)->startOfMonth()->toDateString() : null,
-            // Документ месяца — от 1-го числа следующего (10.12.2026, владелец), исправленный — от дня прежнего.
-            'party_id' => $party->id, 'vehicle_id' => $registry ? null : $v->id, 'issued_at' => ($registry ? ($replaces?->issued_at ?? ClosingText::day($month)) : now())->toDateString(),
+            'party_id' => $party->id, 'vehicle_id' => $registry ? null : $v->id,
+            'issued_at' => ($registry ? ($replaces?->issued_at ?? DocNumbers::dayOf($code) ?? ClosingText::day($month)) : now())->toDateString(),
             'due_at' => ($registry ? now()->addWeekdays($v->vendor?->payment_days ?? 5) : now())->toDateString(),
             'vat' => (bool) $vatRate, 'vat_rate' => $vatRate, 'vat_on_top' => $onTop, 'total' => $onTop ? round($total * (1 + $vatRate / 100), 2) : $total, 'paid' => 0,
         ]);
@@ -287,7 +289,7 @@ final class Closing
      */
     public static function pending(): array
     {
-        $month = now()->subMonth()->startOfMonth();
+        $month = now()->subMonthNoOverflow()->startOfMonth();
         $city = City::viewing();
 
         // «v2» — с 09.10.2026 в кэше сводка массивом, а не число: прежнее значение под старым ключом не читается.
@@ -304,7 +306,7 @@ final class Closing
     /** Сбросить число «выставить» — после счёта или аннулирования парковки (CRM его не трогает). */
     public static function forgetPending(): void
     {
-        $month = now()->subMonth()->format('Y-m');
+        $month = now()->subMonthNoOverflow()->format('Y-m');
         Cache::forget(self::CACHE.$month);
         foreach (array_keys(City::options()) as $city) {
             Cache::forget(self::CACHE."{$month}:{$city}");

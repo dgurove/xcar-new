@@ -305,7 +305,7 @@ final class ClosingDoc
         }
         $no = ($this->invoice ?? $draft)?->fileNo();
         $named = fn (string $title, string $ext) => $title.($no ? ' '.$no : '').'.'.$ext;
-        // Акт — своим номером, если его вписали («Текст счёта», `Invoice::actFileNo`).
+        // Акт — номером счёта (`Invoice::actFileNo`).
         $actNo = ($this->invoice ?? $draft)?->actFileNo();
         $actNamed = fn (string $title, string $ext) => $title.($actNo ? ' '.$actNo : '').'.'.$ext;
         $type = fn (string $ext) => match ($ext) {

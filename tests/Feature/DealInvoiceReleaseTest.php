@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Billing\ChargeKind;
 use App\Billing\DealMoney;
 use App\Billing\Invoice;
 use App\Billing\Numbering;
@@ -145,20 +146,15 @@ class DealInvoiceReleaseTest extends TestCase
         }
     }
 
-    /** Счета ПРАЙМ и Р.О.С. одной очередью дня: третий за день у Р.О.С. — «-03»; парковка и ИП — без кода; занятый парковкой код пропускается. */
+    /** Счета ПРАЙМ и Р.О.С. одной очередью дня из единой базы: третий за день у Р.О.С. — «-03»; занятый номер пропускается. */
     public function test_prime_and_ros_share_daily_invoice_numbers(): void
     {
-        $day = now('Europe/Moscow')->format('Ymd');
-        $this->assertSame($day.'-01', Numbering::dated(Seller::Prime, false));
-        $this->assertSame($day.'-02', Numbering::dated(Seller::Prime, false));
-        $this->assertSame($day.'-03', Numbering::dated(Seller::Ros, false));
-        $this->assertNull(Numbering::dated(Seller::Prime, true));
-        $this->assertNull(Numbering::dated(Seller::Park, false));
-        // Код уже занят (документ парковки того же вида) — следующее число дня, без ошибки уникального индекса.
-        DB::table('invoice_days')->where('day', now('Europe/Moscow')->toDateString())->update(['last' => 3]);
-        $party = Party::create(['kind' => 'company', 'name' => 'ООО Тест']);
-        Invoice::forceCreate(['seller' => 'prime', 'park' => true, 'direction' => 'issued', 'kind' => 'storage', 'party_id' => $party->id,
-            'code' => $day.'-04', 'issued_at' => now()->toDateString(), 'state' => 'issued']);
-        $this->assertSame($day.'-05', Numbering::dated(Seller::Ros, false));
+        $day = now()->format('Ymd');
+        $this->assertSame($day.'-01', Numbering::codeFor(Seller::Prime, false, ChargeKind::Service, null)[0]);
+        $this->assertSame($day.'-02', Numbering::codeFor(Seller::Prime, false, ChargeKind::Service, null)[0]);
+        $this->assertSame($day.'-03', Numbering::codeFor(Seller::Ros, false, ChargeKind::Selection, null)[0]);
+        // Номер уже занят (документ парковки, договор) — следующее число дня, без ошибки уникального индекса.
+        DB::table('doc_numbers')->insert(['code' => $day.'-04', 'day' => now()->toDateString(), 'n' => 4, 'kind' => 'month', 'created_at' => now()]);
+        $this->assertSame($day.'-05', Numbering::codeFor(Seller::Ros, false, ChargeKind::Service, null)[0]);
     }
 }

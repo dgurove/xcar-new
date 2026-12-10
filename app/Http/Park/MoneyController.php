@@ -344,34 +344,30 @@ class MoneyController
     {
         abort_unless($request->user()->canManagePark(), 403);
         abort_unless(preg_match(ClosingDoc::KEY, $key) && ($doc = ClosingDoc::find($key)), 404);
-        $data = $request->validate(['act_no' => ['nullable', 'string', 'max:30'], 'act_at' => ['nullable', 'date'],
-            'basis' => ['nullable', 'string', 'max:255'], 'line_title' => ['nullable', 'string', 'max:2000']]);
+        // Номера и даты акта своих нет (10.12.2026, владелец: «номер акта должен совпадать с номером счёта») — только основание и строка.
+        $data = $request->validate(['basis' => ['nullable', 'string', 'max:255'], 'line_title' => ['nullable', 'string', 'max:2000']]);
         $invoice = $doc->live() ? Closing::draft($doc->month, (string) $doc->group) : $doc->invoice;
         abort_unless($invoice && $invoice->state !== InvoiceState::Void, 404);
         $clean = fn ($v) => ($v = trim((string) preg_replace('/\s+/u', ' ', (string) $v))) === '' ? null : $v;
-        // Что было в шторке: строка и основание, собранные по прежнему акту, — нетронутые не своё (иначе правка одного номера
-        // акта оставила бы в строке старый номер).
+        // Что было в шторке: строка и основание, собранные по счёту, — нетронутые не своё.
         $was = [$invoice->line_title, $invoice->basis];
         $invoice->forceFill(['basis' => null, 'line_title' => null]);
         $before = [$invoice->defaultRegistryLine(), $invoice->basisText()];
-        // Собранное — с новым актом и без своих основания и строки: с ним сравнивается вписанное.
-        $invoice->forceFill(['act_no' => $clean($data['act_no'] ?? null), 'act_at' => $data['act_at'] ?? null]);
         $line = $clean($data['line_title'] ?? null);
         $basis = $clean($data['basis'] ?? null);
         $fields = [
-            'act_no' => $invoice->act_no,
-            'act_at' => $invoice->act_at?->toDateString(),
             'basis' => $basis !== null && $basis !== $invoice->basisText() && ($basis !== $before[1] || $was[1] !== null) ? $basis : null,
             'line_title' => $line !== null && $line !== $invoice->defaultRegistryLine() && ($line !== $before[0] || $was[0] !== null) ? $line : null,
         ];
         if ($doc->live()) {
             $where = ['month' => $doc->month->copy()->startOfMonth()->toDateString(), 'group' => (string) $doc->group];
-            array_filter($fields, fn ($v) => $v !== null)
+            // Строку с закреплённым номером (`ClosingText::code`) не стираем — только её текст.
+            array_filter($fields, fn ($v) => $v !== null) || ClosingText::where($where)->whereNotNull('code')->exists()
                 ? ClosingText::updateOrCreate($where, $fields + ['updated_by' => $request->user()->id])
                 : ClosingText::where($where)->delete();
         } else {
             $invoice->forceFill($fields)->save();
-            // Файлы акта записаны при отправке — с новым номером и датой заново.
+            // Файлы акта записаны при отправке — со строкой и основанием заново.
             $act->attach($invoice->refresh());
         }
 
@@ -393,7 +389,7 @@ class MoneyController
 
     private static function month(Request $request): Carbon
     {
-        return $request->query('month') && preg_match('/^\d{4}-\d{2}$/', $request->query('month')) ? Carbon::createFromFormat('!Y-m', $request->query('month'))->startOfMonth() : now()->subMonth()->startOfMonth();
+        return $request->query('month') && preg_match('/^\d{4}-\d{2}$/', $request->query('month')) ? Carbon::createFromFormat('!Y-m', $request->query('month'))->startOfMonth() : now()->subMonthNoOverflow()->startOfMonth();
     }
 
     /** Таблица счетов парковки — одно описание на шапку и строки `x-billing.table-row`. */

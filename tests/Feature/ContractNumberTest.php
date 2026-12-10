@@ -2,6 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Billing\ChargeKind;
+use App\Billing\Invoice;
+use App\Billing\InvoiceState;
+use App\Billing\Numbering;
+use App\Billing\Party;
+use App\Billing\Seller;
 use App\Offers\ContractNumber;
 use App\Offers\Deal;
 use App\Offers\DealContract;
@@ -49,6 +55,7 @@ class ContractNumberTest extends TestCase
 
         $this->assertSame('20261116-01', ContractNumber::assign($prime));
         $this->assertSame('20261116-02', ContractNumber::assign($ros));
+        $this->assertSame('2026-11-16', $ros->fresh()->numbered_on->toDateString());
         // Повторно — тот же номер, счётчик не двигается.
         $this->assertSame('20261116-01', ContractNumber::assign($prime->fresh()));
 
@@ -67,5 +74,51 @@ class ContractNumberTest extends TestCase
         $this->assertSame('owner', $contract->form());
         $this->assertNull(ContractNumber::assign($contract));
         $this->assertNull($contract->fresh()->code);
+    }
+
+    /**
+     * Договор и счёт за ТС — одним номером (10.12.2026, владелец: «договоры за тачки тоже должны с номерами счёта совпадать»):
+     * кто нумеруется первым, тот и даёт номер, второй берёт его и его день; перевыставленный счёт — новый номер и неподписанному
+     * договору; подписанный остаётся. Ошибка молчаливая: договор 20261210-01, а счёт к нему 20261210-02.
+     */
+    public function test_contract_and_car_invoice_share_number(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-07 12:00'));
+        $contract = $this->contract(DealScheme::Prime);
+        $deal = $contract->deal;
+        $this->assertSame('20261207-01', ContractNumber::assign($contract));
+        $invoice = fn () => Invoice::forceCreate(['seller' => 'prime', 'park' => false, 'direction' => 'issued', 'kind' => ChargeKind::Sale, 'deal_id' => $deal->id,
+            'party_id' => Party::create(['kind' => 'company', 'name' => 'ООО Тест'])->id, 'state' => InvoiceState::Issued, 'total' => 1000000, 'paid' => 0, 'issued_at' => now()->toDateString()]);
+
+        // Счёт через три дня — номер договора и его день.
+        Carbon::setTestNow(Carbon::parse('2026-12-10 12:00'));
+        $first = $invoice();
+        $this->assertTrue(Numbering::assign($first));
+        $this->assertSame(['20261207-01', '2026-12-07'], [$first->code, $first->issued_at->toDateString()]);
+
+        // Перевыставили — новый номер и договору.
+        $first->update(['state' => InvoiceState::Void]);
+        $second = $invoice();
+        Numbering::assign($second);
+        $this->assertSame(['20261210-01', '2026-12-10'], [$second->code, $second->issued_at->toDateString()]);
+        $this->assertSame(['20261210-01', '2026-12-10'], [$contract->fresh()->code, $contract->fresh()->numbered_on->toDateString()]);
+
+        // Подписанный договор номер не меняет.
+        $deal->forceFill(['contract_signed_at' => now()])->save();
+        $second->update(['state' => InvoiceState::Void]);
+        $third = $invoice();
+        Numbering::assign($third);
+        $this->assertSame('20261210-02', $third->code);
+        $this->assertSame('20261210-01', $contract->fresh()->code);
+
+        // Счёт раньше договора — договор берёт номер счёта.
+        $other = $this->contract(DealScheme::Ros);
+        $bill = Invoice::forceCreate(['seller' => 'ros', 'park' => false, 'direction' => 'issued', 'kind' => ChargeKind::Sale, 'deal_id' => $other->deal_id,
+            'party_id' => Party::create(['kind' => 'company', 'name' => 'ООО Тест 2'])->id, 'state' => InvoiceState::Issued, 'total' => 1, 'paid' => 0, 'issued_at' => now()->toDateString()]);
+        Numbering::assign($bill);
+        $this->assertSame('20261210-03', $bill->code);
+        $this->assertSame('20261210-03', ContractNumber::assign($other));
+        // Подбор — свой номер из той же очереди.
+        $this->assertSame('20261210-04', Numbering::codeFor(Seller::Prime, false, ChargeKind::Selection, $other->deal_id)[0]);
     }
 }

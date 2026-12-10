@@ -1,7 +1,6 @@
-{{-- «Текст счёта» документа месяца (17.11.2026, владелец: «невозможно изменить текст наименования услуги, нужно дату акта
-     скорректировать»; счёт Альфе от 17.11, акт — № 20261109-01 от 09.11.2026): номер и дата акта, основание и строка счёта.
-     Номер и дата акта пустые — как у счёта (подсказка внутри). Основание и строку правят готовым текстом; совпал с собранным —
-     своего нет, и правка одного акта меняет строку сама (`Invoice::registryLine`).
+{{-- «Текст счёта» документа месяца (17.11.2026, владелец: «невозможно изменить текст наименования услуги»): основание и строка
+     счёта. Номера и даты акта своих нет — они всегда счёта (10.12.2026, владелец: «чтобы не было, что счёт -03, а акт -01»).
+     Основание и строку правят готовым текстом; совпал с собранным — своего нет (`Invoice::registryLine`).
      Черновик — `ClosingText` по месяцу и группе, записанный счёт — свои колонки и заново файлы акта (`ClosingTextController`). --}}
 @php
     /** @var \App\Billing\Invoice $shown */
@@ -10,10 +9,6 @@
 <form method="post" action="/money/closing/{{ $doc->key }}/text" class="flex flex-col gap-4">
     @csrf
     <input type="hidden" name="_text" value="{{ $doc->key }}">
-    <div class="fields">
-        <x-ui.field name="act_no" label="Номер акта" :value="$mine ? old('act_no') : $shown->act_no" :placeholder="$shown->docNo()" :id="'text-act-no-'.$doc->key"/>
-        <x-ui.field name="act_at" label="Дата акта" type="date" :value="$mine ? old('act_at') : $shown->act_at?->format('Y-m-d')" :placeholder="$shown->issued_at?->format('d.m.Y')" :id="'text-act-at-'.$doc->key"/>
-    </div>
     <div class="fields">
         <x-ui.field name="basis" label="Основание" type="textarea" :value="$mine ? old('basis') : $shown->basisText()" :id="'text-basis-'.$doc->key"/>
     </div>

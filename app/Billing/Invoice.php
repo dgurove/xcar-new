@@ -598,24 +598,24 @@ class Invoice extends Model implements HasMedia
     }
 
     /**
-     * Номер акта (17.11.2026, владелец: счёт Альфе от 17.11, акт — № 20261109-01 от 09.11): свой, если вписали (`act_no`,
-     * шторка «Текст счёта» парковки), иначе номер счёта. Его же — строка счёта, отчёт-акт и акты по ТС.
+     * Номер акта — всегда номер счёта (10.12.2026, владелец: «номер акта должен совпадать с номером счёта, чтобы не было, что
+     * счёт -03, а акт -01»; свой номер акта из шторки «Текст счёта» снят). Им же — строка счёта, отчёт-акт и акты по ТС.
      */
     public function actNo(): string
     {
-        return filled($this->act_no) ? (string) $this->act_no : $this->docNo();
+        return $this->docNo();
     }
 
-    /** «№ 20261109-01» — свой номер акта, иначе подпись счёта (с редакцией). */
+    /** «№ 20261201-01» — подпись счёта (с редакцией). */
     public function actLabel(): string
     {
-        return filled($this->act_no) ? '№ '.$this->act_no : $this->label();
+        return $this->label();
     }
 
-    /** Дата акта: своя, иначе дата счёта. */
+    /** Дата акта — дата счёта. */
     public function actDate(): ?\Carbon\CarbonInterface
     {
-        return $this->act_at ?? $this->issued_at;
+        return $this->issued_at;
     }
 
     /** Договор вендора реестра словами: «Договор № E240020/06/03/22 от 16.02.2022 г.», у вывоза — договор эвакуации. */
@@ -640,7 +640,7 @@ class Invoice extends Model implements HasMedia
     /**
      * Строка реестра одной позицией (владелец 08.10.2026; слова — как в прежних счетах страховым): своя (`line_title`), иначе
      * «Услуги по хранению автотранспорта за октябрь 2026 г. на основании Договора № … согласно акту № … от …» — номер и дата
-     * акта из `actNo` / `actDate`: поправили акт — строка следует сама.
+     * акта — номер и дата счёта (`actNo` / `actDate`).
      */
     public function registryLine(): string
     {
@@ -658,10 +658,10 @@ class Invoice extends Model implements HasMedia
             .' согласно акту № '.$this->actNo().' от '.$this->actDate()?->format('d.m.Y');
     }
 
-    /** Номер в имени файла акта: свой номер акта как есть, иначе номер счёта с редакцией (`fileNo`). */
+    /** Номер в имени файла акта — номер счёта с редакцией (`fileNo`). */
     public function actFileNo(): string
     {
-        return filled($this->act_no) ? str_replace(['/', '\\'], '-', (string) $this->act_no) : $this->fileNo();
+        return $this->fileNo();
     }
 
     /** Номер в имени файла: исправленный — «20261108-01 (ред 1)», как в архиве. */

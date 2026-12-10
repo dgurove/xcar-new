@@ -50,6 +50,8 @@ Schedule::command('billing:nudges')->everyFifteenMinutes()->withoutOverlapping(3
 Schedule::command('media:unmark-tune')->dailyAt('04:20')->withoutOverlapping(120);
 // Файлы из писем выданных ТС — только когда месяц выдачи закрыт и оплачен (`LettersPurge::due`, 06.11.2026).
 Schedule::command('park:purge-letters --apply')->dailyAt('04:40')->withoutOverlapping(120);
+// Номера документов месяца — в полночь 1-го по местам страховых (`billing:month-numbers`, 10.12.2026): счета за тачки дня — после.
+Schedule::command('billing:month-numbers')->monthlyOn(1, '00:00')->withoutOverlapping(30);
 Schedule::command('billing:close-month')->monthlyOn(1, '06:00');
 // Оплаты по ссылкам — подстраховка уведомлений ЮKassa; выписка Сбера — днём сегодняшняя, утром вчерашняя целиком и сводка.
 Schedule::command('acquiring:sync')->everyFiveMinutes()->withoutOverlapping(15);
