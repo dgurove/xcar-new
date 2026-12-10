@@ -7,7 +7,7 @@
     @if ($replaces)<input type="hidden" name="replaces" value="{{ $replaces->id }}">@endif
     @if ($edo ?? false)<input type="hidden" name="edo" value="1">@endif
     <div class="fields">
-        @unless ($replaces)<x-ui.field name="code" label="Номер" :id="'code-'.$doc->key" :value="old('code', $draft?->code)"/>@endunless
+        @unless ($replaces)<input type="hidden" name="suggested" value="{{ $draft?->code }}"><x-ui.field name="code" label="Номер" :id="'code-'.$doc->key" :value="old('code', $draft?->code)"/>@endunless
         <x-ui.field name="sent_on" :label="($edo ?? false) ? 'Когда подписали' : 'Когда отправили'" type="date" :id="'sent-on-'.$doc->key" :value="old('sent_on', now()->toDateString())" :max="now()->toDateString()" required/>
     </div>
     <x-ui.sheet-foot variant="secondary">{{ ($edo ?? false) ? 'Подписан в ЭДО' : 'Отметить отправленным' }}</x-ui.sheet-foot>

@@ -201,7 +201,7 @@ final class Closing
         $code = $replaces?->code ?? ($registry ? ClosingText::preview($month, $group) : DocNumbers::peek(now()->startOfDay()));
         $invoice = new Invoice([
             'seller' => $seller, 'park' => true, 'direction' => 'issued', 'year' => (int) now()->format('Y'),
-            'number' => $replaces?->number ?? Numbering::next($seller, (int) now()->format('Y')),
+            'number' => $replaces?->number ?? Numbering::peek($seller, (int) now()->format('Y')),
             'code' => $code, 'revision' => $replaces ? $replaces->revision + 1 : 0,
             'kind' => $first['tow'] ? ChargeKind::Tow : ChargeKind::Storage, 'month' => $registry ? Carbon::instance($month)->startOfMonth()->toDateString() : null,
             'party_id' => $party->id, 'vehicle_id' => $registry ? null : $v->id,

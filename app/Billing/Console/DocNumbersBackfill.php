@@ -27,9 +27,11 @@ final class DocNumbersBackfill extends Command
         try {
             foreach (array_values(array_filter(array_map('trim', explode(',', (string) $this->option('slots'))))) as $i => $group) {
                 $have = DocNumbers::slot($group);
-                $this->line('место '.($have ?? $i + 1).': '.MonthNumbers::title($group).' ('.$group.')'.($have ? ', уже было' : ''));
+                $this->line('место '.($have ?? (DB::table('doc_slots')->where('slot', $i + 1)->exists() ? DocNumbers::lastSlot() + 1 : $i + 1)).': '.MonthNumbers::title($group).' ('.$group.')'.($have ? ', уже было' : ''));
                 if (! $have) {
-                    DB::table('doc_slots')->insert(['group' => $group, 'slot' => $i + 1, 'title' => MonthNumbers::title($group), 'created_at' => now(), 'updated_at' => now()]);
+                    // Место по списку занято другой группой (повторный запуск с другим порядком) — в конец, а не ошибка уникальности.
+                    $slot = DB::table('doc_slots')->where('slot', $i + 1)->exists() ? DocNumbers::lastSlot() + 1 : $i + 1;
+                    DB::table('doc_slots')->insert(['group' => $group, 'slot' => $slot, 'title' => MonthNumbers::title($group), 'created_at' => now(), 'updated_at' => now()]);
                 }
             }
             $current = now()->startOfMonth();

@@ -55,7 +55,7 @@ final class DocNumbers
                 throw ValidationException::withMessages(['code' => 'Номер '.$code.' уже есть']);
             }
             $day = self::dayOf($code);
-            $n = $day && preg_match('/-(\d+)$/', $code, $m) && ! DB::table('doc_numbers')->where('day', $day->toDateString())->where('n', (int) $m[1])->exists() ? (int) $m[1] : null;
+            $n = $day && preg_match('/-(\d{1,4})$/', $code, $m) && ! DB::table('doc_numbers')->where('day', $day->toDateString())->where('n', (int) $m[1])->exists() ? (int) $m[1] : null;
             DB::table('doc_numbers')->insert(['code' => $code, 'day' => $n ? $day->toDateString() : null, 'n' => $n, 'kind' => $kind] + self::ref($ref) + ['created_at' => now()]);
         });
     }

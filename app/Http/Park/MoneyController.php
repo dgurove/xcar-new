@@ -315,7 +315,12 @@ class MoneyController
         [$month, $group, $replaces] = $this->draftKey($request);
         abort_unless($request->user()->canManagePark(), 403);
         // Прошлый документ ушёл по-старому — свой номер из архива и день отправки (`FixClosingDocument`).
-        $own = $request->validate(['code' => ['nullable', 'string', 'max:40'], 'sent_on' => ['nullable', 'date', 'before_or_equal:today']]);
+        $own = $request->validate(['code' => ['nullable', 'string', 'max:40'], 'suggested' => ['nullable', 'string', 'max:40'], 'sent_on' => ['nullable', 'date', 'before_or_equal:today']]);
+        // Номер, подставленный шторкой (какой документ получит), — не свой: пока шторка была открыта, его мог занять другой счёт,
+        // и «Номер … уже есть» человеку, который ничего не вписывал, — ложь. Номер выдаст единая база (`DocNumbers`).
+        if (isset($own['code'], $own['suggested']) && trim($own['code']) === trim($own['suggested'])) {
+            $own['code'] = null;
+        }
         try {
             $invoice = $fix($month, $group, $request->user(), $replaces, $own['code'] ?? null, isset($own['sent_on']) ? Carbon::parse($own['sent_on']) : null);
         } catch (ValidationException $e) {
@@ -336,9 +341,9 @@ class MoneyController
 
     /** @return array{0: Carbon, 1: string, 2: ?Invoice} */
     /**
-     * «Текст счёта» документа месяца (17.11.2026): номер и дата акта, основание, строка. Черновик — `ClosingText` по месяцу и
-     * группе (`Closing::draft` подставит, отправка перенесёт), записанный счёт — его колонки и заново файлы акта. Основание и
-     * строка, совпавшие с собранными (с новым актом), своими не пишутся: правка одного акта и дальше меняет строку сама.
+     * «Текст счёта» документа месяца (17.11.2026): основание и строка (номер и дата акта — счёта, 10.12.2026). Черновик —
+     * `ClosingText` по месяцу и группе (`Closing::draft` подставит, отправка перенесёт), записанный счёт — его колонки и заново
+     * файлы акта. Основание и строка, совпавшие с собранными, своими не пишутся.
      */
     public function closingText(Request $request, string $key, StorageActPdf $act)
     {

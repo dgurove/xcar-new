@@ -48,7 +48,10 @@ class ClosingText extends Model
     /** Номер, который документ месяца получит сейчас: закреплённый, иначе его место на 1-е или следующий свободный. */
     public static function preview(CarbonInterface $month, string $group): string
     {
-        return self::for($month, $group)?->code ?? DocNumbers::peek(self::day($month), self::onFirst($month) ? DocNumbers::slot($group) : null);
+        // Группа без места получит его при закреплении последней (`reserve`) — тем же расчётом, чтобы показанное совпало с выданным.
+        $slot = self::onFirst($month) && DocNumbers::slotted($group) ? (DocNumbers::slot($group) ?? DocNumbers::lastSlot() + 1) : null;
+
+        return self::for($month, $group)?->code ?? DocNumbers::peek(self::day($month), $slot);
     }
 
     /**
