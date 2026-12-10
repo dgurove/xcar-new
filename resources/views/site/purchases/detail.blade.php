@@ -25,6 +25,8 @@
         <x-slot:aside>
             @if ($staff && $best)<span class="nums whitespace-nowrap text-lg font-bold">{{ \App\Support\Money::rub($best->amount) }}</span> <span class="text-sm text-ink-dim">{{ $best->user->shortName() }}</span>
             @elseif ($mine)<span class="nums whitespace-nowrap text-lg font-bold text-accent-text">{{ \App\Support\Money::rub($mine->amount) }}</span>
+                {{-- Цена перенесена из прошлой закупки той же машины (10.12.2026): видна как своя, но откуда — подписано. --}}
+                @if (\App\Purchases\Actions\CarryPrices::carried($mine, $car))<span class="block text-xs text-ink-dim">из прошлой закупки</span>@endif
             @elseif (!$staff)<span class="tag tag-amber">Без цены</span>@endif
         </x-slot:aside>
         <x-slot:actions>

@@ -378,6 +378,7 @@ Route::middleware(['auth', 'wall'])->group(function () {
     Route::post('/purchases/{purchase}/{car}/zip', [ShareController::class, 'carZip'])->middleware('ability:canSeePurchases');
     Route::post('/purchases/{purchase}/{car}/price', [PurchaseController::class, 'offer'])->middleware('ability:canSeePurchases');
     Route::post('/purchases/prices/{offer}/withdraw', [PurchaseController::class, 'withdraw'])->middleware('ability:canSeePurchases');
+    Route::post('/purchases/{purchase}/intro', [PurchaseController::class, 'intro'])->middleware('ability:canSeePurchases');
 });
 
 // Прежняя админка: по привычке идут на xcar.ru/admin/… — уводим в CRM.

@@ -134,7 +134,9 @@ class Car extends Model
     public static function kindsIn(Builder $lots): array
     {
         return (clone $lots)->join('cars as kc', 'kc.id', '=', 'purchase_cars.car_id')->reorder()->distinct()->pluck('kc.category')
-            ->map(fn ($c) => Kind::of(Category::tryFrom((string) $c)))->unique()->values()->all();
+            ->map(fn ($c) => Kind::of(Category::tryFrom((string) $c)))->unique()
+            // По порядку категорий (легковые первыми), а не как вернула база.
+            ->sortBy(fn (Kind $k) => array_search($k, Kind::cases(), true))->values()->all();
     }
 
     /** Кадров у машины лота: число для списков — `withCount` той же связью, что и показ. */

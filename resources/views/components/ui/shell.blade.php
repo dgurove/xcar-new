@@ -73,6 +73,8 @@
         @else
             <x-ui.docs/><x-deal.ask-sheet/><x-telegram.connect/><x-push.offer/><x-users.credentials/>
             @if (\App\Offers\Debts\Freezes::here())<x-ice.dialog/>@endif
+            {{-- Вводная новой закупки менеджеру — раз на закупку (`Purchases\PurchaseIntro`, 10.12.2026). --}}
+            <x-purchase.intro/>
         @endif
     @endif
     {{-- Новые лоты Мигторга черновиками — капсула сотрудникам CRM (админы и модераторы, тема `staff`). --}}

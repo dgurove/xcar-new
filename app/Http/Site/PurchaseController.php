@@ -9,6 +9,7 @@ use App\Purchases\Actions\WithdrawOffer;
 use App\Purchases\Car;
 use App\Purchases\Group;
 use App\Purchases\Purchase;
+use App\Purchases\PurchaseIntro;
 use App\Purchases\Restriction;
 use App\Support\Detail;
 use App\Support\ListPrefs;
@@ -29,9 +30,16 @@ class PurchaseController
     // ДЛ на xcar нет (владелец 10.10.2026): номер машины — `ref`, он же по порядку файла.
     public const SORTS = ['number' => ['Номер', 'asc'], 'fresh' => ['Дата', 'desc'], 'brand' => ['Марка', 'asc']];
 
+    /** Вкладка «Закупка» (10.12.2026): открыта одна закупка — сразу в неё, все её типы с пилюлями; несколько — списком. */
     public function index(Request $request)
     {
-        return view('site.purchases.index', ['cards' => Purchase::showcase($request->user())]);
+        $cards = Purchase::showcase($request->user());
+        $purchases = collect($cards)->map->purchase->unique('id');
+        if ($purchases->count() === 1) {
+            return redirect('/purchases/'.$purchases->first()->number.($request->query() ? '?'.http_build_query($request->query()) : ''));
+        }
+
+        return view('site.purchases.index', ['cards' => $cards]);
     }
 
     public function show(Request $request, Purchase $purchase)
@@ -41,6 +49,8 @@ class PurchaseController
         if ($detail->framed()) {
             return $detail->response();
         }
+        // Зашёл в закупку — вводная ему больше не нужна (`x-purchase.intro`).
+        PurchaseIntro::seen($request->user(), $purchase);
         ListPrefs::sync($request, 'purchase-cars');
         $filters = $request->only(['preset', 'q', 'kind', 'sort', 'group']);
         $group = $this->group($filters);
@@ -98,6 +108,14 @@ class PurchaseController
         $back = "/purchases/{$purchase->number}/{$car->ref}".($request->query() ? '?'.http_build_query($request->query()) : '');
 
         return redirect($back)->with('toast', 'Цена записана');
+    }
+
+    /** Вводную закрыли любой кнопкой: больше её этой закупке не показывать. Ответ пустой — его шлёт окно, а не форма. */
+    public function intro(Request $request, Purchase $purchase)
+    {
+        PurchaseIntro::seen($request->user(), $purchase);
+
+        return response()->noContent();
     }
 
     public function withdraw(Request $request, string $offer, WithdrawOffer $withdraw)

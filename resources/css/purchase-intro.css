@@ -1,0 +1,67 @@
+/* Вводная новой закупки (10.12.2026, `x-purchase.intro`, `purchase_intro_controller`): экран гаснет, вкладка «Закупка» остаётся
+   светлым кругом с лаймовыми кольцами, над ней — карточка цветом всплывающего (`--color-bar`), кадры веером, число набегает.
+   Без теней-украшений: затемнение — тень самого круга (дыра в тёмном слое), карточка плоская. Ничего не движется при
+   `prefers-reduced-motion`. */
+
+dialog.pi { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+  background: transparent; overflow: hidden; color: var(--color-ink); }
+dialog.pi::backdrop { background: transparent; }
+dialog.pi:focus { outline: none; }
+
+/* Круг на вкладке: прозрачный, а всё вокруг — тёмным слоем его тени. Встаёт из широкого круга на вкладку, как диафрагма. */
+.pi-spot { position: absolute; left: var(--sx, 50%); top: var(--sy, 90%); width: var(--sw, 64px); height: var(--sh, 64px); border-radius: var(--sr, 999px);
+  box-shadow: 0 0 0 200vmax rgb(10 12 14 / .55); cursor: pointer; }
+.dark .pi-spot { box-shadow: 0 0 0 200vmax rgb(0 0 0 / .66); }
+.pi-ring { position: absolute; inset: -2px; border-radius: inherit; border: 2px solid var(--color-accent); opacity: 0; pointer-events: none; }
+
+/* Карточка: над вкладкой (телефон) или под кнопкой шапки (ПК); хвостик смотрит на неё. */
+.pi-card { position: absolute; left: var(--cx, 12px); width: var(--cw, calc(100% - 24px)); top: var(--cy, auto); bottom: var(--cb, auto);
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: .5rem;
+  padding: 1.25rem 1.25rem 1rem; border-radius: var(--radius-xl); background: var(--color-bar); }
+.pi-notch { position: absolute; left: var(--nx, 50%); width: 18px; height: 18px; translate: -50% 0; rotate: 45deg; border-radius: 3px; background: inherit; }
+.pi-card.is-above .pi-notch { bottom: -7px; }
+.pi-card.is-below .pi-notch { top: -7px; }
+
+/* Три кадра веером: средний ровно, крайние с наклоном; без фото — силуэт типа ТС (`x-ui.car-blank`). */
+.pi-fan { position: relative; height: 4.75rem; width: 13rem; margin-bottom: .5rem; }
+.pi-photo { position: absolute; left: 50%; top: 50%; width: 6rem; height: 4.25rem; border-radius: 14px; overflow: hidden; background: var(--color-surface-3);
+  outline: 3px solid var(--color-bar); translate: calc(-50% + var(--i) * 3.9rem) calc(-50% + var(--i) * var(--i) * .35rem); rotate: calc(var(--i) * 9deg); z-index: calc(2 - var(--i) * var(--i)); }
+.pi-photo img, .pi-photo .car-blank { width: 100%; height: 100%; object-fit: cover; }
+
+.pi-kicker { display: inline-flex; align-items: center; height: 1.375rem; padding-inline: .625rem; border-radius: 999px; font-size: var(--text-xs); font-weight: 500;
+  background: color-mix(in srgb, var(--color-accent) 16%, transparent); color: var(--color-accent-text); }
+.pi-title { font-size: var(--text-xl); font-weight: 500; letter-spacing: -.02em; line-height: 1.15; }
+.pi-lead { max-width: 19rem; font-size: var(--text-base); line-height: 1.35; color: var(--color-ink-muted); }
+.pi-num { color: var(--color-ink); font-weight: 600; }
+.pi-carried { display: inline-flex; align-items: center; gap: .375rem; font-size: var(--text-sm); color: var(--color-accent-text); }
+.pi-until { font-size: var(--text-sm); color: var(--color-ink-dim); }
+.pi-go { width: 100%; margin-top: .5rem; }
+.pi-later { height: 2.75rem; width: 100%; font-size: var(--text-base); color: var(--color-ink-muted); }
+@media (hover: hover) { .pi-later:hover { color: var(--color-ink); } }
+
+/* Движение. Порядок: гаснет экран и круг стягивается на вкладку → два лаймовых кольца → карточка поднимается → кадры
+   раскрываются веером → число набегает (в контроллере). Закрытие — карточка вниз, круг раскрывается, вкладка вздрагивает. */
+@media (prefers-reduced-motion: no-preference) {
+  dialog.pi[open] .pi-spot { animation: pi-iris .7s cubic-bezier(.2, .8, .2, 1) both; }
+  dialog.pi[open] .pi-ring { animation: pi-ring 1.6s .55s cubic-bezier(.2, .8, .2, 1) 2 both; }
+  dialog.pi[open] .pi-ring + .pi-ring { animation-delay: .85s; }
+  dialog.pi[open] .pi-card { animation: pi-rise .62s .28s var(--ease-spring) both; }
+  dialog.pi[open] .pi-photo { animation: pi-fan .7s calc(.5s + (var(--i) + 1) * 70ms) cubic-bezier(.2, 1.3, .3, 1) both; }
+  dialog.pi[open] .pi-kicker, dialog.pi[open] .pi-title, dialog.pi[open] .pi-lead, dialog.pi[open] .pi-carried, dialog.pi[open] .pi-until,
+  dialog.pi[open] .pi-go, dialog.pi[open] .pi-later { animation: pi-up .5s .5s var(--ease-out) both; }
+  dialog.pi[open] .pi-title { animation-delay: .56s; }
+  dialog.pi[open] .pi-lead { animation-delay: .62s; }
+  dialog.pi[open] .pi-carried, dialog.pi[open] .pi-until { animation-delay: .68s; }
+  dialog.pi[open] .pi-go, dialog.pi[open] .pi-later { animation-delay: .74s; }
+  dialog.pi.is-closing .pi-card { animation: pi-drop .26s var(--ease-in, ease-in) both; }
+  dialog.pi.is-closing .pi-spot { animation: pi-open .34s ease-in both; }
+  .tab.pi-bump .tab-mark, .header a.pi-bump { animation: pi-bump .9s cubic-bezier(.2, 1.4, .4, 1) 1; }
+}
+@keyframes pi-iris { from { scale: 7; opacity: 0; } 30% { opacity: 1; } }
+@keyframes pi-open { to { scale: 7; opacity: 0; } }
+@keyframes pi-ring { from { opacity: .9; scale: 1; } to { opacity: 0; scale: 1.9; } }
+@keyframes pi-rise { from { opacity: 0; transform: translateY(1.5rem) scale(.96); } }
+@keyframes pi-drop { to { opacity: 0; transform: translateY(1rem) scale(.98); } }
+@keyframes pi-fan { from { translate: -50% -38%; rotate: 0deg; opacity: 0; } 40% { opacity: 1; } }
+@keyframes pi-up { from { opacity: 0; transform: translateY(.5rem); } }
+@keyframes pi-bump { 30% { scale: 1.22; } 60% { scale: .94; } }

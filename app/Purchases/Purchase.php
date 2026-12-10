@@ -112,6 +112,39 @@ class Purchase extends Model
             ->flatMap(fn (self $p) => $p->cardsFor($user))->values()->all();
     }
 
+    /**
+     * Числа вкладки «Закупка» менеджера (10.12.2026): машины открытых закупок, что ему видны, и сколько из них ещё без его
+     * цены (пока идёт приём). Двумя запросами на человека — `Nav` держит их в своём кэше сайта; нет открытых — ничего.
+     *
+     * @return array{total: int, left: int}|null
+     */
+    public static function siteNumbers(User $user): ?array
+    {
+        $open = self::where('state', PurchaseState::Open)->get(['id', 'number', 'hide_priced', 'offers_close_at', 'state']);
+        if ($open->isEmpty()) {
+            return null;
+        }
+        $hidden = Restriction::hiddenFor($user);
+        $lots = fn () => Car::query()->where(fn ($q) => $open->each(fn (self $p) => $q->orWhere(fn ($w) => $w->where('purchase_cars.purchase_id', $p->id)
+            ->when($p->hide_priced, fn ($h) => $h->whereNull('purchase_cars.price_final')))))
+            ->whereDoesntHave('offer')->where('is_published', true)->notOfKind($hidden);
+        $total = $lots()->count();
+        if ($total === 0) {
+            return null;
+        }
+        $accepting = $open->filter->acceptsOffers()->pluck('id');
+        $left = $accepting->isEmpty() ? 0 : $lots()->whereIn('purchase_cars.purchase_id', $accepting)
+            ->whereDoesntHave('bids', fn ($b) => $b->where('user_id', $user->id)->whereIn('state', [BidState::Active, BidState::Accepted]))->count();
+
+        return ['total' => $total, 'left' => $left];
+    }
+
+    /** Открытая закупка, которую человек увидит во вкладке «Закупка»: самая новая, где ему что-то видно. */
+    public static function currentFor(?User $user): ?self
+    {
+        return collect(self::showcase($user))->first()?->purchase;
+    }
+
     public function acceptsOffers(): bool
     {
         return $this->state === PurchaseState::Open && (! $this->offers_close_at || $this->offers_close_at->isFuture());

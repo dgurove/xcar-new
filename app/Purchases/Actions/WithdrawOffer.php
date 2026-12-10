@@ -6,6 +6,7 @@ use App\Offers\Bid;
 use App\Offers\BidState;
 use App\Offers\OfferEventType;
 use App\Purchases\Car;
+use App\Support\Nav;
 use App\Users\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -24,5 +25,6 @@ final class WithdrawOffer
             $bid->update(['state' => BidState::Withdrawn]);
             $bid->purchaseCar->log(OfferEventType::BidWithdrawn, $by, ['amount' => $bid->amount]);
         });
+        Nav::touch($by);
     }
 }

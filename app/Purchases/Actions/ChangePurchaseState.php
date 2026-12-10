@@ -7,6 +7,7 @@ use App\Live\Topics;
 use App\Notifications\PurchaseOpenedNotice;
 use App\Purchases\Purchase;
 use App\Purchases\PurchaseState;
+use App\Support\Nav;
 use App\Users\Role;
 use App\Users\User;
 use Illuminate\Support\Facades\Notification;
@@ -29,8 +30,12 @@ final class ChangePurchaseState
         }
         $wasPublic = $purchase->state->isPublic();
         $purchase->update(['state' => $next]);
+        // Вкладка «Закупка» менеджеров встаёт и уходит с состоянием закупки — их числа сайта заново.
+        Nav::forgetSiteCounts();
         if ($next === PurchaseState::Open && ! $wasPublic) {
-            Notification::send(User::withRole(Role::Manager)->get(), new PurchaseOpenedNotice($purchase));
+            // Только тем, кому в ней что-то видно (запреты по типам ТС), без демо-кабинетов.
+            $to = User::withRole(Role::Manager)->where('is_demo', false)->get()->filter(fn (User $u) => $u->canSeePurchases() && Purchase::siteNumbers($u));
+            Notification::send($to, new PurchaseOpenedNotice($purchase));
         }
         app(Publisher::class)->refresh(Topics::CATALOG, ['/purchases', "/purchases/{$purchase->number}"]);
 

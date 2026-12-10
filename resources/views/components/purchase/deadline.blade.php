@@ -8,5 +8,6 @@
 @elseif ($purchase->acceptsOffers())
     <x-ui.state tone="accent" {{ $attributes }}>приём цен</x-ui.state>
 @else
-    <x-ui.state tone="closed" {{ $attributes }}>приём закрыт@if ($purchase->offers_close_at) {{ \App\Support\Ago::html($purchase->offers_close_at, words: false) }}@endif</x-ui.state>
+    {{-- Пробел — внутри вывода: перед `{{ }}` в @if Blade его съедал («приём закрыт18.09»). --}}
+    <x-ui.state tone="closed" {{ $attributes }}>приём закрыт{!! $purchase->offers_close_at ? ' '.\App\Support\Ago::html($purchase->offers_close_at, words: false) : '' !!}</x-ui.state>
 @endif

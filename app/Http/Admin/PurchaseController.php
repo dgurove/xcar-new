@@ -256,7 +256,7 @@ class PurchaseController
         $result = $import($purchase, Storage::disk('private')->path($path), $request->user());
         $purchase->update(['source_file' => $path]);
 
-        return redirect("/purchases/{$purchase->number}")->with('toast', "Новых {$result['created']}, обновлено {$result['updated']}".($result['skipped'] ? ", пропущено {$result['skipped']}" : ''));
+        return redirect("/purchases/{$purchase->number}")->with('toast', "Новых {$result['created']}, обновлено {$result['updated']}".($result['skipped'] ? ", пропущено {$result['skipped']}" : '').($result['carried'] ? ", цен из прошлой закупки {$result['carried']}" : ''));
     }
 
     // ---------------------------------------------------------------- контрпредложение

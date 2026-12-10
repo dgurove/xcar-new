@@ -31,6 +31,7 @@
                     @if ($mine?->state === \App\Offers\BidState::Accepted)
                         <p class="flash flash-accent mt-4">Ваша цена {{ \App\Support\Money::rub($mine->amount) }} выбрана, с Вами свяжутся</p>
                     @elseif ($purchase->acceptsOffers())
+                        @if ($mine && \App\Purchases\Actions\CarryPrices::carried($mine, $car))<p class="mt-1 text-sm text-ink-dim">Цена из прошлой закупки</p>@endif
                         <form method="post" action="/purchases/{{ $purchase->number }}/{{ $car->ref }}/price{{ $suffix }}" class="mt-4 flex flex-col gap-3" data-controller="bid" data-bid-asking-value="0" data-bid-min-value="0">
                             @csrf
                             <input type="hidden" name="amount" data-bid-target="amount" value="{{ old('amount', $mine?->amount) }}">

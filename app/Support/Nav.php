@@ -37,6 +37,7 @@ use App\Park\RequestState;
 use App\Park\Vehicle;
 use App\Park\VehicleState;
 use App\Park\Yard;
+use App\Purchases\Purchase;
 use App\Users\Role;
 use App\Users\User;
 use App\Workflow\Position;
@@ -161,8 +162,12 @@ final class Nav
             return $list([self::item('Предложения', '/offers'), self::item('Галерея', '/gallery'), $chats, ...$deals(false, true)]);
         }
 
+        // «Закупка» — своей вкладкой третьей, пока открыта закупка с его машинами (10.12.2026, владелец: «в нижнем тулбаре
+        // отображать», «важно, чтобы заметили и проставили оценки»): в капсуле — сколько ТС, красным — сколько ещё без его цены.
         if ($user?->hasRole(Role::Manager)) {
-            return $list([self::item('Предложения', '/offers'), self::item('Галерея', '/gallery'), $chats, ...$deals(true, true)]);
+            $purchases = isset(self::totals($user, Surface::Site)['/purchases']) ? self::item('Закупка', '/purchases') : null;
+
+            return $list([self::item('Предложения', '/offers'), self::item('Галерея', '/gallery'), $purchases, $chats, ...$deals(true, true)]);
         }
 
         // Уведомлений в разделах нет: колокольчик в шапке, лента и настройки — строкой кабинета.
@@ -243,7 +248,8 @@ final class Nav
     /** Разделы таб-бара без последнего пункта — первые четыре с tab=true. */
     private static function sectionTabs(?User $user, Surface $surface): array
     {
-        return array_slice(array_values(array_filter(self::sections($user, $surface), fn ($i) => $i['tab'])), 0, 4);
+        // До пяти разделов и «Кабинет»: пятым встаёт «Закупка» менеджера (10.12.2026).
+        return array_slice(array_values(array_filter(self::sections($user, $surface), fn ($i) => $i['tab'])), 0, 5);
     }
 
     /** Корень кабинета: в CRM это «Настройки». */
@@ -645,11 +651,14 @@ final class Nav
             $open = Offer::siteList($user)->inRegionsOf($user);
             $gallery = Offer::visibleTo($user)->inGallery()->inRegionsOf($user);
 
+            // Закупка менеджера (10.12.2026): машины открытых закупок, что ему видны; без его цены — красным бейджем.
+            $purchases = $user->hasRole(Role::Manager) && $user->canSeePurchases() ? Purchase::siteNumbers($user) : null;
+
             // Ноль — тоже число («Покупатели 0»), нет только разделов, которых у роли нет.
             return ['totals' => array_filter([
+                '/purchases' => $purchases['total'] ?? null,
                 '/offers' => (clone $open)->count(),
                 '/gallery' => (clone $gallery)->count(),
-                // Закупок в разделах сайта нет (число не показывалось нигде, а стоило запроса на каждую открытую закупку).
                 // Сделки в работе — то, что стоит строками на экране «Сделки».
                 '/deals' => match (true) {
                     // Только сделки в работе, как в списке (11.10.2026): подтверждения и закончившееся — строками в конце.
@@ -675,6 +684,7 @@ final class Nav
                     ? CatalogQuery::unread(Offer::siteList($user)->inRegionsOf($user), $user)->count()
                     : CatalogQuery::fresh(clone $open, $user)->count(),
                 '/gallery' => (clone $gallery)->where('gallery_from', '>', $day)->count(),
+                '/purchases' => $purchases['left'] ?? 0,
             ]];
         }, match (true) {
             ! $own => StaffCache::COUNTS, $site => StaffCache::SITE, default => null

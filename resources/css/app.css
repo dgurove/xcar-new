@@ -5724,6 +5724,7 @@ html.kb-open { --home-gap: 0px; }
 @import "./push.css";
 @import "./lock.css";
 @import "./ice.css";
+@import "./purchase-intro.css";
 
 @layer components {
 

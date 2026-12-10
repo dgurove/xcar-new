@@ -9,6 +9,7 @@ use App\Offers\BidKind;
 use App\Offers\BidState;
 use App\Offers\OfferEventType;
 use App\Purchases\Car;
+use App\Support\Nav;
 use App\Users\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -39,6 +40,8 @@ final class PlaceOffer
             $bid = Bid::create(['purchase_car_id' => $car->id, 'kind' => BidKind::Purchase, 'user_id' => $by->id, 'amount' => $amount, 'comment' => $comment ?: null]);
             $car->log(OfferEventType::BidPlaced, $by, array_filter(['amount' => $amount, 'was' => $was]));
             app(Publisher::class)->refresh(Topics::STAFF, ["/purchases/{$car->purchase->number}", "/purchases/{$car->purchase->number}/{$car->ref}"]);
+            // Красный счётчик вкладки «Закупка» — без этой машины (`Nav::siteNumbers`).
+            Nav::touch($by);
 
             return $bid;
         });
