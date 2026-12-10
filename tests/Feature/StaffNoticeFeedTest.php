@@ -120,15 +120,20 @@ class StaffNoticeFeedTest extends TestCase
         // Подтверждение Романа — обоим.
         Notification::assertSentTo($this->andrey, DealEventNotice::class, fn (DealEventNotice $n) => $n->kind() === 'DealEventNotice:bid' && str_starts_with($n->brief(), 'Роман Корабельников: подтверждает 1'));
 
-        // Андрей написал поставщику — пачкой (десять писем подряд — одна строка), Дмитрию.
+        // Андрей написал поставщику — Дмитрию сразу и отдельно (10.12.2026, владелец: «по отдельности, кто кому, что в нём, убыток»).
         $letter = Message::create(['account_id' => $this->account, 'thread_id' => $this->thread->id, 'direction' => 'out', 'message_id' => uniqid().'@xcar.ru',
             'from_email' => 'deal@xcar.ru', 'subject' => 'RE: 0399/046/02681/26', 'text_body' => 'Подтверждаем актуальность', 'date_at' => now(), 'sent_at' => now(), 'created_by' => $this->andrey->id]);
+        $letter->addresses()->create(['kind' => 'to', 'email' => 'implementation@alfastrah.ru', 'position' => 0]);
         Notification::fake();
         MessageSent::dispatch($letter);
-        $this->travel(3)->minutes();
-        Batch::flush();
-        Notification::assertSentTo($this->dmitry, DealEventNotice::class, fn (DealEventNotice $n) => $n->kind() === 'DealEventNotice:our-letter'
-            && $n->brief() === 'Андрей Кузнецов: письмо поставщику');
+        $this->assertSame(0, \DB::table('notice_batch_items')->count(), 'без сводки');
+        Notification::assertSentTo($this->dmitry, DealEventNotice::class, function (DealEventNotice $n) use ($letter) {
+            $tg = collect($n->toTelegram()['lines'])->map(fn ($l) => (string) $l)->implode("\n");
+
+            return $n->kind() === 'DealEventNotice:our-letter' && $n->brief() === 'Андрей Кузнецов: письмо АльфаСтрахование'
+                && str_contains($tg, 'Кому: implementation@alfastrah.ru') && str_contains($tg, '0399/046/02681/26') && str_contains($tg, 'Подтверждаем актуальность')
+                && str_contains($n->href(), 'letters%3Fat%3D'.$letter->id);
+        });
         Notification::assertNotSentTo($this->andrey, DealEventNotice::class);
     }
 

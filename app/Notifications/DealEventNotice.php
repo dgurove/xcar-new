@@ -38,17 +38,46 @@ final class DealEventNotice extends Notice
         private ?User $by,
         private bool $loud = false,
         private ?string $path = null,
+        // Строки Telegram вместо `Text::lines` (письмо поставщику: кому, убыток, текст, вложения).
+        private ?array $tg = null,
     ) {}
 
-    /** Наше письмо по сделке ушло; доп. просьба — своими словами. Пачкой: десять писем подряд — одна строка. */
+    /**
+     * Наше письмо по сделке ушло; доп. просьба — своими словами. Каждое — своим уведомлением (10.12.2026, владелец про сводку
+     * «Письма поставщикам: 3 письма»: «непонятно, чего хочет; надо по отдельности — кто отправил, кому, что в нём, какой номер
+     * убытка»): заголовок «Алина Ходасевич: письмо АльфаСтрахование, машина», строки — кому, убыток, текст, вложения; «Открыть» —
+     * само письмо в окне писем машины. Только сотрудникам (`Notify::toDeals`): вендор и убыток менеджеру не уходят.
+     */
     public static function ourLetter(Offer $offer, Message $letter, ?User $by): self
     {
+        $letter->loadMissing(['addresses', 'attachments']);
+        $offer->loadMissing('vendor');
         $extra = trim((string) ($letter->requests['text'] ?? ''));
-        $words = Str::limit(trim((string) preg_replace('/\s+/u', ' ', $letter->shownText())), 160);
+        $words = Str::limit(trim((string) $letter->shownText()), 600);
+        $to = $letter->addressesOfKind(\App\Mail\AddressKind::To)->pluck('email')->filter()->implode(', ');
+        $files = $letter->files()->pluck('filename')->filter()->values();
+        $vendor = $offer->vendor?->name;
+        // «Алина Ходасевич: письмо АльфаСтрахование, Hyundai Santa Fe, 2019» — кто и кому (`title`); имена не склоняем.
+        $what = ($extra !== '' ? 'доп. просьба' : 'письмо').($vendor ? ' '.$vendor : ' поставщику');
+        $body = $extra !== '' ? $extra : ($words ?: (string) $letter->subject);
+        $ref = $offer->claim_ref;
+        // Лента — одной строкой: кому, убыток, слова письма (переносы — пробелом).
+        $line = Str::limit(implode('. ', array_filter([
+            $to !== '' ? 'Кому: '.$to : null,
+            $ref ? 'Убыток '.$ref : null,
+            trim((string) preg_replace('/\s+/u', ' ', $body)),
+        ])), 300);
+        $tg = array_values(array_filter([
+            $to !== '' ? 'Кому: '.$to : null,
+            $ref ? new \Illuminate\Support\HtmlString('Убыток <code>'.e($ref).'</code>') : null,
+            Text::vin($offer),
+            $body,
+            $files->isNotEmpty() ? 'Вложения: '.$files->implode(', ') : null,
+        ]));
 
         return new self($offer, $extra !== '' ? 'extra-ask' : 'our-letter', $extra !== '' ? 'Доп. просьба поставщику' : 'Письмо поставщику ушло',
-            $extra !== '' ? 'доп. просьба: '.$extra : 'письмо поставщику', $extra !== '' ? null : ($words ?: $letter->subject), 'our_mail', $by,
-            path: Notice::dealPathOr($offer, '/offers/'.$offer->number.'?window='.rawurlencode('/offers/'.$offer->number.'/letters?at='.$letter->id)));
+            $what, $line, 'our_mail', $by,
+            path: '/offers/'.$offer->number.'?window='.rawurlencode('/offers/'.$offer->number.'/letters?at='.$letter->id), tg: $tg);
     }
 
     /** Менеджер сам попросил «Доп. запрос…» (27.11.2026, `Offers\ExtraWant`) — громко: ждёт наше письмо. */
@@ -234,17 +263,6 @@ final class DealEventNotice extends Notice
 
     public function toTelegram(): ?array
     {
-        return ['title' => $this->title(), 'lines' => Text::lines($this->offer, $this->line), 'button' => 'Открыть'];
-    }
-
-    /** Свои письма подряд — одной строкой: «Письма поставщикам: 9». */
-    public function batchKey(): ?string
-    {
-        return in_array($this->key, ['our-letter', 'extra-ask'], true) ? 'our-mail' : null;
-    }
-
-    public function batchLine(): string
-    {
-        return $this->offer->titleWithYear();
+        return ['title' => $this->title(), 'lines' => $this->tg ?? Text::lines($this->offer, $this->line), 'button' => 'Открыть'];
     }
 }

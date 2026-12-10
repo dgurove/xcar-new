@@ -29,8 +29,6 @@ final class Batch
         'transport-requested' => ['Новые вывозы: %s', ['задача', 'задачи', 'задач'], 'logistics', '/transports'],
         'transport-waiting' => ['Вывоз ждёт назначения: %s', ['задача', 'задачи', 'задач'], 'logistics', '/transports?preset=new'],
         'park-handled' => ['Приём и выдача: %s', ['ТС', 'ТС', 'ТС'], 'park', '/cars'],
-        // Наши письма поставщикам подряд (18.11.2026, `DealEventNotice::ourLetter`): в 17:08 десять ответов за пять секунд.
-        'our-mail' => ['Письма поставщикам: %s', ['письмо', 'письма', 'писем'], 'crm', '/work/mail'],
     ];
 
     /** Отправить сотрудникам: пачкой, если уведомление массовое, иначе сразу. */
@@ -75,6 +73,15 @@ final class Batch
                     }
                     if (! $user || ! $first instanceof Notice) {
                         return 0;
+                    }
+                    // Вид, которого больше нет (`our-mail` с 10.12.2026: письма поставщикам — каждое своим), — по одному.
+                    if (! isset(self::KINDS[$group->key])) {
+                        foreach ($items as $item) {
+                            $one = rescue(fn () => unserialize(base64_decode($item->notice)), null, false);
+                            $one instanceof Notice && $user->notify($one);
+                        }
+
+                        return $items->count();
                     }
                     $user->notify($items->count() === 1 ? $first : new BatchNotice($group->key, $items->pluck('line')->all(), $first));
 
