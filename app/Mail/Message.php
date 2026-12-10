@@ -169,6 +169,12 @@ class Message extends Model
     /** Примечание сотрудника над пересланным письмом (`QuotationStripper::forwardNote`). */
     public function forwardNote(): ?string
     {
+        // Наше исходящее письмо — не пересылка к нам: «примечания» у него нет (10.12.2026, ответ из Почты Mail.ru с deal@ шёл
+        // «deal mailbox: …» и теми же словами второй раз).
+        if ($this->direction === Direction::Out) {
+            return null;
+        }
+
         return $this->parsed['forward_note'] ?? null;
     }
 

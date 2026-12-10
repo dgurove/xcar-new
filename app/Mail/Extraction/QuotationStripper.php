@@ -34,6 +34,11 @@ final class QuotationStripper
         if (preg_match('/(?:^|\n)\s*'.self::FORWARD_MARK.'\s*$/iu', $own)) {
             return substr($text, (int) $m[0][1]);
         }
+        // Шапка «От кого:» строкой цитаты «> » — это ответ с цитатой, а не пересылка (10.12.2026, ответ Альфе из Почты Mail.ru с deal@:
+        // «Добрый день, Паспорт во вложении.» короче 25 знаков — письмо стало «пересылкой», в ленте его слова шли дважды).
+        if (preg_match('/^[ \t]*>[ \t>]*(?:От|От кого|From)\s*:/umi', (string) $body)) {
+            return null;
+        }
         $own = (string) preg_replace('/^-+\s*(?:Пересылаемое сообщение|Forwarded message|Original Message|Исходное сообщение)\s*-+\s*$/imu', '', $own);
         $own = (string) preg_replace('/(?:добрый\s+(?:день|вечер)|здравствуйте|коллеги|партн[её]ры|отправлено из[^\n]*|см\.\s*ниже|во вложении|fyi|fwd?)[!,.:\s]*/iu', '', $own);
         $own = trim((string) preg_replace('/[\s\p{P}]+/u', ' ', $own));
