@@ -6,7 +6,8 @@
     use App\Offers\Disclosures;
     use App\Support\Ago;
     // Ждём счёт поставщика, а в письме файл (10.11.2026) — он «Счёт поставщика», отмечен сам; без него шаг не пройти.
-    $billed = $step && \App\Offers\SupplierInvoice::needs($deal, $step);
+    // Сделка уже на оплате, а счёт не показан (шаг прошёл сам по письму со счётом, 10.12.2026) — тоже счёт.
+    $billed = ($step && \App\Offers\SupplierInvoice::needs($deal, $step)) || (! $step && ! ($card ?? false) && \App\Offers\SupplierInvoice::awaited($deal));
     $guess = $billed ? \App\Offers\SupplierInvoice::guess($deal->offer->getMedia('papers')->whereIn('id', collect($proposals)->pluck('media')->filter())->sortByDesc('id')) : null;
     $picked = $picked ?: ($guess ? ['file:'.$guess->id] : array_keys(array_filter($proposals, fn ($p) => $p['pick'] ?? false)));
 @endphp

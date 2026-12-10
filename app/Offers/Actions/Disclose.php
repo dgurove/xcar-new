@@ -72,7 +72,8 @@ final class Disclose
             $files = array_filter(array_map(fn ($i) => $i['media'] ?? null, $items));
             // Счёт поставщика (`SupplierInvoice`): выбранный файлом (`$invoice` — шторка «Счёт поставщика») или, у галки шага на оплату
             // поставщику менеджером, отмеченные документы письма. Без счёта такой шаг не проходит.
-            $billed = $invoice ? [$invoice] : ($step && SupplierInvoice::needs($deal, $step) ? $files : []);
+            // Сделка уже на оплате, а счёт не показан (шаг прошёл сам по письму со счётом, 10.12.2026) — файлы письма тоже счёт.
+            $billed = $invoice ? [$invoice] : (($step && SupplierInvoice::needs($deal, $step)) || (! $step && ! $card && SupplierInvoice::awaited($deal)) ? $files : []);
             if (($invoice && ! in_array($invoice, $files, true)) || ($step && SupplierInvoice::needs($deal, $step) && $billed === [])) {
                 throw ValidationException::withMessages(['disclose' => 'Отметьте счёт поставщика — без него менеджеру нечего оплатить']);
             }

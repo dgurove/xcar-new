@@ -10,6 +10,8 @@ use App\Notifications\SupplierContractReadyNotice;
 use App\Notifications\SupplierInvoiceArrivedNotice;
 use App\Offers\Actions\Disclose;
 use App\Offers\Actions\FillCommissionOwner;
+use App\Offers\Actions\TakeSupplierInvoice;
+use App\Offers\SupplierInvoice;
 use App\Offers\Deal;
 use App\Offers\Actions\ShowContactFromLetter;
 use App\Offers\Events\InsurerReplied;
@@ -80,6 +82,9 @@ final class OnInsurerReply
         $e->live && $this->paid($deal, $message);
         // Просит реквизиты для счёта — «Поставщик просит реквизиты» сам (20.11.2026, владелец: «у них всегда одна и та же формулировка»).
         $e->live && $this->requisitesAsked($deal, $message);
+        // Альфа прислала счёт («Оплата принимается только от плательщика по счёту!!!» с PDF) — реквизиты у них уже есть: «Письмо с
+        // реквизитами» проходит «Счёт от поставщика получен» сам, письмо ждёт «Показать счёт менеджеру» (10.12.2026, владелец).
+        $e->live && $this->invoiceArrived($deal->fresh(['offer.vendor']), $message);
         // «ДКП подготовлен» — «Договор готов» сам (01.12.2026, владелец: «зачем показывать это письмо, если менеджер уже выбрал время»).
         $e->live && $this->contractReady($deal->fresh(['offer.vendor']), $message);
         // «На 12:00 занято, можем на 13:00» — «Поставщик предложил другое время» сам, менеджера спрашивают (01.12.2026).
@@ -212,6 +217,38 @@ final class OnInsurerReply
             return true;
         } catch (\Throwable $err) {
             \Illuminate\Support\Facades\Log::warning('Просьба реквизитов по письму не прошла шаг', ['deal' => $deal->id, 'error' => $err->getMessage()]);
+
+            return false;
+        }
+    }
+
+    /**
+     * Письмо поставщика со счётом (`ReplyKind::Invoice` с файлом, 10.12.2026, владелец по 7805/046/01591/26: «нам уже счёт прислали,
+     * а шаг с реквизитами висит; у Альфы одна и та же формулировка; прислали счёт — значит реквизиты у них есть»): шаг «Письмо с
+     * реквизитами», где менеджер платит поставщику сам (`SupplierInvoice::needs`), проходит «Счёт от поставщика получен» от системы
+     * («Подтверждение покупки» — «Поставщик сразу выставил счёт»).
+     * Письмо остаётся на разборе — «Показать счёт менеджеру»; до показа ход на оплате наш (`EnterStage`), показали — его
+     * (`Disclose::payTurn`). Платим мы (Р.О.С., ПРАЙМ) — нет: там «Счёт получен» (`TakeSupplierInvoice`).
+     */
+    public function invoiceArrived(Deal $deal, Message $message): bool
+    {
+        if (! $deal->isActive() || ReplyKind::of($message) !== ReplyKind::Invoice || ! InsurerReplies::hasFiles($message)) {
+            return false;
+        }
+        $offer = $deal->offer->unsetRelation('positions');
+        $stage = $offer->position(Track::Sale)?->stage;
+        $exit = $stage?->exitsFor(Actor::Staff, $deal)->first(fn (Outcome $x) => in_array(mb_strtolower(trim($x->label)), TakeSupplierInvoice::EXITS, true));
+        if (! $exit || ! SupplierInvoice::needs($deal, $exit)) {
+            return false;
+        }
+        try {
+            app(ReadSettled::class)->byLetter($message, fn () => app(TakeExit::class)($offer, $exit, Actor::Staff, Robot::user(),
+                ['label' => $exit->label.' — по письму поставщика '.($message->date_at ?? now())->format('d.m'), 'letter' => $message->id]));
+            Disclose::publish($deal);
+
+            return true;
+        } catch (\Throwable $err) {
+            \Illuminate\Support\Facades\Log::warning('Счёт по письму не прошёл шаг', ['deal' => $deal->id, 'error' => $err->getMessage()]);
 
             return false;
         }

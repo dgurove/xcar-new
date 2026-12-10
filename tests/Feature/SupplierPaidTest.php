@@ -38,7 +38,7 @@ class SupplierPaidTest extends TestCase
 
     private User $admin;
 
-    private function onInvoice(string $claim = '5491/046/00861/26'): Deal
+    private function onInvoice(string $claim = '5491/046/00861/26', string $stage = 'Оплата счёта'): Deal
     {
         Notification::fake();
         Queue::fake();
@@ -54,7 +54,7 @@ class SupplierPaidTest extends TestCase
         $workflow = $vendor->fresh()->workflow(Track::Sale)->id;
         app(EnterStage::class)($offer, Stage::where('workflow_id', $workflow)->where('name', 'Приём подтверждений')->firstOrFail());
         $deal = app(AcceptBid::class)(app(PlaceBid::class)($offer->fresh(), $manager, 1150000), $this->admin, scheme: DealScheme::Insurer)->fresh();
-        app(EnterStage::class)($offer->fresh(), Stage::where('workflow_id', $workflow)->where('name', 'Оплата счёта')->firstOrFail());
+        app(EnterStage::class)($offer->fresh(), Stage::where('workflow_id', $workflow)->where('name', $stage)->firstOrFail());
 
         return $deal->fresh();
     }
@@ -82,6 +82,42 @@ class SupplierPaidTest extends TestCase
         $this->assertSame('Подготовка договора', $offer->fresh()->unsetRelation('positions')->position(Track::Sale)->stage->name);
         $this->assertFalse(Requirement::where('deal_id', $deal->id)->whereNull('done_at')->exists(), 'платёжку больше не просим');
         $this->assertNotNull($deal->fresh()->prepaid_at, 'Альфа оплачена — можно забирать');
+    }
+
+    /**
+     * Альфа прислала счёт, а шаг «Письмо с реквизитами» висел (10.12.2026, владелец по 7805/046/01591/26: «прислали счёт — значит
+     * реквизиты у них уже есть»): шаг проходит сам, на «Оплате счёта» ход наш без просьбы, пока счёт не показан менеджеру; показали —
+     * просьба оплатить и ход его.
+     */
+    public function test_invoice_letter_passes_requisites_step_and_waits_for_showing(): void
+    {
+        $deal = $this->onInvoice('5491/046/00863/26', 'Письмо с реквизитами');
+        $offer = $deal->offer;
+        $this->assertSame('Письмо с реквизитами', $offer->position(Track::Sale)->stage->name);
+        $letter = $this->letter($deal, "Добрый день!\nВнимание!!! Оплата принимается только от плательщика по счету!!! Оплату необходимо произвести в течении пяти рабочих дней.");
+        DB::table('mail_attachments')->insert(['message_id' => $letter->id, 'filename' => '2026121017313520261210173112.pdf', 'mime' => 'application/pdf', 'size' => 1000,
+            'is_inline' => false, 'created_at' => now(), 'updated_at' => now()]);
+        Requirement::where('deal_id', $deal->id)->update(['done_at' => now()]);
+
+        InsurerReplied::dispatch($deal->fresh(), $letter->fresh());
+        \App\Offers\Listeners\OnInsurerReply::queue($deal->fresh(), $letter->fresh());
+
+        $position = $offer->fresh()->position(Track::Sale);
+        $this->assertSame('Оплата счёта', $position->stage->name);
+        $this->assertSame(\App\Workflow\WaitsFor::Us, $position->waits_for, 'счёт не показан — ход наш');
+        $this->assertFalse(Requirement::where('deal_id', $deal->id)->whereNull('done_at')->exists(), '«Оплатите» без счёта не просим');
+        $this->assertTrue(\App\Offers\SupplierInvoice::awaited($deal->fresh()));
+        $this->assertTrue(\App\Offers\ReplyReview::pending()->where('message_id', $letter->id)->exists(), 'письмо ждёт «Показать счёт менеджеру»');
+
+        // «Показать» из разбора: файл письма — счёт поставщика, менеджеру просьба оплатить.
+        \Illuminate\Support\Facades\Storage::fake('private');
+        $pdf = $offer->addMedia(\Illuminate\Http\UploadedFile::fake()->create('2026121017313520261210173112.pdf', 20, 'application/pdf'))
+            ->withCustomProperties(['letter' => $letter->id])->toMediaCollection('papers');
+        app(\App\Offers\Actions\Disclose::class)($deal->fresh(), $this->admin, [['kind' => 'file', 'value' => $pdf->name, 'media' => $pdf->id]]);
+        $this->assertTrue((bool) $pdf->fresh()->getCustomProperty(\App\Offers\SupplierInvoice::PROP));
+        $this->assertNull($offer->fresh()->position(Track::Sale)->waits_for, 'ход менеджера');
+        $this->assertTrue(Requirement::where('deal_id', $deal->id)->whereNull('done_at')->exists());
+        $this->assertFalse(\App\Offers\ReplyReview::pending()->where('message_id', $letter->id)->exists());
     }
 
     public function test_supplier_letter_passes_payment_and_unpaid_letter_does_not(): void

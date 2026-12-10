@@ -26,6 +26,9 @@ final class TakeSupplierInvoice
 {
     public const EXIT = 'счёт от поставщика получен';
 
+    /** Выходы шага, что значат «счёт пришёл»: после реквизитов и сразу, без них (Альфа, «Подтверждение покупки»). */
+    public const EXITS = [self::EXIT, 'поставщик сразу выставил счёт'];
+
     public function __construct(private TakeExit $take) {}
 
     public function __invoke(Deal $deal, User $by): ?Media

@@ -144,6 +144,14 @@ final class EnterStage
         // Связаться с владельцем или забрать, а контакт менеджеру не показан (04.12.2026): ход наш, без часов и просьбы — их заведёт
         // показ контакта (`Offers\PassTurnOnContact`).
         $noContact = $track === Track::Sale && ! $carried && $deal !== null && $deal->awaitsContact($to);
+        // Оплата поставщику менеджером по его счёту, а счёт ему не показан (10.12.2026: шаг реквизитов проходит сам по письму Альфы
+        // со счётом — `OnInsurerReply::invoiceArrived`): ход наш, без часов и просьбы «Оплатите» — их заведёт показ счёта
+        // (`Disclose::payTurn`). Как договор, ещё не отправленный.
+        // Только выходом «счёт пришёл» (`TakeSupplierInvoice::EXITS`): ИНСАЙТ платят по договору — счёта у них не бывает.
+        $noBill = $track === Track::Sale && ! $back && $deal?->isActive() && $deal->buyer_id && $exit
+            && in_array(mb_strtolower(trim($exit->label)), \App\Offers\Actions\TakeSupplierInvoice::EXITS, true) && $deal->paysSupplierOn($to)
+            && \App\Offers\SupplierInvoice::shown($offer)->isEmpty();
+        $noContract = $noContract || $noBill;
         // «Под себя» (`Deal::ownSale`) — менеджера нет: покупателя и цену называем мы.
         $waits = $ours || $awaitsLetter || $carried || $noContract || $noContact || ($needsBuyer && $deal->staffLed()) ? WaitsFor::Us : ($needsBuyer ? WaitsFor::Manager : null);
         $deadline = match (true) {

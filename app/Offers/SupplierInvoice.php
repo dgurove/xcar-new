@@ -36,6 +36,16 @@ final class SupplierInvoice
         return $deal !== null && $deal->buyer_id && $deal->paysSupplierOn($stage);
     }
 
+    /**
+     * Сделка уже на оплате поставщику менеджером, а счёт ему не показан (10.12.2026: шаг «Письмо с реквизитами» проходит сам по
+     * письму Альфы со счётом — `OnInsurerReply::invoiceArrived`): файлы письма на разборе — счёт, «Показать» отдаёт его счётом.
+     */
+    public static function awaited(?Deal $deal): bool
+    {
+        return $deal !== null && $deal->isActive() && self::onPay($deal, $deal->offer?->position(\App\Workflow\Track::Sale)?->stage)
+            && self::shown($deal->offer)->isEmpty();
+    }
+
     /** Показанные менеджеру счета поставщика, новые сверху. */
     public static function shown(Offer $offer): Collection
     {
