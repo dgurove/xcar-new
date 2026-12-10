@@ -73,9 +73,13 @@ final class Disclose
             // Счёт поставщика (`SupplierInvoice`): выбранный файлом (`$invoice` — шторка «Счёт поставщика») или, у галки шага на оплату
             // поставщику менеджером, отмеченные документы письма. Без счёта такой шаг не проходит.
             // Сделка уже на оплате, а счёт не показан (шаг прошёл сам по письму со счётом, 10.12.2026) — файлы письма тоже счёт.
-            $billed = $invoice ? [$invoice] : (($step && SupplierInvoice::needs($deal, $step)) || (! $step && ! $card && SupplierInvoice::awaited($deal)) ? $files : []);
+            // Только файлы самих писем со счётом: ДКП ИНСАЙТа или фото, показанные на том же шаге, счётом не становятся.
+            $billLetters = SupplierInvoice::invoiceLetters($letters)->pluck('id')->all();
+            $billed = $invoice ? [$invoice] : ($step && SupplierInvoice::needs($deal, $step) ? $files
+                : (! $step && ! $card && SupplierInvoice::awaited($deal, $letters)
+                    ? Media::whereIn('id', $files)->get()->filter(fn (Media $m) => in_array((int) $m->getCustomProperty('letter'), $billLetters, true))->pluck('id')->all() : []));
             if (($invoice && ! in_array($invoice, $files, true)) || ($step && SupplierInvoice::needs($deal, $step) && $billed === [])) {
-                throw ValidationException::withMessages(['disclose' => 'Отметьте счёт поставщика — без него менеджеру нечего оплатить']);
+                throw ValidationException::withMessages(['disclose' => 'Без счёта поставщика менеджеру нечего оплатить']);
             }
             if ($billed) {
                 $marked = Media::whereIn('id', $billed)->get()->each(fn (Media $m) => SupplierInvoice::mark($m))->keyBy('id');

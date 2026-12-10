@@ -235,6 +235,10 @@ final class OnInsurerReply
         if (! $deal->isActive() || ReplyKind::of($message) !== ReplyKind::Invoice || ! InsurerReplies::hasFiles($message)) {
             return false;
         }
+        // Ответ на доп. просьбу у менеджера, он решает — ход сделки стоит до его решения (как `Disclose::stepExit`).
+        if (\App\Offers\ExtraAsk::holding($deal)?->phase() === \App\Offers\ExtraAsk::MANAGER) {
+            return false;
+        }
         $offer = $deal->offer->unsetRelation('positions');
         $stage = $offer->position(Track::Sale)?->stage;
         $exit = $stage?->exitsFor(Actor::Staff, $deal)->first(fn (Outcome $x) => in_array(mb_strtolower(trim($x->label)), TakeSupplierInvoice::EXITS, true));

@@ -16,7 +16,7 @@
     $id = 'disclose-'.$deal->id;
     $view = 'manager-view-'.$deal->id;
     $step = $letters->isNotEmpty() ? \App\Offers\Actions\Disclose::stepExit($deal, $letters) : null;
-    $what = ($step && \App\Offers\SupplierInvoice::needs($deal, $step)) || (! $step && $letters->isNotEmpty() && \App\Offers\SupplierInvoice::awaited($deal)) ? 'Счёт' : 'Письмо';
+    $what = ($step && \App\Offers\SupplierInvoice::needs($deal, $step)) || (! $step && \App\Offers\SupplierInvoice::awaited($deal, $letters)) ? 'Счёт' : 'Письмо';
     // «Показать» из вкладки «Поставщик ответил» (30.11.2026, `Position::replyTodo`): `?review=1` — окно разбора открыто сразу,
     // одно на страницу (строка разбора бывает и в шаге пути, и в доп. просьбе).
     $autoOpen = $letters->isNotEmpty() && ! $pill && request()->boolean('review') && ! request()->attributes->get('review-open');

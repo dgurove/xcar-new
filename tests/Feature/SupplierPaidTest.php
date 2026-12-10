@@ -106,15 +106,19 @@ class SupplierPaidTest extends TestCase
         $this->assertSame('Оплата счёта', $position->stage->name);
         $this->assertSame(\App\Workflow\WaitsFor::Us, $position->waits_for, 'счёт не показан — ход наш');
         $this->assertFalse(Requirement::where('deal_id', $deal->id)->whereNull('done_at')->exists(), '«Оплатите» без счёта не просим');
-        $this->assertTrue(\App\Offers\SupplierInvoice::awaited($deal->fresh()));
+        $this->assertNotNull($position->deadline_at, 'показать счёт — наше дело со сроком');
+        $this->assertTrue(\App\Offers\SupplierInvoice::awaited($deal->fresh(), collect([$letter->fresh()])));
+        $this->assertFalse(\App\Offers\SupplierInvoice::awaited($deal->fresh(), collect([$this->letter($deal, 'Добрый день! ДКП во вложении.')])), 'не письмо со счётом');
         $this->assertTrue(\App\Offers\ReplyReview::pending()->where('message_id', $letter->id)->exists(), 'письмо ждёт «Показать счёт менеджеру»');
 
         // «Показать» из разбора: файл письма — счёт поставщика, менеджеру просьба оплатить.
         \Illuminate\Support\Facades\Storage::fake('private');
         $pdf = $offer->addMedia(\Illuminate\Http\UploadedFile::fake()->create('2026121017313520261210173112.pdf', 20, 'application/pdf'))
             ->withCustomProperties(['letter' => $letter->id])->toMediaCollection('papers');
-        app(\App\Offers\Actions\Disclose::class)($deal->fresh(), $this->admin, [['kind' => 'file', 'value' => $pdf->name, 'media' => $pdf->id]]);
+        $photo = $offer->addMedia(\Illuminate\Http\UploadedFile::fake()->image('foto.jpg'))->withCustomProperties(['letter' => 1])->toMediaCollection('papers');
+        app(\App\Offers\Actions\Disclose::class)($deal->fresh(), $this->admin, [['kind' => 'file', 'value' => $pdf->name, 'media' => $pdf->id], ['kind' => 'file', 'value' => $photo->name, 'media' => $photo->id]]);
         $this->assertTrue((bool) $pdf->fresh()->getCustomProperty(\App\Offers\SupplierInvoice::PROP));
+        $this->assertFalse((bool) $photo->fresh()->getCustomProperty(\App\Offers\SupplierInvoice::PROP), 'фото из другого письма — не счёт');
         $this->assertNull($offer->fresh()->position(Track::Sale)->waits_for, 'ход менеджера');
         $this->assertTrue(Requirement::where('deal_id', $deal->id)->whereNull('done_at')->exists());
         $this->assertFalse(\App\Offers\ReplyReview::pending()->where('message_id', $letter->id)->exists());

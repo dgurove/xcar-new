@@ -38,12 +38,18 @@ final class SupplierInvoice
 
     /**
      * Сделка уже на оплате поставщику менеджером, а счёт ему не показан (10.12.2026: шаг «Письмо с реквизитами» проходит сам по
-     * письму Альфы со счётом — `OnInsurerReply::invoiceArrived`): файлы письма на разборе — счёт, «Показать» отдаёт его счётом.
+     * письму Альфы со счётом — `OnInsurerReply::invoiceArrived`), а на разборе письмо со счётом: «Показать» отдаёт его файлы счётом.
      */
-    public static function awaited(?Deal $deal): bool
+    public static function awaited(?Deal $deal, Collection $letters): bool
     {
-        return $deal !== null && $deal->isActive() && self::onPay($deal, $deal->offer?->position(\App\Workflow\Track::Sale)?->stage)
-            && self::shown($deal->offer)->isEmpty();
+        return self::invoiceLetters($letters)->isNotEmpty() && $deal !== null && $deal->isActive()
+            && self::onPay($deal, $deal->offer?->position(\App\Workflow\Track::Sale)?->stage) && self::shown($deal->offer)->isEmpty();
+    }
+
+    /** Письма со счётом (`ReplyKind::Invoice`): счётом поставщика становятся только их файлы, не ДКП и не фото из соседних писем. */
+    public static function invoiceLetters(Collection $letters): Collection
+    {
+        return $letters->filter(fn ($m) => $m && ReplyKind::of($m) === ReplyKind::Invoice)->values();
     }
 
     /** Показанные менеджеру счета поставщика, новые сверху. */

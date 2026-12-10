@@ -151,14 +151,15 @@ final class EnterStage
         $noBill = $track === Track::Sale && ! $back && $deal?->isActive() && $deal->buyer_id && $exit
             && in_array(mb_strtolower(trim($exit->label)), \App\Offers\Actions\TakeSupplierInvoice::EXITS, true) && $deal->paysSupplierOn($to)
             && \App\Offers\SupplierInvoice::shown($offer)->isEmpty();
-        $noContract = $noContract || $noBill;
         // «Под себя» (`Deal::ownSale`) — менеджера нет: покупателя и цену называем мы.
-        $waits = $ours || $awaitsLetter || $carried || $noContract || $noContact || ($needsBuyer && $deal->staffLed()) ? WaitsFor::Us : ($needsBuyer ? WaitsFor::Manager : null);
+        $waits = $ours || $awaitsLetter || $carried || $noContract || $noContact || $noBill || ($needsBuyer && $deal->staffLed()) ? WaitsFor::Us : ($needsBuyer ? WaitsFor::Manager : null);
         $deadline = match (true) {
             $awaitsLetter => Stage::letterDeadline($now),
             // Ход менеджера «Укажите покупателя / паспорт» — часы оплаты сразу (27.10.2026, владелец: «на оплату вне
             // зависимости, указал он покупателя или нет»). Гаражная без цены продаёт сама — часов нет.
             $needsBuyer && $deal->invoiceGap() !== 'price' => $to->deadlineFor($offer, $now),
+            // Показать счёт — наше дело со сроком шага: разобрали письмо «Прочитано», а счёт не показали — шаг краснеет.
+            $noBill => $to->deadlineFor($offer, $now),
             $noInvoice || $carried || $noContract || $noContact => null,
             default => $to->deadlineFor($offer, $now),
         };
@@ -213,7 +214,7 @@ final class EnterStage
             }
         }
 
-        if (! $quiet && ! $noInvoice && ! $carried && ! $noContract && ! $noContact && $deal && $deal->isActive() && $deal->buyer_id && $to->awaitsManager($deal)) {
+        if (! $quiet && ! $noInvoice && ! $carried && ! $noContract && ! $noContact && ! $noBill && $deal && $deal->isActive() && $deal->buyer_id && $to->awaitsManager($deal)) {
             Requirement::askFor($deal, $to, $position);
         }
 
