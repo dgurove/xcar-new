@@ -156,6 +156,15 @@ class ParkReplyRecipientsTest extends TestCase
         $last->addresses()->where('kind', 'from')->update(['email' => 'PanovaOM@sogaz.ru']);
 
         $this->assertSame('timoshenko.dmitry@sogaz.ru', app(Composer::class)->reply($last->refresh())['cc']);
+
+        // Ответ на своё письмо (напоминание, сверка в ту же ветку): сторона — кому оно ушло, копия из ветки — их коллеги.
+        $ours = Message::create(['account_id' => $this->account, 'thread_id' => $thread->id, 'direction' => 'out',
+            'from_email' => 'storage@xcar.ru', 'subject' => $thread->subject, 'date_at' => '2026-12-10 12:52', 'text_body' => 'Направляем на сверку']);
+        $ours->addresses()->create(['kind' => 'from', 'email' => 'storage@xcar.ru', 'position' => 0]);
+        $ours->addresses()->create(['kind' => 'to', 'email' => 'panovaom@sogaz.ru', 'position' => 1]);
+        $reply = app(Composer::class)->reply($ours);
+        $this->assertSame('panovaom@sogaz.ru', $reply['to']);
+        $this->assertSame('timoshenko.dmitry@sogaz.ru', $reply['cc']);
     }
 
     public function test_reply_to_own_letter_goes_to_its_recipients(): void

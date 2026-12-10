@@ -48,14 +48,24 @@ final class Composer
             }
             // Участники всей ветки, а не только этого письма (16.11.2026, Skoda Rapid: наш прошлый ответ ушёл без копии, страховая
             // ответила уже без неё — и копия терялась насовсем). Входящие ветки: кто писал, кому и кого ставили в копию.
-            // Только письма той же стороны, что автор письма (10.12.2026: ветка «Стоянка ИП Кузнецов» склеила по теме СОГАЗ, Альфу, РГС
-            // и Интери, и ответ Пановой из СОГАЗа собрал в копию все четыре страховые): от того же адреса или с того же домена
-            // (общий почтовый — только тот же адрес, `BindSender::ownDomain`).
-            if ($parent->thread_id) {
-                $author = mb_strtolower((string) $parent->from_email);
-                $domain = BindSender::ownDomain($author);
+            // Только письма той стороны, кому отвечаем (10.12.2026: ветка «Стоянка ИП Кузнецов» склеила по теме СОГАЗ, Альфу, РГС
+            // и Интери, и ответ Пановой из СОГАЗа собрал в копию все четыре страховые): от тех же адресов или с их доменов и
+            // поддоменов (общий почтовый — только тот же адрес, `BindSender::ownDomain`). Сторона — «Кому» ответа, не автор письма:
+            // у своего письма автор — мы, и копия из ветки пропала бы целиком.
+            if ($parent->thread_id && $to) {
                 $incoming = Message::where('thread_id', $parent->thread_id)->where('direction', Direction::In)->whereKeyNot($parent->id)
-                    ->where(fn ($q) => $domain ? $q->where('from_email', 'ilike', '%@'.$domain) : $q->whereRaw('lower(from_email) = ?', [$author]))
+                    ->where(function ($q) use ($to) {
+                        foreach ($to as $email) {
+                            $email = mb_strtolower(trim((string) $email));
+                            $domain = BindSender::ownDomain($email);
+                            if ($domain) {
+                                $like = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $domain);
+                                $q->orWhere('from_email', 'ilike', '%@'.$like)->orWhere('from_email', 'ilike', '%.'.$like);
+                            } elseif ($email !== '') {
+                                $q->orWhereRaw('lower(from_email) = ?', [$email]);
+                            }
+                        }
+                    })
                     ->pluck('id');
                 // Письмо о машине на парковке — ещё и все, кто был в заявке на приём (16.11.2026, владелец: «пришла заявка на трёх
                 // получателей, потом письмо только для нас — акт о приёме должен уйти тем, кто был в заявке, а не в последнем»):
