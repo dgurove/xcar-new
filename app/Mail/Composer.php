@@ -6,6 +6,7 @@ use App\Mail\Jobs\SendMessage;
 use App\Park\Request;
 use App\Park\RequestType;
 use App\Users\User;
+use App\Vendors\Actions\BindSender;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -47,8 +48,15 @@ final class Composer
             }
             // Участники всей ветки, а не только этого письма (16.11.2026, Skoda Rapid: наш прошлый ответ ушёл без копии, страховая
             // ответила уже без неё — и копия терялась насовсем). Входящие ветки: кто писал, кому и кого ставили в копию.
+            // Только письма той же стороны, что автор письма (10.12.2026: ветка «Стоянка ИП Кузнецов» склеила по теме СОГАЗ, Альфу, РГС
+            // и Интери, и ответ Пановой из СОГАЗа собрал в копию все четыре страховые): от того же адреса или с того же домена
+            // (общий почтовый — только тот же адрес, `BindSender::ownDomain`).
             if ($parent->thread_id) {
-                $incoming = Message::where('thread_id', $parent->thread_id)->where('direction', Direction::In)->whereKeyNot($parent->id)->pluck('id');
+                $author = mb_strtolower((string) $parent->from_email);
+                $domain = BindSender::ownDomain($author);
+                $incoming = Message::where('thread_id', $parent->thread_id)->where('direction', Direction::In)->whereKeyNot($parent->id)
+                    ->where(fn ($q) => $domain ? $q->where('from_email', 'ilike', '%@'.$domain) : $q->whereRaw('lower(from_email) = ?', [$author]))
+                    ->pluck('id');
                 // Письмо о машине на парковке — ещё и все, кто был в заявке на приём (16.11.2026, владелец: «пришла заявка на трёх
                 // получателей, потом письмо только для нас — акт о приёме должен уйти тем, кто был в заявке, а не в последнем»):
                 // страховая пишет по одной машине в разные ветки (ч.1, ч.3, «RE: … СРОЧНО»), и копия одной ветки их теряла.

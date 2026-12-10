@@ -142,6 +142,22 @@ class ParkReplyRecipientsTest extends TestCase
         $this->assertCount(2, Twins::collapse(collect([$a, $other])));
     }
 
+    /** 10.12.2026: ветка «Стоянка ИП Кузнецов» склеила по теме СОГАЗ и РГС — ответ СОГАЗу не зовёт в копию РГС. */
+    public function test_thread_copy_takes_only_the_authors_side(): void
+    {
+        $this->setUpCar();
+        $thread = Thread::create(['account_id' => $this->account, 'subject' => 'Стоянка ИП Кузнецов']);
+        $this->letter($thread, '2026-06-20 17:26', ['sergey_avanesov@rgs.ru'])->update(['from_email' => 'total@rgs.ru']);
+        $old = $this->letter($thread, '2026-08-04 12:42', ['timoshenko.dmitry@sogaz.ru']);
+        $old->update(['from_email' => 'panovaom@sogaz.ru']);
+        $old->addresses()->where('kind', 'from')->update(['email' => 'panovaom@sogaz.ru']);
+        $last = $this->letter($thread, '2026-12-09 18:20', []);
+        $last->update(['from_email' => 'PanovaOM@sogaz.ru']);
+        $last->addresses()->where('kind', 'from')->update(['email' => 'PanovaOM@sogaz.ru']);
+
+        $this->assertSame('timoshenko.dmitry@sogaz.ru', app(Composer::class)->reply($last->refresh())['cc']);
+    }
+
     public function test_reply_to_own_letter_goes_to_its_recipients(): void
     {
         // 04.12.2026, 0802/046/02364/26: ответ на наше «Готовы рассмотреть покупку…» ушёл «Кому: deal@xcar.ru» — нам самим.
