@@ -1,11 +1,13 @@
 import { Controller } from '@hotwired/stimulus';
 import { openLightbox } from '../lightbox';
+import { DEAL_BUTTON, closeDealMenu, dealMenu, fileToDeal, openDeal } from '../lib/deal-menu';
 import { badges, liveOpen } from '../live';
 import { copyText } from '../lib/clipboard';
 import { clipboardFiles, clipboardHasText } from '../lib/clipboard-files';
 import { post, request } from '../lib/http';
 import { shrink } from '../lib/image';
 import { scrollBehavior } from '../lib/motion';
+import { closeSheet, openSheet, outside } from '../sheet';
 
 // Чат по офферу. Лента дополняется фрагментами «всё после N», где N —
 // последний номер на экране: догон после обрыва идемпотентен; старое
@@ -16,7 +18,7 @@ import { scrollBehavior } from '../lib/motion';
 // до отправки, вставка из буфера и drop; просмотр — lightbox.js, как везде.
 
 export default class extends Controller {
-    static targets = ['list', 'form', 'input', 'files', 'submit', 'state', 'stateIcon', 'stateName', 'stateText', 'previews', 'menu', 'ownItem', 'copyItem', 'editItem', 'removeItem', 'more', 'step'];
+    static targets = ['list', 'form', 'input', 'files', 'submit', 'state', 'stateIcon', 'stateName', 'stateText', 'previews', 'menu', 'ownItem', 'copyItem', 'editItem', 'removeItem', 'more', 'step', 'docAsk'];
     static values = { url: String, open: String, id: Number, last: Number, readonly: Boolean };
 
     connect() {
@@ -491,15 +493,46 @@ export default class extends Controller {
         });
     }
 
-    // Просмотр фото ленты во весь экран — по всем фото чата, начиная с нажатого.
+    // Просмотр фото ленты во весь экран — по всем фото чата, начиная с нажатого. «Это… ⌄» сверху (10.12.2026, `FileToDeal`):
+    // у фото, что можно положить в сделку (`data-deal` — идущая сделка чата, сотруднику любое, менеджеру своё), — меню видов.
     async view(event) {
         const images = [...this.listTarget.querySelectorAll('.msg-photos img')];
+        const links = images.map((img) => img.closest('a'));
         const index = images.indexOf(event.currentTarget.querySelector('img'));
+        const actions = links.some((a) => a?.hasAttribute('data-deal')) ? [{
+            name: 'deal', order: 8, title: 'Положить в сделку', html: DEAL_BUTTON,
+            shown: (i) => !!links[i]?.hasAttribute('data-deal'),
+            run: (i, button) => dealMenu({ anchor: button, host: button.closest('dialog') ?? document.body, current: links[i]?.dataset.dealAs,
+                onPick: (as) => this.toDeal(links[i], as) }),
+        }] : [];
         this.viewer = await openLightbox({
             items: images.map((img) => ({ src: img.closest('a')?.href || img.src, el: img, thumb: img.dataset.thumb || img.src })),
-            index: Math.max(0, index), download: true,
-            onClose: () => { this.viewer = null; },
+            index: Math.max(0, index), download: true, actions,
+            onChange: () => closeDealMenu(),
+            onClose: () => { closeDealMenu(); this.viewer = null; },
         });
+    }
+
+    // Файл ленты — в сделку: пузырь перерисовывается с плашкой «Паспорт в сделке»; покупателя ещё нет (черновик) — просмотр
+    // закрывается и открывается сделка со шторкой черновика.
+    async toDeal(link, as) {
+        if (!link) return;
+        const done = await fileToDeal(link.getAttribute('href'), as);
+        if (!done) return;
+        link.dataset.dealAs = as;
+        await this.reload(link.closest('.msg')?.dataset.seq);
+        if (done.open) { this.viewer?.close?.(); openDeal(done.open); }
+    }
+
+    // Документ из шторки документов лёг в сделку (`docs_controller#deal`) — его пузырь заново, с «Договор в сделке».
+    filed(event) {
+        this.reload(event.target.closest('.msg')?.dataset.seq);
+    }
+
+    async reload(seq) {
+        if (!seq) return;
+        const r = await request(`${this.urlValue}/${seq}`, { accept: 'text/html', quiet: true });
+        if (r?.ok) this.swap(seq, await r.text());
     }
 
     // ------------------------------------------------------------ отправка
@@ -520,9 +553,26 @@ export default class extends Controller {
 
     async send(event) {
         event?.preventDefault();
+        if (this.asking) return;
         const text = this.inputTarget.value.trim();
         const files = this.picked.map((p) => p.file);
         if (!text && !files.length) return;
+        // Менеджер в чате идущей сделки с фото или файлом (10.12.2026, `x-chat.doc-ask`): «Это точно не реквизиты?». Закрыл окно —
+        // ничего не ушло, всё в поле; «Нет, пойду загружу в сделку» — файлы из поля прочь, открывается сделка; вид документа —
+        // сообщение уходит, файлы ложатся в сделку (`as`); «Это другое» — как обычно.
+        let as = '';
+        if (files.length && this.hasDocAskTarget) {
+            const answer = await this.askDoc();
+            if (answer === null) return;
+            if (answer === 'deal') {
+                this.picked.forEach((p) => p.url && URL.revokeObjectURL(p.url));
+                this.picked = [];
+                this.previews();
+                openDeal(this.docAskTarget.querySelector('a[href]')?.href);
+                return;
+            }
+            as = answer;
+        }
         const mode = this.mode;
         this.inputTarget.value = '';
         this.grow();
@@ -532,10 +582,51 @@ export default class extends Controller {
         this.previews();
         this.cancel();
         this.inputTarget.focus();
-        if (mode?.kind !== 'edit') { await this.deliver(text, files, mode?.seq); return; }
+        if (mode?.kind !== 'edit') { await this.deliver(text, files, mode?.seq, as); return; }
         // Правка меняет текст; приложенные при этом фото уходят следом отдельным сообщением.
         if (text) await this.saveEdit(mode.seq, text);
-        if (files.length) await this.deliver('', files);
+        if (files.length) await this.deliver('', files, null, as);
+    }
+
+    // Окно «Это точно не реквизиты?» → «Точно-точно?»: ответ — 'deal', вид документа, '' («Это другое») или null (закрыли).
+    askDoc() {
+        const d = this.docAskTarget;
+        d.querySelector('[data-pane="first"]').hidden = false;
+        d.querySelector('[data-pane="sure"]').hidden = true;
+        this.asking = true;
+        return new Promise((resolve) => {
+            this.docAnswer = (value) => { this.docAnswer = null; resolve(value); };
+            d.addEventListener('close', () => { this.asking = false; this.docAnswer?.(null); }, { once: true });
+            openSheet(d, { history: false });
+        });
+    }
+
+    docAskAnswer(value) {
+        this.docAnswer?.(value);
+        closeSheet(this.docAskTarget);
+    }
+
+    docAskDeal(event) {
+        event.preventDefault();
+        this.docAskAnswer('deal');
+    }
+
+    docAskOther() {
+        this.docAskTarget.querySelector('[data-pane="first"]').hidden = true;
+        this.docAskTarget.querySelector('[data-pane="sure"]').hidden = false;
+    }
+
+    docAskPick(event) {
+        this.docAskAnswer(event.currentTarget.dataset.as || '');
+    }
+
+    docAskBackdrop(event) {
+        if (outside(this.docAskTarget, event)) this.docAskAnswer(null);
+    }
+
+    docAskCancel(event) {
+        event.preventDefault();
+        this.docAskAnswer(null);
     }
 
     async saveEdit(seq, text) {
@@ -549,13 +640,14 @@ export default class extends Controller {
         else window.toast?.((await r.json().catch(() => ({}))).message || 'Не сохранилось', 'danger');
     }
 
-    async deliver(text, files, replyTo = null) {
+    async deliver(text, files, replyTo = null, as = '') {
         this.listTarget.querySelector('[data-pending]')?.remove();
         const bubble = this.pending(text, files);
         const form = new FormData();
         form.append('text', text);
         form.append('after', this.lastValue);
         if (replyTo) form.append('reply_to', replyTo);
+        if (as && files.length) form.append('as', as);
         // «С кнопками» (CRM): сообщение уходит с кнопками открытого шага менеджера, отметка — на одно сообщение.
         if (this.hasStepTarget && this.stepTarget.checked) {
             form.append('step', this.stepTarget.value);
@@ -587,10 +679,15 @@ export default class extends Controller {
             }
             this.append(await r.text());
             bubble.remove();
+            // Файлы легли в сделку (или нет — словами сервера); покупателя ещё нет — сделка со шторкой черновика.
+            const said = decodeURIComponent(r.headers.get('X-Chat-Toast') || '');
+            if (said) window.toast?.(said, r.headers.get('X-Chat-Toast-Kind') === 'danger' ? 'danger' : undefined);
+            const open = decodeURIComponent(r.headers.get('X-Chat-Open') || '');
+            if (open) openDeal(open);
         } catch (e) {
             bubble.classList.add('is-failed');
             bubble.title = e.message;
-            bubble.retry = () => { bubble.remove(); this.deliver(text, files, replyTo); };
+            bubble.retry = () => { bubble.remove(); this.deliver(text, files, replyTo, as); };
             bubble.addEventListener('click', bubble.retry, { once: true });
         }
     }

@@ -32,6 +32,29 @@ final class AttachSignedContract
         return $deal !== null && $deal->state !== DealState::Cancelled && ! $deal->isAuction();
     }
 
+    /**
+     * Договор от держателя сделки (сайт, файл из чата — `Chats\Actions\FileToDeal`): шаг договора у него открыт — файлы в просьбу шага и
+     * сразу ответ «Договор приложен» (18.11.2026, владелец: «убирай чек-лист договора»), иначе — в сделку. Сотрудник — всегда в сделку.
+     *
+     * @param  list<UploadedFile>  $files
+     */
+    public function byHolder(Deal $deal, User $by, array $files, bool $named = false): void
+    {
+        $requirement = $deal->buyer_id === $by->id ? $deal->openRequirement()->with('stage.exits')->first() : null;
+        if ($requirement && $requirement->asks === \App\Workflow\Asks::Document && $requirement->stage?->aboutContract() && ! $requirement->stage->isPayStep()
+            && ($move = $deal->soleMove($requirement->stage))) {
+            foreach ($files as $file) {
+                app(\App\Workflow\Actions\AttachRequirementFiles::class)($requirement, $file, $named);
+            }
+            app(\App\Workflow\Actions\AnswerRequirement::class)($requirement->fresh(), $move, $by);
+
+            return;
+        }
+        foreach ($files as $file) {
+            $this($deal, $file, $by, $named);
+        }
+    }
+
     /** @param  bool  $named  готовый документ «Приложить» (`PhotosPdf::upload`): под названием человека, как есть */
     public function __invoke(Deal $deal, UploadedFile $file, User $by, bool $named = false): Media
     {

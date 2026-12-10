@@ -4,6 +4,7 @@ namespace App\Http\Site;
 
 use App\Chats\Actions\DeleteMessage;
 use App\Chats\Actions\EditMessage;
+use App\Chats\Actions\FileToDeal;
 use App\Chats\Actions\MarkChatRead;
 use App\Chats\Actions\OpenChat;
 use App\Chats\Actions\OpenDirect;
@@ -117,10 +118,49 @@ class ChatController
         abort_unless($chat->canPost($request->user(), $this->guest->token($request)), 404);
         $this->validateMessage($request);
         $after = (int) $request->input('after', 0);
-        $this->guarded(fn () => $post($chat, $request->user(), $request->input('text'), $request->file('files', []), $request->integer('reply_to') ?: null));
+        // «Это паспорт / реквизиты / договор / платёжка» в окне при отправке (`x-chat.doc-ask`): файлы сообщения — сразу в сделку,
+        // пустой текст — словом вида. Сообщение уходит в любом случае; не легло — словами в тосте, файлы остаются в чате.
+        $as = (string) $request->input('as');
+        $deal = isset(FileToDeal::KINDS[$as]) && $request->file('files') ? FileToDeal::dealOf($chat) : null;
+        $text = $request->input('text');
+        $deal && blank($text) && $text = FileToDeal::MARKS[$as];
+        $message = $this->guarded(fn () => $post($chat, $request->user(), $text, $request->file('files', []), $request->integer('reply_to') ?: null));
+        $done = $deal && FileToDeal::allows($chat, $message, $request->user())
+            ? $this->fileToDeal($deal, $message->files()->orderBy('id')->get(), $as, $request->user()) : null;
         $messages = $chat->messages()->with(['author', 'files', 'deletedBy'])->where('seq', '>', $after)->get();
+        $response = response(view('chat.messages', ['chat' => $chat, 'messages' => $messages, 'user' => $request->user(), 'after' => $after]));
 
-        return view('chat.messages', ['chat' => $chat, 'messages' => $messages, 'user' => $request->user(), 'after' => $after]);
+        return $done ? $response->header('X-Chat-Toast', rawurlencode($done['toast']))->header('X-Chat-Open', rawurlencode((string) $done['open']))
+            ->header('X-Chat-Toast-Kind', empty($done['error']) ? 'ok' : 'danger') : $response;
+    }
+
+    /** «Это…» в просмотре файла чата: файл — в сделку чата (`FileToDeal`); ответ — тост, плашка и, если покупатель черновиком, куда открыть. */
+    public function toDeal(Request $request, Chat $chat, File $file)
+    {
+        abort_unless($chat->allows($request->user()), 404);
+        $file->load('message');
+        $as = (string) $request->input('as');
+        $deal = FileToDeal::dealOf($chat);
+        abort_unless($file->message->chat_id === $chat->id && $deal && FileToDeal::allows($chat, $file->message, $request->user()) && isset(FileToDeal::KINDS[$as]), 404);
+        $done = $this->fileToDeal($deal, collect([$file]), $as, $request->user());
+        if (! empty($done['error'])) {
+            return response()->json(['message' => $done['toast']], 422);
+        }
+
+        return response()->json($done + ['mark' => FileToDeal::MARKS[$as]]);
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, File>  $files
+     * @return array{toast: string, open: ?string, error?: bool}
+     */
+    private function fileToDeal(\App\Offers\Deal $deal, $files, string $as, User $by): array
+    {
+        try {
+            return app(FileToDeal::class)($deal, $files, $as, $by);
+        } catch (ValidationException $e) {
+            return ['toast' => $e->validator->errors()->first(), 'open' => null, 'error' => true];
+        }
     }
 
     public function edit(Request $request, Chat $chat, int $seq, EditMessage $edit)

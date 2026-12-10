@@ -98,6 +98,8 @@ Route::patch('/chats/{chat}/messages/{seq}', [ChatController::class, 'edit'])->w
 Route::delete('/chats/{chat}/messages/{seq}', [ChatController::class, 'destroy'])->whereNumber('seq')->middleware('throttle:30,1');
 Route::post('/chats/{chat}/typing', [ChatController::class, 'typing'])->middleware('throttle:30,1');
 Route::get('/chats/{chat}/files/{file}', [ChatController::class, 'file']);
+// «Это паспорт / договор / …» — файл чата сделки в сделку (10.12.2026, `Chats\Actions\FileToDeal`).
+Route::post('/chats/{chat}/files/{file}/deal', [ChatController::class, 'toDeal'])->middleware(['auth', 'throttle:30,1']);
 
 // Первый экран для гостя; вошедшего и установленное приложение уводит в предложения.
 Route::get('/', [LandingController::class, 'site']);

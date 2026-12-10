@@ -72,7 +72,7 @@ function unwind() {
  * items: [{ src, mid?, thumb?, el?, download? }] — полный кадр, сжатая версия для телефона, миниатюра (для
  *   пропорции), элемент-миниатюра на странице (кадр вырастает из него и уходит в него), адрес «Скачать»
  *   (по умолчанию src).
- * actions: [{ name, icon, title, run(index), iconFor?(index), titleFor?(index), shown?(index), activeFor?(index) }] — свои кнопки
+ * actions: [{ name, icon, title, run(index, button), iconFor?(index), titleFor?(index), shown?(index), activeFor?(index), html?, order? }] — свои кнопки
  * (activeFor — состояние «включено»: класс `is-on`, звезда главного залита лаймом).
  * download: кнопка «Скачать». onChange(index) — кадр сменился. onClose(index) — просмотр закрыт.
  * Возвращает { items, index, refresh(items, index), reload(items), redraw(), spin(id, turns), close(), destroy() }.
@@ -282,8 +282,10 @@ export async function openLightbox({ items, index = 0, actions = [], download = 
                     sync();
                 },
             });
+            // html — своя разметка кнопки (значок со словом, «Это…» в чате, 10.12.2026), order — место в ряду (меньше — левее);
+            // run получает и саму кнопку — к ней прикрепляют меню.
             actions.filter((a) => !a.bottom).forEach((a, k) => pswp.ui.registerElement({
-                name: a.name, order: 12 + k, isButton: true, title: a.title, html: path(ICONS[a.icon] || a.icon),
+                name: a.name, order: a.order ?? 12 + k, isButton: true, title: a.title, html: a.html ?? path(ICONS[a.icon] || a.icon),
                 onInit: (el, p) => {
                     const sync = () => {
                         if (a.iconFor) el.innerHTML = path(ICONS[a.iconFor(p.currIndex)]);
@@ -293,7 +295,7 @@ export async function openLightbox({ items, index = 0, actions = [], download = 
                     p.on('change', sync);
                     sync();
                 },
-                onClick: (e, el, p) => a.run(p.currIndex),
+                onClick: (e, el, p) => a.run(p.currIndex, el),
             }));
         });
         // Пропорция по миниатюре не сошлась с полным кадром (другая обрезка, чужой файл) — перерисовать по кадру.

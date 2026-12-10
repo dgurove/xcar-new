@@ -111,6 +111,17 @@
                 <div class="list-cap !px-0">Новый покупатель</div>
                 <x-deal.buyer-kind :deal="$deal" :base="'/work/deals/'.$deal->id"/>
                 @if ($buyer)<div class="list-cap !px-0 mt-4">Сейчас</div>@endif
+                {{-- Черновик нового покупателя (паспорт или реквизиты из чата, `FileToDeal`; плитку нажали, не сохранив) — его строкой, как на сайте. --}}
+                @php $draftParty = $key === '' ? \App\Offers\DealContract::for($deal)->draftParty : null; @endphp
+                @if ($draftParty)
+                    <div class="list mt-4">
+                        <button type="button" class="row w-full text-left" data-controller="emit" data-action="sheet#close emit#send" data-emit-event-param="deal-buyer-new-{{ $deal->id }}:open">
+                            <x-ui.icon :name="match ($draftParty->kind) { \App\Billing\PartyKind::Company => 'bank', \App\Billing\PartyKind::Entrepreneur => 'bag', default => 'user' }" class="size-5 shrink-0 text-ink-dim"/>
+                            <span class="min-w-0 flex-1"><span class="block truncate">{{ filled($draftParty->name) ? $draftParty->name : 'Новый покупатель, '.$draftParty->kind->label() }}</span><span class="row-sub text-danger">не сохранён</span></span>
+                            <x-ui.chevron/>
+                        </button>
+                    </div>
+                @endif
                 <div @class(['list', 'mt-4' => ! $buyer])>
                     @if ($buyer)
                     <button type="button" class="row w-full text-left" data-controller="emit" data-action="sheet#close emit#send" data-emit-event-param="{{ $dataSheet }}:open">

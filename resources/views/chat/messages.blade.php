@@ -16,6 +16,8 @@
     \App\Chats\StepAsk::prime($messages);
     $docAsk ??= collect($messages)->contains(fn ($m) => $m->author_kind === AuthorKind::Participant && ! $m->isDeleted() && $m->files->isNotEmpty())
         ? \App\Chats\StepAsk::documentAsk($chat) : null;
+    // «Это…» в просмотре файла (10.12.2026, `Chats\Actions\FileToDeal`): идущая сделка чата, если в пачке есть файлы.
+    $toDealDeal ??= ! $readonly && collect($messages)->contains(fn ($m) => $m->files->isNotEmpty()) ? \App\Chats\Actions\FileToDeal::dealOf($chat) : null;
 @endphp
 @if (!empty($more))<div class="chat-more" data-chat-target="more" data-seq="{{ $messages->first()->seq }}"></div>@endif
 @foreach ($messages as $m)
@@ -31,6 +33,6 @@
         <div class="chat-day" data-day="{{ $day }}">{{ $m->created_at->isToday() ? 'Сегодня' : ($m->created_at->isYesterday() ? 'Вчера' : $m->created_at->translatedFormat($m->created_at->year === $today->year ? 'j F' : 'j F Y')) }}</div>
     @endif
     @if ($firstUnread && $m->seq === $firstUnread)<div class="chat-new" id="chat-new">Новые сообщения</div>@endif
-    @include('chat.message', ['m' => $m, 'chat' => $chat, 'user' => $user, 'mine' => $mine, 'system' => $system, 'cont' => $cont, 'readonly' => $readonly, 'staffEyes' => $staffEyes, 'readSeq' => $readSeq, 'day' => $day, 'docAsk' => $docAsk])
+    @include('chat.message', ['m' => $m, 'chat' => $chat, 'user' => $user, 'mine' => $mine, 'system' => $system, 'cont' => $cont, 'readonly' => $readonly, 'staffEyes' => $staffEyes, 'readSeq' => $readSeq, 'day' => $day, 'docAsk' => $docAsk, 'toDealDeal' => $toDealDeal])
     @php $prev = $m; @endphp
 @endforeach

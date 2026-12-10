@@ -3,6 +3,7 @@
 namespace App\Billing\Jobs;
 
 use App\Billing\Party;
+use App\Billing\PartyKind;
 use App\Billing\Requisites\Banks;
 use App\Billing\Requisites\CardText;
 use App\Billing\Requisites\Checksum;
@@ -14,6 +15,7 @@ use App\Mail\Scan\Paper;
 use App\Media\Actions\RotatePhoto;
 use App\Media\Thumb;
 use App\Offers\Actions\SyncDealInvoices;
+use App\Offers\DealContract;
 use App\Users\Role;
 use App\Users\User;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -158,12 +160,32 @@ final class ReadCard implements ShouldQueue
         foreach ($files->filter(fn (Media $m) => $m->getCustomProperty('over')) as $m) {
             $m->forgetCustomProperty('over')->save();
         }
+        self::kindByInn($party);
         $party->fillFromCard($over);
         $user = User::where('party_id', $party->id)->first();
         $by = User::find($files->first()->getCustomProperty('by')) ?? User::withRole(Role::Admin)->orderBy('id')->first();
         if ($user && $by) {
             PassportScanController::resyncFor($user, $by, app(SyncDealInvoices::class));
         }
+    }
+
+    /**
+     * Черновик покупателя без названия (реквизиты из чата сделки, `Chats\Actions\FileToDeal`, 10.12.2026: по фото не знаем, ИП это
+     * или организация, черновик заводится организацией): вид — по ИНН карточки, 12 цифр — ИП, 10 — организация. Заведённого
+     * покупателя и вписанное название не трогаем.
+     */
+    private static function kindByInn(Party $party): void
+    {
+        if (filled($party->name) || ! in_array($party->kind, [PartyKind::Company, PartyKind::Entrepreneur], true)
+            || User::where('party_id', $party->id)->exists() || ! DealContract::where('draft_party_id', $party->id)->exists()) {
+            return;
+        }
+        $file = $party->getMedia('card')->first(fn (Media $m) => $m->getCustomProperty('read') === 'done');
+        $inn = preg_replace('/\D+/', '', (string) ($file?->getCustomProperty('fields', [])['inn'] ?? ''));
+        $kind = match (strlen($inn)) {
+            12 => PartyKind::Entrepreneur, 10 => PartyKind::Company, default => null
+        };
+        $kind && $kind !== $party->kind && $party->update(['kind' => $kind]);
     }
 
     /** Сторож: файл в `reading` дольше 10 минут — карточку читаем снова, после двух попыток — `failed`. Зовёт `offers:tick`. */

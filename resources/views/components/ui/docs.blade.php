@@ -13,6 +13,8 @@
                 <span class="docs-name" data-docs-target="name"></span>
                 <span class="docs-meta" data-docs-target="meta"></span>
             </div>
+            {{-- «Это… ⌄» — файл чата сделки в сделку (10.12.2026, `Chats\Actions\FileToDeal`, ссылка `data-doc-deal`); меню — `lib/deal-menu.js`. --}}
+            <button type="button" class="bar-btn docs-deal" data-docs-target="deal" data-action="docs#deal" aria-label="Положить в сделку" title="Положить в сделку" hidden><x-ui.icon name="file" class="size-[18px]"/><span>Это…</span><x-ui.icon name="chevron-down" class="deal-chev"/></button>
             <button type="button" class="bar-btn" data-docs-target="scan" data-action="docs#scan" aria-label="Это документ" title="Это документ" hidden><x-ui.icon name="file" class="size-[18px]"/></button>
             <button type="button" class="bar-btn" data-docs-target="rotate" data-action="docs#rotate" aria-label="Повернуть" title="Повернуть" hidden><x-ui.icon name="rotate" class="size-[18px]"/></button>
             <a href="#" class="bar-btn docs-share" data-docs-target="download" data-doc="off" download aria-label="Скачать" title="Скачать" data-action="pointerdown->docs#warm click->docs#share"><x-ui.icon name="download" class="docs-ico-desk size-[18px]"/><x-ui.icon name="share" class="docs-ico-phone size-[18px]"/></a>

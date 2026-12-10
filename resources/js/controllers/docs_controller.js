@@ -6,6 +6,7 @@ import { known, shareFile, warm } from '../docs/share';
 import { fling } from '../lib/fling';
 import { post } from '../lib/http';
 import { pageEdges, scrollByY } from '../lib/scroller';
+import { closeDealMenu, dealMenu, fileToDeal, openDeal } from '../lib/deal-menu';
 
 // Шторка документов (x-ui.docs, одна на страницу в x-ui.shell): скан заявки, СТС, Excel, письмо, фото, акт —
 // внутри интерфейса, а не в Quick Look, из которого установленное приложение на iPhone не выпускает.
@@ -40,7 +41,7 @@ const store = {
 const html = document.documentElement;
 
 export default class extends Controller {
-    static targets = ['tabs', 'body', 'count', 'rotate', 'download', 'print', 'scan', 'name', 'meta'];
+    static targets = ['tabs', 'body', 'count', 'rotate', 'download', 'print', 'scan', 'name', 'meta', 'deal'];
 
     connect() {
         this.items = [];
@@ -152,6 +153,8 @@ export default class extends Controller {
             key: this.key(a), url: a.href, type: a.dataset.doc || '', photos,
             name: a.dataset.docName || a.title || a.textContent.trim() || 'Файл', file: a.title || '',
             src: a.dataset.docSrc || null, thread: a.dataset.docThread || null,
+            // Файл чата сделки: «Это… ⌄» (`FileToDeal`), ссылка — чтобы перерисовать его пузырь.
+            deal: 'docDeal' in a.dataset, link: a,
         };
     }
 
@@ -259,7 +262,7 @@ export default class extends Controller {
         this.metaTarget.textContent = '';
         this.countTarget.textContent = '';
         this.countTarget.classList.remove('is-shown');
-        [this.rotateTarget, this.printTarget, this.scanTarget, this.downloadTarget].forEach((el) => { el.hidden = true; });
+        [this.rotateTarget, this.printTarget, this.scanTarget, this.downloadTarget, this.dealTarget].forEach((el) => { el.hidden = true; });
         const empty = document.createElement('div');
         empty.className = 'docs-empty';
         empty.textContent = this.items.length ? 'Документ не выбран' : 'Документов нет';
@@ -282,6 +285,8 @@ export default class extends Controller {
         this.countTarget.classList.remove('is-shown');
         this.title(item.name);
         this.scanTarget.hidden = !this.scanFile(item);
+        this.dealTarget.hidden = !item.deal;
+        closeDealMenu();
         this.downloadTarget.href = item.url;
         this.describe({ kind: item.type || null });
         // Небольшой файл (Excel, Word, текст) телефон берёт сразу — «Поделиться» откроет лист в том же жесте.
@@ -389,6 +394,19 @@ export default class extends Controller {
         return reader || car ? { reader, car, id } : null;
     }
 
+    // «Это… ⌄»: меню видов под кнопкой; выбрали — файл в сделку, пузырь чата перерисовывается (`chat:filed` у ссылки), покупателя
+    // ещё нет (черновик) — шторка закрывается и открывается сделка.
+    deal() {
+        const item = this.items[this.index];
+        if (!item?.deal) return;
+        dealMenu({ anchor: this.dealTarget, host: this.element, current: item.link?.dataset.dealAs, onPick: async (as) => {
+            const done = await fileToDeal(item.url, as);
+            if (!done) return;
+            if (item.link) { item.link.dataset.dealAs = as; item.link.dispatchEvent(new CustomEvent('chat:filed', { bubbles: true })); }
+            if (done.open) { this.close(); openDeal(done.open); }
+        } });
+    }
+
     async scan() {
         const target = this.scanFile(this.items[this.index] ?? {});
         if (!target) return;
@@ -429,6 +447,7 @@ export default class extends Controller {
 
     // instant — без анимации (уход со страницы, смена слоя); unwind — снять свою запись в истории, если она сверху.
     close(instant = false, unwind = true) {
+        closeDealMenu();
         if (!this.shown || this.element.classList.contains('is-closing')) return;
         this.token++;
         if (unwind) overlays.shut('docs');

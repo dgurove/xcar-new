@@ -19,6 +19,11 @@
     $stepKeys = !$deleted && !$system && ($m->requirement_id || ($m->ask && !\App\Chats\ManagerSays::is($m)));
     $docPick = !$deleted && !$stepKeys && ($docAsk ?? null) && $m->author_kind === AuthorKind::Participant && $m->files->isNotEmpty()
         && $m->created_at->gte($docAsk->created_at->copy()->subDays(2));
+    // «Это…» в просмотре файла — файл в сделку (10.12.2026, `FileToDeal`): идущая сделка чата, сотруднику — любой, менеджеру — свой.
+    $toDeal = !$deleted && !$system && ($toDealDeal ?? null) && \App\Chats\Actions\FileToDeal::allows($chat, $m, $user);
+    // Плашка «Паспорт в сделке» на фото (владелец выбрал из макетов): все фото одним видом — одна на сетку, иначе словом на каждом.
+    $imageMarks = $images->pluck('deal_as')->unique();
+    $oneMark = $imageMarks->count() === 1 ? $imageMarks->first() : null;
     $author = $system || $cont ? null : $m->authorName($chat, $user);
     $authorShown = $author !== null && ($readonly || (!$mine && !$chat->isBuyerChat() && $author !== $chat->counterpartName($user)));
 @endphp
@@ -39,7 +44,8 @@
             @endif
             @if ($images->isNotEmpty())
                 <div class="msg-photos {{ $images->count() > 1 ? 'is-grid' : '' }}">
-                    @foreach ($images as $f)<a href="/chats/{{ $m->chat_id }}/files/{{ $f->id }}" data-action="chat#view:prevent"><img src="/chats/{{ $m->chat_id }}/files/{{ $f->id }}" data-thumb="/chats/{{ $m->chat_id }}/files/{{ $f->id }}?thumb=1" alt="" loading="lazy" decoding="async"></a>@endforeach
+                    @foreach ($images as $f)<a href="/chats/{{ $m->chat_id }}/files/{{ $f->id }}" data-action="chat#view:prevent" data-file="{{ $f->id }}" @if ($toDeal) data-deal @endif @if ($f->deal_as) data-deal-as="{{ $f->deal_as }}" @endif><img src="/chats/{{ $m->chat_id }}/files/{{ $f->id }}" data-thumb="/chats/{{ $m->chat_id }}/files/{{ $f->id }}?thumb=1" alt="" loading="lazy" decoding="async">@if ($f->deal_as && ! $oneMark)<span class="msg-deal-mark"><x-ui.icon name="check" class="size-3"/>{{ \App\Chats\Actions\FileToDeal::MARKS[$f->deal_as] ?? '' }}</span>@endif</a>@endforeach
+                    @if ($oneMark)<span class="msg-deal-mark"><x-ui.icon name="check" class="size-3"/>{{ \App\Chats\Actions\FileToDeal::MARKS[$oneMark] ?? '' }} в сделке</span>@endif
                 </div>
             @endif
             {{-- Файл — как в Telegram (25.11.2026, владелец прислал снимок): значок слева, имя, под ним «вес - Скачать» (дефис — как у Telegram, исключение владельца); значок и имя
@@ -47,11 +53,12 @@
             @foreach ($docs as $f)
                 @php $href = '/chats/'.$m->chat_id.'/files/'.$f->id; @endphp
                 <div class="msg-file">
-                    <a href="{{ $href }}" target="_blank" data-doc="{{ \App\Support\Docs::type($f->mime, $f->name) }}" data-doc-name="{{ \App\Support\Docs::label($f->name) }}" title="{{ $f->name }}" class="msg-file-open">
+                    <a href="{{ $href }}" target="_blank" data-doc="{{ \App\Support\Docs::type($f->mime, $f->name) }}" data-doc-name="{{ \App\Support\Docs::label($f->name) }}" title="{{ $f->name }}" class="msg-file-open" @if ($toDeal) data-doc-deal="{{ $href }}/deal" @endif @if ($f->deal_as) data-deal-as="{{ $f->deal_as }}" @endif>
                         <x-ui.file-icon :name="$f->name" :mime="$f->mime"/>
                         <span class="msg-file-name"><x-ui.file-name :name="$f->name"/></span>
                     </a>
                     <div class="msg-file-sub"><span class="nums">{{ \App\Support\FileSize::short($f->size) }}</span>@if (!$deleted)<span aria-hidden="true">-</span><a href="{{ $href }}" download="{{ $f->name }}" class="msg-file-get">Скачать</a>@endif</div>
+                    @if ($f->deal_as && !$deleted)<div class="msg-file-deal"><x-ui.icon name="check" class="size-3.5"/>{{ \App\Chats\Actions\FileToDeal::MARKS[$f->deal_as] ?? '' }} в сделке</div>@endif
                 </div>
             @endforeach
             @if ($deleted)

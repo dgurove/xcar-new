@@ -691,27 +691,10 @@ class DealController
         return response()->json(['reload' => true, 'name' => $doc['name'], 'pages' => $doc['pages']]);
     }
 
-    /**
-     * Шаг договора у него открыт — файлы в просьбу шага и сразу ответ «Договор приложен» (18.11.2026, владелец: «убирай чек-лист
-     * договора»; кнопка «Приложить подписанный договор» в блоке денег): маршрут идёт своим исходом, как раньше по кнопке.
-     *
-     * @param  list<UploadedFile>  $files
-     */
+    /** @param  list<UploadedFile>  $files */
     private function attachSigned(Deal $deal, AttachSignedContract $attach, User $me, array $files, bool $named = false): void
     {
-        $requirement = $deal->buyer_id === $me->id ? $deal->openRequirement()->with('stage.exits')->first() : null;
-        if ($requirement && $requirement->asks === Asks::Document && $requirement->stage?->aboutContract() && ! $requirement->stage->isPayStep()
-            && ($move = $deal->soleMove($requirement->stage))) {
-            foreach ($files as $file) {
-                app(AttachRequirementFiles::class)($requirement, $file, $named);
-            }
-            app(AnswerRequirement::class)($requirement->fresh(), $move, $me);
-
-            return;
-        }
-        foreach ($files as $file) {
-            $attach($deal, $file, $me, $named);
-        }
+        $attach->byHolder($deal, $me, $files, $named);
     }
 
     /** Подписанный договор одним PDF — файлы сделки и ответы шага договора (`SignedContractPdf`, 17.11.2026). */

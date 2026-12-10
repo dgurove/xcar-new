@@ -87,6 +87,13 @@ final class StorePassportScan
         $old = $party->passportScan($page);
         $reads = $party->readsPassport();
         $media = $add(['page' => $page, 'read' => $reads ? 'reading' : 'kept', 'by' => $by?->id]);
+        // Тот же файл уже лежит (`PhotoIngest` отдаёт двойника по отпечатку, 10.12.2026): страница остаётся как была — иначе
+        // повторная загрузка того же снимка удаляла её саму.
+        if (! $media->wasRecentlyCreated) {
+            $party->unsetRelation('media');
+
+            return;
+        }
         $old?->delete();
         $party->unsetRelation('media');
         $reads && ReadPassport::dispatch($media->id);

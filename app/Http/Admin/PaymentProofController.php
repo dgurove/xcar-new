@@ -4,6 +4,7 @@ namespace App\Http\Admin;
 
 use App\Billing\Actions\AttachPaymentSlip;
 use App\Billing\Actions\SwapPaymentProof;
+use App\Chats\ChatFiles;
 use App\Chats\Message;
 use App\Media\PhotosPdf;
 use App\Offers\Deal;
@@ -17,7 +18,6 @@ use App\Workflow\Requirement;
 use App\Workflow\Track;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
@@ -160,18 +160,6 @@ final class PaymentProofController
      */
     public static function chatFiles(Message $message): array
     {
-        $disk = Storage::disk('private');
-        $out = [];
-        foreach ($message->files as $file) {
-            if (! $disk->exists($file->path)) {
-                continue;
-            }
-            $tmp = tempnam(sys_get_temp_dir(), 'chat-file-');
-            copy($disk->path($file->path), $tmp);
-            app()->terminating(fn () => @unlink($tmp));
-            $out[] = new UploadedFile($tmp, $file->name, $file->mime, null, true);
-        }
-
-        return $out;
+        return $message->files->map(fn ($file) => ChatFiles::upload($file))->filter()->values()->all();
     }
 }

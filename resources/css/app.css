@@ -6487,6 +6487,23 @@ dialog.lightbox .lb-pill .pswp__button--main.is-on { color: var(--color-accent);
 dialog.lightbox .lb-pill .pswp__button--main.is-on svg { fill: currentColor; }
 dialog.lightbox:not(.lb-zoomable) .lb-pill .pswp__button--zoom-tool { opacity: .35; pointer-events: none; }
 @media (hover: hover) { dialog.lightbox .lb-pill .pswp__button:hover { background: rgb(255 255 255 / .16); } }
+/* «Это… ⌄» — файл чата в сделку (10.12.2026, `lib/deal-menu.js`; владелец выбрал из макетов): кнопка со словом в верхней плашке,
+   меню под ней тёмное, как контекстное iOS. Меню — и у просмотра документа (`x-ui.docs`), поэтому вне `dialog.lightbox`. */
+dialog.lightbox .lb-pill .pswp__button.pswp__button--deal { width: auto; gap: 6px; padding: 0 12px 0 10px; font-size: var(--text-base); line-height: 1; white-space: nowrap; }
+dialog.lightbox .lb-pill .pswp__button--deal .deal-chev, .docs-deal .deal-chev { width: 16px; height: 16px; opacity: .8; }
+.docs-deal.bar-btn { width: auto; gap: 4px; padding: 0 8px 0 6px; border-radius: 999px; font-size: var(--text-sm); color: var(--color-ink); white-space: nowrap; }
+.docs-deal svg { width: 18px; height: 18px; }
+.docs-deal.is-open { background: var(--color-surface-3); }
+dialog.lightbox .lb-pill .pswp__button--deal.is-open { background: rgb(255 255 255 / .16); }
+.deal-menu {
+  position: absolute; z-index: calc(var(--z-viewer) + 1); width: 15.5rem; max-width: calc(100% - 16px); overflow: hidden; border-radius: 14px;
+  background: #2a2a2a; color: #fff; box-shadow: 0 10px 30px rgb(0 0 0 / .5); animation: fade var(--dur-fast) ease-out;
+}
+.deal-menu-cap { padding: .625rem .875rem .375rem; font-size: var(--text-sm); color: rgb(255 255 255 / .55); }
+.deal-menu button { display: flex; align-items: center; justify-content: space-between; gap: .5rem; width: 100%; min-height: 44px; padding: 0 .875rem; border-top: .5px solid rgb(255 255 255 / .1); background: none; color: inherit; font-size: var(--text-base); text-align: left; cursor: pointer; }
+.deal-menu button svg { width: 18px; height: 18px; flex-shrink: 0; }
+.deal-menu button.is-on { color: var(--color-accent); }
+@media (hover: hover) { .deal-menu button:hover { background: rgb(255 255 255 / .08); } }
 /* Счётчик — третьей плашкой слева сверху, вровень с правой; у одного кадра его нет. */
 dialog.lightbox .lb-pill--left { left: max(10px, env(safe-area-inset-left)); top: max(10px, var(--safe-top)); padding: 4px 16px; }
 dialog.lightbox .lb-pill--left .pswp__counter { margin: 0; height: 44px; font-size: var(--text-sm); line-height: 44px; color: #fff; text-shadow: none; opacity: 1; }
@@ -7177,6 +7194,12 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .msg.is-photo .msg-photos.is-grid img { border-radius: 8px; }
   .msg.is-photo .msg-meta { position: absolute; right: .5rem; bottom: .5rem; margin: 0; padding: .1875rem .375rem; border-radius: 999px; background: rgb(0 0 0 / .55); color: #fff; }
   .msg.is-photo.is-read .msg-tick-read { color: #fff; }
+  /* Файл чата лёг в сделку (10.12.2026, `FileToDeal`; владелец выбрал из макетов плашку на самом фото): тёмной пилюлей, как время.
+     Все фото одним видом — одна плашка внизу слева «Паспорт в сделке», разные — словом в углу каждого фото. */
+  .msg-photos, .msg-photos a { position: relative; }
+  .msg-deal-mark { position: absolute; left: .5rem; bottom: .5rem; z-index: 1; display: inline-flex; align-items: center; gap: .25rem; max-width: calc(100% - 1rem); padding: .1875rem .5rem .1875rem .375rem; overflow: hidden; border-radius: 999px; background: rgb(0 0 0 / .55); color: #fff; font-size: 12px; line-height: 1rem; white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
+  .msg-photos a .msg-deal-mark { top: .375rem; bottom: auto; left: .375rem; max-width: calc(100% - .75rem); }
+  .msg-file-deal { grid-column: 2; display: flex; align-items: center; gap: .25rem; margin-top: .125rem; color: var(--color-ink-muted); font-size: 13px; line-height: 1.125rem; }
   /* Файл в пузыре — как в Telegram (25.11.2026, владелец): значок 44 скруглённым квадратом (как превью строки чата: 14 px на
      52 — 12 на 44), справа имя 15/500 и под ним вес и «Скачать»; пузырь с файлом не уже 16rem. */
   .msg.has-file .msg-bubble { min-width: min(16rem, 85vw); }

@@ -2,6 +2,7 @@
 
 namespace App\Chats;
 
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -36,5 +37,22 @@ final class ChatFiles
             $name = $ext && ! str_ends_with(mb_strtolower($name), '.'.mb_strtolower($ext)) ? $name.'.'.$ext : $name;
             $message->files()->create(['name' => mb_substr($name, 0, 255), 'mime' => $m->mime_type ?: 'application/pdf', 'size' => $m->size, 'path' => $path]);
         }
+    }
+
+    /**
+     * Обратно — файл чата загрузкой для дверей сделки (документ об оплате, договор, скан паспорта, карточка): копия на время
+     * запроса, файл чата остаётся на месте (медиатека переносит загруженное). Файла на диске нет — null.
+     */
+    public static function upload(File $file): ?UploadedFile
+    {
+        $disk = Storage::disk('private');
+        if (! $disk->exists($file->path)) {
+            return null;
+        }
+        $tmp = tempnam(sys_get_temp_dir(), 'chat-file-');
+        copy($disk->path($file->path), $tmp);
+        app()->terminating(fn () => @unlink($tmp));
+
+        return new UploadedFile($tmp, $file->name, $file->mime, null, true);
     }
 }
