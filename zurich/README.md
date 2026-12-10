@@ -1,4 +1,4 @@
-# zurich — выход прода в Telegram и WhatsApp
+# zurich — выход прода в Telegram и WhatsApp, вход сайта для людей с VPN
 
 Россия блокирует Telegram, поэтому прод (`xcar-next`, Питер) сам к нему не ходит. Все запросы обоих ботов идут через
 сервер zurich (188.190.4.62). Логика ботов остаётся на проде: каждое нажатие работает с базой xcar. Здесь только «голос».
@@ -121,3 +121,38 @@ WhatsApp — так же: 9444 (туннель zurich) и 9446 (туннель �
 WhatsApp замечает. Телефон владельца должен выходить в сеть хотя бы раз в 14 дней, иначе WhatsApp отвяжет устройство сам.
 whatsmeow обновлять раз в месяц и после странных ошибок: `go get go.mau.fi/whatsmeow@latest && go mod tidy` в
 `whatsapp/`, затем `install.sh`.
+
+## Вход сайта для людей с VPN (10.12.2026)
+
+Жалобы: с включённым VPN xcar.ru не открывается. Замер Globalping 02–10.12: из сетей, где стоят VPN (Стокгольм, IncogNET и
+No ACK), до crm.xcar.ru не доходило 16 попыток из 26, ya.ru оттуда же — всегда; путь «заграница → Timeweb СПб» режется. Из
+Цюриха до прода всё ходит ровно. Из России — 84 % запросов, и им иностранный адрес вредит (режут на 16–20 КБ).
+
+Поэтому DNS (Amazon Route 53, по стране) отдаёт России адрес прода, остальным — Цюрих (188.190.4.62); Цюрих не прошёл
+проверку Route 53 — тоже прод.
+
+    человек с VPN ──TLS──▶ Цюрих :443 (HAProxy, xcar-edge) ── по SNI ──▶
+        a: 127.0.0.1:17443 ══ SSH-туннель Цюриха (xcar-edge.service) ══▶ прод 127.0.0.1:443
+        b: 127.0.0.1:18443 ══ SSH-туннель прода (xcar-edge-out там) ══▶ прод 127.0.0.1:443
+        direct: 200.169.180.17:443 — через границу, как у человека, на крайний случай
+    всё остальное на :443 (SNI не xcar) ──▶ telemt владельца, 127.0.0.1:8443 (ссылка прежняя, public_port 443)
+    :80 ──▶ прод :80 тем же путём (переадресация на https, проверки Let's Encrypt — они приходят из-за границы)
+
+- TLS здесь не расшифровывается, сертификаты на проде. Впереди — заголовок PROXY v2: Caddy прода берёт из него адрес
+  человека только от 172.18.0.1 (туннели входят через docker-proxy) и от адреса Цюриха (`deploy/Caddyfile`, `servers`);
+  без заголовка — как раньше, с чужих — отбрасывает. telemt тоже получает PROXY (`proxy_protocol_trusted_cidrs`).
+- Проверка путей — TLS-рукопожатие с Caddy через сам путь (`check-ssl`), каждые 10 с; лёг a — идёт b, потом direct.
+- Файлы: `edge/haproxy.cfg`, `edge/compose.yaml`, `systemd/xcar-edge.service`; на проде — `deploy/server-setup.sh tunnel`
+  (ключу Цюриха `permitopen` 127.0.0.1:443 и :80) и `edge-out` (служба `xcar-edge-out`); root здесь — `edge/setup-root.sh`
+  (ufw 80, `ClientAliveInterval` для зависших сессий туннеля b).
+
+Проверить:
+
+    docker logs --tail 20 xcar-edge                                   # смены путей: UP/DOWN
+    curl -s -o /dev/null -w '%{http_code}\n' --resolve crm.xcar.ru:443:188.190.4.62 https://crm.xcar.ru/login
+    echo | openssl s_client -connect 188.190.4.62:443 -servername www.samsung.com 2>/dev/null | grep subject=   # маска telemt
+    dig +short crm.xcar.ru @8.8.8.8 +subnet=5.255.255.0/24             # Россия → 200.169.180.17
+    dig +short crm.xcar.ru @8.8.8.8 +subnet=95.217.0.0/24              # Финляндия → 188.190.4.62
+
+Откатить: в Route 53 у `edge.xcar.ru` по умолчанию отдать 200.169.180.17 (TTL 60). Убрать вход совсем: `docker compose -f
+edge/compose.yaml down`, в `~/projects/mtproxy/config/config.toml` `port = 443`, `ip = "0.0.0.0"`, без `proxy_protocol`.
