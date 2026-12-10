@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""Зона xcar.ru в Route 53 (10.12.2026, README.md «Вход сайта для людей с VPN»): печатает ChangeBatch для
+`aws route53 change-resource-record-sets` (UPSERT — повтор безопасен).
+
+Сайт: все имена — алиасом на `edge.xcar.ru`. Он по стране: Россия → прод (СПб); остальные → `front.xcar.ru`, а тот —
+Цюрих, пока проходит проверка Route 53 (HTTPS /up через Цюрих), иначе прод. Почта (VK WorkSpace) — как была на mail.ru.
+
+    python3 route53.py <ID зоны> <ID проверки> > batch.json
+"""
+import json
+import sys
+
+ZONE, CHECK = sys.argv[1].split('/')[-1], sys.argv[2]
+SPB, ZURICH = '200.169.180.17', '188.190.4.62'
+D = 'xcar.ru.'
+# Имена из панели mail.ru на 10.12.2026; `*` закрывает остальные.
+NAMES = ['@', '*', 'b2b', 'mail', 'chat', 'pay', 'oplata', 'tasks', 'api', 'storage', 'parking', 'park', 'crm',
+         'garage', 'logistics', 'vozi', 'evacuate', 'log', 'go', 'l', 'partner']
+DKIM = ('v=DKIM1; k=rsa; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDgg+/XbElQa9MUBhjs2HsF7t1b9OBhq1wgigN8sUa1dRRsDY1U6Qys'
+        'PM6CR94MrqJGNp2wB20urCnuzv8dhx/dp5cIwqKsGn8oq1/lJXZwOaFwmKjQq7XaBAGJhu0pL+J7LMVjJ8jwRKK+Y3PAMjRjqpAm/gUy4SCyYRrpCO9NYwIDAQAB')
+
+
+def fq(n):
+    return D if n == '@' else f'{n}.{D}'
+
+
+def rr(name, typ, values, ttl=3600, **extra):
+    return {'Name': fq(name), 'Type': typ, 'TTL': ttl, 'ResourceRecords': [{'Value': v} for v in values], **extra}
+
+
+def alias(name, target, health=False, **extra):
+    return {'Name': fq(name), 'Type': 'A', 'AliasTarget': {'HostedZoneId': ZONE, 'DNSName': fq(target),
+            'EvaluateTargetHealth': health}, **extra}
+
+
+sets = [
+    rr('front', 'A', [ZURICH], 60, SetIdentifier='zurich', Failover='PRIMARY', HealthCheckId=CHECK),
+    rr('front', 'A', [SPB], 60, SetIdentifier='spb', Failover='SECONDARY'),
+    rr('edge', 'A', [SPB], 60, SetIdentifier='russia', GeoLocation={'CountryCode': 'RU'}),
+    alias('edge', 'front', True, SetIdentifier='others', GeoLocation={'CountryCode': '*'}),
+    *[alias(n, 'edge', True) for n in NAMES],
+    rr('@', 'MX', ['10 emx.mail.ru.']),
+    rr('@', 'TXT', ['"v=spf1 redirect=_spf.mail.ru"', '"v=DMARC1; p=none; rua=mailto:no_reply@xcar.ru"']),
+    rr('mailru._domainkey', 'TXT', [json.dumps(DKIM)]),
+]
+print(json.dumps({'Comment': 'xcar.ru: RU to SPb, others to Zurich',
+                  'Changes': [{'Action': 'UPSERT', 'ResourceRecordSet': s} for s in sets]}, ensure_ascii=False, indent=1))

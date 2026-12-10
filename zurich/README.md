@@ -154,5 +154,16 @@ No ACK), до crm.xcar.ru не доходило 16 попыток из 26, ya.ru
     dig +short crm.xcar.ru @8.8.8.8 +subnet=5.255.255.0/24             # Россия → 200.169.180.17
     dig +short crm.xcar.ru @8.8.8.8 +subnet=95.217.0.0/24              # Финляндия → 188.190.4.62
 
+Route 53 (аккаунт владельца, пользователь IAM `xcar-dns`, ключ — `~/.config/xcar-edge/aws`, 600; ID зоны и проверки —
+`~/.config/xcar-edge/ids`): зона `xcar.ru`, NS `ns-441.awsdns-55.com`, `ns-1470.awsdns-55.org`, `ns-678.awsdns-20.net`,
+`ns-2036.awsdns-62.co.uk`. Записи собирает `edge/route53.py` (имена сайта — алиасом на `edge`: RU → прод, остальные →
+`front` = Цюрих, пока проверка HTTPS `/up` через Цюрих проходит, иначе прод; почта VK WorkSpace как на mail.ru). Поменять:
+
+    export AWS_SHARED_CREDENTIALS_FILE=~/.config/xcar-edge/aws; read Z HC < ~/.config/xcar-edge/ids
+    python3 edge/route53.py $Z $HC > /tmp/b.json && ~/.local/bin/aws route53 change-resource-record-sets --hosted-zone-id $Z --change-batch file:///tmp/b.json
+
+Замер 10.12 (Globalping, resolver — NS Route 53): из России 19 из 20 узлов получили СПб (один московский хостинг Amazon
+считает зарубежным); из VPN-сетей через Цюрих 19 из 20 открыли /login, напрямую 17 из 20 (No ACK напрямую — 0 из 2).
+
 Откатить: в Route 53 у `edge.xcar.ru` по умолчанию отдать 200.169.180.17 (TTL 60). Убрать вход совсем: `docker compose -f
 edge/compose.yaml down`, в `~/projects/mtproxy/config/config.toml` `port = 443`, `ip = "0.0.0.0"`, без `proxy_protocol`.
