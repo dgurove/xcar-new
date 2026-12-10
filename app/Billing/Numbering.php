@@ -77,11 +77,18 @@ final class Numbering
     /** Номер документа парковки за день; вызывать в той же транзакции после `next()` — замок года уже взят. */
     public static function code(Seller $seller, CarbonInterface $day): string
     {
-        DB::statement('select pg_advisory_xact_lock(?)', [self::LOCKS[$seller->value] + (int) $day->format('Y')]);
+        // Замок — тот же, что у `next` (год сейчас), а не год дня: номер 1-го января за декабрь иначе брал бы замки двух лет в
+        // обратном порядке, чем `next` в той же транзакции (взаимная блокировка).
+        DB::statement('select pg_advisory_xact_lock(?)', [self::LOCKS[$seller->value] + (int) now()->format('Y')]);
         $prefix = $day->format('Y').$day->format('d').$day->format('m').'-';
         // Только документы парковки: в том же столбце — номера счетов сделок «ГГГГММДД-NN» (`dated`), их «-07» за 05.01 не должен
         // сдвигать документ парковки за 01.05 на «-08»; совпавший с ними код пропускается.
-        $last = DB::table('billing_invoices')->where('seller', $seller->value)->where('park', true)->where('code', 'like', $prefix.'%')->max('code');
+        // Номер акта, закреплённый сверкой (`ClosingText::reserve`, 10.12.2026), — тоже занят: им выйдет счёт этого документа.
+        $last = collect([
+            DB::table('billing_invoices')->where('seller', $seller->value)->where('park', true)->where('code', 'like', $prefix.'%')->max('code'),
+            DB::table('billing_invoices')->where('seller', $seller->value)->where('park', true)->where('act_no', 'like', $prefix.'%')->max('act_no'),
+            DB::table('billing_closing_texts')->where('group', 'like', '%:'.$seller->value)->where('act_no', 'like', $prefix.'%')->max('act_no'),
+        ])->filter(fn ($c) => preg_match('/^\d{8}-\d{2}$/', (string) $c))->max();
         $n = (int) substr((string) $last, strlen($prefix)) + 1;
         while (DB::table('billing_invoices')->where('seller', $seller->value)->where('park', false)->where('code', $prefix.str_pad((string) $n, 2, '0', STR_PAD_LEFT))->exists()) {
             $n++;

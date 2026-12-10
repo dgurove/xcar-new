@@ -29,6 +29,8 @@
     <input type="hidden" name="closing_label" value="{{ old('closing_label', $closingLabel ?? '') }}">
     <input type="hidden" name="closing_send" value="{{ old('closing_send', $closingSend ?? 'both') }}">
     @if (old('closing_accountant', $closingAccountant ?? false))<input type="hidden" name="closing_accountant" value="1">@endif
+    {{-- На сверку: документ не записывается, отправка закрепляет за ним номер и дату акта (`ClosingText::reserve`). --}}
+    @if (old('closing_review', $closingReview ?? false))<input type="hidden" name="closing_review" value="1">@endif
     @foreach (old('closing_files', $closingFiles ?? []) as $f)<input type="hidden" name="closing_files[]" value="{{ $f }}">@endforeach
 @endif
 <input type="hidden" name="retry" value="{{ request()->getRequestUri() }}">

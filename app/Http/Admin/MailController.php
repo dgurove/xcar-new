@@ -7,6 +7,7 @@ use App\Billing\Acts\RegistryAct;
 use App\Billing\Bank\Transaction;
 use App\Billing\ChargeKind;
 use App\Billing\Closing;
+use App\Billing\ClosingText;
 use App\Billing\Documents\InvoicePdf;
 use App\Billing\Documents\PassportPdf;
 use App\Billing\Documents\StorageActPdf;
@@ -814,10 +815,9 @@ class MailController
         // Исправленный сам по датам ТС и ещё не ушедший (`ReviseAfterDates`) — в письме он сам, его номер и файлы (отправка ставит `sent_at`).
         $draft = $closing ? ($closing[2] && ! $closing[2]->sent_at && ! Closing::drift($closing[2]) ? $closing[2] : Closing::draft(...$closing)) : null;
         abort_if($closing && ! $draft, 409, 'Документ уже отправлен');
-        // На сверку — без номера (04.12.2026: четыре месяца одним днём получили один номер черновика, `Invoice::forReview`).
-        if ($review && $draft && ! $draft->exists) {
-            $draft->forReview = true;
-        }
+        // На сверку — с номером, который документ получит: отправка закрепляет его за документом (`send`, `ClosingText::reserve`,
+        // 10.12.2026; 04.12 номера не было — четыре месяца одним днём получили один номер незакреплённого черновика).
+        $reviewLive = $closing && $review && ! $closing[2] && ! $draft->exists && $draft->isRegistry();
         // Бухгалтеру на УПД (04.12.2026, владелец: исправленное — не страховой, а бухгалтеру; его УПД — страховой): новое письмо на
         // `xcar.accountant` с нашим счётом и актом, отправка закрепляет документ без «отправлен» (`send`, `closing_accountant`).
         // Только продавцу с НДС (ПРАЙМ): у ИП Кузнецов без НДС счёта-фактуры нет (04.12.2026, Паун).
@@ -1058,7 +1058,8 @@ class MailController
             // «Напомнить поставщику» (08.12.2026: нажатие — только редактор): ушло — «Напомнили …» и журнал, как у автомата.
             'nudgeKind' => $offer && array_key_exists((string) $request->query('nudge'), SupplierNudge::ASKS) ? (string) $request->query('nudge') : null,
             'dealDocs' => (bool) $dealDocs,
-            'closing' => $closing && ! $review ? $request->query('closing') : null, 'closingReplaces' => $closing[2]?->id ?? null, 'closingFiles' => $closingFiles, 'closingSend' => $send,
+            // На сверку живой документ без прежнего счёта — отправка закрепляет номер (`closing_review`); исправленный на сверку — как был.
+            'closing' => $closing && (! $review || $reviewLive) ? $request->query('closing') : null, 'closingReview' => $reviewLive, 'closingReplaces' => $closing[2]?->id ?? null, 'closingFiles' => $closingFiles, 'closingSend' => $send,
             'closingThread' => $closing ? $request->query('closing') : null, 'closingAccountant' => $accountant,
             // «Спросить менеджера и запланировать письмо…» (27.11.2026, `Offers\PlannedLetters`): исход-вопрос или `wait` — уже спросили.
             'plan' => $offer && preg_match('/^(\d{1,9}|wait)$/', (string) $request->query('plan')) ? (string) $request->query('plan') : null,
@@ -1281,6 +1282,23 @@ class MailController
                 if ($this->scope === Scope::Park && ! empty($data['closing'])) {
                     [$month, $group, $old] = self::closingKey($data['closing'], $data['closing_replaces'] ?? null);
                     $label = $data['closing_label'] ?? null;
+                    // На сверку (10.12.2026, владелец: «отправили акт на согласование — он должен получить номер и дату»): документ
+                    // не записывается, за ним закрепляются номер и дата акта (`ClosingText::reserve`), файлы — с ними; счёт потом тем же номером.
+                    if (! empty($data['closing_review'])) {
+                        $draft = Closing::draft($month, $group, null);
+                        if (! $draft) {
+                            throw ValidationException::withMessages(['closing' => 'Документ уже отправлен']);
+                        }
+                        ClosingText::reserve($month, $group, $draft->seller);
+                        $draft = Closing::draft($month, $group, null);
+                        $send = array_key_exists((string) ($data['closing_send'] ?? ''), Template::SENDS) ? $data['closing_send'] : 'both';
+                        $data['files'] = [...array_values(array_diff($data['files'] ?? [], $data['closing_files'] ?? [])), ...$this->closingFiles($draft, $outbox, app(StorageActPdf::class), $send)];
+                        foreach (['subject', 'body'] as $f) {
+                            $data[$f] = $label ? str_replace($label, $draft->label(), (string) ($data[$f] ?? '')) : ($data[$f] ?? null);
+                        }
+
+                        return $composer->create($account, $data, $parent, $request->user(), $thread);
+                    }
                     // Бухгалтеру: документ закрепляется (номер — как у его УПД), но страховой ещё не ушёл (`sent: false`). Уже
                     // закреплён и не менялся — тот же.
                     $toAccountant = ! empty($data['closing_accountant']);
@@ -1992,6 +2010,7 @@ class MailController
             'closing_send' => ['nullable', 'string', 'in:both,act,invoice'],
             'closing_thread' => ['nullable', 'string', 'max:80'],
             'closing_accountant' => ['nullable', 'boolean'],
+            'closing_review' => ['nullable', 'boolean'],
             'closing_files.*' => ['string'],
             'request_deals' => ['nullable', 'string', 'regex:/^\d+(,\d+)*$/'],
             'pickup_letter' => ['nullable', 'string', 'regex:/^\d+:(?:date|act)$/'],

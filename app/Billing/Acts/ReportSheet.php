@@ -48,7 +48,7 @@ final class ReportSheet
     private const LINE = 13;
 
     /**
-     * @param  array<string, mixed>  $vars  number, period, contract, preamble, ended, total_text, customer_short, self_short, self_signer
+     * @param  array<string, mixed>  $vars  number, date, period, contract, preamble, ended, total_text, customer_short, self_short, self_signer
      * @param  list<array<string, mixed>>  $rows  vin, accepted, released, ref, policy, plate, car, service, amount
      */
     public static function build(array $vars, array $rows): string
@@ -65,7 +65,8 @@ final class ReportSheet
         $v = fn (string $k) => (string) ($vars[$k] ?? '');
 
         $r = 1;
-        $r = self::line($s, $r, 'ОТЧЕТ-АКТ'.($v('number') !== '' ? ' № '.$v('number') : ''), $width, bold: true, center: true, size: 12);
+        // «ОТЧЕТ-АКТ № 20260112-01 от 01.12.2026» (10.12.2026, владелец: в счёте «согласно акту № … от …», а в акте даты не было).
+        $r = self::line($s, $r, 'ОТЧЕТ-АКТ'.($v('number') !== '' ? ' № '.$v('number').($v('date') !== '' ? ' от '.$v('date') : '') : ''), $width, bold: true, center: true, size: 12);
         $r = self::line($s, $r, 'сдачи-приемки оказанных услуг за период с '.$v('period'), $width, center: true);
         $r = self::line($s, $r, 'к договору № '.$v('contract'), $width, center: true) + 1;
         $r = self::line($s, $r, $v('preamble'), $width) + 1;

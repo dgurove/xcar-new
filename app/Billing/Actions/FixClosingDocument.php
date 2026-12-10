@@ -7,6 +7,8 @@ use App\Billing\Closing;
 use App\Billing\ClosingText;
 use App\Billing\Documents\StorageActPdf;
 use App\Billing\Invoice;
+use App\Billing\Numbering;
+use App\Billing\Seller;
 use App\Billing\StorageDays;
 use App\Park\Vehicle;
 use App\Users\User;
@@ -69,7 +71,23 @@ final class FixClosingDocument
             $first = $rows->first();
             $v = $first['vehicle'];
             $party = Closing::payer($first);
-            $code = $replaces?->code ?? ($code !== null && trim($code) !== '' ? trim($code) : null);
+            // Документ месяца — номером и датой 1-го числа следующего месяца, номер закреплён сверкой или сейчас (`ClosingText::reserve`,
+            // 10.12.2026, владелец: «отчет-акт за ноябрь и счет за ноябрь оба 1 декабря»); срок оплаты — от дня отправки. Свой
+            // номер из архива («Отправили сами» за прошлое) — со своим днём, как был.
+            $own = $code !== null && trim($code) !== '' ? trim($code) : null;
+            $monthly = $first['tow'] || $first['payer'] !== 'buyer';
+            $texts = ClosingText::for($month, $group);
+            // Шторка «Отправили сами» / «Подписали в ЭДО» подставляет номер документа — он не свой.
+            if ($own !== null && $monthly && ! $replaces && $own === ($texts?->code() ?? Numbering::code(Seller::ofVendor($v->vendor), ClosingText::day($month)))) {
+                $own = null;
+            }
+            if ($monthly && ! $replaces && $own === null) {
+                $texts = ClosingText::reserve($month, $group, Seller::ofVendor($v->vendor));
+            }
+            // Свой номер акта не номером дня («12/2026») — счёт всё равно номером 1-го числа.
+            $code = $replaces?->code ?? $own ?? ($monthly ? $texts?->code() : null) ?? ($monthly ? Numbering::code(Seller::ofVendor($v->vendor), ClosingText::day($month)) : null);
+            // Новая редакция — днём прежней (как у черновика, `Closing::draft`).
+            $dated = ! $monthly ? null : ($replaces ? $replaces->issued_at : ($own ? null : ClosingText::day($month)));
             $revision = $replaces ? $replaces->revision + 1 : 0;
             $day = $at ? Carbon::instance($at)->startOfDay() : now();
             $due = $day->copy()->addWeekdays($v->vendor?->payment_days ?? 5);
@@ -87,13 +105,13 @@ final class FixClosingDocument
             }
             // Свой текст черновика (номер и дата акта, основание, строка — `ClosingText`), у новой редакции без своего — прежнего
             // счёта: в записанный счёт, черновику он больше не нужен.
-            $texts = ClosingText::for($month, $group);
-            $own = $texts ? $texts->only(ClosingText::FIELDS) : ($replaces ? $replaces->only(ClosingText::FIELDS) : []);
+            $fields = $texts ? $texts->only(ClosingText::FIELDS) : ($replaces ? $replaces->only(ClosingText::FIELDS) : []);
             // Прошлый документ (свой день отправки) с давно прошедшим сроком — просрочка отмечена сразу и молча: иначе часы
             // (`TickInvoices`) прислали бы «просрочен» на каждый отмеченный за всю историю. День отправки — до файла акта: акт
             // берёт дату счёта (17.11.2026: файл прикладывался раньше, и в акте оставалась сегодняшняя дата).
             // Не ушёл (`$sent` — нет: исправлен сам по датам ТС) — без отметки отправки, «Отправить исправленный» поставит её.
-            $invoice->update(array_filter($own, fn ($v) => $v !== null) + ($sent ? ['sent_at' => $at ? $day : now(), 'sent_by' => $by->id] : []) + ($at ? ['issued_at' => $day->toDateString()] : [])
+            $invoice->update(array_filter($fields, fn ($v) => $v !== null) + ($sent ? ['sent_at' => $at ? $day : now(), 'sent_by' => $by->id] : [])
+                + ($dated ? ['issued_at' => $dated->toDateString()] : ($at ? ['issued_at' => $day->toDateString()] : []))
                 + ($at && $due->lt(now()->startOfDay()) ? ['overdue_at' => now()] : []));
             $texts?->delete();
             $this->act->attach($invoice->refresh());

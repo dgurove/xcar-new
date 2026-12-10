@@ -563,16 +563,10 @@ class Invoice extends Model implements HasMedia
         return $this->belongsTo(User::class, 'manager_id');
     }
 
-    /**
-     * Черновик документа месяца на сверку (04.12.2026: четыре месяца, отправленные 09.11, ушли одним номером «20260911-01» —
-     * номер черновика берётся по дню отправки и ни за кем не закреплён): номера нет — в файлах и названиях «на сверку».
-     */
-    public bool $forReview = false;
-
     /** Номер для документа без «№»: «20261108-01» у парковки, иначе сквозной. */
     public function docNo(): string
     {
-        return $this->forReview ? '' : (string) ($this->code ?? $this->number);
+        return (string) ($this->code ?? $this->number);
     }
 
     /** Письмо бухгалтеру на УПД (`accountant_message_id`). */
@@ -673,18 +667,11 @@ class Invoice extends Model implements HasMedia
     /** Номер в имени файла: исправленный — «20261108-01 (ред 1)», как в архиве. */
     public function fileNo(): string
     {
-        if ($this->forReview) {
-            return mb_strtolower(($this->month ?? $this->issued_at ?? now())->translatedFormat('F Y')).' на сверку';
-        }
-
         return $this->docNo().($this->revision ? ' (ред '.$this->revision.')' : '');
     }
 
     public function label(): string
     {
-        if ($this->forReview) {
-            return '';
-        }
         // Наш счёт сделки до «Отправить менеджеру» номера не имеет (`Numbering::assign`): «Счёт без номера».
         return $this->code ? '№ '.$this->code.($this->revision ? ', ред. '.$this->revision : '') : ($this->number ? '№ '.$this->number : ($this->external_no ? $this->external_no
             : ($this->direction === 'issued' && $this->deal_id ? 'без номера' : $this->kind->label())));

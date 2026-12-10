@@ -194,17 +194,19 @@ final class Closing
         }
         $total = round((float) $charges->sum('amount'), 2);
         $onTop = $vatRate && $party->vat_on_top;
+        // Свой текст документа (номер и дата акта, основание, строка): черновика — `ClosingText`, иначе исправляемого счёта.
+        // Номер, закреплённый сверкой, — и номер счёта (10.12.2026, владелец: «тем же номером, что акт», 1-го числа).
+        $texts = ClosingText::for($month, $group);
         $invoice = new Invoice([
             'seller' => $seller, 'park' => true, 'direction' => 'issued', 'year' => (int) now()->format('Y'),
             'number' => $replaces?->number ?? Numbering::next($seller, (int) now()->format('Y')),
-            'code' => $replaces?->code ?? Numbering::code($seller, now()), 'revision' => $replaces ? $replaces->revision + 1 : 0,
+            'code' => $replaces?->code ?? ($registry ? $texts?->code() : null) ?? Numbering::code($seller, $registry ? ClosingText::day($month) : now()), 'revision' => $replaces ? $replaces->revision + 1 : 0,
             'kind' => $first['tow'] ? ChargeKind::Tow : ChargeKind::Storage, 'month' => $registry ? Carbon::instance($month)->startOfMonth()->toDateString() : null,
-            'party_id' => $party->id, 'vehicle_id' => $registry ? null : $v->id, 'issued_at' => now()->toDateString(),
+            // Документ месяца — от 1-го числа следующего (10.12.2026, владелец), исправленный — от дня прежнего.
+            'party_id' => $party->id, 'vehicle_id' => $registry ? null : $v->id, 'issued_at' => ($registry ? ($replaces?->issued_at ?? ClosingText::day($month)) : now())->toDateString(),
             'due_at' => ($registry ? now()->addWeekdays($v->vendor?->payment_days ?? 5) : now())->toDateString(),
             'vat' => (bool) $vatRate, 'vat_rate' => $vatRate, 'vat_on_top' => $onTop, 'total' => $onTop ? round($total * (1 + $vatRate / 100), 2) : $total, 'paid' => 0,
         ]);
-        // Свой текст документа (номер и дата акта, основание, строка): черновика — `ClosingText`, иначе исправляемого счёта.
-        $texts = ClosingText::for($month, $group);
         $invoice->forceFill($texts ? $texts->only(ClosingText::FIELDS) : ($replaces ? $replaces->only(ClosingText::FIELDS) : []));
         $invoice->setRelation('party', $party)->setRelation('charges', $charges->values())->setRelation('vehicle', $registry ? null : $v)
             ->setRelation('payments', collect())->setRelation('deal', null)->setRelation('media', collect())

@@ -76,6 +76,36 @@ class ParkClosingDocsTest extends TestCase
         $this->assertSame('20260611-01', Numbering::code(Seller::Park, now()->addDay()));
     }
 
+    /**
+     * Номер и дата документа месяца — 1-е число следующего (10.12.2026, владелец: «отчет-акт за ноябрь и счет за ноябрь оба
+     * 1 декабря»): сверка закрепляет номер за документом, второй документ того дня — следующим, повтор — тот же, счёт — им же.
+     * Ошибка здесь — счёт со ссылкой на акт, номера которого страховая не видела.
+     */
+    public function test_review_reserves_first_of_next_month(): void
+    {
+        Charge::create(['party_id' => $this->vendor->party_id, 'vehicle_id' => $this->vehicle->id, 'kind' => ChargeKind::Tow, 'title' => 'Подача эвакуатора',
+            'qty' => 1, 'unit' => 'pc', 'price' => 16000, 'amount' => 16000, 'period_from' => '2026-10-01', 'created_by' => $this->admin->id]);
+        $month = Carbon::parse('2026-10-01');
+        $groups = Closing::items($month)->groupBy(fn ($i) => Closing::groupOf($i))->keys();
+        [$storageGroup, $towGroup] = str_starts_with($groups[0], 'tow:') ? [$groups[1], $groups[0]] : [$groups[0], $groups[1]];
+
+        Carbon::setTestNow('2026-11-09 12:00');
+        $tow = ClosingText::reserve($month, $towGroup, Seller::Park);
+        $this->assertSame(['20260111-01', '2026-11-01'], [$tow->act_no, $tow->act_at->toDateString()]);
+        $this->assertSame('20260111-02', Closing::draft($month, $storageGroup)->code);
+        $this->assertSame('20260111-01', ClosingText::reserve($month, $towGroup, Seller::Park)->act_no);
+
+        Carbon::setTestNow('2026-11-17 12:00');
+        $this->assertSame('2026-11-17', ClosingText::day(Carbon::parse('2026-11-01'))->toDateString());   // месяц не кончился — не из будущего
+        $vars = (new \ReflectionMethod(RegistryAct::class, 'vars'))->invoke(app(RegistryAct::class), Closing::draft($month, $towGroup), true);
+        $this->assertSame(['20260111-01', '01.11.2026'], [$vars['number'], $vars['date']]);
+        $storage = app(FixClosingDocument::class)($month, $storageGroup, $this->admin);
+        $sent = app(FixClosingDocument::class)($month, $towGroup, $this->admin);
+        $this->assertSame(['20260111-02', '2026-11-01'], [$storage->code, $storage->issued_at->toDateString()]);
+        $this->assertSame(['20260111-01', '2026-11-01', '20260111-01'], [$sent->code, $sent->issued_at->toDateString(), $sent->actNo()]);
+        $this->assertStringContainsString('20260111-01', $sent->getFirstMedia('act')->file_name);
+    }
+
     public function test_draft_is_live_and_fix_records_it(): void
     {
         Charge::create(['party_id' => $this->vendor->party_id, 'vehicle_id' => $this->vehicle->id, 'kind' => ChargeKind::Tow, 'title' => 'Подача эвакуатора',
@@ -85,11 +115,12 @@ class ParkClosingDocsTest extends TestCase
         $this->assertCount(2, $groups);
         [$storageGroup, $towGroup] = str_starts_with($groups[0], 'tow:') ? [$groups[1], $groups[0]] : [$groups[0], $groups[1]];
 
-        // Живой: ничего не записано, сумма по текущим данным, номер — какой получит.
+        // Живой: ничего не записано, сумма по текущим данным, номер — какой получит: 1-го числа следующего месяца.
         $draft = Closing::draft($month, $storageGroup);
         $this->assertFalse($draft->exists);
         $this->assertSame(3100.0, (float) $draft->total);             // 31 сутки по 100, без эвакуации
-        $this->assertSame('20260511-01', $draft->code);
+        $this->assertSame('20260111-01', $draft->code);
+        $this->assertSame('2026-11-01', $draft->issued_at->toDateString());
         $this->assertSame(0, Invoice::count());
         $this->assertNull($this->vehicle->fresh()->storage_billed_until);
 
@@ -99,8 +130,11 @@ class ParkClosingDocsTest extends TestCase
         $this->assertSame(16000.0, (float) $tow->total);
         $this->assertNull($storage->vat_rate);                         // ИП — без НДС
         $this->assertNotNull($storage->sent_at);
-        $this->assertSame('№ 20260511-01', $storage->label());
-        $this->assertSame('20260511-02', $tow->code);
+        $this->assertSame('№ 20260111-01', $storage->label());
+        $this->assertSame('2026-11-01', $storage->issued_at->toDateString());
+        $this->assertTrue($storage->due_at->gt(now()));                // срок — от дня отправки
+        $this->assertSame('20260111-02', $tow->code);
+        $this->assertSame(0, ClosingText::count());
         $this->assertStringEndsWith('.xlsx', $storage->getFirstMedia('act')->file_name);
         $this->assertStringContainsString('Акт по эвакуации', $tow->getFirstMedia('act')->file_name);
         $this->assertSame('2026-10-31', $this->vehicle->fresh()->storage_billed_until->toDateString());
@@ -122,7 +156,8 @@ class ParkClosingDocsTest extends TestCase
         $this->assertSame($sent->code, $revised->code);
         $this->assertSame(1, $revised->revision);
         $this->assertSame(2700.0, (float) $revised->total);
-        $this->assertSame('№ 20260511-01, ред. 1', $revised->label());
+        $this->assertSame('№ 20260111-01, ред. 1', $revised->label());
+        $this->assertSame('2026-11-01', $revised->issued_at->toDateString());
         $this->assertNull(Closing::drift($revised));
     }
 
@@ -332,7 +367,7 @@ class ParkClosingDocsTest extends TestCase
         $this->assertSame(['act_no' => '20261109-01', 'basis' => null, 'line_title' => null], ClosingText::sole()->only(['act_no', 'basis', 'line_title']));
 
         $draft = Closing::draft($month, $group);
-        $this->assertSame('20260511-01', $draft->code);                 // номер счёта — свой
+        $this->assertSame('20261109-01', $draft->code);                 // номер акта — и номер счёта (10.12.2026)
         $this->assertStringEndsWith('согласно акту № 20261109-01 от 09.11.2026', $draft->registryLine());
         $vars = (new \ReflectionMethod(RegistryAct::class, 'vars'))->invoke(app(RegistryAct::class), $draft, false);
         $this->assertSame(['20261109-01', '09.11.2026'], [$vars['number'], $vars['date']]);
@@ -428,7 +463,7 @@ class ParkClosingDocsTest extends TestCase
 
     /**
      * Сверка → бухгалтер → страховая (04.12.2026, владелец: исправленное по ответу страховой — не ей, а бухгалтеру Пауну; его
-     * УПД — страховой). На сверку — без номера; бухгалтеру — документ закреплён, страховой не ушёл («у бухгалтера»); его ответ
+     * УПД — страховой). На сверку — номер и дата 1-го числа закрепляются за документом (10.12.2026); бухгалтеру — документ закреплён, страховой не ушёл («у бухгалтера»); его ответ
      * с PDF — «УПД готов»; «Отправить страховой» — УПД вложением, отправка ставит `sent_at` тем же номером.
      */
     public function test_review_then_accountant_then_insurer(): void
@@ -448,17 +483,24 @@ class ParkClosingDocsTest extends TestCase
         $key = '2026-10|'.$group;
         $this->actingAs($this->admin);
 
-        // На сверку — номера нет ни в файлах, ни в письме.
+        // На сверку — с номером 1-го числа; отправка закрепляет его, документ не записывается.
         $review = $this->get(Surface::Park->url('/mail/new?'.http_build_query(['closing' => $key, 'review' => 1, 'send' => 'both'])), ['Turbo-Frame' => 'letters-frame'])->assertOk();
-        $review->assertSee('на сверку.pdf')->assertDontSee('20260511-01');
+        $review->assertSee('20260111-01')->assertSee('name="closing_review"', false);
+        $this->post(Surface::Park->url('/mail'), ['account' => 'storage', 'to' => 'schet@ins.test', 'subject' => 'Отчет-акт на сверку', 'body' => 'На сверку',
+            'closing' => $key, 'closing_review' => 1, 'closing_label' => '№ 20260111-01', 'closing_send' => 'both', 'closing_thread' => $key])->assertSessionHasNoErrors();
+        $this->assertSame(0, Invoice::count());
+        $this->assertSame(['20260111-01', '2026-11-01'], [ClosingText::sole()->act_no, ClosingText::sole()->act_at->toDateString()]);
+        $files = \App\Mail\Message::latest('id')->first()->attachments()->pluck('filename')->all();
+        $this->assertContains('Счет 20260111-01.pdf', $files);
 
         // Бухгалтеру: адрес бухгалтера, письмо закрепляет документ, страховой не ушёл.
         $compose = $this->get(Surface::Park->url('/mail/new?'.http_build_query(['closing' => $key, 'accountant' => 1])), ['Turbo-Frame' => 'letters-frame'])->assertOk();
         $compose->assertSee('buh@regfile.test')->assertSee('name="closing_accountant"', false)->assertSee('Счета фактуры');
-        $this->post(Surface::Park->url('/mail'), ['account' => 'storage', 'to' => 'buh@regfile.test', 'subject' => 'УПД № 20260511-01', 'body' => 'Просьба сделать УПД',
-            'closing' => $key, 'closing_label' => '№ 20260511-01', 'closing_send' => 'both', 'closing_thread' => $key, 'closing_accountant' => 1])->assertSessionHasNoErrors();
+        $this->post(Surface::Park->url('/mail'), ['account' => 'storage', 'to' => 'buh@regfile.test', 'subject' => 'УПД № 20260111-01', 'body' => 'Просьба сделать УПД',
+            'closing' => $key, 'closing_label' => '№ 20260111-01', 'closing_send' => 'both', 'closing_thread' => $key, 'closing_accountant' => 1])->assertSessionHasNoErrors();
         $invoice = Invoice::firstOrFail();
-        $this->assertSame('20260511-01', $invoice->code);
+        $this->assertSame('20260111-01', $invoice->code);
+        $this->assertSame('2026-11-01', $invoice->act_at->toDateString());
         $this->assertNull($invoice->sent_at);
         $this->assertNotNull($invoice->accountant_sent_at);
         $this->assertSame('accountant', ClosingDoc::find('i'.$invoice->id)->state);
@@ -476,10 +518,10 @@ class ParkClosingDocsTest extends TestCase
         $this->get(Surface::Park->url('/mail/new?'.http_build_query(['closing' => $key, 'replaces' => $invoice->id, 'send' => 'both', 'upd' => 1])), ['Turbo-Frame' => 'letters-frame'])->assertOk()
             ->assertSee('УПД (статус 1) № 20260511-01.pdf')->assertSee('Направляем УПД')->assertDontSee('buh@regfile.test');
         $this->post(Surface::Park->url('/mail'), ['account' => 'storage', 'to' => 'schet@ins.test', 'subject' => 'Счёт', 'body' => 'Направляем',
-            'closing' => $key, 'closing_replaces' => $invoice->id, 'closing_label' => '№ 20260511-01', 'closing_send' => 'both', 'closing_thread' => $key])->assertSessionHasNoErrors();
+            'closing' => $key, 'closing_replaces' => $invoice->id, 'closing_label' => '№ 20260111-01', 'closing_send' => 'both', 'closing_thread' => $key])->assertSessionHasNoErrors();
         $invoice->refresh();
         $this->assertNotNull($invoice->sent_at);
-        $this->assertSame('20260511-01', $invoice->code);
+        $this->assertSame('20260111-01', $invoice->code);
         $this->assertSame(1, Invoice::count());
     }
 
@@ -534,6 +576,7 @@ class ParkClosingDocsTest extends TestCase
         $invoice = Invoice::firstOrFail();
         $this->assertSame('edo', $invoice->sent_via);
         $this->assertSame('2026-11-04', $invoice->sent_at->toDateString());
+        $this->assertSame(['20260111-01', '2026-11-01'], [$invoice->code, $invoice->issued_at->toDateString()]);
         $this->get(Surface::Park->url('/money/closing/i'.$invoice->id))->assertOk()->assertSee('Подписан в ЭДО');
     }
 }

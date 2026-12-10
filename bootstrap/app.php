@@ -11,6 +11,7 @@ use App\Billing\Bank\Console\SyncBank;
 use App\Billing\Bank\Console\WatchSbp;
 use App\Billing\Console\CloseMonthCommand;
 use App\Billing\Console\ClosePaidClaims;
+use App\Billing\Console\ReviewNumbers;
 use App\Billing\Console\StorageDaysCommand;
 use App\Billing\Console\NudgeInvoices;
 use App\Billing\Requisites\Console\ImportBanks;
@@ -204,6 +205,7 @@ return Application::configure(basePath: dirname(__DIR__))
         MailClaimRequestsCommand::class,
         CloseMonthCommand::class,
         ClosePaidClaims::class,
+        ReviewNumbers::class,
         StorageDaysCommand::class,
         LogisticsTick::class,
         MergeCancelledCommand::class,
