@@ -346,6 +346,8 @@ final class MarkSupplierLetter
     /**
      * Наше письмо и правда с реквизитами для счёта (09.12.2026): в своём тексте, без цитаты, ИНН того, на кого счёт
      * (`Deal::supplierInvoicee`), слово «реквизиты», «счёт на …» или, когда платим мы, имя нашего юрлица («Делайте счёт на РОС»).
+     * У физлица реквизиты — паспорт (10.12.2026, Prado 8392/046/02875/26: «паспорт для счета во вложении» шаг не засчитал): слово
+     * «паспорт» или «для счёта».
      */
     public static function carriesRequisites(Message $message, ?Deal $deal): bool
     {
@@ -354,7 +356,7 @@ final class MarkSupplierLetter
         $ours = $deal && ($deal->schemeOf()->paysCar() || $deal->isGarageUs())
             && preg_match('/(?<![\p{L}\d])'.preg_quote(mb_strtolower(str_replace('.', '', $deal->seller()->short())), '/').'(?![\p{L}\d])/u', str_replace('.', '', $text)) === 1;
 
-        return $ours || str_contains($text, 'реквизит') || preg_match('/сч[её]т\p{L}*\s+на\s/u', $text) === 1
+        return $ours || str_contains($text, 'реквизит') || str_contains($text, 'паспорт') || preg_match('/сч[её]т\p{L}*\s+на\s|для\s+сч[её]т/u', $text) === 1
             || (strlen($inn) >= 10 && preg_match('/(?<!\d)'.$inn.'(?!\d)/', $text) === 1);
     }
 

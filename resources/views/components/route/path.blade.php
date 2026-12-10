@@ -918,6 +918,17 @@
                                     <x-mail.window-button :url="$offer->vendorLetterUrl($stage)" icon="send" :label="$position->letterStatus() ? 'Написать ещё' : 'Письмо вендору'" class="btn-s"/>
                                 @endif
                             @endif
+                            {{-- «Реквизиты уже отправлены» (10.12.2026, владелец по Prado 8392/046/02875/26: Алина ответила Альфе руками «паспорт для
+                                 счета во вложении», шаг письма не узнал): ушедшее письмо засчитывается с его временем, нет — «сообщили сами»
+                                 (`SkipLetter` `credit`). --}}
+                            @if ($stage->isRequisitesStep() && in_array($position->letterStatus(), ['unsent', 'bounced'], true) && $deal?->isActive() && auth()->user()?->canEditDeals())
+                                @php $sentLetter = \App\Workflow\Actions\SkipLetter::sentSince($position); @endphp
+                                <form method="post" action="/offers/{{ $n }}/letter-skip" class="contents"
+                                    @if ($sentLetter) data-turbo-confirm="Засчитать письмо {{ \App\Support\Ago::at($sentLetter->sent_at ?? $sentLetter->date_at, time: true, words: false) }}?" data-turbo-confirm-text="{{ \Illuminate\Support\Str::limit(trim(preg_replace('/\s+/u', ' ', $sentLetter->replyText())), 90) }}" data-turbo-confirm-label="Засчитать"
+                                    @else data-turbo-confirm="Реквизиты отправили не письмом?" data-turbo-confirm-text="Шаг будет ждать счёт от поставщика" data-turbo-confirm-label="Отправили" @endif>
+                                    @csrf<input type="hidden" name="credit" value="1"><button class="btn btn-quiet btn-s"><x-ui.icon name="check" class="size-4"/>Реквизиты уже отправлены</button>
+                                </form>
+                            @endif
                             {{-- Поставщик отвечает списком (Каркаде, `DealFormat::Wholesale`): отметить ответ по всем его сделкам разом. У Альфы
                                  (03.11.2026) кнопка «Ответ по списку (85)» стояла зря — она отвечает по каждой машине. --}}
                             @if ($waiting->count() > 1)

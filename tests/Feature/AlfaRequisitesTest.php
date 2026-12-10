@@ -195,6 +195,57 @@ class AlfaRequisitesTest extends TestCase
     }
 
     /**
+     * Реквизиты физлица — паспорт (10.12.2026, Prado 8392/046/02875/26): ответ Алины «паспорт для счета во вложении» шаг письма не
+     * засчитал, счёт Альфы не стал счётом шага. Теперь такое письмо засчитывается само; а что не узнали — «Реквизиты уже отправлены»
+     * засчитывает ушедшее письмо с его временем (`SkipLetter` `credit`), нет письма — «сообщили сами». Ответ про осмотр — не реквизиты.
+     */
+    public function test_passport_letter_counts_and_already_sent_button_credits_letter(): void
+    {
+        [$offer, $deal] = $this->deal(vat: false);
+        $this->exit($offer, 'Поставщик просит реквизиты');
+        $position = fn () => $offer->fresh()->position(Track::Sale);
+        $this->assertSame('unsent', $position()->letterStatus());
+        $account = DB::table('mail_accounts')->insertGetId(['slug' => 'deal', 'title' => 'deal', 'email' => 'deal@xcar.ru', 'scope' => 'offers',
+            'imap_host' => 'x', 'imap_username' => 'x', 'imap_password' => 'x', 'smtp_host' => 'x', 'smtp_username' => 'x', 'smtp_password' => 'x']);
+        $thread = \App\Mail\Thread::create(['account_id' => $account, 'subject' => 'Prado', 'offer_id' => $offer->id]);
+        $send = function (string $text, int $ago) use ($account, $thread) {
+            $m = Message::create(['account_id' => $account, 'thread_id' => $thread->id, 'direction' => 'out', 'from_email' => 'deal@xcar.ru',
+                'subject' => 'Re: Prado', 'text_body' => $text, 'date_at' => now()->subMinutes($ago), 'sent_at' => now()->subMinutes($ago), 'send_state' => 'sent']);
+            event(new \App\Mail\Events\MessageSent($m->fresh()));
+
+            return $m;
+        };
+        $this->travel(1)->hours();
+
+        // Про осмотр — не реквизиты: шаг ждёт, в шаге кнопка «Реквизиты уже отправлены» с вопросом про это письмо.
+        $osmotr = $send('Добрый день, просим согласовать осмотр', 50);
+        $this->assertSame('unsent', $position()->letterStatus());
+        $this->actingAs($this->admin)->get(Surface::Crm->url('/offers/'.$offer->number))->assertOk()
+            ->assertSee('Реквизиты уже отправлены')->assertSee('просим согласовать осмотр');
+
+        // Кнопка — засчитано последнее ушедшее письмо, временем письма, ход поставщика.
+        $this->actingAs($this->admin)->post(Surface::Crm->url('/offers/'.$offer->number.'/letter-skip'), ['credit' => 1])
+            ->assertRedirect()->assertSessionHas('toast', fn ($t) => str_starts_with($t, 'Засчитано письмо'));
+        $p = $position();
+        $this->assertSame('sent', $p->letterStatus());
+        $this->assertSame($osmotr->id, $p->payload['letter_id']);
+        $this->assertTrue(\Illuminate\Support\Carbon::parse($p->payload['letter_at'])->eq($osmotr->sent_at));
+        $this->actingAs($this->admin)->get(Surface::Crm->url('/offers/'.$offer->number))->assertDontSee('Реквизиты уже отправлены');
+
+        // Письмо с паспортом физлица засчитывается само.
+        $p->update(['waits_for' => WaitsFor::Us, 'payload' => null]);
+        $passport = $send('Добрый день, паспорт для счета во вложении', 10);
+        $this->assertSame('sent', $position()->letterStatus());
+        $this->assertSame($passport->id, $position()->payload['letter_id']);
+
+        // Писем после входа в шаг нет — «сообщили сами».
+        $position()->update(['waits_for' => WaitsFor::Us, 'payload' => null, 'entered_at' => now()]);
+        $this->actingAs($this->admin)->post(Surface::Crm->url('/offers/'.$offer->number.'/letter-skip'), ['credit' => 1])
+            ->assertSessionHas('toast', 'Отмечено: реквизиты отправили не письмом');
+        $this->assertTrue($position()->payload['letter_by_hand'] ?? false);
+    }
+
+    /**
      * ФИО со скана встаёт поверх вписанного (05.11.2026: в письмо ушло «Роман Мирошников»; 07.11.2026, владелец: и другое
      * вписанное — паспорт главнее), буква OCR — по вписанному; у организации имя не трогается.
      */

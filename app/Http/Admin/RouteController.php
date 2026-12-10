@@ -265,7 +265,14 @@ class RouteController
         $toast = $offer->position(Track::Sale)?->stage?->isSupplierDocs()
             ? 'Без письма: документы отмечены отправленными'
             : 'Без письма: ждём ответа поставщика';
-        $skip($offer, $request->user());
+        // «Реквизиты уже отправлены» — засчитать ушедшее письмо, если оно есть (`SkipLetter::sentSince`).
+        $credit = $request->boolean('credit');
+        $position = $skip($offer, $request->user(), $credit);
+        if ($credit) {
+            $toast = isset($position->payload['letter_id'])
+                ? 'Засчитано письмо '.\App\Support\Ago::at(\Illuminate\Support\Carbon::parse($position->payload['letter_at']), time: true, words: false)
+                : 'Отмечено: реквизиты отправили не письмом';
+        }
         if ($request->header('Turbo-Frame') === 'letters-frame') {
             return response()->view('admin.offers.letter-ask-done', ['toast' => $toast]);
         }
