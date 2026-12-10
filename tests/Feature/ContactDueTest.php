@@ -88,9 +88,12 @@ class ContactDueTest extends TestCase
         $this->assertSame([$pickup->id], ContactDue::transportIds());
         $this->actingAs($this->admin)->get('http://crm.xcar.localhost/offers?preset=pickup_contacts')->assertOk()->assertSee('Показать контакты');
 
-        // Страница: вместо «Ждём менеджера» — дело и окно «Что видит менеджер» с контактом, отмеченным к показу.
+        // Страница: вместо «Ждём менеджера» (и не «Ждём вывоз» — везёт сам менеджер) — «Наш ход», строка «Менеджер ничего не видит,
+        // новое: контакт для получения» (с 27.11.2026 контакт — в ней) и её окно, открытое сразу по `?contact=1`.
         $this->get('http://crm.xcar.localhost/offers/'.$offer->number.'?contact=1')->assertOk()
-            ->assertSee('Показать контакты менеджеру')->assertDontSee('Ждём менеджера')->assertSee('+7 988 967-10-40')->assertDontSee('+7 800 100-21-00');
+            ->assertSee('Наш ход')->assertSee('новое: контакт для получения')->assertDontSee('Ждём менеджера')->assertDontSee('Ждём вывоз')
+            ->assertSee('data-sheet-open-value="true"', false)
+            ->assertSee('+7 988 967-10-40')->assertDontSee('+7 800 100-21-00');
         $this->assertFalse(\App\Offers\ManagerView::sees($this->deal->fresh(), 'contact'));
 
         // Показали — менеджер видит, дело ушло.
@@ -139,8 +142,8 @@ class ContactDueTest extends TestCase
         $chat = \App\Chats\Chat::where('offer_id', $offer->id)->where('user_id', $this->manager->id)->firstOrFail();
         $said = $chat->messages()->where('text', 'like', 'Контакт для получения ТС%')->latest('id')->firstOrFail()->text;
         $this->assertStringContainsString('988 967-10-40', $said);
-        $this->get($page)->assertOk()->assertSee('Менеджер видит контакт')->assertSee('+7 988 967-10-40')
-            ->assertSee('Ждём менеджера')->assertDontSee('Показать контакты менеджеру');
+        $this->get($page)->assertOk()->assertSee('Менеджер видит')->assertSee('Корочкин Михаил')->assertSee('+7 988 967-10-40')
+            ->assertSee('Ждём менеджера')->assertDontSee('новое: контакт для получения');
 
         // Поправили телефон в «Контакте владельца» — новый показ, сообщение и уведомление.
         Notification::fake();

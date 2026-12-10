@@ -171,6 +171,8 @@ class AlfaPrepayTest extends TestCase
     {
         $offer = $this->offer(vat: false);
         $deal = $this->accept($offer);
+        // Счёт Альфы уже показан менеджеру: иначе на «Оплате счёта» ход наш — «Показать счёт» (`EnterStage` `$noBill`, 10.12.2026).
+        \App\Offers\SupplierInvoice::mark($offer->addMedia(UploadedFile::fake()->create('schet.pdf', 10, 'application/pdf'))->toMediaCollection('papers'));
         $this->toPayStep($offer, $deal);
         $this->assertTrue($deal->fresh()->paysSupplierOn($offer->fresh()->stage()));
         // Город подписания — до документа об оплате (25.11.2026).

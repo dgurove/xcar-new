@@ -44,9 +44,13 @@
             // Письма на разборе — во вкладке «Поставщик ответил» (с 03.12.2026 в ходе сделки их нет), «новое: письмо…» здесь не пишем. Строка — только что видит менеджер и контакт для получения, если он нужен.
             $news = $contactDue ? 'контакт для получения' : null;
             $count = 1;
+            // «Показать» вкладки «Показать контакты» (`?contact=1`, `Position::todo`) — окно с контактом открыто сразу (10.12.2026:
+            // с 27.11 контакт — в этой строке, а `?contact=1` слушала только прежняя строка `x-deal.contact-shown`).
+            $contactOpen = $letters->isEmpty() && $contactDue && request()->boolean('contact') && ! request()->attributes->get('review-open');
+            $contactOpen && request()->attributes->set('review-open', true);
         @endphp
         <x-deal.manager-view :deal="$deal" :id="$letters->isNotEmpty() ? $id : $view" :letters="$letters->isNotEmpty() ? $letters : null" :reviews="$letters->isNotEmpty()"
-            :focus="$letters->isEmpty() && $contactDue ? ManagerView::CONTACT : null" :open="$autoOpen">
+            :focus="$letters->isEmpty() && $contactDue ? ManagerView::CONTACT : null" :open="$autoOpen || $contactOpen">
             <x-route.task-row :icon="$summary !== '' ? 'eye' : 'eye-off'" :count="$news ? '+'.$count : null">
                 {{ $summary !== '' ? 'Менеджер видит' : 'Менеджер ничего не видит' }}
                 @if ($summary !== '' || $news)

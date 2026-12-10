@@ -29,7 +29,7 @@
     $mark = $correction ? $estimate->base_price : $declared;
 @endphp
 <div class="estimate" data-controller="estimate-edit">
-    @if ($estimate->rejected_at && ! $given)<x-ui.flash tone="urgent" class="mb-3 text-center">{{ $correction ? 'Вашу цену' : 'Оценку' }} {{ \App\Support\Money::rub($estimate->rejected_amount) }} отклонили</x-ui.flash>@endif
+    @if ($estimate->rejected_at && ! $given)<x-ui.flash tone="urgent" class="mb-3 text-center">{{ $correction ? 'Цену' : 'Оценку' }} {{ \App\Support\Money::rub($estimate->rejected_amount) }} отклонили</x-ui.flash>@endif
 
     @if ($given)
         <div data-estimate-edit-target="pane" data-pane="done" data-title="{{ $title }}" @if ($open !== 'done') hidden @endif>

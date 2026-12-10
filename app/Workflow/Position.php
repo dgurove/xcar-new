@@ -321,10 +321,12 @@ class Position extends Model
     /**
      * Шаг «Забрать автомобиль», а везёт логистика (`SyncHandover::turn` ставит ход наш, чтобы у менеджера не было
      * часов «Заберите»). В CRM делать нечего — шаг пройдёт сам по «Привёз» (27.10.2026, владелец: Volvo «идёт 8 д» в «Ваш ход»).
+     * Ход наш потому, что менеджеру, который забирает сам, не показан контакт (`ContactDue`), — не вывоз: дело «Показать контакты
+     * менеджеру», а не «Ждём вывоз» с «Водитель не назначен» (10.12.2026, `ContactDueTest`).
      */
     public function carried(): bool
     {
-        return $this->waits_for === WaitsFor::Us && $this->track === Track::Sale && $this->stage->handsStep();
+        return $this->waits_for === WaitsFor::Us && $this->track === Track::Sale && $this->stage->handsStep() && $this->contactDue() === null;
     }
 
     /** Блок письма об интересе (первое письмо поставщику после «Принять»). */

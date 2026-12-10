@@ -24,7 +24,8 @@
     // контакты менеджеру» со шторкой (`x-deal.contact-shown`), кнопки за менеджера — под ним, как были.
     // `merged` — в шаге пути есть строка «что видит менеджер» (`x-deal.reply-review line`, 27.11.2026, вариант В2): контакт — в ней.
     // В строке «что видит менеджер» ход тоже наш: «Наш ход», а не «Ждём менеджера» (30.11.2026, `ContactDueTest`).
-    $contactDue = $side === 'manager' && $deal && auth()->user()?->canEditDeals() && \App\Offers\ContactDue::due($deal);
+    // С 04.12.2026 такой шаг — ход наш (`EnterStage`), поэтому и сторона `us`.
+    $contactDue = in_array($side, ['manager', 'us'], true) && $deal && auth()->user()?->canEditDeals() && \App\Offers\ContactDue::due($deal);
     $contact = ! $merged && $contactDue;
     $manager = $merged && $contactDue ? null : $manager;
     // Менеджер забирает сам и уже видит контакт — строкой под ходом, над кнопками за него (25.11.2026): поправить и показать ещё.

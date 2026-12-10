@@ -93,7 +93,7 @@ final class ManagerAsk
             $kind === 'price' => 'Указать цену',
             $kind === 'passport' => 'Приложить паспорт',
             // Покупатель выбран, а данных для договора нет — «Заполнить данные», а не «Указать покупателя» (11.11.2026).
-            $kind === 'buyer' && str_starts_with($title, 'Заполните') => 'Заполнить данные',
+            $kind === 'buyer' && (str_starts_with($title, 'Заполните') || str_starts_with($title, 'Заполнить')) => 'Заполнить данные',
             $kind === 'buyer', $req?->asks === Asks::Buyer => 'Указать покупателя',
             $req?->asks === Asks::Fields => 'Заполнить',
             $req?->asks === Asks::Document && (bool) preg_match('/договор/iu', $stage?->name.' '.$req->title) => 'Приложить договор',

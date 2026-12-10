@@ -46,6 +46,12 @@ final class PassTurnOnInvoice
         if (! $deal?->isActive() || ! $position?->stage->isPayStep() || ($deal->forGarageBuyer() && ! self::toClient($invoice, $deal))) {
             return;
         }
+        // Менеджер платит поставщику по его счёту, а счёт ему ещё не показали (ход наш — «Показать счёт менеджеру», `EnterStage`
+        // `$noBill`, 10.12.2026): наш счёт (подбор по ссылке) шагу не хозяин — оплата подбора ход менеджеру не отдаёт, платить ему пока нечего.
+        if (! $back && $position->waits_for === WaitsFor::Us && $deal->paysSupplierOn($position->stage)
+            && \App\Offers\SupplierInvoice::shown($deal->offer)->isEmpty()) {
+            return;
+        }
 
         // Ход наш (выставить) или менеджера «Укажите покупателя» (ПРАЙМ) — счёт встал: «Оплатите счёт» с часами. Часы
         // менеджера уже шли — не сбрасываются: 14 дней от «Забрал», указал он покупателя или нет (27.10.2026); мы выставили

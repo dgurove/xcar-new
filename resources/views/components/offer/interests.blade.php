@@ -24,7 +24,7 @@
                 @php ob_start(); @endphp
                     <span class="bid-line-sub">
                         @if ($interest->user->manager)<span>покупатель {{ $interest->user->manager->shortName() }}</span>@endif
-                        @if ($interest->placer)<span>{{ $interest->placer->is($me) ? 'вы внесли' : 'внёс '.$interest->placer->shortName() }}</span>@endif
+                        @if ($interest->placer)<span>внёс {{ $interest->placer->shortName() }}</span>@endif
                         <span class="nums">{{ \App\Support\Ago::html($interest->created_at, true, words: false) }}</span>
                         @if ($interest->state === InterestState::Closed)<x-ui.state tone="closed">закрыт</x-ui.state>@endif
                     </span>
