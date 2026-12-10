@@ -12,11 +12,14 @@ if ! ssh-keygen -F "$PROD" >/dev/null; then
 fi
 
 # Второй путь — туннель, который держит прод (`deploy/server-setup.sh tunnel-out`): его ключу здесь можно только два
-# проброса — до Telegram (IPv4) и до службы WhatsApp. Ни оболочки, ни команд, ни агента.
-OUT="restrict,port-forwarding,command=\"/bin/false\",permitopen=\"149.154.166.110:443\",permitopen=\"127.0.0.1:9480\" $(cat xcar_out.pub)"
+# проброса — до Telegram (IPv4) и до службы WhatsApp — и с 10.12.2026 слушать 127.0.0.1:18443 и :18080 (вход для VPN,
+# путь b, `server-setup.sh edge-out`). Ни оболочки, ни команд, ни агента. Строку ключа пишем заново: права меняются.
+OUT="restrict,port-forwarding,command=\"/bin/false\",permitopen=\"149.154.166.110:443\",permitopen=\"127.0.0.1:9480\",permitlisten=\"127.0.0.1:18443\",permitlisten=\"127.0.0.1:18080\" $(cat xcar_out.pub)"
 install -d -m 700 ~/.ssh
 touch ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys
-grep -qF "$(cut -d' ' -f2 xcar_out.pub)" ~/.ssh/authorized_keys || echo "$OUT" >> ~/.ssh/authorized_keys
+KEY="$(cut -d' ' -f2 xcar_out.pub)"
+{ grep -vF "$KEY" ~/.ssh/authorized_keys || true; echo "$OUT"; } > ~/.ssh/authorized_keys.new
+chmod 600 ~/.ssh/authorized_keys.new && mv ~/.ssh/authorized_keys.new ~/.ssh/authorized_keys
 
 # WhatsApp: собрать (Go — ~/.local/go), ключ для прода и пустая группа — один раз.
 GO=~/.local/go/bin/go
@@ -35,9 +38,12 @@ fi
 mkdir -p ~/.config/systemd/user
 cp systemd/*.service ~/.config/systemd/user/
 systemctl --user daemon-reload
-systemctl --user enable xcar-tunnel xcar-whatsapp
-systemctl --user restart xcar-tunnel
+systemctl --user enable xcar-tunnel xcar-whatsapp xcar-edge
+systemctl --user restart xcar-tunnel xcar-edge
 systemctl --user --no-pager status xcar-tunnel | head -5
+
+# Вход для VPN (README.md): HAProxy на 80 и 443. На 443 до него был telemt — он должен слушать 127.0.0.1:8443.
+docker compose -f edge/compose.yaml up -d
 # Не привязанной службе подключаться не к чему: сначала `xcar-whatsapp pair <номер>`.
 if [ -f ~/.local/share/xcar-whatsapp/session.db ]; then
     systemctl --user restart xcar-whatsapp

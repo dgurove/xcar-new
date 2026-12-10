@@ -13,6 +13,7 @@
 #                                     # ключ — ~/.ssh/xcar_tunnel.pub или TUNNEL_KEY_FILE
 #   ./deploy/server-setup.sh tunnel-out  # второй путь: туннель, который держит сам прод (zurich/README.md); печатает
 #                                        # ключ прода — его в zurich/xcar_out.pub и ./zurich/install.sh на Цюрихе
+#   ./deploy/server-setup.sh edge-out    # вход для VPN: туннель прода к HAProxy Цюриха (путь b, zurich/README.md)
 set -euo pipefail
 SSH_HOST="${SSH_HOST:-xcar-next}"
 STEP="${1:-all}"
@@ -74,20 +75,21 @@ fi # STEP=all
 
 if [ "$STEP" = all ] || [ "$STEP" = tunnel ]; then
 echo "==> туннель в Цюрих: Telegram и WhatsApp"
-# Цюрих сам держит обратный SSH-туннель (zurich/README.md). Его пользователю можно одно: слушать на 172.18.0.1 — шлюзе
-# сети compose — 9443 (Цюрих ведёт к api.telegram.org:443) и 9444 (служба WhatsApp в Цюрихе). Ни оболочки, ни TTY.
+# Цюрих сам держит обратный SSH-туннель (zurich/README.md). Его пользователю можно: слушать на 172.18.0.1 — шлюзе
+# сети compose — 9443 (Цюрих ведёт к api.telegram.org:443) и 9444 (служба WhatsApp в Цюрихе); и с 10.12.2026 ходить к
+# 127.0.0.1:443 и :80 — вход сайта для людей с VPN (`xcar-edge` на Цюрихе, путь a). Ни оболочки, ни TTY.
 id xcar-tunnel >/dev/null 2>&1 || useradd --system --create-home --shell /usr/sbin/nologin xcar-tunnel
 home="$(getent passwd xcar-tunnel | cut -d: -f6)"
 if [ -n "$TUNNEL_KEY" ]; then
     install -d -m 700 -o xcar-tunnel -g xcar-tunnel "$home/.ssh"
-    echo "restrict,port-forwarding,permitlisten=\"172.18.0.1:9443\",permitlisten=\"172.18.0.1:9444\" $TUNNEL_KEY" > "$home/.ssh/authorized_keys"
+    echo "restrict,port-forwarding,permitlisten=\"172.18.0.1:9443\",permitlisten=\"172.18.0.1:9444\",permitopen=\"127.0.0.1:443\",permitopen=\"127.0.0.1:80\" $TUNNEL_KEY" > "$home/.ssh/authorized_keys"
     chown xcar-tunnel:xcar-tunnel "$home/.ssh/authorized_keys"
     chmod 600 "$home/.ssh/authorized_keys"
 fi
 cat > /etc/ssh/sshd_config.d/20-xcar-tunnel.conf <<'EOC'
 Match User xcar-tunnel
     GatewayPorts clientspecified
-    AllowTcpForwarding remote
+    AllowTcpForwarding yes
     AllowAgentForwarding no
     X11Forwarding no
     PermitTTY no
@@ -132,6 +134,31 @@ echo "ключ прода для zurich/xcar_out.pub:"; cat /root/.ssh/xcar_out.
 systemctl restart xcar-tunnel-out
 fi
 [ "$STEP" = tunnel-out ] && exit 0
+
+if [ "$STEP" = all ] || [ "$STEP" = edge-out ]; then
+echo "==> вход для VPN: туннель прода к Цюриху (путь b)"
+# Запасной путь входа сайта (10.12.2026, zurich/README.md): соединение начинает прод, на Цюрихе слушают 127.0.0.1:18443 и
+# :18080 — их берёт HAProxy, когда туннель Цюриха (путь a) лёг. Ключ — тот же xcar_out, ему на Цюрихе можно только эти
+# два порта (`zurich/install.sh`). Отдельной службой: поток сайта не мешает Telegram, обрыв одного не роняет другой.
+cat > /etc/systemd/system/xcar-edge-out.service <<'EOC'
+[Unit]
+Description=xcar: вход для VPN — туннель с прода в Цюрих (b)
+After=network-online.target docker.service
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/bin/ssh -NT -i /root/.ssh/xcar_out -o BatchMode=yes -o IdentitiesOnly=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o AddressFamily=inet -R 127.0.0.1:18443:127.0.0.1:443 -R 127.0.0.1:18080:127.0.0.1:80 claude@188.190.4.62
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+EOC
+systemctl daemon-reload
+systemctl enable xcar-edge-out >/dev/null 2>&1
+systemctl restart xcar-edge-out
+fi
+[ "$STEP" = edge-out ] && exit 0
 
 echo "==> docker: журналы, зеркало, потолок кэша сборки"
 # Зеркало Docker Hub: с нового адреса Hub быстро отвечает 429 на сборке.

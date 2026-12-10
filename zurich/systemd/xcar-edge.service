@@ -1,0 +1,14 @@
+[Unit]
+Description=xcar: вход для VPN — туннель Цюрих → прод (a)
+After=network-online.target
+StartLimitIntervalSec=0
+
+# Отдельно от xcar-tunnel (Telegram): поток сайта не мешает ботам, обрыв одного не роняет другой.
+# 17443 → Caddy прода :443, 17080 → :80; на проде их открывает docker-proxy, Caddy видит 172.18.0.1 и заголовок PROXY.
+[Service]
+ExecStart=/usr/bin/ssh -NT -i %h/.ssh/xcar_tunnel -o BatchMode=yes -o IdentitiesOnly=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o AddressFamily=inet -L 127.0.0.1:17443:127.0.0.1:443 -L 127.0.0.1:17080:127.0.0.1:80 xcar-tunnel@200.169.180.17
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,20 @@
+# Вход xcar на Цюрихе (haproxy.cfg). Запуск — `./zurich/install.sh`, руками: `docker compose -f zurich/edge/compose.yaml up -d`.
+name: xcar-edge
+services:
+  haproxy:
+    image: haproxy:3.2-alpine
+    container_name: xcar-edge
+    restart: unless-stopped
+    # Сеть хоста: 80 и 443 на адресе Цюриха, туннели — на 127.0.0.1. Права root внутри — только чтобы занять 80 и 443.
+    network_mode: host
+    user: "0:0"
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    mem_limit: 128m
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
