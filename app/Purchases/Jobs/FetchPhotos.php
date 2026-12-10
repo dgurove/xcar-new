@@ -156,17 +156,27 @@ final class FetchPhotos implements ShouldQueue
             ->update(['photos_state' => ImportState::Failed, 'photos_error' => Str::limit('Прервано: '.$why, 280), 'photos_at' => now()]);
     }
 
+    /** Кадры с карточки на сайте (облака нет — декабрьский файл): состояние выкачки — как у облака, чипом на странице машины. */
     private function fromSite(Car $car, Carcade $carcade, PhotoIngest $ingest): void
     {
+        $car->forceFill(['photos_state' => ImportState::Running])->save();
+        $added = $failed = 0;
         foreach (array_slice($this->pictures, 0, 10) as $i => $url) {
             $temp = tempnam(sys_get_temp_dir(), 'zakupka-');
             try {
                 $carcade->download($url, $temp);
                 $ingest->add($car, 'photos', $temp, 'site-'.($i + 1).'.jpg');
-            } catch (Throwable) {
+                $added++;
+            } catch (Throwable $e) {
+                $failed++;
+                Log::warning("Закупка: кадр с сайта {$url} машины {$car->ref} не забран: ".$e->getMessage());
             } finally {
                 @unlink($temp);
             }
         }
+        $car->forceFill([
+            'photos_state' => $added === 0 ? ImportState::Failed : ($failed ? ImportState::Partial : ImportState::Done),
+            'photos_error' => $failed ? "Не забрано кадров с сайта: {$failed}" : null, 'photos_at' => now(),
+        ])->save();
     }
 }

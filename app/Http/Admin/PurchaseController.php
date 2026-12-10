@@ -226,7 +226,7 @@ class PurchaseController
 
     public function upload(Request $request, Purchase $purchase, Importer $importer)
     {
-        $request->validate(['file' => ['required', 'file', 'mimes:xlsx', 'max:20480']]);
+        $request->validate(['file' => ['required', 'file', 'mimes:xlsx,xlsm', 'max:20480']]);
         $path = $request->file('file')->storeAs("purchases/{$purchase->id}", now()->format('Ymd-His').'.xlsx', 'private');
         try {
             $importer->preview($purchase, Storage::disk('private')->path($path));
@@ -264,7 +264,7 @@ class PurchaseController
     /** Ответ поставщика: файл сохраняется и читается сразу — не прочитался, дальше предпросмотра не пускаем. */
     public function counterUpload(Request $request, Purchase $purchase, CounterReader $reader)
     {
-        $request->validate(['file' => ['required', 'file', 'mimes:xlsx', 'max:20480']]);
+        $request->validate(['file' => ['required', 'file', 'mimes:xlsx,xlsm', 'max:20480']]);
         $path = $request->file('file')->storeAs("purchases/{$purchase->id}", 'counter-'.now()->format('Ymd-His').'.xlsx', 'private');
         try {
             $reader->read(Storage::disk('private')->path($path));

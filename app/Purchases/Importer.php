@@ -66,7 +66,8 @@ final class Importer
         $car = $purchase->cars()->make([
             'dl' => $row['dl'], 'ref' => Car::nextRef(), 'brand_id' => $brandId, 'model_id' => $modelId,
             'brand_raw' => $row['brand'], 'model_raw' => $row['model'], 'year' => $row['year'], 'address' => $row['address'],
-            'settlement_id' => $this->settlement($row['address']), 'vehicle_type' => $row['vehicle_type'], 'kind' => $row['kind'],
+            'settlement_id' => $this->settlement($row['address'], $row['region'] ?? null), 'vehicle_type' => $row['vehicle_type'], 'kind' => $row['kind'],
+            ...array_filter(['vin' => $row['vin'] ?? null, 'mileage' => $row['mileage'] ?? null]),
             'stage' => $row['stage'], ...($this->fssp($row['encumbrance']) ? ['fssp' => true] : []),
             'price_revalued' => $row['price_revalued'], 'price_listing' => $row['price_listing'],
             'site_url' => $row['site_url'], 'cloud_url' => $row['cloud_url'],
@@ -91,8 +92,10 @@ final class Importer
         if ($row['cloud_url'] && $row['cloud_url'] !== $car->cloud_url) {
             $car->fill(['cloud_url' => $row['cloud_url'], 'photos_state' => ImportState::Pending, 'photos_error' => null]);
         }
-        foreach (['year', 'address'] as $f) {
-            $car->{$f} ??= $row[$f];
+        foreach (['year', 'address', 'vin', 'mileage'] as $f) {
+            if (($row[$f] ?? null) !== null && ! $car->isLocked($f)) {
+                $car->{$f} ??= $row[$f];
+            }
         }
         if ($car->townReplaceable() && ($town = $car->townId())) {
             $car->settlement_id = $town;
@@ -127,10 +130,16 @@ final class Importer
         return [$found->id, $carModel?->id];
     }
 
-    /** Место из адреса Carcade («Пермский край, д. Ванюки, …»): регион, тип места, справочник ОКТМО — `Settlement::inAddress`. */
-    private function settlement(?string $address): ?int
+    /**
+     * Место из адреса Carcade («Пермский край, д. Ванюки, …»): регион, тип места, справочник ОКТМО — `Settlement::inAddress`.
+     * В декабрьском файле регион — своей колонкой, а в адресе его часто нет («г. Казань, ул. Короленко 58/4»): сначала адрес с
+     * регионом, не нашлось — адрес как есть.
+     */
+    private function settlement(?string $address, ?string $region = null): ?int
     {
-        return Settlement::inAddress($address)['id'] ?? null;
+        $withRegion = $region && $address ? Settlement::inAddress($region.', '.$address)['id'] ?? null : null;
+
+        return $withRegion ?? Settlement::inAddress($address)['id'] ?? null;
     }
 
     private function fssp(?string $encumbrance): ?bool

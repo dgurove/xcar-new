@@ -38,8 +38,17 @@ final class Export
         }
         $s = new OffersSummary($purchase);
         $cars = $s->cars->keyBy(fn (Car $c) => mb_strtolower(trim($c->dl)));
-        $book = IOFactory::load($file);
-        [$sheet, $headerRow, $dlCol, $lastCol] = $this->carsSheet($book);
+        // Декабрьский файл Carcade отформатирован до строки 1703 и колонки DV: целиком каждое удаление строки сдвигало
+        // 200 тыс. ячеек (0,2–7 с на строку). Поэтому шапка — сначала по первым десяти строкам, потом только колонки таблицы.
+        $reader = IOFactory::createReaderForFile($file);
+        $reader->setReadFilter(new ReadCells(rows: 10));
+        $head = $reader->load($file);
+        [$headSheet, $headerRow, $dlCol, $lastCol] = $this->carsSheet($head);
+        $title = $headSheet->getTitle();
+        $head->disconnectWorksheets();
+        $reader->setReadFilter(new ReadCells(columns: $lastCol));
+        $book = $reader->load($file);
+        $sheet = $book->getSheetByNameOrThrow($title);
         // Остальные листы файла (сводная «Свод», срезы, пустые) — вон: сводная после удаления строк всё равно битая.
         foreach (array_reverse($book->getAllSheets(), true) as $i => $other) {
             if ($other !== $sheet) {
@@ -59,20 +68,40 @@ final class Export
         $keepPriced = in_array('priced', $parts, true);
         $keepUnpriced = in_array('unpriced', $parts, true);
         $moved = $purchase->cars()->whereHas('offer')->get()->pluck('dl')->map(fn ($d) => mb_strtolower(trim($d)))->all();
+        // Нужные строки сдвигаются вверх по порядку (значение, стиль, ссылка, высота), хвост — одним удалением: по строке
+        // `removeRow` пересчитывает ссылки всей книги.
         $highest = $sheet->getHighestDataRow();
-        for ($r = $highest; $r > $headerRow; $r--) {
+        $to = $headerRow + 1;
+        for ($r = $headerRow + 1; $r <= $highest; $r++) {
             $dl = mb_strtolower(trim((string) $sheet->getCell([$dlCol, $r])->getValue()));
-            if ($dl === '') {
+            $priced = isset($cars[$dl]) && $cars[$dl]->activeOfferList()->isNotEmpty();
+            // Пустые строки и ушедшие в предложения по контрпредложению — вон, остальное — по галкам.
+            if ($dl === '' || in_array($dl, $moved, true) || ($priced ? ! $keepPriced : ! $keepUnpriced)) {
                 continue;
             }
-            $priced = isset($cars[$dl]) && $cars[$dl]->activeOfferList()->isNotEmpty();
-            // Ушедшие в предложения по контрпредложению из закупки исключены — и из файла тоже.
-            if (in_array($dl, $moved, true) || ($priced ? ! $keepPriced : ! $keepUnpriced)) {
-                $sheet->removeRow($r);
+            if ($to !== $r) {
+                for ($c = 1; $c <= $lastCol; $c++) {
+                    $from = $sheet->getCell([$c, $r]);
+                    $cell = $sheet->getCell([$c, $to]);
+                    $cell->setValueExplicit($from->getValue(), $from->getDataType());
+                    $cell->setXfIndex($from->getXfIndex());
+                    $cell->setHyperlink($from->hasHyperlink() ? clone $from->getHyperlink() : null);
+                }
+                $sheet->getRowDimension($to)->setRowHeight($sheet->getRowDimension($r)->getRowHeight());
             }
+            $to++;
+        }
+        if ($to <= $highest) {
+            $sheet->removeRow($to, $highest - $to + 1);
         }
 
         $clientCol = $this->column($sheet, $headerRow, $lastCol, 'предложение клиента');
+        // В декабрьском файле Carcade колонки для нашей цены нет — встаёт последней, с шапкой как у соседних.
+        if (! $clientCol) {
+            $clientCol = ++$lastCol;
+            $sheet->getCell([$clientCol, $headerRow])->setValue('Предложение клиента')->getStyle()->applyFromArray($sheet->getStyle([$dlCol, $headerRow])->exportArray());
+            $sheet->getColumnDimension(Coordinate::stringFromColumnIndex($clientCol))->setWidth(16);
+        }
         $head = in_array('managers', $parts, true) ? ['Максимальная', 'Минимальная', ...$s->managers->map->name->all()] : [];
         $headStyle = $sheet->getStyle([$dlCol, $headerRow]);
         foreach ($head as $i => $title) {
@@ -145,7 +174,7 @@ final class Export
         return null;
     }
 
-    /** Первый видимый лист с колонкой «ДЛ» в первых десяти строках: [лист, строка заголовка, колонка ДЛ, последняя колонка]. */
+    /** Первый видимый лист с колонкой «ДЛ» («Код предложения» в декабрьском файле) в первых десяти строках: [лист, строка заголовка, колонка ДЛ, последняя колонка]. */
     private function carsSheet(Spreadsheet $book): array
     {
         foreach ($book->getAllSheets() as $sheet) {
@@ -156,7 +185,7 @@ final class Export
             for ($r = 1; $r <= min(10, $sheet->getHighestDataRow()); $r++) {
                 for ($c = 1; $c <= $lastCol; $c++) {
                     $title = mb_strtolower(str_replace('ё', 'е', preg_replace('/\s+/u', ' ', (string) $sheet->getCell([$c, $r])->getValue()) ?? ''));
-                    if (trim($title) === 'дл') {
+                    if (in_array(trim($title), ['дл', 'код предложения'], true)) {
                         $end = $lastCol;
                         while ($end > $c && trim((string) $sheet->getCell([$end, $r])->getValue()) === '') {
                             $end--;

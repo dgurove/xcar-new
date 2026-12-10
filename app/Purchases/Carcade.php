@@ -71,7 +71,8 @@ final class Carcade
             'mileage' => $int($attrs['Пробег'] ?? null),
             'transmission' => $str($attrs['Коробка'] ?? null),
             'engine_power' => $int($attrs['Мощность, л.с.'] ?? null),
-            'engine_volume' => $int($attrs['Рабочий объем, см3'] ?? null),
+            // Объём — «Рабочий объем, см3» у легковых, «Объем двигателя в л.» («12.5») у грузовых.
+            'engine_volume' => $int($attrs['Рабочий объем, см3'] ?? null) ?? (is_numeric($l = str_replace(',', '.', (string) ($attrs['Объем двигателя в л.'] ?? ''))) ? (int) round((float) $l * 1000) : null),
             'color' => $str($chars['Цвет кузова'] ?? null),
             'fuel' => $str($chars['Тип топлива'] ?? null),
             'keys' => $str($chars['Наличие ключей'] ?? null),

@@ -63,8 +63,9 @@ enum Kind: string
 
     public static function fromSupplier(?string $code, ?string $full): self
     {
+        // Коды августовского файла и слова «Тип ТС» декабрьского (Легковой, ЛКТ, Грузовой, Спецтехника).
         $byCode = match (mb_strtoupper(trim((string) $code))) {
-            'ЛА' => self::Passenger, 'ЛКТ' => self::Light, 'ГТ' => self::Truck, 'СТ' => self::Special, default => null,
+            'ЛА', 'ЛЕГКОВОЙ' => self::Passenger, 'ЛКТ' => self::Light, 'ГТ', 'ГРУЗОВОЙ' => self::Truck, 'СТ', 'СПЕЦТЕХНИКА' => self::Special, default => null,
         };
         if ($byCode) {
             return $byCode;

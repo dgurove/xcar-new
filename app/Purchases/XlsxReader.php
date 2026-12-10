@@ -6,14 +6,20 @@ use OpenSpout\Reader\XLSX\Options;
 use OpenSpout\Reader\XLSX\Reader;
 use RuntimeException;
 
-/** Файл поставщика. Колонки ищутся по заголовку, а не по номеру: файл собирает человек в Excel. */
+/**
+ * Файл поставщика. Колонки ищутся по заголовку, а не по номеру: файл собирает человек в Excel. Видов файла у Carcade два:
+ * август 2026 («ДЛ», «Тип ПЛ», «Местонахождение», две цены, облако с фото) и декабрь 2026 («Код предложения» — тот же ДЛ,
+ * «Тип ТС», «Регион» и «Место хранения», «Стоимость ТС текущая», пробег и VIN; облака нет — кадры с карточки на сайте).
+ */
 final class XlsxReader
 {
     private const COLUMNS = [
-        'дл' => 'dl', 'этап пл' => 'stage', 'марка' => 'brand', 'модель' => 'model', 'год выпуска' => 'year',
-        'тип пл' => 'kind_code', 'тип пл полностью' => 'vehicle_type', 'местонахождение' => 'address',
-        'цена тс с учетом переоценки с ндс' => 'price_revalued', 'цена для размещения с ндс' => 'price_listing',
-        'предложение клиента' => 'client_offer', 'тяжелые ограничения' => 'hard_limits', 'обременения' => 'encumbrance',
+        'дл' => 'dl', 'код предложения' => 'dl', 'этап пл' => 'stage', 'марка' => 'brand', 'модель' => 'model', 'год выпуска' => 'year',
+        'тип пл' => 'kind_code', 'тип тс' => 'kind_code', 'тип пл полностью' => 'vehicle_type', 'наименование типа пл' => 'vehicle_type',
+        'местонахождение' => 'address', 'место хранения' => 'address', 'регион' => 'region',
+        'цена тс с учетом переоценки с ндс' => 'price_revalued', 'цена для размещения с ндс' => 'price_listing', 'стоимость тс текущая' => 'price_listing',
+        'предложение клиента' => 'client_offer', 'тяжелые ограничения' => 'hard_limits', 'обременения' => 'encumbrance', 'наличие обременения' => 'encumbrance',
+        'пробег/наработка' => 'mileage', 'пробег' => 'mileage', 'vin' => 'vin',
         'ссылка на сайт' => 'site_url', 'ссылка на облако' => 'cloud_url',
     ];
 
@@ -59,7 +65,8 @@ final class XlsxReader
     {
         $map = [];
         foreach ($cells as $i => $title) {
-            $key = mb_strtolower(str_replace('ё', 'е', preg_replace('/\s+/u', ' ', $title) ?? ''));
+            // «Пробег /Наработка» и «Пробег / наработка» — одна колонка: пробелы у косой черты не в счёт.
+            $key = mb_strtolower(str_replace('ё', 'е', preg_replace(['/\s+/u', '~\s*/\s*~u'], [' ', '/'], $title) ?? ''));
             if (isset(self::COLUMNS[$key])) {
                 $map[self::COLUMNS[$key]] = $i;
             }
@@ -98,6 +105,10 @@ final class XlsxReader
             $problems[] = 'пустой номер ДЛ';
         }
 
+        // Пробег −1 у Carcade — «нет данных» (с ключами на руках — скорее всего, не заводится), а не число.
+        $mileage = $money($get('mileage'));
+        $vin = strtoupper((string) preg_replace('/\s+/u', '', (string) $get('vin')));
+
         return [
             'line' => $line,
             'dl' => $dl,
@@ -107,6 +118,9 @@ final class XlsxReader
             'vehicle_type' => $text($get('vehicle_type')),
             'kind' => Kind::fromSupplier($get('kind_code'), $get('vehicle_type')),
             'address' => $text($get('address')),
+            'region' => $text($get('region')),
+            'mileage' => $mileage !== null && $mileage > 0 ? $mileage : null,
+            'vin' => preg_match('/^[A-HJ-NPR-Z0-9]{17}$/', $vin) ? $vin : null,
             'price_revalued' => $money($get('price_revalued')),
             'price_listing' => $money($get('price_listing')),
             'encumbrance' => $text($get('encumbrance')),
