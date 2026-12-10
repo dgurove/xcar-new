@@ -24,7 +24,7 @@ final class PriceDropNotice extends Notice
 
     public function title(): string
     {
-        return 'Цена снижена: '.$this->offer->titleWithYear();
+        return 'Цена снижена '.$this->offer->titleWithYear();
     }
 
     public function text(): ?string

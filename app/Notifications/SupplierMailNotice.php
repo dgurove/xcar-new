@@ -29,7 +29,7 @@ final class SupplierMailNotice extends Notice
 
     public function title(): string
     {
-        return $this->from->name.': '.($this->offer?->titleWithYear() ?? ($this->letter->subject ?: 'письмо без темы'));
+        return $this->from->name.' пишет'.($this->offer ? ' по '.$this->offer->titleWithYear() : ', '.($this->letter->subject ?: 'письмо без темы'));
     }
 
     public function text(): ?string
@@ -37,14 +37,14 @@ final class SupplierMailNotice extends Notice
         return Str::limit(trim((string) preg_replace('/\s+/u', ' ', $this->letter->shownText())), 300) ?: null;
     }
 
-    /** «АльфаСтрахование: ГОТС поступили на реализацию»; переписка без шаблона — первыми словами письма. */
+    /** «ГОТС поступили на реализацию», кто — логотипом (11.12.2026, без «Вендор: …»); переписка без шаблона — первыми словами письма. */
     public function brief(?\App\Users\User $user = null): string
     {
         $kind = $this->offer?->deal ? ReplyKind::of($this->letter) : ReplyKind::Other;
         // Вопрос — его словами: «Спрашивают» ничего не говорит.
         $what = in_array($kind, [ReplyKind::Other, ReplyKind::Question], true) ? Str::limit((string) $this->text(), 90) : $kind->title();
 
-        return $this->from->name.': '.($what ?: 'письмо');
+        return Str::ucfirst($what ?: 'письмо');
     }
 
     public function car(): ?string

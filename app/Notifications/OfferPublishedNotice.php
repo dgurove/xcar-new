@@ -21,7 +21,7 @@ final class OfferPublishedNotice extends Notice
 
     public function title(): string
     {
-        return 'Новое предложение: '.$this->offer->titleWithYear();
+        return 'Новое предложение '.$this->offer->titleWithYear();
     }
 
     public function text(): ?string

@@ -33,7 +33,7 @@ final class NewOffersNotice extends Notice
     public function title(): string
     {
         if ($this->offer) {
-            return 'Новое предложение: '.$this->offer->titleWithYear();
+            return 'Новое предложение '.$this->offer->titleWithYear();
         }
 
         return 'Опубликовано '.$this->count.' '.Plural::of($this->count, ['предложение', 'предложения', 'предложений']);

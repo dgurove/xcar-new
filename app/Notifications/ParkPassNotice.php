@@ -21,7 +21,7 @@ final class ParkPassNotice extends Notice
 
     public function title(): string
     {
-        return 'Можно забирать с парковки: '.$this->deal->offer->titleWithYear();
+        return 'Можно забирать с парковки '.$this->deal->offer->titleWithYear();
     }
 
     public function text(): ?string

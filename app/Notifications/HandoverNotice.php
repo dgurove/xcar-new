@@ -21,7 +21,7 @@ final class HandoverNotice extends Notice
 
     public function title(): string
     {
-        return 'Можно забирать: '.$this->deal->offer->titleWithYear();
+        return 'Можно забирать '.$this->deal->offer->titleWithYear();
     }
 
     public function text(): ?string

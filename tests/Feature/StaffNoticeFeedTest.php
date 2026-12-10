@@ -101,7 +101,7 @@ class StaffNoticeFeedTest extends TestCase
             Notification::assertSentTo($admin, SupplierMailNotice::class, $this->everywhere());
         }
         Notification::assertSentTo($this->andrey, SupplierMailNotice::class, function (SupplierMailNotice $n) {
-            return $n->car() === $this->offer->titleWithYear() && $n->brief() === 'АльфаСтрахование: ГОТС поступили на реализацию'
+            return $n->car() === $this->offer->titleWithYear() && $n->brief() === 'ГОТС поступили на реализацию'
                 && $n->vendor()?->is($this->vendor) && $n->important();
         });
         // Автоответ — не письмо поставщика.
@@ -118,7 +118,7 @@ class StaffNoticeFeedTest extends TestCase
         Notification::assertSentTo($this->dmitry, DealEventNotice::class, fn (DealEventNotice $n, array $c) => $n->kind() === 'DealEventNotice:opened' && $this->everywhere()($n, $c));
         Notification::assertNotSentTo($this->andrey, DealEventNotice::class, fn (DealEventNotice $n) => $n->kind() === 'DealEventNotice:opened');
         // Подтверждение Романа — обоим.
-        Notification::assertSentTo($this->andrey, DealEventNotice::class, fn (DealEventNotice $n) => $n->kind() === 'DealEventNotice:bid' && str_starts_with($n->brief(), 'Роман Корабельников: подтверждает 1'));
+        Notification::assertSentTo($this->andrey, DealEventNotice::class, fn (DealEventNotice $n) => $n->kind() === 'DealEventNotice:bid' && str_starts_with($n->brief(), 'Подтверждение 1') && str_starts_with((string) $n->text(), 'Роман Корабельников'));
 
         // Андрей написал поставщику — Дмитрию сразу и отдельно (10.12.2026, владелец: «по отдельности, кто кому, что в нём, убыток»).
         $letter = Message::create(['account_id' => $this->account, 'thread_id' => $this->thread->id, 'direction' => 'out', 'message_id' => uniqid().'@xcar.ru',
@@ -130,7 +130,7 @@ class StaffNoticeFeedTest extends TestCase
         Notification::assertSentTo($this->dmitry, DealEventNotice::class, function (DealEventNotice $n) use ($letter) {
             $tg = collect($n->toTelegram()['lines'])->map(fn ($l) => (string) $l)->implode("\n");
 
-            return $n->kind() === 'DealEventNotice:our-letter' && $n->brief() === 'Андрей Кузнецов: письмо АльфаСтрахование'
+            return $n->kind() === 'DealEventNotice:our-letter' && $n->brief() === 'Андрей Кузнецов отправлено письмо' && ! str_contains($tg, 'АльфаСтрахование') && ! str_contains($tg, 'Убыток')
                 && str_contains($tg, 'Кому: implementation@alfastrah.ru') && str_contains($tg, '0399/046/02681/26') && str_contains($tg, 'Подтверждаем актуальность')
                 && str_contains($n->href(), 'letters%3Fat%3D'.$letter->id);
         });

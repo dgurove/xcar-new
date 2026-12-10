@@ -23,7 +23,7 @@ final class FavoriteClosingNotice extends Notice
 
     public function title(): string
     {
-        return 'Через 30 минут закончится приём: '.($this->offer ? $this->offer->titleWithYear() : $this->count.' из избранного');
+        return 'Через 30 минут закончится приём'.($this->offer ? ' по '.$this->offer->titleWithYear() : ', '.$this->count.' из избранного');
     }
 
     public function text(): ?string

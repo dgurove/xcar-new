@@ -23,7 +23,7 @@ final class HotStagesNotice extends Notice
 
     public function title(): string
     {
-        return 'Горит: '.$this->total.' '.Plural::of($this->total, ['шаг', 'шага', 'шагов']).($this->ours ? ', наш ход '.$this->ours : '');
+        return 'Горит '.$this->total.' '.Plural::of($this->total, ['шаг', 'шага', 'шагов']).($this->ours ? ', из них наш ход '.$this->ours : '');
     }
 
     public function text(): ?string

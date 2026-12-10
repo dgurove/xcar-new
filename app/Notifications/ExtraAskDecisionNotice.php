@@ -27,12 +27,12 @@ final class ExtraAskDecisionNotice extends Notice
 
     public function title(): string
     {
-        return self::question($this->ask).', № '.$this->ask->offer->number;
+        return self::question($this->ask);
     }
 
     public function text(): ?string
     {
-        return 'Поставщик ответил на просьбу: '.$this->ask->phrase();
+        return 'Поставщик ответил на просьбу, '.$this->ask->phrase();
     }
 
     public function href(): string
@@ -62,7 +62,7 @@ final class ExtraAskDecisionNotice extends Notice
 
     public function toTelegram(): ?array
     {
-        return ['title' => self::question($this->ask).': '.$this->ask->offer->titleWithYear(), 'lines' => Text::lines($this->ask->offer, 'Поставщик ответил на просьбу: '.$this->ask->phrase()),
+        return ['title' => self::question($this->ask), 'lines' => Text::lines($this->ask->offer, 'Поставщик ответил на просьбу', \Illuminate\Support\Str::ucfirst($this->ask->phrase())),
             'button' => 'Открыть сделку', 'keyboard' => self::buttons($this->ask)];
     }
 

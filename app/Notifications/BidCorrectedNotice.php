@@ -25,7 +25,7 @@ final class BidCorrectedNotice extends Notice
     public function title(): string
     {
         return match (true) {
-            ! $this->kindChanged() => 'Подтверждение: '.Money::plain((int) $this->bid->amount).' вместо '.Money::plain((int) $this->was),
+            ! $this->kindChanged() => 'Подтверждение '.Money::plain((int) $this->bid->amount).' вместо '.Money::plain((int) $this->was),
             $this->bid->kind === BidKind::Garage => 'Подтверждение теперь в гараж',
             default => 'Подтверждение теперь '.Money::plain((int) $this->bid->amount).' для покупателя',
         };

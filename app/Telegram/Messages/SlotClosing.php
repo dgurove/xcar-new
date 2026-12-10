@@ -26,7 +26,7 @@ final class SlotClosing extends Message
     {
         $n = $this->offers->count();
 
-        return 'Через час закрывается приём: '.$n.' '.Plural::of($n, ['предложение', 'предложения', 'предложений']);
+        return 'Через час закрывается приём, '.$n.' '.Plural::of($n, ['предложение', 'предложения', 'предложений']);
     }
 
     protected function lines(): array
@@ -43,7 +43,7 @@ final class SlotClosing extends Message
             // Срок обязывающего в ближайшие дни — тут же: выбирать надо до него (19.10.2026).
             $binding = $offer->binding_until && $offer->binding_until->lte(now()->addDays(5)) ? ', обязывающее до '.Binding::date($offer->binding_until) : '';
 
-            return $offer->titleWithYear().': '.$summary.$binding;
+            return $offer->titleWithYear().', '.$summary.$binding;
         })->all();
         if (($more = $this->offers->count() - self::MAX) > 0) {
             $lines[] = 'и ещё '.$more;

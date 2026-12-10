@@ -21,7 +21,7 @@ final class InvoiceNudgeNotice extends Notice
 
     public function title(): string
     {
-        return 'Ждём оплату: '.$this->deal->offer->titleWithYear();
+        return 'Ждём оплату '.$this->deal->offer->titleWithYear();
     }
 
     public function text(): ?string

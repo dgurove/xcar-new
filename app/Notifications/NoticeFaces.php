@@ -92,8 +92,9 @@ final class NoticeFaces
         if ($car && empty($data['car'])) {
             // Старая строка: «Имя: сообщение по № N» — сообщение чата; иначе заголовок без машины.
             $chat = preg_match('/^(.+?): (?:сообщение|обращение)\b/u', $title, $m) === 1;
-            $what = $chat ? $m[1].($text ? ': '.$text : '') : (mb_trim(str_replace($car, '', $title), " \u{00A0}:—–-,") ?: $text);
-            $more = $chat || ! $text || self::repeats((string) $what, $text) ? null : $text;
+            // Без двоеточия (11.12.2026, владелец): «Имя пишет», сообщение — строкой ниже.
+            $what = $chat ? $m[1].' пишет' : (Notice::without($title, $car) ?: $text);
+            $more = ! $text || self::repeats((string) $what, $text) ? null : $text;
         } elseif ($car) {
             $what = $data['brief'] ?? $title;
             $more = $text && ! self::repeats((string) $what, $text) ? $text : null;

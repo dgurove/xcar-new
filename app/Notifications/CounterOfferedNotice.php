@@ -64,7 +64,7 @@ final class CounterOfferedNotice extends Notice
 
     public static function telegramTitle(Bid $bid): string
     {
-        return 'Контрпредложение: '.$bid->offer->titleWithYear();
+        return 'Контрпредложение '.$bid->offer->titleWithYear();
     }
 
     /** @return array<int, mixed> */

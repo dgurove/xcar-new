@@ -301,7 +301,7 @@ class RepriceTest extends TestCase
         $this->assertSame('price-offer', $position->todo()['key']);
         $this->assertTrue(Position::whereKey($position->id)->needsUs()->exists());
         $this->assertNotSame('Назвать новую цену', $deal->fresh()->managerTask()['title'] ?? null);
-        Notification::assertSentTo($this->admin, RepriceAnsweredNotice::class, fn (RepriceAnsweredNotice $n) => $n->important() && str_contains($n->title(), 'предлагает'));
+        Notification::assertSentTo($this->admin, RepriceAnsweredNotice::class, fn (RepriceAnsweredNotice $n) => $n->important() && str_contains($n->title(), 'Предлагает'));
 
         // Контрпредложение — ход снова его; не согласен — снова его цена.
         $this->actingAs($this->admin)->post('http://crm.xcar.localhost/offers/'.$this->offer->number.'/reprice-asks/'.$ask->id, ['do' => 'counter', 'counter_price' => '1 150 000'])->assertRedirect();

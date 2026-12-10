@@ -22,7 +22,7 @@ final class OfferDraftNotice extends Notice
 
     public function title(): string
     {
-        return 'Черновик из письма: '.$this->offer->titleWithYear();
+        return 'Черновик из письма '.$this->offer->titleWithYear();
     }
 
     public function text(): ?string

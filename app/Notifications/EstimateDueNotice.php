@@ -12,7 +12,7 @@ final class EstimateDueNotice extends EstimateNotice
 
     public function title(): string
     {
-        return 'Срок оценки подходит: '.$this->estimate->offer->titleWithYear();
+        return 'Срок оценки подходит '.$this->estimate->offer->titleWithYear();
     }
 
     public function text(): ?string

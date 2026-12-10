@@ -20,7 +20,7 @@ final class ParkPassRevokedNotice extends Notice
 
     public function title(): string
     {
-        return 'Пропуск на парковку погашен: '.$this->deal->offer->titleWithYear();
+        return 'Пропуск на парковку погашен '.$this->deal->offer->titleWithYear();
     }
 
     public function text(): ?string

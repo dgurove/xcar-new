@@ -26,12 +26,16 @@ final class PaymentClaimed extends Message
         $i = $this->payment->invoice;
         $offer = $i->deal?->offer ?? Car::ofInvoice($i)?->offer;
 
-        // Документ за менеджера приложил сотрудник (05.12.2026) — его имя, а не «менеджер сообщил».
-        $who = $this->by && $i->deal && $this->by->id !== $i->deal->buyer_id
-            ? $this->by->shortName().' приложил документ об оплате за менеджера'
-            : ($i->deal?->buyer?->name ?? $i->party->name).' сообщил об оплате';
+        // Документ за менеджера приложил сотрудник (05.12.2026) — так и пишем, а не «менеджер сообщил». Имя — строкой ниже,
+        // машина — своей строкой (11.12.2026, владелец: «двоеточие — это нейрослоп»).
+        return $this->bySomeoneElse() ? 'Документ об оплате за менеджера' : 'Менеджер сообщил об оплате';
+    }
 
-        return $who.($offer ? ': '.$offer->titleWithYear() : '');
+    private function bySomeoneElse(): bool
+    {
+        $i = $this->payment->invoice;
+
+        return $this->by && $i->deal && $this->by->id !== $i->deal->buyer_id;
     }
 
     protected function lines(): array
@@ -40,6 +44,7 @@ final class PaymentClaimed extends Message
         $i = $p->invoice;
 
         return Text::lines($i->deal?->offer ?? Car::ofInvoice($i)?->offer,
+            $this->bySomeoneElse() ? $this->by->shortName() : ($i->deal?->buyer?->name ?? $i->party->name),
             Money::rub($p->amount).($p->source === PaymentSource::Cash ? ' наличными' : '').' от '.Ago::day($p->paid_at).($p->refNumber() ? ', п/п № '.$p->refNumber() : '').($p->slip() ? ', документ об оплате приложен' : ''),
             $i->nounWithParty());
     }

@@ -22,7 +22,7 @@ final class OfferLetterNotice extends Notice
 
     public function title(): string
     {
-        return 'Новое из писем: '.$this->car();
+        return 'Новое из писем '.$this->car();
     }
 
     public function text(): ?string

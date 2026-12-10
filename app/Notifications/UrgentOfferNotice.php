@@ -23,7 +23,7 @@ final class UrgentOfferNotice extends Notice
 
     public function title(): string
     {
-        return 'Срочно: '.$this->offer->titleWithYear();
+        return 'Срочно '.$this->offer->titleWithYear();
     }
 
     public function text(): ?string

@@ -142,7 +142,7 @@ final class ChatNotice extends Notice
         // Общий чат покупателя с его менеджером (без машины, 12.10.2026) — просто «пишет», это не обращение к площадке.
         $title = match (true) {
             $chat->isEnquiry() && $chat->isBuyerChat() => "{$who} пишет",
-            $chat->isEnquiry() => "{$who}: обращение с сайта",
+            $chat->isEnquiry() => "{$who} пишет с сайта",
             default => "{$who} пишет по {$chat->offer->titleWithYear()}",
         };
 
@@ -184,8 +184,8 @@ final class ChatNotice extends Notice
 
         return match (true) {
             $chat->isDirect() => "{$who} пишет",
-            $chat->isEnquiry() => "{$who}: обращение с сайта",
-            default => "{$who}: сообщение по № {$chat->offer->number}",
+            $chat->isEnquiry() => "{$who} пишет с сайта",
+            default => "{$who} пишет",
         };
     }
 
@@ -246,10 +246,10 @@ final class ChatNotice extends Notice
         return $this->message->chat->offer;
     }
 
-    /** Капсулой: кто пишет и само сообщение. */
+    /** Капсулой: кто пишет, само сообщение — строкой ниже (`text`; 11.12.2026, владелец: «двоеточие — это нейрослоп»). */
     public function brief(?User $user = null): string
     {
-        return $this->who().': '.$this->message->preview(120);
+        return $this->who().' пишет';
     }
 
     public function category(): string

@@ -20,7 +20,7 @@ final class SupplierDeclinedNotice extends Notice
 
     public function title(): string
     {
-        return 'Поставщик отказал в продаже: '.$this->deal->offer->titleWithYear();
+        return 'Поставщик отказал в продаже '.$this->deal->offer->titleWithYear();
     }
 
     public function text(): ?string

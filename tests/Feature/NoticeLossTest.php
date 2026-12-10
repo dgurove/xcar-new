@@ -42,7 +42,7 @@ class NoticeLossTest extends TestCase
         $rows = DB::table('notifications')->where('notifiable_id', $admin->id)->pluck('data')->map(fn ($d) => json_decode($d, true));
         $this->assertCount(2, $rows);
         $signed = $rows->first(fn ($r) => str_contains($r['title'], 'договор'));
-        $this->assertSame('Андрей Кузнецов: подписанный договор', $signed['brief'] ?? null);
+        $this->assertSame('Подписанный договор', $signed['brief'] ?? null);
         $letter = $rows->first(fn ($r) => str_contains($r['title'], 'поставщику'));
         $this->assertTrue(mb_check_encoding($letter['title'], 'UTF-8'));
     }

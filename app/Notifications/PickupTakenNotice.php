@@ -20,7 +20,7 @@ final class PickupTakenNotice extends Notice
 
     public function title(): string
     {
-        return 'Вывоз передан в логистику: '.$this->offer->titleWithYear();
+        return 'Вывоз передан в логистику '.$this->offer->titleWithYear();
     }
 
     public function text(): ?string

@@ -22,7 +22,7 @@ final class RepriceNotice extends Notice
 
     public function title(): string
     {
-        return 'Переоценка: '.$this->reprice->offer->titleWithYear();
+        return 'Переоценка '.$this->reprice->offer->titleWithYear();
     }
 
     public function text(): ?string

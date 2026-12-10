@@ -93,7 +93,7 @@ final class YourTurnNotice extends Notice
 
     public static function telegramTitle(Requirement $r): string
     {
-        return $r->title.': '.$r->offer->titleWithYear();
+        return $r->title.' '.$r->offer->titleWithYear();
     }
 
     /** @return list<string|null> */

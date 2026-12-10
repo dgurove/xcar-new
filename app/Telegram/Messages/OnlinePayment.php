@@ -38,7 +38,7 @@ final class OnlinePayment extends Message
             default => 'Оплачено по ссылке',
         };
 
-        return $head.($offer ? ': '.$offer->titleWithYear() : '');
+        return $head.($offer ? ' '.$offer->titleWithYear() : '');
     }
 
     protected function lines(): array

@@ -94,7 +94,7 @@ final class StageDueNotice extends Notice
     public function toTelegram(): ?array
     {
         return $this->dealId === null ? null : [
-            'title' => $this->what().': '.$this->offer->titleWithYear(),
+            'title' => $this->what().' '.$this->offer->titleWithYear(),
             'lines' => Text::lines($this->offer),
             'button' => 'Открыть сделку',
         ];

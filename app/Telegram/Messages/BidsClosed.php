@@ -22,7 +22,7 @@ final class BidsClosed extends Message
 
     protected function title(): string
     {
-        return 'Приём закрыт: '.$this->offer->titleWithYear();
+        return 'Приём закрыт '.$this->offer->titleWithYear();
     }
 
     protected function lines(): array

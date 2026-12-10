@@ -67,6 +67,40 @@ final class Text
         }, $lines);
     }
 
+    /**
+     * Последний вид сообщения перед отправкой (11.12.2026, владелец: «двоеточие — это нейрослоп», «убрать вин, убрать слово
+     * „Убыток“»): машина из заголовка «Можно забирать: Hyundai Tucson, 2019» уходит своей строкой (стык — двоеточие, запятая,
+     * «по» — срезается), сотруднику — без VIN и без слова «убыток» у номера (он и так в `<code>`). Менеджеру VIN остаётся.
+     *
+     * @param  array{title: string, lines: list<mixed>}  $message
+     * @return array{title: string, lines: list<mixed>}
+     */
+    public static function tidy(array $message, ?string $car, bool $staff): array
+    {
+        $title = (string) $message['title'];
+        $lines = array_values(array_filter($message['lines'] ?? [], fn ($l) => $l !== null && $l !== ''));
+        if ($car !== null && $car !== '') {
+            $rest = str_contains($title, $car) ? \App\Notifications\Notice::without($title, $car) : $title;
+            if ($rest !== '') {
+                $title = $rest;
+                // Машина — первой строкой, если строки её ещё не называют (у письма она после «Кому»).
+                collect($lines)->contains(fn ($l) => str_contains((string) $l, $car)) || array_unshift($lines, $car);
+            }
+        }
+        if ($staff) {
+            $lines = array_values(array_filter(array_map(function ($l) {
+                if (! $l instanceof HtmlString) {
+                    return $l;
+                }
+                $html = (string) preg_replace(['/VIN <code>[^<]*<\/code>(,\s*)?/u', '/(^|\s)[Уу]быток (?=<code>)/u', '/^[,\s]+|[,\s]+$/u'], ['', '$1', ''], (string) $l);
+
+                return mb_trim($html) === '' ? null : new HtmlString(mb_trim($html));
+            }, $lines), fn ($l) => $l !== null && $l !== ''));
+        }
+
+        return ['title' => $title, 'lines' => $lines] + $message;
+    }
+
     /** Админ или модератор CRM: им номер убытка в Telegram. Менеджер без этих ролей — нет. */
     public static function staff(\App\Users\User $user): bool
     {

@@ -19,10 +19,10 @@ final class BatchNotice extends Notice
         return true;
     }
 
-    /** Сводное — своим видом пачки: «Сводка: Срок вышел», «Сводка: Новые вывозы». */
+    /** Сводное — своим видом пачки: «Сводка «Срок вышел»», «Сводка «Новые вывозы»». */
     public function label(): string
     {
-        return 'Сводка: '.trim(str_replace('%s', '', Batch::KINDS[$this->key][0] ?? $this->key), ' :');
+        return 'Сводка «'.trim(str_replace('%s', '', Batch::KINDS[$this->key][0] ?? $this->key), ' :,').'»';
     }
 
     public function kind(): string

@@ -20,7 +20,7 @@ final class DocRecalledNotice extends Notice
 
     public function title(): string
     {
-        return $this->what.' отозван: '.$this->deal->offer->titleWithYear();
+        return $this->what.' отозван '.$this->deal->offer->titleWithYear();
     }
 
     public function text(): ?string

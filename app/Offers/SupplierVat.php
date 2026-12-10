@@ -338,7 +338,7 @@ final class SupplierVat
                 app(SyncDealInvoices::class)($deal->fresh(), $by ?? Robot::user());
             }
             $what = 'НДС поставщика '.Vat::label($rate).' '.self::fromWord($source)
-                .($paid ? ', а счёт за ТС уже оплачен с другим НДС: разберитесь' : ', счёт за ТС по нему');
+                .($paid ? ', а счёт за ТС уже оплачен с другим НДС, нужно разобраться' : ', счёт за ТС по нему');
             Notify::toDeals(DealEventNotice::supplierVat($deal, $what, $paid));
         }
 

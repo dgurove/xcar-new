@@ -267,6 +267,9 @@ class SupplierVatTest extends TestCase
     {
         $deal = $this->deal(22);
         $admin = User::where('phone', '79000000001')->firstOrFail();
+        // Оплату подбора отмечает только принимающий её (08.12.2026, `FeeTakers`): этот админ — он.
+        \App\Offers\TabOwner::create(['preset' => \App\Offers\Responsibility::FEE_TAKER, 'user_id' => $admin->id, 'scope' => 'all', 'notify' => false]);
+        \App\Offers\TabOwner::forget();
         app(\App\Offers\Actions\UpdateDealMoney::class)($deal->fresh(), $admin, 30000, carPrice: 944000, setCarPrice: true);
         $crm = fn (string $p) => \App\Support\Surface::Crm->url('/work/deals/'.$deal->id.$p);
         $sale = $this->live($deal, ChargeKind::Sale)->sole();

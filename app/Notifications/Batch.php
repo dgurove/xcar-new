@@ -23,12 +23,12 @@ final class Batch
 
     /** Вид пачки → заголовок сводного (число вставляется) и куда ведёт. */
     public const KINDS = [
-        'stage-overdue' => ['Срок вышел: %s', ['шаг', 'шага', 'шагов'], 'crm', '/offers?preset=agree'],
-        'stage-due' => ['Срок подходит: %s', ['шаг', 'шага', 'шагов'], 'crm', '/offers?preset=agree'],
-        'transport-moved' => ['Вывоз: %s', ['событие', 'события', 'событий'], 'logistics', '/transports'],
-        'transport-requested' => ['Новые вывозы: %s', ['задача', 'задачи', 'задач'], 'logistics', '/transports'],
-        'transport-waiting' => ['Вывоз ждёт назначения: %s', ['задача', 'задачи', 'задач'], 'logistics', '/transports?preset=new'],
-        'park-handled' => ['Приём и выдача: %s', ['ТС', 'ТС', 'ТС'], 'park', '/cars'],
+        'stage-overdue' => ['Срок вышел, %s', ['шаг', 'шага', 'шагов'], 'crm', '/offers?preset=agree'],
+        'stage-due' => ['Срок подходит, %s', ['шаг', 'шага', 'шагов'], 'crm', '/offers?preset=agree'],
+        'transport-moved' => ['Ход вывоза, %s', ['событие', 'события', 'событий'], 'logistics', '/transports'],
+        'transport-requested' => ['Новые вывозы, %s', ['задача', 'задачи', 'задач'], 'logistics', '/transports'],
+        'transport-waiting' => ['Вывоз ждёт назначения, %s', ['задача', 'задачи', 'задач'], 'logistics', '/transports?preset=new'],
+        'park-handled' => ['Приём и выдача, %s', ['ТС', 'ТС', 'ТС'], 'park', '/cars'],
     ];
 
     /** Отправить сотрудникам: пачкой, если уведомление массовое, иначе сразу. */

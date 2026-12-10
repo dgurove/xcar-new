@@ -25,7 +25,7 @@ final class BidsClosedPack extends Message
     {
         $n = $this->offers->count();
 
-        return 'Приём закрыт: '.$n.' '.Plural::of($n, ['предложение', 'предложения', 'предложений']);
+        return 'Приём закрыт, '.$n.' '.Plural::of($n, ['предложение', 'предложения', 'предложений']);
     }
 
     protected function lines(): array
@@ -35,7 +35,8 @@ final class BidsClosedPack extends Message
         $lines = ['С подтверждениями '.$with->count().', без подтверждений '.$without->count()];
         foreach ($with->take(self::MAX) as $offer) {
             $priced = $active($offer)->whereNotNull('amount');
-            $lines[] = $offer->titleWithYear().': '.$active($offer)->count().($priced->isNotEmpty() ? ', до '.Money::rub($priced->max('amount')) : '');
+            $n = $active($offer)->count();
+            $lines[] = $offer->titleWithYear().', '.$n.' '.Plural::of($n, ['подтверждение', 'подтверждения', 'подтверждений']).($priced->isNotEmpty() ? ' до '.Money::rub($priced->max('amount')) : '');
         }
         if (($more = $with->count() - self::MAX) > 0) {
             $lines[] = 'и ещё '.$more;

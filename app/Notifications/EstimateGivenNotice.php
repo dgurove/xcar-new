@@ -22,10 +22,11 @@ final class EstimateGivenNotice extends Notice
     {
         $e = $this->estimate;
 
-        return $e->user->shortName().': '.match (true) {
-            $e->agreed() => 'согласен с ценой '.Money::rub($e->amount),
-            $e->isCorrection() => Money::rub($e->amount).' вместо '.Money::rub($e->base_price),
-            default => 'оценка '.Money::rub($e->amount),
+        // Имя — строкой ниже (11.12.2026, владелец: «двоеточие — это нейрослоп»).
+        return match (true) {
+            $e->agreed() => 'Согласие с ценой '.Money::rub($e->amount),
+            $e->isCorrection() => 'Цена '.Money::rub($e->amount).' вместо '.Money::rub($e->base_price),
+            default => 'Оценка '.Money::rub($e->amount),
         };
     }
 
@@ -34,7 +35,7 @@ final class EstimateGivenNotice extends Notice
         $offer = $this->estimate->offer;
 
         // Эксклюзив (`FirstLook`): оценка уже цена, и машина в продаже только у него.
-        return $offer->titleWithYear().($offer->first_look_until ? ', опубликована только ему до '.Ago::at($offer->first_look_until, true, words: false) : '');
+        return $this->estimate->user->shortName().($offer->first_look_until ? ', опубликована только ему до '.Ago::at($offer->first_look_until, true, words: false) : '');
     }
 
     public function href(): string

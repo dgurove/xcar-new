@@ -20,14 +20,15 @@ final class ParallelBuyerNotice extends Notice
 
     public function title(): string
     {
-        return ($this->deal->buyer?->name ?? 'Менеджер').' прислал реквизиты (параллельно), '.$this->deal->offer->titleWithYear();
+        return 'Реквизиты параллельной сделки';
     }
 
     public function text(): ?string
     {
         $who = $this->deal->contract?->buyer;
 
-        return 'Покупатель: '.($who?->party?->name ?: $who?->name ?? 'без имени').'. Взять в работу можно в сделке, блок «Параллельно»';
+        // Имя менеджера — первым, без двоеточий (11.12.2026, владелец: «двоеточие — это нейрослоп»).
+        return ($this->deal->buyer?->name ?? 'Менеджер').', покупатель '.($who?->party?->name ?: $who?->name ?? 'без имени').', взять в работу можно в блоке «Параллельно»';
     }
 
     public function href(): string

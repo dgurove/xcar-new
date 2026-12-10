@@ -34,14 +34,29 @@ final class TelegramChannel
         return ['text' => $text, 'login_url' => ['url' => Surface::Site->url('/telegram/go?to='.rawurlencode($path)), 'request_write_access' => false]];
     }
 
+    /**
+     * Сообщение этому человеку в последнем виде: сотруднику #номер — номером убытка (`Text::forStaff`), машина из заголовка —
+     * строкой, без VIN (`Text::tidy`). Им же — образцы текстов (`telegram:sample`).
+     *
+     * @return array{title: string, lines: list<mixed>, button: string}
+     */
+    public static function shape(array $message, Notice $notice, User $user): array
+    {
+        $staff = \App\Telegram\Text::staff($user);
+        $lines = array_values(array_filter($message['lines'] ?? [], fn ($l) => $l !== null && $l !== ''));
+        $staff && $lines = \App\Telegram\Text::forStaff($lines);
+
+        return \App\Telegram\Text::tidy(['lines' => $lines] + $message, $notice->car(), $staff);
+    }
+
     public function send(User $user, Notice $notice): Sent
     {
         $message = $notice->telegramFor($user);
         if (! $user->telegram_chat_id || ! $message || ! $this->bot->configured()) {
             return Sent::skipped('Telegram не привязан');
         }
-        $lines = array_filter($message['lines'], fn ($l) => $l !== null && $l !== '');
-        \App\Telegram\Text::staff($user) && $lines = \App\Telegram\Text::forStaff($lines);
+        $message = self::shape($message, $notice, $user);
+        $lines = $message['lines'];
         // Шаг сделки супер-покупателю — без слова «менеджер» (`Users\Wording`); готовый HTML строки — как есть.
         $say = fn ($l) => $l instanceof \Illuminate\Support\HtmlString || ! $notice->speaksRoute() ? $l : Wording::for($user, (string) $l);
         $text = implode("\n", ['<b>'.e($say($message['title'])).'</b>', ...array_map(fn ($l) => e($say($l)), $lines)]);

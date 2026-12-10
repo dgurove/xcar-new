@@ -78,7 +78,7 @@ final class ClientFailed extends Message
         }
         $user = $userId ? \App\Users\User::find($userId) : null;
         NotifyOwner::dispatch(new self(array_values(array_filter([
-            $offer ? trim($offer->title().' № '.$offer->number) : 'Машина не найдена: '.$url,
+            $offer ? trim($offer->title().' № '.$offer->number) : 'Машина не найдена, '.$url,
             $offer?->position(Track::Sale)?->stage?->name ? 'Шаг «'.$offer->position(Track::Sale)->stage->name.'»' : null,
             $user ? $user->name.' (#'.$user->id.')' : 'Гость',
         ])), 'Окно письма закрылось, письмо не ушло'));

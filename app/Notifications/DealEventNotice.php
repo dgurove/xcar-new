@@ -38,15 +38,18 @@ final class DealEventNotice extends Notice
         private ?User $by,
         private bool $loud = false,
         private ?string $path = null,
-        // Строки Telegram вместо `Text::lines` (письмо поставщику: кому, убыток, текст, вложения).
+        // Строки Telegram вместо `Text::lines` (письмо поставщику: кому, машина, убыток, текст, вложения).
         private ?array $tg = null,
+        // Имя уже в заголовке («Алина Ходасевич отправлено письмо»), строкой ниже его нет.
+        private bool $named = false,
     ) {}
 
     /**
      * Наше письмо по сделке ушло; доп. просьба — своими словами. Каждое — своим уведомлением (10.12.2026, владелец про сводку
      * «Письма поставщикам: 3 письма»: «непонятно, чего хочет; надо по отдельности — кто отправил, кому, что в нём, какой номер
-     * убытка»): заголовок «Алина Ходасевич: письмо АльфаСтрахование, машина», строки — кому, убыток, текст, вложения; «Открыть» —
-     * само письмо в окне писем машины. Только сотрудникам (`Notify::toDeals`): вендор и убыток менеджеру не уходят.
+     * убытка»): заголовок «Алина Ходасевич отправлено письмо» (11.12.2026, владелец: без двоеточия, вендора, VIN и слова
+     * «Убыток»), строки — кому, машина, номер убытка, текст, вложения; «Открыть» — само письмо в окне писем машины. Только
+     * сотрудникам (`Notify::toDeals`): убыток менеджеру не уходит.
      */
     public static function ourLetter(Offer $offer, Message $letter, ?User $by): self
     {
@@ -56,45 +59,44 @@ final class DealEventNotice extends Notice
         $words = Str::limit(trim((string) $letter->shownText()), 600);
         $to = $letter->addressesOfKind(\App\Mail\AddressKind::To)->pluck('email')->filter()->implode(', ');
         $files = $letter->files()->pluck('filename')->filter()->values();
-        $vendor = $offer->vendor?->name;
-        // «Алина Ходасевич: письмо АльфаСтрахование, Hyundai Santa Fe, 2019» — кто и кому (`title`); имена не склоняем.
-        $what = ($extra !== '' ? 'доп. просьба' : 'письмо').($vendor ? ' '.$vendor : ' поставщику');
+        // «Алина Ходасевич отправлено письмо» — имя без склонения, без рода (пола в CRM нет).
+        $what = $extra !== '' ? 'отправлена доп. просьба' : 'отправлено письмо';
         $body = $extra !== '' ? $extra : ($words ?: (string) $letter->subject);
         $ref = $offer->claim_ref;
-        // Лента — одной строкой: кому, убыток, слова письма (переносы — пробелом).
-        $line = Str::limit(implode('. ', array_filter([
+        // Лента — одной строкой: кому, номер убытка, слова письма (переносы — пробелом); машина — капсулой.
+        $line = Str::limit(implode(', ', array_filter([
             $to !== '' ? 'Кому: '.$to : null,
-            $ref ? 'Убыток '.$ref : null,
+            $ref,
             trim((string) preg_replace('/\s+/u', ' ', $body)),
         ])), 300);
         $tg = array_values(array_filter([
             $to !== '' ? 'Кому: '.$to : null,
-            $ref ? new \Illuminate\Support\HtmlString('Убыток <code>'.e($ref).'</code>') : null,
-            Text::vin($offer),
+            $offer->titleWithYear(),
+            $ref ? new \Illuminate\Support\HtmlString('<code>'.e($ref).'</code>') : null,
             $body,
             $files->isNotEmpty() ? 'Вложения: '.$files->implode(', ') : null,
         ]));
 
         return new self($offer, $extra !== '' ? 'extra-ask' : 'our-letter', $extra !== '' ? 'Доп. просьба поставщику' : 'Письмо поставщику ушло',
             $what, $line, 'our_mail', $by,
-            path: '/offers/'.$offer->number.'?window='.rawurlencode('/offers/'.$offer->number.'/letters?at='.$letter->id), tg: $tg);
+            path: '/offers/'.$offer->number.'?window='.rawurlencode('/offers/'.$offer->number.'/letters?at='.$letter->id), tg: $tg, named: true);
     }
 
     /** Менеджер сам попросил «Доп. запрос…» (27.11.2026, `Offers\ExtraWant`) — громко: ждёт наше письмо. */
     public static function extraWanted(Deal $deal, ExtraAsk $ask, User $manager): self
     {
-        return new self($deal->offer, 'extra-want', 'Менеджер просит доп. запрос', 'просит запросить: '.ExtraWant::words($ask, lower: true), $ask->comment,
+        return new self($deal->offer, 'extra-want', 'Менеджер просит доп. запрос', 'Просит запросить '.ExtraWant::words($ask, lower: true), $ask->comment,
             'managers', $manager, loud: true, path: self::dealPath($deal));
     }
 
     /** Запланированное письмо поставщику не ушло (27.11.2026, `Offers\PlannedLetters`) — громко: написать руками. */
     public static function plannedFailed(Deal $deal, string $why): self
     {
-        return new self($deal->offer, 'planned-failed', 'Запланированное письмо не ушло', 'запланированное письмо поставщику не ушло', $why,
+        return new self($deal->offer, 'planned-failed', 'Запланированное письмо не ушло', 'Запланированное письмо поставщику не ушло', $why,
             'deals', null, loud: true, path: self::dealPath($deal));
     }
 
-    /** Шаг сделки сдвинул сотрудник: «Андрей Кузнецов: «Оплата получена», дальше «Подписание»». */
+    /** Шаг сделки сдвинул сотрудник: «Шаг «Оплата получена», дальше «Подписание»», имя строкой ниже. */
     public static function stageMoved(Deal $deal, Stage $to, ?Outcome $exit, User $by): self
     {
         return new self($deal->offer, 'stage', 'Шаг сделки сдвинули', self::step($exit, $to), null, 'deals', $by, path: self::dealPath($deal));
@@ -121,7 +123,7 @@ final class DealEventNotice extends Notice
     {
         $who = $deal->buyer?->shortName() ?? 'аукцион';
 
-        return new self($deal->offer, 'opened', 'Сделка открыта', 'открыл сделку, менеджер '.$who.($deal->amount ? ', '.Money::rub((int) $deal->amount) : ''), null, 'deals', $by,
+        return new self($deal->offer, 'opened', 'Сделка открыта', 'Сделка открыта, менеджер '.$who.($deal->amount ? ', '.Money::rub((int) $deal->amount) : ''), null, 'deals', $by,
             path: self::dealPath($deal));
     }
 
@@ -139,20 +141,20 @@ final class DealEventNotice extends Notice
     {
         $himself = $by && $deal->buyer_id === $by->id;
 
-        return new self($deal->offer, 'cancelled', 'Сделка отменена', $himself ? 'отказался, сделка отменена' : 'сделка отменена', null,
+        return new self($deal->offer, 'cancelled', 'Сделка отменена', $himself ? 'Отказ от сделки, сделка отменена' : 'Сделка отменена', null,
             $himself ? 'managers' : 'deals', $by, loud: $himself, path: self::dealPath($deal));
     }
 
     /** «Показать менеджеру»: ответ поставщика ушёл менеджеру. */
     public static function disclosed(Deal $deal, User $by): self
     {
-        return new self($deal->offer, 'disclosed', 'Показали менеджеру', 'показал менеджеру ответ поставщика', null, 'deals', $by, path: self::dealPath($deal));
+        return new self($deal->offer, 'disclosed', 'Показали менеджеру', 'Ответ поставщика показан менеджеру', null, 'deals', $by, path: self::dealPath($deal));
     }
 
     /** Отправленный менеджеру счёт или договор отозвали (19.11.2026). */
     public static function recalled(Deal $deal, string $what, User $by): self
     {
-        return new self($deal->offer, 'recalled', $what.' отозван', 'отозвал у менеджера: '.mb_strtolower(mb_substr($what, 0, 1)).mb_substr($what, 1), null, 'deals', $by, path: self::dealPath($deal));
+        return new self($deal->offer, 'recalled', $what.' отозван', $what.' отозван у менеджера', null, 'deals', $by, path: self::dealPath($deal));
     }
 
     /** Новое подтверждение менеджера. */
@@ -163,9 +165,9 @@ final class DealEventNotice extends Notice
         // Внёс сотрудник (08.12.2026: вносят и модераторы, принимает админ) — за кого: «Себе» или менеджер; гаражное — словом, не «0 ₽».
         $what = $bid->isGarage() ? 'в гараж' : Money::rub((int) $bid->amount);
         $text = match (true) {
-            $bid->isOurs() => 'Себе: '.$what,
-            $by !== null && ! $by->is($bid->user) => 'за '.$bid->user->name.': '.$what,
-            default => $bid->isGarage() ? 'берёт в гараж' : 'подтверждает '.$what,
+            $bid->isOurs() => 'Подтверждение себе '.$what,
+            $by !== null && ! $by->is($bid->user) => 'Подтверждение '.$what.' за '.$bid->user->name,
+            default => $bid->isGarage() ? 'Берёт в гараж' : 'Подтверждение '.$what,
         };
 
         return new self($bid->offer, 'bid', 'Новое подтверждение', $text, null, 'bids', $by ?? $bid->user,
@@ -176,7 +178,7 @@ final class DealEventNotice extends Notice
     public static function bidRevised(Bid $bid, BidKind $wasKind, ?int $was): self
     {
         $bid->loadMissing('offer', 'user');
-        $now = $bid->kind === BidKind::Garage ? 'теперь в гараж' : 'теперь подтверждает '.Money::rub((int) $bid->amount);
+        $now = $bid->kind === BidKind::Garage ? 'Теперь в гараж' : 'Теперь подтверждение '.Money::rub((int) $bid->amount);
 
         return new self($bid->offer, 'bid', 'Подтверждение изменено', $now.', было '.ReviseBid::word($wasKind, $was), null, 'bids', $bid->user,
             path: '/offers/'.$bid->offer->number);
@@ -188,14 +190,14 @@ final class DealEventNotice extends Notice
         $offer = $p->invoice->deal->offer;
 
         return new self($offer, $confirmed ? 'payment-confirmed' : 'payment-rejected', $confirmed ? 'Оплата принята' : 'Оплата отклонена',
-            ($confirmed ? 'принял оплату ' : 'отклонил оплату ').Money::rub((int) $p->amount), $confirmed ? null : $p->reject_reason, 'money', $by,
+            ($confirmed ? 'Оплата принята ' : 'Оплата отклонена ').Money::rub((int) $p->amount), $confirmed ? null : $p->reject_reason, 'money', $by,
             path: '/work/money/invoices/'.$p->invoice_id);
     }
 
     private static function step(?Outcome $exit, Stage $to): string
     {
         // «Алина Ходасевич: Оплата подбора» читали как «Алина оплатила подбор» (08.12.2026, владелец): шаг — словом «шаг».
-        return $exit ? '«'.trim($exit->label).'», дальше «'.$to->name.'»' : 'сделка на шаге «'.$to->name.'»';
+        return $exit ? 'Шаг «'.trim($exit->label).'», дальше «'.$to->name.'»' : 'Сделка на шаге «'.$to->name.'»';
     }
 
     private static function dealPath(Deal $deal): string
@@ -213,14 +215,18 @@ final class DealEventNotice extends Notice
         return $this->label;
     }
 
+    /**
+     * Без «Имя: что, машина» (11.12.2026, владелец: «двоеточие — это нейрослоп»; имя — строкой ниже, пола в CRM нет): заголовок —
+     * само событие, машина — капсулой и строкой Telegram, имя — началом текста. У письма имя в заголовке (`named`).
+     */
     public function title(): string
     {
-        return ($this->by?->shortName() ?? 'Система').': '.$this->what.', '.$this->offer->titleWithYear();
+        return $this->named ? ($this->by?->shortName() ?? 'Система').' '.$this->what : Str::ucfirst($this->what);
     }
 
     public function text(): ?string
     {
-        return $this->line;
+        return $this->named ? $this->line : (implode(', ', array_filter([$this->by?->shortName(), $this->line])) ?: null);
     }
 
     public function href(): string
@@ -263,6 +269,6 @@ final class DealEventNotice extends Notice
 
     public function toTelegram(): ?array
     {
-        return ['title' => $this->title(), 'lines' => $this->tg ?? Text::lines($this->offer, $this->line), 'button' => 'Открыть'];
+        return ['title' => $this->title(), 'lines' => $this->tg ?? Text::lines($this->offer, $this->by?->shortName(), $this->line), 'button' => 'Открыть'];
     }
 }

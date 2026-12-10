@@ -23,7 +23,7 @@ final class DealInfoNotice extends Notice
 
     public function title(): string
     {
-        return 'Информация по сделке: '.$this->disclosure->deal->offer->titleWithYear();
+        return 'Информация по сделке '.$this->disclosure->deal->offer->titleWithYear();
     }
 
     public function text(): ?string
@@ -64,8 +64,8 @@ final class DealInfoNotice extends Notice
 
         return array_values(array_filter([
             ...$items->where('kind', '!=', 'file')->pluck('value')->all(),
-            $files ? 'Документы: '.$files : null,
-            $this->turn ? 'Дело: '.$this->turn->title : null,
+            $files ? $files.' '.\App\Support\Plural::of($files, ['документ', 'документа', 'документов']) : null,
+            $this->turn?->title,
         ]));
     }
 }

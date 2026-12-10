@@ -25,7 +25,7 @@ final class VendorLetter extends Message
 
     protected function title(): string
     {
-        return $this->vendor->name.': '.($this->offer?->titleWithYear() ?? ($this->letter->subject ?: 'письмо без темы'));
+        return $this->vendor->name.' пишет'.($this->offer ? ' по '.$this->offer->titleWithYear() : '');
     }
 
     protected function lines(): array

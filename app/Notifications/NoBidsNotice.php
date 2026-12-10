@@ -24,7 +24,7 @@ final class NoBidsNotice extends Notice
 
     public function title(): string
     {
-        return 'Ни одного подтверждения: '.$this->offer->titleWithYear();
+        return 'Ни одного подтверждения '.$this->offer->titleWithYear();
     }
 
     public function text(): ?string

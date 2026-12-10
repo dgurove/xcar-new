@@ -139,11 +139,25 @@ abstract class Notice extends Notification implements ShouldQueue
         if ($car === null || ! str_contains($title, $car)) {
             return $title;
         }
-        // `mb_trim`, не `trim`: тот режет байты, и «—» в списке (E2 80 94) срезал хвост «р» (D1 80) — «Подписанный догово\xD1»,
-        // строка ленты не писалась (26.11.2026, 30 `DealEventNotice` в `failed_jobs`).
-        $rest = mb_trim(str_replace($car, '', $title), " \u{00A0}:—–-,");
+        $rest = self::without($title, $car);
 
         return $rest !== '' ? $rest : ($this->textFor($user) ?? $title);
+    }
+
+    /**
+     * Заголовок без машины (11.12.2026, владелец: «двоеточие — это нейрослоп»): «Можно забирать: Hyundai Tucson, 2019» →
+     * «Можно забирать», «Армен пишет по Kia Rio» → «Армен пишет». Стык — двоеточие, запятая, тире, «по», «на», «о» — срезается.
+     * Пусто — заголовок был одной машиной. Им же Telegram (`Telegram\Text::tidy`).
+     */
+    public static function without(string $title, string $car): string
+    {
+        // `mb_trim`, не `trim`: тот режет байты, и «—» в списке (E2 80 94) срезал хвост «р» (D1 80) — «Подписанный догово\xD1»,
+        // строка ленты не писалась (26.11.2026, 30 `DealEventNotice` в `failed_jobs`).
+        // Машина вместе с предлогом перед ней: «Оплата по Kia Rio принята» → «Оплата принята».
+        $rest = (string) preg_replace('/(?:[\s\x{00A0}]+(?:по|на|о|об))?[\s\x{00A0}]*[:,—–-]?[\s\x{00A0}]*'.preg_quote($car, '/').'/u', ' ', $title);
+        $rest = (string) preg_replace(['/[\s\x{00A0}:,—–-]*(?:\s(?:по|на|о|об))?[\s\x{00A0}:,—–-]*$/u', '/^[\s\x{00A0}:,—–-]+/u', '/\s{2,}/u', '/\s+([,.])/u'], ['', '', ' ', '$1'], $rest);
+
+        return mb_trim($rest);
     }
 
     /** Вендор — лицо уведомления, когда пишет поставщик (логотип вместо аватара). */

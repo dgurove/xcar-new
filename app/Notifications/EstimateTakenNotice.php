@@ -14,7 +14,7 @@ final class EstimateTakenNotice extends EstimateNotice
 
     public function title(): string
     {
-        return ($this->estimate->isCorrection() ? 'Цену взяли: ' : 'Оценку взяли: ').Money::rub($this->estimate->amount);
+        return ($this->estimate->isCorrection() ? 'Цену ' : 'Оценку ').Money::rub($this->estimate->amount).' взяли';
     }
 
     public function text(): ?string

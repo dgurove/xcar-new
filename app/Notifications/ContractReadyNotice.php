@@ -17,7 +17,7 @@ final class ContractReadyNotice extends Notice
 
     public function title(): string
     {
-        return 'ДКП готов: '.$this->deal->offer->titleWithYear();
+        return 'ДКП готов '.$this->deal->offer->titleWithYear();
     }
 
     public function text(): ?string

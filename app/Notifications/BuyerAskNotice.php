@@ -57,7 +57,7 @@ final class BuyerAskNotice extends Notice
 
     public function toTelegram(): ?array
     {
-        return ['title' => 'Указать покупателя: '.$this->deal->offer->titleWithYear(),
+        return ['title' => 'Указать покупателя '.$this->deal->offer->titleWithYear(),
             'lines' => Text::lines($this->deal->offer),
             'button' => 'Указать покупателя'];
     }

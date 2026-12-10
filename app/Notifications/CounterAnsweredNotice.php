@@ -19,7 +19,7 @@ final class CounterAnsweredNotice extends Notice
 
     public function title(): string
     {
-        return ($this->agreed ? 'Согласен на ' : 'Отказ от ').Money::plain($this->bid->counter_amount).': № '.$this->bid->offer->number;
+        return ($this->agreed ? 'Согласие на ' : 'Отказ от ').Money::plain($this->bid->counter_amount);
     }
 
     public function text(): ?string
@@ -27,7 +27,7 @@ final class CounterAnsweredNotice extends Notice
         // Резерв согласился при идущей сделке, а передать сразу не вышло (19.11.2026) — передать руками «Отдать…».
         $how = match (true) {
             ! $this->agreed => ', подтверждение снято',
-            $this->stuck !== null => ', передать вручную: '.$this->stuck,
+            $this->stuck !== null => ', передать вручную, '.$this->stuck,
             default => ', сделка открыта',
         };
 

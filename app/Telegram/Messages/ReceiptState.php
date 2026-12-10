@@ -59,7 +59,7 @@ final class ReceiptState extends Message
         };
         $offer = $this->offer();
 
-        return $head.($offer ? ': '.$offer->titleWithYear() : '');
+        return $head.($offer ? ' '.$offer->titleWithYear() : '');
     }
 
     protected function lines(): array

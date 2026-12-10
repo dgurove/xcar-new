@@ -82,7 +82,7 @@ final class RepriceAskNotice extends Notice
     public static function telegramTitle(RepriceAsk $ask): string
     {
         // Слово «закупочная» — только где она у него на экране (`RepriceAsk::shownAs`).
-        return 'Новая цена: '.$ask->offer->titleWithYear();
+        return 'Новая цена '.$ask->offer->titleWithYear();
     }
 
     /** @return array<int, mixed> */
@@ -91,10 +91,10 @@ final class RepriceAskNotice extends Notice
         $p = $ask->pairs();
 
         if ($ask->agreesOnly()) {
-            return Text::lines($ask->offer, 'Закупочная: '.\App\Support\Money::nums($ask->from_price).' → '.\App\Support\Money::rub($ask->to_price));
+            return Text::lines($ask->offer, 'Закупочная '.\App\Support\Money::nums($ask->from_price).' → '.\App\Support\Money::rub($ask->to_price));
         }
 
-        return Text::lines($ask->offer, 'Было: '.$p['was'], 'Стало: '.$p['now']);
+        return Text::lines($ask->offer, 'Было '.$p['was'], 'Стало '.$p['now']);
     }
 
     /** Цена — в теме «Подтверждения и цена» (`Categories::topics`). */

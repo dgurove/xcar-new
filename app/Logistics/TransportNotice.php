@@ -83,14 +83,14 @@ final class TransportNotice extends Notice
     {
         $vendor = $t->offer?->vendor?->name;
 
-        return (new self($t, ($vendor ? $vendor.' пишет: ' : 'Поставщик пишет: ').$t->title(), $words !== '' ? Str::limit($words, 160) : null, true, true))
+        return (new self($t, ($vendor ?: 'Поставщик').' пишет по '.$t->title(), $words !== '' ? Str::limit($words, 160) : null, true, true))
             ->variant('supplier-wrote', 'Поставщик написал о вывозе');
     }
 
     /** Новый вывоз — админам: выбрать, кто вывозит. */
     public static function requested(Transport $t): self
     {
-        return (new self($t, 'Вывоз: '.$t->title(), self::where($t), true, true))->variant('requested', 'Новый вывоз');
+        return (new self($t, 'Новый вывоз '.$t->title(), self::where($t), true, true))->variant('requested', 'Новый вывоз');
     }
 
     /**
@@ -99,15 +99,15 @@ final class TransportNotice extends Notice
      */
     public static function waiting(Transport $t): self
     {
-        return (new self($t, 'Вывоз ждёт назначения: '.$t->title(), self::where($t), false, true, batch: 'transport-waiting'))->variant('waiting', 'Вывоз ждёт назначения');
+        return (new self($t, 'Вывоз ждёт назначения '.$t->title(), self::where($t), false, true, batch: 'transport-waiting'))->variant('waiting', 'Вывоз ждёт назначения');
     }
 
     /** Поручение исполнителю или логисту. */
     public static function assigned(Transport $t, User $to): self
     {
         return ($t->channel === Channel::Logist && ! $t->isExecutedBy($to)
-            ? new self($t, 'Вывоз в регионе: '.$t->title(), self::where($t), true, true)
-            : new self($t, 'Вывоз поручен: '.$t->title(), implode(', ', array_filter([self::where($t), $t->ownerName() ? 'владелец '.$t->ownerName() : null])), true, true,
+            ? new self($t, 'Вывоз в регионе '.$t->title(), self::where($t), true, true)
+            : new self($t, 'Вывоз поручен '.$t->title(), implode(', ', array_filter([self::where($t), $t->ownerName() ? 'владелец '.$t->ownerName() : null])), true, true,
                 // Исполнитель, чей дом — сайт (покупатель или менеджер с галкой «Исполнитель вывоза», 01.12.2026): сразу на страницу задачи
                 // без входа, а не в логистику; на сайте она же — группой «Вывезти» в «Гараже».
                 $t->isExecutedBy($to) && $t->trip_code && \App\Support\Surface::homeFor($to) === \App\Support\Surface::Site ? '/trip/'.$t->trip_code : null))->variant('assigned', 'Вывоз поручен');
@@ -116,13 +116,13 @@ final class TransportNotice extends Notice
     /** Модератору — оформить и отправить документы СДЭКом. */
     public static function docsNeeded(Transport $t): self
     {
-        return (new self($t, 'Отправить документы: '.$t->title(), implode(', ', array_filter([$t->executor?->name, $t->executor?->cdek_point])), true, true))->variant('docs-needed', 'Отправить документы');
+        return (new self($t, 'Отправить документы '.$t->title(), implode(', ', array_filter([$t->executor?->name, $t->executor?->cdek_point])), true, true))->variant('docs-needed', 'Отправить документы');
     }
 
     /** Исполнителю — трек отправленных документов. */
     public static function docsSent(Transport $t): self
     {
-        return (new self($t, 'Документы отправлены СДЭКом: '.$t->title(), 'Трек '.$t->docs_track, true, true))->variant('docs-sent', 'Документы отправлены');
+        return (new self($t, 'Документы отправлены СДЭКом '.$t->title(), 'Трек '.$t->docs_track, true, true))->variant('docs-sent', 'Документы отправлены');
     }
 
     /** Ход задачи — админам: созвонились, вывезена (ключи), привёз, отменили. */
@@ -130,10 +130,10 @@ final class TransportNotice extends Notice
     {
         $keys = $t->car?->keys_count;
         [$title, $text] = match ($step) {
-            'agreed' => ['Созвонились: '.$t->title(), $t->next()],
-            'picked' => ['Вывезена: '.$t->title(), implode(', ', array_filter([$keys === null ? null : ($keys === 1 ? '1 ключ!' : $keys.' '.Plural::of($keys, ['ключ', 'ключа', 'ключей'])), $t->destinationLabel()]))],
-            'delivered' => ['Привёз: '.$t->title(), $t->destinationLabel()],
-            default => [$t->state->label().': '.$t->title(), $t->cancel_reason],
+            'agreed' => ['Созвонились по '.$t->title(), $t->next()],
+            'picked' => ['Вывезена '.$t->title(), implode(', ', array_filter([$keys === null ? null : ($keys === 1 ? '1 ключ!' : $keys.' '.Plural::of($keys, ['ключ', 'ключа', 'ключей'])), $t->destinationLabel()]))],
+            'delivered' => ['Привезена '.$t->title(), $t->destinationLabel()],
+            default => [$t->state->label().' '.$t->title(), $t->cancel_reason],
         };
 
         return (new self($t, $title, $text, false, $step === 'picked'))->variant('moved', 'Ход вывоза');
@@ -142,7 +142,7 @@ final class TransportNotice extends Notice
     /** Дата вывоза прошла, «Забрал» нет — админам и исполнителю. */
     public static function late(Transport $t): self
     {
-        return (new self($t, 'Не вывезли в срок: '.$t->title(), $t->carrier(), true, true))->variant('late', 'Не вывезли в срок');
+        return (new self($t, 'Не вывезли в срок '.$t->title(), $t->carrier(), true, true))->variant('late', 'Не вывезли в срок');
     }
 
     /**
@@ -156,15 +156,15 @@ final class TransportNotice extends Notice
             $silent ? 'без созвона '.$silent : null,
         ]);
 
-        return (new self(null, 'Вывоз ждёт: '.implode(', ', $parts), 'дольше суток', true, true))->variant('stale', 'Вывоз ждёт');
+        return (new self(null, 'Вывоз ждёт дольше суток', implode(', ', $parts), true, true))->variant('stale', 'Вывоз ждёт');
     }
 
     /** Сутки без шага — исполнителю «созвонитесь», логисту «назначьте исполнителя». */
     public static function callDue(Transport $t): self
     {
         return ($t->state === TransportState::Logist
-            ? new self($t, 'Назначить исполнителя: '.$t->title(), self::where($t), true, true)
-            : new self($t, 'Созвониться с владельцем: '.$t->title(), implode(', ', array_filter([$t->ownerName(), $t->ownerPhone()])), true, true))->variant('call-due', 'Назначить или созвониться');
+            ? new self($t, 'Назначить исполнителя '.$t->title(), self::where($t), true, true)
+            : new self($t, 'Созвониться с владельцем '.$t->title(), implode(', ', array_filter([$t->ownerName(), $t->ownerPhone()])), true, true))->variant('call-due', 'Назначить или созвониться');
     }
 
     /**
@@ -174,19 +174,19 @@ final class TransportNotice extends Notice
     public static function assignedMany(int $n, bool $logist): self
     {
         return ($logist
-            ? new self(null, 'Вывозы в регионах: '.$n, 'нужно назначить исполнителей и цену', true, true, '/transports?preset=logist')
-            : new self(null, 'Поручено вывозов: '.$n, 'нужно созвониться с владельцами', true, true, '/transports?preset=work'))->variant('assigned-many', 'Вывозы поручены');
+            ? new self(null, $n.' '.Plural::of($n, ['вывоз', 'вывоза', 'вывозов']).' в регионах', 'нужно назначить исполнителей и цену', true, true, '/transports?preset=logist')
+            : new self(null, 'Поручено '.$n.' '.Plural::of($n, ['вывоз', 'вывоза', 'вывозов']), 'нужно созвониться с владельцами', true, true, '/transports?preset=work'))->variant('assigned-many', 'Вывозы поручены');
     }
 
     public static function docsNeededMany(int $n): self
     {
-        return (new self(null, 'Отправить документы: '.$n.' '.Plural::of($n, ['вывоз', 'вывоза', 'вывозов']), null, true, true, '/documents'))->variant('docs-needed-many', 'Отправить документы, пачкой');
+        return (new self(null, 'Отправить документы по '.$n.' '.Plural::of($n, ['вывозу', 'вывозам', 'вывозам']), null, true, true, '/documents'))->variant('docs-needed-many', 'Отправить документы, пачкой');
     }
 
     /** Отменили пачкой — другим админам одной строкой. */
     public static function cancelledMany(int $n, ?string $reason): self
     {
-        return (new self(null, 'Отменено вывозов: '.$n, $reason, false, false, '/transports?preset=all'))->variant('cancelled-many', 'Вывозы отменены');
+        return (new self(null, 'Отменено '.$n.' '.Plural::of($n, ['вывоз', 'вывоза', 'вывозов']), $reason, false, false, '/transports?preset=all'))->variant('cancelled-many', 'Вывозы отменены');
     }
 
     /**
@@ -195,24 +195,24 @@ final class TransportNotice extends Notice
      */
     public static function cancelledYours(Transport $t): self
     {
-        return (new self($t, 'Вывоз отменён: '.$t->title(), $t->cancel_reason, true, true))->variant('cancelled-yours', 'Ваш вывоз отменён');
+        return (new self($t, 'Вывоз отменён '.$t->title(), $t->cancel_reason, true, true))->variant('cancelled-yours', 'Вывоз отменён');
     }
 
     /** Покупатель аукциона забрал сам (20.10.2026) — логисту и исполнителю, что уже взяли задачу: ехать не нужно. */
     public static function auctionYours(Transport $t): self
     {
-        return (new self($t, 'Вывоз не нужен: '.$t->title(), 'забрал покупатель аукциона', true, true, '/transports'))->variant('auction-yours', 'Вывоз не нужен');
+        return (new self($t, 'Вывоз не нужен '.$t->title(), 'забрал покупатель аукциона', true, true, '/transports'))->variant('auction-yours', 'Вывоз не нужен');
     }
 
     public static function cancelledYoursMany(int $n, ?string $reason): self
     {
-        return (new self(null, 'Отменено вывозов: '.$n, $reason, true, true, '/transports?preset=all'))->variant('cancelled-yours-many', 'Ваши вывозы отменены');
+        return (new self(null, 'Отменено '.$n.' '.Plural::of($n, ['вывоз', 'вывоза', 'вывозов']), $reason, true, true, '/transports?preset=all'))->variant('cancelled-yours-many', 'Вывозы отменены пачкой');
     }
 
     /** «Куда везти» поменял не тот, кто везёт, — логисту и исполнителю, у кого задача уже в работе. */
     public static function rerouted(Transport $t): self
     {
-        return (new self($t, 'Куда везти: '.$t->title(), $t->routeLabel() ?? 'пока неизвестно', true, true))->variant('rerouted', 'Куда везти');
+        return (new self($t, 'Куда везти '.$t->title(), $t->routeLabel() ?? 'пока неизвестно', true, true))->variant('rerouted', 'Куда везти');
     }
 
     /**
@@ -225,26 +225,26 @@ final class TransportNotice extends Notice
         $route = $t->routeLabel();
 
         return (new self($t, ($deal->isGarage() ? 'В гараж: ' : 'В сделку: ').$t->title(),
-            implode(', ', array_filter(['менеджер '.($deal->buyer?->shortName() ?? '—'), $route ? 'везти: '.$route : null])), true, true))
+            implode(', ', array_filter(['менеджер '.($deal->buyer?->shortName() ?? '—'), $route ? 'везти '.$route : null])), true, true))
             ->variant('given', 'Отдали менеджеру');
     }
 
     /** Везёт сам менеджер — логисту и исполнителю, что уже взяли задачу: ехать не нужно (10.11.2026). */
     public static function selfPickup(Transport $t): self
     {
-        return (new self($t, 'Вывоз не нужен: '.$t->title(), 'забирает сам менеджер'.(($m = $t->executor?->shortName()) ? ' '.$m : ''), true, true))->variant('self-pickup', 'Забирает менеджер');
+        return (new self($t, 'Вывоз не нужен '.$t->title(), 'забирает сам менеджер'.(($m = $t->executor?->shortName()) ? ' '.$m : ''), true, true))->variant('self-pickup', 'Забирает менеджер');
     }
 
     /** «Уже вывезли» пачкой — другим ведущим одной строкой. */
     public static function backdatedMany(int $n): self
     {
-        return (new self(null, 'Отмечено вывезенными: '.$n, null, false, false, '/transports?preset=done'))->variant('backdated-many', 'Отмечены вывезенными');
+        return (new self(null, 'Отмечено вывезенными '.$n, null, false, false, '/transports?preset=done'))->variant('backdated-many', 'Отмечены вывезенными');
     }
 
     /** Третий раз подряд не дозвонились — админам: решать, что дальше. */
     public static function unreachable(Transport $t): self
     {
-        return (new self($t, 'Не дозвонились 3 раза: '.$t->title(), implode(', ', array_filter([$t->carrier(), $t->ownerPhone()])), true, true))->variant('unreachable', 'Не дозвонились');
+        return (new self($t, 'Не дозвонились 3 раза '.$t->title(), implode(', ', array_filter([$t->carrier(), $t->ownerPhone()])), true, true))->variant('unreachable', 'Не дозвонились');
     }
 
     /** Город и адрес, откуда забирать. */
@@ -313,6 +313,12 @@ final class TransportNotice extends Notice
             $where && ! str_contains((string) $this->text, $where) ? $where : null,
             $this->text,
         ]];
+    }
+
+    /** Машина вывоза — строкой капсулы и Telegram, из заголовка она уходит (`Text::tidy`). */
+    public function car(): ?string
+    {
+        return $this->transport?->title() ?? parent::car();
     }
 
     /** Кнопка в Telegram — прямо в логистику. */

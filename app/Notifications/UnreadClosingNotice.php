@@ -33,7 +33,7 @@ final class UnreadClosingNotice extends Notice
     {
         $until = $this->closeAt->isToday() ? $this->closeAt->format('H:i') : Ago::day($this->closeAt, true);
 
-        return 'Приём до '.$until.': '.match (true) {
+        return 'Приём до '.$until.', '.match (true) {
             $this->offer !== null => $this->offer->titleWithYear(),
             $this->favorites > 0 => $this->favorites.' в избранном',
             $this->noBids > 0 => $this->noBids.' без подтверждений',
@@ -57,7 +57,7 @@ final class UnreadClosingNotice extends Notice
             ($this->favorites > 0 || $this->noBids > 0) && $this->unread > 0 ? $this->unread.' не открывали' : null,
         ]);
 
-        return $rest ? 'Ещё '.implode(', ', $rest).($brands ? ': '.$brands : '') : $brands;
+        return $rest ? 'Ещё '.implode(', ', $rest).($brands ? ', '.$brands : '') : $brands;
     }
 
     /** Есть машины, где подтверждения нет ни у кого, — громко: потеряем деньги (22.10.2026). */

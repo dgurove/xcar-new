@@ -24,7 +24,7 @@ final class ReleasedWithoutQr extends Message
             $v->titleWithYear().($v->ref ? ', '.$v->ref : ''),
             $v->vendor?->name,
             'Выдал '.$this->by->name,
-            'Причина: '.$this->reason,
+            'Причина '.$this->reason,
         ];
     }
 

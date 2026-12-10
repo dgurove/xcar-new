@@ -37,9 +37,9 @@ final class RepriceDecidedNotice extends Notice
         $car = $this->ask->offer->titleWithYear();
 
         return match ($this->what) {
-            self::ACCEPTED => 'Цена принята: '.$car,
-            self::COUNTERED => 'Контрпредложение: '.$car,
-            default => 'Сделка отменена: '.$car,
+            self::ACCEPTED => 'Цена принята '.$car,
+            self::COUNTERED => 'Контрпредложение '.$car,
+            default => 'Сделка отменена '.$car,
         };
     }
 

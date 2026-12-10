@@ -54,7 +54,7 @@ final class BidAcceptedNotice extends Notice
         $offer = $this->deal->offer;
 
         if ($this->deal->isGarage()) {
-            return ['title' => 'В гараж: '.$offer->titleWithYear(), 'lines' => Text::lines($offer, 'Ждём страховую'), 'button' => 'Открыть в гараже'];
+            return ['title' => 'В гараж '.$offer->titleWithYear(), 'lines' => Text::lines($offer, 'Ждём страховую'), 'button' => 'Открыть в гараже'];
         }
 
         // Что дальше — одной строкой: сначала ответ страховой (контакт придёт сам), иначе сразу шаг менеджера.

@@ -17,7 +17,7 @@ final class DealStepNotice extends Notice
 
     public function title(): string
     {
-        return ($this->deal->isGarage() ? 'В гараж № ' : 'Сделка № ').$this->deal->offer->number.': '.$this->stage->managerTitle($this->deal);
+        return $this->stage->managerTitle($this->deal);
     }
 
     /** Без описания этапа (18.11.2026, владелец: «описания убери везде»). */

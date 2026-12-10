@@ -31,11 +31,11 @@ final class StalledStepNotice extends Notice
     public function title(): string
     {
         if ($one = $this->one()) {
-            return $this->items[0][1].': '.$one->offer->titleWithYear();
+            return $this->items[0][1].' '.$one->offer->titleWithYear();
         }
         $n = count($this->items);
 
-        return 'Ждут ответа: '.$n.' '.Plural::of($n, ['сделка', 'сделки', 'сделок']);
+        return 'Ждут ответа '.$n.' '.Plural::of($n, ['сделка', 'сделки', 'сделок']);
     }
 
     public function text(): ?string
@@ -77,10 +77,10 @@ final class StalledStepNotice extends Notice
         return count($this->items) === 1 ? $this->items[0][0] : null;
     }
 
-    /** @return list<string> «Заберите автомобиль: Kia Rio, 2020», не больше пяти, дальше — «и ещё N». */
+    /** @return list<string> «Забрать автомобиль, Kia Rio, 2020», не больше пяти, дальше — «и ещё N». */
     private function lines(): array
     {
-        $lines = array_map(fn (array $i) => $i[1].': '.$i[0]->offer->titleWithYear(), array_slice($this->items, 0, self::LINES));
+        $lines = array_map(fn (array $i) => $i[1].', '.$i[0]->offer->titleWithYear(), array_slice($this->items, 0, self::LINES));
         if (($more = count($this->items) - self::LINES) > 0) {
             $lines[] = 'и ещё '.$more;
         }

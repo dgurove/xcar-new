@@ -10,6 +10,7 @@ use App\Garage\Car;
 use App\Http\Admin\MoneyController;
 use App\Support\Ago;
 use App\Support\Money;
+use App\Support\Plural;
 use App\Support\Surface;
 use App\Telegram\Text;
 use App\Users\User;
@@ -63,6 +64,12 @@ final class MoneyNotice extends Notice
         return $this->subject ?? parent::subject();
     }
 
+    /** Машина счёта — капсулой ленты и строкой Telegram (11.12.2026: текст — имя, машина в заголовок больше не пишется). */
+    public function car(): ?string
+    {
+        return parent::car() ?? ($this->offerNumber ? \App\Offers\Offer::where('number', $this->offerNumber)->first()?->titleWithYear() : null);
+    }
+
     /**
      * Менеджеру про его деньги — и в Telegram (вид задаёт фабрика); сотрудникам — тем сообщением, что уходило владельцу и
      * админам (`withTelegram`: «Сообщили об оплате» с «Поступила», «Перевести Альфе»…; 18.11.2026 — одно уведомление вместо двух).
@@ -110,7 +117,7 @@ final class MoneyNotice extends Notice
         }
 
         return (new self(\App\Billing\PayOffer::line($i).$when, $i->deal?->offer?->titleWithYear(), self::path($i, open: true), $i->deal?->offer?->number))
-            ->tg($i, $i->isDocument() ? 'Счёт по :car' : 'Оплата по :car', \App\Billing\PayOffer::name($i), Money::rub($i->remaining()).$when)->about($i)->variant('invoice-issued', 'Счёт выставлен');
+            ->tg($i, $i->isDocument() ? 'Новый счёт по :car' : 'Ссылка на оплату по :car', \App\Billing\PayOffer::name($i), Money::rub($i->remaining()).$when)->about($i)->variant('invoice-issued', 'Счёт выставлен');
     }
 
     /** Расчёт по машине в гараже: счёт к оплате — ведёт на машину. */
@@ -118,7 +125,7 @@ final class MoneyNotice extends Notice
     {
         return (new self(\App\Billing\PayOffer::name($i).($i->isDocument() ? ' на ' : ' ').Money::exact($i->remaining()),
             $car->offer->titleWithYear(), $car->url(), $car->offer->number))
-            ->tg($i, $i->isDocument() ? 'Счёт по :car' : 'Оплата по :car', \App\Billing\PayOffer::name($i),
+            ->tg($i, $i->isDocument() ? 'Новый счёт по :car' : 'Ссылка на оплату по :car', \App\Billing\PayOffer::name($i),
                 Money::exact($i->remaining()), 'Открыть')->variant('garage-invoice', 'Расчёт по гаражу');
     }
 
@@ -152,9 +159,11 @@ final class MoneyNotice extends Notice
         $i = $p->invoice;
         // Документ за менеджера приложил сотрудник (`PaymentSlipController`, 05.12.2026) — так и пишем, а не «менеджер сообщил».
         $staff = $by && $i->deal && $by->id !== $i->deal->buyer_id;
-        $what = $staff ? $by->shortName().' приложил документ об оплате за менеджера: ' : ($i->deal?->buyer?->shortName() ?? $i->party->name).' сообщил об оплате ';
+        // Имя — строкой ниже, машина — капсулой (11.12.2026, владелец: «двоеточие — это нейрослоп»).
+        $what = $staff ? 'Документ об оплате за менеджера ' : 'Менеджер сообщил об оплате ';
+        $who = $staff ? $by->shortName() : ($i->deal?->buyer?->shortName() ?? $i->party->name);
 
-        $notice = (new self($what.Money::rub($p->amount).' '.$i->byWhat(), $i->deal?->offer?->titleWithYear() ?? Car::ofInvoice($i)?->offer->titleWithYear(), Car::ofInvoice($i)?->crmUrl() ?? MoneyController::url($i), $i->deal?->offer?->number, true))->about($i);
+        $notice = (new self($what.Money::rub($p->amount).' '.$i->byWhat(), $who, Car::ofInvoice($i)?->crmUrl() ?? MoneyController::url($i), $i->deal?->offer?->number, true))->about($i);
         $notice->loud = true;
         $notice->actor = $staff ? $by : $i->deal?->buyer;
 
@@ -202,15 +211,15 @@ final class MoneyNotice extends Notice
         $i = $a->link->invoice;
         $why = $a->cancelLabel() ?? 'отклонено';
 
-        return (new self('Оплата по ссылке не прошла: '.$why, Str::ucfirst($i->noun()).', '.Money::rub($a->amount), self::path($i), $i->deal?->offer?->number))
-            ->tg($i, 'Оплата не прошла: :car', 'Оплата по ссылке не прошла, '.$i->noun(), Money::rub($a->amount).', '.$why.'. Ссылка работает, можно оплатить ещё раз')->about($i)->variant('declined', 'Оплата по ссылке не прошла');
+        return (new self('Оплата по ссылке не прошла', Str::ucfirst($why).', '.$i->noun().', '.Money::rub($a->amount), self::path($i), $i->deal?->offer?->number))
+            ->tg($i, 'Оплата по ссылке не прошла', 'Оплата по ссылке не прошла, '.$i->noun(), Money::rub($a->amount).', '.$why.'. Ссылка работает, можно оплатить ещё раз')->about($i)->variant('declined', 'Оплата по ссылке не прошла');
     }
 
     /** Переплата по ссылке или непробитый чек — сотрудникам в «Деньги». */
     public static function onlineTroubleStaff(AcquiringPayment $a, string $what): self
     {
         $i = $a->link->invoice;
-        $title = $what === 'overpaid' ? 'Переплата по ссылке '.Money::rub($a->overpaid()).', '.$i->noun().', нужно вернуть' : 'Чек не пробился: оплата '.Money::rub($a->amount).', '.$i->noun();
+        $title = $what === 'overpaid' ? 'Переплата по ссылке '.Money::rub($a->overpaid()).', '.$i->noun().', нужно вернуть' : 'Чек не пробился, оплата '.Money::rub($a->amount).', '.$i->noun();
 
         return (new self($title, $i->deal?->offer?->titleWithYear() ?? Car::ofInvoice($i)?->offer->titleWithYear(), \App\Http\Admin\MoneyController::url($i), $i->deal?->offer?->number, true))->about($i)->variant('online-trouble-staff', 'Сбой оплаты по ссылке');
     }
@@ -224,7 +233,7 @@ final class MoneyNotice extends Notice
     /** Из выписки пришли деньги, которые сами к счёту не легли. */
     public static function bankUnmatched(int $count, float $sum): self
     {
-        return (new self($count === 1 ? 'Поступление без счёта на '.Money::rub($sum) : 'Поступления без счёта: '.$count.' на '.Money::rub($sum), null, '/settings/bank/statement', null, true))->variant('bank-unmatched', 'Поступление без счёта');
+        return (new self($count === 1 ? 'Поступление без счёта на '.Money::rub($sum) : $count.' '.Plural::of($count, ['поступление', 'поступления', 'поступлений']).' без счёта на '.Money::rub($sum), null, '/settings/bank/statement', null, true))->variant('bank-unmatched', 'Поступление без счёта');
     }
 
     /** Просрочен счёт ПРАЙМ (сделка, гараж) — сотрудникам в «Деньги» CRM; счета парковки идут `ParkNotice`. */

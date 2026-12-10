@@ -20,7 +20,7 @@ final class RefusalNotice extends Notice
 
     public function title(): string
     {
-        return $this->what.': '.$this->offer->titleWithYear();
+        return $this->what.' '.$this->offer->titleWithYear();
     }
 
     public function text(): ?string

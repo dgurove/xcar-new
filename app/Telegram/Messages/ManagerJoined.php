@@ -23,7 +23,7 @@ final class ManagerJoined extends Message
             $this->manager->name,
             $this->manager->phone ? $this->manager->phoneFormatted() : null,
             $this->manager->email,
-            $creator ? 'По ссылке: '.$creator->name : null,
+            $creator ? 'По ссылке от '.$creator->name : null,
             self::moment($this->manager->created_at),
         ];
     }

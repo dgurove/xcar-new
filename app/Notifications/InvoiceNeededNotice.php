@@ -22,7 +22,7 @@ final class InvoiceNeededNotice extends Notice
 
     public function title(): string
     {
-        return \App\Workflow\Position::gapAction($this->gap, $this->deal)['title'].': '.$this->deal->offer->titleWithYear();
+        return \App\Workflow\Position::gapAction($this->gap, $this->deal)['title'].' '.$this->deal->offer->titleWithYear();
     }
 
     public function text(): ?string

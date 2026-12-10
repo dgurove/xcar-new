@@ -16,7 +16,7 @@ final class AccessOpenedNotice extends Notice
 
     public function text(): ?string
     {
-        return 'Предложения и галерея ждут вас.';
+        return 'Предложения и галерея открыты';
     }
 
     public function href(): string

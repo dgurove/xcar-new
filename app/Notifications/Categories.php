@@ -52,7 +52,7 @@ final class Categories
                 'handover' => $t('Выдача и вывоз', true),
             ] : []),
             ...($user->hasRole(Role::Manager) ? ['estimates' => $t('Оценки')] : []),
-            'offers' => $t($user->hasRole(Role::Manager, Role::SuperBuyer) ? 'Новые предложения' : 'Новые предложения для вас'),
+            'offers' => $t('Новые предложения'),
             ...($user->hasRole(Role::Manager, Role::SuperBuyer) ? ['closing' => $t('Конец приёма')] : []),
             'chats' => $t('Чаты'),
             ...($user->hasRole(Role::Manager) ? ['people' => $t('Покупатели')] : []),
@@ -85,7 +85,7 @@ final class Categories
             $add(['on' => ['offers' => 'Новые предложения', 'chats' => 'Чаты'], 'always' => ['Ответ на подтверждение', 'Сделки: дела и сроки', 'Счета']]);
         }
         if ($user->hasRole(Role::Buyer)) {
-            $add(['on' => ['offers' => 'Новые предложения для вас', 'chats' => 'Чаты'], 'always' => []]);
+            $add(['on' => ['offers' => 'Новые предложения', 'chats' => 'Чаты'], 'always' => []]);
         }
         // Покупатель с гаражом (20.10.2026): по машинам гаража — сделка и его счёт, как у супер-покупателя.
         if ($user->holdsAsBuyer() && $user->canGarage()) {

@@ -27,16 +27,20 @@ final class OurTurnNotice extends Notice
         return 'Ход за нами';
     }
 
+    /** Без «Имя: …, машина» (11.12.2026, владелец): ответ менеджера заголовком, машина — капсулой и строкой, имя — в тексте. */
     public function title(): string
     {
-        $did = $this->exit ? '«'.$this->exit->label.'»' : 'сделал своё';
-
-        return ($this->deal->buyer?->name ?? 'Менеджер').': '.$did.', '.$this->deal->offer->titleWithYear();
+        return $this->exit ? 'Ответ «'.$this->exit->label.'»' : 'Менеджер сделал свой шаг';
     }
 
     public function text(): ?string
     {
-        return ($this->to->isLetterStep() ? 'Написать поставщику: ' : 'Ваш ход: ').'«'.$this->to->name.'»';
+        return implode(', ', array_filter([$this->deal->buyer?->name, $this->next()]));
+    }
+
+    private function next(): string
+    {
+        return ($this->to->isLetterStep() ? 'написать поставщику на шаге «' : 'наш ход на шаге «').$this->to->name.'»';
     }
 
     public function href(): string
@@ -71,6 +75,6 @@ final class OurTurnNotice extends Notice
 
     public function toTelegram(): ?array
     {
-        return ['title' => $this->title(), 'lines' => Text::lines($this->deal->offer, $this->text()), 'button' => 'Открыть сделку'];
+        return ['title' => $this->title(), 'lines' => Text::lines($this->deal->offer, $this->deal->buyer?->name, \Illuminate\Support\Str::ucfirst($this->next())), 'button' => 'Открыть сделку'];
     }
 }

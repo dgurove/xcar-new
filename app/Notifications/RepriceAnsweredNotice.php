@@ -21,23 +21,24 @@ final class RepriceAnsweredNotice extends Notice
     public function title(): string
     {
         $ask = $this->ask;
-        $who = $ask->user?->shortName() ?? 'Менеджер';
-        $n = ', № '.$ask->offer->number;
 
+        // Имя — строкой ниже, машина — капсулой (11.12.2026, владелец: «двоеточие — это нейрослоп»).
         return match ($ask->state) {
-            RepriceAsk::OFFERED => $who.': предлагает '.Money::plain((int) $ask->offered_price).$n,
-            RepriceAsk::AGREED => $ask->agreesOnly() ? $who.': согласен на закупочную '.Money::plain($ask->to_price).$n
-                : $who.': '.($ask->counter_price ? 'согласен на ' : 'новая цена ').Money::plain((int) ($ask->bid_id ? $ask->bid?->amount : $ask->deal?->amount)).$n,
-            default => $who.': отказался от закупочной '.Money::plain($ask->to_price).$n,
+            RepriceAsk::OFFERED => 'Предлагает '.Money::plain((int) $ask->offered_price),
+            RepriceAsk::AGREED => $ask->agreesOnly() ? 'Согласие на закупочную '.Money::plain($ask->to_price)
+                : ($ask->counter_price ? 'Согласие на ' : 'Новая цена ').Money::plain((int) ($ask->bid_id ? $ask->bid?->amount : $ask->deal?->amount)),
+            default => 'Отказ от закупочной '.Money::plain($ask->to_price),
         };
     }
 
     public function text(): ?string
     {
+        $who = $this->ask->user?->shortName() ?? 'Менеджер';
+
         return match ($this->ask->state) {
-            RepriceAsk::OFFERED => $this->ask->offer->titleWithYear().': '.($this->ask->counter_price ? 'от контрпредложения отказался, ' : '').'принять, контрпредложение или отказ',
-            RepriceAsk::AGREED => $this->ask->offer->titleWithYear(),
-            default => $this->ask->offer->titleWithYear().($this->ask->deal_id ? ', сделка отменена, ТС в продаже' : ', подтверждение снято'),
+            RepriceAsk::OFFERED => $who.($this->ask->counter_price ? ', от контрпредложения отказ' : '').', принять, контрпредложение или отказ',
+            RepriceAsk::AGREED => $who,
+            default => $who.($this->ask->deal_id ? ', сделка отменена, ТС в продаже' : ', подтверждение снято'),
         };
     }
 

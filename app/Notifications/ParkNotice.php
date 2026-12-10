@@ -49,7 +49,7 @@ final class ParkNotice extends Notice
     {
         $v = fn (string $f) => $c->extracted[$f]['value'] ?? null;
 
-        return (new self('Письмо на приём: '.$c->title(), implode(', ', array_filter([$v('vendor'), $v('insured_phone')])), '/requests/from-mail'))->variant('letter', 'Письмо на приём');
+        return (new self('Письмо на приём '.$c->title(), implode(', ', array_filter([$v('vendor'), $v('insured_phone')])), '/requests/from-mail'))->variant('letter', 'Письмо на приём');
     }
 
     /** Заявку завела почта (`AutoRequest`): марку и VIN, которых нет в письме, дочитывают документы. */
@@ -57,7 +57,7 @@ final class ParkNotice extends Notice
     {
         $v = $r->vehicle;
 
-        return (new self($r->type->label().': '.$v->titleWithYear(), implode(', ', array_filter([$v->vendor?->name, $v->ref, $r->contact_phone])), '/cars/'.$v->id, $v->id))->variant('arrived', 'Заявка на приём или выдачу');
+        return (new self($r->type->label().' '.$v->titleWithYear(), implode(', ', array_filter([$v->vendor?->name, $v->ref, $r->contact_phone])), '/cars/'.$v->id, $v->id))->variant('arrived', 'Заявка на приём или выдачу');
     }
 
     public static function mail(Vehicle $v, Message $m): self
@@ -67,7 +67,7 @@ final class ParkNotice extends Notice
         $intent = Intent::tryFrom((string) $m->intent);
         $title = $intent && $intent->needsReply() ? $intent->title() : 'Письмо';
 
-        return (new self($title.': '.$v->titleWithYear(), ($m->from_name ?: $m->from_email).', '.($m->subject ?: 'без темы'), '/cars/'.$v->id, $v->id,
+        return (new self($title.' '.$v->titleWithYear(), ($m->from_name ?: $m->from_email).', '.($m->subject ?: 'без темы'), '/cars/'.$v->id, $v->id,
             telegram: $intent?->needsReply() ?? false, quiet: ! $intent?->needsReply()))->variant('mail', 'Письмо по ТС');
     }
 
@@ -75,44 +75,45 @@ final class ParkNotice extends Notice
     {
         $who = trim(($v->pickup_name ?? '').' '.($v->pickup_phone ?? ''));
 
-        return (new self('На выдачу: '.$v->titleWithYear(), $who ? 'Заберёт '.$who : ($m?->subject ?: null), '/cars/'.$v->id, $v->id))->variant('sold', 'На выдачу');
+        return (new self('На выдачу '.$v->titleWithYear(), $who ? 'Заберёт '.$who : ($m?->subject ?: null), '/cars/'.$v->id, $v->id))->variant('sold', 'На выдачу');
     }
 
     /** Письмо страховой «продано, заберёт …» по машине с живым пропуском нашей сделки — кому отдавать, решают люди. */
     public static function insurerSoldDeal(Vehicle $v, Pass $pass): self
     {
-        return (new self('Страховая продала ТС сделки XCAR: '.$v->titleWithYear(), 'По пропуску сделки ждём '.$pass->name.'. Сверьте со сделкой, прежде чем выдавать', '/cars/'.$v->id, $v->id, critical: true))->variant('insurer-sold-deal', 'Страховая продала ТС сделки');
+        return (new self('Страховая продала ТС сделки XCAR '.$v->titleWithYear(), 'По пропуску сделки ждём '.$pass->name.', нужно сверить со сделкой до выдачи', '/cars/'.$v->id, $v->id, critical: true))->variant('insurer-sold-deal', 'Страховая продала ТС сделки');
     }
 
     /** Отчёт о приёме не ушёл (`Park\Report`, 29.10.2026): тому, кто отправлял, со звуком — в деле «Повторить». */
     public static function reportFailed(Vehicle $v, string $reason): self
     {
-        return (new self('Отчёт не ушёл: '.$v->titleWithYear(), $reason, '/cars/'.$v->id, $v->id, critical: true))->variant('report-failed', 'Отчёт не ушёл');
+        return (new self('Отчёт не ушёл '.$v->titleWithYear(), $reason, '/cars/'.$v->id, $v->id, critical: true))->variant('report-failed', 'Отчёт не ушёл');
     }
 
     /** Получатель по сделке XCAR сменился (`SyncParkRelease`): прежний пропуск погашен, заберёт другой. */
     public static function receiverChanged(Vehicle $v): self
     {
-        return (new self('Сменился получатель: '.$v->titleWithYear(), 'Заберёт '.trim(($v->pickup_name ?? '').' '.($v->pickup_phone ?? '')).', по сделке XCAR', '/cars/'.$v->id, $v->id))->variant('receiver-changed', 'Сменился получатель');
+        return (new self('Сменился получатель '.$v->titleWithYear(), 'Заберёт '.trim(($v->pickup_name ?? '').' '.($v->pickup_phone ?? '')).', по сделке XCAR', '/cars/'.$v->id, $v->id))->variant('receiver-changed', 'Сменился получатель');
     }
 
     public static function closing(CarbonInterface $month, int $count, float $sum): self
     {
-        return (new self('Счета и акты за '.mb_strtolower($month->translatedFormat('F')).': '.$count.' не '.Plural::of($count, ['отправлен', 'отправлены', 'отправлены']).' на '.Money::rub($sum), 'Нужно проверить и отправить', '/money/closing?month='.$month->format('Y-m'),
+        return (new self('Не '.Plural::of($count, ['отправлен', 'отправлены', 'отправлены']).' '.$count.' '.Plural::of($count, ['счёт или акт', 'счёта и акта', 'счетов и актов']).' за '.mb_strtolower($month->translatedFormat('F')).' на '.Money::rub($sum), 'Нужно проверить и отправить', '/money/closing?month='.$month->format('Y-m'),
             category: 'park_money'))->variant('closing', 'Счета и акты');
     }
 
     /** Управляющий принял или выдал ТС — администраторам парковки строкой в ленте: сведения, а не дело (07.11.2026). */
     public static function handled(Vehicle $v, User $by, bool $released): self
     {
-        return (new self($by->shortName().' '.($released ? 'выдал' : 'принял').': '.$v->titleWithYear(), implode(', ', array_filter([$v->vendor?->name, $v->yard?->name, $v->ref])),
-            '/cars/'.$v->id, $v->id, telegram: false, batch: 'park-handled', line: $by->shortName().' '.($released ? 'выдал' : 'принял').' '.$v->titleWithYear(), quiet: true))->variant('handled', 'Принял или выдал');
+        // Без «Имя принял: машина» (11.12.2026, владелец: «двоеточие — это нейрослоп», имя — строкой ниже; пола в CRM нет).
+        return (new self(($released ? 'Выдана с парковки ' : 'Принята на парковку ').$v->titleWithYear(), implode(', ', array_filter([$by->shortName(), $v->vendor?->name, $v->yard?->name, $v->ref])),
+            '/cars/'.$v->id, $v->id, telegram: false, batch: 'park-handled', line: $v->titleWithYear().($released ? ' выдана, ' : ' принята, ').$by->shortName(), quiet: true))->variant('handled', 'Принял или выдал');
     }
 
     /** Покупатель заполнил анкету: прочитать ответ страховой и подтвердить. */
     public static function buyerForm(Vehicle $v, string $name, CarbonInterface $on): self
     {
-        return (new self('Покупатель заполнил анкету: '.$v->titleWithYear(), $name.', заберёт '.Ago::day($on), '/cars/'.$v->id, $v->id))->variant('buyer-form', 'Анкета покупателя');
+        return (new self('Покупатель заполнил анкету '.$v->titleWithYear(), $name.', заберёт '.Ago::day($on), '/cars/'.$v->id, $v->id))->variant('buyer-form', 'Анкета покупателя');
     }
 
     /** Просроченный счёт парковки — управляющему: письмо плательщику он пишет сам, автописьма нет. */
