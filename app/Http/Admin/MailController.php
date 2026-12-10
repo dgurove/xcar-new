@@ -1063,7 +1063,7 @@ class MailController
             // «Спросить менеджера и запланировать письмо…» (27.11.2026, `Offers\PlannedLetters`): исход-вопрос или `wait` — уже спросили.
             'plan' => $offer && preg_match('/^(\d{1,9}|wait)$/', (string) $request->query('plan')) ? (string) $request->query('plan') : null,
             // «Написать отказ поставщику…» (03.12.2026, `RefuseDeal`): письмо ушло — сделка отменена, машина в «Архив».
-            'refuse' => $offer && $request->boolean('refuse') && $request->user()->canManageCrm()
+            'refuse' => $offer && $request->boolean('refuse') && $request->user()->canEditDeals()
                 ? ['why' => array_key_exists((string) $request->query('why'), RefuseDeal::WHY) ? (string) $request->query('why') : null,
                     'note' => mb_substr((string) $request->query('note'), 0, 500), 'say' => mb_substr((string) $request->query('say'), 0, 1000),
                     'deal' => $offer->state === OfferState::Sold] : null,
@@ -1205,8 +1205,9 @@ class MailController
         }
         // Письмо отказа от машины (`RefuseDeal::drop`): нельзя отказаться — письмо не уходит, ошибка в редакторе.
         $drop = null;
+        // Модератор оформляет отказ от сделки сам (`RefuseDeal::allows`, 10.12.2026: его письмо уходило, а сделка не отменялась).
         if ($this->scope === Scope::Offers && $request->boolean('refuse_drop') && ! empty($data['offer'])) {
-            abort_unless($request->user()->canManageCrm(), 403);
+            abort_unless($request->user()->canEditDeals(), 403);
             $dropOffer = Offer::findOrFail($data['offer']);
             try {
                 $dropWhy = RefuseDeal::input($request);

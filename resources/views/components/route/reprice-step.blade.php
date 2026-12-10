@@ -127,13 +127,15 @@
             @php $publishedTo = \App\Offers\AudienceRules::summary(\App\Offers\AudienceRules::forDeal($offer)); @endphp
             <div class="step-who">
                 <x-ui.row-icon name="users" size="s"/>
-                <button type="button" class="min-w-0 text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="deal-publish:open">
+                {{-- Шторка публикации — у админа; модератору строка без кнопки (10.12.2026: нажималась впустую). --}}
+                @php $publishSheet = (bool) auth()->user()?->canManageCrm(); @endphp
+                <{{ $publishSheet ? 'button' : 'div' }} @if ($publishSheet) type="button" data-controller="emit" data-action="emit#send" data-emit-event-param="deal-publish:open" @endif class="min-w-0 text-left">
                     <span class="block">{{ $publishedTo }}</span>
                     <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <x-ui.state tone="accent" class="nums">видят до {{ Ago::at($offer->deal_show_until, true, words: false) }}</x-ui.state>
                         @if ($flow->reserves)<span class="tag nums">{{ $flow->reserves }} {{ \App\Support\Plural::of($flow->reserves, ['подтверждение', 'подтверждения', 'подтверждений']) }}</span>@endif
                     </span>
-                </button>
+                </{{ $publishSheet ? 'button' : 'div' }}>
                 {{-- Публикация сделки для других — админу (`canManageCrm`), модератор разбирает только саму переоценку. --}}
                 @if (auth()->user()?->canManageCrm())
                 <form method="post" action="/offers/{{ $n }}/deal-publication" class="step-who-acts" data-turbo-confirm="{{ \App\Offers\Actions\PublishDeal::STOP_CONFIRM }}" data-turbo-confirm-text="{{ \App\Offers\Actions\PublishDeal::STOP_TEXT }}" data-turbo-confirm-label="Снять">

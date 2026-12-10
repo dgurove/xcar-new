@@ -636,6 +636,11 @@ final class CarView
         // Модератору решения по сделке — после её работы (у админа они на своих местах выше).
         if ($this->deals && ! $this->admin) {
             array_push($groups, ...array_filter($this->decisions(StepOffers::of($o, $this->user), $emit, $post)));
+            // «Восстановить» после «Поставщик отказал» (10.12.2026): отказ модератор оформляет сам — и возвращает (`RestoreDeclined`,
+            // `canEditDeals`); плашки архива у него нет, поэтому пунктом меню.
+            if ($v['restore']) {
+                $groups[] = [$post('/offers/'.$n.'/restore-declined', 'Восстановить', 'refresh', [])];
+            }
         }
         if ($deletable) {
             $groups[] = [$post('/offers/'.$n, 'Удалить черновик', 'trash', [], true, 'Удалить черновик?', 'Фото и документы удалятся вместе с ним', method: 'delete') + ['top' => true]];

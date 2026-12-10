@@ -38,10 +38,15 @@
                 {{-- Два коротких ответа — в один ряд, как в Telegram («Беру в работу | Отказываюсь»). --}}
                 <div @class(['msg-step-keys', 'is-pair' => $exits->count() === 2 && $exits->every(fn ($e) => mb_strlen($e->label) <= 16)]) aria-label="Ответить за менеджера">
                     @foreach ($exits as $e)
-                        @php $retreat = $e->isRetreat(); @endphp
+                        @php
+                            $retreat = $e->isRetreat();
+                            // «Беру в работу» за менеджера модератор не жмёт, а просит согласовать (`TakeApprovals`, 07.12.2026) — так и пишем
+                            // (10.12.2026: окно обещало «Шаг сделки пойдёт дальше», а сделка вставала ждать админа).
+                            $approve = ! $retreat && $e->takes() && ! $user->takesForManager($deal->buyer);
+                        @endphp
                         <form method="post" action="{{ $exitUrl($e) }}" data-turbo-confirm="Вы уверены?"
-                            data-turbo-confirm-text="Ответить за менеджера: «{{ $e->label }}». {{ $retreat ? 'Сделка отменится, ТС вернётся в продажу' : 'Шаг сделки пойдёт дальше' }}"
-                            data-turbo-confirm-label="{{ $retreat ? 'Да, отказаться за менеджера' : 'Да, ответить за менеджера' }}" data-turbo-confirm-cancel="Ещё подумаю">
+                            data-turbo-confirm-text="{{ $approve ? 'За менеджера: «'.$e->label.'». Сначала согласует '.(($w = \App\Offers\TakeApprovals::whom()) === 'админа' ? 'админ' : $w).', до ответа сделка подождёт' : 'Ответить за менеджера: «'.$e->label.'». '.($retreat ? 'Сделка отменится, ТС вернётся в продажу' : 'Шаг сделки пойдёт дальше') }}"
+                            data-turbo-confirm-label="{{ $retreat ? 'Да, отказаться за менеджера' : ($approve ? 'Да, попросить согласовать' : 'Да, ответить за менеджера') }}" data-turbo-confirm-cancel="Ещё подумаю">
                             @csrf<input type="hidden" name="for" value="manager">
                             <button class="msg-step-key" @if ($retreat) data-turbo-confirm-danger @endif>{{ $e->label }}</button>
                         </form>

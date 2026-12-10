@@ -37,7 +37,7 @@
             <div class="list"><x-offer.bid :bid="$accepted" :offer="$offer" :parked="$parked" :chats="$chats" :deal-url="($inside ?? false) ? null : $offer->crmPath()" :deal="$offer->deal?->bid_id === $accepted->id ? $offer->deal : null"/></div>
         </div>
     @endif
-    @if ($parallelBids->isNotEmpty() && auth()->user()?->canManageCrm())
+    @if ($parallelBids->isNotEmpty() && auth()->user()?->canEditDeals())
         @include('admin.offers.parallels', ['offer' => $offer, 'main' => $offer->deal, 'chats' => $chats])
     @endif
     @if ($active->isNotEmpty() || ($add && $capActive))

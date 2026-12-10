@@ -15,7 +15,8 @@
             @php
                 // Чат — с менеджером: интерес покупателя — с его менеджером, свой интерес менеджера — с ним (19.11.2026).
                 $talk = $interest->user->hasDeals() ? $interest->user : $interest->user->manager;
-                $closable = $interest->state === InterestState::Contacted;
+                // Закрывает админ (`/interests/{id}` — `canManageCrm`; 10.12.2026: модератору пункт был виден, нажатие — 404).
+                $closable = $interest->state === InterestState::Contacted && $me?->canManageCrm();
             @endphp
             {{-- Строкой подтверждения (19.11.2026, вариант 3): нажатие — шторка с «Написать» менеджеру и «Закрыть интерес». --}}
             @php $sheet = ($talk && $talk->hasDeals() && $me?->canEditDeals()) || $closable; @endphp

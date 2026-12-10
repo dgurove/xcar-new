@@ -63,7 +63,7 @@
             @if ($handover)<x-deal.handover :deal="$deal"/>@endif
             @if ($third === 'garage')
                 @include('admin.offers.garage-card', ['compact' => false])
-                @if ($offer->deal && $bids->where('state', \App\Offers\BidState::Active)->isNotEmpty())
+                @if ($offer->deal && $offer->bids->where('state', \App\Offers\BidState::Active)->isNotEmpty())
                     <x-ui.card title="Подтверждения">
                         <x-slot:actions><x-offer.bid-for :offer="$offer" head/></x-slot:actions>
                         @include('admin.offers.bids', ['inside' => true, 'compact' => false, 'addHead' => true])
@@ -109,7 +109,7 @@
                 @include('admin.offers.garage-card', ['compact' => $compact])
                 @if ($compact && $garageCar->deal)@include('admin.offers.deal-cards', ['deal' => $garageCar->deal, 'compact' => $compact])@endif
                 {{-- Резерв гаражной сделки: передумал — «Отдать» другому подтвердившему. Интерес из галереи — рядом. --}}
-                @if ($offer->deal && $bids->where('state', \App\Offers\BidState::Active)->isNotEmpty())
+                @if ($offer->deal && $offer->bids->where('state', \App\Offers\BidState::Active)->isNotEmpty())
                     <x-ui.card title="Подтверждения">
                         <x-slot:actions><x-offer.bid-for :offer="$offer" head/></x-slot:actions>
                         @include('admin.offers.bids', ['inside' => true, 'compact' => $compact, 'addHead' => true])

@@ -889,7 +889,7 @@
                                 <form method="post" action="/offers/{{ $n }}/ask-buyer" class="step-main order-first">@csrf<button class="btn btn-accent btn-s"><x-ui.icon name="chat" class="size-4"/>Запросить реквизиты</button></form>
                                 @if ($deal->buyer_asked_at)<p class="w-full text-sm text-ink-muted">Запросили у менеджера {{ \App\Support\Ago::at($deal->buyer_asked_at, time: true) }}</p>@endif
                             @elseif ($reqState === 'none' || ($requisitesGap && ! $buyerPays))
-                                <p class="order-first w-full text-sm text-ink-muted">{{ $requisitesGap }}, письмо поставщику пока не написать @if (auth()->user()?->canEditDeals())<a href="{{ \App\Support\Surface::Park->url('/money/parties') }}" class="btn btn-s btn-quiet ml-1" data-turbo-frame="_top">Заполнить</a>@endif</p>
+                                <p class="order-first w-full text-sm text-ink-muted">{{ $requisitesGap }}, письмо поставщику пока не написать {{-- Реквизиты наших юрлиц правят на стоянке — ссылка тем, кому она открыта (10.12.2026: модератора уводило на стену 403). --}}@if (auth()->user()?->canManagePark())<a href="{{ \App\Support\Surface::Park->url('/money/parties') }}" class="btn btn-s btn-quiet ml-1" data-turbo-frame="_top">Заполнить</a>@endif</p>
                             @elseif ($reqState && $buyerPays && $deal->contract?->needsBuyerCheck())
                                 {{-- Реквизиты покупателя не проверены (26.11.2026, `x-deal.buyer-check`): проверка и письмо одним действием —
                                      «Всё верно, отправить реквизиты» сохраняет и открывает окно письма поставщику. --}}

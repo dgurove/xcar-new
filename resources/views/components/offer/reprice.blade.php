@@ -161,7 +161,8 @@
                                     $showRules = old('_reprice') == $reprice->id ? (string) old('audience_rules', $showRules) : $showRules;
                                 @endphp
                                 <div class="reprice-publish flex flex-col gap-3" data-reprice-target="show" hidden>
-                                    <x-ui.check name="show_all" :checked="true">Опубликовать для других, пока думает</x-ui.check>
+                                    {{-- Модератору галка не стоит (10.12.2026, владелец: снять публикацию он не может — это у админа). --}}
+                                    <x-ui.check name="show_all" :checked="(bool) auth()->user()?->canManageCrm()">Опубликовать для других, пока думает</x-ui.check>
                                     <div class="reprice-publish-fields flex flex-col gap-4">
                                         <x-audience.field :value="$showRules" :rules="\App\Offers\AudienceRules::forDeal($offer)" inline deal :fresh="! $offer->showsDealAsOpen()">
                                             <x-slot:end><x-offer.close-field :offer="$offer" name="show_until" :id="$id.'-show-until'" :value="$showUntil" label="Конец публикации"/></x-slot:end>

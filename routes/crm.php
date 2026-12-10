@@ -178,6 +178,11 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         // гаражную, «Отказ от сделки…». Модератору — только идущую сделку или гараж (`GiveController::guard`); принять в сделку из
         // продажи и отдать черновик — админу.
         Route::post('/offers/{offer}/give', [GiveController::class, 'store']);
+        // «Поставщик назвал покупателя» — кнопка шага, сделку ведёт и модератор (10.12.2026: кнопка была, сохранение — 404); продажа на
+        // аукционе (`via=auction`) — админу, проверка в `OfferController::outsideBuyer`.
+        Route::post('/offers/{offer}/outside-buyer', [OfferController::class, 'outsideBuyer']);
+        // «Номер сотрудника поставщика» в «Контакте для получения» (03.12.2026: отметить может и модератор; маршрут стоял в группе админа — 404).
+        Route::post('/settings/supplier-phones', [SupplierPhoneController::class, 'store']);
         Route::post('/offers/{offer}/garage-holder', [GiveController::class, 'holder']);
         Route::post('/confirmations/{bid}/accept', [GiveController::class, 'accept']);
         Route::post('/offers/{offer}/refuse', [OfferController::class, 'refuse']);
@@ -394,7 +399,6 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         Route::delete('/offers/{offer}/auction', [OfferController::class, 'auctionCancel']);
         Route::post('/offers/{offer}/auction/sold', [OfferController::class, 'auctionSold']);
         Route::post('/offers/{offer}/auction/undo', [OfferController::class, 'auctionUndo']);
-        Route::post('/offers/{offer}/outside-buyer', [OfferController::class, 'outsideBuyer']);
         Route::delete('/offers/{offer}/auction/sold', [OfferController::class, 'auctionUnsold']);
         // «Предложено из заявок на приём» (13.10.2026): принять черновик или отклонить — ТС остаётся на парковке.
         Route::post('/offers/{offer}/proposal', [OfferController::class, 'acceptProposal']);
@@ -560,7 +564,6 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
             Route::put('/nudges/{kind}', [SupplierNudgeController::class, 'update'])->middleware('ability:isAdmin')->whereIn('kind', ['purchase', 'invoice', 'payment']);
             // Номера поставщиков (03.12.2026): менеджеру не уходят никогда (`Offers\SupplierPhones`); отметить может и модератор.
             Route::get('/supplier-phones', [SupplierPhoneController::class, 'index'])->middleware('ability:isAdmin');
-            Route::post('/supplier-phones', [SupplierPhoneController::class, 'store']);
             Route::delete('/supplier-phones/{phone}', [SupplierPhoneController::class, 'destroy'])->middleware('ability:isAdmin')->where('phone', '[0-9]+');
             // B2B (01.12.2026): условия страховых на b2b.xcar.ru и входы их сотрудников, только админу (`Admin\B2bController`).
             Route::middleware('ability:isAdmin')->prefix('b2b')->controller(B2bController::class)->group(function () {

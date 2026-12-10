@@ -28,7 +28,7 @@
             </div>
         @if ($link)</a>@elseif ($sheet)</button>@else</div>@endif
         @if ($readonly && $chat?->manager)
-            @if ($inCrm)<a href="/settings/users/{{ $chat->manager_id }}?chat={{ $chat->id }}" class="chip person shrink-0"><x-ui.avatar :user="$chat->manager" :size="20"/>{{ $chat->manager->shortName() }}</a>@else<x-ui.person :user="$chat->manager" class="shrink-0"/>@endif
+            @if ($inCrm && $user?->canManageCrm())<a href="/settings/users/{{ $chat->manager_id }}?chat={{ $chat->id }}" class="chip person shrink-0"><x-ui.avatar :user="$chat->manager" :size="20"/>{{ $chat->manager->shortName() }}</a>@else<x-ui.person :user="$chat->manager" class="shrink-0"/>@endif
         @endif
         @if ($crm && ! $readonly && $chat?->exists && ! $chat->manager_id && $user?->isAdmin())
             {{-- Спам и реклама — удалить чат целиком (06.10.2026). --}}

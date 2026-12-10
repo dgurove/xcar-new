@@ -323,13 +323,10 @@ class RefusalTest extends TestCase
         $this->actingAs($this->admin)->post('http://crm.xcar.localhost/work/mail', $letter)->assertSessionHasErrors('body');
         $this->assertSame($before, $sent());
         $this->assertSame(OfferState::Sold, $offer->fresh()->state);
-        // Модератор с почтой CRM пишет поставщику, но отказаться от машины письмом не может (только админ).
+        // Отказ от сделки оформляет и модератор с почтой CRM (08.12.2026, `RefuseDeal::allows`; 10.12.2026 — и письмом: прежде письмо
+        // уходило, а сделка оставалась).
         $moderator = User::create(['name' => 'Модератор', 'phone' => '79000000009', 'roles' => [Role::Moderator], 'access' => ['crm.mail'], 'approved_at' => now()]);
-        $this->actingAs($moderator)->post('http://crm.xcar.localhost/work/mail', $letter + ['refuse' => self::WHY])->assertForbidden();
-        $this->assertSame($before, $sent());
-        $this->assertSame(OfferState::Sold, $offer->fresh()->state);
-
-        $this->actingAs($this->admin)->post('http://crm.xcar.localhost/work/mail', $letter + ['refuse' => self::WHY])->assertSessionHasNoErrors();
+        $this->actingAs($moderator)->post('http://crm.xcar.localhost/work/mail', $letter + ['refuse' => self::WHY])->assertSessionHasNoErrors();
         $this->assertSame($before + 1, $sent());
         $this->assertSame(OfferState::Archived, $offer->fresh()->state);
         $this->assertSame('Покупатель отказался, подорожала', $deal->fresh()->close_note);

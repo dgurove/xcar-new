@@ -2010,6 +2010,7 @@ class OfferController
     public function outsideBuyer(Request $request, Offer $offer, SellToOutsideBuyer $sell)
     {
         $via = $request->validate(['via' => ['required', 'in:supplier,auction']])['via'];
+        abort_if($via === 'auction' && ! $request->user()->canManageCrm(), 404);
         $sell($offer, $request->user(), $request->validate(SellToOutsideBuyer::rules(), SellToOutsideBuyer::messages()), $via);
 
         return redirect("/offers/{$offer->number}")->with('toast', 'Сделка оформлена: счёт и договор ПРАЙМ')->with(self::gone($request, $offer));

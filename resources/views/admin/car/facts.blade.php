@@ -44,7 +44,12 @@
 @endif
 {{-- Опубликована для других менеджеров поверх сделки (`PublishDeal`, 12.11.2026): нажатие — шторка публикации (кому, срок, снять). --}}
 @if ($offer->showsDealAsOpen())
-    <x-ui.info-row icon="flag"><button type="button" class="nums text-left text-accent-text" data-controller="emit" data-action="emit#send" data-emit-event-param="deal-publish:open"><x-offer.published-for :offer="$offer"/></button></x-ui.info-row>
+    {{-- Шторка публикации — у админа (10.12.2026: модератору строка нажималась впустую); ему — та же строка без кнопки. --}}
+    @if (auth()->user()?->canManageCrm())
+        <x-ui.info-row icon="flag"><button type="button" class="nums text-left text-accent-text" data-controller="emit" data-action="emit#send" data-emit-event-param="deal-publish:open"><x-offer.published-for :offer="$offer"/></button></x-ui.info-row>
+    @else
+        <x-ui.info-row icon="flag"><span class="nums text-accent-text"><x-offer.published-for :offer="$offer"/></span></x-ui.info-row>
+    @endif
 @endif
 @php $rows = trim(ob_get_clean()); @endphp
 @if ($rows !== '')<x-ui.info :class="$class ?? 'w-full'">{!! $rows !!}</x-ui.info>@endif

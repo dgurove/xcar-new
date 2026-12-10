@@ -118,9 +118,23 @@ final class FileController
         if ($media->model_type === Party::class && \App\Users\PersonPassport::partyAllows($user, (int) $media->model_id)) {
             return true;
         }
+        // Документ об оплате и файлы счёта сделки (10.12.2026: модератору документ об оплате отвечал 404, а прикладывает и убирает
+        // он его сам — «Приложить за менеджера»).
+        if (in_array($media->model_type, [\App\Billing\Payment::class, \App\Billing\Invoice::class], true) && $user->canEditDeals()) {
+            $invoice = $media->model_type === \App\Billing\Invoice::class ? $media->model_id
+                : \App\Billing\Payment::whereKey($media->model_id)->value('invoice_id');
+            if ($invoice && \App\Billing\Invoice::whereKey($invoice)->whereNotNull('deal_id')->exists()) {
+                return true;
+            }
+        }
         if ($user->isModerator()) {
+            // Скан паспорта покупателя, черновика покупателя и собственника (продавца ДКП) — сторон договора сделки (10.12.2026:
+            // паспорт собственника модератору отвечал 404, хотя данные собственника ведёт он).
             if ($media->model_type === Party::class) {
-                return $user->canEditDeals() && DealContract::whereHas('buyer', fn ($q) => $q->where('party_id', $media->model_id))->exists();
+                $id = (int) $media->model_id;
+
+                return $user->canEditDeals() && (DealContract::where('seller_party_id', $id)->orWhere('draft_party_id', $id)->exists()
+                    || DealContract::whereHas('buyer', fn ($q) => $q->where('party_id', $id))->exists());
             }
 
             return (bool) $offer?->isEditableBy($user);
