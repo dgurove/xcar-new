@@ -39,26 +39,29 @@ class CarModel extends Model
      * Модель марки по любому написанию — справочник, потом словарь (`Names::knownModel`): «Ср-В» у Honda — это CR-V,
      * «Акркана» у Renault — Arkana. Нет — null: искать модель везде так, а заводить — только `resolve`.
      */
-    public static function known(Brand $brand, string $name): ?self
+    public static function known(Brand $brand, string $name, bool $typos = true): ?self
     {
         $name = trim($name);
         $find = fn (string $n) => $brand->models()->where('slug', Brand::slugFor($n))->orWhere(fn ($q) => $q->where('brand_id', $brand->id)->whereRaw('lower(name) = ?', [mb_strtolower($n)]))->first();
         if ($model = $find($name)) {
             return $model;
         }
-        $known = Names::knownModel($brand, $name);
+        $known = Names::knownModel($brand, $name, typos: $typos);
 
         return $known ? $find($known) : null;
     }
 
-    /** Найти модель марки (`known`), иначе завести — под именем из словаря, если он её знает. */
-    public static function resolve(Brand $brand, string $name): self
+    /**
+     * Найти модель марки (`known`), иначе завести — под именем из словаря, если он её знает. `$typos` false — вписано человеком
+     * («Добавить «…»», 11.12.2026): опечатки OCR не допускаются, «Tayron X» заводится сам, а не становится «Tayron».
+     */
+    public static function resolve(Brand $brand, string $name, bool $typos = true): self
     {
-        if ($model = self::known($brand, $name)) {
+        if ($model = self::known($brand, $name, $typos)) {
             return $model;
         }
         $name = trim($name);
-        $known = Names::knownModel($brand, $name);
+        $known = Names::knownModel($brand, $name, typos: $typos);
 
         return $brand->models()->create(['slug' => Brand::slugFor($known ?? $name), 'name' => $known ?? $name]);
     }

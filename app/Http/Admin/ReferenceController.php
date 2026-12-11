@@ -142,7 +142,8 @@ class ReferenceController
     public function createModel(Request $request)
     {
         $data = $request->validate(['name' => ['required', 'string', 'max:160'], 'brand' => ['required', 'exists:brands,id']]);
-        $model = CarModel::resolve(Brand::findOrFail($data['brand']), $data['name']);
+        // Вписано человеком — без допуска опечаток (`typos: false`): «Tayron X» не превращается в «Tayron».
+        $model = CarModel::resolve(Brand::findOrFail($data['brand']), $data['name'], typos: false);
 
         return response()->json(['id' => $model->id, 'label' => $model->name]);
     }

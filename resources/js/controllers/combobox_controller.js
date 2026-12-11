@@ -25,18 +25,25 @@ export default class extends Controller {
             this.blurTimer = setTimeout(() => { if (!this.element.contains(document.activeElement)) this.close(); }, 150);
         };
         this.element.addEventListener('focusout', this.onFocusOut);
+        // Перед отправкой формы набранное, но не выбранное не теряется (11.12.2026, VW 2610162184: вписали «Tayron X», нажали
+        // «Сохранить», не тронув «Добавить «…»», — модель молча осталась пустой). На `window` в захвате — раньше остальных
+        // слушателей формы (`save_bar`, `formCheck`), они увидят уже выбранное.
+        this.onFormSubmit = (e) => this.guard(e);
+        window.addEventListener('submit', this.onFormSubmit, true);
     }
 
     disconnect() {
         this.close();
         document.removeEventListener('click', this.onDocumentClick);
         this.element.removeEventListener('focusout', this.onFocusOut);
+        window.removeEventListener('submit', this.onFormSubmit, true);
         this.later.cancel();
         clearTimeout(this.blurTimer);
     }
 
     search() {
         this.typed = true;
+        this.unwarn();
         const had = this.hiddenTarget.value !== '';
         this.hiddenTarget.value = '';
         if (had) this.hiddenTarget.dispatchEvent(new Event('change', { bubbles: true }));
@@ -130,6 +137,62 @@ export default class extends Controller {
         const r = await post(this.createValue, body);
         const item = await r?.json().catch(() => null);
         if (item) this.choose(item);
+    }
+
+    // Вписано, а не выбрано: текст есть, значения нет, и вписанное само в форму не идёт (у `textName` идёт — там это и есть ответ).
+    pending() {
+        const input = this.inputTarget;
+        return !input.name && !input.disabled && !this.hiddenTarget.disabled && input.value.trim() !== '' && this.hiddenTarget.value === '';
+    }
+
+    guard(event) {
+        const form = this.hiddenTarget.form;
+        if (!form || event.target !== form || this.settling || !this.pending()) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        this.settle(form, event.submitter);
+    }
+
+    // Ровно это название есть в справочнике — оно; нет, а создавать можно, — заводится, как «Добавить «…»»; иначе — ошибка под полем.
+    async settle(form, submitter) {
+        this.settling = true;
+        try {
+            const q = this.inputTarget.value.trim();
+            const url = new URL(this.urlValue, location.origin);
+            url.searchParams.set('q', q);
+            const dep = this.dependsValue ? this.near(this.dependsValue)?.value : null;
+            if (dep) url.searchParams.set(this.paramValue, dep);
+            const items = !this.dependsValue || dep ? await getJson(url, { quiet: true }) : [];
+            const same = Array.isArray(items) ? items.find((i) => String(i.label).trim().toLowerCase() === q.toLowerCase()) : null;
+            if (same) this.choose(same);
+            else if (this.createValue && (!this.dependsValue || dep)) await this.create(q);
+            if (this.hiddenTarget.value === '') {
+                this.warn(this.dependsValue && !dep ? 'Сначала выберите марку' : 'Выберите из списка');
+                this.inputTarget.focus();
+                return;
+            }
+            form.requestSubmit(submitter && submitter.form === form ? submitter : undefined);
+        } finally {
+            this.settling = false;
+        }
+    }
+
+    warn(text) {
+        this.element.classList.add('field-invalid');
+        let note = this.element.querySelector(':scope > [data-combobox-error]');
+        if (!note) {
+            note = Object.assign(document.createElement('p'), { className: 'field-error' });
+            note.dataset.comboboxError = '';
+            this.element.append(note);
+        }
+        note.textContent = text;
+    }
+
+    unwarn() {
+        const note = this.element.querySelector(':scope > [data-combobox-error]');
+        if (!note) return;
+        note.remove();
+        this.element.classList.remove('field-invalid');
     }
 
     // Соседнее поле (марка у модели) — сначала в своей форме: на странице их бывает две (окно приёма парковки над
