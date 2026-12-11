@@ -1597,11 +1597,22 @@ class OfferController
     }
 
     /**
-     * «Отказ от сделки…» (03.12.2026, `RefuseDeal`): «Вернуть в продажу» на часы или «Решу позже». Отдать другому — шторкой «Отдать»
-     * (`GiveController`), отказаться от машины — письмом поставщику (`MailController::send`).
+     * «Отказ от сделки…» (03.12.2026, `RefuseDeal`): «Вернуть в продажу» на часы, «Решу позже» или «Отказаться…» без письма
+     * (`drop`, 11.12.2026; и с плашки вкладки «Отказ от сделки», где сделка уже отменена — тогда без причины). Отдать другому —
+     * шторкой «Отдать» (`GiveController`), отказаться письмом поставщику — `MailController::send`.
      */
     public function refuse(Request $request, Offer $offer, RefuseDeal $refuse)
     {
+        if ($request->input('next') === 'drop') {
+            $why = RefuseDeal::input($request);
+            if ($error = RefuseDeal::dropError($offer, $why, $request->user())) {
+                throw ValidationException::withMessages(['refuse' => $error]);
+            }
+            $live = $offer->state === OfferState::Sold;
+            $offer = $refuse->drop($offer, $request->user(), $why, letter: false);
+
+            return back()->with('toast', $live ? 'Сделка отменена, машина в архиве' : 'Машина в архиве')->with(self::gone($request, $offer->refresh()));
+        }
         $why = RefuseDeal::input($request) ?? throw ValidationException::withMessages(['refuse' => 'Почему отказ']);
         $data = $request->validate(['next' => ['required', 'in:resale,later'],
             'hours' => ['nullable', Rule::requiredIf($request->input('next') === 'resale' && SaleTerm::refusalLapses($offer)), 'integer', 'in:'.implode(',', ResaleRefused::HOURS)]]);

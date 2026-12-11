@@ -332,6 +332,39 @@ class RefusalTest extends TestCase
         $this->assertSame('Покупатель отказался, подорожала', $deal->fresh()->close_note);
     }
 
+    public function test_refuse_drop_without_letter(): void
+    {
+        // «Отказаться…» → «Да, отказаться» (11.12.2026, владелец: «часто письмо писать и не нужно»): без письма, сразу в архив.
+        $roman = $this->manager('79000000002');
+        [$offer, $deal] = $this->taken($roman);
+        $url = 'http://crm.xcar.localhost/offers/'.$offer->number.'/refuse';
+        $sent = fn () => Message::where('direction', Direction::Out)->count();
+        $before = $sent();
+
+        // Без причины у идущей сделки — нельзя.
+        $this->actingAs($this->admin)->post($url, ['next' => 'drop'])->assertSessionHasErrors('refuse');
+        $this->assertSame(OfferState::Sold, $offer->fresh()->state);
+
+        $this->actingAs($this->admin)->post($url, ['refuse' => self::WHY, 'next' => 'drop'])->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame(OfferState::Archived, $offer->fresh()->state);
+        $this->assertSame('Покупатель отказался, подорожала', $deal->fresh()->close_note);
+        $this->assertNotNull($deal->fresh()->cancelled_at);
+        $this->assertSame($before, $sent());
+        $this->assertTrue($offer->events()->where('payload->text', 'Отказались от машины без письма поставщику')->exists());
+    }
+
+    public function test_drop_from_refused_tab_without_letter(): void
+    {
+        // Плашка вкладки «Отказ от сделки»: сделка уже отменена — причина не нужна.
+        $roman = $this->manager('79000000002');
+        [$offer] = $this->taken($roman);
+        $url = 'http://crm.xcar.localhost/offers/'.$offer->number.'/refuse';
+        $this->actingAs($this->admin)->post($url, ['refuse' => self::WHY, 'next' => 'later'])->assertSessionHasNoErrors();
+
+        $this->actingAs($this->admin)->post($url, ['next' => 'drop'])->assertSessionHasNoErrors();
+        $this->assertSame(OfferState::Archived, $offer->fresh()->state);
+    }
+
     public function test_no_drop_when_supplier_paid_by_refused_deal(): void
     {
         $roman = $this->manager('79000000002');
@@ -342,5 +375,8 @@ class RefusalTest extends TestCase
         $offer = $offer->fresh();
         $this->assertSame('Отказ от сделки', $offer->crmTab($this->admin));
         $this->assertSame('Поставщику уже заплатили, от машины не отказаться', \App\Offers\Actions\RefuseDeal::dropError($offer, null, $this->admin));
+        // И «Отказаться…» без письма — тоже нет.
+        $this->actingAs($this->admin)->post('http://crm.xcar.localhost/offers/'.$offer->number.'/refuse', ['next' => 'drop'])->assertSessionHasErrors('refuse');
+        $this->assertSame(OfferState::Open, $offer->fresh()->state);
     }
 }

@@ -35,8 +35,10 @@ use Illuminate\Validation\ValidationException;
  *   `GiveController`), здесь — `mark`;
  * - «Вернуть в продажу» на часы (`ResaleRefused`: никто не подтвердит — в архив и «не актуально») и «Решу позже» (машина ждёт во
  *   вкладке «Отказ от сделки», сама никуда не уходит) — `__invoke`;
- * - «Написать отказ поставщику…» — окно письма шаблоном «Поставщику: не актуально» (`Template::notActual`); пока письмо не ушло,
- *   ничего не случилось, ушло — `drop` (`MailController::send`): сделка отменена, машина в «Архиве».
+ * - «Отказаться…» (11.12.2026, владелец: «часто письмо писать и не нужно») — «Вы уверены?» с выбором: «Да, отказаться» — `drop`
+ *   сразу, без письма (`OfferController::refuse`, `next=drop`); «Написать поставщику…» — окно письма шаблоном «Поставщику: не
+ *   актуально» (`Template::notActual`), пока письмо не ушло, ничего не случилось, ушло — `drop` (`MailController::send`). Итог
+ *   один: сделка отменена, машина в «Архиве».
  * Почему — `deals.close_reason = refused`, `close_note` — причина словами; в «Историю» — запись. Имена не склоняются (владелец).
  */
 final class RefuseDeal
@@ -102,12 +104,12 @@ final class RefuseDeal
     }
 
     /**
-     * Письмо «не актуально» ушло (`MailController::send`, окно письма из шторки отказа или из вкладки «Отказ от сделки»): сделка
-     * отменена с причиной, если ещё идёт, машина — в «Архив».
+     * «Отказаться…»: письмо «не актуально» ушло (`MailController::send`, окно письма из шторки отказа или из вкладки «Отказ от
+     * сделки») или выбрали без письма (`letter: false`): сделка отменена с причиной, если ещё идёт, машина — в «Архив».
      */
-    public function drop(Offer $offer, User $by, ?array $refuse): Offer
+    public function drop(Offer $offer, User $by, ?array $refuse, bool $letter = true): Offer
     {
-        return DB::transaction(function () use ($offer, $by, $refuse) {
+        return DB::transaction(function () use ($offer, $by, $refuse, $letter) {
             $offer = Offer::whereKey($offer->id)->lockForUpdate()->firstOrFail();
             if ($offer->state === OfferState::Sold) {
                 $deal = $this->deal($offer, $by);
@@ -121,7 +123,7 @@ final class RefuseDeal
                 throw ValidationException::withMessages(['refuse' => 'Отказаться от машины уже нельзя']);
             }
             $offer = ($this->change)($offer, OfferState::Archived, $by);
-            $offer->log(OfferEventType::Note, $by, ['text' => 'Отказались от машины, поставщику: «не актуально»']);
+            $offer->log(OfferEventType::Note, $by, ['text' => $letter ? 'Отказались от машины, поставщику: «не актуально»' : 'Отказались от машины без письма поставщику']);
 
             return $offer;
         });

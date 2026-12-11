@@ -1,11 +1,14 @@
 import { Controller } from '@hotwired/stimulus';
 import { closeSheet } from '../sheet';
+import { confirmSheet } from '../confirm';
 
 // «Отказ от сделки…» (03.12.2026, `x-offer.refuse-sheet`, `RefuseDeal`). Причина, комментарий и сообщение менеджеру — поля этой
 // шторки, а отдают машину шторкой «Отдать» (своя форма: цена, схема, вывоз) и отказываются от неё окном письма. Поэтому:
 // - `carry` — перед открытием шторки «Отдать» кладёт поля скрытыми `refuse[…]` прямо в её формы (`GiveController` пишет причину
 //   прежней сделке); закрыли шторку не отдав — убираются, перерисовали страницу — уходят вместе со старой шторкой. Сервер вернул
 //   ошибку — шторка открывается заново с `<template data-refuse-old>` (old()), причина снова уходит с формой;
+// - `drop` — «Отказаться…» (11.12.2026, владелец: «часто письмо писать и не нужно»): «Вы уверены?» с выбором — «Да, отказаться»
+//   отправляет форму с `next=drop` (машина в архив без письма), «Написать поставщику…» — `mail`;
 // - `mail` — окно письма «не актуально» с причиной в адресе (`MailController::compose` → `refuse_drop`);
 // - `resale` — «Вернуть в продажу» раскрывает часы под строкой.
 const FIELDS = ['why', 'note', 'say'];
@@ -50,6 +53,22 @@ export default class extends Controller {
         dialog.addEventListener('close', () => setTimeout(() => {
             dialog.querySelectorAll('input[data-refuse-carried]').forEach((i) => i.remove());
         }, 0), { once: true });
+    }
+
+    async drop(event) {
+        const { url, text } = event.params;
+        const answer = await confirmSheet('Вы уверены?', { text, label: 'Да, отказаться', danger: true, cancel: 'Ещё подумаю', alt: { label: 'Написать поставщику…' } });
+        if (answer === 'alt') return this.mail({ params: { url } });
+        if (answer !== 'ok') return;
+        const form = this.formTarget;
+        form.querySelector('input[name="next"][data-refuse-drop]')?.remove();
+        const next = document.createElement('input');
+        next.type = 'hidden';
+        next.name = 'next';
+        next.value = 'drop';
+        next.dataset.refuseDrop = '';
+        form.append(next);
+        form.requestSubmit();
     }
 
     async mail(event) {

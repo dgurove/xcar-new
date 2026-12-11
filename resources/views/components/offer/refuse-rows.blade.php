@@ -6,7 +6,9 @@
      - «Другому менеджеру» — общая шторка «Отдать» (`give-{номер}`);
      - «Вернуть в продажу» — на часы (`ResaleRefused`), в шторке — рядом, на плашке — своей шторкой `refused-resale-{номер}`;
      - «Решу позже» — только в шторке, «Вы уверены?»;
-     - «Написать отказ поставщику…» — окно письма «не актуально» (`RefuseDeal::drop` при отправке); поставщику заплатили — нет. --}}
+     - «Отказаться…» (11.12.2026, владелец: «часто письмо писать и не нужно») — «Вы уверены?» (`refuse#drop`): «Да, отказаться» —
+       сразу, без письма (`next=drop`), «Написать поставщику…» — окно письма «не актуально» (`RefuseDeal::drop` при отправке);
+       поставщику заплатили — строки нет. --}}
 @props(['offer', 'sheet' => false])
 @php
     use App\Offers\BidState;
@@ -93,11 +95,15 @@
             </div>
         @endif
         @if ($letter)
-            <div class="bid-line">
-                <button type="button" class="bid-line-main text-danger" @if ($sheet) data-action="refuse#mail" data-refuse-url-param="{{ $letter }}" @else data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $letter }}" @endif>
-                    <x-ui.row-icon name="mail" class="!text-danger"/>
-                    <span class="min-w-0 flex-1">Написать отказ поставщику…</span>
-                    <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-muted"/>
+            {{-- В шторке — её же форма (причина едет с ней), на плашке сделка уже отменена — своя форма без причины. --}}
+            <div class="bid-line" @unless ($sheet) data-controller="refuse" @endunless>
+                @unless ($sheet)
+                    <form method="post" action="/offers/{{ $n }}/refuse" data-refuse-target="form" hidden>@csrf</form>
+                @endunless
+                <button type="button" class="bid-line-main text-danger" data-action="refuse#drop" data-refuse-url-param="{{ $letter }}"
+                    data-refuse-text-param="{{ $sheet ? \App\Offers\Warnings::DROP_DEAL : \App\Offers\Warnings::DROP_CAR }}">
+                    <x-ui.row-icon name="ban" class="!text-danger"/>
+                    <span class="min-w-0 flex-1">Отказаться…</span>
                 </button>
             </div>
         @endif
