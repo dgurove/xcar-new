@@ -3,11 +3,14 @@
 namespace App\Offers\Actions;
 
 use App\Chats\Actions\DeleteMessage;
+use App\Chats\StepAsk;
 use App\Notifications\DealInfoNotice;
 use App\Offers\Deal;
 use App\Offers\Disclosure;
 use App\Offers\OfferEventType;
+use App\Offers\SupplierPhones;
 use App\Users\User;
+use App\Workflow\Requirement;
 use Illuminate\Support\Facades\DB;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
@@ -28,9 +31,16 @@ final class EditDisclosure
 
     public function __invoke(Disclosure $disclosure, User $by, ?array $items): ?Disclosure
     {
+        // Прежнее сообщение могло нести вопрос шага с кнопками (`StepAsk::claim`): оно удаляется, вопрос придержан и уходит новым
+        // сообщением, а показ удалили — отдельным (11.12.2026).
+        return StepAsk::hold($disclosure->deal_id, fn () => $this->edit($disclosure, $by, $items));
+    }
+
+    private function edit(Disclosure $disclosure, User $by, ?array $items): ?Disclosure
+    {
         $deal = $disclosure->deal;
         // Номер сотрудника поставщика менеджеру не уходит (`SupplierPhones`, 03.12.2026).
-        $items && \App\Offers\SupplierPhones::guard($items);
+        $items && SupplierPhones::guard($items);
         [$disclosure, $old] = DB::transaction(function () use ($disclosure, $deal, $by, $items) {
             Deal::whereKey($deal->id)->lockForUpdate()->firstOrFail();
             $disclosure = Disclosure::whereKey($disclosure->id)->firstOrFail();
@@ -55,10 +65,10 @@ final class EditDisclosure
         });
         if ($old && ! $old->isDeleted() && $old->deletableBy($by)) {
             ($this->delete)($old, $by, log: false);
+            ($asked = $old->requirement_id ? Requirement::find($old->requirement_id) : null) && StepAsk::post($asked);
         }
         Disclose::publish($deal);
-        // Прежнее сообщение несло вопрос шага (`StepAsk::claim`) и удалено — новое забирает его снова, кнопки не теряются.
-        if ($disclosure && $deal->buyer && ! Disclose::toChat($deal->fresh(['offer', 'buyer']), $disclosure, claim: true)) {
+        if ($disclosure && $deal->buyer && ! Disclose::toChat($deal->fresh(['offer', 'buyer']), $disclosure)) {
             $deal->buyer->notify(new DealInfoNotice($disclosure, null));
         }
 

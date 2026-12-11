@@ -8,16 +8,23 @@ use App\Chats\StepAsk;
 use App\Live\Publisher;
 use App\Live\Topics;
 use App\Mail\Message;
+use App\Notifications\DealEventNotice;
 use App\Notifications\DealInfoNotice;
+use App\Notifications\Notify;
 use App\Notifications\YourTurnNotice;
 use App\Offers\Binding;
 use App\Offers\Deal;
 use App\Offers\Disclosure;
+use App\Offers\ExtraAsk;
 use App\Offers\InsurerReplies;
+use App\Offers\ManagerView;
 use App\Offers\OfferEventType;
+use App\Offers\PassTurnOnContact;
 use App\Offers\ReplyReview;
 use App\Offers\SigningLetter;
 use App\Offers\SupplierInvoice;
+use App\Offers\SupplierLetters;
+use App\Offers\SupplierPhones;
 use App\Support\Nav;
 use App\Users\User;
 use App\Vendors\DealFormat;
@@ -57,7 +64,8 @@ final class Disclose
     public function __invoke(Deal $deal, User $by, array $items, ?Outcome $step = null, ?int $invoice = null, ?Message $message = null, bool $card = false, ?string $lead = null): array
     {
         // Номер сотрудника поставщика менеджеру не уходит ни пунктом, ни текстом (`SupplierPhones`, 03.12.2026) — последняя стена.
-        \App\Offers\SupplierPhones::guard($items);
+        SupplierPhones::guard($items);
+
         // Вопрос шага, что откроет показ (переход шага, `PassTurnOnContact`), придержан и уходит этим же сообщением (`StepAsk::hold`,
         // `claim`, 11.12.2026): одно событие — одно сообщение.
         return StepAsk::hold($deal->id, fn () => $this->show($deal, $by, $items, $step, $invoice, $message, $card, $lead));
@@ -96,10 +104,10 @@ final class Disclose
             $disclosure = $items ? Disclosure::create(['deal_id' => $deal->id, 'items' => $items, 'message_ids' => $letters->pluck('id')->values()->all() ?: null, 'created_by' => $by->id, 'lead' => $lead]) : null;
             Media::whereIn('id', $files)->get()->each(fn (Media $m) => $m->setCustomProperty('managers', true)->save());
             // Показали телефон — контакт для получения у менеджера живой, из карточки (`ManagerView`, 25.11.2026).
-            if (collect($items)->contains(fn ($i) => ($i['kind'] ?? null) === 'phone') && ! \App\Offers\ManagerView::sees($deal, \App\Offers\ManagerView::CONTACT)) {
-                $deal->forceFill(['manager_sees' => [\App\Offers\ManagerView::CONTACT => now()->toDateTimeString()] + ($deal->manager_sees ?? [])])->save();
+            if (collect($items)->contains(fn ($i) => ($i['kind'] ?? null) === 'phone') && ! ManagerView::sees($deal, ManagerView::CONTACT)) {
+                $deal->forceFill(['manager_sees' => [ManagerView::CONTACT => now()->toDateTimeString()] + ($deal->manager_sees ?? [])])->save();
                 // Ждал контакта на связи с владельцем — теперь ход менеджера и вопрос в чат (04.12.2026).
-                \App\Offers\PassTurnOnContact::shown($deal);
+                PassTurnOnContact::shown($deal);
             }
             $this->done($reviews, $by);
             $letter = $letters->max('id');
@@ -117,22 +125,22 @@ final class Disclose
         });
         self::publish($deal);
         if ($buyer = $deal->buyer) {
-            // Показанное — сообщением в чат сделки; чата у менеджера нет — уведомлением, как раньше (с его ходом в нём же).
-            // Показанное — сообщением в чат сделки, с вопросом шага, если он открылся (`claim`); чата нет — уведомлением.
-            $chat = $disclosure && self::toChat($deal->fresh(['offer', 'buyer']), $disclosure, $turn, claim: true);
+            // Новый ход — кнопками в чате сделки (`StepAsk`): вопрос придержан (`hold`), его забирает сообщение с показанным, а нет
+            // показа или чата — уходит сам после.
+            $turn && StepAsk::post($turn);
+            // Показанное — сообщением в чат сделки с вопросом шага (`claim`); чата у менеджера нет — уведомлением (с его ходом в нём же).
+            $chat = $disclosure && self::toChat($deal->fresh(['offer', 'buyer']), $disclosure);
             if ($disclosure && ! $chat) {
                 $buyer->notify(new DealInfoNotice($disclosure, $turn));
             } elseif ($turn) {
                 $buyer->notify(new YourTurnNotice($turn->load('offer')));
             }
-            // Новый ход — и кнопками в чате сделки (`StepAsk`), как на любом шаге: после сообщения с показанным.
-            $turn && StepAsk::post($turn);
         }
         // Ответ на доп. просьбу показали — ход менеджера: «Беру в работу» / «Я передумал» (18.11.2026, `Offers\ExtraAsk`). Шаг сдвинулся
         // на согласие — его просьба с теми же кнопками уже ушла, второй не шлём.
         $disclosure && app(SettleExtraAsk::class)->shown($deal, notify: ! $turn);
         // Коллегам — строкой (18.11.2026): ответ поставщика ушёл менеджеру.
-        $disclosure && \App\Notifications\Notify::toDeals(\App\Notifications\DealEventNotice::disclosed($deal->loadMissing('offer'), $by), $by);
+        $disclosure && Notify::toDeals(DealEventNotice::disclosed($deal->loadMissing('offer'), $by), $by);
 
         return ['disclosure' => $disclosure, 'moved' => $moved];
     }
@@ -158,7 +166,26 @@ final class Disclose
      * вложениями. Сообщение чата само уходит в ленту, пуш и Telegram с файлами (`Notify::chat`), отдельного `DealInfoNotice` нет.
      * Счёт поставщика, что `StepAsk` на шаге оплаты приложит сам, второй раз не прикладывается. Чат менеджеру закрыт — false.
      */
-    public static function toChat(Deal $deal, Disclosure $disclosure, ?Requirement $turn = null, bool $claim = false): bool
+    /**
+     * Есть ли имя, телефон или адрес пункта уже в тексте письма: телефон — тем же номером среди номеров текста (последние 10 цифр),
+     * остальное — целыми словами («Иван» в «Иванове» не найден, 11.12.2026).
+     */
+    public static function mentioned(string $value, string $text): bool
+    {
+        $digits = (string) preg_replace('/\D+/', '', $value);
+        if (strlen($digits) >= 10 && ! preg_match('/\p{L}/u', $value)) {
+            preg_match_all('/\+?\d[\d\s\-()]{8,}\d/u', $text, $m);
+
+            return collect($m[0])->map(fn (string $p) => (string) preg_replace('/\D+/', '', $p))
+                ->contains(fn (string $p) => strlen($p) >= 10 && strlen($p) <= 12 && substr($p, -10) === substr($digits, -10));
+        }
+        $norm = fn (string $s) => trim((string) preg_replace('/\s+/u', ' ', str_replace('ё', 'е', mb_strtolower($s))));
+        $needle = $norm($value);
+
+        return $needle !== '' && (bool) preg_match('/(?<![\p{L}\p{N}])'.preg_quote($needle, '/').'(?![\p{L}\p{N}])/u', $norm($text));
+    }
+
+    public static function toChat(Deal $deal, Disclosure $disclosure): bool
     {
         $lead = $disclosure->lead;
         $offer = $deal->offer;
@@ -169,22 +196,13 @@ final class Disclose
         $texts = $items->where('kind', 'text')->map(fn ($i) => trim((string) $i['value']))->filter()->values();
         // Имя, телефон и адрес пунктами — только если их нет в тексте письма (11.12.2026: «Кузевов Сергей Игоревич +7(953)…» текстом
         // и следом те же имя и телефон строками).
-        $known = mb_strtolower($texts->implode("\n"));
-        $digits = (string) preg_replace('/\D+/', '', $known);
+        $said = $texts->implode("\n");
         $extra = $items->whereIn('kind', ['name', 'phone', 'address'])->map(fn ($i) => trim((string) $i['value']))->filter()
-            ->reject(fn (string $v) => ($d = substr((string) preg_replace('/\D+/', '', $v), -10)) !== '' && strlen($d) >= 10
-                ? str_contains($digits, $d) : str_contains($known, mb_strtolower($v)))->values();
+            ->reject(fn (string $v) => self::mentioned($v, $said))->values();
         $lines = $texts->merge($extra)->values();
         // Вопрос шага этим же сообщением, если о нём ещё не спрашивали (`StepAsk::claim`): одно событие — одно сообщение.
-        $ask = $claim ? StepAsk::claim($deal) : null;
+        $ask = StepAsk::claim($deal);
         $files = $disclosure->files();
-        // Счёт страховой прикладывает вопрос шага оплаты (`StepAsk::bill`) — здесь второй раз не прикладываем.
-        $billTurn = $ask ?? $turn ?? Requirement::where('deal_id', $deal->id)->whereNull('done_at')
-            ->where('stage_id', \App\Workflow\Position::where('offer_id', $deal->offer_id)->where('track', Track::Sale)->value('stage_id'))->latest('id')->first();
-        if ($billTurn?->stage && $deal->paysSupplierOn($billTurn->stage)) {
-            $bill = SupplierInvoice::shown($offer)->take(1)->pluck('id');
-            $files = $files->reject(fn (Media $m) => $bill->contains($m->id))->values();
-        }
         // Что это (25.11.2026, контакт для получения): голое «+7 988 …» в чате непонятно — первой строкой слово.
         if ($lead && $lines->isNotEmpty()) {
             $lines->prepend($lead);
@@ -193,7 +211,8 @@ final class Disclose
             // Счёт страховой: «Привет, пришёл счёт от страховой на …» уже говорит, что пришло; «Счёт на оплату … во вложении» — лишнее.
             if ($deal->paysSupplierOn($ask->stage)) {
                 $lines = $lines->map(fn ($l) => trim((string) preg_replace('/^Сч[её]т[^.\n]*во\s+вложении\.?\s*/iu', '', $l)))->filter()->values();
-                $files = StepAsk::bill($ask)->concat($files)->values();
+                // Счёт вопроса (`StepAsk::bill`) — первым и один раз, даже если он же среди показанных файлов.
+                $files = StepAsk::bill($ask)->concat($files)->unique('id')->values();
             }
             $lines->prepend(StepAsk::text($ask));
         }
@@ -247,7 +266,7 @@ final class Disclose
         }
         // Ответ на доп. просьбу уже у менеджера, он решает (25.11.2026): новое письмо поставщика показываем, а этап под просьбой
         // не двигаем — ход сделки стоит до его решения.
-        if (\App\Offers\ExtraAsk::holding($deal)?->phase() === \App\Offers\ExtraAsk::MANAGER) {
+        if (ExtraAsk::holding($deal)?->phase() === ExtraAsk::MANAGER) {
             return null;
         }
         $find = fn (array $labels) => $stage->exitsFor(Actor::Staff, $deal)->first(fn (Outcome $x) => in_array(mb_strtolower(trim($x->label)), $labels, true));
@@ -261,7 +280,7 @@ final class Disclose
         $after = fn (Message $m) => ! $stage->isLetterStep() || ($sentAt && $m->date_at && $m->date_at->gt($sentAt));
         // Счёт (`SupplierLetters::isInvoice`) — в любом порядке с нашим письмом (11.12.2026, Prado: письмо шага не узнали, и счёт
         // не встал); просто файл — только после нашего письма.
-        $billed = $letters->contains(fn (Message $m) => \App\Offers\SupplierLetters::isInvoice($m) || (InsurerReplies::hasFiles($m) && $after($m)))
+        $billed = $letters->contains(fn (Message $m) => SupplierLetters::isInvoice($m) || (InsurerReplies::hasFiles($m) && $after($m)))
             ? $stage->exitsFor(Actor::Staff, $deal)->first(fn (Outcome $x) => SupplierInvoice::needs($deal, $x)) : null;
 
         return ($letters->contains(fn (Message $m) => InsurerReplies::asksRequisites($m)) ? $find(self::REQUISITES) : null) ?? $billed ?? $find(self::EXITS);
@@ -276,7 +295,7 @@ final class Disclose
             || $letters->contains(fn (Message $m) => InsurerReplies::hasContact($m))
             // Доп. запрос до согласия (ПТС и осмотр, 20.11.2026, `Deal::needsPrecheck`): ответ показываем — и сразу спрашиваем
             // менеджера, одним нажатием: ПТС в его документы и в чат, «Берёте в работу?» следом.
-            || ($deal && $exit->to?->asksConsent() && \App\Offers\ExtraAsk::holding($deal));
+            || ($deal && $exit->to?->asksConsent() && ExtraAsk::holding($deal));
     }
 
     /** @param  Collection<int, Message>  $letters */

@@ -26,8 +26,17 @@ use Illuminate\Support\Facades\DB;
  */
 final class StepAsk
 {
-    /** Сделки, чей вопрос шага придержан (`hold`): id сделки → отложенные просьбы. @var array<int, list<int>> */
-    private static array $held = [];
+    /**
+     * Сделки, чей вопрос шага придержан (`hold`): id сделки → отложенные просьбы. Память запроса (`scoped`), а не статика: воркер Octane
+     * и очередь живут долго, и недошедший до `finally` запрос не должен глушить вопросы сделки до перезапуска.
+     */
+    public const HELD = 'chats.step-held';
+
+    /** @return \ArrayObject<int, list<int>> */
+    private static function held(): \ArrayObject
+    {
+        return app(self::HELD);
+    }
 
     /** Написать в чат сделки о новой просьбе — после коммита: иначе чат увидит сообщение раньше шага. */
     public static function post(Requirement $requirement): void
@@ -36,8 +45,9 @@ final class StepAsk
         $deal = (int) $requirement->deal_id;
         DB::afterCommit(function () use ($id, $deal) {
             // Придержан (`hold`): показанное этого действия заберёт вопрос себе, не забранный уйдёт после.
-            if (isset(self::$held[$deal])) {
-                self::$held[$deal][] = $id;
+            $held = self::held();
+            if (isset($held[$deal])) {
+                $held[$deal] = [...$held[$deal], $id];
 
                 return;
             }
@@ -62,19 +72,21 @@ final class StepAsk
      * Laravel исполняет раньше внешних.
      *
      * @template T
+     *
      * @param  \Closure(): T  $run
      * @return T
      */
     public static function hold(int $dealId, \Closure $run): mixed
     {
-        $outer = isset(self::$held[$dealId]);
-        self::$held[$dealId] ??= [];
+        $held = self::held();
+        $outer = isset($held[$dealId]);
+        $outer || $held[$dealId] = [];
         try {
             return $run();
         } finally {
             if (! $outer) {
-                $ids = array_unique(self::$held[$dealId] ?? []);
-                unset(self::$held[$dealId]);
+                $ids = array_unique($held[$dealId] ?? []);
+                unset($held[$dealId]);
                 foreach ($ids as $id) {
                     self::send($id);
                 }
@@ -94,8 +106,9 @@ final class StepAsk
     public static function due(Requirement $r): bool
     {
         $deal = $r->deal;
+        // Удалённое сообщение не в счёт (11.12.2026): правка показа удаляет сообщение с вопросом, новое должно забрать его снова.
         if ($r->done_at || ! $deal?->buyer || ! $deal->offer || ! $deal->offer->chatOpenFor($deal->buyer)
-            || Message::where('requirement_id', $r->id)->exists()) {
+            || Message::where('requirement_id', $r->id)->whereNull('deleted_at')->exists()) {
             return false;
         }
         // Шаг уже ушёл (счёт закрылся пришедшими деньгами в той же транзакции) или деньги по сделке уже пришли — просить
@@ -119,15 +132,18 @@ final class StepAsk
     /**
      * Одно событие — одно сообщение (11.12.2026, владелец: «зачем мы постоянно по два раза одно и то же пишем»): показанное менеджеру
      * в том же действии, что открыло ему ход (ссылка, счёт, контакт, письмо поставщика), уходит одним сообщением с вопросом шага и его
-     * кнопками — просьба, о которой ещё не спрашивали. `post` второго тогда не шлёт: у просьбы уже есть сообщение.
+     * кнопками. Забирается только вопрос, придержанный этим действием (`hold`), — старый, о котором не спросили раньше, к чужому
+     * показу не липнет. `post` второго тогда не шлёт: у просьбы уже есть сообщение.
      */
-    public static function claim(\App\Offers\Deal $deal): ?Requirement
+    public static function claim(Deal $deal): ?Requirement
     {
-        $stage = Position::where('offer_id', $deal->offer_id)->where('track', Track::Sale)->value('stage_id');
-        $id = $stage ? Requirement::where('deal_id', $deal->id)->where('stage_id', $stage)->whereNull('done_at')->latest('id')->value('id') : null;
-        $r = $id ? self::load($id) : null;
+        foreach (array_reverse(array_unique(self::held()[$deal->id] ?? [])) as $id) {
+            if (($r = self::load($id)) && self::due($r)) {
+                return $r;
+            }
+        }
 
-        return $r && self::due($r) ? $r : null;
+        return null;
     }
 
     /** Оплатить страховой — сразу и сам счёт вложением (11.11.2026, владелец). */

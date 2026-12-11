@@ -30,6 +30,7 @@ use App\Chats\Events\ChatMessagePosted;
 use App\Chats\Listeners\AttachGuestEnquiry;
 use App\Chats\Listeners\MailGuestReply;
 use App\Chats\Listeners\ScheduleAutoReply;
+use App\Chats\StepAsk;
 use App\Garage\Listeners\CloseWhenPaid;
 use App\Garage\Listeners\ReopenWhenVoided;
 use App\Garage\Listeners\StartPrepOnArrival;
@@ -74,6 +75,7 @@ use App\Offers\Offer;
 use App\Offers\OfferState;
 use App\Offers\PlannedLetters;
 use App\Offers\Share\Jobs\PrepareSharePdf;
+use App\Offers\TabIndex;
 use App\Offers\TakeApprovals;
 use App\Park\Actions\SendPickupLink;
 use App\Park\Events\VehicleAccepted;
@@ -127,6 +129,7 @@ class AppServiceProvider extends ServiceProvider
         // Даты моделей и now() — `FastDate`: переводит «9 окт» без переводчика Carbon на каждый вызов.
         Date::use(FastDate::class);
         $this->app->scoped(FastDate::WORDS, fn () => new ArrayObject);
+        $this->app->scoped(StepAsk::HELD, fn () => new ArrayObject);
         // Сканы и документы из писем пока не читаются; сюда встанет OCR или модель по API.
         $this->app->bind(AttachmentReader::class, TextAttachmentReader::class);
         // Эквайринг — ЮKassa, подключённая в СберБизнесе.
@@ -146,7 +149,7 @@ class AppServiceProvider extends ServiceProvider
             }
             // Раскладка вкладок, тронутая этим запросом и не прочитанная до ответа, — до ответа же (`TabIndex::flush`).
             if (! $event->request->isMethodSafe()) {
-                \App\Offers\TabIndex::flush();
+                TabIndex::flush();
             }
         });
         // У машины появился документ — её документы читаются сами (`Cars\Jobs\ReadCarDocs`, 07.11.2026).
@@ -187,7 +190,7 @@ class AppServiceProvider extends ServiceProvider
         Event::subscribe(RecordOnOffer::class);
         Event::listen(TransportMoved::class, RecordHistory::class);
         // Чью машину тронул изменяющий запрос — раскладка вкладок до ответа пересчитывает только её (`TabIndex::patch`, 07.12.2026).
-        Event::listen(['eloquent.saved: *', 'eloquent.deleted: *'], fn (string $event, array $models) => \App\Offers\TabIndex::touch($models[0] ?? null));
+        Event::listen(['eloquent.saved: *', 'eloquent.deleted: *'], fn (string $event, array $models) => TabIndex::touch($models[0] ?? null));
         // Файлы письма легли в очередь — в ход машины (`Cars\Progress`), только реально поставленные.
         Event::listen(JobQueued::class, fn (JobQueued $e) => $e->job instanceof ImportThreadFiles && $e->job->announce());
         Event::subscribe(RefreshLogistics::class);

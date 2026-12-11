@@ -3,6 +3,7 @@
 namespace App\Offers\Actions;
 
 use App\Billing\Acquiring\Actions\CancelPayLink;
+use App\Billing\Acquiring\PayLink;
 use App\Billing\Documents\InvoicePdf;
 use App\Billing\Events\InvoiceRecalled;
 use App\Billing\Events\InvoiceShown;
@@ -24,7 +25,9 @@ use App\Offers\Deal;
 use App\Offers\DealContract;
 use App\Offers\OfferEventType;
 use App\Offers\PassTurnOnContract;
+use App\Support\Money;
 use App\Users\User;
+use App\Workflow\Requirement;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -94,9 +97,10 @@ final class ShowToManager
         $turn = $deal->offer?->chatOpenFor($deal->buyer) ? StepAsk::claim($deal) : null;
         $text = self::chatText($invoice, $link, $turn);
         rescue(function () use ($deal, $invoice, $text, $turn) {
-            $files = $invoice->isDocument()
+            // Вопрос шага оплаты страховой несёт и её счёт (`StepAsk::bill`), как отдельным сообщением.
+            $files = collect($turn ? StepAsk::bill($turn)->all() : [])->concat($invoice->isDocument()
                 ? [['name' => InvoicePdf::fileName($invoice), 'body' => app(InvoicePdf::class)->render($invoice)]]
-                : [];
+                : [])->all();
             app(PlatformMessage::class)(app(OpenChat::class)($deal->offer, $deal->buyer, greet: false), $text, $turn, media: $files);
         }, report: true);
     }
@@ -106,16 +110,18 @@ final class ShowToManager
      * «Привет, нужно оплатить подбор 80 000 ₽» / «… счёт за ТС на 400 000 ₽», без — «Ссылка на оплату подбора 80 000 ₽ по СБП или
      * банковской картой:»; ссылка — строкой ниже.
      */
-    public static function chatText(Invoice $invoice, ?\App\Billing\Acquiring\PayLink $link, ?\App\Workflow\Requirement $turn): string
+    public static function chatText(Invoice $invoice, ?PayLink $link, ?Requirement $turn): string
     {
         $how = 'по СБП или банковской картой:';
         $bare = ! $invoice->isDocument() || PayOffer::linked($invoice);
-        $amount = \App\Support\Money::rub(PayOffer::amount($invoice));
+        // Платить нечего (менеджер заявил оплату на всё) — суммы нет, «на 0 ₽» не пишем.
+        $sum = PayOffer::amount($invoice);
+        $amount = $sum > 0 ? ' '.Money::rub($sum) : '';
         $linkLine = $link ? "\nСсылка на оплату ".$how."\n".$link->url() : '';
         // Без вопроса шага: ссылка — «Ссылка на оплату подбора 80 000 ₽ по СБП или банковской картой:», счёт — «Счёт за ТС № … на …».
         $plain = $bare && $link
-            ? 'Ссылка на оплату '.PayOffer::what($invoice).' '.$amount.' '.$how."\n".$link->url()
-            : PayOffer::line($invoice).$linkLine;
+            ? 'Ссылка на оплату '.PayOffer::what($invoice).$amount.' '.$how."\n".$link->url()
+            : ($sum > 0 ? PayOffer::line($invoice) : PayOffer::invoiceName($invoice)).$linkLine;
         if (! $turn) {
             return $plain;
         }
@@ -123,8 +129,8 @@ final class ShowToManager
         $ask = StepAsk::text($turn);
 
         return match (true) {
-            $bare && str_ends_with($ask, 'подбор') => $ask.' '.$amount.$linkLine,
-            ! $bare && str_ends_with($ask, 'счёт') => (string) preg_replace('/ счёт счёт/u', ' счёт', $ask.' '.mb_lcfirst(PayOffer::invoiceName($invoice))).' на '.$amount.$linkLine,
+            $bare && str_ends_with($ask, 'подбор') => $ask.$amount.$linkLine,
+            ! $bare && str_ends_with($ask, 'счёт') => (string) preg_replace('/ счёт счёт/u', ' счёт', $ask.' '.mb_lcfirst(PayOffer::invoiceName($invoice))).($amount ? ' на'.$amount : '').$linkLine,
             default => $ask."\n".$plain,
         };
     }
