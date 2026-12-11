@@ -55,7 +55,17 @@ function runs(s, o = {}) {
     });
 }
 
-const para = (children, o = {}) => new Paragraph({ children, ...o });
+// Место подсказки под полем (строка 8 pt «точно» — прижата к линии, и 3 pt воздуха под ней) и оно же — зазор между строками полей: подсказка встаёт в тот же зазор, и шаг
+// строк одинаковый, с подсказкой и без (11.12.2026, владелец: «чтобы между строками были одинаковые отступы»). Абзац сразу после
+// подсказки получает отступ сверху на её высоту меньше.
+const HINT = 220;
+let afterHint = false;
+function para(children, o = {}) {
+    if (afterHint && o.spacing) o = { ...o, spacing: { ...o.spacing, before: Math.max(0, (o.spacing.before ?? 0) - HINT) } };
+    afterHint = false;
+
+    return new Paragraph({ children, ...o });
+}
 
 /**
  * Строка полей. Части: строка — подпись («**Продавец**» жирно), `{to}` — линия до позиции в мм (180 — правое поле),
@@ -86,7 +96,7 @@ function fieldLine(parts, o = {}) {
 
     return para(kids, {
         tabStops: stops, alignment: AlignmentType.LEFT, indent: { firstLine: o.indent ? 709 : 0 },
-        spacing: { before: o.before ?? 140, after: 0 }, keepNext: o.keep ?? true, keepLines: true,
+        spacing: { before: o.before ?? HINT, after: 0 }, keepNext: o.keep ?? true, keepLines: true,
     });
 }
 
@@ -97,10 +107,13 @@ function hintLine(hints, o = {}) {
         kids.push(tab(false), run(h.t, { size: 16 }));
     }
 
-    return para(kids, {
+    const p = para(kids, {
         tabStops: hints.map((h) => ({ type: TabStopType.CENTER, position: mm(h.at) })), alignment: AlignmentType.LEFT,
-        indent: { firstLine: 0 }, spacing: { before: 0, after: 0, line: 180, lineRule: LineRuleType.EXACT }, keepNext: o.keep ?? true,
+        indent: { firstLine: 0 }, spacing: { before: 0, after: HINT - 160, line: 160, lineRule: LineRuleType.EXACT }, keepNext: o.keep ?? true,
     });
+    afterHint = true;
+
+    return p;
 }
 
 // Стороны: линия — сразу за подписью поля через пробел (11.12.2026, владелец: столбец линий с одной позиции — «зачем такие отступы»).
