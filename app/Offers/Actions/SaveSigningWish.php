@@ -33,6 +33,12 @@ final class SaveSigningWish
     public function __invoke(Deal $deal, User $by, array $slots, bool $staff = false): Deal
     {
         abort_unless($deal->isActive() && $deal->signing_at === null, 404);
+        // Поставщику уже написали про названный день (шаг записи, письмо ушло) — другой день молча не встаёт (11.12.2026: до письма
+        // поменять можно, письмо возьмёт новый).
+        $position = $deal->offer->unsetRelation('positions')->position();
+        if (Signing::awaitsSlots($position?->stage) && in_array($position->letterStatus(), ['sent', 'replied'], true)) {
+            throw ValidationException::withMessages(['slots' => 'Поставщику уже написали про этот день, поменять — через чат сделки']);
+        }
         $given = array_map(fn ($s) => trim((string) $s), $slots);
         $days = array_values(array_intersect(Signing::workdays($deal)->map(fn (Carbon $d) => Signing::dayKey($d))->all(), $given));
         $grid = Signing::grid($deal)->flatten()->map(fn (Carbon $c) => Signing::slotKey($c))->all();
@@ -49,10 +55,14 @@ final class SaveSigningWish
                 // Назвал своё — письмо записи с ним, а не «предложите другое» (`Signing::letterTemplate`).
                 'signing_declined' => null,
             ]);
-            $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Покупатель может подписать: '.Signing::wishLine($deal)]);
-            // Шаг уже просит время — это и есть ответ; нет — менеджер сказал заранее, тоже ходом в чате (03.12.2026, `ManagerSays`).
-            $say = 'Могу подписать: '.Signing::wishLine($deal->fresh());
-            if (Signing::picks($deal->offer->unsetRelation('positions')->position()?->stage)) {
+            // Шаг уже просит время — это и есть ответ; нет — менеджер сказал заранее, тоже ходом в чате (03.12.2026, `ManagerSays`), и это
+            // предварительно (11.12.2026: окончательное — когда поставщик пригласит).
+            $stage = $deal->offer->unsetRelation('positions')->position()?->stage;
+            $picks = Signing::picks($stage);
+            $prelim = Signing::asksTime($stage?->loadMissing('exits.to.exits'));
+            $deal->offer->log(OfferEventType::Note, $by, ['text' => ($prelim ? 'Предварительный день подписания: ' : 'Покупатель может подписать: ').Signing::wishLine($deal)]);
+            $say = ($prelim ? 'Предварительный день подписания: ' : 'Могу подписать: ').Signing::wishLine($deal->fresh());
+            if ($picks) {
                 $this->pass($deal, $by, $staff, $say);
             } elseif (! $staff && $by->id === $deal->buyer_id) {
                 \App\Chats\ManagerSays::post($deal->offer, $by, $say);

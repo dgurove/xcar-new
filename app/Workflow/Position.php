@@ -596,7 +596,10 @@ class Position extends Model
             return $todo('requisites', (string) $deal->requisitesGap(), 1, button: ['label' => 'Заполнить', 'href' => $deal->buyer_id && ! $deal->schemeOf()->paysCar() && ! $deal->isGarageUs()
                 ? '/offers/'.$number.'?buyer=1#invoice-buyer' : Surface::Park->url('/money/parties')]);
         }
-        if ($deal->buyer_asked_at && $since && $deal->buyer_asked_at->gt($since)) {
+        // Запросили на этом шаге — отметка шага (`AskBuyer::nudge`, `payload.buyer_asked`; новый вход её сбрасывает), 11.12.2026: при входе
+        // менеджера просят сами (`OnInsurerReply`) в ту же секунду, и сравнение времён через раз показывало «Запросить реквизиты», хотя уже
+        // запросили. Время — для прежних отметок.
+        if (isset($this->payload['buyer_asked']) || ($deal->buyer_asked_at && $since && $deal->buyer_asked_at->gt($since))) {
             return $todo('requisites-asked', 'Ждём реквизиты от менеджера', 1, $deal->buyer_asked_at);
         }
 

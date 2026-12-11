@@ -119,10 +119,10 @@ class AlfaRequisitesTest extends TestCase
         $this->assertSame('Реквизиты для счёта', $offer->stage()->block->name);
         $this->assertSame([['Письмо с реквизитами', 'now']], $subs->map(fn ($s) => [$s['name'], $s['state']])->all());
 
-        // Покупателя нет — наше дело «Запросить реквизиты» во вкладке «Написать поставщику».
+        // Покупателя нет — менеджера попросили сами при входе (`AskBuyer::nudge`), ждём его: «Ждём менеджера», не «Запросить реквизиты».
         DealTabs::forget();
-        $this->assertSame('letter', DealTabs::map()[$offer->id][0] ?? null);
-        $page = $this->actingAs($this->admin)->get('http://'.Surface::Crm->host().'/offers?preset=letter')->assertOk();
+        $this->assertSame('manager', DealTabs::map()[$offer->id][0] ?? null);
+        $page = $this->actingAs($this->admin)->get('http://'.Surface::Crm->host().'/offers?preset=manager')->assertOk();
         $page->assertSee('Денис Трофимов')->assertDontSee('tel:79000000002', false);
     }
 
@@ -136,18 +136,19 @@ class AlfaRequisitesTest extends TestCase
 
     public function test_insurer_scheme_asks_buyer_data_then_letter_with_passport(): void
     {
-        // Вход в шаг и запрос реквизитов при входе — одним моментом (`Position::requisitesTodo` сравнивает их строго): без заморозки
-        // тест зависел от того, перешагнула ли работа уведомлений границу секунды (26.11.2026).
+        // Вход в шаг и запрос реквизитов при входе — одним моментом: с 11.12.2026 запрос отмечается в самом шаге (`payload.buyer_asked`),
+        // заморозка секунды — для порядка остальных времён теста (26.11.2026).
         $this->freezeSecond();
         [$offer, $deal] = $this->deal(vat: false);
         $this->assertSame(DealScheme::Insurer, $deal->scheme);
 
-        // С 18.11.2026 — сразу «Письмо с реквизитами»: покупателя нет — «Запросить реквизиты» (менеджеру в чат), письма нет.
+        // С 18.11.2026 — сразу «Письмо с реквизитами»: покупателя нет — менеджера просим сами при входе (20.11.2026, `AskBuyer::nudge`),
+        // дело — «Ждём реквизиты от менеджера» (11.12.2026: прежде через раз «Запросить реквизиты», хотя уже запросили), письма нет.
         $this->exit($offer, 'Поставщик просит реквизиты');
         $stage = $offer->fresh()->stage();
         $this->assertSame('Письмо с реквизитами', $stage->name);
         $this->assertSame('none', $deal->fresh()->requisitesState());
-        $this->assertSame('Запросить реквизиты', $offer->fresh()->position(Track::Sale)->todo()['title']);
+        $this->assertSame('Ждём реквизиты от менеджера', $offer->fresh()->position(Track::Sale)->todo()['title']);
         $this->travel(1)->minutes();
         $this->actingAs($this->admin)->post(Surface::Crm->url('/offers/'.$offer->number.'/ask-buyer'))->assertRedirect();
         $this->assertNotNull($deal->fresh()->buyer_asked_at);

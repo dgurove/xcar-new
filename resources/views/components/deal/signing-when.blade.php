@@ -2,9 +2,16 @@
      (`x-deal.signing-slots`); названо — строкой «Покупатель может чт 12.11 в 12:00 или 14:00, пт 13.11 в 9:00» с «Изменить»,
      сетка раскрывается на месте. `picks` — шаг выбора: сразу сетка, «Записать». `readonly` — только строка (пишем поставщику).
      `action` — POST (сайт или CRM), `back` — куда вернуться. `row` — пунктом текущего шага CRM (05.12.2026, вид В3): значок плиткой 36
-     на общем левом краю, дни — второй строкой 13, как у строк файла и человека. --}}
-@props(['deal', 'action' => null, 'back' => null, 'picks' => false, 'readonly' => false, 'open' => false, 'hint' => null, 'row' => false])
-@php $line = $picks ? null : \App\Offers\Signing::wishLine($deal); @endphp
+     на общем левом краю, дни — второй строкой 13, как у строк файла и человека.
+     `prelim` — поставщик ещё готовит договор (11.12.2026, менеджеры: «непонятно, что это предварительно», «выбрал понедельник, узнал,
+     что не окончательно, а переставить не может»): заголовок «Предварительный день», над днями — что окончательные день и время
+     выберем, когда поставщик пригласит; «Изменить день» — кнопкой под днями, а не мелким серым словом. --}}
+@props(['deal', 'action' => null, 'back' => null, 'picks' => false, 'readonly' => false, 'open' => false, 'hint' => null, 'row' => false, 'prelim' => false])
+@php
+    $line = $picks ? null : \App\Offers\Signing::wishLine($deal);
+    $title = $prelim ? 'Предварительный день' : 'Покупатель может';
+    $hint ??= $prelim ? \App\Offers\Signing::PRELIM_HINT : null;
+@endphp
 <div {{ $attributes }}>
     @if ($line && $readonly)
         @if ($row)
@@ -14,19 +21,21 @@
         @endif
     @elseif ($line)
         <details class="signing-edit">
-            <summary @class(['step-task' => $row, 'info-row' => ! $row])>
-                @if ($row)
-                    <x-ui.row-icon name="calendar"/>
-                @else
-                    <x-ui.icon name="calendar" class="info-icon size-5"/>
-                @endif
-                <x-deal.signing-wish-lines :deal="$deal" :class="$row ? 'step-wish' : ''"/>
-                <span class="signing-edit-open self-start text-sm text-ink-muted">Изменить</span>
-                <span class="signing-edit-close self-start text-sm text-ink-muted">Свернуть</span>
+            <summary class="block">
+                <span @class(['step-task' => $row, 'info-row' => ! $row])>
+                    @if ($row)
+                        <x-ui.row-icon name="calendar"/>
+                    @else
+                        <x-ui.icon name="calendar" class="info-icon size-5"/>
+                    @endif
+                    <x-deal.signing-wish-lines :deal="$deal" :title="$title" :class="$row ? 'step-wish' : ''"/>
+                </span>
+                <span class="btn btn-quiet btn-s btn-block mt-2 signing-edit-open">Изменить день</span>
+                <span class="btn btn-quiet btn-s btn-block mt-2 signing-edit-close">Свернуть</span>
             </summary>
-            <x-deal.signing-slots :deal="$deal" :action="$action" :back="$back" submit="Сохранить" class="mt-3"/>
+            <x-deal.signing-slots :deal="$deal" :action="$action" :back="$back" :hint="$hint" submit="Сохранить" class="mt-3"/>
         </details>
     @elseif (! $readonly)
-        <x-deal.signing-slots :deal="$deal" :action="$action" :back="$back" :hint="$hint" :submit="$picks ? 'Спросить время' : 'Отправить'"/>
+        <x-deal.signing-slots :deal="$deal" :action="$action" :back="$back" :hint="$hint" :submit="$picks ? 'Спросить время' : 'Сохранить'"/>
     @endif
 </div>

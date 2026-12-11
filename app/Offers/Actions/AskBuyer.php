@@ -78,6 +78,10 @@ final class AskBuyer
             return;
         }
         $deal->update(['buyer_asked_at' => now()]);
+        // Отметка шага (11.12.2026, `Position::requisitesTodo`): запросили на этом шаге — «Ждём реквизиты», а не «Запросить» снова.
+        if ($position = $deal->offer->unsetRelation('positions')->position(\App\Workflow\Track::Sale)) {
+            $position->update(['payload' => [...($position->payload ?? []), 'buyer_asked' => now()->toIso8601String()]]);
+        }
         $deal->offer->log(\App\Offers\OfferEventType::Note, $by, ['text' => 'Запросили реквизиты у менеджера']);
         // Счёт и договор наши (ПРАЙМ, Р.О.С., 26.11.2026: «Спросить менеджера» у Совкомбанка) — не «поставщик просит».
         // Без «вы» и без перечислений (10.12.2026, владелец: «достаточно писать … Нужно заполнить покупателя в сделке»).

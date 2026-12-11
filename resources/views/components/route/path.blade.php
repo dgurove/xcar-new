@@ -512,7 +512,7 @@
                     @if ($deal && $position->track === \App\Workflow\Track::Sale && $deal->signing_at === null && auth()->user()?->canEditDeals()
                         && \App\Offers\Signing::asksTime($position->stage->loadMissing('exits.to.exits')))
                         @if (\App\Offers\Signing::named($deal))
-                            <x-deal.signing-when :deal="$deal" :action="'/work/deals/'.$deal->id.'/signing-wish'" row class="mt-2"/>
+                            <x-deal.signing-when :deal="$deal" :action="'/work/deals/'.$deal->id.'/signing-wish'" prelim row class="mt-2"/>
                         @else
                             {{-- «День подписания не назван, указать» 13 серым (01.12.2026, вариант 2 владельца); «указать» раскрывает дни за менеджера. --}}
                             <details class="signing-edit signing-day mt-3">
@@ -531,7 +531,8 @@
                             <x-deal.signing-when :deal="$deal" :action="'/work/deals/'.$deal->id.'/signing-wish'" picks hint="День за менеджера" class="mt-3"/>
                         @endif
                     @elseif ($deal && $position->track === \App\Workflow\Track::Sale && ! $deal->signing_at && \App\Offers\Signing::awaitsSlots($position->stage))
-                        <x-deal.signing-when :deal="$deal" readonly row class="mt-3"/>
+                        {{-- Письмо поставщику о времени ещё не ушло — день можно поменять (11.12.2026); ушло — только строкой. --}}
+                        <x-deal.signing-when :deal="$deal" :action="'/work/deals/'.$deal->id.'/signing-wish'" :readonly="in_array($position->letterStatus(), ['sent', 'replied'], true) || ! auth()->user()?->canEditDeals()" row class="mt-3"/>
                     @elseif ($deal && $position->track === \App\Workflow\Track::Sale && \App\Offers\Signing::booked($deal))
                         <x-deal.appointment :deal="$deal" :confirmed="$position->waitsFor() === \App\Workflow\WaitsFor::Manager" :ics="'/work/deals/'.$deal->id.'/signing.ics'" class="mt-3"/>
                     @endif

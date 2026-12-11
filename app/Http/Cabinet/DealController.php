@@ -471,7 +471,7 @@ class DealController
         $data = $request->validate(['slots' => ['required', 'array', 'max:60'], 'slots.*' => ['string', 'max:16']], ['slots.required' => 'Нужен хотя бы один день']);
         $deal = $save($deal, $request->user(), $data['slots']);
 
-        return $this->back($request, $deal)->with('toast', 'Покупатель может '.Signing::wishLine($deal));
+        return $this->back($request, $deal)->with('toast', Signing::savedToast($deal));
     }
 
     /** Время, что предложил поставщик, не подходит (01.12.2026, `DeclineSigningSlots`): «Ни одно не подходит» на шаге и в чате. */

@@ -81,7 +81,7 @@
                 <x-deal.signing-city :deal="$deal" :action="'/deals/'.$deal->id.'/signing-city'" :search="'/deals/'.$deal->id.'/signing-city/places'" class="mt-4"/>
             @endif
             @if ($signingDays)
-                <x-deal.signing-when :deal="$deal" :action="'/deals/'.$deal->id.'/signing-wish'" class="mt-4"/>
+                <x-deal.signing-when :deal="$deal" :action="'/deals/'.$deal->id.'/signing-wish'" prelim class="mt-4"/>
             @endif
             {{-- Вернули на оплату («Оплата не поступила») — факт: какая оплата и почему, пока не сообщил об оплате заново. --}}
             @if ($requirement && $rejected && ! $needsBuyer && ! $needsPrice && ! $paidUp && ! $consent)
@@ -102,7 +102,8 @@
             @elseif ($signingPick)
                 <x-deal.signing-when :deal="$deal" :action="'/deals/'.$deal->id.'/signing-wish'" picks class="mt-4"/>
             @elseif (! $deal->signing_at && \App\Offers\Signing::awaitsSlots($position->stage))
-                <x-deal.signing-when :deal="$deal" readonly class="mt-4"/>
+                {{-- Письмо поставщику о времени ещё не ушло — день можно поменять, письмо возьмёт новый (11.12.2026); ушло — только строкой. --}}
+                <x-deal.signing-when :deal="$deal" :action="'/deals/'.$deal->id.'/signing-wish'" :readonly="in_array($position->letterStatus(), ['sent', 'replied'], true)" class="mt-4"/>
             @elseif (\App\Offers\Signing::booked($deal))
                 <x-deal.appointment :deal="$deal" :confirmed="$position->waitsFor() === \App\Workflow\WaitsFor::Manager" :ics="'/deals/'.$deal->id.'/signing.ics'" class="mt-4"/>
             @endif

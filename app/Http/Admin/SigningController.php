@@ -58,7 +58,7 @@ final class SigningController
         $deal = $save($deal, $request->user(), $data['slots'], staff: true);
         Signing::promptLetter($deal->offer, $request->user());
 
-        return back(fallback: '/work/deals/'.$deal->id)->with('toast', 'Покупатель может '.Signing::wishLine($deal));
+        return back(fallback: '/work/deals/'.$deal->id)->with('toast', Signing::savedToast($deal));
     }
 
     /** «Ни одно не подходит» за менеджера (01.12.2026, `DeclineSigningSlots`). */

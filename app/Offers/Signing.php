@@ -226,7 +226,21 @@ final class Signing
         return $at->copy()->timezone('Europe/Moscow')->format('Y-m-d G:i');
     }
 
-    /** Дело «Когда покупатель сможет подписать?»: спросили заранее, не ответил и время ещё не выбрано. */
+    /**
+     * Пока поставщик готовит договор, день — предварительный (11.12.2026, менеджеры: «просят выбрать день, а Альфа может ещё очень долго не
+     * спрашивать»): подсказка над днями (`x-deal.signing-when prelim`).
+     */
+    public const PRELIM_HINT = 'Предварительно. Окончательные день и время выберем, когда поставщик пригласит на подписание';
+
+    /** Тост после сохранения дня: пока поставщик готовит договор — «Предварительный день …», иначе «Покупатель может …». */
+    public static function savedToast(Deal $deal): string
+    {
+        $prelim = self::asksTime($deal->offer?->unsetRelation('positions')->position()?->stage?->loadMissing('exits.to.exits'));
+
+        return ($prelim ? 'Предварительный день ' : 'Покупатель может ').self::wishLine($deal);
+    }
+
+    /** Дело «Предварительный день подписания»: спросили заранее, не ответил и время ещё не выбрано. */
     public static function wishDue(Deal $deal): bool
     {
         return $deal->signing_asked_at !== null && ! self::named($deal) && $deal->signing_at === null && $deal->isActive();
