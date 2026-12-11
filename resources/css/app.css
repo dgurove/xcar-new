@@ -2358,6 +2358,8 @@ html.kb-open { --home-gap: 0px; }
   .deal-money-rows > .deal-money-block { padding-block: .625rem; }
   /* Покупатель — последней плашкой карточки денег (18.11.2026, «квитанция»): без линии, отступом от итога. */
   .deal-money-rows > .deal-money-buyer { padding-top: .5rem; }
+  /* Якорь шапки «Указать покупателя» (11.12.2026, `Offers\Turn::BUYER_TARGET`): доезжает не под шапку. */
+  #deal-buyer { scroll-margin-top: calc(var(--header-edge, 0px) + 1rem); }
   /* «Платит — Покупатель | Я» в «Оформлении» сделки менеджера: переключатель ниже, вровень с соседними строками. */
   .deal-form .sale-row-label { color: var(--color-ink); }
   .deal-pay .segment { padding: .125rem; }

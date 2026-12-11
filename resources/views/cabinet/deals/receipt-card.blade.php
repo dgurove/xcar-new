@@ -94,7 +94,8 @@
             </div>
 
             @if ($buyerShown)
-                <div class="deal-money-buyer">
+                {{-- Якорь шапки шага «Указать покупателя» (`Offers\Turn::BUYER_TARGET`, 11.12.2026). --}}
+                <div class="deal-money-buyer" id="deal-buyer">
                     @if ($pickHere)
                         <div class="list-cap !px-0">Покупатель</div>
                         @include('cabinet.deals.buyer-picker')

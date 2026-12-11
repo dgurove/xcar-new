@@ -37,7 +37,13 @@ final class Turn
         public readonly string $title,
         public readonly ?Carbon $until,
         public readonly ?Carbon $since,
+        // Куда ведёт шапка (11.12.2026, владелец: «не очевидно, где покупателя указывать — кликабельная строка с „›“»): дело, чьё действие
+        // не в шаге, а ниже на странице, — якорь к нему; null — шапка просто заголовок.
+        public readonly ?string $target = null,
     ) {}
+
+    /** Блок покупателя в карточке денег (`cabinet.deals.receipt-card`): там выбор и данные. */
+    public const BUYER_TARGET = '#deal-buyer';
 
     /**
      * `$task` — `Deal::managerTask()`, если уже посчитан (списки считают его раз на сделку; `false` — посчитать здесь).
@@ -68,7 +74,9 @@ final class Turn
                 $title .= '?';
             }
 
-            return new self(true, (string) Wording::for($deal->buyer, $title), $task['due'] ?? null, null);
+            $target = in_array($task['kind'] ?? null, ['buyer', 'passport'], true) ? self::BUYER_TARGET : null;
+
+            return new self(true, (string) Wording::for($deal->buyer, $title), $task['due'] ?? null, null, $target);
         }
 
         return new self(false, self::agreeing($deal, $position) ? self::AGREEING : self::WORKING, null, self::since($deal, $position));
