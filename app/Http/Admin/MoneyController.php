@@ -7,7 +7,6 @@ use App\Billing\Acquiring\ExistingLink;
 use App\Billing\Acquiring\Gateways;
 use App\Billing\Acquiring\LinkExists;
 use App\Billing\Acquiring\PayLink;
-use App\Billing\Acquiring\PayLinkState;
 use App\Billing\Actions\AssignServiceManager;
 use App\Billing\Actions\ConfirmPayment;
 use App\Billing\Actions\IssueServiceInvoice;
@@ -322,11 +321,13 @@ class MoneyController
      * те, у кого всё оплачено (22.11.2026: «Оплаченных» больше нет — история у человека), по имени. Без менеджера (разовая
      * услуга, аукцион, получатель не сотрудник) — последней строкой, ключ `none`.
      *
-     * @return Collection<int, array{key: string, user: ?User, sum: float, send: int, claimed: float, tried: bool, overdue: float, noDetails: bool}>
+     * @return Collection<int, array{key: string, user: ?User, sum: float, send: int, claimed: float, tried: string|false, overdue: float, noDetails: bool}>
      */
     public static function people(string $tab, ?Facets $facets = null): Collection
     {
-        $tried = self::tried(Invoice::crmMoney())->pluck('billing_invoices.id')->flip();
+        // Что с ссылкой счёта словом — «банк отклонил» или «оплата не открылась» (11.12.2026: было общее «ссылка не прошла»).
+        $tried = PayLink::failed()->whereIn('invoice_id', self::tried(Invoice::crmMoney())->select('billing_invoices.id'))->with('attempts')->get()
+            ->mapWithKeys(fn (PayLink $l) => [$l->invoice_id => $l->status()[0] === 'error' ? 'оплата не открылась' : 'банк отклонил']);
         if ($tab === 'payouts') {
             $rows = self::payouts(false)->where('state', InvoiceState::Issued)->select('billing_invoices.*')->selectRaw(self::RECIPIENT.' as person_id')
                 ->with(['payments', 'party', 'claims'])->get()->map(fn (Invoice $i) => MoneyRow::payout($i)->setPerson($i->person_id));
@@ -345,7 +346,7 @@ class MoneyController
                 'sum' => round($rs->sum(fn (MoneyRow $r) => $r->amount()), 2),
                 'send' => $tab === 'payouts' ? 0 : $rs->filter(fn (MoneyRow $r) => $r->unsent()->isNotEmpty())->count(),
                 'claimed' => round($rs->sum(fn (MoneyRow $r) => $r->claimed()), 2),
-                'tried' => $rs->contains(fn (MoneyRow $r) => $r->open()->contains(fn (Invoice $i) => $tried->has($i->id))),
+                'tried' => $rs->flatMap(fn (MoneyRow $r) => $r->open())->map(fn (Invoice $i) => $tried->get($i->id))->filter()->first() ?? false,
                 'overdue' => round($rs->sum(fn (MoneyRow $r) => $r->overdue()), 2),
                 'noDetails' => $tab === 'payouts' && $rs->contains(fn (MoneyRow $r) => ! $r->service->party->payoutReady()),
             ]);
@@ -502,13 +503,12 @@ class MoneyController
     }
 
     /**
-     * Счёт ждёт денег, а по его открытой ссылке платить пытались и не вышло: банк отклонил, бросили, ЮKassa не открыла
-     * оплату (05.10.2026: «непонятно, оплатили или нет») — тут надо позвонить, а не ждать.
+     * Счёт ждёт денег, а по его открытой ссылке платить пытались и не вышло: банк отклонил или ЮKassa не открыла оплату
+     * (05.10.2026: «непонятно, оплатили или нет») — тут надо позвонить, а не ждать. Брошенная оплата — не здесь (`PayLink::failed`).
      */
     private static function tried($q)
     {
-        return $q->where('direction', 'issued')->where('state', InvoiceState::Issued)->whereHas('payLinks', fn ($l) => $l->where('state', PayLinkState::Open)
-            ->where(fn ($w) => $w->whereNotNull('error_at')->orWhereHas('attempts', fn ($a) => $a->where('status', 'canceled'))));
+        return $q->where('direction', 'issued')->where('state', InvoiceState::Issued)->whereHas('payLinks', fn ($l) => $l->failed());
     }
 
     public function detail(Invoice $invoice)

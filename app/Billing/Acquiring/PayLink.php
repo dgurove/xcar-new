@@ -59,6 +59,28 @@ class PayLink extends Model
     }
 
     /**
+     * Причины отмены попытки, при которых банк ничего не отклонял: плательщик бросил оплату или мы отозвали протухший QR
+     * (11.12.2026, владелец про «ссылка не прошла» у брошенной оплаты: «я ваще нихера не понимаю»). Такая — «не оплатили», не отказ.
+     */
+    public const LEFT = ['expired_on_confirmation', 'canceled_by_merchant'];
+
+    /**
+     * Открытая ссылка, где с нас дело: банк отклонил последнюю попытку или оплата не открылась (`status` declined / error).
+     * Брошенная оплата сюда не входит. Одна дверь для строк, точек и чисел «Оплат».
+     */
+    public function scopeFailed(Builder $q): Builder
+    {
+        $t = $this->getTable();
+        $a = (new AcquiringPayment)->getTable();
+        $left = implode(',', array_map(fn ($r) => "'".$r."'", self::LEFT));
+
+        return $q->where($t.'.state', PayLinkState::Open->value)->where(fn ($w) => $w
+            ->where(fn ($e) => $e->whereNotNull($t.'.error_at')->whereRaw("not exists (select 1 from {$a} a where a.link_id = {$t}.id and a.created_at >= {$t}.error_at)"))
+            ->orWhereRaw("exists (select 1 from {$a} a where a.link_id = {$t}.id and a.id = (select max(b.id) from {$a} b where b.link_id = {$t}.id)
+                and a.status = 'canceled' and coalesce(a.cancel_reason, '') not in ({$left}))"));
+    }
+
+    /**
      * Поиск ссылки на оплату — лупа «Ссылки» и шапка CRM: плательщик (двойные пробелы не мешают), код ссылки и счёт
      * (`Invoice::search`: плательщик, менеджер, ТС словами у ручной). `deep: false` — без счёта: в шапке счета уже
      * найдены своим запросом, второй раз весь `Invoice::search` вложенным EXISTS не нужен.
@@ -203,7 +225,7 @@ class PayLink extends Model
             $this->error_at && (! $last || $this->error_at->gt($last->created_at)) => ['error', $this->error_at, $last],
             ! $last => ['new', null, null],
             $last->isPending() => ['pending', $last->created_at, $last],
-            $last->status === 'canceled' && $last->cancel_reason === 'expired_on_confirmation' => ['abandoned', $last->created_at, $last],
+            $last->status === 'canceled' && in_array($last->cancel_reason, self::LEFT, true) => ['abandoned', $last->created_at, $last],
             $last->status === 'canceled' => ['declined', $last->created_at, $last],
             default => ['waiting', null, $last],
         };

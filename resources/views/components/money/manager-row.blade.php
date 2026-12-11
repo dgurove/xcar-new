@@ -1,6 +1,6 @@
 {{-- Человек в «Оплатах» строкой (18.11.2026, владелец: «максимально простые красивые строки — аватарка, имя менеджера, справа сумма
      долга и стрелочка >»): под именем — только то, что требует нас, словами-элементами («2 отправить», «сообщил об оплате N ₽»,
-     «ссылка не прошла», «просрочил N ₽» красным, у выплат — «реквизитов нет»); справа — сколько открытого в разделе, без подписи.
+     «банк отклонил» (брошенная оплата — не дело, её нет), «просрочил N ₽» красным, у выплат — «реквизитов нет»); справа — сколько открытого в разделе, без подписи.
      Ведёт на его сделки (`MoneyController::person`). person — строка `MoneyController::people`. --}}
 @props(['person', 'tab'])
 @php use App\Support\Money; $p = $person; $payout = $tab === 'payouts'; @endphp
@@ -17,7 +17,7 @@
             <span class="row-sub">
                 @if ($p['send'])<span class="whitespace-nowrap text-accent-text">{{ $p['send'] }} отправить</span>@endif
                 @if ($p['claimed'] > 0)<span class="nums whitespace-nowrap text-urgent">сообщил об оплате {{ Money::rub($p['claimed']) }}</span>@endif
-                @if ($p['tried'])<span class="whitespace-nowrap text-urgent">ссылка не прошла</span>@endif
+                @if ($p['tried'])<span class="whitespace-nowrap text-danger">{{ $p['tried'] }}</span>@endif
                 @if ($p['overdue'] > 0)<span class="nums whitespace-nowrap text-danger">{{ $payout ? 'просрочили' : 'просрочил' }} {{ Money::rub($p['overdue']) }}</span>@endif
                 @if ($p['noDetails'])<span class="whitespace-nowrap text-danger">реквизитов нет</span>@endif
             </span>

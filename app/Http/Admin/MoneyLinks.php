@@ -35,8 +35,7 @@ final class MoneyLinks
     /** По открытой ссылке пытались и не вышло — красная точка у «Нам должны». */
     public static function tried(): bool
     {
-        return self::query()->where('billing_pay_links.state', PayLinkState::Open->value)
-            ->where(fn ($w) => $w->whereNotNull('billing_pay_links.error_at')->orWhereHas('attempts', fn ($a) => $a->where('status', 'canceled')))->exists();
+        return self::query()->failed()->exists();
     }
 
     /** «Сделка», «Гараж», «Вручную», у ручной, засчитанной в сделку, — «Вручную, в сделку». */
@@ -92,7 +91,7 @@ final class MoneyLinks
             'new' => ['не открывали', 'text-ink-muted'],
             'pending' => ['открыли', 'text-urgent'],
             'abandoned' => ['не оплатили', 'text-urgent'],
-            'declined' => ['не прошла', 'text-danger'],
+            'declined' => ['банк отклонил', 'text-danger'],
             default => ['ждём оплату', 'text-ink-muted'],
         };
     }
