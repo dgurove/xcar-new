@@ -75,7 +75,7 @@
                         <x-offer.resale-term :offer="$offer"/>
                     @endif
                     <button type="submit" name="next" value="resale" class="btn btn-accent btn-block"
-                        data-turbo-confirm="{{ \App\Offers\Warnings::TITLE }}" data-turbo-confirm-text="Сделка отменится, машина вернётся в продажу" data-turbo-confirm-label="Да, вернуть в продажу" data-turbo-confirm-cancel="{{ \App\Offers\Warnings::CANCEL }}" data-turbo-confirm-danger>Вернуть в продажу</button>
+                        data-turbo-confirm="{{ \App\Offers\Warnings::TITLE }}" data-turbo-confirm-text="Сделка отменится, машина вернётся в продажу" data-turbo-confirm-label="Да, вернуть в продажу" data-turbo-confirm-cancel="{{ \App\Offers\Warnings::cancel() }}" data-turbo-confirm-danger>Вернуть в продажу</button>
                 </div>
             @else
                 <button type="button" class="bid-line-main" data-action="sheet#open">
@@ -88,7 +88,7 @@
         @if ($sheet)
             <div class="bid-line">
                 <button type="submit" name="next" value="later" class="bid-line-main"
-                    data-turbo-confirm="{{ \App\Offers\Warnings::TITLE }}" data-turbo-confirm-text="Сделка отменится, машина подождёт во вкладке «Отказ от сделки»" data-turbo-confirm-label="Да, отложить" data-turbo-confirm-cancel="{{ \App\Offers\Warnings::CANCEL }}" data-turbo-confirm-danger>
+                    data-turbo-confirm="{{ \App\Offers\Warnings::TITLE }}" data-turbo-confirm-text="Сделка отменится, машина подождёт во вкладке «Отказ от сделки»" data-turbo-confirm-label="Да, отложить" data-turbo-confirm-cancel="{{ \App\Offers\Warnings::cancel() }}" data-turbo-confirm-danger>
                     <x-ui.row-icon name="clock"/>
                     <span class="min-w-0 flex-1">Решу позже</span>
                 </button>

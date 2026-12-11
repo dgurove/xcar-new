@@ -46,7 +46,7 @@
                         @endphp
                         <form method="post" action="{{ $exitUrl($e) }}" data-turbo-confirm="Вы уверены?"
                             data-turbo-confirm-text="{{ $approve ? 'За менеджера: «'.$e->label.'». Сначала согласует '.(($w = \App\Offers\TakeApprovals::whom()) === 'админа' ? 'админ' : $w).', до ответа сделка подождёт' : 'Ответить за менеджера: «'.$e->label.'». '.($retreat ? 'Сделка отменится, ТС вернётся в продажу' : 'Шаг сделки пойдёт дальше') }}"
-                            data-turbo-confirm-label="{{ $retreat ? 'Да, отказаться за менеджера' : ($approve ? 'Да, попросить согласовать' : 'Да, ответить за менеджера') }}" data-turbo-confirm-cancel="Ещё подумаю">
+                            data-turbo-confirm-label="{{ $retreat ? 'Да, отказаться за менеджера' : ($approve ? 'Да, попросить согласовать' : 'Да, ответить за менеджера') }}" data-turbo-confirm-cancel="Отмена">
                             @csrf<input type="hidden" name="for" value="manager">
                             <button class="msg-step-key" @if ($retreat) data-turbo-confirm-danger @endif>{{ $e->label }}</button>
                         </form>

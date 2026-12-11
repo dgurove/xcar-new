@@ -52,7 +52,7 @@
             @if ($mode === 'back')
                 <button type="submit" class="btn btn-accent btn-block"
                     data-turbo-confirm="{{ \App\Offers\Warnings::TITLE }}" data-turbo-confirm-text="Сделка аукциона отменится, ТС вернётся к подтверждениям"
-                    data-turbo-confirm-label="Да, отменить аукцион" data-turbo-confirm-cancel="{{ \App\Offers\Warnings::CANCEL }}" data-turbo-confirm-danger>Отменить аукцион</button>
+                    data-turbo-confirm-label="Да, отменить аукцион" data-turbo-confirm-cancel="{{ \App\Offers\Warnings::cancel() }}" data-turbo-confirm-danger>Отменить аукцион</button>
             @else
                 <div class="flex flex-col gap-1">
                     <div class="text-sm text-ink-muted">Чья сделка</div>
@@ -62,7 +62,7 @@
                                 <div class="bid-line bid-row--ok">
                                     <button type="submit" name="bid" value="{{ $bid->id }}" class="bid-line-main"
                                         data-turbo-confirm="{{ \App\Offers\Warnings::TITLE }}" data-turbo-confirm-text="Сделка станет сделкой: {{ $bid->user->shortName() }}, {{ Money::rub($bid->amount) }}"
-                                        data-turbo-confirm-label="Да, отменить аукцион" data-turbo-confirm-cancel="{{ \App\Offers\Warnings::CANCEL }}">
+                                        data-turbo-confirm-label="Да, отменить аукцион" data-turbo-confirm-cancel="{{ \App\Offers\Warnings::cancel() }}">
                                         <x-ui.avatar :user="$bid->user" :size="36"/>
                                         <span class="min-w-0 flex-1">
                                             <span class="bid-line-name">{{ $bid->user->shortName() }}</span>
@@ -88,7 +88,7 @@
                     @error('amount')<p class="text-sm text-danger">{{ $message }}</p>@enderror
                     <button type="submit" name="bid" value="other" class="btn btn-quiet btn-block mt-2"
                         data-turbo-confirm="{{ \App\Offers\Warnings::TITLE }}" data-turbo-confirm-text="Сделка станет сделкой выбранного менеджера"
-                        data-turbo-confirm-label="Да, отменить аукцион" data-turbo-confirm-cancel="{{ \App\Offers\Warnings::CANCEL }}">Отдать</button>
+                        data-turbo-confirm-label="Да, отменить аукцион" data-turbo-confirm-cancel="{{ \App\Offers\Warnings::cancel() }}">Отдать</button>
                 </div>
             @endif
             <div class="list">

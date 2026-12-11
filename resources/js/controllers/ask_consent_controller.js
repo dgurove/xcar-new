@@ -30,7 +30,7 @@ export default class extends Controller {
             window.dispatchEvent(new CustomEvent(this.approveValue, { detail: { url: this.element.action, label: 'Беру в работу', fields: fields.toString() } }));
             return;
         }
-        if (answer === 'alt' && this.warnValue && !(await confirmSheet('Вы уверены?', { label: 'Да, беру в работу', cancel: 'Ещё подумаю', danger: false, text: this.warnValue }))) return;
+        if (answer === 'alt' && this.warnValue && !(await confirmSheet('Вы уверены?', { label: 'Да, беру в работу', cancel: 'Отмена', danger: false, text: this.warnValue }))) return;
         this.takeTarget.value = answer === 'alt' ? '1' : '';
         // requestSubmit зовёт submit синхронно: флаг живёт ровно на эту отправку и не застревает, если её проглотили.
         this.sending = true;

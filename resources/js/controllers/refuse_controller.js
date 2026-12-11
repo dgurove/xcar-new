@@ -58,7 +58,7 @@ export default class extends Controller {
 
     async drop(event) {
         const { url, text } = event.params;
-        const answer = await confirmSheet('Вы уверены?', { text, label: 'Отказаться и написать поставщику…', danger: true, cancel: 'Ещё подумаю', alt: { label: 'Отказаться без письма', strong: true } });
+        const answer = await confirmSheet('Вы уверены?', { text, label: 'Отказаться и написать поставщику…', danger: true, cancel: 'Отмена', alt: { label: 'Отказаться без письма', strong: true } });
         if (answer === 'ok') return this.mail({ params: { url } });
         if (answer !== 'alt') return;
         const form = this.formTarget;

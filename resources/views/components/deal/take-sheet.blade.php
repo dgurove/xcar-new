@@ -25,7 +25,7 @@
             @if ($later)
                 <button type="button" class="btn btn-quiet btn-block" data-action="take-sheet#later">{{ Warnings::CANCEL }}…</button>
             @else
-                <button type="button" class="btn btn-quiet btn-block" data-action="take-sheet#close">{{ Warnings::CANCEL }}</button>
+                <button type="button" class="btn btn-quiet btn-block" data-action="take-sheet#close">{{ Warnings::cancel() }}</button>
             @endif
             @if ($drop)
                 <button type="button" class="btn btn-quiet btn-block" data-action="take-sheet#refuse">Отказываюсь</button>
@@ -47,7 +47,7 @@
             <p class="-mt-3 mb-5 whitespace-pre-line text-ink-muted">{{ Warnings::DEAL_OFF }}</p>
             <div class="flex flex-col gap-2">
                 <button type="submit" form="{{ $form }}" name="{{ $drop[0] }}" value="{{ $drop[1] }}" class="btn btn-danger btn-block" data-action="take-sheet#send">Да, отказываюсь</button>
-                <button type="button" class="btn btn-quiet btn-block" data-action="take-sheet#main">{{ Warnings::CANCEL }}</button>
+                <button type="button" class="btn btn-quiet btn-block" data-action="take-sheet#main">{{ Warnings::cancel() }}</button>
             </div>
         </div>
     @endif

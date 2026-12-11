@@ -17,7 +17,7 @@
     data-invoice-split-cost-value="{{ $cost }}" data-invoice-split-sum-value="{{ (int) $deal->salePrice() }}" data-invoice-split-top-value="{{ $deal->rewardOnTop() ? 'true' : 'false' }}" data-invoice-split-car-value="{{ $car }}" data-invoice-split-ros-value="{{ $deal->seller() === \App\Billing\Seller::Ros ? 'true' : 'false' }}"
     data-invoice-split-set-value="{{ $deal->contract?->car_price !== null || old('car_price') !== null ? 'true' : 'false' }}"
     @if ($sovcom) data-invoice-split-ask-value="{{ Warnings::SELECTION_APART_SOVCOM }}" data-invoice-split-title-value="{{ Warnings::TITLE }}"
-        data-invoice-split-ok-value="Да, отдельной ссылкой" data-invoice-split-cancel-value="{{ Warnings::CANCEL }}" @endif>
+        data-invoice-split-ok-value="Да, отдельной ссылкой" data-invoice-split-cancel-value="{{ Warnings::cancel() }}" @endif>
     {{-- plain — в окне «Вознаграждение и счёт» (04.12.2026, вариант Г): полоса там общая, здесь только два поля. --}}
     <span @class(['field-label', '!hidden' => $plain])>Остаток <span class="nums" data-invoice-split-target="rest">{{ Money::nums(max(0, $cap - $cost)) }}</span>: на счёт или по ссылке</span>
     <div @class(['reward-bar reward-bar--car', '!hidden' => $plain]) data-invoice-split-target="bar" style="--p: {{ $cap > $cost ? round((max($cost, min($cap, $car)) - $cost) / ($cap - $cost) * 100, 2) : 0 }}%" @if ($cap <= $cost) hidden @endif>
