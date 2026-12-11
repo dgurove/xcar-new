@@ -26,35 +26,116 @@ use Illuminate\Support\Facades\DB;
  */
 final class StepAsk
 {
+    /** Сделки, чей вопрос шага придержан (`hold`): id сделки → отложенные просьбы. @var array<int, list<int>> */
+    private static array $held = [];
+
     /** Написать в чат сделки о новой просьбе — после коммита: иначе чат увидит сообщение раньше шага. */
     public static function post(Requirement $requirement): void
     {
         $id = $requirement->id;
-        DB::afterCommit(function () use ($id) {
-            $r = Requirement::with(['deal.buyer', 'deal.offer', 'stage.exits'])->find($id);
-            $deal = $r?->deal;
-            if (! $r || $r->done_at || ! $deal?->buyer || ! $deal->offer || ! $deal->offer->chatOpenFor($deal->buyer)
-                || Message::where('requirement_id', $r->id)->exists()) {
+        $deal = (int) $requirement->deal_id;
+        DB::afterCommit(function () use ($id, $deal) {
+            // Придержан (`hold`): показанное этого действия заберёт вопрос себе, не забранный уйдёт после.
+            if (isset(self::$held[$deal])) {
+                self::$held[$deal][] = $id;
+
                 return;
             }
-            // Шаг уже ушёл (счёт закрылся пришедшими деньгами в той же транзакции) или деньги по сделке уже пришли — просить
-            // «оплатить» нечего (12.11.2026: пачка счетов по VIN разослала «нужно оплатить» по оплаченным, владелец: «позоришь»).
-            $current = Position::where('offer_id', $deal->offer_id)->where('track', Track::Sale)->value('stage_id');
-            if (($current && $current !== $r->stage_id) || ($r->stage?->isPayStep() && $deal->credited() > 0)) {
-                return;
-            }
-            // Просить подписать нечего: наш договор менеджеру ещё не отправлен (27.11.2026, 495181/2026) — попросит «Отправить менеджеру».
-            if ($r->stage && $deal->awaitsOurContract($r->stage)) {
-                return;
-            }
-            // Связаться с владельцем, а контакта у менеджера нет (04.12.2026) — спросит показ контакта (`PassTurnOnContact`).
-            if ($r->stage && $deal->awaitsContact($r->stage)) {
-                return;
-            }
-            // Оплатить страховой — сразу и сам счёт вложением (11.11.2026, владелец).
-            $bill = $r->stage && $deal->paysSupplierOn($r->stage) ? SupplierInvoice::shown($deal->offer)->take(1) : collect();
-            app(PlatformMessage::class)(app(OpenChat::class)($deal->offer, $deal->buyer, greet: false), self::text($r), $r, media: $bill);
+            self::send($id);
         });
+    }
+
+    private static function send(int $id): void
+    {
+        $r = self::load($id);
+        if (! $r || ! self::due($r)) {
+            return;
+        }
+        $deal = $r->deal;
+        app(PlatformMessage::class)(app(OpenChat::class)($deal->offer, $deal->buyer, greet: false), self::text($r), $r, media: self::bill($r));
+    }
+
+    /**
+     * Придержать вопрос шага сделки на время действия, что показывает менеджеру что-то сообщением (ссылка, счёт, письмо поставщика,
+     * 11.12.2026): вопрос, открытый внутри (переход шага, ход за счётом), сообщение с показанным заберёт себе (`claim`) — одно событие,
+     * одно сообщение. Не забрало — вопрос уходит сразу после, как раньше. Порядку колбэков коммита не доверяем: вложенные транзакции
+     * Laravel исполняет раньше внешних.
+     *
+     * @template T
+     * @param  \Closure(): T  $run
+     * @return T
+     */
+    public static function hold(int $dealId, \Closure $run): mixed
+    {
+        $outer = isset(self::$held[$dealId]);
+        self::$held[$dealId] ??= [];
+        try {
+            return $run();
+        } finally {
+            if (! $outer) {
+                $ids = array_unique(self::$held[$dealId] ?? []);
+                unset(self::$held[$dealId]);
+                foreach ($ids as $id) {
+                    self::send($id);
+                }
+            }
+        }
+    }
+
+    private static function load(int $id): ?Requirement
+    {
+        return Requirement::with(['deal.buyer', 'deal.offer', 'stage.exits'])->find($id);
+    }
+
+    /**
+     * Спросить ли в чате об этой просьбе: сообщения о ней ещё нет, чат открыт, шаг текущий и просить есть о чём. Одно правило для
+     * вопроса отдельно (`post`) и вопроса в сообщении с показанным (`claim`).
+     */
+    public static function due(Requirement $r): bool
+    {
+        $deal = $r->deal;
+        if ($r->done_at || ! $deal?->buyer || ! $deal->offer || ! $deal->offer->chatOpenFor($deal->buyer)
+            || Message::where('requirement_id', $r->id)->exists()) {
+            return false;
+        }
+        // Шаг уже ушёл (счёт закрылся пришедшими деньгами в той же транзакции) или деньги по сделке уже пришли — просить
+        // «оплатить» нечего (12.11.2026: пачка счетов по VIN разослала «нужно оплатить» по оплаченным, владелец: «позоришь»).
+        $current = Position::where('offer_id', $deal->offer_id)->where('track', Track::Sale)->value('stage_id');
+        if (($current && $current !== $r->stage_id) || ($r->stage?->isPayStep() && $deal->credited() > 0)) {
+            return false;
+        }
+        // Просить подписать нечего: наш договор менеджеру ещё не отправлен (27.11.2026, 495181/2026) — попросит «Отправить менеджеру».
+        if ($r->stage && $deal->awaitsOurContract($r->stage)) {
+            return false;
+        }
+        // Связаться с владельцем, а контакта у менеджера нет (04.12.2026) — спросит показ контакта (`PassTurnOnContact`).
+        if ($r->stage && $deal->awaitsContact($r->stage)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Одно событие — одно сообщение (11.12.2026, владелец: «зачем мы постоянно по два раза одно и то же пишем»): показанное менеджеру
+     * в том же действии, что открыло ему ход (ссылка, счёт, контакт, письмо поставщика), уходит одним сообщением с вопросом шага и его
+     * кнопками — просьба, о которой ещё не спрашивали. `post` второго тогда не шлёт: у просьбы уже есть сообщение.
+     */
+    public static function claim(\App\Offers\Deal $deal): ?Requirement
+    {
+        $stage = Position::where('offer_id', $deal->offer_id)->where('track', Track::Sale)->value('stage_id');
+        $id = $stage ? Requirement::where('deal_id', $deal->id)->where('stage_id', $stage)->whereNull('done_at')->latest('id')->value('id') : null;
+        $r = $id ? self::load($id) : null;
+
+        return $r && self::due($r) ? $r : null;
+    }
+
+    /** Оплатить страховой — сразу и сам счёт вложением (11.11.2026, владелец). */
+    public static function bill(Requirement $r): Collection
+    {
+        $deal = $r->deal;
+
+        return $r->stage && $deal && $deal->paysSupplierOn($r->stage) ? SupplierInvoice::shown($deal->offer)->take(1) : collect();
     }
 
     /**

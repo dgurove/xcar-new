@@ -12,6 +12,7 @@ use App\Billing\Numbering;
 use App\Billing\PayOffer;
 use App\Chats\Actions\OpenChat;
 use App\Chats\Actions\PlatformMessage;
+use App\Chats\StepAsk;
 use App\Live\RefreshDeal;
 use App\Notifications\ContractReadyNotice;
 use App\Notifications\DealEventNotice;
@@ -66,9 +67,13 @@ final class ShowToManager
             return $invoice;
         });
         if ($shown) {
-            InvoiceShown::dispatch($shown->fresh(), $by);
+            // Вопрос шага, что откроет `InvoiceShown` (`PassTurnOnInvoice` → `StepAsk`), придержан: сообщение со счётом несёт его само
+            // (`StepAsk::claim`), второго «Привет, нужно оплатить…» нет (11.12.2026).
+            StepAsk::hold($deal->id, function () use ($deal, $shown, $by) {
+                InvoiceShown::dispatch($shown->fresh(), $by);
+                $this->toChat($deal, $shown->fresh());
+            });
             Disclose::publish($deal);
-            $this->toChat($deal, $shown->fresh());
         }
 
         return $shown ?? $invoice->fresh();
@@ -86,13 +91,42 @@ final class ShowToManager
             return;
         }
         $link = $invoice->openLink();
-        $text = PayOffer::line($invoice).($link ? "\nСсылка на оплату по СБП или банковской картой:\n".$link->url() : '');
-        rescue(function () use ($deal, $invoice, $text) {
+        $turn = $deal->offer?->chatOpenFor($deal->buyer) ? StepAsk::claim($deal) : null;
+        $text = self::chatText($invoice, $link, $turn);
+        rescue(function () use ($deal, $invoice, $text, $turn) {
             $files = $invoice->isDocument()
                 ? [['name' => InvoicePdf::fileName($invoice), 'body' => app(InvoicePdf::class)->render($invoice)]]
                 : [];
-            app(PlatformMessage::class)(app(OpenChat::class)($deal->offer, $deal->buyer, greet: false), $text, media: $files);
+            app(PlatformMessage::class)(app(OpenChat::class)($deal->offer, $deal->buyer, greet: false), $text, $turn, media: $files);
         }, report: true);
+    }
+
+    /**
+     * Текст сообщения со счётом одним куском, без повторов (11.12.2026, владелец: «зачем по два раза одно и то же»): с вопросом шага —
+     * «Привет, нужно оплатить подбор 80 000 ₽» / «… счёт за ТС на 400 000 ₽», без — «Ссылка на оплату подбора 80 000 ₽ по СБП или
+     * банковской картой:»; ссылка — строкой ниже.
+     */
+    public static function chatText(Invoice $invoice, ?\App\Billing\Acquiring\PayLink $link, ?\App\Workflow\Requirement $turn): string
+    {
+        $how = 'по СБП или банковской картой:';
+        $bare = ! $invoice->isDocument() || PayOffer::linked($invoice);
+        $amount = \App\Support\Money::rub(PayOffer::amount($invoice));
+        $linkLine = $link ? "\nСсылка на оплату ".$how."\n".$link->url() : '';
+        // Без вопроса шага: ссылка — «Ссылка на оплату подбора 80 000 ₽ по СБП или банковской картой:», счёт — «Счёт за ТС № … на …».
+        $plain = $bare && $link
+            ? 'Ссылка на оплату '.PayOffer::what($invoice).' '.$amount.' '.$how."\n".$link->url()
+            : PayOffer::line($invoice).$linkLine;
+        if (! $turn) {
+            return $plain;
+        }
+        // С вопросом шага — сумма в нём же: «Привет, нужно оплатить подбор 80 000 ₽» / «… счёт за ТС № … на 400 000 ₽».
+        $ask = StepAsk::text($turn);
+
+        return match (true) {
+            $bare && str_ends_with($ask, 'подбор') => $ask.' '.$amount.$linkLine,
+            ! $bare && str_ends_with($ask, 'счёт') => (string) preg_replace('/ счёт счёт/u', ' счёт', $ask.' '.mb_lcfirst(PayOffer::invoiceName($invoice))).' на '.$amount.$linkLine,
+            default => $ask."\n".$plain,
+        };
     }
 
     /**

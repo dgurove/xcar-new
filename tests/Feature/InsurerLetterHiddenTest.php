@@ -86,11 +86,14 @@ class InsurerLetterHiddenTest extends TestCase
             'text' => 'Звонить после 12', 'step' => $exit->id,
         ])->assertSessionHasNoErrors();
 
-        // Показанное — сообщением в чат сделки с документом (17.11.2026), ход — своим уведомлением и кнопками шага следом.
+        // Показанное — сообщением в чат сделки с документом (17.11.2026) и вопросом шага с кнопками в нём же (11.12.2026: одно событие —
+        // одно сообщение); ход — своим уведомлением.
         Notification::assertNotSentTo($this->manager, DealInfoNotice::class);
         Notification::assertSentTo($this->manager, YourTurnNotice::class);
         $chat = \App\Chats\Chat::where('offer_id', $this->offer->id)->where('user_id', $this->manager->id)->firstOrFail();
-        $said = $chat->messages()->whereNull('requirement_id')->latest('id')->firstOrFail();
+        $said = $chat->messages()->whereNotNull('requirement_id')->latest('id')->firstOrFail();
+        $this->assertSame(1, $chat->messages()->where('requirement_id', $said->requirement_id)->count());
+        $this->assertStringStartsWith('Привет, ', $said->text);
         $this->assertStringContainsString('Звонить после 12', $said->text);
         $this->assertStringContainsString('+7 900 123-45-67', $said->text);
         $this->assertStringContainsString('Пётр', $said->text);

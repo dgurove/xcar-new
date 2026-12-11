@@ -57,7 +57,8 @@ final class EditDisclosure
             ($this->delete)($old, $by, log: false);
         }
         Disclose::publish($deal);
-        if ($disclosure && $deal->buyer && ! Disclose::toChat($deal->fresh(['offer', 'buyer']), $disclosure)) {
+        // Прежнее сообщение несло вопрос шага (`StepAsk::claim`) и удалено — новое забирает его снова, кнопки не теряются.
+        if ($disclosure && $deal->buyer && ! Disclose::toChat($deal->fresh(['offer', 'buyer']), $disclosure, claim: true)) {
             $deal->buyer->notify(new DealInfoNotice($disclosure, null));
         }
 

@@ -140,7 +140,8 @@ class ContactDueTest extends TestCase
 
         $this->put($url, ['show' => ['contact']])->assertSessionHasNoErrors();
         $chat = \App\Chats\Chat::where('offer_id', $offer->id)->where('user_id', $this->manager->id)->firstOrFail();
-        $said = $chat->messages()->where('text', 'like', 'Контакт для получения ТС%')->latest('id')->firstOrFail()->text;
+        // Контакт и вопрос шага «связаться с владельцем» — одним сообщением (11.12.2026).
+        $said = $chat->messages()->where('text', 'like', '%Контакт для получения ТС%')->latest('id')->firstOrFail()->text;
         $this->assertStringContainsString('988 967-10-40', $said);
         $this->get($page)->assertOk()->assertSee('Менеджер видит')->assertSee('Корочкин Михаил')->assertSee('+7 988 967-10-40')
             ->assertSee('Ждём менеджера')->assertDontSee('новое: контакт для получения');

@@ -543,11 +543,14 @@ class AlfaRequisitesTest extends TestCase
         $pdf->refresh();
         $this->assertTrue((bool) $pdf->getCustomProperty('managers'));
         $this->assertStringStartsWith('Счёт поставщика от ', $pdf->name);
-        // Слова админа — сообщением в чат сделки; сам счёт приложит вопрос шага оплаты, второй раз его не шлём (17.11.2026).
+        // Слова админа, вопрос шага оплаты и сам счёт — одним сообщением (17.11.2026 счёт не дублировали; 11.12.2026 — и вопрос не отдельно).
         Notification::assertNotSentTo($this->manager, DealInfoNotice::class);
         $chat = \App\Chats\Chat::where('offer_id', $offer->id)->where('user_id', $this->manager->id)->firstOrFail();
-        $said = $chat->messages()->where('text', 'Только от плательщика')->firstOrFail();
-        $this->assertSame(0, $said->files()->count());
+        $said = $chat->messages()->where('text', 'like', '%Только от плательщика%')->firstOrFail();
+        $this->assertStringStartsWith('Привет, пришёл счёт от страховой', $said->text);
+        $this->assertNotNull($said->requirement_id);
+        $this->assertSame(1, $said->files()->count());
+        $this->assertSame(1, $chat->messages()->where('requirement_id', $said->requirement_id)->count());
 
         $this->actingAs($this->manager)->get(Surface::Site->url('/deals/'.$deal->id))->assertOk()->assertSee('Счёт поставщика')->assertSee('от '.$pdf->created_at->timezone('Europe/Moscow')->format('d.m'))->assertSee('Только от плательщика');
         $this->actingAs($this->admin)->followingRedirects()->get($crm('/work/deals/'.$deal->id))->assertOk()->assertSee('видит '.$this->manager->name)->assertDontSee('менеджер не видит');
