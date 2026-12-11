@@ -215,7 +215,8 @@ enum Intent: string
     public static function excerpt(?string $body, int $limit = 300): string
     {
         $text = self::body($body);
-        $text = (string) preg_replace('/^(?:добрый\s+день|здравствуйте|коллеги|партнеры|партнёры)[!,.\s]*/iu', '', $text);
+        // «Добрый вечер», «Доброе утро» — тоже приветствие (11.12.2026: превью нашего письма начиналось с «Добрый вечер.»).
+        $text = (string) preg_replace('/^(?:добр(?:ый|ое|ого)\s+(?:день|вечер|утро|дня|вечера|утра)|здравствуйте|коллеги|партнеры|партнёры)[!,.\s]*/iu', '', $text);
         $text = trim((string) preg_replace('/\s*\n\s*/u', "\n", $text));
 
         return mb_strlen($text) > $limit ? rtrim(mb_substr($text, 0, $limit)).'…' : $text;
@@ -328,6 +329,49 @@ enum Intent: string
         return count($parts) === 2 && trim($parts[0]) !== '' ? rtrim($parts[0]) : $text;
     }
 
+    /**
+     * Обрезать по заголовку цитаты «… пишет:» / «… написал(а):» / «… wrote:». Заголовок почтовой программы всегда с датой или адресом
+     * («11.12.2026 19:32, Иван пишет:», «…, Имя <x@y.ru> написал(а):») или над строками «>»; строка с одним именем — цитата посреди
+     * своих слов (11.12.2026, Z691/046/18263/25: «Ширманов Евгений Олегович (…) написал: "Ждем ответ…" Как можем осмотреть?» — превью
+     * обрезалось до «Добрый вечер.»).
+     */
+    private static function beforeWroteHeader(string $text, string $raw = ''): string
+    {
+        // Заголовки, под которыми в исходном письме строки «>» (разбор цитаты их уже снял): «Марина написал(а):» + «> …».
+        $quoted = [];
+        $rawLines = preg_split('/\R/u', $raw) ?: [];
+        foreach ($rawLines as $i => $l) {
+            if (preg_match('/(?:пишет|написал|написала|написал\(а\)|wrote)\s*:\s*$/iu', $l)) {
+                foreach (array_slice($rawLines, $i + 1) as $n) {
+                    if (trim($n) !== '') {
+                        if (str_starts_with(ltrim($n), '>')) {
+                            $quoted[trim($l)] = true;
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+        $lines = preg_split('/\R/u', $text) ?: [];
+        foreach ($lines as $i => $line) {
+            if (! preg_match('/^\s*.{0,160}\b(?:пишет|написал|написала|написал\(а\)|wrote)\s*:\s*$/iu', $line)) {
+                continue;
+            }
+            $next = '';
+            foreach (array_slice($lines, $i + 1) as $l) {
+                if (trim($l) !== '') {
+                    $next = ltrim($l);
+                    break;
+                }
+            }
+            if (preg_match('/[\d@]/u', $line) || str_starts_with($next, '>') || isset($quoted[trim($line)])) {
+                return implode("\n", array_slice($lines, 0, $i));
+            }
+        }
+
+        return $text;
+    }
+
     private static function body(?string $body): string
     {
         $text = QuotationStripper::strip($body);
@@ -338,7 +382,8 @@ enum Intent: string
         }
         $text = self::withoutQuoteHeader(self::withoutOurQuote($text));
         // Цитата ниже своих слов, и «…, Марина пишет:» почтовых программ тоже.
-        $text = (string) preg_split('/^\s*(?:С\s+уважением|C уважением|Best regards|--\s*$|From:|От кого:|От:|Отправлено из|-------- Пересылаемое|.{0,160}\b(?:пишет|написал|написала|wrote)\s*:\s*$)/imu', $text)[0];
+        $text = (string) preg_split('/^\s*(?:С\s+уважением|C уважением|Best regards|--\s*$|From:|От кого:|От:|Отправлено из|-------- Пересылаемое)/imu', $text)[0];
+        $text = self::beforeWroteHeader($text, (string) $body);
         // Приписка Альфы под каждым письмом — не свои слова.
         $text = (string) preg_replace('/^\s*\*\s*прошу\s+(?:не\s+изменять|отвечать)[^\n]*$/imu', '', $text);
 
