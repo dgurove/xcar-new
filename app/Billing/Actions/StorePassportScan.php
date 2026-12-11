@@ -48,6 +48,8 @@ final class StorePassportScan
                 $this->store($party, $p, fn ($props) => $this->ingest->fromString($party, 'passport', $jpeg, 'passport-'.$p.'.jpg', $props, self::MAX), $by);
             }
         }
+        // Скан приложил сотрудник за менеджера — просьба «Нужно заполнить покупателя» сделана (`Chats\Needs`).
+        \App\Chats\Needs::buyerReadyFor($party->fresh(), $by);
     }
 
     /**

@@ -168,6 +168,9 @@ final class SaveDealContract
             \App\Chats\ManagerSays::post($deal->offer, $by, $buyer->id === $deal->buyer_id ? 'Покупатель — я сам' : 'Покупатель: '.$buyer->name);
         }
 
+        // Просьба «Нужно заполнить покупателя» сделана (11.12.2026, `Chats\Needs`): заполнили за менеджера — ему об этом в чат.
+        \App\Chats\Needs::buyerReady($deal, $by);
+
         return ($this->settle)($contract);
     }
 

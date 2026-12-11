@@ -50,7 +50,8 @@ final class RejectManagerFile
 
             $chat = app(OpenChat::class)($offer, $deal->buyer, greet: false);
             $what = $contract ? 'подписанный договор купли-продажи' : mb_strtolower(mb_substr((string) ($req?->title ?? 'документ'), 0, 1)).mb_substr((string) ($req?->title ?? 'документ'), 1);
-            app(PlatformMessage::class)($chat, 'Файл «'.$name.'» не подошёл: '.$reason.'. Нужно приложить '.$what.' ещё раз: '.$offer->title());
+            app(PlatformMessage::class)($chat, 'Файл «'.$name.'» не подошёл: '.$reason.'. Нужно приложить '.$what.' ещё раз: '.$offer->title(),
+                ask: $contract ? \App\Chats\Needs::SIGNED : \App\Chats\Needs::FILE);
 
             // Шаг прошёл этим ответом — назад на него: новая просьба и уведомление встают сами (`EnterStage` → `Notify::stageEntered`).
             $back = $req?->done_at && $req->stage && $req->stage_id !== $position?->stage_id ? $req->stage : null;

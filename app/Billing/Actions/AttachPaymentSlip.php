@@ -49,7 +49,15 @@ final class AttachPaymentSlip
      */
     public function put(Invoice $invoice, User $by, UploadedFile $doc): Payment
     {
+        // Просили верный документ об оплате (`Chats\Needs`) — приложили за менеджера: ему в чат, сам — только отметка.
+        $said = function () use ($invoice, $by) {
+            if ($invoice->deal) {
+                \App\Chats\Needs::done($invoice->deal, \App\Chats\Needs::SLIP, $by, 'Документ об оплате приложили сами');
+            }
+        };
         if ($payment = $this($invoice, $by, $doc)) {
+            $said();
+
             return $payment;
         }
         $left = round($invoice->remaining() - $invoice->claimed(fresh: true), 2);
@@ -61,6 +69,7 @@ final class AttachPaymentSlip
         if ($deal?->offer && $by->id !== $deal->buyer_id) {
             $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Документ об оплате за менеджера приложил '.$by->shortName().': '.Money::rub($left).' ждут проверки']);
         }
+        $said();
 
         return $payment;
     }
@@ -131,7 +140,7 @@ final class AttachPaymentSlip
             $offer->log(OfferEventType::Note, $by, ['text' => 'Документ об оплате убрал '.$by->shortName()]);
             if ($deal->buyer) {
                 $chat = app(\App\Chats\Actions\OpenChat::class)($offer, $deal->buyer, greet: false);
-                app(\App\Chats\Actions\PlatformMessage::class)($chat, 'Документ об оплате '.Money::rub($payment->amount).' не подошёл. Нужен верный: '.$offer->title());
+                app(\App\Chats\Actions\PlatformMessage::class)($chat, 'Документ об оплате '.Money::rub($payment->amount).' не подошёл. Нужен верный: '.$offer->title(), ask: \App\Chats\Needs::SLIP);
             }
         }
         app(PublishLiveUpdates::class)->payment(new PaymentClaimed($payment->fresh(), $by));

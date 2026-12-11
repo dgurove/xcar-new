@@ -23,14 +23,15 @@ final class PlatformMessage
      * @param  iterable<Media|array{name: string, body: string, mime?: string}>  $media  документы сделки вложением (счёт страховой к «Пришёл счёт от страховой», 11.11.2026,
      *                                  владелец: «просим оплатить, а счёт, который надо оплатить, не отправляем — бред»)
      */
-    public function __invoke(Chat $chat, string $text, ?Requirement $requirement = null, ?string $ask = null, iterable $media = []): Message
+    /** `$replyTo` — номер сообщения, на которое площадка отвечает цитатой (просьба, которую сделали сами, `Chats\Needs`). */
+    public function __invoke(Chat $chat, string $text, ?Requirement $requirement = null, ?string $ask = null, iterable $media = [], ?int $replyTo = null): Message
     {
         // Номер сотрудника поставщика из сообщения площадки вырезается (`SupplierPhones`, 03.12.2026): контакт, текст письма.
         $text = \App\Offers\SupplierPhones::scrub($text);
-        $message = DB::transaction(function () use ($chat, $text, $requirement, $ask, $media) {
+        $message = DB::transaction(function () use ($chat, $text, $requirement, $ask, $media, $replyTo) {
             $chat = Chat::whereKey($chat->id)->lockForUpdate()->firstOrFail();
             $seq = $chat->messages_count + 1;
-            $message = $chat->messages()->create(['seq' => $seq, 'author_kind' => AuthorKind::Staff, 'text' => $text, 'requirement_id' => $requirement?->id, 'ask' => $ask]);
+            $message = $chat->messages()->create(['seq' => $seq, 'author_kind' => AuthorKind::Staff, 'text' => $text, 'requirement_id' => $requirement?->id, 'ask' => $ask, 'reply_to' => $replyTo]);
             ChatFiles::copy($message, $media);
             $chat->update(['messages_count' => $seq, 'last_message_at' => now(), 'unread_for_user' => $chat->unread_for_user + 1,
                 'unread_for_staff' => 0, 'read_seq_staff' => $seq]);

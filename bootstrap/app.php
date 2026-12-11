@@ -153,6 +153,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withCommands([
         PerfDigestCommand::class,
+        \App\Chats\Console\NeedsCommand::class,
         \App\Support\Console\ReleaseOrphans::class,
         PerfPagesCommand::class,
         NetFailuresCommand::class,

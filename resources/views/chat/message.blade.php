@@ -16,7 +16,8 @@
     // Под пузырём — кнопки шага (сообщение площадки с просьбой) или «Это чек об оплате» (файлы менеджера, шаг ждёт документ).
     // `ask` — вопрос площадки без просьбы шага (11.11.2026: «Когда покупатель сможет подписать?» — `x-chat.signing-keys`).
     // Ход сделки сообщением менеджера (`ask` answer/act, `ManagerSays`) — обычный пузырь, кнопок под ним нет.
-    $stepKeys = !$deleted && !$system && ($m->requirement_id || ($m->ask && !\App\Chats\ManagerSays::is($m)));
+    // Напоминание площадки (`ask` need:…, `Chats\Needs`) — обычный пузырь: на него отвечают сообщением «… сами».
+    $stepKeys = !$deleted && !$system && ($m->requirement_id || ($m->ask && !\App\Chats\ManagerSays::is($m) && !\App\Chats\Needs::is($m->ask)));
     $docPick = !$deleted && !$stepKeys && ($docAsk ?? null) && $m->author_kind === AuthorKind::Participant && $m->files->isNotEmpty()
         && $m->created_at->gte($docAsk->created_at->copy()->subDays(2));
     // «Это…» в просмотре файла — файл в сделку (10.12.2026, `FileToDeal`): идущая сделка чата, сотруднику — любой, менеджеру — свой.

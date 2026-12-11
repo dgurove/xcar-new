@@ -61,7 +61,7 @@ final class NudgeInvoice
         }
         $text = self::text($invoice);
         $deal->buyer->notify(new InvoiceNudgeNotice($deal, $invoice, $text));
-        rescue(fn () => app(PlatformMessage::class)(app(OpenChat::class)($deal->offer, $deal->buyer, greet: false), $text), report: true);
+        rescue(fn () => app(PlatformMessage::class)(app(OpenChat::class)($deal->offer, $deal->buyer, greet: false), $text, ask: \App\Chats\Needs::PAY), report: true);
         $invoice->forceFill(['nudged_at' => now(), 'nudge_at' => null])->save();
         $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Напомнили менеджеру: '.mb_lcfirst(PayOffer::name($invoice))]);
         \App\Live\RefreshDeal::of($deal);
@@ -106,7 +106,7 @@ final class NudgeInvoice
         $deal = $list->first()->deal;
         $text = $list->map(fn (Invoice $i) => self::text($i))->implode("\n\n");
         $deal->buyer->notify(new InvoiceNudgeNotice($deal, $list->first(), $text));
-        rescue(fn () => app(PlatformMessage::class)(app(OpenChat::class)($deal->offer, $deal->buyer, greet: false), $text), report: true);
+        rescue(fn () => app(PlatformMessage::class)(app(OpenChat::class)($deal->offer, $deal->buyer, greet: false), $text, ask: \App\Chats\Needs::PAY), report: true);
         $list->each(fn (Invoice $i) => $i->forceFill(['nudged_at' => now(), 'nudge_at' => null])->save());
         $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Напомнили менеджеру: '.$list->map(fn (Invoice $i) => mb_lcfirst(PayOffer::name($i)))->implode(', ')]);
         \App\Live\RefreshDeal::of($deal);

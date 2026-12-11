@@ -91,7 +91,7 @@ final class AskBuyer
                 return;
             }
             if ($deal->offer->chatOpenFor($deal->buyer)) {
-                app(\App\Chats\Actions\PlatformMessage::class)(app(\App\Chats\Actions\OpenChat::class)($deal->offer, $deal->buyer, greet: false), $text);
+                app(\App\Chats\Actions\PlatformMessage::class)(app(\App\Chats\Actions\OpenChat::class)($deal->offer, $deal->buyer, greet: false), $text, ask: \App\Chats\Needs::BUYER);
             } else {
                 $deal->buyer->notify(new BuyerAskNotice($deal));
             }

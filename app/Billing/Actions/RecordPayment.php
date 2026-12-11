@@ -66,6 +66,12 @@ final class RecordPayment
         });
         [$payment] = $payment;
         PaymentRecorded::dispatch($invoice->fresh(), $by);
+        // Просили оплатить (`Chats\Needs`) — счёт оплачен, и других неоплаченных счетов у сделки нет: в чат «Оплата получена».
+        $fresh = $invoice->fresh('deal');
+        if ($fresh->state === InvoiceState::Paid && $fresh->deal
+            && ! $fresh->deal->issuedInvoices()->where('state', InvoiceState::Issued)->exists()) {
+            \App\Chats\Needs::done($fresh->deal, \App\Chats\Needs::PAY, $by, 'Оплата получена: '.Money::rub($fresh->paid));
+        }
 
         return $payment;
     }

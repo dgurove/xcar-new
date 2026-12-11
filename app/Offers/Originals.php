@@ -189,6 +189,10 @@ final class Originals
         // Дошло то, что было у менеджера, — для него сделка, может быть, закончена (`Deal::doneForManager`).
         if ($item->from() === 'manager') {
             DB::afterCommit(fn () => rescue(fn () => Deal::find($deal->id)?->syncManagerDone(), report: true));
+            // Просили прислать оригиналы (`Chats\Needs`) — у менеджера больше ничего не ждём: отметили сами — ему в чат.
+            if (! self::managerOwes($deal)) {
+                \App\Chats\Needs::done($deal, \App\Chats\Needs::ORIGINALS, $by, $item->done_at ? 'Оригиналы получили' : 'Отправку оригиналов отметили сами');
+            }
         }
         self::advance($deal, $by);
 
@@ -293,7 +297,7 @@ final class Originals
         $chat = app(\App\Chats\Actions\OpenChat::class)($deal->offer, $deal->buyer, greet: false);
         app(\App\Chats\Actions\PlatformMessage::class)($chat, 'Нужны оригиналы документов по '.$deal->offer->title().': '
             .$owed->pluck('title')->implode(', ').'. Нужно отправить их СДЭКом, трек-номер в этот чат'
-            .($noScans ? ', сканы сюда же' : ''));
+            .($noScans ? ', сканы сюда же' : ''), ask: \App\Chats\Needs::ORIGINALS);
         $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Попросили менеджера прислать оригиналы: '.$owed->pluck('title')->implode(', ')]);
 
         return true;

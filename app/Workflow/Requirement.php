@@ -49,6 +49,10 @@ class Requirement extends Model implements HasMedia
             $r->wasChanged('done_at') && self::redrawChat(Message::where('requirement_id', $r->id)->get());
             // Ответ кнопкой — сообщением в чате (03.12.2026, `StepAsk::answer`; кто закрыл — разбирает он сам).
             $r->wasChanged('done_at') && $r->done_at && StepAsk::answer($r->id);
+            // «Файл не подошёл, нужно приложить ещё раз» (`Chats\Needs::FILE`) — шаг ответили: просьба закрыта, ответ пишет `StepAsk`.
+            if ($r->wasChanged('done_at') && $r->done_at && ($deal = $r->deal)) {
+                \App\Chats\Needs::done($deal, \App\Chats\Needs::FILE, null, null);
+            }
         });
         static::deleting(function (self $r) {
             self::redrawChat(Message::where('requirement_id', $r->id)->get());

@@ -47,6 +47,7 @@ final class AttachSignedContract
                 app(\App\Workflow\Actions\AttachRequirementFiles::class)($requirement, $file, $named);
             }
             app(\App\Workflow\Actions\AnswerRequirement::class)($requirement->fresh(), $move, $by);
+            \App\Chats\Needs::done($deal, \App\Chats\Needs::SIGNED, $by, null);
 
             return;
         }
@@ -69,6 +70,8 @@ final class AttachSignedContract
             // и падал «Отметить договор подписанным сейчас нельзя» (24.11.2026, сделка 351: четыре страницы договора разом).
             $deal->refresh();
         }
+        // Просили фото подписанного договора (`Chats\Needs`) — приложили за менеджера: ему в чат, сам — только отметка.
+        \App\Chats\Needs::done($deal, \App\Chats\Needs::SIGNED, $by, 'Подписанный договор приложили сами');
         RefreshDeal::of($deal);
 
         return $media;
