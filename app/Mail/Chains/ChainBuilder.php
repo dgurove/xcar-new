@@ -27,12 +27,12 @@ use App\Offers\Actions\AutoOffer;
 use App\Offers\Offer;
 use App\Offers\OfferState;
 use App\Park\Actions\AutoRequest;
+use App\Park\Actions\StoreByLetters;
 use App\Park\City;
 use App\Park\CityGuess;
 use App\Park\Events\CandidateArrived;
 use App\Park\Vehicle;
 use App\Park\VehicleState;
-use App\Park\Actions\StoreByLetters;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -41,7 +41,8 @@ use Throwable;
 /**
  * Цепочка «Из писем» (`mail_candidates`) — производное от прочитанных писем: письма, связанные общим номером
  * убытка, VIN, госномером или веткой, лежат в одной цепочке (`mail_candidate_messages`); её поля, номер,
- * заказчик и этапы — свёртка `fold()` по этим письмам. Ничего не «дописывается» и не «чинится»: новое письмо
+ * заказчик и этапы — свёртка `fold()` по этим письмам. Ветка связывает, только пока письмо или цепочка безымянные:
+ * письмо со своим номером или VIN к чужой цепочке той же ветки не идёт (`matches`). Ничего не «дописывается» и не «чинится»: новое письмо
  * находит цепочки по индексу `mail_message_keys`, объединяет их, если связало две, и цепочка сворачивается заново.
  * Рукотворное — состояние (ждёт / архив / заведена), ТС, архив веток — свёртка не трогает. Закрытая цепочка
  * (`closed`: выдана или реализована) — конечная: её письма заморожены (`FreezeMessages`), в пересборку не идут,
@@ -288,12 +289,22 @@ final class ChainBuilder
             // И по ключу или прежним номерам самой цепочки: при пересборке состав пуст, а решение «в архив» у строки есть.
             $ids = $ids->merge($open()->where(fn ($q) => $q->whereIn('key', $keys)->orWhere(fn ($w) => $this->wherePriorKeys($w, $keys)))->pluck('id'));
         }
+        $byThread = collect();
         if ($threadId) {
-            $ids = $ids->merge(DB::table('mail_candidate_messages as cm')->join('mail_messages as m', 'm.id', '=', 'cm.message_id')
-                ->where('m.thread_id', $threadId)->distinct()->pluck('cm.candidate_id'));
-            $ids = $ids->merge(Thread::whereKey($threadId)->whereNotNull('candidate_id')->pluck('candidate_id'));
+            $byThread = DB::table('mail_candidate_messages as cm')->join('mail_messages as m', 'm.id', '=', 'cm.message_id')
+                ->where('m.thread_id', $threadId)->distinct()->pluck('cm.candidate_id')
+                ->merge(Thread::whereKey($threadId)->whereNotNull('candidate_id')->pluck('candidate_id'))->diff($ids);
         }
-        $candidates = $ids->isEmpty() ? collect() : $open()->whereIn('id', $ids->unique()->all())->orderBy('id')->get();
+        $candidates = $ids->isEmpty() && $byThread->isEmpty() ? collect() : $open()->whereIn('id', $ids->merge($byThread)->unique()->all())->orderBy('id')->get();
+        // Ветка — связь, только пока письмо или цепочка безымянные (11.12.2026: СОГАЗ годами пишет в одну ветку «осмотр» про
+        // разные машины, у каждого письма свой VIN, и ветка склеила в цепочку № 285 шесть машин — её закрыли выданной вместе
+        // с Infiniti, и Nissan Qashqai не завёлся вовсе). Письмо со своим номером или VIN идёт к цепочке той же ветки, только
+        // если у неё ещё нет своего номера и VIN; ответ без ключей («RE: осмотр») — по ветке, как прежде.
+        $named = (bool) array_filter($keys, fn ($k) => str_starts_with($k, 'code:') || str_starts_with($k, 'vin:'));
+        if ($named && $byThread->isNotEmpty()) {
+            $byKey = $ids->flip();
+            $candidates = $candidates->filter(fn (Candidate $c) => isset($byKey[$c->id]) || (! $c->code && empty($c->extracted['vin']['value'] ?? null)));
+        }
         if ($codes) {
             $mine = array_map(fn ($k) => substr($k, 5), $codes);
             $candidates = $candidates->filter(fn (Candidate $c) => ! $c->code || in_array(Code::key($c->code), $mine, true));

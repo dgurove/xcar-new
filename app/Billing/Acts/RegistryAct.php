@@ -9,6 +9,8 @@ use App\Billing\ChargeKind;
 use App\Billing\Invoice;
 use App\Billing\Party;
 use App\Billing\PartyKind;
+use App\Mail\Direction;
+use App\Mail\Message;
 use App\Park\RequestType;
 use App\Park\Vehicle;
 use App\Support\Money;
@@ -178,7 +180,12 @@ final class RegistryAct
         $service = mb_strtoupper($vendor?->storageServiceTitle() ?? 'Хранение ТС');
         $car = fn (Vehicle $v) => $v->carRecord()->title();
         $day = fn (Charge $c) => Carbon::parse($c->period_from ?? $c->created_at)->startOfDay();
-        $asked = fn (Vehicle $v) => $v->requests->where('type', RequestType::Intake)->min('created_at')?->copy()->startOfDay() ?? $v->accepted_at?->copy()->startOfDay();
+        // Дата обращения — письмо страховой, которым она направила машину (11.12.2026: в акте стояла дата приёма — Qashqai
+        // 07.05 вместо направления 05.05): первое её письмо по этой ТС не позже дня приёма; нет писем — заявка на приём, приём.
+        $letters = $this->firstLetters($charges->pluck('vehicle')->unique('id'));
+        $asked = fn (Vehicle $v) => $letters[$v->id] ?? $v->requests->where('type', RequestType::Intake)->min('created_at')?->copy()->startOfDay() ?? $v->accepted_at?->copy()->startOfDay();
+        // «Nissan Qashqai VIN SJNF…» — как в прежних актах; без VIN — только машина.
+        $carVin = fn (Vehicle $v) => trim($car($v).($v->vin ? ' VIN '.$v->vin : ''));
         $storage = $charges->where('kind', ChargeKind::Storage);
         $money = fn ($v) => (float) $v;
 
@@ -193,12 +200,12 @@ final class RegistryAct
                 'car' => $car($c->vehicle), 'service' => mb_strtoupper($c->title), 'amount' => $money($c->amount),
             ]),
             'sogaz.xlsx' => $charges->map(fn (Charge $c) => [
-                'ref' => $c->vehicle->ref, 'asked' => $asked($c->vehicle), 'insured' => $c->vehicle->contact_name, 'car_vin' => trim($car($c->vehicle).' '.$c->vehicle->vin),
+                'ref' => $c->vehicle->ref, 'asked' => $asked($c->vehicle), 'insured' => $c->vehicle->contact_name, 'car_vin' => $carVin($c->vehicle),
                 'from' => ($c->period_from ?? $day($c))->copy()->startOfDay(), 'to' => ($c->period_to ?? $day($c))->copy()->startOfDay(), 'price' => (float) $c->price,
             ]),
             'sogaz-tow.xlsx' => $charges->map(fn (Charge $c) => [
                 'ref' => $c->vehicle->ref, 'asked' => $asked($c->vehicle), 'customer_short' => $invoice->party->name, 'insured' => $c->vehicle->contact_name, 'policy' => $c->vehicle->policy_no,
-                'car_vin' => trim($car($c->vehicle).' '.$c->vehicle->vin), 'date' => $day($c), 'service' => $c->title, 'amount' => $money($c->amount),
+                'car_vin' => $carVin($c->vehicle), 'date' => $day($c), 'service' => $c->title, 'amount' => $money($c->amount),
             ]),
             'rgs.docx' => $storage->groupBy(fn ($c) => (string) (float) $c->price)->map(fn (Collection $g) => [
                 'days' => (int) $g->sum('qty'), 'price' => Money::plain($g->first()->price, 0, false), 'amount' => Money::plain($g->sum('amount'), 0, false),
@@ -222,6 +229,33 @@ final class RegistryAct
         $rows = $rows->values()->all();
 
         return [$rows, $rows ? array_keys($rows[0]) : ['vin', 'ref', 'days', 'amount']];
+    }
+
+    /**
+     * Первое письмо вендора по каждой ТС не позже дня её приёма — день направления на хранение.
+     *
+     * @param  Collection<int, Vehicle>  $vehicles
+     * @return array<int, Carbon>
+     */
+    private function firstLetters(Collection $vehicles): array
+    {
+        $out = [];
+        $accepted = $vehicles->filter(fn (Vehicle $v) => $v->accepted_at)->mapWithKeys(fn (Vehicle $v) => [$v->id => $v->accepted_at->copy()->endOfDay()]);
+        if ($accepted->isEmpty()) {
+            return $out;
+        }
+        $rows = Message::query()->join('mail_threads as t', 't.id', '=', 'mail_messages.thread_id')
+            ->whereIn('t.vehicle_id', $accepted->keys())->where('mail_messages.direction', Direction::In->value)
+            ->orderBy('mail_messages.date_at')->get(['mail_messages.*', 't.vehicle_id as for_vehicle']);
+        foreach ($rows as $m) {
+            $id = (int) $m->for_vehicle;
+            if (isset($out[$id]) || ! $m->date_at || $m->date_at->gt($accepted[$id]) || ! $m->isFromVendor() || $m->isAutomatic()) {
+                continue;
+            }
+            $out[$id] = $m->date_at->copy()->startOfDay();
+        }
+
+        return $out;
     }
 
     /** Часть срока машины в этом акте (помесячный, своя ставка части): « С 01.10.2025 ПО 31.10.2025»; весь срок — пусто. */

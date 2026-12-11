@@ -88,7 +88,8 @@ final class FixClosingDocument
                 $texts = ClosingText::reserve($month, $group, Seller::ofVendor($v->vendor), $party?->name);
             }
             $code = $replaces?->code ?? $own ?? ($monthly ? $texts?->code : null);
-            $dated = ! $monthly ? null : ($replaces ? $replaces->issued_at : ($own ? null : DocNumbers::dayOf($code)));
+            // Дата: новая редакция — 1-е следующего месяца (`Closing::draft`, 11.12.2026), документ месяца — день номера.
+            $dated = ! $monthly ? null : ($replaces ? ClosingText::day($month) : ($own ? null : DocNumbers::dayOf($code)));
             $revision = $replaces ? $replaces->revision + 1 : 0;
             $day = $at ? Carbon::instance($at)->startOfDay() : now();
             $due = $day->copy()->addWeekdays($v->vendor?->payment_days ?? 5);

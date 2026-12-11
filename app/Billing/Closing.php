@@ -197,7 +197,8 @@ final class Closing
         // Свой текст документа (основание, строка): черновика — `ClosingText`, иначе исправляемого счёта.
         $texts = ClosingText::for($month, $group);
         // Номер — какой документ получит (`DocNumbers`, 10.12.2026): документ месяца — закреплённый или его место на 1-е число,
-        // исправленный — прежний; дата — день номера (1-е число), исправленный — прежнего; счёт покупателю — следующий за сегодня.
+        // исправленный — прежний; дата — день номера (1-е число), исправленный — 1-е следующего месяца (11.12.2026, владелец: июнь
+        // СОГАЗа ред. 2 стоял «от 30.11.2026» — днём, когда завели редакцию); счёт покупателю — следующий за сегодня.
         $code = $replaces?->code ?? ($registry ? ClosingText::preview($month, $group) : DocNumbers::peek(now()->startOfDay()));
         $invoice = new Invoice([
             'seller' => $seller, 'park' => true, 'direction' => 'issued', 'year' => (int) now()->format('Y'),
@@ -205,7 +206,7 @@ final class Closing
             'code' => $code, 'revision' => $replaces ? $replaces->revision + 1 : 0,
             'kind' => $first['tow'] ? ChargeKind::Tow : ChargeKind::Storage, 'month' => $registry ? Carbon::instance($month)->startOfMonth()->toDateString() : null,
             'party_id' => $party->id, 'vehicle_id' => $registry ? null : $v->id,
-            'issued_at' => ($registry ? ($replaces?->issued_at ?? DocNumbers::dayOf($code) ?? ClosingText::day($month)) : now())->toDateString(),
+            'issued_at' => ($registry ? ($replaces ? ClosingText::day($month) : (DocNumbers::dayOf($code) ?? ClosingText::day($month))) : now())->toDateString(),
             'due_at' => ($registry ? now()->addWeekdays($v->vendor?->payment_days ?? 5) : now())->toDateString(),
             'vat' => (bool) $vatRate, 'vat_rate' => $vatRate, 'vat_on_top' => $onTop, 'total' => $onTop ? round($total * (1 + $vatRate / 100), 2) : $total, 'paid' => 0,
         ]);
