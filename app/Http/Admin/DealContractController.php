@@ -616,6 +616,15 @@ class DealContractController
      */
     public static function file(Deal $deal, string $format, bool $attachment = false)
     {
+        // Бланк прямой сделки (`DealContract::blank`, 11.12.2026) — готовые файлы: Word собран сразу в Word (поля — подчёркнутой
+        // табуляцией, подсказки под ними, `scripts/dkp-blank`), PDF — из него же. Данных сделки в нём нет, заполненного варианта тоже.
+        if (DealContract::for($deal)->blank()) {
+            $word = $format === 'docx';
+            $bytes = (string) file_get_contents(resource_path('docs/dkp-blank.'.($word ? 'docx' : 'pdf')));
+
+            return self::download($bytes, 'Шаблон договора купли-продажи.'.($word ? 'docx' : 'pdf'),
+                $word ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : 'application/pdf', $attachment || $word);
+        }
         $name = preg_replace('/\.pdf$/', '', (new DkpDocument(DealContract::for($deal)))->fileName());
         if (ContractEdit::has($deal)) {
             $media = $format === 'docx' ? (ContractEdit::hasWord($deal) ? ContractEdit::original($deal) : null) : ContractEdit::pdf($deal);

@@ -17,16 +17,19 @@
     $contract = \App\Offers\DealContract::for($deal);
     $doc = new \App\Offers\DkpDocument($contract);
     $base = '/work/deals/'.$deal->id;
-    $edited = ContractEdit::has($deal);
+    // Бланк прямой сделки (`DealContract::blank`) открыт менеджеру всегда: ни «Отправить», ни «Отозвать», и заполненного
+    // сотрудником варианта у него нет — сверять с данными сделки нечего.
+    $blank = $contract->blank();
+    $edited = ! $blank && ContractEdit::has($deal);
     $original = $edited ? ContractEdit::original($deal) : null;
     $isPdf = $original && ContractEdit::isPdf($original);
     $stale = $edited && ContractEdit::stale($deal);
-    $sent = $contract->shown_at !== null;
+    $sent = $contract->shown_at !== null || $blank;
     $staff = (bool) auth()->user()?->canEditDeals();
     $canAttach = $attach && \App\Offers\Actions\AttachSignedContract::allows($deal);
-    $canEdit = $staff && $deal->buyer_id && \App\Offers\Actions\EditContract::allows($deal);
-    $canRecall = $staff && $deal->buyer_id && $sent && \App\Offers\Actions\ShowToManager::canRecallContract($deal);
-    $title = 'Договор'.($doc->number() ? ' № '.$doc->number() : ' купли-продажи');
+    $canEdit = $staff && ! $blank && $deal->buyer_id && \App\Offers\Actions\EditContract::allows($deal);
+    $canRecall = $staff && ! $blank && $deal->buyer_id && $sent && \App\Offers\Actions\ShowToManager::canRecallContract($deal);
+    $title = $blank ? 'Шаблон договора купли-продажи' : 'Договор'.($doc->number() ? ' № '.$doc->number() : ' купли-продажи');
     $name = preg_replace('/\.pdf$/', '', $doc->fileName());
     $sheet = 'contract-edit-'.$deal->id;
 @endphp
@@ -36,7 +39,13 @@
             {{-- Отправлен ли — словом подписи «Договор» над блоком (`x-deal.doc-cap`, 19.11.2026); здесь — только свойство файла. --}}
             {{-- Состояние пункта шага пути («у менеджера», «не отправлен»), 05.12.2026 — вид В3. --}}
             {{-- «наш» — что договор собрали мы, а не приложил менеджер (11.12.2026, как у черновика `x-deal.contract-gaps-sheet`). --}}
-            <span>наш</span>@if ($note)<span>, </span><span class="step-check-state--{{ $noteTone }}">{{ $note }}</span>@endif
+            {{-- Одним элементом: подстрока — flex с промежутком, и «наш», «, » и состояние расходились пробелами. У бланка «наш» не
+                 нужен — заголовок и так «Шаблон договора». --}}
+            @if ($blank)
+                @if ($note)<span class="step-check-state--{{ $noteTone }}">{{ $note }}</span>@endif
+            @else
+                <span>наш@if ($note), <span class="step-check-state--{{ $noteTone }}">{{ $note }}</span>@endif</span>
+            @endif
             @if ($edited)<span class="tag">заполнен</span>@endif
             @if ($stale)<span class="text-danger">данные сделки менялись после заполнения</span>@endif
             <x-slot:dl><x-deal.dkp-download :deal="$deal" :base="$base" :name="$name" :word="! $isPdf"/></x-slot:dl>

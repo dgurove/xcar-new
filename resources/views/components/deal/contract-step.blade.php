@@ -12,7 +12,7 @@
     $word = \App\Offers\DealContract::word($deal, $contract, $signed);
 @endphp
 <div {{ $attributes->merge(['class' => 'contract-step']) }}>
-    @unless ($signed)<div class="mb-3"><x-deal.contract :deal="$deal" bare :doc-row="false" capped/></div>@endunless
+    @unless ($signed || $contract->blank())<div class="mb-3"><x-deal.contract :deal="$deal" bare :doc-row="false" capped/></div>@endunless
     <x-deal.doc-cap label="Договор" :state="$word[0] ?? null" :tone="$word[1] ?? 'muted'"/>
     <div class="list">
         @if (\App\Offers\Actions\SetDealOwner::allows($deal))<x-deal.owner :deal="$deal" :editable="$canEdit"/>@endif

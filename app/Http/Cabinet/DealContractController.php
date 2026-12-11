@@ -63,7 +63,8 @@ class DealContractController
         abort_if($deal->state === DealState::Cancelled, 404);
         // Менеджеру — только готовый договор: с прочерками вместо покупателя его не печатают (06.10.2026).
         // Исправленный (`ContractEdit`) — его, даже если в данных сделки чего-то теперь не хватает.
-        $edited = \App\Offers\ContractEdit::has($deal);
+        // Бланк прямой сделки (`DealContract::blank`) готов и виден всегда, заполненного варианта у него нет.
+        $edited = ! DealContract::for($deal)->blank() && \App\Offers\ContractEdit::has($deal);
         abort_unless($edited || DealContract::for($deal)->isReady(), 404);
         // И только отправленный кнопкой в CRM (16.11.2026): до того у менеджера «Договор готовится». Сотрудник видит всегда.
         abort_unless($request->user()?->isAdmin() || ($edited ? DealContract::for($deal)->shown_at !== null : DealContract::for($deal)->shownToManager()), 404);

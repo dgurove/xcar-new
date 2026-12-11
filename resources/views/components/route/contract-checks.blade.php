@@ -51,7 +51,8 @@
             @endif
         </x-route.step-check>
     @endif
-    @if ($deal->hasContract())
+    {{-- Бланку прямой сделки покупатель не нужен (`DealContract::blank`). --}}
+    @if ($deal->hasContract() && ! $contract->blank())
         <x-route.step-check :mark="$buyerReady ? 'ok' : 'need'" label="Покупатель" :state="$buyer ? ($buyerReady ? null : ($buyer->party?->gapWord() ?? 'нужны данные')) : 'не выбран'">
             <x-deal.contract :deal="$deal" bare :doc-row="false" capped :note="$buyer ? ($buyerReady ? 'покупатель, данные есть' : 'покупатель, '.($buyer->party?->gapWord() ?? 'нужны данные')) : 'не выбран'" :note-tone="$buyerReady ? 'muted' : 'need'"/>
         </x-route.step-check>

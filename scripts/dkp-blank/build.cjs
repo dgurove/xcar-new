@@ -1,0 +1,186 @@
+// Бланк ДКП прямой сделки (схема «ДКП», Т-Страхование) — готовый Word, из него же PDF (11.12.2026, владелец: «пропуски, которые
+// удобно заполнять от руки», «по уму, как в Word делают поля, без „_“ и без таблиц»; `DealContract::blank`).
+//
+// Поля — как в Word делают формы: линия — подчёркнутый знак табуляции до позиции (последняя — на правом поле, все линии кончаются
+// вровень; при наборе табуляция сжимается, а не расползается, как «____»). Короткий пропуск внутри фразы («____ шт.») —
+// подчёркнутые неразрывные пробелы. Подсказка под линией («фамилия, имя, отчество полностью») — свой абзац 8 pt с интервалом
+// «точно» 9 pt и табуляцией по центру своей линии: от длины текста не зависит и следующую строку почти не сдвигает.
+// Вёрстка по ГОСТ Р 7.0.97-2016: A4, поля 20/10/20/20 мм, Times New Roman 12, абзац 1,25 см, интервал одинарный.
+//
+// Пересобрать (Word и PDF из него, LibreOffice из образа приложения):
+//   npm i --no-save docx@9 && node scripts/dkp-blank/build.cjs resources/docs/dkp-blank.docx
+//   docker run --rm -u $(id -u) -e HOME=/tmp -v $PWD/resources/docs:/w --entrypoint soffice xcar/app:<тег> \
+//     --headless --convert-to pdf --outdir /w /w/dkp-blank.docx
+const fs = require('fs');
+const path = require('path');
+const {
+    Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, AlignmentType, TabStopType,
+    Header, Footer, PageNumber, VerticalAlign, HeightRule, TableLayoutType, LineRuleType, Tab,
+} = require('docx');
+
+const OUT = process.argv[2] || 'dkp-blank.docx';
+const text = JSON.parse(fs.readFileSync(path.join(__dirname, 'text.json'), 'utf8'));
+
+const MM = 56.7; // twips в миллиметре
+const W = Math.round(180 * MM); // ширина текста: 210 мм минус поля 20 и 10 мм
+const mm = (v) => Math.min(Math.round(v * MM), W);
+const FONT = 'Times New Roman';
+const LANG = { value: 'ru-RU' };
+const thin = { style: BorderStyle.SINGLE, size: 4, color: '000000' };
+const grid = { top: thin, bottom: thin, left: thin, right: thin, insideHorizontal: thin, insideVertical: thin };
+
+// Ширина текста в мм по метрикам Liberation Serif (метрически = Times New Roman; `metrics.json` выгружен из `resources/fonts/pdf`
+// fontTools): нужна, чтобы поставить подсказку по центру линии, которая начинается сразу за подписью поля.
+const METRICS = JSON.parse(fs.readFileSync(path.join(__dirname, 'metrics.json'), 'utf8'));
+const textMm = (t, bold = false, pt = 12) => [...t].reduce((w, c) => w + (METRICS[bold ? 'bold' : 'regular'][c] ?? 0.5), 0) * pt * 0.3528;
+
+// Неразрывные пробелы: «п. 1.1», «№ 5», «20__ г.», «10 дней».
+const nb = (t) => t.replace(/(^|[\s(])(п\.|ст\.|№) /g, '$1$2 ').replace(/ (г\.|шт\.|мин\.|дней)/g, ' $1');
+const run = (t, o = {}) => new TextRun({ text: nb(t), font: FONT, language: LANG, ...o });
+const u = { type: 'single', color: '000000' };
+// Знак табуляции — элементом `<w:tab/>` (Word так его и хранит), подчёркнутый — это и есть линия поля.
+const tab = (underline) => new TextRun({ children: [new Tab()], font: FONT, language: LANG, underline: underline ? u : undefined });
+// Короткий пропуск внутри фразы: подчёркнутые неразрывные пробелы.
+const gap = (n) => new TextRun({ text: ' '.repeat(n), font: FONT, language: LANG, underline: u });
+
+// «**жирный**» и «[[6]]» (пропуск в 6 знаков) внутри строки.
+function runs(s, o = {}) {
+    return s.split(/(\*\*[^*]+\*\*|\[\[\d+\]\])/).filter(Boolean).map((p) => {
+        if (p.startsWith('**')) return run(p.slice(2, -2), { ...o, bold: true });
+        if (p.startsWith('[[')) return gap(Number(p.slice(2, -2)));
+        return run(p, o);
+    });
+}
+
+const para = (children, o = {}) => new Paragraph({ children, ...o });
+
+/**
+ * Строка полей. Части: строка — подпись («**Продавец**» жирно), `{to}` — линия до позиции в мм (180 — правое поле),
+ * `{col}` — пустая табуляция до позиции (линии строк одного блока начинаются вровень).
+ */
+function fieldLine(parts, o = {}) {
+    const kids = [];
+    const stops = [];
+    for (const part of parts) {
+        if (typeof part === 'string') {
+            kids.push(...runs(part));
+        } else if (part.col !== undefined) {
+            kids.push(tab(false));
+            stops.push({ type: TabStopType.LEFT, position: mm(part.col) });
+        } else {
+            kids.push(tab(true));
+            stops.push({ type: part.to >= 180 ? TabStopType.RIGHT : TabStopType.LEFT, position: mm(part.to) });
+        }
+    }
+
+    return para(kids, {
+        tabStops: stops, alignment: AlignmentType.LEFT, indent: { firstLine: o.indent ? 709 : 0 },
+        spacing: { before: o.before ?? 140, after: 0 }, keepNext: o.keep ?? true, keepLines: true,
+    });
+}
+
+/** Подсказки под линиями: 8 pt, интервал «точно», каждая — табуляцией по центру своей линии (`at` — середина в мм). */
+function hintLine(hints, o = {}) {
+    const kids = [];
+    for (const h of hints) {
+        kids.push(tab(false), run(h.t, { size: 16 }));
+    }
+
+    return para(kids, {
+        tabStops: hints.map((h) => ({ type: TabStopType.CENTER, position: mm(h.at) })), alignment: AlignmentType.LEFT,
+        indent: { firstLine: 0 }, spacing: { before: 0, after: 0, line: 180, lineRule: LineRuleType.EXACT }, keepNext: o.keep ?? true,
+    });
+}
+
+// Стороны: линия — сразу за подписью поля через пробел (11.12.2026, владелец: столбец линий с одной позиции — «зачем такие отступы»).
+function party(role) {
+    const after = (label, bold = false) => textMm(label + ' ', bold);
+    return [
+        fieldLine([`**${role}** `, { to: 180 }], { before: 200 }),
+        hintLine([{ t: 'фамилия, имя, отчество полностью', at: (after(role, true) + 180) / 2 }]),
+        fieldLine(['дата рождения ', { to: 60 }, ' паспорт серия ', { to: 104 }, ' № ', { to: 133 }, ' дата выдачи ', { to: 180 }]),
+        fieldLine(['выдан ', { to: 128 }, ' код подразделения ', { to: 180 }]),
+        hintLine([{ t: 'кем выдан', at: (after('выдан') + 128) / 2 }]),
+        fieldLine(['адрес регистрации ', { to: 180 }], { keep: false }),
+    ];
+}
+
+// Подписи по ГОСТ: линия подписи и линия расшифровки, под ними «подпись» и «фамилия, инициалы».
+function signs(roles) {
+    const two = roles.length > 1;
+    const out = [fieldLine([`**${roles[0]}**`, ...(two ? [{ col: 105 }, `**${roles[1]}**`] : [])], { before: 160 })];
+    const line = [{ to: 38 }, { col: 44 }, { to: 92 }];
+    out.push(fieldLine(two ? [...line, { col: 105 }, { to: 143 }, { col: 149 }, { to: 180 }] : line, { before: 300 }));
+    const caps = [{ t: 'подпись', at: 19 }, { t: 'фамилия, инициалы', at: 68 }];
+    out.push(hintLine(two ? [...caps, { t: 'подпись', at: 124 }, { t: 'фамилия, инициалы', at: 164.5 }] : caps, { keep: false }));
+
+    return out;
+}
+
+function carTable(rows) {
+    const cols = [mm(78), W - mm(78)];
+    const cell = (children, width) => new TableCell({
+        children, width: { size: width, type: WidthType.DXA }, margins: { top: 30, bottom: 30, left: 80, right: 80 }, verticalAlign: VerticalAlign.CENTER,
+    });
+
+    return new Table({
+        width: { size: W, type: WidthType.DXA }, columnWidths: cols, layout: TableLayoutType.FIXED, borders: grid,
+        rows: rows.map((label) => new TableRow({
+            height: { value: 425, rule: HeightRule.ATLEAST }, cantSplit: true,
+            children: [cell([para([run(label)], { indent: { firstLine: 0 }, alignment: AlignmentType.LEFT })], cols[0]), cell([para([run('')], { indent: { firstLine: 0 } })], cols[1])],
+        })),
+    });
+}
+
+const children = [];
+const sec = (t) => para([run(t, { bold: true })], { alignment: AlignmentType.CENTER, indent: { firstLine: 0 }, spacing: { before: 200, after: 100 }, keepNext: true, keepLines: true });
+for (const b of text.blocks) {
+    if (b.title) {
+        children.push(para([run(b.title, { bold: true })], { alignment: AlignmentType.CENTER, indent: { firstLine: 0 } }));
+        children.push(para([run(b.sub, { bold: true })], { alignment: AlignmentType.CENTER, indent: { firstLine: 0 } }));
+        // «г. ______» слева, «____» ______ 20__ г. — у правого поля (правая табуляция).
+        children.push(para([run('г. '), tab(true), tab(false), ...runs(b.date)], {
+            tabStops: [{ type: TabStopType.LEFT, position: mm(60) }, { type: TabStopType.RIGHT, position: W }],
+            alignment: AlignmentType.LEFT, indent: { firstLine: 0 }, spacing: { before: 240, after: 0 },
+        }));
+    } else if (b.party) {
+        children.push(...party(b.party));
+    } else if (b.sec) {
+        children.push(sec(b.sec));
+    } else if (b.car) {
+        children.push(carTable(b.car));
+    } else if (b.lines) {
+        for (let i = 0; i < b.lines; i++) children.push(fieldLine([{ to: 180 }], { before: 240, keep: i < b.lines - 1 }));
+    } else if (b.fields) {
+        children.push(fieldLine(b.fields, { indent: b.indent, before: b.before ?? 60, keep: !!b.hints || b.keep }));
+        if (b.hints) children.push(hintLine(b.hints, { keep: false }));
+    } else if (b.signs) {
+        children.push(...signs(b.signs));
+    } else if (b.p) {
+        children.push(para(runs(b.p), { keepNext: !!b.keep, keepLines: true, spacing: { before: b.before ?? 0, after: b.after ?? 0 } }));
+    }
+}
+
+const header = new Header({ children: [para([new TextRun({ children: [PageNumber.CURRENT], font: FONT, size: 24 })], { alignment: AlignmentType.CENTER, indent: { firstLine: 0 } })] });
+// Внизу каждого листа — подписи сторон (лист не подменить).
+const footer = () => new Footer({ children: [para([run('Продавец ', { size: 20 }), tab(true), tab(false), run('Покупатель ', { size: 20 }), tab(true)], {
+    tabStops: [{ type: TabStopType.LEFT, position: mm(55) }, { type: TabStopType.LEFT, position: mm(122) }, { type: TabStopType.RIGHT, position: W }],
+    alignment: AlignmentType.LEFT, indent: { firstLine: 0 },
+})] });
+
+const doc = new Document({
+    creator: 'XCAR', title: 'Договор купли-продажи транспортного средства', language: 'ru-RU',
+    hyphenation: { autoHyphenation: true, doNotHyphenateCaps: true },
+    styles: { default: { document: {
+        run: { font: FONT, size: 24, language: LANG },
+        paragraph: { alignment: AlignmentType.BOTH, indent: { firstLine: 709 }, spacing: { line: 240, before: 0, after: 0 } },
+    } } },
+    sections: [{
+        properties: { titlePage: true, page: { size: { width: 11906, height: 16838 }, margin: { top: 1134, right: 567, bottom: 1134, left: 1134, header: 567, footer: 567 } } },
+        headers: { default: header, first: new Header({ children: [para([])] }) },
+        footers: { default: footer(), first: footer() },
+        children,
+    }],
+});
+
+Packer.toBuffer(doc).then((buf) => { fs.writeFileSync(OUT, buf); console.log('записан', OUT, buf.length); });

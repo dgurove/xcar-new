@@ -281,9 +281,22 @@ class DealContract extends Model
         return $this->payer === 'manager' || ($this->buyer_user_id !== null && $this->buyer_user_id === $this->deal->buyer_id);
     }
 
+    /**
+     * Договор прямой сделки — пустой бланк для ручки (11.12.2026, владелец: «предлагать, но не навязывать», «данные не подставлять»;
+     * готовый Word и PDF `resources/docs/dkp-blank`, сборщик `scripts/dkp-blank`): данных сделки в нём нет, поэтому он всегда готов и открыт менеджеру без «Отправить менеджеру».
+     */
+    public function blank(): bool
+    {
+        return $this->form() === 'owner';
+    }
+
     /** Чего не хватает договору — словами для карточки: «данные продавца», «покупатель», «паспорт покупателя». @return list<string> */
     public function missing(): array
     {
+        if ($this->blank()) {
+            return [];
+        }
+
         return array_values(array_filter([
             $this->deal->isDkp() && ! $this->seller?->readyForContract() ? 'данные продавца' : null,
             $this->commissioned() && ! $this->ownerReady() ? 'данные собственника' : null,
@@ -342,6 +355,7 @@ class DealContract extends Model
     {
         return match (true) {
             $signed => ['подписан', 'ok'],
+            (bool) $contract?->blank() => ['менеджер видит', 'muted'],
             $contract?->shown_at !== null => ['отправлен '.\App\Support\Ago::day($contract->shown_at), 'ok'],
             // Поставщик не согласовал — отправлять рано (11.12.2026, `Deal::awaitsSupplier`).
             $contract !== null && $deal->isActive() && $deal->awaitsSupplier() => ['поставщик не согласовал', 'muted'],
@@ -354,6 +368,6 @@ class DealContract extends Model
     /** Менеджеру договор виден: можно отправлять и отправлен кнопкой «Отправить менеджеру» в CRM (16.11.2026); иначе — «Договор готовится». */
     public function shownToManager(): bool
     {
-        return $this->shown_at !== null && $this->sendable();
+        return $this->blank() || ($this->shown_at !== null && $this->sendable());
     }
 }

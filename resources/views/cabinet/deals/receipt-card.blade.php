@@ -31,7 +31,8 @@
     // приняли»; до того — с согласия, `Deal::buyerOpen`). Спрашивать о нём (уведомления, «ваш ход») по-прежнему с согласия.
     // Покупателя выбирают и после закрытия сделки, пока машина покупателя с гаражом продаётся (`Deal::holderEditable`).
     $picking = $deal->holderEditable();
-    $buyerShown = $cb || ($picking && ($deal->hasContract() || $deal->needsBuyer()));
+    // Прямая сделка (ДКП): наш договор — пустой бланк (`DealContract::blank`), покупатель для него не нужен.
+    $buyerShown = $cb || ($picking && (($deal->hasContract() && ! $deal->isDkp()) || $deal->needsBuyer()));
     $pickHere = $picking && $mine && ! $me->isSuperBuyer() && (! $cb || $cb->isBuyerDraft());
     $left = fn ($i) => $i ? round($i->remaining() - $i->claimed(), 2) : 0;
     $payable = fn ($i) => $i && $mine && $i->state === InvoiceState::Issued && $left($i) > 0;
@@ -213,11 +214,12 @@
 
             {{-- Договор — сразу за счётом, своей группой: «в обработке», «готов» (файл Word или PDF), «подписан». Подписанный — строкой
                  и кнопкой «Приложить подписанный» / «Приложить ещё» (на шаге договора — лаймовой). --}}
-            @if ($contractRow && ($cb || $signedFiles->isNotEmpty()) && ($picking || $contract->shownToManager()))
+            @if ($contractRow && ($cb || $signedFiles->isNotEmpty() || $contract->blank()) && ($picking || $contract->shownToManager()))
                 @php
                     $shown = $contract->shownToManager() || ($contract->shown_at && \App\Offers\ContractEdit::has($deal));
                     $dealWord = match (true) {
                         $signedFiles->isNotEmpty() => ['подписан', 'ok'],
+                        $contract->blank() => ['наш шаблон или свой', 'muted'],
                         $shown => ['готов', 'ok'],
                         $contract->missing() && ! $cbReady => ['нужны данные', 'bad'],
                         default => ['в обработке', 'muted'],
@@ -233,7 +235,7 @@
                         <div class="list">
                             @if ($shown)
                                 @php $dkp = new \App\Offers\DkpDocument($contract); @endphp
-                                <x-deal.dkp-file :deal="$deal" :title="'Договор'.($dkp->number() ? ' № '.$dkp->number() : ' купли-продажи')" class="row"/>
+                                <x-deal.dkp-file :deal="$deal" :title="$contract->blank() ? 'Шаблон договора купли-продажи' : 'Договор'.($dkp->number() ? ' № '.$dkp->number() : ' купли-продажи')" class="row"/>
                             @endif
                             @if ($signedFiles->isNotEmpty())
                                 <x-deal.signed-contract :deal="$deal" :base="'/deals/'.$deal->id" bare own/>

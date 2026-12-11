@@ -1318,7 +1318,8 @@ class Deal extends Model implements HasMedia
             return $this->isGarageManager() && ! $this->hasContract() && $this->buyerAhead();
         }
 
-        return $this->hasContract() || $this->buyerAhead();
+        // Договор прямой сделки — пустой бланк (`DealContract::blank`, 11.12.2026): покупатель для него не нужен.
+        return ($this->hasContract() && ! $this->isDkp()) || $this->buyerAhead();
     }
 
     /**
@@ -1333,7 +1334,7 @@ class Deal extends Model implements HasMedia
     /** «Страховой напрямую» (Альфа): впереди по маршруту шаг `Asks::Buyer` — счёт поставщик выставит на покупателя. */
     public function buyerAhead(): bool
     {
-        if ($this->contractSigned() || $this->hasContract() || $this->schemeOf()->paysCar() || $this->isGarageUs()) {
+        if ($this->contractSigned() || ($this->hasContract() && ! $this->isDkp()) || $this->schemeOf()->paysCar() || $this->isGarageUs()) {
             return false;
         }
         $stage = $this->offer?->stage();

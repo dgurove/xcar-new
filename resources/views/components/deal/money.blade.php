@@ -422,7 +422,7 @@
             {!! $contractLine !!}
         @php $dealGroup = trim(ob_get_clean()); @endphp
         {{-- Покупатель — над счётом и договором своей группой: подпись и состояние сверху, в плашке имя (18.11.2026, владелец). --}}
-        @if ($withContract && ! $contractStep)<div class="mb-3"><x-deal.contract :deal="$deal" bare :doc-row="false" capped/></div>@elseif ($withBuyer && ! $contractStep)<div class="mb-3"><x-deal.buyer :deal="$deal" capped/></div>@endif
+        @if ($withContract && ! $contractStep && ! $deal->isDkp())<div class="mb-3"><x-deal.contract :deal="$deal" bare :doc-row="false" capped/></div>@elseif ($withBuyer && ! $contractStep)<div class="mb-3"><x-deal.buyer :deal="$deal" capped/></div>@endif
         {{-- Счёт поставщика, платёжка — своей группой «Поставщику» / «Собственнику» (сколько — в «Итоге»), подпись — только над строками. --}}
         @if ($top !== '')
             <x-deal.doc-cap :label="$deal->schemeOf() === \App\Offers\DealScheme::OwnerDkp ? 'Собственнику' : 'Поставщику'"/>
@@ -441,7 +441,7 @@
              выписке» ниже. --}}
         @if ($sale)<x-deal.arrivals :deal="$deal" :except="$buyerNames"/>@endif
         {{-- Покупатель — над счётом и договором своей группой: подпись и состояние сверху, в плашке имя (18.11.2026, владелец). --}}
-        @if ($withContract && ! $contractStep)<div class="mb-3"><x-deal.contract :deal="$deal" bare :doc-row="false" capped/></div>@elseif ($withBuyer && ! $contractStep)<div class="mb-3"><x-deal.buyer :deal="$deal" capped/></div>@endif
+        @if ($withContract && ! $contractStep && ! $deal->isDkp())<div class="mb-3"><x-deal.contract :deal="$deal" bare :doc-row="false" capped/></div>@elseif ($withBuyer && ! $contractStep)<div class="mb-3"><x-deal.buyer :deal="$deal" capped/></div>@endif
         {{-- Счёт и договор — своими группами с подписью и состоянием справа (19.11.2026, владелец: «как „Покупатель — данные есть“»):
              «Счёт — отправлен 19.11», «Договор — не отправлен»; кнопки — под строкой документа. Счёт — первым (18.11.2026, начальник:
              «договор вообще после счёта должен формироваться»). Счёта нет — строка-заготовка (`x-deal.invoice-gaps`). --}}
