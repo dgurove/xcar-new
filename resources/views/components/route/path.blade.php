@@ -310,7 +310,7 @@
                                     @endif
                                     {{-- Письмо шага — без письма: сообщили сами (`SkipLetter`, 10.11.2026). --}}
                                     @if (in_array($position->letterStatus(), ['unsent', 'failed', 'bounced'], true))
-                                        <form method="post" action="/offers/{{ $n }}/letter-skip" class="contents" data-turbo-confirm="Поставщику сообщили не письмом?" data-turbo-confirm-text="Шаг будет ждать ответа поставщика" data-turbo-confirm-label="Сообщили сами">@csrf<button class="menu-item w-full" role="menuitem">Без письма — сообщили сами</button></form>
+                                        <form method="post" action="/offers/{{ $n }}/letter-skip" class="contents" data-turbo-confirm="Поставщику сообщили не письмом?" data-turbo-confirm-text="Шаг будет ждать ответа поставщика" data-turbo-confirm-label="Сообщили сами">@csrf<button class="menu-item w-full" role="menuitem">Без письма, сообщили сами</button></form>
                                     @endif
                                     @if ($stepGroup)</div>@endif
                                     @if ($forManager->isNotEmpty())<div class="menu-group">@endif

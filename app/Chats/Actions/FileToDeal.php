@@ -132,7 +132,7 @@ final class FileToDeal
             throw ValidationException::withMessages(['file' => $e->getMessage()]);
         }
         File::whereKey($fresh->pluck('id'))->update(['deal_as' => $as, 'deal_at' => now()]);
-        $deal->offer->log(OfferEventType::Note, $by, ['text' => self::MARKS[$as].' из чата — в сделку']);
+        $deal->offer->log(OfferEventType::Note, $by, ['text' => self::MARKS[$as].' из чата '.match ($as) { 'reg' => 'перенесена', 'card' => 'перенесены', default => 'перенесён' }.' в сделку']);
 
         return ['toast' => self::MARKS[$as].' в сделке', 'open' => $open];
     }
@@ -147,7 +147,7 @@ final class FileToDeal
     {
         foreach ($uploads as $file) {
             if (! str_starts_with((string) $file->getMimeType(), 'image/') && $file->getMimeType() !== 'application/pdf') {
-                throw ValidationException::withMessages(['file' => 'Паспорт — фото или PDF']);
+                throw ValidationException::withMessages(['file' => 'Паспорт принимается фото или PDF']);
             }
         }
         [$party, $draft] = $this->buyer($deal, $by, person: true);
@@ -179,7 +179,7 @@ final class FileToDeal
             throw ValidationException::withMessages(['file' => 'К этой сделке договор не приложить']);
         }
         $doc = app(PhotosPdf::class)->upload($uploads, 'Договор купли-продажи', $deal->offer->title());
-        app(AttachSignedContract::class)->byHolder($deal, $by, [$doc['file']], named: true);
+        app(AttachSignedContract::class)->byHolder($deal, $by, [$doc['file']], named: true, fromChat: true);
 
         return null;
     }
@@ -243,7 +243,7 @@ final class FileToDeal
                 return [$party, false];
             }
             if ($person) {
-                throw ValidationException::withMessages(['file' => 'Покупатель — организация, паспорт ему не нужен']);
+                throw ValidationException::withMessages(['file' => 'Покупатель оформлен организацией, паспорт ему не нужен']);
             }
         }
         $draft = $contract->draftParty;
@@ -252,7 +252,7 @@ final class FileToDeal
         }
         // Черновик организации с карточкой паспортом не перекрашиваем; физлицо с паспортом и карточка — это ИП.
         if ($person && $draft?->getMedia('card')->isNotEmpty()) {
-            throw ValidationException::withMessages(['file' => 'Покупатель в сделке — организация, паспорт ему не нужен']);
+            throw ValidationException::withMessages(['file' => 'Покупатель в сделке оформлен организацией, паспорт ему не нужен']);
         }
         $kind = $person ? 'person' : ($draft?->getMedia('passport')->isNotEmpty() ? 'ip' : 'company');
         app(OpenBuyerDraft::class)($deal, $kind);

@@ -81,7 +81,7 @@ final class OpenOrder
         }
         $vin = Vin::normalize($data['vin'] ?? null);
         if ($vin && strlen($vin) !== 17) {
-            throw ValidationException::withMessages(['vin' => 'VIN — 17 знаков']);
+            throw ValidationException::withMessages(['vin' => 'В VIN 17 знаков']);
         }
 
         return DB::transaction(function () use ($data, $by, $t, $client, $who, $vin) {

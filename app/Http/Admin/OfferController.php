@@ -1734,9 +1734,9 @@ class OfferController
     public function dropValue(Request $request, Offer $offer, DropValuation $drop)
     {
         abort_unless($offer->isEditableBy($request->user()), 404);
-        $drop($offer, $request->user(), 'Оценочная неактуальна — ждём новую от поставщика');
+        $drop($offer, $request->user(), 'Оценочная неактуальна, ждём новую от поставщика');
 
-        return back()->with('toast', 'Оценочная снята — в «Без закупочной»')->with(self::gone($request, $offer->refresh()));
+        return back()->with('toast', 'Оценочная снята, предложение в «Без закупочной»')->with(self::gone($request, $offer->refresh()));
     }
 
     /**
@@ -1896,7 +1896,7 @@ class OfferController
     /** «В продаже: 12», «В архиве: 3, не вышло 2 — 2610…: нет фото». */
     private static function manyToast(string $what, int $done, array $failed): string
     {
-        return $what.': '.$done.($failed ? ', не вышло '.count($failed).' — '.implode('; ', array_slice($failed, 0, 3)).(count($failed) > 3 ? '…' : '') : '');
+        return $what.': '.$done.($failed ? ', не вышло '.count($failed).' ('.implode('; ', array_slice($failed, 0, 3)).(count($failed) > 3 ? '…' : '').')' : '');
     }
 
     /** Срок в галерее — карандаш карточки «Галерея» (05.12.2026, `ShowInGallery::extend`). */
@@ -2073,14 +2073,14 @@ class OfferController
             'asking_price' => ['required', 'string', 'max:20'], 'bids_close_at' => ['nullable', 'date', 'after:now'], 'audience_rules' => ['nullable', 'json'],
             'binding_until' => ['nullable', 'date'], 'stays' => ['nullable', 'boolean'], 'settlement_id' => ['nullable', 'integer', 'exists:settlements,id'], 'inspection_address' => ['nullable', 'string', 'max:500'],
             'min_bid_price' => ['nullable', 'string', 'max:20'], 'min_bid_share' => ['nullable', 'string', 'max:10']],
-            ['asking_price.required' => 'Нужна цена продажи', 'bids_close_at.after' => 'Срок приёма — позже, чем сейчас']);
+            ['asking_price.required' => 'Нужна цена продажи', 'bids_close_at.after' => 'Срок приёма должен быть позже, чем сейчас']);
         $money = fn (?string $v) => Money::rubles($v) ?: null;
         $prices = array_map($money, array_intersect_key($data, array_flip(['floor_price', 'publish_price', 'asking_price', 'min_bid_price'])) + ['floor_price' => null, 'publish_price' => null]);
         // Доля до продажной (16.11.2026): «0,6» → 0.6, пусто — по умолчанию; поле не пришло — не трогаем.
         if ($request->has('min_bid_share')) {
             $share = blank($data['min_bid_share'] ?? null) ? null : (float) str_replace(',', '.', (string) $data['min_bid_share']);
             if ($share !== null && ($share < 0 || $share > 1)) {
-                throw ValidationException::withMessages(['min_bid_share' => 'Доля — от 0 до 1, например 0,6']);
+                throw ValidationException::withMessages(['min_bid_share' => 'Доля от 0 до 1, например 0,6']);
             }
             $prices['min_bid_share'] = $share;
         }

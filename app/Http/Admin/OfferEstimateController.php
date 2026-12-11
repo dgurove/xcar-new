@@ -36,7 +36,7 @@ final class OfferEstimateController
         $exclusive = $created->first()?->exclusive_days;
 
         return back()->with('toast', $created->isEmpty() ? 'Уже на оценке' : 'Отдано на оценку: '.$created->map(fn (Estimate $e) => $e->user->shortName())->implode(', ')
-            .' — '.Estimate::daysWord($days).($exclusive ? ', потом только ему '.Estimate::daysWord($exclusive) : ''));
+            .', на '.Estimate::daysWord($days).($exclusive ? ', потом только ему '.Estimate::daysWord($exclusive) : ''));
     }
 
     /**

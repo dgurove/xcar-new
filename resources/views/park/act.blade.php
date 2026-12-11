@@ -18,7 +18,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $title }} — {{ $vehicle->ref ?? $vehicle->titleWithYear() }}</title>
+    <title>{{ $title }} {{ $vehicle->ref ?? $vehicle->titleWithYear() }}</title>
     <style>
         :root { color-scheme: light; }
         body { margin: 0; padding: 24px; background: #f7f7f7; color: #1d1d1b; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -95,7 +95,7 @@
                 <tr><th>Документы</th><td>{{ $inspection->docs ? implode(', ', array_map(fn ($d) => \App\Park\Inspection::DOCS[$d] ?? $d, $inspection->docs)) : 'не переданы' }}</td></tr>
                 @if ($inspection->equipment)<tr><th>Комплектность</th><td>{{ implode(', ', array_map(fn ($e) => \App\Park\Inspection::EQUIPMENT[$e] ?? $e, $inspection->equipment)) }}</td></tr>@endif
                 @php $repair = array_filter($inspection->repairMap(), fn ($v) => $v !== null); @endphp
-                @if ($repair)<tr><th>Требует ремонта</th><td>{{ implode(', ', array_map(fn ($k, $v) => \App\Park\Inspection::REPAIR[$k].' — '.($v ? 'да' : 'нет'), array_keys($repair), $repair)) }}</td></tr>@endif
+                @if ($repair)<tr><th>Требует ремонта</th><td>{{ implode(', ', array_map(fn ($k, $v) => \App\Park\Inspection::REPAIR[$k].': '.($v ? 'да' : 'нет'), array_keys($repair), $repair)) }}</td></tr>@endif
             @endif
         </table>
         <div class="block">

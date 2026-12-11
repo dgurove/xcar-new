@@ -14,7 +14,7 @@
     // Строки выбора: канал, знак, название, что приходит, подключён ли.
     $rows = array_filter([
         $feed->telegram() ? ['tg', 'telegram', 'Telegram', 'Каждое новое ТС лично', $feed->subscribed(), 'подписаны'] : null,
-        $feed->whatsapp() ? ['wa', 'whatsapp', 'WhatsApp', 'Все новые — в группе, ваши — лично', $feed->linked(), 'подключён'] : null,
+        $feed->whatsapp() ? ['wa', 'whatsapp', 'WhatsApp', 'Все новые в группе, персональные лично', $feed->linked(), 'подключён'] : null,
     ]);
 @endphp
 @if ($feed->any())
@@ -124,7 +124,7 @@
                 <div class="tg-done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="size-9" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
                 <div class="tg-lead">
                     <h2 class="text-lg">Готово, {{ $user->firstName() }}</h2>
-                    <p>Лично придут предложения, открытые только вам, и просьбы оценить. Все новые — в группе «{{ $groupName }}»</p>
+                    <p>Лично придут персональные предложения и просьбы оценить. Все новые будут в группе «{{ $groupName }}»</p>
                 </div>
                 <div class="flex flex-col gap-1">
                     @if ($group['invite'])

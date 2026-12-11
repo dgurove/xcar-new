@@ -44,7 +44,7 @@ final class WithdrawSold
 
             return null;
         }
-        $offer->log(OfferEventType::Note, null, ['text' => 'Продана не через нас: '.($request ? 'заявка на выдачу на парковке № '.$request->id : 'ТС выдана с парковки').' — в архив']);
+        $offer->log(OfferEventType::Note, null, ['text' => 'Продана не через нас, убрана в архив. '.($request ? 'Заявка на выдачу на парковке № '.$request->id : 'ТС выдана с парковки')]);
         Nav::forgetStaffCounts();
 
         return $offer;

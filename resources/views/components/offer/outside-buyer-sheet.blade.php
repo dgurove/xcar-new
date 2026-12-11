@@ -25,7 +25,7 @@
             </div>
         </div>
         @if ($offer->floor_price)
-            <p class="text-sm text-ink-muted">Счёт и договор — на сумму договора комиссии, {{ \App\Support\Money::rub($offer->floor_price) }}</p>
+            <p class="text-sm text-ink-muted">Счёт и договор на сумму договора комиссии, {{ \App\Support\Money::rub($offer->floor_price) }}</p>
         @endif
         @error('offer')<p class="field-error">{{ $message }}</p>@enderror
         <x-ui.sheet-foot>Оформить сделку</x-ui.sheet-foot>

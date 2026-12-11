@@ -134,7 +134,7 @@ final class SaveB2bConditions
     {
         $value = trim((string) $value);
         if (mb_strlen($value) > 60) {
-            throw ValidationException::withMessages(['value' => 'Значение — до 60 знаков']);
+            throw ValidationException::withMessages(['value' => 'Значение не длиннее 60 знаков']);
         }
 
         return $value === '' ? null : $value;

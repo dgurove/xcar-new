@@ -75,7 +75,7 @@ final class GarageCommissionCommand extends Command
                 if (in_array($deal->id, $clear, true)) {
                     $deal->forceFill(['supplier_paid_at' => null])->save();
                 }
-                $enter($offer, $to, $by, ['quiet' => true, 'label' => 'Оплата поставщику — после оплаты покупателя']);
+                $enter($offer, $to, $by, ['quiet' => true, 'label' => 'Оплата поставщику после оплаты покупателя']);
                 $deal = $deal->fresh();
                 if ($sold) {
                     // Перенос считает долю навара — вознаграждение в сумме (04.12.2026, `Deal::rewardOnTop`; умолчание гаража Совкомбанка — сверху).
@@ -84,7 +84,7 @@ final class GarageCommissionCommand extends Command
                     $deal = $deal->fresh();
                     $fee = $deal->suggestedCommission();
                     $fee !== null && $deal->moneyEditable()
-                        ? $money($deal, $by, $fee, note: 'Вознаграждение '.$fee.' ₽ — перенос гаражной на оплату покупателем')
+                        ? $money($deal, $by, $fee, note: 'Вознаграждение '.$fee.' ₽, перенос гаражной на оплату покупателем')
                         : $sync($deal, $by);
                 }
             });

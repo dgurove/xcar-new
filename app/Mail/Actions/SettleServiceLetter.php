@@ -49,7 +49,7 @@ final class SettleServiceLetter
             MessageStep::once($message, 'service-owner', fn () => NotifyOwner::dispatch(new MailServiceNotice('Письмо не дошло', [
                 'Кому: '.($to ?? 'адрес не понятен'),
                 self::reason($text),
-                'Письмо системы — уведомление человеку, в почте его нет',
+                'Письмо системы с уведомлением человеку, в почте его нет',
             ], $thread->id)));
         } elseif (preg_match('/подтвердите\s+пересылку/iu', (string) $message->subject.' '.$text)) {
             preg_match('/https:\/\/e\.mail\.ru\/confirm\/forward\S+/u', html_entity_decode($text), $link);

@@ -34,7 +34,7 @@
             </div>
             <div class="fields"><x-ui.field name="counter_comment" label="Комментарий" :value="old('counter_comment')" placeholder="Необязательно" id="{{ $id }}-comment"/></div>
             {{-- Резерву при идущей сделке (19.11.2026): согласие сразу передаёт машину ему (`AnswerCounter`). --}}
-            @if ($offer->deal)<p class="text-sm text-urgent">Согласится — ТС сразу уйдёт ему, сделка {{ $offer->deal->buyer?->shortName() ?? 'текущего покупателя' }} отменится</p>@endif
+            @if ($offer->deal)<p class="text-sm text-urgent">При согласии ТС сразу уйдёт ему, сделка {{ $offer->deal->buyer?->shortName() ?? 'текущего покупателя' }} отменится</p>@endif
             @if ($other)<p class="text-sm text-ink-muted">Контрпредложение {{ $other->user->shortName() }} (<span class="nums">{{ Money::rub($other->counter_amount) }}</span>) будет отозвано</p>@endif
             <x-ui.sheet-foot type="submit" data-counter-target="submit">Отправить {{ $bid->user->shortName() }}</x-ui.sheet-foot>
         </form>

@@ -68,6 +68,6 @@ final class PriceGuard
             return;
         }
         $names = $risky->map(fn ($r) => $r['offer']->title().': '.$r['text'])->implode('; ');
-        throw ValidationException::withMessages(['state' => 'Цена под вопросом — '.$names, 'price_check' => $risky->first()['tone']]);
+        throw ValidationException::withMessages(['state' => 'Цена под вопросом. '.$names, 'price_check' => $risky->first()['tone']]);
     }
 }

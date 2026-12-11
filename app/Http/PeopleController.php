@@ -117,7 +117,7 @@ class PeopleController
         $go = $passport && ! $deal ? '/buyers/'.$user->id.'?passport=1' : null;
 
         // Без доступа он во вкладке «Без доступа», а не в открытом списке — тост говорит, где искать (11.11.2026).
-        $toast = $buyer && ! $deal && ! $credentials ? $user->name.' — в «Без доступа»' : null;
+        $toast = $buyer && ! $deal && ! $credentials ? $user->name.' во вкладке «Без доступа»' : null;
 
         return response()->json(self::answer(People::row($user->fresh())) + ['credentials' => $credentials, 'go' => $go, 'toast' => $toast]);
     }

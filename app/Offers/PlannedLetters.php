@@ -84,7 +84,7 @@ final class PlannedLetters
             $stage = $offer->unsetRelation('positions')->position(Track::Sale)?->stage;
             if ($ask) {
                 if ($stage?->id !== $ask->stage_id) {
-                    throw ValidationException::withMessages(['body' => 'Сделка уже на другом шаге — менеджера спросили или шаг сдвинули']);
+                    throw ValidationException::withMessages(['body' => 'Сделка уже на другом шаге, менеджера спросили или шаг сдвинули']);
                 }
                 $letter = self::letterFor($ask, $deal);
             } else {

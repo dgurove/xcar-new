@@ -309,7 +309,7 @@ final class Give
         $main = $offer->deal()->first();
         $error = match (true) {
             ! $bid => 'Параллельно поручают подтверждению из резерва',
-            ! $main || $offer->state !== OfferState::Sold => 'Параллельно — только когда ТС уже в сделке',
+            ! $main || $offer->state !== OfferState::Sold => 'Параллельно поручают, только когда ТС уже в сделке',
             $bid->isGarage() => 'В гараж параллельно не поручить',
             $main->buyer_id === $manager?->id => 'Сделка и так у этого менеджера',
             Deal::where('offer_id', $offer->id)->where('buyer_id', $manager?->id)->parallel()->exists() => 'Ему уже поручено параллельно',

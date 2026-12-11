@@ -38,7 +38,7 @@ final class InspectByLetter
                 'thread_id' => $message->thread_id, 'letter_id' => $message->id, 'letter_at' => $message->date_at,
                 'contact_name' => $message->from_name ?: $message->from_email,
             ]);
-            $vehicle->log(EventType::Note, null, ['text' => 'Запросили осмотр — заявка «Осмотр» из письма']);
+            $vehicle->log(EventType::Note, null, ['text' => 'Запросили осмотр письмом, заведена заявка «Осмотр»']);
 
             return $request;
         } catch (Throwable $e) {

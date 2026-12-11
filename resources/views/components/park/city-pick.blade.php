@@ -9,7 +9,7 @@
 @endphp
 @if (! $vehicle->city_id && ! $vehicle->yard_id && count(City::options()) > 1)
     <form method="post" action="/cars/{{ $vehicle->id }}/city" {{ $attributes->merge(['class' => 'city-pick']) }}>@csrf
-        <span class="city-pick-text">Город не определён — видят все города</span>
+        <span class="city-pick-text">Город не определён, видят все города</span>
         <span class="city-pick-acts">
             @foreach ($cities as $id => $name)
                 <button type="submit" name="city" value="{{ $id }}" class="btn btn-s {{ $own ? 'btn-accent' : 'btn-quiet' }}">{{ $own ? 'Это наш город' : $name }}</button>

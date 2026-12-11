@@ -589,7 +589,7 @@ class UserController
             'transfer_to.required' => 'Нужен менеджер, к которому перейдут покупатели',
         ]);
         if ($request->boolean('access') && ! $user->hasSignInContact() && ! filled($data['contact'] ?? null)) {
-            throw ValidationException::withMessages(['contact' => 'Телефон или почта — чем он будет входить']);
+            throw ValidationException::withMessages(['contact' => 'Нужен телефон или почта для входа']);
         }
 
         $manager = User::findOrFail($data['manager_id']);
@@ -597,7 +597,7 @@ class UserController
         $makeBuyer($user, $manager, $data['buyer_sees'], $request->boolean('access'), $transferTo, $data['contact'] ?? null);
 
         return redirect(self::base().'?preset=buyers&manager='.$manager->id)
-            ->with('toast', $user->shortName().' — покупатель '.$manager->shortName());
+            ->with('toast', $user->shortName().' теперь покупатель '.$manager->shortName());
     }
 
     /**
@@ -614,12 +614,12 @@ class UserController
             'contact' => [Rule::requiredIf(fn () => ! $user->hasSignInContact()), 'nullable', 'string', 'max:190'],
             'password' => ['nullable', 'boolean'],
         ], [
-            'contact.required' => 'Телефон или почта — чем он будет входить',
+            'contact.required' => 'Нужен телефон или почта для входа',
         ]);
 
         $makeManager($user, $me, $data['contact'] ?? null);
 
-        $redirect = redirect(self::base().'/'.$user->id)->with('toast', $user->shortName().' — менеджер');
+        $redirect = redirect(self::base().'/'.$user->id)->with('toast', $user->shortName().' теперь менеджер');
         if ($request->boolean('password')) {
             $redirect->with('password_link', ['user' => $user->id, 'url' => $issue($user, $me)]);
         }

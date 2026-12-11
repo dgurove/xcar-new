@@ -72,6 +72,6 @@
             @endforeach
         </section>
     @else
-        <div class="box parsing-car parsing-done"><x-ui.icon name="check" class="size-4 shrink-0"/><span class="min-w-0 truncate">{{ $title }} — разобрано</span></div>
+        <div class="box parsing-car parsing-done"><x-ui.icon name="check" class="size-4 shrink-0"/><span class="min-w-0 truncate">{{ $title }}, разобрано</span></div>
     @endif
 </turbo-frame>

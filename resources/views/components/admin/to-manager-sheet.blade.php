@@ -25,7 +25,7 @@
             <x-ui.field name="contact" label="Телефон или почта" placeholder="Чем он будет входить" autocomplete="off" required/>
         @endunless
         @if ($user->password)
-            <p class="text-sm text-ink-muted">Войдёт как раньше — {{ $user->loginLabel() }}.</p>
+            <p class="text-sm text-ink-muted">Войдёт как раньше, через {{ $user->loginLabel() }}.</p>
         @else
             <input type="hidden" name="password" value="1">
             <p class="text-sm text-ink-muted">Пароля у него ещё нет: после перевода выдадим ссылку на новый и покажем здесь же.</p>

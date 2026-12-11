@@ -8,7 +8,7 @@
 @endphp
 @if ($d->drift)
     <div class="doc-alert">
-        <div>Изменилось после отправки: было <span class="nums">{{ Money::rub($d->drift['was']) }}</span>, сейчас <span class="nums">{{ Money::rub($d->drift['now']) }}</span>@if ($i->paid > 0). По счёту уже платили — исправленный не отправить@endif</div>
+        <div>Изменилось после отправки: было <span class="nums">{{ Money::rub($d->drift['was']) }}</span>, сейчас <span class="nums">{{ Money::rub($d->drift['now']) }}</span>@if ($i->paid > 0). По счёту уже платили, исправленный не отправить@endif</div>
         @if ($reviseMail && $manage)
             <div class="mt-3 flex flex-wrap gap-2">
                 <button type="button" class="btn btn-s btn-accent" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $reviseMail }}"><x-ui.icon name="send" class="size-4"/>Отправить исправленный</button>
@@ -26,7 +26,7 @@
 @endif
 @if ($d->state === 'blocked')
     <div class="doc-alert flex flex-wrap items-center gap-3" data-controller="sheet">
-        <span class="min-w-0 flex-1">Нет реквизитов {{ $d->party?->name }} — без них счёт не собрать</span>
+        <span class="min-w-0 flex-1">Нет реквизитов {{ $d->party?->name }}, без них счёт не собрать</span>
         @if ($manage)
             <button type="button" class="btn btn-s btn-accent" data-action="sheet#open">Заполнить реквизиты</button>
             <x-ui.sheet id="party-{{ $d->key }}" :title="(string) $d->party?->name" wide tall>@include('park.money.party-form', ['party' => $d->party, 'vendor' => $d->rows->first()['payer'] === 'vendor' ? $d->rows->first()['vehicle']->vendor : null])</x-ui.sheet>

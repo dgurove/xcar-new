@@ -49,7 +49,7 @@ final class SetDealPayer
 
     public static function messages(): array
     {
-        return ['name.required' => 'Кто платит?', 'inn.required_if' => 'Нужен ИНН', 'inn.regex' => 'ИНН — 10 или 12 цифр', 'email.email' => 'Почта с ошибкой'];
+        return ['name.required' => 'Кто платит?', 'inn.required_if' => 'Нужен ИНН', 'inn.regex' => 'В ИНН 10 или 12 цифр', 'email.email' => 'Почта с ошибкой'];
     }
 
     /** Счёт с плательщиком — только счёт сделки за ТС (18.11.2026, владелец: «для комиссий нет»). */
@@ -141,7 +141,7 @@ final class SetDealPayer
                 throw ValidationException::withMessages(['payer' => 'У сделки нет менеджера']);
             }
             if (self::locked($deal)) {
-                throw ValidationException::withMessages(['payer' => 'По счёту уже платили — покупателя не поменять']);
+                throw ValidationException::withMessages(['payer' => 'По счёту уже платили, покупателя не поменять']);
             }
             $choice = (string) $data['payer'];
             // Наше юрлицо плательщиком не бывает — это схема «Через Р.О.С.» (17.11.2026); новое — до заведения стороны.

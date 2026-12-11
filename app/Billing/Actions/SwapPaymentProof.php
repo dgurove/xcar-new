@@ -81,8 +81,8 @@ final class SwapPaymentProof
                 ($this->take)($deal->offer, $exit, Actor::Manager, $by, ['for' => 'manager']);
             }
             $payment->delete();
-            $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Чек от '.Ago::day($payment->created_at).' — оплата поставщику, а не '
-                .($payment->invoice->seller->config()['name'] ?? 'по счёту').' ('.Money::rub($payment->amount).'): перенесли']);
+            $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Чек от '.Ago::day($payment->created_at).' ('.Money::rub($payment->amount).') перенесли в оплату поставщику'
+                .(($sellerName = $payment->invoice->seller->config()['name'] ?? null) ? ' из счёта '.$sellerName : '')]);
         });
         Nav::forgetStaffCounts();
         $invoice->refreshLists();
@@ -106,7 +106,7 @@ final class SwapPaymentProof
                 $files->each(fn (Media $m) => $m->delete());
                 ($this->claim)($invoice->fresh(), $by, round($invoice->remaining() - $invoice->claimed(), 2), null,
                     new UploadedFile($tmp, $name, 'application/pdf', null, true), null, PaymentSource::Bank);
-                $offer->log(OfferEventType::Note, $by, ['text' => 'Документ об оплате поставщику — оплата '.($invoice->seller->config()['name'] ?? 'по счёту').': перенесли, ждём чек поставщику']);
+                $offer->log(OfferEventType::Note, $by, ['text' => 'Документ об оплате поставщику перенесли в оплату '.(($sellerName = $invoice->seller->config()['name'] ?? null) ? 'счёта '.$sellerName : 'по счёту').', ждём чек поставщику']);
             });
         } finally {
             is_file($tmp) && @unlink($tmp);

@@ -36,7 +36,7 @@ class BidController
         $kind = BidKind::tryFrom($data['kind'] ?? '') ?? BidKind::Buyer;
         $place($offer, $manager, $by, $amount, $kind, trim((string) ($data['comment'] ?? '')) ?: null, $ours);
 
-        return back()->with('toast', $ours ? ($kind === BidKind::Garage ? 'Себе в гараж — внесено' : 'Подтверждение «Себе» внесено') : 'Подтверждение '.$manager->shortName().' внесено');
+        return back()->with('toast', $ours ? ($kind === BidKind::Garage ? 'Себе в гараж внесено' : 'Подтверждение «Себе» внесено') : 'Подтверждение '.$manager->shortName().' внесено');
     }
 
     /**

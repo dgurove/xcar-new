@@ -31,7 +31,7 @@
             <span class="field-label">Доступ к предложениям</span>
             <x-ui.segment name="access" :options="['1' => 'Да, войдёт и увидит', '0' => 'Нет, только для сделок']" :value="old('access', '1')"/>
             <p class="text-sm text-ink-muted">
-                {{ $user->hasSignInContact() ? 'Войдёт как раньше — '.$user->loginLabel().'.' : 'Без телефона или почты войти не сможет.' }}
+                {{ $user->hasSignInContact() ? 'Войдёт как раньше, через '.$user->loginLabel().'.' : 'Без телефона или почты войти не сможет.' }}
             </p>
         </div>
         @unless ($user->hasSignInContact())

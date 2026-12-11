@@ -83,14 +83,14 @@ final class ApplyReprice
                 if ($choices['bids'][$bid->id] !== self::KEEP && $was[$bid->id] !== $price) {
                     if ($choices['bids'][$bid->id] === self::ASK && ($ask = $this->ask($reprice, $offer, $bid, $was[$bid->id], $price, $asking))) {
                         $notify[] = $ask;
-                        $people[] = $bid->user->shortName().' — спросили: '.Money::plain($was[$bid->id], sign: false).' → '.Money::plain($price);
+                        $people[] = $bid->user->shortName().', спросили '.Money::plain($was[$bid->id], sign: false).' → '.Money::plain($price);
                     } else {
                         $bid->update(['cost' => $price]);
-                        $people[] = $bid->user->shortName().' — '.Money::plain($was[$bid->id], sign: false).' → '.Money::plain($price);
+                        $people[] = $bid->user->shortName().', '.Money::plain($was[$bid->id], sign: false).' → '.Money::plain($price);
                     }
                 } else {
                     $bid->cost === null && $bid->update(['cost' => $was[$bid->id]]);
-                    $people[] = $bid->user->shortName().' — оставлена '.Money::plain($was[$bid->id]);
+                    $people[] = $bid->user->shortName().', оставлена '.Money::plain($was[$bid->id]);
                 }
             }
             if ($liveDeal) {
@@ -100,13 +100,13 @@ final class ApplyReprice
                     if ($choices['deal'] === self::ASK && ($ask = $this->ask($reprice, $offer, $liveDeal, $dealWas, $price, $asking))) {
                         $notify[] = $ask;
                         $show = $publish ? $offer : null;
-                        $people[] = 'сделка '.($liveDeal->buyer?->shortName() ?? '').' — спросили: '.Money::plain($dealWas, sign: false).' → '.Money::plain($price);
+                        $people[] = 'сделка '.($liveDeal->buyer?->shortName() ?? '').', спросили '.Money::plain($dealWas, sign: false).' → '.Money::plain($price);
                     } else {
                         $this->updateDeal($liveDeal, $price, $by);
-                        $people[] = 'сделка '.($liveDeal->buyer?->shortName() ?? '').' — '.Money::plain($dealWas, sign: false).' → '.Money::plain($price);
+                        $people[] = 'сделка '.($liveDeal->buyer?->shortName() ?? '').', '.Money::plain($dealWas, sign: false).' → '.Money::plain($price);
                     }
                 } else {
-                    $people[] = 'сделка '.($liveDeal->buyer?->shortName() ?? '').' — оставлена '.Money::plain($dealWas);
+                    $people[] = 'сделка '.($liveDeal->buyer?->shortName() ?? '').', оставлена '.Money::plain($dealWas);
                 }
             }
 
@@ -214,7 +214,7 @@ final class ApplyReprice
                 throw ValidationException::withMessages(['reprice' => 'Нужно решение по сделке: оставить прежнюю закупочную, обновить или спросить']);
             }
             if ($deal !== self::KEEP && ! $liveDeal->moneyEditable()) {
-                throw ValidationException::withMessages(['reprice' => 'По счёту сделки уже платили — закупочную в ней можно только оставить']);
+                throw ValidationException::withMessages(['reprice' => 'По счёту сделки уже платили, закупочную в ней можно только оставить']);
             }
             $out['deal'] = $deal;
         }
@@ -245,7 +245,7 @@ final class ApplyReprice
             // Подтверждение, по которому сделка, — та же цена: карточка «Сделка» в CRM показывает его сумму (10.11.2026, владелец:
             // «почему всё ещё 5 440 000» — сделке поставили 5 700 000, а подтверждение осталось прежним).
             $fresh->bid_id && Bid::whereKey($fresh->bid_id)->update(['amount' => $amount]);
-            $fresh->offer->log(OfferEventType::Note, $by, ['text' => 'Цена подтверждения '.Money::plain((int) $amountWas, sign: false).' → '.Money::plain($amount).' — '.($fresh->buyer?->shortName() ?? 'сделка')]);
+            $fresh->offer->log(OfferEventType::Note, $by, ['text' => 'Цена подтверждения '.Money::plain((int) $amountWas, sign: false).' → '.Money::plain($amount).', '.($fresh->buyer?->shortName() ?? 'сделка')]);
         }
     }
 }

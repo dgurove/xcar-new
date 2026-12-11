@@ -46,7 +46,7 @@
                     @php
                         $lot = $item['lot'];
                         $what = match (true) {
-                            (bool) $item['archived'] => 'в архиве'.($item['archived']->tab_at ? ' с '.\App\Support\Ago::day($item['archived']->tab_at) : '').($item['archived']->tabBy ? ', убрал '.$item['archived']->tabBy->shortName() : '').', галка — вернуть',
+                            (bool) $item['archived'] => 'в архиве'.($item['archived']->tab_at ? ' с '.\App\Support\Ago::day($item['archived']->tab_at) : '').($item['archived']->tabBy ? ', убрал '.$item['archived']->tabBy->shortName() : '').', галкой можно вернуть',
                             ! $lot => 'новый черновик, на Мигторге пока нет',
                             (bool) $lot->gone_at => 'новый черновик, на Мигторге снят с торгов',
                             default => 'новый черновик с Мигторга',

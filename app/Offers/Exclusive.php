@@ -46,7 +46,7 @@ final class Exclusive
     public static function guard(Offer $offer): void
     {
         if (($due = self::due($offer))->isNotEmpty()) {
-            throw ValidationException::withMessages(['state' => 'Эксклюзив за оценку — '.self::who($due).': в галерею нельзя, сначала «Выставить всем…»']);
+            throw ValidationException::withMessages(['state' => 'В галерею нельзя, идёт эксклюзив за оценку ('.self::who($due).'). Сначала «Выставить всем…»']);
         }
         // Оценивали несколько, эксклюзив не решён (24.11.2026): галерея показала бы машину всем, решить можно только при выставлении.
         if (($open = self::undecided($offer))->isNotEmpty()) {
@@ -60,7 +60,7 @@ final class Exclusive
         $due = ($only ?? self::due($offer))->filter(fn (Estimate $e) => $e->exclusive_days > 0)->values();
         if ($due->isNotEmpty()) {
             Estimate::whereIn('id', $due->pluck('id'))->update(['withdrawn_at' => now(), 'exclusive_until' => now()]);
-            $offer->log(OfferEventType::Note, $by, ['text' => 'Эксклюзив за оценку снят: '.self::who($due).' — '.$by->shortName()]);
+            $offer->log(OfferEventType::Note, $by, ['text' => 'Эксклюзив за оценку снят: '.self::who($due)]);
         }
 
         return $due;
@@ -297,9 +297,9 @@ final class Exclusive
         return array_values(array_filter($rules, fn ($r) => ! (($r['type'] ?? null) === 'user' && in_array((int) ($r['id'] ?? 0), $users, true))));
     }
 
-    /** «Роман Корабельников — 5 дней только ему за оценку». */
+    /** «Эксклюзив за оценку: Роман Корабельников, 5 дней». */
     public static function words(Collection $estimates): string
     {
-        return self::who($estimates).' — '.Estimate::daysWord((int) $estimates->max('exclusive_days')).' только '.($estimates->pluck('user_id')->unique()->count() > 1 ? 'им' : 'ему').' за оценку';
+        return 'Эксклюзив за оценку: '.self::who($estimates).', '.Estimate::daysWord((int) $estimates->max('exclusive_days'));
     }
 }

@@ -58,9 +58,9 @@ class BidController
             PlaceBid::checkZone($offer, $amount, $request->boolean('low_ok'));
         }
         $placeFor($offer, $manager, $me, $amount, $kind, $data['comment'] ?? null, $ours);
-        $who = $ours ? 'Себе' : 'за '.$manager->shortName();
+        $what = $kind === BidKind::Garage ? ($ours ? 'Себе в гараж' : 'В гараж за '.$manager->shortName()) : ($ours ? 'Подтверждение себе' : 'Подтверждение за '.$manager->shortName());
 
-        return back()->with('toast', ($kind === BidKind::Garage ? 'В гараж, ' : 'Подтверждение, ').$who.' — внесено');
+        return back()->with('toast', $what.' внесено');
     }
 
     /**
@@ -131,7 +131,7 @@ class BidController
         }
         $answer->offer($ask, Money::rubles($request->validate(['price' => 'required'])['price']), $by, $request->boolean('low_ok'));
 
-        return back()->with('toast', $ask->deal_id ? 'Цена отправлена — ждём решения' : 'Новая цена принята');
+        return back()->with('toast', $ask->deal_id ? 'Цена отправлена, ждём решения' : 'Новая цена принята');
     }
 
     /**

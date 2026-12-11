@@ -73,7 +73,7 @@ final class MatchByVin
         }
         // Сделка у строки — сразу (`LinkTransaction` поставит её позже, а продажа по выписке смотрит уже сейчас).
         $tx->update(['note' => 'по VIN в сделку '.$deal->offer->number, 'deal_id' => $tx->deal_id ?? $deal->id, 'matched_by' => $tx->matched_by ?? 'vin']);
-        $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Поступление '.Money::rub((float) $tx->amount).' по VIN из выписки — зачётом в сделку']);
+        $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Поступление '.Money::rub((float) $tx->amount).' по VIN из выписки зачтено в сделку']);
 
         // Заплатил покупатель, а не менеджер — он и покупатель сделки (`BuyerFromStatement`, 12.11.2026). Не вышло — привязка остаётся.
         try {

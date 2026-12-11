@@ -103,7 +103,7 @@ final class OfferValuationController
         $parts = array_filter([$done ? 'оценено '.$done : null, $repriced ? 'на переоценку '.$repriced : null, $created ? 'заведено '.count($created) : null, $vinDone ? 'VIN '.$vinDone : null, $cityDone ? 'город '.$cityDone : null, $vinTaken ? 'VIN занят другим предложением: '.$vinTaken : null]);
         // Окно (valuation_controller) показывает итог экраном «Готово»: крупно — оценено, ниже — остальное.
         if ($request->expectsJson()) {
-            $rest = array_filter([$repriced ? 'на переоценку '.$repriced.' — у них уже есть подтверждения' : null, $done && $created ? 'заведено '.count($created) : null, $vinDone ? 'VIN '.$vinDone : null, $cityDone ? 'город '.$cityDone : null, $vinTaken ? 'VIN занят другим предложением: '.$vinTaken : null]);
+            $rest = array_filter([$repriced ? 'на переоценку '.$repriced.', у них уже есть подтверждения' : null, $done && $created ? 'заведено '.count($created) : null, $vinDone ? 'VIN '.$vinDone : null, $cityDone ? 'город '.$cityDone : null, $vinTaken ? 'VIN занят другим предложением: '.$vinTaken : null]);
 
             return response()->json([
                 'title' => $done ? 'Оценено '.$done : ($created ? 'Заведено '.count($created) : ($repriced ? 'На переоценку '.$repriced : ($rest ? 'Сохранено' : 'Ничего не выбрано'))),

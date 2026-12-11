@@ -130,7 +130,7 @@ final class TakeParallel
     private function promote(Offer $offer, Deal $deal, User $by): Deal
     {
         if (! in_array($offer->state, [OfferState::Open, OfferState::Draft, OfferState::Gallery], true)) {
-            throw ValidationException::withMessages(['take' => 'ТС уже не в продаже — в работу не взять']);
+            throw ValidationException::withMessages(['take' => 'ТС уже не в продаже, в работу не взять']);
         }
         $shadow = $deal->shadowStage;
         $deal->activate(['shadow_stage_id' => null, 'shadow_at' => null, 'agreed_at' => null]);

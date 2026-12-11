@@ -90,7 +90,7 @@ final class FirstLook
             ($this->update)($offer->refresh(), [
                 'audience_rules' => AudienceRules::everyone(), 'first_look_until' => null, 'first_look_user_id' => null,
             ] + ($own ? [] : ['bids_close_at' => SaleTerm::closeAt($offer, now())]),
-                null, ['why' => 'Эксклюзив кончился без подтверждения — всем']);
+                null, ['why' => 'Эксклюзив кончился без подтверждения, открыто всем']);
 
             return true;
         });

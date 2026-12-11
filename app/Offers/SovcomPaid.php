@@ -123,14 +123,14 @@ final class SovcomPaid
                 break;
             }
             if (self::picksUp($deal, $stage)) {
-                $offer->log(OfferEventType::Note, null, ['text' => $note.' — ТС забрали: «Автомобиль забрал» за менеджера']);
+                $offer->log(OfferEventType::Note, null, ['text' => $note.', ТС забрали, «Автомобиль забрал» отмечено за менеджера']);
                 ($this->take)($offer, self::pickExit($deal, $stage), Actor::Manager, null);
                 $moved = true;
 
                 continue;
             }
             if ($stage->isPayStep() && ($slip = $stage->payExit($deal))) {
-                $offer->log(OfferEventType::Note, null, ['text' => $note.' — «Оплатил, документ приложен» за менеджера']);
+                $offer->log(OfferEventType::Note, null, ['text' => $note.', «Оплатил, документ приложен» отмечено за менеджера']);
                 Requirement::closeOpen($deal, $stage->id, ['closed_by' => 'payment']);
                 ($this->take)($offer, $slip, Actor::Manager, null);
                 $moved = true;

@@ -50,7 +50,7 @@ final class ShowInGallery
             throw ValidationException::withMessages(['until' => 'Машина уже не в галерее']);
         }
         if ($until->lte(now()) || $until->gt(now()->addDays(30))) {
-            throw ValidationException::withMessages(['until' => 'Срок — в будущем и не дальше 30 дней']);
+            throw ValidationException::withMessages(['until' => 'Срок должен быть в будущем и не дальше 30 дней']);
         }
         $offer->forceFill(['gallery_until' => $until])->save();
         $offer->log(OfferEventType::Gallery, $by, ['until' => $until->toDateTimeString()]);

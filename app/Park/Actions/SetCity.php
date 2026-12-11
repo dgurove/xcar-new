@@ -24,7 +24,7 @@ final class SetCity
             throw ValidationException::withMessages(['city' => 'Этот город выбрать нельзя']);
         }
         if ($vehicle->yard_id) {
-            throw ValidationException::withMessages(['city' => 'ТС на парковке — её город по парковке, другой — «Перевести»']);
+            throw ValidationException::withMessages(['city' => 'ТС на парковке, её город задаёт парковка. Сменить город можно через «Перевести»']);
         }
         $was = $vehicle->city_id;
         $vehicle->forceFill(['city_id' => $city, 'city_source' => CityGuess::MANUAL])->save();

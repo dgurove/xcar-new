@@ -56,7 +56,7 @@
                 @endif
                 @if ($pickupLetter)
                     <div class="menu-group">
-                        <form method="post" action="/offers/{{ $offer->number }}/pickup-letter-skip" class="contents" data-turbo-confirm="Поставщику сообщили не письмом?" data-turbo-confirm-label="Сообщили сами">@csrf<input type="hidden" name="kind" value="{{ $pickupLetter['kind'] }}"><button class="menu-item w-full" role="menuitem"><x-ui.icon name="check" class="size-5 text-ink-muted"/>Без письма — сообщили сами</button></form>
+                        <form method="post" action="/offers/{{ $offer->number }}/pickup-letter-skip" class="contents" data-turbo-confirm="Поставщику сообщили не письмом?" data-turbo-confirm-label="Сообщили сами">@csrf<input type="hidden" name="kind" value="{{ $pickupLetter['kind'] }}"><button class="menu-item w-full" role="menuitem"><x-ui.icon name="check" class="size-5 text-ink-muted"/>Без письма, сообщили сами</button></form>
                     </div>
                 @endif
                 @if ($tripUrl)

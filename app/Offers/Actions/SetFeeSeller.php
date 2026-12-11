@@ -43,7 +43,7 @@ final class SetFeeSeller
                 return;
             }
             if (self::locked($deal)) {
-                throw ValidationException::withMessages(['fee_seller' => 'По счёту за подбор уже платили — продавца не поменять']);
+                throw ValidationException::withMessages(['fee_seller' => 'По счёту за подбор уже платили, продавца не поменять']);
             }
             $deal->forceFill(['fee_seller' => $seller === Seller::Prime ? null : $seller->value])->save();
             $deal->offer?->log(OfferEventType::Note, $by, ['text' => 'Услуги подбора: '.($seller->config()['name'] ?? $seller->value)]);

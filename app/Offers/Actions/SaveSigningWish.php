@@ -37,7 +37,7 @@ final class SaveSigningWish
         // поменять можно, письмо возьмёт новый).
         $position = $deal->offer->unsetRelation('positions')->position();
         if (Signing::awaitsSlots($position?->stage) && in_array($position->letterStatus(), ['sent', 'replied'], true)) {
-            throw ValidationException::withMessages(['slots' => 'Поставщику уже написали про этот день, поменять — через чат сделки']);
+            throw ValidationException::withMessages(['slots' => 'Поставщику уже написали об этом дне, поменять можно через чат сделки']);
         }
         $given = array_map(fn ($s) => trim((string) $s), $slots);
         $days = array_values(array_intersect(Signing::workdays($deal)->map(fn (Carbon $d) => Signing::dayKey($d))->all(), $given));

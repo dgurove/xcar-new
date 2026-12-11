@@ -51,7 +51,7 @@ final class FillCommissionOwner
         if (! $contract->seller_party_id) {
             $party = self::partyFor($deal, $found);
             $fill['seller_party_id'] = $party->id;
-            $deal->offer->log(OfferEventType::Note, null, ['text' => 'ДКП: собственник из договора комиссии — '.$party->name]);
+            $deal->offer->log(OfferEventType::Note, null, ['text' => 'Собственник в ДКП из договора комиссии: '.$party->name]);
         }
         $contract->forceFill($fill)->save();
         ($this->settle)($contract->fresh(['seller', 'buyer.party', 'deal.offer', 'deal.buyer']));

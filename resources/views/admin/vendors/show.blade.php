@@ -60,8 +60,8 @@
                 <x-ui.check name="claim_ref_optional" :checked="$vendor->claim_ref_optional">Бывает без номера убытка</x-ui.check>
                 {{-- Срок продажи (06.12.2026, `SaleTerm`): приём по умолчанию, машина на нашей стоянке — до заявки на выдачу (Альфа сама
                      нашла покупателя), после отказа менеджера сутки и «не актуально» — только у кого так договорились (Т-Страхование). --}}
-                <x-ui.check name="sale_park_open" :checked="$vendor->sale_park_open">На нашей стоянке — до заявки на выдачу</x-ui.check>
-                <x-ui.check name="refusal_not_actual" :checked="$vendor->refusal_not_actual">После отказа менеджера — сутки и «не актуально»</x-ui.check>
+                <x-ui.check name="sale_park_open" :checked="$vendor->sale_park_open">На нашей стоянке продаётся до заявки на выдачу</x-ui.check>
+                <x-ui.check name="refusal_not_actual" :checked="$vendor->refusal_not_actual">Сутки после отказа менеджера, потом «не актуально»</x-ui.check>
                 {{-- Метки по умолчанию (11.10.2026, начальник): черновик вендора получает их сам, у одного предложения их можно
                      снять. Та же связь — «Ставится вендорам» в «Настройках → Метки». --}}
                 @php $mine = $vendor->defaultTags->pluck('id')->all(); @endphp

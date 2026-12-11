@@ -62,7 +62,7 @@ final class SigningLetter
     public static function documents(string $text): ?string
     {
         return preg_match('/паспорт[^\n]{0,120}нотариальн/iu', $text) === 1
-            ? 'Покупателю взять паспорт, доверенному лицу — нотариальную доверенность' : null;
+            ? 'Покупателю взять паспорт, доверенному лицу взять нотариальную доверенность' : null;
     }
 
     /** Филиал письмом: что из него можно записать вендору (`vendors.signing_office`). */

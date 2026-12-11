@@ -122,7 +122,7 @@ final class RepriceFlow
 
         // Подпись дописывает отправка (`Mail\Signoff`, 30.11.2026).
         return ($rise = $this->rise())
-            ? 'Добрый день! Наше предложение — '.$sum.' (максимальная ставка '.Money::plain($this->reprice->value, sign: false).' руб. '.$rise.').'
+            ? 'Добрый день! Предлагаем '.$sum.' (максимальная ставка '.Money::plain($this->reprice->value, sign: false).' руб. '.$rise.').'
             : 'Добрый день! Согласны на новую стоимость '.$sum;
     }
 

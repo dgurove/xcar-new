@@ -35,7 +35,8 @@
         <x-deal.doc-row :href="$base.'/dkp.pdf'" :title="$title" :name="$isPdf ? 'dkp.pdf' : 'dkp.docx'" :bytes="$original?->size" :file="$name.'.pdf'" id="dkp-row-{{ $deal->id }}">
             {{-- Отправлен ли — словом подписи «Договор» над блоком (`x-deal.doc-cap`, 19.11.2026); здесь — только свойство файла. --}}
             {{-- Состояние пункта шага пути («у менеджера», «не отправлен»), 05.12.2026 — вид В3. --}}
-            @if ($note)<span class="step-check-state--{{ $noteTone }}">{{ $note }}</span>@endif
+            {{-- «наш» — что договор собрали мы, а не приложил менеджер (11.12.2026, как у черновика `x-deal.contract-gaps-sheet`). --}}
+            <span>наш</span>@if ($note)<span>, </span><span class="step-check-state--{{ $noteTone }}">{{ $note }}</span>@endif
             @if ($edited)<span class="tag">заполнен</span>@endif
             @if ($stale)<span class="text-danger">данные сделки менялись после заполнения</span>@endif
             <x-slot:dl><x-deal.dkp-download :deal="$deal" :base="$base" :name="$name" :word="! $isPdf"/></x-slot:dl>

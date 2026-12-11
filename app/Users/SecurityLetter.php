@@ -45,7 +45,7 @@ final class SecurityLetter
         }
         $url = URL::temporarySignedRoute('mail.verify', now()->addDays(3), ['user' => $user->id, 'hash' => sha1((string) $user->email)]);
         $html = view('emails.notice', [
-            'title' => 'Подтверждение почты', 'subtitle' => $user->email, 'preheader' => 'Одна кнопка — и важные уведомления будут приходить сюда',
+            'title' => 'Подтверждение почты', 'subtitle' => $user->email, 'preheader' => 'Одна кнопка, и важные уведомления будут приходить сюда',
             'button' => ['text' => 'Подтвердить', 'url' => $url],
             'note' => 'Если эту почту в XCAR не указывали, письмо можно удалить',
         ])->render();

@@ -146,7 +146,7 @@ final class Ledger
         $out = [];
         foreach (['vendor' => 'вендор', 'owner' => 'страхователь', 'buyer' => 'покупатель'] as $payer => $label) {
             if (($party = self::payerParty($vehicle, $payer, false)) && $party->id) {
-                $out[$party->id] = $party->name.' — '.$label;
+                $out[$party->id] = $party->name.' ('.$label.')';
             }
         }
 

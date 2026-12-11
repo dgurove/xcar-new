@@ -18,7 +18,9 @@
             <x-ui.file-icon name="dkp.pdf"/>
             {{-- Чего нет — не подписью (22.11.2026, владелец: «покупатель, продавец и ПТС уже рядом написаны — подпись не нужна»):
                  строками «Владелец», «ПТС», «Покупатель» рядом, словом «нужны данные» над блоком и списком в шторке. --}}
-            <span class="min-w-0 flex-1"><span class="block truncate">Договор купли-продажи</span>@if ($note)<span class="row-sub step-check-state--{{ $noteTone }}">{{ $note }}</span>@endif</span>
+            {{-- «наш, черновик» второй строкой всегда (11.12.2026, владелец про AUT-26-1153557: «я не понял, что это, он что-то приложил или это
+                 наше?»; выбрал вариант А): собирает система по данным сделки, с прочерками, пока чего-то нет. --}}
+            <span class="min-w-0 flex-1"><span class="block truncate">Договор купли-продажи</span><span class="row-sub">наш, черновик@if ($note), <span class="step-check-state--{{ $noteTone }}">{{ $note }}</span>@endif</span></span>
         </button>
         @if ($attach)<x-deal.dkp-download :deal="$deal" :base="$base" :name="$name"/>@endif
     </div>

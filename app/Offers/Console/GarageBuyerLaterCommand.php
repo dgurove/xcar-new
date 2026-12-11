@@ -78,12 +78,12 @@ final class GarageBuyerLaterCommand extends Command
                 $car?->log($by, ['do' => 'holder', 'payer' => GaragePayer::Manager->value, 'later' => true,
                     'note' => $was->garage_payer === GaragePayer::Us
                     ? 'Поставщику платит покупатель, которого назовут потом (окно «Принять» ставило «Мы» само)'
-                    : 'Покупатель и цена продажи — потом, вознаграждение руками (прежняя схема «платит менеджер с долей»)']);
+                    : 'Покупателя и цену продажи назовут потом, вознаграждение вписано руками (прежняя схема «платит менеджер с долей»)']);
                 $deal = $deal->fresh(['offer']);
                 if ($garageStep) {
                     $give->handOver($offer->fresh(), $was, $deal, $by);
                 } elseif ($consent) {
-                    $enter($offer->fresh(), $stage, $by, ['quiet' => true, 'label' => 'Плательщик — покупатель потом']);
+                    $enter($offer->fresh(), $stage, $by, ['quiet' => true, 'label' => 'Платит покупатель, его назовут потом']);
                 }
                 $sync($deal->fresh(), $by);
             });

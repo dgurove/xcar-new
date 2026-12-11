@@ -44,7 +44,7 @@ final class GiveBuyerAccess
     {
         $contact = trim((string) $contact);
         if ($contact === '') {
-            throw ValidationException::withMessages(['contact' => 'Телефон или почта — чем он будет входить']);
+            throw ValidationException::withMessages(['contact' => 'Нужен телефон или почта для входа']);
         }
         if (str_contains($contact, '@')) {
             $email = mb_strtolower($contact);

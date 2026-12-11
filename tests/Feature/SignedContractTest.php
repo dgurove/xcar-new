@@ -64,11 +64,25 @@ class SignedContractTest extends TestCase
         $this->assertCount(1, $deal->getMedia('signed_contract'));
         $this->assertTrue($deal->contractSigned());
         $this->assertNull($deal->buyer_asked_at);
+        // Приложил сам — в чате сделки его сообщение с этим файлом, одно (11.12.2026); у файла записано, кто приложил.
+        $said = \App\Chats\Message::where('author_id', $manager->id)->whereNull('deleted_at')->with('files')->get();
+        $this->assertCount(1, $said, 'одно сообщение менеджера');
+        $this->assertSame('Договор приложен', $said[0]->text);
+        $this->assertCount(1, $said[0]->files, 'с файлом договора');
+        $this->assertSame($manager->id, (int) $deal->getMedia('signed_contract')[0]->getCustomProperty('by'));
 
         // Модератор в CRM — ещё страница; файл открывается менеджеру и модератору, чужому — нет.
-        $this->actingAs($moderator)->post($crm('/work/deals/'.$deal->id.'/signed'), ['files' => [$pdf()]])->assertRedirect();
+        $this->actingAs($moderator)->post($crm('/work/deals/'.$deal->id.'/signed'), ['files' => [UploadedFile::fake()->create('Скан договора.pdf', 130, 'application/pdf')]])->assertRedirect();
         $media = $deal->fresh()->getMedia('signed_contract');
         $this->assertCount(2, $media);
+        // За менеджера — в чат не пишем; в строке CRM — кто приложил.
+        $this->assertSame(1, \App\Chats\Message::whereNull('deleted_at')->whereIn('author_id', [$manager->id, $moderator->id])->count());
+        $this->assertSame($moderator->id, (int) $media[1]->getCustomProperty('by'));
+        $this->actingAs($moderator);
+        $rows = \Illuminate\Support\Facades\Blade::render('<x-deal.signed-contract :deal="$deal" :base="$base" bare/>', ['deal' => $deal->fresh(), 'base' => '/work/deals/'.$deal->id]);
+        $this->assertStringContainsString('Тужиков Евгений, ', $rows);
+        $this->assertStringContainsString('Модератор, ', $rows);
+        $this->assertStringContainsString('/work/deals/'.$deal->id.'/signed/'.$media[1]->id, $rows, '«Удалить» у файла');
         $this->actingAs($manager)->get($site('/files/'.$media[0]->id))->assertOk();
         $this->actingAs($moderator)->get($crm('/files/'.$media[0]->id))->assertOk();
         $this->actingAs($other)->get($site('/files/'.$media[0]->id))->assertNotFound();

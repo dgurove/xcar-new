@@ -19,7 +19,7 @@
                 <div class="list">
                     @foreach (SetFeeSeller::SELLERS as $s)
                         <label class="row row-check">
-                            <span class="min-w-0 flex-1">{{ $s->config()['name'] ?? $s->value }}@if ($s === \App\Billing\Seller::Ros)<span class="row-sub">без ссылки на оплату — только по счёту</span>@endif</span>
+                            <span class="min-w-0 flex-1">{{ $s->config()['name'] ?? $s->value }}@if ($s === \App\Billing\Seller::Ros)<span class="row-sub">без ссылки на оплату, только по счёту</span>@endif</span>
                             <span class="check"><input type="radio" name="fee_seller" value="{{ $s->value }}" @checked($s === $current) data-action="change->autosubmit#submit"></span>
                         </label>
                     @endforeach

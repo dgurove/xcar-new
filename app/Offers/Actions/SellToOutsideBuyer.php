@@ -73,7 +73,7 @@ final class SellToOutsideBuyer
         // договора комиссии, никакого вознаграждения и услуг подбора»): цена сделки — закупочная, подбора нет (`Deal::selectionBase` = 0).
         $price = $offer->floor_price ? (int) $offer->floor_price : null;
         if (! $price) {
-            throw ValidationException::withMessages(['offer' => 'Сначала закупочная — сумма договора комиссии']);
+            throw ValidationException::withMessages(['offer' => 'Сначала нужна закупочная, это сумма договора комиссии']);
         }
         if (filled($data['buyer_phone'] ?? null) && ! Phone::normalize($data['buyer_phone'])) {
             throw ValidationException::withMessages(['buyer_phone' => 'Телефон в формате +7']);

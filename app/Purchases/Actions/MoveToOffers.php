@@ -39,7 +39,7 @@ final class MoveToOffers
             // Номер у той записи другой — это не ДЛ лота, сливать нельзя: лот остаётся в закупке.
             if ($twin = Identity::carByVin($car->vin, $own->id)) {
                 if ($twin->claim_ref_key && $twin->claim_ref_key !== $own->claim_ref_key) {
-                    $twin->offer?->log(OfferEventType::Note, $by, ['text' => "Закупка {$purchase->number}, ДЛ {$car->dl}: тот же VIN, другой номер — не перенесено"]);
+                    $twin->offer?->log(OfferEventType::Note, $by, ['text' => "Закупка {$purchase->number}, ДЛ {$car->dl} не перенесена, у этого VIN другой номер"]);
 
                     continue;
                 }

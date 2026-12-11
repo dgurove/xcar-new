@@ -94,7 +94,7 @@ final class AnswerReprice
                 throw ValidationException::withMessages(['reprice' => 'Менеджер ещё не назвал цену']);
             }
             if ($price <= $ask->offered_price) {
-                throw ValidationException::withMessages(['counter_price' => 'Контрпредложение — выше его цены '.\App\Support\Money::rub($ask->offered_price)]);
+                throw ValidationException::withMessages(['counter_price' => 'Контрпредложение должно быть выше его цены '.\App\Support\Money::rub($ask->offered_price)]);
             }
             $ask->update(['state' => RepriceAsk::COUNTERED, 'counter_price' => $price, 'counter_at' => now(), 'due_at' => RepriceAsk::dueFrom(now())]);
             $offer->log(OfferEventType::Reprice, $by, ['reprice' => $ask->reprice_id, 'state' => 'countered', 'manager' => $ask->user?->shortName(),
@@ -152,7 +152,7 @@ final class AnswerReprice
                 throw ValidationException::withMessages(['reprice' => 'Нужна новая цена подтверждения']);
             }
             if (! $ask->deal->moneyEditable()) {
-                throw ValidationException::withMessages(['reprice' => 'По счёту сделки уже платили — закупочную меняет админ в CRM']);
+                throw ValidationException::withMessages(['reprice' => 'По счёту сделки уже платили, закупочную меняет админ в CRM']);
             }
             $this->apply->updateDeal($ask->deal, $ask->to_price, $by);
             $this->publish->stop($offer, $by, 'Менеджер согласен на новую закупочную, публикация для других снята');
@@ -206,7 +206,7 @@ final class AnswerReprice
     private function settle(RepriceAsk $ask, Offer $offer, User $by, int $price, bool $forManager): void
     {
         if (! $ask->deal->moneyEditable()) {
-            throw ValidationException::withMessages(['reprice' => 'По счёту сделки уже платили — закупочную меняет админ в CRM']);
+            throw ValidationException::withMessages(['reprice' => 'По счёту сделки уже платили, закупочную меняет админ в CRM']);
         }
         $this->notBelowCost($ask, $price);
         $this->apply->updateDeal($ask->deal, $ask->to_price, $by, $price);

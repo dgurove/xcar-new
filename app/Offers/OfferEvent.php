@@ -102,7 +102,7 @@ class OfferEvent extends Model
             // Выставили в продажу — кому и до когда (07.11.2026, владелец: Рома просил доказательств, что машины были ему открыты).
             OfferEventType::StateChanged => ! empty($p['auction']) ? ($p['to'] === OfferState::Delivered->value ? 'Продана на аукционе' : 'Продажа на аукционе отменена')
                 : self::stateText($p),
-            OfferEventType::Wave => 'Открыто: '.($p['who'] ?? 'следующая волна').(! empty($p['after']) ? ' — '.$p['after'].' после выхода' : '').(! empty($p['count']) ? ' ('.$p['count'].' '.Plural::of((int) $p['count'], ['человек', 'человека', 'человек']).')' : ''),
+            OfferEventType::Wave => 'Открыто: '.($p['who'] ?? 'следующая волна').(! empty($p['after']) ? ', '.$p['after'].' после выхода' : '').(! empty($p['count']) ? ' ('.$p['count'].' '.Plural::of((int) $p['count'], ['человек', 'человека', 'человек']).')' : ''),
             OfferEventType::BidPlaced => ! empty($p['garage']) ? 'Подтверждение в гараж' : 'Подтверждение '.Money::plain($p['amount'] ?? 0),
             OfferEventType::BidAccepted => match (true) {
                 isset($p['buyer_price']) => 'В гараж покупателю за '.Money::rub($p['buyer_price']),
@@ -124,7 +124,7 @@ class OfferEvent extends Model
                 'accepted' => 'Контрпредложение '.Money::plain($p['amount'] ?? 0).' принято '.(($p['for'] ?? null) === 'manager' ? 'за менеджера' : 'менеджером'),
                 'declined' => 'От контрпредложения '.Money::plain($p['amount'] ?? 0).' отказались'.(($p['for'] ?? null) === 'manager' ? ' за менеджера' : ''),
                 'withdrawn' => 'Контрпредложение '.Money::plain($p['amount'] ?? 0).' отозвано',
-                default => 'Контрпредложение '.Money::plain($p['amount'] ?? 0).(isset($p['manager']) ? ' — '.$p['manager'] : ''),
+                default => 'Контрпредложение '.Money::plain($p['amount'] ?? 0).(isset($p['manager']) ? ', '.$p['manager'] : ''),
             },
             OfferEventType::Interest => ! empty($p['withdrawn']) ? 'Интерес снят' : (! empty($p['placed_by']) ? 'Интерес, внесён за менеджера' : 'Интерес'),
             OfferEventType::StageEntered => (($p['track'] ?? '') === 'service' ? 'Вывоз: ' : 'Этап: ').($p['to'] ?? '').(! empty($p['back']) ? ', шаг отменён' : (! empty($p['exit']) ? ' («'.($p['label'] ?? $p['exit']).'»'.(! empty($p['letter']) ? ' по письму' : '').(($p['for'] ?? null) === 'manager' ? ' за менеджера' : '').')' : ''))
@@ -214,7 +214,7 @@ class OfferEvent extends Model
             OfferEventType::PlaceChanged => 'Автомобиль: '.(CarPlace::labelOf($p['place'] ?? null) ?? 'место не указано'),
             OfferEventType::Note => (string) ($p['text'] ?? ''),
             OfferEventType::Garage => self::garageText($p),
-            OfferEventType::RequirementAnswered => 'Менеджер: «'.($p['label'] ?? $p['exit'] ?? '').'»'.(! empty($p['fields']) ? ' — '.implode(', ', $p['fields']) : ''),
+            OfferEventType::RequirementAnswered => 'Менеджер: «'.($p['label'] ?? $p['exit'] ?? '').'»'.(! empty($p['fields']) ? ', '.implode(', ', $p['fields']) : ''),
             default => $this->type->value,
         };
     }
@@ -329,9 +329,9 @@ class OfferEvent extends Model
         $who = isset($p['manager']) ? self::managerName((int) $p['manager']) : '';
 
         return match ($p['do'] ?? null) {
-            'given' => 'Поручено параллельно: '.$who.(isset($p['amount']) ? ', '.Money::rub((int) $p['amount']) : '').(! empty($p['to']) ? ', у него — '.$p['to'] : ''),
+            'given' => 'Поручено параллельно: '.$who.(isset($p['amount']) ? ', '.Money::rub((int) $p['amount']) : '').(! empty($p['to']) ? ', шаг «'.$p['to'].'»' : ''),
             'stage' => 'Параллельно, '.$who.': '.($p['to'] ?? '').(! empty($p['label']) ? ' («'.$p['label'].'»)' : ''),
-            'taken' => 'В работу — '.$who.(isset($p['from']) ? ', '.self::managerName((int) $p['from']).' — параллельно' : '').(! empty($p['reissue']) ? ', счёт перевыставить' : ''),
+            'taken' => 'В работу: '.$who.(isset($p['from']) ? ', параллельно теперь '.self::managerName((int) $p['from']) : '').(! empty($p['reissue']) ? ', счёт перевыставить' : ''),
             'closed' => 'Параллельная закрыта, '.$who.(! empty($p['why']) ? ': '.$p['why'] : ''),
             default => 'Параллельно',
         };
@@ -386,7 +386,7 @@ class OfferEvent extends Model
         return match ($p['do'] ?? null) {
             'stage' => match ($state = CarState::tryFrom($p['state'] ?? '')) {
                 // Догадка по выписке (`SellFromStatement`, 18.11.2026, владелец: «в истории помечать, что это догадки»).
-                CarState::Sold => 'Продана'.(isset($p['price']) ? ' за '.$sum('price') : '').(isset($p['guess']) ? ' — догадка по выписке: '.$p['guess'] : '')
+                CarState::Sold => 'Продана'.(isset($p['price']) ? ' за '.$sum('price') : '').(isset($p['guess']) ? ' по догадке из выписки, '.$p['guess'] : '')
                     .(isset($p['client']) ? ': '.$p['client'].' оплатил счёт' : ''),
                 null => 'Гараж',
                 default => ($state->isPrep() ? 'Гараж: ' : 'Продажа: ').mb_lcfirst($state->label()),

@@ -38,7 +38,7 @@ final class Inbox
         return implode("\n", array_filter([
             "Готово, {$user->firstName()}: WhatsApp подключён к XCAR",
             'Сюда придут предложения, открытые персонально, и просьбы оценить',
-            Sender::open() && $group['invite'] ? 'Все новые — в группе «'.($group['name'] ?: 'XCAR | Предложения').'»: '.$group['invite'] : null,
+            Sender::open() && $group['invite'] ? 'Все новые приходят в группу «'.($group['name'] ?: 'XCAR | Предложения').'»: '.$group['invite'] : null,
         ]));
     }
 }

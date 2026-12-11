@@ -37,10 +37,10 @@ final class RecordOnOffer
             'agreed' => 'созвонились, '.$t->next(),
             'docs_sent' => 'документы отправлены СДЭКом, трек '.$t->docs_track,
             'docs_received' => 'документы получены',
-            // «Забрали ТС, куда — в гараж Виталий Зайцев» (07.11.2026: было «вывезена, В гараж …» — о машине в женском роде).
-            'picked' => 'забрали ТС'.(($d = $t->destinationLabel()) ? ', куда — '.self::where($d) : ''),
-            // «Уже вывезли» задним числом — с датой: «привезли — к нам, 12.10 14:00».
-            'delivered' => 'привезли'.(($d = $t->destinationLabel()) ? ' — '.self::where($d) : '')
+            // «Забрали ТС в гараж Виталий Зайцев» (07.11.2026: было «вывезена, В гараж …» — о машине в женском роде; 11.12.2026 без тире).
+            'picked' => 'забрали ТС'.(($d = $t->destinationLabel()) ? (self::isAddress($d) ? ', везут ' : ' ').self::where($d) : ''),
+            // «Уже вывезли» задним числом — с датой: «привезли к нам, 12.10 14:00».
+            'delivered' => 'привезли'.(($d = $t->destinationLabel()) ? ' '.self::where($d) : '')
                 .($t->delivered_at?->lt(now()->subMinutes(5)) ? ', '.Ago::day($t->delivered_at, time: true) : ''),
             'cancelled' => 'отменён'.($t->cancel_reason ? ': '.$t->cancel_reason : ''),
             'auction' => 'забрал аукцион',
@@ -52,9 +52,18 @@ final class RecordOnOffer
         }
     }
 
-    /** «В гараж …», «К нам», «Парковка …» — со строчной во фразе; адрес, вписанный руками, — как вписан. */
+    private const WHERE = '/^(В гараж|К нам|К менеджеру|Менеджеру|Покупателю|На парковку|На стоянку|Парковка|Стоянка)(?=\s|,|$)/u';
+
+    /** Куда везли — продолжением фразы: «в гараж …», «к нам», «на парковку …»; адрес, вписанный руками, — «по адресу …». */
     private static function where(string $to): string
     {
-        return preg_replace_callback('/^(В гараж|К нам|Менеджеру|Парковка|Покупателю)/u', fn ($m) => mb_strtolower($m[1]), $to);
+        return self::isAddress($to)
+            ? 'по адресу '.$to
+            : preg_replace_callback(self::WHERE, fn ($m) => ['Парковка' => 'на парковку', 'Стоянка' => 'на стоянку'][$m[1]] ?? mb_strtolower($m[1]), $to);
+    }
+
+    private static function isAddress(string $to): bool
+    {
+        return ! preg_match(self::WHERE, $to);
     }
 }

@@ -35,7 +35,7 @@ final class TakeForManager
         }
         // Данные покупателя для счёта (03.11.2026) — «за менеджера» без них письмо поставщику ушло бы пустым.
         if ($exit->from?->asks === Asks::Buyer && ! $deal->contractSigned() && ! $deal->contract?->buyer?->party?->readyAsBuyer()) {
-            throw ValidationException::withMessages(['exit' => 'Сначала данные покупателя со сканом паспорта — «Покупатель для счёта»']);
+            throw ValidationException::withMessages(['exit' => 'Сначала нужны данные покупателя со сканом паспорта, блок «Покупатель для счёта»']);
         }
 
         return $deal;

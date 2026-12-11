@@ -165,7 +165,7 @@ final class SaveDealContract
         }
         // Ход сделки в чате (03.12.2026, `ManagerSays`): назвал покупателя сам — его сообщением.
         if ($buyer && $picked && $deal->offer && \App\Chats\ManagerSays::own($by)) {
-            \App\Chats\ManagerSays::post($deal->offer, $by, $buyer->id === $deal->buyer_id ? 'Покупатель — я сам' : 'Покупатель: '.$buyer->name);
+            \App\Chats\ManagerSays::post($deal->offer, $by, $buyer->id === $deal->buyer_id ? 'Покупаю сам' : 'Покупатель: '.$buyer->name);
         }
 
         // Просьба «Нужно заполнить покупателя» сделана (11.12.2026, `Chats\Needs`): заполнили за менеджера — ему об этом в чат.

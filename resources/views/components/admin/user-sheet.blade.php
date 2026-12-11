@@ -134,7 +134,7 @@
     @if (! $park && ! $user->isBuyer() && ! $user->is($me) && ! $user->isOwner() && $user->isApproved())
         {{-- Покупатель — отдельная дверь, а не ещё одна галка ролей (14.11.2026): у него менеджер и своя карточка. --}}
         <div class="mt-3 flex flex-col gap-2" data-controller="sheet">
-            <p class="text-sm text-ink-muted">Покупатель — не роль сотрудника: у него один менеджер и своя карточка.</p>
+            <p class="text-sm text-ink-muted">Покупатель не входит в роли сотрудников. У него один менеджер и своя карточка.</p>
             <x-ui.button type="button" variant="secondary" size="sm" class="self-start" data-action="sheet#open">Сделать покупателем…</x-ui.button>
             <x-admin.to-buyer-sheet :user="$user" :managers="$managers" :base="$base"/>
         </div>
@@ -192,7 +192,7 @@
             @if ($user->hasBuyerAccess())
                 <form method="post" action="{{ $base }}/{{ $user->id }}/access" class="mt-3"
                     data-turbo-confirm="Закрыть доступ {{ $user->shortName() }}?" data-turbo-confirm-label="Закрыть"
-                    data-turbo-confirm-text="Не сможет войти и не увидит предложения. Покупателем {{ $user->manager?->shortName() ?? 'менеджера' }} останется, данные для сделок — тоже">
+                    data-turbo-confirm-text="Не сможет войти и не увидит предложения. Покупателем {{ $user->manager?->shortName() ?? 'менеджера' }} останется, данные для сделок тоже сохранятся">
                     @csrf<input type="hidden" name="reject" value="1">
                     <x-ui.button type="submit" variant="danger" block>Закрыть доступ</x-ui.button>
                 </form>

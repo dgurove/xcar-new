@@ -170,7 +170,7 @@ final class MarkSoldDeal
         });
     }
 
-    /** «Уже продана 12.11: договор подписан, менеджер заплатил 120 000 ₽, поставщику оплачено — сделка закрыта». */
+    /** «Уже продана 12.11: договор подписан, менеджер заплатил 120 000 ₽, поставщику оплачено. Сделка закрыта». */
     private static function summary(bool $signed, ?bool $managerPaid, Collection $bills, FastForward $run, Carbon $at, bool $feeLeft = false): string
     {
         $sum = (int) round($bills->sum(fn (Invoice $i) => $i->remaining()));
@@ -181,6 +181,6 @@ final class MarkSoldDeal
             $run->passesSupplierPayout() ? 'поставщику оплачено' : null,
         ]);
 
-        return 'Уже продана '.$at->format('d.m').': '.implode(', ', $parts).' — '.($run->closes() ? 'сделка закрыта' : 'встала на «'.$run->stop->name.'»');
+        return 'Уже продана '.$at->format('d.m').': '.implode(', ', $parts).'. '.($run->closes() ? 'Сделка закрыта' : 'Сделка встала на «'.$run->stop->name.'»');
     }
 }

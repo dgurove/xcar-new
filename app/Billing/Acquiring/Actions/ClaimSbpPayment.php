@@ -45,7 +45,7 @@ final class ClaimSbpPayment
         $attempt = ($this->settle)($attempt);
         $tx->update($attempt->payment_id
             ? ['state' => Transaction::MATCHED, 'invoice_id' => $attempt->link->invoice_id, 'payment_id' => $attempt->payment_id, 'matched_by' => 'sbp', 'note' => 'СБП по ссылке', 'decided_at' => now()]
-            : ['note' => 'СБП по ссылке, счёт уже был закрыт — переплата']);
+            : ['note' => 'СБП по ссылке, счёт уже был закрыт, это переплата']);
 
         return true;
     }

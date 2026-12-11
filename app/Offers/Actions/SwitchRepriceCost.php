@@ -55,7 +55,7 @@ final class SwitchRepriceCost
             $deal = Deal::whereKey($deal->id)->lockForUpdate()->firstOrFail();
             [$reprice, $was, $to] = self::for($deal) ?? throw ValidationException::withMessages(['reprice' => 'Переоценки по этой сделке нет']);
             if (! $deal->moneyEditable()) {
-                throw ValidationException::withMessages(['reprice' => 'По счёту уже платили — закупочная не меняется']);
+                throw ValidationException::withMessages(['reprice' => 'По счёту уже платили, закупочная не меняется']);
             }
             if (self::current($deal, $to) === $choice) {
                 return;

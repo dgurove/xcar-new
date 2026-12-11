@@ -94,7 +94,7 @@
                         <select name="linked_user_id" class="field-input w-auto max-w-[60%] text-right" data-action="change->autosubmit#submit">
                             <option value="">нет</option>
                             @foreach (\App\Http\Admin\UserController::linkCandidates($user) as $c)
-                                <option value="{{ $c->id }}" @selected($user->linked_user_id === $c->id)>{{ $c->name }} — {{ $c->rolesLabel() }}</option>
+                                <option value="{{ $c->id }}" @selected($user->linked_user_id === $c->id)>{{ $c->name }}, {{ $c->rolesLabel() }}</option>
                             @endforeach
                         </select>
                     </label>

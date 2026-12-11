@@ -80,7 +80,7 @@
             @if ($correction)<span class="money-hero-car mt-2 nums">цена XCAR {{ \App\Support\Money::rub($estimate->base_price) }}</span>
             @elseif ($declared)<span class="money-hero-car mt-2 nums">заявленная {{ \App\Support\Money::rub($declared) }}</span>@endif
             {{-- Эксклюзив (`FirstLook`): оценка сразу станет ценой, и машина будет только у него. --}}
-            @if ($estimate->exclusive_days && ! $correction)<span class="money-hero-car mt-1 nums">после оценки — {{ \App\Offers\Estimate::daysWord($estimate->exclusive_days) }} только вам в продаже</span>@endif
+            @if ($estimate->exclusive_days && ! $correction)<span class="money-hero-car mt-1 nums">после оценки {{ \App\Offers\Estimate::daysWord($estimate->exclusive_days) }} продаётся только оценившему</span>@endif
         </div>
         @unless ($given)@include('components.offer.estimate-due')@endunless
         <button type="submit" class="btn btn-accent mt-5 w-full">{{ $given ? 'Сохранить' : 'Отправить' }}</button>

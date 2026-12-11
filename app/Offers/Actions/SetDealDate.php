@@ -57,7 +57,7 @@ final class SetDealDate
                     }
                     $deal->refresh()->setRelation('offer', $offer);
                 } elseif (! $at && $deal->fullyPaid()) {
-                    throw ValidationException::withMessages(['at' => 'Счета оплачены — оплату отменяют в «Деньгах» сделки']);
+                    throw ValidationException::withMessages(['at' => 'Счета оплачены, оплату отменяют в «Деньгах» сделки']);
                 }
             }
             if ($by && $what === DealDates::PAID && ! $at && $was && $deal->state === DealState::Done && ReopenDeal::allows($deal, $by)) {

@@ -184,12 +184,12 @@
                                 <div class="list">
                                     @foreach ([3 => '3 дня', 7 => 'Неделя'] as $term => $label)
                                         <label class="row row-check">
-                                            <span class="min-w-0 flex-1">{{ $label }} — до {{ \App\Support\Ago::day(\App\Offers\Slots::closeFor(now(), $term), true) }}</span>
+                                            <span class="min-w-0 flex-1">{{ $label }}, до {{ \App\Support\Ago::day(\App\Offers\Slots::closeFor(now(), $term), true) }}</span>
                                             <span class="check"><input type="radio" name="term" value="{{ $term }}" form="offers-pick" @checked($term === 3)></span>
                                         </label>
                                     @endforeach
                                 </div>
-                                <p class="text-sm text-ink-muted">Цены и кому показывать — как в прошлый раз у каждой; срок не позже обязывающего</p>
+                                <p class="text-sm text-ink-muted">Цены и кому показывать останутся как в прошлый раз у каждой, срок не позже обязывающего</p>
                                 <x-ui.button block form="offers-pick" formaction="/offers/relist" data-action="sheet#close">Вернуть в продажу</x-ui.button>
                             </div>
                         </x-ui.sheet>

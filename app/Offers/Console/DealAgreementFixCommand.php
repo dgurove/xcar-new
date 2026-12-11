@@ -66,7 +66,7 @@ class DealAgreementFixCommand extends Command
             }
             DB::transaction(function () use ($deal, $offer, $open, $back, $prime, $agreement, $void, $enter, $by) {
                 foreach ($open as $invoice) {
-                    $void($invoice, $by, 'Счёт — после ответа поставщика');
+                    $void($invoice, $by, 'Счёт выставим после ответа поставщика');
                 }
                 $deal->forceFill(['agreed_at' => null] + ($prime ? ['scheme' => DealScheme::Prime, 'owner_price' => null] : []))->save();
                 if ($back) {

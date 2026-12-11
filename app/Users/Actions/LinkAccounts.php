@@ -21,7 +21,7 @@ final class LinkAccounts
             $fail('Нельзя связать аккаунт с самим собой');
         }
         if (Surface::homeFor($a) === Surface::homeFor($b)) {
-            $fail('У обоих аккаунтов один дом ('.Surface::homeFor($a)->label().') — связывают управляющего с менеджером и т. п.');
+            $fail('У обоих аккаунтов один дом ('.Surface::homeFor($a)->label().'). Связать можно, например, управляющего с менеджером');
         }
         foreach ([$a, $b] as $u) {
             if ($u->isBuyer() || $u->isSuperBuyer() || $u->is_demo) {

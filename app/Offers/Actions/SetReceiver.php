@@ -29,7 +29,7 @@ final class SetReceiver
             $name = trim((string) ($data['name'] ?? ''));
             $phone = Phone::normalize($data['phone'] ?? null);
             if (! preg_match('/\S+\s+\S+/u', $name)) {
-                throw ValidationException::withMessages(['name' => 'Фамилия и имя — как в паспорте']);
+                throw ValidationException::withMessages(['name' => 'Фамилия и имя как в паспорте']);
             }
             if (! $phone) {
                 throw ValidationException::withMessages(['phone' => 'Телефон, по нему позвонят с парковки']);

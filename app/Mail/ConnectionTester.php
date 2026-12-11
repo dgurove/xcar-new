@@ -12,7 +12,7 @@ final class ConnectionTester
     {
         $imap = new Imap($account, 15);
         try {
-            $folders = array_map(fn ($f) => sprintf('%s — %d', $f['name'], $f['messages'] ?? 0), $imap->folders());
+            $folders = array_map(fn ($f) => sprintf('%s (%d)', $f['name'], $f['messages'] ?? 0), $imap->folders());
 
             return ['ok' => true, 'message' => 'Папки: '.implode(', ', $folders)];
         } catch (Throwable $e) {

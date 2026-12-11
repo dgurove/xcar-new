@@ -148,7 +148,7 @@ final class MatchValuations
     {
         return match (true) {
             $amount === 0 => 'сумма 0',
-            $amount < Pricing::MIN => 'сумма '.Money::rub($amount).' — слишком мала',
+            $amount < Pricing::MIN => 'сумма '.Money::rub($amount).' слишком мала',
             $before !== null && $before >= $amount * 3 => 'в '.intdiv($before, $amount).' раз меньше прежней '.Money::rub($before),
             default => null,
         };

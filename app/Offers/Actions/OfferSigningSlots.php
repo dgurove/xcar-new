@@ -46,7 +46,7 @@ final class OfferSigningSlots
                 // Новое время поставщика — прежний отказ покупателя больше не в силе.
                 'signing_declined' => null,
             ]);
-            ($this->take)($deal->offer, $exit, Actor::Staff, $by, $note ? ['label' => $exit->label.' — '.$note] : []);
+            ($this->take)($deal->offer, $exit, Actor::Staff, $by, $note ? ['label' => $exit->label.', '.$note] : []);
 
             return $deal->refresh();
         });

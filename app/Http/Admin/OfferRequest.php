@@ -85,7 +85,7 @@ class OfferRequest extends FormRequest
             'floor_price' => ['nullable', 'integer', 'max:100000000'],
             'value' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
             // Диапазоны наценки предложения (07.11.2026) — JSON из `x-offer.floor-rules`, приводит `Pricing::clean`.
-            'floor_rules' => ['nullable', 'string', 'max:2000', fn ($a, $v, $fail) => filled($v) && Pricing::clean($v) === null ? $fail('Диапазоны не сходятся: границы должны расти, последний — «дальше»') : null],
+            'floor_rules' => ['nullable', 'string', 'max:2000', fn ($a, $v, $fail) => filled($v) && Pricing::clean($v) === null ? $fail('Диапазоны не сходятся. Границы должны расти, последний диапазон «дальше»') : null],
             'publish_price' => ['nullable', 'integer', 'max:100000000', ...($this->filled('asking_price') ? ['lte:asking_price'] : [])],
             'asking_price' => ['nullable', 'integer', 'max:100000000'],
             'min_bid_price' => ['nullable', 'integer', 'max:100000000'],

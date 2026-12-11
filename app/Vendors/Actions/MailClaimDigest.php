@@ -193,7 +193,7 @@ final class MailClaimDigest
         $request = ClaimRequest::with('vendor')->find($requestId);
         if ($request) {
             // Сами номера, а не «7 номеров» (06.11.2026, владелец) — `<code>`, копируются касанием.
-            $this->tellOwner('<b>'.e($request->vendor->name).': письмо «'.e((string) config('xcar.claim_digest.subject')).'» ушло</b>'."\n".self::count($request).' — '.e(implode(', ', (array) config('xcar.claim_digest.to')))
+            $this->tellOwner('<b>'.e($request->vendor->name).': письмо «'.e((string) config('xcar.claim_digest.subject')).'» ушло</b>'."\n".self::count($request).' на '.e(implode(', ', (array) config('xcar.claim_digest.to')))
                 ."\n\n".implode("\n", array_map(fn ($r) => '<code>'.e($r).'</code>', $request->refs)));
         }
     }
@@ -208,7 +208,7 @@ final class MailClaimDigest
         }
         $tg = $this->send->telegram($request, $to);
         $tg || Log::error('Номера «К запросу» не дошли ни письмом, ни в Telegram', ['request' => $requestId, 'user' => $to->id]);
-        $this->tellOwner('<b>'.e($request->vendor->name).': письмо с номерами не ушло</b>'."\n".e($request->vendor->name).', '.self::count($request).($tg ? ' — отправили ему в Telegram' : ' — и в Telegram не дошло')
+        $this->tellOwner('<b>'.e($request->vendor->name).': письмо с номерами не ушло</b>'."\n".e($request->vendor->name).', '.self::count($request).($tg ? ', отправили ему в Telegram' : ', в Telegram тоже не дошло')
             ."\n\n".implode("\n", array_map(fn ($r) => '<code>'.e($r).'</code>', $request->refs)));
     }
 

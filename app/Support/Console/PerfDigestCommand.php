@@ -68,10 +68,10 @@ final class PerfDigestCommand extends Command
         uasort($places, fn ($a, $b) => count($b) <=> count($a) ?: max($b) <=> max($a));
         foreach (array_slice($places, 0, 6, true) as $place => $ms) {
             sort($ms);
-            $lines[] = $place.' — '.count($ms).' раз, медиана '.round($ms[intdiv(count($ms), 2)] / 1000, 1).' с, худший '.round(max($ms) / 1000, 1).' с';
+            $lines[] = $place.', '.count($ms).' раз, медиана '.round($ms[intdiv(count($ms), 2)] / 1000, 1).' с, худший '.round(max($ms) / 1000, 1).' с';
         }
         // Что упало (`err` пишет `ServerTiming` с 07.12.2026) — две самые частые причины.
-        $failed = array_count_values(array_map(fn ($r) => preg_replace('/\d+/', 'N', strtok((string) $r['path'], '?') ?: '/').' — '.$r['err'],
+        $failed = array_count_values(array_map(fn ($r) => preg_replace('/\d+/', 'N', strtok((string) $r['path'], '?') ?: '/').', '.$r['err'],
             array_filter($rows, fn ($r) => ($r['status'] ?? 0) >= 500 && ! empty($r['err']))));
         arsort($failed);
         foreach (array_slice($failed, 0, 2, true) as $what => $n) {

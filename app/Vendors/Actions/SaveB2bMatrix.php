@@ -81,7 +81,7 @@ final class SaveB2bMatrix
             $rub = (int) ($data['rub'] ?? 0);
             $pct = round((float) str_replace(',', '.', (string) ($data['pct'] ?? 0)), 2);
             if ($sign < 0 && $pct > 99) {
-                throw ValidationException::withMessages(['pct' => 'Скидка — до 99 %']);
+                throw ValidationException::withMessages(['pct' => 'Скидка не больше 99 %']);
             }
             if ($data['kind'] === 'both' && (! $rub || ! $pct)) {
                 throw ValidationException::withMessages(['rub' => 'Нужны и рубли, и проценты']);

@@ -49,7 +49,7 @@
                         </div>
                     </div>
                     @if ($pickup)
-                        <x-ui.info><x-ui.info-row icon="cat-truck">Вывоз продолжается, куда везти — решит логистика</x-ui.info-row></x-ui.info>
+                        <x-ui.info><x-ui.info-row icon="cat-truck">Вывоз продолжается, куда везти, решит логистика</x-ui.info-row></x-ui.info>
                     @endif
                     @if ($holder)
                         <div>

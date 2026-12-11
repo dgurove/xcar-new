@@ -55,6 +55,6 @@ final class ExtraAskController
         }
         $data['decision'] === ExtraAsk::TAKE ? $take->extra($deal, $request->user()) : $settle->decide($deal, $data['decision'], $request->user());
 
-        return back(fallback: "/offers/{$offer->number}")->with('toast', $data['decision'] === ExtraAsk::TAKE ? 'Менеджер берёт — сделка идёт дальше' : 'Сделка отменена');
+        return back(fallback: "/offers/{$offer->number}")->with('toast', $data['decision'] === ExtraAsk::TAKE ? 'Менеджер берёт, сделка идёт дальше' : 'Сделка отменена');
     }
 }

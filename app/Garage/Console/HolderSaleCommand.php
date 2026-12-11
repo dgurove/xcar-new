@@ -48,7 +48,7 @@ class HolderSaleCommand extends Command
             }
             $deal->commission !== null && $deal->update(['commission' => null]);
             $fromPaid && $deal->update(['amount' => $fromPaid]);
-            $stale && $void($invoice, $by, 'Счёт покупателю с гаражом — по цене продажи его клиенту');
+            $stale && $void($invoice, $by, 'Счёт покупателю с гаражом выставляется по цене продажи его клиенту');
             $sync($deal->fresh(), $by);
         }
         $this->info(($apply ? 'Готово: ' : 'Будет: ').$deals->count());

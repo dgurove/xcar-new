@@ -91,7 +91,7 @@ final class MigtorgDrafts
                 continue;
             }
             if ($outcome === OpenDraft::REOPENED) {
-                $offer->log(\App\Offers\OfferEventType::Note, null, ['text' => 'Снова на Мигторге (лот '.$lot->id.') — вернули из архива']);
+                $offer->log(\App\Offers\OfferEventType::Note, null, ['text' => 'Снова на Мигторге (лот '.$lot->id.'), вернули из архива']);
             }
             $offer->refresh();
             $ready ? ImportMigtorgLot::start($offer, $lot) : app(FillCar::class)($offer, ImportMigtorgLot::fieldsOf($lot), null, FillCar::EMPTY, log: ['source' => 'migtorg', 'lot' => $lot->id]);

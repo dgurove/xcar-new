@@ -17,7 +17,7 @@
             {{-- Ответ за менеджера — строкой под вопросом (06.11.2026: справа от трёх строк текста он сжимал их до столбика). --}}
             <div class="row flex-col items-stretch gap-2">
                 <span class="min-w-0">
-                    <span class="block">{{ $ask->user->shortName() }} — {{ $ask->deal_id ? 'сделка' : 'подтверждение' }}, закупочная <span class="nums">{{ \App\Support\Money::nums($ask->from_price) }} → {{ \App\Support\Money::rub($ask->to_price) }}</span></span>
+                    <span class="block">{{ $ask->user->shortName() }}, {{ $ask->deal_id ? 'сделка' : 'подтверждение' }}, закупочная <span class="nums">{{ \App\Support\Money::nums($ask->from_price) }} → {{ \App\Support\Money::rub($ask->to_price) }}</span></span>
                     @if ($ask->isOffered())
                         <span class="block text-sm text-urgent nums">предлагает {{ \App\Support\Money::rub((int) $ask->offered_price) }}</span>
                     @else

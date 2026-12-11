@@ -135,7 +135,7 @@ final class Valuations
             return false;
         }
         $at = self::at($offer);
-        app(DropValuation::class)($offer, null, 'Появилось на Мигторге после оценочной'.($at ? ' от '.Ago::day($at) : '').' — она неактуальна');
+        app(DropValuation::class)($offer, null, 'Появилось на Мигторге после оценочной'.($at ? ' от '.Ago::day($at) : '').', она неактуальна');
 
         return true;
     }

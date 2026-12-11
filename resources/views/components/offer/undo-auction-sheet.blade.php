@@ -22,7 +22,7 @@
         ? [['undo', 'Сделка аукциона отменится, ТС снова в черновиках'.($bids->isNotEmpty() ? ', подтверждения ждут выбора' : '')]]
         : array_values(array_filter([
             $credited > 0 ? ['wallet', 'Пришло '.Money::rub($credited).': счёт за ТС перевыставится на сумму сделки без вознаграждения'] : null,
-            $buyer ? ['user', 'Покупатель '.$buyer->name.' — у менеджера сделки'] : null,
+            $buyer ? ['user', 'Покупатель '.$buyer->name.' перейдёт к менеджеру сделки'] : null,
             $deal->contract?->shown_at ? ['file', 'Договор снова «Отправить менеджеру»'] : null,
         ]));
 @endphp

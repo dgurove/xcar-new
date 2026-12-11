@@ -45,7 +45,7 @@ final class Margin
         }
         $line = 'Закупочная '.Money::rub($cost).' → продажа '.Money::rub($price);
         if ($price >= $cost * self::TYPO) {
-            return ['tone' => 'typo', 'title' => 'Продажа в '.self::times($price / $cost).' выше закупочной — нет лишнего нуля?', 'text' => $line];
+            return ['tone' => 'typo', 'title' => 'Продажа в '.self::times($price / $cost).' выше закупочной, нет ли лишнего нуля?', 'text' => $line];
         }
 
         return match (self::of($price, $cost)['tone'] ?? null) {

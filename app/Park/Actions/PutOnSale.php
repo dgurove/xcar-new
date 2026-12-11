@@ -37,7 +37,7 @@ final class PutOnSale
         }
         // Заявка на выдачу без нашей сделки — машина продана, в CRM ей не место (13.11.2026, `Sale::soldElsewhere`).
         if (Sale::soldElsewhere($vehicle)) {
-            throw ValidationException::withMessages(['vehicle' => 'По этой ТС заявка на выдачу — она продана']);
+            throw ValidationException::withMessages(['vehicle' => 'По этой ТС есть заявка на выдачу, она продана']);
         }
         $car = $vehicle->carRecord();
         [$offer, $outcome] = ($this->open)(new DraftSource('park', car: $car, fields: [

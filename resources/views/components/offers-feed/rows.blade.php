@@ -24,7 +24,7 @@
                                 <div class="flex flex-col items-center gap-1 text-center">
                                     <x-telegram.logo class="mb-2 size-16"/>
                                     <span class="text-lg">Каждое новое ТС лично</span>
-                                    <span class="text-sm text-ink-muted">PDF с текстом для клиента — в Telegram</span>
+                                    <span class="text-sm text-ink-muted">PDF с текстом для клиента приходит в Telegram</span>
                                 </div>
                                 <form method="post" action="/account/offers-bot" class="list" data-turbo-confirm="Отписаться от бота предложений?" data-turbo-confirm-label="Отписаться" data-turbo-confirm-text="Новые предложения перестанут приходить в Telegram">
                                     @csrf @method('delete')

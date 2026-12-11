@@ -180,7 +180,7 @@ final class OnInsurerReply
         }
         try {
             app(ReadSettled::class)->byLetter($message, fn () => app(TakeExit::class)($offer, $exit, Actor::Staff, Robot::user(),
-                ['label' => $exit->label.' — по письму поставщика '.($message->date_at ?? now())->format('d.m')]));
+                ['label' => $exit->label.', по письму поставщика '.($message->date_at ?? now())->format('d.m')]));
             ReplyReview::settle($deal, $message);
             Disclose::publish($deal);
 
@@ -210,7 +210,7 @@ final class OnInsurerReply
         }
         try {
             app(ReadSettled::class)->byLetter($message, fn () => app(TakeExit::class)($offer, $exit, Actor::Staff, Robot::user(),
-                ['label' => $exit->label.' — по письму поставщика '.($message->date_at ?? now())->format('d.m')]));
+                ['label' => $exit->label.', по письму поставщика '.($message->date_at ?? now())->format('d.m')]));
             ReplyReview::settle($deal, $message);
             Disclose::publish($deal);
 
@@ -239,7 +239,7 @@ final class OnInsurerReply
         $offer = $deal->offer->unsetRelation('positions');
         try {
             app(ReadSettled::class)->byLetter($message, fn () => app(TakeExit::class)($offer, $exit, Actor::Staff, Robot::user(),
-                ['label' => $exit->label.' — по письму поставщика '.($message->date_at ?? now())->format('d.m'), 'letter' => $message->id]));
+                ['label' => $exit->label.', по письму поставщика '.($message->date_at ?? now())->format('d.m'), 'letter' => $message->id]));
             Disclose::publish($deal);
 
             return true;
@@ -284,7 +284,7 @@ final class OnInsurerReply
         }
         try {
             app(ReadSettled::class)->byLetter($message, fn () => app(TakeExit::class)($offer, $exit, Actor::Staff, User::withRole(Role::Admin)->orderBy('id')->first(),
-                ['label' => $exit->label.' — по письму поставщика '.($message->date_at ?? now())->format('d.m')]));
+                ['label' => $exit->label.', по письму поставщика '.($message->date_at ?? now())->format('d.m')]));
             // Шаг прошёл по письму — разбирать его нечего (30.11.2026).
             ReplyReview::settle($deal, $message);
             Disclose::publish($deal);

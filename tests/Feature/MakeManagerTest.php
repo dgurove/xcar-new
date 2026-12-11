@@ -75,7 +75,7 @@ class MakeManagerTest extends TestCase
 
         $this->convert()->assertSessionHasNoErrors()
             ->assertRedirect(self::CRM.'/settings/users/'.$this->buyer->id)
-            ->assertSessionHas('toast', 'Олег Данилин — менеджер');
+            ->assertSessionHas('toast', 'Олег Данилин теперь менеджер');
 
         $manager = $this->buyer->fresh();
         $this->assertTrue($manager->isManager());

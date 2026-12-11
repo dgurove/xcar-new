@@ -100,14 +100,14 @@ final class ValuationFromChat implements ShouldQueue
             $car = $i['offer'] ? e($i['offer']->titleWithYear()) : null;
             $floor = $i['offer'] && $i['amount'] ? (Pricing::fromAmount($i['offer']->vendor_id, (int) $i['amount'], $i['offer'])['floor_price'] ?? null) : null;
             $lines[] = match (true) {
-                $i['status'] === 'absent' && $i['archived'] => '🗄 '.e($i['ref']).': в архиве, вернуть — в окне оценки',
-                $i['suspicious'] && in_array($i['status'], ['fill', 'absent'], true) => '⚠️ '.e($i['ref']).($car ? ' — '.$car : '').': '.e($i['suspicious']).', решить в окне оценки',
+                $i['status'] === 'absent' && $i['archived'] => '🗄 '.e($i['ref']).': в архиве, вернуть можно в окне оценки',
+                $i['suspicious'] && in_array($i['status'], ['fill', 'absent'], true) => '⚠️ '.e($i['ref']).($car ? ', '.$car : '').': '.e($i['suspicious']).', решить в окне оценки',
                 default => match ($i['status']) {
-                    'fill' => '✅ '.e($i['ref']).($car ? ' — '.$car : '').': закупочная '.Money::rub((int) $floor),
-                    'same' => '☑️ '.e($i['ref']).($car ? ' — '.$car : '').': уже так',
-                    'conflict' => '⚠️ '.e($i['ref']).($car ? ' — '.$car : '').': в CRM вписано иначе, решить в окне оценки',
+                    'fill' => '✅ '.e($i['ref']).($car ? ', '.$car : '').': закупочная '.Money::rub((int) $floor),
+                    'same' => '☑️ '.e($i['ref']).($car ? ', '.$car : '').': уже так',
+                    'conflict' => '⚠️ '.e($i['ref']).($car ? ', '.$car : '').': в CRM вписано иначе, решить в окне оценки',
                     'absent' => '➕ '.e($i['ref']).': нет в CRM, '.Money::rub((int) $i['amount']),
-                    default => '❓ '.e($i['ref']).($car ? ' — '.$car : '').': проверить в окне оценки',
+                    default => '❓ '.e($i['ref']).($car ? ', '.$car : '').': проверить в окне оценки',
                 },
             };
         }

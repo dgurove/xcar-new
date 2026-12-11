@@ -65,7 +65,7 @@ final class Stock extends Route
             ],
             'pickup' => [
                 'name' => 'Забрать у поставщика', 'block' => 'handover', 'waits_for' => 'manager', 'limit_minutes' => 5 * self::DAY,
-                'ask_title' => 'Забрать ТС', 'ask_text' => 'ТС оплачено поставщику, можно забирать — потом отметить, что забрали',
+                'ask_title' => 'Забрать ТС', 'ask_text' => 'ТС оплачено поставщику, можно забирать. Потом отметить, что забрали',
                 'staff_fields' => [['label' => 'Адрес выдачи', 'type' => 'textarea'], ['label' => 'Контакт на выдаче'], ['label' => 'Дата выдачи']],
                 'exits' => [['Автомобиль забрал', 'manager', 'closed_won'], ['Автомобиль передан', 'staff', 'closed_won']],
             ],

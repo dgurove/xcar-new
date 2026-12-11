@@ -137,7 +137,7 @@ final class CloudShare
         preg_match_all('~"name":"([^"]+)","stock":"[^"]*","size":(\d+),"dwl_token":"([A-Za-z0-9]+)"~u', $html, $files, PREG_SET_ORDER);
         $files = collect($files)->unique(3)->values();
         if (! $host || $files->isEmpty()) {
-            throw new RuntimeException('Файлов на странице облака не нашли — ссылка истекла или страница поменялась');
+            throw new RuntimeException('Файлов на странице облака не нашли, ссылка истекла или страница поменялась');
         }
         $origin = (string) preg_replace('~^(https://[^/]+).*$~', '$1', $host[1]);
         if (! self::publicHost((string) parse_url($origin, PHP_URL_HOST))) {

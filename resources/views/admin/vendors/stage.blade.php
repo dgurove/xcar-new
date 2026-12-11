@@ -52,7 +52,7 @@
                 @if ($occupied)
                     <div class="sm:col-span-2" data-reveal-target="pane" data-reveal-key="own" @if ($source !== 'own') hidden @endif>
                         <input type="hidden" name="retime" value="0">
-                        <x-ui.check name="retime" :checked="true">Новый срок — и {{ $occupied }} {{ \App\Support\Plural::of($occupied, ['сделке', 'сделкам', 'сделкам']) }} на этапе</x-ui.check>
+                        <x-ui.check name="retime" :checked="true">Новый срок и {{ $occupied }} {{ \App\Support\Plural::of($occupied, ['сделке', 'сделкам', 'сделкам']) }} на этапе</x-ui.check>
                     </div>
                 @endif
             </div>

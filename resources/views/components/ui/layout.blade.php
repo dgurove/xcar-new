@@ -51,7 +51,7 @@
     <meta name="apple-mobile-web-app-title" content="{{ $surface->short() }}">
     {{-- Иначе iOS делает из цены «1 250 000» телефонную ссылку; номера телефонов — сами tel:. --}}
     <meta name="format-detection" content="telephone=no">
-    <title>{{ $title ? "$title — " : '' }}{{ $surface->label() }}</title>
+    <title>{{ $title ? "$title | " : '' }}{{ $surface->label() }}</title>
     <link rel="icon" href="/pwa/{{ $surface->value }}/favicon.svg" type="image/svg+xml">
     <link rel="icon" href="/pwa/{{ $surface->value }}/favicon.ico" sizes="32x32">
     <link rel="apple-touch-icon" sizes="180x180" href="/pwa/{{ $surface->value }}/apple-touch-icon.png">

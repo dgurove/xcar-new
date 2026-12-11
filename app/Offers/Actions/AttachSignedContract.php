@@ -38,7 +38,7 @@ final class AttachSignedContract
      *
      * @param  list<UploadedFile>  $files
      */
-    public function byHolder(Deal $deal, User $by, array $files, bool $named = false): void
+    public function byHolder(Deal $deal, User $by, array $files, bool $named = false, bool $fromChat = false): void
     {
         $requirement = $deal->buyer_id === $by->id ? $deal->openRequirement()->with('stage.exits')->first() : null;
         if ($requirement && $requirement->asks === \App\Workflow\Asks::Document && $requirement->stage?->aboutContract() && ! $requirement->stage->isPayStep()
@@ -51,8 +51,14 @@ final class AttachSignedContract
 
             return;
         }
+        $media = [];
         foreach ($files as $file) {
-            $this($deal, $file, $by, $named);
+            $media[] = $this($deal, $file, $by, $named);
+        }
+        // Менеджер приложил договор сам на сайте: в чат сделки его сообщением с файлом (11.12.2026, владелец: «чтобы в чат от его
+        // имени отправлялось, что он договор прикрепил»). Из чата файл уже там; ответ шага «Договор приложен» тогда молчит (`MarkContractSigned`).
+        if (! $fromChat && $deal->buyer_id === $by->id && \App\Chats\ManagerSays::own($by)) {
+            \App\Chats\ManagerSays::post($deal->offer, $by, 'Договор приложен', media: $media);
         }
     }
 
@@ -62,7 +68,7 @@ final class AttachSignedContract
         if (! self::allows($deal)) {
             throw ValidationException::withMessages(['file' => 'К этой сделке договор не приложить']);
         }
-        $media = $named ? self::named($deal, $file) : self::store($this->ingest, $deal, $file);
+        $media = $named ? self::named($deal, $file, $by) : self::store($this->ingest, $deal, $file, $by);
         Offer::find($deal->offer_id)?->log(OfferEventType::Note, $by, ['text' => 'Подписанный договор приложил '.$by->shortName()]);
         if (MarkContractSigned::allows($deal)) {
             ($this->mark)($deal, $by);
@@ -77,29 +83,30 @@ final class AttachSignedContract
         return $media;
     }
 
-    private static function named(Deal $deal, UploadedFile $file): Media
+    /** Кто приложил — `by` в свойствах файла: строка файла пишет его имя (11.12.2026, `x-route.manager-file`). */
+    private static function named(Deal $deal, UploadedFile $file, User $by): Media
     {
         $title = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
         $ext = strtolower($file->getClientOriginalExtension());
         $taken = $deal->getMedia('signed_contract')->pluck('file_name')->all();
         for ($n = 1; in_array($name = $title.($n > 1 ? ' '.$n : '').'.'.$ext, $taken, true); $n++);
 
-        return $deal->addMedia($file)->usingFileName($name)->usingName($title)->withCustomProperties(['title' => $title])->toMediaCollection('signed_contract');
+        return $deal->addMedia($file)->usingFileName($name)->usingName($title)->withCustomProperties(['title' => $title, 'by' => $by->id])->toMediaCollection('signed_contract');
     }
 
     /** Снимок — через `PhotoIngest` (HEIC — в JPEG, размер), остальное — как есть с чистым именем, как файл шага. */
-    private static function store(PhotoIngest $ingest, Deal $deal, UploadedFile $file): Media
+    private static function store(PhotoIngest $ingest, Deal $deal, UploadedFile $file, User $by): Media
     {
         if (str_starts_with((string) $file->getMimeType(), 'image/')) {
             // Имя снимка — то, с каким его загрузили («договор стр2»), а не случайное имя файла на диске (`DocName`).
             $title = mb_substr(trim(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)), 0, \App\Media\DocName::MAX);
 
-            return $ingest->fromUpload($deal, 'signed_contract', $file, $title !== '' ? ['title' => $title] : []);
+            return $ingest->fromUpload($deal, 'signed_contract', $file, ($title !== '' ? ['title' => $title] : []) + ['by' => $by->id]);
         }
         $name = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
 
         return $deal->addMedia($file)->usingFileName((trim(preg_replace('/[^\p{L}\p{N}._-]+/u', '-', $name), '-.') ?: 'dogovor').'.'.strtolower($file->getClientOriginalExtension()))
-            ->toMediaCollection('signed_contract');
+            ->withCustomProperties(['by' => $by->id])->toMediaCollection('signed_contract');
     }
 
     /** Убрать файл: отметку «подписан» не снимает (шаги уже пройдены). */

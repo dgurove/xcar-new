@@ -137,7 +137,7 @@ final class DealDebt
         $paid = round($open->sum(fn (Invoice $i) => $i->paidMoney()), 2);
         $byBuyer = $deal->isPrime() && $deal->buyer && $first->party_id !== $deal->buyer->party_id;
         $status = match (true) {
-            $claimed => 'сообщил об оплате — проверить',
+            $claimed => 'сообщил об оплате, нужно проверить',
             $paid > 0 => 'оплачено '.Money::nums($paid).' из '.Money::nums($owed + $paid),
             $byBuyer && $first->party => 'платит покупатель '.$first->party->name,
             default => 'счёт от '.Ago::day($first->issued_at),

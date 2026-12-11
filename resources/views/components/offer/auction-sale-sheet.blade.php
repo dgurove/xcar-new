@@ -11,7 +11,7 @@
 <div data-controller="sheet" data-action="auction-sale-{{ $n }}:open@window->sheet#open" class="contents">
     <x-ui.sheet id="auction-sale-{{ $n }}" title="Продана на аукционе">
         <form method="post" action="{{ $action }}" class="flex flex-col gap-4" data-controller="reveal"
-              data-turbo-confirm="Продана на аукционе?" data-turbo-confirm-text="Сделка: счёт и договор ПРАЙМ на сумму договора комиссии, вывоз — забирает покупатель" data-turbo-confirm-label="Продана">
+              data-turbo-confirm="Продана на аукционе?" data-turbo-confirm-text="Будут счёт и договор ПРАЙМ на сумму договора комиссии, вывозит покупатель" data-turbo-confirm-label="Продана">
             @csrf
             <x-ui.segment name="buyer_kind" :options="['person' => 'Физ. лицо', 'company' => 'Юр. лицо']" :value="$kind" pick/>
             <div class="contents" data-reveal-target="pane" data-reveal-key="person" @if ($kind !== 'person') hidden @endif>

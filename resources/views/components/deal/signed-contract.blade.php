@@ -32,6 +32,12 @@
                 <x-deal.own-file :media="$m" :deal="$deal" :action="$base.($m->collection_name === 'signed_contract' ? '/signed/' : '/files/').$m->id" class="row"/>
             @endforeach
             @if ($can)<div class="send-under"><x-deal.attach-signed :deal="$deal" :base="$base" wide/></div>@endif
+        @elseif ($files->isNotEmpty() && auth()->user()?->canEditDeals() && str_starts_with($base, '/work/'))
+            {{-- В CRM каждый файл своей строкой: имя как приложили, кто и когда, «⋯» с «Удалить» и «Не тот файл, попросить заново…»
+                 (11.12.2026, владелец про AUT-26-1153557: «непонятно, что это что-то, что он приложил, надо бы подписывать в строке»). --}}
+            @foreach ($files as $f)<x-route.manager-file :media="$f" :deal="$deal" class="row"/>@endforeach
+            @if ($files->count() > 1)<a href="{{ $base }}/signed-contract.pdf" target="_blank" class="step-check-link step-check-link--plain" data-doc="pdf" data-doc-name="Подписанный договор">Открыть одним PDF</a>@endif
+            @if ($can)<div class="send-under"><x-deal.attach-signed :deal="$deal" :base="$base" wide/></div>@endif
         @elseif ($files->isNotEmpty())
             {{-- Одной строкой: «Подписанный договор от 17.11», PDF из всех листов; «Добавить лист» — скрепкой справа (17.11.2026). --}}
             <x-deal.doc-row :href="$base.'/signed-contract.pdf'" :title="$docTitle" :name="\App\Offers\Documents\SignedContractPdf::fileName($deal)" :file="\App\Offers\Documents\SignedContractPdf::fileName($deal)">

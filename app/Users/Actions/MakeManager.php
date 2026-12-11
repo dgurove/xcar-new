@@ -27,7 +27,7 @@ final class MakeManager
             throw ValidationException::withMessages(['user' => 'Он уже менеджер']);
         }
         if ($user->isSuperBuyer()) {
-            throw ValidationException::withMessages(['user' => 'Супер-покупатель — не покупатель менеджера']);
+            throw ValidationException::withMessages(['user' => 'Супер-покупатель не прикреплён к менеджеру']);
         }
         if (! $user->isBuyer() || $user->is_demo) {
             throw ValidationException::withMessages(['user' => 'Он не покупатель']);

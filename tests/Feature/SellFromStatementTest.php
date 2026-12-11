@@ -93,7 +93,7 @@ class SellFromStatementTest extends TestCase
         $this->assertEqualsWithDelta(1250000, $sale->total, 0.01);
         $this->assertSame(\App\Billing\InvoiceState::Paid, $sale->state);
         $this->assertSame(0.0, $deal->creditExtra());
-        $this->assertStringContainsString('догадка по выписке', (string) $this->soldLine($deal));
+        $this->assertStringContainsString('по догадке из выписки', (string) $this->soldLine($deal));
         $this->assertStringContainsString('Холопова Ирина Владимировна', (string) $this->soldLine($deal));
 
         // Ещё поступление — цена прежняя, в «Истории» — проверьте.

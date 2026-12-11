@@ -29,7 +29,7 @@ final class MakeCounter
                 throw ValidationException::withMessages(['counter' => 'Подтверждение уже '.mb_strtolower($bid->state->label())]);
             }
             if ($amount <= (int) $bid->amount) {
-                throw ValidationException::withMessages(['counter' => 'Контрпредложение — выше цены менеджера']);
+                throw ValidationException::withMessages(['counter' => 'Контрпредложение должно быть выше цены менеджера']);
             }
 
             $offer->bids()->whereKeyNot($bid->id)->where('counter_state', CounterState::Pending)->get()

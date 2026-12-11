@@ -66,9 +66,10 @@ final class MarkContractSigned
         if ($run->stop->id === $stage->id) {
             return false;
         }
-        // Приложил сам менеджер (шаг договора, блок денег на сайте, 18.11.2026) — его ответ «Договор приложен», не «за вас».
+        // Приложил сам менеджер (шаг договора, блок денег на сайте, 18.11.2026) — его ответ «Договор приложен», не «за вас». В чат его
+        // говорит `AttachSignedContract::byHolder` вместе с файлом (11.12.2026), здесь молча (`quiet`), чтобы не было второго сообщения без файла.
         Requirement::closeOpen($deal, $stage->id, $by->id === $deal->buyer_id
-            ? ['by' => $by->id, 'exit' => 'Договор приложен']
+            ? ['by' => $by->id, 'exit' => 'Договор приложен', 'quiet' => true]
             : ['closed_by' => 'staff', 'by' => $by->id, 'exit' => 'Договор подписан']);
         ($this->place)($offer, $run->stop, $by, payload: ['label' => $label ?? 'Договор подписан']);
 
@@ -117,7 +118,7 @@ final class MarkContractSigned
         }
         $deal->forceFill(['contract_signed_at' => $at ?? now(), 'contract_signed_by' => $by->id])->save();
         AskBuyer::settle($deal);
-        Offer::find($deal->offer_id)?->log(OfferEventType::Note, $by, ['text' => 'Договор с покупателем подписан вне системы — данные покупателя не нужны']);
+        Offer::find($deal->offer_id)?->log(OfferEventType::Note, $by, ['text' => 'Договор подписан вне системы, данные покупателя не нужны']);
     }
 
     /** Шаг про договор или данные покупателя для него. */

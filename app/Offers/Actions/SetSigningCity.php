@@ -28,7 +28,7 @@ final class SetSigningCity
             throw ValidationException::withMessages(['signing_city' => 'Сделка уже не идёт']);
         }
         if ($deal->signing_at !== null || $deal->contractSigned()) {
-            throw ValidationException::withMessages(['settlement_id' => 'Запись уже подтверждена, другой город — через чат сделки']);
+            throw ValidationException::withMessages(['settlement_id' => 'Запись уже подтверждена, другой город можно выбрать через чат сделки']);
         }
         DB::transaction(function () use ($deal, $city, $by) {
             $deal = Deal::whereKey($deal->id)->lockForUpdate()->firstOrFail();

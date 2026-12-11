@@ -6,17 +6,33 @@
 @php
     $name = \App\Media\DocName::of($media);
     $ext = strtolower(pathinfo((string) $media->file_name, PATHINFO_EXTENSION));
-    $by = $media->model instanceof \App\Workflow\Requirement ? $deal->buyer?->name : null;
+    // Кто приложил (11.12.2026, владелец: «должно быть подписано, кто приложил и во сколько»): `by` у файла (с 11.12.2026), у файла
+    // просьбы шага без него — менеджер сделки, у старого файла сделки — по строке «Истории» «Подписанный договор приложил …» в ту же минуту.
+    $byId = (int) $media->getCustomProperty('by');
+    $by = match (true) {
+        $byId > 0 => \App\Users\User::find($byId)?->name,
+        $media->model instanceof \App\Workflow\Requirement => $deal->buyer?->name,
+        default => \App\Users\User::find(\App\Offers\OfferEvent::where('offer_id', $deal->offer_id)->where('payload->text', 'like', 'Подписанный договор приложил%')
+            ->whereBetween('created_at', [$media->created_at->copy()->subMinute(), $media->created_at->copy()->addMinute()])->value('user_id'))?->name,
+    };
     $sub = trim(($by ? $by.', ' : '').\App\Support\Ago::at($media->created_at, true, words: false), ', ');
     $id = 'reject-file-'.$media->id;
     $can = auth()->user()?->canEditDeals() && $deal->isActive();
     $askWhat = $media->collection_name === 'signed_contract' || ($media->model instanceof \App\Workflow\Requirement && $media->model->stage?->aboutContract()) ? 'Это не договор' : 'Это не тот документ';
 @endphp
-<x-ui.file :name="$name.($ext && ! str_ends_with(mb_strtolower($name), '.'.$ext) ? '.'.$ext : '')" :href="'/files/'.$media->id" :mime="$media->mime_type" :bytes="$media->size" :size="$sub" :note="$note" :note-tone="$noteTone">
+<x-ui.file :name="$name.($ext && ! str_ends_with(mb_strtolower($name), '.'.$ext) ? '.'.$ext : '')" :href="'/files/'.$media->id" :mime="$media->mime_type" :bytes="$media->size" :size="$sub" :note="$note" :note-tone="$noteTone" {{ $attributes }}>
     @if ($can)
         <x-ui.more :id="'file-more-'.$media->id" label="Действия с файлом" class="more-pill--bare">
             @isset($menu){{ $menu }}@endisset
-            <button type="button" class="menu-item w-full text-danger" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $id }}:open"><x-ui.icon name="x" class="size-5"/>Не тот файл…</button>
+            {{-- «Удалить» без просьбы заново — у файла сделки (11.12.2026, владелец: «возможность удалять или удалять и просить заново»);
+                 файл просьбы шага убирают только «Не тот файл…»: им шаг пройден, удаление возвращает его к менеджеру. --}}
+            @if ($media->collection_name === 'signed_contract')
+                <form method="post" action="/work/deals/{{ $deal->id }}/signed/{{ $media->id }}" class="contents" data-turbo-confirm="Удалить файл «{{ $name }}»?">
+                    @csrf @method('DELETE')
+                    <button type="submit" class="menu-item w-full text-danger" role="menuitem"><x-ui.icon name="trash" class="size-5"/>Удалить</button>
+                </form>
+            @endif
+            <button type="button" class="menu-item w-full text-danger" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $id }}:open"><x-ui.icon name="x" class="size-5"/>Не тот файл, попросить заново…</button>
         </x-ui.more>
     @endif
 </x-ui.file>

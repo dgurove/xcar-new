@@ -40,8 +40,8 @@
         @if ($action)
             <div class="mt-1 text-sm text-ink-muted">
                 Последнее действие {!! Ago::html($action['at'], time: true) !!}:
-                @if ($action['href'])<a href="{{ $action['href'] }}" class="text-ink">{{ $action['title'] }}</a>@else<span class="text-ink">{{ $action['title'] }}</span>@endif
-                — {{ mb_lcfirst($action['text']) }}
+                @if ($action['href'])<a href="{{ $action['href'] }}" class="text-ink">{{ $action['title'] }}</a>@else<span class="text-ink">{{ $action['title'] }}</span>@endif,
+                {{ mb_lcfirst($action['text']) }}
             </div>
         @endif
 

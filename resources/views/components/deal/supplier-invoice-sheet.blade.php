@@ -15,7 +15,7 @@
         @if ($mine && ($errors->first('invoice') ?: $errors->first('disclose')))<x-ui.flash tone="danger">{{ $errors->first('invoice') ?: $errors->first('disclose') }}</x-ui.flash>@endif
         @if ($files->isNotEmpty())
         <div>
-            <p class="field-label mb-2">Какой документ — счёт</p>
+            <p class="field-label mb-2">Какой из документов счёт</p>
             <div class="list">
                 @foreach ($files->take(6) as $f)
                     <label class="row items-center gap-3">

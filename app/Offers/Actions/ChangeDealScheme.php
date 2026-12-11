@@ -47,13 +47,13 @@ final class ChangeDealScheme
         // «Через Р.О.С.» — с НДС (17.11.2026, владелец): цены машины встают «С НДС» сами (галки НДС в окне сделки нет); обратно
         // схема за НДС идёт сама (`SchemeFollowsVat`), здесь круга нет — схема уже Р.О.С.
         if ($scheme === DealScheme::Ros && ! $deal->offer->prices_include_vat) {
-            app(UpdateOffer::class)($deal->offer, ['prices_include_vat' => true], $by, ['why' => 'Через Р.О.С. — с НДС']);
+            app(UpdateOffer::class)($deal->offer, ['prices_include_vat' => true], $by, ['why' => 'Схема через Р.О.С.']);
             $deal = $deal->fresh(['offer', 'contract.buyer.party']);
         }
         // Альфа ушла с Р.О.С. руками (20.11.2026, владелец: «убрать „с НДС“ — снова напрямую Альфе») — и наоборот: схема без
         // Р.О.С. у Альфы — без НДС, ставка и метка «С НДС» снимаются, в «Истории» строкой.
         if ($was === DealScheme::Ros && $scheme !== DealScheme::Ros && $deal->offer->vendor?->pay_before_pickup && (int) $deal->offer->supplier_vat > 0) {
-            app(UpdateOffer::class)($deal->offer, ['supplier_vat' => 0, 'supplier_vat_source' => 'human', 'supplier_vat_at' => now()], $by, ['why' => 'Не через Р.О.С. — без НДС']);
+            app(UpdateOffer::class)($deal->offer, ['supplier_vat' => 0, 'supplier_vat_source' => 'human', 'supplier_vat_at' => now()], $by, ['why' => 'Схема без Р.О.С.']);
             $deal = $deal->fresh(['offer', 'contract.buyer.party']);
         }
         $this->advance->rehome($deal, $by);

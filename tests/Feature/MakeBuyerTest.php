@@ -67,7 +67,7 @@ class MakeBuyerTest extends TestCase
     {
         $this->convert()->assertSessionHasNoErrors()
             ->assertRedirect(self::CRM.'/settings/users?preset=buyers&manager='.$this->boss->id)
-            ->assertSessionHas('toast', 'Олег Данилин — покупатель Виталий Зайцев');
+            ->assertSessionHas('toast', 'Олег Данилин теперь покупатель Виталий Зайцев');
 
         $buyer = $this->manager->fresh();
         $this->assertTrue($buyer->isBuyer());

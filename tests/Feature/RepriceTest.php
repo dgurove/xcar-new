@@ -647,7 +647,7 @@ class RepriceTest extends TestCase
 
         $flow = RepriceFlow::for($this->offer->fresh());
         $this->assertSame([5550000, '+50 000 руб.'], [$flow->agreedAmount(), $flow->rise()]);
-        $this->assertSame('Добрый день! Наше предложение — 5 550 000 руб. (максимальная ставка 5 500 000 руб. +50 000 руб.).', str_replace("\u{A0}", ' ', $flow->replyText()));
+        $this->assertSame('Добрый день! Предлагаем 5 550 000 руб. (максимальная ставка 5 500 000 руб. +50 000 руб.).', str_replace("\u{A0}", ' ', $flow->replyText()));
         $this->assertSame(5550000, (int) $deal->fresh()->cost);
     }
 }

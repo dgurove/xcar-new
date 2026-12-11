@@ -37,7 +37,7 @@
             <tr class="sum"><td></td><td>Сальдо на {{ $to->format('d.m.Y') }}</td><td class="n">{{ $closing > 0 ? Money::nums($closing, 2) : '' }}</td><td class="n">{{ $closing < 0 ? Money::nums(-$closing, 2) : '' }}</td></tr>
         </tbody>
     </table>
-    <p style="margin-top:12px">{{ $closing > 0 ? 'На '.$to->format('d.m.Y').' задолженность '.$party->name.' перед '.$self->name.' — '.Money::nums($closing, 2).' ₽' : ($closing < 0 ? 'На '.$to->format('d.m.Y').' задолженность '.$self->name.' перед '.$party->name.' — '.Money::nums(-$closing, 2).' ₽' : 'На '.$to->format('d.m.Y').' задолженности нет') }}</p>
+    <p style="margin-top:12px">{{ $closing > 0 ? 'На '.$to->format('d.m.Y').' задолженность '.$party->name.' перед '.$self->name.' составляет '.Money::nums($closing, 2).' ₽' : ($closing < 0 ? 'На '.$to->format('d.m.Y').' задолженность '.$self->name.' перед '.$party->name.' составляет '.Money::nums(-$closing, 2).' ₽' : 'На '.$to->format('d.m.Y').' задолженности нет') }}</p>
     <table class="sign">
         <tr><td>{{ $self->name }} <span class="line"></span></td><td>{{ $party->name }} <span class="line"></span></td></tr>
     </table>

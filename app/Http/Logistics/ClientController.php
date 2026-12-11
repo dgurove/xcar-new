@@ -91,7 +91,7 @@ class ClientController
             'inn' => ['nullable', 'regex:/^\d{10}(\d{2})?$/'],
             'address' => ['nullable', 'string', 'max:500'],
             'note' => ['nullable', 'string', 'max:2000'],
-        ], ['name.required' => 'Название или имя', 'inn.regex' => 'ИНН — 10 или 12 цифр']);
+        ], ['name.required' => 'Название или имя', 'inn.regex' => 'В ИНН 10 или 12 цифр']);
         $data['phone'] = Phone::normalize($data['phone'] ?? null);
 
         return $data;

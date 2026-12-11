@@ -77,7 +77,7 @@ final class IssueServiceInvoice
                 lines: [['title' => $title, 'qty' => 1, 'unit' => 'svc', 'price' => round($amount, 2), 'kind' => ChargeKind::Service->value]], offerId: $offer?->id);
             // Машина системы — `offer_id`; её название из поля словами не дублируется (как в `AttachServiceCar`).
             $invoice->update(['car_title' => $offer ? null : $car, 'credit_deal_id' => $deal?->id, 'manager_id' => $manager?->id]);
-            $offer?->log(OfferEventType::Note, $by, ['text' => 'Ссылка на оплату '.Money::rub($invoice->total).' — '.($payer === null ? ($manager?->shortName() ?? 'без менеджера') : $party->name)]);
+            $offer?->log(OfferEventType::Note, $by, ['text' => 'Ссылка на оплату '.Money::rub($invoice->total).($payer === null ? ($manager ? ' для '.$manager->shortName() : ' без менеджера') : ' для '.$party->name)]);
 
             return $invoice;
         });
