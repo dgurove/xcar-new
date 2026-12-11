@@ -105,14 +105,15 @@ function party(role) {
     ];
 }
 
-// Подписи по ГОСТ: линия подписи и линия расшифровки, под ними «подпись» и «фамилия, инициалы».
+// Подписи: линия подписи и расшифровка между косыми чертами, под ними «подпись» и «фамилия, инициалы».
 function signs(roles) {
     const two = roles.length > 1;
     const out = [fieldLine([`**${roles[0]}**`, ...(two ? [{ col: 105 }, `**${roles[1]}**`] : [])], { before: 160 })];
-    const line = [{ to: 38 }, { col: 44 }, { to: 92 }];
-    out.push(fieldLine(two ? [...line, { col: 105 }, { to: 143 }, { col: 149 }, { to: 180 }] : line, { before: 300 }));
-    const caps = [{ t: 'подпись', at: 19 }, { t: 'фамилия, инициалы', at: 68 }];
-    out.push(hintLine(two ? [...caps, { t: 'подпись', at: 124 }, { t: 'фамилия, инициалы', at: 164.5 }] : caps, { keep: false }));
+    // «____________ / ______________________ /» — подпись и расшифровка между косыми чертами, как принято в договорах.
+    const line = [{ to: 36 }, ' / ', { to: 86 }, ' /'];
+    out.push(fieldLine(two ? [...line, { col: 105 }, { to: 141 }, ' / ', { to: 177 }, ' /'] : line, { before: 300 }));
+    const caps = [{ t: 'подпись', at: 18 }, { t: 'фамилия, инициалы', at: 62.5 }];
+    out.push(hintLine(two ? [...caps, { t: 'подпись', at: 123 }, { t: 'фамилия, инициалы', at: 160.5 }] : caps, { keep: false }));
 
     return out;
 }
