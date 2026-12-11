@@ -129,12 +129,13 @@ final class SbpLink implements Gateway
         return ['id' => $id, 'status' => 'pending', 'payment_id' => ''];
     }
 
-    /** Строка выписки — оплата по наклейке: зачисление Сбера с номером нашего мерчанта (`xcar.sbp_link.merchant`). */
+    /** Строка выписки — оплата по наклейке: зачисление Сбера с номером одного из наших мерчантов (`xcar.sbp_link.merchant`, СБП и SberPay). */
     public static function matches(Transaction $tx): bool
     {
-        $merchant = (string) config('xcar.sbp_link.merchant');
+        $merchants = array_filter(array_map('trim', explode(',', (string) config('xcar.sbp_link.merchant'))));
 
-        return $tx->isIncoming() && $merchant !== '' && preg_match('/Мерчант\s*№?\s*'.preg_quote($merchant, '/').'\b/u', (string) $tx->purpose) === 1;
+        return $tx->isIncoming() && $merchants !== []
+            && preg_match('/Мерчант\s*№?\s*(?:'.implode('|', array_map(fn ($m) => preg_quote($m, '/'), $merchants)).')\b/u', (string) $tx->purpose) === 1;
     }
 
     /**
