@@ -7,11 +7,12 @@
 @php $tag = $static ? 'div' : ($href ? 'a' : 'button'); @endphp
 <{{ $tag }} @if ($static) @elseif ($href) href="{{ $href }}" @elseif ($emit) type="button" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $emit }}" @else type="button" data-action="sheet#open" @endif {{ $attributes->class('step-task') }}>
     {{-- Значок — общий `x-ui.row-icon` (05.12.2026: был свой `.step-task-icon` того же вида с мелким значком). --}}
-    <x-ui.row-icon>
+    {{-- Логотип поставщика — 24 без круга, вровень с кружками пунктов шага (11.12.2026, владелец: «зачем лого страховой такое огромное»). --}}
+    <x-ui.row-icon @class(['!size-6 !bg-transparent' => $vendor && ! $avatar])>
         @if ($avatar)
             <x-ui.avatar :user="$avatar" :size="36"/>
         @elseif ($vendor)
-            <x-vendor.logo :vendor="$vendor" class="!size-9"/>
+            <x-vendor.logo :vendor="$vendor" class="!size-6"/>
         @else
             <x-ui.icon :name="$icon" class="size-5"/>
         @endif

@@ -680,7 +680,8 @@ class Position extends Model
 
     // `letter_by_hand` — «Без письма — сообщили сами» (`SkipLetter`): печатался в шаге строкой «letter_by_hand: 1» (16.11.2026).
     /** Служебные ключи позиции (письмо поставщику) — не поля этапа: на экране их нет. */
-    public const LETTER_KEYS = ['letter_id', 'letter_at', 'reply_at', 'letter_failed', 'letter_bounced', 'letter_by_hand', 'letter_skip'];
+    // `buyer_asked` — реквизиты у менеджера запросили на этом шаге (`AskBuyer::nudge`, 11.12.2026): печатался строкой «buyer_asked: …».
+    public const LETTER_KEYS = ['letter_id', 'letter_at', 'reply_at', 'letter_failed', 'letter_bounced', 'letter_by_hand', 'letter_skip', 'buyer_asked'];
 
     /** Поля этапа, что вписали люди (адрес, дата вывоза…), — без служебных ключей. */
     public function fields(): array
