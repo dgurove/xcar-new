@@ -57,6 +57,7 @@ export default class extends Controller {
     }
 
     disconnect() {
+        this.closeMenu();
         document.removeEventListener('visibilitychange', this.onVisible);
         window.removeEventListener('chat:open', this.onOpen);
         window.removeEventListener('online', this.onOnline);
@@ -291,7 +292,7 @@ export default class extends Controller {
         this.open(event.currentTarget, event.clientX, event.clientY);
     }
 
-    // Кружок «⌄» в углу пузыря (ПК, на наведении): меню — под ним, у края пузыря.
+    // Кружок «⌄» в углу пузыря (ПК — на наведении, телефон — всегда): меню — под ним, у края пузыря.
     more(event) {
         event.stopPropagation();
         const btn = event.currentTarget, r = btn.getBoundingClientRect();
@@ -325,9 +326,23 @@ export default class extends Controller {
         menu.style.left = `${Math.max(8, Math.min(x, w - menu.offsetWidth - 8))}px`;
         menu.style.top = `${Math.max(8, Math.min(y, h - menu.offsetHeight - 8))}px`;
         navigator.vibrate?.(10);
+        // Меню ручное (`popover="manual"`, 11.12.2026, владелец: «зажимаешь — меню появляется, убираешь палец — уходит, нажать
+        // невозможно»): само закрывалось браузером на отпущенный палец. Закрывает новое касание мимо меню, Escape, прокрутка ленты.
+        this.onOutside = (e) => { if (!menu.contains(e.target)) this.closeMenu(); };
+        this.onEscape = (e) => { if (e.key === 'Escape') this.closeMenu(); };
+        this.onMenuScroll = () => this.closeMenu();
+        setTimeout(() => {
+            if (!menu.matches(':popover-open')) return;
+            document.addEventListener('pointerdown', this.onOutside, true);
+            document.addEventListener('keydown', this.onEscape);
+            this.listTarget.addEventListener('scroll', this.onMenuScroll, { passive: true });
+        }, 0);
     }
 
     closeMenu() {
+        document.removeEventListener('pointerdown', this.onOutside, true);
+        document.removeEventListener('keydown', this.onEscape);
+        if (this.onMenuScroll) this.listTarget.removeEventListener('scroll', this.onMenuScroll);
         if (this.hasMenuTarget && this.menuTarget.matches(':popover-open')) this.menuTarget.hidePopover();
     }
 

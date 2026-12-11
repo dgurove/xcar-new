@@ -1,5 +1,5 @@
 {{-- Бар поля чата и меню пузыря — одни на чаты сайта и переписку бота (`chat_controller`): чип ответа или правки,
-     превью, скрепка, капсула ввода, круглая «отправить» (бледная, пока нечего слать); меню — один popover на ленту.
+     превью, скрепка, капсула ввода, круглая «отправить» (бледная, пока нечего слать); меню — один popover на ленту (ручной: закрывает касание мимо, а не отпущенный после долгого нажатия палец — `chat#open`).
      draft — ключ черновика, accept — что можно приложить (пусто — любой файл, как в мессенджере, 25.11.2026). --}}
 @props(['draft', 'placeholder' => 'Сообщение', 'accept' => '', 'step' => null])
 <div class="chat-bar">
@@ -20,7 +20,7 @@
         <button class="chat-send is-empty" aria-label="Отправить" data-chat-target="submit"><x-ui.icon name="send" class="size-5"/></button>
     </form>
 </div>
-<div class="menu" popover data-chat-target="menu" role="menu">
+<div class="menu" popover="manual" data-chat-target="menu" role="menu">
     <button type="button" class="menu-item w-full" role="menuitem" data-action="chat#reply"><x-ui.icon name="reply" class="size-5"/>Ответить</button>
     <button type="button" class="menu-item w-full" role="menuitem" data-action="chat#copy" data-chat-target="copyItem"><x-ui.icon name="copy" class="size-5"/>Скопировать</button>
     <button type="button" class="menu-item w-full" role="menuitem" data-action="chat#startEdit" data-chat-target="ownItem editItem"><x-ui.icon name="edit" class="size-5"/>Изменить</button>

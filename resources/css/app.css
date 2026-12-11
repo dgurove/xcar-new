@@ -7173,9 +7173,14 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .msg-deleted { margin-top: .25rem; font-size: var(--text-xs); color: var(--color-ink-dim); }
   .msg[data-deleted] .msg-bubble { background: transparent; box-shadow: inset 0 0 0 1px var(--color-line); }
   .msg[data-deleted] .msg-text, .msg[data-deleted] .msg-file { color: var(--color-ink-dim); }
-  /* Меню пузыря на ПК — кружок «⌄» в правом верхнем углу при наведении, фоном самого пузыря поверх текста (17.11.2026, владелец:
-     удаление «красиво, удобно, ненавязчиво»). На телефоне его нет — долгое нажатие. */
+  /* Меню пузыря — кружок «⌄» в правом верхнем углу, фоном самого пузыря поверх текста (17.11.2026, владелец: удаление «красиво,
+     удобно, ненавязчиво»): на ПК — при наведении, на телефоне — всегда, рядом с долгим нажатием (11.12.2026, владелец: «должно
+     быть и то и то»); текст пузыря на телефоне отступает от него справа. */
   .msg-more { display: none; position: absolute; top: .25rem; right: .25rem; z-index: 1; width: 1.5rem; height: 1.5rem; align-items: center; justify-content: center; border-radius: 999px; background: inherit; color: var(--color-ink-muted); }
+  @media (pointer: coarse) {
+    .msg-more { display: flex; opacity: .7; }
+    .msg-bubble.has-more { padding-right: 1.75rem; }
+  }
   @media (hover: hover) and (pointer: fine) {
     .msg:hover .msg-more, .msg-more:focus-visible { display: flex; }
     .msg-more:hover { color: var(--color-ink); background: var(--color-line); }
