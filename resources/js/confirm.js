@@ -6,6 +6,7 @@ import { openSheet, closeSheet, outside } from './sheet';
 // (+ -quote-by) — цитата с подписью, например комментарий менеджера. options.label и options.cancel — свои подписи кнопок
 // («Не сохранять?» → «Закрыть» / «Остаться», sheet.js dismiss). options.alt — третья кнопка между ними ({ label, danger }:
 // «Сохранить изменения?» → «Сохранить» / «Не сохранять» / «Остаться», как в iOS); с ней ответ — 'ok' | 'alt' | false.
+// { strong: true } — вторая такая же главная, как первая (11.12.2026, «Отказаться…»: оба пути — отказ, оба красные).
 // Глагол — data-turbo-confirm-label у нажатой кнопки (у кнопки со своим подтверждением, как строка
 // «в документе …»), иначе у формы, иначе подпись нажатой кнопки, иначе первое слово вопроса. Опасное — btn-danger, если кнопка была
 // опасной или вопрос начинается с «Удалить»/«Отклонить»/«Отменить»/«Снять».
@@ -42,7 +43,8 @@ export function confirmSheet(message, options = {}) {
         if (options.alt) {
             const alt = d.querySelector('[data-alt]');
             alt.textContent = options.alt.label;
-            alt.classList.add('btn-quiet', ...(options.alt.danger ? ['text-danger'] : []));
+            if (options.alt.strong) alt.classList.add(danger ? 'btn-danger' : 'btn-accent');
+            else alt.classList.add('btn-quiet', ...(options.alt.danger ? ['text-danger'] : []));
             alt.hidden = false;
             // Три кнопки в ряд на ПК не помещаются («Отмена» обрезалась, 11.10.2026) — столбиком, как лист действий iOS.
             alt.parentElement.classList.remove('sm:flex-row-reverse');
