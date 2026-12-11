@@ -7112,7 +7112,15 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .msg.is-mine.has-step { justify-content: end; }
   .msg.has-step > .msg-bubble { max-width: none; }
   .msg-step { min-width: 0; }
-  .msg-step:has(.btn, .msg-step-key) { border-radius: 6px 6px 18px 18px; overflow: clip; }
+  .msg-step:has(.btn, .msg-step-key) { border-radius: 6px 6px 18px 18px; overflow: clip;
+    /* Тень плиток — та же, что у пузыря (11.12.2026, владелец: «кнопкам тоже такую тень»): фильтром обёртки — ложится по каждой
+       плитке со скруглениями, а обрезка `overflow: clip` её не съедает. В тёмной — без тени, как у пузыря. */
+    filter: drop-shadow(0 1px .5px rgb(11 20 26 / .16)); }
+  .dark .msg-step:has(.btn, .msg-step-key) { filter: none; }
+  /* Плитки в тёмной — цветом пузыря площадки, а не темнее его (11.12.2026). */
+  .dark .msg-step .btn, .dark .msg-step-key { background: #262626; }
+  .dark .msg-step .btn:active, .dark .msg-step-key:active { background: #303030; }
+  @media (hover: hover) { .dark .msg-step .btn:hover, .dark .msg-step-key:hover { background: #303030; } }
   .msg-step .ask-action, .msg-step .ask-action-form, .msg-step-keys { display: grid; gap: 2px; }
   /* Ряд «Отказываюсь | Напомнить через…» (утилиты `mt-2 gap-2` — слоем выше, отсюда !important): в одну строку, если влезают
      целиком, иначе по одной в строку, как в Telegram, без «…». */
@@ -7120,11 +7128,27 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .msg-step .ask-action > .flex > *, .msg-step .ask-action > .flex > .contents > .btn { flex: 1 1 max-content !important; min-width: 0; padding-inline: .75rem !important; }
   .msg-step .btn .truncate { overflow: visible !important; white-space: normal !important; text-overflow: clip !important; }
   .msg-step-keys.is-pair { grid-template-columns: 1fr 1fr; }
+  /* «Оплатить | Копировать ссылку» (`x-chat.pay-keys`): в ряд, копированию со значком — побольше места. */
+  .msg-step-keys.is-pay { grid-template-columns: minmax(0, 1fr) max-content; }
+  .msg-step .btn:has(> svg) { gap: .375rem; padding-inline: 1rem; }
+  /* Плитка уводит из чата (страница оплаты, сделка, выбор дня) — стрелкой ↗ в углу, как ссылка у inline-кнопки Telegram: ответ и
+     переход видно сразу (11.12.2026). */
+  .msg-step .msg-step-out { position: relative; }
+  .msg-step .msg-step-out::after { content: ''; position: absolute; top: .375rem; right: .4375rem; width: .5rem; height: .5rem; background: currentColor; opacity: .8;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 1h7v7M9 1 1 9' fill='none' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 1h7v7M9 1 1 9' fill='none' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E") center / contain no-repeat; }
   .msg-step .btn, .msg-step-key { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 2.5rem; height: auto; padding: .5rem .75rem;
     border-radius: 6px; background: var(--color-surface); color: var(--color-accent-text); text-align: center; font-size: var(--text-base); font-weight: 500; line-height: 1.25; box-shadow: none; }
+  /* Кнопки сотрудника (`.msg-step-key`) — тем же системным шрифтом, что `.btn` менеджера, а не Onest (11.12.2026: «Беру в работу» у них
+     было разным); отказ («Отказываюсь», `data-turbo-confirm-danger`) — красным словом, как его «Вы уверены?». */
+  .msg-step-key { font-family: var(--font-ui); }
+  .msg-step .btn[data-turbo-confirm-danger], .msg-step-key[data-turbo-confirm-danger] { color: var(--color-danger); }
   .msg-step .btn:active, .msg-step-key:active { background: var(--color-surface-2); }
   @media (hover: hover) { .msg-step .btn:hover, .msg-step-key:hover { background: var(--color-surface-2); color: var(--color-accent-text); } }
   /* «Ждём ответа менеджера» под вопросом о цене и времени — строкой, а не пилюлей: серая пилюля на сером читалась кнопкой. */
+  /* Кнопки и под ними строкой «Ждём ответа менеджера» (`x-chat.pay-keys staff`): скругление пузыря — у плиток, строка ниже без обрезки. */
+  .msg-step:has(> .msg-step-off):has(> .msg-step-keys) { border-radius: 0; overflow: visible; display: grid; gap: .25rem; }
+  .msg-step > .msg-step-keys:has(+ .msg-step-off) { border-radius: 6px 6px 18px 18px; overflow: clip; }
   .msg-step-off > span { display: block; padding-inline: .25rem; font-size: var(--text-sm); line-height: 1.125rem; color: var(--color-ink-muted); }
   .msg-step-done { display: flex; align-items: center; gap: .375rem; padding-inline: .25rem; font-size: var(--text-sm); color: var(--color-ink-muted); }
   .msg-step-done > svg { color: var(--color-open); }

@@ -25,7 +25,7 @@
         @if ($done)
             <p class="msg-step-done"><x-ui.icon name="check" class="size-4 shrink-0"/><span class="nums min-w-0">{{ $done }}</span></p>
         @elseif ($manager)
-            <a href="{{ \App\Chats\Chat::carHref($deal->offer, $user, $deal->href().'#reprice') }}" class="btn btn-accent btn-block" {!! \App\Chats\Chat::sheetAttrs($deal->offer) !!}>Ответить</a>
+            <a href="{{ \App\Chats\Chat::carHref($deal->offer, $user, $deal->href().'#reprice') }}" class="btn btn-accent btn-block msg-step-out" {!! \App\Chats\Chat::sheetAttrs($deal->offer) !!}>Ответить</a>
         @else
             <div class="msg-step-off"><span>Ждём ответа менеджера</span></div>
         @endif

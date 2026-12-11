@@ -21,13 +21,13 @@
         @if ($said)
             <p class="msg-step-done !items-start"><x-ui.icon name="check" class="mt-0.5 size-4 shrink-0"/>@if ($deal->signing_at)<span class="min-w-0">{{ $said }}</span>@else<x-deal.signing-wish-lines :deal="$deal" :title="$preparing ? 'Предварительный день' : 'Покупатель может'"/>@endif</p>
             @if ($preparing && $manager)
-                <a href="{{ $href }}" class="btn btn-quiet btn-block" {!! \App\Chats\Chat::sheetAttrs($deal->offer) !!}>Изменить день</a>
+                <a href="{{ $href }}" class="btn btn-quiet btn-block msg-step-out" {!! \App\Chats\Chat::sheetAttrs($deal->offer) !!}>Изменить день</a>
             @endif
         @elseif (! $deal->signing_at && ! $deal->signsByAppointment() && ($city = $deal->signingCity?->name))
             {{-- Город сменили на не Москву (11.12.2026): дня нет — что вместо него. --}}
             <p class="msg-step-done !items-start"><x-ui.icon name="check" class="mt-0.5 size-4 shrink-0"/><span class="min-w-0">Подписание {{ \App\Offers\Actions\SkipSigningBooking::in($city) }}, без записи</span></p>
         @elseif ($asks && $manager)
-            <a href="{{ $href }}" class="btn btn-accent btn-block" {!! \App\Chats\Chat::sheetAttrs($deal->offer) !!}>Выбрать день</a>
+            <a href="{{ $href }}" class="btn btn-accent btn-block msg-step-out" {!! \App\Chats\Chat::sheetAttrs($deal->offer) !!}>Выбрать день</a>
         @elseif ($asks)
             <div class="msg-step-off"><span>Ждём ответа менеджера</span></div>
         @endif

@@ -33,7 +33,7 @@
             @if ($here)
                 <x-deal.ask-action :ask="$ask" variant="keys" :back="\App\Chats\Chat::path($chat->id)"/>
             @elseif ($manager)
-                <a href="{{ \App\Chats\Chat::carHref($deal->offer, $user, $deal->href().'#step') }}" class="btn btn-quiet btn-block" {!! \App\Chats\Chat::sheetAttrs($deal->offer) !!}>Открыть сделку</a>
+                <a href="{{ \App\Chats\Chat::carHref($deal->offer, $user, $deal->href().'#step') }}" class="btn btn-quiet btn-block msg-step-out" {!! \App\Chats\Chat::sheetAttrs($deal->offer) !!}>Открыть сделку</a>
             @elseif ($press)
                 {{-- Два коротких ответа — в один ряд, как в Telegram («Беру в работу | Отказываюсь»). --}}
                 <div @class(['msg-step-keys', 'is-pair' => $exits->count() === 2 && $exits->every(fn ($e) => mb_strlen($e->label) <= 16)]) aria-label="Ответить за менеджера">
@@ -53,6 +53,10 @@
                     @endforeach
                 </div>
             @elseif ($exits->isNotEmpty())
+                {{-- Шаг оплаты ссылкой — сотруднику «Копировать ссылку» (11.12.2026): переслать покупателю могут и сами. --}}
+                @if (! $readonly && ($payLink = \App\Billing\PayOffer::stepLink($deal, $r->stage)))
+                    <x-chat.pay-keys :link="$payLink" staff/>
+                @endif
                 <div class="msg-step-off"><span>Ждём ответа менеджера</span></div>
             @endif
         @else

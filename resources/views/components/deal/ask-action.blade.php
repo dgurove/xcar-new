@@ -77,12 +77,16 @@
             @csrf @if ($back)<input type="hidden" name="back" value="{{ $back }}">@endif
             <button type="submit" class="btn btn-quiet btn-block">Не подходит</button>
         </form>
-        <a href="{{ $ask->href() }}" class="btn btn-quiet btn-block">Другой день…</a>
+        <a href="{{ $ask->href() }}" class="btn btn-quiet btn-block msg-step-out">Другой день…</a>
+    @elseif ($variant === 'keys' && ($payLink = \App\Billing\PayOffer::stepLink($deal, $ask->requirement?->stage)))
+        {{-- Оплата ссылкой (11.12.2026, владелец выбрал В1: «Оплатить | Копировать ссылку» в ряд, у копирования — значок): «Оплатить» — сама
+             страница оплаты, копирование — ссылкой для покупателя (`copy_controller`). --}}
+        <x-chat.pay-keys :link="$payLink"/>
     @elseif (\App\Support\Surface::current() === \App\Support\Surface::Chat)
         {{-- В XCAR Chat шаг сделки — шторкой поверх чата (`x-ui.deal-sheet`). --}}
-        <a href="{{ \App\Chats\Chat::carHref($deal->offer, auth()->user(), $ask->href()) }}" @class(['btn btn-accent', 'btn-s' => in_array($size, ['s', 'sm'], true), 'btn-block' => $variant !== 'row']) {!! \App\Chats\Chat::sheetAttrs($deal->offer) !!}>{{ $ask->link }}</a>
+        <a href="{{ \App\Chats\Chat::carHref($deal->offer, auth()->user(), $ask->href()) }}" @class(['btn btn-accent', 'btn-s' => in_array($size, ['s', 'sm'], true), 'btn-block' => $variant !== 'row', 'msg-step-out' => $variant === 'keys']) {!! \App\Chats\Chat::sheetAttrs($deal->offer) !!}>{{ $ask->link }}</a>
     @else
-        <x-ui.button :href="$ask->href()" :size="$size" :block="$variant !== 'row'">{{ $ask->link }}</x-ui.button>
+        <x-ui.button :href="$ask->href()" :size="$size" :block="$variant !== 'row'" @class(['msg-step-out' => $variant === 'keys'])>{{ $ask->link }}</x-ui.button>
     @endif
     @if ($pickup)
         <button type="button" class="{{ $variant === 'keys' ? 'btn btn-quiet btn-block' : 'retreat-link' }}" data-action="sheet#open">Попросить вывоз…</button>

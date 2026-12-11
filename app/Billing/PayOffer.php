@@ -20,6 +20,22 @@ use Illuminate\Support\Collection;
  */
 final class PayOffer
 {
+    /**
+     * Ссылка оплаты шага сделки (11.12.2026, владелец: под «Привет, нужно оплатить подбор» не хватает «Копировать ссылку» — менеджер
+     * пересылает её покупателю): шаг оплаты, платим не поставщику, у сделки ровно один отправленный менеджеру неоплаченный счёт с
+     * открытой ссылкой. Иначе null — кнопка ведёт на шаг сделки, как раньше. Одна дверь для чата менеджера, сотрудника и Telegram.
+     */
+    public static function stepLink(Deal $deal, ?\App\Workflow\Stage $stage): ?PayLink
+    {
+        if (! $stage?->isPayStep() || $deal->paysSupplierOn($stage)) {
+            return null;
+        }
+        $links = $deal->issuedInvoices()->whereNotNull('shown_at')->where('state', '!=', InvoiceState::Paid)->with('payLinks')->get()
+            ->filter(fn (Invoice $i) => $i->remaining() > 0)->map(fn (Invoice $i) => $i->openLink())->filter()->values();
+
+        return $links->count() === 1 ? $links->first() : null;
+    }
+
     /** Будет ли у счёта ссылка на оплату, когда его отправят (сейчас или после отправки). */
     public static function linked(Invoice $i): bool
     {

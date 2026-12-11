@@ -160,7 +160,25 @@ final class ChatNotice extends Notice
             ? array_values(array_filter([$m->preview(3500), $chat->offer?->number ? Text::tag($chat->offer) : null]))
             : Text::lines($chat->offer, $m->preview(3500));
 
-        return ['title' => $title, 'lines' => $lines, 'button' => 'Открыть чат'];
+        return ['title' => $title, 'lines' => $lines, 'button' => 'Открыть чат', 'keyboard' => $this->payKeys()];
+    }
+
+    /**
+     * Вопрос шага оплаты ссылкой — те же кнопки, что под ним в чате (`x-chat.pay-keys`, 11.12.2026): «Оплатить» — страница оплаты,
+     * «Копировать ссылку» — кнопкой Telegram `copy_text`; сотруднику — только копирование.
+     *
+     * @return list<list<array<string, mixed>>>
+     */
+    private function payKeys(): array
+    {
+        $r = $this->message->requirement_id ? $this->message->requirement : null;
+        $link = $r?->isOpen() && $r->deal ? \App\Billing\PayOffer::stepLink($r->deal, $r->stage) : null;
+        if (! $link) {
+            return [];
+        }
+        $copy = ['text' => 'Копировать ссылку', 'copy_text' => ['text' => $link->url()]];
+
+        return [$this->forStaff ? [$copy] : [['text' => 'Оплатить', 'url' => $link->url()], $copy]];
     }
 
     /** Сотруднику в чате площадки — CRM (там и обращения с сайта), остальным — сайт. */
