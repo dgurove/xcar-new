@@ -106,17 +106,28 @@ final class Text
 
     /**
      * Текст без VIN — сотрудникам (11.12.2026, владелец: VIN в уведомлениях сотрудникам не пишем, «у сотрудников везде»): 17 знаков
-     * VIN (без I, O, Q, с цифрой и буквой) и «VIN» перед ним, разделитель « / » или «, » до него; пустые скобки и `<code>` — прочь.
+     * VIN (без I, O, Q, с цифрой и буквой, любым регистром) со словом «VIN» перед ним и своим разделителем: «(Н308СО799 / WBA…)» →
+     * «(Н308СО799)», «VIN: X, пробег» → «пробег», «(X)» — целиком. Остальной текст не трогается; теги, кроме `<code>`, — тоже
+     * (VIN в адресе ссылки не режем).
      */
     public static function withoutVin(?string $text): string
     {
+        $text = (string) $text;
         $vin = '(?<![A-Z0-9])(?=[A-HJ-NPR-Z0-9]{17}(?![A-Z0-9]))(?=[A-HJ-NPR-Z0-9]{0,16}\d)(?=[A-HJ-NPR-Z0-9]{0,16}[A-HJ-NPR-Z])[A-HJ-NPR-Z0-9]{17}';
-        $out = (string) preg_replace('/(?:\s*[\/,])?\s*(?:VIN:?\s*)?(?:<code>\s*)?'.$vin.'(?:\s*<\/code>)?/u', '', (string) $text);
-        if ($out === (string) $text) {
-            return $out;
+        $v = '(?:VIN:?[ \t]*)?(?:<code>[ \t]*)?'.$vin.'(?:[ \t]*<\/code>)?';
+        $tags = [];
+        $safe = (string) preg_replace_callback('/<(?!\/?code>)[^>]*>/u', function ($m) use (&$tags) {
+            $tags[] = $m[0];
+
+            return "\x00".(count($tags) - 1)."\x00";
+        }, $text);
+        // Строка из одного VIN — вместе с переводом строки: пустой строки на её месте не остаётся.
+        $out = (string) preg_replace(['/^[ \t]*'.$v.'[ \t]*(?:\r?\n|$)/imu', '/[ \t]*\([ \t]*'.$v.'[ \t]*\)/iu', '/[ \t]*[\/,][ \t]*'.$v.'/iu', '/'.$v.'[ \t]*[\/,][ \t]*/iu', '/[ \t]*'.$v.'/iu'], '', $safe);
+        if ($out === $safe) {
+            return $text;
         }
 
-        return mb_trim((string) preg_replace(['/<code>\s*<\/code>/u', '/\(\s*\)/u', '/\(\s+/u', '/\s+\)/u', '/[ \t]{2,}/u', '/^[,\s]+|[,\s]+$/u'], ['', '', '(', ')', ' ', ''], $out));
+        return trim((string) preg_replace_callback('/\x00(\d+)\x00/', fn ($m) => $tags[(int) $m[1]], $out));
     }
 
     /** Админ или модератор CRM: им номер убытка в Telegram. Менеджер без этих ролей — нет. */

@@ -109,6 +109,12 @@ final class NoticeFaces
         if ($user?->isStaff() && ! auth()->user()?->isStaff()) {
             $user = null;
         }
+        // Сотруднику VIN не пишем (11.12.2026, `Text::withoutVin`) — и в строках, записанных раньше; сообщение чата — слова человека.
+        if (($reader = auth()->user()) && \App\Telegram\Text::staff($reader) && ! str_starts_with((string) ($data['subject'] ?? ''), \App\Chats\Chat::subject(''))) {
+            $title = \App\Telegram\Text::withoutVin($title);
+            $what = $what === null ? null : \App\Telegram\Text::withoutVin((string) $what);
+            $more = $more === null ? null : \App\Telegram\Text::withoutVin((string) $more);
+        }
 
         return [
             'car' => $car ?: $title, 'what' => $what, 'more' => $more, 'user' => $user,

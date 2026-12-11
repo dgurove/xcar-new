@@ -57,7 +57,7 @@
                         <x-ui.file-icon :name="$f->name" :mime="$f->mime"/>
                         <span class="msg-file-name"><x-ui.file-name :name="$f->name"/></span>
                     </a>
-                    <div class="msg-file-sub"><span class="nums">{{ \App\Support\FileSize::short($f->size) }}</span>@if (!$deleted)<span aria-hidden="true">-</span><a href="{{ $href }}" download="{{ $f->name }}" class="msg-file-get">Скачать</a>@endif</div>
+                    <div class="msg-file-sub"><span class="nums">{{ \App\Support\FileSize::short($f->size) }}</span>@if (!$deleted)<span aria-hidden="true">-</span><a href="{{ $href }}" download="{{ $f->name }}" class="msg-file-get" data-controller="file" data-action="file#share" data-file-name="{{ $f->name }}">Скачать</a>@endif</div>
                     @if ($f->deal_as && !$deleted)<div class="msg-file-deal"><x-ui.icon name="check" class="size-3.5"/>{{ \App\Chats\Actions\FileToDeal::MARKS[$f->deal_as] ?? '' }} в сделке</div>@endif
                 </div>
             @endforeach

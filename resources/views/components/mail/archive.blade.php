@@ -13,7 +13,7 @@
         <x-ui.icon name="clip" class="size-3.5"/>
         <span class="min-w-0 truncate" title="{{ $file->filename }}"><x-ui.file-name :name="$file->filename"/></span>
         @if ($shots->isNotEmpty())<span class="nums">{{ $shots->count() }} фото</span>@endif
-        <a href="{{ $base }}/attachments/{{ $file->id }}" download class="letter-link">Скачать</a>
+        <a href="{{ $base }}/attachments/{{ $file->id }}" download class="letter-link" data-controller="file" data-action="file#share" data-file-name="{{ $file->filename }}">Скачать</a>
     </div>
     @if ($shots->isNotEmpty())
         <div class="photo-row mt-2" data-controller="photos" data-photos-readonly-value="true">
