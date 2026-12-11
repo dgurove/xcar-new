@@ -54,7 +54,9 @@ final class Substeps
         // Вернулись в блок из другого (11.12.2026, владелец по VW 2610162184: «Отказываюсь» стояло пройденным «Черновиком»): то, что
         // осталось в журнале перед входом, — прежний проход блока; его строки не рисуются, вместо них одна — как вернулись:
         // отказ менеджера — «Дмитрий Макаров отказался», иначе исход.
-        if ($entered && $tail !== [] && ($from = $entered['from_id'] ?? null) && ! $byId->has($from)) {
+        $fromOutside = $entered && (($from = $entered['from_id'] ?? null) ? ! $byId->has($from)
+            : (($entered['from'] ?? null) !== null && ! $stages->contains('name', $entered['from'])));
+        if ($entered && $tail !== [] && $fromOutside) {
             $rows->push(['stage' => null, 'name' => self::returnName($entered, $position), 'state' => self::DONE, 'at' => $entered['at'],
                 'user_id' => $entered['user_id'], 'what' => [], 'for' => $entered['for']]);
             $tail = [];
@@ -89,7 +91,7 @@ final class Substeps
     /** Подпись возврата в блок: отказ менеджера (`Outcome::isRetreat`) — «Имя отказался», без склонения; иначе исход. */
     private static function returnName(array $entered, Position $position): string
     {
-        $from = Stage::with('exits.to')->find($entered['from_id']);
+        $from = $entered['from_id'] ? Stage::with('exits.to')->find($entered['from_id']) : null;
         $exit = $from?->exits->first(fn (Outcome $e) => $e->label === ($entered['raw_exit'] ?? $entered['exit']));
         if ($exit?->isRetreat()) {
             // Нажал сотрудник за менеджера — имя менеджера отменённой сделки.

@@ -111,8 +111,10 @@
         (bool) $debt => ['wait', 'Ждём оплату', $sinceHtml($since), $debt->late(), null, $payerRows[0] ?? $managerRow(e($debtWord))],
         (bool) $asked => ['wait', 'Ждём ответ менеджера', $sinceHtml($asked->created_at), $overdue, null, $managerRow()],
         $merged && $contactDue => ['us', 'Наш ход', $sinceHtml($since), $overdue, null, null],
-        (bool) $intakeEnd => ['wait', ($intakeAgain ? 'Опубликовано повторно до ' : 'Опубликовано до ').\App\Support\Ago::at($intakeEnd, true, words: false),
-            $intakeEnd->isPast() ? $late() : 'осталось '.$timer('until', $intakeEnd), $intakeEnd->isPast(), null, null],
+        // Приём кончился (ждут подтверждения или часы ещё не закрыли) — «Приём закрыт 18.12 17:00», без красного: никто не опоздал.
+        (bool) $intakeEnd => $intakeEnd->isPast()
+            ? ['check', 'Приём закрыт '.\App\Support\Ago::at($intakeEnd, true, words: false), null, false, null, null]
+            : ['wait', ($intakeAgain ? 'Опубликовано повторно до ' : 'Опубликовано до ').\App\Support\Ago::at($intakeEnd, true, words: false), 'осталось '.$timer('until', $intakeEnd), false, null, null],
         // Что именно у него просили (01.12.2026): просьба шага — под именем.
         $side === 'manager' => ['wait', 'Ждём менеджера', $sinceHtml($since), $overdue, null, $managerRow($askText ? e($askText) : null)],
         // Наша оплата поставщику — секундомер с прихода денег, без срока и красного (04.12.2026, владелец: «не таймер, а секундомер —
