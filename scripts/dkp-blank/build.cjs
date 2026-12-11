@@ -142,7 +142,7 @@ for (const b of text.blocks) {
         children.push(para([run(b.title, { bold: true })], { alignment: AlignmentType.CENTER, indent: { firstLine: 0 } }));
         children.push(para([run(b.sub, { bold: true })], { alignment: AlignmentType.CENTER, indent: { firstLine: 0 } }));
         // «г. ______» слева, «____» ______ 20__ г. — у правого поля (правая табуляция).
-        children.push(para([run('г. '), tab(true), tab(false), ...runs(b.date)], {
+        children.push(para([run('г. '), gap(1), tab(true), tab(false), ...runs(b.date)], {
             tabStops: [{ type: TabStopType.LEFT, position: mm(60) }, { type: TabStopType.RIGHT, position: W }],
             alignment: AlignmentType.LEFT, indent: { firstLine: 0 }, spacing: { before: 240, after: 0 },
         }));
