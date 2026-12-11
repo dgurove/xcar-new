@@ -119,10 +119,15 @@ function hintLine(hints, o = {}) {
 // Стороны: линия — сразу за подписью поля через пробел (11.12.2026, владелец: столбец линий с одной позиции — «зачем такие отступы»).
 function party(role) {
     const after = (label, bold = false) => textMm(label + ' ', bold);
+    // Обе даты — линии одной длины (11.12.2026, владелец: «и то и то даты»); серия на 4 цифры — 16 мм, номер на 6 — 23 мм.
+    const date = (180 - textMm('дата рождения ') - textMm(' паспорт серия ') - textMm(' № ') - textMm(' дата выдачи ') - 16 - 23) / 2;
+    const birth = textMm('дата рождения ') + date;
+    const series = birth + textMm(' паспорт серия ') + 16;
+    const number = series + textMm(' № ') + 23;
     return [
         fieldLine([`**${role}** `, { to: 180 }], { before: 200 }),
         hintLine([{ t: 'фамилия, имя, отчество полностью', at: (after(role, true) + 180) / 2 }]),
-        fieldLine(['дата рождения ', { to: 60 }, ' паспорт серия ', { to: 104 }, ' № ', { to: 133 }, ' дата выдачи ', { to: 180 }]),
+        fieldLine(['дата рождения ', { to: birth }, ' паспорт серия ', { to: series }, ' № ', { to: number }, ' дата выдачи ', { to: 180 }]),
         fieldLine(['выдан ', { to: 128 }, ' код подразделения ', { to: 180 }]),
         hintLine([{ t: 'кем выдан', at: (after('выдан') + 128) / 2 }]),
         fieldLine(['адрес регистрации ', { to: 180 }], { keep: false }),
