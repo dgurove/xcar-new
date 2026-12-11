@@ -539,6 +539,19 @@ class OfferController
         ]);
     }
 
+    /** «Новые» вкладки за `Offer::NEW_HOURS`: у каждой вкладки своё новое (см. чип в `listQuery`). */
+    private static function fresh(Builder $q, string $preset): Builder
+    {
+        $since = now()->subHours(Offer::NEW_HOURS);
+        $q->where('offers.state', OfferState::Open);
+
+        return match ($preset) {
+            'bids' => $q->whereHas('bids', fn ($b) => $b->where('state', BidState::Active)->where('created_at', '>=', $since)),
+            'refused' => $q->where('offers.refused_at', '>=', $since),
+            default => $q->where('offers.published_at', '>=', $since),
+        };
+    }
+
     /**
      * Список вкладки — одно место для экрана и окна «Выгрузка» (`export`): вкладка, чипы с памятью, «кроме Каркаде» по
      * умолчанию, поиск лупой мимо вкладки и чипов, порядок.
@@ -560,7 +573,10 @@ class OfferController
                 ...self::facets(),
                 ...($admin ? [
                     Facet::toggle('urgent', 'Срочные', fn ($o) => $o->urgent())->dot('urgent')->icon('zap'),
-                    Facet::toggle('fresh', 'Новые', fn ($o) => $o->where('offers.state', OfferState::Open)->where('offers.published_at', '>=', now()->subHours(Offer::NEW_HOURS)))->dot('fresh')->icon('sparkles'),
+                    // «Новые» — по смыслу вкладки (11.12.2026, владелец: «в „Есть подтверждения“ висят 50 старых подтверждений, которые уже
+                    // просмотрели, хотят именно новые»): опубликованные — вышли в продажу за сутки (возврат в продажу ставит `published_at`
+                    // заново); подтверждения — пришло живое подтверждение за сутки, как бы давно ни выставили; отказ — отказались за сутки.
+                    Facet::toggle('fresh', 'Новые', fn ($o) => self::fresh($o, $preset))->dot('fresh')->icon('sparkles'),
                     Facet::toggle('ending', 'Горящие', fn ($o) => CatalogQuery::ending($o))->dot('hot')->icon('clock'),
                     // Ни одного подтверждения, приём кончается за 3 часа (22.10.2026, владелец: «ни одно предложение не должно
                     // остаться без подтверждений»).
