@@ -41,7 +41,7 @@ final class YooKassa implements Gateway
         return AcquiringPayment::FRESH_MINUTES;
     }
 
-    /** Надбавка ЮKassa на эту сумму (`xcar.yookassa.surcharge`, 3,4 %), см. `Surcharge`. */
+    /** Надбавка ЮKassa на эту сумму (`xcar.yookassa.surcharge`, 3,5 %), см. `Surcharge`. */
     public static function surcharge(float $amount): float
     {
         return Surcharge::of($amount, Surcharge::rate('yookassa', 'card'));

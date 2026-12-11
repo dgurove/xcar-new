@@ -5253,7 +5253,7 @@ fixed-слои, так же у Ionic и Framework7): `x-ui.shell` — `body.app-
   «ЮKassa» (её знак; её страница со всеми её способами), обе «С комиссией» —
   `PayController::ways`, кто ведёт способ — `Gateways::pick` (`sbp`, `sberpay`, `card`, `yookassa`). Шлюз (`SberEcom`) заводит заказ
   видом `via`: `sbp` — QR НСПК, `card` — страница оплаты шлюза (`formUrl`) и тот же заказ для SberPay; у попытки колонка `via`, свежая
-  переиспользуется только своего вида. Надбавка — одна дверь `Acquiring\Surcharge` (карта и SberPay шлюза +2,9 %, ЮKassa 3,4 %, СБП 0);
+  переиспользуется только своего вида. Надбавка — одна дверь `Acquiring\Surcharge` (карта и SberPay шлюза +2,9 %, ЮKassa 3,5 % с 11.12.2026, СБП 0);
   в чеке Эвотора она второй позицией «Комиссия за оплату картой» (`Fiscalize::cardFee`). **SberPay** — SDK Сбера 0.8.2
   (`resources/js/vendor/sberpay-widget`, без правок, sha256 в README; грузится только по «Оплатить» с SberPay): `go` отвечает номером
   заказа, SDK уводит страницу на platiecom.ru (`location.assign`, не вкладка) и возвращает на `sberpay.backurl` = `/pay/{code}?back=1`
