@@ -88,6 +88,8 @@ final class Template
             // Текст — посередине по вертикали (09.11.2026, владелец: «выравнивание по вертикали, а не по низу»); высота — по
             // содержанию (`fitRows` ниже).
             $sheet->getStyle('A'.$r.':'.Coordinate::stringFromColumnIndex($hi).$r)->getAlignment()->setVertical(Alignment::VERTICAL_CENTER);
+            // Высота образца из шаблона (у СОГАЗа 55,5) — не наша: строка без переноса иначе вышла бы втрое выше соседних.
+            $sheet->getRowDimension($r)->setRowHeight(-1);
             foreach ($cells as $col => $text) {
                 $kind = self::put($sheet, $col.$r, $text, $data + ['first' => $first, 'last' => $last]);
                 // По горизонтали — по смыслу значения (11.12.2026, владелец: «даты и суммы справа, тексты и номера убытка слева»;
@@ -108,7 +110,8 @@ final class Template
                 if ($kind === 'number') {
                     $align->setWrapText(false);
                     $format = $sheet->getStyle($col.$r)->getNumberFormat();
-                    // Число — по-русски, «4 500,00» (`XlsxNumber`); без формата — с копейками, если они есть, иначе целым.
+                    // Число — по-русски, «4 500,00» (`XlsxNumber`). Без формата — с копейками, если они есть, иначе целым: дни
+                    // приходят и дробью (30.0 у РГС), а суммы во всех шаблонах стоят в своём денежном формате.
                     if ($format->getFormatCode() === NumberFormat::FORMAT_GENERAL) {
                         $v = $sheet->getCell($col.$r)->getValue();
                         $format->setFormatCode(is_float($v) && fmod($v, 1.0) != 0.0 ? XlsxNumber::MONEY : XlsxNumber::INT);
@@ -247,7 +250,12 @@ final class Template
                     || ! $sheet->getColumnDimension($cell->getColumn())->getVisible()) {
                     continue;
                 }
-                $text = (string) $cell->getFormattedValue();
+                // Формула с ошибкой (пустая цена, деление на ноль) — не повод не собрать акт: такая ячейка ширину не задаёт.
+                try {
+                    $text = (string) $cell->getFormattedValue();
+                } catch (\Throwable) {
+                    continue;
+                }
                 $font = $style->getFont();
                 $need = self::textWidth($text, (float) ($font->getSize() ?: 8), (bool) $font->getBold()) * 1.06
                     + 6 + $style->getAlignment()->getIndent() * 14;

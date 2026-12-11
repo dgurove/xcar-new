@@ -30,7 +30,7 @@
     <x-ui.toolbar name="money-person" :pills="$tabs" :pill="$tab" pill-param="tab" pill-home="fees" :pill-drop="['peek', 'q']" :counts="array_filter($counts)"
         :facets="$payout ? null : $facets" search="Номер, марка, VIN" search-target="#money-person-list"/>
 
-    <div id="money-person-list" data-detail-shape="plain">
+    <div id="money-person-list">
         @if ($empty)
             <x-ui.empty class="mt-6">{{ match (true) { $q !== '' => 'Ничего не нашлось', $payout => 'Выплат нет', $facets->active() => 'По фильтру ничего', default => 'Сделок нет' } }}</x-ui.empty>
         @else

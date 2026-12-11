@@ -41,8 +41,8 @@ use Throwable;
 /**
  * Цепочка «Из писем» (`mail_candidates`) — производное от прочитанных писем: письма, связанные общим номером
  * убытка, VIN, госномером или веткой, лежат в одной цепочке (`mail_candidate_messages`); её поля, номер,
- * заказчик и этапы — свёртка `fold()` по этим письмам. Ветка связывает, только пока письмо или цепочка безымянные:
- * письмо со своим номером или VIN к чужой цепочке той же ветки не идёт (`matches`). Ничего не «дописывается» и не «чинится»: новое письмо
+ * заказчик и этапы — свёртка `fold()` по этим письмам. Ветка связывает, пока письмо и цепочка не спорят: письмо с VIN
+ * к цепочке той же ветки с другим VIN не идёт, с другим номером убытка — тоже (`matches`). Ничего не «дописывается» и не «чинится»: новое письмо
  * находит цепочки по индексу `mail_message_keys`, объединяет их, если связало две, и цепочка сворачивается заново.
  * Рукотворное — состояние (ждёт / архив / заведена), ТС, архив веток — свёртка не трогает. Закрытая цепочка
  * (`closed`: выдана или реализована) — конечная: её письма заморожены (`FreezeMessages`), в пересборку не идут,
@@ -296,14 +296,18 @@ final class ChainBuilder
                 ->merge(Thread::whereKey($threadId)->whereNotNull('candidate_id')->pluck('candidate_id'))->diff($ids);
         }
         $candidates = $ids->isEmpty() && $byThread->isEmpty() ? collect() : $open()->whereIn('id', $ids->merge($byThread)->unique()->all())->orderBy('id')->get();
-        // Ветка — связь, только пока письмо или цепочка безымянные (11.12.2026: СОГАЗ годами пишет в одну ветку «осмотр» про
-        // разные машины, у каждого письма свой VIN, и ветка склеила в цепочку № 285 шесть машин — её закрыли выданной вместе
-        // с Infiniti, и Nissan Qashqai не завёлся вовсе). Письмо со своим номером или VIN идёт к цепочке той же ветки, только
-        // если у неё ещё нет своего номера и VIN; ответ без ключей («RE: осмотр») — по ветке, как прежде.
-        $named = (bool) array_filter($keys, fn ($k) => str_starts_with($k, 'code:') || str_starts_with($k, 'vin:'));
-        if ($named && $byThread->isNotEmpty()) {
+        // Ветка — связь, пока письмо и цепочка не спорят (11.12.2026: СОГАЗ годами пишет в одну ветку «осмотр» про разные
+        // машины, у каждого письма свой VIN, и ветка склеила в цепочку № 285 шесть машин — её закрыли выданной вместе с Infiniti,
+        // и Nissan Qashqai не завёлся вовсе). Цепочка той же ветки отпадает, только если у письма есть VIN, а у цепочки другой
+        // (номер убытка сверяется ниже у всех): ответ с одним VIN к цепочке, где пока только номер, ложится в неё, как прежде.
+        $vins = array_map(fn ($k) => strtoupper(substr($k, 4)), array_values(array_filter($keys, fn ($k) => str_starts_with($k, 'vin:'))));
+        if ($vins && $byThread->isNotEmpty()) {
             $byKey = $ids->flip();
-            $candidates = $candidates->filter(fn (Candidate $c) => isset($byKey[$c->id]) || (! $c->code && empty($c->extracted['vin']['value'] ?? null)));
+            $candidates = $candidates->filter(function (Candidate $c) use ($byKey, $vins) {
+                $vin = strtoupper((string) ($c->extracted['vin']['value'] ?? ''));
+
+                return isset($byKey[$c->id]) || $vin === '' || in_array($vin, $vins, true);
+            });
         }
         if ($codes) {
             $mine = array_map(fn ($k) => substr($k, 5), $codes);

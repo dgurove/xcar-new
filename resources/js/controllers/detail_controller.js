@@ -516,12 +516,16 @@ export default class extends Controller {
         const bars = (n, cls) => Array.from({ length: n }, () => `<i class="blank ${cls}"></i>`).join('');
         const icon = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
         const rows = Array.from({ length: 6 }, () => '<div class="blank-row"><i class="blank blank-label"></i><i class="blank blank-value"></i></div>').join('');
-        card.innerHTML = '<div class="detail-bar" data-action="pointerdown->detail#grab"><span class="detail-handle" aria-hidden="true"></span>'
+        // Полоса — та же, что у окна (`x-ui.row-card`): края равной ширины, состояние посередине — иначе при приходе окна счётчик
+        // и кнопки прыгали.
+        card.innerHTML = '<div class="detail-bar detail-bar--sides" data-action="pointerdown->detail#grab"><span class="detail-handle" aria-hidden="true"></span>'
+            + '<div class="detail-side">'
             + `<button type="button" class="bar-btn bar-btn-s" data-action="detail#prev" aria-label="Предыдущая">${icon('m18 15-6-6-6 6')}</button>`
             + `<button type="button" class="bar-btn bar-btn-s" data-action="detail#next" aria-label="Следующая">${icon('m6 9 6 6 6-6')}</button>`
-            + '<span class="detail-count nums mr-auto" data-detail-target="count"></span>'
-            + `<button type="button" class="bar-btn" data-action="detail#close" aria-label="Закрыть">${icon('M18 6 6 18M6 6l12 12')}</button></div>`
-            // Список без кадров у строк («Оплаты») — заготовка без кадров; у остальных — две обложки пачек, как в окне.
+            + '<span class="detail-count nums" data-detail-target="count"></span></div>'
+            + '<span class="detail-status"></span><div class="detail-side detail-side--end">'
+            + `<button type="button" class="bar-btn" data-action="detail#close" aria-label="Закрыть">${icon('M18 6 6 18M6 6l12 12')}</button></div></div>`
+            // Список без кадров у строк (`data-detail-shape="plain"`) — заготовка без кадров; у остальных — две обложки пачек, как в окне.
             + `<div class="detail-body">${row.closest('[data-detail-shape="plain"]') ? '' : `<div class="blank-packs">${'<div class="blank-pack"><i class="blank blank-pack-cap"></i><i class="blank blank-pack-img"></i><i class="blank blank-pack-sub"></i></div>'.repeat(2)}</div>`}`
             + `<div class="detail-head mt-3"><p class="detail-blank-title"></p><div class="detail-marks blank-marks">${bars(3, 'blank-mark')}</div></div>`
             + `<div class="blank-acts">${bars(2, 'blank-act')}</div><div class="blank-list">${rows}</div></div>`;
@@ -533,7 +537,7 @@ export default class extends Controller {
             body.classList.add('detail-ghost');
             body.setAttribute('inert', '');
             body.innerHTML = ghost.body;
-            card.querySelector('.detail-count').insertAdjacentHTML('afterend', '<span class="bar-btn"><i class="blank ghost-tool"></i></span>'.repeat(ghost.tools));
+            card.querySelector('.detail-side--end').insertAdjacentHTML('afterbegin', '<span class="bar-btn"><i class="blank ghost-tool"></i></span>'.repeat(ghost.tools));
             if (ghost.foot) card.insertAdjacentHTML('beforeend', `<div class="detail-foot detail-ghost" inert>${ghost.foot}</div>`);
             const title = body.querySelector('[data-ghost-title]');
             if (title) title.textContent = text(row.querySelector('.cell-name') ?? row.querySelector('.cell-title, .card-title') ?? row);

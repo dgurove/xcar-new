@@ -29,7 +29,7 @@ final class OfficePreview
     /** Ответ `?preview=1`: HTML-фрагмент для шторки, не разобрали — 415 (шторка покажет «Скачать»). */
     public static function response(string $path, string $name): Response
     {
-        $html = self::html($path, $name);
+        $html = self::html($path, $name, numbers: true);
         abort_if($html === null, 415);
 
         return response($html, 200, ['Content-Type' => 'text/html; charset=utf-8', 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, max-age=86400']);
@@ -49,11 +49,12 @@ final class OfficePreview
         return trim(html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
     }
 
-    public static function html(string $path, string $name): ?string
+    /** numbers — числа xlsx по формату ячейки и по-русски (только показ в шторке: разбору писем это не нужно и дорого). */
+    public static function html(string $path, string $name, bool $numbers = false): ?string
     {
         try {
             return match (Docs::type(null, $name)) {
-                'sheet' => str_ends_with(mb_strtolower($name), '.csv') ? self::csv($path) : self::sheet($path),
+                'sheet' => str_ends_with(mb_strtolower($name), '.csv') ? self::csv($path) : self::sheet($path, $numbers),
                 'word' => self::word($path),
                 'text' => self::plain($path),
                 default => null,
@@ -63,16 +64,17 @@ final class OfficePreview
         }
     }
 
-    private static function sheet(string $path): ?string
+    private static function sheet(string $path, bool $numbers = false): ?string
     {
         // Объединённые ячейки — colspan / rowspan: в актах страховых шапка и абзацы — одна ячейка на всю ширину листа,
         // без объединения текст вставал в первый узкий столбец (05.11.2026).
         $reader = new Reader(new Options(SHOULD_PRESERVE_EMPTY_ROWS: true, SHOULD_LOAD_MERGE_CELLS: true));
         $reader->open($path);
         // Числа — как в файле и по-русски (11.12.2026, владелец: «не "4,500.00", а "4 500,00"»; превью акта показывало сырое
-        // «56800»): у небольших файлов (акты, реестры) формат ячейки читает PhpSpreadsheet, большие — прежним чтением.
+        // «56800»): только в шторке и у небольших файлов (акты, реестры) формат ячейки читает PhpSpreadsheet — книга в нём
+        // весит в десятки раз больше файла, а разбор вложений писем (`plainText`) читает и мегабайтные выгрузки Carcade.
         $book = null;
-        if (filesize($path) <= 2_000_000) {
+        if ($numbers && filesize($path) <= 512_000) {
             try {
                 $book = IOFactory::load($path);
             } catch (Throwable) {
@@ -175,11 +177,16 @@ final class OfficePreview
         } catch (Throwable) {
             return self::cell($v);
         }
-        if (! preg_match('/^-?[\d,]+(\.\d+)?$/', $text)) {
-            return preg_match('/^-?\d+(\.\d+)?$/', trim($text)) || $text === '' ? self::cell($v) : trim($text);
+        if (trim($text) === '') {
+            return self::cell($v);
+        }
+        // Дата или время числом («24.06.2026», «14:00») — как в файле.
+        if (preg_match('/\d+\.\d+\.\d+|\d:\d\d/', $text)) {
+            return trim($text);
         }
 
-        return str_replace([',', '.'], ["\u{00A0}", ','], $text);
+        // Числовая часть — по-русски, подписи формата («₽», «%», «руб.») — как есть: «4,500.00 ₽» → «4 500,00 ₽».
+        return trim((string) preg_replace_callback('/-?\d{1,3}(?:,\d{3})+(?:\.\d+)?|-?\d+\.\d+/', fn ($m) => str_replace([',', '.'], ["\u{00A0}", ','], $m[0]), $text));
     }
 
     private static function cell(mixed $v): string

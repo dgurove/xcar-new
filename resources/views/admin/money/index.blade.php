@@ -20,7 +20,7 @@
             </x-slot:actions>
         @endif
     </x-ui.toolbar>
-    <div id="money-feed" data-detail-shape="plain">
+    <div id="money-feed">
         @if ($people !== null)
             {{-- По менеджерам (18.11.2026): аватар, имя, что требует нас, долг и «›» — внутри его машины. --}}
             @if ($people->isEmpty())

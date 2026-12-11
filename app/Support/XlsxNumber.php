@@ -19,7 +19,8 @@ final class XlsxNumber
     /** Числовой формат — с меткой русского языка; общий, дата, текст и уже помеченный — как есть. */
     public static function ru(string $code): string
     {
-        if ($code === '' || $code === 'General' || $code === '@' || str_contains($code, '[$') || preg_match('/[dmyhsдмгчс]/iu', preg_replace('/"[^"]*"/', '', $code))) {
+        // Буквы даты ищутся вне кавычек и квадратных скобок: «[Red]#,##0» — число, а не дата.
+        if ($code === '' || $code === 'General' || $code === '@' || str_contains($code, '[$') || preg_match('/[dmyhsдмгчс]/iu', preg_replace(['/"[^"]*"/', '/\[[^\]]*\]/'], '', $code))) {
             return $code;
         }
 

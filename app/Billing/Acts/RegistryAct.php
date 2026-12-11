@@ -18,6 +18,7 @@ use App\Support\Plural;
 use App\Support\Words;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -182,7 +183,8 @@ final class RegistryAct
         $day = fn (Charge $c) => Carbon::parse($c->period_from ?? $c->created_at)->startOfDay();
         // Дата обращения — письмо страховой, которым она направила машину (11.12.2026: в акте стояла дата приёма — Qashqai
         // 07.05 вместо направления 05.05): первое её письмо по этой ТС не позже дня приёма; нет писем — заявка на приём, приём.
-        $letters = $this->firstLetters($charges->pluck('vehicle')->unique('id'));
+        // Только формам с «Датой обращения» (СОГАЗ): отчёт-акт Альфы на полсотни машин письма не читает.
+        $letters = str_starts_with($template, 'sogaz') ? $this->firstLetters($charges->pluck('vehicle')->unique('id')) : [];
         $asked = fn (Vehicle $v) => $letters[$v->id] ?? $v->requests->where('type', RequestType::Intake)->min('created_at')?->copy()->startOfDay() ?? $v->accepted_at?->copy()->startOfDay();
         // «Nissan Qashqai VIN SJNF…» — как в прежних актах; без VIN — только машина.
         $carVin = fn (Vehicle $v) => trim($car($v).($v->vin ? ' VIN '.$v->vin : ''));
@@ -244,9 +246,16 @@ final class RegistryAct
         if ($accepted->isEmpty()) {
             return $out;
         }
-        $rows = Message::query()->join('mail_threads as t', 't.id', '=', 'mail_messages.thread_id')
-            ->whereIn('t.vehicle_id', $accepted->keys())->where('mail_messages.direction', Direction::In->value)
-            ->orderBy('mail_messages.date_at')->get(['mail_messages.*', 't.vehicle_id as for_vehicle']);
+        // По машине — несколько первых входящих писем до дня приёма, а не вся переписка с телами (SQL отбирает номера, письма
+        // грузятся только эти): первое письмо вендора почти всегда среди них, автоответы и пересылки отсеиваются ниже.
+        $ids = DB::table('mail_messages as m')->join('mail_threads as t', 't.id', '=', 'm.thread_id')
+            ->join('park_vehicles as v', 'v.id', '=', 't.vehicle_id')
+            ->whereIn('t.vehicle_id', $accepted->keys())->where('m.direction', Direction::In->value)
+            ->whereRaw('m.date_at < (v.accepted_at::date + 1)')
+            ->selectRaw('m.id, row_number() over (partition by t.vehicle_id order by m.date_at) as n')
+            ->get()->where('n', '<=', 5)->pluck('id');
+        $rows = $ids->isEmpty() ? collect() : Message::query()->join('mail_threads as t', 't.id', '=', 'mail_messages.thread_id')
+            ->whereIn('mail_messages.id', $ids)->orderBy('mail_messages.date_at')->get(['mail_messages.*', 't.vehicle_id as for_vehicle']);
         foreach ($rows as $m) {
             $id = (int) $m->for_vehicle;
             if (isset($out[$id]) || ! $m->date_at || $m->date_at->gt($accepted[$id]) || ! $m->isFromVendor() || $m->isAutomatic()) {

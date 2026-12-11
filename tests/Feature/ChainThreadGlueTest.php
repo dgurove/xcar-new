@@ -61,4 +61,21 @@ class ChainThreadGlueTest extends TestCase
         $reply = $chains->attach($this->letter($inspect, 'RE: осмотр', 'Осмотр согласован на завтра', '2026-06-18 10:00'), quiet: true, files: false);
         $this->assertNotNull($reply);
     }
+
+    /** Ответ в той же ветке с одним VIN — к цепочке, где пока только номер убытка, а не новой цепочкой (вторая заявка на приём). */
+    public function test_a_reply_with_only_vin_stays_in_the_numbered_chain(): void
+    {
+        $this->account = DB::table('mail_accounts')->insertGetId(['slug' => 'storage', 'title' => 'storage', 'email' => 'storage@xcar.ru', 'scope' => 'park',
+            'imap_host' => 'x', 'imap_username' => 'x', 'imap_password' => 'x', 'smtp_host' => 'x', 'smtp_username' => 'x', 'smtp_password' => 'x']);
+        $chains = app(ChainBuilder::class);
+        $thread = Thread::create(['account_id' => $this->account, 'subject' => 'Направление на хранение SGZA0003092275D№0000001']);
+
+        $first = $chains->attach($this->letter($thread, 'Направление на хранение SGZA0003092275D№0000001, Nissan Qashqai',
+            'Добрый день. Направляю Вам заявку на хранение.', '2026-05-05 12:00'), quiet: true, files: false);
+        $reply = $chains->attach($this->letter($thread, 'RE: Направление на хранение', 'VIN SJNFBAJ11U1087413, осмотр завтра', '2026-05-06 12:00'), quiet: true, files: false);
+
+        $this->assertNotNull($first);
+        $this->assertSame($first->id, $reply?->id);
+        $this->assertSame(1, Candidate::count());
+    }
 }
