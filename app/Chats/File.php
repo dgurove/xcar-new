@@ -71,7 +71,8 @@ class File extends Model
     public function isImage(): bool
     {
         // SVG — файл, а не фото: на странице он исполнил бы свой скрипт (25.11.2026, в чат — любой файл).
-        return str_starts_with($this->mime, 'image/') && $this->mime !== 'image/svg+xml';
+        // HEIC, что не пережался в webp (27.11.2026 на проде два таких), браузеры кроме Safari не показывают — файлом со «Скачать» (12.12.2026).
+        return str_starts_with($this->mime, 'image/') && ! in_array($this->mime, ['image/svg+xml', 'image/heic', 'image/heif'], true);
     }
 
     public function contents(): ?string
