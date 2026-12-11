@@ -35,8 +35,9 @@ final class SyncAcquiring extends Command
         }
         $due = fn ($q) => $q->where('created_at', '>', now()->subDay())->orWhereNull('checked_at')->orWhere('checked_at', '<', now()->subHour());
         $open = AcquiringPayment::whereIn('provider', $providers)->whereIn('status', ['pending', 'waiting_for_capture'])->where($due)->orderBy('id')->get();
-        // Чек ЮKassa — её статус платежа; чек Сбера — документ кассы, ниже.
-        $receipts = AcquiringPayment::whereIn('provider', array_intersect($providers, ['yookassa']))->where('status', 'succeeded')->where('receipt_status', 'pending')->where('created_at', '>', now()->subDays(3))->orderBy('id')->get();
+        // Чек провайдера со своими чеками — его статус платежа; чек кассы Эвотор (Сбер, ЮKassa с 04.12.2026) — документ кассы, ниже.
+        $own = array_map(fn ($g) => $g->name(), array_filter($gateways->configured(), fn ($g) => $g->receipts()));
+        $receipts = AcquiringPayment::whereIn('provider', $own)->where('status', 'succeeded')->where('receipt_status', 'pending')->where('created_at', '>', now()->subDays(3))->orderBy('id')->get();
         foreach ($open->concat($receipts) as $attempt) {
             try {
                 $attempt = $settle($attempt);

@@ -5269,8 +5269,9 @@ fixed-слои, так же у Ionic и Framework7): `x-ui.shell` — `body.app-
   **Оплата по ссылке и выписка Сбера** (с 28.09.2026, `notes/oplata-po-ssylke-2026-09-28.md`): «Оплатить» у менеджера
   (кабинет, гараж) — шторка `x-billing.pay-sheet`: ссылкой (кто платит, сумма), по счёту (PDF с QR ГОСТ Р 56042,
   платёжка по желанию), наличными (`claimed`, `source=cash`). Ссылка — `Acquiring\PayLink`, `xcar.ru/pay/{code}`, одна
-  открытая на счёт; за ней попытки `AcquiringPayment` у ЮKassa (`Gateway` → `YooKassa`, подключена в СберБизнесе, чеки
-  её же); статус только из API (`SettleAcquiring` под замком, `/hooks/yookassa` + `acquiring:sync`) → `RecordPayment`
+  открытая на счёт; за ней попытки `AcquiringPayment` у ЮKassa (`Gateway` → `YooKassa`, подключена в СберБизнесе; **чеки с 04.12.2026 — кассой
+  Эвотор**: «Чеки от ЮKassa» у магазина выключены, она молча игнорировала чек в запросе — 11.12.2026 SberPay 145 070 ₽ ушёл без
+  чека; `YOOKASSA_RECEIPT` по умолчанию выключен, `SettleAcquiring` бьёт приход `Fiscalize`, и тогда, когда ЮKassa чек не завела); статус только из API (`SettleAcquiring` под замком, `/hooks/yookassa` + `acquiring:sync`) → `RecordPayment`
   источником «Эквайринг» от `Billing\Robot`; возврат — `RefundAcquiring`; комиссия наша. Выписка — `Bank\SberApi`
   (OAuth СберБизнес ID, mTLS, токены в `billing_bank_connections`), `bank:sync`, `Bank\Transaction`; `MatchTransaction`
   кладёт в счёт только наверняка (номер в назначении или один счёт ИНН на ровно эту сумму), заявку подтверждает ею же,

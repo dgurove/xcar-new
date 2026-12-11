@@ -149,7 +149,8 @@ class MoneyArrivesOnceTest extends TestCase
 
     public function test_service_payment_gets_link_and_receipt_names_the_service(): void
     {
-        config(['xcar.yookassa.shop_id' => 'test', 'xcar.yookassa.secret' => 'test']);
+        // Чек в запросе к ЮKassa — только с флагом `receipt` (с 04.12.2026 выключен, чеки бьёт касса Эвотор).
+        config(['xcar.yookassa.shop_id' => 'test', 'xcar.yookassa.secret' => 'test', 'xcar.yookassa.receipt' => true]);
         Http::fake(['*' => Http::response(['id' => 'p-9', 'status' => 'pending', 'amount' => ['value' => '15000.00'], 'confirmation' => ['confirmation_url' => 'https://pay.test']])]);
         $payer = Party::create(['kind' => PartyKind::Person, 'name' => 'Иван Петров', 'email' => 'ivan@example.test']);
 

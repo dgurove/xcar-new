@@ -148,13 +148,13 @@ return [
         'minutes' => (int) env('LOCK_MINUTES', 15),
     ],
 
-    // Оплата по ссылке — ЮKassa, подключённая в СберБизнесе; чеки 54-ФЗ пробивает она же («Чеки от ЮKassa»).
-    // Чек уходит только на почту; позиция — услуга, полный расчёт (`YooKassa::receipt`), код НДС — от ставки счёта (`Billing\Vat::receiptCode`).
+    // Оплата по ссылке — ЮKassa, подключённая в СберБизнесе. С 04.12.2026 «Чеки от ЮKassa» не пробиваются (у магазина фискализация
+    // выключена), чек по её оплатам — касса Эвотор (`Fiscalize`); `receipt` включает прежний чек ЮKassa (`YooKassa::receipt`).
     'yookassa' => [
         'url' => env('YOOKASSA_URL', 'https://api.yookassa.ru/v3'),
         'shop_id' => env('YOOKASSA_SHOP_ID'),
         'secret' => env('YOOKASSA_SECRET_KEY'),
-        'receipt' => (bool) env('YOOKASSA_RECEIPT', true),
+        'receipt' => (bool) env('YOOKASSA_RECEIPT', false),
         // ИНН НКО «ЮМани»: её перечисления на расчётный счёт — уже учтённые оплаты по ссылкам, выписка их не привязывает.
         'payout_inn' => env('YOOKASSA_PAYOUT_INN', '7750005725'),
         // Сколько можно заплатить одной ссылкой: СБП и SberPay — 700 000 ₽ за платёж (карта — 350 000).

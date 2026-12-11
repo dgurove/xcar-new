@@ -13,7 +13,8 @@ use RuntimeException;
 /**
  * ЮKassa, Payments API v3 без SDK: платёж с `capture: true` и переходом на её страницу (карта, СБП, SberPay),
  * чек 54-ФЗ одной позицией «Услуги подбора …» на сумму платежа (услуга оказана — полный расчёт, НДС ставкой счёта) — строк
- * счёта плательщик не видит. «Чеки от ЮKassa» уходят только на почту: без неё платёж с чеком не создаётся.
+ * счёта плательщик не видит. «Чеки от ЮKassa» уходят только на почту: без неё платёж с чеком не создаётся. С 04.12.2026 ЮKassa чеки
+ * не пробивает (флаг `xcar.yookassa.receipt` выключен) — чек по её оплате бьёт касса Эвотор (`SettleAcquiring` → `Fiscalize`).
  * `Idempotence-Key` создания — от тела запроса и получасового окна: обрыв или 5xx повторяются тем же ключом, и ЮKassa
  * отдаёт уже заведённый платёж, а не второй. Платёж, о котором мы так и не узнали, найдётся по `metadata.link`
  * (уведомление, `AcquiringPayment::adopt`). С 01.12.2026 к сумме — надбавка за карту (`surcharge`), в чеке второй позицией.
@@ -88,7 +89,8 @@ final class YooKassa implements Gateway
     public function refund(AcquiringPayment $attempt, float $amount): array
     {
         $body = ['payment_id' => $attempt->external_id, 'amount' => self::money($amount)];
-        // Полный возврат ЮKassa пробивает по чеку платежа сама; частичный (переплата) — только со своим чеком.
+        // С чеками ЮKassa (флаг `receipt`): полный возврат она пробивает по чеку платежа сама, частичный — только со своим чеком.
+        // Без них возврат прихода бьёт касса (`ReceiptForSbp`, `RefundAcquiring`).
         $full = $attempt->refunded < 0.005 && abs($amount - $attempt->amount) < 0.005;
         if (config('xcar.yookassa.receipt') && ! $full) {
             $body['receipt'] = $this->receipt($attempt->link, $amount);

@@ -210,14 +210,17 @@ final class DailyRegistry
         };
     }
 
-    /** Чек прихода: кассой Эвотор — ФД и ссылка ОФД, ЮKassa — её «Чеки от ЮKassa». @return array{0: ?string, 1: ?string} */
+    /**
+     * Чек прихода: кассой Эвотор — ФД и ссылка ОФД (с 04.12.2026 и у ЮKassa), прежние оплаты ЮKassa без документа кассы — её
+     * «Чеки от ЮKassa». @return array{0: ?string, 1: ?string}
+     */
     private function receipt(AcquiringPayment $a): array
     {
-        if ($a->provider === 'yookassa') {
-            return [$a->receipt_status === 'succeeded' ? 'Чеки от ЮKassa' : ($a->receipt_status ? 'Чеки от ЮKassa: '.$a->receipt_status : null), null];
-        }
         $r = Receipt::where('operation', Receipt::SELL)
             ->where(fn ($q) => $q->where('attempt_id', $a->id)->when($a->payment_id, fn ($q) => $q->orWhere('payment_id', $a->payment_id)))->first();
+        if (! $r && $a->provider === 'yookassa' && $a->receipt_status) {
+            return [$a->receipt_status === 'succeeded' ? 'Чеки от ЮKassa' : 'Чеки от ЮKassa: '.$a->receipt_status, null];
+        }
 
         return $r ? [self::receiptWord($r), data_get($r->payload, 'ofd_receipt_url')] : ['не пробит', null];
     }

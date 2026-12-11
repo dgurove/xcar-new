@@ -46,8 +46,9 @@ final class RefundAcquiring
 
             return $attempt;
         });
-        // Полный возврат отменяет оплату — чек возврата бьёт слушатель `PaymentVoided`; переплату — здесь.
-        if ($surplus && ! $this->gateways->for($attempt)->receipts()) {
+        // Полный возврат отменяет оплату — чек возврата бьёт слушатель `PaymentVoided`; переплату — здесь. Только если приход
+        // пробит кассой (`Fiscalize::refund` без него ничего не делает): у ЮKassa бывает и так, когда она сама чек не завела.
+        if ($surplus) {
             $this->fiscalize->refund($attempt->payment ?? $attempt, $amount);
         }
 

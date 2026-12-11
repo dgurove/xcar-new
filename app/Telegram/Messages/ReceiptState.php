@@ -76,7 +76,7 @@ final class ReceiptState extends Message
             $i?->manager() ? 'Менеджер '.$i->manager()->name : null,
             $email ? 'Чек на '.$email : null,
             $this->what !== 'done' && $r?->error ? $r->error : null,
-            $this->what === 'late' && $r === null ? 'ЮKassa ещё не пробила' : null,
+            $this->what === 'late' && $r === null ? ($attempt?->provider === 'yookassa' && config('xcar.yookassa.receipt') ? 'ЮKassa ещё не пробила' : 'Документа кассы нет') : null,
         ];
     }
 
