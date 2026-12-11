@@ -56,6 +56,12 @@ final class TabIndex
         return $v === null ? null : (float) $v;
     }
 
+    /** Полный индекс собран не раньше `$seconds` назад (`tabs:index` по расписанию его тогда не повторяет). */
+    public static function fresh(int $seconds): bool
+    {
+        return ($v = Cache::get(self::FULL)) !== null && (float) $v >= microtime(true) - $seconds;
+    }
+
     public static function ready(): bool
     {
         return self::$building === null && self::version() !== null;

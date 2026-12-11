@@ -25,9 +25,10 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::command('bank:watch')->everyMinute()->withoutOverlapping(2)->runInBackground()
     ->when(fn () => \App\Billing\Acquiring\SbpLink::waiting());
 Schedule::command('offers:tick')->everyMinute()->withoutOverlapping(10);
-// Раскладка вкладок (`TabIndex`, 29.11.2026): события пересчитывают её сами, раз в минуту — то, что меняет время (приём, сроки,
-// просрочка шага).
-Schedule::command('tabs:index')->everyMinute()->withoutOverlapping(5)->runInBackground();
+// Раскладка вкладок (`TabIndex`, 29.11.2026): события пересчитывают её сами, по расписанию — то, что меняет время (приём, сроки,
+// просрочка шага). Раз в 5 минут, а не в минуту (11.12.2026, замер: 2,6 с процессора каждую минуту и пик базы до 60 %; владелец:
+// «лишними процессами систему нагрузили»): срок, «загоревшийся» сам, встаёт в «Горит» до 5 минут позже, события — сразу.
+Schedule::command('tabs:index')->everyFiveMinutes()->withoutOverlapping(5)->runInBackground();
 // Дело «Укажите покупателя» — и сделкам, согласованным не живым «Беру в работу» (11.11.2026, `AskBuyer::sweep`).
 // Справочник БИК ЦБ: название банка и корр. счёт для распознавания карточки организации (`Billing\Requisites\Banks`).
 Schedule::command('banks:import')->dailyAt('05:20')->withoutOverlapping(30)->runInBackground();
@@ -44,9 +45,13 @@ Schedule::command('logistics:tick')->everyFifteenMinutes()->withoutOverlapping(3
 Schedule::command('billing:tick')->dailyAt('09:05');
 // Напоминания поставщикам про счёт и подтверждение оплаты — по рабочим дням в 12:00 (30.11.2026, `Offers\SupplierNudge`).
 // Шаг по письмам поставщика — пересчётом (11.12.2026, `SyncSupplierStep`): то, что событие пропустило, и старые письма после выкладки.
+// Раз в 10 минут — только машины, где с прошлого прогона было письмо или сменился шаг; все — ночью (11.12.2026: по всем шло 5,4 с и
+// 2 360 запросов каждые 10 минут, сдвигало почти всегда ноль).
 Schedule::command('offers:supplier-steps')->everyTenMinutes()->withoutOverlapping(20)->runInBackground();
-// Оплата подбора сделок (`Billing\FeeState`): подстраховка к пересчёту по записи счёта и денег.
-Schedule::command('deals:fee-state')->everyTenMinutes()->withoutOverlapping(20)->runInBackground();
+Schedule::command('offers:supplier-steps --all')->dailyAt('03:50')->withoutOverlapping(30)->runInBackground();
+// Оплата подбора сделок (`Billing\FeeState`): подстраховка к пересчёту по записи счёта и денег — запись мимо моделей (SQL, импорт).
+// Раз в сутки (11.12.2026; раз в 10 минут перебирала все сделки, и закрытые).
+Schedule::command('deals:fee-state')->dailyAt('03:55')->withoutOverlapping(30)->runInBackground();
 Schedule::command('offers:nudge-suppliers')->weekdays()->at('12:00')->withoutOverlapping(30);
 // «Напомнить через…» про счёт (19.11.2026, `NudgeInvoice::later`): напоминания на 10:00, проход раз в 15 минут.
 Schedule::command('billing:nudges')->everyFifteenMinutes()->withoutOverlapping(30);
@@ -169,10 +174,15 @@ Artisan::command('deals:ask-buyers {--dry}', function (\App\Offers\Actions\AskBu
     $this->info(($this->option('dry') ? 'Поставил бы: ' : 'Поставил молча: ').$deals->count());
 })->purpose('Дело «Укажите покупателя» всем согласованным без покупателя — молча (`AskBuyer::sweep`)');
 
-Artisan::command('tabs:index', function () {
+Artisan::command('tabs:index {--force : собрать, даже если только что собирали}', function () {
     $t = microtime(true);
-    \App\Offers\TabIndex::rebuild(wait: 60);
-    $this->info('Раскладка вкладок собрана за '.round(microtime(true) - $t, 2).' с');
+    // Задача после события только что собрала индекс — второй раз подряд не собираем (11.12.2026).
+    if (! $this->option('force') && \App\Offers\TabIndex::fresh(60)) {
+        $this->info('Раскладка свежая, пропуск');
+    } else {
+        \App\Offers\TabIndex::rebuild(wait: 60);
+        $this->info('Раскладка вкладок собрана за '.round(microtime(true) - $t, 2).' с');
+    }
     // Подстраховка заморозок менеджеров (01.12.2026, `Offers\Debts`): погашенные — снять.
     $lifted = rescue(fn () => app(\App\Offers\Debts\Actions\SettleFreezes::class)->sweep(), 0, report: true);
     $lifted && $this->info('Заморозок снято: '.$lifted);
