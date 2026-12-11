@@ -67,6 +67,10 @@
     $sinceHtml = fn ($at) => $at ? $timer('since', $at) : null;
     $askText = $side === 'manager' && $deal ? \App\Workflow\Requirement::where('deal_id', $deal->id)->where('stage_id', $position->stage_id)->whereNull('done_at')->latest('id')->value('title') : null;
     $late = fn () => $position->deadline_at ? '<span class="whitespace-nowrap">просрочено '.$timer('since', $position->deadline_at).'</span>' : null;
+    // Приём подтверждений (11.12.2026, владелец по VW 2610162184: после отказа менеджера «Ждём менеджера» — «мы уже менеджера точно не
+    // ждём»): не ход менеджера, а показ — «Опубликовано (повторно) до 18.12 17:00», справа сколько осталось; строки менеджера нет.
+    $intakeEnd = $position->stage->offer_state === \App\Offers\OfferState::Open ? ($position->deadline_at ?? $offer->bids_close_at) : null;
+    $intakeAgain = $intakeEnd && $offer->events()->where('type', \App\Offers\OfferEventType::StateChanged)->where('payload->to', 'open')->count() > 1;
     // Что ждём от поставщика — по выходам этапа (`SupplierWait`): письмо ушло или ждём его без нашего письма.
     $what = $side === 'supplier' && ($letter === 'sent' || $letter === null) ? \App\Workflow\SupplierWait::what($position->stage) : null;
     $waitLetter = $letter === 'sent' && empty($position->payload['letter_by_hand']) ? $letters.(isset($position->payload['letter_id']) ? '?at='.$position->payload['letter_id'] : '') : null;
@@ -107,6 +111,8 @@
         (bool) $debt => ['wait', 'Ждём оплату', $sinceHtml($since), $debt->late(), null, $payerRows[0] ?? $managerRow(e($debtWord))],
         (bool) $asked => ['wait', 'Ждём ответ менеджера', $sinceHtml($asked->created_at), $overdue, null, $managerRow()],
         $merged && $contactDue => ['us', 'Наш ход', $sinceHtml($since), $overdue, null, null],
+        (bool) $intakeEnd => ['wait', ($intakeAgain ? 'Опубликовано повторно до ' : 'Опубликовано до ').\App\Support\Ago::at($intakeEnd, true, words: false),
+            $intakeEnd->isPast() ? $late() : 'осталось '.$timer('until', $intakeEnd), $intakeEnd->isPast(), null, null],
         // Что именно у него просили (01.12.2026): просьба шага — под именем.
         $side === 'manager' => ['wait', 'Ждём менеджера', $sinceHtml($since), $overdue, null, $managerRow($askText ? e($askText) : null)],
         // Наша оплата поставщику — секундомер с прихода денег, без срока и красного (04.12.2026, владелец: «не таймер, а секундомер —
