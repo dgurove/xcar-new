@@ -396,6 +396,7 @@ class OfferController
         'floor' => ['Закупочная', 'asc'],
         'price' => ['Цена продажи', 'asc'],
         'bids' => ['Подтверждения', 'desc'],
+        'lastbid' => ['Последнее подтверждение', 'desc'],
         'binding' => ['Срок обязывающего', 'asc'],
         'sold' => ['Продано', 'desc'],
         'paid' => ['Оплачено', 'desc'],
@@ -425,11 +426,15 @@ class OfferController
             // Во вкладках шагов время, порядок и аватар — про приход во вкладку (18.10.2026, начальник: сортировал по
             // заведению, а в столбце время прихода — «непонятно, что значит»). Запомненная «Дата заведения» тут — умолчание.
             'created' => ! in_array($preset, self::BY_TAB, true),
+            // Когда пришло последнее подтверждение (или менеджер его поменял) — во вкладке подтверждений (11.12.2026).
+            'lastbid' => $preset === 'bids',
             default => $cols === null || in_array($key, $cols, true),
         }, ARRAY_FILTER_USE_BOTH);
         // Шаги работы — по тому, когда предложение сюда пришло, новые сверху (15.10.2026, владелец: оценил закупочную — и ищи
         // машину внизу «Без продажной»); опубликованные у админа — по закрытию приёма; остальное — по заведению.
         $default = match (true) {
+            // «Новые» в «Есть подтверждения» — свежие подтверждения сверху (11.12.2026).
+            $preset === 'bids' && $request->boolean('fresh') => '-lastbid',
             in_array($preset, self::OPEN, true) => $admin ? 'closing' : '-published',
             in_array($preset, self::BY_TAB, true) => '-tab',
             default => '-created',
@@ -546,7 +551,9 @@ class OfferController
         $q->where('offers.state', OfferState::Open);
 
         return match ($preset) {
-            'bids' => $q->whereHas('bids', fn ($b) => $b->where('state', BidState::Active)->where('created_at', '>=', $since)),
+            // Новое подтверждение или менеджер сам поменял своё (`bids.revised_at`: цена, вид, согласие на контрпредложение).
+            'bids' => $q->whereHas('bids', fn ($b) => $b->where('state', BidState::Active)
+                ->where(fn ($w) => $w->where('created_at', '>=', $since)->orWhere('revised_at', '>=', $since))),
             'refused' => $q->where('offers.refused_at', '>=', $since),
             default => $q->where('offers.published_at', '>=', $since),
         };
@@ -1000,6 +1007,7 @@ class OfferController
             'floor' => $q->orderByRaw("offers.floor_price {$dir} nulls last"),
             'price' => $q->orderByRaw("offers.asking_price {$dir} nulls last"),
             'bids' => $q->orderByRaw("{$bids} {$dir}"),
+            'lastbid' => $q->orderByRaw("(select max(greatest(bids.created_at, coalesce(bids.revised_at, bids.created_at))) from bids where bids.offer_id = offers.id and bids.state = '".BidState::Active->value."') {$dir} nulls last"),
             'binding' => $q->orderByRaw("offers.binding_until {$dir} nulls last"),
             'sold' => $q->orderByRaw(DealDates::sortSql(DealDates::SOLD)." {$dir} nulls last"),
             'paid' => $q->orderByRaw(DealDates::sortSql(DealDates::PAID)." {$dir} nulls last"),

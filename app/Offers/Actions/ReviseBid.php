@@ -63,7 +63,8 @@ final class ReviseBid
                 return [$was, $wasKind];
             }
             app(MakeCounter::class)->withdraw($offer, $bid, $by);
-            $bid->update(['kind' => $kind, 'amount' => $amount]);
+            // Сам менеджер — новость для админа (`revised_at`: «Новые» во вкладке «Есть подтверждения»).
+            $bid->update(['kind' => $kind, 'amount' => $amount] + ($staff ? [] : ['revised_at' => now()]));
             $offer->log(OfferEventType::Note, $by, ['text' => 'Подтверждение '.$bid->holderName().': '.self::word($wasKind, $was).' → '.self::word($kind, $amount)
                 .($staff ? '' : ', изменил сам')]);
 

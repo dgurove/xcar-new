@@ -56,7 +56,8 @@ final class AnswerCounter
 
                 return;
             }
-            $bid->update(['amount' => $amount, 'counter_state' => CounterState::Accepted, 'counter_remind_at' => null]);
+            // Согласился сам — новость для админа (`revised_at`, «Новые» во вкладке «Есть подтверждения»).
+            $bid->update(['amount' => $amount, 'counter_state' => CounterState::Accepted, 'counter_remind_at' => null] + ($staff ? [] : ['revised_at' => now()]));
             $offer->log(OfferEventType::Counter, $staff ?? $manager, ['bid_id' => $bid->id, 'amount' => $amount, 'state' => 'accepted', ...$for]);
             $scheme = DealScheme::resolve($offer, null);
             if (! $offer->deal()->exists()) {
