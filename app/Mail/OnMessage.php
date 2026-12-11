@@ -200,7 +200,7 @@ final class OnMessage
      */
     private function toStaff(Message $message, ?Offer $offer): void
     {
-        if (! $message->isFromVendor() || $message->account->scope !== Scope::Offers || $message->isAutomatic()) {
+        if (! \App\Offers\SupplierLetters::isReply($message)) {
             return;
         }
         $vendor = $message->thread?->vendor ?? $offer?->vendor ?? Vendor::find($message->field('vendor_id'));
@@ -210,6 +210,7 @@ final class OnMessage
         if (! $vendor || (! $onDeal && ! $flagged)) {
             return;
         }
+        // Пара громкому (`OnInsurerReply::queue`): то же правило — по словам счёта.
         if ($onDeal && $deal->buyer_id && in_array(ReplyKind::of($message), [ReplyKind::Invoice, ReplyKind::ContractReady], true)) {
             return;
         }

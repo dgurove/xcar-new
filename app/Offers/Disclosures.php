@@ -126,7 +126,8 @@ final class Disclosures
     {
         return Message::query()->whereHas('thread', fn ($q) => $q->where('offer_id', $deal->offer_id))
             ->where('direction', \App\Mail\Direction::In)->latest('date_at')->limit(20)->get()
-            ->filter(fn (Message $m) => $m->isFromVendor() && ! InsurerReplies::announces($m) && (OwnerPhones::for($m) !== [] || $m->field('insured_phone') || $m->field('insured_name') || $m->field('location')))
+            // Автоответ «отсутствую, звоните коллеге +7…» — не контакт: это номер сотрудника поставщика (менеджеру — никогда).
+            ->filter(fn (Message $m) => $m->isFromVendor() && ! $m->isAutomatic() && ! InsurerReplies::announces($m) && (OwnerPhones::for($m) !== [] || $m->field('insured_phone') || $m->field('insured_name') || $m->field('location')))
             ->take(3)->values();
     }
 

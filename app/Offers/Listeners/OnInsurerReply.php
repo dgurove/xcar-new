@@ -338,6 +338,8 @@ final class OnInsurerReply
         $review = ReplyReview::firstOrCreate(['message_id' => $message->id], ['deal_id' => $deal->id, 'offer_id' => $deal->offer_id, 'state' => ReplyReview::PENDING]);
         $review->wasRecentlyCreated && Disclose::publish($deal);
         // Счёт страховой — громко тем, кто ведёт сделки (10.11.2026, `SupplierInvoiceArrivedNotice`): менеджер его не видит, а срок оплаты идёт.
+        // По словам счёта, без файла тоже (не `SupplierLetters::isInvoice`): PDF мог не разобраться, а узнать о счёте надо; шаг двигает
+        // только счёт с файлом.
         if ($review->wasRecentlyCreated && ReplyKind::of($message) === ReplyKind::Invoice) {
             Notification::send(Notify::dealStaff(),
                 new SupplierInvoiceArrivedNotice($deal->load(['offer.vendor', 'buyer'])));

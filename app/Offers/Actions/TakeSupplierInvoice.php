@@ -4,7 +4,6 @@ namespace App\Offers\Actions;
 
 use App\Offers\Deal;
 use App\Offers\OfferEventType;
-use App\Offers\ReplyKind;
 use App\Offers\ReplyReview;
 use App\Offers\SupplierInvoice;
 use App\Users\User;
@@ -36,7 +35,7 @@ final class TakeSupplierInvoice
         return DB::transaction(function () use ($deal, $by) {
             $deal = Deal::whereKey($deal->id)->lockForUpdate()->firstOrFail();
             $reviews = ReplyReview::pending()->where('deal_id', $deal->id)->with('message.attachments')->get();
-            $letters = $reviews->pluck('message')->filter(fn ($m) => $m && ReplyKind::of($m) === ReplyKind::Invoice);
+            $letters = $reviews->pluck('message')->filter(fn ($m) => $m && \App\Offers\SupplierLetters::isInvoice($m));
             if ($letters->isEmpty()) {
                 throw ValidationException::withMessages(['invoice' => 'Письма со счётом на разборе нет']);
             }

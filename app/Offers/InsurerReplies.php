@@ -2,12 +2,10 @@
 
 namespace App\Offers;
 
-use App\Mail\Account;
 use App\Mail\Direction;
 use App\Mail\Extraction\CloudShare;
 use App\Mail\Extraction\Patterns;
 use App\Mail\Message;
-use App\Mail\Scope;
 use App\Mail\Thread;
 use Illuminate\Support\Collection;
 
@@ -18,18 +16,16 @@ use Illuminate\Support\Collection;
  */
 final class InsurerReplies
 {
-    /** @return Collection<int, Message> новые сверху */
+    /**
+     * Ответы поставщика по сделке, новые сверху — с любого ящика продаж (`SupplierLetters::replies`, 11.12.2026: до того только ветки
+     * deal@, а ответ теперь одним путём с любого ящика). С начала сделки, разобранные «Ответ не нужен» тоже: по ним вход на этап
+     * ищет «ДКП готов», просьбу реквизитов и контакт (`OnInsurerReply::entered`).
+     *
+     * @return Collection<int, Message>
+     */
     public static function for(Deal $deal): Collection
     {
-        $threads = Thread::where('offer_id', $deal->offer_id)
-            ->whereIn('account_id', Account::where('scope', Scope::Offers)->whereNull('reply_account_id')->select('id'))->pluck('id');
-        if ($threads->isEmpty()) {
-            return collect();
-        }
-
-        return Message::whereIn('thread_id', $threads)->where('direction', Direction::In)->where('date_at', '>=', $deal->created_at)
-            ->orderByDesc('date_at')->orderByDesc('id')->get()
-            ->filter(fn (Message $m) => self::counts($m))->values();
+        return $deal->offer ? SupplierLetters::replies($deal->offer, $deal->created_at->copy()->subSecond(), handled: false) : collect();
     }
 
     /**

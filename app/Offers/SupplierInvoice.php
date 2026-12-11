@@ -46,10 +46,10 @@ final class SupplierInvoice
             && self::onPay($deal, $deal->offer?->position(\App\Workflow\Track::Sale)?->stage) && self::shown($deal->offer)->isEmpty();
     }
 
-    /** Письма со счётом (`ReplyKind::Invoice`): счётом поставщика становятся только их файлы, не ДКП и не фото из соседних писем. */
+    /** Письма со счётом (`SupplierLetters::isInvoice`): счётом поставщика становятся только их файлы, не ДКП и не фото из соседних писем. */
     public static function invoiceLetters(Collection $letters): Collection
     {
-        return $letters->filter(fn ($m) => $m && ReplyKind::of($m) === ReplyKind::Invoice)->values();
+        return $letters->filter(fn ($m) => $m && SupplierLetters::isInvoice($m))->values();
     }
 
     /** Показанные менеджеру счета поставщика, новые сверху. */

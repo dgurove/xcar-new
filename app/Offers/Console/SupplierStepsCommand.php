@@ -2,7 +2,13 @@
 
 namespace App\Offers\Console;
 
+use App\Offers\Actions\TakeSupplierInvoice;
 use App\Offers\Deal;
+use App\Workflow\Outcome;
+use App\Workflow\Stage;
+use App\Workflow\Track;
+use App\Workflow\WaitsFor;
+use Illuminate\Support\Facades\DB;
 use App\Workflow\Actions\SyncSupplierStep;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
@@ -10,7 +16,7 @@ use Illuminate\Support\Facades\Log;
 /**
  * Сторож шага по письмам поставщика (11.12.2026, Prado 8392/046/02875/26): идущие сделки пересчитываются `SyncSupplierStep` —
  * счёт, пришедший до того, как шаг был готов его принять (или до выкладки правила), наше письмо шага, не узнанное при отправке,
- * ответ поставщика на засчитанное письмо. Раз в 10 минут; `--dry` — только показать.
+ * ответ поставщика на засчитанное письмо. Раз в 10 минут в фоне, только сделки на этапах с письмом или счётом; `--dry` — только показать.
  */
 class SupplierStepsCommand extends Command
 {
@@ -21,7 +27,13 @@ class SupplierStepsCommand extends Command
     public function handle(SyncSupplierStep $sync): int
     {
         $apply = ! $this->option('dry');
-        foreach (Deal::active()->with('offer.vendor')->get() as $deal) {
+        // Только сделки на этапах, где сторожу есть что делать: письмо поставщику ждёт ответа или у этапа выход «счёт получен»
+        // (11.12.2026: по всем идущим сделкам прогон шёл 11 с). Остальные не грузим.
+        $stages = Stage::whereNotNull('template_id')->where('waits_for', WaitsFor::Supplier->value)->pluck('id')
+            ->merge(Outcome::whereIn(DB::raw('lower(trim(label))'), TakeSupplierInvoice::EXITS)->pluck('stage_id'))->unique()->values()->all();
+        $deals = Deal::active()->whereHas('offer.positions', fn ($p) => $p->where('track', Track::Sale->value)->whereIn('stage_id', $stages))
+            ->with('offer.vendor')->get();
+        foreach ($deals as $deal) {
             try {
                 $did = $sync($deal, $apply);
             } catch (\Throwable $e) {
