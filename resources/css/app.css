@@ -5201,8 +5201,9 @@ html.kb-open { --home-gap: 0px; }
 .sheet:not(.sheet-deal) .list .row, .detail-card .list .row { margin-inline: -.5rem; padding-inline: .5rem; border-radius: var(--radius-m); }
 /* Строка-кнопка с `w-full` (окно «Фильтр», шторки): ширина 100 % при сдвиге −.5rem тянула её только влево, справа строка, линия
    и «›» кончались на 1rem раньше поля и кнопок подвала (02.12.2026, владелец: «справа отступ сильный, стрелки обычно после
-   полосок»). Шире на сдвиг с обеих сторон — «›» у края, как в «Настройках» iOS. */
-.sheet:not(.sheet-deal) .list .row.w-full, .detail-card .list .row.w-full { width: calc(100% + 1rem); }
+   полосок»). Шире на сдвиг с обеих сторон — «›» у края, как в «Настройках» iOS. Строка «Продажи» (`x-deal.sale-row`, ширина 100 % своим
+   классом) — так же (11.12.2026, окно денег: «справа неправильные отступы у строк»). */
+.sheet:not(.sheet-deal) .list .row.w-full, .detail-card .list .row.w-full, .sheet:not(.sheet-deal) .list .row.sale-row, .detail-card .list .row.sale-row { width: calc(100% + 1rem); }
 .sheet:not(.sheet-deal) .list > * + *::after, .detail-card .list > * + *::after, .sheet:not(.sheet-deal) .list > * + .contents > .row:first-of-type::after, .detail-card .list > * + .contents > .row:first-of-type::after, .sheet:not(.sheet-deal) .list > * + .contents > .contents > .row:first-of-type::after, .detail-card .list > * + .contents > .contents > .row:first-of-type::after { left: 0; }
 .sheet:not(.sheet-deal) .list > * + .row::after, .detail-card .list > * + .row::after, .sheet:not(.sheet-deal) .list > * + .contents > .row:first-of-type::after, .detail-card .list > * + .contents > .row:first-of-type::after { left: .5rem; right: .5rem; }
 .sheet:not(.sheet-deal) .fields .field, .detail-card .fields .field { padding-inline: 0; }

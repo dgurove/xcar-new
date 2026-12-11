@@ -51,7 +51,10 @@
     $confirmed = $deal->bid?->amount !== null ? (int) $deal->bid->amount : null;
     // Вознаграждение шкалой и деление остатка шкалой (вариант Б, 11.12.2026) — у обычной сделки ПРАЙМ / Р.О.С. с ценой и закупочной;
     // общая полоса «что кому» тогда не рисуется — её заменяют две шкалы.
-    $rewardBar = $split && $cost !== null && $sum !== null;
+    // «Страховой напрямую» и «владельцу по ДКП» (11.12.2026, владелец: «почему тут шкалы нет? хотел 40 % написать») — та же шкала от
+    // разницы суммы и того, что уходит страховой или собственнику; остаток — подбор ссылкой.
+    $rewardBase = $split ? $cost : $owner;
+    $rewardBar = ! $garage && ! $deal->forGarageBuyer() && $sum !== null && $rewardBase !== null && ($split || $owner !== null);
 @endphp
 <form method="post" action="/work/deals/{{ $deal->id }}/money" class="flex flex-col gap-4" data-controller="deal-money"
     data-deal-money-mode-value="{{ $garage ? 'garage' : ($owner !== null ? 'payee' : 'car') }}" data-deal-money-cost-value="{{ (int) $cost }}"
@@ -102,7 +105,7 @@
                  ставит её на лету по тумблеру и сумме). --}}
             <div class="flex flex-col gap-1.5">
                 <x-deal.reward-split name="commission" :id="$fid.'-reward'" :value="$reward === null || $reward === '' ? null : (int) Money::rubles((string) $reward)"
-                    :margin="$onTop ? 0 : max(0, (int) $sum - (int) $cost)" tone="mgr" rest="Остаётся" :show-margin="false" blank-zero
+                    :margin="$onTop ? 0 : max(0, (int) $sum - (int) $rewardBase)" tone="mgr" :rest="$split ? 'Остаётся' : 'Подбор'" :show-margin="false" blank-zero
                     :placeholder="$reward === null || $reward === '' ? 'не назначено' : 'не указано'" label="Вознаграждение" data-deal-money-target="reward">
                     <x-slot:side><x-deal.reward-side :on-top="$onTop" :id="$fid.'-side'" :sheet="$sheet" data-deal-money-target="side"/></x-slot:side>
                 </x-deal.reward-split>

@@ -58,9 +58,10 @@ export default class extends Controller {
         const field = this.field('cash_part');
         const cash = field ? (rubles(field.value) ?? 0) : this.cashValue;
         const sum = this.field('sum') ? (this.num('sum') ?? 0) : this.sumValue;
-        // Шкала вознаграждения (вариант Б, 11.12.2026): в сумме — доля разницы суммы и закупочной, сверху — одно поле (разница 0).
+        // Шкала вознаграждения (вариант Б, 11.12.2026): в сумме — доля разницы суммы и закупочной (страховой напрямую и ДКП собственнику —
+        // суммы страховой или собственнику), сверху — одно поле (разница 0).
         const bar = this.element.querySelector('[data-controller~="reward"]');
-        const margin = String(onTop ? 0 : Math.max(0, sum - cost));
+        const margin = String(onTop ? 0 : Math.max(0, sum - (this.modeValue === 'payee' ? this.ownerValue : cost)));
         if (bar && bar.dataset.rewardMarginValue !== margin) bar.dataset.rewardMarginValue = margin;
         const total = sum + (onTop ? reward : 0);
         const reward0 = reward ?? 0;
