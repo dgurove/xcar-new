@@ -945,7 +945,8 @@ class Deal extends Model implements HasMedia
      */
     public function signingCityOpen(?Stage $stage = null): bool
     {
-        if (! $this->isActive() || $this->contractSigned() || $this->isAuction() || $this->isGarage() || $this->signing_at !== null) {
+        // Гаражная — тоже (11.12.2026, Audi RS 6 2610152119 — гаражная Сергея Николаева): у неё та же запись у Альфы.
+        if (! $this->isActive() || $this->contractSigned() || $this->isAuction() || $this->signing_at !== null) {
             return false;
         }
         $stage ??= $this->offer?->position(Track::Sale)?->stage;
