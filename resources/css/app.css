@@ -7225,21 +7225,51 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .msg-quote { display: block; width: 100%; margin-bottom: .375rem; padding: .25rem .5rem .25rem calc(.5rem + 3px); overflow: hidden; border-radius: 6px; --side: var(--color-accent); --side-w: 3px; background: rgb(0 0 0 / .05); text-align: left; font-size: 13px; line-height: 1.3; white-space: nowrap; text-overflow: ellipsis; }
   .dark .msg-quote { background: rgb(255 255 255 / .06); }
   .msg-quote-name { display: block; font-size: 12px; color: var(--color-accent-text); }
-  /* Фото: одно — в свой размер без обрезки, несколько — сеткой 2×. Пузырь из одних фото — тонкая
-     рамка, мета тёмной пилюлей поверх. */
-  .msg-photos { display: flex; flex-direction: column; gap: 2px; margin-bottom: .375rem; }
+  /* Фото — как в мессенджерах (11.12.2026, владелец: «фотки почти без рамок, только окантовка, чип с временем и прочтением в правом
+     нижнем углу фото — это же база»). Пузырь шириной фото: размер считается из `chat_files.width|height` (`--w`/`--h` у `<img>`,
+     `File::measure`) без процентов — процент в пузыре «по содержимому» отдавал ему настоящую ширину файла (скриншот 1600 px), и
+     фото сидело слева в широком пузыре; место под фото занято до загрузки. Одно фото — в свой размер в коробке `--photo-box` ×
+     20rem, не уже 7.5rem и не ниже 4rem (лишнее обрезается, как в Telegram); несколько — альбомом 2× (нечётное — первое во всю
+     ширину). Окантовка 3 px цветом пузыря; с подписью — фото от края, текст ниже шириной фото. */
+  /* Коробка фото — и не шире пузыря на узком телефоне (85 % ленты; 320 px — 245): долей экрана, без процентов. */
+  .msg { --photo-box: min(17.5rem, 70vw); }
+  @media (min-width: 1024px) { .msg { --photo-box: 22rem; } }
+  .msg-photos { display: flex; flex-direction: column; gap: 2px; margin-bottom: .375rem; overflow: clip; border-radius: 10px; }
   .msg-photos:last-child { margin-bottom: 0; }
   .msg-photos a { display: block; cursor: zoom-in; }
-  .msg-photos img { display: block; max-width: min(18rem, 100%); max-height: 20rem; width: auto; height: auto; border-radius: 10px; }
-  .msg-photos.is-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 18rem; max-width: 100%; }
-  .msg-photos.is-grid img { width: 100%; max-height: none; aspect-ratio: 1; object-fit: cover; border-radius: 6px; }
+  .msg-photos img { display: block; max-width: var(--photo-box); max-height: 20rem; width: auto; height: auto; background: rgb(0 0 0 / .06); }
+  .msg-photos img[style*="--w"] { width: clamp(7.5rem, min(calc(var(--w) * 1px), calc(20rem * var(--w) / var(--h))), var(--photo-box));
+    height: auto; max-width: none; min-height: 4rem; max-height: 20rem; aspect-ratio: var(--w) / var(--h); object-fit: cover; }
+  .msg-photos.is-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: var(--photo-box); }
+  .msg-photos.is-grid img, .msg-photos.is-grid img[style*="--w"] { width: 100%; min-height: 0; max-height: none; aspect-ratio: 1; object-fit: cover; }
+  .msg-photos.is-odd > a:first-child { grid-column: span 2; }
+  .msg-photos.is-odd > a:first-child img { aspect-ratio: 2; }
+  /* Пузырь не шире фото: подпись переносится по нему, цитата и имя режутся «…», а не раздвигают. */
+  .msg.has-photo .msg-bubble { width: min-content; }
+  .msg.has-photo .msg-quote { width: 0; min-width: 100%; }
+  /* Кнопки под фото («Это чек об оплате», шаг) — шириной фото, а не раздвигают пузырь. */
+  .msg.has-step.has-photo { grid-template-columns: min-content; }
+  /* С подписью: окантовка 3 px — полем пузыря, а текст, имя и цитата — своими полями (отрицательные поля у фото пузырь по
+     содержимому не сужали). */
+  .msg.has-photo:not(.is-photo) .msg-bubble { padding: 3px 3px .375rem; }
+  .msg.has-photo:not(.is-photo) .msg-photos { border-radius: 6px 6px 4px 4px; }
+  .msg.has-photo.photo-top:not(.is-photo) .msg-photos { border-radius: 15px 15px 4px 4px; }
+  .msg.has-photo:not(.is-photo) .msg-text, .msg.has-photo:not(.is-photo) .msg-file { margin-inline: calc(.75rem - 3px); }
+  .msg.has-photo:not(.is-photo) .msg-author { padding: .25rem calc(.75rem - 3px) 0; }
+  .msg.has-photo:not(.is-photo) .msg-quote { margin: .25rem .375rem .375rem; min-width: calc(100% - .75rem); }
   .msg.is-photo .msg-bubble { padding: 3px; }
   .msg.is-photo .msg-author { padding: .25rem .625rem 0; }
-  .msg.is-photo .msg-quote { width: auto; margin: .25rem .375rem .375rem; }
-  .msg.is-photo .msg-photos img { border-radius: 15px; }
-  .msg.is-photo .msg-photos.is-grid img { border-radius: 8px; }
+  .msg.is-photo .msg-quote { margin: .25rem .375rem .375rem; min-width: calc(100% - .75rem); }
+  .msg.is-photo .msg-photos { border-radius: 6px; }
+  .msg.is-photo.photo-top .msg-photos { border-radius: 15px; }
+  /* В пузыре из одних фото они последние — нижние углы как у пузыря (хвост — 6, внутри — 4). */
+  .msg.is-photo .msg-photos { border-end-start-radius: 15px; border-end-end-radius: 15px; }
+  .msg.is-photo.is-mine:not(:has(+ .msg.is-mine.is-cont)) .msg-photos { border-end-end-radius: 4px; }
+  .msg.is-photo.is-their:not(:has(+ .msg.is-their.is-cont)) .msg-photos { border-end-start-radius: 4px; }
   .msg.is-photo .msg-meta { position: absolute; right: .5rem; bottom: .5rem; margin: 0; padding: .1875rem .375rem; border-radius: 999px; background: rgb(0 0 0 / .55); color: #fff; }
   .msg.is-photo.is-read .msg-tick-read { color: #fff; }
+  /* «⌄» меню поверх фото — тёмным кружком, как время, а не цветом пузыря. */
+  .msg.photo-top .msg-more { top: .5rem; right: .5rem; background: rgb(0 0 0 / .45); color: #fff; opacity: 1; }
   /* Файл чата лёг в сделку (10.12.2026, `FileToDeal`; владелец выбрал из макетов плашку на самом фото): тёмной пилюлей, как время.
      Все фото одним видом — одна плашка внизу слева «Паспорт в сделке», разные — словом в углу каждого фото. */
   .msg-photos, .msg-photos a { position: relative; }

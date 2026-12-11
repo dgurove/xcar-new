@@ -27,8 +27,13 @@
     $oneMark = $imageMarks->count() === 1 ? $imageMarks->first() : null;
     $author = $system || $cont ? null : $m->authorName($chat, $user);
     $authorShown = $author !== null && ($readonly || (!$mine && !$chat->isBuyerChat() && $author !== $chat->counterpartName($user)));
+    // Фото — как в мессенджерах (11.12.2026, владелец: «почти без рамок, чип времени в углу фото — база»): пузырь шириной фото,
+    // окантовка 3 px; первое в пузыре (нет имени и цитаты) — от верхнего края (`photo-top`).
+    // Размеры известны у всех (`chat_files.width`) — иначе прежний вид: пузырь по подписи, фото внутри.
+    $photoSized = $images->isNotEmpty() && $images->every(fn ($f) => $f->width && $f->height);
+    $photoTop = $images->isNotEmpty() && !$authorShown && !$reply;
 @endphp
-<div class="msg {{ $system ? 'is-system' : ($mine ? 'is-mine' : 'is-their') }} {{ $cont ? 'is-cont' : '' }} {{ $mine && !$system && $m->seq <= $readSeq ? 'is-read' : '' }} {{ $m->edited_at && !$deleted ? 'is-edited' : '' }} {{ $photoOnly ? 'is-photo' : '' }} {{ $docs->isNotEmpty() ? 'has-file' : '' }} {{ $stepKeys || $docPick ? 'has-step' : '' }}" data-seq="{{ $m->seq }}" data-day="{{ $day }}" data-author="{{ $m->author_id ?? $m->author_kind->value }}" @if ($own) data-own @endif @if ($del) data-del @endif @if ($deleted) data-deleted @endif @if (!$system && !$readonly && !$deleted) data-action="contextmenu->chat#menu:prevent pointerdown->chat#press pointerup->chat#release pointercancel->chat#release pointermove->chat#drag" @endif>
+<div class="msg {{ $system ? 'is-system' : ($mine ? 'is-mine' : 'is-their') }} {{ $cont ? 'is-cont' : '' }} {{ $mine && !$system && $m->seq <= $readSeq ? 'is-read' : '' }} {{ $m->edited_at && !$deleted ? 'is-edited' : '' }} {{ $photoOnly ? 'is-photo' : '' }} {{ $photoSized ? 'has-photo' : '' }} {{ $photoTop ? 'photo-top' : '' }} {{ $docs->isNotEmpty() ? 'has-file' : '' }} {{ $stepKeys || $docPick ? 'has-step' : '' }}" data-seq="{{ $m->seq }}" data-day="{{ $day }}" data-author="{{ $m->author_id ?? $m->author_kind->value }}" @if ($own) data-own @endif @if ($del) data-del @endif @if ($deleted) data-deleted @endif @if (!$system && !$readonly && !$deleted) data-action="contextmenu->chat#menu:prevent pointerdown->chat#press pointerup->chat#release pointercancel->chat#release pointermove->chat#drag" @endif>
     @if ($system)
         <div class="msg-system">{{ $m->text }}</div>
     @else
@@ -44,8 +49,8 @@
                 <button type="button" class="msg-quote" data-action="chat#jump" data-seq="{{ $reply->seq }}"><span class="msg-quote-name">{{ $reply->authorName($chat, $user) }}</span>{{ $reply->preview(80) }}</button>
             @endif
             @if ($images->isNotEmpty())
-                <div class="msg-photos {{ $images->count() > 1 ? 'is-grid' : '' }}">
-                    @foreach ($images as $f)<a href="/chats/{{ $m->chat_id }}/files/{{ $f->id }}" data-action="chat#view:prevent" data-file="{{ $f->id }}" @if ($toDeal) data-deal @endif @if ($f->deal_as) data-deal-as="{{ $f->deal_as }}" @endif><img src="/chats/{{ $m->chat_id }}/files/{{ $f->id }}" data-thumb="/chats/{{ $m->chat_id }}/files/{{ $f->id }}?thumb=1" alt="" loading="lazy" decoding="async">@if ($f->deal_as && ! $oneMark)<span class="msg-deal-mark"><x-ui.icon name="check" class="size-3"/>{{ \App\Chats\Actions\FileToDeal::MARKS[$f->deal_as] ?? '' }}</span>@endif</a>@endforeach
+                <div class="msg-photos {{ $images->count() > 1 ? 'is-grid' : '' }} {{ $images->count() % 2 === 1 && $images->count() > 1 ? 'is-odd' : '' }}">
+                    @foreach ($images as $f)<a href="/chats/{{ $m->chat_id }}/files/{{ $f->id }}" data-action="chat#view:prevent" data-file="{{ $f->id }}" @if ($toDeal) data-deal @endif @if ($f->deal_as) data-deal-as="{{ $f->deal_as }}" @endif><img src="/chats/{{ $m->chat_id }}/files/{{ $f->id }}" @if ($size = $f->sizeStyle()) style="{{ $size }}" @endif data-thumb="/chats/{{ $m->chat_id }}/files/{{ $f->id }}?thumb=1" alt="" loading="lazy" decoding="async">@if ($f->deal_as && ! $oneMark)<span class="msg-deal-mark"><x-ui.icon name="check" class="size-3"/>{{ \App\Chats\Actions\FileToDeal::MARKS[$f->deal_as] ?? '' }}</span>@endif</a>@endforeach
                     @if ($oneMark)<span class="msg-deal-mark"><x-ui.icon name="check" class="size-3"/>{{ \App\Chats\Actions\FileToDeal::MARKS[$oneMark] ?? '' }} в сделке</span>@endif
                 </div>
             @endif
