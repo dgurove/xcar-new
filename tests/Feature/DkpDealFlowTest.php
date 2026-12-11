@@ -251,4 +251,21 @@ class DkpDealFlowTest extends TestCase
         $this->actingAs($this->admin)->postJson($crm.'/work/deals/'.$deal->id.'/invoices/'.$invoice->id.'/issue')->assertOk();
         $this->assertNotNull($invoice->fresh()->shown_at);
     }
+    /**
+     * «Отправить ссылку» со страницы, где счёт уже перевыставлен (11.12.2026, сделка 459: деньги поправили, подбор 845 аннулирован,
+     * вместо него 846, а открытая страница слала 845 — «Этот счёт уже не действует», «ссылка не отправляется»): уходит действующий.
+     */
+    public function test_issue_of_replaced_invoice_sends_the_current_one(): void
+    {
+        [, $deal] = $this->deal(send: false);
+        $old = $deal->issuedInvoices()->sole();
+        $crm = 'http://'.config('xcar.crm_host');
+        $new = $old->replicate();
+        $new->save();
+        $old->update(['state' => \App\Billing\InvoiceState::Void]);
+
+        $this->actingAs($this->admin)->postJson($crm.'/work/deals/'.$deal->id.'/invoices/'.$old->id.'/issue')->assertOk();
+        $this->assertNull($old->fresh()->shown_at);
+        $this->assertNotNull($new->fresh()->shown_at);
+    }
 }

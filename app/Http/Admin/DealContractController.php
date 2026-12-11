@@ -257,6 +257,13 @@ class DealContractController
         if (! $deal->buyerOpen()) {
             throw \Illuminate\Validation\ValidationException::withMessages(['invoice' => 'Поставщик ещё не согласовал, выставим после согласия']);
         }
+        // Страница устарела: деньги сделки поправили, счёт перевыставился (11.12.2026, сделка 459: подбор 150 000 → 130 000, счёт
+        // 845 аннулирован, вместо него 846, а открытая страница четыре раза слала 845 — «Этот счёт уже не действует», владелец:
+        // «ссылка не отправляется»). Отправляется действующий счёт того же вида, и страница перечитывается.
+        if ($invoice->state === \App\Billing\InvoiceState::Void) {
+            $invoice = \App\Billing\Invoice::where('deal_id', $deal->id)->where('direction', 'issued')->where('kind', $invoice->kind)
+                ->where('state', '!=', \App\Billing\InvoiceState::Void)->latest('id')->first() ?? $invoice;
+        }
         $invoice = $show->invoice($deal, $invoice, $request->user());
         $link = $invoice->openLink();
 
