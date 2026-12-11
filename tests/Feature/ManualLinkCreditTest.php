@@ -259,7 +259,7 @@ class ManualLinkCreditTest extends TestCase
         $lines = explode("\n", $link->message());
         $this->assertStringStartsWith('ТС', $lines[0]);
         $this->assertSame("80\u{00A0}000\u{00A0}₽", $lines[1]);
-        $this->assertSame('Оплата картой, СБП или SberPay по ссылке:', $lines[2]);
+        $this->assertSame('Ссылка на оплату по СБП или банковской картой:', $lines[2]);
     }
 
     /**

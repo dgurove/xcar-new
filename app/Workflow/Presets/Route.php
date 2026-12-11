@@ -253,7 +253,7 @@ abstract class Route
         return [
             'invoice'.$suffix => [
                 'name' => 'Оплата счёта', 'block' => 'payment'.$suffix, 'waits_for' => 'manager', 'limit_minutes' => 14 * self::DAY, 'asks' => 'document',
-                'ask_title' => 'Оплатить счёт', 'ask_text' => 'Оплатить можно по ссылке под счётом картой, СБП или SberPay, оплата отметится сама. Или по реквизитам из счёта, тогда нужно приложить документ об оплате',
+                'ask_title' => 'Оплатить счёт', 'ask_text' => 'Оплатить можно по ссылке под счётом по СБП или банковской картой, оплата отметится сама. Или по реквизитам из счёта, тогда нужно приложить документ об оплате',
                 'exits' => [['Оплатил, документ приложен', 'manager', 'payment_check'.$suffix], [self::SUPPLIER_PAID, 'staff', $next]],
             ],
             'payment_check'.$suffix => [
@@ -291,7 +291,7 @@ abstract class Route
         return [
             'selection_pay' => [
                 'name' => 'Оплата подбора', 'block' => 'payment', 'waits_for' => 'manager', 'limit_minutes' => 14 * self::DAY, 'asks' => 'document',
-                'ask_title' => 'Оплатить подбор', 'ask_text' => 'Оплатить можно по ссылке под счётом картой, СБП или SberPay, оплата отметится сама. Или по реквизитам из счёта, тогда нужно приложить документ об оплате',
+                'ask_title' => 'Оплатить подбор', 'ask_text' => 'Оплатить можно по ссылке под счётом по СБП или банковской картой, оплата отметится сама. Или по реквизитам из счёта, тогда нужно приложить документ об оплате',
                 'exits' => [['Оплатил, документ приложен', 'manager', 'selection_check']],
             ],
             'selection_check' => [

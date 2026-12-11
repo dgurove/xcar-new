@@ -86,7 +86,7 @@ final class ShowToManager
             return;
         }
         $link = $invoice->openLink();
-        $text = PayOffer::line($invoice).($link ? "\nОплата картой, СБП или SberPay по ссылке:\n".$link->url() : '');
+        $text = PayOffer::line($invoice).($link ? "\nСсылка на оплату по СБП или банковской картой:\n".$link->url() : '');
         rescue(function () use ($deal, $invoice, $text) {
             $files = $invoice->isDocument()
                 ? [['name' => InvoicePdf::fileName($invoice), 'body' => app(InvoicePdf::class)->render($invoice)]]

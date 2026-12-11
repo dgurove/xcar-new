@@ -269,7 +269,8 @@ class PayLink extends Model
         return implode("\n", array_filter([
             $this->invoice?->carLine(),
             Money::exact($this->amount),
-            'Оплата картой, СБП или SberPay по ссылке:',
+            // 11.12.2026, владелец: «везде писать „Ссылка на оплату по СБП или банковской картой“».
+            'Ссылка на оплату по СБП или банковской картой:',
         ]));
     }
 
