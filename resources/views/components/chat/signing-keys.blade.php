@@ -12,7 +12,7 @@
     $said = $deal ? ($deal->signing_at ? 'Записываем на '.Signing::short($deal->signing_at) : (($w = Signing::wishLine($deal)) ? 'Покупатель может '.$w : null)) : null;
     // Поставщик ещё готовит договор: день предварительный, его можно поменять (11.12.2026, менеджер: «выбрал понедельник, узнал, что не
     // окончательно, а переставить не может»).
-    $preparing = $deal && ! $deal->signing_at && Signing::asksTime($deal->offer?->position()?->stage?->loadMissing('exits.to.exits'));
+    $preparing = $deal && ! $deal->signing_at && $deal->signsByAppointment() && Signing::asksTime($deal->offer?->position()?->stage?->loadMissing('exits.to.exits'));
     $asks = $preparing && ! $said;
     $href = $deal && $manager ? \App\Chats\Chat::carHref($deal->offer, $user, $deal->href().'#step') : null;
 @endphp
@@ -23,6 +23,9 @@
             @if ($preparing && $manager)
                 <a href="{{ $href }}" class="btn btn-quiet btn-block" {!! \App\Chats\Chat::sheetAttrs($deal->offer) !!}>Изменить день</a>
             @endif
+        @elseif (! $deal->signing_at && ! $deal->signsByAppointment() && ($city = $deal->signingCity?->name))
+            {{-- Город сменили на не Москву (11.12.2026): дня нет — что вместо него. --}}
+            <p class="msg-step-done !items-start"><x-ui.icon name="check" class="mt-0.5 size-4 shrink-0"/><span class="min-w-0">Подписание {{ \App\Offers\Actions\SkipSigningBooking::in($city) }}, без записи</span></p>
         @elseif ($asks && $manager)
             <a href="{{ $href }}" class="btn btn-accent btn-block" {!! \App\Chats\Chat::sheetAttrs($deal->offer) !!}>Выбрать день</a>
         @elseif ($asks)

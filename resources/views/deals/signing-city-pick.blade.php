@@ -24,7 +24,7 @@
 @if ($chosen)
     <p class="signing-city-means">
         <x-ui.icon :name="$deal->signsByAppointment() ? 'calendar' : 'clock'" class="size-4 shrink-0"/>
-        <span>{{ $deal->signsByAppointment() ? 'По записи, время спросим, когда договор будет готов' : 'Без записи, в рабочее время офиса, адрес пришлём с готовым договором' }}</span>
+        <span>{{ \App\Offers\Signing::cityMeans($deal) }}</span>
     </p>
 @endif
 @error('settlement_id')<p class="field-error">{{ $message }}</p>@enderror

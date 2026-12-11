@@ -937,6 +937,22 @@ class Deal extends Model implements HasMedia
         return Signing::routeBooks($stage);
     }
 
+    /**
+     * Город подписания ещё можно выбрать или поменять (11.12.2026, владелец: «выбрал дату, а потом передумал — подписание не в Москве, а
+     * в регионе: должен мочь выбрать другой город»): сделка идёт, договор не подписан, в маршруте есть запись, шаг оплаты или любой до
+     * записи (`Signing::beforeBooking`), запись не подтверждена. Строка города на шаге сайта и CRM (`x-deal.signing-city`) и сервер
+     * (`SetSigningCity`) — по ней.
+     */
+    public function signingCityOpen(?Stage $stage = null): bool
+    {
+        if (! $this->isActive() || $this->contractSigned() || $this->isAuction() || $this->isGarage() || $this->signing_at !== null) {
+            return false;
+        }
+        $stage ??= $this->offer?->position(Track::Sale)?->stage;
+
+        return $stage !== null && ($stage->isPayStep() || Signing::beforeBooking($stage)) && Signing::routeBooks($stage);
+    }
+
     /** Документ об оплате без города подписания не принимается (25.11.2026): шаг оплаты, а город нужен — текст отказа. */
     public function signingCityGap(?Stage $stage): ?string
     {

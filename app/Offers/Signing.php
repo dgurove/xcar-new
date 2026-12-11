@@ -227,6 +227,17 @@ final class Signing
     }
 
     /**
+     * Что значит город подписания (11.12.2026, владелец: «чуть понятнее пояснить, но без нейрослопа»): Москва — по записи, другой — без
+     * записи и что скажем, когда договор будет готов. Под строкой города и в его выборе (`x-deal.signing-city`).
+     */
+    public static function cityMeans(Deal $deal): string
+    {
+        return $deal->signsByAppointment()
+            ? 'По записи, день и время выберем, когда поставщик пригласит на подписание'
+            : 'Без записи, когда договор будет готов, напишем, куда приехать';
+    }
+
+    /**
      * Пока поставщик готовит договор, день — предварительный (11.12.2026, менеджеры: «просят выбрать день, а Альфа может ещё очень долго не
      * спрашивать»): подсказка над днями (`x-deal.signing-when prelim`).
      */
@@ -243,7 +254,8 @@ final class Signing
     /** Дело «Предварительный день подписания»: спросили заранее, не ответил и время ещё не выбрано. */
     public static function wishDue(Deal $deal): bool
     {
-        return $deal->signing_asked_at !== null && ! self::named($deal) && $deal->signing_at === null && $deal->isActive();
+        // Не в Москве — без записи, дня нет (11.12.2026, смена города после вопроса).
+        return $deal->signing_asked_at !== null && ! self::named($deal) && $deal->signing_at === null && $deal->isActive() && $deal->signsByAppointment();
     }
 
     /**

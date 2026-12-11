@@ -71,14 +71,16 @@
                  Описаний под ней нет: ни фраз этапа, ни «ждём поставщика», ни отдельного срока — только то, чем делается его шаг. --}}
             @php
                 // Поставщик готовит договор — когда покупатель сможет подписать, день и время заранее (`Signing`, 11.11.2026).
-                $signingDays = ! $requirement && $deal->signing_at === null && \App\Offers\Signing::asksTime($position->stage->loadMissing('exits.to.exits'));
+                // Не в Москве — без записи, дня нет (11.12.2026).
+                $signingDays = ! $requirement && $deal->signing_at === null && $deal->signsByAppointment() && \App\Offers\Signing::asksTime($position->stage->loadMissing('exits.to.exits'));
                 $turn = \App\Offers\Turn::of($deal, $position);
             @endphp
             @if ($turn)<x-deal.turn-head :turn="$turn"/>@endif
             {{-- Город подписания не указали при оплате (оплатил ссылкой, деньги пришли сами) — тот же вопрос в шаге подписания: не Москва —
-                 запись пропускается (25.11.2026, `SetSigningCity`). --}}
-            @if (! $position->stage->isPayStep() && $deal->needsSigningCity($position->stage))
-                <x-deal.signing-city :deal="$deal" :action="'/deals/'.$deal->id.'/signing-city'" :search="'/deals/'.$deal->id.'/signing-city/places'" class="mt-4"/>
+                 запись пропускается (25.11.2026, `SetSigningCity`). Указали — строкой «Подписание: Москва ›», поменять можно до записи
+                 (11.12.2026, `Deal::signingCityOpen`). --}}
+            @if (! $position->stage->isPayStep() && $deal->signingCityOpen($position->stage))
+                <x-deal.signing-city :deal="$deal" :action="'/deals/'.$deal->id.'/signing-city'" :search="'/deals/'.$deal->id.'/signing-city/places'" :short="$signingDays" class="mt-4"/>
             @endif
             @if ($signingDays)
                 <x-deal.signing-when :deal="$deal" :action="'/deals/'.$deal->id.'/signing-wish'" prelim class="mt-4"/>

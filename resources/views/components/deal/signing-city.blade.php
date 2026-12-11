@@ -6,7 +6,8 @@
      `search` — поиск городов (сайт — свой адрес сделки, CRM — справочник).
      Город выбран — одной строкой «Подписание: Брянск / без записи, в рабочее время ›», выбор — шторкой (07.12.2026, владелец: «почему
      тут выбор города, если город выбран, или он не выбран, ничего не понимаю»); чипами — пока не выбран. --}}
-@props(['deal', 'action', 'search', 'step' => null])
+{{-- `short` — ниже на той же странице дни подписания со своим пояснением (11.12.2026): под Москвой коротко «По записи», без повтора. --}}
+@props(['deal', 'action', 'search', 'step' => null, 'short' => false])
 @php
     $moscow = \App\Park\City::main();
     $chosen = $deal->signingCity;
@@ -22,7 +23,7 @@
     <div {{ $attributes->class(['signing-city-line contents']) }} data-controller="sheet">
         <x-route.task-row icon="map-pin">
             Подписание: {{ $chosen->name }}
-            <x-slot:sub>{{ $deal->signsByAppointment() ? 'по записи, время спросим с готовым договором' : 'без записи, в рабочее время' }}</x-slot:sub>
+            <x-slot:sub>{{ $short && $deal->signsByAppointment() ? 'По записи' : \App\Offers\Signing::cityMeans($deal) }}</x-slot:sub>
         </x-route.task-row>
         <x-ui.sheet :id="$sheet.'-pick'" title="Город подписания">
             @include('deals.signing-city-pick')

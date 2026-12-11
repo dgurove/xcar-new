@@ -114,7 +114,7 @@ final class Alfa extends Route
             ],
             'signing' => [
                 'name' => 'Подписание', 'block' => 'signing', 'waits_for' => 'manager',
-                'ask_title' => 'Подписание договора {{ signing }}', 'ask_text' => 'Покупатель подписывает договор у поставщика в назначенное время',
+                'ask_title' => 'Подписание договора {{ signing }}', 'ask_text' => 'Покупатель подписывает договор у поставщика',
                 // Договор на Р.О.С. или ПРАЙМ (`ros`) — дальше «Оригиналы»: сканы и оригиналы ДКП, актов и счёт-фактуры (26.11.2026).
                 'exits' => [
                     ['Договор подписан', 'manager', 'originals', Outcome::ROS], ['Договор подписан', 'manager', 'closed_won', Outcome::NOT_ROS],

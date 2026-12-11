@@ -230,4 +230,41 @@ class SigningRescheduleTest extends TestCase
         $this->assertSame('implementation@alfastrah.ru', $data['to']);
         $this->assertSame('third-party@alfastrah.ru, tkachenkoev@alfastrah.ru', $data['cc']);
     }
+
+    /**
+     * Город меняется до записи (11.12.2026, владелец: «выбрал дату, потом передумал — подписание в регионе»): другой город — предварительный
+     * день и вопрос о нём сняты, дела нет; снова Москва, а договор готовится, — вопрос заново; после подтверждённой записи — нельзя.
+     */
+    public function test_city_change_before_booking_drops_or_asks_the_day(): void
+    {
+        $deal = $this->deal();
+        (new \ReflectionProperty(\App\Park\City::class, 'moscow'))->setValue(null, null);
+        $moscow = \App\Cars\Settlement::find(\App\Park\City::main()) ?? \App\Cars\Settlement::create(['name' => 'Москва', 'region_id' => 77, 'rank' => 1]);
+        (new \ReflectionProperty(\App\Park\City::class, 'moscow'))->setValue(null, null);
+        $region = \App\Cars\Settlement::create(['name' => 'Белгород', 'type' => 'г', 'region_code' => '31', 'rank' => 1]);
+        app(EnterStage::class)($deal->offer->fresh(), $this->stage($deal->offer->vendor, 'Подготовка договора'));
+        $deal = $deal->fresh();
+        $this->assertNotNull($deal->signing_asked_at);
+        app(SaveSigningWish::class)($deal, $this->manager, [Signing::dayKey(Signing::workdays($deal)->first())]);
+        $this->assertTrue($deal->fresh()->signingCityOpen());
+
+        app(\App\Offers\Actions\SetSigningCity::class)($deal->fresh(), $region, $this->manager);
+        $deal = $deal->fresh();
+        $this->assertNull($deal->signing_wish);
+        $this->assertNull($deal->signing_asked_at);
+        $this->assertNotSame('signing', $deal->managerTask()['kind'] ?? null);
+        $this->assertSame('Подготовка договора', $this->stageName($deal));
+        $this->assertStringStartsWith('Без записи', Signing::cityMeans($deal));
+        // Строка города со шторкой — и у менеджера, и в CRM; дня нет.
+        $this->actingAs($this->manager)->get('http://xcar.localhost/deals/'.$deal->id)->assertOk()->assertSee('Подписание: Белгород')->assertDontSee('Предварительный день');
+        $this->actingAs(User::where('phone', '79000000001')->first())->get('http://crm.xcar.localhost/offers/'.$deal->offer->number)->assertOk()->assertSee('Подписание: Белгород');
+
+        app(\App\Offers\Actions\SetSigningCity::class)($deal, $moscow, $this->manager);
+        $this->assertTrue(Signing::wishDue($deal->fresh()));
+
+        $deal->fresh()->forceFill(['signing_at' => now()->addDay()])->save();
+        $this->assertFalse($deal->fresh()->signingCityOpen());
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        app(\App\Offers\Actions\SetSigningCity::class)($deal->fresh(), $region, $this->manager);
+    }
 }

@@ -396,10 +396,11 @@
                     {{-- Всё, что за менеджера, — под строкой «Менеджер» (16.11.2026, владелец: «„Беру в работу за менеджера“ должно быть под
                          „Менеджер“, а так они разорваны»): что он уже приложил, данные покупателя, документ об оплате, его ответы. --}}
                     {{-- Город подписания (25.11.2026, `x-deal.signing-city`): на оплате, когда впереди запись (Альфа), — всегда (без него
-                         документ об оплате не пройдёт и за менеджера); на шагах подписания до записи — пока не указан. --}}
+                         документ об оплате не пройдёт и за менеджера); на шагах подписания — до записи, поменять тоже (11.12.2026,
+                         `Deal::signingCityOpen`). --}}
                     @if ($deal && ! $checking && $position->track === \App\Workflow\Track::Sale && auth()->user()?->canEditDeals() && ! $deal->contractSigned()
-                        && (($stage->isPayStep() && \App\Offers\Signing::routeBooks($stage)) || $deal->needsSigningCity($stage)))
-                        <x-deal.signing-city :deal="$deal" :action="'/work/deals/'.$deal->id.'/signing-city'" search="/reference/settlements" class="signing-city--step mt-3"/>
+                        && (($stage->isPayStep() && \App\Offers\Signing::routeBooks($stage)) || $deal->signingCityOpen($stage)))
+                        <x-deal.signing-city :deal="$deal" :action="'/work/deals/'.$deal->id.'/signing-city'" search="/reference/settlements" :short="$deal->signsByAppointment() && \App\Offers\Signing::asksTime($stage->loadMissing('exits.to.exits'))" class="signing-city--step mt-3"/>
                     @endif
                     {{-- Шаг подписанного договора (27.11.2026, владелец: «там должен сам договор отображаться и кнопки: скорректировать,
                          отправить, покупатель, если не заполнен»): блок «Договор» из «Денег» — тем же куском. --}}
@@ -509,7 +510,7 @@
                     {{-- Контакт владельца менеджеру, что забирает сам (не показан — дело, показан — «Менеджер видит контакт»), — в `x-route.who`. --}}
                     {{-- День и время подписания (`Signing`, 11.11.2026): пока поставщик готовит договор — что назвал менеджер, или
                          выбрать за него. --}}
-                    @if ($deal && $position->track === \App\Workflow\Track::Sale && $deal->signing_at === null && auth()->user()?->canEditDeals()
+                    @if ($deal && $position->track === \App\Workflow\Track::Sale && $deal->signing_at === null && auth()->user()?->canEditDeals() && $deal->signsByAppointment()
                         && \App\Offers\Signing::asksTime($position->stage->loadMissing('exits.to.exits')))
                         @if (\App\Offers\Signing::named($deal))
                             <x-deal.signing-when :deal="$deal" :action="'/work/deals/'.$deal->id.'/signing-wish'" prelim row class="mt-2"/>
