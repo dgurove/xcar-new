@@ -4,7 +4,8 @@
 @props(['link', 'staff' => false])
 <div @class(['msg-step-keys', 'is-pay' => ! $staff]) data-controller="copy" data-copy-text-value="{{ $link->url() }}" data-copy-done-value="Ссылка на оплату в буфере">
     @unless ($staff)
-        <a href="{{ $link->url() }}" class="btn btn-block msg-step-out" data-turbo="false">Оплатить</a>
+        {{-- Новой вкладкой: из установленного приложения (XCAR Chat, CRM) страница другого хоста иначе заменяла бы чат. --}}
+        <a href="{{ $link->url() }}" class="btn btn-block msg-step-out" target="_blank" rel="noopener" data-turbo="false">Оплатить</a>
     @endunless
-    <button type="button" class="btn btn-block" data-action="copy#copy"><x-ui.icon name="copy" class="size-4 shrink-0"/>Копировать ссылку</button>
+    <button type="button" class="btn btn-block msg-step-icon" data-action="copy#copy"><x-ui.icon name="copy" class="size-4 shrink-0"/>Копировать ссылку</button>
 </div>

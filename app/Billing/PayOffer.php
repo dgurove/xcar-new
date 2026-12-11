@@ -24,14 +24,16 @@ final class PayOffer
      * Ссылка оплаты шага сделки (11.12.2026, владелец: под «Привет, нужно оплатить подбор» не хватает «Копировать ссылку» — менеджер
      * пересылает её покупателю): шаг оплаты, платим не поставщику, у сделки ровно один отправленный менеджеру неоплаченный счёт с
      * открытой ссылкой. Иначе null — кнопка ведёт на шаг сделки, как раньше. Одна дверь для чата менеджера, сотрудника и Telegram.
+     * Только ссылка без счёта-документа (подбор ПРАЙМ, `isDocument` нет): счёт за ТС платят переводом и документом об оплате — из
+     * чата туда ведёт кнопка шага, а не «Оплатить» картой; аннулированные не в счёт (`Issued`), иначе две ссылки — и кнопок нет.
      */
     public static function stepLink(Deal $deal, ?\App\Workflow\Stage $stage): ?PayLink
     {
         if (! $stage?->isPayStep() || $deal->paysSupplierOn($stage)) {
             return null;
         }
-        $links = $deal->issuedInvoices()->whereNotNull('shown_at')->where('state', '!=', InvoiceState::Paid)->with('payLinks')->get()
-            ->filter(fn (Invoice $i) => $i->remaining() > 0)->map(fn (Invoice $i) => $i->openLink())->filter()->values();
+        $links = $deal->issuedInvoices()->whereNotNull('shown_at')->where('state', InvoiceState::Issued)->with('payLinks')->get()
+            ->filter(fn (Invoice $i) => ! $i->isDocument() && $i->remaining() > 0)->map(fn (Invoice $i) => $i->openLink())->filter()->values();
 
         return $links->count() === 1 ? $links->first() : null;
     }
