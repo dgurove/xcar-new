@@ -95,6 +95,23 @@ class SupplierNudgeTest extends TestCase
         $position->update(['payload' => [...$position->payload, 'reply_at' => now()->toIso8601String()], 'waits_for' => WaitsFor::Us]);
         $this->artisan('offers:nudge-suppliers')->assertSuccessful();
         $this->assertCount(2, $ours());
+
+        // Шаг снова «ждём поставщика», а его ответ лежит после нашего письма (11.12.2026, Prado 8392/046/02875/26: «Реквизиты уже
+        // отправлены» засчитали письмо позже пришедшего счёта) — не напоминаем.
+        Carbon::setTestNow(now()->addDay());
+        $position = $position->fresh();
+        $position->update(['payload' => array_diff_key($position->payload, ['reply_at' => 1]), 'waits_for' => null]);
+        $this->assertSame('ответили '.$reply->date_at->format('d.m'), SupplierNudge::wait($position->fresh()->setRelation('offer', $offer->fresh()), 'payment'));
+        $this->artisan('offers:nudge-suppliers')->assertSuccessful();
+        $this->assertCount(2, $ours());
+
+        // Ответ разобран «Ответ не нужен» — ждём его и дальше напоминаем.
+        $position = $position->fresh();
+        $position->update(['payload' => [...$position->payload, 'reply_at' => $reply->date_at->toIso8601String()], 'waits_for' => WaitsFor::Us]);
+        $this->assertTrue($position->fresh()->replyHandled());
+        Carbon::setTestNow(now()->addDay());
+        $this->artisan('offers:nudge-suppliers')->assertSuccessful();
+        $this->assertCount(3, $ours());
         Carbon::setTestNow();
     }
 

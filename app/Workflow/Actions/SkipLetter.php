@@ -42,8 +42,9 @@ final class SkipLetter
                 'payload' => [...$payload, 'letter_id' => $letter->id, 'letter_at' => $at->toIso8601String()],
             ]);
             $offer->log(OfferEventType::SupplierLetter, $by, ['letter' => $letter->id, 'template_id' => $position->stage->template_id, 'credited' => true]);
+            self::answeredSince($offer, $at);
 
-            return $position;
+            return $position->fresh();
         }
         $payload = array_diff_key($position->payload ?? [], array_flip(['letter_failed', 'letter_bounced', 'letter_id']));
         $position->update([
@@ -59,6 +60,33 @@ final class SkipLetter
         \App\Offers\Actions\PassSupplierDocs::after($offer, $by);
 
         return $position;
+    }
+
+    /**
+     * Засчитали письмо задним числом, а поставщик после него уже ответил (11.12.2026, Prado 8392/046/02875/26: счёт пришёл в 09:57,
+     * «Реквизиты уже отправлены» нажали в 11:19 — шаг встал «ждём поставщика», и напоминание просило счёт, который уже был):
+     * счёт проходит шаг, как пришедший сейчас (`OnInsurerReply::invoiceArrived`), любой другой ответ — ход наш (`mark`).
+     */
+    private static function answeredSince(Offer $offer, \Illuminate\Support\Carbon $at): void
+    {
+        $deal = $offer->deal()->first();
+        if (! $deal?->isActive()) {
+            return;
+        }
+        $replies = Message::where('direction', Direction::In)->where('date_at', '>', $at)
+            ->whereHas('thread', fn ($q) => $q->where('offer_id', $offer->id))
+            ->orderByDesc('date_at')->with(['attachments', 'account'])->get()
+            ->filter(fn (Message $m) => $m->isFromVendor() && ! $m->isAutomatic());
+        if ($replies->isEmpty()) {
+            return;
+        }
+        $listener = app(\App\Offers\Listeners\OnInsurerReply::class);
+        foreach ($replies as $m) {
+            if ($listener->invoiceArrived($deal->fresh(['offer.vendor']), $m)) {
+                return;
+            }
+        }
+        \App\Offers\Listeners\OnInsurerReply::mark($deal->fresh(['offer']), $replies->first());
     }
 
     /**

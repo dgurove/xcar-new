@@ -117,11 +117,34 @@ final class SupplierNudge
             ! $rule['on'] => 'правило выключено',
             in_array((int) $position->offer?->vendor_id, $rule['except'], true) => 'вендору не напоминаем',
             ! $letter => 'нет письма шага',
+            // Поставщик уже ответил (счёт, вопрос, «в работе») — напоминать нечего, письмо ждёт нас во «Поставщик ответил»
+            // (11.12.2026, Prado 8392/046/02875/26: счёт пришёл в 09:57, а в 12:00 два дня подряд уходило «Просьба отправить счёт»).
+            // Разобранный «Ответ не нужен» ответ (запись `reply_handled` в «Истории», как `MarkSupplierLetter::replyAfter`) — не повод
+            // молчать: «ждём его» и дальше напоминаем.
+            (bool) ($replied = self::repliedAt($position, collect([$letter, $nudges->last()?->sent_at, self::handledAt($position)])->filter()->max())) => 'ответили '.$replied->format('d.m'),
             $rule['max'] > 0 && $nudges->count() >= $rule['max'] => 'напоминали '.$nudges->count().' раз',
             $nudges->isEmpty() && self::days($letter, $now) < $rule['first'] => 'молчат '.self::days($letter, $now).' дн',
             $nudges->isNotEmpty() && self::days($nudges->last()->sent_at, $now) < $rule['repeat'] => 'напоминали '.$nudges->last()->sent_at->format('d.m'),
             default => null,
         };
+    }
+
+    /** Поставщик писал по этой машине после `$since` (не автоответ, не недоставка) — когда, самое новое; нет — null. */
+    public static function repliedAt(Position $position, Carbon $since): ?Carbon
+    {
+        return Message::where('direction', Direction::In)->where('date_at', '>', $since)
+            ->whereHas('thread', fn ($q) => $q->where('offer_id', $position->offer_id))
+            ->orderByDesc('date_at')->get()
+            ->first(fn (Message $m) => $m->isFromVendor() && ! $m->isAutomatic())?->date_at;
+    }
+
+    /** Когда ответ поставщика разобрали «Ответ не нужен» (`Position::replyHandled`) — последний раз. */
+    private static function handledAt(Position $position): ?Carbon
+    {
+        $at = \App\Offers\OfferEvent::where('offer_id', $position->offer_id)->where('type', OfferEventType::Note->value)
+            ->where('payload->reply_handled', true)->max('created_at');
+
+        return $at ? Carbon::parse($at) : null;
     }
 
     /** Полных дней между датами (по календарю, утро и вечер одного дня — 0). */

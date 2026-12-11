@@ -246,6 +246,29 @@ class AlfaRequisitesTest extends TestCase
     }
 
     /**
+     * Засчитали письмо задним числом, а поставщик после него уже ответил (11.12.2026, Prado 8392/046/02875/26: счёт пришёл раньше,
+     * чем нажали «Реквизиты уже отправлены», и напоминание два дня просило счёт): ход сразу наш, «поставщик ответил».
+     */
+    public function test_credit_after_supplier_reply_is_our_turn(): void
+    {
+        [$offer] = $this->deal(vat: false);
+        $this->exit($offer, 'Поставщик просит реквизиты');
+        $account = DB::table('mail_accounts')->insertGetId(['slug' => 'deal', 'title' => 'deal', 'email' => 'deal@xcar.ru', 'scope' => 'offers',
+            'imap_host' => 'x', 'imap_username' => 'x', 'imap_password' => 'x', 'smtp_host' => 'x', 'smtp_username' => 'x', 'smtp_password' => 'x']);
+        $thread = \App\Mail\Thread::create(['account_id' => $account, 'subject' => 'Prado', 'offer_id' => $offer->id]);
+        $this->travel(1)->hours();
+        Message::create(['account_id' => $account, 'thread_id' => $thread->id, 'direction' => 'out', 'from_email' => 'deal@xcar.ru',
+            'subject' => 'Re: Prado', 'text_body' => 'Добрый день, просим согласовать осмотр', 'date_at' => now()->subMinutes(50), 'sent_at' => now()->subMinutes(50), 'send_state' => 'sent']);
+        Message::create(['account_id' => $account, 'thread_id' => $thread->id, 'direction' => 'in', 'from_email' => 'implementation@alfastrah.ru',
+            'message_id' => '<ans@alfastrah.ru>', 'subject' => 'RE: Prado', 'text_body' => 'Добрый день! Осмотр согласован на завтра', 'date_at' => now()->subMinutes(20)]);
+
+        $this->actingAs($this->admin)->post(Surface::Crm->url('/offers/'.$offer->number.'/letter-skip'), ['credit' => 1])->assertRedirect();
+        $p = $offer->fresh()->position(Track::Sale);
+        $this->assertSame('replied', $p->letterStatus());
+        $this->assertNull(\App\Offers\SupplierNudge::kindOf($p));
+    }
+
+    /**
      * ФИО со скана встаёт поверх вписанного (05.11.2026: в письмо ушло «Роман Мирошников»; 07.11.2026, владелец: и другое
      * вписанное — паспорт главнее), буква OCR — по вписанному; у организации имя не трогается.
      */
