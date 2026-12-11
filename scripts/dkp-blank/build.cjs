@@ -68,7 +68,9 @@ function fieldLine(parts, o = {}) {
             kids.push(tab(false));
             stops.push({ type: TabStopType.LEFT, position: mm(part.col) });
         } else {
-            kids.push(tab(true));
+            // Перед линией — подчёркнутый неразрывный пробел: Word даёт набранному тексту вид знака перед курсором, и без него
+            // вписанное после подписи («Покупатель тест») висело над линией, а не ложилось на неё.
+            kids.push(gap(1), tab(true));
             stops.push({ type: part.to >= 180 ? TabStopType.RIGHT : TabStopType.LEFT, position: mm(part.to) });
         }
     }
