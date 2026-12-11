@@ -138,8 +138,7 @@ class Bot
         }
     }
 
-    /** Файл из CRM: картинка — фото, остальное — документом. */
-    /** Файл; `$keyboard` — кнопки под ним (письмо поставщика: «Показать менеджеру» под счётом, 11.12.2026). */
+    /** Файл: картинка — фото, остальное — документом; `$keyboard` — кнопки под ним (письмо поставщика: «Показать менеджеру» под счётом, 11.12.2026). */
     public function sendFile(int $chatId, UploadedFile $file, ?string $caption = null, ?int $replyTo = null, ?array $keyboard = null, bool $silent = false): ?ChatMessage
     {
         $photo = str_starts_with((string) $file->getMimeType(), 'image/') && in_array(strtolower($file->getClientOriginalExtension()), ['jpg', 'jpeg', 'png', 'webp'], true);
@@ -161,17 +160,6 @@ class Bot
             'reply_markup' => json_encode(['force_reply' => true, 'input_field_placeholder' => mb_substr($placeholder, 0, 64)], JSON_UNESCAPED_UNICODE)] + $this->replyTo($replyTo);
 
         return $this->logged($chatId, $this->call('sendMessage', $payload));
-    }
-
-    /** Только кнопки своего сообщения (у файла подпись не правится `edit`); null — кнопок больше нет. */
-    public function editKeyboard(int $chatId, int $messageId, ?array $keyboard): void
-    {
-        try {
-            $this->call('editMessageReplyMarkup', ['chat_id' => $chatId, 'message_id' => $messageId,
-                'reply_markup' => json_encode(['inline_keyboard' => $keyboard ?? []], JSON_UNESCAPED_UNICODE)])->throw();
-        } catch (Throwable $e) {
-            str_contains($e->getMessage(), 'message is not modified') || Log::warning('Telegram: кнопки не переписались', ['chat' => $chatId, 'message' => $messageId, 'error' => $e->getMessage()]);
-        }
     }
 
     public function delete(int $chatId, int $messageId): void

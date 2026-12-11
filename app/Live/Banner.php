@@ -33,7 +33,7 @@ final class Banner
 
         $banner = self::make($id, $notice->titleFor($reader), $notice->textFor($reader), $notice->href(), $actor, $notice->icon(),
             $notice->important(), $notice->subject(), $notice->surface(), $sound, $notice->alarm(), notice: true,
-            car: $car, brief: $car ? $notice->brief($reader) : null, vendor: $actor || ! $reader?->isStaff() ? null : $notice->vendor());
+            car: $car, brief: $car ? $notice->briefFor($reader) : null, vendor: $actor || ! $reader?->isStaff() ? null : $notice->vendor());
         // Сделка карточки — шторкой там, где она есть (29.11.2026): в XCAR Tasks и над лентой CRM и сайта (`TasksView::sheet`;
         // клиент берёт адрес своего приложения, если шторка на странице).
         if ($reader && $notice->href()) {

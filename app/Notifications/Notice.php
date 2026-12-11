@@ -590,12 +590,32 @@ abstract class Notice extends Notification implements ShouldQueue
     /** Заголовок для этого человека: в уведомлении о шаге сделки супер-покупателю — без слова «менеджер». */
     public function titleFor(?User $user): string
     {
-        return (string) self::glue($this->speaksRoute() ? (string) Wording::for($user, $this->title()) : $this->title());
+        return $this->forStaff($user, (string) self::glue($this->speaksRoute() ? (string) Wording::for($user, $this->title()) : $this->title()));
     }
 
     public function textFor(?User $user): ?string
     {
-        return self::glue($this->speaksRoute() ? Wording::for($user, $this->text()) : $this->text());
+        $text = self::glue($this->speaksRoute() ? Wording::for($user, $this->text()) : $this->text());
+
+        return $text === null ? null : $this->forStaff($user, $text);
+    }
+
+    /** Капсула этому человеку: сотруднику — без VIN (`Text::withoutVin`), как заголовок и текст. */
+    public function briefFor(?User $user): string
+    {
+        return $this->forStaff($user, $this->brief($user));
+    }
+
+    /** Сотрудникам VIN не пишем нигде — ни в ленте, ни в пуше, ни в Telegram (11.12.2026); слова человека (чат) — как написал. */
+    private function forStaff(?User $user, string $text): string
+    {
+        return $user && ! $this->ownWords() && \App\Telegram\Text::staff($user) ? \App\Telegram\Text::withoutVin($text) : $text;
+    }
+
+    /** Текст — слова человека (сообщение чата): VIN в нём не вырезается, его написали сами. */
+    public function ownWords(): bool
+    {
+        return false;
     }
 
     /**
@@ -619,7 +639,7 @@ abstract class Notice extends Notification implements ShouldQueue
         return ['title' => $this->titleFor($user), 'text' => $this->textFor($user), 'href' => $this->href(), 'offer' => $this->offerNumber(), 'subject' => $this->subject()]
             + ($this->surface() ? ['surface' => $this->surface()->value] : [])
             + ($this->alarm() ? ['alarm' => true] : [])
-            + (($car = $this->car()) ? ['car' => $car, 'brief' => $this->brief($user)] : [])
+            + (($car = $this->car()) ? ['car' => $car, 'brief' => $this->briefFor($user)] : [])
             + ($actor ? ['actor' => $actor->id] : [])
             + (($vendor = $this->vendor()) ? ['vendor' => $vendor->id] : [])
             + ($this->important() ? ['important' => true] : [])

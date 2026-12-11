@@ -36,7 +36,7 @@ final class WebPushChannel
         // случилось; без машины — заголовок и текст. Метки нет — каждое событие своим пушем (`Notice::tag`).
         $car = $notice->car();
         $text = $notice->textFor($user);
-        $brief = $car ? $notice->brief($user) : null;
+        $brief = $car ? $notice->briefFor($user) : null;
         $notification = array_filter([
             'title' => $car ?? $notice->titleFor($user),
             // Текст, что уже есть в первой строке (чат: «Кто: сообщение» и само сообщение), второй раз не пишем (20.11.2026,

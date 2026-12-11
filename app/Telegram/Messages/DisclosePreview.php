@@ -15,12 +15,19 @@ final class DisclosePreview
 
     public function __construct(private DiscloseDraft $draft) {}
 
-    /** `$done` — строка итога («Андрей Кузнецов 11.12 14:25»): тогда заголовок — «Показано менеджеру …». */
-    public function text(?string $done = null): string
+    /**
+     * `$done` — строка итога («Андрей Кузнецов 11.12 14:25»): тогда заголовок — «Показано менеджеру …»; `$shown` false — показа не
+     * было (письмо разобрали в CRM): «Не показано менеджеру …».
+     */
+    public function text(?string $done = null, bool $shown = true): string
     {
         $d = $this->draft->loadMissing(['deal.offer', 'deal.buyer', 'step']);
         $who = $d->deal->buyer?->shortName() ?? 'менеджеру';
-        $title = $done !== null ? 'Показано менеджеру '.$who : 'Показать менеджеру '.$who.'?';
+        $title = match (true) {
+            $done === null => 'Показать менеджеру '.$who.'?',
+            $shown => 'Показано менеджеру '.$who,
+            default => 'Не показано менеджеру '.$who,
+        };
         $words = trim(implode("\n", [...($d->lines ?? []), ...(trim((string) $d->text) !== '' ? [trim((string) $d->text)] : [])]));
         $shown = mb_strlen($words) > self::SHOWN ? mb_substr($words, 0, self::SHOWN).'…' : $words;
         $out = ['<b>'.e($title).'</b>', e($d->deal->offer->titleWithYear())];

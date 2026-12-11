@@ -90,6 +90,12 @@ final class ChatNotice extends Notice
         return $this->message;
     }
 
+    /** Сообщение чата — слова человека: VIN в нём сотрудникам не вырезается (`Notice::ownWords`). */
+    public function ownWords(): bool
+    {
+        return true;
+    }
+
     public function forStaff(): bool
     {
         return $this->forStaff;

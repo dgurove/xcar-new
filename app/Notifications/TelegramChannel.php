@@ -46,7 +46,7 @@ final class TelegramChannel
         $lines = array_values(array_filter($message['lines'] ?? [], fn ($l) => $l !== null && $l !== ''));
         $staff && $lines = \App\Telegram\Text::forStaff($lines);
 
-        return \App\Telegram\Text::tidy(['lines' => $lines] + $message, $notice->car(), $staff);
+        return \App\Telegram\Text::tidy(['lines' => $lines] + $message, $notice->car(), $staff, $notice->ownWords());
     }
 
     public function send(User $user, Notice $notice): Sent

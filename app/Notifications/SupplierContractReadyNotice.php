@@ -68,9 +68,9 @@ final class SupplierContractReadyNotice extends Notice
         return $this->letter ? \App\Telegram\LetterShow::add(parent::telegramFor($user), $user, $this->deal, $this->letter) : parent::telegramFor($user);
     }
 
-    /** @return list<array{path: string, name: string, mime: ?string}> */
+    /** Файлы письма — только тем, кому открыта почта CRM (как письма поставщика, `SupplierMailNotice`). @return list<array{path: string, name: string, mime: ?string}> */
     public function telegramDocuments(\App\Users\User $user): array
     {
-        return $this->letter ? \App\Telegram\LetterShow::documents($this->deal, $this->letter, pdf: false) : [];
+        return $this->letter && $user->canCrmMail() ? \App\Telegram\LetterShow::documents($this->deal, $this->letter, pdf: false) : [];
     }
 }

@@ -75,7 +75,7 @@ final class Text
      * @param  array{title: string, lines: list<mixed>}  $message
      * @return array{title: string, lines: list<mixed>}
      */
-    public static function tidy(array $message, ?string $car, bool $staff): array
+    public static function tidy(array $message, ?string $car, bool $staff, bool $ownWords = false): array
     {
         $title = (string) $message['title'];
         $lines = array_values(array_filter($message['lines'] ?? [], fn ($l) => $l !== null && $l !== ''));
@@ -88,17 +88,35 @@ final class Text
             }
         }
         if ($staff) {
-            $lines = array_values(array_filter(array_map(function ($l) {
+            // VIN и в свободном тексте (тема письма «… (Н308СО799 / WBA8T51060CE74751)», 11.12.2026) — `withoutVin`.
+            $title = $ownWords ? $title : self::withoutVin($title);
+            $lines = array_values(array_filter(array_map(function ($l) use ($ownWords) {
                 if (! $l instanceof HtmlString) {
-                    return $l;
+                    return $ownWords ? $l : self::withoutVin((string) $l);
                 }
                 $html = (string) preg_replace(['/VIN <code>[^<]*<\/code>(,\s*)?/u', '/(^|\s)[Уу]быток (?=<code>)/u', '/^[,\s]+|[,\s]+$/u'], ['', '$1', ''], (string) $l);
+                $html = self::withoutVin($html);
 
                 return mb_trim($html) === '' ? null : new HtmlString(mb_trim($html));
             }, $lines), fn ($l) => $l !== null && $l !== ''));
         }
 
         return ['title' => $title, 'lines' => $lines] + $message;
+    }
+
+    /**
+     * Текст без VIN — сотрудникам (11.12.2026, владелец: VIN в уведомлениях сотрудникам не пишем, «у сотрудников везде»): 17 знаков
+     * VIN (без I, O, Q, с цифрой и буквой) и «VIN» перед ним, разделитель « / » или «, » до него; пустые скобки и `<code>` — прочь.
+     */
+    public static function withoutVin(?string $text): string
+    {
+        $vin = '(?<![A-Z0-9])(?=[A-HJ-NPR-Z0-9]{17}(?![A-Z0-9]))(?=[A-HJ-NPR-Z0-9]{0,16}\d)(?=[A-HJ-NPR-Z0-9]{0,16}[A-HJ-NPR-Z])[A-HJ-NPR-Z0-9]{17}';
+        $out = (string) preg_replace('/(?:\s*[\/,])?\s*(?:VIN:?\s*)?(?:<code>\s*)?'.$vin.'(?:\s*<\/code>)?/u', '', (string) $text);
+        if ($out === (string) $text) {
+            return $out;
+        }
+
+        return mb_trim((string) preg_replace(['/<code>\s*<\/code>/u', '/\(\s*\)/u', '/\(\s+/u', '/\s+\)/u', '/[ \t]{2,}/u', '/^[,\s]+|[,\s]+$/u'], ['', '', '(', ')', ' ', ''], $out));
     }
 
     /** Админ или модератор CRM: им номер убытка в Telegram. Менеджер без этих ролей — нет. */
