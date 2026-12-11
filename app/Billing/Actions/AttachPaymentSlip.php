@@ -149,10 +149,12 @@ final class AttachPaymentSlip
     /**
      * У счёта без заявки — «Приложить документ об оплате» за менеджера (новая заявка на остаток): счёт документом (у ссылки на подбор
      * платят картой), отправлен менеджеру, есть что платить, заявки переводом ещё нет (есть — документ к ней, её кнопкой).
+     * Только не ПРАЙМ (11.12.2026, владелец: «че тут прикладывать?»): деньги на счёт ПРАЙМ мы видим сами — выписка СберБизнеса
+     * закрывает счёт (`MatchTransaction`), платёжка ничего не добавляет и заводит лишнюю заявку; документ нужен, где счёта не видно (Р.О.С.).
      */
     public static function opensFor(Invoice $invoice): bool
     {
-        return $invoice->state === InvoiceState::Issued && ! $invoice->isOwed() && $invoice->isDocument() && $invoice->isShownToManager()
+        return $invoice->state === InvoiceState::Issued && $invoice->seller !== \App\Billing\Seller::Prime && ! $invoice->isOwed() && $invoice->isDocument() && $invoice->isShownToManager()
             && ! $invoice->claims->contains('source', PaymentSource::Bank) && round($invoice->remaining() - $invoice->claimed(), 2) > 0;
     }
 
