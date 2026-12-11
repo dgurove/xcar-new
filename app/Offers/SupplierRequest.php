@@ -2,6 +2,7 @@
 
 namespace App\Offers;
 
+use App\Support\XlsxNumber;
 use Illuminate\Support\Collection;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -46,7 +47,7 @@ final class SupplierRequest
         $rows = $this->rows();
         if ($rows) {
             $sheet->fromArray($rows, null, 'A2');
-            $sheet->getStyle('H2:H'.(count($rows) + 1))->getNumberFormat()->setFormatCode('#,##0');
+            $sheet->getStyle('H2:H'.(count($rows) + 1))->getNumberFormat()->setFormatCode(XlsxNumber::INT);
         }
         foreach (['A' => 5, 'B' => 16, 'C' => 14, 'D' => 18, 'E' => 7, 'F' => 20, 'G' => 18, 'H' => 13] as $col => $width) {
             $sheet->getColumnDimension($col)->setWidth($width);

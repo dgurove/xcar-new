@@ -3,6 +3,7 @@
 namespace App\Purchases;
 
 use App\Support\Pdf;
+use App\Support\XlsxNumber;
 use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -116,7 +117,7 @@ final class Export
         for ($r = $headerRow + 1; $r <= $last; $r++) {
             $car = $cars[mb_strtolower(trim((string) $sheet->getCell([$dlCol, $r])->getValue()))] ?? null;
             if ($clientCol && $car?->price_final) {
-                $sheet->getCell([$clientCol, $r])->setValue($car->price_final)->getStyle()->getNumberFormat()->setFormatCode('#,##0');
+                $sheet->getCell([$clientCol, $r])->setValue($car->price_final)->getStyle()->getNumberFormat()->setFormatCode(XlsxNumber::INT);
             }
             $offers = $car?->activeOfferList();
             $values = $head && $offers && $offers->isNotEmpty()
@@ -124,7 +125,7 @@ final class Export
                 : [];
             foreach ($values as $i => $v) {
                 if ($v !== null) {
-                    $sheet->getCell([$lastCol + 1 + $i, $r])->setValue($v)->getStyle()->getNumberFormat()->setFormatCode('#,##0');
+                    $sheet->getCell([$lastCol + 1 + $i, $r])->setValue($v)->getStyle()->getNumberFormat()->setFormatCode(XlsxNumber::INT);
                 }
             }
         }
@@ -150,7 +151,7 @@ final class Export
         $rows = $purchase->cars()->whereDoesntHave('offer')->whereNotNull('price_final')->get()->sortBy(fn (Car $c) => mb_strtolower((string) $c->dl))->values()->map(fn (Car $c) => [$c->dl, $c->price_final])->all();
         if ($rows) {
             $sheet->fromArray($rows, null, 'A2');
-            $sheet->getStyle('B2:B'.(count($rows) + 1))->getNumberFormat()->setFormatCode('#,##0');
+            $sheet->getStyle('B2:B'.(count($rows) + 1))->getNumberFormat()->setFormatCode(XlsxNumber::INT);
         }
         $sheet->getColumnDimension('A')->setWidth(16);
         $sheet->getColumnDimension('B')->setWidth(14);

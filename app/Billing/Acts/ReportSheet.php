@@ -3,6 +3,7 @@
 namespace App\Billing\Acts;
 
 use App\Support\TempFile;
+use App\Support\XlsxNumber;
 use DateTimeInterface;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -109,7 +110,7 @@ final class ReportSheet
         $last = $r - 1;
         if ($last >= $first) {
             $s->getStyle("C{$first}:D{$last}")->getNumberFormat()->setFormatCode('dd.mm.yyyy');
-            $s->getStyle("J{$first}:J{$last}")->getNumberFormat()->setFormatCode('#,##0');
+            $s->getStyle("J{$first}:J{$last}")->getNumberFormat()->setFormatCode(XlsxNumber::INT);
             $s->getStyle("A{$first}:J{$last}")->getAlignment()->setVertical(Alignment::VERTICAL_CENTER)->setWrapText(false);
             // Переносятся только марка и услуга; коды (VIN, убыток, полис, госномер) — одной строкой всегда: не влез — шрифт
             // ужимается (09.11.2026: VIN «SADCA2BN1HA88621 / 1» на маке ломался на две строки).
@@ -129,7 +130,7 @@ final class ReportSheet
         $s->setCellValue('J'.$r, (float) ($vars['sum'] ?? $sum));
         $s->getStyle("A{$r}:J{$r}")->getFont()->setBold(true);
         $s->getStyle("A{$r}:J{$r}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT)->setVertical(Alignment::VERTICAL_CENTER);
-        $s->getStyle('J'.$r)->getNumberFormat()->setFormatCode('#,##0');
+        $s->getStyle('J'.$r)->getNumberFormat()->setFormatCode(XlsxNumber::INT);
         $s->getRowDimension($r)->setRowHeight(self::LINE + 6);
         $s->getStyle("A{$head}:J{$r}")->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
         $r += 2;

@@ -3,14 +3,16 @@
 namespace App\Billing\Registry;
 
 use App\Billing\Acquiring\AcquiringPayment;
+use App\Billing\Acquiring\PayerKind;
+use App\Billing\Acquiring\SberEcom;
 use App\Billing\Acquiring\SbpLink;
-use App\Billing\Bank\Transaction;
 use App\Billing\Receipts\Receipt;
+use App\Support\XlsxNumber;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Shared\Date;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
@@ -107,9 +109,9 @@ final class DailyRegistry
             $sheet->fromArray($rows, null, 'A4', true);
             $end = 3 + count($rows);
             foreach ($money as $col) {
-                $sheet->getStyle($col.'4:'.$col.$end)->getNumberFormat()->setFormatCode('#,##0.00');
+                $sheet->getStyle($col.'4:'.$col.$end)->getNumberFormat()->setFormatCode(XlsxNumber::MONEY);
             }
-            $sheet->getStyle('B4:B'.$end)->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_DATE_DATETIME);
+            $sheet->getStyle('B4:B'.$end)->getNumberFormat()->setFormatCode('dd.mm.yyyy hh:mm');
         }
         foreach (range(1, count($head)) as $i) {
             $sheet->getColumnDimension(Coordinate::stringFromColumnIndex($i))->setAutoSize(true);
@@ -139,7 +141,7 @@ final class DailyRegistry
         $invoice = $a->link?->invoice;
 
         return [
-            'time' => $time, 'at' => \PhpOffice\PhpSpreadsheet\Shared\Date::PHPToExcel($time->copy()), 'method' => self::method($a),
+            'time' => $time, 'at' => Date::PHPToExcel($time->copy()), 'method' => self::method($a),
             'amount' => $a->amount, 'surcharge' => $a->surcharge ?: null, 'applied' => $a->applied ?: null, 'fee' => $fee, 'net' => $net,
             'invoice' => $invoice ? ($invoice->isDocument() ? $invoice->label().' от '.$invoice->issued_at->format('d.m.Y') : 'Оплата подбора') : null,
             'title' => $invoice?->receiptTitle(), 'payer' => self::payer($a), 'email' => $a->link?->receiptEmail(),
@@ -154,14 +156,14 @@ final class DailyRegistry
         $range = [$this->day->copy(), $this->day->copy()->endOfDay()];
         $attempts = AcquiringPayment::whereBetween('refunded_at', $range)->with('link.invoice')->orderBy('refunded_at')->get()
             ->map(fn (AcquiringPayment $a) => [
-                'time' => $a->refunded_at, 'at' => \PhpOffice\PhpSpreadsheet\Shared\Date::PHPToExcel($a->refunded_at->copy()), 'method' => self::method($a),
+                'time' => $a->refunded_at, 'at' => Date::PHPToExcel($a->refunded_at->copy()), 'method' => self::method($a),
                 'amount' => $a->refunded, 'invoice' => $a->link?->invoice?->label(), 'title' => $a->link?->invoice?->receiptTitle(),
                 'receipt' => $this->refundReceipt(Receipt::where('attempt_id', $a->id)), 'id' => $a->refund_id ?: $a->external_id,
             ]);
         // Оплата по наклейке, привязанная руками и потом отменённая: попытки нет, возврат — чек кассы.
         $voided = Receipt::where('operation', Receipt::REFUND)->whereNull('attempt_id')->whereBetween('created_at', $range)->with('payment.invoice')->get()
             ->map(fn (Receipt $r) => [
-                'time' => $r->created_at, 'at' => \PhpOffice\PhpSpreadsheet\Shared\Date::PHPToExcel($r->created_at->copy()), 'method' => 'СБП по QR Сбера',
+                'time' => $r->created_at, 'at' => Date::PHPToExcel($r->created_at->copy()), 'method' => 'СБП по QR Сбера',
                 'amount' => $r->amount, 'invoice' => $r->payment?->invoice?->label(), 'title' => $r->payment?->invoice?->receiptTitle(),
                 'receipt' => $this->refundReceipt(Receipt::whereKey($r->id)), 'id' => $r->external_id,
             ]);
@@ -174,7 +176,7 @@ final class DailyRegistry
     {
         $at = match ($a->provider) {
             'sbp_link' => $a->payout ? SbpLink::paidAt($a->payout) : null,
-            'sber_ecom' => \App\Billing\Acquiring\SberEcom::paidAt((array) $a->payload),
+            'sber_ecom' => SberEcom::paidAt((array) $a->payload),
             'sber_qr' => collect(data_get($a->payload, 'order_operation_params', []))->firstWhere('operation_type', 'PAY')['operation_date_time'] ?? null,
             default => data_get($a->payload, 'captured_at') ?? data_get($a->payload, 'created_at'),
         };
@@ -186,7 +188,7 @@ final class DailyRegistry
     private static function payer(AcquiringPayment $a): ?string
     {
         $link = $a->link;
-        $named = $link && $link->payer_kind !== \App\Billing\Acquiring\PayerKind::Self ? ($link->payer_name ?: $link->payerUser?->name) : $link?->creator?->name;
+        $named = $link && $link->payer_kind !== PayerKind::Self ? ($link->payer_name ?: $link->payerUser?->name) : $link?->creator?->name;
 
         return $named ?: $link?->invoice?->manager()?->name ?: $link?->invoice?->party?->name;
     }

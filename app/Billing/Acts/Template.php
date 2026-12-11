@@ -3,6 +3,7 @@
 namespace App\Billing\Acts;
 
 use App\Support\TempFile;
+use App\Support\XlsxNumber;
 use DateTimeInterface;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
@@ -107,9 +108,12 @@ final class Template
                 if ($kind === 'number') {
                     $align->setWrapText(false);
                     $format = $sheet->getStyle($col.$r)->getNumberFormat();
+                    // Число — по-русски, «4 500,00» (`XlsxNumber`); без формата — с копейками, если они есть, иначе целым.
                     if ($format->getFormatCode() === NumberFormat::FORMAT_GENERAL) {
                         $v = $sheet->getCell($col.$r)->getValue();
-                        $format->setFormatCode(is_float($v) && fmod($v, 1.0) != 0.0 ? '#,##0.00' : '0');
+                        $format->setFormatCode(is_float($v) && fmod($v, 1.0) != 0.0 ? XlsxNumber::MONEY : XlsxNumber::INT);
+                    } else {
+                        $format->setFormatCode(XlsxNumber::ru($format->getFormatCode()));
                     }
                 }
                 if ($kind === 'text') {
@@ -133,7 +137,7 @@ final class Template
                     if (self::put($sheet, $cell->getCoordinate(), $v, $all) === 'number' && str_starts_with($v, '#=')) {
                         $sheet->getStyle($cell->getCoordinate())->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
                         $format = $sheet->getStyle($cell->getCoordinate())->getNumberFormat();
-                        $format->getFormatCode() === NumberFormat::FORMAT_GENERAL && $format->setFormatCode('#,##0.00');
+                        $format->setFormatCode($format->getFormatCode() === NumberFormat::FORMAT_GENERAL ? XlsxNumber::MONEY : XlsxNumber::ru($format->getFormatCode()));
                         if (str_contains($v, 'SUM(')) {
                             $range = $cell->getMergeRange() ?: $cell->getCoordinate();
                             $sheet->getStyle($range)->getBorders()->getOutline()->setBorderStyle(Border::BORDER_MEDIUM);

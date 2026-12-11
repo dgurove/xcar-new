@@ -10,6 +10,8 @@ use Illuminate\Http\Response;
 use OpenSpout\Common\Entity\Cell\FormulaCell;
 use OpenSpout\Reader\XLSX\Options;
 use OpenSpout\Reader\XLSX\Reader;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use Throwable;
 use ZipArchive;
 
@@ -67,6 +69,16 @@ final class OfficePreview
         // без объединения текст вставал в первый узкий столбец (05.11.2026).
         $reader = new Reader(new Options(SHOULD_PRESERVE_EMPTY_ROWS: true, SHOULD_LOAD_MERGE_CELLS: true));
         $reader->open($path);
+        // Числа — как в файле и по-русски (11.12.2026, владелец: «не "4,500.00", а "4 500,00"»; превью акта показывало сырое
+        // «56800»): у небольших файлов (акты, реестры) формат ячейки читает PhpSpreadsheet, большие — прежним чтением.
+        $book = null;
+        if (filesize($path) <= 2_000_000) {
+            try {
+                $book = IOFactory::load($path);
+            } catch (Throwable) {
+                $book = null;
+            }
+        }
         $out = '';
         try {
             foreach ($reader->getSheetIterator() as $sheet) {
@@ -79,7 +91,12 @@ final class OfficePreview
                     if ($i > self::ROWS) {
                         break;
                     }
-                    $cells = array_map(fn ($c) => self::cell($c instanceof FormulaCell ? $c->getComputedValue() : $c->getValue()), array_slice($row->cells, 0, self::COLS));
+                    $formatted = $book?->getSheetByName($sheet->getName());
+                    $cells = [];
+                    foreach (array_slice($row->cells, 0, self::COLS) as $c => $cell) {
+                        $v = $cell instanceof FormulaCell ? $cell->getComputedValue() : $cell->getValue();
+                        $cells[] = (is_int($v) || is_float($v)) && $formatted ? self::number($formatted, $c + 1, $i, $v) : self::cell($v);
+                    }
                     while ($cells && end($cells) === '') {
                         array_pop($cells);
                     }
@@ -148,6 +165,21 @@ final class OfficePreview
         }
 
         return [$spans, $covered];
+    }
+
+    /** Число ячейки по её формату, по-русски: «4,500.00» → «4 500,00» (разряды — неразрывный пробел); без формата — как было. */
+    private static function number(Worksheet $sheet, int $col, int $row, int|float $v): string
+    {
+        try {
+            $text = (string) $sheet->getCell([$col, $row])->getFormattedValue();
+        } catch (Throwable) {
+            return self::cell($v);
+        }
+        if (! preg_match('/^-?[\d,]+(\.\d+)?$/', $text)) {
+            return preg_match('/^-?\d+(\.\d+)?$/', trim($text)) || $text === '' ? self::cell($v) : trim($text);
+        }
+
+        return str_replace([',', '.'], ["\u{00A0}", ','], $text);
     }
 
     private static function cell(mixed $v): string
