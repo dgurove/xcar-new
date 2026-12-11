@@ -61,15 +61,10 @@ final class MarkSupplierLetter
         if (! in_array($position->letterStatus(), ['unsent', 'failed', 'bounced'], true)) {
             return;
         }
-        // Доп. запрос поставщику (17.11.2026, `Offers\ExtraRequest`: «прислать ПТС и согласовать осмотр») — не письмо этапа:
-        // иначе «Подтверждаем актуальность» стояло бы «ушло», хотя ушёл только запрос ПТС.
-        // Письмо шага с просьбой (`ExtraWant::stageLetter`) — письмо шага.
-        if (ExtraRequest::only($e->message->requests)) {
-            return;
-        }
-        // Шаг реквизитов — только письмом с реквизитами (09.12.2026, Z691/046/02300/26: ответ «просим согласовать осмотр» закрыл шаг,
-        // и «Отправить реквизиты» пропала — Андрей писал Альфе руками).
-        if ($position->stage->isRequisitesStep() && ! self::carriesRequisites($e->message, $position->offer->deal)) {
+        // Письмо шага — одной дверью (`SupplierLetters::isStepLetter`): не только доп. запрос (17.11.2026, «прислать ПТС и согласовать
+        // осмотр» — не письмо этапа), на шаге реквизитов — с реквизитами (09.12.2026, Z691/046/02300/26: «просим согласовать осмотр»
+        // закрыл шаг). Не узнали сейчас — узнает пересчёт (`SyncSupplierStep`), когда правило станет шире.
+        if (! \App\Offers\SupplierLetters::isStepLetter($position, $e->message)) {
             return;
         }
         $offer = $position->offer;
@@ -92,6 +87,8 @@ final class MarkSupplierLetter
         }
         // Документы поставщику (Совкомбанк) — ответа не будет: шаг проходит сам.
         PassSupplierDocs::after($offer, $message->author);
+        // Поставщик ответил или прислал счёт раньше, чем мы засчитали письмо, — шаг по ним сразу (11.12.2026, Prado).
+        $offer->deal && app(\App\Workflow\Actions\SyncSupplierStep::class)($offer->deal->fresh());
     }
 
     /**
@@ -225,16 +222,9 @@ final class MarkSupplierLetter
      */
     public static function replyAfter(Offer $offer, CarbonInterface $at, ?int $thread = null): ?Message
     {
-        $ids = OfferEvent::where('offer_id', $offer->id)->where('type', OfferEventType::InsurerReplied->value)->latest('id')->limit(20)->get()
-            ->map(fn (OfferEvent $e) => $e->payload['letter'] ?? null)->filter()->values();
-        if ($ids->isEmpty()) {
-            return null;
-        }
-        $handled = OfferEvent::where('offer_id', $offer->id)->where('type', OfferEventType::Note->value)->where('payload->reply_handled', true)->max('created_at');
-        $since = $handled && Carbon::parse($handled)->gt($at) ? Carbon::parse($handled) : $at;
-
-        return Message::whereIn('id', $ids)->where('direction', Direction::In->value)->where('date_at', '>', $since)
-            ->when($thread, fn ($q) => $q->where('thread_id', $thread))->latest('date_at')->first();
+        // Одной дверью с остальными (`SupplierLetters::replies`, 11.12.2026): до того — только письма с записью `insurer_replied`
+        // (ответы на offer@ её не писали).
+        return \App\Offers\SupplierLetters::replies($offer, $at, $thread)->first();
     }
 
     /**

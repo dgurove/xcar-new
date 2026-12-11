@@ -2,11 +2,7 @@
 
 namespace App\Workflow\Actions;
 
-use App\Mail\Direction;
 use App\Mail\Message;
-use App\Mail\Scope;
-use App\Mail\SendState;
-use App\Offers\ExtraRequest;
 use App\Offers\Offer;
 use App\Offers\OfferEventType;
 use App\Users\User;
@@ -42,7 +38,8 @@ final class SkipLetter
                 'payload' => [...$payload, 'letter_id' => $letter->id, 'letter_at' => $at->toIso8601String()],
             ]);
             $offer->log(OfferEventType::SupplierLetter, $by, ['letter' => $letter->id, 'template_id' => $position->stage->template_id, 'credited' => true]);
-            self::answeredSince($offer, $at);
+            // Счёт или ответ поставщика после этого письма — шаг по ним сразу (11.12.2026, Prado: счёт пришёл раньше нажатия).
+            ($deal = $offer->deal()->first()) && app(SyncSupplierStep::class)($deal);
 
             return $position->fresh();
         }
@@ -63,46 +60,12 @@ final class SkipLetter
     }
 
     /**
-     * Засчитали письмо задним числом, а поставщик после него уже ответил (11.12.2026, Prado 8392/046/02875/26: счёт пришёл в 09:57,
-     * «Реквизиты уже отправлены» нажали в 11:19 — шаг встал «ждём поставщика», и напоминание просило счёт, который уже был):
-     * счёт проходит шаг, как пришедший сейчас (`OnInsurerReply::invoiceArrived`), любой другой ответ — ход наш (`mark`).
-     */
-    private static function answeredSince(Offer $offer, \Illuminate\Support\Carbon $at): void
-    {
-        $deal = $offer->deal()->first();
-        if (! $deal?->isActive()) {
-            return;
-        }
-        $replies = Message::where('direction', Direction::In)->where('date_at', '>', $at)
-            ->whereHas('thread', fn ($q) => $q->where('offer_id', $offer->id))
-            ->orderByDesc('date_at')->with(['attachments', 'account'])->get()
-            ->filter(fn (Message $m) => $m->isFromVendor() && ! $m->isAutomatic());
-        if ($replies->isEmpty()) {
-            return;
-        }
-        $listener = app(\App\Offers\Listeners\OnInsurerReply::class);
-        foreach ($replies as $m) {
-            if ($listener->invoiceArrived($deal->fresh(['offer.vendor']), $m)) {
-                return;
-            }
-        }
-        \App\Offers\Listeners\OnInsurerReply::mark($deal->fresh(['offer']), $replies->first());
-    }
-
-    /**
      * Наше ушедшее письмо поставщику по этой машине после входа в шаг — самое новое: ящик продаж, не доп. запрос (как
      * `MarkSupplierLetter::sent`).
      */
     public static function sentSince(Position $position): ?Message
     {
-        return Message::query()
-            ->where('direction', Direction::Out)
-            ->where(fn ($q) => $q->where('send_state', SendState::Sent)->orWhereNull('send_state'))
-            ->whereHas('thread', fn ($q) => $q->where('offer_id', $position->offer_id))
-            ->whereHas('account', fn ($q) => $q->where('scope', Scope::Offers))
-            ->where('date_at', '>', $position->entered_at)
-            ->orderByDesc('date_at')
-            ->get()
-            ->first(fn (Message $m) => ! ExtraRequest::only($m->requests));
+        // Сотрудник сам говорит, что письмо было, — без проверки слов реквизитов (`strict: false`), остальное — общей дверью.
+        return \App\Offers\SupplierLetters::stepLetter($position, strict: false);
     }
 }

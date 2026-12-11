@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Offers;
+
+use App\Mail\Direction;
+use App\Mail\Message;
+use App\Mail\Scope;
+use App\Mail\SendState;
+use App\Offers\Listeners\MarkSupplierLetter;
+use App\Workflow\Position;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+
+/**
+ * Письма поставщика и шаг сделки — одна дверь на три вопроса (11.12.2026, владелец по Prado 8392/046/02875/26: «у нас в разных
+ * местах одни и те же проверки по несколько раз разными способами вместо единых дверей»). До неё около двадцати мест отвечали
+ * каждое по-своему (ящик deal@ или любой, с текстом или с файлом, после нашего письма или нет) и только в момент события:
+ * - `isReply` — это ответ поставщика по машине (не автоответ, не наше), `replies` — его ответы после момента, кроме разобранных
+ *   «Ответ не нужен»;
+ * - `isInvoice` — это его счёт: текст счёта и файл. Порядок с нашим письмом не важен (10.12.2026, владелец: «прислали счёт —
+ *   значит реквизиты у них есть»), письмо с одним файлом без слов счёта — не счёт (17.11.2026, ЭПТС у 5491/046/00861/26);
+ * - `isStepLetter` — наше письмо засчитывается письмом шага, `stepLetter` — последнее такое после входа в шаг.
+ * Пересчёт шага по этим ответам — `Workflow\Actions\SyncSupplierStep`.
+ */
+final class SupplierLetters
+{
+    /** Ответ поставщика: входящее ящика продаж, от поставщика (или пересылка сотрудника), не автоответ, есть слова или файлы. */
+    public static function isReply(Message $message): bool
+    {
+        $message->loadMissing('account');
+
+        return $message->direction === Direction::In && $message->account?->scope === Scope::Offers
+            && $message->isFromVendor() && ! $message->isAutomatic()
+            && ($message->replyText() !== '' || InsurerReplies::hasFiles($message));
+    }
+
+    /**
+     * Ответы поставщика по машине позже `$since` (все ветки; `$thread` — только эта), новое первым. Разобранный «Ответ не нужен»
+     * (`Position::replyHandled`, запись `reply_handled` в «Истории») не воскресает: раньше отметки — не в счёт.
+     *
+     * @return Collection<int, Message>
+     */
+    public static function replies(Offer $offer, CarbonInterface $since, ?int $thread = null): Collection
+    {
+        $handled = OfferEvent::where('offer_id', $offer->id)->where('type', OfferEventType::Note->value)->where('payload->reply_handled', true)->max('created_at');
+        $from = $handled && Carbon::parse($handled)->gt($since) ? Carbon::parse($handled) : $since;
+
+        return Message::where('direction', Direction::In)->where('date_at', '>', $from)
+            ->whereHas('thread', fn ($q) => $q->where('offer_id', $offer->id)->when($thread, fn ($t) => $t->whereKey($thread)))
+            ->with(['account', 'attachments'])->orderByDesc('date_at')->orderByDesc('id')->get()
+            ->filter(fn (Message $m) => self::isReply($m))->values();
+    }
+
+    /** Счёт поставщика: письмо со словами счёта (`ReplyKind::Invoice`) и файлом (`InsurerReplies::hasFiles`). */
+    public static function isInvoice(Message $message): bool
+    {
+        return ReplyKind::of($message) === ReplyKind::Invoice && InsurerReplies::hasFiles($message);
+    }
+
+    /**
+     * Наше письмо — письмо этого шага: не сбой с ящика продаж в ветке машины, не только доп. запрос (`ExtraRequest::only`),
+     * на шаге реквизитов — с реквизитами (`MarkSupplierLetter::carriesRequisites`). `$strict = false` — без проверки реквизитов:
+     * сотрудник сам сказал, что письмо было («Реквизиты уже отправлены», `SkipLetter`).
+     */
+    public static function isStepLetter(Position $position, Message $message, bool $strict = true): bool
+    {
+        $message->loadMissing(['account', 'thread']);
+        if ($message->direction !== Direction::Out || $message->account?->scope !== Scope::Offers || $message->thread?->offer_id !== $position->offer_id
+            || $message->send_state === SendState::Failed
+            || ExtraRequest::only($message->requests)) {
+            return false;
+        }
+
+        return ! $strict || ! $position->stage->isRequisitesStep() || MarkSupplierLetter::carriesRequisites($message, $position->offer?->deal);
+    }
+
+    /** Последнее наше ушедшее письмо этого шага после входа в него (`isStepLetter`; ещё в очереди — нет, засчитает отправка). */
+    public static function stepLetter(Position $position, bool $strict = true): ?Message
+    {
+        return Message::where('direction', Direction::Out)->where('date_at', '>', $position->entered_at)
+            ->where(fn ($q) => $q->where('send_state', SendState::Sent)->orWhereNull('send_state'))
+            ->whereHas('thread', fn ($q) => $q->where('offer_id', $position->offer_id))
+            ->with(['account', 'thread'])->orderByDesc('date_at')->orderByDesc('id')->get()
+            ->first(fn (Message $m) => self::isStepLetter($position, $m, $strict));
+    }
+}

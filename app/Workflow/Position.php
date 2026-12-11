@@ -523,7 +523,8 @@ class Position extends Model
 
         return match (true) {
             // Ответ на письмо шага без разбора («Спасибо» и прочее, что `OnInsurerReply::queue` не заводит): прочитать и отметить шаг.
-            $letter === 'replied' => $todo('reply:read', ReplyKind::ACTIONS['read'], 4, $this->replyAt(), ['label' => 'Открыть письмо', 'letters' => '/offers/'.$offer->number.'/letters']),
+            // Сделку отменили — ответ по ней не дело (11.12.2026: `reply_at` оставался, и машина висела «Прочитать»).
+            $letter === 'replied' && $this->deal?->isActive() => $todo('reply:read', ReplyKind::ACTIONS['read'], 4, $this->replyAt(), ['label' => 'Открыть письмо', 'letters' => '/offers/'.$offer->number.'/letters']),
             $letter === 'bounced' => $todo('bounced', 'Письмо поставщику не дошло', 1, button: $write('Написать снова')),
             // Письмо с реквизитами, а реквизитов нет совсем (18.11.2026, владелец: три случая; `Deal::requisitesState`): платит
             // покупатель — «Запросить реквизиты» у менеджера; запросили на этом шаге — ход его («requisites-asked», вкладка «Спросить

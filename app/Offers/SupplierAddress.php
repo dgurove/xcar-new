@@ -27,7 +27,8 @@ final class SupplierAddress
 
         // Его последнее письмо, а пока он не писал — наше последнее ему (28.10.2026): «Подтверждаем актуальность» ответом
         // на «Выражаем интерес», одной веткой «Re: …», а не новым письмом, которое у страховой потеряется.
-        return $letters->first(fn (Message $m) => $m->direction === Direction::In && $m->isFromVendor())
+        // Не на автоответ «отсутствую» (11.12.2026): его адрес — не тот, кому пишем.
+        return $letters->first(fn (Message $m) => $m->direction === Direction::In && $m->isFromVendor() && ! $m->isAutomatic())
             ?? $letters->first(fn (Message $m) => $m->direction === Direction::Out && $m->message_id);
     }
 

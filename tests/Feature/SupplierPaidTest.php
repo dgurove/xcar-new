@@ -85,6 +85,41 @@ class SupplierPaidTest extends TestCase
     }
 
     /**
+     * Prado 8392/046/02875/26 (11.12.2026): наше письмо «паспорт для счета» шаг не узнал в момент отправки, счёт Альфы пришёл до правила
+     * «счёт проходит шаг» — событие больше не повторится. Сторож `offers:supplier-steps` (`SyncSupplierStep`) пересчитывает по
+     * состоянию: сначала засчитывает наше письмо, потом счёт проводит шаг; `--dry` только говорит.
+     */
+    public function test_supplier_steps_watcher_picks_up_missed_letter_and_invoice(): void
+    {
+        $deal = $this->onInvoice('8392/046/02875/26', 'Письмо с реквизитами');
+        $offer = $deal->offer;
+        $this->travel(10)->minutes();
+        $account = DB::table('mail_accounts')->where('slug', 'deal')->value('id') ?? DB::table('mail_accounts')->insertGetId(['slug' => 'deal', 'title' => 'deal', 'email' => 'deal@xcar.ru', 'scope' => 'offers',
+            'imap_host' => 'x', 'imap_username' => 'x', 'imap_password' => 'x', 'smtp_host' => 'x', 'smtp_username' => 'x', 'smtp_password' => 'x']);
+        $thread = Thread::create(['account_id' => $account, 'subject' => $offer->claim_ref, 'offer_id' => $offer->id, 'last_message_at' => now()]);
+        // Наше письмо ушло, событие шаг пропустил (как 09.12: слова «паспорт» в правиле ещё не было).
+        Message::create(['account_id' => $account, 'thread_id' => $thread->id, 'direction' => 'out', 'from_email' => 'deal@xcar.ru', 'send_state' => 'sent',
+            'date_at' => now(), 'sent_at' => now(), 'subject' => 'RE: '.$offer->claim_ref, 'text_body' => 'Добрый день, паспорт для счета во вложении']);
+        $position = fn () => $offer->fresh()->unsetRelation('positions')->position(Track::Sale);
+        $this->assertSame('unsent', $position()->letterStatus());
+
+        $this->artisan('offers:supplier-steps')->assertSuccessful();
+        $this->assertSame('sent', $position()->letterStatus(), 'письмо шага засчитано пересчётом');
+
+        // Счёт пришёл, событие не сработало (до выкладки правила) — сторож проводит шаг; `--dry` — только строка.
+        $this->travel(10)->minutes();
+        $bill = $this->letter($deal, "Добрый день!\nВнимание!!! Оплата принимается только от плательщика по счету!!! Оплату необходимо произвести в течении пяти рабочих дней.");
+        DB::table('mail_attachments')->insert(['message_id' => $bill->id, 'filename' => '20261210095544.pdf', 'mime' => 'application/pdf', 'size' => 1000,
+            'is_inline' => false, 'created_at' => now(), 'updated_at' => now()]);
+        $this->artisan('offers:supplier-steps --dry')->expectsOutputToContain('счёт '.$bill->id)->assertSuccessful();
+        $this->assertSame('Письмо с реквизитами', $position()->stage->name);
+        $this->artisan('offers:supplier-steps')->assertSuccessful();
+        $this->assertSame('Оплата счёта', $position()->stage->name);
+        // Напоминать о счёте больше нечего.
+        $this->assertNull(\App\Offers\SupplierNudge::kindOf($position()));
+    }
+
+    /**
      * Альфа прислала счёт, а шаг «Письмо с реквизитами» висел (10.12.2026, владелец по 7805/046/01591/26: «прислали счёт — значит
      * реквизиты у них уже есть»): шаг проходит сам, на «Оплате счёта» ход наш без просьбы, пока счёт не показан менеджеру; показали —
      * просьба оплатить и ход его.

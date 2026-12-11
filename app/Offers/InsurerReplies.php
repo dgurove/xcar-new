@@ -61,10 +61,10 @@ final class InsurerReplies
         return str_starts_with($label, 'поставщик ') || str_starts_with($label, 'счёт от поставщика');
     }
 
-    /** Ответ страховой, а не автоответ и не наше. */
+    /** Ответ страховой, а не автоответ и не наше — `SupplierLetters::isReply` (одна дверь, 11.12.2026). */
     public static function counts(Message $message): bool
     {
-        return $message->isFromVendor() && ! $message->isAutomatic() && $message->replyText() !== '';
+        return SupplierLetters::isReply($message);
     }
 
     /**

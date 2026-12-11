@@ -12,6 +12,7 @@ use App\Offers\Actions\Disclose;
 use App\Offers\Actions\FillCommissionOwner;
 use App\Offers\Actions\TakeSupplierInvoice;
 use App\Offers\SupplierInvoice;
+use App\Offers\SupplierLetters;
 use App\Offers\Deal;
 use App\Offers\Actions\ShowContactFromLetter;
 use App\Offers\Events\InsurerReplied;
@@ -74,10 +75,8 @@ final class OnInsurerReply
         // Поставщик ответил на наше письмо — ход наш: отметить исход (11.10.2026, `Position::letterStatus`). Его срок снимается
         // (19.01.2027): иначе шаг краснел «на нас» за срок поставщика. Менеджер видит прежнее «Ждём поставщика»
         // (`Position::waitsForManager`).
-        if (($position = $offer->unsetRelation('positions')->position(Track::Sale)) && $position->letterStatus() === 'sent') {
-            $position->update(['waits_for' => WaitsFor::Us, 'deadline_at' => null, 'reminded_at' => null, 'overdue_at' => null,
-                'payload' => [...$position->payload, 'reply_at' => ($message->date_at ?? now())->toIso8601String()]]);
-        }
+        // Одной дверью с ответом на другой ящик (`mark`, 11.12.2026): до того здесь только при «письмо ушло», а там — и при «не ушло».
+        self::mark($deal, $message);
         // Поставщик подтвердил оплату — шаг оплаты проходит сам (18.11.2026, владелец): платёжку не просим и не отправляем.
         $e->live && $this->paid($deal, $message);
         // Просит реквизиты для счёта — «Поставщик просит реквизиты» сам (20.11.2026, владелец: «у них всегда одна и та же формулировка»).
@@ -232,19 +231,11 @@ final class OnInsurerReply
      */
     public function invoiceArrived(Deal $deal, Message $message): bool
     {
-        if (! $deal->isActive() || ReplyKind::of($message) !== ReplyKind::Invoice || ! InsurerReplies::hasFiles($message)) {
-            return false;
-        }
-        // Ответ на доп. просьбу у менеджера, он решает — ход сделки стоит до его решения (как `Disclose::stepExit`).
-        if (\App\Offers\ExtraAsk::holding($deal)?->phase() === \App\Offers\ExtraAsk::MANAGER) {
+        $exit = self::invoiceExit($deal, $message);
+        if (! $exit) {
             return false;
         }
         $offer = $deal->offer->unsetRelation('positions');
-        $stage = $offer->position(Track::Sale)?->stage;
-        $exit = $stage?->exitsFor(Actor::Staff, $deal)->first(fn (Outcome $x) => in_array(mb_strtolower(trim($x->label)), TakeSupplierInvoice::EXITS, true));
-        if (! $exit || ! SupplierInvoice::needs($deal, $exit)) {
-            return false;
-        }
         try {
             app(ReadSettled::class)->byLetter($message, fn () => app(TakeExit::class)($offer, $exit, Actor::Staff, Robot::user(),
                 ['label' => $exit->label.' — по письму поставщика '.($message->date_at ?? now())->format('d.m'), 'letter' => $message->id]));
@@ -256,6 +247,22 @@ final class OnInsurerReply
 
             return false;
         }
+    }
+
+    /** Какой выход шага пройдёт этот счёт (`invoiceArrived`); не пройдёт — null. Без действия — для пересчёта и `--dry`. */
+    public static function invoiceExit(Deal $deal, Message $message): ?Outcome
+    {
+        if (! $deal->isActive() || ! SupplierLetters::isInvoice($message)) {
+            return null;
+        }
+        // Ответ на доп. просьбу у менеджера, он решает — ход сделки стоит до его решения (как `Disclose::stepExit`).
+        if (\App\Offers\ExtraAsk::holding($deal)?->phase() === \App\Offers\ExtraAsk::MANAGER) {
+            return null;
+        }
+        $stage = $deal->offer->unsetRelation('positions')->position(Track::Sale)?->stage;
+        $exit = $stage?->exitsFor(Actor::Staff, $deal)->first(fn (Outcome $x) => in_array(mb_strtolower(trim($x->label)), TakeSupplierInvoice::EXITS, true));
+
+        return $exit && SupplierInvoice::needs($deal, $exit) ? $exit : null;
     }
 
     /**
@@ -293,8 +300,11 @@ final class OnInsurerReply
     public static function mark(Deal $deal, Message $message): void
     {
         $position = $deal->offer->unsetRelation('positions')->position(Track::Sale);
+        // Одна дверь на любой ящик (11.12.2026; до того deal@ — только при «ушло», offer@ — и при «не ушло»): ход наш и при «не ушло» —
+        // наше письмо могло уйти из личной почты (27.10.2026), а ответ — позже нашего засчитанного письма, не старше него.
+        $letterAt = $position?->letterAt();
         if (! $deal->isActive() || ! $position || ! in_array($position->letterStatus(), ['sent', 'unsent'], true)
-            || $message->date_at?->lt($deal->created_at)) {
+            || $message->date_at?->lt($deal->created_at) || ($letterAt && $message->date_at?->lt($letterAt))) {
             return;
         }
         $position->update(['waits_for' => WaitsFor::Us, 'deadline_at' => null, 'reminded_at' => null, 'overdue_at' => null,

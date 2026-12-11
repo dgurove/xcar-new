@@ -71,6 +71,7 @@ use App\Offers\Console\AutoDraftsCommand;
 use App\Offers\Console\BindingFromDocsCommand;
 use App\Offers\Console\LettersRecheckCommand;
 use App\Offers\Console\NudgeSuppliersCommand;
+use App\Offers\Console\SupplierStepsCommand;
 use App\Offers\Console\ReviveClosedCommand;
 use App\Offers\Console\ReviveParkedCommand;
 use App\Offers\Console\AuctionDealsCommand;
@@ -179,6 +180,7 @@ return Application::configure(basePath: dirname(__DIR__))
         LetterImagesCommand::class,
         BindingFromDocsCommand::class,
         NudgeSuppliersCommand::class,
+        SupplierStepsCommand::class,
         ReviveClosedCommand::class,
         ReviveParkedCommand::class,
         AuctionDealsCommand::class,

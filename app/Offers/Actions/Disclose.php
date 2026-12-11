@@ -230,7 +230,9 @@ final class Disclose
         $position = $offer->position(Track::Sale);
         $sentAt = $stage->isLetterStep() ? $position?->letterAt() : null;
         $after = fn (Message $m) => ! $stage->isLetterStep() || ($sentAt && $m->date_at && $m->date_at->gt($sentAt));
-        $billed = $letters->contains(fn (Message $m) => InsurerReplies::hasFiles($m) && $after($m))
+        // Счёт (`SupplierLetters::isInvoice`) — в любом порядке с нашим письмом (11.12.2026, Prado: письмо шага не узнали, и счёт
+        // не встал); просто файл — только после нашего письма.
+        $billed = $letters->contains(fn (Message $m) => \App\Offers\SupplierLetters::isInvoice($m) || (InsurerReplies::hasFiles($m) && $after($m)))
             ? $stage->exitsFor(Actor::Staff, $deal)->first(fn (Outcome $x) => SupplierInvoice::needs($deal, $x)) : null;
 
         return ($letters->contains(fn (Message $m) => InsurerReplies::asksRequisites($m)) ? $find(self::REQUISITES) : null) ?? $billed ?? $find(self::EXITS);

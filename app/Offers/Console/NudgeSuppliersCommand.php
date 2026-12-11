@@ -29,6 +29,8 @@ class NudgeSuppliersCommand extends Command
         $today = SupplierNudgeLog::whereNull('by_id')->where('sent_at', '>=', now()->startOfDay())
             ->selectRaw('kind, vendor_id, count(*) as n')->groupBy('kind', 'vendor_id')->get()
             ->mapWithKeys(fn ($r) => [$r->kind.':'.$r->vendor_id => (int) $r->n])->all();
+        // Сначала шаги по письмам (`SyncSupplierStep`): счёт уже пришёл или поставщик ответил — напоминать нечего (11.12.2026, Prado).
+        $dry || $this->callSilently('offers:supplier-steps');
         foreach (SupplierNudge::candidates() as ['offer' => $offer, 'position' => $position, 'kind' => $kind]) {
             $line = $offer->number.' '.$offer->title().' ('.SupplierNudge::TITLES[$kind].')';
             if ($why = SupplierNudge::wait($position, $kind)) {

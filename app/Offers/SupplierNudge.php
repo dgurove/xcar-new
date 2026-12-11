@@ -119,9 +119,8 @@ final class SupplierNudge
             ! $letter => 'нет письма шага',
             // Поставщик уже ответил (счёт, вопрос, «в работе») — напоминать нечего, письмо ждёт нас во «Поставщик ответил»
             // (11.12.2026, Prado 8392/046/02875/26: счёт пришёл в 09:57, а в 12:00 два дня подряд уходило «Просьба отправить счёт»).
-            // Разобранный «Ответ не нужен» ответ (запись `reply_handled` в «Истории», как `MarkSupplierLetter::replyAfter`) — не повод
-            // молчать: «ждём его» и дальше напоминаем.
-            (bool) ($replied = self::repliedAt($position, collect([$letter, $nudges->last()?->sent_at, self::handledAt($position)])->filter()->max())) => 'ответили '.$replied->format('d.m'),
+            // Разобранный «Ответ не нужен» ответ не в счёт (`SupplierLetters::replies`): «ждём его» и дальше напоминаем.
+            (bool) ($replied = self::repliedAt($position, collect([$letter, $nudges->last()?->sent_at])->filter()->max())) => 'ответили '.$replied->format('d.m'),
             $rule['max'] > 0 && $nudges->count() >= $rule['max'] => 'напоминали '.$nudges->count().' раз',
             $nudges->isEmpty() && self::days($letter, $now) < $rule['first'] => 'молчат '.self::days($letter, $now).' дн',
             $nudges->isNotEmpty() && self::days($nudges->last()->sent_at, $now) < $rule['repeat'] => 'напоминали '.$nudges->last()->sent_at->format('d.m'),
@@ -129,22 +128,10 @@ final class SupplierNudge
         };
     }
 
-    /** Поставщик писал по этой машине после `$since` (не автоответ, не недоставка) — когда, самое новое; нет — null. */
+    /** Поставщик писал по этой машине после `$since` — когда, самое новое (`SupplierLetters::replies`: без автоответов, кроме разобранных). */
     public static function repliedAt(Position $position, Carbon $since): ?Carbon
     {
-        return Message::where('direction', Direction::In)->where('date_at', '>', $since)
-            ->whereHas('thread', fn ($q) => $q->where('offer_id', $position->offer_id))
-            ->orderByDesc('date_at')->get()
-            ->first(fn (Message $m) => $m->isFromVendor() && ! $m->isAutomatic())?->date_at;
-    }
-
-    /** Когда ответ поставщика разобрали «Ответ не нужен» (`Position::replyHandled`) — последний раз. */
-    private static function handledAt(Position $position): ?Carbon
-    {
-        $at = \App\Offers\OfferEvent::where('offer_id', $position->offer_id)->where('type', OfferEventType::Note->value)
-            ->where('payload->reply_handled', true)->max('created_at');
-
-        return $at ? Carbon::parse($at) : null;
+        return SupplierLetters::replies($position->offer ?? Offer::findOrFail($position->offer_id), $since)->first()?->date_at;
     }
 
     /** Полных дней между датами (по календарю, утро и вечер одного дня — 0). */
@@ -194,7 +181,7 @@ final class SupplierNudge
     /** Ответ поставщика по машине — напоминания до него отвечены (статистика раздела). */
     public static function answered(Offer $offer, Message $message): void
     {
-        if ($message->direction !== Direction::In || ! $message->isFromVendor() || $message->isAutomatic()) {
+        if (! SupplierLetters::isReply($message)) {
             return;
         }
         SupplierNudgeLog::where('offer_id', $offer->id)->whereNull('answered_at')->where('sent_at', '<', $message->date_at ?? now())
