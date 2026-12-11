@@ -55,8 +55,10 @@ final class SkipLetter
         $offer->log(OfferEventType::Note, $by, ['text' => 'Поставщику сообщили не письмом: «'.$position->stage->name.'»', 'by_hand_template' => $position->stage->template_id]);
         // Документы поставщику (Совкомбанк) — ответа не будет: шаг проходит сам.
         \App\Offers\Actions\PassSupplierDocs::after($offer, $by);
+        // Счёт или ответ поставщика уже пришли — шаг по ним сразу, как и после засчитанного письма.
+        ($deal = $offer->deal()->first()) && app(SyncSupplierStep::class)($deal);
 
-        return $position;
+        return $position->fresh();
     }
 
     /**

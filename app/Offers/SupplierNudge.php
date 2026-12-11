@@ -131,7 +131,9 @@ final class SupplierNudge
     /** Поставщик писал по этой машине после `$since` — когда, самое новое (`SupplierLetters::replies`: без автоответов, кроме разобранных). */
     public static function repliedAt(Position $position, Carbon $since): ?Carbon
     {
-        return SupplierLetters::replies($position->offer ?? Offer::findOrFail($position->offer_id), $since)->first()?->date_at;
+        // Ответ на доп. запрос (ПТС, осмотр) — не ответ про счёт: шаг его не засчитывает, и напоминание не молчит (`answersStep`).
+        return SupplierLetters::replies($position->offer ?? Offer::findOrFail($position->offer_id), $since)
+            ->first(fn (Message $m) => SupplierLetters::answersStep($position, $m))?->date_at;
     }
 
     /** Полных дней между датами (по календарю, утро и вечер одного дня — 0). */

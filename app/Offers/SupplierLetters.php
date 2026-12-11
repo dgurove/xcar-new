@@ -37,13 +37,14 @@ final class SupplierLetters
 
     /**
      * Ответы поставщика по машине позже `$since` (все ветки; `$thread` — только эта), новое первым. Разобранный «Ответ не нужен»
-     * (`Position::replyHandled`, запись `reply_handled` в «Истории») не воскресает: раньше отметки — не в счёт.
+     * (`Position::replyHandled`, запись `reply_handled` в «Истории») не воскресает: раньше отметки — не в счёт. `$handled = false` —
+     * без этой отсечки: счёт — факт, а не реплика разговора, «Ответ не нужен» его не отменяет (`SyncSupplierStep`).
      *
      * @return Collection<int, Message>
      */
-    public static function replies(Offer $offer, CarbonInterface $since, ?int $thread = null): Collection
+    public static function replies(Offer $offer, CarbonInterface $since, ?int $thread = null, bool $handled = true): Collection
     {
-        $handled = OfferEvent::where('offer_id', $offer->id)->where('type', OfferEventType::Note->value)->where('payload->reply_handled', true)->max('created_at');
+        $handled = ! $handled ? null : OfferEvent::where('offer_id', $offer->id)->where('type', OfferEventType::Note->value)->where('payload->reply_handled', true)->max('created_at');
         $from = $handled && Carbon::parse($handled)->gt($since) ? Carbon::parse($handled) : $since;
 
         return Message::where('direction', Direction::In)->where('date_at', '>', $from)

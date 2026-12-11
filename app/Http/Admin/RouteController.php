@@ -267,11 +267,16 @@ class RouteController
             : 'Без письма: ждём ответа поставщика';
         // «Реквизиты уже отправлены» — засчитать ушедшее письмо, если оно есть (`SkipLetter::sentSince`).
         $credit = $request->boolean('credit');
+        $was = $offer->position(Track::Sale)?->stage_id;
         $position = $skip($offer, $request->user(), $credit);
         if ($credit) {
             $toast = isset($position->payload['letter_id'])
                 ? 'Засчитано письмо '.\App\Support\Ago::at(\Illuminate\Support\Carbon::parse($position->payload['letter_at']), time: true, words: false)
                 : 'Отмечено: реквизиты отправили не письмом';
+        }
+        // Счёт уже пришёл — шаг прошёл сразу (`SyncSupplierStep`, 11.12.2026): сказать, где сделка, а не «засчитано письмо».
+        if ($credit && (int) $position->stage_id !== (int) $was) {
+            $toast = 'Счёт поставщика уже пришёл, шаг «'.$position->stage->name.'»';
         }
         if ($request->header('Turbo-Frame') === 'letters-frame') {
             return response()->view('admin.offers.letter-ask-done', ['toast' => $toast]);

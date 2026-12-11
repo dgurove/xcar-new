@@ -269,6 +269,33 @@ class AlfaRequisitesTest extends TestCase
     }
 
     /**
+     * Счёт уже пришёл, его письмо закрыли «Ответ не нужен», наше письмо шаг не узнал (11.12.2026): «Реквизиты уже отправлены» засчитывает
+     * письмо, счёт сразу проводит шаг, и сотруднику говорим, где сделка.
+     */
+    public function test_credit_with_handled_invoice_passes_step_and_says_so(): void
+    {
+        [$offer, $deal] = $this->deal(vat: false);
+        $this->exit($offer, 'Поставщик просит реквизиты');
+        $account = DB::table('mail_accounts')->insertGetId(['slug' => 'deal', 'title' => 'deal', 'email' => 'deal@xcar.ru', 'scope' => 'offers',
+            'imap_host' => 'x', 'imap_username' => 'x', 'imap_password' => 'x', 'smtp_host' => 'x', 'smtp_username' => 'x', 'smtp_password' => 'x']);
+        $thread = \App\Mail\Thread::create(['account_id' => $account, 'subject' => 'Prado', 'offer_id' => $offer->id]);
+        $this->travel(1)->hours();
+        Message::create(['account_id' => $account, 'thread_id' => $thread->id, 'direction' => 'out', 'from_email' => 'deal@xcar.ru',
+            'subject' => 'Re: Prado', 'text_body' => 'Добрый день, во вложении', 'date_at' => now()->subMinutes(50), 'sent_at' => now()->subMinutes(50), 'send_state' => 'sent']);
+        $bill = Message::create(['account_id' => $account, 'thread_id' => $thread->id, 'direction' => 'in', 'from_email' => 'implementation@alfastrah.ru',
+            'message_id' => '<bill@alfastrah.ru>', 'subject' => 'RE: Prado', 'date_at' => now()->subMinutes(20),
+            'text_body' => "Добрый день!\nВнимание!!! Оплата принимается только от плательщика по счету!!! Оплату необходимо произвести в течении пяти рабочих дней."]);
+        DB::table('mail_attachments')->insert(['message_id' => $bill->id, 'filename' => '20261210095544.pdf', 'mime' => 'application/pdf', 'size' => 1000,
+            'is_inline' => false, 'created_at' => now(), 'updated_at' => now()]);
+        // «Ответ не нужен» — после счёта.
+        $offer->log(\App\Offers\OfferEventType::Note, null, ['text' => 'Ответ поставщика разобран, ждём его', 'reply_handled' => true]);
+
+        $this->actingAs($this->admin)->post(Surface::Crm->url('/offers/'.$offer->number.'/letter-skip'), ['credit' => 1])
+            ->assertRedirect()->assertSessionHas('toast', 'Счёт поставщика уже пришёл, шаг «Оплата счёта»');
+        $this->assertSame('Оплата счёта', $offer->fresh()->position(Track::Sale)->stage->name);
+    }
+
+    /**
      * ФИО со скана встаёт поверх вписанного (05.11.2026: в письмо ушло «Роман Мирошников»; 07.11.2026, владелец: и другое
      * вписанное — паспорт главнее), буква OCR — по вписанному; у организации имя не трогается.
      */

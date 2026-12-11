@@ -57,7 +57,8 @@ final class SyncSupplierStep
             $last = $entries->first();
             $forward = $last && ! empty($last->payload['exit']) && empty($last->payload['back']) && ! $deal->reissue_at;
             $from = $forward ? ($entries->get(1)?->created_at ?? $deal->created_at) : $since;
-            $invoice = SupplierLetters::replies($offer, $from)->first(fn (Message $m) => SupplierLetters::isInvoice($m) && ! in_array($m->id, $used, true));
+            // «Ответ не нужен» на письме со счётом счёт не отменяет (`handled: false`).
+            $invoice = SupplierLetters::replies($offer, $from, handled: false)->first(fn (Message $m) => SupplierLetters::isInvoice($m) && ! in_array($m->id, $used, true));
             if ($invoice && OnInsurerReply::invoiceExit($deal, $invoice)) {
                 return ! $apply || app(OnInsurerReply::class)->invoiceArrived($deal, $invoice) ? 'счёт '.$invoice->id : null;
             }
