@@ -54,6 +54,10 @@ class Invoice extends Model implements HasMedia
         // Счёт выставили, оплатили, аннулировали — «Оплаты» у всех, кто их открыл, перечитываются (18.10.2026: у других
         // строка висела в «Проверить» / «Ждём»). После коммита.
         static::saved(fn (self $i) => $i->wasRecentlyCreated || $i->wasChanged(['state', 'paid', 'due_at', 'shown_at', 'manager_id', 'credit_deal_id']) ? $i->refreshLists() : null);
+        // Подбор сделки (`FeeState`): счёт выставили, отправили, оплатили, аннулировали, поменяли сумму.
+        static::saved(fn (self $i) => $i->deal_id && $i->direction === 'issued' && ($i->wasRecentlyCreated || $i->wasChanged(['state', 'paid', 'total', 'shown_at', 'deal_id', 'kind']))
+            ? FeeState::touch($i->deal_id) : null);
+        static::deleted(fn (self $i) => FeeState::touch($i->deal_id));
     }
 
     /** Перечитать списки «Оплат» своей стороны: парковки или CRM. */
@@ -71,7 +75,7 @@ class Invoice extends Model implements HasMedia
             ? (($old = $this->getOriginal('credit_deal_id')) ? \App\Offers\Deal::whereKey($old)->value('buyer_id') : null) ?? $this->getOriginal('manager_id') ?? 'none'
             : null;
         app(Publisher::class)->refreshSoon(Topics::STAFF, array_values(array_unique(array_filter(['/work/money', '/work/money/managers/'.($person ?? 'none'), $was ? '/work/money/managers/'.$was : null]))));
-        // Строка машины во вкладке «Оплата за подбор» (18.11.2026, `SelectionController`): выставили, оплатили — уходит или меняется.
+        // Строка машины во вкладках «Предложений» (в том числе «Нет оплаты подбора», `FeeState`): выставили, оплатили — уходит или меняется.
         if ($n = $this->carOffer()?->number) {
             app(Publisher::class)->rowsSoon(Topics::STAFF, ['/offers' => [$n]]);
         }

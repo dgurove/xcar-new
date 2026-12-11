@@ -11,10 +11,11 @@
     // Тихое дело (оплата поставщику, акт вывоза, оригиналы — 27.11.2026, владелец: «красное — только то, что надо срочно») срок
     // шага не красит: время серым, с начала дела.
     // Письмо на разборе горит своим (30.11.2026, как `Position::status`): срок шага к нему не относится — «Ждёт» с прихода письма.
-    $late = empty($todo['quiet']) && ! str_starts_with($todo['key'] ?? '', 'reply') && $position->isOverdue();
+    // Закрытая сделка («Нет оплаты подбора»: сделка закрыта, подбор не оплачен) шага не имеет.
+    $late = empty($todo['quiet']) && ! str_starts_with($todo['key'] ?? '', 'reply') && (bool) $position?->isOverdue();
     // Доп. просьба держит сделку (18.11.2026): ждём — с начала её шага (просьба ушла, показали менеджеру).
     $ask = $table->has('asked') ? \App\Offers\ExtraAsk::holding($deal) : null;
-    $at = $late ? $position->deadline_at : ($todo['since'] ?? ($ask ? ($ask->shown_at ?? $ask->answered_at ?? $ask->since_at) : null));
+    $at = $late ? $position?->deadline_at : ($todo['since'] ?? ($ask ? ($ask->shown_at ?? $ask->answered_at ?? $ask->since_at) : null));
     // Сколько ждёт — числом, без слов (17.11.2026, владелец: «просрочено я бы не писал — просто красным»): срок вышел — красным,
     // с момента срока; иначе серым, с начала дела. Что значит число — подсказкой.
     $wait = $at ? '<span class="nums" title="'.($late ? 'Просрочено на' : 'Ждёт').'" data-controller="timer" data-timer-since-value="'.$at->toIso8601String().'" data-timer-coarse-value="true"></span>' : null;
@@ -72,7 +73,7 @@
     {{-- Просроченная часть — красным; весь долг просрочен — всё число красным. На телефоне у строк «Отправить ссылку» и
          «Подтвердить оплату» здесь кнопка (на ПК она на месте срока). --}}
     @php($act = ! empty($todo['issue']) || ! empty($todo['claim']))
-    <td class="{{ $col->classes() }} {{ $debt && $debt->overdue >= $debt->owed && $debt->late() ? 'text-danger' : '' }}">@if ($act)<span class="sm:hidden"><x-deal.todo-pay-action :deal="$deal" :todo="$todo"/></span>@endif<span @class(['max-sm:hidden' => $act])>@if ($debt){{ \App\Support\Money::rub($debt->owed) }}@if ($debt->late() && $debt->overdue < $debt->owed)<span class="cell-sub text-danger">просрочено {{ \App\Support\Money::rub($debt->overdue) }}</span>@endif @endif</span></td>
+    <td class="{{ $col->classes() }} {{ $debt && $debt->overdue >= $debt->owed && $debt->late() ? 'text-danger' : '' }}">@if ($act)<span class="sm:hidden"><x-deal.todo-pay-action :deal="$deal" :todo="$todo"/></span>@endif<span @class(['max-sm:hidden' => $act])>@if ($debt && $debt->owed > 0){{ \App\Support\Money::rub($debt->owed) }}@if ($debt->late() && $debt->overdue < $debt->owed)<span class="cell-sub text-danger">просрочено {{ \App\Support\Money::rub($debt->overdue) }}</span>@endif @endif</span></td>
         @break
         @case('due')
     {{-- «Менеджер должен нам» (24.11.2026, вместе с «Оплатой за подбор»): наш ход — кнопкой на месте срока, как было в «Оплате за

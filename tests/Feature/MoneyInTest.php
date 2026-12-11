@@ -56,8 +56,10 @@ class MoneyInTest extends TestCase
         return $deal->fresh();
     }
 
-    private function money(int $amount, string $day = '2026-11-10'): void
+    /** День выписки — от сегодняшнего: деньги раньше сделки на 30 дней `MoneyIn::received` не видит (11.12.2026 зашитое 10.11 выпало). */
+    private function money(int $amount, int $days = 0): void
     {
+        $day = now()->addDays($days)->toDateString();
         app(LinkTransaction::class)(Transaction::create(['external_id' => uniqid(), 'account' => '1', 'booked_at' => $day, 'direction' => 'in', 'amount' => $amount,
             'counterparty' => 'ИП Зайцев', 'purpose' => 'Оплата ТС vin XTA21140064123456', 'state' => Transaction::UNMATCHED]));
     }
@@ -80,7 +82,7 @@ class MoneyInTest extends TestCase
         $this->assertSame('пришло 400 000 из 1 200 000', str_replace("\u{00A0}", ' ', $debt->status));
 
         // Пришло остальное — шаг прошёл сам, в «Истории» — сколько пришло.
-        $this->money(800000, '2026-11-12');
+        $this->money(800000, 1);
         $this->assertNotSame('Оплата счёта', $this->stage($deal));
         $this->assertTrue(Offer::find($deal->offer_id)->events()->where('payload->text', 'like', 'Деньги пришли без счёта%')->exists());
     }
@@ -88,7 +90,7 @@ class MoneyInTest extends TestCase
     public function test_sold_by_hand_passes_pay_step(): void
     {
         $deal = $this->deal();
-        app(\App\Offers\Actions\SetDealDate::class)($deal, \App\Offers\DealDates::SOLD, \Illuminate\Support\Carbon::parse('2026-11-10'), User::where('phone', '79000000001')->first());
+        app(\App\Offers\Actions\SetDealDate::class)($deal, \App\Offers\DealDates::SOLD, now(), User::where('phone', '79000000001')->first());
         $this->assertNotSame('Оплата счёта', $this->stage($deal));
     }
 }

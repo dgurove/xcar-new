@@ -100,6 +100,35 @@ final class DealDebt
         return $open->groupBy('party_id')->map(fn ($group) => [$group->first()->party, self::fromOpen($group->values(), $deal)])->values();
     }
 
+    /**
+     * Долг за подбор ссылкой — вкладка «Нет оплаты подбора» (11.12.2026, `FeeState`): только счета подбора, счёт за ТС не в счёт;
+     * ссылка не отправлена — так и словом. Счёта подбора нет — сумма по деньгам сделки (`Deal::selectionDue`) и почему ссылки нет.
+     */
+    public static function fee(Deal $deal): ?self
+    {
+        $invoices = $deal->relationLoaded('invoices') ? $deal->invoices : $deal->invoices()->with('claims', 'party')->get();
+        $open = $invoices->filter(fn (Invoice $i) => $i->direction === 'issued' && $i->kind === ChargeKind::Selection
+            && $i->state === InvoiceState::Issued && $i->remaining() > 0)->values();
+        if ($open->isNotEmpty()) {
+            $debt = self::fromOpen($open, $deal);
+            $hidden = ! $debt->claimed && $open->every(fn (Invoice $i) => ! $i->isShownToManager());
+
+            // Срока у неотправленной ссылки нет — и слова «без срока» тоже: что с ней, говорит группа.
+            return $hidden ? new self($debt->owed, 0, null, false, '', 'ссылка не отправлена', true, 'подбор') : $debt;
+        }
+        [$state] = FeeState::of($deal);
+        if (! in_array($state, FeeState::OWED, true)) {
+            return null;
+        }
+        $status = match (true) {
+            $deal->isGarageManager() && $deal->share === null => 'доля не вписана',
+            $state === FeeState::UNKNOWN => 'вознаграждение не назначено',
+            default => 'ссылки ещё нет',
+        };
+
+        return new self((float) max(0, $deal->selectionDue()), 0, null, false, '', $status, true, 'подбор');
+    }
+
     private static function fromOpen($open, Deal $deal): self
     {
         $first = $open->first()->setRelation('deal', $deal);

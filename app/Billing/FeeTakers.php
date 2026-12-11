@@ -24,7 +24,7 @@ final class FeeTakers
 
     public const PAID_EXIT = 'Оплата получена';
 
-    /** Тот же выход у остальных: сделка идёт дальше, подбор остаётся в «Ждём оплату подбора». */
+    /** Тот же выход у остальных: сделка идёт дальше, подбор остаётся в «Нет оплаты подбора». */
     public const UNPAID_LABEL = 'Дальше без оплаты подбора';
 
     public static function allows(?User $user): bool

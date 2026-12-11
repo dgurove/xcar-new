@@ -12,6 +12,7 @@ use App\Billing\Bank\Console\WatchSbp;
 use App\Billing\Console\CloseMonthCommand;
 use App\Billing\Console\ClosePaidClaims;
 use App\Billing\Console\DocNumbersBackfill;
+use App\Billing\Console\FeeStateCommand;
 use App\Billing\Console\MonthNumbers;
 use App\Billing\Console\StorageDaysCommand;
 use App\Billing\Console\NudgeInvoices;
@@ -181,6 +182,7 @@ return Application::configure(basePath: dirname(__DIR__))
         BindingFromDocsCommand::class,
         NudgeSuppliersCommand::class,
         SupplierStepsCommand::class,
+        FeeStateCommand::class,
         ReviveClosedCommand::class,
         ReviveParkedCommand::class,
         AuctionDealsCommand::class,

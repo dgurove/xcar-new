@@ -253,9 +253,9 @@ class DealContractController
     public function issueInvoice(Request $request, Deal $deal, \App\Billing\Invoice $invoice, \App\Offers\Actions\ShowToManager $show)
     {
         abort_unless($invoice->deal_id === $deal->id && $deal->buyer_id, 404);
-        // Ссылку — только когда поставщик согласовал (`Deal::buyerOpen`, 05.12.2026): кнопки до того нет, старая страница — словами.
-        if (! $deal->buyerOpen()) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['invoice' => 'Поставщик ещё не согласовал, выставим после согласия']);
+        // Ссылку — с «Беру в работу» (`Deal::feeOpen`, 11.12.2026): кнопки до того нет, старая страница — словами.
+        if (! $deal->feeOpen()) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['invoice' => 'Менеджер ещё не взял в работу, отправим после «Беру в работу»']);
         }
         // Страница устарела: деньги сделки поправили, счёт перевыставился (11.12.2026, сделка 459: подбор 150 000 → 130 000, счёт
         // 845 аннулирован, вместо него 846, а открытая страница четыре раза слала 845 — «Этот счёт уже не действует», владелец:
@@ -279,8 +279,8 @@ class DealContractController
     public function paperInvoice(Request $request, Deal $deal, \App\Billing\Invoice $invoice, \App\Billing\Actions\RequestFeeInvoice $paper)
     {
         abort_unless($invoice->deal_id === $deal->id, 404);
-        if (! $deal->buyerOpen()) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['invoice' => 'Поставщик ещё не согласовал, выставим после согласия']);
+        if (! $deal->feeOpen()) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['invoice' => 'Менеджер ещё не взял в работу, выставим после «Беру в работу»']);
         }
         $paper($invoice, $request->user());
 

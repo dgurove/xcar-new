@@ -33,6 +33,12 @@ class DealContract extends Model
 
     public const VEHICLE = ['plate' => 'Госномер', 'sts' => 'СТС', 'pts' => 'ПТС или ЭПТС', 'body_no' => 'Кузов №', 'chassis_no' => 'Шасси (рама) №'];
 
+    protected static function booted(): void
+    {
+        // Цена счёта за ТС и наличные мимо счёта двигают подбор ссылкой (`Deal::linkDue`) — `Billing\FeeState`.
+        static::saved(fn (self $c) => $c->wasRecentlyCreated || $c->wasChanged(['car_price', 'cash_part', 'price']) ? \App\Billing\FeeState::touch($c->deal_id) : null);
+    }
+
     protected function casts(): array
     {
         return ['price' => 'int', 'signed_at' => 'date', 'ready_at' => 'datetime', 'issuer' => Seller::class, 'number' => 'int', 'year' => 'int', 'vat_rate' => 'int', 'supplier_price' => 'int', 'supplier_requisites' => 'array', 'shown_at' => 'datetime', 'numbered_on' => 'date', 'invoice_without_reg_at' => 'datetime', 'cash_part' => 'int', 'car_price' => 'int', 'edited_at' => 'datetime', 'buyer_checked_at' => 'datetime'];

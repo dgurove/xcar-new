@@ -99,11 +99,17 @@ class DkpDealFlowTest extends TestCase
         $this->assertNull($invoice->due_at);
         $this->assertFalse($invoice->isOverdue());
 
+        // Оплата подбора (`FeeState`, 11.12.2026): ссылка у менеджера — «Не оплачен», машина во вкладке «Нет оплаты подбора».
+        $this->assertSame([\App\Billing\FeeState::UNPAID, true], [$deal->fresh()->fee_state, $deal->fresh()->fee_link]);
+        $this->assertContains($offer->id, \App\Billing\FeeState::owedIds());
+
         $this->walkTo($offer, $deal, 'Оплата подбора');
         $this->assertNotNull($invoice->fresh()->due_at);
         app(RecordPayment::class)($invoice->fresh(), $this->admin, 80000, now(), PaymentSource::Bank);
 
         $this->assertSame(InvoiceState::Paid, $invoice->fresh()->state);
+        $this->assertSame(\App\Billing\FeeState::PAID, $deal->fresh()->fee_state);
+        $this->assertNotContains($offer->id, \App\Billing\FeeState::owedIds());
         $this->assertSame('Сделка закрыта', $offer->fresh()->stage()->name);
         $this->assertSame(DealState::Done, $deal->fresh()->state);
     }
@@ -231,26 +237,33 @@ class DkpDealFlowTest extends TestCase
      * «Выставить» — только когда поставщик согласовал (05.12.2026, владелец по «Оплатам» Макарова: ссылки стояли у сделок на «Письме о
      * покупке»): до согласия сервер отказывает словами и счёт менеджеру не уходит, в «Оплатах» по умолчанию такой сделки нет.
      */
-    public function test_issue_waits_for_supplier_agreement(): void
+    /**
+     * Ссылка на подбор — с «Беру в работу», а не с согласия поставщика (11.12.2026, владелец: «оплатить уже могут сразу, как только
+     * подтвердили, что берут в работу»; `Deal::feeOpen`).
+     */
+    public function test_issue_waits_for_take(): void
     {
-        [, $deal] = $this->deal(send: false);
-        $invoice = $deal->issuedInvoices()->sole();
+        [$offer, $deal] = $this->deal(send: false);
         $crm = 'http://'.config('xcar.crm_host');
         $deal->forceFill(['agreed_at' => null])->save();
-
         $this->assertFalse($deal->fresh()->buyerOpen());
-        $this->actingAs($this->admin)->postJson($crm.'/work/deals/'.$deal->id.'/invoices/'.$invoice->id.'/issue')->assertStatus(422)
-            ->assertJsonPath('message', 'Поставщик ещё не согласовал, выставим после согласия');
-        $this->assertNull($invoice->fresh()->shown_at);
-        $this->assertSame(0, \App\Billing\MoneyBook::open('fees', $this->manager, \App\Billing\MoneyBook::facets(\Illuminate\Http\Request::create('/')))->count());
-        // Статус выбран руками — видна (без кнопки).
-        $this->assertSame(1, \App\Billing\MoneyBook::open('fees', $this->manager, \App\Billing\MoneyBook::facets(\Illuminate\Http\Request::create('/?stage=')))->count());
-
-        $deal->forceFill(['agreed_at' => now()])->save();
+        $this->assertTrue($deal->fresh()->feeOpen());
         $this->assertSame(1, \App\Billing\MoneyBook::open('fees', $this->manager, \App\Billing\MoneyBook::facets(\Illuminate\Http\Request::create('/')))->count());
+
+        // До «Беру в работу» — рано: кнопки нет, сервер отказывает словами.
+        app(EnterStage::class)($offer->fresh(), Stage::where('workflow_id', $offer->vendor->workflow(Track::Sale)->id)->where('name', 'Ждём письмо поставщика')->firstOrFail());
+        $this->assertFalse($deal->fresh()->feeOpen());
+        $invoice = $deal->issuedInvoices()->sole();
+        $this->actingAs($this->admin)->postJson($crm.'/work/deals/'.$deal->id.'/invoices/'.$invoice->id.'/issue')->assertStatus(422)
+            ->assertJsonPath('message', 'Менеджер ещё не взял в работу, отправим после «Беру в работу»');
+        $this->assertNull($invoice->fresh()->shown_at);
+
+        $this->walkTo($offer, $deal->fresh(), 'Связаться с владельцем');
+        $invoice = $deal->issuedInvoices()->sole();
         $this->actingAs($this->admin)->postJson($crm.'/work/deals/'.$deal->id.'/invoices/'.$invoice->id.'/issue')->assertOk();
         $this->assertNotNull($invoice->fresh()->shown_at);
     }
+
     /**
      * «Отправить ссылку» со страницы, где счёт уже перевыставлен (11.12.2026, сделка 459: деньги поправили, подбор 845 аннулирован,
      * вместо него 846, а открытая страница слала 845 — «Этот счёт уже не действует», «ссылка не отправляется»): уходит действующий.

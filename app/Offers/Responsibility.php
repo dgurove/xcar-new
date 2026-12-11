@@ -2,9 +2,9 @@
 
 namespace App\Offers;
 
+use App\Billing\FeeState;
 use App\Http\Admin\OfferController;
 use App\Http\Admin\PickupController;
-use App\Http\Admin\SelectionController;
 use App\Logistics\Transport;
 use App\Notifications\Notice;
 use App\Users\User;
@@ -204,16 +204,17 @@ final class Responsibility
         $deal = $offer->state === OfferState::Sold ? Deal::active()->where('offer_id', $offer->id)->with(DealTabs::WITH)->first() : null;
         if ($deal && ! $deal->sellsFromGarage($deal->offer?->position()?->stage)) {
             $tab = DealTabs::rows(collect([$deal]))->first()['tab'];
-            // «Ждём оплату»: за ТС — «Ждём оплату ТС», за подбор — «Ждём оплату подбора», подбор в счёте за ТС — обе (`payingParts`).
+            // «Ждём оплату ТС» — только долг за машину (`payingParts`); подбор ссылкой — «Нет оплаты подбора» ниже.
             $parts = $tab === 'paying' ? DealTabs::payingParts($deal) : [];
             if ($tab !== 'paying' || in_array('car', $parts, true)) {
                 $tabs[] = $tab;
             }
-            if (in_array('fee', $parts, true) || in_array($offer->id, SelectionController::ids(), true)) {
-                $tabs[] = 'paying_fee';
-            }
         } else {
             $tabs[] = OfferTabs::fresh($offer);
+        }
+        // «Нет оплаты подбора» (11.12.2026) — на любом этапе и после закрытия сделки (`FeeState::owed`).
+        if (FeeState::owed()->where('deals.offer_id', $offer->id)->exists()) {
+            $tabs[] = 'paying_fee';
         }
         if ($offer->car_id) {
             foreach (array_keys(PickupController::TABS) as $tab) {

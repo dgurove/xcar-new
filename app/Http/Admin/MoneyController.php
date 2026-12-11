@@ -218,8 +218,8 @@ class MoneyController
     public static function of(string $tab, ?Facets $facets = null)
     {
         $q = self::dealOnly(Invoice::crmMoney());
-        // Неотправленный менеджеру счёт сделки — только на шаге оплаты (`Invoice::ON_PAY_STEP_SQL`): так его ищет лупа и считает
-        // вкладка «Оплата за подбор» (`SelectionController`). Страница человека видит все сделки сама (`MoneyBook`, 22.11.2026).
+        // Неотправленный менеджеру счёт сделки — только на шаге оплаты (`Invoice::ON_PAY_STEP_SQL`): так его ищет лупа. Страница
+        // человека видит все сделки сама (`MoneyBook`, 22.11.2026).
         $ours = fn () => ($facets ? $facets->applyTo($q) : $q)->where('direction', 'issued')
             ->where(fn ($w) => $w->where(fn ($x) => $x->shownToManager())->orWhere(fn ($x) => $x->whereRaw(Invoice::ON_PAY_STEP_SQL)));
 

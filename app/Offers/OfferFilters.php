@@ -2,6 +2,7 @@
 
 namespace App\Offers;
 
+use App\Billing\FeeState;
 use App\Cars\Brand;
 use App\Cars\CarModel;
 use App\Park\VehicleState;
@@ -32,6 +33,10 @@ final class OfferFilters
             ...($admin ? [
                 Facet::range('floor', 'Закупочная', self::offer($id, 'floor_price'))->money()->icon('cart'),
                 Facet::range('asking', 'Цена продажи', self::offer($id, 'asking_price'))->money()->icon('tag'),
+                // Оплата подбора (11.12.2026, владелец: «во вкладке Гараж очень не хватает фильтра по оплате услуг подбора — оплачено /
+                // не оплачено, да и во всех вкладках»): по последней неотменённой сделке машины (`Billing\FeeState`); без сделки — нет.
+                Facet::column('fee', 'Подбор', ['вариант', 'варианта', 'вариантов'], FeeState::sql($id))->natural()->icon('hand-coins')
+                    ->labels(fn (array $keys) => collect(FeeState::LABELS)->only($keys)->map(fn (string $l, string $k) => new Option($k, $l))->all()),
             ] : []),
             // Только пока срок что-то значит (`Binding::mattersSql`): у проданной давний срок — не «Прошёл».
             Facet::dates('until', 'Срок обязывающего', $id === 'offers.id'

@@ -9,7 +9,7 @@
 @props(['table', 'row' => null, 'invoice' => null, 'tab' => null, 'attempts' => null, 'tried' => null])
 @php
     use App\Support\Money; use App\Http\Admin\MoneyRows as R; use App\Billing\MoneyRow;
-    // Строка одним счётом — вкладка «Оплата за подбор» (`SelectionController`): столбцы «Статус» (что с оплатой) и «Менеджер».
+    // Строка одним счётом (`invoice`): столбцы «Статус» (что с оплатой) и «Менеджер».
     $r = $row ?? ($invoice->deal ? MoneyRow::deal($invoice->deal, collect([$invoice])) : MoneyRow::service($invoice));
     $offer = $r->offer();
     $first = $r->first();

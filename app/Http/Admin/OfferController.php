@@ -2,6 +2,7 @@
 
 namespace App\Http\Admin;
 
+use App\Billing\FeeState;
 use App\Cars\Car;
 use App\Cars\Vin\Vin;
 use App\Garage\CarState;
@@ -347,7 +348,7 @@ class OfferController
     /** Прежние пилюли — в новые вкладки: ссылки из Telegram, закладки, `LegacyAdmin`. */
     private const LEGACY = [
         'draft' => 'unpriced', 'purchase' => 'unpriced', 'closed' => 'done', 'slot' => 'slots', 'open' => 'published', 'recommended' => 'published',
-        // «Оплата за подбор» — с 24.11.2026 часть «Менеджер должен нам», с 26.11.2026 — «Ждём оплату подбора».
+        // «Оплата за подбор» — с 24.11.2026 часть «Менеджер должен нам», с 26.11.2026 — «Нет оплаты подбора».
         'selection' => 'paying_fee',
         // «Ждём договор», «Подписание договора» и «Ждём данные покупателя» — с 27.11.2026 подгруппы «Ждём менеджера».
         'signed' => 'manager', 'docs' => 'manager', 'buyer_data' => 'manager',
@@ -783,7 +784,7 @@ class OfferController
         // Сделка (16.11.2026): этап — раскладка `DealTabs`. Ключи — из `DealTabs::TABS`, не списком: «Спросить менеджера» (`ask`)
         // в список не попал и считался условием «Архива» — 105 в колесе при 2 строках (18.11.2026).
         // «Менеджер должен нам» (24.11.2026) — и машины с открытым счётом подбора на любом этапе (бывшая «Оплата за подбор»).
-        // С 26.11.2026 — двумя вкладками: «Ждём оплату ТС» (шаг оплаты, долг за машину) и «Ждём оплату подбора» (подбор на шаге оплаты,
+        // С 26.11.2026 — двумя вкладками: «Ждём оплату ТС» (шаг оплаты, долг за машину) и «Нет оплаты подбора» (подбор на шаге оплаты,
         // в том числе внутри счёта за ТС, и открытый счёт подбора на любом этапе).
         if ($preset === 'paying') {
             return $q->whereIntegerInRaw('offers.id', DealTabs::paying('car', ! self::$apart));
@@ -791,8 +792,9 @@ class OfferController
         if ($preset === 'reward') {
             return $q->whereIntegerInRaw('offers.id', DealTabs::rewardIds(! self::$apart));
         }
+        // «Нет оплаты подбора» (11.12.2026): подбор ссылкой не оплачен, менеджер в работе — `FeeState::owed`, на любом этапе.
         if ($preset === 'paying_fee') {
-            return $q->whereIntegerInRaw('offers.id', array_values(array_unique([...DealTabs::paying('fee', ! self::$apart), ...SelectionController::ids()])));
+            return $q->whereIn('offers.id', FeeState::owed()->select('deals.offer_id'));
         }
         if (isset(DealTabs::ALL[$preset])) {
             return $q->whereIn('offers.id', DealTabs::ids($preset, ! self::$apart));
@@ -1256,10 +1258,12 @@ class OfferController
                 $q->where(fn ($v) => $v->whereNull('offers.vendor_id')->orWhere('offers.vendor_id', '!=', $carcade));
             }
             $subs[$key] = $count($q);
-            // «Менеджер должен нам» (24.11.2026, вместе с «Оплатой за подбор») — красным, сколько ссылок подбора не выставлено на шаге
-            // оплаты (тем же кругом машин, что число вкладки, без чипов); остальное в ней — ожидание.
+            // «Нет оплаты подбора» — красным, сколько ссылок подбора не отправлено (группа «Отправить ссылку», тем же кругом машин, что
+            // число вкладки, без чипов); остальное в ней — ожидание.
             if ($key === 'paying_fee') {
-                $subs['paying_fee_our'] = $count(self::carcadeApart($base(), false)->whereIntegerInRaw('offers.id', SelectionController::unsentIds()));
+                $subs['paying_fee_our'] = $count(self::carcadeApart($base(), false)->whereIn('offers.id', FeeState::owed()->where('deals.fee_state', FeeState::UNSENT)
+                    ->whereExists(fn ($e) => $e->selectRaw('1')->from('billing_invoices as fi')->whereColumn('fi.deal_id', 'deals.id')->where('fi.kind', 'selection')
+                        ->where('fi.direction', 'issued')->where('fi.state', 'issued'))->select('deals.offer_id')));
             }
             // У «Из таблицы Кати» в числе и незаведённые номера — призрачные строки. Черновик из письма встаёт туда из
             // призрака, и число не меняется, — пилюле отдельно число черновиков: выросло — она вспыхивает (flip.js).
@@ -1365,7 +1369,7 @@ class OfferController
         foreach (array_keys(DealTabs::ALL) as $tab) {
             $ids = match ($tab) {
                 'paying' => DealTabs::paying('car'),
-                'paying_fee' => array_values(array_unique([...DealTabs::paying('fee'), ...SelectionController::ids()])),
+                'paying_fee' => FeeState::owedIds(),
                 'reward' => DealTabs::rewardIds(),
                 default => DealTabs::ids($tab),
             };

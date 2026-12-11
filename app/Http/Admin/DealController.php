@@ -4,6 +4,7 @@ namespace App\Http\Admin;
 
 use App\Billing\ChargeKind;
 use App\Billing\DealDebt;
+use App\Billing\FeeState;
 use App\Billing\InvoiceState;
 use App\Garage\Actions\MarkGarageSold;
 use App\Garage\CarState;
@@ -179,7 +180,8 @@ class DealController
         $groups = match (true) {
             $whole === null => null,
             $preset === 'reward' => self::rewardGroups($whole),
-            $debts !== null => self::payingGroups($whole, $live, $preset === 'paying_fee'),
+            $debts !== null && $preset === 'paying_fee' => self::feeGroups($whole, $live),
+            $debts !== null => self::payingGroups($whole, $live),
             default => self::stageGroups($whole, $live),
         };
         $table = ListView::isTable(ListView::pick($request, 0));
@@ -239,15 +241,6 @@ class DealController
     }
 
     /**
-     * «Менеджер должен нам» одной вкладкой с бывшей «Оплатой за подбор» (24.11.2026, владелец: «объединим»): сделки шага оплаты и
-     * сделки с открытым счётом подбора на любом этапе (`scope`). Группы: «Отправить ссылку» (подбор не отправлен, а сделка на шаге
-     * оплаты — `SelectionController::unsentIds`, кнопка «Отправить ссылку»), «Подтвердить оплату» (менеджер сообщил — «Пришли»), наши дела
-     * шага оплаты (`stageGroups`), остальное — «Ждём менеджера». Строка — долг сделки (`DealDebt`: за что, сколько, срок), в группе
-     * сначала просроченные, дальше по сроку; сумма — в заголовке группы.
-     *
-     * @return Collection<string, array>
-     */
-    /**
      * «Назначить вознаграждение» (30.11.2026): деньги уже пришли — первыми (ждут счёт), дальше остальные. У строки — «Назначить»:
      * окно машины, в ходе сделки первой — «Назначить вознаграждение» (03.12.2026, владелец: «начальник не понимает, что тут
      * нажимать»; до того кнопка уводила на страницу к «Продаже», где было мелкое слово «Назначить»).
@@ -268,34 +261,28 @@ class DealController
         return $groups;
     }
 
-    private static function payingGroups(Collection $deals, ?array $live, bool $fee = false): Collection
+    /**
+     * «Ждём оплату ТС» (26.11.2026): сделки шага оплаты, долг за машину. Группы: «Подтвердить оплату» (менеджер сообщил — «Пришли»),
+     * наши дела шага оплаты (`stageGroups`), остальное — «Ждём менеджера». Строка — долг сделки (`DealDebt`: за что, сколько, срок), в
+     * группе сначала просроченные, дальше по сроку; сумма — в заголовке группы.
+     *
+     * @return Collection<string, array>
+     */
+    private static function payingGroups(Collection $deals, ?array $live): Collection
     {
-        $of = $deals->mapWithKeys(fn (Deal $d) => [$d->id => DealDebt::of($d)]);
-        // «Отправить ссылку» подбора — только во «Ждём оплату подбора» (26.11.2026).
-        $unsent = $fee ? array_flip(SelectionController::unsentIds()) : [];
-        $stage = array_flip(DealTabs::paying($fee ? 'fee' : 'car'));
+        $stage = array_flip(DealTabs::paying('car'));
         $none = ['key' => '', 'title' => '', 'rank' => 0, 'since' => null, 'button' => null];
-        $unsentBill = fn (Deal $d) => $d->invoices->first(fn ($i) => $i->kind === ChargeKind::Selection && $i->direction === 'issued'
-            && $i->state === InvoiceState::Issued && ! $i->shown_at && (float) $i->paid <= 0);
-        // Заявка своей вкладки (08.12.2026): «Ждём оплату подбора» — не по счёту за ТС, «…ТС» — по нему; и только наша проверка.
-        $claimOf = fn (Deal $d) => $d->invoices->filter(fn ($i) => $i->direction === 'issued' && $i->state === InvoiceState::Issued
-            && ($i->kind === ChargeKind::Sale) !== $fee)
-            ->flatMap(fn ($i) => $i->claims->each(fn ($p) => $p->setRelation('invoice', $i)))->filter(fn ($p) => $p->staffChecks())->sortBy('paid_at')->first();
-        [$issue, $rest] = $deals->partition(fn (Deal $d) => isset($unsent[$d->offer_id]) && $unsentBill($d));
-        [$claimed, $rest] = $rest->partition(fn (Deal $d) => $claimOf($d) !== null);
+        // Заявка своей вкладки (08.12.2026): здесь — по счёту за ТС, и только наша проверка.
+        $claimOf = fn (Deal $d) => self::claimOf($d, ChargeKind::Sale);
+        [$claimed, $rest] = $deals->partition(fn (Deal $d) => $claimOf($d) !== null);
         [$onStep, $others] = $rest->partition(fn (Deal $d) => isset($stage[$d->offer_id]));
 
         $groups = collect();
-        if ($issue->isNotEmpty()) {
-            $groups['do:issue'] = ['title' => 'Отправить ссылку', 'ours' => true, 'danger' => true, 'rank' => -2, 'size' => $issue->count(),
-                'rows' => $issue->map(fn (Deal $d) => ['deal' => $d, 'todo' => [...$none, 'key' => 'issue', 'issue' => $unsentBill($d)]])];
-        }
         if ($claimed->isNotEmpty()) {
             $groups['do:claimed'] = ['title' => 'Подтвердить оплату', 'ours' => true, 'rank' => -1, 'size' => $claimed->count(),
                 'rows' => $claimed->map(fn (Deal $d) => ['deal' => $d, 'todo' => [...$none, 'key' => 'claim', 'claim' => $claimOf($d)]])];
         }
-        // Шаг оплаты — как вкладка этапа: наши дела и «Ждём поставщика» своими группами; «Ждём менеджера» — вместе с подбором
-        // других этапов одной группой.
+        // Шаг оплаты — как вкладка этапа: наши дела и «Ждём поставщика» своими группами; «Ждём менеджера» — одной группой.
         $waiting = $others->map(fn (Deal $d) => ['deal' => $d, 'todo' => $none]);
         foreach (self::stageGroups($onStep, null) as $key => $g) {
             if ($key === 'wait:manager') {
@@ -308,8 +295,58 @@ class DealController
             $groups['wait:manager'] = ['title' => 'Ждём менеджера', 'ours' => false, 'rank' => 1000, 'size' => $waiting->count(), 'rows' => $waiting];
         }
 
-        return $groups->map(function (array $g) use ($of, $live) {
-            $rows = collect($g['rows'])->map(fn ($r) => [...$r, 'debt' => $of[$r['deal']->id] ?? null])
+        return self::withDebts($groups, $live, fn (Deal $d) => DealDebt::of($d));
+    }
+
+    /**
+     * «Нет оплаты подбора» (11.12.2026, владелец: «все, по которым менеджер нажал „Беру в работу“, и выставлена, и не выставлена
+     * ссылка на оплату услуг подбора; если подбор включён в счёт — не надо»; круг — `FeeState::owed`). Группы: «Отправить ссылку»
+     * (счёт подбора есть, менеджеру не ушёл — кнопка), «Подтвердить оплату» (менеджер сообщил), «Сумма не назначена» (вознаграждение
+     * или доля гаража — окно машины), «Ссылки ещё нет» (сумма есть, счёт подбора не встал), «Ждём оплату» (ссылка у
+     * менеджера). Строка — долг за подбор (`DealDebt::fee`), сумма — в заголовке группы.
+     *
+     * @return Collection<string, array>
+     */
+    private static function feeGroups(Collection $deals, ?array $live): Collection
+    {
+        $none = ['key' => '', 'title' => '', 'rank' => 0, 'since' => null, 'button' => null];
+        $unsentBill = fn (Deal $d) => $d->invoices->first(fn ($i) => $i->kind === ChargeKind::Selection && $i->direction === 'issued'
+            && $i->state === InvoiceState::Issued && ! $i->isShownToManager());
+        $claimOf = fn (Deal $d) => self::claimOf($d, ChargeKind::Selection);
+        $plan = [
+            ['do:issue', 'Отправить ссылку', -2, fn (Deal $d) => $unsentBill($d) !== null, fn (Deal $d) => ['key' => 'issue', 'issue' => $unsentBill($d)]],
+            ['do:claimed', 'Подтвердить оплату', -1, fn (Deal $d) => $claimOf($d) !== null, fn (Deal $d) => ['key' => 'claim', 'claim' => $claimOf($d)]],
+            // Кнопки нет: строка и так открывает окно машины, «Назначить вознаграждение» — в его ходе сделки.
+            ['do:fee-sum', 'Сумма не назначена', 0, fn (Deal $d) => $d->fee_state === FeeState::UNKNOWN, fn (Deal $d) => ['key' => 'fee-sum']],
+            ['do:fee-none', 'Ссылки ещё нет', 1, fn (Deal $d) => $d->fee_state === FeeState::UNSENT, fn (Deal $d) => []],
+            ['wait:fee', 'Ждём оплату', 1000, fn (Deal $d) => true, fn (Deal $d) => []],
+        ];
+        $groups = collect();
+        $rest = $deals;
+        foreach ($plan as [$key, $title, $rank, $test, $todo]) {
+            [$set, $rest] = $rest->partition($test);
+            if ($set->isNotEmpty()) {
+                $groups[$key] = ['title' => $title, 'ours' => str_starts_with($key, 'do:'), 'danger' => $key === 'do:issue', 'rank' => $rank,
+                    'size' => $set->count(), 'rows' => $set->map(fn (Deal $d) => ['deal' => $d, 'todo' => [...$none, ...$todo($d)]])->values()];
+            }
+        }
+
+        return self::withDebts($groups, $live, fn (Deal $d) => DealDebt::fee($d));
+    }
+
+    /** Заявка менеджера об оплате, которую проверяем мы, по открытому счёту этого вида (подбор — по всем, кроме счёта за ТС). */
+    private static function claimOf(Deal $deal, ChargeKind $kind)
+    {
+        return $deal->invoices->filter(fn ($i) => $i->direction === 'issued' && $i->state === InvoiceState::Issued
+            && ($kind === ChargeKind::Sale ? $i->kind === ChargeKind::Sale : $i->kind !== ChargeKind::Sale))
+            ->flatMap(fn ($i) => $i->claims->each(fn ($p) => $p->setRelation('invoice', $i)))->filter(fn ($p) => $p->staffChecks())->sortBy('paid_at')->first();
+    }
+
+    /** Долг каждой строки, порядок (просроченные, дальше по сроку) и сумма группы; живое обновление — только запрошенные строки. */
+    private static function withDebts(Collection $groups, ?array $live, \Closure $debtOf): Collection
+    {
+        return $groups->map(function (array $g) use ($live, $debtOf) {
+            $rows = collect($g['rows'])->map(fn ($r) => [...$r, 'debt' => $debtOf($r['deal'])])
                 ->sortBy(fn ($r) => [$r['debt']?->late() ? 0 : 1, $r['debt']?->due?->getTimestamp() ?? PHP_INT_MAX])->values();
             $sum = $rows->sum(fn ($r) => $r['debt']?->owed ?? 0);
             if ($live !== null) {
@@ -397,13 +434,10 @@ class DealController
             'finished' => $q->where(fn ($w) => $w->where(fn ($d) => $d->done()->whereHas('offer', fn ($o) => $o->where('offers.state', OfferState::Delivered)))
                 ->orWhere(fn ($g) => $g->whereNull('deals.cancelled_at')->whereHas('offer', fn ($o) => $o->where('offers.state', OfferState::Garage)
                     ->whereHas('garageCar', fn ($c) => $c->where('state', CarState::Settled))))),
-            // «Менеджер должен нам» (24.11.2026, вместе с «Оплатой за подбор»): шаг оплаты и любая сделка с открытым счётом подбора.
-            // С 26.11.2026 — «Ждём оплату ТС» (шаг оплаты, долг за машину) и «Ждём оплату подбора» (подбор на шаге оплаты и открытый
-            // счёт подбора на любом этапе).
+            // «Ждём оплату ТС» (26.11.2026): шаг оплаты, долг за машину.
             'paying' => $q->active()->whereHas('offer', fn ($o) => $o->where('offers.state', OfferState::Sold)->whereIn('offers.id', DealTabs::paying('car'))),
-            'paying_fee' => $q->where(fn ($w) => $w->where(fn ($s) => $s->active()->whereHas('offer', fn ($o) => $o->where('offers.state', OfferState::Sold)
-                ->whereIn('offers.id', DealTabs::paying('fee'))))
-                ->orWhere(fn ($s) => $s->whereNull('deals.cancelled_at')->whereIntegerInRaw('deals.offer_id', SelectionController::ids())))
+            // «Нет оплаты подбора» (11.12.2026): подбор ссылкой не оплачен, менеджер в работе — `FeeState::owed`, на любом этапе.
+            'paying_fee' => $q->whereIn('deals.id', FeeState::owed()->select('deals.id'))
                 // Каркаде — в «Предложениях из закупок» (24.11.2026).
                 ->whereHas('offer', fn ($o) => OfferController::carcadeApart($o, false)),
             // Без вознаграждения, а покупатель найден — список поверх раскладки (30.11.2026, `DealTabs::rewardIds`).

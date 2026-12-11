@@ -84,7 +84,7 @@ class Deal extends Model implements HasMedia
 
     protected function casts(): array
     {
-        return ['scheme_at' => 'datetime', 'parallel' => 'bool', 'amount' => 'int', 'cost' => 'int', 'supplier_cost' => 'int', 'owner_price' => 'int', 'share' => 'int', 'commission' => 'int', 'reward_on_top' => 'bool', 'scheme' => DealScheme::class, 'garage_payer' => GaragePayer::class, 'buyer_later' => 'bool', 'closed_at' => 'datetime', 'cancelled_at' => 'datetime', 'agreed_at' => 'datetime', 'buyer_asked_at' => 'datetime', 'signing_slots' => 'array', 'signing_at' => 'datetime', 'signing_asked_at' => 'datetime', 'signing_wish' => 'array', 'signing_declined' => 'array', 'prepaid_at' => 'datetime', 'supplier_paid_at' => 'datetime', 'contract_signed_at' => 'datetime', 'paid_in_at' => 'datetime', 'dates_by_hand' => 'array', 'receiver_at' => 'datetime', 'auction_at' => 'datetime', 'shadow_at' => 'datetime', 'reissue_at' => 'datetime', 'manager_sees' => 'array', 'manager_done_at' => 'datetime'];
+        return ['scheme_at' => 'datetime', 'parallel' => 'bool', 'amount' => 'int', 'cost' => 'int', 'supplier_cost' => 'int', 'owner_price' => 'int', 'share' => 'int', 'commission' => 'int', 'reward_on_top' => 'bool', 'scheme' => DealScheme::class, 'garage_payer' => GaragePayer::class, 'buyer_later' => 'bool', 'closed_at' => 'datetime', 'cancelled_at' => 'datetime', 'agreed_at' => 'datetime', 'buyer_asked_at' => 'datetime', 'signing_slots' => 'array', 'signing_at' => 'datetime', 'signing_asked_at' => 'datetime', 'signing_wish' => 'array', 'signing_declined' => 'array', 'prepaid_at' => 'datetime', 'supplier_paid_at' => 'datetime', 'contract_signed_at' => 'datetime', 'paid_in_at' => 'datetime', 'dates_by_hand' => 'array', 'receiver_at' => 'datetime', 'auction_at' => 'datetime', 'shadow_at' => 'datetime', 'reissue_at' => 'datetime', 'manager_sees' => 'array', 'manager_done_at' => 'datetime', 'fee_link' => 'bool'];
     }
 
     public function offer(): BelongsTo
@@ -123,6 +123,10 @@ class Deal extends Model implements HasMedia
             }
         });
         static::saved(function (self $deal) {
+            // Подбор сделки (`Billing\FeeState`): деньги, схема, менеджер — пересчитать после коммита.
+            if ($deal->wasRecentlyCreated || $deal->wasChanged(\App\Billing\FeeState::DEAL_FIELDS)) {
+                \App\Billing\FeeState::touch($deal->id);
+            }
             $moved = $deal->wasRecentlyCreated || $deal->wasChanged(['closed_at', 'cancelled_at', 'parallel']);
             // Идущие условия — текущие у машины (`offers.deal_id`): новая сделка, переоткрытая, взятая в работу параллельная.
             if ($moved && $deal->isActive()) {
@@ -519,6 +523,17 @@ class Deal extends Model implements HasMedia
     public function buyerOpen(): bool
     {
         return $this->agreed() || $this->isCommission();
+    }
+
+    /**
+     * Ссылку на подбор можно отправлять (11.12.2026, владелец: «оплатить уже могут сразу, как только подтвердили, что берут в работу»;
+     * с 05.12.2026 до того — только после согласия поставщика, `buyerOpen`): менеджер нажал «Беру в работу» (`MoneyStage::untaken`;
+     * маршрут без этого шага — с принятия) или поставщик уже согласовал. Кнопка — `x-deal.issue-button`, сервер —
+     * `DealContractController::issueInvoice|paperInvoice`.
+     */
+    public function feeOpen(): bool
+    {
+        return $this->buyerOpen() || ($this->cancelled_at === null && ! \App\Billing\MoneyStage::untaken($this));
     }
 
     /**
@@ -2241,7 +2256,7 @@ class Deal extends Model implements HasMedia
     /** Все наши счета по сделке оплачены, и хотя бы один есть. */
     /**
      * Шаг оплаты оплачен (26.11.2026): все счета сделки — или все, кроме ссылки за подбор, когда есть счёт за ТС и он оплачен. Подбор
-     * с 25.11.2026 — отдельной ссылкой и своей вкладкой «Ждём оплату подбора»: до того шаг держал и деньги за ТС (Р.О.С. получил за ТС,
+     * с 25.11.2026 — отдельной ссылкой и своей вкладкой «Нет оплаты подбора»: до того шаг держал и деньги за ТС (Р.О.С. получил за ТС,
      * а «Перевод поставщику» Альфе ждал оплату подбора). Шаг, где платят только подбор (Т-Страхование), — по-прежнему всё.
      */
     public function payStepPaid(): bool
