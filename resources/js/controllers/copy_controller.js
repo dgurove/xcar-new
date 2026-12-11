@@ -1,10 +1,10 @@
 import { Controller } from '@hotwired/stimulus';
 import { copyText } from '../lib/clipboard';
 
-// Ссылка наружу: «Скопировать» кладёт в буфер, «Отправить» — системный лист
-// (только там, где он есть; иначе кнопка прячется). Если рядом поле с сообщением,
-// ссылка уходит вместе с ним одним текстом: url отдельно от text мессенджеры
-// на Android теряют, а внутри текста ссылка остаётся кликабельной везде.
+// Ссылка наружу: «Скопировать» кладёт в буфер только ссылку (11.12.2026, владелец: «пусть только саму ссылку копирует, а не
+// текст, который при отправке»), «Отправить» — системный лист. Если рядом поле с сообщением, «Отправить» отдаёт ссылку вместе
+// с ним одним текстом: url отдельно от text мессенджеры на Android теряют, а внутри текста ссылка остаётся кликабельной везде;
+// системного листа нет (ПК) — тот же текст в буфер. Без сообщения «Отправить» на ПК прячется: «Скопировать» делает то же.
 // done — свой текст тоста (VIN, номер), по умолчанию про ссылку. Цель field — копируется то, что сейчас в поле.
 export default class extends Controller {
     static targets = ['share', 'message', 'field', 'button'];
@@ -12,7 +12,7 @@ export default class extends Controller {
 
     connect() {
         // Системного листа нет (ПК) — «Отправить» прячется, главной становится кнопка с data-copy-fallback.
-        if (this.hasShareTarget && !navigator.share) {
+        if (this.hasShareTarget && !navigator.share && !this.hasMessageTarget) {
             this.shareTarget.hidden = true;
             this.element.querySelector('[data-copy-fallback]')?.classList.replace('btn-quiet', 'btn-accent');
         }
@@ -31,6 +31,7 @@ export default class extends Controller {
         if (this.hasFieldTarget && this.hasButtonTarget) this.buttonTarget.hidden = this.fieldTarget.value.trim() === '';
     }
 
+    // Сообщение и ссылка одним текстом — для «Отправить».
     payload() {
         if (this.hasFieldTarget) return this.fieldTarget.value.trim();
         const message = this.hasMessageTarget ? this.messageTarget.value.trim() : '';
@@ -38,16 +39,17 @@ export default class extends Controller {
     }
 
     copy() {
-        return copyText(this.payload(), this.doneValue || (this.hasMessageTarget ? 'Текст и ссылка в буфере' : 'Ссылка в буфере'));
+        return copyText(this.hasFieldTarget ? this.fieldTarget.value.trim() : this.textValue, this.doneValue || 'Ссылка в буфере');
     }
 
     async share() {
+        if (!navigator.share) return copyText(this.payload(), this.hasMessageTarget ? 'Текст и ссылка в буфере' : (this.doneValue || 'Ссылка в буфере'));
         try {
             await navigator.share(this.hasMessageTarget
                 ? { title: this.titleValue || undefined, text: this.payload() }
                 : { title: this.titleValue || undefined, url: this.textValue });
         } catch (e) {
-            if (e?.name !== 'AbortError') this.copy();
+            if (e?.name !== 'AbortError') copyText(this.payload(), this.hasMessageTarget ? 'Текст и ссылка в буфере' : (this.doneValue || 'Ссылка в буфере'));
         }
     }
 
