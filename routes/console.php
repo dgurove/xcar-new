@@ -112,6 +112,20 @@ Schedule::call(fn () => DB::table('sessions')->whereNull('user_id')->where('last
     ->dailyAt('04:55')->name('guest-sessions:prune');
 
 /*
+ * Где ещё висяки (11.12.2026, владелец по 0790/046/08674/26): письма поставщика без разбора по идущим сделкам за 90 дней — ручная
+ * проверка, без расписания (`OnInsurerReply::sweep`; дальше разбор заводят приход письма и привязка ветки). `--dry` — только список.
+ */
+Artisan::command('deals:reply-sweep {--dry}', function () {
+    $dry = (bool) $this->option('dry');
+    $found = \App\Offers\Listeners\OnInsurerReply::sweep($dry);
+    foreach ($found as ['deal' => $deal, 'message' => $m]) {
+        $this->line(($dry ? '· ' : '✓ ').$deal->offer?->number.' '.$deal->offer?->title().', письмо '.$m->date_at?->format('d.m H:i').', '
+            .\Illuminate\Support\Str::limit(\App\Offers\InsurerReplies::words($m), 90));
+    }
+    $this->info(($dry ? 'Без разбора: ' : 'В разбор: ').count($found));
+})->purpose('Письма поставщика без разбора по идущим сделкам');
+
+/*
  * Разово (10.11.2026): разборы писем, по которым сотрудник уже сдвинул шаг, и разборы ушедших сделок — разобраны. Дальше это
  * делает `Offers\Listeners\CloseReviews` на каждый шаг и ответ поставщику.
  */

@@ -205,5 +205,7 @@ final class Threads
             Message::whereIn('thread_id', $stray)->update(['thread_id' => $thread->id]);
             Thread::whereIn('id', $stray)->delete();
         });
+        // Письма переехали запросом мимо событий: у ветки машины — их письма поставщика в разбор (`OnInsurerReply::thread`).
+        $thread->offer_id && \App\Offers\Listeners\OnInsurerReply::thread($thread);
     }
 }

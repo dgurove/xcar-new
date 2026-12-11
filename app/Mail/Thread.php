@@ -15,6 +15,7 @@ use App\Vendors\Vendor;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
@@ -37,6 +38,13 @@ class Thread extends Model
         // (`Threads::answeredElsewhere`).
         // Пересчёт сам сохраняет ветку, а внутри `updated` прежние значения ещё не сброшены: привязка снова «изменилась»,
         // и пересчёт звал себя без конца (27.11.2026: заведение выданной ТС по письмам с веткой, ждущей ответа, падало).
+        // Ветку привязали к машине — её письма поставщика без разбора встают в разбор (11.12.2026, `OnInsurerReply::thread`): разбор
+        // заводится при приходе письма, а ветку бывает привязывают позже («Из писем», руками). После коммита — привязку не держит.
+        static::updated(function (self $thread) {
+            if ($thread->offer_id && $thread->wasChanged('offer_id')) {
+                DB::afterCommit(fn () => \App\Offers\Listeners\OnInsurerReply::thread($thread));
+            }
+        });
         static::updated(function (self $thread) {
             static $busy = [];
             if (isset($busy[$thread->id]) || ! $thread->needs_reply_at || ! $thread->wasChanged(['offer_id', 'vehicle_id', 'candidate_id'])) {

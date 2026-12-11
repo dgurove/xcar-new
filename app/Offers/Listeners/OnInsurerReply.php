@@ -5,6 +5,7 @@ namespace App\Offers\Listeners;
 use App\Mail\Actions\ReadSettled;
 use App\Mail\Direction;
 use App\Mail\Message;
+use App\Mail\Thread;
 use App\Notifications\Notify;
 use App\Notifications\SupplierContractReadyNotice;
 use App\Notifications\SupplierInvoiceArrivedNotice;
@@ -361,28 +362,55 @@ final class OnInsurerReply
     }
 
     /**
-     * Сторож писем без разбора (11.12.2026, владелец по 0790/046/08674/26: Альфа 28.10 попросила реквизиты, 44 дня никто не видел).
-     * Разбор заводится в момент прихода письма (`queue`), и мимо него шли: письма до 03.11 (разбора ещё не было) и письма ветки,
-     * которую привязали к машине позже (новая ветка, «Из писем», привязка руками). Раз в 10 минут: входящие письма по веткам машин
-     * идущих сделок с менеджером за 90 дней — без разбора и без нашего ответа после них (ответили письмом или из своей почты —
-     * разобрано) — в разбор той же дверью; громко — только свежие, за сутки. Заодно закрывает разборы ушедших сделок
-     * (`ReplyReview::closeStale`). `$dry` — только список.
+     * Ветку привязали к машине (11.12.2026, владелец по 0790/046/08674/26: Альфа 28.10 попросила реквизиты, 44 дня никто не видел):
+     * разбор заводится в момент прихода письма (`queue`), а письмо ветки, которую к машине привязали позже (новая ветка, «Из писем»,
+     * руками), мимо него. Зовёт `Thread::updated` при смене машины и `Threads::adoptOrphans`: письма ветки без разбора и без нашего
+     * ответа после них — в разбор, громко — только свежие, за сутки.
+     */
+    public static function thread(Thread $thread): void
+    {
+        $deal = $thread->offer_id ? Deal::where('offer_id', $thread->offer_id)->active()->whereNotNull('buyer_id')->first() : null;
+        if (! $deal) {
+            return;
+        }
+        foreach (self::unread(Message::where('mail_messages.thread_id', $thread->id), collect([$deal->offer_id => $deal])) as ['deal' => $d, 'message' => $m]) {
+            self::queue($d, $m, loud: $m->date_at?->gt(now()->subDay()) ?? false);
+        }
+    }
+
+    /**
+     * Ручная проверка «где ещё висяки» (`deals:reply-sweep`, без расписания): все письма без разбора по идущим сделкам за 90 дней.
+     * Разовым прогоном 11.12.2026 разобраны письма до 03.11, когда разбора ещё не было; дальше их ловят `queue` и `thread`.
+     * `$dry` — только список.
      *
      * @return list<array{deal: Deal, message: Message}>
      */
     public static function sweep(bool $dry = false): array
     {
         $deals = Deal::active()->whereNotNull('buyer_id')->with('offer.vendor')->get()->keyBy('offer_id');
-        if ($deals->isEmpty()) {
-            return [];
+        $found = $deals->isEmpty() ? [] : self::unread(Message::query()->where('mail_messages.date_at', '>=', now()->subDays(90)), $deals);
+        foreach ($dry ? [] : $found as ['deal' => $deal, 'message' => $m]) {
+            self::queue($deal, $m, loud: $m->date_at?->gt(now()->subDay()) ?? false);
         }
-        $letters = Message::query()->select('mail_messages.*')
+
+        return $found;
+    }
+
+    /**
+     * Входящие письма по веткам машин этих сделок — без разбора, по делу (`wants`) и без нашего ответа после них: письмом по машине
+     * в любой её ветке или из своей почты с копией на наш ящик (`CloseReviews::staffSender`).
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<Message>  $query
+     * @param  \Illuminate\Support\Collection<int, Deal>  $deals  offer_id → сделка
+     * @return list<array{deal: Deal, message: Message}>
+     */
+    private static function unread($query, \Illuminate\Support\Collection $deals): array
+    {
+        $letters = $query->select('mail_messages.*')
             ->join('mail_threads', 'mail_threads.id', '=', 'mail_messages.thread_id')
             ->whereIntegerInRaw('mail_threads.offer_id', $deals->keys()->all())
             ->where('mail_messages.direction', Direction::In)->where('mail_messages.is_deleted', false)
-            ->where('mail_messages.date_at', '>=', now()->subDays(90))
             ->whereNotExists(fn ($q) => $q->from('reply_reviews')->whereColumn('reply_reviews.message_id', 'mail_messages.id'))
-            // Наше письмо по этой машине позже — в любой её ветке (ответили новым письмом, а не «Ответить»).
             ->whereNotExists(fn ($q) => $q->from('mail_messages as ours')->join('mail_threads as ours_t', 'ours_t.id', '=', 'ours.thread_id')
                 ->whereColumn('ours_t.offer_id', 'mail_threads.offer_id')
                 ->where('ours.direction', Direction::Out)->where('ours.is_deleted', false)->whereColumn('ours.date_at', '>', 'mail_messages.date_at'))
@@ -390,18 +418,13 @@ final class OnInsurerReply
         $found = [];
         foreach ($letters as $m) {
             $deal = $deals->get($m->thread?->offer_id);
-            if (! $deal || ! self::wants($deal, $m)) {
-                continue;
-            }
-            // Ответили из своей почты с копией на наш ящик — тоже разобрано (`CloseReviews::staffSender`).
-            if (Message::where('thread_id', $m->thread_id)->where('direction', Direction::In)->where('date_at', '>', $m->date_at)->get()
-                ->contains(fn (Message $later) => CloseReviews::staffSender($later) !== null)) {
+            if (! $deal || ! self::wants($deal, $m)
+                || Message::where('thread_id', $m->thread_id)->where('direction', Direction::In)->where('date_at', '>', $m->date_at)->get()
+                    ->contains(fn (Message $later) => CloseReviews::staffSender($later) !== null)) {
                 continue;
             }
             $found[] = ['deal' => $deal, 'message' => $m];
-            $dry || self::queue($deal, $m, loud: $m->date_at?->gt(now()->subDay()) ?? false);
         }
-        $dry || ReplyReview::closeStale();
 
         return $found;
     }
