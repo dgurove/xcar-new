@@ -271,7 +271,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(AuthenticatesRequests::class, ResolveSurface::class);
         // Связанный аккаунт (`UseLinkedAccount`) — до поверхности: стена и уход «в свой дом» смотрят на того, кто работает на хосте.
         $middleware->prependToPriorityList(ResolveSurface::class, UseLinkedAccount::class);
-        $middleware->web(append: [KeepFlashInBackground::class, NormalizeNumbers::class, UseLinkedAccount::class, ResolveSurface::class, SubscriberCookie::class, MarkInstalled::class, DetailBack::class, ActWindowBack::class, Impersonated::class, DeviceGate::class, TouchSeen::class, TrackNoticeOpen::class, ReadNoticesOnVisit::class, DemoReadOnly::class, DebtFreezeGate::class]);
+        $middleware->web(append: [KeepFlashInBackground::class, NormalizeNumbers::class, UseLinkedAccount::class, ResolveSurface::class, SubscriberCookie::class, MarkInstalled::class, DetailBack::class, ActWindowBack::class, Impersonated::class, DeviceGate::class, TouchSeen::class, TrackNoticeOpen::class, ReadNoticesOnVisit::class, DemoReadOnly::class, DebtFreezeGate::class, \App\Http\Middleware\ToastLostErrors::class]);
         $middleware->encryptCookies(except: [SubscriberCookie::NAME, 'theme', MarkInstalled::COOKIE, 'xcar-reset']);
         // Уведомления провайдеров: подписи у ЮKassa нет, статус перечитывается по API (`PayController::hook`).
         $middleware->validateCsrfTokens(except: ['hooks/*', 'mail/unsubscribe/*']);

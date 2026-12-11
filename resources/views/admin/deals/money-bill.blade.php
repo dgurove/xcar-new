@@ -13,7 +13,7 @@
             <div class="row">
                 <x-ui.row-icon name="link" tile/>
                 <span class="min-w-0 flex-1"><span class="block">Ссылка на оплату</span><span class="row-sub">{{ $deal->awaitsSupplier() ? 'поставщик не согласовал' : 'не выставлена' }}@if ($i->paid > 0), на <span class="nums">{{ Money::rub($i->remaining()) }}</span>@endif</span></span>
-                <x-deal.issue-button :deal="$deal" :invoice="$i"/>
+                <x-deal.issue-button :deal="$deal" :invoice="$i" reward/>
             </div>
         @elseif ($link && $link->isOpen())
             {{-- Ссылка уже у менеджера — вместо «Отправить» лаймовая «🔔 Напомнить» (11.12.2026, владелец). --}}

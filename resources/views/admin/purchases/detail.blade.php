@@ -65,7 +65,7 @@
         @endif
         @if ($car->description)<p class="mt-4 whitespace-pre-line text-sm text-ink-muted">{{ $car->description }}</p>@endif
         {{-- История машины (29.10.2026) — та же, что у её предложения: закупка, перенос, продажа. --}}
-        @php $events = $car->carRecord()->events()->with('user')->limit(30)->get(); @endphp
+        @php $events = $car->carRecord()->events()->with('user')->get(); @endphp
         @if ($events->isNotEmpty())
             <section class="mt-4">
                 <h2 class="detail-section">История</h2>

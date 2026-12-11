@@ -70,6 +70,8 @@
                 {{-- Поставщик не согласовал — отправлять рано (11.12.2026, `Deal::awaitsSupplier`): слово — у подписи «Договор». --}}
                 {{-- Реквизиты покупателя не проверены — «Проверить и отправить» (26.11.2026, `x-deal.buyer-check`). --}}
                 @if ($deal->awaitsSupplier())
+                @elseif ($deal->rewardBlocks())
+                    <x-deal.reward-first :deal="$deal"/>
                 @elseif ($deal->contract?->needsBuyerCheck())
                     <x-deal.buyer-check :deal="$deal" then="contract" label="Отправить менеджеру" @class(['btn-quiet' => $canEdit && ! $edited])/>
                 @else

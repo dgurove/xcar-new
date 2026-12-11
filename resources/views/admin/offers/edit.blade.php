@@ -247,11 +247,14 @@
 
 
             {{-- История — последние четыре записи, остальное по «Ещё N»: лента в тридцать строк занимала экран. История машины,
-                 а не одной продажи (29.10.2026): с закупки — кто сколько называл, наша цена — до сделки и гаража. --}}
+                 а не одной продажи (29.10.2026): с закупки — кто сколько называл, наша цена — до сделки и гаража. Вся, без обрезки
+                 (11.12.2026, владелец по 0531/046/00651/26: «не могу посмотреть, кто её оценивал и во сколько — история обрывается»;
+                 было 30 последних из 54, оценка 17.11 не влезала). --}}
             @php
                 // Модератору — без подтверждений, денег, цен продажи и закупки (`OfferEvent::adminOnly`, 15.10.2026).
+                $offer->car->loadMissing('events.user');
                 $own = auth()->user()->canManageCrm() ? $offer->car->events : $offer->car->events->reject(fn ($e) => $e->adminOnly());
-                $events = \App\Cars\LaneHistory::merge($own->take(30), \App\Cars\LaneHistory::forOffer($offer)->take(30))->take(30);
+                $events = \App\Cars\LaneHistory::merge($own, \App\Cars\LaneHistory::forOffer($offer));
             @endphp
             <x-ui.card title="История" class="order-6"><x-car.history :events="$events"/></x-ui.card>
         </div>

@@ -80,6 +80,8 @@
     @if ($canEdit && $open->isNotEmpty())
         {{-- Реквизиты покупателя в счёте не проверены — «Проверить и отправить менеджеру» (26.11.2026, `x-deal.buyer-check`). --}}
         @if ($early)
+        @elseif (! $sent && $deal->rewardBlocks())
+            <x-deal.reward-first :deal="$deal"/>
         @elseif (! $sent && \App\Offers\Actions\CheckBuyer::onInvoice($deal, $sale) && $deal->contract?->needsBuyerCheck())
             <x-deal.buyer-check :deal="$deal" then="bills" class="w-full"/>
         @elseif (! $sent)

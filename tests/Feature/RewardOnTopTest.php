@@ -82,8 +82,14 @@ class RewardOnTopTest extends TestCase
         $invoice = $this->invoice($deal);
         CheckBuyer::mark($deal, $this->admin);
         $this->withoutMiddleware(TouchSeen::class)->actingAs($this->admin)->post('http://crm.xcar.localhost/work/deals/'.$deal->id.'/invoices/'.$invoice->id.'/show')
-            ->assertSessionHasErrors(['show' => ShowToManager::REWARD_FIRST]);
+            ->assertSessionHasErrors(['show' => ShowToManager::REWARD_FIRST])
+            // Ключа `show` в форме нет — отказ ещё и красным тостом (`ToastLostErrors`, 11.12.2026: Алина видела только «Сохраняем…»).
+            ->assertSessionHas('toast-danger', ShowToManager::REWARD_FIRST);
         $this->assertNull($invoice->fresh()->shown_at);
+        // В «Продаже» вместо «Отправить менеджеру» — «Назначить вознаграждение» (`x-deal.reward-first`).
+        $html = \Illuminate\Support\Facades\Blade::render('<x-deal.money :deal="$deal"/>', ['deal' => $deal->fresh()]);
+        $this->assertStringContainsString('Назначить вознаграждение', $html);
+        $this->assertStringNotContainsString('/invoices/'.$invoice->id.'/show', $html);
 
         $this->money($deal, ['commission' => '0', 'reward_in_sum' => '0']);
         $this->assertSame('send', $deal->fresh()->invoiceGap());
