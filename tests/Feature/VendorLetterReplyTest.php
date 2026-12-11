@@ -46,7 +46,8 @@ class VendorLetterReplyTest extends TestCase
         $theirs = Message::create(['account_id' => $account, 'thread_id' => $thread->id, 'direction' => 'in', 'message_id' => 'alfa@alfastrah.ru',
             'from_email' => 'expert@alfastrah.ru', 'subject' => 'RE: 0760/046/14575/26 Hongqi H5', 'date_at' => now()]);
         $page = $open();
-        $this->assertStringContainsString('value="RE: 0760/046/14575/26 Hongqi H5"', $page);
+        // Его «RE:» — одной нашей приставкой (11.12.2026, владелец: не «Re: RE: RE:», как в нормальных клиентах).
+        $this->assertStringContainsString('value="Re: 0760/046/14575/26 Hongqi H5"', $page);
         $this->assertStringContainsString('name="parent" value="'.$theirs->id.'"', $page);
 
         // Старая ссылка без окна — назад на ту же страницу с окном, а не в «Почту».

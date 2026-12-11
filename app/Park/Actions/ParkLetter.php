@@ -44,7 +44,7 @@ final class ParkLetter
             return null;
         }
         $rendered = Template::park($templateKey)->render(MailController::vehiclePlaceholders($vehicle) + $values);
-        $subject = $parent ? 'Re: '.preg_replace('/^(\s*(re|ответ|fwd?)\s*:\s*)+/iu', '', (string) $parent->subject) : $rendered['subject'];
+        $subject = $parent ? Composer::subject($parent->subject) : $rendered['subject'];
         $message = $this->composer->create($account, [
             'to' => $to, 'subject' => $subject,
             'body' => Template::html($rendered['body']).$this->composer->fresh($account)['body'],

@@ -955,7 +955,7 @@ class MailController
         $to = array_map(fn ($a) => mb_strtolower(trim($a)), explode(',', (string) ($defaults['to'] ?? '')));
         $defaults['cc'] = implode(', ', array_filter(array_map('trim', explode(',', (string) ($defaults['cc'] ?? ''))), fn ($a) => $a !== '' && ! in_array(mb_strtolower($a), $to, true)));
         if ($parent && ! $offer) {
-            $defaults['subject'] = $defaults['subject'] ?: 'Re: '.$parent->subject;
+            $defaults['subject'] = $defaults['subject'] ?: Composer::subject($parent->subject);
         }
         // Тема письма о выдаче — с машиной (06.11.2026, Сергей): «RE: Z691/046/06548/26 ч.1 - Kia Rio 2019 VIN …»;
         // номера убытка в теме нет — и он хвостом; уже есть VIN — не повторяем.

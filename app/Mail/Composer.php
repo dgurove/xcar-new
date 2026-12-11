@@ -86,7 +86,7 @@ final class Composer
         return [
             'to' => implode(', ', $to),
             'cc' => implode(', ', $cc),
-            'subject' => $this->prefix(($forwarded ? Extraction\QuotationStripper::forwardedSubject($parent->text_body) : null) ?? $parent->subject, 'Re'),
+            'subject' => self::subject(($forwarded ? Extraction\QuotationStripper::forwardedSubject($parent->text_body) : null) ?? $parent->subject, 'Re'),
             'body' => '',
             'quote' => 'reply',
         ];
@@ -97,7 +97,7 @@ final class Composer
         return [
             'to' => '',
             'cc' => '',
-            'subject' => $this->prefix($parent->subject, 'Fwd'),
+            'subject' => self::subject($parent->subject, 'Fwd'),
             'body' => '',
             'quote' => 'forward',
             'forward' => $parent->files()->pluck('id')->all(),
@@ -295,14 +295,17 @@ final class Composer
         $message->forceFill(['has_attachments' => $position > 0, 'attachments_count' => $position])->save();
     }
 
-    private function prefix(?string $subject, string $prefix): string
+    /**
+     * Тема ответа или пересылки — одна приставка, как в нормальных почтовых клиентах (11.12.2026, владелец: «в теме
+     * „RE: RE: RE: RE:…“»): прежние «Re:», «RE[2]:», «Fwd:», «Отв:», «Ответ:», «Пересылка:» снимаются (`Patterns::cleanSubject`) и
+     * ставится одна. Одна дверь для окна письма, ответа вне машины (`MailController`) и писем парковки (`ParkLetter`). Ветку это не
+     * рвёт: её ключ (`Parser::normalizeSubject`) приставки и так снимает, ответ ещё и по In-Reply-To.
+     */
+    public static function subject(?string $subject, string $prefix = 'Re'): string
     {
-        $clean = trim((string) $subject);
-        if ($clean === '') {
-            return "{$prefix}: (без темы)";
-        }
+        $clean = Extraction\Patterns::cleanSubject($subject);
 
-        return preg_match('/^\s*'.$prefix.'\s*:/iu', $clean) ? $clean : "{$prefix}: {$clean}";
+        return $prefix.': '.($clean === '' ? '(без темы)' : $clean);
     }
 
     public function quote(Message $parent, string $title = 'Исходное письмо'): string
