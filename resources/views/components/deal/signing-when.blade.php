@@ -10,7 +10,8 @@
 @php
     $line = $picks ? null : \App\Offers\Signing::wishLine($deal);
     $title = $prelim ? 'Предварительный день' : 'Покупатель может';
-    $hint ??= $prelim ? \App\Offers\Signing::PRELIM_HINT : null;
+    $hint ??= $prelim ? \App\Offers\Signing::PRELIM_CAP : null;
+    $foot = $prelim ? \App\Offers\Signing::PRELIM_FOOT : null;
 @endphp
 <div {{ $attributes }}>
     @if ($line && $readonly)
@@ -33,9 +34,9 @@
                 <span class="btn btn-quiet btn-s btn-block mt-2 signing-edit-open">Изменить день</span>
                 <span class="btn btn-quiet btn-s btn-block mt-2 signing-edit-close">Свернуть</span>
             </summary>
-            <x-deal.signing-slots :deal="$deal" :action="$action" :back="$back" :hint="$hint" submit="Сохранить" class="mt-3"/>
+            <x-deal.signing-slots :deal="$deal" :action="$action" :back="$back" :hint="$hint" :foot="$foot" submit="Сохранить" class="mt-3"/>
         </details>
     @elseif (! $readonly)
-        <x-deal.signing-slots :deal="$deal" :action="$action" :back="$back" :hint="$hint" :submit="$picks ? 'Спросить время' : 'Сохранить'"/>
+        <x-deal.signing-slots :deal="$deal" :action="$action" :back="$back" :hint="$hint" :foot="$foot" :submit="$picks ? 'Спросить время' : 'Сохранить'"/>
     @endif
 </div>

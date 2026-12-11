@@ -80,7 +80,7 @@
                  запись пропускается (25.11.2026, `SetSigningCity`). Указали — строкой «Подписание: Москва ›», поменять можно до записи
                  (11.12.2026, `Deal::signingCityOpen`). --}}
             @if (! $position->stage->isPayStep() && $deal->signingCityOpen($position->stage))
-                <x-deal.signing-city :deal="$deal" :action="'/deals/'.$deal->id.'/signing-city'" :search="'/deals/'.$deal->id.'/signing-city/places'" :short="$signingDays" class="mt-4"/>
+                <x-deal.signing-city :deal="$deal" :action="'/deals/'.$deal->id.'/signing-city'" :search="'/deals/'.$deal->id.'/signing-city/places'" :short="$signingDays" plain class="mt-4"/>
             @endif
             @if ($signingDays)
                 <x-deal.signing-when :deal="$deal" :action="'/deals/'.$deal->id.'/signing-wish'" prelim class="mt-4"/>

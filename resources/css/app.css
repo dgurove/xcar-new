@@ -951,8 +951,15 @@ html.kb-open { --home-gap: 0px; }
   .row-check { @apply cursor-pointer; }
   /* День подписания (`x-deal.signing-slots`, 01.12.2026; владелец: «компактнее»): строки плотные, отмеченная — жирнее. `.list.` — сильнее
      общего `.list .row` (3.5rem), что стоит ниже. */
-  .list.signing-days .row { min-height: 2.5rem; padding: .375rem .875rem; gap: .5rem; }
-  .list.signing-days > * + *::after { left: .875rem; }
+  /* С 11.12.2026 (владелец выбрал вариант А макетов): день недели светло-серым кружком 32 «ПН», линия — после него, как в iOS;
+     подпись над списком и пояснение под ним — 13 серым с отступом строки. */
+  .list.signing-days .row { min-height: 3rem; padding: .5rem .875rem; gap: .75rem; }
+  .list.signing-days > * + *::after { left: 3.625rem; }
+  .signing-day-dot { display: flex; width: 2rem; height: 2rem; flex: none; align-items: center; justify-content: center; border-radius: 9999px;
+    background: color-mix(in oklab, var(--color-ink) 7%, transparent); font-size: var(--text-xs); font-weight: 500; line-height: 1; color: var(--color-ink-muted); }
+  .signing-days-cap { padding-inline: .875rem; font-size: var(--text-sm); line-height: 1.125rem; color: var(--color-ink-muted); }
+  /* Строка города в шаге менеджера (`x-deal.signing-city plain`): значок гео заполненный бледный 24, вровень со значком шапки шага. */
+  .signing-city-plain { display: flex; width: 100%; align-items: center; gap: .75rem; text-align: left; font-size: var(--text-base); line-height: 1.25rem; color: var(--color-ink); }
   .list.signing-days .row:has(input:checked) { @apply font-medium; }
   .list.signing-days .check input { width: 1.25rem; height: 1.25rem; }
   /* Страница страховой в B2B (01.12.2026; с 04.12.2026 один вид на телефоне и ПК — владелец: «как на телефоне»): шапка, «+ Вариант»
@@ -3854,7 +3861,8 @@ html.kb-open { --home-gap: 0px; }
      (05.12.2026: плашка и кнопка 56 px были отдельным видом посреди шага). На сайте у менеджера — как были. */
   .step--current .list.signing-days { background: transparent; border-radius: 0; }
   .step--current .list.signing-days .row { padding-inline: 0; }
-  .step--current .list.signing-days > * + *::after { left: 0; }
+  .step--current .list.signing-days > * + *::after { left: 2.75rem; }
+  .step--current .signing-days-cap { padding-inline: 0; }
   .step--current .slot-days > .btn { height: auto; min-height: 2.25rem; margin-top: .5rem; padding-block: .375rem; font-size: var(--text-sm); line-height: 1.25; }
   /* «Просим записать / пн 07.12» строкой пункта (`x-deal.signing-when row`): дни — второй строкой 13 через 2 px. */
   .step-wish > .block + .block { margin-top: .125rem; font-size: var(--text-sm); line-height: 1.125rem; }

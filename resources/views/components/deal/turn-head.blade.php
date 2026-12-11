@@ -4,7 +4,8 @@
 @props(['turn'])
 <div {{ $attributes->class('flex items-center gap-3') }}>
     @if ($turn->mine)
-        <svg class="size-6 shrink-0" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" style="fill: var(--color-yellow)"/><path d="M12 7v6.5" stroke="#1c1c1e" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17" r="1.35" fill="#1c1c1e"/></svg>
+        {{-- «!» прорезан в жёлтом круге насквозь, а не чёрным поверх (11.12.2026, владелец: «не чёрный, а прозрачный и красивее»). --}}
+        <svg class="size-6 shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path style="fill: var(--color-yellow)" fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20ZM12 6.1c.7 0 1.25.56 1.25 1.25v5.6a1.25 1.25 0 0 1-2.5 0v-5.6c0-.69.56-1.25 1.25-1.25ZM12 15.45a1.5 1.5 0 1 1 0 3a1.5 1.5 0 1 1 0-3Z"/></svg>
     @else
         <x-ui.icon name="clock" class="size-6 shrink-0 text-ink-dim"/>
     @endif
