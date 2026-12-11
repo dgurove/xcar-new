@@ -5,7 +5,7 @@
 // вровень; при наборе табуляция сжимается, а не расползается, как «____»). Короткий пропуск внутри фразы («____ шт.») —
 // подчёркнутые неразрывные пробелы. Подсказка под линией («фамилия, имя, отчество полностью») — свой абзац 8 pt с интервалом
 // «точно» 9 pt и табуляцией по центру своей линии: от длины текста не зависит и следующую строку почти не сдвигает.
-// Вёрстка по ГОСТ Р 7.0.97-2016: A4, поля 20/10/20/20 мм, Times New Roman 12, абзац 1,25 см, интервал одинарный.
+// Вёрстка: A4, поля 20/10/20/20 мм, Times New Roman 12, абзац 1,25 см, интервал одинарный, номер страницы внизу посередине.
 //
 // Пересобрать (Word и PDF из него, LibreOffice из образа приложения):
 //   npm i --no-save docx@9 && node scripts/dkp-blank/build.cjs resources/docs/dkp-blank.docx
@@ -15,7 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const {
     Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, AlignmentType, TabStopType,
-    Header, Footer, PageNumber, VerticalAlign, HeightRule, TableLayoutType, LineRuleType, Tab,
+    Footer, PageNumber, VerticalAlign, HeightRule, TableLayoutType, LineRuleType, Tab,
 } = require('docx');
 
 const OUT = process.argv[2] || 'dkp-blank.docx';
@@ -161,12 +161,9 @@ for (const b of text.blocks) {
     }
 }
 
-const header = new Header({ children: [para([new TextRun({ children: [PageNumber.CURRENT], font: FONT, size: 24 })], { alignment: AlignmentType.CENTER, indent: { firstLine: 0 } })] });
-// Внизу каждого листа — подписи сторон (лист не подменить).
-const footer = () => new Footer({ children: [para([run('Продавец ', { size: 20 }), tab(true), tab(false), run('Покупатель ', { size: 20 }), tab(true)], {
-    tabStops: [{ type: TabStopType.LEFT, position: mm(55) }, { type: TabStopType.LEFT, position: mm(122) }, { type: TabStopType.RIGHT, position: W }],
-    alignment: AlignmentType.LEFT, indent: { firstLine: 0 },
-})] });
+// Номер страницы — внизу посередине на каждом листе (11.12.2026, владелец: «нумерацию в нижнем колонтитуле по центру»; подписей в
+// колонтитуле нет — они и так в разделе 9).
+const footer = new Footer({ children: [para([new TextRun({ children: [PageNumber.CURRENT], font: FONT, size: 24 })], { alignment: AlignmentType.CENTER, indent: { firstLine: 0 } })] });
 
 const doc = new Document({
     creator: 'XCAR', title: 'Договор купли-продажи транспортного средства', language: 'ru-RU',
@@ -176,9 +173,8 @@ const doc = new Document({
         paragraph: { alignment: AlignmentType.BOTH, indent: { firstLine: 709 }, spacing: { line: 240, before: 0, after: 0 } },
     } } },
     sections: [{
-        properties: { titlePage: true, page: { size: { width: 11906, height: 16838 }, margin: { top: 1134, right: 567, bottom: 1134, left: 1134, header: 567, footer: 567 } } },
-        headers: { default: header, first: new Header({ children: [para([])] }) },
-        footers: { default: footer(), first: footer() },
+        properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1134, right: 567, bottom: 1134, left: 1134, header: 567, footer: 567 } } },
+        footers: { default: footer },
         children,
     }],
 });
