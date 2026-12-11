@@ -2,8 +2,8 @@
      вознаграждением, «остаток в счёт | ссылкой»; по 7806/046/03674/26: «Р.О.С. 1 700 000, подбор ссылкой 160 000, менеджеру 40 000»).
      Остаток — цена продажи минус закупочная, вознаграждение и наличные; заливка слева — что легло в счёт сверх закупочной. Поля — счёт
      целиком (`car_price`, `Deal::carPrice`) и ссылкой: любое двигает другое и полосу (`invoice_split_controller`). Цену, вознаграждение
-     и наличные меняют в той же форме: вписанный счёт стоит, ссылка забирает разницу; не вписанный идёт за умолчанием (Р.О.С. —
-     закупочная, ПРАЙМ — всё в счёте). У Совкомбанка ссылка из нуля — «Вы уверены?» (`Warnings::SELECTION_APART_SOVCOM`). --}}
+     и наличные меняют в той же форме: вписанный счёт стоит, ссылка забирает разницу; не вписанный идёт за умолчанием (Р.О.С. — вверх до 50 000 от
+     закупочной, ПРАЙМ — всё в счёте). У Совкомбанка ссылка из нуля — «Вы уверены?» (`Warnings::SELECTION_APART_SOVCOM`). --}}
 @props(['deal', 'id', 'plain' => false])
 @php
     use App\Offers\Warnings;
@@ -14,7 +14,7 @@
     $sovcom = $deal->offer->vendor?->parser === \App\Vendors\Parser::Sovcombank;
 @endphp
 <div class="flex flex-col gap-1.5 @error('car_price') field-invalid @enderror" data-controller="invoice-split"
-    data-invoice-split-cost-value="{{ $cost }}" data-invoice-split-sum-value="{{ (int) $deal->salePrice() }}" data-invoice-split-top-value="{{ $deal->rewardOnTop() ? 'true' : 'false' }}" data-invoice-split-car-value="{{ $car }}" data-invoice-split-ros-value="{{ $deal->seller() === \App\Billing\Seller::Ros ? 'true' : 'false' }}"
+    data-invoice-split-cost-value="{{ $cost }}" data-invoice-split-sum-value="{{ (int) $deal->salePrice() }}" data-invoice-split-top-value="{{ $deal->rewardOnTop() ? 'true' : 'false' }}" data-invoice-split-car-value="{{ $car }}" data-invoice-split-ros-value="{{ $deal->seller() === \App\Billing\Seller::Ros ? 'true' : 'false' }}" data-invoice-split-step-value="{{ \App\Offers\Deal::ROS_STEP }}"
     data-invoice-split-set-value="{{ $deal->contract?->car_price !== null || old('car_price') !== null ? 'true' : 'false' }}"
     @if ($sovcom) data-invoice-split-ask-value="{{ Warnings::SELECTION_APART_SOVCOM }}" data-invoice-split-title-value="{{ Warnings::TITLE }}"
         data-invoice-split-ok-value="Да, отдельной ссылкой" data-invoice-split-cancel-value="{{ Warnings::cancel() }}" @endif>

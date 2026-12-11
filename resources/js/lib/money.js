@@ -12,3 +12,7 @@ export function rubles(text) {
     const whole = String(text ?? '').split(/,|\.(?!\d{3}(?:\D|$))/)[0].replace(/\D/g, '');
     return whole === '' ? null : Number(whole);
 }
+
+// Счёт Р.О.С. по умолчанию — как `Deal::rosCar` на сервере (11.12.2026): закупочная вверх до шага (50 000, `Deal::ROS_STEP`
+// приходит атрибутом), не больше предела `cap`, не меньше закупочной.
+export const rosCar = (cost, cap, step = 50000) => Math.max(cost, Math.min(cap, Math.ceil(cost / step) * step));

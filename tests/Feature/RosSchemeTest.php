@@ -104,8 +104,13 @@ class RosSchemeTest extends TestCase
         $deal = $deal->fresh();
         $this->assertTrue($deal->splitsSelection());
         $this->assertTrue($deal->canSplitSelection());
-        $this->assertSame((int) $deal->cost, DealContract::priceFor($deal));
-        $this->assertSame(1150000 - 50000 - (int) $deal->cost, $deal->selectionDue());
+        // По умолчанию — закупочная вверх до 50 000 (`Deal::rosCar`, 11.12.2026: 932 000 — 950 000), остальное ссылкой.
+        $this->assertSame(950000, Deal::rosCar(932000, 1600000));
+        $this->assertSame(950000, Deal::rosCar(950000, 1600000));
+        $this->assertSame(940000, Deal::rosCar(932000, 940000));
+        $default = Deal::rosCar((int) $deal->cost, 1150000 - 50000);
+        $this->assertSame($default, DealContract::priceFor($deal));
+        $this->assertSame(1150000 - 50000 - $default, $deal->selectionDue());
 
         // Сверх закупочной в счёт — ссылка меньше на столько же; больше цены минус вознаграждение и меньше закупочной — нельзя.
         $car = (int) $deal->cost + 20000;
@@ -128,8 +133,8 @@ class RosSchemeTest extends TestCase
         $deal = $deal->fresh();
         $this->assertSame(0, $deal->linkDue());
         $this->assertSame(max((int) $deal->cost, $car - 5000), $deal->carPrice());
-        // Снова закупочная — умолчание, хранится пустым.
-        app(\App\Offers\Actions\UpdateDealMoney::class)($deal, $this->admin, 50000, carPrice: (int) $deal->cost, setCarPrice: true);
+        // Снова умолчание — хранится пустым; закупочная ровно — вписанная.
+        app(\App\Offers\Actions\UpdateDealMoney::class)($deal, $this->admin, 50000, carPrice: $default, setCarPrice: true);
         $this->assertNull($deal->fresh()->contract->car_price);
 
         app(ChangeDealScheme::class)($deal, DealScheme::Prime, $this->admin);

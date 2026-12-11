@@ -81,13 +81,13 @@ final class UpdateDealMoney
             throw ValidationException::withMessages(['owner_price' => 'Не больше закупочной '.Money::rub($deal->cost)]);
         }
         // Сколько на счёт за ТС — между закупочной и ценой минус вознаграждение и наличные (новыми, если их меняют тем же сохранением).
-        // Равное умолчанию (Р.О.С. — закупочная, ПРАЙМ — всё в счёте) — пустое: и у сделки «в минус», где умолчание выходит за предел.
+        // Равное умолчанию (Р.О.С. — закупочная вверх до 50 000, `Deal::rosCar`; ПРАЙМ — всё в счёте) — пустое: и у сделки «в минус», где умолчание выходит за предел.
         $setCarPrice = $setCarPrice && $carPrice !== null && $deal->contract && $scheme->paysCar() && ! $deal->isGarage();
         if ($setCarPrice) {
             $floor = (int) ($setCost ? $cost : $deal->cost);
             $cashNow = (int) ($setCash ? $cash : $deal->contract->cash_part);
             $cap = max(0, (int) $price - (int) $commission - $cashNow);
-            if ($carPrice === ($scheme->seller() === \App\Billing\Seller::Ros ? $floor : $cap)) {
+            if ($carPrice === ($scheme->seller() === \App\Billing\Seller::Ros ? Deal::rosCar($floor, $cap) : $cap)) {
                 $carPrice = null;
             } elseif ($carPrice < $floor) {
                 throw ValidationException::withMessages(['car_price' => 'Не меньше закупочной '.Money::rub($floor)]);

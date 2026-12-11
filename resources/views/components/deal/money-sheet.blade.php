@@ -54,7 +54,7 @@
     data-deal-money-mode-value="{{ $garage ? 'garage' : ($owner !== null ? 'payee' : 'car') }}" data-deal-money-cost-value="{{ (int) $cost }}"
     data-deal-money-sum-value="{{ (int) $sum }}" data-deal-money-top-value="{{ $onTop ? 'true' : 'false' }}" data-deal-money-cash-value="{{ $cash }}"
     data-deal-money-owner-value="{{ (int) $owner }}" data-deal-money-fee-value="{{ $fee ? 'true' : 'false' }}"
-    data-deal-money-seller-value="{{ $seller }}" data-deal-money-spent-value="{{ $spent }}" data-deal-money-ros-value="{{ $deal->seller() === \App\Billing\Seller::Ros ? 'true' : 'false' }}"
+    data-deal-money-seller-value="{{ $seller }}" data-deal-money-spent-value="{{ $spent }}" data-deal-money-ros-value="{{ $deal->seller() === \App\Billing\Seller::Ros ? 'true' : 'false' }}" data-deal-money-step-value="{{ \App\Offers\Deal::ROS_STEP }}"
     @if ($garageShare !== null) data-deal-money-share-value="{{ $garageShare }}" data-deal-money-garage-spent-value="{{ $garageSpent }}" @endif
     data-action="input->deal-money#paint change->deal-money#paint">
     @csrf @method('put')

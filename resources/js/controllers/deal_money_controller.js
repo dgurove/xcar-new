@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { nums, rubles } from '../lib/money';
+import { nums, rosCar, rubles } from '../lib/money';
 import { garageReward } from '../lib/garage-share';
 
 // Окно денег сделки, вариант Г (04.12.2026, `x-deal.money-sheet`): полоса «что кому» и подписи её концов по ходу ввода.
@@ -10,7 +10,7 @@ import { garageReward } from '../lib/garage-share';
 // Вознаграждение в сумме не назначено — что не поделено, светлой долей; сверху пустое — 0, «не указано».
 export default class extends Controller {
     static targets = ['reward', 'side', 'hint', 'shareChip', 'split', 'left', 'right', 'segCost', 'segCar', 'segLink', 'segMgr', 'segCash', 'segRest', 'sumBox'];
-    static values = { mode: String, cost: Number, sum: Number, top: Boolean, cash: Number, owner: Number, fee: Boolean, seller: String, ros: Boolean, spent: Number,
+    static values = { mode: String, cost: Number, sum: Number, top: Boolean, cash: Number, owner: Number, fee: Boolean, seller: String, ros: Boolean, step: { type: Number, default: 50000 }, spent: Number,
         share: Number, garageSpent: Number };
 
     connect() {
@@ -84,9 +84,9 @@ export default class extends Controller {
             left = ['Подбор по ссылке', rest];
             right = mgr;
         } else {
-            // Счёт — поле деления (`car_price`); его нет — умолчание: Р.О.С. — закупочная, ПРАЙМ — всё, кроме вознаграждения и наличных.
+            // Счёт — поле деления (`car_price`); его нет — умолчание: Р.О.С. — закупочная вверх до шага (`rosCar`), ПРАЙМ — всё, кроме вознаграждения и наличных.
             const free = total - reward0 - cash - this.spentValue;
-            const car = Number(this.field('car_price')?.value) || (this.rosValue ? cost : free);
+            const car = Number(this.field('car_price')?.value) || (this.rosValue ? rosCar(cost, free, this.stepValue) : free);
             parts = { cost, car: Math.max(0, car - cost), link: Math.max(0, free - car), mgr: reward0 + this.spentValue, cash };
             left = ['Счёт ' + this.sellerValue, car];
             right = mgr;

@@ -1,16 +1,16 @@
 import { Controller } from '@hotwired/stimulus';
-import { nums, rub, rubles } from '../lib/money';
+import { nums, rosCar, rub, rubles } from '../lib/money';
 import { confirmSheet } from '../confirm';
 
 // Сколько на счёт за ТС, остальное — ссылкой (25.11.2026, `x-deal.invoice-split`): полоса остатка (цена − закупочная − вознаграждение −
 // наличные) и два поля — счёт целиком и ссылкой; любое двигает другие. Цена, вознаграждение и наличные — поля той же формы: их
 // правка не трогает вписанный счёт (ссылка забирает разницу, в минус не уходит: в форму идёт не больше цены минус вознаграждение и
-// наличные, а вписанное помнится — цену стёрли и вписали заново, счёт тот же), а не вписанный идёт за умолчанием — Р.О.С. закупочная,
+// наличные, а вписанное помнится — цену стёрли и вписали заново, счёт тот же), а не вписанный идёт за умолчанием — Р.О.С. закупочная вверх до 50 000 (`rosCar`),
 // ПРАЙМ всё в счёте. Меньше закупочной — как вписано: ошибку словами даёт сервер. У Совкомбанка ссылка из нуля спрашивает «Вы
 // уверены?» по концу ввода (`change`), «Ещё подумаю» возвращает всё в счёт.
 export default class extends Controller {
     static targets = ['bar', 'range', 'car', 'link', 'hidden', 'rest', 'carText', 'linkText'];
-    static values = { cost: Number, sum: Number, top: Boolean, car: Number, ros: Boolean, set: Boolean, ask: String, title: String, ok: String, cancel: String };
+    static values = { cost: Number, sum: Number, top: Boolean, car: Number, ros: Boolean, step: { type: Number, default: 50000 }, set: Boolean, ask: String, title: String, ok: String, cancel: String };
 
     connect() {
         this.form = this.element.closest('form');
@@ -46,7 +46,7 @@ export default class extends Controller {
     }
 
     get fallback() {
-        return this.rosValue ? this.cost : this.cap;
+        return this.rosValue ? rosCar(this.cost, this.cap, this.stepValue) : this.cap;
     }
 
     // Что уходит в форму: вписанное (не больше цены минус вознаграждение и наличные) или умолчание. Вписанное больше предела
