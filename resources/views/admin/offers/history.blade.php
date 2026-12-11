@@ -10,8 +10,9 @@
 @endphp
 @if ($historyEvents->isNotEmpty())
     @if ($section ?? false)
-        <section class="flex flex-col gap-3">
-            <h2 class="!text-sm !font-medium">История</h2>
+        {{-- Шапка — как у «Документов» и писем окна (`.letters-head`: 13, серым). --}}
+        <section>
+            <div class="letters-head"><h2>История</h2></div>
             <x-car.history :events="$historyEvents"/>
         </section>
     @else
