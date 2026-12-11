@@ -16,22 +16,24 @@
      menu — кнопка «⋯» справа в строке названия (окно машины CRM, 12.11.2026, владелец: в полосе было тесно, этап в три
      строки); stack — шапка всегда в две строки: название с меню, под ним aside во всю ширину (цена слева, срок справа). --}}
 @props(['offer' => null, 'status' => null, 'badge' => null, 'head' => true, 'href' => null, 'title', 'photos' => null, 'photo' => null, 'marks' => null, 'facts' => [], 'line' => null, 'aside' => null, 'actions' => null, 'action' => 'Открыть', 'tools' => null, 'media' => null, 'foot' => null, 'blank' => true, 'menu' => null, 'stack' => false])
-<div class="detail-bar" data-action="pointerdown->detail#grab">
+<div class="detail-bar detail-bar--sides" data-action="pointerdown->detail#grab">
     <span class="detail-handle" aria-hidden="true"></span>
     {{-- Стрелки — уже остальных кнопок полосы (12.11.2026, владелец: «1 из / 1» переносилось — места не хватало). --}}
-    <button type="button" class="bar-btn bar-btn-s" data-action="detail#prev" aria-label="Предыдущая"><x-ui.icon name="chevron-down" class="size-4 rotate-180"/></button>
-    <button type="button" class="bar-btn bar-btn-s" data-action="detail#next" aria-label="Следующая"><x-ui.icon name="chevron-down" class="size-4"/></button>
     {{-- Состояние — посередине полосы (09.11.2026, владелец: «бесит, что статус после наименования пишется и из-за этого
-         он то там, то там скачет»): слот status, место у него одно в любой карточке; без него счётчик прижимает кнопки вправо. --}}
-    @if ($status && trim($status) !== '')
+         он то там, то там скачет»): слот status, место у него одно в любой карточке. Ровно посередине окна, сколько бы кнопок
+         ни было справа (11.12.2026, владелец по окну «Оплат»: «статус по середине шапки, а не смещённо»): стрелки со счётчиком и
+         кнопки — двумя равными колонками по краям (`.detail-side`), состояние — между ними. --}}
+    <div class="detail-side">
+        <button type="button" class="bar-btn bar-btn-s" data-action="detail#prev" aria-label="Предыдущая"><x-ui.icon name="chevron-down" class="size-4 rotate-180"/></button>
+        <button type="button" class="bar-btn bar-btn-s" data-action="detail#next" aria-label="Следующая"><x-ui.icon name="chevron-down" class="size-4"/></button>
         <span class="detail-count nums" data-detail-target="count"></span>
-        <span class="detail-status">{{ $status }}</span>
-    @else
-        <span class="detail-count nums mr-auto" data-detail-target="count"></span>
-    @endif
-    <span id="detail-tools" class="contents">{{ $tools }}</span>
-    @if ($href)<a class="bar-btn" href="{{ $href }}" data-turbo-frame="_top" aria-label="Открыть страницу"><x-ui.icon name="expand" class="size-[18px]"/></a>@endif
-    <a class="bar-btn" href="{{ \App\Support\Detail::close() }}" data-turbo-frame="detail" data-turbo-prefetch="false" data-detail-target="close" data-action="detail#close:prevent" aria-label="Закрыть"><x-ui.icon name="x" class="size-[18px]"/></a>
+    </div>
+    <span class="detail-status">@if ($status && trim($status) !== ''){{ $status }}@endif</span>
+    <div class="detail-side detail-side--end">
+        <span id="detail-tools" class="contents">{{ $tools }}</span>
+        @if ($href)<a class="bar-btn" href="{{ $href }}" data-turbo-frame="_top" aria-label="Открыть страницу"><x-ui.icon name="expand" class="size-[18px]"/></a>@endif
+        <a class="bar-btn" href="{{ \App\Support\Detail::close() }}" data-turbo-frame="detail" data-turbo-prefetch="false" data-detail-target="close" data-action="detail#close:prevent" aria-label="Закрыть"><x-ui.icon name="x" class="size-[18px]"/></a>
+    </div>
 </div>
 <div class="detail-body">
 @if ($photos !== null || $media)

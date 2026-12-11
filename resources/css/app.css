@@ -4835,6 +4835,10 @@ html.kb-open { --home-gap: 0px; }
   /* Состояние посередине полосы окошка (row-card status, 09.11.2026): место одно, от длины названия не скачет. Между
      группами кнопок, две строки максимум, свои слова не режутся. */
   .detail-status { margin-inline: auto; min-width: 0; padding-inline: .25rem; text-align: center; line-height: 1.2; text-wrap: balance; }
+  /* Полоса окна строки — три колонки: края равной ширины, состояние ровно посередине (11.12.2026, владелец). */
+  .detail-bar.detail-bar--sides { display: grid; grid-template-columns: 1fr auto 1fr; }
+  .detail-side { display: flex; align-items: center; gap: .25rem; min-width: max-content; }
+  .detail-side--end { justify-content: flex-end; }
   .detail-status .state { white-space: normal; display: inline; font-size: var(--text-sm); }
   /* Коды в шапке окошка парковки и логистики копируются нажатием без значка (вариант D3 владельца). */
   .surface-park .detail-marks .vincode > svg, .surface-logistics .detail-marks .vincode > svg { display: none; }
