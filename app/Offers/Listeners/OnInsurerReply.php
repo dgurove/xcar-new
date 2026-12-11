@@ -317,19 +317,11 @@ final class OnInsurerReply
      * сотрудника тоже (`InsurerReplies::counts`), после начала сделки. Оптом и без менеджера (аукцион) — нет: показывать некому.
      * Гонку двух разборов одного письма держит уникальный `message_id` (`firstOrCreate` — через `createOrFirst`). Письмо, что
      * завело переоценку, — нет: его разбирают переоценкой.
+     * `$loud` — громкие уведомления (счёт, «договор готов»); сторож по старым письмам (`sweep`) заводит разбор молча.
      */
-    public static function queue(Deal $deal, Message $message): void
+    public static function queue(Deal $deal, Message $message, bool $loud = true): void
     {
-        $deal->loadMissing('offer.vendor');
-        if (! $deal->isActive() || ! $deal->buyer_id || $deal->offer->vendor?->deal_format === DealFormat::Wholesale
-            || $message->direction !== Direction::In || $message->date_at?->lt($deal->created_at) || ! InsurerReplies::counts($message)
-            // «Спасибо», «Принято» без файлов — разбирать нечего (23.11.2026, Совкомбанк); с файлами — смотреть файлы.
-            || (InsurerReplies::isThanks($message) && ! InsurerReplies::hasFiles($message))
-            // «Предлагаем принять участие в оценке ТС», «ГОТС поступили на реализацию» (03.12.2026) — продвижение по этапам, не ответ
-            // по делу: разбирать нечего, менеджеру не показываем. Шаг «Ждём письмо поставщика» оно проходит само (`mark`).
-            || InsurerReplies::announces($message)
-            // Письмо завело переоценку (04.11.2026) — его разбирают ею: «Спросить» менеджера цифрами, без слов письма.
-            || Reprice::where('message_id', $message->id)->exists()) {
+        if (! self::wants($deal, $message)) {
             return;
         }
         // «ДКП подготовлен, подписание по адресу …» — адрес офиса в сделку сам (25.11.2026: «что из письма парсится — встаёт само»;
@@ -337,18 +329,81 @@ final class OnInsurerReply
         \App\Offers\SigningLetter::ready($message) && Disclose::keepOffice($deal, collect([$message]));
         $review = ReplyReview::firstOrCreate(['message_id' => $message->id], ['deal_id' => $deal->id, 'offer_id' => $deal->offer_id, 'state' => ReplyReview::PENDING]);
         $review->wasRecentlyCreated && Disclose::publish($deal);
+        $loud = $loud && $review->wasRecentlyCreated;
         // Счёт страховой — громко тем, кто ведёт сделки (10.11.2026, `SupplierInvoiceArrivedNotice`): менеджер его не видит, а срок оплаты идёт.
         // По словам счёта, без файла тоже (не `SupplierLetters::isInvoice`): PDF мог не разобраться, а узнать о счёте надо; шаг двигает
         // только счёт с файлом.
-        if ($review->wasRecentlyCreated && ReplyKind::of($message) === ReplyKind::Invoice) {
+        if ($loud && ReplyKind::of($message) === ReplyKind::Invoice) {
             Notification::send(Notify::dealStaff(),
                 new SupplierInvoiceArrivedNotice($deal->load(['offer.vendor', 'buyer']), $message));
         }
         // Договор готов — тоже громко (11.11.2026, `SupplierContractReadyNotice`): сразу письмо про время подписания.
-        if ($review->wasRecentlyCreated && ReplyKind::of($message) === ReplyKind::ContractReady) {
+        if ($loud && ReplyKind::of($message) === ReplyKind::ContractReady) {
             Notification::send(Notify::dealStaff(),
                 new SupplierContractReadyNotice($deal->load(['offer.vendor', 'buyer']), $message));
         }
+    }
+
+    /** Письмо идёт в разбор: сделка менеджера идёт, письмо поставщика после её начала, по делу. Одна дверь для `queue` и `sweep`. */
+    public static function wants(Deal $deal, Message $message): bool
+    {
+        $deal->loadMissing('offer.vendor');
+
+        return $deal->isActive() && $deal->buyer_id && $deal->offer->vendor?->deal_format !== DealFormat::Wholesale
+            && $message->direction === Direction::In && ! $message->date_at?->lt($deal->created_at) && InsurerReplies::counts($message)
+            // «Спасибо», «Принято» без файлов — разбирать нечего (23.11.2026, Совкомбанк); с файлами — смотреть файлы.
+            && ! (InsurerReplies::isThanks($message) && ! InsurerReplies::hasFiles($message))
+            // «Предлагаем принять участие в оценке ТС», «ГОТС поступили на реализацию» (03.12.2026) — продвижение по этапам, не ответ
+            // по делу: разбирать нечего, менеджеру не показываем. Шаг «Ждём письмо поставщика» оно проходит само (`mark`).
+            && ! InsurerReplies::announces($message)
+            // Письмо завело переоценку (04.11.2026) — его разбирают ею: «Спросить» менеджера цифрами, без слов письма.
+            && ! Reprice::where('message_id', $message->id)->exists();
+    }
+
+    /**
+     * Сторож писем без разбора (11.12.2026, владелец по 0790/046/08674/26: Альфа 28.10 попросила реквизиты, 44 дня никто не видел).
+     * Разбор заводится в момент прихода письма (`queue`), и мимо него шли: письма до 03.11 (разбора ещё не было) и письма ветки,
+     * которую привязали к машине позже (новая ветка, «Из писем», привязка руками). Раз в 10 минут: входящие письма по веткам машин
+     * идущих сделок с менеджером за 90 дней — без разбора и без нашего ответа после них (ответили письмом или из своей почты —
+     * разобрано) — в разбор той же дверью; громко — только свежие, за сутки. Заодно закрывает разборы ушедших сделок
+     * (`ReplyReview::closeStale`). `$dry` — только список.
+     *
+     * @return list<array{deal: Deal, message: Message}>
+     */
+    public static function sweep(bool $dry = false): array
+    {
+        $deals = Deal::active()->whereNotNull('buyer_id')->with('offer.vendor')->get()->keyBy('offer_id');
+        if ($deals->isEmpty()) {
+            return [];
+        }
+        $letters = Message::query()->select('mail_messages.*')
+            ->join('mail_threads', 'mail_threads.id', '=', 'mail_messages.thread_id')
+            ->whereIntegerInRaw('mail_threads.offer_id', $deals->keys()->all())
+            ->where('mail_messages.direction', Direction::In)->where('mail_messages.is_deleted', false)
+            ->where('mail_messages.date_at', '>=', now()->subDays(90))
+            ->whereNotExists(fn ($q) => $q->from('reply_reviews')->whereColumn('reply_reviews.message_id', 'mail_messages.id'))
+            // Наше письмо по этой машине позже — в любой её ветке (ответили новым письмом, а не «Ответить»).
+            ->whereNotExists(fn ($q) => $q->from('mail_messages as ours')->join('mail_threads as ours_t', 'ours_t.id', '=', 'ours.thread_id')
+                ->whereColumn('ours_t.offer_id', 'mail_threads.offer_id')
+                ->where('ours.direction', Direction::Out)->where('ours.is_deleted', false)->whereColumn('ours.date_at', '>', 'mail_messages.date_at'))
+            ->with('thread')->orderBy('mail_messages.date_at')->get();
+        $found = [];
+        foreach ($letters as $m) {
+            $deal = $deals->get($m->thread?->offer_id);
+            if (! $deal || ! self::wants($deal, $m)) {
+                continue;
+            }
+            // Ответили из своей почты с копией на наш ящик — тоже разобрано (`CloseReviews::staffSender`).
+            if (Message::where('thread_id', $m->thread_id)->where('direction', Direction::In)->where('date_at', '>', $m->date_at)->get()
+                ->contains(fn (Message $later) => CloseReviews::staffSender($later) !== null)) {
+                continue;
+            }
+            $found[] = ['deal' => $deal, 'message' => $m];
+            $dry || self::queue($deal, $m, loud: $m->date_at?->gt(now()->subDay()) ?? false);
+        }
+        $dry || ReplyReview::closeStale();
+
+        return $found;
     }
 
     /**

@@ -4,6 +4,7 @@ namespace App\Offers\Console;
 
 use App\Offers\Actions\TakeSupplierInvoice;
 use App\Offers\Deal;
+use App\Offers\Listeners\OnInsurerReply;
 use App\Workflow\Outcome;
 use App\Workflow\Stage;
 use App\Workflow\Track;
@@ -17,6 +18,7 @@ use Illuminate\Support\Facades\Log;
  * Сторож шага по письмам поставщика (11.12.2026, Prado 8392/046/02875/26): идущие сделки пересчитываются `SyncSupplierStep` —
  * счёт, пришедший до того, как шаг был готов его принять (или до выкладки правила), наше письмо шага, не узнанное при отправке,
  * ответ поставщика на засчитанное письмо. Раз в 10 минут в фоне, только сделки на этапах с письмом или счётом; `--dry` — только показать.
+ * Заодно — письма поставщика без разбора (`OnInsurerReply::sweep`, 11.12.2026) и разборы ушедших сделок.
  */
 class SupplierStepsCommand extends Command
 {
@@ -45,6 +47,11 @@ class SupplierStepsCommand extends Command
             if ($did) {
                 $this->line(($apply ? '✓ ' : '· ').$deal->offer?->number.' '.$deal->offer?->title().': '.$did);
             }
+        }
+        // Письма поставщика без разбора (11.12.2026, `OnInsurerReply::sweep`): пришли до разбора или в ветку, привязанную позже.
+        foreach (OnInsurerReply::sweep(dry: ! $apply) as ['deal' => $deal, 'message' => $m]) {
+            $this->line(($apply ? '✓ ' : '· ').'в разбор: '.$deal->offer?->number.' '.$deal->offer?->title().', письмо '.$m->date_at?->format('d.m H:i')
+                .', '.\Illuminate\Support\Str::limit(\App\Offers\InsurerReplies::words($m), 90));
         }
 
         return self::SUCCESS;
