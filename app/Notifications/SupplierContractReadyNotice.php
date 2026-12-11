@@ -12,7 +12,7 @@ use App\Offers\Signing;
  */
 final class SupplierContractReadyNotice extends Notice
 {
-    public function __construct(private Deal $deal) {}
+    public function __construct(private Deal $deal, private ?\App\Mail\Message $letter = null) {}
 
     public function label(): string
     {
@@ -21,7 +21,8 @@ final class SupplierContractReadyNotice extends Notice
 
     public function title(): string
     {
-        return ($this->deal->offer->vendor?->name ?? 'Поставщик').': договор готов, '.$this->deal->offer->titleWithYear();
+        // Без двоеточия (11.12.2026, «Уведомления без двоеточий»): машина своей строкой (`Text::tidy`).
+        return 'Договор от '.($this->deal->offer->vendor?->name ?? 'поставщика').' готов, '.$this->deal->offer->titleWithYear();
     }
 
     public function text(): ?string
@@ -59,5 +60,17 @@ final class SupplierContractReadyNotice extends Notice
     public function toTelegram(): ?array
     {
         return ['title' => $this->title(), 'lines' => Text::lines($this->deal->offer, $this->text()), 'button' => 'Открыть сделку'];
+    }
+
+    /** «Показать менеджеру» под файлом письма (11.12.2026, `Telegram\LetterShow`). */
+    public function telegramFor(\App\Users\User $user): ?array
+    {
+        return $this->letter ? \App\Telegram\LetterShow::add(parent::telegramFor($user), $user, $this->deal, $this->letter) : parent::telegramFor($user);
+    }
+
+    /** @return list<array{path: string, name: string, mime: ?string}> */
+    public function telegramDocuments(\App\Users\User $user): array
+    {
+        return $this->letter ? \App\Telegram\LetterShow::documents($this->deal, $this->letter, pdf: false) : [];
     }
 }

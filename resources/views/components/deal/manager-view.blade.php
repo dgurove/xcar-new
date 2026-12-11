@@ -21,52 +21,14 @@
     $items = collect(ManagerView::items($deal));
     $letters = collect($letters ?? ($letter ? [$letter] : []))->filter()->sortByDesc(fn ($m) => $m->date_at)->values();
     $fromLetter = $letters->isNotEmpty();
-    $letterIds = $letters->pluck('id')->all();
-    // Из письма: его документы (картинки — не отмечены: обычно фото машины), контакт, если в письме он есть, строки подписания.
-    $proposals = $fromLetter ? Disclosures::proposals($deal, $letters, $letter?->id) : [];
-    // Вложения самого письма — все, в любом формате (25.11.2026, владелец: «почему показать можно только одобренный формат?»): уже
-    // лежит документом машины — тем пунктом (видит / не видит), нет — пунктом вложения (`att:{id}`, при показе ляжет как есть).
-    $byKey = $items->keyBy('key');
-    $letterItems = $fromLetter ? $letters->flatMap(fn ($m) => \App\Offers\LetterFiles::of($m)->map(function ($a) use ($offer, $byKey, $m) {
-        $media = \App\Offers\LetterFiles::existing($offer, $a);
-        if ($media && isset($byKey['file:'.$media->id])) {
-            return $byKey['file:'.$media->id];
-        }
-
-        return ['key' => 'att:'.$a->id, 'group' => 'docs', 'icon' => null, 'file' => $a->filename, 'media' => null, 'letter' => $m->id, 'edit' => false,
-            'label' => pathinfo((string) $a->filename, PATHINFO_FILENAME) ?: $a->filename,
-            'sub' => \App\Support\FileSize::short((int) $a->size).', из письма '.Ago::day($m->date_at ?? $m->created_at), 'visible' => false, 'can' => true];
-    }))->unique('key')->values() : collect();
-    // Документы машины из этих писем, что не вложения (распакованные из архива), — тоже.
-    $letterItems = $letterItems->merge($items->filter(fn ($i) => $i['media'] && in_array($i['letter'], $letterIds, true) && ! $letterItems->contains('key', $i['key'])))->values();
-    $hasContact = collect($proposals)->contains(fn ($p) => in_array($p['kind'], ['phone', 'name'], true) && str_starts_with((string) $p['group'], 'letter:'));
-    $contactItem = $items->firstWhere('key', ManagerView::CONTACT);
-    // Контакт для получения нужен менеджеру (забирает сам и не видел, `ContactDue`) — и в окне из письма, даже если в письме его нет.
-    if ($fromLetter && ($hasContact || \App\Offers\ContactDue::due($deal)) && $contactItem['can']) {
-        $letterItems->prepend($contactItem);
-    }
-    // Сообщение менеджеру — наш текст по шаблону (счёт, «договор готов», `Disclosures::templated`); в «договор готов» адрес и что
-    // взять уже в тексте — строками подписания не повторяем.
-    $draftLetter = $fromLetter ? Disclosures::draftLetter($letters, $letter?->id) : null;
-    $templated = $draftLetter ? Disclosures::templated($draftLetter) : null;
-    $lines = $templated === 'contract' ? collect() : collect($proposals)->filter(fn ($p, $k) => str_starts_with($k, 'signing:'));
-    // Счёт одним PDF письма — строкой «Счёт поставщика», имя файла (номер со сканера, «92») — в подписи, на кнопке «Показать: счёт».
-    $pdfs = $templated === 'invoice' ? $letterItems->filter(fn ($i) => $i['key'] !== ManagerView::CONTACT && ! $i['visible'] && str_ends_with(mb_strtolower((string) ($i['file'] ?? $i['media']?->file_name ?? '')), '.pdf')) : collect();
-    if ($pdfs->count() === 1) {
-        $bill = $pdfs->keys()->first();
-        $letterItems = $letterItems->replace([$bill => ['label' => 'Счёт поставщика', 'short' => 'счёт', 'sub' => $letterItems[$bill]['label'].', '.$letterItems[$bill]['sub']] + $letterItems[$bill]]);
-    }
-    // В тексте файла номер сотрудника поставщика (`SupplierPhones::inFile`, 03.12.2026) — сам не отмечается, подписан красным.
-    $letterItems = $letterItems->map(function ($i) {
-        $file = $i['media'] ?? (str_starts_with($i['key'], 'att:') ? \App\Mail\Attachment::find((int) substr($i['key'], 4)) : null);
-
-        return ! $i['visible'] && $file && \App\Offers\SupplierPhones::inFile($file) ? ['warn' => 'в файле телефон сотрудника поставщика'] + $i : $i;
-    });
-    // Отмечено всё из письма: его файлы в документах — документы (фото ПТС, паспорта), кадры машины лежат в фото, а не здесь.
-    $pre = fn ($i) => ! $i['visible'] && $i['can'] && empty($i['warn']);
-    $draft = $fromLetter ? Disclosures::draft($letters, $letter?->id ?? $letters->first()->id, $deal) : '';
-    $step = $fromLetter ? Disclose::stepExit($deal, $letters) : null;
-    $stepOn = $step && Disclose::stepByDefault($step, $letters, $deal);
+    // Что из письма стоит сразу — одна дверь с «Показать менеджеру» в Telegram (`LetterView`, 11.12.2026).
+    $view = $fromLetter ? \App\Offers\LetterView::of($deal, $letters, $letter, $items) : null;
+    $letterItems = $view['items'] ?? collect();
+    $lines = $view['lines'] ?? collect();
+    $pre = fn ($i) => in_array($i['key'], $view['show'] ?? [], true);
+    $draft = $view['draft'] ?? '';
+    $step = $view['step'] ?? null;
+    $stepOn = $view['stepOn'] ?? false;
     $seen = $items->where('visible', true)->values();
     $unseen = $items->where('visible', false)->values();
     $shown = Disclosures::shown($deal);

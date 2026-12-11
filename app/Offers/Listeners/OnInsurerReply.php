@@ -342,12 +342,12 @@ final class OnInsurerReply
         // только счёт с файлом.
         if ($review->wasRecentlyCreated && ReplyKind::of($message) === ReplyKind::Invoice) {
             Notification::send(Notify::dealStaff(),
-                new SupplierInvoiceArrivedNotice($deal->load(['offer.vendor', 'buyer'])));
+                new SupplierInvoiceArrivedNotice($deal->load(['offer.vendor', 'buyer']), $message));
         }
         // Договор готов — тоже громко (11.11.2026, `SupplierContractReadyNotice`): сразу письмо про время подписания.
         if ($review->wasRecentlyCreated && ReplyKind::of($message) === ReplyKind::ContractReady) {
             Notification::send(Notify::dealStaff(),
-                new SupplierContractReadyNotice($deal->load(['offer.vendor', 'buyer'])));
+                new SupplierContractReadyNotice($deal->load(['offer.vendor', 'buyer']), $message));
         }
     }
 

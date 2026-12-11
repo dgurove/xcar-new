@@ -24,6 +24,7 @@ use App\Offers\Actions\ApplyValuations;
 use App\Offers\Actions\SettleExtraAsk;
 use App\Offers\Bid;
 use App\Offers\Deal;
+use App\Offers\DiscloseDraft;
 use App\Offers\ExtraAsk;
 use App\Offers\RepriceAsk;
 use App\Offers\TakeApproval;
@@ -139,6 +140,17 @@ final class UpdateHandler
         // Согласовать «Беру в работу» за менеджера, нажатое модератором (07.12.2026, `Offers\TakeApprovals`) — любой админ.
         if ($press->topic === 'approve') {
             $this->approve($press);
+
+            return;
+        }
+        // «Показать менеджеру» под письмом поставщика и кнопки его предпросмотра (11.12.2026, `LetterShow`) — сотрудник сделок.
+        if ($press->topic === 'show') {
+            $this->show($press);
+
+            return;
+        }
+        if ($press->topic === 'disclose') {
+            $this->disclose($press);
 
             return;
         }
@@ -588,6 +600,173 @@ final class UpdateHandler
         $this->bot->edit($press->chatId, $press->messageId, $text($said($done)), $open);
     }
 
+    /**
+     * «Показать менеджеру» под письмом поставщика (11.12.2026, владелец: «чтобы не приходилось в CRM лезть», `LetterShow`): письмо ждёт
+     * разбора — предпросмотр того, что уйдёт, ответом на уведомление (`DiscloseDraft`: то же, что окно «Что видит менеджер» ставит само,
+     * `LetterView`). Свой открытый черновик того же письма — тот же, предпросмотр заново внизу.
+     */
+    private function show(Press $press): void
+    {
+        $user = User::where('telegram_chat_id', $press->fromId)->first();
+        if (! $user?->canEditDeals()) {
+            $this->bot->answer($press->queryId, 'Кнопка не для этого аккаунта');
+
+            return;
+        }
+        $review = \App\Offers\ReplyReview::pending()->where('message_id', $press->id)->with(['deal.offer', 'deal.buyer', 'message.thread'])->first();
+        $deal = $review?->deal;
+        $letter = $review?->message;
+        if (! $deal?->buyer_id || ! $deal->isActive() || ! $letter || \App\Offers\InsurerReplies::announces($letter)) {
+            $this->bot->answer($press->queryId, 'Письмо уже разобрано');
+
+            return;
+        }
+        $draft = DiscloseDraft::where('user_id', $user->id)->where('message_id', $letter->id)->where('state', DiscloseDraft::DRAFT)->latest('id')->first();
+        if (! $draft) {
+            $view = \App\Offers\LetterView::of($deal, collect([$letter]), $letter);
+            $items = $view['items']->keyBy('key');
+            // Файл — именем, как его прислали («Дк и акт Scania.pdf»), а не именем на диске с дефисами; счёт — «Счёт поставщика».
+            $attached = \App\Offers\LetterFiles::of($letter);
+            $label = function (string $k) use ($items, $attached, $deal): string {
+                $i = $items[$k];
+                $sent = ($i['media'] ?? null)
+                    ? $attached->first(fn ($a) => \App\Offers\LetterFiles::existing($deal->offer, $a)?->id === $i['media']->id)?->filename
+                    : ($i['file'] ?? null);
+
+                return match (true) {
+                    $k === \App\Offers\ManagerView::CONTACT => 'Контакт для получения',
+                    ($i['short'] ?? null) === 'счёт' => 'Счёт поставщика',
+                    (bool) $sent => (string) $sent,
+                    default => (string) $i['label'],
+                };
+            };
+            $draft = DiscloseDraft::create([
+                'deal_id' => $deal->id, 'message_id' => $letter->id, 'user_id' => $user->id, 'chat_id' => $press->chatId, 'state' => DiscloseDraft::DRAFT,
+                'show' => array_map(fn ($k) => ['key' => $k, 'label' => $label($k)], $view['show']),
+                'lines' => $view['lines']->pluck('value')->values()->all(),
+                'text' => $view['draft'],
+                'step_id' => $view['stepOn'] ? $view['step']?->id : null,
+            ]);
+        }
+        $this->bot->answer($press->queryId, 'Проверьте, что уйдёт менеджеру');
+        $this->preview($draft, $press->messageId);
+    }
+
+    /** Предпросмотр черновика внизу чата; прежний — удаляется. */
+    private function preview(DiscloseDraft $draft, ?int $replyTo = null): void
+    {
+        $old = $draft->preview_id;
+        $message = new \App\Telegram\Messages\DisclosePreview($draft);
+        $sent = $this->bot->send((int) $draft->chat_id, $message->text(), $message->keyboard(), false, $replyTo);
+        $sent && $draft->update(['preview_id' => (int) $sent->message_id]);
+        if ($old && $old !== (int) $sent?->message_id) {
+            $this->forget((int) $draft->chat_id, (int) $old);
+        }
+    }
+
+    private function forget(int $chatId, int $messageId): void
+    {
+        try {
+            $this->bot->delete($chatId, $messageId);
+        } catch (Throwable) {
+            // Старше 48 часов или уже удалено — остаётся в чате, кнопки у него устарели.
+        }
+    }
+
+    /** «Отправить / Изменить текст / Отмена» под предпросмотром — только тот, кто открыл. */
+    private function disclose(Press $press): void
+    {
+        $user = User::where('telegram_chat_id', $press->fromId)->first();
+        $draft = DiscloseDraft::with(['deal.offer', 'deal.buyer', 'letter', 'step'])->find($press->id);
+        if (! $draft || ! $user || $draft->user_id !== $user->id) {
+            $this->bot->answer($press->queryId, 'Кнопка не для этого аккаунта');
+
+            return;
+        }
+        if (! $draft->isOpen()) {
+            $this->bot->answer($press->queryId, $draft->state === DiscloseDraft::SENT ? 'Уже показано менеджеру' : 'Отменено');
+
+            return;
+        }
+        if ($press->action === 'no') {
+            $draft->update(['state' => DiscloseDraft::CANCELLED]);
+            $this->bot->answer($press->queryId, 'Отменено');
+            $this->forget($press->chatId, $press->messageId);
+
+            return;
+        }
+        if ($press->action === 'edit') {
+            $this->bot->answer($press->queryId, '');
+            $now = trim((string) $draft->text);
+            $ask = $this->bot->ask($press->chatId, 'Напишите текст, который отправить менеджеру'.($now !== '' ? "\n\n<code>".e(mb_substr($now, 0, 3000)).'</code>' : ''), 'Текст менеджеру', $press->messageId);
+            $ask?->update(['subject' => 'disclose-text:'.$draft->id]);
+
+            return;
+        }
+        $this->sendDraft($press, $draft, $user);
+    }
+
+    /** Показать менеджеру то, что в черновике: та же дверь, что окно CRM (`SetManagerView`, одно письмо). */
+    private function sendDraft(Press $press, DiscloseDraft $draft, User $user): void
+    {
+        $deal = $draft->deal;
+        $letter = $draft->letter;
+        $message = new \App\Telegram\Messages\DisclosePreview($draft);
+        // Пока смотрели, письмо разобрали в CRM или показал другой сотрудник — второй раз не показываем.
+        if (! $letter || ! $deal?->isActive() || ! \App\Offers\ReplyReview::pending()->where('message_id', $letter->id)->exists()) {
+            $draft->update(['state' => DiscloseDraft::CANCELLED]);
+            $this->bot->answer($press->queryId, 'Письмо уже разобрано');
+            $this->bot->edit($press->chatId, $press->messageId, str_replace('Показать менеджеру', 'Не показали менеджеру', $message->text('Письмо уже разобрано')));
+
+            return;
+        }
+        $show = array_column($draft->show ?? [], 'key');
+        try {
+            \App\Offers\Actions\SetManagerView::guard($show, [], $draft->text, $letter);
+            $done = app(\App\Offers\Actions\SetManagerView::class)($deal, $user, $show, [], $draft->text, $letter, $draft->step, $draft->lines ?? []);
+        } catch (ValidationException $e) {
+            $this->bot->answer($press->queryId, (string) collect($e->errors())->flatten()->first());
+
+            return;
+        }
+        $draft->update(['state' => DiscloseDraft::SENT]);
+        // Шаг ушёл на этап с нашим письмом — вопрос про письмо на следующей странице CRM, как после окна (`DisclosureController::view`).
+        $offer = $deal->offer->fresh();
+        if ($done['moved'] && $offer->position()?->letterStatus() === 'unsent' && ($url = $offer->vendorLetterUrl())) {
+            \App\Mail\LetterPrompt::ask($user, $offer, $url.'&then=close');
+        }
+        $this->bot->answer($press->queryId, $done['moved'] ? 'Показано менеджеру, шаг пройден' : 'Показано менеджеру');
+        $this->bot->edit($press->chatId, $press->messageId, $message->text($user->shortName().' '.Ago::day(now(), true)));
+    }
+
+    /** Новый текст показа — ответом на «Напишите текст…»: в черновик, предпросмотр заново внизу. */
+    private function discloseText(int $chatId, int $draftId, array $message): void
+    {
+        $user = User::where('telegram_chat_id', $chatId)->first();
+        $draft = DiscloseDraft::find($draftId);
+        if (! $draft || ! $user || $draft->user_id !== $user->id || ! $draft->isOpen()) {
+            $this->reply($chatId, 'Этот показ уже закрыт', null);
+
+            return;
+        }
+        $text = trim((string) ($message['text'] ?? $message['caption'] ?? ''));
+        if ($text === '') {
+            $this->reply($chatId, 'Нужен текст сообщением', null);
+
+            return;
+        }
+        try {
+            \App\Offers\SupplierPhones::guardText($text, ['text']);
+        } catch (ValidationException $e) {
+            $this->reply($chatId, e((string) collect($e->errors())->flatten()->first()), null);
+
+            return;
+        }
+        $draft->update(['text' => mb_substr($text, 0, 5000)]);
+        ($to = (int) data_get($message, 'reply_to_message.message_id', 0)) && $this->forget($chatId, $to);
+        $this->preview($draft);
+    }
+
     /** «Войти» или «Это не я» под «Вход на xcar.ru». */
     private function login(Press $press): void
     {
@@ -858,6 +1037,12 @@ final class UpdateHandler
         $subject = (string) ChatMessage::where('chat_id', $chatId)->where('message_id', $to)->where('direction', ChatMessage::OUT)->value('subject');
         if (preg_match('/^chat-message:(\d+)$/', $subject, $m) === 1) {
             $this->replyToChat($chatId, (int) $m[1], $message);
+
+            return true;
+        }
+        // Ответ на «Напишите текст, который отправить менеджеру» — новый текст показа (`disclose`, 11.12.2026).
+        if (preg_match('/^disclose-text:(\d+)$/', $subject, $m) === 1) {
+            $this->discloseText($chatId, (int) $m[1], $message);
 
             return true;
         }

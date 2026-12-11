@@ -139,13 +139,39 @@ class Bot
     }
 
     /** Файл из CRM: картинка — фото, остальное — документом. */
-    public function sendFile(int $chatId, UploadedFile $file, ?string $caption = null, ?int $replyTo = null): ?ChatMessage
+    /** Файл; `$keyboard` — кнопки под ним (письмо поставщика: «Показать менеджеру» под счётом, 11.12.2026). */
+    public function sendFile(int $chatId, UploadedFile $file, ?string $caption = null, ?int $replyTo = null, ?array $keyboard = null, bool $silent = false): ?ChatMessage
     {
         $photo = str_starts_with((string) $file->getMimeType(), 'image/') && in_array(strtolower($file->getClientOriginalExtension()), ['jpg', 'jpeg', 'png', 'webp'], true);
         [$method, $field] = $photo ? ['sendPhoto', 'photo'] : ['sendDocument', 'document'];
-        $payload = ['chat_id' => $chatId] + ($caption ? ['caption' => $caption, 'parse_mode' => 'HTML'] : []) + $this->replyTo($replyTo);
+        $payload = ['chat_id' => $chatId] + ($caption ? ['caption' => $caption, 'parse_mode' => 'HTML'] : []) + $this->replyTo($replyTo)
+            + ($keyboard !== null ? ['reply_markup' => json_encode(['inline_keyboard' => $keyboard], JSON_UNESCAPED_UNICODE)] : [])
+            + ($silent ? ['disable_notification' => 'true'] : []);
 
         return $this->logged($chatId, $this->call($method, $payload, [$field => $file]));
+    }
+
+    /**
+     * Вопрос, на который отвечают текстом: Telegram сам ставит ответ на это сообщение (`force_reply`), а `UpdateHandler::replied`
+     * узнаёт его по предмету в журнале («Изменить текст» показа менеджеру, 11.12.2026).
+     */
+    public function ask(int $chatId, string $text, string $placeholder, ?int $replyTo = null): ?ChatMessage
+    {
+        $payload = ['chat_id' => $chatId, 'text' => $text, 'parse_mode' => 'HTML',
+            'reply_markup' => json_encode(['force_reply' => true, 'input_field_placeholder' => mb_substr($placeholder, 0, 64)], JSON_UNESCAPED_UNICODE)] + $this->replyTo($replyTo);
+
+        return $this->logged($chatId, $this->call('sendMessage', $payload));
+    }
+
+    /** Только кнопки своего сообщения (у файла подпись не правится `edit`); null — кнопок больше нет. */
+    public function editKeyboard(int $chatId, int $messageId, ?array $keyboard): void
+    {
+        try {
+            $this->call('editMessageReplyMarkup', ['chat_id' => $chatId, 'message_id' => $messageId,
+                'reply_markup' => json_encode(['inline_keyboard' => $keyboard ?? []], JSON_UNESCAPED_UNICODE)])->throw();
+        } catch (Throwable $e) {
+            str_contains($e->getMessage(), 'message is not modified') || Log::warning('Telegram: кнопки не переписались', ['chat' => $chatId, 'message' => $messageId, 'error' => $e->getMessage()]);
+        }
     }
 
     public function delete(int $chatId, int $messageId): void

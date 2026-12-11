@@ -62,7 +62,15 @@ final class TelegramChannel
         $text = implode("\n", ['<b>'.e($say($message['title'])).'</b>', ...array_map(fn ($l) => e($say($l)), $lines)]);
         try {
             // Свои кнопки ответа (`keyboard`, контрпредложение: «Согласен» / «Отказаться») — над кнопкой на сайт.
-            $sent = $this->bot->send((int) $user->telegram_chat_id, $text, self::keyboard($notice, $user, $message), $user->quietHours());
+            $keyboard = self::keyboard($notice, $user, $message);
+            // Файлы письма поставщика (11.12.2026, владелец: «под файлом кнопка „Показать менеджеру“»): первый — документом с
+            // подписью и кнопками, остальные — ответом на него. Подпись Telegram — до 1024 знаков, длиннее — текстом, файлы под ним.
+            $docs = method_exists($notice, 'telegramDocuments') ? $notice->telegramDocuments($user) : [];
+            $sent = $docs && mb_strlen(strip_tags($text)) <= 1000 ? $this->sendDocument($user, array_shift($docs), $text, null, $keyboard) : null;
+            $sent ??= $this->bot->send((int) $user->telegram_chat_id, $text, $keyboard, $user->quietHours());
+            foreach ($sent ? $docs : [] as $doc) {
+                $this->sendDocument($user, $doc, null, (int) $sent->message_id);
+            }
             // О чём сообщение — чтобы удалить его у всех, когда предмет ушёл (завели цепочку «Из писем»).
             if ($sent && ($subject = $notice->telegramSubject())) {
                 $sent->update(['subject' => $subject]);
@@ -162,6 +170,31 @@ final class TelegramChannel
         }
 
         return false;
+    }
+
+    /**
+     * Файл письма (`Notice::telegramDocuments`: путь, имя, тип) — с подписью и кнопками или ответом на сообщение. Не ушёл — null,
+     * в лог: уведомление тогда уходит текстом. Telegram удалил чат — наружу, его ловит `send`.
+     *
+     * @param  array{path: string, name: string, mime: ?string}  $doc
+     */
+    private function sendDocument(User $user, array $doc, ?string $caption, ?int $replyTo, ?array $keyboard = null): ?\App\Telegram\ChatMessage
+    {
+        if (! is_file($doc['path'])) {
+            return null;
+        }
+        try {
+            $upload = new \Illuminate\Http\UploadedFile($doc['path'], $doc['name'], $doc['mime'], null, true);
+
+            return $this->bot->sendFile((int) $user->telegram_chat_id, $upload, $caption, $replyTo, $keyboard, $user->quietHours());
+        } catch (Throwable $e) {
+            if (Bot::chatGone($e)) {
+                throw $e;
+            }
+            Log::warning('Telegram: файл письма не ушёл', ['user' => $user->id, 'file' => $doc['name'], 'error' => $e->getMessage()]);
+
+            return null;
+        }
     }
 
     private function sendFile(User $user, \App\Chats\File $file, int $replyTo, ?string $subject = null): void

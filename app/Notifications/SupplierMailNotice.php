@@ -47,6 +47,18 @@ final class SupplierMailNotice extends Notice
         return Str::ucfirst($what ?: 'письмо');
     }
 
+    /** Письмо по идущей сделке — с его файлами и «Показать менеджеру» (11.12.2026, `Telegram\LetterShow`). */
+    public function telegramFor(\App\Users\User $user): ?array
+    {
+        return \App\Telegram\LetterShow::add(parent::telegramFor($user), $user, $this->offer?->deal, $this->letter);
+    }
+
+    /** @return list<array{path: string, name: string, mime: ?string}> */
+    public function telegramDocuments(\App\Users\User $user): array
+    {
+        return \App\Telegram\LetterShow::documents($this->offer?->deal, $this->letter);
+    }
+
     public function car(): ?string
     {
         return $this->offer?->titleWithYear();
