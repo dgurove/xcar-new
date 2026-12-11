@@ -88,7 +88,7 @@ final class MarkSupplierLetter
         // Документы поставщику (Совкомбанк) — ответа не будет: шаг проходит сам.
         PassSupplierDocs::after($offer, $message->author);
         // Поставщик ответил или прислал счёт раньше, чем мы засчитали письмо, — шаг по ним сразу (11.12.2026, Prado).
-        $offer->deal && app(\App\Workflow\Actions\SyncSupplierStep::class)($offer->deal->fresh());
+        ($deal = $offer->deal?->fresh()) && app(\App\Workflow\Actions\SyncSupplierStep::class)($deal);
     }
 
     /**

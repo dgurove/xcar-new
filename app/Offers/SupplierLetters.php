@@ -52,6 +52,21 @@ final class SupplierLetters
             ->filter(fn (Message $m) => self::isReply($m))->values();
     }
 
+    /**
+     * Ответ на наше письмо шага, а не на доп. запрос (ПТС, осмотр — `ExtraRequest::only`): в ветке письма шага — да; в ветке, где мы
+     * писали только доп. запрос, — нет (`MarkSupplierLetter::replyAfter` так считал с 25.11.2026, приход письма — нет; одна дверь).
+     */
+    public static function answersStep(Position $position, Message $reply): bool
+    {
+        $stepThread = isset($position->payload['letter_id']) ? Message::whereKey($position->payload['letter_id'])->value('thread_id') : null;
+        if (! $stepThread || (int) $reply->thread_id === (int) $stepThread) {
+            return true;
+        }
+
+        return ! Message::where('thread_id', $reply->thread_id)->where('direction', Direction::Out)->whereNotNull('requests')->get(['requests'])
+            ->contains(fn (Message $m) => ExtraRequest::only($m->requests));
+    }
+
     /** Счёт поставщика: письмо со словами счёта (`ReplyKind::Invoice`) и файлом (`InsurerReplies::hasFiles`). */
     public static function isInvoice(Message $message): bool
     {
@@ -66,7 +81,7 @@ final class SupplierLetters
     public static function isStepLetter(Position $position, Message $message, bool $strict = true): bool
     {
         $message->loadMissing(['account', 'thread']);
-        if ($message->direction !== Direction::Out || $message->account?->scope !== Scope::Offers || $message->thread?->offer_id !== $position->offer_id
+        if ($message->direction !== Direction::Out || $message->account?->scope !== Scope::Offers || (int) $message->thread?->offer_id !== (int) $position->offer_id
             || $message->send_state === SendState::Failed
             || ExtraRequest::only($message->requests)) {
             return false;

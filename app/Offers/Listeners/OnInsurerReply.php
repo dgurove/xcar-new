@@ -304,7 +304,8 @@ final class OnInsurerReply
         // наше письмо могло уйти из личной почты (27.10.2026), а ответ — позже нашего засчитанного письма, не старше него.
         $letterAt = $position?->letterAt();
         if (! $deal->isActive() || ! $position || ! in_array($position->letterStatus(), ['sent', 'unsent'], true)
-            || $message->date_at?->lt($deal->created_at) || ($letterAt && $message->date_at?->lt($letterAt))) {
+            || $message->date_at?->lt($deal->created_at) || ($letterAt && $message->date_at?->lt($letterAt))
+            || ($message->exists && ! SupplierLetters::answersStep($position, $message))) {
             return;
         }
         $position->update(['waits_for' => WaitsFor::Us, 'deadline_at' => null, 'reminded_at' => null, 'overdue_at' => null,

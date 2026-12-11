@@ -26,6 +26,7 @@ class SupplierStepsCommand extends Command
                 $did = $sync($deal, $apply);
             } catch (\Throwable $e) {
                 Log::warning('Пересчёт шага по письмам поставщика', ['deal' => $deal->id, 'error' => $e->getMessage()]);
+                $this->error('! '.$deal->offer?->number.': '.$e->getMessage());
 
                 continue;
             }
