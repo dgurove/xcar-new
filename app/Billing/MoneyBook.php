@@ -66,9 +66,9 @@ final class MoneyBook
     }
 
     /** Счёт `bi` виден менеджеру — как `Invoice::scopeShownToManager`: отправлен или по нему пришли настоящие деньги (не зачёт). */
-    // Как `Invoice::isShownToManager`: ссылка на подбор ПРАЙМ без запрошенного счёта, оплаченная наличными частью, — ещё не выставлена.
+    // Как `Invoice::isShownToManager`: ссылка на подбор ПРАЙМ, оплаченная наличными частью, — ещё не выставлена.
     private const SHOWN = "(bi.shown_at is not null or (bi.paid > coalesce((select sum(p.amount) from billing_payments p where p.invoice_id = bi.id and p.source = 'offset'), 0) + 0.005
-        and (bi.kind <> 'selection' or bi.seller <> 'prime' or bi.requested_at is not null or bi.state = 'paid')))";
+        and (bi.kind <> 'selection' or bi.seller <> 'prime' or bi.state = 'paid')))";
 
     /**
      * Поставщик ещё не согласовал (`Deal::buyerOpen`: `agreed_at` пуст и вендор не по комиссии) — счёт и ссылку отправлять рано

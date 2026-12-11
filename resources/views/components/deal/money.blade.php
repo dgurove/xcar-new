@@ -67,9 +67,7 @@
         // где строки покупателя нет.
         $schemeEdit = ! $deal->isAuction() && $deal->moneyOpen() && count(\App\Offers\DealScheme::casesFor($offer->vendor, $offer)) > 1 && $deal->moneyEditable() && auth()->user()?->canEditDeals();
         $payerEdit = $payerRow && auth()->user()?->canEditDeals() && ! \App\Offers\Actions\SetDealPayer::locked($deal);
-        $feeSellerEdit = $deal->buyer_id && auth()->user()?->canEditDeals() && $deal->moneyOpen() && ! \App\Offers\Actions\SetFeeSeller::locked($deal)
-            && $invoices->contains(fn ($i) => $i->kind === \App\Billing\ChargeKind::Selection && ! $i->isOwed());
-        $moreMoney = $editMoney || $withContract || $schemeEdit || $payerEdit || $feeSellerEdit || $paidBy->contains->isDocument() || ($deal->moneyOpen() && $issued->isNotEmpty());
+        $moreMoney = $editMoney || $withContract || $schemeEdit || $payerEdit || $paidBy->contains->isDocument() || ($deal->moneyOpen() && $issued->isNotEmpty());
     @endphp
     @if ($moneyLock)<x-deal.money-lock :deal="$deal" :lock="$moneyLock"/>@endif
     {{-- «Изменить» — лаймовым словом в заголовке, как у ТС, цен, ДКП и заметки (07.10.2026), а не чипом среди схемы. --}}
@@ -79,11 +77,10 @@
             <span class="flex items-center gap-3">
             @if ($moreMoney)
                 <x-ui.more :id="'money-more-'.$deal->id">
-                    @if ($schemeEdit || $payerEdit || $feeSellerEdit)
+                    @if ($schemeEdit || $payerEdit)
                         <div class="menu-group">
                             @if ($schemeEdit)<button type="button" class="menu-item w-full" data-controller="emit" data-action="emit#send" data-emit-event-param="scheme-{{ $deal->id }}:open">Кому платит покупатель…</button>@endif
                             @if ($payerEdit && ! ($withContract || $withBuyer))<button type="button" class="menu-item w-full" data-controller="emit" data-action="emit#send" data-emit-event-param="deal-payer-{{ $deal->id }}:open">Кто платит…</button>@endif
-                            @if ($feeSellerEdit)<button type="button" class="menu-item w-full" data-controller="emit" data-action="emit#send" data-emit-event-param="fee-seller-{{ $deal->id }}:open">Кому платят услуги подбора…</button>@endif
                         </div>
                     @endif
                     @if ($editMoney || $withContract)
@@ -495,7 +492,6 @@
     {{-- Шторки без своих строк — их открывают сумма в шапке и пункты «⋯» (18.11.2026). --}}
     @unless ($deal->isAuction())<x-deal.scheme :deal="$deal" bare :price="false" :row="false"/>@endunless
     @if ($payerRow && ! $payerApart)<x-deal.payer :deal="$deal" :action="'/work/deals/'.$deal->id.'/payer'" :editable="$canEdit" :row="false" pick/>@endif
-    @if ($selection && $deal->buyer_id)<x-deal.fee-seller :deal="$deal" :row="false"/>@endif
     @if ($deal->isAuction() && $invoices->isEmpty())
         <p class="mt-3 text-sm text-ink-muted">Счёт вне системы</p>
     @endif
@@ -537,10 +533,6 @@
     @if ($otherBills->isNotEmpty())
         <div class="list mt-4">@foreach ($otherBills as $i){!! $billRows($i, true) !!}@endforeach</div>
     @endif
-    {{-- Счёт на комиссию — только по просьбе (18.11.2026): «Запросили счёт…» мелко справа под блоком. --}}
-    {{-- Поставщик не согласовал — нет: выставлять рано, как и ссылку (`Deal::awaitsSupplier`, 11.12.2026). --}}
-    @php $paperFor = $canEdit && $deal->moneyOpen() && ! $deal->awaitsSupplier() ? $invoices->first(fn ($i) => \App\Billing\Invoice::feeByLink($i->kind, $i->seller) && ! $i->requested_at && $i->state === InvoiceState::Issued) : null; @endphp
-    @if ($paperFor)<x-billing.request-invoice :action="'/work/deals/'.$deal->id.'/invoices/'.$paperFor->id.'/paper'" staff class="mt-1"/>@endif
     {{-- Шторки «Оплатили без ссылки…» — их открывает пункт «⋯» карточки. --}}
     @foreach ($paidBy as $i)
         <div class="contents" data-controller="sheet" data-action="paid-{{ $i->id }}:open@window->sheet#open">

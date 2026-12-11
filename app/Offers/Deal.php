@@ -329,10 +329,13 @@ class Deal extends Model implements HasMedia
         return $sale && $contract?->buyer && ! $contract->managerPays() ? $contract->buyer : $this->buyer;
     }
 
-    /** Кому платят услуги подбора — ООО «ПРАЙМ» (по умолчанию) или ООО «Р.О.С.» (`deals.fee_seller`, `SetFeeSeller`, 16.11.2026). */
+    /**
+     * Кому платят услуги подбора отдельно от ТС — всегда ООО «ПРАЙМ» (11.12.2026, владелец: «Р.О.С. — только вместе со счётом за ТС
+     * через Р.О.С., частью счёта; отдельно подбор на Р.О.С. никогда»; выбор «Кому платят услуги подбора…» от 16.11.2026 снят).
+     */
     public function feeSeller(): Seller
     {
-        return Seller::tryFrom((string) $this->fee_seller) ?? Seller::Prime;
+        return Seller::Prime;
     }
 
     /** Платит сам менеджер (его сторона), а не его покупатель. */

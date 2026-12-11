@@ -125,10 +125,10 @@ class DealPayerTest extends TestCase
 
     /**
      * У комиссии плательщика нет (18.11.2026, владелец: «плательщик указывается только для выставления договора счёта (ДКП)»;
-     * «по ссылке просто почта»): сторона счёта — менеджер, у ссылки ни имени, ни почты; счёта-документа нет, пока его не
-     * запросили («Запросить счёт…» — номер и PDF).
+     * «по ссылке просто почта»): сторона счёта — менеджер, у ссылки ни имени, ни почты. Счёта-документа за подбор нет никогда
+     * (11.12.2026: «Запросить счёт…» снят), подбор всегда от ПРАЙМ — даже с остатком `fee_seller` от прежнего выбора Р.О.С.
      */
-    public function test_selection_has_no_payer_and_no_invoice_until_requested(): void
+    public function test_selection_is_never_an_invoice_document(): void
     {
         $deal = $this->deal(DealScheme::Insurer, 'supplier');
         $invoice = $deal->issuedInvoices()->sole();
@@ -138,35 +138,12 @@ class DealPayerTest extends TestCase
         $this->assertNull($invoice->openLink()?->payer_name);
         $this->assertNull($invoice->openLink()?->payer_email);
 
-        $this->actingAs($this->manager)->post('/deals/'.$deal->id.'/invoices/'.$invoice->id.'/paper')->assertSessionHasNoErrors();
-        $this->assertTrue($invoice->fresh()->isDocument());
-        $this->assertNotNull($invoice->fresh()->number);
-    }
+        $this->actingAs($this->manager)->post('/deals/'.$deal->id.'/invoices/'.$invoice->id.'/paper')->assertStatus(405);
+        $invoice->forceFill(['requested_at' => now()])->save();
+        $this->assertFalse($invoice->fresh()->isDocument());
 
-    /** «Плательщик платит — ООО «Р.О.С.»» (16.11.2026): счёт подбора от Р.О.С., без ссылки; обратно ПРАЙМ — со ссылкой; оплатили — не меняется. */
-    public function test_fee_seller_switches_selection_invoice(): void
-    {
-        $deal = $this->deal(DealScheme::Insurer, 'supplier');
-        \App\Billing\Party::seller(\App\Billing\Seller::Ros)->forceFill(['inn' => '7700000001', 'bank_name' => 'Банк', 'account' => '40702810000000000001', 'bik' => '044525000'])->save();
-        $first = $deal->issuedInvoices()->sole();
-        $this->assertSame(\App\Billing\Seller::Prime, $first->seller);
-
-        app(\App\Offers\Actions\SetFeeSeller::class)($deal, $this->admin, \App\Billing\Seller::Ros);
-        $ros = $deal->fresh()->issuedInvoices()->where('state', '!=', InvoiceState::Void)->sole();
-        $this->assertSame(\App\Billing\Seller::Ros, $ros->seller);
-        $this->assertEqualsWithDelta($first->total, $ros->total, 0.01);
-        $this->assertNull($ros->openLink());
-        $this->assertNull($first->fresh()->openLink());
-
-        app(\App\Offers\Actions\SetFeeSeller::class)($deal->fresh(), $this->admin, \App\Billing\Seller::Prime);
-        $this->sendToManager($deal);
-        $prime = $deal->fresh()->issuedInvoices()->where('state', '!=', InvoiceState::Void)->sole();
-        $this->assertSame(\App\Billing\Seller::Prime, $prime->seller);
-        $this->assertNotNull($prime->openLink());
-
-        app(RecordPayment::class)($prime, $this->admin, 1000, now(), PaymentSource::Bank);
-        $this->expectException(ValidationException::class);
-        app(\App\Offers\Actions\SetFeeSeller::class)($deal->fresh(), $this->admin, \App\Billing\Seller::Ros);
+        $deal->forceFill(['fee_seller' => 'ros'])->save();
+        $this->assertSame(\App\Billing\Seller::Prime, $deal->fresh()->feeSeller());
     }
 
     public function test_paid_invoice_keeps_its_payer(): void

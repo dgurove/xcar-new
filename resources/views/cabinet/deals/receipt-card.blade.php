@@ -276,9 +276,6 @@
                         <x-billing.pay-sheet :id="'pay-'.$selection->id.'-cash'" pick="cash" only :invoices="collect([$selection])" :action="'/account/money/deals/'.$deal->id.'/pay'" pdf="/account/invoices/{id}/pdf" :buyers="$buyers"
                             :open="$errors->any() && old('way') === 'cash' && old('invoice') == $selection->id"/>
                     </div>
-                    @if (\App\Billing\Invoice::feeByLink($selection->kind, $selection->seller) && ! $selection->requested_at && $selection->deal_id === $deal->id)
-                        <x-billing.request-invoice :action="'/deals/'.$deal->id.'/invoices/'.$selection->id.'/paper'"/>
-                    @endif
                 @elseif ($selection && $selection->allPayments()->exists())
                     <div class="list">
                         @foreach ($selection->allPayments()->get()->reject(fn ($p) => $p->source === \App\Billing\PaymentSource::Offset) as $p)

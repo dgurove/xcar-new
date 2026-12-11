@@ -50,17 +50,6 @@ class DealContractController
         return back()->with('toast', 'Собственник: '.\App\Offers\Actions\SetDealOwner::label($party));
     }
 
-    /** Кому платят услуги подбора — ПРАЙМ или Р.О.С. (`SetFeeSeller`, строка «Плательщик платит» в «Продаже», 16.11.2026). */
-    public function feeSeller(Request $request, Deal $deal, \App\Offers\Actions\SetFeeSeller $set)
-    {
-        abort_unless($request->user()->canEditDeals() && $deal->moneyOpen(), 404);
-        $value = $request->validate(['fee_seller' => ['required', 'in:prime,ros']])['fee_seller'];
-        $seller = \App\Billing\Seller::from($value);
-        $set($deal, $request->user(), $seller);
-
-        return back()->with('toast', 'Услуги подбора: '.($seller->config()['name'] ?? $value));
-    }
-
     /** «Отправить менеджеру» у счёта сделки (16.11.2026): до того у менеджера «Счёт готовится». */
     public function showInvoice(Request $request, Deal $deal, \App\Billing\Invoice $invoice, \App\Offers\Actions\ShowToManager $show)
     {
@@ -270,18 +259,6 @@ class DealContractController
             'copy' => $link ? $link->message()."\n".$link->url() : \App\Billing\PayOffer::line($invoice),
             'toast' => $link ? 'Выставлено, ссылка в чате и в буфере' : 'Выставлено, менеджер видит в сделке',
         ]);
-    }
-
-    /** «Запросили счёт…» у комиссии (18.11.2026): счёт подбора — документом с номером и PDF (`RequestFeeInvoice`). */
-    public function paperInvoice(Request $request, Deal $deal, \App\Billing\Invoice $invoice, \App\Billing\Actions\RequestFeeInvoice $paper)
-    {
-        abort_unless($invoice->deal_id === $deal->id, 404);
-        if ($deal->awaitsSupplier()) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['invoice' => \App\Offers\Actions\ShowToManager::SUPPLIER_FIRST]);
-        }
-        $paper($invoice, $request->user());
-
-        return back()->with('toast', 'Счёт за подбор выставлен');
     }
 
     /** «Отправить менеджеру» у договора (16.11.2026): до того у менеджера «Договор готовится». */

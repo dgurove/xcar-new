@@ -137,7 +137,7 @@ final class SyncDealInvoices
         // Сколько система ставила в счёт подбора, пока пустое вознаграждение считалось нулём.
         $auto = $deal->splitsSelection() ? (int) $deal->linkDue() : (int) $deal->selectionBase();
         Invoice::where('deal_id', $deal->id)->where('direction', 'issued')->where('kind', ChargeKind::Selection)->where('state', InvoiceState::Issued)
-            ->whereNull('shown_at')->whereNull('requested_at')->where('paid', '<=', 0)->with(['payments', 'claims', 'charges'])->get()
+            ->whereNull('shown_at')->where('paid', '<=', 0)->with(['payments', 'claims', 'charges'])->get()
             ->filter(fn (Invoice $i) => $i->claims->isEmpty() && $i->payments->whereNull('voided_at')->isEmpty()
                 && abs((float) $i->charges->whereNull('voided_at')->sum(fn ($c) => $c->price * $c->qty) - $auto) < 0.01)
             ->each(fn (Invoice $i) => ($this->void)($i, $by, 'Вознаграждение не назначено'));
@@ -250,8 +250,6 @@ final class SyncDealInvoices
         $paid = fn (Invoice $i) => $i->claims->isNotEmpty() || $i->payments->contains(fn ($p) => ! $p->source->isSoft());
 
         $keep = $current->first(fn (Invoice $i) => $fits($i) || $paid($i));
-        // Запрошенный счёт за подбор («Запросить счёт…», `RequestFeeInvoice`) остаётся запрошенным и после перевыставления.
-        $requested = $current->first(fn (Invoice $i) => $i->requested_at !== null);
         // Сменилась только ставка НДС, а не платили — тот же счёт с новой ставкой, без новой нумерации (14.11.2026). НДС
         // «сверху» меняет итог — такой перевыставляется.
         if ($keep && ! $paid($keep) && ! $vatFits($keep)) {
@@ -271,9 +269,6 @@ final class SyncDealInvoices
             return;
         }
         $invoice = ($this->issue)($want['party'], $by, 'issued', $kind, $this->dueFor($deal, $kind), lines: $want['lines'], dealId: $deal->id, offerId: $deal->offer_id, seller: $seller, vatRate: $want['vat'] ?? null);
-        if ($requested && $kind === ChargeKind::Selection) {
-            $invoice->forceFill(['requested_at' => $requested->requested_at, 'requested_by' => $requested->requested_by])->save();
-        }
         $deal->offer->log(OfferEventType::Note, $by, ['text' => $invoice->isDocument() ? \App\Billing\PayOffer::invoiceName($invoice).' на '.Money::rub($invoice->total).', '.$want['party']->name : 'Подбор к оплате: '.Money::rub($invoice->total)]);
     }
 

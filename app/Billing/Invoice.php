@@ -381,10 +381,13 @@ class Invoice extends Model implements HasMedia
         return $kind === ChargeKind::Selection && $seller === Seller::Prime;
     }
 
-    /** Счёт как документ — номер, PDF, «Счёт № N»: у комиссии ПРАЙМ — только когда счёт запросили («Запросить счёт…»). */
+    /**
+     * Счёт как документ — номер, PDF, «Счёт № N». Подбор ПРАЙМ — никогда (11.12.2026, владелец: «подбор отдельно от ТС — всегда
+     * наличкой или по ссылке, никогда по счёту: для счёта нужны ещё договор и акт»; «Запросить счёт…» снят).
+     */
     public function isDocument(): bool
     {
-        return ! self::feeByLink($this->kind, $this->seller) || $this->requested_at !== null;
+        return ! self::feeByLink($this->kind, $this->seller);
     }
 
     /** Чем назвать в тексте: «счёт № 197» или, у комиссии без счёта, «подбор» (уведомления, Telegram). */

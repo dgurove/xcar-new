@@ -34,7 +34,7 @@ final class CarryDeal
     private const BUYER = ['buyer_user_id', 'payer', 'draft_party_id', 'invoice_without_reg_at', 'cash_part', 'city'];
 
     /** Поля сделки про покупателя: тому же менеджеру. */
-    private const DEAL_BUYER = ['payer_party_id', 'fee_seller', 'signing_slots', 'signing_address', 'signing_at', 'signing_asked_at', 'signing_wish',
+    private const DEAL_BUYER = ['payer_party_id', 'signing_slots', 'signing_address', 'signing_at', 'signing_asked_at', 'signing_wish',
         'signing_settlement_id', 'receiver_user_id', 'receiver_name', 'receiver_phone', 'receiver_at'];
 
     /**

@@ -38,9 +38,9 @@ final class PayChoice
             'ref' => ['exclude_unless:way,transfer', 'nullable', 'string', 'max:60'],
             'slip' => ['exclude_unless:way,transfer', 'nullable', 'file', 'max:20480', 'mimes:pdf,jpg,jpeg,png,heic'],
         ], ['email.email' => 'Почта с ошибкой']);
-        // Комиссия без счёта — только ссылкой или наличными (18.11.2026): перевода по счёту нет, пока счёт не запросили.
+        // Подбор — только ссылкой или наличными, перевода по счёту нет (11.12.2026, «Запросить счёт…» снят).
         if ($data['way'] === 'transfer' && ! $invoice->isDocument()) {
-            throw ValidationException::withMessages(['way' => 'Подбор оплачивается по ссылке или наличными. Счёт можно запросить кнопкой «Запросить счёт…»']);
+            throw ValidationException::withMessages(['way' => 'Подбор оплачивается по ссылке или наличными']);
         }
         // Перевод на Р.О.С. — только с документом об оплате (04.12.2026, владелец): выписки Р.О.С. у нас нет, заявку проверяем по нему
         // (`Payment::staffChecks`). ПРАЙМ находит выписка — документ по желанию.
