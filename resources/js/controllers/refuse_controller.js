@@ -61,15 +61,17 @@ export default class extends Controller {
         const answer = await confirmSheet('Вы уверены?', { text, label: 'Отказаться и написать поставщику…', danger: true, cancel: 'Отмена', alt: { label: 'Отказаться без письма', strong: true } });
         if (answer === 'ok') return this.mail({ params: { url } });
         if (answer !== 'alt') return;
+        // `next=drop` — кнопкой-отправителем, а не скрытым полем: поле оставалось в форме, и после сбоя отправки «Вернуть в
+        // продажу» той же шторки уходило с ним (последнее `next` побеждает) — машина в архив вместо продажи. Turbo собирает данные
+        // на `submit` сразу, поэтому кнопку можно убрать тут же.
         const form = this.formTarget;
-        form.querySelector('input[name="next"][data-refuse-drop]')?.remove();
-        const next = document.createElement('input');
-        next.type = 'hidden';
-        next.name = 'next';
-        next.value = 'drop';
-        next.dataset.refuseDrop = '';
-        form.append(next);
-        form.requestSubmit();
+        const button = document.createElement('button');
+        button.type = 'submit';
+        button.name = 'next';
+        button.value = 'drop';
+        button.hidden = true;
+        form.append(button);
+        try { form.requestSubmit(button); } finally { button.remove(); }
     }
 
     async mail(event) {

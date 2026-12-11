@@ -39,7 +39,7 @@
 @if ($then ?? null)<input type="hidden" name="then" value="{{ $then }}">@endif
 {{-- «Запланировать» (27.11.2026, `Offers\PlannedLetters`): письмо уйдёт само по «Беру в работу». --}}
 @if ($plan ?? null)<input type="hidden" name="plan" value="{{ $plan }}">@endif
-{{-- «Написать отказ поставщику…» (03.12.2026, `RefuseDeal::drop`): письмо ушло — сделка отменена с причиной, машина в «Архив». --}}
+{{-- «Отказаться и написать поставщику…» (03.12.2026, `RefuseDeal::drop`): письмо ушло — сделка отменена с причиной, машина в «Архив». --}}
 @if ($refuse ?? null)
 <input type="hidden" name="refuse_drop" value="1">
 @foreach (['why', 'note', 'say'] as $k)

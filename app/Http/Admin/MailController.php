@@ -1064,7 +1064,7 @@ class MailController
             'closingThread' => $closing ? $request->query('closing') : null, 'closingAccountant' => $accountant,
             // «Спросить менеджера и запланировать письмо…» (27.11.2026, `Offers\PlannedLetters`): исход-вопрос или `wait` — уже спросили.
             'plan' => $offer && preg_match('/^(\d{1,9}|wait)$/', (string) $request->query('plan')) ? (string) $request->query('plan') : null,
-            // «Написать отказ поставщику…» (03.12.2026, `RefuseDeal`): письмо ушло — сделка отменена, машина в «Архив».
+            // «Отказаться и написать поставщику…» (03.12.2026, `RefuseDeal`; без письма — `OfferController::refuse`): письмо ушло — сделка отменена, машина в «Архив».
             'refuse' => $offer && $request->boolean('refuse') && $request->user()->canEditDeals()
                 ? ['why' => array_key_exists((string) $request->query('why'), RefuseDeal::WHY) ? (string) $request->query('why') : null,
                     'note' => mb_substr((string) $request->query('note'), 0, 500), 'say' => mb_substr((string) $request->query('say'), 0, 1000),

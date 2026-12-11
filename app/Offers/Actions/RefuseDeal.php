@@ -111,6 +111,11 @@ final class RefuseDeal
     {
         return DB::transaction(function () use ($offer, $by, $refuse, $letter) {
             $offer = Offer::whereKey($offer->id)->lockForUpdate()->firstOrFail();
+            // Платёж поставщику мог прийти между проверкой `dropError` и нажатием (выписка) — под замком ещё раз.
+            $paidDeal = $offer->state === OfferState::Sold ? $offer->deal : self::lastRefused($offer);
+            if ($paidDeal && self::supplierPaid($paidDeal)) {
+                throw ValidationException::withMessages(['refuse' => 'Поставщику уже заплатили, от машины не отказаться']);
+            }
             if ($offer->state === OfferState::Sold) {
                 $deal = $this->deal($offer, $by);
                 if (! $refuse) {

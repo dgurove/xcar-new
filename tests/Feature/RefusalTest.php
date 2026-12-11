@@ -378,5 +378,8 @@ class RefusalTest extends TestCase
         // И «Отказаться…» без письма — тоже нет.
         $this->actingAs($this->admin)->post('http://crm.xcar.localhost/offers/'.$offer->number.'/refuse', ['next' => 'drop'])->assertSessionHasErrors('refuse');
         $this->assertSame(OfferState::Open, $offer->fresh()->state);
+        // И сама дверь под замком: оплата могла прийти после проверки (письмо уже ушло — `MailController` покажет красный тост).
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        app(\App\Offers\Actions\RefuseDeal::class)->drop($offer->fresh(), $this->admin, null, letter: false);
     }
 }

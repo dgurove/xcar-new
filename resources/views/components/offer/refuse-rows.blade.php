@@ -1,5 +1,5 @@
 {{-- Что с машиной после отказа от сделки (03.12.2026, владелец: «красивое меню из подтверждений с аватарками, как в блоке
-     подтверждений, плюс отдать другому»; «Написать отказ…» — письмом поставщику) — одним куском у шторки «Отказ от сделки…»
+     подтверждений, плюс отдать другому»; «Отказаться…» — с письмом поставщику или без) — одним куском у шторки «Отказ от сделки…»
      (`x-offer.refuse-sheet`, `sheet`: причина едет с выбранным, `refuse_controller`) и плашки вкладки «Отказ от сделки»
      (`admin.offers.now-block`, сделка уже отменена). Строка и есть действие:
      - подтверждение — шторка «Отдать» этого подтверждения (`give-bid-{id}`, её «Отдать» и есть «да»: цена, схема, вывоз);
@@ -19,7 +19,10 @@
     // Во вкладке «Отказ от сделки» сделки уже нет — платили ли поставщику, говорит сорвавшаяся (`RefuseDeal::lastRefused`).
     $deal = $offer->deal ?? \App\Offers\Actions\RefuseDeal::lastRefused($offer);
     $paid = $deal ? \App\Offers\Actions\RefuseDeal::supplierPaid($deal) : false;
-    $letter = $paid ? null : '/work/mail/new?offer='.$n.'&template='.\App\Mail\Template::notActual()->id.'&refuse=1';
+    // Отказаться от машины на плашке (сделка уже отменена) может только админ CRM (`RefuseDeal::dropError`): модератору, открывшему
+    // машину поиском, строку не рисуем — иначе «Отказаться от машины уже нельзя» в ответ.
+    $canDrop = ! $paid && ($sheet || auth()->user()?->canManageCrm());
+    $letter = $canDrop ? '/work/mail/new?offer='.$n.'&template='.\App\Mail\Template::notActual()->id.'&refuse=1' : null;
     // Шторка несёт причину туда, куда ушли (`refuse#carry`, `refuse#mail`); плашка — сделка уже отменена с причиной.
     $carry = $sheet ? 'refuse#carry ' : '';
     $close = $sheet ? ' sheet#close' : '';
