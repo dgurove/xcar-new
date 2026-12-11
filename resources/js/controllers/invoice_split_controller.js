@@ -9,7 +9,7 @@ import { confirmSheet } from '../confirm';
 // ПРАЙМ всё в счёте. Меньше закупочной — как вписано: ошибку словами даёт сервер. У Совкомбанка ссылка из нуля спрашивает «Вы
 // уверены?» по концу ввода (`change`), «Ещё подумаю» возвращает всё в счёт.
 export default class extends Controller {
-    static targets = ['bar', 'range', 'car', 'link', 'hidden', 'rest', 'carText', 'linkText'];
+    static targets = ['bar', 'range', 'car', 'link', 'pct', 'hidden', 'rest', 'carText', 'linkText'];
     static values = { cost: Number, sum: Number, top: Boolean, car: Number, ros: Boolean, step: { type: Number, default: 50000 }, set: Boolean, ask: String, title: String, ok: String, cancel: String };
 
     connect() {
@@ -82,6 +82,16 @@ export default class extends Controller {
         this.pin(this.cap - (rubles(this.linkTarget.value) ?? 0), 'link');
     }
 
+    // Доля ссылки от остатка (цена − закупочная − вознаграждение в сумме − наличные), целыми процентами.
+    typedPct() {
+        this.over = false;
+        const typed = this.pctTarget.value.replace(/\D/g, '').slice(0, 3);
+        if (typed !== this.pctTarget.value) this.pctTarget.value = typed;
+        const p = Math.min(100, Number(typed || 0));
+        const rest = Math.max(0, this.cap - this.cost);
+        this.pin(this.cap - Math.round(rest * p / 100 / 1000) * 1000, 'pct');
+    }
+
     slide() {
         this.over = false;
         const p = Number(this.rangeTarget.value);
@@ -142,6 +152,7 @@ export default class extends Controller {
         const link = Math.max(0, cap - car);
         if (from !== 'car') this.carTarget.value = nums(car);
         if (from !== 'link') this.linkTarget.value = nums(link);
+        if (this.hasPctTarget && from !== 'pct') this.pctTarget.value = String(rest > 0 ? Math.round(link / rest * 100) : 0);
         this.hiddenTarget.value = car;
         this.warn(this.over && car > cap ? `Не больше ${rub(cap)}: сумма сделки${cap < this.sumNow ? ' минус вознаграждение и наличные' : ''}` : null);
         this.restTarget.textContent = nums(Math.max(0, rest));

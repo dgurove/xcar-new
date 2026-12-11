@@ -10,9 +10,12 @@
      `follow` — поле идёт за разницей процентом (предзаполнено долей менеджера `users.deal_share`), пока сумму не вписали
      руками; `share` — доля по умолчанию, когда суммы ещё нет; `showMargin` false — разница уже строкой выше (`money-form`). `hidden` — атрибуты скрытого поля (у `money-form` его цель `amount`).
      `rest` — подпись правой части полосы («Подбор»; в шторке денег сделки ПРАЙМ / Р.О.С. — «остаётся»: его делит вторая полоса
-     «в счёт | ссылкой», `x-deal.invoice-split`, 25.11.2026); `tone` `mgr` — доля менеджера серым, как на шкале «Продажи». --}}
+     «в счёт | ссылкой», `x-deal.invoice-split`, 25.11.2026); `tone` `mgr` — доля менеджера серым, как на шкале «Продажи».
+     `side` — слот справа в строке подписи (тумблер «в сумме / сверху» окна денег, 11.12.2026); `blankZero` — 0 показывается пустым
+     полем с подсказкой («сверху — не указано»), а в форму уходит 0, пока поле не тронули (`keep`). --}}
 @props(['name', 'value' => null, 'margin' => null, 'mode' => 'reward', 'label' => 'Вознаграждение', 'id' => null,
-    'hidden' => [], 'follow' => false, 'share' => null, 'showMargin' => true, 'placeholder' => '0', 'error' => null, 'rest' => 'Подбор', 'tone' => null, 'rubLabel' => 'Менеджеру, ₽'])
+    'hidden' => [], 'follow' => false, 'share' => null, 'showMargin' => true, 'placeholder' => '0', 'error' => null, 'rest' => 'Подбор', 'tone' => null, 'rubLabel' => 'Менеджеру, ₽',
+    'blankZero' => false])
 @php
     use App\Support\Money;
     $id ??= 'reward-'.uniqid();
@@ -29,10 +32,11 @@
     $hostAction = trim((string) $attributes->get('data-action'));
     $error ??= $name;
 @endphp
-<div class="field reward-split @error($error) field-invalid @enderror" data-controller="reward" data-reward-mode-value="{{ $mode }}" data-reward-rest-value="{{ $rest }}" @if ($tone === 'mgr') data-reward-lead-value="Вознаграждение" @endif @if ($margin !== null) data-reward-margin-value="{{ $margin }}" @endif @if ($follow) data-reward-follow-value="true" @endif>
+<div class="field reward-split @error($error) field-invalid @enderror" data-controller="reward" @if ($blankZero && $value === 0) data-reward-keep-value="true" @endif data-reward-mode-value="{{ $mode }}" data-reward-rest-value="{{ $rest }}" @if ($tone === 'mgr') data-reward-lead-value="Вознаграждение" @endif @if ($margin !== null) data-reward-margin-value="{{ $margin }}" @endif @if ($follow) data-reward-follow-value="true" @endif>
     <div class="flex items-baseline justify-between gap-3">
         <label for="{{ $id }}" class="field-label">{{ $split ? $label : ($mode === 'ours' ? 'Услуги подбора, ₽' : $label.', ₽') }}</label>
         <span class="field-label nums" data-reward-target="margin" @unless ($split && $showMargin) hidden @endunless @unless ($showMargin) data-off @endunless>разница {{ $split ? Money::nums($margin) : '' }}</span>
+        @isset($side)<span class="field-label">{{ $side }}</span>@endisset
     </div>
     <div @class(['reward-bar', 'reward-bar--mgr' => $tone === 'mgr']) data-reward-target="bar" style="--p: {{ $pct === null ? 0 : max(0, min(100, $pct)) }}%" @unless ($split) hidden @endunless>
         <div class="reward-bar-text" aria-hidden="true"><span data-reward-target="mgr"></span><span data-reward-target="ours"></span></div>
@@ -44,7 +48,7 @@
             <label for="{{ $id }}" class="field-label" data-reward-target="rubLabel" @unless ($split) hidden @endunless>{{ $rubLabel }}</label>
             <input id="{{ $id }}" type="text" inputmode="decimal" autocomplete="off" placeholder="{{ $placeholder }}"
                 {{ $attributes->except('data-action')->class(['field-input nums']) }}
-                value="{{ $split ? ($reward === null ? '' : Money::nums($reward)) : ($value === null ? '' : Money::nums($value)) }}"
+                value="{{ $blankZero && $value === 0 ? '' : ($split ? ($reward === null ? '' : Money::nums($reward)) : ($value === null ? '' : Money::nums($value))) }}"
                 data-controller="digits" data-digits-decimals-value="0" data-reward-target="rub" data-action="input->digits#format input->reward#typed {{ $hostAction }}">
         </div>
         <div class="field" data-reward-target="pctBox" @unless ($split) hidden @endunless>

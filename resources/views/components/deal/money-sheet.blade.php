@@ -5,7 +5,7 @@
      потом) — полем (вариант Г: «указывают 400 — это за подбор и за ТС»); цены нет (отдали без цены) — полем. Вознаграждение — с
      тумблером «в сумме / сверху» (04.12.2026, владелец по 235: «815 это ТС + подбор, 85 это вознаграждение», «то сверху суммы, то из
      разницы с закупом»; `x-deal.reward-side`, `Deal::rewardOnTop`): в сумме — из суммы, чип доли менеджера подсказкой (сам не встаёт),
-     сверху — к сумме, доли нет. Подбор — что осталось, делится «счёт | ссылка» (`x-deal.invoice-split plain`), наличные мимо счёта,
+     сверху — к сумме, доли нет. Подбор — что осталось, делится «счёт | ссылка» шкалой (`x-deal.invoice-split`; вариант Б 11.12.2026 — и вознаграждение в сумме шкалой, `x-deal.reward-split`, общей полосы тогда нет), наличные мимо счёта,
      НДС. Запись — `PUT /work/deals/{id}/money`. --}}
 @props(['deal', 'submit' => 'Сохранить', 'sheet' => null])
 @php
@@ -49,6 +49,9 @@
     $sumEdit = ! $garage && $sum !== null && $deal->moneyEditableBy(auth()->user());
     $sumOpen = $sumEdit && (old('sum') !== null || $errors->has('sum'));
     $confirmed = $deal->bid?->amount !== null ? (int) $deal->bid->amount : null;
+    // Вознаграждение шкалой и деление остатка шкалой (вариант Б, 11.12.2026) — у обычной сделки ПРАЙМ / Р.О.С. с ценой и закупочной;
+    // общая полоса «что кому» тогда не рисуется — её заменяют две шкалы.
+    $rewardBar = $split && $cost !== null && $sum !== null;
 @endphp
 <form method="post" action="/work/deals/{{ $deal->id }}/money" class="flex flex-col gap-4" data-controller="deal-money"
     data-deal-money-mode-value="{{ $garage ? 'garage' : ($owner !== null ? 'payee' : 'car') }}" data-deal-money-cost-value="{{ (int) $cost }}"
@@ -93,7 +96,21 @@
                 </x-ui.field>
             </fieldset>
         @endif
-        @if ($fee)
+        @if ($fee && $rewardBar)
+            {{-- Вознаграждение шкалой (11.12.2026, владелец выбрал вариант Б: «как при передаче в сделку», две шкалы): в сумме — доля
+                 разницы суммы и закупочной ползунком, рублями или процентом; сверху — одним полем (разница 0, `deal_money_controller`
+                 ставит её на лету по тумблеру и сумме). --}}
+            <div class="flex flex-col gap-1.5">
+                <x-deal.reward-split name="commission" :id="$fid.'-reward'" :value="$reward === null || $reward === '' ? null : (int) Money::rubles((string) $reward)"
+                    :margin="$onTop ? 0 : max(0, (int) $sum - (int) $cost)" tone="mgr" rest="Остаётся" :show-margin="false" blank-zero
+                    :placeholder="$reward === null || $reward === '' ? 'не назначено' : 'не указано'" label="Вознаграждение" data-deal-money-target="reward">
+                    <x-slot:side><x-deal.reward-side :on-top="$onTop" :id="$fid.'-side'" :sheet="$sheet" data-deal-money-target="side"/></x-slot:side>
+                </x-deal.reward-split>
+                @if ($hint !== null)
+                    <div data-deal-money-target="hint"><button type="button" class="chip" data-action="deal-money#hint" data-deal-money-sum-param="{{ $hint }}">По доле {{ $deal->buyer?->deal_share }} %: {{ Money::nums($hint) }}</button></div>
+                @endif
+            </div>
+        @elseif ($fee)
             <div class="flex flex-col gap-1.5">
                 <x-ui.field name="commission" :label="$deal->forGarageBuyer() ? 'Вознаграждение покупателя, ₽' : 'Вознаграждение, ₽'" :value="$rewardShown" :id="$fid.'-reward'" :sheet="$sheet" digits
                     :placeholder="$onTop ? 'не указано' : 'не назначено'" data-deal-money-target="reward">
@@ -107,8 +124,8 @@
             </div>
         @endif
     </div>
-    {{-- Полоса «что кому»: подписи концов — счёт (или подбор по ссылке) и вознаграждение / всего. --}}
-    <div class="flex flex-col gap-1.5">
+    {{-- Полоса «что кому»: подписи концов — счёт (или подбор по ссылке) и вознаграждение / всего. Две шкалы — без неё. --}}
+    <div class="flex flex-col gap-1.5" @if ($rewardBar) hidden @endif>
         <div class="money-ends text-sm"><span data-deal-money-target="left"></span><span data-deal-money-target="right"></span></div>
         <div class="money-scale" aria-hidden="true">
             <span class="money-scale-seg money-scale-seg--cost" data-deal-money-target="segCost"></span>
@@ -121,7 +138,7 @@
     </div>
     {{-- Вознаграждение не вписано — делить нечего: поля счёта и ссылки прячутся (`deal_money_controller`), полоса — «Не поделено». --}}
     @if ($split)
-        <div data-deal-money-target="split"><x-deal.invoice-split :deal="$deal" :id="$fid" plain/></div>
+        <div data-deal-money-target="split"><x-deal.invoice-split :deal="$deal" :id="$fid"/></div>
     @endif
     @if ($contract && ! $garage)
         <details class="cash-part" @if ($cash || $errors->has('cash_part')) open @endif>
