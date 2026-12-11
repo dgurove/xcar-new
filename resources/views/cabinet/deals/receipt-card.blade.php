@@ -235,7 +235,7 @@
                         <div class="list">
                             @if ($shown)
                                 @php $dkp = new \App\Offers\DkpDocument($contract); @endphp
-                                <x-deal.dkp-file :deal="$deal" :title="$contract->blank() ? 'Шаблон договора купли-продажи' : 'Договор'.($dkp->number() ? ' № '.$dkp->number() : ' купли-продажи')" class="row"/>
+                                <x-deal.dkp-file :deal="$deal" :title="$contract->blank() ? 'Шаблон договора и акта' : 'Договор'.($dkp->number() ? ' № '.$dkp->number() : ' купли-продажи')" class="row"/>
                             @endif
                             @if ($signedFiles->isNotEmpty())
                                 <x-deal.signed-contract :deal="$deal" :base="'/deals/'.$deal->id" bare own/>

@@ -29,7 +29,7 @@
     $canAttach = $attach && \App\Offers\Actions\AttachSignedContract::allows($deal);
     $canEdit = $staff && ! $blank && $deal->buyer_id && \App\Offers\Actions\EditContract::allows($deal);
     $canRecall = $staff && ! $blank && $deal->buyer_id && $sent && \App\Offers\Actions\ShowToManager::canRecallContract($deal);
-    $title = $blank ? 'Шаблон договора купли-продажи' : 'Договор'.($doc->number() ? ' № '.$doc->number() : ' купли-продажи');
+    $title = $blank ? 'Шаблон договора и акта' : 'Договор'.($doc->number() ? ' № '.$doc->number() : ' купли-продажи');
     $name = preg_replace('/\.pdf$/', '', $doc->fileName());
     $sheet = 'contract-edit-'.$deal->id;
 @endphp

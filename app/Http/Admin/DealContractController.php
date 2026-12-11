@@ -622,7 +622,7 @@ class DealContractController
             $word = $format === 'docx';
             $bytes = (string) file_get_contents(resource_path('docs/dkp-blank.'.($word ? 'docx' : 'pdf')));
 
-            return self::download($bytes, 'Шаблон договора купли-продажи.'.($word ? 'docx' : 'pdf'),
+            return self::download($bytes, 'Шаблон договора и акта.'.($word ? 'docx' : 'pdf'),
                 $word ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : 'application/pdf', $attachment || $word);
         }
         $name = preg_replace('/\.pdf$/', '', (new DkpDocument(DealContract::for($deal)))->fileName());

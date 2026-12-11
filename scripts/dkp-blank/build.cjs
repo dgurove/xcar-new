@@ -116,15 +116,22 @@ function party(role) {
     ];
 }
 
-// Подписи: линия подписи и расшифровка между косыми чертами, под ними «подпись» и «фамилия, инициалы».
+// Подписи: линия подписи и расшифровка между косыми чертами, под ними «подпись» и «фамилия, инициалы». У обеих сторон линии одной
+// длины: блок покупателя — копия блока продавца, сдвинутая к правому полю (11.12.2026, владелец: у покупателя расшифровка была
+// короче — «как будто фамилия должна быть короче»).
 function signs(roles) {
     const two = roles.length > 1;
-    const out = [fieldLine([`**${roles[0]}**`, ...(two ? [{ col: 105 }, `**${roles[1]}**`] : [])], { before: 160 })];
+    const SIGN = 33; // линия подписи, мм
+    const NAME = 47; // линия расшифровки, мм
+    const mid = textMm(' / ');
+    // Расшифровка покупателя кончается на 177 мм: закрывающей «/» остаётся место до правого поля.
+    const at = two ? [0, 177 - SIGN - mid - NAME] : [0];
+    const out = [fieldLine(at.flatMap((x, i) => [...(x ? [{ col: x }] : []), `**${roles[i]}**`]), { before: 160 })];
     // «____________ / ______________________ /» — подпись и расшифровка между косыми чертами, как принято в договорах.
-    const line = [{ to: 36 }, ' / ', { to: 86 }, ' /'];
-    out.push(fieldLine(two ? [...line, { col: 105 }, { to: 141 }, ' / ', { to: 177 }, ' /'] : line, { before: 300 }));
-    const caps = [{ t: 'подпись', at: 18 }, { t: 'фамилия, инициалы', at: 62.5 }];
-    out.push(hintLine(two ? [...caps, { t: 'подпись', at: 123 }, { t: 'фамилия, инициалы', at: 160.5 }] : caps, { keep: false }));
+    out.push(fieldLine(at.flatMap((x) => [...(x ? [{ col: x }] : []), { to: x + SIGN }, ' / ', { to: x + SIGN + mid + NAME }, ' /']), { before: 300 }));
+    out.push(hintLine(at.flatMap((x) => [
+        { t: 'подпись', at: x + SIGN / 2 }, { t: 'фамилия, инициалы', at: x + SIGN + mid + NAME / 2 },
+    ]), { keep: false }));
 
     return out;
 }
@@ -144,10 +151,24 @@ function carTable(rows) {
     });
 }
 
-const children = [];
+// Акт приёма-передачи — второй секцией: с новой страницы, номера страниц с 1 (11.12.2026, владелец: «акт по уму должен быть
+// отдельным документом»; как у шаблона ПРАЙМ, договор и акт одним файлом, менеджер прикладывает один скан).
+const parts = [[]];
+let children = parts[0];
 const sec = (t) => para([run(t, { bold: true })], { alignment: AlignmentType.CENTER, indent: { firstLine: 0 }, spacing: { before: 200, after: 100 }, keepNext: true, keepLines: true });
 for (const b of text.blocks) {
-    if (b.title) {
+    if (b.section) {
+        parts.push(children = []);
+    } else if (b.appendix) {
+        // «Приложение № 1 к договору…» — справа вверху, строками.
+        b.appendix.forEach((t, i) => children.push(para(runs(t), {
+            alignment: AlignmentType.RIGHT, indent: { firstLine: 0 }, spacing: { after: i === b.appendix.length - 1 ? 240 : 0 },
+        })));
+    } else if (b.name) {
+        // Сторона акта — только ФИО: паспорт и адрес уже в договоре.
+        children.push(fieldLine([`**${b.name}** `, { to: 180 }], { before: 200 }));
+        children.push(hintLine([{ t: 'фамилия, имя, отчество полностью', at: (textMm(b.name + ' ', true) + 180) / 2 }], { keep: false }));
+    } else if (b.title) {
         children.push(para([run(b.title, { bold: true })], { alignment: AlignmentType.CENTER, indent: { firstLine: 0 } }));
         children.push(para([run(b.sub, { bold: true })], { alignment: AlignmentType.CENTER, indent: { firstLine: 0 } }));
         // «г. ______» слева, «____» ______ 20__ г. — у правого поля (правая табуляция).
@@ -178,17 +199,20 @@ for (const b of text.blocks) {
 const footer = new Footer({ children: [para([new TextRun({ children: [PageNumber.CURRENT], font: FONT, size: 24 })], { alignment: AlignmentType.CENTER, indent: { firstLine: 0 } })] });
 
 const doc = new Document({
-    creator: 'XCAR', title: 'Договор купли-продажи транспортного средства', language: 'ru-RU',
+    creator: 'XCAR', title: 'Договор купли-продажи транспортного средства и акт приема-передачи', language: 'ru-RU',
     hyphenation: { autoHyphenation: true, doNotHyphenateCaps: true },
     styles: { default: { document: {
         run: { font: FONT, size: 24, language: LANG },
         paragraph: { alignment: AlignmentType.BOTH, indent: { firstLine: 709 }, spacing: { line: 240, before: 0, after: 0 } },
     } } },
-    sections: [{
-        properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1134, right: 567, bottom: 1134, left: 1134, header: 567, footer: 567 } } },
+    sections: parts.map((children) => ({
+        properties: { page: {
+            size: { width: 11906, height: 16838 }, margin: { top: 1134, right: 567, bottom: 1134, left: 1134, header: 567, footer: 567 },
+            pageNumbers: { start: 1 },
+        } },
         footers: { default: footer },
         children,
-    }],
+    })),
 });
 
 Packer.toBuffer(doc).then((buf) => { fs.writeFileSync(OUT, buf); console.log('записан', OUT, buf.length); });
