@@ -33,6 +33,11 @@ final class RebuildTabIndex implements ShouldBeUniqueUntilProcessing, ShouldQueu
 
     public function handle(): void
     {
-        TabIndex::rebuild($this->since);
+        try {
+            TabIndex::rebuild($this->since);
+        } catch (\Illuminate\Contracts\Cache\LockTimeoutException) {
+            // Сосед строит индекс дольше 30 с (11.12.2026: задача падала на проде FAIL): ждать нечего — `tabs:index` раз в минуту
+            // соберёт заново после этой правки, а упавшая задача только шумела.
+        }
     }
 }

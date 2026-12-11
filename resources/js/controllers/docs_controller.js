@@ -39,6 +39,10 @@ const store = {
     set(k, v) { try { localStorage.setItem(k, v); } catch {} },
 };
 const html = document.documentElement;
+// Установленное приложение на iPhone (11.12.2026, владелец: «открыл счёт в чате — не могу выйти, нет кнопок»): «Скачать» там открывает
+// файл на весь экран без единой кнопки, вернуться нечем. Такие ссылки — шторкой, в ней «Поделиться» (там же «Сохранить в Файлы»).
+const appleApp = () => (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches)
+    && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)));
 
 export default class extends Controller {
     static targets = ['tabs', 'body', 'count', 'rotate', 'download', 'print', 'scan', 'name', 'meta', 'deal'];
@@ -151,7 +155,7 @@ export default class extends Controller {
         try { photos = a.dataset.docPhotos ? JSON.parse(a.dataset.docPhotos) : null; } catch {}
         return {
             key: this.key(a), url: a.href, type: a.dataset.doc || '', photos,
-            name: a.dataset.docName || a.title || a.textContent.trim() || 'Файл', file: a.title || '',
+            name: a.dataset.docName || a.title || a.getAttribute('download') || a.textContent.trim() || 'Файл', file: a.title || a.getAttribute('download') || '',
             src: a.dataset.docSrc || null, thread: a.dataset.docThread || null,
             // Файл чата сделки: «Это… ⌄» (`FileToDeal`), ссылка — чтобы перерисовать его пузырь.
             deal: 'docDeal' in a.dataset, link: a,
@@ -161,9 +165,11 @@ export default class extends Controller {
     intercept(e) {
         if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         const a = e.target.closest('a[href]');
-        if (!a || a.hasAttribute('download') || a.dataset.doc === 'off' || this.element.contains(a)) return;
+        if (!a || a.dataset.doc === 'off' || this.element.contains(a)) return;
+        const trap = a.hasAttribute('download') && appleApp();
+        if (a.hasAttribute('download') && !trap) return;
         const url = new URL(a.href, location.href);
-        if (url.origin !== location.origin || !('doc' in a.dataset || FILE.test(url.pathname))) return;
+        if (url.origin !== location.origin || !(trap || 'doc' in a.dataset || FILE.test(url.pathname))) return;
         e.preventDefault();
         // Ссылка в модальном окне (окно писем, «Оплатить») — шторка модально поверх этого окна.
         this.open(a, { host: a.closest('dialog:modal') });
