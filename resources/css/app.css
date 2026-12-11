@@ -2415,10 +2415,12 @@ html.kb-open { --home-gap: 0px; }
      секции шага (`.step-check-head`: 13 серым), города — ростом с метки 30 px, 13. */
   .signing-city--step .signing-city-q { font-size: var(--text-sm); font-weight: 400; line-height: 1.125rem; color: var(--color-ink-muted); }
   .signing-city--step .signing-city-chip { align-items: center; min-height: 1.875rem; padding: .25rem .875rem; font-size: var(--text-sm); }
-  .send-pair { display: flex; gap: .5rem; }
+  /* Не влезают рядом — вторая строкой ниже целиком, надписи не налезают (11.12.2026, «Оплаты»: «Оплата получена» и «Приложить за
+     менеджера» в узком окне наезжали друг на друга). */
+  .send-pair { display: flex; flex-wrap: wrap; gap: .5rem; }
   /* Пара кнопок под счётом и ссылкой — по ширине надписей, а не двумя равными половинами (23.11.2026, владелец: «Оплатил
      наличными…» резалась «…» рядом с «Напомнить менеджеру» — «ужасно выглядит»). */
-  .send-pair > form > .btn, .send-pair > .btn, .send-pair > .contents > .btn { flex: 1 1 auto; min-width: 0; padding-inline: .75rem; white-space: nowrap; }
+  .send-pair > form > .btn, .send-pair > .btn, .send-pair > .contents > .btn { flex: 1 1 auto; min-width: max-content; padding-inline: .75rem; white-space: nowrap; }
   /* «Напомнить через…» (`x-deal.nudge-sheet`, 19.11.2026): раскрывается чипами дней, без треугольника системы. */
   .nudge-later > summary { list-style: none; cursor: pointer; }
   .nudge-later > summary::-webkit-details-marker { display: none; }

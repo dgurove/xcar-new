@@ -123,11 +123,11 @@ class InvoiceNudgeTest extends TestCase
         $html = $money();
         $this->assertMatchesRegularExpression('/<span>Счёт<\/span>\s*<span[^>]*text-danger[^>]*>не отправлен/u', $html);
         $this->assertStringContainsString('/invoices/'.$invoice->id.'/show', $html);
-        // Отправлен: «Оплата получена» и «Напомнить менеджеру», «Отозвать» в строке.
+        // Отправлен: «Оплатили наличными…» (11.12.2026 вместо «Оплата получена») и «Напомнить менеджеру», «Отозвать» в строке.
         app(ShowToManager::class)->invoice($deal->fresh(), $invoice, $this->admin);
         $html = $money();
         $this->assertMatchesRegularExpression('/<span>Счёт<\/span>\s*<span[^>]*text-open[^>]*>отправлен/u', $html);
-        $this->assertStringContainsString('Оплата получена', $html);
+        $this->assertStringContainsString('Оплатили наличными…', $html);
         $this->assertStringContainsString('Напомнить менеджеру', $html);
         $this->assertStringContainsString('/invoices/'.$invoice->id.'/recall', $html);
         $this->assertStringContainsString('<span>Договор</span>', $html);

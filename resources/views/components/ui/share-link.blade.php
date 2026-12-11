@@ -6,9 +6,10 @@
        url — рамкой сверху (`showUrl`), text — готовое сообщение (`editable` — полем, его можно поправить), `below` — абзац под кнопками;
      - row — строка списка: значок, `label`, под ним `sub` (по умолчанию адрес без https), справа «Скопировать» кружком и
        «Отправить» пилюлей; `lead` — свой текст вместо `label` и `sub` (кнопка, что открывает шторку; плитка ссылки — всегда, 05.12.2026);
-     - buttons — только эти две кнопки (в строку, у которой своя разметка: ссылка в деньгах сделки). --}}
+     - buttons — только эти две кнопки (в строку, у которой своя разметка: ссылка в деньгах сделки).
+     `action` — слот вместо «Отправить» в row / buttons (ссылка уже у менеджера — «🔔 Напомнить», 11.12.2026), `share` false — без неё. --}}
 @props(['url', 'text' => null, 'title' => null, 'done' => null, 'variant' => 'hero', 'editable' => false, 'rows' => 3, 'showUrl' => false,
-    'label' => null, 'sub' => null, 'icon' => 'link', 'lead' => null, 'below' => null])
+    'label' => null, 'sub' => null, 'icon' => 'link', 'lead' => null, 'below' => null, 'action' => null, 'share' => true])
 @php $copy = ['data-controller' => 'copy', 'data-copy-text-value' => $url, 'data-copy-title-value' => $title, 'data-copy-done-value' => $done]; @endphp
 @if ($variant === 'buttons')
     <span {{ $attributes->merge($copy)->class('ml-auto flex shrink-0 items-center gap-2') }}>

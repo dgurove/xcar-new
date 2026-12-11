@@ -456,13 +456,12 @@ class Invoice extends Model implements HasMedia
 
     /**
      * Срока ещё нет (подбор до шага оплаты, `SyncDealInvoices::dueFor`): у ДКП — после договора с покупателем, у
-     * «страховой напрямую» (Альфа) договора с покупателем в маршруте нет — срок встаёт вместе с оплатой за ТС (18.10.2026).
+     * «страховой напрямую» — «без срока», как у остальных (11.12.2026, владелец: «вместе с оплатой за ТС» — «бред»).
      */
     public function laterLabel(bool $long = false): string
     {
         return match ($this->deal?->scheme) {
             DealScheme::OwnerDkp => $long ? 'после договора с покупателем' : 'после договора',
-            DealScheme::Insurer => 'вместе с оплатой за ТС',
             default => 'без срока',
         };
     }

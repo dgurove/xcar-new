@@ -16,15 +16,20 @@
                 <x-deal.issue-button :deal="$deal" :invoice="$i"/>
             </div>
         @elseif ($link && $link->isOpen())
-            <x-ui.share-link variant="row" :url="$link->url()" title="Оплата по ссылке" :text="$link->message()" done="Ссылка на оплату в буфере" label="Ссылка на оплату" :sub="$linkState"/>
+            {{-- Ссылка уже у менеджера — вместо «Отправить» лаймовая «🔔 Напомнить» (11.12.2026, владелец). --}}
+            @php $nudge = \App\Billing\Actions\NudgeInvoice::allows($i); @endphp
+            <x-ui.share-link variant="row" :url="$link->url()" title="Оплата по ссылке" :text="$link->message()" done="Ссылка на оплату в буфере" label="Ссылка на оплату" :sub="$linkState" :share="false">
+                @if ($nudge)
+                    <x-slot:action><x-deal.nudge-sheet :deal="$deal" :invoice="$i" icon="bell" pill/></x-slot:action>
+                @endif
+            </x-ui.share-link>
         @endif
-        {{-- «Оплатил наличными…» под ссылкой — выставлена она или нет (22.11.2026, владелец: «где нажать, что уже наличными оплатил»;
-             пункт «⋯» не находили): шторка — дата и сумма, остаток платят по ссылке (`KeepPayLink` ставит её на остаток). Выставлена —
-             рядом «Напомнить менеджеру». --}}
+        {{-- «Оплатили наличными…» под ссылкой — выставлена она или нет (22.11.2026, владелец: «где нажать, что уже наличными оплатил»;
+             пункт «⋯» не находили; 11.12.2026 — тем же словом, что везде): шторка — дата и сумма, остаток платят по ссылке
+             (`KeepPayLink` ставит её на остаток). «Напомнить» — в строке ссылки. --}}
         @if ($paidBy->contains('id', $i->id))
             <div class="send-under send-pair">
-                <button type="button" class="btn btn-quiet btn-s" data-controller="emit" data-action="emit#send" data-emit-event-param="paid-{{ $i->id }}:open">Оплатил наличными…</button>
-                @if ($i->isShownToManager() && \App\Billing\Actions\NudgeInvoice::allows($i))<x-deal.nudge-sheet :deal="$deal" :invoice="$i"/>@endif
+                <button type="button" class="btn btn-quiet btn-s" data-controller="emit" data-action="emit#send" data-emit-event-param="paid-{{ $i->id }}:open">Оплатили наличными…</button>
             </div>
         @endif
     @endif
@@ -41,20 +46,26 @@
         @endif
     </x-deal.doc-row>
     @if ($link && $link->isOpen())
-        <x-ui.share-link variant="row" :url="$link->url()" title="Оплата по ссылке" :text="$link->message()" label="Ссылка на оплату" :sub="$linkState" done="Ссылка на оплату в буфере"/>
+        @php $nudge = $i->isShownToManager() && \App\Billing\Actions\NudgeInvoice::allows($i); @endphp
+        <x-ui.share-link variant="row" :url="$link->url()" title="Оплата по ссылке" :text="$link->message()" label="Ссылка на оплату" :sub="$linkState" done="Ссылка на оплату в буфере" :share="! $i->isShownToManager()">
+            @if ($nudge)
+                <x-slot:action><x-deal.nudge-sheet :deal="$deal" :invoice="$i" icon="bell" pill/></x-slot:action>
+            @endif
+        </x-ui.share-link>
     @endif
     {{-- Под счётом кнопками, без черты (19.11.2026, владелец: «как у договора»): не отправлен — «Отправить менеджеру»; отправлен —
-         «Оплата получена» (шторка оплаты `paid-{id}`, прежняя «Деньги пришли?») и «Напомнить менеджеру» (`x-deal.nudge-sheet`);
+         «Оплатили наличными…» (шторка оплаты `paid-{id}`; 11.12.2026 вместо «✅ Оплата получена» — владелец: «выглядит как статус, а не
+         кнопка») и «Приложить за менеджера»; «Напомнить» — в строке ссылки, без ссылки — отдельной кнопкой (`x-deal.nudge-sheet`);
          заявка менеджера — её «Поступила / Не поступила» ниже вместо них; оплачен — без кнопок. --}}
     @if (! $i->isShownToManager())
         <x-deal.send-row :deal="$deal" :action="'/work/deals/'.$deal->id.'/invoices/'.$i->id.'/show'" :then="\App\Offers\Actions\CheckBuyer::onInvoice($deal, $i) ? 'invoice:'.$i->id : null"/>
     @elseif ($paidBy->contains('id', $i->id) && $i->claims->isEmpty())
         <div class="send-under send-pair">
-            <button type="button" class="btn btn-accent btn-s gap-2" data-controller="emit" data-action="emit#send" data-emit-event-param="paid-{{ $i->id }}:open"><x-ui.icon name="check" class="size-4"/>Оплата получена</button>
+            <button type="button" class="btn btn-quiet btn-s" data-controller="emit" data-action="emit#send" data-emit-event-param="paid-{{ $i->id }}:open">Оплатили наличными…</button>
             {{-- Документ об оплате за менеджера (04.12.2026): заявка за него на остаток с этим документом. --}}
             <x-deal.slip-attach :invoice="$i" label="Приложить за менеджера" button="btn btn-quiet btn-s gap-2"/>
         </div>
-        @if (\App\Billing\Actions\NudgeInvoice::allows($i))<div class="send-under send-pair"><x-deal.nudge-sheet :deal="$deal" :invoice="$i"/></div>@endif
+        @if (! ($link && $link->isOpen()) && \App\Billing\Actions\NudgeInvoice::allows($i))<div class="send-under send-pair"><x-deal.nudge-sheet :deal="$deal" :invoice="$i" icon="bell"/></div>@endif
     @endif
 @endif
 @if (! $joint && ! $i->openLink() && ($i->isDocument() || $i->isShownToManager()))<x-billing.pay-status :invoice="$i" staff/>@endif

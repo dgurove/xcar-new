@@ -71,6 +71,7 @@ final class DealMoney
         // Подбор до шага оплаты срока не имеет (`SyncDealInvoices::dueFor`): он не должник, пока не продал (06.10.2026).
         if ($open->isNotEmpty() && $open->every(fn (Invoice $i) => ! $i->due_at && $i->claimed() == 0)) {
             $later = $open->first()->laterLabel(true);
+            $later = $later === 'без срока' ? 'позже' : $later;
             $what = $open->contains(fn (Invoice $i) => $i->kind === ChargeKind::Selection) ? 'подбор ' : 'счёт ';
 
             return new self(($staff ? 'Оплатит ' : 'Оплатить ').$what.$later,

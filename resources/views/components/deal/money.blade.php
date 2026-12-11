@@ -412,7 +412,7 @@
          шапка — сумма и слово, ниже ссылка, отметки и поступления. --}}
     @if ($selection && $selRows !== '' && ! $joint)
         {{-- Юрлицо ссылки, как у менеджера («ООО «ПРАЙМ»»): услуги подбора — ссылкой на оплату, не счётом (18.11.2026); сумма — в «Итоге». --}}
-        <div class="mb-3"><x-deal.doc-cap :label="'Подбор, '.($selection->seller ?? \App\Billing\Seller::Prime)->config()['name']" :state="$selWord[0] ?? null" :tone="str_contains($selWord[1] ?? '', 'open') ? 'ok' : (str_contains($selWord[1] ?? '', 'danger') ? 'bad' : (str_contains($selWord[1] ?? '', 'urgent') ? 'due' : 'muted'))" class="mt-4"/>
+        <div class="mb-3"><x-deal.doc-cap :label="'Услуги подбора'.(($selection->seller ?? \App\Billing\Seller::Prime) === \App\Billing\Seller::Prime ? '' : ', '.$selection->seller->config()['name'])" :state="$selWord[0] ?? null" :tone="str_contains($selWord[1] ?? '', 'open') ? 'ok' : (str_contains($selWord[1] ?? '', 'danger') ? 'bad' : (str_contains($selWord[1] ?? '', 'urgent') ? 'due' : 'muted'))" class="mt-4"/>
         @if ($selRows !== '')<div class="list">{!! $selRows !!}</div>@endif</div>
     @endif
     @if ($supplierBlock)

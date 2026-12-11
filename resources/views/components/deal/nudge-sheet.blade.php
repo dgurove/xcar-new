@@ -5,7 +5,7 @@
 {{-- label / small — кнопкой в строке «Оплат» (22.11.2026): «Напомнить», маленькая. --}}
 {{-- action / what / icon (25.11.2026, группа «Счёт и подбор»): напомнить про счёт и ссылку одним сообщением (`…/bills/nudge`), слово
      «про что» и значок перед надписью (колокольчик, владелец). --}}
-@props(['deal', 'invoice', 'label' => 'Напомнить', 'small' => false, 'action' => null, 'what' => null, 'icon' => null])
+@props(['deal', 'invoice', 'label' => 'Напомнить', 'small' => false, 'action' => null, 'what' => null, 'icon' => null, 'pill' => false])
 @php
     $id = 'nudge-'.$invoice->id;
     $last = \App\Billing\Actions\NudgeInvoice::lastAt($invoice);
@@ -16,7 +16,9 @@
     $what ??= $invoice->isDocument() ? 'счёт' : 'ссылку на оплату';
 @endphp
 <div class="contents" data-controller="sheet">
-    <button type="button" {{ $attributes->class(['btn btn-quiet gap-2', 'btn-s' => ! $small, 'btn-xs' => $small]) }} data-action="sheet#open" aria-controls="{{ $id }}">@if ($icon)<x-ui.icon :name="$icon" class="size-4"/>@endif{{ $label }}</button>
+    {{-- pill — лаймовой пилюлей в строке ссылки на месте «Отправить» (11.12.2026, владелец: «после отправки висит „Отправить“ —
+         не очевидно, что уже отправлена; я бы тут сделал „🔔 Напомнить“»). --}}
+    <button type="button" {{ $attributes->class($pill ? ['btn btn-s btn-accent shrink-0 !h-8 rounded-full !pl-2 !pr-2.5 gap-0.5']  : ['btn btn-quiet gap-2', 'btn-s' => ! $small, 'btn-xs' => $small]) }} data-action="sheet#open" aria-controls="{{ $id }}">@if ($icon)<x-ui.icon :name="$icon" class="size-4"/>@endif{{ $label }}</button>
     <x-ui.sheet :id="$id" title="Напомнить менеджеру?">
         <div class="flex flex-col gap-4">
             @if ($last)
