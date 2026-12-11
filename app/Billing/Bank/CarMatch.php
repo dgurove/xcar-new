@@ -38,11 +38,39 @@ final class CarMatch
         return null;
     }
 
+    /**
+     * VIN из назначения платежа — одна дверь выписки (`MatchByVin`, `SortUnmatched`, `MatchTransaction`): 17 знаков подряд и
+     * после слова «VIN», разорванный пробелом или дефисом (11.12.2026: «VIN XTA 219040T1246833», «VIN LB 37852D9RS267309» — 403 000
+     * и 1 500 000 ₽ лежали «без счёта»); кириллица, похожая на латиницу, — латиницей.
+     *
+     * @return list<string>
+     */
+    public static function vins(?string $text): array
+    {
+        $text = mb_strtoupper((string) $text);
+        preg_match_all('/(?<![A-Z0-9])[A-HJ-NPR-Z0-9]{17}(?![A-Z0-9])/', $text, $m);
+        $vins = $m[0];
+        preg_match_all('/(?<!\p{L})(?:VIN|ВИН)\s*[:№#]?\s*([A-Z0-9'.self::CYR.']+(?:[\s\-]+[A-Z0-9'.self::CYR.']+){0,4})/u', $text, $l);
+        foreach ($l[1] as $run) {
+            $glued = '';
+            foreach (preg_split('/[\s\-]+/u', self::latin($run)) as $piece) {
+                if (strlen($glued) >= 17) {
+                    break;
+                }
+                $glued .= $piece;
+            }
+            if (preg_match('/^[A-HJ-NPR-Z0-9]{17}$/', $glued)) {
+                $vins[] = $glued;
+            }
+        }
+
+        return array_values(array_filter(array_unique($vins), fn ($v) => preg_match('/\d/', $v) && preg_match('/[A-Z]/', $v)));
+    }
+
     /** @return list<int> */
     private static function byVin(string $text): array
     {
-        preg_match_all('/(?<![A-Z0-9])[A-HJ-NPR-Z0-9]{17}(?![A-Z0-9])/', $text, $m);
-        $vins = array_values(array_filter(array_unique($m[0]), fn ($v) => preg_match('/\d/', $v) && preg_match('/[A-Z]/', $v)));
+        $vins = self::vins($text);
 
         return $vins ? DB::table('cars')->whereIn(DB::raw('upper(vin)'), $vins)->pluck('id')->all() : [];
     }

@@ -34,11 +34,8 @@ final class MatchByVin
     /** Сделка по VIN из назначения — ровно одна идущая, иначе null. */
     public static function dealFor(Transaction $tx): ?Deal
     {
-        if (! $tx->isIncoming() || ! preg_match_all('/(?<![A-Z0-9])[A-HJ-NPR-Z0-9]{17}(?![A-Z0-9])/', mb_strtoupper((string) $tx->purpose), $m)) {
-            return null;
-        }
-        $vins = collect($m[0])->filter(fn ($v) => preg_match('/\d/', $v) && preg_match('/[A-Z]/', $v))->unique()->values();
-        if ($vins->isEmpty()) {
+        $vins = collect(\App\Billing\Bank\CarMatch::vins($tx->purpose));
+        if (! $tx->isIncoming() || $vins->isEmpty()) {
             return null;
         }
         $deals = Deal::live()

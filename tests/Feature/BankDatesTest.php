@@ -57,6 +57,8 @@ class BankDatesTest extends TestCase
 
     public function test_bank_rows_set_sold_and_paid(): void
     {
+        // Выписка — про сделку с месяца до неё (`StampDealMoney::since`): даты строк ниже — ноябрь, сделка — тогда же.
+        $this->travelTo('2026-11-12 12:00');
         $deal = $this->deal();
         $link = app(LinkTransaction::class);
         $link($this->tx('in', '2026-11-10', 'Оплата TC LADA 2014 г.в. vin: XTA21140064123456. НДС не облагается'));

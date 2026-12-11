@@ -195,6 +195,34 @@ class MoneyArrivesOnceTest extends TestCase
         $this->assertSame($first->party_id, $second->party_id);
     }
 
+    public function test_vin_broken_by_space_is_read(): void
+    {
+        $this->assertSame(['XTA219040T1246833'], \App\Billing\Bank\CarMatch::vins('ТС Lada (ВАЗ) Granta 2026 г.в.VIN XTA 219040T1246833;08/12/2026'));
+        $this->assertSame(['LB37852D9RS267309'], \App\Billing\Bank\CarMatch::vins('ОПЛАТА ТС GEELY MONJARO 2024Г.VIN LB 37852D9RS267309'));
+        $this->assertSame(['XTAGFL110R0779957'], \App\Billing\Bank\CarMatch::vins('Оплата ТС LADA BESTA 2024г.в.vin:XTAGFL110R0779957;17/10/2026'));
+        $this->assertSame([], \App\Billing\Bank\CarMatch::vins('Оплата TC TENET T7 2025 г.в. vin: EDEFD32B2S'));
+        $this->assertSame([], \App\Billing\Bank\CarMatch::vins('ЛЕВИН ВИКТОР оплата'));
+    }
+
+    public function test_person_paying_through_sber_is_found_by_name_and_sum(): void
+    {
+        $party = Party::create(['kind' => PartyKind::Person, 'name' => 'Аллахяров Сеферхан Акифович']);
+        $invoice = app(IssueInvoice::class)($party, User::first(), 'issued', ChargeKind::Other, now()->addDays(3), lines: [['title' => 'ТС', 'price' => 217142]]);
+        $tx = $this->incoming(217142, 'Оплата TC LADA GRANTA;02/12/2026', '7707083893');
+        $tx->update(['counterparty' => 'ПАО Сбербанк//АЛЛАХЯРОВ СЕФЕРХАН АКИФОВИЧ//3600727742364//']);
+
+        app(MatchTransaction::class)($tx->fresh());
+
+        $this->assertSame(Transaction::MATCHED, $tx->fresh()->state);
+        $this->assertSame(InvoiceState::Paid, $invoice->fresh()->state);
+
+        // Другая сумма — не угадываем.
+        $other = $this->incoming(100000, 'Оплата TC LADA GRANTA', '7707083893');
+        $other->update(['counterparty' => 'ПАО Сбербанк//АЛЛАХЯРОВ СЕФЕРХАН АКИФОВИЧ//3600727742364//']);
+        app(MatchTransaction::class)($other->fresh());
+        $this->assertSame(Transaction::UNMATCHED, $other->fresh()->state);
+    }
+
     private function incoming(float $amount, string $purpose, ?string $inn): Transaction
     {
         return Transaction::create([

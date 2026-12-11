@@ -19,7 +19,7 @@ final class SortUnmatched
     public const NO_CRM = 'Нет в CRM';
 
     /** ИНН банков-посредников: физлица платят через Сбербанк, по ИНН банка не узнать, кто это. */
-    private const BANKS = ['7707083893'];
+    public const BANKS = ['7707083893'];
 
     public function __construct(private MatchTransaction $match) {}
 
@@ -59,9 +59,7 @@ final class SortUnmatched
     /** В назначении — VIN (17 знаков, буквы и цифры, как его ищет `CarMatch`). Номер убытка и госномер — нет: их вид ловит и номера счетов. */
     public static function namesCar(string $purpose): bool
     {
-        preg_match_all('/(?<![A-Z0-9])[A-HJ-NPR-Z0-9]{17}(?![A-Z0-9])/', mb_strtoupper($purpose), $m);
-
-        return collect($m[0])->contains(fn ($v) => preg_match('/\d/', $v) && preg_match('/[A-Z]/', $v));
+        return \App\Billing\Bank\CarMatch::vins($purpose) !== [];
     }
 
     /**

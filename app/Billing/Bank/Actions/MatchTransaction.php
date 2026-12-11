@@ -145,7 +145,25 @@ final class MatchTransaction
                 }
             }
         }
-        if ($tx->counterparty_inn) {
+        // VIN в назначении (`CarMatch::vins`), у сделки машины ровно один открытый счёт на эту сумму или с заявкой «Оплатил» на неё —
+        // он (11.12.2026: Granta Дикальчука 403 000 ₽ с заявкой лежала «без счёта», `MatchByVin` положил бы зачётом мимо заявки).
+        $exact = fn (Invoice $i) => abs($i->remaining() - $tx->amount) < 0.005 || $i->claims()->get()->contains(fn (Payment $p) => abs($p->amount - $tx->amount) < 0.005);
+        if ($deal = MatchByVin::dealFor($tx)) {
+            $found = $open()->where(fn ($q) => $q->where('deal_id', $deal->id)->orWhere('credit_deal_id', $deal->id))->get()->filter($fits)->filter($exact);
+            if ($found->count() === 1) {
+                return $found->first();
+            }
+        }
+        // Физлицо через банк-посредник (ИНН Сбера): по ФИО плательщика и сумме — ровно один открытый счёт на это ФИО ровно на остаток
+        // (11.12.2026: Аллахяров 217 142 ₽ «Оплата TC LADA GRANTA» девять дней лежал «без счёта»).
+        if (in_array($tx->counterparty_inn, SortUnmatched::BANKS, true) && ($name = self::nameKey($tx->payerName())) !== '') {
+            $found = $open()->whereHas('party', fn ($p) => $p->whereRaw("regexp_replace(replace(lower(name), 'ё', 'е'), '\\s+', ' ', 'g') in (?, ?)", [$name, 'ип '.$name]))->get()->filter($fits)
+                ->filter(fn (Invoice $i) => abs($i->remaining() - $tx->amount) < 0.005);
+            if ($found->count() === 1) {
+                return $found->first();
+            }
+        }
+        if ($tx->counterparty_inn && ! in_array($tx->counterparty_inn, SortUnmatched::BANKS, true)) {
             $same = $open()->whereHas('party', fn ($p) => $p->where('inn', $tx->counterparty_inn))->get()
                 ->filter(fn (Invoice $i) => abs($i->remaining() - $tx->amount) < 0.005);
 
@@ -153,6 +171,14 @@ final class MatchTransaction
         }
 
         return null;
+    }
+
+    /** ФИО для сравнения: строчными, «ё» как «е», без «ИП», пробелы одним. */
+    private static function nameKey(string $name): string
+    {
+        $name = mb_strtolower(trim((string) preg_replace('/^(ип|индивидуальный предприниматель)\s+/iu', '', $name)));
+
+        return (string) preg_replace('/\s+/u', ' ', str_replace('ё', 'е', $name));
     }
 
     /**
