@@ -9,7 +9,7 @@ import { garageReward } from '../lib/garage-share';
 // garage — счёт и договор одним счётом: сумма минус вознаграждение в сумме и наличные.
 // Вознаграждение в сумме не назначено — что не поделено, светлой долей; сверху пустое — 0, «не указано».
 export default class extends Controller {
-    static targets = ['reward', 'side', 'hint', 'shareChip', 'split', 'left', 'right', 'segCost', 'segCar', 'segLink', 'segMgr', 'segCash', 'segRest'];
+    static targets = ['reward', 'side', 'hint', 'shareChip', 'split', 'left', 'right', 'segCost', 'segCar', 'segLink', 'segMgr', 'segCash', 'segRest', 'sumBox'];
     static values = { mode: String, cost: Number, sum: Number, top: Boolean, cash: Number, owner: Number, fee: Boolean, seller: String, ros: Boolean, spent: Number,
         share: Number, garageSpent: Number };
 
@@ -23,6 +23,16 @@ export default class extends Controller {
 
     num(name) {
         return rubles(this.field(name)?.value);
+    }
+
+    // «Сумма сделки ›» — поле на месте строки (11.12.2026, `x-deal.money-sheet`): до нажатия поле закрыто и в форму не идёт.
+    editSum(event) {
+        event.currentTarget.hidden = true;
+        this.sumBoxTarget.hidden = false;
+        this.sumBoxTarget.disabled = false;
+        const input = this.sumBoxTarget.querySelector('input[name="sum"]:not([type=hidden])') ?? this.sumBoxTarget.querySelector('input');
+        input?.focus();
+        input?.select?.();
     }
 
     hint({ params }) {

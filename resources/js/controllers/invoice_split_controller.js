@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { nums, rubles } from '../lib/money';
+import { nums, rub, rubles } from '../lib/money';
 import { confirmSheet } from '../confirm';
 
 // Сколько на счёт за ТС, остальное — ссылкой (25.11.2026, `x-deal.invoice-split`): полоса остатка (цена − закупочная − вознаграждение −
@@ -49,12 +49,20 @@ export default class extends Controller {
         return this.rosValue ? this.cost : this.cap;
     }
 
-    // Что уходит в форму: вписанное (не больше цены минус вознаграждение и наличные) или умолчание.
+    // Что уходит в форму: вписанное (не больше цены минус вознаграждение и наличные) или умолчание. Вписанное больше предела
+    // своими руками (`over`) уходит как есть — ошибку словами даёт поле и сервер (11.12.2026: «Счёт и договор» 1 600 000 при сумме
+    // сделки 1 150 000 молча сохранялся 1 150 000, а поле показывало 1 600 000).
     get effective() {
-        return this.pinned ? Math.min(this.cap, this.car) : this.fallback;
+        if (!this.pinned) return this.fallback;
+        return this.over ? this.car : Math.min(this.cap, this.car);
     }
 
+    // Другое поле формы (сумма сделки, вознаграждение, наличные): предел вырос до вписанного — ошибки нет; упал — ссылка забирает разницу.
+    // Всё было в счёте (вписанное равно прежнему пределу) — счёт идёт за суммой сделки и дальше, ссылка из ничего не появляется.
     follow() {
+        const cap = this.cap;
+        if (this.pinned && !this.over && this.lastCap !== undefined && this.car === this.lastCap && cap > this.lastCap) this.car = cap;
+        if (this.over && this.car <= cap) this.over = false;
         this.paint();
     }
 
@@ -62,16 +70,20 @@ export default class extends Controller {
         const car = rubles(this.carTarget.value);
         if (car === null) {
             this.pinned = false;
+            this.over = false;
             return this.paint('car');
         }
+        this.over = car > this.cap;
         this.pin(car, 'car');
     }
 
     typedLink() {
+        this.over = false;
         this.pin(this.cap - (rubles(this.linkTarget.value) ?? 0), 'link');
     }
 
     slide() {
+        this.over = false;
         const p = Number(this.rangeTarget.value);
         const rest = this.cap - this.cost;
         const car = p >= 100 ? this.cap : this.cost + Math.round(rest * p / 100 / 1000) * 1000;
@@ -82,6 +94,29 @@ export default class extends Controller {
         this.pinned = true;
         this.car = car;
         this.paint(from);
+    }
+
+    get sumNow() {
+        const field = this.form?.querySelector('[name="sum"]:not([type=hidden])') ?? this.form?.querySelector('[name="sum"]');
+        return field ? (rubles(field.value) ?? 0) : this.sumValue;
+    }
+
+    // Ошибка словами под полями (`field-error`, как с сервера); null — убрать.
+    warn(text) {
+        this.carTarget.closest('.field')?.classList.toggle('field-invalid', !!text);
+        let note = this.element.querySelector(':scope > [data-invoice-split-error]');
+        if (!text) {
+            note?.remove();
+            return;
+        }
+        this.element.querySelector(':scope > .field-error:not([data-invoice-split-error])')?.remove();
+        if (!note) {
+            note = document.createElement('p');
+            note.className = 'field-error';
+            note.dataset.invoiceSplitError = '';
+            this.element.append(note);
+        }
+        note.textContent = text;
     }
 
     // Конец ввода: ссылка у Совкомбанка появилась — спросить.
@@ -99,6 +134,7 @@ export default class extends Controller {
 
     paint(from = null) {
         const cap = this.cap;
+        this.lastCap = cap;
         const cost = this.cost;
         const rest = cap - cost;
         const car = this.effective;
@@ -107,6 +143,7 @@ export default class extends Controller {
         if (from !== 'car') this.carTarget.value = nums(car);
         if (from !== 'link') this.linkTarget.value = nums(link);
         this.hiddenTarget.value = car;
+        this.warn(this.over && car > cap ? `Не больше ${rub(cap)}: сумма сделки${cap < this.sumNow ? ' минус вознаграждение и наличные' : ''}` : null);
         this.restTarget.textContent = nums(Math.max(0, rest));
         const p = rest > 0 ? (shown - cost) / rest * 100 : 0;
         this.barTarget.hidden = rest <= 0;

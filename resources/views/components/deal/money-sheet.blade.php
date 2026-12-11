@@ -45,6 +45,10 @@
     // в его доле навара.
     $spent = $deal->forGarageBuyer() ? (int) round((float) $deal->garageCar?->extraSpent(\App\Garage\Payer::Manager)) : 0;
     $garageSpent = $garageShare !== null ? $deal->managerGarageCosts() : 0;
+    // Сумма обычной сделки — правится тем, кто правит деньги (`moneyEditableBy`); ошибка суммы с сервера — поле сразу открыто.
+    $sumEdit = ! $garage && $sum !== null && $deal->moneyEditableBy(auth()->user());
+    $sumOpen = $sumEdit && (old('sum') !== null || $errors->has('sum'));
+    $confirmed = $deal->bid?->amount !== null ? (int) $deal->bid->amount : null;
 @endphp
 <form method="post" action="/work/deals/{{ $deal->id }}/money" class="flex flex-col gap-4" data-controller="deal-money"
     data-deal-money-mode-value="{{ $garage ? 'garage' : ($owner !== null ? 'payee' : 'car') }}" data-deal-money-cost-value="{{ (int) $cost }}"
@@ -62,7 +66,14 @@
             <div class="row sale-row"><span class="sale-row-label">Покупатель платит</span><span class="sale-row-value">{{ $schemeWord }}</span><x-ui.chevron-space/></div>
         @endif
         @if (! $garage && $sum !== null)
-            <div class="row sale-row"><span class="sale-row-label">Сумма сделки</span><span class="sale-row-value nums font-semibold">{{ Money::rub($sum) }}</span><x-ui.chevron-space/></div>
+            @if ($sumEdit)
+                {{-- Сумма, подтверждённая менеджером, правится (11.12.2026, владелец по CTTM Cargoline: «модераторам дать права изменять
+                     сумму сделки, которую менеджер подтвердил»; до того «Счёт и договор» 1 600 000 молча сохранялся 1 150 000): строка —
+                     нажатие — поле на её месте (`deal-money#editSum`), закрытое поле в форму не идёт. --}}
+                <x-deal.sale-row label="Сумма сделки" :value="Money::rub($sum)" :hidden="$sumOpen" data-action="deal-money#editSum"/>
+            @else
+                <div class="row sale-row"><span class="sale-row-label">Сумма сделки</span><span class="sale-row-value nums font-semibold">{{ Money::rub($sum) }}</span><x-ui.chevron-space/></div>
+            @endif
         @endif
         @if ($owner !== null)
             <div class="row sale-row"><span class="sale-row-label">{{ $scheme === \App\Offers\DealScheme::OwnerDkp ? 'Собственнику' : 'Страховой' }}</span><span class="sale-row-value nums">{{ Money::rub($owner) }}</span><x-ui.chevron-space/></div>
@@ -73,6 +84,14 @@
     <div class="flex flex-col gap-3">
         @if ($garage || $sum === null)
             <x-ui.field name="sum" label="Сумма сделки, ₽" :value="$sum !== null ? Money::nums($sum) : null" :id="$fid.'-sum'" :sheet="$sheet" required/>
+        @elseif ($sumEdit)
+            <fieldset class="contents" data-deal-money-target="sumBox" @if (! $sumOpen) hidden disabled @endif>
+                <x-ui.field name="sum" label="Сумма сделки, ₽" :value="Money::nums($sum)" :id="$fid.'-sum'" :sheet="$sheet" required>
+                    @if ($confirmed !== null)
+                        <x-slot:hint><p class="text-sm text-ink-muted">Подтверждена менеджером: {{ Money::rub($confirmed) }}</p></x-slot:hint>
+                    @endif
+                </x-ui.field>
+            </fieldset>
         @endif
         @if ($fee)
             <div class="flex flex-col gap-1.5">
