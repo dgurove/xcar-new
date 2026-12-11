@@ -34,6 +34,9 @@ const grid = { top: thin, bottom: thin, left: thin, right: thin, insideHorizonta
 const METRICS = JSON.parse(fs.readFileSync(path.join(__dirname, 'metrics.json'), 'utf8'));
 const textMm = (t, bold = false, pt = 12) => [...t].reduce((w, c) => w + (METRICS[bold ? 'bold' : 'regular'][c] ?? 0.5), 0) * pt * 0.3528;
 
+// Ширина неразрывного пробела Times 12, мм.
+const NBSP = textMm('\u00a0');
+
 // Неразрывные пробелы: «п. 1.1», «№ 5», «20__ г.», «10 дней».
 const nb = (t) => t.replace(/(^|[\s(])(п\.|ст\.|№) /g, '$1$2 ').replace(/ (г\.|шт\.|мин\.|дней)/g, ' $1');
 const run = (t, o = {}) => new TextRun({ text: nb(t), font: FONT, language: LANG, ...o });
@@ -61,17 +64,23 @@ const para = (children, o = {}) => new Paragraph({ children, ...o });
 function fieldLine(parts, o = {}) {
     const kids = [];
     const stops = [];
+    // Где сейчас строка (мм от левого поля): чтобы знать длину каждой линии.
+    let x = o.indent ? 12.5 : 0;
     for (const part of parts) {
         if (typeof part === 'string') {
             kids.push(...runs(part));
+            x += textMm(part.replace(/\*\*/g, ''), part.includes('**'));
         } else if (part.col !== undefined) {
             kids.push(tab(false));
             stops.push({ type: TabStopType.LEFT, position: mm(part.col) });
+            x = part.col;
         } else {
-            // Перед линией — подчёркнутый неразрывный пробел: Word даёт набранному тексту вид знака перед курсором, и без него
-            // вписанное после подписи («Покупатель тест») висело над линией, а не ложилось на неё.
-            kids.push(gap(1), tab(true));
+            // Начало линии — подчёркнутые неразрывные пробелы примерно на её половину, дальше подчёркнутая табуляция до конца
+            // (11.12.2026, владелец: «чтобы можно было в середине строки начать писать»). Word даёт набранному тексту вид знака
+            // перед курсором — вписанное ложится на линию, а не висит над ней; табуляция при наборе сжимается.
+            kids.push(gap(Math.max(1, Math.floor((part.to - x) / 2 / NBSP))), tab(true));
             stops.push({ type: part.to >= 180 ? TabStopType.RIGHT : TabStopType.LEFT, position: mm(part.to) });
+            x = part.to;
         }
     }
 
@@ -142,7 +151,7 @@ for (const b of text.blocks) {
         children.push(para([run(b.title, { bold: true })], { alignment: AlignmentType.CENTER, indent: { firstLine: 0 } }));
         children.push(para([run(b.sub, { bold: true })], { alignment: AlignmentType.CENTER, indent: { firstLine: 0 } }));
         // «г. ______» слева, «____» ______ 20__ г. — у правого поля (правая табуляция).
-        children.push(para([run('г. '), gap(1), tab(true), tab(false), ...runs(b.date)], {
+        children.push(para([run('г. '), gap(Math.floor((60 - textMm('г. ')) / 2 / NBSP)), tab(true), tab(false), ...runs(b.date)], {
             tabStops: [{ type: TabStopType.LEFT, position: mm(60) }, { type: TabStopType.RIGHT, position: W }],
             alignment: AlignmentType.LEFT, indent: { firstLine: 0 }, spacing: { before: 240, after: 0 },
         }));
