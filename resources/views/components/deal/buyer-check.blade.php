@@ -14,7 +14,10 @@
     $word = mb_lcfirst($label);
     // Кнопка дела в текущем шаге окна (`lead`, `x-route.path`, 30.11.2026) — одна на сделку: «Деньги» и договор ниже её не повторяют.
     $shown = request()->attributes->get('buyer-check-lead', []);
-    $skip = ! $lead && isset($shown[$deal->id]);
+    // Отправить менеджеру счёт, ссылку или договор, пока поставщик не согласовал, нельзя (11.12.2026, `Deal::awaitsSupplier`) — и
+    // «Проверить и отправить» не рисуется.
+    $skip = (! $lead && isset($shown[$deal->id]))
+        || ($deal->awaitsSupplier() && ($then === 'bills' || $then === 'contract' || str_starts_with($then, 'invoice:')));
     if ($lead) {
         request()->attributes->set('buyer-check-lead', $shown + [$deal->id => true]);
     }

@@ -19,6 +19,8 @@ final class DocWord
 
         return match (true) {
             $i->state === InvoiceState::Paid => ['оплачен '.Ago::day($i->paid_at ?? $i->updated_at), 'ok'],
+            // Поставщик не согласовал — отправлять рано (11.12.2026, `Deal::awaitsSupplier`): серым, это не наш недосмотр.
+            ! $i->isShownToManager() && $i->deal_id && $i->deal?->awaitsSupplier() => ['поставщик не согласовал', 'muted'],
             ! $i->isShownToManager() => ['не отправлен', 'bad'],
             $i->claimed() > 0 => ['ждём подтверждения', 'muted'],
             $i->remaining() < $i->total => ['осталось '.Money::rub($i->remaining()), 'due'],

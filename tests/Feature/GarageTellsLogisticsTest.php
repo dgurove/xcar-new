@@ -79,7 +79,7 @@ class GarageTellsLogisticsTest extends TestCase
     public function test_driver_hears_manager_picks_himself(): void
     {
         $this->give('manager');
-        Notification::assertSentTo($this->driver, TransportNotice::class, fn ($n) => str_starts_with($n->title(), 'Вывоз не нужен:'));
+        Notification::assertSentTo($this->driver, TransportNotice::class, fn ($n) => str_starts_with($n->title(), 'Вывоз не нужен '));
         Notification::assertNotSentTo($this->driver, TransportNotice::class, fn ($n) => str_starts_with($n->title(), 'В гараж:'));
         $this->assertTrue(Transport::openFor($this->offer->fresh())->isExecutedBy($this->manager));
     }

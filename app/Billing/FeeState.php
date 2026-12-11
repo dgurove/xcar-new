@@ -27,6 +27,9 @@ final class FeeState
 
     public const UNKNOWN = 'unknown';
 
+    /** Поставщик ещё не согласовал — ссылку отправлять рано (11.12.2026, `Deal::awaitsSupplier`). */
+    public const EARLY = 'early';
+
     /** Не `none`: этим ключом чипы зовут пустое значение (`Facet::counts`). */
     public const ZERO = 'zero';
 
@@ -35,15 +38,16 @@ final class FeeState
         self::UNPAID => 'Не оплачен',
         self::UNSENT => 'Не отправлен менеджеру',
         self::UNKNOWN => 'Сумма не назначена',
+        self::EARLY => 'Поставщик не согласовал',
         self::PAID => 'Оплачен',
         self::ZERO => 'Без подбора',
     ];
 
-    /** Подбор не оплачен: ссылка у менеджера, не отправлена или суммы ещё нет. */
+    /** Подбор не оплачен: ссылка у менеджера, не отправлена или суммы ещё нет; до согласия поставщика (`EARLY`) — ещё не долг. */
     public const OWED = [self::UNPAID, self::UNSENT, self::UNKNOWN];
 
     /** Поля сделки, от которых зависит подбор. */
-    public const DEAL_FIELDS = ['commission', 'amount', 'cost', 'share', 'scheme', 'garage_payer', 'buyer_id', 'buyer_later', 'cancelled_at', 'parallel', 'via', 'fee_seller'];
+    public const DEAL_FIELDS = ['commission', 'amount', 'cost', 'share', 'scheme', 'garage_payer', 'buyer_id', 'buyer_later', 'cancelled_at', 'parallel', 'via', 'fee_seller', 'agreed_at'];
 
     /** @var array<int, true> */
     private static array $pending = [];
@@ -55,6 +59,19 @@ final class FeeState
      * @return array{0: string, 1: bool}
      */
     public static function of(Deal $deal): array
+    {
+        [$state, $link] = self::raw($deal);
+        // Не отправлено и суммы нет — до согласия поставщика это не долг, а «рано» (11.12.2026, владелец: «пока поставщик не согласовал,
+        // ссылку на оплату вообще нет смысла выставлять»). Ссылка, что уже у менеджера, — долг и до согласия.
+        if (in_array($state, [self::UNSENT, self::UNKNOWN], true) && $deal->awaitsSupplier()) {
+            return [self::EARLY, $link];
+        }
+
+        return [$state, $link];
+    }
+
+    /** @return array{0: string, 1: bool} */
+    private static function raw(Deal $deal): array
     {
         if ($deal->cancelled_at !== null || $deal->parallel || ! $deal->buyer_id || $deal->garage_payer === GaragePayer::Us || $deal->viaSupplier() || $deal->isAuction() || $deal->isDirect()) {
             return [self::ZERO, false];
@@ -134,10 +151,11 @@ final class FeeState
     }
 
     /**
-     * Машины вкладки «Нет оплаты подбора» (11.12.2026, владелец: «все, по которым менеджер нажал „Беру в работу“, и выставлена, и не
-     * выставлена ссылка на оплату услуг подбора; если подбор включён в счёт — не надо»): сделка не отменена, подбор ссылкой не
-     * оплачен (`OWED`), менеджер в работе (`MoneyStage` — не «Не взял в работу»). Закрытая сделка с неоплаченным подбором — тоже
-     * (08.12.2026, владелец: «сделка может быть полностью закрыта, но подбор не оплачен — это норма»). @return list<int>
+     * Машины вкладки «Нет оплаты подбора» (11.12.2026, владелец: «и выставлена, и не выставлена ссылка на оплату услуг подбора; если
+     * подбор включён в счёт — не надо»; в тот же день: «не после „Беру в работу“, а после согласия поставщика»): сделка не отменена,
+     * подбор ссылкой не оплачен (`OWED`; до согласия поставщика неотправленное — `EARLY`, сюда не входит). Закрытая сделка с
+     * неоплаченным подбором — тоже (08.12.2026, владелец: «сделка может быть полностью закрыта, но подбор не оплачен — это норма»).
+     * @return list<int>
      */
     public static function owedIds(): array
     {
@@ -148,7 +166,7 @@ final class FeeState
     public static function owed(): \Illuminate\Database\Eloquent\Builder
     {
         return Deal::query()->whereNull('deals.cancelled_at')->where('deals.parallel', false)->where('deals.fee_link', true)
-            ->whereIn('deals.fee_state', self::OWED)->whereRaw(MoneyStage::sql()." <> '".MoneyStage::UNTAKEN."'");
+            ->whereIn('deals.fee_state', self::OWED);
     }
 
     /** Подбор машины для чипа: последняя неотменённая сделка (`$offerId` — SQL номера машины). */

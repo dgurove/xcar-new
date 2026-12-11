@@ -66,8 +66,10 @@
                 @if ($canEdit && ! $edited)
                     <button type="button" class="btn btn-accent btn-s gap-2" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $sheet }}:open"><x-ui.icon name="edit" class="size-4"/>Заполнить…</button>
                 @endif
+                {{-- Поставщик не согласовал — отправлять рано (11.12.2026, `Deal::awaitsSupplier`): слово — у подписи «Договор». --}}
                 {{-- Реквизиты покупателя не проверены — «Проверить и отправить» (26.11.2026, `x-deal.buyer-check`). --}}
-                @if ($deal->contract?->needsBuyerCheck())
+                @if ($deal->awaitsSupplier())
+                @elseif ($deal->contract?->needsBuyerCheck())
                     <x-deal.buyer-check :deal="$deal" then="contract" label="Отправить менеджеру" @class(['btn-quiet' => $canEdit && ! $edited])/>
                 @else
                 <form method="post" action="{{ $base }}/contract/show" class="contents">

@@ -89,19 +89,21 @@ final class ManagerView
                 'visible' => ForManagers::is($m), 'can' => true];
         }
         if ($deal->buyer_id) {
+            // Поставщик не согласовал — счёт, ссылку и договор не отправить (11.12.2026, `Deal::awaitsSupplier`): галка неактивна.
+            $early = $deal->awaitsSupplier();
             $invoices = Invoice::where('deal_id', $deal->id)->where('direction', 'issued')->where('state', '!=', InvoiceState::Void)->orderBy('id')->get();
             foreach ($invoices as $i) {
                 $out[] = ['key' => 'invoice:'.$i->id, 'group' => 'ours', 'icon' => null, 'file' => 'invoice.pdf', 'media' => null, 'letter' => null, 'edit' => false,
                     'href' => $i->hasPdf() ? '/work/money/invoices/'.$i->id.'/pdf'.$i->pdfStamp() : null,
                     'label' => ($i->kind === \App\Billing\ChargeKind::Selection ? 'Счёт за подбор' : 'Счёт за ТС').($i->code ? ' № '.$i->code : ''),
-                    'sub' => $i->shown_at ? 'отправлен '.Ago::day($i->shown_at) : 'не отправлен',
-                    'visible' => $i->shown_at !== null, 'can' => $i->shown_at ? ShowToManager::canRecallInvoice($i) : true];
+                    'sub' => $i->shown_at ? 'отправлен '.Ago::day($i->shown_at) : ($early ? 'поставщик не согласовал' : 'не отправлен'),
+                    'visible' => $i->shown_at !== null, 'can' => $i->shown_at ? ShowToManager::canRecallInvoice($i) : ! $early];
             }
             if ($deal->hasContract()) {
                 $c = DealContract::for($deal);
                 $out[] = ['key' => 'contract', 'group' => 'ours', 'icon' => null, 'file' => 'dkp.pdf', 'media' => null, 'letter' => null, 'edit' => false, 'href' => '/work/deals/'.$deal->id.'/dkp.pdf',
-                    'label' => 'Договор купли-продажи', 'sub' => $c->shown_at ? 'отправлен '.Ago::day($c->shown_at) : ($c->sendable() ? 'не отправлен' : 'не готов: '.implode(', ', $c->missing())),
-                    'visible' => $c->shown_at !== null, 'can' => $c->shown_at ? ShowToManager::canRecallContract($deal) : $c->sendable()];
+                    'label' => 'Договор купли-продажи', 'sub' => $c->shown_at ? 'отправлен '.Ago::day($c->shown_at) : ($early ? 'поставщик не согласовал' : ($c->sendable() ? 'не отправлен' : 'не готов: '.implode(', ', $c->missing()))),
+                    'visible' => $c->shown_at !== null, 'can' => $c->shown_at ? ShowToManager::canRecallContract($deal) : ! $early && $c->sendable()];
             }
         }
 

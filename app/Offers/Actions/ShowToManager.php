@@ -38,9 +38,16 @@ final class ShowToManager
     /** Вознаграждение не назначено — счёт и договор не уходят (07.12.2026, `Deal::rewardBlocks`). */
     public const REWARD_FIRST = 'Сначала назначить вознаграждение: сколько и в сумме или сверху';
 
+    /** Поставщик ещё не согласовал — ни счёта, ни ссылки, ни договора (11.12.2026, `Deal::awaitsSupplier`). */
+    public const SUPPLIER_FIRST = 'Поставщик ещё не согласовал, отправим после согласия';
+
     public function invoice(Deal $deal, Invoice $invoice, User $by): Invoice
     {
-        if ($deal->fresh()->rewardBlocks() && ! $invoice->shown_at) {
+        $fresh = $deal->fresh();
+        if ($fresh->awaitsSupplier() && ! $invoice->shown_at) {
+            throw ValidationException::withMessages(['show' => self::SUPPLIER_FIRST]);
+        }
+        if ($fresh->rewardBlocks() && ! $invoice->shown_at) {
             throw ValidationException::withMessages(['show' => self::REWARD_FIRST]);
         }
         $shown = DB::transaction(function () use ($deal, $invoice, $by) {
@@ -185,6 +192,9 @@ final class ShowToManager
     public function contract(Deal $deal, User $by): DealContract
     {
         $contract = DealContract::for($deal);
+        if ($deal->fresh()->awaitsSupplier() && ! $contract->shown_at) {
+            throw ValidationException::withMessages(['show' => self::SUPPLIER_FIRST]);
+        }
         if ($deal->fresh()->rewardBlocks() && ! $contract->shown_at) {
             throw ValidationException::withMessages(['show' => self::REWARD_FIRST]);
         }

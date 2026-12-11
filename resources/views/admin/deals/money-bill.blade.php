@@ -12,7 +12,7 @@
         @if (! $i->isShownToManager())
             <div class="row">
                 <x-ui.row-icon name="link" tile/>
-                <span class="min-w-0 flex-1"><span class="block">Ссылка на оплату</span><span class="row-sub">{{ $deal->feeOpen() ? 'не выставлена' : 'после «Беру в работу»' }}@if ($i->paid > 0), на <span class="nums">{{ Money::rub($i->remaining()) }}</span>@endif</span></span>
+                <span class="min-w-0 flex-1"><span class="block">Ссылка на оплату</span><span class="row-sub">{{ $deal->awaitsSupplier() ? 'поставщик не согласовал' : 'не выставлена' }}@if ($i->paid > 0), на <span class="nums">{{ Money::rub($i->remaining()) }}</span>@endif</span></span>
                 <x-deal.issue-button :deal="$deal" :invoice="$i"/>
             </div>
         @elseif ($link && $link->isOpen())

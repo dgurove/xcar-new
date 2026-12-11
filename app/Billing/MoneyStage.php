@@ -58,26 +58,6 @@ final class MoneyStage
         end)";
     }
 
-    /**
-     * Менеджер ещё не нажал «Беру в работу» — то же правило, что `untaken` в `sql`, для одной сделки (ссылка на подбор,
-     * `Deal::feeOpen`). Шаги маршрута — раз на запрос.
-     */
-    public static function untaken(\App\Offers\Deal $deal): bool
-    {
-        if ($deal->cancelled_at !== null || $deal->closed_at !== null) {
-            return false;
-        }
-        $stage = $deal->offer?->position()?->stage;
-        if (! $stage || $stage->block_id === null) {
-            return false;
-        }
-
-        return (bool) \App\Support\StaffCache::perRequest('untaken-stage:'.$stage->id, fn () => DB::table('workflow_stages as mc')
-            ->join('workflow_exits as me', 'me.stage_id', '=', 'mc.id')
-            ->where('mc.workflow_id', $stage->workflow_id)->where('mc.block_id', $stage->block_id)->where('mc.position', '>=', $stage->position)
-            ->where('me.actor', 'manager')->whereIn(DB::raw('lower(trim(me.label))'), Outcome::TAKES)->exists());
-    }
-
     /** Ключ блока по имени — как у чипа «Этап» «Сделок». */
     private static function blockKey(string $name): string
     {

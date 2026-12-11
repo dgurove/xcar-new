@@ -107,6 +107,7 @@ class AlfaConsentTest extends TestCase
         // Шаг с письмом поставщику: ход наш, пока письмо не ушло; сотрудникам — ответить «актуально».
         $this->assertSame('unsent', $position()->letterStatus());
         Notification::assertSentTo($admin, ConsentGivenNotice::class);
-        $this->assertTrue($deal->fresh()->agreed());
+        // «Подтверждаем актуальность» ещё без ответа Альфы — не согласовано: менеджеру ни счёта, ни ссылки (11.12.2026, `Stage::isAgreement`).
+        $this->assertFalse($deal->fresh()->agreed());
     }
 }

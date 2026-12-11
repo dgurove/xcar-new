@@ -15,6 +15,9 @@
     @else
         <div class="send-under"><button type="button" class="btn btn-accent btn-s w-full gap-2" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $url }}"><x-ui.icon name="send" class="size-4"/>Отправить поставщику</button></div>
     @endif
+@elseif ($deal->buyer_id && $deal->awaitsSupplier())
+    {{-- Поставщик не согласовал — отправлять рано (11.12.2026, `Deal::awaitsSupplier`): кнопки нет, слово «поставщик не согласовал» —
+         у самого документа (`Billing\DocWord`, `DealContract::word`). --}}
 @elseif ($deal->buyer_id && auth()->user()?->canEditDeals())
     @if ($check)
         <div class="send-under"><x-deal.buyer-check :deal="$deal" :then="$then" :label="$label" class="w-full"/></div>

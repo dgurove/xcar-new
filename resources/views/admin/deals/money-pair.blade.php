@@ -10,7 +10,10 @@
     $open = collect($pair)->filter(fn ($i) => $i->state === InvoiceState::Issued && $i->remaining() > 0);
     $left = $open->sum(fn ($i) => $i->remaining());
     $claims = $sale->claims->isNotEmpty() || $selection->claims->isNotEmpty();
+    // Поставщик не согласовал — отправлять рано (11.12.2026, `Deal::awaitsSupplier`): слово серым, кнопки «Отправить» нет.
+    $early = ! $sent && $deal->awaitsSupplier();
     $word = match (true) {
+        $early => ['поставщик не согласовал', 'muted'],
         ! $sent => ['не отправлены', 'bad'],
         $open->isEmpty() => ['оплачены', 'ok'],
         $claims => ['ждём подтверждения', 'muted'],
@@ -56,6 +59,7 @@
             @php
                 $linkWord = match (true) {
                     $selection->state === InvoiceState::Paid => 'Подбор оплачен',
+                    $early => 'Поставщик не согласовал',
                     ! $sent || ! $link => 'Ссылка не отправлена',
                     default => match ($link->status()[0]) {
                         'paid' => 'Подбор оплачен',
@@ -75,7 +79,8 @@
     </div>
     @if ($canEdit && $open->isNotEmpty())
         {{-- Реквизиты покупателя в счёте не проверены — «Проверить и отправить менеджеру» (26.11.2026, `x-deal.buyer-check`). --}}
-        @if (! $sent && \App\Offers\Actions\CheckBuyer::onInvoice($deal, $sale) && $deal->contract?->needsBuyerCheck())
+        @if ($early)
+        @elseif (! $sent && \App\Offers\Actions\CheckBuyer::onInvoice($deal, $sale) && $deal->contract?->needsBuyerCheck())
             <x-deal.buyer-check :deal="$deal" then="bills" class="w-full"/>
         @elseif (! $sent)
             <form method="post" action="/work/deals/{{ $deal->id }}/bills/send" class="contents">@csrf

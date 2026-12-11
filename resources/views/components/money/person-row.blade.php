@@ -20,11 +20,14 @@
     // «Отправить ссылку» — только у ссылки на подбор: счёт за ТС кнопка строки не отправляет (08.12.2026; отправляют в окне).
     $issueBill = $r->unsent()->first(fn ($i) => ! $i->isDocument());
     $deal = $r->deal;
+    // Поставщик не согласовал — отправлять рано (11.12.2026, `Deal::awaitsSupplier`): словом, без кнопки.
+    $early = $unsent && $deal?->awaitsSupplier();
     // Что с деньгами одним словом: оплачено — как; счёта нет — чего не хватает; не выставлен — ничего (это и есть кнопка и группа);
     // ждём — что со ссылкой или заявкой; по ссылке пытались и не вышло — её слово.
     [$word, $tone] = match (true) {
         $paid => [R::paidWays($r->invoices, $attempts ?? collect()), 'text-ink-muted'],
         $r->gap !== null => [$r->gap, $r->gap === R::gap('commission') ? 'text-accent-text' : 'text-ink-muted'],
+        $early => ['поставщик не согласовал', 'text-ink-muted'],
         $unsent => $issueBill ? [null, ''] : ['счёт не отправлен', 'text-ink-muted'],
         // Подбор внутри счёта за ТС ПРАЙМ (раздел «Комиссии», 23.11.2026): ссылка и её состояние — у машины в «ДКП».
         // 24.11.2026, начальник: «как-то помечать» сумму, что не своей ссылкой, а частью счёта, — «в счёте 882 000 ₽».
@@ -45,7 +48,7 @@
     // Главная кнопка строки (телефон): наш ход.
     $main = match (true) {
         $paid => null,
-        $issueBill && $deal => 'issue',
+        $issueBill && $deal && ! $early => 'issue',
         // «Поступила» у подбора — только принимающему оплату подбора (08.12.2026, `FeeTakers`).
         $claim && \App\Billing\FeeTakers::may(auth()->user(), $claim->invoice) => 'claim',
         $payout => 'payout',

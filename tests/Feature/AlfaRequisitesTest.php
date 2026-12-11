@@ -109,9 +109,12 @@ class AlfaRequisitesTest extends TestCase
         $this->assertSame([['Поставщик согласовал', 'done'], ['Беру в работу', 'done'], ['Подтверждение покупки', 'now']],
             $subs->map(fn ($s) => [$s['name'], $s['state']])->all());
         $this->assertSame([$this->admin->id, $this->manager->id], $subs->take(2)->pluck('user_id')->all());
+        // «Подтверждаем актуальность» без ответа — ещё согласование: менеджеру ни счёта, ни ссылки (11.12.2026, `Deal::awaitsSupplier`).
+        $this->assertTrue($offer->deal->fresh()->awaitsSupplier());
 
         $this->exit($offer, 'Поставщик просит реквизиты');
         $offer = $offer->fresh();
+        $this->assertFalse($offer->deal->fresh()->awaitsSupplier());
         $subs = Substeps::for($offer->position(Track::Sale), Path::journal($offer, Track::Sale), $offer->deal);
         $this->assertSame('Реквизиты для счёта', $offer->stage()->block->name);
         $this->assertSame([['Письмо с реквизитами', 'now']], $subs->map(fn ($s) => [$s['name'], $s['state']])->all());

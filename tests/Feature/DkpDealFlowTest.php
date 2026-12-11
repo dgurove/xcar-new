@@ -238,28 +238,32 @@ class DkpDealFlowTest extends TestCase
      * покупке»): до согласия сервер отказывает словами и счёт менеджеру не уходит, в «Оплатах» по умолчанию такой сделки нет.
      */
     /**
-     * Ссылка на подбор — с «Беру в работу», а не с согласия поставщика (11.12.2026, владелец: «оплатить уже могут сразу, как только
-     * подтвердили, что берут в работу»; `Deal::feeOpen`).
+     * Ссылка на подбор, счёт и договор — только когда поставщик согласовал (05.12.2026; 11.12.2026, владелец: «пока поставщик не
+     * согласовал, ссылку на оплату вообще нет смысла выставлять, так же и с договором и счётом за ТС»; `Deal::awaitsSupplier`).
      */
-    public function test_issue_waits_for_take(): void
+    public function test_issue_waits_for_supplier_agreement(): void
     {
-        [$offer, $deal] = $this->deal(send: false);
+        [, $deal] = $this->deal(send: false);
+        $invoice = $deal->issuedInvoices()->sole();
         $crm = 'http://'.config('xcar.crm_host');
         $deal->forceFill(['agreed_at' => null])->save();
-        $this->assertFalse($deal->fresh()->buyerOpen());
-        $this->assertTrue($deal->fresh()->feeOpen());
-        $this->assertSame(1, \App\Billing\MoneyBook::open('fees', $this->manager, \App\Billing\MoneyBook::facets(\Illuminate\Http\Request::create('/')))->count());
 
-        // До «Беру в работу» — рано: кнопки нет, сервер отказывает словами.
-        app(EnterStage::class)($offer->fresh(), Stage::where('workflow_id', $offer->vendor->workflow(Track::Sale)->id)->where('name', 'Ждём письмо поставщика')->firstOrFail());
-        $this->assertFalse($deal->fresh()->feeOpen());
-        $invoice = $deal->issuedInvoices()->sole();
+        $this->assertTrue($deal->fresh()->awaitsSupplier());
+        $this->assertSame(\App\Billing\FeeState::EARLY, $deal->fresh()->fee_state);
+        $this->assertNotContains($deal->offer_id, \App\Billing\FeeState::owedIds());
         $this->actingAs($this->admin)->postJson($crm.'/work/deals/'.$deal->id.'/invoices/'.$invoice->id.'/issue')->assertStatus(422)
-            ->assertJsonPath('message', 'Менеджер ещё не взял в работу, отправим после «Беру в работу»');
+            ->assertJsonPath('message', \App\Offers\Actions\ShowToManager::SUPPLIER_FIRST);
+        $this->actingAs($this->admin)->post($crm.'/work/deals/'.$deal->id.'/invoices/'.$invoice->id.'/show')->assertSessionHasErrors(['show' => \App\Offers\Actions\ShowToManager::SUPPLIER_FIRST]);
+        $this->actingAs($this->admin)->post($crm.'/work/deals/'.$deal->id.'/contract/show')->assertSessionHasErrors('show');
         $this->assertNull($invoice->fresh()->shown_at);
+        $this->assertSame(0, \App\Billing\MoneyBook::open('fees', $this->manager, \App\Billing\MoneyBook::facets(\Illuminate\Http\Request::create('/')))->count());
+        // Статус выбран руками — видна (без кнопки).
+        $this->assertSame(1, \App\Billing\MoneyBook::open('fees', $this->manager, \App\Billing\MoneyBook::facets(\Illuminate\Http\Request::create('/?stage=')))->count());
 
-        $this->walkTo($offer, $deal->fresh(), 'Связаться с владельцем');
-        $invoice = $deal->issuedInvoices()->sole();
+        $deal->forceFill(['agreed_at' => now()])->save();
+        $this->assertSame(\App\Billing\FeeState::UNSENT, $deal->fresh()->fee_state);
+        $this->assertContains($deal->offer_id, \App\Billing\FeeState::owedIds());
+        $this->assertSame(1, \App\Billing\MoneyBook::open('fees', $this->manager, \App\Billing\MoneyBook::facets(\Illuminate\Http\Request::create('/')))->count());
         $this->actingAs($this->admin)->postJson($crm.'/work/deals/'.$deal->id.'/invoices/'.$invoice->id.'/issue')->assertOk();
         $this->assertNotNull($invoice->fresh()->shown_at);
     }

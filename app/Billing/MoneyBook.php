@@ -71,9 +71,9 @@ final class MoneyBook
         and (bi.kind <> 'selection' or bi.seller <> 'prime' or bi.requested_at is not null or bi.state = 'paid')))";
 
     /**
-     * Поставщик ещё не согласовал (`Deal::buyerOpen`: `agreed_at` пуст и вендор не по комиссии) — счёт за ТС отправлять рано
-     * (05.12.2026, владелец по «Оплатам» Макарова: «по умолчанию только после того, как поставщик согласовал»). Подбор с 11.12.2026 —
-     * с «Беру в работу» (`Deal::feeOpen`), ему это правило не мешает (`hideEarly`).
+     * Поставщик ещё не согласовал (`Deal::buyerOpen`: `agreed_at` пуст и вендор не по комиссии) — счёт и ссылку отправлять рано
+     * (05.12.2026, владелец по «Оплатам» Макарова: «по умолчанию только после того, как поставщик согласовал»; 11.12.2026 — и ссылку
+     * на подбор, и договор: `Deal::awaitsSupplier`).
      */
     private const EARLY = "(deals.agreed_at is null and not exists (select 1 from offers ao join vendors av on av.id = ao.vendor_id
         where ao.id = deals.offer_id and av.deal_format = 'commission'))";
@@ -212,10 +212,6 @@ final class MoneyBook
      */
     private static function hideEarly(Builder $q, string $tab, ?Facets $facets, bool $own): void
     {
-        // Подбор — с «Беру в работу» (11.12.2026, `Deal::feeOpen`): «Не взял в работу» и так снят умолчанием чипа «Статус».
-        if ($tab === 'fees') {
-            return;
-        }
         if (! $own && $facets?->isImplied('stage')) {
             $q->whereRaw('not ('.self::EARLY.' and not '.self::hasTabInvoice($tab, extra: self::SHOWN, split: true).')');
         }

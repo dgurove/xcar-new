@@ -84,7 +84,8 @@ class ActForManagerTest extends TestCase
         $agreed = $position()->stage->exits->firstWhere('label', 'Поставщик согласовал');
         $this->actingAs($this->admin)->post("http://crm.xcar.localhost/offers/{$offer->number}/exit/{$agreed->id}", ['then_take' => 1])->assertRedirect();
         $this->assertSame('Подтверждение покупки', $position()->stage->name);
-        $this->assertTrue($deal->fresh()->agreed());
+        // «Подтверждаем актуальность» без ответа Альфы — ещё согласование (11.12.2026, `Stage::isAgreement`).
+        $this->assertFalse($deal->fresh()->agreed());
         // «Беру в работу?» ставилось в очередь на миг — к отправке просьба уже закрыта.
         Notification::assertSentTo($this->manager, YourTurnNotice::class, fn (YourTurnNotice $n) => ! $n->shouldSend($this->manager, 'database'));
     }

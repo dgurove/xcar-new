@@ -343,6 +343,8 @@ class DealContract extends Model
         return match (true) {
             $signed => ['подписан', 'ok'],
             $contract?->shown_at !== null => ['отправлен '.\App\Support\Ago::day($contract->shown_at), 'ok'],
+            // Поставщик не согласовал — отправлять рано (11.12.2026, `Deal::awaitsSupplier`).
+            $contract !== null && $deal->isActive() && $deal->awaitsSupplier() => ['поставщик не согласовал', 'muted'],
             $contract && (ContractEdit::has($deal) || ! $contract->missing()) => ['не отправлен', 'bad'],
             $contract !== null && $deal->isActive() => ['нужны данные', 'bad'],
             default => null,
