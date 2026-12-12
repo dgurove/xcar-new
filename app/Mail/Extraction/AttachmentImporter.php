@@ -38,13 +38,13 @@ final class AttachmentImporter
         $propertiesOf = is_array($photoProperties) ? fn () => $photoProperties : $photoProperties;
         $sources = [];
         foreach ($classified['documents'] as $document) {
-            // PDF со снимками по кадру на страницу — не документ, а фото машины (`PdfPhotos`).
-            if ($photosCollection !== '' && ($pages = $this->pdfPhotos($document->filename, fn () => $document->contents()))) {
+            // PDF со снимками по кадру на страницу — кадры ещё и к фото машины (`PdfPhotos`); сам PDF всё равно ложится документом
+            // (12.12.2026, AUT-26-856631: «images.pdf» Т-Страхования со снимками СТС ушёл только скрытыми кадрами, документа не
+            // было). Имя документа («СТС.pdf», «паспорт.pdf», «ГОТС») не режется вовсе: снимок паспорта среди фото машины не нужен.
+            if ($photosCollection !== '' && ! $this->namedDocument($document->filename) && ($pages = $this->pdfPhotos($document->filename, fn () => $document->contents()))) {
                 foreach ($pages as $page) {
                     $sources[] = ['name' => $page['name'], 'contents' => $page['contents'], 'properties' => $propertiesOf($document)];
                 }
-
-                continue;
             }
             // Из какого письма документ (`letter`, 25.11.2026): и на offer@, и пересылкой — его покажут из окна этого письма
             // (`x-deal.manager-view`); раньше `letter` ставил только `ShareReplyFiles` писем на deal@.
@@ -88,8 +88,8 @@ final class AttachmentImporter
     {
         $added = 0;
         foreach ($this->classifier->classify($attachments)['documents'] as $document) {
-            // PDF со снимками — фото: его разбирает задача вместе с остальными кадрами.
-            if (! $document->isOnDisk() || $this->isPhotoPdf($document)) {
+            // PDF со снимками — документом сразу, кадры из него достанет задача вместе с остальными.
+            if (! $document->isOnDisk()) {
                 continue;
             }
             $added += (int) $this->addDocument($model, $collection, $document);
@@ -115,7 +115,13 @@ final class AttachmentImporter
         }
     }
 
-    /** PDF со снимками (не разбирая): при «Завести» его не кладут документом — кадры из него достанет задача. */
+    /** Имя файла говорит, что это документ («СТС.pdf», «паспорт.pdf», «… ГОТС.pdf»): такой PDF на кадры не режется. */
+    private function namedDocument(?string $name): bool
+    {
+        return $this->classifier->looksLikeDocument(mb_strtolower((string) $name));
+    }
+
+    /** PDF со снимками (не разбирая): сколько кадров ещё приедет задачей. */
     private function isPhotoPdf(Attachment $document): bool
     {
         return $this->isPdfName($document->filename) && PdfPhotos::looksLike((string) $document->contents());
@@ -132,7 +138,7 @@ final class AttachmentImporter
         $classified = $this->classifier->classify($attachments);
 
         return count($classified['photos']) + count($classified['archives'])
-            + count(array_filter($classified['documents'], fn (Attachment $a) => $a->isOnDisk() && $this->isPhotoPdf($a)));
+            + count(array_filter($classified['documents'], fn (Attachment $a) => $a->isOnDisk() && ! $this->namedDocument($a->filename) && $this->isPhotoPdf($a)));
     }
 
     /**
@@ -170,10 +176,11 @@ final class AttachmentImporter
         foreach ($extracted as $file) {
             if ($file['photo'] && ! $imagesAsDocuments && ! $this->classifier->looksLikeDocument(mb_strtolower($file['name']))) {
                 $sources[] = ['name' => $file['name'], 'contents' => $file['contents'], 'properties' => $photoProperties];
-            } elseif (! $imagesAsDocuments && ($pages = $this->pdfPhotos($file['name'], fn () => $file['contents']))) {
+            } elseif (! $imagesAsDocuments && ! $this->namedDocument($file['name']) && ($pages = $this->pdfPhotos($file['name'], fn () => $file['contents']))) {
                 foreach ($pages as $page) {
                     $sources[] = ['name' => $page['name'], 'contents' => $page['contents'], 'properties' => $photoProperties];
                 }
+                $added['documents'] += (int) $this->addDocumentFile($model, $documentsCollection, $file['name'], $file['contents'], $source, $documentProperties);
             } else {
                 $added['documents'] += (int) $this->addDocumentFile($model, $documentsCollection, $file['name'], $file['contents'], $source, $documentProperties);
             }
