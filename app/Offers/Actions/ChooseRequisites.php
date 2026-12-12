@@ -57,8 +57,8 @@ final class ChooseRequisites
         // Заполнено не всё, но что-то есть — отправить можно с переспросом (`warn`, как прежде «Заполнены не все данные: …»); нет ничего — нельзя.
         $some = $party && ($party->readyForContract() || $party->getMedia('passport')->isNotEmpty() || filled($party->passport) || filled($party->reg_address)
             || filled($party->inn) || $party->getMedia('card')->isNotEmpty());
-        $out[] = ['who' => 'buyer', 'scheme' => DealScheme::Insurer, 'title' => $buyer ? $buyer->name : 'Покупателя',
-            'sub' => 'Покупатель платит '.$vendor.' сам', 'gap' => $missing && ! $some ? $missing : null,
+        $out[] = ['who' => 'buyer', 'scheme' => DealScheme::Insurer, 'title' => $buyer ? $buyer->name : 'Покупатель',
+            'sub' => 'Платит '.$vendor.' сам', 'gap' => $missing && ! $some ? $missing : null,
             'warn' => $missing && $some ? ($party->gapWord() ?? mb_lcfirst($missing)) : null, 'now' => ! $now->paysCar()];
 
         return $out;

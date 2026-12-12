@@ -18,20 +18,28 @@
     <div data-controller="sheet" class="contents">
         <button type="button" data-action="sheet#open" {{ $attributes->merge(['class' => 'btn '.(str_contains((string) $attributes->get('class'), 'btn-accent') ? '' : 'btn-quiet')]) }}><x-ui.icon :name="$icon" class="size-5"/>{{ $label }}</button>
         <x-ui.sheet :id="$sid" title="Чьи реквизиты отправить" center>
+            {{-- Строки вариантом А (12.12.2026, владелец выбрал из макетов: «в приложениях иконка слева»): кружок значка (здание у нашего
+                 юрлица, аватар покупателя), название и подпись, справа «›», у выбранного — галка; линия от текста. --}}
             <div class="list">
                 @foreach (ChooseRequisites::options($deal) as $o)
+                    @php
+                        $person = $o['who'] === 'buyer' ? $deal->contract?->buyer : null;
+                        $icon = $o['who'] === 'buyer' ? ($person ? null : 'user') : 'building';
+                    @endphp
                     @if ($o['gap'] && $o['who'] === 'buyer' && $number)
                         {{-- Данных покупателя нет — строка ведёт в его шторку (кнопки справа в строке не ставим). --}}
-                        <a href="/offers/{{ $number }}?buyer=1#invoice-buyer" class="row" data-turbo-frame="_top">
-                            <span class="min-w-0 flex-1"><span class="block break-words text-ink-muted">{{ $o['title'] }}</span><span class="row-sub">{{ $o['gap'] }}, заполнить</span></span>
+                        <a href="/offers/{{ $number }}?buyer=1#invoice-buyer" class="row w-full" data-turbo-frame="_top">
+                            @if ($person)<x-ui.row-icon><x-ui.avatar :user="$person" :size="36"/></x-ui.row-icon>@else<x-ui.row-icon :name="$icon"/>@endif
+                            <span class="min-w-0 flex-1"><span class="block break-words text-ink-muted">{{ $o['title'] }}</span><span class="row-sub">{{ $person ? $o['gap'].', заполнить' : 'Не выбран, заполнить' }}</span></span>
                             <x-ui.chevron/>
                         </a>
                     @elseif ($o['gap'])
-                        <div class="row"><span class="min-w-0 flex-1"><span class="block break-words text-ink-muted">{{ $o['title'] }}</span><span class="row-sub">{{ $o['gap'] }}</span></span></div>
+                        <div class="row w-full"><x-ui.row-icon :name="$icon ?? 'user'"/><span class="min-w-0 flex-1"><span class="block break-words text-ink-muted">{{ $o['title'] }}</span><span class="row-sub">{{ $o['gap'] }}</span></span></div>
                     @else
                         @php
                             // Покупатель с непроверенными реквизитами — проверка на странице машины (`DealController::requisites`), туда и уходим.
                             $check = $o['who'] === 'buyer' && $deal->contract?->needsBuyerCheck();
+                            $chosen = $o['now'] && $deal->scheme_fixed_at;
                         @endphp
                         <form method="post" action="/work/deals/{{ $deal->id }}/requisites" class="contents" @if ($check) data-turbo-frame="_top" @endif
                             @if ($o['warn'] ?? null) data-turbo-confirm="Заполнены не все данные: {{ $o['warn'] }}. Отправить реквизиты?" data-turbo-confirm-label="Отправить" @endif>
@@ -39,8 +47,9 @@
                             <input type="hidden" name="who" value="{{ $o['who'] }}">
                             <input type="hidden" name="letters" value="{{ $url }}">
                             <button class="row w-full cursor-pointer text-left">
-                                <span class="min-w-0 flex-1"><span class="block break-words">{{ $o['title'] }}</span><span class="row-sub">{{ ($o['warn'] ?? null) ? 'Заполнено не всё: '.$o['warn'] : (($check ?? false) ? 'Сначала проверить реквизиты' : $o['sub']) }}</span></span>
-                                @if ($o['now'] && $deal->scheme_fixed_at)<x-ui.icon name="check" class="size-5 shrink-0 text-accent-text"/>@endif
+                                @if ($person)<x-ui.row-icon><x-ui.avatar :user="$person" :size="36"/></x-ui.row-icon>@else<x-ui.row-icon :name="$icon"/>@endif
+                                <span class="min-w-0 flex-1"><span class="block break-words">{{ $o['title'] }}</span><span class="row-sub">{{ ($o['warn'] ?? null) ? 'Заполнено не всё: '.$o['warn'] : ($check ? 'Сначала проверить реквизиты' : $o['sub']) }}</span></span>
+                                @if ($chosen)<x-ui.icon name="check" class="size-5 shrink-0 text-accent-text"/>@else<x-ui.chevron/>@endif
                             </button>
                         </form>
                     @endif

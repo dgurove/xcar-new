@@ -5216,6 +5216,16 @@ html.kb-open { --home-gap: 0px; }
 .sheet:not(.sheet-deal) .list > * + *::after, .detail-card .list > * + *::after, .sheet:not(.sheet-deal) .list > * + .contents > .row:first-of-type::after, .detail-card .list > * + .contents > .row:first-of-type::after, .sheet:not(.sheet-deal) .list > * + .contents > .contents > .row:first-of-type::after, .detail-card .list > * + .contents > .contents > .row:first-of-type::after { left: 0; }
 .sheet:not(.sheet-deal) .list > * + .row::after, .detail-card .list > * + .row::after, .sheet:not(.sheet-deal) .list > * + .contents > .row:first-of-type::after, .detail-card .list > * + .contents > .row:first-of-type::after { left: .5rem; right: .5rem; }
 .sheet:not(.sheet-deal) .fields .field, .detail-card .fields .field { padding-inline: 0; }
+/* Строка со значком — линия от текста, как в «Настройках» iOS и в списках вне окон (12.12.2026, владелец про «Чьи реквизиты отправить»:
+   «чёрточка между строками после иконки начинается»): край строки .5rem + кружок 36 (32 у `-s`) + зазор (.75rem, в CRM .5rem). */
+.sheet:not(.sheet-deal) .list > * + .row:has(> .row-icon)::after, .detail-card .list > * + .row:has(> .row-icon)::after,
+.sheet:not(.sheet-deal) .list > * + .contents > .row:first-of-type:has(> .row-icon)::after, .detail-card .list > * + .contents > .row:first-of-type:has(> .row-icon)::after { left: 3.5rem; }
+.sheet:not(.sheet-deal) .list > * + .row:has(> .row-icon-s)::after, .detail-card .list > * + .row:has(> .row-icon-s)::after,
+.sheet:not(.sheet-deal) .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after, .detail-card .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after { left: 3.25rem; }
+.surface-crm .sheet:not(.sheet-deal) .list > * + .row:has(> .row-icon)::after, .surface-crm .detail-card .list > * + .row:has(> .row-icon)::after,
+.surface-crm .sheet:not(.sheet-deal) .list > * + .contents > .row:first-of-type:has(> .row-icon)::after, .surface-crm .detail-card .list > * + .contents > .row:first-of-type:has(> .row-icon)::after { left: 3.25rem; }
+.surface-crm .sheet:not(.sheet-deal) .list > * + .row:has(> .row-icon-s)::after, .surface-crm .detail-card .list > * + .row:has(> .row-icon-s)::after,
+.surface-crm .sheet:not(.sheet-deal) .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after, .surface-crm .detail-card .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after { left: 3rem; }
 .sheet:not(.sheet-deal) .fields .field::after, .detail-card .fields .field::after { left: 0; }
 .sheet:not(.sheet-deal) .list-head, .detail-card .list-head { padding-inline: 0; }
 .sheet:not(.sheet-deal) .row:not(.list .row) { background: none; padding-inline: 0; }
