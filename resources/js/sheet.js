@@ -302,7 +302,8 @@ function attachDrag(d) {
 
     d.addEventListener('touchstart', (e) => {
         state = 'idle';
-        if (!d.matches(':modal') || reduce.matches || e.touches.length !== 1) return;
+        // Окно по центру (`sheet-center`) не смахивают — закрывают крестиком и фоном.
+        if (!d.matches(':modal') || reduce.matches || e.touches.length !== 1 || d.classList.contains('sheet-center')) return;
         if (performance.now() - (d.openedAt ?? 0) < OPEN_GRACE || !grip(d, e)) return;
         x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dy = 0; track = fling(); state = 'armed';
     }, { passive: true });

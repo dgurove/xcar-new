@@ -587,9 +587,8 @@ class DealController
         // И у закрытой (22.11.2026, `Deal::moneyOpen`): деньги правятся, пока по счетам не платили (`ChangeDealScheme` проверит сам).
         abort_unless($deal->moneyOpen() && ($deal->isActive() || $deal->moneyEditable()), 404);
         $scheme = DealScheme::from($request->validate(['scheme' => ['required', Rule::enum(DealScheme::class)]])['scheme']);
-        $change($deal, $scheme, $request->user(), $request->boolean('scheme_ok'));
         // Выбрал человек — схема железная: письма и документы поставщика её больше сами не двигают (`ChooseRequisites`, 12.12.2026).
-        $deal->forceFill(['scheme_fixed_at' => now()])->save();
+        $change($deal, $scheme, $request->user(), $request->boolean('scheme_ok'), fixed: true);
 
         return back()->with('toast', 'Схема: '.$scheme->label());
     }
@@ -602,6 +601,11 @@ class DealController
     {
         $data = $request->validate(['who' => ['required', Rule::in(['ros', 'prime', 'buyer'])], 'letters' => ['nullable', 'string', 'max:500']]);
         $deal = $choose($deal, $data['who'], $request->user());
+        // Реквизиты покупателя не проверены — сначала проверка на странице машины (`x-deal.buyer-check then=letter` шага открыта сразу),
+        // её «Всё верно, отправить реквизиты» и откроет письмо.
+        if ($data['who'] === 'buyer' && $deal->contract?->needsBuyerCheck()) {
+            return redirect('/offers/'.$deal->offer->number)->withInput(['_sheet' => 'buyer-check-'.$deal->id.'-letter']);
+        }
         // Окно письма — тем адресом, что открыла бы кнопка (ответом в ветку, шаблон шага); чужое — шаблоном реквизитов.
         $url = str_starts_with((string) ($data['letters'] ?? ''), '/work/mail/new?') ? $data['letters'] : $deal->requisitesLetterUrl();
 

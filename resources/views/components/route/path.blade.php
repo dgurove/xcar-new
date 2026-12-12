@@ -892,6 +892,8 @@
                                 $reqChoose = $reqState && \App\Offers\Actions\ChooseRequisites::offers($deal) && ! $deal->scheme_fixed_at && auth()->user()?->canEditDeals();
                             @endphp
                             @if ($reqChoose)
+                                {{-- Покупатель — в шаге и до выбора (как раньше у «Напрямую»): посмотреть, поправить, заполнить за менеджера. --}}
+                                @if ($buyerPays || $deal->contract?->buyer)<div class="list order-first w-full"><x-deal.buyer :deal="$deal" key="-step"/></div>@endif
                                 <x-deal.requisites-choice :deal="$deal" :url="$offer->vendorLetterUrl($stage)" :label="$position->letterStatus() === 'bounced' ? 'Отправить снова' : 'Отправить реквизиты'" class="btn-accent btn-s step-main order-first"/>
                                 @if ($deal->buyer_id && $deal->buyerRequisitesGap())
                                     {{-- Покупателя ещё нет — его реквизиты можно запросить у менеджера, как без выбора. --}}

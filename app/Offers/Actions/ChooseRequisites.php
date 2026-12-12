@@ -8,6 +8,7 @@ use App\Offers\Deal;
 use App\Offers\DealScheme;
 use App\Offers\OfferEventType;
 use App\Users\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -37,22 +38,28 @@ final class ChooseRequisites
     /**
      * Варианты строками шторки: `who`, схема, слова, чего не хватает (`gap`), выбран ли сейчас.
      *
-     * @return list<array{who: string, scheme: DealScheme, title: string, sub: string, gap: ?string, now: bool}>
+     * @return list<array{who: string, scheme: DealScheme, title: string, sub: string, gap: ?string, warn?: ?string, now: bool}>
      */
     public static function options(Deal $deal): array
     {
         $now = $deal->schemeOf();
         $vendor = $deal->offer?->vendor?->name ?? 'поставщику';
         $ours = fn (DealScheme $s, Seller $seller) => ['who' => $s === DealScheme::Ros ? 'ros' : 'prime', 'scheme' => $s, 'title' => $seller->config()['name'] ?? $s->short(),
-            'sub' => 'С НДС, покупатель платит '.$s->short().' по нашему счёту',
+            'sub' => 'С НДС, покупатель платит '.$s->short(),
             'gap' => Party::seller($seller)->filled() ? null : 'Нет реквизитов '.$s->short(), 'now' => $now === $s];
         $out = [$ours(DealScheme::Ros, Seller::Ros)];
         if ($now === DealScheme::Prime) {
             $out[] = $ours(DealScheme::Prime, Seller::Prime);
         }
         $buyer = $deal->contract?->buyer;
+        $party = $buyer?->party;
+        $missing = $deal->buyerRequisitesGap();
+        // Заполнено не всё, но что-то есть — отправить можно с переспросом (`warn`, как прежде «Заполнены не все данные: …»); нет ничего — нельзя.
+        $some = $party && ($party->readyForContract() || $party->getMedia('passport')->isNotEmpty() || filled($party->passport) || filled($party->reg_address)
+            || filled($party->inn) || $party->getMedia('card')->isNotEmpty());
         $out[] = ['who' => 'buyer', 'scheme' => DealScheme::Insurer, 'title' => $buyer ? $buyer->name : 'Покупателя',
-            'sub' => 'Покупатель платит '.$vendor.' сам', 'gap' => $deal->buyerRequisitesGap(), 'now' => ! $now->paysCar()];
+            'sub' => 'Покупатель платит '.$vendor.' сам', 'gap' => $missing && ! $some ? $missing : null,
+            'warn' => $missing && $some ? ($party->gapWord() ?? mb_lcfirst($missing)) : null, 'now' => ! $now->paysCar()];
 
         return $out;
     }
@@ -66,19 +73,21 @@ final class ChooseRequisites
         if ($pick['gap']) {
             throw ValidationException::withMessages(['requisites' => $pick['gap']]);
         }
-        // Метка — до смены: НДС ниже и письма потом схему за собой не тянут.
-        $deal->forceFill(['scheme_fixed_at' => now()])->save();
         $vendor = $deal->offer->vendor?->name ?? 'поставщику';
         $ourCar = $pick['scheme']->paysCar();
-        $deal = ($this->change)($deal, $pick['scheme'], $by, true, 'реквизиты '.$vendor, vat: $ourCar);
-        $offer = $deal->offer;
-        // Р.О.С. — с НДС автоматически, рукой: письмо «без НДС» потом не перебьёт (`SupplierVat::beatsHuman` у выбранной сделки молчит).
-        if ($ourCar && ($offer->supplier_vat_source !== 'human' || (int) $offer->supplier_vat === 0)) {
-            app(UpdateOffer::class)($offer, ['supplier_vat' => (int) $offer->supplier_vat ?: 22, 'supplier_vat_source' => 'human', 'supplier_vat_at' => now()],
-                $by, ['why' => 'Реквизиты '.$pick['title'].' '.$vendor]);
-        }
-        $offer->log(OfferEventType::Note, $by, ['text' => 'Реквизиты для счёта '.$vendor.': '.($ourCar ? $pick['title'] : 'покупателя '.$pick['title'])]);
 
-        return $deal->fresh(['offer']);
+        // Одним целым: не сменилась схема — нет и метки «железно».
+        return DB::transaction(function () use ($deal, $pick, $by, $vendor, $ourCar) {
+            $deal = ($this->change)($deal, $pick['scheme'], $by, true, 'реквизиты '.$vendor, vat: $ourCar, fixed: true);
+            $offer = $deal->offer;
+            // Р.О.С. — с НДС автоматически, рукой: письмо «без НДС» потом не перебьёт (`SupplierVat::beatsHuman` у выбранной сделки молчит).
+            if ($ourCar && ($offer->supplier_vat_source !== 'human' || (int) $offer->supplier_vat === 0)) {
+                app(UpdateOffer::class)($offer, ['supplier_vat' => (int) $offer->supplier_vat ?: 22, 'supplier_vat_source' => 'human', 'supplier_vat_at' => now()],
+                    $by, ['why' => 'Реквизиты '.$pick['title'].' '.$vendor]);
+            }
+            $offer->log(OfferEventType::Note, $by, ['text' => 'Реквизиты для счёта '.$vendor.': '.($ourCar ? $pick['title'] : 'покупателя '.$pick['title'])]);
+
+            return $deal->fresh(['offer']);
+        });
     }
 }

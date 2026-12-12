@@ -676,7 +676,9 @@ class AlfaRequisitesTest extends TestCase
         DealContract::for($deal->fresh())->forceFill(['buyer_user_id' => $buyer->id])->save();
         $deal->forceFill(['scheme' => \App\Offers\DealScheme::Ros])->save();
         $offer->forceFill(['supplier_vat' => 22, 'prices_include_vat' => true, 'supplier_vat_source' => 'human', 'supplier_vat_at' => now()])->saveQuietly();
-        $this->actingAs($this->admin)->post(Surface::Crm->url('/work/deals/'.$deal->id.'/requisites'), ['who' => 'buyer'])->assertSessionHasNoErrors()->assertSessionHas('letters');
+        // Реквизиты покупателя не проверены — выбор ведёт на страницу машины с открытой проверкой, письмо — из неё.
+        $this->actingAs($this->admin)->post(Surface::Crm->url('/work/deals/'.$deal->id.'/requisites'), ['who' => 'buyer'])->assertSessionHasNoErrors()
+            ->assertRedirect('/offers/'.$offer->number)->assertSessionHasInput('_sheet', 'buyer-check-'.$deal->id.'-letter')->assertSessionMissing('letters');
         $deal = $deal->fresh();
         $this->assertSame(\App\Offers\DealScheme::Insurer, $deal->schemeOf());
         $this->assertNotNull($deal->scheme_fixed_at);

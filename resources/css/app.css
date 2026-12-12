@@ -4295,6 +4295,13 @@ html.kb-open { --home-gap: 0px; }
     .sheet-tall.sheet-compact .sheet-x { display: inline-flex; }
     .sheet-tall.sheet-compact .sheet-back { display: none; }
   }
+  /* Окно по центру и на телефоне (`x-ui.sheet center`): как окно ПК, без ручки; свайпа нет (`sheet.js`). */
+  @media (max-width: 639.98px) {
+    .sheet-center { margin: auto; width: calc(100% - 2rem); border-radius: var(--radius-xl); --sheet-pad-b: 1.25rem; }
+    .sheet-center::before { display: none; }
+    .sheet-center[open] { animation: dialog-in var(--dur) var(--ease-out); }
+    .sheet-center.is-closing { animation: dialog-in var(--dur-fast) var(--ease-in) reverse both; }
+  }
   /* Заголовок высокого окна переносится целиком; на телефоне — вровень с именами писем (кружок 24 + зазор), «‹» и «×» —
      по первой строке. */
   /* Размером с текст, полужирным 500 (17.11.2026, владелец выбрал из вариантов: 17 px в три строки было «слишком огромным»). */

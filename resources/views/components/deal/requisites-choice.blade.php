@@ -17,7 +17,7 @@
 @else
     <div data-controller="sheet" class="contents">
         <button type="button" data-action="sheet#open" {{ $attributes->merge(['class' => 'btn '.(str_contains((string) $attributes->get('class'), 'btn-accent') ? '' : 'btn-quiet')]) }}><x-ui.icon :name="$icon" class="size-5"/>{{ $label }}</button>
-        <x-ui.sheet :id="$sid" title="Чьи реквизиты отправить">
+        <x-ui.sheet :id="$sid" title="Чьи реквизиты отправить" center>
             <div class="list">
                 @foreach (ChooseRequisites::options($deal) as $o)
                     @if ($o['gap'] && $o['who'] === 'buyer' && $number)
@@ -29,12 +29,17 @@
                     @elseif ($o['gap'])
                         <div class="row"><span class="min-w-0 flex-1"><span class="block break-words text-ink-muted">{{ $o['title'] }}</span><span class="row-sub">{{ $o['gap'] }}</span></span></div>
                     @else
-                        <form method="post" action="/work/deals/{{ $deal->id }}/requisites" class="contents">
+                        @php
+                            // Покупатель с непроверенными реквизитами — проверка на странице машины (`DealController::requisites`), туда и уходим.
+                            $check = $o['who'] === 'buyer' && $deal->contract?->needsBuyerCheck();
+                        @endphp
+                        <form method="post" action="/work/deals/{{ $deal->id }}/requisites" class="contents" @if ($check) data-turbo-frame="_top" @endif
+                            @if ($o['warn'] ?? null) data-turbo-confirm="Заполнены не все данные: {{ $o['warn'] }}. Отправить реквизиты?" data-turbo-confirm-label="Отправить" @endif>
                             @csrf
                             <input type="hidden" name="who" value="{{ $o['who'] }}">
                             <input type="hidden" name="letters" value="{{ $url }}">
                             <button class="row w-full cursor-pointer text-left">
-                                <span class="min-w-0 flex-1"><span class="block break-words">{{ $o['title'] }}</span><span class="row-sub">{{ $o['sub'] }}</span></span>
+                                <span class="min-w-0 flex-1"><span class="block break-words">{{ $o['title'] }}</span><span class="row-sub">{{ ($o['warn'] ?? null) ? 'Заполнено не всё: '.$o['warn'] : (($check ?? false) ? 'Сначала проверить реквизиты' : $o['sub']) }}</span></span>
                                 @if ($o['now'] && $deal->scheme_fixed_at)<x-ui.icon name="check" class="size-5 shrink-0 text-accent-text"/>@endif
                             </button>
                         </form>

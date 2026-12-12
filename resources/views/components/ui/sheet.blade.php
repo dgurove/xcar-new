@@ -6,11 +6,13 @@
      bare — без строки заголовка с крестиком: закрывают свайпом, фоном и своей кнопкой (подключение Telegram);
      tools — кнопки в строке заголовка перед крестиком (окно писем: ✨ своего предмета);
      anchor — на ПК с мышью (от 1024, pointer: fine) не шторка с затемнением, а поповер у нажатой кнопки (чипы фильтра):
-     страница видна, клик мимо и Esc закрывают; на телефоне — шторка как обычно (sheet_controller). --}}
-@props(['id', 'title' => null, 'open' => false, 'wide' => false, 'tall' => false, 'inflow' => false, 'bare' => false, 'tools' => null, 'anchor' => false])
+     страница видна, клик мимо и Esc закрывают; на телефоне — шторка как обычно (sheet_controller);
+     center — окно по центру и на телефоне, без ручки и свайпа: короткий выбор из пары строк («Чьи реквизиты отправить», 12.12.2026,
+     владелец: «не шторкой снизу, а нормальным окном»). --}}
+@props(['id', 'title' => null, 'open' => false, 'wide' => false, 'tall' => false, 'inflow' => false, 'bare' => false, 'tools' => null, 'anchor' => false, 'center' => false])
 {{-- Ошибки проверки формы этой шторки (sheet.js кладёт в форму _sheet = id) — открыта сама, полей не перечислять. --}}
 @php $open = $open || (($errors ?? null)?->any() && old('_sheet') === $id); @endphp
-<dialog id="{{ $id }}" {{ $attributes->class(['sheet', 'sheet-wide' => $wide, 'sheet-tall' => $tall, 'sheet--inflow' => $inflow]) }} data-sheet-target="dialog" data-action="click->sheet#backdrop" @if ($anchor) data-sheet-anchor @endif @if ($open) data-sheet-open-value="true" @endif>
+<dialog id="{{ $id }}" {{ $attributes->class(['sheet', 'sheet-wide' => $wide, 'sheet-tall' => $tall, 'sheet--inflow' => $inflow, 'sheet-center' => $center]) }} data-sheet-target="dialog" data-action="click->sheet#backdrop" @if ($anchor) data-sheet-anchor @endif @if ($open) data-sheet-open-value="true" @endif>
     @if (! $bare && ($title || !$inflow))
     <div class="sheet-bar mb-4 flex justify-between gap-3{{ $tall ? ' sheet-head items-start' : ' items-center' }}{{ $title || $tools ? '' : ' sheet-bar--bare' }}">
         @if ($tall)<button type="button" class="sheet-close sheet-back -ml-2" data-action="sheet#close" aria-label="Назад"><x-ui.icon name="chevron-left" class="size-5"/></button>@endif

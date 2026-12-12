@@ -21,8 +21,9 @@ final class ChangeDealScheme
     /**
      * @param  ?string  $why  откуда смена, дописывается в «Историю» («по письму поставщика» — `SchemeFollowsVat`)
      * @param  bool  $vat  уход с Р.О.С. у Альфы снимает НДС; выбор «реквизиты покупателя» (`ChooseRequisites`) — нет: напрямую с НДС — норма
+     * @param  bool  $fixed  выбрал человек — схема железная (`deals.scheme_fixed_at`): письма и документы поставщика её больше не двигают
      */
-    public function __invoke(Deal $deal, DealScheme $scheme, User $by, bool $ok = true, ?string $why = null, bool $vat = true): Deal
+    public function __invoke(Deal $deal, DealScheme $scheme, User $by, bool $ok = true, ?string $why = null, bool $vat = true, bool $fixed = false): Deal
     {
         $deal->loadMissing('offer.vendor');
         if (! in_array($scheme, DealScheme::casesFor($deal->offer->vendor, $deal->offer), true)) {
@@ -32,6 +33,8 @@ final class ChangeDealScheme
             throw ValidationException::withMessages(['scheme' => $ask, 'scheme_check' => '1']);
         }
         $was = $deal->schemeOf();
+        // Метка — до смены: НДС и счета, что двинутся следом, схему за собой уже не тянут (`SchemeFollowsVat`).
+        $fixed && $deal->forceFill(['scheme_fixed_at' => now()])->save();
         if ($was === $scheme) {
             return $deal;
         }

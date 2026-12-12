@@ -136,7 +136,6 @@ class RosSchemeTest extends TestCase
         app(ChangeDealScheme::class)($deal->fresh(), DealScheme::Ros, $this->admin);
         $deal = $deal->fresh();
         $this->assertTrue(\App\Offers\Actions\ChooseRequisites::offers($deal));
-        $vat = $deal->offer->supplier_vat;
         $crm = fn (string $p) => \App\Support\Surface::Crm->url($p);
 
         // Покупателя ещё нет — вариант «покупатель» не выбрать.
@@ -154,7 +153,6 @@ class RosSchemeTest extends TestCase
         \App\Offers\SupplierVat::put($deal->offer->fresh(), 0, 'letter', null, now()->addMinute(), \App\Billing\Robot::user());
         $this->assertSame(DealScheme::Ros, $deal->fresh()->schemeOf());
         $this->assertGreaterThan(0, (int) $deal->offer->fresh()->supplier_vat);
-        $this->assertNotNull($vat);
     }
 
     public function test_our_company_is_not_a_buyer(): void

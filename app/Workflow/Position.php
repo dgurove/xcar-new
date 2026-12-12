@@ -571,7 +571,8 @@ class Position extends Model
         // письмо показали Корабельникову, Андрей писал Альфе руками).
         $asks = $lead && $lead['kind'] === ReplyKind::Requisites && $this->deal;
         // Чьи реквизиты — ещё не выбрали (12.12.2026, `ChooseRequisites`): «Реквизиты» открывает окно машины, выбор — в шаге.
-        $choose = $asks && \App\Offers\Actions\ChooseRequisites::offers($this->deal) && ! $this->deal->scheme_fixed_at && $this->deal->requisitesSendUrl();
+        $choose = $asks && ! $this->deal->scheme_fixed_at && $this->offer->vendor?->pay_before_pickup
+            && \App\Offers\Actions\ChooseRequisites::offers($this->deal) && $this->deal->requisitesSendUrl();
         $requisites = ! $choose && $asks && ($this->deal->schemeOf()->paysCar() || $this->deal->isGarageUs())
             ? $this->deal->requisitesSendUrl() : null;
         $action = $requisites || $choose ? 'answer' : ($lead ? $lead['kind']->action() : 'read');
