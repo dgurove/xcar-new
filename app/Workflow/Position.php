@@ -569,10 +569,14 @@ class Position extends Model
         $lead = ReplyReview::leads()->get($this->offer_id);
         // Просят реквизиты, а счёт — на нас (Р.О.С., ПРАЙМ): менеджеру показывать нечего, отвечаем сами (09.12.2026, Z691/046/02300/26:
         // письмо показали Корабельникову, Андрей писал Альфе руками).
-        $requisites = $lead && $lead['kind'] === ReplyKind::Requisites && $this->deal && ($this->deal->schemeOf()->paysCar() || $this->deal->isGarageUs())
+        $asks = $lead && $lead['kind'] === ReplyKind::Requisites && $this->deal;
+        // Чьи реквизиты — ещё не выбрали (12.12.2026, `ChooseRequisites`): «Реквизиты» открывает окно машины, выбор — в шаге.
+        $choose = $asks && \App\Offers\Actions\ChooseRequisites::offers($this->deal) && ! $this->deal->scheme_fixed_at && $this->deal->requisitesSendUrl();
+        $requisites = ! $choose && $asks && ($this->deal->schemeOf()->paysCar() || $this->deal->isGarageUs())
             ? $this->deal->requisitesSendUrl() : null;
-        $action = $requisites ? 'answer' : ($lead ? $lead['kind']->action() : 'read');
+        $action = $requisites || $choose ? 'answer' : ($lead ? $lead['kind']->action() : 'read');
         $button = match (true) {
+            (bool) $choose => ['label' => 'Реквизиты', 'row' => true],
             (bool) $requisites => ['label' => 'Реквизиты', 'letters' => $requisites],
             $action === 'declined' || ! $lead => ['label' => 'Открыть', 'row' => true],
             $action === 'answer' => ['label' => 'Ответить', 'letters' => '/offers/'.$number.'/letters?'.http_build_query(['reply' => 1, 'at' => $lead['letter']->id])],

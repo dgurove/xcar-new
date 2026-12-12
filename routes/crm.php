@@ -212,7 +212,7 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         Route::put('/work/deals/{deal}/owner', [DealContractController::class, 'owner']);
         // Схема сделки («Кому платит покупатель», через Р.О.С.) — и модератору (17.11.2026, владелец).
         Route::post('/work/deals/{deal}/scheme', [DealController::class, 'scheme']);
-        Route::post('/work/deals/{deal}/scheme-alert', [DealController::class, 'schemeAlert']);
+        Route::post('/work/deals/{deal}/requisites', [DealController::class, 'requisites']);
         // «Отправить менеджеру» у счёта и договора (16.11.2026): сотрудник проверил — менеджер видит.
         Route::post('/work/deals/{deal}/invoices/{invoice}/show', [DealContractController::class, 'showInvoice']);
         // Счёт за ТС и ссылка на подбор — одной кнопкой (25.11.2026, группа «Счёт и подбор» в «Продаже»).

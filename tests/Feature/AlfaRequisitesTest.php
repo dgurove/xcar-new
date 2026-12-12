@@ -665,6 +665,24 @@ class AlfaRequisitesTest extends TestCase
         $this->assertNotNull($deal->fresh()->openRequirement);
     }
 
+    /** «Чьи реквизиты» → покупатель (12.12.2026): «Напрямую», НДС не снимается (напрямую с НДС — норма), схема железно. */
+    public function test_requisites_choice_buyer_keeps_vat(): void
+    {
+        [$offer, $deal] = $this->payStep();
+        // Покупатель — организация с реквизитами (паспорт ей не нужен).
+        $buyer = User::create(['name' => 'ООО «Ромашка»', 'roles' => [Role::Buyer], 'manager_id' => $this->manager->id, 'approved_at' => now()]);
+        Party::forUser($buyer)->forceFill(['kind' => \App\Billing\PartyKind::Company, 'name' => 'ООО «Ромашка»', 'inn' => '7701234567', 'kpp' => '770101001',
+            'legal_address' => 'Москва, ул. Тверская, 1', 'director' => 'Иванов И. И.'])->save();
+        DealContract::for($deal->fresh())->forceFill(['buyer_user_id' => $buyer->id])->save();
+        $deal->forceFill(['scheme' => \App\Offers\DealScheme::Ros])->save();
+        $offer->forceFill(['supplier_vat' => 22, 'prices_include_vat' => true, 'supplier_vat_source' => 'human', 'supplier_vat_at' => now()])->saveQuietly();
+        $this->actingAs($this->admin)->post(Surface::Crm->url('/work/deals/'.$deal->id.'/requisites'), ['who' => 'buyer'])->assertSessionHasNoErrors()->assertSessionHas('letters');
+        $deal = $deal->fresh();
+        $this->assertSame(\App\Offers\DealScheme::Insurer, $deal->schemeOf());
+        $this->assertNotNull($deal->scheme_fixed_at);
+        $this->assertSame(22, (int) $offer->fresh()->supplier_vat);
+    }
+
     /**
      * Чек к счёту Р.О.С. за ТС, а деньги ушли Альфе (12.12.2026, ГАЗ 2824NE): красным у «Поступила», «Это оплата поставщику» — схема
      * «Напрямую», счёт Р.О.С. гаснет, чек — документом об оплате поставщику, шаг пройден.
@@ -680,13 +698,13 @@ class AlfaRequisitesTest extends TestCase
         $sale = app(\App\Billing\Actions\IssueInvoice::class)(\App\Billing\Party::forUser($deal->buyer), $this->admin, 'issued', ChargeKind::Sale, null,
             lines: [['title' => 'ТС', 'qty' => 1, 'unit' => 'pc', 'price' => 900000.0, 'kind' => ChargeKind::Sale->value]], dealId: $deal->id, offerId: $deal->offer_id, seller: \App\Billing\Seller::Ros);
         $claim = app(\App\Billing\Actions\ClaimPayment::class)($sale, $this->admin, 900000, now(), UploadedFile::fake()->createWithContent('chek.pdf', "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF"));
-        $claim->forceFill(['payee_alert' => 'Получатель АО "АльфаСтрахование", ИНН 7713056834, не ООО «Р.О.С.»'])->save();
+        $claim->forceFill(['payee_alert' => 'Получатель по чеку АО "АльфаСтрахование"', 'payee_inn' => '7713056834'])->save();
         // Кнопка — только когда получатель именно поставщик (ИНН его карточки); пока карточки нет — только красная строка.
-        $this->actingAs($this->admin)->followingRedirects()->get($crm('/work/deals/'.$deal->id))->assertSee('ИНН 7713056834')->assertDontSee('Это оплата поставщику');
+        $this->actingAs($this->admin)->followingRedirects()->get($crm('/work/deals/'.$deal->id))->assertSee('Получатель по чеку')->assertDontSee('Это оплата поставщику');
         $vendor = $offer->vendor;
         $vendor->forceFill(['party_id' => \App\Billing\Party::create(['kind' => \App\Billing\PartyKind::Company, 'name' => 'АО «АльфаСтрахование»', 'inn' => '7713056834'])->id])->save();
 
-        $this->actingAs($this->admin)->followingRedirects()->get($crm('/work/deals/'.$deal->id))->assertSee('Это оплата поставщику')->assertSee('ИНН 7713056834');
+        $this->actingAs($this->admin)->followingRedirects()->get($crm('/work/deals/'.$deal->id))->assertSee('Это оплата поставщику');
         $this->actingAs($this->admin)->post($crm('/work/payments/'.$claim->id.'/to-supplier'))->assertSessionHasNoErrors();
         $this->assertNull(Payment::find($claim->id));
         $this->assertSame(\App\Offers\DealScheme::Insurer, $deal->fresh()->schemeOf());

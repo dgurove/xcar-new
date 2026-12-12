@@ -10,8 +10,8 @@ use Throwable;
  * Кому ушли деньги по чеку заявки (12.12.2026, владелец по ГАЗ 2824NE 8192/046/06667/26: покупатель оплатил счёт Альфы, чек Сбера —
  * «Получатель АО "АльфаСтрахование", ИНН 7713056834», а его приложили оплатой нашего счёта Р.О.С., и «Поступила» никто не перепроверил).
  * Читаем только текстовый слой PDF (чеки банков из приложений), без OCR: фото чека — молча. Получатель с ИНН не продавца счёта —
- * строкой в заявке (`billing_payments.payee_alert`): красным у «Поступила» (`x-deal.claim-acts`), рядом — «Это оплата поставщику»
- * (`SwapPaymentProof::toSupplier`).
+ * серой строкой у «Поступила» (`billing_payments.payee_alert`, `x-deal.claim-acts`; это бывает и нормой — владелец: «зачем орать
+ * красным»), ИНН — `payee_inn`; ИНН поставщика машины — ещё и «Это оплата поставщику» (`SwapPaymentProof::toSupplier`).
  */
 final class SlipPayee
 {
@@ -47,7 +47,7 @@ final class SlipPayee
     {
         $inn = (string) ($deal->offer?->vendor?->party?->inn ?? '');
 
-        return $inn !== '' && $payment->payee_alert !== null && str_contains($payment->payee_alert, 'ИНН '.$inn.',');
+        return $inn !== '' && $payment->payee_inn === $inn;
     }
 
     /** Отметить заявку, если по чеку деньги ушли не продавцу счёта; иначе снять отметку. */
@@ -59,11 +59,12 @@ final class SlipPayee
             $text = $slip && is_file($slip->getPath()) ? AttachmentText::of($slip->getPath(), $slip->file_name, $slip->mime_type) : null;
             $payee = $text && AttachmentText::readable($text) ? self::of($text) : null;
             $ours = (string) ($seller?->config()['inn'] ?? '');
-            $alert = $payee && $payee['inn'] && $ours !== '' && $payee['inn'] !== $ours
-                ? 'Получатель '.($payee['name'] ?? 'по чеку').', ИНН '.$payee['inn'].', не '.($seller->config()['name'] ?? 'мы')
-                : null;
-            if ($payment->payee_alert !== $alert) {
-                $payment->forceFill(['payee_alert' => $alert])->saveQuietly();
+            // Словами — кому ушло, серой строкой, без «не Р.О.С.» и ИНН (12.12.2026, владелец: «зачем такие скримеры»); ИНН — отдельно,
+            // по нему «Это оплата поставщику» (`toVendor`).
+            $other = $payee && $payee['inn'] && $ours !== '' && $payee['inn'] !== $ours;
+            $alert = $other ? 'Получатель по чеку '.($payee['name'] ?? 'с ИНН '.$payee['inn']) : null;
+            if ($payment->payee_alert !== $alert || $payment->payee_inn !== ($other ? $payee['inn'] : null)) {
+                $payment->forceFill(['payee_alert' => $alert, 'payee_inn' => $other ? $payee['inn'] : null])->saveQuietly();
             }
         } catch (Throwable $e) {
             Log::warning('Получатель по чеку не прочитан', ['payment' => $payment->id, 'error' => $e->getMessage()]);

@@ -152,7 +152,7 @@
                 $reqUrl = $reqDeal && $m->date_at?->gte($reqDeal->created_at) && \App\Offers\InsurerReplies::asksRequisites($m) ? $reqDeal->requisitesSendUrl() : null;
             @endphp
             @if ($reqUrl)
-                <x-mail.window-button :url="$reqUrl" icon="send" label="Отправить реквизиты" class="btn-accent btn-s mt-3 w-full sm:w-auto"/>
+                <x-deal.requisites-choice :deal="$reqDeal" :url="$reqUrl" label="Отправить реквизиты" class="btn-accent btn-s mt-3 w-full sm:w-auto"/>
             @endif
             @if ($reply)
                 {{-- Ответ и пересылка — редактором здесь, под письмом; «Отмена» снова пустой фрейм. --}}

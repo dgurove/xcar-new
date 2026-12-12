@@ -84,7 +84,7 @@ class Deal extends Model implements HasMedia
 
     protected function casts(): array
     {
-        return ['scheme_at' => 'datetime', 'parallel' => 'bool', 'amount' => 'int', 'cost' => 'int', 'supplier_cost' => 'int', 'owner_price' => 'int', 'share' => 'int', 'commission' => 'int', 'reward_on_top' => 'bool', 'scheme' => DealScheme::class, 'garage_payer' => GaragePayer::class, 'buyer_later' => 'bool', 'closed_at' => 'datetime', 'cancelled_at' => 'datetime', 'agreed_at' => 'datetime', 'buyer_asked_at' => 'datetime', 'signing_slots' => 'array', 'signing_at' => 'datetime', 'signing_asked_at' => 'datetime', 'signing_wish' => 'array', 'signing_declined' => 'array', 'prepaid_at' => 'datetime', 'supplier_paid_at' => 'datetime', 'contract_signed_at' => 'datetime', 'paid_in_at' => 'datetime', 'dates_by_hand' => 'array', 'receiver_at' => 'datetime', 'auction_at' => 'datetime', 'shadow_at' => 'datetime', 'reissue_at' => 'datetime', 'manager_sees' => 'array', 'manager_done_at' => 'datetime', 'fee_link' => 'bool'];
+        return ['scheme_at' => 'datetime', 'parallel' => 'bool', 'amount' => 'int', 'cost' => 'int', 'supplier_cost' => 'int', 'owner_price' => 'int', 'share' => 'int', 'commission' => 'int', 'reward_on_top' => 'bool', 'scheme' => DealScheme::class, 'garage_payer' => GaragePayer::class, 'buyer_later' => 'bool', 'closed_at' => 'datetime', 'cancelled_at' => 'datetime', 'agreed_at' => 'datetime', 'buyer_asked_at' => 'datetime', 'signing_slots' => 'array', 'signing_at' => 'datetime', 'signing_asked_at' => 'datetime', 'signing_wish' => 'array', 'signing_declined' => 'array', 'prepaid_at' => 'datetime', 'supplier_paid_at' => 'datetime', 'contract_signed_at' => 'datetime', 'paid_in_at' => 'datetime', 'dates_by_hand' => 'array', 'receiver_at' => 'datetime', 'auction_at' => 'datetime', 'shadow_at' => 'datetime', 'reissue_at' => 'datetime', 'manager_sees' => 'array', 'manager_done_at' => 'datetime', 'fee_link' => 'bool', 'scheme_fixed_at' => 'datetime'];
     }
 
     public function offer(): BelongsTo
@@ -1216,7 +1216,11 @@ class Deal extends Model implements HasMedia
      */
     public function requisitesSendUrl(): ?string
     {
-        $stage = $this->isActive() && $this->requisitesGap() === null ? $this->offer?->position(Track::Sale)?->stage : null;
+        // Где реквизиты выбирают (Р.О.С. или покупателя, `ChooseRequisites`, 12.12.2026) — хватит любого готового варианта.
+        $ready = \App\Offers\Actions\ChooseRequisites::offers($this)
+            ? collect(\App\Offers\Actions\ChooseRequisites::options($this))->contains(fn ($o) => $o['gap'] === null)
+            : $this->requisitesGap() === null;
+        $stage = $this->isActive() && $ready ? $this->offer?->position(Track::Sale)?->stage : null;
         $early = $stage && ! $stage->isLetterStep() && SupplierInvoice::current($this->offer)->isEmpty();
 
         return $stage && ($stage->isRequisitesStep() || $early) ? $this->requisitesLetterUrl() : null;
@@ -1408,6 +1412,13 @@ class Deal extends Model implements HasMedia
         if ($this->schemeOf()->paysCar() || $this->isGarageUs()) {
             return Party::seller($this->seller())->filled() ? null : 'Нет реквизитов '.$this->seller()->short();
         }
+
+        return $this->buyerRequisitesGap();
+    }
+
+    /** Чего не хватает реквизитам покупателя для счёта поставщика (и при выборе «Чьи реквизиты отправить», `ChooseRequisites`). */
+    public function buyerRequisitesGap(): ?string
+    {
         $party = $this->contract?->buyer?->party;
         // Оформляет на себя (13.11.2026) — нужен его же паспорт, а не «покупатель».
         if ($this->contract?->buyer && $this->selfBuy()) {

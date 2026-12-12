@@ -109,7 +109,7 @@ class RosSchemeTest extends TestCase
         $this->assertSame(0, \App\Offers\SupplierVat::fromText('ДКП: в том числе НДС 22 % - О,00 (Ноль рублей 00 копеек)'));
     }
 
-    public function test_paid_supplier_keeps_scheme_and_alerts(): void
+    public function test_paid_supplier_keeps_scheme_quietly(): void
     {
         $deal = $this->deal();
         $offer = $deal->offer->fresh();
@@ -119,12 +119,42 @@ class RosSchemeTest extends TestCase
         \App\Offers\SupplierVat::put($offer->fresh(), 0, 'letter', null, now(), \App\Billing\Robot::user());
         $deal = $deal->fresh();
         $this->assertSame(DealScheme::Ros, $deal->schemeOf(), 'поставщику платили — сама не меняется');
-        $this->assertStringContainsString('без НДС, а сделка через Р.О.С.', (string) $deal->scheme_alert);
+        // Без красного и уведомлений — строкой в «Историю», один раз (владелец: «зачем такие скримеры»).
+        $notes = fn () => $offer->events()->where('payload->text', 'like', '%без НДС, сделка через Р.О.С.%')->count();
+        $this->assertSame(1, $notes());
+        \App\Offers\Actions\SchemeFollowsVat::note($deal, (string) $deal->scheme_alert);
+        $this->assertSame(1, $notes());
+    }
 
-        $this->actingAs($this->admin)->post(\App\Support\Surface::Crm->url('/work/deals/'.$deal->id.'/scheme-alert'))->assertRedirect();
-        $this->assertNull($deal->fresh()->scheme_alert);
-        \App\Offers\Actions\SchemeFollowsVat::alert($deal->fresh(), $deal->scheme_alert);
-        $this->assertNull($deal->fresh()->scheme_alert, '«Оставить как есть» — второй раз не будим');
+    /**
+     * «Чьи реквизиты отправить» (12.12.2026, владелец): выбор ставит схему железно — покупатель → «Напрямую» без снятия НДС, Р.О.С. →
+     * Р.О.С. с НДС рукой; потом «без НДС» от поставщика схему не двигает. Окно письма — тем адресом, что открыла бы кнопка.
+     */
+    public function test_requisites_choice_fixes_scheme(): void
+    {
+        $deal = $this->deal(true);
+        app(ChangeDealScheme::class)($deal->fresh(), DealScheme::Ros, $this->admin);
+        $deal = $deal->fresh();
+        $this->assertTrue(\App\Offers\Actions\ChooseRequisites::offers($deal));
+        $vat = $deal->offer->supplier_vat;
+        $crm = fn (string $p) => \App\Support\Surface::Crm->url($p);
+
+        // Покупателя ещё нет — вариант «покупатель» не выбрать.
+        $this->actingAs($this->admin)->post($crm('/work/deals/'.$deal->id.'/requisites'), ['who' => 'buyer'])->assertSessionHasErrors('requisites');
+
+        $this->actingAs($this->admin)->post($crm('/work/deals/'.$deal->id.'/requisites'), ['who' => 'ros', 'letters' => '/work/mail/new?offer=1&template=2'])
+            ->assertSessionHas('letters', '/work/mail/new?offer=1&template=2');
+        $deal = $deal->fresh();
+        $this->assertSame(DealScheme::Ros, $deal->schemeOf());
+        $this->assertNotNull($deal->scheme_fixed_at);
+        $this->assertSame('human', $deal->offer->supplier_vat_source);
+        $this->assertGreaterThan(0, (int) $deal->offer->supplier_vat);
+
+        // Железно: «без НДС» в письме и счёт поставщика схему больше не двигают.
+        \App\Offers\SupplierVat::put($deal->offer->fresh(), 0, 'letter', null, now()->addMinute(), \App\Billing\Robot::user());
+        $this->assertSame(DealScheme::Ros, $deal->fresh()->schemeOf());
+        $this->assertGreaterThan(0, (int) $deal->offer->fresh()->supplier_vat);
+        $this->assertNotNull($vat);
     }
 
     public function test_our_company_is_not_a_buyer(): void

@@ -342,9 +342,7 @@ final class SupplierVat
             }
             $what = 'НДС поставщика '.Vat::label($rate).' '.self::fromWord($source)
                 .($paid ? ', а счёт за ТС уже оплачен с другим НДС, нужно разобраться' : ', счёт за ТС по нему');
-            // Схема с нашим счётом за ТС, а поставщик «без НДС», и сама смениться не смогла — громко уже сказала тревога
-            // (`SchemeFollowsVat::alert`), второе уведомление о том же не нужно.
-            ($rate === 0 && $deal->scheme_alert) || Notify::toDeals(DealEventNotice::supplierVat($deal, $what, $paid));
+            Notify::toDeals(DealEventNotice::supplierVat($deal, $what, $paid));
         }
 
         return true;
@@ -358,6 +356,11 @@ final class SupplierVat
      */
     private static function beatsHuman(Offer $offer, int $rate, string $source, ?Carbon $at): bool
     {
+        // Реквизиты поставщику выбрали (`ChooseRequisites`) — ставка человека железная.
+        if (Deal::where('offer_id', $offer->id)->active()->whereNotNull('scheme_fixed_at')->exists()) {
+            return false;
+        }
+
         return $rate === 0 && (int) $offer->supplier_vat > 0 && in_array($source, ['letter', 'document'], true)
             && $at !== null && (! $offer->supplier_vat_at || $at->gt($offer->supplier_vat_at));
     }

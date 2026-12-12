@@ -6,8 +6,6 @@ use App\Offers\Deal;
 use App\Offers\DealScheme;
 use App\Offers\Offer;
 use App\Offers\SupplierInvoicePayer;
-use App\Notifications\DealEventNotice;
-use App\Notifications\Notify;
 use App\Users\User;
 
 /**
@@ -28,7 +26,9 @@ final class SchemeFollowsVat
     public function __invoke(Offer $offer, ?User $by): ?DealScheme
     {
         $deal = Deal::where('offer_id', $offer->id)->active()->latest('id')->first();
-        if (! $deal || ! $by || $deal->isGarage() || $deal->isAuction()) {
+        // Схему выбрал человек — реквизитами поставщику или строкой «Кому платит покупатель» (`ChooseRequisites`, 12.12.2026,
+        // владелец: «что выбрали, то и ставить железно») — ставка её больше не двигает.
+        if (! $deal || ! $by || $deal->isGarage() || $deal->isAuction() || $deal->scheme_fixed_at) {
             return null;
         }
         $deal->setRelation('offer', $offer);
@@ -45,11 +45,11 @@ final class SchemeFollowsVat
             return null;
         }
         if (! self::canFollow($deal)) {
-            // Р.О.С. без НДС, а по деньгам уже двигались — сами не меняем, но и не молчим (12.12.2026, ГАЗ 2824NE). Наоборот (с НДС, а
-            // сделка напрямую) — норма, тревоги нет.
+            // Р.О.С. без НДС, а по деньгам уже двигались — сами не меняем; строкой в «Историю», без красного и уведомлений (12.12.2026,
+            // владелец: «зачем такие скримеры»). Наоборот (с НДС, а сделка напрямую) — норма, ни слова.
             $who = $offer->vendor?->name ?? 'Поставщик';
             $said = match ($offer->supplier_vat_source) { 'letter' => $who.' пишет, что без НДС', 'document' => 'В документе '.$who.' без НДС', default => 'Машина без НДС' };
-            $want->paysCar() || self::alert($deal, $said.', а сделка через '.$now->short());
+            $want->paysCar() || self::note($deal, $said.', сделка через '.$now->short().', схему не меняли: по деньгам уже двигались');
 
             return null;
         }
@@ -68,28 +68,16 @@ final class SchemeFollowsVat
     }
 
     /**
-     * Схема расходится со словом поставщика, а сама смениться не может — красной строкой у «Кому» в «Деньгах» (`deals.scheme_alert`,
-     * `x-deal.scheme`) и громко сотрудникам сделок. Снимает смена схемы (`ChangeDealScheme`) или «Оставить как есть».
+     * Схема расходится со словом поставщика, а сама смениться не может — тихой строкой в «Историю» один раз (`deals.scheme_alert` —
+     * что уже сказано). Красного и уведомлений нет (12.12.2026, владелец: «зачем орать красным, это же нормально»).
      */
-    /** «Оставить как есть»: тревога снята, в «Историю» — что оставили (тот же текст `alert` больше не будит). */
-    public static function dismiss(Deal $deal, User $by): void
+    public static function note(Deal $deal, string $text): void
     {
-        if (! $deal->scheme_alert) {
-            return;
-        }
-        $deal->offer->log(\App\Offers\OfferEventType::Note, $by, ['text' => 'Схему оставили: '.$deal->scheme_alert]);
-        $deal->forceFill(['scheme_alert' => null])->save();
-    }
-
-    public static function alert(Deal $deal, string $text): void
-    {
-        // Уже сказано или уже «Оставить как есть» с тем же текстом (`DealController::schemeAlert`) — второй раз не будим.
-        if ($deal->scheme_alert === $text || $deal->offer->events()->where('type', \App\Offers\OfferEventType::Note->value)
-            ->where('payload->text', 'Схему оставили: '.$text)->where('created_at', '>=', $deal->created_at)->exists()) {
+        if ($deal->scheme_alert === $text) {
             return;
         }
         $deal->forceFill(['scheme_alert' => $text])->saveQuietly();
-        Notify::toDeals(DealEventNotice::supplierVat($deal, $text, true));
+        $deal->offer->log(\App\Offers\OfferEventType::Note, null, ['text' => $text]);
     }
 
     /** С НДС — Р.О.С. (кроме опта); без НДС — схема по умолчанию, но только если сейчас Р.О.С. (выбор «Напрямую» или ПРАЙМ без НДС не трогаем). */

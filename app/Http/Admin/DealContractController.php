@@ -560,7 +560,12 @@ class DealContractController
             })(),
             $then === 'letter' && ($url = $deal->offer?->vendorLetterUrl()) !== null => back()->with('letters', $url)->with('toast', 'Реквизиты проверены'),
             // «Отправить реквизиты» из данных покупателя (30.11.2026) — письмо поставщику шаблоном реквизитов, на любом шаге.
-            $then === 'requisites' && ($url = $deal->requisitesLetterUrl()) !== null => back()->with('letters', $url)->with('toast', 'Реквизиты проверены'),
+            $then === 'requisites' && ($url = $deal->requisitesLetterUrl()) !== null => (function () use ($request, $deal, $url) {
+                // Где выбирают «Р.О.С. или покупатель» — отсюда это выбор покупателя, схема железно (`ChooseRequisites`, 12.12.2026).
+                \App\Offers\Actions\ChooseRequisites::offers($deal) && app(\App\Offers\Actions\ChooseRequisites::class)($deal, 'buyer', $request->user());
+
+                return back()->with('letters', $url)->with('toast', 'Реквизиты проверены');
+            })(),
             default => null,
         };
     }

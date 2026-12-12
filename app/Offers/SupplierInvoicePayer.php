@@ -19,7 +19,7 @@ use Throwable;
  * счёт Хайрулаеву без НДС, он оплатил Альфе, а сделка стояла через Р.О.С.; «система должна сама менять схему»). Плательщик — наше юрлицо
  * (ИНН или имя: распознанный скан пишет «000 "P.0.C."» латиницей) — ПРАЙМ / Р.О.С.; кто-то другой (покупатель) — «Напрямую». Читается,
  * когда документы машины прочитаны (`Collect`), счёт — свежий от поставщика после начала сделки. Сама схема — только пока по деньгам не
- * двигались (`SchemeFollowsVat::canFollow`), иначе тревога в «Продаже» (`SchemeFollowsVat::alert`). Ставка НДС схему поперёк счёта
+ * двигались (`SchemeFollowsVat::canFollow`), иначе строкой в «Историю» (`SchemeFollowsVat::note`). Ставка НДС схему поперёк счёта
  * не двигает (`SchemeFollowsVat` спрашивает `latest`): напрямую Альфе с НДС — норма (владелец).
  */
 final class SupplierInvoicePayer
@@ -99,7 +99,8 @@ final class SupplierInvoicePayer
         try {
             $offer = $car->offer;
             $deal = $offer ? Deal::where('offer_id', $offer->id)->active()->latest('id')->first() : null;
-            if (! $deal || $deal->isGarage() || $deal->isAuction() || $deal->isParallel() || ! ($payer = self::latest($deal))) {
+            // Реквизиты поставщику выбрал человек (`ChooseRequisites`) — схема железная, счёт её не двигает.
+            if (! $deal || $deal->scheme_fixed_at || $deal->isGarage() || $deal->isAuction() || $deal->isParallel() || ! ($payer = self::latest($deal))) {
                 return;
             }
             $deal->setRelation('offer', $offer);
@@ -115,7 +116,7 @@ final class SupplierInvoicePayer
 
                 return;
             }
-            SchemeFollowsVat::alert($deal, 'Счёт '.$who.' выставлен на '.$payer['name'].', а сделка '.($now->paysCar() ? 'через '.$now->short() : 'напрямую'));
+            SchemeFollowsVat::note($deal, 'Счёт '.$who.' выставлен на '.$payer['name'].', сделка '.($now->paysCar() ? 'через '.$now->short() : 'напрямую').', схему не меняли: по деньгам уже двигались');
         } catch (Throwable $e) {
             Log::warning('Схема по плательщику счёта поставщика не встала', ['car' => $car->id, 'error' => $e->getMessage()]);
         }

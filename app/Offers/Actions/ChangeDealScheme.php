@@ -18,8 +18,11 @@ final class ChangeDealScheme
 {
     public function __construct(private UpdateDealMoney $money, private AdvanceOnBuyerData $advance) {}
 
-    /** @param  ?string  $why  откуда смена, дописывается в «Историю» («по письму поставщика» — `SchemeFollowsVat`) */
-    public function __invoke(Deal $deal, DealScheme $scheme, User $by, bool $ok = true, ?string $why = null): Deal
+    /**
+     * @param  ?string  $why  откуда смена, дописывается в «Историю» («по письму поставщика» — `SchemeFollowsVat`)
+     * @param  bool  $vat  уход с Р.О.С. у Альфы снимает НДС; выбор «реквизиты покупателя» (`ChooseRequisites`) — нет: напрямую с НДС — норма
+     */
+    public function __invoke(Deal $deal, DealScheme $scheme, User $by, bool $ok = true, ?string $why = null, bool $vat = true): Deal
     {
         $deal->loadMissing('offer.vendor');
         if (! in_array($scheme, DealScheme::casesFor($deal->offer->vendor, $deal->offer), true)) {
@@ -29,8 +32,6 @@ final class ChangeDealScheme
             throw ValidationException::withMessages(['scheme' => $ask, 'scheme_check' => '1']);
         }
         $was = $deal->schemeOf();
-        // Тревогу «поставщик без НДС, а сделка через Р.О.С.» (`SchemeFollowsVat::alert`) снимает любой выбор схемы, и тот же.
-        $deal->scheme_alert && $deal->forceFill(['scheme_alert' => null])->saveQuietly();
         if ($was === $scheme) {
             return $deal;
         }
@@ -54,7 +55,7 @@ final class ChangeDealScheme
         }
         // Альфа ушла с Р.О.С. руками (20.11.2026, владелец: «убрать „с НДС“ — снова напрямую Альфе») — и наоборот: схема без
         // Р.О.С. у Альфы — без НДС, ставка и метка «С НДС» снимаются, в «Истории» строкой.
-        if ($was === DealScheme::Ros && $scheme !== DealScheme::Ros && $deal->offer->vendor?->pay_before_pickup && (int) $deal->offer->supplier_vat > 0) {
+        if ($vat && $was === DealScheme::Ros && $scheme !== DealScheme::Ros && $deal->offer->vendor?->pay_before_pickup && (int) $deal->offer->supplier_vat > 0) {
             app(UpdateOffer::class)($deal->offer, ['supplier_vat' => 0, 'supplier_vat_source' => 'human', 'supplier_vat_at' => now()], $by, ['why' => 'Схема без Р.О.С.']);
             $deal = $deal->fresh(['offer', 'contract.buyer.party']);
         }

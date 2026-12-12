@@ -702,7 +702,11 @@
                             // Вознаграждение — лаймовой, если у шага нет своей главной кнопки нашего хода (главное одно): та же проверка,
                             // что у первого исхода ниже.
                             $firstMove = $moves->first();
-                            $ownMain = $nudgeMain || $wantsInvoice || $billNeeded || $requests || $payNow->isNotEmpty() || ($firstMove
+                            // Неотправленное письмо шага (реквизиты, письмо о покупке…) — и есть главная шага (12.12.2026, CTTM: лаймовыми
+                            // стояли и «Отправить реквизиты», и «Назначить вознаграждение»).
+                            $letterMain = $stage->template_id && in_array($position->letterStatus(), ['unsent', 'bounced'], true)
+                                && ! \App\Offers\InterestLetter::skipped($position) && (! $stage->isRequisitesStep() || $deal?->requisitesSendUrl());
+                            $ownMain = $letterMain || $nudgeMain || $wantsInvoice || $billNeeded || $requests || $payNow->isNotEmpty() || ($firstMove
                                 && $position->letterStatus() !== 'unsent' && ! ($stage->waits_for === WaitsFor::Supplier && $position->letterStatus() === 'sent')
                                 && $firstMove->label !== \App\Workflow\Presets\Route::SUPPLIER_PAID);
                         @endphp
@@ -883,11 +887,24 @@
                                     @endif
                                 @endif
                             @endforeach
-                            @if ($reqState && $buyerPays)
+                            @php
+                                // Чьи реквизиты — ещё не выбрали (12.12.2026, `ChooseRequisites`): главное дело шага — выбор, дальше письмо.
+                                $reqChoose = $reqState && \App\Offers\Actions\ChooseRequisites::offers($deal) && ! $deal->scheme_fixed_at && auth()->user()?->canEditDeals();
+                            @endphp
+                            @if ($reqChoose)
+                                <x-deal.requisites-choice :deal="$deal" :url="$offer->vendorLetterUrl($stage)" :label="$position->letterStatus() === 'bounced' ? 'Отправить снова' : 'Отправить реквизиты'" class="btn-accent btn-s step-main order-first"/>
+                                @if ($deal->buyer_id && $deal->buyerRequisitesGap())
+                                    {{-- Покупателя ещё нет — его реквизиты можно запросить у менеджера, как без выбора. --}}
+                                    <form method="post" action="/offers/{{ $n }}/ask-buyer" class="contents">@csrf<button class="btn btn-quiet btn-s"><x-ui.icon name="chat" class="size-4"/>Запросить реквизиты</button></form>
+                                    @if ($deal->buyer_asked_at)<p class="w-full text-sm text-ink-muted">Запросили у менеджера {{ \App\Support\Ago::at($deal->buyer_asked_at, time: true) }}</p>@endif
+                                @endif
+                            @elseif ($reqState && $buyerPays)
                                 {{-- Покупатель и его реквизиты — тем же видом, что в «Продаже»: посмотреть, поправить, заполнить за менеджера. --}}
                                 <div class="list order-first w-full"><x-deal.buyer :deal="$deal" key="-step"/></div>
                             @endif
-                            @if ($reqState === 'none' && $buyerPays && $deal->buyer_id)
+                            @if ($reqChoose)
+                                {{-- Выбор реквизитов — выше. --}}
+                            @elseif ($reqState === 'none' && $buyerPays && $deal->buyer_id)
                                 <form method="post" action="/offers/{{ $n }}/ask-buyer" class="step-main order-first">@csrf<button class="btn btn-accent btn-s"><x-ui.icon name="chat" class="size-4"/>Запросить реквизиты</button></form>
                                 @if ($deal->buyer_asked_at)<p class="w-full text-sm text-ink-muted">Запросили у менеджера {{ \App\Support\Ago::at($deal->buyer_asked_at, time: true) }}</p>@endif
                             @elseif ($reqState === 'none' || ($requisitesGap && ! $buyerPays))
@@ -899,8 +916,13 @@
                             @elseif ($reqState)
                                 {{-- Отправить реквизиты — окно письма поставщику; не всё заполнено — сначала переспросить. --}}
                                 @php $missing = $reqState === 'partial' ? ($deal->contract?->buyer?->party?->gapWord() ?? mb_lcfirst($requisitesGap)) : null; @endphp
-                                <x-mail.window-button :url="$offer->vendorLetterUrl($stage)" icon="send" :label="$position->letterStatus() === 'bounced' ? 'Отправить снова' : 'Отправить реквизиты'" class="btn-accent btn-s step-main order-first"
-                                    :data-emit-confirm-param="$missing ? 'Заполнены не все данные: '.$missing.'. Отправить реквизиты?' : null"/>
+                                @if ($deal && \App\Offers\Actions\ChooseRequisites::offers($deal))
+                                    {{-- Схему уже выбрали — выбор той же шторкой: переиграть можно, текущий отмечен. --}}
+                                    <x-deal.requisites-choice :deal="$deal" :url="$offer->vendorLetterUrl($stage)" :label="$position->letterStatus() === 'bounced' ? 'Отправить снова' : 'Отправить реквизиты'" class="btn-accent btn-s step-main order-first"/>
+                                @else
+                                    <x-mail.window-button :url="$offer->vendorLetterUrl($stage)" icon="send" :label="$position->letterStatus() === 'bounced' ? 'Отправить снова' : 'Отправить реквизиты'" class="btn-accent btn-s step-main order-first"
+                                        :data-emit-confirm-param="$missing ? 'Заполнены не все данные: '.$missing.'. Отправить реквизиты?' : null"/>
+                                @endif
                             @elseif ($stage->template_id && \App\Offers\InterestLetter::skipped($position))
                                 {{-- Письмо о покупке не нужно — переписка с поставщиком была до сделки (07.12.2026, Z691/046/18227/25): кнопки письма
                                      нет, почему — строкой хода (`x-route.who`), дело шага — «Спросить менеджера». --}}
@@ -915,7 +937,7 @@
                                 @elseif ($stage->isRequisitesStep() && $deal?->requisitesSendUrl())
                                     {{-- Реквизиты ушли, а поставщик просит снова или письмо потерял — словами, что уйдёт (09.12.2026, Z691/046/02300/26:
                                          «Написать ещё» не узнали, Андрей писал руками). --}}
-                                    <x-mail.window-button :url="$offer->vendorLetterUrl($stage)" icon="send" label="Отправить реквизиты ещё раз" class="btn-s"/>
+                                    <x-deal.requisites-choice :deal="$deal" :url="$offer->vendorLetterUrl($stage)" label="Отправить реквизиты ещё раз" class="btn-s"/>
                                 @else
                                     <x-mail.window-button :url="$offer->vendorLetterUrl($stage)" icon="send" :label="$position->letterStatus() ? 'Написать ещё' : 'Письмо вендору'" class="btn-s"/>
                                 @endif

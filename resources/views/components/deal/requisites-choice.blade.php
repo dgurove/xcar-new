@@ -1,0 +1,47 @@
+{{-- «Отправить реквизиты» поставщику — сначала выбор, чьи (12.12.2026, владелец по ГАЗ 2824NE: Альфе ушёл паспорт покупателя, а в CRM
+     стоял Р.О.С.; «при нажатии — окно с выбором: реквизиты Р.О.С. или покупателя, и что выбрали, то и ставить железно в сделке»).
+     Выбор есть (`ChooseRequisites::offers`: поставщик выставляет счёт, у него и Р.О.С., и «Напрямую», по деньгам не двигались) — шторка
+     строками вариантов, нажатие ставит схему (`POST /work/deals/{id}/requisites`) и открывает окно письма шаблоном реквизитов
+     (`letters`); вариант без данных — серым с причиной, у покупателя — «Заполнить». Выбора нет — сразу окно письма (`url`), как было.
+     Одна дверь для шага реквизитов (`x-route.path`), письма поставщика (`x-mail.letter`). --}}
+@props(['deal', 'url', 'label' => 'Отправить реквизиты', 'icon' => 'send'])
+@php
+    use App\Offers\Actions\ChooseRequisites;
+    $choose = auth()->user()?->canEditDeals() && ChooseRequisites::offers($deal);
+    // Шторок на странице бывает несколько (шаг, письмо, окно поверх страницы) — своё имя у каждой.
+    $sid = 'requisites-'.$deal->id.'-'.substr(md5($label.$url.$attributes->get('class')), 0, 6);
+    $number = $deal->offer?->number;
+@endphp
+@if (! $choose)
+    <x-mail.window-button :url="$url" :icon="$icon" :label="$label" {{ $attributes }}/>
+@else
+    <div data-controller="sheet" class="contents">
+        <button type="button" data-action="sheet#open" {{ $attributes->merge(['class' => 'btn '.(str_contains((string) $attributes->get('class'), 'btn-accent') ? '' : 'btn-quiet')]) }}><x-ui.icon :name="$icon" class="size-5"/>{{ $label }}</button>
+        <x-ui.sheet :id="$sid" title="Чьи реквизиты отправить">
+            <div class="list">
+                @foreach (ChooseRequisites::options($deal) as $o)
+                    @if ($o['gap'] && $o['who'] === 'buyer' && $number)
+                        {{-- Данных покупателя нет — строка ведёт в его шторку (кнопки справа в строке не ставим). --}}
+                        <a href="/offers/{{ $number }}?buyer=1#invoice-buyer" class="row" data-turbo-frame="_top">
+                            <span class="min-w-0 flex-1"><span class="block break-words text-ink-muted">{{ $o['title'] }}</span><span class="row-sub">{{ $o['gap'] }}, заполнить</span></span>
+                            <x-ui.chevron/>
+                        </a>
+                    @elseif ($o['gap'])
+                        <div class="row"><span class="min-w-0 flex-1"><span class="block break-words text-ink-muted">{{ $o['title'] }}</span><span class="row-sub">{{ $o['gap'] }}</span></span></div>
+                    @else
+                        <form method="post" action="/work/deals/{{ $deal->id }}/requisites" class="contents">
+                            @csrf
+                            <input type="hidden" name="who" value="{{ $o['who'] }}">
+                            <input type="hidden" name="letters" value="{{ $url }}">
+                            <button class="row w-full cursor-pointer text-left">
+                                <span class="min-w-0 flex-1"><span class="block break-words">{{ $o['title'] }}</span><span class="row-sub">{{ $o['sub'] }}</span></span>
+                                @if ($o['now'] && $deal->scheme_fixed_at)<x-ui.icon name="check" class="size-5 shrink-0 text-accent-text"/>@endif
+                            </button>
+                        </form>
+                    @endif
+                @endforeach
+            </div>
+            @error('requisites')<p class="field-error mt-2">{{ $message }}</p>@enderror
+        </x-ui.sheet>
+    </div>
+@endif

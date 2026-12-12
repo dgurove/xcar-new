@@ -588,17 +588,24 @@ class DealController
         abort_unless($deal->moneyOpen() && ($deal->isActive() || $deal->moneyEditable()), 404);
         $scheme = DealScheme::from($request->validate(['scheme' => ['required', Rule::enum(DealScheme::class)]])['scheme']);
         $change($deal, $scheme, $request->user(), $request->boolean('scheme_ok'));
+        // Выбрал человек — схема железная: письма и документы поставщика её больше сами не двигают (`ChooseRequisites`, 12.12.2026).
+        $deal->forceFill(['scheme_fixed_at' => now()])->save();
 
         return back()->with('toast', 'Схема: '.$scheme->label());
     }
 
-    /** «Оставить как есть» у тревоги «поставщик без НДС, а сделка через Р.О.С.» (12.12.2026, `SchemeFollowsVat::alert`). */
-    public function schemeAlert(Request $request, Deal $deal)
+    /**
+     * «Чьи реквизиты отправить» перед письмом поставщику (12.12.2026, `ChooseRequisites`): выбор ставит схему железно, дальше — окно
+     * письма шаблоном реквизитов (`letters`, как «Отправить реквизиты» из данных покупателя).
+     */
+    public function requisites(Request $request, Deal $deal, \App\Offers\Actions\ChooseRequisites $choose)
     {
-        abort_unless($request->user()->canEditDeals(), 403);
-        \App\Offers\Actions\SchemeFollowsVat::dismiss($deal, $request->user());
+        $data = $request->validate(['who' => ['required', Rule::in(['ros', 'prime', 'buyer'])], 'letters' => ['nullable', 'string', 'max:500']]);
+        $deal = $choose($deal, $data['who'], $request->user());
+        // Окно письма — тем адресом, что открыла бы кнопка (ответом в ветку, шаблон шага); чужое — шаблоном реквизитов.
+        $url = str_starts_with((string) ($data['letters'] ?? ''), '/work/mail/new?') ? $data['letters'] : $deal->requisitesLetterUrl();
 
-        return back()->with('toast', 'Схема как есть');
+        return $url ? back()->with('letters', $url) : back()->with('toast', 'Схема: '.$deal->schemeOf()->label());
     }
 
     /** Кто заберёт с нашей парковки — админ за менеджера (`SetReceiver`). */

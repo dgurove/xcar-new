@@ -190,6 +190,15 @@
             @if (($buyerParty->readyForInvoice() || $buyerParty->readyForContract()) && auth()->user()?->canEditDeals() && ($reqUrl = $deal->requisitesLetterUrl()))
                 @if ($deal->contract?->needsBuyerCheck())
                     <div class="mt-3"><x-deal.buyer-check :deal="$deal" then="requisites" label="Отправить реквизиты" class="w-full"/></div>
+                @elseif (\App\Offers\Actions\ChooseRequisites::offers($deal))
+                    {{-- Реквизиты покупателя у поставщика, где выбирают «Р.О.С. или покупатель» (12.12.2026, `ChooseRequisites`): отсюда — это
+                         выбор покупателя, схема «Напрямую» железно, потом окно письма. --}}
+                    <form method="post" action="/work/deals/{{ $deal->id }}/requisites">
+                        @csrf
+                        <input type="hidden" name="who" value="buyer">
+                        <input type="hidden" name="letters" value="{{ $reqUrl }}">
+                        <button class="btn btn-accent btn-s mt-3 w-full gap-2"><x-ui.icon name="send" class="size-4"/>Отправить реквизиты поставщику</button>
+                    </form>
                 @else
                     <button type="button" class="btn btn-accent btn-s mt-3 w-full gap-2" data-controller="emit" data-action="sheet#close emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $reqUrl }}"><x-ui.icon name="send" class="size-4"/>Отправить реквизиты поставщику</button>
                 @endif
