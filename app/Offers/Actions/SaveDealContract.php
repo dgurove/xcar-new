@@ -163,13 +163,9 @@ final class SaveDealContract
         if ($buyer && $picked && $buyer->id !== $deal->buyer_id && ! $buyer->party?->readyAsBuyer()) {
             $buyer->notify(new BuyerContractDataNotice($deal));
         }
-        // Ход сделки в чате (03.12.2026, `ManagerSays`): назвал покупателя сам — его сообщением.
-        if ($buyer && $picked && $deal->offer && \App\Chats\ManagerSays::own($by)) {
-            \App\Chats\ManagerSays::post($deal->offer, $by, $buyer->id === $deal->buyer_id ? 'Покупаю сам' : 'Покупатель: '.$buyer->name);
-        }
-
-        // Просьба «Нужно заполнить покупателя» сделана (11.12.2026, `Chats\Needs`): заполнили за менеджера — ему об этом в чат.
-        \App\Chats\Needs::buyerReady($deal, $by);
+        // Покупатель готов — в чат его реквизиты целиком (12.12.2026, `Chats\Needs::buyerReady`): менеджер сам — своим сообщением
+        // ответом на просьбу, за него — ответом площадки; до 12.12.2026 тут было «Покупатель: Имя» — «ни о чём не говорит».
+        \App\Chats\Needs::buyerReady($deal, $by, (bool) $picked);
 
         return ($this->settle)($contract);
     }

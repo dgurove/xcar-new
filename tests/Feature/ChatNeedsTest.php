@@ -98,14 +98,17 @@ class ChatNeedsTest extends TestCase
         $this->assertNotNull($ask->fresh()->need_done_at);
         $reply = $this->replies($ask)->sole();
         $this->assertSame($ask->seq, $reply->reply_to);
-        $this->assertStringContainsString('Аракелян', $reply->text);
+        // Реквизиты целиком и сканы, а не одно имя (12.12.2026: «Марина Минакова ни о чём не говорит»).
+        $this->assertStringContainsString('Аракелян Валерий Иванович', $reply->text);
+        $this->assertStringContainsString('Паспорт: 4519 391936', $reply->text);
+        $this->assertSame(2, $reply->files()->count());
 
         // Сохранили ещё раз — второго ответа нет.
         $this->save($deal, $this->admin);
         $this->assertSame(1, $this->replies($ask)->count());
     }
 
-    public function test_manager_completing_himself_only_closes_the_ask(): void
+    public function test_manager_completing_himself_answers_with_the_buyer_card(): void
     {
         $deal = $this->deal();
         $ask = $this->ask($deal);
@@ -113,8 +116,19 @@ class ChatNeedsTest extends TestCase
         $this->save($deal, $this->manager);
         $this->scans($deal, $this->manager);
 
+        // Его сообщением ответом на просьбу: ФИО, паспорт, сканы; площадка не отвечает.
         $this->assertNotNull($ask->fresh()->need_done_at);
         $this->assertSame(0, $this->replies($ask)->count());
+        $own = Message::where('chat_id', $ask->chat_id)->where('author_id', $this->manager->id)->where('text', 'like', 'Заполнил покупателя%')->sole();
+        $this->assertSame($ask->seq, $own->reply_to);
+        $this->assertStringContainsString('Паспорт: 4519 391936', $own->text);
+        $this->assertSame(2, $own->files()->count());
+        $this->assertSame(0, Message::where('chat_id', $ask->chat_id)->where('text', 'like', 'Покупатель: %')->count());
+
+        // Сохранил ещё раз — второй карточки нет.
+        $this->travel(5)->minutes();
+        $this->save($deal, $this->manager);
+        $this->assertSame(1, Message::where('chat_id', $ask->chat_id)->where('text', 'like', 'Заполнил покупателя%')->count());
     }
 
     public function test_without_an_ask_nothing_is_said(): void
