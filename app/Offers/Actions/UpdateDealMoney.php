@@ -96,7 +96,8 @@ final class UpdateDealMoney
             }
         }
         $wasLink = $deal->splitsSelection();
-        DB::transaction(function () use ($deal, $by, $commission, $scheme, $selection, $wasSelection, $share, $garage, $note, $price, $repriced, $sum, $sumWas, $onTop, $onTopWas, $cash, $setCash, $owner, $setOwner, $cost, $setCost, $carPrice, $setCarPrice, $wasLink) {
+        $wasCar = $deal->isPrime() && ! $deal->forGarageBuyer();
+        DB::transaction(function () use ($deal, $by, $commission, $scheme, $selection, $wasSelection, $share, $garage, $note, $price, $repriced, $sum, $sumWas, $onTop, $onTopWas, $cash, $setCash, $owner, $setOwner, $cost, $setCost, $carPrice, $setCarPrice, $wasLink, $wasCar) {
             if ($setCost && $cost !== $deal->cost) {
                 $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Закупочная в сделке '.($deal->cost !== null ? Money::rub((int) $deal->cost).' → ' : '').Money::rub((int) $cost)]);
                 $deal->update(['cost' => $cost]);
@@ -146,6 +147,15 @@ final class UpdateDealMoney
                 foreach ($deal->issuedInvoices()->where('kind', ChargeKind::Selection)->where('state', InvoiceState::Issued)->get() as $old) {
                     if ($old->paidMoney() == 0) {
                         app(VoidInvoice::class)($old, $by, $intoCar ? 'Подбор в счёте за ТС' : 'Схема оплаты изменена');
+                    }
+                }
+            }
+            // Ушли с ПРАЙМ / Р.О.С. на «Напрямую» или ДКП (12.12.2026, ГАЗ 2824NE: Альфа выставила счёт покупателю без НДС, схему
+            // сменили, а счёт Р.О.С. за ТС остался у менеджера) — неоплаченный счёт за ТС гаснет: `SyncDealInvoices` ненужный не трогает.
+            if ($wasCar && ! $fresh->isPrime() && ! $fresh->forGarageBuyer()) {
+                foreach ($deal->issuedInvoices()->where('kind', ChargeKind::Sale)->where('state', InvoiceState::Issued)->get() as $old) {
+                    if ($old->paidMoney() == 0 && $old->claims()->doesntExist()) {
+                        app(VoidInvoice::class)($old, $by, 'Схема оплаты изменена');
                     }
                 }
             }

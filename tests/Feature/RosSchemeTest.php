@@ -70,6 +70,20 @@ class RosSchemeTest extends TestCase
         $this->assertSame(DealScheme::Insurer, $deal->fresh()->schemeOf(), 'без НДС — снова напрямую');
     }
 
+    /** Ушли с Р.О.С. на «Напрямую» (12.12.2026, ГАЗ 2824NE: Альфа выставила счёт покупателю) — неоплаченный счёт Р.О.С. за ТС гаснет. */
+    public function test_leaving_ros_voids_car_invoice(): void
+    {
+        $deal = $this->deal(true);
+        app(ChangeDealScheme::class)($deal->fresh(), DealScheme::Ros, $this->admin);
+        $party = Party::forUser($deal->buyer);
+        $invoice = app(\App\Billing\Actions\IssueInvoice::class)($party, $this->admin, 'issued', \App\Billing\ChargeKind::Sale, null,
+            lines: [['title' => 'ТС', 'qty' => 1, 'unit' => 'pc', 'price' => 900000.0, 'kind' => \App\Billing\ChargeKind::Sale->value]], dealId: $deal->id, offerId: $deal->offer_id, seller: Seller::Ros);
+
+        app(ChangeDealScheme::class)($deal->fresh(), DealScheme::Insurer, $this->admin);
+        $this->assertSame(DealScheme::Insurer, $deal->fresh()->schemeOf());
+        $this->assertSame(\App\Billing\InvoiceState::Void, $invoice->fresh()->state);
+    }
+
     public function test_our_company_is_not_a_buyer(): void
     {
         $inn = (string) Seller::Ros->config()['inn'];
