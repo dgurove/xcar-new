@@ -242,6 +242,15 @@ abstract class Notice extends Notification implements ShouldQueue
      * системный пуш тоже ждёт нажатия. По умолчанию — критичное и то, что просится в Telegram (туда идёт только то, что
      * требует человека). Остальное — та же карточка, тихо, уходит сама.
      */
+    /**
+     * Можно ли письмом (даже если человек включил категорию): напоминание о чужом долге («Просрочен счёт», вариант `overdue`) —
+     * только в приложении (12.12.2026, владелец по почте Андрея: пачка «Просрочен счёт … АльфаСтрахование» каждое утро).
+     */
+    public function mails(): bool
+    {
+        return $this->variant !== 'overdue';
+    }
+
     public function important(): bool
     {
         return ! $this->quiet() && ($this->critical() || $this->toTelegram() !== null);
@@ -471,7 +480,7 @@ abstract class Notice extends Notification implements ShouldQueue
         }
         // На почту — только то, что человек сам включил (`User::wantsMailFor`, по умолчанию ничего; 06.11.2026, владелец:
         // «все ненавидят спам»), и из этого — где нужен человек, или сводка сотруднику.
-        if ($user->wantsMailFor($this->category()) && ($this->critical() || $this->important() || $this instanceof BatchNotice)) {
+        if ($this->mails() && $user->wantsMailFor($this->category()) && ($this->critical() || $this->important() || $this instanceof BatchNotice)) {
             $via[] = SystemMailChannel::class;
         }
         // В Telegram — если он включён и эта категория там не выключена; критичное — всегда.
@@ -556,7 +565,7 @@ abstract class Notice extends Notification implements ShouldQueue
         } else {
             $via[] = WebPushChannel::class;
         }
-        if ($user->wantsMailFor($this->category()) && ($critical || $this->important())) {
+        if ($this->mails() && $user->wantsMailFor($this->category()) && ($critical || $this->important())) {
             $via[] = SystemMailChannel::class;
         }
         if ($user->telegram_chat_id && $this->toTelegram() !== null) {
