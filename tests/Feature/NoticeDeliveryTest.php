@@ -3,6 +3,9 @@
 namespace Tests\Feature;
 
 use App\Notifications\Delivery;
+use App\Notifications\Jobs\DeliverNotice;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use App\Notifications\MoneyNotice;
 use App\Users\Role;
 use App\Users\User;
@@ -48,5 +51,31 @@ class NoticeDeliveryTest extends TestCase
 
         $this->actingAs($admin)->get(self::CRM.'/settings/deliveries')->assertOk()->assertSee('ЮKassa не принимает');
         $this->actingAs($admin)->get(self::CRM.'/settings/deliveries?view=people&peek='.$admin->id)->assertOk()->assertSee('открыл, пуш');
+    }
+
+    /**
+     * Из веб-запроса уведомление уходит одним заданием (12.12.2026, `DeliverNotice`): `via` и ответственные — в воркере, а не в
+     * запросе. Задание доставляет как раньше: строка ленты и журнал; в синхронной очереди не зацикливается.
+     */
+    public function test_web_request_queues_one_job_that_delivers_as_before(): void
+    {
+        $admin = User::create(['name' => 'Админ Тестов', 'phone' => '79000000021', 'roles' => [Role::Admin], 'approved_at' => now()]);
+        $other = User::create(['name' => 'Другой Админ', 'phone' => '79000000022', 'roles' => [Role::Admin], 'approved_at' => now()]);
+        DeliverNotice::$force = true;
+        try {
+            Queue::fake();
+            Notification::send(collect([$admin, $other]), MoneyNotice::gatewayDown('тест'));
+            Queue::assertPushed(DeliverNotice::class, fn (DeliverNotice $job) => $job->ids === [$admin->id, $other->id] && $job->queue === 'notifications');
+            $this->assertSame(0, $admin->notifications()->count());
+
+            // Синхронная очередь теста: задание сразу доставляет, второй раз не откладывает.
+            Queue::swap(app('queue'));
+            $this->app->forgetInstance('queue');
+            $admin->notify(MoneyNotice::gatewayDown('тест'));
+            $this->assertSame(1, $admin->notifications()->count());
+            $this->assertSame('sent', Delivery::where('user_id', $admin->id)->where('channel', 'feed')->value('status'));
+        } finally {
+            DeliverNotice::$force = false;
+        }
     }
 }

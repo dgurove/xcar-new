@@ -56,7 +56,14 @@ final class Publisher
         if ($catalog) {
             Nav::forgetSiteCounts();
         }
-        $this->post($topics, $type, $data);
+        // Сам запрос к хабу — после ответа (12.12.2026, владелец: «кнопки шустрые»): на кнопку CRM их 6–10, каждый ждал ответа
+        // хаба. Сброс чисел выше — сразу: следующая страница автора должна их видеть. Порядок событий тот же (`defer` по очереди),
+        // `always` — и когда запрос дальше упал: запись уже в базе. В консоли и очереди — сразу.
+        if (app()->runningInConsole()) {
+            $this->post($topics, $type, $data);
+        } else {
+            \Illuminate\Support\defer(fn () => $this->post($topics, $type, $data))->always();
+        }
     }
 
     /**

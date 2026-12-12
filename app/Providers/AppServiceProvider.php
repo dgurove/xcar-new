@@ -130,6 +130,9 @@ class AppServiceProvider extends ServiceProvider
         Date::use(FastDate::class);
         $this->app->scoped(FastDate::WORDS, fn () => new ArrayObject);
         $this->app->scoped(StepAsk::HELD, fn () => new ArrayObject);
+        // Уведомления из веб-запроса — одним заданием, кому и куда решает воркер (`DeliverNotice`, 12.12.2026). `extend`, а не
+        // своя привязка: провайдер уведомлений отложенный и перепривязал бы менеджер каналов после нас.
+        $this->app->extend(\Illuminate\Notifications\ChannelManager::class, fn ($manager, $app) => new \App\Notifications\NoticeChannels($app));
         // Сканы и документы из писем пока не читаются; сюда встанет OCR или модель по API.
         $this->app->bind(AttachmentReader::class, TextAttachmentReader::class);
         // Эквайринг — ЮKassa, подключённая в СберБизнесе.
