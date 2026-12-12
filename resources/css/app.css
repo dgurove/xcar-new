@@ -5498,7 +5498,8 @@ html.kb-open { --home-gap: 0px; }
     /* Внутри бара под волосяной линией сверху: таб в полную высоту бара вылезал за его низ. */
     height: calc(var(--spacing-tabbar) - var(--hairline));
     color: var(--color-ink-muted);
-    font-size: 11px; font-weight: 500; line-height: 1; letter-spacing: .01em;
+    /* Подписи — обычным начертанием, как в iOS (12.12.2026, владелец: «не полужирные, а regular»). */
+    font-size: 11px; font-weight: 400; line-height: 1; letter-spacing: .01em;
     -webkit-tap-highlight-color: transparent; touch-action: none; user-select: none; -webkit-touch-callout: none;
   }
   .tab:active { opacity: .6; }

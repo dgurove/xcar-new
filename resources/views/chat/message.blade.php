@@ -50,7 +50,7 @@
             @endif
             @if ($images->isNotEmpty())
                 <div class="msg-photos {{ $images->count() > 1 ? 'is-grid' : '' }} {{ $images->count() % 2 === 1 && $images->count() > 1 ? 'is-odd' : '' }}">
-                    @foreach ($images as $f)<a href="/chats/{{ $m->chat_id }}/files/{{ $f->id }}" data-action="chat#view:prevent" data-file="{{ $f->id }}" @if ($toDeal) data-deal @endif @if ($f->deal_as) data-deal-as="{{ $f->deal_as }}" @endif><img src="/chats/{{ $m->chat_id }}/files/{{ $f->id }}" @if ($size = $f->sizeStyle()) style="{{ $size }}" @endif data-thumb="/chats/{{ $m->chat_id }}/files/{{ $f->id }}?thumb=1" alt="" loading="lazy" decoding="async">@if ($f->deal_as && ! $oneMark)<span class="msg-deal-mark"><x-ui.icon name="check" class="size-3"/>{{ \App\Chats\Actions\FileToDeal::MARKS[$f->deal_as] ?? '' }}</span>@endif</a>@endforeach
+                    @foreach ($images as $f)<a href="/chats/{{ $m->chat_id }}/files/{{ $f->id }}" data-action="chat#view:prevent" data-file="{{ $f->id }}" @if ($toDeal) data-deal @endif @if ($f->deal_as) data-deal-as="{{ $f->deal_as }}" @endif><img src="/chats/{{ $m->chat_id }}/files/{{ $f->id }}?feed=1" @if ($size = $f->sizeStyle()) style="{{ $size }}" @endif data-thumb="/chats/{{ $m->chat_id }}/files/{{ $f->id }}?thumb=1" alt="" loading="lazy" decoding="async">@if ($f->deal_as && ! $oneMark)<span class="msg-deal-mark"><x-ui.icon name="check" class="size-3"/>{{ \App\Chats\Actions\FileToDeal::MARKS[$f->deal_as] ?? '' }}</span>@endif</a>@endforeach
                     @if ($oneMark)<span class="msg-deal-mark"><x-ui.icon name="check" class="size-3"/>{{ \App\Chats\Actions\FileToDeal::MARKS[$oneMark] ?? '' }} в сделке</span>@endif
                 </div>
             @endif

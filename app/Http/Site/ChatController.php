@@ -244,10 +244,13 @@ class ChatController
 
             return OfficePreview::response($disk->path($file->path), $file->name);
         }
-        // ?thumb — миниатюра 320 для ленты просмотра фото (с телефона приходят мегабайты), считается раз в cache/mail.
-        if ($request->boolean('thumb') && $file->isImage() && $file->mime !== 'image/svg+xml') {
+        // ?thumb — миниатюра 320 для ленты просмотра фото (с телефона приходят мегабайты), ?feed — 720 для пузыря в ленте чата
+        // (12.12.2026: лента грузила полный кадр JPEG, в CRM в среднем 1,2 МБ на фото при пузыре в 280–350 px, полный — только в
+        // просмотре); считаются раз в cache/mail.
+        $size = $request->boolean('thumb') ? 320 : ($request->boolean('feed') ? 720 : 0);
+        if ($size && $file->isImage() && $file->mime !== 'image/svg+xml') {
             $disk = Storage::disk('private');
-            if ($disk->exists($file->path) && ($small = Thumb::of($disk->path($file->path), false, "chat-thumb-{$file->id}"))) {
+            if ($disk->exists($file->path) && ($small = Thumb::of($disk->path($file->path), false, ($size === 320 ? 'chat-thumb-' : 'chat-feed-').$file->id, $size))) {
                 return response()->file($small, ['Content-Type' => 'image/webp', 'Cache-Control' => 'private, max-age=86400']);
             }
         }
