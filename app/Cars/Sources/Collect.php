@@ -56,6 +56,8 @@ final class Collect
             \App\Offers\Valuations::fromDocuments($car->refresh());
             // НДС поставщика из его договора комиссии, счёта или ДКП (`Offers\SupplierVat`, 20.11.2026).
             \App\Offers\SupplierVat::onDocuments($car->refresh());
+            // На кого поставщик выставил счёт — та и схема: на покупателя — напрямую, на нас — ПРАЙМ / Р.О.С. (12.12.2026).
+            \App\Offers\SupplierInvoicePayer::onDocuments($car->refresh());
             // Паспорт собственника в документах — продавец ДКП собственника (25.11.2026, `FillOwnerFromPassport`).
             $deal = $car->refresh()->offer?->deal;
             $deal && app(\App\Offers\Actions\FillOwnerFromPassport::class)($deal);

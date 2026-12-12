@@ -20,6 +20,15 @@ final class Warnings
 {
     public const TITLE = 'Вы уверены?';
 
+    /**
+     * НДС поставщика при принятии против подсказки (12.12.2026, ГАЗ 2824NE: «С НДС» против «собственник ФЛ, скорее без НДС», и сделка
+     * ушла через Р.О.С.): `money-form` ставит у такого варианта `data-ask`, `vatGuard` переспрашивает.
+     */
+    public static function vatAgainstHint(array $hint, int $picked): string
+    {
+        return $hint['text'].'. Точно '.($picked > 0 ? 'с НДС' : 'без НДС').'?';
+    }
+
     public const CANCEL = 'Ещё подумаю';
 
     /**

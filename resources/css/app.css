@@ -1022,7 +1022,7 @@ html.kb-open { --home-gap: 0px; }
   /* Строка человека — плотно, как «Настройки» iOS (18.11.2026, владелец): кружок 30 px, строка 44 px. */
   .list .row.money-person { min-height: 2.75rem; padding-block: .4375rem; }
   /* Кнопки дела в строке таблицы человека в «Оплатах» — в ряд у правого края. */
-  .money-acts { display: flex; justify-content: flex-end; gap: .5rem; white-space: nowrap; }
+  .money-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; white-space: nowrap; }
   .claim-acts > .btn, .claim-acts > form > .btn, .claim-acts > div > .btn { @apply w-full px-2; }
   .receipt-shot { @apply mb-4 block w-full rounded-(--radius-m) bg-surface-2 object-contain; max-height: 34dvh; }
   /* «Опубликовать»: кнопка называет исход отмеченной строки — «сейчас», «сегодня в 16:00», «завтра в 16:00». */

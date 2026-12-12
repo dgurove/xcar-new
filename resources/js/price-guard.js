@@ -107,3 +107,23 @@ export function schemeGuard() {
         });
     }, { capture: true });
 }
+
+// НДС поставщика при принятии выбран против подсказки (12.12.2026, ГАЗ 2824NE: Мигторг «собственник ФЛ, скорее без НДС», а нажали
+// «С НДС» — сделка ушла через Р.О.С.): у отмеченного варианта `data-ask` (`money-form`, `Warnings::vatAgainstHint`) — «Точно?» до
+// отправки; «Да» — та же отправка, дальше переспрос схемы (`schemeGuard` слушает после).
+export function vatGuard() {
+    window.addEventListener('submit', (event) => {
+        const form = event.target;
+        if (!form?.querySelector || form.dataset.vatChecked || event.defaultPrevented) return;
+        const ask = form.querySelector('input[name="supplier_vat"]:checked')?.dataset.ask;
+        if (!ask) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        const submitter = event.submitter;
+        confirmSheet(ask, { label: 'Да, так и есть', cancel: 'Исправить', danger: false, warn: true }).then((ok) => {
+            if (!ok) return;
+            form.dataset.vatChecked = '1';
+            try { form.requestSubmit(submitter?.form === form ? submitter : undefined); } finally { delete form.dataset.vatChecked; }
+        });
+    }, { capture: true });
+}

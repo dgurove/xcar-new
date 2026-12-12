@@ -29,6 +29,8 @@ final class ChangeDealScheme
             throw ValidationException::withMessages(['scheme' => $ask, 'scheme_check' => '1']);
         }
         $was = $deal->schemeOf();
+        // Тревогу «поставщик без НДС, а сделка через Р.О.С.» (`SchemeFollowsVat::alert`) снимает любой выбор схемы, и тот же.
+        $deal->scheme_alert && $deal->forceFill(['scheme_alert' => null])->saveQuietly();
         if ($was === $scheme) {
             return $deal;
         }

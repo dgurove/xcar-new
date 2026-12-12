@@ -592,6 +592,18 @@ class DealController
         return back()->with('toast', 'Схема: '.$scheme->label());
     }
 
+    /** «Оставить как есть» у тревоги «поставщик без НДС, а сделка через Р.О.С.» (12.12.2026, `SchemeFollowsVat::alert`). */
+    public function schemeAlert(Request $request, Deal $deal)
+    {
+        abort_unless($request->user()->canEditDeals(), 403);
+        if ($deal->scheme_alert) {
+            $deal->offer->log(\App\Offers\OfferEventType::Note, $request->user(), ['text' => 'Схему оставили: '.$deal->scheme_alert]);
+            $deal->forceFill(['scheme_alert' => null])->save();
+        }
+
+        return back()->with('toast', 'Схема как есть');
+    }
+
     /** Кто заберёт с нашей парковки — админ за менеджера (`SetReceiver`). */
     public function receiver(Request $request, Deal $deal, SetReceiver $set)
     {

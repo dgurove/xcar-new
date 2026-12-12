@@ -31,7 +31,7 @@ use Throwable;
  * (22%)»; ВСК — «НДС не облагается… упрощённой системы». Мимо — заказ-наряды ремонта и наши же счета и акты (наш ИНН в тексте,
  * правки счетов хранения «НДС 5 % = …»).
  *
- * Вписал человек — не перебиваем; свежее письмо или документ перебивает прежний автомат.
+ * Вписал человек — не перебиваем, кроме свежего «без НДС» от поставщика (`beatsHuman`); свежее письмо или документ перебивает прежний автомат.
  *
  * 07.12.2026 (владелец: «поищи ещё способы определять НДС», «при передаче в сделку всё равно переспрашивать, писать — судя по такому-то
  * источнику»): тип собственника — источник `owner` (`fromOwner`: описание лота Мигторга «Собственник ЮЛ/ФЛ», письмо «принадлежит
@@ -104,6 +104,9 @@ final class SupplierVat
     public static function fromText(string $text): ?int
     {
         $t = (string) preg_replace('/[\s\x{00A0}]+/u', ' ', $text);
+        // Распознанный скан пишет ноль буквой: «НДС 22 % - О,00 (Ноль рублей…)», «1 632 о00,о0» (12.12.2026, доверенность с ДКП по
+        // Mazda CX-5 0183/046/01391/26 вышла «22 %», и сделка, оплаченная Альфе напрямую, ушла на Р.О.С.).
+        $t = (string) preg_replace('/(?<=\d)[ОOоo]|[ОOоo](?=\d|[,.]\d)/u', '0', $t);
         if ($t === '' || preg_match(self::SKIP, $t) || self::ours($t)) {
             return null;
         }
@@ -311,7 +314,7 @@ final class SupplierVat
      */
     public static function put(Offer $offer, int $rate, string $source, ?int $messageId, ?Carbon $at, ?User $by = null, ?string $note = null): bool
     {
-        if (! in_array($rate, Vat::RATES, true) || $offer->supplier_vat_source === 'human'
+        if (! in_array($rate, Vat::RATES, true) || ($offer->supplier_vat_source === 'human' && ! self::beatsHuman($offer, $rate, $source, $at))
             || ($offer->supplier_vat_at && $at && $at->lt($offer->supplier_vat_at) && in_array($offer->supplier_vat_source, ['letter', 'document'], true))
             // Тип собственника — слабее письма и документа.
             || ($source === 'owner' && in_array($offer->supplier_vat_source, ['letter', 'document'], true))) {
@@ -343,6 +346,18 @@ final class SupplierVat
         }
 
         return true;
+    }
+
+    /**
+     * Слово поставщика «без НДС» сильнее выбора человека, если сказано позже (12.12.2026, владелец по ГАЗ 2824NE 8192/046/06667/26:
+     * при принятии выбрали «С НДС» против подсказки Мигторга, Альфа написала «Счет будет без НДС. Точно на РОС?» и выставила счёт
+     * покупателю без НДС, а сделка так и стояла через Р.О.С.; «система должна сама менять схему»). Наоборот — нет: напрямую Альфе
+     * с НДС бывает, это норма (владелец), ручной «без НДС» письмо «С НДС» не перебивает.
+     */
+    private static function beatsHuman(Offer $offer, int $rate, string $source, ?Carbon $at): bool
+    {
+        return $rate === 0 && (int) $offer->supplier_vat > 0 && in_array($source, ['letter', 'document'], true)
+            && $at !== null && (! $offer->supplier_vat_at || $at->gt($offer->supplier_vat_at));
     }
 
     /** «по письму» / «по документу» / «по собственнику» — в «Историю» и уведомление. */

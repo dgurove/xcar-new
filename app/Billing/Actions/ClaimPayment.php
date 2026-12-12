@@ -48,6 +48,8 @@ final class ClaimPayment
 
             return $payment;
         });
+        // Кому ушли деньги по чеку: не продавцу счёта — красным у «Поступила» (`SlipPayee`, 12.12.2026).
+        $slip && \App\Billing\SlipPayee::mark($payment);
         // Ход сделки в чате (03.12.2026, `ManagerSays`): «Оплатил 150 000 ₽» с документом об оплате, «Отдал наличными …» — от него.
         $deal = $invoice->deal;
         if ($deal && $deal->offer && $by->id === $deal->buyer_id) {

@@ -666,6 +666,32 @@ class AlfaRequisitesTest extends TestCase
     }
 
     /**
+     * Чек к счёту Р.О.С. за ТС, а деньги ушли Альфе (12.12.2026, ГАЗ 2824NE): красным у «Поступила», «Это оплата поставщику» — схема
+     * «Напрямую», счёт Р.О.С. гаснет, чек — документом об оплате поставщику, шаг пройден.
+     */
+    public function test_receipt_paid_to_supplier_moves_ros_deal_to_direct(): void
+    {
+        [$offer, $deal, $prime] = $this->payStep();
+        $crm = fn (string $path) => Surface::Crm->url($path);
+        // Принята через Р.О.С. (как ГАЗ: «С НДС» при принятии), шаг оплаты тот же.
+        $this->assertNotNull($deal->openRequirement, 'шаг оплаты ждёт чек');
+        $deal->forceFill(['scheme' => \App\Offers\DealScheme::Ros])->save();
+        $deal = $deal->fresh();
+        $sale = app(\App\Billing\Actions\IssueInvoice::class)(\App\Billing\Party::forUser($deal->buyer), $this->admin, 'issued', ChargeKind::Sale, null,
+            lines: [['title' => 'ТС', 'qty' => 1, 'unit' => 'pc', 'price' => 900000.0, 'kind' => ChargeKind::Sale->value]], dealId: $deal->id, offerId: $deal->offer_id, seller: \App\Billing\Seller::Ros);
+        $claim = app(\App\Billing\Actions\ClaimPayment::class)($sale, $this->admin, 900000, now(), UploadedFile::fake()->createWithContent('chek.pdf', "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF"));
+        $claim->forceFill(['payee_alert' => 'Получатель АО "АльфаСтрахование", ИНН 7713056834, не ООО «Р.О.С.»'])->save();
+
+        $this->actingAs($this->admin)->followingRedirects()->get($crm('/work/deals/'.$deal->id))->assertSee('Это оплата поставщику')->assertSee('ИНН 7713056834');
+        $this->actingAs($this->admin)->post($crm('/work/payments/'.$claim->id.'/to-supplier'))->assertSessionHasNoErrors();
+        $this->assertNull(Payment::find($claim->id));
+        $this->assertSame(\App\Offers\DealScheme::Insurer, $deal->fresh()->schemeOf());
+        $this->assertSame(\App\Billing\InvoiceState::Void, $sale->fresh()->state);
+        $this->assertSame('Подтверждение оплаты', $offer->fresh()->stage()->name);
+        $this->assertSame(['application/pdf'], PaymentProofPdf::files($deal->fresh())->pluck('mime_type')->all());
+    }
+
+    /**
      * Покупатель-физлицо платит со своего ИП (06.11.2026, 0760/046/14575/26): поставщику — реквизиты ИП и PDF со сканом
      * паспорта. Смена вида не стирает внесённое: паспорт физлица остаётся у ИП; ИП без банка не сохраняется.
      */

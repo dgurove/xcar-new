@@ -69,6 +69,7 @@
         $payerEdit = $payerRow && auth()->user()?->canEditDeals() && ! \App\Offers\Actions\SetDealPayer::locked($deal);
         $moreMoney = $editMoney || $withContract || $schemeEdit || $payerEdit || $paidBy->contains->isDocument() || ($deal->moneyOpen() && $issued->isNotEmpty());
     @endphp
+    <x-deal.scheme-alert :deal="$deal"/>
     @if ($moneyLock)<x-deal.money-lock :deal="$deal" :lock="$moneyLock"/>@endif
     {{-- «Изменить» — лаймовым словом в заголовке, как у ТС, цен, ДКП и заметки (07.10.2026), а не чипом среди схемы. --}}
     {{-- Гаражная Совкомбанка (`namesBuyer`): вознаграждение назначаем, когда менеджер назвал цену продажи. --}}

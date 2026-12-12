@@ -11,6 +11,9 @@
     // «Поступила / Не поступила» у подбора — только принимающему оплату подбора (08.12.2026, `FeeTakers`).
     $checks = $p->staffChecks() && \App\Billing\FeeTakers::may(auth()->user(), $p->invoice);
 @endphp
+{{-- По чеку деньги ушли не продавцу счёта (`SlipPayee`, 12.12.2026) — красным над «Поступила», сотрудникам; своей строкой во всю
+     ширину, с переносом (ряд кнопок под строкой оплаты — `.money-acts`, `nowrap`). --}}
+@if ($p->payee_alert && auth()->user()?->canEditDeals())<p class="w-full whitespace-normal text-sm text-danger">{{ $p->payee_alert }}</p>@endif
 {{-- Ни проверить, ни перенести нечего — ничего: пустой ряд кнопок оставлял дыру под строкой заявки. --}}
 @if ($checks || $other || $attach)
 <div {{ $attributes->class('claim-acts') }}>

@@ -8,7 +8,9 @@ use App\Billing\InvoiceState;
 use App\Billing\Payment;
 use App\Billing\PaymentSource;
 use App\Billing\PaymentState;
+use App\Offers\Actions\ChangeDealScheme;
 use App\Offers\Deal;
+use App\Offers\DealScheme;
 use App\Offers\Documents\PaymentProofPdf;
 use App\Offers\OfferEventType;
 use App\Support\Ago;
@@ -44,6 +46,9 @@ final class SwapPaymentProof
     {
         $invoice = $payment->invoice;
         $deal = $invoice?->deal;
+        if ($payment->state === PaymentState::Claimed && $invoice->kind === ChargeKind::Sale && $deal?->isLive()) {
+            return self::saleTarget($payment, $deal);
+        }
         if ($payment->state !== PaymentState::Claimed || $invoice->kind !== ChargeKind::Selection || ! $deal?->isLive() || ! $deal->paysSelection()) {
             return null;
         }
@@ -53,6 +58,24 @@ final class SwapPaymentProof
         }
 
         return $deal->sentPaymentProof();
+    }
+
+    /**
+     * Чек к нашему счёту за ТС (ПРАЙМ / Р.О.С.), а по нему деньги ушли поставщику (`SlipPayee`, 12.12.2026, ГАЗ 2824NE: Хайрулаев оплатил
+     * счёт Альфы, чек приложили оплатой Р.О.С.): «Это оплата поставщику» — схема «Напрямую», чек в шаг оплаты поставщику. Только пока,
+     * кроме этой заявки, по нашим счетам не платили и поставщику мы не платили.
+     */
+    private static function saleTarget(Payment $payment, Deal $deal): ?Requirement
+    {
+        if (! $payment->payee_alert || ! $deal->isPrime() || $deal->supplier_paid_at
+            || ! in_array(DealScheme::Insurer, DealScheme::casesFor($deal->offer->vendor, $deal->offer), true)) {
+            return null;
+        }
+        $moved = $deal->shownInvoices()->contains(fn (Invoice $i) => $i->claims->contains(fn (Payment $c) => $c->id !== $payment->id)
+            || $i->payments->contains(fn ($p) => ! $p->source->isSoft()));
+        $open = $deal->openRequirement;
+
+        return ! $moved && $open && AttachRequirementFiles::paysOn($open) ? $open : null;
     }
 
     /** Счёт ПРАЙМ, к которому можно переложить платёжку поставщику: шаг ждёт страховую, письмо ей не ушло, остаток не заявлен. */
@@ -74,13 +97,20 @@ final class SwapPaymentProof
         $slip = $payment->slip() ?? throw ValidationException::withMessages(['payment' => 'У сообщения нет чека']);
         $invoice = $payment->invoice;
         $deal = $invoice->deal;
-        DB::transaction(function () use ($requirement, $slip, $payment, $by, $deal) {
+        $sale = $invoice->kind === ChargeKind::Sale;
+        DB::transaction(function () use ($requirement, $slip, $payment, $by, &$deal, $sale) {
             $this->attachCopy($requirement, $slip);
+            if ($sale) {
+                // Сначала заявка прочь — потом схема «Напрямую»: счёт за ТС без заявки гаснет сам (`UpdateDealMoney`).
+                $payment->delete();
+                $deal = app(ChangeDealScheme::class)($deal->fresh(), DealScheme::Insurer, $by, true, 'чек — оплата поставщику напрямую');
+                $requirement = $requirement->fresh();
+            }
             if (! $requirement->done_at && ($exit = $deal->proofMove($requirement->stage))) {
                 Requirement::closeOpen($deal, $requirement->stage_id, ['exit' => $exit->label, 'closed_by' => 'staff', 'by' => $by->id]);
                 ($this->take)($deal->offer, $exit, Actor::Manager, $by, ['for' => 'manager']);
             }
-            $payment->delete();
+            $sale || $payment->delete();
             $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Чек от '.Ago::day($payment->created_at).' ('.Money::rub($payment->amount).') перенесли в оплату поставщику'
                 .(($sellerName = $payment->invoice->seller->config()['name'] ?? null) ? ' из счёта '.$sellerName : '')]);
         });

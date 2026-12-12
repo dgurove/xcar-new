@@ -107,6 +107,7 @@ final class AttachPaymentSlip
 
             return [$payment->fresh(), $old === null];
         });
+        \App\Billing\SlipPayee::mark($payment);
         // Ход сделки в чате, как «Оплатил …» (`ClaimPayment`): документ — вложением. Сотрудник за менеджера — в «Историю».
         $deal = $payment->invoice->deal;
         if ($deal?->offer && $by->id === $deal->buyer_id) {

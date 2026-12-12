@@ -105,8 +105,8 @@
                 <span class="field-label">НДС поставщика<x-ui.req/></span>
                 @if ($vatHint)<p class="vat-hint"><x-ui.icon name="sparkles" class="size-4 shrink-0"/><span>{{ $vatHint['text'] }}</span></p>@endif
                 <div class="segment" data-action="change->commission#vat">
-                    <label @class(['vat-sug' => $vatHint && $vatHint['rate'] > 0])><input type="radio" name="supplier_vat" value="{{ $vatRate }}" @checked($vatAnswered && ! $vatUnknown && (int) $vatOld > 0)><span>{{ $vatRate === 22 ? 'С НДС' : 'НДС '.\App\Billing\Vat::label($vatRate) }}</span></label>
-                    <label @class(['vat-sug' => $vatHint && $vatHint['rate'] === 0])><input type="radio" name="supplier_vat" value="0" @checked($vatAnswered && ! $vatUnknown && (int) $vatOld === 0)><span>Без НДС</span></label>
+                    <label @class(['vat-sug' => $vatHint && $vatHint['rate'] > 0])><input type="radio" name="supplier_vat" value="{{ $vatRate }}" @checked($vatAnswered && ! $vatUnknown && (int) $vatOld > 0) @if ($vatHint && $vatHint['rate'] === 0) data-ask="{{ \App\Offers\Warnings::vatAgainstHint($vatHint, $vatRate) }}" @endif><span>{{ $vatRate === 22 ? 'С НДС' : 'НДС '.\App\Billing\Vat::label($vatRate) }}</span></label>
+                    <label @class(['vat-sug' => $vatHint && $vatHint['rate'] === 0])><input type="radio" name="supplier_vat" value="0" @checked($vatAnswered && ! $vatUnknown && (int) $vatOld === 0) @if ($vatHint && $vatHint['rate'] > 0) data-ask="{{ \App\Offers\Warnings::vatAgainstHint($vatHint, 0) }}" @endif><span>Без НДС</span></label>
                     <label><input type="radio" name="supplier_vat" value="unknown" @checked($vatUnknown)><span>Неизвестен</span></label>
                 </div>
                 @error('supplier_vat')<p class="field-error">{{ $message }}</p>@enderror
