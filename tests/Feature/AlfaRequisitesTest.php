@@ -681,6 +681,10 @@ class AlfaRequisitesTest extends TestCase
             lines: [['title' => 'ТС', 'qty' => 1, 'unit' => 'pc', 'price' => 900000.0, 'kind' => ChargeKind::Sale->value]], dealId: $deal->id, offerId: $deal->offer_id, seller: \App\Billing\Seller::Ros);
         $claim = app(\App\Billing\Actions\ClaimPayment::class)($sale, $this->admin, 900000, now(), UploadedFile::fake()->createWithContent('chek.pdf', "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF"));
         $claim->forceFill(['payee_alert' => 'Получатель АО "АльфаСтрахование", ИНН 7713056834, не ООО «Р.О.С.»'])->save();
+        // Кнопка — только когда получатель именно поставщик (ИНН его карточки); пока карточки нет — только красная строка.
+        $this->actingAs($this->admin)->followingRedirects()->get($crm('/work/deals/'.$deal->id))->assertSee('ИНН 7713056834')->assertDontSee('Это оплата поставщику');
+        $vendor = $offer->vendor;
+        $vendor->forceFill(['party_id' => \App\Billing\Party::create(['kind' => \App\Billing\PartyKind::Company, 'name' => 'АО «АльфаСтрахование»', 'inn' => '7713056834'])->id])->save();
 
         $this->actingAs($this->admin)->followingRedirects()->get($crm('/work/deals/'.$deal->id))->assertSee('Это оплата поставщику')->assertSee('ИНН 7713056834');
         $this->actingAs($this->admin)->post($crm('/work/payments/'.$claim->id.'/to-supplier'))->assertSessionHasNoErrors();

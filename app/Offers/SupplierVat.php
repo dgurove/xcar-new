@@ -342,7 +342,9 @@ final class SupplierVat
             }
             $what = 'НДС поставщика '.Vat::label($rate).' '.self::fromWord($source)
                 .($paid ? ', а счёт за ТС уже оплачен с другим НДС, нужно разобраться' : ', счёт за ТС по нему');
-            Notify::toDeals(DealEventNotice::supplierVat($deal, $what, $paid));
+            // Схема с нашим счётом за ТС, а поставщик «без НДС», и сама смениться не смогла — громко уже сказала тревога
+            // (`SchemeFollowsVat::alert`), второе уведомление о том же не нужно.
+            ($rate === 0 && $deal->scheme_alert) || Notify::toDeals(DealEventNotice::supplierVat($deal, $what, $paid));
         }
 
         return true;

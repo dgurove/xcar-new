@@ -73,12 +73,14 @@ final class SupplierInvoicePayer
             return null;
         }
         $found = null;
+        // С начала продажи машины, а не этой сделки: переприём (`CarryDeal`) моложе уже пришедшего счёта.
+        $since = $deal->since();
         foreach (Collect::files($car) as $file) {
             if (! $file instanceof Attachment || $file->isPhoto() || ! ($message = $file->message) || ! $message->isFromVendor()) {
                 continue;
             }
             $at = $message->date_at ?? $message->created_at;
-            if (! $at || $at->lt($deal->created_at) || ($found && ! $at->gt($found['at']))) {
+            if (! $at || $at->lt($since) || ($found && ! $at->gt($found['at']))) {
                 continue;
             }
             $text = $file->isImage() ? DocumentText::cached($file) : DocumentText::layer($file);

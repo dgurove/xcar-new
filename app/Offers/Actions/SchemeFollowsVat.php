@@ -71,6 +71,16 @@ final class SchemeFollowsVat
      * Схема расходится со словом поставщика, а сама смениться не может — красной строкой у «Кому» в «Деньгах» (`deals.scheme_alert`,
      * `x-deal.scheme`) и громко сотрудникам сделок. Снимает смена схемы (`ChangeDealScheme`) или «Оставить как есть».
      */
+    /** «Оставить как есть»: тревога снята, в «Историю» — что оставили (тот же текст `alert` больше не будит). */
+    public static function dismiss(Deal $deal, User $by): void
+    {
+        if (! $deal->scheme_alert) {
+            return;
+        }
+        $deal->offer->log(\App\Offers\OfferEventType::Note, $by, ['text' => 'Схему оставили: '.$deal->scheme_alert]);
+        $deal->forceFill(['scheme_alert' => null])->save();
+    }
+
     public static function alert(Deal $deal, string $text): void
     {
         // Уже сказано или уже «Оставить как есть» с тем же текстом (`DealController::schemeAlert`) — второй раз не будим.

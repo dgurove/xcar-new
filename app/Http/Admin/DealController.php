@@ -596,10 +596,7 @@ class DealController
     public function schemeAlert(Request $request, Deal $deal)
     {
         abort_unless($request->user()->canEditDeals(), 403);
-        if ($deal->scheme_alert) {
-            $deal->offer->log(\App\Offers\OfferEventType::Note, $request->user(), ['text' => 'Схему оставили: '.$deal->scheme_alert]);
-            $deal->forceFill(['scheme_alert' => null])->save();
-        }
+        \App\Offers\Actions\SchemeFollowsVat::dismiss($deal, $request->user());
 
         return back()->with('toast', 'Схема как есть');
     }

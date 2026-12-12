@@ -114,16 +114,18 @@ export function schemeGuard() {
 export function vatGuard() {
     window.addEventListener('submit', (event) => {
         const form = event.target;
-        if (!form?.querySelector || form.dataset.vatChecked || event.defaultPrevented) return;
-        const ask = form.querySelector('input[name="supplier_vat"]:checked')?.dataset.ask;
-        if (!ask) return;
+        if (!form?.querySelector || event.defaultPrevented) return;
+        const picked = form.querySelector('input[name="supplier_vat"]:checked');
+        // Подтверждённое значение помнится до смены выбора: иначе «Точно?» схемы (`schemeGuard`, тоже асинхронный) и НДС
+        // переспрашивали бы друг за другом по кругу.
+        if (!picked?.dataset.ask || form.dataset.vatOk === picked.value) return;
         event.preventDefault();
         event.stopImmediatePropagation();
         const submitter = event.submitter;
-        confirmSheet(ask, { label: 'Да, так и есть', cancel: 'Исправить', danger: false, warn: true }).then((ok) => {
+        confirmSheet(picked.dataset.ask, { label: 'Да, так и есть', cancel: 'Исправить', danger: false, warn: true }).then((ok) => {
             if (!ok) return;
-            form.dataset.vatChecked = '1';
-            try { form.requestSubmit(submitter?.form === form ? submitter : undefined); } finally { delete form.dataset.vatChecked; }
+            form.dataset.vatOk = picked.value;
+            form.requestSubmit(submitter?.form === form ? submitter : undefined);
         });
     }, { capture: true });
 }

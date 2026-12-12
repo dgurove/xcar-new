@@ -67,7 +67,7 @@ final class SwapPaymentProof
      */
     private static function saleTarget(Payment $payment, Deal $deal): ?Requirement
     {
-        if (! $payment->payee_alert || ! $deal->isPrime() || $deal->supplier_paid_at
+        if (! \App\Billing\SlipPayee::toVendor($payment, $deal) || ! $deal->isPrime() || $deal->supplier_paid_at
             || ! in_array(DealScheme::Insurer, DealScheme::casesFor($deal->offer->vendor, $deal->offer), true)) {
             return null;
         }

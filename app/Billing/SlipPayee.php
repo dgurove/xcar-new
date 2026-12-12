@@ -26,7 +26,7 @@ final class SlipPayee
         $inn = preg_match('/ИНН\s+получател\w*\s*:?\s*(\d{10}|\d{12})(?!\d)/ui', $t, $m) ? $m[1] : null;
         $name = preg_match('/Наименование\s+получател\w*\s*:?\s*([^\n]{2,120})/ui', $t, $m) ? trim($m[1]) : null;
         // «Получатель» отдельным словом (не «Банк получателя», не «Счёт получателя»): имя — следом, ИНН — ближайший после.
-        if (preg_match('/(?<![\p{L}])Получатель\s*:?\s*\n?\s*([^\n]{2,120})/u', $t, $m, PREG_OFFSET_CAPTURE)) {
+        if (preg_match('/(?<![\p{L}])Получатель(?:\s+платежа)?\s*:?\s*\n?\s*([^\n]{2,120})/u', $t, $m, PREG_OFFSET_CAPTURE)) {
             $name ??= trim($m[1][0]);
             if (! $inn && preg_match('/ИНН\D{0,40}?(\d{10}|\d{12})(?!\d)/u', substr($t, $m[1][1], 300), $i)) {
                 $inn = $i[1];
@@ -37,6 +37,17 @@ final class SlipPayee
         }
 
         return $inn || $name ? ['name' => $name ?: null, 'inn' => $inn] : null;
+    }
+
+    /**
+     * Деньги по чеку ушли именно поставщику машины (ИНН его карточки, `vendors.party_id`): только тогда «Это оплата поставщику» переводит
+     * сделку напрямую. Получатель кто-то третий — красная строка остаётся, а схему не трогаем.
+     */
+    public static function toVendor(Payment $payment, \App\Offers\Deal $deal): bool
+    {
+        $inn = (string) ($deal->offer?->vendor?->party?->inn ?? '');
+
+        return $inn !== '' && $payment->payee_alert !== null && str_contains($payment->payee_alert, 'ИНН '.$inn.',');
     }
 
     /** Отметить заявку, если по чеку деньги ушли не продавцу счёта; иначе снять отметку. */
