@@ -6980,7 +6980,8 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .avatar-xcar { background: var(--color-chrome); }
   .avatar.is-online { position: relative; overflow: visible; }
   .avatar.is-online img { border-radius: 50%; }
-  .avatar.is-online::after { content: ''; position: absolute; right: 0; bottom: 0; width: 10px; height: 10px; border-radius: 50%; background: #34c759; box-shadow: 0 0 0 2px var(--color-bar); }
+  /* Точка «в сети» — нашим лаймом (12.12.2026, владелец: «значок в сети тоже #97BF0D»; был зелёный iOS). */
+  .avatar.is-online::after { content: ''; position: absolute; right: 0; bottom: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--color-accent); box-shadow: 0 0 0 2px var(--color-bar); }
   .typing-dots { display: inline-flex; gap: 2px; margin-left: 2px; vertical-align: baseline; }
   .typing-dots i { width: 3px; height: 3px; border-radius: 50%; background: currentColor; animation: typing-dot 1.2s infinite ease-in-out; }
   .typing-dots i:nth-child(2) { animation-delay: .2s; }
