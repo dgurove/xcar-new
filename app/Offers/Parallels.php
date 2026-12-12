@@ -175,7 +175,7 @@ final class Parallels
         if ($from?->id === $to->id) {
             return;
         }
-        Requirement::where('deal_id', $deal->id)->whereNull('done_at')->update(['done_at' => $now, 'answer' => json_encode(['closed_by' => 'stage'])]);
+        Requirement::closeAll(Requirement::where('deal_id', $deal->id), ['closed_by' => 'stage'], $now);
         $deal->forceFill(['shadow_stage_id' => $to->id, 'shadow_at' => $now]
             + (! $deal->agreed_at && ! $to->isAgreement() && in_array($to->offer_state, [null, OfferState::Sold], true) ? ['agreed_at' => $now] : []))->save();
         $deal->setRelation('shadowStage', $to)->unsetRelation('openRequirement');

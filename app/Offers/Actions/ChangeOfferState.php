@@ -295,7 +295,7 @@ final class ChangeOfferState
         }
         if ($next === OfferState::Delivered || $garage) {
             $deal->finish(now());
-            Requirement::where('deal_id', $deal->id)->whereNull('done_at')->update(['done_at' => now(), 'answer' => json_encode(['closed_by' => 'deal'])]);
+            Requirement::closeAll(Requirement::where('deal_id', $deal->id), ['closed_by' => 'deal']);
             if ($garage) {
                 app(CloseGarageDeal::class)($deal, $by);
             }

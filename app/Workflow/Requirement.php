@@ -138,6 +138,24 @@ class Requirement extends Model implements HasMedia
      *
      * @param  array<string, mixed>  $answer
      */
+    /**
+     * Закрыть пачкой (вход в шаг, отмена, параллельная): `update()` запросом событий модели не будит — кнопки в чате перерисовываются,
+     * а ответ площадки на вопрос пишет `StepAsk::answer` (12.12.2026: без него под вопросом не оставалось ничего).
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<self>  $open
+     * @param  array<string, mixed>  $answer
+     */
+    public static function closeAll($open, array $answer, ?\DateTimeInterface $at = null): void
+    {
+        $ids = (clone $open)->whereNull('done_at')->pluck('id');
+        if ($ids->isEmpty()) {
+            return;
+        }
+        self::whereIn('id', $ids)->whereNull('done_at')->update(['done_at' => $at ?? now(), 'answer' => json_encode($answer, JSON_UNESCAPED_UNICODE)]);
+        self::redrawFor($ids);
+        $ids->each(fn ($id) => StepAsk::answer((int) $id));
+    }
+
     public static function closeOpen(Deal $deal, int $stageId, array $answer): ?self
     {
         $r = $deal->openRequirement()->where('stage_id', $stageId)->first();

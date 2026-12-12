@@ -2,11 +2,11 @@
      `Chats\StepAsk`). Менеджеру, пока просьба открыта, — те же ответы, что на шаге (`x-deal.ask-action`); дело уже другое
      (сначала цена, шаг сменился) — «Открыть сделку». Сотруднику — те же кнопки видом клавиатуры Telegram (03.12.2026, владелец:
      серые пилюли «некрасиво и непонятно»), с 05.12.2026 — нажимаются за менеджера через «Вы уверены?», если ответ без вложения; иначе и в чужом чате — «Ждём ответа менеджера». Ответили кнопкой — ответ отдельным сообщением с цитатой
-     вопроса (`StepAsk::answer`), под вопросом ничего; ответы до 03.12.2026 и закрытые системой — строкой с галкой. Просьба удалена
-     (вывоз взяла логистика) — ничего. --}}
+     вопроса (`StepAsk::answer`), под вопросом ничего; закрытые системой — ответом площадки («Сделка отменена», «Оплата получена»),
+     прежние — командой `chats:step-answers` (12.12.2026, владелец: «не галочками, а сообщениями от того, кто это сделал»). Просьба
+     удалена (вывоз взяла логистика) — ничего. --}}
 @props(['message', 'chat', 'user' => null, 'readonly' => false])
 @php
-    use App\Chats\StepAsk;
     use App\Offers\Handover;
     use App\Offers\ManagerAsk;
     $r = $message->requirement;
@@ -25,42 +25,37 @@
     $press = $exits->isNotEmpty() && ! $readonly && $r->asks === \App\Workflow\Asks::Nothing && $user?->canEditDeals()
         && in_array($surface, [\App\Support\Surface::Crm, \App\Support\Surface::Chat], true);
     $exitUrl = fn ($e) => ($surface === \App\Support\Surface::Chat ? '/chats' : '').'/offers/'.$deal->offer->number.'/exit/'.$e->id;
-    $replied = $r && ! $r->isOpen() && StepAsk::answerOf($message);
 @endphp
-@if ($r && $deal && ! $later && ! $replied)
+@if ($r && $deal && ! $later && $r->isOpen())
     <div class="msg-step">
-        @if ($r->isOpen())
-            @if ($here)
-                <x-deal.ask-action :ask="$ask" variant="keys" :back="\App\Chats\Chat::path($chat->id)"/>
-            @elseif ($manager)
-                <a href="{{ \App\Chats\Chat::carHref($deal->offer, $user, $deal->href().'#step') }}" class="btn btn-quiet btn-block msg-step-out" {!! \App\Chats\Chat::sheetAttrs($deal->offer) !!}>Открыть сделку</a>
-            @elseif ($press)
-                {{-- Два коротких ответа — в один ряд, как в Telegram («Беру в работу | Отказываюсь»). --}}
-                <div @class(['msg-step-keys', 'is-pair' => $exits->count() === 2 && $exits->every(fn ($e) => mb_strlen($e->label) <= 16)]) aria-label="Ответить за менеджера">
-                    @foreach ($exits as $e)
-                        @php
-                            $retreat = $e->isRetreat();
-                            // «Беру в работу» за менеджера модератор не жмёт, а просит согласовать (`TakeApprovals`, 07.12.2026) — так и пишем
-                            // (10.12.2026: окно обещало «Шаг сделки пойдёт дальше», а сделка вставала ждать админа).
-                            $approve = ! $retreat && $e->takes() && ! $user->takesForManager($deal->buyer);
-                        @endphp
-                        <form method="post" action="{{ $exitUrl($e) }}" data-turbo-confirm="Вы уверены?"
-                            data-turbo-confirm-text="{{ $approve ? 'За менеджера: «'.$e->label.'». Сначала согласует '.(($w = \App\Offers\TakeApprovals::whom()) === 'админа' ? 'админ' : $w).', до ответа сделка подождёт' : 'Ответить за менеджера: «'.$e->label.'». '.($retreat ? 'Сделка отменится, ТС вернётся в продажу' : 'Шаг сделки пойдёт дальше') }}"
-                            data-turbo-confirm-label="{{ $retreat ? 'Да, отказаться за менеджера' : ($approve ? 'Да, попросить согласовать' : 'Да, ответить за менеджера') }}" data-turbo-confirm-cancel="Отмена">
-                            @csrf<input type="hidden" name="for" value="manager">
-                            <button class="msg-step-key" @if ($retreat) data-turbo-confirm-danger @endif>{{ $e->label }}</button>
-                        </form>
-                    @endforeach
-                </div>
-            @elseif ($exits->isNotEmpty())
-                {{-- Шаг оплаты ссылкой — сотруднику «Копировать ссылку» (11.12.2026): переслать покупателю могут и сами. --}}
-                @if (! $readonly && ($payLink = \App\Billing\PayOffer::stepLink($deal, $r->stage)))
-                    <x-chat.pay-keys :link="$payLink" staff/>
-                @endif
-                <div class="msg-step-off"><span>Ждём ответа менеджера</span></div>
+        @if ($here)
+            <x-deal.ask-action :ask="$ask" variant="keys" :back="\App\Chats\Chat::path($chat->id)"/>
+        @elseif ($manager)
+            <a href="{{ \App\Chats\Chat::carHref($deal->offer, $user, $deal->href().'#step') }}" class="btn btn-quiet btn-block msg-step-out" {!! \App\Chats\Chat::sheetAttrs($deal->offer) !!}>Открыть сделку</a>
+        @elseif ($press)
+            {{-- Два коротких ответа — в один ряд, как в Telegram («Беру в работу | Отказываюсь»). --}}
+            <div @class(['msg-step-keys', 'is-pair' => $exits->count() === 2 && $exits->every(fn ($e) => mb_strlen($e->label) <= 16)]) aria-label="Ответить за менеджера">
+                @foreach ($exits as $e)
+                    @php
+                        $retreat = $e->isRetreat();
+                        // «Беру в работу» за менеджера модератор не жмёт, а просит согласовать (`TakeApprovals`, 07.12.2026) — так и пишем
+                        // (10.12.2026: окно обещало «Шаг сделки пойдёт дальше», а сделка вставала ждать админа).
+                        $approve = ! $retreat && $e->takes() && ! $user->takesForManager($deal->buyer);
+                    @endphp
+                    <form method="post" action="{{ $exitUrl($e) }}" data-turbo-confirm="Вы уверены?"
+                        data-turbo-confirm-text="{{ $approve ? 'За менеджера: «'.$e->label.'». Сначала согласует '.(($w = \App\Offers\TakeApprovals::whom()) === 'админа' ? 'админ' : $w).', до ответа сделка подождёт' : 'Ответить за менеджера: «'.$e->label.'». '.($retreat ? 'Сделка отменится, ТС вернётся в продажу' : 'Шаг сделки пойдёт дальше') }}"
+                        data-turbo-confirm-label="{{ $retreat ? 'Да, отказаться за менеджера' : ($approve ? 'Да, попросить согласовать' : 'Да, ответить за менеджера') }}" data-turbo-confirm-cancel="Отмена">
+                        @csrf<input type="hidden" name="for" value="manager">
+                        <button class="msg-step-key" @if ($retreat) data-turbo-confirm-danger @endif>{{ $e->label }}</button>
+                    </form>
+                @endforeach
+            </div>
+        @elseif ($exits->isNotEmpty())
+            {{-- Шаг оплаты ссылкой — сотруднику «Копировать ссылку» (11.12.2026): переслать покупателю могут и сами. --}}
+            @if (! $readonly && ($payLink = \App\Billing\PayOffer::stepLink($deal, $r->stage)))
+                <x-chat.pay-keys :link="$payLink" staff/>
             @endif
-        @else
-            <p class="msg-step-done"><x-ui.icon name="check" class="size-4 shrink-0"/><span class="min-w-0">{{ StepAsk::answered($r, ! $manager) }}</span>@if ($r->done_at)<span class="nums text-ink-dim">{{ \App\Support\Ago::html($r->done_at, words: false) }}</span>@endif</p>
+            <div class="msg-step-off"><span>Ждём ответа менеджера</span></div>
         @endif
     </div>
 @endif

@@ -40,8 +40,16 @@ final class ManagerSays
                 return;
             }
             $chat = $quote?->chat ?? app(OpenChat::class)($offer, $holder, greet: false);
-            if (Message::where('chat_id', $chat->id)->where('author_id', $manager->id)->whereIn('ask', self::KINDS)
-                ->where('text', $text)->where('created_at', '>=', now()->subMinutes(2))->exists()) {
+            $twin = Message::where('chat_id', $chat->id)->where('author_id', $manager->id)->whereIn('ask', self::KINDS)
+                ->where('text', $text)->where('created_at', '>=', now()->subMinutes(2))->latest('id')->first();
+            if ($twin) {
+                // То же сказано действием без цитаты («Автомобиль забрал» гаража раньше ответа на шаг, 12.12.2026: ответ терялся,
+                // под вопросом висела галка) — оно и становится ответом на вопрос.
+                if ($quote && $quote->chat_id === $chat->id && $twin->ask === 'act' && $twin->reply_to === null) {
+                    $twin->update(['ask' => 'answer', 'reply_to' => $quote->seq]);
+                    \App\Chats\Events\ChatMessageChanged::dispatch($twin->load('chat'));
+                }
+
                 return;
             }
             $kind = $chat->isCounterpart($manager) ? AuthorKind::Staff : AuthorKind::Participant;

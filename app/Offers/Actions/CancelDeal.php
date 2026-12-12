@@ -58,7 +58,7 @@ final class CancelDeal
         if ($deal->bid?->state === BidState::Accepted) {
             Bid::whereKey($deal->bid_id)->update($keepBid ? ['state' => BidState::Active, 'decided_at' => null, 'decided_by' => null] : ['state' => BidState::Declined]);
         }
-        Requirement::where('deal_id', $deal->id)->whereNull('done_at')->update(['done_at' => now(), 'answer' => json_encode(['closed_by' => 'deal'])]);
+        Requirement::closeAll(Requirement::where('deal_id', $deal->id), ['closed_by' => 'deal'] + ($by?->canEditDeals() ? ['by' => $by->id] : []));
         // Гаражная сорвалась, пока машину ещё не привезли («Отказываюсь», отказ поставщика, отдали другому) — из гаража долой.
         if ($car && ! $keepCar) {
             $car->delete();

@@ -69,7 +69,7 @@ final class TakeParallel
 
         // Прежняя главная — параллельная, сразу со своим теневым шагом: пока маршрут ниже сдвигается, она уже тень.
         $main->makeParallel(['shadow_stage_id' => null, 'shadow_at' => null, 'reissue_at' => null]);
-        Requirement::where('deal_id', $main->id)->whereNull('done_at')->update(['done_at' => now(), 'answer' => json_encode(['closed_by' => 'parallel'])]);
+        Requirement::closeAll(Requirement::where('deal_id', $main->id), ['closed_by' => 'parallel']);
         CancelDeal::voidUnpaid($main, $by, 'Сделку взял другой менеджер');
         // Забирать должен был он сам и ещё не забрал — поручение снимается, кто вывозит, решает админ (как при отмене).
         $open = Transport::openFor($offer);
@@ -84,7 +84,7 @@ final class TakeParallel
 
         // Параллельная — главная, на том же шаге; согласование — как было у машины.
         $deal->activate(['shadow_stage_id' => null, 'shadow_at' => null, 'agreed_at' => $main->agreed_at, 'reissue_at' => $sent ? now() : null]);
-        Requirement::where('deal_id', $deal->id)->whereNull('done_at')->update(['done_at' => now(), 'answer' => json_encode(['closed_by' => 'parallel'])]);
+        Requirement::closeAll(Requirement::where('deal_id', $deal->id), ['closed_by' => 'parallel']);
         $offer->unsetRelation('deal')->unsetRelation('positions');
         $offer->log(OfferEventType::Parallel, $by, ['do' => 'taken', 'deal' => $deal->id, 'manager' => $deal->buyer_id, 'main' => $main->id,
             'from' => $main->buyer_id, 'stage' => $stage?->name, ...($sent ? ['reissue' => true] : [])]);
@@ -134,7 +134,7 @@ final class TakeParallel
         }
         $shadow = $deal->shadowStage;
         $deal->activate(['shadow_stage_id' => null, 'shadow_at' => null, 'agreed_at' => null]);
-        Requirement::where('deal_id', $deal->id)->whereNull('done_at')->update(['done_at' => now(), 'answer' => json_encode(['closed_by' => 'parallel'])]);
+        Requirement::closeAll(Requirement::where('deal_id', $deal->id), ['closed_by' => 'parallel']);
         $offer->log(OfferEventType::Parallel, $by, ['do' => 'taken', 'deal' => $deal->id, 'manager' => $deal->buyer_id]);
         $offer = $this->give->promote($offer, $deal->setRelation('offer', $offer), $by);
         $stage = $offer->unsetRelation('positions')->position(Track::Sale)?->stage;

@@ -70,10 +70,8 @@ final class EnterStage
 
         if ($from) {
             $open = Requirement::where('offer_id', $offer->id)->ofRoute()->where('stage_id', $from->id)->whereNull('done_at');
-            $closing = (clone $open)->pluck('id');
-            $open->update(['done_at' => $now, 'answer' => json_encode(['closed_by' => 'stage'])]);
-            // Кнопки этих просьб в чате сделки — ответом «Шаг пройден» (`Chats\StepAsk`).
-            Requirement::redrawFor($closing);
+            // Кнопки этих просьб в чате сделки гаснут, под вопросом — ответ площадки «Шаг закрыли в CRM» (`Chats\StepAsk`).
+            Requirement::closeAll($open, ['closed_by' => 'stage'] + ($by?->canEditDeals() ? ['by' => $by->id] : []), $now);
         }
 
         // Менеджер отказался от сделки (выход в приём, «Отказываюсь», 19.11.2026): срок приёма и показ решает отказ

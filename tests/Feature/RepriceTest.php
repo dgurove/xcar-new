@@ -295,7 +295,7 @@ class RepriceTest extends TestCase
         $this->actingAs($this->roman)->post('http://xcar.localhost/reprice-asks/'.$ask->id, ['do' => 'price', 'price' => '1 100 000'])->assertRedirect();
         $ask->refresh();
         $this->assertSame([RepriceAsk::OFFERED, 1100000], [$ask->state, $ask->offered_price]);
-        $this->assertSame($asked->seq, ChatMessage::where('ask', 'answer')->sole()->reply_to, 'ответ — цитатой на вопрос в чате');
+        $this->assertSame($asked->seq, ChatMessage::where('ask', 'answer')->where('author_id', $this->roman->id)->sole()->reply_to, 'ответ — цитатой на вопрос в чате');
         $this->assertSame([594762, 1050000], [$deal->fresh()->cost, (int) $deal->fresh()->amount]);
         $position = $this->offer->fresh()->position();
         $this->assertSame('price-offer', $position->todo()['key']);

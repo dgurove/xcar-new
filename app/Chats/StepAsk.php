@@ -238,41 +238,37 @@ final class StepAsk
         };
     }
 
-    /** Ответ под сообщением, когда просьбу закрыли: кто и что. */
-    public static function answered(Requirement $r, bool $forStaff): string
-    {
-        $by = $r->answer['closed_by'] ?? null;
-        $label = $r->answer['label'] ?? $r->answer['exit'] ?? null;
-        // Ответы до 19.11.2026 записаны прежней подписью отказа — показываем нынешней (начальник: «Отказываюсь» везде).
-        $label = $label === 'Я передумал' ? 'Отказываюсь' : $label;
-
-        return match (true) {
-            $by === 'staff' => $forStaff ? 'За менеджера'.($label ? ': «'.$label.'»' : '') : 'Ответили за вас'.($label ? ': «'.Wording::for($r->user, $label).'»' : ''),
-            $by === null && $label !== null => $forStaff ? '«'.$label.'»' : Wording::for($r->user, $label),
-            default => 'Шаг пройден',
-        };
-    }
-
-    /** Кто закрыл просьбу так, что это ответ менеджера: сам (пусто, `wish` — назвал время сам) или сотрудник за него. */
-    private const ANSWERED_BY = [null, 'wish', 'staff'];
+    /** Закрыто системой: ход сделки ушёл сам (вход в шаг, отмена, оплата по выписке, параллельная). Ответ — от площадки. */
+    private const SYSTEM = ['stage', 'deal', 'payment', 'parallel', 'system'];
 
     /**
-     * Ответ на шаг — сообщением менеджера в чате (03.12.2026, владелец по чату с Арменом: строка «✓ «Беру в работу» 03.12» под
-     * вопросом — «люди не понимают, что значит»; вечером: «и когда в сделке нажимают — весь ход сделки в чате»): `ManagerSays`.
-     * Вопрос с кнопками в чате есть — ответом с цитатой последнего, нет — просто сообщением. Слова — `say`, если путь их положил
-     * («Подойдёт чт 03.12 в 14:00»), иначе подпись кнопки и ответы полей. Файлы просьбы (подписанный договор, документ об
-     * оплате) — вложением, кроме ответа файлом из самого чата (`chat`). Сотрудник за менеджера — от него «За менеджера: …» в чат
-     * менеджера. Закрыто системой (стадия, сделка, оплата) — ничего: под вопросом остаётся строка `answered`.
+     * Ответ на закрытую просьбу — кто и что (12.12.2026, владелец: строки «✓ «Связался с владельцем» 24.11» и «✓ Шаг пройден» под
+     * вопросом — «я же просил не галочками, а сообщениями от того, кто это сделал»). Одна дверь для ответа сейчас (`answer`) и прежних
+     * (`chats:step-answers`). `author` — кто пишет (null — площадка), `staff` — сотрудник «За менеджера», `system` — закрыла система.
+     * Менеджер и сотрудник — словами кнопки, система — словами события: «Сделка отменена», «Оплата получена», «Шаг закрыли в CRM».
+     * null — молчим: `quiet` (ход уже сказан своим сообщением), нет слов, сотрудника не найти.
+     *
+     * @return array{author: ?User, text: string, system: bool, staff: bool, media: bool}|null
      */
-    public static function answer(int $requirementId): void
+    public static function reply(Requirement $r): ?array
     {
-        $r = Requirement::with('user')->find($requirementId);
-        $answer = $r?->answer ?? [];
-        $label = $answer['say'] ?? $answer['label'] ?? $answer['exit'] ?? null;
+        $answer = $r->answer ?? [];
         $by = $answer['closed_by'] ?? null;
-        // `quiet` — ход уже сказан своим сообщением (заявка об оплате, `ClaimPayment`).
-        if (! $r || ! $r->done_at || ! $r->user || ! empty($answer['quiet']) || ! is_string($label) || $label === '' || ! in_array($by, self::ANSWERED_BY, true)) {
-            return;
+        if (! $r->done_at || ! empty($answer['quiet'])) {
+            return null;
+        }
+        if (in_array($by, self::SYSTEM, true)) {
+            $text = self::systemWords($r, $by, $answer);
+            $who = isset($answer['by']) ? User::find($answer['by']) : null;
+
+            return $text === null ? null : ['author' => $who?->canEditDeals() ? $who : null, 'text' => $text, 'system' => true, 'staff' => false, 'media' => false];
+        }
+        if (! in_array($by, self::ANSWERED_BY, true) || ! $r->user) {
+            return null;
+        }
+        $label = $answer['say'] ?? $answer['label'] ?? $answer['exit'] ?? null;
+        if (! is_string($label) || $label === '') {
+            return null;
         }
         // Ответы до 19.11.2026 записаны прежней подписью отказа — нынешней (начальник: «Отказываюсь» везде).
         $label = $label === 'Я передумал' ? 'Отказываюсь' : $label;
@@ -281,20 +277,100 @@ final class StepAsk
             $label .= ': '.implode(', ', array_map(fn ($k, $v) => $r->shown((string) $k, $v), array_keys($fields), $fields));
         }
         // «Сотрудник» с номером самого менеджера (`SkipSigningBooking` — город не Москва) — это он сам.
-        $staff = $by === 'staff' && (int) ($answer['by'] ?? 0) !== $r->user_id ? User::find($answer['by'] ?? 0) : null;
-        if ($by === 'staff' && (int) ($answer['by'] ?? 0) !== $r->user_id && ! $staff) {
+        if ($by === 'staff' && (int) ($answer['by'] ?? 0) !== $r->user_id) {
+            $staff = User::find($answer['by'] ?? 0);
+
+            return $staff ? ['author' => $staff, 'text' => 'За менеджера: '.$label, 'system' => false, 'staff' => true, 'media' => false] : null;
+        }
+
+        return ['author' => $r->user, 'text' => $label, 'system' => false, 'staff' => false, 'media' => empty($answer['chat'])];
+    }
+
+    /** Слова события, которым система закрыла просьбу. */
+    private static function systemWords(Requirement $r, string $by, array $answer): ?string
+    {
+        $deal = $r->deal;
+
+        return match ($by) {
+            // Отменили (и отказ, и «Отказ от сделки») — отменена; довели до конца (выдана, гараж) — завершена.
+            'deal' => $deal && ! $deal->cancelled_at && $deal->closed_at ? 'Сделка завершена' : 'Сделка отменена',
+            // Сделку взял другой менеджер (`TakeParallel::swap`); эта стала главной — её прежние вопросы просто закрыты.
+            'parallel' => $deal && $deal->isLive() && ! $deal->parallel ? 'Шаг закрыли в CRM' : 'Сделку взял другой менеджер',
+            'payment' => 'Оплата получена',
+            'stage' => 'Шаг закрыли в CRM',
+            'system' => is_string($answer['exit'] ?? null) && $answer['exit'] !== '' ? $answer['exit'] : 'Шаг закрыли в CRM',
+            default => null,
+        };
+    }
+
+    /** Кто закрыл просьбу так, что это ответ менеджера: сам (пусто, `wish` — назвал время сам) или сотрудник за него. */
+    private const ANSWERED_BY = [null, 'wish', 'staff'];
+
+    /**
+     * Ответ на шаг — сообщением в чате (03.12.2026, владелец по чату с Арменом: строка «✓ «Беру в работу» 03.12» под вопросом —
+     * «люди не понимают, что значит»; вечером: «и когда в сделке нажимают — весь ход сделки в чате»; 12.12.2026 — и закрытое системой,
+     * строки с галкой под вопросом нет вовсе). Кто и что — `reply`. Менеджер и сотрудник — `ManagerSays`: вопрос с кнопками в чате есть —
+     * ответом с цитатой последнего, нет — просто сообщением; файлы просьбы (подписанный договор, документ об оплате) — вложением, кроме
+     * ответа файлом из самого чата (`chat`). Закрыто системой — ответ площадки цитатой вопроса (`systemReply`), только если вопрос в
+     * чате был. После коммита: отмена и оплата дописывают сделку в той же транзакции.
+     */
+    public static function answer(int $requirementId): void
+    {
+        DB::afterCommit(fn () => self::answerNow($requirementId));
+    }
+
+    private static function answerNow(int $requirementId): void
+    {
+        $r = Requirement::with(['user', 'deal'])->find($requirementId);
+        $reply = $r ? self::reply($r) : null;
+        if (! $reply) {
+            return;
+        }
+        $quote = self::messagesOf($r->id)->filter(fn (Message $m) => $m->chat && $m->chat->user_id === $r->user_id && ! $m->chat->manager_id && ! $m->deleted_at)
+            ->sortByDesc('id')->first();
+        if ($quote && self::answerOf($quote)) {
+            return;
+        }
+        if ($reply['system']) {
+            $quote && self::systemReply($quote, $reply);
+
             return;
         }
         $offer = $r->offer ?? $r->deal?->offer;
         if (! $offer) {
             return;
         }
-        $quote = self::messagesOf($r->id)->filter(fn (Message $m) => $m->chat && $m->chat->user_id === $r->user_id)->sortByDesc('id')->first();
-        if ($quote && self::answerOf($quote)) {
+        $media = $reply['media'] ? $r->getMedia('files') : [];
+        ManagerSays::post($offer, $reply['author'], $reply['text'], $quote, $media, $r->user);
+    }
+
+    /**
+     * Ответ площадки на вопрос, закрытый системой. Тихо, как ход сделки (`ask = answer`: пуша нет, `Notify::chat`). Оплата по выписке,
+     * о которой площадка уже отвечает «Оплата получена: …» на просьбу оплатить (`Needs::PAY`), второй раз не пишется.
+     *
+     * @param  array{author: ?User, text: string}  $reply
+     */
+    private static function systemReply(Message $quote, array $reply): void
+    {
+        $chat = $quote->chat;
+        if ($reply['text'] === 'Оплата получена' && Message::where('chat_id', $chat->id)->where('ask', Needs::PAY)->whereNull('deleted_at')
+            ->where(fn ($q) => $q->whereNull('need_done_at')->orWhere('need_done_at', '>=', now()->subMinutes(2)))->exists()) {
             return;
         }
-        $media = ! empty($answer['chat']) || $staff ? [] : $r->getMedia('files');
-        ManagerSays::post($offer, $staff ?? $r->user, $staff ? 'За менеджера: '.$label : $label, $quote, $media, $r->user);
+        $message = DB::transaction(function () use ($chat, $quote, $reply) {
+            $chat = Chat::whereKey($chat->id)->lockForUpdate()->firstOrFail();
+            if (self::answerOf($quote)) {
+                return null;
+            }
+            $seq = $chat->messages_count + 1;
+            $message = $chat->messages()->create(['seq' => $seq, 'author_id' => $reply['author']?->id, 'author_kind' => AuthorKind::Staff,
+                'text' => $reply['text'], 'reply_to' => $quote->seq, 'ask' => 'answer']);
+            $chat->update(['messages_count' => $seq, 'last_message_at' => now(), 'unread_for_user' => $chat->unread_for_user + 1,
+                'unread_for_staff' => 0, 'read_seq_staff' => $seq]);
+
+            return $message;
+        });
+        $message && \App\Chats\Events\ChatMessagePosted::dispatch($message->load('chat.offer', 'chat.user', 'chat.manager', 'files'));
     }
 
     /** Сообщение-ответ кнопкой на этот вопрос, если оно есть (`answer`). */

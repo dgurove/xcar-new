@@ -81,6 +81,7 @@ final class AnswerReprice
             $this->settle($ask, $offer, $by, $ask->offered_price, false);
         });
         $ask->user?->notify(new RepriceDecidedNotice($ask, RepriceDecidedNotice::ACCEPTED));
+        $this->said($ask, $by, 'Новая цена принята', ours: true);
 
         return $ask;
     }
@@ -101,6 +102,7 @@ final class AnswerReprice
                 'price' => $ask->offered_price, 'counter' => $price, 'deal' => true]);
         });
         $ask->user?->notify(new RepriceDecidedNotice($ask, RepriceDecidedNotice::COUNTERED));
+        $this->said($ask, $by, 'Предлагаем '.Money::rub($price), ours: true);
 
         return $ask;
     }
@@ -198,7 +200,7 @@ final class AnswerReprice
         });
         $rejected ? $ask->user?->notify(new RepriceDecidedNotice($ask, RepriceDecidedNotice::REJECTED)) : $this->tellAdmins($ask, $by);
 
-        $this->said($ask, $by, 'Не беру по новой цене');
+        $rejected ? $this->said($ask, $by, 'Цена '.Money::rub((int) $ask->offered_price).' не принята', ours: true) : $this->said($ask, $by, 'Не беру по новой цене');
         return $ask;
     }
 
@@ -264,16 +266,21 @@ final class AnswerReprice
     }
 
     /**
-     * Ход сделки в чате (03.12.2026, `ManagerSays`): ответ по новой цене — сообщением самого менеджера; за него сотрудник — нет.
-     * Вопрос пришёл в чат («Привет, новая цена», `ApplyReprice::tellInChat`, 04.12.2026) — ответ цитатой на него.
+     * Ход сделки в чате (03.12.2026, `ManagerSays`): ответ по новой цене — сообщением самого менеджера, за него — сотрудником «За
+     * менеджера: …» (12.12.2026: строки с галкой под вопросом больше нет, ответ только сообщением). Вопрос пришёл в чат («Привет, новая
+     * цена», `ApplyReprice::tellInChat`, 04.12.2026) — ответ цитатой на него. Решение админа (`ours`: принял, контрпредложение, не
+     * принял) — его сообщением без «За менеджера», менеджер видит XCAR.
      */
-    private function said(RepriceAsk $ask, User $by, string $text): void
+    private function said(RepriceAsk $ask, User $by, string $text, bool $ours = false): void
     {
-        if ($by->id === $ask->user_id && ($offer = Offer::find($ask->offer_id))) {
+        $own = $by->id === $ask->user_id;
+        $text = $ours ? $text : ($own ? $text : 'За менеджера: '.$text);
+        $holder = $own ? $by : User::find($ask->user_id);
+        if ($holder && ($own || $by->canEditDeals()) && ($offer = Offer::find($ask->offer_id))) {
             $quote = $ask->deal_id ? \App\Chats\Message::where('ask', 'reprice')->where('created_at', '>=', $ask->created_at)
                 ->whereHas('chat', fn ($q) => $q->where('offer_id', $ask->offer_id)->where('user_id', $ask->user_id)->whereNull('manager_id'))
                 ->oldest('id')->first() : null;
-            \App\Chats\ManagerSays::post($offer, $by, $text, $quote);
+            \App\Chats\ManagerSays::post($offer, $by, $text, $quote, [], $holder);
         }
     }
 }
