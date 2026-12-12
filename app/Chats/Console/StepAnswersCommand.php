@@ -94,8 +94,9 @@ final class StepAnswersCommand extends Command
                 return;
             }
             $at = $r->done_at->copy()->startOfSecond();
-            // Место — перед первым сообщением позже ответа, но после вопроса.
-            $pos = (int) (Message::where('chat_id', $chat->id)->where('seq', '>', $q->seq)->where('created_at', '>', $at)->min('seq') ?: $chat->messages_count + 1);
+            // Место — перед первым сообщением не раньше ответа, но после вопроса: в ту же секунду ответ раньше — следующий вопрос
+            // шага появляется из-за него.
+            $pos = (int) (Message::where('chat_id', $chat->id)->where('seq', '>', $q->seq)->where('created_at', '>=', $at)->min('seq') ?: $chat->messages_count + 1);
             if ($pos <= $chat->messages_count) {
                 DB::table('chat_messages')->where('chat_id', $chat->id)->where('seq', '>=', $pos)->update(['seq' => DB::raw('-seq')]);
                 DB::table('chat_messages')->where('chat_id', $chat->id)->where('seq', '<', 0)->update(['seq' => DB::raw('1 - seq')]);
