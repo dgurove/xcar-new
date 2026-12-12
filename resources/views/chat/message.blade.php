@@ -33,7 +33,7 @@
     $photoSized = $images->isNotEmpty() && $images->every(fn ($f) => $f->width && $f->height);
     $photoTop = $images->isNotEmpty() && !$authorShown && !$reply;
 @endphp
-<div class="msg {{ $system ? 'is-system' : ($mine ? 'is-mine' : 'is-their') }} {{ $cont ? 'is-cont' : '' }} {{ $mine && !$system && $m->seq <= $readSeq ? 'is-read' : '' }} {{ $m->edited_at && !$deleted ? 'is-edited' : '' }} {{ $photoOnly ? 'is-photo' : '' }} {{ $photoSized ? 'has-photo' : '' }} {{ $photoTop ? 'photo-top' : '' }} {{ $docs->isNotEmpty() ? 'has-file' : '' }} {{ $stepKeys || $docPick ? 'has-step' : '' }}" data-seq="{{ $m->seq }}" data-day="{{ $day }}" data-author="{{ $m->author_id ?? $m->author_kind->value }}" @if ($own) data-own @endif @if ($del) data-del @endif @if ($deleted) data-deleted @endif @if (!$system && !$readonly && !$deleted) data-action="contextmenu->chat#menu:prevent pointerdown->chat#press pointerup->chat#release pointercancel->chat#release pointermove->chat#drag" @endif>
+<div class="msg {{ $system ? 'is-system' : ($mine ? 'is-mine' : 'is-their') }} {{ $cont ? 'is-cont' : '' }} {{ ($end ?? true) ? 'is-end' : '' }} {{ $mine && !$system && $m->seq <= $readSeq ? 'is-read' : '' }} {{ $m->edited_at && !$deleted ? 'is-edited' : '' }} {{ $photoOnly ? 'is-photo' : '' }} {{ $photoSized ? 'has-photo' : '' }} {{ $photoTop ? 'photo-top' : '' }} {{ $docs->isNotEmpty() ? 'has-file' : '' }} {{ $stepKeys || $docPick ? 'has-step' : '' }}" data-seq="{{ $m->seq }}" data-day="{{ $day }}" data-author="{{ $m->author_id ?? $m->author_kind->value }}" @if ($own) data-own @endif @if ($del) data-del @endif @if ($deleted) data-deleted @endif @if (!$system && !$readonly && !$deleted) data-action="contextmenu->chat#menu:prevent pointerdown->chat#press pointerup->chat#release pointercancel->chat#release pointermove->chat#drag" @endif>
     @if ($system)
         <div class="msg-system">{{ $m->text }}</div>
     @else
@@ -74,7 +74,7 @@
             @elseif ($m->text)
                 <div class="msg-text">{!! \App\Support\Linkify::html($m->text) !!}</div>
             @endif
-            <div class="msg-meta">@if ($m->edited_at && !$deleted)<span>изменено</span>@endif<span class="nums">{{ $m->created_at->format('H:i') }}</span>@if ($mine)<x-ui.icon name="check" class="msg-tick msg-tick-sent size-3.5"/><x-ui.icon name="check-check" class="msg-tick msg-tick-read size-3.5"/>@endif</div>
+            <div class="msg-meta">@if ($m->edited_at && !$deleted)<span>изменено</span>@endif<span class="nums">{{ $m->created_at->format('H:i') }}</span>@if ($mine)@include('chat.ticks')@endif</div>
         </div>
         {{-- Кнопки шага под сообщением площадки (`x-chat.step-keys`) и «Это чек об оплате» под файлами менеджера. --}}
         @if ($stepKeys)

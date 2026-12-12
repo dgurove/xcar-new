@@ -16,7 +16,7 @@
         <div class="msg-system">{{ $m->preview(120) }}, {{ $m->created_at->format('H:i') }}</div>
     </div>
 @else
-<div class="msg {{ $mine ? 'is-mine' : 'is-their' }} {{ $cont ? 'is-cont' : '' }} {{ $m->edited_at && !$deleted ? 'is-edited' : '' }} {{ $photoOnly ? 'is-photo' : '' }}" data-seq="{{ $m->id }}" data-day="{{ $day }}" data-author="{{ $who }}" @if ($m->isManual()) data-own @endif @if ($deleted) data-deleted @endif @unless ($deleted) data-action="contextmenu->chat#menu:prevent pointerdown->chat#press pointerup->chat#release pointercancel->chat#release pointermove->chat#drag" @endunless>
+<div class="msg {{ $mine ? 'is-mine' : 'is-their' }} {{ $cont ? 'is-cont' : '' }} {{ ($end ?? true) ? 'is-end' : '' }} {{ $m->edited_at && !$deleted ? 'is-edited' : '' }} {{ $photoOnly ? 'is-photo' : '' }}" data-seq="{{ $m->id }}" data-day="{{ $day }}" data-author="{{ $who }}" @if ($m->isManual()) data-own @endif @if ($deleted) data-deleted @endif @unless ($deleted) data-action="contextmenu->chat#menu:prevent pointerdown->chat#press pointerup->chat#release pointercancel->chat#release pointermove->chat#drag" @endunless>
     <div class="msg-stack">
         <div class="msg-bubble" @if (trim($plain) !== '' && !$deleted) data-text="{{ $plain }}" @endif>
             @if ($m->author && !$cont)<div class="msg-author">{{ $m->author->shortName() }}</div>@endif
@@ -37,7 +37,7 @@
             @elseif (trim($plain) !== '' && $m->kind !== 'sticker')
                 <div class="msg-text">{!! $mine ? $m->html() : \App\Support\Linkify::html($m->text) !!}</div>
             @endif
-            <div class="msg-meta">@if ($m->edited_at && !$deleted)<span>изменено</span>@endif<span class="nums">{{ $m->created_at->format('H:i') }}</span>@if ($mine && !$m->failed)<x-ui.icon name="check" class="msg-tick msg-tick-sent size-3.5"/>@endif</div>
+            <div class="msg-meta">@if ($m->edited_at && !$deleted)<span>изменено</span>@endif<span class="nums">{{ $m->created_at->format('H:i') }}</span>@if ($mine && !$m->failed)<svg class="msg-tick msg-tick-sent" viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.8 6.4 8.6 12.5 1.8"/></svg>@endif</div>
         </div>
         @if ($m->keyboard && !$deleted)
             <div class="msg-keys">

@@ -77,9 +77,12 @@ addEventListener('popstate', (event) => {
         return;
     }
     // Запись этой же страницы (запоздалый шаг назад от закрытого слоя) — Turbo восстанавливать нечего, а restore-визит
-    // перерисовал бы экран.
+    // перерисовал бы экран. Тот же ключ Turbo, но другой адрес — переход фреймом с `advance` (чат в «Чатах» на ПК,
+    // 12.12.2026: «Назад» менял адрес, а переписка оставалась прежней) — его восстанавливает Turbo.
     const turbo = event.state?.turbo?.restorationIdentifier;
-    if (turbo && turbo === window.Turbo?.session?.history?.restorationIdentifier) event.stopImmediatePropagation();
+    const shown = window.Turbo?.session?.history?.location;
+    const sameAddress = !shown || shown.pathname + shown.search === location.pathname + location.search;
+    if (turbo && turbo === window.Turbo?.session?.history?.restorationIdentifier && sameAddress) event.stopImmediatePropagation();
 }, { capture: true });
 
 // Слушатель Turbo — после нашего (17.10.2026). На window popstate идёт слушателям по порядку подключения: фаза перехвата

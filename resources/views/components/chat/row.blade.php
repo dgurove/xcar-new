@@ -9,6 +9,10 @@
      аватаром 16, полоса — волосяная от начала текста, логотип вендора сотруднику — в строке заголовка. --}}
 @props(['chat', 'me', 'href', 'current' => false, 'staff' => false])
 @php
+    // Порядок списка (`data-order`, живое обновление строкой — `split_controller`): у сотрудника непрочитанные своей стороны
+    // сверху, как `Admin\ChatController::list`, дальше свежие; на сайте — только свежие.
+    $first = $staff && (($chat->manager_id === null || $chat->manager_id === $me->id) ? $chat->unread_for_staff : ($chat->user_id === $me->id ? $chat->unread_for_user : 0)) > 0;
+    $order = ($first ? '1' : '0').str_pad((string) ($chat->last_message_at?->getTimestampMs() ?? 0), 15, '0', STR_PAD_LEFT);
     // Своя переписка пары (личка, свой покупатель) и в списке сотрудника — видом участника: собеседник, его аватар, свой счётчик.
     $staff = $staff && ! ($chat->manager_id && $chat->hasParty($me));
     $other = $staff ? $chat->user : ($chat->isCounterpart($me) ? $chat->user : $chat->manager);
@@ -25,7 +29,7 @@
     // владелец: «аватарку не в углу фотки машины, а мелко перед именем»).
     $who = $chat->offer && $name === $chat->offer->titleWithYear() ? ($staff ? $chat->displayName() : $chat->counterpartName($me)) : null;
 @endphp
-<a href="{{ $href }}" class="chat-row" data-search-row @if ($current) aria-current="true" @endif data-turbo-action="advance">
+<a href="{{ $href }}" class="chat-row" data-search-row data-chat-row="{{ $chat->id }}" data-order="{{ $order }}" @if ($current) aria-current="true" @endif data-turbo-action="advance">
     @if ($chat->offer)
         <div class="chat-row-photo">
             <x-offer.photo :media="$chat->offer->mainPhoto()" :cat="$chat->offer->category()->icon()" sizes="52px"/>

@@ -13,6 +13,7 @@ Route::domain(config('xcar.chat_host'))->get('/', fn () => redirect('/chats'));
 
 Route::domain(config('xcar.chat_host'))->middleware(['auth', 'wall'])->group(function () {
     Route::get('/chats', [ChatController::class, 'index']);
+    Route::get('/chats/rows', [ChatController::class, 'rows']);
     Route::get('/chats/with/{user?}', [ChatController::class, 'with'])->whereNumber('user');
     Route::get('/chats/{chat}', [ChatController::class, 'show'])->whereNumber('chat');
     Route::delete('/chats/{chat}', [ChatController::class, 'destroy'])->whereNumber('chat');

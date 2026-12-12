@@ -131,6 +131,7 @@ export default class extends Controller {
         if (!fresh || !old) return;
         // Склейка и день — от соседей, а не от одиночного ответа.
         fresh.classList.toggle('is-cont', old.classList.contains('is-cont'));
+        fresh.classList.toggle('is-end', old.classList.contains('is-end'));
         if (fresh.classList.contains('is-cont')) fresh.querySelector('.msg-author')?.remove();
         old.replaceWith(fresh);
     }
@@ -171,7 +172,8 @@ export default class extends Controller {
         if (!prev || prev.dataset.author !== el.dataset.author || prev.dataset.day !== el.dataset.day || el.classList.contains('is-system') || prev.classList.contains('is-system')) return;
         const t = (m) => m.querySelector('.msg-meta .nums')?.textContent || '';
         const [ph, pm] = t(prev).split(':').map(Number), [h, m] = t(el).split(':').map(Number);
-        if (Math.abs(h * 60 + m - (ph * 60 + pm)) < 5) { el.classList.add('is-cont'); el.querySelector('.msg-author')?.remove(); }
+        // Склеилось — хвостик остаётся только у нового, последнего в группе (`is-end`, как в Telegram).
+        if (Math.abs(h * 60 + m - (ph * 60 + pm)) < 5) { el.classList.add('is-cont'); el.querySelector('.msg-author')?.remove(); prev.classList.remove('is-end'); }
     }
 
     lastMessage() {
@@ -390,6 +392,7 @@ export default class extends Controller {
         if (old && !fresh && !html.trim()) { old.remove(); return; }
         if (!fresh || !old) return;
         fresh.classList.toggle('is-cont', old.classList.contains('is-cont'));
+        fresh.classList.toggle('is-end', old.classList.contains('is-end'));
         if (fresh.classList.contains('is-cont')) fresh.querySelector('.msg-author')?.remove();
         old.replaceWith(fresh);
     }
@@ -555,9 +558,10 @@ export default class extends Controller {
     // Пузырь появляется в момент отправки; ответ сервера его заменяет, ошибка красит — тап повторяет.
     pending(text, files) {
         const el = document.createElement('div');
-        el.className = 'msg is-mine is-pending';
+        el.className = 'msg is-mine is-pending is-end';
         el.dataset.pending = '1';
-        el.innerHTML = '<div class="msg-bubble"><div class="msg-text"></div><div class="msg-meta"><span class="nums"></span></div></div>';
+        // Пока не ушло — часики вместо галочек, как в Telegram.
+        el.innerHTML = '<div class="msg-bubble"><div class="msg-text"></div><div class="msg-meta"><span class="nums"></span><svg class="msg-clock" viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="8" cy="5.5" r="4.6"/><path d="M8 3v2.7l1.6 1"/></svg></div></div>';
         const photos = files.every((f) => f.type.startsWith('image/'));
         el.querySelector('.msg-text').textContent = text || (files.length ? `${photos ? 'Фото' : 'Файлов'}: ${files.length}` : '');
         el.querySelector('.msg-meta span').textContent = new Date().toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' });

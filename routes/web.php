@@ -159,6 +159,7 @@ Route::middleware(['auth', 'wall'])->group(function () {
         // Чаты — раздел таб-бара (18.11.2026; прежде `/account/chats` и пилюлей `/deals/chats` — оба 301, `Paths::MOVED`).
         // Экран чата — только цифрами: `/chats/{id}/messages|files|typing` выше — лента, она открыта и гостю.
         Route::get('/chats', [CabinetChatController::class, 'index']);
+        Route::get('/chats/rows', [CabinetChatController::class, 'rows']);
         Route::get('/chats/offer/{offer}', [CabinetChatController::class, 'offer']);
         Route::get('/chats/support', [CabinetChatController::class, 'support']);
         Route::get('/chats/with/{user?}', [CabinetChatController::class, 'with'])->whereNumber('user');

@@ -226,10 +226,10 @@ final class PublishLiveUpdates
         if ($chat->user_id) {
             $this->publish->badges(Topics::user($chat->user_id));
         }
-        // Личка (22.11.2026): сторона может быть сотрудником — у него список «Чатов» CRM, перечитать оба адреса.
-        $this->publish->refresh($other, $chat->manager_id && ! $chat->isDirect() ? [Chat::ROOT] : ['/work/chats', Chat::ROOT]);
+        // Личка (22.11.2026): сторона может быть сотрудником — у него список «Чатов» CRM, оба адреса.
+        $this->row($other, $chat, $chat->manager_id && ! $chat->isDirect() ? [Chat::ROOT] : ['/work/chats', Chat::ROOT]);
         if ($chat->user_id) {
-            $this->publish->refresh(Topics::user($chat->user_id), $chat->isDirect() ? ['/work/chats', Chat::ROOT] : [Chat::ROOT]);
+            $this->row(Topics::user($chat->user_id), $chat, $chat->isDirect() ? ['/work/chats', Chat::ROOT] : [Chat::ROOT]);
         }
     }
 
@@ -238,7 +238,7 @@ final class PublishLiveUpdates
     {
         $chat = $e->message->chat;
         ($this->publish)($this->allSides($chat), 'chat-edit', ['chat' => $chat->id, 'seq' => $e->message->seq]);
-        $this->publish->refresh($this->otherSide($chat), $chat->manager_id && ! $chat->isDirect() ? [Chat::ROOT] : ['/work/chats', Chat::ROOT]);
+        $this->row($this->otherSide($chat), $chat, $chat->manager_id && ! $chat->isDirect() ? [Chat::ROOT] : ['/work/chats', Chat::ROOT]);
     }
 
     /**
@@ -252,7 +252,18 @@ final class PublishLiveUpdates
         $reader = $e->byCounterpart ? $this->otherSide($chat) : $participant;
         ($this->publish)($e->byCounterpart ? $participant : $this->otherSide($chat), 'chat-read', ['chat' => $chat->id, 'seq' => $e->seq]);
         $this->publish->badges($reader);
-        $this->publish->refresh($reader, ($e->byCounterpart && ! $chat->manager_id) || $chat->isDirect() ? ['/work/chats', Chat::ROOT] : [Chat::ROOT]);
+        $this->row($reader, $chat, ($e->byCounterpart && ! $chat->manager_id) || $chat->isDirect() ? ['/work/chats', Chat::ROOT] : [Chat::ROOT]);
+    }
+
+    /**
+     * Список чатов — строкой, а не страницей (12.12.2026, «чаты шустрые, как Telegram»): каждое сообщение заставляло всех с
+     * открытым списком перекачать его целиком, а слева от открытого чата список не обновлялся вовсе. Клиент берёт одну
+     * строку (`GET {base}/rows?ids=`) и ставит её на место (`split_controller`); адреса — разделу таб-бара, что не на экране
+     * (`markDirty`).
+     */
+    private function row(string $topic, Chat $chat, array $paths): void
+    {
+        ($this->publish)($topic, 'chat-row', ['chat' => $chat->id, 'paths' => $paths]);
     }
 
     /** Вторая сторона — менеджер покупателя или сотрудники площадки. */

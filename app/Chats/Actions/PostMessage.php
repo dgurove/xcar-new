@@ -94,13 +94,41 @@ final class PostMessage
 
             return $message;
         });
-        // После коммита: иначе браузер придёт за «всё после N» раньше, чем сообщение видно.
-        ChatMessagePosted::dispatch($message->load('chat.offer', 'chat.user', 'chat.manager', 'files'));
-        // Сотрудник ответил в чате площадки — автоответ «Сообщение получили…» больше не нужен.
-        if ($message->author_kind === AuthorKind::Staff && $by && ! $message->chat->manager_id) {
-            app(AutoReply::class)->retract($message->chat);
-        }
+        // После коммита: иначе браузер придёт за «всё после N» раньше, чем сообщение видно. Чат — слепком сейчас: уведомление
+        // смотрит, первое ли это непрочитанное, а после ответа тот же запрос мог дописать в чат ещё (`FileToDeal`).
+        $message->load('chat.offer', 'chat.user', 'chat.manager', 'files');
+        $retract = $message->author_kind === AuthorKind::Staff && $by && ! $message->chat->manager_id;
+        self::afterResponse(function () use ($message, $retract) {
+            ChatMessagePosted::dispatch($message);
+            // Сотрудник ответил в чате площадки — автоответ «Сообщение получили…» больше не нужен.
+            if ($retract) {
+                app(AutoReply::class)->retract($message->chat);
+            }
+        });
 
         return $message;
+    }
+
+    /**
+     * Живое обновление, уведомления и автоответ — после ответа отправителю (12.12.2026, владелец: «шустро, как в Telegram»):
+     * до того каждая отправка ждала раскладку вкладок и ответственных для `ChatNotice` (на проде 150–230 запросов, 0,7–1 с)
+     * и 6–7 запросов к хабу Mercure. Кому что уходит — как было, только позже на время ответа. Ответ веб-запроса уходит
+     * раньше (`fastcgi_finish_request` FrankenPHP в `Response::send`, Octane зовёт `terminate` после него); `always` — и
+     * когда запрос дальше упал: сообщение уже в чате, о нём должны узнать. В консоли и очереди — сразу, как было.
+     */
+    private static function afterResponse(\Closure $announce): void
+    {
+        if (app()->runningInConsole()) {
+            $announce();
+
+            return;
+        }
+        \Illuminate\Support\defer(function () use ($announce) {
+            try {
+                $announce();
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        })->always();
     }
 }

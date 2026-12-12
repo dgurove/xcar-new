@@ -359,6 +359,7 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         Route::get('/work/deals/{deal}/chat', [DealController::class, 'chat']);
         Route::post('/work/deals/{deal}/note', [DealController::class, 'note']);
         Route::get('/work/chats', [ChatController::class, 'index']);
+        Route::get('/work/chats/rows', [ChatController::class, 'rows']);
         Route::get('/work/chats/with/{user?}', [ChatController::class, 'with'])->whereNumber('user');
         Route::get('/work/chats/{chat}', [ChatController::class, 'show'])->whereNumber('chat');
         Route::post('/work/chats/offer/{offer}/{user}', [ChatController::class, 'start']);

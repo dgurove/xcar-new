@@ -26,6 +26,8 @@ import { visible } from './lib/visible';
 //   chat    {chat, seq, author, from, text, href, banner} — live:chat на document для chat_controller;
 //           если ни одна лента этого чата не на экране (handled) и это не своё — карточка banner
 //   chat-edit / chat-read / chat-typing {chat, ...} — тем же путём, без тоста
+//   chat-row {chat, paths} — строка списка чатов поменялась (сообщение, правка, прочтение): live:chat-row для
+//           split_controller (одна строка по `{base}/rows?ids=` на своё место), раздел не на экране — `markDirty(paths)`
 //   telegram {state} — live:telegram для telegram_controller: чат привязан, вход подтверждён или отклонён
 //   offers-bot / whatsapp {state: linked} — live:offers-bot / live:whatsapp для offers_feed_controller: подписка встала
 //   scan {candidate} — live:scan для scan_controller: «✨ Распознать» прочитал файл или закончил
@@ -135,6 +137,7 @@ function open() {
     on('notices-read', ({ subjects }) => window.noticesRead?.(subjects));
     on('badges', badges);
     on('chat', chat);
+    on('chat-row', (detail) => { markDirty(detail.paths); document.dispatchEvent(new CustomEvent('live:chat-row', { detail })); });
     ['telegram', 'offers-bot', 'whatsapp', 'scan', 'lock', 'files', 'lots', 'mail-sent', 'release'].forEach((name) => on(name, (detail) => document.dispatchEvent(new CustomEvent(`live:${name}`, { detail }))));
     ['chat-edit', 'chat-read', 'chat-typing', 'tg-chat', 'tg-chat-edit'].forEach((name) => on(name, (detail) => document.dispatchEvent(new CustomEvent(`live:${name}`, { detail }))));
     source.onopen = () => {

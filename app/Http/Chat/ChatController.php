@@ -21,6 +21,12 @@ class ChatController
         return Chat::staffView($request->user()) ? app(Staff::class)->index($request) : app(Cabinet::class)->index($request);
     }
 
+    /** Строки списка по номерам (живое обновление строкой): чей список — того и строки. */
+    public function rows(Request $request)
+    {
+        return Chat::staffView($request->user()) ? app(Staff::class)->rows($request) : app(Cabinet::class)->rows($request);
+    }
+
     /** Своя переписка сотрудника (он менеджер покупателя или сам пишет площадке) — экраном сайта: там он сторона, а не читатель. */
     public function show(Request $request, Chat $chat, MarkChatRead $read)
     {

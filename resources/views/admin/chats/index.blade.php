@@ -15,35 +15,24 @@
     // Тот же экран и в XCAR Chat (20.11.2026): там корень — `/chats`, а карточки людей CRM нет.
     $base = \App\Chats\Chat::base();
     $crm = \App\Support\Surface::inCrm();
+    // Кусок экрана (`Chats\ChatFrame`): `screen` — только фрейм переписки, `rows` — только строки для ленивого фрейма списка.
+    $frame ??= null;
 @endphp
+@if ($frame === 'rows')
+    <turbo-frame id="chat-rows" target="_top">@include('admin.chats.list')</turbo-frame>
+@elseif ($frame === 'screen')
+    @include('chat.frame', ['title' => $name ?? 'Чаты', 'pane' => 'admin.chats.pane'])
+@else
 <x-ui.shell :title="$name ?? 'Чаты'" :heading="false" :back="$current ? ['Чаты', $base.$qs] : null" :back-row="false">
     <x-chat.list-top/>
-    <div class="chat-split chat-split-crm mt-4 {{ $current ? 'has-current' : '' }}" data-controller="split">
-        <div class="chat-rows" id="chat-rows">
-            <x-chat.list-head search="Имя, телефон, ТС, номер" :url="$base" :count="$chats->total()" :q="$q" :people="\App\Chats\Direct::partners($me)->isNotEmpty()"/>
-            <div class="chat-rows-body" id="chat-rows-body">
-                @if ($chats->isEmpty() && $people->isEmpty())
-                    <x-ui.empty>{{ $q !== '' ? 'Ничего не нашли' : 'Чатов нет' }}</x-ui.empty>
-                @else
-                    <div class="chat-rows-list" data-fresh-on-back>
-                        <x-chat.people :people="$people" :me="$me" :base="$base" :qs="$qs" :current="$current" staff/>
-                        @foreach ($chats as $c)
-                            <x-chat.row :chat="$c" :me="$me" :href="$base.'/'.$c->id.$qs" :current="$c->id === $current" staff/>
-                        @endforeach
-                    </div>
-                    <x-ui.pager :of="$chats"/>
-                @endif
-            </div>
-        </div>
-        <turbo-frame id="chat-screen" class="chat-pane" target="_top">
-            @if ($chat)
-                <x-chat.screen :chat="$chat" :messages="$messages" :user="$user" :name="$name" :other="$other" :back="$base.$qs" :first-unread="$firstUnread" :more="$more" :readonly="! $chat->canPost($user)" :link="$crm && $other && $user->canManageCrm() ? '/settings/users/'.$other->id.'?chat='.$chat->id : null"/>
-            @elseif ($with)
-                {{-- Пустая личка: первое сообщение её заведёт (`POST /chats/with/{user}`), приветствия площадки нет. --}}
-                <x-chat.screen :chat="null" :messages="$messages" :user="$user" :name="$name" :other="$with" :back="$base.$qs" :open="'/chats/with/'.$with->id" :greet="false"/>
-            @else
-                <x-chat.empty/>
-            @endif
-        </turbo-frame>
+    <div class="chat-split chat-split-crm mt-4 {{ $current ? 'has-current' : '' }}" data-controller="split" data-split-rows-value="{{ $base }}/rows">
+        {{-- Открыт чат — список ленивым фреймом: на телефоне колонка скрыта и не грузится, на ПК подъезжает сразу. --}}
+        @if ($current)
+            <turbo-frame id="chat-rows" class="chat-rows" loading="lazy" src="{{ $base.$qs }}" target="_top" refresh="morph"></turbo-frame>
+        @else
+            <div class="chat-rows" id="chat-rows">@include('admin.chats.list')</div>
+        @endif
+        @include('admin.chats.pane')
     </div>
 </x-ui.shell>
+@endif
