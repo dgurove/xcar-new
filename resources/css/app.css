@@ -7150,9 +7150,7 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .msg-step > .msg-step-keys:has(+ .msg-step-off) { border-radius: 6px 6px 18px 18px; overflow: clip; }
   /* «Ждём ответа менеджера» под вопросом о цене и времени — строкой, а не пилюлей: серая пилюля на сером читалась кнопкой. */
   .msg-step-off > span { display: block; padding-inline: .25rem; font-size: var(--text-sm); line-height: 1.125rem; color: var(--color-ink-muted); }
-  .msg-step-done { display: flex; align-items: center; gap: .375rem; padding-inline: .25rem; font-size: var(--text-sm); color: var(--color-ink-muted); }
-  .msg-step-done > svg { color: var(--color-open); }
-  .msg.is-mine .msg-step-off, .msg.is-mine .msg-step-done { justify-content: flex-end; text-align: right; }
+  .msg.is-mine .msg-step-off { justify-content: flex-end; text-align: right; }
   .msg-step-chip > svg { color: var(--color-accent-text); }
   /* День и время подписания в сообщении (`x-chat.signing-keys`, 11.11.2026): плитки белыми на сером фоне чата, плотнее. */
   .msg-step .slot { background: var(--color-surface); }

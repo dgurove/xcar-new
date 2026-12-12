@@ -79,7 +79,7 @@
         {{-- Кнопки шага под сообщением площадки (`x-chat.step-keys`) и «Это чек об оплате» под файлами менеджера. --}}
         @if ($stepKeys)
             @if ($m->ask === 'signing')
-                <x-chat.signing-keys :chat="$chat" :user="$user" :readonly="$readonly"/>
+                <x-chat.signing-keys :message="$m" :chat="$chat" :user="$user" :readonly="$readonly"/>
             @elseif ($m->ask === 'reprice')
                 <x-chat.reprice-keys :message="$m" :chat="$chat" :user="$user" :readonly="$readonly"/>
             @else

@@ -47,9 +47,12 @@ final class SetSigningCity
             if ($deal->signsByAppointment() && Signing::asksTime($deal->offer?->position()?->stage?->loadMissing('exits.to.exits'))) {
                 app(AskSigningTime::class)($deal);
             }
-            // Ход сделки в чате (03.12.2026, `ManagerSays`): город назвал сам менеджер — его сообщением.
-            if ($by->id === $deal->buyer_id && $deal->offer) {
-                \App\Chats\ManagerSays::post($deal->offer, $by, 'Подпишем '.SkipSigningBooking::in($city->name).($deal->signsByAppointment() ? '' : ', без записи'));
+            // Ход сделки в чате (03.12.2026, `ManagerSays`): город назвал сам менеджер — его сообщением, сотрудник за него — «За
+            // менеджера: …» (12.12.2026: строки «✓ Подписание в г. …, без записи» под вопросом о дне больше нет).
+            $own = $by->id === $deal->buyer_id;
+            if ($deal->offer && $deal->buyer && ($own || $by->canEditDeals())) {
+                $said = 'Подпишем '.SkipSigningBooking::in($city->name).($deal->signsByAppointment() ? '' : ', без записи');
+                \App\Chats\ManagerSays::post($deal->offer, $by, $own ? $said : 'За менеджера: '.$said, null, [], $deal->buyer);
             }
         });
 

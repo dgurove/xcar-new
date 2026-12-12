@@ -273,6 +273,17 @@ final class Signing
             ->values()->all() ?? [];
     }
 
+    /**
+     * Вопрос о дне подписания в чате сделки (`AskSigningTime`, `ask = signing`) — последний живой: на него отвечают сообщением «Могу
+     * подписать: …» с цитатой (12.12.2026, строки с галкой под ним нет).
+     */
+    public static function askMessage(Deal $deal): ?\App\Chats\Message
+    {
+        return \App\Chats\Message::where('ask', 'signing')->whereNull('deleted_at')
+            ->whereHas('chat', fn ($q) => $q->where('offer_id', $deal->offer_id)->where('user_id', $deal->buyer_id)->whereNull('manager_id'))
+            ->latest('id')->first();
+    }
+
     /** «чт 12.11 в 12:00 или 14:00, пт 13.11 в 9:00» — строкой шага и чата; null — не названо. `past` — и прошедшие (запись о прошлом, `ExitWhat`). */
     public static function wishLine(Deal $deal, bool $past = false): ?string
     {
