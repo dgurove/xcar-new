@@ -118,20 +118,37 @@ class ChatController
         abort_unless($chat->canPost($request->user(), $this->guest->token($request)), 404);
         $this->validateMessage($request);
         $after = (int) $request->input('after', 0);
-        // «Это паспорт / реквизиты / договор / платёжка» в окне при отправке (`x-chat.doc-ask`): файлы сообщения — сразу в сделку,
-        // пустой текст — словом вида. Сообщение уходит в любом случае; не легло — словами в тосте, файлы остаются в чате.
+        // «Это паспорт / реквизиты / договор / платёжка» в окне при отправке (`x-chat.doc-ask`): пустой текст — словом вида. В сделку
+        // файлы кладёт второй запрос (`messageToDeal`, 12.12.2026, владелец: «шустро, как в Telegram»): договор с проходом шага шёл
+        // до ответа по 3,5 с, а пузырь всё это время висел бледным. Ответ называет сообщение — `X-Chat-Deal`.
         $as = (string) $request->input('as');
         $deal = isset(FileToDeal::KINDS[$as]) && $request->file('files') ? FileToDeal::dealOf($chat) : null;
         $text = $request->input('text');
         $deal && blank($text) && $text = FileToDeal::MARKS[$as];
         $message = $this->guarded(fn () => $post($chat, $request->user(), $text, $request->file('files', []), $request->integer('reply_to') ?: null));
-        $done = $deal && FileToDeal::allows($chat, $message, $request->user())
-            ? $this->fileToDeal($deal, $message->files()->orderBy('id')->get(), $as, $request->user()) : null;
         $messages = $chat->messages()->with(['author', 'files', 'deletedBy'])->where('seq', '>', $after)->get();
         $response = response(view('chat.messages', ['chat' => $chat, 'messages' => $messages, 'user' => $request->user(), 'after' => $after]));
 
-        return $done ? $response->header('X-Chat-Toast', rawurlencode($done['toast']))->header('X-Chat-Open', rawurlencode((string) $done['open']))
-            ->header('X-Chat-Toast-Kind', empty($done['error']) ? 'ok' : 'danger') : $response;
+        return $deal && FileToDeal::allows($chat, $message, $request->user()) ? $response->header('X-Chat-Deal', (string) $message->seq) : $response;
+    }
+
+    /**
+     * Файлы отправленного сообщения — в сделку чата видом из окна при отправке (`FileToDeal`; все файлы сообщения: паспорт из
+     * нескольких фото — весь). Ответ — тост, куда открыть (покупатель черновиком) и плашка; отказ — 422 словами.
+     */
+    public function messageToDeal(Request $request, Chat $chat, int $seq)
+    {
+        abort_unless($chat->allows($request->user()), 404);
+        $message = $chat->messages()->with('files')->where('seq', $seq)->firstOrFail();
+        $as = (string) $request->input('as');
+        $deal = FileToDeal::dealOf($chat);
+        abort_unless($deal && $message->files->isNotEmpty() && FileToDeal::allows($chat, $message, $request->user()) && isset(FileToDeal::KINDS[$as]), 404);
+        $done = $this->fileToDeal($deal, $message->files->sortBy('id')->values(), $as, $request->user());
+        if (! empty($done['error'])) {
+            return response()->json(['message' => $done['toast']], 422);
+        }
+
+        return response()->json($done + ['mark' => FileToDeal::MARKS[$as]]);
     }
 
     /** «Это…» в просмотре файла чата: файл — в сделку чата (`FileToDeal`); ответ — тост, плашка и, если покупатель черновиком, куда открыть. */

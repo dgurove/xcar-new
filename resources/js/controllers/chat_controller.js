@@ -698,17 +698,24 @@ export default class extends Controller {
             }
             this.append(await r.text());
             bubble.remove();
-            // Файлы легли в сделку (или нет — словами сервера); покупателя ещё нет — сделка со шторкой черновика.
-            const said = decodeURIComponent(r.headers.get('X-Chat-Toast') || '');
-            if (said) window.toast?.(said, r.headers.get('X-Chat-Toast-Kind') === 'danger' ? 'danger' : undefined);
-            const open = decodeURIComponent(r.headers.get('X-Chat-Open') || '');
-            if (open) openDeal(open);
+            // Вид документа из окна (`x-chat.doc-ask`): сообщение уже в ленте, файлы в сделку — вторым запросом (12.12.2026; договор
+            // с проходом шага шёл до ответа секундами). Итог — тостом, отказ — словами сервера; покупателя ещё нет — сделка со
+            // шторкой черновика; плашка «Паспорт в сделке» — перечитанным пузырём.
+            const dealSeq = Number(r.headers.get('X-Chat-Deal') || 0);
+            if (dealSeq && as) this.messageToDeal(dealSeq, as);
         } catch (e) {
             bubble.classList.add('is-failed');
             bubble.title = e.message;
             bubble.retry = () => { bubble.remove(); this.deliver(text, files, replyTo, as); };
             bubble.addEventListener('click', bubble.retry, { once: true });
         }
+    }
+
+    async messageToDeal(seq, as) {
+        const done = await fileToDeal(`${this.urlValue}/${seq}`, as);
+        if (!done) return;
+        this.refetch(seq);
+        if (done.open) openDeal(done.open);
     }
 
     // Сеть вернулась — неотправленное уходит само.

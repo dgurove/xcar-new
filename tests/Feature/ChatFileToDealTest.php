@@ -75,9 +75,14 @@ class ChatFileToDealTest extends TestCase
         [$deal, $chat] = $this->deal();
         $r = $this->actingAs($this->manager)->post(Surface::Site->url('/chats/'.$chat->id.'/messages'),
             ['text' => '', 'files' => [$this->photo('p1.jpg'), $this->photo('p2.jpg')], 'as' => 'passport'])->assertOk();
-        $this->assertStringContainsString('buyer%3Dnew', (string) $r->headers->get('X-Chat-Open'));
+        // Сообщение — сразу, в сделку — вторым запросом по `X-Chat-Deal` (12.12.2026).
         $message = $chat->messages()->latest('id')->first();
+        $this->assertSame((string) $message->seq, $r->headers->get('X-Chat-Deal'));
         $this->assertSame('Паспорт', $message->text);
+        $this->assertNull($message->files()->value('deal_as'));
+        $done = $this->actingAs($this->manager)->postJson(Surface::Site->url('/chats/'.$chat->id.'/messages/'.$message->seq.'/deal'), ['as' => 'passport'])
+            ->assertOk()->assertJsonPath('toast', 'Паспорт в сделке');
+        $this->assertStringContainsString('buyer=new', (string) $done->json('open'));
         $this->assertSame(['passport', 'passport'], $message->files()->orderBy('id')->pluck('deal_as')->all());
         $draft = DealContract::for($deal)->fresh()->draftParty;
         $this->assertNotNull($draft);

@@ -100,6 +100,8 @@ Route::post('/chats/{chat}/typing', [ChatController::class, 'typing'])->middlewa
 Route::get('/chats/{chat}/files/{file}', [ChatController::class, 'file']);
 // «Это паспорт / договор / …» — файл чата сделки в сделку (10.12.2026, `Chats\Actions\FileToDeal`).
 Route::post('/chats/{chat}/files/{file}/deal', [ChatController::class, 'toDeal'])->middleware(['auth', 'throttle:30,1']);
+// То же сообщением при отправке (окно «Это паспорт / договор…», 12.12.2026): вторым запросом после самого сообщения.
+Route::post('/chats/{chat}/messages/{seq}/deal', [ChatController::class, 'messageToDeal'])->whereNumber('seq')->middleware(['auth', 'throttle:30,1']);
 
 // Первый экран для гостя; вошедшего и установленное приложение уводит в предложения.
 Route::get('/', [LandingController::class, 'site']);
