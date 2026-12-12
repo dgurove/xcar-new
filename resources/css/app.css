@@ -7083,10 +7083,10 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   }
 
   /* Пузыри как в Telegram (12.12.2026, владелец прислал свой Telegram: «убрать тени, поменять цвет фона, формы сообщений, время
-     и иконки прочтения»; из двух макетов выбрал Б): чужие белые, свои сплошным лаймом на ступень глубже нашего (`--msg-out`) с белым
-     текстом — у `#97bf0d` белое читалось бы плохо; теней нет. Подряд от одного автора — ближе, без имени, углы со своей стороны
+     и иконки прочтения»; из двух макетов выбрал Б): чужие белые, свои сплошным нашим лаймом `#97bf0d` (`--msg-out`;
+     с 12.12 вечером, владелец: «зелёный #97BF0D, а не более тёмный») с белым текстом; теней нет. Подряд от одного автора — ближе, без имени, углы со своей стороны
      6 px; у последнего в группе (`is-end` — ставит лента и `chat#glue`, без `:has` по соседям) — хвостик маской, как в Telegram. */
-  .msg { display: flex; margin-top: .5rem; touch-action: pan-y; --msg-in: var(--color-surface); --msg-out: #7aa50b; }
+  .msg { display: flex; margin-top: .5rem; touch-action: pan-y; --msg-in: var(--color-surface); --msg-out: #97bf0d; }
   .dark .msg { --msg-in: #212123; --msg-out: #5e7d0a; }
   .msg.is-cont { margin-top: .125rem; }
   .msg.is-mine { justify-content: flex-end; }
