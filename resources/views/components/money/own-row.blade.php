@@ -53,7 +53,7 @@
         @switch($key)
         @case('title')
     <td class="{{ $col->classes() }}">
-        <a href="{{ $href }}" class="row-link" @if ($pay) data-deal-sheet data-turbo="false" @endif><span class="cell-title"><x-ui.cat-icon :category="$offer->category()"/><span class="cell-name">{{ $offer->title() }}@if ($year = $offer->carRecord()->year)<span class="cell-year"> {{ $year }}</span>@endif</span>@if ($amount > 0)<span class="line-end sm:hidden nums {{ $paid ? 'text-open' : '' }}">{{ Money::rub($amount) }}</span>@endif</span></a>
+        <a href="{{ $href }}" class="row-link" @if ($pay) data-deal-sheet data-turbo="false" @endif><span class="cell-title"><x-ui.cat-icon :category="$offer->category()"/><span class="cell-name">{{ $offer->title() }}@if ($year = $offer->carRecord()->year)<span class="cell-year"> {{ $year }}</span>@endif</span>@if ($amount > 0)<span class="line-end sm:hidden nums">{{ Money::rub($amount) }}</span>@endif</span></a>
         <span class="cell-sub cell-sub--one sm:hidden">@if ($alarm)<span class="{{ $tone }}">{{ $word }}</span>@else<span class="{{ $stateTone }}">{{ $state }}</span>@endif @if ($sinceText)<span class="line-end nums {{ $sinceTone }}">{{ $sinceText }}</span>@endif</span>
     </td>
         @break
@@ -70,7 +70,7 @@
     <td class="{{ $col->classes() }} {{ $sinceTone }}">{{ $sinceText }}</td>
         @break
         @case('amount')
-    <td class="{{ $col->classes() }} phone-off {{ $paid ? 'text-open' : '' }}">@if ($amount > 0){{ Money::nums($amount) }}@endif</td>
+    <td class="{{ $col->classes() }} phone-off">@if ($amount > 0){{ Money::nums($amount) }}@endif</td>
         @break
         @endswitch
     @endforeach

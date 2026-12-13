@@ -75,7 +75,7 @@
     <td class="{{ $col->classes() }}">
         {{-- Телефон: первый этаж — название и сумма, второй — этап (или тревога оплаты) и справа кнопка или сколько прошло
              (22.11.2026: под названием теперь этап, сумма невыставленной — тоже справа). --}}
-        <x-cell.title :key="$r->key()" :offer="$offer" :title="$title" :category="$offer ? null : \App\Cars\Category::Passenger" :with="$tab ? ['tab' => $tab] : []" :sheet="$sheet">@if ($amount > 0)<span class="line-end sm:hidden nums {{ $paid ? 'text-open' : '' }}">{{ Money::rub($amount) }}</span>@endif</x-cell.title>
+        <x-cell.title :key="$r->key()" :offer="$offer" :title="$title" :category="$offer ? null : \App\Cars\Category::Passenger" :with="$tab ? ['tab' => $tab] : []" :sheet="$sheet">@if ($amount > 0)<span class="line-end sm:hidden nums">{{ Money::rub($amount) }}</span>@endif</x-cell.title>
         <span class="cell-sub cell-sub--one sm:hidden">@if ($alarm)<span class="{{ $tone }}">{{ $word }}</span>@elseif ($r->stage)<span>{{ $r->stage }}</span>@elseif ($word)<span class="{{ $tone }}">{{ $word }}</span>@endif<span class="line-end">@if ($button){!! $button !!}@elseif ($sinceText)<span class="nums {{ $sinceTone }}">{{ $sinceText }}</span>@endif</span></span>
     </td>
         @break
@@ -100,7 +100,7 @@
     <td class="{{ $col->classes() }}"><x-cell.person :user="$r->deal?->buyer ?? $r->service?->manager()" from="lg"/></td>
         @break
         @case('amount')
-    <td class="{{ $col->classes() }} phone-off {{ $paid ? 'text-open' : '' }}">@if ($amount > 0){{ Money::nums($amount) }}@endif</td>
+    <td class="{{ $col->classes() }} phone-off">@if ($amount > 0){{ Money::nums($amount) }}@endif</td>
         @break
         @case('since')
     {{-- «Поступила» — здесь, на месте даты; «Отправить ссылку» — в «Оплате» (08.12.2026: в столбце даты она резалась, а «Оплата» у

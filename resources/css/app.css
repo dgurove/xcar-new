@@ -3616,10 +3616,11 @@ html.kb-open { --home-gap: 0px; }
   .req-type-mark { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 1.25rem; height: 1.25rem; border-radius: 999px; background: color-mix(in oklab, var(--req) 16%, transparent); }
   .req-type-mark > svg { width: .75rem; height: .75rem; }
   .cell-title > .req-type { margin-right: .375rem; align-self: center; }
-  .cat-icon { display: inline-block; width: 1.25em; height: 1.25em; margin-right: .3em; vertical-align: -.25em; --cat: oklch(0.58 0.15 var(--cat-h)); color: color-mix(in oklab, var(--cat) 70%, transparent); }
+  /* Мягче, «ненавязчиво, как iOS» (14.12.2026, владелец выбрал «мягче 2»): та же гамма, ниже насыщенность — вид находится по цвету. */
+  .cat-icon { display: inline-block; width: 1.25em; height: 1.25em; margin-right: .3em; vertical-align: -.25em; --cat: oklch(0.70 0.07 var(--cat-h)); color: color-mix(in oklab, var(--cat) 75%, transparent); }
   .dark .cat-icon { color: color-mix(in oklab, var(--cat) 80%, transparent); }
   /* Цвета типов (вариант C, решение владельца 26.09.2026): легковой — лайм бренда, остальные холодные одной светлоты. */
-  .cat-passenger { color: color-mix(in oklab, var(--color-accent) 65%, transparent) !important; }
+  .cat-passenger { color: color-mix(in oklab, var(--color-accent) 45%, transparent) !important; }
   .cat-unknown { color: var(--color-ink-muted) !important; opacity: .7; }
   .cat-light { --cat-h: 190; } .cat-truck { --cat-h: 225; } .cat-long { --cat-h: 255; } .cat-trailer { --cat-h: 285; } .cat-special { --cat-h: 210; } .cat-moto { --cat-h: 310; }
   /* Госномер (x-ui.plate): тот же шрифт и базовая линия, что у текста рядом (номер убытка), — только подложка и регион за
