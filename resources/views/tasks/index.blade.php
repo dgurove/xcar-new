@@ -22,7 +22,7 @@
                 @if ($who)
                     <div class="task-who">
                         <a href="/?view=staff" class="task-back"><x-ui.icon name="chevron-left" class="size-5"/>Сотрудники</a>
-                        <div class="task-who-name"><x-ui.avatar :user="$who" :size="28"/><span class="min-w-0 truncate">{{ $who->name }}</span></div>
+                        <div class="task-who-name"><span class="min-w-0 truncate">{{ $who->name }}</span><x-ui.avatar :user="$who" :size="20"/></div>
                     </div>
                 @endif
             </div>
