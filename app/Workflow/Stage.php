@@ -114,10 +114,10 @@ class Stage extends Model
         return $exits;
     }
 
-    /** Ответы менеджера жмёт сотрудник: сделка через поставщика или «Себе» (`Deal::ownBuyer`), менеджера нет. */
+    /** Ответы менеджера жмёт сотрудник: менеджера у сделки нет (через поставщика, «Себе», гараж «Себе» — `Deal::noManager`). */
     public static function staffForManager(?Deal $deal): bool
     {
-        return (bool) (($deal?->viaSupplier() || $deal?->ownBuyer()) && $deal->buyer_id === null);
+        return (bool) $deal?->noManager();
     }
 
     /**

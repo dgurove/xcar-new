@@ -24,6 +24,8 @@
     $owner = \App\Offers\Actions\SetDealOwner::allows($deal);
     $ownerReady = $contract->ownerReady();
     $base = '/work/deals/'.$deal->id;
+    // Менеджера нет (гараж «Себе», 13.12.2026) — договор прикладываем сами, без «от менеджера» и «за менеджера».
+    $self = $deal->noManager();
 @endphp
 <div {{ $attributes->class('step-checks') }}>
     @if ($deal->hasContract())
@@ -40,13 +42,13 @@
     @endif
     {{-- Ждём его от менеджера — он в секции хода (`x-route.path`, `signed` false). --}}
     @if ($signed)
-        <x-route.step-check :mark="! $hasSigned ? 'wait' : ($waiting ? 'check' : 'ok')" label="Подписанный договор" :row="! $hasSigned" state="ждём от менеджера">
+        <x-route.step-check :mark="! $hasSigned ? 'wait' : ($waiting ? 'check' : 'ok')" label="Подписанный договор" :row="! $hasSigned" :state="$self ? 'нужно приложить' : 'ждём от менеджера'">
             @foreach ($files as $f)<x-route.manager-file :media="$f" :deal="$deal" :note="$loop->first && $waiting ? 'пришёл, проверить' : null" note-tone="ok"/>@endforeach
             @if ($files->count() > 1)<a href="{{ $base }}/signed-contract.pdf" target="_blank" class="step-check-link step-check-link--plain" data-doc="pdf" data-doc-name="Подписанный договор">Открыть одним PDF</a>@endif
             @if ($canEdit)
                 {{-- «Приложить за менеджера» — серой кнопкой со скрепкой, как у документа об оплате (05.12.2026, владелец: лаймовый «+» «выглядит как кнопка», «со скрепкой делали»). --}}
                 <div class="claim-acts"><x-deal.attach-signed :deal="$deal" :base="$base" button="btn btn-s btn-quiet gap-2">
-                    <x-slot:trigger><x-ui.icon name="clip" class="size-4"/>{{ $hasSigned ? 'Приложить ещё за менеджера' : 'Приложить за менеджера' }}</x-slot:trigger>
+                    <x-slot:trigger><x-ui.icon name="clip" class="size-4"/>{{ $self ? ($hasSigned ? 'Приложить ещё' : 'Приложить') : ($hasSigned ? 'Приложить ещё за менеджера' : 'Приложить за менеджера') }}</x-slot:trigger>
                 </x-deal.attach-signed></div>
             @endif
         </x-route.step-check>

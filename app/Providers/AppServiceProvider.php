@@ -57,6 +57,7 @@ use App\Notifications\RecordDelivery;
 use App\Notifications\RetryDelivery;
 use App\Offers\Actions\AdvanceOnBuyerData;
 use App\Offers\Actions\ConsentByExtraAsk;
+use App\Offers\Actions\OwnGarage;
 use App\Offers\Debts\Listeners\SettleOnDealChange;
 use App\Offers\Events\OfferPublished;
 use App\Offers\Events\OfferStateChanged;
@@ -212,6 +213,8 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(StageEntered::class, [AdvanceOnBuyerData::class, 'entered']);
         // «Беру в работу» уже сказано в доп. просьбе (27.11.2026) — «Согласие менеджера» проходит само.
         Event::listen(StageEntered::class, [ConsentByExtraAsk::class, 'entered']);
+        // Гараж «Себе» (13.12.2026): «Согласие менеджера» и «Оплата подбора» без менеджера проходят сами.
+        Event::listen(StageEntered::class, [OwnGarage::class, 'entered']);
         // Запланированное письмо поставщику уходит по «Беру в работу», снимается по отказу (27.11.2026, `PlannedLetters`).
         Event::listen(StageEntered::class, [PlannedLetters::class, 'entered']);
         // «Беру в работу» за менеджера ждал согласования, а шаг сменился — просьба не нужна (`Offers\TakeApprovals`, 07.12.2026).

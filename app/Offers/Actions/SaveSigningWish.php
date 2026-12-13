@@ -64,7 +64,7 @@ final class SaveSigningWish
             $say = ($prelim ? 'Предварительный день подписания: ' : 'Могу подписать: ').Signing::wishLine($deal->fresh());
             if ($picks) {
                 $this->pass($deal, $by, $staff, $say);
-            } elseif (($own = ! $staff && $by->id === $deal->buyer_id) || $by->canEditDeals()) {
+            } elseif (($own = ! $staff && $by->id === $deal->buyer_id) || ($by->canEditDeals() && $deal->buyer_id)) {
                 // Ответом на вопрос о дне в чате (12.12.2026: строки «✓ Покупатель может …» под ним больше нет); за менеджера — от
                 // сотрудника «За менеджера: …» в чат менеджера.
                 \App\Chats\ManagerSays::post($deal->offer, $by, $own ? $say : 'За менеджера: '.$say, Signing::askMessage($deal), [], $own ? $by : $deal->buyer);

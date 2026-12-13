@@ -355,7 +355,8 @@ class DealContract extends Model
     {
         return match (true) {
             $signed => ['подписан', 'ok'],
-            (bool) $contract?->blank() => ['менеджер видит', 'muted'],
+            // Менеджера нет (гараж «Себе») — бланк просто наш шаблон.
+            (bool) $contract?->blank() => [$deal->noManager() ? 'шаблон' : 'менеджер видит', 'muted'],
             $contract?->shown_at !== null => ['отправлен '.\App\Support\Ago::day($contract->shown_at), 'ok'],
             // Поставщик не согласовал — отправлять рано (11.12.2026, `Deal::awaitsSupplier`).
             $contract !== null && $deal->isActive() && $deal->awaitsSupplier() => ['поставщик не согласовал', 'muted'],

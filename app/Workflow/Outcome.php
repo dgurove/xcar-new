@@ -176,8 +176,11 @@ class Outcome extends Model
         $mirror = fn (string $manager) => $this->from?->loadedExits()->contains(fn (self $e) => $e->actor === Actor::Manager && mb_strtolower(trim($e->label)) === $manager);
         // Сделка через поставщика (30.11.2026): менеджера нет — забирает покупатель.
         $via = ($deal?->viaSupplier() || $deal?->ownBuyer()) && ! $deal->buyer_id;
+        // Гараж «Себе» (13.12.2026): машину забираем мы сами.
+        $ours = ! $via && $deal?->noManager();
 
         return match (true) {
+            $ours && in_array($label, ['автомобиль передан', 'автомобиль забрал'], true) => 'Автомобиль у нас',
             $label === 'автомобиль передан' && $mirror('автомобиль забрал') => $via ? 'Покупатель забрал автомобиль' : 'Менеджер забрал автомобиль',
             $via && $label === 'автомобиль забрал' => 'Покупатель забрал автомобиль',
             $label === 'договор передан' && $mirror('договор у покупателя') => 'Покупатель получил договор',

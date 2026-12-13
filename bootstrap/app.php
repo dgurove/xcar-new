@@ -83,6 +83,7 @@ use App\Offers\Console\NoPayoutsCommand;
 use App\Offers\Console\CommissionOwnersCommand;
 use App\Offers\Console\CommissionOwnersTidyCommand;
 use App\Offers\Console\GarageBuyerLaterCommand;
+use App\Offers\Console\OwnGarageCommand;
 use App\Offers\Console\GarageCommissionCommand;
 use App\Garage\Console\UnstickCommand;
 use App\Offers\Console\ManagerDoneCommand;
@@ -178,6 +179,7 @@ return Application::configure(basePath: dirname(__DIR__))
         GarageCommissionCommand::class,
         UnstickCommand::class,
         GarageBuyerLaterCommand::class,
+        OwnGarageCommand::class,
         ManagerDoneCommand::class,
         HolderSaleCommand::class,
         OwnerPassportsCommand::class,

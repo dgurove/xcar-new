@@ -105,10 +105,12 @@ class Position extends Model
             if ($p->track !== Track::Sale || ! ($p->waits_for === WaitsFor::Manager || ($p->waits_for === null && $p->stage?->waits_for === WaitsFor::Manager))) {
                 return;
             }
-            // «Себе» для покупателя (08.12.2026, `Deal::ownBuyer`): менеджера нет и поставщик ни при чём — ход наш.
-            $via = Deal::where('offer_id', $p->offer_id)->active()->whereNull('buyer_id')->whereNotNull('via')->value('via');
-            if ($via !== null) {
-                $p->waits_for = $via === 'own' ? WaitsFor::Us : WaitsFor::Supplier;
+            // «Себе» для покупателя (08.12.2026, `Deal::ownBuyer`) и гараж «Себе» (13.12.2026, `Deal::noManager`): менеджера нет и
+            // поставщик ни при чём — ход наш. Через поставщика — его.
+            $deal = Deal::where('offer_id', $p->offer_id)->active()->whereNull('buyer_id')
+                ->where(fn ($q) => $q->whereNotNull('via')->orWhereNotNull('garage_payer'))->first(['via', 'garage_payer']);
+            if ($deal !== null) {
+                $p->waits_for = in_array($deal->via, ['supplier', 'auction'], true) ? WaitsFor::Supplier : WaitsFor::Us;
             }
         });
     }
@@ -509,7 +511,8 @@ class Position extends Model
 
         // Шаг ждёт подписанный договор, а наш менеджеру не отправлен (27.11.2026): готов — дело «Отправить договор» по оплате
         // счёта (`Deal::paperTodo`, вкладка «Отправить договор»), не готов — чего не хватает, там же.
-        if ($this->waitsFor() === WaitsFor::Us && $this->deal?->awaitsOurContract($this->stage)) {
+        // Менеджера нет (гараж «Себе») — отправлять договор некому.
+        if ($this->waitsFor() === WaitsFor::Us && $this->deal?->buyer_id && $this->deal->awaitsOurContract($this->stage)) {
             $contract = DealContract::for($this->deal);
 
             return $contract->sendable()
@@ -537,7 +540,7 @@ class Position extends Model
             // „Проявить интерес“, „Подтвердить актуальность“, „Отправить чек“…», `letterAction`). Письмо шага согласования — красным.
             in_array($letter, ['unsent', 'failed'], true) && $this->stage->block?->name === self::AGREE_BLOCK => $todo('letter-agree:'.self::letterAction($this->stage)[0], self::letterAction($this->stage)[1], 0, button: $write('Написать')),
             in_array($letter, ['unsent', 'failed'], true) => $todo('letter:'.self::letterAction($this->stage)[0], self::letterAction($this->stage)[1], 1, button: $write('Написать')),
-            $this->consentLate() => $todo('consent', 'Менеджер не ответил, берёт ли', 3, $this->deadline_at,
+            $this->consentLate() && ! $this->deal?->noManager() => $todo('consent', 'Менеджер не ответил, берёт ли', 3, $this->deadline_at,
                 ($phone = $this->deal?->buyer?->phone) ? ['label' => 'Телефон менеджера', 'tel' => $phone] : null),
             // Заявка Каркаде — тихо (18.11.2026, владелец: «по ним пока тишина, пусть лежат, но не кричат»): в «Написать поставщику»,
             // но серым, без счётчика вкладки и бейджа «Предложений» (`quiet`; `DealTabs::map`, `NEEDS_US_SQL`).
@@ -545,6 +548,10 @@ class Position extends Model
             // Письмо Т-Страхования пришло — спросить менеджера (18.11.2026, владелец: «как это „Ждём письмо поставщика“ и при этом ход
             // наш — они туда не зайдут»): своим делом и своей вкладкой «Спросить менеджера», кнопка — тот же выход, что в окне.
             // Письмо о покупке не нужно — переписка с поставщиком была до сделки (07.12.2026, Z691/046/18227/25): то же дело.
+            // Менеджера нет (гараж «Себе», 13.12.2026): спрашивать некого — дело самого выхода, согласие дальше пройдёт само (`OwnGarage`).
+            $this->deal?->noManager() && ($go = $letter === 'talked' ? $this->stage->exitsFor(Actor::Staff, $this->deal)->first(fn ($x) => $x->to?->asksConsent())
+                : ($this->stage->name === SupplierLetterWait::STAGE ? SupplierLetterWait::exitOf($this->stage) : null))
+                => $todo('stage:'.$this->stage->name, $go->shownLabel($this->deal), 1, button: ['label' => $go->shownLabel($this->deal), 'post' => '/offers/'.$offer->number.'/exit/'.$go->id]),
             $letter === 'talked' && ($ask = $this->stage->exitsFor(Actor::Staff, $this->deal)->first(fn ($x) => $x->to?->asksConsent())) => $todo('ask-consent', 'Берёт ли в работу', 1, button: ['label' => 'Спросить', 'post' => '/offers/'.$offer->number.'/exit/'.$ask->id, 'confirm' => 'Спросить менеджера, берёт ли в работу?']),
             $this->stage->name === SupplierLetterWait::STAGE && ($ask = SupplierLetterWait::exitOf($this->stage)) => $todo('ask-consent', 'Берёт ли в работу', 1, button: ['label' => 'Спросить', 'post' => '/offers/'.$offer->number.'/exit/'.$ask->id, 'confirm' => 'Спросить менеджера, берёт ли в работу?']),
             // Наша оплата поставщику — тихо (27.11.2026, владелец: «бабки на счёте редко есть, Катя сама зайдёт и посмотрит, не надо

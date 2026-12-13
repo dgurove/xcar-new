@@ -283,7 +283,7 @@ final class DealTabs
     {
         $stage = $position?->stage;
 
-        return $stage !== null && $stage->asks === \App\Workflow\Asks::Document && $stage->aboutContract() && $position->waitsFor() === WaitsFor::Manager
+        return $stage !== null && $deal->buyer_id && $stage->asks === \App\Workflow\Asks::Document && $stage->aboutContract() && $position->waitsFor() === WaitsFor::Manager
             && ! $deal->contractSigned() && \App\Offers\Documents\SignedContractPdf::files($deal)->isEmpty();
     }
 

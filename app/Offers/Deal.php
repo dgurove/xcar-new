@@ -1236,6 +1236,17 @@ class Deal extends Model implements HasMedia
         return $stage && ($stage->isRequisitesStep() || $early) ? $this->requisitesLetterUrl() : null;
     }
 
+    /**
+     * Менеджера у сделки нет вовсе (13.12.2026, владелец по AUT-26-788432: гараж «Себе» — «кнопка „Спросить у менеджера“, а у кого
+     * спрашивать», «и так во многом»): через поставщика, «Себе» для покупателя и гараж «Себе». Ответы менеджера жмёт сотрудник
+     * (`Stage::staffForManager`), ход менеджера — наш (`Position::booted`), согласие и подбор проходят сами (`OwnGarage`). Не путать
+     * со `staffLed`: тот значит «продаём сами покупателю», у гаража покупателя нет.
+     */
+    public function noManager(): bool
+    {
+        return $this->buyer_id === null && ($this->via !== null || $this->isGarage());
+    }
+
     /** Менеджера нет, сделку ведёт сотрудник: «под себя» (`ownSale`), «Себе» для покупателя (`ownBuyer`) или через поставщика (`viaSupplier`). */
     public function staffLed(): bool
     {
