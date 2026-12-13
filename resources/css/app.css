@@ -3435,14 +3435,27 @@ html.kb-open { --home-gap: 0px; }
   /* Меню и подсказки — ступенью светлее: поверх карточки и шторки того же цвета иначе без края (тень на тёмном не видна). */
   .dark .menu, .dark .combobox-list { background: var(--color-surface-2); }
   .dark .menu, .dark .combobox-list, .dark .sheet, .dark .box, .dark .detail-card { --color-hover: var(--color-surface-3); }
-  /* Линия — над каждым пунктом, кроме первого; пункт бывает и внутри формы (form > button). */
+  /* Пункт меню — как в iOS 26 (14.12.2026, владелец: «загугли, как выглядят выпадающие списки на iOS», «ты уверен, что в свежих iOS
+     так?»; снимки iOS 26 в обзоре MacStories): значок слева перед подписью, между пунктами линий нет, группы — тонкой линией с полями. */
   .menu-item {
-    @apply flex w-full items-center gap-3 px-4 text-left text-sm text-ink; min-height: 44px;
-    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--color-line) 70%, transparent); transition: background-color var(--dur-fast);
+    @apply flex w-full items-center gap-3 px-4 text-left text-sm text-ink; min-height: 44px; transition: background-color var(--dur-fast);
   }
   .menu > .menu-item:first-child, .menu > :first-child > .menu-item { box-shadow: none; }
   /* Группы меню действий — как в iOS: между группами полоса, у группы подпись мелким серым, первый пункт без линии. */
-  .menu-group + .menu-group { border-top: 6px solid color-mix(in oklab, var(--color-line) 55%, transparent); }
+  .menu-group + .menu-group { position: relative; margin-top: .375rem; padding-top: .375rem; }
+  .menu-group + .menu-group::before { content: ''; position: absolute; top: 0; left: 1rem; right: 1rem; height: 1px; background: color-mix(in oklab, var(--color-line) 70%, transparent); }
+  /* Значки пунктов — одного размера и цвета подписи (опасное — красным вместе с ней): были `size-4` и `size-5`, серые и чёрные, и текст
+     пунктов начинался с разной точки. `!important` — перебить утилиты у значка в разметке. */
+  .menu-item > svg { flex: none; width: 1.25rem !important; height: 1.25rem !important; color: inherit !important; }
+  /* Свой цвет значка — только у знаков-символов («Заморозить доступ» — снежинка ледяная, 14.12.2026, владелец: «значок заморозки покрась»). */
+  .menu-item > svg.menu-tint { color: var(--color-ice-deep) !important; }
+  /* Пункт открывает шторку или окно — «›» справа, без «…» в подписи (как подменю в iOS 26: «Due Date ›»). */
+  .menu-item.is-next::after {
+    content: ''; flex: none; width: 1rem; height: 1rem; margin-inline-start: auto; background: var(--color-ink-dim);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  /* Пояснение пункта — второй строкой серым под названием («Что видит менеджер» / «ничего»), не значением справа. */
+  .menu-sub { display: block; margin-top: 1px; font-size: var(--text-sm); line-height: 1.125rem; color: var(--color-ink-muted); }
   .menu-group > :first-child > .menu-item, .menu-group > .menu-head + * > .menu-item { box-shadow: none; }
   .menu-head { @apply px-4 pb-1 pt-2.5 text-xs text-ink-dim; }
   @media (hover: hover) { .menu-item:hover { background: var(--color-hover); } }
@@ -4388,14 +4401,13 @@ html.kb-open { --home-gap: 0px; }
      карточкой; на ПК — поповер из пилюли «⋯», та же карточка, «Отмены» нет. Пункты — `.menu-item`. */
   .sheet-actions { background: transparent; box-shadow: none; padding: 0 .5rem calc(.5rem + var(--home-gap, 0px)); }
   .sheet-actions::before { display: none; }
-  .sheet-actions-list { overflow: hidden; border-radius: var(--radius-l); background: var(--color-surface); }
+  .sheet-actions-list { overflow: hidden; border-radius: var(--radius-xl); background: var(--color-surface); padding-block: .375rem; }
   .sheet-actions-list > .menu-item:first-child, .sheet-actions-list > form:first-child > .menu-item, .sheet-actions .menu-group > .menu-item:first-child { box-shadow: none; }
-  .sheet-actions .menu-group + .menu-group { margin-top: 0; border-top: 1px solid var(--color-line); }
   .sheet-actions .menu-item { min-height: 3.25rem; font-size: var(--text-base); }
-  .sheet-actions-cancel { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 3.25rem; margin-top: .5rem; border-radius: var(--radius-l); background: var(--color-surface); font-weight: 500; color: var(--color-ink); }
-  .sheet-actions:popover-open { width: 17rem; padding: 0; background: var(--color-surface); box-shadow: var(--shadow-drop); }
+  .sheet-actions-cancel { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 3.25rem; margin-top: .5rem; border-radius: var(--radius-xl); background: var(--color-surface); font-weight: 500; color: var(--color-ink); }
+  .sheet-actions:popover-open { width: 16rem; padding: 0; background: var(--color-surface); box-shadow: var(--shadow-drop); }
   .sheet-actions:popover-open .sheet-actions-list { border-radius: 0; }
-  .sheet-actions:popover-open .menu-item { min-height: 2.75rem; font-size: var(--text-sm); }
+  .sheet-actions:popover-open .menu-item { min-height: 2.75rem; font-size: var(--text-base); }
   .sheet-actions:popover-open .sheet-actions-cancel { display: none; }
   /* Шторка постоянной высоты (форма с подсказкой под полем — «Создать ссылку», «ТС» ссылки): лист прижат к низу и рос
      бы вверх с каждой строкой подсказки, унося поле из-под пальца (09.10.2026, владелец: «всё смещается»). Высота —
@@ -5168,6 +5180,8 @@ html.kb-open { --home-gap: 0px; }
    (30.10.2026, владелец: «размер окна, шрифтов и расстояний неадекватный, надо везде»): внутри была телефонная шторка —
    строки 56 px, кнопка 56 px, заголовок 17. Вне слоёв — перебивает утилиты разметки (mb-4, text-lg, size-7). */
 .sheet:popover-open { width: 17rem; padding: .75rem; }
+/* Меню действий «⋯» поповером — без полей: линии и полосы групп во всю ширину, как в меню iOS (14.12.2026). */
+.sheet.sheet-actions:popover-open { width: 16rem; padding: 0; border-radius: var(--radius-xl); }
 .sheet:popover-open > .sheet-bar { margin-bottom: .5rem; }
 .sheet:popover-open > .sheet-bar h2 { font-size: var(--text-base); }
 .sheet:popover-open .sheet-close { width: 1.75rem; height: 1.75rem; margin-right: -.25rem; }

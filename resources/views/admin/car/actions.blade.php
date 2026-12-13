@@ -27,7 +27,8 @@
                     @break
                 @case('emit')
                     @if ($menu)
-                        <button type="button" @class(['menu-item', 'text-danger' => $item['danger']]) role="menuitem" data-controller="emit" data-action="emit#send {{ $close }}" data-emit-event-param="{{ $item['event'] }}:open">@if ($item['fire'] ?? false)<x-ui.icon name="fire" fill class="size-5 text-fire"/>@else<x-ui.icon :name="$item['icon']" @class(['size-5', 'text-ink-muted' => ! $item['danger']])/>@endif{{ $item['label'] }}</button>
+                        {{-- Пункт, что открывает шторку или окно, — «›» справа, без «…» в подписи (как подменю в iOS 26, 14.12.2026). --}}
+                        <button type="button" @class(['menu-item is-next', 'text-danger' => $item['danger']]) role="menuitem" data-controller="emit" data-action="emit#send {{ $close }}" data-emit-event-param="{{ $item['event'] }}:open">@if ($item['fire'] ?? false)<x-ui.icon name="fire" fill class="size-5 text-fire"/>@else<x-ui.icon :name="$item['icon']" class="size-5"/>@endif{{ rtrim($item['label'], '…') }}</button>
                     @else
                         <x-ui.button type="button" block :variant="$item['danger'] ? 'danger' : 'secondary'" :class="($item['fire'] ?? false) ? 'btn-fire' : ''" data-controller="emit" data-action="emit#send {{ $close }}" data-emit-event-param="{{ $item['event'] }}:open">{{ $item['label'] }}</x-ui.button>
                     @endif

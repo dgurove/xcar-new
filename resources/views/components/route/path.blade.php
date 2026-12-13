@@ -314,7 +314,7 @@
                                         <div class="menu-group">
                                             @foreach ($stepTasks->merge($laneTasks) as $task)
                                                 @if ($task->passableBy(auth()->user()))
-                                                    <button type="button" class="menu-item w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="task-pass-{{ $task->id }}:open"><x-ui.icon name="users" class="size-5"/><span class="min-w-0 flex-1 truncate text-left">{{ $task->kind->lane() ? 'Передать вывоз…' : ($stepTasks->count() > 1 ? 'Передать: '.(\App\Http\Tasks\TaskController::short($task) ?: $task->title) : 'Передать задачу…') }}</span></button>
+                                                    <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="task-pass-{{ $task->id }}:open"><x-ui.icon name="users" class="size-5"/><span class="min-w-0 flex-1 truncate text-left">{{ $task->kind->lane() ? 'Передать вывоз' : ($stepTasks->count() > 1 ? 'Передать: '.(\App\Http\Tasks\TaskController::short($task) ?: $task->title) : 'Передать задачу') }}</span></button>
                                                 @endif
                                                 @if ($task->finishableBy(auth()->user()))
                                                     <form method="post" action="/tasks/{{ $task->id }}/done" class="contents">@csrf<button class="menu-item w-full" role="menuitem"><x-ui.icon name="check" class="size-5"/><span class="min-w-0 flex-1 truncate text-left">Сделано: {{ $task->title }}</span></button></form>
@@ -323,7 +323,7 @@
                                                     <button type="button" class="menu-item w-full text-danger" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="task-cancel-{{ $task->id }}:open"><x-ui.icon name="x" class="size-5"/><span class="min-w-0 flex-1 truncate text-left">Отменить поручение</span></button>
                                                 @endif
                                             @endforeach
-                                            <button type="button" class="menu-item w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="task-new-{{ $n }}:open"><x-ui.icon name="user" class="size-5"/>Поручить…</button>
+                                            <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="task-new-{{ $n }}:open"><x-ui.icon name="user" class="size-5"/>Поручить</button>
                                         </div>
                                     @endif
                                     @if ($stepGroup)<div class="menu-group">@endif
@@ -336,7 +336,7 @@
                                         @foreach ([1 => 'Продлить на день', 3 => 'Продлить на 3 дня'] as $days => $extendLabel)
                                             <form method="post" action="/offers/{{ $n }}/deadline" class="contents">@csrf<input type="hidden" name="track" value="{{ $position->track->value }}"><input type="hidden" name="days" value="{{ $days }}"><button class="menu-item w-full" role="menuitem">{{ $extendLabel }}</button></form>
                                         @endforeach
-                                        <button type="button" class="menu-item w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="deadline-{{ $position->id }}:open">Срок до даты…</button>
+                                        <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="deadline-{{ $position->id }}:open">Срок до даты</button>
                                     @endif
                                     {{-- Письмо шага — без письма: сообщили сами (`SkipLetter`, 10.11.2026). --}}
                                     @if (in_array($position->letterStatus(), ['unsent', 'failed', 'bounced'], true))
@@ -349,7 +349,7 @@
                                              согласования или с «Вы уверены?» (`$takeMode`). --}}
                                         @php $retreat = $exit->isRetreat(); @endphp
                                         @if ($exit->takes() && $takeMode === 'ask')
-                                            <button type="button" class="menu-item w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $takeEvent }}" data-emit-url-param="/offers/{{ $n }}/exit/{{ $exit->id }}" data-emit-label-param="{{ $exit->label }}" data-emit-fields-param="for=manager"><x-ui.icon name="user" class="size-4"/>За менеджера: «{{ $exit->label }}»</button>
+                                            <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $takeEvent }}" data-emit-url-param="/offers/{{ $n }}/exit/{{ $exit->id }}" data-emit-label-param="{{ $exit->label }}" data-emit-fields-param="for=manager"><x-ui.icon name="user" class="size-4"/>За менеджера: «{{ $exit->label }}»</button>
                                             @continue
                                         @endif
                                         <form method="post" action="/offers/{{ $n }}/exit/{{ $exit->id }}" class="contents" @if ($retreat) data-turbo-confirm="За менеджера: «{{ $exit->label }}»?" data-turbo-confirm-text="Сделка отменится, ТС вернётся в продажу" data-turbo-confirm-label="Отменить сделку" @elseif ($exit->takes() && $takeMode === 'warn') {{ \App\Offers\Warnings::html(\App\Offers\Warnings::takeFor($deal->buyer), 'Да, беру в работу') }} @endif>
@@ -358,16 +358,15 @@
                                         </form>
                                     @endforeach
                                     @if ($forManager->isNotEmpty())</div>@endif
+                                    {{-- «Что видит менеджер» и «Заморозить доступ…» — про менеджера, одной группой (в меню iOS групп не больше трёх). --}}
+                                    @if ($viewMenu || $freezeDebts->isNotEmpty())<div class="menu-group">@endif
                                     @if ($viewMenu)
-                                        <div class="menu-group">
-                                            <button type="button" class="menu-item w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="manager-view-{{ $deal->id }}:open"><x-ui.icon :name="$viewSummary !== '' ? 'eye' : 'eye-off'" class="size-5 text-ink-muted"/><span class="min-w-0 flex-1 text-left">Что видит менеджер</span><span class="truncate text-sm text-ink-muted">{{ $viewSummary !== '' ? $viewSummary : 'ничего' }}</span></button>
-                                        </div>
+                                            <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="manager-view-{{ $deal->id }}:open"><x-ui.icon :name="$viewSummary !== '' ? 'eye' : 'eye-off'" class="size-5"/><span class="min-w-0 flex-1 text-left">Что видит менеджер<span class="menu-sub truncate">{{ $viewSummary !== '' ? $viewSummary : 'ничего' }}</span></span></button>
                                     @endif
                                     @if ($freezeDebts->isNotEmpty())
-                                        <div class="menu-group">
-                                            <button type="button" class="menu-item w-full text-ice-deep" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="freeze-{{ $deal->id }}:open"><x-ice.flake class="size-5"/>Заморозить доступ…</button>
-                                        </div>
+                                            <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="freeze-{{ $deal->id }}:open"><x-ice.flake class="size-5 menu-tint text-ice-deep"/>Заморозить доступ</button>
                                     @endif
+                                    @if ($viewMenu || $freezeDebts->isNotEmpty())</div>@endif
                                     @if ($breaks->isNotEmpty())<div class="menu-group">@endif
                                     @foreach ($breaks as $exit)
                                         <form method="post" action="/offers/{{ $n }}/exit/{{ $exit->id }}" class="contents" data-turbo-confirm="{{ $exit->confirm ?: $exit->label.'?' }}">@csrf<button class="menu-item w-full text-danger" role="menuitem">{{ $label($exit) }}</button></form>
