@@ -79,15 +79,17 @@ class MoneyController
         return view('cabinet.money.index', $view + ['rows' => $open, 'paid' => $paid, 'portion' => $portion, 'attempts' => $attempts, 'table' => self::table()]);
     }
 
-    /** Столбцы экрана: что за машина, что по сделке его словами, что с оплатой, его вознаграждение, когда выставили, сколько. */
+    /** Столбцы экрана: что за машина, что по сделке его словами, что с оплатой, его вознаграждение, когда выставили, сколько.
+     *  Ширины текстовых столбцов меряет `Widths` по значениям (14.12.2026: с `fixed` они брали 45,5rem из 56rem колонки кабинета,
+     *  и названия машин резались «…»). */
     public static function table(): Table
     {
         return Table::of(new Column('title', 'Марка, модель', grow: true, rem: 14),
             new Column('state', 'Статус', from: 'sm', role: ColRole::State, rem: 13),
-            new Column('pay', 'Оплата', from: 'sm', role: ColRole::State, rem: 10, fixed: true),
-            new Column('commission', 'Вознаграждение', from: 'md', num: true, role: ColRole::When, cell: 'nums', rem: 8, fixed: true),
-            new Column('since', 'Выставлено', from: 'sm', num: true, role: ColRole::When, cell: 'nums', rem: 7.5, fixed: true),
-            new Column('amount', 'Сумма', num: true, role: ColRole::When, cell: 'nums', rem: 7, fixed: true));
+            new Column('pay', 'Оплата', from: 'sm', role: ColRole::State, rem: 10),
+            new Column('commission', 'Вознаграждение', from: 'md', num: true, role: ColRole::When, cell: 'nums', rem: 8),
+            new Column('since', 'Выставлено', from: 'sm', num: true, role: ColRole::When, cell: 'nums', rem: 7.5),
+            new Column('amount', 'Сумма', num: true, role: ColRole::When, cell: 'nums', rem: 7));
     }
 
     /** Страница счёта у менеджера — это расчёт сделки (или машина в гараже); старые ссылки и уведомления ведут туда. */

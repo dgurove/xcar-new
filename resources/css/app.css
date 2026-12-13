@@ -38,7 +38,8 @@
       Цвет текста ступенями iOS: ink (label) основное, ink-muted (secondaryLabel) вторичное, ink-faint
       (tertiaryLabel) недоступное и плейсхолдер. Лайм у текста только у нажимаемого, красный только у
       просроченного и разрушительного; статус дела в строке серым (14.12.2026, владелец). Мельче 11 px
-      текста нет (кроме таб-бара 10). Разрядка своя у каждого кегля, одной формулой в `:where(*)`:
+      текста нет (кроме таб-бара 10 и пиктограмм: подпись
+      в значке файла 9–10, инициалы мелкого аватара, буква вендора). Разрядка своя у каждого кегля, одной формулой в `:where(*)`:
       своя `letter-spacing` поверх не ставится. Вложенное не крупнее вмещающего. `text-[18px]` в
       разметке — ошибка.
   12. Интерфейс не раздувается (03.12.2026, владелец: «нигде не надо интерфейс так
@@ -2357,10 +2358,9 @@ html.kb-open { --home-gap: 0px; }
   /* Окно машины — шкала окна (16.11.2026, владелец: «в „Продаже“ шрифты неадекватно огромные, всё скачет»): строки списков ниже и
      плотнее, как строки шага. */
   .detail-card .list .row, .sale-card .list .row { min-height: 2.75rem; padding: .5rem .75rem; }
-  /* Список внутри карточки — без своей серой плашки и скругления (14.12.2026, владелец: «без серых плашек внутри карточек»):
-     строки от края текста карточки, между ними волосяная линия списка. */
-  .box .list { background: none; border-radius: 0; }
-  .box .list .row { padding-inline: 0; }
+  /* Список внутри карточки — без серой плашки (14.12.2026, владелец: «без серых плашек внутри карточек»): так же, как в окне и
+     шторке, — правила «в окнах серых плашек нет» ниже (вне слоёв) берут и `.box`: строка по краю текста, подсветка чуть шире, линия
+     от текста. */
   /* Строка «Продажи» (`x-deal.sale-row`): подпись серым слева, значение справа, красное — чего нет. */
   .sale-row { width: 100%; text-align: left; }
   /* Место под «›» (`x-ui.chevron-space`) — только если в плашке есть хоть одна стрелка (25.11.2026, владелец: оплатили — стрелки
@@ -2627,7 +2627,7 @@ html.kb-open { --home-gap: 0px; }
   .table-wrap[style*="--title-"] { container-type: inline-size; }
   @media (min-width: 640px) {
     .table th.grow.title-cap {
-      /* Буква названия (15px Onest) в среднем .5rem — не ch: у шапки свой мелкий шрифт; 3.5rem — иконка типа ТС и поля. */
+      /* Буква названия (15px SF Pro) в среднем .5rem — не ch: у шапки свой мелкий шрифт; 3.5rem — иконка типа ТС и поля. */
       /* Ширину по строкам считает сервер (`--title-w`, `Support\Table\Widths`); без описания столбцов — по `titles`. */
       --title-cap-w: var(--title-w, calc(var(--title-ch, 24) * .5rem + 3.5rem));
       width: var(--title-cap-w); min-width: min(var(--title-cap-w), max(12rem, calc(100cqw - var(--rest, 40rem))));
@@ -3628,8 +3628,9 @@ html.kb-open { --home-gap: 0px; }
   /* Госномер (x-ui.plate): тот же шрифт и базовая линия, что у текста рядом (номер убытка), — только подложка и регион за
      волосяной чертой, намёк на табличку. Инлайн, а не flex: иначе плашка садится выше соседей. */
   .plate { display: inline; white-space: nowrap; border-radius: .25em; background: var(--color-surface-3); color: var(--color-ink-muted); padding: .1em .15em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-  /* Клетки под самый широкий номер в Onest («М888ММ» 4.45em, «888» 1.87em): у всех плашек одна ширина. */
-  .plate-main { display: inline-block; width: 4.45em; text-align: center; }
+  /* Клетки под самый широкий номер (замер в SF Pro с разрядкой 14.12.2026: «М888ММ» до 4.57em при 12 px, «888» 1.92em): у всех
+     плашек одна ширина. */
+  .plate-main { display: inline-block; width: 4.6em; text-align: center; }
   .plate-reg { display: inline-block; width: 2.2em; text-align: center; margin-left: .2em; padding-left: .2em; border-left: 1px solid var(--color-line); }
   .vendor-logo-pick { @apply flex size-[52px] items-center justify-center overflow-hidden rounded-xl bg-surface-3 text-ink-muted; }
   .vendor-logo-pick img { @apply size-full object-contain; }
@@ -5271,37 +5272,37 @@ html.kb-open { --home-gap: 0px; }
    заголовка, строки через линию на всю ширину. Вне слоёв — как поповер выше: перебивает его плотные отступы и утилиты разметки.
    Серыми остаются сами элементы — поле поиска и ввода, теги, чат; шторка сделки (`.sheet-deal`) — обратная раскладка, белые
    карточки на сером, её не трогаем. */
-.sheet:not(.sheet-deal) .list, .detail-card .list, .sheet:not(.sheet-deal) .fields, .detail-card .fields { background: none; border-radius: 0; }
-.sheet:not(.sheet-deal) .list, .detail-card .list { overflow: visible; }
+.sheet:not(.sheet-deal) .list, .detail-card .list, .sheet:not(.sheet-deal) .fields, .detail-card .fields, .box .list { background: none; border-radius: 0; }
+.sheet:not(.sheet-deal) .list, .detail-card .list, .box .list { overflow: visible; }
 /* Список с прокруткой (`max-h-* overflow-y-auto`: «Кто заберёт», «Покупатель») листается в своей высоте — `visible` выше пускал его
    поверх поля ниже; подсветке строки — поле внутри прокрутки. */
-.sheet:not(.sheet-deal) .list.overflow-y-auto, .detail-card .list.overflow-y-auto { overflow-y: auto; margin-inline: -.5rem; padding-inline: .5rem; }
+.sheet:not(.sheet-deal) .list.overflow-y-auto, .detail-card .list.overflow-y-auto, .box .list.overflow-y-auto { overflow-y: auto; margin-inline: -.5rem; padding-inline: .5rem; }
 /* Контакты владельца (`x-route.contacts`) — два поля без подписей: это поле ввода, оно серое; плоским — две строки текста справа. */
 .sheet:not(.sheet-deal) .route-contact .fields, .detail-card .route-contact .fields { background: var(--color-surface-2); border-radius: var(--radius-l); }
 .sheet:not(.sheet-deal) .route-contact .fields .field, .detail-card .route-contact .fields .field { padding-inline: 1rem; }
 .sheet:not(.sheet-deal) .route-contact .fields .field::after, .detail-card .route-contact .fields .field::after { left: 1rem; }
 /* Строка — текстом по краю заголовка, а подсветка наведения и выбранной — чуть шире, за край (иначе упиралась в текст). */
-.sheet:not(.sheet-deal) .list .row, .detail-card .list .row { margin-inline: -.5rem; padding-inline: .5rem; border-radius: var(--radius-m); }
+.sheet:not(.sheet-deal) .list .row, .detail-card .list .row, .box .list .row { margin-inline: -.5rem; padding-inline: .5rem; border-radius: var(--radius-m); }
 /* Строка-кнопка с `w-full` (окно «Фильтр», шторки): ширина 100 % при сдвиге −.5rem тянула её только влево, справа строка, линия
    и «›» кончались на 1rem раньше поля и кнопок подвала (02.12.2026, владелец: «справа отступ сильный, стрелки обычно после
    полосок»). Шире на сдвиг с обеих сторон — «›» у края, как в «Настройках» iOS. Строка «Продажи» (`x-deal.sale-row`, ширина 100 % своим
    классом) — так же (11.12.2026, окно денег: «справа неправильные отступы у строк»). */
-.sheet:not(.sheet-deal) .list .row.w-full, .detail-card .list .row.w-full, .sheet:not(.sheet-deal) .list .row.sale-row, .detail-card .list .row.sale-row { width: calc(100% + 1rem); }
-.sheet:not(.sheet-deal) .list > * + *::after, .detail-card .list > * + *::after, .sheet:not(.sheet-deal) .list > * + .contents > .row:first-of-type::after, .detail-card .list > * + .contents > .row:first-of-type::after, .sheet:not(.sheet-deal) .list > * + .contents > .contents > .row:first-of-type::after, .detail-card .list > * + .contents > .contents > .row:first-of-type::after { left: 0; }
-.sheet:not(.sheet-deal) .list > * + .row::after, .detail-card .list > * + .row::after, .sheet:not(.sheet-deal) .list > * + .contents > .row:first-of-type::after, .detail-card .list > * + .contents > .row:first-of-type::after { left: .5rem; right: .5rem; }
+.sheet:not(.sheet-deal) .list .row.w-full, .detail-card .list .row.w-full, .sheet:not(.sheet-deal) .list .row.sale-row, .detail-card .list .row.sale-row, .box .list .row.w-full, .box .list .row.sale-row { width: calc(100% + 1rem); }
+.sheet:not(.sheet-deal) .list > * + *::after, .detail-card .list > * + *::after, .sheet:not(.sheet-deal) .list > * + .contents > .row:first-of-type::after, .detail-card .list > * + .contents > .row:first-of-type::after, .sheet:not(.sheet-deal) .list > * + .contents > .contents > .row:first-of-type::after, .detail-card .list > * + .contents > .contents > .row:first-of-type::after, .box .list > * + *::after, .box .list > * + .contents > .row:first-of-type::after, .box .list > * + .contents > .contents > .row:first-of-type::after { left: 0; }
+.sheet:not(.sheet-deal) .list > * + .row::after, .detail-card .list > * + .row::after, .sheet:not(.sheet-deal) .list > * + .contents > .row:first-of-type::after, .detail-card .list > * + .contents > .row:first-of-type::after, .box .list > * + .row::after, .box .list > * + .contents > .row:first-of-type::after { left: .5rem; right: .5rem; }
 .sheet:not(.sheet-deal) .fields .field, .detail-card .fields .field { padding-inline: 0; }
 /* Строка со значком — линия от текста, как в «Настройках» iOS и в списках вне окон (12.12.2026, владелец про «Чьи реквизиты отправить»:
    «чёрточка между строками после иконки начинается»): край строки .5rem + кружок 36 (32 у `-s`) + зазор (.75rem, в CRM .5rem). */
-.sheet:not(.sheet-deal) .list > * + .row:has(> .row-icon)::after, .detail-card .list > * + .row:has(> .row-icon)::after,
-.sheet:not(.sheet-deal) .list > * + .contents > .row:first-of-type:has(> .row-icon)::after, .detail-card .list > * + .contents > .row:first-of-type:has(> .row-icon)::after { left: 3.5rem; }
-.sheet:not(.sheet-deal) .list > * + .row:has(> .row-icon-s)::after, .detail-card .list > * + .row:has(> .row-icon-s)::after,
-.sheet:not(.sheet-deal) .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after, .detail-card .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after { left: 3.25rem; }
-.surface-crm .sheet:not(.sheet-deal) .list > * + .row:has(> .row-icon)::after, .surface-crm .detail-card .list > * + .row:has(> .row-icon)::after,
-.surface-crm .sheet:not(.sheet-deal) .list > * + .contents > .row:first-of-type:has(> .row-icon)::after, .surface-crm .detail-card .list > * + .contents > .row:first-of-type:has(> .row-icon)::after { left: 3.25rem; }
-.surface-crm .sheet:not(.sheet-deal) .list > * + .row:has(> .row-icon-s)::after, .surface-crm .detail-card .list > * + .row:has(> .row-icon-s)::after,
-.surface-crm .sheet:not(.sheet-deal) .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after, .surface-crm .detail-card .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after { left: 3rem; }
+.sheet:not(.sheet-deal) .list > * + .row:has(> .row-icon)::after, .detail-card .list > * + .row:has(> .row-icon)::after, .box .list > * + .row:has(> .row-icon)::after,
+.sheet:not(.sheet-deal) .list > * + .contents > .row:first-of-type:has(> .row-icon)::after, .detail-card .list > * + .contents > .row:first-of-type:has(> .row-icon)::after, .box .list > * + .contents > .row:first-of-type:has(> .row-icon)::after { left: 3.5rem; }
+.sheet:not(.sheet-deal) .list > * + .row:has(> .row-icon-s)::after, .detail-card .list > * + .row:has(> .row-icon-s)::after, .box .list > * + .row:has(> .row-icon-s)::after,
+.sheet:not(.sheet-deal) .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after, .detail-card .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after, .box .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after { left: 3.25rem; }
+.surface-crm .sheet:not(.sheet-deal) .list > * + .row:has(> .row-icon)::after, .surface-crm .detail-card .list > * + .row:has(> .row-icon)::after, .surface-crm .box .list > * + .row:has(> .row-icon)::after,
+.surface-crm .sheet:not(.sheet-deal) .list > * + .contents > .row:first-of-type:has(> .row-icon)::after, .surface-crm .detail-card .list > * + .contents > .row:first-of-type:has(> .row-icon)::after, .surface-crm .box .list > * + .contents > .row:first-of-type:has(> .row-icon)::after { left: 3.25rem; }
+.surface-crm .sheet:not(.sheet-deal) .list > * + .row:has(> .row-icon-s)::after, .surface-crm .detail-card .list > * + .row:has(> .row-icon-s)::after, .surface-crm .box .list > * + .row:has(> .row-icon-s)::after,
+.surface-crm .sheet:not(.sheet-deal) .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after, .surface-crm .detail-card .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after, .surface-crm .box .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after { left: 3rem; }
 .sheet:not(.sheet-deal) .fields .field::after, .detail-card .fields .field::after { left: 0; }
-.sheet:not(.sheet-deal) .list-head, .detail-card .list-head { padding-inline: 0; }
+.sheet:not(.sheet-deal) .list-head, .detail-card .list-head, .box .list-head { padding-inline: 0; }
 .sheet:not(.sheet-deal) .row:not(.list .row) { background: none; padding-inline: 0; }
 .sheet:not(.sheet-deal) .audience-pick { background: none; padding: 0; border-radius: 0; }
 .sheet:not(.sheet-deal) .audience-pick-head { margin: 0; padding: 0 0 .5rem; border-radius: 0; background: var(--color-surface); }
@@ -6481,10 +6482,11 @@ html[data-theme-switch] #header, html[data-theme-switch] #tabbar, html[data-them
      и меток под названием — одной строкой, листается вбок от края экрана, первая метка — по краю текста. */
   @media (max-width: 639.98px) {
     .container-site { --pack-bleed: 1rem; }
-    .marks-row, .offer-head { flex-wrap: nowrap !important; overflow-x: auto; margin-inline: -1rem; padding-inline: 1rem; scrollbar-width: none; overscroll-behavior-x: contain; }
+    .marks-row, .offer-head { flex-wrap: nowrap !important; overflow-x: auto; margin-inline: calc(-1 * var(--pack-bleed, 1rem)); padding-inline: var(--pack-bleed, 1rem); scrollbar-width: none; overscroll-behavior-x: contain; }
     .marks-row::-webkit-scrollbar, .offer-head::-webkit-scrollbar { display: none; }
-    /* Ряд страницы машины — flex-элемент шапки шириной в родителя (basis-full): ширина — на поля больше, иначе он кончался за 32 px до края. */
-    .offer-head { flex: 0 0 calc(100% + 2rem) !important; }
+    /* Ряд страницы машины — flex-элемент шапки шириной в родителя (basis-full): ширина — на поля больше, иначе он кончался до края. Поля —
+       `--pack-bleed` того, в чём ряд лежит (страница 1rem, карточка 1,25rem, окно 1rem), а не число. */
+    .offer-head { flex: 0 0 calc(100% + 2 * var(--pack-bleed, 1rem)) !important; }
     .marks-row > *, .offer-head .tag, .offer-head .pill, .offer-head > span { flex: none; }
   }
   .pack-strip-item { flex: none; width: calc(5.5rem * 16 / 9); height: 5.5rem; scroll-snap-align: start; background: var(--color-surface-3); overflow: hidden; }
@@ -8004,3 +8006,7 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
 .line-end .text-accent-text, .line-end .text-open, .line-end .text-urgent,
 .col-state .text-accent-text, .col-state .text-open, .col-state .text-urgent,
 .col-stage .text-accent-text, .col-stage .text-open, .col-stage .text-urgent { color: var(--color-ink-muted); }
+/* Предупреждение — не статус: срок обязывающего «ждёт решения» (`x-offer.row-meta`, `.num-meta`), «скоро конец приёма» таймером,
+   счёт подтверждений и «переоценка» (`.keep-tone`) остаются оранжевыми (16.11.2026, владелец: «ждёт решения — оранжевым»). Числа и
+   таймеры в строке — `.nums`; статус словами («сообщил об оплате» во второй строке «Оплат») — серым, как выше. */
+.cell-sub .nums.text-urgent, .line-end .nums.text-urgent, .col-state .nums.text-urgent, .num-meta.text-urgent, .keep-tone.text-urgent { color: var(--color-urgent); }

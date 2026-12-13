@@ -37,7 +37,7 @@ final class CarLine
         $asks = ! $crm && $car->manager_id === $viewer->id ? $car->deal?->openRequirement : null;
         // Своё дело — обычным цветом и полужирным, просрочено — красным; состояние — серым, не лаймом: лайм — глагол
         // (27.10.2026, владелец: «глянь так же с точки зрения менеджера и покупателя»).
-        $mine = 'text-ink';
+        $mine = 'text-ink-muted';
         $tone = $asks ? ($asks->due_at?->isPast() ? 'text-danger' : $mine) : self::tone($car->state->tone());
         // Ждёт машину — словом вывоза: «забрать» (везёт сам — его ход), «стоит у вас», «готовим документы».
         [$pickWord, $pickTone] = $car->isWaiting() ? PickupState::of($offer, $crm ? null : $viewer) : [null, null];

@@ -47,7 +47,7 @@
                     @foreach ($groups as $group => $links)
                         @if ($group !== '' && count($groups) > 1)<div class="side-nav-head">{{ $group }}</div>@endif
                         @foreach ($links as $link)
-                            <a href="{{ $link['href'] }}" class="row side-nav-item" data-turbo-action="replace" @if (Nav::isCurrentLink($link, $path)) aria-current="true" @endif @if (str_starts_with($link['href'], 'http')) data-turbo="false" @endif><x-ui.row-icon :name="$link['icon']" size="s"/><span class="min-w-0 flex-1 truncate">{{ $link['label'] }}</span></a>
+                            <a href="{{ $link['href'] }}" class="row side-nav-item" data-turbo-action="replace" @if (Nav::isCurrentLink($link, $path)) aria-current="true" @endif @if (str_starts_with($link['href'], 'http')) data-turbo="false" @endif><x-ui.row-icon :name="$link['icon']" size="s"/><span class="min-w-0 flex-1 leading-snug">{{ $link['label'] }}</span></a>
                         @endforeach
                     @endforeach
                 </div>
