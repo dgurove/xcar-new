@@ -148,7 +148,7 @@ final class TaskController
 
     /**
      * Стопки по делу (вариант А макетов 14.12.2026): вид задачи — стопка с числом, раскрывается машинами. Разделы:
-     * «По делу», «До сделки» (пачки), «Без срока» (тихие). @param Collection<int, Task> $tasks
+     * по машинам (без заголовка), «Во вкладках» (пачки), «Без срока» (тихие). @param Collection<int, Task> $tasks
      *
      * @return array<string, list<array{key: string, kind: Kind, user: ?User, tasks: Collection<int, Task>, count: int, urgent: bool, oldest: ?Task}>>
      */
