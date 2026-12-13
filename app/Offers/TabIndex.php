@@ -146,6 +146,8 @@ final class TabIndex
             Cache::forever(self::FULL, $at);
             Cache::forever(self::VERSION, $at);
             self::settled();
+            // Задачи — из только что собранной раскладки, под тем же замком (13.12.2026, `App\Tasks\Sync`).
+            \App\Tasks\Sync::full();
         });
     }
 
@@ -166,7 +168,7 @@ final class TabIndex
                 $deals = DealTabs::compute($ids);
                 $all = [];
                 foreach (DB::table('offer_tab_index')->where('kind', 'deal')->whereIntegerNotInRaw('offer_id', $ids)->get() as $r) {
-                    $all[(int) $r->offer_id] = [$r->tab, (bool) $r->ours, (bool) $r->carcade, (bool) $r->overdue, $r->parts ? json_decode($r->parts, true) : []];
+                    $all[(int) $r->offer_id] = [$r->tab, (bool) $r->ours, (bool) $r->carcade, (bool) $r->overdue, $r->parts ? json_decode($r->parts, true) : [], $r->todo ? json_decode($r->todo, true) : null];
                 }
                 self::$building = $deals + $all;
                 try {
@@ -186,6 +188,8 @@ final class TabIndex
             });
             Cache::forever(self::VERSION, $at);
             self::settled();
+            // Задачи тронутых машин — до ответа: строка ушла из «Мои», окно перешло к следующей (`App\Tasks\Sync`).
+            \App\Tasks\Sync::only($ids);
         });
     }
 
@@ -193,23 +197,24 @@ final class TabIndex
     private static function rowsOf(array $deals, array $offers, array $moder, array $carcade): array
     {
         $rows = [];
-        foreach ($deals as $id => [$tab, $ours, $isCarcade, $overdue, $parts]) {
+        foreach ($deals as $id => $deal) {
+            [$tab, $ours, $isCarcade, $overdue, $parts] = $deal;
             $rows[] = ['kind' => 'deal', 'offer_id' => $id, 'tab' => $tab, 'first' => true, 'ours' => $ours, 'carcade' => $isCarcade,
-                'overdue' => $overdue, 'parts' => $parts ? json_encode($parts) : null];
+                'overdue' => $overdue, 'parts' => $parts ? json_encode($parts) : null, 'todo' => ! empty($deal[5]) ? json_encode($deal[5], JSON_UNESCAPED_UNICODE) : null];
         }
         $first = [];
         foreach ($offers as [$id, $tab]) {
             $rows[] = ['kind' => 'offer', 'offer_id' => $id, 'tab' => $tab, 'first' => ! isset($first[$id]), 'ours' => false, 'carcade' => false,
-                'overdue' => false, 'parts' => null];
+                'overdue' => false, 'parts' => null, 'todo' => null];
             $first[$id] = true;
         }
         foreach ($moder as [$id, $tab]) {
             $rows[] = ['kind' => 'moder', 'offer_id' => $id, 'tab' => $tab, 'first' => false, 'ours' => false, 'carcade' => false,
-                'overdue' => false, 'parts' => null];
+                'overdue' => false, 'parts' => null, 'todo' => null];
         }
         foreach ($carcade as $id => $tab) {
             $rows[] = ['kind' => 'carcade', 'offer_id' => $id, 'tab' => $tab, 'first' => true, 'ours' => false, 'carcade' => true,
-                'overdue' => false, 'parts' => null];
+                'overdue' => false, 'parts' => null, 'todo' => null];
         }
 
         return $rows;

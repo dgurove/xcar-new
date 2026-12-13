@@ -57,7 +57,9 @@ final class TasksView
             $url = $car;
             $path = (string) parse_url($url, PHP_URL_PATH);
         }
-        if (! in_array($host, [Surface::Crm->host(), Surface::Site->host()], true) || str_starts_with($path, '/account/notifications')) {
+        // Задача (`TaskNotice`, 13.12.2026) — не шторкой: свой экран задач с её машиной (`/?task=`).
+        if (! in_array($host, [Surface::Crm->host(), Surface::Site->host()], true) || str_starts_with($path, '/account/notifications')
+            || ($path === '/' && isset($query['task']))) {
             return null;
         }
         if (! $tasks && ($host !== $surface->host() || ! self::isDeal($path))) {

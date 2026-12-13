@@ -15,11 +15,18 @@
     <form method="post" action="{{ $stage->exists ? '/settings/workflows/stages/'.$stage->id : '/settings/workflows/'.$w->id.'/stages' }}" id="stage-form" class="flex flex-col gap-4" data-controller="save-bar" data-save-bar-dirty-value="{{ $errors->any() || ! $stage->exists ? 'true' : 'false' }}">
         @csrf @if ($stage->exists) @method('put') @endif
 
-        <x-ui.card title="Этап">
+        <x-ui.card title="Этап" data-controller="reveal">
             <div class="grid gap-4 sm:grid-cols-2">
                 <x-ui.field name="name" label="Название" :value="$stage->name" required class="sm:col-span-2"/>
                 <x-ui.field name="block_id" label="Блок" :options="$w->blocks->pluck('name', 'id')" :value="$stage->block_id"/>
-                <x-ui.field name="waits_for" label="Чей ход" :options="WaitsFor::options()" :value="$stage->waits_for?->value"/>
+                <x-ui.field name="waits_for" label="Чей ход" :options="WaitsFor::options()" :value="$stage->waits_for?->value" data-action="change->reveal#choose"/>
+                {{-- «Кто делает» (13.12.2026): задача шага «Ждём нас», у которого нет своего вида дела (`App\Tasks\Owners`); никого — по
+                     «Кто что делает», «Всё нераспределённое». Только у хода «Ждём нас». --}}
+                <div class="sm:col-span-2" data-reveal-target="pane" data-reveal-key="us" @if (($stage->waits_for?->value ?? 'us') !== 'us') hidden @endif>
+                    <div class="field-label mb-2">Кто делает</div>
+                    <input type="hidden" name="performer_ids[]" value="">
+                    <x-task.people :staff="\App\Users\User::whereIn('id', \App\Tasks\Owners::staffIds())->with(\App\Users\User::withAvatar())->orderBy('name')->get()" name="performer_ids" :value="old('performer_ids', $stage->performer_ids ?? [])"/>
+                </div>
                 @if ($w->track === Track::Sale)
                     <x-ui.field name="offer_state" label="Что становится с предложением" :options="collect(OfferState::options())->except(OfferState::Garage->value)" placeholder="Не меняется" :value="$stage->offer_state?->value"/>
                 @else

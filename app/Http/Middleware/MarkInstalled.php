@@ -27,7 +27,7 @@ class MarkInstalled
             Cookie::queue(self::COOKIE, '1', 60 * 24 * 365, '/', config('session.domain'), $request->isSecure(), true, false, 'lax');
             $query = array_diff_key($request->query(), ['app' => 1]);
             // У корня своей страницы нет — на дом хоста, как прежде.
-            if ($request->path() === '/') {
+            if ($request->path() === '/' && Surface::current()->home() !== '/') {
                 return redirect(Surface::current()->home());
             }
             // Без редиректа (18.11.2026): адрес запуска из манифеста (`/offers?app=1`) отвечал 302 на каждом запуске с

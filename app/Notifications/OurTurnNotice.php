@@ -63,14 +63,21 @@ final class OurTurnNotice extends Notice
         return '/work/deals/'.$this->deal->id;
     }
 
+    // С 13.12.2026 — тихо, строкой ленты (владелец: «о деле говорит задача, лента — для событий»): наш шаг — задача сотрудника
+    // (`App\Tasks\Sync`), пуш у неё свой — срочное сразу, срок вышел.
     public function critical(): bool
+    {
+        return false;
+    }
+
+    public function quiet(): bool
     {
         return true;
     }
 
     public function important(): bool
     {
-        return true;
+        return false;
     }
 
     public function toTelegram(): ?array

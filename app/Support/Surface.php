@@ -168,20 +168,22 @@ enum Surface: string
     }
 
     /**
-     * Где начинается работа после входа: на сайте и парковке `/` — лендинг для гостя, списки на своих адресах. В CRM
-     * `/` — редирект сюда же (космос не прижился, 17.11.2026, `archive/space`): вход, иконка и «Войти как» ведут на предложения.
+     * Где начинается работа после входа: на сайте и парковке `/` — лендинг для гостя, списки на своих адресах. В CRM с 13.12.2026
+     * `/` — задачи (`Http\Tasks\TaskController`): вход, иконка и «Войти как» ведут к ним; колесо вкладок — в заголовке «Предложений».
      */
     public function home(): string
     {
         return match ($this) {
-            self::Site, self::Crm, self::Partner => '/offers',
+            self::Crm => '/',
+            self::Site, self::Partner => '/offers',
             self::Park => '/requests',
             self::Logistics => '/transports',
             self::Chat => '/chats',
             self::Mail => '/work/mail',
             // Корень сам ведёт по человеку: сотруднику — `/work/money`, менеджеру — `/account/money` (`routes/pay.php`).
             self::Pay => '/',
-            self::Tasks => '/account/notifications',
+            // Задачи — первая вкладка, лента — вторая (13.12.2026).
+            self::Tasks => '/',
         };
     }
 
@@ -195,11 +197,20 @@ enum Surface: string
     }
 
     /**
-     * Куда ведёт логотип вошедшего: в CRM — предложения с открытым колесом вкладок (17.11.2026, владелец: вместо космоса;
-     * `tab_wheel_controller` снимает `#tabs` и открывает колесо, на `/offers` — на месте), у остальных — в начало работы.
+     * Без таб-бара — XCAR Chat, Mail, Pay. У XCAR Tasks таб-бар есть (13.12.2026, владелец: «вернуть таб-бар: Задачи, Уведомления»),
+     * остальное от `single()` (шторка сделки, без переходов и поиска) у него прежнее.
+     */
+    public function tabless(): bool
+    {
+        return $this->single() && $this !== self::Tasks;
+    }
+
+    /**
+     * Куда ведёт логотип вошедшего: в CRM — задачи (13.12.2026, владелец: «главная crm.xcar.ru по логотипу»; до того —
+     * предложения с колесом, колесо теперь — в заголовке «Предложений»), у остальных — в начало работы.
      */
     public function brand(): string
     {
-        return $this === self::Crm ? '/offers#tabs' : $this->home();
+        return $this->home();
     }
 }

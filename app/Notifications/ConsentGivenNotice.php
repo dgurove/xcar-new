@@ -71,9 +71,15 @@ final class ConsentGivenNotice extends Notice
         return false;
     }
 
-    public function important(): bool
+    /** С 13.12.2026 — тихо: письмо поставщику после согласия — срочная задача с пушем (`App\Tasks\Sync`, `letter-agree`). */
+    public function quiet(): bool
     {
         return true;
+    }
+
+    public function important(): bool
+    {
+        return false;
     }
 
     public function toTelegram(): ?array

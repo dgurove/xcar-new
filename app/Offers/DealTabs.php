@@ -300,7 +300,7 @@ final class DealTabs
         return array_map(fn (array $v) => $v[0], array_filter(self::raw(), fn (array $v) => $v[2]));
     }
 
-    /** Вся раскладка: машина → [вкладка, наше ли дело, Каркаде, шаг просрочен, за что долг на оплате]. @return array<int, array{0: string, 1: bool, 2: bool, 3: bool, 4: list<string>}> */
+    /** Вся раскладка: машина → [вкладка, наше ли дело, Каркаде, шаг просрочен, за что долг на оплате, дело для задач]. @return array<int, array{0: string, 1: bool, 2: bool, 3: bool, 4: list<string>, 5?: ?array}> */
     private static function raw(): array
     {
         // Готовая раскладка (`TabIndex`, 29.11.2026); пока индекс строится — его же расчёт, а не прежняя таблица.
@@ -335,7 +335,37 @@ final class DealTabs
             // У «Ждём оплату» — за что долг (`payingParts`).
             ->mapWithKeys(fn (array $r) => [$r['deal']->offer_id => [$r['tab'], $r['todo'] !== null && empty($r['todo']['quiet']),
                 $carcade !== null && $r['deal']->offer?->vendor_id === $carcade, (bool) $r['deal']->offer?->position()?->isOverdue(),
-                $r['tab'] === 'paying' ? self::payingParts($r['deal']) : []]])->all();
+                $r['tab'] === 'paying' ? self::payingParts($r['deal']) : [], self::todoRow($r)]])->all();
+    }
+
+    /**
+     * Дело сделки для задач (`App\Tasks\Sources\Deals`, 13.12.2026) — в индекс вместе с раскладкой: задачи читают его, а не зовут
+     * `Position::todo()` второй раз. Только то, что нужно задаче: ключ, глагол, кнопка, с какого времени, тихое ли, срок шага,
+     * сделка, поставщик и шаг (раскладка «Кто что делает» по поставщику и исполнитель этапа). @param array{deal: Deal, todo: ?array} $r
+     *
+     * @return ?array<string, mixed>
+     */
+    public static function todoRow(array $r): ?array
+    {
+        $todo = $r['todo'] ?? null;
+        if (! $todo) {
+            return null;
+        }
+        $deal = $r['deal'];
+        $position = $deal->offer?->position();
+        $button = is_array($todo['button'] ?? null) ? array_filter($todo['button'], fn ($v) => is_scalar($v)) : null;
+
+        return array_filter([
+            'key' => (string) $todo['key'],
+            'title' => (string) ($todo['title'] ?? ''),
+            'since' => ($todo['since'] ?? null)?->toIso8601String(),
+            'button' => $button ?: null,
+            'quiet' => ! empty($todo['quiet']),
+            'deal' => $deal->id,
+            'vendor' => $deal->offer?->vendor_id,
+            'stage' => $position?->stage_id,
+            'deadline' => $position?->deadline_at?->toIso8601String(),
+        ], fn ($v) => $v !== null && $v !== false);
     }
 
     /**

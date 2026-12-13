@@ -111,9 +111,13 @@ final class Nav
         if ($surface === Surface::Pay) {
             return $user ? [self::item('Оплаты', PayView::home($user), icon: 'wallet', capsule: false) + ['own' => true]] : [];
         }
-        // XCAR Tasks (29.11.2026): только лента уведомлений и профиль — сотруднику CRM, менеджеру сайта (`Notifications\TasksView`).
+        // XCAR Tasks (29.11.2026): лента уведомлений сотруднику CRM, менеджеру сайта (`Notifications\TasksView`); с 13.12.2026 первой
+        // вкладкой — задачи (владелец: «вернуть таб-бар: Задачи, Уведомления»), профиль — аватаром в строке заголовка.
         if ($surface === Surface::Tasks) {
-            return $user ? [self::item('Уведомления', '/account/notifications', icon: 'bell', capsule: false) + ['own' => true]] : [];
+            return $user ? [
+                self::item('Задачи', '/', icon: 'tasks', capsule: false) + ['own' => true],
+                self::item('Уведомления', '/account/notifications', icon: 'bell', capsule: false) + ['own' => true],
+            ] : [];
         }
 
         // Модератор: черновики, сделки и гараж вкладками «Предложений» (17.11.2026 — вся работа со сделками), почта по галке, чаты
@@ -223,6 +227,10 @@ final class Nav
     {
         $surface ??= Surface::current();
         $tabs = self::sectionTabs($user, $surface);
+        // XCAR Tasks — два раздела без «Кабинета»: аватар — в строке заголовка (13.12.2026).
+        if ($surface === Surface::Tasks) {
+            return $tabs;
+        }
         if ($surface === Surface::Site && $user && ! $user->isApproved()) {
             return [self::item('Контакты', '/contacts'), self::item('Выйти', '/logout', capsule: false) + ['logout' => true]];
         }
@@ -370,6 +378,7 @@ final class Nav
                     self::link('Профиль', '/settings', exact: true),
                     self::link('Как работать', '/settings/help', icon: 'list'),
                     ...($user->isAdmin() ? [self::link('Пользователи', '/settings/users', icon: 'users')] : []),
+                    ...($user->isAdmin() ? [self::link('Кто что делает', '/settings/tasks', icon: 'user')] : []),
                     ...($user->isAdmin() ? [self::link('Ответственные', '/settings/responsibles', icon: 'user')] : []),
                     self::link('Вендоры', '/settings/vendors', icon: 'deal'),
                     ...($user->isAdmin() ? [self::link('Таймеры', '/settings/timers', icon: 'timer')] : []),
@@ -747,9 +756,9 @@ final class Nav
         if ($surface === Surface::Pay) {
             return array_filter([PayView::home($user) => $user->badgeCount(Surface::Pay)]);
         }
-        // Уведомлениям — непрочитанные его ленты.
+        // Задачам — «просрочено + сегодня» (`Tasks\Counts`), уведомлениям — непрочитанные его ленты.
         if ($surface === Surface::Tasks) {
-            return array_filter(['/account/notifications' => $user->unreadCount(Surface::Tasks)]);
+            return array_filter(['/' => \App\Tasks\Counts::of($user)['now'], '/account/notifications' => $user->unreadCount(Surface::Tasks)]);
         }
         $badges = ['/account/notifications' => $user->unreadCount()];
 

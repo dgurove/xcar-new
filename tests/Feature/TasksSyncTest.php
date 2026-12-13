@@ -1,0 +1,106 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Offers\Actions\AcceptBid;
+use App\Offers\Actions\CancelDeal;
+use App\Offers\Actions\PlaceBid;
+use App\Offers\DealScheme;
+use App\Offers\Offer;
+use App\Offers\OfferState;
+use App\Offers\TabIndex;
+use App\Tasks\Actions\PassTask;
+use App\Tasks\Draft;
+use App\Tasks\Kind;
+use App\Tasks\Owners;
+use App\Tasks\Sync;
+use App\Tasks\Task;
+use App\Users\Role;
+use App\Users\User;
+use App\Vendors\Vendor;
+use App\Workflow\Actions\ApplyPreset;
+use App\Workflow\Actions\EnterStage;
+use App\Workflow\Preset;
+use App\Workflow\Stage;
+use App\Workflow\Track;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+use Tests\TestCase;
+
+/**
+ * Задачи — вывод из состояния (13.12.2026, `App\Tasks\Sync`). Ошибки молчаливые: задача не открылась (дело никто не видит), не
+ * закрылась (мусор копится), вернулась по раскладке после «Передать…», две задачи по одной машине у человека.
+ */
+class TasksSyncTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin;
+
+    private User $moderator;
+
+    private function deal(): Offer
+    {
+        Notification::fake();
+        config(['xcar.mercure.hub' => '']);
+        Sync::$silent = true;
+        $this->admin = User::create(['name' => 'Андрей', 'phone' => '79000000001', 'roles' => [Role::Admin], 'approved_at' => now()]);
+        $this->moderator = User::create(['name' => 'Лиза', 'phone' => '79000000003', 'roles' => [Role::Moderator], 'approved_at' => now()]);
+        $manager = User::create(['name' => 'Макаров Дмитрий', 'phone' => '79000000002', 'roles' => [Role::Manager], 'approved_at' => now()]);
+        // Письма поставщику — модератору (как Лиза и Алина), всё нераспределённое — админу.
+        DB::table('task_owners')->where('kind', 'letter')->whereNull('vendor_id')->update(['user_ids' => json_encode([$this->moderator->id])]);
+        DB::table('task_owners')->where('kind', Kind::FALLBACK)->update(['user_ids' => json_encode([$this->admin->id])]);
+        $vendor = Vendor::create(['name' => 'Альфа тест']);
+        app(ApplyPreset::class)($vendor->workflowOrNew(Track::Sale), Preset::Alfa);
+        $offer = Offer::create(['vendor_id' => $vendor->id, 'claim_ref' => '7805/046/01591/26', 'floor_price' => 900000, 'asking_price' => 1000000, 'bids_close_at' => now()->addDay()]);
+        $offer->forceFill(['state' => OfferState::Open])->save();
+        $offer->viewers()->create(['user_id' => $manager->id, 'opens_at' => now()]);
+        app(EnterStage::class)($offer, Stage::where('workflow_id', $vendor->fresh()->workflow(Track::Sale)->id)->where('name', 'Приём подтверждений')->firstOrFail());
+        app(AcceptBid::class)(app(PlaceBid::class)($offer->fresh(), $manager, 1000000), $this->admin, 30000, scheme: DealScheme::forOffer($offer->fresh()), ownerPrice: 900000);
+        TabIndex::rebuild();
+
+        return $offer->fresh();
+    }
+
+    public function test_deal_todo_opens_one_task_and_closes_when_deal_goes(): void
+    {
+        $offer = $this->deal();
+        $open = Task::open()->staff()->where('offer_id', $offer->id)->with('users')->get();
+        $todo = DB::table('offer_tab_index')->where('kind', 'deal')->where('offer_id', $offer->id)->value('todo');
+        $this->assertNotNull($todo, 'дело сделки лежит в раскладке');
+        $this->assertCount(1, $open, 'одна задача по машине');
+        $this->assertNotEmpty($open->first()->users, 'ничьих задач нет');
+        $this->assertSame(['opened' => 0, 'closed' => 0, 'updated' => 0], Sync::full(true), 'повторная сверка ничего не меняет');
+
+        // Передали админу — раскладка её больше не трогает.
+        $task = $open->first();
+        app(PassTask::class)($task, $this->moderator, [$this->admin->id]);
+        Sync::full(true);
+        $this->assertSame([$this->admin->id], $task->fresh()->users()->pluck('users.id')->all());
+
+        // Сделку отменили — задача закрылась молча.
+        app(CancelDeal::class)($offer->deal, $this->admin);
+        TabIndex::rebuild();
+        $this->assertSame(Task::MOOT, $task->fresh()->outcome);
+        $this->assertSame(0, Task::open()->staff()->where('offer_id', $offer->id)->count());
+    }
+
+    public function test_one_task_per_car_per_person(): void
+    {
+        $liza = User::create(['name' => 'Лиза', 'phone' => '79000000003', 'roles' => [Role::Moderator], 'approved_at' => now()]);
+        $alina = User::create(['name' => 'Алина', 'phone' => '79000000004', 'roles' => [Role::Moderator], 'approved_at' => now()]);
+        $owners = new Owners;
+        $plan = Sync::plan([
+            new Draft(key: 'a', kind: Kind::Reply, title: 'Прочитать', offerId: 5, users: [$liza->id]),
+            new Draft(key: 'b', kind: Kind::Cdek, title: 'СДЭК', offerId: 5, users: [$liza->id]),
+            new Draft(key: 'c', kind: Kind::Cdek, title: 'СДЭК', offerId: 6, users: [$liza->id]),
+            new Draft(key: 'd', kind: Kind::Contract, title: 'Договор', offerId: 5, users: [$liza->id, $alina->id]),
+        ], $owners);
+        $this->assertArrayHasKey('a', $plan);
+        // Общая задача: у Лизы по этой машине уже есть — остаётся только у Алины.
+        $this->assertSame([$alina->id], $plan['d'][1]);
+        $this->assertArrayNotHasKey('b', $plan, 'по той же машине у того же человека — только главное дело');
+        $this->assertArrayHasKey('c', $plan);
+    }
+}

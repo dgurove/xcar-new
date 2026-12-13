@@ -1,0 +1,95 @@
+<?php
+
+namespace App\Tasks;
+
+use App\Offers\Deal;
+use App\Users\Role;
+use App\Users\User;
+use App\Workflow\Stage;
+
+/**
+ * Кто делает задачу — одна дверь (13.12.2026, владелец: «непонятно кому»; ничьих задач нет): передано руками → машина закреплена
+ * («И следующие по этой машине», `TaskPin`) → «Кто что делает» по виду и поставщику (`TaskOwner`) → исполнитель этапа (`performer_ids`
+ * в редакторе маршрута) → «Всё нераспределённое» (Андрей). Только живые сотрудники (админ, модератор). Собирается раз на сверку.
+ */
+final class Owners
+{
+    /** @var array<int, true> */
+    private array $staff;
+
+    /** @var array<int, list<int>> машина → закреплённые люди */
+    private array $pins;
+
+    /** @var array<int, list<int>> этап → исполнители */
+    private array $performers;
+
+    /** @var \Illuminate\Support\Collection<int, TaskOwner> */
+    private \Illuminate\Support\Collection $rows;
+
+    public function __construct()
+    {
+        $this->staff = array_fill_keys(self::staffIds(), true);
+        $this->rows = TaskOwner::rows();
+        $this->pins = TaskPin::query()->whereIn('deal_id', Deal::active()->select('id'))->get()
+            ->mapWithKeys(fn (TaskPin $p) => [$p->offer_id => $this->alive($p->user_ids ?? [])])->filter()->all();
+        $this->performers = Stage::query()->whereNotNull('performer_ids')->pluck('performer_ids', 'id')
+            ->map(fn ($ids) => $this->alive(is_string($ids) ? (json_decode($ids, true) ?: []) : (array) $ids))->filter()->all();
+    }
+
+    /** Живые сотрудники, кому можно дать задачу. @return list<int> */
+    public static function staffIds(): array
+    {
+        return User::withRole(Role::Admin, Role::Moderator)->whereNull('rejected_at')->where('is_demo', false)->pluck('id')->map(fn ($id) => (int) $id)->all();
+    }
+
+    /** @return list<int> */
+    public function for(Draft $draft): array
+    {
+        if ($draft->users !== null) {
+            return $draft->kind === Kind::Manager ? $draft->users : ($this->alive($draft->users) ?: $this->fallback());
+        }
+        if ($draft->offerId && isset($this->pins[$draft->offerId]) && ! $draft->kind->batch()) {
+            return $this->pins[$draft->offerId];
+        }
+
+        return $this->byKind($draft->kind, $draft->vendorId) ?: ($draft->stageId ? ($this->performers[$draft->stageId] ?? []) : []) ?: $this->fallback();
+    }
+
+    /** По «Кто что делает»: строка поставщика, иначе вида. @return list<int> */
+    public function byKind(Kind $kind, ?int $vendorId = null): array
+    {
+        $row = ($vendorId ? $this->rows->first(fn (TaskOwner $r) => $r->kind === $kind->value && (int) $r->vendor_id === $vendorId) : null)
+            ?? $this->rows->first(fn (TaskOwner $r) => $r->kind === $kind->value && $r->vendor_id === null);
+
+        return $this->alive($row?->user_ids ?? []);
+    }
+
+    /** «Всё нераспределённое» — строка `fallback`, никого — админы, кроме владельца. @return list<int> */
+    public function fallback(): array
+    {
+        $row = $this->rows->first(fn (TaskOwner $r) => $r->kind === Kind::FALLBACK);
+        $ids = $this->alive($row?->user_ids ?? []);
+
+        return $ids ?: once(fn () => User::withRole(Role::Admin)->whereNull('rejected_at')->where('is_demo', false)->get()
+            ->reject(fn (User $u) => $u->isOwner())->pluck('id')->map(fn ($id) => (int) $id)->values()->all());
+    }
+
+    /** Норма срока вида: правка в «Кто что делает», иначе умолчание; `none` — без срока. */
+    public function norm(Kind $kind): ?string
+    {
+        $norm = $this->rows->first(fn (TaskOwner $r) => $r->kind === $kind->value && $r->vendor_id === null)?->norm;
+
+        return $norm === 'none' ? null : ($norm ?? $kind->norm());
+    }
+
+    public function urgent(Kind $kind): bool
+    {
+        return $this->rows->first(fn (TaskOwner $r) => $r->kind === $kind->value && $r->vendor_id === null)?->urgent ?? $kind->urgent();
+    }
+
+    /** @param  array<int|string>  $ids @return list<int> */
+    private function alive(array $ids): array
+    {
+        return array_values(array_unique(array_filter(array_map('intval', $ids), fn (int $id) => isset($this->staff[$id]))));
+    }
+}

@@ -392,6 +392,10 @@ async function patch(keys, own = false) {
     const plan = [];
     for (const key of keys) {
         const olds = rowsOf(document, key), next = rowsOf(doc, key);
+        // Строка задачи ушла (`x-task.row`, `data-row-drop`, 13.12.2026): убрать её саму — окно машины видит, что ушла именно его
+        // строка, и идёт к следующей (`detail_controller` `follow`; морф страницы переиспользовал бы соседнюю строку), числа групп —
+        // страницей следом.
+        if (!next.length && olds.length && olds.every((el) => el.matches('[data-row-drop]'))) { olds.forEach((el) => el.remove()); refreshPage(); return; }
         if (next.length ? olds.length !== next.length : olds.some((el) => !el.matches('tr'))) { refreshPage(); return; }
         // Строка сменила группу («Написать поставщику» → «Разобрать ответ», другой слот, другая парковка) — на месте её не
         // поправить: заголовки, числа и порядок групп — страница целиком (27.10.2026: строка стояла под чужим заголовком).

@@ -8,8 +8,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Корень CRM — редирект на `/offers` (17.11.2026: космос не прижился, `archive/space`). Молча ломается то, чего глазами не
- * увидеть: старые ссылки на список (`/?preset=…` в Telegram и пушах), вход не в предложения, логотип не к колесу вкладок.
+ * Корень CRM — задачи (13.12.2026, `Http\Tasks\TaskController`; с 17.11 до 13.12 — редирект на `/offers`). Молча ломается то, чего
+ * глазами не увидеть: старые ссылки на список (`/?preset=…` в Telegram и пушах), вход не к задачам, логотип не к ним.
  */
 class CrmHomeTest extends TestCase
 {
@@ -17,28 +17,28 @@ class CrmHomeTest extends TestCase
 
     private const CRM = 'http://crm.xcar.localhost';
 
-    public function test_root_redirects_to_offers_and_logo_opens_wheel(): void
+    public function test_root_is_tasks_and_logo_leads_there(): void
     {
         config(['xcar.mercure.hub' => '']);
         $admin = User::create(['name' => 'Катя', 'phone' => '79000000050', 'roles' => [Role::Admin], 'approved_at' => now()]);
         $moderator = User::create(['name' => 'Мод', 'phone' => '79000000051', 'roles' => [Role::Moderator], 'approved_at' => now()]);
 
-        // Старая ссылка — тот же адрес под `/offers`, ещё до входа: вернуться после входа надо в список.
-        $this->get(self::CRM.'/?preset=bids&vid=table&peek=5')->assertStatus(302)->assertRedirect(self::CRM.'/offers?peek=5&preset=bids&vid=table');
-        // Гость с корня — в предложения, оттуда на вход.
-        $this->get(self::CRM.'/')->assertRedirect('/offers');
-
+        // Гость с корня — на вход.
+        $this->get(self::CRM.'/')->assertRedirect('/login');
         foreach ([$admin, $moderator] as $user) {
             $this->flushHeaders();
-            $this->actingAs($user)->get(self::CRM.'/')->assertRedirect('/offers');
-            $this->actingAs($user)->withHeaders(['Sec-Fetch-Site' => 'same-origin'])->get(self::CRM.'/')->assertRedirect('/offers');
-            $this->actingAs($user)->get(self::CRM.'/offers?preset=nofloor')->assertOk()->assertSee('href="/offers#tabs"', false)->assertSee('data-controller="tab-wheel"', false);
+            // Старая ссылка — тот же адрес под `/offers`.
+            $this->actingAs($user)->get(self::CRM.'/?preset=bids&vid=table&peek=5')->assertRedirect('/offers?peek=5&preset=bids&vid=table');
+            $this->actingAs($user)->get(self::CRM.'/')->assertOk()->assertSee('Задачи');
+            // Логотип — к задачам; колесо вкладок — в заголовке «Предложений».
+            $this->actingAs($user)->get(self::CRM.'/offers?preset=nofloor')->assertOk()->assertSee('class="header-brand', false)->assertSee('href="/"', false)->assertSee('data-controller="tab-wheel"', false);
         }
         $this->actingAs($admin)->get(self::CRM.'/space/conveyor')->assertNotFound();
         auth()->logout();
 
         $admin->forceFill(['password' => 'secret-pass'])->save();
         $this->get(self::CRM.'/offers')->assertRedirect('/login');
+        // Вход после `/offers` — туда же (intended); без него — к задачам (`Surface::home`).
         $this->post(self::CRM.'/login', ['login' => '79000000050', 'password' => 'secret-pass'])->assertRedirect('/offers');
     }
 }

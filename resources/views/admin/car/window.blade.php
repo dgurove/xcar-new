@@ -68,6 +68,8 @@
                 $personDeal = $deals ? ($garageCar?->deal ?? ($deal?->isActive() ? $deal : null)) : null;
                 $holderActs = $deals && ($car->holder()['user'] ?? null) !== null;
             @endphp
+            {{-- Задачи по машине — первыми (13.12.2026): что сейчас, кто и до когда. --}}
+            @include('admin.car.task-plate')
             @include('admin.car.facts')
             @include('admin.car.alerts')
             {{-- Машина в галерее — карточка «Галерея» (срок и «+ Интерес») сразу под сведениями, а не внизу дорожек (05.12.2026). --}}

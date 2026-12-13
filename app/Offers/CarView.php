@@ -547,6 +547,8 @@ final class CarView
             if (! $this->page && ($noteDeal = $this->garageCar?->deal ?? $this->deal) && blank($noteDeal->notes)) {
                 $work[] = [$emit('deal-note-'.$noteDeal->id, 'Заметка', 'edit')];
             }
+            // «Поручить по этой машине» (13.12.2026): шторка — в плашке задач (`admin.car.task-plate`).
+            $work[] = [$emit('task-new-'.$n, 'Поручить…', 'user')];
         }
 
         // «Передать…» гаражную (08.12.2026 — и модератору, `handGarage`).

@@ -187,3 +187,36 @@ Artisan::command('tabs:index {--force : собрать, даже если тол
     $lifted = rescue(fn () => app(\App\Offers\Debts\Actions\SettleFreezes::class)->sweep(), 0, report: true);
     $lifted && $this->info('Заморозок снято: '.$lifted);
 })->purpose('Собрать раскладку вкладок (offer_tab_index)');
+
+// Задачи (13.12.2026, `App\Tasks\Sync`): сверка со всем состоянием. Первый прогон после выкладки — `tasks:sync --silent` (не в
+// миграции: гонка с воркерами), `--dry` — посмотреть по людям и откатить.
+Artisan::command('tasks:sync {--dry : показать по людям и ничего не записать} {--silent : без пушей и живых обновлений}', function () {
+    \App\Tasks\Sync::$silent = (bool) ($this->option('silent') || $this->option('dry'));
+    $t = microtime(true);
+    \Illuminate\Support\Facades\DB::beginTransaction();
+    try {
+        $first = \App\Tasks\Sync::full(true);
+        $again = \App\Tasks\Sync::full(true);
+        $this->info('Открыто '.$first['opened'].', закрыто '.$first['closed'].', обновлено '.$first['updated'].' за '.round(microtime(true) - $t, 2).' с');
+        $this->line('Повторный прогон: открыто '.$again['opened'].', закрыто '.$again['closed'].', обновлено '.$again['updated']);
+        $rows = \Illuminate\Support\Facades\DB::table('tasks')->join('task_user', 'task_user.task_id', '=', 'tasks.id')->join('users', 'users.id', '=', 'task_user.user_id')
+            ->whereNull('tasks.done_at')->groupBy('users.name')->orderByRaw('count(*) desc')
+            ->selectRaw("users.name, count(*) filter (where not tasks.quiet and tasks.kind <> 'manager') as staff, count(*) filter (where tasks.quiet) as quiet,
+                count(*) filter (where tasks.kind = 'manager') as mgr, count(*) filter (where not tasks.quiet and tasks.due_at < now()) as late")->get();
+        foreach ($rows as $r) {
+            $this->line(sprintf('%-24s задач %3d, тихих %3d, менеджера %3d, просрочено %3d', $r->name, $r->staff, $r->quiet, $r->mgr, $r->late));
+        }
+        $orphans = \App\Tasks\Task::open()->whereDoesntHave('users')->count();
+        $this->line('Задач без исполнителя: '.$orphans);
+        $missing = \Illuminate\Support\Facades\DB::table('offer_tab_index as i')->where('i.kind', 'deal')->where('i.ours', true)->whereNotNull('i.todo')
+            ->whereRaw("not coalesce((i.todo->>'quiet')::boolean, false)")
+            ->whereRaw("i.todo->>'key' not in ('price-ask', 'consent', 'requisites-asked')")
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('tasks')->whereNull('tasks.done_at')->whereColumn('tasks.offer_id', 'i.offer_id'))->pluck('i.offer_id');
+        $this->line('Сделок с нашим делом без задачи: '.$missing->count().($missing->isNotEmpty() ? ' ('.$missing->take(10)->implode(', ').')' : ''));
+    } catch (\Throwable $e) {
+        \Illuminate\Support\Facades\DB::rollBack();
+        throw $e;
+    }
+    $this->option('dry') ? \Illuminate\Support\Facades\DB::rollBack() : \Illuminate\Support\Facades\DB::commit();
+    $this->option('dry') && $this->warn('--dry: ничего не записано');
+})->purpose('Сверить задачи с состоянием машин (App\\Tasks\\Sync)');

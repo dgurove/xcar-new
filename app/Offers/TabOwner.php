@@ -42,7 +42,10 @@ final class TabOwner extends Model
      */
     public static function presetsOf(User $user): array
     {
-        return array_values(array_diff(array_keys(self::of($user)), Responsibility::SPECIAL));
+        // И вкладки, где у человека есть задачи (13.12.2026, «Кто что делает»): отдали ему вид работы — вкладка с ней в «Только мои».
+        $tasks = array_keys(\App\Tasks\Counts::byTab($user));
+
+        return array_values(array_unique([...array_diff(array_keys(self::of($user)), Responsibility::SPECIAL), ...$tasks]));
     }
 
     /**

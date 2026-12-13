@@ -27,7 +27,7 @@ use Illuminate\Support\Str;
  */
 #[Fillable([
     'workflow_id', 'block_id', 'name', 'position', 'waits_for', 'limit_minutes', 'limit_workdays', 'deadline_source',
-    'offer_state', 'car_place', 'ask_title', 'ask_text', 'asks', 'fields', 'staff_fields', 'template_id',
+    'offer_state', 'car_place', 'ask_title', 'ask_text', 'asks', 'fields', 'staff_fields', 'template_id', 'performer_ids',
 ])]
 class Stage extends Model
 {
@@ -52,6 +52,8 @@ class Stage extends Model
             'asks' => Asks::class,
             'fields' => 'array',
             'staff_fields' => 'array',
+            // «Кто делает» этапа «Ждём нас» (13.12.2026, `App\Tasks\Owners`): задача шага без своего вида — им.
+            'performer_ids' => 'array',
             'limit_minutes' => 'int',
             'limit_workdays' => 'bool',
         ];

@@ -43,6 +43,8 @@ final class SaveStage
                 'fields' => Stage::keyFields($data['fields'] ?? []),
                 'staff_fields' => Stage::keyFields($data['staff_fields'] ?? []),
                 'template_id' => $data['template_id'] ?: null,
+                // «Кто делает» — только у этапа «Ждём нас» (13.12.2026): задача шага без своего вида (`App\Tasks\Owners`).
+                'performer_ids' => $data['waits_for'] === 'us' && ($ids = array_values(array_unique(array_map('intval', array_filter((array) ($data['performer_ids'] ?? [])))))) ? $ids : null,
             ])->save();
 
             $keep = [];

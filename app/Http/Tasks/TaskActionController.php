@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Http\Tasks;
+
+use App\Offers\OfferNumber;
+use App\Tasks\Actions\CancelTask;
+use App\Tasks\Actions\CreateTask;
+use App\Tasks\Actions\FinishTask;
+use App\Tasks\Actions\PassTask;
+use App\Tasks\Owners;
+use App\Tasks\Task;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+
+/**
+ * Делегирование (13.12.2026): «Передать…» — задачу другим (свою — любой сотрудник, чужую — админ), «Поручить» — задача руками
+ * (текст, кому, срок), «Готово» и «Отменить» у поручения. Системную закрыть руками нельзя: она уходит сама, когда дело сделано.
+ */
+final class TaskActionController
+{
+    public function create(Request $request, CreateTask $create)
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:240'],
+            'note' => ['nullable', 'string', 'max:2000'],
+            'users' => ['required', 'array', 'min:1'],
+            'users.*' => ['integer'],
+            'due_at' => ['nullable', 'date'],
+            'offer' => ['nullable', 'string', 'max:32'],
+        ], ['title.required' => 'Что сделать', 'users.required' => 'Кому поручить', 'users.min' => 'Кому поручить']);
+        $users = array_values(array_intersect(array_map('intval', $data['users']), Owners::staffIds()));
+        if (! $users) {
+            return back()->withErrors(['users' => 'Кому поручить'])->withInput();
+        }
+        $offer = ! empty($data['offer']) ? OfferNumber::find($data['offer']) : null;
+        $create($request->user(), $data['title'], $users, isset($data['due_at']) ? Carbon::parse($data['due_at']) : null, $data['note'] ?? null, $offer);
+
+        return back()->with('toast', count($users) > 1 ? 'Поручено' : 'Поручено: '.\App\Users\User::find($users[0])?->shortName());
+    }
+
+    public function pass(Request $request, Task $task, PassTask $pass)
+    {
+        abort_unless($task->passableBy($request->user()), 403);
+        $data = $request->validate([
+            'users' => ['required', 'array', 'min:1'],
+            'users.*' => ['integer'],
+            'note' => ['nullable', 'string', 'max:2000'],
+            'pin' => ['nullable', 'boolean'],
+        ], ['users.required' => 'Кому передать', 'users.min' => 'Кому передать']);
+        $users = array_values(array_intersect(array_map('intval', $data['users']), Owners::staffIds()));
+        if (! $users) {
+            return back()->withErrors(['users' => 'Кому передать']);
+        }
+        $pass($task, $request->user(), $users, $data['note'] ?? null, (bool) ($data['pin'] ?? false));
+
+        return back()->with('toast', 'Передано: '.\App\Users\User::whereIn('id', $users)->get()->map->shortName()->implode(', '));
+    }
+
+    public function done(Request $request, Task $task, FinishTask $finish)
+    {
+        abort_unless($task->finishableBy($request->user()), 403);
+        $finish($task, $request->user());
+
+        return back()->with('toast', 'Готово');
+    }
+
+    public function cancel(Request $request, Task $task, CancelTask $cancel)
+    {
+        abort_unless($task->cancellableBy($request->user()), 403);
+        $cancel($task, $request->user());
+
+        return back()->with('toast', 'Поручение отменено');
+    }
+}

@@ -54,6 +54,10 @@ final class WebPushChannel
             $surface = $sub->host ? Surface::fromHost($sub->host) : Surface::Site;
             // Путь — под приложение подписки (NoticeLink): путь сайта в CRM — «Такой страницы нет».
             $local = NoticeLink::for(['href' => $href, 'subject' => $notice->subject()], $surface);
+            // Задача (13.12.2026) в XCAR Tasks — первая вкладка с её машиной (`TaskController::requested`), а не лента.
+            if ($surface === Surface::Tasks && $notice instanceof \App\Notifications\TaskNotice) {
+                $local = '/?task='.$notice->taskId;
+            }
             // В XCAR Tasks пуш открывает ленту и сразу шторку этого уведомления (`DealSheet::requested`). Строки ленты у него
             // бывает нет (новые предложения сотруднику, второе сообщение чата менеджеру) — адрес шторки едет в `open`.
             if ($surface === Surface::Tasks && $notice->id && $local === '/account/notifications') {

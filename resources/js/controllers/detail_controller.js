@@ -578,7 +578,9 @@ export default class extends Controller {
     // и сам из неё не вышел — делаешь все операции»): шаг уводит машину из списка, а окно остаётся на ней со следующим шагом — ни
     // `follow`, ни `advance` (и после «Принять» в «Есть подтверждения»: машина уже в сделке). Метка — у окна, а не у списка:
     // ту же сделку открывают из «Горит», «Всех», поиска и «Оплат».
-    get staying() { return !!this.frameTarget.querySelector('.detail-card[data-detail-stay]'); }
+    // Экран задач (`#list[data-tasks]`, 13.12.2026) — наоборот: дело сделано, задача ушла — окно к следующей задаче (план владельца:
+    // «сделал — строка ушла, окно перешло к следующей задаче с тостом»).
+    get staying() { return !document.querySelector('#list[data-tasks]') && !!this.frameTarget.querySelector('.detail-card[data-detail-stay]'); }
 
     follow(records) {
         const key = this.lastKey;

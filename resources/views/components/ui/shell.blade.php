@@ -82,6 +82,6 @@
     {{-- Сделка шторкой поверх приложения одного раздела (XCAR Chat, XCAR Mail): одна на страницу, переходы во фреймах её не трогают. --}}
     @if (! $bare && \App\Support\DealSheet::here() && auth()->check())<x-ui.deal-sheet/>@endif
     {{-- XCAR Chat и XCAR Mail — тоже без таб-бара: раздел один, профиль — аватаром у заголовка. --}}
-    @unless ($partner || \App\Support\Surface::current()->single())<x-ui.tabbar/>@endunless
+    @unless ($partner || \App\Support\Surface::current()->tabless())<x-ui.tabbar/>@endunless
     @unless ($bare)<x-ui.toasts/>@endunless
 </x-ui.layout>

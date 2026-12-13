@@ -1167,9 +1167,9 @@ class User extends Authenticatable implements HasMedia, WebAuthnAuthenticatable
             return $this->hasDeals() ? MoneyBook::ownToPay($this) : 0;
         }
 
-        // XCAR Tasks — непрочитанные уведомления его ленты, без чатов.
+        // XCAR Tasks — задачи «просрочено + сегодня» (13.12.2026, владелец), лента — своим числом во вкладке.
         if ($here === Surface::Tasks) {
-            return $this->unreadCount(Surface::Tasks);
+            return \App\Tasks\Counts::of($this)['now'];
         }
 
         // Чаты площадки — работа CRM: на значке сайта их нет (08.10.2026).

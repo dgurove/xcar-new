@@ -65,7 +65,8 @@
                                     $limit = $stage->limitLabel();
                                 @endphp
                                 <div class="detail-line !mt-1 text-sm text-ink-muted">
-                                    <span>{{ $stage->waits_for->label() }}</span>
+                                    {{-- Что это за этап (13.12.2026, план задач): ожидание, задача менеджера или задача сотрудника — кого. --}}
+                                    <span>{{ \App\Tasks\StageType::of($stage) }}</span>
                                     @if ($limit)<span class="nums">{{ $limit }}</span>@endif
                                     @if ($stage->offer_state && mb_strtolower($stage->offer_state->label()) !== mb_strtolower($stage->name))<span>{{ mb_strtolower($stage->offer_state->label()) }}</span>@endif
                                     @if ($stage->car_place)<span class="text-open">{{ mb_strtolower($stage->car_place->label()) }}</span>@endif

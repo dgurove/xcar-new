@@ -51,8 +51,12 @@ final class DealSheet
             $id = request()->query('notice');
             $item = is_string($id) && Str::isUuid($id) ? $user->notifications()->find($id) : null;
             $open = request()->query('open');
+            // Задача из пуша (`?task=` → `?car=N`, 13.12.2026): сотруднику — машина CRM.
+            $car = request()->query('car');
+            $offer = $user->canEditDeals() && is_string($car) && ctype_digit($car) ? OfferNumber::find($car) : null;
 
             return match (true) {
+                $offer !== null => $offer->crmUrl(),
                 (bool) $item => TasksView::sheet($item->data, $user),
                 is_string($open) && preg_match('~^https?://~', $open) === 1 => TasksView::sheet(['href' => $open], $user),
                 default => null,

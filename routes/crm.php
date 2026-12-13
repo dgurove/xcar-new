@@ -15,7 +15,6 @@ use App\Http\Admin\GalleryController;
 use App\Http\Admin\GarageController;
 use App\Http\Admin\GiveController;
 use App\Http\Admin\HelpController;
-use App\Http\Admin\HomeController;
 use App\Http\Admin\InterestController;
 use App\Http\Admin\InvoiceController;
 use App\Http\Admin\LegacyClaimController;
@@ -70,8 +69,11 @@ use App\Purchases\Purchase;
 use App\Support\Surface;
 use Illuminate\Support\Facades\Route;
 
-// Корень — редирект на предложения (`HomeController`; старые ссылки на список `/?…` — на `/offers?…`).
-Route::domain(config('xcar.crm_host'))->get('/', HomeController::class)->name('crm.home');
+// Корень — задачи (13.12.2026, `routes/tasks-shared.php`, `Http\Tasks\TaskController`); старые ссылки на список `/?preset=…` — на
+// `/offers?…` там же.
+Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])->group(function () {
+    require __DIR__.'/tasks-shared.php';
+});
 
 // CRM — свой хост того же приложения, только для сотрудников.
 Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])->group(function () {
@@ -524,6 +526,9 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
             Route::post('/users/invites/{invite}/mail', [InviteController::class, 'mail']);
             Route::post('/users/invites/{invite}/on', [InviteController::class, 'enable']);
 
+            // Кто что делает (13.12.2026): раскладка задач по видам (`App\Tasks\TaskOwner`).
+            Route::get('/tasks', [\App\Http\Admin\TaskOwnerController::class, 'index']);
+            Route::put('/tasks/{kind}', [\App\Http\Admin\TaskOwnerController::class, 'update'])->where('kind', '[a-z_]+');
             // Ответственные за вкладки «Предложений» (18.11.2026): по ним «Только мои» в колесе.
             Route::get('/responsibles', [ResponsibleController::class, 'index']);
             Route::put('/responsibles/{preset}', [ResponsibleController::class, 'update']);

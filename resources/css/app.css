@@ -5266,6 +5266,37 @@ html.kb-open { --home-gap: 0px; }
   /* Шторка и окно замка держат фон: листать под ними нечего. */
   @media (max-width: 767.98px) { html.sheet-open .app-scroll { overflow: hidden; } }
   html.lock-open .app-scroll { overflow: hidden; }
+  /* Задачи (13.12.2026, `tasks/index`, `x-task.row`): строка `.list` в два этажа — что сделать, ниже машина с логотипом поставщика и номером;
+     справа срок (просрочено — красным) и аватары, если делают несколько. Кнопок в строке нет. */
+  .task-row { align-items: flex-start; }
+  .task-title { display: block; overflow-wrap: anywhere; }
+  .task-row .row-sub { margin-top: 2px; }
+  /* Машина и номер убытка — одной строкой (не влезли — переносятся): «Sollers ST8 2025 [логотип] 738543/2026». */
+  .list .task-car { display: flex; flex-wrap: wrap; align-items: center; }
+  .list .task-car > .ref-line { display: inline-flex; }
+  .task-end { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: .25rem; padding-top: 1px; font-size: var(--text-sm); white-space: nowrap; }
+  .task-people { display: flex; }
+  .task-people > * + * { margin-left: -.375rem; }
+  .task-row.is-done .task-title { color: var(--color-ink-muted); }
+  /* «Без срока» и «Выполнено» — свёрнуты, раскрываются заголовком. */
+  .task-fold > summary { list-style: none; cursor: pointer; }
+  .task-fold > summary::-webkit-details-marker { display: none; }
+  .task-fold-chev { align-self: center; color: var(--color-ink-dim); transition: transform .2s; }
+  .task-fold[open] .task-fold-chev { transform: rotate(180deg); }
+  /* «Все» — по людям: заголовок группы с аватаром ведёт к задачам человека. */
+  .task-person { align-items: center; gap: .5rem; }
+  .task-who { display: inline-flex; align-items: center; gap: .5rem; align-self: flex-start; color: var(--color-ink-muted); }
+  /* Плашка задач в окне машины (`admin.car.task-plate`): аватары исполнителей слева, кнопки — своей строкой. */
+  .task-plate-people { display: flex; flex: none; }
+  .task-plate-people > * + * { margin-left: -.5rem; }
+  .task-plate-acts { display: flex; flex-wrap: wrap; gap: .5rem; padding-left: 2.5rem; }
+  /* Капсула у логотипа CRM (`x-task.capsule`): справа от знака, сам знак не сдвигает — на телефоне он по центру. */
+  /* На телефоне знак во всю ширину между кнопками — капсула значком в его правом верхнем углу; на ПК — справа от знака. */
+  .task-capsule-wrap { position: absolute; right: -.375rem; top: -.125rem; display: flex; }
+  @media (width >= 48rem) { .task-capsule-wrap { right: auto; left: 100%; top: 50%; translate: 0 -50%; margin-left: .375rem; } }
+  .task-capsule { min-width: 1.25rem; height: 1.25rem; padding-inline: .375rem; border-radius: 999px; background: var(--color-surface-3);
+    color: var(--color-ink-muted); font-size: var(--text-xs); line-height: 1.25rem; text-align: center; font-weight: 500; }
+  .task-capsule.is-late { background: var(--color-danger); color: #fff; }
 }
 
 /* ------------------------------------------------------------- шапка */

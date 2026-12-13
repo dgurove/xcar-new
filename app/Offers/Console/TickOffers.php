@@ -31,7 +31,6 @@ use App\Offers\TakeApprovals;
 use App\Support\HoldsSingleRun;
 use App\Workflow\Actions\RemindAsks;
 use App\Workflow\Actions\RemindStalled;
-use App\Workflow\Actions\StagesDigest;
 use App\Workflow\Actions\TickStages;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
@@ -45,11 +44,11 @@ class TickOffers extends Command
 
     protected $description = 'Часы предложений: слот 16:00, черновики в галерею, исходы по времени, просрочки, напоминания, «приём закрыт» владельцу, следующие волны показа, новые предложения пачкой после 5 минут тишины, напоминания об оценке, на аукцион без подтверждений, черновики из писем, мягкие напоминания менеджеру о шагах без срока, «Напомнить через…» менеджера, после отказа менеджера никто не подтвердил — в архив и «не актуально», паника по сроку обязывающего предложения, за 3 часа до конца приёма — об избранном, непросмотренных и открытых без подтверждений, за 30 минут — об избранном, приём закрыт без подтверждений — в «Оцененные», эксклюзив оценившего кончился без подтверждения — всем';
 
-    public function handle(PublishDueSlots $slots, TickStages $tick, NotifyBidsClosed $closed, NotifyViewers $waves, NotifyNewOffers $digest, ShowInGallery $gallery, RemindEstimates $estimates, AutoOffer $auto, SendToAuction $auction, StagesDigest $hot, RemindStalled $stalled, BindingAlarm $binding, RemindUnreadClosing $unread, ReturnClosedToRated $rated, FirstLook $firstLook, RemindAsks $remind, LapseRefused $lapse, RemindCounter $counterRemind): int
+    public function handle(PublishDueSlots $slots, TickStages $tick, NotifyBidsClosed $closed, NotifyViewers $waves, NotifyNewOffers $digest, ShowInGallery $gallery, RemindEstimates $estimates, AutoOffer $auto, SendToAuction $auction, RemindStalled $stalled, BindingAlarm $binding, RemindUnreadClosing $unread, ReturnClosedToRated $rated, FirstLook $firstLook, RemindAsks $remind, LapseRefused $lapse, RemindCounter $counterRemind): int
     {
-        return $this->holdingSingleRun('offers:tick', function () use ($slots, $tick, $closed, $waves, $digest, $gallery, $estimates, $auto, $auction, $hot, $stalled, $binding, $unread, $rated, $firstLook, $remind, $lapse, $counterRemind) {
-            // Утренняя сводка «Горит» — раз в день с 10:00 (`StagesDigest`).
-            $hot();
+        return $this->holdingSingleRun('offers:tick', function () use ($slots, $tick, $closed, $waves, $digest, $gallery, $estimates, $auto, $auction, $stalled, $binding, $unread, $rated, $firstLook, $remind, $lapse, $counterRemind) {
+            // Утренней сводки «Горит» с 13.12.2026 нет (владелец: «о деле говорит задача»): просроченное — красным в задачах и
+            // одним пушем в срок (`App\Tasks\Actions\TickTasks` ниже).
             // Слот — первым: выпущенные им предложения тем же тиком уходят менеджерам одним уведомлением (волны).
             // Первый взгляд кончился — до «приём закрыт»: не подтвердили — открывается всем с новым сроком, без «приём закрыт».
             $counts = ['slot' => $slots(), 'gallery' => $gallery->due(), 'first_look' => $firstLook->due()] + $tick() + ['closing' => $closed->closing(), 'closed' => $closed(), 'auction' => $auction->due(), 'lapse' => $lapse->due(), 'rated' => $rated(), 'waves' => $waves->due(), 'digest' => $digest(), 'unread' => $unread(), 'favorites' => $unread->last(), 'estimates' => $estimates->due(), 'stalled' => $stalled(), 'binding' => $binding(), 'remind' => $remind(), 'counter_remind' => $counterRemind()]
@@ -61,6 +60,8 @@ class TickOffers extends Command
                 + ['planned' => app(PlannedLetters::class)->sweep()]
                 // «Беру в работу» за менеджера ждёт согласования админа: каждые 15 минут — снова, ненужные — снять (`TakeApprovals::sweep`).
                 + ['approvals' => TakeApprovals::sweep()]
+                // Срок задачи вышел — один пуш исполнителям (`App\Tasks\Actions\TickTasks`, 13.12.2026).
+                + ['tasks' => rescue(fn () => app(\App\Tasks\Actions\TickTasks::class)(), 0, report: true)]
                 // Массовое сотрудникам — пачкой (`Notifications\Batch`): созревшие уходят одним уведомлением.
                 + ['batches' => Batch::flush()];
             $this->line(collect($counts)->filter()->map(fn ($n, $k) => "{$k}: {$n}")->implode(', ') ?: 'тихо');

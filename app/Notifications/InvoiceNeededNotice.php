@@ -15,6 +15,12 @@ final class InvoiceNeededNotice extends Notice
      *  руками (`Position::gapAction`) */
     public function __construct(private Deal $deal, private ?string $gap = null) {}
 
+    /** С 13.12.2026 — тихо, строкой ленты: счёт — задача сотрудника (`App\Tasks\Sync`, вид «Счёт менеджеру»). */
+    public function quiet(): bool
+    {
+        return true;
+    }
+
     public function label(): string
     {
         return 'Нужен счёт';

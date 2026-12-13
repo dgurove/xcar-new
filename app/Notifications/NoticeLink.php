@@ -43,6 +43,11 @@ final class NoticeLink
         // XCAR Tasks (29.11.2026): в нём только лента — настройки уведомлений как есть, остальное — лента; сделку строка и пуш
         // открывают шторкой (`TasksView::sheet`, пуш — `?notice=`).
         if ($surface === Surface::Tasks) {
+            // Задача (13.12.2026, `TaskNotice`) — первая вкладка с её машиной.
+            if (preg_match('~^/\?task=\d+$~', self::local($href))) {
+                return self::local($href);
+            }
+
             return preg_match('~^/account/notifications(?:/settings)?(?:[?#]|$)~', self::local($href)) ? self::local($href) : '/account/notifications';
         }
 

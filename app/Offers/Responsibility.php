@@ -102,6 +102,9 @@ final class Responsibility
         }
         $rows = TabOwner::of($whose);
         $watch = isset($rows[self::BINDING]);
+        // С 13.12.2026 красное у вкладки — его задачи в ней (`App\Tasks\Counts::byTab`): общая вкладка Лизы и Алины, а письма Альфы —
+        // у Андрея, и у каждого своё число; задача есть, а вкладка не его по «Ответственным» — число всё равно его.
+        $tasks = \App\Tasks\Counts::byTab($whose);
         $out = [];
         foreach (array_keys(OfferController::PRESETS) as $key) {
             if (array_key_exists($key, OfferController::SUMMARIES) || $key === 'all') {
@@ -109,10 +112,11 @@ final class Responsibility
             }
             $row = $rows[$key] ?? null;
             $hot = $counts[$key.'_hot'] ?? 0;
+            $mine = $tasks[$key] ?? null;
             $n = match (true) {
-                $row?->scope === self::URGENT => $counts[$key.'_urgent'] ?? $hot,
-                // Своя целиком: её дела; горящего обязывающего больше, чем дел, — им (строки горящего обычно и есть дела).
-                $row !== null => isset($badges[$key]) ? max($counts[$badges[$key]] ?? 0, $watch ? $hot : 0) : ($watch ? $hot : null),
+                $row?->scope === self::URGENT => max($counts[$key.'_urgent'] ?? $hot, $mine ?? 0),
+                // Своя целиком или есть свои задачи: свои задачи; горящего обязывающего больше — им (строки горящего обычно и есть дела).
+                $row !== null || $mine !== null => max($mine ?? 0, $watch ? $hot : 0),
                 $watch && $hot > 0 => $hot,
                 default => null,
             };

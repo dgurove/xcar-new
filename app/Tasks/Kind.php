@@ -1,0 +1,187 @@
+<?php
+
+namespace App\Tasks;
+
+/**
+ * Вид задачи (13.12.2026) — единица раскладки «Кто что делает»: подпись, норма срока, срочное ли, тихое ли. Кто делает — строки
+ * `task_owners` (`Owners`), по умолчанию — миграцией `tasks` по «Ответственным» 08.12 и разметке владельца 05.11.
+ *
+ * Норма: `letter` — письмо поставщику до 21:00, после 18:00 — до 12:00 (`Stage::letterDeadline`); `h2`/`h4` — часы в рабочем
+ * окне 9–20 по Москве (вечером — с утра: 2 ч — до 11:00); `d1` — рабочий день; `m30` — полчаса; `step` — срок шага маршрута;
+ * пусто — без срока.
+ */
+enum Kind: string
+{
+    case Letter = 'letter';
+    case Reply = 'reply';
+    case Extra = 'extra';
+    case Contract = 'contract';
+    case Request = 'request';
+    case AskConsent = 'ask_consent';
+    case Requisites = 'requisites';
+    case Bill = 'bill';
+    case MoneyIn = 'money_in';
+    case PayCheck = 'pay_check';
+    case LinkFailed = 'link_failed';
+    case GarageAfter = 'garage_after';
+    case Contact = 'contact';
+    case PickupLetter = 'pickup_letter';
+    case PickupMail = 'pickup_mail';
+    case Cdek = 'cdek';
+    case Originals = 'originals';
+    case PickupAssign = 'pickup_assign';
+    case Payout = 'payout';
+    case ManagerPayout = 'manager_payout';
+    case Reprice = 'reprice';
+    case Reward = 'reward';
+    case FeeCheck = 'fee_check';
+    case TakeApprove = 'take_approve';
+    case Step = 'step';
+    // Пачки — работа до сделки одной строкой с числом.
+    case BatchUnpriced = 'batch_unpriced';
+    case BatchEstimates = 'batch_estimates';
+    case BatchPriced = 'batch_priced';
+    case BatchBids = 'batch_bids';
+    case BatchRefused = 'batch_refused';
+    case BatchDone = 'batch_done';
+    case BatchGallery = 'batch_gallery';
+    case BatchPurchase = 'batch_purchase';
+    case BatchMail = 'batch_mail';
+    case BatchStatement = 'batch_statement';
+    case BatchAuction = 'batch_auction';
+    // Не из раскладки: дело менеджера по его сделке и поручение руками.
+    case Manager = 'manager';
+    case Manual = 'manual';
+
+    /** Строка «Кто что делает» без вида: всё, у чего исполнителя нет. */
+    public const FALLBACK = 'fallback';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Letter => 'Письма поставщику',
+            self::Reply => 'Ответы поставщика',
+            self::Extra => 'Доп. просьба',
+            self::Contract => 'Договор: заполнить и отправить',
+            self::Request => 'Заявка Каркаде',
+            self::AskConsent => 'Спросить менеджера, берёт ли',
+            self::Requisites => 'Реквизиты покупателя',
+            self::Bill => 'Счёт менеджеру',
+            self::MoneyIn => 'Деньги пришли',
+            self::PayCheck => 'Проверить оплату',
+            self::LinkFailed => 'Оплата по ссылке не прошла',
+            self::GarageAfter => 'Гараж после продажи',
+            self::Contact => 'Показать контакты менеджеру',
+            self::PickupLetter => 'Письмо поставщику о вывозе',
+            self::PickupMail => 'Поставщик написал про вывоз',
+            self::Cdek => 'Документы СДЭКом',
+            self::Originals => 'Оригиналы',
+            self::PickupAssign => 'Назначить исполнителя вывоза',
+            self::Payout => 'Оплатить поставщику',
+            self::ManagerPayout => 'Выплаты менеджерам',
+            self::Reprice => 'Переоценка',
+            self::Reward => 'Назначить вознаграждение',
+            self::FeeCheck => 'Проверить оплату подбора',
+            self::TakeApprove => 'Согласовать «Беру в работу»',
+            self::Step => 'Шаг без своего дела',
+            self::BatchUnpriced => 'Оценить предложения',
+            self::BatchEstimates => 'Проверить оценки',
+            self::BatchPriced => 'Опубликовать предложения',
+            self::BatchBids => 'Выбрать подтверждения',
+            self::BatchRefused => 'Решить по отказам',
+            self::BatchDone => 'Без подтверждений',
+            self::BatchGallery => 'Отклики галереи',
+            self::BatchPurchase => 'Закупка: выбрать цены',
+            self::BatchMail => 'Завести из писем',
+            self::BatchStatement => 'Разнести поступления',
+            self::BatchAuction => 'На аукцион',
+            self::Manager => 'Задача менеджера',
+            self::Manual => 'Поручение',
+        };
+    }
+
+    /** Норма срока по умолчанию (`Due`). */
+    public function norm(): ?string
+    {
+        return match ($this) {
+            self::Letter => 'letter',
+            self::Reply, self::Contact, self::AskConsent, self::Reprice, self::Extra, self::PickupMail, self::PickupAssign, self::LinkFailed => 'h2',
+            self::Requisites, self::Bill, self::MoneyIn, self::PickupLetter => 'h4',
+            self::Contract, self::Cdek, self::Reward, self::GarageAfter => 'd1',
+            self::TakeApprove => 'm30',
+            self::PayCheck, self::FeeCheck, self::Originals, self::Step => 'step',
+            self::BatchUnpriced, self::BatchEstimates, self::BatchPriced, self::BatchBids, self::BatchRefused, self::BatchDone,
+            self::BatchGallery, self::BatchPurchase, self::BatchMail, self::BatchStatement => 'd1',
+            default => null,
+        };
+    }
+
+    /** Тихая: без срока, внизу «Без срока», в число не входит (владелец: «бабки на счёте редко есть», «акты долго доставать»). */
+    public function quiet(): bool
+    {
+        return in_array($this, [self::Request, self::Payout, self::ManagerPayout, self::BatchAuction], true);
+    }
+
+    /** Срочная по виду: пуш сразу (каждая задача ещё может быть срочной сама — письмо интереса, отказ поставщика). */
+    public function urgent(): bool
+    {
+        return $this === self::TakeApprove;
+    }
+
+    public function batch(): bool
+    {
+        return str_starts_with($this->value, 'batch_');
+    }
+
+    /**
+     * Вкладка колеса «Предложений», где эта работа видна, когда задача не по делу сделки (`Counts::byTab`): вывоз, гараж, пачки.
+     * Дела сделок — вкладка их машины в раскладке (`offer_tab_index`).
+     */
+    public function tab(): ?string
+    {
+        return match ($this) {
+            self::PickupAssign => 'pickup_assign',
+            self::Cdek => 'pickup_docs',
+            self::PickupMail => 'pickup_mail',
+            self::GarageAfter => 'garage',
+            self::BatchUnpriced => 'unpriced',
+            self::BatchEstimates => 'estimating',
+            self::BatchPriced => 'priced',
+            self::BatchBids => 'bids',
+            self::BatchRefused => 'refused',
+            self::BatchDone => 'done',
+            self::BatchGallery => 'interest',
+            self::BatchPurchase => 'purchases',
+            self::BatchAuction => 'auction',
+            default => null,
+        };
+    }
+
+    /** Виды в «Кто что делает» — группами по ходу работы. @return array<string, list<self>> */
+    public static function groups(): array
+    {
+        return [
+            'До сделки' => [self::BatchUnpriced, self::BatchEstimates, self::BatchPriced, self::BatchBids, self::BatchRefused, self::BatchDone,
+                self::BatchGallery, self::BatchPurchase, self::BatchMail, self::BatchAuction],
+            'Сделка' => [self::Letter, self::Reply, self::AskConsent, self::TakeApprove, self::Reprice, self::Extra, self::Requisites, self::Contract, self::Reward, self::Step],
+            'Деньги' => [self::Bill, self::MoneyIn, self::PayCheck, self::FeeCheck, self::LinkFailed, self::BatchStatement, self::Payout, self::ManagerPayout, self::GarageAfter],
+            'Вывоз и документы' => [self::Contact, self::PickupAssign, self::PickupMail, self::PickupLetter, self::Cdek, self::Originals, self::Request],
+        ];
+    }
+
+    /** Подпись нормы срока словами — для «Кто что делает». */
+    public static function normLabel(?string $norm): string
+    {
+        return match ($norm) {
+            'letter' => 'до 21:00, вечером до 12:00',
+            'h2' => '2 часа',
+            'h4' => '4 часа',
+            'd1' => '1 рабочий день',
+            'm30' => '30 минут',
+            'step' => 'срок шага',
+            default => 'без срока',
+        };
+    }
+
+    public const NORMS = ['m30', 'h2', 'h4', 'letter', 'd1', 'step', 'none'];
+}

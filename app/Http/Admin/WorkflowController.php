@@ -149,6 +149,8 @@ class WorkflowController
             'block_id' => ['required', Rule::exists('workflow_blocks', 'id')->where('workflow_id', $workflow->id)],
             'name' => ['required', 'string', 'max:80'],
             'waits_for' => ['required', Rule::enum(WaitsFor::class)],
+            'performer_ids' => ['nullable', 'array'],
+            'performer_ids.*' => ['nullable', 'integer'],
             'limit_value' => ['nullable', 'integer', 'min:1', 'max:100000'],
             'limit_unit' => ['nullable', Rule::in(['minutes', 'hours', 'days', 'workdays'])],
             'retime' => ['nullable', 'boolean'],
