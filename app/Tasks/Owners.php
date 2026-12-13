@@ -26,10 +26,14 @@ final class Owners
     /** @var \Illuminate\Support\Collection<int, TaskOwner> */
     private \Illuminate\Support\Collection $rows;
 
+    /** Вендор Каркаде — его дела у того, кто ведёт закупки. */
+    private ?int $carcade;
+
     public function __construct()
     {
         $this->staff = array_fill_keys(self::staffIds(), true);
         $this->rows = TaskOwner::rows();
+        $this->carcade = \App\Http\Admin\OfferController::carcadeId();
         $this->pins = TaskPin::query()->whereIn('deal_id', Deal::active()->select('id'))->get()
             ->mapWithKeys(fn (TaskPin $p) => [$p->offer_id => $this->alive($p->user_ids ?? [])])->filter()->all();
         $this->performers = Stage::query()->whereNotNull('performer_ids')->pluck('performer_ids', 'id')
@@ -50,6 +54,14 @@ final class Owners
         }
         if ($draft->offerId && isset($this->pins[$draft->offerId]) && ! $draft->kind->batch()) {
             return $this->pins[$draft->offerId];
+        }
+        // Закупки и Каркаде — один человек (14.12.2026, владелец: «всем, что связано с закупками и Каркаде, занимается Андрей, убирай
+        // эти задачи у модеров»): заявки Каркаде и любое дело по машине Каркаде — тому, кто в «Кто что делает» ведёт «Закупка: выбрать
+        // цены» (`Kind::BatchPurchase`). Переданная руками задача (`pins`) — как передали.
+        if ($draft->kind === Kind::Request || ($draft->vendorId && $draft->vendorId === $this->carcade)) {
+            if ($purchases = $this->byKind(Kind::BatchPurchase)) {
+                return $purchases;
+            }
         }
 
         return $this->byKind($draft->kind, $draft->vendorId) ?: ($draft->stageId ? ($this->performers[$draft->stageId] ?? []) : []) ?: $this->fallback();
