@@ -25,10 +25,24 @@ use Illuminate\Support\Collection;
 final class TaskController
 {
     /**
-     * Пилюли (14.12.2026, владелец выбрал вариант А макетов: «Команду» и «Поручил» с «+» — убрать): свои задачи стопками по делу и
-     * дела менеджеров.
+     * Пилюли (14.12.2026, владелец выбрал вариант А макетов: «Команду» и «Поручил» с «+» — убрать): свои задачи стопками по делу,
+     * задачи сотрудников стопками по людям — только админам (тот же день, владелец: «мне, как и другим админам, полезно смотреть, как
+     * там дела с задачами у разных сотрудников»), дела менеджеров. Какие пилюли человеку — `views`.
      */
-    public const VIEWS = ['mine' => 'Мои', 'managers' => 'Менеджеры'];
+    public const VIEWS = ['mine' => 'Мои', 'staff' => 'Сотрудники', 'managers' => 'Менеджеры'];
+
+    /**
+     * Пилюли человека: «Мои» — если свои задачи есть (пустые «Мои» у админа — владелец: «мне неудобно»), «Сотрудники» — админу.
+     * Первая — вид по умолчанию. @return array<string, string>
+     */
+    public static function views(User $user): array
+    {
+        return array_filter(self::VIEWS, fn ($label, $key) => match ($key) {
+            'mine' => Task::open()->staff()->of($user)->exists() || ! $user->isAdmin(),
+            'staff' => $user->isAdmin(),
+            default => true,
+        }, ARRAY_FILTER_USE_BOTH);
+    }
 
     /** Группы по сроку — XCAR Tasks менеджера. */
     public const GROUPS = ['late' => 'Просрочено', 'today' => 'Сегодня', 'tomorrow' => 'Завтра', 'later' => 'Позже', 'quiet' => 'Без срока', 'done' => 'Выполнено'];
@@ -60,8 +74,13 @@ final class TaskController
         if ($crm && $detail->framed()) {
             return $detail->response();
         }
-        $view = array_key_exists($v = (string) $request->query('view'), self::VIEWS) ? $v : 'mine';
-        $q = $view === 'managers' ? Task::open()->where('kind', Kind::Manager->value) : Task::open()->staff()->of($user);
+        $views = self::views($user);
+        $view = array_key_exists($v = (string) $request->query('view'), $views) ? $v : array_key_first($views);
+        $q = match ($view) {
+            'managers' => Task::open()->where('kind', Kind::Manager->value),
+            'staff' => Task::open()->staff(),
+            default => Task::open()->staff()->of($user),
+        };
         if ($keys = Rows::keys()) {
             $q->whereHas('offer', fn ($o) => $o->whereIn('number', $keys));
         }
@@ -72,6 +91,7 @@ final class TaskController
 
         return view('tasks.index', [
             'view' => $view,
+            'views' => $views,
             'counts' => $this->counts($user),
             'stacks' => $view === 'mine' ? self::stacks($tasks) : self::managers($tasks),
             'open' => $open,
@@ -89,6 +109,7 @@ final class TaskController
 
         return array_filter([
             'mine' => $loud(Task::open()->staff()->of($user)),
+            'staff' => $user->isAdmin() ? $loud(Task::open()->staff()) : 0,
             'managers' => $loud(Task::open()->where('kind', Kind::Manager->value)),
         ]);
     }
@@ -152,11 +173,18 @@ final class TaskController
     /** Дела менеджеров — по людям, у кого просрочено больше — выше. @return list<array{user: User, tasks: Collection<int, Task>, late: int}> */
     public static function managers(Collection $tasks): array
     {
-        $out = [];
-        foreach ($tasks->groupBy(fn (Task $t) => $t->users->first()?->id) as $id => $list) {
-            if ($id) {
-                $out[] = self::stack('u'.$id, self::ordered($list), $list->first()->users->first());
+        // Задача на двоих («Лиза и Алина») — в стопке каждого.
+        $by = [];
+        foreach ($tasks as $t) {
+            foreach ($t->users as $u) {
+                $by[$u->id] ??= ['user' => $u, 'tasks' => collect()];
+                $by[$u->id]['tasks']->push($t);
             }
+        }
+        $out = [];
+        foreach ($by as $id => $row) {
+            // Число — дела со сроком, как у пилюль: «Без срока» (тихие) у человека в конце стопки, но не в счёт.
+            $out[] = ['count' => $row['tasks']->where('quiet', false)->count()] + self::stack('u'.$id, self::ordered($row['tasks']), $row['user']);
         }
         // Первыми — у кого больше просроченного, дальше — у кого больше дел.
         usort($out, fn ($a, $b) => [$b['late'], $b['count']] <=> [$a['late'], $a['count']]);
@@ -238,9 +266,13 @@ final class TaskController
         if (! $task) {
             return redirect('/');
         }
-        $query = $task->kind === Kind::Manager
-            ? ['view' => 'managers', 'open' => 'u'.$task->users()->value('users.id')]
-            : ['open' => $task->kind->value];
+        $mine = $task->users()->whereKey($user->id)->exists();
+        $query = match (true) {
+            $task->kind === Kind::Manager => ['view' => 'managers', 'open' => 'u'.$task->users()->value('users.id')],
+            // Чужая задача сотрудника у админа — его стопка в «Сотрудниках».
+            ! $mine && $user->isAdmin() => ['view' => 'staff', 'open' => 'u'.$task->users()->value('users.id')],
+            default => ['open' => $task->kind->value],
+        };
         if ($task->offer) {
             if (Surface::current() === Surface::Tasks) {
                 return redirect('/?'.http_build_query($query + ['car' => $task->offer->number]));

@@ -3,16 +3,17 @@
      нажатие раскрывает машины (одна стопка, `?open=` — состояние в адресе, `task_stacks_controller`), машина — окном, ↑ ↓ окна идут
      по машинам открытой стопки (кнопки «Начать по очереди» нет, владелец 14.12: «нахуя она»); сделал — строка уходит, окно само на следующей. ПК — стопки слева, машины открытой посередине
      с той же высоты, окно справа. «Менеджеры» — так же, стопка на менеджера (владелец 14.12: «как в „Мои“ по делам, так и тут по
-     менеджерам, а не всё в раскрытом виде»): аватар и имя, под ними фото машин и самая давняя просрочка, внутри — машины и что сделать. --}}
+     менеджерам, а не всё в раскрытом виде»): аватар и имя, под ними фото машин и самая давняя просрочка, внутри — машины и что сделать.
+     «Сотрудники» — так же по сотрудникам, только админам; своих задач нет — открывается на них (`TaskController::views`). --}}
 @php
     // «Мои» — разделами, «Менеджеры» — одним списком людей без заголовка.
-    $sections = $view === 'managers' ? ['people' => null] : ['work' => 'По делу', 'batch' => 'До сделки', 'quiet' => 'Без срока'];
+    $sections = $view !== 'mine' ? ['people' => null] : ['work' => 'По делу', 'batch' => 'До сделки', 'quiet' => 'Без срока'];
 @endphp
 <x-ui.shell title="Задачи" :detail="$detail" :back="false">
     @unless ($crm)
         <x-slot:actions class="!w-auto ml-auto"><x-ui.me-menu/></x-slot:actions>
     @endunless
-    <x-ui.toolbar :pills="\App\Http\Tasks\TaskController::VIEWS" :pill="$view" pill-param="view" pill-home="mine" :pill-drop="['peek', 'open']" :counts="$counts" name="tasks"/>
+    <x-ui.toolbar :pills="$views" :pill="$view" pill-param="view" :pill-home="array_key_first($views)" :pill-drop="['peek', 'open']" :counts="$counts" name="tasks"/>
 
     <div id="list" class="mt-4" data-tasks>
         @if ($empty)
