@@ -14,7 +14,6 @@ use App\Tasks\Sources\Garage;
 use App\Tasks\Sources\Managers;
 use App\Tasks\Sources\Money;
 use App\Tasks\Sources\Pickups;
-use App\Tasks\Sources\Unsorted;
 use App\Users\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -82,7 +81,6 @@ final class Sync
             ...Pickups::drafts($ids),
             ...Garage::drafts($ids),
             ...Money::drafts($ids),
-            ...Unsorted::drafts($ids),
             ...($ids === null ? Batches::drafts() : []),
             ...($managers ? Managers::drafts($ids) : []),
         ];
