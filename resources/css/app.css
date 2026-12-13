@@ -5270,7 +5270,7 @@ html.kb-open { --home-gap: 0px; }
   html.lock-open .app-scroll { overflow: hidden; }
   /* Задачи — вариант А макетов (14.12.2026, `tasks/index`): стопки в общем списке CRM `.list` (строка, поле, линия, от края до края
      на телефоне со скруглением — его правила; 14.12.2026 был свой список с линией «на глаз» — 8 px мимо текста, владелец: «как именно
-     был рассчитан отступ»). Линия — от начала текста: стопка — поле, значок или аватар 2.25rem, зазор; машина — её поле, фото, зазор. */
+     был рассчитан отступ»). Линия — от начала текста: стопка — поле, значок или аватар 2.25rem, зазор; машина — поле, фото, зазор. */
   .task-section + .task-section { margin-top: 1.5rem; }
   .task-head { width: 100%; text-align: left; }
   .list > .task-stack + .task-stack::after { left: calc(1rem + 2.25rem + .75rem); }
@@ -5291,8 +5291,11 @@ html.kb-open { --home-gap: 0px; }
   .task-head-n { color: var(--color-ink-muted); }
   .task-chev { color: var(--color-ink-dim); transition: transform .2s; }
   .task-head.is-open .task-chev { transform: rotate(90deg); }
-  /* Машина стопки — под текстом заголовка стопки: поле строки = начало его текста. */
-  .list .task-car { --car-pad: calc(1rem + 2.25rem + .75rem); padding-left: var(--car-pad); }
+  /* Машина раскрытой стопки — от того же поля, что любая строка (14.12.2026, владелец: «есть сакральный смысл в подобных отступах
+     слева?» — сдвиг под текст заголовка съедал 64 px, названия резались); что стопка раскрыта — видно по «⌄». */
+  .list .task-car { --car-pad: 1rem; padding-left: var(--car-pad); }
+  /* Раскрытая стопка — без фото в заголовке: те же машины уже под ним (владелец: «зачем сверху фотки те же самые»). */
+  .task-head.is-open .task-thumbs { display: none; }
   .task-thumb { width: 3rem; height: 2.25rem; flex: none; border-radius: .5625rem; object-fit: cover; background: var(--color-surface-3); }
   .task-car-name { display: flex; align-items: center; gap: .375rem; min-width: 0; white-space: nowrap; }
   .task-car-name .vendor-logo { flex: none; }
@@ -5318,7 +5321,6 @@ html.kb-open { --home-gap: 0px; }
     .task-main .task-rows > .row:first-child::after { content: none; }
     .task-main .task-stack:not(.is-open) { display: none; }
     .task-rows { background: var(--color-surface); border-radius: var(--radius-l); overflow: hidden; }
-    .list .task-car { --car-pad: 1rem; }
   }
   /* Задача в окне машины (`admin.car.task-plate`, 14.12.2026): одна строка — значок дела, что сделать, кто, срок; ниже — кнопка дела во
      всю ширину. Без серой подложки (в окнах серых плашек нет). */
