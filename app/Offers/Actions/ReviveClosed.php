@@ -49,7 +49,8 @@ final class ReviveClosed
     /** Будит ли это письмо машину. */
     public static function wakes(Offer $offer, Message $message): bool
     {
-        return ReturnToSale::unsold($offer) && $message->direction === Direction::In
+        // Интерес поставщику без сделки (`VendorInterest`): его ответ — «Поставщик ответил» в «Есть подтверждения», не «цена продажи».
+        return ReturnToSale::unsold($offer) && ! $offer->vendor_interest_at && $message->direction === Direction::In
             && ($message->isFromVendor() || $message->isForwardedByStaff()) && ! Intent::silent($message->intent)
             && $message->date_at && $message->date_at->gt($offer->intake_closed_at);
     }

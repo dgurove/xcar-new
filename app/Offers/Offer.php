@@ -146,6 +146,13 @@ class Offer extends Model
         });
         // `opened_at` — вычисленное каталогом (`CatalogQuery::openedAtSql`), колонки нет: в запись не уходит.
         static::saving(fn (self $o) => $o->offsetUnset('opened_at'));
+        // Интерес поставщику без сделки (`VendorInterest`) — пока машина черновик после приёма: ушла в продажу, сделку или архив,
+        // приём снова открыли — метки сняты (сделка читает ответ до смены состояния, `Give`).
+        static::saving(function (self $o) {
+            if (($o->vendor_interest_at || $o->vendor_ready_at) && ($o->isDirty('state') && $o->state !== OfferState::Draft || ($o->isDirty('intake_closed_at') && ! $o->intake_closed_at))) {
+                $o->vendor_interest_at = $o->vendor_ready_at = $o->vendor_ready_message_id = null;
+            }
+        });
         // `viewed` — «Просмотрено» из каталога (`CatalogQuery::cards`), тоже без колонки.
         static::saving(fn (self $o) => $o->offsetUnset('viewed'));
         // `binding_panic` — вычисленное списком (`Binding::select`).
@@ -297,6 +304,8 @@ class Offer extends Model
             'deal_shown_until' => 'datetime',
             'first_look_until' => 'datetime',
             'intake_closed_at' => 'datetime',
+            'vendor_interest_at' => 'datetime',
+            'vendor_ready_at' => 'datetime',
             'no_bids_alerted_for' => 'datetime',
             'deal_show_until' => 'datetime',
             'deal_published_at' => 'datetime',
@@ -1698,7 +1707,8 @@ class Offer extends Model
                 $this->state === OfferState::Gallery => 'Галерея',
                 // Без закупочной — «Без закупочной», и с ценой продажи и закрытым приёмом (`OfferController::scopeFor`).
                 ! ($this->floor_price > 0) && ! ($user?->canManageCrm() && $this->parkIntake()) => $presets['nofloor'],
-                $this->intake_closed_at !== null && $user?->canManageCrm() => $presets['done'],
+                // Интерес у поставщика или подтверждение за менеджера после приёма — «Есть подтверждения» (`OfferController::scopeFor`).
+                $this->intake_closed_at !== null && $user?->canManageCrm() => $this->vendor_interest_at || self::hasActiveBids($this->id) ? $presets['bids'] : $presets['done'],
                 $this->asking_price > 0 => $presets['priced'],
                 $user?->canManageCrm() && $this->onEstimate() => $presets['estimating'],
                 $this->floor_price > 0 || $this->parkIntake() => $presets['unpriced'],

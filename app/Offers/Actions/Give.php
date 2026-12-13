@@ -115,6 +115,8 @@ final class Give
                 }
             }
             $bid?->update(['state' => BidState::Accepted, 'decided_at' => now(), 'decided_by' => $by->id]);
+            // Интерес поставщику без сделки с его ответом (`VendorInterest`) — до смены состояния: метки снимает `Offer::saving`.
+            $ready = \App\Offers\VendorInterest::readyOf($offer);
 
             $deal = $this->deal($offer, $g, $bid, $manager, $garage, $cost);
             // Переприём (25–26.11.2026): что про машину и поставщика, а тому же менеджеру и про покупателя, — новой сделке (`CarryDeal`).
@@ -146,6 +148,8 @@ final class Give
             // Перенесли ответы поставщика или доп. просьбы — окну и счётчикам перечитаться.
             $carried && Disclose::publish($deal->setRelation('offer', $offer));
             $offer->unsetRelation('positions');
+            // Поставщик уже ответил на наш интерес — «Письмо о покупке» засчитано, «Поставщик согласовал» проходит сам.
+            \App\Offers\VendorInterest::intoDeal($offer, $ready);
             if (! $offer->position(Track::Sale)) {
                 // Маршрута нет — согласовывать не с кем и ждать со страховой нечего: счета сразу, гаражная — сразу «В гараже».
                 ($this->agree)($deal->fresh(), $by);

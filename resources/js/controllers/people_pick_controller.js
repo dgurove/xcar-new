@@ -24,6 +24,15 @@ export default class extends Controller {
         this.dialog = this.element.querySelector('dialog');
         this.onClose = () => { this.clearSearch(); this.reset(); };
         this.dialog?.addEventListener('close', this.onClose);
+        // Выбор строки ловит и само окно (13.12.2026, владелец: «выбрал, а куда нажимать» — галка стоит, окно висит; 08.12 с iPhone
+        // то же, в эмуляции не повторяется): если `data-action` у строки не сработал, `change` всплывает сюда. Второй вызов `choose`
+        // тем же выбором только закрывает окно.
+        this.onPicked = (e) => {
+            if (!(e.target instanceof HTMLInputElement) || e.target.type !== 'radio' || !e.target.name.startsWith('_pp_')) return;
+            if (this.handled === e) return;
+            queueMicrotask(() => { if (this.dialog?.open && this.handled !== e) this.choose(e); });
+        };
+        this.dialog?.addEventListener('change', this.onPicked);
         // Открыли шторку на ПК — курсор сразу в «Найти» (на телефоне — нет: выехала бы клавиатура поверх списка).
         if (this.dialog && this.hasSearchTarget) {
             this.watch = new MutationObserver(() => {
@@ -35,6 +44,7 @@ export default class extends Controller {
 
     disconnect() {
         this.dialog?.removeEventListener('close', this.onClose);
+        this.dialog?.removeEventListener('change', this.onPicked);
         this.watch?.disconnect();
     }
 
@@ -48,6 +58,7 @@ export default class extends Controller {
     // `away` — виды строк, что выбираются не здесь («В сделку»: покупатель с гаражом — только в гараж, 25.11.2026): поле не
     // меняется, событие `people:away` уводит выбор туда, где его можно сделать.
     choose(event) {
+        this.handled = event;
         // Тот же выбор второй раз (щелчок и `change` одного нажатия — оба сюда): шторка только закрывается.
         if (this.hasHiddenTarget && event.target.checked && event.target.value === this.hiddenTarget.value && this.chosen === event.target) { this.leave(); return; }
         const option = event.target.closest('[data-people-option]');

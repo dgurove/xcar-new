@@ -31,7 +31,7 @@
             {{-- Покупатели с гаражом — тем же списком (25.11.2026): сделку продажи держит менеджер, выбор покупателя уводит на «В гараж» (`people:away`). --}}
             @php $hasBuyers = once(fn () => \App\Users\User::garageBuyers()->exists()); @endphp
             <x-people.pick name="manager_id" label="Кому" kind="manager" title="Кому" placeholder="Выбрать менеджера" required search away="buyer"
-                :people="\App\Support\People::holders($hasBuyers ? ($offer->garageToBuyer() ? true : 'у этого поставщика нельзя') : false, 'только в гараж')"/>
+                :people="\App\Support\People::interestedFirst(\App\Support\People::holders($hasBuyers ? ($offer->garageToBuyer() ? true : 'у этого поставщика нельзя') : false, 'только в гараж'), $offer)"/>
             <x-ui.field name="amount" label="Цена подтверждения, ₽" :value="$amount ? Money::nums($amount) : null" :id="$prefix.'-amount'" required
                 data-commission-target="price" data-action="input->commission#input"/>
         </div>

@@ -124,6 +124,23 @@ final class People
     }
 
     /**
+     * Кто отметил интерес к машине — первой группой «Интересовались» (13.12.2026, `VendorInterest`: поставщик ответил на интерес —
+     * «Отдать менеджеру…»); остальные строки как были.
+     *
+     * @return Collection<int, Row>
+     */
+    public static function interestedFirst(Collection $rows, \App\Offers\Offer $offer): Collection
+    {
+        $ids = $offer->interests()->pluck('user_id')->map(fn ($id) => (string) $id)->all();
+        if (! $ids) {
+            return $rows;
+        }
+        [$first, $rest] = $rows->partition(fn ($r) => in_array((string) $r['id'], $ids, true) && ($r['holder'] ?? null) !== 'buyer');
+
+        return $first->map(fn ($r) => ['group' => 'Интересовались'] + $r)->concat($rest)->values();
+    }
+
+    /**
      * «Чей интерес» в шторке «Интерес» (05.12.2026, владелец: «интерес может быть не только за менеджера, но и за покупателя»):
      * первой строкой «Вы» (`id` — `me`), дальше «Менеджеры» и «Покупатели» с доступом (они видят галерею), у покупателя — чей он.
      *

@@ -829,13 +829,19 @@ class OfferController
                     ->whereDoesntHave('bids', $bids)),
             // «Без подтверждений» (06.11.2026, владелец; до того «Завершённые» с группой «В работе» — сделки и гараж, им там не
             // место): приём кончился без подтверждений — решить, вернуть в продажу или в архив. Список держат пустым.
-            'done' => $q->where('offers.state', OfferState::Draft)->whereNull('slot_at')->whereNotNull('offers.intake_closed_at')->where('floor_price', '>', 0),
+            // Интерес у поставщика или подтверждение за менеджера после приёма — уже не здесь, а в «Есть подтверждения» (13.12.2026).
+            'done' => $q->where('offers.state', OfferState::Draft)->whereNull('slot_at')->whereNotNull('offers.intake_closed_at')->where('floor_price', '>', 0)
+                ->whereNull('offers.vendor_interest_at')->whereDoesntHave('bids', $bids),
             // «Отказ от сделки» (19.11.2026, начальник, «Менеджер отказался»; 03.12.2026 — и `RefuseDeal`): сделка сорвалась, машина ждёт
             // решения — отдать другому, «Вернуть в продажу…» с авто-снятием, отказаться письмом поставщику (`ChangeOfferState` `refused`).
             // С подтверждениями и без («Решу позже»). Вернули с авто-снятием — уже не здесь: «Есть подтверждения» или «Опубликованные».
             'refused' => $q->where('offers.state', OfferState::Open)->whereNotNull('offers.refused_at')->whereNull('offers.lapse_since'),
-            'bids' => $q->where('offers.state', OfferState::Open)->whereHas('bids', $bids)
-                ->where(fn ($c) => $c->whereNull('offers.refused_at')->orWhereNotNull('offers.lapse_since')),
+            // И черновик после приёма, где выразили интерес поставщику или внесли подтверждение за менеджера (13.12.2026, владелец:
+            // «это подтверждение от Альфы»; `VendorInterest`).
+            'bids' => $q->where(fn ($w) => $w->where(fn ($o) => $o->where('offers.state', OfferState::Open)->whereHas('bids', $bids)
+                ->where(fn ($c) => $c->whereNull('offers.refused_at')->orWhereNotNull('offers.lapse_since')))
+                ->orWhere(fn ($d) => $d->where('offers.state', OfferState::Draft)->whereNull('slot_at')->whereNotNull('offers.intake_closed_at')
+                    ->whereNull('offers.auction_at')->where(fn ($x) => $x->whereNotNull('offers.vendor_interest_at')->orWhereHas('bids', $bids)))),
             // «Все» (21.10.2026, владелец: «все, в том числе завершённые и перешедшие в сделку, короче все кроме архивных»). Без
             // «Заполнить закупочную» и «Завершённых» (17.11.2026, владелец: «во „Все“ не надо отображать без закупочной цены,
             // завершённые и всё, что в архиве») — по той же раскладке, что группы (`OfferTabs`).
@@ -899,7 +905,7 @@ class OfferController
      * (скоро закроются — выше), 2 «Приём закрыт» без подтверждений. С 07.10.2026 подтверждения — своя вкладка: в «Есть
      * подтверждения» группы 0 и 1; «Опубликованные» — только 1, группа 2 — вкладка «Приём закрыт» (17.10.2026).
      */
-    public const PICK_GROUPS = ['Выбрать', 'Идёт приём', 'Приём закрыт'];
+    public const PICK_GROUPS = ['Выбрать', 'Идёт приём', 'Приём закрыт', 'Поставщик ответил', 'Ждём ответа поставщика'];
 
     /**
      * Срок обязывающего сгорел и горит (`Binding::levelSql`; 12.11.2026, начальник: горит — меньше 5 дней, сгорел — день и
@@ -955,7 +961,11 @@ class OfferController
 
     public const ESTIMATE_BY = "(select e.asked_by from offer_estimates e where e.offer_id = offers.id and e.state in ('asked', 'given') order by e.created_at, e.id limit 1)";
 
-    public const PICK_GROUP = "case when bids_close_at is not null and bids_close_at <= now() and exists (select 1 from bids where bids.offer_id = offers.id and bids.state = 'active') then 0 when bids_close_at is null or bids_close_at > now() then 1 else 2 end";
+    // Интерес поставщику без сделки (`VendorInterest`, 13.12.2026): ответил — 3 (первой, `PICK_ORDER`), ждём — 4 (последней).
+    public const PICK_GROUP = "case when offers.vendor_ready_at is not null then 3 when bids_close_at is not null and bids_close_at <= now() and exists (select 1 from bids where bids.offer_id = offers.id and bids.state = 'active') then 0 when offers.vendor_interest_at is not null then 4 when bids_close_at is null or bids_close_at > now() then 1 else 2 end";
+
+    /** Порядок групп: «Поставщик ответил» — первой (дело, срочно), «Ждём ответа поставщика» — последней (тихо). */
+    private const PICK_ORDER = "case (".self::PICK_GROUP.") when 3 then -1 else (".self::PICK_GROUP.") end";
 
     /**
      * Порядок вкладки: группы первыми («Публикация» — по слоту, «Опубликованные» у админа — `PICK_GROUP`), внутри —
@@ -985,7 +995,7 @@ class OfferController
         }
         match (true) {
             $preset === 'slots' => $q->orderBy('slot_at'),
-            $pick => $q->orderByRaw(self::PICK_GROUP),
+            $pick => $q->orderByRaw(self::PICK_ORDER),
             // Менеджер оценил — решение за админом: такие строки первыми (11.10.2026), дальше выбранный порядок.
             $preset === 'priced' && $sort->isDefault() => $q->orderByRaw("exists (select 1 from offer_estimates e where e.offer_id = offers.id and e.state = 'given' and (e.base_price is null or e.amount <> e.base_price)) desc"),
             default => null,
@@ -1069,6 +1079,12 @@ class OfferController
     /** Группа опубликованного (PICK_GROUPS) — то же правило, что у порядка. */
     public static function pickGroup(Offer $offer): int
     {
+        if ($offer->vendor_ready_at) {
+            return 3;
+        }
+        if ($offer->vendor_interest_at && ! $offer->active_bids_count) {
+            return 4;
+        }
         if (! $offer->bids_close_at || $offer->bids_close_at->isFuture()) {
             return 1;
         }

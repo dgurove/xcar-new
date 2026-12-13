@@ -1348,6 +1348,10 @@ class MailController
         if ($this->scope === Scope::Offers && ! empty($data['offer']) && ctype_digit((string) $request->input('template'))) {
             MarkSupplierLetter::early($message, (int) $data['offer'], (int) $request->input('template'));
         }
+        // Письмо о покупке ушло без сделки — интерес поставщику выражен (`Offers\VendorInterest`, 13.12.2026).
+        if ($interestOffer && (InterestLetter::isTemplate($request->input('template')) || InterestLetter::looksLike($data['body'] ?? ''))) {
+            \App\Offers\VendorInterest::sent($interestOffer, $message, $request->user());
+        }
         // Счёт и договор сделки через поставщика ушли письмом — отправлены (`ShowToManager`: номер, `shown_at`, ход дальше).
         if ($this->scope === Scope::Offers && ! empty($data['deal_docs']) && ! empty($data['offer']) && ($deal = Deal::where('offer_id', $data['offer'])->active()->first())) {
             $show = app(ShowToManager::class);

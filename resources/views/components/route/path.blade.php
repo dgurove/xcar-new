@@ -896,6 +896,10 @@
                                     @endif
                                 @endif
                             @endforeach
+                            {{-- Приём закрыт без подтверждений — интерес поставщику без сделки (13.12.2026, `VendorInterest`). --}}
+                            @if (! $deal && $position->track === \App\Workflow\Track::Sale && \App\Offers\VendorInterest::canSend($offer, auth()->user()) && ($viUrl = \App\Offers\VendorInterest::letterUrl($offer)))
+                                <x-mail.window-button :url="$viUrl" icon="send" label="Выразить интерес поставщику" class="btn-s"/>
+                            @endif
                             @php
                                 // Чьи реквизиты — ещё не выбрали (12.12.2026, `ChooseRequisites`): главное дело шага — выбор, дальше письмо.
                                 $reqChoose = $reqState && \App\Offers\Actions\ChooseRequisites::offers($deal) && ! $deal->scheme_fixed_at && auth()->user()?->canEditDeals();

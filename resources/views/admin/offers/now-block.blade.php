@@ -61,13 +61,33 @@
         @php
             $asking = (int) $offer->asking_price;
             $times = $offer->events()->where('type', \App\Offers\OfferEventType::StateChanged)->where('payload->to', OfferState::Open->value)->count();
+            // Интерес поставщику без сделки (13.12.2026, `VendorInterest`): ждём его ответа или он ответил — отдать менеджеру или выставить.
+            $vi = \App\Offers\VendorInterest::waiting($offer);
+            $viReply = $vi ? \App\Offers\VendorInterest::reply($offer) : null;
         @endphp
         {{-- Плотно, как «Цены» черновика (06.11.2026, владелец: «зачем огромный отступ, шрифт огромный»): дата — в строке
              заголовка, поля — подписью сверху на светлой плашке, а не строкой настроек. --}}
         <div class="flex flex-wrap items-baseline gap-x-2">
-            <h2 class="text-base font-medium">Без подтверждений</h2>
-            <span class="nums text-sm text-ink-muted">приём закрыт {{ \App\Support\Ago::day($offer->intake_closed_at, true) }}@if ($times > 1), выставляли {{ $times }} {{ \App\Support\Plural::of($times, ['раз', 'раза', 'раз']) }}@endif</span>
+            @if ($vi)
+                <h2 class="text-base font-medium">Интерес у поставщика</h2>
+                <span class="nums text-sm text-ink-muted">выразили {{ \App\Support\Ago::day($offer->vendor_interest_at) }} по {{ \App\Support\Money::rub((int) $offer->floor_price) }}</span>
+            @else
+                <h2 class="text-base font-medium">Без подтверждений</h2>
+                <span class="nums text-sm text-ink-muted">приём закрыт {{ \App\Support\Ago::day($offer->intake_closed_at, true) }}@if ($times > 1), выставляли {{ $times }} {{ \App\Support\Plural::of($times, ['раз', 'раза', 'раз']) }}@endif</span>
+            @endif
         </div>
+        @if ($vi)
+            {{-- Ответ поставщика — строкой письма (окно писем на нём); нет — ждём. --}}
+            @if ($viReply)
+                <button type="button" class="row w-full text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="/offers/{{ $n }}/letters?at={{ $viReply->id }}">
+                    <x-ui.row-icon name="mail" size="s"/>
+                    <span class="min-w-0 flex-1"><span class="block">{{ $offer->vendor?->name ?? 'Поставщик' }} ответил {{ \App\Support\Ago::day($offer->vendor_ready_at) }}</span><span class="row-sub truncate">{{ \App\Offers\InsurerReplies::words($viReply) }}</span></span>
+                    <x-ui.chevron/>
+                </button>
+            @else
+                <p class="text-sm text-ink-muted">Ждём ответа {{ $offer->vendor?->name ?? 'поставщика' }}</p>
+            @endif
+        @endif
         <form method="post" action="/offers/{{ $n }}/resale" id="unsold-{{ $n }}" class="unsold-form flex flex-col gap-2" data-price-guard="whole" data-price-guard-offer="{{ $n }}">
             @csrf @if ($errors->has('price_check'))<input type="hidden" name="price_ok" value="1">@endif
             <div class="flex flex-col gap-1.5" data-put-scope>
@@ -88,8 +108,12 @@
             <x-offer.close-field :offer="$offer" :id="'unsold-close-'.$n" :value="old('bids_close_at')"/>
             <x-audience.field :value="$offer->audience_rules ? json_encode($offer->audience_rules) : ''" :rules="\App\Offers\AudienceRules::of($offer)" :sheet="'audience-'.$n.'-unsold'"/>
         </form>
+        @if ($vi && ($giveMenu ?? true))
+            {{-- Поставщик ответил — отдать менеджеру главным; ждём — тоже можно, тихо. --}}
+            <button type="button" @class(['btn btn-s w-full', 'btn-accent' => $viReply, 'btn-quiet' => ! $viReply]) data-controller="emit" data-action="emit#send" data-emit-event-param="give-{{ $n }}:open">Отдать менеджеру…</button>
+        @endif
         <div class="flex flex-wrap gap-2">
-            <button form="unsold-{{ $n }}" class="btn btn-s btn-accent min-w-0 flex-1">Вернуть в продажу</button>
+            <button form="unsold-{{ $n }}" @class(['btn btn-s min-w-0 flex-1', 'btn-accent' => ! $viReply, 'btn-quiet' => $viReply])>{{ $vi ? 'Выставить в продажу' : 'Вернуть в продажу' }}</button>
             <form method="post" action="/offers/{{ $n }}/state" class="flex">
                 @csrf<input type="hidden" name="state" value="{{ OfferState::Archived->value }}">
                 <button class="btn btn-s btn-quiet">В архив</button>
@@ -102,6 +126,11 @@
                 <x-offer.bid-for :offer="$offer" class="min-w-0 flex-1"/>
                 <x-offer.interest-for :offer="$offer" button class="min-w-0 flex-1"/>
             </div>
+            {{-- «Выразить интерес поставщику» без сделки (13.12.2026, `VendorInterest`): окно письма о покупке по закупочной; ушло — машина
+                 в «Есть подтверждения», ждём ответа поставщика. --}}
+            @if (\App\Offers\VendorInterest::canSend($offer, auth()->user()) && ($viUrl = \App\Offers\VendorInterest::letterUrl($offer)))
+                <x-mail.window-button :url="$viUrl" icon="send" label="Выразить интерес поставщику" class="btn-s w-full"/>
+            @endif
         @endif
     @elseif ($kind === 'auction')
         <h2 class="text-base font-medium">На аукционе{{ $offer->auction_at ? ' с '.\App\Support\Ago::day($offer->auction_at) : '' }}</h2>

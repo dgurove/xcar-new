@@ -246,4 +246,60 @@ class SupplierPaidTest extends TestCase
             $this->assertFalse(\App\Offers\ReplyReview::pending()->where('message_id', $ready->id)->exists(), 'письмо разобрано');
         }
     }
+
+    /**
+     * Интерес поставщику без сделки (13.12.2026, владелец: «проявили интерес Альфе, но в сделку никому не отдали»; «это подтверждение от
+     * Альфы»): письмо о покупке из черновика после приёма — «Есть подтверждения», ждём; ответ — «Поставщик ответил», не «цена продажи»;
+     * «Отдать» — сделка, письмо о покупке засчитано, «Поставщик согласовал» проходит само.
+     */
+    public function test_vendor_interest_without_deal(): void
+    {
+        Notification::fake();
+        Queue::fake();
+        config(['xcar.mercure.hub' => '']);
+        $this->admin = User::create(['name' => 'Андрей', 'phone' => '79000000001', 'roles' => [Role::Admin], 'approved_at' => now()]);
+        $manager = User::create(['name' => 'Владислав Митрофанов', 'phone' => '79000000002', 'roles' => [Role::Manager], 'approved_at' => now()]);
+        $vendor = Vendor::firstOrCreate(['name' => 'АльфаСтрахование']);
+        $vendor->forceFill(['pay_before_pickup' => true])->save();
+        $vendor->workflow(Track::Sale) || app(ApplyPreset::class)($vendor->workflowOrNew(Track::Sale), Preset::Alfa);
+        $offer = Offer::create(['vendor_id' => $vendor->id, 'claim_ref' => '7692/046/05298/26', 'floor_price' => 1049000, 'asking_price' => 1220000]);
+        $workflow = $vendor->fresh()->workflow(Track::Sale)->id;
+        app(EnterStage::class)($offer, Stage::where('workflow_id', $workflow)->where('name', 'Выбор подтверждения')->firstOrFail());
+        $offer->fresh()->forceFill(['state' => OfferState::Draft, 'intake_closed_at' => now()->subDay(), 'bids_close_at' => now()->subDay()])->save();
+        $offer = $offer->fresh();
+        $this->assertTrue(\App\Offers\VendorInterest::canSend($offer, $this->admin));
+        $this->assertNotNull(\App\Offers\VendorInterest::letterUrl($offer));
+
+        // Письмо о покупке ушло без сделки — интерес выражен, машина в «Есть подтверждения», не в «Без подтверждений».
+        $account = DB::table('mail_accounts')->insertGetId(['slug' => 'deal', 'title' => 'deal', 'email' => 'deal@xcar.ru', 'scope' => 'offers',
+            'imap_host' => 'x', 'imap_username' => 'x', 'imap_password' => 'x', 'smtp_host' => 'x', 'smtp_username' => 'x', 'smtp_password' => 'x']);
+        $thread = Thread::create(['account_id' => $account, 'subject' => $offer->claim_ref, 'offer_id' => $offer->id, 'last_message_at' => now()]);
+        $out = Message::create(['account_id' => $account, 'thread_id' => $thread->id, 'direction' => 'out', 'from_email' => 'deal@xcar.ru',
+            'date_at' => now()->subHour(), 'sent_at' => now()->subHour(), 'subject' => $offer->claim_ref, 'text_body' => 'Здравствуйте! Выражаем интерес в покупке Toyota Camry']);
+        \App\Offers\VendorInterest::sent($offer, $out, $this->admin);
+        $offer = $offer->fresh();
+        $this->assertNotNull($offer->vendor_interest_at);
+        $this->assertFalse(\App\Offers\VendorInterest::canSend($offer, $this->admin), 'второй раз не пишем');
+        $in = fn (string $preset) => \App\Http\Admin\OfferController::scopeFor($preset, Offer::query())->whereKey($offer->id)->exists();
+        $this->assertTrue($in('bids'));
+        $this->assertFalse($in('done'));
+        $this->assertSame(4, \App\Http\Admin\OfferController::pickGroup($offer));
+
+        // Ответ поставщика — «Поставщик ответил», а не возврат в «Заполнить цену продажи».
+        $reply = Message::create(['account_id' => $account, 'thread_id' => $thread->id, 'direction' => 'in', 'from_email' => 'implementation@alfastrah.ru',
+            'date_at' => now(), 'subject' => 'RE: '.$offer->claim_ref, 'text_body' => 'ГОТС поступили на реализацию. Подтвердить актуальность предложения']);
+        $this->assertFalse(\App\Offers\Actions\ReviveClosed::wakes($offer, $reply));
+        $this->assertTrue(\App\Offers\VendorInterest::onLetter($offer, $reply));
+        $offer = $offer->fresh();
+        $this->assertSame($reply->id, (int) $offer->vendor_ready_message_id);
+        $this->assertSame(3, \App\Http\Admin\OfferController::pickGroup($offer));
+        $this->assertNotNull($offer->intake_closed_at);
+
+        // Отдали менеджеру — письмо о покупке засчитано, «Поставщик согласовал» прошёл сам, метки сняты.
+        $deal = app(\App\Offers\Actions\Give::class)(new \App\Offers\Giving($offer, $manager, false, 1100000), $this->admin);
+        $offer = $offer->fresh();
+        $this->assertSame($manager->id, $deal->buyer_id);
+        $this->assertSame('Согласие менеджера', $offer->position(Track::Sale)->stage->name);
+        $this->assertNull($offer->vendor_interest_at);
+    }
 }
