@@ -1385,7 +1385,7 @@ html.kb-open { --home-gap: 0px; }
   .tag {
     @apply inline-flex items-center rounded-full text-xs;
     padding: 2px 10px; line-height: 1.25;
-    background: var(--tag-bg, var(--color-surface-3)); color: var(--tag-text, var(--color-ink));
+    background: var(--tag-bg, var(--color-surface-3)); color: var(--tag-text, var(--color-ink-muted));
   }
   /* Чип — одно слово-факт: не ломается посередине, переносится целиком. */
   .tag { white-space: nowrap; }
@@ -1414,7 +1414,7 @@ html.kb-open { --home-gap: 0px; }
   @media (hover: hover) { .copy-text:hover { color: var(--color-accent-text); } }
   .copy-text:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
   @media (hover: hover) { .vincode:hover > svg { color: var(--color-ink); } }
-  .dark .tag { background: var(--tag-bg-d, var(--color-surface-3)); color: var(--tag-text-d, var(--color-ink)); }
+  .dark .tag { background: var(--tag-bg-d, var(--color-surface-3)); color: var(--tag-text-d, var(--color-ink-muted)); }
   /* Тег-ссылка (телефон, почта, группа) — нажимается: курсор и тон темнее при наведении, как у пилюли. */
   a.tag, button.tag { transition: background-color var(--dur-fast); }
   @media (hover: hover) {
@@ -6462,6 +6462,14 @@ html[data-theme-switch] #header, html[data-theme-switch] #tabbar, html[data-them
     touch-action: pan-x pan-y;
   }
   .pack-strip::-webkit-scrollbar { display: none; }
+  /* Телефон (14.12.2026, владелец: «без отступа по бокам, как и блоки»): лента фото от края до края и вне карточки, ряд кодов
+     и меток под названием — одной строкой, листается вбок от края экрана, первая метка — по краю текста. */
+  @media (max-width: 639.98px) {
+    .container-site { --pack-bleed: 1rem; }
+    .marks-row, .offer-head { flex-wrap: nowrap !important; overflow-x: auto; margin-inline: -1rem; padding-inline: 1rem; scrollbar-width: none; overscroll-behavior-x: contain; }
+    .marks-row::-webkit-scrollbar, .offer-head::-webkit-scrollbar { display: none; }
+    .marks-row > *, .offer-head .tag, .offer-head .pill, .offer-head > span { flex: none; }
+  }
   .pack-strip-item { flex: none; width: calc(5.5rem * 16 / 9); height: 5.5rem; scroll-snap-align: start; background: var(--color-surface-3); overflow: hidden; }
   .pack-strip-item img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-select: none; user-select: none; }
   .pack-strip-item img:not([src]) { visibility: hidden; }

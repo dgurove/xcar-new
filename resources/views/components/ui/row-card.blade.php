@@ -50,7 +50,7 @@
         @if ($aside && trim($aside) !== '')<div class="detail-aside">{{ $aside }}</div>@endif
         {{-- Метки — чипами (коды, состояние); характеристики (пробег, коробка, привод) — строкой текста под ними: разное
              по смыслу — разным видом (владелец 10.10.2026: «одно к машине относится, другое к фактам»). --}}
-        @if ($marks && trim($marks) !== '')<div class="detail-marks flex flex-wrap items-center gap-1.5">{{ $marks }}</div>@endif
+        @if ($marks && trim($marks) !== '')<div class="detail-marks marks-row flex flex-wrap items-center gap-1.5">{{ $marks }}</div>@endif
         {{-- line — где и сколько осталось фразой («Москва, у нас, приём ещё 2 д»): куски через запятую ставит CSS. --}}
         @if ($line && trim($line) !== '')<div class="detail-line">{{ $line }}</div>@endif
         @if ($facts = array_filter($facts))<p class="detail-facts text-sm text-ink-muted">{{ implode(', ', $facts) }}</p>@endif
@@ -60,7 +60,7 @@
     @if ($photo !== false)<a href="{{ $href }}" class="detail-photo">@if ($photo)<x-offer.photo :media="$photo" sizes="96px" eager/>@else<x-ui.car-blank/>@endif</a>@endif
     <div class="min-w-0 flex-1">
         <div class="block text-lg leading-snug"><span class="line-clamp-2">@isset($lead){{ $lead }} @endisset<x-ui.copy-text>{{ $title }}</x-ui.copy-text>{{ $badge ?? '' }}</span></div>
-        @if ($marks && trim($marks) !== '')<div class="mt-1.5 flex flex-wrap items-center gap-1.5">{{ $marks }}</div>@endif
+        @if ($marks && trim($marks) !== '')<div class="marks-row mt-1.5 flex flex-wrap items-center gap-1.5">{{ $marks }}</div>@endif
         @if ($line && trim($line) !== '')<div class="detail-line">{{ $line }}</div>@endif
     </div>
     {{-- Главное число справа — и у карточки с одним кадром (11.11.2026: у счёта парковки с кнопками остаток пропадал — aside

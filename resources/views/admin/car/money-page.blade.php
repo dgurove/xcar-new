@@ -5,7 +5,7 @@
 <x-ui.shell :title="$offer->titleWithYear()" copy-title cache="no-cache" narrow>
     <x-slot:badge><span class="title-state {{ $statusTone }}">{{ $statusWord }}</span></x-slot:badge>
     <div class="flex flex-col gap-4">
-        <div class="flex flex-wrap items-center gap-1.5"><x-car.codes :offer="$offer"/></div>
+        <div class="marks-row flex flex-wrap items-center gap-1.5"><x-car.codes :offer="$offer"/></div>
         @include('admin.offers.detail-photos')
         @include('admin.car.money-body')
         <a href="/offers/{{ $n }}" class="btn btn-quiet w-full">Открыть сделку<x-ui.chevron class="ml-1"/></a>
