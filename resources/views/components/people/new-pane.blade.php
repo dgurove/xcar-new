@@ -40,7 +40,7 @@
                 </label>
                 <div class="people-passport-files" data-people-pick-target="passportFiles" hidden></div>
                 <p class="px-1 text-sm text-ink-muted">Разворот с фото и прописка, фото или PDF. Имя и данные паспорта заполнятся сами.</p>
-                <div class="mt-1 flex items-center gap-3 text-sm text-ink-dim"><span class="h-px flex-1 bg-line"></span>или вручную<span class="h-px flex-1 bg-line"></span></div>
+                <div class="mt-1 flex items-center gap-3 text-sm text-ink-muted"><span class="h-px flex-1 bg-line"></span>или вручную<span class="h-px flex-1 bg-line"></span></div>
             </div>
         @endif
         <div class="people-person fields">

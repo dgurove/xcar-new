@@ -21,7 +21,7 @@
         @if ($link)<a href="{{ $link }}" class="chat-who" data-turbo-action="advance">@elseif ($sheet)<button type="button" class="chat-who" data-action="sheet#open">@else<div class="chat-who">@endif
             <x-chat.avatar :user="$other" :size="36" :online="$seen === 'в сети'"/>
             <div class="min-w-0 flex-1">
-                <div class="truncate font-medium leading-tight">{{ $name }}</div>
+                <div class="truncate font-semibold leading-tight">{{ $name }}</div>
                 {{-- Гость «Написать нам» — почта, куда уйдёт ответ сотрудника (`SendGuestReply`), нажатие её копирует. --}}
                 @if ($crm && $chat && ! $chat->user_id && $chat->guest_email)<div class="truncate text-sm leading-tight text-ink-muted"><x-mail.address :email="$chat->guest_email"/></div>
                 @else<div class="truncate text-sm leading-tight text-ink-muted" data-chat-status>{{ $seen }}</div>@endif
@@ -44,7 +44,7 @@
     @if ($offer)
         @if ($carOpen)<a href="{{ \App\Chats\Chat::carHref($offer, $user) }}" class="chat-car" target="_top" {!! \App\Chats\Chat::sheetAttrs($offer) !!}>@else<div class="chat-car">@endif
             <div class="chat-car-photo"><x-offer.photo :media="$offer->mainPhoto()" :cat="$offer->category()->icon()" sizes="40px"/></div>
-            <span class="min-w-0 flex-1 truncate text-sm font-medium">{{ $offer->titleWithYear() }}</span>
+            <span class="min-w-0 flex-1 truncate text-sm font-semibold">{{ $offer->titleWithYear() }}</span>
             @if ($price?->shown())<span class="nums shrink-0 text-sm text-ink-muted">{{ $price::money($price->to) }} ₽</span>@endif
             @if ($carOpen)<x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-dim"/>@endif
         @if ($carOpen)</a>@else</div>@endif

@@ -51,7 +51,7 @@
         @else
             <button type="button" class="row w-full text-left transition-colors hover:bg-hover" data-action="sheet#open people-pick#add">
                 <x-ui.row-icon name="plus" tone="accent"/>
-                <span class="min-w-0 flex-1 font-medium">{{ $placeholder }}</span>
+                <span class="min-w-0 flex-1">{{ $placeholder }}</span>
             </button>
         @endif
     @elseif ($variant === 'field')
@@ -75,7 +75,7 @@
         @else
         <button type="button" class="row w-full text-left" data-action="sheet#open">
             @if ($value === null)<x-ui.row-icon name="plus" size="s" tone="accent"/>@endif
-            <span @class(['min-w-0 flex-1', 'font-medium text-accent-text' => $value === null, 'text-sm text-ink-muted' => $value !== null])>{{ $placeholder }}</span>
+            <span @class(['min-w-0 flex-1', 'text-accent-text' => $value === null, 'text-sm text-ink-muted' => $value !== null])>{{ $placeholder }}</span>
             <x-ui.chevron/>
         </button>
         @endif
@@ -102,7 +102,7 @@
                         <div class="list">
                             <button type="button" class="row w-full text-left" data-people-pick-target="addRow" data-action="people-pick#add">
                                 <x-ui.row-icon name="plus" size="s" tone="accent"/>
-                                <span class="min-w-0 flex-1 font-medium text-accent-text">{{ $newLabel }}</span>
+                                <span class="min-w-0 flex-1 text-accent-text">{{ $newLabel }}</span>
                                 <x-ui.chevron/>
                             </button>
                         </div>
@@ -134,7 +134,7 @@
                     @if ($canCreate)
                         <button type="button" class="row w-full text-left" data-people-pick-target="addRow" data-action="people-pick#add">
                             <x-ui.row-icon name="plus" size="s" tone="accent"/>
-                            <span class="min-w-0 flex-1 font-medium text-accent-text">{{ $newLabel }}</span>
+                            <span class="min-w-0 flex-1 text-accent-text">{{ $newLabel }}</span>
                             <x-ui.chevron/>
                         </button>
                     @endif

@@ -113,7 +113,7 @@
                     @if ($deal)
                         <div class="row flex-col !items-stretch gap-2" data-reprice-target="row" data-amount="{{ (int) $deal->salePrice() }}">
                             <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                <span class="font-medium">Сделка</span>@if ($deal->buyer)<x-ui.person :user="$deal->buyer" full/>@endif
+                                <span>Сделка</span>@if ($deal->buyer)<x-ui.person :user="$deal->buyer" full/>@endif
                                 <span class="nums text-sm text-ink-muted">закупочная {{ Money::nums((int) $deal->cost) }} → <span data-reprice-target="to">{{ Money::nums($reprice->to_price) }}</span></span>
                             </div>
                             {{-- По счёту уже платили — только «Оставить»: вместо других — словом, почему. --}}

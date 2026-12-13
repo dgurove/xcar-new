@@ -18,7 +18,7 @@
                     <span class="row-photo"><x-offer.photo :media="$offer->mainPhoto()" :cat="$offer->category()->icon()" sizes="72px"/></span>
                     <div class="min-w-0 flex-1">
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                            <span class="truncate font-medium">{{ $offer->titleWithYear() }}@if ($offer->recommended)<x-offer.recommended/>@endif</span>
+                            <span class="truncate">{{ $offer->titleWithYear() }}@if ($offer->recommended)<x-offer.recommended/>@endif</span>
                             @if ($tag)<x-ui.state tone="closed">{{ $tag }}</x-ui.state>@endif
                         </div>
                         <div class="mt-0.5 flex flex-wrap items-center">

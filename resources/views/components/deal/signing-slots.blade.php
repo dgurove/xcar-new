@@ -15,7 +15,7 @@
     {{-- Список дней строками с галкой справа (01.12.2026, владелец выбрал «список дней», можно несколько). --}}
     <div>
         {{-- Что дней можно несколько — второй строкой бледнее (11.12.2026, владелец; без «выберите» — в xcar без «вы»). --}}
-        <p class="signing-days-cap mb-2">{{ $hint ?? 'Время спросим у поставщика' }}<span class="block text-ink-dim">можно выбрать несколько</span></p>
+        <p class="signing-days-cap mb-2">{{ $hint ?? 'Время спросим у поставщика' }}<span class="block text-ink-muted">можно выбрать несколько</span></p>
         <div class="list signing-days">
             @foreach (Signing::workdays($deal) as $day)
                 <label class="row row-check">

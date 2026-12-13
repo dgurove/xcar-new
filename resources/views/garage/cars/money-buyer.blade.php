@@ -33,7 +33,7 @@
     @if ($price !== null && $mine > 0)<div class="row justify-between"><span>Ваши расходы</span><span class="nums">−{{ Money::rub($mine) }}</span></div>@endif
     {{-- Вознаграждение сверху (04.12.2026, тумблер «в сумме») из суммы не вычитается — строкой без минуса. --}}
     @if ($price !== null && $commission !== null)<div class="row justify-between"><span>{{ $car->deal->rewardOnTop() ? 'Ваше вознаграждение сверху' : 'Ваше вознаграждение' }}</span><span class="nums">{{ $car->deal->rewardOnTop() ? '' : '−' }}{{ Money::rub($commission) }}</span></div>@endif
-    @if ($net !== null)<div class="row justify-between"><span>По счёту ПРАЙМ</span><span class="nums font-medium">{{ Money::rub($net) }}</span></div>@endif
+    @if ($net !== null)<div class="row justify-between"><span>По счёту ПРАЙМ</span><span class="nums font-semibold">{{ Money::rub($net) }}</span></div>@endif
     @if ($holderInvoice && $left > 0 && (float) $left !== (float) $net)
         <div class="row justify-between"><span>К оплате</span><span @class(['nums', 'text-danger' => $holderInvoice->isOverdue()])>{{ Money::rub($left) }}</span></div>
     @endif

@@ -112,5 +112,5 @@
 @endif
 {{-- Страниц у почты нет: хвост с адресом следующей порции, его ловит endless_controller. --}}
 @if ($threads->hasMorePages())
-    <div class="py-6 text-center text-sm text-ink-dim" data-endless-next="{{ $threads->appends(request()->query())->nextPageUrl() }}">Ещё письма…</div>
+    <div class="py-6 text-center text-sm text-ink-muted" data-endless-next="{{ $threads->appends(request()->query())->nextPageUrl() }}">Ещё письма…</div>
 @endif

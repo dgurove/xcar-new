@@ -116,7 +116,7 @@
         @if ($busy && ! $offer->brand_id)
         <x-ui.row-link :key="$n"><span class="cell-title"><span class="skeleton arrive-bar w-40 max-w-full"></span></span></x-ui.row-link>
         @else
-        <x-ui.row-link :key="$n"><span class="cell-title"><x-ui.cat-icon :category="$offer->category()"/><span class="cell-name arrive-late">@if ($unread && ! $offer->brand_id && ! $offer->carRecord()->no_brand)<span class="text-ink-muted">Марка не распознана</span>@else{{ $offer->title() }}@endif{{ "" }}@if ($year = $offer->carRecord()->year)<span class="cell-year"> {{ $year }}</span>@endif</span>@if ($offer->revived_again)<x-offer.revived-mark class="revived-mark--row"/>@endif{{ "" }}@if ($offer->recommended)<x-offer.recommended/>@endif{{ "" }}@if ($offer->isUrgent())<x-offer.urgent/>@endif{{ "" }}@if ($offer->auctionPlanned())<x-offer.auction/>@endif{{ "" }}@if ($admin && $offer->proposed())<span class="ml-1.5 inline-flex shrink-0 text-accent-text" title="Предложено из заявок на приём" aria-label="Предложено из заявок на приём"><x-ui.spark class="size-4"/></span>@endif{{ "" }}@if ($admin && $offer->awaitingPark())<x-offer.awaiting/>@endif<x-car.keys :count="$offer->keys_count"/><x-ui.links :offer="$offer"/>@if ($noVin && ! $has('manager'))<s class="ml-1.5 shrink-0 text-sm text-ink-dim" title="VIN нет">VIN</s>@endif{{ "" }}@if ($offer->intake_closed_at && $offer->state === \App\Offers\OfferState::Draft && request()->query('preset') !== 'done' && $offer->floor_price && ! $has('state'))<span class="ml-1.5 shrink-0 text-sm text-urgent">приём закрыт</span>@endif{{ "" }}@if ($offer->partner_price_at)<span class="ml-1.5 shrink-0 text-sm text-ink-muted" title="Поставщик вписал цену, но ещё не отправил и может поправить">у поставщика</span>@endif{{ "" }}@unless ($has('binding') || $has('vendor'))<x-offer.binding :offer="$offer" icon class="max-sm:hidden"/>@endunless{{ "" }}@if ($endCol)<span class="line-end sm:hidden">{!! $endTopLine !!}</span>@endif</span></x-ui.row-link>
+        <x-ui.row-link :key="$n"><span class="cell-title"><x-ui.cat-icon :category="$offer->category()"/><span class="cell-name arrive-late">@if ($unread && ! $offer->brand_id && ! $offer->carRecord()->no_brand)<span class="text-ink-muted">Марка не распознана</span>@else{{ $offer->title() }}@endif{{ "" }}@if ($year = $offer->carRecord()->year)<span class="cell-year"> {{ $year }}</span>@endif</span>@if ($offer->revived_again)<x-offer.revived-mark class="revived-mark--row"/>@endif{{ "" }}@if ($offer->recommended)<x-offer.recommended/>@endif{{ "" }}@if ($offer->isUrgent())<x-offer.urgent/>@endif{{ "" }}@if ($offer->auctionPlanned())<x-offer.auction/>@endif{{ "" }}@if ($admin && $offer->proposed())<span class="ml-1.5 inline-flex shrink-0 text-accent-text" title="Предложено из заявок на приём" aria-label="Предложено из заявок на приём"><x-ui.spark class="size-4"/></span>@endif{{ "" }}@if ($admin && $offer->awaitingPark())<x-offer.awaiting/>@endif<x-car.keys :count="$offer->keys_count"/><x-ui.links :offer="$offer"/>@if ($noVin && ! $has('manager'))<s class="ml-1.5 shrink-0 text-sm text-ink-muted" title="VIN нет">VIN</s>@endif{{ "" }}@if ($offer->intake_closed_at && $offer->state === \App\Offers\OfferState::Draft && request()->query('preset') !== 'done' && $offer->floor_price && ! $has('state'))<span class="ml-1.5 shrink-0 text-sm text-urgent">приём закрыт</span>@endif{{ "" }}@if ($offer->partner_price_at)<span class="ml-1.5 shrink-0 text-sm text-ink-muted" title="Поставщик вписал цену, но ещё не отправил и может поправить">у поставщика</span>@endif{{ "" }}@unless ($has('binding') || $has('vendor'))<x-offer.binding :offer="$offer" icon class="max-sm:hidden"/>@endunless{{ "" }}@if ($endCol)<span class="line-end sm:hidden">{!! $endTopLine !!}</span>@endif</span></x-ui.row-link>
         @endif
         {{-- Телефон: строка переносится, а не режется «…» (владелец 04.10.2026: «поля не должны исчезать»); город, даты и
              прочие столбцы — в «Подробной таблице». --}}
@@ -156,14 +156,14 @@
     <td class="{{ $col->classes() }}">
         {{-- Кто ведёт — аватаром перед этапом (имя — подсказкой): именем строка не влезала в ширину. --}}
         {{-- Галерея — окно показа черновика параллельно его вкладке (16.11.2026): тихой меткой после вкладки. --}}
-        @if ($tabWord)<span class="{{ $tone }}{{ $draft ? ' text-ink-dim' : '' }}">{{ $tabWord }}</span>@if ($offer->isGallery())<span class="ml-1.5 whitespace-nowrap text-sm text-ink-muted">в галерее</span>@endif
+        @if ($tabWord)<span class="{{ $tone }}{{ $draft ? ' text-ink-muted' : '' }}">{{ $tabWord }}</span>@if ($offer->isGallery())<span class="ml-1.5 whitespace-nowrap text-sm text-ink-muted">в галерее</span>@endif
         @elseif ($line)<span class="inline-flex max-w-full items-center gap-1.5 align-middle" @if ($line->who) title="{{ $line->who }}" @endif>@if ($line->person && ! $has('manager'))<x-ui.avatar :user="$line->person" :size="22"/>@endif<span class="{{ $tone }}">{{ $stateWord }}</span></span>
-        @elseif ($mixed)<span class="{{ $tone }}{{ $draft ? ' text-ink-dim' : '' }}">{{ $stateWord }}</span>
+        @elseif ($mixed)<span class="{{ $tone }}{{ $draft ? ' text-ink-muted' : '' }}">{{ $stateWord }}</span>
         @elseif ($timer)<span class="nums {{ $offer->isEndingSoon() ? 'text-urgent' : 'text-accent-text' }}" data-controller="timer" data-timer-until-value="{{ $offer->bids_close_at->toIso8601String() }}" data-timer-done-value="Приём закрыт" data-timer-coarse-value="true">{{ \App\Support\Ago::left($offer->bids_close_at) }}</span>
         @elseif ($slot)<span class="text-accent-text">{{ $slot }}</span>
         {{-- Во вкладке «Опубликованные» «выбрать» говорит заголовок группы — в строке когда закрылся приём. --}}
         @elseif ($pick)<span class="nums {{ $count ? 'text-urgent' : 'text-ink-muted' }}">закрыт {{ \App\Support\Ago::html($offer->bids_close_at, true, words: false) }}</span>
-        @else<span class="{{ $tone }}{{ $draft ? ' text-ink-dim' : '' }}">{{ $offer->crmTab() }}</span>@endif
+        @else<span class="{{ $tone }}{{ $draft ? ' text-ink-muted' : '' }}">{{ $offer->crmTab() }}</span>@endif
     </td>
         @break
         @case('bids')
@@ -234,10 +234,10 @@
             $dval = $dcol ? $dd->{$dcol} : null;
             $dclosed = $dd?->state === \App\Offers\DealState::Done;
             $dword = $dclosed ? 'не оплачено' : 'ждём';
-            $dmiss = $dclosed ? 'text-danger' : 'text-ink-dim';
+            $dmiss = $dclosed ? 'text-danger' : 'text-ink-muted';
         @endphp
         @if ($dd && ! $dcol)
-            <span class="text-ink-dim" title="Поставщику платит менеджер">менеджер</span>
+            <span class="text-ink-muted" title="Поставщику платит менеджер">менеджер</span>
         @elseif ($dcol && $admin)
             <button type="button" @class(['date-cell underline decoration-dotted underline-offset-4', 'nums' => $dval, $dmiss => ! $dval])
                 data-deal-dates="{{ $dd->id }}" data-what="{{ $col->key }}" data-value="{{ $dval?->toDateString() }}" data-car="{{ $offer->titleWithYear() }}">@if ($dval){{ \App\Support\Ago::html($dval) }}@else{{ $dword }}@endif</button>

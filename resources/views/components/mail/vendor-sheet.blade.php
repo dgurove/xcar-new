@@ -15,7 +15,7 @@
             @csrf
             <input type="hidden" name="_action" value="{{ old('_action') }}" data-vendor-pick-target="action">
             <input type="hidden" name="sender" value="{{ old('sender') }}" data-vendor-pick-target="senderInput">
-            <div class="min-w-0 truncate text-sm text-ink-dim">От <span class="text-ink" data-vendor-pick-target="sender">{{ old('sender') }}</span></div>
+            <div class="min-w-0 truncate text-sm text-ink-muted">От <span class="text-ink" data-vendor-pick-target="sender">{{ old('sender') }}</span></div>
             <x-ui.segment name="mode" :options="['pick' => 'Выбрать', 'new' => 'Новый']" :value="old('mode', 'pick')" pick/>
             <div class="contents" data-reveal-target="pane" data-reveal-key="pick" @if (old('mode') === 'new') hidden @endif>
                 @if ($vendors->count() > 8)

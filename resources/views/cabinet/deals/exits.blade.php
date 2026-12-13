@@ -29,7 +29,7 @@
                 @endforeach
             @endif
             @if ($errors->has('exit'))<p class="field-error">{{ $errors->first('exit') }}</p>@endif
-            @if ($blocker)<p class="font-medium text-urgent">{{ $blocker }}</p>@endif
+            @if ($blocker)<p class="text-urgent">{{ $blocker }}</p>@endif
             {{-- Один исход — во всю ширину, два — в ряд одной ширины, как ответы в диалоге приложения; больше — переносом. --}}
             @php $count = $moves->count() + ($want ? 1 : 0); @endphp
             <div @class(['gap-3', 'grid' => $count <= 2, 'grid-cols-2' => $count === 2, 'flex flex-wrap' => $count > 2])>

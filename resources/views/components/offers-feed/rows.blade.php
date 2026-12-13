@@ -37,7 +37,7 @@
                     <button type="button" class="row w-full text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="offers-feed:open">
                         <span class="row-icon row-icon-s tg-tile"><x-telegram.logo plain class="size-[18px]"/></span>
                         <span class="min-w-0 flex-1">Бот предложений</span>
-                        <span class="font-medium feed-verb-tg">Подписаться</span>
+                        <span class="feed-verb-tg">Подписаться</span>
                         <x-ui.chevron/>
                     </button>
                 @endif
@@ -82,7 +82,7 @@
                     <button type="button" class="row w-full text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="offers-feed:open">
                         <span class="row-icon row-icon-s wa-tile"><x-whatsapp.logo plain class="size-[18px]"/></span>
                         <span class="min-w-0 flex-1">WhatsApp</span>
-                        <span class="font-medium feed-verb-wa">Подключить</span>
+                        <span class="feed-verb-wa">Подключить</span>
                         <x-ui.chevron/>
                     </button>
                 @endif

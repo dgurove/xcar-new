@@ -17,11 +17,11 @@
 @endphp
 <dl class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 leading-snug">
     @foreach ($rows as $field => [$label, $value])
-        <dt class="text-ink-dim">{{ $label }}</dt>
+        <dt class="text-ink-muted">{{ $label }}</dt>
         <dd @class(['nums text-right', 'font-semibold' => $field === 'asking_price', 'text-danger' => $field === 'asking_price' && ($offer->marginMark()['tone'] ?? null) === 'loss'])>
             @if ($history->has($field))
                 <span class="contents" data-controller="sheet">
-                    <button type="button" class="nums text-right" data-action="sheet#open">@if (($was = $history->previous($field)) && $was !== (int) $value)<s class="mr-1.5 text-sm font-normal text-ink-dim">{{ Money::nums($was) }}</s>@endif{{ Money::rub($value) }}</button>
+                    <button type="button" class="nums text-right" data-action="sheet#open">@if (($was = $history->previous($field)) && $was !== (int) $value)<s class="mr-1.5 text-sm font-normal text-ink-muted">{{ Money::nums($was) }}</s>@endif{{ Money::rub($value) }}</button>
                     <x-ui.sheet :id="'price-'.$field.'-'.$offer->number" :title="$label">
                         {{-- Строка изменения (01.12.2026, обход окон): сумма и дата «30.11 14:33» справа одной строкой (дата в xcar — dd.mm
                              через `Ago`, всегда справа), ниже кто и почему — словами, а не «30 ноя» под суммой. --}}

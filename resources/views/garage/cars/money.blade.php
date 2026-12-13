@@ -49,7 +49,7 @@
     @endif
     @if (($holderNet = $car->deal?->holderNet()) !== null)
         {{-- По счёту ПРАЙМ — цена минус расходы покупателя и его вознаграждение (27.11.2026, `Deal::holderNet`). --}}
-        <div class="row justify-between"><span>По счёту ПРАЙМ</span><span class="nums font-medium">{{ Money::rub($holderNet) }}</span></div>
+        <div class="row justify-between"><span>По счёту ПРАЙМ</span><span class="nums font-semibold">{{ Money::rub($holderNet) }}</span></div>
     @endif
         @if ($price)<div class="{{ $row }}"><span>Закупочная</span><span class="nums">{{ Money::rub($price) }}</span></div>@endif
         @if ($ours > 0)<div class="{{ $row }}"><span>Наши расходы</span><span class="nums">{{ Money::exact($ours) }}</span></div>@endif

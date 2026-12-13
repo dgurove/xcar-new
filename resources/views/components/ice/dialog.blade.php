@@ -27,7 +27,7 @@
                     <a href="{{ $top->deal->href() }}" class="ice-debt">
                         <span class="row-photo"><x-offer.photo :media="$offer->mainPhoto()" :cat="$offer->category()->icon()" sizes="44px"/></span>
                         <span class="min-w-0">
-                            <span class="block truncate font-medium">{{ $offer->titleWithYear() }}</span>
+                            <span class="block truncate">{{ $offer->titleWithYear() }}</span>
                             <span class="ice-task">{{ $s['checking'] ? 'Оплата на проверке' : \App\Users\Wording::mine($top->task) }}</span>
                         </span>
                         @if ($since)<span class="ice-since nums">{{ \App\Support\Ago::since($since, hours: true) }}</span>@endif

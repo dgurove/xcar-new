@@ -24,9 +24,9 @@
                     <span class="row-photo"><x-offer.photo :media="$row['car']->mainPhoto()" sizes="72px"/></span>
                     <div class="min-w-0 flex-1">
                         <div class="truncate">{{ $row['car']->titleWithYear() }}</div>
-                        <div class="row-sub text-sm text-ink-dim"><span class="nums">{{ $row['dl'] }}</span></div>
+                        <div class="row-sub text-sm text-ink-muted"><span class="nums">{{ $row['dl'] }}</span></div>
                     </div>
-                    <span class="nums shrink-0 whitespace-nowrap font-medium">{{ Money::rub($row['price']) }}</span>
+                    <span class="nums shrink-0 whitespace-nowrap">{{ Money::rub($row['price']) }}</span>
                 </div>
             @endforeach
         </div>
@@ -42,7 +42,7 @@
                     <div class="row">
                         <div class="min-w-0 flex-1">
                             <div class="truncate">{{ $row['car']?->titleWithYear() ?? trim($row['brand'].' '.$row['model']) ?: 'ТС' }}</div>
-                            <div class="row-sub text-sm text-ink-dim"><span class="nums">{{ $row['dl'] }}</span></div>
+                            <div class="row-sub text-sm text-ink-muted"><span class="nums">{{ $row['dl'] }}</span></div>
                         </div>
                         @if ($key === 'moved')<a href="/offers/{{ $row['car']->offer->number }}" class="chip nums shrink-0">№ {{ $row['car']->offer->number }}</a>@endif
                     </div>

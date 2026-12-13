@@ -106,7 +106,7 @@ final class CarLine
     {
         return match ($tone) {
             'urgent' => 'text-urgent',
-            'closed' => 'text-ink-dim',
+            'closed' => 'text-ink-muted',
             default => 'text-ink-muted',
         };
     }

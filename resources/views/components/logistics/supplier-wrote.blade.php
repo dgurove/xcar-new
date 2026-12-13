@@ -15,7 +15,7 @@
     <div {{ $attributes->class('reply-card rounded-(--radius-m) bg-surface-2 p-3') }}>
         <div class="flex flex-wrap items-baseline gap-x-2">
             <span class="text-sm text-ink-muted">{{ $offer?->vendor?->name ?? 'Поставщик' }} написал</span>
-            <span class="nums text-sm text-ink-dim">{!! \App\Support\Ago::html($letter->date_at ?? $t->supplier_wrote_at, true, words: false) !!}</span>
+            <span class="nums text-sm text-ink-muted">{!! \App\Support\Ago::html($letter->date_at ?? $t->supplier_wrote_at, true, words: false) !!}</span>
         </div>
         @if ($mail)
             <button type="button" class="mt-1 block w-full text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $at }}">

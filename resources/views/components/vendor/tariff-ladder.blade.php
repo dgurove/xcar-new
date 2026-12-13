@@ -20,7 +20,7 @@
     <div class="flex flex-wrap items-end gap-3">
         @if ($service)
             <input type="hidden" name="service" value="{{ $service->value }}" data-tariff-form-target="service">
-            <span class="pb-2.5 text-sm font-medium">{{ $service->label() }}</span>
+            <span class="pb-2.5 text-sm">{{ $service->label() }}</span>
         @else
             <x-ui.field name="service" label="Услуга" :options="$available" :value="array_key_first($available)" :id="'svc-'.$key" data-tariff-form-target="service" data-action="change->tariff-form#sync" class="w-44"/>
         @endif

@@ -16,7 +16,7 @@
 @endphp
 <div {{ $attributes->class(['exclusive-pick']) }} data-controller="exclusive-pick" data-exclusive-pick-mode-value="{{ $mode }}"
     @if ($open) data-undecided @endif @if ($pack) data-exclusive-pick-number-value="{{ $offer->number }}" hidden @endif>
-    @if ($pack)<p class="mb-1.5 truncate px-1 font-medium">{{ $offer->titleWithYear() }}</p>@endif
+    @if ($pack)<p class="mb-1.5 truncate px-1">{{ $offer->titleWithYear() }}</p>@endif
     @if ($mode === 'show')
         <div class="wave-head">За оценку @if ($open)<span class="text-sm text-urgent">решить</span>@endif</div>
         <input type="hidden" name="{{ $prefix }}[apply]" value="0" {!! $formAttr !!} data-exclusive-pick-target="apply">

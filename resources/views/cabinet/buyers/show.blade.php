@@ -34,7 +34,7 @@
                 <x-ui.sheet-row>
                     <x-ui.row-icon name="key" tone="accent"/>
                     <span class="min-w-0 flex-1">
-                        <span class="block font-medium">Дать доступ</span>
+                        <span class="block">Дать доступ</span>
                         <span class="row-sub">Сейчас только данные для сделок, войти не может</span>
                     </span>
                     <x-ui.chevron/>
@@ -59,7 +59,7 @@
                     <x-ui.sheet-row>
                         <x-ui.row-icon name="eye"/>
                         <span class="min-w-0 flex-1">
-                            <span class="block font-medium">Видит</span>
+                            <span class="block">Видит</span>
                             <span class="row-sub nums">{{ $seesAll ? 'Все предложения' : 'Выбранные' }}, {{ $seenCount }}{{ $seesAll && $buyer->buyer_show_vin ? ', с VIN' : '' }}</span>
                         </span>
                         <x-ui.chevron/>
@@ -87,7 +87,7 @@
                     <button type="submit" class="row w-full text-left">
                         <x-ui.row-icon name="link"/>
                         <span class="min-w-0 flex-1">
-                            <span class="block font-medium">Пароль</span>
+                            <span class="block">Пароль</span>
                             <span class="row-sub">Выдать ссылку для нового</span>
                         </span>
                         <x-ui.chevron/>
@@ -99,14 +99,14 @@
                     @csrf @method('delete')
                     <button type="submit" class="row w-full text-left">
                         <x-ui.row-icon name="eye-off" tone="danger"/>
-                        <span class="min-w-0 flex-1 font-medium text-danger">Закрыть доступ</span>
+                        <span class="min-w-0 flex-1 text-danger">Закрыть доступ</span>
                     </button>
                 </form>
             </div>
             <x-ui.sheet id="password-link" title="Ссылка для нового пароля" :open="$link !== null">
                 @if ($link)
                     <x-ui.share-link :url="$link['url']" title="Новый пароль на xcar" show-url>
-                        <x-slot:below><p class="flex flex-wrap items-center gap-1.5 text-sm text-ink-muted">{{ $buyer->shortName() }}, логин <span class="nums font-medium text-ink">{{ $buyer->loginLabel() }}</span></p></x-slot:below>
+                        <x-slot:below><p class="flex flex-wrap items-center gap-1.5 text-sm text-ink-muted">{{ $buyer->shortName() }}, логин <span class="nums text-ink">{{ $buyer->loginLabel() }}</span></p></x-slot:below>
                     </x-ui.share-link>
                     <x-users.link-mail :user="$buyer" :url="$link['url']" class="mt-3"/>
                 @endif
@@ -149,7 +149,7 @@
                 <x-ui.sheet-row>
                     <x-ui.row-icon name="file"/>
                     <span class="min-w-0 flex-1">
-                        <span class="block font-medium">Паспорт</span>
+                        <span class="block">Паспорт</span>
                         <span @class(['row-sub', 'text-open' => $ready])>{{ $passportStatus }}</span>
                     </span>
                     <x-ui.chevron/>
@@ -169,7 +169,7 @@
                     <x-ui.sheet-row>
                         <x-ui.row-icon name="users"/>
                         <span class="min-w-0 flex-1">
-                            <span class="block font-medium">Группы</span>
+                            <span class="block">Группы</span>
                             <span class="row-sub truncate">{{ $buyer->groups->pluck('name')->implode(', ') ?: 'Не в группах' }}</span>
                         </span>
                         <x-ui.chevron/>

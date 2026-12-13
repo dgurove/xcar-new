@@ -40,7 +40,7 @@
     <button type="button" class="row w-full text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="telegram:open">
         <span class="row-icon row-icon-s tg-tile"><x-telegram.logo plain class="size-[18px]"/></span>
         <span class="min-w-0 flex-1">Telegram</span>
-        <span class="font-medium" style="color: var(--color-telegram)">Подключить</span>
+        <span style="color: var(--color-telegram)">Подключить</span>
         <x-ui.chevron/>
     </button>
 @endif

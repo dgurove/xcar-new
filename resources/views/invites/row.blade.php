@@ -7,7 +7,7 @@
     <button type="button" class="row w-full text-left transition-colors hover:bg-hover" data-action="sheet#open">
         <x-ui.row-icon :name="! $invite->forBuyer() ? 'user' : 'link'" :tone="$invite->isActive() ? 'plain' : 'muted'"/>
         <span class="min-w-0 flex-1">
-            <span class="block truncate font-medium">{{ $invite->title() }}</span>
+            <span class="block truncate">{{ $invite->title() }}</span>
             <span class="row-sub">
                 @if (! $invite->forBuyer())
                     {{-- Одноразовая: кто сделал (админ видит ссылки всех админов — по ней ясно, чей новичок),
@@ -71,7 +71,7 @@
                     <{{ $href ? 'a' : 'div' }} @if ($href) href="{{ $href }}" @endif class="row">
                         <x-ui.avatar :user="$person" :size="40"/>
                         <span class="min-w-0 flex-1">
-                            <span class="block truncate font-medium">{{ $person->name }}</span>
+                            <span class="block truncate">{{ $person->name }}</span>
                             <span class="row-sub"><span class="tag">{{ $person->rolesLabel() }}</span><span class="tag nums">{{ \App\Support\Ago::html($person->created_at, words: false) }}</span></span>
                         </span>
                         @if ($href)<x-ui.chevron/>@endif

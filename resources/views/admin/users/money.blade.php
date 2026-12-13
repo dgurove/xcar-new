@@ -33,7 +33,7 @@
     {{-- Строка заголовка: «Сделки N», суммы словами, справа документы. На телефоне суммам места нет — они второй
          строкой под заголовком; от 640 — между заголовком и документами, переносятся внутри своей колонки. --}}
     <div class="grid grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-1 sm:grid-cols-[auto_1fr_auto]">
-        <h2 class="text-xl">Сделки @if ($moneyDeals->isNotEmpty())<span class="nums text-ink-dim">{{ $moneyDeals->count() }}</span>@endif</h2>
+        <h2 class="text-xl">Сделки @if ($moneyDeals->isNotEmpty())<span class="nums text-ink-muted">{{ $moneyDeals->count() }}</span>@endif</h2>
         @if ($p['overdue'] > 0 || $p['claimed'] > 0 || $p['pay'] > 0 || $p['payout'] > 0 || $p['paid_out'] > 0)
             <p class="col-span-2 row-start-2 flex flex-wrap gap-x-3 text-sm text-ink-muted sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:justify-end">
                 @if ($p['overdue'] > 0)<span class="nums whitespace-nowrap text-danger">просрочил {{ Money::rub($p['overdue']) }}</span>@endif

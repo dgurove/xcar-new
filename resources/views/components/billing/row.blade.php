@@ -6,7 +6,7 @@
     use App\Support\Money;
     $i = $invoice;
     [$word, $tone] = match (true) {
-        $i->state === InvoiceState::Void => ['аннулирован', 'text-ink-dim'],
+        $i->state === InvoiceState::Void => ['аннулирован', 'text-ink-muted'],
         $i->state === InvoiceState::Paid => ['оплачен', 'text-accent-text'],
         $i->isOverdue() => [$i->overdueLabel(), 'text-danger'],
         $i->isPartial() => ['частично', 'text-urgent'],

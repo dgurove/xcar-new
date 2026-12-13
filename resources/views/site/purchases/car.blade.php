@@ -31,7 +31,7 @@
                     @if ($mine?->state === \App\Offers\BidState::Accepted)
                         <p class="flash flash-accent mt-4">Цена {{ \App\Support\Money::rub($mine->amount) }} выбрана, скоро свяжутся</p>
                     @elseif ($purchase->acceptsOffers())
-                        @if ($mine && \App\Purchases\Actions\CarryPrices::carried($mine, $car))<p class="mt-1 text-sm text-ink-dim">Цена из прошлой закупки</p>@endif
+                        @if ($mine && \App\Purchases\Actions\CarryPrices::carried($mine, $car))<p class="mt-1 text-sm text-ink-muted">Цена из прошлой закупки</p>@endif
                         <form method="post" action="/purchases/{{ $purchase->number }}/{{ $car->ref }}/price{{ $suffix }}" class="mt-4 flex flex-col gap-3" data-controller="bid" data-bid-asking-value="0" data-bid-min-value="0">
                             @csrf
                             <input type="hidden" name="amount" data-bid-target="amount" value="{{ old('amount', $mine?->amount) }}">
@@ -41,7 +41,7 @@
                             <button type="submit" class="btn btn-accent w-full" data-bid-target="submit">{{ $mine ? 'Изменить' : 'Предложить' }}</button>
                         </form>
                         @if ($mine)
-                            <form method="post" action="/purchases/prices/{{ $mine->id }}/withdraw" class="mt-2">@csrf<button type="submit" class="w-full py-2 text-sm text-ink-dim hover:text-danger">Отозвать цену</button></form>
+                            <form method="post" action="/purchases/prices/{{ $mine->id }}/withdraw" class="mt-2">@csrf<button type="submit" class="w-full py-2 text-sm text-ink-muted hover:text-danger">Отозвать цену</button></form>
                         @endif
                     @else
                         <p class="mt-4 text-ink-muted">Приём цен закрыт</p>
@@ -61,7 +61,7 @@
                 <h2 class="list-head">Характеристики</h2>
                 <dl class="mt-1 grid grid-cols-2 gap-x-8 gap-y-3 sm:grid-cols-3">
                     @foreach ($facts as $label => $value)
-                        <div class="min-w-0"><dt class="text-sm text-ink-dim">{{ $label }}</dt><dd class="nums mt-0.5 break-words font-medium">@if ($label === 'VIN')<x-ui.vin-code :vin="$value"/>@elseif ($label === 'Где')<x-ui.place>{{ $value }}</x-ui.place>@else{{ $value }}@endif</dd></div>
+                        <div class="min-w-0"><dt class="text-sm text-ink-muted">{{ $label }}</dt><dd class="nums mt-0.5 break-words">@if ($label === 'VIN')<x-ui.vin-code :vin="$value"/>@elseif ($label === 'Где')<x-ui.place>{{ $value }}</x-ui.place>@else{{ $value }}@endif</dd></div>
                     @endforeach
                 </dl>
             </section>

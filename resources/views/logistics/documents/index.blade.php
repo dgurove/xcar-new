@@ -7,7 +7,7 @@
         @foreach (['Отправить' => $waiting, 'Отправлены' => $sent] as $head => $rows)
             @if ($rows->isNotEmpty())
                 <section>
-                    <h2 class="list-head">{{ $head }} <span class="nums font-normal text-ink-dim">{{ $rows->count() }}</span></h2>
+                    <h2 class="list-head">{{ $head }} <span class="nums font-normal text-ink-muted">{{ $rows->count() }}</span></h2>
                     @php $columns = \App\Http\Logistics\DocumentController::table($loop->first); @endphp
                     <x-ui.table :table="$columns" :id="'docs-'.$loop->index">
                         <x-slot:head><x-table.head :table="$columns"/></x-slot:head>

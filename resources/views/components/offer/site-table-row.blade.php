@@ -68,8 +68,8 @@
         @if ($estimate)@unless ($estimate->isGiven())<span class="cell-timer"><x-ui.icon name="timer" class="size-3.5"/><x-offer.estimate-left :estimate="$estimate" word=""/></span>@endunless
         @elseif ($gallery)<x-offer.gallery-left :offer="$offer"/>
         @elseif ($left !== null && $left > 0)<span class="cell-timer {{ $offer->isEndingSoon() ? 'text-urgent' : 'text-ink-muted' }}"><x-ui.icon name="timer" class="size-3.5"/><span class="nums" data-controller="timer" data-timer-until-value="{{ $offer->closesAt()->toIso8601String() }}" data-timer-done-value="Приём закрыт" data-timer-coarse-value="true" data-timer-word-value="">{{ \App\Support\Ago::left($offer->closesAt(), '') }}</span></span>
-        @elseif ($archived)<span class="text-ink-dim">В архиве</span>
-        @elseif ($bids && !$offer->openFor($user))<span class="text-ink-dim">Приём закрыт</span>@endif
+        @elseif ($archived)<span class="text-ink-muted">В архиве</span>
+        @elseif ($bids && !$offer->openFor($user))<span class="text-ink-muted">Приём закрыт</span>@endif
     </td>
         @break
         @case('city')

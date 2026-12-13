@@ -17,12 +17,12 @@
             <x-ui.sheet-row>
                 @if ($group)
                     @php $names = [...($group->with_super ? [\App\Offers\AudienceRules::SUPER_NAME] : []), ...$group->members->map->shortName()]; @endphp
-                    <span class="min-w-0 flex-1"><span class="block font-medium">{{ $group->name }}</span>
+                    <span class="min-w-0 flex-1"><span class="block">{{ $group->name }}</span>
                         @if ($names)<span class="row-sub">{{ implode(', ', $names) }}</span>@endif</span>
-                    <span class="nums text-ink-dim">{{ count($names) }}</span>
+                    <span class="nums text-ink-muted">{{ count($names) }}</span>
                 @else
                     <x-ui.row-icon name="plus" tone="accent"/>
-                    <span class="min-w-0 flex-1 font-medium">Новая группа</span>
+                    <span class="min-w-0 flex-1">Новая группа</span>
                 @endif
             </x-ui.sheet-row>
             <x-ui.sheet :id="'group-'.($group?->id ?? 'new-'.$kind)" :title="$group?->name ?? 'Новая группа'">

@@ -45,7 +45,7 @@
          метки — во всю ширину рядом (узкая колонка рядом с ценой ставила их столбиком). --}}
     <div @class(['detail-head mt-3', 'detail-head--stack' => $stack])>
         {{-- Название — копируется нажатием (09.11.2026, владелец); страницу открывает значок в полосе. --}}
-        <div class="detail-title block text-lg leading-snug"><span class="line-clamp-2">@isset($lead){{ $lead }} @endisset<x-ui.copy-text>{{ $title }}</x-ui.copy-text>{{ $badge ?? '' }}</span></div>
+        <div class="detail-title block t-title3"><span class="line-clamp-2">@isset($lead){{ $lead }} @endisset<x-ui.copy-text>{{ $title }}</x-ui.copy-text>{{ $badge ?? '' }}</span></div>
         @if ($menu && trim($menu) !== '')<div class="detail-menu">{{ $menu }}</div>@endif
         @if ($aside && trim($aside) !== '')<div class="detail-aside">{{ $aside }}</div>@endif
         {{-- Метки — чипами (коды, состояние); характеристики (пробег, коробка, привод) — строкой текста под ними: разное

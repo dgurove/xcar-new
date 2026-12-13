@@ -56,7 +56,7 @@
                             {{-- Одним куском: части `.list .row-sub` разводятся отступом, и «, без заявленной» отъезжало от срока. --}}
                             <span class="row-sub"><span>@if ($e->isOverdue())<x-offer.estimate-left :estimate="$e"/>@else{{ $correction ? 'проверяет' : 'оценивает' }}{{ $e->rejected_at ? ' заново' : '' }}, <x-offer.estimate-left :estimate="$e" class="!text-current"/>@endif{{ $e->showsDeclared() ? '' : ', без заявленной' }}{{ $e->exclusive_days ? ', потом только ему '.\App\Offers\Estimate::daysWord($e->exclusive_days) : '' }}</span></span>
                         </span>
-                        @if ($e->rejected_at && $e->rejected_amount)<span class="nums shrink-0 text-sm text-ink-dim line-through">{{ \App\Support\Money::nums($e->rejected_amount) }}</span>@endif
+                        @if ($e->rejected_at && $e->rejected_amount)<span class="nums shrink-0 text-sm text-ink-muted line-through">{{ \App\Support\Money::nums($e->rejected_amount) }}</span>@endif
                     </button>
                 </form>
             @endif

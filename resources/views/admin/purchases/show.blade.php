@@ -54,7 +54,7 @@
                     {{-- Файл — шторкой документов: в установленном приложении download открывает Quick Look без выхода. Галки в адрес
                          ссылок кладёт doc-query. --}}
                     <form method="get" action="/purchases/{{ $n }}/export" class="flex flex-col gap-3 rounded-(--radius-m) bg-surface-2 p-3" data-turbo="false" data-controller="doc-query" data-action="change->doc-query#sync submit->doc-query#submit">
-                        <span class="text-sm text-ink-dim">Выгрузка поставщику</span>
+                        <span class="text-sm text-ink-muted">Выгрузка поставщику</span>
                         <div class="flex flex-col gap-2 text-sm">
                             @foreach (\App\Purchases\Export::PARTS as $key => $label)
                                 <x-ui.check name="parts[]" :value="$key" :checked="$key !== 'managers'">{{ $label }}</x-ui.check>

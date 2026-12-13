@@ -42,8 +42,8 @@
         {{-- Телефон: сумма — справа в строке названия, что сейчас — под ним во всю ширину (16.11.2026: в строке статуса она
              сжимала длинную просьбу в столбик). --}}
         <span class="flex items-baseline gap-x-3">
-            <span class="min-w-0 flex-1 truncate font-medium">{{ $offer->titleWithYear() }}</span>
-            <span class="nums shrink-0 font-medium sm:hidden">{{ $price }}</span>
+            <span class="min-w-0 flex-1 truncate">{{ $offer->titleWithYear() }}</span>
+            <span class="nums shrink-0 sm:hidden">{{ $price }}</span>
         </span>
         {{-- Номера нет (16.11.2026, владелец: «номер в списке не нужен»): метка «Гараж» и (админу) чья сделка — строкой под названием. --}}
         @if ($garageTag || $staff)
@@ -56,7 +56,7 @@
             <span class="mt-1 block text-sm text-danger">{{ \App\Offers\Debts\Freezes::checking($freeze) ? 'Оплата на проверке' : \App\Users\Wording::mine($freeze->task) }}@if ($freeze->waiting_since), ждём <span class="nums whitespace-nowrap">{{ \App\Support\Ago::since($freeze->waiting_since, hours: true) }}</span>@endif</span>
         @elseif ($task)
             @php $late = $task['due']?->isPast(); @endphp
-            <span class="mt-1 block text-sm"><span class="font-medium">{{ ($turn ?? null)?->mine ? $turn->title : \App\Users\Wording::mine($task['title']) }}</span>@if ($late)<span class="text-danger">, просрочено на <span class="nums whitespace-nowrap" data-controller="timer" data-timer-since-value="{{ $task['due']->toIso8601String() }}" data-timer-coarse-value="true"></span></span>@elseif ($task['due'])<span class="text-ink-muted">, <span class="nums whitespace-nowrap" data-controller="timer" data-timer-until-value="{{ $task['due']->toIso8601String() }}" data-timer-coarse-value="true">{{ \App\Support\Ago::left($task['due']) }}</span></span>@endif</span>
+            <span class="mt-1 block text-sm"><span>{{ ($turn ?? null)?->mine ? $turn->title : \App\Users\Wording::mine($task['title']) }}</span>@if ($late)<span class="text-danger">, просрочено на <span class="nums whitespace-nowrap" data-controller="timer" data-timer-since-value="{{ $task['due']->toIso8601String() }}" data-timer-coarse-value="true"></span></span>@elseif ($task['due'])<span class="text-ink-muted">, <span class="nums whitespace-nowrap" data-controller="timer" data-timer-until-value="{{ $task['due']->toIso8601String() }}" data-timer-coarse-value="true">{{ \App\Support\Ago::left($task['due']) }}</span></span>@endif</span>
         {{-- Наш ход — «На согласовании» / «В обработке» и сколько идёт (`Offers\Turn`, 18.11.2026), гаражная в «В гараже» — этап
              машины: имён этапов маршрута менеджеру нет. --}}
         @elseif ($sectioned && ($inGarage ?? false) && $deal->garageCar)
@@ -65,17 +65,17 @@
             {{-- Слово хода — заголовок раздела, здесь только сколько идёт. --}}
             <span class="mt-1 block text-sm text-ink-muted">@if ($turn->since)<span class="nums whitespace-nowrap" data-controller="timer" data-timer-since-value="{{ $turn->since->toIso8601String() }}" data-timer-coarse-value="true">{{ \App\Support\Ago::since($turn->since, hours: true) }}</span>@endif</span>
         @elseif ($req)
-            <span class="mt-1 block text-sm font-medium text-urgent">{{ \App\Users\Wording::mine($req->title) }}@if ($req->due_at && $req->due_at->isPast()), просрочено на <span class="nums whitespace-nowrap" data-controller="timer" data-timer-since-value="{{ $req->due_at->toIso8601String() }}" data-timer-coarse-value="true"></span>@elseif ($req->due_at), <span class="nums whitespace-nowrap" data-controller="timer" data-timer-until-value="{{ $req->due_at->toIso8601String() }}" data-timer-coarse-value="true">{{ \App\Support\Ago::left($req->due_at) }}</span>@endif</span>
+            <span class="mt-1 block text-sm text-urgent">{{ \App\Users\Wording::mine($req->title) }}@if ($req->due_at && $req->due_at->isPast()), просрочено на <span class="nums whitespace-nowrap" data-controller="timer" data-timer-since-value="{{ $req->due_at->toIso8601String() }}" data-timer-coarse-value="true"></span>@elseif ($req->due_at), <span class="nums whitespace-nowrap" data-controller="timer" data-timer-until-value="{{ $req->due_at->toIso8601String() }}" data-timer-coarse-value="true">{{ \App\Support\Ago::left($req->due_at) }}</span>@endif</span>
         @elseif ($paidUp)
             <span class="mt-1 block text-sm text-ink-muted">Оплата получена</span>
         @elseif ($ask)
-            <span class="mt-1 block text-sm font-medium text-urgent">{{ \App\Users\Wording::mine($ask) }}@if ($position->deadline_at && $position->isOverdue()), просрочено на <span class="nums whitespace-nowrap" data-controller="timer" data-timer-since-value="{{ $position->deadline_at->toIso8601String() }}" data-timer-coarse-value="true"></span>@elseif ($position->deadline_at), <span class="nums whitespace-nowrap" data-controller="timer" data-timer-until-value="{{ $position->deadline_at->toIso8601String() }}" data-timer-coarse-value="true">{{ \App\Support\Ago::left($position->deadline_at) }}</span>@endif</span>
+            <span class="mt-1 block text-sm text-urgent">{{ \App\Users\Wording::mine($ask) }}@if ($position->deadline_at && $position->isOverdue()), просрочено на <span class="nums whitespace-nowrap" data-controller="timer" data-timer-since-value="{{ $position->deadline_at->toIso8601String() }}" data-timer-coarse-value="true"></span>@elseif ($position->deadline_at), <span class="nums whitespace-nowrap" data-controller="timer" data-timer-until-value="{{ $position->deadline_at->toIso8601String() }}" data-timer-coarse-value="true">{{ \App\Support\Ago::left($position->deadline_at) }}</span>@endif</span>
         @elseif ($position && $active)
             <x-route.clock :position="$position" :side="$staff ? 'staff' : 'manager'" class="mt-1"/>
         @endif
     </span>
     <span class="flex max-w-[45%] shrink-0 flex-col items-end gap-1.5 max-sm:!hidden">
-        <span class="nums font-medium">{{ $price }}</span>
+        <span class="nums">{{ $price }}</span>
         @if ($sectioned)
         @elseif (! $active)
             <span class="nums text-sm text-ink-muted">{{ \App\Support\Ago::html(($deal->closed_at ?? $deal->manager_done_at ?? $deal->updated_at), words: false) }}</span>

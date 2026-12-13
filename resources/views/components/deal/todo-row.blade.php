@@ -67,7 +67,7 @@
     <td class="{{ $col->classes() }}"><x-cell.person :user="$deal->buyer" from="lg"/></td>
         @break
         @case('what')
-    <td class="{{ $col->classes() }} {{ $debt ? '' : 'text-ink-dim' }}" @if ($debt) title="{{ $debt->label() }}" @endif>{{ $debt?->label() ?? '—' }}</td>
+    <td class="{{ $col->classes() }} {{ $debt ? '' : 'text-ink-muted' }}" @if ($debt) title="{{ $debt->label() }}" @endif>{{ $debt?->label() ?? '—' }}</td>
         @break
         @case('owed')
     {{-- Просроченная часть — красным; весь долг просрочен — всё число красным. На телефоне у строк «Отправить ссылку» и

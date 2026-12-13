@@ -30,12 +30,12 @@
     // На обложке — без «Фото»: «От страховой 09.10», «При приёме 09.10» одной строкой, где бы пачка ни стояла (23.11.2026,
     // владелец: перенос даты на вторую строку «стрёмный»). В шапке шторки — полностью.
     $short = str_starts_with($label, 'Фото ') ? \Illuminate\Support\Str::ucfirst(mb_substr($label, 5)) : $label;
-    $head = new \Illuminate\Support\HtmlString(e($label).($when ? ' <span class="nums text-ink-dim">'.e($when).'</span>' : ''));
+    $head = new \Illuminate\Support\HtmlString(e($label).($when ? ' <span class="nums text-ink-muted">'.e($when).'</span>' : ''));
 @endphp
 <div {{ $attributes->class(['photo-pack', 'photo-pack--strip' => $strip && $total]) }} data-controller="photos sheet">
     @if ($strip && $total)
         <button type="button" class="photo-pack-head" data-action="sheet#open">
-            <span class="photo-pack-title"><span>{{ $short }}</span>@if ($when)<span class="nums text-ink-dim">{{ $when }}</span>@endif</span>
+            <span class="photo-pack-title"><span>{{ $short }}</span>@if ($when)<span class="nums text-ink-muted">{{ $when }}</span>@endif</span>
             <span class="photo-count" data-photos-target="count">@if ($eye)<x-ui.icon name="eye" class="size-3.5"/>@endif{{ $words }}</span>
             <x-ui.chevron/>
         </button>
@@ -46,7 +46,7 @@
         </div>
     @else
         <button type="button" class="photo-pack-cover" data-action="sheet#open">
-            <span class="photo-pack-title"><span>{{ $short }}</span>@if ($when)<span class="nums text-ink-dim">{{ $when }}</span>@endif</span>
+            <span class="photo-pack-title"><span>{{ $short }}</span>@if ($when)<span class="nums text-ink-muted">{{ $when }}</span>@endif</span>
             <span @class(['photo-pack-img', 'photo-stack' => $deck->isNotEmpty(), 'is-hidden' => $hide && $total && ! $open]) style="--n: {{ max(1, $deck->count()) }}" data-photos-target="cover">
                 @forelse ($deck as $k => $m)
                     <span class="stack-card" style="--i: {{ $k }}" data-id="{{ $m->id }}"><img src="{{ \App\Media\MediaUrl::for($m, 'w320') }}" alt="" @if ($k) loading="lazy" @endif draggable="false"></span>

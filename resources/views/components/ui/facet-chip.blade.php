@@ -36,14 +36,14 @@
                     @foreach ($chip->options as $o)
                         <label class="row row-check">
                             <span class="min-w-0 flex-1 truncate">{{ $o->label }}</span>
-                            <span class="nums text-sm text-ink-dim">{{ $o->count }}</span>
+                            <span class="nums text-sm text-ink-muted">{{ $o->count }}</span>
                             <span class="check"><input type="radio" name="{{ $id }}-quick" value="{{ $o->key }}" form="{{ $id }}-none" @checked($o->selected) data-facets-target="quick"></span>
                         </label>
                     @endforeach
                 </div>
                 <div class="facet-days">
-                    <div class="facet-day"><span class="text-sm text-ink-dim">С</span><x-ui.date :name="$id.'-from'" :value="$chip->from" placeholder="Дата" form="{{ $id }}-none" data-facets-target="day"/></div>
-                    <div class="facet-day"><span class="text-sm text-ink-dim">По</span><x-ui.date :name="$id.'-to'" :value="$chip->to" placeholder="Дата" form="{{ $id }}-none" data-facets-target="day"/></div>
+                    <div class="facet-day"><span class="text-sm text-ink-muted">С</span><x-ui.date :name="$id.'-from'" :value="$chip->from" placeholder="Дата" form="{{ $id }}-none" data-facets-target="day"/></div>
+                    <div class="facet-day"><span class="text-sm text-ink-muted">По</span><x-ui.date :name="$id.'-to'" :value="$chip->to" placeholder="Дата" form="{{ $id }}-none" data-facets-target="day"/></div>
                 </div>
                 <div class="facet-submit">
                     <button type="submit" class="btn btn-accent w-full" data-facets-target="submit">Показать <span class="nums">{{ $facets->total() }}</span></button>
@@ -87,9 +87,9 @@
                             @endif
                             <span class="min-w-0 flex-1">
                                 <span class="block truncate">{{ $o->label }}</span>
-                                @if ($o->hint)<span class="row-sub text-sm text-ink-dim">{{ $o->hint }}</span>@endif
+                                @if ($o->hint)<span class="row-sub text-sm text-ink-muted">{{ $o->hint }}</span>@endif
                             </span>
-                            <span class="nums text-sm text-ink-dim">{{ $o->count }}</span>
+                            <span class="nums text-sm text-ink-muted">{{ $o->count }}</span>
                             <span class="check">
                                 @if ($f->single)
                                     <input type="radio" name="{{ $key }}" value="{{ $o->key === $f->default ? '' : $o->key }}" @checked($o->selected) data-facets-target="box">

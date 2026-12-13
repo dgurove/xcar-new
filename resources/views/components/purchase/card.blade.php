@@ -26,8 +26,8 @@
         @php $line = array_values(array_filter([$showKind ? $car->kind->label() : null, ...$facts])); @endphp
         @if ($line)<span class="nums text-sm text-ink-muted">{{ implode(', ', $line) }}</span>@endif
     </div>
-    <span class="card-aside"><span class="nums text-sm font-normal text-ink-dim">{{ $car->shownNumber() }}</span></span>
-    <div class="card-place">@if ($car->settlement?->title() ?? $car->city)<x-ui.place class="truncate text-sm text-ink-dim">{{ $car->settlement?->title() ?? $car->city }}</x-ui.place>@endif</div>
+    <span class="card-aside"><span class="nums text-sm font-normal text-ink-muted">{{ $car->shownNumber() }}</span></span>
+    <div class="card-place">@if ($car->settlement?->title() ?? $car->city)<x-ui.place class="truncate text-sm text-ink-muted">{{ $car->settlement?->title() ?? $car->city }}</x-ui.place>@endif</div>
     <div class="card-action">
         {{-- Ссылка на предложение — только тому, кому оно уже открыто: черновик и чужая волна показа дали бы 404. --}}
         {{-- Тот же язык, что у карточки предложения: глагол «Предложить» — лаймовой капсулой .btn-get, переход и своё —
@@ -39,7 +39,7 @@
                 @php $chosen = $best->state === \App\Offers\BidState::Accepted; @endphp
                 <a href="{{ $href }}" class="btn btn-get btn-get-quiet min-w-0 shrink {{ $chosen ? 'text-accent-text' : '' }}">@if ($chosen)<x-ui.icon name="check" class="size-3.5 shrink-0"/>@endif<span class="nums">{{ \App\Support\Money::rub($best->amount) }}</span><span class="truncate font-normal opacity-80">{{ $best->user->shortName() }}{{ $active->count() > 1 ? ' +'.($active->count() - 1) : '' }}</span></a>
             @else
-                <a href="{{ $href }}" class="whitespace-nowrap text-sm text-ink-dim">Нет предложений</a>
+                <a href="{{ $href }}" class="whitespace-nowrap text-sm text-ink-muted">Нет предложений</a>
             @endif
         @elseif ($mine)
             {{-- Своя цена — состояние (лаймовым словом с галкой), а не главная кнопка: лайм у глагола «Предложить». --}}

@@ -66,7 +66,7 @@
                 @endif
                 <button type="button" class="row w-full text-left" data-controller="emit" data-action="sheet#close emit#send" data-emit-event-param="{{ $id }}-new:open">
                     <x-ui.row-icon name="plus" size="s" tone="accent"/>
-                    <span class="min-w-0 flex-1 font-medium text-accent-text">Другой собственник</span>
+                    <span class="min-w-0 flex-1 text-accent-text">Другой собственник</span>
                 </button>
             </div>
             @error('owner')<p class="field-error">{{ $message }}</p>@enderror

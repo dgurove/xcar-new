@@ -71,7 +71,7 @@
                  убытка и суммами, таблица Excel. --}}
             @if ($preset === 'nofloor' && ! $searching)
                 <div class="contents" data-controller="menu sheet">
-                    <button type="button" class="btn btn-s btn-quiet btn-round shrink-0 text-base font-medium" data-action="menu#toggle" aria-haspopup="menu" aria-controls="rate-menu" aria-label="Оценить">₽</button>
+                    <button type="button" class="btn btn-s btn-quiet btn-round shrink-0 text-base" data-action="menu#toggle" aria-haspopup="menu" aria-controls="rate-menu" aria-label="Оценить">₽</button>
                     <div id="rate-menu" class="menu" popover data-menu-target="list" role="menu">
                         <a href="/offers?preset={{ $preset }}&peek=first" class="menu-item" role="menuitem" data-action="menu#close">Оценить по одной</a>
                         <button type="button" class="menu-item w-full" role="menuitem" data-action="menu#close sheet#open">Оценить из текста или файла</button>
@@ -142,7 +142,7 @@
                     </div>
                 @else
                 @foreach ($groups as $key => $list)
-                    @if ($title = $groupTitle($key, $list))<h2 class="box-title flex items-center gap-2 {{ $loop->first ? '' : 'mt-6' }}">@if ($pick)<label class="row-check pick-group" aria-label="Выбрать группу"><span class="check"><input type="checkbox" id="pick-group-{{ $key }}" data-turbo-permanent data-pick-target="group" data-group="{{ $key }}" data-action="pick#pickGroup"></span></label>@endif{{ $title }} <span class="nums text-ink-dim">{{ $list->count() }}</span></h2>@endif
+                    @if ($title = $groupTitle($key, $list))<h2 class="box-title flex items-center gap-2 {{ $loop->first ? '' : 'mt-6' }}">@if ($pick)<label class="row-check pick-group" aria-label="Выбрать группу"><span class="check"><input type="checkbox" id="pick-group-{{ $key }}" data-turbo-permanent data-pick-target="group" data-group="{{ $key }}" data-action="pick#pickGroup"></span></label>@endif{{ $title }} <span class="nums text-ink-muted">{{ $list->count() }}</span></h2>@endif
                     <div @if ($loop->first) id="offers" @endif class="{{ \App\Support\ListView::containerClass($view) }}" data-controller="ticker">
                         @foreach ($list as $offer)<x-offer.crm-card :offer="$offer" :checkable="$pick" :group="$pick ? $key : null" :arrive="$arrive[$offer->id] ?? null"/>@endforeach
                     </div>

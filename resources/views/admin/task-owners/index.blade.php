@@ -32,7 +32,7 @@
                                 @if ($kind)<span class="block text-sm text-ink-muted">{{ $kind->quiet() ? 'тихо, без срока' : \App\Tasks\Kind::normLabel($norm === 'none' ? null : $norm) }}@if ($urgent), срочное@endif</span>@endif
                             </span>
                             @if ($who->isEmpty())
-                                <span class="shrink-0 text-sm text-ink-dim">{{ $kind ? 'всё нераспределённое' : 'никто' }}</span>
+                                <span class="shrink-0 text-sm text-ink-muted">{{ $kind ? 'всё нераспределённое' : 'никто' }}</span>
                             @else
                                 <span class="flex shrink-0 gap-1" title="{{ $who->pluck('name')->implode(', ') }}">@foreach ($who->take(3) as $u)<x-ui.avatar :user="$u" :size="26"/>@endforeach</span>
                             @endif

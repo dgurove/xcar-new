@@ -64,7 +64,7 @@
         && in_array($type, ['text', 'email', 'password', 'url'], true) && ($keys['inputmode'] ?? null) !== 'decimal' && ! $money;
 @endphp
 <div class="field {{ $span }} {{ $error ? 'field-invalid' : '' }} {{ $textual ? 'field-text' : '' }}" @if ($clear) data-controller="field-clear" @endif>
-    @if ($label && $clear)<span class="field-label flex items-center gap-3"><label for="{{ $id }}" class="min-w-0 flex-1">{{ $label }}@if ($required)<x-ui.req/>@endif</label><button type="button" class="-my-1 shrink-0 py-1 font-medium text-accent-text" data-field-clear-target="button" data-action="field-clear#clear" @if (blank($bound)) hidden @endif>Очистить</button></span>
+    @if ($label && $clear)<span class="field-label flex items-center gap-3"><label for="{{ $id }}" class="min-w-0 flex-1">{{ $label }}@if ($required)<x-ui.req/>@endif</label><button type="button" class="-my-1 shrink-0 py-1 text-accent-text" data-field-clear-target="button" data-action="field-clear#clear" @if (blank($bound)) hidden @endif>Очистить</button></span>
     @elseif ($label && $afterLabel)<span class="field-label flex items-center gap-1.5"><label for="{{ $id }}">{{ $label }}@if ($required)<x-ui.req/>@endif</label>{{ $afterLabel }}</span>
     @elseif ($label)<label for="{{ $id }}" class="field-label">{{ $label }}@if ($required)<x-ui.req/>@endif</label>@endif
     @if (in_array($type, ['date', 'datetime-local'], true))

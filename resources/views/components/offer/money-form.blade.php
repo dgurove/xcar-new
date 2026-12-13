@@ -147,10 +147,10 @@
             </div>
         @endif
         <dl class="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-1.5">
-            @unless ($priced || $headed)<dt class="text-sm text-ink-dim">Цена подтверждения</dt><dd class="nums text-right font-medium">{{ Money::rub($amount) }}</dd>@endunless
-            @unless ($costEditable)<dt class="text-sm text-ink-dim">Закупочная</dt><dd class="nums text-right">{{ $cost === null ? 'не указана' : Money::rub($cost) }}</dd>@endunless
-            @if ($supplierCost !== null && $supplierCost !== $costNow)<dt class="text-sm text-ink-dim">Закупочная поставщика</dt><dd class="nums text-right">{{ Money::rub($supplierCost) }}</dd>@endif
-            @if ($margin !== null || $costEditable)<dt class="text-sm text-ink-dim" data-commission-target="oursOnly" @if ($dkp) hidden @endif>Разница</dt><dd class="nums text-right font-semibold {{ $margin < 0 ? 'text-danger' : '' }}" data-commission-target="oursOnly margin" @if ($dkp) hidden @endif>{{ $margin === null || ($priced && ! $amount) ? '' : Money::rub($margin) }}</dd>@endif
+            @unless ($priced || $headed)<dt class="text-sm text-ink-muted">Цена подтверждения</dt><dd class="nums text-right">{{ Money::rub($amount) }}</dd>@endunless
+            @unless ($costEditable)<dt class="text-sm text-ink-muted">Закупочная</dt><dd class="nums text-right">{{ $cost === null ? 'не указана' : Money::rub($cost) }}</dd>@endunless
+            @if ($supplierCost !== null && $supplierCost !== $costNow)<dt class="text-sm text-ink-muted">Закупочная поставщика</dt><dd class="nums text-right">{{ Money::rub($supplierCost) }}</dd>@endif
+            @if ($margin !== null || $costEditable)<dt class="text-sm text-ink-muted" data-commission-target="oursOnly" @if ($dkp) hidden @endif>Разница</dt><dd class="nums text-right font-semibold {{ $margin < 0 ? 'text-danger' : '' }}" data-commission-target="oursOnly margin" @if ($dkp) hidden @endif>{{ $margin === null || ($priced && ! $amount) ? '' : Money::rub($margin) }}</dd>@endif
         </dl>
         {{-- Вознаграждение ползунком, суммой или процентом от разницы (`x-deal.reward-split`, 16.11.2026); доля менеджера
              `users.deal_share` — предзаполнением, поле идёт за разницей процентом, пока сумму не вписали руками. --}}
@@ -165,7 +165,7 @@
         {{-- Услуги подбора у ПРАЙМ — уже подписью на полосе вознаграждения (16.11.2026): строкой — только у ДКП и «страховой
              напрямую» (не из разницы) и без вознаграждения (супер-покупатель). --}}
         <dl class="vat-gated grid grid-cols-[auto_1fr] items-baseline gap-x-4" @if ($fee) data-commission-target="dkpOnly" @unless ($dkp) hidden @endunless @endif>
-            <dt class="text-sm text-ink-dim">Услуги подбора</dt>
+            <dt class="text-sm text-ink-muted">Услуги подбора</dt>
             <dd class="nums text-right text-lg font-semibold" data-commission-target="ours">{{ $margin !== null && ($amount || ! $priced) ? Money::rub($margin - (int) $current) : '' }}</dd>
         </dl>
     @endif

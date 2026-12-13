@@ -140,7 +140,7 @@
         @if ($events && ! $compact)
             <details class="group list mt-4">
                 <summary class="row cursor-pointer list-none items-center justify-between gap-4">
-                    <span>История вывоза <span class="nums text-ink-dim">{{ $events }}</span></span>
+                    <span>История вывоза <span class="nums text-ink-muted">{{ $events }}</span></span>
                     <x-ui.chevron class="transition-transform group-open:rotate-90"/>
                 </summary>
                 <div class="row"><x-logistics.history :t="$t" :me="auth()->user()" :show="8" class="w-full"/></div>

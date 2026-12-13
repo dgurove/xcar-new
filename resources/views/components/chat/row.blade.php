@@ -41,10 +41,10 @@
     @endif
     <div class="chat-row-body">
         <div class="chat-row-title">
-            <span class="truncate {{ $unread ? 'font-medium' : '' }}" data-fill="title">{{ $name }}</span>
+            <span class="truncate {{ $unread ? 'font-semibold' : '' }}" data-fill="title">{{ $name }}</span>
             @if ($vendor)<x-vendor.logo :vendor="$vendor"/>@endif
             @if ($staff && !$chat->user)<span class="tag">гость</span>@endif
-            @if ($at)<span class="ml-auto shrink-0 text-xs text-ink-dim nums">{{ \App\Support\Ago::html($at, short: true) }}</span>@endif
+            @if ($at)<span class="ml-auto shrink-0 text-xs text-ink-muted nums">{{ \App\Support\Ago::html($at, short: true) }}</span>@endif
         </div>
         @if ($who !== null)
             <div class="chat-row-who">@if ($other || ! $staff)<x-chat.avatar :user="$other" :size="16"/>@endif<span class="truncate">{{ $who }}</span></div>

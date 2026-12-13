@@ -23,7 +23,7 @@
             <x-money.payment :payment="$p" :slip="'/account/money/invoices/'.$i->id.'/payments/'.$p->id.'/slip'"/>
         @endforeach
         @if ($i->state === InvoiceState::Issued && $i->paid > 0 && $i->remaining() > 0)
-            <div class="row"><span class="min-w-0 flex-1 font-medium">Остаток</span><span class="nums shrink-0 font-semibold">{{ Money::rub($i->remaining()) }}</span></div>
+            <div class="row"><span class="min-w-0 flex-1">Остаток</span><span class="nums shrink-0 font-semibold">{{ Money::rub($i->remaining()) }}</span></div>
         @endif
         {{-- PDF — строкой файла под строкой счёта (`x-billing.pdf-button`), здесь второй раз не нужен (15.11.2026). --}}
     </div>

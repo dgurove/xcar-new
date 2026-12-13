@@ -11,7 +11,7 @@
             <div class="mt-5 flex items-center gap-3">
                 <x-ui.avatar :user="$manager" :size="48" class="text-lg"/>
                 <div class="min-w-0">
-                    <div class="truncate font-medium">{{ $manager->name }}</div>
+                    <div class="truncate">{{ $manager->name }}</div>
                     <div class="text-sm text-ink-muted">менеджер</div>
                 </div>
             </div>

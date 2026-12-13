@@ -2,7 +2,7 @@
      Одна на кабинет, CRM и поступления. `acts` — кнопки под строкой (Поступило, Вернуть), `strike` — не поступило. --}}
 @props(['icon', 'title', 'sub' => null, 'amount' => null, 'tone' => null, 'strike' => false, 'href' => null])
 @php
-    $amountClass = match ($tone) { 'urgent' => 'text-urgent', 'danger' => 'text-ink-dim line-through', 'muted' => 'text-ink-muted', default => '' };
+    $amountClass = match ($tone) { 'urgent' => 'text-urgent', 'danger' => 'text-ink-muted line-through', 'muted' => 'text-ink-muted', default => '' };
     $tag = $href ? 'a' : 'div';
 @endphp
 <{{ $tag }} @if ($href) href="{{ $href }}" @endif {{ $attributes->class('row money-line') }}>

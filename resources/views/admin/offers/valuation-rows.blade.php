@@ -31,7 +31,7 @@
 @endif
 @foreach ($groups as $key => [$title, $rows])
     <section class="valuation-group" data-group="{{ $key }}" @if ($key !== $first) hidden @endif>
-        @if ($groups->count() === 1)<h3 class="list-head">{{ $title }} <span class="nums text-ink-dim">{{ $rows->count() }}</span></h3>@endif
+        @if ($groups->count() === 1)<h3 class="list-head">{{ $title }} <span class="nums text-ink-muted">{{ $rows->count() }}</span></h3>@endif
         @if ($key === 'fill' && $rows->where('status', 'conflict')->count() > 1)
             <button type="button" class="valuation-all" data-action="valuation#overwriteAll">Перезаписать все суммы текстом</button>
         @endif

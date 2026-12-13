@@ -22,7 +22,7 @@
     <span class="card-aside">
         @if ($price->shown())<span class="card-price nums" data-controller="fit">@if ($price->withFrom())<span class="card-price-from">{{ $price::money($price->from) }}&nbsp;→</span> @endif<span class="card-price-now">{{ $price::money($price->to) }}&nbsp;₽</span></span>@endif
     </span>
-    <div class="card-place">@if ($offer->saleCity())<x-ui.place class="truncate text-sm text-ink-dim">{{ $offer->saleCity()->title() }}</x-ui.place>@endif</div>
+    <div class="card-place">@if ($offer->saleCity())<x-ui.place class="truncate text-sm text-ink-muted">{{ $offer->saleCity()->title() }}</x-ui.place>@endif</div>
 
     <div class="card-action">
         {{-- Чат по архивному открыт менеджеру, у которого оно в архиве (`Offer::chatOpenFor`), — нужен только сам чат у человека.

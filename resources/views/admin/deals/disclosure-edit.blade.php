@@ -14,7 +14,7 @@
 @endphp
 <div class="flex flex-col gap-1.5" data-controller="edit-card" data-edit-card-form-value="{{ $form }}">
     <div class="flex items-center justify-between gap-3">
-        <p class="nums text-sm text-ink-dim">{!! \App\Support\Ago::html($disclosure->created_at, true, words: false) !!}</p>
+        <p class="nums text-sm text-ink-muted">{!! \App\Support\Ago::html($disclosure->created_at, true, words: false) !!}</p>
         <button type="button" class="edit-card-toggle" data-edit-card-target="button" data-action="edit-card#toggle">Изменить</button>
     </div>
     <div data-edit-card-target="view">

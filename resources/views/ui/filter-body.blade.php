@@ -115,7 +115,7 @@
                         <input type="hidden" name="{{ $key }}" value="" data-orig="{{ $orig }}">
                         @if ($f->icon)<x-ui.icon :name="$f->icon" class="filter-ico size-[18px]"/>@endif
                         <span class="min-w-0 flex-1">{{ $f->title }}</span>
-                        @if ($chip->count)<span class="nums text-sm text-ink-dim">{{ $chip->count }}</span>@endif
+                        @if ($chip->count)<span class="nums text-sm text-ink-muted">{{ $chip->count }}</span>@endif
                         <input type="checkbox" class="switch shrink-0" name="{{ $key }}" value="1" @checked($chip->selected) data-orig="{{ $orig }}">
                     </label>
                 @elseif ($f->range)
@@ -124,7 +124,7 @@
                         <span class="mr-auto">{{ $f->title }}</span>
                         <input type="hidden" name="{{ $key }}" value="{{ $chip->value }}" data-orig="{{ $orig }}" data-filter-range="{{ $key }}">
                         <input type="text" inputmode="numeric" class="field-input field-s filter-num" placeholder="от" value="{{ $chip->from !== null ? ($f->money || $f->unit === 'км' ? \App\Support\Money::nums($chip->from) : $chip->from) : '' }}" form="filter-none" data-filter-edge="{{ $key }}" @if ($f->money || $f->unit === 'км') data-money @endif aria-label="{{ $f->title }} от" autocomplete="off">
-                        <span class="text-ink-dim">–</span>
+                        <span class="text-ink-muted">–</span>
                         <input type="text" inputmode="numeric" class="field-input field-s filter-num" placeholder="до" value="{{ $chip->to !== null ? ($f->money || $f->unit === 'км' ? \App\Support\Money::nums($chip->to) : $chip->to) : '' }}" form="filter-none" data-filter-edge="{{ $key }}" @if ($f->money || $f->unit === 'км') data-money @endif aria-label="{{ $f->title }} до" autocomplete="off">
                     </div>
                 @else
@@ -171,14 +171,14 @@
                     @foreach ($chip->options as $o)
                         <label class="row row-check">
                             <span class="min-w-0 flex-1 truncate">{{ $o->label }}</span>
-                            <span class="nums text-sm text-ink-dim">{{ $o->count }}</span>
+                            <span class="nums text-sm text-ink-muted">{{ $o->count }}</span>
                             <span class="check"><input type="radio" name="{{ $key }}-quick" value="{{ $o->key }}" form="filter-none" @checked($o->selected) data-filter-quick="{{ $key }}" data-label="{{ $o->label }}"></span>
                         </label>
                     @endforeach
                 </div>
                 <div class="facet-days">
-                    <div class="facet-day"><span class="text-sm text-ink-dim">С</span><x-ui.date :name="'filter-'.$key.'-from'" :value="$chip->from" placeholder="Дата" form="filter-none" data-filter-day="{{ $key }}"/></div>
-                    <div class="facet-day"><span class="text-sm text-ink-dim">По</span><x-ui.date :name="'filter-'.$key.'-to'" :value="$chip->to" placeholder="Дата" form="filter-none" data-filter-day="{{ $key }}"/></div>
+                    <div class="facet-day"><span class="text-sm text-ink-muted">С</span><x-ui.date :name="'filter-'.$key.'-from'" :value="$chip->from" placeholder="Дата" form="filter-none" data-filter-day="{{ $key }}"/></div>
+                    <div class="facet-day"><span class="text-sm text-ink-muted">По</span><x-ui.date :name="'filter-'.$key.'-to'" :value="$chip->to" placeholder="Дата" form="filter-none" data-filter-day="{{ $key }}"/></div>
                 </div>
                 <button type="button" class="facet-all" data-action="filter#clear" data-filter-key-param="{{ $key }}">{{ $f->any ?? 'Любой' }}</button>
             @else
@@ -200,9 +200,9 @@
                                 @endif
                                 <span class="min-w-0 flex-1">
                                     <span class="block truncate">{{ $o->label }}</span>
-                                    @if ($o->hint)<span class="row-sub text-sm text-ink-dim">{{ $o->hint }}</span>@endif
+                                    @if ($o->hint)<span class="row-sub text-sm text-ink-muted">{{ $o->hint }}</span>@endif
                                 </span>
-                                <span class="nums text-sm text-ink-dim">{{ $o->count }}</span>
+                                <span class="nums text-sm text-ink-muted">{{ $o->count }}</span>
                                 <span class="check">
                                     @if ($f->single)
                                         <input type="radio" name="{{ $key }}-one" form="filter-none" value="{{ $o->key === $f->default ? '' : $o->key }}" @checked($o->selected) data-filter-box="{{ $key }}" data-label="{{ $o->label }}">

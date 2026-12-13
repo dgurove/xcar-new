@@ -172,7 +172,7 @@
         <div class="step step--{{ Path::DONE }}">
             <span class="step-dot"><x-ui.icon name="check" class="size-3"/></span>
             <div class="step-body">
-                <div class="step-head" style="padding-inline-end: 1.5rem"><span class="step-title flex-1">Заявка поступила</span><span class="nums shrink-0 text-sm text-ink-dim">{{ \App\Support\Ago::html(\Illuminate\Support\Carbon::parse($received), words: false) }}</span></div>
+                <div class="step-head" style="padding-inline-end: 1.5rem"><span class="step-title flex-1">Заявка поступила</span><span class="nums shrink-0 text-sm text-ink-muted">{{ \App\Support\Ago::html(\Illuminate\Support\Carbon::parse($received), words: false) }}</span></div>
             </div>
         </div>
     @endif
@@ -225,7 +225,7 @@
                             <span class="step-title flex-1">{{ $blockName($block) }}</span>
                             {{-- Стрелка — прямым ребёнком: `.step-details > summary > .step-chevron` ставит её к правому краю, дата — перед ней
                                  (19.11.2026, владелец: в обёртке она стояла на 1,5rem левее края, где «···» текущего шага). --}}
-                            @if ($step['at'])<span class="nums shrink-0 text-sm text-ink-dim">{{ \App\Support\Ago::html($step['at'], words: false) }}</span>@endif
+                            @if ($step['at'])<span class="nums shrink-0 text-sm text-ink-muted">{{ \App\Support\Ago::html($step['at'], words: false) }}</span>@endif
                             <x-ui.icon name="chevron-down" class="step-chevron size-4 text-ink-dim"/>
                         </summary>
                         <div class="mt-1 flex flex-col gap-1">
@@ -246,7 +246,7 @@
                             @foreach ($answers as $r)
                                 {{-- Ответ, что уже стоит строкой решения выше, второй раз не пишем — только его поля и файлы. --}}
                                 @unless ($leftNames->contains(mb_strtolower($r->answer['label'] ?? $r->answer['exit'] ?? '')))
-                                <div class="text-sm"><span class="text-ink-muted">{{ $answerer($r) }}:</span> {{ $r->answer['label'] ?? $r->answer['exit'] ?? $r->title }}@if (($r->answer['closed_by'] ?? null) === 'staff') <span class="text-ink-muted">(за него {{ $answeredBy->get($r->answer['by'] ?? 0)?->shortName() ?? 'сотрудник' }})</span>@endif <span class="nums text-ink-dim">{{ \App\Support\Ago::html($r->done_at, true, words: false) }}</span></div>
+                                <div class="text-sm"><span class="text-ink-muted">{{ $answerer($r) }}:</span> {{ $r->answer['label'] ?? $r->answer['exit'] ?? $r->title }}@if (($r->answer['closed_by'] ?? null) === 'staff') <span class="text-ink-muted">(за него {{ $answeredBy->get($r->answer['by'] ?? 0)?->shortName() ?? 'сотрудник' }})</span>@endif <span class="nums text-ink-muted">{{ \App\Support\Ago::html($r->done_at, true, words: false) }}</span></div>
                                 @endunless
                                 @foreach ($r->answer['fields'] ?? [] as $k => $v)<div class="text-sm"><span class="text-ink-muted">{{ collect($r->fields)->firstWhere('key', $k)['label'] ?? $k }}:</span> {{ $r->shown($k, $v) }}</div>@endforeach
                                 {{-- Платёжка шага оплаты и подписанный договор — файлом в «Продаже» (одним PDF), в ходе сделки второй раз не показываем
@@ -691,7 +691,7 @@
                     @foreach ($answers as $r)
                         {{-- Ответ, что уже стоит пройденным подпунктом с именем и временем, второй строкой не повторяем (10.11.2026). --}}
                         @unless ($doneNames->contains(mb_strtolower($r->answer['label'] ?? $r->answer['exit'] ?? '')))
-                        <div class="mt-2 text-sm"><span class="text-ink-muted">{{ $answerer($r) }}:</span> «{{ $r->answer['label'] ?? $r->answer['exit'] ?? $r->title }}»@if (($r->answer['closed_by'] ?? null) === 'staff') <span class="text-ink-muted">(за него {{ $answeredBy->get($r->answer['by'] ?? 0)?->shortName() ?? 'сотрудник' }})</span>@endif @if ($r->done_at)<span class="nums text-ink-dim">{{ \App\Support\Ago::html($r->done_at, true, words: false) }}</span>@endif</div>
+                        <div class="mt-2 text-sm"><span class="text-ink-muted">{{ $answerer($r) }}:</span> «{{ $r->answer['label'] ?? $r->answer['exit'] ?? $r->title }}»@if (($r->answer['closed_by'] ?? null) === 'staff') <span class="text-ink-muted">(за него {{ $answeredBy->get($r->answer['by'] ?? 0)?->shortName() ?? 'сотрудник' }})</span>@endif @if ($r->done_at)<span class="nums text-ink-muted">{{ \App\Support\Ago::html($r->done_at, true, words: false) }}</span>@endif</div>
                         @endunless
                         @foreach ($r->answer['fields'] ?? [] as $k => $v)<div class="text-sm"><span class="text-ink-muted">{{ collect($r->fields)->firstWhere('key', $k)['label'] ?? $k }}:</span> {{ $r->shown($k, $v) }}</div>@endforeach
                         {{-- Платёжка шага оплаты и подписанный договор — файлом в «Продаже» (одним PDF), в ходе сделки второй раз не показываем
@@ -703,7 +703,7 @@
                             <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                                 <span class="text-sm text-ink-muted">Сообщили об оплате</span>
                                 <span class="nums font-semibold">{{ Money::rub($p->amount) }}</span>
-                                <span class="nums text-sm text-ink-dim">{{ \App\Support\Ago::html($p->paid_at, words: false) }}@if ($p->ref), № {{ $p->ref }}@endif</span>
+                                <span class="nums text-sm text-ink-muted">{{ \App\Support\Ago::html($p->paid_at, words: false) }}@if ($p->ref), № {{ $p->ref }}@endif</span>
                                 @if ($wait = $p->staffWait())<span class="text-sm text-ink-muted">{{ $wait }}</span>@endif
                             </div>
                             @if ($slip = $p->slip())<x-deal.slip-row :payment="$p" :href="\App\Support\Docs::media($slip)['url']" class="mt-2"/>@endif

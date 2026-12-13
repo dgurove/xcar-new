@@ -90,7 +90,7 @@
         <div class="deal-money-row deal-money-block flex flex-col gap-3">
             <div class="flex items-start gap-3">
                 {{-- Состояние денег — словом подписи «Счёт» ниже (19.11.2026), в шапке только кому и сколько. --}}
-                <span class="min-w-0 flex-1"><span class="block font-medium">{{ $carTitle }}</span></span>
+                <span class="min-w-0 flex-1"><span class="block">{{ $carTitle }}</span></span>
                 <span class="nums shrink-0">{{ $carSum !== null ? Money::rub((int) $carSum) : 'уточним' }}</span>
             </div>
 
@@ -255,7 +255,7 @@
             @php $feePay = $payable($selection); @endphp
             <div class="deal-money-row deal-money-block flex flex-col gap-3">
                 <div class="flex items-start gap-3">
-                    <span class="min-w-0 flex-1"><span class="block font-medium">{{ ($selection?->seller ?? \App\Billing\Seller::Prime)->config()['name'] }}</span>@if ($s = $stateOf($selection))<span @class(['block text-sm', $s[1]])>{{ $s[0] }}</span>@endif</span>
+                    <span class="min-w-0 flex-1"><span class="block">{{ ($selection?->seller ?? \App\Billing\Seller::Prime)->config()['name'] }}</span>@if ($s = $stateOf($selection))<span @class(['block text-sm', $s[1]])>{{ $s[0] }}</span>@endif</span>
                     @if ($selection || ! $deal->rewardPending())<span class="nums shrink-0">{{ Money::rub((int) ($selection ? ($selection->state === InvoiceState::Paid ? $selection->total : $selection->remaining()) : $deal->ours())) }}</span>@else<span class="shrink-0 text-ink-muted">уточним</span>@endif
                 </div>
                 @if ($feePay)

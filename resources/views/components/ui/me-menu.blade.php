@@ -8,7 +8,7 @@
     <div id="me-menu" class="menu" popover data-menu-target="list" data-align="end" role="menu">
         <div class="menu-group">
             <div class="flex flex-col px-4 pb-2.5 pt-3">
-                <span class="font-medium">{{ $me->name }}</span>
+                <span class="font-semibold">{{ $me->name }}</span>
                 @if ($me->vendor)<span class="text-sm text-ink-muted">{{ $me->vendor->name }}</span>@endif
             </div>
         </div>

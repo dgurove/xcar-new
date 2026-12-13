@@ -51,7 +51,7 @@
                 {{-- Без заголовка и действий ряд нужен только ради круглой «‹» на десктопе: на телефоне она в шапке. --}}
                 <div @class(['has-back mb-4 flex-wrap items-center gap-x-4 gap-y-2', 'has-sub' => isset($sub), 'flex' => $heading || isset($actions), 'hidden md:flex' => !$heading && !isset($actions), 'max-md:hidden' => !$phoneHeading, 'md:hidden' => !$desktopHeading])>
                     @if ($back)<x-ui.back :back="$back" :phone="$partner || \App\Support\Surface::current()->single()"/>@endif
-                    @if ($heading)<h1 @class(["head-title text-xl sm:text-2xl", "is-text" => $textTitle])>@isset($lead){{ $lead }} @endisset @if ($copyTitle)<x-ui.copy-text>{{ $heading }}</x-ui.copy-text>@else{{ $heading }}@endif{{ $badge ?? '' }}@if ($count !== null) <span class="nums ml-2 text-base font-normal text-ink-dim" data-shell-count>{{ $count }}</span>@endif</h1>@endif
+                    @if ($heading)<h1 @class(["head-title text-xl sm:text-2xl", "is-text" => $textTitle])>@isset($lead){{ $lead }} @endisset @if ($copyTitle)<x-ui.copy-text>{{ $heading }}</x-ui.copy-text>@else{{ $heading }}@endif{{ $badge ?? '' }}@if ($count !== null) <span class="nums ml-2 text-base font-normal text-ink-muted" data-shell-count>{{ $count }}</span>@endif</h1>@endif
                     {{-- sub — строка под названием (факты документа, 09.11.2026): на ПК второй строкой под заголовком, на телефоне —
                          между заголовком и кнопками действий. --}}
                     @isset($sub)<div {{ $sub->attributes->merge(['class' => 'basis-full order-3 max-md:order-2']) }}>{{ $sub }}</div>@endisset

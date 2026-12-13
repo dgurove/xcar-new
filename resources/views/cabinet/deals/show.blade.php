@@ -45,7 +45,7 @@
             @if ($pastInvoices->isNotEmpty())
                 {{-- Счета и ответы — группами строк, как в «Настройках», а не списком внутри коробки. --}}
                 <section class="order-6 min-w-0">
-                    <h2 class="mb-2 px-1 text-sm font-medium text-ink-dim">Счета</h2>
+                    <h2 class="mb-2 px-1 text-sm font-normal text-ink-muted">Счета</h2>
                     <div class="list">
                         @foreach ($pastInvoices as $i)@include('cabinet.deals.invoice-row', ['invoice' => $i])@endforeach
                     </div>
@@ -63,7 +63,7 @@
             <x-offer.facts :offer="$offer" :full="true" class="order-7"/>
             @if ($docs->isNotEmpty())
                 <section class="order-8 min-w-0">
-                    <h2 class="mb-2 px-1 text-sm font-medium text-ink-dim">Документы</h2>
+                    <h2 class="mb-2 px-1 text-sm font-normal text-ink-muted">Документы</h2>
                     <div class="flex flex-col">
                         @foreach ($docs as $media)
                             <x-ui.file :name="$media->file_name" :mime="$media->mime_type" :bytes="$media->size" href="/files/{{ $media->id }}" :refs="[$offer->claim_ref]"/>

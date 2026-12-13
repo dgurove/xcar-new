@@ -26,7 +26,7 @@
             @endforeach
             <label class="row row-check">
                 <x-ui.row-icon name="plus" size="s" tone="accent"/>
-                <span class="min-w-0 flex-1 font-medium text-accent-text">Другой человек</span>
+                <span class="min-w-0 flex-1 text-accent-text">Другой человек</span>
                 <span class="check"><input type="radio" name="who" value="other" @checked($who === 'other') data-action="reveal#pick"></span>
             </label>
         </div>

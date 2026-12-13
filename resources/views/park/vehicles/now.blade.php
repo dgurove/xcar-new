@@ -19,7 +19,7 @@
         @foreach ($asks as $m)
             <section class="flex flex-col gap-3 rounded-(--radius-l) bg-surface-2 p-3">
                 <div class="flex min-w-0 flex-col gap-0.5">
-                    <h2 class="text-base font-medium">{{ $words($m) }}</h2>
+                    <h2 class="text-base">{{ $words($m) }}</h2>
                     {{-- То же письмо в нескольких ветках — одним блоком (`Mail\Twins`), сколько веток — словом. --}}
                     <span class="text-sm text-ink-muted">{{ \App\Mail\Chains\NodeTitle::who($m) }}, <span class="nums">{{ \App\Support\Ago::html($m->date_at, short: true) }}</span>@if (($m->twins ?? 1) > 1), в {{ $m->twins }} {{ $m->twins < 5 ? 'ветки' : 'веток' }}@endif</span>
                     @if ($text = trim($m->shownText()))<p class="truncate text-sm">{{ $text }}</p>@endif
@@ -46,7 +46,7 @@
                      здесь же (`x-park.pickup`), звонок — тому, кто заберёт. --}}
                 <section class="flash flash-danger flex flex-col gap-2">
                     <div class="flex min-w-0 flex-col gap-0.5">
-                        <h2 class="text-base font-medium text-danger">{{ mb_ucfirst($late) }}</h2>
+                        <h2 class="text-base text-danger">{{ mb_ucfirst($late) }}</h2>
                         <span class="text-sm text-ink-muted">Реализована <span class="nums">{{ \App\Support\Ago::day($vehicle->sold_at) }}</span>@if ($vehicle->pickup_name), заберёт {{ $vehicle->pickup_name }}@endif</span>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
@@ -61,7 +61,7 @@
                 @include('park.vehicles.steps.yard', ['compact' => true])
             @else
                 <section class="flex items-center gap-3 rounded-(--radius-l) bg-surface-2 p-3">
-                    <h2 class="min-w-0 flex-1 text-base font-medium">{{ \App\Park\Tasks::LABELS[$key] }}</h2>
+                    <h2 class="min-w-0 flex-1 text-base">{{ \App\Park\Tasks::LABELS[$key] }}</h2>
                     <a href="{{ $href }}" class="btn btn-s btn-accent shrink-0" data-turbo-frame="_top">Открыть дело</a>
                 </section>
             @endif

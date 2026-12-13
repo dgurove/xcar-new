@@ -26,7 +26,7 @@
     @if ($live && ! $nothing)
         @php $who = $deal->buyer?->shortName() ?? 'менеджер'; @endphp
         <x-deal.manager-view :deal="$deal" :id="$id" :focus="$shownAt ? null : ManagerView::CONTACT">
-            <button type="button" {{ $attributes->class(['owner-seen list-cap-act', '!text-urgent' => ! $shownAt, '!text-ink-dim !font-normal' => $shownAt && ! $open, '!font-normal' => $shownAt && $open]) }} data-action="sheet#open">
+            <button type="button" {{ $attributes->class(['owner-seen list-cap-act', '!text-urgent' => ! $shownAt, '!text-ink-muted !font-normal' => $shownAt && ! $open, '!font-normal' => $shownAt && $open]) }} data-action="sheet#open">
                 <x-ui.icon :name="$shownAt ? 'eye' : 'eye-off'" class="size-3.5 shrink-0"/>{{ ! $shownAt ? 'Показать менеджеру' : ($open ? 'видит '.$who : 'видел '.$who) }}
             </button>
         </x-deal.manager-view>

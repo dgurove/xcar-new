@@ -19,7 +19,7 @@
             </div>
             <div class="plan-bar" data-yard-editor-target="panel" hidden>
                 <button type="button" class="plan-bar-main" data-action="sheet#open">
-                    <span class="min-w-0 truncate font-medium" data-yard-editor-target="title"></span>
+                    <span class="min-w-0 truncate" data-yard-editor-target="title"></span>
                     <x-ui.icon name="chevron-down" class="size-4 shrink-0 text-ink-dim"/>
                 </button>
                 <button type="button" class="btn btn-s btn-quiet btn-round shrink-0" data-action="yard-editor#turn" aria-label="Повернуть ряд"><x-ui.icon name="rotate" class="size-4"/></button>

@@ -20,7 +20,7 @@
         @endif
         <span class="min-w-0 flex-1">
             <span class="flex items-center gap-2">
-                <span class="truncate font-medium">{{ $person ? $interest->user->name : $offer->titleWithYear() }}</span>
+                <span class="truncate">{{ $person ? $interest->user->name : $offer->titleWithYear() }}</span>
                 @unless ($new)<x-ui.state tone="closed">{{ $interest->state->label() }}</x-ui.state>@endunless
             </span>
             @if ($car || ($person && $interest->user->phone))
@@ -33,9 +33,9 @@
             @if ($interest->comment)<span class="mt-1.5 block text-sm">{{ $interest->comment }}</span>@endif
         </span>
         <span class="flex shrink-0 flex-col items-end gap-2">
-            <span class="nums text-sm text-ink-dim">{{ \App\Support\Ago::html($interest->created_at, short: true) }}</span>
+            <span class="nums text-sm text-ink-muted">{{ \App\Support\Ago::html($interest->created_at, short: true) }}</span>
             {{-- Слово-действие в хвосте — и на телефоне: смахивание одно не находят (как с долгим нажатием, владелец 04.10.2026). --}}
-            <button type="submit" form="interest-{{ $interest->id }}-form" class="relative z-10 text-sm font-medium {{ $new ? 'text-accent-text' : 'text-ink-muted' }} hover:underline">{{ $verb[1] }}</button>
+            <button type="submit" form="interest-{{ $interest->id }}-form" class="relative z-10 text-sm {{ $new ? 'text-accent-text' : 'text-ink-muted' }} hover:underline">{{ $verb[1] }}</button>
         </span>
     </div>
     <form id="interest-{{ $interest->id }}-form" method="post" action="/buyers/interest/{{ $interest->id }}" hidden data-queue>@csrf<input type="hidden" name="state" value="{{ $verb[0] }}"><input type="hidden" name="row" value="1"></form>

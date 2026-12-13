@@ -40,7 +40,7 @@
                 <div class="list">
                     <x-ui.sheet-row>
                         <x-ui.row-icon name="edit"/>
-                        <span class="min-w-0 flex-1 font-medium">Переименовать или удалить</span>
+                        <span class="min-w-0 flex-1">Переименовать или удалить</span>
                         <x-ui.chevron/>
                     </x-ui.sheet-row>
                 </div>

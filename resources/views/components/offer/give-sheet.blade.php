@@ -45,7 +45,7 @@
                     </div>
                 </div>
                 @if ($bid->amount !== null)
-                    <div class="nums font-medium whitespace-nowrap">{{ \App\Support\Money::rub($bid->amount) }}</div>
+                    <div class="nums whitespace-nowrap">{{ \App\Support\Money::rub($bid->amount) }}</div>
                 @endif
             </div>
         @else

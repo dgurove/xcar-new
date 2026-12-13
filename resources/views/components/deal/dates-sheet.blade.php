@@ -8,7 +8,7 @@
         <form method="post" action="" class="flex flex-col gap-4" data-deal-dates-target="form">
             @csrf
             <input type="hidden" name="what" value="" data-deal-dates-target="what">
-            <div class="rounded-(--radius-m) bg-surface-2 px-3 py-2.5 font-medium" data-deal-dates-target="car"></div>
+            <div class="rounded-(--radius-m) bg-surface-2 px-3 py-2.5" data-deal-dates-target="car"></div>
             <div class="fields"><x-ui.field type="date" name="at" id="deal-dates-at" label="Дата" :max="now()->toDateString()"/></div>
             <p class="text-sm text-ink-muted" data-deal-dates-target="hint"></p>
             <div class="flex gap-2">

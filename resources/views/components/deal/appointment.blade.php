@@ -11,7 +11,7 @@
         </div>
         <div class="min-w-0 flex-1">
             {{-- Что за встреча — заголовок шага над карточкой; тут — когда. --}}
-            <p class="nums text-lg font-medium">{{ \Illuminate\Support\Str::ucfirst($at->translatedFormat('l')) }}, {{ $at->format('H:i') }}</p>
+            <p class="nums text-lg font-semibold">{{ \Illuminate\Support\Str::ucfirst($at->translatedFormat('l')) }}, {{ $at->format('H:i') }}</p>
             <p @class(['mt-0.5 text-sm', 'text-open' => $confirmed, 'text-ink-muted' => ! $confirmed])>{{ $confirmed ? 'Запись подтверждена' : 'Ждём подтверждения записи' }}</p>
         </div>
     </div>

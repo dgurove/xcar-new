@@ -13,8 +13,8 @@
     <div class="row doc-diff-row">
         <span class="min-w-0 flex-1">
             <span class="block text-sm text-ink-muted" data-slot="label"></span>
-            <span class="doc-diff-change"><s class="text-ink-dim" data-slot="now"></s><span class="hidden" data-slot="arrow"></span><span class="font-medium" data-slot="doc"></span></span>
-            <span class="block text-sm text-ink-dim" data-slot="from"></span>
+            <span class="doc-diff-change"><s class="text-ink-muted" data-slot="now"></s><span class="hidden" data-slot="arrow"></span><span data-slot="doc"></span></span>
+            <span class="block text-sm text-ink-muted" data-slot="from"></span>
             <span class="mt-2 flex gap-2">
                 <button type="button" class="btn btn-s btn-quiet max-w-48 flex-1" data-act="reject">Отклонить</button>
                 <button type="button" class="btn btn-s btn-accent max-w-48 flex-1" data-act="take">Взять</button>

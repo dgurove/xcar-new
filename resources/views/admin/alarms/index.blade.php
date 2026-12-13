@@ -13,7 +13,7 @@
         @foreach (['over' => ['Срок обязывающего сгорел', 'text-danger', $over], 'burning' => ['Горит срок обязывающего', 'text-urgent', $burning]] as $key => [$title, $tone, $groups])
             @continue($groups->isEmpty())
             <section data-search-group>
-                <h2 class="detail-section {{ $tone }}">{{ $title }} <span class="nums font-normal text-ink-dim">{{ $groups->flatten()->count() }}</span></h2>
+                <h2 class="detail-section {{ $tone }}">{{ $title }} <span class="nums font-normal text-ink-muted">{{ $groups->flatten()->count() }}</span></h2>
                 <x-ui.table :table="$columns" :id="'alarms-'.$key">
                     <x-slot:head><x-table.head :table="$columns"/></x-slot:head>
                     @foreach ($groups as $reason => $rows)

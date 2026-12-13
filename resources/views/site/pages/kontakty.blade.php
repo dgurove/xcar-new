@@ -1,7 +1,7 @@
 <x-ui.shell title="Контакты" :back="false" :trail="[['Главная', '/'], ['Контакты']]" narrow>
     <dl>
         <div>
-            <dt class="text-sm text-ink-dim">Почта</dt>
+            <dt class="text-sm text-ink-muted">Почта</dt>
             <dd class="mt-1"><x-ui.email value="hello@xcar.ru"/></dd>
         </div>
     </dl>

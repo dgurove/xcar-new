@@ -4,7 +4,7 @@
     <div class="row-photo"><x-offer.photo :media="$vehicle->mainPhoto()" sizes="64px"/></div>
     <div class="min-w-0 flex-1">
         <div class="flex items-baseline gap-2">
-            <span class="truncate font-medium">{{ $vehicle->titleWithYear() }}</span>
+            <span class="truncate">{{ $vehicle->titleWithYear() }}</span>
             @if ($vehicle->plate)<x-ui.plate :value="$vehicle->plate" class="text-sm"/>@endif
         </div>
         <div class="mt-1.5 flex flex-wrap items-center gap-1.5">

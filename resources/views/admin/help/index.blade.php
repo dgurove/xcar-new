@@ -25,7 +25,7 @@
             @foreach ($people as $key => $p)
                 @php $open = in_array($key, $shown, true); @endphp
                 <div @class(['flex flex-col gap-3', 'text-ink-muted' => ! $open])>
-                    <h3 class="help-who text-base font-medium"><span class="help-dot help-dot--{{ $key }}"></span>{{ $p['name'] }}</h3>
+                    <h3 class="help-who text-base"><span class="help-dot help-dot--{{ $key }}"></span>{{ $p['name'] }}</h3>
                     <p class="text-sm">{{ $p['role'] }}</p>
                     {{-- Вкладки и кнопки — только своей части: чужие на телефоне растягивали экран вдвое. --}}
                     @if ($open)
@@ -52,7 +52,7 @@
         </p>
     </section>
 
-    <h2 class="pt-2 text-lg font-medium">Путь сделки</h2>
+    <h2 class="pt-2 text-lg">Путь сделки</h2>
     @foreach (Help::routes() as $route)
         <section class="box flex flex-col gap-3">
             <h2>{{ $route['name'] }}</h2>
@@ -64,7 +64,7 @@
                             @php $mine = in_array($by, $shown, true); @endphp
                             <div class="row items-start">
                                 <span class="min-w-0 flex-1">
-                                    <span @class(['block', 'font-medium' => $mine])>{{ $step }}</span>
+                                    <span @class(['block', 'font-semibold' => $mine])>{{ $step }}</span>
                                     <span class="row-sub">{{ $what }}</span>
                                 </span>
                                 <span @class(['help-who shrink-0 text-sm', 'text-ink-muted' => ! $mine])><span class="help-dot help-dot--{{ $by }}"></span>{{ $name($by) }}</span>
@@ -77,7 +77,7 @@
     @endforeach
 
     @foreach ($shown as $key)
-        <h2 class="help-who pt-2 text-lg font-medium"><span class="help-dot help-dot--{{ $key }}"></span>{{ $people[$key]['name'] }}: как сделать</h2>
+        <h2 class="help-who pt-2 text-lg"><span class="help-dot help-dot--{{ $key }}"></span>{{ $people[$key]['name'] }}: как сделать</h2>
         @foreach ($howto[$key] as $card)
             <section class="box flex flex-col gap-4">
                 <h2>{{ $card['title'] }}</h2>
@@ -92,7 +92,7 @@
         @endforeach
     @endforeach
 
-    <h2 class="pt-2 text-lg font-medium">Если что-то не так</h2>
+    <h2 class="pt-2 text-lg">Если что-то не так</h2>
     <div class="list">
         @foreach (Help::TROUBLES as [$what, $do])
             <div class="row items-start">

@@ -20,7 +20,7 @@
     {{-- Срок — нажатием на заголовок (06.12.2026, владелец: «как нормально срок поменять, я охуею до 7 дней по 1ч прокликивать»):
          шторка «Показ» строки «Цен» (`x-offer.showing-row`, событие `showing-{номер}:open`), «Конец приёма» — календарём. --}}
     <button type="button" class="flex flex-wrap items-baseline gap-x-2 text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="showing-{{ $n }}:open">
-        <h2 class="flex items-center gap-1 text-base font-medium">{{ $endless ? 'Приём без срока' : ($live ? 'Приём до '.\App\Support\Ago::day($closeAt, true) : 'Приём закрыт') }}<x-ui.icon name="edit" class="size-4 shrink-0 text-ink-dim"/></h2>
+        <h2 class="flex items-center gap-1 text-base">{{ $endless ? 'Приём без срока' : ($live ? 'Приём до '.\App\Support\Ago::day($closeAt, true) : 'Приём закрыт') }}<x-ui.icon name="edit" class="size-4 shrink-0 text-ink-dim"/></h2>
         @if ($endless)
             @if (\App\Offers\SaleTerm::untilRelease($offer))<span class="text-sm text-ink-muted">до заявки на выдачу</span>@endif
         @elseif ($live)

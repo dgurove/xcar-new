@@ -32,7 +32,7 @@
             <span>{{ mb_strtolower($car->kind->label()) }}</span>
         </x-slot:line>
         <x-slot:aside>
-            @if ($car->price_final)<span class="nums whitespace-nowrap text-lg font-bold">{{ \App\Support\Money::rub($car->price_final) }}</span>@endif
+            @if ($car->price_final)<span class="nums whitespace-nowrap text-lg font-semibold">{{ \App\Support\Money::rub($car->price_final) }}</span>@endif
         </x-slot:aside>
         <x-slot:actions>
             @if ($car->offer)
@@ -50,7 +50,7 @@
                 @if ($car->price_revalued || $car->price_listing)
                     <dl class="flex w-full gap-6">
                         @foreach (['С учётом переоценки' => $car->price_revalued, 'Для размещения' => $car->price_listing] as $label => $value)
-                            @if ($value)<div><dt class="text-xs text-ink-dim">{{ $label }}</dt><dd class="nums text-sm font-medium">{{ \App\Support\Money::rub($value) }}</dd></div>@endif
+                            @if ($value)<div><dt class="text-xs text-ink-muted">{{ $label }}</dt><dd class="nums text-sm">{{ \App\Support\Money::rub($value) }}</dd></div>@endif
                         @endforeach
                     </dl>
                 @endif
@@ -61,7 +61,7 @@
                 @foreach ($offers as $offer)<x-purchase.offer-chip :offer="$offer" :car="$car"/>@endforeach
             </div>
         @else
-            <p class="mt-3 text-sm text-ink-dim">Менеджеры цены не предложили</p>
+            <p class="mt-3 text-sm text-ink-muted">Менеджеры цены не предложили</p>
         @endif
         @if ($car->description)<p class="mt-4 whitespace-pre-line text-sm text-ink-muted">{{ $car->description }}</p>@endif
         {{-- История машины (29.10.2026) — та же, что у её предложения: закупка, перенос, продажа. --}}

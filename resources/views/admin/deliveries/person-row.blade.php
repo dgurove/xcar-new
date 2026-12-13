@@ -16,16 +16,16 @@
     <td class="{{ $col->classes() }}">{{ $perDay($r) }}</td>
         @break
         @case('push')
-    <td class="{{ $col->classes() }}">@if ($r->push){{ \App\Support\Money::nums($r->push) }}@else<span class="text-ink-dim">—</span>@endif</td>
+    <td class="{{ $col->classes() }}">@if ($r->push){{ \App\Support\Money::nums($r->push) }}@else<span class="text-ink-muted">—</span>@endif</td>
         @break
         @case('telegram')
-    <td class="{{ $col->classes() }}">@if ($r->telegram){{ \App\Support\Money::nums($r->telegram) }}@else<span class="text-ink-dim">—</span>@endif</td>
+    <td class="{{ $col->classes() }}">@if ($r->telegram){{ \App\Support\Money::nums($r->telegram) }}@else<span class="text-ink-muted">—</span>@endif</td>
         @break
         @case('opened')
     <td class="{{ $col->classes() }}">{{ $pct($r) }}</td>
         @break
         @case('subs')
-    <td class="{{ $col->classes() }}">@if ($r->subs){{ $r->subs }}@if ($r->broken) <span class="text-danger">({{ $r->broken }} не принимает)</span>@endif @else<span class="text-ink-dim">нет</span>@endif</td>
+    <td class="{{ $col->classes() }}">@if ($r->subs){{ $r->subs }}@if ($r->broken) <span class="text-danger">({{ $r->broken }} не принимает)</span>@endif @else<span class="text-ink-muted">нет</span>@endif</td>
         @break
         @case('last')
     <td class="{{ $col->classes() }}">{{ $r->last_push ? \App\Support\Ago::cell($r->last_push) : '—' }}</td>

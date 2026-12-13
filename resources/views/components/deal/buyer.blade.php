@@ -116,7 +116,7 @@
                 @if ($draftParty)
                     <div class="list mt-4">
                         <button type="button" class="row w-full text-left" data-controller="emit" data-action="sheet#close emit#send" data-emit-event-param="deal-buyer-new-{{ $deal->id }}:open">
-                            <x-ui.icon :name="match ($draftParty->kind) { \App\Billing\PartyKind::Company => 'bank', \App\Billing\PartyKind::Entrepreneur => 'bag', default => 'user' }" class="size-5 shrink-0 text-ink-dim"/>
+                            <x-ui.icon :name="match ($draftParty->kind) { \App\Billing\PartyKind::Company => 'bank', \App\Billing\PartyKind::Entrepreneur => 'bag', default => 'user' }" class="size-5 shrink-0 text-ink-muted"/>
                             <span class="min-w-0 flex-1"><span class="block truncate">{{ filled($draftParty->name) ? $draftParty->name : 'Новый покупатель, '.$draftParty->kind->label() }}</span><span class="row-sub text-danger">не сохранён</span></span>
                             <x-ui.chevron/>
                         </button>
@@ -125,7 +125,7 @@
                 <div @class(['list', 'mt-4' => ! $buyer])>
                     @if ($buyer)
                     <button type="button" class="row w-full text-left" data-controller="emit" data-action="sheet#close emit#send" data-emit-event-param="{{ $dataSheet }}:open">
-                        <x-ui.icon :name="$buyer->buyerIcon()" class="size-5 shrink-0 text-ink-dim"/>
+                        <x-ui.icon :name="$buyer->buyerIcon()" class="size-5 shrink-0 text-ink-muted"/>
                         <span class="min-w-0 flex-1"><span class="block truncate">{{ $who }}</span><span @class(['row-sub', 'text-open' => $ready, 'text-danger' => ! $ready])>{{ $ready ? 'данные есть' : ($gap ?? 'нужны данные') }}</span></span>
                         <span class="shrink-0 text-sm text-accent-text">Данные</span><x-ui.chevron/>
                     </button>

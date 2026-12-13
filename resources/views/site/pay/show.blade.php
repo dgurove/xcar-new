@@ -163,7 +163,7 @@
         @endunless
     @endif
 
-    <div class="mt-auto flex flex-col items-center gap-1 pt-10 text-center text-xs text-ink-dim">
+    <div class="mt-auto flex flex-col items-center gap-1 pt-10 text-center text-xs text-ink-muted">
         <span>{{ $self->name }}@if ($self->inn), ИНН {{ $self->inn }}@endif</span>
         <span class="flex gap-3">
             @foreach (['company' => ['О компании', 'О компании'], 'terms' => ['Соглашение', 'Соглашение'], 'privacy' => ['Данные', 'Обработка данных']] as $doc => [$label, $heading])

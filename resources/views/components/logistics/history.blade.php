@@ -6,7 +6,7 @@
     // Цена логисту — наш с ним расчёт: исполнитель её не видит (ведущие и сам логист — да).
     $money = ! $me || $me->leadsLogistics() || $t->hasLogist($me);
     $events = $t->events()->with(['by', 'for'])->get()->reverse()->reject(fn ($e) => $e->type === 'cost' && ! $money)->values();
-    $row = fn ($e) => '<div><div class="leading-snug">'.e($e->what()).'</div><div class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-ink-dim">'
+    $row = fn ($e) => '<div><div class="leading-snug">'.e($e->what()).'</div><div class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-ink-muted">'
         .'<span class="nums">'.e($e->created_at->translatedFormat($e->created_at->isCurrentYear() ? 'j M, H:i' : 'j M Y, H:i')).'</span>'
         .($e->who() ? '<span>'.e($e->who()).'</span>' : '').'</div></div>';
 @endphp

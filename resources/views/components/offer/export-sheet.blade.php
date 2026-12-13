@@ -9,7 +9,7 @@
     <button type="button" class="btn btn-s btn-quiet btn-round shrink-0" data-action="sheet#open export#open" aria-controls="{{ $id }}" aria-label="Выгрузка" title="Выгрузка"><x-ui.icon name="download" class="size-5"/></button>
     <x-ui.sheet :id="$id" title="Выгрузка" anchor class="sheet-export">
         <div class="facet-tools">
-            <span class="text-sm text-ink-dim">Столбцы</span>
+            <span class="text-sm text-ink-muted">Столбцы</span>
             <button type="button" class="facet-all" data-export-target="all" data-action="export#all">Снять все</button>
         </div>
         <div class="export-cols">

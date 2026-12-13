@@ -24,8 +24,8 @@
 </span>
 @if ($from && $offer->supplier_vat !== null)
     @if ($offer->supplier_vat_message_id)
-        <button type="button" class="font-normal text-ink-dim hover:text-accent-text" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="/offers/{{ $offer->number }}/letters?at={{ $offer->supplier_vat_message_id }}">{{ $from }}@if ($offer->supplier_vat_at) {{ $offer->supplier_vat_at->format('d.m') }}@endif</button>
+        <button type="button" class="font-normal text-ink-muted hover:text-accent-text" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="/offers/{{ $offer->number }}/letters?at={{ $offer->supplier_vat_message_id }}">{{ $from }}@if ($offer->supplier_vat_at) {{ $offer->supplier_vat_at->format('d.m') }}@endif</button>
     @else
-        <span class="font-normal text-ink-dim" @if ($offer->supplier_vat_note) title="{{ $offer->supplier_vat_note }}" @endif>{{ $from }}</span>
+        <span class="font-normal text-ink-muted" @if ($offer->supplier_vat_note) title="{{ $offer->supplier_vat_note }}" @endif>{{ $from }}</span>
     @endif
 @endif

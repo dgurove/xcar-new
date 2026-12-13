@@ -35,7 +35,7 @@
         <form method="post" action="/work/deals/{{ $deal->id }}/sold" class="flex flex-col gap-4">
             @csrf
             <div class="rounded-(--radius-m) bg-surface-2 px-3 py-2.5">
-                <div class="font-medium">{{ $offer?->titleWithYear() }}</div>
+                <div>{{ $offer?->titleWithYear() }}</div>
                 <div class="text-sm text-ink-muted">{{ $deal->buyer?->shortName() ?? 'Без менеджера' }}@if ($deal->amount), <span class="text-ink">{{ Money::rub($deal->amount) }}</span>@endif</div>
             </div>
             @if ($asksMoney)

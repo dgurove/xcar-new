@@ -36,13 +36,13 @@
                     <details class="group min-w-0 flex-1">
                         <summary class="block cursor-pointer list-none [&::-webkit-details-marker]:hidden">
                             <span class="block">{{ $o->title }}</span>
-                            <span class="row-sub flex-nowrap items-baseline"><span class="min-w-0 flex-1">{{ $sub }}</span><span class="shrink-0 text-ink-dim">{{ \App\Support\Ago::html($o->since()) }}</span></span>
+                            <span class="row-sub flex-nowrap items-baseline"><span class="min-w-0 flex-1">{{ $sub }}</span><span class="shrink-0 text-ink-muted">{{ \App\Support\Ago::html($o->since()) }}</span></span>
                         </summary>
                         <ol class="mt-2 flex flex-col gap-1.5 border-l border-line pl-3 text-sm">
                             @foreach ($history as $h)
                                 <li class="flex items-baseline gap-2">
-                                    <span class="min-w-0 flex-1">{{ $o->said($h) }}@if (! empty($h['by']) && isset($names[$h['by']]))<span class="text-ink-dim"> {{ $names[$h['by']] }}</span>@endif</span>
-                                    <span class="shrink-0 text-ink-dim">{{ \App\Support\Ago::html(\Illuminate\Support\Carbon::parse($h['at']), time: true) }}</span>
+                                    <span class="min-w-0 flex-1">{{ $o->said($h) }}@if (! empty($h['by']) && isset($names[$h['by']]))<span class="text-ink-muted"> {{ $names[$h['by']] }}</span>@endif</span>
+                                    <span class="shrink-0 text-ink-muted">{{ \App\Support\Ago::html(\Illuminate\Support\Carbon::parse($h['at']), time: true) }}</span>
                                 </li>
                             @endforeach
                         </ol>
@@ -50,7 +50,7 @@
                 @else
                     <div class="min-w-0 flex-1">
                         <span class="block">{{ $o->title }}</span>
-                        <span class="row-sub flex-nowrap items-baseline"><span class="min-w-0 flex-1">{{ $sub }}</span><span class="shrink-0 text-ink-dim">{{ \App\Support\Ago::html($o->since()) }}</span></span>
+                        <span class="row-sub flex-nowrap items-baseline"><span class="min-w-0 flex-1">{{ $sub }}</span><span class="shrink-0 text-ink-muted">{{ \App\Support\Ago::html($o->since()) }}</span></span>
                     </div>
                 @endif
                 <x-ui.more :id="'original-more-'.$o->id" label="Ещё по документу" light>

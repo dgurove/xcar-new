@@ -8,7 +8,7 @@
 @endphp
 @if ($compact)
     <section class="flex flex-col gap-2 rounded-(--radius-l) bg-surface-2 p-3">
-        <h2 class="text-base font-medium">{{ \App\Park\Tasks::LABELS['yard'] }}</h2>
+        <h2 class="text-base">{{ \App\Park\Tasks::LABELS['yard'] }}</h2>
 @endif
 <form method="post" action="/cars/{{ $vehicle->id }}/yard">
     @csrf

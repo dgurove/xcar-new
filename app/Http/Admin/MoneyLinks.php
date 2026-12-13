@@ -86,7 +86,7 @@ final class MoneyLinks
     {
         return match ($l->status()[0]) {
             'paid' => ['оплачено', 'text-open'],
-            'canceled' => ['отменена', 'text-ink-dim'],
+            'canceled' => ['отменена', 'text-ink-muted'],
             'error' => ['оплата не открылась', 'text-danger'],
             'new' => ['не открывали', 'text-ink-muted'],
             'pending' => ['открыли', 'text-urgent'],
@@ -101,6 +101,6 @@ final class MoneyLinks
     {
         [$state, $tone] = $l->stateLine();
 
-        return [$state, $l->state === PayLinkState::Canceled ? 'text-ink-dim' : ($l->state === PayLinkState::Paid ? 'text-open' : MoneyRows::tone($tone))];
+        return [$state, $l->state === PayLinkState::Canceled ? 'text-ink-muted' : ($l->state === PayLinkState::Paid ? 'text-open' : MoneyRows::tone($tone))];
     }
 }

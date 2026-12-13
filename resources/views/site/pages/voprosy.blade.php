@@ -15,7 +15,7 @@
         @foreach ($items as [$question, $answer])
             {{-- Карточками, а не списком с разделителями: линий в системе нет. --}}
             <details class="group box">
-                <summary class="cursor-pointer list-none font-medium marker:content-none"><span class="group-open:text-accent-text">{{ $question }}</span></summary>
+                <summary class="cursor-pointer list-none font-semibold marker:content-none"><span class="group-open:text-accent-text">{{ $question }}</span></summary>
                 <p class="mt-3 max-w-[62ch] text-ink-muted">{{ $answer }}</p>
             </details>
         @endforeach

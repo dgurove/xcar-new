@@ -11,7 +11,7 @@
     <div {{ $attributes->class('box flex items-start gap-3') }}>
         <span class="ice-line-dot"><x-ice.flake class="size-[18px]"/></span>
         <span class="min-w-0 flex-1">
-            <span class="block font-medium">Из-за этой сделки аккаунт заморожен</span>
+            <span class="block">Из-за этой сделки аккаунт заморожен</span>
             @foreach ($mine as $f)
                 <span class="mt-0.5 block text-sm text-ink-muted">{{ \App\Offers\Debts\Freezes::checking($f) ? 'Оплата на проверке' : 'Нужно: '.mb_strtolower(mb_substr(\App\Users\Wording::mine($f->task), 0, 1)).mb_substr(\App\Users\Wording::mine($f->task), 1) }}</span>
             @endforeach

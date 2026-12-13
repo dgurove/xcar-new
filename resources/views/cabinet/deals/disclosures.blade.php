@@ -11,7 +11,7 @@
 @endphp
 @if ($early->isNotEmpty() || $late->isNotEmpty())
 <section @class(['mt-5' => ! ($bare ?? false)])>
-    <h3 class="text-sm font-medium text-ink-dim">Информация по сделке</h3>
+    <h3 class="text-sm font-normal text-ink-muted">Информация по сделке</h3>
     <div class="mt-2 flex flex-col gap-2">
         @if ($early->isNotEmpty())
             <details class="reply-more">

@@ -32,7 +32,7 @@
         @break
         @case('car')
     {{-- ТС — переход в сделку или гараж (17.11.2026, владелец: «очень не хватает перехода в сделки из оплат»). --}}
-    <td class="{{ $col->classes() }}">@if ($what && $car)<a href="{{ $car }}" class="block truncate hover:underline" title="{{ $what }}" data-turbo-frame="_top">{{ $what }}</a>@elseif ($what)<span class="block truncate" title="{{ $what }}">{{ $what }}</span>@elseif ($invoice->isService())<span class="text-ink-dim">не указано</span>@endif</td>
+    <td class="{{ $col->classes() }}">@if ($what && $car)<a href="{{ $car }}" class="block truncate hover:underline" title="{{ $what }}" data-turbo-frame="_top">{{ $what }}</a>@elseif ($what)<span class="block truncate" title="{{ $what }}">{{ $what }}</span>@elseif ($invoice->isService())<span class="text-ink-muted">не указано</span>@endif</td>
         @break
         @case('number')
     <td class="{{ $col->classes() }}">{{ $invoice->label() }}</td>

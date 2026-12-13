@@ -13,7 +13,7 @@
             <div class="step-body">
                 <div class="step-head">
                     <span class="step-title flex-1">{{ $s['title'] }}</span>
-                    @if ($s['status'] === 'done' && $s['at'])<span class="nums shrink-0 text-sm text-ink-dim">{{ \App\Support\Ago::html($s['at'], time: true, short: true) }}</span>@endif
+                    @if ($s['status'] === 'done' && $s['at'])<span class="nums shrink-0 text-sm text-ink-muted">{{ \App\Support\Ago::html($s['at'], time: true, short: true) }}</span>@endif
                     @if ($owner && $s['status'] === 'current')<x-task.owner :tasks="$owner"/>@endif
                 </div>
                 {{-- Вопросом с «Выбрать» (CRM) подсказка «не определено» лишняя: кнопка сама говорит, что выбора ещё нет (15.11.2026). --}}

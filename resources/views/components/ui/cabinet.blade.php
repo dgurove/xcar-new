@@ -54,7 +54,7 @@
                 {{-- md–lg — лентой пилюль вбок. --}}
                 <div class="cabinet-pills -mx-4 flex snap-x snap-mandatory gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:hidden">
                     @foreach ($groups as $group => $links)
-                        @if ($group !== '' && count($groups) > 1)<span class="hidden pb-1 pl-5 pt-3 text-xs uppercase tracking-wide text-ink-dim first:pt-0 lg:block">{{ $group }}</span>@endif
+                        @if ($group !== '' && count($groups) > 1)<span class="hidden pb-1 pl-5 pt-3 text-xs uppercase tracking-wide text-ink-muted first:pt-0 lg:block">{{ $group }}</span>@endif
                         @foreach ($links as $link)
                             <a href="{{ $link['href'] }}" class="pill pill-lg" data-turbo-action="replace" @if (Nav::isCurrentLink($link, $path)) aria-current="true" @endif @if (str_starts_with($link['href'], 'http')) data-turbo="false" @endif>{{ $link['label'] }}</a>
                         @endforeach

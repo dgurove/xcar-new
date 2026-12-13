@@ -55,7 +55,7 @@
                     {{-- «Покупка», а не «Документы со страховой» (18.11.2026, владелец: «максимально непонятная формулировка»; «не у страховой —
                          по-разному бывает»). Что сейчас — шапкой шага выше, подстроки с блоком маршрута нет. --}}
                     <span class="step-title flex-1">Покупка</span>
-                    @if (! $open && $deal->closed_at)<span class="nums shrink-0 text-sm text-ink-dim">{{ \App\Support\Ago::html($deal->closed_at, words: false) }}</span>@endif
+                    @if (! $open && $deal->closed_at)<span class="nums shrink-0 text-sm text-ink-muted">{{ \App\Support\Ago::html($deal->closed_at, words: false) }}</span>@endif
                 </div>
                 @if ($open && $staff && $dealBlock)<p class="step-hint">{{ mb_strtolower($dealBlock) }}</p>@endif
             </div>
@@ -67,9 +67,9 @@
             <div class="step-body">
                 <div class="step-head">
                     <span class="step-title flex-1">{{ $p['state']->label() }}</span>
-                    @if ($p['status'] === 'done' && $p['at'])<span class="nums shrink-0 text-sm text-ink-dim">{{ \App\Support\Ago::html($p['at'], words: false) }}</span>
+                    @if ($p['status'] === 'done' && $p['at'])<span class="nums shrink-0 text-sm text-ink-muted">{{ \App\Support\Ago::html($p['at'], words: false) }}</span>
                     {{-- Менеджеру у текущего этапа — сколько идёт, справа, вместо подписи под ним (18.11.2026). --}}
-                    @elseif ($p['status'] === 'current' && ! $staff && $p['state'] !== CarState::Sold)<span class="nums shrink-0 text-sm text-ink-dim">{{ max(1, $car->stageDays()) }}д</span>@endif
+                    @elseif ($p['status'] === 'current' && ! $staff && $p['state'] !== CarState::Sold)<span class="nums shrink-0 text-sm text-ink-muted">{{ max(1, $car->stageDays()) }}д</span>@endif
                     @if (in_array($p['state'], $back ?? [], true))
                         <form method="post" action="/garage/cars/{{ $n }}/stage" class="contents" data-turbo-confirm="Вернуть на «{{ $p['state']->label() }}»?">@csrf<input type="hidden" name="state" value="{{ $p['state']->value }}"><button class="btn btn-s btn-quiet shrink-0">Вернуть</button></form>
                     @endif

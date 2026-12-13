@@ -26,7 +26,7 @@
 
     @if ($problems && $w->blocks->isNotEmpty())
         <div class="box stripe" style="--stripe: var(--color-danger)">
-            <div class="mb-2 font-medium text-danger">Маршрут не включится</div>
+            <div class="mb-2 text-danger">Маршрут не включится</div>
             <ul class="flex flex-col gap-1 text-sm">@foreach ($problems as $p)<li>{{ $p }}</li>@endforeach</ul>
         </div>
     @endif
@@ -36,7 +36,7 @@
             @foreach ($w->blocks as $block)
                 <x-ui.card data-block-id="{{ $block->id }}" class="flex flex-col" data-controller="sheet">
                     <div class="mb-3 flex items-center gap-2">
-                        <span class="cursor-grab text-ink-dim md:touch-none" data-handle><x-ui.icon name="grip" class="size-5"/></span>
+                        <span class="cursor-grab text-ink-muted md:touch-none" data-handle><x-ui.icon name="grip" class="size-5"/></span>
                         <h2 class="flex-1 text-lg">{{ $block->name }}</h2>
                         <button type="button" class="btn btn-ghost btn-s px-2" data-action="sheet#open" aria-label="Блок"><x-ui.icon name="edit" class="size-5"/></button>
                     </div>
@@ -57,7 +57,7 @@
                         @foreach ($block->stages as $stage)
                             <a href="/settings/workflows/stages/{{ $stage->id }}" class="box-nested block" data-stage-id="{{ $stage->id }}">
                                 <div class="flex items-start gap-2">
-                                    <span class="flex-1 font-medium">{{ $stage->name }}</span>
+                                    <span class="flex-1">{{ $stage->name }}</span>
                                     @if ($occupied[$stage->id] ?? 0)<span class="badge">{{ $occupied[$stage->id] }}</span>@endif
                                 </div>
                                 {{-- Настройки этапа — строкой текста (чей ход, срок, состояние, где ТС, что просит), а не чипами (10.10.2026). --}}

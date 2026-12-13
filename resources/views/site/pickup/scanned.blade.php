@@ -5,7 +5,7 @@
     @if ($pass)
         <div class="scan-lead">
             <span class="scan-lead-icon"><x-ui.icon name="qr" class="size-7"/></span>
-            <div class="min-w-0 text-lg font-medium">QR для сотрудника парковки</div>
+            <div class="min-w-0 text-lg font-semibold">QR для сотрудника парковки</div>
         </div>
         <div class="mt-6"><x-pickup.title :vehicle="$pass->vehicle" eyebrow="Пропуск на получение"/></div>
         <div class="pass-state pass-state--{{ $tone }} mt-4 rounded-(--radius-l)"><x-ui.icon :name="['open' => 'check-circle', 'urgent' => 'refresh', 'closed' => 'check-circle', 'danger' => 'x'][$tone]" class="size-5"/>{{ $status }}</div>

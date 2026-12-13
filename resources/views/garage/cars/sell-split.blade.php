@@ -22,15 +22,15 @@
 @endphp
 @unless ($fee)
 <div @class([$row, 'profit' => ! $staff])>
-    <span @class(['min-w-0 flex-1', 'font-medium' => ! $staff])>{{ $split && $split['on_top'] ? 'Вознаграждение сверху' : 'Вознаграждение' }}</span>
-    <span @class(['nums', 'profit-sum' => ! $staff && $split, 'text-ink-dim' => ! $split]) {!! $target('reward') !!} data-sign="{{ $staff ? '' : '+' }}">{{ $split ? ($staff ? '' : '+').Money::rub($split['reward']) : '—' }}</span>
+    <span @class(['min-w-0 flex-1', 'font-semibold' => ! $staff])>{{ $split && $split['on_top'] ? 'Вознаграждение сверху' : 'Вознаграждение' }}</span>
+    <span @class(['nums', 'profit-sum' => ! $staff && $split, 'text-ink-muted' => ! $split]) {!! $target('reward') !!} data-sign="{{ $staff ? '' : '+' }}">{{ $split ? ($staff ? '' : '+').Money::rub($split['reward']) : '—' }}</span>
 </div>
 @endunless
-<div class="{{ $row }}"><span class="min-w-0 flex-1">{{ $blind ? 'Стоимость ТС' : 'К оплате XCAR' }}</span><span @class(['nums', 'text-ink-dim' => ! $split]) {!! $target('payable') !!}>{{ $split ? Money::rub($split['payable']) : '—' }}</span></div>
+<div class="{{ $row }}"><span class="min-w-0 flex-1">{{ $blind ? 'Стоимость ТС' : 'К оплате XCAR' }}</span><span @class(['nums', 'text-ink-muted' => ! $split]) {!! $target('payable') !!}>{{ $split ? Money::rub($split['payable']) : '—' }}</span></div>
 @if ($paid > 0)
     <div class="{{ $row }}"><span class="min-w-0 flex-1">Уже пришло</span><span class="nums">{{ Money::rub($paid) }}</span></div>
     <div class="{{ $row }}">
         <span @class(['min-w-0 flex-1', 'text-open' => $done]) {!! $target('restLabel') !!}>{{ $done ? 'Всё оплачено' : ($rest !== null && $rest < 0 ? 'Переплата' : 'Осталось оплатить') }}</span>
-        <span @class(['nums', 'text-ink-dim' => $rest === null]) {!! $target('rest') !!}>{{ $rest === null ? '—' : ($done ? '' : Money::rub(abs($rest))) }}</span>
+        <span @class(['nums', 'text-ink-muted' => $rest === null]) {!! $target('rest') !!}>{{ $rest === null ? '—' : ($done ? '' : Money::rub(abs($rest))) }}</span>
     </div>
 @endif

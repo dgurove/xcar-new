@@ -85,7 +85,7 @@
             </span>
         @elseif ($prices)
             @if ($price->shown())<span class="card-price nums" data-controller="fit">@if ($price->withFrom())<span class="card-price-from">{{ $price::money($price->from) }}&nbsp;→</span> @endif<span class="card-price-now">{{ $price::money($price->to) }}&nbsp;₽</span></span>@endif
-            @if ($price->declared)<span class="nums text-xs text-ink-dim">заявленная {{ $price::money($price->declared) }}</span>@endif
+            @if ($price->declared)<span class="nums text-xs text-ink-muted">заявленная {{ $price::money($price->declared) }}</span>@endif
         @elseif ($gallery)
             {{-- В «Галерее» срок понятен и так; в «Избранном» и поиске рядом сроки приёма — говорим, чего осталось. --}}
             <x-offer.gallery-left :offer="$offer" class="text-sm" :word="request()->is('gallery') ? 'осталось' : 'в галерее ещё'"/>
@@ -93,7 +93,7 @@
             <span class="text-sm text-accent-text">Узнать цену</span>
         @endif
     </span>
-    <div class="card-place">@if ($offer->saleCity())<x-ui.place class="truncate text-sm text-ink-dim">{{ $offer->saleCity()->title() }}</x-ui.place>@endif</div>
+    <div class="card-place">@if ($offer->saleCity())<x-ui.place class="truncate text-sm text-ink-muted">{{ $offer->saleCity()->title() }}</x-ui.place>@endif</div>
 
     {{-- Аккаунт заморожен (01.12.2026, `Freezes`): кнопки «Предложений» подо льдом, нажатие — окно; в галерее — как были. --}}
     <div @class(['card-action', 'ice-zone' => ! $gallery && \App\Offers\Debts\Freezes::here()])>

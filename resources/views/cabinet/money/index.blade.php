@@ -25,7 +25,7 @@
                     <div class="list">
                         <a href="/account/money/details" class="row">
                             <span class="min-w-0 flex-1">
-                                <span class="block font-medium">Реквизиты</span>
+                                <span class="block">Реквизиты</span>
                                 <span class="row-sub">@if ($party->filled())<span class="tag">{{ $party->kind->label() }}</span>@if ($party->bankDetails())<span class="tag truncate">{{ $party->bank_name ?: 'карта' }}</span>@endif @else<span class="tag">не указаны</span>@endif</span>
                             </span>
                             <x-ui.chevron/>

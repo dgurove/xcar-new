@@ -39,7 +39,7 @@
                                     @if ($own($s))<a href="?edit={{ $s->id }}" class="block">@endif
                                         <span class="block nums {{ $own($s) ? 'underline decoration-dotted underline-offset-4' : 'text-ink-muted' }}">{{ $short($s) }}</span>
                                         @if ($now($s))<span class="block text-sm text-ink-muted">{{ $now($s) }} сейчас@if ($late($s)), <span class="text-danger">{{ $late($s) }} просрочено</span>@endif</span>@endif
-                                        @if ($u = $usual($s))<span class="block text-sm text-ink-dim">{{ $u }}</span>@endif
+                                        @if ($u = $usual($s))<span class="block text-sm text-ink-muted">{{ $u }}</span>@endif
                                     @if ($own($s))</a>@endif
                                 @endif
                             </td>

@@ -49,7 +49,7 @@
             </div>
 
             <div>
-                <div class="report-head"><span>Фото при приёме</span><span class="nums text-ink-dim" data-report-target="photoCount"></span></div>
+                <div class="report-head"><span>Фото при приёме</span><span class="nums text-ink-muted" data-report-target="photoCount"></span></div>
                 <div class="report-shots" data-report-target="shots">
                     @foreach ($report->photos as $m)
                         <label class="report-shot">

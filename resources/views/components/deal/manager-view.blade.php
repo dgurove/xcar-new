@@ -122,8 +122,8 @@
                 <div>
                     <p class="field-label mb-1">Добавить</p>
                     <div class="list" data-controller="photos" data-photos-url-value="/offers/{{ $offer->number }}/media" data-photos-collection-value="papers">
-                        <button type="button" class="row w-full text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $id }}-contact:open"><x-ui.row-icon name="plus" size="s" tone="accent"/><span class="flex-1 font-medium text-accent-text">Контакт</span></button>
-                        <label class="row relative w-full cursor-pointer"><x-ui.row-icon name="plus" size="s" tone="accent"/><span class="flex-1 font-medium text-accent-text">Документ</span>
+                        <button type="button" class="row w-full text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $id }}-contact:open"><x-ui.row-icon name="plus" size="s" tone="accent"/><span class="flex-1 text-accent-text">Контакт</span></button>
+                        <label class="row relative w-full cursor-pointer"><x-ui.row-icon name="plus" size="s" tone="accent"/><span class="flex-1 text-accent-text">Документ</span>
                             <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx,.xls,.xlsx" multiple class="sr-only" data-photos-target="input" data-action="change->photos#upload"></label>
                         <div hidden data-photos-target="progress" class="px-3 pb-3"><div class="mb-1 text-sm text-ink-muted" data-label></div><div class="h-1.5 overflow-hidden rounded-full bg-surface-3"><div class="h-full bg-accent transition-[width]" data-bar style="width:0"></div></div></div>
                     </div>
@@ -176,7 +176,7 @@
                         <form method="post" action="/settings/supplier-phones" data-turbo-confirm="Вы уверены?" data-turbo-confirm-text="{{ $p }} уйдёт из контактов владельца во всех машинах и менеджеру больше не покажется">
                             @csrf
                             <input type="hidden" name="phone" value="{{ $p }}"><input type="hidden" name="vendor_id" value="{{ $offer->vendor_id }}">
-                            <button class="row w-full text-left" data-turbo-confirm-label="Да, это сотрудник поставщика"><x-ui.row-icon name="ban" size="s" tone="danger"/><span class="flex-1 font-medium text-danger">{{ $p }}</span></button>
+                            <button class="row w-full text-left" data-turbo-confirm-label="Да, это сотрудник поставщика"><x-ui.row-icon name="ban" size="s" tone="danger"/><span class="flex-1 text-danger">{{ $p }}</span></button>
                         </form>
                     @endforeach
                 </div>

@@ -20,7 +20,7 @@
              подтвердившему или другому менеджеру, «Вернуть в продажу» на часы, «Отказаться…» (с письмом поставщику или без). --}}
         @php $refusedDeal = \App\Offers\Actions\RefuseDeal::lastRefused($offer); @endphp
         <div>
-            <h2 class="text-base font-medium">Отказ от сделки <span class="nums text-sm font-normal text-ink-muted">{!! \App\Support\Ago::html($offer->refused_at, true, words: false) !!}</span></h2>
+            <h2 class="text-base">Отказ от сделки <span class="nums text-sm font-normal text-ink-muted">{!! \App\Support\Ago::html($offer->refused_at, true, words: false) !!}</span></h2>
             @if ($refusedDeal?->buyer || $refusedDeal?->close_note)
                 <p class="mt-1 text-sm text-ink-muted">{{ collect([$refusedDeal->buyer?->shortName(), $refusedDeal->close_note])->filter()->implode(': ') }}</p>
             @endif
@@ -42,7 +42,7 @@
             </x-ui.sheet>
         </div>
     @elseif ($kind === 'slot')
-        <h2 class="text-base font-medium">Выйдет {{ Slots::phrase($offer->slot_at) }}</h2>
+        <h2 class="text-base">Выйдет {{ Slots::phrase($offer->slot_at) }}</h2>
         <div class="flex flex-wrap gap-2" data-controller="sheet">
             <form method="post" action="/offers/{{ $n }}/state" data-price-guard="publish" data-price-guard-offer="{{ $n }}" class="flex basis-full">
                 @csrf<input type="hidden" name="state" value="open"><input type="hidden" name="when" value="{{ Slots::NOW }}">
@@ -69,10 +69,10 @@
              заголовка, поля — подписью сверху на светлой плашке, а не строкой настроек. --}}
         <div class="flex flex-wrap items-baseline gap-x-2">
             @if ($vi)
-                <h2 class="text-base font-medium">Интерес у поставщика</h2>
+                <h2 class="text-base">Интерес у поставщика</h2>
                 <span class="nums text-sm text-ink-muted">выразили {{ \App\Support\Ago::day($offer->vendor_interest_at) }} по {{ \App\Support\Money::rub((int) $offer->floor_price) }}</span>
             @else
-                <h2 class="text-base font-medium">Без подтверждений</h2>
+                <h2 class="text-base">Без подтверждений</h2>
                 <span class="nums text-sm text-ink-muted">приём закрыт {{ \App\Support\Ago::day($offer->intake_closed_at, true) }}@if ($times > 1), выставляли {{ $times }} {{ \App\Support\Plural::of($times, ['раз', 'раза', 'раз']) }}@endif</span>
             @endif
         </div>
@@ -133,7 +133,7 @@
             @endif
         @endif
     @elseif ($kind === 'auction')
-        <h2 class="text-base font-medium">На аукционе{{ $offer->auction_at ? ' с '.\App\Support\Ago::day($offer->auction_at) : '' }}</h2>
+        <h2 class="text-base">На аукционе{{ $offer->auction_at ? ' с '.\App\Support\Ago::day($offer->auction_at) : '' }}</h2>
         <div class="flex flex-wrap gap-2">
             @if (\App\Offers\Actions\SellAtAuction::allows($offer, auth()->user()))
                 <button type="button" class="btn btn-s btn-accent basis-full" data-controller="emit" data-action="emit#send" data-emit-event-param="auction-sale-{{ $n }}:open">Продана на аукционе</button>
@@ -148,12 +148,12 @@
                  сведений над этим (`admin.car.facts`) — тогда «сделка …» не повторяем (15.11.2026). --}}
             @php $by = $offer->events()->where('type', \App\Offers\OfferEventType::SupplierDeclined)->with('user')->first(); @endphp
             <div>
-                <h2 class="text-base font-medium text-danger">Поставщик отказал{{ $declined->closed_at ? ' '.\App\Support\Ago::day($declined->closed_at) : '' }}</h2>
+                <h2 class="text-base text-danger">Поставщик отказал{{ $declined->closed_at ? ' '.\App\Support\Ago::day($declined->closed_at) : '' }}</h2>
                 <p class="text-sm text-ink-muted">{{ collect([$declined->buyer && ! (($holderActs ?? false) && ($car->holder()['user'] ?? null)?->id === $declined->buyer_id) ? 'сделка '.$declined->buyer->shortName() : null, $by?->user ? 'отметил '.$by->user->shortName() : null])->filter()->implode(', ') }}</p>
                 @if ($declined->close_note)<p class="mt-2">{{ $declined->close_note }}</p>@endif
             </div>
         @else
-            <h2 class="text-base font-medium">{{ $offer->state === OfferState::Cancelled ? 'Снято' : 'В архиве' }}</h2>
+            <h2 class="text-base">{{ $offer->state === OfferState::Cancelled ? 'Снято' : 'В архиве' }}</h2>
         @endif
         <div class="flex flex-wrap gap-2">
             @foreach ($transitions as [$next, $label])

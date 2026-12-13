@@ -83,7 +83,7 @@
     <td class="{{ $col->classes() }} {{ $binding && \App\Offers\Binding::panics($binding) ? 'text-danger' : 'text-ink-muted' }}">{{ $binding?->binding_until ? \App\Offers\Binding::html($binding->binding_until) : '' }}</td>
         @break
         @case('to')
-    <td class="{{ $col->classes() }}">@if ($manager)<x-ui.person :user="$manager"/>@elseif ($to)<span class="text-ink-muted">{{ $to }}</span>@endif @if ($far)<span class="block text-sm text-ink-dim">между регионами</span>@endif</td>
+    <td class="{{ $col->classes() }}">@if ($manager)<x-ui.person :user="$manager"/>@elseif ($to)<span class="text-ink-muted">{{ $to }}</span>@endif @if ($far)<span class="block text-sm text-ink-muted">между регионами</span>@endif</td>
         @break
         @case('city')
     <td class="{{ $col->classes() }}">@if ($city = $t->city())<x-ui.place class="whitespace-nowrap text-ink-muted">{{ $city }}</x-ui.place>@endif</td>

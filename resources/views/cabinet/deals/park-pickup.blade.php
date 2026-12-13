@@ -35,9 +35,9 @@
     </div>
 
     @if ($revoked)
-        <p class="text-sm font-medium text-urgent">Парковка погасила пропуск{{ $revoked->revoke_reason ? ': '.mb_lcfirst($revoked->revoke_reason) : '' }}. Нужно выбрать, кто заберёт, выдадим новый</p>
+        <p class="text-sm text-urgent">Парковка погасила пропуск{{ $revoked->revoke_reason ? ': '.mb_lcfirst($revoked->revoke_reason) : '' }}. Нужно выбрать, кто заберёт, выдадим новый</p>
     @elseif ($pass?->used_at)
-        <p class="font-medium text-open">Выдан {{ \App\Support\Ago::html($pass->used_at, true, words: false) }}</p>
+        <p class="text-open">Выдан {{ \App\Support\Ago::html($pass->used_at, true, words: false) }}</p>
     @elseif ($pass)
         <div class="pass-card">
             <div class="pass-state pass-state--open"><x-ui.icon name="check-circle" class="size-5"/>Пропуск: {{ $pass->name }}</div>

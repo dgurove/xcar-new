@@ -47,7 +47,7 @@
                         <span class="row-sub">
                             @foreach ($services as $service)
                                 @php [$ladder, $isOwn] = $cell($catValue, $service); $label = Tariff::ladderLabel($ladder); @endphp
-                                @if ($label)<span class="nums {{ $isOwn ? 'text-ink' : 'text-ink-dim' }}">{{ $service->label() }} {{ $label }}</span>@endif
+                                @if ($label)<span class="nums {{ $isOwn ? 'text-ink' : 'text-ink-muted' }}">{{ $service->label() }} {{ $label }}</span>@endif
                             @endforeach
                         </span>
                     </span>

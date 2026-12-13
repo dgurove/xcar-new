@@ -45,7 +45,7 @@
                                         <label class="row row-check" data-freeze-filter-target="option" data-group="{{ $key }}" data-value="{{ $o['value'] }}">
                                             @if ($o['vendor'])<x-vendor.logo :vendor="$o['vendor']" class="facet-mark size-7 shrink-0"/>@endif
                                             <span class="min-w-0 flex-1 truncate" data-label>{{ $o['label'] }}</span>
-                                            <span class="nums text-sm text-ink-dim" data-count>{{ $o['n'] }}</span>
+                                            <span class="nums text-sm text-ink-muted" data-count>{{ $o['n'] }}</span>
                                             <span class="check"><input type="checkbox" value="{{ $o['value'] }}" checked data-freeze-filter-target="tick" data-group="{{ $key }}" data-action="freeze-filter#tick"></span>
                                         </label>
                                     @endforeach

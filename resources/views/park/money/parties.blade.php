@@ -10,7 +10,7 @@
             <div class="row" data-controller="sheet">
                 <button type="button" class="contents text-left" data-action="sheet#open">
                     <span class="min-w-0 flex-1">
-                        <span class="block truncate"><x-vendor.name :party="$p"/>@if ($p->is_self) <span class="text-ink-dim">мы</span>@endif</span>
+                        <span class="block truncate"><x-vendor.name :party="$p"/>@if ($p->is_self) <span class="text-ink-muted">мы</span>@endif</span>
                         <span class="row-sub">
                             <span>{{ $p->kind->label() }}</span>
                             @if ($p->inn)<span class="nums">ИНН {{ $p->inn }}</span>@endif
@@ -20,7 +20,7 @@
                     @if (! $p->billable() && ($p->is_self || $p->kind !== PartyKind::Person || $p->invoices_count))
                         <x-ui.state tone="urgent" class="shrink-0">{{ $p->filled() ? 'Нет банка' : 'Нет реквизитов' }}</x-ui.state>
                     @elseif ($p->invoices_count)
-                        <span class="nums shrink-0 text-sm text-ink-dim">{{ $p->invoices_count }} {{ \App\Support\Plural::of($p->invoices_count, ['счёт', 'счёта', 'счетов']) }}</span>
+                        <span class="nums shrink-0 text-sm text-ink-muted">{{ $p->invoices_count }} {{ \App\Support\Plural::of($p->invoices_count, ['счёт', 'счёта', 'счетов']) }}</span>
                     @endif
                     <x-ui.chevron/>
                 </button>

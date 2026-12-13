@@ -63,7 +63,7 @@
             <div data-controller="sheet" class="contents">
                 <button type="button" class="row w-full text-left transition-colors hover:bg-hover" data-action="sheet#open">
                     <x-ui.row-icon name="plus" tone="accent"/>
-                    <span class="min-w-0 flex-1 font-medium">Новая ссылка</span>
+                    <span class="min-w-0 flex-1">Новая ссылка</span>
                 </button>
                 <x-ui.sheet id="invite-new" title="Новая ссылка">
                     <form method="post" action="/contractors/invites" class="flex flex-col gap-3">

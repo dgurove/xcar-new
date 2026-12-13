@@ -32,7 +32,7 @@
                     <a href="#" class="plan-bar-link" data-yard-plan-target="barLink">
                         <span class="plan-bar-icon" data-yard-plan-target="barIcon"></span>
                         <span class="min-w-0 flex-1">
-                            <span class="block truncate font-medium" data-yard-plan-target="barTitle"></span>
+                            <span class="block truncate" data-yard-plan-target="barTitle"></span>
                             <span class="plan-bar-facts" data-yard-plan-target="barFacts"></span>
                         </span>
                         <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-dim"/>
@@ -42,7 +42,7 @@
             </div>
             @if ($loose->isNotEmpty())
                 <div class="plan-tray">
-                    <div class="plan-tray-title">Без места <span class="nums text-ink-dim">{{ $loose->count() }}</span></div>
+                    <div class="plan-tray-title">Без места <span class="nums text-ink-muted">{{ $loose->count() }}</span></div>
                     <div class="plan-tray-cars">
                         @foreach ($loose as $v)
                             <button type="button" class="plan-chip" data-yard-plan-target="tray" data-vehicle="{{ $v->id }}" data-find="{{ mb_strtolower(implode(' ', array_filter([$v->plate, $v->ref, $v->vin, $v->brand?->name]))) }}" data-action="yard-plan#take">

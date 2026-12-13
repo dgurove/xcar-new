@@ -17,7 +17,7 @@
     </div>
 @elseif ($show && $open->isNotEmpty())
     <section {{ $attributes->class('mb-8') }}>
-        <h2 class="list-head">Заморозка <span class="nums text-ink-dim">{{ $open->count() }}</span></h2>
+        <h2 class="list-head">Заморозка <span class="nums text-ink-muted">{{ $open->count() }}</span></h2>
         <div class="list">
             @foreach ($open as $f)
                 <div class="row items-center gap-3">

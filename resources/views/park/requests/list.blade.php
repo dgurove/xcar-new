@@ -20,5 +20,5 @@
     @foreach ($requests as $r)<x-park.request-card :req="$r" :mixed="$mixed" :arrive="$arrive[$r->vehicle_id] ?? null"/>@endforeach
 @endif
 @if (! ListView::isTable($view) && $requests->hasMorePages())
-    <div class="col-span-full py-6 text-center text-sm text-ink-dim" data-endless-next="{{ $requests->appends(request()->query())->nextPageUrl() }}">Ещё заявки…</div>
+    <div class="col-span-full py-6 text-center text-sm text-ink-muted" data-endless-next="{{ $requests->appends(request()->query())->nextPageUrl() }}">Ещё заявки…</div>
 @endif

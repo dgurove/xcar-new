@@ -10,7 +10,7 @@
 @endphp
 <div>
     <div @class(['leading-snug', 'history-note whitespace-pre-line' => $note])>{{ $event->text() }}@if (! $lane && method_exists($event, 'migtorgLot') && ($lot = $event->migtorgLot())) <a href="https://www.migtorg.com/lots/{{ $lot }}" class="nums text-accent-text hover:underline" target="_blank" rel="noopener">лот {{ $lot }}</a>@endif</div>
-    <div class="mt-0.5 flex items-center gap-2 text-xs text-ink-dim">
+    <div class="mt-0.5 flex items-center gap-2 text-xs text-ink-muted">
         <span class="nums">{{ \App\Support\Ago::html($event->created_at, true, words: false) }}</span>
         {{-- Кто — аватаром и именем; без человека — система (26.10.2026): почта конвертом, остальное искрой. --}}
         {{-- Поставщик (partner.xcar.ru) — с вендором: «Ирина Соколова, АльфаСтрахование». --}}

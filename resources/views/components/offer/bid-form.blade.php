@@ -77,7 +77,7 @@
             @endforeach
         </div>
     @endif
-    <label for="bid-amount" class="mt-4 block text-sm text-ink-dim">Цена, ₽</label>
+    <label for="bid-amount" class="mt-4 block text-sm text-ink-muted">Цена, ₽</label>
     <input type="hidden" name="amount" data-bid-target="amount" value="{{ old('amount', $myBid?->amount) }}">
     <input id="bid-amount" type="text" @unless ($garage) required @endunless inputmode="decimal" enterkeyhint="go" data-check-text="Нужна цена" class="field-input nums mt-1.5 text-lg" data-bid-target="display" data-action="input->bid#input" value="{{ old('amount', $myBid?->amount ? \App\Support\Money::nums($myBid->amount) : '') }}" autocomplete="off">
     @error('amount')<p class="mt-1.5 text-sm {{ $errors->has('low') ? 'text-urgent' : 'text-danger' }}">{{ $message }}</p>@enderror
@@ -89,6 +89,6 @@
     @if ($garage || $staff)<x-offer.bid-choice :offer="$offer" :garage="$garage" :staff="$staff"/>@endif
 </form>
 @if ($myBid)
-    <form method="post" action="{{ $withdraw }}" class="mt-2">@csrf<button type="submit" class="w-full py-2 text-sm text-ink-dim hover:text-danger" {{ \App\Offers\Warnings::html(\App\Offers\Warnings::BID_OFF, 'Да, отозвать', danger: true) }}>Отозвать</button></form>
+    <form method="post" action="{{ $withdraw }}" class="mt-2">@csrf<button type="submit" class="w-full py-2 text-sm text-ink-muted hover:text-danger" {{ \App\Offers\Warnings::html(\App\Offers\Warnings::BID_OFF, 'Да, отозвать', danger: true) }}>Отозвать</button></form>
 @endif
 @endif

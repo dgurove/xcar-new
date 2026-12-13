@@ -70,7 +70,7 @@
                     <li class="valuation-step" data-step="{{ $key }}" data-state="wait">
                         {!! $ring !!}
                         <span class="flex-1">{{ $label }}</span>
-                        <span class="nums text-sm text-ink-dim" data-count></span>
+                        <span class="nums text-sm text-ink-muted" data-count></span>
                     </li>
                 @endforeach
             </ol>

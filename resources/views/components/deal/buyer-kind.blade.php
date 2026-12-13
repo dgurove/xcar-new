@@ -11,7 +11,7 @@
             <input type="hidden" name="kind" value="{{ $kind }}">
             <button type="submit" class="buyer-kind">
                 <x-ui.row-icon :name="$icon" size="s"/>
-                <span class="min-w-0"><span class="block font-medium">{{ $title }}</span><span class="block text-sm text-ink-muted">{{ $sub }}</span></span>
+                <span class="min-w-0"><span class="block">{{ $title }}</span><span class="block text-sm text-ink-muted">{{ $sub }}</span></span>
             </button>
         </form>
     @endforeach

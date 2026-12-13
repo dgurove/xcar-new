@@ -18,7 +18,7 @@
 @if ($all->isNotEmpty())
     <div {{ $attributes }}>
         <div @class(['letters-head', 'letters-head--acts' => isset($tools)])>
-            <h2>{{ \App\Mail\Topic::of($main->isNotEmpty() ? $main : $all) ?? 'Письма' }} <span class="nums font-normal text-ink-dim">{{ \App\Mail\Chains\NodeTitle::count($main->isNotEmpty() ? $main : $all) }}</span></h2>
+            <h2>{{ \App\Mail\Topic::of($main->isNotEmpty() ? $main : $all) ?? 'Письма' }} <span class="nums font-normal text-ink-muted">{{ \App\Mail\Chains\NodeTitle::count($main->isNotEmpty() ? $main : $all) }}</span></h2>
             @if ($reply && ! isset($tools))
                 <button type="button" class="letter-ib -my-2 -mr-2" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $url.(str_contains($url, '?') ? '&' : '?').'reply=1' }}" title="{{ $ours ? 'Написать' : 'Ответить' }}" aria-label="{{ $ours ? 'Написать' : 'Ответить' }}"><x-ui.icon name="mail-reply" class="size-5"/></button>
             @endif
@@ -32,7 +32,7 @@
         @isset($above){{ $above }}@endisset
         @if ($main->isNotEmpty())<x-mail.rail :messages="$main" :url="$url" :asks="$asks" :stages="$stages" :fold="$fold"/>@endif
         @if ($park->isNotEmpty())
-            <p class="mt-4 mb-1 text-sm text-ink-dim">Письма парковки <span class="nums">{{ \App\Mail\Chains\NodeTitle::count($park) }}</span></p>
+            <p class="mt-4 mb-1 text-sm text-ink-muted">Письма парковки <span class="nums">{{ \App\Mail\Chains\NodeTitle::count($park) }}</span></p>
             <x-mail.rail :messages="$park" :url="$url" :asks="$asks" :stages="$stages" :fold="$fold"/>
         @endif
     </div>

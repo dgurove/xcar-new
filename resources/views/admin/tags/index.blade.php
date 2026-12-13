@@ -8,7 +8,7 @@
         <div data-controller="sheet" class="contents">
             <x-ui.sheet-row>
                 <x-ui.row-icon name="plus" tone="accent"/>
-                <span class="min-w-0 flex-1 font-medium">Новая метка</span>
+                <span class="min-w-0 flex-1">Новая метка</span>
             </x-ui.sheet-row>
             <x-ui.sheet id="tag-new" title="Новая метка" tall>
                 <form method="post" action="/settings/tags" class="flex flex-col gap-4">
@@ -25,9 +25,9 @@
     <div class="list" data-controller="order" data-order-url-value="/settings/tags/order">
         @foreach ($tags as $tag)
             <div class="row" data-id="{{ $tag->id }}" data-controller="sheet">
-                <span class="cursor-grab touch-none text-ink-dim" data-handle><x-ui.icon name="grip" class="size-5"/></span>
+                <span class="cursor-grab touch-none text-ink-muted" data-handle><x-ui.icon name="grip" class="size-5"/></span>
                 <span class="size-3 shrink-0 rounded-full" style="background: {{ $palette[$tag->color] ?? $palette['grey'] }}"></span>
-                <span class="min-w-0 flex-1 truncate font-medium">{{ $tag->name }}</span>
+                <span class="min-w-0 flex-1 truncate">{{ $tag->name }}</span>
                 {{-- Вендоры, чьим предложениям метка ставится сама, — логотипами. --}}
                 @if ($tag->vendors->isNotEmpty())<span class="flex shrink-0 items-center gap-1" title="Ставится: {{ $tag->vendors->pluck('name')->implode(', ') }}">@foreach ($tag->vendors as $v)<x-vendor.logo :vendor="$v" class="size-5"/>@endforeach</span>@endif
                 @if ($used[$tag->name] ?? 0)<a href="/offers?q={{ urlencode($tag->name) }}" class="chip nums font-normal">{{ $used[$tag->name] }}</a>@endif

@@ -20,7 +20,7 @@
         <x-ui.table id="yards" class="mt-6" :view="$view">
             <x-slot:head><tr><x-ui.th :sort="$sort" key="name" class="grow">Парковка</x-ui.th><th class="cell-dim hidden sm:table-cell">Город</th><th class="num hidden sm:table-cell">Мест</th><x-ui.th :sort="$sort" key="stored" class="num">Занято</x-ui.th><x-ui.th :sort="$sort" key="free" class="num">Свободно</x-ui.th></tr></x-slot:head>
             @foreach ($yards as $yard)
-                <tr data-detail-key="{{ $yard->id }}" id="yard-{{ $yard->id }}" class="{{ $yard->is_active ? '' : 'text-ink-dim' }}">
+                <tr data-detail-key="{{ $yard->id }}" id="yard-{{ $yard->id }}" class="{{ $yard->is_active ? '' : 'text-ink-muted' }}">
                     <td class="grow">
                         <x-ui.row-link :key="$yard->id"><span class="cell-title">{{ $yard->name }}</span></x-ui.row-link>
                         <span class="cell-sub">@unless ($yard->is_active)<span>закрыта</span>@endunless<span class="sm:hidden">{{ trim(($yard->settlement?->title() ?? '').', '.($yard->address ?? ''), ', ') }}</span></span>
@@ -41,7 +41,7 @@
                             <div class="truncate">{{ $yard->name }}</div>
                             <div class="row-sub">@unless ($yard->is_active)<span class="text-ink">закрыта</span>@endunless<span>{{ trim(($yard->settlement?->title() ?? '').', '.($yard->address ?? ''), ', ') }}</span>@if ($yard->capacity)<span class="nums {{ $free($yard) === 0 ? 'text-danger' : '' }}">{{ $free($yard) }} свободно</span>@endif</div>
                         </div>
-                        <span class="nums shrink-0 text-ink-dim">{{ $yard->stored_vehicles_count }}</span>
+                        <span class="nums shrink-0 text-ink-muted">{{ $yard->stored_vehicles_count }}</span>
                         <x-ui.chevron/>
                     </x-ui.sheet-row>
                     <x-ui.sheet id="yard-{{ $yard->id }}" :title="$yard->name" wide>
@@ -59,7 +59,7 @@
                 <div class="box flex min-w-0 flex-col gap-3" @if ($admin) data-controller="sheet" @endif>
                     <div class="flex items-start gap-2">
                         <div class="min-w-0 flex-1">
-                            <div class="font-medium">{{ $yard->name }}@unless ($yard->is_active) <x-ui.state tone="closed">закрыта</x-ui.state>@endunless</div>
+                            <div>{{ $yard->name }}@unless ($yard->is_active) <x-ui.state tone="closed">закрыта</x-ui.state>@endunless</div>
                             {{-- Адрес и свободные места — фразой, места — ссылкой в «Наличие» этой парковки. --}}
                             <div class="detail-line !mt-1 text-sm">
                                 @if ($yard->settlement || $yard->address)<x-ui.place>{{ trim(($yard->settlement?->title() ?? '').', '.($yard->address ?? ''), ', ') }}</x-ui.place>@endif

@@ -16,7 +16,7 @@
     <div class="list">
         <div class="row justify-between gap-3">
             <span class="text-ink-muted">{{ $days }} {{ \App\Support\Plural::of($days, ['день', 'дня', 'дней']) }}{{ $own ? ', своя сумма' : ($rate['text'] ? ' по '.$rate['text'] : '') }}</span>
-            <span class="nums font-bold">{{ Money::rub($total['amount']) }}</span>
+            <span class="nums font-semibold">{{ Money::rub($total['amount']) }}</span>
         </div>
         @if ($unbilled > 0)
             <a href="/cars/{{ $vehicle->id }}/invoices/new" data-turbo-frame="_top" class="row justify-between gap-3">

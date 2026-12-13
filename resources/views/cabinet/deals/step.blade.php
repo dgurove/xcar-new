@@ -53,12 +53,12 @@
 @endphp
 <div class="flex flex-col gap-4">
     @if ($doneForMe)
-        <p><span class="font-medium text-open">Завершена</span> <span class="nums text-sm text-ink-muted">{{ $deal->manager_done_at->timezone('Europe/Moscow')->format('d.m.Y H:i') }}</span></p>
+        <p><span class="text-open">Завершена</span> <span class="nums text-sm text-ink-muted">{{ $deal->manager_done_at->timezone('Europe/Moscow')->format('d.m.Y H:i') }}</span></p>
     @endif
     @if (! $deal->isLive() && ! $deal->isGarage())
         {{-- Закончилась — состояние словом с датой, без своей плашки, и на телефоне тоже (11.10.2026: там закрытая сделка
              выглядела идущей). Гаражной его пишет своя карточка суммы. --}}
-        <p><span class="font-medium {{ $deal->state === DealState::Done ? 'text-open' : 'text-danger' }}">{{ $deal->declinedBySupplier() ? 'Поставщик отказал в продаже' : $deal->state->label() }}</span>@if ($deal->closed_at) <span class="nums text-sm text-ink-muted">{{ $deal->closed_at->format('d.m.Y H:i') }}</span>@endif</p>
+        <p><span class="{{ $deal->state === DealState::Done ? 'text-open' : 'text-danger' }}">{{ $deal->declinedBySupplier() ? 'Поставщик отказал в продаже' : $deal->state->label() }}</span>@if ($deal->closed_at) <span class="nums text-sm text-ink-muted">{{ $deal->closed_at->format('d.m.Y H:i') }}</span>@endif</p>
         {{-- Причина отказа поставщика (28.10.2026) — своими словами сотрудника, без названия вендора. --}}
         @if ($deal->declinedBySupplier() && $deal->close_note)<p class="text-ink-muted">{{ \App\Support\VendorNames::strip($deal->close_note) }}</p>@endif
     @endif
@@ -87,7 +87,7 @@
             @endif
             {{-- Вернули на оплату («Оплата не поступила») — факт: какая оплата и почему, пока не сообщил об оплате заново. --}}
             @if ($requirement && $rejected && ! $needsBuyer && ! $needsPrice && ! $paidUp && ! $consent)
-                <p class="mt-2 font-medium text-urgent">Оплата <span class="nums">{{ \App\Support\Money::rub($rejected->amount) }}</span> от <span class="nums">{{ \App\Support\Ago::html($rejected->paid_at, words: false) }}</span> не поступила{{ $rejected->reject_reason ? ': '.$rejected->reject_reason : '' }}</p>
+                <p class="mt-2 text-urgent">Оплата <span class="nums">{{ \App\Support\Money::rub($rejected->amount) }}</span> от <span class="nums">{{ \App\Support\Ago::html($rejected->paid_at, words: false) }}</span> не поступила{{ $rejected->reject_reason ? ': '.$rejected->reject_reason : '' }}</p>
             @endif
 
             {{-- Под шапкой — только то, что не про деньги и документы (18.11.2026, владелец: «везде один блок с суммами, счётом,

@@ -10,7 +10,7 @@
             </div>
         @endforeach
         @if ($car->price_final)
-            <div class="flex items-center justify-between gap-3"><dt class="text-ink-dim">Админская цена</dt><dd class="nums font-medium">{{ \App\Support\Money::rub($car->price_final) }}</dd></div>
+            <div class="flex items-center justify-between gap-3"><dt class="text-ink-muted">Админская цена</dt><dd class="nums">{{ \App\Support\Money::rub($car->price_final) }}</dd></div>
         @endif
     </dl>
 @endif

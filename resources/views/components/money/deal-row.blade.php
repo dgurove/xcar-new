@@ -14,7 +14,7 @@
     @if ($m->amount !== null)
         <span class="shrink-0 text-right">
             <span class="nums block {{ $m->amountClass() }}">{{ Money::rub($m->amount) }}</span>
-            @if ($caption)<span class="block text-xs text-ink-dim">{{ mb_strtolower($caption) }}</span>@endif
+            @if ($caption)<span class="block text-xs text-ink-muted">{{ mb_strtolower($caption) }}</span>@endif
         </span>
     @endif
 </a>

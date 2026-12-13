@@ -18,7 +18,7 @@
         <div class="nums flex flex-wrap items-center gap-1">
             @foreach ($elements as $element)
                 @if (is_string($element))
-                    <span class="w-6 text-center text-ink-dim">…</span>
+                    <span class="w-6 text-center text-ink-muted">…</span>
                 @else
                     @foreach ($element as $page => $url)
                         @if ($page == $paginator->currentPage())

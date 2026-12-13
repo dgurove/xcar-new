@@ -27,7 +27,7 @@
         <section class="box parsing-car" data-controller="car-variants" data-car-variants-url-value="/settings/parsing/cars/{{ $car->id }}/fields">
             <div class="parsing-top">
                 <x-ui.cat-icon :category="$offer?->category()" class="size-5 shrink-0"/>
-                <span class="min-w-0 truncate font-medium">{{ $title }}</span>
+                <span class="min-w-0 truncate">{{ $title }}</span>
                 <span class="parsing-meta">
                 <span class="parsing-codes">
                     <x-vendor.ref :vendor="$offer?->vendor ?? $vehicle?->vendor" :ref="$offer?->claim_ref ?? $vehicle?->ref"/>

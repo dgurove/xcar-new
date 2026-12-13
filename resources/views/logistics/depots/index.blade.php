@@ -17,7 +17,7 @@
             <div class="contents" data-controller="sheet">
                 <button type="button" class="row w-full text-left transition-colors hover:bg-hover" data-action="sheet#open">
                     <x-ui.row-icon name="plus" tone="accent"/>
-                    <span class="min-w-0 flex-1 font-medium">Добавить стоянку</span>
+                    <span class="min-w-0 flex-1">Добавить стоянку</span>
                 </button>
                 <x-ui.sheet id="depot-new" title="Стоянка">
                     @include('logistics.depots.fields', ['depot' => new Depot, 'action' => '/depots', 'id' => 'new'])

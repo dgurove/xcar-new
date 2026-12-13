@@ -21,7 +21,7 @@
                     @csrf @method('put')
                     <label class="row row-switch">
                         <x-ui.row-icon name="smartphone"/>
-                        <span class="min-w-0 flex-1 font-medium">Вход только с одного устройства</span>
+                        <span class="min-w-0 flex-1">Вход только с одного устройства</span>
                         <input type="hidden" name="on" value="0">
                         <input type="checkbox" name="on" value="1" class="switch" @checked(\App\Users\Access\Lock::single()) @disabled(\App\Users\Access\Lock::enabled()) data-action="change->autosubmit#submit">
                     </label>
@@ -30,7 +30,7 @@
                     @csrf @method('put')
                     <label class="row row-switch">
                         <x-ui.row-icon name="key"/>
-                        <span class="min-w-0 flex-1 font-medium">Одно устройство, вход через Telegram, {{ \App\Users\Access\Lock::minutes() }} {{ \App\Support\Plural::of(\App\Users\Access\Lock::minutes(), ['минута', 'минуты', 'минут']) }}</span>
+                        <span class="min-w-0 flex-1">Одно устройство, вход через Telegram, {{ \App\Users\Access\Lock::minutes() }} {{ \App\Support\Plural::of(\App\Users\Access\Lock::minutes(), ['минута', 'минуты', 'минут']) }}</span>
                         <input type="hidden" name="on" value="0">
                         <input type="checkbox" name="on" value="1" class="switch" @checked(\App\Users\Access\Lock::enabled()) data-action="change->autosubmit#submit">
                     </label>

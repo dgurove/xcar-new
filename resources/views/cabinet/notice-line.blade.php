@@ -12,11 +12,11 @@
 @endif
 <span class="min-w-0 flex-1">
     <span class="flex items-center gap-2">
-        <span @class(['min-w-0 flex-1 truncate', 'font-medium' => ! $item->read_at, 'text-danger' => $alarm])>{{ $r['car'] }}</span>
+        <span @class(['min-w-0 flex-1 truncate', 'font-semibold' => ! $item->read_at, 'text-danger' => $alarm])>{{ $r['car'] }}</span>
         @unless ($item->read_at)<span class="notice-dot {{ $alarm ? 'bg-danger' : 'bg-accent' }}"></span>@endunless
-        <time class="nums shrink-0 text-xs text-ink-dim">{{ $item->created_at->timezone('Europe/Moscow')->format('H:i') }}</time>
+        <time class="nums shrink-0 text-xs text-ink-muted">{{ $item->created_at->timezone('Europe/Moscow')->format('H:i') }}</time>
     </span>
     @if ($r['what'])
-        <span @class(['notice-what', 'notice-what--mini' => $mini])>{{ $r['what'] }}@if ($r['more'] && ! $mini) <span class="text-ink-dim">{{ $r['more'] }}</span>@endif</span>
+        <span @class(['notice-what', 'notice-what--mini' => $mini])>{{ $r['what'] }}@if ($r['more'] && ! $mini) <span class="text-ink-muted">{{ $r['more'] }}</span>@endif</span>
     @endif
 </span>

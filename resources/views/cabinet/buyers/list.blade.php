@@ -7,7 +7,7 @@
         @if ($manages)
         <a href="/buyers/interest" class="row">
             <x-ui.row-icon name="flag"/>
-            <span class="min-w-0 flex-1 font-medium">Интерес</span>
+            <span class="min-w-0 flex-1">Интерес</span>
             @if ($interestNew)
                 <span class="badge">{{ $interestNew }}</span>
             @elseif ($interestAll)
@@ -37,7 +37,7 @@
                 <a href="/buyers/groups/{{ $g->id }}" class="row">
                     <x-ui.row-icon name="users"/>
                     <span class="min-w-0 flex-1">
-                        <span class="block truncate font-medium">{{ $g->name }}</span>
+                        <span class="block truncate">{{ $g->name }}</span>
                         <span class="row-sub">
                             <span class="tag nums">{{ $g->members_count }} {{ \App\Support\Plural::of($g->members_count, ['человек', 'человека', 'человек']) }}</span>
                             @if ($groupSeen[$g->id] ?? 0)<span class="tag nums">открыто {{ $groupSeen[$g->id] }}</span>@endif
@@ -49,7 +49,7 @@
             <div data-controller="sheet" class="contents">
                 <x-ui.sheet-row>
                     <x-ui.row-icon name="plus" tone="accent"/>
-                    <span class="min-w-0 flex-1 font-medium">Новая группа</span>
+                    <span class="min-w-0 flex-1">Новая группа</span>
                 </x-ui.sheet-row>
                 <x-ui.sheet id="group-new" title="Новая группа">
                     <form method="post" action="/buyers/groups" class="flex flex-col gap-4">
@@ -90,7 +90,7 @@
                     <a href="/buyers/{{ $buyer->id }}" class="absolute inset-0 rounded-(--radius-l)" aria-label="{{ $buyer->name }}"></a>
                     <x-ui.avatar :user="$buyer" :size="44"/>
                     <span class="min-w-0 flex-1">
-                        <span class="block truncate font-medium">{{ $buyer->name }}</span>
+                        <span class="block truncate">{{ $buyer->name }}</span>
                         <span class="row-sub">
                             @if ($buyer->login)<span class="tag nums">{{ $buyer->login }}</span>@endif
                             @if ($buyer->phone)<x-ui.tel :value="$buyer->phone" class="tag relative z-10"/>@endif
@@ -99,7 +99,7 @@
                     </span>
                     {{-- Числа — столбиком, как цена и состояние в сделках. --}}
                     <span class="flex shrink-0 flex-col items-end gap-1.5">
-                        @if ($interests[$buyer->id] ?? 0)<span class="nums text-sm font-medium text-accent-text">интерес {{ $interests[$buyer->id] }}</span>@endif
+                        @if ($interests[$buyer->id] ?? 0)<span class="nums text-sm text-accent-text">интерес {{ $interests[$buyer->id] }}</span>@endif
                         {{-- Без доступа ничего не видит — не «видит все» (11.11.2026, владелец); во вкладке «Без доступа» это и так
                              сказано, пометка — только в поиске, где все вместе. --}}
                         @if (! $manages)

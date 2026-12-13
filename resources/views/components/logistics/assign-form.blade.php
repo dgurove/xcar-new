@@ -71,7 +71,7 @@
             <div class="info-row">
                 <x-ui.cat-icon :category="$car?->category" class="info-icon size-5"/>
                 <span class="min-w-0 flex-1">
-                    <span class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="font-medium">{{ $carTitle }}</span><x-ui.plate :value="$car?->plate"/></span>
+                    <span class="flex flex-wrap items-center gap-x-2 gap-y-1"><span>{{ $carTitle }}</span><x-ui.plate :value="$car?->plate"/></span>
                     <span class="mt-1.5 flex flex-wrap gap-1.5"><x-car.codes :vendor-id="$transport?->vendorId() ?? $offer?->vendor_id" :ref="$car?->claim_ref" :vin="$car?->vin"/></span>
                 </span>
             </div>
@@ -85,7 +85,7 @@
             <div class="info-row items-center">
                 <x-ui.avatar :user="$holder" :size="36"/>
                 <span class="min-w-0 flex-1">
-                    <span class="block truncate font-medium">{{ $holder->name }}</span>
+                    <span class="block truncate">{{ $holder->name }}</span>
                     <span class="info-sub mt-0">{{ $garageOf ? 'Менеджер, в гараж' : 'Менеджер сделки' }}</span>
                 </span>
             </div>

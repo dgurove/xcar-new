@@ -100,8 +100,8 @@
                 <div class="flex items-center gap-3">
                     @if ($ours)<x-chat.avatar :size="40"/>@else<x-ui.avatar :user="$who" :size="40"/>@endif
                     <div class="min-w-0 flex-1">
-                        <div class="bid-line-name">{{ $bid->holderName() }}@if (! $ours && $who->isSuperBuyer()) <span class="text-sm font-normal text-ink-dim">супер-покупатель</span>@endif</div>
-                        <div class="text-sm text-ink-dim nums">{{ \App\Support\Ago::html($bid->created_at, true, words: false) }}</div>
+                        <div class="bid-line-name">{{ $bid->holderName() }}@if (! $ours && $who->isSuperBuyer()) <span class="text-sm font-normal text-ink-muted">супер-покупатель</span>@endif</div>
+                        <div class="text-sm text-ink-muted nums">{{ \App\Support\Ago::html($bid->created_at, true, words: false) }}</div>
                     </div>
                     <span class="bid-line-end">{!! $sum !!}</span>
                 </div>
@@ -109,7 +109,7 @@
                 @if ($bid->comment)<p class="mt-2 text-sm">{{ $bid->comment }}</p>@endif
                 {{-- Просит доп. запрос, если примут (27.11.2026, `bids.extra_picks`) — видно при выборе, кого принять. --}}
                 @if ($bid->extra_picks)<p class="mt-2 text-sm">Просит запросить: {{ \App\Offers\ExtraWant::wordsOf($bid->extra_picks, lower: true) }}</p>@endif
-                @if ($bid->byStaff())<p class="mt-1 text-sm text-ink-dim">внёс {{ $bid->placedBy?->shortName() }}</p>@endif
+                @if ($bid->byStaff())<p class="mt-1 text-sm text-ink-muted">внёс {{ $bid->placedBy?->shortName() }}</p>@endif
                 @if ($talk || ($active && $hands) || $dealUrl)
                     <div class="bid-sheet-acts">
                         @if ($talk)<x-offer.chat-button :offer="$offer" :user="$who" :chats="$chats"/>@endif

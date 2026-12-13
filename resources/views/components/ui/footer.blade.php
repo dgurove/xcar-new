@@ -30,6 +30,6 @@
                 <a href="{{ $home }}" class="header-btn-square flex h-[1.875rem] shrink-0 items-center justify-center" aria-label="XCAR"><x-ui.logo class="h-[1.875rem] w-auto"/></a>
             </div>
         @endif
-        <p class="nums mt-6 text-sm font-normal text-ink-dim">© XCAR {{ date('Y') }}</p>
+        <p class="nums mt-6 text-sm font-normal text-ink-muted">© XCAR {{ date('Y') }}</p>
     </div>
 </footer>

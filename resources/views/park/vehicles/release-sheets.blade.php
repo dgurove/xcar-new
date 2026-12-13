@@ -52,7 +52,7 @@
                         <label for="without-qr-reason" class="field-label">Почему выдаёте без QR</label>
                         <div class="relative">
                             <textarea id="without-qr-reason" name="without_qr_reason" form="{{ $formId }}" rows="4" class="field-input pb-8" data-min-length-target="input" data-action="input->min-length#check">{{ old('without_qr_reason') }}</textarea>
-                            <span class="nums pointer-events-none absolute bottom-2.5 right-3.5 text-xs text-ink-dim" data-min-length-target="counter"></span>
+                            <span class="nums pointer-events-none absolute bottom-2.5 right-3.5 text-xs text-ink-muted" data-min-length-target="counter"></span>
                         </div>
                         @error('without_qr_reason')<p class="field-error">{{ $message }}</p>@enderror
                     </div>

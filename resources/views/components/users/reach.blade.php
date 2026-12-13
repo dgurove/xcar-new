@@ -26,7 +26,7 @@
             @if ($user->telegram_chat_id)
                 <span class="text-ink-muted">{{ $user->telegram_username ? '@'.$user->telegram_username : 'подключён' }}{{ $user->wantsTelegram() ? '' : ', выключен' }}</span>
             @else
-                <span class="text-ink-dim">не подключён</span>
+                <span class="text-ink-muted">не подключён</span>
             @endif
         </div>
         @foreach ($subs as $sub)
@@ -39,7 +39,7 @@
                 @elseif ($sub->confirmed_at)
                     <span class="text-ink-muted">проверено {{ \App\Support\Ago::html($sub->confirmed_at, short: true) }}</span>
                 @else
-                    <span class="text-ink-dim">не проверено{{ $sub->last_sent_at ? ', ушло '.Ago::stamp($sub->last_sent_at) : '' }}</span>
+                    <span class="text-ink-muted">не проверено{{ $sub->last_sent_at ? ', ушло '.Ago::stamp($sub->last_sent_at) : '' }}</span>
                 @endif
             </div>
         @endforeach

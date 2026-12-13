@@ -22,7 +22,7 @@
          машина: окошко сменило карточку, а шторка говорила только «Выставить в продажу»). --}}
     @if ($offer)
         <div class="mb-4">
-            <div class="font-medium">{{ $offer->titleWithYear() }}</div>
+            <div>{{ $offer->titleWithYear() }}</div>
             <div class="text-sm text-ink-muted">@if ($offer->claim_ref)<span class="nums">{{ $offer->claim_ref }}</span>, @endif цена продажи <span class="nums text-ink">{{ $offer->asking_price ? \App\Support\Money::rub($offer->asking_price) : 'не вписана' }}</span></div>
         </div>
     @endif

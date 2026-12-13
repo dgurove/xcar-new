@@ -4,7 +4,7 @@
 @props(['prev' => null, 'next' => null, 'index' => null, 'total' => 0, 'lg' => false])
 <div {{ $attributes->merge(['class' => 'flex items-center gap-0.5 sm:gap-1']) }} data-controller="nav">
     @if ($index !== null)
-        <span class="nums mr-1 shrink-0 text-xs font-normal text-ink-dim sm:mr-2">{{ $index }}/{{ $total }}</span>
+        <span class="nums mr-1 shrink-0 text-xs font-normal text-ink-muted sm:mr-2">{{ $index }}/{{ $total }}</span>
     @endif
     @foreach ([['prev', $prev, 'Предыдущее', 'chevron-left'], ['next', $next, 'Следующее', 'chevron-right']] as [$dir, $href, $label, $icon])
         @if ($href)

@@ -20,5 +20,5 @@
     <x-ui.big-tabs label="Сделки" :tabs="array_map(fn ($h) => $h[0], $heads)" :current="$current" :href="fn ($k) => $k"
         :badges="Nav::badges($user)" :live="array_filter(array_map(fn ($h) => $h[1], $heads))" {{ $attributes }}/>
 @else
-    <h1 {{ $attributes->class('head-title text-xl sm:text-2xl') }}>{{ $title ?? ($heads[$current][0] ?? 'Сделки') }}@if ($count !== null) <span class="nums ml-2 text-base font-normal text-ink-dim" data-shell-count>{{ $count }}</span>@endif</h1>
+    <h1 {{ $attributes->class('head-title text-xl sm:text-2xl') }}>{{ $title ?? ($heads[$current][0] ?? 'Сделки') }}@if ($count !== null) <span class="nums ml-2 text-base font-normal text-ink-muted" data-shell-count>{{ $count }}</span>@endif</h1>
 @endif

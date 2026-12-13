@@ -135,7 +135,7 @@
         </div>
         <div class="flex flex-col gap-4">
             <x-ui.card :title="$i->isOwed() ? 'Кому выплатить' : 'Плательщик'">
-                <div class="font-medium"><x-vendor.name :party="$i->party"/></div>
+                <div><x-vendor.name :party="$i->party"/></div>
                 @if ($i->party->details())<div class="mt-1 text-sm text-ink-muted">{{ $i->party->details() }}</div>@endif
                 @if ($i->party->bankDetails())<div class="mt-1 text-sm text-ink-muted">{{ $i->party->bankDetails() }}</div>@endif
                 @if ($i->isOwed() && ! $i->party->payoutReady())<x-ui.pill tone="urgent" class="mt-2">Реквизитов для выплаты нет</x-ui.pill>@endif
@@ -144,13 +144,13 @@
             </x-ui.card>
             @if ($i->vehicle)
                 <x-ui.card title="ТС">
-                    <a href="{{ \App\Support\Surface::Park->url('/cars/'.$i->vehicle_id) }}" class="font-medium" data-turbo="false">{{ $i->vehicle->titleWithYear() }}</a>
+                    <a href="{{ \App\Support\Surface::Park->url('/cars/'.$i->vehicle_id) }}" data-turbo="false">{{ $i->vehicle->titleWithYear() }}</a>
                     <div class="mt-1.5 flex flex-wrap gap-1.5">@if ($i->vehicle->ref)<span class="tag nums">{{ $i->vehicle->ref }}</span>@endif @if ($i->vehicle->yard)<x-ui.place class="tag">{{ $i->vehicle->yard->name }}</x-ui.place>@endif</div>
                 </x-ui.card>
             @endif
             @if ($i->deal)
                 <x-ui.card title="Сделка">
-                    <a href="{{ $dealUrl }}" class="font-medium" @if (! str_starts_with($dealUrl, '/')) data-turbo="false" @endif>{{ $i->deal->offer?->titleWithYear() }}</a>
+                    <a href="{{ $dealUrl }}" @if (! str_starts_with($dealUrl, '/')) data-turbo="false" @endif>{{ $i->deal->offer?->titleWithYear() }}</a>
                     <div class="mt-1.5 flex flex-wrap gap-1.5"><span class="tag nums">№ {{ $i->deal->offer?->number }}</span>@if ($i->deal->buyer)<x-ui.person :user="$i->deal->buyer"/>@endif</div>
                 </x-ui.card>
             @endif

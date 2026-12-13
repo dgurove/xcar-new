@@ -18,7 +18,7 @@
     @foreach ($variants as $field => $v)
         <button type="button" class="row text-left" data-controller="car-variants" data-action="car-variants#open" data-car-variants-sheet-param="variants-{{ $field }}-{{ $lane->car_id }}">
             <span class="min-w-0 flex-1">
-                <span class="block text-sm text-ink-dim">{{ $v['label'] }}</span>
+                <span class="block text-sm text-ink-muted">{{ $v['label'] }}</span>
                 <span class="block break-words">{{ $v['current'] ? $v['current']['label'].' ' : '' }}<x-car.variant-hint :v="$v" plain/></span>
             </span>
             <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-dim"/>

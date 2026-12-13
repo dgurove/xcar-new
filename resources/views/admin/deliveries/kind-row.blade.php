@@ -18,16 +18,16 @@
     <td class="{{ $col->classes() }}">{{ \App\Support\Money::nums($r->sent) }}<span class="cell-sub sm:hidden">получили</span></td>
         @break
         @case('push')
-    <td class="{{ $col->classes() }}">@if ($r->push){{ \App\Support\Money::nums($r->push) }}@else<span class="text-ink-dim">—</span>@endif</td>
+    <td class="{{ $col->classes() }}">@if ($r->push){{ \App\Support\Money::nums($r->push) }}@else<span class="text-ink-muted">—</span>@endif</td>
         @break
         @case('telegram')
-    <td class="{{ $col->classes() }}">@if ($r->telegram){{ \App\Support\Money::nums($r->telegram) }}@else<span class="text-ink-dim">—</span>@endif</td>
+    <td class="{{ $col->classes() }}">@if ($r->telegram){{ \App\Support\Money::nums($r->telegram) }}@else<span class="text-ink-muted">—</span>@endif</td>
         @break
         @case('mail')
-    <td class="{{ $col->classes() }}">@if ($r->mail){{ \App\Support\Money::nums($r->mail) }}@else<span class="text-ink-dim">—</span>@endif</td>
+    <td class="{{ $col->classes() }}">@if ($r->mail){{ \App\Support\Money::nums($r->mail) }}@else<span class="text-ink-muted">—</span>@endif</td>
         @break
         @case('failed')
-    <td class="{{ $col->classes() }}">@if ($r->failed)<span class="text-danger">{{ $r->failed }}</span>@else<span class="text-ink-dim">—</span>@endif</td>
+    <td class="{{ $col->classes() }}">@if ($r->failed)<span class="text-danger">{{ $r->failed }}</span>@else<span class="text-ink-muted">—</span>@endif</td>
         @break
         @case('opened')
     <td class="{{ $col->classes() }}">{{ $pct($r) }}</td>

@@ -7,7 +7,7 @@
     <x-admin.tab-head :presets="$presets" preset="purchases" :counts="$counts" :sections="$sections" :sort="$sort" name="purchases">
         <x-slot:actions>
             {{-- На телефоне — кружок со значком: подписью кнопка уходила второй строкой под название. --}}
-            <a href="/purchases/limits" class="btn btn-s btn-quiet shrink-0 rounded-full" aria-label="Кому что не показывать" title="Кому что не показывать"><x-ui.icon name="eye-off" class="size-4"/><span class="hidden sm:inline">Кому что не показывать@if ($restricted) <span class="nums text-ink-dim">{{ $restricted }}</span>@endif</span></a>
+            <a href="/purchases/limits" class="btn btn-s btn-quiet shrink-0 rounded-full" aria-label="Кому что не показывать" title="Кому что не показывать"><x-ui.icon name="eye-off" class="size-4"/><span class="hidden sm:inline">Кому что не показывать@if ($restricted) <span class="nums text-ink-muted">{{ $restricted }}</span>@endif</span></a>
             <div class="contents" data-controller="sheet">
                 <button type="button" class="btn btn-s btn-accent rounded-full" data-action="sheet#open" aria-label="Новая закупка"><x-ui.icon name="plus" class="size-4"/><span class="hidden sm:inline"> Закупка</span></button>
                 <x-ui.sheet id="purchase-new" title="Новая закупка">
@@ -36,7 +36,7 @@
                         @endif
                     </div>
                 </div>
-                <span class="nums shrink-0 text-ink-dim">{{ $p->cars_count }} ТС</span>
+                <span class="nums shrink-0 text-ink-muted">{{ $p->cars_count }} ТС</span>
                 <x-ui.chevron/>
             </a>
         @empty

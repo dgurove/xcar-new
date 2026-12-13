@@ -10,6 +10,6 @@
         </span>
         @if ($slot->isNotEmpty())<span class="row-sub">{{ $slot }}</span>@endif
     </span>
-    @if ($action)<span class="shrink-0 text-ink-dim max-sm:hidden">{{ $action }}</span>@endif
+    @if ($action)<span class="shrink-0 text-ink-muted max-sm:hidden">{{ $action }}</span>@endif
     <x-ui.chevron/>
 </a>

@@ -11,7 +11,7 @@
     <template data-window-title>Письмо поставщику</template>
     <div class="flex flex-col gap-5" data-window-compact>
         <div>
-            <p class="text-lg font-medium">{{ $reissue ? 'Отправить поставщику новые реквизиты?' : ($position?->stage->name ?? 'Письмо поставщику') }}</p>
+            <p class="text-lg font-semibold">{{ $reissue ? 'Отправить поставщику новые реквизиты?' : ($position?->stage->name ?? 'Письмо поставщику') }}</p>
             <p class="text-sm text-ink-muted">{{ $offer->titleWithYear() }}, {{ $offer->vendor?->name }}</p>
         </div>
         <div class="flex flex-col gap-2">

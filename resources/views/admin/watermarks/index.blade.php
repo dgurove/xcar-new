@@ -9,7 +9,7 @@
                     <span class="min-w-0 flex-1">
                         <span class="block truncate">{{ $mark['title'] }}</span>
                         <span class="row-sub">
-                            @if ($mark['off'])<span class="text-ink-dim">не снимается</span>@endif
+                            @if ($mark['off'])<span class="text-ink-muted">не снимается</span>@endif
                             @if ($done[$name] ?? 0)<span>снят с {{ $done[$name] }} фото</span>@endif
                         </span>
                     </span>

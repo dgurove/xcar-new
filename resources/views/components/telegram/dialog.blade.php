@@ -14,7 +14,7 @@
         @if ($chat->user_id)<a href="/settings/users/{{ $chat->user_id }}" class="chat-who" data-turbo-action="advance">@else<div class="chat-who">@endif
             <x-telegram.avatar :chat="$chat" :size="36"/>
             <div class="min-w-0 flex-1">
-                <div class="truncate font-medium leading-tight">{{ $chat->displayName() }}</div>
+                <div class="truncate font-semibold leading-tight">{{ $chat->displayName() }}</div>
                 <div class="truncate text-sm leading-tight {{ $chat->left_at ? 'text-danger' : 'text-ink-muted' }}" data-chat-status>{{ $sub }}</div>
             </div>
         @if ($chat->user_id)</a>@else</div>@endif

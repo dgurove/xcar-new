@@ -142,7 +142,7 @@
             @endif
             @if ($chats->isNotEmpty())
                 <section class="mb-8">
-                    <h2 class="list-head">Чаты <span class="nums text-ink-dim">{{ $chats->count() }}</span></h2>
+                    <h2 class="list-head">Чаты <span class="nums text-ink-muted">{{ $chats->count() }}</span></h2>
                     <div class="chat-rows-list">
                         @foreach ($chats as $c)
                             {{-- Чат покупателя с менеджером на сайте сотруднику не открыть — только в CRM. --}}
@@ -154,7 +154,7 @@
 
             @if ($deals->isNotEmpty())
                 <section class="mb-8">
-                    <h2 class="list-head">Сделки <span class="nums text-ink-dim">{{ $deals->count() }}</span></h2>
+                    <h2 class="list-head">Сделки <span class="nums text-ink-muted">{{ $deals->count() }}</span></h2>
                     <div class="list">
                         @foreach ($deals as $deal)
                             @include('admin.deals.row', ['deal' => $deal, 'person' => false])
@@ -165,7 +165,7 @@
 
             @if ($interests->isNotEmpty())
                 <section class="mb-8">
-                    <h2 class="list-head">Интерес <span class="nums text-ink-dim">{{ $interests->count() }}</span></h2>
+                    <h2 class="list-head">Интерес <span class="nums text-ink-muted">{{ $interests->count() }}</span></h2>
                     <div class="list">
                         @foreach ($interests as $interest)
                             @php $offer = $interest->offer; $price = \App\Offers\PriceView::for($offer, $me); @endphp
@@ -179,7 +179,7 @@
                                     </span>
                                     @if ($interest->comment)<span class="mt-1.5 block text-sm">{{ $interest->comment }}</span>@endif
                                 </span>
-                                <span class="nums shrink-0 text-sm text-ink-dim">{{ \App\Support\Ago::html($interest->created_at, short: true) }}</span>
+                                <span class="nums shrink-0 text-sm text-ink-muted">{{ \App\Support\Ago::html($interest->created_at, short: true) }}</span>
                             </a>
                         @endforeach
                     </div>

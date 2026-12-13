@@ -74,7 +74,7 @@
                 <input id="estimate-amount" type="text" name="amount" required inputmode="decimal" enterkeyhint="send" autocomplete="off" placeholder="0" data-check-text="Нужна цена"
                     class="pay-amount estimate-amount nums" data-controller="digits" data-action="input->digits#format" data-estimate-edit-target="input"
                     value="{{ old('amount', $given && ! $estimate->agreed() ? $money($estimate->amount) : '') }}" @if ($open === 'form' && ! $given) autofocus @endif>
-                <span class="text-2xl font-medium text-ink-muted">₽</span>
+                <span class="text-2xl text-ink-muted">₽</span>
             </span>
             @error('amount')<span class="mt-2 text-sm text-danger">{{ $message }}</span>@enderror
             @if ($correction)<span class="money-hero-car mt-2 nums">цена XCAR {{ \App\Support\Money::rub($estimate->base_price) }}</span>
@@ -97,7 +97,7 @@
             <span class="mt-1 flex items-baseline justify-center gap-1.5">
                 <input id="estimate-wish" type="text" name="wish" required inputmode="decimal" enterkeyhint="next" autocomplete="off" data-check-text="Нужна желаемая стоимость"
                     class="pay-amount estimate-amount nums" data-controller="digits" data-action="input->digits#format input->estimate-edit#diff" data-estimate-edit-target="wish" value="{{ old('wish') }}">
-                <span class="text-2xl font-medium text-ink-muted">₽</span>
+                <span class="text-2xl text-ink-muted">₽</span>
             </span>
             @error('wish')<span class="mt-2 text-sm text-danger">{{ $message }}</span>@enderror
             @if ($mark)
