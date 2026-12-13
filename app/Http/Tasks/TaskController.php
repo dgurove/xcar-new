@@ -270,11 +270,13 @@ final class TaskController
      */
     public static function when(Task $t): array
     {
+        // Словами и одной единицей (14.12.2026, владелец: «зачем писать 8д, когда есть куча места и можно писать 8 дней»):
+        // «40 минут», «5 часов», «8 дней»; часы при днях не нужны — чем давнее, тем грубее.
+        $words = fn (int $n, array $forms) => $n."\u{00A0}".\App\Support\Plural::of($n, $forms);
         $span = fn (int $s) => match (true) {
-            $s < 3600 => max(1, intdiv($s, 60)).' мин',
-            $s < 86400 => intdiv($s, 3600).'ч',
-            $s < 7 * 86400 => intdiv($s, 86400).'д '.intdiv($s % 86400, 3600).'ч',
-            default => intdiv($s, 86400).'д',
+            $s < 3600 => $words(max(1, intdiv($s, 60)), ['минута', 'минуты', 'минут']),
+            $s < 86400 => $words(intdiv($s, 3600), ['час', 'часа', 'часов']),
+            default => $words(intdiv($s, 86400), ['день', 'дня', 'дней']),
         };
         if ($t->quiet || ! $t->due_at) {
             return [$t->since ? $span((int) $t->since->diffInSeconds(now(), true)) : '', ''];
