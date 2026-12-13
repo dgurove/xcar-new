@@ -76,9 +76,12 @@ final class TaskController
         }
         $views = self::views($user);
         $view = array_key_exists($v = (string) $request->query('view'), $views) ? $v : array_key_first($views);
+        // Сотрудник в «Сотрудниках» (14.12.2026, владелец: «при выборе сотрудника не все задачи показывать, а так же проваливаться в
+        // категории, сверху возврат к сотрудникам»): `?who=` — его задачи стопками по делу, как «Мои».
+        $who = $view === 'staff' && ctype_digit((string) $request->query('who')) ? User::with(User::withAvatar())->find((int) $request->query('who')) : null;
         $q = match ($view) {
             'managers' => Task::open()->where('kind', Kind::Manager->value),
-            'staff' => Task::open()->staff(),
+            'staff' => $who ? Task::open()->staff()->of($who) : Task::open()->staff(),
             default => Task::open()->staff()->of($user),
         };
         if ($keys = Rows::keys()) {
@@ -93,7 +96,8 @@ final class TaskController
             'view' => $view,
             'views' => $views,
             'counts' => $this->counts($user),
-            'stacks' => $view === 'mine' ? self::stacks($tasks) : self::managers($tasks),
+            'stacks' => $view === 'mine' || $who ? self::stacks($tasks) : self::managers($tasks),
+            'who' => $who,
             'open' => $open,
             'covers' => $covers,
             'detail' => $crm ? $detail : null,
@@ -270,7 +274,7 @@ final class TaskController
         $query = match (true) {
             $task->kind === Kind::Manager => ['view' => 'managers', 'open' => 'u'.$task->users()->value('users.id')],
             // Чужая задача сотрудника у админа — его стопка в «Сотрудниках».
-            ! $mine && $user->isAdmin() => ['view' => 'staff', 'open' => 'u'.$task->users()->value('users.id')],
+            ! $mine && $user->isAdmin() => ['view' => 'staff', 'who' => $task->users()->value('users.id'), 'open' => $task->kind->value],
             default => ['open' => $task->kind->value],
         };
         if ($task->offer) {

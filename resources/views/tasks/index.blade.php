@@ -7,18 +7,30 @@
      «Сотрудники» — так же по сотрудникам, только админам; своих задач нет — открывается на них (`TaskController::views`). --}}
 @php
     // «Мои» — разделами, «Менеджеры» — одним списком людей без заголовка.
-    $sections = $view !== 'mine' ? ['people' => null] : ['work' => 'По делу', 'batch' => 'До сделки', 'quiet' => 'Без срока'];
+    $sections = $view !== 'mine' && ! $who ? ['people' => null] : ['work' => 'По делу', 'batch' => 'До сделки', 'quiet' => 'Без срока'];
+    // «Сотрудники» без выбранного — просто список людей ссылками: нажатие — его задачи по делу (`?who=`), сверху «‹ Сотрудники».
+    $peopleList = $view === 'staff' && ! $who;
 @endphp
 {{-- Заголовок и пилюли — свой блок первым в доске, не ряд оболочки (14.12.2026, владелец: «колонки на разной высоте»): на ПК он
      в левой колонке над стопками, машины и окно справа начинаются с одной линии, как в почте; на телефоне — сверху, как было. --}}
 <x-ui.shell title="Задачи" :heading="false" :detail="$detail" :back="false">
     <div id="list" data-tasks>
-        <div class="task-board" data-controller="task-stacks" data-task-stacks-open-value="{{ $open }}">
+        <div @class(['task-board', 'task-board--flat' => $peopleList]) data-controller="task-stacks" data-task-stacks-open-value="{{ $open }}">
             <div class="task-top">
                 <div class="flex items-center gap-4"><h1 class="head-title text-xl sm:text-2xl">Задачи</h1>@unless ($crm)<div class="ml-auto"><x-ui.me-menu/></div>@endunless</div>
-                <x-ui.toolbar :pills="$views" :pill="$view" pill-param="view" :pill-home="array_key_first($views)" :pill-drop="['peek', 'open']" :counts="$counts" name="tasks"/>
+                <x-ui.toolbar :pills="$views" :pill="$view" pill-param="view" :pill-home="array_key_first($views)" :pill-drop="['peek', 'open', 'who']" :counts="$counts" name="tasks"/>
+                @if ($who)
+                    <div class="task-who">
+                        <a href="/?view=staff" class="task-back"><x-ui.icon name="chevron-left" class="size-5"/>Сотрудники</a>
+                        <div class="task-who-name"><x-ui.avatar :user="$who" :size="28"/><span class="min-w-0 truncate">{{ $who->name }}</span></div>
+                    </div>
+                @endif
             </div>
-        @if ($empty)
+        @if ($peopleList && ! $empty)
+            <div class="list">
+                @foreach ($stacks['people'] ?? [] as $st)<x-task.stack-head :stack="$st" :covers="$covers" :crm="$crm" :link="'/?view=staff&who='.$st['user']->id"/>@endforeach
+            </div>
+        @elseif ($empty)
             <div class="task-main"><x-ui.empty>Задач нет</x-ui.empty></div>
         @else
                 {{-- ПК: стопки колонкой слева, машины открытой — посередине. --}}
