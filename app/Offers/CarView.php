@@ -547,8 +547,18 @@ final class CarView
             if (! $this->page && ($noteDeal = $this->garageCar?->deal ?? $this->deal) && blank($noteDeal->notes)) {
                 $work[] = [$emit('deal-note-'.$noteDeal->id, 'Заметка', 'edit')];
             }
-            // «Поручить по этой машине» (13.12.2026): шторка — в плашке задач (`admin.car.task-plate`).
-            $work[] = [$emit('task-new-'.$n, 'Поручить…', 'user')];
+            // Задачи по машине (13–14.12.2026): «Передать задачу…» и «Отменить поручение» — здесь, а не кнопками плашки (вариант А
+            // макетов: плашка — одна строка и кнопка дела); «Поручить…» — шторка в плашке (`admin.car.task-plate`).
+            $taskItems = [];
+            foreach (\App\Tasks\Task::open()->where('offer_id', $o->id)->where('kind', '!=', \App\Tasks\Kind::Manager->value)->with('users:id')->get() as $task) {
+                if ($task->passableBy($this->user)) {
+                    $taskItems[] = $emit('task-pass-'.$task->id, 'Передать задачу…', 'users');
+                }
+                if ($task->cancellableBy($this->user)) {
+                    $taskItems[] = $emit('task-cancel-'.$task->id, 'Отменить поручение', 'x', true);
+                }
+            }
+            $work[] = [...$taskItems, $emit('task-new-'.$n, 'Поручить…', 'user')];
         }
 
         // «Передать…» гаражную (08.12.2026 — и модератору, `handGarage`).

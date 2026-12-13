@@ -116,6 +116,67 @@ enum Kind: string
         };
     }
 
+    /** Подпись стопки на экране задач — глаголом, коротко (вариант А макетов, 14.12.2026). */
+    public function stack(): string
+    {
+        return match ($this) {
+            self::Letter => 'Написать поставщику',
+            self::Reply => 'Разобрать ответы',
+            self::Contract => 'Отправить договор',
+            self::AskConsent => 'Спросить менеджера',
+            self::Requisites => 'Проверить реквизиты',
+            self::Bill => 'Отправить счёт',
+            self::PickupAssign => 'Назначить вывоз',
+            self::PickupLetter => 'Письмо о вывозе',
+            self::PickupMail => 'Ответить про вывоз',
+            self::GarageAfter => 'Счёт за гараж',
+            self::Payout => 'Оплатить поставщику',
+            self::Request => 'Заявки Каркаде',
+            self::ManagerPayout => 'Оплатить вывоз',
+            self::BatchUnpriced => 'Оценить',
+            self::BatchPriced => 'Опубликовать',
+            self::Manual => 'Поручения',
+            default => $this->label(),
+        };
+    }
+
+    /** Значок стопки (`Support\Icons`, серым в сером круге). */
+    public function icon(): string
+    {
+        return match ($this) {
+            self::Letter, self::BatchMail => 'mail',
+            self::Reply => 'reply',
+            self::Contract, self::Originals => 'file',
+            self::PayCheck, self::FeeCheck => 'wallet',
+            self::PickupAssign => 'truck',
+            self::PickupLetter => 'mail-forward',
+            self::PickupMail, self::Step => 'route',
+            self::Cdek, self::BatchDone => 'archive',
+            self::Reprice => 'trending-down',
+            self::Requisites, self::Manager => 'user',
+            self::Bill => 'card',
+            self::AskConsent => 'chat',
+            self::Contact => 'phone',
+            self::GarageAfter => 'warehouse',
+            self::MoneyIn => 'cash',
+            self::LinkFailed => 'alert',
+            self::Reward, self::BatchBids => 'award',
+            self::TakeApprove => 'thumbs-up',
+            self::Extra => 'clip',
+            self::Payout, self::BatchStatement => 'bank',
+            self::Request => 'list',
+            self::ManagerPayout => 'hand-coins',
+            self::BatchUnpriced => 'tag',
+            self::BatchEstimates => 'check-check',
+            self::BatchPriced => 'share',
+            self::BatchRefused => 'ban',
+            self::BatchGallery => 'eye',
+            self::BatchPurchase => 'layers',
+            self::BatchAuction => 'hourglass',
+            self::Manual => 'check-circle',
+        };
+    }
+
     /** Тихая: без срока, внизу «Без срока», в число не входит (владелец: «бабки на счёте редко есть», «акты долго доставать»). */
     public function quiet(): bool
     {

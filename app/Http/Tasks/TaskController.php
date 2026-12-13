@@ -24,10 +24,17 @@ use Illuminate\Support\Collection;
  */
 final class TaskController
 {
-    public const VIEWS = ['mine' => 'Мои', 'managers' => 'Менеджеры', 'given' => 'Поручил', 'all' => 'Все'];
+    /**
+     * Пилюли (14.12.2026, владелец выбрал вариант А макетов: «Команду» и «Поручил» с «+» — убрать): свои задачи стопками по делу и
+     * дела менеджеров.
+     */
+    public const VIEWS = ['mine' => 'Мои', 'managers' => 'Менеджеры'];
 
-    /** Группы по сроку — по порядку. */
+    /** Группы по сроку — XCAR Tasks менеджера. */
     public const GROUPS = ['late' => 'Просрочено', 'today' => 'Сегодня', 'tomorrow' => 'Завтра', 'later' => 'Позже', 'quiet' => 'Без срока', 'done' => 'Выполнено'];
+
+    /** Просрочка дольше — залежалось: красным (свежая — тёмным, её и делают сейчас). */
+    private const STALE = 3 * 86400;
 
     public function index(Request $request)
     {
@@ -53,43 +60,27 @@ final class TaskController
         if ($crm && $detail->framed()) {
             return $detail->response();
         }
-        $view = array_key_exists($v = (string) $request->query('view'), self::VIEWS) ? $v : self::home($user);
-        $who = $view === 'all' && ctype_digit((string) $request->query('who')) ? (int) $request->query('who') : null;
-        $q = $this->query($view, $user, $who);
+        $view = array_key_exists($v = (string) $request->query('view'), self::VIEWS) ? $v : 'mine';
+        $q = $view === 'managers' ? Task::open()->where('kind', Kind::Manager->value) : Task::open()->staff()->of($user);
         if ($keys = Rows::keys()) {
             $q->whereHas('offer', fn ($o) => $o->whereIn('number', $keys));
         }
-        $tasks = $q->with(['users' => fn ($u) => $u->select('users.id', 'users.name')->with(User::withAvatar()), 'offer.vendor', 'offer.car', 'author:id,name', 'passer:id,name'])
-            ->orderByRaw('tasks.due_at is null, tasks.due_at')->orderBy('tasks.since')->orderBy('tasks.id')->limit(600)->get();
+        $tasks = $q->with(['users' => fn ($u) => $u->select('users.id', 'users.name')->with(User::withAvatar()), 'offer.vendor', 'offer.car'])
+            ->limit(800)->get();
+        $covers = self::covers($tasks);
+        $open = (string) $request->query('open');
 
         return view('tasks.index', [
             'view' => $view,
             'counts' => $this->counts($user),
-            'groups' => $view === 'all' && ! $who ? null : self::group($tasks),
-            'people' => $view === 'all' && ! $who ? self::people($tasks) : null,
-            'who' => $who ? User::find($who) : null,
+            'stacks' => $view === 'mine' ? self::stacks($tasks) : [],
+            'managers' => $view === 'managers' ? self::managers($tasks) : [],
+            'open' => $open,
+            'covers' => $covers,
             'detail' => $crm ? $detail : null,
             'crm' => $crm,
-            'staff' => User::whereIn('id', Owners::staffIds())->with(User::withAvatar())->orderBy('name')->get(),
             'empty' => $tasks->isEmpty(),
         ]);
-    }
-
-    /** У владельца без своих задач — «Все» (план 13.12.2026), у остальных — «Мои». */
-    public static function home(User $user): string
-    {
-        return $user->isOwner() && ! Task::open()->of($user)->exists() ? 'all' : 'mine';
-    }
-
-    private function query(string $view, User $user, ?int $who): Builder
-    {
-        return match ($view) {
-            'managers' => Task::open()->where('kind', Kind::Manager->value),
-            'given' => Task::query()->where('origin', Task::MANUAL)->where('author_id', $user->id)
-                ->where(fn ($w) => $w->whereNull('done_at')->orWhere('done_at', '>', now()->subDays(3))),
-            'all' => Task::open()->staff()->when($who, fn ($q) => $q->of($who)),
-            default => Task::open()->staff()->of($user),
-        };
     }
 
     /** Числа пилюль: открытые, без тихих. @return array<string, int> */
@@ -100,16 +91,117 @@ final class TaskController
         return array_filter([
             'mine' => $loud(Task::open()->staff()->of($user)),
             'managers' => $loud(Task::open()->where('kind', Kind::Manager->value)),
-            'given' => Task::open()->where('origin', Task::MANUAL)->where('author_id', $user->id)->count(),
-            'all' => $loud(Task::open()->staff()),
         ]);
     }
 
-    /** Группы по сроку. @param Collection<int, Task> $tasks @return array<string, Collection<int, Task>> */
+    /**
+     * За что браться первым (Linear «Focus», 14.12.2026): срочное; свежая просрочка (до трёх суток); сегодня; дальше по сроку; без
+     * срока; залежавшееся (просрочено дольше трёх суток) — после всего живого; тихое — в конце.
+     */
+    public static function tier(Task $t): int
+    {
+        if ($t->quiet) {
+            return 9;
+        }
+        if ($t->urgent) {
+            return 0;
+        }
+        if (! $t->due_at) {
+            return 6;
+        }
+        if ($t->due_at->isPast()) {
+            return now()->diffInSeconds($t->due_at, true) > self::STALE ? 7 : 1;
+        }
+
+        return $t->due_at->setTimezone('Europe/Moscow')->isSameDay(now('Europe/Moscow')) ? 2 : 3;
+    }
+
+    /** Порядок задач стопки — одна дверь для списка и «Пропустить» в окне. @param Collection<int, Task> $tasks */
+    public static function ordered(Collection $tasks): Collection
+    {
+        return $tasks->sortBy(fn (Task $t) => [self::tier($t), $t->due_at?->getTimestamp() ?? PHP_INT_MAX, $t->id])->values();
+    }
+
+    /**
+     * Стопки по делу (вариант А макетов 14.12.2026): вид задачи — стопка с числом, раскрывается машинами, «Начать по очереди». Разделы:
+     * «По делу», «До сделки» (пачки), «Без срока» (тихие). @param Collection<int, Task> $tasks
+     *
+     * @return array<string, list<array{kind: Kind, tasks: Collection<int, Task>, count: int, urgent: bool, oldest: ?Task}>>
+     */
+    public static function stacks(Collection $tasks): array
+    {
+        $out = ['work' => [], 'batch' => [], 'quiet' => []];
+        foreach ($tasks->groupBy(fn (Task $t) => $t->kind->value) as $list) {
+            $list = self::ordered($list);
+            $first = $list->first();
+            $section = match (true) {
+                $first->kind->batch() => 'batch',
+                $list->every(fn (Task $t) => $t->quiet) => 'quiet',
+                default => 'work',
+            };
+            $out[$section][] = [
+                'kind' => $first->kind,
+                'tasks' => $list,
+                'count' => $first->kind->batch() ? (int) ($first->count ?? 1) : $list->count(),
+                'urgent' => $list->contains(fn (Task $t) => $t->urgent),
+                // Самое давнее просроченное — его возраст у стопки.
+                'oldest' => $list->filter(fn (Task $t) => ! $t->quiet && $t->late())->sortBy(fn (Task $t) => $t->due_at->getTimestamp())->first(),
+            ];
+        }
+        foreach ($out as &$section) {
+            usort($section, fn ($a, $b) => [self::tier($a['tasks']->first()), $a['tasks']->first()->due_at?->getTimestamp() ?? PHP_INT_MAX]
+                <=> [self::tier($b['tasks']->first()), $b['tasks']->first()->due_at?->getTimestamp() ?? PHP_INT_MAX]);
+        }
+
+        return array_filter($out);
+    }
+
+    /** Дела менеджеров — по людям, у кого просрочено больше — выше. @return list<array{user: User, tasks: Collection<int, Task>, late: int}> */
+    public static function managers(Collection $tasks): array
+    {
+        $by = [];
+        foreach ($tasks as $t) {
+            if ($u = $t->users->first()) {
+                $by[$u->id] ??= ['user' => $u, 'tasks' => collect(), 'late' => 0];
+                $by[$u->id]['tasks']->push($t);
+                $by[$u->id]['late'] += $t->late() ? 1 : 0;
+            }
+        }
+        foreach ($by as &$row) {
+            $row['tasks'] = self::ordered($row['tasks']);
+        }
+        usort($by, fn ($a, $b) => [$b['late'], $b['tasks']->count()] <=> [$a['late'], $a['tasks']->count()]);
+
+        return $by;
+    }
+
+    /**
+     * Первое фото машины каждой задачи — одним запросом (фото лежат у ТС, `Cars\Car` `photos`), миниатюрой 400×300 (`HasPhotos`).
+     * @param Collection<int, Task> $tasks @return array<int, string> машина → адрес
+     */
+    public static function covers(Collection $tasks): array
+    {
+        $cars = $tasks->map(fn (Task $t) => $t->offer?->car_id)->filter()->unique()->values();
+        if ($cars->isEmpty()) {
+            return [];
+        }
+        $media = \Spatie\MediaLibrary\MediaCollections\Models\Media::query()
+            ->fromRaw('(select distinct on (model_id) * from media where model_type = ? and collection_name = ? and model_id in ('.$cars->implode(',').') order by model_id, order_column, id) as media', [(new \App\Cars\Car)->getMorphClass(), 'photos'])
+            ->get()->keyBy('model_id');
+        $out = [];
+        foreach ($tasks as $t) {
+            if (($car = $t->offer?->car_id) && ($m = $media->get($car))) {
+                $out[$t->offer_id] = \App\Media\MediaUrl::for($m, 'thumb');
+            }
+        }
+
+        return $out;
+    }
+
+    /** Группы по сроку (XCAR Tasks менеджера). @param Collection<int, Task> $tasks @return array<string, Collection<int, Task>> */
     public static function group(Collection $tasks): array
     {
-        $tz = 'Europe/Moscow';
-        $today = now()->setTimezone($tz)->endOfDay();
+        $today = now()->setTimezone('Europe/Moscow')->endOfDay();
         $tomorrow = $today->copy()->addDay();
         $out = [];
         foreach ($tasks as $task) {
@@ -127,22 +219,6 @@ final class TaskController
         return array_map(fn ($list) => collect($list), array_filter(array_replace(array_fill_keys(array_keys(self::GROUPS), null), $out)));
     }
 
-    /** «Все» — по людям: человек, его задачи; кто без задач — не рисуется. @return list<array{user: User, tasks: Collection<int, Task>, late: int}> */
-    private static function people(Collection $tasks): array
-    {
-        $by = [];
-        foreach ($tasks as $task) {
-            foreach ($task->users as $u) {
-                $by[$u->id] ??= ['user' => $u, 'tasks' => collect(), 'late' => 0];
-                $by[$u->id]['tasks']->push($task);
-                $by[$u->id]['late'] += ! $task->quiet && $task->late() ? 1 : 0;
-            }
-        }
-        usort($by, fn ($a, $b) => [$b['late'], $b['tasks']->count()] <=> [$a['late'], $a['tasks']->count()]);
-
-        return $by;
-    }
-
     /**
      * `?task=` (пуш, лента): задача с машиной — список с её окном; пачка — её вкладка; поручение без машины — список с его шторкой.
      */
@@ -155,8 +231,7 @@ final class TaskController
         if (! $task) {
             return redirect('/');
         }
-        $view = $task->kind === Kind::Manager ? 'managers' : ($task->assigned($user) ? null : ($task->author_id === $user->id ? 'given' : 'all'));
-        $query = array_filter(['view' => $view]);
+        $query = $task->kind === Kind::Manager ? ['view' => 'managers'] : ['open' => $task->kind->value];
         if ($task->offer) {
             if (Surface::current() === Surface::Tasks) {
                 return redirect('/?'.http_build_query($query + ['car' => $task->offer->number]));
@@ -168,7 +243,7 @@ final class TaskController
             return redirect($task->action['href']);
         }
 
-        return redirect('/?'.http_build_query($query + ['open' => $task->id]));
+        return redirect('/?'.http_build_query($query));
     }
 
     /** XCAR Tasks менеджера: его дела по сделкам; строка — его сделка на сайте шторкой. */
@@ -177,10 +252,51 @@ final class TaskController
         $tasks = Task::open()->where('kind', Kind::Manager->value)->of($user)->with(['offer.car', 'deal'])
             ->orderByRaw('tasks.due_at is null, tasks.due_at')->orderBy('tasks.id')->get();
 
-        return view('tasks.manager', ['groups' => self::group($tasks), 'empty' => $tasks->isEmpty()]);
+        return view('tasks.manager', ['groups' => self::group($tasks), 'empty' => $tasks->isEmpty(), 'covers' => self::covers($tasks)]);
     }
 
-    /** Срок строкой: сегодня и завтра — «до 18:00», дальше — «до 16.12», просрочено — когда вышел. */
+    /**
+     * Срок строкой и цвет (14.12.2026): просрочено — сколько висит («2д 6ч», «48д»), дольше трёх суток — красным, свежее — тёмным;
+     * сегодня — «до 18:00», завтра — «завтра 12:00», дальше — «16.12»; без срока — сколько висит, серым. @return array{0: string, 1: string}
+     */
+    public static function when(Task $t): array
+    {
+        $span = fn (int $s) => match (true) {
+            $s < 3600 => max(1, intdiv($s, 60)).' мин',
+            $s < 86400 => intdiv($s, 3600).'ч',
+            $s < 7 * 86400 => intdiv($s, 86400).'д '.intdiv($s % 86400, 3600).'ч',
+            default => intdiv($s, 86400).'д',
+        };
+        if ($t->quiet || ! $t->due_at) {
+            return [$t->since ? $span((int) $t->since->diffInSeconds(now(), true)) : '', ''];
+        }
+        if ($t->due_at->isPast()) {
+            $s = (int) $t->due_at->diffInSeconds(now(), true);
+
+            return [$span($s), $s > self::STALE ? 'text-danger' : 'text-ink'];
+        }
+        $at = $t->due_at->copy()->setTimezone('Europe/Moscow');
+        $now = now('Europe/Moscow');
+
+        return match (true) {
+            $at->isSameDay($now) => ['до '.$at->format('H:i'), 'text-ink'],
+            $at->isSameDay($now->copy()->addDay()) => ['завтра '.$at->format('H:i'), ''],
+            default => [$at->format('d.m'), ''],
+        };
+    }
+
+    /** Что сделать по машине, когда стопка уже назвала дело: коротко, без повтора её глагола («Прочитать», «Показать менеджеру»). */
+    public static function short(Task $t): string
+    {
+        $map = ['Прочитать ответ поставщика' => 'Прочитать', 'Показать менеджеру ответ поставщика' => 'Показать менеджеру', 'Ответить поставщику' => 'Ответить',
+            'Поставщик отказал: решить по сделке' => 'Поставщик отказал', 'Поставщик прислал счёт: показать менеджеру' => 'Прислал счёт',
+            'Отправить поставщику акт вывоза' => 'Акт вывоза', 'Сообщить поставщику дату вывоза' => 'Дата вывоза'];
+        $title = $map[$t->title] ?? $t->title;
+
+        return in_array($title, [$t->kind->stack(), $t->kind->label()], true) ? '' : $title;
+    }
+
+    /** Срок коротко (плашка поручения и прежние места): «до 18:00», «16.12», просрочено — когда вышел. */
     public static function due(?Carbon $due): ?string
     {
         if (! $due) {
