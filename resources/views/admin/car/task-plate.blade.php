@@ -7,7 +7,7 @@
     $sheetOnly ??= false;
     $newSheet ??= true;
     $plate = ! $sheetOnly && $me?->canEditDeals()
-        ? \App\Tasks\Task::open()->where('offer_id', $offer->id)->with(['users' => fn ($u) => $u->with(\App\Users\User::withAvatar()), 'author'])
+        ? \App\Tasks\Task::open()->where('offer_id', $offer->id)->where('kind', '!=', \App\Tasks\Kind::Manager->value)->with(['users' => fn ($u) => $u->with(\App\Users\User::withAvatar()), 'author'])
             ->orderByRaw("tasks.kind = 'manager'")->orderByRaw('tasks.quiet')->orderByRaw('tasks.due_at is null, tasks.due_at')->get()
         : collect();
     $staffList = $me?->canEditDeals() ? \App\Users\User::whereIn('id', \App\Tasks\Owners::staffIds())->with(\App\Users\User::withAvatar())->orderBy('name')->get() : collect();

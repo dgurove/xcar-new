@@ -73,8 +73,7 @@ final class TaskController
         return view('tasks.index', [
             'view' => $view,
             'counts' => $this->counts($user),
-            'stacks' => $view === 'mine' ? self::stacks($tasks) : [],
-            'managers' => $view === 'managers' ? self::managers($tasks) : [],
+            'stacks' => $view === 'mine' ? self::stacks($tasks) : self::managers($tasks),
             'open' => $open,
             'covers' => $covers,
             'detail' => $crm ? $detail : null,
@@ -126,7 +125,7 @@ final class TaskController
      * Стопки по делу (вариант А макетов 14.12.2026): вид задачи — стопка с числом, раскрывается машинами. Разделы:
      * «По делу», «До сделки» (пачки), «Без срока» (тихие). @param Collection<int, Task> $tasks
      *
-     * @return array<string, list<array{kind: Kind, tasks: Collection<int, Task>, count: int, urgent: bool, oldest: ?Task}>>
+     * @return array<string, list<array{key: string, kind: Kind, user: ?User, tasks: Collection<int, Task>, count: int, urgent: bool, oldest: ?Task}>>
      */
     public static function stacks(Collection $tasks): array
     {
@@ -139,14 +138,8 @@ final class TaskController
                 $list->every(fn (Task $t) => $t->quiet) => 'quiet',
                 default => 'work',
             };
-            $out[$section][] = [
-                'kind' => $first->kind,
-                'tasks' => $list,
-                'count' => $first->kind->batch() ? (int) ($first->count ?? 1) : $list->count(),
-                'urgent' => $list->contains(fn (Task $t) => $t->urgent),
-                // Самое давнее просроченное — его возраст у стопки.
-                'oldest' => $list->filter(fn (Task $t) => ! $t->quiet && $t->late())->sortBy(fn (Task $t) => $t->due_at->getTimestamp())->first(),
-            ];
+            // У пачки число — сколько в ней на вкладке, а не задач.
+            $out[$section][] = ['count' => $first->kind->batch() ? (int) ($first->count ?? 1) : $list->count()] + self::stack($first->kind->value, $list);
         }
         foreach ($out as &$section) {
             usort($section, fn ($a, $b) => [self::tier($a['tasks']->first()), $a['tasks']->first()->due_at?->getTimestamp() ?? PHP_INT_MAX]
@@ -159,20 +152,34 @@ final class TaskController
     /** Дела менеджеров — по людям, у кого просрочено больше — выше. @return list<array{user: User, tasks: Collection<int, Task>, late: int}> */
     public static function managers(Collection $tasks): array
     {
-        $by = [];
-        foreach ($tasks as $t) {
-            if ($u = $t->users->first()) {
-                $by[$u->id] ??= ['user' => $u, 'tasks' => collect(), 'late' => 0];
-                $by[$u->id]['tasks']->push($t);
-                $by[$u->id]['late'] += $t->late() ? 1 : 0;
+        $out = [];
+        foreach ($tasks->groupBy(fn (Task $t) => $t->users->first()?->id) as $id => $list) {
+            if ($id) {
+                $out[] = self::stack('u'.$id, self::ordered($list), $list->first()->users->first());
             }
         }
-        foreach ($by as &$row) {
-            $row['tasks'] = self::ordered($row['tasks']);
-        }
-        usort($by, fn ($a, $b) => [$b['late'], $b['tasks']->count()] <=> [$a['late'], $a['tasks']->count()]);
+        // Первыми — у кого больше просроченного, дальше — у кого больше дел.
+        usort($out, fn ($a, $b) => [$b['late'], $b['count']] <=> [$a['late'], $a['count']]);
 
-        return $by;
+        return $out ? ['people' => $out] : [];
+    }
+
+    /** Стопка: ключ (вид дела или `u<id>` человека), машины по порядку, срочное, самое давнее просроченное. */
+    private static function stack(string $key, Collection $list, ?User $user = null): array
+    {
+        $late = $list->filter(fn (Task $t) => ! $t->quiet && $t->late());
+
+        return [
+            'key' => $key,
+            'kind' => $list->first()->kind,
+            'user' => $user,
+            'tasks' => $list,
+            'count' => $list->count(),
+            'late' => $late->count(),
+            'urgent' => $list->contains(fn (Task $t) => $t->urgent),
+            // Самое давнее просроченное — его возраст у стопки.
+            'oldest' => $late->sortBy(fn (Task $t) => $t->due_at->getTimestamp())->first(),
+        ];
     }
 
     /**
@@ -231,7 +238,9 @@ final class TaskController
         if (! $task) {
             return redirect('/');
         }
-        $query = $task->kind === Kind::Manager ? ['view' => 'managers'] : ['open' => $task->kind->value];
+        $query = $task->kind === Kind::Manager
+            ? ['view' => 'managers', 'open' => 'u'.$task->users()->value('users.id')]
+            : ['open' => $task->kind->value];
         if ($task->offer) {
             if (Surface::current() === Surface::Tasks) {
                 return redirect('/?'.http_build_query($query + ['car' => $task->offer->number]));

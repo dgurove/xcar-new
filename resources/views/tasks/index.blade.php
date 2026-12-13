@@ -2,10 +2,11 @@
      свои задачи стопками по делу — «По делу», «До сделки» (пачки — ссылкой на вкладку), «Без срока». Телефон — стопки от края до края,
      нажатие раскрывает машины (одна стопка, `?open=` — состояние в адресе, `task_stacks_controller`), машина — окном, ↑ ↓ окна идут
      по машинам открытой стопки (кнопки «Начать по очереди» нет, владелец 14.12: «нахуя она»); сделал — строка уходит, окно само на следующей. ПК — стопки слева, машины открытой посередине
-     с той же высоты, окно справа. «Менеджеры» — их дела по людям. --}}
+     с той же высоты, окно справа. «Менеджеры» — так же, стопка на менеджера (владелец 14.12: «как в „Мои“ по делам, так и тут по
+     менеджерам, а не всё в раскрытом виде»): аватар и имя, под ними фото машин и самая давняя просрочка, внутри — машины и что сделать. --}}
 @php
-    $sections = ['work' => 'По делу', 'batch' => 'До сделки', 'quiet' => 'Без срока'];
-    $current = collect($stacks)->flatten(1)->first(fn ($s) => $s['kind']->value === $open);
+    // «Мои» — разделами, «Менеджеры» — одним списком людей без заголовка.
+    $sections = $view === 'managers' ? ['people' => null] : ['work' => 'По делу', 'batch' => 'До сделки', 'quiet' => 'Без срока'];
 @endphp
 <x-ui.shell title="Задачи" :detail="$detail" :back="false">
     @unless ($crm)
@@ -16,43 +17,29 @@
     <div id="list" class="mt-4" data-tasks>
         @if ($empty)
             <x-ui.empty>Задач нет</x-ui.empty>
-        @elseif ($view === 'managers')
-            <div class="flex flex-col gap-6">
-                @foreach ($managers as $m)
-                    <section class="task-list">
-                        <div class="task-person">
-                            <x-ui.avatar :user="$m['user']" :size="28"/>
-                            <span class="min-w-0 flex-1 truncate">{{ $m['user']->name }}</span>
-                            <span class="nums text-ink-dim">{{ $m['tasks']->count() }}</span>
-                        </div>
-                        @foreach ($m['tasks'] as $task)<x-task.car-row :task="$task" :cover="$covers[$task->offer_id] ?? null" :crm="$crm" :sub="$task->title"/>@endforeach
-                    </section>
-                @endforeach
-            </div>
         @else
             <div class="task-board" data-controller="task-stacks" data-task-stacks-open-value="{{ $open }}">
                 {{-- ПК: стопки колонкой слева, машины открытой — посередине. --}}
                 <nav class="task-nav">
                     @foreach ($sections as $key => $title)
                         @continue(empty($stacks[$key]))
-                        @if ($key !== 'work')<div class="task-nav-head">{{ $title }}</div>@endif
-                        @foreach ($stacks[$key] as $st)<x-task.stack-head :stack="$st" :covers="$covers" nav :crm="$crm" :open="$st['kind']->value === $open" data-task-stacks-target="nav"/>@endforeach
+                        @if ($title && $key !== 'work')<div class="task-nav-head">{{ $title }}</div>@endif
+                        @foreach ($stacks[$key] as $st)<x-task.stack-head :stack="$st" :covers="$covers" nav :crm="$crm" :open="$st['key'] === $open" data-task-stacks-target="nav"/>@endforeach
                     @endforeach
                 </nav>
                 <div class="task-main">
                     @foreach ($sections as $key => $title)
                         @continue(empty($stacks[$key]))
-                        <section @class(['task-section', 'is-open' => collect($stacks[$key])->contains(fn ($st) => $st['kind']->value === $open)])>
-                            <h2 class="list-head">{{ $title }}@if ($key === 'work') <span class="nums">{{ collect($stacks[$key])->sum('count') }}</span>@endif</h2>
+                        <section @class(['task-section', 'is-open' => collect($stacks[$key])->contains(fn ($st) => $st['key'] === $open)])>
+                            @if ($title)<h2 class="list-head">{{ $title }}@if ($key === 'work') <span class="nums">{{ collect($stacks[$key])->sum('count') }}</span>@endif</h2>@endif
                             <div class="task-list">
                                 @foreach ($stacks[$key] as $st)
-                                    @php $isOpen = $st['kind']->value === $open; @endphp
-                                    <div @class(['task-stack', 'is-open' => $isOpen]) data-task-stacks-target="stack" data-key="{{ $st['kind']->value }}">
+                                    @php $isOpen = $st['key'] === $open; $person = $st['user'] !== null; @endphp
+                                    <div @class(['task-stack', 'is-open' => $isOpen]) data-task-stacks-target="stack" data-key="{{ $st['key'] }}">
                                         <x-task.stack-head :stack="$st" :covers="$covers" :open="$isOpen" :crm="$crm"/>
-                                        @unless ($st['kind']->batch())
+                                        @unless (! $person && $st['kind']->batch())
                                             <div class="task-stack-body" @unless ($isOpen) hidden @endunless>
-                                                {{-- ПК: заголовок открытой стопки над её машинами. --}}
-                                                <div class="task-rows">@foreach ($st['tasks'] as $task)<x-task.car-row :task="$task" :cover="$covers[$task->offer_id] ?? null" :crm="$crm" :hidden="! $isOpen" :queue="$st['kind']->value"/>@endforeach</div>
+                                                <div class="task-rows">@foreach ($st['tasks'] as $task)<x-task.car-row :task="$task" :cover="$covers[$task->offer_id] ?? null" :crm="$crm" :hidden="! $isOpen" :queue="$st['key']" :sub="$person ? $task->title : null"/>@endforeach</div>
                                             </div>
                                         @endunless
                                     </div>

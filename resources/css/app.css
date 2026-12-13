@@ -5276,6 +5276,7 @@ html.kb-open { --home-gap: 0px; }
   .task-head + .task-head, .task-stack + .task-stack > .task-head { position: relative; }
   .task-stack + .task-stack > .task-head::before { content: ""; position: absolute; top: 0; left: 4rem; right: 0; height: 1px; background: var(--color-line-soft, var(--color-surface-3)); }
   .task-head .row-icon { position: relative; }
+  .task-avatar { flex: none; display: flex; }
   .task-dot { position: absolute; top: 0; right: 0; width: .5625rem; height: .5625rem; border-radius: 50%; background: var(--color-danger); outline: 2px solid var(--color-surface); }
   .task-head-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .task-head.is-quiet .task-head-title { color: var(--color-ink-muted); }
@@ -5295,8 +5296,6 @@ html.kb-open { --home-gap: 0px; }
   .task-car-sub { display: block; margin-top: 2px; font-size: var(--text-sm); line-height: 1.125rem; color: var(--color-ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .task-when { flex: none; font-size: var(--text-sm); color: var(--color-ink-muted); white-space: nowrap; }
   .task-nav { display: none; }
-  .task-person { display: flex; align-items: center; gap: .75rem; padding: .75rem 1rem .375rem; }
-  .task-list .task-car { padding-left: 1rem; }
   .task-stack .task-car { padding-left: 4rem; }
   @media (width < 40rem) {
     /* От края до края — и строки без скругления: иначе полоса выбранной строки у края гнётся «(». */
