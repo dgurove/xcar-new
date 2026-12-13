@@ -198,7 +198,8 @@
             $block = $step['block'];
             // Только то, что менеджер ответил сам (есть выход): просьбу, закрытую сменой этапа, отменой или оплатой мимо него
             // (`closed_by`), «Менеджер: …» не подписываем.
-            $answers = $requirements->filter(fn ($r) => $r->done_at && ! empty($r->answer['exit']) && $r->stage?->block_id === $block->id)
+            // Вопрос об оплате, закрытый сменой покупателя (`BuyerChangedForSupplier`, `reissue`), — ответ площадки в чат, не менеджера.
+            $answers = $requirements->filter(fn ($r) => $r->done_at && ! empty($r->answer['exit']) && empty($r->answer['reissue']) && $r->stage?->block_id === $block->id)
                 // Вернулись на этап («Оплата не поступила») — прежний ответ на нём уже не в силе, в текущем шаге его нет.
                 ->reject(fn ($r) => $step['state'] === Path::CURRENT && $r->stage_id === $position->stage_id && $r->done_at < $position->entered_at)
                 ->sortBy('done_at');
@@ -683,7 +684,15 @@
                     @endforeach
                     {{-- Услуги подбора гаражной на шаге оплаты поставщику не вписываются (20.11.2026, владелец: «услуги подбора ваще в другом
                          месте указываются») — только в «Деньгах» сделки. Главное здесь — «Показать счёт» поставщика. --}}
-                    @if (($wantsInvoice || $billNeeded || $moves->isNotEmpty() || $stage->template_id || $requests || $payNow->isNotEmpty() || $nudgeUrl || $rewardHere))
+                    @php
+                        // «Поменялся покупатель» (13.12.2026, владелец по Prado 8392/046/02875/26): поставщик выставляет счёт на покупателя, а
+                        // реквизиты у него уже прежние — «Оплата счёта» и «Письмо с реквизитами» после письма. Кнопка — выбор покупателя той же
+                        // шторкой, что в «Продаже»; дальше всё делает смена (`BuyerChangedForSupplier`: шаг вперёд, вопрос о письме).
+                        $buyerChange = $deal?->isActive() && $position->track === \App\Workflow\Track::Sale && auth()->user()?->canEditDeals()
+                            && $deal->paysSupplierSelf() && $deal->contract?->buyer_user_id && ! $deal->buyerLocked()
+                            && (\App\Offers\Actions\BuyerChangedForSupplier::exitFrom($stage) || ($stage->isRequisitesStep() && ! $stage->isReissueStep() && in_array($position->letterStatus(), ['sent', 'replied'], true)));
+                    @endphp
+                    @if (($wantsInvoice || $billNeeded || $moves->isNotEmpty() || $stage->template_id || $requests || $payNow->isNotEmpty() || $nudgeUrl || $rewardHere || $buyerChange))
                         @php
                             // Письмо с реквизитами без реквизитов — не кнопкой, а чего не хватает (03.11.2026, владелец: «почему
                             // „Написать поставщику“, если покупатель так и не заполнен»).
@@ -894,7 +903,7 @@
                             @if ($reqChoose)
                                 {{-- Покупатель — в шаге и до выбора (как раньше у «Напрямую»): посмотреть, поправить, заполнить за менеджера. --}}
                                 @if ($buyerPays || $deal->contract?->buyer)<div class="list order-first w-full"><x-deal.buyer :deal="$deal" key="-step"/></div>@endif
-                                <x-deal.requisites-choice :deal="$deal" :url="$offer->vendorLetterUrl($stage)" :label="$position->letterStatus() === 'bounced' ? 'Отправить снова' : 'Отправить реквизиты'" class="btn-accent btn-s step-main order-first"/>
+                                <x-deal.requisites-choice :deal="$deal" :url="$offer->vendorLetterUrl($stage)" :label="$position->letterStatus() === 'bounced' ? 'Отправить снова' : ($stage->isReissueStep() || $deal->reissue_at ? 'Отправить новые реквизиты' : 'Отправить реквизиты')" class="btn-accent btn-s step-main order-first"/>
                                 @if ($deal->buyer_id && $deal->buyerRequisitesGap())
                                     {{-- Покупателя ещё нет — его реквизиты можно запросить у менеджера, как без выбора. --}}
                                     <form method="post" action="/offers/{{ $n }}/ask-buyer" class="contents">@csrf<button class="btn btn-quiet btn-s"><x-ui.icon name="chat" class="size-4"/>Запросить реквизиты</button></form>
@@ -920,9 +929,9 @@
                                 @php $missing = $reqState === 'partial' ? ($deal->contract?->buyer?->party?->gapWord() ?? mb_lcfirst($requisitesGap)) : null; @endphp
                                 @if ($deal && \App\Offers\Actions\ChooseRequisites::offers($deal))
                                     {{-- Схему уже выбрали — выбор той же шторкой: переиграть можно, текущий отмечен. --}}
-                                    <x-deal.requisites-choice :deal="$deal" :url="$offer->vendorLetterUrl($stage)" :label="$position->letterStatus() === 'bounced' ? 'Отправить снова' : 'Отправить реквизиты'" class="btn-accent btn-s step-main order-first"/>
+                                    <x-deal.requisites-choice :deal="$deal" :url="$offer->vendorLetterUrl($stage)" :label="$position->letterStatus() === 'bounced' ? 'Отправить снова' : ($stage->isReissueStep() || $deal->reissue_at ? 'Отправить новые реквизиты' : 'Отправить реквизиты')" class="btn-accent btn-s step-main order-first"/>
                                 @else
-                                    <x-mail.window-button :url="$offer->vendorLetterUrl($stage)" icon="send" :label="$position->letterStatus() === 'bounced' ? 'Отправить снова' : 'Отправить реквизиты'" class="btn-accent btn-s step-main order-first"
+                                    <x-mail.window-button :url="$offer->vendorLetterUrl($stage)" icon="send" :label="$position->letterStatus() === 'bounced' ? 'Отправить снова' : ($stage->isReissueStep() || $deal->reissue_at ? 'Отправить новые реквизиты' : 'Отправить реквизиты')" class="btn-accent btn-s step-main order-first"
                                         :data-emit-confirm-param="$missing ? 'Заполнены не все данные: '.$missing.'. Отправить реквизиты?' : null"/>
                                 @endif
                             @elseif ($stage->template_id && \App\Offers\InterestLetter::skipped($position))
@@ -952,8 +961,11 @@
                                 <form method="post" action="/offers/{{ $n }}/letter-skip" class="contents"
                                     @if ($sentLetter) data-turbo-confirm="Засчитать письмо {{ \App\Support\Ago::at($sentLetter->sent_at ?? $sentLetter->date_at, time: true, words: false) }}?" data-turbo-confirm-text="{{ \Illuminate\Support\Str::limit(trim(preg_replace('/\s+/u', ' ', $sentLetter->replyText())), 90) }}" data-turbo-confirm-label="Засчитать"
                                     @else data-turbo-confirm="Реквизиты отправили не письмом?" data-turbo-confirm-text="Шаг будет ждать счёт от поставщика" data-turbo-confirm-label="Отправили" @endif>
-                                    @csrf<input type="hidden" name="credit" value="1"><button class="btn btn-quiet btn-s"><x-ui.icon name="check" class="size-4"/>Реквизиты уже отправлены</button>
+                                    @csrf<input type="hidden" name="credit" value="1"><button class="btn btn-quiet btn-s"><x-ui.icon name="check" class="size-4"/>{{ $stage->isReissueStep() || $deal->reissue_at ? 'Новые реквизиты уже отправлены' : 'Реквизиты уже отправлены' }}</button>
                                 </form>
+                            @endif
+                            @if ($buyerChange)
+                                <button type="button" class="btn btn-quiet btn-s" data-controller="emit" data-action="emit#send" data-emit-event-param="deal-buyer-choose-{{ $deal->id }}:open"><x-ui.icon name="user" class="size-4"/>Поменялся покупатель</button>
                             @endif
                             {{-- Поставщик отвечает списком (Каркаде, `DealFormat::Wholesale`): отметить ответ по всем его сделкам разом. У Альфы
                                  (03.11.2026) кнопка «Ответ по списку (85)» стояла зря — она отвечает по каждой машине. --}}

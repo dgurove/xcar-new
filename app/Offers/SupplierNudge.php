@@ -35,7 +35,7 @@ use Illuminate\Support\Collection;
 final class SupplierNudge
 {
     /** Шаг → что просим. `purchase` («Дублирую» письма о покупке) снят 07.12.2026: остался только в журнале (`ASKS`, `TITLES`). */
-    public const STAGES = ['Письмо с реквизитами' => 'invoice', 'Подтверждение оплаты' => 'payment'];
+    public const STAGES = ['Письмо с реквизитами' => 'invoice', \App\Workflow\Stage::REISSUE => 'invoice', 'Подтверждение оплаты' => 'payment'];
 
     /** Что просим — в «Историю» и переспрос кнопки. */
     public const ASKS = ['purchase' => 'Дублирую', 'invoice' => 'Просьба отправить счёт', 'payment' => 'Просьба подтвердить оплату', 'contract' => 'Просьба прислать договор'];

@@ -92,10 +92,16 @@ final class SupplierLetters
         return ! $strict || ! $position->stage->isRequisitesStep() || MarkSupplierLetter::carriesRequisites($message, $position->offer?->deal);
     }
 
-    /** Последнее наше ушедшее письмо этого шага после входа в него (`isStepLetter`; ещё в очереди — нет, засчитает отправка). */
+    /**
+     * Последнее наше ушедшее письмо этого шага после входа в него (`isStepLetter`; ещё в очереди — нет, засчитает отправка). Покупатель
+     * сменился (`BuyerChangedForSupplier`, `letters_from`): после прежнего счёта на «Новых реквизитах» (Андрей мог написать
+     * «перевыставить» руками до смены), после смены на «Письме с реквизитами» (прежнее письмо — про прежнего).
+     */
     public static function stepLetter(Position $position, bool $strict = true): ?Message
     {
-        return Message::where('direction', Direction::Out)->where('date_at', '>', $position->entered_at)
+        $from = isset($position->payload['letters_from']) ? Carbon::parse($position->payload['letters_from']) : $position->entered_at;
+
+        return Message::where('direction', Direction::Out)->where('date_at', '>', $from)
             ->where(fn ($q) => $q->where('send_state', SendState::Sent)->orWhereNull('send_state'))
             ->whereHas('thread', fn ($q) => $q->where('offer_id', $position->offer_id))
             ->with(['account', 'thread'])->orderByDesc('date_at')->orderByDesc('id')->get()

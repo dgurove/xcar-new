@@ -81,6 +81,10 @@ final class SaveDealContract
             if ($wasBuyer && $contract->isDirty('buyer_user_id') && ($why = $deal->buyerLocked())) {
                 throw ValidationException::withMessages(['buyer_id' => $why]);
             }
+            // И когда поставщику уже заплатили по его счёту на прежнего (13.12.2026, `BuyerChangedForSupplier::refusal`).
+            if ($wasBuyer && $contract->isDirty('buyer_user_id') && ($why = BuyerChangedForSupplier::refusal($deal, User::whereKey($wasBuyer)->value('name')))) {
+                throw ValidationException::withMessages(['buyer_id' => $why]);
+            }
             // Покупатель по договору сменился, а платил прежний — платит новый: договор и счёт на одного (22.11.2026, владелец).
             // Плательщик «по умолчанию» (пусто) и есть покупатель по договору (`Deal::payerUser`, `SetDealPayer::current`) — его
             // сторону не пишем: она заводится заново с паспортом. «Платит другой» (сторона не из покупателей) остаётся.
@@ -142,10 +146,11 @@ final class SaveDealContract
                 ->filter(fn ($i) => $i->party_id !== $party?->id && $i->claims->isEmpty() && $i->payments->every(fn ($p) => $p->source->isSoft() || $p->voided_at))
                 ->each(fn ($i) => app(\App\Billing\Actions\VoidInvoice::class)($i, $by, 'Сменился покупатель'));
         }
-        // Покупатель сам платит поставщику по его счёту, а счёт уже выставлен на прежнего (01.12.2026, 7925/046/01102/26) — тот счёт
-        // больше не счёт сделки: менеджеру скрыт, в CRM серым «на прежнего покупателя»; новый — по новым реквизитам.
-        if ($picked && $wasName && $deal->paysSupplierSelf() && ($days = \App\Offers\SupplierInvoice::retire($deal->offer, $wasName))) {
-            $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Покупатель сменился, счёт поставщика от '.implode(', ', $days).' на прежнего ('.$wasName.'): нужен новый по новым реквизитам']);
+        // Покупатель сам платит поставщику по его счёту, а реквизиты прежнего у поставщика уже есть (01.12.2026, 7925/046/01102/26;
+        // 13.12.2026, Prado 8392/046/02875/26): прежний счёт гаснет, шаг — вперёд на «Новые реквизиты» или письмо снова ждёт,
+        // сотруднику — вопрос «Отправить поставщику новые реквизиты?» (`BuyerChangedForSupplier`).
+        if ($picked && $wasName) {
+            app(BuyerChangedForSupplier::class)($deal, $by, $wasName);
         }
         // Сделка аукциона или поставщика ждала покупателя («Запрос покупателя у поставщика», 01.12.2026) — назвали: дальше обычный путь.
         if ($picked) {

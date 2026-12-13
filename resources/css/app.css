@@ -4294,6 +4294,8 @@ html.kb-open { --home-gap: 0px; }
     .sheet-tall.sheet-compact::before { display: block; }
     .sheet-tall.sheet-compact .sheet-x { display: inline-flex; }
     .sheet-tall.sheet-compact .sheet-back { display: none; }
+    /* «‹» спрятана — заголовок на своём месте, а не под ней (13.12.2026: «Письмо поставщику» прилипал к краю на телефоне). */
+    .sheet-tall.sheet-compact .sheet-back + .sheet-title { margin-left: 0; }
   }
   /* Окно по центру и на телефоне (`x-ui.sheet center`): как окно ПК, без ручки; свайпа нет (`sheet.js`). */
   @media (max-width: 639.98px) {

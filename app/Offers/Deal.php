@@ -1201,8 +1201,13 @@ class Deal extends Model implements HasMedia
     public function requisitesLetterUrl(): ?string
     {
         $offer = $this->offer;
-        $stage = $offer?->vendor?->workflow(Track::Sale)?->stages()->with('template')->get()->first(fn ($s) => $s->isRequisitesStep());
+        // Первый шаг реквизитов маршрута, не «Новые реквизиты» (у того письмо «перевыставить счёт»).
+        $stage = $offer?->vendor?->workflow(Track::Sale)?->stages()->with('template')->get()->first(fn ($s) => $s->isRequisitesStep() && ! $s->isReissueStep());
         $template = $stage?->template_id ?? Template::where('scope', Scope::Offers)->where('name', 'Поставщику: реквизиты для счёта')->value('id');
+        // Покупатель сменился после письма или счёта (13.12.2026, `BuyerChangedForSupplier`) — «перевыставить счёт».
+        if ($template && ($this->reissue_at || $offer?->stage()?->isReissueStep())) {
+            $template = Template::reissue($stage?->template)->id;
+        }
 
         return $offer && $template ? '/work/mail/new?offer='.$offer->number.'&template='.$template : null;
     }
@@ -1222,6 +1227,11 @@ class Deal extends Model implements HasMedia
             : $this->requisitesGap() === null;
         $stage = $this->isActive() && $ready ? $this->offer?->position(Track::Sale)?->stage : null;
         $early = $stage && ! $stage->isLetterStep() && SupplierInvoice::current($this->offer)->isEmpty();
+
+        // «Новые реквизиты» (13.12.2026) — письмо своего шага, «перевыставить счёт».
+        if ($stage?->isReissueStep()) {
+            return $this->offer->vendorLetterUrl($stage);
+        }
 
         return $stage && ($stage->isRequisitesStep() || $early) ? $this->requisitesLetterUrl() : null;
     }

@@ -33,6 +33,13 @@ class Stage extends Model
 {
     use FastAttributes;
 
+    /**
+     * Шаг «Новые реквизиты» (13.12.2026, `Offers\Actions\BuyerChangedForSupplier`): покупатель сменился после счёта поставщика —
+     * письмо «перевыставить счёт», ждём новый счёт. Шаг реквизитов (`isRequisitesStep`), но не первый: письмо с реквизитами
+     * маршрута (`Deal::requisitesLetterUrl`) — не он.
+     */
+    public const REISSUE = 'Новые реквизиты';
+
     protected $table = 'workflow_stages';
 
     protected function casts(): array
@@ -179,6 +186,12 @@ class Stage extends Model
     public function isSupplierDocs(): bool
     {
         return $this->isLetterStep() && $this->template?->attach === Template::SALE_DOCS;
+    }
+
+    /** «Новые реквизиты»: покупатель сменился после счёта поставщика (`REISSUE`). */
+    public function isReissueStep(): bool
+    {
+        return $this->name === self::REISSUE;
     }
 
     /** Шаг письма с реквизитами для счёта (`{{ buyer }}` в шаблоне, 03.11.2026, Альфа). */

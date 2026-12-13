@@ -20,7 +20,8 @@ final class FollowParallels
         if ($e->track !== Track::Sale || ! Parallels::of($e->offer)->count()) {
             return;
         }
-        if ($e->from?->isPayStep() && Parallels::rank($e->to) > Parallels::rank($e->from)) {
+        // «Новые реквизиты» (13.12.2026) — за оплатой по порядку, но поставщику ещё не платили.
+        if ($e->from?->isPayStep() && Parallels::rank($e->to) > Parallels::rank($e->from) && ! $e->to->isReissueStep()) {
             ($this->close)($e->offer, $e->by, 'по сделке заплатили');
 
             return;

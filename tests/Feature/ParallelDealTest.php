@@ -167,7 +167,8 @@ class ParallelDealTest extends TestCase
         $crm = $this->actingAs($this->admin)->get(Surface::Crm->url('/offers/'.$this->offer->number))->assertOk();
         $crm->assertSee('Параллельно')->assertSee('Взять в работу')->assertSee('перевыставить счёт');
 
-        // Переключились: шаг — снова письмо с реквизитами, письмо «перевыставить», главный — параллельным, тихо.
+        // Переключились после счёта: шаг — вперёд на «Новые реквизиты» (13.12.2026, `BuyerChangedForSupplier`), письмо «перевыставить»,
+        // главный — параллельным, тихо.
         ['deal' => $taken, 'reissue' => $reissue] = app(TakeParallel::class)($par, $this->admin);
         $this->assertTrue($reissue);
         $this->assertTrue($taken->isActive());
@@ -176,7 +177,7 @@ class ParallelDealTest extends TestCase
         $this->assertSame(DealState::Parallel, $main->state);
         $this->assertSame('Письмо с реквизитами', $main->shadowStage->name);
         $offer = $this->offer->fresh();
-        $this->assertSame('Письмо с реквизитами', $offer->stage()->name);
+        $this->assertSame('Новые реквизиты', $offer->stage()->name);
         $this->assertSame(WaitsFor::Us, $offer->position(Track::Sale)->waits_for, 'письмо ждёт отправки');
         $url = (string) $offer->vendorLetterUrl();
         $reissueTpl = Template::where('name', 'Поставщику: перевыставить счёт')->firstOrFail();
@@ -195,7 +196,9 @@ class ParallelDealTest extends TestCase
         $this->assertNotNull($taken->reissue_at);
         // Письмо ушло, счёт пришёл заново.
         $offer->position(Track::Sale)->update(['waits_for' => null, 'payload' => ['letter_at' => now()->toIso8601String()]]);
-        $this->exit('Счёт от поставщика получен');
+        $this->exit('Новый счёт получен');
+        $this->assertSame('Оплата счёта', $this->offer->fresh()->stage()->name);
+        $this->assertSame(DealState::Parallel, $main->fresh()->state, '«Новые реквизиты» — не оплата: параллельная жива');
 
         // Оплатили — переключаться больше не на кого: параллельная закрыта, у прежнего — отменённая сделка.
         $pay = $this->offer->fresh()->stage();

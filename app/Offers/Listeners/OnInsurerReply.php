@@ -260,7 +260,12 @@ final class OnInsurerReply
         if (\App\Offers\ExtraAsk::holding($deal)?->phase() === \App\Offers\ExtraAsk::MANAGER) {
             return null;
         }
-        $stage = $deal->offer->unsetRelation('positions')->position(Track::Sale)?->stage;
+        $position = $deal->offer->unsetRelation('positions')->position(Track::Sale);
+        $stage = $position?->stage;
+        // Покупатель сменился (13.12.2026): счёт до нашего письма с новыми реквизитами — на прежнего, шаг не проходит.
+        if (\App\Offers\Actions\BuyerChangedForSupplier::invoiceEarly($position, $message)) {
+            return null;
+        }
         $exit = $stage?->exitsFor(Actor::Staff, $deal)->first(fn (Outcome $x) => in_array(mb_strtolower(trim($x->label)), TakeSupplierInvoice::EXITS, true));
 
         return $exit && SupplierInvoice::needs($deal, $exit) ? $exit : null;

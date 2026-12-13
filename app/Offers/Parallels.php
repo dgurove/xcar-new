@@ -252,11 +252,13 @@ final class Parallels
         if ($locked) {
             return ['ask' => '', 'locked' => $locked];
         }
-        ['letter' => $letter, 'sent' => $sent] = self::requisitesState($main->offer, $deal);
+        ['stage' => $stage, 'letter' => $letter, 'sent' => $sent] = self::requisitesState($main->offer, $deal);
         $was = $main->buyer?->shortName() ?? 'прежний';
+        // Счёт уже пришёл — шаг вперёд на «Новые реквизиты» (13.12.2026, `TakeParallel`), а не назад.
+        $to = $stage && $deal->paysSupplierSelf() && (\App\Offers\Actions\BuyerChangedForSupplier::exitFrom($stage) || $stage->isReissueStep()) ? Stage::REISSUE : $letter?->name;
 
         return ['ask' => $sent
-            ? 'Реквизиты '.$was.' поставщику уже ушли. Взять в работу '.$name.'? Шаг вернётся на «'.$letter->name.'», поставщику уйдёт письмо «перевыставить счёт»'
+            ? 'Реквизиты '.$was.' поставщику уже ушли. Взять в работу '.$name.'? Шаг — «'.$to.'», поставщику уйдёт письмо «перевыставить счёт»'
             : 'Взять в работу '.$name.'? Шаг остаётся. '.$was.' будет параллельно и ничего не узнает', 'locked' => null];
     }
 
@@ -271,7 +273,7 @@ final class Parallels
         $pay = $stage ? Stage::where('workflow_id', $stage->workflow_id)->with(['block', 'exits'])->get()->first(fn (Stage $s) => $s->isPayStep()) : null;
         $paid = $main->prepaid_at || $main->supplier_paid_at
             || $main->issuedInvoices()->whereHas('payments', fn ($p) => $p->whereNotIn('source', PaymentSource::soft()))->exists()
-            || ($stage && $pay && self::rank($stage) > self::rank($pay));
+            || ($stage && $pay && self::rank($stage) > self::rank($pay) && ! $stage->isReissueStep());
 
         return match (true) {
             $main->isGarage() => 'Гаражную сделку не переключить',

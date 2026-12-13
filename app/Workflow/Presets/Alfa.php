@@ -3,6 +3,7 @@
 namespace App\Workflow\Presets;
 
 use App\Workflow\Outcome;
+use App\Workflow\Stage;
 
 /**
  * Поставщик выставляет счёт, после оплаты — передача договора (как именно — в чате). «Забираю в гараж» — гаражная ветка.
@@ -37,9 +38,15 @@ final class Alfa extends Route
             ['Оплатил, документ приложен', 'manager', 'payment_check', 'not_ros'],
             // Альфа подтвердила оплату — только когда покупатель платил ей; при Р.О.С. и ПРАЙМ проверяем мы (07.12.2026, 7806/046/03674/26).
             [self::SUPPLIER_PAID, 'staff', 'contract', 'not_ros'],
+            // Покупатель сменился после счёта (13.12.2026): кнопкой не рисуется, проходит смена покупателя (`BuyerChangedForSupplier`).
+            [\App\Offers\Actions\BuyerChangedForSupplier::EXIT, 'staff', 'reissue', Outcome::REISSUE],
         ];
         // Перевод с Р.О.С. — между оплатой и проверкой Альфой: порядок в блоке — порядок пути.
-        $payment = ['invoice' => $payment['invoice'], 'ros_transfer' => null, 'payment_check' => $payment['payment_check']];
+        $payment = ['invoice' => $payment['invoice'], 'reissue' => [
+            'name' => Stage::REISSUE, 'block' => 'payment', 'waits_for' => 'supplier', 'limit_minutes' => 2 * self::DAY, 'letter' => 'reissue',
+            'ask_text' => 'Покупатель сменился, поставщик перевыставляет счёт',
+            'exits' => [[\App\Offers\Actions\BuyerChangedForSupplier::NEW_INVOICE, 'staff', 'invoice']],
+        ], 'ros_transfer' => null, 'payment_check' => $payment['payment_check']];
         $payment['ros_transfer'] = [
             'name' => 'Перевод поставщику', 'block' => 'payment', 'waits_for' => 'us', 'limit_minutes' => self::DAY,
             'staff_fields' => [['label' => 'Дата перевода'], ['label' => 'Номер платёжки']],
@@ -131,6 +138,12 @@ final class Alfa extends Route
                 'name' => 'Поставщику: запись на подписание',
                 'subject' => '{{ claim_ref }}',
                 'body' => "Здравствуйте!\n\nПросим записать покупателя на подписание договора купли-продажи {{ car }}, VIN {{ vin }} ({{ claim_ref }}) {{ signing_when }}.",
+            ],
+            // Тот же шаблон, что заводит `Template::reissue`: шаг «Новые реквизиты» (13.12.2026).
+            'reissue' => [
+                'name' => 'Поставщику: перевыставить счёт',
+                'subject' => '{{ claim_ref }}',
+                'body' => "Здравствуйте!\n\nПросим перевыставить счёт на {{ car }}, VIN {{ vin }} ({{ claim_ref }}) на новые реквизиты:\n\n{{ buyer }}\n\nПрежний счёт, если уже выставлен, просим аннулировать.",
             ],
         ];
     }

@@ -12,6 +12,7 @@ use App\Offers\Offer;
 use App\Offers\OfferEventType;
 use App\Offers\OfferState;
 use App\Offers\Parallels;
+use App\Offers\SupplierInvoice;
 use App\Users\User;
 use App\Workflow\Actions\EnterStage;
 use App\Workflow\Actions\TakeExit;
@@ -30,7 +31,8 @@ use Illuminate\Validation\ValidationException;
  *
  * - до «Нет реквизитов» — стоит, просьба шага (согласие) — новому; своё согласие он уже дал — проходит сам;
  * - на «Нет реквизитов» и на «Письме с реквизитами», пока письмо не ушло, — данные нового (готовы — шаг проходит сам);
- * - письмо ушло или счёт уже пришёл — снова «Письмо с реквизитами» письмом «перевыставить счёт» (`Template::reissue`);
+ * - письмо ушло — снова «Письмо с реквизитами» письмом «перевыставить счёт» (`Template::reissue`);
+ * - счёт уже пришёл («Оплата счёта», «Новые реквизиты») — вперёд на «Новые реквизиты» (`BuyerChangedForSupplier`, 13.12.2026);
  * - платили — нельзя (`Parallels::locked`).
  *
  * Идущей сделки нет (главную отменили, ТС снова в приёме) — вход в сделку, как у «Отдать» (`Give::promote`). Счета прежней —
@@ -90,7 +92,16 @@ final class TakeParallel
             'from' => $main->buyer_id, 'stage' => $stage?->name, ...($sent ? ['reissue' => true] : [])]);
 
         $label = 'В работу: '.$deal->buyer?->shortName();
-        if ($stage && $sent) {
+        // Счёт уже пришёл, на «Оплате счёта» или «Новых реквизитах» (13.12.2026): не откатом, а вперёд — «Новые реквизиты», прежний
+        // счёт гаснет, письмо «перевыставить счёт» ждёт (`BuyerChangedForSupplier`).
+        $reissue = $stage && $sent && $deal->paysSupplierSelf() ? (BuyerChangedForSupplier::exitFrom($stage) ?? ($stage->isReissueStep() ? $stage : null)) : null;
+        if ($reissue) {
+            ($days = SupplierInvoice::retire($offer, (string) ($main->contract?->buyer?->name ?? $main->buyer?->name)))
+                && $offer->log(OfferEventType::Note, $by, ['text' => 'Взяли в работу другого, счёт поставщика от '.implode(', ', $days).' на прежнего: нужен новый по новым реквизитам']);
+            $reissue instanceof \App\Workflow\Outcome
+                ? app(BuyerChangedForSupplier::class)->forward($deal, $reissue, $by, null)
+                : BuyerChangedForSupplier::again($deal, $offer->unsetRelation('positions')->position(Track::Sale), $by);
+        } elseif ($stage && $sent) {
             // Не откатом: у отката шаг письма не ждёт письма (`EnterStage`), а письмо «перевыставить» как раз и нужно.
             ($this->enter)($offer, Parallels::ready($deal) ? $letter : $buyer, $by, ['label' => $label.', перевыставить счёт']);
         } elseif ($stage && $buyer && ($stage->id === $buyer->id || ($stage->id === $letter?->id && ! Parallels::ready($deal)))) {

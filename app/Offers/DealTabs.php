@@ -96,7 +96,7 @@ final class DealTabs
     public const WAITING = ['manager', 'agree', 'invoice', 'paying', 'paying_fee', 'buyer', 'pickup'];
 
     /** Группы «Ждём поставщика» по шагу: чего ждём. */
-    public const WAIT_STAGES = ['Письмо с реквизитами' => 'Ждём счёт', 'Подтверждение оплаты' => 'Ждём подтверждение оплаты'];
+    public const WAIT_STAGES = ['Письмо с реквизитами' => 'Ждём счёт', \App\Workflow\Stage::REISSUE => 'Ждём счёт', 'Подтверждение оплаты' => 'Ждём подтверждение оплаты'];
 
     /** Шаг реквизитов, где поставщик присылает договор, а не счёт (ИНСАЙТ, 02.12.2026, `SupplierWait`). */
     private const WAIT_CONTRACT = 'Ждём договор';
@@ -470,7 +470,8 @@ final class DealTabs
             $position?->waitsFor() === WaitsFor::Supplier => match (true) {
                 ! isset(self::WAIT_STAGES[$position->stage?->name]) => 'supplier',
                 \App\Workflow\SupplierWait::what($position->stage) === 'договор' => 'supplier:contract',
-                default => 'supplier:'.$position->stage->name,
+                // «Новые реквизиты» (13.12.2026) — тот же «Ждём счёт».
+                default => 'supplier:'.($position->stage->isReissueStep() ? 'Письмо с реквизитами' : $position->stage->name),
             },
             default => 'other',
         };

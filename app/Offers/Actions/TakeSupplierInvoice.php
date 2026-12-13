@@ -26,7 +26,7 @@ final class TakeSupplierInvoice
     public const EXIT = 'счёт от поставщика получен';
 
     /** Выходы шага, что значат «счёт пришёл»: после реквизитов и сразу, без них (Альфа, «Подтверждение покупки»). */
-    public const EXITS = [self::EXIT, 'поставщик сразу выставил счёт'];
+    public const EXITS = [self::EXIT, 'поставщик сразу выставил счёт', 'новый счёт получен'];
 
     public function __construct(private TakeExit $take) {}
 
@@ -46,7 +46,7 @@ final class TakeSupplierInvoice
                 SupplierInvoice::mark($bill, managers: $deal->paysSupplierSelf());
             }
             $stage = $deal->offer->unsetRelation('positions')->position(Track::Sale)?->stage;
-            $exit = $stage?->exitsFor(Actor::Staff, $deal)->first(fn (Outcome $x) => mb_strtolower(trim($x->label)) === self::EXIT);
+            $exit = $stage?->exitsFor(Actor::Staff, $deal)->first(fn (Outcome $x) => in_array(mb_strtolower(trim($x->label)), self::EXITS, true));
             if ($exit) {
                 ($this->take)($deal->offer, $exit, Actor::Staff, $by, ['letter' => $letters->last()->id]);
             }

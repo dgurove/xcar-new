@@ -50,8 +50,14 @@ class Outcome extends Model
     /** Ветка оплаты не через Р.О.С.: деньги у страховой сразу (напрямую) или у ПРАЙМ. */
     public const NOT_ROS = 'not_ros';
 
+    /**
+     * «Поменялся покупатель» (13.12.2026, `Offers\Actions\BuyerChangedForSupplier`): выход проходит только смена покупателя — кнопкой
+     * не рисуется, в «Дальше» не встаёт (`fits` — нет).
+     */
+    public const REISSUE = 'reissue';
+
     /** Ветки продажи: в маршруте вывоза их не бывает (`Workflow::problems`). */
-    public const SALE_BRANCHES = [self::GARAGE, self::BUYER, self::BUYER_PICKS, self::WE_HAND, self::KEEPS, self::DEAL, self::ROS, self::NOT_ROS];
+    public const SALE_BRANCHES = [self::GARAGE, self::BUYER, self::BUYER_PICKS, self::WE_HAND, self::KEEPS, self::DEAL, self::ROS, self::NOT_ROS, self::REISSUE];
 
     protected function casts(): array
     {
@@ -124,6 +130,7 @@ class Outcome extends Model
             self::DEAL => ! $keeps,
             self::ROS => $ros,
             self::NOT_ROS => ! $ros,
+            self::REISSUE => false,
             default => false,
         };
     }
