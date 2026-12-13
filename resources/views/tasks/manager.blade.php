@@ -10,7 +10,7 @@
             @foreach ($groups as $key => $tasks)
                 <section>
                     <h2 @class(['list-head', '!text-danger' => $key === 'late'])>{{ $groupsMeta[$key] }} <span class="nums">{{ $tasks->count() }}</span></h2>
-                    <div class="task-list">
+                    <div class="list task-flat">
                         @foreach ($tasks as $task)
                             @php
                                 $href = $task->action['href'] ?? $task->deal?->href();

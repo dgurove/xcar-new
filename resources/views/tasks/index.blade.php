@@ -32,7 +32,7 @@
                         @continue(empty($stacks[$key]))
                         <section @class(['task-section', 'is-open' => collect($stacks[$key])->contains(fn ($st) => $st['key'] === $open)])>
                             @if ($title)<h2 class="list-head">{{ $title }}@if ($key === 'work') <span class="nums">{{ collect($stacks[$key])->sum('count') }}</span>@endif</h2>@endif
-                            <div class="task-list">
+                            <div class="list">
                                 @foreach ($stacks[$key] as $st)
                                     @php $isOpen = $st['key'] === $open; $person = $st['user'] !== null; @endphp
                                     <div @class(['task-stack', 'is-open' => $isOpen]) data-task-stacks-target="stack" data-key="{{ $st['key'] }}">

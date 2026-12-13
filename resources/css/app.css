@@ -5268,13 +5268,17 @@ html.kb-open { --home-gap: 0px; }
   /* Шторка и окно замка держат фон: листать под ними нечего. */
   @media (max-width: 767.98px) { html.sheet-open .app-scroll { overflow: hidden; } }
   html.lock-open .app-scroll { overflow: hidden; }
-  /* Задачи — вариант А макетов (14.12.2026, `tasks/index`): стопки по делу белым листом, строка машины с фото; на телефоне листы от
-     края до края (владелец: «edge to edge»), на ПК — стопки колонкой слева, машины открытой стопки посередине. */
-  .task-list { background: var(--color-surface); border-radius: var(--radius-l); overflow: hidden; }
+  /* Задачи — вариант А макетов (14.12.2026, `tasks/index`): стопки в общем списке CRM `.list` (строка, поле, линия, от края до края
+     на телефоне со скруглением — его правила; 14.12.2026 был свой список с линией «на глаз» — 8 px мимо текста, владелец: «как именно
+     был рассчитан отступ»). Линия — от начала текста: стопка — поле, значок или аватар 2.25rem, зазор; машина — её поле, фото, зазор. */
   .task-section + .task-section { margin-top: 1.5rem; }
-  .task-head { width: 100%; text-align: left; gap: .75rem; padding: .625rem 1rem; min-height: 3.75rem; }
-  .task-head + .task-head, .task-stack + .task-stack > .task-head { position: relative; }
-  .task-stack + .task-stack > .task-head::before { content: ""; position: absolute; top: 0; left: 4rem; right: 0; height: 1px; background: var(--color-line-soft, var(--color-surface-3)); }
+  .task-head { width: 100%; text-align: left; }
+  .list > .task-stack + .task-stack::after { left: calc(1rem + 2.25rem + .75rem); }
+  /* Плоский список машин (XCAR Tasks менеджера): фото с поля строки, линия — от текста. */
+  .list.task-flat > .task-car { --car-pad: 1rem; }
+  .list.task-flat > * + *::after { left: calc(1rem + 3rem + .75rem); }
+  .task-rows > .row { position: relative; }
+  .task-rows > .row::after { content: ''; position: absolute; top: 0; left: calc(var(--car-pad) + 3rem + .75rem); right: 0; height: 1px; background: color-mix(in oklab, var(--color-line) 70%, transparent); pointer-events: none; z-index: 1; }
   .task-head .row-icon { position: relative; }
   .task-avatar { flex: none; display: flex; }
   .task-dot { position: absolute; top: 0; right: 0; width: .5625rem; height: .5625rem; border-radius: 50%; background: var(--color-danger); outline: 2px solid var(--color-surface); }
@@ -5287,7 +5291,8 @@ html.kb-open { --home-gap: 0px; }
   .task-head-n { color: var(--color-ink-muted); }
   .task-chev { color: var(--color-ink-dim); transition: transform .2s; }
   .task-head.is-open .task-chev { transform: rotate(90deg); }
-  .task-car { gap: .75rem; padding: .5rem 1rem .5rem 4rem; min-height: 3.25rem; }
+  /* Машина стопки — под текстом заголовка стопки: поле строки = начало его текста. */
+  .list .task-car { --car-pad: calc(1rem + 2.25rem + .75rem); padding-left: var(--car-pad); }
   .task-thumb { width: 3rem; height: 2.25rem; flex: none; border-radius: .5625rem; object-fit: cover; background: var(--color-surface-3); }
   .task-car-name { display: flex; align-items: center; gap: .375rem; min-width: 0; white-space: nowrap; }
   .task-car-name .vendor-logo { flex: none; }
@@ -5296,28 +5301,24 @@ html.kb-open { --home-gap: 0px; }
   .task-car-sub { display: block; margin-top: 2px; font-size: var(--text-sm); line-height: 1.125rem; color: var(--color-ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .task-when { flex: none; font-size: var(--text-sm); color: var(--color-ink-muted); white-space: nowrap; }
   .task-nav { display: none; }
-  .task-stack .task-car { padding-left: 4rem; }
-  @media (width < 40rem) {
-    /* От края до края — и строки без скругления: иначе полоса выбранной строки у края гнётся «(». */
-    .task-list { margin-inline: -1rem; border-radius: 0; }
-    .task-list .row { border-radius: 0; }
-  }
   @media (width >= 64rem) {
     .task-board { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 1.5rem; align-items: start; }
     .task-nav { display: flex; flex-direction: column; gap: .125rem; position: sticky; top: calc(var(--stick-top) + 1rem); }
     .task-nav-head { padding: .875rem .75rem .25rem; font-size: var(--text-sm); color: var(--color-ink-dim); }
-    .task-head.is-nav { min-height: 2.75rem; padding: .375rem .75rem; border-radius: var(--radius-m); background: transparent; }
+    .task-head.is-nav { min-height: 2.75rem; padding: .375rem .75rem; gap: .75rem; border-radius: var(--radius-m); background: transparent; }
     .task-head.is-nav .row-icon { background: var(--color-surface-3); }
     .task-head.is-nav.is-open { background: var(--color-surface); }
     .task-head.is-nav .task-chev { display: none; }
-    /* Посередине — только открытая стопка, её заголовок и «Начать по очереди» сверху. */
+    /* Посередине — только машины открытой стопки, своим листом. */
     .task-main .task-section { margin: 0; }
     .task-main .list-head, .task-main .task-stack > .task-head { display: none; }
     .task-main .task-section:not(.is-open) { display: none; }
-    .task-main .task-list { background: transparent; }
+    .task-main .list { background: transparent; overflow: visible; }
+    .task-main .list > .task-stack::after { content: none; }
+    .task-main .task-rows > .row:first-child::after { content: none; }
     .task-main .task-stack:not(.is-open) { display: none; }
     .task-rows { background: var(--color-surface); border-radius: var(--radius-l); overflow: hidden; }
-    .task-stack .task-car { padding-left: 1rem; }
+    .list .task-car { --car-pad: 1rem; }
   }
   /* Задача в окне машины (`admin.car.task-plate`, 14.12.2026): одна строка — значок дела, что сделать, кто, срок; ниже — кнопка дела во
      всю ширину. Без серой подложки (в окнах серых плашек нет). */
