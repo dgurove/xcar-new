@@ -5286,9 +5286,6 @@ html.kb-open { --home-gap: 0px; }
   .task-head-n { color: var(--color-ink-muted); }
   .task-chev { color: var(--color-ink-dim); transition: transform .2s; }
   .task-head.is-open .task-chev { transform: rotate(90deg); }
-  .task-stack-top { display: flex; align-items: center; gap: .75rem; padding: .25rem 1rem .625rem 4rem; }
-  .task-stack-title { display: none; }
-  .task-start { width: 100%; }
   .task-car { gap: .75rem; padding: .5rem 1rem .5rem 4rem; min-height: 3.25rem; }
   .task-thumb { width: 3rem; height: 2.25rem; flex: none; border-radius: .5625rem; object-fit: cover; background: var(--color-surface-3); }
   .task-car-name { display: flex; align-items: center; gap: .375rem; min-width: 0; white-space: nowrap; }
@@ -5299,12 +5296,12 @@ html.kb-open { --home-gap: 0px; }
   .task-when { flex: none; font-size: var(--text-sm); color: var(--color-ink-muted); white-space: nowrap; }
   .task-nav { display: none; }
   .task-person { display: flex; align-items: center; gap: .75rem; padding: .75rem 1rem .375rem; }
-  .task-person-badge { position: absolute; top: -.375rem; right: -.5rem; z-index: 1; outline: 2px solid var(--color-surface); }
-  .task-list .task-person + .task-car { padding-left: 3.5rem; }
   .task-list .task-car { padding-left: 1rem; }
   .task-stack .task-car { padding-left: 4rem; }
   @media (width < 40rem) {
+    /* От края до края — и строки без скругления: иначе полоса выбранной строки у края гнётся «(». */
     .task-list { margin-inline: -1rem; border-radius: 0; }
+    .task-list .row { border-radius: 0; }
   }
   @media (width >= 64rem) {
     .task-board { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 1.5rem; align-items: start; }
@@ -5320,21 +5317,17 @@ html.kb-open { --home-gap: 0px; }
     .task-main .task-section:not(.is-open) { display: none; }
     .task-main .task-list { background: transparent; }
     .task-main .task-stack:not(.is-open) { display: none; }
-    .task-stack-top { padding: 0 0 .875rem; }
-    .task-stack-title { display: block; font-size: var(--text-xl); font-weight: 500; }
-    .task-start { width: auto; margin-left: auto; padding-inline: 1.25rem; }
     .task-rows { background: var(--color-surface); border-radius: var(--radius-l); overflow: hidden; }
     .task-stack .task-car { padding-left: 1rem; }
   }
   /* Задача в окне машины (`admin.car.task-plate`, 14.12.2026): одна строка — значок дела, что сделать, кто, срок; ниже — кнопка дела во
-     всю ширину и «Пропустить» в очереди стопки. Без серой подложки (в окнах серых плашек нет). */
+     всю ширину. Без серой подложки (в окнах серых плашек нет). */
   .task-plates { display: flex; flex-direction: column; gap: 1rem; }
   .task-plate { display: flex; flex-direction: column; gap: .75rem; }
   .task-plate-row { display: flex; align-items: center; gap: .75rem; }
   .task-plate-row .row-icon { position: relative; }
   .task-plate-acts { display: flex; gap: .5rem; }
   .task-plate-acts > .btn, .task-plate-acts > form > .btn, .task-plate-acts > button { flex: 1 1 auto; }
-  .task-plate-acts > .btn-quiet { flex: 0 0 auto; }
   /* Капсула у логотипа CRM (`x-task.capsule`): справа от знака, сам знак не сдвигает — на телефоне он по центру. */
   /* На телефоне знак во всю ширину между кнопками — капсула значком в его правом верхнем углу; на ПК — справа от знака. */
   .task-capsule-wrap { position: absolute; right: -.375rem; top: -.125rem; display: flex; }

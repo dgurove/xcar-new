@@ -1,8 +1,8 @@
 {{-- Задачи (вариант А макетов, 14.12.2026, владелец: «А, стопки и очередь; „Сейчас“ не нужно, „Команду“ не просил, „+“ бесполезный»):
      свои задачи стопками по делу — «По делу», «До сделки» (пачки — ссылкой на вкладку), «Без срока». Телефон — стопки от края до края,
-     нажатие раскрывает машины (одна стопка, `?open=` — состояние в адресе, `task_stacks_controller`), «Начать по очереди» — окно первой
-     машины, дальше ↑ ↓ окна и «Пропустить»; сделал — строка уходит, окно само на следующей. ПК — стопки слева, машины открытой посередине,
-     окно справа. «Менеджеры» — их дела по людям. --}}
+     нажатие раскрывает машины (одна стопка, `?open=` — состояние в адресе, `task_stacks_controller`), машина — окном, ↑ ↓ окна идут
+     по машинам открытой стопки (кнопки «Начать по очереди» нет, владелец 14.12: «нахуя она»); сделал — строка уходит, окно само на следующей. ПК — стопки слева, машины открытой посередине
+     с той же высоты, окно справа. «Менеджеры» — их дела по людям. --}}
 @php
     $sections = ['work' => 'По делу', 'batch' => 'До сделки', 'quiet' => 'Без срока'];
     $current = collect($stacks)->flatten(1)->first(fn ($s) => $s['kind']->value === $open);
@@ -21,7 +21,7 @@
                 @foreach ($managers as $m)
                     <section class="task-list">
                         <div class="task-person">
-                            <span class="relative">@if ($m['late'])<span class="badge task-person-badge">{{ $m['late'] }}</span>@endif<x-ui.avatar :user="$m['user']" :size="28"/></span>
+                            <x-ui.avatar :user="$m['user']" :size="28"/>
                             <span class="min-w-0 flex-1 truncate">{{ $m['user']->name }}</span>
                             <span class="nums text-ink-dim">{{ $m['tasks']->count() }}</span>
                         </div>
@@ -52,13 +52,6 @@
                                         @unless ($st['kind']->batch())
                                             <div class="task-stack-body" @unless ($isOpen) hidden @endunless>
                                                 {{-- ПК: заголовок открытой стопки над её машинами. --}}
-                                                <div class="task-stack-top">
-                                                    <h2 class="task-stack-title">{{ $st['kind']->stack() }} <span class="nums text-ink-dim">{{ $st['count'] }}</span></h2>
-                                                    @php $first = $st['tasks']->first(fn ($t) => $t->offer && ! $t->quiet); @endphp
-                                                    @if ($first)
-                                                        <a href="{{ $crm ? \App\Support\Detail::url($first->offer->number, ['open' => $st['kind']->value]) : $first->offer->crmUrl() }}" class="btn btn-accent task-start" @if ($crm) data-turbo-frame="detail" data-turbo-prefetch="false" data-detail-link @else data-deal-sheet data-turbo="false" @endif>Начать по очереди</a>
-                                                    @endif
-                                                </div>
                                                 <div class="task-rows">@foreach ($st['tasks'] as $task)<x-task.car-row :task="$task" :cover="$covers[$task->offer_id] ?? null" :crm="$crm" :hidden="! $isOpen" :queue="$st['kind']->value"/>@endforeach</div>
                                             </div>
                                         @endunless

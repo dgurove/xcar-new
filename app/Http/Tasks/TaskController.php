@@ -116,14 +116,14 @@ final class TaskController
         return $t->due_at->setTimezone('Europe/Moscow')->isSameDay(now('Europe/Moscow')) ? 2 : 3;
     }
 
-    /** Порядок задач стопки — одна дверь для списка и «Пропустить» в окне. @param Collection<int, Task> $tasks */
+    /** Порядок задач стопки (он же — порядок ↑ ↓ окна). @param Collection<int, Task> $tasks */
     public static function ordered(Collection $tasks): Collection
     {
         return $tasks->sortBy(fn (Task $t) => [self::tier($t), $t->due_at?->getTimestamp() ?? PHP_INT_MAX, $t->id])->values();
     }
 
     /**
-     * Стопки по делу (вариант А макетов 14.12.2026): вид задачи — стопка с числом, раскрывается машинами, «Начать по очереди». Разделы:
+     * Стопки по делу (вариант А макетов 14.12.2026): вид задачи — стопка с числом, раскрывается машинами. Разделы:
      * «По делу», «До сделки» (пачки), «Без срока» (тихие). @param Collection<int, Task> $tasks
      *
      * @return array<string, list<array{kind: Kind, tasks: Collection<int, Task>, count: int, urgent: bool, oldest: ?Task}>>
