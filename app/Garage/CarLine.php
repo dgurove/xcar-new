@@ -37,8 +37,8 @@ final class CarLine
         $asks = ! $crm && $car->manager_id === $viewer->id ? $car->deal?->openRequirement : null;
         // Своё дело — обычным цветом и полужирным, просрочено — красным; состояние — серым, не лаймом: лайм — глагол
         // (27.10.2026, владелец: «глянь так же с точки зрения менеджера и покупателя»).
-        $mine = 'font-medium text-ink';
-        $tone = $asks ? ($asks->due_at?->isPast() ? 'font-medium text-danger' : $mine) : self::tone($car->state->tone());
+        $mine = 'text-ink';
+        $tone = $asks ? ($asks->due_at?->isPast() ? 'text-danger' : $mine) : self::tone($car->state->tone());
         // Ждёт машину — словом вывоза: «забрать» (везёт сам — его ход), «стоит у вас», «готовим документы».
         [$pickWord, $pickTone] = $car->isWaiting() ? PickupState::of($offer, $crm ? null : $viewer) : [null, null];
         if (! $crm && $pickTone === 'urgent') {
@@ -48,7 +48,7 @@ final class CarLine
         $pay = ! $crm && ! $asks && ! $viewer->garageStaff() && $car->forBuyer() && $car->manager_id === $viewer->id
             && ($due = $car->holderInvoice()) && $due->remaining() > 0 && ! $car->buyerHasPaid();
         if ($pay) {
-            $tone = $due->isOverdue() ? 'font-medium text-danger' : $mine;
+            $tone = $due->isOverdue() ? 'text-danger' : $mine;
         }
         $word = match (true) {
             // Его дело — само дело, без «ваш ход:» (18.11.2026, владелец: «просто „Оплатить счёт“, всё»).
