@@ -16,8 +16,8 @@
       меню, сообщение.
    4. Обводок нет. Белое на сером различается заливкой.
    5. Скругление 24 — основное. 16 вложенное, 12 поле, 8 метка.
-   6. Веса как в iOS (14.12.2026, владелец: «веса надо как в iOS»): 400 у всего содержимого, 600 у выделения
-      (заголовок шторки и окна, текущий шаг, непрочитанное, главная кнопка, главная сумма), 700 у заголовка
+   6. Веса как в iOS (14.12.2026, владелец: «веса надо как в iOS»): 400 у всего содержимого (и текущий шаг, и имя в
+      карточке чата), 600 у выделения (заголовок шторки и окна, непрочитанное, главная кнопка, главная сумма), 700 у заголовка
       экрана — жирный на экране один. Заголовок группы и блока («Ход сделки», «Продажа», подпись над списком)
       — 13 обычным серым, как группа в Настройках iOS. 500 только у таб-бара. Дата, номер, счётчик обычным.
    7. Подписей под элементами нет. Непонятный блок переделывается.
@@ -962,7 +962,9 @@ html.kb-open { --home-gap: 0px; }
   .act .btn svg { @apply size-5; }
 
   /* В шторке и в карточке строки лежат на белом — берут второй фон. */
-  .sheet .row, .box .row { @apply bg-surface-2; }
+  .sheet .row { @apply bg-surface-2; }
+  /* Внутри карточки серых плашек нет (14.12.2026, владелец): строка лежит прямо на белой карточке. */
+  .box .row { background: none; }
 
   /* Строка с тумблером справа (настройки): label.row, .switch — ml-auto; выключенный тумблер — строка приглушена. */
   .row-switch { @apply cursor-pointer; }
@@ -2306,7 +2308,7 @@ html.kb-open { --home-gap: 0px; }
      Детьми плашки бывают и обёртки строки (шторка, свайп) — разделитель рисует сам ребёнок. .list-head —
      заголовок группы над плашкой. */
   .list { @apply flex flex-col overflow-clip rounded-(--radius-l) bg-surface; }
-  .sheet .list, .box .list, .detail-card .list { @apply bg-surface-2; }
+  .sheet .list, .detail-card .list { @apply bg-surface-2; }
   /* Подтверждение светофором (26.10.2026, `Offer::bidZone`): не ниже порога — сумма зелёным, ниже — жёлтая заливка
      строки, не выше закупочной — красная. Слов «ниже минимальной» нет — цвет и есть сигнал. */
   .bid-row--ok .bid-amount { color: var(--color-open); }
@@ -2346,6 +2348,10 @@ html.kb-open { --home-gap: 0px; }
   /* Окно машины — шкала окна (16.11.2026, владелец: «в „Продаже“ шрифты неадекватно огромные, всё скачет»): строки списков ниже и
      плотнее, как строки шага. */
   .detail-card .list .row, .sale-card .list .row { min-height: 2.75rem; padding: .5rem .75rem; }
+  /* Список внутри карточки — без своей серой плашки и скругления (14.12.2026, владелец: «без серых плашек внутри карточек»):
+     строки от края текста карточки, между ними волосяная линия списка. */
+  .box .list { background: none; border-radius: 0; }
+  .box .list .row { padding-inline: 0; }
   /* Строка «Продажи» (`x-deal.sale-row`): подпись серым слева, значение справа, красное — чего нет. */
   .sale-row { width: 100%; text-align: left; }
   /* Место под «›» (`x-ui.chevron-space`) — только если в плашке есть хоть одна стрелка (25.11.2026, владелец: оплатили — стрелки
@@ -3712,7 +3718,7 @@ html.kb-open { --home-gap: 0px; }
   /* Письмо, которое ждёт ответа: точка оранжевая, заголовок обычный — дело есть, но форма у текущего шага. */
   /* Шаг-вопрос («Кто вывозит» с «Выбрать») — лаймовой точкой, как текущий шаг: рыжий — только просрочка (15.11.2026). */
   .step--ask .step-dot { width: 1.125rem; height: 1.125rem; margin-top: .375rem; background: var(--color-accent); }
-  .step--ask .step-title { color: var(--color-ink); font-weight: 600; }
+  .step--ask .step-title { color: var(--color-ink); font-weight: 400; }
   .step--current::before { background: var(--color-line); }
   .step-body { min-width: 0; padding-bottom: 1rem; }
   /* По буквам, а не по центрам: название шага и дата разного кегля («Письмо 22 сен»), по центрам дата стояла на 5 px ниже. */
@@ -3721,7 +3727,7 @@ html.kb-open { --home-gap: 0px; }
   /* Пройденное и впереди — серым обычным (01.12.2026, макет «шаг одним языком»): выделен только текущий шаг. */
   .step--next .step-title, .step--todo .step-title, .step--done .step-title { color: var(--color-ink-muted); font-weight: 400; }
   /* Текущий шаг — 15 весом 500, как в окне (16.11.2026: 17 читалось заголовком другой карточки). */
-  .step--current .step-title { font-size: var(--text-base); font-weight: 600; }
+  .step--current .step-title { font-size: var(--text-base); font-weight: 400; }
   .step-hint { margin-top: .125rem; font-size: var(--text-sm); color: var(--color-ink-muted); }
   /* Блок над этапом текущего шага в CRM («Согласование с поставщиком · 2 из 3», 10.11.2026). */
   .step-kicker { display: block; font-size: var(--text-sm); color: var(--color-ink-muted); }
@@ -7970,4 +7976,5 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
 .cell-sub .text-accent-text, .cell-sub .text-open, .cell-sub .text-urgent,
 .row-sub .text-accent-text, .row-sub .text-open, .row-sub .text-urgent,
 .row-sub.text-accent-text, .row-sub.text-open, .row-sub.text-urgent,
-.line-end .text-accent-text, .line-end .text-open, .line-end .text-urgent { color: var(--color-ink-muted); }
+.line-end .text-accent-text, .line-end .text-open, .line-end .text-urgent,
+.col-state .text-accent-text, .col-state .text-open, .col-state .text-urgent { color: var(--color-ink-muted); }
