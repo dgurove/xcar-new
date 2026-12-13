@@ -124,7 +124,13 @@
         {{-- В окне — та же дорожка, что на странице (18.11.2026, владелец: «странно, что в окне иначе, надо тоже дорожкой»): шаг
              «Кто вывозит» с «Выбрать», весь ход; история — только на странице. --}}
         @unless ($told || ($compact && $manager))
-        <x-logistics.steps :t="$t" ask extras="logistics.steps.lane" :with="['t' => $t, 'sheet' => $sheet]"/>
+        @php
+            $laneTasks = auth()->user()?->canEditDeals()
+                ? \App\Tasks\Task::open()->where('offer_id', $offer->id)->whereIn('kind', array_map(fn ($k) => $k->value, array_filter(\App\Tasks\Kind::cases(), fn ($k) => $k->lane())))
+                    ->with(['users' => fn ($u) => $u->with(\App\Users\User::withAvatar())])->get()
+                : collect();
+        @endphp
+        <x-logistics.steps :t="$t" ask extras="logistics.steps.lane" :with="['t' => $t, 'sheet' => $sheet]" :owner="$laneTasks"/>
         @endunless
         {{-- В окне лесенки у «забирает сам» нет — «Забрал» за него здесь же (30.11.2026), у сделки — шагом «Забрать автомобиль». --}}
         @if ($compact && $manager && ! $told && $t->executor && ! $t->state->picked() && auth()->user()?->canEditDeals())

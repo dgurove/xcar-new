@@ -149,6 +149,14 @@
     $hasRows = isset($rows) && $rows->hasActualContent();
     $turnShown = ! (! $named && $trip && $trip->state !== \App\Logistics\TransportState::Delivered) && ! $contact && ($side || $what);
 @endphp
+@php
+    // Письмо поставщика строкой шага — второй строкой что с ним сделать по задаче «Разобрать ответ» (14.12.2026): «Показать
+    // менеджеру», «Прочитать», «Ответить»; блока задач над ходом больше нет.
+    if ($row && ($row['vendor'] ?? null) && empty($row['sub']) && auth()->user()?->canEditDeals()
+        && ($replyTask = \App\Tasks\Task::open()->where('offer_id', $offer->id)->where('kind', \App\Tasks\Kind::Reply->value)->first())) {
+        $row['sub'] = e(\App\Http\Tasks\TaskController::short($replyTask) ?: $replyTask->title);
+    }
+@endphp
 @unless (! $named && $trip && $trip->state !== \App\Logistics\TransportState::Delivered)
     {{-- Окно: шаг везёт наша логистика — рейс со всем, что о нём, в дорожке «Вывоз» рядом; второй раз не пишем (12.11.2026). --}}
     @if ($contact)

@@ -68,7 +68,7 @@
                 $personDeal = $deals ? ($garageCar?->deal ?? ($deal?->isActive() ? $deal : null)) : null;
                 $holderActs = $deals && ($car->holder()['user'] ?? null) !== null;
             @endphp
-            {{-- Задачи по машине — первыми (13.12.2026): что сейчас, кто и до когда. --}}
+            {{-- Шторки задач машины — пункты «⋯» хода сделки (сами задачи — справа у шага, `x-task.owner`). --}}
             @include('admin.car.task-plate')
             @include('admin.car.facts')
             @include('admin.car.alerts')

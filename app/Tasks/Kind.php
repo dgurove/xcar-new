@@ -53,6 +53,12 @@ enum Kind: string
     case Manager = 'manager';
     case Manual = 'manual';
 
+    /** Дело дорожки «Вывоз» (исполнитель вывоза, СДЭК, письмо про вывоз): исполнитель — у шага вывоза, а не хода сделки. */
+    public function lane(): bool
+    {
+        return in_array($this, [self::PickupAssign, self::Cdek, self::PickupMail], true);
+    }
+
     /** Строка «Кто что делает» без вида: всё, у чего исполнителя нет. */
     public const FALLBACK = 'fallback';
 

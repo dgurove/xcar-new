@@ -26,6 +26,16 @@
     // «Подтверждение принято» — не кнопка: в сделку ведёт только «Принять» у подтверждения.
     // Деньги сделки на этапах оплаты; её же ветка решает, какие кнопки видны (гараж «платим мы» — гаражные).
     $deal = $offer->deal?->isActive() ? $offer->deal : null;
+    // Задачи сотрудников по машине (14.12.2026, владелец выбрал макет: блока задач над ходом нет): кто делает и сколько висит —
+    // справа у текущего шага (`x-task.owner`), «Передать задачу…», «Поручить…», поручение — в «⋯» шага. Дела менеджера — строкой
+    // «Ждём менеджера», вывоза — у шага «Вывоза».
+    $taskStaff = auth()->user()?->canEditDeals() ?? false;
+    $stepTasks = $taskStaff
+        ? \App\Tasks\Task::open()->where('offer_id', $offer->id)->where('kind', '!=', \App\Tasks\Kind::Manager->value)
+            ->with(['users' => fn ($u) => $u->with(\App\Users\User::withAvatar())])->get()
+        : collect();
+    $laneTasks = $stepTasks->filter(fn ($t) => $t->kind->lane());
+    $stepTasks = $stepTasks->reject(fn ($t) => $t->kind->lane());
     // Письмо поставщику о вывозе (Совкомбанк, `Logistics\PickupLetters`; 24.11.2026, владелец: «вкладка кричит, что мы должны
     // поставщику отправить акт, захожу — а там ждём оплату», «пока акт не отправлен, „Получение автомобиля“ не закрыт»): дело —
     // в блоке получения пути (блок с шагом «Забрать автомобиль», `Stage::handsStep`). Пройден — он без галки, с делом; текущий
@@ -294,10 +304,28 @@
                             @if ($many && $blockName($block) !== $stage->name)<span class="step-kicker">{{ $blockName($block) }}</span>@endif
                             <span class="step-title block">{{ $stage->name }}</span>
                         </span>
-                        @if ($breaks->isNotEmpty() || $undo || $extend || $forManager->isNotEmpty() || $freezeDebts->isNotEmpty() || $viewMenu || in_array($position->letterStatus(), ['unsent', 'failed', 'bounced'], true))
+                        <x-task.owner :tasks="$stepTasks"/>
+                        @if ($taskStaff || $breaks->isNotEmpty() || $undo || $extend || $forManager->isNotEmpty() || $freezeDebts->isNotEmpty() || $viewMenu || in_array($position->letterStatus(), ['unsent', 'failed', 'bounced'], true))
                             {{-- «⋯» шага — общей пилюлей со шторкой действий (`x-ui.more`, 12.11.2026). --}}
                             @php $stepGroup = $undo || $extend || in_array($position->letterStatus(), ['unsent', 'failed', 'bounced'], true); @endphp
                             <x-ui.more :id="$menu" class="ml-auto mt-0.5 shrink-0">
+                                    {{-- Задачи машины: передать, поручить, поручение сделано или отменить (шторки — `admin.car.task-plate`). --}}
+                                    @if ($taskStaff)
+                                        <div class="menu-group">
+                                            @foreach ($stepTasks->merge($laneTasks) as $task)
+                                                @if ($task->passableBy(auth()->user()))
+                                                    <button type="button" class="menu-item w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="task-pass-{{ $task->id }}:open"><x-ui.icon name="users" class="size-5"/><span class="min-w-0 flex-1 truncate text-left">{{ $task->kind->lane() ? 'Передать вывоз…' : ($stepTasks->count() > 1 ? 'Передать: '.(\App\Http\Tasks\TaskController::short($task) ?: $task->title) : 'Передать задачу…') }}</span></button>
+                                                @endif
+                                                @if ($task->finishableBy(auth()->user()))
+                                                    <form method="post" action="/tasks/{{ $task->id }}/done" class="contents">@csrf<button class="menu-item w-full" role="menuitem"><x-ui.icon name="check" class="size-5"/><span class="min-w-0 flex-1 truncate text-left">Сделано: {{ $task->title }}</span></button></form>
+                                                @endif
+                                                @if ($task->cancellableBy(auth()->user()))
+                                                    <button type="button" class="menu-item w-full text-danger" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="task-cancel-{{ $task->id }}:open"><x-ui.icon name="x" class="size-5"/><span class="min-w-0 flex-1 truncate text-left">Отменить поручение</span></button>
+                                                @endif
+                                            @endforeach
+                                            <button type="button" class="menu-item w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="task-new-{{ $n }}:open"><x-ui.icon name="user" class="size-5"/>Поручить…</button>
+                                        </div>
+                                    @endif
                                     @if ($stepGroup)<div class="menu-group">@endif
                                     {{-- Отмена шага, которым сюда пришли (StepBack); сразу после нажатия она же — «Отменить» в тосте. --}}
                                     @if ($undo)

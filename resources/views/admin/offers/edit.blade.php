@@ -107,11 +107,10 @@
     @if ($errors->has('state'))<x-ui.flash tone="danger" class="mb-4">{{ $errors->first('state') }}</x-ui.flash>@endif
     {{-- Плашки дел — блоком с отступом, только когда хоть одна есть (`:empty` не срабатывал: от вида остаются переводы строк). --}}
     @php ob_start(); @endphp
-    {{-- Задачи по машине — первыми (13.12.2026, `admin.car.task-plate`). --}}
-    @include('admin.car.task-plate', ['newSheet' => false])
     @include('admin.car.alerts')
     @php $alerts = trim(ob_get_clean()); @endphp
-    @include('admin.car.task-plate', ['plateOnly' => false, 'newSheet' => true, 'sheetOnly' => true])
+    {{-- Шторки задач машины (передать, поручить, отменить поручение) — пункты «⋯» хода сделки. --}}
+    @include('admin.car.task-plate')
     @if ($alerts !== '')<div class="mb-4 flex flex-col gap-4">{!! $alerts !!}</div>@endif
 
     {{-- Раскладка (23.11.2026, владелец выбрал из макетов): слева письма с доп. просьбами одной карточкой, под ними дорожки
