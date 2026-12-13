@@ -5466,12 +5466,14 @@ html.kb-open { --home-gap: 0px; }
 
   /* Капсула — тон поверх полосы шапки, полупрозрачная в обеих темах. */
   .header-btn {
-    /* Текст и значки капсул шапки — серым (14.12.2026, владелец), при наведении — цветом текста; текущий раздел — лаймовый. */
-    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-ink-muted transition-colors;
+    /* Текст и значки капсул шапки — тёмно-серым, как у серой кнопки (14.12.2026, владелец: светло-серый «как будто неактивные»),
+       при наведении — цветом текста; текущий раздел — лаймовый. */
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full transition-colors;
+    color: var(--btn-quiet-ink);
     background: rgb(29 29 27 / .09);
   }
   @media (hover: hover) { .header-btn:hover { background: rgb(29 29 27 / .14); color: var(--color-ink); } }
-  .dark .header-btn { background: rgb(255 255 255 / .12); color: var(--color-ink-muted); }
+  .dark .header-btn { background: rgb(255 255 255 / .12); color: var(--btn-quiet-ink); }
   @media (hover: hover) { .dark .header-btn:hover { background: rgb(255 255 255 / .20); color: #fff; } }
   .header-btn[aria-current="page"], .dark .header-btn[aria-current="page"] { background: var(--color-accent); color: #fff; }
   @media (hover: hover) { .header-btn[aria-current="page"]:hover { background: var(--color-accent-hover); } }
