@@ -43,7 +43,7 @@ function run() {
     });
 }
 
-// Первый замер мог пройти до загрузки Onest — по запасному шрифту, который шире.
+// Первый замер мог пройти до загрузки SF Pro — по запасному шрифту другой ширины.
 document.fonts?.ready.then(() => { owners.forEach((set) => set.forEach((item) => queue.add(item))); schedule(); });
 
 // item — { element, measure() → размер шрифта в px или 0 (оставить как есть) }; measure только читает.

@@ -40,7 +40,7 @@ dialog.ice[open] .ice-cracks path { animation: ice-draw .25s var(--w) ease-out f
 dialog.ice[open] .ice-cube { animation: ice-settle .9s .25s var(--ease-spring) both; }
 @keyframes ice-settle { from { transform: rotate(-6deg) scale(1.25); } to { transform: rotate(-6deg) scale(1); } }
 
-.ice-title { font-size: var(--text-lg); font-weight: 500; letter-spacing: -.015em; }
+.ice-title { font-size: var(--text-lg); font-weight: 600; }
 .ice-lead { margin-top: -.375rem; max-width: 18rem; font-size: var(--text-sm); line-height: 1.4; color: #5d7686; }
 .ice-debt { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .75rem; padding: .75rem; border-radius: var(--radius-l); text-align: left;
   background: rgb(255 255 255 / .62); box-shadow: inset 0 1px 0 #fff; color: #1d1d1b; }

@@ -9,7 +9,7 @@
     top: calc(var(--header-edge) + .5rem);
     right: max(.75rem, env(safe-area-inset-right));
     padding: .375rem .75rem; border-radius: 999px;
-    font-size: var(--text-sm); font-weight: 500; line-height: 1.25; color: var(--color-ink);
+    font-size: var(--text-sm); font-weight: 600; line-height: 1.25; color: var(--color-ink);
     background: var(--color-bar);
     transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
   }
@@ -31,7 +31,7 @@
 
   .lock-step:not([hidden]) { display: flex; flex-direction: column; align-items: center; gap: 1rem; text-align: center; animation: tg-step var(--dur) var(--ease-out); }
   .lock-mark { width: 3.5rem; height: 3.5rem; }
-  .lock-code { text-align: center; font-size: 1.5rem; letter-spacing: .35em; text-indent: .35em; font-weight: 500; }
+  .lock-code { text-align: center; font-size: 1.5rem; letter-spacing: .35em; text-indent: .35em; font-weight: 600; }
   .lock-code::placeholder { font-size: var(--text-base); letter-spacing: normal; text-indent: 0; font-weight: 400; }
   .lock-code.is-wrong { box-shadow: inset 0 0 0 2px var(--color-danger); animation: lock-shake .3s var(--ease-out); }
   @keyframes lock-shake { 25% { translate: -6px 0; } 75% { translate: 6px 0; } }

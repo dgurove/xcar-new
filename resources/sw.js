@@ -41,7 +41,7 @@ self.addEventListener('install', (event) => {
             const editor = /controllers\/editor_controller\.js$|\/trix\/|lib\/trix\.js$/;
             assets = Object.entries(manifest).filter(([src, e]) => e.isEntry || editor.test(src)).flatMap(([, e]) => [e.file, ...(e.css || [])]).map((f) => '/build/' + f);
         } catch {}
-        const precache = () => cache.addAll(['/offline', '/fonts/onest-var.woff2', ...assets]);
+        const precache = () => cache.addAll(['/offline', '/fonts/sf-pro.woff2', ...assets]);
         // Места нет — освобождаем картинки и экраны прошлых версий и пробуем ещё раз; не вышло — ставимся без
         // запаса: иначе остался бы старый воркер, у которого и ломается загрузка.
         try { await precache(); } catch {
