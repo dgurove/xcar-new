@@ -2213,7 +2213,14 @@ html.kb-open { --home-gap: 0px; }
   /* Шапка редактора предложения: состояние стоит в одном ряду с метками и сроком — капсулой того же роста (обычная
      пилюля, правило выше её здесь не трогает), иначе слово рядом с пилюлями выглядит другим размером. */
   .offer-head span.pill:is(.pill-open, .pill-urgent, .pill-closed, .pill-danger, .pill-soft, .pill-plain) { font-weight: 400; }
-  .offer-head span.pill-plain { background: var(--color-surface); }
+  /* Ряд под названием машины — чипы одного вида (14.12.2026, владелец выбрал «Б»): белые, текст серым, у метки — точка её цвета из
+     «Настроек → Метки»; срок обязывающего — тот же чип. Красные «Срочно» и опасное остаются своими. */
+  .offer-head span.pill-plain, .offer-head a.pill-plain, .offer-head .pill-tag,
+  .offer-head .pill-open, .offer-head .pill-urgent, .offer-head .pill-closed, .offer-head .pill-soft, .offer-head .binding-chip {
+    background: var(--color-surface); color: var(--color-ink-muted);
+  }
+  .offer-head .pill-tag::before { content: ''; flex: none; width: .5rem; height: .5rem; margin-right: .375rem; border-radius: 999px; background: var(--tag-text, currentColor); }
+  .dark .offer-head .pill-tag::before { background: var(--tag-text-d, currentColor); }
   /* x-ui.state — то же словом без капсулы, одним классом вместо «!min-h-0 !py-1 text-xs» у каждой пилюли. */
   .state { @apply inline-flex items-center whitespace-nowrap text-xs font-normal; }
   .state-fresh { color: var(--color-fresh); }
@@ -6471,6 +6478,8 @@ html[data-theme-switch] #header, html[data-theme-switch] #tabbar, html[data-them
     .container-site { --pack-bleed: 1rem; }
     .marks-row, .offer-head { flex-wrap: nowrap !important; overflow-x: auto; margin-inline: -1rem; padding-inline: 1rem; scrollbar-width: none; overscroll-behavior-x: contain; }
     .marks-row::-webkit-scrollbar, .offer-head::-webkit-scrollbar { display: none; }
+    /* Ряд страницы машины — flex-элемент шапки шириной в родителя (basis-full): ширина — на поля больше, иначе он кончался за 32 px до края. */
+    .offer-head { flex: 0 0 calc(100% + 2rem) !important; }
     .marks-row > *, .offer-head .tag, .offer-head .pill, .offer-head > span { flex: none; }
   }
   .pack-strip-item { flex: none; width: calc(5.5rem * 16 / 9); height: 5.5rem; scroll-snap-align: start; background: var(--color-surface-3); overflow: hidden; }
