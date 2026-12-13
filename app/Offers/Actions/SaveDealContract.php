@@ -124,7 +124,7 @@ final class SaveDealContract
             $what = implode(', ', array_filter([
                 isset($data['seller']) ? ($deal->isDkp() ? 'продавец' : 'собственник') : null, isset($data['vehicle']) ? 'ТС' : null,
                 $contract->wasChanged('commission_no') ? 'договор комиссии '.($contract->commission_no ?? 'по номеру убытка') : null,
-                $contract->wasChanged('vat_rate') ? ($contract->vat_rate ? 'НДС '.$contract->vat_rate.' %' : 'без НДС') : null, $contract->wasChanged('buyer_user_id') ? 'покупатель '.$contract->buyer?->name : null,
+                $contract->wasChanged('vat_rate') ? ($contract->vat_rate ? 'НДС '.$contract->vat_rate.' %' : 'без НДС') : null, $contract->wasChanged('buyer_user_id') ? 'покупатель '.User::whereKey($contract->buyer_user_id)->value('name') : null,
                 isset($data['buyer']) && ! $contract->wasChanged('buyer_user_id') ? 'данные покупателя' : null,
                 $contract->wasChanged('invoice_without_reg_at') ? 'счёт без прописки' : null,
             ]));
