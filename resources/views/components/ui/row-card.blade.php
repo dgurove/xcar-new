@@ -28,7 +28,10 @@
         <button type="button" class="bar-btn bar-btn-s" data-action="detail#next" aria-label="Следующая"><x-ui.icon name="chevron-down" class="size-4"/></button>
         <span class="detail-count nums" data-detail-target="count"></span>
     </div>
-    <span class="detail-status">@if ($status && trim($status) !== ''){{ $status }}@endif</span>
+    {{-- Состояния в полосе больше нет (14.12.2026, владелец: «давай вообще уберём из шапки окна этот статус везде полностью» —
+         «В гараж: подтверждение покупки» переносилось в две строки, а этап и так виден в «Ходе сделки» и сведениях окна). Пустая
+         середина держит раскладку: стрелки и кнопки — по краям. --}}
+    <span class="detail-status"></span>
     <div class="detail-side detail-side--end">
         <span id="detail-tools" class="contents">{{ $tools }}</span>
         @if ($href)<a class="bar-btn" href="{{ $href }}" data-turbo-frame="_top" aria-label="Открыть страницу"><x-ui.icon name="expand" class="size-[18px]"/></a>@endif

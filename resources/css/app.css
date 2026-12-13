@@ -5286,6 +5286,7 @@ html.kb-open { --home-gap: 0px; }
      на телефоне со скруглением — его правила; 14.12.2026 был свой список с линией «на глаз» — 8 px мимо текста, владелец: «как именно
      был рассчитан отступ»). Линия — от начала текста: стопка — поле, значок или аватар 2.25rem, зазор; машина — поле, фото, зазор. */
   .task-section + .task-section { margin-top: 1.5rem; }
+  .task-top { display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1rem; }
   .task-head { width: 100%; text-align: left; }
   .list > .task-stack + .task-stack::after { left: calc(1rem + 2.25rem + .75rem); }
   /* Плоский список машин (XCAR Tasks менеджера): фото с поля строки, линия — от текста. */
@@ -5319,7 +5320,11 @@ html.kb-open { --home-gap: 0px; }
   .task-when { flex: none; font-size: var(--text-sm); color: var(--color-ink-muted); white-space: nowrap; }
   .task-nav { display: none; }
   @media (width >= 64rem) {
-    .task-board { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+    /* Заголовок с пилюлями и стопки — левой колонкой, машины — справа на обе строки: верх заголовка, машин и окна — одна линия. */
+    .task-board { display: grid; grid-template-columns: 17rem minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 1rem 1.5rem; align-items: start; }
+    .task-top { grid-column: 1; grid-row: 1; margin-bottom: 0; }
+    .task-board > .task-nav { grid-column: 1; grid-row: 2; }
+    .task-board > .task-main { grid-column: 2; grid-row: 1 / span 2; }
     .task-nav { display: flex; flex-direction: column; gap: .125rem; position: sticky; top: calc(var(--stick-top) + 1rem); }
     .task-nav-head { padding: .875rem .75rem .25rem; font-size: var(--text-sm); color: var(--color-ink-dim); }
     .task-head.is-nav { min-height: 2.75rem; padding: .375rem .75rem; gap: .75rem; border-radius: var(--radius-m); background: transparent; }

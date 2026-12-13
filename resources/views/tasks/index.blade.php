@@ -9,17 +9,18 @@
     // «Мои» — разделами, «Менеджеры» — одним списком людей без заголовка.
     $sections = $view !== 'mine' ? ['people' => null] : ['work' => 'По делу', 'batch' => 'До сделки', 'quiet' => 'Без срока'];
 @endphp
-<x-ui.shell title="Задачи" :detail="$detail" :back="false">
-    @unless ($crm)
-        <x-slot:actions class="!w-auto ml-auto"><x-ui.me-menu/></x-slot:actions>
-    @endunless
-    <x-ui.toolbar :pills="$views" :pill="$view" pill-param="view" :pill-home="array_key_first($views)" :pill-drop="['peek', 'open']" :counts="$counts" name="tasks"/>
-
-    <div id="list" class="mt-4" data-tasks>
+{{-- Заголовок и пилюли — свой блок первым в доске, не ряд оболочки (14.12.2026, владелец: «колонки на разной высоте»): на ПК он
+     в левой колонке над стопками, машины и окно справа начинаются с одной линии, как в почте; на телефоне — сверху, как было. --}}
+<x-ui.shell title="Задачи" :heading="false" :detail="$detail" :back="false">
+    <div id="list" data-tasks>
+        <div class="task-board" data-controller="task-stacks" data-task-stacks-open-value="{{ $open }}">
+            <div class="task-top">
+                <div class="flex items-center gap-4"><h1 class="head-title text-xl sm:text-2xl">Задачи</h1>@unless ($crm)<div class="ml-auto"><x-ui.me-menu/></div>@endunless</div>
+                <x-ui.toolbar :pills="$views" :pill="$view" pill-param="view" :pill-home="array_key_first($views)" :pill-drop="['peek', 'open']" :counts="$counts" name="tasks"/>
+            </div>
         @if ($empty)
-            <x-ui.empty>Задач нет</x-ui.empty>
+            <div class="task-main"><x-ui.empty>Задач нет</x-ui.empty></div>
         @else
-            <div class="task-board" data-controller="task-stacks" data-task-stacks-open-value="{{ $open }}">
                 {{-- ПК: стопки колонкой слева, машины открытой — посередине. --}}
                 <nav class="task-nav">
                     @foreach ($sections as $key => $title)
@@ -49,8 +50,8 @@
                         </section>
                     @endforeach
                 </div>
-            </div>
         @endif
+        </div>
     </div>
     @if ($crm)<x-mail.window/>@endif
 </x-ui.shell>
