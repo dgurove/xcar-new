@@ -41,7 +41,18 @@
         @if ($pills)
             {{-- min-w-0 обязателен: иначе лента шире экрана растягивает колонку сетки. --}}
             <nav class="min-w-0 max-md:hidden lg:self-start" aria-label="Разделы кабинета">
-                <div class="cabinet-pills -mx-4 flex snap-x snap-mandatory gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 lg:pb-0">
+                {{-- ПК (от lg) — колонкой, как левая колонка задач (14.12.2026, владелец: «мне понравилось, как ты в задачах сделал»):
+                     серый кружок значка, подпись слева, текущий — белой плашкой, группа — 13 серым (`.side-nav`). --}}
+                <div class="side-nav max-lg:hidden">
+                    @foreach ($groups as $group => $links)
+                        @if ($group !== '' && count($groups) > 1)<div class="side-nav-head">{{ $group }}</div>@endif
+                        @foreach ($links as $link)
+                            <a href="{{ $link['href'] }}" class="row side-nav-item" data-turbo-action="replace" @if (Nav::isCurrentLink($link, $path)) aria-current="true" @endif @if (str_starts_with($link['href'], 'http')) data-turbo="false" @endif><x-ui.row-icon :name="$link['icon']" size="s"/><span class="min-w-0 flex-1 truncate">{{ $link['label'] }}</span></a>
+                        @endforeach
+                    @endforeach
+                </div>
+                {{-- md–lg — лентой пилюль вбок. --}}
+                <div class="cabinet-pills -mx-4 flex snap-x snap-mandatory gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:hidden">
                     @foreach ($groups as $group => $links)
                         @if ($group !== '' && count($groups) > 1)<span class="hidden pb-1 pl-5 pt-3 text-xs uppercase tracking-wide text-ink-dim first:pt-0 lg:block">{{ $group }}</span>@endif
                         @foreach ($links as $link)

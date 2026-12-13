@@ -14,9 +14,9 @@
     $quiet = $stack['tasks']->every(fn ($t) => $t->quiet);
 @endphp
 @if ($href)
-<a href="{{ $href }}" @if (! $crm && ! $link) data-deal-sheet data-turbo="false" @endif {{ $attributes->class(['row task-head', 'is-quiet' => $quiet, 'is-nav' => $nav]) }}>
+<a href="{{ $href }}" @if (! $crm && ! $link) data-deal-sheet data-turbo="false" @endif {{ $attributes->class(['row task-head', 'is-quiet' => $quiet, 'is-nav side-nav-item' => $nav]) }}>
 @else
-<button type="button" {{ $attributes->class(['row task-head', 'is-quiet' => $quiet, 'is-nav' => $nav, 'is-open' => $open]) }} data-action="task-stacks#toggle" data-key="{{ $stack['key'] }}">
+<button type="button" {{ $attributes->class(['row task-head', 'is-quiet' => $quiet, 'is-nav side-nav-item' => $nav, 'is-open' => $open]) }} data-action="task-stacks#toggle" data-key="{{ $stack['key'] }}">
 @endif
     @if ($user)
         <span class="task-avatar"><x-ui.avatar :user="$user" :size="$nav ? 32 : 36"/></span>

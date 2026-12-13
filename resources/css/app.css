@@ -5287,6 +5287,16 @@ html.kb-open { --home-gap: 0px; }
      был рассчитан отступ»). Линия — от начала текста: стопка — поле, значок или аватар 2.25rem, зазор; машина — поле, фото, зазор. */
   .task-section + .task-section { margin-top: 1.5rem; }
   .task-top { display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1rem; }
+  /* Пункт боковой колонки ПК — один вид на задачи и кабинет (14.12.2026, владелец про кабинет: «мне понравилось, как ты в задачах
+     сделал»): серый кружок значка, подпись слева, выбранный — белой плашкой; подпись группы — 13 серым, без капслока. */
+  .side-nav { display: flex; flex-direction: column; gap: .125rem; }
+  .side-nav-head { padding: .875rem .75rem .25rem; font-size: var(--text-sm); color: var(--color-ink-dim); }
+  .side-nav-head:first-child { padding-top: 0; }
+  .row.side-nav-item { min-height: 2.75rem; padding: .375rem .75rem; gap: .75rem; border-radius: var(--radius-m); background: transparent; text-align: left; }
+  .side-nav-item .row-icon { background: var(--color-surface-3); }
+  .row.side-nav-item.is-open, .row.side-nav-item[aria-current] { background: var(--color-surface); }
+  /* Текущий — белой плашкой, без лаймовой обводки текущей строки списка (`.row[aria-current]`). */
+  .row.side-nav-item[aria-current="true"] { box-shadow: none; }
   /* Провал в сотрудника («Сотрудники» → человек): одной строкой — «‹ Сотрудники» слева, он сам справа мелко (14.12.2026, владелец:
      «аватарку справа — поместился бы в той же строке», «13pt хватило бы, аву не надо такую большую», «точно ли нужен semibold»). */
   .task-who { display: flex; align-items: center; gap: .75rem; min-width: 0; }
@@ -5336,10 +5346,6 @@ html.kb-open { --home-gap: 0px; }
     .task-board > .task-nav { grid-column: 1; grid-row: 2; }
     .task-board > .task-main { grid-column: 2; grid-row: 1 / span 2; }
     .task-nav { display: flex; flex-direction: column; gap: .125rem; position: sticky; top: calc(var(--stick-top) + 1rem); }
-    .task-nav-head { padding: .875rem .75rem .25rem; font-size: var(--text-sm); color: var(--color-ink-dim); }
-    .task-head.is-nav { min-height: 2.75rem; padding: .375rem .75rem; gap: .75rem; border-radius: var(--radius-m); background: transparent; }
-    .task-head.is-nav .row-icon { background: var(--color-surface-3); }
-    .task-head.is-nav.is-open { background: var(--color-surface); }
     .task-head.is-nav .task-chev { display: none; }
     /* Посередине — только машины открытой стопки, своим листом. */
     .task-main .task-section { margin: 0; }

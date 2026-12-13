@@ -34,10 +34,10 @@
             <div class="task-main"><x-ui.empty>Задач нет</x-ui.empty></div>
         @else
                 {{-- ПК: стопки колонкой слева, машины открытой — посередине. --}}
-                <nav class="task-nav">
+                <nav class="task-nav side-nav">
                     @foreach ($sections as $key => $title)
                         @continue(empty($stacks[$key]))
-                        @if ($title && $key !== 'work')<div class="task-nav-head">{{ $title }}</div>@endif
+                        @if ($title && $key !== 'work')<div class="side-nav-head">{{ $title }}</div>@endif
                         @foreach ($stacks[$key] as $st)<x-task.stack-head :stack="$st" :covers="$covers" nav :crm="$crm" :open="$st['key'] === $open" data-task-stacks-target="nav"/>@endforeach
                     @endforeach
                 </nav>
