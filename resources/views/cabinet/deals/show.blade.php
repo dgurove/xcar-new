@@ -18,6 +18,7 @@
         && ((($handover->shows() || ($handover->park && $deal->releasable())) && ! $handover->withBuyer) || $handover->carrier || $handover->canRequest);
 @endphp
 <x-ui.shell :title="$offer->titleWithYear()" copy-title :back="['Сделки', '/deals']">
+    <x-slot:lead><x-ui.cat-icon :category="$offer->category()"/></x-slot:lead>
     <x-slot:badge><x-car.keys :count="$offer->keys_count" label/></x-slot:badge>
     {{-- Сделка — не объявление (05.10.2026, владелец): под лентой кадров первым делом задача, справа расчёт. ПК: слева работа
          (задача, покупатель, путь, счета), справа липко расчёт, характеристики, документы. Телефон — одна колонка: задача, чат,
