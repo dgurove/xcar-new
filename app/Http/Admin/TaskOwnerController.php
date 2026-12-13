@@ -27,7 +27,8 @@ final class TaskOwnerController
             'rows' => TaskOwner::query()->orderBy('id')->get(),
             'staff' => $staff,
             'byId' => $staff->keyBy('id'),
-            'vendors' => Vendor::orderBy('name')->get(['id', 'name']),
+            // Каркаде исключением не задаётся: все его дела у того, кто ведёт закупки (`Owners::for`, 14.12.2026).
+            'vendors' => Vendor::orderBy('name')->when(\App\Http\Admin\OfferController::carcadeId(), fn ($q, $id) => $q->whereKeyNot($id))->get(['id', 'name']),
         ]);
     }
 

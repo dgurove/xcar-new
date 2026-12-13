@@ -23,7 +23,7 @@
                     <div class="menu-group">
                         @foreach ($group as $item)
                             @if ($item[0] === 'emit')
-                                <button type="button" class="menu-item w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $item[1] }}:open">{{ $item[2] }}</button>
+                                <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $item[1] }}:open">{{ rtrim($item[2], '') }}</button>
                             @else
                                 <form method="post" action="{{ $item[2] }}" @if ($item[4]) data-turbo-confirm="{{ $item[4] }}" @endif class="contents">@csrf @method($item[1])<button type="submit" @class(['menu-item w-full', 'text-danger' => $item[1] === 'DELETE']) role="menuitem">{{ $item[3] }}</button></form>
                             @endif
@@ -40,7 +40,7 @@
                     <div class="sheet-actions-list" data-action="click->sheet#item">
                         @foreach ($more as $item)
                             @if ($item[0] === 'emit')
-                                <button type="button" class="menu-item w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $item[1] }}:open">{{ $item[2] }}</button>
+                                <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $item[1] }}:open">{{ rtrim($item[2], '') }}</button>
                             @else
                                 <form method="post" action="{{ $item[2] }}" @if ($item[4]) data-turbo-confirm="{{ $item[4] }}" @endif class="contents">@csrf @method($item[1])<button type="submit" @class(['menu-item w-full', 'text-danger' => $item[1] === 'DELETE']) role="menuitem">{{ $item[3] }}</button></form>
                             @endif

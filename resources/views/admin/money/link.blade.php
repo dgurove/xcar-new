@@ -66,7 +66,7 @@
         @if ($other)
             <x-slot:tools>
                 <x-ui.more :id="'link-more-'.$id" bar>
-                    <button type="button" class="menu-item w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="link-{{ $id }}-amount:open">Другая сумма</button>
+                    <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="link-{{ $id }}-amount:open">Другая сумма</button>
                 </x-ui.more>
             </x-slot:tools>
         @endif

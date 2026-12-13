@@ -29,7 +29,7 @@
                         <x-ui.sheet-row>
                             <span class="min-w-0 flex-1">
                                 <span class="block truncate">{{ $label }}</span>
-                                @if ($kind)<span class="block text-sm text-ink-muted">{{ $kind->quiet() ? 'тихо, без срока' : \App\Tasks\Kind::normLabel($norm === 'none' ? null : $norm) }}@if ($urgent), срочное@endif</span>@endif
+                                @if ($kind)<span class="block text-sm text-ink-muted">{{ $kind->quiet() ? 'тихо, без срока' : \App\Tasks\Kind::normLabel($norm === 'none' ? null : $norm) }}@if ($urgent), срочное@endif{{ "" }}@if ($kind === \App\Tasks\Kind::BatchPurchase), и все дела по Каркаде@endif</span>@endif
                             </span>
                             @if ($who->isEmpty())
                                 <span class="shrink-0 text-sm text-ink-muted">{{ $kind ? 'всё нераспределённое' : 'никто' }}</span>

@@ -96,11 +96,14 @@ class TasksSyncTest extends TestCase
             new Draft(key: 'b', kind: Kind::Cdek, title: 'СДЭК', offerId: 5, users: [$liza->id]),
             new Draft(key: 'c', kind: Kind::Cdek, title: 'СДЭК', offerId: 6, users: [$liza->id]),
             new Draft(key: 'd', kind: Kind::Contract, title: 'Договор', offerId: 5, users: [$liza->id, $alina->id]),
+            new Draft(key: 'e', kind: Kind::PickupMail, title: 'Письмо про вывоз', offerId: 5, users: [$liza->id]),
         ], $owners);
         $this->assertArrayHasKey('a', $plan);
         // Общая задача: у Лизы по этой машине уже есть — остаётся только у Алины.
         $this->assertSame([$alina->id], $plan['d'][1]);
-        $this->assertArrayNotHasKey('b', $plan, 'по той же машине у того же человека — только главное дело');
+        // Вывоз — своё место (14.12.2026): за делом сделки того же человека не прячется, но второе дело вывоза по машине — нет.
+        $this->assertArrayHasKey('b', $plan, 'вывоз не прячется за делом сделки');
+        $this->assertArrayNotHasKey('e', $plan, 'по той же машине у того же человека — одно дело вывоза');
         $this->assertArrayHasKey('c', $plan);
     }
 }

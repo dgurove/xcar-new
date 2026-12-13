@@ -32,7 +32,7 @@
                     <button type="submit" class="menu-item w-full text-danger" role="menuitem"><x-ui.icon name="trash" class="size-5"/>Удалить</button>
                 </form>
             @endif
-            <button type="button" class="menu-item w-full text-danger" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $id }}:open"><x-ui.icon name="x" class="size-5"/>Не тот файл, попросить заново…</button>
+            <button type="button" class="menu-item is-next w-full text-danger" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $id }}:open"><x-ui.icon name="x" class="size-5"/>Не тот файл, попросить заново</button>
         </x-ui.more>
     @endif
 </x-ui.file>

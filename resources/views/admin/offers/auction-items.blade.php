@@ -6,7 +6,7 @@
     @php $icon = match (true) { $mode === 'sale' => 'send', $mode === 'after' => 'clock', $mode === 'cancel' && $offer->onAuction() => 'eye-off', $mode === 'cancel' => 'undo', default => 'flag' }; @endphp
     @if ($mode === 'sale')
         @if ($menu)
-            <button type="button" class="menu-item" role="menuitem" data-controller="emit" data-action="emit#send menu#close" data-emit-event-param="resale:open"><x-ui.icon :name="$icon" class="size-5 text-ink-muted"/>{{ $label }}</button>
+            <button type="button" class="menu-item is-next" role="menuitem" data-controller="emit" data-action="emit#send menu#close" data-emit-event-param="resale:open"><x-ui.icon :name="$icon" class="size-5 text-ink-muted"/>{{ rtrim($label, '') }}</button>
         @else
             <x-ui.button type="button" block data-controller="emit" data-action="emit#send sheet#close" data-emit-event-param="resale:open">{{ $label }}</x-ui.button>
         @endif

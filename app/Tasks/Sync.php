@@ -14,6 +14,7 @@ use App\Tasks\Sources\Garage;
 use App\Tasks\Sources\Managers;
 use App\Tasks\Sources\Money;
 use App\Tasks\Sources\Pickups;
+use App\Tasks\Sources\Unsorted;
 use App\Users\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -81,6 +82,7 @@ final class Sync
             ...Pickups::drafts($ids),
             ...Garage::drafts($ids),
             ...Money::drafts($ids),
+            ...Unsorted::drafts($ids),
             ...($ids === null ? Batches::drafts() : []),
             ...($managers ? Managers::drafts($ids) : []),
         ];
@@ -169,12 +171,16 @@ final class Sync
             }
             $users = $owners->for($draft);
             if ($draft->offerId && $draft->kind !== Kind::Manager) {
-                $users = array_values(array_filter($users, fn (int $u) => ! isset($busy[$draft->offerId][$u])));
+                // Одно дело на машину у человека — своё у сделки и своё у вывоза (14.12.2026): у вывоза в окне машины свой исполнитель
+                // (`x-task.owner` у шага «Вывоза»), и задача вывоза не прячется за делом сделки того же человека (машины Каркаде
+                // целиком у Андрея: «Назначить исполнителя вывоза» пропадало за «Заявкой Каркаде»).
+                $slot = $draft->offerId.($draft->kind->lane() ? ':lane' : '');
+                $users = array_values(array_filter($users, fn (int $u) => ! isset($busy[$slot][$u])));
                 if (! $users) {
                     continue;
                 }
                 foreach ($users as $u) {
-                    $busy[$draft->offerId][$u] = true;
+                    $busy[$slot][$u] = true;
                 }
             }
             $plan[$draft->key] = [$draft, $users];

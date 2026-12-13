@@ -225,6 +225,7 @@ enum Kind: string
     }
 
     /** Виды в «Кто что делает» — группами по ходу работы. @return array<string, list<self>> */
+    /** Строки «Кто что делает». Заявок Каркаде нет: их ведёт тот, кто на «Закупка: выбрать цены» (`Owners::for`, 14.12.2026). */
     public static function groups(): array
     {
         return [
@@ -232,7 +233,7 @@ enum Kind: string
                 self::BatchGallery, self::BatchPurchase, self::BatchMail, self::BatchAuction],
             'Сделка' => [self::Letter, self::Reply, self::AskConsent, self::TakeApprove, self::Reprice, self::Extra, self::Requisites, self::Contract, self::Reward, self::Step],
             'Деньги' => [self::Bill, self::MoneyIn, self::PayCheck, self::FeeCheck, self::LinkFailed, self::BatchStatement, self::Payout, self::ManagerPayout, self::GarageAfter],
-            'Вывоз и документы' => [self::Contact, self::PickupAssign, self::PickupMail, self::PickupLetter, self::Cdek, self::Originals, self::Request],
+            'Вывоз и документы' => [self::Contact, self::PickupAssign, self::PickupMail, self::PickupLetter, self::Cdek, self::Originals],
         ];
     }
 

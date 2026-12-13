@@ -32,13 +32,13 @@
     </div>
     <div class="menu-group">
         <button type="button" class="menu-item w-full" role="menuitem" data-action="unhide#show">{{ $linked ? 'Перепривязать' : ($park ? 'Привязать к ТС' : 'Привязать к предложению') }}</button>
-        @if ($pick)<button type="button" class="menu-item w-full" role="menuitem" data-controller="emit" data-action="emit#send"
+        @if ($pick)<button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send"
             data-emit-event-param="vendor-pick:open" data-emit-url-param="{{ $pick['url'] }}" data-emit-sender-param="{{ $pick['sender'] }}" data-emit-name-param="{{ $pick['name'] }}" data-emit-domain-param="{{ $pick['domain'] }}">{{ $thread->vendor ? 'Сменить вендора' : 'Выбрать вендора' }}</button>@endif
         @unless ($park)<a href="{{ $base }}/{{ $thread->id }}" class="menu-item" role="menuitem" data-turbo-frame="_top">Страница ветки</a>@endunless
     </div>
     @if ($disclose || $noReply || $declined)
         <div class="menu-group">
-            @if ($disclose)<button type="button" class="menu-item w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $disclose }}:open">Показать менеджеру</button>@endif
+            @if ($disclose)<button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $disclose }}:open">Показать менеджеру</button>@endif
             @if ($noReply)
                 {{-- Вопрос решили иначе — разобрано, письмо не в архив (09.10.2026); по сделке — ждём поставщика дальше (28.10.2026). --}}
                 <form method="post" action="{{ $base }}/{{ $thread->id }}/answered" data-turbo-frame="_top" class="contents">@csrf<button class="menu-item w-full" role="menuitem">Ответ не нужен</button></form>

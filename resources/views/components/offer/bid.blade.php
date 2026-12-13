@@ -123,8 +123,8 @@
             </div>
             @if ($fix || $haggle)
                 <div class="menu-group">
-                    @if ($fix)<button type="button" class="menu-item" data-controller="emit" data-action="emit#send" data-emit-event-param="bid-revise-{{ $n }}:open"><x-ui.icon name="edit" class="size-5 text-ink-muted"/>Изменить…</button>@endif
-                    @if ($haggle)<button type="button" class="menu-item" data-controller="emit" data-action="emit#send" data-emit-event-param="counter-{{ $n }}:open"><x-ui.icon name="refresh" class="size-5 text-ink-muted"/>{{ $counter ? 'Другая цена…' : 'Контрпредложение…' }}</button>@endif
+                    @if ($fix)<button type="button" class="menu-item is-next" data-controller="emit" data-action="emit#send" data-emit-event-param="bid-revise-{{ $n }}:open"><x-ui.icon name="edit" class="size-5 text-ink-muted"/>Изменить</button>@endif
+                    @if ($haggle)<button type="button" class="menu-item is-next" data-controller="emit" data-action="emit#send" data-emit-event-param="counter-{{ $n }}:open"><x-ui.icon name="refresh" class="size-5 text-ink-muted"/>{{ $counter ? 'Другая цена' : 'Контрпредложение' }}</button>@endif
                 </div>
             @endif
             @if ($counter && $boss)

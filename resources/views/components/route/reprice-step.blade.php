@@ -37,7 +37,7 @@
                 <x-ui.more :id="$menu" class="ml-auto mt-0.5 shrink-0">
                     <div class="menu-group">
                         @if ($letter)
-                            <button type="button" class="menu-item w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $letters }}"><x-ui.icon name="mail" class="size-4"/>Письмо поставщика</button>
+                            <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $letters }}"><x-ui.icon name="mail" class="size-4"/>Письмо поставщика</button>
                         @endif
                         @if ($answer && $answer !== RepriceFlow::DONE)
                             <form method="post" action="/offers/{{ $n }}/reprices/{{ $reprice->id }}/answered" class="contents">@csrf<button class="menu-item w-full" role="menuitem">Ответили не письмом</button></form>
