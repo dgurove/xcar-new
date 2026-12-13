@@ -3098,7 +3098,9 @@ html.kb-open { --home-gap: 0px; }
      строки (выбранная, наведённая — тем же цветом, что строка: `background: inherit` от строки с фоном поверхности). */
   @media (min-width: 640px) {
     :where(.table-wrap.is-grid .table-box.is-scroll .table tr) { background-color: var(--color-surface); }
-    .table-wrap.is-grid .table-box.is-scroll .table tr > .col-title { position: sticky; left: 0; z-index: 2; background: inherit; }
+    /* Только цвет фона, не `background` целиком (14.12.2026, владелец: «абсолютно нелогичная разделительная полоса»): сокращённое
+       свойство затирало картинку-полосу под названием, и линия между строками начиналась со второго столбца. */
+    .table-wrap.is-grid .table-box.is-scroll .table tr > .col-title { position: sticky; left: 0; z-index: 2; background-color: inherit; }
   }
 
   /* Страницы покупателя (x-pickup.layout): колонка до 28rem на фоне страницы, знак сверху. */
