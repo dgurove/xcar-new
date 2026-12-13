@@ -14,6 +14,11 @@ use Illuminate\Support\Facades\Cookie;
  * важнее памяти и запоминается; без параметра — подставляется запомненное,
  * так что таб и «‹ Раздел» ведут на чистый адрес, а список открывается как
  * его оставили. У пользователя — users.list_prefs, у гостя — cookie на год.
+ *
+ * Чипы фильтра в CRM (и в её Почте и Оплатах) не помнятся (14.12.2026, владелец: «стоило один раз установить фильтр —
+ * каждый раз приходится его убирать, и так весь день»): фильтр живёт в адресе этого экрана (обновить, открыть машину и
+ * «Назад» — он на месте), другая вкладка или новый заход — умолчание экрана, и «Кроме Каркаде» тоже; нужен постоянно —
+ * «Сохранённые фильтры». Сортировка и «по сколько» помнятся.
  */
 final class ListPrefs
 {
@@ -23,13 +28,14 @@ final class ListPrefs
     public const RESET = 'reset';
 
     /**
-     * $keep — ключи чипов фильтра (Facets::keys): помнятся так же. Чип сняли (× и «Сбросить» ведут на `?vendor=` —
-     * параметр есть, но пустой) — помнится пустым и подставляется пустым: умолчание экрана («Кроме Каркаде») после
-     * этого не встаёт ни на одной вкладке (владелец 04.10.2026: «убрал фильтр, переключился — опять фильтр»). $view = false — только чипы
+     * $keep — ключи чипов фильтра (Facets::keys): помнятся так же, кроме CRM (`chipsStay`). Чип сняли (× и «Сбросить» ведут на
+     * `?vendor=` — параметр есть, но пустой) — помнится пустым и подставляется пустым: умолчание экрана («Кроме Каркаде») после
+     * этого не встаёт (владелец 04.10.2026; в CRM с 14.12.2026 — только на этом экране). $view = false — только чипы
      * (у почты сортировка своя у каждой пилюли и не помнится). $sort = false — сортировка не помнится (каталог сайта:
-     * запомненная «сначала новые» прятала пачки по сроку, 11.10.2026).
+     * запомненная «сначала новые» прятала пачки по сроку, 11.10.2026). $stays — ключи из $keep, что не фильтр, а вид экрана
+     * (ящик и стопки почты), — помнятся и в CRM.
      */
-    public static function sync(Request $request, string $list, array $keep = [], bool $view = true, bool $sort = true): void
+    public static function sync(Request $request, string $list, array $keep = [], bool $view = true, bool $sort = true, array $stays = []): void
     {
         $keys = [...($view ? self::KEYS : []), ...$keep];
         // Вид на сайте помнится — тот, что человек выбрал сам (16.10.2026, менеджер: «ставлю плитки, захожу — опять
@@ -42,6 +48,13 @@ final class ListPrefs
         $raw = self::all($request)[$list] ?? [];
         if ($request->query(self::RESET) === '1') {
             self::forget($request, $list, $raw, $keep);
+        }
+        // CRM: чипы — только в адресе экрана; запомненные раньше не читаются и стираются при следующей записи.
+        if (! self::chipsStay()) {
+            $chips = array_values(array_diff($keep, $stays));
+            $keys = array_values(array_diff($keys, $chips));
+            $raw = array_diff_key($raw, array_flip($chips));
+            $keep = array_values(array_intersect($keep, $stays));
         }
         $saved = array_intersect_key($raw, array_flip($keys));
         $given = array_filter($request->only($keys), fn ($v) => is_string($v) && $v !== '');
@@ -59,6 +72,12 @@ final class ListPrefs
                 $request->query->set($key, $value);
             }
         }
+    }
+
+    /** Чипы фильтра помнятся между заходами — везде, кроме CRM и её приложений Почты и Оплат (14.12.2026). */
+    private static function chipsStay(): bool
+    {
+        return ! in_array(Surface::current(), [Surface::Crm, Surface::Mail, Surface::Pay], true);
     }
 
     /**

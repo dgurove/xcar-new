@@ -189,9 +189,9 @@ class MailController
             // «Прочее» (автоответы, бухгалтерия, письма без машины не от вендора) стоит во «Все»: убрать — этим чипом.
             Facet::toggle('quiet', 'Без прочего', fn ($t) => $t->where(fn ($w) => Boxes::notNoise($w))),
         )->countBy('count(distinct '.Boxes::group($this->scope).')');
-        // Помнятся вендор, смысл и ящик. Переключатели — на этот раз: забытый «Непрочитанные» прятал у модератора все
-        // прочитанные письма неделями (16.10.2026).
-        ListPrefs::sync($request, $list, keep: [...array_diff($facets->keys(), self::ONCE), 'account'], view: false);
+        // Помнится ящик; вендор и смысл — только на почте парковки (в CRM чипы не помнятся, 14.12.2026, `ListPrefs`). Переключатели
+        // — на этот раз: забытый «Непрочитанные» прятал у модератора все прочитанные письма неделями (16.10.2026).
+        ListPrefs::sync($request, $list, keep: [...array_diff($facets->keys(), self::ONCE), 'account'], view: false, stays: ['account']);
         $park = $this->scope === Scope::Park;
         // Ящик (13.10.2026, владелец: «письма только с offer и только с deal»): выбран — и дела, и письма в их карточках
         // только этого ящика. У парковки ящик один, в «Из писем» выборка вшита — переключателя нет.
@@ -351,7 +351,7 @@ class MailController
             // Непрочитанные — входящие, как число «Почты» (`Boxes::unreadCount`): наше письмо читать не нужно (23.11.2026).
             Facet::toggle('unread', 'Непрочитанные', fn ($m) => $m->where('mail_messages.is_seen', false)->where('mail_messages.outside', true)),
         )->countBy('count(*)');
-        ListPrefs::sync($request, "{$list}-{$box}", keep: ['stack'], view: false, sort: false);
+        ListPrefs::sync($request, "{$list}-{$box}", keep: ['stack'], view: false, sort: false, stays: ['stack']);
         $stack = match ((string) $request->query('stack')) {
             '1' => true, '0' => false, default => Boxes::STACKED[$box]
         };
