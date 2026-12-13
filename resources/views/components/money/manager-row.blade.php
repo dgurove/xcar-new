@@ -25,6 +25,6 @@
     </span>
     {{-- Подписи под суммой нет (18.11.2026, владелец: «должен» под каждой суммой — бред): кто кому — говорит раздел. --}}
     {{-- Всё оплачено — суммы нет (22.11.2026: человек в списке ради истории, «Оплаченных» больше нет). --}}
-    @if ($p['sum'] > 0)<span @class(['nums shrink-0 font-semibold', 'text-accent-text' => $payout])>{{ Money::rub($p['sum']) }}</span>@endif
+    @if ($p['sum'] > 0)<span @class(['nums shrink-0', 'text-accent-text' => $payout])>{{ Money::rub($p['sum']) }}</span>@endif
     <x-ui.chevron/>
 </a>

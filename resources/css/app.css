@@ -555,7 +555,7 @@ html.kb-open { --home-gap: 0px; }
   }
 
   .btn {
-    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-(--radius-xl) px-7 font-semibold leading-none
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-(--radius-xl) px-7 font-normal leading-none
       transition-colors select-none disabled:opacity-50 disabled:pointer-events-none;
     height: 3.5rem;
   }
@@ -577,7 +577,9 @@ html.kb-open { --home-gap: 0px; }
   .btn-hero { @apply px-12 text-lg; height: 4rem; }
   @media (min-width: 640px) { .btn-hero { @apply text-xl; height: 4.375rem; } }
 
-  .btn-accent { @apply bg-accent text-white hover:bg-accent-hover; }
+  /* Кнопки как в iOS (14.12.2026, владелец: «кнопки — не заголовок, зачем жирным?»): обычная — Regular, полужирная только главная
+     залитая лаймом (одна-две на экран). */
+  .btn-accent { @apply bg-accent font-semibold text-white hover:bg-accent-hover; }
   /* Серая — второстепенная: обычным весом и приглушённым цветом, как в iOS (05.12.2026, владелец: «чёрный жирный текст в серой
      кнопке некрасиво, у второстепенных принято regular приглушённый»). Белые круглые кнопки тулбара — своим цветом ниже. */
   .btn-quiet  { @apply bg-surface-3 hover:bg-line; color: var(--btn-quiet-ink); font-weight: 400; }
@@ -5088,7 +5090,7 @@ html.kb-open { --home-gap: 0px; }
   .toast:not(.toast-danger) { background: var(--color-bar); color: var(--color-ink); }
   .toast:not(.toast-danger) .toast-action { background: color-mix(in srgb, var(--color-ink) 10%, transparent); }
   .toast:has(.toast-action) { @apply flex items-center gap-4; }
-  .toast-action { @apply rounded-full bg-white/15 px-3 py-1 text-sm font-semibold; }
+  .toast-action { @apply rounded-full bg-white/15 px-3 py-1 text-sm; }
 
   /* «Город не определён» (x-park.city-pick): строка текста и кнопки справа, на телефоне кнопки под текстом. */
   .city-pick { @apply flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-(--radius-l) bg-surface-2 px-3 py-2.5; }
@@ -5211,7 +5213,7 @@ html.kb-open { --home-gap: 0px; }
     left: 50%; translate: -50% 0; max-width: calc(100% - 2rem);
     bottom: calc(var(--bottom-room) + .75rem); }
   .impersonation-name { @apply min-w-0 truncate; }
-  .impersonation-exit { @apply shrink-0 rounded-full bg-white/15 px-3 py-1 font-semibold transition-colors hover:bg-white/25; }
+  .impersonation-exit { @apply shrink-0 rounded-full bg-white/15 px-3 py-1 transition-colors hover:bg-white/25; }
   .dark .impersonation { @apply bg-white text-chrome; }
   .dark .impersonation-exit { @apply bg-chrome/10 hover:bg-chrome/20; }
   .impersonation-room { @apply h-16 shrink-0; }
@@ -7327,7 +7329,7 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 1h7v7M9 1 1 9' fill='none' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E") center / contain no-repeat;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 1h7v7M9 1 1 9' fill='none' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E") center / contain no-repeat; }
   .msg-step .btn, .msg-step-key { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 2.5rem; height: auto; padding: .5rem .75rem;
-    border-radius: 6px; background: var(--msg-in); color: var(--color-ink); text-align: center; font-size: var(--text-base); line-height: 1.25; box-shadow: none; }
+    border-radius: 6px; background: var(--msg-in); color: var(--color-ink); text-align: center; font-size: var(--text-base); font-weight: 400; line-height: 1.25; box-shadow: none; }
   /* Кнопки сотрудника (`.msg-step-key`) — тем же системным шрифтом, что `.btn` менеджера, а не Onest (11.12.2026: «Беру в работу» у них
      было разным); отказ («Отказываюсь», `data-turbo-confirm-danger`) — красным словом, как его «Вы уверены?». */
   .msg-step-key { font-family: var(--font-ui); }
@@ -7997,4 +7999,5 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
 .row-sub .text-accent-text, .row-sub .text-open, .row-sub .text-urgent,
 .row-sub.text-accent-text, .row-sub.text-open, .row-sub.text-urgent,
 .line-end .text-accent-text, .line-end .text-open, .line-end .text-urgent,
-.col-state .text-accent-text, .col-state .text-open, .col-state .text-urgent { color: var(--color-ink-muted); }
+.col-state .text-accent-text, .col-state .text-open, .col-state .text-urgent,
+.col-stage .text-accent-text, .col-stage .text-open, .col-stage .text-urgent { color: var(--color-ink-muted); }
