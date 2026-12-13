@@ -1860,6 +1860,17 @@ class Offer extends Model
     }
 
     /**
+     * Сотрудник вносит за менеджера подтверждение (`PlaceBidFor`) и интерес (`RegisterInterest` с `placedBy`) — и после приёма без
+     * подтверждений (13.12.2026, владелец по Camry 2611294752: «не понимаю, куда нажимать, чтобы интерес за менеджера тыкнуть и
+     * подтверждение внести»; приём закрылся — кнопки пропали). `bid` — подтверждение: ещё в продаже и в сделке; интерес — в галерее.
+     */
+    public function takesStaffEntries(bool $bid = true): bool
+    {
+        return \App\Offers\Actions\ReturnToSale::unsold($this)
+            || ($bid ? in_array($this->state, [OfferState::Open, OfferState::Sold], true) : $this->acceptsInterest());
+    }
+
+    /**
      * Пункты «Действий» по состоянию; «В галерею» у черновика — окно показа: висит — «Убрать из галереи».
      *
      * @return array<string, string>

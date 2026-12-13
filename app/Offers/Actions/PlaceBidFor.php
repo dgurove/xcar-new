@@ -33,7 +33,8 @@ final class PlaceBidFor
 
         return DB::transaction(function () use ($offer, $manager, $by, $amount, $kind, $comment, $ours) {
             $offer = Offer::whereKey($offer->id)->lockForUpdate()->firstOrFail();
-            if (! in_array($offer->state, [OfferState::Open, OfferState::Sold], true)) {
+            // И после приёма без подтверждений (`Offer::takesStaffEntries`, 13.12.2026): менеджер сказал устно — вносим, «Принять» в шаге.
+            if (! $offer->takesStaffEntries()) {
                 throw ValidationException::withMessages(['amount' => 'Предложение не в продаже']);
             }
             if ($kind === BidKind::Garage) {

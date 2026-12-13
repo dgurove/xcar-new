@@ -9,7 +9,7 @@
 @props(['offer', 'cap' => false, 'head' => false])
 {{-- head — лаймовым словом в правом верхнем углу карточки «Подтверждения» (слот `actions`, 23.11.2026, владелец: «как „+ Добавить“
      у документов»); тогда кнопку решает сам: сотрудник со сделками и предложение в продаже или продано (то же, что `$add` в `admin.offers.bids`). --}}
-@if (! $head || (auth()->user()?->canEditDeals() && in_array($offer->state, [\App\Offers\OfferState::Open, \App\Offers\OfferState::Sold], true)))
+@if (! $head || (auth()->user()?->canEditDeals() && $offer->takesStaffEntries()))
 @php
     $id = 'bid-for-'.$offer->number;
     $min = $offer->minBid();

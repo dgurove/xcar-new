@@ -935,7 +935,7 @@
                                     <form method="post" action="/work/mail/messages/{{ $failedId }}/retry" class="step-main order-first">@csrf<button class="btn btn-accent btn-s"><x-ui.icon name="send" class="size-4"/>Повторить отправку</button></form>
                                 @elseif (in_array($position->letterStatus(), ['unsent', 'bounced'], true))
                                     {{-- Письмо — окном писем, как везде (28.10.2026: ссылка уводила на отдельную страницу); ушло — в окне его ветка, закрыли — шаг перечитан. --}}
-                                    <x-mail.window-button :url="$offer->vendorLetterUrl($stage)" icon="send" :label="$position->letterStatus() === 'bounced' ? 'Написать снова' : ($deal && str_contains((string) $stage->template?->body, 'Документ об оплате') ? 'Отправить страховой' : 'Написать поставщику')" class="btn-accent btn-s step-main order-first"/>
+                                    <x-mail.window-button :url="$offer->vendorLetterUrl($stage)" icon="send" :label="$position->letterStatus() === 'bounced' ? 'Написать снова' : ($deal && str_contains((string) $stage->template?->body, 'Документ об оплате') ? 'Отправить страховой' : (\App\Offers\InterestLetter::isTemplate($stage->template_id) ? 'Выразить интерес поставщику' : 'Написать поставщику'))" class="btn-accent btn-s step-main order-first"/>
                                 @elseif ($stage->isRequisitesStep() && $deal?->requisitesSendUrl())
                                     {{-- Реквизиты ушли, а поставщик просит снова или письмо потерял — словами, что уйдёт (09.12.2026, Z691/046/02300/26:
                                          «Написать ещё» не узнали, Андрей писал руками). --}}

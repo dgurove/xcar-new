@@ -15,7 +15,8 @@ final class RegisterInterest
     /** `$placedBy` — сотрудник, что вносит интерес за менеджера (тот сказал устно); уведомлений тогда нет. */
     public function __invoke(Offer $offer, User $by, ?string $comment = null, ?User $placedBy = null): Interest
     {
-        if (! $offer->acceptsInterest()) {
+        // Внёс сотрудник — и после приёма без подтверждений (`Offer::takesStaffEntries`, 13.12.2026); менеджер сам — пока принимает.
+        if (! ($placedBy || $by->canManageCrm() ? $offer->takesStaffEntries(bid: false) : $offer->acceptsInterest())) {
             throw ValidationException::withMessages(['interest' => 'ТС уже недоступно']);
         }
 

@@ -95,6 +95,14 @@
                 <button class="btn btn-s btn-quiet">В архив</button>
             </form>
         </div>
+        {{-- Менеджер сказал устно, что берёт или интересуется (13.12.2026, владелец по Camry 2611294752: «не понимаю, куда нажимать»):
+             подтверждение и интерес за него — здесь же (`Offer::takesStaffEntries`); подтверждение потом «Принять» в шаге. --}}
+        @if (auth()->user()?->canEditDeals())
+            <div class="flex flex-wrap gap-2">
+                <x-offer.bid-for :offer="$offer" class="min-w-0 flex-1"/>
+                <x-offer.interest-for :offer="$offer" button class="min-w-0 flex-1"/>
+            </div>
+        @endif
     @elseif ($kind === 'auction')
         <h2 class="text-base font-medium">На аукционе{{ $offer->auction_at ? ' с '.\App\Support\Ago::day($offer->auction_at) : '' }}</h2>
         <div class="flex flex-wrap gap-2">

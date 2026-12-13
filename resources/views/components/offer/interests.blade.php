@@ -6,7 +6,8 @@
 @php
     use App\Offers\InterestState;
     $me = auth()->user();
-    $add = $me?->canManageCrm() && $offer->acceptsInterest();
+    // И после приёма без подтверждений (`Offer::takesStaffEntries`, 13.12.2026).
+    $add = $me?->canManageCrm() && $offer->takesStaffEntries(bid: false);
     $chats = $offer->interests->isNotEmpty() ? \App\Chats\Chat::byManager($offer) : collect();
 @endphp
 @if ($offer->interests->isNotEmpty() || $add)

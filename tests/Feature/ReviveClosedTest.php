@@ -63,4 +63,36 @@ class ReviveClosedTest extends TestCase
         ReviveClosed::onLetter($offer, $this->letter('in', now()));
         $this->assertSame(1, $offer->events()->where('type', 'revived')->count());
     }
+
+    /**
+     * После приёма без подтверждений сотрудник вносит за менеджера подтверждение и интерес (13.12.2026, владелец по Camry 2611294752:
+     * «не понимаю, куда нажимать»): кнопки в плашке «Без подтверждений», подтверждение потом принимается в сделку.
+     */
+    public function test_staff_enters_bid_and_interest_after_close(): void
+    {
+        \Illuminate\Support\Facades\Notification::fake();
+        \Illuminate\Support\Facades\Queue::fake();
+        $admin = User::where('phone', '79000000001')->firstOrFail();
+        $manager = User::create(['name' => 'Роман Корабельников', 'phone' => '79000000002', 'roles' => [Role::Manager], 'approved_at' => now()]);
+        $offer = $this->offer->fresh();
+        $this->assertTrue(\App\Offers\Actions\ReturnToSale::unsold($offer));
+        $this->assertTrue($offer->takesStaffEntries());
+
+        $page = $this->actingAs($admin)->get(\App\Support\Surface::Crm->url('/offers/'.$offer->number))->assertOk();
+        $page->assertSee('Без подтверждений')->assertSee('Внести подтверждение')->assertSee('Интерес');
+
+        $bid = app(\App\Offers\Actions\PlaceBidFor::class)($offer, $manager, $admin, 1000000);
+        $interest = app(\App\Offers\Actions\RegisterInterest::class)($offer->fresh(), $manager, null, $admin);
+        $this->assertSame($manager->id, $interest->user_id);
+        // Менеджер сам после закрытия приёма интерес не отмечает — только пока машина принимает.
+        try {
+            app(\App\Offers\Actions\RegisterInterest::class)($offer->fresh(), User::create(['name' => 'Иван Орлов', 'phone' => '79000000003', 'roles' => [Role::Manager], 'approved_at' => now()]));
+            $this->fail('менеджер сам отметил интерес после закрытия приёма');
+        } catch (\Illuminate\Validation\ValidationException) {
+        }
+
+        $deal = app(\App\Offers\Actions\Give::class)(\App\Offers\Giving::bid($bid->fresh()), $admin);
+        $this->assertSame($manager->id, $deal->buyer_id);
+        $this->assertSame(OfferState::Sold, $offer->fresh()->state);
+    }
 }

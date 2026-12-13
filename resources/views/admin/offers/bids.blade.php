@@ -24,7 +24,7 @@
     $chats = \App\Chats\Chat::byManager($offer);
     $showAccepted = $accepted && ! ($compact ?? false);
     // «+ За менеджера» в шапке карточки (`addHead`, `x-offer.bid-for head`) — тогда здесь его нет.
-    $add = ! ($addHead ?? false) && auth()->user()?->canEditDeals() && in_array($offer->state, [\App\Offers\OfferState::Open, \App\Offers\OfferState::Sold], true);
+    $add = ! ($addHead ?? false) && auth()->user()?->canEditDeals() && $offer->takesStaffEntries();
     // Подпись группы ждущих: при сделке — «Резерв N»; «+ За менеджера» справа в ней, без подписи — внизу справа.
     $capActive = $showAccepted || $offer->deal || $parallelBids->isNotEmpty();
 @endphp
