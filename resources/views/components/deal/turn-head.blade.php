@@ -11,7 +11,7 @@
     @else
         <x-ui.icon name="clock" class="size-6 shrink-0 text-ink-dim"/>
     @endif
-    <h2 class="min-w-0 flex-1">{{ $turn->title }}</h2>
+    <h2 class="min-w-0 flex-1 text-base">{{ $turn->title }}</h2>
     @if ($turn->mine && $turn->until)
         <span @class(['nums shrink-0 whitespace-nowrap text-ink-muted', '!text-danger' => $turn->until->isPast()]) data-controller="timer" data-timer-until-value="{{ $turn->until->toIso8601String() }}" data-timer-done-value="-" data-timer-coarse-value="true" data-timer-word-value="">{{ $turn->until->isPast() ? '−'.\App\Support\Ago::since($turn->until) : \App\Support\Ago::left($turn->until, '') }}</span>
     @elseif (! $turn->mine && $turn->since)

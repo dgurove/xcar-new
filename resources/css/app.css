@@ -17,8 +17,9 @@
    4. Обводок нет. Белое на сером различается заливкой.
    5. Скругление 24 — основное. 16 вложенное, 12 поле, 8 метка.
    6. Веса как в iOS (14.12.2026, владелец: «веса надо как в iOS»): 400 у всего содержимого, 600 у выделения
-      (заголовок блока и группы, текущий шаг, непрочитанное, главная кнопка, главная сумма), 700 у заголовка
-      экрана. 500 только у подписей таб-бара. Дата, номер, счётчик, логин обычным.
+      (заголовок шторки и окна, текущий шаг, непрочитанное, главная кнопка, главная сумма), 700 у заголовка
+      экрана — жирный на экране один. Заголовок группы и блока («Ход сделки», «Продажа», подпись над списком)
+      — 13 обычным серым, как группа в Настройках iOS. 500 только у таб-бара. Дата, номер, счётчик обычным.
    7. Подписей под элементами нет. Непонятный блок переделывается.
    8. Числа обычными цифрами (.nums, пропорциональные; у SF так по умолчанию), табличных нет.
    9. Пустой блок не рисуется.
@@ -30,7 +31,7 @@
         t-title1    26/32 700  заголовок экрана на ПК
         t-title2    22/28 700  заголовок экрана на телефоне, название машины на странице
         t-title3    17/22 600  заголовок шторки, окна, карточки; главная сумма
-        t-headline  15/20 600  заголовок группы и блока, текущий шаг, непрочитанное
+        t-headline  15/20 600  текущий шаг, непрочитанное (заголовок группы — t-footnote)
         t-body      15/20 400  текст, названия строк, значения, суммы в списках
         t-footnote  13/18 400  вторая строка, статус, дата, номер, подпись поля (цветом secondary)
         t-caption   12/16 400  тег, число в пилюле;  t-caption2 11/13 600 бейдж;  таб-бар 10/12 500
@@ -417,21 +418,23 @@ html.kb-open { --home-gap: 0px; }
      `letter-spacing` поверх — только у заглавных подписей и цифр-бейджей. */
   :where(*) { touch-action: pan-x pan-y; letter-spacing: min(.4px, max(calc(1.02px - .085em), -.45px, calc(.104em - 2.53px))); }
 
-  /* Заголовки — по iOS: экран 700 (Title, выделенный), блок и шторка 600 (Headline). Строка — как у стилей (22/28, 17/22). */
+  /* Заголовки — по iOS: экран 700 (один жирный на экран), шторка и окно 600 (как заголовок навигации). Строка — как у стилей. */
   h1, h2, h3, h4 { font-weight: 600; line-height: 1.27; }
   h1 { font-weight: 700; }
-  /* Заголовок блока — один размер на карточку, шторку и окно; вложенный блок не крупнее текста,
-     иначе он спорит с шагом, внутрь которого вложен. Разметка размера не ставит. */
-  .box > h2, .box > div > h2 { font-size: var(--text-lg); }
+  /* Заголовок группы и блока («Ход сделки», «Продажа», «Транспортное средство», «Документы», подпись над списком) — как группа в
+     Настройках iOS: 13 обычным серым, без заглавных (14.12.2026, владелец: «у всех подзаголовков сделал жирный чёрный, а в
+     настройках iOS группы подписаны серым»). Жирный на экране — один, заголовок экрана. Где h2 карточки сам и есть её содержимое
+     (состояние «На согласовании», «Отказ от сделки» — разметка ставит ему text-base) — 15 цветом текста, обычным. */
+  .box > h2, .box > div > h2, .box-nested > h2, .box-nested > div > h2, .box-nested summary h2, .box h2.box-title {
+    font-size: var(--text-sm); line-height: var(--text-sm--line-height); font-weight: 400; color: var(--color-ink-muted);
+  }
+  .box > h2.text-base, .box > div > h2.text-base, .box > h2.text-lg, .box > div > h2.text-lg { font-weight: 400; color: var(--color-ink); }
   /* Интерфейс, а не текст страницы: строки, пилюли, теги, шаги, подписи и меню не выделяются и не дают курсор-
      каретку, как в приложении. Содержимое (письма, комментарии, чаты, поля) выделяется как было. */
   .row, .pill, .tag, .chip, .fact, .step-head, .step-title, .box-title, .list-head, .menu, .toolbar, .tabbar, .header, dt, label {
     -webkit-user-select: none; user-select: none; cursor: default;
   }
   a.row, button.row, a.pill, button.pill, a.chip, button.chip, a.tag, button.tag, .menu a, .menu button, label:has(input) { cursor: pointer; }
-  /* Заголовок внутри карточки («Ход сделки», «Продажа») — Headline: 15 полужирным цветом текста (14.12.2026; было 13 бледно-серым
-     500 — «колхоз»). Число рядом («3 из 10») — серым обычным, его класс сам. */
-  .box h2.box-title { font-size: var(--text-base); line-height: var(--text-base--line-height); font-weight: 600; color: var(--color-ink); }
   /* Под заголовком карточки ничего видимого (пустые «Документы»: кнопка в строке подписи) — без отступа снизу. */
   .box-head { margin-bottom: .75rem; }
   .box-head:not(:has(~ :not(input, [hidden], script, template))) { margin-bottom: 0; }
@@ -447,7 +450,6 @@ html.kb-open { --home-gap: 0px; }
   .mview-row.is-pending .mview-act [data-off] { display: none; }
   .mview-row.is-pending .mview-act { @apply text-ink-muted; }
   .mview-row.is-pending > span.flex-1 > span:first-child { @apply font-semibold; }
-  .box-nested > h2, .box-nested > div > h2, .box-nested summary h2 { font-size: var(--text-base); }
 
   /* 16px — ниже iOS приближает страницу при фокусе в поле. Кнопке это не нужно: она не поле,
      а её текст живёт по шкале (строка списка целиком бывает кнопкой). */
@@ -2211,7 +2213,7 @@ html.kb-open { --home-gap: 0px; }
   .offer-head span.pill:is(.pill-open, .pill-urgent, .pill-closed, .pill-danger, .pill-soft, .pill-plain) { font-weight: 400; }
   .offer-head span.pill-plain { background: var(--color-surface); }
   /* x-ui.state — то же словом без капсулы, одним классом вместо «!min-h-0 !py-1 text-xs» у каждой пилюли. */
-  .state { @apply inline-flex items-center whitespace-nowrap text-xs; }
+  .state { @apply inline-flex items-center whitespace-nowrap text-xs font-normal; }
   .state-fresh { color: var(--color-fresh); }
   .state-open { @apply text-open; } .state-urgent { @apply text-urgent; } .state-closed { @apply text-closed; }
   .state-danger { @apply text-danger; } .state-accent, .state-soft { @apply text-accent-text; } .state-plain { @apply font-normal text-ink-muted; }
@@ -2533,7 +2535,7 @@ html.kb-open { --home-gap: 0px; }
   .timeline-item > :last-child { @apply shrink-0 text-sm text-ink-muted; }
   .timeline-open { --dot: var(--color-open); } .timeline-urgent { --dot: var(--color-urgent); } .timeline-danger { --dot: var(--color-danger); }
   /* Заголовок прижат к своей группе, а не висит между двумя (07.10.2026: «отступы между блоками гигантские»). */
-  .list-head { @apply flex items-baseline gap-1.5 px-1 pb-2 pt-1 text-lg font-semibold text-ink; }
+  .list-head { @apply flex items-baseline gap-1.5 px-1 pb-1.5 pt-1 text-sm font-normal text-ink-muted; }
   .list-head .nums { @apply font-normal text-ink-muted; }
 
   /* Активность человека (30.10.2026, `admin/users/activity`): сводка — состояние крупно, три числа плашками, столбики по
@@ -4002,11 +4004,10 @@ html.kb-open { --home-gap: 0px; }
   .letter-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .5rem; align-items: baseline; min-height: 1.875rem; cursor: pointer; list-style: none; }
   .letter-head::-webkit-details-marker { display: none; }
   .letter-who { grid-column: 1; grid-row: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  /* Полужирным — только непрочитанное: имя и заголовок; прочитанное письмо обычным начертанием. */
-  /* Имя отправителя — везде одно: полужирное; непрочитанное — чёрным, прочитанное — серым (17.11.2026, владелец). Так в строке,
-     в раскрытом письме и в списке «Входящих». */
-  .letter-who { font-weight: 600; color: var(--color-ink); }
-  .letter--unread .letter-who { color: var(--color-ink); }
+  /* Имя отправителя — как в Gmail (14.12.2026, владелец): чёрным, полужирным только у непрочитанного. Так в строке, в раскрытом
+     письме и в списке «Входящих». */
+  .letter-who { font-weight: 400; color: var(--color-ink); }
+  .letter--unread .letter-who { font-weight: 600; }
   .letter-when { grid-column: 2; grid-row: 1; font-size: var(--text-sm); color: var(--color-ink-muted); white-space: nowrap; }
   .letter-title { grid-column: 1; grid-row: 2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-ink-muted); }
   /* Скрепка с числом: базовая линия — число, а не низ иконки (у inline-flex её даёт первый элемент) — иначе «40» стояло
@@ -6591,7 +6592,7 @@ html[data-theme-switch] #header, html[data-theme-switch] #tabbar, html[data-them
   /* Карточки внутри карточки строки (дорожки, деньги, ДКП, заметка сделки) — разделами, а не белым по белому с полями:
      вровень с краем, заголовок — как у раздела (07.10.2026: дыры между дорожками и два вида заголовков). Чат — плашкой. */
   .detail-card .box:not(.deal-chat):not(.box-urgent) { padding: 0; border-radius: 0; background: none; }
-  .detail-card .box h2.box-title { font-size: var(--text-base); font-weight: 600; color: var(--color-ink); }
+  .detail-card .box h2.box-title { font-size: var(--text-sm); font-weight: 400; color: var(--color-ink-muted); }
   .detail-body .step--current .step-title, .detail-body .step--ask .step-title { font-size: var(--text-base); }
   .detail-body .btn-s { font-size: var(--text-base); }
   /* Кнопки шага пути — тише самого шага (16.11.2026, владелец: «текст в кнопках огромный, что-то не так с пропорциями»): 36 px,
@@ -7914,7 +7915,7 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .letters-head--acts > h2 { flex: 0 1 auto; }
   .letters-act { @apply -mx-2 inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-sm text-accent-text transition-colors hover:bg-surface-2 active:scale-[.97]; }
   .letters-head { display: flex; align-items: center; gap: .75rem; margin-bottom: .5rem; }
-  .letters-head > h2 { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; font-size: var(--text-sm); line-height: 1.125rem; color: var(--color-ink-muted); }
+  .letters-head > h2 { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; font-size: var(--text-sm); line-height: 1.125rem; font-weight: 400; color: var(--color-ink-muted); }
   .letter-acts { display: none; position: absolute; top: -.375rem; right: 0; align-items: center; gap: .125rem; }
   .letter-body[open] > .letter-acts { display: flex; }
   .letter-ib { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 9999px; color: var(--color-ink-muted); }

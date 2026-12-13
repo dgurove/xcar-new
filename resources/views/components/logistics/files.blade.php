@@ -67,7 +67,7 @@
         {{-- Шапка как у документов в CRM и на парковке (`x-car.papers-head`): подпись слева, «+ Добавить» справа; файлы уходят своей
              формой задачи (`TransportController::paper`, видны логисту сразу). --}}
         <div class="letters-head letters-head--acts mt-5">
-            <h2 class="!text-base !font-semibold">Документы</h2>
+            <h2 class="!text-sm !font-normal !text-ink-muted">Документы</h2>
             @if ($addsPapers)
                 <form method="post" action="/transports/{{ $t->id }}/papers" enctype="multipart/form-data" data-controller="autosubmit" class="letters-acts">@csrf
                     <label class="letters-act relative cursor-pointer"><x-ui.icon name="plus" class="size-4"/>Добавить<input type="file" name="files[]" multiple class="sr-only" tabindex="-1" data-action="change->autosubmit#submit"></label>
