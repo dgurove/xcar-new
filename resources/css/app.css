@@ -3661,17 +3661,23 @@ html.kb-open { --home-gap: 0px; }
   .file-row { @apply flex items-center gap-2 py-0.5; }
   /* Кто видит документ — подписью под именем внутри строки файла (`x-ui.file` слот `under`, 23.11.2026): «только мы» серым,
      открытый — именами лаймом («видит Иван Петров»); нажатие переключает. */
-  .paper-access { @apply block max-w-full truncate text-xs text-ink-muted; }
+  .paper-access { @apply block max-w-full truncate text-ink-muted; }
   /* Тумблер в пункте меню документа («Показывать менеджеру») — вид `.switch` без своего поля: пункт сам кнопка формы. */
   .menu-switch { @apply relative ml-auto h-[1.375rem] w-9 shrink-0 rounded-full; background: rgb(120 120 128 / .32); transition: background-color var(--dur-fast); }
   .menu-switch::before { content: ''; position: absolute; top: 2px; left: 2px; width: 1.125rem; height: 1.125rem; border-radius: 9999px; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .2); transition: translate var(--dur-fast); }
   .menu-switch.is-on { background: var(--color-accent); }
   .menu-switch.is-on::before { translate: .875rem 0; }
-  .paper-access.is-open { @apply text-accent-text; }
+  /* «видит Иван Петров» — серым с открытым глазом, как «скрыто» (14.12.2026: статус, не кнопка; лайм только у нажимаемого). */
+  .paper-access.is-open { @apply text-ink-muted; }
   /* Имя и подпись «скрыто» / «видит …» — плотной парой по центру значка (23.11.2026, владелец: «ближе к центру и не смещёнными»):
      имя строкой 20 px, подпись 16 px — вместе 36, ровно высота значка. */
   .file-name--under { line-height: 1.25rem; }
-  .file-name--under .paper-access { line-height: 1rem; }
+  .file-name--under .paper-access { line-height: 1.125rem; }
+  /* Вторая строка под именем: вес («229 КБ») и подпись («скрыто», сумма счёта) рядом, 13/18 серым; не влезло — режется подпись. */
+  .file-subline { display: flex; align-items: center; gap: .625rem; min-width: 0; font-size: var(--text-sm); line-height: 1.125rem; color: var(--color-ink-muted); }
+  .file-subline:empty { display: none; }
+  .file-subline > * { min-width: 0; }
+  .file-subline > .file-sub { flex: none; max-width: 60%; }
   .file-name { @apply flex min-w-0 flex-1 flex-col; }
   .file-name > [data-file-name] { @apply truncate; }
   /* Расширение файла — приглушённо везде (`x-ui.file-name`, 23.11.2026, владелец). */
@@ -3683,10 +3689,16 @@ html.kb-open { --home-gap: 0px; }
   .file-acts { @apply -mr-1 flex shrink-0 items-center gap-1.5; }
   /* Иконки действий: кнопка шириной с иконку и 4 px полей, между ними 6 px, высота 36 px — строки плотнее (13.11.2026). */
   .file-acts .btn-s { padding-inline: .25rem !important; height: 2.25rem; }
-  .file-icon { @apply flex size-9 shrink-0 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-(--radius-s) bg-surface-3 text-[10px] font-semibold uppercase leading-none text-ink-muted; }
+  /* Значок файла — листок, как в «Файлах» и Почте iOS (14.12.2026, владелец выбрал вариант А из макетов: «в iOS файлы выглядят не
+     так»): вертикальный 30×38 с загнутым углом, тон по типу, тип мелко внизу; вес — второй строкой под именем (`x-ui.file`), а не в
+     значке, как было с 13.11. Занимает 36 px, как прежний квадрат, — линии строк от текста не сдвигаются. Загиб — `::before`
+     (`::after` занят отметками «Распознать» — `data-scan`). Чат и мелкий в чипах — плитками, как были (правила ниже). */
+  .file-icon { @apply relative flex shrink-0 flex-col items-center justify-end bg-surface-3 pb-[5px] text-[9px] font-bold uppercase leading-none text-ink-muted;
+    width: 30px; height: 38px; margin-inline: 3px; border-radius: 3px; letter-spacing: .02em;
+    clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%); }
+  .file-icon::before { content: ''; position: absolute; top: 0; right: 0; width: 9px; height: 9px; border-bottom-left-radius: 2px;
+    background: color-mix(in oklab, currentColor 28%, var(--color-surface)); }
   .file-icon-ext { line-height: 1; }
-  .file-icon-size { @apply font-normal normal-case whitespace-nowrap; font-size: 10px; line-height: 1; opacity: .8; }
-  .file-icon-sized .file-icon-ext { font-size: 10px; }
   .file-icon-pdf { @apply bg-danger-soft text-danger; }
   .file-icon-sheet { @apply bg-open-soft text-open; }
   .file-icon-doc { @apply bg-word-soft text-word; }
@@ -3709,7 +3721,8 @@ html.kb-open { --home-gap: 0px; }
   .doc-file-row + .doc-file-row { border-top: 1px solid var(--color-line); }
   @media (hover: hover) { .doc-file-row:hover { @apply text-accent-text; } }
   .doc-file { @apply gap-2 pl-2; }
-  .file-icon.file-icon-s { width: 1.75rem; height: 1.375rem; border-radius: 6px; font-size: 9px; }
+  .file-icon.file-icon-s { width: 1.75rem; height: 1.375rem; margin-inline: 0; padding-bottom: 0; justify-content: center; border-radius: 6px; font-size: 9px; clip-path: none; }
+  .file-icon.file-icon-s::before { content: none; }
   @media (max-width: 639px) { .doc-sum { @apply basis-full; } }
 }
 
@@ -7520,7 +7533,8 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .msg-file { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); column-gap: .75rem; align-items: center; margin: .25rem 0 .5rem; color: var(--color-ink); }
   .msg-file + .msg-file { margin-top: .5rem; }
   .msg-file-open { display: contents; color: inherit; }
-  .msg-file .file-icon { grid-row: 1 / span 2; width: 2.75rem; height: 2.75rem; border-radius: .75rem; font-size: 11px; }
+  .msg-file .file-icon { grid-row: 1 / span 2; width: 2.75rem; height: 2.75rem; margin-inline: 0; padding-bottom: 0; justify-content: center; border-radius: .75rem; font-size: 11px; clip-path: none; }
+  .msg-file .file-icon::before { content: none; }
   /* В пузыре плитка без своего цвета — затемнение подложки пузыря, как у WhatsApp (05.12.2026, владелец: разноцветные плитки на
      лаймовом пузыре — «вырвиглазно»); тип — цветом слова. Вне чата плитки как были. */
   .msg-file .file-icon, .msg-file .file-icon[class*="file-icon-"] { background: rgb(0 0 0 / .05); }
