@@ -70,7 +70,7 @@ export default class extends Controller {
                 const ext = answer.name.match(EXT)?.[1] ?? '';
                 const el = (cls, text) => Object.assign(document.createElement('span'), { className: cls, textContent: text });
                 const wrap = ext ? el('fname', '') : null;
-                if (wrap) wrap.append(el('fname-base', answer.name.slice(0, -ext.length)), el('file-ext', ext));
+                if (wrap) wrap.append(el('fname-base', answer.name.slice(0, -ext.length)), el('file-ext', ext.toLowerCase()));
                 this.label.replaceChildren(wrap ?? answer.name);
             }
             // Шторка документов берёт имя из ссылки строки.

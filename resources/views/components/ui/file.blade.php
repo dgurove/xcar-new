@@ -25,7 +25,10 @@
 @if ($date)<span class="truncate"><span data-file-name>{{ $shown }}</span> <span class="text-ink-muted">от {{ $date }}</span></span>@else<span data-file-name @if (isset($under)) class="block truncate" @endif>@if ($title){{ $title }}@else<x-ui.file-name :name="$shown"/>@endif</span>@endif
 @php
     $nameLine = trim(ob_get_clean());
-    $subLine = ($note ? '<span class="step-check-state--'.e($noteTone).'">'.e($note).'</span>'.($size ? ', ' : '') : '').e((string) $size);
+    // Вес — второй строкой первым, как в «Файлах» iOS (14.12.2026; до того — мелко в значке): «229 КБ», за ним подпись и состояние.
+    $weight = $bytes !== null ? \App\Support\FileSize::short((int) $bytes) : '';
+    $parts = array_values(array_filter([$weight !== '' ? '<span class="nums">'.e($weight).'</span>' : '', $note ? '<span class="step-check-state--'.e($noteTone).'">'.e($note).'</span>' : '', $size ? e((string) $size) : '']));
+    $subLine = implode(', ', $parts);
 @endphp
 <div {{ $attributes->merge(['class' => 'file-row']) }}>
     @if ($href && isset($under))
@@ -33,7 +36,8 @@
              ссылками порознь (у обеих те же `data-doc*`: шторка документов склеивает их по адресу), значок и «⋯» — по центру всего блока. --}}
         <a {{ $linkAttrs->merge(['class' => 'contents', 'tabindex' => '-1', 'aria-hidden' => 'true'])->except('data-doc-auto') }}><x-ui.file-icon :name="$name" :mime="$mime" :bytes="$bytes"/></a>
         {{-- Подпись — внутри ссылки имени: нажатие в любом месте строки открывает документ (23.11.2026, владелец). --}}
-        <a {{ $linkAttrs->merge(['class' => 'file-name file-name--under']) }}>{!! $nameLine !!}@if ($subLine !== '')<span class="file-sub">{!! $subLine !!}</span>@endif{{ $under }}</a>
+        {{-- Вес и подпись — одной второй строкой: «229 КБ  скрыто» (14.12.2026, как в iOS: имя 20 + строка 18 = листок 38). --}}
+        <a {{ $linkAttrs->merge(['class' => 'file-name file-name--under']) }}>{!! $nameLine !!}<span class="file-subline">@if ($subLine !== '')<span class="file-sub">{!! $subLine !!}</span>@endif{{ $under }}</span></a>
     @elseif ($href)
         <a {{ $linkAttrs->merge(['class' => 'contents']) }}>
             <x-ui.file-icon :name="$name" :mime="$mime" :bytes="$bytes"/>

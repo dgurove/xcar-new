@@ -18,7 +18,7 @@
         <div class="letter-docs">
             @foreach ($frozen ? $files : $documents as $file)
                 <a href="{{ $base }}/attachments/{{ $file->id }}" target="_blank" class="letter-doc" data-doc="{{ \App\Support\Docs::type($file->mime, $file->filename) }}" data-doc-name="{{ \App\Support\Docs::label($file->filename) }}" title="{{ $file->filename }}">
-                    <x-ui.file-icon :name="$file->filename" :mime="$file->mime" :bytes="$frozen ? null : $file->size"/><span class="min-w-0 truncate"><x-ui.file-name :name="$file->filename"/></span>
+                    <x-ui.file-icon :name="$file->filename" :mime="$file->mime"/><span class="flex min-w-0 flex-col"><span class="truncate"><x-ui.file-name :name="$file->filename"/></span>@if (! $frozen && $file->size)<span class="nums text-sm text-ink-muted">{{ \App\Support\FileSize::short((int) $file->size) }}</span>@endif</span>
                 </a>
             @endforeach
             @if (! $frozen && $pictures->isNotEmpty())

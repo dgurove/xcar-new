@@ -1,5 +1,5 @@
 {{-- Документы предложения (23.11.2026, владелец выбрал из макетов «⋯ справа с меню поверх»): строка целиком — открыть документ;
-     под именем — кто видит: «скрыто» серым с перечёркнутым глазом (23.11.2026, владелец: «логичнее, как у скрытых фоток») или «видит Иван Петров» лаймом (`Media\ForManagers`; открытый видят менеджеры
+     под именем — кто видит: «скрыто» серым с перечёркнутым глазом, открытый — серым с открытым глазом (14.12.2026) (23.11.2026, владелец: «логичнее, как у скрытых фоток») или «видит Иван Петров» лаймом (`Media\ForManagers`; открытый видят менеджеры
      машины — `Offer::managedBy`, `fileViewers`: сделки, в том числе параллельной, и держатель гаража; исполнителю вывоза
      файлы открывает своё правило `Logistics\FileAccess`). Справа «⋯» (`x-ui.more`: на телефоне шторка снизу, на ПК поповер):
      тумблер «Показывать менеджеру» (тем, кто ведёт сделки, `canEditDeals`), «Распознать» (прочитать заново,
@@ -45,7 +45,7 @@
                 <button type="button" class="btn btn-ghost btn-s px-2 text-accent-text" data-file-rename-target="save" data-action="file-rename#save" aria-label="Сохранить имя" hidden><x-ui.icon name="done" class="size-5"/></button>
             </span>
             <x-slot:under>
-                @if ($shows)<span @class(['paper-access', 'is-open' => $open])>@if ($open){{ $seen }}@else<span class="flex items-center gap-1"><x-ui.icon name="hide" class="size-3.5 shrink-0"/>скрыто</span> @endif</span>@endif
+                @if ($shows)<span @class(['paper-access', 'is-open' => $open])>@if ($open)<span class="flex items-center gap-1"><x-ui.icon name="eye" class="size-3.5 shrink-0"/>{{ $seen }}</span>@else<span class="flex items-center gap-1"><x-ui.icon name="hide" class="size-3.5 shrink-0"/>скрыто</span> @endif</span>@endif
             </x-slot:under>
         </x-ui.file>
     @endforeach

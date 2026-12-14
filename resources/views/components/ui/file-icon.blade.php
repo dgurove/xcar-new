@@ -1,6 +1,6 @@
-{{-- Квадрат файла, цвет по типу: расширение и под ним мелко вес (13.11.2026, владелец: «[PDF] над [383 Кб] — всё в
-     квадратик»; миниатюр у фото нет — тоже «JPG» с весом). bytes — вес; без него — одно расширение по центру. Маленький
-     (`file-icon-s`, чипы) — без веса. --}}
+{{-- Значок файла — листок с загнутым углом, тон по типу, тип мелко внизу (14.12.2026, владелец выбрал из макетов вариант А, «как в
+     iOS»). Веса в значке больше нет (с 13.11 по 14.12 был): он второй строкой под именем (`x-ui.file`). bytes принимается и не
+     рисуется — старые вызовы не ломаются. Маленький (`file-icon-s`, чипы) и в чате — плитками (CSS). --}}
 @props(['name', 'mime' => null, 'bytes' => null])
 @php
     // Имя без расширения с точкой в дате («Счёт поставщика от 10.11.2026») — тип по mime, а не «2026».
@@ -20,9 +20,7 @@
         str_starts_with((string) $mime, 'image/') || in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'gif']) => 'image',
         default => 'other',
     };
-    $size = $bytes !== null ? \App\Support\FileSize::short((int) $bytes) : '';
 @endphp
-<span {{ $attributes->merge(['class' => 'file-icon'.($kind !== 'other' ? " file-icon-$kind" : '').($size !== '' ? ' file-icon-sized' : '')]) }}>
+<span {{ $attributes->merge(['class' => 'file-icon'.($kind !== 'other' ? " file-icon-$kind" : '')]) }}>
     <span class="file-icon-ext">{{ mb_substr($ext === 'jpeg' ? 'jpg' : $ext, 0, 4) ?: '?' }}</span>
-    @if ($size !== '')<span class="file-icon-size">{{ $size }}</span>@endif
 </span>

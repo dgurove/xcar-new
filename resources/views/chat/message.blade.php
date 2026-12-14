@@ -22,9 +22,18 @@
         && $m->created_at->gte($docAsk->created_at->copy()->subDays(2));
     // «Это…» в просмотре файла — файл в сделку (10.12.2026, `FileToDeal`): идущая сделка чата, сотруднику — любой, менеджеру — свой.
     $toDeal = !$deleted && !$system && ($toDealDeal ?? null) && \App\Chats\Actions\FileToDeal::allows($chat, $m, $user);
-    // Плашка «Паспорт в сделке» на фото (владелец выбрал из макетов): все фото одним видом — одна на сетку, иначе словом на каждом.
-    $imageMarks = $images->pluck('deal_as')->unique();
-    $oneMark = $imageMarks->count() === 1 ? $imageMarks->first() : null;
+    // Фото легло в сделку — строкой под фото «✓ Паспорт в сделке», как у файлов (14.12.2026, владелец: плашка на фото «жалко
+    // выглядит», и «Паспорт» подписью ниже — то же второй раз). Подпись, что только слово вида (пустой текст при отправке из окна
+    // «Это паспорт» — `FileToDeal::KINDS`), не рисуется: строка её и есть. Свой текст менеджера остаётся, строка — под ним.
+    $dealKinds = $images->pluck('deal_as')->filter()->unique()->values();
+    $dealWords = $dealKinds->map(fn ($k, $i) => ($w = \App\Chats\Actions\FileToDeal::MARKS[$k] ?? $k) && $i ? mb_strtolower(mb_substr($w, 0, 1)).mb_substr($w, 1) : $w);
+    $photoDeal = $deleted || $dealWords->isEmpty() ? null
+        : ($dealWords->count() === 2 ? $dealWords->join(' и ') : $dealWords->join(', ')).' в сделке';
+    $echo = $photoDeal && $m->text !== null && $dealKinds->contains(fn ($k) => in_array(mb_strtolower(trim($m->text)),
+        [mb_strtolower(\App\Chats\Actions\FileToDeal::KINDS[$k] ?? ''), mb_strtolower(\App\Chats\Actions\FileToDeal::MARKS[$k] ?? '')], true));
+    if ($photoDeal) {
+        $photoOnly = false;
+    }
     $author = $system || $cont ? null : $m->authorName($chat, $user);
     $authorShown = $author !== null && ($readonly || (!$mine && !$chat->isBuyerChat() && $author !== $chat->counterpartName($user)));
     // Фото — как в мессенджерах (11.12.2026, владелец: «почти без рамок, чип времени в углу фото — база»): пузырь шириной фото,
@@ -50,8 +59,7 @@
             @endif
             @if ($images->isNotEmpty())
                 <div class="msg-photos {{ $images->count() > 1 ? 'is-grid' : '' }} {{ $images->count() % 2 === 1 && $images->count() > 1 ? 'is-odd' : '' }}">
-                    @foreach ($images as $f)<a href="/chats/{{ $m->chat_id }}/files/{{ $f->id }}" data-action="chat#view:prevent" data-file="{{ $f->id }}" @if ($toDeal) data-deal @endif @if ($f->deal_as) data-deal-as="{{ $f->deal_as }}" @endif><img src="/chats/{{ $m->chat_id }}/files/{{ $f->id }}?feed=1" @if ($size = $f->sizeStyle()) style="{{ $size }}" @endif data-thumb="/chats/{{ $m->chat_id }}/files/{{ $f->id }}?thumb=1" alt="" loading="lazy" decoding="async">@if ($f->deal_as && ! $oneMark)<span class="msg-deal-mark"><x-ui.icon name="done" class="size-3"/>{{ \App\Chats\Actions\FileToDeal::MARKS[$f->deal_as] ?? '' }}</span>@endif</a>@endforeach
-                    @if ($oneMark)<span class="msg-deal-mark"><x-ui.icon name="done" class="size-3"/>{{ \App\Chats\Actions\FileToDeal::MARKS[$oneMark] ?? '' }} в сделке</span>@endif
+                    @foreach ($images as $f)<a href="/chats/{{ $m->chat_id }}/files/{{ $f->id }}" data-action="chat#view:prevent" data-file="{{ $f->id }}" @if ($toDeal) data-deal @endif @if ($f->deal_as) data-deal-as="{{ $f->deal_as }}" @endif><img src="/chats/{{ $m->chat_id }}/files/{{ $f->id }}?feed=1" @if ($size = $f->sizeStyle()) style="{{ $size }}" @endif data-thumb="/chats/{{ $m->chat_id }}/files/{{ $f->id }}?thumb=1" alt="" loading="lazy" decoding="async"></a>@endforeach
                 </div>
             @endif
             {{-- Файл — как в Telegram (25.11.2026, владелец прислал снимок): значок слева, имя, под ним «вес - Скачать» (дефис — как у Telegram, исключение владельца); значок и имя
@@ -71,8 +79,11 @@
                 {{-- Сюда доходят только сотрудники (собеседнику удалённого нет, `Message::hiddenFor`): что было — серым, кто и когда удалил. --}}
                 @if ($m->text)<div class="msg-text">{!! \App\Support\Linkify::html($m->text) !!}</div>@endif
                 <div class="msg-deleted">Удалено@if ($m->deletedBy): {{ $m->deletedBy->is($user) ? 'вами' : $m->deletedBy->shortName() }}@endif, <span class="nums">{!! \App\Support\Ago::html($m->deleted_at, true, words: false) !!}</span></div>
-            @elseif ($m->text)
-                <div class="msg-text">{!! \App\Support\Linkify::html($m->text) !!}</div>
+            @elseif ($m->text && ! $echo)
+                <div @class(['msg-text', 'no-meta' => $photoDeal])>{!! \App\Support\Linkify::html($m->text) !!}</div>
+            @endif
+            @if ($photoDeal)
+                <div class="msg-text msg-photo-deal"><x-ui.icon name="done" class="size-3.5"/>{{ $photoDeal }}</div>
             @endif
             <div class="msg-meta">@if ($m->edited_at && !$deleted)<span>изменено</span>@endif<span class="nums">{{ $m->created_at->format('H:i') }}</span>@if ($mine)@include('chat.ticks')@endif</div>
         </div>
