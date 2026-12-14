@@ -7452,14 +7452,18 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
      20rem, не уже 7.5rem и не ниже 4rem (лишнее обрезается, как в Telegram); несколько — альбомом 2× (нечётное — первое во всю
      ширину). Окантовка 3 px цветом пузыря; с подписью — фото от края, текст ниже шириной фото. */
   /* Коробка фото — и не шире пузыря на узком телефоне (85 % ленты; 320 px — 245): долей экрана, без процентов. */
-  .msg { --photo-box: min(17.5rem, 70vw); }
-  @media (min-width: 1024px) { .msg { --photo-box: 22rem; } }
+  /* Крупнее (14.12.2026, владелец про широкий чат: «как-то жалко выглядит» — документ вертикально был столбиком 228 px): высота
+     `--photo-h` 22rem на телефоне, 28rem на ПК, рамка ПК 26rem — 3:4 около 336×448, как у Telegram Desktop. */
+  .msg { --photo-box: min(17.5rem, 70vw); --photo-h: 22rem; }
+  @media (min-width: 1024px) { .msg { --photo-box: 26rem; --photo-h: 28rem; } }
   .msg-photos { display: flex; flex-direction: column; gap: 2px; margin-bottom: .375rem; overflow: clip; border-radius: 10px; }
   .msg-photos:last-child { margin-bottom: 0; }
   .msg-photos a { display: block; cursor: zoom-in; }
-  .msg-photos img { display: block; max-width: var(--photo-box); max-height: 20rem; width: auto; height: auto; background: rgb(0 0 0 / .06); }
-  .msg-photos img[style*="--w"] { width: clamp(7.5rem, min(calc(var(--w) * 1px), calc(20rem * var(--w) / var(--h))), var(--photo-box));
-    height: auto; max-width: none; min-height: 4rem; max-height: 20rem; aspect-ratio: var(--w) / var(--h); object-fit: cover; }
+  .msg-photos img { display: block; max-width: var(--photo-box); max-height: var(--photo-h); width: auto; height: auto; background: rgb(0 0 0 / .06); }
+  .msg-photos img[style*="--w"] { width: clamp(var(--photo-min, 7.5rem), min(calc(var(--w) * 1px), calc(var(--photo-h) * var(--w) / var(--h))), var(--photo-box));
+    height: auto; max-width: none; min-height: 4rem; max-height: var(--photo-h); aspect-ratio: var(--w) / var(--h); object-fit: cover; }
+  /* С подписью или строкой «в сделке» — не уже 15rem: подпись и время в строку, а не «Документ об / оплате» (14.12.2026). */
+  .msg.has-photo:not(.is-photo) { --photo-min: min(15rem, var(--photo-box)); }
   .msg-photos.is-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: var(--photo-box); }
   .msg-photos.is-grid img, .msg-photos.is-grid img[style*="--w"] { width: 100%; min-height: 0; max-height: none; aspect-ratio: 1; object-fit: cover; }
   .msg-photos.is-odd > a:first-child { grid-column: span 2; }
@@ -7493,11 +7497,13 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .msg.is-photo .msg-meta { color: #fff; }
   /* «⌄» меню поверх фото — тёмным кружком, как время, а не цветом пузыря. */
   .msg.photo-top .msg-more { top: .5rem; right: .5rem; background: rgb(0 0 0 / .45); color: #fff; opacity: 1; }
-  /* Файл чата лёг в сделку (10.12.2026, `FileToDeal`; владелец выбрал из макетов плашку на самом фото): тёмной пилюлей, как время.
-     Все фото одним видом — одна плашка внизу слева «Паспорт в сделке», разные — словом в углу каждого фото. */
+  /* Фото чата легло в сделку (10.12.2026, `FileToDeal`) — строкой под фото «✓ Паспорт в сделке», как у файлов (14.12.2026,
+     владелец: плашка на фото обрезалась и повторяла подпись «Паспорт»): приглушённо 13/18, время — в её конце, как у подписи. */
   .msg-photos, .msg-photos a { position: relative; }
-  .msg-deal-mark { position: absolute; left: .5rem; bottom: .5rem; z-index: 1; display: inline-flex; align-items: center; gap: .25rem; max-width: calc(100% - 1rem); padding: .1875rem .5rem .1875rem .375rem; overflow: hidden; border-radius: 999px; background: rgb(0 0 0 / .55); color: #fff; font-size: 12px; line-height: 1rem; white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
-  .msg-photos a .msg-deal-mark { top: .375rem; bottom: auto; left: .375rem; max-width: calc(100% - .75rem); }
+  .msg-photo-deal { display: block; white-space: normal; color: var(--color-ink-muted); font-size: 13px; line-height: 1.125rem; }
+  .msg-photo-deal > svg { display: inline-block; margin-right: .25rem; vertical-align: -2px; }
+  .msg.is-mine .msg-photo-deal { color: rgb(255 255 255 / .85); }
+  .msg-text.no-meta::after { display: none; }
   .msg-file-deal { grid-column: 2; display: flex; align-items: center; gap: .25rem; margin-top: .125rem; color: var(--color-ink-muted); font-size: 13px; line-height: 1.125rem; }
   .msg.is-mine .msg-file-deal { color: rgb(255 255 255 / .85); }
   /* Файл в пузыре — как в Telegram (25.11.2026, владелец): значок 44 скруглённым квадратом (как превью строки чата: 14 px на
