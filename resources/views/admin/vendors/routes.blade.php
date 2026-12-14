@@ -36,7 +36,7 @@
             @foreach ($w->blocks as $block)
                 <x-ui.card data-block-id="{{ $block->id }}" class="flex flex-col" data-controller="sheet">
                     <div class="mb-3 flex items-center gap-2">
-                        <span class="cursor-grab text-ink-muted md:touch-none" data-handle><x-ui.icon name="grip" class="size-5"/></span>
+                        <span class="cursor-grab text-ink-muted md:touch-none" data-handle><x-ui.icon name="drag" class="size-5"/></span>
                         <h2 class="flex-1 text-lg">{{ $block->name }}</h2>
                         <button type="button" class="btn btn-ghost btn-s px-2" data-action="sheet#open" aria-label="Блок"><x-ui.icon name="edit" class="size-5"/></button>
                     </div>
@@ -82,14 +82,14 @@
                             </a>
                         @endforeach
                     </div>
-                    <a href="/settings/workflows/{{ $w->id }}/stages/new?block={{ $block->id }}" class="btn btn-ghost btn-s mt-2 self-start"><x-ui.icon name="plus" class="size-4"/> Этап</a>
+                    <a href="/settings/workflows/{{ $w->id }}/stages/new?block={{ $block->id }}" class="btn btn-ghost btn-s mt-2 self-start"><x-ui.icon name="add" class="size-4"/> Этап</a>
                 </x-ui.card>
             @endforeach
         </div>
     </div>
 
     <div class="flex flex-wrap gap-2" data-controller="sheet">
-        <x-ui.button type="button" variant="secondary" data-action="sheet#open"><x-ui.icon name="plus" class="size-5"/> Блок</x-ui.button>
+        <x-ui.button type="button" variant="secondary" data-action="sheet#open"><x-ui.icon name="add" class="size-5"/> Блок</x-ui.button>
         @if ($w->blocks->isEmpty())
             @foreach (\App\Workflow\Preset::forTrack($track) as $preset)
                 <form method="post" action="/settings/workflows/{{ $w->id }}/fill">@csrf<input type="hidden" name="preset" value="{{ $preset->value }}"><x-ui.button>{{ $preset->label() }}</x-ui.button></form>

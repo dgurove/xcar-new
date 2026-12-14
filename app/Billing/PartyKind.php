@@ -23,4 +23,14 @@ enum PartyKind: string
             self::Person => 'Физ. лицо',
         };
     }
+
+    /** Значок вида (смысл `Support\Icon`): человек, ИП, организация — одним местом для шторок покупателя и собственника. */
+    public function icon(): string
+    {
+        return match ($this) {
+            self::Company => 'company',
+            self::Entrepreneur, self::SelfEmployed => 'sole-trader',
+            self::Person => 'person',
+        };
+    }
 }

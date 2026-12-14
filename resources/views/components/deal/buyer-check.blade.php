@@ -25,7 +25,7 @@
 {{-- then пустой — реквизиты карточкой файлами, полей нет (`Party::cardOnly`, «Заполнить из файлов»): заполнить и сохранить. --}}
 @if (! $skip && $party && ($then === '' ? $party->cardOnly() : $contract?->needsBuyerCheck()) && auth()->user()?->canEditDeals())
     <div class="contents" data-controller="sheet">
-        <button type="button" {{ $attributes->merge(['class' => 'btn btn-s gap-2'.(str_contains((string) $attributes->get('class'), 'btn-quiet') ? '' : ' btn-accent')]) }} data-action="sheet#open" aria-controls="{{ $id }}"><x-ui.icon name="check-circle" class="size-4 shrink-0"/>{{ $button ?? 'Проверить и '.$word }}</button>
+        <button type="button" {{ $attributes->merge(['class' => 'btn btn-s gap-2'.(str_contains((string) $attributes->get('class'), 'btn-quiet') ? '' : ' btn-accent')]) }} data-action="sheet#open" aria-controls="{{ $id }}"><x-ui.icon name="done-circle" class="size-4 shrink-0"/>{{ $button ?? 'Проверить и '.$word }}</button>
         <x-ui.sheet :id="$id" title="Проверка реквизитов покупателя" :open="old('_sheet') === $id" tall>
             {{-- Карточка организации файлами — в самих полях (`x-billing.card-files` в `buyer-fields`, 27.11.2026). --}}
             <form method="post" action="/work/deals/{{ $deal->id }}/contract" class="flex flex-col gap-3" id="{{ $id }}-form">

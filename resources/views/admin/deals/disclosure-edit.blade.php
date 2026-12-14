@@ -30,7 +30,7 @@
                     @foreach ($contacts as $i => $c)
                         <div class="flex items-end gap-2" data-row>
                             <x-ui.field :name="$c['kind'].'[]'" :label="$labels[$c['kind']]" :id="$form.'-c'.$i" :value="$c['value']" span="min-w-0 flex-1" :type="$c['kind'] === 'phone' ? 'tel' : 'text'"/>
-                            <button type="button" class="btn btn-ghost px-2 text-ink-muted" data-action="repeater#remove" aria-label="Убрать"><x-ui.icon name="x" class="size-5"/></button>
+                            <button type="button" class="btn btn-ghost px-2 text-ink-muted" data-action="repeater#remove" aria-label="Убрать"><x-ui.icon name="remove" class="size-5"/></button>
                         </div>
                     @endforeach
                 </div>
@@ -38,7 +38,7 @@
                     <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2" data-row>
                         <x-ui.field name="name[]" label="Имя" id="{{ $form }}-n__i__"/>
                         <x-ui.field name="phone[]" type="tel" label="Телефон" id="{{ $form }}-p__i__"/>
-                        <button type="button" class="btn btn-ghost px-2 text-ink-muted" data-action="repeater#remove" aria-label="Убрать"><x-ui.icon name="x" class="size-5"/></button>
+                        <button type="button" class="btn btn-ghost px-2 text-ink-muted" data-action="repeater#remove" aria-label="Убрать"><x-ui.icon name="remove" class="size-5"/></button>
                     </div>
                 </template>
                 <button type="button" class="mt-2 text-sm text-accent-text" data-action="repeater#add">+ Контакт</button>

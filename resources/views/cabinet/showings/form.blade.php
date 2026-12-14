@@ -45,7 +45,7 @@
             <div class="list" id="showing-people">
                 @foreach ($groups as $g)
                     <label class="row row-check" data-select-target="item" data-name="{{ mb_strtolower($g->name) }}">
-                        <x-ui.row-icon name="users"/>
+                        <x-ui.row-icon name="people"/>
                         <span class="min-w-0 flex-1">
                             <span class="block truncate">{{ $g->name }}</span>
                             <span class="row-sub"><span class="nums">{{ $g->members_count }} {{ \App\Support\Plural::of($g->members_count, ['человек', 'человека', 'человек']) }}</span></span>

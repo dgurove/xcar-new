@@ -70,7 +70,7 @@
         @if (! $admin && ! $garageOnly)
             @php $bindingHot = $offer->binding_until && \App\Offers\Binding::word($offer); @endphp
             <span class="flex flex-wrap items-baseline gap-x-1 text-sm {{ $bindingHot ? 'text-danger' : 'text-ink-muted' }}" data-controller="by-vendor" data-by-vendor-ids-value="{{ json_encode(\App\Offers\Binding::vendorIds()) }}" @unless (\App\Offers\Binding::applies($offer)) hidden @endunless>
-                <x-ui.icon name="timer" class="size-4 shrink-0 self-center" title="Срок обязывающего предложения"/><x-ui.date name="binding_until" :id="$idp.'binding'" chip time default-time="23:59" :value="\App\Support\OldScalar::get('binding_until', $offer->binding_until?->format('Y-m-d\TH:i'))" :placeholder="$bindingDays ? 'по вендору '.$bindingDays.' дн' : 'указать'" :form="$form" class="nums underline decoration-dotted underline-offset-4"/>@if ($bindingHot)<span class="nums">, {{ \App\Offers\Binding::word($offer) }}</span>@endif
+                <x-ui.icon name="deadline" class="size-4 shrink-0 self-center" title="Срок обязывающего предложения"/><x-ui.date name="binding_until" :id="$idp.'binding'" chip time default-time="23:59" :value="\App\Support\OldScalar::get('binding_until', $offer->binding_until?->format('Y-m-d\TH:i'))" :placeholder="$bindingDays ? 'по вендору '.$bindingDays.' дн' : 'указать'" :form="$form" class="nums underline decoration-dotted underline-offset-4"/>@if ($bindingHot)<span class="nums">, {{ \App\Offers\Binding::word($offer) }}</span>@endif
             </span>
             @error('binding_until')<span class="field-error">{{ $message }}</span>@enderror
         @endif
@@ -80,7 +80,7 @@
     @if ($admin && ! $garageOnly)<x-offer.sale-city :offer="$offer" :form="$form" :id="$idp.'sale-city'" :plate="$plate" ask/>@endif
     @if ($admin && ! $garageOnly)
         <details class="price-more" @if ($more) open @endif>
-            <summary class="flex items-center gap-1 text-sm text-ink-muted">Заявленная, минимальная, доля <x-ui.icon name="chevron-down" class="price-more-chevron size-4"/></summary>
+            <summary class="flex items-center gap-1 text-sm text-ink-muted">Заявленная, минимальная, доля <x-ui.icon name="unfold" class="price-more-chevron size-4"/></summary>
             <div class="mt-2 grid grid-cols-2 gap-2">
                 <x-ui.field name="publish_price" label="Заявленная, ₽" :value="$offer->publish_price" :form="$form" :id="$idp.'publish'" span="col-span-2" :placeholder="$offer->floor_price ? \App\Support\Money::nums(\App\Offers\Offer::declaredFrom($offer->floor_price)) : null"/>
                 <x-ui.field name="min_bid_price" label="Минимальная, ₽" :value="$offer->min_bid_price" :form="$form" :id="$idp.'min'" :placeholder="$offer->minBid() ? \App\Support\Money::nums($offer->minBid()) : null"/>

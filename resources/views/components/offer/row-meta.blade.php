@@ -11,10 +11,10 @@
 @endphp
 @if ($always)
 @if ($bat)
-<span @class(['num-meta sm:hidden', 'text-urgent' => $level === 'undecided', 'text-danger' => $hot && $level !== 'undecided']) title="Срок обязывающего предложения {{ $bat->format('d.m.Y H:i') }}"><span class="meta-ico"><x-ui.icon name="timer" class="size-3.5"/></span><span class="nums">{{ \App\Offers\Binding::html($bat) }}</span></span>
+<span @class(['num-meta sm:hidden', 'text-urgent' => $level === 'undecided', 'text-danger' => $hot && $level !== 'undecided']) title="Срок обязывающего предложения {{ $bat->format('d.m.Y H:i') }}"><span class="meta-ico"><x-ui.icon name="deadline" class="size-3.5"/></span><span class="nums">{{ \App\Offers\Binding::html($bat) }}</span></span>
 @endif
 @elseif ($hot)
-<span @class(['num-meta sm:hidden', 'text-urgent' => $level === 'undecided', 'text-danger' => $level !== 'undecided']) title="Срок обязывающего предложения {{ $bat->format('d.m.Y H:i') }}"><span class="meta-ico"><x-ui.icon name="timer" class="size-3.5"/></span><span class="nums">{{ $bat->format($bat->isCurrentYear() ? 'd.m' : 'd.m.Y') }}</span></span>
+<span @class(['num-meta sm:hidden', 'text-urgent' => $level === 'undecided', 'text-danger' => $level !== 'undecided']) title="Срок обязывающего предложения {{ $bat->format('d.m.Y H:i') }}"><span class="meta-ico"><x-ui.icon name="deadline" class="size-3.5"/></span><span class="nums">{{ $bat->format($bat->isCurrentYear() ? 'd.m' : 'd.m.Y') }}</span></span>
 @elseif ($when)
 <span class="num-meta sm:hidden">{{ \App\Support\Ago::html($when, short: true) }}</span>
 @endif

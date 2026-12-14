@@ -11,7 +11,7 @@
                 <form method="post" action="/offers/send" class="contents" data-partner-send-all @if (! $waiting) hidden @endif>@csrf
                     <button class="btn btn-s btn-accent shrink-0 rounded-full"><x-ui.icon name="send" class="size-4"/><span>Отправить <span class="nums" data-partner-waiting>{{ $waiting }}</span></span></button>
                 </form>
-                <button type="button" @class(['btn btn-s shrink-0 rounded-full', 'btn-accent' => ! $waiting, 'btn-quiet' => $waiting]) data-partner-new data-action="sheet#open"><x-ui.icon name="plus" class="size-4"/><span>Новое</span></button>
+                <button type="button" @class(['btn btn-s shrink-0 rounded-full', 'btn-accent' => ! $waiting, 'btn-quiet' => $waiting]) data-partner-new data-action="sheet#open"><x-ui.icon name="add" class="size-4"/><span>Новое</span></button>
                 <x-ui.sheet id="claim-find" title="Новое предложение">
                     <form method="post" action="/offers/find" class="flex flex-col gap-3">
                         @csrf

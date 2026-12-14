@@ -10,7 +10,7 @@
             @foreach ($toBill as $v)
                 <a href="/cars/{{ $v->id }}/invoices/new" class="row justify-between">
                     <span class="min-w-0"><span class="block truncate">{{ $v->titleWithYear() }}</span><span class="block truncate text-sm text-ink-muted">{{ $v->ref }}@if ($v->yard){{ $v->ref ? ', ' : '' }}{{ $v->yard->name }}@endif</span></span>
-                    <span class="flex shrink-0 items-center gap-1"><span class="nums">{{ Money::rub($unbilled[$v->id]) }}</span><x-ui.icon name="chevron-right" class="size-4 text-ink-dim"/></span>
+                    <span class="flex shrink-0 items-center gap-1"><span class="nums">{{ Money::rub($unbilled[$v->id]) }}</span><x-ui.icon name="next" class="size-4 text-ink-dim"/></span>
                 </a>
             @endforeach
         </div>

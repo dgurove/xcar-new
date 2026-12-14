@@ -8,7 +8,6 @@ import shapes from './blank-shapes';
 // вендоров ведёт `lib/avatar-fallback.js` (инициалы, буква). Заглушка — data-адрес: рисуется и без сети.
 // Пока кадр грузится, клетка — ровный фон без силуэта: заглушка одна, смены одной на другую нет (app.css).
 const OWN = '.avatar > img, .vendor-logo > img';
-const PICTURE = 'M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm4 3.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3ZM4 17l5-5 4 4 3-3 4 4v1H4Z';
 // Машина в кадре: кадры предложения и ТС лежат в медиатеке; остальное — картинка «вообще».
 const CAR = '[data-photo], .card-media img, .row-photo img, .photo-cell img, .chat-row-photo img, .chat-car-photo img, .detail-photo img, [data-gallery-target="strip"] img';
 const cache = new Map();
@@ -16,9 +15,11 @@ const cache = new Map();
 // Силуэт — 42 % меньшей стороны коробки при `object-fit: contain`: поле вокруг значка зашито в viewBox.
 function uri(key) {
     if (cache.has(key)) return cache.get(key);
-    const car = shapes[key];
-    const [box, d] = car ? ['-176 -176 608 608', car] : ['-16.5 -16.5 57 57', PICTURE];
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}"><path fill="#8e8e89" fill-opacity=".55" d="${d}"/></svg>`;
+    // Силуэт и картинка — смыслами из словаря значков (`blank-shapes.js` собирает `icons:build`).
+    const [box, d] = shapes[key] ?? shapes.photo;
+    const size = +box.split(' ')[2];
+    const pad = size * 0.6875;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad} ${size + 2 * pad} ${size + 2 * pad}"><path fill="#8e8e89" fill-opacity=".55" d="${d}"/></svg>`;
     const out = `data:image/svg+xml,${encodeURIComponent(svg)}`;
     cache.set(key, out);
     return out;
@@ -32,7 +33,7 @@ function blank(img) {
     img.removeAttribute('sizes');
     img.classList.remove('is-loading');
     img.classList.add('is-blank');
-    img.src = uri(shapes[key] ? key : 'picture');
+    img.src = uri(shapes[key] ? key : 'photo');
 }
 
 const broken = (img) => img.complete && img.naturalWidth === 0 && img.getAttribute('src') && !img.dataset.blank;

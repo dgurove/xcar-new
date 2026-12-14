@@ -36,7 +36,7 @@
             $yard = $offer->car_place === \App\Offers\CarPlace::Ours ? $offer->parkVehicle?->yard : null;
             $where = implode(', ', array_filter([$offer->settlement?->title(), $yard ? null : ($offer->car_place ? ($offer->settlement ? mb_strtolower($offer->car_place->label()) : $offer->car_place->label()) : null)]));
         @endphp
-        <x-slot:marks><x-car.codes :offer="$offer"/>@if ($where !== '' || $yard)<span class="detail-place"><x-ui.icon name="map-pin" class="size-4 shrink-0"/>{{ $where }}@if ($yard){{ $where !== '' ? ',' : '' }} <x-park.mark/>{{ $yard->name }}@endif</span>@endif</x-slot:marks>
+        <x-slot:marks><x-car.codes :offer="$offer"/>@if ($where !== '' || $yard)<span class="detail-place"><x-ui.icon name="place" class="size-4 shrink-0"/>{{ $where }}@if ($yard){{ $where !== '' ? ',' : '' }} <x-park.mark/>{{ $yard->name }}@endif</span>@endif</x-slot:marks>
         {{-- Строка цены (12.11.2026): слева главное число, справа срок обязывающего — дата и время (начальник). --}}
         @if ($aside || \App\Offers\Binding::matters($offer))
             <x-slot:aside>

@@ -33,7 +33,7 @@
 <div class="detail-bar" data-action="pointerdown->detail#grab">
     <span class="detail-handle" aria-hidden="true"></span>
     <span class="detail-bar-title mr-auto">Фильтр</span>
-    <a class="bar-btn" href="{{ \App\Support\Detail::close() }}" data-turbo-frame="detail" data-turbo-prefetch="false" data-detail-target="close" data-action="detail#close:prevent" aria-label="Закрыть"><x-ui.icon name="x" class="size-[18px]"/></a>
+    <a class="bar-btn" href="{{ \App\Support\Detail::close() }}" data-turbo-frame="detail" data-turbo-prefetch="false" data-detail-target="close" data-action="detail#close:prevent" aria-label="Закрыть"><x-ui.icon name="close" class="size-[18px]"/></a>
 </div>
 <div class="detail-body">
 {{-- «Сохранённые фильтры» — строкой со «›», как параметры (17.11.2026, владелец: «только названия — слишком много места»;
@@ -44,20 +44,20 @@
 @if ($facets->saved)
     <div class="filter-main list mb-4" data-filter-target="main">
         <button type="button" class="row w-full text-left" data-action="filter#push" data-filter-pane-param="saved">
-            <x-ui.icon name="bookmark" class="filter-ico size-[18px]"/>
+            <x-ui.icon name="favorite" class="filter-ico size-[18px]"/>
             <span class="shrink-0">Сохранённые фильтры</span>
             <span class="filter-value min-w-0 flex-1 truncate text-right">{{ $here?->name }}</span>
-            <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-dim"/>
+            <x-ui.icon name="next" class="size-4 shrink-0 text-ink-dim"/>
         </button>
     </div>
     <div class="filter-pane" data-filter-target="pane" data-pane="saved" hidden>
-        <div class="filter-pane-head"><button type="button" class="filter-back" data-action="filter#pop"><x-ui.icon name="chevron-left" class="size-5"/>Сохранённые фильтры</button></div>
+        <div class="filter-pane-head"><button type="button" class="filter-back" data-action="filter#pop"><x-ui.icon name="back" class="size-5"/>Сохранённые фильтры</button></div>
         @if ($saved->isNotEmpty())
             <div class="list mb-4">
                 @foreach ($saved as $sf)
                     <a href="{{ $sf->url() }}" class="row" data-turbo-prefetch="false" data-action="filter#go">
                         <span class="min-w-0 flex-1 truncate">{{ $sf->name }}</span>
-                        @if ($here?->is($sf))<x-ui.icon name="check" class="size-5 shrink-0 text-accent"/>@endif
+                        @if ($here?->is($sf))<x-ui.icon name="selected" class="size-5 shrink-0 text-accent"/>@endif
                     </a>
                 @endforeach
             </div>
@@ -65,11 +65,11 @@
             <p class="mb-4 px-1 text-sm text-ink-muted">Сохранённых пока нет</p>
         @endif
         <div class="list mb-4">
-            <button type="button" class="row w-full text-left text-accent-text" data-action="filter#reveal" data-filter-edit-param="new"><x-ui.icon name="plus" class="filter-ico size-[18px] !text-current"/><span class="min-w-0 flex-1">Сохранить текущий…</span></button>
+            <button type="button" class="row w-full text-left text-accent-text" data-action="filter#reveal" data-filter-edit-param="new"><x-ui.icon name="add" class="filter-ico size-[18px] !text-current"/><span class="min-w-0 flex-1">Сохранить текущий…</span></button>
             @if ($here)
                 <button type="button" class="row w-full text-left" data-action="filter#reveal" data-filter-edit-param="rename"><x-ui.icon name="edit" class="filter-ico size-[18px]"/><span class="min-w-0 flex-1">Переименовать «{{ $here->name }}»…</span></button>
-                <button type="submit" form="filter-update" class="row w-full text-left"><x-ui.icon name="refresh" class="filter-ico size-[18px]"/><span class="min-w-0 flex-1">Обновить выбранным</span></button>
-                <button type="submit" form="filter-delete" class="row w-full text-left text-danger"><x-ui.icon name="trash" class="filter-ico size-[18px] !text-current"/><span class="min-w-0 flex-1">Удалить</span></button>
+                <button type="submit" form="filter-update" class="row w-full text-left"><x-ui.icon name="retry" class="filter-ico size-[18px]"/><span class="min-w-0 flex-1">Обновить выбранным</span></button>
+                <button type="submit" form="filter-delete" class="row w-full text-left text-danger"><x-ui.icon name="delete" class="filter-ico size-[18px] !text-current"/><span class="min-w-0 flex-1">Удалить</span></button>
             @endif
         </div>
         <div class="filter-edit" data-edit="new" hidden>
@@ -132,7 +132,7 @@
                         @if ($f->icon)<x-ui.icon :name="$f->icon" class="filter-ico size-[18px]"/>@endif
                         <span class="shrink-0">{{ $f->title }}</span>
                         <span class="filter-value min-w-0 flex-1 truncate text-right" data-filter-label="{{ $key }}" @if ($f->any) data-empty="{{ $f->any }}" @endif>{{ $chip->on ? $chip->label : ($f->any ?? 'Все') }}</span>
-                        <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-dim"/>
+                        <x-ui.icon name="next" class="size-4 shrink-0 text-ink-dim"/>
                     </button>
                 @endif
             @endforeach
@@ -163,7 +163,7 @@
                  заголовком, кнопкой и списком зияли пустоты). --}}
             @php $many = ! $f->dates && ! $f->single && count($chip->options) > 1; @endphp
             <div class="filter-pane-head">
-                <button type="button" class="filter-back" data-action="filter#pop"><x-ui.icon name="chevron-left" class="size-5"/>{{ $f->title }}</button>
+                <button type="button" class="filter-back" data-action="filter#pop"><x-ui.icon name="back" class="size-5"/>{{ $f->title }}</button>
                 @if ($many)<button type="button" class="facet-all" data-action="filter#all" data-filter-key-param="{{ $key }}">{{ $on ? 'Выбрать все' : 'Исключить все' }}</button>@endif
             </div>
             @if ($f->dates)

@@ -6,7 +6,7 @@
     $one = $pinged->count() === 1 ? $pinged->first() : null;
     $base = '/offers/'.$offer->number.'/take-approval/'.$approval->id;
 @endphp
-<x-route.task-row :avatar="$one" icon="user" static>
+<x-route.task-row :avatar="$one" icon="person" static>
     {{ $one?->name ?? 'Админы' }}
     <x-slot:sub>{{ $approval->phrase() }}{{ $approval->note ? ', '.$approval->note : '' }}</x-slot:sub>
 </x-route.task-row>

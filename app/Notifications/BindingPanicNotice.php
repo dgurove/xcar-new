@@ -81,7 +81,7 @@ final class BindingPanicNotice extends Notice
 
     public function icon(): string
     {
-        return 'fire';
+        return 'urgent';
     }
 
     public function subject(): string

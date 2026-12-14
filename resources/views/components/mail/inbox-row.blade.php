@@ -52,7 +52,7 @@
     </span>
     <span class="inbox-l1">
         <span class="inbox-who">@if ($sent)<span class="inbox-to">Кому:</span> @endif{{ $who ?: '—' }}</span>
-        @if ($files)<x-ui.icon name="clip" class="inbox-clip size-4"/>@endif
+        @if ($files)<x-ui.icon name="attach" class="inbox-clip size-4"/>@endif
         @if ($unsent)<span class="inbox-unsent {{ $unsent === \App\Mail\SendState::Failed ? 'text-danger' : 'text-urgent' }}">{{ $unsent->label() }}</span>@endif
         <span class="inbox-when nums">{{ $when }}</span>
     </span>

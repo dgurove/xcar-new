@@ -149,11 +149,11 @@ final class Original extends Model implements HasMedia
     public function icon(): array
     {
         return match (true) {
-            $this->state === 'skip' => ['ban', 'text-ink-muted'],
-            $this->settled() => ['check-circle', 'text-open'],
-            $this->placed() => ['clip', 'text-urgent'],
-            $this->state === 'sent' => ['truck', 'text-word'],
-            default => ['file', 'text-ink-muted'],
+            $this->state === 'skip' => ['blocked', 'text-ink-muted'],
+            $this->settled() => ['done-circle', 'text-open'],
+            $this->placed() => ['attach', 'text-urgent'],
+            $this->state === 'sent' => ['logistics', 'text-word'],
+            default => ['document', 'text-ink-muted'],
         };
     }
 

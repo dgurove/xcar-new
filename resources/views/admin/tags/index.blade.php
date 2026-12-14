@@ -7,7 +7,7 @@
     <div class="list">
         <div data-controller="sheet" class="contents">
             <x-ui.sheet-row>
-                <x-ui.row-icon name="plus" tone="accent"/>
+                <x-ui.row-icon name="add" tone="accent"/>
                 <span class="min-w-0 flex-1">Новая метка</span>
             </x-ui.sheet-row>
             <x-ui.sheet id="tag-new" title="Новая метка" tall>
@@ -25,7 +25,7 @@
     <div class="list" data-controller="order" data-order-url-value="/settings/tags/order">
         @foreach ($tags as $tag)
             <div class="row" data-id="{{ $tag->id }}" data-controller="sheet">
-                <span class="cursor-grab touch-none text-ink-muted" data-handle><x-ui.icon name="grip" class="size-5"/></span>
+                <span class="cursor-grab touch-none text-ink-muted" data-handle><x-ui.icon name="drag" class="size-5"/></span>
                 <span class="size-3 shrink-0 rounded-full" style="background: {{ $palette[$tag->color] ?? $palette['grey'] }}"></span>
                 <span class="min-w-0 flex-1 truncate">{{ $tag->name }}</span>
                 {{-- Вендоры, чьим предложениям метка ставится сама, — логотипами. --}}

@@ -5,7 +5,7 @@
 {{-- base — адрес сделки: на сайте `/deals/{id}`, в CRM `/work/deals/{id}` (26.11.2026, выбор за менеджера). --}}
 @props(['deal', 'base' => null])
 <div class="buyer-kinds">
-    @foreach (['person' => ['Физ. лицо', 'паспорт', 'user'], 'ip' => ['ИП', 'паспорт и реквизиты', 'bag'], 'company' => ['Юр. лицо', 'реквизиты', 'bank']] as $kind => [$title, $sub, $icon])
+    @foreach (['person' => ['Физ. лицо', 'паспорт', \App\Billing\PartyKind::Person->icon()], 'ip' => ['ИП', 'паспорт и реквизиты', \App\Billing\PartyKind::Entrepreneur->icon()], 'company' => ['Юр. лицо', 'реквизиты', \App\Billing\PartyKind::Company->icon()]] as $kind => [$title, $sub, $icon])
         <form method="post" action="{{ $base ?? '/deals/'.$deal->id }}/buyer-new" class="contents">
             @csrf
             <input type="hidden" name="kind" value="{{ $kind }}">

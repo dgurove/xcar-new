@@ -65,14 +65,14 @@
                     <p>{{ $lead }}</p>
                 </div>
                 <div class="flex flex-col gap-1">
-                    <button type="button" class="btn btn-accent w-full" data-action="push-offer#enable"><x-ui.icon name="bell" class="size-5"/>Включить уведомления</button>
+                    <button type="button" class="btn btn-accent w-full" data-action="push-offer#enable"><x-ui.icon name="notifications" class="size-5"/>Включить уведомления</button>
                     <button type="button" class="btn btn-ghost w-full" data-action="push-offer#later">Не сейчас</button>
                 </div>
             </div>
 
             {{-- Браузер спрашивает разрешение: показать, куда нажать. --}}
             <div class="tg-step" data-push-offer-target="step" data-step="prompt" hidden>
-                <div class="pu-ask"><x-ui.icon name="bell" class="size-9"/></div>
+                <div class="pu-ask"><x-ui.icon name="notifications" class="size-9"/></div>
                 <div class="tg-lead">
                     <h2 class="text-lg">Нужно нажать «Разрешить»</h2>
                     <p>Браузер спрашивает в окне вверху экрана</p>
@@ -81,7 +81,7 @@
 
             {{-- Запрещено или запрос спрятан в адресную строку. --}}
             <div class="tg-step" data-push-offer-target="step" data-step="blocked" hidden>
-                <div class="pu-ask pu-ask--off"><x-ui.icon name="bell" class="size-9"/></div>
+                <div class="pu-ask pu-ask--off"><x-ui.icon name="notifications" class="size-9"/></div>
                 <div class="tg-lead">
                     <h2 class="text-lg" data-push-offer-target="blockedTitle">Уведомления запрещены для сайта</h2>
                 </div>
@@ -109,7 +109,7 @@
 
             {{-- Пробное ушло: видно ли его? --}}
             <div class="tg-step" data-push-offer-target="step" data-step="test" hidden>
-                <div class="pu-ask pu-ask--ring"><x-ui.icon name="bell" class="size-9"/></div>
+                <div class="pu-ask pu-ask--ring"><x-ui.icon name="notifications" class="size-9"/></div>
                 <div class="tg-lead">
                     <h2 class="text-lg">Отправили пробное уведомление</h2>
                     <p>Оно появилось на экране?</p>
@@ -134,7 +134,7 @@
             </div>
 
             <div class="tg-step" data-push-offer-target="step" data-step="done" hidden>
-                <div class="tg-done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="size-9" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+                <div class="tg-done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="size-9" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{{-- не значок: галка рисуется по линии анимацией --}}</div>
                 <div class="tg-lead">
                     <h2 class="text-lg">Готово, {{ $user->firstName() }}</h2>
                     <p>Новое будет приходить уведомлением на это устройство</p>

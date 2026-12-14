@@ -7,9 +7,9 @@
 <{{ $tag }} @if ($turn->target) href="{{ $turn->target }}" data-turbo="false" @endif {{ $attributes->class('flex items-center gap-3') }}>
     @if ($turn->mine)
         {{-- «!» прорезан в жёлтом круге насквозь, а не чёрным поверх (11.12.2026, владелец: «не чёрный, а прозрачный и красивее»). --}}
-        <svg class="size-6 shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path style="fill: var(--color-yellow)" fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20ZM12 6.1c.7 0 1.25.56 1.25 1.25v5.6a1.25 1.25 0 0 1-2.5 0v-5.6c0-.69.56-1.25 1.25-1.25ZM12 15.45a1.5 1.5 0 1 1 0 3a1.5 1.5 0 1 1 0-3Z"/></svg>
+        <x-ui.icon name="attention" class="size-6 shrink-0 text-yellow"/>
     @else
-        <x-ui.icon name="clock" class="size-6 shrink-0 text-ink-dim"/>
+        <x-ui.icon name="wait" class="size-6 shrink-0 text-ink-dim"/>
     @endif
     <h2 class="min-w-0 flex-1 text-base">{{ $turn->title }}</h2>
     @if ($turn->mine && $turn->until)
@@ -17,5 +17,5 @@
     @elseif (! $turn->mine && $turn->since)
         <span class="nums shrink-0 whitespace-nowrap text-ink-muted" data-controller="timer" data-timer-since-value="{{ $turn->since->toIso8601String() }}" data-timer-coarse-value="true">{{ \App\Support\Ago::since($turn->since) }}</span>
     @endif
-    @if ($turn->target)<x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-dim"/>@endif
+    @if ($turn->target)<x-ui.icon name="next" class="size-4 shrink-0 text-ink-dim"/>@endif
 </{{ $tag }}>

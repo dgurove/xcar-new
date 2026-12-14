@@ -21,5 +21,5 @@
     <template data-repeater-target="template">
         <x-route.contact-row :id="$id" i="__i__" :labels="$labels" removable/>
     </template>
-    <button type="button" class="btn btn-quiet btn-s self-start" data-action="repeater#add"><x-ui.icon name="plus" class="size-4"/>Добавить контакт</button>
+    <button type="button" class="btn btn-quiet btn-s self-start" data-action="repeater#add"><x-ui.icon name="add" class="size-4"/>Добавить контакт</button>
 </div>

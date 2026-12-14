@@ -13,6 +13,7 @@ import { decodeQrFrame, decodeQrNative, decodeQrPhoto, loadQrDetector } from './
 import { createQrScanBudget, fitAnalysisSize } from './budget';
 import { haptic } from './haptics';
 import * as overlays from '../overlays';
+import { icon } from '../lib/icon';
 
 const CAPTURE_WIDTH = 2560;
 const CAPTURE_HEIGHT = 1440;
@@ -100,12 +101,13 @@ async function openStream(deviceId) {
     throw last;
 }
 
+// Значки сканера — смыслами (`lib/icon.js`); вызываются при открытии, когда страница уже есть.
 const ICONS = {
-    x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
-    torch: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2h8l-1 6H9L8 2ZM9 8l1 14h4l1-14"/></svg>',
-    lens: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>',
-    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
-    cameraOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M9.5 5h5l1.5 2h3a2 2 0 0 1 2 2v8.5M17.5 19H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h2M9.9 10.4a3 3 0 0 0 4.1 4.2"/></svg>',
+    get x() { return icon('close', '', 'bold'); },
+    get torch() { return icon('flashlight'); },
+    get lens() { return icon('camera-switch'); },
+    get check() { return icon('done', '', 'bold'); },
+    get cameraOff() { return icon('camera-off'); },
 };
 // Отклик «нашёл»: окно вспыхивает лаймом с галкой, сканер закрывается после.
 const FOUND_FLASH_MS = 320;

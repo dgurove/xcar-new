@@ -14,7 +14,7 @@
             <label class="row sale-row cursor-pointer">
                 <span class="sale-row-label">Договор от страховой</span>
                 <span class="sale-row-value text-accent-text">Приложить</span>
-                <x-ui.icon name="clip" class="size-5 shrink-0 text-ink-dim"/>
+                <x-ui.icon name="attach" class="size-5 shrink-0 text-ink-dim"/>
                 <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.heic,.doc,.docx" class="sr-only" data-action="change->autosubmit#submit">
             </label>
         </form>

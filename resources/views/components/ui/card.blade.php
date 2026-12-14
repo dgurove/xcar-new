@@ -9,7 +9,7 @@
         <div class="box-head flex flex-wrap items-center gap-x-3 gap-y-1.5">
             @if ($fold)
                 {{-- «Ход сделки 4 из 7 ›» — счёт у заголовка, а в углу карточки — «⋯» текущего шага (01.12.2026, владелец). --}}
-                <h2 class="{{ $nested ? '' : 'box-title' }}"><button type="button" class="steps-fold-toggle" data-steps-fold-target="button" data-action="steps-fold#toggle" aria-expanded="false">{{ $title }}<span class="steps-fold-count nums" data-steps-fold-target="count"></span><x-ui.icon name="chevron-right" class="steps-fold-chev size-4"/></button></h2>
+                <h2 class="{{ $nested ? '' : 'box-title' }}"><button type="button" class="steps-fold-toggle" data-steps-fold-target="button" data-action="steps-fold#toggle" aria-expanded="false">{{ $title }}<span class="steps-fold-count nums" data-steps-fold-target="count"></span><x-ui.icon name="next" class="steps-fold-chev size-4"/></button></h2>
                 <span class="steps-fold-menu" data-steps-fold-target="menu"></span>
             @else
                 <h2 class="{{ $nested ? '' : 'box-title' }}">{{ $title }}@if ($count !== null) <span class="nums font-normal">{{ $count }}</span>@endif</h2>

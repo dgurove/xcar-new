@@ -249,13 +249,13 @@
                             {{-- Порядок для показа (04.12.2026, начальник; владелец выбрал макет Б): «‹» / «›» по краям, между ними варианты
                                  в их порядке с этим подсвеченным; не помещаются — листаются в своей капсуле, края гаснут (`b2b_order_controller`). --}}
                             <div class="b2b-order-row">
-                                <button type="submit" form="{{ $sid }}-left" class="b2b-order-step" aria-label="Левее" @disabled($at === 0)><x-ui.icon name="chevron-left" class="size-4"/></button>
+                                <button type="submit" form="{{ $sid }}-left" class="b2b-order-step" aria-label="Левее" @disabled($at === 0)><x-ui.icon name="back" class="size-4"/></button>
                                 <div class="b2b-order" data-controller="b2b-order" data-action="scroll->b2b-order#edges">
                                     @foreach ($terms as $o)
                                         <span @class(['b2b-order-item', 'is-current' => $o->is($t)])>{{ $o->name }}</span>
                                     @endforeach
                                 </div>
-                                <button type="submit" form="{{ $sid }}-right" class="b2b-order-step" aria-label="Правее" @disabled($at === $terms->count() - 1)><x-ui.icon name="chevron-right" class="size-4"/></button>
+                                <button type="submit" form="{{ $sid }}-right" class="b2b-order-step" aria-label="Правее" @disabled($at === $terms->count() - 1)><x-ui.icon name="next" class="size-4"/></button>
                             </div>
                         @endif
                         <x-ui.sheet-foot>{{ $t ? 'Сохранить' : 'Добавить' }}</x-ui.sheet-foot>
@@ -282,7 +282,7 @@
     <div class="list">
         <div data-controller="sheet">
             <x-ui.sheet-row>
-                <x-ui.row-icon name="plus" tone="accent" size="s"/>
+                <x-ui.row-icon name="add" tone="accent" size="s"/>
                 <span class="min-w-0 flex-1 text-accent-text">Сотрудник</span>
             </x-ui.sheet-row>
             <x-ui.sheet id="b2b-person-new" title="Новый сотрудник">
@@ -315,7 +315,7 @@
                         @unless ($closed)
                             <form method="post" action="/settings/b2b/{{ $vendor->id }}/people/{{ $p->id }}/password" data-turbo-confirm="Новый пароль? Старый перестанет работать">
                                 @csrf
-                                <x-ui.button variant="quiet" block><x-ui.icon name="key" class="size-5"/>Новый пароль</x-ui.button>
+                                <x-ui.button variant="quiet" block><x-ui.icon name="password" class="size-5"/>Новый пароль</x-ui.button>
                             </form>
                         @endunless
                         <form method="post" action="/settings/b2b/{{ $vendor->id }}/people/{{ $p->id }}/access" @unless ($closed) data-turbo-confirm="Закрыть вход {{ $p->shortName() }}? Выйдет со всех устройств" data-turbo-confirm-danger @endunless>

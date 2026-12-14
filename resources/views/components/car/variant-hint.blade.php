@@ -11,6 +11,6 @@
         <span class="variant-hint">{{ $text }}</span>
     @else
         <button type="button" {{ $attributes->class(['variant-hint']) }} data-controller="car-variants" data-action="car-variants#open"
-            data-car-variants-sheet-param="variants-{{ $v['field'] }}-{{ $car }}"><span class="min-w-0 truncate">{{ $text }}</span><x-ui.icon name="chevron-right" class="size-3.5 shrink-0"/></button>
+            data-car-variants-sheet-param="variants-{{ $v['field'] }}-{{ $car }}"><span class="min-w-0 truncate">{{ $text }}</span><x-ui.icon name="next" class="size-3.5 shrink-0"/></button>
     @endif
 @endif

@@ -476,11 +476,7 @@ class User extends Authenticatable implements HasMedia, WebAuthnAuthenticatable
      */
     public function buyerIcon(): string
     {
-        return match ($this->party?->kind) {
-            PartyKind::Company => 'bank',
-            PartyKind::Entrepreneur => 'bag',
-            default => 'user',
-        };
+        return ($this->party?->kind ?? PartyKind::Person)->icon();
     }
 
     /** Покупатель словами: имя, у заготовки — вид лица («Физ. лицо», «ИП», «Юр. лицо»), а не «Новый покупатель» (18.11.2026). */

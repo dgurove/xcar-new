@@ -113,11 +113,11 @@
         <div class="list mt-3 [&:not(:has(*))]:hidden">
             @if ($tel)
                 <div class="row">
-                    <x-ui.row-icon name="user" size="s"/>
+                    <x-ui.row-icon name="person" size="s"/>
                     <span class="min-w-0 flex-1"><span class="block break-words">{{ $who ?: 'Страхователь' }}</span><x-ui.tel :value="$tel" :text="$tel" class="text-sm"/></span>
                 </div>
             @elseif ($who !== '')
-                <div class="row"><x-ui.row-icon name="user" tone="muted" size="s"/><span class="min-w-0 flex-1 truncate">{{ $who }}</span></div>
+                <div class="row"><x-ui.row-icon name="person" tone="muted" size="s"/><span class="min-w-0 flex-1 truncate">{{ $who }}</span></div>
             @endif
             <x-park.sale :vehicle="$vehicle" row="bare"/>
             <x-car.variants :lane="$vehicle" :variants="$variants" as="rows"/>

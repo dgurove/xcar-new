@@ -17,7 +17,7 @@
             </button>
             <form method="post" action="/account/telegram/seen" class="contents">
                 @csrf<input type="hidden" name="moment" value="card">
-                <button class="sheet-close -mr-1" aria-label="Скрыть"><x-ui.icon name="x" class="size-[18px]"/></button>
+                <button class="sheet-close -mr-1" aria-label="Скрыть"><x-ui.icon name="remove" class="size-[18px]"/></button>
             </form>
         </div>
     </div>

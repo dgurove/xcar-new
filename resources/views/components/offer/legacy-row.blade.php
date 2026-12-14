@@ -12,7 +12,7 @@
     <td class="{{ $col->classes() }}">
         <span class="inline-flex items-center gap-1">
             <form method="post" action="/offers/legacy/{{ $claim->id }}/create" data-turbo-frame="_top">@csrf<button class="pill pill-accent !min-h-6 !py-0 !px-3 text-sm">Завести</button></form>
-            <form method="post" action="/offers/legacy/{{ $claim->id }}" data-turbo-confirm="Убрать {{ $claim->claim_ref }} из списка?" data-turbo-confirm-label="Убрать">@csrf @method('delete')<button class="btn btn-icon -my-2" aria-label="Убрать из списка"><x-ui.icon name="x" class="size-4"/></button></form>
+            <form method="post" action="/offers/legacy/{{ $claim->id }}" data-turbo-confirm="Убрать {{ $claim->claim_ref }} из списка?" data-turbo-confirm-label="Убрать">@csrf @method('delete')<button class="btn btn-icon -my-2" aria-label="Убрать из списка"><x-ui.icon name="remove" class="size-4"/></button></form>
         </span>
     </td>
         @break

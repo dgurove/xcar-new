@@ -48,7 +48,7 @@ final class FavoriteClosingNotice extends Notice
 
     public function icon(): string
     {
-        return 'fire';
+        return 'urgent';
     }
 
     /** Полчаса — висит до нажатия. */

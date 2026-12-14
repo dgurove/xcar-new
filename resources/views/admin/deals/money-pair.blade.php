@@ -103,7 +103,7 @@
         </div>
         @if ($sent && ($nudge || $recall))
             <div @class(['grid gap-2', 'grid-cols-2' => $nudge && $recall])>
-                @if ($nudge)<x-deal.nudge-sheet :deal="$deal" :invoice="$sale->isShownToManager() ? $sale : $selection" :action="'/work/deals/'.$deal->id.'/bills/nudge'" what="счёт и ссылку на подбор" icon="bell" class="w-full"/>@endif
+                @if ($nudge)<x-deal.nudge-sheet :deal="$deal" :invoice="$sale->isShownToManager() ? $sale : $selection" :action="'/work/deals/'.$deal->id.'/bills/nudge'" what="счёт и ссылку на подбор" icon="notifications" class="w-full"/>@endif
                 @if ($recall)
                     <form method="post" action="/work/deals/{{ $deal->id }}/bills/recall" class="contents" {!! \App\Offers\Warnings::html('Менеджер перестанет видеть счёт и ссылку на подбор, их можно будет поправить и отправить снова', 'Да, отозвать') !!}>@csrf
                         <button type="submit" class="btn btn-quiet btn-s w-full">Отозвать</button>

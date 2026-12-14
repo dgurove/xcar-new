@@ -79,7 +79,7 @@ final class TaskNotice extends Notice
 
     public function icon(): string
     {
-        return 'check-circle';
+        return 'done-circle';
     }
 
     public function actor(): ?User

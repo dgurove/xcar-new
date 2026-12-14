@@ -5,7 +5,7 @@
     $class = fn (bool $relative) => ($wide ? 'header-btn header-btn-square header-h' : 'header-btn header-sq').($relative ? ' relative' : '').($wide ? ' w-[1.875rem]' : '');
     $size = $wide ? 'size-4' : 'size-[18px]';
     $tail = $wide ? '-wide' : '';
-    $link = ['favorites' => ['/account/favorites', 'bookmark', 'Избранное'], 'chats' => ['/work/chats', 'chat', 'Чаты']][$name] ?? null;
+    $link = ['favorites' => ['/account/favorites', 'favorite', 'Избранное'], 'chats' => ['/work/chats', 'chat', 'Чаты']][$name] ?? null;
 @endphp
 @if ($link)
     <a href="{{ $link[0] }}" class="{{ $class(true) }}" aria-label="{{ $link[2] }}" @if ($name === 'chats' && ! $wide) data-chats-phone @endif>
@@ -14,7 +14,7 @@
 @elseif ($name === 'notifications')
     <div class="contents header-sq-wrap" data-controller="sheet notifications">
         <button type="button" class="{{ $class(true) }}" data-action="sheet#open notifications#refresh" aria-label="Уведомления">
-            <x-ui.icon name="bell" class="{{ $size }}"/><x-ui.badge href="/account/notifications" :badges="$badges"/>
+            <x-ui.icon name="notifications" class="{{ $size }}"/><x-ui.badge href="/account/notifications" :badges="$badges"/>
         </button>
         <x-ui.sheet :id="'notifications-sheet'.$tail" title="Уведомления">
             <turbo-frame id="notifications-latest{{ $tail }}" src="/account/notifications/latest" loading="lazy" data-notifications-target="frame" class="block min-h-32">@unless ($wide)<x-ui.skeleton :rows="3"/>@endunless</turbo-frame>
@@ -29,6 +29,6 @@
     <x-alarm.button :wide="$wide"/>
 @elseif ($name === 'theme')
     <button type="button" class="{{ $class(false) }}" data-controller="theme" data-action="theme#toggle" aria-label="Тема">
-        <x-ui.icon name="sun" class="on-light {{ $size }}"/><x-ui.icon name="moon" class="on-dark {{ $size }}"/>
+        <x-ui.icon name="theme-light" class="on-light {{ $size }}"/><x-ui.icon name="theme-dark" class="on-dark {{ $size }}"/>
     </button>
 @endif

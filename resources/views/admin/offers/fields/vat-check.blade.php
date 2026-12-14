@@ -14,7 +14,7 @@
     };
 @endphp
 <span class="select-text" data-controller="select-text">
-    <span class="select-text-label {{ $unset ? 'is-unset' : '' }}" data-select-text-target="label">{{ $unset ? 'указать НДС' : $word((int) $rate) }}</span><x-ui.icon name="chevron-down" class="size-3.5 shrink-0 self-center"/>
+    <span class="select-text-label {{ $unset ? 'is-unset' : '' }}" data-select-text-target="label">{{ $unset ? 'указать НДС' : $word((int) $rate) }}</span><x-ui.icon name="unfold" class="size-3.5 shrink-0 self-center"/>
     <select name="supplier_vat" class="select-text-input" aria-label="НДС поставщика" data-select-text-target="input" data-action="change->select-text#sync" @if ($form ?? null) form="{{ $form }}" @endif>
         <option value="" data-label="указать НДС" @selected($unset)>НДС не указан</option>
         @foreach (\App\Billing\Vat::RATES as $r)

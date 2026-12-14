@@ -36,7 +36,7 @@
                 <div class="tg-message">
                     <span class="tg-typing" aria-hidden="true"><i></i><i></i><i></i></span>
                     <div class="tg-bubble">
-                        <div class="tg-file"><span class="tg-file-icon"><x-ui.icon name="file" class="size-5"/></span><span class="min-w-0"><span class="block truncate">Toyota Camry, 2021.pdf</span><span class="tg-file-meta">1,3 МБ</span></span></div>
+                        <div class="tg-file"><span class="tg-file-icon"><x-ui.icon name="document" class="size-5"/></span><span class="min-w-0"><span class="block truncate">Toyota Camry, 2021.pdf</span><span class="tg-file-meta">1,3 МБ</span></span></div>
                         Toyota Camry, 2021<br>Краснодар, 23<br>2 450 000
                         <span class="feed-link">xcar.ru/offers/2611023476</span>
                     </div>
@@ -60,7 +60,7 @@
                             <span class="block text-sm text-ink-muted">{{ $sub }}</span>
                         </span>
                         @if ($on)
-                            <span class="feed-on"><x-ui.icon name="check" class="size-4"/>{{ $onWord }}</span>
+                            <span class="feed-on"><x-ui.icon name="done" class="size-4"/>{{ $onWord }}</span>
                         @else
                             <x-ui.chevron/>
                         @endif
@@ -106,7 +106,7 @@
         @endif
 
         <div class="tg-step" data-offers-feed-target="step" data-step="done-tg" hidden>
-            <div class="tg-done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="size-9" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+            <div class="tg-done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="size-9" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{{-- не значок: галка рисуется по линии анимацией --}}</div>
             <div class="tg-lead">
                 <h2 class="text-lg">Готово, {{ $user->firstName() }}</h2>
                 <p>Бот пришлёт новые предложения, как только они выйдут</p>
@@ -121,7 +121,7 @@
 
         @if ($feed->whatsapp())
             <div class="tg-step" data-offers-feed-target="step" data-step="done-wa" hidden>
-                <div class="tg-done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="size-9" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+                <div class="tg-done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="size-9" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{{-- не значок: галка рисуется по линии анимацией --}}</div>
                 <div class="tg-lead">
                     <h2 class="text-lg">Готово, {{ $user->firstName() }}</h2>
                     <p>Лично придут персональные предложения и просьбы оценить. Все новые будут в группе «{{ $groupName }}»</p>

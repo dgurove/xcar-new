@@ -23,5 +23,5 @@
         </span>
     </span>
     <span class="nums shrink-0">{{ Money::rub($d->drift['now'] ?? $d->amount) }}</span>
-    @if ($link)<x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-dim"/>@endif
+    @if ($link)<x-ui.icon name="next" class="size-4 shrink-0 text-ink-dim"/>@endif
 </{{ $tag }}>

@@ -36,13 +36,13 @@
         @unless ($pop)
             {{-- Без окошка (шторка «Отдать»): тот же чип, нажимать нечего. --}}
             <span {{ $attributes->merge(['class' => 'binding-chip']) }} title="Срок обязывающего предложения: {{ $past ? 'истёк ' : 'до ' }}{{ Binding::date($until) }}">
-                <x-ui.icon name="timer" @class(['size-4 shrink-0', 'text-danger' => $panic, 'text-urgent' => $level === 'undecided', 'text-ink-muted' => ! $hot])/>
+                <x-ui.icon name="deadline" @class(['size-4 shrink-0', 'text-danger' => $panic, 'text-urgent' => $level === 'undecided', 'text-ink-muted' => ! $hot])/>
                 <span class="nums">{{ \App\Support\Ago::at($at, false, words: false) }} <span class="when-t">({{ $left }})</span></span>
             </span>
         @else
         <span class="contents" data-controller="menu">
             <button type="button" {{ $attributes->merge(['class' => 'binding-chip']) }} data-action="menu#toggle" aria-haspopup="dialog" aria-controls="{{ $popId }}" aria-label="Срок обязывающего предложения">
-                <x-ui.icon name="timer" @class(['size-4 shrink-0', 'text-danger' => $panic, 'text-urgent' => $level === 'undecided', 'text-ink-muted' => ! $hot])/>
+                <x-ui.icon name="deadline" @class(['size-4 shrink-0', 'text-danger' => $panic, 'text-urgent' => $level === 'undecided', 'text-ink-muted' => ! $hot])/>
                 <span class="nums">{{ \App\Support\Ago::at($at, false, words: false) }} <span class="when-t">({{ $left }})</span></span>
             </button>
             <div id="{{ $popId }}" class="menu binding-pop" popover data-menu-target="list" data-align="end">
@@ -64,8 +64,8 @@
 @elseif (! $level)
 @elseif ($icon)
     {{-- Сигнал в строке на телефоне (20.10.2026): красный таймер у названия, слова — подсказкой и в карточке. --}}
-    @if ($hot)<span {{ $attributes->merge(['class' => 'row-signal text-danger']) }} title="{{ $who }}, обязывающее {{ $past ? $word : 'до '.$date.', '.$word }}" aria-label="Срок обязывающего"><x-ui.icon name="timer" class="size-4"/></span>@if ($fit)<span class="binding-fit" aria-hidden="true"><i>&#8203;</i><span class="nums">{{ $past ? 'срок вышел' : \Illuminate\Support\Str::after($word, 'осталось ') }}</span></span>@endif{{ "" }}@endif
+    @if ($hot)<span {{ $attributes->merge(['class' => 'row-signal text-danger']) }} title="{{ $who }}, обязывающее {{ $past ? $word : 'до '.$date.', '.$word }}" aria-label="Срок обязывающего"><x-ui.icon name="deadline" class="size-4"/></span>@if ($fit)<span class="binding-fit" aria-hidden="true"><i>&#8203;</i><span class="nums">{{ $past ? 'срок вышел' : \Illuminate\Support\Str::after($word, 'осталось ') }}</span></span>@endif{{ "" }}@endif
 @elseif ($tag)
     {{-- В строке — красным словом с таймером, без капсулы (20.10.2026, владелец: капсула «истёк» ломала строку). --}}
-    @if ($hot)<span {{ $attributes->merge(['class' => 'binding-tag']) }} title="{{ $who }}, обязывающее {{ $past ? $word : 'до '.$date.', '.$word }}"><x-ui.icon name="timer" class="size-3.5 shrink-0"/>{{ $past ? 'срок вышел' : \Illuminate\Support\Str::after($word, 'осталось ') }}</span>@endif
+    @if ($hot)<span {{ $attributes->merge(['class' => 'binding-tag']) }} title="{{ $who }}, обязывающее {{ $past ? $word : 'до '.$date.', '.$word }}"><x-ui.icon name="deadline" class="size-3.5 shrink-0"/>{{ $past ? 'срок вышел' : \Illuminate\Support\Str::after($word, 'осталось ') }}</span>@endif
 @endif

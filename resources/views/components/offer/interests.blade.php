@@ -44,7 +44,7 @@
                         @endif
                         @if ($interest->state === InterestState::Closed)<span class="bid-line-sub"><x-ui.state tone="closed">закрыт</x-ui.state></span>@endif
                     </span>
-                    @if ($sheet)<x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-muted"/>@endif
+                    @if ($sheet)<x-ui.icon name="next" class="size-4 shrink-0 text-ink-muted"/>@endif
                 @php $main = ob_get_clean(); @endphp
                 @if ($sheet)
                     <x-ui.more :id="'interest-menu-'.$interest->id" sheet-class="bid-sheet">
@@ -55,7 +55,7 @@
                             @if ($talk && $talk->hasDeals() && $me?->canEditDeals())<div class="bid-sheet-acts"><x-offer.chat-button :offer="$offer" :user="$talk" :chats="$chats"/></div>@endif
                         </div>
                         @if ($closable)
-                            <div class="menu-group"><form method="post" action="/interests/{{ $interest->id }}">@csrf<input type="hidden" name="state" value="closed"><button type="submit" class="menu-item w-full"><x-ui.icon name="check" class="size-5 text-ink-muted"/>Закрыть интерес</button></form></div>
+                            <div class="menu-group"><form method="post" action="/interests/{{ $interest->id }}">@csrf<input type="hidden" name="state" value="closed"><button type="submit" class="menu-item w-full"><x-ui.icon name="done" class="size-5 text-ink-muted"/>Закрыть интерес</button></form></div>
                         @endif
                     </x-ui.more>
                 @else

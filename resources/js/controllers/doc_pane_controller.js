@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { icon } from '../lib/icon';
 
 // Документ рядом с полями (x-billing.card-files, 30.11.2026, владелец: «кликаю по полю — окно с документом закрывается, и
 // перекрывается всё»). Шторка с полями модальная, и прежний просмотр (docs_controller) открывался над ней модально: любое
@@ -142,10 +143,9 @@ export default class extends Controller {
         this.sync();
     }
 
-    // Свои значки: в JS шаблонов Blade нет (rotate — как у просмотра, close — крестик).
+    // Значки по смыслу — той же дверью, что в шаблонах (`lib/icon.js`).
     icon(name) {
-        const d = name === 'rotate' ? 'M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7' : 'M6 6l12 12M18 6L6 18';
-        return `<svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+        return icon(name, 'size-5');
     }
 
     rows() {

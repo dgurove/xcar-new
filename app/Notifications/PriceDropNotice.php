@@ -52,7 +52,7 @@ final class PriceDropNotice extends Notice
 
     public function icon(): string
     {
-        return 'trending-down';
+        return 'price-drop';
     }
 
     protected function skipsOffersBot(): bool

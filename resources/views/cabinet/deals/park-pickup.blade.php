@@ -29,7 +29,7 @@
         @if ($deal->isActive() && ! $pass?->used_at)
             <button type="button" class="row justify-between text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $sheet }}:open">
                 <span class="min-w-0 flex-1"><span class="block text-sm text-ink-muted">Заберёт</span><span class="block break-words">{{ $receiver?->labelFor(auth()->user()) ?? 'Указать' }}{{ $receiver?->at ? ', '.\App\Support\Ago::day($receiver->at, true) : '' }}</span></span>
-                <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-dim"/>
+                <x-ui.icon name="next" class="size-4 shrink-0 text-ink-dim"/>
             </button>
         @endif
     </div>
@@ -40,7 +40,7 @@
         <p class="text-open">Выдан {{ \App\Support\Ago::html($pass->used_at, true, words: false) }}</p>
     @elseif ($pass)
         <div class="pass-card">
-            <div class="pass-state pass-state--open"><x-ui.icon name="check-circle" class="size-5"/>Пропуск: {{ $pass->name }}</div>
+            <div class="pass-state pass-state--open"><x-ui.icon name="done-circle" class="size-5"/>Пропуск: {{ $pass->name }}</div>
             <div class="pass-qr mx-auto max-w-64">{!! \App\Park\PassQr::svg($pass) !!}</div>
             <div class="nums pb-4 text-center text-sm tracking-[.2em] text-ink-muted">{{ trim(chunk_split($pass->code, 5, ' ')) }}</div>
         </div>

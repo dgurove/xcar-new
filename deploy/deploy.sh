@@ -65,6 +65,9 @@ lint() {
     if [ -z "$php" ]; then echo "    шаблоны не проверены: нет php"; return; fi
     echo "==> шаблоны"
     "$php" scripts/blade-lint.php
+    # Значки — только смыслом из словаря App\Support\Icon (14.12.2026): ни имени мимо словаря, ни своего <svg>, ни отставших сборок.
+    echo "==> значки"
+    "$php" scripts/icons-lint.php
     # Сборка поставщика без внутреннего (Partner XCAR, 07.11.2026): ни «Мигторга», ни разбора документов в его браузере.
     if command -v node >/dev/null; then echo "==> сборка партнёра"; node scripts/partner-lint.mjs; else echo "    сборка партнёра не проверена: нет node"; fi
 }

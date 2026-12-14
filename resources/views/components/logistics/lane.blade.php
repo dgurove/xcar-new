@@ -44,10 +44,10 @@
                 @if ($changeable || $backdate || $undo)
                     <div class="menu-group">
                         @if ($changeable)
-                            <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $sheet }}:open"><x-ui.icon name="truck" class="size-5 text-ink-muted"/>Кто и куда</button>
+                            <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $sheet }}:open"><x-ui.icon name="logistics" class="size-5 text-ink-muted"/>Кто и куда</button>
                         @endif
                         @if ($backdate)
-                            <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $sheet }}-backdate:open"><x-ui.icon name="check" class="size-5 text-ink-muted"/>Уже вывезли</button>
+                            <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $sheet }}-backdate:open"><x-ui.icon name="done" class="size-5 text-ink-muted"/>Уже вывезли</button>
                         @endif
                         @if ($undo)
                             <x-ui.step-back close="" :action="'/offers/'.$offer->number.'/pickup/back'" :label="$undoLabel" kind="transport"/>
@@ -56,17 +56,17 @@
                 @endif
                 @if ($pickupLetter)
                     <div class="menu-group">
-                        <form method="post" action="/offers/{{ $offer->number }}/pickup-letter-skip" class="contents" data-turbo-confirm="Поставщику сообщили не письмом?" data-turbo-confirm-label="Сообщили сами">@csrf<input type="hidden" name="kind" value="{{ $pickupLetter['kind'] }}"><button class="menu-item w-full" role="menuitem"><x-ui.icon name="check" class="size-5 text-ink-muted"/>Без письма, сообщили сами</button></form>
+                        <form method="post" action="/offers/{{ $offer->number }}/pickup-letter-skip" class="contents" data-turbo-confirm="Поставщику сообщили не письмом?" data-turbo-confirm-label="Сообщили сами">@csrf<input type="hidden" name="kind" value="{{ $pickupLetter['kind'] }}"><button class="menu-item w-full" role="menuitem"><x-ui.icon name="done" class="size-5 text-ink-muted"/>Без письма, сообщили сами</button></form>
                     </div>
                 @endif
                 @if ($tripUrl)
                     <div class="menu-group">
-                        <a href="{{ $tripUrl }}" class="menu-item w-full" role="menuitem" data-turbo="false"><x-ui.icon name="expand" class="size-5"/>Открыть в логистике</a>
+                        <a href="{{ $tripUrl }}" class="menu-item w-full" role="menuitem" data-turbo="false"><x-ui.icon name="open-in" class="size-5"/>Открыть в логистике</a>
                     </div>
                 @endif
                 @if ($changeable)
                     <div class="menu-group">
-                        <button type="button" class="menu-item is-next w-full text-danger" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $sheet }}-drop:open"><x-ui.icon name="x" class="size-5"/>Вывоз не нужен</button>
+                        <button type="button" class="menu-item is-next w-full text-danger" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $sheet }}-drop:open"><x-ui.icon name="cancel" class="size-5"/>Вывоз не нужен</button>
                     </div>
                 @endif
             </x-ui.more>

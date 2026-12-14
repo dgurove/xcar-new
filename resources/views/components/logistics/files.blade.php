@@ -70,7 +70,7 @@
             <h2 class="!text-sm !font-normal !text-ink-muted">Документы</h2>
             @if ($addsPapers)
                 <form method="post" action="/transports/{{ $t->id }}/papers" enctype="multipart/form-data" data-controller="autosubmit" class="letters-acts">@csrf
-                    <label class="letters-act relative cursor-pointer"><x-ui.icon name="plus" class="size-4"/>Добавить<input type="file" name="files[]" multiple class="sr-only" tabindex="-1" data-action="change->autosubmit#submit"></label>
+                    <label class="letters-act relative cursor-pointer"><x-ui.icon name="add" class="size-4"/>Добавить<input type="file" name="files[]" multiple class="sr-only" tabindex="-1" data-action="change->autosubmit#submit"></label>
                 </form>
             @endif
         </div>
@@ -91,18 +91,18 @@
                             <x-ui.more :id="'transport-paper-'.$t->id.'-'.$m->id" label="Действия с документом" class="more-pill--bare" data-file-rename-target="edit">
                                 @if ($who)
                                     <form method="post" action="{{ $base }}/eye">@csrf
-                                        <button class="menu-item" role="menuitemcheckbox" aria-checked="{{ $open ? 'true' : 'false' }}"><x-ui.icon name="user" class="size-5 shrink-0 text-ink-muted"/><span class="flex-1 whitespace-nowrap text-left">Показывать {{ $target }}</span><span @class(['menu-switch', 'is-on' => $open]) aria-hidden="true"></span></button>
+                                        <button class="menu-item" role="menuitemcheckbox" aria-checked="{{ $open ? 'true' : 'false' }}"><x-ui.icon name="person" class="size-5 shrink-0 text-ink-muted"/><span class="flex-1 whitespace-nowrap text-left">Показывать {{ $target }}</span><span @class(['menu-switch', 'is-on' => $open]) aria-hidden="true"></span></button>
                                     </form>
                                 @endif
                                 @if ($keeps)<button type="button" class="menu-item" role="menuitem" data-action="file-rename#start"><x-ui.icon name="edit" class="size-5 text-ink-muted"/>Переименовать</button>@endif
                                 {{-- «Удалить» (01.12.2026, `x-ui.paper-delete`): из письма — «Из письма не удаляется», документ парковки — у неё. --}}
                                 @if ($keeps && (! \App\Park\Sale::parkOwned($m) || \App\Media\PaperDelete::refusal($m)))<x-ui.paper-delete :media="$m" :action="$base"/>@endif
                             </x-ui.more>
-                            <button type="button" class="btn btn-ghost btn-s px-2 text-accent-text" data-file-rename-target="save" data-action="file-rename#save" aria-label="Сохранить имя" hidden><x-ui.icon name="check" class="size-5"/></button>
+                            <button type="button" class="btn btn-ghost btn-s px-2 text-accent-text" data-file-rename-target="save" data-action="file-rename#save" aria-label="Сохранить имя" hidden><x-ui.icon name="done" class="size-5"/></button>
                         </span>
                     @endif
                     <x-slot:under>
-                        @if ($who)<span @class(['paper-access', 'is-open' => $open])>@if ($open){{ mb_strtolower($eye) }}@else<span class="flex items-center gap-1"><x-ui.icon name="eye-off" class="size-3.5 shrink-0"/>скрыто</span> @endif</span>@endif
+                        @if ($who)<span @class(['paper-access', 'is-open' => $open])>@if ($open){{ mb_strtolower($eye) }}@else<span class="flex items-center gap-1"><x-ui.icon name="hide" class="size-3.5 shrink-0"/>скрыто</span> @endif</span>@endif
                     </x-slot:under>
                 </x-ui.file>
             @endforeach

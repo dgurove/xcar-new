@@ -126,7 +126,7 @@
         @if ($price === RepriceFlow::DONE && $flow->showsToAll())
             @php $publishedTo = \App\Offers\AudienceRules::summary(\App\Offers\AudienceRules::forDeal($offer)); @endphp
             <div class="step-who">
-                <x-ui.row-icon name="users" size="s"/>
+                <x-ui.row-icon name="people" size="s"/>
                 {{-- Шторка публикации — у админа; модератору строка без кнопки (10.12.2026: нажималась впустую). --}}
                 @php $publishSheet = (bool) auth()->user()?->canManageCrm(); @endphp
                 <{{ $publishSheet ? 'button' : 'div' }} @if ($publishSheet) type="button" data-controller="emit" data-action="emit#send" data-emit-event-param="deal-publish:open" @endif class="min-w-0 text-left">

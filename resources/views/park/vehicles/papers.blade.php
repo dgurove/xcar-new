@@ -15,12 +15,12 @@
             <span class="contents" data-controller="file-rename" data-file-rename-url-value="{{ $base }}" data-file-rename-name-value="{{ $docName }}">
                 <x-ui.more :id="'park-paper-'.(($papersStage ?? null)?->value ?? 'case').'-'.$media->id" label="Действия с документом" class="more-pill--bare" data-file-rename-target="edit">
                     @if (\App\Mail\Extraction\DocumentText::scannable(new \App\Mail\Scan\Paper($media)))
-                        <a href="{{ $base }}/scan" class="menu-item" role="menuitem" data-turbo-method="post" data-turbo-prefetch="false"><x-ui.icon name="sparkles" class="size-5 text-ink-muted"/>Распознать</a>
+                        <a href="{{ $base }}/scan" class="menu-item" role="menuitem" data-turbo-method="post" data-turbo-prefetch="false"><x-ui.icon name="recognize" class="size-5 text-ink-muted"/>Распознать</a>
                     @endif
                     <button type="button" class="menu-item" role="menuitem" data-action="file-rename#start"><x-ui.icon name="edit" class="size-5 text-ink-muted"/>Переименовать</button>
                     @if (auth()->user()->canManagePark())<x-ui.paper-delete :media="$media" :action="$base" link/>@endif
                 </x-ui.more>
-                <button type="button" class="btn btn-ghost btn-s px-2 text-accent-text" data-file-rename-target="save" data-action="file-rename#save" aria-label="Сохранить имя" hidden><x-ui.icon name="check" class="size-5"/></button>
+                <button type="button" class="btn btn-ghost btn-s px-2 text-accent-text" data-file-rename-target="save" data-action="file-rename#save" aria-label="Сохранить имя" hidden><x-ui.icon name="done" class="size-5"/></button>
             </span>
         </x-ui.file>
     @endforeach

@@ -24,7 +24,7 @@
             @if (! $frozen && $pictures->isNotEmpty())
                 <div class="contents" data-controller="photos" data-photos-readonly-value="true">
                     <button type="button" class="letter-doc" data-action="click->photos#open">
-                        <span class="letter-photos-icon"><x-ui.icon name="photo" class="size-5"/></span><span class="min-w-0 flex-1 truncate text-left">{{ $pictures->count() }} фото</span><x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-muted"/>
+                        <span class="letter-photos-icon"><x-ui.icon name="photo" class="size-5"/></span><span class="min-w-0 flex-1 truncate text-left">{{ $pictures->count() }} фото</span><x-ui.icon name="next" class="size-4 shrink-0 text-ink-muted"/>
                     </button>
                     @foreach ($pictures as $file)<img data-full="{{ $base }}/attachments/{{ $file->id }}?large=1" data-download="{{ $base }}/attachments/{{ $file->id }}" alt="" hidden>@endforeach
                 </div>

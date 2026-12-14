@@ -17,7 +17,7 @@
     @endphp
     <div class="my-4 flex items-center gap-3 text-sm text-ink-muted"><span class="h-px flex-1 bg-line"></span>или<span class="h-px flex-1 bg-line"></span></div>
     <div data-controller="passkey" data-passkey-mode-value="login" class="mb-3">
-        <button type="button" class="btn btn-quiet w-full" data-action="passkey#login" data-passkey-target="button"><x-ui.icon name="faceid" class="size-5"/> <span data-label>{{ $passkey }}</span></button>
+        <button type="button" class="btn btn-quiet w-full" data-action="passkey#login" data-passkey-target="button"><x-ui.icon name="passkey" class="size-5"/> <span data-label>{{ $passkey }}</span></button>
     </div>
     @if ($telegram)
         {{-- Ссылка на бота своя у этого браузера: подтверждённый в чате вход забирает только он. --}}

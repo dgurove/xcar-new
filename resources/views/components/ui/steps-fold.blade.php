@@ -4,7 +4,7 @@
 @props(['title'])
 <div {{ $attributes->class('steps-fold') }} data-controller="steps-fold">
     <div class="steps-fold-head">
-        <h3 class="list-head !pb-0"><button type="button" class="steps-fold-toggle" data-steps-fold-target="button" data-action="steps-fold#toggle" aria-expanded="false">{{ $title }}<span class="steps-fold-count nums" data-steps-fold-target="count"></span><x-ui.icon name="chevron-right" class="steps-fold-chev size-4 text-ink-muted"/></button></h3>
+        <h3 class="list-head !pb-0"><button type="button" class="steps-fold-toggle" data-steps-fold-target="button" data-action="steps-fold#toggle" aria-expanded="false">{{ $title }}<span class="steps-fold-count nums" data-steps-fold-target="count"></span><x-ui.icon name="next" class="steps-fold-chev size-4 text-ink-muted"/></button></h3>
         <span class="steps-fold-menu" data-steps-fold-target="menu"></span>
     </div>
     {{ $slot }}

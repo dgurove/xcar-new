@@ -8,7 +8,7 @@
         @if (auth()->user()->isLogist())
             {{-- Своя заявка логиста — от его заказчика (18.10.2026). --}}
             <x-slot:actions>
-                <a href="/transports/new" class="btn btn-s btn-accent btn-round shrink-0" aria-label="Новая заявка"><x-ui.icon name="plus" class="size-5"/></a>
+                <a href="/transports/new" class="btn btn-s btn-accent btn-round shrink-0" aria-label="Новая заявка"><x-ui.icon name="add" class="size-5"/></a>
             </x-slot:actions>
         @endif
     </x-ui.toolbar>

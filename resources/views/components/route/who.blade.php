@@ -89,7 +89,7 @@
 
         return $user && $party && $party->id === $user->party_id
             ? ['user' => $user, 'name' => $user->name, 'sub' => $under]
-            : ['icon' => 'user', 'name' => $party?->title() ?? 'Покупатель', 'sub' => $under];
+            : ['icon' => 'person', 'name' => $party?->title() ?? 'Покупатель', 'sub' => $under];
     })->all() : [];
     [$mk, $title, $sub, $danger, $open, $row] = match (true) {
         $letter === 'unsent' => ['need', 'Письмо поставщику не отправлено', null, $overdue, null, $vendorRow],
@@ -106,7 +106,7 @@
         $invoice => ['need', match ($position->gap()) { 'commission' => 'Вознаграждение не назначено',
             'send' => $deal && ($unsent = \App\Billing\PayOffer::unsent($deal))->isNotEmpty() && $unsent->every(fn ($i) => ! $i->isDocument()) ? 'Ссылка на оплату не отправлена' : 'Счёт не отправлен',
             default => 'Счёт не выставлен' }, $overdue ? $late() : null, $overdue, null, null],
-        $position->carried() => ['wait', 'Ждём вывоз', null, false, null, ['user' => $driver, 'icon' => 'cat-truck', 'name' => $driver?->name ?? 'Водитель не назначен', 'sub' => e($tripState)]],
+        $position->carried() => ['wait', 'Ждём вывоз', null, false, null, ['user' => $driver, 'icon' => 'logistics', 'name' => $driver?->name ?? 'Водитель не назначен', 'sub' => e($tripState)]],
         (bool) $toSupplier => ['wait', 'Ждём оплату', $sinceHtml($since), $overdue, null, $managerRow('платит '.e(($offer->vendor?->name ?? 'поставщику').' '.\App\Support\Money::rub((int) $deal->supplierPayment())))],
         (bool) $debt => ['wait', 'Ждём оплату', $sinceHtml($since), $debt->late(), null, $payerRows[0] ?? $managerRow(e($debtWord))],
         (bool) $asked => ['wait', 'Ждём ответ менеджера', $sinceHtml($asked->created_at), $overdue, null, $managerRow()],
@@ -169,7 +169,7 @@
         <div class="step-checks" {{ $attributes }}>
             <x-route.step-check lead :mark="$mk" :label="$title" :state="$sub ? new \Illuminate\Support\HtmlString($sub) : null" :tone="$danger ? 'late' : null">
                 @if ($row)
-                    <x-route.task-row :icon="$row['icon'] ?? 'user'" :avatar="$row['user'] ?? null" :vendor="$row['vendor'] ?? null" :emit="$open" :static="! $open">
+                    <x-route.task-row :icon="$row['icon'] ?? 'person'" :avatar="$row['user'] ?? null" :vendor="$row['vendor'] ?? null" :emit="$open" :static="! $open">
                         {{ $row['name'] }}
                         @if ($row['sub'] ?? null)
                             <x-slot:sub>{!! $row['sub'] !!}</x-slot:sub>
@@ -178,7 +178,7 @@
                 @endif
                 @if ($row && $title === 'Ждём оплату')
                     @foreach (array_slice($payerRows, 1) as $more)
-                        <x-route.task-row :icon="$more['icon'] ?? 'user'" :avatar="$more['user'] ?? null" static>
+                        <x-route.task-row :icon="$more['icon'] ?? 'person'" :avatar="$more['user'] ?? null" static>
                             {{ $more['name'] }}
                             <x-slot:sub>{!! $more['sub'] !!}</x-slot:sub>
                         </x-route.task-row>

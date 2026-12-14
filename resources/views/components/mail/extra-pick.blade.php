@@ -19,7 +19,7 @@
      data-compose-requests-picks-value="{{ json_encode(array_map('strval', $pickedIds)) }}" data-compose-requests-city-value="{{ (string) $city }}">
     {{-- Лаймовой кнопкой справа на первой строке текста (владелец выбрал из вариантов; строку с отмеченным в шапке снял: «два раза
          одно и то же» — что отмечено, видно в тексте письма), число — сколько отмечено. --}}
-    <button type="button" class="compose-extra" data-action="sheet#open"><x-ui.icon name="plus" class="size-4"/><span>Доп. запрос</span>@if ($picked->isNotEmpty())<span class="compose-extra-n">{{ $picked->count() }}</span>@endif</button>
+    <button type="button" class="compose-extra" data-action="sheet#open"><x-ui.icon name="add" class="size-4"/><span>Доп. запрос</span>@if ($picked->isNotEmpty())<span class="compose-extra-n">{{ $picked->count() }}</span>@endif</button>
     <x-ui.sheet :id="$sheet" title="Доп. запрос" class="sheet-steady">
         <div class="flex flex-col gap-3" data-form-free>
             @if ($want)

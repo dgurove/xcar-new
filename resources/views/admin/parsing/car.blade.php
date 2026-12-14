@@ -35,7 +35,7 @@
                 </span>
                 <span class="parsing-places">
                     @foreach ($places as $label => $href)
-                        <a href="{{ $href }}" target="_top" data-turbo-frame="_top">{{ $label }}<x-ui.icon name="chevron-right" class="size-3.5"/></a>
+                        <a href="{{ $href }}" target="_top" data-turbo-frame="_top">{{ $label }}<x-ui.icon name="next" class="size-3.5"/></a>
                     @endforeach
                 </span>
                 </span>
@@ -56,7 +56,7 @@
                                 <button type="button" class="parsing-pick" title="{{ $now ? 'Оставить' : 'Выбрать' }}"
                                     data-action="car-variants#{{ $now ? 'keep' : 'pick' }}" data-car-variants-field-param="{{ $field }}"
                                     @unless ($now) data-car-variants-key-param="{{ $o['key'] }}" @endunless data-car-variants-seen-param="{{ $v['current']['key'] ?? '' }}">
-                                    <span class="parsing-value">@if ($now)<x-ui.icon name="check" class="parsing-check size-4"/>@endif{{ $o['label'] }}</span>
+                                    <span class="parsing-value">@if ($now)<x-ui.icon name="selected" class="parsing-check size-4"/>@endif{{ $o['label'] }}</span>
                                     {{-- Коротко, ячейка узкая: «Мигторг 815720», у текущего без источника — «сейчас». --}}
                                     <span class="parsing-from">{{ $o['sources'] ? str_replace('Мигторг, лот ', 'Мигторг ', implode(', ', array_column($o['sources'], 'title'))) : 'сейчас' }}</span>
                                 </button>
@@ -72,6 +72,6 @@
             @endforeach
         </section>
     @else
-        <div class="box parsing-car parsing-done"><x-ui.icon name="check" class="size-4 shrink-0"/><span class="min-w-0 truncate">{{ $title }}, разобрано</span></div>
+        <div class="box parsing-car parsing-done"><x-ui.icon name="done" class="size-4 shrink-0"/><span class="min-w-0 truncate">{{ $title }}, разобрано</span></div>
     @endif
 </turbo-frame>

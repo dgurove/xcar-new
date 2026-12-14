@@ -8,7 +8,7 @@
             {{-- Заводит и правит парковки только админ: управляющему это настройки. --}}
             @if ($admin)
             <span data-controller="sheet" class="contents">
-                <button type="button" class="btn btn-s btn-accent shrink-0 rounded-full" data-action="sheet#open"><x-ui.icon name="plus" class="size-4"/><span class="hidden sm:inline">Парковка</span></button>
+                <button type="button" class="btn btn-s btn-accent shrink-0 rounded-full" data-action="sheet#open"><x-ui.icon name="add" class="size-4"/><span class="hidden sm:inline">Парковка</span></button>
                 <x-ui.sheet id="yard-new" title="Новая парковка">@include('park.yards.form', ['yard' => null])</x-ui.sheet>
             </span>
             @endif
@@ -71,7 +71,7 @@
                     @if ($yard->rows)
                         <a href="/yards/{{ $yard->id }}/plan" class="plan-tile-link" aria-label="Схема «{{ $yard->name }}»"><x-park.yard-plan :yard="$yard" :cars="$yard->storedVehicles->whereNotNull('spot')->keyBy('spot')" mode="tile"/></a>
                     @elseif ($editsPlan)
-                        <a href="/yards/{{ $yard->id }}/plan/edit" class="btn btn-s btn-quiet self-start rounded-full"><x-ui.icon name="plus" class="size-4"/>Схема</a>
+                        <a href="/yards/{{ $yard->id }}/plan/edit" class="btn btn-s btn-quiet self-start rounded-full"><x-ui.icon name="add" class="size-4"/>Схема</a>
                     @endif
                     @if ($admin)<x-ui.sheet id="yard-{{ $yard->id }}" title="Парковка">@include('park.yards.form', ['yard' => $yard])</x-ui.sheet>@endif
                 </div>

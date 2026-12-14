@@ -91,7 +91,7 @@
                 </span>
             @endif
         </span>
-        @if ($sheet)<x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-muted"/>@endif
+        @if ($sheet)<x-ui.icon name="next" class="size-4 shrink-0 text-ink-muted"/>@endif
     @php $main = ob_get_clean(); @endphp
     @if ($sheet)
         <x-ui.more :id="'bid-menu-'.$n" sheet-class="bid-sheet">
@@ -124,20 +124,20 @@
             @if ($fix || $haggle)
                 <div class="menu-group">
                     @if ($fix)<button type="button" class="menu-item is-next" data-controller="emit" data-action="emit#send" data-emit-event-param="bid-revise-{{ $n }}:open"><x-ui.icon name="edit" class="size-5 text-ink-muted"/>Изменить</button>@endif
-                    @if ($haggle)<button type="button" class="menu-item is-next" data-controller="emit" data-action="emit#send" data-emit-event-param="counter-{{ $n }}:open"><x-ui.icon name="refresh" class="size-5 text-ink-muted"/>{{ $counter ? 'Другая цена' : 'Контрпредложение' }}</button>@endif
+                    @if ($haggle)<button type="button" class="menu-item is-next" data-controller="emit" data-action="emit#send" data-emit-event-param="counter-{{ $n }}:open"><x-ui.icon name="price-drop" class="size-5 text-ink-muted"/>{{ $counter ? 'Другая цена' : 'Контрпредложение' }}</button>@endif
                 </div>
             @endif
             @if ($counter && $boss)
                 {{-- Менеджер ответил устно (28.10.2026) — за него: «Согласен» сразу отдаёт ему ТС, как его собственное «Согласен». --}}
                 <div class="menu-group">
-                    <form method="post" action="/confirmations/{{ $n }}/counter/answer" data-turbo-confirm="{{ \App\Offers\Warnings::TITLE }}" data-turbo-confirm-text="За менеджера: согласен на {{ Money::rub($bid->counter_amount) }}. ТС сразу уйдёт ему в сделку@if ($give), сделка {{ $offer->deal->buyer?->shortName() }} отменится @endif" data-turbo-confirm-label="Да, согласен" data-turbo-confirm-cancel="{{ \App\Offers\Warnings::cancel() }}">@csrf<input type="hidden" name="agree" value="1"><button type="submit" class="menu-item w-full"><x-ui.icon name="check" class="size-5 text-ink-muted"/>За менеджера: согласен…</button></form>
-                    <form method="post" action="/confirmations/{{ $n }}/counter/answer" data-turbo-confirm="{{ \App\Offers\Warnings::TITLE }}" data-turbo-confirm-text="За менеджера: отказался от {{ Money::rub($bid->counter_amount) }}. Его подтверждение снимется" data-turbo-confirm-label="Да, отказался" data-turbo-confirm-cancel="{{ \App\Offers\Warnings::cancel() }}" data-turbo-confirm-danger>@csrf<input type="hidden" name="agree" value="0"><button type="submit" class="menu-item w-full"><x-ui.icon name="x" class="size-5 text-ink-muted"/>За менеджера: отказался…</button></form>
+                    <form method="post" action="/confirmations/{{ $n }}/counter/answer" data-turbo-confirm="{{ \App\Offers\Warnings::TITLE }}" data-turbo-confirm-text="За менеджера: согласен на {{ Money::rub($bid->counter_amount) }}. ТС сразу уйдёт ему в сделку@if ($give), сделка {{ $offer->deal->buyer?->shortName() }} отменится @endif" data-turbo-confirm-label="Да, согласен" data-turbo-confirm-cancel="{{ \App\Offers\Warnings::cancel() }}">@csrf<input type="hidden" name="agree" value="1"><button type="submit" class="menu-item w-full"><x-ui.icon name="done" class="size-5 text-ink-muted"/>За менеджера: согласен…</button></form>
+                    <form method="post" action="/confirmations/{{ $n }}/counter/answer" data-turbo-confirm="{{ \App\Offers\Warnings::TITLE }}" data-turbo-confirm-text="За менеджера: отказался от {{ Money::rub($bid->counter_amount) }}. Его подтверждение снимется" data-turbo-confirm-label="Да, отказался" data-turbo-confirm-cancel="{{ \App\Offers\Warnings::cancel() }}" data-turbo-confirm-danger>@csrf<input type="hidden" name="agree" value="0"><button type="submit" class="menu-item w-full"><x-ui.icon name="cancel" class="size-5 text-ink-muted"/>За менеджера: отказался…</button></form>
                     <form method="post" action="/confirmations/{{ $n }}/counter/withdraw" data-turbo-confirm="Отозвать контрпредложение?" data-turbo-confirm-label="Отозвать">@csrf<button type="submit" class="menu-item w-full"><x-ui.icon name="undo" class="size-5 text-ink-muted"/>Отозвать контрпредложение…</button></form>
                 </div>
             @endif
             @if ($active && $boss)
                 <div class="menu-group">
-                    <form method="post" action="/confirmations/{{ $n }}/decline" data-turbo-confirm="Отклонить подтверждение {{ $bid->holderName() }}?" data-turbo-confirm-label="Отклонить" data-turbo-confirm-danger>@csrf<button type="submit" class="menu-item w-full text-danger"><x-ui.icon name="x" class="size-5"/>Отклонить…</button></form>
+                    <form method="post" action="/confirmations/{{ $n }}/decline" data-turbo-confirm="Отклонить подтверждение {{ $bid->holderName() }}?" data-turbo-confirm-label="Отклонить" data-turbo-confirm-danger>@csrf<button type="submit" class="menu-item w-full text-danger"><x-ui.icon name="cancel" class="size-5"/>Отклонить…</button></form>
                 </div>
             @endif
         </x-ui.more>

@@ -20,7 +20,7 @@
             @php $nudge = \App\Billing\Actions\NudgeInvoice::allows($i); @endphp
             <x-ui.share-link variant="row" :url="$link->url()" title="Оплата по ссылке" :text="$link->message()" done="Ссылка на оплату в буфере" label="Ссылка на оплату" :sub="$linkState" :share="false">
                 @if ($nudge)
-                    <x-slot:action><x-deal.nudge-sheet :deal="$deal" :invoice="$i" icon="bell" pill/></x-slot:action>
+                    <x-slot:action><x-deal.nudge-sheet :deal="$deal" :invoice="$i" icon="notifications" pill/></x-slot:action>
                 @endif
             </x-ui.share-link>
         @endif
@@ -49,7 +49,7 @@
         @php $nudge = $i->isShownToManager() && \App\Billing\Actions\NudgeInvoice::allows($i); @endphp
         <x-ui.share-link variant="row" :url="$link->url()" title="Оплата по ссылке" :text="$link->message()" label="Ссылка на оплату" :sub="$linkState" done="Ссылка на оплату в буфере" :share="! $i->isShownToManager()">
             @if ($nudge)
-                <x-slot:action><x-deal.nudge-sheet :deal="$deal" :invoice="$i" icon="bell" pill/></x-slot:action>
+                <x-slot:action><x-deal.nudge-sheet :deal="$deal" :invoice="$i" icon="notifications" pill/></x-slot:action>
             @endif
         </x-ui.share-link>
     @endif
@@ -65,7 +65,7 @@
             {{-- Документ об оплате за менеджера (04.12.2026): заявка за него на остаток с этим документом. --}}
             <x-deal.slip-attach :invoice="$i" label="Приложить за менеджера" button="btn btn-quiet btn-s gap-2"/>
         </div>
-        @if (! ($link && $link->isOpen()) && \App\Billing\Actions\NudgeInvoice::allows($i))<div class="send-under send-pair"><x-deal.nudge-sheet :deal="$deal" :invoice="$i" icon="bell"/></div>@endif
+        @if (! ($link && $link->isOpen()) && \App\Billing\Actions\NudgeInvoice::allows($i))<div class="send-under send-pair"><x-deal.nudge-sheet :deal="$deal" :invoice="$i" icon="notifications"/></div>@endif
     @endif
 @endif
 @if (! $joint && ! $i->openLink() && ($i->isDocument() || $i->isShownToManager()))<x-billing.pay-status :invoice="$i" staff/>@endif

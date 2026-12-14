@@ -16,7 +16,7 @@
                     {{-- Включили — «Пришло?» строками ниже (x-push.ask). --}}
                     <div class="contents" data-controller="push">
                         <label class="row row-switch">
-                            <x-ui.row-icon name="bell"/>
+                            <x-ui.row-icon name="notifications"/>
                             <span class="min-w-0 flex-1">
                                 <span class="block">На это устройство</span>
                                 <span class="row-sub text-danger" data-push-target="state" hidden></span>
@@ -190,7 +190,7 @@
             <h2 class="list-head">Тихие часы</h2>
             <div class="list">
                 <label class="row row-switch">
-                    <x-ui.row-icon name="moon"/>
+                    <x-ui.row-icon name="theme-dark"/>
                     <span class="min-w-0 flex-1">
                         <span class="block">Без уведомлений на телефон ночью</span>
                         <span class="row-sub"><span class="tag nums">22:00–08:00</span></span>

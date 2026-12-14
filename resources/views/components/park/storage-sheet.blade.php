@@ -21,7 +21,7 @@
         @if ($unbilled > 0)
             <a href="/cars/{{ $vehicle->id }}/invoices/new" data-turbo-frame="_top" class="row justify-between gap-3">
                 <span>Не выставлено</span>
-                <span class="flex items-center gap-1"><span class="nums">{{ Money::rub($unbilled) }}</span><x-ui.icon name="chevron-right" class="size-4 text-ink-dim"/></span>
+                <span class="flex items-center gap-1"><span class="nums">{{ Money::rub($unbilled) }}</span><x-ui.icon name="next" class="size-4 text-ink-dim"/></span>
             </a>
         @endif
         @if ($vehicle->storage_billed_until)
@@ -30,7 +30,7 @@
         @if ($debt > 0)
             <a href="/cars/{{ $vehicle->id }}" data-turbo-frame="_top" class="row justify-between gap-3">
                 <span class="text-danger">Долг</span>
-                <span class="flex items-center gap-1"><span class="nums text-danger">{{ Money::rub($debt) }}</span><x-ui.icon name="chevron-right" class="size-4 text-ink-dim"/></span>
+                <span class="flex items-center gap-1"><span class="nums text-danger">{{ Money::rub($debt) }}</span><x-ui.icon name="next" class="size-4 text-ink-dim"/></span>
             </a>
         @endif
     </div>

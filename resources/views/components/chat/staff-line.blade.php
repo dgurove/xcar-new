@@ -12,7 +12,7 @@
         <form method="post" action="/work/chats/offer/{{ $offer->number }}/{{ $user->id }}" class="contents" data-turbo-frame="_top">
             @csrf
             <button type="submit" class="row w-full text-left">
-                <x-ui.row-icon name="chat" tone="accent" size="s"/>
+                <x-ui.row-icon name="write" tone="accent" size="s"/>
                 <span class="min-w-0 flex-1">Написать</span>
                 <span class="shrink-0 text-ink-muted">{{ $user->shortName() }}</span>
                 <x-ui.chevron/>

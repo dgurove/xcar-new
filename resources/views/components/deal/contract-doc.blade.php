@@ -55,7 +55,7 @@
                         <form method="post" action="{{ $base }}/contract/edited" class="contents" data-turbo-confirm="Удалить заполненный договор? Договор снова соберётся из данных сделки">
                             @csrf @method('DELETE')
                             {{-- Корзина, а не ↶ (26.11.2026, владелец: стрелку «Вернуть сформированный» не находили, Лиза искала, как убрать паспорт). --}}
-                            <button type="submit" class="btn btn-ghost btn-s px-1.5 text-ink-muted" title="Удалить заполненный" aria-label="Удалить заполненный"><x-ui.icon name="trash" class="size-5"/></button>
+                            <button type="submit" class="btn btn-ghost btn-s px-1.5 text-ink-muted" title="Удалить заполненный" aria-label="Удалить заполненный"><x-ui.icon name="delete" class="size-5"/></button>
                         </form>
                     @endif
                 </x-slot:acts>

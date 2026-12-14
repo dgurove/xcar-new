@@ -199,7 +199,7 @@ final class RefuseDeal
                 if ($invoice->claims->isNotEmpty()) {
                     $claimed += (float) $invoice->total;
                 } else {
-                    $lines[] = ['file', 'Неоплаченный счёт на '.Money::rub((float) $invoice->total).' аннулируется', false];
+                    $lines[] = ['document', 'Неоплаченный счёт на '.Money::rub((float) $invoice->total).' аннулируется', false];
                 }
             }
         }
@@ -216,10 +216,10 @@ final class RefuseDeal
         $trip = $deal->offer ? Transport::openFor($deal->offer) : null;
         if ($trip && ! $trip->taken()) {
             if ($trip->channel === Channel::Manager && $trip->executor_id === $deal->buyer_id) {
-                $lines[] = ['truck', 'Менеджер больше не забирает машину сам', false];
+                $lines[] = ['logistics', 'Менеджер больше не забирает машину сам', false];
             } elseif (! $deal->offer->vendor?->pickup_on_arrival && $trip->created_at?->gte($deal->created_at)) {
                 // `CancelDeal`: вывоз, заказанный под сделку, отменяется; «Отдать» другому его оставляет (`Give`).
-                $lines[] = ['truck', 'Вывоз отменится, если не отдать другому', false];
+                $lines[] = ['logistics', 'Вывоз отменится, если не отдать другому', false];
             }
         }
         $wrote = $deal->offer ? Message::whereIn('thread_id', Thread::where('offer_id', $deal->offer_id)->select('id'))

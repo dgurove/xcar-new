@@ -44,7 +44,7 @@
             {{-- «Срочно» (12.10.2026, владелец): сейчас, всем сразу, громко, свой срок приёма. Только одному предложению. --}}
             @if ($offer && ! $move)
                 <label class="row row-check">
-                    <x-ui.icon name="fire" fill class="size-5 shrink-0 text-fire"/>
+                    <x-ui.icon name="urgent" fill class="size-5 shrink-0 text-fire"/>
                     <span class="min-w-0 flex-1">Срочно</span>
                     <span class="check"><input type="radio" name="when" value="{{ \App\Offers\Slots::URGENT }}" @if ($form) form="{{ $form }}" @endif></span>
                 </label>

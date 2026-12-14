@@ -29,13 +29,13 @@
 @endphp
 @if ($car)
     @if ($compact)
-        <a href="{{ $car['href'] }}" class="letter-car pane-car" data-turbo-frame="_top" {!! $car['sheet'] ?? '' !!}><x-ui.cat-icon :category="$car['cat']"/><span class="truncate">{{ $car['name'] }}</span><x-ui.icon name="chevron-right" class="size-3.5 shrink-0"/></a>
+        <a href="{{ $car['href'] }}" class="letter-car pane-car" data-turbo-frame="_top" {!! $car['sheet'] ?? '' !!}><x-ui.cat-icon :category="$car['cat']"/><span class="truncate">{{ $car['name'] }}</span><x-ui.icon name="next" class="size-3.5 shrink-0"/></a>
     @else
         <a href="{{ $car['href'] }}" class="case-head" data-turbo-frame="_top" {!! $car['sheet'] ?? '' !!}>
             <x-ui.row-icon><x-ui.cat-icon :category="$car['cat']"/></x-ui.row-icon>
             <span class="case-head-name">{{ $car['name'] }}</span>
             <span class="case-head-place">{{ $car['place'] }}</span>
-            <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-dim"/>
+            <x-ui.icon name="next" class="size-4 shrink-0 text-ink-dim"/>
         </a>
     @endif
 @elseif ($fresh)

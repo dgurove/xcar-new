@@ -14,9 +14,9 @@
     <div class="contents" data-controller="sheet">
         {{-- Строкой пункта шага (05.12.2026, вид В3): значок плиткой 36 на общем левом краю, а не мелкие часы у текста. --}}
         <button type="button" class="step-task" data-action="sheet#open" aria-controls="{{ $id }}">
-            <x-ui.row-icon name="clock"/>
+            <x-ui.row-icon name="wait"/>
             <span class="min-w-0 flex-1"><span class="block">Письмо поставщику запланировано</span><span class="step-task-sub">уйдёт, когда менеджер возьмёт в работу</span></span>
-            <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-dim"/>
+            <x-ui.icon name="next" class="size-4 shrink-0 text-ink-dim"/>
         </button>
         <x-ui.sheet :id="$id" title="Запланированное письмо">
             <div class="flex flex-col gap-4">

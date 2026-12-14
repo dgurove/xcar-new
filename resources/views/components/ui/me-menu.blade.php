@@ -13,11 +13,11 @@
             </div>
         </div>
         <div class="menu-group">
-            <a href="/account" class="menu-item" role="menuitem"><x-ui.icon name="user" class="size-5 text-ink-muted"/>Профиль</a>
+            <a href="/account" class="menu-item" role="menuitem"><x-ui.icon name="person" class="size-5 text-ink-muted"/>Профиль</a>
             {{-- В XCAR Chat и XCAR Mail — и уведомления: какие темы и куда (пуш, Telegram); в XCAR Tasks лента и есть дом. --}}
-            @if (\App\Support\Surface::current()->single() && ! \App\Notifications\TasksView::here())<a href="/account/notifications" class="menu-item" role="menuitem"><x-ui.icon name="bell" class="size-5 text-ink-muted"/>Уведомления</a>@endif
-            <button type="button" class="menu-item" role="menuitem" data-controller="theme" data-action="theme#toggle"><x-ui.icon name="sun" class="on-light size-5 text-ink-muted"/><x-ui.icon name="moon" class="on-dark size-5 text-ink-muted"/>Тема</button>
-            <form method="post" action="/logout" class="contents">@csrf<button type="submit" class="menu-item" role="menuitem"><x-ui.icon name="exit" class="size-5 text-ink-muted"/>Выйти</button></form>
+            @if (\App\Support\Surface::current()->single() && ! \App\Notifications\TasksView::here())<a href="/account/notifications" class="menu-item" role="menuitem"><x-ui.icon name="notifications" class="size-5 text-ink-muted"/>Уведомления</a>@endif
+            <button type="button" class="menu-item" role="menuitem" data-controller="theme" data-action="theme#toggle"><x-ui.icon name="theme-light" class="on-light size-5 text-ink-muted"/><x-ui.icon name="theme-dark" class="on-dark size-5 text-ink-muted"/>Тема</button>
+            <form method="post" action="/logout" class="contents">@csrf<button type="submit" class="menu-item" role="menuitem"><x-ui.icon name="logout" class="size-5 text-ink-muted"/>Выйти</button></form>
         </div>
     </div>
 </div>

@@ -16,7 +16,7 @@
         @endunless
         <div class="list">
             <label class="row row-check items-center gap-3">
-                <x-ui.row-icon name="map-pin"/>
+                <x-ui.row-icon name="place"/>
                 <span class="min-w-0 flex-1">Вся Россия</span>
                 <span class="check"><input type="checkbox" data-regions-target="all" data-action="regions#all" @checked($chosen === null)></span>
             </label>

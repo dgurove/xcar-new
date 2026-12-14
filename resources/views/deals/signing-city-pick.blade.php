@@ -1,6 +1,6 @@
 {{-- Выбор города подписания: вопрос, чипы, «Другой город…», что значит выбранный (`x-deal.signing-city`). --}}
 <p class="signing-city-q">
-    @if ($step)<span @class(['signing-city-num', 'is-done' => $chosen])>@if ($chosen)<x-ui.icon name="check" class="size-3.5"/>@else{{ $step }}@endif</span>@endif
+    @if ($step)<span @class(['signing-city-num', 'is-done' => $chosen])>@if ($chosen)<x-ui.icon name="selected" class="size-3.5"/>@else{{ $step }}@endif</span>@endif
     <span>Где будет подписание договора?@unless ($chosen)<x-ui.req/>@endunless</span>
 </p>
 <div class="signing-city-chips">
@@ -23,7 +23,7 @@
 </div>
 @if ($chosen)
     <p class="signing-city-means">
-        <x-ui.icon :name="$deal->signsByAppointment() ? 'calendar' : 'clock'" class="size-4 shrink-0"/>
+        <x-ui.icon :name="$deal->signsByAppointment() ? 'date' : 'wait'" class="size-4 shrink-0"/>
         <span>{{ \App\Offers\Signing::cityMeans($deal) }}</span>
     </p>
 @endif

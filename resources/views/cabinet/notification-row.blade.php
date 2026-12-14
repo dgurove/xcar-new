@@ -11,6 +11,6 @@
         @include('cabinet.notice-line', ['item' => $item, 'mini' => false, 'alarm' => $alarm])
     </a>
     <x-slot:actions>
-        <form method="post" action="/account/notifications/{{ $item->id }}/read" data-queue>@csrf<button type="submit" class="swipe-btn swipe-btn-accent" aria-label="{{ $item->read_at ? 'Не прочитано' : 'Прочитано' }}"><x-ui.icon :name="$item->read_at ? 'eye-off' : 'eye'" class="size-5"/></button></form>
+        <form method="post" action="/account/notifications/{{ $item->id }}/read" data-queue>@csrf<button type="submit" class="swipe-btn swipe-btn-accent" aria-label="{{ $item->read_at ? 'Не прочитано' : 'Прочитано' }}"><x-ui.icon :name="$item->read_at ? 'hide' : 'show'" class="size-5"/></button></form>
     </x-slot:actions>
 </x-ui.swipe>

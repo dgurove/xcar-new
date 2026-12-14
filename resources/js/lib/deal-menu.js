@@ -3,6 +3,7 @@
 // галка. Один кусок для просмотра фото (`chat_controller#view`) и документа (`docs_controller`).
 // Виды и слова — те же, что `FileToDeal::KINDS`.
 import { post } from './http';
+import { icon } from './icon';
 
 export const DEAL_KINDS = [
     ['passport', 'Паспорт'],
@@ -12,13 +13,9 @@ export const DEAL_KINDS = [
     ['payment', 'Документ об оплате'],
 ];
 
-const svg = (d, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-const PAPER = 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Zm0 0v5h5M9 13h6M9 17h6';
-const CHEV = 'm6 9 6 6 6-6';
-const CHECK = 'm5 12 5 5 9-10';
 
 // Кнопка «Это… ⌄»: значок листа, слово и стрелка вниз.
-export const DEAL_BUTTON = `${svg(PAPER)}<span>Это…</span>${svg(CHEV, 'deal-chev')}`;
+export const DEAL_BUTTON = `${icon('document')}<span>Это…</span>${icon('unfold', 'deal-chev')}`;
 
 let shut = null;
 
@@ -34,7 +31,7 @@ export function dealMenu({ anchor, host = document.body, current = '', onPick })
         b.type = 'button';
         b.setAttribute('role', 'menuitem');
         b.className = key === current ? 'is-on' : '';
-        b.innerHTML = `<span>${label}</span>${key === current ? svg(CHECK) : ''}`;
+        b.innerHTML = `<span>${label}</span>${key === current ? icon('selected') : ''}`;
         b.addEventListener('click', (e) => { e.stopPropagation(); close(); onPick(key, label); });
         menu.append(b);
     }

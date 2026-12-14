@@ -8,7 +8,7 @@
 @elseif ($r['vendor'])
     <x-vendor.logo :vendor="$r['vendor']" class="notice-face notice-logo"/>
 @else
-    <span class="notice-face notice-icon"><x-ui.icon :name="$alarm ? 'fire' : $r['icon']" class="size-4"/></span>
+    <span class="notice-face notice-icon"><x-ui.icon :name="$alarm ? 'urgent' : $r['icon']" class="size-4"/></span>
 @endif
 <span class="min-w-0 flex-1">
     <span class="flex items-center gap-2">

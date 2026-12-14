@@ -15,7 +15,7 @@
             @foreach ($mine as $f)
                 <span class="mt-0.5 block text-sm text-ink-muted">{{ \App\Offers\Debts\Freezes::checking($f) ? 'Оплата на проверке' : 'Нужно: '.mb_strtolower(mb_substr(\App\Users\Wording::mine($f->task), 0, 1)).mb_substr(\App\Users\Wording::mine($f->task), 1) }}</span>
             @endforeach
-            @if ($rest)<a href="/deals" class="mt-1 inline-flex items-center text-sm text-ink-muted">Ещё {{ $rest }} {{ \App\Support\Plural::of($rest, ['сделка', 'сделки', 'сделок']) }}<x-ui.icon name="chevron-right" class="size-3.5"/></a>@endif
+            @if ($rest)<a href="/deals" class="mt-1 inline-flex items-center text-sm text-ink-muted">Ещё {{ $rest }} {{ \App\Support\Plural::of($rest, ['сделка', 'сделки', 'сделок']) }}<x-ui.icon name="next" class="size-3.5"/></a>@endif
         </span>
     </div>
 @endif

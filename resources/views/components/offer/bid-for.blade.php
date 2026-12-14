@@ -18,7 +18,7 @@
 @endphp
 <div class="contents" data-controller="sheet">
     {{-- Справа в подписи группы «Резерв» (cap) или кнопкой справа под списком (19.11.2026, владелец: «кнопки слева — бред»). --}}
-    <button type="button" {{ $attributes->class($head ? 'letters-act' : ($cap ? 'list-cap-act' : 'btn btn-s btn-quiet gap-1.5')) }} data-action="sheet#open"><x-ui.icon name="plus" class="size-4"/>Подтверждение</button>
+    <button type="button" {{ $attributes->class($head ? 'letters-act' : ($cap ? 'list-cap-act' : 'btn btn-s btn-quiet gap-1.5')) }} data-action="sheet#open"><x-ui.icon name="add" class="size-4"/>Подтверждение</button>
     <x-ui.sheet :id="$id" title="Внести подтверждение" :open="$errors->hasAny(['manager_id', 'amount']) && $mine">
         <form method="post" action="/offers/{{ $offer->number }}/confirmations" class="flex flex-col gap-3" data-controller="reveal give-to" data-action="people:picked->give-to#whom">
             @csrf<input type="hidden" name="bid_for" value="{{ $offer->id }}">

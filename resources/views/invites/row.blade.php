@@ -5,7 +5,7 @@
 @endphp
 <div data-controller="sheet" class="contents">
     <button type="button" class="row w-full text-left transition-colors hover:bg-hover" data-action="sheet#open">
-        <x-ui.row-icon :name="! $invite->forBuyer() ? 'user' : 'link'" :tone="$invite->isActive() ? 'plain' : 'muted'"/>
+        <x-ui.row-icon :name="! $invite->forBuyer() ? 'person' : 'link'" :tone="$invite->isActive() ? 'plain' : 'muted'"/>
         <span class="min-w-0 flex-1">
             <span class="block truncate">{{ $invite->title() }}</span>
             <span class="row-sub">
@@ -31,7 +31,7 @@
             @elseif ($invite->isExpired())<x-ui.state tone="closed">истекла</x-ui.state>
             @elseif (!$invite->isActive())<x-ui.state tone="closed">выключена</x-ui.state>
             @elseif (! $invite->forBuyer())<x-ui.state tone="urgent">одноразовая</x-ui.state>@endif
-            <x-ui.icon name="chevron-right" class="size-5 text-ink-dim"/>
+            <x-ui.icon name="next" class="size-5 text-ink-dim"/>
         </span>
     </button>
     <x-ui.sheet id="invite-{{ $invite->id }}" :title="$invite->title()" :open="$fresh === $invite->id">

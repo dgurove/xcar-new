@@ -18,7 +18,7 @@
 @if ($mode === 'deal')
     @php $on = $offer->showsDealAsOpen(); @endphp
     <button type="button" {{ $attributes->class(['showing-row']) }} data-controller="emit" data-action="emit#send" data-emit-event-param="deal-publish:open">
-        <x-ui.icon name="users" class="size-5 shrink-0 text-ink-muted"/>
+        <x-ui.icon name="people" class="size-5 shrink-0 text-ink-muted"/>
         <span class="min-w-0 flex-1">
             @if ($on)
                 <span class="block"><x-offer.published-for :offer="$offer" cap/></span>
@@ -27,7 +27,7 @@
                 <span class="block">Не опубликована для других менеджеров</span>
             @endif
         </span>
-        <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-dim"/>
+        <x-ui.icon name="next" class="size-4 shrink-0 text-ink-dim"/>
     </button>
 @elseif ($mode === 'offer')
     <x-offer.showing-row :offer="$offer" :form="$form" :summary="$summary" :when="$when" {{ $attributes }}/>

@@ -29,7 +29,7 @@
                     <div class="list">
                         @foreach ($rows as [$send, $review, $text])
                             <button type="button" class="row w-full justify-between text-left" data-controller="emit" data-action="sheet#close emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $url($send, $review) }}">
-                                <span>{{ $text }}</span><x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-dim"/>
+                                <span>{{ $text }}</span><x-ui.icon name="next" class="size-4 shrink-0 text-ink-dim"/>
                             </button>
                         @endforeach
                     </div>

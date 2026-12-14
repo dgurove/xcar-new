@@ -4,7 +4,7 @@
      (`Live\Banner`), в угол ставит banner_controller: важное (лаймовая точка) висит до нажатия или смахивания, обычное уходит само.
      subject — объект: открытый объект гасит карточку везде. alarm — тревога: красный значок, закрытая сворачивается в капсулу
      тревоги шапки. notice — карточка уведомления (id строки ленты): нажатие отмечает его открытым с карточки (`via=banner`). --}}
-@props(['id', 'title', 'text' => null, 'href' => null, 'user' => null, 'icon' => 'bell', 'important' => false, 'subject' => null, 'alarm' => false, 'notice' => false,
+@props(['id', 'title', 'text' => null, 'href' => null, 'user' => null, 'icon' => 'notifications', 'important' => false, 'subject' => null, 'alarm' => false, 'notice' => false,
     'car' => null, 'brief' => null, 'vendor' => null])
 @php
     $head = $car ?: $title;
@@ -25,5 +25,5 @@
         <time class="banner-time">сейчас</time>
         @if ($important)<span class="banner-dot" aria-hidden="true"></span>@endif
     </a>
-    <button type="button" class="banner-close" aria-label="Закрыть"><x-ui.icon name="x" class="size-3"/></button>
+    <button type="button" class="banner-close" aria-label="Закрыть"><x-ui.icon name="close" class="size-3"/></button>
 </div>

@@ -21,7 +21,7 @@
         @if ($button)
             <x-ui.button block variant="secondary" class="text-danger">{{ $draft ? 'Выставить всем…' : 'Открыть всем сейчас…' }}</x-ui.button>
         @else
-            <button class="menu-item text-danger" role="menuitem" data-action="menu#close"><x-ui.icon name="users" class="size-5"/>{{ $draft ? 'Выставить всем…' : 'Открыть всем сейчас…' }}</button>
+            <button class="menu-item text-danger" role="menuitem" data-action="menu#close"><x-ui.icon name="people" class="size-5"/>{{ $draft ? 'Выставить всем…' : 'Открыть всем сейчас…' }}</button>
         @endif
     </form>
 @endif

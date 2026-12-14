@@ -35,7 +35,7 @@
                  (сервер требует имя или паспорт). Страницы можно в любом порядке — `ReadPassport` разложит сам. --}}
             <div class="people-person flex flex-col gap-2">
                 <label class="btn btn-quiet btn-block cursor-pointer">
-                    <x-ui.icon name="file" class="size-5"/> Прикрепить паспорт
+                    <x-ui.icon name="attach" class="size-5"/> Прикрепить паспорт
                     <input type="file" class="sr-only" accept="image/*,application/pdf" multiple data-people-pick-target="passport" data-action="change->people-pick#passport">
                 </label>
                 <div class="people-passport-files" data-people-pick-target="passportFiles" hidden></div>
@@ -95,7 +95,7 @@
 
     {{-- Готово: данные входа или ссылка — тут же, с «Отправить» и «Скопировать». --}}
     <div data-people-pick-target="done" hidden class="flex flex-col items-center gap-4 text-center">
-        <span class="people-done-mark"><x-ui.icon name="check" class="size-7"/></span>
+        <span class="people-done-mark"><x-ui.icon name="done" class="size-7"/></span>
         <div><div class="text-lg" data-people-pick-target="doneTitle"></div><div class="mt-1 text-sm text-ink-muted" data-people-pick-target="doneSub"></div></div>
         <div class="list w-full text-left" data-people-pick-target="doneRows"></div>
         <div class="acts acts-hero">

@@ -54,7 +54,7 @@
                     data-action="input->digits#format input->price-row#sync keydown->price-row#key">
             </div>
         @else
-            <a href="{{ $href }}" class="partner-price-fill">Заполнить <x-ui.icon name="chevron-right" class="size-4"/></a>
+            <a href="{{ $href }}" class="partner-price-fill">Заполнить <x-ui.icon name="next" class="size-4"/></a>
         @endif
     </td>
         @break

@@ -3,7 +3,7 @@
      «Вернуть в продажу…» (шторка `x-offer.resale-sheet` с ценами и показом, событие resale:open) и «Вернуть в черновики». --}}
 @php $menu ??= false; @endphp
 @foreach ($offer->auctionActions() as [$mode, $label, $ask])
-    @php $icon = match (true) { $mode === 'sale' => 'send', $mode === 'after' => 'clock', $mode === 'cancel' && $offer->onAuction() => 'eye-off', $mode === 'cancel' => 'undo', default => 'flag' }; @endphp
+    @php $icon = match (true) { $mode === 'sale' => 'send', $mode === 'after' => 'wait', $mode === 'cancel' && $offer->onAuction() => 'hide', $mode === 'cancel' => 'undo', default => 'auction' }; @endphp
     @if ($mode === 'sale')
         @if ($menu)
             <button type="button" class="menu-item is-next" role="menuitem" data-controller="emit" data-action="emit#send menu#close" data-emit-event-param="resale:open"><x-ui.icon :name="$icon" class="size-5 text-ink-muted"/>{{ rtrim($label, '') }}</button>

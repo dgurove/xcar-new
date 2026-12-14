@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { Viewport } from '../park/plan/viewport';
-import { ICONS } from '../park/plan/geometry';
+import { CATS } from '../park/plan/geometry';
+import { icon } from '../lib/icon';
 
 // Схема парковки (`x-park.yard-plan`). full — страница схемы: нажали машину (на схеме или в лотке «без места») — она
 // выбрана, внизу плашка с ней, свободные места светятся; нажали свободное — перестановка (`Move`), занятое — обмен
@@ -9,7 +10,7 @@ import { ICONS } from '../park/plan/geometry';
 // Схему перерисовывает морф (Mercure) — вид и выбор остаются.
 export default class extends Controller {
     static targets = ['svg', 'stage', 'bar', 'barIcon', 'barTitle', 'barFacts', 'barLink', 'move', 'swap', 'tray', 'find'];
-    static values = { mode: { type: String, default: 'full' }, yard: Number, cars: Object, vehicle: Number, sprite: String };
+    static values = { mode: { type: String, default: 'full' }, yard: Number, cars: Object, vehicle: Number };
 
     connect() {
         this.view = new Viewport(this.svgTarget, { onTap: (e) => this.tap(e), grab: (e) => this.grab(e), min: this.modeValue === 'pick' ? 4 : 5 });
@@ -71,7 +72,7 @@ export default class extends Controller {
             // «Призрак» — значок той же машины под курсором; поворот значка в узком месте — в его transform.
             const car = d.spot.querySelector('.plan-car');
             d.box = car.getBBox();
-            d.ghost = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            d.ghost = document.createElementNS('http://www.w3.org/2000/svg', 'g'); // не значок: группа схемы
             d.ghost.classList.add('spot-ghost');
             d.ghost.append(car.cloneNode(true));
             this.svgTarget.append(d.ghost);
@@ -125,7 +126,7 @@ export default class extends Controller {
         this.paint();
         const car = this.carsValue[this.selected];
         if (!car || !this.hasBarTarget) return;
-        this.barIconTarget.replaceChildren(catIcon(car.cat, this.spriteValue));
+        this.barIconTarget.replaceChildren(catIcon(car.cat));
         this.barTitleTarget.textContent = car.title;
         const where = Object.assign(document.createElement('span'), { textContent: car.spot ? `место ${car.spot}` : 'без места' });
         this.barFactsTarget.replaceChildren(...[plate(car.plate), where].filter(Boolean));
@@ -203,9 +204,9 @@ export default class extends Controller {
 }
 
 // Значок типа ТС — как `x-ui.cat-icon`: символ спрайта в `.cat-icon .cat-<тип>`.
-function catIcon(cat, sprite) {
+function catIcon(cat) {
     const span = Object.assign(document.createElement('span'), { className: `cat-icon cat-${cat || 'unknown'}` });
-    span.innerHTML = `<svg class="i-s size-full" viewBox="0 0 256 256" aria-hidden="true"><use href="${sprite}#i-${ICONS[cat] || 'cat-car'}"/></svg>`;
+    span.innerHTML = icon(CATS[cat] || 'cat-car', 'size-full');
     return span;
 }
 

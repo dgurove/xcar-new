@@ -25,7 +25,7 @@
     @if ($crm && ! $forced && $accounts->count() > 1)
         <x-slot:badge>
             <span class="contents" data-controller="menu">
-                <button type="button" class="pill mail-box-pick" data-action="menu#toggle" aria-haspopup="menu" aria-controls="mail-box-menu">{{ $mailbox ? \Illuminate\Support\Str::before($mailbox->email, '@').'@' : 'Все ящики' }}<x-ui.icon name="chevron-down" class="ml-1 size-4"/></button>
+                <button type="button" class="pill mail-box-pick" data-action="menu#toggle" aria-haspopup="menu" aria-controls="mail-box-menu">{{ $mailbox ? \Illuminate\Support\Str::before($mailbox->email, '@').'@' : 'Все ящики' }}<x-ui.icon name="unfold" class="ml-1 size-4"/></button>
                 <span id="mail-box-menu" class="menu" popover data-menu-target="list" role="menu">
                     <a href="{{ $boxUrl(null) }}" class="menu-item" role="menuitem" data-turbo-action="replace" data-action="menu#close" @unless ($mailbox) aria-current="true" @endunless>Все ящики</a>
                     @foreach ($accounts as $account)
@@ -46,10 +46,10 @@
             {{-- «Пачками» — письма по цепочке, видно последнее (22.11.2026, владелец); включено — лаймовым, помнится у пилюли. --}}
             @if ($letters)
                 <a href="{{ request()->fullUrlWithQuery(['stack' => $stack ? '0' : '1', 'page' => null, 'peek' => null]) }}" data-turbo-action="replace" @class(['btn btn-s btn-round shrink-0', 'btn-accent' => $stack, 'btn-quiet' => ! $stack])
-                   aria-pressed="{{ $stack ? 'true' : 'false' }}" aria-label="Пачками" title="{{ $stack ? 'Пачками: видно последнее письмо цепочки' : 'Сложить в пачки по цепочкам' }}"><x-ui.icon name="layers" class="size-5"/></a>
+                   aria-pressed="{{ $stack ? 'true' : 'false' }}" aria-label="Пачками" title="{{ $stack ? 'Пачками: видно последнее письмо цепочки' : 'Сложить в пачки по цепочкам' }}"><x-ui.icon name="view-batches" class="size-5"/></a>
             @endif
             {{-- «Проверить почту» — ящики забираются тут же, тост — сколько пришло. --}}
-            <form method="post" action="{{ $base }}/sync" class="contents">@csrf<button class="btn btn-s btn-quiet btn-round shrink-0" aria-label="Проверить почту" title="Проверить почту"><x-ui.icon name="refresh" class="size-5"/></button></form>
+            <form method="post" action="{{ $base }}/sync" class="contents">@csrf<button class="btn btn-s btn-quiet btn-round shrink-0" aria-label="Проверить почту" title="Проверить почту"><x-ui.icon name="retry" class="size-5"/></button></form>
         </x-slot:actions>
     </x-ui.toolbar>
 

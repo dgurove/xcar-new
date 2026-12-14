@@ -47,10 +47,10 @@
     @if ($only) data-people-pick-only-value="true" @endif @if ($append) data-people-pick-append-value="{{ $append }}" @endif @if ($reload) data-people-pick-reload-value="true" @endif>
     @if ($only)
         @if ($trigger === 'button')
-            <button type="button" class="btn btn-accent min-w-0 flex-1" data-action="sheet#open people-pick#add"><x-ui.icon name="plus" class="size-5"/> {{ $placeholder }}</button>
+            <button type="button" class="btn btn-accent min-w-0 flex-1" data-action="sheet#open people-pick#add"><x-ui.icon name="add" class="size-5"/> {{ $placeholder }}</button>
         @else
             <button type="button" class="row w-full text-left transition-colors hover:bg-hover" data-action="sheet#open people-pick#add">
-                <x-ui.row-icon name="plus" tone="accent"/>
+                <x-ui.row-icon name="add" tone="accent"/>
                 <span class="min-w-0 flex-1">{{ $placeholder }}</span>
             </button>
         @endif
@@ -74,7 +74,7 @@
             <x-deal.sale-row :label="$label" :value="$chosen['name'] ?? $placeholder" :tone="$chosen ? null : 'danger'" class="w-full text-left" data-action="sheet#open"/>
         @else
         <button type="button" class="row w-full text-left" data-action="sheet#open">
-            @if ($value === null)<x-ui.row-icon name="plus" size="s" tone="accent"/>@endif
+            @if ($value === null)<x-ui.row-icon name="add" size="s" tone="accent"/>@endif
             <span @class(['min-w-0 flex-1', 'text-accent-text' => $value === null, 'text-sm text-ink-muted' => $value !== null])>{{ $placeholder }}</span>
             <x-ui.chevron/>
         </button>
@@ -101,7 +101,7 @@
                     @if ($canCreate)
                         <div class="list">
                             <button type="button" class="row w-full text-left" data-people-pick-target="addRow" data-action="people-pick#add">
-                                <x-ui.row-icon name="plus" size="s" tone="accent"/>
+                                <x-ui.row-icon name="add" size="s" tone="accent"/>
                                 <span class="min-w-0 flex-1 text-accent-text">{{ $newLabel }}</span>
                                 <x-ui.chevron/>
                             </button>
@@ -111,7 +111,7 @@
                     @if ($none)
                         <div class="list">
                             <label class="row row-check people-option" data-people-option data-search-text="{{ str_replace('ё', 'е', mb_strtolower($none)) }}" @if ($noneHolder) data-holder="{{ $noneHolder }}" @endif>
-                                <x-ui.row-icon name="user" size="s" tone="muted"/>
+                                <x-ui.row-icon name="person" size="s" tone="muted"/>
                                 <span class="min-w-0 flex-1" data-people-name>{{ $none }}</span>
                                 <span class="check"><input type="radio" name="_pp_{{ $uid }}" value="" @checked(! $chosen && $noneChosen) data-action="change->people-pick#choose click->people-pick#again"></span>
                             </label>
@@ -133,7 +133,7 @@
                 <div class="list" data-people-pick-target="list">
                     @if ($canCreate)
                         <button type="button" class="row w-full text-left" data-people-pick-target="addRow" data-action="people-pick#add">
-                            <x-ui.row-icon name="plus" size="s" tone="accent"/>
+                            <x-ui.row-icon name="add" size="s" tone="accent"/>
                             <span class="min-w-0 flex-1 text-accent-text">{{ $newLabel }}</span>
                             <x-ui.chevron/>
                         </button>
@@ -141,7 +141,7 @@
                     @if ($none)
                         {{-- `noneHolder` — «Себе» как выбор, а не «никто» (08.12.2026, «+ Подтверждение»): обычным текстом, ищется словом, событие с `holder`. --}}
                         <label class="row row-check people-option" data-people-option data-search-text="{{ $noneHolder ? str_replace('ё', 'е', mb_strtolower($none)) : '' }}" @if ($noneHolder) data-holder="{{ $noneHolder }}" @endif>
-                            <x-ui.row-icon name="user" size="s" tone="muted"/>
+                            <x-ui.row-icon name="person" size="s" tone="muted"/>
                             <span @class(['min-w-0 flex-1', 'text-ink-muted' => ! $noneHolder]) data-people-name>{{ $none }}</span>
                             <span class="check"><input type="radio" name="_pp_{{ $uid }}" value="" @checked(! $chosen && $noneChosen) data-action="change->people-pick#choose click->people-pick#again"></span>
                         </label>

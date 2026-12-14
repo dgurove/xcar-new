@@ -15,7 +15,7 @@
             <span class="menu-item cursor-default text-ink-muted" role="menuitem" aria-disabled="true"><x-ui.icon name="chat" class="size-5"/>{{ $refusal }}</span>
         @else
             <form method="post" action="{{ $action }}" @foreach (\App\Offers\Warnings::attrs($text, 'Да, убрать', danger: true) as $k => $v) @if ($v !== null) {{ $k }}="{{ $v }}" @endif @endforeach>@csrf @method('delete')
-                <button class="menu-item w-full text-danger" role="menuitem"><x-ui.icon name="trash" class="size-5"/>Убрать</button>
+                <button class="menu-item w-full text-danger" role="menuitem"><x-ui.icon name="delete" class="size-5"/>Убрать</button>
             </form>
         @endif
     </x-ui.more>

@@ -9,7 +9,7 @@
 @endphp
 <x-ui.cabinet title="Напоминания поставщикам">
     @if ($log)
-        <a href="/settings/nudges" class="mb-4 inline-flex items-center gap-1 text-sm text-ink-muted"><x-ui.icon name="chevron-left" class="size-4"/>Напоминания поставщикам</a>
+        <a href="/settings/nudges" class="mb-4 inline-flex items-center gap-1 text-sm text-ink-muted"><x-ui.icon name="back" class="size-4"/>Напоминания поставщикам</a>
         <h2 class="list-head">{{ SupplierNudge::TITLES[request('log')] }} <span class="nums font-normal text-ink-muted">{{ $log->total() }}</span></h2>
         @if ($log->isEmpty())
             <x-ui.empty line>Напоминаний не было</x-ui.empty>

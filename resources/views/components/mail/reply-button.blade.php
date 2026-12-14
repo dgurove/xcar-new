@@ -34,7 +34,7 @@
                  контакт отмечены, текст — в сообщение. Справа вместе с «⋯» (16.11.2026): слева — ответ, справа — что ещё сделать. --}}
             @if ($deal?->buyer_id && $deal->isActive() && auth()->user()?->canEditDeals() && ! \App\Offers\InsurerReplies::announces($message))
                 <x-deal.manager-view :deal="$deal" :id="'disclose-letter-'.$message->id" :letter="$message" top>
-                    <button type="button" class="btn btn-quiet reply-acts-end" data-action="sheet#open"><x-ui.icon name="user" class="size-4"/>Показать менеджеру</button>
+                    <button type="button" class="btn btn-quiet reply-acts-end" data-action="sheet#open"><x-ui.icon name="person" class="size-4"/>Показать менеджеру</button>
                 </x-deal.manager-view>
             @endif
             @if ($noReply || $declined)

@@ -4,6 +4,7 @@ import { AISLE, L, MAX_N, W, aisle, bounds, box, carIcon, magnet, newId, nextNam
 import { plural } from '../lib/plural';
 import { request } from '../lib/http';
 import { confirmSheet } from '../confirm';
+import { icon } from '../lib/icon';
 
 // Редактор схемы парковки (31.10.2026, владелец: «двигать места, менять размер, добавлять, убирать»). Схема — прямые ряды
 // (`geometry.js`, `App\Park\Plan`), рисуется здесь из JSON, сохраняется целиком (`PUT /yards/{id}/plan`, `SavePlan`).
@@ -13,7 +14,7 @@ import { confirmSheet } from '../confirm';
 // и повтор — в памяти. Место, где стоит ТС (значок её типа, как на схеме), не убрать.
 export default class extends Controller {
     static targets = ['svg', 'panel', 'title', 'save', 'undo', 'redo', 'empty', 'name', 'from', 'n', 'w', 'l', 'rev', 'remove'];
-    static values = { rows: Array, taken: Object, rev: String, url: String, sprite: String };
+    static values = { rows: Array, taken: Object, rev: String, url: String };
 
     connect() {
         this.rows = this.rowsValue.map((r) => ({ ...r, holes: [...r.holes] }));
@@ -380,7 +381,7 @@ export default class extends Controller {
                     const c = Math.min(s.w, s.h) * 0.16;
                     out.push(`<path class="espot-x" d="M${s.x + s.w / 2 - c} ${s.y + s.h / 2 - c}l${2 * c} ${2 * c}m0 ${-2 * c}l${-2 * c} ${2 * c}"/>`);
                 } else if (car) {
-                    out.push(carIcon(s, car.cat, this.spriteValue));
+                    out.push(carIcon(s, car.cat));
                     out.push(`<text class="espot-num is-small" x="${s.x + 0.45}" y="${s.y + 0.75}">${s.num}</text>`);
                 } else {
                     out.push(`<text class="espot-num" x="${s.x + s.w / 2}" y="${s.y + s.h / 2}" font-size="${em}">${s.num}</text>`);
@@ -411,14 +412,14 @@ export default class extends Controller {
             const hit = Math.max(R, 22 * k);
             const count = r.dir === 'h' ? [b.x1 + R * 0.6, (b.y0 + b.y1) / 2] : [(b.x0 + b.x1) / 2, b.y1 + R * 0.6];
             const depth = r.dir === 'h' ? [(b.x0 + b.x1) / 2, b.y1 + R * 0.6] : [b.x1 + R * 0.6, (b.y0 + b.y1) / 2];
-            const icon = (at, name, turn = false) => {
+            const handle = (at, name, turn = false) => {
                 const a = R * 1.1;
-                const svg = `<svg class="i ehandle-icon" viewBox="0 0 24 24" x="${at[0] - a / 2}" y="${at[1] - a / 2}" width="${a}" height="${a}"><use href="${this.spriteValue}#i-${name}"/></svg>`;
+                const svg = icon(name, 'ehandle-icon', 'bold', `x="${at[0] - a / 2}" y="${at[1] - a / 2}" width="${a}" height="${a}"`);
                 return turn ? `<g transform="rotate(-90 ${at[0]} ${at[1]})">${svg}</g>` : svg;
             };
             const h = r.dir === 'h';
-            out.push(`<g class="ehandle" data-handle="count"><circle class="ehandle-hit" cx="${count[0]}" cy="${count[1]}" r="${hit}"/><circle cx="${count[0]}" cy="${count[1]}" r="${R}"/>${icon(count, h ? 'chevron-right' : 'chevron-down')}</g>`);
-            out.push(`<g class="ehandle" data-handle="depth"><circle class="ehandle-hit" cx="${depth[0]}" cy="${depth[1]}" r="${hit}"/><circle cx="${depth[0]}" cy="${depth[1]}" r="${R}"/>${icon(depth, 'arrow-down', !h)}</g>`);
+            out.push(`<g class="ehandle" data-handle="count"><circle class="ehandle-hit" cx="${count[0]}" cy="${count[1]}" r="${hit}"/><circle cx="${count[0]}" cy="${count[1]}" r="${R}"/>${handle(count, h ? 'next' : 'unfold')}</g>`);
+            out.push(`<g class="ehandle" data-handle="depth"><circle class="ehandle-hit" cx="${depth[0]}" cy="${depth[1]}" r="${hit}"/><circle cx="${depth[0]}" cy="${depth[1]}" r="${R}"/>${handle(depth, 'desc', !h)}</g>`);
         }
         for (const g of this.guides || []) out.push(`<line class="eguide" x1="${g.x1}" y1="${g.y1}" x2="${g.x2}" y2="${g.y2}" stroke-width="${1.5 * k}" stroke-dasharray="${6 * k} ${4 * k}"/>`);
         if (this.gap) {

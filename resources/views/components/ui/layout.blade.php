@@ -39,6 +39,8 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="rendered-at" content="{{ now()->timestamp }}">
     <meta name="build" content="{{ \App\Http\Pwa\PwaController::build() }}">
+    {{-- Спрайт значков для `lib/icon.js` (тот же адрес с версией, что у `x-ui.icon`). --}}
+    <meta name="icons" content="{{ \App\Support\Icons::url() }}">
     @if (config('xcar.mercure.subscriber_key'))
     <meta name="mercure-hub" content="/.well-known/mercure">
     <meta name="mercure-topics" content="{{ implode(',', \App\Live\Topics::here(auth()->user(), app(\App\Chats\GuestEnquiry::class)->chat(request())?->id)) }}">

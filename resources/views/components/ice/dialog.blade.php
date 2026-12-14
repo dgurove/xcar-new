@@ -17,9 +17,9 @@
         <dialog class="ice" data-ice-target="dialog" data-action="cancel->ice#cancel" aria-labelledby="ice-title">
             <canvas class="ice-snow" data-ice-target="snow" aria-hidden="true"></canvas>
             <div class="ice-card" data-ice-target="card">
-                <span class="ice-glass" aria-hidden="true"><canvas data-ice-target="inner"></canvas><svg class="ice-cracks" data-ice-target="cracks"></svg></span>
+                <span class="ice-glass" aria-hidden="true"><canvas data-ice-target="inner"></canvas><svg class="ice-cracks" data-ice-target="cracks"></svg>{{-- не значок: трещины рисует скрипт --}}</span>
                 <span class="ice-cube" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="10" rx="3" fill="currentColor" fill-opacity=".15"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><circle cx="12" cy="15.5" r="1.4" fill="currentColor"/></svg>
+                    <x-ui.icon name="lock" class="size-10"/>
                 </span>
                 <h2 id="ice-title" class="ice-title">Аккаунт заморожен</h2>
                 <p class="ice-lead">Подтверждать предложения можно будет, когда будут закрыты долги по сделкам</p>
@@ -34,10 +34,10 @@
                     </a>
                 @endif
                 @if ($s['more'] > 0)
-                    <a href="/deals" class="ice-more">и ещё {{ $s['more'] }} {{ \App\Support\Plural::of($s['more'], ['сделка', 'сделки', 'сделок']) }}<x-ui.icon name="chevron-right" class="size-3.5"/></a>
+                    <a href="/deals" class="ice-more">и ещё {{ $s['more'] }} {{ \App\Support\Plural::of($s['more'], ['сделка', 'сделки', 'сделок']) }}<x-ui.icon name="next" class="size-3.5"/></a>
                 @endif
                 <button type="button" class="ice-ok" data-action="ice#close">Понял</button>
-                <span class="ice-icicles" aria-hidden="true"><svg data-ice-target="icicles"></svg></span>
+                <span class="ice-icicles" aria-hidden="true"><svg data-ice-target="icicles"></svg>{{-- не значок: сосульки рисует скрипт --}}</span>
             </div>
         </dialog>
     </div>

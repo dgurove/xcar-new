@@ -100,7 +100,7 @@
         @if ($order && $mine)
             <x-slot:actions>
                 @if ($open)<a href="/transports/{{ $id }}/edit" class="btn btn-s btn-quiet" data-turbo-frame="_top"><x-ui.icon name="edit" class="size-4"/>Изменить</a>@endif
-                <a href="/transports/new?from={{ $id }}" class="btn btn-s btn-quiet" data-turbo-frame="_top"><x-ui.icon name="refresh" class="size-4"/>Повторить</a>
+                <a href="/transports/new?from={{ $id }}" class="btn btn-s btn-quiet" data-turbo-frame="_top"><x-ui.icon name="retry" class="size-4"/>Повторить</a>
             </x-slot:actions>
         @endif
         @if ($errors->any())<x-ui.flash tone="danger" class="mt-3">{{ $errors->first() }}</x-ui.flash>@endif
@@ -181,7 +181,7 @@
                 @if ($from)
                     <a href="{{ $mapUrl }}" target="_blank" rel="noopener" class="row items-start justify-between gap-4">
                         <span class="min-w-0"><span class="block text-sm text-ink-muted">Где забрать</span><span class="block whitespace-pre-line break-words">{{ $t->pickup_place ?? $from }}</span></span>
-                        <x-ui.icon name="map-pin" class="size-5 shrink-0 text-accent-text"/>
+                        <x-ui.icon name="place" class="size-5 shrink-0 text-accent-text"/>
                     </a>
                 @endif
                 {{-- Кто и куда — строками (`x-logistics.facts`): нажатием — окно, где это меняют. Заявка логиста — свой адрес

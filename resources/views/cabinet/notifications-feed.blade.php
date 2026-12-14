@@ -11,7 +11,7 @@
 </a>
 
 @if ($unread)
-    <form method="post" action="/account/notifications/read" class="-mb-4 -mt-2 flex justify-end">@csrf<button class="btn btn-s btn-quiet"><x-ui.icon name="check" class="size-4"/> Всё прочитано</button></form>
+    <form method="post" action="/account/notifications/read" class="-mb-4 -mt-2 flex justify-end">@csrf<button class="btn btn-s btn-quiet"><x-ui.icon name="done" class="size-4"/> Всё прочитано</button></form>
 @endif
 {{-- Фильтр (18.11.2026): все, «Ждут нас» (важные, непрочитанные — числом), непрочитанные. --}}
 <x-ui.pills>

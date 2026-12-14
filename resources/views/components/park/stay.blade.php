@@ -33,7 +33,7 @@
     </div>
     @if ($money)
         <div class="stay-money" data-controller="sheet">
-            <button type="button" class="stay-sum nums" data-action="sheet#open">{{ \App\Support\Money::rub($total['amount']) }}<x-ui.icon name="chevron-right" class="size-4 text-ink-dim"/></button>
+            <button type="button" class="stay-sum nums" data-action="sheet#open">{{ \App\Support\Money::rub($total['amount']) }}<x-ui.icon name="next" class="size-4 text-ink-dim"/></button>
             <x-park.storage-sheet :id="$sheet" :vehicle="$vehicle" :total="$total" :debt="$debt" :unbilled="$unbilled"/>
         </div>
     @elseif ($rate)

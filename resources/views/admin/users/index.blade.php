@@ -6,7 +6,7 @@
     <x-ui.toolbar :sort="$sort" :pills="$pills" :pill="$preset" pill-param="preset" :counts="$counts" name="users" :facets="$facets" search="Имя, логин, телефон, почта">
         <x-slot:actions>
             {{-- Руками людей не заводят: только пригласительной ссылкой — кнопка ведёт к ним. --}}
-            @if ($preset !== 'invites')<a href="{{ \App\Http\Cabinet\InviteController::home() }}&add=1" class="btn btn-s btn-accent shrink-0 rounded-full" data-turbo-action="replace"><x-ui.icon name="plus" class="size-4"/><span class="hidden sm:inline">Добавить</span></a>@endif
+            @if ($preset !== 'invites')<a href="{{ \App\Http\Cabinet\InviteController::home() }}&add=1" class="btn btn-s btn-accent shrink-0 rounded-full" data-turbo-action="replace"><x-ui.icon name="add" class="size-4"/><span class="hidden sm:inline">Добавить</span></a>@endif
         </x-slot:actions>
     </x-ui.toolbar>
 
@@ -20,7 +20,7 @@
                 <form method="post" action="{{ $base }}/single-device" data-controller="autosubmit" class="contents">
                     @csrf @method('put')
                     <label class="row row-switch">
-                        <x-ui.row-icon name="smartphone"/>
+                        <x-ui.row-icon name="mobile"/>
                         <span class="min-w-0 flex-1">Вход только с одного устройства</span>
                         <input type="hidden" name="on" value="0">
                         <input type="checkbox" name="on" value="1" class="switch" @checked(\App\Users\Access\Lock::single()) @disabled(\App\Users\Access\Lock::enabled()) data-action="change->autosubmit#submit">
@@ -29,7 +29,7 @@
                 <form method="post" action="{{ $base }}/lock" data-controller="autosubmit" class="contents">
                     @csrf @method('put')
                     <label class="row row-switch">
-                        <x-ui.row-icon name="key"/>
+                        <x-ui.row-icon name="password"/>
                         <span class="min-w-0 flex-1">Одно устройство, вход через Telegram, {{ \App\Users\Access\Lock::minutes() }} {{ \App\Support\Plural::of(\App\Users\Access\Lock::minutes(), ['минута', 'минуты', 'минут']) }}</span>
                         <input type="hidden" name="on" value="0">
                         <input type="checkbox" name="on" value="1" class="switch" @checked(\App\Users\Access\Lock::enabled()) data-action="change->autosubmit#submit">

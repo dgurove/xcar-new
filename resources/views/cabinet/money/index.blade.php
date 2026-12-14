@@ -51,7 +51,7 @@
     @if ($needDetails)
         <div class="list mb-4">
             <a href="/account/money/details" class="row">
-                <x-ui.row-icon name="user" tone="urgent" size="s"/>
+                <x-ui.row-icon name="person" tone="urgent" size="s"/>
                 <span class="min-w-0 flex-1 text-urgent">Реквизиты для выплат не указаны</span>
                 <x-ui.chevron/>
             </a>

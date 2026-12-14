@@ -3,18 +3,20 @@ import { QrScanner } from '../qr/scanner';
 import { haptic } from '../qr/haptics';
 import { confirmSheet } from '../confirm';
 import { post } from '../lib/http';
+import { icon } from '../lib/icon';
 
 // Выдача по QR в деле ТС: «Сканировать QR» открывает сканер, прочитанный код проверяет сервер (`/cars/{id}/pass-check`),
 // ответ рисуется карточкой на месте кнопки: иконка в круге, заголовок, человек, пояснение, справа «сканировать снова».
 // Код подошёл — в форму встаёт скрытое `pass`, внизу шага появляется «Выдать». Страховая не подтвердила — оранжевая
 // карточка и «Подтвердила устно, выдаю». Код из адреса (?pass=, отсканировали камерой телефона) проверяется сразу.
-const svg = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
+// Значок итога — смыслом (`lib/icon.js`); ожидание — кольцо, не значок.
 const ICONS = {
-    open: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
-    urgent: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
-    danger: svg('<path d="M7 7l10 10M17 7 7 17"/>'),
-    wait: svg('<path d="M12 3a9 9 0 1 0 9 9"/>', 'class="qr-result-spin"'),
-    again: svg('<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8"/>'),
+    open: icon('done', '', 'bold'),
+    urgent: icon('wait'),
+    danger: icon('close', '', 'bold'),
+    // не значок: крутящееся кольцо ожидания
+    wait: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="qr-result-spin"><path d="M12 3a9 9 0 1 0 9 9"/></svg>',
+    again: icon('scan'),
 };
 
 export default class extends Controller {

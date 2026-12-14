@@ -22,8 +22,8 @@
         ? [['undo', 'Сделка аукциона отменится, ТС снова в черновиках'.($bids->isNotEmpty() ? ', подтверждения ждут выбора' : '')]]
         : array_values(array_filter([
             $credited > 0 ? ['wallet', 'Пришло '.Money::rub($credited).': счёт за ТС перевыставится на сумму сделки без вознаграждения'] : null,
-            $buyer ? ['user', 'Покупатель '.$buyer->name.' перейдёт к менеджеру сделки'] : null,
-            $deal->contract?->shown_at ? ['file', 'Договор снова «Отправить менеджеру»'] : null,
+            $buyer ? ['person', 'Покупатель '.$buyer->name.' перейдёт к менеджеру сделки'] : null,
+            $deal->contract?->shown_at ? ['document', 'Договор снова «Отправить менеджеру»'] : null,
         ]));
 @endphp
 <div class="contents" data-controller="sheet" data-action="undo-auction-{{ $n }}:open@window->sheet#open">
@@ -71,7 +71,7 @@
                                                 <span class="bid-line-when nums">{!! \App\Support\Ago::html($bid->created_at, true, words: false) !!}</span>
                                             </span>
                                         </span>
-                                        <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-muted"/>
+                                        <x-ui.icon name="next" class="size-4 shrink-0 text-ink-muted"/>
                                     </button>
                                 </div>
                             @endforeach
@@ -96,7 +96,7 @@
                     <button type="button" class="bid-line-main" data-controller="emit" data-action="emit#send sheet#close" data-emit-event-param="letters:open" data-emit-url-param="{{ $letter }}">
                         <x-ui.row-icon name="mail"/>
                         <span class="min-w-0 flex-1">Написать поставщику: не передавать на аукцион…</span>
-                        <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-muted"/>
+                        <x-ui.icon name="next" class="size-4 shrink-0 text-ink-muted"/>
                     </button>
                 </div>
             </div>

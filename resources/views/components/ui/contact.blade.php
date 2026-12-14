@@ -2,7 +2,7 @@
      (слот acts) — на телефоне своей строкой под именем (рядом с тремя чипами имя сжималось до
      «Мене…», а подписи действий наезжали на чипы), от sm — справа одной строкой; sidebar — в
      правой колонке от lg столбиком в карточке. user — аватар, без него — кружок с иконкой (группа). --}}
-@props(['name', 'user' => null, 'icon' => 'users', 'sidebar' => false])
+@props(['name', 'user' => null, 'icon' => 'people', 'sidebar' => false])
 @php $col = $sidebar ? ' lg:flex-col lg:items-center lg:text-center lg:rounded-(--radius-xl) lg:bg-surface lg:p-6' : ''; $center = $sidebar ? ' lg:justify-center' : ''; @endphp
 {{-- В узкой карточке справа четыре действия (позвонить, написать, изменить, войти как) влезают одной строкой только с шагом 8. --}}
 <div {{ $attributes->merge(['class' => 'flex flex-wrap items-center gap-x-4 gap-y-3'.$col]) }}>

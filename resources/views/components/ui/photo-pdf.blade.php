@@ -29,7 +29,7 @@
     <x-ui.sheet :id="$id" :title="$title">
         <div class="report-shots photo-pdf-pages" data-photo-pdf-target="pages"></div>
         <template data-photo-pdf-target="more">
-            <label class="report-shot photo-pdf-page photo-pdf-more" aria-label="Добавить ещё"><x-ui.icon name="plus" class="size-6"/>
+            <label class="report-shot photo-pdf-page photo-pdf-more" aria-label="Добавить ещё"><x-ui.icon name="add" class="size-6"/>
                 <input type="file" accept="{{ $accept }}" multiple class="sr-only" data-action="change->photo-pdf#add">
             </label>
         </template>

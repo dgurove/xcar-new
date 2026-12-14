@@ -12,7 +12,7 @@
         </div>
     </div>
     @if ($removable)
-        <button type="button" class="route-contact-x" data-action="repeater#remove" aria-label="Убрать контакт"><x-ui.icon name="x" class="size-4"/></button>
+        <button type="button" class="route-contact-x" data-action="repeater#remove" aria-label="Убрать контакт"><x-ui.icon name="remove" class="size-4"/></button>
     @else
         <span class="route-contact-x" aria-hidden="true"></span>
     @endif

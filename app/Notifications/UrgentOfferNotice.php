@@ -62,7 +62,7 @@ final class UrgentOfferNotice extends Notice
 
     public function icon(): string
     {
-        return 'fire';
+        return 'urgent';
     }
 
     public function toTelegram(): ?array

@@ -31,7 +31,7 @@
      событием `showing-{номер}:open`. --}}
 <div class="contents" data-controller="sheet" data-action="showing-{{ $offer->number }}:open@window->sheet#open">
     <button type="button" {{ $attributes->class(['showing-row']) }} data-action="sheet#open">
-        <x-ui.icon name="users" class="size-5 shrink-0 text-ink-muted"/>
+        <x-ui.icon name="people" class="size-5 shrink-0 text-ink-muted"/>
         <span class="min-w-0 flex-1">
             @if ($when !== false)<span class="block nums">{{ $when }}</span>@endif
             @if ($undecided)
@@ -40,7 +40,7 @@
                 <span @class(['block', 'text-sm text-ink-muted' => $when !== false])>{{ $who }}</span>
             @endif
         </span>
-        <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-dim"/>
+        <x-ui.icon name="next" class="size-4 shrink-0 text-ink-dim"/>
     </button>
     <x-ui.sheet :id="$id" title="Показ">
         <x-offer.showing :offer="$offer" :form="$form" :summary="$summary" as="sheet"/>

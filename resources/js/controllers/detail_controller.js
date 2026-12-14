@@ -7,6 +7,7 @@ import { confirmSheet } from '../confirm';
 import { refreshPage, refreshRows } from '../live';
 import { fling } from '../lib/fling';
 import { ghostFor, ghostKey, rememberGhost } from '../lib/ghost';
+import { icon } from '../lib/icon';
 
 // Список и карточка строки рядом (x-ui.shell :detail). Строка — ссылка (a[data-detail-link]) в фрейм detail; открывает и
 // закрывает контроллер, адрес (?peek=) меняет он же, не Turbo: data-turbo-action у фрейма делал из каждой загрузки визит
@@ -497,7 +498,7 @@ export default class extends Controller {
         const rows = Array.from({ length: 8 }, () => '<div class="blank-row"><i class="blank blank-label"></i><i class="blank blank-value"></i></div>').join('');
         card.innerHTML = '<div class="detail-bar" data-action="pointerdown->detail#grab"><span class="detail-handle" aria-hidden="true"></span>'
             + '<span class="detail-bar-title mr-auto">Фильтр</span>'
-            + '<button type="button" class="bar-btn" data-action="detail#close" aria-label="Закрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>'
+            + '<button type="button" class="bar-btn" data-action="detail#close" aria-label="Закрыть">' + icon('close') + '</button></div>'
             + `<div class="detail-body"><div class="blank-list">${rows}</div></div>`;
         return card;
     }
@@ -514,17 +515,16 @@ export default class extends Controller {
         card.className = 'detail-card detail-blank';
         card.setAttribute('aria-busy', 'true');
         const bars = (n, cls) => Array.from({ length: n }, () => `<i class="blank ${cls}"></i>`).join('');
-        const icon = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
         const rows = Array.from({ length: 6 }, () => '<div class="blank-row"><i class="blank blank-label"></i><i class="blank blank-value"></i></div>').join('');
         // Полоса — та же, что у окна (`x-ui.row-card`): края равной ширины, состояние посередине — иначе при приходе окна счётчик
         // и кнопки прыгали.
         card.innerHTML = '<div class="detail-bar detail-bar--sides" data-action="pointerdown->detail#grab"><span class="detail-handle" aria-hidden="true"></span>'
             + '<div class="detail-side">'
-            + `<button type="button" class="bar-btn bar-btn-s" data-action="detail#prev" aria-label="Предыдущая">${icon('m18 15-6-6-6 6')}</button>`
-            + `<button type="button" class="bar-btn bar-btn-s" data-action="detail#next" aria-label="Следующая">${icon('m6 9 6 6 6-6')}</button>`
+            + `<button type="button" class="bar-btn bar-btn-s" data-action="detail#prev" aria-label="Предыдущая">${icon('up', 'size-4')}</button>`
+            + `<button type="button" class="bar-btn bar-btn-s" data-action="detail#next" aria-label="Следующая">${icon('down', 'size-4')}</button>`
             + '<span class="detail-count nums" data-detail-target="count"></span></div>'
             + '<span class="detail-status"></span><div class="detail-side detail-side--end">'
-            + `<button type="button" class="bar-btn" data-action="detail#close" aria-label="Закрыть">${icon('M18 6 6 18M6 6l12 12')}</button></div></div>`
+            + `<button type="button" class="bar-btn" data-action="detail#close" aria-label="Закрыть">${icon('close', 'size-[18px]')}</button></div></div>`
             // Список без кадров у строк (`data-detail-shape="plain"`) — заготовка без кадров; у остальных — две обложки пачек, как в окне.
             + `<div class="detail-body">${row.closest('[data-detail-shape="plain"]') ? '' : `<div class="blank-packs">${'<div class="blank-pack"><i class="blank blank-pack-cap"></i><i class="blank blank-pack-img"></i><i class="blank blank-pack-sub"></i></div>'.repeat(2)}</div>`}`
             + `<div class="detail-head mt-3"><p class="detail-blank-title"></p><div class="detail-marks blank-marks">${bars(3, 'blank-mark')}</div></div>`

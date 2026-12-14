@@ -20,13 +20,13 @@
         <div @class(['mt-3 grid gap-2', 'grid-cols-2' => $pick && $ask])>
             @if ($pick)
                 <form method="post" action="/deals/{{ $deal->id }}/picked" data-turbo-confirm="Забрали автомобиль?" data-turbo-confirm-label="Забрал">
-                    @csrf<button type="submit" class="btn btn-quiet btn-block"><x-ui.icon name="check" class="size-5"/>Забрал…</button>
+                    @csrf<button type="submit" class="btn btn-quiet btn-block"><x-ui.icon name="done" class="size-5"/>Забрал…</button>
                 </form>
             @endif
             @if ($ask)
                 {{-- Что будет и просьба — в шторке (`x-deal.pickup-ask-sheet`). --}}
                 <div data-controller="sheet">
-                    <button type="button" class="btn btn-quiet btn-block" data-action="sheet#open"><x-ui.icon name="cat-truck" class="size-5"/>Вывоз</button>
+                    <button type="button" class="btn btn-quiet btn-block" data-action="sheet#open"><x-ui.icon name="logistics" class="size-5"/>Вывоз</button>
                     <x-deal.pickup-ask-sheet :deal="$deal"/>
                 </div>
             @endif

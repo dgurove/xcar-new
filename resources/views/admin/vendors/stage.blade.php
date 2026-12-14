@@ -78,7 +78,7 @@
                         <input type="hidden" name="fields[{{ $i }}][key]" value="{{ $field['key'] ?? '' }}">
                         <input name="fields[{{ $i }}][label]" value="{{ $field['label'] ?? '' }}" class="field-input flex-1" placeholder="Подпись поля">
                         <select name="fields[{{ $i }}][type]" class="field-input !w-auto">@foreach ($types as $k => $l)<option value="{{ $k }}" @selected(($field['type'] ?? 'text') === $k)>{{ $l }}</option>@endforeach</select>
-                        <button type="button" class="btn btn-ghost px-2 text-ink-muted" data-action="repeater#remove" aria-label="Убрать"><x-ui.icon name="x" class="size-5"/></button>
+                        <button type="button" class="btn btn-ghost px-2 text-ink-muted" data-action="repeater#remove" aria-label="Убрать"><x-ui.icon name="remove" class="size-5"/></button>
                     </div>
                 @endforeach
             </div>
@@ -86,10 +86,10 @@
                 <div class="flex gap-2" data-row>
                     <input name="fields[__i__][label]" class="field-input flex-1" placeholder="Подпись поля">
                     <select name="fields[__i__][type]" class="field-input !w-auto">@foreach ($types as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select>
-                    <button type="button" class="btn btn-ghost px-2 text-ink-muted" data-action="repeater#remove" aria-label="Убрать"><x-ui.icon name="x" class="size-5"/></button>
+                    <button type="button" class="btn btn-ghost px-2 text-ink-muted" data-action="repeater#remove" aria-label="Убрать"><x-ui.icon name="remove" class="size-5"/></button>
                 </div>
             </template>
-            <x-ui.button type="button" variant="ghost" size="sm" class="mt-2" data-action="repeater#add"><x-ui.icon name="plus" class="size-4"/> Поле менеджера</x-ui.button>
+            <x-ui.button type="button" variant="ghost" size="sm" class="mt-2" data-action="repeater#add"><x-ui.icon name="add" class="size-4"/> Поле менеджера</x-ui.button>
         </x-ui.card>
 
         @if ($templates->isNotEmpty())
@@ -106,7 +106,7 @@
                         <input type="hidden" name="staff_fields[{{ $i }}][key]" value="{{ $field['key'] ?? '' }}">
                         <input name="staff_fields[{{ $i }}][label]" value="{{ $field['label'] ?? '' }}" class="field-input flex-1" placeholder="Подпись поля">
                         <select name="staff_fields[{{ $i }}][type]" class="field-input !w-auto">@foreach ($types as $k => $l)<option value="{{ $k }}" @selected(($field['type'] ?? 'text') === $k)>{{ $l }}</option>@endforeach</select>
-                        <button type="button" class="btn btn-ghost px-2 text-ink-muted" data-action="repeater#remove" aria-label="Убрать"><x-ui.icon name="x" class="size-5"/></button>
+                        <button type="button" class="btn btn-ghost px-2 text-ink-muted" data-action="repeater#remove" aria-label="Убрать"><x-ui.icon name="remove" class="size-5"/></button>
                     </div>
                 @endforeach
             </div>
@@ -114,10 +114,10 @@
                 <div class="flex gap-2" data-row>
                     <input name="staff_fields[__i__][label]" class="field-input flex-1" placeholder="Подпись поля">
                     <select name="staff_fields[__i__][type]" class="field-input !w-auto">@foreach ($types as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select>
-                    <button type="button" class="btn btn-ghost px-2 text-ink-muted" data-action="repeater#remove" aria-label="Убрать"><x-ui.icon name="x" class="size-5"/></button>
+                    <button type="button" class="btn btn-ghost px-2 text-ink-muted" data-action="repeater#remove" aria-label="Убрать"><x-ui.icon name="remove" class="size-5"/></button>
                 </div>
             </template>
-            <x-ui.button type="button" variant="ghost" size="sm" class="mt-2" data-action="repeater#add"><x-ui.icon name="plus" class="size-4"/> Поле</x-ui.button>
+            <x-ui.button type="button" variant="ghost" size="sm" class="mt-2" data-action="repeater#add"><x-ui.icon name="add" class="size-4"/> Поле</x-ui.button>
         </x-ui.card>
 
         <x-ui.card title="Исходы" data-controller="repeater">
@@ -128,7 +128,7 @@
                         <input name="exits[{{ $i }}][label]" value="{{ $exit['label'] ?? '' }}" class="field-input" placeholder="Надпись на кнопке">
                         <div class="flex gap-2">
                             <select name="exits[{{ $i }}][actor]" class="field-input !w-auto">@foreach (Actor::options() as $k => $l)<option value="{{ $k }}" @selected(($exit['actor'] ?? 'staff') === $k)>{{ $l }}</option>@endforeach</select>
-                            <button type="button" class="btn btn-ghost px-2 text-ink-muted" data-action="repeater#remove" aria-label="Убрать"><x-ui.icon name="x" class="size-5"/></button>
+                            <button type="button" class="btn btn-ghost px-2 text-ink-muted" data-action="repeater#remove" aria-label="Убрать"><x-ui.icon name="remove" class="size-5"/></button>
                         </div>
                         <select name="exits[{{ $i }}][to_stage_id]" class="field-input sm:col-span-2">
                             <option value="">Куда ведёт</option>
@@ -143,7 +143,7 @@
                     <input name="exits[__i__][label]" class="field-input" placeholder="Надпись на кнопке">
                     <div class="flex gap-2">
                         <select name="exits[__i__][actor]" class="field-input !w-auto">@foreach (Actor::options() as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select>
-                        <button type="button" class="btn btn-ghost px-2 text-ink-muted" data-action="repeater#remove" aria-label="Убрать"><x-ui.icon name="x" class="size-5"/></button>
+                        <button type="button" class="btn btn-ghost px-2 text-ink-muted" data-action="repeater#remove" aria-label="Убрать"><x-ui.icon name="remove" class="size-5"/></button>
                     </div>
                     <select name="exits[__i__][to_stage_id]" class="field-input sm:col-span-2">
                         <option value="">Куда ведёт</option>
@@ -152,14 +152,14 @@
                     <input name="exits[__i__][confirm]" class="field-input sm:col-span-2" placeholder="Вопрос перед нажатием, если нужен">
                 </div>
             </template>
-            <x-ui.button type="button" variant="ghost" size="sm" class="mt-3" data-action="repeater#add"><x-ui.icon name="plus" class="size-4"/> Исход</x-ui.button>
+            <x-ui.button type="button" variant="ghost" size="sm" class="mt-3" data-action="repeater#add"><x-ui.icon name="add" class="size-4"/> Исход</x-ui.button>
         </x-ui.card>
     </form>
 
     <x-ui.action-bar>
         <x-ui.button form="stage-form" class="min-w-0 flex-1" data-save-bar-button data-save-bar="stage-form" hidden>{{ (! $stage->exists) ? 'Сохранить' : 'Сохранить изменения' }}</x-ui.button>
         @if ($stage->exists)
-            <form method="post" action="/settings/workflows/stages/{{ $stage->id }}" data-turbo-confirm="Удалить этап «{{ $stage->name }}»?">@csrf @method('delete')<x-ui.button variant="danger"><x-ui.icon name="trash" class="size-5"/></x-ui.button></form>
+            <form method="post" action="/settings/workflows/stages/{{ $stage->id }}" data-turbo-confirm="Удалить этап «{{ $stage->name }}»?">@csrf @method('delete')<x-ui.button variant="danger"><x-ui.icon name="delete" class="size-5"/></x-ui.button></form>
         @endif
     </x-ui.action-bar>
 </x-ui.cabinet>

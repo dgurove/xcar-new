@@ -37,8 +37,8 @@
         @if ($vendor->agreement_until)<div class="row justify-between"><span class="text-ink-muted">Действует до</span><span class="nums {{ $vendor->agreementExpired() ? 'text-danger' : '' }}">{{ $vendor->agreement_until->format('d.m.Y') }}</span></div>@endif
         @if ($contract)
             <div class="row justify-between">
-                <a href="/files/{{ $contract->id }}" class="flex min-w-0 items-center gap-2" target="_blank" data-doc="{{ \App\Support\Docs::type($contract->mime_type, $contract->file_name) }}" data-doc-name="Договор" title="{{ $contract->file_name }}"><x-ui.icon name="file" class="size-5 shrink-0 text-ink-dim"/><span class="truncate">{{ $contract->file_name }}</span></a>
-                @if (auth()->user()->isParkAdmin())<form method="post" action="{{ $base }}/contract" data-turbo-confirm="Убрать файл договора?">@csrf @method('delete')<button class="btn btn-ghost btn-round btn-s text-ink-muted" aria-label="Убрать"><x-ui.icon name="x" class="size-4"/></button></form>@endif
+                <a href="/files/{{ $contract->id }}" class="flex min-w-0 items-center gap-2" target="_blank" data-doc="{{ \App\Support\Docs::type($contract->mime_type, $contract->file_name) }}" data-doc-name="Договор" title="{{ $contract->file_name }}"><x-ui.icon name="document" class="size-5 shrink-0 text-ink-dim"/><span class="truncate">{{ $contract->file_name }}</span></a>
+                @if (auth()->user()->isParkAdmin())<form method="post" action="{{ $base }}/contract" data-turbo-confirm="Убрать файл договора?">@csrf @method('delete')<button class="btn btn-ghost btn-round btn-s text-ink-muted" aria-label="Убрать"><x-ui.icon name="remove" class="size-4"/></button></form>@endif
             </div>
         @endif
         @if (auth()->user()->isParkAdmin())
@@ -77,7 +77,7 @@
             @foreach ($vehicles as $v)
                 <a href="/cars/{{ $v->id }}" class="row justify-between">
                     <span class="min-w-0"><span class="block truncate">{{ $v->titleWithYear() }}</span><span class="block truncate text-sm text-ink-muted">{{ $v->ref }}@if ($v->yard){{ $v->ref ? ', ' : '' }}{{ $v->yard->name }}@endif</span></span>
-                    <span class="flex shrink-0 items-center gap-1"><span class="nums text-sm text-ink-muted">{{ $v->daysStored() }} дн</span><x-ui.icon name="chevron-right" class="size-4 text-ink-dim"/></span>
+                    <span class="flex shrink-0 items-center gap-1"><span class="nums text-sm text-ink-muted">{{ $v->daysStored() }} дн</span><x-ui.icon name="next" class="size-4 text-ink-dim"/></span>
                 </a>
             @endforeach
         </div>

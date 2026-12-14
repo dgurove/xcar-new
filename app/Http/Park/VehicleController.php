@@ -759,22 +759,22 @@ class VehicleController
         $window = $list === null;
 
         $facets = Facets::for($request, $list ?? 'park-vehicles', ...array_values(array_filter([
-            $window ? Facet::dates('accepted', 'Дата приёма', 'park_vehicles.accepted_at')->icon('calendar')->any('Любая') : null,
-            $window && $preset !== 'stored' ? Facet::dates('released', 'Дата выдачи', 'park_vehicles.released_at')->icon('calendar')->any('Любая') : null,
+            $window ? Facet::dates('accepted', 'Дата приёма', 'park_vehicles.accepted_at')->icon('date')->any('Любая') : null,
+            $window && $preset !== 'stored' ? Facet::dates('released', 'Дата выдачи', 'park_vehicles.released_at')->icon('date')->any('Любая') : null,
             Common::vendor('park_vehicles.vendor_id'),
             $window ? Common::city('park_vehicles.city_id') : null,
-            Common::yard('park_vehicles.yard_id')->icon('parking'),
+            Common::yard('park_vehicles.yard_id')->icon('park'),
             Common::category(Car::sql('park_vehicles', 'category'), 'Без типа'),
-            $window ? Facet::column('brand', 'Марка', ['марка', 'марки', 'марок'], Car::sql('park_vehicles', 'brand_id'))->numeric()->icon('award')
+            $window ? Facet::column('brand', 'Марка', ['марка', 'марки', 'марок'], Car::sql('park_vehicles', 'brand_id'))->numeric()->icon('brand')
                 ->labels(fn (array $ids) => Brand::whereIn('id', array_map('intval', $ids))->get(['id', 'name'])
                     ->mapWithKeys(fn (Brand $b) => [(string) $b->id => new Option((string) $b->id, $b->name)])->sortBy('label')->all()) : null,
-            $window ? Facet::column('model', 'Модель', ['модель', 'модели', 'моделей'], Car::sql('park_vehicles', 'model_id'))->numeric()->icon('car-front')
+            $window ? Facet::column('model', 'Модель', ['модель', 'модели', 'моделей'], Car::sql('park_vehicles', 'model_id'))->numeric()->icon('car')
                 ->labels(fn (array $ids) => CarModel::whereIn('id', array_map('intval', $ids))->with('brand:id,name')->get(['id', 'brand_id', 'name'])
                     ->mapWithKeys(fn (CarModel $m) => [(string) $m->id => new Option((string) $m->id, $m->name, hint: $m->brand?->name)])->all()) : null,
             // Сутки — как в строке (`Vehicle::daysStored`): с дня приёма по день выдачи (стоит — по сегодня) включительно.
-            $window ? Facet::range('days', 'Дней на парковке', '(coalesce(park_vehicles.released_at, now())::date - park_vehicles.accepted_at::date + 1)', 'д')->icon('hourglass') : null,
+            $window ? Facet::range('days', 'Дней на парковке', '(coalesce(park_vehicles.released_at, now())::date - park_vehicles.accepted_at::date + 1)', 'д')->icon('duration') : null,
             // Месяц выдачи галками — как вели сверку с вендором до промежутка дат (09.10.2026); у документа «Счетов и актов» — тоже.
-            $preset === 'out' ? Facet::column('month', 'Месяц выдачи', ['месяц', 'месяца', 'месяцев'], "to_char(park_vehicles.released_at, 'YYYY-MM')")->natural()->icon('calendar')
+            $preset === 'out' ? Facet::column('month', 'Месяц выдачи', ['месяц', 'месяца', 'месяцев'], "to_char(park_vehicles.released_at, 'YYYY-MM')")->natural()->icon('date')
                 ->labels(fn (array $keys) => collect($keys)->filter(fn ($k) => preg_match('/^\d{4}-\d{2}$/', $k))->sortDesc()
                     ->mapWithKeys(fn ($k) => [$k => new Option($k, mb_convert_case(Carbon::createFromFormat('!Y-m', $k)->translatedFormat('F Y'), MB_CASE_TITLE))])->all()) : null,
             $money && $preset !== 'stored' ? Facet::column('money', 'Счёт', ['состояние', 'состояния', 'состояний'], OutMoney::sql())->natural()->icon('wallet')
@@ -784,11 +784,11 @@ class VehicleController
             // Красной пилюлей в ряду (`quick`), а не только в окне: это дело, а не разрез — за окном его не замечали (02.12.2026).
             $money && $preset !== 'out' ? Facet::toggle('gap', 'Без ставки', function ($v) use ($request, &$noRate, &$facets) {
                 $v->whereIn('park_vehicles.id', $noRate ??= $this->noRate($request, $facets->selected('yard')));
-            })->icon('ban')->tone('pill-count-danger')->quick()->counted(function () use ($request, &$noRate, &$facets) {
+            })->icon('blocked')->tone('pill-count-danger')->quick()->counted(function () use ($request, &$noRate, &$facets) {
                 return count($noRate ??= $this->noRate($request, $facets->selected('yard')));
             }) : null,
             // Задачи — рабочая очередь, а не разрез данных: последней строкой окна.
-            Tasks::facet()->icon('flag'),
+            Tasks::facet()->icon('label'),
         ])));
 
         return $list === null ? $facets->saving('park-cars') : $facets;

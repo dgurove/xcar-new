@@ -15,7 +15,7 @@
     $managers = $pick ? $managers->sortBy(fn ($m) => $m->id === $pick ? 0 : 1)->values() : $managers;
 @endphp
 <div data-controller="sheet" class="contents" data-action="estimate-ask-{{ $n }}:open@window->sheet#open">
-    @if ($trigger)<button type="button" class="row w-full text-left text-accent-text" data-action="sheet#open"><x-ui.row-icon name="plus" tone="accent" size="s"/><span class="min-w-0 flex-1">{{ $label }}</span></button>@endif
+    @if ($trigger)<button type="button" class="row w-full text-left text-accent-text" data-action="sheet#open"><x-ui.row-icon name="add" tone="accent" size="s"/><span class="min-w-0 flex-1">{{ $label }}</span></button>@endif
     <x-ui.sheet id="estimate-ask-{{ $n }}" :title="$offer->asking_price ? 'Спросить менеджеров' : 'Отдать на оценку'">
         {{-- Ни закупочной, ни заявленной (14.10.2026, владелец): отдать можно, но шторка переспрашивает; менеджер видит
              черновик как при «Скрыть» — без заявленной и без порога. --}}

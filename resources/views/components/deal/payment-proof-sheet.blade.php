@@ -4,6 +4,6 @@
      и его ответ за него (`PaymentProofController::storeDoc`, `pass`). Вид кнопки — слот `trigger` или `label`. --}}
 @props(['id', 'deal', 'requirement', 'label' => 'Приложить документ об оплате за менеджера', 'button' => 'btn btn-s btn-quiet'])
 <x-ui.photo-pdf :id="$id" :url="'/work/deals/'.$deal->id.'/payment-proof/doc'" :fields="['pass' => '1']" title="Документ об оплате"
-    :name="'Документ об оплате '.$deal->offer->title()" icon="clip" :label="$label" always :button="$button" {{ $attributes }}>
+    :name="'Документ об оплате '.$deal->offer->title()" icon="attach" :label="$label" always :button="$button" {{ $attributes }}>
     @isset($trigger)<x-slot:trigger>{{ $trigger }}</x-slot:trigger>@endisset
 </x-ui.photo-pdf>

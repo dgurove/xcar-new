@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { icon } from '../lib/icon';
 
 // Закладка щёлкает под палец: заливка и прыжок в момент отправки, откат при ошибке;
 // стрим сервера потом заменяет форму окончательным состоянием.
@@ -20,19 +21,21 @@ export default class extends Controller {
     }
 
     paint(button, on) {
-        const icon = button.querySelector('svg');
+        // Закладка залита, когда в избранном (`favorite` весом fill, как рисует `x-offer.favorite`).
+        const svg = button.querySelector('svg');
+        if (svg) svg.outerHTML = icon('favorite', [...svg.classList].filter((c) => c !== 'i').join(' '), on ? 'fill' : '');
+        const mark = button.querySelector('svg');
         if (button.classList.contains('card-star')) {
             button.classList.toggle('is-on', on);
-            icon?.classList.toggle('fill-current', on);
         } else if (button.classList.contains('pill')) {
             button.classList.toggle('pill-soft', on); button.classList.toggle('pill-plain', !on);
-            icon?.classList.toggle('fill-accent', on); icon?.classList.toggle('text-accent', on);
+            mark?.classList.toggle('text-accent', on);
             const label = button.querySelector('span');
             if (label) label.textContent = on ? 'В избранном' : 'Избранное';
         } else {
             button.classList.toggle('bg-accent-soft', on); button.classList.toggle('text-accent-text', on);
             button.classList.toggle('text-ink-muted', !on);
-            icon?.classList.toggle('fill-accent', on); icon?.classList.toggle('text-accent', on); icon?.classList.toggle('text-ink-dim', !on);
+            mark?.classList.toggle('text-accent', on); mark?.classList.toggle('text-ink-dim', !on);
         }
     }
 }

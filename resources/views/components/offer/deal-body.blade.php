@@ -19,7 +19,7 @@
     $closeInPrice = $inSheet && ! $estimate && $price->shown();
 @endphp
 @if ($inSheet && ! $closeInPrice)
-    <div class="mb-2 flex items-center justify-end lg:hidden">@if ($estimate)<h2 class="mr-auto truncate text-lg" data-estimate-title>{{ $estimate->isCorrection() ? 'Проверить цену' : 'Оценить цену продажи' }}</h2>@endif<button type="button" class="sheet-close" data-action="sheet#close" aria-label="Закрыть"><x-ui.icon name="x" class="size-[18px]"/></button></div>
+    <div class="mb-2 flex items-center justify-end lg:hidden">@if ($estimate)<h2 class="mr-auto truncate text-lg" data-estimate-title>{{ $estimate->isCorrection() ? 'Проверить цену' : 'Оценить цену продажи' }}</h2>@endif<button type="button" class="sheet-close" data-action="sheet#close" aria-label="Закрыть"><x-ui.icon name="close" class="size-[18px]"/></button></div>
 @endif
 
 {{-- Аккаунт заморожен (01.12.2026, `Freezes`, вариант 4 макетов): цена видна, оценка, подтверждение и чат подо льдом, под ними
@@ -32,7 +32,7 @@
 @if ($price->shown())
     <x-offer.price-head :price="$price">
         @if ($closeInPrice)
-            <x-slot:aside><button type="button" class="sheet-close -mr-2 -mt-1 lg:hidden" data-action="sheet#close" aria-label="Закрыть"><x-ui.icon name="x" class="size-[18px]"/></button></x-slot:aside>
+            <x-slot:aside><button type="button" class="sheet-close -mr-2 -mt-1 lg:hidden" data-action="sheet#close" aria-label="Закрыть"><x-ui.icon name="close" class="size-[18px]"/></button></x-slot:aside>
         @endif
     </x-offer.price-head>
 @elseif ($gallery)
@@ -81,7 +81,7 @@
 
     @if ($canChat)
         {{-- В шторке на телефоне чат — круглой кнопкой в плашке снизу, второй раз здесь не нужен; на ПК плашки нет. --}}
-        <a href="{{ \App\Chats\Chat::offerPath($offer->number) }}" class="btn btn-quiet mt-3 w-full {{ $inSheet ? 'max-lg:!hidden' : '' }}" data-controller="emit" data-action="emit#send" data-emit-event-param="chat:open" data-emit-wide-param="1024"><x-ui.icon name="chat" class="size-5"/> {{ $manager ? 'Написать '.$manager->shortName() : 'Написать в чат' }}@if ($chat?->unread_for_user) <span class="badge">{{ $chat->unread_for_user }}</span>@endif</a>
+        <a href="{{ \App\Chats\Chat::offerPath($offer->number) }}" class="btn btn-quiet mt-3 w-full {{ $inSheet ? 'max-lg:!hidden' : '' }}" data-controller="emit" data-action="emit#send" data-emit-event-param="chat:open" data-emit-wide-param="1024"><x-ui.icon name="write" class="size-5"/> {{ $manager ? 'Написать '.$manager->shortName() : 'Написать в чат' }}@if ($chat?->unread_for_user) <span class="badge">{{ $chat->unread_for_user }}</span>@endif</a>
     @endif
 @endguest
 @endif

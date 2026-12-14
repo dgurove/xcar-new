@@ -92,7 +92,7 @@
              шторка, что «Другой покупатель», — плитки «Физ. лицо / ИП / Юр. лицо» и «Из покупателей менеджера». --}}
         @if (! $buyer)
             @if ($capped)
-                <button type="button" class="row w-full text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $chooseSheet }}:open">@if ($note !== null)<x-ui.row-icon name="user"/><span class="min-w-0 flex-1"><span class="block">Покупатель</span><span class="row-sub step-check-state--{{ $noteTone }}">{{ $note }}</span></span>@else<x-ui.icon name="user" class="size-5 shrink-0 text-ink-dim"/><span class="min-w-0 flex-1 text-danger">не выбран</span>@endif<x-ui.chevron/></button>
+                <button type="button" class="row w-full text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $chooseSheet }}:open">@if ($note !== null)<x-ui.row-icon name="person"/><span class="min-w-0 flex-1"><span class="block">Покупатель</span><span class="row-sub step-check-state--{{ $noteTone }}">{{ $note }}</span></span>@else<x-ui.icon name="person" class="size-5 shrink-0 text-ink-dim"/><span class="min-w-0 flex-1 text-danger">не выбран</span>@endif<x-ui.chevron/></button>
             @else
                 <x-deal.sale-row :label="$rowLabel" value="не выбран" tone="danger" class="w-full text-left" data-controller="emit" data-action="emit#send" :data-emit-event-param="$chooseSheet.':open'"/>
             @endif
@@ -116,7 +116,7 @@
                 @if ($draftParty)
                     <div class="list mt-4">
                         <button type="button" class="row w-full text-left" data-controller="emit" data-action="sheet#close emit#send" data-emit-event-param="deal-buyer-new-{{ $deal->id }}:open">
-                            <x-ui.icon :name="match ($draftParty->kind) { \App\Billing\PartyKind::Company => 'bank', \App\Billing\PartyKind::Entrepreneur => 'bag', default => 'user' }" class="size-5 shrink-0 text-ink-muted"/>
+                            <x-ui.icon :name="$draftParty->kind?->icon() ?? 'person'" class="size-5 shrink-0 text-ink-muted"/>
                             <span class="min-w-0 flex-1"><span class="block truncate">{{ filled($draftParty->name) ? $draftParty->name : 'Новый покупатель, '.$draftParty->kind->label() }}</span><span class="row-sub text-danger">не сохранён</span></span>
                             <x-ui.chevron/>
                         </button>
@@ -131,7 +131,7 @@
                     </button>
                     @endif
                     <button type="button" class="row w-full text-left" data-controller="emit" data-action="sheet#close emit#send" data-emit-event-param="{{ $pickEvent }}:open">
-                        <x-ui.row-icon name="users" size="s"/><span class="min-w-0 flex-1">Из покупателей менеджера</span><x-ui.chevron/>
+                        <x-ui.row-icon name="people" size="s"/><span class="min-w-0 flex-1">Из покупателей менеджера</span><x-ui.chevron/>
                     </button>
                 </div>
             </x-ui.sheet>

@@ -20,7 +20,7 @@
 @foreach ($photos as $i => $media)
 <div class="photo-cell photo-cell--acts" data-id="{{ $media->id }}" data-hidden="0">
 <img src="/photos/{{ $media->id }}/w320?v={{ $v($media) }}" data-full="/photos/{{ $media->id }}?v={{ $v($media) }}" data-mid="/photos/{{ $media->id }}/w960?v={{ $v($media) }}" alt="" loading="lazy" data-action="click->photos#open">
-@if ($i === 0)<span class="photo-star photo-star--main" aria-label="Главное">@include('components.ui.star')</span>@endif
+@if ($i === 0)<span class="photo-star photo-star--main" aria-label="Главное"><x-ui.icon name="main-photo" fill class="size-[18px]"/></span>@endif
 @if ((int) $media->getCustomProperty('partner') === $me)
 <div class="photo-actions"><button type="button" data-action="photos#act" data-act="delete" data-confirm="Удалить фото?" aria-label="Удалить"><span class="pa-icon"></span></button></div>
 @endif

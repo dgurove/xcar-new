@@ -58,7 +58,7 @@
             @php $auto = $reader ? null : collect($docs)->firstWhere('type', 'pdf'); @endphp
             <div class="pills shrink-0">
                 @foreach ($docs as $doc)
-                    <x-ui.doc :doc="$doc" :auto="$doc === $auto" class="pill pill-plain min-w-0 max-w-[14rem] gap-1.5"><x-ui.icon :name="match ($doc['type']) { 'letter' => 'mail', 'photos' => 'photo', default => 'file' }" class="size-4 shrink-0"/><span class="truncate">{{ $doc['label'] }}</span></x-ui.doc>
+                    <x-ui.doc :doc="$doc" :auto="$doc === $auto" class="pill pill-plain min-w-0 max-w-[14rem] gap-1.5"><x-ui.icon :name="match ($doc['type']) { 'letter' => 'mail', 'photos' => 'photo', default => 'document' }" class="size-4 shrink-0"/><span class="truncate">{{ $doc['label'] }}</span></x-ui.doc>
                 @endforeach
             </div>
         @endif
@@ -162,7 +162,7 @@
         <x-ui.action-bar>
             @if (! $candidate && ! $vehicle && $type === RequestType::Intake)
                 <x-ui.button form="request-form" variant="secondary" class="min-w-0 flex-1">Сохранить</x-ui.button>
-                <x-ui.button form="request-form" name="then" value="next" class="min-w-0 flex-1"><x-ui.icon name="plus" class="size-5"/>Новый</x-ui.button>
+                <x-ui.button form="request-form" name="then" value="next" class="min-w-0 flex-1"><x-ui.icon name="add" class="size-5"/>Новый</x-ui.button>
             @else
                 <x-ui.button form="request-form" class="min-w-0 flex-1">{{ $act }}</x-ui.button>
             @endif

@@ -67,22 +67,22 @@
         <x-offer.binding :offer="$offer" aside/>
         {{-- Срочное (12.10.2026) — капсулой огня со сроком приёма. --}}
         @if ($offer->isUrgent())
-            <span class="pill pill-fire"><x-ui.icon name="fire" fill class="size-4"/>Срочно, до {{ \App\Support\Ago::html($offer->bids_close_at, true, words: false) }}</span>
+            <span class="pill pill-fire"><x-ui.icon name="urgent" fill class="size-4"/>Срочно, до {{ \App\Support\Ago::html($offer->bids_close_at, true, words: false) }}</span>
         @endif
         {{-- «По истечению срока на аукцион» (13.10.2026) — капсулой с концом приёма. --}}
         @if ($offer->auctionPlanned())
-            <span class="pill pill-plain"><x-ui.icon name="flag" class="size-4"/>На аукцион после {{ \App\Support\Ago::html($offer->bids_close_at, true, words: false) }}</span>
+            <span class="pill pill-plain"><x-ui.icon name="auction" class="size-4"/>На аукцион после {{ \App\Support\Ago::html($offer->bids_close_at, true, words: false) }}</span>
         @endif
         {{-- ТС ещё в «Заявках на приём» парковки (13.10.2026) — капсулой с парковкой, если она известна. --}}
         @if ($admin && $offer->awaitingPark())
-            <span class="pill pill-plain"><x-ui.icon name="clock" class="size-4"/>Ждём на парковке{{ $offer->parkVehicle->yard ? ', '.$offer->parkVehicle->yard->name : '' }}</span>
+            <span class="pill pill-plain"><x-ui.icon name="wait" class="size-4"/>Ждём на парковке{{ $offer->parkVehicle->yard ? ', '.$offer->parkVehicle->yard->name : '' }}</span>
         @endif
         @if ($admin)
             <div class="contents" data-controller="sheet tag-chips" data-action="change->tag-chips#render">
                 <span class="contents" data-tag-chips-target="chips">
                     @foreach ($offer->tags ?? [] as $name)<button type="button" class="pill pill-tag" style="{{ $tagStyle($name) }}" data-action="sheet#open">{{ $name }}</button>@endforeach
                 </span>
-                <button type="button" class="pill pill-plain" data-action="sheet#open" aria-label="Метки"><x-ui.icon name="plus" class="size-4"/><span data-tag-chips-target="word" @if ($offer->tags) hidden @endif>Метка</span></button>
+                <button type="button" class="pill pill-plain" data-action="sheet#open" aria-label="Метки"><x-ui.icon name="add" class="size-4"/><span data-tag-chips-target="word" @if ($offer->tags) hidden @endif>Метка</span></button>
                 <x-ui.sheet id="offer-tags" title="Метки">
                     <div class="flex flex-col gap-4">
                         @include('admin.offers.fields.tags', ['form' => 'offer-form', 'label' => false])
@@ -274,10 +274,10 @@
                  редактор (в список), «+ Новый» сохраняет и открывает следующий черновик с тем же вендором. Публикуют из
                  списка («Оцененные» → «Выставить в продажу»). Модератор свой черновик удаляет корзиной, админ — в «···». --}}
             @if ($deletable && ! $admin)
-                <form method="post" action="/offers/{{ $n }}" class="draft-delete contents" data-turbo-confirm="Удалить черновик? Фото и документы удалятся вместе с ним">@csrf @method('delete')<x-ui.button variant="secondary" round class="btn-lg shrink-0" aria-label="Удалить черновик"><x-ui.icon name="trash" class="size-5"/></x-ui.button></form>
+                <form method="post" action="/offers/{{ $n }}" class="draft-delete contents" data-turbo-confirm="Удалить черновик? Фото и документы удалятся вместе с ним">@csrf @method('delete')<x-ui.button variant="secondary" round class="btn-lg shrink-0" aria-label="Удалить черновик"><x-ui.icon name="delete" class="size-5"/></x-ui.button></form>
             @endif
             <x-ui.button form="offer-form" name="then" value="close" variant="secondary" class="min-w-0 flex-1">Сохранить</x-ui.button>
-            <x-ui.button form="offer-form" name="then" value="next" class="min-w-0 flex-1"><x-ui.icon name="plus" class="size-5"/>Новый</x-ui.button>
+            <x-ui.button form="offer-form" name="then" value="next" class="min-w-0 flex-1"><x-ui.icon name="add" class="size-5"/>Новый</x-ui.button>
         @else
             <x-ui.button form="offer-form" class="min-w-0 flex-1" data-save-bar-button data-save-bar="offer-form" hidden>Сохранить изменения</x-ui.button>
         @endif

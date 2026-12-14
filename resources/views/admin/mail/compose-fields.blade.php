@@ -76,7 +76,7 @@
         <p class="flex items-center gap-2 px-4 pt-3 text-sm text-ink-muted"><x-ui.icon name="archive" class="size-4 shrink-0"/><span>{{ $refuse['deal'] ? 'Письмо уйдёт, сделка отменится, машина в «Архив»' : 'Письмо уйдёт, машина в «Архив»' }}</span></p>
     @endif
     @if ($plan ?? null)
-        <p class="flex items-center gap-2 px-4 pt-3 text-sm text-ink-muted"><x-ui.icon name="clock" class="size-4 shrink-0"/><span>Уйдёт само, когда менеджер нажмёт «Беру в работу»{{ $plan === 'wait' ? '' : '. Менеджера спросим сейчас' }}</span></p>
+        <p class="flex items-center gap-2 px-4 pt-3 text-sm text-ink-muted"><x-ui.icon name="wait" class="size-4 shrink-0"/><span>Уйдёт само, когда менеджер нажмёт «Беру в работу»{{ $plan === 'wait' ? '' : '. Менеджера спросим сейчас' }}</span></p>
     @endif
     {{-- «От» — строкой, только когда есть из чего выбрать (04.11.2026, владелец про вид редактора: серая строка с одним ящиком
          занимала место на телефоне); один ящик — скрытым полем. --}}
@@ -95,7 +95,7 @@
                     {{-- Без имени и вне формы (шаблон уезжает в шапку окна): выбор пишет скрытое поле формы и меняет подпись. --}}
                     <span class="compose-title-pick">
                         <span class="compose-title-from">(<span data-compose-from>{{ $accounts->firstWhere('slug', old('account', $account->slug))?->email ?? $account->email }}</span>)</span>
-                        <x-ui.icon name="chevron-down" class="compose-title-chev size-4"/>
+                        <x-ui.icon name="unfold" class="compose-title-chev size-4"/>
                         <select aria-label="От кого"
                                 onchange="const f = document.getElementById('compose-{{ $frame }}'); this.parentNode.querySelector('[data-compose-from]').textContent = this.selectedOptions[0].dataset.email; if (f) { f.elements.account.value = this.value; f.querySelectorAll('[data-sign-account]').forEach(s => s.hidden = s.dataset.signAccount !== this.value) }">
                             @foreach ($accounts as $a)
@@ -208,10 +208,10 @@
         {{-- «Отправить» ждёт настоящей отправки (15.11.2026, владелец: «пока письмо не отправилось, редактор тупо не закрывается,
              анимация — в редакторе при нажатии на „Отправить“»): крутилка «Отправляем», ушло — зелёная с галкой «Отправлено». --}}
         <button type="submit" class="btn btn-accent btn-s compose-send" data-compose-send-target="button" @if ($sendWarn !== '') {{ \App\Offers\Warnings::html($sendWarn, ($plan ?? null) ? 'Да, запланировать' : 'Да, отправить') }} @endif>
-            <svg class="compose-send-mark" viewBox="0 0 24 24" aria-hidden="true"><circle class="compose-send-ring" cx="12" cy="12" r="9"/><path class="compose-send-tick" d="M7.5 12.4l3 3 6-6.4"/></svg>
+            <svg class="compose-send-mark" viewBox="0 0 24 24" aria-hidden="true"><circle class="compose-send-ring" cx="12" cy="12" r="9"/><path class="compose-send-tick" d="M7.5 12.4l3 3 6-6.4"/></svg>{{-- не значок: галка рисуется по линии анимацией --}}
             <span class="compose-send-label" data-compose-send-target="label">{{ ($plan ?? null) ? 'Запланировать' : 'Отправить' }}</span>
         </button>
-        <button type="button" class="compose-tool" data-action="photos#pick" aria-label="Приложить файл" title="Приложить файл"><x-ui.icon name="clip" class="size-5"/></button>
+        <button type="button" class="compose-tool" data-action="photos#pick" aria-label="Приложить файл" title="Приложить файл"><x-ui.icon name="attach" class="size-5"/></button>
         {{-- Документ из фото одним PDF (06.11.2026, Сергей: акт выдачи проще сфоткать) — письма парковки о машине. --}}
         @if (($vehicle ?? null) && $mode !== 'forward')
             <x-ui.photo-pdf :id="'pdf-'.($frame ?? 'page')" :url="$base.'/file/pdf'" split :vehicle="$vehicle->id" append="#compose-files" label="" button="compose-tool"

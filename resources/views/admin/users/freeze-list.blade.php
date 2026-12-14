@@ -31,10 +31,10 @@
                     @foreach ($groups as [$key, $title, $options])
                         @php $sid = 'freeze-'.$user->id.'-'.$key; @endphp
                         <div class="contents" data-controller="sheet">
-                            <button type="button" class="pill !pr-2.5 bg-surface-3 text-ink" data-action="sheet#open" aria-controls="{{ $sid }}" data-freeze-filter-target="chip" data-group="{{ $key }}">{{ $title }}<x-ui.icon name="chevron-down" class="size-4"/></button>
+                            <button type="button" class="pill !pr-2.5 bg-surface-3 text-ink" data-action="sheet#open" aria-controls="{{ $sid }}" data-freeze-filter-target="chip" data-group="{{ $key }}">{{ $title }}<x-ui.icon name="unfold" class="size-4"/></button>
                             <span class="pill facet-on" aria-current="true" hidden data-freeze-filter-target="chipOn" data-group="{{ $key }}" data-title="{{ $title }}">
                                 <button type="button" class="facet-open" data-action="sheet#open" aria-controls="{{ $sid }}" data-freeze-filter-target="chipLabel"></button>
-                                <button type="button" class="facet-x" aria-label="Снять «{{ $title }}»" data-action="freeze-filter#clear" data-group="{{ $key }}"><x-ui.icon name="x" class="size-3.5"/></button>
+                                <button type="button" class="facet-x" aria-label="Снять «{{ $title }}»" data-action="freeze-filter#clear" data-group="{{ $key }}"><x-ui.icon name="close" class="size-3.5"/></button>
                             </span>
                             <x-ui.sheet :id="$sid" :title="$title" anchor>
                                 <div class="facet-tools">

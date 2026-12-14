@@ -37,13 +37,13 @@
         @elseif ($staff)
             @if ($best)
                 @php $chosen = $best->state === \App\Offers\BidState::Accepted; @endphp
-                <a href="{{ $href }}" class="btn btn-get btn-get-quiet min-w-0 shrink {{ $chosen ? 'text-accent-text' : '' }}">@if ($chosen)<x-ui.icon name="check" class="size-3.5 shrink-0"/>@endif<span class="nums">{{ \App\Support\Money::rub($best->amount) }}</span><span class="truncate font-normal opacity-80">{{ $best->user->shortName() }}{{ $active->count() > 1 ? ' +'.($active->count() - 1) : '' }}</span></a>
+                <a href="{{ $href }}" class="btn btn-get btn-get-quiet min-w-0 shrink {{ $chosen ? 'text-accent-text' : '' }}">@if ($chosen)<x-ui.icon name="selected" class="size-3.5 shrink-0"/>@endif<span class="nums">{{ \App\Support\Money::rub($best->amount) }}</span><span class="truncate font-normal opacity-80">{{ $best->user->shortName() }}{{ $active->count() > 1 ? ' +'.($active->count() - 1) : '' }}</span></a>
             @else
                 <a href="{{ $href }}" class="whitespace-nowrap text-sm text-ink-muted">Нет предложений</a>
             @endif
         @elseif ($mine)
             {{-- Своя цена — состояние (лаймовым словом с галкой), а не главная кнопка: лайм у глагола «Предложить». --}}
-            <a href="{{ $href }}" class="btn btn-get btn-get-quiet nums text-accent-text"><x-ui.icon name="check" class="size-3.5"/>{{ \App\Support\Money::rub($mine->amount) }}</a>
+            <a href="{{ $href }}" class="btn btn-get btn-get-quiet nums text-accent-text"><x-ui.icon name="selected" class="size-3.5"/>{{ \App\Support\Money::rub($mine->amount) }}</a>
         @else
             <a href="{{ $href }}" class="btn btn-get">Предложить</a>
         @endif

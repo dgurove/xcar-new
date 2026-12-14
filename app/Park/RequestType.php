@@ -28,9 +28,9 @@ enum RequestType: string
     public function icon(): string
     {
         return match ($this) {
-            self::Intake => 'req-intake',
-            self::Release => 'req-release',
-            self::Inspect => 'req-inspect',
+            self::Intake => 'intake',
+            self::Release => 'release',
+            self::Inspect => 'inspect',
         };
     }
 

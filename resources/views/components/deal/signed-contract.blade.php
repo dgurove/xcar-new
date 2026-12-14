@@ -20,7 +20,7 @@
          покупателя, а если уже подписали — можно приложить, разделить эти понятия, а то будут просить скинуть договор»). --}}
     <section {{ $attributes->class(['list deal-form min-w-0']) }}>
         <x-deal.attach-signed :deal="$deal" :base="$base" button="row sale-row signed-add">
-            <x-slot:trigger><span class="sale-row-label">Договор уже подписан?</span><span class="sale-row-value text-accent-text">Приложить</span><x-ui.icon name="clip" class="size-5 shrink-0 text-ink-dim"/></x-slot:trigger>
+            <x-slot:trigger><span class="sale-row-label">Договор уже подписан?</span><span class="sale-row-value text-accent-text">Приложить</span><x-ui.icon name="attach" class="size-5 shrink-0 text-ink-dim"/></x-slot:trigger>
         </x-deal.attach-signed>
         @error('files')<p class="field-error">{{ $message }}</p>@enderror
         @error('files.*')<p class="field-error">{{ $message }}</p>@enderror
@@ -55,9 +55,9 @@
                 <x-slot:trigger>
                     @if ($bare)
                         {{-- «Приложить» зелёным по краю значений других строк, серая скрепка — на месте «›» (16.11.2026, владелец). --}}
-                        <span class="sale-row-label">{{ $label }}</span><span class="sale-row-value text-accent-text">Приложить</span><x-ui.icon name="clip" class="size-5 shrink-0 text-ink-dim"/>
+                        <span class="sale-row-label">{{ $label }}</span><span class="sale-row-value text-accent-text">Приложить</span><x-ui.icon name="attach" class="size-5 shrink-0 text-ink-dim"/>
                     @else
-                        <x-ui.icon name="clip" class="size-5 shrink-0"/>
+                        <x-ui.icon name="attach" class="size-5 shrink-0"/>
                         <span class="min-w-0 flex-1">Приложить</span>
                     @endif
                 </x-slot:trigger>

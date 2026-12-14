@@ -8,6 +8,7 @@ import { post, request } from '../lib/http';
 import { shrink } from '../lib/image';
 import { scrollBehavior } from '../lib/motion';
 import { closeSheet, openSheet, outside } from '../sheet';
+import { icon } from '../lib/icon';
 
 // Чат по офферу. Лента дополняется фрагментами «всё после N», где N —
 // последний номер на экране: догон после обрыва идемпотентен; старое
@@ -504,7 +505,7 @@ export default class extends Controller {
             x.className = 'chat-preview-x';
             x.setAttribute('aria-label', 'Убрать');
             x.dataset.index = String(i);
-            x.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+            x.innerHTML = icon('remove', '', 'bold');
             x.addEventListener('click', (e) => this.dropFile(e));
             item.append(x);
             box.append(item);
@@ -561,7 +562,7 @@ export default class extends Controller {
         el.className = 'msg is-mine is-pending is-end';
         el.dataset.pending = '1';
         // Пока не ушло — часики вместо галочек, как в Telegram.
-        el.innerHTML = '<div class="msg-bubble"><div class="msg-text"></div><div class="msg-meta"><span class="nums"></span><svg class="msg-clock" viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="8" cy="5.5" r="4.6"/><path d="M8 3v2.7l1.6 1"/></svg></div></div>';
+        el.innerHTML = '<div class="msg-bubble"><div class="msg-text"></div><div class="msg-meta"><span class="nums"></span>' + icon('tick-wait', 'msg-clock') + '</div></div>';
         const photos = files.every((f) => f.type.startsWith('image/'));
         el.querySelector('.msg-text').textContent = text || (files.length ? `${photos ? 'Фото' : 'Файлов'}: ${files.length}` : '');
         el.querySelector('.msg-meta span').textContent = new Date().toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' });

@@ -24,5 +24,5 @@
 <div class="list list-copy">
     <div class="row justify-between gap-4"><span class="text-ink-muted">Оплата</span><span class="text-right">переводом по счёту, картой, через СБП или SberPay по ссылке</span></div>
     <div class="row justify-between gap-4"><span class="text-ink-muted">Получение</span><span class="text-right">самовывоз с парковки, указанной в предложении, по пропуску после оплаты</span></div>
-    @unless ($plain)<a href="/terms" class="row justify-between"><span>Пользовательское соглашение</span><x-ui.icon name="chevron-right" class="size-5 text-ink-dim"/></a>@endunless
+    @unless ($plain)<a href="/terms" class="row justify-between"><span>Пользовательское соглашение</span><x-ui.icon name="next" class="size-5 text-ink-dim"/></a>@endunless
 </div>

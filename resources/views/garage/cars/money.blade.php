@@ -127,7 +127,7 @@
                 <span class="block">{{ $invoice->isDocument() ? 'Счёт '.$invoice->label() : \App\Billing\PayOffer::name($invoice) }}@if ($buyerPays && $invoice->isDocument()) <span class="text-ink-muted">{{ $invoice->party?->name }}</span>@endif</span>
                 <span class="row-sub">{{ $invoice->state->label() }}@if ($invoice->remaining() > 0), до {{ \App\Support\Ago::html($invoice->due_at, words: false) }}@endif</span>
             </span>
-            @if ($pdf)<span class="flex shrink-0 items-center gap-1 text-accent-text"><x-ui.icon name="file" class="size-4"/>PDF</span>@endif
+            @if ($pdf)<span class="flex shrink-0 items-center gap-1 text-accent-text"><x-ui.icon name="document" class="size-4"/>PDF</span>@endif
         </{{ $pdf ? 'a' : 'div' }}>
     @endif
 </div>

@@ -43,7 +43,7 @@
         <button type="button" class="rail-more-btn" data-rail-fold-target="button" data-action="rail-fold#toggle" aria-expanded="false">
             <span class="rail-more-shut">Ещё {{ $rows->count() - $cut }} {{ \App\Support\Plural::of($rows->count() - $cut, ['письмо', 'письма', 'писем']) }}@if ($hiddenWaits)<span class="rail-more-dot" aria-label="есть письмо без ответа"></span>@endif</span>
             <span class="rail-more-open">Свернуть</span>
-            <x-ui.icon name="chevron-down" class="rail-more-chev size-4"/>
+            <x-ui.icon name="unfold" class="rail-more-chev size-4"/>
         </button>
     @endif
 </div>

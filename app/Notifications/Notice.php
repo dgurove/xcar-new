@@ -282,9 +282,9 @@ abstract class Notice extends Notification implements ShouldQueue
             'logistics' => 'cat-car',
             'offers', 'purchases', 'interest' => 'cat-car',
             'letters' => 'mail',
-            'people' => 'user',
+            'people' => 'person',
             'chats' => 'chat',
-            default => 'bell',
+            default => 'notifications',
         };
     }
 

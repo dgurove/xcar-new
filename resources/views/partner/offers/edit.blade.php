@@ -77,7 +77,7 @@
 
     {{-- Свой черновик без цены — удалить (опечатка в номере): редко, поэтому внизу страницы тихой кнопкой. --}}
     @if ($offer->isDeletableBy(auth()->user()))
-        <form method="post" action="/offers/{{ $offer->id }}" class="mt-8" data-turbo-confirm="Удалить черновик? Фото и документы удалятся вместе с ним">@csrf @method('delete')<x-ui.button variant="ghost" class="text-danger"><x-ui.icon name="trash" class="size-5"/> Удалить черновик</x-ui.button></form>
+        <form method="post" action="/offers/{{ $offer->id }}" class="mt-8" data-turbo-confirm="Удалить черновик? Фото и документы удалятся вместе с ним">@csrf @method('delete')<x-ui.button variant="ghost" class="text-danger"><x-ui.icon name="delete" class="size-5"/> Удалить черновик</x-ui.button></form>
     @endif
 
     {{-- Телефон: «Сохранить» и «Отправить» — плашкой снизу; на ПК они в панели «Цена». --}}

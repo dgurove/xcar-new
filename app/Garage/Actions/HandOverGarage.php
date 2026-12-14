@@ -89,16 +89,16 @@ final class HandOverGarage
         $bills = Invoice::where('deal_id', $car->deal_id)->where('direction', 'issued')
             ->where('state', InvoiceState::Issued)->where('paid', '<=', 0)->get(['total']);
         foreach ($bills as $bill) {
-            $out[] = ['file-x', 'Неоплаченный счёт на '.Money::rub($bill->total).' аннулируется'];
+            $out[] = ['cancel', 'Неоплаченный счёт на '.Money::rub($bill->total).' аннулируется'];
         }
         $costs = $car->spent(Payer::Manager);
         if ($costs > 0) {
-            $out[] = ['receipt', 'Расходы '.$name.' '.Money::rub($costs).' перейдут новому'];
+            $out[] = ['expenses', 'Расходы '.$name.' '.Money::rub($costs).' перейдут новому'];
         }
         if (DealContract::where('deal_id', $car->deal_id)->whereNotNull('buyer_user_id')->exists()) {
-            $out[] = ['user', 'Покупателя по договору новый назовёт сам'];
+            $out[] = ['person', 'Покупателя по договору новый назовёт сам'];
         }
-        $out[] = ['eye-off', $name.' перестанет видеть машину'];
+        $out[] = ['hide', $name.' перестанет видеть машину'];
 
         return $out;
     }

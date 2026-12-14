@@ -20,7 +20,7 @@
     @if ($deal->isActive() && ! $pass?->used_at)
         <button type="button" class="row justify-between text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $sheet }}:open">
             <span class="min-w-0"><span class="block">{{ $receiver ? 'Заберёт '.$receiver->labelFor(null) : 'Кто заберёт' }}</span><span class="block text-sm {{ $state[1] }}">{{ $state[0] }}</span></span>
-            <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-dim"/>
+            <x-ui.icon name="next" class="size-4 shrink-0 text-ink-dim"/>
         </button>
     @else
         <div class="row"><span class="min-w-0"><span class="block">{{ $pass?->name ?? $receiver?->name }}</span><span class="block text-sm {{ $state[1] }}">{{ $state[0] }}</span></span></div>

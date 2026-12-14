@@ -21,7 +21,7 @@
                 <span class="block text-sm text-ink-muted">{{ $v['label'] }}</span>
                 <span class="block break-words">{{ $v['current'] ? $v['current']['label'].' ' : '' }}<x-car.variant-hint :v="$v" plain/></span>
             </span>
-            <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-dim"/>
+            <x-ui.icon name="next" class="size-4 shrink-0 text-ink-dim"/>
         </button>
     @endforeach
 @elseif ($variants)

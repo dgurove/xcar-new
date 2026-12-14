@@ -159,6 +159,7 @@ return Application::configure(basePath: dirname(__DIR__))
         \App\Chats\Console\NeedsCommand::class,
         \App\Chats\Console\StepAnswersCommand::class,
         \App\Support\Console\ReleaseOrphans::class,
+        \App\Support\Console\IconsCommand::class,
         PerfPagesCommand::class,
         NetFailuresCommand::class,
         CollectValuesCommand::class,

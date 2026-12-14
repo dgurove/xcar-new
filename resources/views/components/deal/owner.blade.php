@@ -33,7 +33,7 @@
     $isVendor = $owner && $vendor && $owner->id === $vendor->id;
     $editOpen = $errors->any() && old('mode') === 'edit';
     $newOpen = $errors->any() && old('mode') === 'new';
-    $stepIcon = $owner?->kind === PartyKind::Person ? 'user' : 'building';
+    $stepIcon = ($owner?->kind ?? PartyKind::Company)->icon();
     $stepSub = ! $owner ? 'собственник не указан' : ($ready ? 'собственник' : 'собственник, нет данных');
 @endphp
 @if (! $can && $note)
@@ -65,7 +65,7 @@
                         action="change->autosubmit#submit"/>
                 @endif
                 <button type="button" class="row w-full text-left" data-controller="emit" data-action="sheet#close emit#send" data-emit-event-param="{{ $id }}-new:open">
-                    <x-ui.row-icon name="plus" size="s" tone="accent"/>
+                    <x-ui.row-icon name="add" size="s" tone="accent"/>
                     <span class="min-w-0 flex-1 text-accent-text">Другой собственник</span>
                 </button>
             </div>

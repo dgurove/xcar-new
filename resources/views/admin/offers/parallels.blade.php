@@ -45,7 +45,7 @@
                                 <span class="bid-line-row"><span class="bid-amount nums font-semibold">{{ Money::rub($p->amount) }}</span><span class="bid-line-when nums">{{ \App\Support\Ago::html($p->created_at, true, words: false) }}</span></span>
                                 {!! $state !!}
                             </span>
-                            <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-muted"/>
+                            <x-ui.icon name="next" class="size-4 shrink-0 text-ink-muted"/>
                         </button>
                     </x-slot:trigger>
                     <div class="bid-sheet-head">
@@ -62,7 +62,7 @@
                         </div>
                     </div>
                     <div class="menu-group">
-                        <form method="post" action="/work/deals/{{ $p->id }}/drop" data-turbo-confirm="Снять параллельную у {{ $p->buyer?->shortName() }}? У него сделка отменится" data-turbo-confirm-label="Снять" data-turbo-confirm-danger>@csrf<button type="submit" class="menu-item w-full text-danger"><x-ui.icon name="x" class="size-5"/>Снять параллельную…</button></form>
+                        <form method="post" action="/work/deals/{{ $p->id }}/drop" data-turbo-confirm="Снять параллельную у {{ $p->buyer?->shortName() }}? У него сделка отменится" data-turbo-confirm-label="Снять" data-turbo-confirm-danger>@csrf<button type="submit" class="menu-item w-full text-danger"><x-ui.icon name="cancel" class="size-5"/>Снять параллельную…</button></form>
                     </div>
                 </x-ui.more>
                 @if ($p->collectsBuyer() || $p->contract?->buyer_user_id)

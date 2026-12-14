@@ -78,7 +78,7 @@
                                         <x-ui.file-icon :name="$p['value'].'.pdf'" class="file-icon-s"/>
                                         <span class="min-w-0 flex-1 truncate">{{ $guess && $p['media'] === $guess->id ? 'Счёт поставщика' : $p['value'] }}</span>
                                     </label>
-                                    <a href="/files/{{ $p['media'] }}" target="_blank" class="disclose-tool" aria-label="Открыть документ"><x-ui.icon name="eye" class="size-4"/></a>
+                                    <a href="/files/{{ $p['media'] }}" target="_blank" class="disclose-tool" aria-label="Открыть документ"><x-ui.icon name="show" class="size-4"/></a>
                                 @else
                                     <label for="{{ $box }}" class="min-w-0 flex-1 cursor-pointer">
                                         <span class="disclose-kind">{{ $p['label'] ?? Disclosures::KINDS[$p['kind']] }}</span>

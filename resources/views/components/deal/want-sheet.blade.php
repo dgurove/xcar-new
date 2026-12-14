@@ -30,7 +30,7 @@
             @foreach ($first as $t){!! $row($t) !!}@endforeach
             @if ($rest->isNotEmpty())
                 <details class="group" @if ($openRest) open @endif>
-                    <summary class="row cursor-pointer list-none text-accent-text [&::-webkit-details-marker]:hidden group-open:hidden"><span class="min-w-0 flex-1">Ещё {{ $rest->count() }}</span><x-ui.icon name="chevron-right" class="size-4 text-ink-dim"/></summary>
+                    <summary class="row cursor-pointer list-none text-accent-text [&::-webkit-details-marker]:hidden group-open:hidden"><span class="min-w-0 flex-1">Ещё {{ $rest->count() }}</span><x-ui.icon name="next" class="size-4 text-ink-dim"/></summary>
                     <div class="list !rounded-none !bg-transparent">@foreach ($rest as $t){!! $row($t) !!}@endforeach</div>
                 </details>
             @endif

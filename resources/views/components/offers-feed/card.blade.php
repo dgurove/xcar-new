@@ -24,7 +24,7 @@
                 <span class="btn btn-s {{ $both ? 'btn-accent' : ($feed->telegram() ? 'btn-telegram' : 'btn-whatsapp') }} shrink-0 !h-8 rounded-full !px-3.5 max-sm:hidden">{{ $feed->telegram() && ! $both ? 'Подписаться' : 'Подключить' }}</span>
             </button>
             <form method="post" action="/account/offers-bot/hide" class="contents">
-                @csrf<button class="sheet-close -mr-1" aria-label="Скрыть"><x-ui.icon name="x" class="size-[18px]"/></button>
+                @csrf<button class="sheet-close -mr-1" aria-label="Скрыть"><x-ui.icon name="close" class="size-[18px]"/></button>
             </form>
         </div>
     </div>

@@ -9,7 +9,7 @@
     <button type="button" class="btn btn-s btn-quiet btn-round shrink-0 sort-btn" data-action="sheet#open" aria-controls="{{ $id }}" aria-label="Сортировка: {{ mb_strtolower($sort->label()) }}" @unless ($sort->isDefault()) aria-current="true" @endunless><x-ui.icon name="sort" class="size-5"/></button>
     <x-ui.sheet :id="$id" title="Сортировка" anchor class="sheet-sort">
         <div class="segment mb-3">
-            @foreach ([false => ['По возрастанию', 'arrow-up'], true => ['По убыванию', 'arrow-down']] as $desc => [$label, $icon])
+            @foreach ([false => ['По возрастанию', 'asc'], true => ['По убыванию', 'desc']] as $desc => [$label, $icon])
                 <a href="{{ $url($sort->toward((bool) $desc)) }}" data-turbo-action="replace" data-turbo-prefetch="false" @if ($sort->desc === (bool) $desc) aria-current="true" @endif><x-ui.icon :name="$icon" class="size-4"/>{{ $label }}</a>
             @endforeach
         </div>
@@ -17,7 +17,7 @@
             @foreach ($sort->options as $key => [$label])
                 <a href="{{ $url($sort->of($key)) }}" class="row" data-turbo-action="replace" data-turbo-prefetch="false" @if ($key === $sort->key) aria-selected="true" @endif>
                     <span class="min-w-0 flex-1">{{ $label }}</span>
-                    @if ($key === $sort->key)<x-ui.icon name="check" class="size-5 shrink-0 text-accent"/>@endif
+                    @if ($key === $sort->key)<x-ui.icon name="selected" class="size-5 shrink-0 text-accent"/>@endif
                 </a>
             @endforeach
         </div>

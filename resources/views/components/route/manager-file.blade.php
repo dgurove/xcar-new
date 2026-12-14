@@ -29,10 +29,10 @@
             @if ($media->collection_name === 'signed_contract')
                 <form method="post" action="/work/deals/{{ $deal->id }}/signed/{{ $media->id }}" class="contents" data-turbo-confirm="Удалить файл «{{ $name }}»?">
                     @csrf @method('DELETE')
-                    <button type="submit" class="menu-item w-full text-danger" role="menuitem"><x-ui.icon name="trash" class="size-5"/>Удалить</button>
+                    <button type="submit" class="menu-item w-full text-danger" role="menuitem"><x-ui.icon name="delete" class="size-5"/>Удалить</button>
                 </form>
             @endif
-            <button type="button" class="menu-item is-next w-full text-danger" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $id }}:open"><x-ui.icon name="x" class="size-5"/>Не тот файл, попросить заново</button>
+            <button type="button" class="menu-item is-next w-full text-danger" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $id }}:open"><x-ui.icon name="cancel" class="size-5"/>Не тот файл, попросить заново</button>
         </x-ui.more>
     @endif
 </x-ui.file>

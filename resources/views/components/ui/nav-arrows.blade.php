@@ -6,7 +6,7 @@
     @if ($index !== null)
         <span class="nums mr-1 shrink-0 text-xs font-normal text-ink-muted sm:mr-2">{{ $index }}/{{ $total }}</span>
     @endif
-    @foreach ([['prev', $prev, 'Предыдущее', 'chevron-left'], ['next', $next, 'Следующее', 'chevron-right']] as [$dir, $href, $label, $icon])
+    @foreach ([['prev', $prev, 'Предыдущее', 'back'], ['next', $next, 'Следующее', 'next']] as [$dir, $href, $label, $icon])
         @if ($href)
             <a href="{{ $href }}" rel="{{ $dir }}" data-nav-target="{{ $dir }}" data-turbo-action="replace" class="btn btn-s btn-quiet btn-round shrink-0 {{ $lg ? 'btn-lg' : '' }}" aria-label="{{ $label }}"><x-ui.icon :name="$icon" class="size-5"/></a>
         @else

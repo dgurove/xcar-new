@@ -47,7 +47,7 @@
     @if ($user && ! $estimate)<x-offer.favorite :offer="$offer"/>@endif
     @if (!$gallery && ! $estimate && $canShow)
         {{-- Кружок режима выбора: в разметке всегда, виден только когда лента в режиме (selection). --}}
-        <label class="card-check"><input type="checkbox" value="{{ $offer->id }}" aria-label="Выбрать"><span><x-ui.icon name="check" class="size-4"/></span></label>
+        <label class="card-check"><input type="checkbox" value="{{ $offer->id }}" aria-label="Выбрать"><span><x-ui.icon name="selected" class="size-4"/></span></label>
     @endif
 
     <div class="card-body">
@@ -56,7 +56,7 @@
         </div>
         @if ($estimate)
             {{-- Срок оценки на месте срока приёма; отклонили — словом впереди, срок прежний. --}}
-            @unless ($estimate->isGiven())<span class="card-when flex-wrap gap-x-1.5">@if ($estimate->rejected_at)<span class="whitespace-nowrap text-urgent">отклонили,</span>@endif<span class="inline-flex items-center gap-1 whitespace-nowrap"><x-ui.icon name="timer" class="size-3.5 {{ $estimate->isOverdue() ? 'text-danger' : 'text-ink-muted' }}"/><x-offer.estimate-left :estimate="$estimate"/></span></span>@endunless
+            @unless ($estimate->isGiven())<span class="card-when flex-wrap gap-x-1.5">@if ($estimate->rejected_at)<span class="whitespace-nowrap text-urgent">отклонили,</span>@endif<span class="inline-flex items-center gap-1 whitespace-nowrap"><x-ui.icon name="deadline" class="size-3.5 {{ $estimate->isOverdue() ? 'text-danger' : 'text-ink-muted' }}"/><x-offer.estimate-left :estimate="$estimate"/></span></span>@endunless
         @else
         <x-offer.when :offer="$offer"/>
         @endif
@@ -123,10 +123,10 @@
             <a href="{{ $href }}" class="btn btn-get btn-get-quiet">Открыть</a>
         @endif
         @if ($canShow)
-            <a href="{{ $href }}" data-show-offer="{{ $offer->id }}" class="btn btn-icon relative" aria-label="{{ $seen ? 'Открыто '.$seen.' покупателям' : 'Открыть покупателям' }}"><x-ui.icon name="users" class="size-[22px]"/>@if ($seen)<span class="badge nums">{{ $seen }}</span>@endif</a>
+            <a href="{{ $href }}" data-show-offer="{{ $offer->id }}" class="btn btn-icon relative" aria-label="{{ $seen ? 'Открыто '.$seen.' покупателям' : 'Открыть покупателям' }}"><x-ui.icon name="people" class="size-[22px]"/>@if ($seen)<span class="badge nums">{{ $seen }}</span>@endif</a>
         @endif
         @if (!$gallery && ! $estimate && $user?->canChat() && $offer->chat_enabled)
-            <a href="{{ \App\Chats\Chat::offerPath($offer->number) }}" class="btn btn-icon" aria-label="Написать в чат"><x-ui.icon name="chat" class="size-[22px]"/></a>
+            <a href="{{ \App\Chats\Chat::offerPath($offer->number) }}" class="btn btn-icon" aria-label="Написать в чат"><x-ui.icon name="write" class="size-[22px]"/></a>
         @endif
     </div>
 </article>

@@ -5,5 +5,5 @@
 @props(['action', 'name'])
 <span class="contents" data-controller="file-rename" data-file-rename-url-value="{{ $action }}" data-file-rename-name-value="{{ $name }}">
     <button type="button" class="btn btn-ghost btn-s px-2 text-ink-muted" data-file-rename-target="edit" data-action="file-rename#start" aria-label="Переименовать" title="Переименовать"><x-ui.icon name="edit" class="size-5"/></button>
-    <button type="button" class="btn btn-ghost btn-s px-2 text-accent-text" data-file-rename-target="save" data-action="file-rename#save" aria-label="Сохранить имя" hidden><x-ui.icon name="check" class="size-5"/></button>
+    <button type="button" class="btn btn-ghost btn-s px-2 text-accent-text" data-file-rename-target="save" data-action="file-rename#save" aria-label="Сохранить имя" hidden><x-ui.icon name="done" class="size-5"/></button>
 </span>

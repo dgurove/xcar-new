@@ -97,7 +97,7 @@
                                 <span class="shrink-0 text-sm text-accent-text">Данные</span><x-ui.chevron/>
                             </button>
                             <button type="button" class="row w-full text-left" data-controller="emit" data-action="sheet#close emit#send" data-emit-event-param="buyer:open">
-                                <x-ui.row-icon name="users" size="s"/><span class="min-w-0 flex-1">Из своих покупателей</span><x-ui.chevron/>
+                                <x-ui.row-icon name="people" size="s"/><span class="min-w-0 flex-1">Из своих покупателей</span><x-ui.chevron/>
                             </button>
                         </div>
                     </x-ui.sheet>

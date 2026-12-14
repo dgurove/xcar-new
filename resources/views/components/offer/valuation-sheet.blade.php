@@ -7,7 +7,7 @@
      сохранения — экран «Готово». Перетаскивание и ⌘V — в любом месте окна. --}}
 @php
     $steps = ['clean' => 'Убираем лишнее', 'match' => 'Ищем предложения', 'drop' => 'Убираем ненайденные', 'value' => 'Ставим оценочные', 'floor' => 'Считаем закупочные', 'done' => 'Готово'];
-    $ring = '<span class="valuation-mark"><span class="valuation-ring"></span><svg viewBox="0 0 24 24" class="valuation-tick"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
+    $ring = '<span class="valuation-mark"><span class="valuation-ring"></span><svg viewBox="0 0 24 24" class="valuation-tick"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{{-- не значок: галка рисуется по линии анимацией --}}</span>';
 @endphp
 <x-ui.sheet id="valuation" title="Оценка" tall class="sheet-valuation">
     <div class="valuation" data-controller="valuation" data-valuation-url-value="/offers/valuations/preview" data-valuation-file-url-value="/offers/valuations/file"
@@ -22,7 +22,7 @@
                         <kbd class="valuation-key">⌘V</kbd>
                     </button>
                     <label class="row">
-                        <x-ui.row-icon name="table"/>
+                        <x-ui.row-icon name="view-table"/>
                         <span class="min-w-0 flex-1">Таблица Excel</span>
                         <x-ui.chevron/>
                         <input type="file" accept=".xlsx,.xls,.csv,.ods" class="sr-only" data-action="change->valuation#pick">
@@ -47,7 +47,7 @@
                             <span class="row-sub" data-valuation-target="fileSub"></span>
                         </span>
                         {!! $ring !!}
-                        <button type="button" class="sheet-close valuation-file-x" data-action="valuation#reset" aria-label="Убрать файл"><x-ui.icon name="x" class="size-[18px]"/></button>
+                        <button type="button" class="sheet-close valuation-file-x" data-action="valuation#reset" aria-label="Убрать файл"><x-ui.icon name="remove" class="size-[18px]"/></button>
                     </div>
                 </div>
 
@@ -99,7 +99,7 @@
         {{-- 4. Готово. --}}
         <section class="valuation-pane valuation-done" data-valuation-target="done" hidden>
             <div class="valuation-done-body">
-                <svg viewBox="0 0 64 64" class="valuation-ok"><circle cx="32" cy="32" r="28"/><path d="M19 33l9 9 17-19"/></svg>
+                <svg viewBox="0 0 64 64" class="valuation-ok"><circle cx="32" cy="32" r="28"/><path d="M19 33l9 9 17-19"/></svg>{{-- не значок: галка рисуется по линии анимацией --}}
                 <h3 data-valuation-target="doneTitle"></h3>
                 <p class="text-ink-muted" data-valuation-target="doneSub"></p>
             </div>

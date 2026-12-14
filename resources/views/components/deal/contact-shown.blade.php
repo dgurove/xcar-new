@@ -27,7 +27,7 @@
         @php $who = $deal->buyer?->shortName() ?? 'менеджер'; @endphp
         <x-deal.manager-view :deal="$deal" :id="$id" :focus="$shownAt ? null : ManagerView::CONTACT">
             <button type="button" {{ $attributes->class(['owner-seen list-cap-act', '!text-urgent' => ! $shownAt, '!text-ink-muted !font-normal' => $shownAt && ! $open, '!font-normal' => $shownAt && $open]) }} data-action="sheet#open">
-                <x-ui.icon :name="$shownAt ? 'eye' : 'eye-off'" class="size-3.5 shrink-0"/>{{ ! $shownAt ? 'Показать менеджеру' : ($open ? 'видит '.$who : 'видел '.$who) }}
+                <x-ui.icon :name="$shownAt ? 'show' : 'hide'" class="size-3.5 shrink-0"/>{{ ! $shownAt ? 'Показать менеджеру' : ($open ? 'видит '.$who : 'видел '.$who) }}
             </button>
         </x-deal.manager-view>
     @endif
@@ -38,17 +38,17 @@
         <div {{ $attributes->class($as === 'task' ? '' : 'contents') }}>
             <x-deal.manager-view :deal="$deal" :id="$id" :focus="$shownAt ? null : ManagerView::CONTACT" :open="$as === 'task' && ! $shownAt && request()->boolean('contact')">
                 @if ($shownAt)
-                    <x-route.task-row icon="user">
+                    <x-route.task-row icon="person">
                         Менеджер видит контакт
                         <x-slot:sub>{{ $seen ?: 'с '.\App\Support\Ago::day($shownAt) }}</x-slot:sub>
                     </x-route.task-row>
                 @elseif ($nothing)
-                    <x-route.task-row icon="user" urgent :danger="$danger">
+                    <x-route.task-row icon="person" urgent :danger="$danger">
                         Контакта владельца нет
                         <x-slot:sub>{!! $sub ?? 'узнать у поставщика и вписать' !!}</x-slot:sub>
                     </x-route.task-row>
                 @else
-                    <x-route.task-row icon="user" urgent :danger="$danger">
+                    <x-route.task-row icon="person" urgent :danger="$danger">
                         Показать контакты менеджеру
                         @if ($sub)
                             <x-slot:sub>{!! $sub !!}</x-slot:sub>

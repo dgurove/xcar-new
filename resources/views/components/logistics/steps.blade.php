@@ -9,7 +9,7 @@
     @foreach ($t->steps() as $s)
         @continue(in_array($s['key'], ['logist', 'executor'], true) && (! $who || (! $new && ! $t->isSelfPickup())))
         <div class="step step--{{ $ask && $s['status'] === 'current' && $new ? 'ask' : $s['status'] }}">
-            <span class="step-dot">@if ($s['status'] === 'done')<x-ui.icon name="check" class="size-3"/>@endif</span>
+            <span class="step-dot">@if ($s['status'] === 'done')<x-ui.icon name="done" class="size-3"/>@endif</span>
             <div class="step-body">
                 <div class="step-head">
                     <span class="step-title flex-1">{{ $s['title'] }}</span>

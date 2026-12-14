@@ -160,7 +160,7 @@ final class NoticeFaces
             str_contains($path, '/deals') => 'deal',
             str_contains($path, 'logistics') || str_contains($path, '/transports') => 'cat-car',
             str_contains($path, '/offers') => 'cat-car',
-            default => 'bell',
+            default => 'notifications',
         };
     }
 

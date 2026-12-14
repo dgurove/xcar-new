@@ -11,7 +11,7 @@
 <div class="list">
     <div data-controller="sheet" class="contents">
         <button type="button" class="row w-full text-left transition-colors hover:bg-hover" data-action="sheet#open">
-            <x-ui.row-icon name="plus" tone="accent"/>
+            <x-ui.row-icon name="add" tone="accent"/>
             <span class="min-w-0 flex-1">{{ $admin ? 'Добавить' : 'Добавить покупателя' }}</span>
         </button>
         <x-ui.sheet id="invite-new" :title="$admin ? 'Добавить' : 'Покупатель'" :open="request()->boolean('add')" class="sheet-steady">

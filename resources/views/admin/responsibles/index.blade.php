@@ -27,7 +27,7 @@
                                 @if ($people->count() > 3)<span class="nums grid size-[26px] place-items-center rounded-full bg-surface-2 text-xs text-ink-muted">+{{ $people->count() - 3 }}</span>@endif
                             </span>
                         @endif
-                        <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-dim"/>
+                        <x-ui.icon name="next" class="size-4 shrink-0 text-ink-dim"/>
                     </x-ui.sheet-row>
                     <x-ui.sheet id="tab-owners-{{ $key }}" :title="$label">
                         <form method="post" action="/settings/responsibles/{{ $key }}" class="flex flex-col gap-4">

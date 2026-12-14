@@ -1,7 +1,7 @@
 <x-ui.cabinet title="Ящики">
     <div class="list">
         <a href="/settings/mailboxes/new" class="row">
-            <x-ui.row-icon name="plus" tone="accent"/>
+            <x-ui.row-icon name="add" tone="accent"/>
             <span class="min-w-0 flex-1">Новый ящик</span>
         </a>
         @foreach ($accounts as $account)
@@ -14,7 +14,7 @@
                         @elseif ($account->synced_at)<span>проверен <time datetime="{{ $account->synced_at->toIso8601String() }}" data-controller="timer" data-timer-since-value="{{ $account->synced_at->toIso8601String() }}" data-timer-human-value="true">{{ $account->synced_at->diffForHumans() }}</time></span>@endif
                     </div>
                 </div>
-                <x-ui.icon name="chevron-right" class="size-5 text-ink-dim"/>
+                <x-ui.icon name="next" class="size-5 text-ink-dim"/>
             </a>
         @endforeach
     </div>

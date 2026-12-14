@@ -584,31 +584,31 @@ class OfferController
             'published', 'refused', 'bids' => [
                 ...self::facets(),
                 ...($admin ? [
-                    Facet::toggle('urgent', 'Срочные', fn ($o) => $o->urgent())->dot('urgent')->icon('zap'),
+                    Facet::toggle('urgent', 'Срочные', fn ($o) => $o->urgent())->dot('urgent')->icon('urgent'),
                     // «Новые» — по смыслу вкладки (11.12.2026, владелец: «в „Есть подтверждения“ висят 50 старых подтверждений, которые уже
                     // просмотрели, хотят именно новые»): опубликованные — вышли в продажу за сутки (возврат в продажу ставит `published_at`
                     // заново); подтверждения — пришло живое подтверждение за сутки, как бы давно ни выставили; отказ — отказались за сутки.
-                    Facet::toggle('fresh', 'Новые', fn ($o) => self::fresh($o, $preset))->dot('fresh')->icon('sparkles'),
-                    Facet::toggle('ending', 'Горящие', fn ($o) => CatalogQuery::ending($o))->dot('hot')->icon('clock'),
+                    Facet::toggle('fresh', 'Новые', fn ($o) => self::fresh($o, $preset))->dot('fresh')->icon('fresh'),
+                    Facet::toggle('ending', 'Горящие', fn ($o) => CatalogQuery::ending($o))->dot('hot')->icon('wait'),
                     // Ни одного подтверждения, приём кончается за 3 часа (22.10.2026, владелец: «ни одно предложение не должно
                     // остаться без подтверждений»).
                     Facet::toggle('nobids', 'Без подтверждений', fn ($o) => $o->where('offers.state', OfferState::Open)->where('offers.bids_close_at', '>', now())
                         ->where('offers.bids_close_at', '<=', now()->addHours(NoBidsAlarm::HOURS))
-                        ->whereDoesntHave('bids', fn ($b) => $b->whereIn('state', [BidState::Active, BidState::Accepted])))->dot('hot')->icon('ban'),
-                    Facet::toggle('loss', 'В минус', fn ($o) => Margin::scope($o))->dot('loss')->icon('trending-down'),
+                        ->whereDoesntHave('bids', fn ($b) => $b->whereIn('state', [BidState::Active, BidState::Accepted])))->dot('hot')->icon('blocked'),
+                    Facet::toggle('loss', 'В минус', fn ($o) => Margin::scope($o))->dot('loss')->icon('price-drop'),
                 ] : []),
-                Facet::toggle('recommended', 'Рекомендуем', fn ($o) => $o->where('recommended', true))->icon('thumbs-up'),
+                Facet::toggle('recommended', 'Рекомендуем', fn ($o) => $o->where('recommended', true))->icon('approve'),
             ],
             // Продажная у самой закупочной или ниже (`Offers\Margin`, 14.10.2026) — чип, пока такие есть.
             'priced', 'slots' => [
                 ...self::facets(),
-                ...($admin ? [Facet::toggle('loss', 'В минус', fn ($o) => Margin::scope($o))->dot('loss')->icon('trending-down')] : []),
+                ...($admin ? [Facet::toggle('loss', 'В минус', fn ($o) => Margin::scope($o))->dot('loss')->icon('price-drop')] : []),
             ],
             // «Все» (16.11.2026, владелец: «фильтр по этому состоянию, по менеджеру очень не хватает», «фильтры неудобные»): первыми —
             // вкладка (та же раскладка, что группы, `OfferTabs`) и менеджер, кто держит машину (сделка по текущим условиям, иначе
             // гараж); дальше вендор, город, тип. «Заведено» здесь нет — даты заведения во «Все» нет и столбцом.
             'all', 'all_drafts', 'all_offers', 'all_deals', 'all_archive' => [
-                Facet::column('tab', 'Состояние', ['состояние', 'состояния', 'состояний'], OfferTabs::sql())->natural()->icon('layers')
+                Facet::column('tab', 'Состояние', ['состояние', 'состояния', 'состояний'], OfferTabs::sql())->natural()->icon('state')
                     ->labels(fn (array $keys) => collect([...OfferTabs::keys(), OfferTabs::OTHER])->filter(fn ($k) => in_array($k, $keys, true))
                         ->mapWithKeys(fn ($k) => [$k => new Option($k, OfferTabs::label($k))])->all()),
                 Common::manager(self::HOLDER_SQL)->none('Без менеджера'),
@@ -621,10 +621,10 @@ class OfferController
             ...(in_array($preset, ['unpriced', 'estimating'], true) ? [self::estimatorFacet()] : [
                 // Срок обязывающего горит, покупателя нет (19.10.2026, владелец: «прям ПАНИКА!!!») — красной точкой с числом; на
                 // «Есть подтверждения» — подтверждение есть, а принять не успели (`undecided`).
-                Facet::toggle('binding', 'Горит срок', fn ($o) => Binding::scope($o, $preset === 'bids' ? 'undecided' : 'panic'))->dot('danger')->icon('fire'),
+                Facet::toggle('binding', 'Горит срок', fn ($o) => Binding::scope($o, $preset === 'bids' ? 'undecided' : 'panic'))->dot('danger')->icon('urgent'),
             ]),
             // Переоценка ждёт решения (28.10.2026) — оранжевой точкой, пока такие есть.
-            Facet::toggle('reprice', 'Переоценка', fn ($o) => $o->whereHas('reprices', fn ($r) => $r->where('state', Reprice::PENDING)))->dot('hot')->icon('refresh'),
+            Facet::toggle('reprice', 'Переоценка', fn ($o) => $o->whereHas('reprices', fn ($r) => $r->where('state', Reprice::PENDING)))->dot('hot')->icon('price-drop'),
         ] : [])];
         // Шапка вкладки (17.11.2026, владелец): под кнопками — только переключатели вкладки («Горит срок», «Новые»…); выпадающих
         // быстрых чипов нет («не нужны, будем выбирать в основном меню фильтра») — всё остальное и параметры машины, денег и
@@ -900,7 +900,7 @@ class OfferController
                 ->pluck('n', 'user_id')->map(fn ($n) => (int) $n)->mapWithKeys(fn ($n, $id) => [(string) $id => $n])->all(),
         )->labels(fn (array $ids) => User::whereIn('id', array_map('intval', $ids))->with(User::withAvatar())->get()
             ->mapWithKeys(fn ($u) => [(string) $u->id => new Option((string) $u->id, $u->shortName(), user: $u)])->all())
-            ->icon('user')->dropdown();
+            ->icon('person')->dropdown();
     }
 
     public static function estimating(Builder $q): Builder
@@ -1436,7 +1436,7 @@ class OfferController
     public static function facets(): array
     {
         return [Common::vendor('offers.vendor_id')->none('Без вендора'), Common::city('coalesce(offers.sale_settlement_id, offers.settlement_id)'), Common::category(Car::sql('offers', 'category')),
-            Facet::dates('created', 'Заведено', 'offers.created_at')->icon('calendar-plus')];
+            Facet::dates('created', 'Заведено', 'offers.created_at')->icon('date-added')];
     }
 
     /** Кто держит машину — менеджер текущих условий сделки (`offers.deal_id`), иначе гаража: чип «Менеджер» во «Все». */

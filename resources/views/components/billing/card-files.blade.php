@@ -32,7 +32,7 @@
                     @if (str_starts_with((string) $m->mime_type, 'image/'))
                         <button type="button" class="btn btn-ghost btn-s card-rotate px-1.5 text-ink-muted" aria-label="Повернуть" title="Повернуть" data-action="card-files#rotate" data-card-files-id-param="{{ $m->id }}"><x-ui.icon name="rotate" class="size-5"/></button>
                     @endif
-                    <button type="button" class="btn btn-ghost btn-s px-1.5 text-ink-muted" aria-label="Удалить файл" data-action="card-files#remove" data-card-files-id-param="{{ $m->id }}"><x-ui.icon name="x" class="size-5"/></button>
+                    <button type="button" class="btn btn-ghost btn-s px-1.5 text-ink-muted" aria-label="Удалить файл" data-action="card-files#remove" data-card-files-id-param="{{ $m->id }}"><x-ui.icon name="remove" class="size-5"/></button>
                 </x-ui.file>
             @endforeach
         </div>
@@ -41,7 +41,7 @@
     {{-- Реквизиты текстом не вставляют (27.11.2026, владелец: «текстовое поле „реквизиты целиком“ надо убрать»; 30.11 вернули,
          01.12.2026 снова сняли) — только файлы карточки. --}}
     <label class="btn btn-quiet btn-block cursor-pointer">
-        <x-ui.icon name="clip" class="size-5"/> {{ $files->isEmpty() ? 'Приложить карточку организации' : 'Приложить ещё' }}
+        <x-ui.icon name="attach" class="size-5"/> {{ $files->isEmpty() ? 'Приложить карточку организации' : 'Приложить ещё' }}
         <input type="file" class="sr-only" multiple accept="image/*,application/pdf,.pdf,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" data-action="change->card-files#add">
     </label>
     <p class="px-1 text-sm text-ink-muted" data-card-files-target="hint">{{ $files->isEmpty() ? 'PDF, Word или фото, можно несколько' : 'Реквизиты можно не заполнять: внесём сами' }}</p>

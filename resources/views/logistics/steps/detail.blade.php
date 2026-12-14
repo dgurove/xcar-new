@@ -27,7 +27,7 @@
 @endphp
 @if ($move || $back)
     <div class="mt-2 flex flex-wrap gap-2">
-        @if ($move)<button type="button" class="btn btn-s btn-quiet" data-controller="emit" data-action="emit#send" data-emit-event-param="call-{{ $id }}:open"><x-ui.icon name="calendar" class="size-4"/>Перенести</button>@endif
+        @if ($move)<button type="button" class="btn btn-s btn-quiet" data-controller="emit" data-action="emit#send" data-emit-event-param="call-{{ $id }}:open"><x-ui.icon name="date" class="size-4"/>Перенести</button>@endif
         @if ($back)
             <x-ui.step-back :action="'/transports/'.$id.'/back'" :label="$undoLabel" kind="transport" variant="inline"/>
         @endif

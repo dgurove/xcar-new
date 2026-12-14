@@ -41,7 +41,7 @@
             @foreach ($groups as $key => $group)
                 @if ($grouped || $byMonth)
                     {{-- Заголовок группы сворачивает её (12.10.2026, владелец): память по парковке или месяцу в браузере. --}}
-                    <x-table.group :table="$columns" :key="($byMonth ? 'm' : 'y').$key" :title="$groupName($key, $group)" :count="$byMonth ? ($monthCounts[$key] ?? $group->count()) : $group->count()" class="is-foldable" data-group-fold-target="head" data-fold-key="{{ $byMonth ? 'm' : 'y' }}{{ $key }}" data-action="click->group-fold#toggle"><x-ui.icon name="chevron-down" class="fold-chevron size-4"/></x-table.group>
+                    <x-table.group :table="$columns" :key="($byMonth ? 'm' : 'y').$key" :title="$groupName($key, $group)" :count="$byMonth ? ($monthCounts[$key] ?? $group->count()) : $group->count()" class="is-foldable" data-group-fold-target="head" data-fold-key="{{ $byMonth ? 'm' : 'y' }}{{ $key }}" data-action="click->group-fold#toggle"><x-ui.icon name="unfold" class="fold-chevron size-4"/></x-table.group>
                 @endif
                 @foreach ($group as $vehicle){!! $rows[$vehicle->id] !!}@endforeach
             @endforeach

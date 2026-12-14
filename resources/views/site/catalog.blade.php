@@ -30,7 +30,7 @@
                     <x-slot:pillsExtra><a href="/offers/archive" class="pill">Архив</a></x-slot:pillsExtra>
                 @endif
                 <x-slot:extra>
-                    @if ($selecting && $offers->isNotEmpty() && ! \App\Support\ListView::isTable($view))<button type="button" class="btn btn-s btn-quiet shrink-0 rounded-full" @if (\App\Offers\Debts\Freezes::here()) data-ice-open @endif data-action="selection#toggle" data-selection-target="toggle" aria-pressed="false"><x-ui.icon name="check-circle" class="size-4"/><span class="hidden sm:inline">Выбрать</span></button>@endif
+                    @if ($selecting && $offers->isNotEmpty() && ! \App\Support\ListView::isTable($view))<button type="button" class="btn btn-s btn-quiet shrink-0 rounded-full" @if (\App\Offers\Debts\Freezes::here()) data-ice-open @endif data-action="selection#toggle" data-selection-target="toggle" aria-pressed="false"><x-ui.icon name="done-circle" class="size-4"/><span class="hidden sm:inline">Выбрать</span></button>@endif
                     @unless ($none)<x-ui.view-switch :current="$view" :views="\App\Support\ListView::SHELVED"/>@endunless
                 </x-slot:extra>
             </x-ui.toolbar>
@@ -100,7 +100,7 @@
                     @if (\App\Support\ListView::isTable($view))
                     <x-ui.table id="catalog-urgent" :view="$view" class="mb-4" :table="$columns">
                         <x-slot:head><x-table.head :table="$columns" :sort="$sorting"/></x-slot:head>
-                        <x-table.group :table="$columns" key="urgent" title="Срочно" :count="$urgent->count()"><x-slot:before><x-ui.icon name="fire" fill class="mr-1 inline size-4 align-[-2px] text-fire"/></x-slot:before></x-table.group>
+                        <x-table.group :table="$columns" key="urgent" title="Срочно" :count="$urgent->count()"><x-slot:before><x-ui.icon name="urgent" fill class="mr-1 inline size-4 align-[-2px] text-fire"/></x-slot:before></x-table.group>
                         @foreach ($urgent as $offer)
                             <x-offer.site-table-row :offer="$offer" :context="$context" :table="$columns"/>
                         @endforeach
@@ -192,7 +192,7 @@
             <div data-controller="sheet" data-action="selection:open@window->sheet#open" class="contents">
                 <x-ui.action-bar data-selection-target="bar" hidden>
                     <button type="button" class="btn btn-accent min-w-0 flex-1" data-action="selection#show" data-selection-submit disabled>Открыть <span class="nums" data-selection-target="count"></span></button>
-                    <button type="button" class="btn btn-quiet btn-round btn-lg" data-action="selection#cancel" aria-label="Отмена"><x-ui.icon name="x" class="size-6"/></button>
+                    <button type="button" class="btn btn-quiet btn-round btn-lg" data-action="selection#cancel" aria-label="Отмена"><x-ui.icon name="close" class="size-6"/></button>
                 </x-ui.action-bar>
                 <x-ui.sheet id="show-many" title="Открыть покупателям" wide>
                     <turbo-frame id="show-frame" data-selection-target="frame" class="block min-h-40" target="_top">

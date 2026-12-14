@@ -8,7 +8,7 @@
     @php
         $first = $files->first() ?? $docs[0];
         [$icon, $label] = match (true) {
-            $files->isNotEmpty() => ['file', 'Документы '.$files->count()],
+            $files->isNotEmpty() => ['document', 'Документы '.$files->count()],
             $first['type'] === 'letter' => ['mail', 'Письмо'],
             default => ['photo', $first['label']],
         };

@@ -1,8 +1,5 @@
-{{-- Заглушка вместо фото: силуэт ТС на мягком фоне (Phosphor fill, MIT). icon — значок типа ТС (`Cars\Category::icon()`:
-     фургон, грузовик, прицеп, спецтехника, мотоцикл); без него — легковой. Тот же вид у кадра, который не открылся
-     (`lib/photo-fallback.js`). --}}
+{{-- Заглушка вместо фото: силуэт ТС на мягком фоне. icon — смысл типа ТС (`Cars\Category::icon()`: фургон, грузовик, прицеп,
+     спецтехника, мотоцикл); без него — легковой. Тот же вид у кадра, который не открылся (`lib/photo-fallback.js`). Размер —
+     `.car-blank svg` (`h-auto` только снимает размер значка по умолчанию). --}}
 @props(['icon' => null])
-@php $shape = \App\Support\Icons::SOLID[$icon ?: 'cat-car'] ?? \App\Support\Icons::SOLID['cat-car']; @endphp
-<span {{ $attributes->merge(['class' => 'car-blank']) }} aria-hidden="true">
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="{{ $shape[1] ?? $shape[0] }}"/></svg>
-</span>
+<span {{ $attributes->merge(['class' => 'car-blank']) }} aria-hidden="true"><x-ui.icon :name="$icon ?: 'cat-car'" class="h-auto"/></span>

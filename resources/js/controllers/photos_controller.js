@@ -6,7 +6,8 @@ import { shrink } from '../lib/image';
 import { pool, sha as digest } from '../lib/upload';
 import { refreshCsrf } from '../net';
 import { loadSortable } from '../lib/sortable';
-import { openLightbox, ICONS } from '../lightbox';
+import { openLightbox } from '../lightbox';
+import { icon as iconOf } from '../lib/icon';
 import { photoMenu } from '../lib/photo-menu';
 import { visible } from '../lib/visible';
 import { clipboardFiles, clipboardHasText } from '../lib/clipboard-files';
@@ -159,7 +160,7 @@ export default class extends Controller {
         const eye = this.eyeCells().length > 0;
         // При глазе — значок открытого глаза и «14 из 28» (как рисует x-ui.photo-pack), без глаза — «28 фото».
         const words = !cells.length ? 'Нет фото' : eye ? `${open} из ${cells.length}` : `${cells.length} фото`;
-        const icon = eye && cells.length ? `<svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS.eye}"/></svg>` : '';
+        const icon = eye && cells.length ? `${iconOf('show', 'size-3.5')}` : '';
         this.countTargets.forEach((el) => {
             if (el.textContent === words && !!el.querySelector('svg') === !!icon) return;
             el.innerHTML = icon;
@@ -406,7 +407,7 @@ export default class extends Controller {
         const cell = this.cell(id), scope = this.element.closest('.photo-packs') ?? this.element;
         const star = scope.querySelector('.photo-star--main') ?? Object.assign(document.createElement('span'), {
             className: 'photo-star photo-star--main',
-            innerHTML: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON_STAR}" stroke-linejoin="round"/></svg>`,
+            innerHTML: iconOf('main-photo', 'size-[18px]', 'fill'),
         });
         star.setAttribute('aria-label', 'Главное');
         cell.querySelector('img')?.after(star);
@@ -488,10 +489,10 @@ export default class extends Controller {
         const has = (act) => !!cell.querySelector(`[data-act="${act}"]`);
         const hidden = cell.dataset.hidden === '1';
         const items = [
-            this.canMain(id) && !this.isMain(id) && { label: 'Сделать главным', icon: 'star', run: () => this.makeMain(id) },
-            has('hide') && { label: hidden ? 'Показать' : 'Скрыть', icon: hidden ? 'eye' : 'eye-off', run: () => this.perform(id, 'hide') },
+            this.canMain(id) && !this.isMain(id) && { label: 'Сделать главным', icon: 'main-photo', run: () => this.makeMain(id) },
+            has('hide') && { label: hidden ? 'Показать' : 'Скрыть', icon: hidden ? 'show' : 'hide', run: () => this.perform(id, 'hide') },
             has('rotate') && { label: 'Повернуть', icon: 'rotate', run: () => this.perform(id, 'rotate') },
-            has('delete') && { label: 'Удалить', icon: 'trash', danger: true, run: () => this.perform(id, 'delete', 'Удалить фото?') },
+            has('delete') && { label: 'Удалить', icon: 'delete', danger: true, run: () => this.perform(id, 'delete', 'Удалить фото?') },
         ].filter(Boolean);
         const back = () => this.sortable?.option('disabled', false);
         if (!items.length) { back(); return; }
@@ -733,7 +734,8 @@ export default class extends Controller {
                 // Главное — первым в нижней полосе: у главного звезда залита лаймом, у открытого кадра — контуром (нажать — сделать
                 // главным); у скрытого и где главного нет — кнопки нет.
                 {
-                    name: 'main', icon: 'star', title: 'Сделать главным', bottom: true,
+                    name: 'main', icon: 'main-photo', title: 'Сделать главным', bottom: true,
+                    iconFor: (i) => { const it = (this.viewer?.items ?? items)[i]; return it?.id && it.owner.isMain(it.id) ? 'main-photo--fill' : 'main-photo'; },
                     shown: (i) => { const it = (this.viewer?.items ?? items)[i]; return !!it?.id && it.owner.canMain(it.id); },
                     activeFor: (i) => { const it = (this.viewer?.items ?? items)[i]; return !!it?.id && it.owner.isMain(it.id); },
                     titleFor: (i) => { const it = (this.viewer?.items ?? items)[i]; return it?.id && it.owner.isMain(it.id) ? 'Главное' : 'Сделать главным'; },
@@ -746,11 +748,11 @@ export default class extends Controller {
                     },
                 },
                 // Глаз показывает состояние: открыт — фото видно, перечёркнут — скрыто.
-                { name: 'eye', icon: 'eye', title: 'Скрыть', bottom: true, iconFor: (i) => (hidden(i) ? 'eye-off' : 'eye'), titleFor: (i) => (hidden(i) ? 'Показать' : 'Скрыть'), shown: (i) => can(i, 'hide'), run: act('hide') },
+                { name: 'eye', icon: 'show', title: 'Скрыть', bottom: true, iconFor: (i) => (hidden(i) ? 'hide' : 'show'), titleFor: (i) => (hidden(i) ? 'Показать' : 'Скрыть'), shown: (i) => can(i, 'hide'), run: act('hide') },
                 { name: 'rotate', icon: 'rotate', title: 'Повернуть', bottom: true, shown: (i) => can(i, 'rotate'), run: act('rotate') },
-                { name: 'trash', icon: 'trash', title: 'Удалить', shown: (i) => can(i, 'delete'), run: act('delete', 'Удалить фото?') },
+                { name: 'trash', icon: 'delete', title: 'Удалить', shown: (i) => can(i, 'delete'), run: act('delete', 'Удалить фото?') },
                 // Кадр — на самом деле документ (ПТС снят на столе): в документы машины, его прочтут сами (07.11.2026).
-                { name: 'paper', icon: 'paper', title: 'Это документ', shown: (i) => !!this.paperUrl((this.viewer?.items ?? items)[i]), run: (i) => this.toPapers(this.viewer.items[i]) },
+                { name: 'paper', icon: 'document', title: 'Это документ', shown: (i) => !!this.paperUrl((this.viewer?.items ?? items)[i]), run: (i) => this.toPapers(this.viewer.items[i]) },
             ],
             onClose: () => { this.viewer = null; shown = null; },
         });
@@ -823,4 +825,3 @@ function withTimeout(promise, ms) {
 }
 
 // Звезда главного (`components/ui/star.blade.php`) — для метки, что переезжает на кадр, у которого её не было.
-const ICON_STAR = 'M12 3.2l2.7 5.5 6 .9-4.35 4.25 1.03 6-5.38-2.83-5.38 2.83 1.03-6L3.3 9.6l6-.9z';

@@ -11,7 +11,7 @@
             .($sub ? '<span class="block text-sm text-ink-muted">'.e($sub).'</span>' : '').'</span>';
 
         return $event
-            ? '<button type="button" class="row w-full items-center gap-4 text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="'.e($event).'">'.$body.'<svg viewBox="0 0 24 24" class="size-5 shrink-0 text-ink-dim" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>'
+            ? '<button type="button" class="row w-full items-center gap-4 text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="'.e($event).'">'.$body.'<x-ui.icon name="next" bold class="size-5 shrink-0 text-ink-dim"/></button>'
             : '<div class="row items-center gap-4">'.$body.'</div>';
     };
     $mine = fn (?\App\Users\User $u) => $u && $me && $u->is($me) ? 'вы' : $u?->shortName();

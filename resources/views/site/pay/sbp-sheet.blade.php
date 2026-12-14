@@ -59,7 +59,7 @@
     <div class="pay-sbp-done" data-pay-target="done" hidden>
         <span class="pay-mark-big pay-mark-big--ok">
             <span class="pay-mark-ring" aria-hidden="true"></span>
-            <svg class="pay-mark-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+            <svg class="pay-mark-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{{-- не значок: галка рисуется по линии анимацией --}}
         </span>
         <h3 class="pay-done-title">Оплачено</h3>
         <span class="pay-qr-sum nums">{{ \App\Support\Money::exact($amount) }}</span>

@@ -392,7 +392,7 @@ export default class extends Controller {
             const item = el('div', 'wave wave-add');
             const b = el('button', 'wave-add-btn');
             b.type = 'button';
-            b.append(this.icon('plus'), 'Добавить волну');
+            b.append(this.icon('add'), 'Добавить волну');
             b.addEventListener('click', () => this.addWave());
             item.append(b);
             parts.push(item);
@@ -428,7 +428,7 @@ export default class extends Controller {
             const x = el('button', 'wave-x');
             x.type = 'button';
             x.setAttribute('aria-label', 'Убрать волну');
-            x.append(this.icon('x'));
+            x.append(this.icon('remove'));
             x.addEventListener('click', () => this.removeWave(i));
             head.append(x);
         }
@@ -464,7 +464,7 @@ export default class extends Controller {
         const x = el('button', 'wave-x');
         x.type = 'button';
         x.setAttribute('aria-label', 'Убрать волну эксклюзива');
-        x.append(this.icon('x'));
+        x.append(this.icon('remove'));
         x.addEventListener('click', () => this.dropExclusive());
         head.append(now, tag, x);
         item.append(head);
@@ -582,7 +582,7 @@ export default class extends Controller {
             const x = el('button', 'wave-x');
             x.type = 'button';
             x.setAttribute('aria-label', `Убрать: ${this.name(k)}`);
-            x.append(this.icon('x'));
+            x.append(this.icon('remove'));
             x.addEventListener('click', () => this.drop(i, list, k));
             row.append(name, x);
             return row;
@@ -591,7 +591,7 @@ export default class extends Controller {
         if (!open) {
             const add = el('button', 'wave-more');
             add.type = 'button';
-            add.append(this.icon('plus'), 'Добавить');
+            add.append(this.icon('add'), 'Добавить');
             add.addEventListener('click', () => this.openPick(i, list));
             rows.push(add);
         }

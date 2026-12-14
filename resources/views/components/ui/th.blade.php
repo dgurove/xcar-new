@@ -4,7 +4,7 @@
 @props(['sort' => null, 'key' => null])
 <th {{ $attributes }}>
     @if ($sort && $key && $sort->has($key))
-        <a href="{{ \App\Support\Sort::url($sort->next($key)) }}" class="th-sort" data-turbo-action="replace" data-turbo-prefetch="false" @if ($sort->key === $key) aria-current="true" @endif>{{ $slot }}@if ($sort->key === $key)<x-ui.icon :name="$sort->desc ? 'arrow-down' : 'arrow-up'" class="size-3"/>@endif</a>
+        <a href="{{ \App\Support\Sort::url($sort->next($key)) }}" class="th-sort" data-turbo-action="replace" data-turbo-prefetch="false" @if ($sort->key === $key) aria-current="true" @endif>{{ $slot }}@if ($sort->key === $key)<x-ui.icon :name="$sort->desc ? 'desc' : 'asc'" class="size-3"/>@endif</a>
     @else
         {{ $slot }}
     @endif

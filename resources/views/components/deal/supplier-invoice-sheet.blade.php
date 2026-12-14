@@ -25,7 +25,7 @@
                             <span class="block truncate"><x-ui.file-name :name="$f->name ?: $f->file_name"/></span>
                             <span class="block text-sm text-ink-muted">{{ SupplierInvoice::origin($f) }}</span>
                         </span>
-                        <a href="/files/{{ $f->id }}" target="_blank" class="btn btn-ghost btn-s -my-1 px-1.5 text-ink-muted" aria-label="Открыть документ"><x-ui.icon name="eye" class="size-5"/></a>
+                        <a href="/files/{{ $f->id }}" target="_blank" class="btn btn-ghost btn-s -my-1 px-1.5 text-ink-muted" aria-label="Открыть документ"><x-ui.icon name="show" class="size-5"/></a>
                     </label>
                 @endforeach
             </div>

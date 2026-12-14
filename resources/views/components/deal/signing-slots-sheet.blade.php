@@ -26,17 +26,17 @@
                 @foreach ($slots as $i => $slot)
                     <div class="flex items-center gap-2" data-row>
                         <div class="min-w-0 flex-1"><x-ui.date :name="'slots['.$i.']'" :id="$id.'-slot-'.$i" :value="$slot" time default-time="10:00" :min="now()"/></div>
-                        @unless ($loop->first)<button type="button" class="btn btn-ghost btn-s shrink-0 px-2 text-ink-muted" data-action="repeater#remove" aria-label="Убрать время"><x-ui.icon name="x" class="size-5"/></button>@endunless
+                        @unless ($loop->first)<button type="button" class="btn btn-ghost btn-s shrink-0 px-2 text-ink-muted" data-action="repeater#remove" aria-label="Убрать время"><x-ui.icon name="remove" class="size-5"/></button>@endunless
                     </div>
                 @endforeach
             </div>
             <template data-repeater-target="template">
                 <div class="flex items-center gap-2" data-row>
                     <div class="min-w-0 flex-1"><x-ui.date name="slots[__i__]" :id="$id.'-slot-__i__'" time default-time="10:00" :min="now()"/></div>
-                    <button type="button" class="btn btn-ghost btn-s shrink-0 px-2 text-ink-muted" data-action="repeater#remove" aria-label="Убрать время"><x-ui.icon name="x" class="size-5"/></button>
+                    <button type="button" class="btn btn-ghost btn-s shrink-0 px-2 text-ink-muted" data-action="repeater#remove" aria-label="Убрать время"><x-ui.icon name="remove" class="size-5"/></button>
                 </div>
             </template>
-            <button type="button" class="btn btn-quiet btn-s mt-2" data-action="repeater#add"><x-ui.icon name="plus" class="size-4"/>Ещё время</button>
+            <button type="button" class="btn btn-quiet btn-s mt-2" data-action="repeater#add"><x-ui.icon name="add" class="size-4"/>Ещё время</button>
         </div>
         <x-ui.sheet-foot type="submit">Показать менеджеру</x-ui.sheet-foot>
     </form>

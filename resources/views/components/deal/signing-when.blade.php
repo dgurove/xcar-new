@@ -16,18 +16,18 @@
 <div {{ $attributes }}>
     @if ($line && $readonly)
         @if ($row)
-            <div class="step-task"><x-ui.row-icon name="calendar"/><x-deal.signing-wish-lines :deal="$deal" title="Просим записать" class="step-wish"/></div>
+            <div class="step-task"><x-ui.row-icon name="date"/><x-deal.signing-wish-lines :deal="$deal" title="Просим записать" class="step-wish"/></div>
         @else
-            <div class="info-row"><x-ui.icon name="calendar" class="info-icon size-5"/><x-deal.signing-wish-lines :deal="$deal" title="Просим записать"/></div>
+            <div class="info-row"><x-ui.icon name="date" class="info-icon size-5"/><x-deal.signing-wish-lines :deal="$deal" title="Просим записать"/></div>
         @endif
     @elseif ($line)
         <details class="signing-edit">
             <summary class="block">
                 <span @class(['step-task' => $row, 'info-row' => ! $row])>
                     @if ($row)
-                        <x-ui.row-icon name="calendar"/>
+                        <x-ui.row-icon name="date"/>
                     @else
-                        <x-ui.icon name="calendar" class="info-icon size-5"/>
+                        <x-ui.icon name="date" class="info-icon size-5"/>
                     @endif
                     <x-deal.signing-wish-lines :deal="$deal" :title="$title" :class="$row ? 'step-wish' : ''"/>
                 </span>

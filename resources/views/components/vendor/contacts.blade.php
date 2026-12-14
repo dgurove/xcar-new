@@ -30,7 +30,7 @@
     @endforeach
     @if ($manage)
         <div data-controller="sheet">
-            <button type="button" class="row w-full text-left text-accent-text" data-action="sheet#open"><x-ui.icon name="plus" class="size-5"/><span>Новый контакт</span></button>
+            <button type="button" class="row w-full text-left text-accent-text" data-action="sheet#open"><x-ui.icon name="add" class="size-5"/><span>Новый контакт</span></button>
             <x-ui.sheet id="contact-new" title="Контакт" :open="$errors->has('name') && ! old('contact_id')">
                 <x-vendor.contact-form :contact="null" :action="$base.'/contacts'" method="post" :sale="$sale" :yards="$yards"/>
             </x-ui.sheet>

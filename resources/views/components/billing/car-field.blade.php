@@ -16,8 +16,8 @@
             <input id="car-field-{{ $uid }}" type="text" name="car_title" value="{{ $text }}" placeholder="Марка, модель" autocomplete="off" autocorrect="off"
                    autocapitalize="words" spellcheck="false" enterkeyhint="done" class="car-field-text" data-car-field-target="input"
                    data-action="input->car-field#input focus->car-field#focus blur->car-field#blur keydown->car-field#key">
-            <span class="car-field-mark" data-car-field-target="mark" @unless ($offerId) hidden @endunless><x-ui.icon name="check" class="size-5"/></span>
-            <button type="button" class="car-field-clear" data-car-field-target="clear" data-action="car-field#clear" aria-label="Очистить" @if (! $text || $offerId) hidden @endif><x-ui.icon name="x" class="size-4"/></button>
+            <span class="car-field-mark" data-car-field-target="mark" @unless ($offerId) hidden @endunless><x-ui.icon name="done" class="size-5"/></span>
+            <button type="button" class="car-field-clear" data-car-field-target="clear" data-action="car-field#clear" aria-label="Очистить" @if (! $text || $offerId) hidden @endif><x-ui.icon name="remove" class="size-4"/></button>
         </span>
         @if ($error)<p class="field-error">{{ $error }}</p>@endif
     </div>

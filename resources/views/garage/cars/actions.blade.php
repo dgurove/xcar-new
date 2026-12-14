@@ -11,7 +11,7 @@
                 <a href="{{ $b[1] }}" class="btn {{ $i ? 'btn-quiet' : 'btn-accent' }} {{ $size }}">{{ $b[2] }}</a>
             @else
                 <button type="button" class="btn {{ $i ? 'btn-quiet' : 'btn-accent' }} {{ $size }}" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $b[1] }}:open">
-                    @if ($b[1] === 'cost-new')<x-ui.icon name="plus" class="size-5"/>@endif{{ \App\Support\Opens::label($b[2]) }}
+                    @if ($b[1] === 'cost-new')<x-ui.icon name="add" class="size-5"/>@endif{{ \App\Support\Opens::label($b[2]) }}
                 </button>
             @endif
         @endforeach

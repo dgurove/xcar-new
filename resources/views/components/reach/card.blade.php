@@ -13,7 +13,7 @@
     <section class="mt-4" data-controller="reach" @unless ($telegram) hidden @endunless>
         <div class="list-head flex items-center justify-between">
             <span>{{ $title }}</span>
-            <button type="button" class="sheet-close -mr-1" aria-label="Скрыть" data-action="reach#dismiss"><x-ui.icon name="x" class="size-[18px]"/></button>
+            <button type="button" class="sheet-close -mr-1" aria-label="Скрыть" data-action="reach#dismiss"><x-ui.icon name="remove" class="size-[18px]"/></button>
         </div>
         <div class="list">
             @if ($telegram)
@@ -26,7 +26,7 @@
             @if ($push)
                 <div class="contents" data-reach-row hidden data-controller="push" data-push-row-value="true">
                     <div class="row gap-3">
-                        <x-ui.row-icon name="bell"/>
+                        <x-ui.row-icon name="notifications"/>
                         <span class="min-w-0 flex-1">
                             <span class="block">На это устройство</span>
                             <span class="row-sub text-danger" data-push-target="state" hidden></span>

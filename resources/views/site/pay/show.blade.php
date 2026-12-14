@@ -20,9 +20,9 @@
     $mail = $known ? preg_replace_callback('/^(.)(.*)(@.*)$/u', fn ($m) => $m[1].str_repeat('•', min(6, max(1, mb_strlen($m[2])))).$m[3], $known) : null;
     $amount = $link->state === PayLinkState::Paid ? ($link->payment?->amount ?? $link->amount) : $link->amount;
     [$icon, $tone, $title] = match (true) {
-        $link->state === PayLinkState::Paid => ['check', 'open', 'Оплачено'],
-        $link->state === PayLinkState::Canceled => ['x', 'muted', 'Ссылка больше не действует'],
-        (bool) $processing => ['clock', 'urgent', 'Банк проверяет оплату'],
+        $link->state === PayLinkState::Paid => ['done', 'open', 'Оплачено'],
+        $link->state === PayLinkState::Canceled => ['cancel', 'muted', 'Ссылка больше не действует'],
+        (bool) $processing => ['wait', 'urgent', 'Банк проверяет оплату'],
         default => [null, null, null],
     };
 @endphp
@@ -59,7 +59,7 @@
             <span @class(['pay-mark-big', 'pay-mark-big--'.($link->state === PayLinkState::Paid ? 'ok' : ($processing ? 'wait' : 'off'))])>
                 @if ($link->state === PayLinkState::Paid)
                     <span class="pay-mark-ring" aria-hidden="true"></span>
-                    <svg class="pay-mark-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                    <svg class="pay-mark-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{{-- не значок: галка рисуется по линии анимацией --}}
                 @else
                     <x-ui.icon :name="$icon" class="size-9"/>
                 @endif
@@ -95,7 +95,7 @@
         <span class="pay-sum pay-sum--hero nums" data-pay-target="sum" aria-live="polite">{{ Money::exact($heroSum) }}</span>
         @if ($declined)
             <div class="pay-alert">
-                <span class="pay-alert-mark"><x-ui.icon name="x" class="size-4"/></span>
+                <span class="pay-alert-mark"><x-ui.icon name="close" class="size-4"/></span>
                 {{-- QR наклейки не «отклоняется»: вышел срок ожидания, а заплатить могли и другой суммой — «не списаны» не обещаем. --}}
                 @if ($declined->provider === 'sbp_link')
                     <span class="min-w-0 flex-1"><span class="block">Оплата по QR не найдена</span><span class="text-sm text-ink-muted">Срок ожидания вышел</span></span>
@@ -131,7 +131,7 @@
             <div data-pay-target="mailField" @if ($mailRow) hidden @endif>
                 {{-- Крестик в поле, как в iOS (владелец): виден, когда в поле что-то есть, стирает одним нажатием. --}}
                 <x-ui.field name="email" id="pay-email" label="Почта для чека" type="email" :value="old('email', $known)" autocomplete="email" placeholder="name@mail.ru" required>
-                    <x-slot:suffix><button type="button" class="pay-mail-x" data-action="pay#clearMail" aria-label="Стереть почту"><x-ui.icon name="x" class="size-3"/></button></x-slot:suffix>
+                    <x-slot:suffix><button type="button" class="pay-mail-x" data-action="pay#clearMail" aria-label="Стереть почту"><x-ui.icon name="remove" class="size-3"/></button></x-slot:suffix>
                 </x-ui.field>
             </div>
             {{-- Кнопка по выбранному способу (05.12.2026, владелец выбрал вариант 1): СБП — чёрная (в тёмной теме белая) «Оплатить по [знак] СБП»,

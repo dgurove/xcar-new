@@ -8,7 +8,7 @@
     @php $hasAsks = $extraRequest && \App\Offers\ExtraAsk::where('offer_id', $offer->id)->exists(); @endphp
     <x-mail.letters :messages="$messages" :url="'/offers/'.$n.'/letters'" :asks="$asks" :stages="$stages" split :fold="3">
         <x-slot:tools>
-            @if ($extraRequest)<button type="button" class="letters-act" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="/work/mail/new?offer={{ $n }}&extra=1"><x-ui.icon name="plus" class="size-4"/>Доп. просьба</button>@endif
+            @if ($extraRequest)<button type="button" class="letters-act" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="/work/mail/new?offer={{ $n }}&extra=1"><x-ui.icon name="add" class="size-4"/>Доп. просьба</button>@endif
         </x-slot:tools>
         @if ($hasAsks)
             <x-slot:above><x-offer.extra-request :offer="$offer" :messages="$messages" :compose="false" class="mb-4"/></x-slot:above>

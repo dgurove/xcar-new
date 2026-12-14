@@ -24,7 +24,7 @@
                 @foreach (ChooseRequisites::options($deal) as $o)
                     @php
                         $person = $o['who'] === 'buyer' ? $deal->contract?->buyer : null;
-                        $icon = $o['who'] === 'buyer' ? ($person ? null : 'user') : 'building';
+                        $icon = $o['who'] === 'buyer' ? ($person ? null : 'person') : 'company';
                     @endphp
                     @if ($o['gap'] && $o['who'] === 'buyer' && $number)
                         {{-- Данных покупателя нет — строка ведёт в его шторку (кнопки справа в строке не ставим). --}}
@@ -34,7 +34,7 @@
                             <x-ui.chevron/>
                         </a>
                     @elseif ($o['gap'])
-                        <div class="row w-full"><x-ui.row-icon :name="$icon ?? 'user'"/><span class="min-w-0 flex-1"><span class="block break-words text-ink-muted">{{ $o['title'] }}</span><span class="row-sub">{{ $o['gap'] }}</span></span></div>
+                        <div class="row w-full"><x-ui.row-icon :name="$icon ?? 'person'"/><span class="min-w-0 flex-1"><span class="block break-words text-ink-muted">{{ $o['title'] }}</span><span class="row-sub">{{ $o['gap'] }}</span></span></div>
                     @else
                         @php
                             // Покупатель с непроверенными реквизитами — проверка на странице машины (`DealController::requisites`), туда и уходим.
@@ -49,7 +49,7 @@
                             <button class="row w-full cursor-pointer text-left">
                                 @if ($person)<x-ui.row-icon><x-ui.avatar :user="$person" :size="36"/></x-ui.row-icon>@else<x-ui.row-icon :name="$icon"/>@endif
                                 <span class="min-w-0 flex-1"><span class="block break-words">{{ $o['title'] }}</span><span class="row-sub">{{ ($o['warn'] ?? null) ? 'Заполнено не всё: '.$o['warn'] : ($check ? 'Сначала проверить реквизиты' : $o['sub']) }}</span></span>
-                                @if ($chosen)<x-ui.icon name="check" class="size-5 shrink-0 text-accent-text"/>@else<x-ui.chevron/>@endif
+                                @if ($chosen)<x-ui.icon name="selected" class="size-5 shrink-0 text-accent-text"/>@else<x-ui.chevron/>@endif
                             </button>
                         </form>
                     @endif

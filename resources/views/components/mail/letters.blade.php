@@ -20,11 +20,11 @@
         <div @class(['letters-head', 'letters-head--acts' => isset($tools)])>
             <h2>{{ \App\Mail\Topic::of($main->isNotEmpty() ? $main : $all) ?? 'Письма' }} <span class="nums font-normal text-ink-muted">{{ \App\Mail\Chains\NodeTitle::count($main->isNotEmpty() ? $main : $all) }}</span></h2>
             @if ($reply && ! isset($tools))
-                <button type="button" class="letter-ib -my-2 -mr-2" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $url.(str_contains($url, '?') ? '&' : '?').'reply=1' }}" title="{{ $ours ? 'Написать' : 'Ответить' }}" aria-label="{{ $ours ? 'Написать' : 'Ответить' }}"><x-ui.icon name="mail-reply" class="size-5"/></button>
+                <button type="button" class="letter-ib -my-2 -mr-2" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $url.(str_contains($url, '?') ? '&' : '?').'reply=1' }}" title="{{ $ours ? 'Написать' : 'Ответить' }}" aria-label="{{ $ours ? 'Написать' : 'Ответить' }}"><x-ui.icon name="reply" class="size-5"/></button>
             @endif
             @isset($tools)
                 <div class="letters-acts">
-                    @if ($reply)<button type="button" class="letters-act" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $url.(str_contains($url, '?') ? '&' : '?').'reply=1' }}"><x-ui.icon name="mail-reply" class="size-4"/>{{ $ours ? 'Написать' : 'Ответить' }}</button>@endif
+                    @if ($reply)<button type="button" class="letters-act" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $url.(str_contains($url, '?') ? '&' : '?').'reply=1' }}"><x-ui.icon name="reply" class="size-4"/>{{ $ours ? 'Написать' : 'Ответить' }}</button>@endif
                     {{ $tools }}
                 </div>
             @endisset

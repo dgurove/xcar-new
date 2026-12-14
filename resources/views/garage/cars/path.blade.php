@@ -49,7 +49,7 @@
     @if ($deal)
         @php $open = $car->dealOpen(); @endphp
         <div class="step step--{{ $open ? ($asks ? 'ask' : 'current') : 'done' }}">
-            <span class="step-dot">@unless ($open)<x-ui.icon name="check" class="size-3"/>@endunless</span>
+            <span class="step-dot">@unless ($open)<x-ui.icon name="done" class="size-3"/>@endunless</span>
             <div class="step-body">
                 <div class="step-head">
                     {{-- «Покупка», а не «Документы со страховой» (18.11.2026, владелец: «максимально непонятная формулировка»; «не у страховой —
@@ -63,7 +63,7 @@
     @endif
     @foreach ($steps as $p)
         <div class="step step--{{ $p['status'] === 'current' && $p['state'] === CarState::Waiting && (str_starts_with($where, 'забрать') || $where === 'позвонить владельцу') ? 'ask' : $p['status'] }}">
-            <span class="step-dot">@if ($p['status'] === 'done')<x-ui.icon name="check" class="size-3"/>@endif</span>
+            <span class="step-dot">@if ($p['status'] === 'done')<x-ui.icon name="done" class="size-3"/>@endif</span>
             <div class="step-body">
                 <div class="step-head">
                     <span class="step-title flex-1">{{ $p['state']->label() }}</span>

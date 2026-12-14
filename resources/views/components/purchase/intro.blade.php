@@ -34,7 +34,7 @@
                     @endif
                 </p>
                 @if ($intro['carried'] > 0 && $left > 0)
-                    <p class="pi-carried"><x-ui.icon name="check" class="size-4"/><span><span class="nums">{{ $intro['carried'] }}</span> уже {{ \App\Support\Plural::of($intro['carried'], ['оценено', 'оценены', 'оценены']) }} по прошлой закупке</span></p>
+                    <p class="pi-carried"><x-ui.icon name="done" class="size-4"/><span><span class="nums">{{ $intro['carried'] }}</span> уже {{ \App\Support\Plural::of($intro['carried'], ['оценено', 'оценены', 'оценены']) }} по прошлой закупке</span></p>
                 @endif
                 @if ($p->offers_close_at)
                     <p class="pi-until">Цены до {{ \App\Support\Ago::day($p->offers_close_at, true) }}</p>

@@ -6,7 +6,7 @@
     <div class="list">
         @if ($manages)
         <a href="/buyers/interest" class="row">
-            <x-ui.row-icon name="flag"/>
+            <x-ui.row-icon name="interest"/>
             <span class="min-w-0 flex-1">Интерес</span>
             @if ($interestNew)
                 <span class="badge">{{ $interestNew }}</span>
@@ -35,7 +35,7 @@
         <div class="list">
             @foreach ($groups as $g)
                 <a href="/buyers/groups/{{ $g->id }}" class="row">
-                    <x-ui.row-icon name="users"/>
+                    <x-ui.row-icon name="people"/>
                     <span class="min-w-0 flex-1">
                         <span class="block truncate">{{ $g->name }}</span>
                         <span class="row-sub">
@@ -48,7 +48,7 @@
             @endforeach
             <div data-controller="sheet" class="contents">
                 <x-ui.sheet-row>
-                    <x-ui.row-icon name="plus" tone="accent"/>
+                    <x-ui.row-icon name="add" tone="accent"/>
                     <span class="min-w-0 flex-1">Новая группа</span>
                 </x-ui.sheet-row>
                 <x-ui.sheet id="group-new" title="Новая группа">

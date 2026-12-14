@@ -18,5 +18,5 @@
         <span class="nums">{{ $i }} из {{ $n }}</span>
     </span>
 @elseif ($state === 'ghost')
-    <span class="arrive-progress arrive-progress--wait"><x-ui.icon :name="($arrive['what'] ?? null) === 'docs' ? 'file' : 'clock'" class="size-3.5"/>{{ ($arrive['what'] ?? null) === 'docs' ? 'Документы в очереди' : 'Файлы в очереди' }}</span>
+    <span class="arrive-progress arrive-progress--wait"><x-ui.icon :name="($arrive['what'] ?? null) === 'docs' ? 'document' : 'wait'" class="size-3.5"/>{{ ($arrive['what'] ?? null) === 'docs' ? 'Документы в очереди' : 'Файлы в очереди' }}</span>
 @endif

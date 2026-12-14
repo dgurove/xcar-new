@@ -43,11 +43,11 @@
                 @endforeach
             </div>
             @if ($photos->count() > 1)
-                <button type="button" class="absolute left-2 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-surface/80 backdrop-blur hover:bg-surface" data-action="gallery#prev" aria-label="Предыдущее фото"><x-ui.icon name="chevron-left" class="size-5"/></button>
-                <button type="button" class="absolute right-2 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-surface/80 backdrop-blur hover:bg-surface" data-action="gallery#next" aria-label="Следующее фото"><x-ui.icon name="chevron-right" class="size-5"/></button>
+                <button type="button" class="absolute left-2 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-surface/80 backdrop-blur hover:bg-surface" data-action="gallery#prev" aria-label="Предыдущее фото"><x-ui.icon name="back" class="size-5"/></button>
+                <button type="button" class="absolute right-2 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-surface/80 backdrop-blur hover:bg-surface" data-action="gallery#next" aria-label="Следующее фото"><x-ui.icon name="next" class="size-5"/></button>
                 <span class="nums absolute bottom-2 right-2 rounded-(--radius-s) bg-surface/80 px-2 py-1 text-sm font-normal backdrop-blur" data-gallery-target="counter">1 / {{ $photos->count() }}</span>
             @endif
-            <button type="button" class="absolute right-2 top-2 flex size-11 items-center justify-center rounded-full bg-surface/80 backdrop-blur hover:bg-surface" data-action="gallery#open" aria-label="Открыть на весь экран"><x-ui.icon name="expand" class="size-4"/></button>
+            <button type="button" class="absolute right-2 top-2 flex size-11 items-center justify-center rounded-full bg-surface/80 backdrop-blur hover:bg-surface" data-action="gallery#open" aria-label="Открыть на весь экран"><x-ui.icon name="fullscreen" class="size-4"/></button>
         </div>
         @if ($photos->count() > 1)
             {{-- Миниатюры — одним рядом вбок (22.10.2026, владелец: «сэкономит место и удобнее»), текущая в рамке и на виду

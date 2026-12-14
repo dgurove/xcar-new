@@ -23,5 +23,5 @@
     {{-- sub — вторая строка приглушённо («Показать менеджеру?» под «Письмо от 16.11 10:26», 16.11.2026). --}}
     <span class="min-w-0 flex-1"><span class="block">{{ $slot }}</span>@isset($sub)<span class="step-task-sub">{{ $sub }}</span>@endisset</span>
     @if ($count)<span class="step-task-count nums">{{ $count }}</span>@endif
-    @unless ($static)<x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-dim"/>@endunless
+    @unless ($static)<x-ui.icon name="next" class="size-4 shrink-0 text-ink-dim"/>@endunless
 </{{ $tag }}>

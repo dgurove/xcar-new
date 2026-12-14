@@ -27,9 +27,9 @@
         <x-audience.editor :deal="$deal" :end="$end ?? null" :start="$start ?? null"/>
     @else
         <button type="button" class="field-input flex w-full items-center gap-3 text-left" data-action="sheet#open">
-            <x-ui.icon name="users" class="size-5 shrink-0 text-ink-muted"/>
+            <x-ui.icon name="people" class="size-5 shrink-0 text-ink-muted"/>
             <span class="min-w-0 flex-1" data-audience-target="summary">{{ AudienceRules::summary($rules) }}</span>
-            <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-dim"/>
+            <x-ui.icon name="next" class="size-4 shrink-0 text-ink-dim"/>
         </button>
         <x-ui.sheet :id="$sheet" :title="$label">
             <x-audience.editor :deal="$deal"/>

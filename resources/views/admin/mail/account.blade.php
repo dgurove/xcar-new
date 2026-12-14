@@ -55,8 +55,8 @@
         <x-ui.button form="account-form" class="min-w-0 flex-1" data-save-bar-button data-save-bar="account-form" hidden>{{ ($new) ? 'Сохранить' : 'Сохранить изменения' }}</x-ui.button>
         @unless ($new)
             <form method="post" action="/settings/mailboxes/{{ $account->slug }}/check">@csrf<x-ui.button variant="secondary">Проверить</x-ui.button></form>
-            <form method="post" action="/settings/mailboxes/{{ $account->slug }}/sync">@csrf<x-ui.button variant="secondary" aria-label="Синхронизировать"><x-ui.icon name="refresh" class="size-5"/></x-ui.button></form>
-            <form method="post" action="/settings/mailboxes/{{ $account->slug }}" data-turbo-confirm="Удалить ящик вместе с письмами?">@csrf @method('delete')<x-ui.button variant="danger"><x-ui.icon name="trash" class="size-5"/></x-ui.button></form>
+            <form method="post" action="/settings/mailboxes/{{ $account->slug }}/sync">@csrf<x-ui.button variant="secondary" aria-label="Синхронизировать"><x-ui.icon name="retry" class="size-5"/></x-ui.button></form>
+            <form method="post" action="/settings/mailboxes/{{ $account->slug }}" data-turbo-confirm="Удалить ящик вместе с письмами?">@csrf @method('delete')<x-ui.button variant="danger"><x-ui.icon name="delete" class="size-5"/></x-ui.button></form>
         @endunless
     </x-ui.action-bar>
 </x-ui.cabinet>

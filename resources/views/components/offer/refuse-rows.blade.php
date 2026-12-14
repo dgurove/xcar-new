@@ -47,15 +47,15 @@
                             <span class="bid-line-when nums">{!! \App\Support\Ago::html($bid->created_at, true, words: false) !!}</span>
                         </span>
                     </span>
-                    <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-muted"/>
+                    <x-ui.icon name="next" class="size-4 shrink-0 text-ink-muted"/>
                 </button>
             </div>
         @endforeach
         <div class="bid-line">
             <button type="button" class="bid-line-main" data-controller="emit" data-action="{{ $carry }}emit#send{{ $close }}" data-emit-event-param="give-{{ $n }}:open">
-                <x-ui.row-icon name="plus"/>
+                <x-ui.row-icon name="add"/>
                 <span class="min-w-0 flex-1">Другому менеджеру</span>
-                <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-muted"/>
+                <x-ui.icon name="next" class="size-4 shrink-0 text-ink-muted"/>
             </button>
         </div>
     </div>
@@ -66,7 +66,7 @@
                 <button type="button" class="bid-line-main group" data-action="refuse#resale" aria-expanded="false" data-refuse-target="resaleRow">
                     <x-ui.row-icon name="undo"/>
                     <span class="min-w-0 flex-1">Вернуть в продажу</span>
-                    <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-muted transition-transform group-aria-expanded:rotate-90"/>
+                    <x-ui.icon name="next" class="size-4 shrink-0 text-ink-muted transition-transform group-aria-expanded:rotate-90"/>
                 </button>
                 {{-- На сколько часов — тут же, под строкой: никто не подтвердит — в архив и поставщику «не актуально» (только
                      Т-Страхование, `SaleTerm::refusalLapses`); у остальных — срок поставщика строкой. --}}
@@ -84,7 +84,7 @@
                 <button type="button" class="bid-line-main" data-action="sheet#open">
                     <x-ui.row-icon name="undo"/>
                     <span class="min-w-0 flex-1">Вернуть в продажу</span>
-                    <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-muted"/>
+                    <x-ui.icon name="next" class="size-4 shrink-0 text-ink-muted"/>
                 </button>
             @endif
         </div>
@@ -92,7 +92,7 @@
             <div class="bid-line">
                 <button type="submit" name="next" value="later" class="bid-line-main"
                     data-turbo-confirm="{{ \App\Offers\Warnings::TITLE }}" data-turbo-confirm-text="Сделка отменится, машина подождёт во вкладке «Отказ от сделки»" data-turbo-confirm-label="Да, отложить" data-turbo-confirm-cancel="{{ \App\Offers\Warnings::cancel() }}" data-turbo-confirm-danger>
-                    <x-ui.row-icon name="clock"/>
+                    <x-ui.row-icon name="wait"/>
                     <span class="min-w-0 flex-1">Решу позже</span>
                 </button>
             </div>
@@ -105,7 +105,7 @@
                 @endunless
                 <button type="button" class="bid-line-main text-danger" data-action="refuse#drop" data-refuse-url-param="{{ $letter }}"
                     data-refuse-text-param="{{ $sheet ? \App\Offers\Warnings::DROP_DEAL : \App\Offers\Warnings::DROP_CAR }}">
-                    <x-ui.row-icon name="ban" class="!text-danger"/>
+                    <x-ui.row-icon name="blocked" class="!text-danger"/>
                     <span class="min-w-0 flex-1">Отказаться…</span>
                 </button>
             </div>

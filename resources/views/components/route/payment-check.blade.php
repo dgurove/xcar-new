@@ -15,7 +15,7 @@
     $fee = $deal->invoices()->where('kind', ChargeKind::Selection)->where('state', InvoiceState::Issued)->get()->first(fn ($i) => $i->remaining() > 0);
     $stage = $position->stage;
 @endphp
-<x-route.task-row icon="user" static>
+<x-route.task-row icon="person" static>
     {{ $invoice->party?->name ?? $deal->buyer?->name }}
     <x-slot:sub>{{ Money::rub($ours->sum('amount')) }} {{ $where }}, сообщил {{ Ago::day($payment->created_at) }}</x-slot:sub>
 </x-route.task-row>

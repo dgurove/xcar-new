@@ -48,9 +48,9 @@
         <x-ui.row-link :key="$n"><span class="cell-title">@if ($tone && $tone !== 'urgent')<span class="card-tone card-tone--{{ $tone }}" aria-label="{{ $estimate ? 'Нужно оценить' : match ($tone) { 'only' => 'Только вам', 'hot' => 'Горящее', 'urgent' => 'Срочно', default => 'Новое' } }}"></span>@endif<span class="cell-name">{{ $offer->title() }}@if ($year = $offer->carRecord()->year)<span class="cell-year"> {{ $year }}</span>@endif</span>@if ($offer->recommended)<x-offer.recommended/>@endif{{ "" }}@if ($offer->isUrgent())<x-offer.urgent/>@endif{{ "" }}@if ($plainEnd)<span class="line-end sm:hidden">@if ($price->shown()){{ $price::money($price->to) }}@else<span class="text-accent-text">Узнать</span>@endif</span>@endif</span></x-ui.row-link>
         <span @class(['cell-sub', 'cell-sub--wrap' => $plainEnd])>
             @unless ($estimate)<span class="sm:hidden">№ {{ $n }}</span>@endunless
-            @if ($estimate)@unless ($estimate->isGiven())<span class="cell-timer sm:hidden"><x-ui.icon name="timer" class="size-3.5"/><x-offer.estimate-left :estimate="$estimate" word=""/></span>@endunless
+            @if ($estimate)@unless ($estimate->isGiven())<span class="cell-timer sm:hidden"><x-ui.icon name="deadline" class="size-3.5"/><x-offer.estimate-left :estimate="$estimate" word=""/></span>@endunless
             @elseif ($gallery)<x-offer.gallery-left :offer="$offer" word="" class="sm:hidden"/>
-            @elseif ($left !== null && $left > 0)<span class="cell-timer sm:hidden {{ $offer->isEndingSoon() ? 'text-urgent' : 'text-ink-muted' }}"><x-ui.icon name="timer" class="size-3.5"/><span class="nums" data-controller="timer" data-timer-until-value="{{ $offer->closesAt()->toIso8601String() }}" data-timer-done-value="приём закрыт" data-timer-coarse-value="true" data-timer-word-value="">{{ \App\Support\Ago::left($offer->closesAt(), '') }}</span></span>
+            @elseif ($left !== null && $left > 0)<span class="cell-timer sm:hidden {{ $offer->isEndingSoon() ? 'text-urgent' : 'text-ink-muted' }}"><x-ui.icon name="deadline" class="size-3.5"/><span class="nums" data-controller="timer" data-timer-until-value="{{ $offer->closesAt()->toIso8601String() }}" data-timer-done-value="приём закрыт" data-timer-coarse-value="true" data-timer-word-value="">{{ \App\Support\Ago::left($offer->closesAt(), '') }}</span></span>
             @elseif ($archived)<span class="sm:hidden">в архиве</span>
             @elseif ($bids && !$offer->openFor($user))<span class="sm:hidden">приём закрыт</span>@endif
             @if ($plainEnd && ($price->withFrom() && $price->shown() || $myBid))<span class="line-end sm:hidden">@if ($price->shown() && $price->withFrom())<span>{{ $price::money($price->from) }}</span>@endif{{ "" }}@if ($myBid?->hasPendingCounter())<span class="text-accent-text">контр {{ $price::money($myBid->counter_amount) }}</span>@elseif ($myBid)<span>{{ $myBid->isGarage() ? 'в гараж' : 'ваша '.$price::money($myBid->amount) }}</span>@endif</span><span class="line-break sm:hidden"></span>@endif
@@ -65,9 +65,9 @@
         @break
         @case('deadline')
     <td class="{{ $col->classes() }}">
-        @if ($estimate)@unless ($estimate->isGiven())<span class="cell-timer"><x-ui.icon name="timer" class="size-3.5"/><x-offer.estimate-left :estimate="$estimate" word=""/></span>@endunless
+        @if ($estimate)@unless ($estimate->isGiven())<span class="cell-timer"><x-ui.icon name="deadline" class="size-3.5"/><x-offer.estimate-left :estimate="$estimate" word=""/></span>@endunless
         @elseif ($gallery)<x-offer.gallery-left :offer="$offer"/>
-        @elseif ($left !== null && $left > 0)<span class="cell-timer {{ $offer->isEndingSoon() ? 'text-urgent' : 'text-ink-muted' }}"><x-ui.icon name="timer" class="size-3.5"/><span class="nums" data-controller="timer" data-timer-until-value="{{ $offer->closesAt()->toIso8601String() }}" data-timer-done-value="Приём закрыт" data-timer-coarse-value="true" data-timer-word-value="">{{ \App\Support\Ago::left($offer->closesAt(), '') }}</span></span>
+        @elseif ($left !== null && $left > 0)<span class="cell-timer {{ $offer->isEndingSoon() ? 'text-urgent' : 'text-ink-muted' }}"><x-ui.icon name="deadline" class="size-3.5"/><span class="nums" data-controller="timer" data-timer-until-value="{{ $offer->closesAt()->toIso8601String() }}" data-timer-done-value="Приём закрыт" data-timer-coarse-value="true" data-timer-word-value="">{{ \App\Support\Ago::left($offer->closesAt(), '') }}</span></span>
         @elseif ($archived)<span class="text-ink-muted">В архиве</span>
         @elseif ($bids && !$offer->openFor($user))<span class="text-ink-muted">Приём закрыт</span>@endif
     </td>

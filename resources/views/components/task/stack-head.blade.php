@@ -33,7 +33,7 @@
         @endif
     </span>
     <span class="task-head-n nums">{{ $stack['count'] }}</span>
-    <x-ui.icon name="chevron-right" class="task-chev size-4 shrink-0"/>
+    <x-ui.icon name="next" class="task-chev size-4 shrink-0"/>
 @if ($href)
 </a>
 @else

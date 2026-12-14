@@ -41,7 +41,7 @@
     <dialog id="{{ $id }}" class="sheet sheet-wide" data-share-target="dialog" data-action="click->share#backdrop">
         <div class="mb-4 flex items-center justify-between gap-4">
             <h2 class="text-lg">Поделиться</h2>
-            <button type="button" class="sheet-close ml-auto" data-action="share#close" aria-label="Закрыть"><x-ui.icon name="x" class="size-[18px]"/></button>
+            <button type="button" class="sheet-close ml-auto" data-action="share#close" aria-label="Закрыть"><x-ui.icon name="close" class="size-[18px]"/></button>
         </div>
         {{-- Сверху — что отправить словами (строки, текст, ссылка) и кнопки отправки, в самом низу — кадры, их бывают сотни
              (02.11.2026, владелец: «то, что может быть огромного количества, всегда снизу», «кнопки над фотками, чтобы до них не
@@ -111,9 +111,9 @@
                             <label class="relative aspect-[4/3] cursor-pointer overflow-hidden rounded-(--radius-s) bg-surface-3">
                                 <input type="checkbox" class="peer sr-only" value="{{ $media->id }}" data-share-target="photo" @checked($nth++ < \App\Offers\Share\SharePdf::PREPARED) data-action="share#photosChanged">
                                 <img src="{{ \App\Media\MediaUrl::for($media, 'thumb') }}" alt="" class="size-full object-cover opacity-40 peer-checked:opacity-100" loading="lazy">
-                                <span class="absolute right-1 top-1 hidden size-5 items-center justify-center rounded-full bg-accent text-white peer-checked:flex"><x-ui.icon name="check" class="size-3.5"/></span>
+                                <span class="absolute right-1 top-1 hidden size-5 items-center justify-center rounded-full bg-accent text-white peer-checked:flex"><x-ui.icon name="selected" class="size-3.5"/></span>
                                 {{-- Скрыт с витрины (глазик) — отдать можно, но видно, что на сайте его нет. --}}
-                                @if (\App\Media\Hidden::is($media))<span class="absolute bottom-1 left-1 flex size-5 items-center justify-center rounded-full bg-black/55 text-white" title="Скрыто на сайте"><x-ui.icon name="eye-off" class="size-3.5"/></span>@endif
+                                @if (\App\Media\Hidden::is($media))<span class="absolute bottom-1 left-1 flex size-5 items-center justify-center rounded-full bg-black/55 text-white" title="Скрыто на сайте"><x-ui.icon name="hide" class="size-3.5"/></span>@endif
                             </label>
                         @endforeach
                     </div>

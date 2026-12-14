@@ -5,7 +5,7 @@
     @foreach ($steps as $step)
         @php $partial = match (true) { $step->key === 'report-release' => 'report', in_array($step->key, ['intake', 'report', 'release'], true) => 'act', str_starts_with($step->key, 'reply') => 'reply', default => $step->key }; $r = $step->request; @endphp
         <div class="step step--{{ $step->state }}{{ $step->danger ? ' step--danger' : '' }}{{ $step->key === 'reply' || ($step->key === 'buyer' && $step->state === Step::TODO && $step->at) ? ' step--ask' : '' }}">
-            <span class="step-dot">@if ($step->isDone() && ! $step->danger)<x-ui.icon name="check" class="size-3"/>@endif</span>
+            <span class="step-dot">@if ($step->isDone() && ! $step->danger)<x-ui.icon name="done" class="size-3"/>@endif</span>
             <div class="step-body">
                 @if ($step->key === 'refused')
                     {{-- Отказ покупателя: раскрывать нечего, причина и кто записал стоят серым текстом прямо в строке. --}}
@@ -24,7 +24,7 @@
                             @elseif ($step->at)<span class="fact nums">{{ \App\Support\Ago::html($step->at, $step->key !== 'letter', words: false) }}</span>@endif
                             @foreach ($step->chips as $chip)<span class="fact max-w-[14rem]"><span class="truncate">{{ $chip }}</span></span>@endforeach
                             @if ($step->hint)<span class="min-w-0 truncate text-sm text-ink-muted">{{ $step->hint }}</span>@endif
-                            <x-ui.icon name="chevron-down" class="step-chevron ml-auto size-4 shrink-0 self-center text-ink-dim"/>
+                            <x-ui.icon name="unfold" class="step-chevron ml-auto size-4 shrink-0 self-center text-ink-dim"/>
                         </summary>
                         @include('park.vehicles.steps.done')
                     </details>

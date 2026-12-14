@@ -11,7 +11,7 @@
         <div class="steps">
             @foreach ($items as $it)
                 <div class="step step--{{ $it['state'] }}">
-                    <span class="step-dot">@if ($it['state'] === 'done')<x-ui.icon name="check" class="size-3"/>@endif</span>
+                    <span class="step-dot">@if ($it['state'] === 'done')<x-ui.icon name="done" class="size-3"/>@endif</span>
                     <div class="step-body">
                         <div class="step-head items-baseline">
                             <span class="step-title flex-1">{{ $it['title'] }}</span>

@@ -40,7 +40,7 @@
         <div class="msg-bubble {{ !$readonly && !$deleted ? 'has-more' : '' }}" @if ($m->text && !$deleted) data-text="{{ $m->text }}" @endif>
             {{-- Меню пузыря — кружок «⌄» в углу (17.11.2026, владелец: удаление «красиво, удобно, ненавязчиво»; правую кнопку
                  никто не знал): на ПК при наведении, на телефоне всегда и ещё долгим нажатием (11.12.2026, владелец). --}}
-            @if (!$readonly && !$deleted)<button type="button" class="msg-more" data-action="chat#more" aria-label="Действия с сообщением"><x-ui.icon name="chevron-down" class="size-4"/></button>@endif
+            @if (!$readonly && !$deleted)<button type="button" class="msg-more" data-action="chat#more" aria-label="Действия с сообщением"><x-ui.icon name="unfold" class="size-4"/></button>@endif
             {{-- Имя над чужим пузырём — где на той стороне могут быть разные люди (площадка) или читает сотрудник; покупателю и его менеджеру имя говорит полоса сверху. --}}
             {{-- То же имя, что в шапке чата, не повторяем (20.11.2026, владелец: «зачем имя писать, если сверху имя написано»): у
                  пузыря оно — только когда на той стороне пишет не тот, кто в шапке. --}}
@@ -50,8 +50,8 @@
             @endif
             @if ($images->isNotEmpty())
                 <div class="msg-photos {{ $images->count() > 1 ? 'is-grid' : '' }} {{ $images->count() % 2 === 1 && $images->count() > 1 ? 'is-odd' : '' }}">
-                    @foreach ($images as $f)<a href="/chats/{{ $m->chat_id }}/files/{{ $f->id }}" data-action="chat#view:prevent" data-file="{{ $f->id }}" @if ($toDeal) data-deal @endif @if ($f->deal_as) data-deal-as="{{ $f->deal_as }}" @endif><img src="/chats/{{ $m->chat_id }}/files/{{ $f->id }}?feed=1" @if ($size = $f->sizeStyle()) style="{{ $size }}" @endif data-thumb="/chats/{{ $m->chat_id }}/files/{{ $f->id }}?thumb=1" alt="" loading="lazy" decoding="async">@if ($f->deal_as && ! $oneMark)<span class="msg-deal-mark"><x-ui.icon name="check" class="size-3"/>{{ \App\Chats\Actions\FileToDeal::MARKS[$f->deal_as] ?? '' }}</span>@endif</a>@endforeach
-                    @if ($oneMark)<span class="msg-deal-mark"><x-ui.icon name="check" class="size-3"/>{{ \App\Chats\Actions\FileToDeal::MARKS[$oneMark] ?? '' }} в сделке</span>@endif
+                    @foreach ($images as $f)<a href="/chats/{{ $m->chat_id }}/files/{{ $f->id }}" data-action="chat#view:prevent" data-file="{{ $f->id }}" @if ($toDeal) data-deal @endif @if ($f->deal_as) data-deal-as="{{ $f->deal_as }}" @endif><img src="/chats/{{ $m->chat_id }}/files/{{ $f->id }}?feed=1" @if ($size = $f->sizeStyle()) style="{{ $size }}" @endif data-thumb="/chats/{{ $m->chat_id }}/files/{{ $f->id }}?thumb=1" alt="" loading="lazy" decoding="async">@if ($f->deal_as && ! $oneMark)<span class="msg-deal-mark"><x-ui.icon name="done" class="size-3"/>{{ \App\Chats\Actions\FileToDeal::MARKS[$f->deal_as] ?? '' }}</span>@endif</a>@endforeach
+                    @if ($oneMark)<span class="msg-deal-mark"><x-ui.icon name="done" class="size-3"/>{{ \App\Chats\Actions\FileToDeal::MARKS[$oneMark] ?? '' }} в сделке</span>@endif
                 </div>
             @endif
             {{-- Файл — как в Telegram (25.11.2026, владелец прислал снимок): значок слева, имя, под ним «вес - Скачать» (дефис — как у Telegram, исключение владельца); значок и имя
@@ -64,7 +64,7 @@
                         <span class="msg-file-name"><x-ui.file-name :name="$f->name"/></span>
                     </a>
                     <div class="msg-file-sub"><span class="nums">{{ \App\Support\FileSize::short($f->size) }}</span>@if (!$deleted)<span aria-hidden="true">-</span><a href="{{ $href }}" download="{{ $f->name }}" class="msg-file-get" data-controller="file" data-action="file#share" data-file-name="{{ $f->name }}">Скачать</a>@endif</div>
-                    @if ($f->deal_as && !$deleted)<div class="msg-file-deal"><x-ui.icon name="check" class="size-3.5"/>{{ \App\Chats\Actions\FileToDeal::MARKS[$f->deal_as] ?? '' }} в сделке</div>@endif
+                    @if ($f->deal_as && !$deleted)<div class="msg-file-deal"><x-ui.icon name="done" class="size-3.5"/>{{ \App\Chats\Actions\FileToDeal::MARKS[$f->deal_as] ?? '' }} в сделке</div>@endif
                 </div>
             @endforeach
             @if ($deleted)

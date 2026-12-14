@@ -32,7 +32,7 @@
         @unless ($access)
             <div data-controller="sheet" class="list">
                 <x-ui.sheet-row>
-                    <x-ui.row-icon name="key" tone="accent"/>
+                    <x-ui.row-icon name="password" tone="accent"/>
                     <span class="min-w-0 flex-1">
                         <span class="block">Дать доступ</span>
                         <span class="row-sub">Сейчас только данные для сделок, войти не может</span>
@@ -57,7 +57,7 @@
             <div class="list">
                 <div data-controller="sheet" class="contents">
                     <x-ui.sheet-row>
-                        <x-ui.row-icon name="eye"/>
+                        <x-ui.row-icon name="show"/>
                         <span class="min-w-0 flex-1">
                             <span class="block">Видит</span>
                             <span class="row-sub nums">{{ $seesAll ? 'Все предложения' : 'Выбранные' }}, {{ $seenCount }}{{ $seesAll && $buyer->buyer_show_vin ? ', с VIN' : '' }}</span>
@@ -98,7 +98,7 @@
                     data-turbo-confirm-text="{{ $buyer->shortName() }} больше не сможет войти и не увидит предложения. Данные для сделок останутся, доступ можно открыть снова.">
                     @csrf @method('delete')
                     <button type="submit" class="row w-full text-left">
-                        <x-ui.row-icon name="eye-off" tone="danger"/>
+                        <x-ui.row-icon name="hide" tone="danger"/>
                         <span class="min-w-0 flex-1 text-danger">Закрыть доступ</span>
                     </button>
                 </form>
@@ -133,7 +133,7 @@
                         </div>
                     @endif
                     <x-ui.action-bar>
-                        <button type="button" class="btn btn-accent min-w-0 flex-1 md:flex-none" data-action="sheet#open"><x-ui.icon name="plus" class="size-5"/> Открыть предложения</button>
+                        <button type="button" class="btn btn-accent min-w-0 flex-1 md:flex-none" data-action="sheet#open"><x-ui.icon name="add" class="size-5"/> Открыть предложения</button>
                     </x-ui.action-bar>
                 </div>
             @endunless
@@ -147,7 +147,7 @@
         <div class="list">
             <div data-controller="sheet" class="contents">
                 <x-ui.sheet-row>
-                    <x-ui.row-icon name="file"/>
+                    <x-ui.row-icon name="document"/>
                     <span class="min-w-0 flex-1">
                         <span class="block">Паспорт</span>
                         <span @class(['row-sub', 'text-open' => $ready])>{{ $passportStatus }}</span>
@@ -167,7 +167,7 @@
             @if ($manages && $groups->isNotEmpty())
                 <div data-controller="sheet" class="contents">
                     <x-ui.sheet-row>
-                        <x-ui.row-icon name="users"/>
+                        <x-ui.row-icon name="people"/>
                         <span class="min-w-0 flex-1">
                             <span class="block">Группы</span>
                             <span class="row-sub truncate">{{ $buyer->groups->pluck('name')->implode(', ') ?: 'Не в группах' }}</span>
@@ -179,7 +179,7 @@
                             @csrf @method('put')
                             <input type="hidden" name="groups[]" value="" disabled>
                             @foreach ($groups as $g)
-                                <label class="row row-check"><x-ui.row-icon name="users" size="s"/><span class="min-w-0 flex-1 truncate">{{ $g->name }}</span><span class="check"><input type="checkbox" name="groups[]" value="{{ $g->id }}" @checked($buyer->groups->contains('id', $g->id)) data-action="change->autosubmit#submit"></span></label>
+                                <label class="row row-check"><x-ui.row-icon name="people" size="s"/><span class="min-w-0 flex-1 truncate">{{ $g->name }}</span><span class="check"><input type="checkbox" name="groups[]" value="{{ $g->id }}" @checked($buyer->groups->contains('id', $g->id)) data-action="change->autosubmit#submit"></span></label>
                             @endforeach
                         </form>
                     </x-ui.sheet>

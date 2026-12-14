@@ -4,7 +4,7 @@
 @props(['section' => false])
 <div class="letters-head letters-head--acts">
     <h2 @class(['!text-sm !font-normal !text-ink-muted' => $section])>Документы</h2>
-    <div class="letters-acts"><label class="letters-act relative cursor-pointer"><input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx,.xls,.xlsx" multiple class="sr-only" data-photos-target="input" data-action="change->photos#upload"><x-ui.icon name="plus" class="size-4"/>Добавить</label></div>
+    <div class="letters-acts"><label class="letters-act relative cursor-pointer"><input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx,.xls,.xlsx" multiple class="sr-only" data-photos-target="input" data-action="change->photos#upload"><x-ui.icon name="add" class="size-4"/>Добавить</label></div>
 </div>
 <div hidden data-photos-target="progress" class="mb-3">
     <div class="mb-1 text-sm text-ink-muted" data-label></div>

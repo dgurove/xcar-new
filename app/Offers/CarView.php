@@ -546,7 +546,7 @@ final class CarView
             // «Гараж» окну показать нечего — раздела нет, его действия здесь (12.11.2026).
             if (! $this->page && $this->garageQuiet() && ($garage = $this->garageMenu())) {
                 $work[] = array_map(fn ($m) => $m[0] === 'emit'
-                    ? $emit($m[1], $m[2], $m[1] === 'cost-new' ? 'plus' : 'edit')
+                    ? $emit($m[1], $m[2], $m[1] === 'cost-new' ? 'add' : 'edit')
                     : $post($m[2], $m[3], 'edit', [], $m[1] === 'DELETE', ($m[4] ?? null) ?: null, method: in_array($m[1], ['POST', 'post'], true) ? null : strtolower($m[1])), $garage);
             }
             // Пустая заметка в окне не рисуется — пунктом «⋯»: нажатие показывает её поле на месте (12.11.2026, владелец: «мусор»).
@@ -559,20 +559,20 @@ final class CarView
             $taskItems = [];
             foreach ($v['dealing'] ? [] : \App\Tasks\Task::open()->where('offer_id', $o->id)->where('kind', '!=', \App\Tasks\Kind::Manager->value)->with('users:id')->get() as $task) {
                 if ($task->passableBy($this->user)) {
-                    $taskItems[] = $emit('task-pass-'.$task->id, 'Передать задачу…', 'users');
+                    $taskItems[] = $emit('task-pass-'.$task->id, 'Передать задачу…', 'people');
                 }
                 if ($task->cancellableBy($this->user)) {
-                    $taskItems[] = $emit('task-cancel-'.$task->id, 'Отменить поручение', 'x', true);
+                    $taskItems[] = $emit('task-cancel-'.$task->id, 'Отменить поручение', 'cancel', true);
                 }
             }
             if (! $v['dealing']) {
-                $work[] = [...$taskItems, $emit('task-new-'.$n, 'Поручить…', 'user')];
+                $work[] = [...$taskItems, $emit('task-new-'.$n, 'Поручить…', 'person')];
             }
         }
 
         // «Передать…» гаражную (08.12.2026 — и модератору, `handGarage`).
         if ($v['handGarage']) {
-            $groups[] = [$emit('garage-holder-'.$n, 'Передать…', 'user')];
+            $groups[] = [$emit('garage-holder-'.$n, 'Передать…', 'person')];
         }
         // «Отдать…» идущую сделку менеджера любому менеджеру (10.12.2026, владелец: «у модеров должно быть право отдавать в
         // сделку не только из резерва, а любому менеджеру, как у админа»): та же шторка, что «Другому менеджеру» в «Отказе от
@@ -585,7 +585,7 @@ final class CarView
             $step = StepOffers::of($o, $this->user);
             if ($v['publishItems'] && ! $v['publishButton']) {
                 $groups[] = [['kind' => 'view', 'view' => 'admin.car.publish-items'],
-                    $emit('publish-day', 'Другой день…', 'calendar'), $emit('urgent', 'Срочно…', 'fire') + ['fire' => true]];
+                    $emit('publish-day', 'Другой день…', 'date'), $emit('urgent', 'Срочно…', 'urgent') + ['fire' => true]];
             }
             if ($v['giveMenu'] && ! $v['publishButton'] && ! $v['giveButton']) {
                 $groups[] = [$emit('give-'.$n, 'Отдать…', 'deal')];
@@ -596,7 +596,7 @@ final class CarView
             // Страница — у неё строка «Показ» сделки (`x-offer.showing`); окно — идёт публикация, факт «у других менеджеров до …»
             // в сведениях шапки (и строка шага «Переоценка»). Оттуда же шторка правит и снимает — пунктом не повторяем.
             if (PublishDeal::allows($o) && ! $this->page && ! $o->showsDealAsOpen()) {
-                $groups[] = [$emit('deal-publish', 'Опубликовать для других менеджеров…', 'flag')];
+                $groups[] = [$emit('deal-publish', 'Опубликовать для других менеджеров…', 'label')];
             }
             if (($v['publishItems'] && Exclusive::due($o)->isNotEmpty()) || ($state === OfferState::Open && Exclusive::running($o)->isNotEmpty())) {
                 $groups[] = [['kind' => 'view', 'view' => 'admin.car.exclusive-off']];
@@ -610,7 +610,7 @@ final class CarView
                     text: 'Оценочная и закупочная от неё снимутся, ТС уйдёт в «Без закупочной» до новой оценки', confirmLabel: 'Снять')];
             }
             if ($v['askMenu']) {
-                $groups[] = [$emit('estimate-ask-'.$n, $v['correct'] ? 'Спросить менеджеров' : 'Отдать на оценку', 'users')];
+                $groups[] = [$emit('estimate-ask-'.$n, $v['correct'] ? 'Спросить менеджеров' : 'Отдать на оценку', 'people')];
             }
             if ($o->auctionActions() !== [] && $nowKind !== 'auction') {
                 $groups[] = [['kind' => 'view', 'view' => 'admin.car.auction-items']];
@@ -627,7 +627,7 @@ final class CarView
                 $danger = $danger->except(OfferState::Archived->value);
             }
             $icon = fn (OfferState $s) => match ($s) {
-                OfferState::Gallery => 'grid', OfferState::Draft => $state === OfferState::Archived ? 'undo' : 'eye-off', OfferState::Archived => 'archive', default => 'flag',
+                OfferState::Gallery => 'view-grid', OfferState::Draft => $state === OfferState::Archived ? 'undo' : 'hide', OfferState::Archived => 'archive', default => 'label',
             };
             if ($calm->isNotEmpty()) {
                 $groups[] = $calm->map(fn ($t) => $post('/offers/'.$n.'/state', $t[1], $icon($t[0]), ['state' => $t[0]->value], guard: true))->values()->all();
@@ -644,10 +644,10 @@ final class CarView
             }
             // Из архива — навсегда, со всем связанным (`PurgeOffer`).
             if ($v['restore'] && $nowKind !== 'archive') {
-                $groups[] = [$post('/offers/'.$n.'/restore-declined', 'Восстановить', 'refresh', [])];
+                $groups[] = [$post('/offers/'.$n.'/restore-declined', 'Восстановить', 'undo', [])];
             }
             if ($v['purge'] && $nowKind !== 'archive') {
-                $red[] = $post('/offers/'.$n.'/purge', 'Удалить навсегда', 'trash', [], true, 'Удалить навсегда?', 'Фото, документы, сделки, чаты и счета по нему удалятся без возврата', confirmLabel: 'Удалить') + ['top' => true];
+                $red[] = $post('/offers/'.$n.'/purge', 'Удалить навсегда', 'delete', [], true, 'Удалить навсегда?', 'Фото, документы, сделки, чаты и счета по нему удалятся без возврата', confirmLabel: 'Удалить') + ['top' => true];
             }
             if ($red) {
                 $groups[] = $red;
@@ -660,11 +660,11 @@ final class CarView
             // «Восстановить» после «Поставщик отказал» (10.12.2026): отказ модератор оформляет сам — и возвращает (`RestoreDeclined`,
             // `canEditDeals`); плашки архива у него нет, поэтому пунктом меню.
             if ($v['restore']) {
-                $groups[] = [$post('/offers/'.$n.'/restore-declined', 'Восстановить', 'refresh', [])];
+                $groups[] = [$post('/offers/'.$n.'/restore-declined', 'Восстановить', 'undo', [])];
             }
         }
         if ($deletable) {
-            $groups[] = [$post('/offers/'.$n, 'Удалить черновик', 'trash', [], true, 'Удалить черновик?', 'Фото и документы удалятся вместе с ним', method: 'delete') + ['top' => true]];
+            $groups[] = [$post('/offers/'.$n, 'Удалить черновик', 'delete', [], true, 'Удалить черновик?', 'Фото и документы удалятся вместе с ним', method: 'delete') + ['top' => true]];
         }
 
         return $groups;
@@ -686,17 +686,17 @@ final class CarView
         $dealing = $this->vars['dealing'];
         $sold = [];
         if ($dealing && MarkSoldDeal::allows($o->deal)) {
-            $sold[] = $emit('deal-sold', 'Уже продана…', 'check');
+            $sold[] = $emit('deal-sold', 'Уже продана…', 'done');
         }
         if ($dealing && $state === OfferState::Sold && MarkContractSigned::allows($o->deal) && ! $step->signs) {
-            $sold[] = $post('/work/deals/'.$o->deal->id.'/contract-signed', 'Договор уже подписан', 'file', [], confirm: 'Договор с покупателем уже подписан?', text: 'Данные покупателя больше не нужны, шаги договора и подписания отметятся', confirmLabel: 'Подписан');
+            $sold[] = $post('/work/deals/'.$o->deal->id.'/contract-signed', 'Договор уже подписан', 'document', [], confirm: 'Договор с покупателем уже подписан?', text: 'Данные покупателя больше не нужны, шаги договора и подписания отметятся', confirmLabel: 'Подписан');
         }
         if (($closed = $o->lastDeal) && ReopenDeal::allows($closed, $this->user)) {
             $sold[] = $emit('reopen', 'Вернуть сделку в работу…', 'undo');
         }
         $red = [];
         if ($dealing && $state === OfferState::Sold && $o->deal?->isActive() && ! $step->declines) {
-            $red[] = $emit('declined', 'Поставщик отказал…', 'x', true);
+            $red[] = $emit('declined', 'Поставщик отказал…', 'cancel', true);
         }
         $deal = $state === OfferState::Sold && ! $this->garageCar;
         // Сделка менеджера (03.12.2026, `RefuseDeal`): «Отказ от сделки…» — одна шторка с причиной и тем, что с машиной (отдать
@@ -705,7 +705,7 @@ final class CarView
             $red[] = $emit('undo-auction-'.$o->number, 'Отменить аукцион…', 'undo', true);
         }
         if ($dealing && $this->vars['refuse']) {
-            $red[] = $emit('refuse-'.$o->number, 'Отказ от сделки…', 'x', true);
+            $red[] = $emit('refuse-'.$o->number, 'Отказ от сделки…', 'cancel', true);
         } elseif ($dealing && ! ($step->withdraws && $deal) && ! ($deal && $o->deal?->buyer_id && ! $o->deal->viaSupplier() && ! $o->deal->isAuction())) {
             if ($this->admin) {
                 $red[] = $emit('resale', $deal ? 'Отменить сделку' : 'Вернуть в продажу', 'undo', true);

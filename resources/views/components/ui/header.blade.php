@@ -40,7 +40,7 @@
         <div class="flex items-center gap-1 justify-self-start">
             @if ($back)
                 <a href="{{ $back[1] }}" class="header-btn header-sq" aria-label="Назад" title="Назад" data-controller="back" data-action="back#go" data-turbo-action="replace">
-                    <x-ui.icon name="chevron-left" class="-ml-px size-5"/>
+                    <x-ui.icon name="back" class="-ml-px size-5"/>
                 </a>
             @elseif ($tools)
                 <x-search.box phone/>
@@ -54,7 +54,7 @@
             @if ($tools)
                 <x-ui.header-btn name="notifications" :badges="$badges"/>
             @elseif (! $user)
-                <a href="/login" class="header-btn header-sq" aria-label="Войти"><x-ui.icon name="login" class="size-[18px]"/></a>
+                <a href="/login" class="header-btn header-sq" aria-label="Войти"><x-ui.icon name="login-as" class="size-[18px]"/></a>
             @endif
             <span class="contents" data-theme-phone><x-ui.header-btn name="theme"/></span>
         </div>
@@ -82,7 +82,7 @@
                     <x-ui.avatar :user="$user" :size="20"/><span class="truncate">{{ $user->shortName() }}</span>
                 </a>
                 <form method="post" action="/logout" class="contents header-sq-wrap">@csrf
-                    <button type="submit" class="header-btn header-btn-square header-h w-[1.875rem]" aria-label="Выйти"><x-ui.icon name="exit" class="size-4"/></button>
+                    <button type="submit" class="header-btn header-btn-square header-h w-[1.875rem]" aria-label="Выйти"><x-ui.icon name="logout" class="size-4"/></button>
                 </form>
             @else
                 <a href="/login" class="header-btn header-btn-cta header-h ml-auto px-5 text-sm">Войти</a>

@@ -24,8 +24,8 @@
          ни было справа (11.12.2026, владелец по окну «Оплат»: «статус по середине шапки, а не смещённо»): стрелки со счётчиком и
          кнопки — двумя равными колонками по краям (`.detail-side`), состояние — между ними. --}}
     <div class="detail-side">
-        <button type="button" class="bar-btn bar-btn-s" data-action="detail#prev" aria-label="Предыдущая"><x-ui.icon name="chevron-down" class="size-4 rotate-180"/></button>
-        <button type="button" class="bar-btn bar-btn-s" data-action="detail#next" aria-label="Следующая"><x-ui.icon name="chevron-down" class="size-4"/></button>
+        <button type="button" class="bar-btn bar-btn-s" data-action="detail#prev" aria-label="Предыдущая"><x-ui.icon name="up" class="size-4"/></button>
+        <button type="button" class="bar-btn bar-btn-s" data-action="detail#next" aria-label="Следующая"><x-ui.icon name="down" class="size-4"/></button>
         <span class="detail-count nums" data-detail-target="count"></span>
     </div>
     {{-- Состояния в полосе больше нет (14.12.2026, владелец: «давай вообще уберём из шапки окна этот статус везде полностью» —
@@ -34,8 +34,8 @@
     <span class="detail-status"></span>
     <div class="detail-side detail-side--end">
         <span id="detail-tools" class="contents">{{ $tools }}</span>
-        @if ($href)<a class="bar-btn" href="{{ $href }}" data-turbo-frame="_top" aria-label="Открыть страницу"><x-ui.icon name="expand" class="size-[18px]"/></a>@endif
-        <a class="bar-btn" href="{{ \App\Support\Detail::close() }}" data-turbo-frame="detail" data-turbo-prefetch="false" data-detail-target="close" data-action="detail#close:prevent" aria-label="Закрыть"><x-ui.icon name="x" class="size-[18px]"/></a>
+        @if ($href)<a class="bar-btn" href="{{ $href }}" data-turbo-frame="_top" aria-label="Открыть страницу"><x-ui.icon name="fullscreen" class="size-[18px]"/></a>@endif
+        <a class="bar-btn" href="{{ \App\Support\Detail::close() }}" data-turbo-frame="detail" data-turbo-prefetch="false" data-detail-target="close" data-action="detail#close:prevent" aria-label="Закрыть"><x-ui.icon name="close" class="size-[18px]"/></a>
     </div>
 </div>
 <div class="detail-body">

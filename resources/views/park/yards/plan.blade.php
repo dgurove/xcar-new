@@ -22,7 +22,7 @@
     @if (! $yard->rows)
         <x-ui.empty class="mt-6" :href="$edits ? '/yards/'.$yard->id.'/plan/edit' : null" link="Нарисовать схему">Схемы нет</x-ui.empty>
     @else
-        <div class="plan-page" data-controller="yard-plan" data-yard-plan-yard-value="{{ $yard->id }}" data-yard-plan-cars-value="{{ json_encode($info) }}" data-yard-plan-sprite-value="{{ \App\Support\Icons::url() }}">
+        <div class="plan-page" data-controller="yard-plan" data-yard-plan-yard-value="{{ $yard->id }}" data-yard-plan-cars-value="{{ json_encode($info) }}">
             <label class="toolbar-search plan-find"><x-ui.icon name="search" class="size-4 shrink-0 text-ink-muted"/><input type="search" placeholder="Госномер, VIN, убыток" autocomplete="off" enterkeyhint="search" aria-label="Найти ТС" data-yard-plan-target="find" data-action="input->yard-plan#find"></label>
             <div class="plan-stage" data-yard-plan-target="stage">
                 <x-park.yard-plan :yard="$yard" :cars="$cars"/>
@@ -35,9 +35,9 @@
                             <span class="block truncate" data-yard-plan-target="barTitle"></span>
                             <span class="plan-bar-facts" data-yard-plan-target="barFacts"></span>
                         </span>
-                        <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-dim"/>
+                        <x-ui.icon name="next" class="size-4 shrink-0 text-ink-dim"/>
                     </a>
-                    <button type="button" class="btn btn-s btn-quiet btn-round shrink-0" data-action="yard-plan#deselect" aria-label="Отменить"><x-ui.icon name="x" class="size-4"/></button>
+                    <button type="button" class="btn btn-s btn-quiet btn-round shrink-0" data-action="yard-plan#deselect" aria-label="Отменить"><x-ui.icon name="close" class="size-4"/></button>
                 </div>
             </div>
             @if ($loose->isNotEmpty())

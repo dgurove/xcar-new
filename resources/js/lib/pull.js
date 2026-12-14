@@ -6,6 +6,7 @@
 // Не тянется: в шторке и карточке строки, во внутренней прокрутке не у её верха, по ленте вбок, с клавиатурой — и
 // когда allowed() говорит нельзя (набранное в форме).
 import { scrollTop } from './scroller';
+import { icon } from './icon';
 
 const PULL = 64;
 const MAX = 96;
@@ -21,7 +22,7 @@ export function pullToRefresh(refresh, allowed) {
         if (el?.isConnected) return el;
         el = document.createElement('div');
         el.className = 'pull';
-        el.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>';
+        el.innerHTML = icon('pull');
         document.body.append(el);
         return el;
     };

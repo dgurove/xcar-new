@@ -98,22 +98,22 @@
 <div {{ $attributes->merge(['class' => 'tab-title'.($at !== false ? ' has-step' : '')]) }} data-controller="tab-wheel">
     <h1 class="text-xl sm:text-2xl">
         <button type="button" class="tab-title-btn" data-bump data-action="tab-wheel#open" aria-haspopup="dialog" aria-expanded="false" aria-controls="{{ $id }}">
-            <x-ui.icon name="chevron-right" class="tab-title-chev size-[.9em]"/>{{ $pills[$pill] ?? $fallback }}
+            <x-ui.icon name="next" bold class="tab-title-chev size-[.9em]"/>{{ $pills[$pill] ?? $fallback }}
         </button>
     </h1>
     @if ($at !== false)
         <div class="tab-step text-xl sm:text-2xl">
             @foreach ([[$prev, 'Предыдущая', 'rotate-180'], [$next, 'Следующая', '']] as [$key, $word, $turn])
                 @if ($key !== null)
-                    <a href="{{ $href($key) }}" class="bar-btn bar-btn-s" data-turbo-action="replace" data-turbo-prefetch="false" aria-label="{{ $word }}: {{ $pills[$key] }}" title="{{ $pills[$key] }}"><x-ui.icon name="chevron-down" class="size-4 {{ $turn }}"/></a>
+                    <a href="{{ $href($key) }}" class="bar-btn bar-btn-s" data-turbo-action="replace" data-turbo-prefetch="false" aria-label="{{ $word }}: {{ $pills[$key] }}" title="{{ $pills[$key] }}"><x-ui.icon name="unfold" class="size-4 {{ $turn }}"/></a>
                 @else
-                    <span class="bar-btn bar-btn-s" aria-disabled="true"><x-ui.icon name="chevron-down" class="size-4 {{ $turn }}"/></span>
+                    <span class="bar-btn bar-btn-s" aria-disabled="true"><x-ui.icon name="unfold" class="size-4 {{ $turn }}"/></span>
                 @endif
             @endforeach
         </div>
     @endif
     <div id="{{ $id }}" @class(['tab-wheel', 'is-mine' => $mineOn]) data-wheel role="dialog" aria-label="Вкладки" @if ($mine['as'] ?? null) data-mine-as @endif hidden>
-        <x-ui.icon name="chevron-right" class="tab-wheel-chev text-xl sm:text-2xl size-[.9em]"/>
+        <x-ui.icon name="next" bold class="tab-wheel-chev text-xl sm:text-2xl size-[.9em]"/>
         <nav class="tab-wheel-scroll">
             @php($seenAll = false)
             @foreach ($cols as $col)
@@ -151,11 +151,11 @@
                             @else
                                 {{-- Вне сделок и вывоза — только красный кружок с числом, без зелёного и серого (владелец: «у остальных
                                      тоже красный счётчик слева»); нет дел — пусто, у выбранной видна «›» под ним. --}}
-                                @if ((string) $pill === $key)<x-ui.icon name="chevron-right" class="tab-wheel-mark"/>@endif
+                                @if ((string) $pill === $key)<x-ui.icon name="next" bold class="tab-wheel-mark"/>@endif
                                 @isset($badges[$key])<span class="tab-wheel-dot is-count"><span class="tab-wheel-dot-n nums" data-pill-count="{{ $badges[$key] }}">{{ ($counts[$badges[$key]] ?? 0) ?: '' }}</span></span>@endisset
                             @endif
                             {{-- Вкладка ожидания — часики за названием (26.11.2026, владелец вернул: с 24.11 их заменила только серая точка слева). --}}
-                            <span class="tab-wheel-label">{{ $label }}@if (in_array($key, $waits, true))<x-ui.icon name="clock" class="tab-wheel-wait size-[.7em] lg:size-3.5"/>@endif{{ "" }}</span>
+                            <span class="tab-wheel-label">{{ $label }}@if (in_array($key, $waits, true))<x-ui.icon name="wait" class="tab-wheel-wait size-[.7em] lg:size-3.5"/>@endif{{ "" }}</span>
                             <span class="tab-wheel-nums">
                                 @if (array_key_exists($key, $counts))<span class="nums" data-pill-count="{{ $key }}">{{ $counts[$key] ?: '' }}</span>@endif
                                 {{-- Чья вкладка (24.11.2026, владелец: «маленькие аватарки кому она принадлежит, справа от чисел, не смещая их»):

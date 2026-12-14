@@ -37,7 +37,7 @@
             @elseif (trim($plain) !== '' && $m->kind !== 'sticker')
                 <div class="msg-text">{!! $mine ? $m->html() : \App\Support\Linkify::html($m->text) !!}</div>
             @endif
-            <div class="msg-meta">@if ($m->edited_at && !$deleted)<span>изменено</span>@endif<span class="nums">{{ $m->created_at->format('H:i') }}</span>@if ($mine && !$m->failed)<svg class="msg-tick msg-tick-sent" viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.8 6.4 8.6 12.5 1.8"/></svg>@endif</div>
+            <div class="msg-meta">@if ($m->edited_at && !$deleted)<span>изменено</span>@endif<span class="nums">{{ $m->created_at->format('H:i') }}</span>@if ($mine && !$m->failed)<x-ui.icon name="tick-sent" class="msg-tick msg-tick-sent h-auto"/>@endif</div>
         </div>
         @if ($m->keyboard && !$deleted)
             <div class="msg-keys">

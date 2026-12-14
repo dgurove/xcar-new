@@ -28,6 +28,6 @@
          строке с быстрыми чипами (владелец); капсулой 36 px того же вида, что «Фильтр» (владелец: «Выбрать огромная»). Режим выбора списка
          (`pick_controller#mode`), в режиме — лаймовое «Готово». --}}
     @if ($select)
-        <x-slot:under><button type="button" class="pill toolbar-pick" data-controller="emit" data-action="emit#send" data-emit-event-param="pick:mode" data-pick-toggle aria-pressed="false"><x-ui.icon name="check-circle" class="size-4 shrink-0"/><span data-pick-toggle-label>Выбрать</span></button></x-slot:under>
+        <x-slot:under><button type="button" class="pill toolbar-pick" data-controller="emit" data-action="emit#send" data-emit-event-param="pick:mode" data-pick-toggle aria-pressed="false"><x-ui.icon name="done-circle" class="size-4 shrink-0"/><span data-pick-toggle-label>Выбрать</span></button></x-slot:under>
     @endif
 </x-ui.toolbar>

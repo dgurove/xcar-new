@@ -48,7 +48,7 @@
             @if ($canEdit)
                 {{-- «Приложить за менеджера» — серой кнопкой со скрепкой, как у документа об оплате (05.12.2026, владелец: лаймовый «+» «выглядит как кнопка», «со скрепкой делали»). --}}
                 <div class="claim-acts"><x-deal.attach-signed :deal="$deal" :base="$base" button="btn btn-s btn-quiet gap-2">
-                    <x-slot:trigger><x-ui.icon name="clip" class="size-4"/>{{ $self ? ($hasSigned ? 'Приложить ещё' : 'Приложить') : ($hasSigned ? 'Приложить ещё за менеджера' : 'Приложить за менеджера') }}</x-slot:trigger>
+                    <x-slot:trigger><x-ui.icon name="attach" class="size-4"/>{{ $self ? ($hasSigned ? 'Приложить ещё' : 'Приложить') : ($hasSigned ? 'Приложить ещё за менеджера' : 'Приложить за менеджера') }}</x-slot:trigger>
                 </x-deal.attach-signed></div>
             @endif
         </x-route.step-check>

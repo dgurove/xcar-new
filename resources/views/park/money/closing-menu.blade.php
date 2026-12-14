@@ -6,7 +6,7 @@
     {{-- В полосе окна — значком полосы, в карточке — пилюлей; меню — шторкой действий (`x-ui.more`, 12.11.2026). --}}
     <x-ui.more :id="'doc-menu-'.$i->id" :bar="! isset($button)">
         <form method="post" action="/money/invoices/{{ $i->id }}/void" data-turbo-confirm="Отменить отправку {{ $i->label() }}? Документ снова станет неотправленным, номер освободится">
-                @csrf<button class="menu-item text-danger" role="menuitem"><x-ui.icon name="x" class="size-5"/>Отменить отправку</button>
+                @csrf<button class="menu-item text-danger" role="menuitem"><x-ui.icon name="cancel" class="size-5"/>Отменить отправку</button>
             </form>
     </x-ui.more>
 @endif

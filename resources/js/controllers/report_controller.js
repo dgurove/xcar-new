@@ -3,6 +3,7 @@ import { request } from '../lib/http';
 import { shrink } from '../lib/image';
 import { pool, sha } from '../lib/upload';
 import { plural } from '../lib/plural.js';
+import { icon } from '../lib/icon';
 
 // Форма отчёта о приёме (x-park.report-form). Файлы уходят на сервер сразу при выборе, по одному (29.10.2026, Никита:
 // «работает через раз» — раньше все снимки в исходном размере шли одним запросом с формой и упирались в 64 МБ и 30 с):
@@ -61,7 +62,7 @@ export default class extends Controller {
         box.dataset.reportTarget = 'photo';
         const tick = document.createElement('span');
         tick.className = 'report-tick';
-        tick.innerHTML = '<svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg>';
+        tick.innerHTML = icon('done', 'size-3.5', 'bold');
         tile.prepend(box);
         tile.append(tick);
     }

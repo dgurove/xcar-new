@@ -151,7 +151,7 @@
                             @endif
                             @if ($carPay && $cityGap)
                                 <div class="send-under">
-                                    <button type="button" class="btn btn-s btn-quiet w-full gap-2 opacity-50" disabled><x-ui.icon name="clip" class="size-4"/>Приложить документ об оплате</button>
+                                    <button type="button" class="btn btn-s btn-quiet w-full gap-2 opacity-50" disabled><x-ui.icon name="attach" class="size-4"/>Приложить документ об оплате</button>
                                     <p class="field-error">Сначала нужен город подписания</p>
                                 </div>
                             @elseif ($carPay)
@@ -159,7 +159,7 @@
                                     {{-- «Приложить» одним документом (24.11.2026, `x-ui.photo-pdf`): фото и файлы — одно платёжное поручение
                                          чеком «я оплатил» на остаток (`MoneyController::payDoc`). Рядом «Наличными…» — тесно, здесь «Платёжка». --}}
                                     <x-ui.photo-pdf :id="'slip-'.$sale->id" :url="'/account/money/deals/'.$deal->id.'/pay/doc'" :fields="['invoice' => (string) $sale->id]" title="Документ об оплате"
-                                        :name="'Документ об оплате '.$deal->offer->title()" icon="clip" always :label="$slipMore ? 'Приложить ещё' : 'Приложить документ'"
+                                        :name="'Документ об оплате '.$deal->offer->title()" icon="attach" always :label="$slipMore ? 'Приложить ещё' : 'Приложить документ'"
                                         :button="\Illuminate\Support\Arr::toCssClasses(['btn btn-s gap-2', 'btn-accent' => $left($sale) > 0, 'btn-quiet' => $left($sale) <= 0])"/>
                                     <div class="contents" data-controller="sheet">
                                         <button type="button" class="btn btn-quiet btn-s" data-action="sheet#open">Наличными…</button>
@@ -195,13 +195,13 @@
                         @endif
                         @if ($supplierStep && $cityGap)
                             <div class="send-under">
-                                <button type="button" class="btn btn-s btn-quiet w-full gap-2 opacity-50" disabled><x-ui.icon name="clip" class="size-4"/>Приложить документ об оплате</button>
+                                <button type="button" class="btn btn-s btn-quiet w-full gap-2 opacity-50" disabled><x-ui.icon name="attach" class="size-4"/>Приложить документ об оплате</button>
                                 <p class="field-error">Сначала нужен город подписания</p>
                             </div>
                         @elseif ($supplierStep)
                             {{-- «Приложить» одним документом (24.11.2026, `x-ui.photo-pdf`): фото и файлы — один документ об оплате. --}}
                             <div class="send-under">
-                                <x-ui.photo-pdf :id="'supplier-proof-'.$deal->id" :url="'/deals/'.$deal->id.'/files/doc'" title="Документ об оплате" :name="'Документ об оплате '.$deal->offer->title()" icon="clip" always
+                                <x-ui.photo-pdf :id="'supplier-proof-'.$deal->id" :url="'/deals/'.$deal->id.'/files/doc'" title="Документ об оплате" :name="'Документ об оплате '.$deal->offer->title()" icon="attach" always
                                     :label="$stepProofs->isEmpty() ? 'Приложить документ об оплате' : 'Приложить ещё'"
                                     :button="\Illuminate\Support\Arr::toCssClasses(['btn btn-s w-full gap-2', 'btn-accent' => $stepProofs->isEmpty(), 'btn-quiet' => $stepProofs->isNotEmpty()])"/>
                             </div>

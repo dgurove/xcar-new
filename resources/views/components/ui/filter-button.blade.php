@@ -14,6 +14,6 @@
         <x-ui.icon name="filter" class="size-4 shrink-0"/><span class="truncate">{{ $match?->name ?? 'Фильтр' }}</span>@if ($n && ! $match)<span class="nums">{{ $n }}</span>@endif
     </a>
     @if ($n)
-        <a href="{{ $facets->resetUrl() }}" class="facet-x" data-turbo-action="replace" data-turbo-prefetch="false" aria-label="Сбросить фильтр"><x-ui.icon name="x" class="size-3.5"/></a>
+        <a href="{{ $facets->resetUrl() }}" class="facet-x" data-turbo-action="replace" data-turbo-prefetch="false" aria-label="Сбросить фильтр"><x-ui.icon name="remove" class="size-3.5"/></a>
     @endif
 </span>

@@ -47,8 +47,8 @@
         @if ($quick)<div class="date-quick">{!! $chips() !!}</div>@endif
         <calendar-date class="date-cal" locale="ru-RU" first-day-of-week="1" format-weekday="short" data-date-target="cal" data-action="change->date#pick"
             @if ($day($min)) min="{{ $day($min) }}" @endif @if ($day($max)) max="{{ $day($max) }}" @endif>
-            <x-ui.icon slot="previous" name="chevron-down" class="size-5 rotate-90" aria-label="Прошлый месяц"/>
-            <x-ui.icon slot="next" name="chevron-down" class="size-5 -rotate-90" aria-label="Следующий месяц"/>
+            <x-ui.icon slot="previous" name="back" class="size-5" aria-label="Прошлый месяц"/>
+            <x-ui.icon slot="next" name="next" class="size-5" aria-label="Следующий месяц"/>
             <div slot="heading" class="date-heading"><calendar-select-month format-month="long"><span slot="label">Месяц</span></calendar-select-month><calendar-select-year @if ($years) max-years="{{ $years }}" @endif><span slot="label">Год</span></calendar-select-year></div>
             <calendar-month></calendar-month>
         </calendar-date>

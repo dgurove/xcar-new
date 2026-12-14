@@ -101,22 +101,22 @@ final class Nav
         // XCAR Chat (20.11.2026): только чаты и профиль; что откуда, решает человек, а не хост (`Chat::staffView`).
         if ($surface === Surface::Chat) {
             // Капсулой в шапке ПК не рисуем: одна капсула на всю ширину — пустая полоса, раздел и так один.
-            return $user ? [self::item('Чаты', Chat::ROOT, icon: 'chats', capsule: false) + ['own' => true]] : [];
+            return $user ? [self::item('Чаты', Chat::ROOT, icon: 'tab-chats', capsule: false) + ['own' => true]] : [];
         }
         // XCAR Mail (20.11.2026): только почта и профиль; «Из писем» — кнопкой в строке заголовка.
         if ($surface === Surface::Mail) {
-            return $user ? [self::item('Почта', '/work/mail', icon: 'mail', capsule: false) + ['own' => true]] : [];
+            return $user ? [self::item('Почта', '/work/mail', icon: 'tab-mail', capsule: false) + ['own' => true]] : [];
         }
         // XCAR Pay (22.11.2026): только «Оплаты» и профиль — сотруднику CRM, менеджеру свои (`Billing\PayView`).
         if ($surface === Surface::Pay) {
-            return $user ? [self::item('Оплаты', PayView::home($user), icon: 'wallet', capsule: false) + ['own' => true]] : [];
+            return $user ? [self::item('Оплаты', PayView::home($user), icon: 'tab-money', capsule: false) + ['own' => true]] : [];
         }
         // XCAR Tasks (29.11.2026): лента уведомлений сотруднику CRM, менеджеру сайта (`Notifications\TasksView`); с 13.12.2026 первой
         // вкладкой — задачи (владелец: «вернуть таб-бар: Задачи, Уведомления»), профиль — аватаром в строке заголовка.
         if ($surface === Surface::Tasks) {
             return $user ? [
-                self::item('Задачи', '/', icon: 'tasks', capsule: false) + ['own' => true],
-                self::item('Уведомления', '/account/notifications', icon: 'bell', capsule: false) + ['own' => true],
+                self::item('Задачи', '/', icon: 'tab-tasks', capsule: false) + ['own' => true],
+                self::item('Уведомления', '/account/notifications', icon: 'tab-notifications', capsule: false) + ['own' => true],
             ] : [];
         }
 
@@ -125,10 +125,10 @@ final class Nav
         // остальное CRM — админу. Значки — как у админа.
         if ($surface === Surface::Crm && ! $user?->canManageCrm()) {
             return array_values(array_filter([
-                self::item('Предложения', '/offers', ['/offers', '/gallery'], icon: 'feed') + ['go' => self::offersHome($user)],
-                $user?->canCrmMail() ? self::item('Почта', '/work/mail', icon: 'mail') : null,
-                $user?->canEditDeals() ? self::item('Чаты', '/work/chats', icon: 'chats') : null,
-                $user?->canEditDeals() ? self::item('Оплаты', '/work/money', icon: 'wallet') : null,
+                self::item('Предложения', '/offers', ['/offers', '/gallery'], icon: 'tab-offers') + ['go' => self::offersHome($user)],
+                $user?->canCrmMail() ? self::item('Почта', '/work/mail', icon: 'tab-mail') : null,
+                $user?->canEditDeals() ? self::item('Чаты', '/work/chats', icon: 'tab-chats') : null,
+                $user?->canEditDeals() ? self::item('Оплаты', '/work/money', icon: 'tab-money') : null,
                 self::item('Настройки', '/settings', ['/settings', '/account'], tab: false, capsule: false),
             ]));
         }
@@ -138,10 +138,10 @@ final class Nav
         if ($surface === Surface::Crm) {
             return [
                 // Значки разделов (16.11.2026, владелец: «красивые иконки, заполненные»): лента, письмо, пузыри, монета.
-                self::item('Предложения', '/offers', ['/offers', '/purchases', '/gallery'], icon: 'feed') + ['go' => self::offersHome($user)],
-                self::item('Почта', '/work/mail', icon: 'mail'),
-                self::item('Чаты', '/work/chats', icon: 'chats'),
-                self::item('Оплаты', '/work/money', icon: 'wallet'),
+                self::item('Предложения', '/offers', ['/offers', '/purchases', '/gallery'], icon: 'tab-offers') + ['go' => self::offersHome($user)],
+                self::item('Почта', '/work/mail', icon: 'tab-mail'),
+                self::item('Чаты', '/work/chats', icon: 'tab-chats'),
+                self::item('Оплаты', '/work/money', icon: 'tab-money'),
                 // Кабинет CRM — это «Настройки»: профиль первой пилюлей, уведомления — под /account. В шапке ПК его
                 // ведёт аватар, на телефоне — последний таб: отдельной капсулой он был бы вторым входом рядом.
                 self::item('Настройки', '/settings', ['/settings', '/account'], tab: false, capsule: false),
@@ -151,7 +151,7 @@ final class Nav
         // Чаты — свой раздел по центру таб-бара (18.11.2026, владелец: «пользователи очень давно просили»), со значком, как
         // разделы CRM; у остальных разделов сайта — капсула с числом. Всем, кто пишет (`canChat`), и админу — чаты площадки.
         // `own` — экран чата всегда раздел «Чаты», откуда бы его ни открыли (`lib/sections.js` не дописывает ссылке `in=`).
-        $chats = $user && ($user->canChat() || $user->isAdmin()) ? self::item('Чаты', Chat::ROOT, icon: 'chats') + ['own' => true] : null;
+        $chats = $user && ($user->canChat() || $user->isAdmin()) ? self::item('Чаты', Chat::ROOT, icon: 'tab-chats') + ['own' => true] : null;
         // «Сделки» — один раздел на три экрана (18.11.2026, владелец: «гараж в сделки переместил бы, вторым заголовком»):
         // сделки, гараж и покупатели — большими заголовками в ряд (`x-deal.heads`), у каждого свой адрес. «Гараж» остаётся
         // пунктом без таба и капсулы: «назад» с машины гаража и его счётчик считаются по нему.
@@ -333,13 +333,13 @@ final class Nav
         if ($surface === Surface::Park) {
             return array_filter(['' => array_values(array_filter([
                 self::link('Профиль', '/account', exact: true),
-                $user->canManagePark() ? self::link('Вендоры', '/vendors', icon: 'deal') : null,
+                $user->canManagePark() ? self::link('Вендоры', '/vendors', icon: 'company') : null,
                 $user->isParkAdmin() ? self::link('Тарифы', '/tariffs', icon: 'wallet') : null,
-                $user->isParkAdmin() ? self::link('Пользователи', '/users', icon: 'user') : null,
+                $user->isParkAdmin() ? self::link('Пользователи', '/users', icon: 'person') : null,
                 $user->seesYards() ? self::link('Парковки', '/yards', icon: 'park') : null,
                 // Управляющему одной парковки раздела нет — схема его (открытой) парковки прямо отсюда.
                 ! $user->seesYards() && ($yard = Yard::where('is_active', true)->orderBy('id')->value('id')) ? self::link('Схема парковки', "/yards/{$yard}/plan", icon: 'park') : null,
-                self::link('Уведомления', '/account/notifications', icon: 'bell'),
+                self::link('Уведомления', '/account/notifications', icon: 'notifications'),
                 // Шаблоны писем парковки — свои, на парковке (02.11.2026: управляющий правит готовые ответы сам).
                 $user->canManagePark() ? self::link('Шаблоны', '/templates', icon: 'link') : null,
             ])), 'Переходы' => self::switchers($user, $surface, fn ($label, $url, $icon) => self::link($label, $url, icon: $icon))]);
@@ -347,7 +347,7 @@ final class Nav
 
         // Чату и почте — профиль и уведомления (там темы и каналы), переходов нет: из установленного приложения в другое не уйти.
         if ($surface->single()) {
-            return ['' => [self::link('Профиль', '/account', exact: true), self::link('Уведомления', '/account/notifications', icon: 'bell')]];
+            return ['' => [self::link('Профиль', '/account', exact: true), self::link('Уведомления', '/account/notifications', icon: 'notifications')]];
         }
 
         // Партнёру — только профиль: ни уведомлений, ни переходов.
@@ -357,7 +357,7 @@ final class Nav
 
         if ($surface === Surface::Logistics) {
             return array_filter([
-                '' => [self::link('Профиль', '/account', exact: true), self::link('Уведомления', '/account/notifications', icon: 'bell')],
+                '' => [self::link('Профиль', '/account', exact: true), self::link('Уведомления', '/account/notifications', icon: 'notifications')],
                 'Переходы' => self::switchers($user, $surface, fn ($label, $url, $icon) => self::link($label, $url, icon: $icon)),
             ]);
         }
@@ -365,9 +365,9 @@ final class Nav
         if ($surface === Surface::Crm && ! $user->canManageCrm()) {
             return array_filter([
                 // «Выписка» — и модератору (23.11.2026, владелец: «привязать руками — модераторы и администраторы»).
-                '' => [self::link('Профиль', '/settings', exact: true), self::link('Как работать', '/settings/help', icon: 'list'),
+                '' => [self::link('Профиль', '/settings', exact: true), self::link('Как работать', '/settings/help', icon: 'help'),
                     ...($user->canEditDeals() ? [self::link('Выписка', '/settings/bank/statement', icon: 'bank')] : []),
-                    self::link('Уведомления', '/account/notifications', icon: 'bell')],
+                    self::link('Уведомления', '/account/notifications', icon: 'notifications')],
                 'Переходы' => self::switchers($user, $surface, fn ($label, $url, $icon) => self::link($label, $url, icon: $icon)),
             ]);
         }
@@ -376,24 +376,24 @@ final class Nav
             return [
                 '' => [
                     self::link('Профиль', '/settings', exact: true),
-                    self::link('Как работать', '/settings/help', icon: 'list'),
-                    ...($user->isAdmin() ? [self::link('Пользователи', '/settings/users', icon: 'users')] : []),
-                    ...($user->isAdmin() ? [self::link('Кто что делает', '/settings/tasks', icon: 'user')] : []),
-                    ...($user->isAdmin() ? [self::link('Ответственные', '/settings/responsibles', icon: 'user')] : []),
-                    self::link('Вендоры', '/settings/vendors', icon: 'deal'),
-                    ...($user->isAdmin() ? [self::link('Таймеры', '/settings/timers', icon: 'timer')] : []),
-                    ...($user->isAdmin() ? [self::link('Напоминания поставщикам', '/settings/nudges', icon: 'refresh')] : []),
-                    ...($user->isAdmin() ? [self::link('Номера поставщиков', '/settings/supplier-phones', icon: 'ban')] : []),
-                    ...($user->isAdmin() ? [self::link('B2B', '/settings/b2b', icon: 'building')] : []),
+                    self::link('Как работать', '/settings/help', icon: 'help'),
+                    ...($user->isAdmin() ? [self::link('Пользователи', '/settings/users', icon: 'people')] : []),
+                    ...($user->isAdmin() ? [self::link('Кто что делает', '/settings/tasks', icon: 'person')] : []),
+                    ...($user->isAdmin() ? [self::link('Ответственные', '/settings/responsibles', icon: 'person')] : []),
+                    self::link('Вендоры', '/settings/vendors', icon: 'company'),
+                    ...($user->isAdmin() ? [self::link('Таймеры', '/settings/timers', icon: 'deadline')] : []),
+                    ...($user->isAdmin() ? [self::link('Напоминания поставщикам', '/settings/nudges', icon: 'retry')] : []),
+                    ...($user->isAdmin() ? [self::link('Номера поставщиков', '/settings/supplier-phones', icon: 'blocked')] : []),
+                    ...($user->isAdmin() ? [self::link('B2B', '/settings/b2b', icon: 'company')] : []),
                     ...($user->isAdmin() ? [self::link('Банк', '/settings/bank', icon: 'bank')] : []),
-                    ...($user->isAdmin() ? [self::link('Бот Telegram', '/settings/telegram', icon: 'send')] : []),
-                    ...($user->isAdmin() ? [self::link('Доставка', '/settings/deliveries', icon: 'bell')] : []),
-                    ...($user->isAdmin() ? [self::link('Парсинг', '/settings/parsing', icon: 'sparkles')] : []),
+                    ...($user->isAdmin() ? [self::link('Бот Telegram', '/settings/telegram', icon: 'telegram')] : []),
+                    ...($user->isAdmin() ? [self::link('Доставка', '/settings/deliveries', icon: 'notifications')] : []),
+                    ...($user->isAdmin() ? [self::link('Парсинг', '/settings/parsing', icon: 'recognize')] : []),
                     self::link('Ящики', '/settings/mailboxes', icon: 'mail'),
                     self::link('Шаблоны', '/settings/templates', icon: 'link'),
-                    self::link('Метки', '/settings/tags', icon: 'flag'),
+                    self::link('Метки', '/settings/tags', icon: 'label'),
                     self::link('Водяные знаки', '/settings/watermarks', icon: 'photo'),
-                    self::link('Уведомления', '/account/notifications', icon: 'bell'),
+                    self::link('Уведомления', '/account/notifications', icon: 'notifications'),
                 ],
                 'Переходы' => self::switchers($user, $surface, fn ($label, $url, $icon) => self::link($label, $url, icon: $icon)),
             ];
@@ -402,42 +402,42 @@ final class Nav
         $links = [self::link('Профиль', '/account', exact: true)];
         // Покупатели и ссылки для них — и в кабинете, не только в «Сделках» (12.10.2026, владелец: «не могут найти»).
         if ($user->isManager() && ! $user->isAdmin()) {
-            $links[] = self::link('Покупатели', '/account/buyers', icon: 'users');
+            $links[] = self::link('Покупатели', '/account/buyers', icon: 'people');
             $links[] = self::link('Ссылки', '/account/invites', icon: 'link');
         } elseif ($user->keepsBuyers()) {
             // И держателю гаража — его клиенты для договора (26.11.2026, `User::keepsBuyers`).
-            $links[] = self::link('Покупатели', '/account/buyers', icon: 'users');
+            $links[] = self::link('Покупатели', '/account/buyers', icon: 'people');
         }
         if ($user->hasDeals()) {
             // Сделки, покупатели и гараж — раздел таб-бара; в кабинете остаются деньги.
             $links[] = self::link('Оплаты', '/account/money', also: ['/account/money/details'], icon: 'wallet');
             // Супер-покупатель оставляет интерес в галерее — его список здесь же (у менеджера интерес — в «Покупателях»).
             if ($user->isSuperBuyer()) {
-                $links[] = self::link('Интерес', '/account/interests', icon: 'flag');
+                $links[] = self::link('Интерес', '/account/interests', icon: 'interest');
             }
             // Покупатель с гаражом (20.10.2026): «Оплаты» — его счета за машины гаража, остальное кабинета — как было.
             if ($user->isBuyer()) {
-                $links[] = self::link('Интерес', '/account/interests', icon: 'flag');
+                $links[] = self::link('Интерес', '/account/interests', icon: 'interest');
                 if (ContractDataController::opensFor($user)) {
-                    $links[] = self::link('Данные для договора', '/account/contract', icon: 'file');
+                    $links[] = self::link('Данные для договора', '/account/contract', icon: 'document');
                 }
             }
         } elseif ($user->isAdmin()) {
-            $links[] = self::link('Пользователи', '/account/users', icon: 'users');
+            $links[] = self::link('Пользователи', '/account/users', icon: 'people');
             $links[] = self::link('Приглашения', '/account/invites', icon: 'link');
         } elseif (! $user->isAdmin()) {
-            $links[] = self::link('Интерес', '/account/interests', icon: 'flag');
+            $links[] = self::link('Интерес', '/account/interests', icon: 'interest');
             // Покупатель по договору идущей сделки — паспорт и скан вносит сам (19.10.2026).
             if (ContractDataController::opensFor($user)) {
-                $links[] = self::link('Данные для договора', '/account/contract', icon: 'file');
+                $links[] = self::link('Данные для договора', '/account/contract', icon: 'document');
             }
         }
         // Откуда показывать предложения (22.10.2026): менеджеру и супер-покупателю.
         if ($user->isManager() || $user->isSuperBuyer()) {
-            $links[] = self::link('Регионы', '/account/regions', icon: 'map-pin');
+            $links[] = self::link('Регионы', '/account/regions', icon: 'place');
         }
-        $links[] = self::link('Избранное', '/account/favorites', icon: 'bookmark');
-        $links[] = self::link('Уведомления', '/account/notifications', icon: 'bell');
+        $links[] = self::link('Избранное', '/account/favorites', icon: 'favorite');
+        $links[] = self::link('Уведомления', '/account/notifications', icon: 'notifications');
 
         // У вошедшего подвала нет (приложение, а не сайт) — о компании и документы живут здесь.
         return array_filter(['' => $links, 'Переходы' => self::switchers($user, $surface, fn ($label, $url, $icon) => self::link($label, $url, icon: $icon)), 'Документы' => [self::link('О компании', '/company'), self::link('Обработка данных', '/privacy'), self::link('Соглашение', '/terms')]]);
@@ -1081,7 +1081,7 @@ final class Nav
         return $best;
     }
 
-    /** icon — значок в таб-баре (`x-ui.tab-icon`): у разделов CRM вместо капсулы с числом. */
+    /** icon — значок в таб-баре (смысл `tab-*` из `Support\Icon`): у разделов CRM вместо капсулы с числом. */
     /**
      * Куда ведёт раздел «Предложения» CRM: сразу на вкладку человека по умолчанию (`go`), без круга через редирект
      * `/offers` → `/offers?preset=…` (17.11.2026: первый вход в раздел платил два запроса). Ключ раздела — по-прежнему `/offers`.
@@ -1100,7 +1100,7 @@ final class Nav
      * @param  list<string>  $also  чужие адреса, при которых пилюля активна и служит «назад»
      * @param  string  $icon  значок строки в меню кабинета на телефоне (профиль)
      */
-    private static function link(string $label, string $href, bool $exact = false, array $also = [], string $icon = 'file'): array
+    private static function link(string $label, string $href, bool $exact = false, array $also = [], string $icon = 'document'): array
     {
         return ['label' => $label, 'href' => $href, 'match' => $exact ? '='.$href : $href, 'also' => $also, 'icon' => $icon];
     }

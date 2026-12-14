@@ -16,7 +16,7 @@
 <div {{ $attributes->class(['flex flex-col gap-2']) }}>
     {{-- Сделка встала на шаг раньше, чем появились документы шага, — завести их. --}}
     @if ($items->isEmpty() && \App\Offers\Originals::kit($deal) !== [])
-        <div class="list"><form method="post" action="{{ $base }}/open" class="contents">@csrf<button class="row w-full text-left text-accent-text"><x-ui.icon name="file" class="size-5 shrink-0"/><span class="min-w-0 flex-1">Завести документы</span></button></form></div>
+        <div class="list"><form method="post" action="{{ $base }}/open" class="contents">@csrf<button class="row w-full text-left text-accent-text"><x-ui.icon name="document" class="size-5 shrink-0"/><span class="min-w-0 flex-1">Завести документы</span></button></form></div>
     @endif
     @foreach ($items as $o)
         @php
@@ -77,7 +77,7 @@
                     @foreach ($scans as $media)
                         <x-ui.file :name="\App\Media\DocName::of($media)" :mime="$media->mime_type" :bytes="$media->size" href="/files/{{ $media->id }}">
                             @if ($media->model_type === \App\Offers\Original::class)
-                                <form method="post" action="{{ $base }}/{{ $o->id }}/scan/{{ $media->id }}" data-turbo-confirm="Убрать скан?">@csrf @method('delete')<button class="btn btn-ghost btn-s px-2 text-ink-muted" aria-label="Убрать"><x-ui.icon name="x" class="size-5"/></button></form>
+                                <form method="post" action="{{ $base }}/{{ $o->id }}/scan/{{ $media->id }}" data-turbo-confirm="Убрать скан?">@csrf @method('delete')<button class="btn btn-ghost btn-s px-2 text-ink-muted" aria-label="Убрать"><x-ui.icon name="remove" class="size-5"/></button></form>
                             @endif
                         </x-ui.file>
                     @endforeach
@@ -99,7 +99,7 @@
                             @else
                                 {{-- Документ нам: «Едет СДЭКом» раскрывает поле трека под кнопками. --}}
                                 <details class="flex-1 open:basis-full" @if ($mine) open @endif>
-                                    <summary class="btn btn-s btn-quiet w-full list-none gap-2 [&::-webkit-details-marker]:hidden"><x-ui.icon name="truck" class="size-4"/>{{ $a['label'] }}</summary>
+                                    <summary class="btn btn-s btn-quiet w-full list-none gap-2 [&::-webkit-details-marker]:hidden"><x-ui.icon name="logistics" class="size-4"/>{{ $a['label'] }}</summary>
                                     <form method="post" action="{{ $base }}/{{ $o->id }}" id="{{ $form }}" class="mt-2 flex gap-2">@csrf @method('put'){!! $fields !!}<button class="btn btn-s btn-accent shrink-0">Сохранить</button></form>
                                     @if ($mine && $errors->has('track'))<p class="field-error mt-2 px-1">{{ $errors->first('track') }}</p>@endif
                                 </details>
@@ -113,14 +113,14 @@
                         <x-deal.attach-signed :deal="$deal" :base="'/work/deals/'.$deal->id" label="Скан" :button="'btn btn-s btn-quiet flex-1 gap-2'"/>
                     @elseif ($scanAsk)
                         <x-ui.photo-pdf :id="'original-scan-'.$o->id" :url="$base.'/'.$o->id.'/scan'" :title="$o->title" :name="$o->title.' '.$deal->offer->title()"
-                            icon="clip" :label="$scans->isEmpty() ? 'Скан' : 'Ещё скан'" always button="btn btn-s btn-quiet flex-1 gap-2"/>
+                            icon="attach" :label="$scans->isEmpty() ? 'Скан' : 'Ещё скан'" always button="btn btn-s btn-quiet flex-1 gap-2"/>
                     @endif
                 </div>
             @endif
         </div></div>
     @endforeach
     <div class="list" data-controller="sheet">
-        <button type="button" class="row w-full text-left text-accent-text" data-action="sheet#open" aria-controls="original-new-{{ $deal->id }}"><x-ui.icon name="plus" class="size-5 shrink-0"/><span class="min-w-0 flex-1">Документ</span></button>
+        <button type="button" class="row w-full text-left text-accent-text" data-action="sheet#open" aria-controls="original-new-{{ $deal->id }}"><x-ui.icon name="add" class="size-5 shrink-0"/><span class="min-w-0 flex-1">Документ</span></button>
         <x-ui.sheet :id="'original-new-'.$deal->id" title="Ещё документ" :open="old('_sheet') === 'original-new-'.$deal->id">
             <form method="post" action="{{ $base }}" class="flex flex-col gap-4">
                 @csrf

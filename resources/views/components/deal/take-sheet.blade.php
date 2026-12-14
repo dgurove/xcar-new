@@ -35,7 +35,7 @@
     @if ($later)
         <div data-take-sheet-target="pane" data-pane="later" hidden>
             <div class="sheet-bar mb-4 flex items-center gap-2">
-                <button type="button" class="sheet-close -ml-2" data-action="take-sheet#main" aria-label="Назад"><x-ui.icon name="chevron-left" class="size-5"/></button>
+                <button type="button" class="sheet-close -ml-2" data-action="take-sheet#main" aria-label="Назад"><x-ui.icon name="back" class="size-5"/></button>
                 <h2 class="text-lg">Напомнить через</h2>
             </div>
             <x-deal.remind-list :deal="$deal" :ask="$ask" :extra="$extra" :back="$back"/>

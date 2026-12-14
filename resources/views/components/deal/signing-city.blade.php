@@ -25,12 +25,12 @@
     <div {{ $attributes->class(['signing-city-line contents']) }} data-controller="sheet">
         @if ($plain)
             <button type="button" data-action="sheet#open" class="signing-city-plain {{ $attributes->get('class') }}">
-                <svg class="size-6 shrink-0 text-ink-dim" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12 2a8 8 0 0 0-8 8c0 5 5.5 10.2 7.4 11.8a1 1 0 0 0 1.2 0C14.5 20.2 20 15 20 10a8 8 0 0 0-8-8Zm0 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg>
+                <x-ui.icon name="place" fill class="size-6 shrink-0 text-ink-dim"/>
                 <span class="min-w-0 flex-1"><span class="block">Подписание: {{ $chosen->name }}</span>@if (! ($short && $deal->signsByAppointment()))<span class="block text-sm text-ink-muted">{{ \App\Offers\Signing::cityMeans($deal) }}</span>@endif</span>
-                <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-dim"/>
+                <x-ui.icon name="next" class="size-4 shrink-0 text-ink-dim"/>
             </button>
         @else
-            <x-route.task-row icon="map-pin">
+            <x-route.task-row icon="place">
                 Подписание: {{ $chosen->name }}
                 @if (! ($short && $deal->signsByAppointment()))
                     <x-slot:sub>{{ \App\Offers\Signing::cityMeans($deal) }}</x-slot:sub>

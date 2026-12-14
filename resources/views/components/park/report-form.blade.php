@@ -55,7 +55,7 @@
                         <label class="report-shot">
                             <input type="checkbox" name="photos[]" value="{{ $m->id }}" checked data-action="report#count" data-report-target="photo">
                             <img src="{{ MediaUrl::for($m, 'w320') }}" alt="" loading="lazy">
-                            <span class="report-tick"><x-ui.icon name="check" class="size-3.5"/></span>
+                            <span class="report-tick"><x-ui.icon name="selected" class="size-3.5"/></span>
                         </label>
                     @endforeach
                     <label class="report-shot report-add">
@@ -75,7 +75,7 @@
                             {{-- Из фото — камера или галерея одним PDF с названием (06.11.2026, Сергей; `x-ui.photo-pdf`): PDF собирается сразу. --}}
                             <x-ui.photo-pdf :id="'pdf-'.$vehicle->id.'-'.$kind" :url="'/cars/'.$vehicle->id.'/report/pdf'" :kind="$kind"
                                 :name="$k === ReportDoc::Other ? '' : $k->label()" :chips="array_values(array_unique(array_filter([$k === ReportDoc::Other ? null : $k->label(), 'Акт приёма', 'АПП', 'Направление на хранение'])))"/>
-                            <label class="btn btn-s btn-quiet shrink-0 rounded-full" aria-label="Файл"><x-ui.icon name="clip" class="size-4"/><span class="hidden sm:inline">Файл</span>
+                            <label class="btn btn-s btn-quiet shrink-0 rounded-full" aria-label="Файл"><x-ui.icon name="attach" class="size-4"/><span class="hidden sm:inline">Файл</span>
                                 <input type="file" accept="{{ $k === ReportDoc::Other ? '' : 'image/*,.pdf,application/pdf' }}" multiple class="sr-only" data-action="change->report#files">
                             </label>
                             <div class="flex w-full flex-wrap gap-2 empty:hidden" data-chips>

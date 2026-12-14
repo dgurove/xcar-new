@@ -71,7 +71,7 @@
                         $place = $loop->first ? $offer->inspection_address : null;
                     @endphp
                     <div class="row buyer-row">
-                        <x-ui.icon name="user" class="size-5 shrink-0 text-ink-dim"/>
+                        <x-ui.icon name="person" class="size-5 shrink-0 text-ink-dim"/>
                         <span class="min-w-0 flex-1">
                             <button type="button" @class(['buyer-pick block w-full truncate text-left', 'text-ink-muted' => ! $c['name']]) data-action="edit-card#toggle">{{ $c['name'] ?: 'Без имени' }}</button>
                             {{-- Над кнопкой строки — только номера: адрес нажатием открывает правку, как остальная строка. --}}
@@ -81,7 +81,7 @@
                     </div>
                 @empty
                     <button type="button" class="row w-full text-left" data-action="edit-card#toggle">
-                        <x-ui.icon name="user" class="size-5 shrink-0 text-ink-dim"/>
+                        <x-ui.icon name="person" class="size-5 shrink-0 text-ink-dim"/>
                         <span class="min-w-0 flex-1"><span class="block text-danger">не указан</span>@if ($offer->inspection_address)<span class="row-sub">{{ $offer->inspection_address }}</span>@endif</span>
                         <x-ui.chevron/>
                     </button>

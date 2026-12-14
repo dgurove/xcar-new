@@ -78,7 +78,7 @@
                     </div>
                 @endif
                 <x-ui.action-bar>
-                    <button type="button" class="btn btn-accent min-w-0 flex-1 md:flex-none" data-action="sheet#open"><x-ui.icon name="plus" class="size-5"/> Открыть предложения</button>
+                    <button type="button" class="btn btn-accent min-w-0 flex-1 md:flex-none" data-action="sheet#open"><x-ui.icon name="add" class="size-5"/> Открыть предложения</button>
                 </x-ui.action-bar>
             </section>
         </div>

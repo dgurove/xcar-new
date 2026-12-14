@@ -3,6 +3,7 @@ import { closeSheet } from '../sheet';
 import { copyText } from '../lib/clipboard';
 import { csrf } from '../lib/http';
 import { focusField } from '../keyboard';
+import { icon } from '../lib/icon';
 
 // Выбор человека с созданием на месте (x-people.pick, 18.10.2026). Шторка: список строк с галкой и «+ Новый …»; новый —
 // вторая панель той же шторки (выезд вбок, «‹» и её название в шапке, высота шторки постоянная). «Добавить» шлёт JSON на
@@ -137,7 +138,7 @@ export default class extends Controller {
         if (!this.backBtn) {
             this.backBtn = Object.assign(document.createElement('button'), { type: 'button', className: 'sheet-close -ml-2' });
             this.backBtn.setAttribute('aria-label', 'Назад');
-            this.backBtn.innerHTML = '<svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';
+            this.backBtn.innerHTML = icon('back', 'size-5');
             this.backBtn.addEventListener('click', () => this.back());
             title.before(this.backBtn);
             title.classList.add('flex-1');

@@ -15,7 +15,7 @@
         </span>
         @if ($price->shown())<span class="nums shrink-0 text-sm font-semibold">{{ $price::money($price->to) }}&nbsp;₽</span>@endif
         @if ($hide)
-            <button type="submit" form="hide-{{ $offer->id }}" class="btn btn-s btn-quiet btn-round relative z-10 hidden shrink-0 md:inline-flex" aria-label="Закрыть предложение"><x-ui.icon name="x" class="size-4"/></button>
+            <button type="submit" form="hide-{{ $offer->id }}" class="btn btn-s btn-quiet btn-round relative z-10 hidden shrink-0 md:inline-flex" aria-label="Закрыть предложение"><x-ui.icon name="close" class="size-4"/></button>
         @endif
     </div>
     @if ($hide)
@@ -26,6 +26,6 @@
         </form>
     @endif
     <x-slot:actions>
-        @if ($hide)<button type="submit" form="hide-{{ $offer->id }}" class="swipe-btn" aria-label="Закрыть предложение"><x-ui.icon name="x" class="size-5"/></button>@endif
+        @if ($hide)<button type="submit" form="hide-{{ $offer->id }}" class="swipe-btn" aria-label="Закрыть предложение"><x-ui.icon name="close" class="size-5"/></button>@endif
     </x-slot:actions>
 </x-ui.swipe>

@@ -9,7 +9,7 @@
             <button type="button" @class(['combobox-option source-option', 'is-now' => $i['now']]) data-action="source-values#pick" data-source-values-value-param="{{ $i['value'] }}">
                 <span class="source-value">{{ $i['label'] }}</span>
                 <span class="source-from">{{ $i['from'] }}</span>
-                <span class="source-check">@if ($i['now'])<x-ui.icon name="check" class="size-4"/>@endif</span>
+                <span class="source-check">@if ($i['now'])<x-ui.icon name="selected" class="size-4"/>@endif</span>
             </button>
         @endforeach
     </div>

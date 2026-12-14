@@ -54,7 +54,7 @@
         <li @class(['route-point route-point--start', 'is-passed' => $passed(0)]) data-fixed>
             <span class="route-mark"><span class="route-ring"></span></span>
             <span class="route-text"><span class="route-name">{{ Route::fromLabel($first) }}</span>@if ($sub = $first->fromAddress() ?? $first->city())<span class="route-sub">{{ $sub }}</span>@endif</span>
-            @if ($carAt === 0)<span class="route-car" title="ТС здесь"><x-ui.icon name="cat-truck" class="size-5"/></span>@endif
+            @if ($carAt === 0)<span class="route-car" title="ТС здесь"><x-ui.icon name="logistics" class="size-5"/></span>@endif
         </li>
         @foreach ($legs as $i => $leg)
             @php
@@ -69,7 +69,7 @@
             @endphp
             {{-- Отрезок — на линии между точками. --}}
             <li class="route-leg route-leg--{{ $line }}" data-fixed>
-                <span class="route-mark">@if ($moving?->is($leg))<span class="route-car route-car--moving" title="ТС в пути"><x-ui.icon name="cat-truck" class="size-5"/></span>@endif</span>
+                <span class="route-mark">@if ($moving?->is($leg))<span class="route-car route-car--moving" title="ТС в пути"><x-ui.icon name="logistics" class="size-5"/></span>@endif</span>
                 @if ($legEdit)
                     <button type="button" class="route-leg-body" data-controller="emit" data-action="emit#send" data-emit-event-param="logist-{{ $leg->id }}:open">{!! $inner !!}<x-ui.chevron/></button>
                 @else
@@ -91,12 +91,12 @@
                     @else
                         <span class="route-text"><span class="route-name">Стоянка {{ $depot?->name }}</span>@if ($place($depot))<span class="route-sub">{{ $place($depot) }}</span>@endif</span>
                     @endif
-                    @if ($carAt === $i + 1)<span class="route-car" title="ТС здесь"><x-ui.icon name="cat-truck" class="size-5"/></span>@endif
+                    @if ($carAt === $i + 1)<span class="route-car" title="ТС здесь"><x-ui.icon name="logistics" class="size-5"/></span>@endif
                     @if ($movable)
                         <span class="route-edit-only flex shrink-0 items-center">
-                            <span class="route-tool" data-handle aria-label="Перетащить"><x-ui.icon name="grip" class="size-5"/></span>
+                            <span class="route-tool" data-handle aria-label="Перетащить"><x-ui.icon name="drag" class="size-5"/></span>
                             <form method="post" action="/transports/{{ $leg->id }}/stop" data-turbo-confirm="Убрать «Стоянка {{ $depot?->name }}» из маршрута?" data-turbo-confirm-label="Убрать">
-                                @csrf @method('delete')<button class="route-tool" aria-label="Убрать стоянку"><x-ui.icon name="x" class="size-5"/></button>
+                                @csrf @method('delete')<button class="route-tool" aria-label="Убрать стоянку"><x-ui.icon name="remove" class="size-5"/></button>
                             </form>
                         </span>
                     @endif
@@ -108,7 +108,7 @@
              картах. --}}
         @if ($edit && ($last->isOpen() || $last->state === S::Planned))
             <li class="route-point route-point--add" data-fixed>
-                <span class="route-mark"><x-ui.icon name="plus" class="size-4"/></span>
+                <span class="route-mark"><x-ui.icon name="add" class="size-4"/></span>
                 <form method="post" action="/transports/{{ $last->id }}/stops" class="route-text">
                     @csrf
                     <x-people.pick name="depot_id" kind="depot" variant="row" :people="$depots" title="Стоянка по пути" :owner="$last->logist_id" autosubmit placeholder="Стоянка по пути"/>
@@ -117,7 +117,7 @@
         @endif
         {{-- Цель маршрута — «куда» последнего отрезка. --}}
         <li @class(['route-point route-point--goal', 'is-passed' => $passed($n)]) data-fixed>
-            <span class="route-mark"><x-ui.icon name="map-pin" class="size-5"/></span>
+            <span class="route-mark"><x-ui.icon name="place" class="size-5"/></span>
             @if (! $readonly && $t->isOpen() && $t->isHandledBy($me) && $last->destination !== Point::Depot)
                 <button type="button" class="route-text text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="route-{{ $t->id }}:open">
                     <span @class(['route-name', 'text-urgent' => ! $last->routeLabel()])>{{ $last->routeLabel() ?? 'Куда везти' }}</span>@unless ($last->routeLabel())<span class="route-sub">пока неизвестно</span>@endunless
@@ -126,7 +126,7 @@
             @else
                 <span class="route-text"><span class="route-name">{{ Route::toLabel($last) }}</span></span>
             @endif
-            @if ($carAt === $n)<span class="route-car" title="ТС здесь"><x-ui.icon name="cat-truck" class="size-5"/></span>@endif
+            @if ($carAt === $n)<span class="route-car" title="ТС здесь"><x-ui.icon name="logistics" class="size-5"/></span>@endif
         </li>
     </ol>
 </section>

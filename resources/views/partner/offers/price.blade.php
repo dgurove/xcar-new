@@ -35,7 +35,7 @@
                 <label class="partner-term">
                     <input type="radio" name="b2b_term_id" value="{{ $t->id }}" class="sr-only" @checked($chosen?->is($t))
                         data-rules="{{ json_encode($rules) }}" data-value-floor-target="term" data-action="value-floor#pick">
-                    <x-ui.icon name="check" class="partner-term-check size-5"/>
+                    <x-ui.icon name="selected" class="partner-term-check size-5"/>
                     <span class="partner-term-main">
                         <span class="partner-term-name">{{ $t->name }}</span>
                         <span class="partner-term-tags">

@@ -13,9 +13,9 @@
     <x-ui.file name="Документ об оплате" :mime="$file->mime_type" :bytes="$file->size" :size="\App\Support\Ago::at($file->created_at, true, words: false)" :href="$href" :note="$note" :note-tone="$noteTone" {{ $attributes }}>
         @if ($remove)
             <x-ui.more :id="$key.'-more'" label="Действия с файлом" class="more-pill--bare">
-                <label for="{{ $key }}-pick" class="menu-item w-full cursor-pointer" role="menuitem"><x-ui.icon name="clip" class="size-5"/>Приложить ещё</label>
+                <label for="{{ $key }}-pick" class="menu-item w-full cursor-pointer" role="menuitem"><x-ui.icon name="attach" class="size-5"/>Приложить ещё</label>
                 <form method="post" action="/work/payments/{{ $payment->id }}/slip" @foreach (\App\Offers\Warnings::attrs($text, 'Да, убрать', danger: true) as $k => $v) @if ($v !== null) {{ $k }}="{{ $v }}" @endif @endforeach>@csrf @method('delete')
-                    <button class="menu-item w-full text-danger" role="menuitem"><x-ui.icon name="trash" class="size-5"/>Убрать</button>
+                    <button class="menu-item w-full text-danger" role="menuitem"><x-ui.icon name="delete" class="size-5"/>Убрать</button>
                 </form>
             </x-ui.more>
         @endif

@@ -20,7 +20,7 @@
                             <span class="line-clamp-2 text-sm leading-snug">{{ $offer->titleWithYear() }}@if ($offer->recommended)<x-offer.recommended/>@endif</span>
                             @if ($offer->asking_price)<span class="nums text-sm text-ink-muted">{{ \App\Support\Money::rub($offer->asking_price) }}</span>@endif
                         </span>
-                        <span class="pick-card-check"><x-ui.icon name="check" class="size-4"/></span>
+                        <span class="pick-card-check"><x-ui.icon name="selected" class="size-4"/></span>
                     </label>
                 @endforeach
             </div>

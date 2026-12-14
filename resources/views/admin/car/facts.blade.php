@@ -16,7 +16,7 @@
 {{-- Где машина — текстом у кодов в шапке окна (12.11.2026), здесь не повторяется. --}}
 @if ($holder && ! $chatDeal)
     <div class="info-row flex-wrap">
-        @if ($holder['user'])<x-ui.avatar :user="$holder['user']" :size="20" class="mt-px shrink-0"/>@else<x-ui.icon name="user" class="info-icon size-5"/>@endif
+        @if ($holder['user'])<x-ui.avatar :user="$holder['user']" :size="20" class="mt-px shrink-0"/>@else<x-ui.icon name="person" class="info-icon size-5"/>@endif
         {{-- Гаражную «платим мы» передают другому нажатием на плашку (19.11.2026, `HandOverGarage`), как пунктом «⋯» «Передать…». --}}
         @if ($handGarage ?? false)
             <button type="button" class="min-w-0 flex-1 text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="garage-holder-{{ $offer->number }}:open">
@@ -33,22 +33,22 @@
     </div>
 @endif
 @if (! $intake && $left !== null && $left > 0)
-    <x-ui.info-row icon="clock"><span class="nums {{ $offer->isEndingSoon() ? 'text-urgent' : '' }}">приём <span data-controller="timer" data-timer-until-value="{{ $offer->bids_close_at->toIso8601String() }}" data-timer-done-value="закрыт" data-timer-coarse-value="true">{{ \App\Support\Ago::left($offer->bids_close_at, 'ещё') }}</span></span></x-ui.info-row>
+    <x-ui.info-row icon="wait"><span class="nums {{ $offer->isEndingSoon() ? 'text-urgent' : '' }}">приём <span data-controller="timer" data-timer-until-value="{{ $offer->bids_close_at->toIso8601String() }}" data-timer-done-value="закрыт" data-timer-coarse-value="true">{{ \App\Support\Ago::left($offer->bids_close_at, 'ещё') }}</span></span></x-ui.info-row>
 @elseif (! $intake && ! $gallery && $car->selling() && $offer->closed() && $admin && ! $offer->refused_at)
-    <x-ui.info-row icon="clock"><span class="text-ink-muted">приём закрыт</span></x-ui.info-row>
+    <x-ui.info-row icon="wait"><span class="text-ink-muted">приём закрыт</span></x-ui.info-row>
 @endif
 {{-- Окно галереи (08.10.2026): висит — карточкой «Галерея» с «+ Интерес» верхом окна и страницы (05.12.2026, владелец: «галерея
      два раза написана», «Интерес» был внизу), здесь не повторяется; кончилось, а машина продаётся — до какого числа висело. --}}
 @if (! $gallery && $offer->gallery_from && $car->selling())
-    <x-ui.info-row icon="grid"><span class="nums text-ink-muted">в галерее до {{ \App\Support\Ago::html($offer->gallery_until, true, words: false) }}</span></x-ui.info-row>
+    <x-ui.info-row icon="view-grid"><span class="nums text-ink-muted">в галерее до {{ \App\Support\Ago::html($offer->gallery_until, true, words: false) }}</span></x-ui.info-row>
 @endif
 {{-- Опубликована для других менеджеров поверх сделки (`PublishDeal`, 12.11.2026): нажатие — шторка публикации (кому, срок, снять). --}}
 @if ($offer->showsDealAsOpen())
     {{-- Шторка публикации — у админа (10.12.2026: модератору строка нажималась впустую); ему — та же строка без кнопки. --}}
     @if (auth()->user()?->canManageCrm())
-        <x-ui.info-row icon="flag"><button type="button" class="nums text-left text-accent-text" data-controller="emit" data-action="emit#send" data-emit-event-param="deal-publish:open"><x-offer.published-for :offer="$offer"/></button></x-ui.info-row>
+        <x-ui.info-row icon="label"><button type="button" class="nums text-left text-accent-text" data-controller="emit" data-action="emit#send" data-emit-event-param="deal-publish:open"><x-offer.published-for :offer="$offer"/></button></x-ui.info-row>
     @else
-        <x-ui.info-row icon="flag"><span class="nums text-accent-text"><x-offer.published-for :offer="$offer"/></span></x-ui.info-row>
+        <x-ui.info-row icon="label"><span class="nums text-accent-text"><x-offer.published-for :offer="$offer"/></span></x-ui.info-row>
     @endif
 @endif
 @php $rows = trim(ob_get_clean()); @endphp

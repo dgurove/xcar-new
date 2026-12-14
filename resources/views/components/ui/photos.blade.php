@@ -27,7 +27,7 @@
      или долгим нажатием (правой кнопкой) по кадру (photos_controller#makeMain). --}}
 @if ($main && !$hidden)
 @php $isMain = $mainId !== null ? $media->id === $mainId : ! $mainShown; $mainShown = true; @endphp
-@if ($isMain)<span class="photo-star photo-star--main" aria-label="Главное">@include('components.ui.star')</span>@endif
+@if ($isMain)<span class="photo-star photo-star--main" aria-label="Главное"><x-ui.icon name="main-photo" fill class="size-[18px]"/></span>@endif
 @endif
 @if (! $readonly || $hide)
 <div class="photo-actions">

@@ -13,7 +13,7 @@
                             @foreach (\App\Offers\Slots::choices() as $c)
                                 <form method="post" action="/offers/{{ $n }}/state" data-price-guard="publish" data-price-guard-offer="{{ $n }}">
                                     @csrf<input type="hidden" name="state" value="open"><input type="hidden" name="when" value="{{ $c['when'] }}">
-                                    <button class="menu-item" role="menuitem" data-action="{{ $close }}"><x-ui.icon :name="$c['at'] ? 'clock' : 'send'" class="size-5 text-ink-muted"/>{{ $c['at'] ? str_replace(', ', ' в ', $c['title']) : 'Сейчас' }}</button>
+                                    <button class="menu-item" role="menuitem" data-action="{{ $close }}"><x-ui.icon :name="$c['at'] ? 'wait' : 'send'" class="size-5 text-ink-muted"/>{{ $c['at'] ? str_replace(', ', ' в ', $c['title']) : 'Сейчас' }}</button>
                                 </form>
                             @endforeach
                         @else
@@ -28,7 +28,7 @@
                 @case('emit')
                     @if ($menu)
                         {{-- Пункт, что открывает шторку или окно, — «›» справа, без «…» в подписи (как подменю в iOS 26, 14.12.2026). --}}
-                        <button type="button" @class(['menu-item is-next', 'text-danger' => $item['danger']]) role="menuitem" data-controller="emit" data-action="emit#send {{ $close }}" data-emit-event-param="{{ $item['event'] }}:open">@if ($item['fire'] ?? false)<x-ui.icon name="fire" fill class="size-5 text-fire"/>@else<x-ui.icon :name="$item['icon']" class="size-5"/>@endif{{ rtrim($item['label'], '…') }}</button>
+                        <button type="button" @class(['menu-item is-next', 'text-danger' => $item['danger']]) role="menuitem" data-controller="emit" data-action="emit#send {{ $close }}" data-emit-event-param="{{ $item['event'] }}:open">@if ($item['fire'] ?? false)<x-ui.icon name="urgent" fill class="size-5 text-fire"/>@else<x-ui.icon :name="$item['icon']" class="size-5"/>@endif{{ rtrim($item['label'], '…') }}</button>
                     @else
                         <x-ui.button type="button" block :variant="$item['danger'] ? 'danger' : 'secondary'" :class="($item['fire'] ?? false) ? 'btn-fire' : ''" data-controller="emit" data-action="emit#send {{ $close }}" data-emit-event-param="{{ $item['event'] }}:open">{{ $item['label'] }}</x-ui.button>
                     @endif

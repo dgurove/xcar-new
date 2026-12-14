@@ -19,7 +19,7 @@
     <x-pickup.title :vehicle="$vehicle" :eyebrow="$pass ? 'Пропуск на получение' : 'Анкета получателя'"/>
     @if ($vehicle->yard)<div class="list mt-4"><x-pickup.yard :yard="$vehicle->yard"/></div>@endif
     @if ($closed)
-        <div class="pass-state pass-state--closed mt-4 rounded-(--radius-l)"><x-ui.icon name="check-circle" class="size-5"/>ТС уже не на парковке</div>
+        <div class="pass-state pass-state--closed mt-4 rounded-(--radius-l)"><x-ui.icon name="done-circle" class="size-5"/>ТС уже не на парковке</div>
     @else
         <form method="post" action="/pickup/{{ $vehicle->pickup_code }}" class="mt-2" data-controller="pickup-date" data-pickup-date-weekdays-value='@json($wd)' data-pickup-date-months-value='@json($mon)'>
             @csrf
@@ -47,7 +47,7 @@
                      не открывает его программно у скрытого поля). --}}
                 <label class="day-pick">
                     <input type="radio" name="pickup_on" value="{{ $later?->toDateString() }}" @checked($later) data-pickup-date-target="later">
-                    <span data-pickup-date-target="laterLabel">@if ($later)<small>{{ $wd[$later->dayOfWeekIso - 1] }}</small><b class="nums">{{ $later->day }}</b><small>{{ $mon[$later->month - 1] }}</small>@else<small>&nbsp;</small><x-ui.icon name="plus" class="size-6"/><small>позже</small>@endif</span>
+                    <span data-pickup-date-target="laterLabel">@if ($later)<small>{{ $wd[$later->dayOfWeekIso - 1] }}</small><b class="nums">{{ $later->day }}</b><small>{{ $mon[$later->month - 1] }}</small>@else<small>&nbsp;</small><x-ui.icon name="add" class="size-6"/><small>позже</small>@endif</span>
                     <input type="date" class="day-pick-date" min="{{ $today->toDateString() }}" max="{{ $today->copy()->addMonths(6)->toDateString() }}" value="{{ $later?->toDateString() }}" aria-label="Другой день" data-action="change->pickup-date#pick">
                 </label>
             </div>

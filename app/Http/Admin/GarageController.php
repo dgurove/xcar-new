@@ -54,18 +54,18 @@ class GarageController
         // Шапка вкладки (17.11.2026): все чипы и параметры машины, денег и сроков (`OfferFilters`) — в окне «Фильтр»; «Во вкладке» —
         // с входа в этап гаража.
         $facets = Facets::for($request, 'crm-garage',
-            Facet::column('tab', 'Состояние', ['состояние', 'состояния', 'состояний'], OfferTabs::sql('garage_cars.offer_id'))->natural()->icon('layers')
+            Facet::column('tab', 'Состояние', ['состояние', 'состояния', 'состояний'], OfferTabs::sql('garage_cars.offer_id'))->natural()->icon('state')
                 ->labels(fn (array $keys) => collect([...OfferTabs::keys(), OfferTabs::OTHER])->filter(fn ($k) => in_array($k, $keys, true))
                     ->mapWithKeys(fn ($k) => [$k => new Option($k, self::tabLabel($k))])->all()),
             Common::manager('garage_cars.manager_id')->none('Взяли под себя'),
             Common::vendor('(select o.vendor_id from offers o where o.id = garage_cars.offer_id)'),
-            Facet::column('stage', 'Этап гаража', ['этап', 'этапа', 'этапов'], 'garage_cars.state')->enum(CarState::class)->natural()->icon('warehouse'),
+            Facet::column('stage', 'Этап гаража', ['этап', 'этапа', 'этапов'], 'garage_cars.state')->enum(CarState::class)->natural()->icon('garage'),
             // «Покупатель» — гараж менеджера, где поставщику платит покупатель, которого назовут потом (`Deal::buyerLater`, 03.12.2026).
             Facet::column('payer', 'Кто платит поставщику', ['вариант', 'варианта', 'вариантов'],
                 "(select case when d.buyer_later and d.garage_payer = 'manager' then 'buyer' else d.garage_payer end from deals d where d.id = garage_cars.deal_id)")
                 ->labels(fn (array $keys) => array_intersect_key(['us' => new \App\Support\Facets\Option('us', GaragePayer::Us->label()),
                     'manager' => new \App\Support\Facets\Option('manager', GaragePayer::Manager->label()), 'buyer' => new \App\Support\Facets\Option('buyer', 'Покупатель')], array_flip($keys)))
-                ->natural()->icon('hand-coins'),
+                ->natural()->icon('fee'),
             ...OfferFilters::for('garage_cars.offer_id', $request->user()->canManageCrm(), 'coalesce(garage_cars.stage_at, garage_cars.taken_at)'),
         )->saving('offers');
         ListPrefs::sync($request, 'crm-garage', keep: array_values(array_diff($facets->keys(), OfferController::ONCE)));

@@ -42,7 +42,7 @@
                     <x-admin.user-freeze :user="$user" as="act"/>
                     @if (\App\Users\Impersonation::allowed($me, $user) && $user->isApproved())
                         <form method="post" action="{{ $base }}/{{ $user->id }}/impersonate" class="contents">
-                            @csrf<button type="submit" class="act"><span class="btn btn-quiet btn-round"><x-ui.icon name="login"/></span>Войти как</button>
+                            @csrf<button type="submit" class="act"><span class="btn btn-quiet btn-round"><x-ui.icon name="login-as"/></span>Войти как</button>
                         </form>
                     @endif
                 </x-slot:acts>
@@ -53,7 +53,7 @@
             @if ($me->isAdmin() && ! $park && ($user->isManager() || $user->isSuperBuyer()))
                 <div class="list mt-4">
                     <a href="/settings/users/{{ $user->id }}/regions" class="row items-center gap-3">
-                        <x-ui.row-icon name="map-pin" size="s"/>
+                        <x-ui.row-icon name="place" size="s"/>
                         <span class="min-w-0 flex-1">Регионы</span>
                         <span class="text-ink-muted">{{ \App\Users\Actions\SetOfferRegions::label($user) }}</span>
                         <x-ui.chevron/>
@@ -68,7 +68,7 @@
                 @php $bp = $staffPassport ? \App\Billing\Party::forUser($user) : $user->party; $bpReady = $bp?->readyAsBuyer(); @endphp
                 <div class="list mt-4" data-controller="sheet">
                     <x-ui.sheet-row>
-                        <x-ui.row-icon name="file" size="s"/>
+                        <x-ui.row-icon name="document" size="s"/>
                         <span class="min-w-0 flex-1">Паспорт</span>
                         <span @class(['text-ink-muted' => ! $bpReady, 'text-open' => $bpReady])>{{ match (true) { (bool) $bpReady => 'заполнен', (bool) $bp?->readyForContract() => 'нет скана', default => 'не заполнен' } }}</span>
                         <x-ui.chevron/>
@@ -89,7 +89,7 @@
                 <form method="post" action="/settings/users/{{ $user->id }}/link" class="list mt-4" data-controller="autosubmit">
                     @csrf
                     <label class="row items-center gap-3">
-                        <x-ui.row-icon name="user" size="s"/>
+                        <x-ui.row-icon name="person" size="s"/>
                         <span class="min-w-0 flex-1">Второй аккаунт</span>
                         <select name="linked_user_id" class="field-input w-auto max-w-[60%] text-right" data-action="change->autosubmit#submit">
                             <option value="">нет</option>

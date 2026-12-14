@@ -6,7 +6,7 @@
     use App\Support\Ago;
     use App\Support\Plural;
     $where = ['site' => 'Сайт', 'crm' => 'CRM', 'park' => 'Парковка', 'logistics' => 'Логистика', 'partner' => 'Партнёр'];
-    $icons = ['site' => 'eye', 'crm' => 'cat-car', 'park' => 'park', 'logistics' => 'cat-truck', 'partner' => 'cat-car'];
+    $icons = ['site' => 'show', 'crm' => 'cat-car', 'park' => 'park', 'logistics' => 'logistics', 'partner' => 'cat-car'];
     $last = $a->lastSeen();
     $absent = $a->absentDays();
     $visit = $a->lastVisit();
@@ -105,7 +105,7 @@
                     @if ($i['kind'] === 'visit')
                         @php $v = $i['visit']; @endphp
                         <div class="row items-center gap-3">
-                            <x-ui.row-icon :name="$v->login ? 'login' : (str_contains($v->device(), 'iPhone') || str_contains($v->device(), 'Android') ? 'smartphone' : 'eye')" size="s"/>
+                            <x-ui.row-icon :name="$v->login ? 'login-as' : (str_contains($v->device(), 'iPhone') || str_contains($v->device(), 'Android') ? 'mobile' : 'show')" size="s"/>
                             <div class="min-w-0 flex-1">
                                 <div class="truncate">{{ $v->login ? 'Вход' : 'Заходил' }}@if ($v->surface), {{ $where[$v->surface->value] }}@endif</div>
                                 <div class="row-sub"><span>{{ $v->device() }}</span>@if ($v->ip)<span class="nums">{{ $v->ip }}</span>@endif</div>
@@ -114,7 +114,7 @@
                         </div>
                     @else
                         <a @if ($i['href']) href="{{ $i['href'] }}" @endif class="row items-center gap-3">
-                            <x-ui.row-icon :name="str_starts_with($i['key'], 'chat:') ? 'chat' : $icons[$i['surface']->value]" size="s"/>
+                            <x-ui.row-icon :name="str_starts_with($i['password'], 'chat:') ? 'chat' : $icons[$i['surface']->value]" size="s"/>
                             <div class="min-w-0 flex-1">
                                 <div class="truncate">{{ $i['title'] }}</div>
                                 <div class="activity-what">{{ implode(', ', array_map(fn ($x) => mb_lcfirst($x), array_slice($i['texts'], 0, 4))) }}@if (count($i['texts']) > 4) и ещё {{ count($i['texts']) - 4 }}@endif</div>

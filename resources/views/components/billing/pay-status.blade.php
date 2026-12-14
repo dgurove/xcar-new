@@ -116,7 +116,7 @@
     <form method="post" action="{{ $create }}" class="contents">
         @csrf
         <button class="row w-full text-left">
-            <x-ui.row-icon name="plus" tone="accent" size="s"/>
+            <x-ui.row-icon name="add" tone="accent" size="s"/>
             <span class="min-w-0 flex-1">Новая ссылка на оплату</span>
             <span class="nums shrink-0 text-ink-muted">{{ Money::rub(\App\Billing\Acquiring\PayLink::defaultAmount($i)) }}</span>
         </button>

@@ -59,7 +59,7 @@
     {{-- Отправленный счёт или договор — самим файлом (05.12.2026, владелец: «не галку отображать, а сам файл нормально»), под именем
          кто видит и с какого времени, как счёт поставщика выше. --}}
     <x-ui.file :name="($invoice ? \App\Billing\PayOffer::invoiceName($invoice) : \Illuminate\Support\Str::ucfirst($name)).'.pdf'" :href="$href" mime="application/pdf">
-        <x-slot:under><span class="paper-access is-open"><span class="flex items-center gap-1"><x-ui.icon name="eye" class="size-3.5 shrink-0"/>видит {{ $deal->buyer?->name ?? 'менеджер' }}@if ($at), {!! \App\Support\Ago::html($at, true, words: false) !!}@endif</span></span></x-slot:under>
+        <x-slot:under><span class="paper-access is-open"><span class="flex items-center gap-1"><x-ui.icon name="show" class="size-3.5 shrink-0"/>видит {{ $deal->buyer?->name ?? 'менеджер' }}@if ($at), {!! \App\Support\Ago::html($at, true, words: false) !!}@endif</span></span></x-slot:under>
     </x-ui.file>
 @elseif ($sent)
     {{-- Счёт без PDF — номером («№ 20261205-04 у менеджера»): за что он, уже сказано заголовком секции (`PayOffer::heading`). --}}
@@ -69,7 +69,7 @@
         // `label` — за что счёт строкой, «№ … у менеджера» и время — второй; без него — как было.
         $sentSub = $label ? e($what).' у менеджера'.($when !== '' ? ' '.$when : '') : $when;
     @endphp
-    <x-route.task-row icon="check" static>
+    <x-route.task-row icon="done" static>
         {{ $label ?? (($invoice && $invoice->isDocument() ? $what : \Illuminate\Support\Str::ucfirst($name)).' у менеджера') }}
         @if ($sentSub !== '')
             <x-slot:sub>{!! $sentSub !!}</x-slot:sub>

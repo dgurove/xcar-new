@@ -5,7 +5,7 @@
         {{-- Список (контакты владельца, `payload.contacts`) — в получении, не строкой. --}}
         @foreach ($payload->filter(fn ($v) => is_scalar($v)) as $k => $v)
             @php $label = collect($position->stage->staff_fields)->firstWhere('key', $k)['label'] ?? $k; @endphp
-            <x-ui.info-row :icon="preg_match('/дат|срок|когда/iu', $label) ? 'calendar' : (preg_match('/адрес|мест/iu', $label) ? 'map-pin' : 'file')" :sub="$label" class="nums">{{ $v }}</x-ui.info-row>
+            <x-ui.info-row :icon="preg_match('/дат|срок|когда/iu', $label) ? 'date' : (preg_match('/адрес|мест/iu', $label) ? 'place' : 'document')" :sub="$label" class="nums">{{ $v }}</x-ui.info-row>
         @endforeach
     </x-ui.info>
 @endif

@@ -171,7 +171,7 @@
          машины, какой бы источник ни был (письмо, Мигторг, рукой). --}}
     @if ($received = $offer->events()->reorder()->min('created_at') ?? $offer->created_at)
         <div class="step step--{{ Path::DONE }}">
-            <span class="step-dot"><x-ui.icon name="check" class="size-3"/></span>
+            <span class="step-dot"><x-ui.icon name="done" class="size-3"/></span>
             <div class="step-body">
                 <div class="step-head" style="padding-inline-end: 1.5rem"><span class="step-title flex-1">Заявка поступила</span><span class="nums shrink-0 text-sm text-ink-muted">{{ \App\Support\Ago::html(\Illuminate\Support\Carbon::parse($received), words: false) }}</span></div>
             </div>
@@ -218,7 +218,7 @@
         @endphp
         @php $unfinished = $letterInBlock && $block->id === $receiptBlock && $step['state'] === Path::DONE; @endphp
         <div @class(['step', 'step--'.$step['state'], 'step--open' => $unfinished])>
-            <span class="step-dot">@if ($step['state'] === Path::DONE && ! $unfinished)<x-ui.icon name="check" class="size-3"/>@endif</span>
+            <span class="step-dot">@if ($step['state'] === Path::DONE && ! $unfinished)<x-ui.icon name="done" class="size-3"/>@endif</span>
             <div class="step-body">
                 @if ($step['state'] === Path::DONE)
                     <details class="step-details">
@@ -227,7 +227,7 @@
                             {{-- Стрелка — прямым ребёнком: `.step-details > summary > .step-chevron` ставит её к правому краю, дата — перед ней
                                  (19.11.2026, владелец: в обёртке она стояла на 1,5rem левее края, где «···» текущего шага). --}}
                             @if ($step['at'])<span class="nums shrink-0 text-sm text-ink-muted">{{ \App\Support\Ago::html($step['at'], words: false) }}</span>@endif
-                            <x-ui.icon name="chevron-down" class="step-chevron size-4 text-ink-dim"/>
+                            <x-ui.icon name="unfold" class="step-chevron size-4 text-ink-dim"/>
                         </summary>
                         <div class="mt-1 flex flex-col gap-1">
                             {{-- Этапы блока — исходом, которым из них ушли, что решили, кто и когда (24.11.2026, `Path::for` `left`, вид
@@ -315,16 +315,16 @@
                                         <div class="menu-group">
                                             @foreach ($stepTasks->merge($laneTasks) as $task)
                                                 @if ($task->passableBy(auth()->user()))
-                                                    <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="task-pass-{{ $task->id }}:open"><x-ui.icon name="users" class="size-5"/><span class="min-w-0 flex-1 truncate text-left">{{ $task->kind->lane() ? 'Передать вывоз' : ($stepTasks->count() > 1 ? 'Передать: '.(\App\Http\Tasks\TaskController::short($task) ?: $task->title) : 'Передать задачу') }}</span></button>
+                                                    <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="task-pass-{{ $task->id }}:open"><x-ui.icon name="people" class="size-5"/><span class="min-w-0 flex-1 truncate text-left">{{ $task->kind->lane() ? 'Передать вывоз' : ($stepTasks->count() > 1 ? 'Передать: '.(\App\Http\Tasks\TaskController::short($task) ?: $task->title) : 'Передать задачу') }}</span></button>
                                                 @endif
                                                 @if ($task->finishableBy(auth()->user()))
-                                                    <form method="post" action="/tasks/{{ $task->id }}/done" class="contents">@csrf<button class="menu-item w-full" role="menuitem"><x-ui.icon name="check" class="size-5"/><span class="min-w-0 flex-1 truncate text-left">Сделано: {{ $task->title }}</span></button></form>
+                                                    <form method="post" action="/tasks/{{ $task->id }}/done" class="contents">@csrf<button class="menu-item w-full" role="menuitem"><x-ui.icon name="done" class="size-5"/><span class="min-w-0 flex-1 truncate text-left">Сделано: {{ $task->title }}</span></button></form>
                                                 @endif
                                                 @if ($task->cancellableBy(auth()->user()))
-                                                    <button type="button" class="menu-item w-full text-danger" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="task-cancel-{{ $task->id }}:open"><x-ui.icon name="x" class="size-5"/><span class="min-w-0 flex-1 truncate text-left">Отменить поручение</span></button>
+                                                    <button type="button" class="menu-item w-full text-danger" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="task-cancel-{{ $task->id }}:open"><x-ui.icon name="cancel" class="size-5"/><span class="min-w-0 flex-1 truncate text-left">Отменить поручение</span></button>
                                                 @endif
                                             @endforeach
-                                            <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="task-new-{{ $n }}:open"><x-ui.icon name="user" class="size-5"/>Поручить</button>
+                                            <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="task-new-{{ $n }}:open"><x-ui.icon name="person" class="size-5"/>Поручить</button>
                                         </div>
                                     @endif
                                     @if ($stepGroup)<div class="menu-group">@endif
@@ -350,19 +350,19 @@
                                              согласования или с «Вы уверены?» (`$takeMode`). --}}
                                         @php $retreat = $exit->isRetreat(); @endphp
                                         @if ($exit->takes() && $takeMode === 'ask')
-                                            <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $takeEvent }}" data-emit-url-param="/offers/{{ $n }}/exit/{{ $exit->id }}" data-emit-label-param="{{ $exit->label }}" data-emit-fields-param="for=manager"><x-ui.icon name="user" class="size-4"/>За менеджера: «{{ $exit->label }}»</button>
+                                            <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $takeEvent }}" data-emit-url-param="/offers/{{ $n }}/exit/{{ $exit->id }}" data-emit-label-param="{{ $exit->label }}" data-emit-fields-param="for=manager"><x-ui.icon name="person" class="size-4"/>За менеджера: «{{ $exit->label }}»</button>
                                             @continue
                                         @endif
                                         <form method="post" action="/offers/{{ $n }}/exit/{{ $exit->id }}" class="contents" @if ($retreat) data-turbo-confirm="За менеджера: «{{ $exit->label }}»?" data-turbo-confirm-text="Сделка отменится, ТС вернётся в продажу" data-turbo-confirm-label="Отменить сделку" @elseif ($exit->takes() && $takeMode === 'warn') {{ \App\Offers\Warnings::html(\App\Offers\Warnings::takeFor($deal->buyer), 'Да, беру в работу') }} @endif>
                                             @csrf<input type="hidden" name="for" value="manager">
-                                            <button class="menu-item w-full {{ $retreat ? 'text-danger' : '' }}" role="menuitem"><x-ui.icon name="user" class="size-4"/>За менеджера: «{{ $exit->label }}»</button>
+                                            <button class="menu-item w-full {{ $retreat ? 'text-danger' : '' }}" role="menuitem"><x-ui.icon name="person" class="size-4"/>За менеджера: «{{ $exit->label }}»</button>
                                         </form>
                                     @endforeach
                                     @if ($forManager->isNotEmpty())</div>@endif
                                     {{-- «Что видит менеджер» и «Заморозить доступ…» — про менеджера, одной группой (в меню iOS групп не больше трёх). --}}
                                     @if ($viewMenu || $freezeDebts->isNotEmpty())<div class="menu-group">@endif
                                     @if ($viewMenu)
-                                            <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="manager-view-{{ $deal->id }}:open"><x-ui.icon :name="$viewSummary !== '' ? 'eye' : 'eye-off'" class="size-5"/><span class="min-w-0 flex-1 text-left">Что видит менеджер<span class="menu-sub truncate">{{ $viewSummary !== '' ? $viewSummary : 'ничего' }}</span></span></button>
+                                            <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="manager-view-{{ $deal->id }}:open"><x-ui.icon :name="$viewSummary !== '' ? 'show' : 'hide'" class="size-5"/><span class="min-w-0 flex-1 text-left">Что видит менеджер<span class="menu-sub truncate">{{ $viewSummary !== '' ? $viewSummary : 'ничего' }}</span></span></button>
                                     @endif
                                     @if ($freezeDebts->isNotEmpty())
                                             <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="freeze-{{ $deal->id }}:open"><x-ice.flake class="size-5 menu-tint text-ice-deep"/>Заморозить доступ</button>
@@ -472,7 +472,7 @@
                                 @if ($signedFiles->count() > 1)<a href="/work/deals/{{ $deal->id }}/signed-contract.pdf" target="_blank" class="step-check-link step-check-link--plain" data-doc="pdf" data-doc-name="Подписанный договор">Открыть одним PDF</a>@endif
                                 {{-- «Приложить за менеджера» — серой кнопкой со скрепкой, как у документа об оплате (05.12.2026, владелец: лаймовый «+» «выглядит как кнопка», «со скрепкой делали»). --}}
                                 <div class="claim-acts"><x-deal.attach-signed :deal="$deal" :base="'/work/deals/'.$deal->id" button="btn btn-s btn-quiet gap-2">
-                                    <x-slot:trigger><x-ui.icon name="clip" class="size-4"/>{{ $signedCame ? 'Приложить ещё за менеджера' : 'Приложить за менеджера' }}</x-slot:trigger>
+                                    <x-slot:trigger><x-ui.icon name="attach" class="size-4"/>{{ $signedCame ? 'Приложить ещё за менеджера' : 'Приложить за менеджера' }}</x-slot:trigger>
                                 </x-deal.attach-signed></div>
                             </x-slot:rows>
                         @endif
@@ -576,7 +576,7 @@
                         <div class="mt-3">
                             @foreach ($officeContacts as $c)
                                 @php $reach = trim(($c['ext'] ? 'вн. '.$c['ext'] : '').($c['ext'] && $c['phone'] ? ', ' : '').($c['phone'] ?? '')); @endphp
-                                <x-route.task-row icon="user" static>
+                                <x-route.task-row icon="person" static>
                                     {{ $c['name'] }}
                                     @if ($reach !== '')
                                         <x-slot:sub>{{ $reach }}</x-slot:sub>
@@ -623,7 +623,7 @@
                                 <x-route.step-check mark="ok" label="Счёт поставщика" :state="\App\Support\Ago::day($billShownAt)">
                                     {{-- Названием «Счёт поставщика» (05.12.2026, ревью В3: подписи над строкой нет, а имя файла бывает «doc0123.pdf»); тип — по файлу. --}}
                                     <x-ui.file :name="\App\Media\DocName::of($billShown)" title="Счёт поставщика" :href="'/files/'.$billShown->id" :mime="$billShown->mime_type" :bytes="$billShown->size">
-                                        <x-slot:under><span class="paper-access is-open"><span class="flex items-center gap-1"><x-ui.icon name="eye" class="size-3.5 shrink-0"/>видит {{ $deal->buyer?->name ?? 'менеджер' }}</span></span></x-slot:under>
+                                        <x-slot:under><span class="paper-access is-open"><span class="flex items-center gap-1"><x-ui.icon name="show" class="size-3.5 shrink-0"/>видит {{ $deal->buyer?->name ?? 'менеджер' }}</span></span></x-slot:under>
                                     </x-ui.file>
                                 </x-route.step-check>
                             @elseif ($billNeeded)
@@ -649,7 +649,7 @@
                                                 @php $primeName = $primeBill->seller->config()['name'] ?? 'по счёту'; @endphp
                                                 <x-slot:menu>
                                                     <form method="post" action="/work/deals/{{ $deal->id }}/payment-proof/to-invoice" data-turbo-confirm="Это чек оплаты {{ $primeName }}? Он ляжет сообщением об оплате счёта {{ $primeBill->label() }}, шаг вернётся на «Оплату» и снова будет ждать чек поставщику" data-turbo-confirm-label="Перенести">
-                                                        @csrf<button class="menu-item w-full" role="menuitem"><x-ui.icon name="refresh" class="size-5"/>Перенести в оплату {{ $primeName }}…</button>
+                                                        @csrf<button class="menu-item w-full" role="menuitem"><x-ui.icon name="retry" class="size-5"/>Перенести в оплату {{ $primeName }}…</button>
                                                     </form>
                                                 </x-slot:menu>
                                             @endif
@@ -676,7 +676,7 @@
                     {{-- Оплата поставщику по договору комиссии (14.11.2026): назначенная им сумма не та, что мы переведём, — строкой дела,
                          к блоку «… по договору комиссии» в «Деньгах» (там обе суммы, назначение и реквизиты). --}}
                     @if ($deal && $stage->paysOut() && auth()->user()?->canEditDeals() && ($sp = $deal->contract?->supplier_price) !== null && ($sc = $deal->supplierCost()) !== null && $sp !== $sc)
-                        <x-route.task-row icon="file" urgent href="#supplier-payment">Закупочная {{ \App\Support\Money::rub($sc) }}, в договоре {{ \App\Support\Money::rub($sp) }}</x-route.task-row>
+                        <x-route.task-row icon="document" urgent href="#supplier-payment">Закупочная {{ \App\Support\Money::rub($sc) }}, в договоре {{ \App\Support\Money::rub($sp) }}</x-route.task-row>
                     {{-- Сколько платить — в самом шаге (24.11.2026, «Как работать»: Катя искала сумму в «Продаже» строкой «Закупочная»). --}}
                     @elseif ($deal && $stage->paysOut() && auth()->user()?->canEditDeals() && ($sc = $deal->supplierCost()))
                         <x-route.task-row icon="wallet" href="#money">Перевести поставщику {{ \App\Support\Money::rub($sc) }}</x-route.task-row>
@@ -766,7 +766,7 @@
                                  дням в 12:00 (`offers:nudge-suppliers`). С 08.12.2026 кнопка открывает редактор (владелец: «нажатие — только
                                  редактор»), ушло — «Напомнили …» (`MailController::send`, `nudge`). Своей строкой над исходами. --}}
                             @if ($deal && auth()->user()?->canEditDeals() && ($nudgeKind = \App\Offers\SupplierNudge::kindOf($position)) && ($nudgeTpl = \App\Offers\SupplierNudge::template($nudgeKind)))
-                                <x-mail.window-button :url="'/work/mail/new?offer='.$n.'&template='.$nudgeTpl->id.'&nudge='.$nudgeKind.'&then=close'" label="Напомнить поставщику" icon="bell" class="btn-s basis-full gap-2"/>
+                                <x-mail.window-button :url="'/work/mail/new?offer='.$n.'&template='.$nudgeTpl->id.'&nudge='.$nudgeKind.'&then=close'" label="Напомнить поставщику" icon="notifications" class="btn-s basis-full gap-2"/>
                                 @if ($nudgedAt = \App\Offers\SupplierNudge::lastAt($position))<p class="text-sm text-ink-muted">Напомнили {{ \App\Support\Ago::at($nudgedAt, true, words: false) }}</p>@endif
                             @endif
                             {{-- Заявка поставщику пачкой: окно письма со списком файлом, отправили — все её сделки дальше. --}}
@@ -939,7 +939,7 @@
                                 <x-deal.requisites-choice :deal="$deal" :url="$offer->vendorLetterUrl($stage)" :label="$position->letterStatus() === 'bounced' ? 'Отправить снова' : ($stage->isReissueStep() || $deal->reissue_at ? 'Отправить новые реквизиты' : 'Отправить реквизиты')" class="btn-accent btn-s step-main order-first"/>
                                 @if ($deal->buyer_id && $deal->buyerRequisitesGap())
                                     {{-- Покупателя ещё нет — его реквизиты можно запросить у менеджера, как без выбора. --}}
-                                    <form method="post" action="/offers/{{ $n }}/ask-buyer" class="contents">@csrf<button class="btn btn-quiet btn-s"><x-ui.icon name="chat" class="size-4"/>Запросить реквизиты</button></form>
+                                    <form method="post" action="/offers/{{ $n }}/ask-buyer" class="contents">@csrf<button class="btn btn-quiet btn-s"><x-ui.icon name="write" class="size-4"/>Запросить реквизиты</button></form>
                                     @if ($deal->buyer_asked_at)<p class="w-full text-sm text-ink-muted">Запросили у менеджера {{ \App\Support\Ago::at($deal->buyer_asked_at, time: true) }}</p>@endif
                                 @endif
                             @elseif ($reqState && $buyerPays)
@@ -949,7 +949,7 @@
                             @if ($reqChoose)
                                 {{-- Выбор реквизитов — выше. --}}
                             @elseif ($reqState === 'none' && $buyerPays && $deal->buyer_id)
-                                <form method="post" action="/offers/{{ $n }}/ask-buyer" class="step-main order-first">@csrf<button class="btn btn-accent btn-s"><x-ui.icon name="chat" class="size-4"/>Запросить реквизиты</button></form>
+                                <form method="post" action="/offers/{{ $n }}/ask-buyer" class="step-main order-first">@csrf<button class="btn btn-accent btn-s"><x-ui.icon name="write" class="size-4"/>Запросить реквизиты</button></form>
                                 @if ($deal->buyer_asked_at)<p class="w-full text-sm text-ink-muted">Запросили у менеджера {{ \App\Support\Ago::at($deal->buyer_asked_at, time: true) }}</p>@endif
                             @elseif ($reqState === 'none' || ($requisitesGap && ! $buyerPays))
                                 <p class="order-first w-full text-sm text-ink-muted">{{ $requisitesGap }}, письмо поставщику пока не написать {{-- Реквизиты наших юрлиц правят на стоянке — ссылка тем, кому она открыта (10.12.2026: модератора уводило на стену 403). --}}@if (auth()->user()?->canManagePark())<a href="{{ \App\Support\Surface::Park->url('/money/parties') }}" class="btn btn-s btn-quiet ml-1" data-turbo-frame="_top">Заполнить</a>@endif</p>
@@ -994,11 +994,11 @@
                                 <form method="post" action="/offers/{{ $n }}/letter-skip" class="contents"
                                     @if ($sentLetter) data-turbo-confirm="Засчитать письмо {{ \App\Support\Ago::at($sentLetter->sent_at ?? $sentLetter->date_at, time: true, words: false) }}?" data-turbo-confirm-text="{{ \Illuminate\Support\Str::limit(trim(preg_replace('/\s+/u', ' ', $sentLetter->replyText())), 90) }}" data-turbo-confirm-label="Засчитать"
                                     @else data-turbo-confirm="Реквизиты отправили не письмом?" data-turbo-confirm-text="Шаг будет ждать счёт от поставщика" data-turbo-confirm-label="Отправили" @endif>
-                                    @csrf<input type="hidden" name="credit" value="1"><button class="btn btn-quiet btn-s"><x-ui.icon name="check" class="size-4"/>{{ $stage->isReissueStep() || $deal->reissue_at ? 'Новые реквизиты уже отправлены' : 'Реквизиты уже отправлены' }}</button>
+                                    @csrf<input type="hidden" name="credit" value="1"><button class="btn btn-quiet btn-s"><x-ui.icon name="done" class="size-4"/>{{ $stage->isReissueStep() || $deal->reissue_at ? 'Новые реквизиты уже отправлены' : 'Реквизиты уже отправлены' }}</button>
                                 </form>
                             @endif
                             @if ($buyerChange)
-                                <button type="button" class="btn btn-quiet btn-s" data-controller="emit" data-action="emit#send" data-emit-event-param="deal-buyer-choose-{{ $deal->id }}:open"><x-ui.icon name="user" class="size-4"/>Поменялся покупатель</button>
+                                <button type="button" class="btn btn-quiet btn-s" data-controller="emit" data-action="emit#send" data-emit-event-param="deal-buyer-choose-{{ $deal->id }}:open"><x-ui.icon name="person" class="size-4"/>Поменялся покупатель</button>
                             @endif
                             {{-- Поставщик отвечает списком (Каркаде, `DealFormat::Wholesale`): отметить ответ по всем его сделкам разом. У Альфы
                                  (03.11.2026) кнопка «Ответ по списку (85)» стояла зря — она отвечает по каждой машине. --}}

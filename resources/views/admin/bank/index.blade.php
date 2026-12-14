@@ -6,7 +6,7 @@
         <x-slot:extra><x-ui.view-switch :views="[ListView::TABLE, ListView::WIDE]" :current="$view"/></x-slot:extra>
     </x-ui.toolbar>
     @if (auth()->user()->canManageCrm() && ! $connection->connected())
-        <div class="list mt-4"><a href="/settings/bank" class="row"><span class="min-w-0 flex-1">СберБизнес не подключён</span><x-ui.icon name="chevron-right" class="size-5 text-ink-dim"/></a></div>
+        <div class="list mt-4"><a href="/settings/bank" class="row"><span class="min-w-0 flex-1">СберБизнес не подключён</span><x-ui.icon name="next" class="size-5 text-ink-dim"/></a></div>
     @endif
     <div id="list">
     @if ($transactions->isEmpty())

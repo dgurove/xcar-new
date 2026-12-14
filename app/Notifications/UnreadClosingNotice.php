@@ -95,7 +95,7 @@ final class UnreadClosingNotice extends Notice
 
     public function icon(): string
     {
-        return 'fire';
+        return 'urgent';
     }
 
     public function telegramSubject(): ?string

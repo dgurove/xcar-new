@@ -36,7 +36,7 @@
                             @else
                                 <span class="flex shrink-0 gap-1" title="{{ $who->pluck('name')->implode(', ') }}">@foreach ($who->take(3) as $u)<x-ui.avatar :user="$u" :size="26"/>@endforeach</span>
                             @endif
-                            <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-dim"/>
+                            <x-ui.icon name="next" class="size-4 shrink-0 text-ink-dim"/>
                         </x-ui.sheet-row>
                         <x-ui.sheet :id="'task-owner-'.$key" :title="$label">
                             <form method="post" action="/settings/tasks/{{ $key }}" class="flex flex-col gap-4">
@@ -59,7 +59,7 @@
                             <x-ui.sheet-row>
                                 <span class="min-w-0 flex-1 truncate pl-4 text-ink-muted">{{ $vendor?->name }}</span>
                                 <span class="flex shrink-0 gap-1" title="{{ $xw->pluck('name')->implode(', ') }}">@foreach ($xw->take(3) as $u)<x-ui.avatar :user="$u" :size="26"/>@endforeach</span>
-                                <x-ui.icon name="chevron-right" class="size-4 shrink-0 text-ink-dim"/>
+                                <x-ui.icon name="next" class="size-4 shrink-0 text-ink-dim"/>
                             </x-ui.sheet-row>
                             <x-ui.sheet :id="'task-owner-'.$key.'-'.$x->vendor_id" :title="$label.', '.$vendor?->name">
                                 <form method="post" action="/settings/tasks/{{ $key }}" class="flex flex-col gap-4">

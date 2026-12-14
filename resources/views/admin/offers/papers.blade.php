@@ -30,22 +30,22 @@
                 <x-ui.more :id="'paper-'.$media->id" label="Действия с документом" class="more-pill--bare" data-file-rename-target="edit">
                     @if ($shows)
                         <form method="post" action="{{ $base }}/managers">@csrf
-                            <button class="menu-item" role="menuitemcheckbox" aria-checked="{{ $open ? 'true' : 'false' }}"><x-ui.icon name="user" class="size-5 shrink-0 text-ink-muted"/><span class="flex-1 whitespace-nowrap text-left">Показывать менеджеру</span><span @class(['menu-switch', 'is-on' => $open]) aria-hidden="true"></span></button>
+                            <button class="menu-item" role="menuitemcheckbox" aria-checked="{{ $open ? 'true' : 'false' }}"><x-ui.icon name="person" class="size-5 shrink-0 text-ink-muted"/><span class="flex-1 whitespace-nowrap text-left">Показывать менеджеру</span><span @class(['menu-switch', 'is-on' => $open]) aria-hidden="true"></span></button>
                         </form>
                     @endif
                     {{-- «Распознать» — только то, что читалка умеет (PDF, картинка, Word/Excel, не больше предела): иначе ответ 422. --}}
                     @if (\App\Mail\Extraction\DocumentText::scannable(new \App\Mail\Scan\Paper($media)))
                         <form method="post" action="{{ $base }}/scan">@csrf
-                            <button class="menu-item" role="menuitem"><x-ui.icon name="sparkles" class="size-5 text-ink-muted"/>Распознать</button>
+                            <button class="menu-item" role="menuitem"><x-ui.icon name="recognize" class="size-5 text-ink-muted"/>Распознать</button>
                         </form>
                     @endif
                     <button type="button" class="menu-item" role="menuitem" data-action="file-rename#start"><x-ui.icon name="edit" class="size-5 text-ink-muted"/>Переименовать</button>
                     @if ($own || \App\Media\PaperDelete::refusal($media))<x-ui.paper-delete :media="$media" :action="$base"/>@endif
                 </x-ui.more>
-                <button type="button" class="btn btn-ghost btn-s px-2 text-accent-text" data-file-rename-target="save" data-action="file-rename#save" aria-label="Сохранить имя" hidden><x-ui.icon name="check" class="size-5"/></button>
+                <button type="button" class="btn btn-ghost btn-s px-2 text-accent-text" data-file-rename-target="save" data-action="file-rename#save" aria-label="Сохранить имя" hidden><x-ui.icon name="done" class="size-5"/></button>
             </span>
             <x-slot:under>
-                @if ($shows)<span @class(['paper-access', 'is-open' => $open])>@if ($open){{ $seen }}@else<span class="flex items-center gap-1"><x-ui.icon name="eye-off" class="size-3.5 shrink-0"/>скрыто</span> @endif</span>@endif
+                @if ($shows)<span @class(['paper-access', 'is-open' => $open])>@if ($open){{ $seen }}@else<span class="flex items-center gap-1"><x-ui.icon name="hide" class="size-3.5 shrink-0"/>скрыто</span> @endif</span>@endif
             </x-slot:under>
         </x-ui.file>
     @endforeach

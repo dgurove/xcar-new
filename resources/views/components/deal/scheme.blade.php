@@ -48,7 +48,7 @@
                             <label class="row cursor-pointer">
                                 <input type="radio" name="scheme" value="{{ $c->value }}" class="sr-only peer" @checked($c === $scheme) data-action="change->autosubmit#submit" @if ($ask = DealScheme::unusual($deal->offer, $c)) data-ask="{{ $ask }}" @endif>
                                 <span class="min-w-0 flex-1"><span class="block break-words">{{ $c->payeeName($deal->offer, $owner) }}</span><span class="row-sub">{{ $c->note() }}</span></span>
-                                @if ($c === $scheme)<x-ui.icon name="check" class="size-5 shrink-0 text-accent-text"/>@endif
+                                @if ($c === $scheme)<x-ui.icon name="selected" class="size-5 shrink-0 text-accent-text"/>@endif
                             </label>
                         @endforeach
                     </div>

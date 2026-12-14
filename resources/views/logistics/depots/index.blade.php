@@ -16,7 +16,7 @@
         @unless ($archive)
             <div class="contents" data-controller="sheet">
                 <button type="button" class="row w-full text-left transition-colors hover:bg-hover" data-action="sheet#open">
-                    <x-ui.row-icon name="plus" tone="accent"/>
+                    <x-ui.row-icon name="add" tone="accent"/>
                     <span class="min-w-0 flex-1">Добавить стоянку</span>
                 </button>
                 <x-ui.sheet id="depot-new" title="Стоянка">
@@ -31,7 +31,7 @@
             @endphp
             <div class="contents" data-controller="sheet">
                 <x-ui.sheet-row>
-                    <x-ui.row-icon name="map-pin" :tone="$d->waiting_count ? 'accent' : 'plain'"/>
+                    <x-ui.row-icon name="place" :tone="$d->waiting_count ? 'accent' : 'plain'"/>
                     <span class="min-w-0 flex-1">
                         <span class="block truncate">{{ $d->name }}</span>
                         @if ($where)<span class="row-sub">{{ $where }}</span>@endif
@@ -54,7 +54,7 @@
                     @if ($d->phone || $where)
                         <div class="list mb-4">
                             @if ($d->phone)<div class="row"><span class="min-w-0 flex-1">{{ $d->contact_name ?? 'Телефон' }}</span><x-ui.tel :value="$d->phone"/></div>@endif
-                            @if ($where)<a href="https://yandex.ru/maps/?text={{ rawurlencode($where) }}" target="_blank" rel="noopener" class="row"><span class="min-w-0 flex-1 break-words">{{ $where }}</span><x-ui.icon name="map-pin" class="size-5 shrink-0 text-accent-text"/></a>@endif
+                            @if ($where)<a href="https://yandex.ru/maps/?text={{ rawurlencode($where) }}" target="_blank" rel="noopener" class="row"><span class="min-w-0 flex-1 break-words">{{ $where }}</span><x-ui.icon name="place" class="size-5 shrink-0 text-accent-text"/></a>@endif
                         </div>
                     @endif
                     @include('logistics.depots.fields', ['depot' => $d, 'action' => '/depots/'.$d->id, 'id' => $d->id])

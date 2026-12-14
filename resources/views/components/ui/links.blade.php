@@ -16,7 +16,7 @@
 @if ($from && ($linked || $extra))
     @php $id = 'links-'.($offer ? 'o'.$offer->id : ($vehicle ? 'v'.$vehicle->id : 't'.$transport->id)); @endphp
     <span {{ $attributes->merge(['class' => 'car-links']) }} data-controller="menu">
-        <button type="button" class="car-links-btn{{ $linked ? '' : ' is-idle' }}" data-action="menu#toggle:stop:prevent" aria-label="Где ещё это ТС" title="Где ещё это ТС" aria-haspopup="menu" aria-controls="{{ $id }}"><x-ui.icon name="chain" class="size-full"/></button>
+        <button type="button" class="car-links-btn{{ $linked ? '' : ' is-idle' }}" data-action="menu#toggle:stop:prevent" aria-label="Где ещё это ТС" title="Где ещё это ТС" aria-haspopup="menu" aria-controls="{{ $id }}"><x-ui.icon name="relations" class="size-full"/></button>
         <span id="{{ $id }}" class="menu car-links-menu" popover data-menu-target="list" role="menu" data-action="click->menu#close:stop">
             @if ($linked)
                 <turbo-frame id="{{ $id }}-items" data-src="/live/car-links/{{ $offer ? 'o/'.$offer->id : ($vehicle ? 'v/'.$vehicle->id : 't/'.$transport->id) }}"><span class="menu-item"><span class="skeleton my-2 h-4 w-32"></span></span></turbo-frame>

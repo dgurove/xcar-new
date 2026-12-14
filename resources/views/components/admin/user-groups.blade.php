@@ -21,7 +21,7 @@
                         @if ($names)<span class="row-sub">{{ implode(', ', $names) }}</span>@endif</span>
                     <span class="nums text-ink-muted">{{ count($names) }}</span>
                 @else
-                    <x-ui.row-icon name="plus" tone="accent"/>
+                    <x-ui.row-icon name="add" tone="accent"/>
                     <span class="min-w-0 flex-1">Новая группа</span>
                 @endif
             </x-ui.sheet-row>
@@ -36,7 +36,7 @@
                         <div class="flex flex-wrap gap-1.5">
                             {{-- Супер-покупатели — один участник на всех (AudienceRules::SUPER). --}}
                             @if ($kind === UserGroup::MANAGERS)
-                                <label class="choice"><input type="checkbox" name="members[]" value="{{ \App\Offers\AudienceRules::SUPER }}" @checked($group?->with_super)><span class="gap-1.5"><x-ui.icon name="users" class="size-4"/>{{ \App\Offers\AudienceRules::SUPER_NAME }}</span></label>
+                                <label class="choice"><input type="checkbox" name="members[]" value="{{ \App\Offers\AudienceRules::SUPER }}" @checked($group?->with_super)><span class="gap-1.5"><x-ui.icon name="people" class="size-4"/>{{ \App\Offers\AudienceRules::SUPER_NAME }}</span></label>
                             @endif
                             @foreach ($people as $p)
                                 <label class="choice"><input type="checkbox" name="members[]" value="{{ $p->id }}" @checked($group?->members->contains($p))><span class="gap-1.5"><x-ui.avatar :user="$p" :size="20"/>{{ $p->shortName() }}</span></label>

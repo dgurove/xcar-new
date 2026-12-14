@@ -384,8 +384,8 @@ final class BodyRenderer
         $body = preg_replace('/\sdir\s*=\s*(["\'])\s*rtl\s*\1/i', '', $body) ?? $body;
         $body = preg_replace('/\bdirection\s*:\s*rtl\b/i', 'direction:ltr', $body) ?? $body;
         $body = $this->inlineImages($message, $body, $base);
-        // «Подпись ›» — та же стрелка, что у подзаголовка ленты кадров (`x-ui.photos-expand`, `chevron-right`), 17.11.2026, владелец.
-        $body = str_replace('<summary class="sig-sum"></summary>', '<summary class="sig-sum">Подпись<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary>', $body);
+        // «Подпись ›» — та же стрелка, что у подзаголовка ленты кадров (`x-ui.photos-expand`, смысл `next`), 17.11.2026, владелец.
+        $body = str_replace('<summary class="sig-sum"></summary>', '<summary class="sig-sum">Подпись'.\App\Support\Icons::inline('next', 'bold').'</summary>', $body);
 
         $images = "'self' data:".($remoteImages ? ' https: http:' : '');
         $csp = "default-src 'none'; img-src {$images}; style-src 'unsafe-inline'; font-src data:; form-action 'none'";
@@ -420,7 +420,7 @@ final class BodyRenderer
             .'img{max-width:100%;height:auto}table{max-width:100%;border-collapse:collapse}a{color:#669709}pre.plain{white-space:pre-wrap;font-family:inherit;margin:0}'
             .'blockquote{margin:0;padding-left:12px;border-left:2px solid #d0d0d0;color:#808080}'
             .('p{margin:0}.sig{margin-top:6px}.sig>summary{cursor:pointer;list-style:none;font-size:13px;line-height:20px;color:#8a8a8a}.sig>summary::-webkit-details-marker{display:none}'
-                .'.sig>summary{display:inline-flex;align-items:center;gap:2px}.sig>summary svg{width:16px;height:16px;fill:none;stroke:#a3a3a3;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}.sig[open]>summary svg{transform:rotate(90deg)}'
+                .'.sig>summary{display:inline-flex;align-items:center;gap:2px}.sig>summary svg{width:16px;height:16px;color:#a3a3a3;transition:transform .15s}.sig[open]>summary svg{transform:rotate(90deg)}'
                 .'.sig-body{margin-top:6px}')
             .$themed.'</style></head><body>'.$body.'</body></html>';
     }

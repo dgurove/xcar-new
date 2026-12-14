@@ -85,7 +85,7 @@
         <div class="list">
             <div data-controller="sheet" class="contents">
                 <x-ui.sheet-row>
-                    <x-ui.row-icon name="key" size="s"/>
+                    <x-ui.row-icon name="password" size="s"/>
                     <span class="min-w-0 flex-1">Сменить пароль</span>
                     <x-ui.chevron/>
                 </x-ui.sheet-row>
@@ -109,7 +109,7 @@
                     data-turbo-confirm-text="{{ $key->alias ?: 'Ключ' }}, добавлен {{ $key->created_at->format('d.m.Y') }}. Вход по паролю останется">
                     @csrf @method('delete')
                     <button class="row w-full text-left">
-                        <x-ui.row-icon name="faceid" size="s"/>
+                        <x-ui.row-icon name="passkey" size="s"/>
                         <span class="min-w-0 flex-1">
                             <span class="block truncate">{{ $key->alias ?: 'Ключ' }}</span>
                             <span class="row-sub">
@@ -123,15 +123,15 @@
                                 @endif
                             </span>
                         </span>
-                        <x-ui.icon name="trash" class="size-5 shrink-0 text-ink-muted"/>
+                        <x-ui.icon name="delete" class="size-5 shrink-0 text-ink-muted"/>
                     </button>
                 </form>
             @endforeach
             <div data-controller="passkey" hidden class="contents">
                 <button type="button" class="row w-full text-left" data-action="passkey#register">
-                    <x-ui.row-icon name="faceid" size="s"/>
+                    <x-ui.row-icon name="passkey" size="s"/>
                     <span class="min-w-0 flex-1">Добавить это устройство</span>
-                    <x-ui.icon name="plus" class="size-5 shrink-0 text-ink-dim"/>
+                    <x-ui.icon name="add" class="size-5 shrink-0 text-ink-dim"/>
                 </button>
             </div>
 

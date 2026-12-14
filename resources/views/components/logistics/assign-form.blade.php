@@ -75,8 +75,8 @@
                     <span class="mt-1.5 flex flex-wrap gap-1.5"><x-car.codes :vendor-id="$transport?->vendorId() ?? $offer?->vendor_id" :ref="$car?->claim_ref" :vin="$car?->vin"/></span>
                 </span>
             </div>
-            <x-ui.info-row icon="map-pin" :sub="$owner ? 'Владелец: '.$owner : null">{{ $from ? implode(', ', $from) : 'Адрес не указан' }}</x-ui.info-row>
-            @if ($dest)<x-ui.info-row icon="flag">{{ $dest }}</x-ui.info-row>@endif
+            <x-ui.info-row icon="place" :sub="$owner ? 'Владелец: '.$owner : null">{{ $from ? implode(', ', $from) : 'Адрес не указан' }}</x-ui.info-row>
+            @if ($dest)<x-ui.info-row icon="label">{{ $dest }}</x-ui.info-row>@endif
         </x-ui.info>
     @endif
     @if ($holder)

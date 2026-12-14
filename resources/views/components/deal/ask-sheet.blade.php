@@ -42,7 +42,7 @@
                 <span class="row-photo"><x-offer.photo :media="$offer->mainPhoto()" :cat="$offer->category()->icon()" sizes="72px" :cat="$offer->category()?->icon()"/></span>
                 <span class="min-w-0 flex-1"><span class="block truncate">{{ $offer->titleWithYear() }}</span>
                     <span class="nums block text-sm text-ink-muted">{{ ($p = $deal->isGarage() && ! $deal->hidesCost() ? $deal->cost : ($deal->managerCarPrice() ?? $deal->salePrice())) !== null ? \App\Support\Money::rub((int) $p) : '' }}</span></span>
-                <x-ui.icon name="chevron-right" class="size-5 shrink-0 text-ink-dim"/>
+                <x-ui.icon name="next" class="size-5 shrink-0 text-ink-dim"/>
             </a>
             <h3 class="mt-5 text-lg">{{ $question }}</h3>
             {{-- Давно ли просят: срок вышел — красным, сколько просрочено; иначе серым, сколько ждёт ответа. --}}

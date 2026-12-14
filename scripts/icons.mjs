@@ -4,17 +4,18 @@
 // Иконка отдаётся квадратом во весь холст без скруглений, бликов и теней — на iOS 26 стекло
 // (Liquid Glass) кладёт сама система, на Android маску кладёт лаунчер. Для лаунчера отдельно
 // maskable (знак в безопасной зоне 80 %), для тем Android 13 и бейджа уведомлений — белый силуэт.
-// Ярлыки долгого нажатия — иконки кита из icon.blade.php. Экран запуска iOS — горизонтальный
+// Ярлыки долгого нажатия — значки по смыслу из словаря `App\Support\Icon` (залитый вес, если он есть). Экран запуска iOS — горизонтальный
 // логотип на цвете полосы, под каждый iPhone своя картинка (iOS требует точный размер).
 import sharp from 'sharp';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 
 const at = (p) => new URL(p, import.meta.url).pathname;
 const BLACK = '#000000';
 const SURFACES = ['site', 'crm', 'park', 'logistics', 'partner', 'chat', 'mail', 'pay', 'tasks'];
 
-// Ярлыки манифеста по поверхностям → иконки кита; тот же список — в PwaController::manifest.
-const SHORTCUT_ICONS = { site: ['cat-car', 'chat', 'bell'], crm: ['cat-car', 'mail', 'chat', 'deal'], park: ['flag', 'cat-car'], logistics: ['cat-car'], partner: ['cat-car'], chat: ['chat'], mail: ['mail', 'flag'], pay: ['deal'], tasks: ['bell'] };
+// Ярлыки манифеста по поверхностям → смыслы значков; тот же список — в PwaController::manifest.
+const SHORTCUT_ICONS = { site: ['cat-car', 'chat', 'notifications'], crm: ['cat-car', 'mail', 'chat', 'wallet'], park: ['label', 'cat-car'], logistics: ['cat-car'], partner: ['cat-car'], chat: ['chat'], mail: ['mail'], pay: ['wallet'], tasks: ['notifications'] };
 
 // Экраны iPhone в точках и плотности; тот же список — в components/ui/startup.blade.php.
 const SCREENS = [
@@ -38,17 +39,12 @@ function ico(pngs) {
     return Buffer.concat([head, ...pngs.map((p) => p.buf)]);
 }
 
-// Заливки кита из App\Support\Icons (с 21.10.2026 пути там, а не в icon.blade.php): FILLED в сетке 24 и SOLID (Phosphor)
-// в сетке 256, где у каждой иконки пара — берём обычную. Иконка кита предпочитает SOLID, здесь так же: иначе ярлык
-// отличался бы от того, что человек видит на экране.
+// Рисунки смыслов — из словаря значков той же дверью, что страницы (`php artisan icons:build --shape=…`): иначе ярлык отличался бы
+// от того, что человек видит на экране.
 function kitIcons() {
-    const src = readFileSync(at('../app/Support/Icons.php'), 'utf8');
-    const icons = {};
-    const filled = src.slice(src.indexOf('const FILLED = ['), src.indexOf('const SOLID = ['));
-    for (const [, name, d] of filled.matchAll(/'([\w-]+)' => '([^']+)'/g)) icons[name] ??= { box: 24, d };
-    const solid = src.slice(src.indexOf('const SOLID = [')).split('\n    ];')[0];
-    for (const [, name, d] of solid.matchAll(/'([\w-]+)' => \['([^']+)'/g)) icons[name] = { box: 256, d };
-    return icons;
+    const names = [...new Set(Object.values(SHORTCUT_ICONS).flat())];
+    const json = execFileSync('php', ['artisan', 'icons:build', ...names.map((n) => `--shape=${n}`)], { cwd: at('..'), encoding: 'utf8' });
+    return JSON.parse(json);
 }
 
 const kit = kitIcons();
@@ -81,9 +77,9 @@ for (const name of SURFACES) {
     // Ярлыки: заливка кита в безопасной зоне на чёрном.
     for (const icon of SHORTCUT_ICONS[name]) {
         const kitIcon = kit[icon];
-        if (!kitIcon) throw new Error(`нет заливки «${icon}» в icon.blade.php`);
-        const { box, d } = kitIcon;
-        const s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${box} ${box}" width="96" height="96"><rect width="${box}" height="${box}" fill="${BLACK}"/><g transform="translate(${box * 0.225} ${box * 0.225}) scale(.55)"><path fill="white" d="${d}"/></g></svg>`;
+        if (!kitIcon) throw new Error(`нет значка «${icon}» в словаре App\\Support\\Icon`);
+        const box = +kitIcon.box.split(' ')[2];
+        const s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${box} ${box}" width="96" height="96"><rect width="${box}" height="${box}" fill="${BLACK}"/><g transform="translate(${box * 0.225} ${box * 0.225}) scale(.55)" fill="white">${kitIcon.inner.replaceAll('currentColor', 'white')}</g></svg>`;
         await sharp(Buffer.from(s)).png().toFile(out(`shortcut-${icon}.png`));
     }
 }

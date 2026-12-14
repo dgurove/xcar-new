@@ -17,10 +17,10 @@
                 @foreach (['drift' => ['изменилось', 'text-danger'], 'resend' => ['отправить исправленный', 'text-urgent'], 'upd' => ['УПД готов', 'text-urgent'], 'blocked' => ['нет реквизитов', 'text-danger'], 'nobody' => ['нет плательщика', 'text-danger'], 'answered' => ['ответили', 'text-urgent'], 'send' => ['отправить', 'text-urgent'], 'review' => ['на согласовании', 'text-ink-muted'], 'overdue' => ['просрочено', 'text-danger']] as $state => [$word, $tone])
                     @if ($closing[$state] ?? 0)<span class="nums shrink-0 text-sm {{ $tone }}">{{ $word }} {{ $closing[$state] }}</span>@endif
                 @endforeach
-                <x-ui.icon name="chevron-right" class="size-5 text-ink-dim"/>
+                <x-ui.icon name="next" class="size-5 text-ink-dim"/>
             </a>
-            <a href="/money/debts" class="row"><span class="min-w-0 flex-1">Долги по контрагентам</span><x-ui.icon name="chevron-right" class="size-5 text-ink-dim"/></a>
-            @if (auth()->user()->canManagePark())<a href="/money/parties" class="row"><span class="min-w-0 flex-1">Реквизиты</span><x-ui.icon name="chevron-right" class="size-5 text-ink-dim"/></a>@endif
+            <a href="/money/debts" class="row"><span class="min-w-0 flex-1">Долги по контрагентам</span><x-ui.icon name="next" class="size-5 text-ink-dim"/></a>
+            @if (auth()->user()->canManagePark())<a href="/money/parties" class="row"><span class="min-w-0 flex-1">Реквизиты</span><x-ui.icon name="next" class="size-5 text-ink-dim"/></a>@endif
         </div>
     @endunless
     <div id="list">

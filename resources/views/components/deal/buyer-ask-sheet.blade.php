@@ -8,7 +8,7 @@
         <div class="flex flex-col gap-4">
             <x-deal.buyer-kind :deal="$deal"/>
             {{-- Выбор — та же шторка блока «Покупатель» на странице (`buyer:open`): второй копии формы с теми же id здесь нет. --}}
-            <div class="list"><button type="button" class="row w-full text-left" data-controller="emit" data-action="sheet#close emit#send" data-emit-event-param="buyer:open"><x-ui.row-icon name="users" size="s"/><span class="min-w-0 flex-1">Выбрать из моих покупателей</span><x-ui.chevron/></button></div>
+            <div class="list"><button type="button" class="row w-full text-left" data-controller="emit" data-action="sheet#close emit#send" data-emit-event-param="buyer:open"><x-ui.row-icon name="people" size="s"/><span class="min-w-0 flex-1">Выбрать из моих покупателей</span><x-ui.chevron/></button></div>
             <div class="sheet-foot"><x-ui.button type="button" variant="secondary" block data-action="sheet#close">Укажу потом</x-ui.button></div>
         </div>
     </x-ui.sheet>

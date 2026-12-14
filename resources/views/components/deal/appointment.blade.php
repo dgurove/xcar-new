@@ -19,9 +19,9 @@
         <a href="https://yandex.ru/maps/?text={{ rawurlencode($deal->signing_address) }}" target="_blank" rel="noopener" class="appt-place"><x-ui.place>{{ $deal->signing_address }}</x-ui.place></a>
     @endif
     <div class="appt-acts">
-        <a href="{{ $ics }}" class="btn btn-quiet btn-s" data-turbo="false"><x-ui.icon name="calendar" class="size-4"/>В календарь</a>
+        <a href="{{ $ics }}" class="btn btn-quiet btn-s" data-turbo="false"><x-ui.icon name="date" class="size-4"/>В календарь</a>
         @if ($deal->signing_address)
-            <a href="https://yandex.ru/maps/?rtext=~{{ rawurlencode($deal->signing_address) }}" target="_blank" rel="noopener" class="btn btn-quiet btn-s"><x-ui.icon name="map-pin" class="size-4"/>Маршрут</a>
+            <a href="https://yandex.ru/maps/?rtext=~{{ rawurlencode($deal->signing_address) }}" target="_blank" rel="noopener" class="btn btn-quiet btn-s"><x-ui.icon name="place" class="size-4"/>Маршрут</a>
         @endif
     </div>
 </div>

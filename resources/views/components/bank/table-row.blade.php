@@ -9,7 +9,7 @@
              как привязал и к чему, просто галочку»; это — в окне операции); не привязано и «не наше» — словом. --}}
         <span class="cell-sub">
             @if ($tx->state === \App\Billing\Bank\Transaction::MATCHED || ($tx->deal_id && $tx->state !== \App\Billing\Bank\Transaction::IGNORED))
-                <span class="text-open inline-flex items-center" title="Привязано" aria-label="Привязано"><x-ui.icon name="check" class="size-4"/></span>
+                <span class="text-open inline-flex items-center" title="Привязано" aria-label="Привязано"><x-ui.icon name="done" class="size-4"/></span>
             @else
                 <span class="text-{{ $tx->tone() }}">{{ mb_strtolower($tx->stateLabel()) }}</span>
             @endif

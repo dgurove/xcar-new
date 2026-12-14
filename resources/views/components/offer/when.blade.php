@@ -7,6 +7,6 @@
     $left = $offer->isGallery() || ! $bids ? null : $offer->secondsLeft();
 @endphp
 @if ($offer->isGallery())
-@elseif ($left !== null && $left > 0)<span {{ $attributes->merge(['class' => 'card-when nums '.($offer->isUrgent() ? 'text-fire' : ($offer->isEndingSoon() ? 'text-urgent' : 'text-ink-muted'))]) }}><x-ui.icon name="timer" class="size-3.5"/><span data-controller="timer" data-timer-until-value="{{ $offer->closesAt()->toIso8601String() }}" data-timer-done-value="Приём закрыт" data-timer-coarse-value="true" data-timer-word-value="осталось">{{ \App\Support\Ago::left($offer->closesAt()) }}</span></span>
+@elseif ($left !== null && $left > 0)<span {{ $attributes->merge(['class' => 'card-when nums '.($offer->isUrgent() ? 'text-fire' : ($offer->isEndingSoon() ? 'text-urgent' : 'text-ink-muted'))]) }}><x-ui.icon name="deadline" class="size-3.5"/><span data-controller="timer" data-timer-until-value="{{ $offer->closesAt()->toIso8601String() }}" data-timer-done-value="Приём закрыт" data-timer-coarse-value="true" data-timer-word-value="осталось">{{ \App\Support\Ago::left($offer->closesAt()) }}</span></span>
 @elseif ($bids && ! $offer->openFor(auth()->user()) && $offer->state !== \App\Offers\OfferState::Draft)<span {{ $attributes->merge(['class' => 'card-when text-ink-muted']) }}>Приём закрыт</span>
 @endif

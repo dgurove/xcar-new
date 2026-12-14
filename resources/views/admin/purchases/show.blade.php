@@ -43,12 +43,12 @@
                 @endforeach
                 <form method="post" action="/purchases/{{ $n }}/file" enctype="multipart/form-data" data-controller="autosubmit">
                     @csrf
-                    <label class="btn btn-quiet w-full cursor-pointer"><x-ui.icon name="plus" class="size-5"/> Загрузить файл поставщика<input type="file" name="file" accept=".xlsx" class="sr-only" tabindex="-1" data-action="change->autosubmit#submit"></label>
+                    <label class="btn btn-quiet w-full cursor-pointer"><x-ui.icon name="add" class="size-5"/> Загрузить файл поставщика<input type="file" name="file" accept=".xlsx" class="sr-only" tabindex="-1" data-action="change->autosubmit#submit"></label>
                 </form>
                 {{-- Ответ поставщика с итоговыми ценами: строки с ценой станут черновиками предложений. --}}
                 <form method="post" action="/purchases/{{ $n }}/counter" enctype="multipart/form-data" data-controller="autosubmit">
                     @csrf
-                    <label class="btn btn-quiet w-full cursor-pointer"><x-ui.icon name="file" class="size-5"/> Загрузить контрпредложение<input type="file" name="file" accept=".xlsx" class="sr-only" tabindex="-1" data-action="change->autosubmit#submit"></label>
+                    <label class="btn btn-quiet w-full cursor-pointer"><x-ui.icon name="attach" class="size-5"/> Загрузить контрпредложение<input type="file" name="file" accept=".xlsx" class="sr-only" tabindex="-1" data-action="change->autosubmit#submit"></label>
                 </form>
                 @if ($purchase->cars()->exists())
                     {{-- Файл — шторкой документов: в установленном приложении download открывает Quick Look без выхода. Галки в адрес
@@ -62,10 +62,10 @@
                         </div>
                         @php $export = '/purchases/'.$n.'/export?format='; @endphp
                         <div class="flex gap-2">
-                            <x-ui.doc :doc="['url' => $export.'xlsx', 'type' => 'sheet', 'name' => 'zakupka-'.$n.'.xlsx', 'label' => 'Выгрузка, Excel']" class="btn btn-quiet flex-1" data-doc-query="format=xlsx" data-action="doc-query#check"><x-ui.icon name="file" class="size-5"/> Excel</x-ui.doc>
-                            <x-ui.doc :doc="['url' => $export.'pdf', 'type' => 'pdf', 'name' => 'zakupka-'.$n.'.pdf', 'label' => 'Выгрузка, PDF']" class="btn btn-quiet flex-1" data-doc-query="format=pdf" data-action="doc-query#check"><x-ui.icon name="file" class="size-5"/> PDF</x-ui.doc>
+                            <x-ui.doc :doc="['url' => $export.'xlsx', 'type' => 'sheet', 'name' => 'zakupka-'.$n.'.xlsx', 'label' => 'Выгрузка, Excel']" class="btn btn-quiet flex-1" data-doc-query="format=xlsx" data-action="doc-query#check"><x-ui.icon name="document" class="size-5"/> Excel</x-ui.doc>
+                            <x-ui.doc :doc="['url' => $export.'pdf', 'type' => 'pdf', 'name' => 'zakupka-'.$n.'.pdf', 'label' => 'Выгрузка, PDF']" class="btn btn-quiet flex-1" data-doc-query="format=pdf" data-action="doc-query#check"><x-ui.icon name="document" class="size-5"/> PDF</x-ui.doc>
                         </div>
-                        <x-ui.doc :doc="['url' => $export.'dl', 'type' => 'sheet', 'name' => 'zakupka-'.$n.'-ceny.xlsx', 'label' => 'Выгрузка упрощённая']" class="btn btn-quiet w-full" data-doc-query="format=dl" data-doc-query-any data-action="doc-query#check"><x-ui.icon name="file" class="size-5"/> Упрощённая</x-ui.doc>
+                        <x-ui.doc :doc="['url' => $export.'dl', 'type' => 'sheet', 'name' => 'zakupka-'.$n.'-ceny.xlsx', 'label' => 'Выгрузка упрощённая']" class="btn btn-quiet w-full" data-doc-query="format=dl" data-doc-query-any data-action="doc-query#check"><x-ui.icon name="document" class="size-5"/> Упрощённая</x-ui.doc>
                     </form>
                 @endif
             </div>

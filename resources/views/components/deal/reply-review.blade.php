@@ -25,7 +25,7 @@
 @if ($live)
     @if ($pill)
         <x-deal.manager-view :deal="$deal" :id="$view.'-pill'">
-            <button type="button" {{ $attributes->class('pill pill-plain gap-1.5') }} data-action="sheet#open"><x-ui.icon name="users" class="size-4"/>Что видит менеджер</button>
+            <button type="button" {{ $attributes->class('pill pill-plain gap-1.5') }} data-action="sheet#open"><x-ui.icon name="people" class="size-4"/>Что видит менеджер</button>
         </x-deal.manager-view>
     @elseif ($sheet)
         {{-- Только окно разбора письма, без строки (01.12.2026): его открывает «Показать» вкладки «Поставщик ответил»
@@ -51,7 +51,7 @@
         @endphp
         <x-deal.manager-view :deal="$deal" :id="$letters->isNotEmpty() ? $id : $view" :letters="$letters->isNotEmpty() ? $letters : null" :reviews="$letters->isNotEmpty()"
             :focus="$letters->isEmpty() && $contactDue ? ManagerView::CONTACT : null" :open="$autoOpen || $contactOpen">
-            <x-route.task-row :icon="$summary !== '' ? 'eye' : 'eye-off'" :count="$news ? '+'.$count : null">
+            <x-route.task-row :icon="$summary !== '' ? 'show' : 'hide'" :count="$news ? '+'.$count : null">
                 {{ $summary !== '' ? 'Менеджер видит' : 'Менеджер ничего не видит' }}
                 @if ($summary !== '' || $news)
                     <x-slot:sub>@if ($summary !== '')<span class="block">{{ $summary }}</span>@endif @if ($news)<span class="block">новое: {{ $news }}</span>@endif</x-slot:sub>

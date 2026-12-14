@@ -151,7 +151,7 @@
     @if (\App\Users\Impersonation::allowed($me, $user) && $user->isApproved())
         <form method="post" action="{{ $base }}/{{ $user->id }}/impersonate" class="mt-3">
             @csrf
-            <x-ui.button type="submit" variant="secondary" block><x-ui.icon name="login" class="size-5"/> Войти как {{ $user->shortName() }}</x-ui.button>
+            <x-ui.button type="submit" variant="secondary" block><x-ui.icon name="login-as" class="size-5"/> Войти как {{ $user->shortName() }}</x-ui.button>
         </form>
     @endif
     @unless ($user->is($me))
@@ -170,7 +170,7 @@
                 @unless ($user->hasSignInContact())
                     <div class="fields"><x-ui.field name="contact" label="Телефон или почта" autocomplete="off" autocapitalize="off" required/></div>
                 @endunless
-                <x-ui.button type="submit" variant="secondary" block><x-ui.icon name="eye" class="size-5"/> Дать доступ к предложениям</x-ui.button>
+                <x-ui.button type="submit" variant="secondary" block><x-ui.icon name="show" class="size-5"/> Дать доступ к предложениям</x-ui.button>
             </form>
         @else
         <form method="post" action="{{ $base }}/{{ $user->id }}/password" class="mt-3"

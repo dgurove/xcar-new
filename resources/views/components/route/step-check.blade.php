@@ -9,7 +9,7 @@
        пустой, 05.12.2026), «Наш ход» 15 обычным, время справа 13 (`tone`: `late` и `need` — красным).
      `mark`: `ok`, `wait`, `check` (пришло, проверьте), `us`, `need` (нужно от нас — красным), `ice`. Значков-кружков у пунктов (кроме `lead`) нет:
      состояние — цветом слова. Между пунктами воздух, линий и плашек нет. --}}
-@props(['mark' => 'wait', 'label' => null, 'state' => null, 'tone' => null, 'lead' => false, 'row' => null, 'icon' => 'file'])
+@props(['mark' => 'wait', 'label' => null, 'state' => null, 'tone' => null, 'lead' => false, 'row' => null, 'icon' => 'document'])
 @php
     $tone ??= ['ok' => 'muted', 'check' => 'ok', 'need' => 'need', 'wait' => 'muted', 'us' => 'muted', 'ice' => 'muted'][$mark] ?? 'muted';
     $word = $state ?? (['ok' => 'готово', 'check' => 'пришло, проверить', 'need' => 'нужно от нас', 'wait' => 'ждём', 'us' => 'наш ход', 'ice' => 'заморожен'][$mark] ?? null);
@@ -23,7 +23,7 @@
                  тоже кружок: ждём — серые часы, надо что-то делать — пустой кружок», «жирным не выделять»). --}}
             @php $ring = $mark === 'ok' ? 'ok' : (in_array($mark, ['wait', 'ice'], true) ? 'wait' : 'todo'); @endphp
             <div class="step-check-head">
-                <span class="step-check-mark step-check-mark--{{ $ring }}" aria-hidden="true">@if ($ring === 'ok')<x-ui.icon name="check" class="size-2.5"/>@elseif ($ring === 'wait')<x-ui.icon name="clock-hands" class="size-4"/>@endif</span>
+                <span class="step-check-mark step-check-mark--{{ $ring }}" aria-hidden="true">@if ($ring === 'ok')<x-ui.icon name="done" class="size-2.5"/>@elseif ($ring === 'wait')<x-ui.icon name="wait" fill class="size-[1.2rem]"/>@endif</span>
                 @if ($label)<span class="step-check-label">{{ $label }}</span>@endif
                 @if ($state)<span class="step-check-state step-check-state--{{ $tone }}">{!! $html($state) !!}</span>@endif
             </div>

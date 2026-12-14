@@ -10,6 +10,7 @@
 // он подгружается, только когда кадр увеличили, и отдаётся «Скачать».
 import * as overlays from './overlays';
 import { reloadForBuild } from './reload-guard';
+import { icon } from './lib/icon';
 
 const LONG = 1600;
 const phone = () => matchMedia('(max-width: 1023.98px)').matches;
@@ -19,22 +20,8 @@ let loaded = null;
 const load = () => (loaded ??= Promise.all([import('photoswipe'), import('photoswipe/style.css')]).then(([m]) => m.default)
     .catch((error) => { loaded = null; reloadForBuild(); throw error; }));
 
-const path = (d) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-export const ICONS = {
-    close: 'M6 6l12 12M18 6 6 18',
-    prev: 'm15 6-6 6 6 6',
-    next: 'm9 6 6 6-6 6',
-    zoom: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Zm9 2-4-4M8 11h6M11 8v6',
-    download: 'M12 4v11m0 0-4-4m4 4 4-4M5 20h14',
-    eye: 'M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12Zm9.5 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
-    'eye-off': 'M3 3l18 18M10.6 5.8A10.5 10.5 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.6 3.4M6.6 6.6C4 8.5 2.5 12 2.5 12s3.5 6.5 9.5 6.5c1.6 0 3-.4 4.2-1M9.9 9.9a3 3 0 0 0 4.2 4.2',
-    rotate: 'M20 4v6h-6M19.4 10A8 8 0 1 0 20 14',
-    // Звезда главного фото (как метка на плитке, `components/ui/star.blade.php`).
-    star: 'M12 3.2l2.7 5.5 6 .9-4.35 4.25 1.03 6-5.38-2.83-5.38 2.83 1.03-6L3.3 9.6l6-.9z',
-    // Лист с загнутым углом: «Это документ» — кадр в документы машины (`CarFieldController::document`).
-    paper: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Zm0 0v5h5M9 13h6M9 17h6',
-    trash: 'M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6',
-};
+// Значок кнопки просмотра по смыслу (`lib/icon.js`); «смысл--fill» — залитый (главное фото).
+const path = (name) => { const [n, w] = name.split('--'); return icon(n, 'size-6', w); };
 
 // Пропорция кадра: у загруженной миниатюры — сразу, иначе загрузить её (w320 — десятки килобайт).
 function probe(url, el) {
@@ -214,7 +201,7 @@ export async function openLightbox({ items, index = 0, actions = [], download = 
             trapFocus: false, // шторка подтверждения поверх просмотра получает фокус
             errorMsg: 'Фото не загрузилось',
             closeTitle: 'Закрыть', zoomTitle: 'Увеличить', arrowPrevTitle: 'Предыдущее', arrowNextTitle: 'Следующее',
-            closeSVG: path(ICONS.close), zoomSVG: path(ICONS.zoom), arrowPrevSVG: path(ICONS.prev), arrowNextSVG: path(ICONS.next),
+            closeSVG: path('close'), zoomSVG: path('zoom'), arrowPrevSVG: path('back'), arrowNextSVG: path('next'),
         });
         // Миниатюра на странице обрезана object-fit: cover — кадр вырастает из видимой части.
         pswp.addFilter('thumbEl', (el, d) => (d.element?.getClientRects().length ? d.element : null));
@@ -226,7 +213,7 @@ export async function openLightbox({ items, index = 0, actions = [], download = 
         pswp.on('uiRegister', () => {
             if (download) {
                 pswp.ui.registerElement({
-                    name: 'download', order: 9, isButton: true, tagName: 'a', title: 'Скачать', html: path(ICONS.download),
+                    name: 'download', order: 9, isButton: true, tagName: 'a', title: 'Скачать', html: path('download'),
                     onInit: (el, p) => {
                         // Как «Скачать» везде (file_controller): на телефоне — лист «Поделиться» с файлом, на компьютере — download.
                         el.setAttribute('download', '');
@@ -270,13 +257,13 @@ export async function openLightbox({ items, index = 0, actions = [], download = 
                         el.append(b);
                         if (sync) syncs.push(() => sync(b));
                     };
-                    tools.forEach((a) => add(a.name, a.title, ICONS[a.icon] || a.icon, () => a.run(p.currIndex), (b) => {
-                        if (a.iconFor) b.innerHTML = path(ICONS[a.iconFor(p.currIndex)]);
+                    tools.forEach((a) => add(a.name, a.title, a.icon, () => a.run(p.currIndex), (b) => {
+                        if (a.iconFor) b.innerHTML = path(a.iconFor(p.currIndex));
                         if (a.titleFor) { b.title = a.titleFor(p.currIndex); b.setAttribute('aria-label', b.title); }
                         if (a.shown) b.hidden = !a.shown(p.currIndex);
                         if (a.activeFor) b.classList.toggle('is-on', a.activeFor(p.currIndex));
                     }));
-                    add('zoom-tool', 'Увеличить', ICONS.zoom, () => p.toggleZoom());
+                    add('zoom-tool', 'Увеличить', 'zoom', () => p.toggleZoom());
                     const sync = () => syncs.forEach((f) => f());
                     p.on('change', sync);
                     sync();
@@ -285,10 +272,10 @@ export async function openLightbox({ items, index = 0, actions = [], download = 
             // html — своя разметка кнопки (значок со словом, «Это…» в чате, 10.12.2026), order — место в ряду (меньше — левее);
             // run получает и саму кнопку — к ней прикрепляют меню.
             actions.filter((a) => !a.bottom).forEach((a, k) => pswp.ui.registerElement({
-                name: a.name, order: a.order ?? 12 + k, isButton: true, title: a.title, html: a.html ?? path(ICONS[a.icon] || a.icon),
+                name: a.name, order: a.order ?? 12 + k, isButton: true, title: a.title, html: a.html ?? path(a.icon),
                 onInit: (el, p) => {
                     const sync = () => {
-                        if (a.iconFor) el.innerHTML = path(ICONS[a.iconFor(p.currIndex)]);
+                        if (a.iconFor) el.innerHTML = path(a.iconFor(p.currIndex));
                         if (a.titleFor) { el.title = a.titleFor(p.currIndex); el.setAttribute('aria-label', el.title); }
                         if (a.shown) el.hidden = !a.shown(p.currIndex);
                     };
@@ -344,7 +331,7 @@ export async function openLightbox({ items, index = 0, actions = [], download = 
         pswp.on('contentAppend', ({ content }) => content.element?.classList?.toggle('lb-hidden', hiddenAt(content.index)));
         // Поверх скрытого — большой полупрозрачный перечёркнутый глаз по центру (тот же день, владелец: «чтобы было понятно»);
         // нажатий не ловит, зум и листание идут сквозь него.
-        const eyeMark = Object.assign(document.createElement('div'), { className: 'lb-hidden-mark', innerHTML: path(ICONS['eye-off']) });
+        const eyeMark = Object.assign(document.createElement('div'), { className: 'lb-hidden-mark', innerHTML: path('hide') });
         view.host.append(eyeMark);
         pswp.on('change', () => {
             pswp.mainScroll.itemHolders.forEach((h) => {

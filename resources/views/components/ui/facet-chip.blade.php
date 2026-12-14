@@ -20,10 +20,10 @@
     @if ($on && ! $f->single)
         <span class="pill facet-on" aria-current="true">
             <button type="button" class="facet-open" data-action="sheet#open" aria-controls="{{ $id }}">{{ $chip->label }}</button>
-            <a href="{{ ($chip->inner ?? null) && ! $chip->inner->on && ! $chip->selected ? $chip->inner->onUrl : $facets->url([$key => '']) }}" class="facet-x" data-turbo-action="replace" data-turbo-prefetch="false" aria-label="Снять «{{ $f->title }}»"><x-ui.icon name="x" class="size-3.5"/></a>
+            <a href="{{ ($chip->inner ?? null) && ! $chip->inner->on && ! $chip->selected ? $chip->inner->onUrl : $facets->url([$key => '']) }}" class="facet-x" data-turbo-action="replace" data-turbo-prefetch="false" aria-label="Снять «{{ $f->title }}»"><x-ui.icon name="close" class="size-3.5"/></a>
         </span>
     @else
-        <button type="button" class="pill !pr-2.5" data-action="sheet#open" aria-controls="{{ $id }}" @if ($on) aria-current="true" @endif>{{ $implied ? $f->title : $chip->label }}<x-ui.icon name="chevron-down" class="size-4"/></button>
+        <button type="button" class="pill !pr-2.5" data-action="sheet#open" aria-controls="{{ $id }}" @if ($on) aria-current="true" @endif>{{ $implied ? $f->title : $chip->label }}<x-ui.icon name="unfold" class="size-4"/></button>
     @endif
     <x-ui.sheet :id="$id" :title="$f->title" anchor :class="! $f->single && count($chip->options) > 8 ? 'sheet-steady-phone' : ''">
         @if ($f->dates)

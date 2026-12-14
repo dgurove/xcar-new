@@ -22,14 +22,14 @@ class PwaController
             Surface::Site => ['Предложения, сделки, закупки, гараж', [
                 // «Чаты» — раздел таб-бара сайта (18.11.2026). Экран открыт всем ролям сайта (`usesSite`): у кого чатов нет
                 // (проверяющий), увидит пустой список, а не 404.
-                ['Предложения', '/offers', 'cat-car'], ['Чаты', \App\Chats\Chat::ROOT, 'chat'], ['Уведомления', '/account/notifications', 'bell'],
+                ['Предложения', '/offers', 'cat-car'], ['Чаты', \App\Chats\Chat::ROOT, 'chat'], ['Уведомления', '/account/notifications', 'notifications'],
             ]],
             // Как таб-бар CRM с 16.11.2026: галерея и закупки — вкладки «Предложений», внизу — Почта, Чаты, Оплаты.
             Surface::Crm => ['Предложения, почта, чаты, оплаты', [
-                ['Предложения', '/offers', 'cat-car'], ['Почта', '/work/mail', 'mail'], ['Чаты', '/work/chats', 'chat'], ['Оплаты', '/work/money', 'deal'],
+                ['Предложения', '/offers', 'cat-car'], ['Почта', '/work/mail', 'mail'], ['Чаты', '/work/chats', 'chat'], ['Оплаты', '/work/money', 'wallet'],
             ]],
             Surface::Park => ['Заявки, ТС, парковки', [
-                ['Заявки', '/requests', 'flag'], ['ТС', '/cars', 'cat-car'],
+                ['Заявки', '/requests', 'label'], ['ТС', '/cars', 'cat-car'],
             ]],
             Surface::Logistics => ['Перевозки ТС', [
                 ['Перевозки', '/transports', 'cat-car'],
@@ -43,15 +43,15 @@ class PwaController
             ]],
             // XCAR Mail (20.11.2026): почта CRM отдельным приложением.
             Surface::Mail => ['Почта XCAR', [
-                ['Почта', '/work/mail', 'mail'], ['Из писем', '/offers/from-mail', 'flag'],
+                ['Почта', '/work/mail', 'mail'], ['Из писем', '/offers/from-mail', 'mail'],
             ]],
             // XCAR Pay (22.11.2026): «Оплаты» отдельным приложением — корень ведёт по человеку.
             Surface::Pay => ['Оплаты XCAR', [
-                ['Оплаты', '/', 'deal'],
+                ['Оплаты', '/', 'wallet'],
             ]],
             // XCAR Tasks (29.11.2026): уведомления отдельным приложением, потом — список задач.
             Surface::Tasks => ['Уведомления XCAR', [
-                ['Уведомления', '/account/notifications', 'bell'],
+                ['Уведомления', '/account/notifications', 'notifications'],
             ]],
         };
 
@@ -119,7 +119,7 @@ class PwaController
      */
     public function icons()
     {
-        return response(Icons::sprite(standalone: true), 200, ['Content-Type' => 'image/svg+xml', 'Cache-Control' => 'public, max-age=31536000, immutable']);
+        return response(Icons::sprite(), 200, ['Content-Type' => 'image/svg+xml', 'Cache-Control' => 'public, max-age=31536000, immutable']);
     }
 
     public function worker()

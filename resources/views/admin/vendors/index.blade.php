@@ -11,7 +11,7 @@
     <div class="list">
         <div data-controller="sheet">
             <x-ui.sheet-row>
-                <x-ui.row-icon name="plus" tone="accent" size="s"/>
+                <x-ui.row-icon name="add" tone="accent" size="s"/>
                 <span class="min-w-0 flex-1 text-accent-text">Новый вендор</span>
             </x-ui.sheet-row>
             <x-ui.sheet id="vendor-new" title="Новый вендор">

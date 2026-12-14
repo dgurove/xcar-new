@@ -79,14 +79,14 @@
                 <a href="/deals?view=bids" class="row">
                     <span class="min-w-0 flex-1">Мои подтверждения</span>
                     <span class="nums text-ink-muted">{{ $bids }}</span>
-                    <x-ui.icon name="chevron-right" class="size-5 shrink-0 text-ink-dim"/>
+                    <x-ui.icon name="next" class="size-5 shrink-0 text-ink-dim"/>
                 </a>
             @endif
             @if ($archived)
                 <a href="/deals?view=archive" class="row">
                     <span class="min-w-0 flex-1">Архив</span>
                     <span class="nums text-ink-muted">{{ $archived }}</span>
-                    <x-ui.icon name="chevron-right" class="size-5 shrink-0 text-ink-dim"/>
+                    <x-ui.icon name="next" class="size-5 shrink-0 text-ink-dim"/>
                 </a>
             @endif
         </div>

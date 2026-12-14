@@ -52,7 +52,7 @@
                     @if ($seeAll || $showings->isNotEmpty() || $pickable)
                         @if ($seeAll)
                             <a href="/buyers" class="mt-3 flex items-center gap-2 text-ink-muted">
-                                <x-ui.icon name="eye" class="size-5 shrink-0"/>
+                                <x-ui.icon name="show" class="size-5 shrink-0"/>
                                 <span class="min-w-0 flex-1">{{ \App\Support\Plural::of($seeAll, ['Видит', 'Видят', 'Видят']) }} <span class="nums">{{ $seeAll }}</span> {{ \App\Support\Plural::of($seeAll, ['покупатель', 'покупателя', 'покупателей']) }}</span>
                                 <x-ui.chevron/>
                             </a>
@@ -66,14 +66,14 @@
                                         <input type="hidden" name="offer" value="{{ $offer->id }}">
                                         <input type="hidden" name="{{ $s->group ? 'group' : 'user' }}" value="{{ $s->group_id ?? $s->user_id }}">
                                         @if ($s->group)
-                                            <button type="submit" class="chip"><x-ui.icon name="users" class="size-4"/>{{ $s->group->name }}<x-ui.icon name="x" class="size-3.5 text-ink-dim"/></button>
+                                            <button type="submit" class="chip"><x-ui.icon name="people" class="size-4"/>{{ $s->group->name }}<x-ui.icon name="close" class="size-3.5 text-ink-dim"/></button>
                                         @elseif ($s->user)
-                                            <button type="submit" class="chip person"><x-ui.avatar :user="$s->user" :size="20"/><span class="truncate">{{ $s->user->shortName() }}</span><x-ui.icon name="x" class="size-3.5 text-ink-dim"/></button>
+                                            <button type="submit" class="chip person"><x-ui.avatar :user="$s->user" :size="20"/><span class="truncate">{{ $s->user->shortName() }}</span><x-ui.icon name="close" class="size-3.5 text-ink-dim"/></button>
                                         @endif
                                     </form>
                                 @endforeach
                                 @if ($pickable && $offer->state === \App\Offers\OfferState::Open)
-                                    <button type="button" class="chip rounded-full !py-0.5 text-accent-text" data-action="sheet#open"><x-ui.icon name="plus" class="size-4"/> Открыть…</button>
+                                    <button type="button" class="chip rounded-full !py-0.5 text-accent-text" data-action="sheet#open"><x-ui.icon name="add" class="size-4"/> Открыть…</button>
                                 @endif
                             </div>
                         @endif

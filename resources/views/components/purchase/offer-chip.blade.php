@@ -18,6 +18,6 @@
         <x-ui.avatar :user="$offer->user" :size="20"/>
         <span class="truncate">{{ $who }}</span>
         <span class="nums whitespace-nowrap">{{ $sum }}</span>
-        @if ($chosen)<x-ui.icon name="check" class="!size-3.5"/>@endif
+        @if ($chosen)<x-ui.icon name="selected" class="!size-3.5"/>@endif
     </button>
 </form>

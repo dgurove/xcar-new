@@ -45,7 +45,7 @@
                 @endforeach
                 @if ($canAdd)
                     <button type="button" class="row w-full text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="cost-new:open">
-                        <x-ui.row-icon name="plus" tone="accent" size="s"/>
+                        <x-ui.row-icon name="add" tone="accent" size="s"/>
                         <span class="min-w-0 flex-1 text-accent-text">Записать расход</span>
                     </button>
                 @endif

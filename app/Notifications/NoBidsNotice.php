@@ -51,7 +51,7 @@ final class NoBidsNotice extends Notice
 
     public function icon(): string
     {
-        return 'fire';
+        return 'urgent';
     }
 
     public function important(): bool

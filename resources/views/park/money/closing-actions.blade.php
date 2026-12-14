@@ -21,7 +21,7 @@
 @if ($manage && in_array($d->state, ['send', 'review', 'answered'], true) && $d->live())
     @include('park.money.closing-send', ['label' => $edo ? 'На сверку' : 'Отправить', 'class' => 'btn btn-s btn-accent', 'edo' => $edo, 'accountant' => (bool) $d->group && ! str_starts_with((string) $d->what, 'покупатель') && (bool) $shown?->vat])
     <span data-controller="sheet" class="contents">
-        <button type="button" class="btn btn-s btn-quiet" data-action="sheet#open"><x-ui.icon name="check" class="size-4"/>{{ $fixLabel }}</button>
+        <button type="button" class="btn btn-s btn-quiet" data-action="sheet#open"><x-ui.icon name="done" class="size-4"/>{{ $fixLabel }}</button>
         <x-ui.sheet :id="'fix-'.$d->key" :title="$fixLabel">@include('park.money.closing-fix', ['replaces' => null, 'edo' => $edo])</x-ui.sheet>
     </span>
 @elseif ($manage && in_array($d->state, ['accountant', 'upd'], true))
@@ -30,7 +30,7 @@
     @php $insurerMail = '/mail/new?'.http_build_query(['closing' => $closingKey, 'replaces' => $i->id, 'send' => 'both'] + ($d->state === 'upd' ? ['upd' => 1] : [])); @endphp
     <button type="button" class="btn btn-s {{ $d->state === 'upd' ? 'btn-accent' : 'btn-quiet' }}" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $insurerMail }}"><x-ui.icon name="send" class="size-4"/>Отправить страховой</button>
     <span data-controller="sheet" class="contents">
-        <button type="button" class="btn btn-s btn-quiet" data-action="sheet#open"><x-ui.icon name="check" class="size-4"/>Отправили сами</button>
+        <button type="button" class="btn btn-s btn-quiet" data-action="sheet#open"><x-ui.icon name="done" class="size-4"/>Отправили сами</button>
         <x-ui.sheet :id="'fix-a-'.$d->key" title="Отправили страховой сами">@include('park.money.closing-fix', ['replaces' => $i])</x-ui.sheet>
     </span>
 @elseif ($manage && $d->state === 'resend')
@@ -38,13 +38,13 @@
          отправка ставит `sent_at` (`FixClosingDocument`). --}}
     @include('park.money.closing-send', ['label' => $edo ? 'На сверку' : 'Отправить исправленный', 'class' => 'btn btn-s btn-accent', 'edo' => $edo, 'mailUrl' => '/mail/new?'.http_build_query(['closing' => $closingKey, 'replaces' => $i->id])])
     <span data-controller="sheet" class="contents">
-        <button type="button" class="btn btn-s btn-quiet" data-action="sheet#open"><x-ui.icon name="check" class="size-4"/>{{ $fixLabel }}</button>
+        <button type="button" class="btn btn-s btn-quiet" data-action="sheet#open"><x-ui.icon name="done" class="size-4"/>{{ $fixLabel }}</button>
         <x-ui.sheet :id="'fix-r-'.$d->key" :title="$edo ? 'Исправленный подписали в ЭДО' : 'Исправленный отправили сами'">@include('park.money.closing-fix', ['replaces' => $i, 'edo' => $edo])</x-ui.sheet>
     </span>
 @elseif ($manage && $i)
     @if ($issued)
         <span data-controller="sheet" class="contents">
-            <button type="button" class="btn btn-s btn-accent" data-action="sheet#open"><x-ui.icon name="check" class="size-4"/>Оплачен</button>
+            <button type="button" class="btn btn-s btn-accent" data-action="sheet#open"><x-ui.icon name="done" class="size-4"/>Оплачен</button>
             <x-ui.sheet :id="'paid-'.$i->id" :title="'Оплата по счёту '.$i->label()"><x-billing.pay-form :invoice="$i" :action="'/money/invoices/'.$i->id.'/payments'" :sources="$sources" sheet/></x-ui.sheet>
         </span>
     @endif

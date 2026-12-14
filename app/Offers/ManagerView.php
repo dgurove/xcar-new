@@ -73,7 +73,7 @@ final class ManagerView
         $contacts = OwnerContacts::of($offer);
         $first = $contacts[0] ?? null;
         $phones = implode(', ', array_filter(array_column($contacts, 'phone')));
-        $out[] = ['key' => self::CONTACT, 'group' => 'contact', 'icon' => 'user', 'file' => null, 'media' => null, 'letter' => null, 'edit' => true, 'href' => null,
+        $out[] = ['key' => self::CONTACT, 'group' => 'contact', 'icon' => 'person', 'file' => null, 'media' => null, 'letter' => null, 'edit' => true, 'href' => null,
             'label' => $first ? ($first['name'] ?: $first['phone']) : 'Контакт не указан',
             'sub' => $first ? trim('Контакт для получения'.($phones !== '' && $first['name'] ? ', '.$phones : '').(count($contacts) > 1 ? ', ещё '.(count($contacts) - 1) : '').($offer->inspection_address ? ', '.$offer->inspection_address : ''), ', ') : 'нужно вписать, чтобы показать',
             'visible' => self::sees($deal, self::CONTACT), 'can' => $first !== null];

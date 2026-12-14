@@ -36,7 +36,7 @@
     @if ($strip && $total)
         <button type="button" class="photo-pack-head" data-action="sheet#open">
             <span class="photo-pack-title"><span>{{ $short }}</span>@if ($when)<span class="nums text-ink-muted">{{ $when }}</span>@endif</span>
-            <span class="photo-count" data-photos-target="count">@if ($eye)<x-ui.icon name="eye" class="size-3.5"/>@endif{{ $words }}</span>
+            <span class="photo-count" data-photos-target="count">@if ($eye)<x-ui.icon name="show" class="size-3.5"/>@endif{{ $words }}</span>
             <x-ui.chevron/>
         </button>
         <div class="pack-strip" data-controller="photo-strip">
@@ -54,11 +54,11 @@
                     <x-ui.icon name="camera" class="size-6"/>
                 @endforelse
             </span>
-            <span class="photo-pack-sub photo-count" data-photos-target="count">@if ($eye)<x-ui.icon name="eye" class="size-3.5"/>@endif{{ $words }}</span>
+            <span class="photo-pack-sub photo-count" data-photos-target="count">@if ($eye)<x-ui.icon name="show" class="size-3.5"/>@endif{{ $words }}</span>
         </button>
     @endif
     <x-ui.sheet :id="$id.'-pack'" :title="$head" wide class="photo-pack-sheet">
-        <div class="photo-pack-bar"><span class="photo-count" data-photos-target="count">@if ($eye)<x-ui.icon name="eye" class="size-3.5"/>@endif{{ $words }}</span><span class="flex items-center gap-4">@isset($bar){{ $bar }}@endisset @if ($hide && $all)<x-ui.photos-all/>@endif</span></div>
+        <div class="photo-pack-bar"><span class="photo-count" data-photos-target="count">@if ($eye)<x-ui.icon name="show" class="size-3.5"/>@endif{{ $words }}</span><span class="flex items-center gap-4">@isset($bar){{ $bar }}@endisset @if ($hide && $all)<x-ui.photos-all/>@endif</span></div>
         {{ $slot }}
     </x-ui.sheet>
 </div>

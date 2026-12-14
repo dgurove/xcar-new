@@ -39,7 +39,7 @@
             <div class="acts acts-hero">
                 @if ($issued && \App\Billing\FeeTakers::may(auth()->user(), $i))
                     <div data-controller="sheet" class="contents">
-                        <button type="button" class="act" data-action="sheet#open"><span class="btn btn-accent btn-round"><x-ui.icon name="{{ $i->isOwed() ? 'send' : 'check' }}"/></span>{{ $i->isOwed() ? 'Выплатить' : 'Деньги пришли' }}</button>
+                        <button type="button" class="act" data-action="sheet#open"><span class="btn btn-accent btn-round"><x-ui.icon name="{{ $i->isOwed() ? 'send' : 'done' }}"/></span>{{ $i->isOwed() ? 'Выплатить' : 'Деньги пришли' }}</button>
                         <x-ui.sheet :id="'paid-'.$i->id" :title="$i->isOwed() ? 'Выплата '.$i->party->name : ($i->isDocument() ? 'Оплата по счёту '.$i->label() : 'Оплата подбора')">
                             <x-billing.pay-form :invoice="$i" :action="$href.'/payments'" :sources="$sources" sheet/>
                         </x-ui.sheet>
@@ -47,9 +47,9 @@
                 @endif
                 {{-- Документ об оплате за менеджера (04.12.2026): заявка за него на остаток с этим документом. --}}
                 <x-deal.slip-attach :invoice="$i" prefix="detail-" button="act">
-                    <x-slot:trigger><span class="btn btn-quiet btn-round"><x-ui.icon name="clip"/></span>Документ</x-slot:trigger>
+                    <x-slot:trigger><span class="btn btn-quiet btn-round"><x-ui.icon name="attach"/></span>Документ</x-slot:trigger>
                 </x-deal.slip-attach>
-                @if ($i->number && $i->hasPdf())<x-ui.doc :doc="['url' => $href.'/pdf'.$i->pdfStamp(), 'type' => 'pdf', 'name' => \App\Billing\Documents\InvoicePdf::fileName($i), 'label' => 'Счёт '.$i->label()]" class="act"><span class="btn btn-quiet btn-round"><x-ui.icon name="file"/></span>PDF</x-ui.doc>@endif
+                @if ($i->number && $i->hasPdf())<x-ui.doc :doc="['url' => $href.'/pdf'.$i->pdfStamp(), 'type' => 'pdf', 'name' => \App\Billing\Documents\InvoicePdf::fileName($i), 'label' => 'Счёт '.$i->label()]" class="act"><span class="btn btn-quiet btn-round"><x-ui.icon name="document"/></span>PDF</x-ui.doc>@endif
             </div>
         @endif
 
