@@ -89,7 +89,38 @@
     {{-- `back` — у страницы своя «‹» в строке имени (чат, `.chat-head`): шторка прячет свою строку с «‹» (`is-own-back`), «‹» чата
          закрывает шторку (`back_controller`, 04.12.2026, владелец: «‹» в строке имени перед аватаркой). Переходы Turbo внутри
          фрейма шлют сигнал заново (`turbo:load`): чат → сделка возвращает шторке её «‹». --}}
-    <script>if (window.name === 'xcar-deal' && window.top !== window.self) { document.documentElement.classList.add('is-embedded'); const ready = () => parent.postMessage({ xcar: 'deal-ready', back: !!document.querySelector('.chat-head') }, '*'); addEventListener('DOMContentLoaded', () => requestAnimationFrame(() => setTimeout(ready))); addEventListener('turbo:load', ready); }</script>
+    {{-- Сторож стилей (14.12.2026, Катя: CRM с iPhone без стилей и скриптов, а ни один запрос crm.xcar.ru до сервера не доходил —
+         их держал воркер телефона, картинки с xcar.ru шли мимо него и грузились). Стоит до стилей и не зависит ни от воркера, ни
+         от файлов сборки: окно под воркером, а стилей (`--color-bar`) нет и через 8 с — воркер снять, кэши стереть, час без
+         воркера (`sw:off`, как «Сбросить приложение»), перезагрузить; не чаще раза в 10 минут. Следующая загрузка уже без
+         воркера пишет случай в журнал `net` (`net:failures`, ошибка `no-css`). --}}
+    <script>
+        (() => {
+            const sw = navigator.serviceWorker, ls = window.localStorage;
+            try {
+                const done = JSON.parse(ls.getItem('css-heal-report') || 'null');
+                if (done && !sw?.controller && navigator.sendBeacon?.('/client/failed', new Blob([JSON.stringify({ _token: document.querySelector('meta[name="csrf-token"]')?.content, kind: 'net', ...done })], { type: 'application/json' }))) ls.removeItem('css-heal-report');
+            } catch {}
+            if (!sw?.controller || window.top !== window.self) return;
+            const started = Date.now();
+            setTimeout(() => {
+                if (getComputedStyle(document.documentElement).getPropertyValue('--color-bar').trim()) return;
+                try {
+                    if (Date.now() - Number(ls.getItem('css-heal') || 0) < 600_000) return;
+                    ls.setItem('css-heal', String(Date.now()));
+                    ls.setItem('sw:off', String(Date.now() + 3600_000));
+                    ls.setItem('css-heal-report', JSON.stringify({ url: location.pathname + location.search, at: started, waited: Date.now() - started, error: 'no-css', sw: true, app: matchMedia('(display-mode: standalone)').matches || !!navigator.standalone }));
+                } catch {}
+                const reload = () => location.reload();
+                setTimeout(reload, 3000);
+                sw.getRegistrations().then((list) => Promise.all(list.map((r) => r.unregister()))).catch(() => {}).then(() => {
+                    window.caches?.keys().then((keys) => keys.forEach((k) => caches.delete(k))).catch(() => {});
+                    setTimeout(reload, 300);
+                });
+            }, 8000);
+        })();
+    </script>
+    <script>if (window.name === 'xcar-deal'&& window.top !== window.self) { document.documentElement.classList.add('is-embedded'); const ready = () => parent.postMessage({ xcar: 'deal-ready', back: !!document.querySelector('.chat-head') }, '*'); addEventListener('DOMContentLoaded', () => requestAnimationFrame(() => setTimeout(ready))); addEventListener('turbo:load', ready); }</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body data-controller="{{ trim('pwa '.$attributes->get('data-controller')) }}" data-nav-tab="{{ \App\Support\Nav::currentTab(auth()->user()) }}" {{ $attributes->except('data-controller')->merge(['class' => 'antialiased surface-'.$surface->value.$skin.(request()->attributes->get('chat-page') ? ' chat-open' : '').(request()->attributes->get('chats-wide') ? ' chats-wide' : '')]) }}>
