@@ -45,7 +45,7 @@
                 <button type="button" class="btn btn-ghost btn-s px-2 text-accent-text" data-file-rename-target="save" data-action="file-rename#save" aria-label="Сохранить имя" hidden><x-ui.icon name="done" class="size-5"/></button>
             </span>
             <x-slot:under>
-                @if ($shows)<span @class(['paper-access', 'is-open' => $open])>@if ($open)<span class="flex items-center gap-1"><x-ui.icon name="eye" class="size-3.5 shrink-0"/>{{ $seen }}</span>@else<span class="flex items-center gap-1"><x-ui.icon name="hide" class="size-3.5 shrink-0"/>скрыто</span> @endif</span>@endif
+                @if ($shows)<span @class(['paper-access', 'is-open' => $open])>@if ($open)<span class="flex items-center gap-1"><x-ui.icon name="show" class="size-3.5 shrink-0"/>{{ $seen }}</span>@else<span class="flex items-center gap-1"><x-ui.icon name="hide" class="size-3.5 shrink-0"/>скрыто</span> @endif</span>@endif
             </x-slot:under>
         </x-ui.file>
     @endforeach
