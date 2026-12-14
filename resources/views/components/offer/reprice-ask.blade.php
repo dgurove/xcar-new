@@ -22,7 +22,7 @@
 @elseif ($ask?->isOffered())
     <div {{ $attributes->class('counter-card') }}>
         <div class="text-sm text-accent-text">Новая цена отправлена</div>
-        <div class="nums mt-1 text-[32px] font-bold leading-tight">{{ Money::rub((int) $ask->offered_price) }}</div>
+        <div class="nums mt-1 text-[32px] font-semibold leading-tight">{{ Money::rub((int) $ask->offered_price) }}</div>
         <p class="mt-2 text-sm text-ink-muted">Ждём решения</p>
     </div>
 @elseif ($ask?->agreesOnly())

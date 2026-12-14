@@ -20,7 +20,7 @@
         <span class="flex min-w-0 flex-1 flex-col items-start gap-1">
             <span class="text-sm text-ink-muted">Сумма сделки</span>
             @if ($price !== null)
-                <span class="nums text-[32px] leading-none font-bold">{{ Money::exact($price) }}</span>
+                <span class="nums text-[32px] leading-none font-semibold">{{ Money::exact($price) }}</span>
             @else
                 <span class="text-accent-text">Указать</span>
             @endif

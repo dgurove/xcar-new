@@ -7,7 +7,7 @@
     'agreeAsk', 'agreeText' => null, 'declineAsk', 'declineText' => null, 'error' => null, 'agreeDo' => null, 'declineDo' => null])
 <div {{ $attributes->class('counter-card') }}>
     <div class="text-sm text-accent-text">{{ $caption }}</div>
-    <div class="nums mt-1 text-[32px] font-bold leading-tight">{{ \App\Support\Money::rub((int) $sum) }}</div>
+    <div class="nums mt-1 text-[32px] font-semibold leading-tight">{{ \App\Support\Money::rub((int) $sum) }}</div>
     @if ($sub)<div class="nums mt-1 text-sm text-ink-muted">{{ $sub }}</div>@endif
     @if ($quote)<p class="mt-2 text-sm">«{{ $quote }}»</p>@endif
     @if ($due)<p class="mt-2 text-sm">Ответ нужен до <span class="nums">{{ \App\Support\Ago::html($due->setTimezone('Europe/Moscow'), true, words: false) }}</span></p>@endif

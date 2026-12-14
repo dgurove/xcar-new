@@ -17,8 +17,9 @@
    4. Обводок нет. Белое на сером различается заливкой.
    5. Скругление 24 — основное. 16 вложенное, 12 поле, 8 метка.
    6. Веса как в iOS (14.12.2026, владелец: «веса надо как в iOS»): 400 у всего содержимого (и текущий шаг, и имя в
-      карточке чата), 600 у выделения (заголовок шторки и окна, непрочитанное, главная кнопка, главная сумма), 700 у заголовка
-      экрана — жирный на экране один. Заголовок группы и блока («Ход сделки», «Продажа», подпись над списком)
+      карточке чата), 600 у выделения и заголовков (заголовок экрана, шторки и окна, непрочитанное, главная кнопка, главная
+      сумма, текущая крупная вкладка). 700 нет нигде (14.12.2026, владелец выбрал из трёх вариантов: «много где такой жирный
+      неуместен»); серые крупные вкладки — 400. Заголовок группы и блока («Ход сделки», «Продажа», подпись над списком)
       — 13 обычным серым, как группа в Настройках iOS. 500 только у таб-бара. Дата, номер, счётчик обычным.
    7. Подписей под элементами нет. Непонятный блок переделывается.
    8. Числа обычными цифрами (.nums, пропорциональные; у SF так по умолчанию), табличных нет.
@@ -28,8 +29,8 @@
       нескольких предложений (описание, письмо).
   11. Типографика по Apple HIG (14.12.2026; шрифт SF Pro файлом, пока платформа закрыта, потом Inter одной
       строкой `--font-sans`). Стили, а не тройки «размер, вес, цвет» по месту:
-        t-title1    26/32 700  заголовок экрана на ПК
-        t-title2    22/28 700  заголовок экрана на телефоне, название машины на странице
+        t-title1    26/32 600  заголовок экрана на ПК
+        t-title2    22/28 600  заголовок экрана на телефоне, название машины на странице
         t-title3    17/22 600  заголовок шторки, окна, карточки; главная сумма
         t-headline  15/20 600  текущий шаг, непрочитанное (заголовок группы — t-footnote)
         t-body      15/20 400  текст, названия строк, значения, суммы в списках
@@ -366,8 +367,8 @@ html.kb-open { --home-gap: 0px; }
 
 /* Стили текста (правило 11, 14.12.2026) — по Apple HIG, плотной ступенью: разметка ставит стиль, а не размер, вес и цвет по
    месту. Цвет у стиля — только где он часть роли (footnote — вторичное); нужен другой — утилитой рядом. */
-@utility t-title1 { font-size: var(--text-2xl); line-height: var(--text-2xl--line-height); font-weight: 700; }
-@utility t-title2 { font-size: var(--text-xl); line-height: var(--text-xl--line-height); font-weight: 700; }
+@utility t-title1 { font-size: var(--text-2xl); line-height: var(--text-2xl--line-height); font-weight: 600; }
+@utility t-title2 { font-size: var(--text-xl); line-height: var(--text-xl--line-height); font-weight: 600; }
 @utility t-title3 { font-size: var(--text-lg); line-height: var(--text-lg--line-height); font-weight: 600; }
 @utility t-headline { font-size: var(--text-base); line-height: var(--text-base--line-height); font-weight: 600; }
 @utility t-body { font-size: var(--text-base); line-height: var(--text-base--line-height); font-weight: 400; }
@@ -418,9 +419,9 @@ html.kb-open { --home-gap: 0px; }
      `letter-spacing` поверх — только у заглавных подписей и цифр-бейджей. */
   :where(*) { touch-action: pan-x pan-y; letter-spacing: min(.4px, max(calc(1.02px - .085em), -.45px, calc(.104em - 2.53px))); }
 
-  /* Заголовки — по iOS: экран 700 (один жирный на экран), шторка и окно 600 (как заголовок навигации). Строка — как у стилей. */
+  /* Заголовки — 600 все, и экран, и шторка, и окно (14.12.2026, владелец выбрал «без 700 вообще»: 22–26 Bold на названии машины
+     — грубо). Строка — как у стилей. */
   h1, h2, h3, h4 { font-weight: 600; line-height: 1.27; }
-  h1 { font-weight: 700; }
   /* Заголовок группы и блока («Ход сделки», «Продажа», «Транспортное средство», «Документы», подпись над списком) — как группа в
      Настройках iOS: 13 обычным серым, без заглавных (14.12.2026, владелец: «у всех подзаголовков сделал жирный чёрный, а в
      настройках iOS группы подписаны серым»). Жирный на экране — один, заголовок экрана. Где h2 карточки сам и есть её содержимое
@@ -1379,7 +1380,7 @@ html.kb-open { --home-gap: 0px; }
   .burst {
     position: absolute; top: -.875rem; right: -.375rem; z-index: 1; width: 2.875rem; height: 2.875rem;
     display: grid; place-items: center; background: var(--color-danger); color: #fff;
-    font-size: 11px; font-weight: 700; line-height: 1; rotate: 14deg; pointer-events: none;
+    font-size: 11px; font-weight: 600; line-height: 1; rotate: 14deg; pointer-events: none;
     clip-path: polygon(50.0% 0.0%, 58.7% 12.0%, 71.7% 5.0%, 74.3% 19.5%, 89.1% 18.8%, 85.1% 33.1%, 98.7% 38.9%, 89.0% 50.0%, 98.7% 61.1%, 85.1% 66.9%, 89.1% 81.2%, 74.3% 80.5%, 71.7% 95.0%, 58.7% 88.0%, 50.0% 100.0%, 41.3% 88.0%, 28.3% 95.0%, 25.7% 80.5%, 10.9% 81.2%, 14.9% 66.9%, 1.3% 61.1%, 11.0% 50.0%, 1.3% 38.9%, 14.9% 33.1%, 10.9% 18.8%, 25.7% 19.5%, 28.3% 5.0%, 41.3% 12.0%);
   }
 
@@ -1690,7 +1691,7 @@ html.kb-open { --home-gap: 0px; }
   .tab-wheel-item { display: flex; align-items: center; gap: .75rem; color: var(--color-ink-muted); -webkit-tap-highlight-color: transparent; outline: none; }
   /* Название — шрифтом заголовка (h1 в `@layer base`). */
   .tab-wheel-label { position: relative; flex: none; font-weight: 400; line-height: 1.27; white-space: nowrap; color: var(--color-ink-muted); }
-  .tab-wheel-item[aria-current] .tab-wheel-label { color: var(--color-ink); font-weight: 700; }
+  .tab-wheel-item[aria-current] .tab-wheel-label { color: var(--color-ink); font-weight: 600; }
   /* Подзаголовок раздела в колесе (16.11.2026, владелец выбрал вариант 1 макета): тонкая линия и название справа мелким серым.
      Не вкладка — снапа нет, нажатие мимо, колесо его пролистывает. */
   .tab-wheel-sec { display: flex; align-items: center; gap: .625rem; height: 1.75rem; }
@@ -1699,7 +1700,7 @@ html.kb-open { --home-gap: 0px; }
   /* Зелёное число у названия вкладки — частью названия: растёт и тает вместе с ним. */
   /* Разделы крупными заголовками в ряд (`x-ui.big-tabs`, «Оплаты» — 17.11.2026; вид прежних заголовков «Работы»): текущий — цветом
      текста, остальные серые; число — серой капсулой, есть дело — красной, как счётчики CRM. */
-  .big-tabs { display: flex; align-items: baseline; gap: 1rem; white-space: nowrap; font-size: var(--text-xl); font-weight: 700; line-height: 1.27; }
+  .big-tabs { display: flex; align-items: baseline; gap: 1rem; white-space: nowrap; font-size: var(--text-xl); font-weight: 600; line-height: 1.27; }
   /* Приложение одного раздела (XCAR Pay, 22.11.2026): аватар — в ряду разделов и на телефоне; разделы, что не влезли, листаются вбок. */
   .title-row--app { flex-wrap: nowrap; align-items: center; }
   .title-row--app .big-tabs { min-width: 0; overflow-x: auto; scrollbar-width: none; }
@@ -1707,6 +1708,8 @@ html.kb-open { --home-gap: 0px; }
   @media (max-width: 639px) { .title-row--app .big-tabs { font-size: var(--text-lg); gap: .75rem; } }
   .big-tab { color: var(--color-ink-muted); transition: color .15s; -webkit-tap-highlight-color: transparent; }
   .big-tab[aria-current] { color: var(--color-ink); }
+  /* Серые — обычным, текущая — полужирным (14.12.2026: все жирные в ряд — «неуместен»). */
+  .big-tab:not([aria-current]) { font-weight: 400; }
   @media (hover: hover) { .big-tab:hover { color: var(--color-ink); } }
   @media (min-width: 640px) { .big-tabs { gap: 1.5rem; font-size: var(--text-2xl); } }
   .big-tab .tab-wheel-badge { background: color-mix(in srgb, var(--color-ink-muted) 22%, transparent); color: var(--color-ink-muted); font-weight: 600; }
@@ -1862,7 +1865,7 @@ html.kb-open { --home-gap: 0px; }
     .tab-wheel-label { font-size: var(--text-base); font-weight: 400; color: var(--color-ink-muted); transition: color var(--dur-fast); }
     /* Выбранная — шрифтом заголовка, как на телефоне (17.11.2026, владелец: «на телефоне нравится, а тут такой же, как все»). */
     .tab-wheel-item[aria-current] { height: 3rem; }
-    .tab-wheel-item[aria-current] .tab-wheel-label { font-size: var(--text-2xl); font-weight: 700; color: var(--color-ink); }
+    .tab-wheel-item[aria-current] .tab-wheel-label { font-size: var(--text-2xl); font-weight: 600; color: var(--color-ink); }
     .tab-wheel-item[aria-current] .tab-wheel-nums { color: var(--color-ink-muted); }
     .tab-wheel-nums { transition: color var(--dur-fast); }
     .tab-wheel-item:hover .tab-wheel-label { color: var(--color-ink); }
@@ -2257,14 +2260,14 @@ html.kb-open { --home-gap: 0px; }
      блок белый (на белом — серый), цвет — только кружок со значком слева (`.flash`, `.doc-alert`, `.box-urgent h2`).
      Строки таблиц и списков — полосой слева (вариант Б, `--stripe`). */
   .flash { @apply relative block rounded-(--radius-l) bg-surface py-3 pr-4 text-ink; padding-left: 3rem; --mark: var(--color-open); --mark-glyph: '✓'; }
-  .flash::before, .doc-alert::before { content: var(--mark-glyph); position: absolute; left: 1rem; top: .8125rem; display: grid; place-items: center; width: 1.375rem; height: 1.375rem; border-radius: 999px; background: var(--mark); color: #fff; font-size: .8125rem; font-weight: 700; line-height: 1; }
+  .flash::before, .doc-alert::before { content: var(--mark-glyph); position: absolute; left: 1rem; top: .8125rem; display: grid; place-items: center; width: 1.375rem; height: 1.375rem; border-radius: 999px; background: var(--mark); color: #fff; font-size: .8125rem; font-weight: 600; line-height: 1; }
   .sheet .flash, .box .flash, .detail-card .flash { @apply bg-surface-2; }
   .flash-open   { --mark: var(--color-open); --mark-glyph: '✓'; }
   .flash-danger { --mark: var(--color-danger); --mark-glyph: '!'; }
   .flash-accent { --mark: var(--color-accent); --mark-glyph: '✦'; }
   .flash-urgent { --mark: var(--color-urgent); --mark-glyph: '!'; }
   /* Только заголовок самого блока: шторки внутри него («Изменить подтверждение», «Контрпредложение») — без «!» (22.11.2026). */
-  .box-urgent > .box-head > h2::before { content: '!'; display: inline-grid; place-items: center; width: 1.375rem; height: 1.375rem; margin-right: .5rem; vertical-align: .125rem; border-radius: 999px; background: var(--color-urgent); color: #fff; font-size: .8125rem; font-weight: 700; line-height: 1; }
+  .box-urgent > .box-head > h2::before { content: '!'; display: inline-grid; place-items: center; width: 1.375rem; height: 1.375rem; margin-right: .5rem; vertical-align: .125rem; border-radius: 999px; background: var(--color-urgent); color: #fff; font-size: .8125rem; font-weight: 600; line-height: 1; }
   .box-nested.box-urgent > .box-head > h2::before { content: none; }
   /* Строка с полосой слева — вариант Б. */
   .stripe, .box-nested.box-urgent { --side: var(--stripe, var(--color-urgent)); }
@@ -2559,7 +2562,7 @@ html.kb-open { --home-gap: 0px; }
   /* Активность человека (30.10.2026, `admin/users/activity`): сводка — состояние крупно, три числа плашками, столбики по
      дням (высота — действия, тёмные; серые — заходил без действий; пустой день — черта у основания); лента — по дням,
      промежуток без заходов — строкой между ними, от трёх дней красным. */
-  .activity-status { @apply flex items-center gap-2 text-xl font-bold; }
+  .activity-status { @apply flex items-center gap-2 text-xl font-semibold; }
   .activity-status.is-away { @apply text-danger; }
   .activity-status.is-online::before { content: ''; @apply size-2.5 shrink-0 rounded-full bg-accent; }
   .activity-stats { @apply mt-5 grid grid-cols-2 gap-2; }
@@ -2588,7 +2591,7 @@ html.kb-open { --home-gap: 0px; }
   /* Вознаграждение менеджера по ДКП — его прибыль (05.10.2026): строка в зелёном, сумма с мягким свечением и одним
      проходом блика при показе; без движения — просто зелёным. */
   .row.profit { --side: var(--color-open); }
-  .profit-sum { @apply text-xl font-bold; color: var(--color-open); filter: drop-shadow(0 0 10px color-mix(in srgb, var(--color-open) 45%, transparent)); }
+  .profit-sum { @apply text-xl font-semibold; color: var(--color-open); filter: drop-shadow(0 0 10px color-mix(in srgb, var(--color-open) 45%, transparent)); }
   @media (prefers-reduced-motion: no-preference) {
     .profit-sum { background: linear-gradient(100deg, var(--color-open) 40%, color-mix(in srgb, var(--color-open) 30%, white) 50%, var(--color-open) 60%) 100% 0 / 250% 100%;
       -webkit-background-clip: text; background-clip: text; color: transparent; animation: profit-shine 1.4s ease-out .4s both; }
@@ -3183,7 +3186,7 @@ html.kb-open { --home-gap: 0px; }
      лишняя строка»). */
   .sheet.pay-sbp--plain:modal > .sheet-bar { position: absolute; top: 1.25rem; right: 1.25rem; margin: 0; padding: 0; background: none; }
   .pay-sbp--plain .sheet-bar h2 { display: none; }
-  .pay-sbp-qr .pay-qr-title { max-width: 20rem; margin-top: 1.25rem; font-size: var(--text-2xl); font-weight: 700; line-height: 1.2; text-wrap: balance; }
+  .pay-sbp-qr .pay-qr-title { max-width: 20rem; margin-top: 1.25rem; font-size: var(--text-2xl); font-weight: 600; line-height: 1.2; text-wrap: balance; }
   .pay-qr-sum { margin-top: -.625rem; color: var(--color-ink-muted); }
   .pay-qr-card { position: relative; display: block; width: 15rem; margin-top: .75rem; }
   .pay-qr-card svg { display: block; width: 100%; height: auto; }
@@ -3195,7 +3198,7 @@ html.kb-open { --home-gap: 0px; }
   .pay-sbp-wait, .pay-sbp-qr, .pay-sbp-done { display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: .5rem 0 .25rem; text-align: center; }
   .pay-sbp-wait[hidden], .pay-sbp-qr[hidden], .pay-sbp-done[hidden] { display: none; }
   .pay-sbp-done { padding: 2.5rem 0 1.5rem; }
-  .pay-done-title { margin-top: .5rem; font-size: var(--text-2xl); font-weight: 700; }
+  .pay-done-title { margin-top: .5rem; font-size: var(--text-2xl); font-weight: 600; }
   /* Поиск банка липнет под заголовком шторки (`pay#stick`: --pay-bar, --pay-sheet-bg), листается шторка целиком. */
   .pay-bank-search-wrap { position: sticky; top: var(--pay-bar, 0px); z-index: 2; margin: 0 -1.25rem; padding: 0 1.25rem .75rem; background: var(--pay-sheet-bg, var(--color-surface)); }
   .pay-bank-search { display: flex; align-items: center; gap: .5rem; padding: 0 .875rem; border-radius: var(--radius-m); background: var(--color-surface-3); }
@@ -3693,7 +3696,7 @@ html.kb-open { --home-gap: 0px; }
      так»): вертикальный 30×38 с загнутым углом, тон по типу, тип мелко внизу; вес — второй строкой под именем (`x-ui.file`), а не в
      значке, как было с 13.11. Занимает 36 px, как прежний квадрат, — линии строк от текста не сдвигаются. Загиб — `::before`
      (`::after` занят отметками «Распознать» — `data-scan`). Чат и мелкий в чипах — плитками, как были (правила ниже). */
-  .file-icon { @apply relative flex shrink-0 flex-col items-center justify-end bg-surface-3 pb-[5px] text-[9px] font-bold uppercase leading-none text-ink-muted;
+  .file-icon { @apply relative flex shrink-0 flex-col items-center justify-end bg-surface-3 pb-[5px] text-[9px] font-semibold uppercase leading-none text-ink-muted;
     width: 30px; height: 38px; margin-inline: 3px; border-radius: 3px; letter-spacing: .02em;
     clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%); }
   .file-icon::before { content: ''; position: absolute; top: 0; right: 0; width: 9px; height: 9px; border-bottom-left-radius: 2px;
@@ -4917,7 +4920,7 @@ html.kb-open { --home-gap: 0px; }
   .title-state { display: inline-block; margin-inline-start: .5em; font-size: var(--text-sm); font-weight: 400; white-space: nowrap; vertical-align: .1em; }
   .title-state::first-letter { text-transform: lowercase; } /* «Оплачен» светофора счёта у названия — со строчной */
   /* Один ключ или ни одного (17.10.2026): красный «!» у названия машины везде; с label — и словами рядом. */
-  .keys-alert { display: inline-flex; align-items: center; gap: .3em; margin-inline-start: .4em; vertical-align: .1em; color: var(--color-danger); font-size: var(--text-sm); font-weight: 700; line-height: 1; white-space: nowrap; }
+  .keys-alert { display: inline-flex; align-items: center; gap: .3em; margin-inline-start: .4em; vertical-align: .1em; color: var(--color-danger); font-size: var(--text-sm); font-weight: 600; line-height: 1; white-space: nowrap; }
   .keys-alert-text { font-weight: 400; }
   /* За названием машины — `x-car.title-marks` (23.11.2026, владелец: «значок связи гигантский, номер мелкий»): одна строка без
      переноса внутри, промежутки — gap (отступов у начала перенесённой строки нет); размер — долей заголовка. */

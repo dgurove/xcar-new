@@ -31,7 +31,7 @@
         <{{ $editable ? 'button type=button data-controller=emit data-action=emit#send data-emit-event-param=buyer-price:open' : 'div' }} class="row w-full items-center gap-3 py-4 text-left">
             <span class="flex min-w-0 flex-1 flex-col items-start gap-1">
                 <span class="text-sm text-ink-muted">Покупателю за</span>
-                <span class="nums text-[32px] leading-none font-bold">{{ Money::exact($car->buyer_price) }}</span>
+                <span class="nums text-[32px] leading-none font-semibold">{{ Money::exact($car->buyer_price) }}</span>
             </span>
             @if ($editable)<x-ui.chevron/>@endif
         </{{ $editable ? 'button' : 'div' }}>
@@ -67,7 +67,7 @@
 <div class="list">
     <div class="row flex-col items-start gap-1 py-4">
         <span class="text-sm text-ink-muted">{{ $label }}</span>
-        <span class="nums text-[32px] leading-none font-bold {{ $tone }}">{{ Money::exact($value) }}</span>
+        <span class="nums text-[32px] leading-none font-semibold {{ $tone }}">{{ Money::exact($value) }}</span>
         @if ($claimed > 0)<span class="mt-1 text-sm text-urgent">Сообщили об оплате {{ Money::exact($claimed) }}, ждём подтверждения</span>@endif
     </div>
     @if ($unpaid)
