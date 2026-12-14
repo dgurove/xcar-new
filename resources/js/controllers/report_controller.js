@@ -105,17 +105,18 @@ export default class extends Controller {
         if (extra.scan) { this.page(slot, kind, file, label, extra); return; }
         const row = document.createElement('div');
         row.className = 'file-row report-file is-uploading';
-        // Значок как у готовой строки (`x-ui.file-icon`): расширение и под ним вес, без миниатюры.
+        // Значок как у готовой строки (`x-ui.file-icon`): листок с типом, без миниатюры; вес — второй строкой под именем, как у
+        // `x-ui.file` (14.12.2026, «как в iOS»; в значке веса больше нет).
         const ext = (file.name.split('.').pop() || '?').toLowerCase().replace('jpeg', 'jpg').slice(0, 4);
         // Цвет по типу — тот же, что у `x-ui.file-icon` (Word синим, Excel зелёным, PDF красным).
         const tone = ext === 'pdf' ? 'pdf' : ['xls', 'xlsx', 'csv', 'ods'].includes(ext) ? 'sheet'
             : ['doc', 'docx', 'rtf', 'odt', 'txt'].includes(ext) ? 'doc' : ['zip', 'rar', '7z', 'gz', 'tar'].includes(ext) ? 'zip'
             : ['jpg', 'png', 'webp', 'heic', 'heif', 'gif'].includes(ext) ? 'image' : null;
-        const icon = Object.assign(document.createElement('span'), { className: `file-icon file-icon-sized${tone ? ` file-icon-${tone}` : ''}` });
-        icon.append(Object.assign(document.createElement('span'), { className: 'file-icon-ext', textContent: ext }),
-            Object.assign(document.createElement('span'), { className: 'file-icon-size', textContent: weight(file.size) }));
+        const icon = Object.assign(document.createElement('span'), { className: `file-icon${tone ? ` file-icon-${tone}` : ''}` });
+        icon.append(Object.assign(document.createElement('span'), { className: 'file-icon-ext', textContent: ext }));
         const name = Object.assign(document.createElement('span'), { className: 'file-name' });
-        name.append(Object.assign(document.createElement('span'), { textContent: label }));
+        name.append(Object.assign(document.createElement('span'), { textContent: label }),
+            Object.assign(document.createElement('span'), { className: 'file-sub nums', textContent: weight(file.size) }));
         name.firstChild.dataset.fileName = '';
         row.append(icon, name);
         slot.querySelector('[data-chips]').append(row);
@@ -234,9 +235,9 @@ export default class extends Controller {
     }
 }
 
-// Вес как `App\Support\FileSize::short`: «812 б», «384 Кб», «2,4 Мб».
+// Вес как `App\Support\FileSize::short`: «812 Б», «384 КБ», «2,4 МБ» (14.12.2026, как в iOS).
 function weight(bytes) {
-    if (bytes >= 1048576) return `${String(Math.round(bytes / 104857.6) / 10).replace('.', ',')}\u00A0Мб`;
-    if (bytes >= 1024) return `${Math.round(bytes / 1024)}\u00A0Кб`;
-    return `${bytes}\u00A0б`;
+    if (bytes >= 1048576) return `${String(Math.round(bytes / 104857.6) / 10).replace('.', ',')}\u00A0МБ`;
+    if (bytes >= 1024) return `${Math.round(bytes / 1024)}\u00A0КБ`;
+    return `${bytes}\u00A0Б`;
 }

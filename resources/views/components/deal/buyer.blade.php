@@ -222,8 +222,9 @@
 @endif
 @foreach ($cards as $n => $card)
     <x-ui.doc :doc="\App\Support\Docs::media($card)" class="row">
-        <x-ui.file-icon :name="$card->file_name" :mime="$card->mime_type" :bytes="$card->size"/>
-        <span class="min-w-0 flex-1"><span class="block">Карточка организации{{ $cards->count() > 1 ? ' '.($n + 1) : '' }}</span>@if (! $ready)<span class="row-sub">внести данные покупателя</span>@endif</span>
+        {{-- Вес — второй строкой (14.12.2026, в значке его больше нет): «229 КБ  внести данные покупателя», как у `x-ui.file`. --}}
+        <x-ui.file-icon :name="$card->file_name" :mime="$card->mime_type"/>
+        <span class="min-w-0 flex-1"><span class="block">Карточка организации{{ $cards->count() > 1 ? ' '.($n + 1) : '' }}</span><span class="row-sub"><span class="nums">{{ \App\Support\FileSize::short((int) $card->size) }}</span>@if (! $ready)<span>внести данные покупателя</span>@endif</span></span>
         <x-ui.chevron/>
     </x-ui.doc>
 @endforeach

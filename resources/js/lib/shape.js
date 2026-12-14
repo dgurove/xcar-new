@@ -194,14 +194,16 @@ function bubbles(out, left, width, bottom, top) {
         y -= 10;
     }
 }
-function chatShape(w, h, wide) {
+function chatShape(w, h, wide, car = true) {
     const bar = 'var(--color-bar)';
     if (!wide) {
-        // Имени и кадра из строки тут нет: строка списка названа машиной, а шапка чата — собеседником.
-        const out = [['c', 0, 0, w, 96, 0, bar], ['b', 16, 6, 40, 40, 0], ['b', 62, 8, 36, 36, 18],
-            ['t', 108, 13, Math.min(180, w - 150), 10, 4], ['t', 108, 32, 110, 8, 4],
-            ['b', 16, 58, 32, 32, 8], ['t', 58, 70, Math.min(170, w - 160), 9, 4], ['t', w - 96, 70, 72, 9, 4]];
-        bubbles(out, 0, w, h - 66, 106);
+        // Имени и кадра из строки тут нет: строка списка названа машиной, а шапка чата — собеседником. Строка машины — только у
+        // чата по машине: у лички её нет (строка списка без кадра — `fill.nocar`), каркас не прыгает.
+        const top = car ? 96 : 52;
+        const out = [['c', 0, 0, w, top, 0, bar], ['b', 16, 6, 40, 40, 0], ['b', 62, 8, 36, 36, 18],
+            ['t', 108, 13, Math.min(180, w - 150), 10, 4], ['t', 108, 32, 110, 8, 4]];
+        if (car) out.push(['b', 16, 58, 32, 32, 8], ['t', 58, 70, Math.min(170, w - 160), 9, 4], ['t', w - 96, 70, 72, 9, 4]);
+        bubbles(out, 0, w, h - 66, top + 10);
         out.push(['c', 0, h - 54, w, 54, 0, bar], ['b', 16, h - 42, 30, 30, 15], ['b', 58, h - 48, w - 118, 42, 21], ['b', w - 48, h - 44, 34, 34, 17]);
         return out;
     }
@@ -214,9 +216,10 @@ function chatShape(w, h, wide) {
             ['t', col - 58, y + 13, 36, 8, 4], ['t', 82, y + 32, Math.round((col - 120) * 0.45), 8, 4], ['t', 82, y + 50, Math.round((col - 120) * (0.75 - (i % 2) * 0.2)), 8, 4]);
     }
     const x = col + 1;
-    out.push(['c', x, 0, pane, 100, 0, bar], ['b', x + 16, 10, 36, 36, 18], ['t', x + 62, 15, 180, 10, 4], ['t', x + 62, 33, 90, 8, 4],
-        ['b', x + 16, 62, 32, 32, 8], ['t', x + 60, 74, 200, 9, 4], ['t', x + pane - 110, 74, 80, 9, 4]);
-    bubbles(out, x, pane, h - 80, 110);
+    const top = car ? 100 : 56;
+    out.push(['c', x, 0, pane, top, 0, bar], ['b', x + 16, 10, 36, 36, 18], ['t', x + 62, 15, 180, 10, 4], ['t', x + 62, 33, 90, 8, 4]);
+    if (car) out.push(['b', x + 16, 62, 32, 32, 8], ['t', x + 60, 74, 200, 9, 4], ['t', x + pane - 110, 74, 80, 9, 4]);
+    bubbles(out, x, pane, h - 80, top + 10);
     out.push(['c', x, h - 64, pane, 64, 0, bar], ['b', x + 16, h - 46, 28, 28, 14], ['b', x + 56, h - 50, pane - 112, 38, 19], ['b', x + pane - 46, h - 48, 34, 34, 17]);
     return out;
 }
@@ -259,6 +262,8 @@ function fillFrom(link) {
     if (img) fill.cover = img.currentSrc;
     // Плитка с большим кадром — и страница начнётся с кадра (запасная заготовка, пока своего силуэта нет).
     if (img && box.matches('.card')) fill.large = true;
+    // Строка лички — без кадра машины (`x-chat.row`): у её экрана нет строки машины, каркас чата тоже без неё.
+    if (box.matches('.chat-row') && !box.querySelector('.chat-row-photo')) fill.nocar = true;
     return Object.keys(fill).length ? fill : null;
 }
 
@@ -289,7 +294,7 @@ export function show(href, fill = null) {
     const shape = chat ? null : keysOf(href).map(load).find(Boolean);
     const object = /\d/.test(new URL(href, location.href).pathname);
     // Силуэт снят при этой ширине (ключ) — высота экрана могла смениться (клавиатура, поворот): лишнее обрежет слой.
-    const rects = shape ? shape.slice(1) : chat ? chatShape(box.width, box.height, wide) : object ? fallbackPage(box.width, box.height, !!fill?.large) : fallback(box.width, box.height);
+    const rects = shape ? shape.slice(1) : chat ? chatShape(box.width, box.height, wide, !fill?.nocar) : object ? fallbackPage(box.width, box.height, !!fill?.large) : fallback(box.width, box.height);
     layer = document.createElement('div');
     layer.className = chat ? `screen-ghost ${wide ? 'screen-ghost--wide' : 'screen-ghost--full'}` : 'screen-ghost';
     layer.dataset.sectionGhost = '';

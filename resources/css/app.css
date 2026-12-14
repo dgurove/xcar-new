@@ -7291,7 +7291,10 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
        экран»; «заголовок „Чаты“ убираем, „Написать“ — в боковое меню»): сетка от края до края под шапкой, без скругления и полей
        экрана, колонка строк шире, строки `list-top` нет — «Написать» и аватар XCAR Chat в шапке колонки (`.chat-side-only`).
        Метка — `body.chats-wide` (ставит `x-chat.list-top`). Подвала нет: страница не листается, листаются колонки. */
-    body.chats-wide .footer, body.chats-wide .chat-crm-top { display: none; }
+    body.chats-wide .footer { display: none; }
+    /* Строку «Чаты» не убирать `display: none`: в ней шторка «Написать», её открывает и кружок колонки (`chat-new:open`), а лист внутри
+       скрытого предка не рисуется и в верхнем слое. Прячется с глаз, как sr-only. */
+    body.chats-wide .chat-crm-top { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     body.chats-wide #main > .container-site { max-width: none; padding: 0 !important; }
     /* Под белой шапкой белые колонки слились бы с ней в одну полосу — волосяная линия по верху сетки. */
     body.chats-wide .chat-split { margin-top: 0 !important; border-radius: 0; border-top: 1px solid var(--color-line); height: calc(100dvh - var(--header-edge)); min-height: 0;
