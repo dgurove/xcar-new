@@ -69,6 +69,7 @@ use App\Media\Console\Restamp;
 use App\Media\Console\TuneWatermarks;
 use App\Media\Console\UnmarkPhotos;
 use App\Offers\Console\AutoDraftsCommand;
+use App\Offers\Console\UnsortedCommand;
 use App\Offers\Console\BindingFromDocsCommand;
 use App\Offers\Console\LettersRecheckCommand;
 use App\Offers\Console\NudgeSuppliersCommand;
@@ -168,6 +169,7 @@ return Application::configure(basePath: dirname(__DIR__))
         TickOffers::class,
         PreparePdfs::class,
         AutoDraftsCommand::class,
+        UnsortedCommand::class,
         FillFromLettersCommand::class,
         RepricesFromLettersCommand::class,
         MoneyCloseCommand::class,

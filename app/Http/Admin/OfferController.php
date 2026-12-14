@@ -15,6 +15,7 @@ use App\Mail\Scan\AutoScan;
 use App\Mail\Template;
 use App\Media\Actions\WarmPhotos;
 use App\Offers\Actions\ChangeOfferState;
+use App\Offers\Actions\SortUnsorted;
 use App\Offers\Actions\CreateOffer;
 use App\Offers\Actions\DropValuation;
 use App\Offers\Actions\MergeOffers;
@@ -109,6 +110,9 @@ class OfferController
      */
     public const PRESETS = [
         'all' => 'Все',
+        // «Неразобранное» (14.12.2026, владелец: «в раздел „Из писем“ никто никогда не заходит»): черновики, что почта завела из
+        // писем без уверенности, что это предложение (`AutoOffer::unsure`), — первой вкладкой, всем сотрудникам, задача на всех.
+        'unsorted' => 'Неразобранное',
         // Закупка и галерея — тоже этапы (16.11.2026, владелец): из закупки машины попадают в черновики, в галерею черновики —
         // параллельно, оставаясь черновиками. Строки рисуют `PurchaseController::tab` и `GalleryController::tab`. Галерея —
         // перед черновиками (17.11.2026, владелец); раскладку «Все» порядок не трогает — галереи в `OfferTabs` нет.
@@ -272,7 +276,7 @@ class OfferController
     private const OPEN = ['published', 'refused', 'bids'];
 
     /** Вкладки, где порядок — когда предложение в них попало (`offers.tab_at`) и столбец даты — оно же. */
-    public const BY_TAB = ['nofloor', 'unpriced', 'estimating', 'priced', 'done', 'archive', 'auction'];
+    public const BY_TAB = ['unsorted', 'nofloor', 'unpriced', 'estimating', 'priced', 'done', 'archive', 'auction'];
 
     /**
      * Вкладки человека: подтверждения, «На оценке у менеджеров», «Без подтверждений», «Все», «Из таблицы Кати» и «На аукцион» видит
@@ -361,7 +365,7 @@ class OfferController
     private const TODO = ['nofloor', 'unpriced', 'estimating'];
 
     /** Вкладки дела: строка ушла — карточка сама к следующей (оценили, заполнили закупочную, приняли подтверждение). */
-    private const ADVANCE = [...self::TODO, 'refused', 'bids', 'done'];
+    private const ADVANCE = [...self::TODO, 'refused', 'bids', 'done', 'unsorted'];
 
     /**
      * Вкладка по умолчанию — дело человека: модератору закупочная, админу цена продажи. Админ, который ещё и модератор
@@ -775,6 +779,10 @@ class OfferController
         if (in_array($preset, ['nofloor', 'unpriced', 'estimating', 'priced', 'slots', 'done', 'legacy'], true)) {
             $q->whereNull('offers.auction_at');
         }
+        // Неразобранное (14.12.2026) — только в своей вкладке, пока человек не скажет «Это предложение» (`SortUnsorted`).
+        if (in_array($preset, ['nofloor', 'unpriced', 'estimating', 'priced', 'slots', 'done', 'legacy', 'auction', 'bids'], true)) {
+            $q->whereNull('offers.unsorted_at');
+        }
         // Отдали менеджерам на оценку (01.11.2026, начальник) — у админа своей вкладкой, из «Без закупочной» уходит; в «Без продажной
         // цены» остаётся (18.11.2026, начальник: «и в той, и в той вкладке одновременно»). Модератору — вкладки нет.
         if ($admin && $preset === 'nofloor') {
@@ -801,6 +809,7 @@ class OfferController
         }
 
         return match ($preset) {
+            'unsorted' => $q->where('offers.state', OfferState::Draft)->whereNotNull('offers.unsorted_at'),
             'legacy' => LegacyClaim::onList($q->where('offers.state', OfferState::Draft)),
             // И идущие сделки аукциона (01.12.2026, владелец: «аукцион — лишь свойство сделки, она ещё одновременно во вкладке „Аукцион“»).
             'auction' => $q->where(fn ($w) => $w->where(fn ($d) => $d->where('offers.state', OfferState::Draft)->whereNotNull('offers.auction_at'))
@@ -1174,7 +1183,7 @@ class OfferController
             // Оценка: закупочная — ориентир, «Оценить» на месте цены; у черновика номера нет, кто завёл — аватаром у даты.
             // Город — сразу за номером убытка (владелец 04.10.2026: «не хватает столбца с городом»). Оценочной в таблице нет
             // (владелец 05.10.2026: «скрой») — она в карточке строки, в «Деньгах».
-            'unpriced', 'estimating', 'priced', 'legacy', 'auction' => ['vendor', 'city', 'floor', 'price', 'created'],
+            'unsorted', 'unpriced', 'estimating', 'priced', 'legacy', 'auction' => ['vendor', 'city', 'floor', 'price', 'created'],
             // «Предложения из закупок» (24.11.2026): этап — подгруппой.
             self::CARCADE_TAB => ['vendor', 'city', 'floor', 'price', 'created'],
             // «Без подтверждений» — только черновики после приёма: состояние у всех одно, дата — когда кончился приём.
@@ -1961,6 +1970,16 @@ class OfferController
         $change($offer, $next, $request->user());
 
         return redirect("/offers/{$offer->number}")->with('toast', $next->label())->with(self::gone($request, $offer));
+    }
+
+    /** «Неразобранное» разобрано (14.12.2026): «Это предложение» или «В архив» (`as=archive`) — любой сотрудник (`SortUnsorted`). */
+    public function sorted(Request $request, Offer $offer, SortUnsorted $sort)
+    {
+        abort_unless($offer->state === OfferState::Draft && $offer->unsorted_at, 404);
+        $archive = $request->input('as') === 'archive';
+        $offer = $sort($offer, $request->user(), $archive);
+
+        return redirect("/offers/{$offer->number}")->with('toast', $archive ? 'В архиве' : 'Во вкладке «'.$offer->crmTab($request->user()).'»')->with(self::gone($request, $offer));
     }
 
     /**

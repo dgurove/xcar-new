@@ -6,6 +6,7 @@
 @php
     use App\Offers\{OfferState, Slots};
     $kind = match (true) {
+        $offer->state === OfferState::Draft && $offer->unsorted_at !== null => 'unsorted',
         $offer->state === OfferState::Open && $offer->refused_at && ! $offer->lapse_since => 'refused',
         $offer->isScheduled() => 'slot',
         $offer->onAuction() => 'auction',
@@ -14,7 +15,24 @@
     };
 @endphp
 <section class="now-card flex w-full flex-col gap-3 rounded-(--radius-l) bg-surface-2 p-3">
-    @if ($kind === 'refused')
+    @if ($kind === 'unsorted')
+        {{-- «Неразобранное» (14.12.2026, владелец: «в „Из писем“ никто никогда не заходит», «задача для всех»): почта завела черновик, не
+             уверенная, что это предложение (`AutoOffer::unsure`). Письма — в окне ниже; решение — две кнопки: предложение (в свою вкладку
+             по ценам, `SortUnsorted`) или в архив (старая сделка вне системы, не предложение: следующие письма лягут к нему). --}}
+        <div>
+            <h2 class="text-base">Почта не уверена, что это предложение</h2>
+            @if ($offer->unsorted_why)<p class="mt-1 text-sm text-ink-muted">{{ \Illuminate\Support\Str::ucfirst($offer->unsorted_why) }}</p>@endif
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <form method="post" action="/offers/{{ $n }}/sorted" class="flex min-w-0 flex-1">
+                @csrf<button class="btn btn-s btn-accent min-w-0 flex-1">Это предложение</button>
+            </form>
+            <form method="post" action="/offers/{{ $n }}/sorted" class="flex min-w-0 flex-1">
+                @csrf<input type="hidden" name="as" value="archive">
+                <button class="btn btn-s btn-quiet min-w-0 flex-1">В архив</button>
+            </form>
+        </div>
+    @elseif ($kind === 'refused')
         {{-- «Отказ от сделки» (19.11.2026, начальник: «Менеджер отказался»; 03.12.2026 — и «Отказ от сделки…» админа, `RefuseDeal`): чья
              сделка сорвалась и почему (`close_note`), ниже — те же строки, что в шторке отказа (`x-offer.refuse-rows`): отдать
              подтвердившему или другому менеджеру, «Вернуть в продажу» на часы, «Отказаться…» (с письмом поставщику или без). --}}

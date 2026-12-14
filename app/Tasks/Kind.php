@@ -37,6 +37,8 @@ enum Kind: string
     case FeeCheck = 'fee_check';
     case TakeApprove = 'take_approve';
     case Step = 'step';
+    // «Неразобранное» (14.12.2026): черновик из писем без уверенности — каждому сотруднику (`Sources\Unsorted`).
+    case Unsorted = 'unsorted';
     // Пачки — работа до сделки одной строкой с числом.
     case BatchUnpriced = 'batch_unpriced';
     case BatchEstimates = 'batch_estimates';
@@ -90,6 +92,7 @@ enum Kind: string
             self::FeeCheck => 'Проверить оплату подбора',
             self::TakeApprove => 'Согласовать «Беру в работу»',
             self::Step => 'Шаг без своего дела',
+            self::Unsorted => 'Разобрать письма',
             self::BatchUnpriced => 'Оценить предложения',
             self::BatchEstimates => 'Проверить оценки',
             self::BatchPriced => 'Опубликовать предложения',
@@ -111,7 +114,7 @@ enum Kind: string
     {
         return match ($this) {
             self::Letter => 'letter',
-            self::Reply, self::Contact, self::AskConsent, self::Reprice, self::Extra, self::PickupMail, self::PickupAssign, self::LinkFailed => 'h2',
+            self::Reply, self::Unsorted, self::Contact, self::AskConsent, self::Reprice, self::Extra, self::PickupMail, self::PickupAssign, self::LinkFailed => 'h2',
             self::Requisites, self::Bill, self::MoneyIn, self::PickupLetter => 'h4',
             self::Contract, self::Cdek, self::Reward, self::GarageAfter => 'd1',
             self::TakeApprove => 'm30',
@@ -150,7 +153,7 @@ enum Kind: string
     public function icon(): string
     {
         return match ($this) {
-            self::Letter, self::BatchMail => 'mail',
+            self::Letter, self::BatchMail, self::Unsorted => 'mail',
             self::Reply => 'reply',
             self::Contract, self::Originals => 'file',
             self::PayCheck, self::FeeCheck => 'wallet',
@@ -220,6 +223,7 @@ enum Kind: string
             self::BatchGallery => 'interest',
             self::BatchPurchase => 'purchases',
             self::BatchAuction => 'auction',
+            self::Unsorted => 'unsorted',
             default => null,
         };
     }

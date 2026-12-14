@@ -40,7 +40,12 @@ use Throwable;
  * «Из таблицы Кати», «Без продажной цены» или «Без закупочной»), черновик с ними сразу — строка появляется, — а файлы и
  * распознанное догружаются на глазах.
  *
- * Не заводит — цепочка ждёт человека в «Из писем»: вендор не узнан, номера убытка нет (у вендора без номеров —
+ * Не уверены (14.12.2026, владелец: «в раздел „Из писем“ никто никогда не заходит», «должна быть задача для всех») — черновик всё
+ * равно заводится, но во вкладку «Неразобранное» (`offers.unsorted_at`, `unsure`): ответ в переписке по сделке вне системы,
+ * платёжка, просьба документов, вендор не узнан и прочее ниже. В «Из писем» остаются только история ящика (письмо старше
+ * недели), цепочка, по которой черновик удалили руками, и машина на парковке, проданная не через нас (`KEEPS`).
+ *
+ * Раньше не заводилось — цепочка ждала человека в «Из писем»: вендор не узнан, номера убытка нет (у вендора без номеров —
  * `claim_ref_optional` — нет ни VIN, ни госномера, или машина уже в CRM) или их несколько (письмо о двух машинах), номер в документах письма другой, машины нет (ни VIN, ни марки из справочника), письмо старше недели
  * (история ящика), давняя пересылка с номером не из таблицы Кати (у вендора с вывозом каждой машины — заводится).
  */
@@ -55,7 +60,16 @@ final class AutoOffer
     /** Сколько отставших цепочек часы заводят за тик: тик держит слоты и волны, а строки входят по одной, не пачкой. */
     private const CATCH_UP = 5;
 
+    /** Причины, по которым цепочка остаётся в «Из писем», а не идёт в «Неразобранное» (`unsure`). */
+    private const KEEPS = ['не ждёт в «Из писем»', 'черновик по ней удалили руками', 'письма вендора нет', 'письмо старше недели', 'ТС на парковке уже на выдачу'];
+
     public function __construct(private PromoteCandidate $promote, private UpdateOffer $update) {}
+
+    /** Не уверены, что это предложение, но заводим в «Неразобранное»: причина есть и она не из `KEEPS`. */
+    public static function unsure(?string $why): bool
+    {
+        return $why !== null && ! in_array($why, self::KEEPS, true);
+    }
 
     /** Почему цепочка не заводится сама; null — заводится. `$old` — прогон руками: возраст письма не в счёт. */
     public function blocker(Candidate $candidate, bool $old = false): ?string
@@ -209,11 +223,13 @@ final class AutoOffer
         };
     }
 
-    /** Завести; null — не уверены или письма легли к уже заведённому. */
-    public function __invoke(Candidate $candidate, bool $old = false): ?Offer
+    /** Завести (неуверенное — в «Неразобранное»); null — ждёт человека в «Из писем» или письма легли к уже заведённому. */
+    public function __invoke(Candidate $candidate, bool $old = false, ?string $unsure = null): ?Offer
     {
         $candidate->refresh()->load('messages');
-        if ($this->blocker($candidate, $old)) {
+        // `$unsure` — причина не верить, даже если правила уверены (`offers:unsorted`: черновик по цепочке уже удаляли руками).
+        $why = $this->blocker($candidate, $old) ?? $unsure;
+        if ($why && ! self::unsure($why)) {
             return null;
         }
         if ($owner = self::docsOwner($candidate, self::docClaims($this->letter($candidate)))) {
@@ -232,6 +248,10 @@ final class AutoOffer
         // Номер или VIN уже у другого (и `IdentityTaken` внутри «Завести») — письма легли к нему, новой строки нет.
         if ($outcome !== OpenDraft::CREATED) {
             return null;
+        }
+        if ($why) {
+            $offer->forceFill(['unsorted_at' => now(), 'unsorted_why' => mb_substr($why, 0, 120)])->save();
+            $offer->log(\App\Offers\OfferEventType::Note, null, ['text' => 'В «Неразобранное», почта не уверена, что это предложение ('.$why.')']);
         }
         // Номер в теме и в договоре разнится только годом, и в таблице Кати — вариант из договора: берём его (12.10.2026,
         // 678776-25 в теме, 678776-26 в договоре и в таблице — черновик встал мимо таблицы, призрак остался).
@@ -298,6 +318,18 @@ final class AutoOffer
     public static function declined(int $candidateId): void
     {
         Cache::forever(self::declinedKey($candidateId), true);
+    }
+
+    /** Удаляли ли руками черновик по цепочке (`declined`). */
+    public static function wasDeclined(int $candidateId): bool
+    {
+        return Cache::has(self::declinedKey($candidateId));
+    }
+
+    /** Снять метку «удалили руками» (`offers:unsorted`: цепочку разбирают заново, в «Неразобранное»). */
+    public static function undecline(int $candidateId): void
+    {
+        Cache::forget(self::declinedKey($candidateId));
     }
 
     private static function declinedKey(int $candidateId): string

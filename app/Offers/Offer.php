@@ -90,7 +90,7 @@ class Offer extends Model
 
     /** Поля, от которых зависит вкладка CRM или вид строки в ней (`saved` → живое обновление строки). */
     private const ROW_FIELDS = ['state', 'tab_at', 'number', 'floor_price', 'asking_price', 'publish_price', 'bids_close_at', 'slot_at',
-        'auction_at', 'auction_planned_at', 'gallery_from', 'gallery_until', 'urgent_at', 'proposed_at', 'park_intake_at', 'vendor_id', 'recommended', 'binding_until'];
+        'auction_at', 'auction_planned_at', 'gallery_from', 'gallery_until', 'urgent_at', 'proposed_at', 'park_intake_at', 'vendor_id', 'recommended', 'binding_until', 'unsorted_at'];
 
     /** Машина (`Cars\Car`) — с каждым предложением: название, VIN, фото. */
     protected $with = ['car'];
@@ -151,6 +151,10 @@ class Offer extends Model
         static::saving(function (self $o) {
             if (($o->vendor_interest_at || $o->vendor_ready_at) && ($o->isDirty('state') && $o->state !== OfferState::Draft || ($o->isDirty('intake_closed_at') && ! $o->intake_closed_at))) {
                 $o->vendor_interest_at = $o->vendor_ready_at = $o->vendor_ready_message_id = null;
+            }
+            // «Неразобранное» — только черновик: ушёл из черновиков (в продажу, архив) — разобран.
+            if ($o->unsorted_at && $o->isDirty('state') && $o->state !== OfferState::Draft) {
+                $o->unsorted_at = null;
             }
         });
         // `viewed` — «Просмотрено» из каталога (`CatalogQuery::cards`), тоже без колонки.
@@ -317,6 +321,7 @@ class Offer extends Model
             'gallery_until' => 'datetime',
             'urgent_at' => 'datetime',
             'auction_at' => 'datetime',
+            'unsorted_at' => 'datetime',
             'auction_planned_at' => 'datetime',
             // Отказ менеджера (19.11.2026, `ChangeOfferState` `refused`) и авто-снятие после него (`LapseRefused`).
             'refused_at' => 'datetime',
@@ -1669,6 +1674,7 @@ class Offer extends Model
         }
 
         return match (true) {
+            ($a['unsorted_at'] ?? null) !== null && $state === OfferState::Draft->value => 'unsorted',
             ($a['auction_at'] ?? null) !== null && $state === OfferState::Draft->value => 'auction',
             ($a['slot_at'] ?? null) !== null => 'slots',
             $state === OfferState::Gallery->value => 'gallery',
@@ -1701,6 +1707,7 @@ class Offer extends Model
 
         return match ($this->state) {
             OfferState::Draft, OfferState::Gallery => match (true) {
+                $this->unsorted_at !== null && $this->state === OfferState::Draft => $presets['unsorted'],
                 $this->onAuction() => $presets['auction'],
                 $this->state === OfferState::Draft && LegacyClaim::has($this->claim_ref_key) => $presets['legacy'],
                 $this->slot_at !== null => $presets['slots'],

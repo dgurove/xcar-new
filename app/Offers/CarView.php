@@ -166,8 +166,10 @@ final class CarView
         $floorFirst = $state === OfferState::Draft && ! $o->asking_price && ! $o->floor_price && ! $scheduled;
         // Рядом с «Оценить» — «Вывоз» (форма на месте полей «Цен»); «В гараж» — вкладкой шторки «Отдать» (12.11.2026).
         $pickupWay = $rate && ($o->pickup()?->isOpen() || $o->vendor?->pickup_on_arrival) && ! $o->pickedUp();
+        // «Неразобранное» (14.12.2026): сначала решить, предложение ли это, — плашка «что сейчас» у всех сотрудников, «Цен» пока нет.
+        $unsorted = $state === OfferState::Draft && $o->unsorted_at !== null && $this->user->isStaff();
         // Цены черновика — блоком по шагам сверху (19.10.2026); у остального — разделом «Цены» в форме.
-        $steps = $state === OfferState::Draft && ! $scheduled && ! $auction && ! $unsold;
+        $steps = $state === OfferState::Draft && ! $scheduled && ! $auction && ! $unsold && ! $unsorted;
         // Без марки не выставить (`ChangeOfferState::missing`) — марка и «Марки нет» сверху «Цен», а не в «ТС» внизу (12.11.2026,
         // начальник: прицепы Альфы «нет марки» не уходили в продажу).
         $brandTop = $admin && $steps && ! $o->brand_id && ! $o->no_brand;
@@ -175,14 +177,14 @@ final class CarView
         // Менеджер отказался, а есть кому отдать (19.11.2026) — плашка «Менеджер отказался»: отдать или «Вернуть в продажу…».
         // С 03.12.2026 — и без подтверждений: «Отказ от сделки… → Решу позже» (`RefuseDeal`) ждёт решения здесь же.
         $refusedNow = $admin && ! $garageCar && $state === OfferState::Open && $o->refused_at && ! $o->lapse_since;
-        $nowKind = ! $admin || $garageCar ? null : match (true) {
+        $nowKind = $unsorted ? 'unsorted' : (! $admin || $garageCar ? null : match (true) {
             $refusedNow => 'refused',
             $scheduled => 'slot',
             $auction => 'auction',
             $unsold => 'unsold',
             in_array($state, [OfferState::Archived, OfferState::Cancelled], true) => 'archive',
             default => null,
-        };
+        });
         // Открытое — блок «Приём» сверху (`intake-block`): срок и продление кнопками.
         // Без срока (`SaleTerm`, 06.12.2026: Альфа на нашей стоянке) — тоже блок «Приём»: «Приём без срока».
         $intake = $admin && ! $garageCar && $state === OfferState::Open && ! $refusedNow;
@@ -345,6 +347,10 @@ final class CarView
         $floor = $o->floor_price ?: null;
         $asking = $this->admin ? ($o->asking_price ?: null) : null;
         $draft = $o->state === OfferState::Draft;
+        // «Неразобранное» — сначала решить, предложение ли это (плашка `now-block`): «Оценить» тут рано.
+        if ($draft && $o->unsorted_at && ! $asking && ! $floor) {
+            return null;
+        }
         $field = fn (string $name) => 'price-'.$o->number.'-'.$name;
         if ($asking) {
             return [Money::rub($asking), null, $floor && $floor !== $asking ? Money::nums($floor) : null];
@@ -430,7 +436,8 @@ final class CarView
             && ($this->garageView || $deal || $o->vendor?->pickup_on_arrival));
 
         return [
-            'sale' => ($o->position(Track::Sale) && ! $deal?->isAuction()) || (bool) $this->garageView,
+            // «Неразобранное» (14.12.2026): пока не решили, предложение ли это, — дорожки «Продажа» нет, решение в плашке `now-block`.
+            'sale' => (($o->position(Track::Sale) && ! $deal?->isAuction()) || (bool) $this->garageView) && ! ($o->unsorted_at && $o->state === OfferState::Draft),
             'pickup' => $pickup,
             'third' => $third,
         ];

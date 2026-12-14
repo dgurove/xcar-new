@@ -121,6 +121,8 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         // Кадры письма прикрепляются: строка хода и ряд фото, пока ImportThreadFiles идёт (attach_controller).
         Route::get('/offers/{offer}/attach', [AttachController::class, 'offer']);
         Route::put('/offers/{offer}', [OfferController::class, 'update']);
+        // «Неразобранное» (14.12.2026): «Это предложение» / «В архив» — любой сотрудник, задача на всех (`SortUnsorted`).
+        Route::post('/offers/{offer}/sorted', [OfferController::class, 'sorted']);
         // «Закупочная» сверху карточки во вкладке «Без закупочной цены» — дело модератора.
         Route::post('/offers/{offer}/floor', [OfferController::class, 'floor']);
         // «ПТС и СТС» — документы ТС отдельной карточкой (19.10.2026).

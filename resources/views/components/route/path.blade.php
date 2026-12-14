@@ -163,7 +163,8 @@
     $extend = $position->deadline_at !== null && auth()->user()?->canEditDeals();
     // Черновик без цены продажи (владелец 04.10.2026): первый шаг продажи — назначить цену, а не «Выставить в продажу». Шаг не
     // из маршрута — он стоит перед ним текущим с «Оценить» (`/offers/{n}/rate`), а этап маршрута ждёт впереди серым.
-    $pricing = $position->track === \App\Workflow\Track::Sale && $offer->state === \App\Offers\OfferState::Draft && ! $offer->asking_price && ! $offer->isScheduled() && auth()->user()?->canManageCrm();
+    // «Неразобранное» (14.12.2026) — цену не назначают, пока не решили, предложение ли это (`now-block`).
+    $pricing = $position->track === \App\Workflow\Track::Sale && $offer->state === \App\Offers\OfferState::Draft && ! $offer->asking_price && ! $offer->isScheduled() && ! $offer->unsorted_at && auth()->user()?->canManageCrm();
 @endphp
 <div class="steps">
     {{-- «Заявка поступила» (18.11.2026, владелец: «перед „Приём подтверждений“ не хватает»): дата — первое событие «Истории»

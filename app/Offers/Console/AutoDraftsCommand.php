@@ -16,7 +16,7 @@ class AutoDraftsCommand extends Command
 
     protected $description = 'Завести черновики предложений по ждущим цепочкам «Из писем»';
 
-    private const TABS = ['legacy' => 'Из таблицы Кати', 'unpriced' => 'Заполнить цену продажи', 'nofloor' => 'Заполнить закупочную'];
+    private const TABS = ['unsorted' => 'Неразобранное', 'legacy' => 'Из таблицы Кати', 'unpriced' => 'Заполнить цену продажи', 'nofloor' => 'Заполнить закупочную'];
 
     public function handle(AutoOffer $auto): int
     {
@@ -27,13 +27,15 @@ class AutoDraftsCommand extends Command
         $skipped = 0;
         foreach ($auto->waiting() as $candidate) {
             $candidate->load('messages');
-            if ($why = $auto->blocker($candidate, $old)) {
+            $why = $auto->blocker($candidate, $old);
+            if ($why && ! AutoOffer::unsure($why)) {
                 $skipped++;
                 $this->line("— {$candidate->id} {$candidate->code} {$candidate->title()}: {$why}");
 
                 continue;
             }
-            $tab = $auto->tab($candidate);
+            // Не уверены — в «Неразобранное» (14.12.2026).
+            $tab = $why ? 'unsorted' : $auto->tab($candidate);
             $offer = $apply ? $auto($candidate, $old) : null;
             if ($apply && ! $offer) {
                 $skipped++;
