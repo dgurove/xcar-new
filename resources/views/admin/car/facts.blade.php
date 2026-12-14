@@ -40,7 +40,7 @@
 {{-- Окно галереи (08.10.2026): висит — карточкой «Галерея» с «+ Интерес» верхом окна и страницы (05.12.2026, владелец: «галерея
      два раза написана», «Интерес» был внизу), здесь не повторяется; кончилось, а машина продаётся — до какого числа висело. --}}
 @if (! $gallery && $offer->gallery_from && $car->selling())
-    <x-ui.info-row icon="view-grid"><span class="nums text-ink-muted">в галерее до {{ \App\Support\Ago::html($offer->gallery_until, true, words: false) }}</span></x-ui.info-row>
+    <x-ui.info-row icon="gallery"><span class="nums text-ink-muted">в галерее до {{ \App\Support\Ago::html($offer->gallery_until, true, words: false) }}</span></x-ui.info-row>
 @endif
 {{-- Опубликована для других менеджеров поверх сделки (`PublishDeal`, 12.11.2026): нажатие — шторка публикации (кому, срок, снять). --}}
 @if ($offer->showsDealAsOpen())

@@ -115,11 +115,14 @@ class PwaController
     /** Воркер с версией из хэша сборки: новая выкладка — новый кэш, без правки руками. */
     /**
      * Спрайт значков (`Support\Icons`, 21.10.2026): один файл на все страницы — значок в разметке только ссылка `<use>`.
-     * Адрес с версией (`Icons::url`), поэтому навсегда в кэше.
+     * Адрес с версией (`Icons::url`) — навсегда в кэше; без версии — каждый раз сверяется, иначе после смены рисунков браузер
+     * держал бы старый файл без новых символов.
      */
-    public function icons()
+    public function icons(Request $request)
     {
-        return response(Icons::sprite(), 200, ['Content-Type' => 'image/svg+xml', 'Cache-Control' => 'public, max-age=31536000, immutable']);
+        $cache = $request->query('v') === substr(Icons::url(), -8) ? 'public, max-age=31536000, immutable' : 'no-cache';
+
+        return response(Icons::sprite(), 200, ['Content-Type' => 'image/svg+xml', 'Cache-Control' => $cache]);
     }
 
     public function worker()

@@ -627,7 +627,7 @@ final class CarView
                 $danger = $danger->except(OfferState::Archived->value);
             }
             $icon = fn (OfferState $s) => match ($s) {
-                OfferState::Gallery => 'view-grid', OfferState::Draft => $state === OfferState::Archived ? 'undo' : 'hide', OfferState::Archived => 'archive', default => 'label',
+                OfferState::Gallery => 'gallery', OfferState::Draft => $state === OfferState::Archived ? 'undo' : 'hide', OfferState::Archived => 'archive', default => 'label',
             };
             if ($calm->isNotEmpty()) {
                 $groups[] = $calm->map(fn ($t) => $post('/offers/'.$n.'/state', $t[1], $icon($t[0]), ['state' => $t[0]->value], guard: true))->values()->all();

@@ -151,11 +151,11 @@ final class Icons
         return $svg = '<svg xmlns="http://www.w3.org/2000/svg">'.implode('', $symbols).'</svg>';
     }
 
-    /** Значок картинкой `data:` для CSS (`icons:build` → `resources/css/icons.css`): чёрный, для `mask`. */
-    public static function dataUri(Icon $icon, string $weight = ''): string
+    /** Значок картинкой `data:` для CSS (`icons:build` → `resources/css/icons.css`): чёрный — для `mask`, свой цвет — для фона. */
+    public static function dataUri(Icon $icon, string $weight = '', string $color = 'black'): string
     {
         [, $box, $inner] = self::shape($icon, self::weight($icon, $weight));
-        $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'.$box.'" fill="black">'.str_replace('currentColor', 'black', $inner).'</svg>';
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'.$box.'" fill="'.$color.'">'.str_replace('currentColor', $color, $inner).'</svg>';
 
         return 'url("data:image/svg+xml,'.rawurlencode($svg).'")';
     }

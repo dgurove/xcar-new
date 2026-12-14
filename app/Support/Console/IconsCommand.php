@@ -139,7 +139,7 @@ final class IconsCommand extends Command
             }
             $weight = in_array($parts[0] ?? '', ['regular', 'fill', 'bold'], true) ? array_shift($parts) : '';
             $color = isset($parts[0]) && preg_match('/^[0-9a-f]{3}([0-9a-f]{3})?$/', $parts[0]) ? '#'.$parts[0] : 'black';
-            $uri = str_replace(rawurlencode('fill="black"'), rawurlencode('fill="'.$color.'"'), Icons::dataUri($icon, $weight));
+            $uri = Icons::dataUri($icon, $weight, $color);
             $lines .= "  {$name}: {$uri};\n";
         }
 

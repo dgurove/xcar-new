@@ -34,7 +34,11 @@ return new class extends Migration
         }
     }
 
+    /** Откат выпуска: смысл — снова прежним именем рисунка (у нескольких прежних один смысл — первым из списка). */
     public function down(): void
     {
+        foreach (array_flip(array_reverse(self::MAP, true)) as $new => $old) {
+            DB::update("update notifications set data = jsonb_set(data, '{icon}', to_jsonb(?::text)) where data->>'icon' = ?", [$old, $new]);
+        }
     }
 };

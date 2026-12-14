@@ -103,6 +103,10 @@ enum Icon: string
     case Qr = 'qr';
     /** В архив */
     case Archive = 'archive';
+    /** Посылка (документы СДЭКом) */
+    case Parcel = 'parcel';
+    /** Проверить (оценки, данные) */
+    case Verify = 'verify';
     /** Снять, добавить фото */
     case Camera = 'camera';
     /** Камера недоступна */
@@ -197,6 +201,10 @@ enum Icon: string
     case Sale = 'sale';
     /** Аукцион */
     case Auction = 'auction';
+    /** Подтверждения менеджеров, выбрать из них */
+    case Bids = 'bids';
+    /** Галерея */
+    case Gallery = 'gallery';
     /** Интерес (раздел) */
     case Interest = 'interest';
     /** Лайк интереса (Remix, 05.12.2026) */
@@ -355,7 +363,7 @@ enum Icon: string
             self::Undo => 'arrow-u-up-left',
             self::Edit, self::Compose => 'pencil-simple',
             self::Done, self::Selected => 'check',
-            self::ReadAll => 'checks',
+            self::ReadAll, self::Verify => 'checks',
             self::Copy => 'copy',
             self::Share => 'export',
             self::Download => 'download-simple',
@@ -373,6 +381,7 @@ enum Icon: string
             self::Relations => 'share-network',
             self::Qr => 'qr-code',
             self::Archive => 'archive',
+            self::Parcel => 'package',
             self::Camera => 'camera',
             self::Write, self::Chat => 'chat-teardrop',
             self::Mail => 'envelope-simple',
@@ -407,7 +416,7 @@ enum Icon: string
             self::Auction => 'gavel',
             self::Interest, self::Approve => 'thumbs-up',
             self::Like => 'remix-like',
-            self::Brand, self::Reward => 'medal',
+            self::Brand, self::Reward, self::Bids => 'medal',
             self::Car, self::CatCar => 'car-profile',
             self::Logistics, self::CatTruck => 'truck',
             self::Park => 'warehouse',
@@ -436,7 +445,7 @@ enum Icon: string
             self::State, self::ViewBatches => 'stack',
             self::Label => 'flag',
             self::ViewList, self::Help => 'list',
-            self::ViewGrid => 'squares-four',
+            self::ViewGrid, self::Gallery => 'squares-four',
             self::ViewShelves => 'rows',
             self::ViewTable => 'table',
             self::ViewWide => 'arrows-out-line-horizontal',

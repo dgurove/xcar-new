@@ -589,7 +589,7 @@ class OfferController
                     // просмотрели, хотят именно новые»): опубликованные — вышли в продажу за сутки (возврат в продажу ставит `published_at`
                     // заново); подтверждения — пришло живое подтверждение за сутки, как бы давно ни выставили; отказ — отказались за сутки.
                     Facet::toggle('fresh', 'Новые', fn ($o) => self::fresh($o, $preset))->dot('fresh')->icon('fresh'),
-                    Facet::toggle('ending', 'Горящие', fn ($o) => CatalogQuery::ending($o))->dot('hot')->icon('wait'),
+                    Facet::toggle('ending', 'Горящие', fn ($o) => CatalogQuery::ending($o))->dot('hot')->icon('deadline'),
                     // Ни одного подтверждения, приём кончается за 3 часа (22.10.2026, владелец: «ни одно предложение не должно
                     // остаться без подтверждений»).
                     Facet::toggle('nobids', 'Без подтверждений', fn ($o) => $o->where('offers.state', OfferState::Open)->where('offers.bids_close_at', '>', now())
