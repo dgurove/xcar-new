@@ -103,10 +103,27 @@ build() {
     rm -rf "$dir" && mkdir -p "$dir"
     git archive --format=tar "$REV" | tar -x -C "$dir"
     echo "$REV" > "$dir/RELEASE"
-    nice -n 10 docker build -q -f "$dir/deploy/Dockerfile" --target app -t "xcar/app:$TAG" "$dir" >/dev/null
-    rm -rf "$dir"
+    carry "$dir.prev"
+    nice -n 10 docker build -q -f "$dir/deploy/Dockerfile" --target app --build-context prev="$dir.prev" -t "xcar/app:$TAG" "$dir" >/dev/null
+    rm -rf "$dir" "$dir.prev"
     docker builder prune -f --filter until=48h --filter type!=exec.cachemount >/dev/null 2>&1 || true
     ship
+}
+
+# Файлы сборок последних двух суток — в новый образ рядом с новыми (стадия `prev` в Dockerfile). 14.12.2026: телефон
+# Кати после выкладки просил стили и скрипты прошлой сборки, сервер отвечал 404, и приложение не работало. Окно,
+# открытое до выкладки, и экран из кэша воркера ссылаются на старые файлы: теперь они на месте ещё двое суток.
+# Источник — последний собранный здесь образ; файл старше двух суток (по времени его сборки) отпадает, копилка не растёт.
+carry() {
+    local to=$1 prev cid
+    rm -rf "$to" && mkdir -p "$to"
+    prev=$(docker images xcar/app --format '{{.Tag}}' | grep '^dg-' | sort -r | head -1 || true)
+    [ -n "$prev" ] || return 0
+    cid=$(docker create "xcar/app:$prev" 2>/dev/null) || return 0
+    docker cp "$cid:/app/public/build/assets/." "$to/" >/dev/null 2>&1 || true
+    docker rm "$cid" >/dev/null 2>&1 || true
+    find "$to" -type f -mtime +1 -delete
+    echo "    файлы прошлых сборок: $(find "$to" -type f | wc -l)"
 }
 
 registry() { # свой реестр образов на zurich, удаление манифестов включено — старые чистит `ship`

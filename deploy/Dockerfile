@@ -81,11 +81,16 @@ COPY vite.config.js ./
 COPY scripts/precompress.mjs ./scripts/
 RUN npm run build && test -s public/build/manifest.json && node scripts/precompress.mjs
 
+# Файлы прошлых сборок (`deploy.sh carry`, `--build-context prev=…`). Без него — пусто: сборка на проде и локальная
+# идут как раньше.
+FROM scratch AS prev
+
 # ------------------------------------------------------------ runtime
 FROM base AS app
 
 COPY --chown=www-data:www-data . ./
 COPY --from=vendor --chown=www-data:www-data /app/vendor ./vendor
+COPY --from=prev --chown=www-data:www-data / ./public/build/assets/
 COPY --from=assets --chown=www-data:www-data /app/public/build ./public/build
 COPY --from=composer-bin /usr/bin/composer /usr/bin/composer
 
