@@ -78,7 +78,10 @@ self.addEventListener('fetch', (event) => {
     if (url.origin !== location.origin) return;
 
     if (url.pathname === '/icons.svg' || url.pathname.startsWith('/build/') || url.pathname.startsWith('/fonts/') || url.pathname.startsWith('/pwa/') || url.pathname.startsWith('/images/')) {
-        event.respondWith(cacheFirst(event, STATIC, request));
+        event.respondWith(cacheFirst(event, STATIC, request).then((response) => {
+            if (response.status === 404 && url.pathname.startsWith('/build/assets/')) later(event, deadBuild(event.clientId));
+            return response;
+        }));
         return;
     }
     if (url.pathname.startsWith('/hot/')) {
@@ -145,6 +148,20 @@ self.addEventListener('fetch', (event) => {
         })());
     }
 });
+
+// Файла сборки нет на сервере (404) — окно показано экраном прошлой сборки, а её файлы выкладка уже стёрла (14.12.2026, Катя:
+// XCAR Chat с iPhone три минуты стоял без стилей и скриптов; кэш сборки у воркера iOS выбросил, а app.js, который сам
+// перезагружает устаревший экран, — тот самый пропавший файл). Экраны из кэша — прочь, воркер — проверить обновление, окно —
+// заново из сети; одно окно не чаще раза в 30 с, чтобы выкладка посреди загрузки не дала петлю.
+const healed = new Map();
+async function deadBuild(clientId) {
+    try { await caches.delete(PAGES); } catch {}
+    try { await self.registration.update(); } catch {}
+    const client = clientId && await self.clients.get(clientId);
+    if (!client || client.type !== 'window' || Date.now() - (healed.get(client.url) || 0) < 30_000) return;
+    healed.set(client.url, Date.now());
+    try { await client.navigate(client.url); } catch {}
+}
 
 // Дописать в фоне, продлив жизнь воркера. Позднее продление старые WebKit отбивают (InvalidStateError) — тогда просто
 // в фоне: ответ странице от этого пострадать не должен.
