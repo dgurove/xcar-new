@@ -63,6 +63,10 @@
     @elseif ($variant === 'pill')
         {{-- Лаймовой пилюлей с карандашом в строке заголовка — «Написать» чатов (22.11.2026, как в Почте): на телефоне кружок без подписи. --}}
         <button type="button" class="btn btn-s btn-accent shrink-0 rounded-full" data-action="sheet#open" aria-label="{{ $placeholder }}"><x-ui.icon name="edit" class="size-4"/><span class="hidden sm:inline">{{ $placeholder }}</span></button>
+    @elseif ($variant === 'icon')
+        {{-- Круглой лаймовой кнопкой с карандашом рядом с поиском — «Написать» в колонке чатов на ПК (14.12.2026, как значок нового
+             сообщения у Telegram). --}}
+        <button type="button" class="btn btn-accent btn-round size-10 shrink-0 !p-0" data-action="sheet#open" aria-label="{{ $placeholder }}" title="{{ $placeholder }}"><x-ui.icon name="edit" class="size-5"/></button>
     @elseif ($variant === 'none')
         {{-- Без своей строки: шторку открывает событие (строка «Покупатель» в «Оформлении» сделки, 16.11.2026). --}}
     @else

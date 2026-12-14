@@ -179,21 +179,45 @@ function fallbackPage(w, h, photo) {
     return out;
 }
 
-// Экран чата (без шапки оболочки, над таб-баром): полоса собеседника в размерах шапки с квадратной «‹» на её месте, пузыри
-// переписки, поле ввода. Своего силуэта у чата нет — лента у каждого своя, а каркас один.
-function chatShape(w, h) {
-    // Имени и кадра из строки тут нет: строка списка названа машиной, а шапка чата — собеседником.
-    const out = [['c', 0, 0, w, 56, 0, 'var(--color-bar)'], ['b', 16, 8, 40, 40, 0], ['b', 66, 10, 36, 36, 18],
-        ['t', 112, 14, Math.min(180, w - 150), 10, 4], ['t', 112, 35, 110, 8, 4]];
+// Экран чата. Телефон (без шапки оболочки, над таб-баром): полоса собеседника в размерах шапки с квадратной «‹» на её месте,
+// строка машины, пузыри переписки, поле ввода. ПК (14.12.2026, «Чаты» во весь экран, как Telegram Desktop; владелец: «скелетоны
+// обновить для ПК и для телефонов»): под шапкой — колонка строк с поиском и «Написать», справа полоса собеседника, машина,
+// пузыри и поле. Своего силуэта у чата нет — лента у каждого своя, а каркас один; размеры — по настоящему экрану (замер 14.12).
+function bubbles(out, left, width, bottom, top) {
     const sides = [0, 1, 1, 0, 1, 0, 0];
-    for (let i = 0, y = h - 96; y > 90 && i < sides.length; i++) {
-        const width = Math.round(w * (0.34 + ((i * 7) % 4) * 0.09));
-        const height = 40 + ((i * 5) % 3) * 22;
-        y -= height;
-        out.push(['b', sides[i] ? w - 16 - width : 16, y, width, height, 18]);
+    for (let i = 0, y = bottom; y > top && i < sides.length; i++) {
+        const bw = Math.round(Math.min(width * (0.34 + ((i * 7) % 4) * 0.09), 300 + ((i * 5) % 3) * 60));
+        const bh = 40 + ((i * 5) % 3) * 22;
+        y -= bh;
+        if (y < top) break;
+        out.push(['b', sides[i] ? left + width - 16 - bw : left + 16, y, bw, bh, 18]);
         y -= 10;
     }
-    out.push(['c', 0, h - 72, w, 72, 0, 'var(--color-bar)'], ['b', 56, h - 60, w - 124, 44, 22], ['b', w - 56, h - 60, 44, 44, 22]);
+}
+function chatShape(w, h, wide) {
+    const bar = 'var(--color-bar)';
+    if (!wide) {
+        // Имени и кадра из строки тут нет: строка списка названа машиной, а шапка чата — собеседником.
+        const out = [['c', 0, 0, w, 96, 0, bar], ['b', 16, 6, 40, 40, 0], ['b', 62, 8, 36, 36, 18],
+            ['t', 108, 13, Math.min(180, w - 150), 10, 4], ['t', 108, 32, 110, 8, 4],
+            ['b', 16, 58, 32, 32, 8], ['t', 58, 70, Math.min(170, w - 160), 9, 4], ['t', w - 96, 70, 72, 9, 4]];
+        bubbles(out, 0, w, h - 66, 106);
+        out.push(['c', 0, h - 54, w, 54, 0, bar], ['b', 16, h - 42, 30, 30, 15], ['b', 58, h - 48, w - 118, 42, 21], ['b', w - 48, h - 44, 34, 34, 17]);
+        return out;
+    }
+    const col = Math.round(Math.min(448, Math.max(320, w * 0.26)));
+    const pane = w - col - 1;
+    const out = [['c', 0, 0, col, h, 0, bar], ['c', col, 0, 1, h, 0, 'var(--color-line)'],
+        ['b', 12, 10, col - 76, 40, 20], ['b', col - 52, 10, 40, 40, 20]];
+    for (let y = 60, i = 0; y < h - 20 && i < 14; y += 70, i++) {
+        out.push(['b', 18, y + 9, 52, 52, 14], ['t', 82, y + 13, Math.round((col - 150) * (0.8 - (i % 3) * 0.12)), 10, 4],
+            ['t', col - 58, y + 13, 36, 8, 4], ['t', 82, y + 32, Math.round((col - 120) * 0.45), 8, 4], ['t', 82, y + 50, Math.round((col - 120) * (0.75 - (i % 2) * 0.2)), 8, 4]);
+    }
+    const x = col + 1;
+    out.push(['c', x, 0, pane, 100, 0, bar], ['b', x + 16, 10, 36, 36, 18], ['t', x + 62, 15, 180, 10, 4], ['t', x + 62, 33, 90, 8, 4],
+        ['b', x + 16, 62, 32, 32, 8], ['t', x + 60, 74, 200, 9, 4], ['t', x + pane - 110, 74, 80, 9, 4]);
+    bubbles(out, x, pane, h - 80, 110);
+    out.push(['c', x, h - 64, pane, 64, 0, bar], ['b', x + 16, h - 46, 28, 28, 14], ['b', x + 56, h - 50, pane - 112, 38, 19], ['b', x + pane - 46, h - 48, 34, 34, 17]);
     return out;
 }
 const isChat = (href) => /\/chats\/(offer\/|support)?\d*$/.test(new URL(href, location.href).pathname) && /\/chats\/./.test(new URL(href, location.href).pathname);
@@ -257,14 +281,17 @@ export function show(href, fill = null) {
     if (!scroller) return false;
     hide();
     const chat = isChat(href);
-    // Чат — от строки состояния до таб-бара (низ прокрутки): шапки оболочки у него нет, таб-бар остаётся (18.11.2026).
-    const box = chat ? { top: 0, left: 0, width: document.documentElement.clientWidth, height: Math.round(scroller.getBoundingClientRect().bottom) } : scroller.getBoundingClientRect();
+    // Чат на телефоне — от строки состояния до таб-бара (низ прокрутки): шапки оболочки у него нет, таб-бар остаётся
+    // (18.11.2026). На ПК — под шапкой во всю ширину, как сам экран «Чатов» (`body.chats-wide`, 14.12.2026).
+    const wide = chat && viewport >= 1024;
+    const edge = scroller.getBoundingClientRect();
+    const box = chat ? { top: 0, left: 0, width: document.documentElement.clientWidth, height: Math.round(wide ? innerHeight - edge.top : edge.bottom) } : edge;
     const shape = chat ? null : keysOf(href).map(load).find(Boolean);
     const object = /\d/.test(new URL(href, location.href).pathname);
     // Силуэт снят при этой ширине (ключ) — высота экрана могла смениться (клавиатура, поворот): лишнее обрежет слой.
-    const rects = shape ? shape.slice(1) : chat ? chatShape(box.width, box.height) : object ? fallbackPage(box.width, box.height, !!fill?.large) : fallback(box.width, box.height);
+    const rects = shape ? shape.slice(1) : chat ? chatShape(box.width, box.height, wide) : object ? fallbackPage(box.width, box.height, !!fill?.large) : fallback(box.width, box.height);
     layer = document.createElement('div');
-    layer.className = chat ? 'screen-ghost screen-ghost--full' : 'screen-ghost';
+    layer.className = chat ? `screen-ghost ${wide ? 'screen-ghost--wide' : 'screen-ghost--full'}` : 'screen-ghost';
     layer.dataset.sectionGhost = '';
     layer.setAttribute('aria-hidden', 'true');
     layer.style.cssText = chat ? '' : `top:${box.top}px;left:${box.left}px;width:${box.width}px;height:${box.height}px;background:${shape ? shape[0][2] : getComputedStyle(document.body).backgroundColor}`;
@@ -314,6 +341,14 @@ export function armLink(link) {
 
 export function shape() {
     home();
+    // Силуэты «Чатов», снятые до 14.12.2026 (заголовок «Чаты», карточка с полями), — прочь: экран на ПК стал во весь экран, а
+    // новый силуэт снимется при первом заходе.
+    try {
+        if (localStorage.getItem('shapes-chats') !== '2') {
+            Object.keys(localStorage).filter((k) => k.startsWith(PREFIX) && k.includes('/chats')).forEach((k) => localStorage.removeItem(k));
+            localStorage.setItem('shapes-chats', '2');
+        }
+    } catch {}
     document.addEventListener('turbo:visit', (event) => {
         const go = armed;
         armed = null;

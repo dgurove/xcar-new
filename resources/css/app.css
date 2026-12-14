@@ -111,8 +111,8 @@
   --color-bar: #ffffff;
 
   --color-ground: #f7f7f7;
-  /* Фон переписки — как WhatsApp, нейтральнее его бежевого (05.12.2026, владелец выбрал W2). */
-  --color-chat: #efeff3;
+  /* Фон переписки — обычный фон страниц (14.12.2026, владелец: «не #EFEFF3, а #F7F7F7, как обычный фон»). */
+  --color-chat: #f7f7f7;
   --color-surface: #ffffff;
   /* Заливка колеса вкладок во весь экран (`x-ui.tab-title`): белая, в тёмной теме — чёрная, как экран часов. */
   --color-wheel: var(--color-surface);
@@ -323,7 +323,7 @@ html.kb-open { --home-gap: 0px; }
   color-scheme: dark;
   --color-bar: #161616;
   --color-ground: #000000;
-  --color-chat: #0e0e0e;
+  --color-chat: #000000;
   /* Содержимое — цветом полосы хрома (02.12.2026, владелец: «цвет самого содержания, таблицы — тоже такого цвета, а не светло-
      серого»): таблицы, группы, карточки, шторки и окна — одного `#161616`, внутри на ступень светлее. */
   --color-surface: #161616;
@@ -4726,6 +4726,8 @@ html.kb-open { --home-gap: 0px; }
   .screen-ghost > b.s { white-space: normal; overflow: hidden; }
   /* Заготовка чата — во весь экран под строкой состояния, над шапкой и таб-баром (у чата их нет). */
   .screen-ghost--full { inset: var(--safe-top) 0 var(--tabbar); z-index: calc(var(--z-panel) + 2); background: var(--color-ground); }
+  /* Чат на ПК (14.12.2026) — под шапкой во всю ширину, как экран «Чатов»; шапка остаётся живой. */
+  .screen-ghost--wide { inset: var(--header-edge) 0 0; z-index: calc(var(--z-panel) + 2); background: var(--color-chat); border-top: 1px solid var(--color-line); }
   .screen-ghost::after {
     content: ''; position: absolute; inset: 0; pointer-events: none;
     background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / .55) 50%, transparent 70%);
@@ -7113,7 +7115,7 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .chat-screen { flex: 1 1 0; min-height: 0; }
   .chat-screen .chat-list { flex: 1 1 0; min-height: 0; max-height: none; }
   /* Фон переписки — ровный, как в Telegram (12.12.2026, владелец прислал свой Telegram, выбрал вариант Б; до того точки сеткой):
-     серо-лавандовый `--color-chat`, в тёмной почти чёрный. Тем же цветом и лента-врезка в шторке и карточке. */
+     `--color-chat` — с 14.12.2026 фон страниц, #F7F7F7, в тёмной чёрный. Тем же цветом и лента-врезка в шторке и карточке. */
   .chat-screen { background: var(--color-chat); }
   .chat-screen .chat-list { background: transparent; }
   .chat-list { background: var(--color-chat); }
@@ -7272,7 +7274,19 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
     .chat-pane .chat-page { flex: 1 1 0; }
     .chat-screen .chat-list { padding: 1rem; }
     .chat-screen .chat-bar { padding: .75rem 1rem; }
+    /* Экран «Чатов» — во весь экран, как Telegram Desktop (14.12.2026, владелец: «боковую панель пошире и чат пошире, чтобы на весь
+       экран»; «заголовок „Чаты“ убираем, „Написать“ — в боковое меню»): сетка от края до края под шапкой, без скругления и полей
+       экрана, колонка строк шире, строки `list-top` нет — «Написать» и аватар XCAR Chat в шапке колонки (`.chat-side-only`).
+       Метка — `body.chats-wide` (ставит `x-chat.list-top`). Подвала нет: страница не листается, листаются колонки. */
+    body.chats-wide .footer, body.chats-wide .chat-crm-top { display: none; }
+    body.chats-wide #main > .container-site { max-width: none; padding: 0 !important; }
+    /* Под белой шапкой белые колонки слились бы с ней в одну полосу — волосяная линия по верху сетки. */
+    body.chats-wide .chat-split { margin-top: 0 !important; border-radius: 0; border-top: 1px solid var(--color-line); height: calc(100dvh - var(--header-edge)); min-height: 0;
+      grid-template-columns: clamp(20rem, 26vw, 28rem) minmax(0, 1fr); }
+    body.chats-wide .chat-side-only { display: flex; }
+    body.chats-wide { --page-room: 0px; }
   }
+  .chat-side-only { display: none; }
 
   /* Пузыри как в Telegram (12.12.2026, владелец прислал свой Telegram: «убрать тени, поменять цвет фона, формы сообщений, время
      и иконки прочтения»; из двух макетов выбрал Б): чужие белые, свои сплошным нашим лаймом `#97bf0d` (`--msg-out`;
