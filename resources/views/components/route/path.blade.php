@@ -274,7 +274,21 @@
                         // с тем, чей там ход. В блоке из одного этапа подпунктов нет — шаг и есть он. Фраз «Ждём от менеджера
                         // «…»», «Менеджер ответит …» и строки с именем этапа больше нет: их говорят подпункт и строка «кто».
                         $subs = \App\Workflow\Substeps::for($position, $step['stages'], $deal);
-                        $many = $subs->count() > 1;
+                        // Запись подтверждена — карточка встречи (`x-deal.appointment`) одна говорит, когда и где (14.12.2026, владелец:
+                        // «куча всего навалено», вариант Б): пройденные «Поставщик предложил другое время», «Время согласовано», «Запись
+                        // подтверждена» с той же датой и адресом в шаге не повторяются (они в «Истории»), менеджер — строкой «ждём …».
+                        $appt = $deal && $position->track === \App\Workflow\Track::Sale && \App\Offers\Signing::booked($deal)
+                            && ! (\App\Offers\Signing::picks($position->stage) && auth()->user()?->canEditDeals());
+                        $signingExit = fn ($s) => ($s['state'] ?? null) === \App\Workflow\Substeps::DONE && ($s['stage'] ?? null)
+                            ? $s['stage']->loadedExits()->first(fn ($e) => mb_strtolower(trim($e->label)) === mb_strtolower(trim((string) $s['name']))
+                                && (\App\Offers\Signing::slotsExit($e) || \App\Offers\Signing::pickExit($e) || \App\Offers\Signing::confirmExit($e)))
+                            : null;
+                        $apptAt = null;
+                        $many = $subs->count() > 1; // до снятия пройденного записи: блок остаётся блоком
+                        if ($appt) {
+                            $apptAt = $subs->filter(fn ($s) => \App\Offers\Signing::confirmExit($signingExit($s)))->last()['at'] ?? null;
+                            $subs = $subs->reject(fn ($s) => $signingExit($s) !== null)->values();
+                        }
                         // 10.11.2026 (начальник по Volvo 01527: «почему согласование с поставщиком, если ждём Макарова»): в CRM
                         // заголовок — сам этап, блок — мелкой строкой над ним; блоки — язык менеджера.
                         $doneBy = $many ? \App\Users\User::whereIn('id', $subs->pluck('user_id')->filter()->unique())->get()->keyBy('id') : collect();
@@ -455,7 +469,11 @@
                         // Ждём менеджера и напомнить можно — «Напомнить менеджеру» главной кнопкой шага, остальные серые.
                         $nudgeMain = $nudgeUrl && $position->waitsFor() === WaitsFor::Manager;
                     @endphp
-                    <x-route.who :position="$position" :offer="$offer" :deal="$deal" :named="! $compact"
+                    {{-- Карточка встречи — первой, над менеджером (14.12.2026, вариант Б): когда и где, ниже кто и кнопка. --}}
+                    @if ($appt)
+                        <x-deal.appointment :deal="$deal" :confirmed="$position->waitsFor() === \App\Workflow\WaitsFor::Manager" :confirmed-at="$apptAt" :ics="'/work/deals/'.$deal->id.'/signing.ics'" class="mb-3"/>
+                    @endif
+                    <x-route.who :position="$position" :offer="$offer" :deal="$deal" :named="! $compact" :one="$appt"
                         :merged="$deal?->isActive() && $deal->buyer_id && $position->track === \App\Workflow\Track::Sale && auth()->user()?->canEditDeals()"
                         :head="$approvalOpen ? 'Ждём согласования' : ($checking ? 'Проверить оплату' : ($signedTurn ? ($signedCame ? 'Проверить подписанный договор' : 'Ждём подписанный договор') : null))"
                         :mark="$approvalOpen ? 'wait' : ($checking || $signedCame ? 'check' : null)" :bare="$approvalOpen || $checking || $signedCame" :calm="$approvalOpen || $checking"
@@ -564,8 +582,6 @@
                     @elseif ($deal && $position->track === \App\Workflow\Track::Sale && ! $deal->signing_at && \App\Offers\Signing::awaitsSlots($position->stage))
                         {{-- Письмо поставщику о времени ещё не ушло — день можно поменять (11.12.2026); ушло — только строкой. --}}
                         <x-deal.signing-when :deal="$deal" :action="'/work/deals/'.$deal->id.'/signing-wish'" :readonly="in_array($position->letterStatus(), ['sent', 'replied'], true) || ! auth()->user()?->canEditDeals()" row class="mt-3"/>
-                    @elseif ($deal && $position->track === \App\Workflow\Track::Sale && \App\Offers\Signing::booked($deal))
-                        <x-deal.appointment :deal="$deal" :confirmed="$position->waitsFor() === \App\Workflow\WaitsFor::Manager" :ics="'/work/deals/'.$deal->id.'/signing.ics'" class="mt-3"/>
                     @endif
                     {{-- Контакты филиала (`vendors.signing_office`, 11.11.2026) — кому звонить про запись, только в CRM. --}}
                     @php $officeContacts = $deal && $position->track === \App\Workflow\Track::Sale && auth()->user()?->canEditDeals()

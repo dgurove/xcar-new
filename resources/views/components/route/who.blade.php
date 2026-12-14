@@ -3,7 +3,7 @@
      «Поставщик ответил», «Письмо поставщику не отправлено», «Наш ход»), ниже серым срок или дата; просрочено — красной точкой у
      значка; письмо — нажатием строки. На странице у менеджера и водителя — аватар вместо значка (`named`), в окне менеджер — в шапке.
      Слот `acts` — кнопки за менеджера под строкой во всю ширину шага. Под подпунктом «сейчас» в `x-route.path`. --}}
-@props(['position', 'offer', 'deal' => null, 'named' => true, 'merged' => false, 'head' => null, 'mark' => null, 'state' => null, 'bare' => false, 'calm' => false])
+@props(['position', 'offer', 'deal' => null, 'named' => true, 'merged' => false, 'head' => null, 'mark' => null, 'state' => null, 'bare' => false, 'calm' => false, 'one' => false])
 @php
     use App\Support\Ago;
     use App\Workflow\WaitsFor;
@@ -145,6 +145,13 @@
     // Свой срок у строки (`calm`: ждём согласования «Беру в работу», 07.12.2026) — просрочка шага её не красит.
     $danger = $calm ? false : $danger;
     $row = $bare ? null : $row;
+    // `one` — ход менеджера одной строкой: аватар, имя, под ним «ждём 3д» (14.12.2026, шаг «Подписание» с карточкой встречи, вариант Б
+    // владельца: «Ждём менеджера» секцией и «Подписание договора 16.12 14:00» под именем повторяли карточку).
+    $oneRow = $one && $side === 'manager' && $row && ! $contact && $head === null;
+    if ($oneRow) {
+        $waitWords = 'ждём'.($sub ? ' '.$sub : '').($remindAt?->isFuture() ? ', напомним '.e(\App\Workflow\Actions\RemindAsks::when($remindAt)) : '');
+        $row['sub'] = $danger ? '<span class="text-danger">'.$waitWords.'</span>' : $waitWords;
+    }
     $hasActs = isset($acts) && $acts->hasActualContent();
     $hasRows = isset($rows) && $rows->hasActualContent();
     $turnShown = ! (! $named && $trip && $trip->state !== \App\Logistics\TransportState::Delivered) && ! $contact && ($side || $what);
@@ -164,6 +171,15 @@
             <x-route.step-check lead mark="us" label="Наш ход" :state="$sinceHtml($since) ? new \Illuminate\Support\HtmlString($sinceHtml($since)) : null" :tone="$overdue ? 'late' : null">
                 <x-deal.contact-shown :deal="$deal" as="task"/>
             </x-route.step-check>
+        </div>
+    @elseif ($oneRow)
+        <div class="step-checks" {{ $attributes }}>
+            <x-route.task-row icon="person" :avatar="$row['user'] ?? null" static>
+                {{ $row['name'] }}
+                <x-slot:sub>{!! $row['sub'] !!}</x-slot:sub>
+            </x-route.task-row>
+            @if ($contactSeen)<x-deal.contact-shown :deal="$deal" as="task"/>@endif
+            @if ($hasRows){{ $rows }}@endif
         </div>
     @elseif (($side || $what))
         <div class="step-checks" {{ $attributes }}>
