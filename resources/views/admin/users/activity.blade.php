@@ -114,7 +114,7 @@
                         </div>
                     @else
                         <a @if ($i['href']) href="{{ $i['href'] }}" @endif class="row items-center gap-3">
-                            <x-ui.row-icon :name="str_starts_with($i['password'], 'chat:') ? 'chat' : $icons[$i['surface']->value]" size="s"/>
+                            <x-ui.row-icon :name="str_starts_with($i['key'], 'chat:') ? 'chat' : $icons[$i['surface']->value]" size="s"/>
                             <div class="min-w-0 flex-1">
                                 <div class="truncate">{{ $i['title'] }}</div>
                                 <div class="activity-what">{{ implode(', ', array_map(fn ($x) => mb_lcfirst($x), array_slice($i['texts'], 0, 4))) }}@if (count($i['texts']) > 4) и ещё {{ count($i['texts']) - 4 }}@endif</div>
