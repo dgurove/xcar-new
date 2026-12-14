@@ -1708,6 +1708,9 @@ html.kb-open { --home-gap: 0px; }
   @media (max-width: 639px) { .title-row--app .big-tabs { font-size: var(--text-lg); gap: .75rem; } }
   .big-tab { color: var(--color-ink-muted); transition: color .15s; -webkit-tap-highlight-color: transparent; }
   .big-tab[aria-current] { color: var(--color-ink); }
+  /* Нажали — сразу цветом, вес меняет уже новая страница: иначе ряд дёргался до перехода (600 шире 400). */
+  .big-tab.is-picked { color: var(--color-ink); }
+  .big-tabs.is-picking .big-tab[aria-current]:not(.is-picked) { color: var(--color-ink-muted); }
   /* Серые — обычным, текущая — полужирным (14.12.2026: все жирные в ряд — «неуместен»). */
   .big-tab:not([aria-current]) { font-weight: 400; }
   @media (hover: hover) { .big-tab:hover { color: var(--color-ink); } }
@@ -2307,7 +2310,8 @@ html.kb-open { --home-gap: 0px; }
   .row-icon { @apply relative flex size-9 shrink-0 items-center justify-center rounded-full; }
   .row-icon-s { @apply size-8; }
   /* Плитка — ссылка, размером и скруглением значка файла (`.file-icon`); кругов у ссылки нет (05.12.2026, владелец). */
-  .row-icon-tile { border-radius: var(--radius-s); }
+  /* С 14.12.2026 значок файла — листок 30×38 (`.file-icon`): плитка ссылки той же формы, без загиба угла. */
+  .row-icon-tile { width: 30px; height: 38px; margin-inline: 3px; border-radius: 3px; }
   /* Аватар и логотип поставщика — сами себе круг, подложки нет (строка дела в шаге, `x-route.task-row`). */
   .row-icon:has(> .avatar), .row-icon:has(> .vendor-logo) { background: none; }
   .row-icon > .cat-icon { width: 1.25rem; height: 1.25rem; margin: 0; }
@@ -3681,6 +3685,8 @@ html.kb-open { --home-gap: 0px; }
   .file-subline:empty { display: none; }
   .file-subline > * { min-width: 0; }
   .file-subline > .file-sub { flex: none; max-width: 60%; }
+  /* Подпись строкой `.row-sub` (документ сделки) — в линию с весом, без своего отступа сверху. */
+  .file-subline > .row-sub { margin-top: 0; flex-wrap: nowrap; overflow: hidden; }
   .file-name { @apply flex min-w-0 flex-1 flex-col; }
   .file-name > [data-file-name] { @apply truncate; }
   /* Расширение файла — приглушённо везде (`x-ui.file-name`, 23.11.2026, владелец). */
@@ -3814,8 +3820,9 @@ html.kb-open { --home-gap: 0px; }
   .substeps--done .substep-title { font-weight: 400; }
   .substep-meta { flex: none; font-size: var(--text-sm); color: var(--color-ink-muted); }
   .substeps-next { margin-top: 1rem; font-size: var(--text-sm); line-height: 1.125rem; color: var(--color-ink-muted); }
-  /* Что решили — сразу за исходом, темнее: «Время согласовано чт 26.11 в 11:00». */
-  .substep-what { font-weight: 600; color: var(--color-ink); }
+  /* Что решили — второй строкой 13 обычным серым, как подзаголовок строки в iOS (14.12.2026, владелец про «Время согласовано ср 16.12
+     в 14:00, Москва…» полужирным в строку: «странно выглядит» — значение переносилось длинным жирным хвостом). */
+  .substep-what { display: block; margin-top: .125rem; font-size: var(--text-sm); line-height: 1.125rem; font-weight: 400; color: var(--color-ink-muted); }
   /* Блок получения пройден, а письмо поставщику о вывозе не ушло (24.11.2026, `x-route.pickup-letter`): не закрыт — без галки,
      рыжей точкой, как дело под ним. */
   .step--open .step-dot { width: 1.125rem; height: 1.125rem; margin-top: .375rem; background: var(--color-urgent); }

@@ -22,7 +22,7 @@
 @endphp
 {{-- Имя — `[data-file-name]` прямо в `.file-name` (его режет «…» и правит `file_rename_controller`); с датой — строкой «имя от дата». --}}
 @php ob_start(); @endphp
-@if ($date)<span class="truncate"><span data-file-name>{{ $shown }}</span> <span class="text-ink-muted">от {{ $date }}</span></span>@else<span data-file-name @if (isset($under)) class="block truncate" @endif>@if ($title){{ $title }}@else<x-ui.file-name :name="$shown"/>@endif</span>@endif
+@if ($date)<span class="truncate"><span data-file-name>@if ($title){{ $title }}@else<x-ui.file-name :name="$shown"/>@endif</span> <span class="text-ink-muted">от {{ $date }}</span></span>@else<span data-file-name @if (isset($under)) class="block truncate" @endif>@if ($title){{ $title }}@else<x-ui.file-name :name="$shown"/>@endif</span>@endif
 @php
     $nameLine = trim(ob_get_clean());
     // Вес — второй строкой первым, как в «Файлах» iOS (14.12.2026; до того — мелко в значке): «229 КБ», за ним подпись и состояние.

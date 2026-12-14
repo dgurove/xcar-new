@@ -50,9 +50,10 @@ final class ExitWhat
     {
         $address = $deal->signing_address ?? Signing::office($deal)['address'];
         if (Signing::slotsExit($exit)) {
+            // Без «Предложил:» — исход над строкой уже «Поставщик предложил другое время» (14.12.2026).
             $slots = collect($deal->signing_slots ?? [])->map(fn ($s) => Carbon::parse($s, 'Europe/Moscow'))->sort()->values();
 
-            return $slots->isEmpty() ? [] : array_values(array_filter(['Предложил: '.$slots->map(fn (Carbon $c) => Signing::short($c))->implode(', '), $address]));
+            return $slots->isEmpty() ? [] : array_values(array_filter([$slots->map(fn (Carbon $c) => Signing::short($c))->implode(', '), $address]));
         }
         if ($deal->signing_at) {
             return array_values(array_filter([Signing::short($deal->signing_at), Signing::confirmExit($exit) ? $address : null]));
