@@ -272,7 +272,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo('/login');
         $middleware->redirectUsersTo(fn () => Surface::current()->home());
         $middleware->alias(['ability' => EnsureAbility::class, 'section' => EnsureSection::class, 'park.manage' => EnsureParkManager::class, 'offer.edit' => EnsureOfferEditable::class, 'own' => EnsureOwn::class, 'wall' => SiteWall::class, 'throttle' => Throttle::class]);
-        $middleware->prepend([ServerTiming::class, RedirectLegacyPaths::class, MarkPrefetch::class, ScalarSearch::class]);
+        $middleware->prepend([ServerTiming::class, RedirectLegacyPaths::class, \App\Http\Middleware\LinkPreview::class, MarkPrefetch::class, ScalarSearch::class]);
         // Поверхность и технические работы решаются до `auth`: гость на закрытой стоянке видит страницу, а не вход.
         $middleware->prependToPriorityList(AuthenticatesRequests::class, ResolveSurface::class);
         // Связанный аккаунт (`UseLinkedAccount`) — до поверхности: стена и уход «в свой дом» смотрят на того, кто работает на хосте.
