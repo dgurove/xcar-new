@@ -4794,6 +4794,10 @@ html.kb-open { --home-gap: 0px; }
   /* Силуэт экрана (`lib/shape.js`, 17.11.2026): слой на месте #scroller, пока едет страница раздела, — прямоугольники на
      месте строк, картинок и плашек, снятые с настоящего экрана; заголовок раздела — словом. Ребёнок <html> вне <body>
      (шрифт body ему не достаётся, как колесу вкладок). Блик один на весь слой, как у заготовки окна. */
+  /* Дом силуэта (`#shape-host`, x-ui.shell) — без своей коробки и слоя наложения: силуэт встаёт в слой body под стекло шапки,
+     шапку и таб-бар (16.12.2026). Листы уходящей страницы (лист строки, документы) выше него — пока силуэт стоит, их не видно. */
+  .shape-host { display: contents; }
+  html.ghost-on :is(.split-detail, .docs:not(.docs-modal)) { visibility: hidden; }
   .screen-ghost { position: fixed; z-index: 30; overflow: hidden; contain: strict; font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
   .screen-ghost > i, .screen-ghost > b { position: absolute; display: block; }
   /* Свои стили полосы Turbo вне слоёв — перебивает только !important. */

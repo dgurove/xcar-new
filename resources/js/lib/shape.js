@@ -8,9 +8,12 @@
 // памяти и в localStorage по ключу «хост, путь без номеров, вкладка, ширина, тема»: телефон и ПК, светлая и тёмная — у
 // каждого свой, тот, что был на этом экране в прошлый раз. Силуэта ещё нет — общая заготовка списка.
 //
-// Показ — слоем поверх `#scroller`, ребёнком `<html>` вне `<body>` (как колесо вкладок): содержимое страницы не
-// подменяется — иначе заготовка попала бы в снимок уходящего экрана и сбила память его прокрутки. Шапка и таб-бар
-// остаются живыми. Слой снимают отрисовка новой страницы, ошибка запроса и запасной таймер.
+// Показ — слоем поверх `#scroller` в постоянном пустом узле оболочки `#shape-host` (`data-turbo-permanent`): содержимое
+// страницы не подменяется — иначе заготовка попала бы в снимок уходящего экрана и сбила память его прокрутки (копию
+// постоянного узла в снимке при возврате заменяет живой, уже пустой). Слой — внутри body, под шапкой и таб-баром (16.12.2026,
+// владелец: «тулбары пропадают, пока всё не загрузится»; они парят над #scroller, и слой в <html> их накрывал): шапка и
+// таб-бар остаются живыми, стекло шапки размывает силуэт, как содержимое. Слой снимают отрисовка новой страницы, ошибка
+// запроса и запасной таймер.
 //
 // Заготовка страницы (18.11.2026, сайт: «нажал на машину — полсекунды ничего»; главное нажатие там не таб, а плитка).
 // Силуэт взводится и на ссылку вглубь — плитка, строка сделки, пункт кабинета. У страницы объекта (номер в пути) в
@@ -267,11 +270,14 @@ function fillFrom(link) {
     return Object.keys(fill).length ? fill : null;
 }
 
-// Дом слоя — постоянный пустой узел в <html> рядом с <body>, заведённый при запуске. Сам слой прямо в <html> менял
-// соседей у <body>: тот переставал быть последним ребёнком, и браузер пересчитывал стили сотен узлов страницы по
-// правилам с `:last-child` и `:has()` — до первого кадра после нажатия (18.11.2026, трассировка: 800 узлов).
+// Дом слоя — `#shape-host` оболочки: пустой узел с сервера, в body между #scroller и таб-баром. Узел на нажатие не
+// вставляется — слой прямо в body или в <html> менял соседей у <body>, и браузер пересчитывал стили сотен узлов страницы по
+// правилам с `:last-child` и `:has()` — до первого кадра после нажатия (18.11.2026, трассировка: 800 узлов). Страница без
+// оболочки — запасной постоянный узел в <html>, заведённый при запуске.
 let host = null;
 function home() {
+    const own = document.getElementById('shape-host');
+    if (own) return own;
     if (!host?.isConnected) {
         host = document.createElement('div');
         host.setAttribute('aria-hidden', 'true');
@@ -297,7 +303,12 @@ export function show(href, fill = null) {
     const shape = chat ? null : keysOf(href).map(load).find(Boolean);
     const object = /\d/.test(new URL(href, location.href).pathname);
     // Силуэт снят при этой ширине (ключ) — высота экрана могла смениться (клавиатура, поворот): лишнее обрежет слой.
-    const rects = shape ? shape.slice(1) : chat ? chatShape(box.width, box.height, wide, !fill?.nocar) : object ? fallbackPage(box.width, box.height, !!fill?.large) : fallback(box.width, box.height);
+    // Запасные заготовки — под шапкой: она парит над #scroller, и его верх — у края экрана. Снятые силуэты мерятся от верха
+    // #scroller вместе с отступом под шапку — им сдвиг не нужен.
+    const head = chat || shape ? null : document.getElementById('header')?.getBoundingClientRect();
+    const under = head?.height ? Math.max(0, Math.round(head.bottom - box.top)) : 0;
+    const spare = (rects) => (under ? rects.map(([kind, x, y, ...rest]) => [kind, x, y + under, ...rest]) : rects);
+    const rects = shape ? shape.slice(1) : chat ? chatShape(box.width, box.height, wide, !fill?.nocar) : object ? spare(fallbackPage(box.width, box.height, !!fill?.large)) : spare(fallback(box.width, box.height));
     layer = document.createElement('div');
     layer.className = chat ? `screen-ghost ${wide ? 'screen-ghost--wide' : 'screen-ghost--full'}` : 'screen-ghost';
     layer.dataset.sectionGhost = '';
@@ -355,6 +366,13 @@ export function shape() {
         if (localStorage.getItem('shapes-chats') !== '2') {
             Object.keys(localStorage).filter((k) => k.startsWith(PREFIX) && k.includes('/chats')).forEach((k) => localStorage.removeItem(k));
             localStorage.setItem('shapes-chats', '2');
+        }
+        // Силуэты, снятые до 16.12.2026: прокрутка начиналась под шапкой (теперь шапка и таб-бар парят над ней), кнопки были
+        // серыми — встали бы не на свои места. Новые снимутся при первом заходе на экран.
+        if (localStorage.getItem('shapes-shell') !== '1') {
+            Object.keys(localStorage).filter((k) => k.startsWith(PREFIX)).forEach((k) => localStorage.removeItem(k));
+            shapes.clear();
+            localStorage.setItem('shapes-shell', '1');
         }
     } catch {}
     document.addEventListener('turbo:visit', (event) => {
