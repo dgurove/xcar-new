@@ -170,4 +170,25 @@ class PassportTextTest extends TestCase
         $this->assertArrayNotHasKey('birth_at', $f);
         $this->assertSame('2002-06-08', $f['passport_issued_at'] ?? null);
     }
+
+    /**
+     * Паспорт ли это — для окна менеджеру в чате (15.12.2026, `SniffPassport`): разворот и прописка — да; договор и ЕГРЮЛ, где те же
+     * слова строкой о человеке, — нет. Без зоны фамилия не берётся из «кем выдан» («по району Бабушкинский»). Тексты — вида `ocr`
+     * быстрым режимом, данные изменены.
+     */
+    public function test_looks_like_a_passport_page(): void
+    {
+        $main = "РОССИЙСКАЯФЕДЕРАЦИЯ\nПаспорт видан   ОТДЕЛЕНИЕМ\nУФМС РОССИИ ПО ГОР. МОСКВЕ\nПО РАЙОНУ БАБУШКИНСКИЙ\n17.03.2011   770-077\nКод подралеления\nJYHNH\nФамнлня\nДЕНИС\nАЛЕКСАНДРОВИЧ\nMecro   ФОП.МOСKBA";
+        $this->assertTrue(PassportText::looksLike($main));
+        $this->assertNull(PassportText::main($main)['fields']['name'] ?? null);
+        $this->assertTrue(PassportText::looksLike("ОССИЙСКАЯФЕДЕРАЦИЯ\nГУ МВД РОССИИ ПО Г. МОСКВЕ\n11.02.2025   770-085\nPNRUSPETROVA<<ANNA<IVANOVNA<<<<<<<<<<<<<\n4526050987RUS0411103F<<<<<<<4250211770085<48"));
+        $this->assertTrue(PassportText::looksLike("ЗАРЕГИСТРИРОВАН\n09.01.2024\nMOCKBA, B-P\nБЕСКУДНИКОВСКИЙ, Д. 11\nОТДЕЛ ПО ВОПРОСАМ МИГРАЦИИ ОМВД РОССИИ ПО\n770-014   Заверил:"));
+        $this->assertTrue(PassportText::looksLike("АЕСТО ЖИТЕАЬСТВА\nЗАРЕГИСТРИРОВАН\n21.03.2025\nМОСКОВСКАЯ ОBЛ\nyn. 5-9"));
+
+        $this->assertFalse(PassportText::looksLike("ДОГОВОР КУПЛИ-ПРОДАЖИ\nПокупатель: Иванов Иван, паспорт 4511 068901, выдан ГУ МВД РОССИИ ПО Г.МОСКВЕ 17.03.2011, код подразделения 770-077, зарегистрирован по адресу: г. Москва, ул. Ленина, д. 5"));
+        $this->assertFalse(PassportText::looksLike("Паспорт выдан ГУ МВД РОССИИ 17.03.2011 770-077, зарегистрирован по адресу г. Москва, ул. Ленина, д. 5, кв. 3"));
+        $this->assertFalse(PassportText::looksLike("Юридическое лицо зарегистрировано 12.05.2019\nОГРН 1197746000000\nАдрес: г. Москва, ул. Тверская, д. 1"));
+        $this->assertFalse(PassportText::looksLike("РОССИЙСКАЯ ФЕДЕРАЦИЯ\nСВИДЕТЕЛЬСТВО О РЕГИСТРАЦИИ ТС\n99 82 432081\n770-085 11.02.2025"));
+        $this->assertFalse(PassportText::looksLike(''));
+    }
 }

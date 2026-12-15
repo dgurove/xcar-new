@@ -4130,6 +4130,12 @@ html.kb-open { --home-gap: 0px; }
   @media (prefers-reduced-motion: no-preference) { .scan-veil::after { animation: scan-sweep 1.8s ease-in-out infinite; } }
   /* Блик бежит сдвигом (translate — слой видеокарты), а не top: тот перекладывал страницу каждый кадр. От -высоты до низа
      родителя: у полосы в 30 % — 433 % своей высоты, в 40 % — 350 %. */
+  /* «Смотрим документ…» в окне чата (15.12.2026, `x-chat.doc-ask`): присланное фото, по нему бежит та же полоса скана. Фото нет
+     (PDF) — значок документа. */
+  .doc-look { @apply relative mx-auto flex h-40 w-32 items-center justify-center overflow-hidden rounded-xl bg-surface-2 text-ink-muted; }
+  .doc-look-img { @apply absolute inset-0 size-full object-cover; }
+  .doc-look::after { content: ''; position: absolute; inset-inline: 0; height: 30%; top: -30%; background: linear-gradient(to bottom, transparent, color-mix(in oklab, var(--color-accent) 55%, transparent), transparent); }
+  @media (prefers-reduced-motion: no-preference) { .doc-look::after { animation: scan-sweep 1.6s ease-in-out infinite; } }
   @keyframes scan-sweep { to { translate: 0 433%; } }
   @keyframes sweep-40 { to { translate: 0 350%; } }
   /* Отмеченный и читается — чуть бледнее (не отмеченный и так бледный, .5). */

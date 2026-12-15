@@ -102,6 +102,8 @@ Route::get('/chats/{chat}/files/{file}', [ChatController::class, 'file']);
 Route::post('/chats/{chat}/files/{file}/deal', [ChatController::class, 'toDeal'])->middleware(['auth', 'throttle:30,1']);
 // То же сообщением при отправке (окно «Это паспорт / договор…», 12.12.2026): вторым запросом после самого сообщения.
 Route::post('/chats/{chat}/messages/{seq}/deal', [ChatController::class, 'messageToDeal'])->whereNumber('seq')->middleware(['auth', 'throttle:30,1']);
+// Паспорт ли выбранные фото — пока менеджер жмёт «Вы уверены?» (15.12.2026, `Chats\Actions\SniffPassport`).
+Route::post('/chats/{chat}/sniff', [ChatController::class, 'sniff'])->middleware(['auth', 'throttle:20,1']);
 
 // Первый экран для гостя; вошедшего и установленное приложение уводит в предложения.
 Route::get('/', [LandingController::class, 'site']);

@@ -10,6 +10,7 @@ use App\Chats\Actions\OpenChat;
 use App\Chats\Actions\OpenDirect;
 use App\Chats\Actions\OpenEnquiry;
 use App\Chats\Actions\PostMessage;
+use App\Chats\Actions\SniffPassport;
 use App\Chats\Chat;
 use App\Chats\Direct;
 use App\Chats\File;
@@ -149,6 +150,19 @@ class ChatController
         }
 
         return response()->json($done + ['mark' => FileToDeal::MARKS[$as]]);
+    }
+
+    /**
+     * Паспорт ли выбранные фото — пока менеджер отвечает на «Вы уверены?» (15.12.2026, `SniffPassport`). Только держатель чата
+     * идущей сделки — тот, кому окно и показывается (`x-chat.box` `$askHref`).
+     */
+    public function sniff(Request $request, Chat $chat, SniffPassport $sniff)
+    {
+        $user = $request->user();
+        abort_unless($user && $chat->allows($user) && $chat->user_id === $user->id && ! $chat->isCounterpart($user) && FileToDeal::dealOf($chat), 404);
+        $request->validate(['files' => ['required', 'array', 'max:10'], 'files.*' => ['file', 'max:25600']]);
+
+        return response()->json(['passport' => $sniff(array_values((array) $request->file('files')))]);
     }
 
     /** «Это…» в просмотре файла чата: файл — в сделку чата (`FileToDeal`); ответ — тост, плашка и, если покупатель черновиком, куда открыть. */

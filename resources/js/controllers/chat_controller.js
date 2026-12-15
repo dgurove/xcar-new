@@ -475,11 +475,59 @@ export default class extends Controller {
     }
 
     add(files) {
+        const fresh = [];
         for (const f of files) {
             if (this.picked.length >= 10) break;
-            this.picked.push({ file: f, url: f.type.startsWith('image/') ? URL.createObjectURL(f) : null });
+            const p = { file: f, url: f.type.startsWith('image/') ? URL.createObjectURL(f) : null };
+            this.picked.push(p);
+            fresh.push(p);
         }
+        this.sniff(fresh);
         this.previews();
+    }
+
+    // Паспорт ли это (15.12.2026, `Chats\Actions\SniffPassport`): проверка — сразу при выборе фото, пока менеджер пишет и жмёт
+    // «Вы уверены?». Только где окно есть (держатель чата идущей сделки). Пачки — по очереди: на сервере одна проверка разом.
+    sniff(items) {
+        if (!this.hasDocAskTarget || !this.urlValue) return;
+        const docs = items.filter((p) => (p.file.type.startsWith('image/') && p.file.type !== 'image/gif') || p.file.type === 'application/pdf').slice(0, 4);
+        if (!docs.length) return;
+        const check = { done: false, yes: false };
+        const url = this.urlValue.replace(/\/messages$/, '/sniff');
+        this.sniffLine = (this.sniffLine ?? Promise.resolve()).then(async () => {
+            try {
+                const form = new FormData();
+                (await Promise.all(docs.map((p) => shrink(p.file)))).forEach((f) => form.append('files[]', f));
+                const r = await post(url, form, { quiet: true });
+                check.yes = !!(r && (await r.json().catch(() => ({}))).passport);
+            } catch {
+                check.yes = false;
+            } finally {
+                check.done = true;
+            }
+        });
+        check.promise = this.sniffLine;
+        docs.forEach((p) => { p.sniff = check; });
+    }
+
+    // 'yes' — хоть одно фото паспорт; 'no' — все проверки дали «нет» (или их не было); 'wait' — ещё идут.
+    sniffState() {
+        const checks = [...new Set(this.picked.map((p) => p.sniff).filter(Boolean))];
+        if (checks.some((c) => c.done && c.yes)) return 'yes';
+        return checks.every((c) => c.done) ? 'no' : 'wait';
+    }
+
+    // Ждать ответа не дольше ms: true — паспорт.
+    async sniffWait(ms) {
+        const end = Date.now() + ms;
+        for (;;) {
+            const state = this.sniffState();
+            if (state !== 'wait') return state === 'yes';
+            const left = end - Date.now();
+            if (left <= 0) return false;
+            const open = [...new Set(this.picked.map((p) => p.sniff).filter((c) => c && !c.done))].map((c) => c.promise);
+            await Promise.race([Promise.any(open).catch(() => {}), new Promise((r) => setTimeout(r, Math.min(left, 500)))]);
+        }
     }
 
     dropFile(event) {
@@ -611,8 +659,7 @@ export default class extends Controller {
     // Окно «Это точно не реквизиты?» → «Точно-точно?»: ответ — 'deal', вид документа, '' («Это другое») или null (закрыли).
     askDoc() {
         const d = this.docAskTarget;
-        d.querySelector('[data-pane="first"]').hidden = false;
-        d.querySelector('[data-pane="sure"]').hidden = true;
+        this.docAskPane('first');
         this.asking = true;
         return new Promise((resolve) => {
             this.docAnswer = (value) => { this.docAnswer = null; resolve(value); };
@@ -632,12 +679,42 @@ export default class extends Controller {
     }
 
     docAskOther() {
-        this.docAskTarget.querySelector('[data-pane="first"]').hidden = true;
-        this.docAskTarget.querySelector('[data-pane="sure"]').hidden = false;
+        this.docAskPane('sure');
     }
 
-    docAskPick(event) {
-        this.docAskAnswer(event.currentTarget.dataset.as || '');
+    docAskPane(name) {
+        this.docAskTarget.querySelectorAll('[data-pane]').forEach((pane) => { pane.hidden = pane.dataset.pane !== name; });
+    }
+
+    // «Это паспорт / договор…» — сразу; «Это другое» — сперва ответ проверки (`sniff`): паспорт — экран «Мы узнали паспорт» с
+    // «Перейти в сделку»; ещё идёт — «Смотрим документ…» до 10 с; нет или не успели — в чат.
+    async docAskPick(event) {
+        const as = event.currentTarget.dataset.as || '';
+        if (as || this.sniffState() === 'no') { this.docAskAnswer(as); return; }
+        if (this.sniffState() === 'wait') {
+            // Ожидание — своего окна: закрыли и открыли снова — ответ старого сюда не придёт.
+            const mine = this.docAnswer;
+            this.docAskLook();
+            const yes = await this.sniffWait(10_000);
+            if (!mine || this.docAnswer !== mine) return;
+            if (!yes) { this.docAskAnswer(''); return; }
+        }
+        this.docAskPane('passport');
+    }
+
+    // Экран «Смотрим документ…»: первое присланное фото, по нему бежит полоса скана; фото нет (PDF) — значок документа.
+    docAskLook() {
+        const box = this.docAskTarget.querySelector('[data-doc-look]');
+        box?.querySelector('.doc-look-img')?.remove();
+        const photo = this.picked.find((p) => p.url && p.sniff);
+        if (box && photo) {
+            const img = document.createElement('img');
+            img.className = 'doc-look-img';
+            img.alt = '';
+            img.src = photo.url;
+            box.append(img);
+        }
+        this.docAskPane('looking');
     }
 
     docAskBackdrop(event) {

@@ -10,6 +10,9 @@
 # номер напечатаны вертикально у края, вдоль их не прочитать. Из лучшего направления — только строки цифр, после строки
 # «‹поперёк›» (`PassportText::ACROSS`). В JSON по файлу — `turn`: на сколько четвертей против часовой повернули страницу
 # для лучшего текста (`ReadPassport` поворачивает сам файл).
+# Быстрая проверка «паспорт ли это» (имя на «sniff-», 15.12.2026, окно менеджеру в чате сделки — `Chats\Actions\SniffPassport`):
+# фото уменьшается до SNIFF_SIDE, ставится прямо моделью ориентации, без перебора поворотов и проходов поперёк — на проде
+# фото паспорта так читается за 2–3 с после загрузки моделей, вместо 6–9.
 # `ocr --angle page.png` — только угол страницы (0/90/180/270, против часовой): миниатюра скана в окне «✨» стоит
 # прямо (`MailController::attachment`), модели OCR для этого не грузятся.
 import faulthandler
@@ -67,8 +70,13 @@ def load(path):
     """Картинка и угол модели ориентации (в четвертях оборота против часовой): у страницы PDF и у фото документа
     (имя на «doc-»: паспорт с телефона снимают и боком). Прочие фото — только по EXIF."""
     image = np.asarray(ImageOps.exif_transpose(Image.open(path)).convert('RGB'))[:, :, ::-1]
-    if not os.path.basename(path).startswith(('page-', 'doc-', 'pass-')):
+    if not os.path.basename(path).startswith(('page-', 'doc-', 'pass-', 'sniff-')):
         return image, None
+    if os.path.basename(path).startswith('sniff-'):
+        h, w = image.shape[:2]
+        if max(h, w) > SNIFF_SIDE:
+            k = SNIFF_SIDE / max(h, w)
+            image = cv2.resize(np.ascontiguousarray(image), (int(w * k), int(h * k)), interpolation=cv2.INTER_AREA)
     if os.path.basename(path).startswith(('doc-', 'pass-')):
         image = document(image)
     global orientation
@@ -87,6 +95,7 @@ def document(image):
 
 
 DOC_SIDE = 2200
+SNIFF_SIDE = 1000
 
 
 def read(path):
@@ -98,7 +107,8 @@ def read(path):
     best = turn or 0
     # Паспорт — порог ниже (21.11.2026: прописка от руки почти всегда короче 150 знаков, и каждая страница платила три лишних
     # прохода — 40 с на сервере, а модель ориентации на фото паспорта права; перебор — только совсем пустой странице).
-    if turn is not None and len(text) < (SHORT_PASSPORT if passport else SHORT):
+    sniff = os.path.basename(path).startswith('sniff-')
+    if turn is not None and not sniff and len(text) < (SHORT_PASSPORT if passport else SHORT):
         # Модель ориентации меняется, только если текста явно больше (16.11.2026, прописка от руки боком: модель сказала
         # верно, а «прямо» дало на пару знаков больше такого же мусора — и страница осталась боком).
         mine = len(text)
