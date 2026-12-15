@@ -286,11 +286,14 @@ export function show(href, fill = null) {
     if (!scroller) return false;
     hide();
     const chat = isChat(href);
-    // Чат на телефоне — от строки состояния до таб-бара (низ прокрутки): шапки оболочки у него нет, таб-бар остаётся
-    // (18.11.2026). На ПК — под шапкой во всю ширину, как сам экран «Чатов» (`body.chats-wide`, 14.12.2026).
+    // Чат на телефоне — от строки состояния до верха таб-бара: шапки оболочки у него нет, таб-бар остаётся (18.11.2026) и с
+    // 16.12.2026 парит над прокруткой — низ прокрутки теперь у края экрана, а экран чата кончается над капсулой (`.chat-page`).
+    // На ПК — под шапкой во всю ширину, как сам экран «Чатов» (`body.chats-wide`, 14.12.2026).
     const wide = chat && viewport >= 1024;
     const edge = scroller.getBoundingClientRect();
-    const box = chat ? { top: 0, left: 0, width: document.documentElement.clientWidth, height: Math.round(wide ? innerHeight - edge.top : edge.bottom) } : edge;
+    const bar = chat && !wide ? document.getElementById('tabbar')?.getBoundingClientRect() : null;
+    const bottom = bar && bar.height ? bar.top : edge.bottom;
+    const box = chat ? { top: 0, left: 0, width: document.documentElement.clientWidth, height: Math.round(wide ? innerHeight - edge.top : bottom) } : edge;
     const shape = chat ? null : keysOf(href).map(load).find(Boolean);
     const object = /\d/.test(new URL(href, location.href).pathname);
     // Силуэт снят при этой ширине (ключ) — высота экрана могла смениться (клавиатура, поворот): лишнее обрежет слой.

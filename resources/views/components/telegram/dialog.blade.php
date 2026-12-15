@@ -14,8 +14,8 @@
         @if ($chat->user_id)<a href="/settings/users/{{ $chat->user_id }}" class="chat-who" data-turbo-action="advance">@else<div class="chat-who">@endif
             <x-telegram.avatar :chat="$chat" :size="36"/>
             <div class="min-w-0 flex-1">
-                <div class="truncate font-semibold leading-tight">{{ $chat->displayName() }}</div>
-                <div class="truncate text-sm leading-tight {{ $chat->left_at ? 'text-danger' : 'text-ink-muted' }}" data-chat-status>{{ $sub }}</div>
+                <div class="chat-who-name truncate">{{ $chat->displayName() }}</div>
+                <div class="chat-who-sub truncate {{ $chat->left_at ? 'text-danger' : '' }}" data-chat-status>{{ $sub }}</div>
             </div>
         @if ($chat->user_id)</a>@else</div>@endif
         @if ($chat->username)<a href="https://t.me/{{ $chat->username }}" target="_blank" rel="noopener" class="btn btn-ghost btn-round" aria-label="Открыть в Telegram"><x-telegram.logo plain/></a>@endif

@@ -53,7 +53,7 @@
                         <span class="row-sub flex-nowrap items-baseline"><span class="min-w-0 flex-1">{{ $sub }}</span><span class="shrink-0 text-ink-muted">{{ \App\Support\Ago::html($o->since()) }}</span></span>
                     </div>
                 @endif
-                <x-ui.more :id="'original-more-'.$o->id" label="Ещё по документу" light>
+                <x-ui.more :id="'original-more-'.$o->id" label="Ещё по документу">
                     @foreach ($o->rare() as $state => $label)
                         <form method="post" action="{{ $base }}/{{ $o->id }}" class="contents">@csrf @method('put')<input type="hidden" name="state" value="{{ $state }}"><button class="menu-item w-full" role="menuitem">{{ $label }}</button></form>
                     @endforeach

@@ -44,7 +44,7 @@
             <x-ui.field name="pdf_name" :id="$id.'-name'" label="Название" :value="$name" placeholder="Как назвать документ" data-photo-pdf-target="name" autocomplete="off"/>
         </div>
         @if ($chips)
-            <div class="sheet-chips mt-2">
+            <div class="sheet-chips mt-0.5">
                 @foreach ($chips as $chip)<button type="button" class="chip" data-action="photo-pdf#pick" data-photo-pdf-name-param="{{ $chip }}">{{ $chip }}</button>@endforeach
             </div>
         @endif

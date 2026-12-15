@@ -11,7 +11,7 @@
         <x-ui.sheet id="search-sheet" title="Поиск" class="sheet-steady-phone">
             <div data-controller="global-search" data-action="click->global-search#picked">
                 <x-search.field :hint="$hint" autofocus/>
-                <div class="pills mt-3" data-global-search-target="recent" hidden></div>
+                <div class="pills mt-1.5" data-global-search-target="recent" hidden></div>
                 <turbo-frame id="{{ $frame }}" target="_top" class="mt-3 block" data-global-search-target="frame"></turbo-frame>
             </div>
         </x-ui.sheet>

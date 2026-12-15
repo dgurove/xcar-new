@@ -1,5 +1,5 @@
 {{-- Бар поля чата и меню пузыря — одни на чаты сайта и переписку бота (`chat_controller`): чип ответа или правки,
-     превью, скрепка, капсула ввода, круглая «отправить» (бледная, пока нечего слать); меню — один popover на ленту (ручной: закрывает касание мимо, а не отпущенный после долгого нажатия палец — `chat#open`).
+     превью, скрепка кружком, капсула ввода с круглой «отправить» внутри (серая, пока нечего слать); меню — один popover на ленту (ручной: закрывает касание мимо, а не отпущенный после долгого нажатия палец — `chat#open`).
      draft — ключ черновика, accept — что можно приложить (пусто — любой файл, как в мессенджере, 25.11.2026). --}}
 @props(['draft', 'placeholder' => 'Сообщение', 'accept' => '', 'step' => null])
 <div class="chat-bar">
@@ -15,9 +15,10 @@
     <div class="chat-previews" data-chat-target="previews" hidden></div>
     <form method="post" class="chat-form" data-chat-target="form" data-action="submit->chat#send" data-controller="draft" data-draft-key-value="{{ $draft }}">
         <input type="file" @if ($accept) accept="{{ $accept }}" @endif multiple class="sr-only" tabindex="-1" data-chat-target="files" data-action="change->chat#filesPicked">
-        <button type="button" class="btn btn-ghost btn-round" data-action="chat#pick" aria-label="Приложить"><x-ui.icon name="attach" class="size-5"/></button>
-        <div class="chat-input"><textarea name="text" rows="1" placeholder="{{ $placeholder }}" data-chat-target="input" data-action="keydown->chat#keydown input->chat#typed change->chat#typed paste->chat#paste" enterkeyhint="enter"></textarea></div>
-        <button class="chat-send is-empty" aria-label="Отправить" data-chat-target="submit"><x-ui.icon name="send" class="size-5"/></button>
+        {{-- Строка ввода как в Telegram и Сообщениях iOS 26 (16.12.2026, владелец по макету): скрепка — кружком, поле — капсулой,
+             «отправить» — лаймовым кружком со стрелкой внутри поля у правого края. --}}
+        <button type="button" class="chat-attach" data-action="chat#pick" aria-label="Приложить"><x-ui.icon name="attach" class="size-[22px]"/></button>
+        <div class="chat-input"><textarea name="text" rows="1" placeholder="{{ $placeholder }}" data-chat-target="input" data-action="keydown->chat#keydown input->chat#typed change->chat#typed paste->chat#paste" enterkeyhint="enter"></textarea><button class="chat-send is-empty" aria-label="Отправить" data-chat-target="submit"><x-ui.icon name="send-up" class="size-[18px]"/></button></div>
     </form>
 </div>
 <div class="menu" popover="manual" data-chat-target="menu" role="menu">

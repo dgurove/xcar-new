@@ -66,6 +66,12 @@ $doors = [
     ['resources/views', '/\.blade\.php$/', '/<a\b(?=[^>]*\sdownload\b)(?=[^>]*class="[^"]*\b(chip|pill|tag)\b)/', [], 'файл — x-ui.file, не чип'],
     // Директивы вплотную (12.11.2026: «@endif@else» в строке сделки печатал «@else» текстом с 10.11): Blade такое не узнаёт.
     ['resources/views', '/\.blade\.php$/', '/@(endif|endunless|endforeach|endisset|else)@(else|elseif|endif|if|unless|isset|foreach)\b/', [], 'директивы Blade разводить: {{ "" }} или пробел'],
+    // Облик iOS 26 (16.12.2026): тень и серая заливка кнопки — только дверями `surface-control` / `surface-float` в app.css, а не
+    // утилитами в разметке (у блоков тени нет, у нажимаемого — одна на всё приложение).
+    // Классы — и строкой `class="…"`, и в `@class([…])`, `:class`, `'class' => …` у компонентов. Окно входа висит над фото во весь
+    // экран — у него тень шторки (`--shadow-drop`), это не блок страницы.
+    ['resources/views', '/\.blade\.php$/', '/(class=|@class\(|\'class\'\s*=>).*(?<![\w-])shadow(-[\w\[\]\/.()-]+)?(?=[\s"\'\]}])/', ['resources/views/components/ui/auth.blade.php'], 'тень — двери surface-control / surface-float в app.css'],
+    ['resources/views', '/\.blade\.php$/', '/(class=|@class\(|\'class\'\s*=>).*\b(btn|pill)\b.*\bbg-surface-3\b/', [], 'кнопка и пилюля — дверь surface-control, без своей заливки'],
 ];
 foreach ($doors as [$where, $type, $pattern, $allowed, $door]) {
     $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator("$root/$where", FilesystemIterator::SKIP_DOTS));

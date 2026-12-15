@@ -66,6 +66,7 @@ export const ICONS = {
     'mail': ['i-envelope-simple', '0 0 256 256'],
     'mail--fill': ['i-envelope-simple-fill', '0 0 256 256'],
     'send': ['i-tg-send', '0 0 24 24'],
+    'send-up': ['i-arrow-up-bold', '0 0 256 256'],
     'tick-sent': ['i-tick-sent', '0 0 16 11'],
     'tick-read': ['i-tick-read', '0 0 16 11'],
     'tick-wait': ['i-tick-wait', '0 0 16 11'],

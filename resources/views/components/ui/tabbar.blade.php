@@ -1,4 +1,4 @@
-{{-- Нижний таб-бар телефона: до четырёх разделов и «Кабинет». У раздела CRM — залитый значок (смысл `tab-*` через `x-ui.icon`, 16.11.2026),
+{{-- Нижний таб-бар телефона — парящая капсула (16.12.2026, вид iOS 26): до четырёх разделов и «Кабинет». У раздела CRM — залитый значок (смысл `tab-*` через `x-ui.icon`, 16.11.2026),
      у остальных вместо иконки — капсула с числом позиций (серая; у текущего лаймовая и одной ширины под три цифры),
      сверху справа лаймовый бейдж нового; у кабинета — аватар. Без позиций — точка.
      Бар один на всё приложение (data-turbo-permanent): Turbo не пересоздаёт его на переходе, числа новой страницы
@@ -14,7 +14,8 @@
     // Таб экрана — одна дверь с `<body data-nav-tab>` (`Nav::currentTab`).
     $current = \App\Support\Nav::currentTab($user);
 @endphp
-<nav class="tabbar" id="tabbar" aria-label="Разделы" data-controller="tabbar" data-tabbar-shown-value="{{ $current }}" data-at="{{ (int) (microtime(true) * 1000) }}" data-turbo-permanent>
+{{-- Два-три таба (XCAR Tasks) — узкой капсулой по центру (`is-few`, ширина от `--tabs`), как таб-бар iOS 26. --}}
+<nav class="tabbar{{ count($tabs) <= 3 ? ' is-few' : '' }}" style="--tabs: {{ count($tabs) }}" id="tabbar" aria-label="Разделы" data-controller="tabbar" data-tabbar-shown-value="{{ $current }}" data-at="{{ (int) (microtime(true) * 1000) }}" data-turbo-permanent>
     @foreach ($tabs as $tab)
         @if ($tab['logout'] ?? false)
             <form method="post" action="/logout" class="contents">@csrf<button type="submit" class="tab"><span class="tab-mark"><span class="tab-dot"></span></span><span>{{ $tab['label'] }}</span></button></form>

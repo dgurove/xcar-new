@@ -52,7 +52,7 @@
                     @endforeach
                 </div>
                 {{-- md–lg — лентой пилюль вбок. --}}
-                <div class="cabinet-pills -mx-4 flex snap-x snap-mandatory gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:hidden">
+                <div class="cabinet-pills -mx-4 flex snap-x snap-mandatory gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:hidden">
                     @foreach ($groups as $group => $links)
                         @if ($group !== '' && count($groups) > 1)<span class="hidden pb-1 pl-5 pt-3 text-xs uppercase tracking-wide text-ink-muted first:pt-0 lg:block">{{ $group }}</span>@endif
                         @foreach ($links as $link)

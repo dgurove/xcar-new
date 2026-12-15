@@ -131,6 +131,8 @@ enum Icon: string
     case Mail = 'mail';
     /** Отправить (Telegram Web A, 05.12.2026) */
     case Send = 'send';
+    /** Отправить из строки ввода чата — стрелка вверх в лаймовом кружке, как в Сообщениях iOS 26 (16.12.2026, владелец выбрал по макету) */
+    case SendUp = 'send-up';
     /** Сообщение ушло (одна тонкая галочка, как в Telegram, 12.12.2026) */
     case TickSent = 'tick-sent';
     /** Сообщение прочитано (две галочки внахлёст) */
@@ -358,7 +360,7 @@ enum Icon: string
             self::Fullscreen => 'corners-out',
             self::Drag => 'dots-six-vertical',
             self::Sort => 'arrows-down-up',
-            self::Asc => 'arrow-up',
+            self::Asc, self::SendUp => 'arrow-up',
             self::Add => 'plus',
             self::Close, self::Remove => 'x',
             self::Cancel => 'x-circle',
@@ -470,7 +472,7 @@ enum Icon: string
     {
         return match ($this) {
             self::Attention, self::Recommended => 'fill',
-            self::Out, self::Pull, self::Tasks => 'bold',
+            self::Out, self::Pull, self::Tasks, self::SendUp => 'bold',
             self::More, self::Send, self::Reply, self::Telegram, self::Like, self::CatCar, self::CatVan, self::CatTruck, self::CatLong, self::CatTrailer, self::CatSpecial, self::CatMoto, self::TabOffers, self::TabMail, self::TabChats, self::TabMoney, self::TabTasks, self::TabNotifications => 'fill',
             self::Intake, self::Release, self::Inspect, self::CatUnknown => 'bold',
             default => 'regular',
