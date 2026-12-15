@@ -1,4 +1,4 @@
-{{-- Уведомление капсулой (18.11.2026, начальник: «слева, не огромными, в пару строк — аватарка, машина и текст»; владелец выбрал
+{{-- Уведомление карточкой в две строки (16.12.2026, вид iOS 26; до того капсулой в одну строку — 18.11.2026, начальник: «слева, не огромными, в пару строк — аватарка, машина и текст»; владелец выбрал
      вариант «Капсула»): одна строка — лицо (аватар того, кто действовал, логотип вендора или значок события), машина, коротко что;
      наведение разворачивает её вширь до края экрана — весь текст и время. Без машины — заголовок и текст. Рисует сервер
      (`Live\Banner`), в угол ставит banner_controller: важное (лаймовая точка) висит до нажатия или смахивания, обычное уходит само.
@@ -15,14 +15,17 @@
 <div @class(['banner', 'banner--alarm' => $alarm]) data-banner-id="{{ $id }}" @if ($subject) data-subject="{{ $subject }}" @endif @if ($important) data-important @endif data-at="{{ now()->toIso8601String() }}" role="status" title="{{ $title }}{{ $text ? "\n".$text : '' }}">
     <a class="banner-main" @if ($href) href="{{ $href }}" @endif @if ($notice) data-notice="{{ $id }}" data-notice-via="banner" @endif>
         @if ($user)
-            <x-ui.avatar :user="$user" :size="24" class="banner-face"/>
+            <x-ui.avatar :user="$user" :size="32" class="banner-face"/>
         @elseif ($vendor)
             <x-vendor.logo :vendor="$vendor" class="banner-face banner-logo"/>
         @else
-            <span class="banner-face banner-icon"><x-ui.icon :name="$icon" class="size-3.5"/></span>
+            <span class="banner-face banner-icon"><x-ui.icon :name="$icon" class="size-4"/></span>
         @endif
-        <span class="banner-line"><span class="banner-car">{{ $head }}</span>@if ($what) <span class="banner-what">{{ $what }}</span>@endif @if ($more)<span class="banner-more">{{ $more }}</span>@endif</span>
-        <time class="banner-time">сейчас</time>
+        {{-- Две строки, как уведомление iOS 26 (16.12.2026): сверху машина или заголовок и «сейчас», под ними «что» серым до двух строк. --}}
+        <span class="banner-body">
+            <span class="banner-head"><span class="banner-car">{{ $head }}</span><time class="banner-time">сейчас</time></span>
+            @if ($what)<span class="banner-what">{{ $what }}@if ($more)<span class="banner-more">{{ $more }}</span>@endif</span>@endif
+        </span>
         @if ($important)<span class="banner-dot" aria-hidden="true"></span>@endif
     </a>
     <button type="button" class="banner-close" aria-label="Закрыть"><x-ui.icon name="close" class="size-3"/></button>

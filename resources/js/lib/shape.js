@@ -211,17 +211,19 @@ function chatShape(w, h, wide, car = true) {
         return out;
     }
     const col = Math.round(Math.min(448, Math.max(320, w * 0.26)));
+    // Линии у колонки строк нет (16.12.2026) — край даёт цвет колонки.
     const pane = w - col - 1;
-    const out = [['c', 0, 0, col, h, 0, bar], ['c', col, 0, 1, h, 0, 'var(--color-line)'],
+    const out = [['c', 0, 0, col, h, 0, bar],
         ['b', 12, 10, col - 76, 40, 20], ['b', col - 52, 10, 40, 40, 20]];
     for (let y = 60, i = 0; y < h - 20 && i < 14; y += 70, i++) {
         out.push(['b', 18, y + 9, 52, 52, 14], ['t', 82, y + 13, Math.round((col - 150) * (0.8 - (i % 3) * 0.12)), 10, 4],
             ['t', col - 58, y + 13, 36, 8, 4], ['t', 82, y + 32, Math.round((col - 120) * 0.45), 8, 4], ['t', 82, y + 50, Math.round((col - 120) * (0.75 - (i % 2) * 0.2)), 8, 4]);
     }
     const x = col + 1;
-    const top = car ? 100 : 56;
+    // Машина — в строке собеседника капсулой между ним и «⋯» (16.12.2026, как закреп в Telegram).
+    const top = 56;
     out.push(['c', x, 0, pane, top, 0, bar], ['b', x + 16, 10, 36, 36, 18], ['t', x + 62, 15, 180, 10, 4], ['t', x + 62, 33, 90, 8, 4]);
-    if (car) out.push(['b', x + 16, 62, 32, 32, 8], ['t', x + 60, 74, 200, 9, 4], ['t', x + pane - 110, 74, 80, 9, 4]);
+    if (car) out.push(['b', x + 260, 8, pane - 320, 40, 20]);
     bubbles(out, x, pane, h - 80, top + 10);
     out.push(['c', x, h - 64, pane, 64, 0, bar], ['b', x + 16, h - 46, 28, 28, 14], ['b', x + 56, h - 50, pane - 112, 38, 19], ['b', x + pane - 46, h - 48, 34, 34, 17]);
     return out;

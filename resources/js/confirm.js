@@ -22,16 +22,18 @@ export function confirmSheet(message, options = {}) {
         document.getElementById('confirm')?.remove();
         const d = document.createElement('dialog');
         d.id = 'confirm';
-        d.className = 'sheet';
+        // Алерт iOS 26 (16.12.2026): окно по центру и на телефоне (`sheet-center`), заголовок и текст по левому краю, кнопки капсулами —
+        // две рядом («Отмена» слева, глагол справа), три и длинные — столбиком, главная сверху.
+        d.className = 'sheet sheet-center sheet-alert';
         d.dataset.turboTemporary = '';
         d.innerHTML = `
             <h2 class="mb-5 text-lg"></h2>
             <p class="-mt-3 mb-5 whitespace-pre-line text-ink-muted" data-text hidden></p>
             <blockquote class="-mt-2 mb-5 border-l-2 border-surface-3 pl-3 text-ink-muted" data-quote hidden><span data-quote-text></span> <cite class="block text-sm text-ink-dim not-italic" data-quote-by></cite></blockquote>
-            <div class="flex flex-col gap-2 sm:flex-row-reverse sm:flex-wrap">
-                <button type="button" class="btn btn-block sm:min-w-max sm:flex-1 ${danger ? 'btn-danger' : 'btn-accent'}" data-ok></button>
-                <button type="button" class="btn btn-block sm:min-w-max sm:flex-1" data-alt hidden></button>
-                <button type="button" class="btn btn-quiet btn-block sm:min-w-max sm:flex-1" data-cancel></button>
+            <div class="alert-acts">
+                <button type="button" class="btn ${danger ? 'btn-danger' : 'btn-accent'}" data-ok></button>
+                <button type="button" class="btn" data-alt hidden></button>
+                <button type="button" class="btn btn-quiet" data-cancel></button>
             </div>`;
         d.querySelector('h2').textContent = message;
         if (options.warn) d.querySelector('h2').insertAdjacentHTML('beforebegin', '<span class="confirm-warn" aria-hidden="true">!</span>');
@@ -46,9 +48,8 @@ export function confirmSheet(message, options = {}) {
             if (options.alt.strong) alt.classList.add(danger ? 'btn-danger' : 'btn-accent');
             else alt.classList.add('btn-quiet', ...(options.alt.danger ? ['text-danger'] : []));
             alt.hidden = false;
-            // Три кнопки в ряд на ПК не помещаются («Отмена» обрезалась, 11.10.2026) — столбиком, как лист действий iOS.
-            alt.parentElement.classList.remove('sm:flex-row-reverse');
-            alt.parentElement.querySelectorAll('.sm\\:flex-1').forEach((b) => b.classList.remove('sm:flex-1'));
+            // Три кнопки — столбиком, главная сверху, как алерт iOS («Отмена» в ряд не помещалась, 11.10.2026).
+            alt.parentElement.classList.add('is-stack');
         }
         // Абзац — и у нажатой кнопки (19.11.2026, окна «Вы уверены?», `Offers\Warnings`), как подпись и «Отмена».
         const text = options.text || submitter?.dataset?.turboConfirmText || form?.dataset.turboConfirmText;

@@ -125,7 +125,7 @@
     <script>if (window.name === 'xcar-deal'&& window.top !== window.self) { document.documentElement.classList.add('is-embedded'); const ready = () => parent.postMessage({ xcar: 'deal-ready', back: !!document.querySelector('.chat-head') }, '*'); addEventListener('DOMContentLoaded', () => requestAnimationFrame(() => setTimeout(ready))); addEventListener('turbo:load', ready); }</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body data-controller="{{ trim('pwa '.$attributes->get('data-controller')) }}" data-nav-tab="{{ \App\Support\Nav::currentTab(auth()->user()) }}" {{ $attributes->except('data-controller')->merge(['class' => 'antialiased surface-'.$surface->value.$skin.(request()->attributes->get('chat-page') ? ' chat-open' : '').(request()->attributes->get('chats-wide') ? ' chats-wide' : '')]) }}>
+<body data-controller="{{ trim('pwa '.$attributes->get('data-controller')) }}" data-nav-tab="{{ \App\Support\Nav::currentTab(auth()->user()) }}" {{ $attributes->except('data-controller')->merge(['class' => 'antialiased surface-'.$surface->value.$skin.(request()->attributes->get('chat-page') ? ' chat-open' : '').(request()->attributes->get('chat-car') ? ' chat-with-car' : '').(request()->attributes->get('chats-wide') ? ' chats-wide' : '')]) }}>
     {{ $slot }}
     @if ($as = \App\Users\Impersonation::current())
         {{-- Админ в чужом кабинете: плашка на каждом экране, чтобы не забыть, за кого действуешь (место — .impersonation). --}}

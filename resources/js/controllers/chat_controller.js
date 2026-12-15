@@ -53,6 +53,20 @@ export default class extends Controller {
         else this.scroll(this.listTarget.querySelector('#chat-new'));
         this.pinned = this.atBottom();
         this.status = document.querySelector('[data-chat-status]');
+        // Экран чата: строка ввода парит над лентой (16.12.2026) — запас ленты снизу её высотой (растёт поле, чип ответа, превью);
+        // стояли внизу — остаёмся внизу.
+        const bar = this.element.classList.contains('chat-screen') ? this.element.querySelector(':scope > .chat-bar') : null;
+        if (bar && 'ResizeObserver' in window) {
+            this.barObserver = new ResizeObserver(([entry]) => {
+                const h = Math.round(entry.borderBoxSize?.[0]?.blockSize ?? bar.offsetHeight);
+                if (!h || h === this.barH) return;
+                this.barH = h;
+                const keep = this.pinned;
+                this.element.style.setProperty('--chat-bar-h', `${h}px`);
+                if (keep) this.listTarget.scrollTop = this.listTarget.scrollHeight;
+            });
+            this.barObserver.observe(bar);
+        }
         // Шторка чата на ПК грузится лениво: chat:open уходил раньше, чем контроллер подключился, и чат не читался.
         if (this.visible()) this.fetch(true);
     }
@@ -68,6 +82,7 @@ export default class extends Controller {
         this.listTarget.removeEventListener('scroll', this.onListScroll);
         this.listTarget.removeEventListener('load', this.onMediaLoad, true);
         this.topWatcher?.disconnect();
+        this.barObserver?.disconnect();
         this.viewer?.destroy();
         this.viewer = null;
         this.picked.forEach((p) => URL.revokeObjectURL(p.url));
