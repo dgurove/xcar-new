@@ -98,18 +98,16 @@ final class ExtraRequest
     }
 
     /**
-     * Хвост «перед принятием решения»: идёт сделка, поставщику не заплачено, и все отмеченные галки — проверки до решения
-     * (`before_decision`: ПТС, лизинг, фото, осмотр). Подписание, вывоз, ДКП, оплата — решение уже принято (15.12.2026, Sitrak
-     * 7806/046/03674/26: «записать на подписание документов в Москве перед принятием решения» по оплаченной машине). Пока сделка в
+     * Хвост «перед принятием решения»: идёт сделка, поставщику не заплачено и мы не просим подтвердить нашу оплату. Пока сделка в
      * «Согласовании с поставщиком» — нет (30.11.2026, начальник: «какой осмотр перед оплатой, нужно сначала предложение дать»).
      */
     public static function tail(Offer $offer, Collection $picked): string
     {
         $deal = $offer->deal;
-        $checks = $picked->isNotEmpty() && $picked->every(fn (Template $t) => $t->before_decision);
+        $paying = $picked->contains(fn (Template $t) => $t->attach === Template::PAY_PROOF);
         $agreeing = $offer->position(Track::Sale)?->stage->block?->name === Position::AGREE_BLOCK;
 
-        return $checks && $deal && $deal->isActive() && ! $agreeing && ! $deal->supplierPaid() && PaymentProofPdf::files($deal)->isEmpty() ? ' '.self::BEFORE_DECISION : '';
+        return $deal && $deal->isActive() && ! $agreeing && ! $deal->supplierPaid() && PaymentProofPdf::files($deal)->isEmpty() && ! $paying ? ' '.self::BEFORE_DECISION : '';
     }
 
     /**

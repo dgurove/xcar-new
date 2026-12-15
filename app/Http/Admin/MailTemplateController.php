@@ -149,12 +149,11 @@ class MailTemplateController
                 'body' => ['required', 'string', 'max:300'],
                 'choices' => ['nullable', 'string', 'max:2000'],
                 'attach' => ['nullable', Rule::in([Template::PAY_PROOF])],
-                'before_decision' => ['nullable', 'boolean'],
             ], [], ['name' => 'Галка', 'body' => 'Фраза']);
             $choices = array_values(array_unique(array_filter(array_map(fn ($c) => trim((string) $c), preg_split('/\R/u', (string) ($data['choices'] ?? '')) ?: []))));
 
             return ['name' => $data['name'], 'body' => trim((string) preg_replace('/\s+/u', ' ', $data['body'])), 'choices' => $choices ? array_slice($choices, 0, 20) : null,
-                'attach' => $data['attach'] ?? null, 'before_decision' => (bool) ($data['before_decision'] ?? false), 'kind' => Template::REQUEST, 'scope' => Scope::Offers, 'subject' => null, 'intent' => null];
+                'attach' => $data['attach'] ?? null, 'kind' => Template::REQUEST, 'scope' => Scope::Offers, 'subject' => null, 'intent' => null];
         }
         $data = $request->validate([
             'name' => ['required', 'string', 'max:80'],
