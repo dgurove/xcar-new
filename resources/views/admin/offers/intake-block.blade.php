@@ -20,7 +20,8 @@
     {{-- Срок — нажатием на заголовок (06.12.2026, владелец: «как нормально срок поменять, я охуею до 7 дней по 1ч прокликивать»):
          шторка «Показ» строки «Цен» (`x-offer.showing-row`, событие `showing-{номер}:open`), «Конец приёма» — календарём. --}}
     <button type="button" class="flex flex-wrap items-baseline gap-x-2 text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="showing-{{ $n }}:open">
-        <h2 class="flex items-center gap-1 text-base">{{ $endless ? 'Приём без срока' : ($live ? 'Приём до '.\App\Support\Ago::day($closeAt, true) : 'Приём закрыт') }}<x-ui.icon name="edit" class="size-4 shrink-0 text-ink-dim"/></h2>
+        {{-- Срочное (15.12.2026, «Сделать срочным…» из «⋯», `MakeUrgent`) — огонёк и слово «Срочно» цветом огня перед сроком. --}}
+        <h2 class="flex items-center gap-1 text-base">@if ($offer->isUrgent())<x-ui.icon name="urgent" fill class="size-4 shrink-0 text-fire"/><span><span class="text-fire">Срочно</span>, приём до {{ \App\Support\Ago::day($closeAt, true) }}</span>@else{{ $endless ? 'Приём без срока' : ($live ? 'Приём до '.\App\Support\Ago::day($closeAt, true) : 'Приём закрыт') }}@endif<x-ui.icon name="edit" class="size-4 shrink-0 text-ink-dim"/></h2>
         @if ($endless)
             @if (\App\Offers\SaleTerm::untilRelease($offer))<span class="text-sm text-ink-muted">до заявки на выдачу</span>@endif
         @elseif ($live)

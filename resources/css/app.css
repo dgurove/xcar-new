@@ -3520,6 +3520,8 @@ html.kb-open { --home-gap: 0px; }
   .menu-item > svg { flex: none; width: 1.25rem !important; height: 1.25rem !important; color: inherit !important; }
   /* Свой цвет значка — только у знаков-символов («Заморозить доступ» — снежинка ледяная, 14.12.2026, владелец: «значок заморозки покрась»). */
   .menu-item > svg.menu-tint { color: var(--color-ice-deep) !important; }
+  /* «Срочно…» и «Сделать срочным» — огонёк цветом огня (15.12.2026; до того правило выше красило его в цвет подписи). */
+  .menu-item > svg.menu-fire { color: var(--color-fire) !important; }
   /* Пункт открывает шторку или окно — «›» справа, без «…» в подписи (как подменю в iOS 26: «Due Date ›»). */
   .menu-item.is-next::after {
     content: ''; flex: none; width: 1rem; height: 1rem; margin-inline-start: auto; background: var(--color-ink-dim);

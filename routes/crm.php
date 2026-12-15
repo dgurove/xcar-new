@@ -395,6 +395,9 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         Route::post('/offers/{offer}/extend', [OfferController::class, 'extend']);
         Route::post('/offers/{offer}/lower-price', [OfferController::class, 'lowerPrice']);
         Route::post('/offers/{offer}/no-bids', [OfferController::class, 'notifyNoBids'])->middleware('throttle:6,1');
+        // «Сделать срочным…» у машины в продаже и «Снять срочность» (15.12.2026, `MakeUrgent`).
+        Route::post('/offers/{offer}/urgent', [OfferController::class, 'urgent'])->middleware('throttle:6,1');
+        Route::delete('/offers/{offer}/urgent', [OfferController::class, 'calm']);
         // «Открыть всем сейчас…» — снять эксклюзив за оценку у машины в продаже (09.11.2026, `Exclusive`).
         Route::post('/offers/{offer}/exclusive-off', [OfferController::class, 'exclusiveOff']);
         // «На аукцион» (13.10.2026): отправить сейчас или по истечении срока; DELETE — отменить или убрать с аукциона.

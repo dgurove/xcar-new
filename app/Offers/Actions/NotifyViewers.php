@@ -93,6 +93,31 @@ final class NotifyViewers
         return count($due);
     }
 
+    /**
+     * Сделали срочной уже опубликованную (`MakeUrgent`, 15.12.2026): громкое «Срочно …» каждому, кому машина открыта, — и
+     * тем, кому уже писали, — и их покупателям. Неуведомлённым отметка ставится здесь же: часы второй раз не напишут.
+     *
+     * @return int сколько менеджеров уведомили
+     */
+    public function urgent(Offer $offer): int
+    {
+        if ($offer->state !== OfferState::Open || ! $offer->isUrgent()) {
+            return 0;
+        }
+        $ids = DB::table('offer_viewers')->where('offer_id', $offer->id)->where('opens_at', '<=', now())->pluck('user_id')->all();
+        if (! $ids) {
+            return 0;
+        }
+        OfferViewer::where('offer_id', $offer->id)->whereIn('user_id', $ids)->whereNull('notified_at')->update(['notified_at' => now()]);
+        $managers = User::whereIn('id', $ids)->whereNull('rejected_at')->get()
+            ->filter(fn (User $u) => $offer->regionOpenTo($u) && $offer->isVisibleTo($u))->values();
+        $this->badges($managers);
+        $managers->each(fn (User $u) => $u->notify(new UrgentOfferNotice($offer, $u)));
+        $this->buyers([$offer->id => $managers->pluck('id')->all()], collect([$offer->id => $offer]));
+
+        return $managers->count();
+    }
+
     /** Часы: у открытых — наступившие волны и вышедший слот, по человеку одним уведомлением. */
     public function due(): int
     {

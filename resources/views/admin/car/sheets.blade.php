@@ -6,6 +6,7 @@
 @if (($closedDeal = $offer->lastDeal) && \App\Offers\Actions\ReopenDeal::allows($closedDeal, auth()->user()))<x-deal.reopen-sheet :deal="$closedDeal"/>@endif
 @if ($car->sellsAtAuction())<x-offer.auction-sale-sheet :offer="$offer"/>@endif
 @if ($publishItems && ! $publishButton)<x-offer.urgent-sheet :offer="$offer"/><x-offer.day-sheet :offer="$offer"/>@endif
+@if (($intake ?? false) && \App\Offers\Actions\MakeUrgent::allows($offer))<x-offer.urgent-sheet :offer="$offer" open/>@endif
 @if ($askMenu && $managers->isNotEmpty())<x-offer.estimate-ask :offer="$offer" :managers="$managers" :trigger="false"/>@endif
 @if ($giveMenu)<x-offer.give-sheet :offer="$offer"/>@endif
 {{-- «Отказ от сделки…» (03.12.2026, `RefuseDeal`): шторка и «Отдать другому менеджеру» из неё (у сделки «Отдать…» в меню нет). --}}

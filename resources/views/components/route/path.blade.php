@@ -161,6 +161,10 @@
     $undo = \App\Workflow\Actions\StepBack::undoable($offer, $position->track);
     // «Продлить срок» (19.01.2027, начальник): шагу с часами — +1 день, +3 дня, до даты (`ExtendDeadline`).
     $extend = $position->deadline_at !== null && auth()->user()?->canEditDeals();
+    // «Сделать срочным…» / «Снять срочность» у машины в продаже (15.12.2026, владелец: «в доп меню „сделать срочным“»,
+    // `MakeUrgent`) — в «⋯» шага «Продажи», в группе продления; шторка «Срочно» — `admin.car.sheets`.
+    $urgentMenu = $position->track === \App\Workflow\Track::Sale && auth()->user()?->isAdmin() && $offer->state === \App\Offers\OfferState::Open && ! $offer->refused_at
+        ? (\App\Offers\Actions\MakeUrgent::allows($offer) ? 'make' : ($offer->isUrgent() ? 'calm' : null)) : null;
     // Черновик без цены продажи (владелец 04.10.2026): первый шаг продажи — назначить цену, а не «Выставить в продажу». Шаг не
     // из маршрута — он стоит перед ним текущим с «Оценить» (`/offers/{n}/rate`), а этап маршрута ждёт впереди серым.
     // «Неразобранное» (14.12.2026) — цену не назначают, пока не решили, предложение ли это (`now-block`).
@@ -320,9 +324,9 @@
                             <span class="step-title block">{{ $stage->name }}</span>
                         </span>
                         <x-task.owner :tasks="$stepTasks"/>
-                        @if ($taskStaff || $breaks->isNotEmpty() || $undo || $extend || $forManager->isNotEmpty() || $freezeDebts->isNotEmpty() || $viewMenu || in_array($position->letterStatus(), ['unsent', 'failed', 'bounced'], true))
+                        @if ($taskStaff || $breaks->isNotEmpty() || $undo || $extend || $urgentMenu || $forManager->isNotEmpty() || $freezeDebts->isNotEmpty() || $viewMenu || in_array($position->letterStatus(), ['unsent', 'failed', 'bounced'], true))
                             {{-- «⋯» шага — общей пилюлей со шторкой действий (`x-ui.more`, 12.11.2026). --}}
-                            @php $stepGroup = $undo || $extend || in_array($position->letterStatus(), ['unsent', 'failed', 'bounced'], true); @endphp
+                            @php $stepGroup = $undo || $extend || $urgentMenu || in_array($position->letterStatus(), ['unsent', 'failed', 'bounced'], true); @endphp
                             <x-ui.more :id="$menu" class="ml-auto mt-0.5 shrink-0">
                                     {{-- Задачи машины: передать, поручить, поручение сделано или отменить (шторки — `admin.car.task-plate`). --}}
                                     @if ($taskStaff)
@@ -342,6 +346,11 @@
                                         </div>
                                     @endif
                                     @if ($stepGroup)<div class="menu-group">@endif
+                                    @if ($urgentMenu === 'make')
+                                        <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="urgent:open"><x-ui.icon name="urgent" fill class="size-5 menu-fire"/>Сделать срочным</button>
+                                    @elseif ($urgentMenu === 'calm')
+                                        <form method="post" action="/offers/{{ $n }}/urgent" class="contents" data-turbo-confirm="Снять срочность?" data-turbo-confirm-text="Огонёк погаснет, кому машина уже открыта, у того она останется" data-turbo-confirm-label="Снять">@csrf @method('delete')<button class="menu-item w-full" role="menuitem"><x-ui.icon name="urgent" class="size-5"/>Снять срочность</button></form>
+                                    @endif
                                     {{-- Отмена шага, которым сюда пришли (StepBack); сразу после нажатия она же — «Отменить» в тосте. --}}
                                     @if ($undo)
                                         @php $undoText = $undo['label'] ? 'Отменить «'.$undo['label'].'»' : 'Вернуть на «'.$undo['to']->name.'»'; @endphp

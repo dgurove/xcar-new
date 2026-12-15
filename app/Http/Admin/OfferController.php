@@ -1713,6 +1713,24 @@ class OfferController
         return back()->with('toast', 'Цена продажи '.Money::rub($raw));
     }
 
+    /** «Сделать срочным…» у машины в продаже (15.12.2026, `MakeUrgent`): свой срок приёма, всем сразу, громко. */
+    public function urgent(Request $request, Offer $offer, \App\Offers\Actions\MakeUrgent $make)
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        $request->validate(['urgent_until' => ['required', 'string', 'max:30']], ['urgent_until.required' => 'Нужен срок приёма']);
+        $n = $make($offer, Slots::urgentUntil($request->input('urgent_until')), $request->user());
+
+        return back()->with('toast', 'Срочно, приём до '.Ago::day($offer->refresh()->bids_close_at, true).($n ? ', уведомили '.$n.' '.Plural::of($n, ['менеджера', 'менеджеров', 'менеджеров']) : ''));
+    }
+
+    public function calm(Request $request, Offer $offer, \App\Offers\Actions\MakeUrgent $make)
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        $make->calm($offer, $request->user());
+
+        return back()->with('toast', 'Срочность снята');
+    }
+
     public function notifyNoBids(Request $request, Offer $offer, NoBidsAlarm $alarm)
     {
         abort_unless($offer->state === OfferState::Open && $offer->bidsOpen(), 422);
