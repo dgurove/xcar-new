@@ -106,8 +106,10 @@
             @endforeach
             @if ($tools)
                 @if ($alarm)<x-ui.header-btn name="alarm" wide/>@endif
-                <x-ui.header-btn name="notifications" wide :badges="$badges"/>
-                @if ($site || $crmChats)<x-ui.header-btn :name="$site ? 'favorites' : 'chats'" wide :badges="$badges"/>@endif
+                {{-- Квадрата чатов в CRM на ПК нет (16.12.2026, владелец: «у нас уже и так есть кнопка чатов» — капсула «Чаты» в этом же ряду),
+                     колокольчик — шириной двух квадратов, число в нём кнопку не двигает. --}}
+                <x-ui.header-btn name="notifications" wide :double="! $site" :badges="$badges"/>
+                @if ($site)<x-ui.header-btn name="favorites" wide :badges="$badges"/>@endif
             @endif
         </div>
     </div>

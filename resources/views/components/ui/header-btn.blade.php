@@ -1,8 +1,9 @@
 {{-- Квадратная кнопка шапки, одна на оба ряда: избранное, чаты, уведомления со шторкой, тревога, тема. Телефон — квадрат
      header-sq со значком 18 px, ПК (wide) — капсула ряда header-h со значком 16 px и своими id шторки. --}}
-@props(['name', 'wide' => false, 'badges' => []])
+@props(['name', 'wide' => false, 'badges' => [], 'double' => false])
 @php
-    $class = fn (bool $relative) => ($wide ? 'header-btn header-btn-square header-h' : 'header-btn header-sq').($relative ? ' relative' : '').($wide ? ' min-w-[1.875rem]' : '');
+    // `double` — ширина двух квадратов ряда (колокольчик CRM на ПК, где квадрата чатов нет): число растёт внутри, кнопка не сдвигается.
+    $class = fn (bool $relative) => ($wide ? 'header-btn header-btn-square header-h' : 'header-btn header-sq').($relative ? ' relative' : '').($wide ? ($double ? ' min-w-16' : ' min-w-[1.875rem]') : '');
     $size = $wide ? 'size-4' : 'size-[18px]';
     $tail = $wide ? '-wide' : '';
     $link = ['favorites' => ['/account/favorites', 'favorite', 'Избранное'], 'chats' => ['/work/chats', 'chat', 'Чаты']][$name] ?? null;
