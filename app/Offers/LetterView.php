@@ -46,6 +46,8 @@ final class LetterView
         $contactItem = $items->firstWhere('key', ManagerView::CONTACT);
         // Контакт для получения нужен менеджеру (забирает сам и не видел, `ContactDue`) — и в окне из письма, даже если в письме его нет.
         if (($hasContact || ContactDue::due($deal)) && $contactItem['can']) {
+            // Подпись по письму: ответ про осмотр — «Контакт для осмотра» (`ContactPurpose`).
+            $contactItem['sub'] = (string) preg_replace('/^Контакт для \S+/u', ContactPurpose::label($deal, $letter), (string) $contactItem['sub']);
             $letterItems->prepend($contactItem);
         }
         // Сообщение менеджеру — наш текст по шаблону (счёт, «договор готов», `Disclosures::templated`); в «договор готов» адрес и что

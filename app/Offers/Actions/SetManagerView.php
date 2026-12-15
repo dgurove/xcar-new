@@ -88,7 +88,7 @@ final class SetManagerView
         $moved = false;
         if ($disclose || $step || $letter || $reviews) {
             $result = ($this->disclose)($deal, $by, $disclose, $step, null, $letter, card: $letter === null && ! $reviews,
-                lead: $contact && $words === [] ? 'Контакт для получения ТС' : null);
+                lead: $contact && $words === [] ? \App\Offers\ContactPurpose::lead($deal, $letter) : null);
             $moved = $result['moved'];
             // Контакт без телефона (одно имя) — `Disclose` флаг не ставит.
             if ($contact && ! ManagerView::sees($deal->fresh(), ManagerView::CONTACT)) {

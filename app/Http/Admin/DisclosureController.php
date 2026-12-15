@@ -89,7 +89,7 @@ class DisclosureController
         }
         $step = isset($data['step']) ? Outcome::find($data['step']) : null;
         ['moved' => $moved] = $disclose($deal, $request->user(), $items, $step, message: $message, card: $card,
-            lead: $card && collect($items)->whereIn('kind', ['name', 'phone', 'address'])->isNotEmpty() ? 'Контакт для получения ТС' : null);
+            lead: $card && collect($items)->whereIn('kind', ['name', 'phone', 'address'])->isNotEmpty() ? \App\Offers\ContactPurpose::lead($deal, $message) : null);
         // Шаг ушёл на этап с нашим письмом («Договор готов» → «Свободное время для подписания», 11.11.2026) — сразу вопрос про
         // письмо (`LetterPrompt`), как после «Принять»: черновик уже с днями покупателя.
         $offer = $deal->offer->fresh();

@@ -41,14 +41,14 @@ final class DiscloseFromTelegram
         $items = $view['items']->keyBy('key');
         // Файл — именем, как его прислали («Дк и акт Scania.pdf»), а не именем на диске с дефисами; счёт — «Счёт поставщика».
         $attached = LetterFiles::of($letter);
-        $label = function (string $k) use ($items, $attached, $deal): string {
+        $label = function (string $k) use ($items, $attached, $deal, $letter): string {
             $i = $items[$k];
             $sent = ($i['media'] ?? null)
                 ? $attached->first(fn ($a) => LetterFiles::existing($deal->offer, $a)?->id === $i['media']->id)?->filename
                 : ($i['file'] ?? null);
 
             return match (true) {
-                $k === ManagerView::CONTACT => 'Контакт для получения',
+                $k === ManagerView::CONTACT => \App\Offers\ContactPurpose::label($deal, $letter),
                 ($i['short'] ?? null) === 'счёт' => 'Счёт поставщика',
                 (bool) $sent => (string) $sent,
                 default => (string) $i['label'],
