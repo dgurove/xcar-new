@@ -6,7 +6,6 @@ use App\Mail\Direction;
 use App\Mail\Message;
 use App\Mail\Template;
 use App\Offers\Documents\PaymentProofPdf;
-use App\Workflow\Position;
 use App\Workflow\Track;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -98,17 +97,21 @@ final class ExtraRequest
     }
 
     /**
-     * Хвост «перед принятием решения»: идёт сделка, поставщику не заплачено и мы не просим подтвердить нашу оплату. Пока сделка в
-     * «Согласовании с поставщиком» — нет (30.11.2026, начальник: «какой осмотр перед оплатой, нужно сначала предложение дать»).
+     * Хвост «перед принятием решения» — только до «Беру в работу» (15.12.2026, владелец по Sitrak C7H 7806/046/03674/26:
+     * «Просьба записать на подписание документов в Москве перед принятием решения» по оплаченной машине; «как только подтвердили
+     * актуальность, мы заднюю давать не имеем права»): идёт сделка, она на шагах до согласия менеджера (`BEFORE_TAKE`) и менеджер
+     * на ней ещё не соглашался (`ExtraAsk::consented`). До 15.12 хвост писался после «Согласования с поставщиком» до оплаты.
      */
     public static function tail(Offer $offer, Collection $picked): string
     {
         $deal = $offer->deal;
-        $paying = $picked->contains(fn (Template $t) => $t->attach === Template::PAY_PROOF);
-        $agreeing = $offer->position(Track::Sale)?->stage->block?->name === Position::AGREE_BLOCK;
+        $stage = $offer->position(Track::Sale)?->stage->name;
 
-        return $deal && $deal->isActive() && ! $agreeing && ! $deal->supplierPaid() && PaymentProofPdf::files($deal)->isEmpty() && ! $paying ? ' '.self::BEFORE_DECISION : '';
+        return $deal && $deal->isActive() && in_array($stage, self::BEFORE_TAKE, true) && ! ExtraAsk::consented($deal) ? ' '.self::BEFORE_DECISION : '';
     }
+
+    /** Шаги сделки до «Беру в работу». */
+    public const BEFORE_TAKE = ['Выбор подтверждения', 'Письмо о покупке', 'Ждём письмо поставщика', 'Согласие менеджера'];
 
     /**
      * Письмо шага и просьба одним письмом (`ExtraWant::stageLetter`): текст шаблона, точка в конце, абзацем «Просьба …». Без галок

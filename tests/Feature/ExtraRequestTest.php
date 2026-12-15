@@ -102,7 +102,7 @@ class ExtraRequestTest extends TestCase
 
     /**
      * Подтверждение с галками доп. запроса (30.11.2026, Beiben Z691/046/08214/26): письмо о покупке и просьба — одним письмом, оно
-     * засчитано и шагу, и просьбе; «перед принятием решения» до согласования с поставщиком не пишется.
+     * засчитано и шагу, и просьбе; до «Беру в работу» — «перед принятием решения».
      */
     public function test_bid_request_goes_with_the_purchase_letter(): void
     {
@@ -127,16 +127,16 @@ class ExtraRequestTest extends TestCase
         $ask = ExtraAsk::where('deal_id', $offer->deal->id)->firstOrFail();
         $this->assertSame(ExtraAsk::WANTED, $ask->phase());
 
-        // Окно письма шага — с галками просьбы, одним текстом, без «перед принятием решения».
+        // Окно письма шага — с галками просьбы, одним текстом, до «Беру в работу» — «перед принятием решения».
         $url = $offer->vendorLetterUrl();
         $this->assertStringContainsString('&extra=1', $url);
         $this->assertSame($url, ExtraWant::letterUrl($ask, $offer));
         $body = ExtraRequest::withLetter('Выражаем интерес в покупке ТС за 1 000 000 ₽', $offer, $picked);
-        $this->assertSame("Выражаем интерес в покупке ТС за 1 000 000 ₽.\n\nПросьба прислать ПТС и согласовать осмотр.", $body);
+        $this->assertSame("Выражаем интерес в покупке ТС за 1 000 000 ₽.\n\nПросьба прислать ПТС и согласовать осмотр перед принятием решения.", $body);
 
         DB::table('mail_accounts')->insert(['slug' => 'deal', 'title' => 'deal', 'email' => 'deal@xcar.ru', 'scope' => 'offers', 'is_active' => true,
             'imap_host' => 'x', 'imap_username' => 'x', 'imap_password' => 'x', 'smtp_host' => 'x', 'smtp_username' => 'x', 'smtp_password' => 'x']);
-        $this->withoutMiddleware(TouchSeen::class)->actingAs($admin)->withHeader('Turbo-Frame', 'letters-frame')->get('http://crm.xcar.localhost'.$url)->assertOk()->assertSee('Просьба прислать ПТС и согласовать осмотр.', false)->assertDontSee('перед принятием решения');
+        $this->withoutMiddleware(TouchSeen::class)->actingAs($admin)->withHeader('Turbo-Frame', 'letters-frame')->get('http://crm.xcar.localhost'.$url)->assertOk()->assertSee('Просьба прислать ПТС и согласовать осмотр перед принятием решения.', false);
         $this->actingAs($admin)->post('http://crm.xcar.localhost/work/mail', ['account' => 'deal', 'to' => 'implementation@alfastrah.ru', 'subject' => $offer->claim_ref,
             'body' => '<div>'.$body.'</div>', 'offer' => $offer->id, 'template' => (string) $position()->stage->template_id, 'extra' => $picked->pluck('id')->all()])->assertRedirect();
         $letter = Message::where('direction', 'out')->latest('id')->firstOrFail();
