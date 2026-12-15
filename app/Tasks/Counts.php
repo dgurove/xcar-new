@@ -56,6 +56,16 @@ final class Counts
         }, null);
     }
 
+    /** Подпись счётчика задач для экранного диктора (`x-task.capsule`). */
+    public static function words(int $now, int $late): string
+    {
+        if ($now === 0) {
+            return 'Задачи, на сегодня всё сделано';
+        }
+
+        return 'Задачи, на сегодня '.$now.($late > 0 ? ', из них просрочено '.$late : '');
+    }
+
     /** @param list<int> $userIds */
     public static function forget(array $userIds): void
     {

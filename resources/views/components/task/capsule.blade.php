@@ -1,7 +1,26 @@
-{{-- Число задач у логотипа CRM (13.12.2026, владелец: «только просрочено и сегодня»): серая капсула, есть просроченные — красная.
-     Обёртка есть всегда — её меняет поток `/live/badges` (`live/badges-stream`). Только сотрудникам сделок в CRM. --}}
+{{-- Счётчик задач вместо логотипа CRM (15.12.2026, владелец выбрал «Стеклянную капсулу iOS 26» из макетов: «стекло понравилось!!!»;
+     до того — серая капсула числа у логотипа, 13.12.2026). Стекло, как у кнопок шапки (`.header-btn`), внутри две группы, как
+     сгруппированные кнопки панели iOS: просроченные — красным «!» с числом, задачи на сегодня — списком с числом; просрочки нет —
+     красная группа уезжает, задач нет — лаймовая галочка. Числа — `Tasks\Counts` (открытые не тихие задачи со сроком до конца дня).
+     Нажатие — «Задачи» (корень CRM). Живое обновление: `/live/badges` меняет только `<data data-task-capsule>` (`bare`, с подписью
+     для диктора `data-label`), цифры сменяет `task_count_controller` — как numericText в iOS: только изменившаяся цифра, со сдвигом и размытием. --}}
+@props(['wide' => false, 'bare' => false])
 @php
     $me = auth()->user();
-    $c = $me && $me->canEditDeals() && \App\Support\Surface::current() === \App\Support\Surface::Crm ? \App\Tasks\Counts::of($me) : ['now' => 0, 'late' => 0];
+    $c = $me && \App\Support\Surface::current() === \App\Support\Surface::Crm ? \App\Tasks\Counts::of($me) : ['now' => 0, 'late' => 0];
+    $now = $c['now'];
+    $late = min($c['late'], $now);
+    $today = $now - $late;
+    $num = fn (int $n) => $n > 99 ? '99+' : (string) $n;
+    $label = \App\Tasks\Counts::words($now, $late);
 @endphp
-<span class="task-capsule-wrap" data-task-capsule>@if ($c['now'] > 0)<span @class(['task-capsule nums', 'is-late' => $c['late'] > 0]) title="Задачи: просрочено и сегодня">{{ $c['now'] > 99 ? '99+' : $c['now'] }}</span>@endif</span>
+@if ($bare)
+<data data-task-capsule data-task-count-target="src" value="{{ $now }}" data-late="{{ $late }}" data-label="{{ $label }}"></data>
+@else
+<a href="/" data-controller="task-count" data-now="{{ $now }}" data-late="{{ $late }}" aria-label="{{ $label }}" @class(['task-glass', 'task-glass--wide' => $wide, 'is-late' => $late > 0, 'is-clear' => $now === 0, 'no-today' => $now > 0 && $today === 0])>
+    <data data-task-capsule data-task-count-target="src" value="{{ $now }}" data-late="{{ $late }}" data-label="{{ $label }}"></data>
+    <span class="tg-group tg-late" data-task-count-target="lateGroup"><x-ui.icon name="attention" class="tg-icon"/><span class="tg-num" data-task-count-target="late">{{ $num($late) }}</span></span>
+    <span class="tg-sep" aria-hidden="true"></span>
+    <span class="tg-group tg-today" data-task-count-target="todayGroup"><span class="tg-sym"><x-ui.icon name="tasks" class="tg-icon tg-list"/><x-ui.icon name="done" bold class="tg-icon tg-ok"/></span><span class="tg-num" data-task-count-target="today">{{ $num($today) }}</span></span>
+</a>
+@endif

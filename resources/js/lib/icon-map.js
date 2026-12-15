@@ -142,6 +142,7 @@ export const ICONS = {
     'blocked': ['i-prohibit', '0 0 256 256'],
     'attention': ['i-warning-circle-fill', '0 0 256 256'],
     'recommended': ['i-check-circle-fill', '0 0 256 256'],
+    'tasks': ['i-list-checks-bold', '0 0 256 256'],
     'lock': ['i-lock', '0 0 256 256'],
     'state': ['i-stack', '0 0 256 256'],
     'label': ['i-flag', '0 0 256 256'],

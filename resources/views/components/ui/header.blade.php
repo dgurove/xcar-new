@@ -1,6 +1,7 @@
 {{-- Шапка всех четырёх хостов одним видом (11.10.2026, владелец: «разные, разного размера»). Телефон: логотип по
-     центру, квадраты по бокам. Десктоп: знак и два ряда капсул — справочное и разделы; «назад» здесь только на телефоне,
-     на десктопе он у заголовка (x-ui.back). --}}
+     центру, по бокам стеклянные группы кнопок. Десктоп: знак и два ряда капсул — справочное и разделы; «назад» здесь только на
+     телефоне, на десктопе он у заголовка (x-ui.back). В CRM у вошедшего вместо логотипа — счётчик задач (`x-task.capsule`,
+     15.12.2026): на телефоне капсулой по центру, на ПК плиткой во весь рост двух рядов. --}}
 @props(['back' => null])
 @php
     $surface = \App\Support\Surface::current();
@@ -37,7 +38,7 @@
          второе своё (сайт — избранное, CRM — чаты; у парковки и логистики второго нет), в глубине раздела — «‹» квадратом;
          справа колокольчик и тема. --}}
     <div class="container-site grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-2 md:hidden">
-        <div class="flex items-center gap-1 justify-self-start">
+        <div @class(['flex items-center justify-self-start', 'header-glass' => $back || $tools])>
             @if ($back)
                 <a href="{{ $back[1] }}" class="header-btn header-sq" aria-label="Назад" title="Назад" data-controller="back" data-action="back#go" data-turbo-action="replace">
                     <x-ui.icon name="back" class="-ml-px size-5"/>
@@ -49,8 +50,13 @@
                 @if ($site || $crmChats)<x-ui.header-btn :name="$site ? 'favorites' : 'chats'" :badges="$badges"/>@endif
             @endif
         </div>
-        <a href="{{ $home }}" class="header-brand relative flex items-center justify-self-center" aria-label="XCAR"><x-ui.brand wide class="h-10 max-w-[9.75rem] object-contain"/>@if ($surface === \App\Support\Surface::Crm && $user)<x-task.capsule/>@endif</a>
-        <div class="flex items-center gap-1 justify-self-end">
+        @if ($surface === \App\Support\Surface::Crm && $user)
+            {{-- В CRM вместо логотипа — счётчик задач (15.12.2026, владелец: «от надписи CRM избавляемся»). --}}
+            <span class="flex justify-self-center"><x-task.capsule/></span>
+        @else
+            <a href="{{ $home }}" class="header-brand relative flex items-center justify-self-center" aria-label="XCAR"><x-ui.brand wide class="h-10 max-w-[9.75rem] object-contain"/></a>
+        @endif
+        <div class="header-glass flex items-center justify-self-end">
             @if ($tools)
                 <x-ui.header-btn name="notifications" :badges="$badges"/>
             @elseif (! $user)
@@ -62,10 +68,12 @@
 
     {{-- Десктоп --}}
     <div class="container-site hidden grid-cols-[auto_1fr] items-start gap-1 py-2 md:grid">
-        {{-- Компактный знак на два ряда: xcar, P, эвакуатор (широкий — вписан по ширине, `object-contain`) вписаны в одну коробку 64 px, чтобы были одного размера; у CRM — та же
-             надпись, что на телефоне, ниже ростом и по центру рядов. --}}
-        @if ($surface === \App\Support\Surface::Crm)
-            <a href="{{ $home }}" class="header-brand relative row-span-2 mr-2 flex shrink-0 items-center self-center" aria-label="XCAR"><x-ui.brand class="h-9"/>@if ($user)<x-task.capsule/>@endif</a>
+        {{-- Компактный знак на два ряда: xcar, P, эвакуатор (широкий — вписан по ширине, `object-contain`) вписаны в одну коробку 64 px, чтобы были одного размера; у CRM без входа — та же
+             надпись, что на телефоне, ниже ростом и по центру рядов; с входом — счётчик задач. --}}
+        @if ($surface === \App\Support\Surface::Crm && $user)
+            <span class="row-span-2 flex shrink-0 items-center self-center"><x-task.capsule wide/></span>
+        @elseif ($surface === \App\Support\Surface::Crm)
+            <a href="{{ $home }}" class="header-brand relative row-span-2 mr-2 flex shrink-0 items-center self-center" aria-label="XCAR"><x-ui.brand class="h-9"/></a>
         @else
             <a href="{{ $home }}" class="header-mark row-span-2 mr-2" aria-label="XCAR"><x-ui.brand class="h-16 max-w-16 object-contain"/></a>
         @endif

@@ -5465,13 +5465,49 @@ html.kb-open { --home-gap: 0px; }
   .task-owner { margin-left: auto; flex: none; display: flex; align-items: center; gap: .5rem; font-size: var(--text-sm); line-height: 1.125rem; align-self: flex-end; }
   .task-owner-faces { display: flex; }
   .task-owner-faces .avatar + .avatar { margin-left: -.375rem; outline: 2px solid var(--color-surface); }
-  /* Капсула у логотипа CRM (`x-task.capsule`): справа от знака, сам знак не сдвигает — на телефоне он по центру. */
-  /* На телефоне знак во всю ширину между кнопками — капсула значком в его правом верхнем углу; на ПК — справа от знака. */
-  .task-capsule-wrap { position: absolute; right: -.375rem; top: -.125rem; display: flex; }
-  @media (width >= 48rem) { .task-capsule-wrap { right: auto; left: 100%; top: 50%; translate: 0 -50%; margin-left: .375rem; } }
-  .task-capsule { min-width: 1.25rem; height: 1.25rem; padding-inline: .375rem; border-radius: 999px; background: var(--color-surface-3);
-    color: var(--color-ink-muted); font-size: var(--text-xs); line-height: 1.25rem; text-align: center; }
-  .task-capsule.is-late { background: var(--color-danger); color: #fff; }
+  /* Счётчик задач вместо логотипа CRM (`x-task.capsule`, `task_count_controller`, 15.12.2026, владелец выбрал «Стеклянную капсулу
+     iOS 26»): стекло кнопок шапки (`--glass*` у `.header`), две группы — просроченные красным «!» и задачи на сегодня списком; цифры
+     круглым системным (на iPhone и Mac — SF Rounded, как числа в Напоминаниях и на часах; иначе — шрифт приложения), 600. */
+  .task-glass { display: inline-flex; align-items: center; height: 2.5rem; padding-inline: .25rem; border-radius: 999px; white-space: nowrap;
+    background: var(--glass); box-shadow: var(--glass-edge), var(--glass-lift); contain: layout paint;
+    color: var(--color-ink); font-family: ui-rounded, var(--font-sans); font-size: var(--text-lg); font-weight: 600; line-height: 1;
+    -webkit-tap-highlight-color: transparent; transition: background-color var(--dur-fast); }
+  @media (hover: hover) { .task-glass:hover { background: var(--glass-hover); } }
+  .task-glass:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+  /* ПК (15.12.2026, владелец: «высотой в две строки, а не болтался»): плитка во весь рост двух рядов капсул (2 × 1,875 + 0,25),
+     углы прямые, как у квадратов ряда и у краёв капсул к ней (начальник: крайние края — прямоугольные). */
+  .task-glass--wide { height: 4rem; border-radius: 0; padding-inline: .5rem; font-size: var(--text-2xl); }
+  .task-glass--wide .tg-group { padding-inline: .75rem; gap: .5rem; max-width: 9rem; }
+  .tg-group { display: flex; align-items: center; gap: .375rem; padding-inline: .625rem; max-width: 7.5rem; overflow: hidden;
+    transition: max-width .5s cubic-bezier(.32, 1.2, .45, 1), padding .5s, opacity .3s; }
+  .tg-icon { width: 1.25rem; height: 1.25rem; flex: none; }
+  .task-glass--wide .tg-icon { width: 1.5rem; height: 1.5rem; }
+  .tg-late { color: var(--color-danger); }
+  .tg-today { color: var(--color-ink); }
+  .tg-sym { position: relative; display: grid; flex: none; }
+  .tg-sym > * { grid-area: 1 / 1; transition: opacity .25s, transform .45s cubic-bezier(.3, 1.5, .5, 1), filter .25s; }
+  .tg-list { color: var(--color-ink-muted); }
+  .tg-ok { color: var(--color-accent); opacity: 0; transform: scale(.3); filter: blur(3px); }
+  .task-glass.is-clear .tg-list { opacity: 0; transform: scale(.3); filter: blur(3px); }
+  .task-glass.is-clear .tg-ok { opacity: 1; transform: none; filter: none; }
+  .task-glass.is-clear .tg-today .tg-num { display: none; }
+  .task-glass.is-clear .tg-today { padding-inline: .5rem; }
+  .task-glass--wide.is-clear .tg-today { padding-inline: 1.25rem; }
+  .tg-sep { width: .5px; height: 1.25rem; flex: none; background: var(--color-hairline); transition: opacity .3s; }
+  .task-glass:not(.is-late) .tg-late, .task-glass.no-today .tg-today { max-width: 0; padding-inline: 0; opacity: 0; }
+  .task-glass:not(.is-late) .tg-sep, .task-glass.no-today .tg-sep { width: 0; opacity: 0; }
+  .tg-num { display: inline-flex; }
+  .tg-ch { position: relative; display: inline-block; }
+  .tg-ch > i { display: inline-block; font-style: normal; }
+  .tg-ch > i.tg-out { position: absolute; left: 0; top: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    .tg-ch > i.tg-in { animation: tg-in .48s cubic-bezier(.3, 1.25, .45, 1) both; }
+    .tg-ch > i.tg-out { animation: tg-out .3s ease-in both; }
+    .tg-group.tg-bump .tg-icon { animation: tg-bump .5s cubic-bezier(.3, 1.6, .5, 1); }
+  }
+  @keyframes tg-in { from { transform: translateY(calc(var(--tg-dir, 1) * 60%)) scale(.7); opacity: 0; filter: blur(4px); } }
+  @keyframes tg-out { to { transform: translateY(calc(var(--tg-dir, 1) * -60%)) scale(.7); opacity: 0; filter: blur(4px); } }
+  @keyframes tg-bump { 35% { transform: scale(1.22); } }
 }
 
 /* ------------------------------------------------------------- шапка */
@@ -5538,6 +5574,36 @@ html.kb-open { --home-gap: 0px; }
   @media (hover: hover) { .header-btn[aria-current="page"]:hover { background: var(--color-accent-hover); } }
   .header-btn-cta, .dark .header-btn-cta { background: var(--color-accent); color: #fff; }
   @media (hover: hover) { .header-btn-cta:hover { background: var(--color-accent-hover); } }
+
+  /* Стекло шапки (15.12.2026, владелец после макета счётчика задач: «стекло понравилось!!! и давай другие кнопки тоже так»): кнопки
+     шапки — стекло iOS 26 поверх глухой полосы: светлый тон, блик по верхней кромке, волосяная обводка и мягкая тень. На телефоне
+     соседние кнопки — одной капсулой (`.header-glass`), как сгруппированные кнопки панели iOS; на ПК капсулы ряда — отдельными
+     пилюлями. Текущий раздел и «Войти» — лаймом, тревога — красной, как были. Полоса шапки — по-прежнему глухая (`--color-bar`). */
+  /* Без размытия и прозрачности (15.12.2026, владелец: «чтобы было красиво, но не сильно нагружало рендеринг»): полоса под кнопками
+     глухая, размытие на ней не видно, а каждый backdrop-filter — свой слой и проход размытия (на ПК 14 слоёв, и все перемывались,
+     пока бежит полоса «Соединение…»). Тон — заранее смешанный с полосой (светлая: 72 % белого на белом; тёмная: 55 % #3a3a3c на
+     #161616), вид тот же. */
+  .header, .footer { --glass: #fff; --glass-hover: #f3f3f5;
+    --glass-edge: inset 0 1px .5px rgb(255 255 255 / .95), 0 0 0 .5px rgb(0 0 0 / .07); --glass-lift: 0 6px 18px rgb(0 0 0 / .09); }
+  .dark .header, .dark .footer { --glass: #2a2a2b; --glass-hover: #363638;
+    --glass-edge: inset 0 1px .5px rgb(255 255 255 / .18), 0 0 0 .5px rgb(255 255 255 / .08); --glass-lift: 0 6px 18px rgb(0 0 0 / .5); }
+  .header .header-row, .footer .header-row { --glass-lift: 0 2px 8px rgb(0 0 0 / .07); }
+  .dark .header .header-row, .dark .footer .header-row { --glass-lift: 0 2px 8px rgb(0 0 0 / .45); }
+  .header .header-btn:not(.alarm-btn), .footer .header-btn { background: var(--glass); color: var(--btn-quiet-ink); box-shadow: var(--glass-edge), var(--glass-lift); }
+  @media (hover: hover) { .header .header-btn:not(.alarm-btn):hover, .footer .header-btn:hover { background: var(--glass-hover); color: var(--color-ink); } }
+  .header .header-btn[aria-current="page"], .header .header-btn-cta { background: var(--color-accent); color: #fff; }
+  @media (hover: hover) { .header .header-btn[aria-current="page"]:hover, .header .header-btn-cta:hover { background: var(--color-accent-hover); color: #fff; } }
+  /* ПК (15.12.2026, начальник): кнопки в конце рядов — квадратами, крайние края рядов — прямыми с обеих сторон (левые — к счётчику или
+     знаку, правые — край шапки); между капсулами — полное скругление, как в подвале. Телефон — скруглённые группы `.header-glass`. */
+  .header .header-row > :last-child, .header .header-row > :last-child.header-sq-wrap > .header-btn { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+  /* Бейдж капсулы ряда — не на самом углу: на углу он ложился на бейдж соседнего квадрата («3» на «4» у колокольчика). */
+  .header .header-row .header-btn:not(.header-btn-square) .badge { inset-inline-end: .75rem; }
+  .header-glass { height: 2.5rem; border-radius: 999px; }
+  .header-glass { background: var(--glass); box-shadow: var(--glass-edge), var(--glass-lift); }
+  .header-glass .header-btn:not(.alarm-btn) { background: transparent; box-shadow: none; border-radius: 999px; }
+  @media (hover: hover) { .header-glass .header-btn:not(.alarm-btn):hover { background: rgb(0 0 0 / .05); } }
+  @media (hover: hover) { .dark .header-glass .header-btn:not(.alarm-btn):hover { background: rgb(255 255 255 / .08); } }
+  .header-glass .header-btn.alarm-btn { border-radius: 999px; }
 
   /* «‹ Раздел» слева на телефоне: капсула под палец, подпись обрезается. */
   /* Знак ПК на два ряда: xcar, P и L вписаны в одну коробку — одного размера на всех хостах (11.10.2026). */

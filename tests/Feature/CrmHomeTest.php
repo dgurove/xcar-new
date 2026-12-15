@@ -30,8 +30,8 @@ class CrmHomeTest extends TestCase
             // Старая ссылка — тот же адрес под `/offers`.
             $this->actingAs($user)->get(self::CRM.'/?preset=bids&vid=table&peek=5')->assertRedirect('/offers?peek=5&preset=bids&vid=table');
             $this->actingAs($user)->get(self::CRM.'/')->assertOk()->assertSee('Задачи');
-            // Логотип — к задачам; колесо вкладок — в заголовке «Предложений».
-            $this->actingAs($user)->get(self::CRM.'/offers?preset=nofloor')->assertOk()->assertSee('class="header-brand', false)->assertSee('href="/"', false)->assertSee('data-controller="tab-wheel"', false);
+            // Вместо логотипа — счётчик задач, ведёт к задачам; колесо вкладок — в заголовке «Предложений».
+            $this->actingAs($user)->get(self::CRM.'/offers?preset=nofloor')->assertOk()->assertSee('href="/" data-controller="task-count"', false)->assertDontSee('class="header-brand', false)->assertSee('data-controller="tab-wheel"', false);
         }
         $this->actingAs($admin)->get(self::CRM.'/space/conveyor')->assertNotFound();
         auth()->logout();

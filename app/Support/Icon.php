@@ -283,6 +283,8 @@ enum Icon: string
     case Attention = 'attention';
     /** Рекомендуем: залитый кружок с галкой */
     case Recommended = 'recommended';
+    /** Задачи на сегодня: список с галками (счётчик задач в шапке CRM, 15.12.2026) */
+    case Tasks = 'tasks';
     /** Доступ закрыт (заморозка) */
     case Lock = 'lock';
     /** Состояние */
@@ -346,6 +348,7 @@ enum Icon: string
             self::TickRead => 'tick-read',
             self::TickWait => 'tick-wait',
             self::Attention => 'warning-circle',
+            self::Tasks => 'list-checks',
             self::Recommended, self::DoneCircle => 'check-circle',
             self::Lock => 'lock',
             self::Next => 'caret-right',
@@ -467,7 +470,7 @@ enum Icon: string
     {
         return match ($this) {
             self::Attention, self::Recommended => 'fill',
-            self::Out, self::Pull => 'bold',
+            self::Out, self::Pull, self::Tasks => 'bold',
             self::More, self::Send, self::Reply, self::Telegram, self::Like, self::CatCar, self::CatVan, self::CatTruck, self::CatLong, self::CatTrailer, self::CatSpecial, self::CatMoto, self::TabOffers, self::TabMail, self::TabChats, self::TabMoney, self::TabTasks, self::TabNotifications => 'fill',
             self::Intake, self::Release, self::Inspect, self::CatUnknown => 'bold',
             default => 'regular',

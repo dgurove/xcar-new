@@ -6,9 +6,9 @@
 <turbo-stream action="replace" targets="[data-alarm-button='phone']"><template><x-alarm.button/></template></turbo-stream>
 <turbo-stream action="replace" targets="[data-alarm-button='wide']"><template><x-alarm.button wide/></template></turbo-stream>
 @endif
-@if (\App\Support\Surface::current() === \App\Support\Surface::Crm && auth()->user()?->canEditDeals())
-{{-- Число задач у логотипа CRM (13.12.2026, `x-task.capsule`). --}}
-<turbo-stream action="replace" targets="[data-task-capsule]"><template><x-task.capsule/></template></turbo-stream>
+@if (\App\Support\Surface::current() === \App\Support\Surface::Crm && auth()->check())
+{{-- Счётчик задач вместо логотипа CRM (`x-task.capsule`): только числа, цифры сменяет `task_count_controller`. --}}
+<turbo-stream action="replace" targets="[data-task-capsule]"><template><x-task.capsule bare/></template></turbo-stream>
 @endif
 @auth
 {{-- Число для значка приложения — одна дверь `User::badgeCount` (pwa_controller читает meta). --}}
