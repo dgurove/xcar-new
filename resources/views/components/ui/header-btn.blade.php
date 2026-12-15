@@ -2,7 +2,7 @@
      header-sq со значком 18 px, ПК (wide) — капсула ряда header-h со значком 16 px и своими id шторки. --}}
 @props(['name', 'wide' => false, 'badges' => []])
 @php
-    $class = fn (bool $relative) => ($wide ? 'header-btn header-btn-square header-h' : 'header-btn header-sq').($relative ? ' relative' : '').($wide ? ' w-[1.875rem]' : '');
+    $class = fn (bool $relative) => ($wide ? 'header-btn header-btn-square header-h' : 'header-btn header-sq').($relative ? ' relative' : '').($wide ? ' min-w-[1.875rem]' : '');
     $size = $wide ? 'size-4' : 'size-[18px]';
     $tail = $wide ? '-wide' : '';
     $link = ['favorites' => ['/account/favorites', 'favorite', 'Избранное'], 'chats' => ['/work/chats', 'chat', 'Чаты']][$name] ?? null;

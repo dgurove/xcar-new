@@ -4,6 +4,7 @@ import { canceled } from './lib/visit-guard';
 import { onResume, RESUME } from './lib/resume';
 import { scrollTop, scrollToY } from './lib/scroller';
 import { visible } from './lib/visible';
+import { setBadge } from './lib/numeric-text';
 
 // Живые обновления — один EventSource на весь сеанс, а не на каждую страницу:
 // Turbo меняет тело, а соединение живёт в модуле; темы перечитываются на
@@ -465,6 +466,16 @@ function dropRow(el) {
     else if (!next || next.matches('.table-group')) head.remove();
 }
 
+// Бейджи из `/live/badges` (`update` по `[data-badge=…]`): число в рядах шапки ПК катится, как у счётчика задач (`setBadge`).
+document.addEventListener('turbo:before-stream-render', (e) => {
+    const s = e.target;
+    if (s.getAttribute('action') !== 'update' || !(s.getAttribute('targets') || '').startsWith('[data-badge=')) return;
+    e.detail.render = (stream) => {
+        const html = stream.templateElement.innerHTML;
+        for (const el of stream.targetElements) setBadge(el, html);
+    };
+});
+
 // Числа из ответа: пилюли вкладок (вспыхивает выросшая — StreamActions.count), бейджи и капсулы таб-бара. Итог в
 // заголовке экрана ответ знает только суженным — уходящие строки вычитаются здесь.
 function syncCounts(doc, gone) {
@@ -477,11 +488,14 @@ function syncCounts(doc, gone) {
         }
     }
     if (streams.length) Turbo.renderStreamMessage(streams.join(''));
-    for (const attr of ['data-total', 'data-badge']) {
-        for (const el of doc.querySelectorAll(`[${attr}]`)) {
-            const own = document.querySelector(`[${attr}="${CSS.escape(el.getAttribute(attr))}"]`);
-            if (own && own.innerHTML !== el.innerHTML) own.innerHTML = el.innerHTML;
+    // Все места с тем же ключом, а не первое: бейдж одного раздела стоит и в шапке телефона, и в шапке ПК (и в таб-баре).
+    for (const el of doc.querySelectorAll('[data-total]')) {
+        for (const own of document.querySelectorAll(`[data-total="${CSS.escape(el.dataset.total)}"]`)) {
+            if (own.innerHTML !== el.innerHTML) own.innerHTML = el.innerHTML;
         }
+    }
+    for (const el of doc.querySelectorAll('[data-badge]')) {
+        for (const own of document.querySelectorAll(`[data-badge="${CSS.escape(el.dataset.badge)}"]`)) setBadge(own, el.innerHTML);
     }
     if (gone) document.querySelectorAll('[data-shell-count]').forEach((el) => {
         const n = Number(el.textContent.replace(/\D/g, ''));

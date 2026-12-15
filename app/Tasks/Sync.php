@@ -232,11 +232,15 @@ final class Sync
         if (! $userIds) {
             return;
         }
-        Counts::forget($userIds);
+        // Число главного администратора — задачи всей команды (`Counts::of`): тронули любого — сбрасываем и его.
+        Counts::forget([...$userIds, ...Counts::ownerIds()]);
         if (self::$silent) {
             return;
         }
         $users = User::whereIn('id', $userIds)->get(['id', 'roles']);
+        if ($users->contains(fn (User $u) => $u->isStaff())) {
+            $users = $users->merge(User::whereIn('id', array_diff(Counts::ownerIds(), $userIds))->get(['id', 'roles']));
+        }
         $publisher = app(Publisher::class);
         $staff = $users->filter(fn (User $u) => $u->isStaff())->map(fn (User $u) => Topics::user($u->id))->values()->all();
         $managers = $users->reject(fn (User $u) => $u->isStaff())->map(fn (User $u) => Topics::user($u->id))->values()->all();

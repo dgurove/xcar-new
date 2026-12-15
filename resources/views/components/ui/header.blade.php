@@ -1,7 +1,7 @@
 {{-- Шапка всех четырёх хостов одним видом (11.10.2026, владелец: «разные, разного размера»). Телефон: логотип по
      центру, по бокам стеклянные группы кнопок. Десктоп: знак и два ряда капсул — справочное и разделы; «назад» здесь только на
      телефоне, на десктопе он у заголовка (x-ui.back). В CRM у вошедшего вместо логотипа — счётчик задач (`x-task.capsule`,
-     15.12.2026): на телефоне капсулой по центру, на ПК крупной капсулой во весь рост двух рядов. --}}
+     15.12.2026): на телефоне капсулой по центру, на ПК двумя пилюлями по рядам (все задачи и просроченные, 16.12.2026). --}}
 @props(['back' => null])
 @php
     $surface = \App\Support\Surface::current();
@@ -71,7 +71,7 @@
         {{-- Компактный знак на два ряда: xcar, P, эвакуатор (широкий — вписан по ширине, `object-contain`) вписаны в одну коробку 64 px, чтобы были одного размера; у CRM без входа — та же
              надпись, что на телефоне, ниже ростом и по центру рядов; с входом — счётчик задач. --}}
         @if ($surface === \App\Support\Surface::Crm && $user)
-            <span class="row-span-2 flex shrink-0 items-center self-center"><x-task.capsule wide/></span>
+            <span class="row-span-2 grid shrink-0 grid-rows-subgrid"><x-task.capsule wide/></span>
         @elseif ($surface === \App\Support\Surface::Crm)
             <a href="{{ $home }}" class="header-brand relative row-span-2 mr-2 flex shrink-0 items-center self-center" aria-label="XCAR"><x-ui.brand class="h-9"/></a>
         @else

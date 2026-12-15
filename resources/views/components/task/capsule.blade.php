@@ -16,8 +16,17 @@
 @endphp
 @if ($bare)
 <data data-task-capsule data-task-count-target="src" value="{{ $now }}" data-late="{{ $late }}" data-label="{{ $label }}"></data>
+@elseif ($wide)
+{{-- ПК (16.12.2026, владелец: «не одна большая пилюля, а одна в первой строке для всех задач и другая во второй для просроченных,
+     ведут в одно место»): две пилюли вровень с рядами кнопок шапки; верхняя — все задачи до конца дня, нижняя — просроченные, их нет —
+     гаснет, место остаётся. Ссылка для диктора — верхняя, нижняя ему не видна (то же место, число — в подписи верхней). --}}
+<span data-controller="task-count" data-now="{{ $now }}" data-late="{{ $late }}" @class(['task-split', 'is-late' => $late > 0, 'is-clear' => $now === 0])>
+    <data data-task-capsule data-task-count-target="src" value="{{ $now }}" data-late="{{ $late }}" data-label="{{ $label }}"></data>
+    <a href="/" class="task-glass tg-pill" aria-label="{{ $label }}" data-task-count-target="link"><span class="tg-group tg-today" data-task-count-target="todayGroup"><span class="tg-sym"><x-ui.icon name="tasks" class="tg-icon tg-list"/><x-ui.icon name="done" bold class="tg-icon tg-ok"/></span><span class="tg-num" data-task-count-target="today">{{ $num($now) }}</span></span></a>
+    <a href="/" class="task-glass tg-pill tg-pill-late" aria-hidden="true" tabindex="-1"><span class="tg-group tg-late" data-task-count-target="lateGroup"><x-ui.icon name="attention" class="tg-icon"/><span class="tg-num" data-task-count-target="late">{{ $num($late) }}</span></span></a>
+</span>
 @else
-<a href="/" data-controller="task-count" data-now="{{ $now }}" data-late="{{ $late }}" aria-label="{{ $label }}" @class(['task-glass', 'task-glass--wide' => $wide, 'is-late' => $late > 0, 'is-clear' => $now === 0, 'no-today' => $now > 0 && $today === 0])>
+<a href="/" data-controller="task-count" data-now="{{ $now }}" data-late="{{ $late }}" aria-label="{{ $label }}" @class(['task-glass', 'is-late' => $late > 0, 'is-clear' => $now === 0, 'no-today' => $now > 0 && $today === 0])>
     <data data-task-capsule data-task-count-target="src" value="{{ $now }}" data-late="{{ $late }}" data-label="{{ $label }}"></data>
     <span class="tg-group tg-late" data-task-count-target="lateGroup"><x-ui.icon name="attention" class="tg-icon"/><span class="tg-num" data-task-count-target="late">{{ $num($late) }}</span></span>
     <span class="tg-sep" aria-hidden="true"></span>

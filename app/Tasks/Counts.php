@@ -3,6 +3,7 @@
 namespace App\Tasks;
 
 use App\Support\StaffCache;
+use App\Users\Role;
 use App\Users\User;
 use Illuminate\Support\Facades\DB;
 
@@ -10,6 +11,8 @@ use Illuminate\Support\Facades\DB;
  * Число у логотипа CRM, в таб-баре и на иконке XCAR Tasks (13.12.2026, владелец: «только просрочено и сегодня»): открытые не тихие
  * задачи человека со сроком до конца дня; `late` — из них просроченные (капсула красная). Лёгкий запрос по `task_user` на каждую
  * страницу CRM, кэш полминуты на человека; `Sync` сбрасывает его тронутым людям.
+ * Главному администратору (`Role::Owner`) своих задач не дают (`Owners::fallback`, «Разобрать письма»), и у него всегда была галочка —
+ * ему число всех задач админов и модераторов, без повторов задачи на двоих (16.12.2026, владелец: «отображай все задачи админов и модеров»).
  */
 final class Counts
 {
@@ -20,9 +23,11 @@ final class Counts
 
         return StaffCache::remember(self::key($id), 30, function () use ($id) {
             $end = now()->setTimezone('Europe/Moscow')->endOfDay()->setTimezone(config('app.timezone'));
-            $row = DB::table('tasks')->join('task_user', 'task_user.task_id', '=', 'tasks.id')->where('task_user.user_id', $id)
+            $team = in_array($id, self::ownerIds(), true);
+            $row = DB::table('tasks')->join('task_user', 'task_user.task_id', '=', 'tasks.id')
+                ->when($team, fn ($q) => $q->whereIn('task_user.user_id', Owners::staffIds()), fn ($q) => $q->where('task_user.user_id', $id))
                 ->whereNull('tasks.done_at')->where('tasks.quiet', false)->whereNotNull('tasks.due_at')
-                ->selectRaw('count(*) filter (where tasks.due_at <= ?) as now, count(*) filter (where tasks.due_at < ?) as late', [$end, now()])
+                ->selectRaw('count(distinct tasks.id) filter (where tasks.due_at <= ?) as now, count(distinct tasks.id) filter (where tasks.due_at < ?) as late', [$end, now()])
                 ->first();
 
             return ['now' => (int) ($row->now ?? 0), 'late' => (int) ($row->late ?? 0)];
@@ -73,6 +78,12 @@ final class Counts
             StaffCache::forget(self::key((int) $id));
             StaffCache::forget(self::key((int) $id).':tabs');
         }
+    }
+
+    /** Главные администраторы: им число команды (`of`), и сброс их числа вместе с любым сотрудником (`Sync::touched`). @return list<int> */
+    public static function ownerIds(): array
+    {
+        return once(fn () => User::withRole(Role::Owner)->whereNull('rejected_at')->pluck('id')->map(fn ($id) => (int) $id)->all());
     }
 
     private static function key(int $id): string

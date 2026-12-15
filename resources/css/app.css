@@ -5605,14 +5605,9 @@ html.kb-open { --home-gap: 0px; }
     -webkit-tap-highlight-color: transparent; transition: background-color var(--dur-fast); }
   @media (hover: hover) { .task-glass:hover { background: var(--glass-hover); } }
   .task-glass:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-  /* ПК (15.12.2026, владелец: «высотой в две строки, а не болтался»; прямоугольник — «не эпл вей», выбрал «Б. Капсула» из трёх):
-     капсула во весь рост двух рядов капсул (2 × 1,875 + 0,25), как на телефоне, только крупнее. */
-  .task-glass--wide { height: 4rem; padding-inline: .75rem; font-size: var(--text-2xl); }
-  .task-glass--wide .tg-group { padding-inline: .75rem; gap: .5rem; max-width: 9rem; }
   .tg-group { display: flex; align-items: center; gap: .375rem; padding-inline: .625rem; max-width: 7.5rem; overflow: hidden;
     transition: max-width .5s cubic-bezier(.32, 1.2, .45, 1), padding .5s, opacity .3s; }
   .tg-icon { width: 1.25rem; height: 1.25rem; flex: none; }
-  .task-glass--wide .tg-icon { width: 1.5rem; height: 1.5rem; }
   .tg-late { color: var(--color-danger); }
   .tg-today { color: var(--color-ink); }
   .tg-sym { position: relative; display: grid; flex: none; }
@@ -5623,11 +5618,25 @@ html.kb-open { --home-gap: 0px; }
   .task-glass.is-clear .tg-ok { opacity: 1; transform: none; filter: none; }
   .task-glass.is-clear .tg-today .tg-num { display: none; }
   .task-glass.is-clear .tg-today { padding-inline: .5rem; }
-  .task-glass--wide.is-clear .tg-today { padding-inline: 1.25rem; }
   .tg-sep { width: .5px; height: 1.25rem; flex: none; background: var(--color-hairline); transition: opacity .3s; }
   .task-glass:not(.is-late) .tg-late, .task-glass.no-today .tg-today { max-width: 0; padding-inline: 0; opacity: 0; }
   .task-glass:not(.is-late) .tg-sep, .task-glass.no-today .tg-sep { width: 0; opacity: 0; }
   .tg-num { display: inline-flex; }
+  /* ПК (16.12.2026, владелец: «одна пилюля в первой строке для всех задач и другая во второй для просроченных»; до того — одна
+     капсула на два ряда): две пилюли одной ширины вровень с рядами кнопок шапки (`header-h`, промежуток рядов `gap-1`); верхняя — все
+     задачи, нижняя — просроченные, их нет — гаснет на месте, верхняя не двигается. Строки — те же, что у рядов (`subgrid` сетки шапки).
+     Состояния — классами обёртки. */
+  .task-split { display: grid; grid-row: span 2; grid-template-rows: subgrid; min-width: 5.5rem; }
+  .task-split > data { display: none; }
+  .tg-pill { height: 1.875rem; align-self: start; justify-content: center; padding-inline: .875rem; font-size: var(--text-lg); }
+  .task-split .tg-pill .tg-group { max-width: none; padding-inline: 0; opacity: 1; }
+  .tg-pill .tg-icon { width: 1.125rem; height: 1.125rem; }
+  .tg-pill-late { transition: opacity .3s, transform .45s cubic-bezier(.3, 1.5, .5, 1), visibility 0s, background-color var(--dur-fast); }
+  .task-split:not(.is-late) .tg-pill-late { opacity: 0; transform: scale(.8); visibility: hidden; pointer-events: none;
+    transition: opacity .3s, transform .3s, visibility 0s .3s; }
+  .task-split.is-clear .tg-list { opacity: 0; transform: scale(.3); filter: blur(3px); }
+  .task-split.is-clear .tg-ok { opacity: 1; transform: none; filter: none; }
+  .task-split.is-clear .tg-today .tg-num { display: none; }
   .tg-ch { position: relative; display: inline-block; }
   .tg-ch > i { display: inline-block; font-style: normal; }
   .tg-ch > i.tg-out { position: absolute; left: 0; top: 0; }
@@ -5726,8 +5735,15 @@ html.kb-open { --home-gap: 0px; }
   /* ПК (15.12.2026, начальник): кнопки в конце рядов — квадратами, крайние края рядов — прямыми с обеих сторон (левые — к счётчику или
      знаку, правые — край шапки); между капсулами — полное скругление, как в подвале. Телефон — скруглённые группы `.header-glass`. */
   .header .header-row > :last-child, .header .header-row > :last-child.header-sq-wrap > .header-btn { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-  /* Бейдж капсулы ряда — не на самом углу: на углу он ложился на бейдж соседнего квадрата («3» на «4» у колокольчика). */
-  .header .header-row .header-btn:not(.header-btn-square) .badge { inset-inline-end: .75rem; }
+  /* Счётчик кнопки ряда — красной капсулой внутри кнопки, как у папки в Почте iOS (16.12.2026, владелец выбрал «В» из трёх: наклейка
+     на краю лезла за кнопку и ложилась на соседнюю): у капсулы — справа по середине высоты, название остаётся по центру; квадрат с
+     числом раздаётся, число встаёт за значком. Цифры — круглым системным, как у счётчика задач, смена катится (`lib/numeric-text.js`). */
+  .header .header-row .header-btn .badge { height: 1.25rem; min-width: 1.25rem; padding-inline: .4375rem; background: var(--color-danger);
+    font-family: ui-rounded, var(--font-sans); font-size: var(--text-sm); line-height: 1; overflow: hidden; }
+  .header .header-row .header-btn:not(.header-btn-square) .badge { top: 50%; inset-inline-end: .5rem; transform: translateY(-50%); }
+  .header .header-row .header-btn-square:has(.badge) { width: auto; padding-inline: .5rem .3125rem; gap: .3125rem; }
+  .header .header-row .header-btn-square .badge { position: static; }
+  .header .header-row .alarm-btn .badge { background: #fff; color: var(--color-danger); }
   .header-glass { height: 2.5rem; border-radius: 999px; }
   .header-glass { background: var(--glass); box-shadow: var(--glass-edge), var(--glass-lift); }
   .header-glass .header-btn:not(.alarm-btn) { background: transparent; box-shadow: none; border-radius: 999px; }
