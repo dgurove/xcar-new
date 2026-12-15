@@ -188,7 +188,8 @@
                  0 16px 24px 0 rgb(0 0 0 / .12);
 
   --container-site: 1320px;
-  --spacing-header: 56px;
+  /* Шапка телефона 60: кнопки-кружки 44, как у бара iOS 26 (16.12.2026, было 40 в шапке 56); ПК — своё, ниже. */
+  --spacing-header: 60px;
   /* Таб-бар — парящая капсула iOS 26 (16.12.2026): 62 высотой, таб внутри 54. */
   --spacing-tabbar: 62px;
   /* Запас под парящие кнопки действий на телефоне: кнопка 44 px и по .625rem над и под ней (19.11.2026). */
@@ -412,8 +413,25 @@ html.kb-open { --home-gap: 0px; }
 /* Двери поверхностей (токены — у `--control-bg`): нажимаемое и парящее. Наведение — `--control-hover` у самого класса. */
 @utility surface-control { background: var(--control-bg); box-shadow: var(--control-rim), var(--lift-control); }
 @utility surface-float { background: var(--float-bg); box-shadow: var(--control-rim), var(--lift-float); }
+/* Зона касания (16.12.2026, Apple HIG: «a button needs a hit region of at least 44x44 pt», видимое — не меньше 28): невидимая
+   площадка не меньше 44×44 по центру нажимаемого, вид не меняется. Два варианта одной двери — каким псевдоэлементом: у кого
+   `::before` занят (точка метки, «Сохраняем…» кнопки у `::after`) — другим. Сторож — `scripts/tap-audit.mjs`. */
+@utility tap-target { position: relative; &::before { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; } }
+/* Строка текста 20 px, что сама нажимается (имя человека в «Настройках»): поле 12 px сверху и снизу, раскладка та же, соседи сверху. */
+@utility tap-row { padding-block: .75rem; margin-block: -.75rem; }
+@utility tap-target-after { position: relative; &::after { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; } }
 /* Меню и поповеры — одна дверь: `.menu`, меню действий «⋯» (`.sheet-actions` поповером), поповеры фильтров. */
 @utility surface-menu { background: var(--menu-bg); border-radius: var(--menu-radius); box-shadow: var(--shadow-drop); }
+
+/* Мелкое нажимаемое из замера (`scripts/tap-audit.mjs`) — на двери зоны касания. Кнопки — только малые размеры (`.btn` 56 и
+   `.btn-s` 44 на телефоне и так от 44; у `.btn` `::before` занимает значок заморозки `ice.css`). Низкие и широкие строки-заголовки
+   (пачка фото, «Ход сделки», шаг) — не невидимым слоем поверх соседей, а своим полем: `padding-block` с таким же отрицательным
+   `margin-block` — раскладка та же, а текст и кнопки соседей, нарисованные позже, остаются сверху (16.12.2026, ревью). */
+@layer components {
+  .btn-s, .btn-xs, .btn-round, .btn-icon, .facet-open, .facet-x, .vendor-tip, .req-place, .toolbar-search-x { @apply tap-target; }
+  .pill, .big-tab, .letters-act, .edit-card-toggle, .list-cap-act, .msg-more, .msg-quote,
+  .banner-close, .chat-send, .bar-btn, .file-name, .ask-card-head, .ask-card-task, .header-brand, .chat-back, .chat-who { @apply tap-target-after; }
+}
 
 @layer base {
   /* Значок спрайтом (`Support\Icons`, 21.10.2026; с 14.12.2026 все залитые — Phosphor): краска классом, а не атрибутами у каждого
@@ -606,7 +624,7 @@ html.kb-open { --home-gap: 0px; }
   .btn-s { @apply px-[1.125rem] text-sm; height: 2.75rem; }
   @media (min-width: 640px) { .btn-s { height: 2.5rem; } }
   /* Кнопка в строке таблицы (18.11.2026, «Оплаты»: «гораздо компактнее, чтобы помещалось много строк») — высотой с этаж строки. */
-  .btn-xs { @apply px-2.5 text-sm; height: 1.625rem; border-radius: 999px; }
+  .btn-xs { @apply px-2.5 text-sm; height: 1.75rem; border-radius: 999px; }
   /* Кнопки строки на ПК («Оплаты» → человек, 22.11.2026: «Выставить», «Оплатил наличными», «Напомнить» — без захода в окно): в ряд
      у правого края, не переносятся. */
   .row-acts { display: flex; justify-content: flex-end; align-items: center; gap: .375rem; white-space: nowrap; }
@@ -1482,7 +1500,7 @@ html.kb-open { --home-gap: 0px; }
      админу. Мелкий, вровень с буквами, как «Рекомендуем»; палец ловит поле шире значка. */
   .car-links, .row-alert { display: inline-flex; flex-shrink: 0; margin-left: .3em; vertical-align: -.15em; }
   .car-links-btn { position: relative; z-index: 1; display: inline-flex; width: 1.1em; height: 1.1em; color: var(--color-accent-text); }
-  .car-links-btn::before { content: ''; position: absolute; inset: -8px; }
+  .car-links-btn::before { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; translate: -50% -50%; }
   .car-links-btn > svg { width: 100%; height: 100%; }
   .car-links-btn.is-idle { color: var(--color-ink-muted); }
   @media (hover: hover) { .car-links-btn:hover { color: var(--color-ink); } }
@@ -1690,9 +1708,10 @@ html.kb-open { --home-gap: 0px; }
   @media (max-width: 1023.98px) { .tab-step { display: none; } }
   /* На ПК при ˄ ˅ «›» у названия нет (владелец): выбор и так виден; в колесе у выбранной «›» остаётся. */
   @media (min-width: 1024px) { .tab-title.has-step .tab-title-chev { display: none; } }
-  .title-actions { @apply ml-auto flex shrink-0 items-center gap-1.5; }
-  .title-actions .btn-s { height: 2rem; padding-inline: .75rem; }
-  .title-actions .btn-round { width: 2rem; height: 2rem; }
+  .title-actions { @apply ml-auto flex shrink-0 items-center gap-2; }
+  /* Кнопки строки названия — 36, как кружки тулбара рядом (16.12.2026: 32 — мелко для пальца, Apple HIG). */
+  .title-actions .btn-s { height: 2.25rem; padding-inline: .75rem; }
+  .title-actions .btn-round { width: 2.25rem; height: 2.25rem; }
   /* Кружки тулбара (сортировка, вид, лупа), действия справа («Скачать»), чипы фильтров и кнопки строки названия (письма,
      «+») — на любой ширине одной высоты 36 px, кружки той же белой заливки, что чипы (15.11.2026, владелец: кружки рядом с
      30 px чипов — ряд рваный; сначала было только до 768 px, а на ПК и планшете остались серые). */
@@ -2079,6 +2098,8 @@ html.kb-open { --home-gap: 0px; }
     /* Высота кнопок разделов в шапке (.header-h): пилюли и капсулы — одного роста. */
     min-height: 1.875rem;
   }
+  /* Пальцем — 34, малая капсула iOS 26 (16.12.2026: 30 — мелко, Apple HIG); мышью — в рост капсул шапки ПК. */
+  @media (pointer: coarse) { .pill { min-height: 2.125rem; } }
   @media (hover: hover) { a.pill:hover, button.pill:hover { background: var(--control-hover); @apply text-ink; } }
   .pill-lg { @apply px-4; }
   .pill[aria-current="true"], .pill[aria-current="page"], .pill-accent { @apply bg-accent font-semibold text-white; }
@@ -3823,7 +3844,7 @@ html.kb-open { --home-gap: 0px; }
   .step--current::before { background: var(--color-line); }
   .step-body { min-width: 0; padding-bottom: 1rem; }
   /* По буквам, а не по центрам: название шага и дата разного кегля («Письмо 22 сен»), по центрам дата стояла на 5 px ниже. */
-  .step-head { display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; gap: .25rem .5rem; min-height: 1.875rem; }
+  .step-head { display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; gap: .25rem .5rem; min-height: 2.75rem; margin-block: -.4375rem; }
   .step-title { font-weight: 400; font-size: var(--text-base); }
   /* Пройденное и впереди — серым обычным (01.12.2026, макет «шаг одним языком»): выделен только текущий шаг. */
   .step--next .step-title, .step--todo .step-title, .step--done .step-title { color: var(--color-ink-muted); font-weight: 400; }
@@ -3912,7 +3933,7 @@ html.kb-open { --home-gap: 0px; }
   /* Кнопки шага: делят ширину, перенеслись — каждая во всю ширину дорожки. */
   /* «Ход сделки ›» (`x-ui.card fold`, `steps_fold_controller`, 01.12.2026, владелец: «только предыдущий, текущий и следующий, остальные
      скрывать; заголовок кликабельным со стрелочкой»): дальние шаги скрыты, у последнего видимого линия вниз не тянется. */
-  .steps-fold-toggle { display: inline-flex; align-items: center; gap: .25rem; color: inherit; font: inherit; letter-spacing: inherit; }
+  .steps-fold-toggle { display: inline-flex; align-items: center; gap: .25rem; color: inherit; font: inherit; letter-spacing: inherit; padding-block: .8125rem; margin-block: -.8125rem; }
   .steps-fold-chev { transition: rotate var(--dur-fast); }
   .steps-fold.is-open .steps-fold-chev { rotate: 90deg; }
   .steps-fold--whole .steps-fold-chev { display: none; }
@@ -5278,7 +5299,7 @@ html.kb-open { --home-gap: 0px; }
   .banner-what, .banner-more { @apply text-ink-muted; }
   .banner-time { @apply shrink-0 text-xs text-ink-muted; }
   .banner-dot { @apply shrink-0 rounded-full; width: .4375rem; height: .4375rem; background: var(--color-accent); }
-  .banner-close { @apply absolute -top-1.5 -left-1.5 hidden size-5 items-center justify-center rounded-full surface-control text-ink-muted transition-opacity; }
+  .banner-close { @apply absolute -top-1.5 -left-1.5 hidden size-6 items-center justify-center rounded-full surface-control text-ink-muted transition-opacity; }
   .banners-bar, .banners-clear, .banners-more { @apply hidden; }
   @keyframes banner-in-top { from { translate: 0 -130%; opacity: 0; } }
   @keyframes banner-out-top { to { translate: 0 -130%; opacity: 0; } }
@@ -5770,6 +5791,8 @@ html.kb-open { --home-gap: 0px; }
 
   /* Квадрат телефона и квадрат в конце ряда капсул. */
   .header-sq { height: 2.5rem; width: 2.5rem; border-radius: 0; }
+  /* Телефон: кнопки шапки — 44, кружок бара iOS 26 (16.12.2026); ряды ПК — как были (решение начальника, там мышь). */
+  @media (max-width: 767.98px) { .header .header-sq, .header .header-glass, .header .task-glass { height: 2.75rem; } .header .header-sq { width: 2.75rem; } }
   .header-h  { height: 1.875rem; }
 
   /* Ряд капсул: внешние углы 8px, между — полный радиус; в шапке край к знаку прямой (как в подвале, 11.10.2026 — у
@@ -6736,7 +6759,7 @@ html[data-theme-switch] #header, html[data-theme-switch] #tabbar, html[data-them
   .box-nested { --pack-bleed: 1rem; }
   .surface-crm .box, .surface-park .box { --pack-bleed: 1rem; }
   .surface-crm .box-nested, .surface-park .box-nested { --pack-bleed: .75rem; }
-  .photo-pack-head { @apply flex w-full min-w-0 items-center gap-2 text-left; margin-bottom: .375rem; }
+  .photo-pack-head { @apply flex w-full min-w-0 items-center gap-2 text-left; padding-block: .75rem; margin-block: -.75rem calc(.375rem - .75rem); }
   .photo-pack-head .photo-pack-title { flex: 1 1 auto; }
   .photo-pack-head .photo-count { @apply text-sm; flex: none; }
   .pack-strip {
@@ -7453,7 +7476,10 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .chat-page::before { content: ''; position: absolute; inset: 0 0 auto; height: calc(var(--chat-top) + 1rem); z-index: calc(var(--z-chrome) - 2); pointer-events: none;
     background: linear-gradient(to bottom, var(--color-chat) var(--chat-top), transparent); }
   @media (max-width: 1023.98px) {
-    body.chat-open { --chat-head-h: calc(3.5rem + var(--safe-top)); }
+    body.chat-open { --chat-head-h: calc(3.75rem + var(--safe-top)); }
+    /* Кнопки шапки чата — 44, как у шапки оболочки (16.12.2026). */
+    .chat-back, .chat-head .more-pill, .chat-head > .btn-round { width: 2.75rem; height: 2.75rem; }
+    .chat-who { height: 2.75rem; }
     body.chat-open.chat-with-car { --chat-top: calc(var(--chat-head-h) + 3.25rem); }
     .chat-page::before { display: none; }
     .chat-head { flex-wrap: wrap; row-gap: .5rem; }
@@ -7725,11 +7751,11 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   /* Меню пузыря — кружок «⌄» в правом верхнем углу, фоном самого пузыря поверх текста (17.11.2026, владелец: удаление «красиво,
      удобно, ненавязчиво»): на ПК — при наведении, на телефоне — всегда, рядом с долгим нажатием (11.12.2026, владелец: «должно
      быть и то и то»); текст пузыря на телефоне отступает от него справа. */
-  .msg-more { display: none; position: absolute; top: .25rem; right: .25rem; z-index: 1; width: 1.5rem; height: 1.5rem; align-items: center; justify-content: center; border-radius: 999px; background: inherit; color: var(--color-ink-muted); }
+  .msg-more { display: none; position: absolute; top: .25rem; right: .25rem; z-index: 1; width: 1.75rem; height: 1.75rem; align-items: center; justify-content: center; border-radius: 999px; background: inherit; color: var(--color-ink-muted); }
   .msg.is-mine .msg-more { color: rgb(255 255 255 / .85); }
   @media (pointer: coarse) {
     .msg-more { display: flex; opacity: .7; }
-    .msg-bubble.has-more { padding-right: 1.75rem; }
+    .msg-bubble.has-more { padding-right: 2rem; }
   }
   @media (hover: hover) and (pointer: fine) {
     .msg:hover .msg-more, .msg-more:focus-visible { display: flex; }

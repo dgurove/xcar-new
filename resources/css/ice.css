@@ -68,7 +68,8 @@ dialog.ice[open] .ice-drip { animation: ice-drip 3.2s 2.4s ease-in infinite; }
 /* Ссылки-глаголы зоны («+ Доп. запрос…») — тоже ледяным словом: нажатие откроет окно, а не действие. */
 .ice-zone a, .ice-zone button { color: var(--color-ice); }
 .ice-zone .field-input::placeholder { color: var(--color-ice); opacity: .7; }
-.ice-zone .btn-get::before, .ice-zone .btn-accent::before { content: ""; flex: none; width: 1.05em; height: 1.05em; background: currentColor;
+/* `position: static`: у малых кнопок `::before` — ещё и дверь зоны касания (`tap-target`), снежинка стоит в ряд с текстом. */
+.ice-zone .btn-get::before, .ice-zone .btn-accent::before { content: ""; flex: none; position: static; translate: none; width: 1.05em; height: 1.05em; background: currentColor;
   -webkit-mask: var(--ice-flake) center / contain no-repeat; mask: var(--ice-flake) center / contain no-repeat; }
 .ice-zone .btn-get { gap: .3125rem; }
 .ice-zone .badge { background: var(--color-ice); }

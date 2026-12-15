@@ -70,7 +70,7 @@
                 <div class="row" data-controller="sheet" data-search-row>
                     <x-ui.avatar :user="$user" :size="36"/>
                     <div class="min-w-0 flex-1">
-                        <a href="{{ $base }}/{{ $user->id }}" class="block truncate">{{ $user->name }}</a>
+                        <a href="{{ $base }}/{{ $user->id }}" class="block truncate tap-row">{{ $user->name }}</a>
                         {{-- Всё о человеке одной строкой текста: роль, чей покупатель, логин, телефон, почта, покупатели, группы. --}}
                         <div class="row-sub">
                             @if ($park)
