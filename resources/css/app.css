@@ -413,6 +413,10 @@ html.kb-open { --home-gap: 0px; }
 /* Двери поверхностей (токены — у `--control-bg`): нажимаемое и парящее. Наведение — `--control-hover` у самого класса. */
 @utility surface-control { background: var(--control-bg); box-shadow: var(--control-rim), var(--lift-control); }
 @utility surface-float { background: var(--float-bg); box-shadow: var(--control-rim), var(--lift-float); }
+/* Цветное — выбранная пилюля, текущий раздел шапки, главная кнопка (16.12.2026, владелец: «само выделение некрасивое»): как
+   prominent-кнопка iOS, сплошная заливка акцентом и белый текст; блик, кромка и тень — материал белого и стекла, у заливки их
+   нет (до того лайм ложился поверх `surface-control` с белой линией сверху и серой обводкой). Наведение — `accent-hover` у класса. */
+@utility surface-tint { background: var(--color-accent); color: #fff; box-shadow: none; }
 /* Зона касания (16.12.2026, Apple HIG: «a button needs a hit region of at least 44x44 pt», видимое — не меньше 28): невидимая
    площадка не меньше 44×44 по центру нажимаемого, вид не меняется. Два варианта одной двери — каким псевдоэлементом: у кого
    `::before` занят (точка метки, «Сохраняем…» кнопки у `::after`) — другим. Сторож — `scripts/tap-audit.mjs`. */
@@ -637,7 +641,7 @@ html.kb-open { --home-gap: 0px; }
 
   /* Кнопки как в iOS (14.12.2026, владелец: «кнопки — не заголовок, зачем жирным?»): обычная — Regular, полужирная только главная
      залитая лаймом (одна-две на экран). */
-  .btn-accent { @apply bg-accent font-semibold text-white hover:bg-accent-hover; }
+  .btn-accent { @apply surface-tint font-semibold hover:bg-accent-hover; }
   /* Второстепенная — обычным весом и приглушённым цветом, как в iOS (05.12.2026, владелец: «чёрный жирный текст в серой
      кнопке некрасиво, у второстепенных принято regular приглушённый»); с 16.12.2026 белая с кромкой и тенью — дверь
      `surface-control`, и в карточках, и в шторках (владелец по макету iOS 26: «кнопки в карточке — белые»). */
@@ -2102,7 +2106,7 @@ html.kb-open { --home-gap: 0px; }
   @media (pointer: coarse) { .pill { min-height: 2.125rem; } }
   @media (hover: hover) { a.pill:hover, button.pill:hover { background: var(--control-hover); @apply text-ink; } }
   .pill-lg { @apply px-4; }
-  .pill[aria-current="true"], .pill[aria-current="page"], .pill-accent { @apply bg-accent font-semibold text-white; }
+  .pill[aria-current="true"], .pill[aria-current="page"], .pill-accent { @apply surface-tint font-semibold; }
   @media (hover: hover) { a.pill[aria-current="true"]:hover, a.pill[aria-current="page"]:hover, a.pill-accent:hover { @apply bg-accent-hover text-white; } }
   /* Бейдж нового в пилюле: на лаймовой текущей лаймовый пропадал — инверсия, как у текущего таба. */
   .pill .badge { min-width: 1.125rem; line-height: 1.125rem; }
@@ -5732,9 +5736,9 @@ html.kb-open { --home-gap: 0px; }
   @media (hover: hover) { .header-btn:hover { background: rgb(29 29 27 / .14); color: var(--color-ink); } }
   .dark .header-btn { background: rgb(255 255 255 / .12); color: var(--btn-quiet-ink); }
   @media (hover: hover) { .dark .header-btn:hover { background: rgb(255 255 255 / .20); color: #fff; } }
-  .header-btn[aria-current="page"], .dark .header-btn[aria-current="page"] { background: var(--color-accent); color: #fff; }
+  .header-btn[aria-current="page"], .dark .header-btn[aria-current="page"] { @apply surface-tint; }
   @media (hover: hover) { .header-btn[aria-current="page"]:hover { background: var(--color-accent-hover); } }
-  .header-btn-cta, .dark .header-btn-cta { background: var(--color-accent); color: #fff; }
+  .header-btn-cta, .dark .header-btn-cta { @apply surface-tint; }
   @media (hover: hover) { .header-btn-cta:hover { background: var(--color-accent-hover); } }
 
   /* Стекло шапки (15.12.2026, владелец после макета счётчика задач: «стекло понравилось!!! и давай другие кнопки тоже так»): кнопки
@@ -5751,7 +5755,7 @@ html.kb-open { --home-gap: 0px; }
   .header .header-row, .footer .header-row { --glass-lift: var(--lift-control); }
   .header .header-btn:not(.alarm-btn), .footer .header-btn { background: var(--glass); color: var(--btn-quiet-ink); box-shadow: var(--glass-edge), var(--glass-lift); }
   @media (hover: hover) { .header .header-btn:not(.alarm-btn):hover, .footer .header-btn:hover { background: var(--glass-hover); color: var(--color-ink); } }
-  .header .header-btn[aria-current="page"], .header .header-btn-cta { background: var(--color-accent); color: #fff; }
+  .header .header-btn[aria-current="page"], .header .header-btn-cta { @apply surface-tint; }
   @media (hover: hover) { .header .header-btn[aria-current="page"]:hover, .header .header-btn-cta:hover { background: var(--color-accent-hover); color: #fff; } }
   /* ПК (15.12.2026, начальник): кнопки в конце рядов — квадратами, крайние края рядов — прямыми с обеих сторон (левые — к счётчику или
      знаку, правые — край шапки); между капсулами — полное скругление, как в подвале. Телефон — скруглённые группы `.header-glass`. */
@@ -5950,12 +5954,14 @@ html.kb-open { --home-gap: 0px; }
   }
   /* Узкие экраны (320–359): подписи впритык — текущая 500, иначе Semibold налезает на соседа. */
   @media (max-width: 359px) { .tabbar { padding-inline: 2px; } .tabbar .tab { padding-inline: 0; } .tabbar .tab[aria-current="page"] { font-weight: 500; } }
-  /* Растушёвка низа под таб-баром: содержимое не обрывается о край капсулы, а гаснет к низу — без размытия, градиентом цвета
-     страницы. Нет таб-бара (Chat, Mail, Pay, партнёр, ПК), открыт чат или клавиатура — нет и её. */
+  /* Растушёвка низа под таб-баром — только под капсулой (16.12.2026, владелец: «снизу слишком размазана»; Apple iOS 26: край
+     прокрутки гаснет там, где парят элементы управления, над ними в покое ничего): от верха капсулы прозрачной, к её середине
+     70 % цвета страницы и так до края экрана; без размытия. До того начиналась на 16 px выше капсулы и густела до 85 %. Нет
+     таб-бара (Chat, Mail, Pay, партнёр, ПК), открыт чат или клавиатура — нет и её. */
   @media (max-width: 767.98px) {
     body.app-shell::after {
-      content: ''; position: absolute; inset: auto 0 0; height: calc(var(--tabbar) + 1rem); z-index: calc(var(--z-chrome) - 1); pointer-events: none;
-      background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--color-ground) 85%, transparent) 70%);
+      content: ''; position: absolute; inset: auto 0 0; height: var(--tabbar); z-index: calc(var(--z-chrome) - 1); pointer-events: none;
+      background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--color-ground) 70%, transparent) calc(var(--spacing-tabbar) / 2));
     }
     body.app-shell:is(.surface-partner, .surface-chat, .surface-mail, .surface-pay, .chat-open)::after, html.kb-open body.app-shell::after, html.is-embedded body::after { display: none; }
   }
@@ -6404,6 +6410,33 @@ html.kb-open { --home-gap: 0px; }
   }
   .pill[data-tone="fresh"][aria-current="true"] .badge { color: var(--color-fresh); }
   .pill[data-tone="hot"][aria-current="true"] .badge { color: var(--color-urgent); }
+  /* Переключатели одной группы — сегменты iOS 26 (16.12.2026, владелец: выбранная лаймовая пилюля — «некрасивое выделение», лайм,
+     графит, тонированная и стекло цветом отвергнуты, выбран вид «как сегменты iOS 26»): ряд — одна серая дорожка, кнопки на ней без
+     своей подложки, выбранная — белая стеклянная капсула над дорожкой (блик, кромка, мягкая тень; в тёмной — графитовая), подпись 600
+     цветом текста, число серым. Ряды: пилюли `x-ui.toolbar`, пилюли разделов кабинета. Фильтры (чипы) — не сегменты, они как были.
+     Выбранная с тоном («Горящие», «Новые») — тем же стеклом, подпись и точка его цветом. */
+  .segments { display: inline-flex; flex: none; align-items: center; width: max-content; padding: 3px; border-radius: 999px;
+    background: rgb(118 118 128 / .12); }
+  .dark .segments { background: rgb(118 118 128 / .24); }
+  .segments > .pill { background: transparent; box-shadow: none; color: var(--color-ink); font-weight: 400;
+    transition: background-color var(--dur-fast), box-shadow var(--dur-fast); }
+  .segments > .pill .nums { color: var(--color-ink-muted); opacity: 1; }
+  @media (hover: hover) { .segments > a.pill:hover { background: rgb(0 0 0 / .045); color: var(--color-ink); }
+    .dark .segments > a.pill:hover { background: rgb(255 255 255 / .07); } }
+  .segments > .pill[aria-current="true"], .segments > .pill[aria-current="page"],
+  .segments > a.pill[aria-current="true"]:hover, .segments > a.pill[aria-current="page"]:hover { font-weight: 600; color: var(--color-ink);
+    background: linear-gradient(180deg, #fff, #fbfbfc);
+    box-shadow: inset 0 1px .5px #fff, inset 0 -.5px 0 rgb(0 0 0 / .04), 0 0 0 .5px rgb(0 0 0 / .06), 0 3px 8px rgb(0 0 0 / .12), 0 1px 1px rgb(0 0 0 / .05); }
+  .dark .segments > .pill[aria-current="true"], .dark .segments > .pill[aria-current="page"],
+  .dark .segments > a.pill[aria-current="true"]:hover, .dark .segments > a.pill[aria-current="page"]:hover { color: #fff;
+    background: linear-gradient(180deg, #6e6e72, #5a5a5e);
+    box-shadow: inset 0 1px .5px rgb(255 255 255 / .35), inset 0 -.5px 0 rgb(0 0 0 / .2), 0 0 0 .5px rgb(255 255 255 / .06), 0 3px 8px rgb(0 0 0 / .4); }
+  .segments > .pill[data-tone="fresh"][aria-current="true"] { color: var(--color-fresh); }
+  .segments > .pill[data-tone="hot"][aria-current="true"] { color: var(--color-urgent); }
+  .segments > .pill[data-tone="urgent"][aria-current="true"] { color: var(--color-fire); }
+  .segments > .pill[data-tone="loss"][aria-current="true"], .segments > .pill[data-tone="danger"][aria-current="true"] { color: var(--color-danger); }
+  .segments > .pill[aria-current="true"] .badge, .segments > .pill[aria-current="page"] .badge { background: var(--color-accent); color: #fff; }
+  .surface-site .segments > .pill[aria-current="true"] .badge, .surface-site .segments > .pill[aria-current="page"] .badge { background: var(--color-danger); }
   .pill[data-tone="urgent"][aria-current="true"] .badge { color: var(--color-fire); }
   .pill[data-tone="loss"][aria-current="true"] .badge, .pill[data-tone="danger"][aria-current="true"] .badge { color: var(--color-danger); }
   .card--fresh::before, .card--hot::before, .card--only::before, .card--loss::before, .card--urgent::before, .card--binding::before { content: ''; display: var(--tone-stripe, none); position: absolute; z-index: 1; left: 0; top: var(--stripe-top); bottom: 0; width: 3px; pointer-events: none; }
@@ -7468,8 +7501,10 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .chat-page .chat-screen .chat-list { padding-top: calc(var(--chat-top) + .5rem); scroll-padding-top: var(--chat-top); }
   .chat-page .chat-screen:has(> .chat-bar) .chat-list { padding-bottom: calc(var(--chat-bar-h, 3.75rem) + .5rem); scroll-padding-bottom: var(--chat-bar-h, 3.75rem); }
   .chat-page .chat-screen > .chat-bar { position: absolute; inset: auto 0 0; z-index: 2; }
-  .chat-page .chat-screen > .chat-bar::before { content: ''; position: absolute; inset: -1.5rem 0 0; z-index: -1; pointer-events: none;
-    background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--color-chat) 88%, transparent) 1.5rem); }
+  /* Растушёвка под строкой ввода — с её верхнего края, не выше (16.12.2026, владелец: «градиент залезает на нижнее сообщение,
+     хотя я вверх не листал»: начиналась на 24 px выше бара, а последнее сообщение стоит в 8 px над ним); густеет к середине поля. */
+  .chat-page .chat-screen > .chat-bar::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--color-chat) 88%, transparent) 1.75rem); }
   .chat-page .chat-day { top: calc(var(--chat-top) + .25rem); }
   .chat-page .chat-down { bottom: calc(var(--chat-bar-h, 3.75rem) + .5rem); }
   /* ПК: сверху растушёвка цветом ленты под шапкой колонки (стекло на ПК — у шапки оболочки). */
