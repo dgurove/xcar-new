@@ -5474,9 +5474,9 @@ html.kb-open { --home-gap: 0px; }
     -webkit-tap-highlight-color: transparent; transition: background-color var(--dur-fast); }
   @media (hover: hover) { .task-glass:hover { background: var(--glass-hover); } }
   .task-glass:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-  /* ПК (15.12.2026, владелец: «высотой в две строки, а не болтался»): плитка во весь рост двух рядов капсул (2 × 1,875 + 0,25),
-     углы прямые, как у квадратов ряда и у краёв капсул к ней (начальник: крайние края — прямоугольные). */
-  .task-glass--wide { height: 4rem; border-radius: 0; padding-inline: .5rem; font-size: var(--text-2xl); }
+  /* ПК (15.12.2026, владелец: «высотой в две строки, а не болтался»; прямоугольник — «не эпл вей», выбрал «Б. Капсула» из трёх):
+     капсула во весь рост двух рядов капсул (2 × 1,875 + 0,25), как на телефоне, только крупнее. */
+  .task-glass--wide { height: 4rem; padding-inline: .75rem; font-size: var(--text-2xl); }
   .task-glass--wide .tg-group { padding-inline: .75rem; gap: .5rem; max-width: 9rem; }
   .tg-group { display: flex; align-items: center; gap: .375rem; padding-inline: .625rem; max-width: 7.5rem; overflow: hidden;
     transition: max-width .5s cubic-bezier(.32, 1.2, .45, 1), padding .5s, opacity .3s; }
