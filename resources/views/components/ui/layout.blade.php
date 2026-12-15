@@ -48,7 +48,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     {{-- Строка состояния прозрачная, как в приложениях iOS (15.12.2026, владелец: «как в dgurov»): содержимое уходит под часы, у
-         верхнего края стекло с растушёвкой (`.app-shell > .header::before`). Прежде стояла глухая `default`: с black-translucent
+         верхнего края стекло с растушёвкой (`.top-glass`). Прежде стояла глухая `default`: с black-translucent
          iOS 26–27 делал viewport короче экрана, и таб-бар прыгал — лечится высотой документа в standalone (блок «каркас»
          в app.css, как в dgurov, проверено там на iPhone). iOS читает мету только при добавлении на экран «Домой». --}}
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">

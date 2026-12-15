@@ -5372,35 +5372,44 @@ html.kb-open { --home-gap: 0px; }
   @media (display-mode: standalone) {
     html.has-shell { height: 100vh; min-height: min(100lvh, calc(100% + env(safe-area-inset-top))); }
   }
-  /* Телефон (15.12.2026, владелец: «белую подложку шапки — на блюр со строкой состояния, как в dgurov»): шапка поверх прокрутки,
-     как navigation bar iOS 26 — содержимое уходит под часы и кнопки, у верхнего края стекло цвета страницы с растушёвкой нижнего
-     края (`::before`, размытие одно на экран; кнопки шапки — без своего, см. «Стекло шапки»). В покое страница начинается под
-     шапкой (`padding-top` у #scroller), липкое липнет под кнопки (`--stick-top`), растушёвка кончается у низа шапки — шапки
-     таблиц и тулбары не мылятся. Волосяной линии нет: край — растушёвка. ПК и планшет — шапка в потоке, глухая, как была. */
-  @media (max-width: 767.98px) {
-    .app-shell > .header { position: absolute; inset: 0 0 auto; background: transparent; }
-    .app-shell > .header::after { display: none; }
-    .app-shell > .app-scroll { --stick-top: var(--header-edge); padding-top: var(--header-edge); }
-    /* Экран чата прячет шапку оболочки — его бар собеседника сам стоит под часами (`.chat-head`, блок чата ниже). */
-    body.chat-open.app-shell > .app-scroll { --stick-top: 0px; padding-top: 0; }
-    .app-shell > .header::before {
-      content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-      background: color-mix(in srgb, var(--color-ground) 60%, transparent);
-      -webkit-backdrop-filter: saturate(180%) blur(12px); backdrop-filter: saturate(180%) blur(12px);
-      -webkit-mask-image: linear-gradient(#000 calc(100% - 1rem), transparent); mask-image: linear-gradient(#000 calc(100% - 1rem), transparent);
-      transition: background-color var(--dur);
-    }
-    /* Колесо вкладок (фон `--color-wheel` во весь экран) и просмотр фото (чёрный) — под часами их цвет. Колесо живёт в `<html>`,
-       под прозрачными часами iOS может показать фон страницы — поэтому и фон `html` (как у зала Коуча в dgurov.com). */
-    html.wheel-open, html.wheel-open body { background: var(--color-wheel); }
-    html.wheel-open .app-shell > .header::before { background: var(--color-wheel); -webkit-backdrop-filter: none; backdrop-filter: none; -webkit-mask-image: none; mask-image: none; }
-    body.viewer-open > .header::before { background: #000; -webkit-backdrop-filter: none; backdrop-filter: none; -webkit-mask-image: none; mask-image: none; }
+  /* Шапка над прокруткой (15.12.2026, владелец: «белую подложку шапки — на блюр со строкой состояния, как в dgurov»; 16.12: «и на ПК
+     тоже», «градиент должен переходить в прозрачность НИЖЕ кнопок шапки, а не над ними — они висят в воздухе»): на любой ширине
+     шапка висит над #scroller, как navigation bar iOS 26 — содержимое уходит под часы и кнопки. В покое страница начинается под
+     шапкой (`padding-top` у #scroller, липкое — под кнопками, `--stick-top`). Подложка — слой `.top-glass` (отдельный узел в
+     `x-ui.shell`, как `.a-shell::before` в dgurov): стекло цвета страницы сплошное до низа кнопок и растворяется ниже них. Внутри
+     шапки отрицательным слоем iOS его не рисовал (16.12, на iPhone под кнопками было пусто). Волосяной линии нет. */
+  .app-shell > .header { position: absolute; inset: 0 0 auto; background: transparent; }
+  .app-shell > .header::after { display: none; }
+  .app-shell > .app-scroll { --stick-top: var(--header-edge); padding-top: var(--header-edge); }
+  .top-glass {
+    --glass-solid: var(--header-edge); --glass-h: calc(var(--header-edge) + 1rem);
+    position: absolute; inset: 0 0 auto; height: var(--glass-h); z-index: calc(var(--z-chrome) - 2); pointer-events: none;
+    background: color-mix(in srgb, var(--color-ground) 60%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(12px); backdrop-filter: saturate(180%) blur(12px);
+    -webkit-mask-image: linear-gradient(#000 var(--glass-solid), transparent); mask-image: linear-gradient(#000 var(--glass-solid), transparent);
+    transition: background-color var(--dur);
   }
-  /* Открыто окно (`lib/top-tone.js`): его подложка на iOS под часы не заходит — там полоса цвета подложки (`--top-tone` у шапки),
-     без растушёвки и размытия, иначе над затемнением светлела бы строка состояния (урок dgurov.com). На любой ширине: строка
-     состояния прозрачная и на iPad, там шапка глухая, полоса ложится на её верхнее поле. */
-  html.top-tone .app-shell > .header::before { content: ''; position: absolute; inset: 0 0 auto; z-index: -1; height: var(--safe-top);
-    pointer-events: none; background: var(--top-tone); -webkit-backdrop-filter: none; backdrop-filter: none; -webkit-mask-image: none; mask-image: none; }
+  /* Без кнопок шапки (XCAR Chat, Mail, Pay, Tasks, B2B) — стекло только под часами, растушёвка внутри выреза; на ПК его нет. */
+  body.surface-partner > .top-glass, body.surface-chat > .top-glass, body.surface-mail > .top-glass, body.surface-pay > .top-glass,
+  body.surface-tasks > .top-glass { --glass-solid: max(0px, calc(var(--safe-top) - .75rem)); --glass-h: var(--safe-top); }
+  /* «Чаты» на ПК во весь экран — колонки встают ровно под шапкой, растушёвка их верх не мылит. */
+  body.chats-wide > .top-glass { --glass-h: var(--header-edge); }
+  html.is-embedded .top-glass { display: none; }
+  /* Экран чата на телефоне прячет шапку оболочки — его бар собеседника сам стоит под часами (`.chat-head`, блок чата ниже). */
+  @media (max-width: 1023.98px) {
+    body.chat-open.app-shell > .app-scroll { --stick-top: 0px; padding-top: 0; }
+    body.chat-open > .top-glass { display: none; }
+  }
+  /* Открыто окно (`lib/top-tone.js`): его подложка на iOS под часы не заходит — там полоса цвета подложки (`--top-tone` у слоя),
+     без растушёвки и размытия, иначе над затемнением светлела бы строка состояния (урок dgurov.com). На любой ширине. */
+  html.top-tone .top-glass { display: block; height: var(--safe-top); background: var(--top-tone);
+    -webkit-backdrop-filter: none; backdrop-filter: none; -webkit-mask-image: none; mask-image: none; }
+  /* Колесо вкладок (фон `--color-wheel` во весь экран) и просмотр фото (чёрный) — под часами их цвет. Колесо живёт в `<html>`,
+     под прозрачными часами iOS может показать фон страницы — поэтому и фон `html` (как у зала Коуча в dgurov.com). */
+  html.wheel-open { background: var(--color-wheel); }
+  html.wheel-open .top-glass, body.viewer-open > .top-glass { -webkit-backdrop-filter: none; backdrop-filter: none; -webkit-mask-image: none; mask-image: none; }
+  html.wheel-open .top-glass { background: var(--color-wheel); }
+  body.viewer-open > .top-glass { background: #000; }
   /* clip, а не hidden: hidden-коробку браузер всё равно листает сам (фокус, scrollIntoView, клик по табу) — колонка
      уезжала на пиксель, и низ бара отрывался от края. */
   .app-shell { position: fixed; inset: 0; min-height: 0; display: flex; flex-direction: column; overflow: clip; }

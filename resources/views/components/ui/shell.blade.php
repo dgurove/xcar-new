@@ -37,6 +37,8 @@
     $bare = request()->hasHeader('X-Live-Rows') || request()->hasHeader('X-List');
 @endphp
 <x-ui.layout :title="$title" :cache="$cache" :description="$description" :index="$index" class="app-shell">
+    {{-- Стекло под часами и шапкой: содержимое #scroller уходит под него (блок «каркас» в app.css). --}}
+    @unless ($bare)<div class="top-glass" aria-hidden="true"></div>@endunless
     @unless ($bare)<x-ui.header :back="$phoneBack"/>@endunless
     <div id="scroller" class="app-scroll">
 
