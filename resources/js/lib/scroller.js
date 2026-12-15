@@ -48,9 +48,10 @@ export function holdY(y, ms = 1500) {
 // Видимая часть страницы: под шапкой и над видимой плашкой действий (у fixed-узла offsetParent всегда null, а спрятанная
 // клавиатурой плашка коробку сохраняет — смотрим коробки и видимость). bottom — не ниже переданного края (клавиатура).
 export const pageEdges = (bottom = innerHeight) => {
-    // Шапка — над #scroller, его верх и есть её низ.
-    const box = scroller().getBoundingClientRect();
-    const top = Math.max(box.top, 0);
+    // Шапка — над #scroller или (телефон, с 15.12.2026) поверх его верха: тогда видимое начинается ниже его поля сверху.
+    const el = scroller();
+    const box = el.getBoundingClientRect();
+    const top = Math.max(box.top + (parseFloat(getComputedStyle(el).paddingTop) || 0), 0);
     let end = Math.min(bottom, box.bottom || bottom);
     const bar = [...document.querySelectorAll('.action-bar')].find((b) => b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden');
     if (bar) end = Math.min(end, bar.getBoundingClientRect().top);

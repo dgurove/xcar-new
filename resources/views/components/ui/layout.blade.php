@@ -23,7 +23,7 @@
     $lock ??= \App\Users\Access\Lock::lite(auth()->user()) && \App\Users\Access\Lock::token(request()) ? 'single' : null;
 @endphp
 <!doctype html>
-<html lang="ru" translate="no" class="{{ $theme === 'dark' ? 'dark' : '' }}">
+<html lang="ru" translate="no" class="{{ trim(($theme === 'dark' ? 'dark' : '').(str_contains((string) $attributes->get('class'), 'app-shell') ? ' has-shell' : '')) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
@@ -47,9 +47,11 @@
     @endif
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    {{-- Строка состояния глухая, цвета шапки (theme-color): с black-translucent iOS 26–27 давал приложению viewport короче
-         экрана, и таб-бар прыгал. iOS читает мету только при добавлении на экран «Домой». --}}
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    {{-- Строка состояния прозрачная, как в приложениях iOS (15.12.2026, владелец: «как в dgurov»): содержимое уходит под часы, у
+         верхнего края стекло с растушёвкой (`.app-shell > .header::before`). Прежде стояла глухая `default`: с black-translucent
+         iOS 26–27 делал viewport короче экрана, и таб-бар прыгал — лечится высотой документа в standalone (блок «каркас»
+         в app.css, как в dgurov, проверено там на iPhone). iOS читает мету только при добавлении на экран «Домой». --}}
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="{{ $surface->short() }}">
     {{-- Иначе iOS делает из цены «1 250 000» телефонную ссылку; номера телефонов — сами tel:. --}}
     <meta name="format-detection" content="telephone=no">

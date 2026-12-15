@@ -24,6 +24,9 @@
   }
   dialog.lock[open] { animation: dialog-in var(--dur) var(--ease-out); }
   /* Продление поверх живого экрана — затемнение шторки; заморозка — глухой фон: страницы под окном уже нет. */
+  /* `--backdrop` — тот же цвет для полосы под часами (`lib/top-tone.js`). */
+  dialog.lock { --backdrop: rgb(18 18 18 / .6); }
+  dialog.lock.is-frozen { --backdrop: var(--color-ground); }
   dialog.lock::backdrop { background: rgb(18 18 18 / .6); }
   dialog.lock.is-frozen::backdrop { background: var(--color-ground); }
   /* `lock_controller` ставит, пока окно открыто (не `html:has(dialog.lock:modal)` — пересчёт стилей на каждую вставку узла). */

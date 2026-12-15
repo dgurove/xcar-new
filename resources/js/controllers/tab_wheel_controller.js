@@ -127,6 +127,8 @@ export default class extends Controller {
         button.setAttribute('aria-expanded', 'true');
         void wheel.offsetWidth;
         wheel.classList.add('is-open');
+        // Под прозрачными часами — цвет колеса, а не стекло страницы (`html.wheel-open`, блок «каркас» в app.css).
+        document.documentElement.classList.add('wheel-open');
         this.items[this.current]?.focus({ preventScroll: true });
     }
 
@@ -350,6 +352,8 @@ export default class extends Controller {
         }
         if (!fromBack) overlays.shut(ID);
         wheel.classList.remove('is-open');
+        // Колесо гаснет — под часами снова стекло, фон страницы свой (иначе полсекунды угасания страница была цвета колеса).
+        document.documentElement.classList.remove('wheel-open');
         this.button?.setAttribute('aria-expanded', 'false');
         this.after(500);
     }
@@ -365,6 +369,8 @@ export default class extends Controller {
     // Колесо — обратно в заголовок (или прочь, если морф уже вставил свежее), всё как до открытия.
     teardown() {
         const wheel = this.wheel;
+        // Колесо угасло — под часами снова стекло страницы.
+        document.documentElement.classList.remove('wheel-open');
         if (!wheel) return;
         this.wheel = null;
         this.off?.abort();

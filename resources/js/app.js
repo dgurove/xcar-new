@@ -21,6 +21,7 @@ import { telSheet } from './tel';
 import { setTheme, paintBar, chosenTheme } from './theme';
 import { keyboardInset, focusField } from './keyboard';
 import { actionRoom } from './lib/action-room';
+import { watchTopTone } from './lib/top-tone';
 import { onHide, onResume, RESUME } from './lib/resume';
 import { scrollBehavior } from './lib/motion';
 import { pullToRefresh } from './lib/pull';
@@ -252,6 +253,10 @@ keyboardInset();
 avatarFallback();
 photoFallback();
 actionRoom();
+watchTopTone();
+// Экран приложения (`x-ui.shell`) — классом у `<html>` (`has-shell`, ставит и сервер в `x-ui.layout`): `:has()` у корня пересчитывал бы
+// стили страницы на каждую вставку узла. Turbo меняет только `<body>` — класс переставляется до отрисовки нового.
+document.addEventListener('turbo:before-render', (e) => document.documentElement.classList.toggle('has-shell', e.detail.newBody.classList.contains('app-shell')));
 systemTheme();
 headerState();
 activePillIntoView();

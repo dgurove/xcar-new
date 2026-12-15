@@ -4390,6 +4390,8 @@ html.kb-open { --home-gap: 0px; }
   }
   /* Затемнение без размытия (07.10.2026): blur всей страницы, перерисованный каждый кадр выезда и ухода, на iPhone давал
      несколько кадров в секунду. */
+  /* `--backdrop` — тот же цвет для полосы под часами (`lib/top-tone.js`): `::backdrop` из скрипта WebKit может не отдать. */
+  .sheet { --backdrop: rgb(18 18 18 / .6); }
   .sheet::backdrop { background: rgb(18 18 18 / .6); }
   /* Телефон: ручка, выезд снизу, уход вниз (класс is-closing ставит sheet.js и
      закрывает диалог по концу анимации; --from — откуда падать после свайпа). */
@@ -5362,7 +5364,43 @@ html.kb-open { --home-gap: 0px; }
      сдвигала fixed-слои: таб-бар при листании уезжал вверх до середины экрана, и ни один токен его не держал. Шапка и
      бар — снаружи прокрутки и стоят на месте, когда список отскакивает резинкой; липкое внутри садится на край
      #scroller (--stick-top: 0). Позицию прокрутки в истории ведёт lib/scroller.js. */
-  html:has(> body.app-shell) { height: 100%; overflow: hidden; }
+  html.has-shell { height: 100%; overflow: hidden; }
+  /* Прозрачная строка состояния (black-translucent, 15.12.2026): iOS 26 делает экран приложения короче на её высоту — под таб-баром
+     пустая полоса, а fixed ниже «короткого» края не рисуется (WebKit 301108; из-за этого xcar до 15.12 держал глухую `default`).
+     Лечится высотой документа, как в админке dgurov.com (проверено там на iPhone): 100vh (openchamber #3593), min-height — запасом
+     (frappe-ui #1284). */
+  @media (display-mode: standalone) {
+    html.has-shell { height: 100vh; min-height: min(100lvh, calc(100% + env(safe-area-inset-top))); }
+  }
+  /* Телефон (15.12.2026, владелец: «белую подложку шапки — на блюр со строкой состояния, как в dgurov»): шапка поверх прокрутки,
+     как navigation bar iOS 26 — содержимое уходит под часы и кнопки, у верхнего края стекло цвета страницы с растушёвкой нижнего
+     края (`::before`, размытие одно на экран; кнопки шапки — без своего, см. «Стекло шапки»). В покое страница начинается под
+     шапкой (`padding-top` у #scroller), липкое липнет под кнопки (`--stick-top`), растушёвка кончается у низа шапки — шапки
+     таблиц и тулбары не мылятся. Волосяной линии нет: край — растушёвка. ПК и планшет — шапка в потоке, глухая, как была. */
+  @media (max-width: 767.98px) {
+    .app-shell > .header { position: absolute; inset: 0 0 auto; background: transparent; }
+    .app-shell > .header::after { display: none; }
+    .app-shell > .app-scroll { --stick-top: var(--header-edge); padding-top: var(--header-edge); }
+    /* Экран чата прячет шапку оболочки — его бар собеседника сам стоит под часами (`.chat-head`, блок чата ниже). */
+    body.chat-open.app-shell > .app-scroll { --stick-top: 0px; padding-top: 0; }
+    .app-shell > .header::before {
+      content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+      background: color-mix(in srgb, var(--color-ground) 60%, transparent);
+      -webkit-backdrop-filter: saturate(180%) blur(12px); backdrop-filter: saturate(180%) blur(12px);
+      -webkit-mask-image: linear-gradient(#000 calc(100% - 1rem), transparent); mask-image: linear-gradient(#000 calc(100% - 1rem), transparent);
+      transition: background-color var(--dur);
+    }
+    /* Колесо вкладок (фон `--color-wheel` во весь экран) и просмотр фото (чёрный) — под часами их цвет. Колесо живёт в `<html>`,
+       под прозрачными часами iOS может показать фон страницы — поэтому и фон `html` (как у зала Коуча в dgurov.com). */
+    html.wheel-open, html.wheel-open body { background: var(--color-wheel); }
+    html.wheel-open .app-shell > .header::before { background: var(--color-wheel); -webkit-backdrop-filter: none; backdrop-filter: none; -webkit-mask-image: none; mask-image: none; }
+    body.viewer-open > .header::before { background: #000; -webkit-backdrop-filter: none; backdrop-filter: none; -webkit-mask-image: none; mask-image: none; }
+  }
+  /* Открыто окно (`lib/top-tone.js`): его подложка на iOS под часы не заходит — там полоса цвета подложки (`--top-tone` у шапки),
+     без растушёвки и размытия, иначе над затемнением светлела бы строка состояния (урок dgurov.com). На любой ширине: строка
+     состояния прозрачная и на iPad, там шапка глухая, полоса ложится на её верхнее поле. */
+  html.top-tone .app-shell > .header::before { content: ''; position: absolute; inset: 0 0 auto; z-index: -1; height: var(--safe-top);
+    pointer-events: none; background: var(--top-tone); -webkit-backdrop-filter: none; backdrop-filter: none; -webkit-mask-image: none; mask-image: none; }
   /* clip, а не hidden: hidden-коробку браузер всё равно листает сам (фокус, scrollIntoView, клик по табу) — колонка
      уезжала на пиксель, и низ бара отрывался от края. */
   .app-shell { position: fixed; inset: 0; min-height: 0; display: flex; flex-direction: column; overflow: clip; }
@@ -5902,6 +5940,7 @@ html.kb-open { --home-gap: 0px; }
     overscroll-behavior: contain;
   }
   .docs:not([open]) { display: none; }
+  .docs { --backdrop: rgb(18 18 18 / .25); }
   .docs::backdrop { background: rgb(18 18 18 / .25); }
   .docs[open]::backdrop { animation: fade var(--dur) both; }
   .docs.is-instant, .docs.is-instant::backdrop { animation: none; }
