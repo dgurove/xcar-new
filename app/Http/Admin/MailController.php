@@ -780,6 +780,14 @@ class MailController
         ]);
     }
 
+    /** Новый вариант доп. запроса из шторки окна письма (`AddExtraRequest`): ответ — строка для списка. */
+    public function addRequest(Request $request, \App\Offers\Actions\AddExtraRequest $add)
+    {
+        $template = $add((string) $request->input('phrase'));
+
+        return response()->json(['id' => $template->id, 'name' => $template->name, 'body' => $template->body]);
+    }
+
     public function compose(Request $request, Composer $composer, StoreOutboxFile $outbox, ActPdf $act, StorageActPdf $actPdf)
     {
         // Письмо пишется только в окне (28.10.2026, владелец: «зачем отдельной страницей, мы же делали в окне») — прямой заход

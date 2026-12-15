@@ -145,14 +145,17 @@ class MailTemplateController
         // Доп. запрос — галка, фраза, варианты города и платёжка; темы, смысла письма и стороны у него нет.
         if (! $this->park() && ($template?->isRequest() ?? $request->input('kind') === Template::REQUEST)) {
             $data = $request->validate([
-                'name' => ['required', 'string', 'max:80'],
+                'name' => ['nullable', 'string', 'max:80'],
                 'body' => ['required', 'string', 'max:300'],
                 'choices' => ['nullable', 'string', 'max:2000'],
                 'attach' => ['nullable', Rule::in([Template::PAY_PROOF])],
-            ], [], ['name' => 'Галка', 'body' => 'Фраза']);
+            ], [], ['name' => 'Название в списке', 'body' => 'Что попросить']);
+            // Пишут одно — что попросить; без названия оно собирается само (15.12.2026, `ExtraRequest::nameOf`).
+            $data['body'] = \App\Offers\ExtraRequest::tidy((string) $data['body']);
+            $data['name'] = trim((string) ($data['name'] ?? '')) ?: \App\Offers\ExtraRequest::nameOf($data['body']);
             $choices = array_values(array_unique(array_filter(array_map(fn ($c) => trim((string) $c), preg_split('/\R/u', (string) ($data['choices'] ?? '')) ?: []))));
 
-            return ['name' => $data['name'], 'body' => trim((string) preg_replace('/\s+/u', ' ', $data['body'])), 'choices' => $choices ? array_slice($choices, 0, 20) : null,
+            return ['name' => $data['name'], 'body' => $data['body'], 'choices' => $choices ? array_slice($choices, 0, 20) : null,
                 'attach' => $data['attach'] ?? null, 'kind' => Template::REQUEST, 'scope' => Scope::Offers, 'subject' => null, 'intent' => null];
         }
         $data = $request->validate([

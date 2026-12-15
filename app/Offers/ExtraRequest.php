@@ -70,6 +70,29 @@ final class ExtraRequest
         return self::join($parts);
     }
 
+    /**
+     * Фраза, как её вписали в шторке или настройках (15.12.2026, начальник добавляет варианты прямо в шторке «Доп. запрос»): без
+     * «Просьба» в начале и точки в конце, первая буква строчная, кроме сокращений («ПТС»).
+     */
+    public static function tidy(string $raw): string
+    {
+        $text = trim((string) preg_replace('/\s+/u', ' ', $raw));
+        $text = (string) preg_replace('/^просьба\s+/iu', '', $text);
+        $text = rtrim($text, ' .,;');
+        $second = mb_substr($text, 1, 1);
+        if ($second !== '' && $second === mb_strtolower($second)) {
+            $text = mb_strtolower(mb_substr($text, 0, 1)).mb_substr($text, 1);
+        }
+
+        return $text;
+    }
+
+    /** Название строки в шторке по фразе: «прислать фото VIN» → «Прислать фото VIN». */
+    public static function nameOf(string $phrase): string
+    {
+        return mb_ucfirst(\Illuminate\Support\Str::limit($phrase, 79, '…'));
+    }
+
     /** Галка с городом (`{{ city }}` в фразе) — её варианты из кабинета («в Москве», «в Санкт-Петербурге»). */
     public static function cityTemplate(Collection $templates): ?Template
     {

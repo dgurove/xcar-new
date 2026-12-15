@@ -15,11 +15,17 @@
             <input type="hidden" name="kind" value="request">
             <x-ui.card>
                 <div class="flex flex-col gap-4">
-                    <x-ui.field name="name" label="Галка" :value="$template->name" placeholder="Запросить ПТС" required/>
-                    <x-ui.field name="body" label="Фраза" :value="$template->body" placeholder="прислать ПТС" required
-                                oninput="this.form.querySelector('[data-sample]').textContent = this.value.trim().replace(/\x7b\x7b ?city ?\x7d\x7d/, (this.form.elements.choices.value.split('\n')[0] || '').trim()) || '…'"/>
-                    <x-ui.field name="choices" label="Варианты города" type="textarea" :value="$choicesText" placeholder="в Москве"/>
-                    <x-ui.check name="attach" :value="\App\Mail\Template::PAY_PROOF" :checked="$template->attach === \App\Mail\Template::PAY_PROOF">Приложить документ об оплате</x-ui.check>
+                    {{-- Одно главное поле (15.12.2026, владелец: «он гуманитарий, сложный интерфейс не надо»): что попросить, название в
+                         списке собирается само; город и документ об оплате — только у тех просьб, где они есть. --}}
+                    <x-ui.field name="body" label="Что попросить" :value="$template->body" placeholder="прислать фото VIN" required
+                                oninput="this.form.querySelector('[data-sample]').textContent = this.value.trim().replace(/^просьба\s+/i, '').replace(/[\s.,;]+$/, '').replace(/\x7b\x7b ?city ?\x7d\x7d/, ((this.form.elements.choices?.value ?? '').split('\n')[0] || '').trim()) || '…'"/>
+                    <x-ui.field name="name" label="Название в списке" :value="$template->name" :placeholder="$template->body ? \App\Offers\ExtraRequest::nameOf(\App\Offers\ExtraRequest::tidy((string) $template->body)) : 'Прислать фото VIN'"/>
+                    @if ($template->choices || str_contains((string) $template->body, 'city'))
+                        <x-ui.field name="choices" label="Варианты города" type="textarea" :value="$choicesText" placeholder="в Москве"/>
+                    @endif
+                    @if ($template->attach === \App\Mail\Template::PAY_PROOF)
+                        <x-ui.check name="attach" :value="\App\Mail\Template::PAY_PROOF" :checked="true">Приложить документ об оплате</x-ui.check>
+                    @endif
                     <div class="rounded-(--radius-m) bg-surface-2 p-3 text-ink-muted">Здравствуйте!<br><br>Просьба <span class="text-ink" data-sample>{{ $template->body ? \App\Offers\ExtraRequest::phrase(collect([$template]), $template->choices[0] ?? null) : '…' }}</span>.<br><br>{!! nl2br(e(\App\Mail\Signoff::text((new \App\Mail\Account)->forceFill(['scope' => \App\Mail\Scope::Offers])))) !!}</div>
                 </div>
             </x-ui.card>

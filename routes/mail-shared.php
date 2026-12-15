@@ -20,6 +20,8 @@ Route::prefix('work/mail')->middleware('ability:canCrmMail')->group(function () 
     Route::view('/vendor-sheet', 'admin.mail.vendor-sheet');
     Route::post('/', [MailController::class, 'send']);
     Route::post('/file', [MailController::class, 'file']);
+    // Новый вариант доп. запроса прямо из шторки «Доп. запрос» (15.12.2026, `AddExtraRequest`).
+    Route::post('/requests', [MailController::class, 'addRequest']);
     Route::get('/addresses', [MailController::class, 'addresses']);
     Route::post('/sync', [MailController::class, 'sync']);
     Route::get('/attachments/{attachment}', [MailController::class, 'attachment']);
