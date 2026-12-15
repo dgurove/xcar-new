@@ -1651,7 +1651,9 @@ html.kb-open { --home-gap: 0px; }
      30 px чипов — ряд рваный; сначала было только до 768 px, а на ПК и планшете остались серые). */
   .toolbar-tools .btn-round, .toolbar-actions .btn-round { width: 2.25rem; height: 2.25rem; }
   .toolbar-actions .btn-s { height: 2.25rem; }
-  .toolbar-tools .btn-quiet, .title-actions .btn-quiet, .toolbar-actions .btn-quiet { background: var(--color-surface); color: var(--color-ink); }
+  /* Кнопки шапки экрана CRM («Поделиться», «Снять с продажи») — белые, как кружки тулбара и метки рядом (15.12.2026, владелец: серая
+     «Поделиться» «выбивается от остальных кнопок»). */
+  .toolbar-tools .btn-quiet, .title-actions .btn-quiet, .toolbar-actions .btn-quiet, .surface-crm .head-actions .btn-quiet { background: var(--color-surface); color: var(--color-ink); }
   .toolbar-chips .pill { min-height: 2.25rem; }
   /* Заголовок — одно название, без числа и стрелки (владелец: «криво, смещает всё»): число вкладки — в списке. */
   .tab-title-btn { @apply relative rounded-(--radius-s) text-left; font: inherit; color: inherit; transition: color var(--dur-fast); }
@@ -2312,6 +2314,10 @@ html.kb-open { --home-gap: 0px; }
   /* Плитка — ссылка, размером и скруглением значка файла (`.file-icon`); кругов у ссылки нет (05.12.2026, владелец). */
   /* С 14.12.2026 значок файла — листок 30×38 (`.file-icon`): плитка ссылки той же формы, без загиба угла. */
   .row-icon-tile { width: 30px; height: 38px; margin-inline: 3px; border-radius: 3px; }
+  /* Ссылка — не документ: значком без плитки (15.12.2026, владелец: «просто иконку без прямоугольника»), коробка той же ширины, что
+     листок файла, — подписи строк ссылок и файлов вровень. */
+  .row-icon.row-icon-tile { background: none; }
+  .row-icon-tile > svg { width: 1.5rem; height: 1.5rem; }
   /* Аватар и логотип поставщика — сами себе круг, подложки нет (строка дела в шаге, `x-route.task-row`). */
   .row-icon:has(> .avatar), .row-icon:has(> .vendor-logo) { background: none; }
   .row-icon > .cat-icon { width: 1.25rem; height: 1.25rem; margin: 0; }
@@ -5323,8 +5329,9 @@ html.kb-open { --home-gap: 0px; }
 /* Строка-кнопка с `w-full` (окно «Фильтр», шторки): ширина 100 % при сдвиге −.5rem тянула её только влево, справа строка, линия
    и «›» кончались на 1rem раньше поля и кнопок подвала (02.12.2026, владелец: «справа отступ сильный, стрелки обычно после
    полосок»). Шире на сдвиг с обеих сторон — «›» у края, как в «Настройках» iOS. Строка «Продажи» (`x-deal.sale-row`, ширина 100 % своим
-   классом) — так же (11.12.2026, окно денег: «справа неправильные отступы у строк»). */
-.sheet:not(.sheet-deal) .list .row.w-full, .detail-card .list .row.w-full, .sheet:not(.sheet-deal) .list .row.sale-row, .detail-card .list .row.sale-row, .box .list .row.w-full, .box .list .row.sale-row { width: calc(100% + 1rem); }
+   классом) — так же (11.12.2026, окно денег: «справа неправильные отступы у строк»), и плашка денег `.sale-money` (15.12.2026,
+   «отступ справа как-то оправдан?»). */
+.sheet:not(.sheet-deal) .list .row.w-full, .detail-card .list .row.w-full, .sheet:not(.sheet-deal) .list .row.sale-row, .detail-card .list .row.sale-row, .box .list .row.w-full, .box .list .row.sale-row, .sheet:not(.sheet-deal) .list .row.sale-money, .detail-card .list .row.sale-money, .box .list .row.sale-money { width: calc(100% + 1rem); }
 .sheet:not(.sheet-deal) .list > * + *::after, .detail-card .list > * + *::after, .sheet:not(.sheet-deal) .list > * + .contents > .row:first-of-type::after, .detail-card .list > * + .contents > .row:first-of-type::after, .sheet:not(.sheet-deal) .list > * + .contents > .contents > .row:first-of-type::after, .detail-card .list > * + .contents > .contents > .row:first-of-type::after, .box .list > * + *::after, .box .list > * + .contents > .row:first-of-type::after, .box .list > * + .contents > .contents > .row:first-of-type::after { left: 0; }
 .sheet:not(.sheet-deal) .list > * + .row::after, .detail-card .list > * + .row::after, .sheet:not(.sheet-deal) .list > * + .contents > .row:first-of-type::after, .detail-card .list > * + .contents > .row:first-of-type::after, .box .list > * + .row::after, .box .list > * + .contents > .row:first-of-type::after { left: .5rem; right: .5rem; }
 .sheet:not(.sheet-deal) .fields .field, .detail-card .fields .field { padding-inline: 0; }

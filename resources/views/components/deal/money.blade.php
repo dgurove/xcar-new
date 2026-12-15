@@ -77,7 +77,9 @@
             <span class="flex items-center gap-3">
             @if ($moreMoney)
                 <x-ui.more :id="'money-more-'.$deal->id">
-                    @if ($schemeEdit || $payerEdit)
+                    {{-- Группа — только с пунктом: «Кто платит» при строке покупателя не пункт, а пустая группа рисовала линию сверху меню
+                         (15.12.2026, владелец: «разделительная полоса, если над ней ничего нет»). --}}
+                    @if ($schemeEdit || ($payerEdit && ! ($withContract || $withBuyer)))
                         <div class="menu-group">
                             @if ($schemeEdit)<button type="button" class="menu-item is-next w-full" data-controller="emit" data-action="emit#send" data-emit-event-param="scheme-{{ $deal->id }}:open">Кому платит покупатель</button>@endif
                             @if ($payerEdit && ! ($withContract || $withBuyer))<button type="button" class="menu-item is-next w-full" data-controller="emit" data-action="emit#send" data-emit-event-param="deal-payer-{{ $deal->id }}:open">Кто платит</button>@endif
