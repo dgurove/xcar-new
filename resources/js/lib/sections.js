@@ -324,6 +324,10 @@ export function sections({ onStale } = {}) {
     if (!cache) return;
     const put = cache.put.bind(cache);
     cache.put = (location, snapshot) => {
+        // Снимок снимается уже после клика, а клик сразу подсвечивает новый раздел в шапке ПК: в снимке «Почты» горели «Чаты», и
+        // следующий заход в «Почту» из снимка так и стоял (16.12.2026, владелец: «остаётся выделенной предыдущая вкладка»).
+        // В копии возвращаем подсветку её собственного раздела; живая шапка не трогается.
+        litOwn(snapshot?.element);
         const result = put(location, snapshot);
         const from = left.find((l) => l.url === keyOf(location));
         if (from && snapshot?.element && snapshot.element.dataset.navTab === from.tab
@@ -335,4 +339,13 @@ export function sections({ onStale } = {}) {
     // Кэш Turbo стирают, когда снимки показывать нельзя (замок устройства) — наши вместе с ним.
     const clear = cache.clear.bind(cache);
     cache.clear = () => { pins.clear(); return clear(); };
+}
+
+/** Подсветка разделов шапки ПК в копии страницы — по её разделу (`<body data-nav-tab>`), как рисует сервер. */
+function litOwn(body) {
+    const tab = body?.dataset?.navTab;
+    if (!tab) return;
+    for (const a of body.querySelectorAll('a[data-section]')) {
+        if (a.getAttribute('href') === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    }
 }
