@@ -448,7 +448,13 @@ final class PassportText
     private static function name(array $lines, ?array $mrz, array &$checked): ?string
     {
         $words = [];
+        // Слова после строки «Дата выдачи / Код подразделения»: выше — «Паспорт выдан … ПО РАЙОНУ БАБУШКИНСКИЙ», и без зоны
+        // внизу фамилию оттуда брать нельзя (15.12.2026, GLC250 2610182329: «ДУНИН» OCR прочитал «JYHNH», и покупателем
+        // встал «Бабушкинский Денис Александрович»).
+        $late = [];
+        $issued = false;
         foreach ($lines as $line) {
+            $issuedLine = (bool) preg_match('/(?<!\d)\d{3}\s*[-–—]\s*\d{3}(?!\d)/u', $line);
             foreach (preg_split('/\s+/u', $line) as $raw) {
                 // Подпись бланка мелким шрифтом — строчными, значение — заглавными (16.11.2026, Файзулаев: подпись
                 // «Отчество», прочитанная «Отчестае», встала на место имени).
@@ -458,10 +464,14 @@ final class PassportText
                 $w = trim(self::cyr(mb_strtoupper($raw), true), '.,:;');
                 if (preg_match('/^[А-ЯЁ-]{2,}$/u', $w) && ! preg_match(self::LABELS, $w) && ! self::nearLabel($w)) {
                     $words[] = $w;
+                    $issued && $late[] = $w;
                 }
             }
+            $issued = $issued || $issuedLine;
         }
         $words = array_values(array_unique($words));
+        // Строки выдачи не нашлось — как раньше, по всем словам.
+        $late = $issued ? array_values(array_unique($late)) : $words;
         $body = $mrz['mrz_body'] ?? null;
         if ($body !== null) {
             $target = str_replace('<', '', $body);
@@ -520,9 +530,9 @@ final class PassportText
             }
         }
         // Без зоны: отчество по окончанию, перед ним имя и фамилия.
-        foreach ($words as $i => $w) {
+        foreach ($late as $i => $w) {
             if (preg_match('/(ВИЧ|ВНА|ИЧНА|ЧНА|ОГЛЫ|КЫЗЫ)$/u', $w) && $i >= 2) {
-                return self::title($words[$i - 2].' '.$words[$i - 1].' '.$w);
+                return self::title($late[$i - 2].' '.$late[$i - 1].' '.$w);
             }
         }
 

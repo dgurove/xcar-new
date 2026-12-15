@@ -115,6 +115,7 @@ final class ReadPassport implements ShouldQueue
         if ($pages->contains(fn (Media $m) => $m->getCustomProperty('read') === 'reading')) {
             return;
         }
+        self::settlePages($pages);
         $over = $pages->contains(fn (Media $m) => (bool) $m->getCustomProperty('over'));
         foreach ($pages->filter(fn (Media $m) => $m->getCustomProperty('over')) as $m) {
             $m->forgetCustomProperty('over')->save();
@@ -130,6 +131,39 @@ final class ReadPassport implements ShouldQueue
         // Продавец ДКП собственника (скан из письма страховой, 25.11.2026): договор собирается заново — «данные продавца» уходят сами.
         foreach (\App\Offers\DealContract::with(['seller', 'buyer.party', 'deal.offer', 'deal.buyer'])->where('seller_party_id', $party->id)->get() as $contract) {
             $contract->deal?->isLive() && app(\App\Offers\Actions\SettleContract::class)($contract);
+        }
+    }
+
+    /**
+     * Обе страницы дочитаны — каждая на своей плитке по тексту (15.12.2026, GLC250 2610182329: разворот и прописку прислали разом в
+     * чат, задания читали их одновременно, перестановки `placePage` столкнулись, и обе остались «Паспорт» — прописки нет). Прописка —
+     * та, где штамп «Зарегистрирован», разворот — другая; не различить (штамп на обеих или ни на одной) — не трогаем. Переехавшая
+     * страница перечитывается из кэша текста своим разбором.
+     *
+     * @param  \Illuminate\Support\Collection<int, Media>  $pages
+     */
+    private static function settlePages($pages): void
+    {
+        $read = $pages->filter(fn (Media $m) => $m->getCustomProperty('read') === 'done')->values();
+        if ($read->count() !== 2) {
+            return;
+        }
+        $texts = $read->map(fn (Media $m) => Storage::disk(Parts::CACHE_DISK)->get('scantext/'.$m->getCustomProperty('sha').'.txt'));
+        if ($texts->contains(fn ($t) => ! is_string($t) || $t === '')) {
+            return;
+        }
+        $stamped = $texts->map(fn (string $t) => (bool) (PassportText::registration($t)['stamped'] ?? false));
+        if ($stamped->filter()->count() !== 1) {
+            return;
+        }
+        foreach ($read as $i => $media) {
+            $page = $stamped[$i] ? 'reg' : 'main';
+            if ($media->getCustomProperty('page') === $page) {
+                continue;
+            }
+            $result = $page === 'reg' ? PassportText::registration($texts[$i]) : PassportText::main($texts[$i]);
+            $media->setCustomProperty('page', $page)->setCustomProperty('fields', $result['fields'])
+                ->setCustomProperty('checked', $result['checked'])->save();
         }
     }
 
