@@ -479,6 +479,23 @@ class User extends Authenticatable implements HasMedia, WebAuthnAuthenticatable
         return ($this->party?->kind ?? PartyKind::Person)->icon();
     }
 
+    /**
+     * Реквизиты человека записаны на другого (16.12.2026, владелец по 835137/2026: у Дмитрия Макарова «на себя» стоял паспорт
+     * Минаковой, счёт уходил на неё, а в строке было «Дмитрий Макаров, на себя»): ФИО стороны физлица без общих слов с именем
+     * человека — это ФИО, иначе null. Строка «на себя» показывает его, чтобы чужое имя не пряталось под именем менеджера.
+     */
+    public function partyOtherName(): ?string
+    {
+        $party = $this->party;
+        if (! $party || filled($party->kind) && $party->kind !== PartyKind::Person || blank($party->name)) {
+            return null;
+        }
+        $words = fn (string $s) => array_filter(preg_split('/[\s.,]+/u', mb_strtolower(str_replace('ё', 'е', $s))), fn ($w) => mb_strlen($w) > 2);
+        $mine = $words(implode(' ', [$this->name, $this->first_name, $this->last_name]));
+
+        return array_intersect($words($party->name), $mine) === [] ? $party->name : null;
+    }
+
     /** Покупатель словами: имя, у заготовки — вид лица («Физ. лицо», «ИП», «Юр. лицо»), а не «Новый покупатель» (18.11.2026). */
     public function buyerLabel(): string
     {

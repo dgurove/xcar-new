@@ -170,6 +170,12 @@ final class SetDealPayer
             $deal->unsetRelation('contract')->unsetRelation('payer');
             $deal->offer?->log(OfferEventType::Note, $by, ['text' => 'Покупатель: '.$party->name]);
             ($this->sync)($deal->fresh(), $by);
+            // Новому покупателю не хватает данных для счёта (прописки, ФИО) — `SyncDealInvoices` нового счёта не ставит и выставленный
+            // не трогает, и счёт на прежнего висел дальше (16.12.2026, владелец по 835137/2026: «поменял покупателя, а в счёте всё ещё
+            // Минакова»). Покупатель другой — счёт на прежнего гаснет; по нему не платили (`locked`).
+            Invoice::where('deal_id', $deal->id)->where('direction', 'issued')->where('kind', ChargeKind::Sale)
+                ->where('state', '!=', InvoiceState::Void)->where('party_id', '!=', $party->id)->get()
+                ->each(fn (Invoice $i) => app(\App\Billing\Actions\VoidInvoice::class)($i, $by, 'Сменился покупатель'));
 
             return $party;
         });

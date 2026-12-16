@@ -25,7 +25,8 @@
     // Человек — имя и фамилия без отчества (18.11.2026, владелец), организация и ИП — коротко по названию (`User::buyerLabel`).
     $who = $buyer ? $buyer->buyerLabel() : null;
     // Менеджер оформляет на себя (13.11.2026, `Deal::selfBuy`) — словом в строке, а не «, менеджер» у имени.
-    $selfWord = $isManager ? 'на себя, ' : '';
+    // Реквизиты менеджера — на другого человека (`User::partyOtherName`) — его ФИО: «на себя: Минакова Марина Валерьевна, данные есть».
+    $selfWord = $isManager ? 'на себя'.(($other = $buyer->partyOtherName()) ? ': '.$other : '').', ' : '';
     $kindWord = match ($buyer?->party?->kind) { \App\Billing\PartyKind::Entrepreneur => 'ИП, ', \App\Billing\PartyKind::Company => 'юр. лицо, ', default => '' };
     $dataSheet = 'deal-buyer-data-'.$deal->id.$key;
     $pickEvent = 'deal-buyer-pick-'.$deal->id.$key;
