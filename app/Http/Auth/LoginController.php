@@ -50,6 +50,10 @@ class LoginController
         if ($user instanceof User && ! $user->hasBuyerAccess()) {
             throw ValidationException::withMessages(['login' => 'Доступ закрыт, его открывает менеджер']);
         }
+        // Поставщик входит только на b2b: там свой вход (`B2bSession`), здесь его сразу бы выкинуло (16.12.2026).
+        if ($user instanceof User && $user->isSupplier() && Surface::current() !== Surface::Partner) {
+            throw ValidationException::withMessages(['login' => 'Этот вход — на '.config('xcar.partner_host')]);
+        }
         Auth::login($user, $request->boolean('remember', true));
 
         $request->session()->regenerate();

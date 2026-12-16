@@ -25,6 +25,7 @@ final class IssueImpersonation
             'created_at' => now(),
         ]);
 
-        return Surface::Site->url("/login/as/{$plain}");
+        // Поставщика — на b2b: вход там свой (`B2bSession`), со входом на сайте он туда не перейдёт.
+        return (Surface::homeFor($for) === Surface::Partner ? Surface::Partner : Surface::Site)->url("/login/as/{$plain}");
     }
 }

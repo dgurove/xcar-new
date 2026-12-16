@@ -42,6 +42,11 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+        // b2b.xcar.ru — свой вход рядом с сайтом (`Http\Middleware\B2bSession`, 16.12.2026).
+        'b2b' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
     ],
 
     /*

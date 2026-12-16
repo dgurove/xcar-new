@@ -11,6 +11,18 @@ use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 abstract class TestCase extends BaseTestCase
 {
     /**
+     * Вошёл — и на b2b тоже (16.12.2026): у b2b свой guard (`Http\Middleware\B2bSession`), а тесты входят `actingAs` без guard.
+     */
+    public function be(\Illuminate\Contracts\Auth\Authenticatable $user, $guard = null)
+    {
+        if ($guard === null) {
+            $this->app['auth']->guard(\App\Http\Middleware\B2bSession::GUARD)->setUser($user);
+        }
+
+        return parent::be($user, $guard);
+    }
+
+    /**
      * Паспорт покупателя-физлица с обеими страницами скана (11.10.2026: без скана счёт ПРАЙМ и ДКП не встают) —
      * и пересборка его сделок, как после загрузки скана. Нужен `Storage::fake('private')`.
      */

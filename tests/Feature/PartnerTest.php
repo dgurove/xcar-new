@@ -67,10 +67,14 @@ class PartnerTest extends TestCase
         return Surface::Partner->url($path);
     }
 
+    /** У b2b свой вход (16.12.2026, `B2bSession`): поставщик в общей сессии других хостов — выход и вход этого хоста, не уход в b2b. */
     public function test_other_hosts_send_supplier_to_partner(): void
     {
-        foreach ([Surface::Site->url('/offers'), Surface::Crm->url('/offers'), Surface::Logistics->url('/transports')] as $url) {
-            $this->actingAs($this->alfaMan)->get($url)->assertRedirect(Surface::Partner->url());
+        foreach ([Surface::Site, Surface::Crm, Surface::Logistics] as $surface) {
+            $this->app['auth']->guard('web')->setUser($this->alfaMan);
+            $this->app['auth']->shouldUse('web');
+            $this->get($surface->url('/offers'))->assertRedirect($surface->url('/login'));
+            $this->assertGuest('web');
         }
         $this->assertSame(Surface::Partner, Surface::onlyFor($this->alfaMan));
         $this->assertFalse($this->alfaMan->isStaff());

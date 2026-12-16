@@ -56,6 +56,18 @@ class ResolveSurface
         // Страницы в браузере — значки ссылкой на спрайт `/icons.svg` (21.10.2026); письма и PDF без запроса — путём внутри.
         Icons::$sprite = true;
 
+        // Поставщик в общей сессии сайта — след входа в b2b до 16.12.2026, когда у b2b ещё не было своей (`B2bSession`): выходим
+        // здесь (b2b не трогаем), и хост просит вход заново, а не уводит в b2b (владелец: Андрей вошёл в b2b поставщиком, и
+        // ссылки xcar.ru уводили его туда). Служебные пути и вход идут дальше гостем.
+        if ($surface !== Surface::Partner && $request->user()?->isSupplier() && ! $request->expectsJson()) {
+            \Illuminate\Support\Facades\Auth::guard()->logoutCurrentDevice();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+            if (! in_array(explode('/', $request->path())[0], self::ANYONE, true)) {
+                return redirect()->guest('/login');
+            }
+        }
+
         if ($surface !== Surface::Site) {
             $first = explode('/', $request->path())[0];
             $own = $request->route()?->getDomain() === $surface->host();
