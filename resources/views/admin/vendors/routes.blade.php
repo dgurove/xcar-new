@@ -5,11 +5,11 @@
     $w = $workflow;
 @endphp
 <div class="flex flex-col gap-4">
-    <div class="flex w-full gap-2">
+    <x-ui.segments>
         @foreach (Track::cases() as $t)
-            <x-ui.pill :href="$base.'?pill=routes&track='.$t->value" :current="$track === $t">{{ $t->label() }}</x-ui.pill>
+            <x-ui.seg :href="$base.'?pill=routes&track='.$t->value" :current="$track === $t">{{ $t->label() }}</x-ui.seg>
         @endforeach
-    </div>
+    </x-ui.segments>
 
     <div class="flex flex-wrap items-center gap-2">
         @if ($w->is_active)

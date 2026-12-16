@@ -18,11 +18,11 @@
             </div>
             @if ($manage)<button type="button" class="btn btn-quiet btn-round shrink-0" data-controller="emit" data-action="emit#send" data-emit-event-param="vendor-form:open" aria-label="Изменить"><x-ui.icon name="edit" class="size-5"/></button>@endif
         </div>
-        <x-ui.pills class="mb-5">
+        <x-ui.segments class="mb-5">
             @foreach ($pills as $key => $label)
-                <x-ui.pill :href="$base.($key === 'overview' ? '' : '?pill='.$key)" :current="$pill === $key" data-turbo-action="replace">{{ $label }}</x-ui.pill>
+                <x-ui.seg :href="$base.($key === 'overview' ? '' : '?pill='.$key)" :current="$pill === $key" data-turbo-action="replace">{{ $label }}</x-ui.seg>
             @endforeach
-        </x-ui.pills>
+        </x-ui.segments>
         @if ($errors->has('vendor'))<p class="field-error mb-4">{{ $errors->first('vendor') }}</p>@endif
         @include('park.vendors.'.$pill)
     </div>

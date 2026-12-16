@@ -72,6 +72,11 @@ $doors = [
     // экран — у него тень шторки (`--shadow-drop`), это не блок страницы.
     ['resources/views', '/\.blade\.php$/', '/(class=|@class\(|\'class\'\s*=>).*(?<![\w-])shadow(-[\w\[\]\/.()-]+)?(?=[\s"\'\]}])/', ['resources/views/components/ui/auth.blade.php'], 'тень — двери surface-control / surface-float в app.css'],
     ['resources/views', '/\.blade\.php$/', '/(class=|@class\(|\'class\'\s*=>).*\b(btn|pill)\b.*\bbg-surface-3\b/', [], 'кнопка и пилюля — дверь surface-control, без своей заливки'],
+    // Переключатель «один из N» — одна дверь `.segment` (16.12.2026, владелец: «к единым дверям, без мусора»): ссылками — `x-ui.segments` +
+    // `x-ui.seg`, радио — `x-ui.segment`. Пилюля с `current` и дорожки руками (`tri`, `segments`) — мимо.
+    // `->` в выражениях атрибутов — не конец тега.
+    ['resources/views', '/\.blade\.php$/', '/<x-ui\.pill\b(?:[^>]|->|=>)*?\s:?current\b/', [], 'переключатель — x-ui.segments + x-ui.seg'],
+    ['resources/views', '/\.blade\.php$/', '/(class="|@class\(|\'class\'\s*=>)[^"]*?(?<=["\'\s])(tri|segments)(?=["\'\s])/', [], 'переключатель — x-ui.segment / x-ui.segments'],
 ];
 foreach ($doors as [$where, $type, $pattern, $allowed, $door]) {
     $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator("$root/$where", FilesystemIterator::SKIP_DOTS));

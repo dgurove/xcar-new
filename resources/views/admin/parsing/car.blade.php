@@ -50,7 +50,7 @@
                         @foreach (array_filter([$v['current'] ? $v['current'] + ['now' => true] : null, ...$v['options']]) as $o)
                             @php
                                 $now = ! empty($o['now']);
-                                $open = collect($o['sources'])->map(fn ($s) => $s['kind'] === 'migtorg' ? ['link', 'https://www.migtorg.com/lots/'.$s['id']] : (($d = $doc($s)) ? [$s['kind'] === 'letter' ? 'mail' : 'file', $d] : null))->filter()->first();
+                                $open = collect($o['sources'])->map(fn ($s) => $s['kind'] === 'migtorg' ? ['link', 'https://www.migtorg.com/lots/'.$s['id']] : (($d = $doc($s)) ? [$s['kind'] === 'letter' ? 'mail' : 'document', $d] : null))->filter()->first();
                             @endphp
                             <div @class(['parsing-cell', 'is-now' => $now])>
                                 <button type="button" class="parsing-pick" title="{{ $now ? 'Оставить' : 'Выбрать' }}"

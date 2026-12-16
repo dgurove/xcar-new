@@ -38,10 +38,10 @@
             </div>
         </x-ui.card>
 
-        <x-ui.card title="Пилюли, метки, теги, чипы">
-            <x-ui.pills class="mb-4">
-                <x-ui.pill href="#" current>Все</x-ui.pill><x-ui.pill href="#">Новые</x-ui.pill><x-ui.pill href="#">Горящие</x-ui.pill><x-ui.pill href="#">Избранное</x-ui.pill>
-            </x-ui.pills>
+        <x-ui.card title="Переключатель, пилюли, метки, теги, чипы">
+            <x-ui.segments class="mb-4">
+                <x-ui.seg href="#" current>Все</x-ui.seg><x-ui.seg href="#">Новые</x-ui.seg><x-ui.seg href="#">Горящие</x-ui.seg><x-ui.seg href="#">Избранное</x-ui.seg>
+            </x-ui.segments>
             <div class="flex flex-wrap items-center gap-2">
                 <x-ui.pill tone="open">Принято</x-ui.pill><x-ui.pill tone="urgent">На рассмотрении</x-ui.pill><x-ui.pill tone="danger">Отклонено</x-ui.pill><x-ui.pill tone="closed">Отозвано</x-ui.pill><x-ui.pill tone="soft">Менеджер свяжется</x-ui.pill><x-ui.pill tone="plain">Согласование</x-ui.pill>
             </div>

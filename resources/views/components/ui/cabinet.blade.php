@@ -1,4 +1,4 @@
-{{-- Кабинет. ПК: колонка пилюль (лента на md–lg) — только то, чего нет в шапке (Nav::cabinetFor 'desktop'),
+{{-- Кабинет. ПК и планшет (от 768): боковое меню разделов — только то, чего нет в шапке (Nav::cabinetFor 'desktop'),
      и только на экранах этих пилюль; раздел шапки (Вендоры, сделка) — полноширинный экран с h1, как шелл.
      Телефон: пилюль нет — разделы кабинета меню строками на его корне (cabinet/profile), экран раздела со своим h1
      и «Назад» в шапке (Nav::phoneBack); :phone-heading="false" — экран, где имя уже крупно в шапке-контакте. «Назад» вложенных экранов (:back) на ПК — ссылкой в колонке содержимого. --}}
@@ -37,30 +37,19 @@
     @isset($actions)
         <x-slot:actions class="{{ $actions->attributes->get('class') }}">{{ $actions }}</x-slot:actions>
     @endisset
-    <div @class(['grid gap-4', 'lg:grid-cols-[15rem_minmax(0,56rem)] lg:gap-6' => $pills]) data-title-anchor>
+    <div @class(['grid gap-4', 'md:grid-cols-[13rem_minmax(0,1fr)] md:gap-5 lg:grid-cols-[15rem_minmax(0,56rem)] lg:gap-6' => $pills]) data-title-anchor>
         @if ($pills)
-            {{-- min-w-0 обязателен: иначе лента шире экрана растягивает колонку сетки. --}}
-            <nav class="min-w-0 max-md:hidden lg:self-start" aria-label="Разделы кабинета">
-                {{-- ПК (от lg) — колонкой, как левая колонка задач (14.12.2026, владелец: «мне понравилось, как ты в задачах сделал»):
+            {{-- min-w-0 обязателен: иначе длинная подпись растягивает колонку сетки. --}}
+            <nav class="min-w-0 max-md:hidden md:self-start" aria-label="Разделы кабинета">
+                {{-- От 768 — колонкой, как левая колонка задач (14.12.2026, владелец: «мне понравилось, как ты в задачах сделал»):
                      серый кружок значка, подпись слева, текущий — белой плашкой, группа — 13 серым (`.side-nav`). --}}
-                <div class="side-nav max-lg:hidden">
+                <div class="side-nav">
                     @foreach ($groups as $group => $links)
                         @if ($group !== '' && count($groups) > 1)<div class="side-nav-head">{{ $group }}</div>@endif
                         @foreach ($links as $link)
                             <a href="{{ $link['href'] }}" class="row side-nav-item" data-turbo-action="replace" @if (Nav::isCurrentLink($link, $path)) aria-current="true" @endif @if (str_starts_with($link['href'], 'http')) data-turbo="false" @endif><x-ui.row-icon :name="$link['icon']" size="s"/><span class="min-w-0 flex-1 leading-snug">{{ $link['label'] }}</span></a>
                         @endforeach
                     @endforeach
-                </div>
-                {{-- md–lg — лентой пилюль вбок. --}}
-                <div class="cabinet-pills -mx-4 flex snap-x snap-mandatory gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:hidden">
-                    <div class="segments">
-                        @foreach ($groups as $group => $links)
-                            @if ($group !== '' && count($groups) > 1)<span class="hidden pb-1 pl-5 pt-3 text-xs uppercase tracking-wide text-ink-muted first:pt-0 lg:block">{{ $group }}</span>@endif
-                            @foreach ($links as $link)
-                                <a href="{{ $link['href'] }}" class="pill pill-lg" data-turbo-action="replace" @if (Nav::isCurrentLink($link, $path)) aria-current="true" @endif @if (str_starts_with($link['href'], 'http')) data-turbo="false" @endif>{{ $link['label'] }}</a>
-                            @endforeach
-                        @endforeach
-                    </div>
                 </div>
             </nav>
         @endif

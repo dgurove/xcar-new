@@ -7,10 +7,10 @@
 @endphp
 <x-ui.shell title="Стоянки" :phone-heading="false">
     @if ($archived || $archive)
-        <x-ui.pills class="mb-4">
-            <x-ui.pill href="/depots" :current="! $archive" data-turbo-action="replace">Стоянки</x-ui.pill>
-            <x-ui.pill href="/depots?preset=archive" :current="$archive" data-turbo-action="replace">Архив <span class="nums">{{ $archived }}</span></x-ui.pill>
-        </x-ui.pills>
+        <x-ui.segments class="mb-4">
+            <x-ui.seg href="/depots" :current="! $archive" data-turbo-action="replace">Стоянки</x-ui.seg>
+            <x-ui.seg href="/depots?preset=archive" :current="$archive" data-turbo-action="replace">Архив <span class="nums">{{ $archived }}</span></x-ui.seg>
+        </x-ui.segments>
     @endif
     <div class="list">
         @unless ($archive)

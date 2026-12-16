@@ -4,8 +4,8 @@
      data-searching, ряд кнопок и чипов уходит, на месте — поле с «Отмена» (как в iOS); список сужается по ходу
      набора по всему списку, мимо пилюль и чипов (live_search_controller), адрес не меняется.
      sort — App\Support\Sort списка (поля и текущее значение), пусто — кнопки сортировки нет;
-     pills: ключ → подпись; dots: ключ → тон точки перед подписью (fresh, hot — легенда полос каталога); counts: ключ → число или сумма строкой («360 500 ₽» в «Деньгах»); tones: ключ → класс пилюли (pill-danger у «Просрочено»); badges: ключ → ключ числа в counts, лаймовый бейдж после числа (у «Без продажной цены» — оценки менеджеров ждут решения);
-     pillDefault=false — первая пилюля («Все») не выделяется: зелёное только у сужающего фильтра;
+     pills: ключ → подпись; dots: ключ → тон точки перед подписью (fresh, hot — легенда полос каталога); counts: ключ → число или сумма строкой («360 500 ₽» в «Деньгах»); alerts: ключ → true, когда число невыбранного варианта ждёт нас (оранжевым: «Требуют внимания», «Не разнесены»); ряд пилюль — переключатель `.segment-fit`, вид выбранного — общий; badges: ключ → ключ числа в counts, лаймовый бейдж после числа (у «Без продажной цены» — оценки менеджеров ждут решения);
+     pillDefault=false — первая пилюля («Все») не выделяется: выбранное только у сужающего варианта;
      pillHome — пилюля экрана по умолчанию, её ключа нет в адресе (обычно первая; у почты первая «Требуют внимания», а открывается «Все»);
      facets — App\Support\Facets списка (чипы); search — подсказка в поле поиска (пусто — лупы нет),
      searchTarget — что подменять ответом (#list), searchUrl — куда спрашивать, если не сюда (чаты: открытый чат
@@ -25,7 +25,7 @@
      (`Facet::quick`); на ПК — теми же рядами. Пилюль, действий и «Сбросить» в этом виде нет.
      window — обычный тулбар с пилюлями, но чипы — окном «Фильтр» (`x-ui.filter-button` у правого края, перед действиями; ряда чипов
      нет, только быстрые `Facet::quick`): парковка, 02.12.2026, владелец: «такие же классные фильтры, как в CRM». --}}
-@props(['fit' => null, 'rows' => false, 'window' => false, 'sort' => null, 'sortParam' => 'sort', 'pills' => [], 'dots' => [], 'pill' => '', 'pillParam' => 'view', 'pillDefault' => true, 'pillHome' => null, 'pillDrop' => [], 'counts' => [], 'badges' => [], 'bumps' => [], 'tones' => [], 'name' => 'list', 'action' => null, 'search' => null, 'searchTarget' => '#list', 'searchUrl' => null, 'q' => null, 'facets' => null, 'searchOpen' => false, 'sortToggles' => [], 'facetsReset' => true, 'pillQuery' => null])
+@props(['fit' => null, 'rows' => false, 'window' => false, 'sort' => null, 'sortParam' => 'sort', 'pills' => [], 'dots' => [], 'pill' => '', 'pillParam' => 'view', 'pillDefault' => true, 'pillHome' => null, 'pillDrop' => [], 'counts' => [], 'badges' => [], 'bumps' => [], 'alerts' => [], 'name' => 'list', 'action' => null, 'search' => null, 'searchTarget' => '#list', 'searchUrl' => null, 'q' => null, 'facets' => null, 'searchOpen' => false, 'sortToggles' => [], 'facetsReset' => true, 'pillQuery' => null])
 @php
     $action ??= '/'.ltrim(request()->path(), '/');
     // pillQuery — параметры, которые несут ссылки пилюль, вместо адреса страницы (архив: пилюли ведут в каталог, и поиск и чипы
@@ -105,10 +105,10 @@
 
     @if ($pills)
         <div class="toolbar-pills min-w-0 flex-1 snap-x overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-md:order-first max-md:-mx-4 max-md:flex-initial max-md:px-4" data-title-anchor>
-            <div class="segments">
+            <div class="segment segment-fit">
                 @foreach ($pills as $key => $label)
-                    <a href="{{ $url([$pillParam => $key === '' || $key === ($pillHome ?? array_key_first($pills)) ? null : $key, 'page' => null, 'rows' => null, ...array_fill_keys($pillDrop, null)]) }}" class="pill {{ (string) $pill === (string) $key ? '' : ($tones[$key] ?? '') }}" @isset($dots[$key]) data-tone="{{ $dots[$key] }}" @endisset data-turbo-action="replace" @isset($bumps[$key]) data-pill-bump="{{ $key }}:{{ $counts[$bumps[$key]] ?? 0 }}" @endisset @if ((string) $pill === (string) $key && ($pillDefault || $key !== array_key_first($pills))) aria-current="true" @endif>
-                        @isset($dots[$key])@if ($dots[$key] === 'urgent')<x-ui.icon name="urgent" fill class="mr-1 size-4 {{ (string) $pill === (string) $key ? '' : 'text-fire' }}"/>@else<span class="card-tone card-tone--{{ $dots[$key] }}"></span>@endif @endisset{{ $label }}@if (array_key_exists($key, $counts)) <span class="nums opacity-70" data-pill-count="{{ $key }}">{{ $counts[$key] ?: '' }}</span>@endif
+                    <a href="{{ $url([$pillParam => $key === '' || $key === ($pillHome ?? array_key_first($pills)) ? null : $key, 'page' => null, 'rows' => null, ...array_fill_keys($pillDrop, null)]) }}" @if (! empty($alerts[$key]) && (string) $pill !== (string) $key) data-alert @endif @isset($dots[$key]) data-tone="{{ $dots[$key] }}" @endisset data-turbo-action="replace" @isset($bumps[$key]) data-pill-bump="{{ $key }}:{{ $counts[$bumps[$key]] ?? 0 }}" @endisset @if ((string) $pill === (string) $key && ($pillDefault || $key !== array_key_first($pills))) aria-current="true" @endif>
+                        @isset($dots[$key])@if ($dots[$key] === 'urgent')<x-ui.icon name="urgent" fill class="mr-1 size-4 {{ (string) $pill === (string) $key ? '' : 'text-fire' }}"/>@else<span class="card-tone card-tone--{{ $dots[$key] }}"></span>@endif @endisset{{ $label }}@if (array_key_exists($key, $counts)) <span class="nums" data-pill-count="{{ $key }}">{{ $counts[$key] ?: '' }}</span>@endif
                         @isset($badges[$key])<span class="badge nums" data-pill-count="{{ $badges[$key] }}">{{ ($counts[$badges[$key]] ?? 0) ?: '' }}</span>@endisset
                     </a>
                 @endforeach

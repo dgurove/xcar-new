@@ -70,10 +70,10 @@
     @if ($term)
         @if ($buyers->isNotEmpty())<h2 class="list-head">Покупатели <span class="nums">{{ $buyers->total() }}</span></h2>@endif
     @elseif ($manages && $accessCounts['open'] + $accessCounts['none'])
-        <x-ui.pills class="mb-3">
-            <x-ui.pill :href="$base" :current="$access === 'open'" :tone="$access === 'open' ? 'accent' : null">С доступом <span class="nums opacity-70">{{ $accessCounts['open'] }}</span></x-ui.pill>
-            <x-ui.pill :href="$base.'?access=none'" :current="$access === 'none'" :tone="$access === 'none' ? 'accent' : null">Без доступа <span class="nums opacity-70">{{ $accessCounts['none'] }}</span></x-ui.pill>
-        </x-ui.pills>
+        <x-ui.segments class="mb-3">
+            <x-ui.seg :href="$base" :current="$access === 'open'">С доступом <span class="nums">{{ $accessCounts['open'] }}</span></x-ui.seg>
+            <x-ui.seg :href="$base.'?access=none'" :current="$access === 'none'">Без доступа <span class="nums">{{ $accessCounts['none'] }}</span></x-ui.seg>
+        </x-ui.segments>
     @endif
     @if ($buyers->isEmpty())
         @if ($term)

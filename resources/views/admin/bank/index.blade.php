@@ -2,7 +2,7 @@
      действия (привязать к счёту, «не наше») — в карточке. --}}
 @php use App\Support\ListView; $view = ListView::fromRequest(request()) === ListView::WIDE ? ListView::WIDE : ListView::TABLE; @endphp
 <x-ui.shell title="Выписка" :back="auth()->user()->canManageCrm() ? ['Банк', '/settings/bank'] : ['Настройки', '/settings']" :detail="$detail">
-    <x-ui.toolbar :sort="$sort" :pills="\App\Http\Admin\BankController::PRESETS" :pill="$preset" pill-param="preset" :counts="$counts" :tones="['unmatched' => !empty($counts['unmatched']) ? 'pill-urgent' : '']" name="bank" search="Плательщик, ИНН, назначение">
+    <x-ui.toolbar :sort="$sort" :pills="\App\Http\Admin\BankController::PRESETS" :pill="$preset" pill-param="preset" :counts="$counts" :alerts="['unmatched' => ! empty($counts['unmatched'])]" name="bank" search="Плательщик, ИНН, назначение">
         <x-slot:extra><x-ui.view-switch :views="[ListView::TABLE, ListView::WIDE]" :current="$view"/></x-slot:extra>
     </x-ui.toolbar>
     @if (auth()->user()->canManageCrm() && ! $connection->connected())

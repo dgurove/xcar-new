@@ -9,10 +9,10 @@
 @endphp
 <x-ui.shell title="Заказчики" :phone-heading="false">
     @if ($archived || $archive)
-        <x-ui.pills class="mb-4">
-            <x-ui.pill href="/clients" :current="! $archive" data-turbo-action="replace">Заказчики</x-ui.pill>
-            <x-ui.pill href="/clients?preset=archive" :current="$archive" data-turbo-action="replace">Архив <span class="nums">{{ $archived }}</span></x-ui.pill>
-        </x-ui.pills>
+        <x-ui.segments class="mb-4">
+            <x-ui.seg href="/clients" :current="! $archive" data-turbo-action="replace">Заказчики</x-ui.seg>
+            <x-ui.seg href="/clients?preset=archive" :current="$archive" data-turbo-action="replace">Архив <span class="nums">{{ $archived }}</span></x-ui.seg>
+        </x-ui.segments>
     @endif
     <div class="list">
         @unless ($archive)

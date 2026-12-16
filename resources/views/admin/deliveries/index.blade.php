@@ -10,11 +10,11 @@
 @endphp
 <x-ui.cabinet title="Доставка" :detail="$detail">
     <x-ui.toolbar :sort="$sort" :pills="DeliveryController::VIEWS" :pill="$view" pill-param="view" name="deliveries"/>
-    <x-ui.pills class="mt-3">
+    <x-ui.segments class="mt-3">
         @foreach (DeliveryController::PERIODS as $key => $label)
-            <x-ui.pill :href="$url(['period' => $key === '7d' ? null : $key])" :current="$period === $key" :tone="$period === $key ? 'accent' : null">{{ $label }}</x-ui.pill>
+            <x-ui.seg :href="$url(['period' => $key === '7d' ? null : $key])" :current="$period === $key">{{ $label }}</x-ui.seg>
         @endforeach
-    </x-ui.pills>
+    </x-ui.segments>
     <div class="mt-4" id="list">
         @if ($rows->isEmpty())
             <x-ui.empty>За этот период уведомлений не было</x-ui.empty>

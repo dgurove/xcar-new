@@ -9,11 +9,11 @@
     [$live, $past] = $invites->partition(fn ($i) => $i->isActive());
 @endphp
 <x-ui.shell title="Исполнители" :phone-heading="false">
-    <x-ui.pills class="mb-4">
+    <x-ui.segments class="mb-4">
         @foreach ($pills as $key => $label)
-            <x-ui.pill :href="'/contractors'.($key === 'people' ? '' : '?preset='.$key)" :current="$pill === $key" data-turbo-action="replace">{{ $label }}@if ($counts[$key]) <span class="nums">{{ $counts[$key] }}</span>@endif</x-ui.pill>
+            <x-ui.seg :href="'/contractors'.($key === 'people' ? '' : '?preset='.$key)" :current="$pill === $key" data-turbo-action="replace">{{ $label }}@if ($counts[$key]) <span class="nums">{{ $counts[$key] }}</span>@endif</x-ui.seg>
         @endforeach
-    </x-ui.pills>
+    </x-ui.segments>
 
     @if ($pill === 'people')
         <div class="list">

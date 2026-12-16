@@ -10,11 +10,11 @@
     $field = $pill === 'clients' ? 'client_price' : 'executor_cost';
 @endphp
 <x-ui.shell title="Оплаты" :phone-heading="false">
-    <x-ui.pills class="mb-4">
+    <x-ui.segments class="mb-4">
         @foreach (MoneyController::PILLS as $key => $label)
-            <x-ui.pill :href="'/money?preset='.$key" :current="$pill === $key" data-turbo-action="replace">{{ $label }}@if ($counts[$key]) <span class="nums">{{ $counts[$key] }}</span>@endif</x-ui.pill>
+            <x-ui.seg :href="'/money?preset='.$key" :current="$pill === $key" data-turbo-action="replace">{{ $label }}@if ($counts[$key]) <span class="nums">{{ $counts[$key] }}</span>@endif</x-ui.seg>
         @endforeach
-    </x-ui.pills>
+    </x-ui.segments>
 
     @if ($pill === 'xcar')
         @include('logistics.money.xcar')

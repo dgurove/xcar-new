@@ -78,11 +78,11 @@
         </div>
     </div>
 
-    <div class="mt-5 mb-1 flex flex-wrap gap-1.5">
+    <x-ui.segments class="mt-5 mb-1">
         @foreach (\App\Users\Activity::PERIODS as $p)
-            <x-ui.pill :href="'?pill=activity&days='.$p" :current="$a->days === $p" data-turbo-action="replace">{{ $p }} {{ Plural::of($p, ['день', 'дня', 'дней']) }}</x-ui.pill>
+            <x-ui.seg :href="'?pill=activity&days='.$p" :current="$a->days === $p" data-turbo-action="replace">{{ $p }} {{ Plural::of($p, ['день', 'дня', 'дней']) }}</x-ui.seg>
         @endforeach
-    </div>
+    </x-ui.segments>
 
     @foreach ($a->timeline() as $t)
         @if ($t['kind'] === 'gap')

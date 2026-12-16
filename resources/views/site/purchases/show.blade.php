@@ -10,10 +10,10 @@
         @if ($total > 0)<span class="nums text-sm text-ink-muted">{{ $done >= $total ? 'названы все цены' : 'названо '.$done.' из '.$total.' '.\App\Support\Plural::of($total, ['цены', 'цен', 'цен']) }}</span>@endif
     </div>
     @if (count($kinds) > 1)
-        <div class="pills mt-1.5">
-            <x-ui.pill :href="request()->fullUrlWithQuery(['kind' => null, 'page' => null])" :current="empty($filters['kind'])">Вся техника</x-ui.pill>
-            @foreach ($kinds as $kind)<x-ui.pill :href="request()->fullUrlWithQuery(['kind' => $kind->value, 'page' => null])" :current="($filters['kind'] ?? '') === $kind->value">{{ $kind->label() }}</x-ui.pill>@endforeach
-        </div>
+        <x-ui.segments class="mt-1.5">
+            <x-ui.seg :href="request()->fullUrlWithQuery(['kind' => null, 'page' => null])" :current="empty($filters['kind'])">Вся техника</x-ui.seg>
+            @foreach ($kinds as $kind)<x-ui.seg :href="request()->fullUrlWithQuery(['kind' => $kind->value, 'page' => null])" :current="($filters['kind'] ?? '') === $kind->value">{{ $kind->label() }}</x-ui.seg>@endforeach
+        </x-ui.segments>
     @endif
 
     <x-ui.toolbar class="mt-5" :sort="$sort" :pills="\App\Http\Site\PurchaseController::PRESETS" :pill="$filters['preset'] ?? 'all'" pill-param="preset" name="purchase" search="Номер, VIN, марка">

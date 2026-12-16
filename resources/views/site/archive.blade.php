@@ -6,7 +6,7 @@
     </div>
 
     <x-ui.toolbar class="md:mt-5" action="/offers" :pill-query="[]" :pills="$views" :dots="['urgent' => 'urgent', 'fresh' => 'fresh', 'ending' => 'hot']" pill="archive" :pill-default="false" name="archive" :facets="$facets" search="Марка, модель, номер, VIN" search-target="#archive-list">
-        <x-slot:pillsExtra><a href="/offers/archive" class="pill" aria-current="true" data-turbo-action="replace">Архив</a></x-slot:pillsExtra>
+        <x-slot:pillsExtra><x-ui.seg href="/offers/archive" current data-turbo-action="replace">Архив</x-ui.seg></x-slot:pillsExtra>
         <x-slot:extra>
             <x-ui.view-switch :current="$view" :views="\App\Http\Site\ArchiveController::VIEWS"/>
         </x-slot:extra>

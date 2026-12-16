@@ -347,10 +347,10 @@ export function arm(href, { exact = false, fill = null, strict = false } = {}) {
 }
 
 // Ссылка вглубь приложения: плитка, строка, пункт кабинета, чат (у него свой каркас во весь экран — `chatShape`). Не
-// таб и не раздел шапки (их взводит `sections`), не пилюля (ниже), не сосед «‹ ›» (тот же экран).
+// таб и не раздел шапки (их взводит `sections`), не пилюля и не вариант переключателя (ниже), не сосед «‹ ›» (тот же экран).
 const pattern = (path) => path.replace(/\d+/g, 'N');
 function deep(link) {
-    if (!prefetchable(link) || link.closest('#tabbar, a[data-section], .tab-wheel, dialog') || link.matches('.pill, [rel="prev"], [rel="next"]')) return false;
+    if (!prefetchable(link) || link.closest('#tabbar, a[data-section], .tab-wheel, dialog') || link.matches('.pill, .segment a, [rel="prev"], [rel="next"]')) return false;
     const url = new URL(link.href);
     // Чат на ПК открывается рядом со списком (фрейм — `prefetchable` его уже отсеял); страницей — на телефоне.
     return pattern(url.pathname) !== pattern(location.pathname);
@@ -393,7 +393,8 @@ export function shape() {
         if (event.defaultPrevented || event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
         const link = event.target.closest?.('a[href]');
         if (!link) return;
-        if (link.matches('a.pill')) { if (!link.hasAttribute('aria-current')) arm(link.href, { exact: true }); return; }
+        // Вариант переключателя (`.segment`, 16.12.2026) — тот же экран, как и пилюля.
+        if (link.matches('a.pill, .segment a')) { if (!link.hasAttribute('aria-current')) arm(link.href, { exact: true }); return; }
         armLink(link);
     });
     // Новая страница рисуется: её первый кадр получает обложку нажатой плитки фоном — пока грузится свой, серого нет.

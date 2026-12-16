@@ -1006,8 +1006,6 @@ html.kb-open { --home-gap: 0px; }
   .dark .choice-add[aria-pressed="true"] { background: #fff; color: var(--color-chrome); }
   .choice-input { @apply w-40 rounded-full bg-surface-3 px-3.5 py-2 sm:text-sm text-ink outline-none; }
   .choice-input:focus { outline: 2px solid var(--color-focus); outline-offset: -2px; }
-  /* Выбранное в сегменте — белой «таблеткой» над серой дорожкой, как сегмент iOS (16.12.2026). */
-  .tri input:checked + span { @apply surface-control text-ink; }
 
   /* Мини-карточка выбора предложений (шторка «Открыть…»): фото, название, цена, галка в углу.
      Уже открытое — приглушено и не переключается. */
@@ -1264,7 +1262,6 @@ html.kb-open { --home-gap: 0px; }
   .surface-crm .field-input, .surface-park .field-input, .form-dense .field-input { padding-block: .5rem; padding-inline: .75rem; min-height: 2.75rem; }
   .surface-crm select.field-input, .surface-park select.field-input, .form-dense select.field-input { padding-right: 2rem; background-position: right 10px center; }
   .surface-crm textarea.field-input, .surface-park textarea.field-input, .form-dense textarea.field-input { min-height: 5rem; }
-  .surface-crm .tri span, .surface-park .tri span { padding-block: .375rem; }
   .surface-crm .choice > span, .surface-park .choice > span, .surface-crm .choice-add, .surface-crm .choice-input { padding: .375rem .75rem; }
   .surface-crm .box, .surface-park .box { padding: 1rem; }
   /* Строка списка тоже плотнее: в почте она была вдвое выше карточки «Из писем». */
@@ -1559,7 +1556,7 @@ html.kb-open { --home-gap: 0px; }
   .pills::-webkit-scrollbar { display: none; }
   /* Ряды кнопок с прокруткой вбок (16.12.2026): overflow-x режет и вертикаль — тень и кромка нажимаемого (`surface-control`)
      срезались бы о край ряда. Поле под тень сверху и снизу, вычтенное полем снаружи: место ряда в раскладке прежнее. */
-  .pills, .toolbar-chips, .toolbar-row, .toolbar-pills, .cabinet-pills, .sheet-chips, .docs-chips { padding-block: .375rem; margin-block: -.375rem; }
+  .pills, .toolbar-chips, .toolbar-row, .toolbar-pills, .sheet-chips, .docs-chips { padding-block: .375rem; margin-block: -.375rem; }
   @media (max-width: 639.98px) { .marks-row, .offer-head { padding-block: .375rem; margin-block: -.375rem; } }
   @media (min-width: 768px) { .pills { @apply mx-0 flex-wrap px-0 pb-0; } }
   /* Тулбар списка на телефоне — в две строки: пилюли первой на всю ширину навылет за поля
@@ -1568,9 +1565,6 @@ html.kb-open { --home-gap: 0px; }
      текста и урезается, когда кнопок много) с auto-margin отжимает остальные кнопки к краю. */
   @media (max-width: 767.98px) {
     .toolbar { flex-wrap: wrap; }
-    .toolbar-pills .pill { padding-inline: 1rem; }
-    /* В кабинете разделы уже названы своей лентой пилюль — пилюли тулбара остаются обычными. */
-    [data-title-anchor] .toolbar-pills .pill { padding-inline: .875rem; }
   }
   /* Кнопка с подписью, спрятанной на телефоне («+ Новый», «Из писем») — круглая, как соседи. Только до 640:
      от 640 подпись уже видна (sm:inline), и в круге 2,75rem она вылезала на соседнюю кнопку. */
@@ -1611,7 +1605,9 @@ html.kb-open { --home-gap: 0px; }
   .toolbar:not([data-searching]) > .toolbar-search, .toolbar:not([data-searching]) > .toolbar-cancel { display: none !important; }
   .toolbar[data-searching] > :not(.toolbar-pills, .toolbar-search, .toolbar-cancel) { display: none !important; }
   .toolbar[data-searching] > .toolbar-search { order: 5; flex: 1 1 0; max-width: none; }
-  .toolbar[data-searching] .toolbar-pills [aria-current] { @apply bg-surface font-normal text-ink-muted; }
+  /* Поиск идёт мимо вариантов — выбранный гаснет до обычного серого, чтобы не казалось, что ищем только в нём. */
+  .toolbar[data-searching] .toolbar-pills .segment a[aria-current], .dark .toolbar[data-searching] .toolbar-pills .segment a[aria-current] {
+    background: transparent; box-shadow: none; font-weight: 400; color: var(--color-ink-muted); }
   .toolbar-cancel { @apply shrink-0 px-1 text-base text-accent-text; order: 6; }
   /* Колонка чатов: поле открыто всегда и во всю её ширину (searchOpen) — чуть выше обычного, как поиск мессенджера. */
   .chat-list-head .toolbar-search { min-height: 2.5rem; }
@@ -2117,8 +2113,6 @@ html.kb-open { --home-gap: 0px; }
   .dark .pill-tag { background: var(--tag-bg-d); color: var(--tag-text-d); }
   .pill-open  { @apply bg-open-soft text-open; }
   .pill-urgent { @apply bg-urgent-soft text-urgent; }
-  /* Пилюля как все, оранжевым только число (22.11.2026, владелец про «Требуют внимания» почты парковки: «цвета в глазах плывут»). */
-  .pill-count-urgent [data-pill-count] { color: var(--color-urgent); opacity: 1; }
   /* Во вкладке есть наше дело («Оплаты», 17.11.2026) — красная точка перед названием, пилюля без заливки: рыжая подложка
      читалась как ещё одна выбранная вкладка, а блоки цветом не заливаются. */
   .pill-todo::before { content: ''; width: .375rem; height: .375rem; flex: none; border-radius: 999px; background: var(--color-danger); }
@@ -2229,9 +2223,7 @@ html.kb-open { --home-gap: 0px; }
   /* Сегмент групп: липнет сверху списка, на узком листается вбок, а не жмёт подписи. */
   .valuation-tabs { @apply sticky top-0 z-[2] flex overflow-x-auto; scrollbar-width: none; padding-block: .375rem; margin: -.375rem 0 .375rem; }
   .valuation-tabs::-webkit-scrollbar { display: none; }
-  .valuation-tabs button { @apply flex min-h-9 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm text-ink-muted; }
-  .valuation-tabs button span { @apply text-ink-muted; }
-  .valuation-tabs button[aria-selected="true"] { @apply surface-control text-ink; }
+  .valuation-tabs button { flex: 1 1 0; }
   .valuation-all { @apply mb-2 ml-auto block text-sm text-accent-text; }
   .valuation-what { @apply flex-none pt-3 text-center text-sm text-ink-muted; }
   .valuation-what:empty { display: none; }
@@ -3472,7 +3464,6 @@ html.kb-open { --home-gap: 0px; }
   .estimate-ok circle { stroke-dasharray: 176; stroke-dashoffset: 176; animation: valuation-draw .5s ease-out forwards; }
   .estimate-ok path { stroke-dasharray: 44; stroke-dashoffset: 44; animation: valuation-draw .3s .35s ease-out forwards; }
   @media (prefers-reduced-motion: reduce) { .estimate-ok circle, .estimate-ok path { animation: none; stroke-dashoffset: 0; } }
-  .segment { @apply grid auto-cols-fr grid-flow-col gap-1 rounded-full bg-surface-3 p-1; }
   /* Вкладки групп кадров «Поделиться»: название и «N из M» двумя строками — длинное «Фото от страховой» на телефоне не режется. */
   .share-tabs { border-radius: var(--radius-l); }
   .share-tabs label { @apply flex-col gap-0 py-1.5 leading-tight text-center; border-radius: var(--radius-m); }
@@ -3481,16 +3472,48 @@ html.kb-open { --home-gap: 0px; }
   .estimate-term > span { @apply w-20 shrink-0 text-sm text-ink-muted; }
   .estimate-term > .segment { @apply min-w-64 flex-1; }
   .estimate-term .segment label { @apply px-2 whitespace-nowrap; }
-  .segment label { @apply relative flex min-h-9 cursor-pointer items-center justify-center rounded-full px-3 text-sm text-ink-muted; }
+  /* Переключатель «один из N» — одна дверь `.segment` (16.12.2026, владелец выбрал «как сегменты iOS 26» и велел свести всё к
+     одному: «к единым дверям, без мусора»). Серая дорожка, выбранное — белая стеклянная капсула над ней (блик, кромка, мягкая тень),
+     в тёмной — графитовая; подпись цветом текста, у выбранного 600, число серым. Варианты — радио в `label` (`x-ui.segment`, `x-ui.tri`),
+     ссылки с `aria-current` (`x-ui.segments` + `x-ui.seg`, ряд `x-ui.toolbar`, `x-ui.sort`), вкладки с `aria-selected`. Во всю
+     ширину поровну — `.segment`; по содержимому, длинный листается вбок — `.segment-fit` внутри `.segment-row`. Тон варианта
+     («Новые», «Горящие» — `data-tone`) — цветом подписи выбранного. Свой вид выбранному в другом месте не пишут. */
+  .segment { --seg-track: rgb(118 118 128 / .12); @apply grid auto-cols-fr grid-flow-col gap-1 rounded-full p-1; background: var(--seg-track); }
+  .dark .segment { --seg-track: rgb(118 118 128 / .24); }
+  .segment-fit { display: inline-flex; flex: none; width: max-content; gap: 0; padding: 3px; }
+  .segment-row { @apply -mx-4 flex overflow-x-auto px-4; padding-block: .375rem; margin-block: -.375rem; scrollbar-width: none;
+    scroll-padding-inline: 1rem; overscroll-behavior: contain; }
+  .segment-row::-webkit-scrollbar { display: none; }
+  @media (min-width: 768px) { .segment-row { @apply mx-0 px-0; } }
+  .segment label, .segment a, .segment button { @apply relative flex min-h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm;
+    color: var(--color-ink); transition: background-color var(--dur-fast), box-shadow var(--dur-fast); }
+  .segment-fit > a { min-height: 1.875rem; padding-inline: 1rem; }
+  /* Пальцем — 34, как пилюли (Apple HIG, `ba5cfdc9f`): дорожка тогда 40. */
+  @media (pointer: coarse) { .segment-fit > a { min-height: 2.125rem; } }
+  .segment label { cursor: pointer; }
   .segment input { @apply absolute inset-0 opacity-0; }
-  .segment label:has(input:checked) { @apply surface-control text-ink; }
-  /* Сегмент ссылками (направление сортировки, x-ui.sort): тот же вид, выбранное — aria-current. */
+  .segment .nums { color: var(--color-ink-muted); }
+  @media (hover: hover) {
+    .segment a:hover, .segment label:hover, .segment button:hover { background: rgb(0 0 0 / .045); }
+    .dark .segment a:hover, .dark .segment label:hover, .dark .segment button:hover { background: rgb(255 255 255 / .07); }
+  }
+  .segment label:has(input:checked), .segment a[aria-current], .segment button[aria-selected="true"] { font-weight: 600;
+    background: linear-gradient(180deg, #fff, #fbfbfc);
+    box-shadow: inset 0 1px .5px #fff, inset 0 -.5px 0 rgb(0 0 0 / .04), 0 0 0 .5px rgb(0 0 0 / .06), 0 3px 8px rgb(0 0 0 / .12), 0 1px 1px rgb(0 0 0 / .05); }
+  .dark .segment label:has(input:checked), .dark .segment a[aria-current], .dark .segment button[aria-selected="true"] { color: #fff;
+    background: linear-gradient(180deg, #6e6e72, #5a5a5e);
+    box-shadow: inset 0 1px .5px rgb(255 255 255 / .35), inset 0 -.5px 0 rgb(0 0 0 / .2), 0 0 0 .5px rgb(255 255 255 / .06), 0 3px 8px rgb(0 0 0 / .4); }
+  .segment a[data-tone="fresh"][aria-current] { color: var(--color-fresh); }
+  .segment a[data-tone="hot"][aria-current] { color: var(--color-urgent); }
+  .segment a[data-tone="urgent"][aria-current] { color: var(--color-fire); }
+  .segment a[data-tone="loss"][aria-current], .segment a[data-tone="danger"][aria-current] { color: var(--color-danger); }
+  .segment a[aria-current] .card-tone { background: currentColor; }
+  .segment .badge { min-width: 1.125rem; line-height: 1.125rem; }
+  .segment .badge:empty { display: none; }
+  /* Число невыбранного варианта ждёт нас (`x-ui.toolbar` alerts) — оранжевым только число, вариант как все (22.11.2026, владелец
+     про «Требуют внимания» почты: «цвета в глазах плывут»). */
+  .segment a[data-alert] .nums { color: var(--color-urgent); }
   /* «Кто продаёт» в «Деньгах» (`x-deal.scheme`): до четырёх вариантов в узкой колонке ПК — плотнее и без переносов. */
-  .segment a { @apply flex min-h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm text-ink-muted; }
-  .segment a[aria-current] { @apply surface-control text-ink; }
-  /* В тёмной теме тон двери (#2a2a2b) темнее серой дорожки (#2f2f2f) — выбранное светлее неё, как в сегменте iOS. */
-  .dark :is(.segment label:has(input:checked), .segment a[aria-current], .tri input:checked + span, .valuation-tabs button[aria-selected="true"]) { background: color-mix(in oklab, var(--color-ink) 22%, var(--color-surface-3)); }
-  @media (hover: hover) { .segment a:not([aria-current]):hover { @apply text-ink; } }
   /* Сортировка не по умолчанию — кнопка лаймовая, как выбранный чип фильтра рядом. */
   .sort-btn[aria-current] { @apply bg-accent text-white; }
   @media (hover: hover) { .sort-btn[aria-current]:hover { @apply bg-accent-hover; } }
@@ -5766,6 +5789,12 @@ html.kb-open { --home-gap: 0px; }
   .header .header-row .header-btn .badge { height: 1.25rem; min-width: 1.25rem; padding-inline: .4375rem; background: var(--color-danger);
     font-family: ui-rounded, var(--font-sans); font-size: var(--text-sm); line-height: 1; overflow: hidden; }
   .header .header-row .header-btn:not(.header-btn-square) .badge { top: 50%; inset-inline-end: .5rem; transform: translateY(-50%); }
+  /* Узкий ПК (до 1100, 16.12.2026): у капсулы справа места нет, и число ложилось на название — «Предложени47». Здесь число
+     встаёт сразу за названием, оба по центру. */
+  @media (max-width: 1099.98px) {
+    .header .header-row .header-btn:not(.header-btn-square) .badge { position: static; transform: none; margin-inline-start: .375rem; }
+    .header .header-row .header-btn:not(.header-btn-square):has(> [data-badge] > .badge) { padding-inline: .5rem; gap: 0; }
+  }
   .header .header-row .header-btn-square:has(.badge) { width: auto; padding-inline: .5rem .3125rem; gap: .3125rem; }
   .header .header-row .header-btn-square .badge { position: static; }
   .header .header-row .alarm-btn .badge { background: #fff; color: var(--color-danger); }
@@ -5875,6 +5904,8 @@ html.kb-open { --home-gap: 0px; }
   .dark .on-light { display: none; }
   .dark .on-dark  { display: block; }
   .header-search input { @apply h-full w-full bg-transparent text-sm text-ink outline-none placeholder:text-ink-muted; }
+  /* Подсказка не влезла (узкий ПК) — многоточием, а не обрубком «номе». */
+  .header-search input { text-overflow: ellipsis; }
   /* Поиск в шапке (`x-search.box`, global_search_controller): выдача — выпадающим листом под полем, как меню (тот же фон
      и тень), шириной 34rem, своя прокрутка; на телефоне та же выдача в шторке, страницей `/search` — плашками групп.
      Группа — мелкая подпись с «Все ›» справа; строка — два этажа, как строка таблицы CRM: название 15, под ним 13
@@ -6410,33 +6441,6 @@ html.kb-open { --home-gap: 0px; }
   }
   .pill[data-tone="fresh"][aria-current="true"] .badge { color: var(--color-fresh); }
   .pill[data-tone="hot"][aria-current="true"] .badge { color: var(--color-urgent); }
-  /* Переключатели одной группы — сегменты iOS 26 (16.12.2026, владелец: выбранная лаймовая пилюля — «некрасивое выделение», лайм,
-     графит, тонированная и стекло цветом отвергнуты, выбран вид «как сегменты iOS 26»): ряд — одна серая дорожка, кнопки на ней без
-     своей подложки, выбранная — белая стеклянная капсула над дорожкой (блик, кромка, мягкая тень; в тёмной — графитовая), подпись 600
-     цветом текста, число серым. Ряды: пилюли `x-ui.toolbar`, пилюли разделов кабинета. Фильтры (чипы) — не сегменты, они как были.
-     Выбранная с тоном («Горящие», «Новые») — тем же стеклом, подпись и точка его цветом. */
-  .segments { display: inline-flex; flex: none; align-items: center; width: max-content; padding: 3px; border-radius: 999px;
-    background: rgb(118 118 128 / .12); }
-  .dark .segments { background: rgb(118 118 128 / .24); }
-  .segments > .pill { background: transparent; box-shadow: none; color: var(--color-ink); font-weight: 400;
-    transition: background-color var(--dur-fast), box-shadow var(--dur-fast); }
-  .segments > .pill .nums { color: var(--color-ink-muted); opacity: 1; }
-  @media (hover: hover) { .segments > a.pill:hover { background: rgb(0 0 0 / .045); color: var(--color-ink); }
-    .dark .segments > a.pill:hover { background: rgb(255 255 255 / .07); } }
-  .segments > .pill[aria-current="true"], .segments > .pill[aria-current="page"],
-  .segments > a.pill[aria-current="true"]:hover, .segments > a.pill[aria-current="page"]:hover { font-weight: 600; color: var(--color-ink);
-    background: linear-gradient(180deg, #fff, #fbfbfc);
-    box-shadow: inset 0 1px .5px #fff, inset 0 -.5px 0 rgb(0 0 0 / .04), 0 0 0 .5px rgb(0 0 0 / .06), 0 3px 8px rgb(0 0 0 / .12), 0 1px 1px rgb(0 0 0 / .05); }
-  .dark .segments > .pill[aria-current="true"], .dark .segments > .pill[aria-current="page"],
-  .dark .segments > a.pill[aria-current="true"]:hover, .dark .segments > a.pill[aria-current="page"]:hover { color: #fff;
-    background: linear-gradient(180deg, #6e6e72, #5a5a5e);
-    box-shadow: inset 0 1px .5px rgb(255 255 255 / .35), inset 0 -.5px 0 rgb(0 0 0 / .2), 0 0 0 .5px rgb(255 255 255 / .06), 0 3px 8px rgb(0 0 0 / .4); }
-  .segments > .pill[data-tone="fresh"][aria-current="true"] { color: var(--color-fresh); }
-  .segments > .pill[data-tone="hot"][aria-current="true"] { color: var(--color-urgent); }
-  .segments > .pill[data-tone="urgent"][aria-current="true"] { color: var(--color-fire); }
-  .segments > .pill[data-tone="loss"][aria-current="true"], .segments > .pill[data-tone="danger"][aria-current="true"] { color: var(--color-danger); }
-  .segments > .pill[aria-current="true"] .badge, .segments > .pill[aria-current="page"] .badge { background: var(--color-accent); color: #fff; }
-  .surface-site .segments > .pill[aria-current="true"] .badge, .surface-site .segments > .pill[aria-current="page"] .badge { background: var(--color-danger); }
   .pill[data-tone="urgent"][aria-current="true"] .badge { color: var(--color-fire); }
   .pill[data-tone="loss"][aria-current="true"] .badge, .pill[data-tone="danger"][aria-current="true"] .badge { color: var(--color-danger); }
   .card--fresh::before, .card--hot::before, .card--only::before, .card--loss::before, .card--urgent::before, .card--binding::before { content: ''; display: var(--tone-stripe, none); position: absolute; z-index: 1; left: 0; top: var(--stripe-top); bottom: 0; width: 3px; pointer-events: none; }
@@ -7269,9 +7273,9 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
 
 @layer components {
   /* Лента дотянута до края — страница не едет резинкой; флик в галерее — один кадр. */
-  .pills, .photo-strip, .combobox-list, [data-gallery-target="strip"], [data-chat-target="list"], .cabinet-pills, .toolbar-pills { overscroll-behavior: contain; }
+  .pills, .photo-strip, .combobox-list, [data-gallery-target="strip"], [data-chat-target="list"], .toolbar-pills { overscroll-behavior: contain; }
   /* Лента разделов кабинета: как .pills — snap не съедает поле у первой пилюли. */
-  .cabinet-pills, .toolbar-pills { scroll-padding-inline: 1rem; }
+  .toolbar-pills { scroll-padding-inline: 1rem; }
   [data-gallery-target="strip"] > * { scroll-snap-stop: always; }
   .photo-cell { touch-action: pan-x pan-y; }
 

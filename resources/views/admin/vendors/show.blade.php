@@ -102,10 +102,10 @@
             </form>
         </x-ui.sheet>
     </div>
-    <x-ui.pills class="mb-5 mt-5">
+    <x-ui.segments class="mb-5 mt-5">
         @foreach ($pills as $key => $label)
-            <x-ui.pill :href="$base.($key === 'overview' ? '' : '?pill='.$key)" :current="$pill === $key" data-turbo-action="replace">{{ $label }}@if ($key === 'offers' && $offersTotal) <span class="nums opacity-70">{{ $offersTotal }}</span>@endif @if ($key === 'requests' && $pendingCount)<span class="badge nums">{{ $pendingCount }}</span>@endif</x-ui.pill>
+            <x-ui.seg :href="$base.($key === 'overview' ? '' : '?pill='.$key)" :current="$pill === $key" data-turbo-action="replace">{{ $label }}@if ($key === 'offers' && $offersTotal) <span class="nums">{{ $offersTotal }}</span>@endif @if ($key === 'requests' && $pendingCount)<span class="badge nums">{{ $pendingCount }}</span>@endif</x-ui.seg>
         @endforeach
-    </x-ui.pills>
+    </x-ui.segments>
     @include('admin.vendors.'.$pill)
 </x-ui.cabinet>

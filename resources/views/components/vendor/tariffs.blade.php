@@ -25,10 +25,10 @@
 <div class="flex flex-col gap-4">
     @if ($yards->isNotEmpty())
         {{-- Парковки — лентой, не переносом: на телефоне шесть пилюль в три ряда съедали экран. --}}
-        <x-ui.pills>
-            <x-ui.pill :href="$link(null)" :current="!$yardId" data-turbo-action="replace">Все парковки</x-ui.pill>
-            @foreach ($yards as $yard)<x-ui.pill :href="$link($yard->id)" :current="$yardId === $yard->id" data-turbo-action="replace">{{ $yard->name }}</x-ui.pill>@endforeach
-        </x-ui.pills>
+        <x-ui.segments>
+            <x-ui.seg :href="$link(null)" :current="!$yardId" data-turbo-action="replace">Все парковки</x-ui.seg>
+            @foreach ($yards as $yard)<x-ui.seg :href="$link($yard->id)" :current="$yardId === $yard->id" data-turbo-action="replace">{{ $yard->name }}</x-ui.seg>@endforeach
+        </x-ui.segments>
     @endif
     <div class="list">
         @foreach ($groups as $catValue => $catLabel)

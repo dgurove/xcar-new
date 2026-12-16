@@ -112,11 +112,11 @@
                  активность (30.10.2026). --}}
             {{-- Одна пилюля — не выбор: без обзора и денег пилюль нет. --}}
             @if ($overview || $user->hasDeals())
-            <div class="mb-5 flex flex-wrap gap-1.5">
-                @if ($overview)<x-ui.pill :href="$base.'/'.$user->id" :current="$pill === 'overview'">Обзор</x-ui.pill>@endif
-                @if ($user->hasDeals())<x-ui.pill :href="$base.'/'.$user->id.'?pill=money'" :current="$pill === 'money'">Деньги</x-ui.pill>@endif
-                <x-ui.pill :href="$base.'/'.$user->id.'?pill=activity'" :current="$pill === 'activity'">Активность</x-ui.pill>
-            </div>
+            <x-ui.segments class="mb-5">
+                @if ($overview)<x-ui.seg :href="$base.'/'.$user->id" :current="$pill === 'overview'">Обзор</x-ui.seg>@endif
+                @if ($user->hasDeals())<x-ui.seg :href="$base.'/'.$user->id.'?pill=money'" :current="$pill === 'money'">Деньги</x-ui.seg>@endif
+                <x-ui.seg :href="$base.'/'.$user->id.'?pill=activity'" :current="$pill === 'activity'">Активность</x-ui.seg>
+            </x-ui.segments>
             @endif
             @if ($pill === 'money')
                 @include('admin.users.money')

@@ -4,9 +4,9 @@
 @php use App\Support\Money; use App\Billing\Accrual; @endphp
 <x-ui.shell title="Счёт" :back="[$vehicle->titleWithYear(), '/cars/'.$vehicle->id]">
     @if ($payers->count() > 1)
-        <div class="mb-4 flex flex-wrap gap-1.5">
-            @foreach ($payers as $p)<x-ui.pill :href="'/cars/'.$vehicle->id.'/invoices/new?payer='.$p" :current="$payer === $p" data-turbo-action="replace">{{ mb_convert_case(Accrual::payerLabel($p), MB_CASE_TITLE, 'UTF-8') }}</x-ui.pill>@endforeach
-        </div>
+        <x-ui.segments class="mb-4">
+            @foreach ($payers as $p)<x-ui.seg :href="'/cars/'.$vehicle->id.'/invoices/new?payer='.$p" :current="$payer === $p" data-turbo-action="replace">{{ mb_convert_case(Accrual::payerLabel($p), MB_CASE_TITLE, 'UTF-8') }}</x-ui.seg>@endforeach
+        </x-ui.segments>
     @endif
     <form method="post" action="/cars/{{ $vehicle->id }}/invoices" id="invoice-form" class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]" data-controller="repeater">
         @csrf
