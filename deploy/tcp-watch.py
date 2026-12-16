@@ -12,8 +12,11 @@
 
 Запуск — таймер `xcar-tcp-watch.timer` раз в минуту (ставит `deploy.sh`), строка JSON в
 `storage/logs/tcp-ГГГГ-ММ-ДД.log`. Сводка по часам: `python3 deploy/tcp-watch.py --report [--hours 24]`,
-что застряло прямо сейчас: `--now`.
+что застряло прямо сейчас: `--now`. `--alert` — строка для `check.sh`, если у оператора за 10 минут застревает много
+(тревога владельцу). `--failures [--days 4]` — обрывы, о которых сообщили сами страницы (`net-*.log`), на 10 тыс. запросов
+по операторам и дням, без свёрнутого приложения (`hidden`): так видно, у какого оператора беда, ещё до жалоб.
 """
+import gzip
 import argparse
 import datetime as dt
 import ipaddress
@@ -188,6 +191,97 @@ def report(hours):
             print(f"{hour}  {name:<11}  {conns:>10}  {bad:>5} {share:>5}  {len(ips)}")
 
 
+ALERT_MINUTES = 10
+ALERT_STUCK = 20
+ALERT_SHARE = 0.4
+
+
+def alert():
+    """Операторы, у которых за последние 10 снимков застряло не меньше 20 соединение-минут и не меньше 40 %."""
+    lines = []
+    today = dt.datetime.now(MSK).date()
+    for day in (today - dt.timedelta(days=1), today):
+        path = os.path.join(LOGS, f"tcp-{day:%Y-%m-%d}.log")
+        if os.path.exists(path):
+            with open(path) as f:
+                lines += f.readlines()[-ALERT_MINUTES:]
+    edge = dt.datetime.now(MSK) - dt.timedelta(minutes=ALERT_MINUTES + 1)
+    sums = {}
+    for line in lines[-ALERT_MINUTES:]:
+        try:
+            item = json.loads(line)
+        except ValueError:
+            continue
+        if dt.datetime.strptime(item["ts"], "%Y-%m-%d %H:%M").replace(tzinfo=MSK) < edge:
+            continue
+        for name, o in item["ops"].items():
+            s = sums.setdefault(name, [0, 0, set()])
+            s[0] += o["conns"]
+            s[1] += o["stuck"]
+            s[2].update(o["stuck_ips"])
+    for name, (conns, bad, ips) in sorted(sums.items()):
+        if name != "свои" and bad >= ALERT_STUCK and bad >= ALERT_SHARE * conns:
+            shown = ", ".join(sorted(ips)[:3]) + (f" и ещё {len(ips) - 3}" if len(ips) > 3 else "")
+            print(f"{name}, застряло {bad} из {conns} соединений за {ALERT_MINUTES} минут, адреса {shown}")
+
+
+IP_RE = re.compile(r'"client_ip":"([^"]+)"')
+TS_RE = re.compile(r'"ts":(\d+)')
+
+
+def failures(days):
+    """Обрывы со страниц на 10 тыс. запросов по операторам и дням (МСК)."""
+    table = prefixes()
+    cache = {}
+
+    def op(ip):
+        if ip not in cache:
+            cache[ip] = operator(ip, table)
+        return cache[ip]
+
+    first = dt.datetime.now(MSK).date() - dt.timedelta(days=days - 1)
+    req = {}
+    edge = time.time() - (days + 1) * 86400
+    files = [os.path.join(LOGS, n) for n in os.listdir(LOGS)
+             if n.startswith("access") and os.path.getmtime(os.path.join(LOGS, n)) > edge]
+    for path in files:
+        opener = gzip.open if path.endswith(".gz") else open
+        with opener(path, "rt", errors="replace") as f:
+            for line in f:
+                if '"host":"app"' in line:
+                    continue
+                ip, ts = IP_RE.search(line), TS_RE.search(line)
+                if not ip or not ts:
+                    continue
+                day = dt.datetime.fromtimestamp(int(ts.group(1)), MSK).date()
+                if day < first:
+                    continue
+                key = (day, op(ip.group(1)))
+                req[key] = req.get(key, 0) + 1
+    fail = {}
+    day = first
+    while day <= dt.datetime.now(MSK).date():
+        path = os.path.join(LOGS, f"net-{day:%Y-%m-%d}.log")
+        if os.path.exists(path):
+            with open(path, errors="replace") as f:
+                for line in f:
+                    try:
+                        item = json.loads(line[line.index("{"):line.rindex("}") + 1])
+                    except ValueError:
+                        continue
+                    if item.get("hidden") or item.get("error") == "no-css":
+                        continue
+                    key = (day, op(item.get("ip", "")))
+                    fail[key] = fail.get(key, 0) + 1
+        day += dt.timedelta(days=1)
+    print("день    оператор      запросов  обрывов  на 10 тыс.")
+    for key in sorted(req, key=lambda k: (k[0], -req[k])):
+        if key[1] == "свои" or req[key] < 300:
+            continue
+        n = fail.get(key, 0)
+        print(f"{key[0]:%d.%m}   {key[1]:<11} {req[key]:>9}  {n:>7}  {10000 * n / req[key]:>9.1f}")
+
+
 def now():
     for name, o in sorted(snapshot().items(), key=lambda x: -x[1]["conns"]):
         print(f"{name:<11} соединений {o['conns']:>4}, застряло {o['stuck']:>3}  {' '.join(o['stuck_ips'])}")
@@ -198,8 +292,15 @@ if __name__ == "__main__":
     parser.add_argument("--report", action="store_true")
     parser.add_argument("--hours", type=int, default=24)
     parser.add_argument("--now", action="store_true")
+    parser.add_argument("--alert", action="store_true")
+    parser.add_argument("--failures", action="store_true")
+    parser.add_argument("--days", type=int, default=4)
     args = parser.parse_args()
-    if args.report:
+    if args.alert:
+        alert()
+    elif args.failures:
+        failures(args.days)
+    elif args.report:
         report(args.hours)
     elif args.now:
         now()

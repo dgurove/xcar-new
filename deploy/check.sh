@@ -126,6 +126,21 @@ if [ ${#degraded[@]} -gt 0 ]; then
     fi
 fi
 
+# У оператора застревают ответы сервера (16.12.2026, МегаФон: соединение встаёт, а наш ответ не доходит, у людей «время
+# ожидания истекло»; в журнал запросов это не попадает). Сторож `tcp-watch.py` снимает соединения раз в минуту; заметка —
+# не чаще раза в 6 часов на тех же операторов.
+netraw="$(python3 "$(dirname "$0")/tcp-watch.py" --alert 2>/dev/null)"
+netnote="$(printf '%s' "$netraw" | paste -sd ';' | sed 's/;/; /g')"
+if [ -n "$netnote" ]; then
+    echo "xcar: не доходят ответы сервера. $netnote"
+    netkey="$(printf '%s\n' "$netraw" | cut -d, -f1 | sort | paste -sd ' ')"
+    netstamp=/run/xcar-check.net
+    if [ "${1:-}" = "--telegram" ] && { [ "$(cat $netstamp 2>/dev/null)" != "$netkey" ] || [ -n "$(find $netstamp -mmin +360 2>/dev/null)" ]; }; then
+        telegram "xcar: не доходят ответы сервера. $netnote. Подробно покажет python3 /srv/xcar/current/deploy/tcp-watch.py --now" \
+            && echo "$netkey" > $netstamp
+    fi
+fi
+
 if [ ${#problems[@]} -eq 0 ]; then
     echo "xcar: всё в порядке"
     if [ "${1:-}" = "--telegram" ]; then
