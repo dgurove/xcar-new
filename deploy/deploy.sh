@@ -211,8 +211,10 @@ up() {
 }
 
 timers() {
-    remote "for u in xcar-backup.service xcar-backup.timer xcar-check.service xcar-check.timer; do ln -sfn $ROOT/current/deploy/systemd/\$u /etc/systemd/system/\$u; done; \
-        systemctl daemon-reload && systemctl enable --now xcar-backup.timer xcar-check.timer >/dev/null 2>&1 || true"
+    # tcp-watch — застрявшие соединения по операторам (16.12.2026, МегаФон): `python3 deploy/tcp-watch.py --report`.
+    remote "for u in xcar-backup.service xcar-backup.timer xcar-check.service xcar-check.timer xcar-tcp-watch.service xcar-tcp-watch.timer; do \
+        ln -sfn $ROOT/current/deploy/systemd/\$u /etc/systemd/system/\$u; done; \
+        systemctl daemon-reload && systemctl enable --now xcar-backup.timer xcar-check.timer xcar-tcp-watch.timer >/dev/null 2>&1 || true"
 }
 
 prune() { # три последних выпуска и образа: есть куда откатиться, корневой диск не растёт

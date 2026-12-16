@@ -1,0 +1,7 @@
+[Unit]
+Description=Снимок застрявших соединений xcar по операторам (deploy/tcp-watch.py)
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /srv/xcar/current/deploy/tcp-watch.py
