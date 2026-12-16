@@ -9,9 +9,9 @@
     @csrf
     @if ($track)<input type="hidden" name="track" value="{{ $track }}">@endif
     @if ($variant === 'menu')
-        <button class="menu-item w-full" role="menuitem" @if ($close) data-action="{{ $close }}" @endif><x-ui.icon name="undo" class="size-4"/>{{ $label }}</button>
+        <button class="menu-item w-full" role="menuitem" @if ($close) data-action="{{ $close }}" @endif><x-ui.icon name="undo" class="size-5"/>{{ $label }}</button>
     @elseif ($variant === 'inline')
-        <button class="btn btn-s btn-quiet"><x-ui.icon name="undo" class="size-4"/>{{ $button ?? $verb }}</button>
+        <button class="btn btn-s btn-quiet"><x-ui.icon name="undo" class="size-5"/>{{ $button ?? $verb }}</button>
     @else
         <button class="row w-full text-left"><x-ui.icon name="undo" class="size-4 text-ink-muted"/>{{ $label }}</button>
     @endif

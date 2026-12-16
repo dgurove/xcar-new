@@ -73,8 +73,8 @@
                 <div class="contents" data-controller="menu sheet">
                     <button type="button" class="btn btn-s btn-quiet btn-round shrink-0 text-base" data-action="menu#toggle" aria-haspopup="menu" aria-controls="rate-menu" aria-label="Оценить">₽</button>
                     <div id="rate-menu" class="menu" popover data-menu-target="list" role="menu">
-                        <a href="/offers?preset={{ $preset }}&peek=first" class="menu-item" role="menuitem" data-action="menu#close">Оценить по одной</a>
-                        <button type="button" class="menu-item w-full" role="menuitem" data-action="menu#close sheet#open">Оценить из текста или файла</button>
+                        <a href="/offers?preset={{ $preset }}&peek=first" class="menu-item" role="menuitem" data-action="menu#close"><x-ui.icon name="price" class="size-5"/>Оценить по одной</a>
+                        <button type="button" class="menu-item w-full" role="menuitem" data-action="menu#close sheet#open"><x-ui.icon name="recognize" class="size-5"/>Оценить из текста или файла</button>
                     </div>
                     <x-offer.valuation-sheet/>
                 </div>

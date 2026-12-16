@@ -21,7 +21,8 @@ export function photoMenu(items, at, onClose) {
         b.type = 'button';
         b.className = 'menu-item' + (it.danger ? ' text-danger' : '');
         b.setAttribute('role', 'menuitem');
-        b.innerHTML = `<span class="${it.danger ? '' : 'text-ink-muted'}">${icon(it.icon, 'size-5')}</span>`;
+        // Значок прямо в пункте, цветом подписи — как у пунктов «⋯» (`.menu-item > svg`, 16.12.2026).
+        b.innerHTML = icon(it.icon, 'size-5');
         b.append(it.label);
         b.addEventListener('click', () => { chosen = it.run; close(); });
         list.append(b);

@@ -81,24 +81,24 @@
                          (15.12.2026, владелец: «разделительная полоса, если над ней ничего нет»). --}}
                     @if ($schemeEdit || ($payerEdit && ! ($withContract || $withBuyer)))
                         <div class="menu-group">
-                            @if ($schemeEdit)<button type="button" class="menu-item is-next w-full" data-controller="emit" data-action="emit#send" data-emit-event-param="scheme-{{ $deal->id }}:open">Кому платит покупатель</button>@endif
-                            @if ($payerEdit && ! ($withContract || $withBuyer))<button type="button" class="menu-item is-next w-full" data-controller="emit" data-action="emit#send" data-emit-event-param="deal-payer-{{ $deal->id }}:open">Кто платит</button>@endif
+                            @if ($schemeEdit)<button type="button" class="menu-item is-next w-full" data-controller="emit" data-action="emit#send" data-emit-event-param="scheme-{{ $deal->id }}:open"><x-ui.icon name="bank" class="size-5"/>Кому платит покупатель</button>@endif
+                            @if ($payerEdit && ! ($withContract || $withBuyer))<button type="button" class="menu-item is-next w-full" data-controller="emit" data-action="emit#send" data-emit-event-param="deal-payer-{{ $deal->id }}:open"><x-ui.icon name="person" class="size-5"/>Кто платит</button>@endif
                         </div>
                     @endif
                     @if ($editMoney || $withContract)
                         <div class="menu-group">
-                            @if ($editMoney)<button type="button" class="menu-item is-next w-full" data-controller="emit" data-action="emit#send" data-emit-event-param="deal-money-{{ $deal->id }}:open">{{ $deal->isGarageManager() ? 'Вознаграждение' : ($deal->namesBuyer() && $deal->schemeOf()->paysCar() && ! $deal->forGarageBuyer() ? 'Счёт и вознаграждение' : 'Вознаграждение и счёт') }}</button>@endif
-                            @if ($withContract)<button type="button" class="menu-item is-next w-full" data-controller="emit" data-action="emit#send" data-emit-event-param="dkp-{{ $deal->id }}:open">Данные договора</button>@endif
-                            @if ($offsetEdit)<button type="button" class="menu-item is-next w-full" data-controller="emit" data-action="emit#send" data-emit-event-param="offset-{{ $deal->id }}:open">Взаимозачёт со страховой</button>@endif
+                            @if ($editMoney)<button type="button" class="menu-item is-next w-full" data-controller="emit" data-action="emit#send" data-emit-event-param="deal-money-{{ $deal->id }}:open"><x-ui.icon name="price" class="size-5"/>{{ $deal->isGarageManager() ? 'Вознаграждение' : ($deal->namesBuyer() && $deal->schemeOf()->paysCar() && ! $deal->forGarageBuyer() ? 'Счёт и вознаграждение' : 'Вознаграждение и счёт') }}</button>@endif
+                            @if ($withContract)<button type="button" class="menu-item is-next w-full" data-controller="emit" data-action="emit#send" data-emit-event-param="dkp-{{ $deal->id }}:open"><x-ui.icon name="document" class="size-5"/>Данные договора</button>@endif
+                            @if ($offsetEdit)<button type="button" class="menu-item is-next w-full" data-controller="emit" data-action="emit#send" data-emit-event-param="offset-{{ $deal->id }}:open"><x-ui.icon name="offset" class="size-5"/>Взаимозачёт со страховой</button>@endif
                         </div>
                     @endif
                     @if ($paidBy->contains->isDocument() || ($deal->moneyOpen() && $issued->isNotEmpty()))
                     <div class="menu-group">
                         {{-- Подбор — кнопкой «Оплатил наличными…» под своей ссылкой, в «⋯» его нет. --}}
                         @foreach ($paidBy->filter->isDocument() as $i)
-                            <button type="button" class="menu-item is-next w-full" data-controller="emit" data-action="emit#send" data-emit-event-param="paid-{{ $i->id }}:open">Оплатили без ссылки{{ $paidBy->filter->isDocument()->count() > 1 ? ($i->isDocument() ? ' по счёту '.$i->label() : ' за подбор') : '' }}</button>
+                            <button type="button" class="menu-item is-next w-full" data-controller="emit" data-action="emit#send" data-emit-event-param="paid-{{ $i->id }}:open"><x-ui.icon name="cash" class="size-5"/>Оплатили без ссылки{{ $paidBy->filter->isDocument()->count() > 1 ? ($i->isDocument() ? ' по счёту '.$i->label() : ' за подбор') : '' }}</button>
                         @endforeach
-                        @if ($deal->moneyOpen() && $issued->isNotEmpty())<a href="/work/invoices/new?offer={{ $offer->number }}" class="menu-item w-full">Ещё счёт</a>@endif
+                        @if ($deal->moneyOpen() && $issued->isNotEmpty())<a href="/work/invoices/new?offer={{ $offer->number }}" class="menu-item w-full"><x-ui.icon name="add" class="size-5"/>Ещё счёт</a>@endif
                     </div>
                     @endif
                 </x-ui.more>

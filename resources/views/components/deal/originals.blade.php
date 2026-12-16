@@ -55,20 +55,20 @@
                 @endif
                 <x-ui.more :id="'original-more-'.$o->id" label="Ещё по документу">
                     @foreach ($o->rare() as $state => $label)
-                        <form method="post" action="{{ $base }}/{{ $o->id }}" class="contents">@csrf @method('put')<input type="hidden" name="state" value="{{ $state }}"><button class="menu-item w-full" role="menuitem">{{ $label }}</button></form>
+                        <form method="post" action="{{ $base }}/{{ $o->id }}" class="contents">@csrf @method('put')<input type="hidden" name="state" value="{{ $state }}"><button class="menu-item w-full" role="menuitem"><x-ui.icon name="state" class="size-5"/>{{ $label }}</button></form>
                     @endforeach
                     {{-- Совком: редко у собственника уже соглашения и акты — тогда к нам едет только доверенность. --}}
                     @if (isset(\App\Offers\Originals::SIGNED[$o->kind]))
-                        <form method="post" action="{{ $base }}/{{ $o->id }}" class="contents">@csrf @method('put')<input type="hidden" name="state" value="{{ $o->state }}"><input type="hidden" name="kind" value="{{ $o->kind === 'commission' ? 'proxy' : 'commission' }}"><button class="menu-item w-full" role="menuitem">Это {{ mb_strtolower(\App\Offers\Originals::SIGNED[$o->kind === 'commission' ? 'proxy' : 'commission']) }}</button></form>
+                        <form method="post" action="{{ $base }}/{{ $o->id }}" class="contents">@csrf @method('put')<input type="hidden" name="state" value="{{ $o->state }}"><input type="hidden" name="kind" value="{{ $o->kind === 'commission' ? 'proxy' : 'commission' }}"><button class="menu-item w-full" role="menuitem"><x-ui.icon name="document" class="size-5"/>Это {{ mb_strtolower(\App\Offers\Originals::SIGNED[$o->kind === 'commission' ? 'proxy' : 'commission']) }}</button></form>
                     @endif
                     @if ($o->track)
-                        <a href="https://www.cdek.ru/ru/tracking?order_id={{ urlencode($o->track) }}" target="_blank" rel="noopener" class="menu-item w-full" role="menuitem">Где посылка</a>
+                        <a href="https://www.cdek.ru/ru/tracking?order_id={{ urlencode($o->track) }}" target="_blank" rel="noopener" class="menu-item w-full" role="menuitem"><x-ui.icon name="parcel" class="size-5"/>Где посылка</a>
                     @endif
                     @if ($o->waitsManager() && $deal->buyer_id)
-                        <form method="post" action="{{ $base }}/nudge" class="contents">@csrf<button class="menu-item w-full" role="menuitem">Напомнить менеджеру</button></form>
+                        <form method="post" action="{{ $base }}/nudge" class="contents">@csrf<button class="menu-item w-full" role="menuitem"><x-ui.icon name="notifications" class="size-5"/>Напомнить менеджеру</button></form>
                     @endif
                     @if ($o->kind === 'extra')
-                        <form method="post" action="{{ $base }}/{{ $o->id }}" class="contents" data-turbo-confirm="Убрать «{{ $o->title }}»?">@csrf @method('delete')<button class="menu-item w-full text-danger" role="menuitem">Убрать</button></form>
+                        <form method="post" action="{{ $base }}/{{ $o->id }}" class="contents" data-turbo-confirm="Убрать «{{ $o->title }}»?">@csrf @method('delete')<button class="menu-item w-full text-danger" role="menuitem"><x-ui.icon name="delete" class="size-5"/>Убрать</button></form>
                     @endif
                 </x-ui.more>
             </div>

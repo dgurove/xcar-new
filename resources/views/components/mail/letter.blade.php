@@ -66,11 +66,12 @@
             <span class="letter-when nums">{{ \App\Support\Ago::stamp($m->date_at) }}</span>
         </summary>
         @if ($reply)
-            {{-- Значки без подписей, как в Spark (17.11.2026, владелец выбрал из сравнения): ответ — изогнутая, пересылка — прямая.
-                 Недоставку не «отвечают» почтовому серверу — пересылают на верный адрес. --}}
+            {{-- Действия письма — плашкой снизу окна (`x-mail.dock`, 16.12.2026, владелец: «как в Mail iOS: справа „Ответить“, слева
+                 всё остальное»): здесь они скрыты, плашка нажимает их у раскрытого письма. Недоставку не «отвечают» почтовому
+                 серверу — пересылают на верный адрес. --}}
             <div class="letter-acts">
-                <a href="{{ $editorUrl }}{{ $bounce ? '?mode=forward' : '' }}" class="letter-ib" data-turbo-frame="reply-pane-{{ $m->id }}" title="{{ $bounce ? 'Переслать' : 'Ответить' }}" aria-label="{{ $bounce ? 'Переслать' : 'Ответить' }}"><x-ui.icon name="reply" class="size-5"/></a>
-                <a href="{{ $editorUrl }}?mode=forward" class="letter-ib" data-turbo-frame="reply-pane-{{ $m->id }}" title="Переслать" aria-label="Переслать"><x-ui.icon name="forward" class="size-5"/></a>
+                <a href="{{ $editorUrl }}{{ $bounce ? '?mode=forward' : '' }}" data-mail-act="reply" data-turbo-frame="reply-pane-{{ $m->id }}" tabindex="-1" aria-hidden="true">{{ $bounce ? 'Переслать' : 'Ответить' }}</a>
+                <a href="{{ $editorUrl }}?mode=forward" data-mail-act="forward" data-turbo-frame="reply-pane-{{ $m->id }}" tabindex="-1" aria-hidden="true">Переслать</a>
                 <x-mail.letter-menu :message="$m" :base="$base" :context="$context" :park="$park" :dismiss="$dismiss"/>
             </div>
         @endif
@@ -81,7 +82,8 @@
                 <span class="nums whitespace-nowrap">{{ \App\Support\Ago::at($sentAt, true) }}</span>
             </div>
             @if ($car)
-                <a href="{{ $car['href'] }}" class="letter-car" data-turbo-frame="_top" @if ($car['cross']) data-turbo="false" @elseif ($thread?->offer) {!! \App\Support\DealSheet::attrs() !!} @endif><x-ui.cat-icon :category="$car['cat']"/><span class="truncate">{{ $car['name'] }}</span><x-ui.icon name="next" class="size-3.5 shrink-0"/></a>
+                {{-- Своя машина у письма (письма разных ТС подряд) — та же капсула, что над цепочкой, малая (16.12.2026). --}}
+                <a href="{{ $car['href'] }}" class="case-car case-car--compact letter-car" data-turbo-frame="_top" @if ($car['cross']) data-turbo="false" @elseif ($thread?->offer) {!! \App\Support\DealSheet::attrs() !!} @endif><span class="car-pill-photo"><x-offer.photo :media="null" :cat="$car['cat']->icon()" sizes="32px"/></span><span class="case-car-text"><span class="case-car-name">{{ $car['name'] }}</span></span><x-ui.icon name="next" class="size-4 shrink-0 text-ink-dim"/></a>
             @elseif ($showCar && $chainNew && $sameSide)
                 @if ($park)<a href="/requests/new?candidate={{ $chainNew->id }}" class="letter-car letter-car--do" data-turbo-frame="_top">Завести: {{ $chainNew->title() }}</a>
                 @else<form method="post" action="/offers/from-mail/{{ $chainNew->id }}/create" class="contents" data-turbo-frame="_top">@csrf<button class="letter-car letter-car--do">Завести: {{ $chainNew->title() }}</button></form>@endif

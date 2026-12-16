@@ -430,6 +430,9 @@ html.kb-open { --home-gap: 0px; }
    владелец: «почему у зелёных кнопок нету тени, как у белых», из трёх вариантов выбрал свечение и «верхний блик тоже»).
    Наведение — `accent-hover` у класса. */
 @utility surface-tint { background: var(--color-accent); color: #fff; box-shadow: var(--tint-edge), var(--lift-tint); }
+/* Капсула машины — одна дверь (16.12.2026): в шапке чата (`.chat-car`, парит) и над письмами (`.case-car`, `x-mail.case-head`):
+   фото кружком, название, «›». */
+@utility car-pill { display: flex; align-items: center; gap: .625rem; min-height: 2.75rem; padding: .25rem .875rem .25rem .25rem; border-radius: 999px; color: var(--control-ink); }
 /* Лента кнопок вбок — одна дверь (16.12.2026, владелец: «это костыль», «к единым модулям»): прокрутка без полосы и без резинки
    страницы, поле под тень нажимаемого сверху и снизу (смещение 2 + размытие до 10 — `--lift-tint`), вычтенное полем снаружи, —
    место ряда в раскладке прежнее, тень не режется. Вбок — так же: `--row-bleed` у ряда (поле экрана: 1rem, в шторке 1.25rem) —
@@ -450,7 +453,9 @@ html.kb-open { --home-gap: 0px; }
 @utility tap-row { padding-block: .75rem; margin-block: -.75rem; }
 @utility tap-target-after { position: relative; &::after { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; } }
 /* Меню и поповеры — одна дверь: `.menu`, меню действий «⋯» (`.sheet-actions` поповером), поповеры фильтров. */
-@utility surface-menu { background: var(--menu-bg); border-radius: var(--menu-radius); box-shadow: var(--shadow-drop); }
+/* Край меню — та же линия в пиксель экрана, что у кнопок (`--control-edge`; 16.12.2026, владелец: «обводку один пиксель, как по
+   гайдлайнам»); так же у выпадающих списков (календарь, поиск, справочник, получатели). */
+@utility surface-menu { background: var(--menu-bg); border-radius: var(--menu-radius); box-shadow: var(--control-edge), var(--shadow-drop); }
 
 /* Мелкое нажимаемое из замера (`scripts/tap-audit.mjs`) — на двери зоны касания. Кнопки — только малые размеры (`.btn` 56 и
    `.btn-s` 44 на телефоне и так от 44; у `.btn` `::before` занимает значок заморозки `ice.css`). Низкие и широкие строки-заголовки
@@ -3565,7 +3570,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .date-field { position: relative; }
   .date-input { cursor: pointer; display: block; width: 100%; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .date-input.date-empty { color: var(--color-ink-muted); }
-  .date-pop { @apply rounded-(--radius-l) bg-surface text-ink shadow-(--shadow-drop); position: fixed; inset: auto; margin: 0; border: 0; padding: .5rem; width: 16.5rem; font-size: var(--text-sm); }
+  .date-pop { @apply rounded-(--radius-l) bg-surface text-ink; box-shadow: var(--control-edge), var(--shadow-drop); position: fixed; inset: auto; margin: 0; border: 0; padding: .5rem; width: 16.5rem; font-size: var(--text-sm); }
   .date-pop:popover-open { animation: dialog-in var(--dur) var(--ease-out); }
   .date-pop::backdrop { background: transparent; }
   @media (max-width: 639.98px) {
@@ -4029,12 +4034,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .disclose-add { flex: none; font-size: var(--text-sm); color: var(--color-accent-text); }
   .disclose-add:disabled { color: var(--color-ink-muted); }
   /* Ряд под цепочкой писем (16.11.2026, вариант Б, как в Gmail): мелкие кнопки по ширине подписи, «⋯» той же высоты. */
-  .reply-acts { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; }
-  .reply-acts .btn { height: 2rem; gap: .375rem; padding-inline: .75rem; font-size: var(--text-sm); }
-  .reply-acts .btn-quiet { font-weight: 400; }
-  .reply-acts .more-pill { height: 2rem; width: 2.5rem; }
   /* «Показать менеджеру» и «⋯» — прижаты вправо (первый из них сдвигает себя и следующих). */
-  .reply-acts .reply-acts-end { margin-left: auto; }
   /* Текущий шаг одним языком (01.12.2026, владелец выбрал макет «шаг одним языком»). С 05.12.2026 — вид В3 (владелец: «не
      чувствуется как классное нормальное приложение»; выбрал из трёх макетов): пункт — сама строка документа или человека, значок 36,
      название, второй строкой состояние цветом; подписей над строками и значков-кружков нет; чего ещё нет — строка с пустой серой
@@ -4196,13 +4196,11 @@ html.is-refreshing .load-line { visibility: hidden; }
      через лишнюю пустую строку. */
   .letter-body[open] > .letter-head { min-height: 0; }
   /* Раскрытое — справа от имени тема письма вместо заголовка (16.11.2026, владелец): имя целиком, тема режется «…». */
-  .letter-topic { display: none; grid-column: 1; grid-row: 2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-ink-muted); }
   .letter-body[open] > .letter-head .letter-title { display: none; }
-  .letter-body[open] > .letter-head .letter-topic { display: block; }
   @media (min-width: 640px) {
     .letter-head { display: flex; flex-wrap: nowrap; gap: .5rem; }
     .letter-who { flex: 0 0 auto; max-width: none; }
-    .letter-title, .letter-topic { flex: 1 1 0; }
+    .letter-title { flex: 1 1 0; }
     .letter-when { margin-left: auto; }
   }
   /* Цепочка в «Из писем» — карточка, как беседа в почтовом приложении (.chain-card): шапка x-mail.chain-head (ТС; под ней
@@ -4474,12 +4472,10 @@ html.is-refreshing .load-line { visibility: hidden; }
      подпись через пробел (владелец: «зачем огромный отступ от "От", если достаточно пробела»). Каждый адрес берётся
      нажатием (x-mail.address). У письма цепочки конверт — одной серой строкой (.chain--full .letter-env, ниже). */
   .letter-env { margin-bottom: .5rem; font-size: var(--text-sm); line-height: 1.35; color: var(--color-ink-muted); }
-  .letter-env-label { color: var(--color-ink-muted); }
   .letter-env .mail-address { display: inline; max-width: none; }
   .letter-env .mail-address-text { white-space: normal; overflow: visible; }
   .letter-env .mail-address-icon { display: none; }
   /* Адреса «Кому» через запятую: запятая — у адреса, иначе пробел разметки вставал перед ней. */
-  .letter-env-to > .mail-address:not(:last-child) .mail-address-text::after { content: ","; color: var(--color-ink-muted); }
   .letter--service .letter-body { padding-bottom: .5rem; }
   .letter--service .letter { grid-template-columns: 0 minmax(0, 1fr); column-gap: 0; }
   .letter--service .letter::before, .letter--service .letter .letter-dot, .letter--service .letter .letter-face { display: none; }
@@ -4547,11 +4543,12 @@ html.is-refreshing .load-line { visibility: hidden; }
   .alert-acts { display: flex; flex-direction: row-reverse; flex-wrap: wrap; gap: .5rem; }
   .alert-acts > .btn { flex: 1 0 auto; max-width: 100%; min-height: 2.75rem; height: auto; padding: .5rem 1rem; border-radius: 999px; font-size: var(--text-base); line-height: 1.25; white-space: normal; }
   .alert-acts.is-stack { flex-direction: column; }
-  /* Заголовок высокого окна переносится целиком; на телефоне — вровень с именами писем (кружок 24 + зазор), «‹» и «×» —
-     по первой строке. */
+  /* Заголовок высокого окна переносится целиком; «‹» и «×» — по первой строке. */
   /* Размером с текст, полужирным 500 (17.11.2026, владелец выбрал из вариантов: 17 px в три строки было «слишком огромным»). */
   .sheet-bar .sheet-title { padding-top: .5rem; font-size: var(--text-base); line-height: 1.25rem; font-weight: 600; overflow-wrap: anywhere; }
-  @media (pointer: coarse) { .sheet-bar .sheet-title { padding-top: .75rem; } .sheet-tall .sheet-back + .sheet-title { margin-left: -1rem; } }
+  /* Заголовок — за кружком «‹» обычным зазором: сдвиг влево на 1rem был под прозрачный значок, с белым кружком 44 (16.12.2026)
+     заголовок заходил на него (владелец: «заголовок много где наезжает на кнопку назад»). */
+  @media (pointer: coarse) { .sheet-bar .sheet-title { padding-top: .75rem; } }
   @media (min-width: 640px) { .sheet-tall .sheet-back { display: none; } .sheet-tall.sheet-compact { max-width: 28rem; } }
   @keyframes sheet-up   { from { translate: 0 100%; } }
   @keyframes sheet-down { from { translate: 0 var(--from, 0px); } to { translate: 0 110%; } }
@@ -5931,7 +5928,7 @@ html.is-refreshing .load-line { visibility: hidden; }
      Группа — мелкая подпись с «Все ›» справа; строка — два этажа, как строка таблицы CRM: название 15, под ним 13
      тусклым; значков нет. В листе строки идут прямо по его фону (плашка в плашке — нет), на странице и в шторке — плашкой
      через волосяную линию. Совпадение с запросом — лаймовой подложкой (`Term::mark`), выбранная стрелками строка — лаймом. */
-  .search-pop { @apply rounded-(--radius-l) bg-surface text-ink shadow-(--shadow-drop); position: absolute; top: calc(100% + .5rem); inset-inline-start: 0; z-index: var(--z-pop); width: min(34rem, calc(100vw - 2rem)); max-height: min(70dvh, 40rem); overflow-y: auto; overscroll-behavior: contain; padding: .375rem; }
+  .search-pop { @apply rounded-(--radius-l) bg-surface text-ink; box-shadow: var(--control-edge), var(--shadow-drop); position: absolute; top: calc(100% + .5rem); inset-inline-start: 0; z-index: var(--z-pop); width: min(34rem, calc(100vw - 2rem)); max-height: min(70dvh, 40rem); overflow-y: auto; overscroll-behavior: contain; padding: .375rem; }
   .search-pop[hidden] { display: none; }
   .search-pop > .pills { padding: .375rem; }
   .search-field { max-width: none; }
@@ -6756,7 +6753,7 @@ html[data-theme-switch] #header, html[data-theme-switch] #tabbar, html[data-them
 
 @layer components {
   .combobox { @apply relative; }
-  .combobox-list { @apply absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-auto rounded-(--radius-m) bg-surface p-1 shadow-(--shadow-drop); overscroll-behavior: contain; }
+  .combobox-list { @apply absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-auto rounded-(--radius-m) bg-surface p-1; box-shadow: var(--control-edge), var(--shadow-drop); overscroll-behavior: contain; }
   /* В top layer: геометрию под полем считает контроллер (place). */
   .combobox-list:popover-open { position: fixed; inset: auto; margin: 0; border: 0; color: inherit; }
   .combobox-option { @apply flex w-full items-baseline justify-between gap-3 rounded-(--radius-s) px-3 py-2 text-left hover:bg-surface-3; min-height: 44px; }
@@ -7128,7 +7125,7 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   /* Включённое (жирный, цитата) — как выбранное в .segment: лайм — глагол, не отметка. */
   trix-toolbar .trix-button.trix-active { background: color-mix(in oklab, var(--color-ink) 14%, var(--color-surface-3)); }
   trix-toolbar .trix-button-group--file-tools, trix-toolbar .trix-button-group--history-tools { display: none; }
-  trix-toolbar .trix-dialog { @apply rounded-(--radius-m) border-0 bg-surface shadow-(--shadow-drop); }
+  trix-toolbar .trix-dialog { @apply rounded-(--radius-m) border-0 bg-surface; box-shadow: var(--control-edge), var(--shadow-drop); }
   /* Поле письма и ссылка в диалоге — 16 px на телефоне: мельче Safari при касании увеличивает страницу.
      От 640 поле письма в CRM и на парковке мельче по плотности (.surface-crm .field-input). */
   trix-editor { @apply min-h-48; border: 0; font-size: 16px; }
@@ -7185,7 +7182,7 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .fields .field .phones { justify-content: flex-end; padding-block: .4375rem; }
   .fields .field .phones-input { text-align: right; }
   .fields .field .phone-chip { background: var(--color-surface-3); }
-  .recipients-pop { @apply absolute top-full left-4 z-(--z-pop) mt-1 flex w-80 max-w-[calc(100%-2rem)] flex-col overflow-hidden rounded-(--radius-m) bg-surface py-1 shadow-(--shadow-drop); }
+  .recipients-pop { @apply absolute top-full left-4 z-(--z-pop) mt-1 flex w-80 max-w-[calc(100%-2rem)] flex-col overflow-hidden rounded-(--radius-m) bg-surface py-1; box-shadow: var(--control-edge), var(--shadow-drop); }
   .recipients-option { @apply flex flex-col px-3 py-2 text-left; }
   .recipients-option.is-active, .recipients-option:hover { @apply bg-surface-3; }
   .compose-body { @apply px-4 pt-3 pb-2; }
@@ -7229,7 +7226,7 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .compose-title-pick > select { @apply absolute inset-0 cursor-pointer opacity-0; font-size: 16px; }
   .compose-title-chev { @apply text-ink-dim; }
   /* Машина письма в шапке окна — справа, на линии заголовка, не ужата до «Porsc…». */
-  .sheet-head .letter-car.pane-car { flex: none; max-width: min(16rem, 40vw); margin-top: .5rem; }
+  .sheet-head .case-car--compact { flex: none; max-width: min(16rem, 40vw); margin-top: .25rem; }
   /* Подпись (30.11.2026, `Signoff`) — галочкой под текстом и открыто под ней; снята — бледная. */
   .compose-sign { @apply mt-3 flex flex-col gap-2 border-t border-line pt-3; }
   .compose-sign-check { @apply gap-2 text-sm text-ink-muted; }
@@ -7516,10 +7513,10 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .chat-head .more-pill, .chat-head > .btn-round { width: 2.5rem; height: 2.5rem; @apply surface-float; }
   @media (hover: hover) { .chat-head > .btn-round:hover { background: var(--control-hover); } }
   .chat-head > .chip.person { height: 2.5rem; padding-block: .25rem; @apply surface-float; }
-  .chat-car { display: flex; flex-shrink: 0; align-items: center; gap: .625rem; min-height: 2.75rem; padding: .25rem .875rem .25rem .25rem; border-radius: 999px; color: var(--color-ink); @apply surface-float; }
+  .chat-car { flex-shrink: 0; @apply car-pill surface-float; }
   @media (hover: hover) { a.chat-car:hover { background: var(--control-hover); } }
-  .chat-car-photo { flex-shrink: 0; width: 2.25rem; height: 2.25rem; overflow: hidden; border-radius: 999px; background: var(--color-surface-3); }
-  .chat-car-photo img, .chat-car-photo svg { width: 100%; height: 100%; object-fit: cover; }
+  .chat-car-photo, .car-pill-photo { flex-shrink: 0; width: 2.25rem; height: 2.25rem; overflow: hidden; border-radius: 999px; background: var(--color-surface-3); }
+  .chat-car-photo img, .chat-car-photo svg, .car-pill-photo img, .car-pill-photo svg { width: 100%; height: 100%; object-fit: cover; }
   /* Лента под шапкой и строкой ввода (16.12.2026, владелец: «в чатах резкие переходы на заливку сверху и снизу»; как Сообщения
      iOS 26): бар собеседника и капсула машины парят над лентой сверху, строка ввода — снизу; лента идёт под них до краёв экрана
      чата, запас — их высотой. Сверху на телефоне — стекло `.top-glass` до низа капсул (одно размытие на экран), на ПК —
@@ -8303,7 +8300,6 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   }
 
   .mail-pane { padding: 1.25rem 1.5rem 1.5rem; }
-  .pane-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .5rem 1rem; margin-bottom: 1rem; }
   /* Дело письма (`x-mail.case-head`, 17.11.2026, владелец: «из письма никак не попасть в дело машины»): над цепочкой в окне писем,
      открытом из почты, — строкой, как дело в шаге пути: значок типа ТС кружком, название, справа серым где машина и «›»; ниже
      волосяная линия. Письмо без машины — «ТС не привязано» и кнопки; в шапке листа ПК — только кнопки справа. */
@@ -8312,24 +8308,30 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .case-head-place { flex: none; font-size: var(--text-sm); color: var(--color-ink-muted); }
   @media (hover: hover) { a.case-head:hover .case-head-name { color: var(--color-accent-text); } }
   .case-head-link { flex-basis: 100%; }
+  /* Машина над письмами — капсулой (`car-pill`), второй строкой серым — где она; не привязана — той же капсулой с кнопками. */
+  .case-car { @apply car-pill surface-control; min-height: 3.25rem; margin-bottom: 1rem; }
+  @media (hover: hover) { a.case-car:hover { background: var(--control-hover); } }
+  .case-car-text { display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; }
+  .case-car-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .case-car-place { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); color: var(--color-ink-muted); }
+  .case-car--compact { min-height: 2.25rem; margin-bottom: 0; padding-block: .125rem; }
+  .case-car--compact .car-pill-photo { width: 1.75rem; height: 1.75rem; }
+  .case-car--loose { flex-wrap: wrap; border-radius: 1.625rem; padding-right: .375rem; }
+  .case-car--loose > .case-head-do { flex: none; }
+  .case-car--loose > form:not(.case-head-link) { display: contents; }
+  .case-car--loose > .case-head-link { flex-basis: 100%; padding: .25rem .5rem .5rem; }
   .case-head-chain { margin-bottom: .875rem; padding-bottom: .875rem; border-bottom: var(--hairline) solid var(--color-hairline); }
   .case-head-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .5rem; margin-left: auto; }
   .case-head-acts > .case-head-link { margin-top: .25rem; }
-  .pane-head .case-head-do { height: 2rem; min-height: 2rem; padding-inline: .875rem; } /* у шапки листа ПК — 32 px, как кнопки у заголовка */
   .case-head-do { height: 2.25rem; min-height: 2.25rem; padding-inline: 1rem; font-size: var(--text-sm); }
   /* Без машины — подпись строкой, кнопки под ней поровну: рядом «ТС не привязано» резалось до «ТС не п…». */
-  .case-head--loose > .case-head-name { flex-basis: calc(100% - 2.875rem); }
-  .case-head--loose > .case-head-do, .case-head--loose > form > .case-head-do { flex: 1 1 0; }
-  .case-head--loose > form:not(.case-head-link) { display: contents; }
   /* Шапка цепочки «Из писем» в окне: название и вендор — строкой, «Не заявка» и «Завести» под ними поровну (на телефоне имя вендора
      заезжало под кнопки). */
   .chain-head--window > .min-w-0 { flex-basis: 100% !important; } /* утилита flex-1 разметки сильнее слоя компонентов */
   .chain-head--window .case-do { flex: 1 1 0; }
   .chain-head--window > form.contents > .case-do, .chain-head--window > a.case-do { flex: 1 1 0; }
-  .pane-topic { flex: 1 1 auto; min-width: 0; font-size: var(--text-sm); line-height: 1.25rem; color: var(--color-ink-muted); overflow-wrap: anywhere; }
-  .letter-car.pane-car { flex: 0 1 auto; margin-top: 0; max-width: 50%; }
-  /* Перенеслась под тему (телефон) — всё равно справа (30.11.2026, владелец). */
-  .pane-head > .pane-car, .pane-head > .case-head-acts { margin-left: auto; }
+  /* Колонка письма на ПК — тот же вид, что окно (16.12.2026): тема заголовком окна, под ней капсула машины. */
+  .pane-title { margin: 0 0 .75rem; font-size: var(--text-base); line-height: 1.25rem; font-weight: 600; overflow-wrap: anywhere; }
 
   /* Цепочка писем (x-mail.chain) — одна на все места (17.11.2026, владелец: «объединить в одну цепочку», «везде одинаково»):
      кружок отправителя 24 px на линии, как было. Раскрытое письмо — вид, выбранный по макетам: имя и адрес рядом, «кому» и дата одним
@@ -8352,7 +8354,6 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .chain--full .letter-body[open] > .letter-head .letter-from { display: inline; }
   .chain--full .letter-body[open] > .letter-head .letter-who { flex: 1 1 auto; white-space: normal; overflow-wrap: anywhere; }
   .chain--full .letter-body[open] > .letter-head .letter-when, .chain--full .letter-body[open] > .letter-head .letter-clip { display: none; }
-  .chain--full .letter-body--acts[open] > .letter-head { padding-right: 7.5rem; }
   /* Заголовок карточки писем (x-mail.letters): тема писем и число, справа значок «Ответить». */
   /* Доп. запрос поставщику над письмами (17.11.2026, `x-offer.extra-request`): последний запрос строкой, справа серым — ждём
      ответа или ответили; кнопка своей строкой. */
@@ -8370,8 +8371,27 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .letters-act { @apply -mx-2 inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-sm text-accent-text transition-colors hover:bg-surface-2 active:scale-[.97]; }
   .letters-head { display: flex; align-items: center; gap: .75rem; margin-bottom: .5rem; }
   .letters-head > h2 { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; font-size: var(--text-sm); line-height: 1.125rem; font-weight: 400; color: var(--color-ink-muted); }
-  .letter-acts { display: none; position: absolute; top: -.375rem; right: 0; align-items: center; gap: .125rem; }
-  .letter-body[open] > .letter-acts { display: flex; }
+  /* Действия письма — плашкой снизу окна (`x-mail.dock`, 16.12.2026, как Mail iOS 26: слева «Переслать · ⋯» парящей капсулой, справа
+     круг «Ответить»); в письме ссылки остаются без вида — их нажимает плашка (`mail_dock_controller`), меню «⋯» открывается от неё
+     (окно меню в верхнем слое, обрезка его не трогает). */
+  .letter-acts { position: absolute; top: 0; left: 0; width: 0; height: 0; overflow: hidden; }
+  .chain--full:has(> .mail-dock) { display: flex; flex-direction: column; min-height: var(--chain-fill, 0px); }
+  .mail-dock { position: sticky; z-index: 3; bottom: calc(var(--bottom-room, 0px) + .75rem); display: flex; align-items: center; justify-content: space-between;
+    gap: .75rem; margin-top: auto; padding-top: 1.25rem; pointer-events: none; }
+  .mail-dock[hidden] { display: none; }
+  .mail-dock-group { display: flex; padding-inline: .375rem; border-radius: 999px; pointer-events: auto; @apply surface-float; }
+  .mail-dock-btn { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border-radius: 999px; color: var(--control-ink); }
+  .mail-dock-reply { pointer-events: auto; @apply surface-float; }
+  @media (hover: hover) { .mail-dock-btn:hover { background: var(--control-hover); } }
+  .mail-dock-btn:active { opacity: .6; }
+  .mail-dock-btn[hidden] { display: none; }
+  .mail-dock-btn .mail-dock-out, .mail-dock-btn.is-archived .mail-dock-in { display: none; }
+  .mail-dock-btn.is-archived .mail-dock-out { display: block; }
+  /* Мышью — в рост кнопок ПК, 44. */
+  @media (pointer: fine) { .mail-dock-btn { width: 2.75rem; height: 2.75rem; } }
+  /* В окне (шторка во весь экран, верхний слой) таб-бара под ним нет — от низа экрана; на странице и в листе — над таб-баром. */
+  dialog .mail-dock { bottom: calc(var(--safe-bottom) + .75rem); }
+  /* Кнопка «Ответить» в шапке карточки писем машины (`x-mail.letters`). */
   .letter-ib { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 9999px; color: var(--color-ink-muted); }
   @media (hover: hover) { .letter-ib:hover { background: var(--color-hover); color: var(--color-ink); } }
   .chain--full .letter-env { display: flex; flex-wrap: wrap; column-gap: .75rem; margin: 0; font-size: var(--text-sm); line-height: 1.25rem; color: var(--color-ink-muted); overflow-wrap: anywhere; }
@@ -8380,6 +8400,9 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .letter-car .i { color: var(--color-ink-muted); }
   .letter-car--do { color: var(--color-accent-text); }
   @media (hover: hover) { .letter-car:hover { color: var(--color-accent-text); } }
+  /* Своя машина письма — малой капсулой (`case-car--compact`), не строкой-ссылкой. */
+  .letter-car.case-car { display: inline-flex; max-width: 100%; margin-top: .5rem; font-size: var(--text-base); line-height: 1.25rem; }
+  @media (hover: hover) { .letter-car.case-car:hover { color: var(--control-ink); } }
   .letter-link-form { display: flex; align-items: flex-end; gap: .5rem; margin-top: .75rem; }
   /* Шапка → текст → «Подпись ›» → файлы — одним шагом (17.11.2026, владелец: «странные отступы»). */
   .chain--full .letter-text { margin-top: .5rem; line-height: 1.375rem; }

@@ -14,7 +14,7 @@
     $vehicle ??= $park ? ($thread?->vehicle ?? ($candidate?->state === CandidateState::Promoted ? $candidate->vehicle : null)) : null;
     $queue = $park ? '/requests/from-mail' : '/offers/from-mail';
     $car = match (true) {
-        (bool) $offer => ['href' => \App\Support\DealSheet::crm($offer), 'sheet' => \App\Support\DealSheet::attrs(), 'cat' => $offer->category(), 'name' => $offer->titleWithYear(), 'place' => $offer->crmPlace(auth()->user())],
+        (bool) $offer => ['href' => \App\Support\DealSheet::crm($offer), 'sheet' => \App\Support\DealSheet::attrs(), 'cat' => $offer->category(), 'photo' => $offer->mainPhoto(), 'name' => $offer->titleWithYear(), 'place' => $offer->crmPlace(auth()->user())],
         (bool) $vehicle => ['href' => '/cars/'.$vehicle->id, 'cat' => $vehicle->category ?? \App\Cars\Category::guess($vehicle->titleWithYear()) ?? \App\Cars\Category::Passenger,
             'name' => $vehicle->titleWithYear(), 'place' => $vehicle->state->label()],
         default => null,
@@ -28,16 +28,13 @@
     $enroll = $loose && collect($letters)->contains(fn ($m) => $m->isFromVendor());
 @endphp
 @if ($car)
-    @if ($compact)
-        <a href="{{ $car['href'] }}" class="letter-car pane-car" data-turbo-frame="_top" {!! $car['sheet'] ?? '' !!}><x-ui.cat-icon :category="$car['cat']"/><span class="truncate">{{ $car['name'] }}</span><x-ui.icon name="next" class="size-3.5 shrink-0"/></a>
-    @else
-        <a href="{{ $car['href'] }}" class="case-head" data-turbo-frame="_top" {!! $car['sheet'] ?? '' !!}>
-            <x-ui.row-icon><x-ui.cat-icon :category="$car['cat']"/></x-ui.row-icon>
-            <span class="case-head-name">{{ $car['name'] }}</span>
-            <span class="case-head-place">{{ $car['place'] }}</span>
-            <x-ui.icon name="next" class="size-4 shrink-0 text-ink-dim"/>
-        </a>
-    @endif
+    {{-- Машина — капсулой, как в чате (16.12.2026, владелец по макету `notes/mockups/mail-reader-2026-12-16.html`: одна капсула везде,
+         где читают письмо): фото, название с годом, где она сейчас, «›»; в шапке письма ПК (`compact`) — без второй строки. --}}
+    <a href="{{ $car['href'] }}" @class(['case-car', 'case-car--compact' => $compact]) data-turbo-frame="_top" {!! $car['sheet'] ?? '' !!}>
+        <span class="car-pill-photo"><x-offer.photo :media="$car['photo'] ?? null" :cat="$car['cat']->icon()" sizes="40px"/></span>
+        <span class="case-car-text"><span class="case-car-name">{{ $car['name'] }}</span>@unless ($compact)<span class="case-car-place">{{ $car['place'] }}</span>@endunless</span>
+        <x-ui.icon name="next" class="size-4 shrink-0 text-ink-dim"/>
+    </a>
 @elseif ($fresh)
     @if ($compact)
         @if ($park)
@@ -58,10 +55,11 @@
         <form method="post" action="{{ $queue }}/{{ $archived->id }}/restore" class="contents" data-turbo-frame="_top">@csrf<button class="btn btn-s btn-quiet case-head-do">Вернуть из архива</button></form>
     </div>
 @elseif ($loose)
-    <div @class(['case-head case-head--loose' => ! $compact, 'case-head-acts' => $compact]) data-controller="unhide">
+    {{-- Не привязано — та же капсула: значок машины, «ТС не привязано», «Привязать» и у письма поставщика «Завести»; форма — под ней. --}}
+    <div @class(['case-car case-car--loose' => ! $compact, 'case-head-acts' => $compact]) data-controller="unhide">
         @unless ($compact)
-            <x-ui.row-icon name="cat-car"/>
-            <span class="case-head-name text-ink-muted">ТС не привязано</span>
+            <span class="car-pill-photo"><x-offer.photo :media="null" cat="cat-car" sizes="40px"/></span>
+            <span class="case-car-text"><span class="case-car-name text-ink-muted">ТС не привязано</span></span>
         @endunless
         <button type="button" class="btn btn-s btn-quiet case-head-do" data-action="unhide#show" data-unhide-target="trigger">Привязать</button>
         @if ($enroll)

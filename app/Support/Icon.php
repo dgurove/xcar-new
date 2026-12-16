@@ -103,6 +103,8 @@ enum Icon: string
     case Qr = 'qr';
     /** В архив */
     case Archive = 'archive';
+    /** Вернуть из архива */
+    case Unarchive = 'unarchive';
     /** Посылка (документы СДЭКом) */
     case Parcel = 'parcel';
     /** Проверить (оценки, данные) */
@@ -125,7 +127,7 @@ enum Icon: string
     case Write = 'write';
     /** Чат */
     case Chat = 'chat';
-    /** Новое письмо (карандаш, как «Написать» в Gmail) */
+    /** Новое письмо и ответ на письмо — квадрат с карандашом, как «Написать» в Mail iOS (16.12.2026, владелец: «у „Ответить“ — иконку „написать“, как в iOS») */
     case Compose = 'compose';
     /** Письмо, почта */
     case Mail = 'mail';
@@ -368,7 +370,8 @@ enum Icon: string
             self::Cancel => 'x-circle',
             self::Delete => 'trash',
             self::Undo => 'arrow-u-up-left',
-            self::Edit, self::Compose => 'pencil-simple',
+            self::Edit => 'pencil-simple',
+            self::Compose => 'note-pencil',
             self::Done, self::Selected => 'check',
             self::ReadAll, self::Verify => 'checks',
             self::Copy => 'copy',
@@ -388,6 +391,7 @@ enum Icon: string
             self::Relations => 'share-network',
             self::Qr => 'qr-code',
             self::Archive => 'archive',
+            self::Unarchive => 'box-arrow-up',
             self::Parcel => 'package',
             self::Camera => 'camera',
             self::Write, self::Chat => 'chat-teardrop',

@@ -358,13 +358,13 @@
                                     @endif
                                     @if ($extend)
                                         @foreach ([1 => 'Продлить на день', 3 => 'Продлить на 3 дня'] as $days => $extendLabel)
-                                            <form method="post" action="/offers/{{ $n }}/deadline" class="contents">@csrf<input type="hidden" name="track" value="{{ $position->track->value }}"><input type="hidden" name="days" value="{{ $days }}"><button class="menu-item w-full" role="menuitem">{{ $extendLabel }}</button></form>
+                                            <form method="post" action="/offers/{{ $n }}/deadline" class="contents">@csrf<input type="hidden" name="track" value="{{ $position->track->value }}"><input type="hidden" name="days" value="{{ $days }}"><button class="menu-item w-full" role="menuitem"><x-ui.icon name="deadline" class="size-5"/>{{ $extendLabel }}</button></form>
                                         @endforeach
-                                        <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="deadline-{{ $position->id }}:open">Срок до даты</button>
+                                        <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="deadline-{{ $position->id }}:open"><x-ui.icon name="date" class="size-5"/>Срок до даты</button>
                                     @endif
                                     {{-- Письмо шага — без письма: сообщили сами (`SkipLetter`, 10.11.2026). --}}
                                     @if (in_array($position->letterStatus(), ['unsent', 'failed', 'bounced'], true))
-                                        <form method="post" action="/offers/{{ $n }}/letter-skip" class="contents" data-turbo-confirm="Поставщику сообщили не письмом?" data-turbo-confirm-text="Шаг будет ждать ответа поставщика" data-turbo-confirm-label="Сообщили сами">@csrf<button class="menu-item w-full" role="menuitem">Без письма, сообщили сами</button></form>
+                                        <form method="post" action="/offers/{{ $n }}/letter-skip" class="contents" data-turbo-confirm="Поставщику сообщили не письмом?" data-turbo-confirm-text="Шаг будет ждать ответа поставщика" data-turbo-confirm-label="Сообщили сами">@csrf<button class="menu-item w-full" role="menuitem"><x-ui.icon name="phone" class="size-5"/>Без письма, сообщили сами</button></form>
                                     @endif
                                     @if ($stepGroup)</div>@endif
                                     @if ($forManager->isNotEmpty())<div class="menu-group">@endif
@@ -373,12 +373,12 @@
                                              согласования или с «Вы уверены?» (`$takeMode`). --}}
                                         @php $retreat = $exit->isRetreat(); @endphp
                                         @if ($exit->takes() && $takeMode === 'ask')
-                                            <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $takeEvent }}" data-emit-url-param="/offers/{{ $n }}/exit/{{ $exit->id }}" data-emit-label-param="{{ $exit->label }}" data-emit-fields-param="for=manager"><x-ui.icon name="person" class="size-4"/>За менеджера: «{{ $exit->label }}»</button>
+                                            <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $takeEvent }}" data-emit-url-param="/offers/{{ $n }}/exit/{{ $exit->id }}" data-emit-label-param="{{ $exit->label }}" data-emit-fields-param="for=manager"><x-ui.icon name="person" class="size-5"/>За менеджера: «{{ $exit->label }}»</button>
                                             @continue
                                         @endif
                                         <form method="post" action="/offers/{{ $n }}/exit/{{ $exit->id }}" class="contents" @if ($retreat) data-turbo-confirm="За менеджера: «{{ $exit->label }}»?" data-turbo-confirm-text="Сделка отменится, ТС вернётся в продажу" data-turbo-confirm-label="Отменить сделку" @elseif ($exit->takes() && $takeMode === 'warn') {{ \App\Offers\Warnings::html(\App\Offers\Warnings::takeFor($deal->buyer), 'Да, беру в работу') }} @endif>
                                             @csrf<input type="hidden" name="for" value="manager">
-                                            <button class="menu-item w-full {{ $retreat ? 'text-danger' : '' }}" role="menuitem"><x-ui.icon name="person" class="size-4"/>За менеджера: «{{ $exit->label }}»</button>
+                                            <button class="menu-item w-full {{ $retreat ? 'text-danger' : '' }}" role="menuitem"><x-ui.icon name="person" class="size-5"/>За менеджера: «{{ $exit->label }}»</button>
                                         </form>
                                     @endforeach
                                     @if ($forManager->isNotEmpty())</div>@endif
@@ -393,7 +393,7 @@
                                     @if ($viewMenu || $freezeDebts->isNotEmpty())</div>@endif
                                     @if ($breaks->isNotEmpty())<div class="menu-group">@endif
                                     @foreach ($breaks as $exit)
-                                        <form method="post" action="/offers/{{ $n }}/exit/{{ $exit->id }}" class="contents" data-turbo-confirm="{{ $exit->confirm ?: $exit->label.'?' }}">@csrf<button class="menu-item w-full text-danger" role="menuitem">{{ $label($exit) }}</button></form>
+                                        <form method="post" action="/offers/{{ $n }}/exit/{{ $exit->id }}" class="contents" data-turbo-confirm="{{ $exit->confirm ?: $exit->label.'?' }}">@csrf<button class="menu-item w-full text-danger" role="menuitem"><x-ui.icon name="cancel" class="size-5"/>{{ $label($exit) }}</button></form>
                                     @endforeach
                                     @if ($breaks->isNotEmpty())</div>@endif
                             </x-ui.more>

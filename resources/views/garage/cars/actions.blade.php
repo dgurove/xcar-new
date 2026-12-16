@@ -2,6 +2,12 @@
      на сайте (большая круглая «⋯» со шторкой строками); иначе ряд маленьких кнопок в карточке CRM и «⋯» пилюлей со шторкой
      действий (`x-ui.more`). Шторки — `garage.cars.sheets`, их зовёт событие «имя:open». --}}
 @php $bar ??= false; $size = $bar ? 'min-w-0 flex-1' : 'btn-s'; @endphp
+{{-- Значок пункта «⋯» (16.12.2026, меню как в iOS: у каждого пункта значок слева) — по действию. --}}
+@php $ico = fn (array $item) => match ($item[0] === 'emit' ? $item[1] : $item[3]) {
+    'pay' => 'card', 'paid' => 'cash', 'buyer-price' => 'price', 'resale' => 'sale', 'cost-new' => 'add',
+    'Попросить вывоз…' => 'logistics', 'Аннулировать' => 'cancel', 'Отдали по ошибке' => 'delete',
+    default => 'undo',
+}; @endphp
 @if ($buttons || $more)
     <div @class(['contents' => $bar, 'flex flex-wrap items-center gap-2' => ! $bar])>
         @foreach ($buttons as $i => $b)
@@ -23,9 +29,9 @@
                     <div class="menu-group">
                         @foreach ($group as $item)
                             @if ($item[0] === 'emit')
-                                <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $item[1] }}:open">{{ rtrim($item[2], '') }}</button>
+                                <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $item[1] }}:open"><x-ui.icon :name="$ico($item)" class="size-5"/>{{ rtrim($item[2], '') }}</button>
                             @else
-                                <form method="post" action="{{ $item[2] }}" @if ($item[4]) data-turbo-confirm="{{ $item[4] }}" @endif class="contents">@csrf @method($item[1])<button type="submit" @class(['menu-item w-full', 'text-danger' => $item[1] === 'DELETE']) role="menuitem">{{ $item[3] }}</button></form>
+                                <form method="post" action="{{ $item[2] }}" @if ($item[4]) data-turbo-confirm="{{ $item[4] }}" @endif class="contents">@csrf @method($item[1])<button type="submit" @class(['menu-item w-full', 'text-danger' => $item[1] === 'DELETE']) role="menuitem"><x-ui.icon :name="$ico($item)" class="size-5"/>{{ $item[3] }}</button></form>
                             @endif
                         @endforeach
                     </div>
@@ -40,9 +46,9 @@
                     <div class="sheet-actions-list" data-action="click->sheet#item">
                         @foreach ($more as $item)
                             @if ($item[0] === 'emit')
-                                <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $item[1] }}:open">{{ rtrim($item[2], '') }}</button>
+                                <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $item[1] }}:open"><x-ui.icon :name="$ico($item)" class="size-5"/>{{ rtrim($item[2], '') }}</button>
                             @else
-                                <form method="post" action="{{ $item[2] }}" @if ($item[4]) data-turbo-confirm="{{ $item[4] }}" @endif class="contents">@csrf @method($item[1])<button type="submit" @class(['menu-item w-full', 'text-danger' => $item[1] === 'DELETE']) role="menuitem">{{ $item[3] }}</button></form>
+                                <form method="post" action="{{ $item[2] }}" @if ($item[4]) data-turbo-confirm="{{ $item[4] }}" @endif class="contents">@csrf @method($item[1])<button type="submit" @class(['menu-item w-full', 'text-danger' => $item[1] === 'DELETE']) role="menuitem"><x-ui.icon :name="$ico($item)" class="size-5"/>{{ $item[3] }}</button></form>
                             @endif
                         @endforeach
                     </div>

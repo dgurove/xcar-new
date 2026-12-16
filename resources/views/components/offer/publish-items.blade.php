@@ -8,7 +8,7 @@
         @if ($button)
             <x-ui.button block :variant="$c['when'] === \App\Offers\Slots::NEAREST ? 'primary' : 'secondary'">{{ $label }}</x-ui.button>
         @else
-            <button class="menu-item w-full" role="menuitem" data-action="menu#close">{{ $label }}</button>
+            <button class="menu-item w-full" role="menuitem" data-action="menu#close"><x-ui.icon :name="$c['at'] ? 'date' : 'sale'" class="size-5"/>{{ $label }}</button>
         @endif
     </form>
 @endforeach
