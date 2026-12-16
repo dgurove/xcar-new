@@ -40,7 +40,8 @@ for (const [user, host, paths] of screens) {
                 // Ссылка-название строки списка — нажимается вся строка (`data-detail-key`, `.row` от 44); текстовые действия (номер,
                 // телефон, почта, копирование) — размером текста, как в iOS. Кнопки внутри строки проверяются как все.
                 const row = el.closest('[data-detail-key], .row, tr');
-                if (el.matches('.tel, .mail, .vincode, .copy-text') || (el.matches('.row-link, .cell-title a, .row-title a') && row?.getBoundingClientRect().height >= 44)) continue;
+                // Логотип вендора в капсуле номера — подсказка, площадка капсулы целиком у копирования номера (16.12.2026).
+                if (el.matches('.tel, .mail, .vincode, .copy-text, .pill > .vendor-tip') || (el.matches('.row-link, .cell-title a, .row-title a') && row?.getBoundingClientRect().height >= 44)) continue;
                 // Своё поле с отрицательным краем (`tap-row`, заголовки пачек и шагов) — рамка уже с ним.
                 const [w, h] = [zone(el, r, '::after'), zone(el, r, '::before')].filter(Boolean).reduce((m, z) => [Math.max(m[0], z[0]), Math.max(m[1], z[1])], [r.width, r.height]);
                 if (w >= 44 && h >= 44) continue;
