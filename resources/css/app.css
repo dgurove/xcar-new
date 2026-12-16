@@ -4709,6 +4709,9 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* Шапка листа (x-ui.sheet: заголовок и «×») липнет к верху при прокрутке, за неё тянут вниз (sheet.js); кнопка
      формы (.sheet-foot) — к низу, видна над клавиатурой, как «Сохранить» у save-bar. */
   .sheet:modal > .sheet-bar { position: sticky; top: -1.25rem; z-index: 3; margin: -1.25rem -1.25rem 1rem; padding: 1.25rem 1.25rem 0; background: var(--color-surface); }
+  /* Край прокрутки под шапкой — растушёвкой, как в iOS 26, а не срезом (16.12.2026, владелец: капсула машины «некрасиво
+     обрезается»): ниже полосы — тот же цвет в прозрачное. В покое растушёвка лежит на отступе под шапкой и ничего не трогает. */
+  .sheet:modal > .sheet-bar:not(.sheet-bar--bare)::after { content: ""; position: absolute; inset: 100% 0 auto; height: 1rem; background: linear-gradient(var(--color-surface), transparent); pointer-events: none; }
   /* Полоса без заголовка (одни «‹» и «×») — прозрачная и пропускает нажатия: под неё заходит содержимое (аватар шторки-контакта
      чата, `-mt-8`), и фон полосы резал его сверху (20.11.2026, владелец: «ава режется»). */
   .sheet:modal > .sheet-bar--bare { background: none; pointer-events: none; }
@@ -5732,6 +5735,7 @@ html.is-refreshing .load-line { visibility: hidden; }
      (`html.is-embedded`). Селекторы сильнее общих `.sheet:modal > .sheet-bar`: сборка CSS меняет порядок блоков. */
   .sheet-deal.sheet:modal { display: flex; flex-direction: column; overflow: hidden; padding: var(--safe-top) 0 0; background: var(--color-ground); }
   .sheet-deal.sheet:modal > .sheet-bar { position: static; flex: none; margin: 0; padding: .375rem .75rem 0; background: none; }
+  .sheet-deal.sheet:modal > .sheet-bar::after, .sheet.pay-sbp--plain:modal > .sheet-bar::after { content: none; }
   /* Фрейм — поверх силуэта страницы и прозрачен, пока страница во фрейме не сказала «готово» (`deal_sheet_controller`, `deal-ready`):
      пустой фрейм Safari рисует белым в любой теме (22.11.2026). */
   .sheet-deal .deal-frame-wrap { position: relative; flex: 1 1 auto; min-height: 0; display: flex; }
