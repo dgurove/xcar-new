@@ -263,7 +263,8 @@
    прокрутки к полю (от клавиатуры не зависит — страница не прыгает);
    --home-gap — щель у самого низа листа: под клавиатурой полосы «Домой» нет;
    --action — 1, когда на экране плашка действий (правило ниже — единственное место, где это решается);
-   --hairline — толщина волосяной линии полос: на ретине половина пикселя. */
+   --hairline — волосяная линия ровно в пиксель экрана (полосы, кромка кнопок): @2x — .5px, @3x — .334px (16.12.2026; .5 на @3x
+     размазывалась на полтора пикселя). */
 :root {
   --safe-top: env(safe-area-inset-top);
   --safe-bottom: env(safe-area-inset-bottom);
@@ -279,6 +280,7 @@
   --hairline: 1px;
 }
 @media (min-resolution: 2dppx) { :root { --hairline: .5px; } }
+@media (min-resolution: 3dppx) { :root { --hairline: .334px; } }
 /* На body, а не на корне: считается от --bottom-room хоста (у XCAR Chat, Mail, Pay таб-бара нет). В базовом слое — умолчание:
    частные правила (`body.app-shell` у таб-бара, `body.chats-wide`, `body.chat-open`) его перебивают и из слоёв, и вне них. */
 @layer base { body { --page-room: var(--bottom-room); } }
@@ -291,13 +293,15 @@
    стоят по краям её кнопок (16.12.2026, владелец: «чтобы с верхним совпадал, чтобы чётенько»). */
 :root {
   --control-bg: #fff; --control-hover: #f3f3f5;
-  /* Кромка нажимаемого — тонкая обводка по всему контуру, без блика сверху (16.12.2026, владелец по снимку iOS 26: «не блики сверху,
-     а обводка»; как край Liquid Glass — свет по всему краю). Белые: в светлой — тёмная волосяная, в тёмной — светлая 18 %; лаймовые —
-     светлая внутри по краю (`--tint-edge`): край цветного стекла светлый, как у обычного. */
-  --control-edge: 0 0 0 .5px rgb(0 0 0 / .08);
+  /* Кромка нажимаемого — линия в один физический пиксель по всему контуру, без блика сверху (16.12.2026, владелец по снимкам
+     Telegram iOS 26 и macOS: «тут ясно видно обводку, у нас не видно и странная»; замер: у них линия ровно в пиксель экрана и
+     светлее и заливки, и фона — белый ~10 % поверх заливки). `--hairline` — пиксель экрана (.5 CSS px на @3x размазывался на
+     полтора). Светлая тема — тёмная линия снаружи (белое на светлом), тёмная — светлая внутри формы; лайм — светлая внутри
+     (`--tint-edge`). */
+  --control-edge: 0 0 0 var(--hairline) rgb(0 0 0 / .1);
   --lift-control: 0 2px 8px rgb(0 0 0 / .07);
   /* Цветное (`surface-tint`): край — светлая обводка внутри, без серой; тень — свечением цвета заливки. */
-  --tint-edge: inset 0 0 0 .5px rgb(255 255 255 / .3);
+  --tint-edge: inset 0 0 0 var(--hairline) rgb(255 255 255 / .3);
   --lift-tint: 0 2px 10px color-mix(in srgb, var(--color-accent) 45%, transparent);
   --float-bg: #fff;
   --lift-float: 0 1px 3px rgb(0 0 0 / .05), 0 8px 24px rgb(0 0 0 / .1);
@@ -398,7 +402,7 @@ html.kb-open { --home-gap: 0px; }
   --color-warn-soft: #3f2606;
   --color-yellow: #ffd60a;
   --control-bg: #2a2a2b; --control-hover: #363638;
-  --control-edge: 0 0 0 .5px rgb(255 255 255 / .18);
+  --control-edge: inset 0 0 0 var(--hairline) rgb(255 255 255 / .11);
   --lift-control: 0 2px 8px rgb(0 0 0 / .45);
   --float-bg: #2a2a2b;
   --lift-float: 0 8px 24px rgb(0 0 0 / .55);
@@ -5986,7 +5990,7 @@ html.is-refreshing .load-line { visibility: hidden; }
     html.kb-open :is(.action-bar, .save-bar--page) { visibility: hidden; }
   }
   /* Узкие экраны (320–359): подписи впритык — текущая 500, иначе Semibold налезает на соседа. */
-  @media (max-width: 359px) { .tabbar { padding-inline: 2px; } .tabbar .tab { padding-inline: 0; } .tabbar .tab[aria-current="page"] { font-weight: 500; } }
+  @media (max-width: 359px) { .tabbar { padding-inline: 2px; } .tabbar .tab { padding-inline: 0; } }
   /* Растушёвка низа под таб-баром — только под капсулой (16.12.2026, владелец: «снизу слишком размазана»; Apple iOS 26: край
      прокрутки гаснет там, где парят элементы управления, над ними в покое ничего): от верха капсулы прозрачной, к её середине
      70 % цвета страницы и так до края экрана; без размытия. До того начиналась на 16 px выше капсулы и густела до 85 %. Нет
@@ -6010,8 +6014,9 @@ html.is-refreshing .load-line { visibility: hidden; }
     -webkit-tap-highlight-color: transparent; touch-action: none; user-select: none; -webkit-touch-callout: none;
   }
   .tab:active { opacity: .6; }
-  /* Текущий — на серой «таблетке» во всю высоту таба, подпись Semibold цветом акцента, как в iOS 26. */
-  .tab[aria-current="page"] { color: var(--color-accent-text); font-weight: 600; background: rgb(0 0 0 / .06); }
+  /* Текущий — на серой «таблетке» во всю высоту таба, подпись цветом акцента тем же весом, что у остальных (16.12.2026, владелец:
+     «полужирным не выделять, а то всё сдвигается» — полужирная подпись шире и толкала соседей). */
+  .tab[aria-current="page"] { color: var(--color-accent-text); background: rgb(0 0 0 / .06); }
   .dark .tab[aria-current="page"] { background: rgb(255 255 255 / .1); }
   /* Знак раздела — капсула с числом позиций: серая по содержимому, у текущего лаймовая и не уже
      2.75rem — одной ширины под три цифры; бейдж нового — сверху справа капсулы, у текущего тёмный.
@@ -6032,7 +6037,12 @@ html.is-refreshing .load-line { visibility: hidden; }
   .tab[aria-current="page"] .tab-dot { width: 22px; background: var(--color-accent); }
   .tab .avatar { width: 26px; height: 26px; margin-block: -2px; font-size: 11px; transition: box-shadow var(--dur-fast); }
   .tab[aria-current="page"] .avatar { box-shadow: 0 0 0 2px var(--color-accent); }
-  .tab .badge { position: absolute; top: -6px; left: calc(100% - 8px); box-shadow: 0 0 0 2px var(--float-bg); transition: background-color var(--dur-fast), color var(--dur-fast); }
+  .tab .badge { position: absolute; top: -6px; left: calc(100% - 8px); transition: background-color var(--dur-fast), color var(--dur-fast); }
+  /* Счётчик таба — как в Telegram и таб-баре iOS (16.12.2026, владелец: «счётчики на нижнем тулбаре у них лучше»): 18, цифра 12
+     полужирным, без кольца; у значка и аватара — на его правом верхнем углу (левый край — от середины значка), у капсулы с числом —
+     на её углу, как было. */
+  .tab .badge { min-width: 18px; height: 18px; padding-inline: 5px; font-size: 12px; line-height: 18px; }
+  .tab-icon ~ [data-badge] > .badge, .tab-mark > .avatar ~ [data-badge] > .badge { top: -7px; left: 50%; }
   .tab[aria-current="page"] .badge { background: var(--color-ink); color: var(--float-bg); }
   /* Счётчики CRM — красные, как в iOS, и на текущем разделе те же (16.11.2026, владелец: «на iOS счётчик не пропадает, когда в
      раздел заходят», «красные, но не вырвиглазно», «в шапке на компьютере тоже»): таб-бар и шапка — токен красного. */
