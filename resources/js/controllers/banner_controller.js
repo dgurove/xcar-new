@@ -9,6 +9,9 @@ import { chime, unlockChime } from '../lib/chime';
 // телефоне). Карточка об объекте одна: новая о нём заменяет прежнюю, а открытый где угодно объект закрывает её во всех
 // вкладках (notices-read). Закрытие в одной вкладке закрывает и в остальных (BroadcastChannel); важные переживают
 // перезагрузку вкладки (sessionStorage).
+// Телефон — как уведомления iOS (16.12.2026, владелец: «пачкой не копятся, не висят, просто приходят и уходят»): на экране одна
+// карточка, новая сменяет прежнюю, любая (и важная) уходит сама через TTL; что пришло — в ленте уведомлений, после
+// перезагрузки карточки не встают.
 // Узел постоянный (data-turbo-permanent): переходы Turbo карточки не трогают. Здесь же — число непрочитанного в
 // названии вкладки (meta badge-count: `User::badgeCount` — на сайте чаты и ход по сделкам).
 const TTL = 6000;
@@ -48,6 +51,7 @@ export default class extends Controller {
     // объекте — заменяет прежнюю.
     show(detail, { restored = false } = {}) {
         if (!detail?.html || !this.mine(detail) || this.find(detail.id)) return;
+        if (restored && this.phone()) return;
         const template = document.createElement('template');
         template.innerHTML = detail.html;
         const el = template.content.firstElementChild;
@@ -55,13 +59,18 @@ export default class extends Controller {
         this.link(el, detail.hrefs, detail.sheets);
         if (detail.subject) this.element.querySelectorAll('.banner').forEach((old) => old.dataset.subject === detail.subject && this.drop(old));
         if (restored) el.classList.add('is-restored');
+        // Телефон: прежняя уходит вверх, новая встаёт на её место — стопки нет. Другим вкладкам не сообщаем: на ПК стопка своя.
+        if (this.phone()) this.element.querySelectorAll('.banner:not(.is-leaving)').forEach((old) => this.close(old, { quiet: true }));
         this.element.append(el);
         this.wire(el);
         this.times();
         this.layout();
-        if (detail.important) {
+        if (detail.important && !this.phone()) {
             this.keep();
             restored || chime(detail.id);
+        } else if (detail.important) {
+            chime(detail.id);
+            this.arm(el, TTL);
         } else {
             if (detail.sound && !restored) chime(detail.id);
             this.arm(el, TTL);
@@ -84,6 +93,10 @@ export default class extends Controller {
         if (!a || !href) return;
         a.setAttribute('href', href);
         if (/^https?:/.test(href) && new URL(href).host !== location.host) a.dataset.turbo = 'false';
+    }
+
+    phone() {
+        return !this.wide.matches;
     }
 
     mine({ surface, notice, only }) {
@@ -181,7 +194,7 @@ export default class extends Controller {
     }
 
     release(el) {
-        if (!('important' in el.dataset) && el.isConnected && !el.classList.contains('is-leaving')) this.arm(el, 2500);
+        if ((!('important' in el.dataset) || this.phone()) && el.isConnected && !el.classList.contains('is-leaving')) this.arm(el, 2500);
     }
 
     // Закрыть с анимацией; quiet — не сообщать другим вкладкам (они узнали сами или это истекла обычная).
