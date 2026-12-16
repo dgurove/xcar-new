@@ -24,10 +24,23 @@ final class SigningLetter
         if (! preg_match('/по\s+адресу\s*:?\s*([^\n]+)/iu', $text, $m)) {
             return null;
         }
-        $address = preg_split('/\s+(?:с\s+)?(?:пн|понедельник)\b|\s+строго\b|\s*\(|\s+тел/iu', $m[1])[0];
+        $address = preg_split('/\s+(?:с\s+)?(?:пн|понедельник)\b|\s+строго\b|\s*\(|\s+тел/iu', self::bare($m[1]))[0];
         $address = trim($address, " \t.,;:!");
 
         return mb_strlen($address) >= 8 ? $address : null;
+    }
+
+    /**
+     * Адрес без ссылок (16.12.2026, владелец по Альфе: «Золоторожский Вал, д.11, стр. 38<https://www.google.com/maps/…>» в ходе
+     * сделки и «Истории» — «ссылка на карты нигде не нужна, только адрес»): Gmail в простом тексте пишет гиперссылку угловыми
+     * скобками за словом. Одна дверь для адреса из письма, сделки (`Deal::signing_address`) и офиса вендора (`Vendor::signing_office`).
+     */
+    public static function bare(string $text): string
+    {
+        $text = (string) preg_replace(['/<(?:mailto|tel|https?):[^>]*>/iu', '/\[(?:https?:)[^\]]*\]/iu', '/\bhttps?:\/\/\S+/iu'], ' ', $text);
+        $text = (string) preg_replace('/[ \t]{2,}/u', ' ', $text);
+
+        return trim((string) preg_replace('/\s+([,.;])/u', '$1', $text), " \t,;");
     }
 
     /** @return array{days: list<int>, from: string, to: string}|null «пн-пт 9:00-18:00» */

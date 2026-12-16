@@ -102,6 +102,10 @@ class Deal extends Model implements HasMedia
         // Супер-покупатель покупает у нас сам: вознаграждения у его сделки не бывает, какой бы путь её ни правил
         // («Принять», «Деньги» в CRM, передача резерву).
         static::saving(function (self $deal) {
+            // Адрес подписания — без ссылок на карты, кто бы его ни писал: письмо, сотрудник руками, перенос (16.12.2026, `SigningLetter::bare`).
+            if ($deal->isDirty('signing_address') && $deal->signing_address !== null) {
+                $deal->signing_address = SigningLetter::bare((string) $deal->signing_address) ?: null;
+            }
             if ($deal->commission !== null && $deal->isDirect()) {
                 $deal->commission = null;
             }

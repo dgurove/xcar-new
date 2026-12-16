@@ -65,6 +65,12 @@ class Vendor extends Model implements HasMedia
         });
         // Прежняя галка «Цены предложений с НДС» — за ставкой (20.11.2026).
         static::saving(function (self $v) {
+            // Адрес филиала для подписания — без ссылок на карты (16.12.2026, `SigningLetter::bare`).
+            $office = $v->signing_office;
+            if ($v->isDirty('signing_office') && is_array($office) && ! empty($office['address'])) {
+                $office['address'] = \App\Offers\SigningLetter::bare((string) $office['address']) ?: null;
+                $v->signing_office = $office;
+            }
             if ($v->isDirty('supplier_vat')) {
                 $v->offers_include_vat = (int) $v->supplier_vat > 0;
             }
