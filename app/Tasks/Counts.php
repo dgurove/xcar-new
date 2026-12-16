@@ -9,14 +9,16 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Число у логотипа CRM, в таб-баре и на иконке XCAR Tasks (13.12.2026, владелец: «только просрочено и сегодня»): открытые не тихие
- * задачи человека со сроком до конца дня; `late` — из них просроченные (капсула красная). Лёгкий запрос по `task_user` на каждую
+ * задачи человека со сроком до конца дня; `late` — из них просроченные (капсула красная); `all` — все открытые не тихие: шапка CRM
+ * с 16.12.2026 — «! просрочено | ☰ всего» (владелец выбрал вариант А: «99+ горящих, а всего 1 — никто не понимает», серое было
+ * «на сегодня без просроченных»). Лёгкий запрос по `task_user` на каждую
  * страницу CRM, кэш полминуты на человека; `Sync` сбрасывает его тронутым людям.
  * Главному администратору (`Role::Owner`) своих задач не дают (`Owners::fallback`, «Разобрать письма»), и у него всегда была галочка —
  * ему число всех задач админов и модераторов, без повторов задачи на двоих (16.12.2026, владелец: «отображай все задачи админов и модеров»).
  */
 final class Counts
 {
-    /** @return array{now: int, late: int} */
+    /** now — со сроком до конца дня (значок приложения), late — просрочено, all — все открытые не тихие (шапка CRM). @return array{now: int, late: int, all: int} */
     public static function of(User|int $user): array
     {
         $id = $user instanceof User ? $user->id : $user;
@@ -26,11 +28,11 @@ final class Counts
             $team = in_array($id, self::ownerIds(), true);
             $row = DB::table('tasks')->join('task_user', 'task_user.task_id', '=', 'tasks.id')
                 ->when($team, fn ($q) => $q->whereIn('task_user.user_id', Owners::staffIds()), fn ($q) => $q->where('task_user.user_id', $id))
-                ->whereNull('tasks.done_at')->where('tasks.quiet', false)->whereNotNull('tasks.due_at')
-                ->selectRaw('count(distinct tasks.id) filter (where tasks.due_at <= ?) as now, count(distinct tasks.id) filter (where tasks.due_at < ?) as late', [$end, now()])
+                ->whereNull('tasks.done_at')->where('tasks.quiet', false)
+                ->selectRaw('count(distinct tasks.id) filter (where tasks.due_at <= ?) as now, count(distinct tasks.id) filter (where tasks.due_at < ?) as late, count(distinct tasks.id) as total', [$end, now()])
                 ->first();
 
-            return ['now' => (int) ($row->now ?? 0), 'late' => (int) ($row->late ?? 0)];
+            return ['now' => (int) ($row->now ?? 0), 'late' => (int) ($row->late ?? 0), 'all' => (int) ($row->total ?? 0)];
         }, null);
     }
 
@@ -62,13 +64,13 @@ final class Counts
     }
 
     /** Подпись счётчика задач для экранного диктора (`x-task.capsule`). */
-    public static function words(int $now, int $late): string
+    public static function words(int $all, int $late): string
     {
-        if ($now === 0) {
-            return 'Задачи, на сегодня всё сделано';
+        if ($all === 0) {
+            return 'Задачи, всё сделано';
         }
 
-        return 'Задачи, на сегодня '.$now.($late > 0 ? ', из них просрочено '.$late : '');
+        return 'Задачи, всего '.$all.($late > 0 ? ', из них просрочено '.$late : '');
     }
 
     /** @param list<int> $userIds */
@@ -88,6 +90,6 @@ final class Counts
 
     private static function key(int $id): string
     {
-        return 'tasks:counts:'.$id;
+        return 'tasks:counts:v2:'.$id;
     }
 }

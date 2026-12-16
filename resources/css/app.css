@@ -5668,8 +5668,8 @@ html.is-refreshing .load-line { visibility: hidden; }
   .task-glass.is-clear .tg-today .tg-num { display: none; }
   .task-glass.is-clear .tg-today { padding-inline: .5rem; }
   .tg-sep { width: .5px; height: 1.25rem; flex: none; background: var(--color-hairline); transition: opacity .3s; }
-  .task-glass:not(.is-late) .tg-late, .task-glass.no-today .tg-today { max-width: 0; padding-inline: 0; opacity: 0; }
-  .task-glass:not(.is-late) .tg-sep, .task-glass.no-today .tg-sep { width: 0; opacity: 0; }
+  .task-glass:not(.is-late) .tg-late { max-width: 0; padding-inline: 0; opacity: 0; }
+  .task-glass:not(.is-late) .tg-sep { width: 0; opacity: 0; }
   .tg-num { display: inline-flex; }
   /* ПК (16.12.2026, владелец: «одна пилюля в первой строке для всех задач и другая во второй для просроченных»; до того — одна
      капсула на два ряда): две пилюли одной ширины вровень с рядами кнопок шапки (`header-h`, промежуток рядов `gap-1`); верхняя — все
