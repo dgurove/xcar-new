@@ -238,7 +238,6 @@
      таблицы, группы, пачки плиток, липкие колонки) — их верх стекло не мылит (16.12.2026, владелец: «шторка окна должна быть НАД
      блюром»). Блоки страницы — под стеклом, как содержимое под баром iOS. */
   --z-over-glass: calc(var(--z-chrome) - 1);
-  --z-progress: 41;   /* полоса загрузки под шапкой */
   --z-panel: 45;      /* карточка строки на телефоне, лист документов, пилюля замка */
   --z-panel-over: 46; /* плашка действий над листом документов */
   --z-wheel: 48;      /* колесо вкладок во весь экран — над шапкой и листами, под тостами и уведомлениями */
@@ -561,8 +560,15 @@ html.kb-open { --home-gap: 0px; }
 
 }
 
-/* Полоса Turbo: вне слоёв, иначе проигрывает стилю самого Turbo (синяя 3px под чёлкой). Лайм, 2px, под шапкой. */
-.turbo-progress-bar { background: var(--color-accent); height: 2px; top: var(--header-edge); z-index: var(--z-progress); }
+/* Родная полоса Turbo не рисуется (вне слоёв — иначе проигрывает стилю самого Turbo): её ход показывает линия в капсуле
+   таб-бара, на ПК — в текущей капсуле раздела (`lib/load-line.js`, `.load-line`; 16.12.2026, как Safari в iOS 26). */
+.turbo-progress-bar { display: none !important; }
+/* Линия загрузки: слой во всю капсулу хозяина, его скругление режет линию по дуге; 2 px у нижнего края, лайм. */
+.load-line { position: absolute; inset: 0; z-index: 1; border-radius: inherit; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .15s .15s ease-in; }
+.load-line.is-on { opacity: 1; transition: none; }
+.load-line::before { content: ''; position: absolute; left: 0; bottom: 0; height: 2px; width: calc(var(--progress, .1) * 100%); background: var(--color-accent); transition: width .3s ease-out; }
+.header-btn[aria-current="page"] > .load-line::before { background: rgb(255 255 255 / .9); }
+html.ghost-on .load-line, html.is-refreshing .load-line { visibility: hidden; }
 
 /* Последняя минута таймера — цветом срочности, без подписи. */
 [data-controller~="timer"].is-last { color: var(--color-urgent); }
@@ -4877,8 +4883,6 @@ html.kb-open { --home-gap: 0px; }
   html.ghost-on :is(.split-detail, .docs:not(.docs-modal)) { visibility: hidden; }
   .screen-ghost { position: fixed; z-index: 30; overflow: hidden; contain: strict; font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
   .screen-ghost > i, .screen-ghost > b { position: absolute; display: block; }
-  /* Свои стили полосы Turbo вне слоёв — перебивает только !important. */
-  html.ghost-on .turbo-progress-bar { visibility: hidden !important; }
   .screen-ghost > i.g, .screen-ghost > i.f { background: var(--color-surface-3); }
   .screen-ghost > b { color: var(--color-ink); white-space: nowrap; }
   .screen-ghost > b.s { white-space: normal; overflow: hidden; }
@@ -7548,7 +7552,6 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
     body.chat-open #main > .container-site > .has-back { display: none !important; }
     /* Отступы контейнера — утилиты (слой выше): здесь их снимает !important. */
     body.chat-open #main > .container-site { max-width: none; padding: 0 !important; }
-    body.chat-open .turbo-progress-bar { top: var(--safe-top); }
     /* Отступ сетки (mt-6 утилитой) экрану чата не нужен: поле ввода — у нижнего края, страница не листается. */
     body.chat-open .chat-split { margin-top: 0 !important; }
     .chat-page { height: calc(100dvh - max(var(--kb, 0px), var(--tabbar-edge, 0px))); }
@@ -7960,22 +7963,24 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
 
 /* ------------------------------------------------------------- потянуть вниз */
 
-/* Кружок «потянуть — обновить» (lib/pull.js) под шапкой: едет за пальцем, стрелка разворачивается, когда дотянули,
-   крутится, пока идёт обновление. Под шапкой по слоям — выезжает из-под неё. */
+/* «Потянуть — обновить» (lib/pull.js) — индикатор iOS (16.12.2026, владелец: «кружочек серый старомодный»; выбрал серые лучики):
+   без подложки, 8 лучиков цветом вторичного текста по центру зазора между краем шапки и уехавшим вниз списком. Пока тянут —
+   лучики проявляются по часовой (`--pull-p`), отпустили дотянув — список держится ниже на 3.5rem (`html.is-refreshing`), лучики
+   крутятся шагами с убывающей яркостью (`--o`, как UIActivityIndicatorView), готово — список на место. */
 @layer components {
   .pull {
-    position: fixed; left: 50%; top: var(--header-edge); z-index: var(--z-pull); width: 36px; height: 36px; margin-left: -18px;
-    display: grid; place-items: center; border-radius: 50%; background: var(--color-surface-3); color: var(--color-ink);
-    translate: 0 calc(var(--pull, 0px) - 40px); opacity: var(--pull-p, 0); pointer-events: none;
+    position: fixed; left: 50%; top: calc(var(--header-edge) + var(--pull, 0px) / 2 - 14px); z-index: var(--z-pull); width: 28px; height: 28px; margin-left: -14px;
+    color: var(--color-ink-muted); opacity: min(1, calc(var(--pull-p, 0) * 3)); pointer-events: none;
   }
-  .pull svg { width: 18px; height: 18px; transition: rotate var(--dur-fast); }
-  .pull.is-ready svg { rotate: 180deg; }
-  .pull.is-loading svg { display: none; }
-  .pull.is-loading::after {
-    content: ''; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--color-ink-muted);
-    border-top-color: transparent; animation: spin .8s linear infinite;
-  }
+  .pull-spokes { position: absolute; inset: 0; }
+  .pull-spokes > i { position: absolute; left: calc(50% - 1.5px); top: 1px; width: 3px; height: 8px; border-radius: 1.5px; background: currentColor;
+    transform-origin: 50% 13px; rotate: calc(var(--k) * 45deg); opacity: clamp(0, calc(var(--pull-p, 0) * 8 - var(--k)), 1); }
+  .pull.is-loading .pull-spokes { animation: pull-spin .8s steps(8) infinite; }
+  .pull.is-loading .pull-spokes > i { opacity: var(--o); }
   .pull.is-leaving { opacity: 0; transition: opacity .2s; }
+  @keyframes pull-spin { to { rotate: 360deg; } }
+  html.is-refreshing #scroller { translate: 0 3.5rem; }
+  #scroller { transition: translate .3s var(--ease-out); }
 }
 
 /* ------------------------------------------------------------- нажатие */

@@ -25,6 +25,7 @@ import { watchTopTone } from './lib/top-tone';
 import { onHide, onResume, RESUME } from './lib/resume';
 import { scrollBehavior } from './lib/motion';
 import { pullToRefresh } from './lib/pull';
+import { loadLine } from './lib/load-line';
 import { keepPosition, onScroll as onPageScroll, quietHover, scrollTop, scrollToY } from './lib/scroller';
 import { keepPush } from './push-sync';
 import { csrf } from './lib/http';
@@ -178,6 +179,8 @@ new MutationObserver((records) => {
 
 // Полоса — только у долгих визитов: с префетчем на touchstart быстрые укладываются в 400 мс.
 Turbo.config.drive.progressBarDelay = 400;
+// Сама полоса — линией по нижнему краю капсулы таб-бара, на ПК — текущей капсулы раздела (`lib/load-line.js`).
+loadLine();
 // data-turbo-confirm — своей шторкой, не системным диалогом.
 // Пустой data-turbo-confirm у кнопки — «без подтверждения», даже если оно стоит на форме (сохранить поля ТС в форме шага).
 Turbo.config.forms.confirm = (message, form, submitter) => (message === '' ? Promise.resolve(true) : confirmSheet(message, { form, submitter }));
