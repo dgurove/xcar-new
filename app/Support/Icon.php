@@ -331,6 +331,8 @@ enum Icon: string
     case TabTasks = 'tab-tasks';
     /** Уведомления */
     case TabNotifications = 'tab-notifications';
+    /** Кабинет без фото — залитый кружок с человеком, как в таб-баре Telegram (16.12.2026, владелец: «если аватарки нет — не ДМ») */
+    case TabProfile = 'tab-profile';
 
     /** Рисунок: имя Phosphor (`node_modules/@phosphor-icons/core`) или свой из `Icons::OWN`. */
     public function glyph(): string
@@ -464,6 +466,7 @@ enum Icon: string
             self::TabMoney => 'tab-wallet',
             self::TabTasks => 'tab-tasks',
             self::TabNotifications => 'tab-bell',
+            self::TabProfile => 'tab-profile',
         };
     }
 
@@ -473,7 +476,7 @@ enum Icon: string
         return match ($this) {
             self::Attention, self::Recommended => 'fill',
             self::Out, self::Pull, self::Tasks, self::SendUp => 'bold',
-            self::More, self::Send, self::Reply, self::Telegram, self::Like, self::CatCar, self::CatVan, self::CatTruck, self::CatLong, self::CatTrailer, self::CatSpecial, self::CatMoto, self::TabOffers, self::TabMail, self::TabChats, self::TabMoney, self::TabTasks, self::TabNotifications => 'fill',
+            self::More, self::Send, self::Reply, self::Telegram, self::Like, self::CatCar, self::CatVan, self::CatTruck, self::CatLong, self::CatTrailer, self::CatSpecial, self::CatMoto, self::TabOffers, self::TabMail, self::TabChats, self::TabMoney, self::TabTasks, self::TabNotifications, self::TabProfile => 'fill',
             self::Intake, self::Release, self::Inspect, self::CatUnknown => 'bold',
             default => 'regular',
         };

@@ -163,4 +163,5 @@ export const ICONS = {
     'tab-money': ['i-tab-wallet', '0.69 0.44 23.13 23.13'],
     'tab-tasks': ['i-tab-tasks', '0 0 24 24'],
     'tab-notifications': ['i-tab-bell', '0 0 24 24'],
+    'tab-profile': ['i-tab-profile', '0 0 512 512'],
 };

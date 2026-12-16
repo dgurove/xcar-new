@@ -24,8 +24,11 @@
         <a href="{{ $tab['href'] }}" class="tab" @if ($tab['go'] ?? null) data-go="{{ $tab['go'] }}" @endif data-match="{{ implode(' ', array_filter((array) $tab['match'], fn ($m) => ! str_starts_with($m, 'http'))) }}" @if ($tab['own'] ?? false) data-own @endif data-turbo-action="replace" data-action="tabbar#tap" @if ($tab['href'] === $current) aria-current="page" @endif>
             <span class="tab-mark">
                 {{-- Последний таб — кабинет с аватаром; у XCAR Tasks кабинета в таб-баре нет, последний — «Уведомления» со значком. --}}
-                @if ($loop->last && $user && empty($tab['icon']))
+                @if ($loop->last && $user && empty($tab['icon']) && $user->avatarUrl())
                     <x-ui.avatar :user="$user" :size="26"/>
+                @elseif ($loop->last && $user && empty($tab['icon']))
+                    {{-- Фото нет — залитый кружок с человеком, как в таб-баре Telegram, а не инициалы (16.12.2026, владелец). --}}
+                    <x-ui.icon name="tab-profile" class="tab-icon size-[27px]"/>
                 @elseif ($tab['icon'] ?? null)
                     {{-- Раздел со значком (CRM, 16.11.2026; смыслы `tab-*`, Fluent filled): у текущего тот же значок зелёным, как в iOS; числа позиций нет. --}}
                     <x-ui.icon :name="$tab['icon']" class="tab-icon size-[25px]"/>

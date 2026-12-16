@@ -4882,6 +4882,9 @@ html.is-refreshing .load-line { visibility: hidden; }
      шапку и таб-бар (16.12.2026). Листы уходящей страницы (лист строки, документы) выше него — пока силуэт стоит, их не видно. */
   .shape-host { display: contents; }
   html.ghost-on :is(.split-detail, .docs:not(.docs-modal)) { visibility: hidden; }
+  /* И шапка чата, и закреплённые колонки (`--z-over-glass`) — они выше силуэта (16.12.2026, владелец: «при переключении из чата в
+     другой раздел висит шапка чата»): пока стоит силуэт, уходящего не видно. */
+  html.ghost-on .chat-page, html.ghost-on .order-side, html.ghost-on .task-nav, html.ghost-on .partner-edit-price { visibility: hidden; }
   .screen-ghost { position: fixed; z-index: 30; overflow: hidden; contain: strict; font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
   .screen-ghost > i, .screen-ghost > b { position: absolute; display: block; }
   .screen-ghost > i.g, .screen-ghost > i.f { background: var(--color-surface-3); }
@@ -6008,7 +6011,9 @@ html.is-refreshing .load-line { visibility: hidden; }
        «Предложения» в шестой доле налезало на «Галерею»). Таблетка текущего — во всю его ширину. */
     position: relative; flex: 1 1 auto; min-width: 44px; padding-inline: 2px; border-radius: 27px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-    color: var(--color-ink-muted);
+    /* Невыбранный — значок и подпись цветом текста, как таб-бар iOS 26 и Telegram (16.12.2026, владелец: «невыбранный раздел
+       чёрный, а не серый»); выбранный — лаймом на серой «таблетке». */
+    color: var(--control-ink);
     /* Подписи — как в таб-баре iOS: 10 Medium (14.12.2026, владелец; с 12.12 были 11 regular). */
     font-size: 10px; font-weight: 500; line-height: 1;
     -webkit-tap-highlight-color: transparent; touch-action: none; user-select: none; -webkit-touch-callout: none;
@@ -6025,15 +6030,17 @@ html.is-refreshing .load-line { visibility: hidden; }
   .tab-mark { position: relative; display: flex; align-items: center; justify-content: center; height: 22px; min-width: 2.75rem; }
   .tab-count {
     display: inline-flex; align-items: center; justify-content: center; height: 20px; min-width: 22px; padding-inline: 6px;
-    border-radius: 10px; background: var(--color-surface-3); color: var(--color-ink-muted);
+    /* Залитая цветом текста, число «вырезано» — цветом бара (16.12.2026, владелец: «капсулы чёрные с вырезанными цифрами»), как
+       залитые значки разделов рядом. */
+    border-radius: 10px; background: var(--control-ink); color: var(--float-bg);
     font-size: 11px; font-weight: 600; line-height: 1;
     transition: min-width var(--dur) var(--ease-spring), background-color var(--dur-fast), color var(--dur-fast);
   }
-  .tab[aria-current="page"] .tab-count { min-width: 2.75rem; background: var(--color-accent); color: #fff; }
-  /* Значок раздела CRM (16.11.2026, владелец: «текущий — эта иконка, только зелёная, как на iOS»): серый, у текущего — лаймовый. */
-  .tab-icon { display: block; margin-block: -2px; color: var(--color-ink-muted); transition: color var(--dur-fast); }
+  .tab[aria-current="page"] .tab-count { min-width: 2.75rem; background: var(--color-accent); }
+  /* Значок раздела CRM (16.11.2026, владелец: «текущий — эта иконка, только зелёная, как на iOS»): цветом текста (с 16.12.2026, до того серый), у текущего — лаймовый. */
+  .tab-icon { display: block; margin-block: -2px; color: inherit; transition: color var(--dur-fast); }
   .tab[aria-current="page"] .tab-icon { color: var(--color-accent); }
-  .tab-dot { width: 8px; height: 8px; border-radius: 4px; background: var(--color-ink-dim); transition: width var(--dur) var(--ease-out), background-color var(--dur-fast); }
+  .tab-dot { width: 8px; height: 8px; border-radius: 4px; background: currentColor; transition: width var(--dur) var(--ease-out), background-color var(--dur-fast); }
   .tab[aria-current="page"] .tab-dot { width: 22px; background: var(--color-accent); }
   .tab .avatar { width: 26px; height: 26px; margin-block: -2px; font-size: 11px; transition: box-shadow var(--dur-fast); }
   .tab[aria-current="page"] .avatar { box-shadow: 0 0 0 2px var(--color-accent); }
