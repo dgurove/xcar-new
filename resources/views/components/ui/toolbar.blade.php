@@ -57,9 +57,8 @@
             @if ($search)<button type="button" class="btn btn-s btn-quiet btn-round shrink-0 toolbar-lens" data-action="live-search#open" aria-label="Поиск"><x-ui.icon name="search" class="size-5"/></button>@endif
             @if ($sort)<x-ui.sort :sort="$sort" :url="$sortUrl" :name="$name" :toggles="$sortToggles"/>@endif
             {{ $extra ?? '' }}
-            {{-- Быстрые чипы («Горит срок») на ПК — сразу после «Вида» (18.11.2026, владелец: «на компе для них есть место»), перед
-                 ними «Выбрать» (слот `under`); на телефоне — строкой ниже, «Выбрать» первой в той же строке (22.11.2026, владелец). --}}
-            @isset($under)<span class="contents max-md:hidden">{{ $under }}</span>@endisset
+            {{-- Быстрые чипы («Горит срок») на ПК — сразу после кнопок (18.11.2026, владелец: «на компе для них есть место»); на
+                 телефоне — строкой ниже, лентой от края до края (16.12.2026). --}}
             @if ($facets && ! request()->headers->has('X-List'))
                 <div class="toolbar-toggles max-md:hidden"><x-ui.facets :facets="$facets" :name="$name" part="toggles"/></div>
             @endif
@@ -68,8 +67,8 @@
             <div class="toolbar-side toolbar-side--end">{{ $end ?? '' }}@if ($facets && $facets->all())<x-ui.filter-button :facets="$facets"/>@endif</div>
         @endif
     </div>
-    @if (isset($under) || ($facets && ! request()->headers->has('X-List')))
-        <div class="toolbar-under md:hidden">{{ $under ?? '' }}@if ($facets && ! request()->headers->has('X-List'))<x-ui.facets :facets="$facets" :name="$name" part="toggles"/>@endif</div>
+    @if ($facets && ! request()->headers->has('X-List'))
+        <div class="toolbar-under md:hidden"><x-ui.facets :facets="$facets" :name="$name" part="toggles"/></div>
     @endif
 </div>
 @else
@@ -104,7 +103,7 @@
     @endisset
 
     @if ($pills)
-        <div class="toolbar-pills min-w-0 flex-1 snap-x overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-md:order-first max-md:-mx-4 max-md:flex-initial max-md:px-4" data-title-anchor>
+        <div class="toolbar-pills min-w-0 flex-1 snap-x max-md:order-first max-md:flex-initial" data-title-anchor>
             <div class="segment segment-fit">
                 @foreach ($pills as $key => $label)
                     <a href="{{ $url([$pillParam => $key === '' || $key === ($pillHome ?? array_key_first($pills)) ? null : $key, 'page' => null, 'rows' => null, ...array_fill_keys($pillDrop, null)]) }}" @if (! empty($alerts[$key]) && (string) $pill !== (string) $key) data-alert @endif @isset($dots[$key]) data-tone="{{ $dots[$key] }}" @endisset data-turbo-action="replace" @isset($bumps[$key]) data-pill-bump="{{ $key }}:{{ $counts[$bumps[$key]] ?? 0 }}" @endisset @if ((string) $pill === (string) $key && ($pillDefault || $key !== array_key_first($pills))) aria-current="true" @endif>

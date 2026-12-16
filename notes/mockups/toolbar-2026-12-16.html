@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тулбар списка: ряд и цвет кнопок (16.12.2026)</title>
+<style>
+  /* Макет на токенах XCAR: белая кнопка — surface-control, лайм — surface-tint. */
+  :root {
+    --ground: #f6f6f6; --surface: #fff; --ink: #000; --ink-muted: #8a8a8e; --accent: #97bf0d;
+    --control-bg: #fff; --control-rim: inset 0 1px .5px rgb(255 255 255 / .95), 0 0 0 .5px rgb(0 0 0 / .07);
+    --lift-control: 0 2px 8px rgb(0 0 0 / .07);
+    --tint-rim: inset 0 1px .5px rgb(255 255 255 / .5); --lift-tint: 0 2px 10px color-mix(in srgb, var(--accent) 45%, transparent);
+    --control-ink: var(--ink);
+  }
+  .dark { --ground: #000; --surface: #1c1c1e; --ink: #fff; --ink-muted: #8d8d93; --control-bg: #2a2a2b;
+    --control-rim: inset 0 1px .5px rgb(255 255 255 / .18), 0 0 0 .5px rgb(255 255 255 / .08); --lift-control: 0 2px 8px rgb(0 0 0 / .45); --control-ink: var(--ink); }
+  .ink-grey { --control-ink: #545454; }
+  .dark.ink-grey { --control-ink: #c4c4c4; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.35 -apple-system, "SF Pro Text", system-ui, sans-serif; background: #e9e9ec; color: #000; }
+  .controls { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 1.25rem; padding: .75rem 1rem; background: #fff; border-bottom: 1px solid #ddd; font-size: 14px; }
+  .controls fieldset { display: flex; gap: .5rem; align-items: center; border: 0; padding: 0; margin: 0; }
+  .controls legend { float: left; margin-right: .5rem; color: #666; }
+  .stage { display: flex; flex-wrap: wrap; gap: 2rem; padding: 1.5rem; align-items: flex-start; }
+  .cap { font-size: 13px; color: #666; margin: 0 0 .5rem; }
+  .phone { width: 390px; height: 520px; overflow: hidden; border-radius: 2rem; background: var(--ground); color: var(--ink); box-shadow: 0 10px 40px rgb(0 0 0 / .15); position: relative; }
+  .pc { width: 1100px; overflow: hidden; border-radius: 1rem; background: var(--ground); color: var(--ink); box-shadow: 0 10px 40px rgb(0 0 0 / .15); padding: 1.5rem 2rem 2rem; }
+  /* Двери */
+  .ctl { display: inline-flex; align-items: center; justify-content: center; gap: .375rem; height: 36px; padding: 0 .875rem; border: 0; border-radius: 999px;
+    background: var(--control-bg); color: var(--control-ink); box-shadow: var(--control-rim), var(--lift-control); font: inherit; font-size: 14px; white-space: nowrap; flex: none; cursor: pointer; }
+  .ctl.round { width: 36px; padding: 0; }
+  .ctl svg { width: 20px; height: 20px; flex: none; }
+  .ctl.round svg { width: 20px; height: 20px; }
+  .ctl .chev { width: 16px; height: 16px; }
+  .ctl[aria-pressed="true"], .tint { background: var(--accent); color: #fff; box-shadow: var(--tint-rim), var(--lift-tint); font-weight: 600; }
+  .ctl .num { color: var(--ink-muted); }
+  /* Как сейчас: три цвета по месту */
+  .now .ctl.pillish { color: var(--ink-muted); }
+  .now .ctl.hdr { color: #545454; }
+  .dark .now .ctl.hdr { color: #c4c4c4; }
+  /* Экран */
+  .status { height: 47px; }
+  .head { display: flex; justify-content: space-between; padding: 0 16px; }
+  .head .grp { display: flex; gap: 0; border-radius: 999px; background: var(--control-bg); box-shadow: var(--control-rim), var(--lift-control); }
+  .head .grp .ctl { box-shadow: none; background: transparent; height: 44px; width: 44px; }
+  .title { display: flex; align-items: center; gap: .5rem; padding: 1.25rem 16px .25rem; }
+  .title h1 { margin: 0; font-size: 28px; line-height: 34px; font-weight: 600; flex: 1; letter-spacing: -.01em; }
+  .bar { display: flex; align-items: center; gap: .5rem; padding: .75rem 16px 0; }
+  .bar .end { margin-left: auto; }
+  .row { display: flex; gap: .5rem; overflow-x: auto; scrollbar-width: none; padding: .75rem 16px; margin-top: 0; }
+  .row::-webkit-scrollbar { display: none; }
+  .group-cap { padding: .5rem 16px .25rem; font-size: 13px; color: var(--ink-muted); }
+  .list { margin: 0 0; background: var(--surface); border-radius: 22px 22px 0 0; padding: .25rem 0; }
+  .item { display: flex; justify-content: space-between; padding: .625rem 16px; border-bottom: .5px solid rgb(128 128 128 / .2); }
+  .item b { font-weight: 400; } .item span { color: var(--ink-muted); }
+  /* Вариант Б: «Выбрать» первой капсулой ленты */
+  .var-b .sel-a { display: none; } .var-a .sel-b { display: none; }
+  .note { max-width: 1100px; margin: 0 1.5rem 1.5rem; font-size: 14px; color: #333; }
+</style>
+</head>
+<body>
+<form class="controls" id="ctl">
+  <fieldset><legend>Ряд</legend>
+    <label><input type="radio" name="v" value="a" checked> А — «Выбрать» кружком вверху</label>
+    <label><input type="radio" name="v" value="b"> Б — «Выбрать» первой в ленте чипов</label>
+  </fieldset>
+  <fieldset><legend>Цвет кнопок</legend>
+    <label><input type="radio" name="c" value="black" checked> чёрный, как у Apple</label>
+    <label><input type="radio" name="c" value="grey"> тёмно-серый у всех</label>
+    <label><input type="radio" name="c" value="now"> как сейчас (три цвета)</label>
+  </fieldset>
+  <fieldset><legend>Тема</legend>
+    <label><input type="radio" name="t" value="light" checked> светлая</label>
+    <label><input type="radio" name="t" value="dark"> тёмная</label>
+  </fieldset>
+  <fieldset><legend>Режим выбора</legend>
+    <label><input type="checkbox" name="pick"> включён</label>
+  </fieldset>
+</form>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M4 17l3 3 3-3M17 20V4M14 7l3-3 3 3"/></symbol>
+  <symbol id="i-table" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 10h18M3 15h18M8 10v9"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M4 12a8 8 0 1 1 3.5 6.6L4 20l1.3-3.6A8 8 0 0 1 4 12Z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15ZM10 20a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></symbol>
+</svg>
+
+<div id="root" class="var-a">
+  <div class="stage">
+    <div>
+      <p class="cap">Телефон 390</p>
+      <div class="phone">
+        <div class="status"></div>
+        <div class="head">
+          <div class="grp"><button class="ctl round hdr"><svg><use href="#i-search"/></svg></button><button class="ctl round hdr"><svg><use href="#i-chat"/></svg></button></div>
+          <div class="grp"><button class="ctl round hdr"><svg><use href="#i-bell"/></svg></button><button class="ctl round hdr"><svg><use href="#i-sun"/></svg></button></div>
+        </div>
+        <div class="title"><h1>Заполнить цену продажи</h1>
+          <button class="ctl round"><svg><use href="#i-down"/></svg></button><button class="ctl round"><svg><use href="#i-mail"/></svg></button><button class="ctl round tint"><svg><use href="#i-plus"/></svg></button></div>
+        <div class="bar">
+          <button class="ctl round"><svg><use href="#i-search"/></svg></button>
+          <button class="ctl round"><svg><use href="#i-sort"/></svg></button>
+          <button class="ctl round"><svg><use href="#i-table"/></svg></button>
+          <button class="ctl round sel-a" data-pick aria-pressed="false" aria-label="Выбрать"><svg><use href="#i-check"/></svg></button>
+          <button class="ctl end pillish"><svg><use href="#i-filter"/></svg>Фильтр</button>
+        </div>
+        <div class="row">
+          <button class="ctl pillish sel-b" data-pick aria-pressed="false"><svg><use href="#i-check"/></svg><span data-pick-label>Выбрать</span></button>
+          <button class="ctl pillish">На оценке у<svg class="chev"><use href="#i-chev"/></svg></button>
+          <button class="ctl pillish">Вендор<svg class="chev"><use href="#i-chev"/></svg></button>
+          <button class="ctl pillish">Статус<svg class="chev"><use href="#i-chev"/></svg></button>
+          <button class="ctl pillish">Переоценка <span class="num">1</span></button>
+        </div>
+        <div class="group-cap">Срок обязывающего сгорел 7</div>
+        <div class="list">
+          <div class="item"><b>Skoda Rapid 2019</b><span>517 000</span></div>
+          <div class="item"><b>Volvo XC90 2020</b><span>2 051 000</span></div>
+          <div class="item"><b>Audi A4 2012</b><span>470 000</span></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <p class="cap">Компьютер</p>
+      <div class="pc">
+        <div class="title" style="padding:0 0 .25rem"><h1>Заполнить цену продажи</h1>
+          <button class="ctl round"><svg><use href="#i-down"/></svg></button><button class="ctl"><svg><use href="#i-mail"/></svg>Из писем</button><button class="ctl tint"><svg><use href="#i-plus"/></svg>Новый</button></div>
+        <div class="bar" style="padding:.75rem 0 0">
+          <button class="ctl round"><svg><use href="#i-search"/></svg></button>
+          <button class="ctl round"><svg><use href="#i-sort"/></svg></button>
+          <button class="ctl round"><svg><use href="#i-table"/></svg></button>
+          <button class="ctl round sel-a" data-pick aria-pressed="false" aria-label="Выбрать"><svg><use href="#i-check"/></svg></button>
+          <button class="ctl pillish sel-b" data-pick aria-pressed="false"><svg><use href="#i-check"/></svg><span data-pick-label>Выбрать</span></button>
+          <button class="ctl pillish">На оценке у<svg class="chev"><use href="#i-chev"/></svg></button>
+          <button class="ctl pillish">Переоценка <span class="num">1</span></button>
+          <button class="ctl end pillish"><svg><use href="#i-filter"/></svg>Фильтр</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="note">«Как сейчас»: кружки тулбара чёрные, значки шапки тёмно-серые, капсулы «Фильтр», «Выбрать» и чипы серые. Цвет кнопки зависит от того, где она стоит. В вариантах «чёрный» и «тёмно-серый» цвет у всех белых кнопок один, серым остаются только числа («Переоценка 1»).</p>
+</div>
+<script>
+  const form = document.getElementById('ctl'), root = document.getElementById('root');
+  const apply = () => {
+    const d = new FormData(form);
+    root.className = 'var-' + d.get('v') + (d.get('c') === 'grey' ? ' ink-grey' : '') + (d.get('c') === 'now' ? ' now' : '') + (d.get('t') === 'dark' ? ' dark' : '');
+    document.querySelectorAll('[data-pick]').forEach((b) => b.setAttribute('aria-pressed', d.get('pick') ? 'true' : 'false'));
+    document.querySelectorAll('[data-pick-label]').forEach((s) => { s.textContent = d.get('pick') ? 'Готово' : 'Выбрать'; });
+  };
+  form.addEventListener('change', apply); apply();
+  document.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => { form.pick.checked = !form.pick.checked; apply(); }));
+</script>
+</body>
+</html>

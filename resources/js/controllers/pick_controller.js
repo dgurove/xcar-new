@@ -58,6 +58,7 @@ export default class extends Controller {
             }
             const label = btn.querySelector('[data-pick-toggle-label]');
             if (label) label.textContent = this.selecting ? 'Готово' : 'Выбрать';
+            else btn.setAttribute('aria-label', this.selecting ? 'Готово' : 'Выбрать');
         });
     }
 

@@ -21,13 +21,18 @@
     @endisset
 </div>
 <x-ui.toolbar rows :sort="$sort" :name="$name" :facets="$facets" :search="$search">
-    @if ($views)
-        <x-slot:extra><x-ui.view-switch :current="$view" :views="$views"/></x-slot:extra>
-    @endif
-    {{-- «Выбрать» (22.11.2026, начальник: галочки — только после неё, как в iOS) — под лупой, сортировкой и видом слева, в одной
-         строке с быстрыми чипами (владелец); капсулой 36 px того же вида, что «Фильтр» (владелец: «Выбрать огромная»). Режим выбора списка
-         (`pick_controller#mode`), в режиме — лаймовое «Готово». --}}
-    @if ($select)
-        <x-slot:under><button type="button" class="pill toolbar-pick" data-controller="emit" data-action="emit#send" data-emit-event-param="pick:mode" data-pick-toggle aria-pressed="false"><x-ui.icon name="done-circle" class="size-4 shrink-0"/><span data-pick-toggle-label>Выбрать</span></button></x-slot:under>
+    {{-- «Выбрать» (22.11.2026, начальник: галочки — только после неё, как в iOS) — кружком с галочкой в ряду кнопок за видом
+         (16.12.2026, владелец выбрал «А» по макету `notes/mockups/toolbar-2026-12-16.html`: как «Выбрать» в Почте и Фото iOS — кнопка
+         бара, а не чип среди фильтров; строка ниже — только чипы, лентой от края до края). Режим выбора списка (`pick_controller#mode`),
+         в режиме кружок лаймовый (`btn-accent`). --}}
+    @if ($views || $select)
+        <x-slot:extra>
+            @if ($views)
+                <x-ui.view-switch :current="$view" :views="$views"/>
+            @endif
+            @if ($select)
+                <button type="button" class="btn btn-s btn-quiet btn-round shrink-0 toolbar-pick" data-controller="emit" data-action="emit#send" data-emit-event-param="pick:mode" data-pick-toggle aria-pressed="false" aria-label="Выбрать"><x-ui.icon name="done-circle" class="size-5"/></button>
+            @endif
+        </x-slot:extra>
     @endif
 </x-ui.toolbar>

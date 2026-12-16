@@ -133,7 +133,9 @@
   --color-ink: #000000;
   --color-ink-muted: #8a8a8e;
   --color-ink-faint: #c4c4c7;
-  --btn-quiet-ink: #545454;
+  /* Содержимое нажимаемого (подпись и значок) — цветом текста, одно на все белые и парящие кнопки, дверями `surface-control` и
+     `surface-float` (16.12.2026, владелец выбрал «чёрный, как у Apple» вместо трёх цветов по месту). */
+  --control-ink: #000000;
   --color-ink-dim: #a7a7a7;
   --color-focus: #8e8e93;
   --color-ink-invert: #ffffff;
@@ -289,10 +291,13 @@
    стоят по краям её кнопок (16.12.2026, владелец: «чтобы с верхним совпадал, чтобы чётенько»). */
 :root {
   --control-bg: #fff; --control-hover: #f3f3f5;
-  --control-rim: inset 0 1px .5px rgb(255 255 255 / .95), 0 0 0 .5px rgb(0 0 0 / .07);
+  /* Кромка нажимаемого — тонкая обводка по всему контуру, без блика сверху (16.12.2026, владелец по снимку iOS 26: «не блики сверху,
+     а обводка»; как край Liquid Glass — свет по всему краю). Белые: в светлой — тёмная волосяная, в тёмной — светлая 18 %; лаймовые —
+     светлая внутри по краю (`--tint-edge`): край цветного стекла светлый, как у обычного. */
+  --control-edge: 0 0 0 .5px rgb(0 0 0 / .08);
   --lift-control: 0 2px 8px rgb(0 0 0 / .07);
-  /* Цветное (`surface-tint`): блик сверху, как у белых, без серой обводки; тень — свечением цвета заливки. */
-  --tint-rim: inset 0 1px .5px rgb(255 255 255 / .5);
+  /* Цветное (`surface-tint`): край — светлая обводка внутри, без серой; тень — свечением цвета заливки. */
+  --tint-edge: inset 0 0 0 .5px rgb(255 255 255 / .3);
   --lift-tint: 0 2px 10px color-mix(in srgb, var(--color-accent) 45%, transparent);
   --float-bg: #fff;
   --lift-float: 0 1px 3px rgb(0 0 0 / .05), 0 8px 24px rgb(0 0 0 / .1);
@@ -368,7 +373,7 @@ html.kb-open { --home-gap: 0px; }
   --color-ink: #ffffff;
   --color-ink-muted: #98989e;
   --color-ink-faint: #5b5b60;
-  --btn-quiet-ink: #c4c4c4;
+  --control-ink: #ffffff;
   --color-ink-dim: #8a8a8a;
   --color-ink-invert: #161616;
   --color-accent-hover: #7ca30b;
@@ -393,7 +398,7 @@ html.kb-open { --home-gap: 0px; }
   --color-warn-soft: #3f2606;
   --color-yellow: #ffd60a;
   --control-bg: #2a2a2b; --control-hover: #363638;
-  --control-rim: inset 0 1px .5px rgb(255 255 255 / .18), 0 0 0 .5px rgb(255 255 255 / .08);
+  --control-edge: 0 0 0 .5px rgb(255 255 255 / .18);
   --lift-control: 0 2px 8px rgb(0 0 0 / .45);
   --float-bg: #2a2a2b;
   --lift-float: 0 8px 24px rgb(0 0 0 / .55);
@@ -413,14 +418,26 @@ html.kb-open { --home-gap: 0px; }
 @utility t-caption { font-size: var(--text-xs); line-height: var(--text-xs--line-height); font-weight: 400; }
 @utility t-caption2 { font-size: 11px; line-height: 13px; font-weight: 600; }
 /* Двери поверхностей (токены — у `--control-bg`): нажимаемое и парящее. Наведение — `--control-hover` у самого класса. */
-@utility surface-control { background: var(--control-bg); box-shadow: var(--control-rim), var(--lift-control); }
-@utility surface-float { background: var(--float-bg); box-shadow: var(--control-rim), var(--lift-float); }
+@utility surface-control { background: var(--control-bg); color: var(--control-ink); box-shadow: var(--control-edge), var(--lift-control); }
+@utility surface-float { background: var(--float-bg); color: var(--control-ink); box-shadow: var(--control-edge), var(--lift-float); }
 /* Цветное — выбранная пилюля, текущий раздел шапки, главная кнопка (16.12.2026, владелец: «само выделение некрасивое»): как
    prominent-кнопка iOS, сплошная заливка акцентом и белый текст, без серой обводки (до того лайм ложился поверх `surface-control`
-   с серой обводкой). Блик сверху — как у белых (`--tint-rim`), тень — свечение цвета заливки (`--lift-tint`; 16.12.2026,
+   с серой обводкой). Край — светлая обводка внутри (`--tint-edge`, 16.12.2026: вместо блика сверху), тень — свечение цвета заливки (`--lift-tint`; 16.12.2026,
    владелец: «почему у зелёных кнопок нету тени, как у белых», из трёх вариантов выбрал свечение и «верхний блик тоже»).
    Наведение — `accent-hover` у класса. */
-@utility surface-tint { background: var(--color-accent); color: #fff; box-shadow: var(--tint-rim), var(--lift-tint); }
+@utility surface-tint { background: var(--color-accent); color: #fff; box-shadow: var(--tint-edge), var(--lift-tint); }
+/* Лента кнопок вбок — одна дверь (16.12.2026, владелец: «это костыль», «к единым модулям»): прокрутка без полосы и без резинки
+   страницы, поле под тень нажимаемого сверху и снизу (смещение 2 + размытие до 10 — `--lift-tint`), вычтенное полем снаружи, —
+   место ряда в раскладке прежнее, тень не режется. Вбок — так же: `--row-bleed` у ряда (поле экрана: 1rem, в шторке 1.25rem) —
+   лента от края до края, её край — край экрана; рядом стоят кнопки — запас в зазор до них (`--row-start` / `--row-end`, у
+   чипов тулбара .5rem = `gap`): край ленты приходится на зазор, а не на капсулу. `scroll-padding` держит первую капсулу у поля. */
+@utility scroll-row {
+  --row-s: var(--row-start, var(--row-bleed, 0px)); --row-e: var(--row-end, var(--row-bleed, 0px));
+  overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
+  padding-block: .75rem; margin-block: -.75rem;
+  margin-inline: calc(-1 * var(--row-s)) calc(-1 * var(--row-e)); padding-inline: var(--row-s) var(--row-e); scroll-padding-inline: var(--row-s) var(--row-e);
+  &::-webkit-scrollbar { display: none; }
+}
 /* Зона касания (16.12.2026, Apple HIG: «a button needs a hit region of at least 44x44 pt», видимое — не меньше 28): невидимая
    площадка не меньше 44×44 по центру нажимаемого, вид не меняется. Два варианта одной двери — каким псевдоэлементом: у кого
    `::before` занят (точка метки, «Сохраняем…» кнопки у `::after`) — другим. Сторож — `scripts/tap-audit.mjs`. */
@@ -438,7 +455,7 @@ html.kb-open { --home-gap: 0px; }
 @layer components {
   .btn-s, .btn-xs, .btn-round, .btn-icon, .facet-open, .facet-x, .vendor-tip, .req-place, .toolbar-search-x { @apply tap-target; }
   .pill, .big-tab, .letters-act, .edit-card-toggle, .list-cap-act, .msg-more, .msg-quote,
-  .banner-close, .chat-send, .bar-btn, .file-name, .ask-card-head, .ask-card-task, .header-brand, .chat-back, .chat-who { @apply tap-target-after; }
+  .banner-close, .chat-send, .bar-btn, .file-name, .ask-card-head, .ask-card-task, .header-brand, .chat-back, .chat-who, .segment-fit > a { @apply tap-target-after; }
 }
 
 @layer base {
@@ -654,10 +671,10 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* Кнопки как в iOS (14.12.2026, владелец: «кнопки — не заголовок, зачем жирным?»): обычная — Regular, полужирная только главная
      залитая лаймом (одна-две на экран). */
   .btn-accent { @apply surface-tint font-semibold hover:bg-accent-hover; }
-  /* Второстепенная — обычным весом и приглушённым цветом, как в iOS (05.12.2026, владелец: «чёрный жирный текст в серой
-     кнопке некрасиво, у второстепенных принято regular приглушённый»); с 16.12.2026 белая с кромкой и тенью — дверь
-     `surface-control`, и в карточках, и в шторках (владелец по макету iOS 26: «кнопки в карточке — белые»). */
-  .btn-quiet  { @apply surface-control; color: var(--btn-quiet-ink); font-weight: 400; }
+  /* Второстепенная — обычным весом (05.12.2026, владелец: «чёрный жирный текст в серой кнопке некрасиво»); с 16.12.2026 белая с
+     кромкой и тенью — дверь `surface-control`, и в карточках, и в шторках; подпись и значок — цветом текста, как у всех белых
+     (`--control-ink`, тот же день, владелец выбрал «чёрный, как у Apple» вместо приглушённого #545454). */
+  .btn-quiet  { @apply surface-control; font-weight: 400; }
   @media (hover: hover) { .btn-quiet:hover { background: var(--control-hover); } }
   .btn-ghost  { @apply text-ink hover:bg-surface-3; }
   /* Отступной ответ шага («Я передумал»): тихой строкой под главной кнопкой, палец — 44 px. */
@@ -782,7 +799,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .partner-price-floor.is-error { color: var(--color-danger); font-size: 13px; white-space: normal; }
   /* Вписанная цена ждёт «Отправить» (08.11.2026, владелец: «автоматически не отправлять»): кнопка видна, когда цена
      сохранена и в поле не правка; `is-busy` — идёт сохранение. */
-  .partner-send { display: none; height: 1.75rem; padding: 0 .75rem; border-radius: 999px; background: var(--color-accent); color: #fff; font-weight: 600; font-size: 13px; }
+  .partner-send { display: none; height: 1.75rem; padding: 0 .75rem; border-radius: 999px; @apply surface-tint; font-weight: 600; font-size: 13px; }
   .partner-send:disabled { opacity: .5; }
   tr.is-priced:not(.is-dirty) .partner-send { display: inline-flex; align-items: center; }
   tr.is-busy .partner-price-input { opacity: .5; }
@@ -860,7 +877,7 @@ html.is-refreshing .load-line { visibility: hidden; }
      глагол («Подтвердить», «Предложить»). Тихая — переход или своё («Открыть», своя цена), сделанное — серым словом. */
   .btn-get { @apply rounded-full bg-accent-soft text-sm font-semibold text-accent-text; height: 2rem; padding-inline: .875rem; gap: .375rem; flex: none; }
   @media (hover: hover) { .btn-get:hover { background: color-mix(in oklab, var(--color-accent-soft), var(--color-accent) 16%); } }
-  .btn-get-quiet { @apply surface-control text-ink; }
+  .btn-get-quiet { @apply surface-control; }
   /* «Сгорает!» (22.10.2026): горящее без единого подтверждения — рыжая, как полоса горящего. */
   .btn-get-burning { background: var(--color-urgent); color: #fff; }
   @media (hover: hover) { .btn-get-burning:hover { background: color-mix(in oklab, var(--color-urgent), #000 10%); } }
@@ -868,7 +885,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   @media (hover: hover) { .btn-get-quiet:hover { background: var(--control-hover); } .btn-get-done:hover { background: var(--color-line); } }
   /* Значок-действие без подложки (чат, «Показать покупателям»): значок 22 px, цель касания 44 px, от 640 — 36.
      --icon-inset — пустое поле вокруг значка: карточка выравнивает по нему край и высоту ряда. */
-  .btn-icon { @apply relative rounded-full px-0 text-ink-muted; width: 2.75rem; height: 2.75rem; flex: none; --icon-inset: .6875rem; }
+  .btn-icon { @apply relative rounded-full px-0; color: var(--control-ink); width: 2.75rem; height: 2.75rem; flex: none; --icon-inset: .6875rem; }
   @media (min-width: 640px) { .btn-icon { width: 2.25rem; height: 2.25rem; --icon-inset: .4375rem; } }
   @media (hover: hover) { .btn-icon:hover { color: var(--color-ink); } }
   /* Бейдж — в углу значка, а не пустого поля вокруг него. */
@@ -988,7 +1005,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .choice input, .card-check input, .slot-pick input, .time-chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
   /* Чип — только прямой span после поля: вложенный (подпись по сценарию «Менеджер сам / Покупатель сам») — текст, не
      второй чип внутри первого (28.10.2026). */
-  .choice > span { @apply inline-flex items-center rounded-full surface-control px-3.5 py-2 text-sm text-ink transition-colors; }
+  .choice > span { @apply inline-flex items-center rounded-full surface-control px-3.5 py-2 text-sm transition-colors; }
   .choice input:checked + span { background: var(--color-chrome); color: #fff; box-shadow: none; }
   .dark .choice input:checked + span { background: #fff; color: var(--color-chrome); }
   /* Знак «P» в выбранном чипе (тёмный чип — белый знак, в тёмной теме чип белый — тёмный знак): «Где ТС → [P] стоянка». */
@@ -1012,7 +1029,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .dark .tag-dot { background: var(--tag-bg-d); box-shadow: inset 0 0 0 7px var(--tag-bg-d), inset 0 0 0 20px var(--tag-text-d); }
   .tag-dot[aria-pressed="true"] { outline: 2px solid var(--color-ink); outline-offset: 2px; }
   /* Своя метка: «+» в ряду чипов, по нажатию — поле ввода того же размера. */
-  .choice-add { @apply inline-flex min-w-9 items-center justify-center rounded-full surface-control px-3.5 py-2 text-sm text-ink-muted; }
+  .choice-add { @apply inline-flex min-w-9 items-center justify-center rounded-full surface-control px-3.5 py-2 text-sm; }
   .choice-add:hover { @apply text-ink; }
   .choice-add[aria-pressed="true"] { background: var(--color-chrome); color: #fff; box-shadow: none; }
   .dark .choice-add[aria-pressed="true"] { background: #fff; color: var(--color-chrome); }
@@ -1564,11 +1581,7 @@ html.is-refreshing .load-line { visibility: hidden; }
 
   /* Пилюля: пресет, раздел, состояние. Активная — лайм с белым. */
   /* scroll-padding: иначе snap прижимает первую пилюлю к краю экрана, съедая поле. */
-  .pills { @apply -mx-4 flex snap-x gap-2 overflow-x-auto px-4; scrollbar-width: none; scroll-padding-inline: 1rem; }
-  .pills::-webkit-scrollbar { display: none; }
-  /* Ряды кнопок с прокруткой вбок (16.12.2026): overflow-x режет и вертикаль — тень и кромка нажимаемого (`surface-control`)
-     срезались бы о край ряда. Поле под тень сверху и снизу, вычтенное полем снаружи: место ряда в раскладке прежнее. */
-  .pills, .toolbar-chips, .toolbar-row, .toolbar-pills, .sheet-chips, .docs-chips { padding-block: .375rem; margin-block: -.375rem; }
+  .pills { --row-bleed: 1rem; @apply scroll-row flex snap-x gap-2; }
   @media (max-width: 639.98px) { .marks-row, .offer-head { padding-block: .375rem; margin-block: -.375rem; } }
   @media (min-width: 768px) { .pills { @apply mx-0 flex-wrap px-0 pb-0; } }
   /* Тулбар списка на телефоне — в две строки: пилюли первой на всю ширину навылет за поля
@@ -1589,7 +1602,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* Поиск в тулбаре: не фильтр, а поле — стоит слева, растёт до своей доли строки, крестик
      появляется с первым знаком. Ищет по ходу набора (live_search_controller), адрес не меняет. */
   .toolbar-search {
-    @apply flex min-w-0 flex-1 items-center gap-2 rounded-full surface-control px-3.5 text-ink;
+    @apply flex min-w-0 flex-1 items-center gap-2 rounded-full surface-control px-3.5;
     min-height: 2.25rem; max-width: 22rem;
   }
   .toolbar-search input { @apply min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-ink-muted; }
@@ -1626,8 +1639,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   @media (hover: hover) { .toolbar-cancel:hover { @apply text-accent; } }
   /* Чипы фильтра — своей строкой под кнопками, листаются вбок от края до края, как пилюли. На ПК без пилюль
      встают в ту же строку после кнопок. */
-  .toolbar-chips { @apply min-w-0 basis-full overflow-x-auto; order: 10; scrollbar-width: none; overscroll-behavior: contain; }
-  .toolbar-chips::-webkit-scrollbar { display: none; }
+  .toolbar-chips { --row-bleed: .5rem; @apply scroll-row min-w-0 basis-full; order: 10; }
   /* Второй ряд вкладок (`x-ui.toolbar` слот sub, 09.11.2026): на ПК своей строкой между пилюлями с кнопками и чипами (у чипов
      order 10), на телефоне — сразу под пилюлями (порядок разметки). */
   .toolbar:has(> .toolbar-sub) { flex-wrap: wrap; }
@@ -1639,7 +1651,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* Телефон (09.10.2026, владелец: «шапка — треть экрана»): чипы не своей строкой, а в ряду кнопок — после сортировки и
      лупы, до действий справа; листаются вбок до правого края. Тулбар в два ряда: пилюли, под ними кнопки с чипами. */
   @media (max-width: 767.98px) {
-    .toolbar-chips { order: 1; flex: 1 1 0; margin-right: -1rem; padding-right: 1rem; scroll-padding-inline: 0 1rem; }
+    .toolbar-chips { order: 1; flex: 1 1 0; --row-end: 1rem; }
     .toolbar > .toolbar-actions { order: 2; margin-left: auto; }
     /* Пилюли — по своей ширине: короткие («Новые / Все», «Открытые / Все») делят строку с кнопками, длинные занимают её
        целиком и листаются. Кнопки — одной группой; чипам нужно хотя бы 5rem, иначе они уходят строкой ниже. В поиске
@@ -1647,7 +1659,7 @@ html.is-refreshing .load-line { visibility: hidden; }
     .toolbar-tools { display: flex; align-items: center; gap: .5rem; flex-shrink: 0; }
     .toolbar-chips { min-width: 5rem; }
     .toolbar[data-searching] > .toolbar-pills { flex-basis: 100% !important; } /* утилита max-md:flex-initial сильнее слоя компонентов */
-    .toolbar:has(> .toolbar-actions) > .toolbar-chips { margin-right: 0; padding-right: 0; }
+    .toolbar:has(> .toolbar-actions) > .toolbar-chips { --row-end: .5rem; }
     /* Лента чипов в ряду кнопок узкая — у правого края затухает: обрезанный чип («Рекоменд…») читается как «листается
        дальше», а не как поломка. Своей строкой во всю ширину — без затухания. */
     .toolbar-chips { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent); }
@@ -1655,7 +1667,7 @@ html.is-refreshing .load-line { visibility: hidden; }
        ряд кнопок его, чипам своя строка ниже, как было: иначе подпись уезжала одна в третий ряд. Круглые «+», «Скачать»,
        письма (подпись `hidden sm:inline`) с чипами уживаются. */
     .toolbar:has(> .toolbar-actions .toolbar-wide) > .toolbar-chips {
-      order: 10; flex: 0 0 100%; margin-inline: -1rem; padding-inline: 1rem; scroll-padding-inline: 1rem; -webkit-mask-image: none; mask-image: none;
+      order: 10; flex: 0 0 100%; --row-bleed: 1rem; --row-end: 1rem; -webkit-mask-image: none; mask-image: none;
     }
   }
   @media (min-width: 768px) {
@@ -1729,9 +1741,6 @@ html.is-refreshing .load-line { visibility: hidden; }
      30 px чипов — ряд рваный; сначала было только до 768 px, а на ПК и планшете остались серые). */
   .toolbar-tools .btn-round, .toolbar-actions .btn-round { width: 2.25rem; height: 2.25rem; }
   .toolbar-actions .btn-s { height: 2.25rem; }
-  /* Кружки тулбара и кнопки строки названия («Поделиться», «Снять с продажи») — значком и словом цвета текста, как были
-     (15.12.2026); белые — по двери `surface-control`. */
-  .toolbar-tools .btn-quiet, .title-actions .btn-quiet, .toolbar-actions .btn-quiet, .toolbar-side .btn-quiet, .surface-crm .head-actions .btn-quiet { color: var(--color-ink); }
   .toolbar-chips .pill { min-height: 2.25rem; }
   /* Заголовок — одно название, без числа и стрелки (владелец: «криво, смещает всё»): число вкладки — в списке. */
   .tab-title-btn { @apply relative rounded-(--radius-s) text-left; font: inherit; color: inherit; transition: color var(--dur-fast); }
@@ -2009,22 +2018,17 @@ html.is-refreshing .load-line { visibility: hidden; }
   .toolbar-side { display: flex; align-items: center; gap: .5rem; flex-shrink: 0; }
   .toolbar-side--end { margin-left: auto; min-width: 0; flex-shrink: 1; }
   .toolbar-side .btn-round { width: 2.25rem; height: 2.25rem; }
-  .toolbar-row { min-width: 0; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; margin-inline: -1rem; padding-inline: 1rem; scroll-padding-inline: 1rem; }
-  .toolbar-row::-webkit-scrollbar { display: none; }
+  .toolbar-row { --row-bleed: 1rem; min-width: 0; @apply scroll-row; }
   .toolbar-row .pill { min-height: 2.25rem; }
   /* Кнопки ряда — одной высоты 36 px (18.11.2026, владелец: быстрые чипы «не вписываются»): «Фильтр» был 30, чипы — 36 с
      полями, лупа и вид — 36. */
   .toolbar--rows .toolbar-row .pill { height: 2.25rem; padding-block: 0; }
   .toolbar-side .filter-btn { height: 2.25rem; min-height: 2.25rem; }
-  /* «Выбрать» — своей строкой под кнопками слева, капсулой того же вида, что «Фильтр» (22.11.2026, владелец: «Выбрать огромная»;
-     была кнопкой 44 px белым текстом рядом с видом): 36 px, серый текст, лаймовое «Готово» в режиме. */
-  .pill.toolbar-pick[aria-pressed="true"] { @apply bg-accent font-semibold text-white; }
-  .toolbar-pick { height: 2.25rem; min-height: 2.25rem; padding-block: 0; }
-  /* Телефон: «Выбрать» и быстрые чипы одной строкой (22.11.2026, владелец: «сделал бы их в одной строке»), чипы листаются вбок
-     до правого края, «Выбрать» стоит. Пустая строка не занимает места. */
+  /* Телефон: быстрые чипы своей строкой, лентой от края до края (`scroll-row`; «Выбрать» с 16.12.2026 — кружком в ряду кнопок).
+     Пустая строка не занимает места. */
   .toolbar-under { display: flex; align-items: center; gap: .5rem; min-width: 0; }
   .toolbar-under:empty { display: none; }
-  .toolbar-under > .toolbar-row { flex: 1 1 0; margin-left: 0; padding-left: 0; scroll-padding-left: 0; }
+  .toolbar-under > .toolbar-row { flex: 1 1 0; }
   /* Обычный тулбар с окном «Фильтр» (`x-ui.toolbar window`, «Наличие» парковки): переключатели («Без ставки») — своей строкой под
      кнопками, а не между ними: иначе «Фильтр» и «Скачать» падали на строку ниже (02.12.2026). */
   .toolbar > .toolbar-row--toggles { order: 10; flex-basis: 100%; }
@@ -2082,7 +2086,7 @@ html.is-refreshing .load-line { visibility: hidden; }
      образец первых строк — таблицей в плашке, вбок листается сам, страница — нет. */
   .export-cols { @apply mb-4 flex flex-wrap gap-2; }
   .pill.export-col { @apply bg-surface-2; }
-  .pill.export-col:has(input:checked) { @apply bg-accent font-semibold text-white; }
+  .pill.export-col:has(input:checked) { @apply surface-tint font-semibold; }
   .export-col:has(input:focus-visible) { box-shadow: inset 0 0 0 2px var(--color-focus); }
   @media (hover: hover) { .export-col:hover:has(input:checked) { @apply bg-accent-hover; } }
   .export-sample { @apply mb-1 min-h-24 text-sm; }
@@ -2106,13 +2110,13 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* Кнопка в шапке дела ростом не с форму. */
   .btn-s.case-do { height: 1.875rem; padding-inline: .875rem; border-radius: 999px; }
   .pill {
-    @apply inline-flex shrink-0 snap-start items-center justify-center gap-1.5 whitespace-nowrap rounded-full surface-control px-3.5 py-1 text-sm text-ink-muted transition-colors;
+    @apply inline-flex shrink-0 snap-start items-center justify-center gap-1.5 whitespace-nowrap rounded-full surface-control px-3.5 py-1 text-sm transition-colors;
     /* Высота кнопок разделов в шапке (.header-h): пилюли и капсулы — одного роста. */
     min-height: 1.875rem;
   }
   /* Пальцем — 34, малая капсула iOS 26 (16.12.2026: 30 — мелко, Apple HIG); мышью — в рост капсул шапки ПК. */
   @media (pointer: coarse) { .pill { min-height: 2.125rem; } }
-  @media (hover: hover) { a.pill:hover, button.pill:hover { background: var(--control-hover); @apply text-ink; } }
+  @media (hover: hover) { a.pill:hover, button.pill:hover { background: var(--control-hover); } }
   .pill-lg { @apply px-4; }
   .pill[aria-current="true"], .pill[aria-current="page"], .pill-accent { @apply surface-tint font-semibold; }
   @media (hover: hover) { a.pill[aria-current="true"]:hover, a.pill[aria-current="page"]:hover, a.pill-accent:hover { @apply bg-accent-hover text-white; } }
@@ -3291,7 +3295,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .pay-wait-tx { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: .1875rem; }
   .pay-wait-tx h3 { overflow: hidden; font-size: var(--text-lg); line-height: 1.375rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
   .pay-wait-st { display: flex; align-items: center; gap: .4375rem; color: var(--color-ink-muted); font-size: var(--text-sm); line-height: 1.125rem; }
-  .pay-open-pill { display: inline-flex; flex-shrink: 0; align-items: center; height: 1.875rem; padding: 0 1rem; border-radius: 999px; background: var(--color-accent); color: #fff; font-size: var(--text-base); font-weight: 600; }
+  .pay-open-pill { display: inline-flex; flex-shrink: 0; align-items: center; height: 1.875rem; padding: 0 1rem; border-radius: 999px; @apply surface-tint; font-size: var(--text-base); font-weight: 600; }
   @media (hover: hover) { .pay-open-pill:hover { background: var(--color-accent-hover); } }
   /* Приложение банка не открылось (03.12.2026, `pay#missed`, владелец выбрал вариант Б): «Ждём оплату» остаётся (красное «Не
      открылось» — «враждебно»), ниже по центру серый вопрос, QR этой оплаты и «Скачать QR-код» ссылкой цветом действия без
@@ -3409,7 +3413,7 @@ html.is-refreshing .load-line { visibility: hidden; }
 
   /* Выдача по QR в деле ТС: первым — плитка «Сканировать QR»; итог проверки — карточка с иконкой тона в круге:
      зелёный — выдавать, оранжевый — страховая не подтвердила, красный — не тот код; справа «сканировать снова». */
-  .qr-scan-tile { @apply flex w-full items-center gap-3 rounded-(--radius-l) bg-accent px-4 text-lg font-semibold text-white transition-colors hover:bg-accent-hover; min-height: 4rem; }
+  .qr-scan-tile { @apply surface-tint flex w-full items-center gap-3 rounded-(--radius-l) px-4 text-lg font-semibold transition-colors hover:bg-accent-hover; min-height: 4rem; }
   .qr-scan-tile[hidden] { display: none; }
   .qr-scan-tile-icon { @apply flex size-10 shrink-0 items-center justify-center rounded-full bg-white/20; }
   .release-when { @apply min-w-0 bg-transparent text-right text-ink outline-none; font-size: 16px; }
@@ -3474,7 +3478,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .estimate-term > .segment { @apply min-w-64 flex-1; }
   .estimate-term .segment label { @apply px-2 whitespace-nowrap; }
   /* Переключатель «один из N» — одна дверь `.segment` (16.12.2026, владелец выбрал «как сегменты iOS 26» и велел свести всё к
-     одному: «к единым дверям, без мусора»). Серая дорожка, выбранное — белая стеклянная капсула над ней (блик, кромка, мягкая тень),
+     одному: «к единым дверям, без мусора»). Серая дорожка, выбранное — белая стеклянная капсула над ней (кромка `--control-edge`, мягкая тень),
      в тёмной — графитовая; подпись цветом текста, у выбранного 600, число серым. Варианты — радио в `label` (`x-ui.segment`, `x-ui.tri`),
      ссылки с `aria-current` (`x-ui.segments` + `x-ui.seg`, ряд `x-ui.toolbar`, `x-ui.sort`), вкладки с `aria-selected`. Во всю
      ширину поровну — `.segment`; по содержимому, длинный листается вбок — `.segment-fit` внутри `.segment-row`. Тон варианта
@@ -3482,10 +3486,8 @@ html.is-refreshing .load-line { visibility: hidden; }
   .segment { --seg-track: rgb(118 118 128 / .12); @apply grid auto-cols-fr grid-flow-col gap-1 rounded-full p-1; background: var(--seg-track); }
   .dark .segment { --seg-track: rgb(118 118 128 / .24); }
   .segment-fit { display: inline-flex; flex: none; width: max-content; gap: 0; padding: 3px; }
-  .segment-row { @apply -mx-4 flex overflow-x-auto px-4; padding-block: .375rem; margin-block: -.375rem; scrollbar-width: none;
-    scroll-padding-inline: 1rem; overscroll-behavior: contain; }
-  .segment-row::-webkit-scrollbar { display: none; }
-  @media (min-width: 768px) { .segment-row { @apply mx-0 px-0; } }
+  .segment-row { --row-bleed: 1rem; @apply scroll-row flex; }
+  @media (min-width: 768px) { .segment-row { --row-bleed: 0px; } }
   .segment label, .segment a, .segment button { @apply relative flex min-h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm;
     color: var(--color-ink); transition: background-color var(--dur-fast), box-shadow var(--dur-fast); }
   .segment-fit > a { min-height: 1.875rem; padding-inline: 1rem; }
@@ -3500,10 +3502,10 @@ html.is-refreshing .load-line { visibility: hidden; }
   }
   .segment label:has(input:checked), .segment a[aria-current], .segment button[aria-selected="true"] { font-weight: 600;
     background: linear-gradient(180deg, #fff, #fbfbfc);
-    box-shadow: inset 0 1px .5px #fff, inset 0 -.5px 0 rgb(0 0 0 / .04), 0 0 0 .5px rgb(0 0 0 / .06), 0 3px 8px rgb(0 0 0 / .12), 0 1px 1px rgb(0 0 0 / .05); }
+    box-shadow: var(--control-edge), 0 3px 8px rgb(0 0 0 / .12), 0 1px 1px rgb(0 0 0 / .05); }
   .dark .segment label:has(input:checked), .dark .segment a[aria-current], .dark .segment button[aria-selected="true"] { color: #fff;
     background: linear-gradient(180deg, #6e6e72, #5a5a5e);
-    box-shadow: inset 0 1px .5px rgb(255 255 255 / .35), inset 0 -.5px 0 rgb(0 0 0 / .2), 0 0 0 .5px rgb(255 255 255 / .06), 0 3px 8px rgb(0 0 0 / .4); }
+    box-shadow: var(--control-edge), 0 3px 8px rgb(0 0 0 / .4); }
   .segment a[data-tone="fresh"][aria-current] { color: var(--color-fresh); }
   .segment a[data-tone="hot"][aria-current] { color: var(--color-urgent); }
   .segment a[data-tone="urgent"][aria-current] { color: var(--color-fire); }
@@ -3516,7 +3518,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .segment a[data-alert] .nums { color: var(--color-urgent); }
   /* «Кто продаёт» в «Деньгах» (`x-deal.scheme`): до четырёх вариантов в узкой колонке ПК — плотнее и без переносов. */
   /* Сортировка не по умолчанию — кнопка лаймовая, как выбранный чип фильтра рядом. */
-  .sort-btn[aria-current] { @apply bg-accent text-white; }
+  .sort-btn[aria-current] { @apply surface-tint; }
   @media (hover: hover) { .sort-btn[aria-current]:hover { @apply bg-accent-hover; } }
   .sheet-sort { min-width: 18rem; }
   .pay-methods { @apply flex items-center justify-center gap-4 text-sm text-ink-muted; }
@@ -4561,7 +4563,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .doc-pane-body { position: absolute; inset: 0; overflow: hidden; background: var(--color-surface-2); }
   .doc-pane-head { position: absolute; top: .5rem; right: .5rem; z-index: 1; }
   .doc-pane-tools { display: flex; gap: .375rem; }
-  .doc-pane-btn { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 999px; background: var(--color-surface); color: var(--color-ink-muted); }
+  .doc-pane-btn { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 999px; background: var(--color-surface); color: var(--control-ink); }
   .doc-pane-btn[hidden], .doc-pane-name, .doc-pane-btn.doc-pane-close, .doc-pane-edge { display: none; }
   @media (hover: hover) { .doc-pane-btn:hover { color: var(--color-ink); } }
   @media (max-width: 1023.98px) {
@@ -4670,7 +4672,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   }
   @media (min-width: 640px) { .sheet-steady { height: min(40rem, calc(100dvh - 4rem)); } }
   /* «×» окна — белым кружком, как в шторках iOS 26 (16.12.2026). */
-  .sheet-close { @apply flex size-9 shrink-0 items-center justify-center rounded-full surface-control text-ink-muted; }
+  .sheet-close { @apply flex size-9 shrink-0 items-center justify-center rounded-full surface-control; }
   @media (hover: hover) { .sheet-close:hover { background: var(--control-hover); @apply text-ink; } }
   /* Пальцу — 44 px (у окна писем «‹» единственный способ закрыть, под часами). */
   @media (pointer: coarse) { .sheet-close { width: 2.75rem; height: 2.75rem; } }
@@ -4754,7 +4756,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .fields .vin-box .field-input { padding-right: 2.25rem; }
   .fields label.field-input { justify-content: flex-end; }
   /* Чипы-подсказки в шторке — одной строкой с прокруткой вбок от края до края листа; нажатый — цветом. */
-  .sheet-chips { @apply -mx-5 flex gap-2 overflow-x-auto px-5; scrollbar-width: none; scroll-padding-inline: 1.25rem; }
+  .sheet-chips { --row-bleed: 1.25rem; @apply scroll-row flex gap-2; }
   .sheet-chips > .chip { @apply shrink-0 whitespace-nowrap px-3 py-2; }
   .chip[aria-pressed="true"] { background: var(--color-accent-soft); color: var(--color-accent); }
   /* Поле «ТС» с подсказкой (x-billing.car-field): текст справа, как у соседних полей, галка у машины системы и «×»; строки
@@ -5029,7 +5031,7 @@ html.is-refreshing .load-line { visibility: hidden; }
      строки; «точки слишком мелкие», «серые же их обычно делают»): у названия окна машины, у шага пути, в «Вывозе», «Гараже»,
      окне писем, карточках. Палец попадает по прозрачному краю ::before, раскладку он не трогает. */
   /* «⋯» — нажимаемая капсула: белая по двери `surface-control` и в карточке, и на фоне страницы (16.12.2026, вид iOS 26). */
-  .more-pill { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 1.75rem; border-radius: 999px; @apply surface-control; color: var(--btn-quiet-ink); transition: background-color var(--dur-fast), color var(--dur-fast); }
+  .more-pill { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 1.75rem; border-radius: 999px; @apply surface-control; transition: background-color var(--dur-fast), color var(--dur-fast); }
   .more-pill::before { content: ''; position: absolute; inset: -.5rem -.25rem; }
   /* «Сделка» вместо точек (`x-ui.more word`, 03.12.2026): карандаш и слово, по ширине надписи. */
   .more-pill.more-pill--word { width: auto; height: 2rem; gap: .375rem; padding-inline: .75rem; font-size: var(--text-sm); color: var(--color-ink); }
@@ -5159,10 +5161,9 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* Где машина — текстом у кодов шапки, не чипом. */
   .detail-place { @apply inline-flex items-center gap-1 text-sm text-ink-muted; }
   /* Документы окна машины чипами (12.11.2026): одна строка, прокрутка вбок без полосы, чип — значок типа и имя. */
-  .docs-chips { @apply -mx-4 flex w-[calc(100%+2rem)] gap-1.5 overflow-x-auto px-4; scrollbar-width: none; overscroll-behavior-x: contain; }
-  .docs-chips::-webkit-scrollbar { display: none; }
+  .docs-chips { --row-bleed: 1rem; @apply scroll-row flex w-[calc(100%+2rem)] gap-1.5; }
   .doc-chip--add { @apply pl-2.5 text-accent-text; }
-  .doc-chip { @apply inline-flex min-h-[1.875rem] max-w-44 shrink-0 items-center gap-1.5 rounded-full surface-control py-1 pl-1 pr-3 text-sm text-ink; }
+  .doc-chip { @apply inline-flex min-h-[1.875rem] max-w-44 shrink-0 items-center gap-1.5 rounded-full surface-control py-1 pl-1 pr-3 text-sm; }
   @media (hover: hover) { .doc-chip:hover { background: var(--control-hover); } }
   .handover-facts { @apply flex flex-wrap items-center gap-x-4 gap-y-1.5; }
   .handover-facts > span { @apply inline-flex min-w-0 items-center gap-1.5; }
@@ -5319,7 +5320,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .banner-what, .banner-more { @apply text-ink-muted; }
   .banner-time { @apply shrink-0 text-xs text-ink-muted; }
   .banner-dot { @apply shrink-0 rounded-full; width: .4375rem; height: .4375rem; background: var(--color-accent); }
-  .banner-close { @apply absolute -top-1.5 -left-1.5 hidden size-6 items-center justify-center rounded-full surface-control text-ink-muted transition-opacity; }
+  .banner-close { @apply absolute -top-1.5 -left-1.5 hidden size-6 items-center justify-center rounded-full surface-control transition-opacity; }
   .banners-bar, .banners-clear, .banners-more { @apply hidden; }
   @keyframes banner-in-top { from { translate: 0 -130%; opacity: 0; } }
   @keyframes banner-out-top { to { translate: 0 -130%; opacity: 0; } }
@@ -5751,14 +5752,14 @@ html.is-refreshing .load-line { visibility: hidden; }
 
   /* Капсула — тон поверх полосы шапки, полупрозрачная в обеих темах. */
   .header-btn {
-    /* Текст и значки капсул шапки — тёмно-серым, как у серой кнопки (14.12.2026, владелец: светло-серый «как будто неактивные»),
-       при наведении — цветом текста; текущий раздел — лаймовый. */
+    /* Текст и значки капсул шапки — цветом содержимого кнопок (`--control-ink`, 16.12.2026: цвета текста, как у всех белых;
+       до того тёмно-серым, 14.12.2026), текущий раздел — лаймовый. */
     @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full transition-colors;
-    color: var(--btn-quiet-ink);
+    color: var(--control-ink);
     background: rgb(29 29 27 / .09);
   }
   @media (hover: hover) { .header-btn:hover { background: rgb(29 29 27 / .14); color: var(--color-ink); } }
-  .dark .header-btn { background: rgb(255 255 255 / .12); color: var(--btn-quiet-ink); }
+  .dark .header-btn { background: rgb(255 255 255 / .12); color: var(--control-ink); }
   @media (hover: hover) { .dark .header-btn:hover { background: rgb(255 255 255 / .20); color: #fff; } }
   .header-btn[aria-current="page"], .dark .header-btn[aria-current="page"] { @apply surface-tint; }
   @media (hover: hover) { .header-btn[aria-current="page"]:hover { background: var(--color-accent-hover); } }
@@ -5775,9 +5776,9 @@ html.is-refreshing .load-line { visibility: hidden; }
      #161616), вид тот же. */
   /* Тон и тени — общих дверей (`--control-*`, `--lift-*`, 16.12.2026): кнопки шапки телефона парят (`--lift-float`), сросшиеся
      ряды ПК — как кнопки на странице (`--lift-control`). */
-  .header, .footer { --glass: var(--float-bg); --glass-hover: var(--control-hover); --glass-edge: var(--control-rim); --glass-lift: var(--lift-float); }
+  .header, .footer { --glass: var(--float-bg); --glass-hover: var(--control-hover); --glass-edge: var(--control-edge); --glass-lift: var(--lift-float); }
   .header .header-row, .footer .header-row { --glass-lift: var(--lift-control); }
-  .header .header-btn:not(.alarm-btn), .footer .header-btn { background: var(--glass); color: var(--btn-quiet-ink); box-shadow: var(--glass-edge), var(--glass-lift); }
+  .header .header-btn:not(.alarm-btn), .footer .header-btn { background: var(--glass); color: var(--control-ink); box-shadow: var(--glass-edge), var(--glass-lift); }
   @media (hover: hover) { .header .header-btn:not(.alarm-btn):hover, .footer .header-btn:hover { background: var(--glass-hover); color: var(--color-ink); } }
   .header .header-btn[aria-current="page"], .header .header-btn-cta { @apply surface-tint; }
   @media (hover: hover) { .header .header-btn[aria-current="page"]:hover, .header .header-btn-cta:hover { background: var(--color-accent-hover); color: #fff; } }
@@ -6091,7 +6092,7 @@ html.is-refreshing .load-line { visibility: hidden; }
 .action-bar-inner { justify-content: flex-end; gap: .5rem; min-height: 0; padding-block: .625rem; }
 @media (min-width: 768px) { .action-bar-inner { padding-block: 0; } }
 .action-bar-inner > * { pointer-events: auto; }
-.action-bar .btn { flex: 0 1 auto; height: 2.75rem; padding-inline: 1.25rem; border-radius: 999px; font-size: var(--text-base); box-shadow: var(--control-rim), var(--lift-float); }
+.action-bar .btn { flex: 0 1 auto; height: 2.75rem; padding-inline: 1.25rem; border-radius: 999px; font-size: var(--text-base); box-shadow: var(--control-edge), var(--lift-float); }
 .action-bar .btn-round { flex: none; width: 3.75rem; padding-inline: 0; }
 /* Парят, как таб-бар (16.12.2026, дверь `surface-float`): тихая и прозрачная («Отменить», «Не заявка» черновика из писем) —
    белой капсулой, иначе просвечивала бы текстом страницы (15.10.2026). */
@@ -7181,10 +7182,10 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .compose-templates { @apply -mx-4 mb-3 flex gap-1.5 overflow-x-auto px-4; scrollbar-width: none; -webkit-mask-image: linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1.5rem), transparent); mask-image: linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1.5rem), transparent); }
   .compose-templates::-webkit-scrollbar { display: none; }
   .compose-template { @apply inline-flex h-8 shrink-0 items-center rounded-full bg-surface-3 px-3 text-sm whitespace-nowrap text-ink hover:bg-line/60; }
-  .compose-template[aria-current] { @apply bg-accent font-semibold text-white hover:bg-accent-hover; }
+  .compose-template[aria-current] { @apply surface-tint font-semibold hover:bg-accent-hover; }
   /* Доп. запрос поставщику (01.12.2026, `x-mail.extra-pick`): лаймовой кнопкой на первой строке текста, выбор — шторкой со списком и поиском. */
   .compose-write--extra { @apply relative; }
-  .compose-extra { @apply absolute top-0 right-0 z-[2] inline-flex h-8 items-center gap-1.5 rounded-full bg-accent pr-2 pl-2.5 text-sm font-semibold whitespace-nowrap text-white hover:bg-accent-hover; }
+  .compose-extra { @apply absolute top-0 right-0 z-[2] inline-flex h-8 items-center gap-1.5 rounded-full surface-tint pr-2 pl-2.5 text-sm font-semibold whitespace-nowrap hover:bg-accent-hover; }
   .compose-extra-n { @apply inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white/30 px-1.5 text-xs font-semibold; }
   /* Место под кнопку — плавающим пустым блоком в первом абзаце: длинная первая строка переносится, а не уходит под кнопку. */
   .compose-write--extra trix-editor > :first-child::before { content: ''; float: right; width: 11.5rem; height: 2rem; }
@@ -7274,9 +7275,10 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
 
 @layer components {
   /* Лента дотянута до края — страница не едет резинкой; флик в галерее — один кадр. */
-  .pills, .photo-strip, .combobox-list, [data-gallery-target="strip"], [data-chat-target="list"], .toolbar-pills { overscroll-behavior: contain; }
-  /* Лента разделов кабинета: как .pills — snap не съедает поле у первой пилюли. */
-  .toolbar-pills { scroll-padding-inline: 1rem; }
+  .photo-strip, .combobox-list, [data-gallery-target="strip"], [data-chat-target="list"] { overscroll-behavior: contain; }
+  /* Ряд пилюль тулбара — лентой `scroll-row`; на телефоне своей строкой от края до края, на ПК в строке с кнопками без вылета. */
+  .toolbar-pills { @apply scroll-row; }
+  @media (max-width: 767.98px) { .toolbar-pills { --row-bleed: 1rem; } }
   [data-gallery-target="strip"] > * { scroll-snap-stop: always; }
   .photo-cell { touch-action: pan-x pan-y; }
 
@@ -7448,13 +7450,13 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .chat-bar { flex-shrink: 0; padding: .5rem 1rem; background: transparent; }
   .chat:not(.chat-screen) .chat-bar { padding: .5rem 0 0; }
   .chat-form { display: flex; align-items: flex-end; gap: .5rem; }
-  .chat-attach { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 2.75rem; height: 2.75rem; border-radius: 999px; color: var(--btn-quiet-ink); @apply surface-float; }
+  .chat-attach { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 2.75rem; height: 2.75rem; border-radius: 999px; @apply surface-float; }
   @media (hover: hover) { .chat-attach:hover { background: var(--control-hover); color: var(--color-ink); } }
   .chat-input { display: flex; align-items: flex-end; gap: .375rem; flex: 1 1 0; min-width: 0; min-height: 2.75rem; padding: .25rem .25rem .25rem 1rem; border-radius: 1.375rem; @apply surface-float; }
   .chat-input textarea { display: block; flex: 1 1 0; min-width: 0; max-height: 140px; margin: 0; padding: .4375rem 0; border: 0; outline: 0; resize: none; background: transparent; color: var(--color-ink); font-family: var(--font-ui); font-size: 16px; line-height: 1.375; }
   .chat-input textarea::placeholder { color: var(--color-ink-muted); }
-  .chat-send { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 2.25rem; height: 2.25rem; border-radius: 999px; background: var(--color-accent); color: #fff; transition: background-color var(--dur-fast); }
-  .chat-send.is-empty { background: color-mix(in srgb, var(--color-ink) 16%, transparent); }
+  .chat-send { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 2.25rem; height: 2.25rem; border-radius: 999px; @apply surface-tint; transition: background-color var(--dur-fast); }
+  .chat-send.is-empty { background: color-mix(in srgb, var(--color-ink) 16%, transparent); box-shadow: none; }
   @media (hover: hover) { .chat-send:not(.is-empty):hover { background: var(--color-accent-hover); } }
   .chat-send:active:not(.is-empty) { scale: .92; }
   .chat-state { display: flex; align-items: center; gap: .5rem; margin-bottom: .5rem; padding: .25rem .25rem .25rem calc(.75rem + 3px); border-radius: 6px; background: var(--color-surface-2); --side: var(--color-accent); --side-w: 3px; }
@@ -7474,7 +7476,7 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
      стиль»): полосы нет — «‹» парящим кружком (на месте «‹» шапки оболочки: поля 1rem, 2.5rem), собеседник — капсулой по
      центру (аватар, имя, «в сети»), справа кружок «⋯», если он есть; машина — парящей капсулой под ней. Поле экрана — 16 px. */
   .chat-head { display: flex; flex-shrink: 0; align-items: center; gap: .5rem; min-height: 3.5rem; padding: .5rem 1rem; background: transparent; }
-  .chat-back { display: none; align-items: center; justify-content: center; flex-shrink: 0; width: 2.5rem; height: 2.5rem; border-radius: 999px; color: var(--btn-quiet-ink); @apply surface-float; }
+  .chat-back { display: none; align-items: center; justify-content: center; flex-shrink: 0; width: 2.5rem; height: 2.5rem; border-radius: 999px; @apply surface-float; }
   .chat-who { display: flex; flex: 0 1 auto; align-items: center; gap: .5rem; min-width: 0; height: 2.5rem; margin-inline: auto; padding: .25rem 1rem .25rem .25rem; border-radius: 999px; color: inherit; text-align: left; text-decoration: none; @apply surface-float; }
   .chat-who .avatar { width: 2rem !important; height: 2rem !important; }
   /* Имя и «в сети» — своими классами, а не утилитами разметки: утилиты сильнее слоя компонентов, и строки не влезали в капсулу 40. */
@@ -7483,7 +7485,7 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   @media (hover: hover) { a.chat-who:hover, button.chat-who:hover { background: var(--control-hover); } }
   .chat-head > .chat-who ~ :not(dialog, .chat-car) { flex-shrink: 0; }
   /* Кнопки шапки справа — «⋯», «Открыть в Telegram» — парящими кружками размера «‹»; ответственный (чип) — парящей капсулой. */
-  .chat-head .more-pill, .chat-head > .btn-round { width: 2.5rem; height: 2.5rem; color: var(--btn-quiet-ink); @apply surface-float; }
+  .chat-head .more-pill, .chat-head > .btn-round { width: 2.5rem; height: 2.5rem; @apply surface-float; }
   @media (hover: hover) { .chat-head > .btn-round:hover { background: var(--control-hover); } }
   .chat-head > .chip.person { height: 2.5rem; padding-block: .25rem; @apply surface-float; }
   .chat-car { display: flex; flex-shrink: 0; align-items: center; gap: .625rem; min-height: 2.75rem; padding: .25rem .875rem .25rem .25rem; border-radius: 999px; color: var(--color-ink); @apply surface-float; }
@@ -8163,7 +8165,7 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .plan-chip { display: inline-flex; flex: none; align-items: center; gap: .5rem; max-width: 18rem; height: 2.75rem; padding: 0 .875rem 0 .75rem; border-radius: 999px; background: var(--color-surface); transition: background .15s, color .15s; }
   .plan-chip .cat-icon { margin: 0; }
   .plan-chip.is-found { background: var(--color-accent-soft); }
-  .plan-chip.is-picked { background: var(--color-accent); color: #fff; }
+  .plan-chip.is-picked { @apply surface-tint; }
   .plan-chip.is-picked .cat-icon { color: #fff !important; opacity: 1; }
 
   /* Выбор места в шторке: своим блоком под полями, высотой по форме схемы; капсула — только «вся парковка». */
