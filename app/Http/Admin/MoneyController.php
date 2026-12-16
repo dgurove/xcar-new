@@ -191,7 +191,7 @@ class MoneyController
      * владелец: «мы же убрали его полностью и заменили на нормальное окно сделки» — прежняя карточка счёта открывалась по старым
      * ссылкам уведомлений и Telegram, из лупы «Оплат» и «Не поступила» в окне сделки); без машины — карточка счёта.
      */
-    private function card(Request $request, Invoice $invoice)
+    public function card(Request $request, Invoice $invoice)
     {
         if ($invoice->isService() && ($link = $invoice->payLinks()->reorder()->latest('id')->first())) {
             return $this->link($link);

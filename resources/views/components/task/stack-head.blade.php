@@ -1,20 +1,19 @@
 {{-- Заголовок стопки задач (14.12.2026): серый значок дела (красная точка — есть срочное), подпись глаголом, под ней фото машин стопки и
-     сколько висит самое давнее просроченное; справа число и «›». Пачка — ссылка на свою вкладку, стопка — раскрывает машины.
+     сколько висит самое давнее просроченное; справа число и «›». Нажатие раскрывает машины — и у пачки (16.12.2026: ссылки во вкладку нет).
      `nav` — строка левой колонки на ПК (без фото). Стопка человека («Менеджеры») — аватар и имя вместо значка и дела. --}}
 {{-- link — стопка ведёт дальше, а не раскрывается («Сотрудники»: человек — его задачи по делу, 14.12.2026). --}}
 @props(['stack', 'covers' => [], 'open' => false, 'nav' => false, 'crm' => true, 'link' => null])
 @php
     $kind = $stack['kind'];
     $user = $stack['user'] ?? null;
-    $batch = ! $user && $kind->batch();
-    $href = $link ?? ($batch ? ($crm ? ($stack['tasks']->first()->action['href'] ?? '/offers') : \App\Support\Surface::Crm->url($stack['tasks']->first()->action['href'] ?? '/offers')) : null);
-    $thumbs = $nav || $batch ? collect() : $stack['tasks']->map(fn ($t) => $covers[$t->offer_id] ?? null)->filter()->unique()->take(4);
+    $href = $link;
+    $thumbs = $nav ? collect() : collect(($stack['peek'] ?? []) ?: $stack['tasks']->pluck('offer_id'))->map(fn ($id) => $covers[$id] ?? null)->filter()->unique()->take(4);
     $oldest = $stack['oldest'];
     [$age, $tone] = $oldest ? \App\Http\Tasks\TaskController::when($oldest) : ['', ''];
     $quiet = $stack['tasks']->every(fn ($t) => $t->quiet);
 @endphp
 @if ($href)
-<a href="{{ $href }}" @if (! $crm && ! $link) data-deal-sheet data-turbo="false" @endif {{ $attributes->class(['row task-head', 'is-quiet' => $quiet, 'is-nav side-nav-item' => $nav]) }}>
+<a href="{{ $href }}" {{ $attributes->class(['row task-head', 'is-quiet' => $quiet, 'is-nav side-nav-item' => $nav]) }}>
 @else
 <button type="button" {{ $attributes->class(['row task-head', 'is-quiet' => $quiet, 'is-nav side-nav-item' => $nav, 'is-open' => $open]) }} data-action="task-stacks#toggle" data-key="{{ $stack['key'] }}">
 @endif

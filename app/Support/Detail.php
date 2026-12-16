@@ -31,12 +31,15 @@ final class Detail
 
     private bool $rendered = false;
 
-    private function __construct(private Request $request, private Closure $resolve, private bool $invoices = false) {}
+    private function __construct(private Request $request, private Closure $resolve, private string $keys) {}
 
-    /** `invoices` — ключи `s123` (счёт без машины в «Оплатах», 22.11.2026) пускаются только сюда: остальные списки ищут по числу. */
-    public static function of(Request $request, Closure $resolve, bool $invoices = false): self
+    /**
+     * `invoices` — ключи `s123` (счёт без машины в «Оплатах», 22.11.2026) пускаются только сюда: остальные списки ищут по числу.
+     * `keys` — свой вид ключа строк (экран задач: `s123` — счёт, `b123` — строка выписки, `TaskController`, 16.12.2026).
+     */
+    public static function of(Request $request, Closure $resolve, bool $invoices = false, ?string $keys = null): self
     {
-        return new self($request, $resolve, $invoices);
+        return new self($request, $resolve, $keys ?? ($invoices ? '/^s?\d+$/' : '/^\d+$/'));
     }
 
     public static function key(?Request $request = null): ?string
@@ -62,7 +65,7 @@ final class Detail
             $this->html = match (true) {
                 $key === self::FILTER => $this->request->attributes->get(Facets::class)?->panel(),
                 // `s123` — счёт без машины в «Оплатах» (ручная ссылка, выплата; 22.11.2026): его карточка рядом.
-                $key === null || ! preg_match($this->invoices ? '/^s?\d+$/' : '/^\d+$/', $key) => null,
+                $key === null || ! preg_match($this->keys, $key) => null,
                 default => ($this->resolve)($key),
             };
         }

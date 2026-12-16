@@ -210,7 +210,7 @@ Artisan::command('tasks:sync {--dry : показать по людям и нич
         $this->line('Задач без исполнителя: '.$orphans);
         $missing = \Illuminate\Support\Facades\DB::table('offer_tab_index as i')->where('i.kind', 'deal')->where('i.ours', true)->whereNotNull('i.todo')
             ->whereRaw("not coalesce((i.todo->>'quiet')::boolean, false)")
-            ->whereRaw("i.todo->>'key' not in ('price-ask', 'consent', 'requisites-asked')")
+            ->whereRaw("i.todo->>'key' not in ('price-ask', 'consent', 'requisites-asked', 'gap:commission')")
             ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('tasks')->whereNull('tasks.done_at')->whereColumn('tasks.offer_id', 'i.offer_id'))->pluck('i.offer_id');
         $this->line('Сделок с нашим делом без задачи: '.$missing->count().($missing->isNotEmpty() ? ' ('.$missing->take(10)->implode(', ').')' : ''));
     } catch (\Throwable $e) {

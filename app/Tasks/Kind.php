@@ -39,7 +39,7 @@ enum Kind: string
     case Step = 'step';
     // «Неразобранное» (14.12.2026): черновик из писем без уверенности — каждому сотруднику (`Sources\Unsorted`).
     case Unsorted = 'unsorted';
-    // Пачки — работа до сделки одной строкой с числом.
+    // Пачки — одно дело над многими машинами одной задачей с числом (`BATCHES`, `Sources\Batches`).
     case BatchUnpriced = 'batch_unpriced';
     case BatchEstimates = 'batch_estimates';
     case BatchPriced = 'batch_priced';
@@ -48,7 +48,6 @@ enum Kind: string
     case BatchDone = 'batch_done';
     case BatchGallery = 'batch_gallery';
     case BatchPurchase = 'batch_purchase';
-    case BatchMail = 'batch_mail';
     case BatchStatement = 'batch_statement';
     case BatchAuction = 'batch_auction';
     // Не из раскладки: дело менеджера по его сделке и поручение руками.
@@ -101,7 +100,6 @@ enum Kind: string
             self::BatchDone => 'Без подтверждений',
             self::BatchGallery => 'Отклики галереи',
             self::BatchPurchase => 'Закупка: выбрать цены',
-            self::BatchMail => 'Завести из писем',
             self::BatchStatement => 'Разнести поступления',
             self::BatchAuction => 'На аукцион',
             self::Manager => 'Задача менеджера',
@@ -120,7 +118,7 @@ enum Kind: string
             self::TakeApprove => 'm30',
             self::PayCheck, self::FeeCheck, self::Originals, self::Step => 'step',
             self::BatchUnpriced, self::BatchEstimates, self::BatchPriced, self::BatchBids, self::BatchRefused, self::BatchDone,
-            self::BatchGallery, self::BatchPurchase, self::BatchMail, self::BatchStatement => 'd1',
+            self::BatchGallery, self::BatchPurchase, self::BatchStatement => 'd1',
             default => null,
         };
     }
@@ -153,7 +151,7 @@ enum Kind: string
     public function icon(): string
     {
         return match ($this) {
-            self::Letter, self::BatchMail, self::Unsorted => 'mail',
+            self::Letter, self::Unsorted => 'mail',
             self::Reply => 'reply',
             self::Contract, self::Originals => 'document',
             self::PayCheck, self::FeeCheck => 'wallet',
@@ -200,9 +198,18 @@ enum Kind: string
         return $this === self::TakeApprove;
     }
 
+    /**
+     * Пачки (16.12.2026, владелец: «как одна задача „Заполнить N закупочных цен“ — по задаче на каждую машину будет сюр»): одно дело
+     * над многими машинами — одна задача с числом, её машины раскрываются на экране задач (`Sources\Batches::members`), а не ссылкой
+     * во вкладку. «Назначить вознаграждение» — тоже пачка: вся вкладка, а не главное дело одной сделки (владелец: «у Андрея 1, а во
+     * вкладке 53»). Закупка — не пачка: своя задача на закупку, строка открывает её страницу.
+     */
+    public const BATCHES = [self::BatchUnpriced, self::BatchEstimates, self::BatchPriced, self::BatchBids, self::BatchRefused, self::BatchDone,
+        self::BatchGallery, self::BatchStatement, self::BatchAuction, self::Reward];
+
     public function batch(): bool
     {
-        return str_starts_with($this->value, 'batch_');
+        return in_array($this, self::BATCHES, true);
     }
 
     /**
@@ -225,6 +232,7 @@ enum Kind: string
             self::BatchGallery => 'interest',
             self::BatchPurchase => 'purchases',
             self::BatchAuction => 'auction',
+            self::Reward => 'reward',
             self::Unsorted => 'unsorted',
             default => null,
         };
@@ -236,7 +244,7 @@ enum Kind: string
     {
         return [
             'До сделки' => [self::BatchUnpriced, self::BatchEstimates, self::BatchPriced, self::BatchBids, self::BatchRefused, self::BatchDone,
-                self::BatchGallery, self::BatchPurchase, self::BatchMail, self::BatchAuction],
+                self::BatchGallery, self::BatchPurchase, self::BatchAuction],
             'Сделка' => [self::Letter, self::Reply, self::AskConsent, self::TakeApprove, self::Reprice, self::Extra, self::Requisites, self::Contract, self::Reward, self::Step],
             'Деньги' => [self::Bill, self::MoneyIn, self::PayCheck, self::FeeCheck, self::LinkFailed, self::BatchStatement, self::Payout, self::ManagerPayout, self::GarageAfter],
             'Вывоз и документы' => [self::Contact, self::PickupAssign, self::PickupMail, self::PickupLetter, self::Cdek, self::Originals],

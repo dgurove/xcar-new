@@ -52,7 +52,7 @@ final class Owners
         if ($draft->users !== null) {
             return $draft->kind === Kind::Manager ? $draft->users : ($this->alive($draft->users) ?: $this->fallback());
         }
-        if ($draft->offerId && isset($this->pins[$draft->offerId]) && ! $draft->kind->batch()) {
+        if ($draft->offerId && isset($this->pins[$draft->offerId])) {
             return $this->pins[$draft->offerId];
         }
         // Закупки и Каркаде — один человек (14.12.2026, владелец: «всем, что связано с закупками и Каркаде, занимается Андрей, убирай

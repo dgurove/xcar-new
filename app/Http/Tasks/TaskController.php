@@ -9,6 +9,7 @@ use App\Support\Detail;
 use App\Support\Surface;
 use App\Tasks\Kind;
 use App\Tasks\Owners;
+use App\Tasks\Sources\Batches;
 use App\Tasks\Task;
 use App\Users\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -70,9 +71,19 @@ final class TaskController
             return $task;
         }
         $crm = Surface::current() === Surface::Crm;
-        $detail = Detail::of($request, fn (string $key) => CarWindow::of($request, OfferNumber::find($key)));
+        $detail = Detail::of($request, fn (string $key) => self::window($request, $key), keys: '/^[sb]?\d+$/');
         if ($crm && $detail->framed()) {
             return $detail->response();
+        }
+        // Машины пачки — кусок по раскрытию стопки (`task_stacks_controller`, тело пачки грузится, когда её открыли).
+        if (($kind = Kind::tryFrom((string) $request->query('batch'))) && $kind->batch() && $request->header('Turbo-Frame') === 'batch-'.$kind->value) {
+            // Только своя пачка (или сотрудника, которого смотрит админ): вкладки пачек бывают только админу («Без подтверждений»).
+            $whose = $user->isAdmin() && ctype_digit((string) $request->query('who')) ? (int) $request->query('who') : $user->id;
+            abort_unless(Task::open()->staff()->of($whose)->where('kind', $kind->value)->exists(), 404);
+            $rows = self::batchRows($kind, null, self::batchLimit($request));
+
+            return view('tasks.batch', ['kind' => $kind, 'rows' => $rows, 'covers' => self::coversOf($rows->pluck('offer')->filter()),
+                'total' => Batches::count($kind), 'crm' => $crm]);
         }
         $views = self::views($user);
         $view = array_key_exists($v = (string) $request->query('view'), $views) ? $v : array_key_first($views);
@@ -84,19 +95,35 @@ final class TaskController
             'staff' => $who ? Task::open()->staff()->of($who) : Task::open()->staff(),
             default => Task::open()->staff()->of($user),
         };
+        $byKind = $view === 'mine' || $who;
+        // Живое обновление строк (`X-Live-Rows`): задачи этих машин и пачки — в пачке строки тех же машин, если они ещё в ней.
         if ($keys = Rows::keys()) {
-            $q->whereHas('offer', fn ($o) => $o->whereIn('number', $keys));
+            $q->where(fn ($w) => $w->whereHas('offer', fn ($o) => $o->whereIn('number', $keys))
+                ->when($byKind, fn ($w) => $w->orWhereIn('tasks.kind', array_map(fn (Kind $k) => $k->value, Kind::BATCHES))));
         }
         $tasks = $q->with(['users' => fn ($u) => $u->select('users.id', 'users.name')->with(User::withAvatar()), 'offer.vendor', 'offer.car'])
             ->limit(800)->get();
-        $covers = self::covers($tasks);
         $open = (string) $request->query('open');
+        // Машины открытой пачки — сразу (адрес `?open=`, живой морф), остальных — по раскрытию (`tasks/batch`); по живому обновлению —
+        // только эти машины, если они ещё в ней.
+        $batches = [];
+        if ($byKind && ($kind = Kind::tryFrom($open)) && $kind->batch() && $tasks->contains(fn (Task $t) => $t->kind === $kind)) {
+            $only = $keys ? \App\Offers\Offer::whereIn('number', $keys)->pluck('id')->map(fn ($id) => (int) $id)->all() : null;
+            $batches[$kind->value] = self::batchRows($kind, $only, $only === null ? self::batchLimit($request) : null);
+        }
+        $covers = self::covers($tasks) + self::coversOf(collect($batches)->flatten(1)->pluck('offer')->filter());
+
+        $stacks = $byKind ? self::stacks($tasks) : self::managers($tasks);
+        if ($peek = collect($stacks)->flatten(1)->pluck('peek')->flatten()->filter()->unique()->diff(array_keys($covers))->values()->all()) {
+            $covers += self::coversOf(\App\Offers\Offer::whereIn('id', $peek)->get(['id', 'car_id']));
+        }
 
         return view('tasks.index', [
             'view' => $view,
             'views' => $views,
             'counts' => $this->counts($user),
-            'stacks' => $view === 'mine' || $who ? self::stacks($tasks) : self::managers($tasks),
+            'stacks' => $stacks,
+            'batches' => $batches,
             'who' => $who,
             'open' => $open,
             'covers' => $covers,
@@ -147,24 +174,27 @@ final class TaskController
     }
 
     /**
-     * Стопки по делу (вариант А макетов 14.12.2026): вид задачи — стопка с числом, раскрывается машинами. Разделы:
-     * по машинам (без заголовка), «Во вкладках» (пачки), «Без срока» (тихие). @param Collection<int, Task> $tasks
+     * Стопки по делу (вариант А макетов 14.12.2026): вид задачи — стопка с числом, раскрывается машинами. Разделы: дела (без
+     * заголовка) и «Без срока» (тихие). Пачка (`Kind::BATCHES`) — такая же стопка: число — сколько в ней машин, раскрывается её
+     * машинами здесь же (16.12.2026, владелец: «Во вкладках» — «из задач перекидывает во вкладку, неудобно и непонятно»).
+     * @param Collection<int, Task> $tasks
      *
      * @return array<string, list<array{key: string, kind: Kind, user: ?User, tasks: Collection<int, Task>, count: int, urgent: bool, oldest: ?Task}>>
      */
     public static function stacks(Collection $tasks): array
     {
-        $out = ['work' => [], 'batch' => [], 'quiet' => []];
+        $out = ['work' => [], 'quiet' => []];
         foreach ($tasks->groupBy(fn (Task $t) => $t->kind->value) as $list) {
             $list = self::ordered($list);
             $first = $list->first();
-            $section = match (true) {
-                $first->kind->batch() => 'batch',
-                $list->every(fn (Task $t) => $t->quiet) => 'quiet',
-                default => 'work',
-            };
-            // У пачки число — сколько в ней на вкладке, а не задач.
-            $out[$section][] = ['count' => $first->kind->batch() ? (int) ($first->count ?? 1) : $list->count()] + self::stack($first->kind->value, $list);
+            $section = $list->every(fn (Task $t) => $t->quiet) ? 'quiet' : 'work';
+            // У пачки число — сколько в ней сейчас (тем же запросом, что её строки): задача обновится сверкой, а строку выписки
+            // «Не наше» или машину с ценой видно сразу. Пустая пачка ждёт сверки, которая её закроет, — не рисуется.
+            // Фото под названием — первые машины пачки, как у стопки машины её задач (число и они — одним запросом).
+            [$count, $peek] = $first->kind->batch() ? Batches::head($first->kind) : [$list->count(), []];
+            if ($count > 0) {
+                $out[$section][] = ['count' => $count, 'peek' => $peek] + self::stack($first->kind->value, $list);
+            }
         }
         foreach ($out as &$section) {
             usort($section, fn ($a, $b) => [self::tier($a['tasks']->first()), $a['tasks']->first()->due_at?->getTimestamp() ?? PHP_INT_MAX]
@@ -214,13 +244,19 @@ final class TaskController
         ];
     }
 
-    /**
-     * Первое фото машины каждой задачи — одним запросом (фото лежат у ТС, `Cars\Car` `photos`), миниатюрой 400×300 (`HasPhotos`).
-     * @param Collection<int, Task> $tasks @return array<int, string> машина → адрес
-     */
+    /** Первое фото машины каждой задачи (`coversOf`). @param Collection<int, Task> $tasks @return array<int, string> машина → адрес */
     public static function covers(Collection $tasks): array
     {
-        $cars = $tasks->map(fn (Task $t) => $t->offer?->car_id)->filter()->unique()->values();
+        return self::coversOf($tasks->pluck('offer')->filter());
+    }
+
+    /**
+     * Первое фото каждой машины — одним запросом (фото лежат у ТС, `Cars\Car` `photos`), миниатюрой 400×300 (`HasPhotos`).
+     * @param Collection<int, \App\Offers\Offer> $offers @return array<int, string> машина → адрес
+     */
+    public static function coversOf(Collection $offers): array
+    {
+        $cars = $offers->pluck('car_id')->filter()->unique()->values();
         if ($cars->isEmpty()) {
             return [];
         }
@@ -228,13 +264,53 @@ final class TaskController
             ->fromRaw('(select distinct on (model_id) * from media where model_type = ? and collection_name = ? and model_id in ('.$cars->implode(',').') order by model_id, order_column, id) as media', [(new \App\Cars\Car)->getMorphClass(), 'photos'])
             ->get()->keyBy('model_id');
         $out = [];
-        foreach ($tasks as $t) {
-            if (($car = $t->offer?->car_id) && ($m = $media->get($car))) {
-                $out[$t->offer_id] = \App\Media\MediaUrl::for($m, 'thumb');
+        foreach ($offers as $offer) {
+            if ($offer->car_id && ($m = $media->get($offer->car_id))) {
+                $out[$offer->id] = \App\Media\MediaUrl::for($m, 'thumb');
             }
         }
 
         return $out;
+    }
+
+    /** Сколько машин пачки рисовать сразу: длинную (вся «Без подтверждений») — сотнями по «Ещё». */
+    public const BATCH_PAGE = 100;
+
+    private static function batchLimit(Request $request): int
+    {
+        return max(self::BATCH_PAGE, min(2000, (int) $request->query('more', self::BATCH_PAGE)));
+    }
+
+    /**
+     * Строки пачки: машина (`offer`) или строка выписки (`tx`) и с какого времени она в пачке. only — только эти машины (живое
+     * обновление). @param ?list<int> $only @return Collection<int, array{offer: ?\App\Offers\Offer, tx: ?\App\Billing\Bank\Transaction, since: ?Carbon}>
+     */
+    public static function batchRows(Kind $kind, ?array $only = null, ?int $limit = null): Collection
+    {
+        $members = Batches::members($kind, $only, $limit);
+        $since = fn ($m) => $m->since ? Carbon::parse($m->since) : null;
+        if ($kind === Kind::BatchStatement) {
+            $txs = \App\Billing\Bank\Transaction::whereIn('id', $members->pluck('id'))->get()->keyBy('id');
+
+            return $members->map(fn ($m) => ['offer' => null, 'tx' => $txs->get($m->id), 'since' => $since($m)])->filter(fn ($r) => $r['tx'])->values();
+        }
+        $offers = \App\Offers\Offer::with(['vendor', 'car'])->whereIn('id', $members->pluck('offer_id'))->get()->keyBy('id');
+
+        return $members->map(fn ($m) => ['offer' => $offers->get($m->offer_id), 'tx' => null, 'since' => $since($m)])->filter(fn ($r) => $r['offer'])->values();
+    }
+
+    /**
+     * Окно строки рядом: машина — по номеру, счёт без машины — `s<id>` (`MoneyController::card`, как в «Оплатах»), строка выписки —
+     * `b<id>` (`BankController::detail`). 16.12.2026: строка «Оплатить вывоз» была не нажимаемой, пачка уводила в выписку.
+     */
+    private static function window(Request $request, string $key)
+    {
+        return match ($key[0]) {
+            's' => ($invoice = \App\Http\Admin\MoneyController::dealOnly(\App\Billing\Invoice::query())->find((int) substr($key, 1)))
+                ? app(\App\Http\Admin\MoneyController::class)->card($request, $invoice) : null,
+            'b' => ($tx = \App\Billing\Bank\Transaction::find((int) substr($key, 1))) ? app(\App\Http\Admin\BankController::class)->detail($tx) : null,
+            default => CarWindow::of($request, OfferNumber::find($key)),
+        };
     }
 
     /** Группы по сроку (XCAR Tasks менеджера). @param Collection<int, Task> $tasks @return array<string, Collection<int, Task>> */
@@ -259,7 +335,8 @@ final class TaskController
     }
 
     /**
-     * `?task=` (пуш, лента): задача с машиной — список с её окном; пачка — её вкладка; поручение без машины — список с его шторкой.
+     * `?task=` (пуш, лента): задача с машиной — список с её окном; пачка — список с ней раскрытой; счёт без машины — список с его
+     * окном (`window`).
      */
     private function requested(Request $request, User $user)
     {
@@ -284,8 +361,8 @@ final class TaskController
 
             return redirect('/?'.http_build_query($query + ['peek' => $task->offer->number]));
         }
-        if (($task->action['batch'] ?? false) && Surface::current() === Surface::Crm && $task->done_at === null) {
-            return redirect($task->action['href']);
+        if (($window = $task->action['window'] ?? null) && Surface::current() === Surface::Crm) {
+            return redirect('/?'.http_build_query($query + ['peek' => $window]));
         }
 
         return redirect('/?'.http_build_query($query));
@@ -306,14 +383,7 @@ final class TaskController
      */
     public static function when(Task $t): array
     {
-        // Словами и одной единицей (14.12.2026, владелец: «зачем писать 8д, когда есть куча места и можно писать 8 дней»):
-        // «40 минут», «5 часов», «8 дней»; часы при днях не нужны — чем давнее, тем грубее.
-        $words = fn (int $n, array $forms) => $n."\u{00A0}".\App\Support\Plural::of($n, $forms);
-        $span = fn (int $s) => match (true) {
-            $s < 3600 => $words(max(1, intdiv($s, 60)), ['минута', 'минуты', 'минут']),
-            $s < 86400 => $words(intdiv($s, 3600), ['час', 'часа', 'часов']),
-            default => $words(intdiv($s, 86400), ['день', 'дня', 'дней']),
-        };
+        $span = fn (int $s) => self::span($s);
         if ($t->quiet || ! $t->due_at) {
             return [$t->since ? $span((int) $t->since->diffInSeconds(now(), true)) : '', ''];
         }
@@ -329,6 +399,21 @@ final class TaskController
             $at->isSameDay($now) => ['до '.$at->format('H:i'), 'text-ink'],
             $at->isSameDay($now->copy()->addDay()) => ['завтра '.$at->format('H:i'), ''],
             default => [$at->format('d.m'), ''],
+        };
+    }
+
+    /**
+     * Сколько времени словами и одной единицей (14.12.2026, владелец: «зачем писать 8д, когда есть куча места и можно писать 8 дней»):
+     * «40 минут», «5 часов», «8 дней»; часы при днях не нужны — чем давнее, тем грубее. Им же — сколько машина стоит в пачке.
+     */
+    public static function span(int $seconds): string
+    {
+        $words = fn (int $n, array $forms) => $n."\u{00A0}".\App\Support\Plural::of($n, $forms);
+
+        return match (true) {
+            $seconds < 3600 => $words(max(1, intdiv($seconds, 60)), ['минута', 'минуты', 'минут']),
+            $seconds < 86400 => $words(intdiv($seconds, 3600), ['час', 'часа', 'часов']),
+            default => $words(intdiv($seconds, 86400), ['день', 'дня', 'дней']),
         };
     }
 

@@ -5603,6 +5603,10 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* Раскрытая стопка — без фото в заголовке: те же машины уже под ним (владелец: «зачем сверху фотки те же самые»). */
   .task-head.is-open .task-thumbs { display: none; }
   .task-thumb { width: 3rem; height: 2.25rem; flex: none; border-radius: .5625rem; object-fit: cover; background: var(--color-surface-3); }
+  /* Строка без машины (строка выписки, счёт, закупка) — значок дела серым на месте фото (16.12.2026). */
+  .task-thumb-icon { display: flex; align-items: center; justify-content: center; color: var(--color-ink-muted); }
+  /* «Ещё 100, осталось N» в конце длинной пачки — кнопкой по центру. */
+  .row.task-more { justify-content: center; }
   .task-car-name { display: flex; align-items: center; gap: .375rem; min-width: 0; white-space: nowrap; }
   .task-car-name .vendor-logo { flex: none; }
   .task-car-title { overflow: hidden; text-overflow: ellipsis; min-width: 0; }

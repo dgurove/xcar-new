@@ -21,6 +21,9 @@ final class Deals
      */
     private const MANAGERS = ['price-ask', 'consent', 'requisites-asked'];
 
+    /** Не задача по одной сделке: «Назначить вознаграждение» — пачка на всю вкладку (`Batches`, 16.12.2026). */
+    private const BATCHED = ['gap:commission'];
+
     /** @param  array<int, ?array<string, mixed>>  $todos  машина → дело из индекса @return list<Draft> */
     public static function drafts(array $todos): array
     {
@@ -38,7 +41,7 @@ final class Deals
     public static function draft(int $offerId, array $todo): ?Draft
     {
         $key = (string) ($todo['key'] ?? '');
-        if ($key === '' || in_array($key, self::MANAGERS, true)) {
+        if ($key === '' || in_array($key, self::MANAGERS, true) || in_array($key, self::BATCHED, true)) {
             return null;
         }
         $kind = self::kind($key, ! empty($todo['quiet']));

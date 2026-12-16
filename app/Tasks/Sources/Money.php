@@ -33,7 +33,7 @@ final class Money
             $out[] = new Draft(key: 'money:'.$invoice->id.':failed', kind: Kind::LinkFailed,
                 title: 'Оплата по ссылке не прошла: позвонить '.($invoice->party?->name ? $invoice->party->name : 'плательщику'),
                 offerId: $deal?->offer_id, dealId: $deal?->id, vendorId: $deal?->offer?->vendor_id, since: $invoice->updated_at,
-                action: ['label' => 'Открыть счёт', 'href' => '/work/money?peek='.$invoice->id]);
+                action: ['label' => 'Открыть счёт', 'href' => '/work/money?peek='.$invoice->id, 'window' => 's'.$invoice->id]);
         }
 
         $claimed = Payment::where('state', PaymentState::Claimed)->whereNull('voided_at')
@@ -43,7 +43,7 @@ final class Money
             $out[] = new Draft(key: 'money:'.$payment->id.':claimed', kind: Kind::PayCheck,
                 title: 'Проверить оплату '.Rub::rub((float) $payment->amount),
                 offerId: $deal?->offer_id, dealId: $deal?->id, vendorId: $deal?->offer?->vendor_id, since: $payment->created_at,
-                stepDue: $payment->created_at?->copy()->addDay(), action: $deal ? null : ['label' => 'Открыть', 'href' => '/work/money?peek='.$payment->invoice_id]);
+                stepDue: $payment->created_at?->copy()->addDay(), action: $deal ? null : ['label' => 'Открыть', 'href' => '/work/money?peek='.$payment->invoice_id, 'window' => 's'.$payment->invoice_id]);
         }
 
         if ($offerIds === null) {
@@ -52,7 +52,7 @@ final class Money
             foreach ($payouts as $invoice) {
                 $out[] = new Draft(key: 'money:'.$invoice->id.':payout', kind: Kind::ManagerPayout,
                     title: 'Оплатить вывоз'.($invoice->party?->name ? ': '.$invoice->party->name : '').' '.Rub::rub((float) $invoice->remaining()),
-                    since: $invoice->created_at, action: ['label' => 'Открыть', 'href' => '/work/money?peek='.$invoice->id]);
+                    since: $invoice->created_at, action: ['label' => 'Открыть', 'href' => '/work/money?peek='.$invoice->id, 'window' => 's'.$invoice->id]);
             }
         }
 

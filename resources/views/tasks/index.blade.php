@@ -1,5 +1,6 @@
 {{-- Задачи (вариант А макетов, 14.12.2026, владелец: «А, стопки и очередь; „Сейчас“ не нужно, „Команду“ не просил, „+“ бесполезный»):
-     свои задачи стопками по делу — сначала по машинам без заголовка, «Во вкладках» (пачки — ссылкой на вкладку; 14.12.2026 владелец не понял «По делу» и «До сделки»), «Без срока». Телефон — стопки от края до края,
+     свои задачи стопками по делу — без заголовка, ниже «Без срока»; пачка (одно дело над многими машинами) — такая же стопка, её машины
+     раскрываются здесь же (16.12.2026; до того — разделом «Во вкладках» ссылкой на вкладку, владелец: «неудобно и непонятно»). Телефон — стопки от края до края,
      нажатие раскрывает машины (одна стопка, `?open=` — состояние в адресе, `task_stacks_controller`), машина — окном, ↑ ↓ окна идут
      по машинам открытой стопки (кнопки «Начать по очереди» нет, владелец 14.12: «нахуя она»); сделал — строка уходит, окно само на следующей. ПК — стопки слева, машины открытой посередине
      с той же высоты, окно справа. «Менеджеры» — так же, стопка на менеджера (владелец 14.12: «как в „Мои“ по делам, так и тут по
@@ -7,7 +8,7 @@
      «Сотрудники» — так же по сотрудникам, только админам; своих задач нет — открывается на них (`TaskController::views`). --}}
 @php
     // «Мои» — разделами, «Менеджеры» — одним списком людей без заголовка.
-    $sections = $view !== 'mine' && ! $who ? ['people' => null] : ['work' => null, 'batch' => 'Во вкладках', 'quiet' => 'Без срока'];
+    $sections = $view !== 'mine' && ! $who ? ['people' => null] : ['work' => null, 'quiet' => 'Без срока'];
     // «Сотрудники» без выбранного — просто список людей ссылками: нажатие — его задачи по делу (`?who=`), сверху «‹ Сотрудники».
     $peopleList = $view === 'staff' && ! $who;
 @endphp
@@ -51,11 +52,13 @@
                                     @php $isOpen = $st['key'] === $open; $person = $st['user'] !== null; @endphp
                                     <div @class(['task-stack', 'is-open' => $isOpen]) data-task-stacks-target="stack" data-key="{{ $st['key'] }}">
                                         <x-task.stack-head :stack="$st" :covers="$covers" :open="$isOpen" :crm="$crm"/>
-                                        @unless (! $person && $st['kind']->batch())
-                                            <div class="task-stack-body" @unless ($isOpen) hidden @endunless>
+                                        <div class="task-stack-body" @unless ($isOpen) hidden @endunless>
+                                            @if (! $person && $st['kind']->batch())
+                                                @include('tasks.batch', ['kind' => $st['kind'], 'rows' => $batches[$st['kind']->value] ?? null, 'total' => $st['count'], 'hidden' => ! $isOpen])
+                                            @else
                                                 <div class="task-rows">@foreach ($st['tasks'] as $task)<x-task.car-row :task="$task" :cover="$covers[$task->offer_id] ?? null" :crm="$crm" :hidden="! $isOpen" :queue="$st['key']" :sub="$person ? $task->title : null"/>@endforeach</div>
-                                            </div>
-                                        @endunless
+                                            @endif
+                                        </div>
                                     </div>
                                 @endforeach
                             </div>

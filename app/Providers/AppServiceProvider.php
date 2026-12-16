@@ -195,6 +195,10 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(TransportMoved::class, RecordHistory::class);
         // Чью машину тронул изменяющий запрос — раскладка вкладок до ответа пересчитывает только её (`TabIndex::patch`, 07.12.2026).
         Event::listen(['eloquent.saved: *', 'eloquent.deleted: *'], fn (string $event, array $models) => TabIndex::touch($models[0] ?? null));
+        // Строка выписки привязана или «Не наше», счёт без сделки оплачен — задачи без машины заново после ответа («Разнести
+        // поступления», «Оплатить вывоз»): машину это не трогает, и `TabIndex::patch` их не сверит (16.12.2026).
+        Event::listen(['eloquent.saved: '.\App\Billing\Bank\Transaction::class, 'eloquent.saved: '.\App\Billing\Invoice::class,
+            'eloquent.saved: '.\App\Billing\Payment::class], fn () => \App\Tasks\Sync::looseLater());
         // Файлы письма легли в очередь — в ход машины (`Cars\Progress`), только реально поставленные.
         Event::listen(JobQueued::class, fn (JobQueued $e) => $e->job instanceof ImportThreadFiles && $e->job->announce());
         Event::subscribe(RefreshLogistics::class);

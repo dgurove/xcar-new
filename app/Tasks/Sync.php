@@ -47,13 +47,43 @@ final class Sync
     {
         $managers ??= \Illuminate\Support\Facades\Cache::add('tasks:managers-synced', true, 240);
 
-        return self::guard(fn () => self::run(null, $managers));
+        return self::guard(fn () => \Illuminate\Support\Facades\Cache::lock('tasks:batches', 60)->block(30, fn () => self::run(null, $managers)));
     }
 
-    /** Только эти машины (`TabIndex::patch`). @param list<int> $offerIds @return array{opened: int, closed: int, updated: int} */
+    /**
+     * Только эти машины (`TabIndex::patch`). Пачки — после ответа (`looseLater`): машина ушла из пачки — её число сразу, а не через
+     * полную сборку (16.12.2026, «Оценить 48» после цены оставалось бы 48), но не ценой кнопки. @param list<int> $offerIds
+     * @return array{opened: int, closed: int, updated: int}
+     */
     public static function only(array $offerIds): array
     {
-        return $offerIds ? self::guard(fn () => self::run(array_values(array_unique(array_map('intval', $offerIds))), true)) : ['opened' => 0, 'closed' => 0, 'updated' => 0];
+        if (! $offerIds) {
+            return ['opened' => 0, 'closed' => 0, 'updated' => 0];
+        }
+        self::looseLater();
+
+        return self::guard(fn () => self::run(array_values(array_unique(array_map('intval', $offerIds))), true));
+    }
+
+    /**
+     * Задачи без машины заново — после ответа, один раз на запрос (`defer` по имени): пачки и деньги без сделки («Оплатить вывоз»).
+     * Их меняют и не машины: строка выписки «Не наше», оплаченный счёт вывоза (`AppServiceProvider`). В консоли и очереди — по
+     * окончании команды или задания.
+     */
+    public static function looseLater(): void
+    {
+        if (self::$silent) {
+            return;
+        }
+        \Illuminate\Support\defer(fn () => self::loose(), 'tasks:loose')->always();
+    }
+
+    /** Задачи без машины: их черновики против открытых; под замком — две сверки разом открыли бы одну задачу дважды. */
+    public static function loose(): array
+    {
+        // Замок занят — идёт полная сверка или такая же: она и сверит.
+        return self::guard(fn () => \Illuminate\Support\Facades\Cache::lock('tasks:batches', 30)->get(fn () => self::run(null, false, loose: true))
+            ?: ['opened' => 0, 'closed' => 0, 'updated' => 0]);
     }
 
     /** Задачи не роняют раскладку вкладок: ошибка — в журнал, индекс собран. */
@@ -69,7 +99,7 @@ final class Sync
     }
 
     /** Черновики источников. @param ?list<int> $ids @return list<Draft> */
-    public static function drafts(?array $ids, bool $managers = true): array
+    public static function drafts(?array $ids, bool $managers = true, bool $batches = true): array
     {
         $todos = DB::table('offer_tab_index')->where('kind', 'deal')->whereNotNull('todo')
             ->when($ids !== null, fn ($q) => $q->whereIn('offer_id', $ids ?: [0]))->pluck('todo', 'offer_id')
@@ -83,18 +113,21 @@ final class Sync
             ...Garage::drafts($ids),
             ...Money::drafts($ids),
             ...Unsorted::drafts($ids),
-            ...($ids === null ? Batches::drafts() : []),
+            // Пачки — у полной сборки; у `only` — после ответа (`looseLater`).
+            ...($batches && $ids === null ? Batches::drafts() : []),
             ...($managers ? Managers::drafts($ids) : []),
         ];
     }
 
     /** @param ?list<int> $ids @return array{opened: int, closed: int, updated: int} */
-    private static function run(?array $ids, bool $managers): array
+    private static function run(?array $ids, bool $managers, bool $loose = false): array
     {
         $owners = new Owners;
-        $plan = self::plan(self::drafts($ids, $managers), $owners);
+        $drafts = $loose ? [...Batches::drafts(), ...array_filter(Money::drafts(), fn (Draft $d) => $d->offerId === null)] : self::drafts($ids, $managers);
+        $plan = self::plan($drafts, $owners);
         $open = Task::open()->where('origin', Task::SYSTEM)
-            ->when($ids !== null, fn ($q) => $q->whereIn('offer_id', $ids ?: [0]))
+            ->when($loose, fn ($q) => $q->whereNull('offer_id')->where(fn ($w) => $w->where('key', 'like', 'batch:%')->orWhere('key', 'like', 'money:%')))
+            ->when(! $loose && $ids !== null, fn ($q) => $q->whereIn('offer_id', $ids ?: [0]))
             ->when(! $managers, fn ($q) => $q->where('kind', '!=', Kind::Manager->value))
             ->with('users:id')->get()->keyBy('key');
         $touched = [];
