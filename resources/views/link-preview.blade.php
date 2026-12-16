@@ -5,11 +5,15 @@
     <meta charset="utf-8">
     <title>{{ $subject->title }}</title>
     <meta name="robots" content="noindex, nofollow">
+    @if ($subject->line)
     <meta name="description" content="{{ $subject->line }}">
+    @endif
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="{{ $surface->label() }}">
     <meta property="og:title" content="{{ $subject->title }}">
+    @if ($subject->line)
     <meta property="og:description" content="{{ $subject->line }}">
+    @endif
     <meta property="og:url" content="{{ $url }}">
     <meta property="og:image" content="{{ $image }}">
     @if ($large)
@@ -19,11 +23,15 @@
     @endif
     <meta name="twitter:card" content="{{ $large ? 'summary_large_image' : 'summary' }}">
     <meta name="twitter:title" content="{{ $subject->title }}">
+    @if ($subject->line)
     <meta name="twitter:description" content="{{ $subject->line }}">
+    @endif
     <meta name="twitter:image" content="{{ $image }}">
 </head>
 <body>
     <h1>{{ $subject->title }}</h1>
+    @if ($subject->line)
     <p>{{ $subject->line }}</p>
+    @endif
 </body>
 </html>

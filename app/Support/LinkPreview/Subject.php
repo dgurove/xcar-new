@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
  */
 final readonly class Subject
 {
-    private function __construct(public ?Offer $offer, public string $title, public string $line) {}
+    private function __construct(public ?Offer $offer, public string $title, public ?string $line) {}
 
     public static function from(Request $request, Surface $surface): self
     {
@@ -36,6 +36,8 @@ final readonly class Subject
             return new self($offer, $offer->titleWithYear(), $isDeal ? 'Сделка XCAR' : 'Предложение XCAR');
         }
 
-        return new self(null, $surface->label(), 'Оптовая площадка автомобилей');
+        // Не машина — только название приложения, без подписи (16.12.2026, владелец: «Это не оптовая площадка автомобилей, это просто
+        // XCAR»; слова «оптовая» и «площадка» о нас нигде нет).
+        return new self(null, $surface->label(), null);
     }
 }

@@ -25,7 +25,7 @@
                     @endforeach
                 </div>
                 <span class="pi-kicker">Новый раздел</span>
-                <h2 id="pi-title" class="pi-title">Оптовая закупка</h2>
+                <h2 id="pi-title" class="pi-title">Закупка</h2>
                 <p class="pi-lead">
                     @if ($left > 0)
                         <span class="pi-num nums" data-purchase-intro-target="count" data-to="{{ $left }}">{{ $left }}</span> {{ \App\Support\Plural::of($left, ['ТС ждёт', 'ТС ждут', 'ТС ждут']) }} оценки.<br>Важна цена каждого менеджера

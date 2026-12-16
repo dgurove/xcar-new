@@ -18,12 +18,12 @@ final class PurchaseOpenedNotice extends Notice
 
     public function label(): string
     {
-        return 'Оптовая закупка';
+        return 'Закупка';
     }
 
     public function title(): string
     {
-        return 'Новая оптовая закупка';
+        return 'Новая закупка';
     }
 
     public function text(): ?string
