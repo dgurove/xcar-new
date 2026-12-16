@@ -23,9 +23,14 @@ const PAGES = `pages-${VERSION}-${RESET}`;
 const MEDIA_LIMIT = 300;
 const PAGES_LIMIT = 30;
 // Экраны, которые нельзя показывать из кэша: вход, выход, служебное.
-// Корень — лендинг гостя: вошедшему он редирект в список, из кэша его показывать нельзя.
+// Корень сайта — лендинг гостя: вошедшему он редирект в список, из кэша его показывать нельзя. У CRM и XCAR Tasks корень —
+// экран задач и точка запуска с иконки (`Surface::home`): он из кэша (16.12.2026, Андрей и Владислав в машине на плохой
+// мобильной связи: CRM с иконки висела на заставке, пока сеть не ответит, — копии корня не было никогда, а у сайта была).
 // Страница оплаты `/pay/{code}` — тоже (02.12.2026: из копии возвращалась стёртая почта, а «Оплачено» могло показаться старым).
-const NO_PAGE_CACHE = /^\/($|(login|logout|register|password|passkey|i|offline|dev|live|up|pay)(\/|$))/;
+const ROOT_SCREEN = '__ROOT_SCREEN__' === '1';
+const NO_PAGE_CACHE = ROOT_SCREEN
+    ? /^\/(login|logout|register|password|passkey|i|offline|dev|live|up|pay)(\/|$)/
+    : /^\/($|(login|logout|register|password|passkey|i|offline|dev|live|up|pay)(\/|$))/;
 // Предложения CRM до 04.11.2026 жили на корне и из кэша не показывались — на `/offers` так и остаётся; на сайте `/offers` —
 // каталог, он кэшируется как прежде.
 const NO_LIST_CACHE = self.location.hostname === '__CRM_HOST__' ? /^\/offers$/ : null;
@@ -105,7 +110,8 @@ self.addEventListener('fetch', (event) => {
                 const response = (await event.preloadResponse) || (await fetch(request));
                 if (response.redirected && /\/login(\/|$|\?)/.test(new URL(response.url).pathname)) later(event, caches.delete(PAGES));
                 // `no-store` — экраны менеджера под замком (DeviceGate): с ценами в кэш воркера не ложатся.
-                else if (cacheable && response.ok && (response.headers.get('Content-Type') || '').includes('text/html') && !/no-store/.test(response.headers.get('Cache-Control') || '')) {
+                // Перенаправленный ответ — не копия этого адреса (`/?preset=…` → `/offers`): в кэш не кладём.
+                else if (cacheable && response.ok && !response.redirected && (response.headers.get('Content-Type') || '').includes('text/html') && !/no-store/.test(response.headers.get('Cache-Control') || '')) {
                     // Страница отдаётся браузеру сразу, запись в кэш — следом: иначе <head> со стилями ждал бы диска.
                     // Не записалось — страница всё равно показана из сети, а не «нет связи».
                     later(event, store(PAGES, request, response.clone(), PAGES_LIMIT));

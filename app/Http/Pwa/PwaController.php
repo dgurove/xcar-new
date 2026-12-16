@@ -135,7 +135,9 @@ class PwaController
         $version = self::build();
         // Тумблер замка менеджеров — в версии: включили, и воркер обновится сам, стерев экраны, накопленные до замка.
         $version .= Lock::enabled() ? 'L' : '';
-        $js = str_replace(['__VERSION__', '__RESET__', '__CRM_HOST__'], [$version, self::RESET, config('xcar.crm_host')], file_get_contents(resource_path('sw.js')));
+        // Корень — экран (задачи CRM и XCAR Tasks), а не редирект: его можно показать из кэша при запуске с иконки.
+        $root = in_array(Surface::current(), [Surface::Crm, Surface::Tasks], true) ? '1' : '0';
+        $js = str_replace(['__VERSION__', '__RESET__', '__CRM_HOST__', '__ROOT_SCREEN__'], [$version, self::RESET, config('xcar.crm_host'), $root], file_get_contents(resource_path('sw.js')));
 
         return response($js, 200, ['Content-Type' => 'text/javascript; charset=utf-8', 'Cache-Control' => 'no-cache']);
     }
