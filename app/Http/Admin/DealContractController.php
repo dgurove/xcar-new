@@ -528,6 +528,23 @@ class DealContractController
     }
 
     /**
+     * «Сформировать счёт» шторки `x-deal.invoice-gaps`, когда мешать нечему, а счёта за ТС нет (16.12.2026): счета сделки
+     * пересчитываются той же дверью, что после любой правки (`SyncDealInvoices`). Ручного счёта за ТС больше нет (835137/2026:
+     * «Ещё счёт» ставил 5 % ПРАЙМ при договоре комиссии без НДС и жил рядом с автоматическим). Не встал — словами и в лог.
+     */
+    public function syncInvoices(Request $request, Deal $deal, \App\Offers\Actions\SyncDealInvoices $sync)
+    {
+        abort_unless($request->user()->canEditDeals() && $deal->isLive() && $deal->moneyOpen(), 404);
+        $sync($deal, $request->user());
+        if ($deal->fresh()->hasSaleInvoice()) {
+            return back()->with('toast', 'Счёт сформирован');
+        }
+        \Illuminate\Support\Facades\Log::warning('Счёт за ТС не встал', ['deal' => $deal->id, 'gap' => $deal->fresh()->invoiceGap()]);
+
+        return back()->withErrors(['invoice' => 'Счёт за ТС не встал, нужен разбор: напишите в чат разработки']);
+    }
+
+    /**
      * «Всё верно, отправить» шторки проверки реквизитов (`x-deal.buyer-check`, 26.11.2026): данные сохранены и проверены — сразу то,
      * ради чего проверяли: счёт (`invoice:N`), счёт и ссылку (`bills`), договор (`contract`) или письмо поставщику с реквизитами
      * (`letter` — окно письма на той же странице). Ничего — null.

@@ -14,10 +14,12 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Счёт по сделке руками («Ещё счёт» в CRM): одной строкой — «Транспортное средство» или «Подбор ТС» на сумму, что вписал
+ * Счёт по сделке руками («Ещё счёт» в CRM): одной строкой — «Подбор ТС» или прочее на сумму, что вписал
  * сотрудник (форма подставляет цену минус вознаграждение менеджера, у подбора — подбор). Строки «Агентское вознаграждение»
  * и зачёта нет (18.11.2026: вознаграждения мы не выплачиваем, наш счёт — сразу за вычетом его).
- * НДС — ставкой продавца (`IssueInvoice`): в сумме, а у контрагента с «НДС сверху» — прибавлен к строке.
+ * НДС — ставкой продавца (`IssueInvoice`): в сумме, а у контрагента с «НДС сверху» — прибавлен к строке. Счёт за ТС (сейчас — только
+ * продажа на аукционе вне системы, `SellAtAuction`) — ставкой договора, как у `SyncDealInvoices` (`DealContract::vatRate`: по комиссии —
+ * НДС поставщика, а не 5 % ПРАЙМ).
  */
 final class IssueDealInvoice
 {
@@ -41,7 +43,9 @@ final class IssueDealInvoice
                 ChargeKind::Selection => $deal->feeSeller(),
                 default => Seller::Prime,
             };
-            $invoice = ($this->issue)($party, $by, 'issued', $kind, $dueAt, lines: $lines, dealId: $deal->id, offerId: $offer->id, notes: $notes, seller: $seller);
+            // Договора может не быть (аукцион без ДКП) — ставка по той же двери, но без записи договора.
+            $vat = $kind === ChargeKind::Sale ? ($deal->contract ?? (new \App\Offers\DealContract)->setRelation('deal', $deal))->vatRate() : null;
+            $invoice = ($this->issue)($party, $by, 'issued', $kind, $dueAt, lines: $lines, dealId: $deal->id, offerId: $offer->id, notes: $notes, seller: $seller, vatRate: $vat);
             $offer->log(OfferEventType::Note, $by, ['text' => \App\Billing\PayOffer::invoiceName($invoice).' на '.Money::rub($invoice->total).', платит '.$party->name]);
 
             return $invoice;

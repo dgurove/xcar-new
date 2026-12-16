@@ -17,14 +17,33 @@
                 </x-money.payment>
             </div>
         @else
-            @php $base = $deal->paidRewardBase(); @endphp
-            <p class="mb-3 text-ink-muted">По счёту уже заплатили {{ Money::rub($payment->amount) }}: @if ($base !== null)счёт не меняется, вознаграждение только сверху@else сумма и вознаграждение не правятся@endif</p>
+            @php
+                $base = $deal->paidRewardBase();
+                // Оплачен только подбор ссылкой — счёт за ТС правится за счёт вознаграждения (16.12.2026, `Deal::paidLinkOnly`).
+                $link = $deal->paidLinkOnly();
+            @endphp
+            <p class="mb-3 text-ink-muted">@if ($link !== null)Подбор уже оплачен {{ Money::rub($link) }}: сумма сделки та же, счёт за ТС меняется за счёт вознаграждения@else{{ "" }}По счёту уже заплатили {{ Money::rub($payment->amount) }}: @if ($base !== null)счёт не меняется, вознаграждение только сверху@else сумма и вознаграждение не правятся@endif{{ "" }}@endif</p>
             <div class="list">
                 <x-money.payment :payment="$payment" :slip="'/work/money/invoices/'.$invoice->id.'/payments/'.$payment->id.'/slip'" staff/>
             </div>
-            {{-- Вознаграждение сверху от той же суммы (`Deal::paidRewardBase`): пустое — «не указано». Было в сумме — то же число, сверху
-                 от суммы без него: всего и счёт не меняются, пустое поле его не стирает. --}}
-            @if ($base !== null)
+            @if ($link !== null)
+                {{-- Вознаграждение — что останется: сумма − наличные − подбор − счёт (`paid_link_controller`, сервер считает так же). --}}
+                <form method="post" action="/work/deals/{{ $deal->id }}/money" class="mt-4 flex flex-col gap-3"
+                    data-controller="paid-link" data-paid-link-base-value="{{ (int) $deal->salePrice() - (int) $deal->contract?->cash_part - $link }}" data-action="input->paid-link#paint">
+                    @csrf
+                    @method('PUT')
+                    <input type="hidden" name="keep_paid" value="1">
+                    <div class="fields">
+                        <x-ui.field name="car_price" label="Счёт за ТС" digits :value="old('car_price', Money::nums((int) $deal->carPrice()))" data-paid-link-target="car"/>
+                    </div>
+                    <div class="list">
+                        <div class="row sale-row"><span class="sale-row-label">Вознаграждение</span><span class="sale-row-value nums" data-paid-link-target="reward">{{ Money::rub((int) $deal->commission) }}</span><x-ui.chevron-space/></div>
+                    </div>
+                    <x-ui.sheet-foot>Сохранить</x-ui.sheet-foot>
+                </form>
+            @elseif ($base !== null)
+                {{-- Вознаграждение сверху от той же суммы (`Deal::paidRewardBase`): пустое — «не указано». Было в сумме — то же число, сверху
+                     от суммы без него: всего и счёт не меняются, пустое поле его не стирает. --}}
                 <form method="post" action="/work/deals/{{ $deal->id }}/money" class="mt-4 flex flex-col gap-3">
                     @csrf
                     @method('PUT')

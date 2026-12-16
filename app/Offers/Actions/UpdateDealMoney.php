@@ -47,7 +47,19 @@ final class UpdateDealMoney
             $base = $deal->paidRewardBase();
             $rewardOnly = $base !== null && $onTop === true && $sum === $base && ($scheme === null || $scheme === $deal->schemeOf())
                 && ! ($setCash && ($cash ?: null) !== ($deal->contract?->cash_part ?: null)) && ! $setOwner && ! $setCost && ! $setCarPrice;
-            if (! $rewardOnly) {
+            // Подбор оплачен, счёт за ТС нет (`Deal::paidLinkOnly`): счёт за ТС правится, если оплаченный подбор остаётся тем же —
+            // сумма, наличные, схема и закупочная прежние, вознаграждение = сумма − наличные − счёт − подбор (16.12.2026).
+            $link = $deal->paidLinkOnly();
+            $carOnly = $link !== null && $setCarPrice && $carPrice !== null && ! $onTop && ($sum === null || $sum === $deal->salePrice())
+                && ($scheme === null || $scheme === $deal->schemeOf()) && ! $setOwner && ! $setCost
+                && ! ($setCash && ($cash ?: null) !== ($deal->contract?->cash_part ?: null))
+                && $commission === (int) $deal->salePrice() - (int) $deal->contract->cash_part - $carPrice - $link;
+            if ($carOnly && ($carPrice < (int) $deal->cost || $commission < 0)) {
+                throw ValidationException::withMessages(['car_price' => $carPrice < (int) $deal->cost
+                    ? 'Не меньше закупочной '.Money::rub((int) $deal->cost)
+                    : 'Не больше '.Money::rub((int) $deal->salePrice() - (int) $deal->contract->cash_part - $link).': сумма минус оплаченный подбор']);
+            }
+            if (! $rewardOnly && ! $carOnly) {
                 throw ValidationException::withMessages(['commission' => $base !== null
                     ? 'По счёту уже платили: вознаграждение только сверху, сумма и счёт те же'
                     : 'По счёту сделки уже платили, сначала нужно отменить оплату']);

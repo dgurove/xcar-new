@@ -13,9 +13,10 @@ use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 
 /**
- * Счёт по сделке из CRM: плательщик — менеджер, его покупатель или вендор (за
- * вознаграждение), база — по виду, строки собирает `IssueDealInvoice`:
- * «Транспортное средство» и «Агентское вознаграждение».
+ * Счёт по сделке из CRM («Ещё счёт»): плательщик — менеджер, его покупатель или новый, база — по виду, строку собирает
+ * `IssueDealInvoice`. Только подбор и прочее: счёт за ТС один и ставится сам (`SyncDealInvoices`), его сумма, НДС и плательщик
+ * меняются в сделке (16.12.2026, владелец по 835137/2026: ручной второй счёт за ТС встал с НДС 5 % ПРАЙМ при договоре
+ * комиссии без НДС — «колхоз»).
  */
 class InvoiceController
 {
@@ -32,17 +33,16 @@ class InvoiceController
             'parties' => Party::where('is_self', false)->orderBy('name')->pluck('name', 'id')->put('new', 'Новый плательщик'),
             'existing' => $deal->invoices()->with('party')->get(),
             'due' => $position?->deadline_at?->toDateString() ?? now()->addDays(14)->toDateString(),
-            'kinds' => [ChargeKind::Sale->value => ChargeKind::Sale->label(), ChargeKind::Selection->value => ChargeKind::Selection->label(), ChargeKind::Other->value => ChargeKind::Other->label()],
-            // Сумма по виду (18.11.2026: наш счёт — за вычетом вознаграждения менеджера): продажа — цена подтверждения минус
-            // вознаграждение (у гаражной — закупочная), подбор — то, что менеджер платит за подбор (`Deal::selectionDue`; у ПРАЙМ
-            // — услуги подбора `Deal::ours`).
+            'kinds' => [ChargeKind::Selection->value => ChargeKind::Selection->label(), ChargeKind::Other->value => ChargeKind::Other->label()],
+            // Сумма по виду (18.11.2026: наш счёт — за вычетом вознаграждения менеджера): подбор — то, что менеджер платит за подбор
+            // (`Deal::selectionDue`; у ПРАЙМ — услуги подбора `Deal::ours`).
             'bases' => [
-                'sale' => $deal->amount !== null ? max(0, $deal->amount - (int) $deal->commission) : $deal->base(),
                 'selection' => $deal->rewardPending() && ! $deal->namesBuyer() ? null : max(0, (int) ($deal->paysSelection() || $deal->isGarageManager() ? $deal->selectionDue() : $deal->ours())),
-                'other' => $deal->amount !== null ? max(0, $deal->amount - (int) $deal->commission) : $deal->base(),
+                // Прочее — без подстановки: цена минус вознаграждение здесь была бы тем же счётом за ТС под другим словом.
+                'other' => null,
             ],
             'partyKinds' => PartyKind::options(),
-            'kind' => $deal->paysSelection() || $deal->isGarageManager() ? ChargeKind::Selection->value : ChargeKind::Sale->value,
+            'kind' => $deal->paysSelection() || $deal->isGarageManager() ? ChargeKind::Selection->value : ChargeKind::Other->value,
         ]);
     }
 
@@ -55,9 +55,9 @@ class InvoiceController
             'party_id' => ['required', Rule::when(fn () => $request->input('party_id') !== 'new', ['exists:billing_parties,id'])],
             'party_name' => ['required_if:party_id,new', 'nullable', 'string', 'max:200'], 'party_kind' => ['nullable', Rule::enum(PartyKind::class)],
             'party_inn' => ['nullable', 'digits_between:10,12'], 'party_phone' => ['nullable', 'string', 'max:20'],
-            'kind' => ['required', 'in:sale,selection,other'], 'title' => ['nullable', 'string', 'max:160'],
+            'kind' => ['required', 'in:selection,other'], 'title' => ['required_if:kind,other', 'nullable', 'string', 'max:160'],
             'amount' => ['required', 'numeric', 'min:1'], 'due_at' => ['required', 'date'], 'notes' => ['nullable', 'string', 'max:1000'],
-        ]);
+        ], ['title.required_if' => 'Нужна строка счёта: за что']);
         $party = $data['party_id'] === 'new'
             ? Party::create(['kind' => PartyKind::tryFrom($data['party_kind'] ?? '') ?? PartyKind::Person, 'name' => $data['party_name'], 'inn' => $data['party_inn'] ?? null, 'phone' => $data['party_phone'] ?? null])
             : Party::findOrFail($data['party_id']);

@@ -173,6 +173,43 @@ class RewardOnTopTest extends TestCase
         $this->assertEqualsWithDelta(1020000, $this->invoice($deal)->total, 0.01);
     }
 
+    /**
+     * Подбор ссылкой оплачен, счёт за ТС нет (16.12.2026, 835137/2026, `Deal::paidLinkOnly`): счёт за ТС правится в шторке «Деньги
+     * сделки», вознаграждение — что осталось; оплаченный подбор тот же. Ручного счёта за ТС («Ещё счёт») нет, а счёт за ТС по
+     * договору комиссии без НДС поставщика — без НДС, и у ручной двери (`IssueDealInvoice`).
+     */
+    public function test_paid_link_moves_car_invoice_and_reward(): void
+    {
+        $deal = $this->deal();
+        $this->money($deal, ['commission' => '30 000', 'reward_in_sum' => '1', 'car_price' => '1 000 000']);
+        $deal = $deal->fresh();
+        $link = $deal->issuedInvoices()->where('kind', ChargeKind::Selection)->where('state', '!=', InvoiceState::Void)->sole();
+        $this->assertEqualsWithDelta(20000, $link->total, 0.01);
+        app(RecordPayment::class)($link->fresh(), $this->admin, 20000, now(), PaymentSource::Bank);
+        $deal = $deal->fresh();
+        $this->assertFalse($deal->moneyEditable());
+        $this->assertSame(20000, $deal->paidLinkOnly());
+
+        // Ниже закупочной — нельзя.
+        $this->actingAs($this->admin)->put('http://crm.xcar.localhost/work/deals/'.$deal->id.'/money', ['keep_paid' => '1', 'car_price' => '900 000'])
+            ->assertSessionHasErrors('car_price');
+        $this->money($deal, ['keep_paid' => '1', 'car_price' => '980 000']);
+        $deal->refresh();
+        $this->assertSame(50000, $deal->commission, '1 050 000 − 980 000 − оплаченные 20 000');
+        $this->assertSame(1050000, $deal->amount, 'сумма сделки та же');
+        $car = $this->invoice($deal);
+        $this->assertEqualsWithDelta(980000, $car->total, 0.01);
+        $this->assertNull($car->vat_rate, 'комиссия без НДС поставщика — без НДС');
+        $this->assertSame($link->id, $deal->issuedInvoices()->where('kind', ChargeKind::Selection)->where('state', '!=', InvoiceState::Void)->sole()->id, 'оплаченный подбор не перевыставлен');
+
+        // «Ещё счёт» за ТС не выставляет.
+        $this->actingAs($this->admin)->post('http://crm.xcar.localhost/work/invoices?offer='.$deal->offer->number,
+            ['party_id' => $car->party_id, 'kind' => 'sale', 'amount' => '4060000', 'due_at' => now()->toDateString()])->assertSessionHasErrors('kind');
+        // Ручная дверь счёта за ТС (аукцион) — ставка договора, а не 5 % ПРАЙМ.
+        $manual = app(\App\Billing\Actions\IssueDealInvoice::class)($deal, $this->admin, $car->party, ChargeKind::Sale, 980000, now()->addDays(3));
+        $this->assertNull($manual->vat_rate);
+    }
+
     public function test_reprice_keeps_reward_on_top(): void
     {
         $deal = $this->deal();

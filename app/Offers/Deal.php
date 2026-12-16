@@ -2315,6 +2315,26 @@ class Deal extends Model implements HasMedia
         return (int) $this->salePrice() - ($this->rewardOnTop() ? 0 : (int) $this->commission);
     }
 
+    /**
+     * Подбор ссылкой уже оплачен, а счёт за ТС — нет (16.12.2026, владелец по 835137/2026: Андрей просил счёт 4 060 000 вместо
+     * 4 047 619, а окно денег после оплаты подбора закрылось целиком, и Алина выставила второй счёт руками с НДС 5 %): счёт за ТС
+     * правится, остаток уходит из вознаграждения — подбор остаётся тем, что заплатили. Отдаёт оплаченный подбор; null — нельзя:
+     * заявка ждёт ответа, по счёту за ТС платили, вознаграждение сверху, гараж, не ПРАЙМ / Р.О.С.
+     */
+    public function paidLinkOnly(): ?int
+    {
+        if (! $this->moneyKnown() || $this->rewardOnTop() || ! $this->splitsSelection()) {
+            return null;
+        }
+        $locked = $this->shownInvoices()->filter(fn (Invoice $i) => $i->state !== InvoiceState::Void
+            && ($i->claims->isNotEmpty() || $i->payments->contains(fn ($p) => ! $p->source->isSoft() && ! $p->voided_at)));
+        if ($locked->isEmpty() || $locked->contains(fn (Invoice $i) => $i->kind !== ChargeKind::Selection || $i->claims->isNotEmpty() || $i->state !== InvoiceState::Paid)) {
+            return null;
+        }
+
+        return (int) round((float) $locked->sum('total'));
+    }
+
     /** Деньги сделки правятся, пока за наши счета не платили: счета, что ставятся сами, перевыставит `SyncDealInvoices`. */
     public function moneyEditable(): bool
     {

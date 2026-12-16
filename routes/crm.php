@@ -211,6 +211,8 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         Route::put('/work/deals/{deal}/contract/fill', [DealContractController::class, 'fill']);
         Route::post('/work/deals/{deal}/buyer-new', [DealContractController::class, 'buyerNew']);
         Route::put('/work/deals/{deal}/invoice-data', [DealContractController::class, 'invoiceData']);
+        // Счёт за ТС не встал, а мешать нечему — пересчитать счета сделки (16.12.2026: вместо ручного счёта «Ещё счёт»).
+        Route::post('/work/deals/{deal}/invoices/sync', [DealContractController::class, 'syncInvoices']);
         Route::put('/work/deals/{deal}/payer', [DealContractController::class, 'payer']);
         // Собственник по договору комиссии ПРАЙМ (25.11.2026): поставщик, из договора комиссии, физлицо, ИП или организация.
         Route::put('/work/deals/{deal}/owner', [DealContractController::class, 'owner']);

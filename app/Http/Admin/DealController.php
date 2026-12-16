@@ -552,6 +552,14 @@ class DealController
 
             return back()->with('toast', 'Сумма сделки '.Money::rub($sum));
         }
+        // Подбор оплачен, счёт за ТС нет (шторка `x-deal.money-lock`, `Deal::paidLinkOnly`): вписан только счёт — вознаграждение то,
+        // что остаётся от суммы сделки за ним и оплаченным подбором; сумма, схема и наличные прежние.
+        if ($request->boolean('keep_paid') && isset($data['car_price']) && ($link = $deal->paidLinkOnly()) !== null) {
+            $update($deal, $request->user(), (int) $deal->salePrice() - (int) $deal->contract->cash_part - (int) $data['car_price'] - $link,
+                carPrice: (int) $data['car_price'], setCarPrice: true);
+
+            return back()->with('toast', 'Счёт за ТС '.Money::rub((int) $data['car_price']));
+        }
         // Сколько на счёт за ТС ПРАЙМ / Р.О.С. (25.11.2026, шкала «в счёт | ссылкой» шторки) — вместе с ценой, счета ставит `UpdateDealMoney`.
         $update($deal, $request->user(), $commission, $scheme, isset($data['share']) ? (int) $data['share'] : null, sum: $sum, onTop: $onTop,
             cash: $data['cash_part'] ?? null, setCash: $cashSent,

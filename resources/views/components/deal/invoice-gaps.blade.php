@@ -46,7 +46,7 @@
                 </div>
             @endif
         @else
-            <p class="mb-3 text-ink-muted">Счёт не встал сам, нужно выставить руками</p>
+            <p class="mb-3 text-ink-muted">Счёт не встал сам</p>
         @endif
         @if ($fields && $canEdit)
             {{-- Вид покупателя — сегментом, поля счёта своего вида (18.11.2026, владелец: «тут же должно быть указание типа покупателя,
@@ -95,9 +95,13 @@
             <x-deal.money-sheet :deal="$deal" submit="Сформировать счёт" :sheet="$id"/>
         @else
             <div class="sheet-foot flex flex-col gap-2">
-                {{-- Мешать нечему, а счёта нет — выставить руками тут же (04.12.2026: «в «Деньгах»» вело в блок, которого нет). --}}
+                {{-- Мешать нечему, а счёта нет — пересчитать счета сделки (16.12.2026; до того — ручной «Ещё счёт», и он вставал с НДС
+                     ПРАЙМ мимо договора). --}}
                 @if (! $blockers && $canEdit && $deal->moneyOpen())
-                    <a href="/work/invoices/new?offer={{ $deal->offer?->number }}" class="btn btn-accent w-full" data-turbo-frame="_top">Выставить счёт</a>
+                    <form method="post" action="/work/deals/{{ $deal->id }}/invoices/sync" data-turbo-frame="_top">
+                        @csrf
+                        <x-ui.button block>Сформировать счёт</x-ui.button>
+                    </form>
                 @endif
                 @if (isset($blockers['buyer']) && $canEdit)
                     <button type="button" class="btn btn-accent w-full" data-controller="emit" data-action="sheet#close emit#send" data-emit-event-param="deal-buyer-pick-{{ $deal->id }}:open">Выбрать покупателя</button>
