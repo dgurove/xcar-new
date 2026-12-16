@@ -291,6 +291,9 @@
   --control-bg: #fff; --control-hover: #f3f3f5;
   --control-rim: inset 0 1px .5px rgb(255 255 255 / .95), 0 0 0 .5px rgb(0 0 0 / .07);
   --lift-control: 0 2px 8px rgb(0 0 0 / .07);
+  /* Цветное (`surface-tint`): блик сверху, как у белых, без серой обводки; тень — свечением цвета заливки. */
+  --tint-rim: inset 0 1px .5px rgb(255 255 255 / .5);
+  --lift-tint: 0 2px 10px color-mix(in srgb, var(--color-accent) 45%, transparent);
   --float-bg: #fff;
   --lift-float: 0 1px 3px rgb(0 0 0 / .05), 0 8px 24px rgb(0 0 0 / .1);
   --float-gap: max(.5rem, calc(var(--safe-bottom) - .8125rem));
@@ -413,9 +416,11 @@ html.kb-open { --home-gap: 0px; }
 @utility surface-control { background: var(--control-bg); box-shadow: var(--control-rim), var(--lift-control); }
 @utility surface-float { background: var(--float-bg); box-shadow: var(--control-rim), var(--lift-float); }
 /* Цветное — выбранная пилюля, текущий раздел шапки, главная кнопка (16.12.2026, владелец: «само выделение некрасивое»): как
-   prominent-кнопка iOS, сплошная заливка акцентом и белый текст; блик, кромка и тень — материал белого и стекла, у заливки их
-   нет (до того лайм ложился поверх `surface-control` с белой линией сверху и серой обводкой). Наведение — `accent-hover` у класса. */
-@utility surface-tint { background: var(--color-accent); color: #fff; box-shadow: none; }
+   prominent-кнопка iOS, сплошная заливка акцентом и белый текст, без серой обводки (до того лайм ложился поверх `surface-control`
+   с серой обводкой). Блик сверху — как у белых (`--tint-rim`), тень — свечение цвета заливки (`--lift-tint`; 16.12.2026,
+   владелец: «почему у зелёных кнопок нету тени, как у белых», из трёх вариантов выбрал свечение и «верхний блик тоже»).
+   Наведение — `accent-hover` у класса. */
+@utility surface-tint { background: var(--color-accent); color: #fff; box-shadow: var(--tint-rim), var(--lift-tint); }
 /* Зона касания (16.12.2026, Apple HIG: «a button needs a hit region of at least 44x44 pt», видимое — не меньше 28): невидимая
    площадка не меньше 44×44 по центру нажимаемого, вид не меняется. Два варианта одной двери — каким псевдоэлементом: у кого
    `::before` занят (точка метки, «Сохраняем…» кнопки у `::after`) — другим. Сторож — `scripts/tap-audit.mjs`. */
