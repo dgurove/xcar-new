@@ -7,7 +7,7 @@ import { ceilThousand } from '../lib/floor';
 // сразу: упала — «Оставить», выросла — «Спросить» (`x-offer.reprice`); «Применить» живая, когда решено по всем. Новая цена правится — «→ N» и «станет ниже закупочной» идут за ней.
 // «Всем оставить / обновить / спросить» — одним нажатием (недоступное у строки не трогается).
 export default class extends Controller {
-    static targets = ['price', 'asking', 'askingLoss', 'min', 'show', 'row', 'to', 'loss', 'submit', 'reward', 'rewardBox'];
+    static targets = ['price', 'asking', 'askingLoss', 'min', 'show', 'row', 'to', 'loss', 'submit', 'reward', 'rewardBox', 'amountBox', 'dealAmount'];
     static values = { publish: Number, share: { type: Number, default: 0.6 } };
 
     connect() {
@@ -36,14 +36,14 @@ export default class extends Controller {
 
     // Разница вознаграждения (16.11.2026, `x-deal.reward-split`): цена сделки минус закупочная — новая при «Обновить»,
     // иначе прежняя; ползунок и процент идут за ней.
-    rewardMargin(price) {
+    rewardMargin(price, typed = null) {
         if (!this.hasRewardBoxTarget) return;
         const box = this.rewardBoxTarget;
         const el = box.querySelector('[data-controller~="reward"]');
         if (!el || !Number(box.dataset.amount)) return;
         const update = this.element.querySelector('input[name="deal"]:checked')?.value === 'update';
         const cost = update && price ? price : Number(box.dataset.cost);
-        const m = String(Number(box.dataset.amount) - cost);
+        const m = String((update && typed ? typed : Number(box.dataset.amount)) - cost);
         if (el.dataset.rewardMarginValue !== m) el.dataset.rewardMarginValue = m;
     }
 
@@ -51,10 +51,15 @@ export default class extends Controller {
         const price = this.price;
         this.toTargets.forEach((el) => { el.textContent = price ? nums(price) : '—'; });
         let ready = Boolean(price);
+        // «Обновить» по сделке — поле новой суммы сделки (16.12.2026); вписанная сумма — вместо прежней в проверке «в минус».
+        const dealUpdate = this.element.querySelector('input[name="deal"]:checked')?.value === 'update';
+        if (this.hasAmountBoxTarget) this.amountBoxTarget.hidden = !dealUpdate;
+        const typed = dealUpdate && this.hasDealAmountTarget ? rubles(this.dealAmountTarget.value) : null;
         for (const row of this.rowTargets) {
             const picked = row.querySelector('input[type=radio]:checked');
             if (!picked) ready = false;
-            const amount = Number(row.dataset.amount) || 0;
+            const own = this.hasDealAmountTarget && row.contains(this.dealAmountTarget);
+            const amount = (own && typed) || Number(row.dataset.amount) || 0;
             const loss = row.querySelector('[data-reprice-target="loss"]');
             const under = picked && picked.value !== 'keep' && price && amount && amount <= price;
             // Владелец 04.11.2026: «пиши не „станет ниже закупочной“, а „закупочная станет выше цены продажи“».
@@ -78,7 +83,7 @@ export default class extends Controller {
             const min = asking && from && asking > from ? Math.round((from + (asking - from) * this.shareValue) / 1000) * 1000 : asking;
             this.minTarget.placeholder = min ? nums(min) : '';
         }
-        this.rewardMargin(price);
+        this.rewardMargin(price, typed);
         // «Пока думает — показать всем» — только когда по сделке выбрано «Спросить».
         if (this.hasShowTarget) {
             this.showTarget.hidden = this.element.querySelector('input[name="deal"]:checked')?.value !== 'ask';

@@ -746,6 +746,19 @@
                             && $deal->paysSupplierSelf() && $deal->contract?->buyer_user_id && ! $deal->buyerLocked()
                             && (\App\Offers\Actions\BuyerChangedForSupplier::exitFrom($stage) || ($stage->isRequisitesStep() && ! $stage->isReissueStep() && in_array($position->letterStatus(), ['sent', 'replied'], true)));
                     @endphp
+                    {{-- Сумма сделки ниже закупочной (16.12.2026, Tank 300 Дикальчука: после переоценки «Обновить» сумма осталась прежней,
+                         и сотрудники с менеджером не понимали, куда вписать новую): строкой и кнопкой в шторку денег, где сумма правится. --}}
+                    @php
+                        $belowCost = $deal && $position->track === \App\Workflow\Track::Sale && $rewardEvent === 'deal-money-'.$deal->id && $deal->belowCost();
+                        // Главная кнопка шага одна: сумма важнее напоминания, оно — серым.
+                        $belowCost && $nudgeMain = false;
+                    @endphp
+                    @if ($belowCost)
+                        <p class="mt-2 text-danger">Сумма сделки {{ Money::rub((int) $deal->salePrice()) }} ниже закупочной {{ Money::rub((int) $deal->cost) }}</p>
+                        <div class="step-acts mt-2">
+                            <button type="button" class="btn btn-s btn-accent step-main" data-controller="emit" data-action="emit#send" data-emit-event-param="deal-money-{{ $deal->id }}:open">Указать сумму сделки</button>
+                        </div>
+                    @endif
                     @if (($wantsInvoice || $billNeeded || $moves->isNotEmpty() || $stage->template_id || $requests || $payNow->isNotEmpty() || $nudgeUrl || $rewardHere || $buyerChange))
                         @php
                             // Письмо с реквизитами без реквизитов — не кнопкой, а чего не хватает (03.11.2026, владелец: «почему

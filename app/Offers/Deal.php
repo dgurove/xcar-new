@@ -2196,6 +2196,21 @@ class Deal extends Model implements HasMedia
         return (bool) $this->offer?->pickup()?->isOpen() && ! $this->buyerPicksUp();
     }
 
+    /**
+     * Сумма сделки за вычетом вознаграждения в сумме ниже закупочной, и вопроса менеджеру о новой цене нет (16.12.2026, Tank 300
+     * Дикальчука: переоценку применили «Обновить», закупочная стала 1 629 000 при сумме 1 570 000, и никто не видел, где вписать
+     * новую). Тогда в «Ходе сделки» — «Сумма сделки ниже закупочной» и «Указать сумму сделки». Гаражная — своими деньгами, не здесь.
+     */
+    public function belowCost(): bool
+    {
+        if (! $this->isActive() || $this->amount === null || $this->cost === null || $this->isGarage() || $this->via) {
+            return false;
+        }
+        $ours = (int) $this->salePrice() - ($this->rewardOnTop() ? 0 : (int) $this->commission);
+
+        return $ours < (int) $this->cost && ! RepriceAsk::open()->where('deal_id', $this->id)->exists();
+    }
+
     /** Разница между ценой подтверждения и закупочной; без закупочной — null. */
     public function margin(): ?int
     {

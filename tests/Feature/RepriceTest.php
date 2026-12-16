@@ -240,6 +240,53 @@ class RepriceTest extends TestCase
         app(ApplyReprice::class)($this->offer->fresh()->pendingReprice, $this->admin, 400000, [], 'update');
     }
 
+    /**
+     * Р.О.С. и единый счёт ПРАЙМ (16.12.2026, Tank 300 Дикальчука): у них не было «Спросить», «Обновить» поднимало закупочную выше
+     * суммы сделки, и вписать новую было негде. Теперь: «Обновить» без новой суммы, когда прежней не хватает, — ошибка; с суммой —
+     * сумма сделки новая; «Спросить» — вопрос менеджеру (у единого счёта — заявленная, не закупочная); сумма ниже закупочной без
+     * вопроса — `Deal::belowCost`.
+     */
+    public function test_ros_and_prime_deal_rise_needs_new_sum_or_question(): void
+    {
+        $deal = app(AcceptBid::class)(app(PlaceBid::class)($this->offer, $this->roman, 1050000), $this->admin, 20000, scheme: DealScheme::Ros);
+        $this->pickedUp();
+        $this->assertNotNull(RepriceAsk::shownFor($this->roman, $deal->fresh(), $this->offer->fresh(), 594762, 1100000), 'у Р.О.С. есть «Спросить»');
+
+        app(UpdateOffer::class)($this->offer->fresh(), ['floor_price' => 1100000], $this->admin);
+        try {
+            app(ApplyReprice::class)($this->offer->fresh()->pendingReprice, $this->admin, 1100000, [], 'update');
+            $this->fail('сумма 1 050 000 ниже новой закупочной — нужна новая');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('deal_amount', $e->errors());
+        }
+        $this->assertSame(594762, $deal->fresh()->cost, 'ничего не поменялось');
+        try {
+            app(ApplyReprice::class)($this->offer->fresh()->pendingReprice, $this->admin, 1100000, [], 'update', dealAmount: 1110000);
+            $this->fail('1 110 000 минус вознаграждение 20 000 ниже 1 100 000');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('deal_amount', $e->errors());
+        }
+        app(ApplyReprice::class)($this->offer->fresh()->pendingReprice, $this->admin, 1100000, [], 'update', dealAmount: 1200000);
+        $deal = $deal->fresh();
+        $this->assertSame([1100000, 1200000], [(int) $deal->cost, (int) $deal->amount]);
+        $this->assertFalse($deal->belowCost());
+
+        // Ещё рост, «Спросить» — вопрос менеджеру закупочной.
+        app(UpdateOffer::class)($this->offer->fresh(), ['floor_price' => 1250000], $this->admin);
+        app(ApplyReprice::class)($this->offer->fresh()->pendingReprice, $this->admin, 1250000, [], 'ask');
+        $ask = RepriceAsk::sole();
+        $this->assertSame([1100000, 1250000], [$ask->shown_from, $ask->shown_to]);
+        $this->assertFalse($deal->fresh()->belowCost(), 'вопрос открыт — ждём менеджера');
+        $ask->update(['state' => RepriceAsk::VOID]);
+        $deal->forceFill(['cost' => 1250000])->save();
+        $this->assertTrue($deal->fresh()->belowCost(), 'сумма 1 200 000 − 20 000 ниже закупочной 1 250 000');
+
+        // Единый счёт ПРАЙМ — заявленная (закупочная вверх до тысячи), не сама закупочная.
+        $deal->forceFill(['scheme' => DealScheme::Prime])->save();
+        $this->assertTrue($deal->fresh()->hidesCost());
+        $this->assertSame([1251000, 1300000], RepriceAsk::shownFor($this->roman, $deal->fresh(), $this->offer->fresh(), 1250001, 1299500));
+    }
+
     private function pickedUp(): void
     {
         $stage = $this->offer->fresh()->position(Track::Sale)->stage;

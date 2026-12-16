@@ -133,6 +133,15 @@
                                 @endif
                             </div>
                             <p class="text-sm text-danger" data-reprice-target="loss" hidden></p>
+                            {{-- «Обновить» — новая сумма сделки тут же (16.12.2026, Tank 300 Дикальчука: закупочная стала выше суммы сделки, а
+                                 вписать новую было негде); пусто — прежняя, если её хватает (`ApplyReprice::choices`). --}}
+                            @unless ($dealLocked || $deal->isGarage() || $deal->amount === null)
+                                <div class="fields" data-reprice-target="amountBox" hidden>
+                                    <x-ui.field name="deal_amount" label="Сумма сделки" :id="$id.'-deal-amount'" digits :placeholder="Money::nums((int) $deal->salePrice())"
+                                        :value="old('deal_amount')" data-reprice-target="dealAmount" data-action="input->reprice#update"/>
+                                </div>
+                                @error('deal_amount')<p class="field-error">{{ $message }}</p>@enderror
+                            @endunless
                             {{-- Вознаграждение — тут же (13.11.2026, владелец: в переоценке его «оч не хватает»): то же поле, что в
                                  «Деньгах» сделки (`UpdateDealMoney`), пока по счёту не платили. С 16.11.2026 — ползунком, суммой
                                  или процентом от разницы (`x-deal.reward-split`): разница — цена сделки минус закупочная, при

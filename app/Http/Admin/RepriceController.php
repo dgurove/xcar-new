@@ -32,13 +32,14 @@ class RepriceController
     public function apply(Request $request, Offer $offer, Reprice $reprice, ApplyReprice $apply)
     {
         abort_unless($reprice->offer_id === $offer->id, 404);
-        $request->merge(array_map(fn ($v) => blank($v) ? null : Money::rubles($v), $request->only(['price', 'publish_price', 'asking_price', 'min_bid_price', 'commission'])));
+        $request->merge(array_map(fn ($v) => blank($v) ? null : Money::rubles($v), $request->only(['price', 'publish_price', 'asking_price', 'min_bid_price', 'commission', 'deal_amount'])));
         $data = $request->validate([
             'price' => ['required', 'integer', 'min:1'],
             'publish_price' => ['nullable', 'integer', 'min:1'],
             'asking_price' => ['nullable', 'integer', 'min:1'],
             'min_bid_price' => ['nullable', 'integer', 'min:1'],
             'commission' => ['nullable', 'integer', 'min:0'],
+            'deal_amount' => ['nullable', 'integer', 'min:1'],
             'bids' => ['array'],
             'bids.*' => [Rule::in([ApplyReprice::KEEP, ApplyReprice::UPDATE, ApplyReprice::ASK])],
             'deal' => ['nullable', Rule::in([ApplyReprice::KEEP, ApplyReprice::UPDATE, ApplyReprice::ASK])],
@@ -83,7 +84,8 @@ class RepriceController
             throw ValidationException::withMessages(['commission' => 'Не больше суммы сделки '.Money::rub($deal->salePrice())]);
         }
         DB::transaction(function () use ($apply, $reprice, $request, $data, $prices, $publish, $reward, $deal, $commission) {
-            $apply($reprice, $request->user(), $data['price'], $data['bids'] ?? [], $data['deal'] ?? null, $prices, $publish);
+            $apply($reprice, $request->user(), $data['price'], $data['bids'] ?? [], $data['deal'] ?? null, $prices, $publish,
+                ($data['deal'] ?? null) === ApplyReprice::UPDATE ? ($data['deal_amount'] ?? null) : null);
             if ($reward && ($deal = $deal->fresh()) && $deal->isActive()) {
                 app(UpdateDealMoney::class)($deal, $request->user(), $commission);
             }

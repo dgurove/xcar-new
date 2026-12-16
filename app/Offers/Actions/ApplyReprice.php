@@ -49,19 +49,21 @@ final class ApplyReprice
      * @param  array{publish_price?: ?int, asking_price?: ?int, min_bid_price?: ?int}  $prices
      * @param  ?array{rules: array, until: CarbonInterface}  $publish  по сделке «Спросить» — пока менеджер думает,
      *                                                                 опубликовать машину для других менеджеров (`PublishDeal`, 04.11.2026): кому и до когда; null — нет
+     * @param  ?int  $dealAmount  по сделке «Обновить» — новая сумма сделки, согласованная с менеджером (16.12.2026, Tank 300: «Обновить»
+     *                            подняло закупочную выше суммы сделки, и вписать новую было негде); null — прежняя
      */
-    public function __invoke(Reprice $reprice, User $by, int $price, array $bids, ?string $deal, array $prices = [], ?array $publish = null): void
+    public function __invoke(Reprice $reprice, User $by, int $price, array $bids, ?string $deal, array $prices = [], ?array $publish = null, ?int $dealAmount = null): void
     {
         $notify = [];
         $show = null;
-        DB::transaction(function () use ($reprice, $by, $price, $bids, $deal, $prices, $publish, &$notify, &$show) {
+        DB::transaction(function () use ($reprice, $by, $price, $bids, $deal, $prices, $publish, $dealAmount, &$notify, &$show) {
             $reprice = Reprice::whereKey($reprice->id)->lockForUpdate()->firstOrFail();
             $offer = Offer::whereKey($reprice->offer_id)->lockForUpdate()->firstOrFail();
             if (! $reprice->isPending()) {
                 throw ValidationException::withMessages(['reprice' => 'Эту переоценку уже разобрали']);
             }
             ['bids' => $live, 'deal' => $liveDeal] = Reprice::affected($offer);
-            $choices = $this->choices($live->all(), $bids, $liveDeal, $deal);
+            $choices = $this->choices($live->all(), $bids, $liveDeal, $deal, $price, $dealAmount);
 
             $from = (int) $offer->floor_price;
             // Закупочная каждого — до записи новой: у старых подтверждений без своей (`bids.cost` пуст, до 15.10.2026) она
@@ -102,7 +104,7 @@ final class ApplyReprice
                         $show = $publish ? $offer : null;
                         $people[] = 'сделка '.($liveDeal->buyer?->shortName() ?? '').', спросили '.Money::plain($dealWas, sign: false).' → '.Money::plain($price);
                     } else {
-                        $this->updateDeal($liveDeal, $price, $by);
+                        $this->updateDeal($liveDeal, $price, $by, $choices['deal'] === self::UPDATE ? $dealAmount : null);
                         $people[] = 'сделка '.($liveDeal->buyer?->shortName() ?? '').', '.Money::plain($dealWas, sign: false).' → '.Money::plain($price);
                     }
                 } else {
@@ -199,7 +201,7 @@ final class ApplyReprice
      * @param  list<Bid>  $live
      * @return array{bids: array<int, string>, deal: ?string}
      */
-    private function choices(array $live, array $bids, ?Deal $liveDeal, ?string $deal): array
+    private function choices(array $live, array $bids, ?Deal $liveDeal, ?string $deal, int $price, ?int $dealAmount): array
     {
         $out = ['bids' => [], 'deal' => null];
         foreach ($live as $bid) {
@@ -215,6 +217,17 @@ final class ApplyReprice
             }
             if ($deal !== self::KEEP && ! $liveDeal->moneyEditable()) {
                 throw ValidationException::withMessages(['reprice' => 'По счёту сделки уже платили, закупочную в ней можно только оставить']);
+            }
+            // «Обновить» не оставляет сумму сделки ниже новой закупочной (16.12.2026, Tank 300): нужна новая сумма или «Спросить».
+            // Вознаграждение в сумме — из неё; сверху — к ней не относится.
+            if ($deal === self::UPDATE && $liveDeal->amount !== null && ! $liveDeal->isGarage()) {
+                $reward = $liveDeal->rewardOnTop() ? 0 : (int) $liveDeal->commission;
+                $sum = $dealAmount ?? $liveDeal->salePrice();
+                if ($sum - $reward < $price) {
+                    throw ValidationException::withMessages(['deal_amount' => $dealAmount === null
+                        ? 'Сумма сделки '.Money::rub((int) $liveDeal->salePrice()).' ниже новой закупочной: впишите новую сумму или «Спросить»'
+                        : 'Сумма сделки ниже новой закупочной'.($reward ? ' и вознаграждения' : '').': не меньше '.Money::rub($price + $reward)]);
+                }
             }
             $out['deal'] = $deal;
         }
