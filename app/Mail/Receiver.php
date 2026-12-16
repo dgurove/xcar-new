@@ -48,22 +48,37 @@ final class Receiver
                 continue;
             }
             $mime = $p['type'].'/'.$p['subtype'];
+            // В структуре размер части в транспортной кодировке; base64 раздувает на треть.
+            $size = $p['encoding'] === 'base64' ? (int) round($p['size'] * 3 / 4) : $p['size'];
             $attachments[] = [
                 'filename' => $p['filename'] ?? self::fallbackName($mime, $position),
                 'mime' => $mime,
-                // В структуре размер части в транспортной кодировке; base64 раздувает на треть.
-                'size' => $p['encoding'] === 'base64' ? (int) round($p['size'] * 3 / 4) : $p['size'],
+                'size' => $size,
                 'section' => $p['section'],
                 'encoding' => $p['encoding'],
                 'content_id' => $p['content_id'],
-                // Inline — картинка, на которую ссылается тело, или безымянная часть с disposition inline.
-                'is_inline' => ($p['content_id'] !== null && str_contains($html, 'cid:'.$p['content_id'])) || ($p['disposition'] === 'inline' && $p['filename'] === null),
+                // Inline — картинка, на которую ссылается тело, безымянная часть с disposition inline или логотип подписи.
+                'is_inline' => ($p['content_id'] !== null && str_contains($html, 'cid:'.$p['content_id'])) || ($p['disposition'] === 'inline' && $p['filename'] === null)
+                    || self::signatureImage($mime, $p['content_id'], (int) $size),
                 'position' => $position++,
             ];
         }
 
         return $attachments;
     }
+
+    /**
+     * Логотип подписи, на который тело уже не ссылается (16.12.2026, Renault Logan 784R/046/02463/26: Альфа переслала письмо с
+     * iPhone, Mail выкинул из цитаты `<img>`, а картинки подписи оставил частями с Content-ID; Telegram прислал их файлами письма —
+     * «какие-то картинки начали появляться»). Картинка с Content-ID меньше `SIGNATURE_BYTES` — подпись, а не документ: фото
+     * паспорта или ТС с Content-ID весят от 100 КБ (выборка прода: подписи 1,6–12 КБ, кадры 100 КБ – 3 МБ).
+     */
+    public static function signatureImage(string $mime, ?string $contentId, int $size): bool
+    {
+        return $contentId !== null && str_starts_with($mime, 'image/') && $size < self::SIGNATURE_BYTES;
+    }
+
+    public const SIGNATURE_BYTES = 20_000;
 
     private function join(array $sections, array $fetched): string
     {
