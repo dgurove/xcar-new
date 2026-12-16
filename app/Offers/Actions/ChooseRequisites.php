@@ -73,6 +73,11 @@ final class ChooseRequisites
         if ($pick['gap']) {
             throw ValidationException::withMessages(['requisites' => $pick['gap']]);
         }
+        // Уже выбрано то же самое — ни смены, ни записи (16.12.2026, сделка 595: окно письма не открывалось, шесть нажатий
+        // «Р.О.С.» — шесть одинаковых строк в «Истории»).
+        if ($deal->scheme_fixed_at && $deal->schemeOf() === $pick['scheme']) {
+            return $deal;
+        }
         $vendor = $deal->offer->vendor?->name ?? 'поставщику';
         $ourCar = $pick['scheme']->paysCar();
 

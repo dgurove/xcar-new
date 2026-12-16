@@ -608,8 +608,14 @@ class DealController
         }
         // Окно письма — тем адресом, что открыла бы кнопка (ответом в ветку, шаблон шага); чужое — шаблоном реквизитов.
         $url = str_starts_with((string) ($data['letters'] ?? ''), '/work/mail/new?') ? $data['letters'] : $deal->requisitesLetterUrl();
+        if (! $url) {
+            return back()->with('toast', 'Схема: '.$deal->schemeOf()->label());
+        }
+        // Очередью человека, а не меткой сессии (16.12.2026): метку съедали соседние запросы, окно — и страницы, и машины поверх
+        // списка — берёт письмо из `LetterPrompt` первым, даже на странице с `?window=` (`x-mail.window`).
+        \App\Mail\LetterPrompt::push($request->user(), $url);
 
-        return $url ? back()->with('letters', $url) : back()->with('toast', 'Схема: '.$deal->schemeOf()->label());
+        return back();
     }
 
     /** Кто заберёт с нашей парковки — админ за менеджера (`SetReceiver`). */

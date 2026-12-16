@@ -3,7 +3,7 @@
      ветку (/mail/{t}/window), письма ТС (/cars/{v}/letters) или редактор письма (/mail/new?…); url в пропе —
      открыть сразу (?window=). Ни блока сбоку, ни отдельной страницы ветки. Кнопки предмета в заголовок окна
      («✨ Распознать» у писем ТС и предложения) фрейм привозит шаблоном data-window-tools.
-     Без пропа — адрес из session letters (приняли подтверждение в редакторе — черновик письма вендору после редиректа).
+     Письмо, что ждёт после действия (session letters, `Mail\LetterPrompt`: приняли подтверждение — черновик письма вендору), главнее пропа.
      letters:close — отправили письмо с then=close: окно закрывается, страница не перечитывается. --}}
 @props(['url' => null, 'title' => 'Письма'])
 @php
@@ -15,7 +15,9 @@
     // (`KeepFlashInBackground` продлевает flash) возвращали её снова — письмо по давней машине всплывало на любой странице
     // (21.11.2026). Фоновый запрос (предзагрузка страницы) метку не трогает: её заберёт настоящий переход.
     $background = \App\Http\Middleware\KeepFlashInBackground::background(request());
-    $url ??= ($background ? null : session()->pull('letters')) ?? \App\Mail\LetterPrompt::take() ?? $kept;
+    // Письмо, что ждёт после действия, главнее адреса страницы (`?window=` из Telegram и пушей, 16.12.2026, сделка 595: Андрей шесть
+    // раз выбрал «Р.О.С.», а `back()` на тот же адрес снова открывал список писем; ждущее письмо всплыло потом на чужой машине).
+    $url = ($background ? null : session()->pull('letters')) ?? \App\Mail\LetterPrompt::take() ?? $url ?? $kept;
 @endphp
 <div data-controller="sheet window" data-action="letters:open@window->window#open letters:close@window->window#close" @if ($url) data-window-url-value="{{ $url }}" @endif class="contents">
     <x-ui.sheet id="letters" :title="$title" tall>

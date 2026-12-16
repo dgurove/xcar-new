@@ -141,8 +141,10 @@ class RosSchemeTest extends TestCase
         // Покупателя ещё нет — вариант «покупатель» не выбрать.
         $this->actingAs($this->admin)->post($crm('/work/deals/'.$deal->id.'/requisites'), ['who' => 'buyer'])->assertSessionHasErrors('requisites');
 
+        // Окно письма — очередью человека (`LetterPrompt`, 16.12.2026), не меткой сессии: её съедали соседние запросы, а `?window=` страницы перебивал.
         $this->actingAs($this->admin)->post($crm('/work/deals/'.$deal->id.'/requisites'), ['who' => 'ros', 'letters' => '/work/mail/new?offer=1&template=2'])
-            ->assertSessionHas('letters', '/work/mail/new?offer=1&template=2');
+            ->assertRedirect();
+        $this->assertSame(['/work/mail/new?offer=1&template=2'], \Illuminate\Support\Facades\Cache::get('letter-prompt:'.$this->admin->id));
         $deal = $deal->fresh();
         $this->assertSame(DealScheme::Ros, $deal->schemeOf());
         $this->assertNotNull($deal->scheme_fixed_at);
