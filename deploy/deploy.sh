@@ -77,10 +77,18 @@ lint() {
     if command -v node >/dev/null; then echo "==> сборка партнёра"; node scripts/partner-lint.mjs; else echo "    сборка партнёра не проверена: нет node"; fi
 }
 
+# Время шага в выводе (17.12.2026: выкладка шла 28 минут, а где ждали — пришлось искать по времени файлов на проде).
+step() { echo "==> $* $(date +%H:%M:%S)"; }
+
+# Снимок на прод — только `deploy/` (compose, `.env`, бэкап, проверки, таймеры): образ собран здесь, код в нём. 17.12.2026:
+# весь код — 44 МБ несжатым tar — шёл по проседающему каналу zurich → прод 17 минут (40 КБ/с). Весь код — только когда
+# собираем там (`BUILD_ON=prod`). Сжатым в обоих случаях.
 snapshot() {
-    echo "==> снимок $TAG"
+    step "снимок $TAG"
     remote "mkdir -p $(release_dir)"
-    COPYFILE_DISABLE=1 git archive --format=tar "$REV" | ssh "$SSH_HOST" "tar -x -C $(release_dir)"
+    local paths=()
+    [ "$BUILD_ON" = prod ] || paths=(deploy)
+    COPYFILE_DISABLE=1 git archive --format=tar "$REV" "${paths[@]}" | gzip -6 | ssh "$SSH_HOST" "tar -xz -C $(release_dir)"
     # Какой коммит в выпуске: по нему `fresh` и `verify` (в образ попадает тем же файлом — `build`).
     echo "$REV" | ssh "$SSH_HOST" "cat > $(release_dir)/RELEASE"
     remote "cd $(release_dir)/deploy \
@@ -98,7 +106,7 @@ current_dir() { remote "readlink -f $ROOT/current"; }
 
 build() {
     if [ "$BUILD_ON" = prod ]; then
-        echo "==> сборка образа на сервере"
+        step "сборка образа на сервере"
         compose_in "$(release_dir)" build app
         # Кэш, которого эта сборка не коснулась двое суток, — после сборки, не до:
         # снимок контекста выкладки нужен ей самой (обжигались 08.09). --max-used-space в Docker 29 ничего не снимает.
@@ -106,7 +114,7 @@ build() {
         remote "docker builder prune -f --filter until=48h --filter type!=exec.cachemount >/dev/null 2>&1 || true"
         return
     fi
-    echo "==> сборка образа здесь"
+    step "сборка образа здесь"
     local dir="${XDG_CACHE_HOME:-$HOME/.cache}/xcar-build/$TAG"
     rm -rf "$dir" && mkdir -p "$dir"
     git archive --format=tar "$REV" | tar -x -C "$dir"
@@ -133,6 +141,8 @@ carry() {
     docker cp "$cid:/app/public/build/assets/." "$to/" >/dev/null 2>&1 || true
     docker rm "$cid" >/dev/null 2>&1 || true
     find "$to" -type f -mmin +180 -delete
+    # Сжатые копии старых файлов не везём (треть слоя): старый файл просят считанные окна, Caddy отдаст его и так.
+    find "$to" -type f \( -name '*.br' -o -name '*.gz' \) -delete
     echo "    файлы прошлых сборок: $(find "$to" -type f | wc -l)"
 }
 
@@ -145,7 +155,7 @@ registry() { # свой реестр образов на zurich, удалени�
 }
 
 ship() { # готовый образ на прод: в реестр здесь, оттуда прод тянет только новые слои
-    echo "==> образ на сервер"
+    step "образ на сервер"
     registry
     docker tag "xcar/app:$TAG" "$REGISTRY/xcar/app:$TAG"
     docker push -q "$REGISTRY/xcar/app:$TAG" >/dev/null
@@ -178,7 +188,7 @@ ship() { # готовый образ на прод: в реестр здесь, 
 }
 
 migrate() {
-    echo "==> миграции"
+    step "миграции"
     compose_in "$(release_dir)" up -d --wait postgres
     # Дамп базы перед миграциями: откатить их нечем. Только когда они есть (`--pending=1` отвечает 1; ошибка — тоже
     # дамп): полный дамп на каждую выкладку — минута чтения с диска, а выкладок бывает по 6–7 в час (19.10.2026).
@@ -192,7 +202,7 @@ migrate() {
 }
 
 up() {
-    echo "==> запуск"
+    step "запуск"
     # Открытым окнам — «обновляемся» (`release:announce` → заставка `lib/updating.js`): сайт сейчас секунд на двадцать
     # пропадёт, и без слова это выглядит как «сервер упал». Прежний выпуск команды не знает — молча дальше.
     remote "docker exec xcar-app-1 php artisan release:announce >/dev/null 2>&1 && sleep 2 || true"
@@ -232,13 +242,13 @@ verify() {
     local want got
     want=$REV
     got=$(remote "docker exec xcar-app-1 cat /app/RELEASE 2>/dev/null" || true)
-    [ "$want" = "$got" ] && { echo "    код на проде: ${want:0:8}"; return; }
+    [ "$want" = "$got" ] && { echo "    код на проде: ${want:0:8}, выкладка $(( ($(date +%s) - STARTED) / 60 )) мин"; return; }
     echo "стоп: на проде работает ${got:0:8}, а выкладывали ${want:0:8}" >&2
     exit 1
 }
 
 check() {
-    echo "==> проверка"
+    step "проверка"
     remote "curl -fsS -o /dev/null -w 'up: %{http_code}\n' http://127.0.0.1/up"
     compose_in "$(current_dir)" ps
 }

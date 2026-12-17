@@ -88,11 +88,12 @@ FROM scratch AS prev
 # ------------------------------------------------------------ runtime
 FROM base AS app
 
-COPY --chown=www-data:www-data . ./
+# Порядок — от редко меняющегося к частому (17.12.2026): слой, под которым всё как прежде, выходит тем же и на прод не
+# едет. vendor стоял после кода — и каждая выкладка везла его заново (85 МБ, composer.lock не менялся с 29.10).
 COPY --from=vendor --chown=www-data:www-data /app/vendor ./vendor
 COPY --from=prev --chown=www-data:www-data / ./public/build/assets/
+COPY --chown=www-data:www-data . ./
 COPY --from=assets --chown=www-data:www-data /app/public/build ./public/build
-COPY --from=composer-bin /usr/bin/composer /usr/bin/composer
 
 # Скомпилированные блейды живут в образе, а не в томе storage: том переживает
 # выкладки, а Blade сравнивает mtime исходника (время коммита из git archive)
@@ -103,12 +104,13 @@ ENV VIEW_COMPILED_PATH=/app/bootstrap/cache/views
 
 # Каталоги storage — до dump-autoload: package:discover поднимает приложение,
 # и без storage/framework/views оно падает на компиляторе блейда.
-RUN set -eux; \
+# composer — только на время шага, своим слоем в образ не ложится.
+RUN --mount=type=bind,from=composer-bin,source=/usr/bin/composer,target=/usr/bin/composer \
+    set -eux; \
     mkdir -p storage/app/media storage/app/private storage/app/public storage/app/cache \
         storage/framework/cache/data storage/framework/sessions storage/framework/views \
         storage/logs bootstrap/cache/views; \
     COMPOSER_ALLOW_SUPERUSER=1 composer dump-autoload --optimize --no-dev; \
-    rm -f /usr/bin/composer; \
     CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync php artisan optimize:clear; \
     CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync php artisan view:cache; \
     chown -R www-data:www-data storage bootstrap/cache; \
