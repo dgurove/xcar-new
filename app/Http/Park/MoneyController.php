@@ -242,6 +242,7 @@ class MoneyController
             'doc' => $doc, 'draft' => $draft, 'invoice' => $invoice, 'files' => $doc->files($draft),
             'composition' => ClosingDoc::composition($charges, $doc->month),
             'skipped' => $draft?->getRelation('skipped')->all() ?? [],
+            'held' => $doc->group && ! str_starts_with($doc->group, 'tow:') ? Closing::heldOf($doc->month, $doc->group, $invoice) : collect(),
             'history' => $invoice ? ClosingDoc::history($invoice) : [],
             'sources' => PaymentSource::manual(),
             'letters' => self::closingThreads($doc)->flatMap->messages,
@@ -345,6 +346,28 @@ class MoneyController
      * `ClosingText` по месяцу и группе (`Closing::draft` подставит, отправка перенесёт), записанный счёт — его колонки и заново
      * файлы акта. Основание и строка, совпавшие с собранными, своими не пишутся.
      */
+    /**
+     * Убрать ТС из документа месяца или вернуть (`ClosingHolds`, 17.12.2026): документ собирается без неё, вернули — снова с ней
+     * (отправленный — «Изменилось после отправки», исправленным тем же номером).
+     */
+    public function closingHold(Request $request, string $key)
+    {
+        abort_unless($request->user()->canManagePark(), 403);
+        abort_unless(preg_match(ClosingDoc::KEY, $key) && ($doc = ClosingDoc::find($key)) && $doc->group, 404);
+        $vehicle = Vehicle::findOrFail((int) $request->input('vehicle'));
+        $title = $vehicle->titleWithYear();
+        if ($request->isMethod('delete')) {
+            \App\Billing\ClosingHolds::drop($vehicle, $doc->month);
+            $toast = $title.' снова в документе';
+        } else {
+            abort_unless(Closing::rowsOf($doc->month, $doc->group, $doc->invoice)->contains(fn ($i) => $i['vehicle']->id === $vehicle->id), 404);
+            \App\Billing\ClosingHolds::put($vehicle, $doc->month, $request->user());
+            $toast = $title.' убрана из документа';
+        }
+
+        return redirect()->back()->with('toast', $toast);
+    }
+
     public function closingText(Request $request, string $key, StorageActPdf $act)
     {
         abort_unless($request->user()->canManagePark(), 403);

@@ -315,6 +315,34 @@ class ParkClosingDocsTest extends TestCase
     }
 
     /**
+     * ТС убрали из документа месяца (17.12.2026, СОГАЗ Москва: «убрать временно из списка за ноябрь мерс CLA»): документ без неё,
+     * её сутки ждут; вернули — отправленный «изменился» и уходит исправленным с ней. Ошибка здесь — машина пропала из денег навсегда.
+     */
+    public function test_held_car_leaves_month_and_comes_back_into_revision(): void
+    {
+        $oct = Carbon::parse('2026-10-01');
+        $other = Vehicle::create(['vendor_id' => $this->vehicle->vendor_id, 'yard_id' => $this->vehicle->yard_id, 'state' => VehicleState::Stored,
+            'accepted_at' => '2026-10-10 10:00', 'vin' => 'WDD1183441N000001', 'ref' => 'H-1', 'category' => 'passenger']);
+        $group = Closing::items($oct)->map(fn ($i) => Closing::groupOf($i))->first();
+        $this->assertSame(5300.0, (float) Closing::draft($oct, $group)->total);
+
+        \App\Billing\ClosingHolds::put($other, $oct, $this->admin);
+        $this->assertSame(3100.0, (float) Closing::draft($oct, $group)->total);
+        $this->assertSame([$other->id], Closing::heldOf($oct, $group)->pluck('vehicle.id')->all());
+        $key = ClosingDoc::window()->flatten(1)->first(fn ($d) => $d->group === $group && $d->month->eq($oct))->key;
+        $this->actingAs($this->admin)->get(\App\Support\Surface::Park->url('/money/closing/'.$key))->assertOk()->assertSee('Убрана из документа')->assertSee('Вернуть');
+        $sent = app(FixClosingDocument::class)($oct, $group, $this->admin);
+        $this->assertSame([$this->vehicle->id], $sent->charges()->pluck('vehicle_id')->unique()->values()->all());
+        $this->assertNull(Closing::drift($sent->fresh()));
+
+        \App\Billing\ClosingHolds::drop($other, $oct);
+        $this->assertSame(['was' => 3100.0, 'now' => 5300.0], Closing::drift($sent->fresh()));
+        $revised = app(FixClosingDocument::class)($oct, $group, $this->admin, $sent->fresh());
+        $this->assertSame($sent->code, $revised->code);
+        $this->assertEqualsCanonicalizing([$this->vehicle->id, $other->id], $revised->charges()->pluck('vehicle_id')->unique()->values()->all());
+    }
+
+    /**
      * Октябрь отправили раньше сентября (30.11.2026): в октябре только октябрь, сентябрь остаётся живым со своими днями;
      * «выставлено по» без дыр — после сентября проходит и октябрь, второй раз ничего не всплывает.
      */

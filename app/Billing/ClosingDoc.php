@@ -102,7 +102,7 @@ final class ClosingDoc
      */
     public static function summary(): array
     {
-        $stamp = collect(['park_vehicles', 'billing_invoices', 'billing_charges', 'billing_parties', 'vendors', 'park_tariffs'])
+        $stamp = collect(['park_vehicles', 'billing_invoices', 'billing_charges', 'billing_parties', 'vendors', 'park_tariffs', ClosingHolds::TABLE])
             ->map(fn ($t) => DB::table($t)->max('updated_at'))->implode('|');
         $city = City::viewing();
         // Устаревшее — сразу, пересчёт после ответа (07.12.2026: любая правка ТС меняла ключ, и первый открывший «Оплаты» парковки

@@ -35,12 +35,13 @@ final class Closing
      * Строки месяца — невыставленные сутки хранения (`StorageDays`, 30.11.2026) одним запросом, на ТС и плательщика: помесячные
      * ТС — сутки этого месяца (у каждой, что в нём стояла, отправлен прошлый месяц или нет), «по выбытию» — выбывшие в месяце,
      * все их невыставленные сутки. `$without` — как если бы этого счёта не было (сверка и исправление: его сутки и начисления
-     * свободны; в базе ничего не меняется); `$only` — только эти ТС.
+     * свободны; в базе ничего не меняется); `$only` — только эти ТС. ТС, убранные из документа месяца (`ClosingHolds`), сюда не
+     * входят; `$held` — наоборот, только они (плашка «Убрана из документа»).
      *
      * @param  ?list<int>  $only
      * @return Collection<int, Item>
      */
-    public static function items(CarbonInterface $month, ?Invoice $without = null, ?array $only = null): Collection
+    public static function items(CarbonInterface $month, ?Invoice $without = null, ?array $only = null, bool $held = false): Collection
     {
         StorageDays::extend();
         // Текущий месяц — по сегодня: будущие дни не считаются.
@@ -63,7 +64,11 @@ final class Closing
         $pendingBy = self::free($without)->whereIn('vehicle_id', $vehicles->modelKeys())->where('kind', '!=', ChargeKind::Tow->value)
             ->whereRaw('coalesce(period_from, created_at::date) <= ?', [$end->toDateString()])->get()->groupBy('vehicle_id');
         $items = collect();
+        $holds = array_flip(ClosingHolds::ids($month));
         foreach ($vehicles as $v) {
+            if (isset($holds[$v->id]) !== $held) {
+                continue;
+            }
             $cadence = $v->cadence();
             $released = $v->released_at?->copy()->startOfDay();
             $outIn = $released && $released->between($begin, $end);
@@ -107,7 +112,7 @@ final class Closing
             }
         }
 
-        return $items->concat(self::tows($end, $without, $only));
+        return $held ? $items : $items->concat(self::tows($end, $without, $only));
     }
 
     /** Первый месяц с невыставленными сутками — с него начинаются живые месяцы «Счетов и актов». */
@@ -256,6 +261,16 @@ final class Closing
         $key = 'p'.$invoice->party_id.':'.$invoice->seller->value;
 
         return $invoice->kind === ChargeKind::Tow ? 'tow:'.$key : $key;
+    }
+
+    /**
+     * Убранные из документа месяца ТС этой группы — тем же расчётом, что вошли бы (плашка «Убрана из документа»).
+     *
+     * @return Collection<int, Item>
+     */
+    public static function heldOf(CarbonInterface $month, string $group, ?Invoice $replaces = null): Collection
+    {
+        return self::items($month, $replaces, held: true)->filter(fn ($i) => self::groupOf($i) === $group)->values();
     }
 
     /**

@@ -33,6 +33,18 @@
         @endif
     </div>
 @endif
+@foreach ($held ?? [] as $h)
+    {{-- Убрана из документа месяца (`ClosingHolds`): сутки ждут, вернуть — снова в документе. --}}
+    <form method="POST" action="/money/closing/{{ $d->key }}/hold" class="doc-alert flex flex-wrap items-center gap-3">
+        @csrf
+        @method('DELETE')
+        <input type="hidden" name="vehicle" value="{{ $h['vehicle']->id }}">
+        <span class="min-w-0 flex-1">Убрана из документа: {{ $h['vehicle']->titleWithYear() }}@if ($h['vehicle']->vin), VIN {{ $h['vehicle']->vin }}@endif, <span class="nums">{{ $h['days'] }}</span> {{ \App\Support\Plural::of($h['days'], ['сутки', 'суток', 'суток']) }}, <span class="nums">{{ Money::rub($h['amount']) }}</span></span>
+        @if ($manage)
+            <button type="submit" class="btn btn-s btn-quiet">Вернуть</button>
+        @endif
+    </form>
+@endforeach
 @if ($skipped)
     <div class="doc-alert">Не вошли: {{ implode('; ', $skipped) }}</div>
 @endif
