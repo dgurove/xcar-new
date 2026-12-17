@@ -57,7 +57,7 @@ final class Hidden
         RefreshCar::batch(fn () => DB::transaction(function () use ($media, $hidden) {
             foreach ($media as $m) {
                 if (self::is($m) !== $hidden) {
-                    $m->setCustomProperty('hidden', $hidden)->save();
+                    self::write($m->setCustomProperty('hidden', $hidden));
                 }
             }
         }));
@@ -66,6 +66,20 @@ final class Hidden
     /** Глаз: переключить и сохранить. */
     public static function toggle(Media $media): void
     {
-        $media->setCustomProperty('hidden', ! self::is($media))->save();
+        self::write($media->setCustomProperty('hidden', ! self::is($media)));
+    }
+
+    /**
+     * Без `updated_at`: по нему версия адреса кадра (`MediaUrl::for`, `?v=`), и каждый глаз заставлял плитку и просмотр качать
+     * тот же кадр заново (17.12.2026, «нажал — пролагал»). Сам файл глаз не меняет; событие `saved` — как обычно (`RefreshCar`).
+     */
+    private static function write(Media $media): void
+    {
+        $media->timestamps = false;
+        try {
+            $media->save();
+        } finally {
+            $media->timestamps = true;
+        }
     }
 }

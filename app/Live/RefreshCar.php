@@ -29,6 +29,15 @@ final class RefreshCar
 
     public function __invoke(CarChanged $e): void
     {
+        // Только отметки кадров (глаз, порядок, поворот): экраны перечитываются, раскладка вкладок и счётчики — нет (`Publisher::calm`).
+        $e->fields === self::MARKS ? Publisher::calm(fn () => $this->publish($e)) : $this->publish($e);
+    }
+
+    /** Отметки кадров: ни состав файлов, ни вкладку машины они не меняют. */
+    public const MARKS = ['photos', 'marks'];
+
+    private function publish(CarChanged $e): void
+    {
         $offer = Offer::withoutGlobalScopes()->with(['deal', 'garageCar'])->where('car_id', $e->carId)->first();
         $vehicle = Vehicle::withoutGlobalScope(City::SCOPE)->where('car_id', $e->carId)->first(['id', 'car_id']);
         if ($offer) {
@@ -79,15 +88,17 @@ final class RefreshCar
             return;
         }
         $id = (int) $media->model_id;
+        // Глаз, порядок, стадия кадра — отметки (`MARKS`); пришёл, ушёл, переехал к другой машине или в документы — состав.
+        $marks = ! $added && ! $gone && ! $media->wasChanged(['model_id', 'collection_name']);
         if (self::$batch !== null) {
-            self::$batch[$id] = true;
+            self::$batch[$id] = (self::$batch[$id] ?? true) && $marks;
 
             return;
         }
-        DB::afterCommit(fn () => CarChanged::dispatch($id, ['photos']));
+        DB::afterCommit(fn () => CarChanged::dispatch($id, $marks ? self::MARKS : ['photos']));
     }
 
-    /** Машины, чьи кадры правит идущая пачка (`batch`); вне пачки — null. @var array<int, true>|null */
+    /** Машины, чьи кадры правит идущая пачка (`batch`), и только ли отметки; вне пачки — null. @var array<int, bool>|null */
     private static ?array $batch = null;
 
     /**
@@ -102,12 +113,12 @@ final class RefreshCar
         self::$batch = [];
         try {
             $result = $work();
-            $cars = array_keys(self::$batch);
+            $cars = self::$batch;
         } finally {
             self::$batch = null;
         }
-        foreach ($cars as $id) {
-            DB::afterCommit(fn () => CarChanged::dispatch($id, ['photos']));
+        foreach ($cars as $id => $marks) {
+            DB::afterCommit(fn () => CarChanged::dispatch($id, $marks ? self::MARKS : ['photos']));
         }
 
         return $result;

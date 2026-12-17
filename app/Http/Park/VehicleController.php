@@ -454,7 +454,8 @@ class VehicleController
         abort_unless($this->owns($vehicle, $media) && $media->collection_name === 'photos', 404);
         Hidden::toggle($media);
 
-        return $this->gallery($vehicle, PhotoStage::of($media)->value);
+        // Кадр клиент перевернул сам, главного у стоянки нет — ряд не нужен (как глаз CRM, `OfferPhotoController::afterEye`).
+        return response()->noContent();
     }
 
     /** «Показать все» / «Скрыть все» — кадры карточки стадии, без стадии (карточка строки) — все. */
@@ -464,7 +465,7 @@ class VehicleController
         $photos = $vehicle->photos()->filter(fn ($m) => ! $stage || PhotoStage::of($m) === $stage);
         Hidden::set($photos, $request->boolean('hidden'));
 
-        return $this->gallery($vehicle, $stage?->value);
+        return response()->noContent();
     }
 
     public function rotateMedia(Request $request, Vehicle $vehicle, Media $media, RotatePhoto $rotate)

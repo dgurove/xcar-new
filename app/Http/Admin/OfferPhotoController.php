@@ -2,6 +2,7 @@
 
 namespace App\Http\Admin;
 
+use App\Live\RefreshCar;
 use App\Mail\Extraction\ArchivePhotoExtractor;
 use App\Mail\Extraction\DocumentText;
 use App\Mail\Scan\OfferSubject;
@@ -25,6 +26,7 @@ use App\Park\Sale;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Throwable;
@@ -121,16 +123,32 @@ class OfferPhotoController
         $all = $offer->photos()->pluck('id')->all();
         $ids = array_values(array_intersect(array_map('intval', $order), $all));
         if ($ids) {
-            Media::setNewOrder(PhotoBlocks::order($all, $ids, $main));
+            // Порядок — отметка, не новый файл: без `updated_at` (адреса кадров не меняются, `MediaUrl::for`) и одним событием на
+            // машину (`RefreshCar::batch`), а не по событию на каждый кадр (на проде «порядок» шёл 7 с).
+            Media::withoutTimestamps(fn () => RefreshCar::batch(fn () => DB::transaction(fn () => Media::setNewOrder(PhotoBlocks::order($all, $ids, $main)))));
         }
     }
 
     public function toggle(Offer $offer, Media $media)
     {
         $this->own($offer, $media);
+        $main = $offer->mainPhoto()?->id;
         Hidden::toggle($media);
 
-        return $this->gallery($offer->refresh());
+        return $this->afterEye($offer, $main);
+    }
+
+    /**
+     * Ответ на глаз (17.12.2026, «нажал — пролагал, вернулся — закрылась»): кадр на экране клиент уже перевернул сам, ряд
+     * целиком ему не нужен — пустой ответ. Ряд, собранный на момент этого запроса, морфом откатывал кадры, нажатые после
+     * него, а ответы при быстрых нажатиях приходят не по порядку. Ряд — только когда сменился главный кадр (звезда): его
+     * клиент сам не знает.
+     */
+    private function afterEye(Offer $offer, ?int $main)
+    {
+        $offer->unsetRelation('media');
+
+        return $offer->mainPhoto()?->id === $main ? response()->noContent() : $this->gallery($offer->refresh());
     }
 
     /** «Видно менеджеру» у документа: открыть его держателю гаража, вывозчику и менеджеру сделки — или закрыть. */
@@ -164,9 +182,10 @@ class OfferPhotoController
     {
         // «Показать все» / «Скрыть все» блока — его стадии; без стадии — все кадры.
         $stage = PhotoStage::tryFrom((string) $request->input('stage'));
+        $main = $offer->mainPhoto()?->id;
         Hidden::set($offer->photos()->filter(fn ($m) => ! $stage || PhotoStage::of($m) === $stage), $request->boolean('hidden'));
 
-        return $this->gallery($offer->refresh());
+        return $this->afterEye($offer, $main);
     }
 
     public function rotate(Request $request, Offer $offer, Media $media, RotatePhoto $rotate)

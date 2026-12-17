@@ -16,9 +16,14 @@ final class PublishRows implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(public array $topics, public string $key, public ?string $request = null) {}
+    public function __construct(public array $topics, public string $key, public ?string $request = null, public bool $calm = false) {}
 
     public function handle(Publisher $publish): void
+    {
+        $this->calm ? Publisher::calm(fn () => $this->send($publish)) : $this->send($publish);
+    }
+
+    private function send(Publisher $publish): void
     {
         // Метку снимаем до публикации: правка, пришедшая после, поставит новый хвост, а не потеряется.
         Cache::forget("live:tail:{$this->key}");

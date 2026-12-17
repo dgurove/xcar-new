@@ -35,9 +35,12 @@ class PurchaseCarPhotoController
     public function toggle(Car $car, Media $media)
     {
         $this->own($car, $media);
+        $main = $car->mainPhoto()?->id;
         Hidden::toggle($media);
+        $car->unsetRelation('media');
 
-        return $this->gallery($car->refresh());
+        // Как глаз CRM (`OfferPhotoController::afterEye`): ряд — только когда сменился главный кадр.
+        return $car->mainPhoto()?->id === $main ? response()->noContent() : $this->gallery($car->refresh());
     }
 
     public function rotate(Request $request, Car $car, Media $media, RotatePhoto $rotate)

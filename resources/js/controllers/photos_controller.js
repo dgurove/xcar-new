@@ -28,6 +28,14 @@ export default class extends Controller {
     static values = { url: String, collection: { type: String, default: 'photos' }, stage: String, readonly: Boolean, reload: Boolean, group: String, any: Boolean, other: String, viewers: String, pasteFiles: Boolean };
 
     connect() {
+        // Кадр, у которого идёт или только что прошёл свой запрос (глаз, поворот), морф не трогает (17.12.2026: «нажал — закрылась»).
+        // Страница или ряд, собранные до записи нажатия (живое событие другого человека, ответ по соседнему кадру), вернули бы
+        // ему прежнее состояние, пока сервер ещё не знает о нажатии. Через 5 с после ответа сервер уже знает.
+        this.element.addEventListener('turbo:before-morph-element', this.keep = (e) => {
+            const id = e.target.matches?.('.photo-cell[data-id]') && e.target.dataset.id;
+            const f = id && this.flights?.get(id);
+            if (f && !f.own && (f.ops > 0 || Date.now() - (f.settled ?? 0) < 5000)) e.preventDefault();
+        });
         // Морф (живое обновление страницы, фрейма карточки, строки) возвращает кнопке «Скрыть все» и счёту пачки
         // серверные hidden и подпись, а ставит их только контроллер (01.11.2026: в окошке пропадали после первого же
         // обновления). Событие идёт с каждого узла — пересчёт один на морф.
@@ -107,6 +115,7 @@ export default class extends Controller {
 
     disconnect() {
         this.element.removeEventListener('turbo:morph-element', this.onMorph);
+        this.element.removeEventListener('turbo:before-morph-element', this.keep);
         this.element.removeEventListener('dragover', this.over);
         this.element.removeEventListener('dragleave', this.leave);
         this.element.removeEventListener('drop', this.drop);
@@ -201,7 +210,8 @@ export default class extends Controller {
                 return;
             }
             // Карточку только для просмотра ответ не перерисовывает: он вернул бы ей плитку «добавить».
-            if (!this.readonlyValue) this.apply(await r.text());
+            const html = await r.text();
+            if (!this.readonlyValue && html.trim()) this.apply(html);
         } finally {
             clearTimeout(timer);
             this.busy = false;
@@ -366,6 +376,7 @@ export default class extends Controller {
             form.append('_token', csrf());
             xhr.open('POST', this.urlValue);
             xhr.setRequestHeader('Accept', 'text/vnd.turbo-stream.html');
+            xhr.setRequestHeader('X-Turbo-Request-Id', ownRequest());
             if (this.rowId) xhr.setRequestHeader('X-Photos-Target', this.rowId);
             let stall;
             const watch = (ms) => { clearTimeout(stall); stall = setTimeout(() => xhr.abort(), ms); };
@@ -581,7 +592,12 @@ export default class extends Controller {
             const html = await r.text();
             if (f.ops > 0) return;
             const turned = f.sent > 0;
-            await this.apply(html, true);
+            f.settled = Date.now();
+            // Глаз отвечает пусто (кадр уже перевёрнут на экране, `OfferPhotoController::afterEye`): применять нечего.
+            if (!html.trim()) return;
+            // Свой ответ кадр принимает (повёрнутый файл), чужие морфы — нет (`keep`).
+            f.own = true;
+            try { await this.apply(html, true); } finally { f.own = false; f.settled = Date.now(); }
             // Повёрнутый файл на экране: морф снял поворот CSS, остаются только нажатия, сделанные за время ответа.
             f.sent = 0;
             if (f.pending) this.spin(id, f.pending);
@@ -610,7 +626,7 @@ export default class extends Controller {
             body,
             signal,
             accept: 'text/vnd.turbo-stream.html',
-            headers: { 'Content-Type': type, ...(this.rowId ? { 'X-Photos-Target': this.rowId } : {}) },
+            headers: { 'Content-Type': type, 'X-Turbo-Request-Id': ownRequest(), ...(this.rowId ? { 'X-Photos-Target': this.rowId } : {}) },
         });
     }
 
@@ -799,6 +815,15 @@ export default class extends Controller {
 }
 
 const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+
+// Свой запрос — с меткой, как у запросов Turbo (17.12.2026): живое событие, что он вызвал (`refresh` страницы машины), Turbo у
+// автора пропускает (`session.recentRequests`). Иначе каждое нажатие глаза перечитывало и морфило всю страницу CRM у самого
+// нажавшего — под просмотром листание дёргалось, а сетка получала состояние сервера посреди нажатий.
+function ownRequest() {
+    const id = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    Turbo.session.recentRequests?.add(id);
+    return id;
+}
 
 // Кадр — картинка или HEIC (у HEIC на Windows и Android тип бывает пустым).
 const isImage = (f) => f.type.startsWith('image/') || /\.(heic|heif)$/i.test(f.name);

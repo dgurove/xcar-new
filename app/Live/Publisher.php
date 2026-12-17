@@ -22,21 +22,44 @@ final class Publisher
     /** Окно `refreshSoon`, секунды. */
     public const SOON = 2;
 
+    /**
+     * Тихая правка (`calm`): поменялось то, от чего не зависят ни вкладки, ни счётчики, — глаз, порядок, поворот кадра. Экраны
+     * перечитываются как обычно, а раскладка вкладок и числа навигации не сбрасываются. 17.12.2026, сотрудники: глаз в
+     * просмотре «лагает безумно, нажал — закрылась»; каждое нажатие сбрасывало раскладку, и запрос после ответа пересобирал
+     * её под общим замком (`TabIndex::flush`) — на проде 1,4 с в середине, до 10 с, нажатия вставали в очередь.
+     */
+    private static bool $calm = false;
+
+    /** Публикации внутри — тихие (`$calm`), и хвосты `refreshSoon` / `rowsSoon` тоже. */
+    public static function calm(callable $work): mixed
+    {
+        if (self::$calm) {
+            return $work();
+        }
+        self::$calm = true;
+        try {
+            return $work();
+        } finally {
+            self::$calm = false;
+        }
+    }
+
     public function __invoke(array|string $topics, string $type, array $data = []): void
     {
         // Только после коммита (18.10.2026): событие изнутри транзакции («Принять», публикация, шаг сделки) уходило раньше,
         // чем запись становилась видна, — другие вкладки перечитывали строку в старом виде, и она оставалась во вкладке,
         // откуда ушла. Вне транзакции — сразу.
-        DB::afterCommit(fn () => $this->send($topics, $type, $data));
+        $calm = self::$calm;
+        DB::afterCommit(fn () => $this->send($topics, $type, $data, $calm));
     }
 
-    private function send(array|string $topics, string $type, array $data): void
+    private function send(array|string $topics, string $type, array $data, bool $calm = false): void
     {
         // Событие для сотрудников — счётчики Nav::staffCounts пересчитываются (и без хаба тоже).
         // Раскладку вкладок и числа колеса сбрасывает только событие про предложения, сделки, гараж и закупки (17.11.2026):
         // чат, почта, оплата и парковка шлют события постоянно, и на каждое все открытые «Предложения» пересчитывали
         // раскладку заново. Им — только счётчики навигации. Событие без адресов (`badges` само по себе) — тоже.
-        if (in_array($type, ['badges', 'refresh', 'rows'], true) && array_intersect([Topics::STAFF, Topics::PARK], (array) $topics)) {
+        if (! $calm && in_array($type, ['badges', 'refresh', 'rows'], true) && array_intersect([Topics::STAFF, Topics::PARK], (array) $topics)) {
             self::touchesTabs($type, $data) ? Nav::forgetStaffCounts() : Nav::forgetStaffBadges();
         }
         // Личные числа сайта (`Nav::touch`, `forgetSiteCounts`, 18.11.2026): событие человеку — его числа заново, событие
@@ -162,14 +185,15 @@ final class Publisher
      */
     public function refreshSoon(array|string $topics, array $paths): void
     {
-        $key = md5(implode(',', (array) $topics).'|'.implode(',', $paths));
+        // Тихий хвост — свой: в общем он сбросил бы раскладку за чужую правку или не сбросил за свою.
+        $key = md5(implode(',', (array) $topics).'|'.implode(',', $paths).(self::$calm ? '|calm' : ''));
         if (Cache::add("live:soon:{$key}", 1, self::SOON)) {
             $this->refresh($topics, $paths);
         } elseif (Cache::add("live:tail:{$key}", 1, 60)) {
             // Хвост несёт запрос автора: у него Turbo второй раз страницу не перечитывает (16.10.2026 — лишний морф под
             // открытой карточкой ловил гонку с переходом к следующей строке).
             $request = request()->header('X-Turbo-Request-Id');
-            PublishRefresh::dispatch((array) $topics, $paths, $key, is_string($request) ? $request : null)->delay(self::SOON);
+            PublishRefresh::dispatch((array) $topics, $paths, $key, is_string($request) ? $request : null, self::$calm)->delay(self::SOON);
         }
     }
 
@@ -203,7 +227,7 @@ final class Publisher
         if (! $rows) {
             return;
         }
-        $key = md5('rows|'.implode(',', (array) $topics).'|'.implode(',', array_keys($rows)));
+        $key = md5('rows|'.implode(',', (array) $topics).'|'.implode(',', array_keys($rows)).(self::$calm ? '|calm' : ''));
         if (Cache::add("live:soon:{$key}", 1, self::SOON)) {
             $this->rows($topics, $rows);
 
@@ -219,7 +243,7 @@ final class Publisher
         // Хвост — без запроса автора (18.10.2026): в нём копятся строки разных людей, и автор, узнав свой запрос, пропускал
         // всё событие вместе с чужими строками. Свою строку автор перечитывает сам после формы (`live.js` refreshOwn).
         if (Cache::add("live:tail:{$key}", 1, 60)) {
-            PublishRows::dispatch((array) $topics, $key)->delay(self::SOON);
+            PublishRows::dispatch((array) $topics, $key, calm: self::$calm)->delay(self::SOON);
         }
     }
 

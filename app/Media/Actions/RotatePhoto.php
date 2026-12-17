@@ -35,7 +35,7 @@ final class RotatePhoto
         $media->touch();
         // Кадр машины повернули — экраны и готовый PDF шеринга перечитываются, как после любой смены кадров.
         if ($media->model_type === Car::class) {
-            CarChanged::dispatch((int) $media->model_id, ['photos']);
+            CarChanged::dispatch((int) $media->model_id, \App\Live\RefreshCar::MARKS);
         }
     }
 
