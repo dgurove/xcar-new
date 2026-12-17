@@ -141,14 +141,14 @@ class OfferPhotoController
     /**
      * Ответ на глаз (17.12.2026, «нажал — пролагал, вернулся — закрылась»): кадр на экране клиент уже перевернул сам, ряд
      * целиком ему не нужен — пустой ответ. Ряд, собранный на момент этого запроса, морфом откатывал кадры, нажатые после
-     * него, а ответы при быстрых нажатиях приходят не по порядку. Ряд — только когда сменился главный кадр (звезда): его
-     * клиент сам не знает.
+     * него, а ответы при быстрых нажатиях приходят не по порядку. Сменился главный кадр — его id заголовком.
      */
     private function afterEye(Offer $offer, ?int $main)
     {
         $offer->unsetRelation('media');
 
-        return $offer->mainPhoto()?->id === $main ? response()->noContent() : $this->gallery($offer->refresh());
+        // Сменился главный — не весь ряд, а его id (`Hidden::reply`): ряд целиком браузер морфил на каждое нажатие.
+        return Hidden::reply($main, $offer->mainPhoto()?->id);
     }
 
     /** «Видно менеджеру» у документа: открыть его держателю гаража, вывозчику и менеджеру сделки — или закрыть. */
@@ -181,9 +181,12 @@ class OfferPhotoController
     public function visibility(Request $request, Offer $offer)
     {
         // «Показать все» / «Скрыть все» блока — его стадии; без стадии — все кадры.
+        // Глаз пачкой (`photos[id] = 0|1`, `Hidden::apply`) — тем же адресом.
         $stage = PhotoStage::tryFrom((string) $request->input('stage'));
         $main = $offer->mainPhoto()?->id;
-        Hidden::set($offer->photos()->filter(fn ($m) => ! $stage || PhotoStage::of($m) === $stage), $request->boolean('hidden'));
+        ($want = Hidden::wanted($request)) !== null
+            ? Hidden::apply($offer->photos(), $want)
+            : Hidden::set($offer->photos()->filter(fn ($m) => ! $stage || PhotoStage::of($m) === $stage), $request->boolean('hidden'));
 
         return $this->afterEye($offer, $main);
     }

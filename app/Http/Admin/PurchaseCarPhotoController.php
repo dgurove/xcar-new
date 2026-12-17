@@ -39,8 +39,18 @@ class PurchaseCarPhotoController
         Hidden::toggle($media);
         $car->unsetRelation('media');
 
-        // Как глаз CRM (`OfferPhotoController::afterEye`): ряд — только когда сменился главный кадр.
-        return $car->mainPhoto()?->id === $main ? response()->noContent() : $this->gallery($car->refresh());
+        // Как глаз CRM (`OfferPhotoController::afterEye`): пустой ответ, сменился главный — его id заголовком.
+        return Hidden::reply($main, $car->mainPhoto()?->id);
+    }
+
+    /** Глаз пачкой (`photos[id] = 0|1`, `Hidden::apply`), как у предложения. */
+    public function visibility(Request $request, Car $car)
+    {
+        $main = $car->mainPhoto()?->id;
+        Hidden::apply($car->photos(), Hidden::wanted($request) ?? []);
+        $car->unsetRelation('media');
+
+        return Hidden::reply($main, $car->mainPhoto()?->id);
     }
 
     public function rotate(Request $request, Car $car, Media $media, RotatePhoto $rotate)

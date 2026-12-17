@@ -116,6 +116,8 @@ export default class extends Controller {
     disconnect() {
         this.element.removeEventListener('turbo:morph-element', this.onMorph);
         this.element.removeEventListener('turbo:before-morph-element', this.keep);
+        // Нажатый глаз не теряется, если ушли со страницы раньше пачки.
+        this.flushEye();
         this.element.removeEventListener('dragover', this.over);
         this.element.removeEventListener('dragleave', this.leave);
         this.element.removeEventListener('drop', this.drop);
@@ -212,6 +214,7 @@ export default class extends Controller {
             // Карточку только для просмотра ответ не перерисовывает: он вернул бы ей плитку «добавить».
             const html = await r.text();
             if (!this.readonlyValue && html.trim()) this.apply(html);
+            this.placeMain(r.headers.get('X-Main-Photo'));
         } finally {
             clearTimeout(timer);
             this.busy = false;
@@ -429,13 +432,16 @@ export default class extends Controller {
     }
 
     // Обложка пачки — главный кадр, если он здесь (как рисует сервер): сменили главное — обложка сразу его.
+    // Главного в пачке нет — первый видимый её кадр, иначе первый (как `x-ui.photo-pack`).
     syncCover() {
         document.querySelectorAll('[data-controller~="photos"]').forEach((el) => {
             const c = this.application.getControllerForElementAndIdentifier(el, 'photos');
             if (!c?.hasCoverTarget || !c.hasGridTarget) return;
-            const main = c.gridTarget.querySelector('.photo-star--main')?.closest('.photo-cell')?.querySelector('img');
+            const cells = [...c.gridTarget.querySelectorAll('.photo-cell[data-id]')];
+            const pick = c.gridTarget.querySelector('.photo-star--main')?.closest('.photo-cell') ?? cells.find((x) => x.dataset.hidden !== '1') ?? cells[0];
+            const main = pick?.querySelector('img');
             const img = c.coverTarget.querySelector('img');
-            if (main && img && img.src !== main.src) img.src = main.src;
+            if (main && img && img.getAttribute('src') !== main.getAttribute('src')) img.src = main.getAttribute('src');
         });
     }
 
@@ -555,8 +561,71 @@ export default class extends Controller {
         flip();
         this.syncAll();
         shown?.lb.redraw();
+        if (BATCH_EYE.test(this.urlValue)) return this.wantEye(id, cell.dataset.hidden === '1');
         this.queue(id, () => this.post(`${this.urlValue}/${id}/hide`, '', 'application/x-www-form-urlencoded'), () => { flip(); this.syncAll(); shown?.lb.redraw(); });
         return true;
+    }
+
+    // Глаз пачкой и состоянием (17.12.2026, сотрудники: «нажал раскрыть, перелистнул — та не открылась, вернулся, нажал — закрылась»):
+    // нажатия за EYE_WAIT копятся и уходят одним запросом — каким должен стать каждый кадр (`photos[id] = 0|1`, сервер —
+    // `Hidden::apply`). Переключатель на сервере при ответах не по порядку и повторе давал обратное, а каждое нажатие стоило
+    // коммита на диске прода и живого события всем, у кого открыта машина. Кадр в полёте морф не трогает (`keep`, `flights`).
+    wantEye(id, hidden) {
+        this.eyeWant ??= new Map();
+        if (!this.eyeWant.has(id)) this.flight(id).ops++;
+        this.eyeWant.set(id, hidden);
+        clearTimeout(this.eyeTimer);
+        this.eyeTimer = setTimeout(() => this.flushEye(), EYE_WAIT);
+        return true;
+    }
+
+    flushEye() {
+        clearTimeout(this.eyeTimer);
+        const want = this.eyeWant;
+        this.eyeWant = null;
+        if (!want?.size) return this.eyeChain;
+        this.eyeChain = (this.eyeChain ?? Promise.resolve()).then(async () => {
+            const body = [...want].map(([id, h]) => `photos[${encodeURIComponent(id)}]=${h ? 1 : 0}`).join('&');
+            const r = await this.post(`${this.urlValue}/visibility`, body, 'application/x-www-form-urlencoded');
+            for (const id of want.keys()) {
+                const f = this.flight(id);
+                f.ops = Math.max(0, f.ops - 1);
+                f.settled = Date.now();
+            }
+            if (!r) {
+                // Сбой post назвал тостом сам. Вернуть кадры, которые с тех пор не нажимали снова.
+                for (const [id, h] of want) {
+                    const cell = this.cell(id);
+                    if (!cell || this.eyeWant?.has(id) || (cell.dataset.hidden === '1') !== h) continue;
+                    cell.dataset.hidden = h ? '0' : '1';
+                    cell.classList.toggle('is-hidden', !h);
+                    cell.querySelector('[data-act="hide"]')?.setAttribute('aria-label', h ? 'Скрыть' : 'Показать');
+                }
+                this.syncAll();
+                shown?.lb.redraw();
+                return;
+            }
+            this.placeMain(r.headers.get('X-Main-Photo'));
+        });
+        return this.eyeChain;
+    }
+
+    // Сменился главный кадр после глаза (`Hidden::reply`, заголовок `X-Main-Photo`): звезда — на него во всех пачках машины, обложки
+    // заново. Ряд сервер больше не присылает: его морф стоил ~440 узлов на нажатие. 0 — главного нет (все скрыты).
+    placeMain(id) {
+        if (id === null || id === undefined) return;
+        const scope = this.element.closest('.photo-packs') ?? this.element;
+        const star = scope.querySelector('.photo-star--main');
+        const cell = id !== '0' && scope.querySelector(`.photo-cell[data-id="${CSS.escape(id)}"]`);
+        if (!cell) {
+            star?.remove();
+        } else if (!cell.querySelector('.photo-star--main')) {
+            const mark = star ?? Object.assign(document.createElement('span'), { className: 'photo-star photo-star--main', innerHTML: iconOf('main-photo', 'size-[18px]', 'fill') });
+            mark.setAttribute('aria-label', 'Главное');
+            cell.querySelector('img')?.after(mark);
+        }
+        this.syncCover();
+        shown?.lb.redraw();
     }
 
     rotate(id) {
@@ -813,6 +882,10 @@ export default class extends Controller {
 
     hideProgress() { if (this.hasProgressTarget) this.progressTarget.hidden = true; }
 }
+
+// Глаз пачкой (`wantEye`): адреса кадров машины, у которых есть `…/media/visibility` (предложение, лот закупки, ТС парковки).
+const BATCH_EYE = /^\/(offers|cars|purchases\/cars)\/[^/]+\/media$/;
+const EYE_WAIT = 300;
 
 const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
 

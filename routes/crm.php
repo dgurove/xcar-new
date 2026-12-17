@@ -498,6 +498,7 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         Route::post('/purchases/{purchase}/{car}/estimate', [PurchaseController::class, 'estimate']);
         Route::post('/purchases/cars/{car}/media', [PurchaseCarPhotoController::class, 'store']);
         Route::post('/purchases/cars/{car}/media/order', [PurchaseCarPhotoController::class, 'reorder']);
+        Route::post('/purchases/cars/{car}/media/visibility', [PurchaseCarPhotoController::class, 'visibility']);
         Route::post('/purchases/cars/{car}/media/{media}/hide', [PurchaseCarPhotoController::class, 'toggle']);
         Route::post('/purchases/cars/{car}/media/{media}/rotate', [PurchaseCarPhotoController::class, 'rotate']);
         Route::delete('/purchases/cars/{car}/media/{media}', [PurchaseCarPhotoController::class, 'destroy']);

@@ -63,6 +63,52 @@ final class Hidden
         }));
     }
 
+    /**
+     * Глаз пачкой и состоянием, а не переключателем (17.12.2026, сотрудники: «нажал открыть — закрылась»; на проде каждое нажатие —
+     * свой коммит 160–290 мс и своё живое событие): клиент копит нажатия ~300 мс и шлёт, каким должен стать каждый кадр
+     * (`photos[id] = 0|1`). Повтор запроса ничего не ломает, ответы не по порядку не откатывают; одна транзакция и одно событие.
+     *
+     * @param  iterable<Media>  $media  кадры машины (чужие id из запроса сюда не попадают)
+     * @param  array<int|string, mixed>  $want  id → скрыт ли
+     */
+    public static function apply(iterable $media, array $want): void
+    {
+        RefreshCar::batch(fn () => DB::transaction(function () use ($media, $want) {
+            foreach ($media as $m) {
+                if (array_key_exists($m->id, $want) && self::is($m) !== ($hidden = (bool) $want[$m->id])) {
+                    self::write($m->setCustomProperty('hidden', $hidden));
+                }
+            }
+        }));
+    }
+
+    /** Состояния из запроса глаза пачкой: `photos[id] = 0|1`; не пачка — null. @return array<int, bool>|null */
+    public static function wanted(\Illuminate\Http\Request $request): ?array
+    {
+        $photos = $request->input('photos');
+        if (! is_array($photos)) {
+            return null;
+        }
+        $out = [];
+        foreach ($photos as $id => $hidden) {
+            ctype_digit((string) $id) && $out[(int) $id] = (bool) (int) $hidden;
+        }
+
+        return $out;
+    }
+
+    /**
+     * Ответ на глаз: пустой — кадры на экране клиент уже перевернул сам. Сменился главный кадр (главным без выбора считается
+     * первый видимый) — его id в `X-Main-Photo` (0 — главного нет): звезду и обложку клиент переставит сам (`photos_controller`
+     * `placeMain`). До 17.12.2026 тут присылался весь блок фото, и браузер морфил ~440 узлов на каждое нажатие — 120 мс на телефоне.
+     */
+    public static function reply(?int $was, ?int $now)
+    {
+        $response = response()->noContent();
+
+        return $was === $now ? $response : $response->header('X-Main-Photo', (string) ($now ?? 0));
+    }
+
     /** Глаз: переключить и сохранить. */
     public static function toggle(Media $media): void
     {

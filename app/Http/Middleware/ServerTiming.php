@@ -39,6 +39,9 @@ class ServerTiming
 
     public const MANY_QUERIES = 150;
 
+    /** POST по кадрам машины, что пишутся в `perf` (вид `act`). */
+    private const PHOTO_ACTS = '~^(offers|cars|purchases/cars)/[^/]+/media(/|$)~';
+
     public function handle(Request $request, Closure $next)
     {
         $dispatcher = DB::connection()->getEventDispatcher();
@@ -72,7 +75,9 @@ class ServerTiming
                 self::record($request, $status, $app, $db, $status >= 500 ? ($response->exception ?? null) : null);
             }
             // Только удавшиеся: редирект дёшев, 404 картинки без медиатеки (локально) — шум, 5xx — в журнале медленных.
-            if ($request->isMethod('GET') && $status === 200) {
+            // Нажатия по кадрам (глаз, порядок, поворот, «Показать все») — тоже, видом `act` (17.12.2026: «фото лагают», а
+            // POST в журнал не шли, и сколько ждёт глаз на проде, было не видно).
+            if (($request->isMethod('GET') && $status === 200) || ($request->isMethod('POST') && $status < 300 && preg_match(self::PHOTO_ACTS, $request->path()))) {
                 self::page($request, $response, $status, $app, $db, $phases);
             }
         }
@@ -99,6 +104,7 @@ class ServerTiming
     public static function kind(Request $request): string
     {
         return match (true) {
+            ! $request->isMethod('GET') => 'act',
             $request->hasHeader('X-Live-Rows') => 'rows',
             $request->hasHeader('X-List') => 'list',
             $request->hasHeader('X-Count') => 'count',

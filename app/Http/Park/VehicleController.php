@@ -461,6 +461,12 @@ class VehicleController
     /** «Показать все» / «Скрыть все» — кадры карточки стадии, без стадии (карточка строки) — все. */
     public function visibility(Request $request, Vehicle $vehicle)
     {
+        // Глаз пачкой (`photos[id] = 0|1`, `Hidden::apply`) — тем же адресом.
+        if (($want = Hidden::wanted($request)) !== null) {
+            Hidden::apply($vehicle->photos(), $want);
+
+            return response()->noContent();
+        }
         $stage = PhotoStage::tryFrom((string) $request->input('stage'));
         $photos = $vehicle->photos()->filter(fn ($m) => ! $stage || PhotoStage::of($m) === $stage);
         Hidden::set($photos, $request->boolean('hidden'));
