@@ -286,8 +286,10 @@ final class SyncDealInvoices
         $deal->offer->unsetRelation('positions');
         $position = $deal->offer->position(Track::Sale);
         // На шаге оплаты — срок шага от «Забрал» (`Deal::payDue`, 27.10.2026): счёт и строка «Сделок» говорят одну дату.
+        // Срок шага уже прошёл (счёт перевыставили на просроченном шаге) — не раньше сегодняшнего дня (17.12.2026: счёт 917 от 16.12
+        // по 835137/2026 вышел «Оплатить до 02.12.2026»).
         if ($position?->stage->isPayStep()) {
-            return $deal->payDue() ?? $position->deadline_at ?? $default;
+            return ($deal->payDue() ?? $position->deadline_at ?? $default)->copy()->max(Carbon::today());
         }
         // Гаражная: машину и долю менеджер платит за себя, срок — как был, 14 дней.
         if (! $position || $deal->isGarage()) {

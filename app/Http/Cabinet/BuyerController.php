@@ -144,14 +144,16 @@ class BuyerController
     }
 
     /**
-     * Что видит покупатель (12.10.2026): всё, что открыто менеджеру, или только открытое вручную; VIN в режиме «все».
-     * Ручные показы при переключении не трогаются — вернулся к «выбранным», выбор прежний.
+     * Что видит покупатель (12.10.2026): всё, что открыто менеджеру, или только открытое вручную; VIN в режиме «все»; «Поделиться» —
+     * галкой в любом режиме (17.12.2026, `buyer_share`).
+     * Ручные показы при переключении не трогаются — вернулся к «выбранным», выбор прежний. VIN «всем» в «выбранных» не хранится
+     * (17.12.2026): галка там скрыта, но уходила формой и сама открывала VIN при возврате к «все».
      */
     public function sees(Request $request, User $user)
     {
         abort_unless($user->hasBuyerAccess(), 404);
         $data = $request->validate(['buyer_sees' => ['required', 'in:all,picked']]);
-        $user->update(['buyer_sees' => $data['buyer_sees'], 'buyer_show_vin' => $request->boolean('buyer_show_vin')]);
+        $user->update(['buyer_sees' => $data['buyer_sees'], 'buyer_show_vin' => $data['buyer_sees'] === 'all' && $request->boolean('buyer_show_vin'), 'buyer_share' => $request->boolean('buyer_share')]);
         app(Publisher::class)->refresh(Topics::user($user->id), ['/offers', '/account']);
         RetractOfferNotices::forUser($user);
 

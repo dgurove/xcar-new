@@ -60,7 +60,7 @@
                         <x-ui.row-icon name="show"/>
                         <span class="min-w-0 flex-1">
                             <span class="block">Видит</span>
-                            <span class="row-sub nums">{{ $seesAll ? 'Все предложения' : 'Выбранные' }}, {{ $seenCount }}{{ $seesAll && $buyer->buyer_show_vin ? ', с VIN' : '' }}</span>
+                            <span class="row-sub nums">{{ $seesAll ? 'Все предложения' : 'Выбранные' }}, {{ $seenCount }}{{ $seesAll && $buyer->buyer_show_vin ? ', с VIN' : '' }}{{ $buyer->buyer_share ? ', делится' : '' }}</span>
                         </span>
                         <x-ui.chevron/>
                     </x-ui.sheet-row>
@@ -75,6 +75,13 @@
                                         <span class="check"><input type="checkbox" name="buyer_show_vin" value="1" @checked($buyer->buyer_show_vin)></span>
                                     </label>
                                 </div>
+                            </div>
+                            {{-- «Поделиться» (17.12.2026): в обоих режимах; цена в тексте — только продажная, VIN — как ему открыт. --}}
+                            <div class="list">
+                                <label class="row row-check">
+                                    <span class="min-w-0 flex-1">Может делиться</span>
+                                    <span class="check"><input type="checkbox" name="buyer_share" value="1" @checked($buyer->buyer_share)></span>
+                                </label>
                             </div>
                             <x-ui.sheet-foot>Сохранить</x-ui.sheet-foot>
                         </form>

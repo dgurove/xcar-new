@@ -56,7 +56,7 @@ use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
-#[Fillable(['consent_precheck', 'extra_ask_button', 'staff_takes', 'name', 'first_name', 'last_name', 'phone', 'login', 'email', 'password', 'roles', 'access', 'notification_settings', 'approved_at', 'approved_by', 'rejected_at', 'manager_id', 'invite_id', 'contact_fields', 'park_readonly', 'party_id', 'park_city_id', 'park_requests_city_id', 'buyer_sees', 'buyer_show_vin', 'buyer_access_at', 'logist_id', 'logistics_city', 'cdek_point', 'garage_enabled', 'garage_price_shown', 'garage_share', 'deal_share', 'offer_regions', 'vendor_id'])]
+#[Fillable(['consent_precheck', 'extra_ask_button', 'staff_takes', 'name', 'first_name', 'last_name', 'phone', 'login', 'email', 'password', 'roles', 'access', 'notification_settings', 'approved_at', 'approved_by', 'rejected_at', 'manager_id', 'invite_id', 'contact_fields', 'park_readonly', 'party_id', 'park_city_id', 'park_requests_city_id', 'buyer_sees', 'buyer_show_vin', 'buyer_share', 'buyer_access_at', 'logist_id', 'logistics_city', 'cdek_point', 'garage_enabled', 'garage_price_shown', 'garage_share', 'deal_share', 'offer_regions', 'vendor_id'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements HasMedia, WebAuthnAuthenticatable
 {
@@ -121,6 +121,7 @@ class User extends Authenticatable implements HasMedia, WebAuthnAuthenticatable
             'list_prefs' => 'array',
             'contact_fields' => 'array',
             'buyer_show_vin' => 'bool',
+            'buyer_share' => 'bool',
             'buyer_access_at' => 'datetime',
             'garage_enabled' => 'bool',
             'consent_precheck' => 'bool',
@@ -281,9 +282,13 @@ class User extends Authenticatable implements HasMedia, WebAuthnAuthenticatable
         return $this->canEditDeals();
     }
 
+    /**
+     * «Поделиться»: по роли, а покупателю менеджера — галкой `buyer_share` (17.12.2026, владелец: Давиду Зайцева «доступен шеринг»;
+     * ставят менеджер и админ). Цена в тексте у него — только продажная (`PriceView`), VIN — как ему на сайте (`Offer::vinFor`).
+     */
     public function canShare(): bool
     {
-        return $this->roleCan('canShare');
+        return $this->roleCan('canShare') || ($this->isBuyer() && $this->buyer_share && $this->hasBuyerAccess());
     }
 
     /** Интерес — покупателю и гостю; у кого есть подтверждение ценой (менеджер, админ) — интереса нет. */

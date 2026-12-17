@@ -70,6 +70,12 @@
                 <x-ui.field name="manager_id" label="Менеджер" :options="$managers->mapWithKeys(fn ($m) => [$m->id => $m->name])" :value="$user->manager_id" placeholder="Без менеджера"/>
             </div>
             <x-admin.garage-toggle :user="$user"/>
+            {{-- VIN и «Поделиться» — те же галки, что у менеджера в «Что видит» (17.12.2026). VIN «всем» — только когда он видит все
+                 предложения (`Offer::vinOpenTo`); у «выбранных» VIN открывает менеджер в показе. --}}
+            @if ($user->buyerSeesAll())
+                <x-ui.check name="buyer_show_vin" :checked="$user->buyer_show_vin" id="buyer-vin-{{ $user->id }}">Показывать VIN</x-ui.check>
+            @endif
+            <x-ui.check name="buyer_share" :checked="$user->buyer_share" id="buyer-share-{{ $user->id }}">Может делиться</x-ui.check>
             <x-ui.check name="contractor" :checked="$user->isContractor()" id="contractor-{{ $user->id }}">Исполнитель вывоза</x-ui.check>
         @else
             <div class="fields">

@@ -44,7 +44,8 @@ final class StartInvoiceDue
             return;
         }
         $e->offer->unsetRelation('positions');
-        $due = $deal->payDue() ?? $e->offer->position(Track::Sale)?->deadline_at ?? Carbon::now()->addDays(14);
+        // Не раньше сегодняшнего дня: срок от «Продана» гаража бывает в прошлом (17.12.2026, как и у `SyncDealInvoices::dueFor`).
+        $due = ($deal->payDue() ?? $e->offer->position(Track::Sale)?->deadline_at ?? Carbon::now()->addDays(14))->copy()->max(Carbon::today());
         foreach ($open()->whereNull('due_at')->get() as $invoice) {
             $this->retime($invoice, $due);
             if ($invoice->shown_at && $deal->credited() <= 0) {

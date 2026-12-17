@@ -330,7 +330,7 @@ class ParkClosingDocsTest extends TestCase
         $this->assertSame(3100.0, (float) Closing::draft($oct, $group)->total);
         $this->assertSame([$other->id], Closing::heldOf($oct, $group)->pluck('vehicle.id')->all());
         $key = ClosingDoc::window()->flatten(1)->first(fn ($d) => $d->group === $group && $d->month->eq($oct))->key;
-        $this->actingAs($this->admin)->get(\App\Support\Surface::Park->url('/money/closing/'.$key))->assertOk()->assertSee('Убрана из документа')->assertSee('Вернуть');
+        $this->actingAs($this->admin)->get(\App\Support\Surface::Park->url('/money/closing/'.$key))->assertOk()->assertSee('Убрана из документа')->assertSee('Вернуть')->assertSee('Убрать машину из документа');
         $sent = app(FixClosingDocument::class)($oct, $group, $this->admin);
         $this->assertSame([$this->vehicle->id], $sent->charges()->pluck('vehicle_id')->unique()->values()->all());
         $this->assertNull(Closing::drift($sent->fresh()));

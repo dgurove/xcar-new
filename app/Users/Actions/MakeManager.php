@@ -56,6 +56,7 @@ final class MakeManager
                 'manager_id' => null,
                 'buyer_sees' => 'all',
                 'buyer_show_vin' => false,
+                'buyer_share' => false,
                 'buyer_access_at' => null,
                 'invite_id' => null,
                 'contact_fields' => [],

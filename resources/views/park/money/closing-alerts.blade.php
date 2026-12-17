@@ -39,7 +39,7 @@
         @csrf
         @method('DELETE')
         <input type="hidden" name="vehicle" value="{{ $h['vehicle']->id }}">
-        <span class="min-w-0 flex-1">Убрана из документа: {{ $h['vehicle']->titleWithYear() }}@if ($h['vehicle']->vin), VIN {{ $h['vehicle']->vin }}@endif, <span class="nums">{{ $h['days'] }}</span> {{ \App\Support\Plural::of($h['days'], ['сутки', 'суток', 'суток']) }}, <span class="nums">{{ Money::rub($h['amount']) }}</span></span>
+        <span class="min-w-0 flex-1">Убрана из документа {{ $h['vehicle']->titleWithYear() }}@if ($h['vehicle']->vin), VIN {{ $h['vehicle']->vin }}@endif, <span class="nums">{{ $h['days'] }}</span> {{ \App\Support\Plural::of($h['days'], ['сутки', 'суток', 'суток']) }}, <span class="nums">{{ Money::rub($h['amount']) }}</span></span>
         @if ($manage)
             <button type="submit" class="btn btn-s btn-quiet">Вернуть</button>
         @endif

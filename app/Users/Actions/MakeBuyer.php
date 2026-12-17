@@ -69,6 +69,7 @@ final class MakeBuyer
                 'manager_id' => $manager->id,
                 'buyer_sees' => $sees === 'picked' ? 'picked' : 'all',
                 'buyer_access_at' => $access ? now() : null,
+                'buyer_share' => false,
                 'contact_fields' => $contactFields,
                 'invite_id' => null,
                 'access' => [],
