@@ -23,6 +23,8 @@ final class Composer
      * переписки?» — ответы с парковки уходили только написавшему, копия терялась): кому — написавший (его Reply-To), копия —
      * остальные из «Кому» и «Копия» письма и контакты вендора «всегда в копии» (своей стороны: парковка или «Реализация»), без
      * наших ящиков (всех, не только того, с которого отвечаем) и без того, кто уже в «Кому». `$all = false` — только ему.
+     * Ещё в копии — участники **всех веток этой машины** с той стороны, кому отвечаем (18.12.2026, Knewstar): письма шагов,
+     * напоминания и «Написать» идут через эту же дверь (`replyWith`), поэтому копия у них та же, что у «Ответить».
      */
     public function reply(Message $parent, bool $all = true): array
     {
@@ -53,19 +55,37 @@ final class Composer
             // поддоменов (общий почтовый — только тот же адрес, `BindSender::ownDomain`). Сторона — «Кому» ответа, не автор письма:
             // у своего письма автор — мы, и копия из ветки пропала бы целиком.
             if ($parent->thread_id && $to) {
-                $incoming = Message::where('thread_id', $parent->thread_id)->where('direction', Direction::In)->whereKeyNot($parent->id)
-                    ->where(function ($q) use ($to) {
-                        foreach ($to as $email) {
-                            $email = mb_strtolower(trim((string) $email));
-                            $domain = BindSender::ownDomain($email);
-                            if ($domain) {
-                                $like = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $domain);
-                                $q->orWhere('from_email', 'ilike', '%@'.$like)->orWhere('from_email', 'ilike', '%.'.$like);
-                            } elseif ($email !== '') {
-                                $q->orWhereRaw('lower(from_email) = ?', [$email]);
-                            }
+                // Адрес той же стороны: тот же адрес, его домен или поддомен (общий почтовый — только тот же адрес).
+                $side = function ($q, string $column) use ($to) {
+                    foreach ($to as $email) {
+                        $email = mb_strtolower(trim((string) $email));
+                        $domain = BindSender::ownDomain($email);
+                        if ($domain) {
+                            $like = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $domain);
+                            $q->orWhere($column, 'ilike', '%@'.$like)->orWhere($column, 'ilike', '%.'.$like);
+                        } elseif ($email !== '') {
+                            $q->orWhereRaw("lower({$column}) = ?", [$email]);
                         }
-                    })
+                    }
+                };
+                // Все ветки машины, а не одна (18.12.2026, Knewstar 4292/046/04802/26: Альфа начала новую ветку «СРОЧНО! RE: …»
+                // без троих из прежней, и письмо шага и «Ответить» их теряли; владелец: «все адресаты из последних писем должны
+                // вставать, это очень важно»): ветки того же предложения на ящиках той же стороны, у парковки — той же ТС без веток
+                // покупателя. Без машины — одна ветка, как была.
+                $thread = $parent->thread;
+                $scope = $parent->account->scope;
+                $threads = match (true) {
+                    (bool) $thread?->offer_id => Thread::where('offer_id', $thread->offer_id)->whereIn('account_id', Account::where('scope', $scope)->select('id'))->select('id'),
+                    (bool) $thread?->vehicle_id => Thread::where('vehicle_id', $thread->vehicle_id)->where('buyer', false)->whereIn('account_id', Account::where('scope', $scope)->select('id'))->select('id'),
+                    default => [$parent->thread_id],
+                };
+                $incoming = Message::whereIn('thread_id', $threads)->where('direction', Direction::In)->whereKeyNot($parent->id)
+                    ->where(fn ($q) => $side($q, 'from_email'))
+                    ->pluck('id');
+                // И наши письма им же: кого сотрудник дописал в копию руками, а тот ещё не ответил (9770 от 04.12.2026 — следующий
+                // ответ их терял). Берём «Кому» и «Копию» нашего письма, если в них есть та сторона.
+                $sent = Message::whereIn('thread_id', $threads)->where('direction', Direction::Out)->whereKeyNot($parent->id)
+                    ->whereHas('addresses', fn ($a) => $a->whereIn('kind', [AddressKind::To, AddressKind::Cc])->where(fn ($q) => $side($q, 'email')))
                     ->pluck('id');
                 // Письмо о машине на парковке — ещё и все, кто был в заявке на приём (16.11.2026, владелец: «пришла заявка на трёх
                 // получателей, потом письмо только для нас — акт о приёме должен уйти тем, кто был в заявке, а не в последнем»):
@@ -75,6 +95,8 @@ final class Composer
                     $incoming = $intake && (int) $intake !== $parent->id ? $incoming->push((int) $intake) : $incoming;
                 }
                 $cc = [...$cc, ...Address::whereIn('message_id', $incoming)->whereIn('kind', [AddressKind::From, AddressKind::To, AddressKind::Cc])
+                    ->pluck('email')->map(fn ($e) => mb_strtolower((string) $e))->all()];
+                $cc = [...$cc, ...Address::whereIn('message_id', $sent)->whereIn('kind', [AddressKind::To, AddressKind::Cc])
                     ->pluck('email')->map(fn ($e) => mb_strtolower((string) $e))->all()];
             }
             if ($vendor = $parent->thread?->vendor) {
@@ -117,10 +139,11 @@ final class Composer
 
         // Тема — «Re: …» ветки, а не шаблона (28.10.2026, владелец: «Альфа потеряет — не поймут, что это ответ в ветку»;
         // до того, с 08.10.2026, тема шаблона — только номер убытка — перебивала «Re:»). Номер убытка в теме ветки и так есть.
-        $to = $ours ? ($values['to'] ?? '') : ($reply['to'] ?: ($values['to'] ?? ''));
+        $to = $ours ? (($values['to'] ?? '') ?: $reply['to']) : ($reply['to'] ?: ($values['to'] ?? ''));
         // Копия — из шаблона (контакты «всегда в копии») и участники ветки (16.11.2026: копию не теряем ни в одном ответе).
-        $split = fn ($list) => array_filter(array_map('trim', explode(',', (string) $list)));
-        $cc = array_values(array_diff(array_unique([...$split($values['cc'] ?? ''), ...$split($reply['cc'])]), $split($to)));
+        // Ответ на своё письмо с адресатом шаблона: кому ушло наше письмо — в копию, а не за борт (18.12.2026).
+        $split = fn ($list) => array_filter(array_map(fn ($e) => mb_strtolower(trim($e)), explode(',', (string) $list)));
+        $cc = array_values(array_diff(array_unique([...$split($values['cc'] ?? ''), ...($ours ? $split($reply['to']) : []), ...$split($reply['cc'])]), $split($to)));
 
         return [
             'to' => $to,

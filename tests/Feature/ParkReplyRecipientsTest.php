@@ -185,4 +185,56 @@ class ParkReplyRecipientsTest extends TestCase
         $cc = array_filter(array_map('trim', explode(',', $reply['cc'])));
         $this->assertSame(['implementation@alfastrah.ru'], array_values($cc));
     }
+    /**
+     * 18.12.2026, Knewstar 4292/046/04802/26: Альфа начала новую ветку «СРОЧНО! RE: …» без троих из прежней — письмо шага и
+     * «Ответить» зовут в копию участников всех веток машины своей стороны, чужую страховую — нет.
+     */
+    public function test_copy_takes_people_from_every_thread_of_the_car(): void
+    {
+        $this->setUpCar();
+        $deal = DB::table('mail_accounts')->insertGetId(['slug' => 'deal', 'title' => 'deal', 'email' => 'deal@xcar.ru', 'scope' => 'offers',
+            'imap_host' => 'x', 'imap_username' => 'x', 'imap_password' => 'x', 'smtp_host' => 'x', 'smtp_username' => 'x', 'smtp_password' => 'x']);
+        $offer = new \App\Offers\Offer(['vendor_id' => $this->car->vendor_id]);
+        $offer->save();
+        $this->account = $deal;
+        $old = Thread::create(['account_id' => $deal, 'subject' => '4292/046/04802/26', 'offer_id' => $offer->id]);
+        $this->letter($old, '2026-12-17 10:26', ['osipovaa1@alfastrah.ru', 'kalininaam1@alfastrah.ru']);
+        // Наше письмо, где сотрудник дописал коллегу руками, а тот не отвечал.
+        $ours = Message::create(['account_id' => $deal, 'thread_id' => $old->id, 'direction' => 'out',
+            'from_email' => 'deal@xcar.ru', 'subject' => $old->subject, 'date_at' => '2026-12-17 11:00', 'text_body' => 'Вывезем']);
+        $ours->addresses()->create(['kind' => 'to', 'email' => 'tkachenkoev@alfastrah.ru', 'position' => 0]);
+        $ours->addresses()->create(['kind' => 'cc', 'email' => 'pavlovdm@alfastrah.ru', 'position' => 1]);
+        // Чужая страховая в ветке другого дела не той стороны.
+        $other = $this->letter($old, '2026-12-17 12:00', ['someone@sogaz.ru']);
+        $other->update(['from_email' => 'panovaom@sogaz.ru']);
+
+        $new = Thread::create(['account_id' => $deal, 'subject' => 'СРОЧНО! RE: 4292/046/04802/26', 'offer_id' => $offer->id]);
+        $latest = $this->letter($new, '2026-12-18 11:19', ['implementation@alfastrah.ru']);
+
+        $reply = app(Composer::class)->reply($latest);
+        $this->assertSame('tkachenkoev@alfastrah.ru', $reply['to']);
+        $cc = array_map('trim', explode(',', $reply['cc']));
+        $this->assertEqualsCanonicalizing(['implementation@alfastrah.ru', 'osipovaa1@alfastrah.ru', 'kalininaam1@alfastrah.ru', 'pavlovdm@alfastrah.ru'], $cc);
+
+        // Письмо шага с адресатом «Реализации» — те же люди, написавший уходит в копию.
+        $step = app(Composer::class)->readdress(app(Composer::class)->replyWith($latest, $latest->account, null, ['to' => 'implementation@alfastrah.ru']), 'implementation@alfastrah.ru');
+        $this->assertSame('implementation@alfastrah.ru', $step['to']);
+        $this->assertEqualsCanonicalizing(['tkachenkoev@alfastrah.ru', 'osipovaa1@alfastrah.ru', 'kalininaam1@alfastrah.ru', 'pavlovdm@alfastrah.ru'],
+            array_map('trim', explode(',', $step['cc'])));
+    }
+
+    /** Письмо шага ответом на наше письмо (поставщик ещё не писал): «Кому» — из шаблона, прежний адресат — в копии. */
+    public function test_step_letter_on_own_letter_keeps_its_recipient(): void
+    {
+        $this->setUpCar();
+        $thread = Thread::create(['account_id' => $this->account, 'subject' => '0802/046/02364/26']);
+        $ours = Message::create(['account_id' => $this->account, 'thread_id' => $thread->id, 'direction' => 'out',
+            'from_email' => 'storage@xcar.ru', 'subject' => $thread->subject, 'date_at' => '2026-12-01 15:23', 'text_body' => 'Готовы рассмотреть покупку']);
+        $ours->addresses()->create(['kind' => 'to', 'email' => 'volokhovama@alfastrah.ru', 'position' => 0]);
+        $ours->addresses()->create(['kind' => 'cc', 'email' => 'third-party@alfastrah.ru', 'position' => 1]);
+
+        $data = app(Composer::class)->replyWith($ours, $ours->account, null, ['to' => 'implementation@alfastrah.ru']);
+        $this->assertSame('implementation@alfastrah.ru', $data['to']);
+        $this->assertEqualsCanonicalizing(['volokhovama@alfastrah.ru', 'third-party@alfastrah.ru'], array_map('trim', explode(',', $data['cc'])));
+    }
 }
