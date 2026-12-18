@@ -17,6 +17,7 @@ use App\Live\Stream;
 use App\Logistics\Actions\RequestPickup;
 use App\Logistics\Actions\SelfPickup;
 use App\Media\PhotosPdf;
+use App\Offers\Actions\AddPaymentProof;
 use App\Offers\Actions\AttachSignedContract;
 use App\Offers\Actions\DeclineSigningSlots;
 use App\Offers\Actions\OpenBuyerDraft;
@@ -584,6 +585,20 @@ class DealController
         app(AttachRequirementFiles::class)($requirement, $doc['file'], named: true);
         $paid = $this->proofPassed($deal, $requirement, $answer, $request->user());
         session()->flash('toast', $paid ? 'Документ об оплате приложен' : 'Приложено: '.$doc['name']);
+
+        return response()->json(['reload' => true, 'name' => $doc['name'], 'pages' => $doc['pages']]);
+    }
+
+    /**
+     * «Приложить ещё» у «Счёта поставщика» после пройденного шага оплаты (18.12.2026, `AddPaymentProof`): поставщик попросил
+     * новый документ, шаг не трогаем. Страница перечитывается (`x-ui.photo-pdf`).
+     */
+    public function payProofDoc(Request $request, Deal $deal, PhotosPdf $photos, AddPaymentProof $add)
+    {
+        abort_unless($deal->paidProof(), 404);
+        $doc = $photos->fromRequest($request, $deal->offer->title());
+        $add($deal, $doc['file'], $request->user());
+        session()->flash('toast', 'Документ об оплате приложен');
 
         return response()->json(['reload' => true, 'name' => $doc['name'], 'pages' => $doc['pages']]);
     }

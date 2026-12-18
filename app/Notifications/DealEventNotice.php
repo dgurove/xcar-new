@@ -89,6 +89,18 @@ final class DealEventNotice extends Notice
             'managers', $manager, loud: true, path: self::dealPath($deal));
     }
 
+    /**
+     * Менеджер приложил ещё документ об оплате после пройденного шага оплаты (18.12.2026, `AddPaymentProof`) — громко: его ждёт
+     * поставщик, переслать — наше дело. Приложил сотрудник за менеджера — тихо.
+     */
+    public static function paymentProofAdded(Deal $deal, User $by): self
+    {
+        $manager = $deal->buyer_id === $by->id;
+
+        return new self($deal->offer, 'payment-proof', 'Новый документ об оплате', 'Новый документ об оплате', null,
+            $manager ? 'managers' : 'deals', $by, loud: $manager, path: self::dealPath($deal));
+    }
+
     /** Запланированное письмо поставщику не ушло (27.11.2026, `Offers\PlannedLetters`) — громко: написать руками. */
     public static function plannedFailed(Deal $deal, string $why): self
     {

@@ -15,6 +15,7 @@ use App\Chats\Message;
 use App\Http\Cabinet\PassportScanController;
 use App\Media\DocumentRefused;
 use App\Media\PhotosPdf;
+use App\Offers\Actions\AddPaymentProof;
 use App\Offers\Actions\AttachSignedContract;
 use App\Offers\Actions\OpenBuyerDraft;
 use App\Offers\Actions\SyncDealInvoices;
@@ -187,7 +188,8 @@ final class FileToDeal
     /**
      * Документ об оплате — как «Это чек об оплате» под фото (`Cabinet\DealController::chatFiles`) и «Приложить за менеджера»
      * (`Admin\PaymentProofController`): наш счёт документом (Р.О.С., ПРАЙМ) — к заявке; иначе — в просьбу шага оплаты и его ответ
-     * «Оплатил, документ приложен» (сотрудник — за менеджера). Оплату сейчас не ждём — ошибка словами.
+     * «Оплатил, документ приложен» (сотрудник — за менеджера); шаг оплаты уже пройден — ещё документ к той же оплате
+     * (`AddPaymentProof`). Оплату не ждали вовсе — ошибка словами.
      *
      * @param  list<UploadedFile>  $uploads
      */
@@ -195,6 +197,12 @@ final class FileToDeal
     {
         $requirement = $deal->openRequirement()->with('stage.exits')->first();
         $stage = $requirement?->stage ?? $deal->offer->position(Track::Sale)?->stage;
+        // Шаг оплаты пройден, а поставщик просит новый документ (18.12.2026) — ещё лист к той же оплате, шаг не трогаем.
+        if ($deal->paidProof() && ! AttachPaymentSlip::billFor($deal, $stage)) {
+            app(AddPaymentProof::class)($deal, app(PhotosPdf::class)->upload($uploads, 'Документ об оплате', $deal->offer->title())['file'], $by, chat: true);
+
+            return null;
+        }
         if ($gap = $deal->signingCityGap($stage)) {
             throw ValidationException::withMessages(['file' => $gap]);
         }
@@ -205,7 +213,7 @@ final class FileToDeal
             return null;
         }
         if (! $requirement || $requirement->asks !== Asks::Document || ! $requirement->stage?->isPayStep()) {
-            throw ValidationException::withMessages(['file' => 'Сейчас оплату не ждём: документ об оплате прикладывают на шаге оплаты']);
+            throw ValidationException::withMessages(['file' => AddPaymentProof::NOT_NOW]);
         }
         app(AttachRequirementFiles::class)($requirement, $doc(), named: true);
         $move = $deal->proofMove($requirement->stage);

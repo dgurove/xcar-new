@@ -55,7 +55,10 @@
     // Платёж поставщику на его шаге (Альфа «напрямую»): платёжка — ответ шага, закрывает его сама.
     $supplierStep = $live && $requirement && $toSupplier && $deal->paysSupplierOn($requirement->stage);
     $supplierFiles = $toSupplier ? \App\Offers\SupplierInvoice::shown($offer) : collect();
-    $proofs = $toSupplier ? ($deal->sentPaymentProof()?->getMedia('files') ?? collect()) : collect();
+    // Шаг оплаты пройден документом — его листы строками, пока сделка идёт, и после подтверждения поставщиком тоже: поставщик бывает
+    // просит новый документ (18.12.2026, Freelander 0810/046/01208/25), «Приложить ещё» — `AddPaymentProof`.
+    $paidProof = $toSupplier && $mine ? $deal->paidProof() : null;
+    $proofs = $toSupplier ? (($paidProof ?? $deal->sentPaymentProof())?->getMedia('files') ?? collect()) : collect();
     // На шаге оплаты поставщику уже приложенные, но ещё не ответившие шаг листы — тоже платёжками.
     $stepProofs = $supplierStep ? $requirement->getMedia('files') : collect();
     // Город подписания (25.11.2026, вариант А): на шаге оплаты, когда впереди запись на подписание, — «1 Где будет подписание?»
@@ -187,6 +190,13 @@
                         @foreach ($proofs->concat($stepProofs) as $m)
                             <x-deal.own-file :media="$m" :deal="$deal" :action="'/deals/'.$deal->id.'/files/'.$m->id" class="row"/>
                         @endforeach
+                        @if ($paidProof && ! $supplierStep)
+                            {{-- Ещё документ к той же оплате (18.12.2026): шаг не трогаем, сотрудникам — уведомление переслать поставщику. --}}
+                            <div class="send-under">
+                                <x-ui.photo-pdf :id="'paid-proof-'.$deal->id" :url="'/deals/'.$deal->id.'/pay-proof/doc'" title="Документ об оплате" :name="'Документ об оплате '.$deal->offer->title()" icon="attach" always
+                                    label="Приложить ещё" button="btn btn-s btn-quiet w-full gap-2"/>
+                            </div>
+                        @endif
                         @if ($supplierStep && $cityHere)
                             <div class="send-under">
                                 <x-deal.signing-city :deal="$deal" step="1" :action="'/deals/'.$deal->id.'/signing-city'" :search="'/deals/'.$deal->id.'/signing-city/places'"/>

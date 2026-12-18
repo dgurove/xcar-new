@@ -285,6 +285,8 @@ Route::middleware(['auth', 'wall'])->group(function () {
             // «Приложить» одним документом (24.11.2026, `x-ui.photo-pdf`): шаг сделки и подписанный договор.
             Route::post('/deals/{deal}/files/doc', [DealController::class, 'uploadDoc']);
             Route::post('/deals/{deal}/signed/doc', [DealController::class, 'signedDoc']);
+            // Ещё документ об оплате после пройденного шага оплаты (18.12.2026, `AddPaymentProof`).
+            Route::post('/deals/{deal}/pay-proof/doc', [DealController::class, 'payProofDoc']);
             Route::post('/deals/{deal}/receipt', [DealController::class, 'receipt']);
             Route::post('/deals/{deal}/chat-files', [DealController::class, 'chatFiles']);
             Route::post('/deals/{deal}/buyer-new', [DealController::class, 'buyerNew']);
