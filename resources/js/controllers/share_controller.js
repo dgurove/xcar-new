@@ -35,7 +35,7 @@ const PRICES = ['publish_price', 'price'];
 const FROM = ['publish_price'];
 
 export default class extends Controller {
-    static targets = ['dialog', 'field', 'photo', 'watermark', 'preview', 'status', 'statusRow', 'statusIcon', 'send', 'label', 'all', 'photosSend', 'photosLabel', 'group', 'tabCount', 'groupCount'];
+    static targets = ['dialog', 'field', 'photo', 'watermark', 'preview', 'status', 'statusRow', 'statusIcon', 'send', 'label', 'all', 'photosSend', 'photosLabel', 'group', 'tabCount', 'groupCount', 'photosBox'];
     static values = { url: String, photoUrl: String, vat: String, name: String, locked: String, warmUrl: String, zipUrl: String, zipName: String };
 
     connect() {
@@ -61,10 +61,29 @@ export default class extends Controller {
         window.toast?.(this.lockedValue);
     }
 
-    open() {
+    async open() {
         openSheet(this.dialogTarget);
         this.compose();
+        await this.loadPhotos();
         this.prepare();
+    }
+
+    // Кадров много — сетка приезжает при открытии (`ui.share-photos`, 18.12.2026): страница не несёт сотни миниатюр в скрытой
+    // шторке. Живой морф вернёт пустое место — при следующем открытии кадры приедут снова.
+    loadPhotos() {
+        if (!this.hasPhotosBoxTarget) return null;
+        const box = this.photosBoxTarget;
+        if (box.loading) return box.loading;
+        box.loading = (async () => {
+            const r = await request(box.dataset.src, { accept: 'text/html' });
+            if (!r?.ok) { box.loading = null; return; }
+            const t = document.createElement('template');
+            t.innerHTML = await r.text();
+            box.replaceWith(t.content);
+            this.countPhotos();
+            this.labelGroups();
+        })();
+        return box.loading;
     }
 
     close() {

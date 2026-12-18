@@ -11,7 +11,7 @@
  *   php scripts/perf-probe.php '/offers?preset=all&part=2' --list         # следующая сотня строк
  *   php scripts/perf-probe.php /deals --host=site --user=6
  *
- * Ключи: --user=3, --host=crm|site|park|logistics|partner, --frame=имя, --rows=ключи, --list, --top=6 (сколько строк
+ * Ключи: --save=файл (ответ целиком — разобрать, из чего вес), --user=3, --host=crm|site|park|logistics|partner, --frame=имя, --rows=ключи, --list, --top=6 (сколько строк
  * разбора), --trace (места в коде вместо текста запросов), --dups (одинаковые запросы с теми же значениями), --cold (разбор холодного прогона, а не тёплого), --no-index (без
  * готовой раскладки вкладок, как сразу после выкладки).
  *
@@ -118,6 +118,7 @@ $hit = function (string $url, bool $cold) use ($app, $kernel, $host, $headers, $
         $response = $kernel->handle($request);
         $body = (string) $response->getContent();
         $ms = (microtime(true) - $started) * 1000;
+        isset($opt['save']) && file_put_contents($opt['save'], $body);
         $on = false;
         $kernel->terminate($request, $response);
         if ($response->isRedirection() && $hop < 3) {

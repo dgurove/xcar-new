@@ -60,6 +60,11 @@ final class ClosingDoc
      */
     public static function window(int $months = 6): Collection
     {
+        return Closing::batch(fn () => self::windowOf($months));
+    }
+
+    private static function windowOf(int $months): Collection
+    {
         $now = now()->startOfMonth();
         // Самые ранние невыставленные сутки — отсюда начинаются живые месяцы.
         $earliest = Closing::earliestOpen();

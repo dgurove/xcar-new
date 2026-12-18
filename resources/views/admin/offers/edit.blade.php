@@ -258,7 +258,13 @@
          (и цепочку в архив), «Сохранить». Черновик и дальше только «Сохранить»: публикуют из списка по маршруту. --}}
     @php $draft = $offer->state === OfferState::Draft; @endphp
     <x-mail.window :url="$window" :title="$offer->titleWithYear()"/>
-    @include('admin.car.sheets')
+    {{-- Шторки действий — по первому требованию, как в окне (`OfferController::windowSheets`, `emit_controller`): 18.12.2026 страница
+         машины весила 870 КБ, из них шторки — 660, а сервер рисовал её 1,2 с. После ошибки формы — сразу, с ошибкой и введённым. --}}
+    @if ($errors->any() || session()->hasOldInput())
+        @include('admin.car.sheets')
+    @else
+        <div class="contents" data-lazy-sheets="/offers/{{ $n }}/window-sheets{{ ($car->pastDeal ?? false) && $deal ? '?deal='.$deal->id : '' }}"></div>
+    @endif
     @php $deletable = ! $fromMail && $offer->isDeletableBy(auth()->user()); @endphp
     <x-ui.action-bar>
         @if ($fromMail)

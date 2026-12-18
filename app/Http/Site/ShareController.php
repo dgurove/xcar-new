@@ -27,6 +27,42 @@ class ShareController
     /** Кадров за один заход `warm`: 10 ужатий из оригинала — несколько секунд, запрос живёт до 60. */
     private const WARM_BATCH = 10;
 
+    /**
+     * Кадры шторки «Поделиться» по открытию (18.12.2026): у машины их бывают сотни, а страница несла их в скрытой шторке.
+     * Пускает тех же, кого PDF.
+     */
+    public function photos(Request $request, Offer $offer)
+    {
+        $user = $request->user();
+        abort_unless($user->canShare() && $offer->isVisibleTo($user), 404);
+        abort_if($offer->shareLockedFor($user), 404);
+
+        return $this->photoGrid(Subject::offer($offer));
+    }
+
+    public function carPhotos(Request $request, Purchase $purchase, Car $car)
+    {
+        $this->authorizeCar($request, $purchase, $car);
+        abort_if($car->share_locked, 404);
+
+        return $this->photoGrid(Subject::car($car));
+    }
+
+    public function vehiclePhotos(Request $request, Vehicle $vehicle)
+    {
+        abort_unless($request->user()->sharesPark(), 404);
+
+        return $this->photoGrid(Subject::vehicle($vehicle));
+    }
+
+    private function photoGrid(Subject $subject)
+    {
+        return response()->view('ui.share-photos', [
+            'subject' => $subject,
+            'id' => 'share-'.$subject->model->getTable().'-'.$subject->model->getKey(),
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
     /** ТС парковки: PDF, кадр, кадры заранее и архив — только админам и администраторам парковки (02.11.2026). */
     public function vehiclePdf(Request $request, Vehicle $vehicle, SharePdf $pdf)
     {

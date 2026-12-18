@@ -20,7 +20,9 @@ async function ensureSheets(from, name) {
     // Место, что называет свои события (`data-lazy-sheets-for`: шторка вендора письма), — по имени; иначе — место в окне,
     // откуда нажали (шторки действий машины: их события с номером, заранее не назвать).
     const named = [...document.querySelectorAll('[data-lazy-sheets][data-lazy-sheets-for]')].find((h) => h.dataset.lazySheetsFor.split(' ').includes(name));
-    const holder = named ?? (from.closest('turbo-frame') ?? document).querySelector('[data-lazy-sheets]:not([data-lazy-sheets-for])');
+    // Кнопка во фрейме страницы машины (не окна) — место на самой странице.
+    const holder = named ?? from.closest('turbo-frame')?.querySelector('[data-lazy-sheets]:not([data-lazy-sheets-for])')
+        ?? document.querySelector('[data-lazy-sheets]:not([data-lazy-sheets-for])');
     const url = holder?.dataset.lazySheets;
     if (!url) return;
     holder.removeAttribute('data-lazy-sheets');

@@ -34,15 +34,17 @@ final class Ledger
         $unbilled = [];
         $vehicles = Vehicle::with(['vendor.party', 'vendor.contacts', 'offer.deal.buyer', 'ownerParty', 'buyerParty'])->whereIn('state', [VehicleState::Stored, VehicleState::Released])->whereNotNull('accepted_at')
             ->where(fn ($q) => $q->whereNull('released_at')->orWhereNull('storage_billed_until')->orWhereColumn('storage_billed_until', '<', 'released_at'))->get();
-        foreach ($vehicles as $v) {
-            foreach (Accrual::storage($v) as $s) {
-                $party = self::payerParty($v, $s['payer'], false);
-                if ($party && $s['amount'] > 0) {
-                    $key = $party->id ?? 'v'.$v->vendor_id;
-                    $unbilled[$key] = ['party' => $party, 'amount' => ($unbilled[$key]['amount'] ?? 0) + $s['amount']];
+        StorageDays::batch($vehicles, function () use ($vehicles, &$unbilled) {
+            foreach ($vehicles as $v) {
+                foreach (Accrual::storage($v) as $s) {
+                    $party = self::payerParty($v, $s['payer'], false);
+                    if ($party && $s['amount'] > 0) {
+                        $key = $party->id ?? 'v'.$v->vendor_id;
+                        $unbilled[$key] = ['party' => $party, 'amount' => ($unbilled[$key]['amount'] ?? 0) + $s['amount']];
+                    }
                 }
             }
-        }
+        });
         // Начисления сделок (без ТС) — CRM, в долги парковки не идут.
         foreach (Charge::with('party')->whereNull('invoice_id')->whereNull('voided_at')->whereNotNull('vehicle_id')->get() as $c) {
             $unbilled[$c->party_id] = ['party' => $c->party, 'amount' => ($unbilled[$c->party_id]['amount'] ?? 0) + $c->amount];

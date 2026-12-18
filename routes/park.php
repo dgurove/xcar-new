@@ -69,6 +69,7 @@ Route::domain(config('xcar.park_host'))->middleware(['auth', 'section:park'])->g
     Route::get('/cars/{vehicle}/letters', [VehicleController::class, 'letters']);
     // «Поделиться» ТС — админам и всем людям парковки (02.11.2026, `User::sharesPark`).
     Route::match(['get', 'post'], '/cars/{vehicle}/pdf', [ShareController::class, 'vehiclePdf']);
+    Route::get('/cars/{vehicle}/share-photos', [ShareController::class, 'vehiclePhotos']);
     Route::get('/cars/{vehicle}/photo/{media}', [ShareController::class, 'vehiclePhoto'])->whereNumber('media');
     Route::post('/cars/{vehicle}/photos/warm', [ShareController::class, 'vehicleWarm'])->middleware('throttle:240,1');
     Route::post('/cars/{vehicle}/zip', [ShareController::class, 'vehicleZip']);

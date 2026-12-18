@@ -31,6 +31,40 @@ final class StorageDays
         return (int) Cache::get('park.storage-days.version', 0);
     }
 
+    /** Сутки ТС, взятые пачкой (`batch`): номер ТС → невыставленные сутки по порядку. Только на время `batch`. */
+    private static ?array $batched = null;
+
+    /**
+     * Сутки многих ТС одним запросом, пока идёт `$work` (18.12.2026, прод: «Долги» парковки — 1353 запроса и 7,6 с, по
+     * запросу на каждую машину в `segments`). Любая запись суток запас сбрасывает, после `$work` его нет: у обработчика
+     * очереди «запрос» живёт сутками, держать сутки дольше подсчёта нельзя.
+     *
+     * @template T
+     *
+     * @param  iterable<Vehicle>  $vehicles
+     * @param  \Closure(): T  $work
+     * @return T
+     */
+    public static function batch(iterable $vehicles, \Closure $work): mixed
+    {
+        self::extend();
+        $ids = collect($vehicles)->pluck('id')->unique()->values();
+        $rows = $ids->isEmpty() ? collect() : DB::table(self::TABLE)->whereIn('vehicle_id', $ids)->whereNull('charge_id')
+            ->where('outside', false)->orderBy('day')->get(['vehicle_id', 'day', 'payer', 'rate', 'amount'])->groupBy('vehicle_id');
+        $outer = self::$batched;
+        self::$batched = ($outer ?? []) + $ids->mapWithKeys(fn ($id) => [$id => $rows->get($id, collect())])->all();
+        try {
+            return $work();
+        } finally {
+            self::$batched = $outer;
+        }
+    }
+
+    private static function unbatch(): void
+    {
+        self::$batched = null;
+    }
+
     public static function touch(): void
     {
         Cache::forever('park.storage-days.version', self::version() + 1);
@@ -68,6 +102,7 @@ final class StorageDays
      */
     public static function rebuild(Vehicle $vehicle, bool $outside = false, bool $sync = true): void
     {
+        self::unbatch();
         // Лента площадок — свежая: событие перестановки могло лечь после того, как модель её прочла.
         $vehicle->loadMissing('vendor')->load(['events' => fn ($e) => $e->whereIn('type', ['accepted', 'moved', 'departed'])]);
         $active = $vehicle->accepted_at && in_array($vehicle->state, [VehicleState::Stored, VehicleState::Released], true);
@@ -143,6 +178,7 @@ final class StorageDays
             $last = DB::table(self::TABLE)->where('vehicle_id', $v->id)->max('day');
             $rows = $last ? Accrual::daily($v, Carbon::parse($last)->addDay()) : Accrual::daily($v);
             if ($rows) {
+                self::unbatch();
                 DB::table(self::TABLE)->upsert(array_map(fn ($r) => ['vehicle_id' => $v->id] + $r, $rows), ['vehicle_id', 'day'], ['payer', 'rate', 'amount', 'yard_id']);
                 self::sync($v);
                 self::touch();
@@ -171,8 +207,11 @@ final class StorageDays
     {
         self::extend();
         $end = Carbon::instance($until ?? $vehicle->released_at ?? now())->toDateString();
-        $days = DB::table(self::TABLE)->where('vehicle_id', $vehicle->id)->whereNull('charge_id')->where('outside', false)
-            ->where('day', '<=', $end)->orderBy('day')->get(['day', 'payer', 'rate', 'amount']);
+        $batched = self::$batched[$vehicle->id] ?? null;
+        $days = $batched !== null
+            ? $batched->filter(fn ($d) => substr((string) $d->day, 0, 10) <= $end)->values()
+            : DB::table(self::TABLE)->where('vehicle_id', $vehicle->id)->whereNull('charge_id')->where('outside', false)
+                ->where('day', '<=', $end)->orderBy('day')->get(['day', 'payer', 'rate', 'amount']);
 
         return self::runs($days)->map(fn (array $r) => ['payer' => $r['payer'], 'from' => $r['from'], 'to' => $r['to'], 'days' => $r['days'],
             'rate' => $r['rate'], 'amount' => round($r['amount'], 2)]);
@@ -209,6 +248,7 @@ final class StorageDays
     /** Строка счёта записана — её сутки выставлены ею; погашена или снята со счёта — снова свободны. */
     public static function follow(Charge $charge): void
     {
+        self::unbatch();
         if ($charge->kind !== ChargeKind::Storage || ! $charge->vehicle_id) {
             return;
         }
@@ -227,6 +267,7 @@ final class StorageDays
     /** Строки погашены пачкой (`VoidInvoice`, мимо событий модели) — их сутки свободны. @param  list<int>  $chargeIds */
     public static function release(array $chargeIds): void
     {
+        self::unbatch();
         if (! $chargeIds) {
             return;
         }
@@ -267,6 +308,7 @@ final class StorageDays
      */
     private static function markOutside(Vehicle $vehicle): void
     {
+        self::unbatch();
         // Из базы, а не из модели: модель в памяти могла остаться с прежней датой (счёт аннулировали другим экземпляром).
         $billed = Vehicle::withoutGlobalScopes()->whereKey($vehicle->id)->value('storage_billed_until');
         $billed = $billed ? Carbon::parse($billed)->toDateString() : null;
@@ -285,18 +327,20 @@ final class StorageDays
     {
         $runs = [];
         $prev = null;
+        // Сутки подряд — по номеру дня, а не Carbon на каждые сутки: «Долги» парковки склеивают 50 тыс. суток (18.12.2026, 1,6 с).
         foreach ($days->sortBy('day') as $d) {
             $day = is_string($d->day) ? substr($d->day, 0, 10) : Carbon::parse($d->day)->toDateString();
+            $num = intdiv((int) strtotime($day.' 00:00:00 UTC'), 86400);
             $rate = round((float) $d->rate, 4);
             $n = count($runs) - 1;
-            if ($n >= 0 && $runs[$n]['payer'] === $d->payer && abs($runs[$n]['rate'] - $rate) < 0.00005 && $prev === Carbon::parse($day)->subDay()->toDateString()) {
+            if ($n >= 0 && $runs[$n]['payer'] === $d->payer && abs($runs[$n]['rate'] - $rate) < 0.00005 && $prev === $num - 1) {
                 $runs[$n]['to'] = $day;
                 $runs[$n]['days']++;
                 $runs[$n]['amount'] += (float) $d->amount;
             } else {
                 $runs[] = ['payer' => $d->payer, 'from' => $day, 'to' => $day, 'days' => 1, 'rate' => $rate, 'amount' => (float) $d->amount];
             }
-            $prev = $day;
+            $prev = $num;
         }
 
         return collect($runs)->map(fn ($r) => ['from' => Carbon::parse($r['from']), 'to' => Carbon::parse($r['to'])] + $r);

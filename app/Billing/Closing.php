@@ -56,8 +56,7 @@ final class Closing
         $days = StorageDays::open($freed)->whereBetween('d.day', [$begin->toDateString(), $end->toDateString()])->tap($scope)->get($cols)
             ->concat($out ? StorageDays::open($freed)->whereIn('d.vehicle_id', $out)->where('d.day', '<', $begin->toDateString())->tap($scope)->get($cols) : [])
             ->sortBy(fn ($d) => $d->vehicle_id.'|'.$d->day)->groupBy('vehicle_id');
-        $vehicles = $days->isEmpty() ? new \Illuminate\Database\Eloquent\Collection : Vehicle::whereIn('state', [VehicleState::Stored, VehicleState::Released])->whereIn('id', $days->keys())
-            ->with(['vendor.party', 'vendor.contacts', 'yard', 'ownerParty', 'buyerParty', 'offer.deal.buyer'])->orderBy('accepted_at')->get();
+        $vehicles = $days->isEmpty() ? new \Illuminate\Database\Eloquent\Collection : self::vehicles($days->keys()->all());
         // Начисления вне счёта — одной выборкой на всех: запрос на ТС давал 411 запросов на экран (аудит 20.10.2026).
         // Эвакуация — своим документом (архив «СТОЯНКА», 05.11.2026: у СОГАЗа свой договор, у Альфы свой счёт) — `tows()`.
         // Начисления позже месяца (октябрьские при сентябрьском документе) ждут своего месяца.
@@ -113,6 +112,51 @@ final class Closing
         }
 
         return $held ? $items : $items->concat(self::tows($end, $without, $only));
+    }
+
+    /** ТС, уже взятые со связями за время `batch`: номер → ТС (или null — не та стадия). */
+    private static ?array $loaded = null;
+
+    /**
+     * Окно «Счетов и актов» считает все живые месяцы подряд (`ClosingDoc::window`), и каждый месяц брал свои ТС со всеми связями
+     * заново (18.12.2026, прод: «Закрытие» — 1148 запросов и 12 с). На время `$work` ТС берутся один раз; после — забываются.
+     *
+     * @template T
+     *
+     * @param  \Closure(): T  $work
+     * @return T
+     */
+    public static function batch(\Closure $work): mixed
+    {
+        $outer = self::$loaded;
+        self::$loaded ??= [];
+        // Сразу все ТС с невыставленными сутками — одной выборкой со связями, а не догрузкой по месяцу.
+        self::vehicles(StorageDays::open()->distinct()->pluck('d.vehicle_id')->map(fn ($id) => (int) $id)->all());
+        try {
+            return $work();
+        } finally {
+            self::$loaded = $outer;
+        }
+    }
+
+    /** @param  list<int>  $ids @return \Illuminate\Database\Eloquent\Collection<int, Vehicle> */
+    private static function vehicles(array $ids)
+    {
+        $load = fn (array $ids) => Vehicle::whereIn('state', [VehicleState::Stored, VehicleState::Released])->whereIn('id', $ids)
+            ->with(['vendor.party', 'vendor.contacts', 'yard', 'ownerParty', 'buyerParty', 'offer.deal.buyer'])->orderBy('accepted_at')->orderBy('id')->get();
+        if (self::$loaded === null) {
+            return $load($ids);
+        }
+        $missing = array_values(array_diff($ids, array_keys(self::$loaded)));
+        if ($missing) {
+            $found = $load($missing)->keyBy('id');
+            foreach ($missing as $id) {
+                self::$loaded[$id] = $found->get($id);
+            }
+        }
+
+        return (new \Illuminate\Database\Eloquent\Collection(array_values(array_filter(array_map(fn ($id) => self::$loaded[$id], $ids)))))
+            ->sortBy(fn (Vehicle $v) => [$v->accepted_at?->getTimestamp() ?? PHP_INT_MAX, $v->id])->values();
     }
 
     /** Первый месяц с невыставленными сутками — с него начинаются живые месяцы «Счетов и актов». */

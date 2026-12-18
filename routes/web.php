@@ -144,6 +144,7 @@ Route::middleware(['auth', 'wall'])->group(function () {
     // Личная заметка к ТС (18.10.2026): сохраняется сама при наборе и при уходе со страницы (sendBeacon — только POST).
     Route::post('/offers/{offer}/note', [NoteController::class, 'update'])->middleware('throttle:60,1');
     Route::match(['get', 'post'], '/offers/{offer}/pdf', [ShareController::class, 'pdf']);
+    Route::get('/offers/{offer}/share-photos', [ShareController::class, 'photos']);
     Route::get('/offers/{offer}/photo/{media}', [ShareController::class, 'photo'])->whereNumber('media');
     Route::post('/offers/{offer}/photos/warm', [ShareController::class, 'warm'])->middleware('throttle:240,1');
     Route::post('/offers/{offer}/zip', [ShareController::class, 'zip']);
@@ -381,6 +382,7 @@ Route::middleware(['auth', 'wall'])->group(function () {
     Route::get('/purchases/{purchase}', [PurchaseController::class, 'show'])->middleware('ability:canSeePurchases');
     Route::get('/purchases/{purchase}/{car}', [PurchaseController::class, 'car'])->middleware('ability:canSeePurchases');
     Route::match(['get', 'post'], '/purchases/{purchase}/{car}/pdf', [ShareController::class, 'carPdf'])->middleware('ability:canSeePurchases');
+    Route::get('/purchases/{purchase}/{car}/share-photos', [ShareController::class, 'carPhotos'])->middleware('ability:canSeePurchases');
     Route::get('/purchases/{purchase}/{car}/photo/{media}', [ShareController::class, 'carPhoto'])->whereNumber('media')->middleware('ability:canSeePurchases');
     Route::post('/purchases/{purchase}/{car}/photos/warm', [ShareController::class, 'carWarm'])->middleware(['ability:canSeePurchases', 'throttle:240,1']);
     Route::post('/purchases/{purchase}/{car}/zip', [ShareController::class, 'carZip'])->middleware('ability:canSeePurchases');

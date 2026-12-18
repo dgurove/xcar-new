@@ -390,6 +390,7 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
     Route::middleware('ability:canManageCrm')->group(function () {
         // Шеринг PDF: маршруты без домена на хосте CRM отбивает ResolveSurface — свои копии.
         Route::match(['get', 'post'], '/offers/{offer}/pdf', [ShareController::class, 'pdf']);
+        Route::get('/offers/{offer}/share-photos', [ShareController::class, 'photos']);
         Route::get('/offers/{offer}/photo/{media}', [ShareController::class, 'photo'])->whereNumber('media');
         Route::post('/offers/{offer}/photos/warm', [ShareController::class, 'warm'])->middleware('throttle:240,1');
         Route::post('/offers/{offer}/zip', [ShareController::class, 'zip']);
@@ -491,6 +492,7 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         Route::redirect('/purchases/{purchase}/offers', '/purchases/{purchase}', 301);
         Route::get('/purchases/{purchase}/{car}', [PurchaseController::class, 'car']);
         Route::match(['get', 'post'], '/purchases/{purchase}/{car}/pdf', [ShareController::class, 'carPdf']);
+        Route::get('/purchases/{purchase}/{car}/share-photos', [ShareController::class, 'carPhotos']);
         Route::get('/purchases/{purchase}/{car}/photo/{media}', [ShareController::class, 'carPhoto'])->whereNumber('media');
         Route::post('/purchases/{purchase}/{car}/photos/warm', [ShareController::class, 'carWarm'])->middleware('throttle:240,1');
         Route::post('/purchases/{purchase}/{car}/zip', [ShareController::class, 'carZip']);

@@ -29,6 +29,9 @@ final class Subject
         public readonly string $url,
     ) {}
 
+    /** Кадров не больше — сетка шторки рисуется сразу, больше — приезжает при открытии (`ui.share-photos`). */
+    public const INLINE_PHOTOS = 12;
+
     public static function offer(Offer $offer): self
     {
         // Оценённым черновиком делятся — номер с датой выдаётся сразу (`OfferNumber::reserve`): в тексте, знаке PDF и имени

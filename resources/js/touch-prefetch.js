@@ -94,12 +94,42 @@ export function touchPrefetch() {
         const link = event.target.closest?.('a[href]');
         if (performance.now() - scrolledAt < 250 || link && goesBack(link)) event.preventDefault();
     });
+    // После сторожа прокрутки: отменённое им наша память тоже не грузит.
+    if (!matchMedia('(hover: none)').matches) hoverPrefetch();
 
     // Стрелки к соседям на странице ТС — ответ уже в руках к моменту тапа. Постраничку списка — нет: это целая
     // следующая страница карточек на каждый показ, а листают её редко.
     document.addEventListener('turbo:load', () => setTimeout(() => {
         document.querySelectorAll('a[rel="prev"], a[rel="next"]').forEach((a) => !a.closest('[data-pages]') && prefetchable(a) && prefetch(a.href, 60_000));
     }, 800));
+}
+
+// Наведение мышью грузит страницу заранее нашей памятью, а не Turbo: у Turbo место одно, и мышь между двумя ссылками на
+// машины (лента уведомлений, строки чатов) грузила их по кругу (18.12.2026, прод: 241 предзагрузка окна машины за день у
+// одного человека, по 1,5–2 с сервера каждая, две трети не открыли). Здесь ответ держится 10 с для перехода, а та же ссылка
+// второй раз не грузится полминуты: нажали позже — обычный переход.
+const HOVER_DELAY = 100;
+const HOVER_AGAIN = 30_000;
+const hovered = new Map();
+
+function hoverPrefetch() {
+    document.addEventListener('turbo:before-prefetch', (event) => {
+        if (event.defaultPrevented) return;
+        event.preventDefault();
+        const link = event.target.closest?.('a[href]');
+        if (!link || !prefetchable(link)) return;
+        const url = new URL(link.href, location.href).href;
+        if (Date.now() - (hovered.get(url) ?? -Infinity) < HOVER_AGAIN) return;
+        const timer = setTimeout(() => {
+            link.removeEventListener('mouseleave', leave);
+            hovered.set(url, Date.now());
+            prefetch(url);
+        }, HOVER_DELAY);
+        const leave = () => clearTimeout(timer);
+        link.addEventListener('mouseleave', leave, { once: true });
+    });
+    // Своё действие меняет страницы — загруженное заранее уже не то.
+    document.addEventListener('turbo:submit-end', () => { hovered.clear(); pending.clear(); });
 }
 
 // «‹» шапки при живой истории — шаг назад по ней (`back_controller`): экран встанет из снимка, а ссылка под кнопкой
