@@ -646,9 +646,11 @@ html.is-refreshing .load-line { visibility: hidden; }
     /* Плашка «что сейчас» страницы машины («Приём закрыт», «На аукционе»…) — тоже (23.11.2026, владелец: «от края до края, как
        остальные блоки»): `w-full` у неё — ширина растягивается явно; поле и скругление — как у `.box`. */
     .surface-crm .container-site .now-card:not(dialog *, #detail *, .box *, .list *) { width: calc(100% + 2rem) !important; margin-inline: -1rem; padding-inline: 1rem !important; border-radius: var(--radius-xl) !important; }
-    /* Сайт — так же (18.11.2026, владелец: «хочу сделать xcar побольше похожим на CRM — блоки на телефоне тоже от края до края»). */
+    /* Сайт — так же (18.11.2026, владелец: «хочу сделать xcar побольше похожим на CRM — блоки на телефоне тоже от края до края»).
+       Кроме плашки «Предложения в Telegram» (`.feed-card`, 18.12.2026, владелец: «от края до края, хотя отступы спокойно бы
+       поместились») — она в полях, как карточки каталога под ней. */
     .surface-site .container-site .box:not(dialog *, #detail *, .box *, .list *),
-    .surface-site .container-site .list:not(dialog *, #detail *, .box *, .list *),
+    .surface-site .container-site .list:not(dialog *, #detail *, .box *, .list *, .feed-card),
     .surface-site .container-site .chat-rows-list:not(dialog *, #detail *),
     .surface-site .container-site .cards--list:not(dialog *, #detail *) { margin-inline: -1rem; }
     /* «Написать» и заметка на странице сделки и гаража — тоже от края до края (18.11.2026, владелец). */
