@@ -1,6 +1,7 @@
-{{-- Вендоры списком: пилюли по типу и «Выключенные», первая строка — новый (как «Новая ссылка»). --}}
+{{-- Вендоры списком: пилюли по типу и «Выключенные», новый — «+» в строке заголовка (`x-ui.title-add`, 18.12.2026). --}}
 @php use App\Vendors\Kind; use App\Workflow\Track; $q = fn ($p) => '/settings/vendors'.($p ? '?'.$p : ''); @endphp
 <x-ui.cabinet title="Вендоры">
+    <x-slot:actions class="!w-auto ml-auto"><x-ui.title-add label="Новый вендор" sheet="vendor-new"/></x-slot:actions>
     {{-- Тот же тулбар, что у «Пользователей» (17.11.2026, владелец: шапки разделов «скачут»): пилюли, под ними сортировка. «Выключенные» —
          пилюлей `kind=off`. --}}
     @php
@@ -9,11 +10,7 @@
     @endphp
     <x-ui.toolbar :sort="$sort" :pills="$pills" :pill="$off ? 'off' : ($kind?->value ?? '')" pill-param="kind" pill-home="" :counts="$pillCounts" name="vendors"/>
     <div class="list">
-        <div data-controller="sheet">
-            <x-ui.sheet-row>
-                <x-ui.row-icon name="add" tone="accent" size="s"/>
-                <span class="min-w-0 flex-1 text-accent-text">Новый вендор</span>
-            </x-ui.sheet-row>
+        <div data-controller="sheet" data-action="vendor-new:open@window->sheet#open" class="contents">
             <x-ui.sheet id="vendor-new" title="Новый вендор">
                 <form method="post" action="/settings/vendors" class="flex flex-col gap-4">
                     @csrf

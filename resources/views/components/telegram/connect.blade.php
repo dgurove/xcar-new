@@ -49,40 +49,30 @@
             data-telegram-web-value="{{ $bot->startUrl($start) }}"
         @endif>
         <x-ui.sheet id="telegram-connect-sheet" bare>
+            {{-- Шторка iOS 26 (18.12.2026, как окно пушей): у шага заголовок слева и «×» (это «Не сейчас» и «Отмена»), без лаймового
+                 круга «Готово» и кольца ожидания. --}}
             <div class="tg-step" data-telegram-target="step" data-step="offer">
+                <x-push.step-bar :title="$head" target="title" controller="telegram" action="telegram#dismiss" :data-bid="$user->isBuyer() ? 'Ответ менеджера придёт в Telegram' : ($user->hasDeals() ? 'Если выберут, сообщение придёт сразу' : null)"/>
                 <x-telegram.bubble :message="\App\Telegram\Preview::for($user)"/>
-                <div class="tg-lead">
-                    <h2 class="text-lg" data-telegram-target="title" @if ($user->isBuyer()) data-bid="Ответ менеджера придёт в Telegram" @elseif ($user->hasDeals()) data-bid="Если выберут, сообщение придёт сразу" @endif>{{ $head }}</h2>
-                    <p>{{ $lead }}</p>
-                </div>
+                <p class="tg-lead">{{ $lead }}</p>
                 <div class="flex flex-col gap-1">
                     @if ($foreign)<p class="tg-stop" data-telegram-target="stop" hidden>Вход как {{ $user->firstName() }}. Telegram {{ $user->isManager() ? 'менеджер' : 'человек' }} подключает сам, со своего телефона</p>@endif
                     <button type="button" class="btn btn-telegram w-full" data-action="telegram#go"><x-telegram.logo plain/>Подключить Telegram</button>
-                    <button type="button" class="btn btn-ghost w-full" data-action="telegram#dismiss">Не сейчас</button>
                 </div>
             </div>
 
             <div class="tg-step" data-telegram-target="step" data-step="wait" hidden>
-                <div class="tg-wait"><x-telegram.logo class="size-full"/></div>
-                <div class="tg-lead">
-                    <h2 class="text-lg">Нужно нажать «Запустить»</h2>
-                    <p>Затем вернуться сюда, всё подключится само</p>
-                </div>
+                <x-push.step-bar title="Осталось нажать «Запустить»" controller="telegram" action="telegram#dismiss"/>
+                <p class="tg-lead">В Telegram нажать «Запустить» и вернуться сюда, всё подключится само</p>
                 {{-- С компьютера Telegram обычно в телефоне: камерой по коду. --}}
                 @if ($start)<div class="tg-qr qr hidden sm:block">{!! \App\Support\Qr::svg($bot->startUrl($start)) !!}</div>@endif
-                <div class="flex flex-col gap-1">
-                    <button type="button" class="btn btn-quiet w-full" data-action="telegram#go">Открыть Telegram</button>
-                    <button type="button" class="btn btn-ghost w-full" data-action="telegram#dismiss">Отмена</button>
-                </div>
+                <button type="button" class="btn btn-quiet w-full" data-action="telegram#go">Открыть Telegram</button>
             </div>
 
             <div class="tg-step" data-telegram-target="step" data-step="done" hidden>
-                <div class="tg-done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="size-9" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{{-- не значок: галка рисуется по линии анимацией --}}</div>
-                <div class="tg-lead">
-                    <h2 class="text-lg">Готово, {{ $user->firstName() }}</h2>
-                    <p>Первое сообщение уже в Telegram</p>
-                </div>
-                <button type="button" class="btn btn-accent w-full" data-action="telegram#finish">Отлично</button>
+                <x-push.step-bar title="Telegram подключён" controller="telegram" action="telegram#finish"/>
+                <p class="tg-lead">Первое сообщение уже там</p>
+                <button type="button" class="btn btn-accent w-full" data-action="telegram#finish">Готово</button>
             </div>
         </x-ui.sheet>
     </div>

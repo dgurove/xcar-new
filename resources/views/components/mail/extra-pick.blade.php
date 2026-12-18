@@ -42,7 +42,7 @@
             <div class="list" data-compose-requests-target="list">
                 <button type="button" class="row w-full text-left" data-compose-requests-target="adder" data-action="compose-requests#compose">
                     <x-ui.row-icon name="add" tone="accent"/>
-                    <span class="min-w-0 flex-1 truncate" data-compose-requests-target="adderText">Новый запрос</span>
+                    <span class="min-w-0 flex-1 text-accent-text truncate" data-compose-requests-target="adderText">Новый запрос</span>
                 </button>
                 @foreach ($all as $t)
                     @php $isCity = $cityT && $t->id === $cityT->id; @endphp

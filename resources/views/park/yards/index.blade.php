@@ -56,7 +56,7 @@
         <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             @foreach ($yards as $yard)
                 {{-- Шторка правки — только админу: без неё у управляющего контроллер шторки искал свой <dialog> и падал. --}}
-                <div class="box flex min-w-0 flex-col gap-3" @if ($admin) data-controller="sheet" @endif>
+                <div class="box flex min-w-0 flex-col gap-3" @if ($admin) data-controller="sheet" data-action="yard-{{ $yard->id }}:open@window->sheet#open" @endif>
                     <div class="flex items-start gap-2">
                         <div class="min-w-0 flex-1">
                             <div>{{ $yard->name }}@unless ($yard->is_active) <x-ui.state tone="closed">закрыта</x-ui.state>@endunless</div>
@@ -66,7 +66,7 @@
                                 @if ($yard->capacity)<a href="/cars?yard={{ $yard->id }}" class="nums {{ $free($yard) === 0 ? 'text-danger' : 'text-accent-text' }}">{{ $free($yard) }} свободно</a>@else<a href="/cars?yard={{ $yard->id }}" class="nums text-accent-text">{{ $yard->stored_vehicles_count }} ТС</a>@endif
                             </div>
                         </div>
-                        @if ($admin)<button type="button" class="btn btn-s btn-quiet btn-round" data-action="sheet#open" aria-label="Изменить"><x-ui.icon name="edit" class="size-5"/></button>@endif
+                        @if ($admin)<x-ui.more :id="'yard-more-'.$yard->id" label="Действия с парковкой" class="more-pill--bare"><button type="button" class="menu-item w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="yard-{{ $yard->id }}:open"><x-ui.icon name="edit" class="size-5"/>Изменить</button></x-ui.more>@endif
                     </div>
                     @if ($yard->rows)
                         <a href="/yards/{{ $yard->id }}/plan" class="plan-tile-link" aria-label="Схема «{{ $yard->name }}»"><x-park.yard-plan :yard="$yard" :cars="$yard->storedVehicles->whereNotNull('spot')->keyBy('spot')" mode="tile"/></a>

@@ -9,7 +9,7 @@
     @if ($p['user'])
         <x-ui.avatar :user="$p['user']" :size="30"/>
     @else
-        <span class="flex size-[30px] shrink-0 items-center justify-center rounded-full bg-surface-3 text-ink-muted"><x-ui.icon name="people" class="size-4"/></span>
+        <span class="flex size-[30px] shrink-0 items-center justify-center text-ink-muted"><x-ui.icon name="people" class="size-5"/></span>
     @endif
     <span class="min-w-0 flex-1">
         <span class="block truncate">{{ $p['user']?->name ?? ($payout ? 'Другие получатели' : 'Без менеджера') }}</span>

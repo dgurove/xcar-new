@@ -221,35 +221,20 @@ final class Nav
     }
 
     /**
-     * Пункты таб-бара: до четырёх разделов и «Кабинет». Кабинет горит и на экранах своего меню
-     * (Вендоры, Деньги, Тарифы — на телефоне они живут в кабинете, а не в таб-баре).
+     * Пункты таб-бара: до пяти разделов. Кабинета в таб-баре нет (18.12.2026, владелец: «аватарку „Кабинет“ — в правый верхний
+     * угол, как в App Store»): у вошедшего он — аватар в шапке телефона и шторка по нему (`x-ui.me-sheet`); справа от капсулы
+     * — кружок поиска (`x-search.screen`). Гость — «Войти» последним табом, неодобренный — «Контакты» и «Выйти».
      */
     public static function tabs(?User $user, ?Surface $surface = null): array
     {
         $surface ??= Surface::current();
         $tabs = self::sectionTabs($user, $surface);
-        // XCAR Tasks — два раздела без «Кабинета»: аватар — в строке заголовка (13.12.2026).
-        if ($surface === Surface::Tasks) {
-            return $tabs;
-        }
         if ($surface === Surface::Site && $user && ! $user->isApproved()) {
             return [self::item('Контакты', '/contacts'), self::item('Выйти', '/logout', capsule: false) + ['logout' => true]];
         }
         if (! $user) {
             return [...$tabs, self::item('Войти', '/login')];
         }
-        $root = self::cabinetRoot($surface);
-        $match = [$root, ...($surface === Surface::Crm ? ['/account'] : [])];
-        foreach (self::cabinetFor($user, 'phone', $surface) as $links) {
-            foreach ($links as $l) {
-                if (! str_starts_with($l['href'], 'http')) {
-                    array_push($match, $l['href'], ...$l['also']);
-                }
-            }
-        }
-        $tabs[] = self::item(match ($surface) {
-            Surface::Crm => 'Настройки', Surface::Partner => 'Профиль', default => 'Кабинет'
-        }, $root, array_values(array_unique($match)));
 
         return $tabs;
     }
@@ -257,7 +242,7 @@ final class Nav
     /** Разделы таб-бара без последнего пункта — первые четыре с tab=true. */
     private static function sectionTabs(?User $user, Surface $surface): array
     {
-        // До пяти разделов и «Кабинет»: пятым встаёт «Закупка» менеджера (10.12.2026).
+        // До пяти разделов: пятым встаёт «Закупка» менеджера (10.12.2026); кабинет — аватаром в шапке (18.12.2026).
         return array_slice(array_values(array_filter(self::sections($user, $surface), fn ($i) => $i['tab'])), 0, 5);
     }
 
@@ -528,8 +513,30 @@ final class Nav
                     $badges[$path] = ($badges[$path] ?? 0) + $n;
                 }
 
-                return array_filter($badges);
+                return array_filter(self::cabinetBadge($badges, $user, $surface));
             });
+    }
+
+    /**
+     * Бейдж аватара кабинета в шапке телефона (18.12.2026, как у App Store): сумма бейджей пунктов кабинета — «Оплаты»,
+     * «Покупатели», «Ссылки»…; уведомления — нет, их число на колокольчике рядом. Ключ — корень кабинета.
+     */
+    private static function cabinetBadge(array $badges, User $user, Surface $surface): array
+    {
+        $root = self::cabinetRoot($surface);
+        $sum = 0;
+        foreach (self::cabinetFor($user, 'phone', $surface) as $links) {
+            foreach ($links as $l) {
+                if ($l['href'] !== $root && $l['href'] !== '/account/notifications') {
+                    $sum += $badges[$l['href']] ?? 0;
+                }
+            }
+        }
+        if ($sum > 0) {
+            $badges[$root] = ($badges[$root] ?? 0) + $sum;
+        }
+
+        return $badges;
     }
 
     /**
@@ -939,6 +946,8 @@ final class Nav
         if ($surface === Surface::Park) {
             $paths[] = '/requests/from-mail';
         }
+        // Аватар кабинета в шапке телефона (`cabinetBadge`).
+        $paths[] = self::cabinetRoot($surface);
 
         return array_values(array_unique($paths));
     }

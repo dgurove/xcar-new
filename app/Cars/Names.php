@@ -2,7 +2,9 @@
 
 namespace App\Cars;
 
+use App\Mail\Extraction\Code;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Машина по имени из свободного текста: страховые пишут «Белджи», «хэнде крета», «митсу аутлендер», «фольц поло»,
@@ -265,6 +267,186 @@ final class Names
         return count($ids) === 1 ? Brand::find(array_key_first($ids)) : null;
     }
 
+    /**
+     * Другие написания слова поиска, которые знает справочник (18.12.2026, владелец про поиск: «не находит»): «хендай» и
+     * «хундай» — в справочнике «Хендэ», «монджаро» — «Монжаро», «naval» — Haval, «Х6» русской буквой — X6. Только у слова,
+     * что не кусок ни одного имени марок и моделей наших машин: словарь разговорных имён (`BRANDS`, `MODELS`), кириллица
+     * того же начертания латиницей — у слова с цифрой или латинской буквой, иначе ближайшие по звучанию (транслит,
+     * расстояние в одну-две буквы). Всё в памяти процесса: на слово запроса к базе нет.
+     *
+     * @return array{brands: list<string>, models: list<string>} куски имён строчными — для `like` марки и модели
+     */
+    public static function spellings(string $word): array
+    {
+        $word = self::key($word);
+        $spell = self::spell();
+        if (isset(self::$spelled[$word])) {
+            return self::$spelled[$word];
+        }
+        $brands = $models = [];
+        // Слово и так кусок имени — `like` найдёт его сам: «газель» — модель «ГАЗель», а не вся марка ГАЗ по словарю.
+        if (preg_match('/\p{L}/u', $word) && ! str_contains($spell['hay'], $word)) {
+            if (($slug = self::BRANDS[$word] ?? null) && ($name = self::slugName($spell['slugs'], $slug))) {
+                $brands[] = $name;
+            }
+            if ($model = self::MODELS[$word] ?? null) {
+                $models[] = mb_strtolower($model);
+            }
+            // «Х6», «Нs», «сх-5»: русская буква того же начертания в латинском имени.
+            if (preg_match('/\p{Cyrillic}/u', $word) && preg_match('/[a-z0-9]/', $word)) {
+                $latin = mb_strtolower(strtr(mb_strtoupper($word), Code::HOMOGLYPHS));
+                if (preg_match('/^[a-z0-9\-]+$/', $latin)) {
+                    $brands[] = $models[] = $latin;
+                }
+            }
+            if (! $brands && ! $models && mb_strlen($word) >= 4 && preg_match('/^\p{L}+$/u', $word)) {
+                [$brands, $models] = self::nearest($word, $spell['sounds']);
+            }
+        }
+        if (count(self::$spelled) > 1000) {
+            self::$spelled = [];
+        }
+
+        return self::$spelled[$word] = ['brands' => array_values(array_unique($brands)), 'models' => array_values(array_unique($models))];
+    }
+
+    /**
+     * Слово что-то говорит о машине: кусок имени марки или модели наших машин (`start` — начало слова имени: «atla», «niss»)
+     * или другое написание (`spellings`). Поиск в шапке так отбирает слова для прохода в другой раскладке.
+     */
+    public static function carWord(string $word, bool $start = false): bool
+    {
+        $word = self::key($word);
+        if ($word === '') {
+            return false;
+        }
+        $hay = self::spell()['hay'];
+        $named = $start ? (bool) preg_match('/(?:^|[^\p{L}\p{N}])'.preg_quote($word, '/').'/mu', $hay) : str_contains($hay, $word);
+
+        return $named || array_merge(...array_values(self::spellings($word))) !== [];
+    }
+
+    /**
+     * Ближайшие имена по звучанию: расстояние Левенштейна между транслитами — одна буква у слова от четырёх знаков, две —
+     * от восьми. Несколько равных — все (их ищут через «или»); больше шести — слово ничего определённого не напоминает.
+     *
+     * @param  array<string, array<string, array<string, true>>>  $sounds
+     * @return array{list<string>, list<string>} марки и модели
+     */
+    private static function nearest(string $word, array $sounds): array
+    {
+        $sound = self::sound2($word);
+        $len = strlen($sound);
+        $limit = $len >= 8 ? 2 : ($len >= 4 ? 1 : 0);
+        $best = $limit + 1;
+        $found = [];
+        foreach ($sounds as $candidate => $kinds) {
+            $candidate = (string) $candidate;
+            if (abs(strlen($candidate) - $len) > $limit || ($d = levenshtein($sound, $candidate)) > $limit || $d > $best) {
+                continue;
+            }
+            if ($d < $best) {
+                [$best, $found] = [$d, []];
+            }
+            $found[] = $kinds;
+        }
+        $brands = array_keys(array_merge(...array_column($found, 'b')));
+        $models = array_keys(array_merge(...array_column($found, 'm')));
+
+        return count($brands) + count($models) > 6 ? [[], []] : [$brands, $models];
+    }
+
+    /**
+     * Звучание для сравнения на глаз разных записей: кириллица — латиницей («дж» — j, «ж» — j, «х» — h), латиница — к тому
+     * же виду (y — i, w — v, x — ks, c перед e/i — s, иначе k), двойные буквы — одной: «хундай» и «hyundai», «кайен» и
+     * «cayenne», «монджаро» и «monjaro» выходят на одну-две буквы друг от друга.
+     */
+    private static function sound2(string $s): string
+    {
+        $s = strtr(mb_strtolower($s), ['дж' => 'j', 'а' => 'a', 'б' => 'b', 'в' => 'v', 'г' => 'g', 'д' => 'd', 'е' => 'e', 'ё' => 'e', 'ж' => 'j', 'з' => 'z',
+            'и' => 'i', 'й' => 'i', 'к' => 'k', 'л' => 'l', 'м' => 'm', 'н' => 'n', 'о' => 'o', 'п' => 'p', 'р' => 'r', 'с' => 's', 'т' => 't', 'у' => 'u',
+            'ф' => 'f', 'х' => 'h', 'ц' => 'ts', 'ч' => 'ch', 'ш' => 'sh', 'щ' => 'sh', 'ъ' => '', 'ы' => 'i', 'ь' => '', 'э' => 'e', 'ю' => 'iu', 'я' => 'ia']);
+        $s = (string) preg_replace(['/[^a-z]+/', '/c(?=[eiy])/'], ['', 's'], $s);
+        $s = strtr($s, ['ch' => 'ch', 'sch' => 'sh', 'ph' => 'f', 'ck' => 'k', 'kh' => 'h', 'zh' => 'j', 'c' => 'k', 'q' => 'k', 'x' => 'ks', 'w' => 'v', 'y' => 'i']);
+
+        return (string) preg_replace('/(.)\1+/', '$1', $s);
+    }
+
+    /** Имя марки по slug словаря строчными — запись справочника под другим slug первой (`ALT`), как `bySlug`, но без заведения. */
+    private static function slugName(array $slugs, string $slug): ?string
+    {
+        if ($name = $slugs[self::ALT[$slug] ?? ''] ?? $slugs[$slug] ?? null) {
+            return $name;
+        }
+        foreach ($slugs as $key => $name) {
+            if (str_starts_with((string) $key, $slug.'-')) {
+                return $name;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Имена для поиска — в памяти процесса минуту: все марки и модели, на которых есть машины (по моделям без машин искать
+     * незачем, а их в справочнике впятеро больше). `hay` — имена строчными через перевод строки (слово — кусок имени?),
+     * `sounds` — звучание имени и каждого его слова от трёх букв → куски для `like` марки (`b`) и модели (`m`), и так же
+     * ключи словаря разговорных имён (в `hay` их нет: `like` по ним ничего не найдёт).
+     *
+     * @return array{hay: string, slugs: array<string, string>, sounds: array<string, array<string, array<string, true>>>}
+     */
+    private static function spell(): array
+    {
+        if (self::$spell !== null && time() - self::$spellAt < 60) {
+            return self::$spell;
+        }
+        self::$spellAt = time();
+        self::$spelled = [];
+        $hay = [];
+        $sounds = [];
+        $add = function (string $kind, ?string $name, ?string $pattern = null, bool $real = true) use (&$hay, &$sounds) {
+            $name = mb_strtolower(trim((string) $name));
+            if ($name === '') {
+                return;
+            }
+            if ($real) {
+                $hay[] = $name;
+            }
+            $pattern ??= $name;
+            $tokens = preg_split('/[^\p{L}\p{N}]+/u', $name, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            foreach ($tokens as $token) {
+                if (mb_strlen($token) >= 3 && preg_match('/^\p{L}+$/u', $token)) {
+                    $sounds[self::sound2($token)][$kind][$pattern === $name ? $token : $pattern] = true;
+                }
+            }
+            if (count($tokens) > 1 && preg_match('/^[\p{L}\s\-]+$/u', $name)) {
+                $sounds[self::sound2($name)][$kind][$pattern] = true;
+            }
+        };
+        $slugs = [];
+        foreach (DB::table('brands')->get(['slug', 'name', 'name_ru']) as $b) {
+            $slugs[$b->slug] = mb_strtolower($b->name);
+            $add('b', $b->name);
+            $add('b', $b->name_ru, mb_strtolower($b->name));
+        }
+        foreach (DB::table('car_models')->whereIn('id', DB::table('cars')->whereNotNull('model_id')->select('model_id'))->distinct()->get(['name', 'name_ru']) as $m) {
+            $add('m', $m->name);
+            $add('m', $m->name_ru, mb_strtolower($m->name));
+        }
+        foreach (self::BRANDS as $key => $slug) {
+            if (! str_contains($key, ' ') && ($name = self::slugName($slugs, $slug))) {
+                $add('b', $key, $name, real: false);
+            }
+        }
+        foreach (self::MODELS as $key => $model) {
+            if (! str_contains($key, ' ')) {
+                $add('m', $key, mb_strtolower($model), real: false);
+            }
+        }
+
+        return self::$spell = ['hay' => implode("\n", $hay), 'slugs' => $slugs, 'sounds' => $sounds];
+    }
+
     /** Модель марки, известная словарю или справочнику: пробелы не важны («CS35PLUS» → CS35 Plus), у длинных имён — опечатка OCR. */
     /** `$typos` false — без допуска опечаток OCR: человек вписал название сам («Tayron X» — не «Tayron», 11.12.2026). */
     public static function knownModel(Brand $brand, string $phrase, ?int $except = null, bool $typos = true): ?string
@@ -373,11 +555,21 @@ final class Names
 
     private static int $modelsAt = 0;
 
+    /** @var array{hay: string, slugs: array<string, string>, sounds: array<string, array<string, array<string, true>>>}|null имена для поиска (`spell`) */
+    private static ?array $spell = null;
+
+    private static int $spellAt = 0;
+
+    /** @var array<string, array{brands: list<string>, models: list<string>}> написания слов поиска, уже найденные (`spellings`) */
+    private static array $spelled = [];
+
     /** Справочник марок или моделей поменялся — указатели собрать заново (`Brand::booted`, `CarModel::booted`). */
     public static function forget(): void
     {
         self::$index = null;
         self::$models = null;
+        self::$spell = null;
+        self::$spelled = [];
     }
 
     /**

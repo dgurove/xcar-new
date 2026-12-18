@@ -40,8 +40,8 @@
     // Машина письма — по стороне его ветки: предложение в CRM, ТС на парковке; на чужую сторону — ссылкой без Turbo.
     $showCar = $car;
     $car = ! $showCar ? null : match (true) {
-        (bool) $thread?->offer => ['href' => $thread->offer->crmUrl(), 'cat' => $thread->offer->category(), 'name' => $thread->offer->titleWithYear(), 'cross' => $park],
-        (bool) $thread?->vehicle => ['href' => \App\Support\Surface::Park->url('/cars/'.$thread->vehicle->id), 'cat' => $thread->vehicle->category ?? \App\Cars\Category::guess($thread->vehicle->titleWithYear()) ?? \App\Cars\Category::Passenger, 'name' => $thread->vehicle->titleWithYear(), 'cross' => ! $park],
+        (bool) $thread?->offer => ['href' => $thread->offer->crmUrl(), 'cat' => $thread->offer->category(), 'photo' => $thread->offer->mainPhoto(), 'name' => $thread->offer->titleWithYear(), 'cross' => $park],
+        (bool) $thread?->vehicle => ['href' => \App\Support\Surface::Park->url('/cars/'.$thread->vehicle->id), 'cat' => $thread->vehicle->category ?? \App\Cars\Category::guess($thread->vehicle->titleWithYear()) ?? \App\Cars\Category::Passenger, 'photo' => $thread->vehicle->mainPhoto(), 'name' => $thread->vehicle->titleWithYear(), 'cross' => ! $park],
         default => null,
     };
     $chainNew = ! $car && $thread?->candidate?->state === \App\Mail\CandidateState::New ? $thread->candidate : null;
@@ -83,7 +83,8 @@
             </div>
             @if ($car)
                 {{-- Своя машина у письма (письма разных ТС подряд) — та же капсула, что над цепочкой, малая (16.12.2026). --}}
-                <a href="{{ $car['href'] }}" class="case-car case-car--compact letter-car" data-turbo-frame="_top" @if ($car['cross']) data-turbo="false" @elseif ($thread?->offer) {!! \App\Support\DealSheet::attrs() !!} @endif><span class="car-pill-photo"><x-offer.photo :media="null" :cat="$car['cat']->icon()" sizes="32px"/></span><span class="case-car-text"><span class="case-car-name">{{ $car['name'] }}</span></span><x-ui.icon name="next" class="size-4 shrink-0 text-ink-dim"/></a>
+                <x-car.pill class="case-car case-car--compact letter-car" :href="$car['href']" data-turbo-frame="_top" :data-turbo="$car['cross'] ? 'false' : null" :attrs="! $car['cross'] && $thread?->offer ? \App\Support\DealSheet::attrs() : ''"
+                    :media="$car['photo'] ?? null" :cat="$car['cat']" :name="$car['name']" compact/>
             @elseif ($showCar && $chainNew && $sameSide)
                 @if ($park)<a href="/requests/new?candidate={{ $chainNew->id }}" class="letter-car letter-car--do" data-turbo-frame="_top">Завести: {{ $chainNew->title() }}</a>
                 @else<form method="post" action="/offers/from-mail/{{ $chainNew->id }}/create" class="contents" data-turbo-frame="_top">@csrf<button class="letter-car letter-car--do">Завести: {{ $chainNew->title() }}</button></form>@endif

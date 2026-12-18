@@ -11,10 +11,11 @@
         <span class="block truncate" data-people-name>{{ $person['name'] }}</span>
         @if ($person['sub'] ?? null)<span class="block truncate text-sm text-ink-muted">{{ $person['sub'] }}</span>@endif
     </span>
-    {{-- Карандаш — поправить человека (`People::editUrl`): переход страницей, выбор строки он не трогает. --}}
+    {{-- «⋯» — поправить человека (`People::editUrl`): переход страницей, выбор строки он не трогает (18.12.2026, владелец: в конце
+         строки «логичнее три точки», а не карандаш; пункт один — сразу действие, без меню). --}}
     {{-- `editEvent` — данные этого человека своей шторкой поверх (покупатель по договору в «Покупателе» сделки, 22.11.2026). --}}
-    @if ($editEvent)<button type="button" class="btn btn-ghost btn-s shrink-0 px-2 text-ink-muted" data-controller="emit" data-action="sheet#close emit#send" data-emit-event-param="{{ $editEvent }}" aria-label="Изменить данные" title="Изменить данные"><x-ui.icon name="edit" class="size-5"/></button>
-    @elseif ($edit)<a href="{{ $edit }}" class="btn btn-ghost btn-s shrink-0 px-2 text-ink-muted" data-turbo-frame="_top" aria-label="Изменить данные" title="Изменить данные"><x-ui.icon name="edit" class="size-5"/></a>@endif
+    @if ($editEvent)<button type="button" class="btn btn-ghost btn-s shrink-0 px-2 text-ink-muted" data-controller="emit" data-action="sheet#close emit#send" data-emit-event-param="{{ $editEvent }}" aria-label="Изменить данные" title="Изменить данные"><x-ui.icon name="more" class="size-5"/></button>
+    @elseif ($edit)<a href="{{ $edit }}" class="btn btn-ghost btn-s shrink-0 px-2 text-ink-muted" data-turbo-frame="_top" aria-label="Изменить данные" title="Изменить данные"><x-ui.icon name="more" class="size-5"/></a>@endif
     {{-- mark=false — выбор сразу действие («Написать» чатов, 23.11.2026, владелец: «какую нагрузку несут кружочки»): радио без кружка. --}}
     <span @class(['check' => $mark, 'sr-only' => ! $mark])><input type="{{ $type }}" name="{{ $name }}" value="{{ $person['id'] }}" @checked($checked) @disabled($person['disabled'] ?? false) data-action="{{ $action }}"></span>
 </label>

@@ -21,13 +21,24 @@ class CarModel extends Model
         static::deleted(fn () => Names::forget());
     }
 
-    /** Модель по имени или русскому имени: кусок (поиск) или начало (`prefix`, подсказка поля «Модель»). */
+    /**
+     * Модель по имени или русскому имени: кусок (поиск) или начало (`prefix`, подсказка поля «Модель»). Слово поиска ищется и
+     * другими написаниями, что знает словарь (`Names::spellings`: «монджаро» — Monjaro, «tigian» — Tiguan, «Х6» — X6);
+     * подсказка поля — только как набрано.
+     */
     public function scopeSearch(Builder $q, string $word, bool $prefix = false): Builder
     {
         $word = mb_strtolower(trim($word));
-        $like = Term::like($word, $prefix);
+        if ($word === '') {
+            return $q;
+        }
+        $likes = array_map(fn ($w) => Term::like($w, $prefix), [$word, ...($prefix ? [] : Names::spellings($word)['models'])]);
 
-        return $word === '' ? $q : $q->where(fn ($m) => $m->whereRaw('lower(car_models.name) like ?', [$like])->orWhereRaw('lower(car_models.name_ru) like ?', [$like]));
+        return $q->where(function ($m) use ($likes) {
+            foreach ($likes as $like) {
+                $m->orWhereRaw('lower(car_models.name) like ?', [$like])->orWhereRaw('lower(car_models.name_ru) like ?', [$like]);
+            }
+        });
     }
 
     public function brand(): BelongsTo

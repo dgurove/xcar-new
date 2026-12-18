@@ -5,7 +5,7 @@
     @else
         @foreach ($items->groupBy(fn ($i) => \App\Notifications\NoticeFaces::day($i->created_at)) as $day => $group)
             <p class="notice-day">{{ $day }}</p>
-            <ul class="divide-y divide-line">
+            <ul class="notice-card divide-y divide-line">
                 @foreach ($group as $item)
                     @php $href = \App\Notifications\NoticeLink::for($item->data); $foreign = str_starts_with($href, 'http') || str_starts_with($href, '/admin'); @endphp
                     <li>

@@ -105,7 +105,7 @@
                                         <span class="min-w-0 flex-1"><span class="block truncate">{{ $i['label'] }}</span><span class="block truncate text-sm text-ink-muted">{{ $i['sub'] }}</span></span>
                                         @endif
                                         @if ($i['edit'])
-                                            <button type="button" class="btn btn-ghost btn-s shrink-0 px-2 text-ink-muted" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $id }}-contact:open" aria-label="Изменить контакт"><x-ui.icon name="edit" class="size-5"/></button>
+                                            <button type="button" class="btn btn-ghost btn-s shrink-0 px-2 text-ink-muted" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $id }}-contact:open" aria-label="Изменить контакт"><x-ui.icon name="more" class="size-5"/></button>
                                         @endif
                                         @if ($i['can'])
                                             <label class="mview-act">

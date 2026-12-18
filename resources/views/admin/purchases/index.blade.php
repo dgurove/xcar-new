@@ -8,8 +8,11 @@
         <x-slot:actions>
             {{-- На телефоне — кружок со значком: подписью кнопка уходила второй строкой под название. --}}
             <a href="/purchases/limits" class="btn btn-s btn-quiet shrink-0 rounded-full" aria-label="Кому что не показывать" title="Кому что не показывать"><x-ui.icon name="hide" class="size-4"/><span class="hidden sm:inline">Кому что не показывать@if ($restricted) <span class="nums text-ink-muted">{{ $restricted }}</span>@endif</span></a>
+        </x-slot:actions>
+        {{-- «+» — в строке названия (слот `add` колеса, 18.12.2026); «Кому что не показывать» — вторым рядом. --}}
+        <x-slot:add>
             <div class="contents" data-controller="sheet">
-                <button type="button" class="btn btn-s btn-accent rounded-full" data-action="sheet#open" aria-label="Новая закупка"><x-ui.icon name="add" class="size-4"/><span class="hidden sm:inline"> Закупка</span></button>
+                <button type="button" class="btn btn-s btn-accent btn-round title-add shrink-0" data-action="sheet#open" aria-label="Новая закупка" title="Новая закупка"><x-ui.icon name="add" class="size-5"/></button>
                 <x-ui.sheet id="purchase-new" title="Новая закупка">
                     <form method="post" action="/purchases" class="flex flex-col gap-4">
                         @csrf
@@ -22,7 +25,7 @@
                     </form>
                 </x-ui.sheet>
             </div>
-        </x-slot:actions>
+        </x-slot:add>
     </x-admin.tab-head>
     <div class="list mt-4">
         @forelse ($purchases as $p)

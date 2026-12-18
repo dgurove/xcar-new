@@ -16,7 +16,7 @@
     $car = match (true) {
         (bool) $offer => ['href' => \App\Support\DealSheet::crm($offer), 'sheet' => \App\Support\DealSheet::attrs(), 'cat' => $offer->category(), 'photo' => $offer->mainPhoto(), 'name' => $offer->titleWithYear(), 'place' => $offer->crmPlace(auth()->user())],
         (bool) $vehicle => ['href' => '/cars/'.$vehicle->id, 'cat' => $vehicle->category ?? \App\Cars\Category::guess($vehicle->titleWithYear()) ?? \App\Cars\Category::Passenger,
-            'name' => $vehicle->titleWithYear(), 'place' => $vehicle->state->label()],
+            'photo' => $vehicle->mainPhoto(), 'name' => $vehicle->titleWithYear(), 'place' => $vehicle->state->label()],
         default => null,
     };
     $fresh = ! $car && $candidate?->state === CandidateState::New ? $candidate : null;
@@ -30,11 +30,8 @@
 @if ($car)
     {{-- Машина — капсулой, как в чате (16.12.2026, владелец по макету `notes/mockups/mail-reader-2026-12-16.html`: одна капсула везде,
          где читают письмо): фото, название с годом, где она сейчас, «›»; в шапке письма ПК (`compact`) — без второй строки. --}}
-    <a href="{{ $car['href'] }}" @class(['case-car', 'case-car--compact' => $compact]) data-turbo-frame="_top" {!! $car['sheet'] ?? '' !!}>
-        <span class="car-pill-photo"><x-offer.photo :media="$car['photo'] ?? null" :cat="$car['cat']->icon()" sizes="40px"/></span>
-        <span class="case-car-text"><span class="case-car-name">{{ $car['name'] }}</span>@unless ($compact)<span class="case-car-place">{{ $car['place'] }}</span>@endunless</span>
-        <x-ui.icon name="next" class="size-4 shrink-0 text-ink-dim"/>
-    </a>
+    <x-car.pill :class="$compact ? 'case-car case-car--compact' : 'case-car'" :href="$car['href']" data-turbo-frame="_top" :attrs="$car['sheet'] ?? ''"
+        :media="$car['photo'] ?? null" :cat="$car['cat']" :name="$car['name']" :sub="$car['place']" :compact="$compact"/>
 @elseif ($fresh)
     @if ($compact)
         @if ($park)
@@ -56,23 +53,9 @@
     </div>
 @elseif ($loose)
     {{-- Не привязано — та же капсула: значок машины, «ТС не привязано», «Привязать» и у письма поставщика «Завести»; форма — под ней. --}}
-    <div @class(['case-car case-car--loose' => ! $compact, 'case-head-acts' => $compact]) data-controller="unhide">
-        @unless ($compact)
-            <span class="car-pill-photo"><x-offer.photo :media="null" cat="cat-car" sizes="40px"/></span>
-            <span class="case-car-text"><span class="case-car-name text-ink-muted">ТС не привязано</span></span>
-        @endunless
-        <button type="button" class="btn btn-s btn-quiet case-head-do" data-action="unhide#show" data-unhide-target="trigger">Привязать</button>
-        @if ($enroll)
-            <form method="post" action="{{ $base }}/{{ $loose->id }}/candidate" class="contents" data-turbo-frame="_top">@csrf<button class="btn btn-s btn-accent case-head-do gap-1.5"><x-ui.spark class="size-4"/>Завести</button></form>
-        @endif
-        <form method="post" action="{{ $base }}/{{ $loose->id }}/link" class="letter-link-form case-head-link" data-turbo-frame="_top" data-unhide-target="block" hidden>
-            @csrf
-            @if ($park)
-                <div class="min-w-0 flex-1"><x-ui.combobox name="vehicle_id" label="Транспортное средство" url="/reference/cars" :value="$loose->vehicle_id" :text="$loose->vehicle?->titleWithYear()"/></div>
-            @else
-                <x-ui.field name="number" label="Номер предложения" :value="$loose->offer?->number" span="flex-1"/>
-            @endif
-            <x-ui.button size="sm">Привязать</x-ui.button>
-        </form>
-    </div>
+    @if ($compact)
+    <div class="case-head-acts" data-controller="unhide"><x-mail.link-acts :loose="$loose" :enroll="$enroll" :base="$base" :park="$park"/></div>
+    @else
+    <x-car.pill class="case-car case-car--loose" data-controller="unhide" name="ТС не привязано" muted><x-mail.link-acts :loose="$loose" :enroll="$enroll" :base="$base" :park="$park"/></x-car.pill>
+    @endif
 @endif

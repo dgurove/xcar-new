@@ -6,7 +6,15 @@
     <x-ui.toolbar :sort="$sort" :pills="$pills" :pill="$preset" pill-param="preset" :counts="$counts" name="users" :facets="$facets" search="Имя, логин, телефон, почта">
         <x-slot:actions>
             {{-- Руками людей не заводят: только пригласительной ссылкой — кнопка ведёт к ним. --}}
-            @if ($preset !== 'invites')<a href="{{ \App\Http\Cabinet\InviteController::home() }}&add=1" class="btn btn-s btn-accent shrink-0 rounded-full" data-turbo-action="replace"><x-ui.icon name="add" class="size-4"/><span class="hidden sm:inline">Добавить</span></a>@endif
+            {{-- Группы есть — «+» меню «Добавить человека» / «Новая группа» (18.12.2026, владелец: «Новая группа» строкой списка —
+                 «месиво»; одно «+» справа в заголовке, как в iOS). --}}
+            @if ($preset !== 'invites' && $groupKind && ! request('q'))
+                <x-ui.more id="users-add" label="Добавить">
+                    <x-slot:trigger><button type="button" class="btn btn-s btn-accent btn-round title-add shrink-0" data-action="sheet#open" aria-label="Добавить" aria-haspopup="dialog" aria-controls="users-add"><x-ui.icon name="add" class="size-5"/></button></x-slot:trigger>
+                    <a href="{{ \App\Http\Cabinet\InviteController::home() }}&add=1" class="menu-item w-full" role="menuitem" data-turbo-action="replace"><x-ui.icon name="person" class="size-5"/>Добавить человека</a>
+                    <button type="button" class="menu-item w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="group-new-{{ $groupKind }}:open"><x-ui.icon name="people" class="size-5"/>Новая группа</button>
+                </x-ui.more>
+            @elseif ($preset !== 'invites')<x-ui.title-add label="Добавить человека" :href="\App\Http\Cabinet\InviteController::home().'&add=1'" data-turbo-action="replace"/>@endif
         </x-slot:actions>
     </x-ui.toolbar>
 
@@ -67,7 +75,7 @@
         @if ($groupKind && ! request('q'))<div class="list-head pt-0">{{ $groupKind === \App\Users\UserGroup::MODERATORS ? 'Сотрудники' : 'Менеджеры' }}</div>@endif
         <div class="list">
             @foreach ($users as $user)
-                <div class="row" data-controller="sheet" data-search-row>
+                <div class="row" data-controller="sheet" data-action="user-{{ $user->id }}:open@window->sheet#open" data-search-row>
                     <x-ui.avatar :user="$user" :size="36"/>
                     <div class="min-w-0 flex-1">
                         <a href="{{ $base }}/{{ $user->id }}" class="block truncate tap-row">{{ $user->name }}</a>
@@ -103,7 +111,7 @@
                     @if (!$user->isApproved() && !$user->is($me))
                         <x-admin.user-access :user="$user" :base="$base"/>
                     @endif
-                    <button type="button" class="btn btn-ghost btn-s px-2" data-action="sheet#open" aria-label="Изменить"><x-ui.icon name="edit" class="size-5"/></button>
+                    <x-ui.more :id="'user-more-'.$user->id" label="Действия с человеком" class="more-pill--bare"><button type="button" class="menu-item w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="user-{{ $user->id }}:open"><x-ui.icon name="edit" class="size-5"/>Изменить</button></x-ui.more>
                     <x-admin.user-sheet :user="$user" :managers="$managers" :link="$link" :base="$base" :me="$me" :to-manager-blockers="$toManagerBlockers"/>
                 </div>
             @endforeach

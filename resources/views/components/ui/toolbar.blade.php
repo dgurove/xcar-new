@@ -25,7 +25,7 @@
      (`Facet::quick`); на ПК — теми же рядами. Пилюль, действий и «Сбросить» в этом виде нет.
      window — обычный тулбар с пилюлями, но чипы — окном «Фильтр» (`x-ui.filter-button` у правого края, перед действиями; ряда чипов
      нет, только быстрые `Facet::quick`): парковка, 02.12.2026, владелец: «такие же классные фильтры, как в CRM». --}}
-@props(['fit' => null, 'rows' => false, 'window' => false, 'sort' => null, 'sortParam' => 'sort', 'pills' => [], 'dots' => [], 'pill' => '', 'pillParam' => 'view', 'pillDefault' => true, 'pillHome' => null, 'pillDrop' => [], 'counts' => [], 'badges' => [], 'bumps' => [], 'alerts' => [], 'name' => 'list', 'action' => null, 'search' => null, 'searchTarget' => '#list', 'searchUrl' => null, 'q' => null, 'facets' => null, 'searchOpen' => false, 'sortToggles' => [], 'facetsReset' => true, 'pillQuery' => null])
+@props(['fit' => null, 'rows' => false, 'tools' => true, 'window' => false, 'sort' => null, 'sortParam' => 'sort', 'pills' => [], 'dots' => [], 'pill' => '', 'pillParam' => 'view', 'pillDefault' => true, 'pillHome' => null, 'pillDrop' => [], 'counts' => [], 'badges' => [], 'bumps' => [], 'alerts' => [], 'name' => 'list', 'action' => null, 'search' => null, 'searchTarget' => '#list', 'searchUrl' => null, 'q' => null, 'facets' => null, 'searchOpen' => false, 'sortToggles' => [], 'facetsReset' => true, 'pillQuery' => null])
 @php
     $action ??= '/'.ltrim(request()->path(), '/');
     // pillQuery — параметры, которые несут ссылки пилюль, вместо адреса страницы (архив: пилюли ведут в каталог, и поиск и чипы
@@ -41,7 +41,7 @@
     $fit = $fit ?? ($pills && mb_strlen(implode('', $pills)) <= 40);
 @endphp
 @if ($rows)
-<div {{ $attributes->merge(['class' => 'toolbar toolbar--rows']) }} @if ($search) data-controller="live-search" data-live-search-target-value="{{ $searchTarget }}" @if ($searchUrl) data-live-search-url-value="{{ $searchUrl }}" @endif @endif @if ($searching) data-searching @endif>
+<div {{ $attributes->merge(['class' => 'toolbar toolbar--rows']) }} @if ($search) data-controller="live-search" data-live-search-name-value="{{ $name }}" data-live-search-target-value="{{ $searchTarget }}" @if ($searchUrl) data-live-search-url-value="{{ $searchUrl }}" @endif @endif @if ($searching) data-searching @endif>
     @if ($search)
         <form class="toolbar-search" role="search" data-action="submit->live-search#stop">
             <x-ui.icon name="search" class="size-4 shrink-0 text-ink-muted"/>
@@ -54,8 +54,9 @@
     <div class="toolbar-bar">
         {{-- Слева лупа, сортировка, вид; справа «Фильтр» (17.11.2026, владелец). --}}
         <div class="toolbar-side">
-            @if ($search)<button type="button" class="btn btn-s btn-quiet btn-round shrink-0 toolbar-lens" data-action="live-search#open" aria-label="Поиск"><x-ui.icon name="search" class="size-5"/></button>@endif
-            @if ($sort)<x-ui.sort :sort="$sort" :url="$sortUrl" :name="$name" :toggles="$sortToggles"/>@endif
+            {{-- tools=false — лупа и сортировка в строке названия (`x-admin.tab-head`, 18.12.2026), здесь только поле поиска. --}}
+            @if ($search && $tools)<button type="button" class="btn btn-s btn-quiet btn-round shrink-0 toolbar-lens" data-lens-for="{{ $name }}" aria-label="Поиск"><x-ui.icon name="search" class="size-5"/></button>@endif
+            @if ($sort && $tools)<x-ui.sort :sort="$sort" :url="$sortUrl" :name="$name" :toggles="$sortToggles"/>@endif
             {{ $extra ?? '' }}
             {{-- Быстрые чипы («Горит срок») на ПК — сразу после кнопок (18.11.2026, владелец: «на компе для них есть место»); на
                  телефоне — строкой ниже, лентой от края до края (16.12.2026). --}}
@@ -72,7 +73,7 @@
     @endif
 </div>
 @else
-<div {{ $attributes->merge(['class' => 'toolbar flex items-center gap-2 max-md:gap-y-3'.($fit ? ' toolbar--fit' : '')]) }} @if ($search) data-controller="live-search" data-live-search-target-value="{{ $searchTarget }}" @if ($searchUrl) data-live-search-url-value="{{ $searchUrl }}" @endif @if ($searchOpen) data-live-search-open-value="true" @endif @endif @if ($searching) data-searching @endif>
+<div {{ $attributes->merge(['class' => 'toolbar flex items-center gap-2 max-md:gap-y-3'.($fit ? ' toolbar--fit' : '')]) }} @if ($search) data-controller="live-search" data-live-search-name-value="{{ $name }}" data-live-search-target-value="{{ $searchTarget }}" @if ($searchUrl) data-live-search-url-value="{{ $searchUrl }}" @endif @if ($searchOpen) data-live-search-open-value="true" @endif @endif @if ($searching) data-searching @endif>
     @if ($search)
         <form class="toolbar-search" role="search" data-action="submit->live-search#stop">
             <x-ui.icon name="search" class="size-4 shrink-0 text-ink-muted"/>
@@ -124,25 +125,27 @@
 
     {{-- Кнопки настройки списка — группой: на телефоне переносятся целиком, а не по одной (сортировка у пилюль, вид и
          лупа рядом ниже); на ПК обёртки нет (`contents`). --}}
+    {{-- Шапка экрана — вариант «Б» (18.12.2026, владелец: «месиво с кнопками, то сверху, то снизу, то справа, то слева», выбрал
+         по макету `notes/mockups/screen-head-2026-12-18.html`): лупа, сортировка с видом и действия экрана («+») — в строке заголовка
+         справа, всегда в этом порядке; под заголовком только пилюли и чипы. Кнопки помечены `<!--xcar-head-->`: `x-ui.shell` вырезает
+         их из своего содержимого и ставит в ряд h1; нет шелла с заголовком — остаются здесь, как раньше. Лупа там вне тулбара —
+         `data-lens-for`, поле открывает `live_search_controller` по нажатию на документе. --}}
     @if (! isset($lead) && ($sort || isset($extra) || ($search && ! $searchOpen)))
-    <div class="toolbar-tools">
-        {{-- Лупа, сортировка, вид — одним порядком во всех разделах, как в шапке «Предложений» (17.11.2026, владелец: «заголовки,
-             фильтры, кнопки в разных местах в разных разделах — скачет всё»). --}}
+    {!! '<!--xcar-head-->' !!}<div class="toolbar-tools">
         @if ($search && ! $searchOpen)
-            <button type="button" class="btn btn-s btn-quiet btn-round shrink-0 toolbar-lens" data-action="live-search#open" aria-label="Поиск"><x-ui.icon name="search" class="size-5"/></button>
+            <button type="button" class="btn btn-s btn-quiet btn-round shrink-0 toolbar-lens" data-lens-for="{{ $name }}" aria-label="Поиск"><x-ui.icon name="search" class="size-5"/></button>
         @endif
         @if ($sort)
             <x-ui.sort :sort="$sort" :url="$sortUrl" :name="$name" :toggles="$sortToggles"/>
         @endif
         {{ $extra ?? '' }}
-    </div>
+    </div>{!! '<!--/xcar-head-->' !!}
     @endif
 
     @php $filterBtn = $window && $facets && $facets->all(); @endphp
     @if (isset($actions) || $filterBtn)
-        {{-- Действия экрана («+», «Из писем») — у правого края: добавление ищут справа, а вид, сортировка
-             и фильтры остаются слева. Отступ, а не распорка: лишний gap ронял последнюю кнопку на строку ниже. --}}
-        <div class="toolbar-actions ml-auto flex shrink-0 items-center gap-2">@if ($filterBtn)<x-ui.filter-button :facets="$facets"/>@endif{{ $actions ?? '' }}</div>
+        {{-- Действия экрана («+», «Из писем») — последними справа, после лупы и сортировки. --}}
+        {!! '<!--xcar-head-->' !!}<div class="toolbar-actions ml-auto flex shrink-0 items-center gap-2">@if ($filterBtn)<x-ui.filter-button :facets="$facets"/>@endif{{ $actions ?? '' }}</div>{!! '<!--/xcar-head-->' !!}
     @endif
 
     {{-- Пока идёт живой поиск, сервер отдаёт страницу ради списка — чипы ему не нужны. --}}

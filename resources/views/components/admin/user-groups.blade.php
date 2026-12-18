@@ -1,6 +1,6 @@
 {{-- Группы над списком людей в «Пользователях» (вместо раздела «Кому показывать», 02.10.2026): в «Менеджерах» — группы
      менеджеров для волн показа, в «Сотрудниках» — группы модераторов, что видят и правят предложения друг друга.
-     Строка — название, кто в ней и сколько; нажатие — шторка: название, участники чипами, «Удалить». Первая — «Новая группа».
+     Строка — название, кто в ней и сколько; нажатие — шторка: название, участники чипами, «Удалить». Новая — пунктом «+» в заголовке. Первая была «Новая группа».
      07.10.2026: поля строками (.fields), кнопка .sheet-foot. --}}
 @props(['groups', 'kind'])
 @php
@@ -10,21 +10,19 @@
 @endphp
 {{-- Заголовок и плашка — один блок: между блоками экрана отступ ставит сам экран (gap), своих отступов тут нет. --}}
 <section>
-<div class="list-head pt-0">Группы @if ($groups->isNotEmpty())<span class="nums">{{ $groups->count() }}</span>@endif</div>
-<div class="list">
+@if ($groups->isNotEmpty())<div class="list-head pt-0">Группы <span class="nums">{{ $groups->count() }}</span></div>@endif
+<div @class(['list' => $groups->isNotEmpty()])>
     @foreach ([null, ...$groups] as $group)
-        <div data-controller="sheet" class="contents">
+        {{-- Новая группа — пунктом меню «+» в строке заголовка (`group-new-{kind}:open`, 18.12.2026), не строкой списка. --}}
+        <div data-controller="sheet" class="contents" @unless ($group) data-action="group-new-{{ $kind }}:open@window->sheet#open" @endunless>
+            @if ($group)
             <x-ui.sheet-row>
-                @if ($group)
                     @php $names = [...($group->with_super ? [\App\Offers\AudienceRules::SUPER_NAME] : []), ...$group->members->map->shortName()]; @endphp
                     <span class="min-w-0 flex-1"><span class="block">{{ $group->name }}</span>
                         @if ($names)<span class="row-sub">{{ implode(', ', $names) }}</span>@endif</span>
                     <span class="nums text-ink-muted">{{ count($names) }}</span>
-                @else
-                    <x-ui.row-icon name="add" tone="accent"/>
-                    <span class="min-w-0 flex-1">Новая группа</span>
-                @endif
             </x-ui.sheet-row>
+            @endif
             <x-ui.sheet :id="'group-'.($group?->id ?? 'new-'.$kind)" :title="$group?->name ?? 'Новая группа'">
                 <form method="post" action="/settings/users/groups{{ $group ? '/'.$group->id : '' }}" class="flex flex-col gap-3">
                     @csrf @if ($group) @method('put') @else <input type="hidden" name="kind" value="{{ $kind }}"> @endif

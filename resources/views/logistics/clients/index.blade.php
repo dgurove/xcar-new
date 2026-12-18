@@ -1,5 +1,5 @@
 {{-- Заказчики логиста (18.10.2026, владелец: «удобно заводить заказчиков»): строки `.list` — имя, контакт и телефон, сколько
-     заявок, долг красным справа; первой строкой «Добавить заказчика». Нажатие — шторка: поля, «Новая заявка» с этим
+     заявок, долг красным справа; первой строкой «Добавить заказчика» (лаймовой строкой без кружка — «+» в заголовке на телефоне здесь некуда, заголовок экрана на телефоне скрыт). Нажатие — шторка: поля, «Новая заявка» с этим
      заказчиком, «Заявки N ›», «В архив». Архив — пилюлей, пока в нём кто-то есть. --}}
 @php
     use App\Logistics\Client;
@@ -19,7 +19,7 @@
             <div class="contents" data-controller="sheet">
                 <button type="button" class="row w-full text-left transition-colors hover:bg-hover" data-action="sheet#open">
                     <x-ui.row-icon name="add" tone="accent"/>
-                    <span class="min-w-0 flex-1">Добавить заказчика</span>
+                    <span class="min-w-0 flex-1 text-accent-text">Добавить заказчика</span>
                 </button>
                 <x-ui.sheet id="client-new" title="Заказчик">
                     @include('logistics.clients.fields', ['client' => new Client(['kind' => 'company']), 'action' => '/clients', 'id' => 'new'])
@@ -40,7 +40,7 @@
                 <x-ui.sheet id="client-{{ $c->id }}" :title="$c->name">
                     <div class="list mb-4">
                         @unless ($archive)
-                            <a href="/transports/new?client={{ $c->id }}" class="row"><x-ui.row-icon name="add" tone="accent"/><span class="min-w-0 flex-1">Новая заявка</span><x-ui.chevron/></a>
+                            <a href="/transports/new?client={{ $c->id }}" class="row"><x-ui.row-icon name="add" tone="accent"/><span class="min-w-0 flex-1 text-accent-text">Новая заявка</span><x-ui.chevron/></a>
                         @endunless
                         @if ($c->transports_count)
                             <a href="/transports?preset=all&client={{ $c->id }}" class="row"><span class="min-w-0 flex-1">Заявки</span><span class="nums text-ink-muted">{{ $c->transports_count }}</span><x-ui.chevron/></a>

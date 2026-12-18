@@ -3,6 +3,6 @@
 <x-ui.shell title="Поиск" narrow>
     <div data-controller="global-search" data-global-search-hotkey-value="false" data-action="click->global-search#picked">
         <x-search.field :hint="\App\Search\Search::hint()" :value="$q" autofocus/>
-        <turbo-frame id="global-search-page" target="_top" class="mt-4 block" data-global-search-target="frame">@include('search.results', ['groups' => $groups, 'q' => $q])</turbo-frame>
+        <turbo-frame id="global-search-page" target="_top" class="mt-4 block" data-global-search-target="frame">@include('search.results', ['groups' => $groups, 'q' => $q, 'term' => $term])</turbo-frame>
     </div>
 </x-ui.shell>

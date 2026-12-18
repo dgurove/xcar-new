@@ -7,7 +7,7 @@
         <div class="mb-3 flex items-center gap-2" @if (auth()->user()?->canManageCrm()) data-controller="sheet" @endif>
             <div class="detail-line min-w-0 flex-1"><span>до {{ \App\Support\Ago::html($offer->gallery_until, true, words: false) }}</span><x-offer.gallery-left :offer="$offer"/></div>
             @if (auth()->user()?->canManageCrm())
-                <button type="button" class="btn btn-quiet btn-round size-9 shrink-0" data-action="sheet#open" aria-label="Изменить срок"><x-ui.icon name="edit" class="size-4"/></button>
+                <button type="button" class="more-pill more-pill--bare shrink-0" data-action="sheet#open" aria-label="Изменить срок"><x-ui.icon name="more" class="size-5"/></button>
                 <x-ui.sheet :id="'gallery-until-'.$offer->number" title="Срок в галерее">
                     <form method="post" action="/offers/{{ $offer->number }}/gallery-until" class="flex flex-col gap-4">
                         @csrf<input type="hidden" name="_sheet" value="gallery-until-{{ $offer->number }}">

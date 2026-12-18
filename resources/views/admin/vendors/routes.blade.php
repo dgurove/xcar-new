@@ -34,11 +34,13 @@
     <div data-controller="sortable" data-sortable-url-value="/settings/workflows/{{ $w->id }}/order">
         <div class="grid gap-4 md:grid-cols-2" data-sortable-target="blocks">
             @foreach ($w->blocks as $block)
-                <x-ui.card data-block-id="{{ $block->id }}" class="flex flex-col" data-controller="sheet">
+                <x-ui.card data-block-id="{{ $block->id }}" class="flex flex-col" data-controller="sheet" data-action="block-{{ $block->id }}:open@window->sheet#open">
                     <div class="mb-3 flex items-center gap-2">
                         <span class="cursor-grab text-ink-muted md:touch-none" data-handle><x-ui.icon name="drag" class="size-5"/></span>
                         <h2 class="flex-1 text-lg">{{ $block->name }}</h2>
-                        <button type="button" class="btn btn-ghost btn-s px-2" data-action="sheet#open" aria-label="Блок"><x-ui.icon name="edit" class="size-5"/></button>
+                        <x-ui.more :id="'block-more-'.$block->id" label="Действия с блоком" class="more-pill--bare"><button type="button" class="menu-item w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="block-{{ $block->id }}:open"><x-ui.icon name="edit" class="size-5"/>Изменить</button>
+                            @if ($block->stages->isEmpty())<form method="post" action="/settings/workflows/blocks/{{ $block->id }}" class="contents">@csrf @method('delete')<button type="submit" class="menu-item w-full text-danger" role="menuitem"><x-ui.icon name="delete" class="size-5"/>Удалить блок</button></form>@endif
+                        </x-ui.more>
                     </div>
                     <x-ui.sheet id="block-{{ $block->id }}" title="Блок">
                         <form method="post" action="/settings/workflows/blocks/{{ $block->id }}" class="flex flex-col gap-4">

@@ -81,8 +81,11 @@
             @endif
             <x-offer.export-sheet url="/offers/export" list="crm" id="offers-export"/>
             @if (auth()->user()->canCrmMail())<a href="/offers/from-mail" class="btn btn-s btn-quiet relative shrink-0 rounded-full" aria-label="Из писем"><x-ui.icon name="mail" class="size-4"/><span class="hidden sm:inline">Из писем</span><x-ui.badge href="/offers/from-mail" :badges="\App\Support\Nav::badges(auth()->user())"/></a>@endif
-            <form method="post" action="/offers" class="shrink-0">@csrf<button type="submit" class="btn btn-s btn-accent rounded-full"><x-ui.icon name="add" class="size-4"/><span class="hidden sm:inline">Новый</span></button></form>
         </x-slot:actions>
+        {{-- «+» — в строке названия (слот `add` колеса, 18.12.2026); «Оценить», выгрузка, «Из писем» — вторым рядом. --}}
+        <x-slot:add>
+            <form method="post" action="/offers" class="shrink-0">@csrf<button type="submit" class="btn btn-s btn-accent btn-round title-add" aria-label="Новое предложение" title="Новое предложение"><x-ui.icon name="add" class="size-5"/></button></form>
+        </x-slot:add>
     </x-admin.tab-head>
 
     <div class="mt-4" id="list" @if ($pick) data-controller="pick" data-pick-mode data-action="click->pick#tap:capture keydown.esc@window->pick#leave pick:mode@window->pick#mode" @endif>

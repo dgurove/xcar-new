@@ -52,20 +52,11 @@
   /* Шаги в одной шторке: предложение → ожидание → готово. */
   .tg-step:not([hidden]) { display: flex; flex-direction: column; gap: 1.25rem; animation: tg-step var(--dur) var(--ease-out); }
   @keyframes tg-step { from { opacity: 0; transform: scale(.98); } }
-  .tg-lead { display: flex; flex-direction: column; align-items: center; gap: .375rem; text-align: center; }
-  .tg-lead p { color: var(--color-ink-muted); font-size: var(--text-sm); line-height: 1.4; max-width: 20rem; }
+  /* Строка заголовка шага (`x-push.step-bar`, 18.12.2026, как шторка iOS 26): заголовок слева, «×» справа; поясняющая фраза — серым
+     по левому краю под картинкой. */
+  .tg-bar { display: flex; align-items: center; gap: .75rem; margin-top: -.25rem; }
+  .tg-lead { color: var(--color-ink-muted); font-size: var(--text-base); line-height: 1.25rem; }
 
-  /* Ожидание: знак с мягко расходящимся кольцом. */
-  .tg-wait { position: relative; width: 4.5rem; height: 4.5rem; margin: 1rem auto .25rem; }
-  .tg-wait::before, .tg-wait::after { content: ''; position: absolute; inset: 0; border-radius: 999px; background: var(--color-telegram); opacity: .25; animation: tg-ring 1.8s var(--ease-out) infinite; }
-  .tg-wait::after { animation-delay: .9s; }
-  .tg-wait .tg-logo { position: relative; z-index: 1; }
-  @keyframes tg-ring { from { transform: scale(1); opacity: .3; } to { transform: scale(1.7); opacity: 0; } }
-
-  /* Готово: лаймовый круг, галка рисуется штрихом. */
-  .tg-done { display: flex; width: 4.5rem; height: 4.5rem; margin: 1rem auto .25rem; align-items: center; justify-content: center; border-radius: 999px; background: var(--color-accent); color: #fff; animation: pop .45s var(--ease-spring); }
-  .tg-done path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: tg-draw .35s .15s var(--ease-out) forwards; }
-  @keyframes tg-draw { to { stroke-dashoffset: 0; } }
 
   .tg-qr { margin-inline: auto; width: 10rem; }
 
@@ -82,7 +73,6 @@
   .wa-logo { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 999px; background: var(--color-whatsapp); color: #fff; }
   .wa-logo > svg { width: 56%; height: 56%; }
   .wa-tile { background: var(--color-whatsapp) !important; color: #fff !important; }
-  .tg-wait.is-wa::before, .tg-wait.is-wa::after { background: var(--color-whatsapp); }
 
   /* «Куда присылать предложения» (x-offers-feed): два знака внахлёст в строке «Предложений» — вырез цветом плашки. */
   .feed-logos { position: relative; display: inline-flex; width: 2.5rem; height: 2.5rem; flex-shrink: 0; }
@@ -106,9 +96,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     .tg-scene.is-playing .tg-typing { animation: none; }
-    .tg-scene.is-playing .tg-bubble, .tg-scene.is-playing .tg-key, .tg-step:not([hidden]), .tg-done { animation: none; }
-    .tg-done path { stroke-dashoffset: 0; animation: none; }
-    .tg-wait::before, .tg-wait::after { animation: none; opacity: 0; }
+    .tg-scene.is-playing .tg-bubble, .tg-scene.is-playing .tg-key, .tg-step:not([hidden]) { animation: none; }
     .feed-scene, .feed-scene.is-playing .feed-chat { transition: none; animation: none; }
   }
 }

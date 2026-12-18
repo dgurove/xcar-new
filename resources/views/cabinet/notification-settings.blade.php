@@ -205,7 +205,7 @@
         @csrf
         <button class="row w-full text-left">
             <x-ui.row-icon name="send" tone="accent"/>
-            <span class="min-w-0 flex-1">Проверить</span>
+            <span class="min-w-0 flex-1 text-accent-text">Проверить</span>
         </button>
     </form>
     <form method="post" action="/account/notifications/verify-mail" id="verify-mail" hidden>@csrf</form>

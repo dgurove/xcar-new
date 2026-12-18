@@ -18,7 +18,7 @@
             @endforeach
             <a href="{{ $base }}/new?kind=request" class="row">
                 <x-ui.row-icon name="add" tone="accent"/>
-                <span class="min-w-0 flex-1">Новая просьба</span>
+                <span class="min-w-0 flex-1 text-accent-text">Новая просьба</span>
             </a>
         </div>
         {{-- Сообщения менеджеру (01.12.2026, `Template::MANAGER`): текст в «Сообщение менеджеру» вместо текста письма поставщика. --}}
@@ -41,7 +41,7 @@
     <div class="list">
         <a href="{{ $base }}/new" class="row">
             <x-ui.row-icon name="add" tone="accent"/>
-            <span class="min-w-0 flex-1">Новый шаблон</span>
+            <span class="min-w-0 flex-1 text-accent-text">Новый шаблон</span>
         </a>
         @foreach ($templates as $template)
             <a href="{{ $base }}/{{ $template->id }}" class="row">

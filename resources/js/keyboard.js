@@ -106,7 +106,9 @@ const update = () => { if (!queued) queued = requestAnimationFrame(() => { queue
 // (date_controller): шторку под ней не двигаем.
 const host = (el) => {
     if (el?.closest?.('.date-pop')) return null;
+    // Экран поиска телефона (`x-search.screen`, 18.12.2026) — лист: его поле стоит на клавиатуре.
     return el?.closest?.('dialog.sheet:modal')
+        ?? el?.closest?.('.search-screen')
         ?? (matchMedia('(max-width: 1023.98px)').matches ? el?.closest?.('.split-detail') : null)
         ?? (matchMedia('(hover: none)').matches && el?.closest?.('#main') ? el.closest('#scroller') : null);
 };

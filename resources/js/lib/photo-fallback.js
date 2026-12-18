@@ -9,7 +9,7 @@ import shapes from './blank-shapes';
 // Пока кадр грузится, клетка — ровный фон без силуэта: заглушка одна, смены одной на другую нет (app.css).
 const OWN = '.avatar > img, .vendor-logo > img';
 // Машина в кадре: кадры предложения и ТС лежат в медиатеке; остальное — картинка «вообще».
-const CAR = '[data-photo], .card-media img, .row-photo img, .photo-cell img, .chat-row-photo img, .chat-car-photo img, .detail-photo img, [data-gallery-target="strip"] img';
+const CAR = '[data-photo], .card-media img, .row-photo img, .photo-cell img, .chat-row-photo img, .car-pill-photo img, .detail-photo img, [data-gallery-target="strip"] img';
 const cache = new Map();
 
 // Силуэт — 42 % меньшей стороны коробки при `object-fit: contain`: поле вокруг значка зашито в viewBox.

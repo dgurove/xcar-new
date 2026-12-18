@@ -32,12 +32,8 @@
         {{-- Машина — в шапке (16.12.2026, владелец: «как закреп в Telegram, в строку с именем»): на ПК капсулой в ряд между собеседником
              и «⋯», на телефоне — своей строкой под ним (перенос ряда). --}}
         @if ($offer)
-            @if ($carOpen)<a href="{{ \App\Chats\Chat::carHref($offer, $user) }}" class="chat-car" target="_top" {!! \App\Chats\Chat::sheetAttrs($offer) !!}>@else<div class="chat-car">@endif
-                <div class="chat-car-photo"><x-offer.photo :media="$offer->mainPhoto()" :cat="$offer->category()->icon()" sizes="40px"/></div>
-                <span class="min-w-0 flex-1 truncate text-sm">{{ $offer->titleWithYear() }}</span>
-                @if ($price?->shown())<span class="nums shrink-0 text-sm text-ink-muted">{{ $price::money($price->to) }} ₽</span>@endif
-                @if ($carOpen)<x-ui.icon name="next" class="size-4 shrink-0 text-ink-dim"/>@endif
-            @if ($carOpen)</a>@else</div>@endif
+            <x-car.pill class="chat-car" :href="$carOpen ? \App\Chats\Chat::carHref($offer, $user) : null" :target="$carOpen ? '_top' : null" :attrs="$carOpen ? \App\Chats\Chat::sheetAttrs($offer) : ''"
+                :media="$offer->mainPhoto()" :cat="$offer->category()" :name="$offer->titleWithYear()" :end="$price?->shown() ? $price::money($price->to).' ₽' : null"/>
         @endif
         @if ($readonly && $chat?->manager)
             @if ($inCrm && $user?->canManageCrm())<a href="/settings/users/{{ $chat->manager_id }}?chat={{ $chat->id }}" class="chip person shrink-0"><x-ui.avatar :user="$chat->manager" :size="20"/>{{ $chat->manager->shortName() }}</a>@else<x-ui.person :user="$chat->manager" class="shrink-0"/>@endif

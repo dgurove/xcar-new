@@ -33,7 +33,7 @@
             <div data-controller="sheet" class="list">
                 <x-ui.sheet-row>
                     <x-ui.row-icon name="password" tone="accent"/>
-                    <span class="min-w-0 flex-1">
+                    <span class="min-w-0 flex-1 text-accent-text">
                         <span class="block">Дать доступ</span>
                         <span class="row-sub">Сейчас только данные для сделок, войти не может</span>
                     </span>

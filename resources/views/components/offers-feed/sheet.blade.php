@@ -26,7 +26,10 @@
         @if ($feed->whatsapp()) data-offers-feed-wa-app-value="{{ \App\WhatsApp\LinkCode::app($user) }}" data-offers-feed-wa-web-value="{{ \App\WhatsApp\LinkCode::url($user) }}" @endif
     @endif>
     <x-ui.sheet id="offers-feed-sheet" bare>
+        {{-- Шторка iOS 26 (18.12.2026, как окна пушей и Telegram): заголовок шага слева и «×», без лаймового круга «Готово» и кольца
+             ожидания; «Не сейчас» — это «×». --}}
         <div class="tg-step" data-offers-feed-target="step" data-step="pick">
+            <x-push.step-bar title="Новые предложения в телефон" controller="offers-feed" action="offers-feed#dismiss"/>
             <div class="tg-scene feed-scene" data-offers-feed-target="scene" data-app="{{ $feed->telegram() ? 'tg' : 'wa' }}">
                 <div class="feed-chat" aria-hidden="true">
                     <span class="feed-tg"><x-telegram.logo class="!size-6"/>XCAR Предложения</span>
@@ -43,10 +46,7 @@
                     <div class="tg-key">Открыть в XCAR</div>
                 </div>
             </div>
-            <div class="tg-lead">
-                <h2 class="text-lg">Новые предложения в телефон</h2>
-                <p>Каждое ТС с PDF для клиента сразу после выхода, останется переслать. Можно оба канала</p>
-            </div>
+            <p class="tg-lead">Каждое новое ТС придёт сразу после выхода, с PDF для клиента, его останется переслать. Можно подключить оба</p>
             <div class="list">
                 @foreach ($rows as [$channel, $logo, $name, $sub, $on, $onWord])
                     @if ($on)
@@ -71,18 +71,12 @@
                     @endif
                 @endforeach
             </div>
-            <div class="flex flex-col gap-1">
-                @if ($foreign)<p class="tg-stop" data-offers-feed-target="stop" hidden>Вход как {{ $user->firstName() }}. Подключает менеджер сам, со своего телефона</p>@endif
-                <button type="button" class="btn btn-ghost w-full" data-action="offers-feed#dismiss">Не сейчас</button>
-            </div>
+            @if ($foreign)<p class="tg-stop" data-offers-feed-target="stop" hidden>Вход как {{ $user->firstName() }}. Подключает менеджер сам, со своего телефона</p>@endif
         </div>
 
         <div class="tg-step" data-offers-feed-target="step" data-step="wait-tg" hidden>
-            <div class="tg-wait"><x-telegram.logo class="size-full"/></div>
-            <div class="tg-lead">
-                <h2 class="text-lg">Нужно нажать «Запустить»</h2>
-                <p>Затем вернуться сюда, всё подключится само</p>
-            </div>
+            <x-push.step-bar title="Осталось нажать «Запустить»" controller="offers-feed" action="offers-feed#dismiss"/>
+            <p class="tg-lead">В Telegram нажать «Запустить» и вернуться сюда, всё подключится само</p>
             @if ($start)<div class="tg-qr qr hidden sm:block">{!! \App\Support\Qr::svg($bot->startUrl($start)) !!}</div>@endif
             <div class="flex flex-col gap-1">
                 <button type="button" class="btn btn-quiet w-full" data-action="offers-feed#go" data-offers-feed-channel-param="tg">Открыть Telegram</button>
@@ -92,11 +86,8 @@
 
         @if ($feed->whatsapp())
             <div class="tg-step" data-offers-feed-target="step" data-step="wait-wa" hidden>
-                <div class="tg-wait is-wa"><x-whatsapp.logo class="size-full"/></div>
-                <div class="tg-lead">
-                    <h2 class="text-lg">Нужно нажать «Отправить» в WhatsApp</h2>
-                    <p>Текст уже набран. Затем вернуться сюда, всё подключится само</p>
-                </div>
+                <x-push.step-bar title="Осталось отправить сообщение" controller="offers-feed" action="offers-feed#dismiss"/>
+                <p class="tg-lead">В WhatsApp текст уже набран, нужно нажать «Отправить» и вернуться сюда</p>
                 @unless ($foreign)<div class="tg-qr qr hidden sm:block">{!! \App\Support\Qr::svg(\App\WhatsApp\LinkCode::url($user)) !!}</div>@endunless
                 <div class="flex flex-col gap-1">
                     <button type="button" class="btn btn-quiet w-full" data-action="offers-feed#go" data-offers-feed-channel-param="wa">Открыть WhatsApp</button>
@@ -106,13 +97,10 @@
         @endif
 
         <div class="tg-step" data-offers-feed-target="step" data-step="done-tg" hidden>
-            <div class="tg-done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="size-9" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{{-- не значок: галка рисуется по линии анимацией --}}</div>
-            <div class="tg-lead">
-                <h2 class="text-lg">Готово, {{ $user->firstName() }}</h2>
-                <p>Бот пришлёт новые предложения, как только они выйдут</p>
-            </div>
+            <x-push.step-bar title="Подключено" controller="offers-feed" action="offers-feed#finish"/>
+            <p class="tg-lead">Новые предложения придут, как только выйдут</p>
             <div class="flex flex-col gap-1">
-                <button type="button" class="btn btn-accent w-full" data-action="offers-feed#finish">Отлично</button>
+                <button type="button" class="btn btn-accent w-full" data-action="offers-feed#finish">Готово</button>
                 @if ($feed->whatsapp() && ! $feed->linked())
                     <button type="button" class="btn btn-ghost w-full" data-action="offers-feed#go" data-offers-feed-channel-param="wa">Добавить и WhatsApp</button>
                 @endif
@@ -121,16 +109,13 @@
 
         @if ($feed->whatsapp())
             <div class="tg-step" data-offers-feed-target="step" data-step="done-wa" hidden>
-                <div class="tg-done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="size-9" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{{-- не значок: галка рисуется по линии анимацией --}}</div>
-                <div class="tg-lead">
-                    <h2 class="text-lg">Готово, {{ $user->firstName() }}</h2>
-                    <p>Лично придут персональные предложения и просьбы оценить. Все новые будут в группе «{{ $groupName }}»</p>
-                </div>
+                <x-push.step-bar title="Подключено" controller="offers-feed" action="offers-feed#finish"/>
+                <p class="tg-lead">Лично придут персональные предложения и просьбы оценить. Все новые будут в группе «{{ $groupName }}»</p>
                 <div class="flex flex-col gap-1">
                     @if ($group['invite'])
                         <a href="{{ $group['invite'] }}" target="_blank" rel="noopener" class="btn btn-whatsapp w-full" data-turbo="false"><x-whatsapp.logo plain/>Вступить в группу</a>
                     @endif
-                    <button type="button" class="btn {{ $group['invite'] ? 'btn-ghost' : 'btn-accent' }} w-full" data-action="offers-feed#finish">{{ $group['invite'] ? 'Готово' : 'Отлично' }}</button>
+                    <button type="button" class="btn {{ $group['invite'] ? 'btn-ghost' : 'btn-accent' }} w-full" data-action="offers-feed#finish">Готово</button>
                     @if ($feed->telegram() && ! $feed->subscribed())
                         <button type="button" class="btn btn-ghost w-full" data-action="offers-feed#go" data-offers-feed-channel-param="tg">Добавить и Telegram</button>
                     @endif

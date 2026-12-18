@@ -10,15 +10,20 @@ import { request } from '../lib/http';
 // из неё берётся тот же блок. «Отмена» возвращает список, каким он был, без сети. Устаревшие ответы отбрасываются.
 export default class extends Controller {
     static targets = ['input', 'clear'];
-    static values = { target: { type: String, default: '#list' }, url: String, min: { type: Number, default: 2 }, wait: { type: Number, default: 200 }, open: Boolean };
+    static values = { target: { type: String, default: '#list' }, url: String, min: { type: Number, default: 2 }, wait: { type: Number, default: 200 }, open: Boolean, name: String };
 
     connect() {
         this.seq = 0;
         this.later = debounce((q) => this.load(q), this.waitValue);
         this.sync();
+        // Лупа может стоять вне тулбара — в строке заголовка экрана (`x-ui.shell` переносит кнопки тулбара туда, 18.12.2026):
+        // нажатие ловим на документе и открываем поле тут же, синхронно, иначе iOS не поднимет клавиатуру.
+        this.lens = (event) => { if (event.target.closest(`[data-lens-for="${this.nameValue}"]`)) this.open(); };
+        document.addEventListener('click', this.lens);
     }
 
     disconnect() {
+        document.removeEventListener('click', this.lens);
         this.later.cancel();
         this.pending?.abort();
     }

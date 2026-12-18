@@ -23,13 +23,24 @@ class Brand extends Model
         static::deleted(fn () => Names::forget());
     }
 
-    /** Марка по имени или русскому имени: кусок слова (поиск) или начало (`prefix`, подсказка поля «Марка»). */
+    /**
+     * Марка по имени или русскому имени: кусок слова (поиск) или начало (`prefix`, подсказка поля «Марка»). Слово поиска
+     * ищется и другими написаниями, что знает словарь (`Names::spellings`: «хендай» — Hyundai, «naval» — Haval); подсказка
+     * поля — только как набрано.
+     */
     public function scopeSearch(Builder $q, string $word, bool $prefix = false): Builder
     {
         $word = mb_strtolower(trim($word));
-        $like = Term::like($word, $prefix);
+        if ($word === '') {
+            return $q;
+        }
+        $likes = array_map(fn ($w) => Term::like($w, $prefix), [$word, ...($prefix ? [] : Names::spellings($word)['brands'])]);
 
-        return $word === '' ? $q : $q->where(fn ($b) => $b->whereRaw('lower(brands.name) like ?', [$like])->orWhereRaw('lower(brands.name_ru) like ?', [$like]));
+        return $q->where(function ($b) use ($likes) {
+            foreach ($likes as $like) {
+                $b->orWhereRaw('lower(brands.name) like ?', [$like])->orWhereRaw('lower(brands.name_ru) like ?', [$like]);
+            }
+        });
     }
 
     public function offers(): HasMany

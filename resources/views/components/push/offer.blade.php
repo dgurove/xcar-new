@@ -25,19 +25,21 @@
             default => ['/offers', '/deals'],
         };
         [$head, $lead] = match (true) {
-            $surface === Surface::Logistics && $carrier => ['Вывозы сразу на экран', 'Новое поручение придёт уведомлением, даже когда вкладка закрыта'],
-            $surface === Surface::Mail => ['Письма сразу на экран', 'Письмо поставщика по машине придёт уведомлением, даже когда почта закрыта'],
-            $surface === Surface::Pay && \App\Billing\PayView::staff($user) => ['Оплаты сразу на экран', 'Менеджер сообщил об оплате или деньги пришли: уведомление, даже когда приложение закрыто'],
-            $surface === Surface::Tasks => ['Уведомления сразу на экран', 'Всё по сделкам придёт сюда, даже когда приложение закрыто'],
-            $surface === Surface::Pay => ['Счета сразу на экран', 'Новый счёт к оплате или оплату приняли: уведомление, даже когда приложение закрыто'],
-            $surface === Surface::Park => ['Заявки сразу на экран', 'Новая заявка на приём или выдачу придёт уведомлением, даже когда вкладка закрыта'],
-            $user->isBuyer() => ['Новые автомобили сразу на экран', 'Когда менеджер откроет автомобиль или ответит, придёт уведомление'],
-            $user->hasDeals() => ['Сделки сразу на экран', 'Выбрали вас, нужен ответ или пришли деньги: уведомление сразу на экран'],
-            default => ['Уведомления на экран', 'Важное придёт сразу, даже когда XCAR закрыт'],
+            // Тексты обычными словами (18.12.2026, владелец: «„Сначала на экран Домой“ — так люди не говорят, так роботы разговаривают»).
+            $surface === Surface::Logistics && $carrier => ['Уведомления о вывозах', 'Новое поручение придёт сразу, даже когда XCAR закрыт'],
+            $surface === Surface::Mail => ['Уведомления о письмах', 'Письмо поставщика по машине придёт сразу, даже когда почта закрыта'],
+            $surface === Surface::Pay && \App\Billing\PayView::staff($user) => ['Уведомления об оплатах', 'Придёт сразу, когда менеджер сообщит об оплате или поступят деньги'],
+            $surface === Surface::Tasks => ['Уведомления о сделках', 'Всё по сделкам придёт сразу, даже когда приложение закрыто'],
+            $surface === Surface::Pay => ['Уведомления о счетах', 'Придёт сразу, когда выставят новый счёт или примут оплату'],
+            $surface === Surface::Park => ['Уведомления о заявках', 'Новая заявка на приём или выдачу придёт сразу, даже когда XCAR закрыт'],
+            $user->isBuyer() => ['Уведомления о новых автомобилях', 'Придёт сразу, когда менеджер откроет автомобиль или ответит'],
+            // Без слова «сделка»: окно есть на любой странице, а у ТС, отданной другому, о сделке не говорим (`OfferArchiveTest`).
+            $user->hasDeals() => ['Уведомления', 'Придёт сразу, когда выберут подтверждение, нужен ответ или поступят деньги'],
+            default => ['Уведомления', 'Важное придёт сразу, даже когда XCAR закрыт'],
         };
         // Пуши были, а подписки не осталось (`User::pushLost`): сказать прямо, что отключились (30.11.2026).
         if ($user->pushLost()) {
-            [$head, $lead] = ['Уведомления отключились', 'Браузер перестал их присылать на этот телефон, включить снова можно за пару секунд'];
+            [$head, $lead] = ['Уведомления отключились', 'Браузер перестал присылать их на этот телефон. Включаются снова одной кнопкой'];
         }
         // Пример — то же сообщение, что в окне Telegram (`Telegram\Preview`), строки — текстом.
         $preview = \App\Telegram\Preview::for($user);
@@ -47,8 +49,12 @@
 @if ($on)
     <div class="contents" id="push-offer" data-turbo-permanent data-controller="sheet push-offer" data-push-offer-intro-value='@json($intro)' data-push-offer-user-value="{{ $user->id }}">
         <x-ui.sheet id="push-offer-sheet" bare>
+            {{-- Шторка iOS 26 (18.12.2026, по шторке «Apple Account» App Store и макету `notes/mockups/sheets-ios26-2026-12-18.html`,
+                 вариант А): у каждого шага заголовок слева и «×» в одной строке, больших лаймовых кругов нет («зачем этот кружок
+                 зелёный»), «Не сейчас» и «Закрыть» — это «×». Шаги «где разрешить» — строками в карточке. --}}
             {{-- Предложение: экран с уведомлением, выезжающим сверху. --}}
             <div class="tg-step" data-push-offer-target="step" data-step="offer">
+                <x-push.step-bar :title="$head"/>
                 <div class="pu-scene" data-push-offer-target="scene" aria-hidden="true">
                     <div class="pu-note pu-note--back"></div>
                     <div class="pu-note">
@@ -60,60 +66,40 @@
                         </div>
                     </div>
                 </div>
-                <div class="tg-lead">
-                    <h2 class="text-lg">{{ $head }}</h2>
-                    <p>{{ $lead }}</p>
-                </div>
-                <div class="flex flex-col gap-1">
-                    <button type="button" class="btn btn-accent w-full" data-action="push-offer#enable"><x-ui.icon name="notifications" class="size-5"/>Включить уведомления</button>
-                    <button type="button" class="btn btn-ghost w-full" data-action="push-offer#later">Не сейчас</button>
-                </div>
+                <p class="tg-lead">{{ $lead }}</p>
+                <button type="button" class="btn btn-accent w-full" data-action="push-offer#enable">Включить уведомления</button>
             </div>
 
             {{-- Браузер спрашивает разрешение: показать, куда нажать. --}}
             <div class="tg-step" data-push-offer-target="step" data-step="prompt" hidden>
-                <div class="pu-ask"><x-ui.icon name="notifications" class="size-9"/></div>
-                <div class="tg-lead">
-                    <h2 class="text-lg">Нужно нажать «Разрешить»</h2>
-                    <p>Браузер спрашивает в окне вверху экрана</p>
-                </div>
+                <x-push.step-bar title="Нужно разрешение браузера"/>
+                <p class="tg-lead">В окне вверху экрана нажать «Разрешить»</p>
             </div>
 
             {{-- Запрещено или запрос спрятан в адресную строку. --}}
             <div class="tg-step" data-push-offer-target="step" data-step="blocked" hidden>
-                <div class="pu-ask pu-ask--off"><x-ui.icon name="notifications" class="size-9"/></div>
-                <div class="tg-lead">
-                    <h2 class="text-lg" data-push-offer-target="blockedTitle">Уведомления запрещены для сайта</h2>
-                </div>
+                <x-push.step-bar title="Уведомления запрещены для сайта" target="blockedTitle"/>
                 <ol class="pu-steps" data-push-offer-target="siteSteps"></ol>
-                <div class="flex flex-col gap-1">
-                    <button type="button" class="btn btn-accent w-full" data-action="push-offer#enable">Попробовать снова</button>
-                    <button type="button" class="btn btn-ghost w-full" data-action="push-offer#later">Закрыть</button>
-                </div>
+                <button type="button" class="btn btn-accent w-full" data-action="push-offer#enable">Попробовать снова</button>
             </div>
 
-            {{-- iPhone в Safari: пуши только у приложения с экрана «Домой». --}}
+            {{-- iPhone в Safari: пуши только у приложения с главного экрана. --}}
             <div class="tg-step" data-push-offer-target="step" data-step="ios" hidden>
-                <div class="pu-ask"><x-ui.icon name="share" class="size-9"/></div>
-                <div class="tg-lead">
-                    <h2 class="text-lg">Сначала на экран «Домой»</h2>
-                    <p>На iPhone уведомления приходят только приложению</p>
-                </div>
-                <ol class="pu-steps">
-                    <li>Внизу Safari «Поделиться»</li>
-                    <li>«На экран „Домой“» → «Добавить»</li>
-                    <li>Открыть XCAR с экрана и включить уведомления</li>
+                <x-push.step-bar title="Пуш-уведомления"/>
+                <x-push.home-screen :surface="$surface"/>
+                <p class="tg-lead">Чтобы получать уведомления на телефон, нужно добавить приложение на главный экран</p>
+                <ol class="pu-steps pu-steps--icons">
+                    <li><x-ui.icon name="share" class="size-6"/>Нажмите «Поделиться» внизу экрана</li>
+                    <li><x-ui.icon name="home-screen" class="size-6"/>Выберите «На экран Домой»</li>
+                    <li><img src="/pwa/{{ $surface->value }}/icon-192.png" alt="" class="pu-app-icon">Откройте XCAR с главного экрана</li>
                 </ol>
-                <button type="button" class="btn btn-accent w-full" data-action="push-offer#later">Понятно</button>
+                <button type="button" class="btn btn-accent w-full" data-action="push-offer#later">Напомнить позже</button>
             </div>
 
             {{-- Пробное ушло: видно ли его? --}}
             <div class="tg-step" data-push-offer-target="step" data-step="test" hidden>
-                <div class="pu-ask pu-ask--ring"><x-ui.icon name="notifications" class="size-9"/></div>
-                <div class="tg-lead">
-                    <h2 class="text-lg">Отправили пробное уведомление</h2>
-                    <p>Оно появилось на экране?</p>
-                </div>
+                <x-push.step-bar title="Пробное уведомление отправлено"/>
+                <p class="tg-lead">Оно появилось на экране?</p>
                 <div class="grid grid-cols-2 gap-2">
                     <button type="button" class="btn btn-quiet" data-action="push-offer#no">Нет</button>
                     <button type="button" class="btn btn-accent" data-action="push-offer#yes">Да, пришло</button>
@@ -122,24 +108,16 @@
 
             {{-- Не пришло: браузер получил, система прячет. --}}
             <div class="tg-step" data-push-offer-target="step" data-step="fix" hidden>
-                <div class="tg-lead">
-                    <h2 class="text-lg">Система прячет уведомления</h2>
-                    <p data-push-offer-target="browser"></p>
-                </div>
+                <x-push.step-bar title="Уведомление не показалось"/>
+                <p class="tg-lead" data-push-offer-target="browser"></p>
                 <ol class="pu-steps" data-push-offer-target="fixSteps"></ol>
-                <div class="flex flex-col gap-1">
-                    <button type="button" class="btn btn-accent w-full" data-action="push-offer#again">Проверить ещё раз</button>
-                    <button type="button" class="btn btn-ghost w-full" data-action="push-offer#later">Закрыть</button>
-                </div>
+                <button type="button" class="btn btn-accent w-full" data-action="push-offer#again">Проверить ещё раз</button>
             </div>
 
             <div class="tg-step" data-push-offer-target="step" data-step="done" hidden>
-                <div class="tg-done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="size-9" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{{-- не значок: галка рисуется по линии анимацией --}}</div>
-                <div class="tg-lead">
-                    <h2 class="text-lg">Готово, {{ $user->firstName() }}</h2>
-                    <p>Новое будет приходить уведомлением на это устройство</p>
-                </div>
-                <button type="button" class="btn btn-accent w-full" data-action="push-offer#later">Отлично</button>
+                <x-push.step-bar title="Уведомления включены"/>
+                <p class="tg-lead">Новое будет приходить на это устройство</p>
+                <button type="button" class="btn btn-accent w-full" data-action="push-offer#later">Готово</button>
             </div>
         </x-ui.sheet>
     </div>

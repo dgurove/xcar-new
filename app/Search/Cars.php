@@ -2,6 +2,7 @@
 
 namespace App\Search;
 
+use App\Cars\Category;
 use App\Garage\Car as GarageCar;
 use App\Mail\Candidate;
 use App\Mail\Extraction\Code;
@@ -13,6 +14,7 @@ use App\Offers\OfferState;
 use App\Park\Vehicle;
 use App\Park\VehicleState;
 use App\Support\Ago;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\HtmlString;
 
 /**
@@ -53,7 +55,8 @@ final class Cars
             default => $crm ? $o->crmTab() : mb_strtolower($o->state->labelFor(auth()->user())),
         };
         $hit = $this->hit($key, fn () => new Hit($o->titleWithYear(), $link, ref: $crm ? $o->claim_ref : null, vendorId: $crm ? $o->vendor_id : null));
-        // Предложение главнее ТС парковки: строка ведёт в редактор, а место парковки остаётся фразой.
+        // Предложение главнее ТС парковки: строка ведёт в редактор, а место парковки остаётся фразой, кадр — его.
+        $hit->car = $o;
         $hit->href = $link;
         $hit->external = false;
         $hit->title = $o->titleWithYear();
@@ -76,6 +79,7 @@ final class Cars
             VehicleState::Cancelled => 'не привезена',
         };
         $hit = $this->hit($key, fn () => new Hit($v->titleWithYear(), $link, ref: $v->ref, vendorId: $v->vendor_id, external: $external));
+        $hit->car ??= $v;
         $hit->line[] = $where;
         $hit->rank = min($hit->rank, $this->exact($v->ref_key, $v->vin) ? 0 : ($v->state->isFinal() ? 2 : 1));
     }
@@ -107,6 +111,7 @@ final class Cars
     {
         $this->own[$d->offer_id] = true;
         $hit = $this->hit($this->car($d->offer->car_id), fn () => new Hit($d->offer->titleWithYear(), $d->href()));
+        $hit->car = $d->offer;
         $hit->href = $d->href();
         $hit->line[] = 'ваша сделка';
         $hit->rank = 0;
@@ -116,6 +121,7 @@ final class Cars
     {
         $this->own[$c->offer_id] = true;
         $hit = $this->hit($this->car($c->offer->car_id), fn () => new Hit($c->offer->titleWithYear(), $c->url()));
+        $hit->car = $c->offer;
         $hit->href = $c->url();
         $hit->line[] = 'в гараже, '.mb_strtolower($c->state->label());
         $hit->rank = 0;
@@ -128,11 +134,39 @@ final class Cars
         // Сортировка устойчивая: внутри ранга — порядок появления, каждая группа уже отсортирована свежестью.
         usort($hits, fn (Hit $a, Hit $b) => $a->rank <=> $b->rank);
 
+        $hits = self::pictures(array_slice($hits, 0, $n));
+
         return array_map(function (Hit $h) {
             $h->line = array_values(array_unique(array_filter($h->line)));
 
             return $h;
-        }, array_slice($hits, 0, $n));
+        }, $hits);
+    }
+
+    /**
+     * Кадр и силуэт строк выдачи: кадры машин — одним запросом на модель (не по запросу на строку), силуэт — тип ТС
+     * (у ТС парковки — догадка по названию); номер из таблицы Кати и цепочка писем — письмом.
+     *
+     * @param  list<Hit>  $hits
+     * @return list<Hit>
+     */
+    public static function pictures(array $hits): array
+    {
+        $cars = collect($hits)->pluck('car')->filter()->groupBy(fn ($m) => $m::class);
+        foreach ($cars as $models) {
+            (new EloquentCollection($models->unique(fn ($m) => $m->getKey())->values()->all()))->loadMissing('media');
+        }
+        foreach ($hits as $h) {
+            if (! $h->car) {
+                $h->icon ??= $h->action ? 'document' : 'mail';
+
+                continue;
+            }
+            $h->photo = $h->car->mainPhoto();
+            $h->icon = ($h->car instanceof Offer ? $h->car->category() : (Category::guess($h->title) ?? Category::Passenger))->icon();
+        }
+
+        return $hits;
     }
 
     private function hit(string $key, \Closure $make): Hit

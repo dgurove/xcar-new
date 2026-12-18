@@ -1,9 +1,6 @@
 <x-ui.cabinet title="Ящики">
+    <x-slot:actions class="!w-auto ml-auto"><x-ui.title-add label="Новый ящик" href="/settings/mailboxes/new"/></x-slot:actions>
     <div class="list">
-        <a href="/settings/mailboxes/new" class="row">
-            <x-ui.row-icon name="add" tone="accent"/>
-            <span class="min-w-0 flex-1">Новый ящик</span>
-        </a>
         @foreach ($accounts as $account)
             <a href="/settings/mailboxes/{{ $account->slug }}" class="row">
                 <div class="min-w-0 flex-1">

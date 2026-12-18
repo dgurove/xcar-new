@@ -57,7 +57,7 @@ enum Icon: string
     case Delete = 'delete';
     /** Вернуть, отозвать */
     case Undo = 'undo';
-    /** Изменить, переименовать */
+    /** Изменить, переименовать — тем же квадратом с карандашом, что «Написать» (18.12.2026, владелец: «от карандашика избавляемся») */
     case Edit = 'edit';
     /** Готово, сделано */
     case Done = 'done';
@@ -71,6 +71,8 @@ enum Icon: string
     case Copy = 'copy';
     /** Поделиться */
     case Share = 'share';
+    /** «На экран „Домой“» в меню «Поделиться» Safari: квадрат с плюсом, как у Apple (окно пушей на iPhone, 18.12.2026) */
+    case HomeScreen = 'home-screen';
     /** Скачать */
     case Download = 'download';
     /** Печать */
@@ -127,7 +129,7 @@ enum Icon: string
     case Write = 'write';
     /** Чат */
     case Chat = 'chat';
-    /** Новое письмо и ответ на письмо — квадрат с карандашом, как «Написать» в Mail iOS (16.12.2026, владелец: «у „Ответить“ — иконку „написать“, как в iOS») */
+    /** Написать: новое письмо, ответ на письмо, новое сообщение в «Чатах» — квадрат с карандашом, как «Написать» в Mail iOS (16.12.2026, владелец: «у „Ответить“ — иконку „написать“, как в iOS»; 18.12.2026 — Fluent `compose`, «Написать» в чатах был `edit` по ошибке смысла) */
     case Compose = 'compose';
     /** Письмо, почта */
     case Mail = 'mail';
@@ -370,12 +372,13 @@ enum Icon: string
             self::Cancel => 'x-circle',
             self::Delete => 'trash',
             self::Undo => 'arrow-u-up-left',
-            self::Edit => 'pencil-simple',
-            self::Compose => 'note-pencil',
+            self::Edit => 'fluent-compose',
+            self::Compose => 'fluent-compose',
             self::Done, self::Selected => 'check',
             self::ReadAll, self::Verify => 'checks',
             self::Copy => 'copy',
             self::Share => 'export',
+            self::HomeScreen => 'plus-square',
             self::Download => 'download-simple',
             self::Print => 'printer',
             self::Attach => 'paperclip',

@@ -51,7 +51,7 @@
         @else
             <button type="button" class="row w-full text-left transition-colors hover:bg-hover" data-action="sheet#open people-pick#add">
                 <x-ui.row-icon name="add" tone="accent"/>
-                <span class="min-w-0 flex-1">{{ $placeholder }}</span>
+                <span class="min-w-0 flex-1 text-accent-text">{{ $placeholder }}</span>
             </button>
         @endif
     @elseif ($variant === 'field')
@@ -62,7 +62,7 @@
         </button>
     @elseif ($variant === 'pill')
         {{-- Лаймовой пилюлей с карандашом в строке заголовка — «Написать» чатов (22.11.2026, как в Почте): на телефоне кружок без подписи. --}}
-        <button type="button" class="btn btn-s btn-accent shrink-0 rounded-full" data-action="sheet#open" aria-label="{{ $placeholder }}"><x-ui.icon name="edit" class="size-4"/><span class="hidden sm:inline">{{ $placeholder }}</span></button>
+        <button type="button" class="btn btn-s btn-accent shrink-0 rounded-full" data-action="sheet#open" aria-label="{{ $placeholder }}"><x-ui.icon name="compose" class="size-[22px]"/><span class="hidden sm:inline">{{ $placeholder }}</span></button>
     @elseif ($variant === 'none')
         {{-- Без своей строки: шторку открывает событие (строка «Покупатель» в «Оформлении» сделки, 16.11.2026). --}}
     @else

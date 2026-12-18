@@ -16,8 +16,6 @@
     $home = $user ? $surface->brand() : '/';
     $cabinet = \App\Support\Nav::cabinetRoot();
     $isCurrent = fn (array $item) => \App\Support\Nav::isCurrent($item, $path);
-    // Чаты площадки в шапке CRM — на месте «Избранного» сайта; у модератора с 17.11.2026 тоже (ведёт сделки).
-    $crmChats = $surface === \App\Support\Surface::Crm && $user?->canEditDeals();
     // Тревога «нет покупателя» — ведущим логистику в CRM и логистике, логисту в логистике (`Offers\Binding::alarmsFor`).
     $alarm = \App\Offers\Binding::alarmsFor($user, $surface);
     // Партнёру (поставщик, 07.11.2026) — ни поиска по системе, ни уведомлений: его список ищет лупой сам.
@@ -34,35 +32,41 @@
          кнопок сдвигала логотип — «очень некрасиво»). Слова — только для экранного диктора. --}}
     <span class="net" aria-live="polite"></span>
     @unless ($bare)
-    {{-- Телефон: на всех хостах горизонтальный логотип ровно по центру (1fr | auto | 1fr), по бокам квадраты. Слева лупа и
-         второе своё (сайт — избранное, CRM — чаты; у парковки и логистики второго нет), в глубине раздела — «‹» квадратом;
-         справа колокольчик и тема. --}}
+    {{-- Телефон: на всех хостах горизонтальный логотип ровно по центру (1fr | auto | 1fr). Слева колокольчик (и тревога, когда
+         горит), в глубине раздела — «‹»; справа тема и аватар кабинета отдельным кружком, как в App Store (18.12.2026, владелец:
+         «аватарку „Кабинет“ — в правый верхний угол»; «профиль отдельным кружком, а не в одной плашке с другой кнопкой»). Поиск —
+         кружком справа от таб-бара (`x-search.screen`), «Чаты» CRM — табом, «Избранное» сайта — в кабинете. --}}
     <div class="container-site grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-2 md:hidden">
-        <div @class(['flex items-center justify-self-start', 'header-glass' => $back || $tools])>
+        <div class="flex items-center justify-self-start">
             @if ($back)
-                <a href="{{ $back[1] }}" class="header-btn header-sq" aria-label="Назад" title="Назад" data-controller="back" data-action="back#go" data-turbo-action="replace">
-                    <x-ui.icon name="back" class="-ml-px size-5"/>
-                </a>
+                <span class="header-glass flex items-center">
+                    <a href="{{ $back[1] }}" class="header-btn header-sq" aria-label="Назад" title="Назад" data-controller="back" data-action="back#go" data-turbo-action="replace">
+                        <x-ui.icon name="back" class="-ml-px size-5"/>
+                    </a>
+                </span>
             @elseif ($tools)
-                <x-search.box phone/>
-                {{-- Тревога — на месте «Чатов» (19.10.2026, владелец): горит — капсула, «Чаты» прячутся; погасла — «Чаты» снова. --}}
-                @if ($alarm)<x-ui.header-btn name="alarm"/>@endif
-                @if ($site || $crmChats)<x-ui.header-btn :name="$site ? 'favorites' : 'chats'" :badges="$badges"/>@endif
+                <span class="header-glass flex items-center">
+                    {{-- Тревога (19.10.2026) — капсулой перед колокольчиком, пока горит. --}}
+                    @if ($alarm)<x-ui.header-btn name="alarm"/>@endif
+                    <x-ui.header-btn name="notifications" :badges="$badges"/>
+                </span>
             @endif
         </div>
         @if ($surface === \App\Support\Surface::Crm && $user)
             {{-- В CRM вместо логотипа — счётчик задач (15.12.2026, владелец: «от надписи CRM избавляемся»). --}}
             <span class="flex justify-self-center"><x-task.capsule/></span>
         @else
-            <a href="{{ $home }}" class="header-brand relative flex items-center justify-self-center" aria-label="XCAR"><x-ui.brand wide class="h-10 max-w-[9.75rem] object-contain"/></a>
+            {{-- Логотип всегда ровно посередине экрана (18.12.2026, владелец: «ни в коем случае не может съезжать вбок»): справа тема и
+                 аватар (6rem), поэтому на узком экране он ужимается, а не сдвигается, и до кнопки темы остаётся зазор .75rem.
+                 15.5rem — поля 2 × 1, по 6 на группу с каждой стороны и зазоры 2 × .75. --}}
+            <a href="{{ $home }}" class="header-brand relative flex items-center justify-self-center" aria-label="XCAR"><x-ui.brand wide class="h-10 max-w-[min(9.75rem,calc(100vw_-_15.5rem))] object-contain"/></a>
         @endif
-        <div class="header-glass flex items-center justify-self-end">
-            @if ($tools)
-                <x-ui.header-btn name="notifications" :badges="$badges"/>
-            @elseif (! $user)
-                <a href="/login" class="header-btn header-sq" aria-label="Войти"><x-ui.icon name="login-as" class="size-[18px]"/></a>
+        <div class="flex items-center gap-2 justify-self-end">
+            @if (! $user)
+                <span class="header-glass flex items-center"><a href="/login" class="header-btn header-sq" aria-label="Войти"><x-ui.icon name="login-as" class="size-[18px]"/></a></span>
             @endif
-            <span class="contents" data-theme-phone><x-ui.header-btn name="theme"/></span>
+            <span class="header-glass flex items-center"><x-ui.header-btn name="theme"/></span>
+            @if ($user)<x-ui.me-sheet/>@endif
         </div>
     </div>
 

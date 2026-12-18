@@ -40,10 +40,35 @@ final class Search
     /** @return array<string, array{title: string, rows: list<Hit>, more?: array{label: string, href: string}}> */
     public static function for(User $user, Term $t, Surface $surface): array
     {
-        if ($t->blank()) {
-            return [];
+        return self::run($user, $t, $surface)[0];
+    }
+
+    /**
+     * Выдача и запрос, по которому она нашлась (18.12.2026, владелец: «не находит»). По всем словам пусто — ещё проход без
+     * слов, которых нет нигде (`Term::relaxed`: вставили карточку с городом и ценой, «BMW 5 серии, 2019»), потом в другой
+     * раскладке (`Term::swapped`: «еутуе» — tenet). Каждый проход — только когда прошлый пуст, запрос правда другой и
+     * машина под его слова вообще есть (`CarWords::any`): найденное с первого раза не дороже, чем было, а пустое — на
+     * несколько лёгких запросов. «Все ›» групп ведут на запрос, по которому нашлось.
+     *
+     * @return array{0: array<string, array{title: string, rows: list<Hit>, more?: array{label: string, href: string}}>, 1: Term}
+     */
+    public static function run(User $user, Term $t, Surface $surface): array
+    {
+        if ($t->blank() || ! in_array($surface, [Surface::Crm, Surface::Park, Surface::Logistics, Surface::Site], true)) {
+            return [[], $t];
+        }
+        $groups = self::groups($user, $t, $surface);
+        foreach ([fn () => $t->relaxed(CarWords::found(...)), fn () => $t->swapped()] as $next) {
+            if ($groups === [] && ($other = $next()) && CarWords::any($other) && ($groups = self::groups($user, $other, $surface)) !== []) {
+                return [$groups, $other];
+            }
         }
 
+        return [$groups, $t];
+    }
+
+    private static function groups(User $user, Term $t, Surface $surface): array
+    {
         return array_filter(match ($surface) {
             Surface::Crm => self::crm($user, $t),
             Surface::Park => self::park($user, $t),
@@ -137,8 +162,9 @@ final class Search
 
         return [
             'cars' => ['title' => 'ТС', 'rows' => $cars->top(self::CARS)] + self::more($offers->isNotEmpty(), 'Все предложения', '/offers?q='.urlencode($t->raw)),
-            'archive' => ['title' => 'Архив', 'rows' => $archive
-                ->map(fn (Offer $o) => new Hit($o->titleWithYear(), "/offers/{$o->number}", array_values(array_filter([$o->saleCity()?->title()]))))->all()]
+            // Архив — со снимком, как ТС выше (`Cars::pictures`, кадры одним запросом).
+            'archive' => ['title' => 'Архив', 'rows' => Cars::pictures($archive
+                ->map(fn (Offer $o) => new Hit($o->titleWithYear(), "/offers/{$o->number}", array_values(array_filter([$o->saleCity()?->title()])), car: $o))->all())]
                 + self::more($archive->isNotEmpty(), 'Весь архив', '/offers/archive?q='.urlencode($t->raw)),
             'people' => ['title' => 'Покупатели', 'rows' => $user->isManager() ? self::people($user->buyers(), $t, fn (User $u) => "/buyers/{$u->id}") : []],
         ];

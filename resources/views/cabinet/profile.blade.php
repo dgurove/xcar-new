@@ -7,37 +7,42 @@
     $badges = \App\Support\Nav::badges($user);
 @endphp
 <x-ui.cabinet title="Профиль" root>
-    <div class="box flex flex-col items-center gap-3 text-center" data-controller="sheet">
-        {{-- Аватар — кружок с камерой: выбрал фото — оно сразу встаёт в кружок и сохраняется. --}}
-        <form method="post" action="/account" enctype="multipart/form-data" data-controller="avatar">
-            @csrf @method('put')
-            <button type="button" class="relative block" data-action="avatar#pick" aria-label="Сменить фото">
-                <x-ui.avatar :user="$user" :size="88" class="text-3xl" data-avatar-target="circle"/>
-                <span class="absolute -bottom-0.5 -right-0.5 flex size-8 items-center justify-center rounded-full bg-accent text-white ring-2 ring-surface"><x-ui.icon name="camera" class="size-4"/></span>
-            </button>
-            <input type="file" name="avatar" accept="image/*" class="sr-only" tabindex="-1" data-avatar-target="input" data-action="change->avatar#upload">
-        </form>
-        <div class="min-w-0 max-w-full">
-            <h1 class="truncate text-xl sm:text-2xl">{{ $user->name }}</h1>
-            @if ($user->phone || $user->login || $user->email)
-                {{-- Чем входит — одной серой строкой под именем: факты, а не капсулы (не нажимаются). --}}
-                <div class="mt-1 flex flex-wrap justify-center gap-y-0.5">
-                    @if ($user->phone)<x-ui.tel :value="$user->phone" class="fact"/>@endif
-                    @if ($user->login)<span class="fact nums">{{ $user->login }}</span>@endif
-                    @if ($user->email)<span class="fact">{{ $user->email }}</span>@endif
-                </div>
-            @endif
-        </div>
-        @error('avatar')<p class="field-error">{{ $message }}</p>@enderror
-        <button type="button" class="btn btn-s btn-quiet" data-action="sheet#open"><x-ui.icon name="edit" class="size-4"/> Изменить</button>
+    {{-- Шторка кабинета по аватару в шапке телефона (`x-ui.me-sheet`) берёт этот экран фреймом — обёртка только для её запроса:
+         на самой странице второго `me-sheet-frame` рядом со шторкой нет. --}}
+    @if ($sheet = request()->header('Turbo-Frame') === 'me-sheet-frame')<turbo-frame id="me-sheet-frame" class="flex flex-col gap-4">@endif
+    {{-- Человек — карточкой строкой, как «Apple Account» в App Store (18.12.2026, владелец: «плашка с авой и именем другая»): аватар
+         (без фото — залитый человечек, как в шапке), имя, чем входит, «›»; нажатие — «Профиль»: фото, имя и почта. Фото выбирают
+         там же и сохраняется сразу (`avatar_controller`); камеры на аватаре больше нет. --}}
+    <div class="contents" data-controller="sheet">
+        <button type="button" class="me-card" data-action="sheet#open">
+            @if ($user->avatarUrl())<x-ui.avatar :user="$user" :size="56"/>@else<x-ui.icon name="tab-profile" class="me-card-blank size-[68px] -m-[6px]"/>@endif
+            <span class="me-card-text">
+                <span class="me-card-name">{{ $user->name }}</span>
+                @if ($sub = $user->phone ? $user->phoneFormatted() : ($user->email ?: $user->login))<span class="me-card-sub">{{ $sub }}</span>@endif
+            </span>
+            <x-ui.chevron/>
+        </button>
         <x-ui.sheet id="profile-edit" title="Профиль">
-            <form method="post" action="/account" class="flex flex-col gap-3 text-left">
+            <form method="post" action="/account" enctype="multipart/form-data" class="me-photo" data-controller="avatar">
+                @csrf @method('put')
+                <button type="button" class="me-photo-pick" data-action="avatar#pick" aria-label="Выбрать фото">
+                    @if ($user->avatarUrl())<x-ui.avatar :user="$user" :size="88" class="text-3xl" data-avatar-target="circle"/>@else<x-ui.icon name="tab-profile" class="me-card-blank size-[106px] -m-[9px]"/>@endif
+                </button>
+                <button type="button" class="me-photo-link" data-action="avatar#pick">{{ $user->avatarUrl() ? 'Сменить фото' : 'Выбрать фото' }}</button>
+                <input type="file" name="avatar" accept="image/*" class="sr-only" tabindex="-1" data-avatar-target="input" data-action="change->avatar#upload">
+            </form>
+            @error('avatar')<p class="field-error">{{ $message }}</p>@enderror
+            <form method="post" action="/account" class="mt-5 flex flex-col gap-3 text-left">
                 @csrf @method('put')
                 <div class="fields">
                     <x-ui.field name="first_name" label="Имя" :value="$user->first_name" autocomplete="given-name" required/>
                     <x-ui.field name="last_name" label="Фамилия" :value="$user->last_name" autocomplete="family-name" required/>
                     @if ($user->mayHave('email'))<x-ui.field name="email" label="Почта" type="email" :value="$user->email" autocomplete="email"/>@endif
                 </div>
+                @if ($user->phone || $user->login)
+                    {{-- Чем входит — фактом под полями: телефон и логин здесь не меняют. --}}
+                    <div class="flex flex-wrap gap-x-3 px-4 text-sm text-ink-muted">@if ($user->phone)<x-ui.tel :value="$user->phone" class="fact"/>@endif @if ($user->login)<span class="fact nums">{{ $user->login }}</span>@endif</div>
+                @endif
                 <div class="sheet-foot flex flex-col gap-2">
                     <x-ui.button block>Сохранить</x-ui.button>
                     @if ($user->avatarUrl())
@@ -156,4 +161,5 @@
         @csrf
         <button class="row w-full justify-center text-danger">Выйти</button>
     </form>
+    @if ($sheet)</turbo-frame>@endif
 </x-ui.cabinet>
