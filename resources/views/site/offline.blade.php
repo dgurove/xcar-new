@@ -11,7 +11,7 @@
             const why = document.getElementById('offline-why');
             if (why.dataset.why === 'slow' || navigator.onLine !== false) {
                 why.textContent = why.dataset.why === 'slow'
-                    ? 'Сервер не отвечает, страница откроется сама, как только он ответит'
+                    ? 'Сервер не отвечает'
                     : 'Обновляем XCAR, страница откроется сама через минуту';
                 setInterval(() => fetch('/up?t=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then((r) => r.ok && location.reload()).catch(() => {}), 2000);
             }
