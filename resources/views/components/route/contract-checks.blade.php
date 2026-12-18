@@ -53,8 +53,13 @@
             @endif
         </x-route.step-check>
     @endif
-    {{-- Бланку прямой сделки покупатель не нужен (`DealContract::blank`). --}}
-    @if ($deal->hasContract() && ! $contract->blank())
+    {{-- Бланку прямой сделки покупатель не нужен (`DealContract::blank`), но внести его можно (18.12.2026, менеджер: «почему там нельзя
+         паспорт загрузить того, на кого договор будет?»; владелец: «покупатель по желанию») — строкой без красного, бланк тот же. --}}
+    @if ($deal->hasContract() && $contract->blank() && $deal->isLive() && ($buyer || (! $hasSigned && ! $deal->contractSigned())))
+        <x-route.step-check :mark="$buyerReady ? 'ok' : 'wait'" label="Покупатель" :state="$buyer ? ($buyerReady ? null : ($buyer->party?->gapWord() ?? 'нужны данные')) : 'не обязательно'">
+            <x-deal.buyer :deal="$deal" capped :note="$buyer ? ($buyerReady ? 'покупатель, данные есть' : 'покупатель, '.($buyer->party?->gapWord() ?? 'нужны данные')) : 'не обязательно'" note-tone="muted"/>
+        </x-route.step-check>
+    @elseif ($deal->hasContract() && ! $contract->blank())
         <x-route.step-check :mark="$buyerReady ? 'ok' : 'need'" label="Покупатель" :state="$buyer ? ($buyerReady ? null : ($buyer->party?->gapWord() ?? 'нужны данные')) : 'не выбран'">
             <x-deal.contract :deal="$deal" bare :doc-row="false" capped :note="$buyer ? ($buyerReady ? 'покупатель, данные есть' : 'покупатель, '.($buyer->party?->gapWord() ?? 'нужны данные')) : 'не выбран'" :note-tone="$buyerReady ? 'muted' : 'need'"/>
         </x-route.step-check>

@@ -31,8 +31,12 @@
     // приняли»; до того — с согласия, `Deal::buyerOpen`). Спрашивать о нём (уведомления, «ваш ход») по-прежнему с согласия.
     // Покупателя выбирают и после закрытия сделки, пока машина покупателя с гаражом продаётся (`Deal::holderEditable`).
     $picking = $deal->holderEditable();
-    // Прямая сделка (ДКП): наш договор — пустой бланк (`DealContract::blank`), покупатель для него не нужен.
-    $buyerShown = $cb || ($picking && (($deal->hasContract() && ! $deal->isDkp()) || $deal->needsBuyer()));
+    // Прямая сделка (ДКП): наш договор — пустой бланк (`DealContract::blank`), покупатель для него не нужен, но внести его можно
+    // (18.12.2026, менеджер: «почему там нельзя паспорт загрузить того, на кого договор будет?»; владелец: «покупатель по желанию»):
+    // пока его нет — строка «Покупатель, не обязательно», нажатие — тот же выбор шторкой; просьб, задач и «ваш ход» нет (`needsBuyer`).
+    // Договор уже подписан — вносить некого.
+    $optionalBuyer = $picking && $deal->isDkp() && ! $deal->needsBuyer() && ! $deal->contractSigned() && \App\Offers\Documents\SignedContractPdf::files($deal)->isEmpty();
+    $buyerShown = $cb || $optionalBuyer || ($picking && (($deal->hasContract() && ! $deal->isDkp()) || $deal->needsBuyer()));
     $pickHere = $picking && $mine && ! $me->isSuperBuyer() && (! $cb || $cb->isBuyerDraft());
     $left = fn ($i) => $i ? round($i->remaining() - $i->claimed(), 2) : 0;
     $payable = fn ($i) => $i && $mine && $i->state === InvoiceState::Issued && $left($i) > 0;
@@ -102,7 +106,21 @@
             @if ($buyerShown)
                 {{-- Якорь шапки шага «Указать покупателя» (`Offers\Turn::BUYER_TARGET`, 11.12.2026). --}}
                 <div class="deal-money-buyer" id="deal-buyer">
-                    @if ($pickHere)
+                    @if ($pickHere && $optionalBuyer && ! $cb)
+                        @php $draftParty = $contract->draftParty; @endphp
+                        <div class="contents" data-controller="sheet">
+                            <div class="list">
+                                <button type="button" class="row w-full text-left" data-action="sheet#open">
+                                    <x-ui.row-icon name="person"/>
+                                    <span class="min-w-0 flex-1"><span class="block">Покупатель</span><span @class(['row-sub', 'text-urgent' => $draftParty])>{{ $draftParty ? 'не сохранён' : 'не обязательно' }}</span></span>
+                                    <x-ui.chevron/>
+                                </button>
+                            </div>
+                            <x-ui.sheet id="deal-buyer-optional" title="Покупатель" :open="request()->boolean('buyer')">
+                                @include('cabinet.deals.buyer-picker')
+                            </x-ui.sheet>
+                        </div>
+                    @elseif ($pickHere)
                         <div class="list-cap !px-0">Покупатель</div>
                         @include('cabinet.deals.buyer-picker')
                     @else

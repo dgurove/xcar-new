@@ -38,6 +38,10 @@
     // Покупатель платит поставщику или собственнику сам — он и «Плательщик» блока «Поставщику» (16.11.2026).
     $paysSupplier = in_array($deal->schemeOf(), [\App\Offers\DealScheme::Insurer, \App\Offers\DealScheme::OwnerDkp], true);
     $rowLabel = 'Покупатель';
+    // Прямая сделка (ДКП собственника): договор — пустой бланк, покупатель по желанию (18.12.2026, владелец) — пустая строка серым
+    // «не обязательно», а не красным «не выбран».
+    $optional = $deal->isDkp() && ! $deal->needsBuyer();
+    $emptyWord = $optional ? 'не обязательно' : 'не выбран';
     // «Заполнить» / «Заполнить за менеджера» из шага пути и «Ваш ход» (`?buyer=1`, 06.11.2026: ссылка на `#invoice-buyer` только
     // прокручивала к карточке — шторку надо было ещё найти): данных нет — сразу их шторка, покупателя нет — его выбор.
     // Покупатели параллельных на той же странице сами не открываются (`autoOpen` = false): `?buyer=1` — про главную сделку.
@@ -93,9 +97,9 @@
              шторка, что «Другой покупатель», — плитки «Физ. лицо / ИП / Юр. лицо» и «Из покупателей менеджера». --}}
         @if (! $buyer)
             @if ($capped)
-                <button type="button" class="row w-full text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $chooseSheet }}:open">@if ($note !== null)<x-ui.row-icon name="person"/><span class="min-w-0 flex-1"><span class="block">Покупатель</span><span class="row-sub step-check-state--{{ $noteTone }}">{{ $note }}</span></span>@else<x-ui.icon name="person" class="size-5 shrink-0 text-ink-dim"/><span class="min-w-0 flex-1 text-danger">не выбран</span>@endif<x-ui.chevron/></button>
+                <button type="button" class="row w-full text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $chooseSheet }}:open">@if ($note !== null)<x-ui.row-icon name="person"/><span class="min-w-0 flex-1"><span class="block">Покупатель</span><span class="row-sub step-check-state--{{ $noteTone }}">{{ $note }}</span></span>@else<x-ui.icon name="person" class="size-5 shrink-0 text-ink-dim"/><span @class(['min-w-0 flex-1', 'text-danger' => ! $optional, 'text-ink-muted' => $optional])>{{ $emptyWord }}</span>@endif<x-ui.chevron/></button>
             @else
-                <x-deal.sale-row :label="$rowLabel" value="не выбран" tone="danger" class="w-full text-left" data-controller="emit" data-action="emit#send" :data-emit-event-param="$chooseSheet.':open'"/>
+                <x-deal.sale-row :label="$rowLabel" :value="$emptyWord" :tone="$optional ? null : 'danger'" class="w-full text-left" data-controller="emit" data-action="emit#send" :data-emit-event-param="$chooseSheet.':open'"/>
             @endif
         @endif
     </form>
