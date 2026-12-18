@@ -6,6 +6,10 @@
 прод (СПб). С `--zurich` — по стране: Россия → прод, остальные → `front.xcar.ru`, а тот — Цюрих, пока проходит проверка
 Route 53 (HTTPS /up через Цюрих), иначе прод. Почта (VK WorkSpace) — как была на mail.ru.
 
+ОАЭ — всегда через Цюрих (18.12.2026): у владельца на du (AS15802) путь Петербург → du шёл через сторонний транзит с потерями
+25–30 % (стили 87 КБ — 34 с), а из Цюриха до du прямой стык во Франкфурте. Одна страна почти не задевает людей из России с VPN,
+из-за которых Цюрих откатили для всех. Откат — удалить запись `uae`.
+
 TTL у `edge` и `front` — 300 (16.12.2026): 60 с было ради быстрого переключения на Цюрих, а без него резолверы зря
 спрашивали Amazon каждую минуту (до 0,3 с к первой загрузке у части узлов). Откат за пять минут.
 
@@ -43,6 +47,7 @@ sets = [
     rr('front', 'A', [ZURICH], TTL, SetIdentifier='zurich', Failover='PRIMARY', HealthCheckId=CHECK),
     rr('front', 'A', [SPB], TTL, SetIdentifier='spb', Failover='SECONDARY'),
     rr('edge', 'A', [SPB], TTL, SetIdentifier='russia', GeoLocation={'CountryCode': 'RU'}),
+    alias('edge', 'front', True, SetIdentifier='uae', GeoLocation={'CountryCode': 'AE'}),
     alias('edge', 'front', True, SetIdentifier='others', GeoLocation={'CountryCode': '*'}) if ZURICH_ON
     else rr('edge', 'A', [SPB], TTL, SetIdentifier='others', GeoLocation={'CountryCode': '*'}),
     *[alias(n, 'edge', True) for n in NAMES],
@@ -50,5 +55,5 @@ sets = [
     rr('@', 'TXT', ['"v=spf1 redirect=_spf.mail.ru"', '"v=DMARC1; p=none; rua=mailto:no_reply@xcar.ru"']),
     rr('mailru._domainkey', 'TXT', [json.dumps(DKIM)]),
 ]
-print(json.dumps({'Comment': 'xcar.ru: RU to SPb, others to ' + ('Zurich' if ZURICH_ON else 'SPb'),
+print(json.dumps({'Comment': 'xcar.ru: RU to SPb, AE to Zurich, others to ' + ('Zurich' if ZURICH_ON else 'SPb'),
                   'Changes': [{'Action': 'UPSERT', 'ResourceRecordSet': s} for s in sets]}, ensure_ascii=False, indent=1))
