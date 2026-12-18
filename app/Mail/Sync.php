@@ -48,6 +48,12 @@ final class Sync
         $imap = new Imap($account);
         try {
             $snapshots = $this->folders($account, $imap);
+            // Письма поставщиков из «Спама» — во «Входящие» до обхода папок: этот же ход их и заберёт (`SpamRescue`, 18.12.2026).
+            try {
+                app(SpamRescue::class)($account, $snapshots, $imap);
+            } catch (Throwable $e) {
+                Log::error('Почта: «Спам» не проверен', ['account' => $account->email, 'error' => $e->getMessage()]);
+            }
             $stored = 0;
             foreach ($account->folders()->where('is_syncable', true)->get() as $folder) {
                 if ($snapshot = $snapshots[$folder->path] ?? null) {

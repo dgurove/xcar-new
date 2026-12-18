@@ -556,9 +556,17 @@ class OfferController
         $q->where('offers.state', OfferState::Open);
 
         return match ($preset) {
-            // Новое подтверждение или менеджер сам поменял своё (`bids.revised_at`: цена, вид, согласие на контрпредложение).
-            'bids' => $q->whereHas('bids', fn ($b) => $b->where('state', BidState::Active)
-                ->where(fn ($w) => $w->where('created_at', '>=', $since)->orWhere('revised_at', '>=', $since))),
+            // Новое подтверждение или менеджер сам поменял своё (`bids.revised_at`: цена, вид, согласие на контрпредложение) — или
+            // поставщик написал по машине (18.12.2026, Haval 2610212516: Т-Страхование прислала новый лот «ответить до 17.12», а
+            // подтверждение было с октября, и машина в «Новых» не загорелась). Письмо — по приходу к нам (`created_at`), а не по дате
+            // письма: пролежавшее в «Спаме» для нас новое. Входящее ящика продаж не с адреса нашего человека (`Message::ownEmails`).
+            'bids' => $q->where(fn ($w) => $w->whereHas('bids', fn ($b) => $b->where('state', BidState::Active)
+                ->where(fn ($r) => $r->where('created_at', '>=', $since)->orWhere('revised_at', '>=', $since)))
+                ->orWhereExists(fn ($e) => $e->selectRaw('1')->from('mail_threads as ft')
+                    ->join('mail_messages as fm', 'fm.thread_id', '=', 'ft.id')->join('mail_accounts as fa', 'fa.id', '=', 'fm.account_id')
+                    ->whereColumn('ft.offer_id', 'offers.id')->where('fm.direction', \App\Mail\Direction::In->value)
+                    ->where('fa.scope', \App\Mail\Scope::Offers->value)->where('fm.created_at', '>=', $since)
+                    ->whereRaw('lower(fm.from_email) not in (select lower(email) from users where email is not null)'))),
             'refused' => $q->where('offers.refused_at', '>=', $since),
             default => $q->where('offers.published_at', '>=', $since),
         };
