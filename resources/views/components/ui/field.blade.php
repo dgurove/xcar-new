@@ -109,16 +109,18 @@
             {{ $suffix }}
         </div>
     @elseif ($copy)
-        <div class="vin-box" data-controller="copy" data-copy-done-value="В буфере">
+        <div class="copy-box" data-controller="copy" data-copy-done-value="В буфере">
             <input id="{{ $id }}" name="{{ $name }}" type="{{ $type }}" placeholder="{{ $placeholder }}" value="{{ $bound }}" data-copy-target="field"
                 {{ $attributes->except('id')->merge(['class' => 'field-input'] + $keys) }}>
-            <button type="button" class="vin-magic field-copy" data-copy-target="button" data-action="copy#copy" aria-label="Скопировать" title="Скопировать"><x-ui.icon name="copy" class="size-5"/></button>
+            <x-ui.copy-button/>
         </div>
     @else
         <input id="{{ $id }}" name="{{ $name }}" type="{{ $type }}" placeholder="{{ $placeholder }}"
             @if ($type !== 'password' && $type !== 'file') value="{{ $bound }}" @endif
             {{ $attributes->except('id')->merge(['class' => 'field-input'] + $keys) }}>
     @endif
+    {{-- Слот after — строка сразу под полем (тумблер «Показывать на сайте», `x-ui.eye-check`). --}}
+    {{ $after ?? '' }}
     {{ $hint ?? '' }}
     @if ($error)<p class="field-error">{{ $error }}</p>@endif
 </div>

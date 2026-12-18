@@ -55,7 +55,7 @@
         {{-- Форма — окна (`$form`) или редактора (`offer-form`): в ней поле одно, у кого раньше (`SaleCity::claim`). --}}
         <x-offer.sale-city :offer="$offer" :form="$form ?? 'offer-form'" class="col-span-2 min-w-0 self-end"/>
         <x-ui.field name="inspection_address" label="Адрес осмотра" :value="$offer->inspection_address" span="col-span-2">
-            <x-slot:after-label><x-ui.eye-check name="show_address" :checked="$offer->show_address"/></x-slot:after-label>
+            <x-slot:after><x-ui.eye-check name="show_address" :checked="$offer->show_address" label="Показывать адрес на сайте"/></x-slot:after>
         </x-ui.field>
         <x-ui.field name="description" label="Описание" type="textarea" :value="$offer->description" span="col-span-full"/>
     </div>

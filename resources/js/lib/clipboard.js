@@ -24,6 +24,15 @@ export async function copyText(text, done = 'В буфере') {
     return ok;
 }
 
+// Скопировалось — кнопка на 1,5 с лаймовым кругом с галкой (`x-ui.copy-button`, значки `x-ui.copy-field` и `x-ui.copy-code`):
+// видно и без тоста, на какую кнопку нажали.
+export function flashCopied(el) {
+    if (!el) return;
+    el.classList.add('is-copied');
+    clearTimeout(el.copiedTimer);
+    el.copiedTimer = setTimeout(() => el.classList.remove('is-copied'), 1500);
+}
+
 function legacyCopy(text) {
     const area = document.createElement('textarea');
     area.value = text;

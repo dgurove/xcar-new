@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VIN: глазик и звёздочки 18.12.2026</title>
+<style>
+  @font-face { font-family: 'SF Pro'; src: url('../../public/fonts/sf-pro.woff2') format('woff2'); font-weight: 100 900; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; font-family: 'SF Pro', -apple-system, system-ui, sans-serif; background: #dcdcdc; color: #000; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+  .lead { font-size: 13px; color: #555; margin: 0 0 20px; max-width: 1240px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 390px); gap: 24px; align-items: start; }
+  .col-title { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+  .col-sub { font-size: 13px; color: #555; margin: 0 0 10px; min-height: 34px; }
+  .phone { --page: #f7f7f7; --card: #fff; --field: #ececec; --ink: #000; --muted: #8a8a8e; --accent: #97bf0d;
+    --ctl: #fff; --ctl-edge: 0 0 0 .5px rgb(0 0 0 / .1); --ctl-lift: 0 2px 8px rgb(0 0 0 / .07); --sw: rgb(120 120 128 / .16);
+    width: 390px; border-radius: 28px; background: var(--page); color: var(--ink); padding: 20px 16px 24px; margin-bottom: 24px; }
+  .phone.dark { --page: #161616; --card: #242424; --field: #2f2f2f; --ink: #fff; --muted: #98989e;
+    --ctl: #3a3a3c; --ctl-edge: inset 0 0 0 .5px rgb(255 255 255 / .11); --ctl-lift: 0 2px 8px rgb(0 0 0 / .4); --sw: rgb(120 120 128 / .36); }
+  .sheet-h { font-size: 20px; font-weight: 600; margin: 4px 4px 14px; }
+  .card { background: var(--card); border-radius: 24px; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+  .label-row { display: flex; align-items: center; gap: 8px; min-height: 28px; margin: 0 0 4px 2px; }
+  .label { font-size: 13px; line-height: 18px; color: var(--muted); }
+  .field { position: relative; display: flex; align-items: center; min-height: 44px; border-radius: 12px; background: var(--field);
+    padding: 0 48px 0 14px; font-size: 16px; letter-spacing: .02em; }
+  .field.scan { background: linear-gradient(90deg, var(--field) 0%, color-mix(in oklab, var(--accent) 22%, var(--field)) 50%, var(--field) 100%) 0 0/200% 100%; animation: shimmer 1s linear infinite; }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+  .twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .ghost { min-height: 44px; border-radius: 12px; background: var(--field); padding: 0 14px; display: flex; align-items: center; font-size: 16px; }
+  .ghost.filled { animation: flash .6s ease-out 1; }
+  @keyframes flash { from { box-shadow: inset 0 0 0 2px var(--accent); } }
+  .ghost.empty { color: var(--muted); }
+
+  /* ✨ — кружок 32 внутри поля */
+  .magic { all: unset; position: absolute; right: 6px; top: 50%; translate: 0 -50%; width: 32px; height: 32px; border-radius: 999px; display: grid; place-items: center;
+    background: var(--ctl); box-shadow: var(--ctl-edge), var(--ctl-lift); color: var(--muted); cursor: default; opacity: .7; }
+  .magic svg { width: 18px; height: 18px; fill: currentColor; overflow: visible; }
+  .magic.ready { background: var(--accent); color: #fff; opacity: 1; cursor: pointer; box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .35), 0 0 10px color-mix(in oklab, var(--accent) 45%, transparent); animation: knock .5s cubic-bezier(.2,.8,.2,1) 1; }
+  .magic.busy { background: var(--ink); color: var(--accent); opacity: 1; box-shadow: none; }
+  .magic.busy svg path { transform-box: fill-box; transform-origin: center; animation: blink 1.2s ease-in-out infinite; }
+  .magic.busy svg path:nth-child(2) { animation-delay: .2s; } .magic.busy svg path:nth-child(3) { animation-delay: .4s; } .magic.busy svg path:nth-child(4) { animation-delay: .6s; }
+  @keyframes knock { 30% { scale: 1.15; } 60% { scale: .95; } }
+  @keyframes blink { 50% { opacity: .25; scale: .7; } }
+
+  /* Глазик А — кружок 28 */
+  .eye-a { all: unset; cursor: pointer; width: 28px; height: 28px; border-radius: 999px; display: grid; place-items: center; background: var(--ctl); box-shadow: var(--ctl-edge), var(--ctl-lift); color: var(--ink); }
+  .eye-a svg { width: 16px; height: 16px; fill: currentColor; }
+  .eye-a.off { color: var(--muted); }
+  /* Глазик Б — капсула со словом */
+  .eye-b { all: unset; cursor: pointer; height: 28px; padding: 0 11px 0 9px; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px; font-size: 13px;
+    background: var(--ctl); box-shadow: var(--ctl-edge), var(--ctl-lift); color: var(--ink); }
+  .eye-b svg { width: 16px; height: 16px; fill: currentColor; }
+  .eye-b.off { color: var(--muted); }
+  /* Глазик В — строка с тумблером */
+  .eye-c { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; font-size: 15px; }
+  .sw { appearance: none; width: 51px; height: 31px; border-radius: 999px; position: relative; background: var(--sw); cursor: pointer; margin: 0; transition: background .2s; }
+  .sw::before { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 999px; background: #fff; box-shadow: 0 3px 8px rgb(0 0 0 / .15); transition: translate .25s; }
+  .sw:checked { background: var(--accent); } .sw:checked::before { translate: 20px 0; }
+  .hint { font-size: 13px; color: var(--muted); margin: 10px 4px 0; }
+</style>
+</head>
+<body>
+<h1>Звёздочки и глазик «Показывать на сайте» у VIN</h1>
+<p class="lead">Звёздочки сделаны кружком внутри поля, как новая кнопка «Скопировать». Пока VIN неполный, кружок белый и неактивный, на 17-м знаке он становится лаймовым, а пока справочник думает, искры мерцают. Для глазика три варианта на выбор. Можно стереть или дописать VIN, нажать на звёздочки и на глазик.</p>
+<div class="grid">
+  <div class="v" data-v="a"><p class="col-title">А. Глазик кружком</p><p class="col-sub">Белый кружок у подписи, как другие кнопки. Скрытый VIN перечёркнутым глазом серым</p></div>
+  <div class="v" data-v="b"><p class="col-title">Б. Капсула со словом</p><p class="col-sub">«На сайте» / «Скрыт» прямо на кнопке, не нужно угадывать по значку</p></div>
+  <div class="v" data-v="c"><p class="col-title">В. Тумблер под полем</p><p class="col-sub">Строкой «Показывать на сайте» с переключателем, как в Настройках iOS</p></div>
+</div>
+<template id="phone">
+  <div class="sheet-h">Данные ТС</div>
+  <div class="card">
+    <div>
+      <div class="label-row"><span class="label">VIN</span>{EYE}</div>
+      <div class="field"><input class="vin" value="XZGEE04A2SA574625" maxlength="17" style="all:unset;flex:1;min-width:0;text-transform:uppercase">
+        <button class="magic ready" aria-label="Заполнить по VIN"><svg viewBox="0 0 24 24"><path d="M11 5.5 L13.25 10.75 L18.5 13 L13.25 15.25 L11 20.5 L8.75 15.25 L3.5 13 L8.75 10.75Z"/><path d="M19.5 1.8 L20.46 4.04 L22.7 5 L20.46 5.96 L19.5 8.2 L18.54 5.96 L16.3 5 L18.54 4.04Z"/><path d="M20 14.9 L20.78 16.72 L22.6 17.5 L20.78 18.28 L20 20.1 L19.22 18.28 L17.4 17.5 L19.22 16.72Z"/><path d="M4.5 3.3 L5.16 4.84 L6.7 5.5 L5.16 6.16 L4.5 7.7 L3.84 6.16 L2.3 5.5 L3.84 4.84Z"/></svg></button>
+      </div>
+      {ROW}
+    </div>
+    <div class="twocol">
+      <div><div class="label-row"><span class="label">Марка</span></div><div class="ghost empty" data-fill="Haval">Не указана</div></div>
+      <div><div class="label-row"><span class="label">Модель</span></div><div class="ghost empty" data-fill="Jolion">Не указана</div></div>
+    </div>
+  </div>
+</template>
+<script>
+  const EYE = 'M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z', SLASH = 'M53.92,34.62A8,8,0,1,0,42.08,45.38L61.32,66.55C25,88.84,9.38,123.2,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208a127.11,127.11,0,0,0,52.07-10.83l22,24.21a8,8,0,1,0,11.84-10.76Zm47.33,75.84,41.67,45.85a32,32,0,0,1-41.67-45.85ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.16,133.16,0,0,1,25,128c4.69-8.79,19.66-33.39,47.35-49.38l18,19.75a48,48,0,0,0,63.66,70l14.73,16.2A112,112,0,0,1,128,192Zm6-95.43a8,8,0,0,1,3-15.72,48.16,48.16,0,0,1,38.77,42.64,8,8,0,0,1-7.22,8.71,6.39,6.39,0,0,1-.75,0,8,8,0,0,1-8-7.26A32.09,32.09,0,0,0,134,96.57Zm113.28,34.69c-.42.94-10.55,23.37-33.36,43.8a8,8,0,1,1-10.67-11.92A132.77,132.77,0,0,0,231.05,128a133.15,133.15,0,0,0-23.12-30.77C185.67,75.19,158.78,64,128,64a118.37,118.37,0,0,0-19.36,1.57A8,8,0,1,1,106,49.79,134,134,0,0,1,128,48c34.88,0,66.57,13.26,91.66,38.35,18.83,18.83,27.3,37.62,27.65,38.41A8,8,0,0,1,247.31,131.26Z';
+  const svg = (d) => `<svg viewBox="0 0 256 256"><path d="${d}"/></svg>`;
+  const eyes = {
+    a: [`<button class="eye-a" aria-label="Показывать на сайте">${svg(EYE)}</button>`, ''],
+    b: [`<button class="eye-b">${svg(EYE)}<span>На сайте</span></button>`, ''],
+    c: ['', '<label class="eye-c"><span>Показывать на сайте</span><input type="checkbox" class="sw" checked></label>'],
+  };
+  const tpl = document.getElementById('phone').innerHTML;
+  document.querySelectorAll('.v').forEach((col) => {
+    for (const theme of ['', 'dark']) {
+      const ph = document.createElement('div');
+      ph.className = 'phone ' + theme;
+      const [eye, row] = eyes[col.dataset.v];
+      ph.innerHTML = tpl.replace('{EYE}', eye).replace('{ROW}', row);
+      col.append(ph);
+    }
+  });
+  document.addEventListener('input', (e) => {
+    if (!e.target.matches('.vin')) return;
+    const b = e.target.parentElement.querySelector('.magic');
+    const full = e.target.value.trim().length === 17;
+    b.classList.toggle('ready', full);
+  });
+  document.addEventListener('click', (e) => {
+    const m = e.target.closest('.magic.ready');
+    if (m) {
+      const ph = m.closest('.phone'), field = m.parentElement;
+      m.classList.replace('ready', 'busy'); field.classList.add('scan');
+      setTimeout(() => {
+        m.classList.remove('busy'); field.classList.remove('scan');
+        ph.querySelectorAll('.ghost.empty').forEach((g) => { g.textContent = g.dataset.fill; g.classList.remove('empty'); g.classList.add('filled'); });
+      }, 1600);
+      return;
+    }
+    const a = e.target.closest('.eye-a, .eye-b');
+    if (a) {
+      const off = a.classList.toggle('off');
+      a.querySelector('svg').outerHTML = svg(off ? SLASH : EYE);
+      const t = a.querySelector('span'); if (t) t.textContent = off ? 'Скрыт' : 'На сайте';
+    }
+  });
+</script>
+</body>
+</html>

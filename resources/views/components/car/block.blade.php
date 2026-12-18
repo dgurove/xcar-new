@@ -129,7 +129,7 @@
                 @case ('vin')
                     <x-ui.vin :value="$raw('vin')" span="col-span-2 @4xl:col-span-1" :required="$req('vin')">
                         @if ($sale)
-                            <x-slot:after-label><x-ui.eye-check name="show_vin" :checked="$lane->show_vin"/></x-slot:after-label>
+                            <x-slot:after><x-ui.eye-check name="show_vin" :checked="$lane->show_vin" label="Показывать VIN на сайте"/></x-slot:after>
                         @endif
                         <x-slot:hint><x-car.variant-hint :v="$hintOf($c)" :car="$car?->id"/><x-car.source-values :items="$sourcesOf($c)"/></x-slot:hint>
                     </x-ui.vin>

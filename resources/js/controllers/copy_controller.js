@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { copyText } from '../lib/clipboard';
+import { copyText, flashCopied } from '../lib/clipboard';
 
 // Ссылка наружу: «Скопировать» кладёт в буфер только ссылку (11.12.2026, владелец: «пусть только саму ссылку копирует, а не
 // текст, который при отправке»), «Отправить» — системный лист. Если рядом поле с сообщением, «Отправить» отдаёт ссылку вместе
@@ -38,8 +38,10 @@ export default class extends Controller {
         return message ? `${message}\n${this.textValue}` : this.textValue;
     }
 
-    copy() {
-        return copyText(this.hasFieldTarget ? this.fieldTarget.value.trim() : this.textValue, this.doneValue || 'Ссылка в буфере');
+    async copy() {
+        const ok = await copyText(this.hasFieldTarget ? this.fieldTarget.value.trim() : this.textValue, this.doneValue || 'Ссылка в буфере');
+        if (ok) flashCopied(this.hasButtonTarget ? this.buttonTarget : this.element);
+        return ok;
     }
 
     async share() {

@@ -7,6 +7,6 @@
     @if ($label)<span class="field-label">{{ $label }}</span>@endif
     <button type="button" class="copy-field" data-controller="copy" data-copy-text-value="{{ $text }}" data-copy-done-value="{{ $done }}" data-action="copy#copy" title="Скопировать">
         <span class="min-w-0 flex-1 break-words text-left">{{ trim($slot) !== '' ? $slot : $value }}</span>
-        <x-ui.icon name="copy" class="mt-0.5 size-4 shrink-0 text-ink-muted"/>
+        <x-ui.icon name="copy" class="copy-ico mt-0.5 size-4 shrink-0 text-ink-muted"/><x-ui.icon name="done" bold class="copy-ok mt-0.5 size-4 shrink-0"/>
     </button>
 </div>

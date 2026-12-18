@@ -1321,29 +1321,28 @@ html.is-refreshing .load-line { visibility: hidden; }
     .surface-crm .btn-s, .surface-park .btn-s { height: 2.25rem; }
   }
 
-  /* Поле VIN с ✨: квадрат срезает правый угол поля — как квадраты в шапке.
-     На семнадцатом знаке загорается лаймом; пока справочник думает — квадрат
-     чёрный, искра переливается, по полю идёт мягкий перелив; заполненные поля
-     вспыхивают, пустой ответ — квадрат качает головой. */
+  /* Поле VIN с ✨ (и «Текст про ТС»): кружок 32 внутри поля справа, как кнопка «Скопировать» (`x-ui.copy-button`; 18.12.2026,
+     владелец: «кнопка ✨ кривая», до того лаймовый квадрат, срезавший правый угол поля). VIN неполный — кнопки нет; на семнадцатом
+     знаке — лаймовый, как главная кнопка (`surface-tint`), и коротко «стукает»; пока
+     справочник думает — тёмный, искра переливается, по полю идёт мягкий перелив; заполненные поля вспыхивают, пустой ответ —
+     кружок качает головой. По вертикали — `top`, не `translate`: его двигают «стук» и «качание». У текста — в верхнем углу. */
   .vin-box { @apply relative; }
-  .vin-box .field-input { padding-right: 3.5rem; }
+  .vin-box .field-input { padding-right: 3rem; }
   .vin-magic {
-    @apply absolute inset-y-0 right-0 inline-flex items-center justify-center text-ink-muted;
-    width: 3rem; border-radius: 0 var(--radius-m) var(--radius-m) 0;
-    transition: background-color .2s, color .2s;
+    @apply absolute inline-flex items-center justify-center rounded-full;
+    right: .375rem; top: calc(50% - 1rem); width: 2rem; height: 2rem;
+    background: var(--control-bg); color: var(--color-ink-muted); box-shadow: var(--control-edge), var(--lift-control);
+    transition: background-color .2s, color .2s, box-shadow .2s;
   }
-  .vin-magic:disabled { opacity: .6; }
-  /* Копирование из поля: тихая иконка, по наведению — чернила. */
-  .field-copy { cursor: pointer; }
-  @media (hover: hover) { .field-copy:hover { color: var(--color-ink); } }
-  .vin-magic:not(:disabled) { color: var(--color-chrome); background: var(--color-accent); cursor: pointer; }
+  textarea ~ .vin-magic { top: .5rem; right: .5rem; }
+  /* Нажать нельзя (VIN неполный, текста нет) — кнопки нет, как у кнопки очистки в iOS (18.12.2026: бледный кружок висел призраком). */
+  .vin-magic:disabled { display: none; }
+  .vin-magic:not(:disabled) { color: #fff; background: var(--color-accent); box-shadow: var(--tint-edge), var(--lift-tint); cursor: pointer; }
   @media (hover: hover) { .vin-magic:not(:disabled):hover { background: var(--color-accent-hover); } }
-  .vin-magic.is-busy, .vin-magic.is-busy:hover { color: var(--color-accent); background: var(--color-chrome); }
+  .vin-magic.is-busy, .vin-magic.is-busy:hover { color: var(--color-accent); background: var(--color-chrome); box-shadow: none; }
   .dark .vin-magic.is-busy, .dark .vin-magic.is-busy:hover { background: #fff; }
-  .vin-magic svg { width: 1.5rem; height: 1.5rem; overflow: visible; }
+  .vin-magic svg { width: 1.125rem; height: 1.125rem; overflow: visible; }
   .vin-magic svg path { transform-box: fill-box; transform-origin: center; }
-  .surface-crm .vin-magic, .surface-park .vin-magic { width: 2.5rem; }
-  .surface-crm .vin-box .field-input, .surface-park .vin-box .field-input { padding-right: 3rem; }
   .vin-box.is-scanning .field-input {
     background: linear-gradient(90deg, var(--color-surface-3) 0, var(--color-accent-soft) 50%, var(--color-surface-3) 100%) 0 0 / 200% 100%;
   }
@@ -1443,19 +1442,10 @@ html.is-refreshing .load-line { visibility: hidden; }
   @keyframes field-glow { 0% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 55%, transparent); background-color: var(--color-accent-soft); } 100% { box-shadow: 0 0 0 3px transparent; } }
   @keyframes vin-shake { 25% { translate: -3px 0; } 75% { translate: 3px 0; } }
 
-  /* Глазик-переключатель у подписи поля: показывать на сайте или нет. */
-  /* Глазик «Показывать на сайте» у подписи поля (адрес, VIN): кружок 28 px, строку подписи не раздвигает (поля по
-     вертикали отрицательные), а пальцу — 44×38 (::after; 07.10.2026, владелец: «кнопка скрытия адреса не нажимается» —
-     мишень была 24×13, палец попадал в подпись и открывал клавиатуру). От подписи — шаг шире зоны нажатия. Показан —
-     глаз цветом текста на подложке, скрыт — перечёркнутый тусклым. */
-  .eye { @apply relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-dim; width: 1.75rem; height: 1.75rem; margin-block: -.375rem; margin-inline-start: .375rem; }
-  .eye::after { content: ''; position: absolute; inset: -.5rem -.5rem -.125rem; }
-  .eye:has(input:checked) { background: var(--color-surface-3); color: var(--color-ink); }
-  .eye input { @apply sr-only; }
-  .eye .eye-on { display: none; }
-  .eye input:checked ~ .eye-on { display: block; }
-  .eye input:checked ~ .eye-off { display: none; }
-  .eye input:focus-visible ~ svg { outline: 2px solid var(--color-focus); outline-offset: -2px; border-radius: 4px; }
+  /* «Показывать на сайте» под полем (адрес, VIN) — строкой с тумблером iOS, как в Настройках (`x-ui.eye-check`; 18.12.2026,
+     владелец: глазик у подписи поля — «криво, эпл бы так не сделали»). Строка 44, текст цветом текста, без подложки. */
+  .site-toggle { display: flex; min-height: 2.75rem; align-items: center; justify-content: space-between; gap: .75rem; margin-top: .25rem;
+    font-size: var(--text-base); line-height: 1.25rem; color: var(--color-ink); cursor: pointer; }
 
   /* ------------------------------------------------------------- метки */
 
@@ -8591,3 +8581,19 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
    счёт подтверждений и «переоценка» (`.keep-tone`) остаются оранжевыми (16.11.2026, владелец: «ждёт решения — оранжевым»). Числа и
    таймеры в строке — `.nums`; статус словами («сообщил об оплате» во второй строке «Оплат») — серым, как выше. */
 .cell-sub .nums.text-urgent, .line-end .nums.text-urgent, .col-state .nums.text-urgent, .num-meta.text-urgent, .keep-tone.text-urgent { color: var(--color-urgent); }
+/* Кнопка «Скопировать» в поле — одна дверь `x-ui.copy-button` (18.12.2026, владелец выбрал «Б, кружок»; был лаймовый квадрат,
+   приклеенный к краю поля): белый кружок 32 (`surface-control`) внутри поля справа, у блока текста — в правом верхнем углу; зона
+   касания 44. Скопировалось — лаймовый круг с белой галкой на 1,5 с (`flashCopied`, `is-copied`); у значков `x-ui.copy-field` и
+   `x-ui.copy-code` — лаймовая галка на месте значка. Вне слоёв: перебивает цвет двери `surface-control`. */
+.copy-box { position: relative; }
+.copy-box > .field-input { padding-right: 3rem; }
+.copy-btn { position: absolute; right: .375rem; top: 50%; translate: 0 -50%; display: inline-flex; width: 2rem; height: 2rem; align-items: center;
+  justify-content: center; border-radius: 9999px; cursor: pointer; transition: background-color .2s, color .2s; }
+.copy-btn::after { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; translate: -50% -50%; }
+.copy-btn[hidden] { display: none; }
+.copy-btn--corner { top: .5rem; right: .5rem; translate: none; }
+.copy-ok { display: none; }
+.is-copied .copy-ico { display: none; }
+.is-copied .copy-ok { display: inline-block; color: var(--color-accent); opacity: 1; }
+.copy-btn.is-copied { background: var(--color-accent); color: #fff; box-shadow: none; }
+.copy-btn.is-copied .copy-ok { color: #fff; }

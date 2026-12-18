@@ -46,20 +46,21 @@
              листать»). --}}
         <div class="flex flex-col gap-4">
             <div class="flex flex-col gap-2">
+                {{-- Как в Настройках iOS (18.12.2026, владелец: «справа выровнять значения»): подпись слева серым, значение справа цветом текста. Одной строкой, без переноса (владелец), длинное — «…»; подпись не шире половины. --}}
                 @foreach ($fields as $f)
-                    <label class="check"><input type="checkbox" data-share-target="field" data-key="{{ $f['key'] }}" data-value="{{ $f['value'] }}" @if ($f['group'] ?? null) data-group="{{ $f['group'] }}" @endif @checked($f['on']) data-action="share#pick"><span>{{ $f['label'] }} <span class="text-ink-muted">{{ \Illuminate\Support\Str::limit($f['value'], 40) }}</span></span></label>
+                    <label class="check flex w-full"><input type="checkbox" data-share-target="field" data-key="{{ $f['key'] }}" data-value="{{ $f['value'] }}" @if ($f['group'] ?? null) data-group="{{ $f['group'] }}" @endif @checked($f['on']) data-action="share#pick"><span class="max-w-1/2 shrink-0 truncate text-ink-muted">{{ $f['label'] }}</span><span class="min-w-0 flex-1 truncate text-right">{{ $f['value'] }}</span></label>
                 @endforeach
             </div>
             {{-- Получившийся текст — с копированием в углу. --}}
-            <div class="vin-box">
-                <pre class="box-nested min-h-12 whitespace-pre-wrap pr-14 font-sans text-sm" data-share-target="preview"></pre>
-                <button type="button" class="vin-magic field-copy bottom-auto h-12" data-action="share#copy" aria-label="Скопировать текст" title="Скопировать текст"><x-ui.icon name="copy" class="size-5"/></button>
+            <div class="copy-box">
+                <pre class="box-nested min-h-12 whitespace-pre-wrap pr-12 font-sans text-sm" data-share-target="preview"></pre>
+                <x-ui.copy-button corner label="Скопировать текст" action="share#copy"/>
             </div>
             @php $link = collect($fields)->firstWhere('key', 'link')['value'] ?? null; @endphp
             @if ($link)
-                <div class="vin-box" data-controller="copy" data-copy-done-value="Ссылка в буфере">
+                <div class="copy-box" data-controller="copy" data-copy-done-value="Ссылка в буфере">
                     <input type="text" readonly class="field-input" value="{{ $link }}" aria-label="Ссылка" data-copy-target="field" data-action="click->copy#copy">
-                    <button type="button" class="vin-magic field-copy" data-copy-target="button" data-action="copy#copy" aria-label="Скопировать ссылку" title="Скопировать ссылку"><x-ui.icon name="copy" class="size-5"/></button>
+                    <x-ui.copy-button label="Скопировать ссылку"/>
                 </div>
             @endif
             {{-- Ссылка менеджеру на его сделку или машину в гараже (`Deal::personUrl`) — под ссылкой на предложение, только
@@ -67,9 +68,9 @@
             @if ($personLink)
                 <div class="flex flex-col gap-1.5">
                     <span class="field-label">Ссылка менеджеру на сделку</span>
-                    <div class="vin-box" data-controller="copy" data-copy-done-value="Ссылка для менеджера в буфере">
+                    <div class="copy-box" data-controller="copy" data-copy-done-value="Ссылка для менеджера в буфере">
                         <input type="text" readonly class="field-input" value="{{ $personLink }}" aria-label="Ссылка менеджеру" data-copy-target="field" data-action="click->copy#copy">
-                        <button type="button" class="vin-magic field-copy" data-copy-target="button" data-action="copy#copy" aria-label="Скопировать ссылку менеджеру" title="Скопировать ссылку менеджеру"><x-ui.icon name="copy" class="size-5"/></button>
+                        <x-ui.copy-button label="Скопировать ссылку менеджеру"/>
                     </div>
                 </div>
             @endif

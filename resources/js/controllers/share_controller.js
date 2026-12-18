@@ -1,7 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { openSheet, closeSheet, backdrop } from '../sheet';
 import { fileName } from '../docs/share';
-import { copyText } from '../lib/clipboard';
+import { copyText, flashCopied } from '../lib/clipboard';
 import { debounce } from '../lib/debounce';
 import { csrf, request } from '../lib/http';
 
@@ -332,8 +332,9 @@ export default class extends Controller {
         return copyText(text, done);
     }
 
-    copy() {
-        this.writeCaption('Текст в буфере');
+    async copy(event) {
+        const button = event?.currentTarget;
+        if (await this.writeCaption('Текст в буфере')) flashCopied(button);
     }
 
     copyLink(event) {

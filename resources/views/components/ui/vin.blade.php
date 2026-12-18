@@ -23,6 +23,8 @@
             </svg>
         </button>
     </div>
+    {{-- Слот after — строка сразу под полем (тумблер «Показывать на сайте», `x-ui.eye-check`). --}}
+    {{ $after ?? '' }}
     {{ $hint ?? '' }}
     @if ($error)<p class="field-error">{{ $error }}</p>@endif
 </div>

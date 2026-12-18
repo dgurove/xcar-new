@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Кнопка «Скопировать» 18.12.2026</title>
+<style>
+  @font-face { font-family: 'SF Pro'; src: url('../../public/fonts/sf-pro.woff2') format('woff2'); font-weight: 100 900; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; font-family: 'SF Pro', -apple-system, system-ui, sans-serif; background: #dcdcdc; color: #000; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+  .lead { font-size: 13px; color: #555; margin: 0 0 20px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 390px); gap: 24px; align-items: start; }
+  .col-title { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+  .col-sub { font-size: 13px; color: #555; margin: 0 0 10px; min-height: 34px; }
+
+  /* Телефон: лист «Данные ТС» и «Поделиться» */
+  .phone { --page: #f7f7f7; --card: #fff; --field: #ececec; --ink: #000; --muted: #8a8a8e; --accent: #97bf0d; --accent-text: #669709;
+    --ctl: #fff; --ctl-edge: 0 0 0 .5px rgb(0 0 0 / .1); --ctl-lift: 0 2px 8px rgb(0 0 0 / .07);
+    width: 390px; border-radius: 28px; background: var(--page); color: var(--ink); padding: 20px 16px 24px; position: relative; overflow: hidden; margin-bottom: 24px; }
+  .phone.dark { --page: #161616; --card: #242424; --field: #2f2f2f; --ink: #fff; --muted: #98989e;
+    --ctl: #3a3a3c; --ctl-edge: inset 0 0 0 .5px rgb(255 255 255 / .11); --ctl-lift: 0 2px 8px rgb(0 0 0 / .4); }
+  .sheet-h { font-size: 20px; font-weight: 600; margin: 4px 4px 14px; }
+  .group-h { font-size: 13px; color: var(--muted); margin: 18px 4px 6px; }
+  .card { background: var(--card); border-radius: 24px; padding: 12px 14px; display: flex; flex-direction: column; gap: 12px; }
+  .label { font-size: 13px; line-height: 18px; color: var(--muted); margin: 0 0 4px 2px; }
+  .field { position: relative; display: flex; align-items: center; min-height: 44px; border-radius: 12px; background: var(--field);
+    padding: 0 14px; font-size: 16px; }
+  .field .val { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .field.empty .val { color: var(--muted); }
+  .textbox { position: relative; background: var(--card); border-radius: 16px; padding: 12px 14px; font-size: 15px; line-height: 20px; white-space: pre-wrap; }
+
+  /* Общий вид кнопки: значок или слово, галка после нажатия */
+  .cp { all: unset; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex: none; position: relative; color: var(--muted); }
+  .cp svg { width: 20px; height: 20px; fill: currentColor; }
+  .cp .ok { display: none; }
+  .cp.done .ico { display: none; }
+  .cp.done .ok { display: block; }
+  .cp::after { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
+
+  /* А — значок в поле */
+  .va .cp { margin-right: -4px; margin-left: 8px; }
+  .va .cp.done { color: var(--accent); }
+  .va .textbox { padding-right: 44px; }
+  .va .textbox .cp { position: absolute; top: 12px; right: 12px; margin: 0; }
+
+  /* Б — кружок iOS 26 */
+  .vb .cp { width: 32px; height: 32px; border-radius: 999px; background: var(--ctl); box-shadow: var(--ctl-edge), var(--ctl-lift); color: var(--ink); margin-right: -8px; margin-left: 8px; }
+  .vb .cp svg { width: 16px; height: 16px; }
+  .vb .cp.done { background: var(--accent); color: #fff; box-shadow: none; }
+  .vb .textbox { padding-right: 52px; }
+  .vb .textbox .cp { position: absolute; top: 8px; right: 8px; margin: 0; }
+
+  /* В — словом */
+  .vc .cp { color: var(--accent-text); font-size: 15px; margin-left: 10px; }
+  .phone.dark.vc .cp, .vc .phone.dark .cp { color: var(--accent); }
+  .vc .cp .ok { display: none; }
+  .vc .cp.done .ico { display: none; }
+  .vc .cp.done .ok { display: inline; color: var(--muted); }
+  .vc .textbox { padding-top: 34px; }
+  .vc .textbox .cp { position: absolute; top: 10px; right: 14px; margin: 0; }
+
+  .toast { position: absolute; left: 50%; top: 14px; transform: translate(-50%, -8px); opacity: 0; transition: opacity .2s, transform .2s;
+    background: #1c1c1e; color: #fff; font-size: 15px; padding: 10px 18px; border-radius: 999px; pointer-events: none; white-space: nowrap; }
+  .phone.dark .toast { background: #fff; color: #000; }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<h1>Три варианта кнопки «Скопировать»</h1>
+<p class="lead">Вместо лаймового квадрата, приклеенного к полю. Одна дверь везде: данные ТС в CRM и на парковке, «Поделиться». Нажмите на кнопку, чтобы увидеть отклик.</p>
+
+<div class="grid">
+  <div class="va">
+    <p class="col-title">А. Значок в поле</p>
+    <p class="col-sub">Серый значок внутри поля, без подложки. После нажатия на секунду лаймовая галка</p>
+  </div>
+  <div class="vb">
+    <p class="col-title">Б. Кружок iOS 26</p>
+    <p class="col-sub">Белая круглая кнопка в поле, как другие кнопки. После нажатия лаймовый круг с галкой</p>
+  </div>
+  <div class="vc">
+    <p class="col-title">В. Словом</p>
+    <p class="col-sub">«Скопировать» словом справа, как «Изменить». После нажатия «Скопировано»</p>
+  </div>
+</div>
+
+<template id="phone">
+  <div class="sheet-h">Данные ТС</div>
+  <div class="card">
+    <div><div class="label">Госномер</div><div class="field"><span class="val">А955АУ778</span>@</div></div>
+    <div><div class="label">ПТС</div><div class="field"><span class="val">78 РХ 845123</span>@</div></div>
+    <div><div class="label">СТС</div><div class="field empty"><span class="val">Не указан</span></div></div>
+  </div>
+  <div class="group-h">Поделиться</div>
+  <div class="textbox">#2611134000
+Haval Jolion, 2025
+XZGEE04A2SA574625
+Москва, 77
+980 000 → 1 140 000@</div>
+  <div class="group-h">Ссылка</div>
+  <div class="field"><span class="val">https://xcar.ru/offers/2611134000</span>@</div>
+  <div class="toast">В буфере</div>
+</template>
+
+<script>
+  const ICON = '<svg class="ico" viewBox="0 0 256 256"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg>';
+  const OK = '<svg class="ok" viewBox="0 0 256 256"><path d="M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z"/></svg>';
+  const button = { va: `<button class="cp" aria-label="Скопировать">${ICON}${OK}</button>`, vb: `<button class="cp" aria-label="Скопировать">${ICON}${OK}</button>`,
+    vc: '<button class="cp"><span class="ico">Скопировать</span><span class="ok">Скопировано</span></button>' };
+  const tpl = document.getElementById('phone').innerHTML;
+  for (const v of ['va', 'vb', 'vc']) {
+    const col = document.querySelector('.' + v);
+    for (const theme of ['', 'dark']) {
+      const phone = document.createElement('div');
+      phone.className = 'phone ' + theme;
+      phone.innerHTML = tpl.replaceAll('@', button[v]);
+      col.append(phone);
+    }
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('.cp');
+    if (!b) return;
+    const toast = b.closest('.phone').querySelector('.toast');
+    b.classList.add('done'); toast.classList.add('on');
+    setTimeout(() => { b.classList.remove('done'); toast.classList.remove('on'); }, 1500);
+  });
+</script>
+</body>
+</html>
