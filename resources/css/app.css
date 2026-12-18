@@ -1747,11 +1747,6 @@ html.is-refreshing .load-line { visibility: hidden; }
   .tab-step .bar-btn[aria-disabled] { opacity: .35; pointer-events: none; }
   /* На телефоне ˄ ˅ нет (17.11.2026, владелец): там колесо листается пальцем. */
   @media (max-width: 1023.98px) { .tab-step { display: none; } }
-  /* Кнопки тулбара в строке заголовка (`x-ui.shell` переносит их из `x-ui.toolbar`, вариант «Б», 18.12.2026): справа от названия
-     кружками 36 через 8 — лупа, сортировка, вид, «+»; название ужимается и переносится, кнопки не уезжают строкой ниже. */
-  .has-back.has-tools > .head-title { flex: 1 1 auto; min-width: 0; }
-  .head-tools .btn-round, .head-tools .title-add { width: 2.25rem; height: 2.25rem; }
-  .head-tools .btn-s { height: 2.25rem; }
   /* На ПК при ˄ ˅ «›» у названия нет (владелец): выбор и так виден; в колесе у выбранной «›» остаётся. */
   @media (min-width: 1024px) { .tab-title.has-step .tab-title-chev { display: none; } }
   .title-actions { @apply ml-auto flex shrink-0 items-center gap-2; }
@@ -1762,6 +1757,11 @@ html.is-refreshing .load-line { visibility: hidden; }
      «+») — на любой ширине одной высоты 36 px, кружки той же белой заливки, что чипы (15.11.2026, владелец: кружки рядом с
      30 px чипов — ряд рваный; сначала было только до 768 px, а на ПК и планшете остались серые). */
   .toolbar-tools .btn-round, .toolbar-actions .btn-round { width: 2.25rem; height: 2.25rem; }
+  /* Кнопки тулбара в строке заголовка (`x-ui.shell` переносит их из `x-ui.toolbar`, вариант «Б», 18.12.2026): справа от названия
+     кружками 36 через 8 — лупа, сортировка, вид, «+»; название ужимается и переносится, кнопки не уезжают строкой ниже. */
+  .has-back.has-tools > .head-title { flex: 1 1 auto; min-width: 0; }
+  .head-tools .btn-round, .head-tools .title-add { width: 2.25rem; height: 2.25rem; }
+  .head-tools .btn-s { height: 2.25rem; }
   .toolbar-actions .btn-s { height: 2.25rem; }
   .toolbar-chips .pill { min-height: 2.25rem; }
   /* Заголовок — одно название, без числа и стрелки (владелец: «криво, смещает всё»): число вкладки — в списке. */
@@ -1807,14 +1807,6 @@ html.is-refreshing .load-line { visibility: hidden; }
      Не вкладка — снапа нет, нажатие мимо, колесо его пролистывает. */
   .tab-wheel-sec { display: flex; align-items: center; gap: .625rem; height: 1.75rem; }
   .tab-wheel-sec-line { flex: 1; height: var(--hairline); background: var(--color-hairline); }
-  /* Разделы-заголовки и кнопки списка — одной строкой (18.12.2026, владелец по «Оплатам»: лупа и сортировка строкой ниже под
-     вкладками — «криво»): как у XCAR Pay — без переноса, на телефоне вкладки 17 через 12, не влезли — листаются вбок; кнопки не
-     ужимаются. */
-  .title-row:has(> .big-tabs) { flex-wrap: nowrap; align-items: center; }
-  .title-row:has(> .big-tabs) > .big-tabs { min-width: 0; overflow-x: auto; scrollbar-width: none; }
-  .title-row:has(> .big-tabs) > .big-tabs::-webkit-scrollbar { display: none; }
-  .title-row:has(> .big-tabs) > .title-actions { flex-shrink: 0; }
-  @media (max-width: 639px) { .title-row:has(> .big-tabs) > .big-tabs { font-size: var(--text-lg); gap: .75rem; } }
   .tab-wheel-sec-name { font-size: var(--text-sm); color: var(--color-ink-muted); white-space: nowrap; }
   /* Зелёное число у названия вкладки — частью названия: растёт и тает вместе с ним. */
   /* Разделы крупными заголовками в ряд (`x-ui.big-tabs`, «Оплаты» — 17.11.2026; вид прежних заголовков «Работы»): текущий — цветом
@@ -1825,6 +1817,14 @@ html.is-refreshing .load-line { visibility: hidden; }
   .title-row--app .big-tabs { min-width: 0; overflow-x: auto; scrollbar-width: none; }
   .title-row--app .big-tabs::-webkit-scrollbar { display: none; }
   @media (max-width: 639px) { .title-row--app .big-tabs { font-size: var(--text-lg); gap: .75rem; } }
+  /* Разделы-заголовки и кнопки списка — одной строкой (18.12.2026, владелец по «Оплатам»: лупа и сортировка строкой ниже под
+     вкладками — «криво»): как у XCAR Pay — без переноса, на телефоне вкладки 17 через 12, не влезли — листаются вбок; кнопки не
+     ужимаются. */
+  .title-row:has(> .big-tabs) { flex-wrap: nowrap; align-items: center; }
+  .title-row:has(> .big-tabs) > .big-tabs { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .title-row:has(> .big-tabs) > .big-tabs::-webkit-scrollbar { display: none; }
+  .title-row:has(> .big-tabs) > .title-actions { flex-shrink: 0; }
+  @media (max-width: 639px) { .title-row:has(> .big-tabs) > .big-tabs { font-size: var(--text-lg); gap: .75rem; } }
   .big-tab { color: var(--color-ink-muted); transition: color .15s; -webkit-tap-highlight-color: transparent; }
   .big-tab[aria-current] { color: var(--color-ink); }
   /* Нажали — сразу цветом, вес меняет уже новая страница: иначе ряд дёргался до перехода (600 шире 400). */
@@ -2426,6 +2426,16 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* Значок строки — сам символ, без кружка (18.12.2026, владелец: «а эти кружки — точно по гайдлайнам эпл? там иконки просто
      иконки», «да, убирай кружки»; так в списках Почты, Файлов, учётной записи App Store). Серый (05.12.2026: «все иконки серые»),
      деньги — цветом значка; коробка прежней ширины — подписи строк не сдвигаются. Строка-действие внутри блока или шторки («Другой
+     покупатель», «Записать расход») — лаймовым символом без кружка и лаймовой подписью, как «Добавить язык…» в Настройках iOS
+     (18.12.2026, владелец: «+ Новая метка» кружком — «мы так уже не делаем»); добавление на экране-списке — «+» в строке заголовка. */
+  .row-icon-plain { @apply text-ink-muted; } .row-icon-accent { @apply text-accent-text; }
+  .row-icon-open { @apply text-open; } .row-icon-urgent { @apply text-urgent; }
+  .row-icon-danger { @apply text-danger; } .row-icon-muted { @apply text-ink-dim; }
+  .row-icon:not(.row-icon-tile) > svg.size-5 { width: 1.5rem; height: 1.5rem; }
+  .row-icon:not(.row-icon-tile) > svg.size-\[18px\] { width: 1.375rem; height: 1.375rem; }
+  @media (hover: hover) { a.row:hover, button.row:hover, .row:has(> a:hover) { @apply bg-hover; } }
+  .row[aria-current="true"] { box-shadow: inset 0 0 0 2px var(--color-accent); }
+
   /* Карточка человека в кабинете (`cabinet/profile`, 18.12.2026, как «Apple Account» App Store): аватар 56, имя 17/600, чем входит
      серым, «›»; белая карточка на странице и в шторке. «Профиль» по нажатию: фото 88 и «Выбрать фото» над полями. */
   .me-card { display: flex; width: 100%; align-items: center; gap: .875rem; padding: .875rem 1rem; border-radius: var(--radius-xl); background: var(--color-surface); text-align: left; color: var(--color-ink); }
@@ -2438,19 +2448,6 @@ html.is-refreshing .load-line { visibility: hidden; }
   .me-photo-pick { display: flex; border-radius: 999px; }
   .me-photo-link { font-size: var(--text-base); color: var(--color-accent-text); }
 
-     покупатель», «Записать расход») — лаймовым символом без кружка и лаймовой подписью, как «Добавить язык…» в Настройках iOS
-     (18.12.2026, владелец: «+ Новая метка» кружком — «мы так уже не делаем»); добавление на экране-списке — «+» в строке заголовка. */
-  .row-icon-plain { @apply text-ink-muted; } .row-icon-accent { @apply text-accent-text; }
-  .row-icon-open { @apply text-open; } .row-icon-urgent { @apply text-urgent; }
-  .row-icon-danger { @apply text-danger; } .row-icon-muted { @apply text-ink-dim; }
-  .row-icon:not(.row-icon-tile) > svg.size-5 { width: 1.5rem; height: 1.5rem; }
-  .row-icon:not(.row-icon-tile) > svg.size-\[18px\] { width: 1.375rem; height: 1.375rem; }
-  /* В шторке группа — белой карточкой со скруглением 24, как пункты «Apple Account» (18.12.2026: «у пунктов отступы есть»; отступ —
-     поле шторки). Таблицы и списки машин на страницах — от края до края, как были. */
-  .sheet .list, .sheet .fields { border-radius: var(--radius-xl); }
-  @media (hover: hover) { a.row:hover, button.row:hover, .row:has(> a:hover) { @apply bg-hover; } }
-  .row[aria-current="true"] { box-shadow: inset 0 0 0 2px var(--color-accent); }
-
   /* Сгруппированный список (как «Настройки» iOS): одна скруглённая плашка на группу, строки внутри без своего
      фона и зазора, между ними волосяная линия с отступом слева. Под названием строки — одна строка тусклого
      текста (.row-sub в .list — текст, а не ряд чипов), справа одно главное: сумма, счётчик или одна пилюля.
@@ -2458,6 +2455,9 @@ html.is-refreshing .load-line { visibility: hidden; }
      заголовок группы над плашкой. */
   .list { @apply flex flex-col overflow-clip rounded-(--radius-l) bg-surface; }
   .sheet .list, .detail-card .list { @apply bg-surface-2; }
+  /* В шторке группа — белой карточкой со скруглением 24, как пункты «Apple Account» (18.12.2026: «у пунктов отступы есть»; отступ —
+     поле шторки). Таблицы и списки машин на страницах — от края до края, как были. */
+  .sheet .list, .sheet .fields { border-radius: var(--radius-xl); }
   /* Подтверждение светофором (26.10.2026, `Offer::bidZone`): не ниже порога — сумма зелёным, ниже — жёлтая заливка
      строки, не выше закупочной — красная. Слов «ниже минимальной» нет — цвет и есть сигнал. */
   .bid-row--ok .bid-amount { color: var(--color-open); }
@@ -3524,10 +3524,6 @@ html.is-refreshing .load-line { visibility: hidden; }
      ширину поровну — `.segment`; по содержимому, длинный листается вбок — `.segment-fit` внутри `.segment-row`. Тон варианта
      («Новые», «Горящие» — `data-tone`) — цветом подписи выбранного. Свой вид выбранному в другом месте не пишут.
      18.12.2026 (владелец: «по гайдлайнам Apple слайдер круглый; все такие слайдеры к единой двери, от лишнего кода избавиться»):
-  /* Компактный (`x-ui.segment size="s"`, `x-ui.sort`): в поповере и строкой рядом с текстом. Других размеров по месту нет. */
-  .segment-s { padding: .125rem; gap: .125rem; }
-  .segment-s > label, .segment-s > a, .segment-s > button { min-height: 1.75rem; padding-inline: .625rem; gap: .25rem; font-size: var(--text-xs); }
-  .segment-s svg { flex-shrink: 0; width: .875rem; height: .875rem; }
      радио — только `x-ui.segment` (варианты с атрибутами, `fit`, `size="s"`; руками ловит `blade-lint`), размеры и скругления по
      месту сняты (вкладки «Поделиться», B2B, оценки, документов, поповер сортировки), компактный — один `.segment-s`. */
   .segment { --seg-track: rgb(118 118 128 / .12); @apply grid auto-cols-fr grid-flow-col gap-1 rounded-full p-1; background: var(--seg-track); }
@@ -3538,6 +3534,10 @@ html.is-refreshing .load-line { visibility: hidden; }
   .segment label, .segment a, .segment button { @apply relative flex min-h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm;
     color: var(--color-ink); transition: background-color var(--dur-fast), box-shadow var(--dur-fast); }
   .segment-fit > a { min-height: 1.875rem; padding-inline: 1rem; }
+  /* Компактный (`x-ui.segment size="s"`, `x-ui.sort`): в поповере и строкой рядом с текстом. Других размеров по месту нет. */
+  .segment-s { padding: .125rem; gap: .125rem; }
+  .segment-s > label, .segment-s > a, .segment-s > button { min-height: 1.75rem; padding-inline: .625rem; gap: .25rem; font-size: var(--text-xs); }
+  .segment-s svg { flex-shrink: 0; width: .875rem; height: .875rem; }
   /* Пальцем — 34, как пилюли (Apple HIG, `ba5cfdc9f`): дорожка тогда 40. */
   @media (pointer: coarse) { .segment-fit > a { min-height: 2.125rem; } }
   .segment label { cursor: pointer; }
@@ -4559,7 +4559,6 @@ html.is-refreshing .load-line { visibility: hidden; }
     /* «‹» спрятана — заголовок на своём месте, а не под ней (13.12.2026: «Письмо поставщику» прилипал к краю на телефоне). */
     .sheet-tall.sheet-compact .sheet-back + .sheet-title { margin-left: 0; }
   }
-  .sheet.sheet-alert { --sheet-bg: var(--color-surface); --color-surface-2: var(--color-ground); }
   /* Окно по центру и на телефоне (`x-ui.sheet center`): как окно ПК, без ручки; свайпа нет (`sheet.js`). */
   @media (max-width: 639.98px) {
     .sheet-center { margin: auto; width: calc(100% - 2rem); border-radius: var(--radius-xl); --sheet-pad-b: 1.25rem; }
@@ -4569,9 +4568,8 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* Подтверждение — алерт iOS 26 (16.12.2026, `confirm.js`): окно по центру на любой ширине, около 300 шириной, скругление 32,
      заголовок и текст по левому краю, кнопки капсулами — две рядом («Отмена» слева, глагол справа), три и не влезшие в ряд —
      столбиком, главная сверху. */
-  /* Заголовок шторки — слева, 20/600, как «Apple Account» (18.12.2026); у высокого окна писем (`sheet-title`) — свой, 15. */
-  .sheet-bar > .sheet-h { min-width: 0; flex: 1 1 auto; font-size: 1.25rem; line-height: 1.5625rem; font-weight: 600; overflow-wrap: anywhere; }
   .sheet.sheet-alert { width: min(20rem, calc(100% - 2rem)); max-width: none; border-radius: 2rem; padding: 1.25rem; }
+  .sheet.sheet-alert { --sheet-bg: var(--color-surface); --color-surface-2: var(--color-ground); }
   .alert-acts { display: flex; flex-direction: row-reverse; flex-wrap: wrap; gap: .5rem; }
   .alert-acts > .btn { flex: 1 0 auto; max-width: 100%; min-height: 2.75rem; height: auto; padding: .5rem 1rem; border-radius: 999px; font-size: var(--text-base); line-height: 1.25; white-space: normal; }
   .alert-acts.is-stack { flex-direction: column; }
@@ -4581,6 +4579,8 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* Заголовок — за кружком «‹» обычным зазором: сдвиг влево на 1rem был под прозрачный значок, с белым кружком 44 (16.12.2026)
      заголовок заходил на него (владелец: «заголовок много где наезжает на кнопку назад»). */
   @media (pointer: coarse) { .sheet-bar .sheet-title { padding-top: .75rem; } }
+  /* Заголовок шторки — слева, 20/600, как «Apple Account» (18.12.2026); у высокого окна писем (`sheet-title`) — свой, 15. */
+  .sheet-bar > .sheet-h { min-width: 0; flex: 1 1 auto; font-size: 1.25rem; line-height: 1.5625rem; font-weight: 600; overflow-wrap: anywhere; }
   @media (min-width: 640px) { .sheet-tall .sheet-back { display: none; } .sheet-tall.sheet-compact { max-width: 28rem; } }
   @keyframes sheet-up   { from { translate: 0 100%; } }
   @keyframes sheet-down { from { translate: 0 var(--from, 0px); } to { translate: 0 110%; } }
@@ -5396,9 +5396,6 @@ html.is-refreshing .load-line { visibility: hidden; }
   }
   /* Строка ленты уведомлений — как капсула (18.11.2026): точка непрочитанного, лицо 32 (в шторке колокольчика 28), машина и время,
      ниже коротко что. */
-  /* Лента в шторке колокольчика — белой карточкой на сером, как группы шторок iOS 26 (18.12.2026), подписи дней — по краю текста. */
-  .notice-card { border-radius: var(--radius-xl); background: var(--sheet-card, var(--color-surface)); padding-inline: 1rem; }
-  .sheet .notice-day { padding-inline: 1rem; margin-bottom: .375rem; }
   .notice-row { @apply items-center gap-2.5; }
   .notice-dot { @apply shrink-0 rounded-full; width: .5rem; height: .5rem; }
   .notice-face { @apply shrink-0; }
@@ -5409,6 +5406,9 @@ html.is-refreshing .load-line { visibility: hidden; }
   .notice-what { @apply mt-0.5 line-clamp-2 text-sm text-ink-muted; }
   .notice-what--mini { @apply line-clamp-none truncate; }
   .notice-day { @apply mt-3 text-sm text-ink-muted; }
+  /* Лента в шторке колокольчика — белой карточкой на сером, как группы шторок iOS 26 (18.12.2026), подписи дней — по краю текста. */
+  .notice-card { border-radius: var(--radius-xl); background: var(--sheet-card, var(--color-surface)); padding-inline: 1rem; }
+  .sheet .notice-day { padding-inline: 1rem; margin-bottom: .375rem; }
   .notice-day:first-child { @apply mt-0; }
   .notice-mini { @apply flex items-center gap-2.5 py-2.5; }
   .notice-mini:hover .font-semibold { @apply text-accent-text; }
@@ -5497,6 +5497,16 @@ html.is-refreshing .load-line { visibility: hidden; }
 .detail-card .list > * + *::after, .detail-card .list > * + .contents > .row:first-of-type::after, .detail-card .list > * + .contents > .contents > .row:first-of-type::after, .box .list > * + *::after, .box .list > * + .contents > .row:first-of-type::after, .box .list > * + .contents > .contents > .row:first-of-type::after { left: 0; }
 .detail-card .list > * + .row::after, .detail-card .list > * + .contents > .row:first-of-type::after, .box .list > * + .row::after, .box .list > * + .contents > .row:first-of-type::after { left: .5rem; right: .5rem; }
 .detail-card .fields .field { padding-inline: 0; }
+/* Строка со значком — линия от текста, как в «Настройках» iOS и в списках вне окон (12.12.2026, владелец про «Чьи реквизиты отправить»:
+   «чёрточка между строками после иконки начинается»): край строки .5rem + кружок 36 (32 у `-s`) + зазор (.75rem, в CRM .5rem). */
+.detail-card .list > * + .row:has(> .row-icon)::after, .box .list > * + .row:has(> .row-icon)::after, .detail-card .list > * + .contents > .row:first-of-type:has(> .row-icon)::after, .box .list > * + .contents > .row:first-of-type:has(> .row-icon)::after { left: 3.5rem; }
+.detail-card .list > * + .row:has(> .row-icon-s)::after, .box .list > * + .row:has(> .row-icon-s)::after, .detail-card .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after, .box .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after { left: 3.25rem; }
+.surface-crm .detail-card .list > * + .row:has(> .row-icon)::after, .surface-crm .box .list > * + .row:has(> .row-icon)::after, .surface-crm .detail-card .list > * + .contents > .row:first-of-type:has(> .row-icon)::after, .surface-crm .box .list > * + .contents > .row:first-of-type:has(> .row-icon)::after { left: 3.25rem; }
+.surface-crm .detail-card .list > * + .row:has(> .row-icon-s)::after, .surface-crm .box .list > * + .row:has(> .row-icon-s)::after, .surface-crm .detail-card .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after, .surface-crm .box .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after { left: 3rem; }
+.detail-card .fields .field::after { left: 0; }
+.detail-card .list-head, .box .list-head { padding-inline: 0; }
+.detail-card .now-card { background: none; padding: 0; border-radius: 0; }
+
 /* Высокое окно (окно писем `sheet-tall`, 01.12.2026, владелец: «офигенно, без подложки») — белое и без плашек, как было: шторки
    iOS 26 на сером с белыми карточками его не задевают. */
 .sheet.sheet-tall { --sheet-bg: var(--color-surface); --color-surface-2: var(--plate); }
@@ -5520,16 +5530,6 @@ html.is-refreshing .load-line { visibility: hidden; }
 .sheet.sheet-tall .row:not(.list .row) { background: none; padding-inline: 0; }
 .sheet.sheet-tall .audience-pick { background: none; padding: 0; border-radius: 0; }
 .sheet.sheet-tall .audience-pick-head { margin: 0; padding: 0 0 .5rem; border-radius: 0; background: var(--color-surface); }
-
-/* Строка со значком — линия от текста, как в «Настройках» iOS и в списках вне окон (12.12.2026, владелец про «Чьи реквизиты отправить»:
-   «чёрточка между строками после иконки начинается»): край строки .5rem + кружок 36 (32 у `-s`) + зазор (.75rem, в CRM .5rem). */
-.detail-card .list > * + .row:has(> .row-icon)::after, .box .list > * + .row:has(> .row-icon)::after, .detail-card .list > * + .contents > .row:first-of-type:has(> .row-icon)::after, .box .list > * + .contents > .row:first-of-type:has(> .row-icon)::after { left: 3.5rem; }
-.detail-card .list > * + .row:has(> .row-icon-s)::after, .box .list > * + .row:has(> .row-icon-s)::after, .detail-card .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after, .box .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after { left: 3.25rem; }
-.surface-crm .detail-card .list > * + .row:has(> .row-icon)::after, .surface-crm .box .list > * + .row:has(> .row-icon)::after, .surface-crm .detail-card .list > * + .contents > .row:first-of-type:has(> .row-icon)::after, .surface-crm .box .list > * + .contents > .row:first-of-type:has(> .row-icon)::after { left: 3.25rem; }
-.surface-crm .detail-card .list > * + .row:has(> .row-icon-s)::after, .surface-crm .box .list > * + .row:has(> .row-icon-s)::after, .surface-crm .detail-card .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after, .surface-crm .box .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after { left: 3rem; }
-.detail-card .fields .field::after { left: 0; }
-.detail-card .list-head, .box .list-head { padding-inline: 0; }
-.detail-card .now-card { background: none; padding: 0; border-radius: 0; }
 
 /* ------------------------------------------------------------- каркас */
 
@@ -5856,15 +5856,6 @@ html.is-refreshing .load-line { visibility: hidden; }
   @media (max-width: 1099.98px) {
     .header .header-row .header-btn:not(.header-btn-square) .badge { position: static; transform: none; margin-inline-start: .375rem; }
     .header .header-row .header-btn:not(.header-btn-square):has(> [data-badge] > .badge) { padding-inline: .5rem; gap: 0; }
-  /* Аватар кабинета в шапке телефона (`x-ui.me-sheet`, 18.12.2026): отдельный кружок, как в App Store, — без стеклянной
-     подложки, площадка 44; фото или залитый человечек 40; бейдж — на правом верхнем углу, на экранах кабинета — лаймовое кольцо. */
-  .header-me { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; flex-shrink: 0; border-radius: 999px; color: var(--control-ink); -webkit-tap-highlight-color: transparent; }
-  .header-me > .avatar { box-shadow: var(--control-edge); }
-  /* Ростом кнопок шапки — 44 (18.12.2026, владелец: «почему аватарка такая маленькая»): круг человечка в рисунке — 81 % поля,
-     поэтому значок 54 с полями −5 (`x-ui.me-sheet`). */
-  .header-me[aria-current="page"]::after { content: ''; position: absolute; inset: -3px; border-radius: 999px; box-shadow: inset 0 0 0 2px var(--color-accent); pointer-events: none; }
-  .header-me .badge { position: absolute; top: -.125rem; right: -.25rem; min-width: 18px; height: 18px; padding-inline: 5px; font-size: 12px; line-height: 18px; background: var(--color-danger); color: #fff; }
-  .header-me:active { opacity: .6; }
   }
   .header .header-row .header-btn-square:has(.badge) { width: auto; padding-inline: .5rem .3125rem; gap: .3125rem; }
   .header .header-row .header-btn-square .badge { position: static; }
@@ -5875,6 +5866,15 @@ html.is-refreshing .load-line { visibility: hidden; }
   @media (hover: hover) { .header-glass .header-btn:not(.alarm-btn):hover { background: rgb(0 0 0 / .05); } }
   @media (hover: hover) { .dark .header-glass .header-btn:not(.alarm-btn):hover { background: rgb(255 255 255 / .08); } }
   .header-glass .header-btn.alarm-btn { border-radius: 999px; }
+  /* Аватар кабинета в шапке телефона (`x-ui.me-sheet`, 18.12.2026): отдельный кружок, как в App Store, — без стеклянной
+     подложки, площадка 44; фото или залитый человечек 40; бейдж — на правом верхнем углу, на экранах кабинета — лаймовое кольцо. */
+  .header-me { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; flex-shrink: 0; border-radius: 999px; color: var(--control-ink); -webkit-tap-highlight-color: transparent; }
+  .header-me > .avatar { box-shadow: var(--control-edge); }
+  /* Ростом кнопок шапки — 44 (18.12.2026, владелец: «почему аватарка такая маленькая»): круг человечка в рисунке — 81 % поля,
+     поэтому значок 54 с полями −5 (`x-ui.me-sheet`). */
+  .header-me[aria-current="page"]::after { content: ''; position: absolute; inset: -3px; border-radius: 999px; box-shadow: inset 0 0 0 2px var(--color-accent); pointer-events: none; }
+  .header-me .badge { position: absolute; top: -.125rem; right: -.25rem; min-width: 18px; height: 18px; padding-inline: 5px; font-size: 12px; line-height: 18px; background: var(--color-danger); color: #fff; }
+  .header-me:active { opacity: .6; }
 
   /* «‹ Раздел» слева на телефоне: капсула под палец, подпись обрезается. */
   /* Знак ПК на два ряда: xcar, P и L вписаны в одну коробку — одного размера на всех хостах (11.10.2026). */
@@ -5887,9 +5887,6 @@ html.is-refreshing .load-line { visibility: hidden; }
     .back-title { position: absolute; right: 100%; top: 50%; translate: -.75rem -50%; }
     /* Со строкой под названием (`sub`) — «‹» вровень с названием, а не посередине двух строк. */
     .has-sub > .back-title { top: 1.25rem; }
-  /* Счётчик задач CRM — ровно посередине и на узком телефоне (18.12.2026, владелец: «всегда по середине»): справа тема и аватар,
-     поэтому до 400 группы капсулы теснее, а не капсула сдвигается. */
-  @media (max-width: 399.98px) { .header .task-glass .tg-group { gap: .25rem; padding-inline: .375rem; } .header .task-glass { padding-inline: .125rem; } }
   }
   /* Пока «‹» в потоке (ПК уже 1400), строка под названием начинается под названием, а не под «‹». */
   @media (min-width: 768px) and (max-width: 1399.98px) {
@@ -5900,6 +5897,9 @@ html.is-refreshing .load-line { visibility: hidden; }
   .header-sq { height: 2.5rem; width: 2.5rem; border-radius: 0; }
   /* Телефон: кнопки шапки — 44, кружок бара iOS 26 (16.12.2026); ряды ПК — как были (решение начальника, там мышь). */
   @media (max-width: 767.98px) { .header .header-sq, .header .header-glass, .header .task-glass { height: 2.75rem; } .header .header-sq { width: 2.75rem; } }
+  /* Счётчик задач CRM — ровно посередине и на узком телефоне (18.12.2026, владелец: «всегда по середине»): справа тема и аватар,
+     поэтому до 400 группы капсулы теснее, а не капсула сдвигается. */
+  @media (max-width: 399.98px) { .header .task-glass .tg-group { gap: .25rem; padding-inline: .375rem; } .header .task-glass { padding-inline: .125rem; } }
   .header-h  { height: 1.875rem; }
 
   /* Ряд капсул: внешние углы 8px, между — полный радиус; в шапке край к знаку прямой (как в подвале, 11.10.2026 — у
@@ -6014,6 +6014,16 @@ html.is-refreshing .load-line { visibility: hidden; }
   .search-pic.is-icon, .search-pic.is-query { background: none; border-radius: 0; color: var(--color-ink-muted); }
   .search-pop .search-link, .search-pop .search-all { border-radius: var(--radius-m); }
   @media (hover: hover) { .search-link:hover, .search-all:hover { background: var(--color-hover); } }
+  .search-results [data-hit].is-active { background: var(--color-surface-3); }
+  .search-title { @apply block truncate text-base text-ink; }
+  .search-line { @apply mt-0.5 flex flex-wrap items-baseline text-sm text-ink-muted; column-gap: .3em; }
+  .search-line > .search-ref { margin-right: .3em; }
+  .search-line > :not(:last-child):not(.search-ref)::after { content: ','; }
+  /* Совпадение — начертанием 600, без лаймовой заливки (18.12.2026, «без заливки блоков цветом»; так горит запрос в Почте iOS). */
+  .search-mark { background: none; color: inherit; font-weight: 600; }
+  .search-do { flex-shrink: 0; padding-inline: .5rem .75rem; }
+  .search-do .pill { min-height: 1.75rem; padding-inline: .75rem; }
+  .search-none { @apply px-3 py-4 text-center text-sm text-ink-muted; }
   /* Нашлось другим проходом (`Search::run`): по какому запросу — серой строкой над группами, как «Результаты для» в поиске iOS. */
   .search-used { @apply px-3 text-sm text-ink-muted; }
   .search-screen .search-used { padding: .5rem 1rem 0; }
@@ -6066,16 +6076,6 @@ html.is-refreshing .load-line { visibility: hidden; }
   .search-screen-clear { display: flex; width: 1.375rem; height: 1.375rem; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 999px; background: var(--color-ink-muted); color: var(--float-bg); @apply tap-target-after; }
   .search-screen-clear[hidden] { display: none; }
   .search-screen-close { display: flex; width: 3.375rem; height: 3.375rem; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 999px; @apply surface-float; }
-  .search-results [data-hit].is-active { background: var(--color-surface-3); }
-  .search-title { @apply block truncate text-base text-ink; }
-  .search-line { @apply mt-0.5 flex flex-wrap items-baseline text-sm text-ink-muted; column-gap: .3em; }
-  .search-line > .search-ref { margin-right: .3em; }
-  .search-line > :not(:last-child):not(.search-ref)::after { content: ','; }
-  /* Совпадение — начертанием 600, без лаймовой заливки (18.12.2026, «без заливки блоков цветом»; так горит запрос в Почте iOS). */
-  .search-mark { background: none; color: inherit; font-weight: 600; }
-  .search-do { flex-shrink: 0; padding-inline: .5rem .75rem; }
-  .search-do .pill { min-height: 1.75rem; padding-inline: .75rem; }
-  .search-none { @apply px-3 py-4 text-center text-sm text-ink-muted; }
   .header-btn .badge, .btn .badge { position: absolute; top: -.25rem; inset-inline-end: -.25rem; }
 
   /* Подвал — над плашкой действий (--page-room). */
