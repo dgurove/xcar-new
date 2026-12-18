@@ -32,7 +32,10 @@ final class Needs
 
     public const SLIP = 'need:slip';
 
-    public const KINDS = [self::BUYER, self::SIGNED, self::PAY, self::ORIGINALS, self::FILE, self::SLIP];
+    /** Новый документ об оплате поставщику после пройденного шага оплаты (18.12.2026, `AskPaymentProof`): под просьбой — «Приложить». */
+    public const PROOF = 'need:proof';
+
+    public const KINDS = [self::BUYER, self::SIGNED, self::PAY, self::ORIGINALS, self::FILE, self::SLIP, self::PROOF];
 
     public static function is(?string $ask): bool
     {

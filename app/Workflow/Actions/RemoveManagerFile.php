@@ -46,7 +46,7 @@ final class RemoveManagerFile
         $position = $deal->offer?->position(Track::Sale);
         foreach (self::holders($deal, $media)->filter->done_at as $req) {
             // Доложен после пройденного шага (`AddPaymentProof`, 18.12.2026): шаг прошёл не им, убрать — ничего не вернуть.
-            if (self::addedLater($req, $media)) {
+            if (\App\Offers\Documents\PaymentProofPdf::isLate($req, $media)) {
                 continue;
             }
             if (! self::justPassed($req, $position)) {
@@ -114,13 +114,6 @@ final class RemoveManagerFile
             ->filter(fn (Requirement $r) => $r->getMedia('files')->contains(fn (Media $m) => $m->id === $media->id
                 || ($sha && $m->getCustomProperty('sha') === $sha)))
             ->values();
-    }
-
-    /** Лист лёг в просьбу позже её ответа (минута запаса: «Приложить» и ответ шага — одним запросом), а до него в ней уже были листы. */
-    private static function addedLater(Requirement $req, Media $media): bool
-    {
-        return (int) $media->model_id === $req->id && $media->created_at && $req->done_at && $media->created_at->gt($req->done_at->copy()->addMinute())
-            && $req->getMedia('files')->contains(fn (Media $m) => $m->id !== $media->id && $m->created_at?->lte($req->done_at->copy()->addMinute()));
     }
 
     /**

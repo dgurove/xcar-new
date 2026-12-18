@@ -18,6 +18,8 @@
     // Ход сделки сообщением менеджера (`ask` answer/act, `ManagerSays`) — обычный пузырь, кнопок под ним нет.
     // Напоминание площадки (`ask` need:…, `Chats\Needs`) — обычный пузырь: на него отвечают сообщением «… сами».
     $stepKeys = !$deleted && !$system && ($m->requirement_id || ($m->ask && !\App\Chats\ManagerSays::is($m) && !\App\Chats\Needs::is($m->ask)));
+    // Просьба нового документа об оплате (`Needs::PROOF`, 18.12.2026) — пузырь площадки с «Приложить» в сделку, пока не приложили.
+    $proofKeys = !$deleted && !$system && $m->ask === \App\Chats\Needs::PROOF && !$m->need_done_at;
     $docPick = !$deleted && !$stepKeys && ($docAsk ?? null) && $m->author_kind === AuthorKind::Participant && $m->files->isNotEmpty()
         && $m->created_at->gte($docAsk->created_at->copy()->subDays(2));
     // «Это…» в просмотре файла — файл в сделку (10.12.2026, `FileToDeal`): идущая сделка чата, сотруднику — любой, менеджеру — свой.
@@ -42,7 +44,7 @@
     $photoSized = $images->isNotEmpty() && $images->every(fn ($f) => $f->width && $f->height);
     $photoTop = $images->isNotEmpty() && !$authorShown && !$reply;
 @endphp
-<div class="msg {{ $system ? 'is-system' : ($mine ? 'is-mine' : 'is-their') }} {{ $cont ? 'is-cont' : '' }} {{ ($end ?? true) ? 'is-end' : '' }} {{ $mine && !$system && $m->seq <= $readSeq ? 'is-read' : '' }} {{ $m->edited_at && !$deleted ? 'is-edited' : '' }} {{ $photoOnly ? 'is-photo' : '' }} {{ $photoSized ? 'has-photo' : '' }} {{ $photoTop ? 'photo-top' : '' }} {{ $docs->isNotEmpty() ? 'has-file' : '' }} {{ $stepKeys || $docPick ? 'has-step' : '' }}" data-seq="{{ $m->seq }}" data-day="{{ $day }}" data-author="{{ $m->author_id ?? $m->author_kind->value }}" @if ($own) data-own @endif @if ($del) data-del @endif @if ($deleted) data-deleted @endif @if (!$system && !$readonly && !$deleted) data-action="contextmenu->chat#menu:prevent pointerdown->chat#press pointerup->chat#release pointercancel->chat#release pointermove->chat#drag" @endif>
+<div class="msg {{ $system ? 'is-system' : ($mine ? 'is-mine' : 'is-their') }} {{ $cont ? 'is-cont' : '' }} {{ ($end ?? true) ? 'is-end' : '' }} {{ $mine && !$system && $m->seq <= $readSeq ? 'is-read' : '' }} {{ $m->edited_at && !$deleted ? 'is-edited' : '' }} {{ $photoOnly ? 'is-photo' : '' }} {{ $photoSized ? 'has-photo' : '' }} {{ $photoTop ? 'photo-top' : '' }} {{ $docs->isNotEmpty() ? 'has-file' : '' }} {{ $stepKeys || $docPick || $proofKeys ? 'has-step' : '' }}" data-seq="{{ $m->seq }}" data-day="{{ $day }}" data-author="{{ $m->author_id ?? $m->author_kind->value }}" @if ($own) data-own @endif @if ($del) data-del @endif @if ($deleted) data-deleted @endif @if (!$system && !$readonly && !$deleted) data-action="contextmenu->chat#menu:prevent pointerdown->chat#press pointerup->chat#release pointercancel->chat#release pointermove->chat#drag" @endif>
     @if ($system)
         <div class="msg-system">{{ $m->text }}</div>
     @else
@@ -96,6 +98,8 @@
             @else
                 <x-chat.step-keys :message="$m" :chat="$chat" :user="$user" :readonly="$readonly"/>
             @endif
+        @elseif ($proofKeys)
+            <x-chat.proof-keys :message="$m" :chat="$chat" :user="$user"/>
         @elseif ($docPick)
             <x-chat.doc-pick :message="$m" :ask="$docAsk" :user="$user" :chat="$chat"/>
         @endif

@@ -10,4 +10,6 @@
         @include('admin.car.money-body')
         <a href="/offers/{{ $n }}" class="btn btn-quiet w-full">Открыть сделку<x-ui.chevron class="ml-1"/></a>
     </div>
+    {{-- Окно письма (18.12.2026): «Отправить поставщику» у договора и нового документа об оплате открывают его (`letters:open`). --}}
+    <x-mail.window :title="$offer->titleWithYear()"/>
 </x-ui.shell>

@@ -7,6 +7,7 @@ use App\Billing\Actions\SwapPaymentProof;
 use App\Chats\ChatFiles;
 use App\Chats\Message;
 use App\Media\PhotosPdf;
+use App\Offers\Actions\AskPaymentProof;
 use App\Offers\Deal;
 use App\Offers\Documents\PaymentProofPdf;
 use App\Workflow\Actions\AttachChatFiles;
@@ -112,6 +113,21 @@ final class PaymentProofController
         }
         Requirement::closeOpen($deal, $exit->stage_id, ['exit' => $exit->label, 'closed_by' => 'staff', 'by' => $request->user()->id]);
         $take($deal->offer, $exit, Actor::Manager, $request->user(), ['for' => 'manager']);
+    }
+
+    /**
+     * «Попросить новый документ» (18.12.2026, `AskPaymentProof`): причина чипом или своими словами — менеджеру в чат с «Приложить».
+     */
+    public function ask(Request $request, Deal $deal, AskPaymentProof $ask)
+    {
+        $data = $request->validate(['pick' => ['required', 'string', 'max:300'], 'note' => ['nullable', 'string', 'max:300']]);
+        $why = $data['pick'] === 'other' ? trim((string) ($data['note'] ?? '')) : $data['pick'];
+        if ($data['pick'] === 'other' && $why === '') {
+            throw ValidationException::withMessages(['note' => 'Что не так с документом?']);
+        }
+        $ask($deal, $why, $request->user());
+
+        return back()->with('toast', 'Попросили у менеджера');
     }
 
     /** «Это оплата ООО «ПРАЙМ»»: платёжка поставщику — на самом деле чек нашего счёта (`SwapPaymentProof`, 16.11.2026). */

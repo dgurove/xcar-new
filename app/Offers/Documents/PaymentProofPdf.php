@@ -37,6 +37,27 @@ final class PaymentProofPdf
         return self::requirement($deal)?->getMedia('files')->sortBy('order_column')->values() ?? collect();
     }
 
+    /**
+     * Лист доложен после ответа шага (`AddPaymentProof`, 18.12.2026): лёг позже ответа (минута запаса — «Приложить» и ответ шага
+     * одним запросом), а до него в просьбе уже были листы. Такой лист уходит поставщику сам по себе (`late`), менеджер убирает его
+     * сам (`RemoveManagerFile`).
+     */
+    public static function isLate(Requirement $req, Media $media): bool
+    {
+        $edge = $req->done_at?->copy()->addMinute();
+
+        return $edge && (int) $media->model_id === $req->id && $media->created_at?->gt($edge)
+            && $req->getMedia('files')->contains(fn (Media $m) => $m->id !== $media->id && $m->created_at?->lte($edge));
+    }
+
+    /** Доложенные после ответа шага листы, по порядку. @return Collection<int, Media> */
+    public static function late(Deal $deal): Collection
+    {
+        $req = self::requirement($deal);
+
+        return $req?->done_at ? self::files($deal)->filter(fn (Media $m) => self::isLate($req, $m))->values() : collect();
+    }
+
     /** null — нечего собрать. Сборка — `ScanBundle`, та же у подписанного договора. */
     public static function render(Deal $deal): ?string
     {

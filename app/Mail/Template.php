@@ -316,6 +316,18 @@ class Template extends Model implements HasMedia
      * своего, пока у сделки `reissue_at`. Тема — как у шаблона шага. Заводится при первом переключении,
      * дальше правится в настройках почты.
      */
+    /**
+     * Новый документ об оплате поставщику (18.12.2026, `AddPaymentProof`): ответом в его ветку, во вложении только доложенный лист —
+     * прежний чек поставщик уже видел. Правится в настройках почты.
+     */
+    public static function newProof(): self
+    {
+        return self::firstOrCreate(['scope' => Scope::Offers, 'name' => 'Поставщику: новый документ об оплате'], [
+            'subject' => '{{ claim_ref }}',
+            'body' => "Здравствуйте!\n\nНаправляем новый документ об оплате за {{ car }} ({{ claim_ref }}), во вложении.",
+        ]);
+    }
+
     public static function reissue(?self $base = null): self
     {
         return self::firstOrCreate(['scope' => Scope::Offers, 'name' => 'Поставщику: перевыставить счёт'], [

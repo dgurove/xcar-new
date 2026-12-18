@@ -58,6 +58,8 @@
     // Шаг оплаты пройден документом — его листы строками, пока сделка идёт, и после подтверждения поставщиком тоже: поставщик бывает
     // просит новый документ (18.12.2026, Freelander 0810/046/01208/25), «Приложить ещё» — `AddPaymentProof`.
     $paidProof = $toSupplier && $mine ? $deal->paidProof() : null;
+    // Сотрудник попросил новый документ (`AskPaymentProof`) — что просили серой фразой и лаймовая кнопка, пока не приложил.
+    $proofAsk = $paidProof ? \App\Chats\Needs::open($deal, \App\Chats\Needs::PROOF) : null;
     $proofs = $toSupplier ? (($paidProof ?? $deal->sentPaymentProof())?->getMedia('files') ?? collect()) : collect();
     // На шаге оплаты поставщику уже приложенные, но ещё не ответившие шаг листы — тоже платёжками.
     $stepProofs = $supplierStep ? $requirement->getMedia('files') : collect();
@@ -193,8 +195,10 @@
                         @if ($paidProof && ! $supplierStep)
                             {{-- Ещё документ к той же оплате (18.12.2026): шаг не трогаем, сотрудникам — уведомление переслать поставщику. --}}
                             <div class="send-under">
+                                @if ($proofAsk)<p class="mb-3 text-sm text-ink-muted">{{ $proofAsk->text }}</p>@endif
                                 <x-ui.photo-pdf :id="'paid-proof-'.$deal->id" :url="'/deals/'.$deal->id.'/pay-proof/doc'" title="Документ об оплате" :name="'Документ об оплате '.$deal->offer->title()" icon="attach" always
-                                    label="Приложить ещё" button="btn btn-s btn-quiet w-full gap-2"/>
+                                    :label="$proofAsk ? 'Приложить новый документ' : 'Приложить ещё'"
+                                    :button="\Illuminate\Support\Arr::toCssClasses(['btn btn-s w-full gap-2', 'btn-accent' => $proofAsk, 'btn-quiet' => ! $proofAsk])"/>
                             </div>
                         @endif
                         @if ($supplierStep && $cityHere)

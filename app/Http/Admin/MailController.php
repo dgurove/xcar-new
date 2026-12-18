@@ -67,6 +67,7 @@ use App\Offers\Actions\StampDealMoney;
 use App\Offers\AuctionWinner;
 use App\Offers\ContractNumber;
 use App\Offers\Deal;
+use App\Offers\OfferEventType;
 use App\Offers\DealContract;
 use App\Offers\DkpDocument;
 use App\Offers\Documents\PaymentProofPdf;
@@ -986,6 +987,13 @@ class MailController
                 $defaults['files'][] = $outbox->put($name, $bytes);
             }
         }
+        // «Отправить поставщику» у доложенного документа об оплате (18.12.2026, `AddPaymentProof`): во вложении только он — прежний
+        // чек поставщик уже видел; ушло — у строки «ушёл поставщику» (`proof`).
+        $lateProof = $sale && $offer?->deal && ctype_digit((string) $request->query('proof'))
+            ? PaymentProofPdf::late($offer->deal)->firstWhere('id', (int) $request->query('proof')) : null;
+        if ($lateProof && ! $request->old() && is_file($lateProof->getPath())) {
+            $defaults['files'][] = $outbox->put(PaymentProofPdf::fileName($offer->deal), file_get_contents($lateProof->getPath()));
+        }
         if ($invoice && ! $request->old()) {
             foreach (array_intersect(['file', 'act'], $send === 'act' ? ['act'] : ($send === 'invoice' ? ['file'] : ['file', 'act'])) as $collection) {
                 foreach ($invoice->getMedia($collection) as $media) {
@@ -1069,6 +1077,7 @@ class MailController
             // «Напомнить поставщику» (08.12.2026: нажатие — только редактор): ушло — «Напомнили …» и журнал, как у автомата.
             'nudgeKind' => $offer && array_key_exists((string) $request->query('nudge'), SupplierNudge::ASKS) ? (string) $request->query('nudge') : null,
             'dealDocs' => (bool) $dealDocs,
+            'proof' => $lateProof?->id,
             // На сверку живой документ без прежнего счёта — отправка закрепляет номер (`closing_review`); исправленный на сверку — как был.
             'closing' => $closing && (! $review || $reviewLive) ? $request->query('closing') : null, 'closingReview' => $reviewLive, 'closingReplaces' => $closing[2]?->id ?? null, 'closingFiles' => $closingFiles, 'closingSend' => $send,
             'closingThread' => $closing ? $request->query('closing') : null, 'closingAccountant' => $accountant,
@@ -1371,6 +1380,12 @@ class MailController
             if ($deal->hasContract() && DealContract::for($deal)->sendable() && ! DealContract::for($deal)->shown_at) {
                 $show->contract($deal, $request->user());
             }
+        }
+        // Доложенный документ об оплате ушёл поставщику (`AddPaymentProof`): отметка у листа и строка «Истории».
+        if ($this->scope === Scope::Offers && ! empty($data['proof']) && ! empty($data['offer']) && ($proofDeal = Deal::where('offer_id', $data['offer'])->active()->first())
+            && ($sentProof = PaymentProofPdf::late($proofDeal)->firstWhere('id', (int) $data['proof']))) {
+            $sentProof->setCustomProperty('supplier_letter', $message->id)->setCustomProperty('supplier_sent_at', now()->toIso8601String())->save();
+            $proofDeal->offer->log(OfferEventType::Note, $request->user(), ['text' => 'Новый документ об оплате ушёл поставщику', 'letter' => $message->id]);
         }
         if ($this->scope === Scope::Park && ! empty($data['vehicle']) && $message->thread && ! $message->thread->vehicle_id) {
             $message->thread->update(['vehicle_id' => $data['vehicle']]);
@@ -2028,6 +2043,7 @@ class MailController
             'invoice' => ['nullable', 'integer'],
             'report' => ['nullable', 'in:release'],
             'deal_docs' => ['nullable', 'boolean'],
+            'proof' => ['nullable', 'integer'],
             'closing' => ['nullable', 'string', 'max:80'],
             'closing_replaces' => ['nullable', 'integer'],
             'closing_label' => ['nullable', 'string', 'max:60'],

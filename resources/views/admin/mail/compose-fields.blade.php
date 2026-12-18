@@ -53,6 +53,8 @@
 {{-- Письмо поставщику о вывозе (`Logistics\PickupLetters`): ушло — дело вывоза закрыто. --}}
 @if ($pickupLetter ?? null)<input type="hidden" name="pickup_letter" value="{{ old('pickup_letter', $pickupLetter) }}">@endif
 @if ($nudgeKind ?? null)<input type="hidden" name="nudge" value="{{ old('nudge', $nudgeKind) }}">@endif
+{{-- Доложенный документ об оплате поставщику (`AddPaymentProof`): ушло — «ушёл поставщику» у листа. --}}
+@if ($proof ?? null)<input type="hidden" name="proof" value="{{ old('proof', $proof) }}">@endif
 {{-- Доп. запрос поставщику: что отмечено — с письмом (`mail_messages.requests`, «История», чат менеджера). --}}
 @if (($extra ?? null) !== null)
     @foreach ($extra as $t)<input type="hidden" name="extra[]" value="{{ $t->id }}">@endforeach

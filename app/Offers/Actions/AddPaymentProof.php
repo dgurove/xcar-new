@@ -3,6 +3,7 @@
 namespace App\Offers\Actions;
 
 use App\Chats\ManagerSays;
+use App\Chats\Needs;
 use App\Live\RefreshDeal;
 use App\Notifications\DealEventNotice;
 use App\Notifications\Notify;
@@ -41,13 +42,18 @@ final class AddPaymentProof
         $offer = $deal->offer;
         $manager = ManagerSays::own($by) && $deal->buyer_id === $by->id;
 
-        DB::transaction(function () use ($deal, $offer, $by, $media, $chat, $manager) {
+        // Просили «Попросить новый документ» (`AskPaymentProof`) — ответ ей цитатой, просьба закрыта.
+        $asked = Needs::open($deal, Needs::PROOF);
+
+        DB::transaction(function () use ($deal, $offer, $by, $media, $chat, $manager, $asked) {
             // Из чата строку «Истории» пишет `FileToDeal` («Документ об оплате из чата перенесён в сделку»), и файл уже в чате.
             if (! $chat) {
                 $offer->log(OfferEventType::Note, $by, ['text' => 'Новый документ об оплате приложил '.$by->shortName()]);
                 // Сам менеджер с сайта — его сообщением с файлом: в чате видно, что и когда.
-                $manager && ManagerSays::post($offer, $by, 'Приложил новый документ об оплате', media: [$media]);
+                $manager && ManagerSays::post($offer, $by, 'Приложил новый документ об оплате', $asked, media: [$media]);
             }
+            // Сотрудник за менеджера — площадка отвечает на просьбу «приложили сами»; менеджер сам — только отметка.
+            Needs::done($deal, Needs::PROOF, $by, 'Документ об оплате приложили сами');
             DB::afterCommit(fn () => Notify::toDeals(DealEventNotice::paymentProofAdded($deal, $by), $by));
         });
         RefreshDeal::of($deal);
