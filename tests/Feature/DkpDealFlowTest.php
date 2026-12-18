@@ -127,6 +127,32 @@ class DkpDealFlowTest extends TestCase
         $this->assertSame('Сделка закрыта', $offer->fresh()->stage()->name);
     }
 
+    /**
+     * Подписанный договор приложили файлом (`MarkContractSigned::advance` ставит сделку дальше без выхода, 18.12.2026: у Орлова и
+     * Макарова оплаченный подбор, а шаг «Оплата подбора» ждал и слал «нужно оплатить подбор») — шаг проходит сам, как и кнопкой.
+     */
+    public function test_paid_before_contract_closes_when_contract_attached_by_file(): void
+    {
+        [$offer, $deal] = $this->deal();
+        app(RecordPayment::class)($deal->issuedInvoices()->sole(), $this->admin, 80000, now(), PaymentSource::Bank);
+        $this->walkTo($offer, $deal, 'Подписанный договор');
+
+        app(\App\Offers\Actions\MarkContractSigned::class)->advance($deal->fresh(), $this->manager);
+
+        $this->assertSame('Сделка закрыта', $offer->fresh()->stage()->name);
+    }
+
+    /** Не оплачен — шаг «Оплата подбора» ждёт, как ждал. */
+    public function test_unpaid_waits_on_selection_after_contract_by_file(): void
+    {
+        [$offer, $deal] = $this->deal();
+        $this->walkTo($offer, $deal, 'Подписанный договор');
+
+        app(\App\Offers\Actions\MarkContractSigned::class)->advance($deal->fresh(), $this->manager);
+
+        $this->assertSame('Оплата подбора', $offer->fresh()->stage()->name);
+    }
+
     /** Ссылка после согласования — ровно 80 000, без плательщика (18.11.2026): «Получить ссылку» с именем его не ставит. */
     public function test_link_is_80_and_follows_invoice_payer(): void
     {

@@ -1364,11 +1364,16 @@ class Deal extends Model implements HasMedia
         // Гаражная «платит менеджер» у «страховой напрямую» (13.11.2026, Сергей Николаев берёт себе, Альфе платит сам): счёт
         // поставщик выставит на покупателя — его указывают так же; «платим мы» — на наше юрлицо, покупатель не нужен.
         if ($this->isGarage() && ! $this->buyerLater()) {
-            return $this->isGarageManager() && ! $this->hasContract() && $this->buyerAhead();
+            $needs = $this->isGarageManager() && ! $this->hasContract() && $this->buyerAhead();
+        } else {
+            // Договор прямой сделки — пустой бланк (`DealContract::blank`, 11.12.2026): покупатель для него не нужен.
+            $needs = ($this->hasContract() && ! $this->isDkp()) || $this->buyerAhead();
         }
 
-        // Договор прямой сделки — пустой бланк (`DealContract::blank`, 11.12.2026): покупатель для него не нужен.
-        return ($this->hasContract() && ! $this->isDkp()) || $this->buyerAhead();
+        // Подписанный договор приложен файлом (шаг «Подписанный договор», 18.12.2026, JAC 2610142045: договор 05.12, а 16.12
+        // Макарову встало «Приложить свой паспорт») — то же, что отметка: покупатель больше не нужен. Отметку не ставим — она
+        // двигает шаги (`MarkContractSigned::advance`). Последней: файлы смотрим, только когда покупатель иначе нужен.
+        return $needs && \App\Offers\Documents\SignedContractPdf::files($this)->isEmpty();
     }
 
     /**
