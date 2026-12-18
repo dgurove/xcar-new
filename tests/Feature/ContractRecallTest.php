@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Billing\Invoice;
+use App\Billing\Party;
 use App\Notifications\DocRecalledNotice;
 use App\Offers\Actions\AcceptBid;
 use App\Offers\Actions\EditContract;
@@ -13,6 +14,7 @@ use App\Offers\ContractEdit;
 use App\Offers\Deal;
 use App\Offers\DealContract;
 use App\Offers\DealScheme;
+use App\Offers\Dkp\Contract;
 use App\Offers\Offer;
 use App\Offers\OfferState;
 use App\Users\Role;
@@ -25,6 +27,7 @@ use App\Workflow\Stage;
 use App\Workflow\Track;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -66,7 +69,7 @@ class ContractRecallTest extends TestCase
             'name' => 'Файзулаев Комил', 'birth_at' => '1985-05-05', 'passport' => '11 11 111111', 'passport_issued' => 'ГУ МВД', 'passport_issued_at' => '2010-10-10', 'reg_address' => 'г. Москва']], $this->manager);
         $this->passportFor($deal->fresh()->contract->buyer);
         // Собственник по договору комиссии — Совкомбанк: без него договор ПРАЙМ не готов.
-        $owner = \App\Billing\Party::create(['kind' => 'company', 'name' => 'ПАО «Совкомбанк»', 'inn' => '4401116480']);
+        $owner = Party::create(['kind' => 'company', 'name' => 'ПАО «Совкомбанк»', 'inn' => '4401116480']);
         DealContract::for($deal->fresh())->update(['seller_party_id' => $owner->id]);
 
         return $deal->fresh();
@@ -147,7 +150,10 @@ class ContractRecallTest extends TestCase
         $this->assertTrue(ContractEdit::has($deal->fresh()));
         $this->delete($this->crm.'/work/deals/'.$deal->id.'/contract/edited')->assertRedirect();
         $this->assertFalse(ContractEdit::has($deal->fresh()));
+        // PDF собирает LibreOffice (в тестах его нет) — кэш по отпечатку Word, тот же ключ, что у `Dkp\Contract::pdf`.
+        Cache::put(Contract::pdfKey(Contract::build($deal->fresh())), '%PDF-1.4 dkp', 60);
         $this->assertStringStartsWith('%PDF', $this->get($this->crm.'/work/deals/'.$deal->id.'/dkp.pdf')->assertOk()->getContent());
+        $this->assertStringStartsWith('PK', $this->get($this->crm.'/work/deals/'.$deal->id.'/dkp.docx')->assertOk()->getContent());
 
         // Приложен подписанный — отозвать отправленный нельзя.
         app(ShowToManager::class)->contract($deal->fresh(), $this->admin);
@@ -165,18 +171,21 @@ class ContractRecallTest extends TestCase
         $this->assertTrue(ContractEdit::stale($deal->fresh()));
     }
 
-    public function test_word_markup_keeps_borders_blanks_and_act_page(): void
+    public function test_word_lines_keep_values_on_them(): void
     {
         $deal = $this->deal();
-        $html = \App\Offers\DkpWord::html($deal);
-        // Таблица ТС — рамкой, линии для ручки — подчёркиваниями, акт — с новой страницы, ни кнопки печати, ни «ОБРАЗЕЦ».
-        $this->assertMatchesRegularExpression('/<table class="car"[^>]*border="1"/', $html);
-        $this->assertStringNotContainsString('class="blank"', $html);
-        $this->assertStringContainsString('____', $html);
-        $this->assertStringContainsString('page-break-before: always', $html);
-        $this->assertStringNotContainsString('Печать', $html);
-        $this->assertStringNotContainsString('ОБРАЗЕЦ', $html);
-        // Реквизиты с заголовком раздела — одной строкой таблицы (не разрываются ни в PDF, ни в Word).
-        $this->assertMatchesRegularExpression('/<table class="keep-block"[^>]*>\s*<tr>\s*<td[^>]*>\s*<div class="sec">6\./u', $html);
+        $xml = Contract::build($deal)->xml();
+        // Линии — подчёркнутой табуляцией и неразрывными пробелами, значение — подчёркнутым текстом в линии, таблица ТС рамкой,
+        // акт — своим разделом (с новой страницы), «ОБРАЗЕЦ» нет.
+        $this->assertStringContainsString('<w:u w:val="single" w:color="000000"/><w:lang w:val="ru-RU"/></w:rPr><w:t xml:space="preserve">'."\u{00a0}", $xml);
+        $this->assertMatchesRegularExpression('/<w:u w:val="single"[^>]*\/><w:lang w:val="ru-RU"\/><\/w:rPr><w:t xml:space="preserve">Файзулаев Комил<\/w:t>/u', $xml);
+        $this->assertStringContainsString('<w:insideH w:val="single"', $xml);
+        $this->assertSame(2, substr_count($xml, '<w:sectPr>'));
+        $this->assertStringNotContainsString('ОБРАЗЕЦ', $xml);
+        // Данные сделки жёлтым — только в Word на скачивание; PDF и отпечаток (эта разметка) — без. Наши реквизиты — без.
+        $this->assertStringNotContainsString('w:highlight', $xml);
+        $word = Contract::build($deal, marks: true)->xml();
+        $this->assertMatchesRegularExpression('/<w:highlight w:val="yellow"\/><w:u [^>]*\/><w:lang w:val="ru-RU"\/><\/w:rPr><w:t xml:space="preserve">Файзулаев Комил<\/w:t>/u', $word);
+        $this->assertDoesNotMatchRegularExpression('/<w:highlight[^>]*\/>(?:<w:u [^>]*\/>)?<w:lang w:val="ru-RU"\/><\/w:rPr><w:t xml:space="preserve">[^<]*ПРАЙМ/u', $word);
     }
 }

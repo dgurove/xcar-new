@@ -9,9 +9,9 @@ use App\Offers\ContractEdit;
 use App\Offers\Deal;
 use App\Offers\DealContract;
 use App\Offers\DkpDocument;
-use App\Offers\DkpWord;
+use App\Offers\Dkp\Contract;
 use App\Support\Money;
-use App\Support\Pdf;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -632,23 +632,20 @@ class DealContractController
     }
 
     /**
-     * Договор файлом — одна дверь CRM и кабинета менеджера (19.11.2026): `pdf`, `docx` (Word, `DkpWord`) или `html` — страница
-     * печати. Есть исправленный (`ContractEdit`) — отдаётся он: PDF — его PDF, Word — сам файл (приложили PDF — Word нет),
-     * страница — его PDF. Иначе — сформированный из данных сделки сейчас.
+     * Договор файлом — одна дверь CRM и кабинета менеджера (19.11.2026): `pdf`, `docx` или `html` (уводит на PDF). Есть
+     * исправленный (`ContractEdit`) — отдаётся он: PDF — его PDF, Word — сам файл (приложили PDF — Word нет). Иначе — собранный из
+     * данных сделки сейчас (`Offers\Dkp\Contract`, 18.12.2026): Word — сборщиком, PDF — LibreOffice из того же Word. Пустой бланк
+     * прямой сделки (`DealContract::isTemplate`) — «Шаблон договора и акта».
      */
     public static function file(Deal $deal, string $format, bool $attachment = false)
     {
-        // Бланк прямой сделки (`DealContract::blank`, 11.12.2026) — готовые файлы: Word собран сразу в Word (поля — подчёркнутой
-        // табуляцией, подсказки под ними, `scripts/dkp-blank`), PDF — из него же. Данных сделки в нём нет, заполненного варианта тоже.
-        if (DealContract::for($deal)->blank()) {
-            $word = $format === 'docx';
-            $bytes = (string) file_get_contents(resource_path('docs/dkp-blank.'.($word ? 'docx' : 'pdf')));
-
-            return self::download($bytes, 'Шаблон договора и акта.'.($word ? 'docx' : 'pdf'),
-                $word ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : 'application/pdf', $attachment || $word);
+        // Страницы печати больше нет: договор — Word, его PDF и открывают.
+        if ($format === 'html') {
+            return redirect(request()->getPathInfo().'.pdf');
         }
-        $name = preg_replace('/\.pdf$/', '', (new DkpDocument(DealContract::for($deal)))->fileName());
-        if (ContractEdit::has($deal)) {
+        $contract = DealContract::for($deal);
+        $name = $contract->isTemplate() ? 'Шаблон договора и акта' : preg_replace('/\.pdf$/', '', (new DkpDocument($contract))->fileName());
+        if (! $contract->blank() && ContractEdit::has($deal)) {
             $media = $format === 'docx' ? (ContractEdit::hasWord($deal) ? ContractEdit::original($deal) : null) : ContractEdit::pdf($deal);
             abort_if($media === null, 404);
             $ext = strtolower(pathinfo($media->file_name, PATHINFO_EXTENSION));
@@ -657,21 +654,18 @@ class DealContractController
         }
 
         if ($format === 'docx') {
-            // LibreOffice не отработал (нет в окружении, завис) — словами, а не 500: PDF при этом скачивается как обычно.
-            try {
-                $bytes = DkpWord::docx($deal);
-            } catch (\RuntimeException $e) {
-                report($e);
-                abort(503, 'Word сейчас не собрать, есть PDF');
-            }
-
-            return self::download($bytes, $name.'.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', true);
+            return self::download(Contract::docx($deal), $name.'.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', true);
+        }
+        // PDF — через LibreOffice; не отработал (завис, нет в окружении, очередь сборок не дождалась) — словами, а не 500: Word при
+        // этом скачивается.
+        try {
+            $pdf = Contract::pdf($deal);
+        } catch (\RuntimeException|LockTimeoutException $e) {
+            report($e);
+            abort(503, 'PDF сейчас не собрать, есть Word');
         }
 
-        return match ($format) {
-            'pdf' => self::document($deal, true),
-            default => self::document($deal, false),
-        };
+        return self::download($pdf, $name.'.pdf', 'application/pdf', $attachment);
     }
 
     private static function prefetch(Request $request): bool
@@ -683,29 +677,5 @@ class DealContractController
     {
         return response($bytes, 200, ['Content-Type' => $mime, 'Cache-Control' => 'private, no-store',
             'Content-Disposition' => ($attachment ? 'attachment' : 'inline').'; filename="'.Str::ascii($name).'"; filename*=UTF-8\'\''.rawurlencode($name)]);
-    }
-
-    /**
-     * Договор страницей или PDF — одна дверь для CRM и кабинета менеджера. Вид по шаблону владельца (19.10.2026):
-     * физлицо физлицу или ДКП с актом от ПРАЙМ / Р.О.С. (`DealContract::form`), данные собирает `DkpDocument`.
-     */
-    public static function document(Deal $deal, bool $pdf, bool $word = false)
-    {
-        $contract = DealContract::for($deal)->load(['seller', 'buyer.party', 'deal.offer.car', 'deal.buyer']);
-        $doc = new DkpDocument($contract);
-        // ПРАЙМ — новый шаблон с договором комиссии (14.11.2026), Р.О.С. — прежний.
-        $view = match ($contract->form()) {
-            'owner' => 'deals.docs.dkp.owner', 'prime' => 'deals.docs.dkp.prime', default => 'deals.docs.dkp.sale'
-        };
-        if (! $pdf) {
-            // Word (`Offers\DkpWord`) — та же разметка без печати, номеров страниц и знака «ОБРАЗЕЦ».
-            return view($view, ['doc' => $doc] + ($word ? ['word' => true] : []));
-        }
-        $name = $doc->fileName();
-
-        return response(Pdf::render($view, ['doc' => $doc]), 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="'.Str::ascii($name).'"; filename*=UTF-8\'\''.rawurlencode($name),
-        ]);
     }
 }

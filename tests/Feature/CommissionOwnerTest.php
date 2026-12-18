@@ -10,7 +10,7 @@ use App\Offers\Actions\PlaceBid;
 use App\Offers\Deal;
 use App\Offers\DealContract;
 use App\Offers\DealScheme;
-use App\Offers\DkpDocument;
+use App\Offers\Dkp\Contract;
 use App\Offers\Offer;
 use App\Offers\OfferState;
 use App\Users\Role;
@@ -96,7 +96,7 @@ class CommissionOwnerTest extends TestCase
         // Сам поставщик — одним нажатием, его сторона.
         $this->put($url, ['mode' => 'vendor'])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame($vendorParty->id, DealContract::for($deal->fresh())->seller_party_id);
-        $this->assertStringContainsString('АО «Совкомбанк страхование» (ИНН', strip_tags((string) (new DkpDocument(DealContract::for($deal->fresh())))->owner()));
+        $this->assertStringContainsString('АО «Совкомбанк страхование» (ИНН', $this->contractText($deal->fresh()));
 
         // ИП полями: банк и адрес не обязательны.
         $this->put($url, ['mode' => 'new', 'owner' => ['kind' => 'ip', 'name' => 'Петров Пётр Петрович', 'inn' => '344222299000', 'ogrn' => '318344300012345']])
@@ -106,14 +106,14 @@ class CommissionOwnerTest extends TestCase
         $this->assertSame(PartyKind::Entrepreneur, $ip->kind);
         $this->assertNotSame($vendorParty->id, $ip->id);
         $this->assertTrue($contract->ownerReady());
-        $this->assertSame('Индивидуальный предприниматель Петров Пётр Петрович (ОГРНИП 318344300012345, ИНН 344222299000)', strip_tags((string) (new DkpDocument($contract))->owner()));
+        $this->assertStringContainsString('которым является Индивидуальный предприниматель Петров Пётр Петрович (ОГРНИП 318344300012345, ИНН 344222299000),', $this->contractText($deal->fresh()));
 
         // Распознали не так — поправить: организация, та же сторона.
         $this->put($url, ['mode' => 'edit', 'owner' => ['kind' => 'company', 'org' => 'ООО «Ромашка»', 'inn' => '7727467841', 'ogrn' => '1027700000000']])
             ->assertRedirect()->assertSessionHasNoErrors();
         $contract = DealContract::for($deal->fresh());
         $this->assertSame($ip->id, $contract->seller_party_id);
-        $this->assertSame('ООО «Ромашка» (ОГРН 1027700000000, ИНН 7727467841)', strip_tags((string) (new DkpDocument($contract))->owner()));
+        $this->assertStringContainsString('которым является ООО «Ромашка» (ОГРН 1027700000000, ИНН 7727467841),', $this->contractText($deal->fresh()));
 
         // Сторону поставщика правка не трогает — заводит свою.
         $this->put($url, ['mode' => 'vendor']);
@@ -146,5 +146,13 @@ class CommissionOwnerTest extends TestCase
         $this->assertSame(900000, $deal->supplierCost());
         $this->assertSame(900000, (int) $deal->offer->floor_price);
         $this->get($page)->assertOk()->assertDontSee('Исправить')->assertDontSee('Закупочная у менеджера');
+    }
+
+    /** Текст собранного договора одной строкой: линии «____» (неразрывные пробелы вокруг значения) — без пробелов у скобок и запятых. */
+    private function contractText(Deal $deal): string
+    {
+        $text = preg_replace('/\s+/u', ' ', str_replace("\u{00a0}", ' ', strip_tags(str_replace('</w:p>', "\n", Contract::build($deal)->xml()))));
+
+        return preg_replace('/ ([),])/u', '$1', $text);
     }
 }

@@ -10,13 +10,11 @@ use App\Cars\Category;
 use App\Support\Money;
 use App\Support\Plural;
 use App\Support\Words;
-use Illuminate\Support\HtmlString;
 
 /**
- * Что подставляется в ДКП (19.10.2026, по шаблонам владельца): виды `deals/docs/dkp-owner` (физлицо физлицу,
- * Т-Страхование) и `deals/docs/dkp-sale` (ДКП и акт от ПРАЙМ / Р.О.С.) берут готовые строки отсюда и сами ничего не
- * считают. Пустое — `null`, вид рисует линию для ручки (`v`). Род («гражданка», «именуемая») — по отчеству
- * (`Party::isFemale`). Вёрстка — по ГОСТ Р 7.0.97-2016 (`deals/docs/dkp/style`).
+ * Что подставляется в ДКП (19.10.2026, по шаблонам владельца): тексты `Offers\Dkp\{OwnerText,PrimeText,RosText}` (с 18.12.2026 —
+ * сразу Word, `Offers\Dkp\Docx`) берут готовые строки отсюда и сами ничего не считают. Пустое — `null`, в договоре — линия «____». Род («гражданка», «именуемая») — по отчеству
+ * (`Party::isFemale`).
  */
 final class DkpDocument
 {
@@ -39,18 +37,6 @@ final class DkpDocument
         $this->buyer = $contract->buyerParty();
     }
 
-    /**
-     * Значение в текст договора; пустое — линия для ручки нужной ширины. Линия — блок, а не «______»: подчёркивания —
-     * одно неразрывное слово, и выравнивание по ширине растягивало строку перед ним дырами (19.10.2026, владелец: «криво»).
-     */
-    public function v(mixed $value, int $mm = 30): HtmlString
-    {
-        // Короткие коды («ПР-15/2026», дата) не рвутся по дефису.
-        $text = filled($value) ? e($value) : null;
-
-        return new HtmlString($text === null ? '<span class="blank" style="width:'.$mm.'mm"></span>' : (mb_strlen($text) <= 20 ? '<span class="nb">'.$text.'</span>' : $text));
-    }
-
     /** Расшифровка подписи по ГОСТ: инициалы перед фамилией — «А. В. Кузнецов»; у организации — её руководитель. */
     public function signature(?Party $p): ?string
     {
@@ -63,12 +49,6 @@ final class DkpDocument
         $initials = preg_split('/(?<=\.)(?=\S)|\s+/u', implode(' ', array_slice($parts, 1)));
 
         return implode(' ', array_map(fn ($w) => mb_substr($w, 0, 1).'.', array_filter($initials))).' '.$parts[0];
-    }
-
-    /** Договор ещё не собран (`DealContract::missing`) — открыть может только сотрудник, на листах «Черновик». */
-    public function draft(): bool
-    {
-        return ! $this->contract->isReady();
     }
 
     public function form(): string
@@ -99,7 +79,7 @@ final class DkpDocument
 
     public function title(): string
     {
-        return trim('ДКП '.($this->number() ?? '').' '.$this->offer->titleWithYear());
+        return preg_replace('/\s+/u', ' ', trim('ДКП '.($this->number() ?? '').' '.$this->offer->titleWithYear()));
     }
 
     /** Имя файла: «ДКП ПР-15-2026 Chery Tiggo 7 Pro, 2024.pdf». */
@@ -198,31 +178,6 @@ final class DkpDocument
     public function commissionNo(): ?string
     {
         return $this->contract->commissionNo();
-    }
-
-    /**
-     * Собственник (комитент): «Избицкий Александр Николаевич (Паспорт 71 19 № 505765)», ИП — «Индивидуальный предприниматель
-     * Токарев Иван Николаевич (ОГРНИП …, ИНН …)», организация — «ООО «ИТЕКО Россия» (ОГРН …, ИНН …)».
-     */
-    public function owner(): HtmlString
-    {
-        $o = $this->contract->seller;
-        if (! $o) {
-            return new HtmlString($this->v(null, 60).' (Паспорт '.$this->v(null, 15).' № '.$this->v(null, 22).')');
-        }
-        // ИП и организация — с ОГРН и ИНН (25.11.2026, владелец выбрал); ОГРН(ИП) в договоре комиссии бывает не указан
-        // (ИП Токарев, сам Совкомбанк) — тогда его нет и в ДКП, без линии.
-        if ($o->kind !== PartyKind::Person) {
-            $ip = $o->kind === PartyKind::Entrepreneur;
-            $name = $ip ? 'Индивидуальный предприниматель '.preg_replace('/^(?:ИП|Индивидуальн\S*\s+предпринимател\S*)\s+/u', '', (string) $o->name) : ($o->full_name ?: $o->name);
-            $codes = ($o->ogrn ? ($ip ? 'ОГРНИП ' : 'ОГРН ').e($o->ogrn).', ' : '').'ИНН '.$this->v($o->inn, 30);
-
-            return new HtmlString(e($name).' ('.$codes.')');
-        }
-        [$series, $number] = $o->passportParts();
-        $series = $series && preg_match('/^\d{4}$/', $series) ? substr($series, 0, 2).' '.substr($series, 2) : $series;
-
-        return new HtmlString($this->v($o->name, 60).' (Паспорт '.$this->v($series, 15).' № '.$this->v($number, 22).')');
     }
 
     /** Подпись как в шаблоне ПРАЙМ: «Кузнецов А.В.»; у организации — её руководитель. */

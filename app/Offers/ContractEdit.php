@@ -54,7 +54,7 @@ final class ContractEdit
     /** Отпечаток сформированного договора: с ним сверяемся, менялись ли данные после правки. */
     public static function fingerprint(Deal $deal): string
     {
-        return sha1(DkpWord::html($deal));
+        return Dkp\Contract::fingerprint($deal);
     }
 
     /** Правили по прежним данным: сформированный договор сейчас другой, чем был в момент правки. */

@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 
 /**
  * ДКП у менеджера (05.10.2026): покупатель из его «Покупателей» или новый, паспорт — если его ещё нет; договор — тот же
- * документ, что в CRM (`Admin\DealContractController::document`).
+ * документ, что в CRM (`Admin\DealContractController::file`).
  */
 class DealContractController
 {

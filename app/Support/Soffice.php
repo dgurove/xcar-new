@@ -9,7 +9,7 @@ use Symfony\Component\Process\Process;
 
 /**
  * LibreOffice без интерфейса — одна дверь конвертации документов (19.11.2026, владелец: договор «и в docx, чтобы что-то
- * корректировать»): HTML договора → Word (`DkpWord`), исправленный Word → PDF (`Offers\ContractEdit`). Свой профиль на каждый
+ * корректировать»): договор Word → PDF (`Offers\Dkp\Contract`), исправленный Word → PDF (`Offers\ContractEdit`). Свой профиль на каждый
  * вызов во временной папке: общий профиль два одновременных процесса делят плохо. Программа — `xcar.soffice` (в образе —
  * `soffice` из `libreoffice-writer-nogui`).
  */
