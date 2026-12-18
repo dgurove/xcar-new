@@ -5,8 +5,8 @@
 const { chromium, devices } = await import(process.env.PLAYWRIGHT || '/home/claude/tools/playwright/node_modules/playwright/index.mjs');
 const port = process.env.PORT || '8017';
 const screens = [
-    [3, 'crm', ['/', '/offers', '/offers?preset=deals', '/work/deals/421', '/offers/2611134000', '/work/money', '/work/mail', '/work/chats', '/chats/9', '/settings', '/settings/users', '/account/notifications']],
-    [6, 'site', ['/offers', '/deals', '/deals/401', '/buyers', '/garage', '/account', '/account/money', '/chats']],
+    [3, 'crm', ['/', '/offers', '/offers?preset=deals', '/work/deals/421', '/offers/2611134000', '/work/money', '/work/mail', '/work/chats', '/chats/9', '/settings', '/settings/users', '/account/notifications', '/search', '/search?q=газель']],
+    [6, 'site', ['/offers', '/deals', '/deals/401', '/buyers', '/garage', '/account', '/account/money', '/chats', '/search', '/search?q=газ']],
     [3, 'park', ['/requests', '/']],
     [3, 'logistics', ['/']],
     [3, 'tasks', ['/']],

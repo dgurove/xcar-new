@@ -27,6 +27,7 @@ use App\Http\PeopleMailController;
 use App\Http\Pwa\PushController;
 use App\Http\Pwa\PwaController;
 use App\Http\SearchController;
+use App\Http\SearchRecentController;
 use App\Http\Site\ArchiveController;
 use App\Http\Site\BidController;
 use App\Http\Site\CatalogController;
@@ -112,6 +113,10 @@ Route::get('/', [LandingController::class, 'site']);
 Route::middleware('wall')->group(function () {
     Route::get('/offers', [CatalogController::class, 'index'])->name('home');
     Route::get('/search', SearchController::class);
+    // История поиска (18.12.2026, `Search\Recent`): запомнить по ходу работы, смахнуть строку, «Очистить».
+    Route::post('/search/recents', [SearchRecentController::class, 'store'])->middleware('throttle:120,1');
+    Route::delete('/search/recents', [SearchRecentController::class, 'clear']);
+    Route::delete('/search/recents/{recent}', [SearchRecentController::class, 'destroy']);
     Route::view('/faq', 'site.pages.voprosy');
     Route::get('/gallery', [CatalogController::class, 'gallery']);
     Route::get('/offers/cards', [FragmentController::class, 'cards']);

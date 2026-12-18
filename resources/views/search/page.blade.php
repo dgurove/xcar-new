@@ -1,8 +1,13 @@
-{{-- Поиск страницей: тот же кусок, что в выпадающем списке шапки, — открыли `/search?q=` руками, обновили или нажали
-     Enter до выдачи. Поле живое: тот же global_search_controller, выдача подменяется во фрейме. --}}
-<x-ui.shell title="Поиск" narrow>
-    <div data-controller="global-search" data-global-search-hotkey-value="false" data-action="click->global-search#picked">
-        <x-search.field :hint="\App\Search\Search::hint()" :value="$q" autofocus/>
-        <turbo-frame id="global-search-page" target="_top" class="mt-4 block" data-global-search-target="frame">@include('search.results', ['groups' => $groups, 'q' => $q, 'term' => $term])</turbo-frame>
+{{-- Раздел «Поиск» (18.12.2026, владелец по снимку App Store: «отдельным полноценным разделом»; макет
+     `notes/mockups/search-section-2026-12-18.html`, пустой экран — вариант А): заголовок, поле под ним (`x-search.field`), ниже
+     тело — история (`search/recents`) или выдача (`search/results`) во фрейме `search-body`. Набор меняет фрейм и адрес
+     (`global_search_controller`, `lib/address.js`): память раздела и «Назад» возвращают ту же выдачу. Повторное нажатие на таб —
+     клавиатура в поле (`tabbar_controller`, событие `search:focus`). На ПК — тот же экран во всю ширину (вход — капсула в шапке,
+     «/» и ⌘K), поле сразу в фокусе. --}}
+<x-ui.shell title="Поиск">
+    <div class="search-page" data-search-page data-controller="global-search"
+         data-action="click->global-search#picked search:focus@window->global-search#summon">
+        <x-search.field :hint="\App\Search\Search::hint()" :value="$q"/>
+        <turbo-frame id="search-body" target="_top" class="search-body" data-global-search-target="frame">@include('search.body', ['frame' => 'search-body'])</turbo-frame>
     </div>
 </x-ui.shell>

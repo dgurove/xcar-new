@@ -23,6 +23,7 @@ use App\Http\Park\VendorContactController;
 use App\Http\Park\VendorController;
 use App\Http\Park\YardController;
 use App\Http\SearchController;
+use App\Http\SearchRecentController;
 use App\Http\Site\LandingController;
 use App\Http\Site\ShareController;
 use Illuminate\Support\Facades\Route;
@@ -34,6 +35,10 @@ Route::domain(config('xcar.park_host'))->get('/', [LandingController::class, 'pa
 Route::domain(config('xcar.park_host'))->middleware(['auth', 'section:park'])->group(function () {
     // Поиск в шапке: ТС своего города, «Из писем», деньги и письма — по правам (`Search\Search::for`).
     Route::get('/search', SearchController::class);
+    // История поиска (18.12.2026, `Search\Recent`): запомнить по ходу работы, смахнуть строку, «Очистить».
+    Route::post('/search/recents', [SearchRecentController::class, 'store'])->middleware('throttle:120,1');
+    Route::delete('/search/recents', [SearchRecentController::class, 'clear']);
+    Route::delete('/search/recents/{recent}', [SearchRecentController::class, 'destroy']);
     Route::get('/requests', [RequestController::class, 'index']);
 
     Route::get('/requests/new', [RequestController::class, 'create']);

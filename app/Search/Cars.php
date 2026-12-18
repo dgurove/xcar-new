@@ -66,7 +66,9 @@ final class Cars
             array_splice($hit->line, 1, 0, [new HtmlString('<span class="text-danger">обязывающее '.e($o->binding_until->isPast() ? $word : 'до '.Binding::date($o->binding_until).', '.$word).'</span>')]);
         }
         // На сайте номер убытка не ищется — и выше от него не встаёт (по рангу его можно было бы угадать).
-        $hit->rank = min($hit->rank, $this->exact($crm ? $o->claim_ref_key : null, $o->vin, (string) $o->number) ? 0 : (in_array($o->state, [OfferState::Archived, OfferState::Cancelled, OfferState::Delivered], true) ? 2 : 1));
+        $exact = $this->exact($crm ? $o->claim_ref_key : null, $o->vin, (string) $o->number);
+        $hit->exact = $hit->exact || $exact;
+        $hit->rank = min($hit->rank, $exact ? 0 : (in_array($o->state, [OfferState::Archived, OfferState::Cancelled, OfferState::Delivered], true) ? 2 : 1));
     }
 
     public function vehicle(Vehicle $v, string $link, bool $external = false): void
@@ -81,7 +83,9 @@ final class Cars
         $hit = $this->hit($key, fn () => new Hit($v->titleWithYear(), $link, ref: $v->ref, vendorId: $v->vendor_id, external: $external));
         $hit->car ??= $v;
         $hit->line[] = $where;
-        $hit->rank = min($hit->rank, $this->exact($v->ref_key, $v->vin) ? 0 : ($v->state->isFinal() ? 2 : 1));
+        $exact = $this->exact($v->ref_key, $v->vin);
+        $hit->exact = $hit->exact || $exact;
+        $hit->rank = min($hit->rank, $exact ? 0 : ($v->state->isFinal() ? 2 : 1));
     }
 
     /**
@@ -96,7 +100,9 @@ final class Cars
         if (! $live) {
             $hit->action = ['url' => "/offers/legacy/{$c->id}/create", 'label' => 'Завести'];
         }
-        $hit->rank = min($hit->rank, $this->exact($c->claim_ref_key) ? 0 : 1);
+        $exact = $this->exact($c->claim_ref_key);
+        $hit->exact = $hit->exact || $exact;
+        $hit->rank = min($hit->rank, $exact ? 0 : 1);
     }
 
     public function candidate(Candidate $c, string $link): void
@@ -115,6 +121,8 @@ final class Cars
         $hit->href = $d->href();
         $hit->line[] = 'ваша сделка';
         $hit->rank = 0;
+        // Своя сделка по точному VIN или номеру предложения — «Лучшее совпадение», как у остальных машин.
+        $hit->exact = $hit->exact || $this->exact(null, $d->offer->vin, (string) $d->offer->number);
     }
 
     public function siteGarage(GarageCar $c): void
@@ -125,22 +133,26 @@ final class Cars
         $hit->href = $c->url();
         $hit->line[] = 'в гараже, '.mb_strtolower($c->state->label());
         $hit->rank = 0;
+        $hit->exact = $hit->exact || $this->exact(null, $c->offer->vin, (string) $c->offer->number);
     }
 
-    /** @return list<Hit> */
-    public function top(int $n): array
+    /**
+     * Строки группы по порядку, не больше `$n` — без кадров: их берёт `Results` только для показанных (во «Все» — первые
+     * восемь, во вкладке «ТС» — все).
+     *
+     * @return list<Hit>
+     */
+    public function all(int $n): array
     {
         $hits = array_values($this->hits);
         // Сортировка устойчивая: внутри ранга — порядок появления, каждая группа уже отсортирована свежестью.
         usort($hits, fn (Hit $a, Hit $b) => $a->rank <=> $b->rank);
 
-        $hits = self::pictures(array_slice($hits, 0, $n));
-
         return array_map(function (Hit $h) {
             $h->line = array_values(array_unique(array_filter($h->line)));
 
             return $h;
-        }, $hits);
+        }, array_slice($hits, 0, $n));
     }
 
     /**

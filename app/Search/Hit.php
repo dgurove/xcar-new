@@ -31,5 +31,7 @@ final class Hit
         public ?string $icon = null,
         /** Машина строки — откуда взять кадр (предложение или ТС парковки); в разметку не идёт. */
         public ?Model $car = null,
+        /** Номер убытка, VIN или номер предложения совпал целиком — кандидат в «Лучшее совпадение» (`Results::top`). */
+        public bool $exact = false,
     ) {}
 }

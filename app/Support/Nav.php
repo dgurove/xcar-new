@@ -223,7 +223,7 @@ final class Nav
     /**
      * Пункты таб-бара: до пяти разделов. Кабинета в таб-баре нет (18.12.2026, владелец: «аватарку „Кабинет“ — в правый верхний
      * угол, как в App Store»): у вошедшего он — аватар в шапке телефона и шторка по нему (`x-ui.me-sheet`); справа от капсулы
-     * — кружок поиска (`x-search.screen`). Гость — «Войти» последним табом, неодобренный — «Контакты» и «Выйти».
+     * — «Поиск» последним табом. Гость — «Войти» последним табом, неодобренный — «Контакты» и «Выйти».
      */
     public static function tabs(?User $user, ?Surface $surface = null): array
     {
@@ -236,7 +236,21 @@ final class Nav
             return [...$tabs, self::item('Войти', '/login')];
         }
 
-        return $tabs;
+        // Поиск — своим разделом, последним табом в капсуле (18.12.2026, владелец по снимку App Store: «отдельным полноценным
+        // разделом», «не отдельным кружком, а как в App Store справа»; макет `notes/mockups/search-section-2026-12-18.html`).
+        // Дописывается после среза до пяти: не выпадает никогда, у менеджера с закупкой и у логистики табов шесть.
+        return self::searches($user, $surface) ? [...$tabs, self::item('Поиск', '/search', icon: 'search', capsule: false) + ['bold' => true]] : $tabs;
+    }
+
+    /**
+     * Есть ли у человека поиск: вошедшему, кроме поставщика (лупа его списка ищет в его черновиках) и приложений одного раздела
+     * (Chat, Mail, Pay, Tasks — `single()`).
+     */
+    public static function searches(?User $user, ?Surface $surface = null): bool
+    {
+        $surface ??= Surface::current();
+
+        return $user !== null && $surface !== Surface::Partner && ! $surface->single();
     }
 
     /** Разделы таб-бара без последнего пункта — первые четыре с tab=true. */

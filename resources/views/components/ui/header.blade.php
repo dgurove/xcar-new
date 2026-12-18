@@ -35,7 +35,7 @@
     {{-- Телефон: на всех хостах горизонтальный логотип ровно по центру (1fr | auto | 1fr). Слева колокольчик (и тревога, когда
          горит), в глубине раздела — «‹»; справа тема и аватар кабинета отдельным кружком, как в App Store (18.12.2026, владелец:
          «аватарку „Кабинет“ — в правый верхний угол»; «профиль отдельным кружком, а не в одной плашке с другой кнопкой»). Поиск —
-         кружком справа от таб-бара (`x-search.screen`), «Чаты» CRM — табом, «Избранное» сайта — слева у колокольчика. --}}
+         последним табом «Поиск» (`/search`), «Чаты» CRM — табом, «Избранное» сайта — слева у колокольчика. --}}
     <div class="container-site grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-2 md:hidden">
         <div class="flex items-center justify-self-start">
             @if ($back)
@@ -85,8 +85,8 @@
             <a href="{{ $home }}" class="header-mark row-span-2 mr-2" aria-label="XCAR"><x-ui.brand class="h-16 max-w-16 object-contain"/></a>
         @endif
         <div class="header-row">
-            {{-- Поиск — по закрытому: гостю не нужен. --}}
-            @if ($tools)
+            {{-- Поиск — по закрытому: гостю не нужен; на экране самого поиска поле своё, второго в шапке нет. --}}
+            @if ($tools && ! request()->is('search'))
             <x-search.box/>
             @endif
             @foreach ($top as $item)

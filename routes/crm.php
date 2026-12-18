@@ -63,6 +63,7 @@ use App\Http\Mail\AttachController;
 use App\Http\PeopleController;
 use App\Http\PeopleMailController;
 use App\Http\SearchController;
+use App\Http\SearchRecentController;
 use App\Http\Site\ShareController;
 use App\Purchases\Car;
 use App\Purchases\Purchase;
@@ -83,6 +84,10 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
     Route::get('/offers', [OfferController::class, 'index'])->name('crm.offers');
     // Поиск в шапке — модератору тоже: свои черновики (`Search\Search::for` сам решает, кому какие группы).
     Route::get('/search', SearchController::class);
+    // История поиска (18.12.2026, `Search\Recent`): запомнить по ходу работы, смахнуть строку, «Очистить».
+    Route::post('/search/recents', [SearchRecentController::class, 'store'])->middleware('throttle:120,1');
+    Route::delete('/search/recents', [SearchRecentController::class, 'clear']);
+    Route::delete('/search/recents/{recent}', [SearchRecentController::class, 'destroy']);
     // «Горит» — срок обязывающего (19.10.2026): ведущим логистику, админам и модераторам.
     Route::get('/alarms', [AlarmController::class, 'index'])->middleware('ability:leadsLogistics');
     Route::post('/offers', [OfferController::class, 'store']);

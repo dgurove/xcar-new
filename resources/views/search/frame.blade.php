@@ -1,2 +1,3 @@
-{{-- Ответ во фрейм поиска шапки: тот же id, что у запросившего фрейма (на ПК и в шторке телефона они разные). --}}
-<turbo-frame id="{{ request()->header('Turbo-Frame') }}">@include('search.results', ['groups' => $groups, 'q' => $q, 'term' => $term])</turbo-frame>
+{{-- Ответ во фрейм поиска: тот же id, что у запросившего фрейма — тело раздела `search-body` или список шапки ПК `global-search`. --}}
+@php($frame = (string) request()->header('Turbo-Frame'))
+<turbo-frame id="{{ $frame }}">@include('search.body', ['frame' => $frame])</turbo-frame>

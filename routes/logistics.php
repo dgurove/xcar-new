@@ -12,6 +12,7 @@ use App\Http\Logistics\TransportController;
 use App\Http\Logistics\TripController;
 use App\Http\PeopleController;
 use App\Http\SearchController;
+use App\Http\SearchRecentController;
 use Illuminate\Support\Facades\Route;
 
 // Logistics XCAR (10.10.2026; вывоз целиком — с 17.10.2026) — свой хост того же приложения. Вход общий; пускает
@@ -23,6 +24,10 @@ Route::domain(config('xcar.logistics_host'))->middleware(['auth', 'ability:canLo
     // «Горит» — срок обязывающего (19.10.2026): тот же экран, что в CRM, строка ведёт в задачу вывоза.
     Route::get('/alarms', [\App\Http\Admin\AlarmController::class, 'index'])->middleware('ability:leadsLogistics');
     Route::get('/search', SearchController::class);
+    // История поиска (18.12.2026, `Search\Recent`): запомнить по ходу работы, смахнуть строку, «Очистить».
+    Route::post('/search/recents', [SearchRecentController::class, 'store'])->middleware('throttle:120,1');
+    Route::delete('/search/recents', [SearchRecentController::class, 'clear']);
+    Route::delete('/search/recents/{recent}', [SearchRecentController::class, 'destroy']);
     // «+ Новый исполнитель / заказчик / логист / сотрудник» в шторке выбора (18.10.2026).
     Route::post('/people', [PeopleController::class, 'store']);
     // Паспорт сотрудника и исполнителя вывоза (06.12.2026, `Users\PersonPassport`): шторка и скан, как у покупателя в CRM.

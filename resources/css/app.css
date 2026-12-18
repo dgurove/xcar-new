@@ -472,7 +472,7 @@ html.kb-open { --home-gap: 0px; }
    (пачка фото, «Ход сделки», шаг) — не невидимым слоем поверх соседей, а своим полем: `padding-block` с таким же отрицательным
    `margin-block` — раскладка та же, а текст и кнопки соседей, нарисованные позже, остаются сверху (16.12.2026, ревью). */
 @layer components {
-  .btn-s, .btn-xs, .btn-round, .btn-icon, .facet-open, .facet-x, .vendor-tip, .req-place, .toolbar-search-x { @apply tap-target; }
+  .btn-s, .btn-xs, .btn-round, .btn-icon, .facet-open, .facet-x, .vendor-tip, .req-place, .toolbar-search-x, .search-all { @apply tap-target; }
   /* Пилюля — только нажимаемая сама (ссылка, кнопка, метка поля): у пилюли-обёртки (`span.pill` с номером и копированием)
      невидимая площадка ложилась поверх номера и съедала нажатие (16.12.2026, владелец: «метка с копированием не копирует»). */
   a.pill, button.pill, label.pill, .big-tab, .letters-act, .edit-card-toggle, .list-cap-act, .msg-more, .msg-quote,
@@ -5915,8 +5915,6 @@ html.is-refreshing .load-line { visibility: hidden; }
   .header-row > :last-child, .header-row > :last-child.header-sq-wrap > .header-btn { border-radius: 9999px var(--radius-s) var(--radius-s) 9999px; }
   .header-row > :only-child  { border-radius: var(--radius-s); }
   .header .header-row > :first-child { border-top-left-radius: 0; border-bottom-left-radius: 0; }
-  /* Поиск сидит в обёртке (ей нужен relative для выдачи) — край к знаку достаётся самой форме. */
-  .header .header-row > :first-child > .header-search { border-top-left-radius: 0; border-bottom-left-radius: 0; }
   .header-row .header-btn-square, .header-row > .header-sq-wrap > .header-btn-square { border-radius: 0 !important; }
   .header-row > :has(+ .header-btn-square, + .header-sq-wrap),
   .header-row > .header-sq-wrap:has(+ .header-btn-square, + .header-sq-wrap) > .header-btn { border-top-right-radius: 0; border-bottom-right-radius: 0; }
@@ -5979,33 +5977,21 @@ html.is-refreshing .load-line { visibility: hidden; }
   .on-dark  { display: none; }
   .dark .on-light { display: none; }
   .dark .on-dark  { display: block; }
-  .header-search input { @apply h-full w-full bg-transparent text-sm text-ink outline-none placeholder:text-ink-muted; }
-  /* Подсказка не влезла (узкий ПК) — многоточием, а не обрубком «номе». */
-  .header-search input { text-overflow: ellipsis; }
-  /* Поиск в шапке (`x-search.box`, global_search_controller): выдача — выпадающим листом под полем, как меню (тот же фон
-     и тень), шириной 34rem, своя прокрутка; на телефоне та же выдача в шторке, страницей `/search` — плашками групп.
-     Группа — мелкая подпись с «Все ›» справа; строка — два этажа, как строка таблицы CRM: название 15, под ним 13
-     тусклым; значков нет. В листе строки идут прямо по его фону (плашка в плашке — нет), на странице и в шторке — плашкой
-     через волосяную линию. Совпадение с запросом — лаймовой подложкой (`Term::mark`), выбранная стрелками строка — лаймом. */
-  .search-pop { @apply rounded-(--radius-l) bg-surface text-ink; box-shadow: var(--control-edge), var(--shadow-drop); position: absolute; top: calc(100% + .5rem); inset-inline-start: 0; z-index: var(--z-pop); width: min(34rem, calc(100vw - 2rem)); max-height: min(70dvh, 40rem); overflow-y: auto; overscroll-behavior: contain; padding: .375rem; }
-  .search-pop[hidden] { display: none; }
-  .search-pop > .pills { padding: .375rem; }
-  .search-field { max-width: none; }
-  .sheet .search-field { @apply bg-surface-2; }
+  /* Вход в поиск в шапке ПК: подсказка не влезла (узкий ПК) — многоточием, а не обрубком «номе». */
+  .header-search-hint { @apply min-w-0 w-28 truncate text-left text-sm text-ink-muted sm:w-36 lg:w-52; }
+  /* Выдача поиска (global_search_controller) — экран «Поиск» (`search/page`) на любой ширине; в шапке ПК — только вход в него
+     (`x-search.box`, 18.12.2026). Группа — мелкая подпись с «Все ›» справа; строка — картинка и два этажа, плашкой через волосяную
+     линию. Совпадение — начертанием 600 (`Term::mark`), выбранная стрелками строка — серым. */
   .search-results { display: flex; flex-direction: column; gap: .75rem; }
-  .search-pop .search-results { gap: .25rem; }
   /* Заголовок группы выдачи поиска. Не `.search-head`: то имя — у ряда пилюль с лупой («Сделки», «Покупатели»), и
      отступы отсюда сдвигали пилюли там вправо (11.10.2026, «всё скачет»). */
   .search-group-head { @apply flex items-baseline justify-between gap-3 px-3 pb-1 text-sm text-ink-muted; }
-  .search-pop .search-group-head { @apply pt-1.5; }
   .search-all { @apply inline-flex items-center gap-0.5 rounded-(--radius-s) text-sm font-normal text-accent-text; }
   .search-all > svg { color: currentColor; }
   .search-rows { @apply flex flex-col overflow-clip rounded-(--radius-l) bg-surface; }
   .sheet .search-rows { @apply bg-surface-2; }
-  .search-pop .search-rows { background: none; border-radius: 0; overflow: visible; }
   .search-hit { position: relative; display: flex; align-items: center; }
   .search-hit + .search-hit::before { content: ''; position: absolute; top: 0; left: .75rem; right: 0; height: 1px; background: color-mix(in oklab, var(--color-line) 70%, transparent); pointer-events: none; }
-  .search-pop .search-hit + .search-hit::before { content: none; }
   /* Строка выдачи — картинка слева и два этажа (18.12.2026): снимок машины или силуэт типа, инициалы человека, у денег, писем,
      вендоров и вывоза — серый значок без подложки (в списках iOS значок строки — сам символ, не в кружке). */
   .search-link { display: flex; align-items: center; gap: .75rem; width: 100%; min-width: 0; flex: 1 1 0; min-height: 2.75rem; padding: .4375rem .75rem; text-align: left; }
@@ -6014,7 +6000,6 @@ html.is-refreshing .load-line { visibility: hidden; }
   .search-pic > img { width: 100%; height: 100%; object-fit: cover; }
   .search-pic.is-round { border-radius: 999px; background: none; }
   .search-pic.is-icon, .search-pic.is-query { background: none; border-radius: 0; color: var(--color-ink-muted); }
-  .search-pop .search-link, .search-pop .search-all { border-radius: var(--radius-m); }
   @media (hover: hover) { .search-link:hover, .search-all:hover { background: var(--color-hover); } }
   .search-results [data-hit].is-active { background: var(--color-surface-3); }
   .search-title { @apply block truncate text-base text-ink; }
@@ -6028,56 +6013,64 @@ html.is-refreshing .load-line { visibility: hidden; }
   .search-none { @apply px-3 py-4 text-center text-sm text-ink-muted; }
   /* Нашлось другим проходом (`Search::run`): по какому запросу — серой строкой над группами, как «Результаты для» в поиске iOS. */
   .search-used { @apply px-3 text-sm text-ink-muted; }
-  .search-screen .search-used { padding: .5rem 1rem 0; }
 
-  /* Поиск телефона (`x-search.screen`, 18.12.2026, владелец: «поиск — в нижний тулбар справа»; низ «Б» по макету, как Почта
-     iOS 26). Кружок-лупа той же высоты, что капсула таб-бара, справа от неё через 8; капсула ужимается (`has-search`). Экран —
-     слой поверх страницы на цвете страницы: крупный «Поиск», «Недавние» и выдача блоками от края до края, внизу поле капсулой
-     и «×», с клавиатурой — на ней (`--kb`). Таб-бар и кружок, пока экран открыт, не видны. Не fixed, а absolute в `.app-shell`,
-     как таб-бар (WebKit 297779). */
-  .search-dock { display: contents; }
-  .tabbar-search {
-    position: absolute; right: var(--float-inset); bottom: var(--float-gap); z-index: var(--z-chrome);
-    display: flex; width: var(--spacing-tabbar); height: var(--spacing-tabbar); align-items: center; justify-content: center; border-radius: 999px;
-    @apply surface-float; -webkit-tap-highlight-color: transparent;
-  }
-  .tabbar-search:active { opacity: .6; }
-  .tabbar.has-search { inset-inline-end: calc(var(--float-inset) + var(--spacing-tabbar) + .5rem); }
-  .tabbar.is-few.has-search { left: var(--float-inset); right: auto; translate: none; max-width: calc(100% - 2 * var(--float-inset) - var(--spacing-tabbar) - .5rem); }
-  @media (min-width: 768px) { .search-dock { display: none; } }
-  @media (max-width: 767.98px) { html.detail-open .tabbar-search { z-index: calc(var(--z-panel) + 1); } }
-  html.kb-open .tabbar-search, html.search-open .tabbar, html.search-open .tabbar-search { visibility: hidden; }
-  html.kb-open.kb-resizes .tabbar-search { display: none; }
-  html.search-open body.app-shell::after { display: none; }
-  .search-screen { position: absolute; inset: 0; z-index: calc(var(--z-panel-over) + 1); overflow: hidden; background: var(--color-ground); color: var(--color-ink); }
-  .search-screen[hidden] { display: none; }
-  .search-screen-scroll {
-    position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
-    padding: calc(var(--safe-top) + .5rem) 0 calc(var(--kb, 0px) + var(--spacing-tabbar) + var(--float-gap) + 1.5rem);
-  }
-  .search-screen-title { padding: .25rem 1rem .5rem; font-size: 2.125rem; line-height: 2.5625rem; font-weight: 600; }
-  .search-screen .search-results { gap: 0; }
-  .search-screen .search-group-head { padding: 1rem 1rem .5rem; }
-  .search-screen .search-rows { border-radius: 0; background: var(--color-surface); }
-  .search-screen .search-link { min-height: 3.5rem; padding: .5rem 1rem; }
-  .search-screen .search-hit + .search-hit::before { left: 4.5rem; }
-  .search-screen .search-none { padding-top: 2rem; }
-  .search-screen-bar { position: absolute; inset-inline: var(--float-inset); bottom: var(--float-gap); z-index: 1; display: flex; align-items: center; gap: .5rem; }
-  html.kb-open .search-screen-bar { bottom: calc(var(--kb, 0px) + .5rem); }
-  /* Выдача гаснет под полем, как край прокрутки под парящими кнопками iOS. */
-  .search-screen-bar::before { content: ''; position: absolute; inset: -1.5rem calc(-1 * var(--float-inset)) -3rem; z-index: -1; pointer-events: none;
-    background: linear-gradient(to bottom, transparent, var(--color-ground) 55%); }
-  .search-screen-field {
-    display: flex; height: 3.375rem; min-width: 0; flex: 1 1 auto; align-items: center; gap: .625rem; padding-inline: 1.125rem .75rem; border-radius: 999px;
-    @apply surface-float; color: var(--color-ink-muted);
-  }
+  /* Раздел «Поиск» (`search/page`, 18.12.2026, владелец по снимку App Store; макет `notes/mockups/search-section-2026-12-18.html`,
+     пустой экран — вариант А): поле серой капсулой под заголовком (серое, как поля ввода), «Отмена» справа, пока поле в фокусе или
+     с запросом (`data-active`); ниже вкладки выдачи (`x-ui.segments`) и группы. История: «Недавно открытые» — лентой вбок с кадром
+     (`.search-strip`, дверь `scroll-row`), «Недавние запросы» — строками, смахиваются влево. На телефоне строки — блоком от края
+     до края экрана со скруглёнными углами, как списки страниц; строка 60 с кадром 44. Пока едет ответ, прежняя выдача бледнее и
+     стоит на месте (`turbo-frame[busy]`). */
+  .search-bar { display: flex; align-items: center; gap: .875rem; margin-bottom: .75rem; }
+  .search-field { display: flex; min-width: 0; flex: 1 1 auto; align-items: center; gap: .5rem; height: 2.375rem; padding-inline: .6875rem .5rem; border-radius: 999px; color: var(--color-ink-muted); @apply bg-surface-3; }
   /* 16 px — мельче iOS приближает страницу при фокусе. */
-  .search-screen-field input { height: 100%; min-width: 0; flex: 1 1 auto; border: 0; background: none; outline: none; color: var(--color-ink); font-size: 1rem; -webkit-appearance: none; appearance: none; }
-  .search-screen-field input::placeholder { color: var(--color-ink-muted); }
-  .search-screen-field input::-webkit-search-cancel-button { display: none; }
-  .search-screen-clear { display: flex; width: 1.375rem; height: 1.375rem; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 999px; background: var(--color-ink-muted); color: var(--float-bg); @apply tap-target-after; }
-  .search-screen-clear[hidden] { display: none; }
-  .search-screen-close { display: flex; width: 3.375rem; height: 3.375rem; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 999px; @apply surface-float; }
+  .search-field input { height: 100%; min-width: 0; flex: 1 1 auto; border: 0; background: none; outline: none; color: var(--color-ink); font-size: 1rem; text-overflow: ellipsis; -webkit-appearance: none; appearance: none; }
+  .search-field input::placeholder { color: var(--color-ink-muted); }
+  .search-field input::-webkit-search-cancel-button { display: none; }
+  .search-field-x { display: flex; width: 1.125rem; height: 1.125rem; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 999px; background: var(--color-ink-muted); color: var(--color-surface); @apply tap-target-after; }
+  .search-field-x[hidden], .search-cancel { display: none; }
+  .search-bar[data-active] .search-cancel { display: block; flex-shrink: 0; font-size: var(--text-base); color: var(--color-accent-text); @apply tap-target-after; }
+  @media (hover: hover) { .search-bar[data-active] .search-cancel:hover { color: var(--color-accent); } }
+  .search-body { display: block; transition: opacity .15s; }
+  .search-body[busy] .search-results { opacity: .55; }
+  .search-page .search-tabs { margin-bottom: .25rem; }
+  .search-page .search-results { gap: 0; }
+  .search-page .search-group-head { padding: 1rem .75rem .375rem; }
+  .search-page .search-tabs + .search-group > .search-group-head { padding-top: .5rem; }
+  .search-page .search-link { min-height: 3.5rem; padding-block: .5rem; }
+  .search-page .search-group-head form { display: contents; }
+  .search-page .search-none { padding-top: 2rem; }
+  /* Строка «Все предложения ›» в конце вкладки группы — лаймовой подписью, как переход в Настройках iOS. */
+  .search-more .search-title { color: var(--color-accent-text); }
+  .search-more > svg { flex-shrink: 0; color: var(--color-ink-faint); }
+  /* Лучшее совпадение — крупный кадр 16:9 и строка под ним. */
+  .search-top { display: flex; flex-direction: column; gap: .125rem; padding: .75rem; }
+  .search-top-pic { display: block; aspect-ratio: 16 / 9; margin-bottom: .5rem; overflow: hidden; border-radius: var(--radius-m); @apply bg-surface-3; }
+  .search-top-pic > img, .search-top-pic > .car-blank { width: 100%; height: 100%; object-fit: cover; }
+  .search-top-title { font-size: var(--text-lg); line-height: 1.375rem; font-weight: 600; white-space: normal; }
+  /* Лента «Недавно открытые». */
+  .search-strip { --row-bleed: 0px; display: flex; gap: .75rem; @apply scroll-row; scroll-snap-type: x proximity; }
+  .search-tile { display: flex; width: 8.25rem; flex: none; flex-direction: column; gap: .125rem; scroll-snap-align: start; color: var(--color-ink); }
+  .search-tile-pic { display: flex; width: 100%; aspect-ratio: 4 / 3; margin-bottom: .25rem; align-items: center; justify-content: center; overflow: hidden; border-radius: var(--radius-m); color: var(--color-ink-muted); @apply bg-surface-3; }
+  .search-tile-pic > img { width: 100%; height: 100%; object-fit: cover; }
+  .search-tile-title { display: -webkit-box; overflow: hidden; font-size: var(--text-base); line-height: 1.25rem; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .search-tile-sub { overflow: hidden; font-size: var(--text-sm); line-height: 1.125rem; color: var(--color-ink-muted); white-space: nowrap; text-overflow: ellipsis; }
+  @media (hover: hover) { .search-tile:hover .search-tile-title { color: var(--color-accent-text); } }
+  /* Строки запросов: лупа на месте кадра — уже, линия от текста. Смахнутая — «Удалить» красным во всю высоту, как в iOS. */
+  .search-rows.is-queries .search-link { min-height: 2.75rem; }
+  .search-rows.is-queries .search-pic.is-query { width: 1.5rem; }
+  .swipe.search-swipe { border-radius: 0; }
+  .search-swipe + .search-swipe { position: relative; }
+  .search-swipe + .search-swipe::before { content: ''; position: absolute; top: 0; left: 3rem; right: 0; height: 1px; z-index: 1; background: color-mix(in oklab, var(--color-line) 70%, transparent); pointer-events: none; }
+  .search-swipe .swipe-actions { margin-left: 0; }
+  .search-swipe .swipe-btn { width: 5.5rem; border-radius: 0; font-size: var(--text-base); }
+  @media (max-width: 639.98px) {
+    .search-page .search-rows { margin-inline: -1rem; border-radius: var(--radius-xl); }
+    .search-page .search-group-head { padding-inline: 0; }
+    .search-page .search-link, .search-page .search-top { padding-inline: 1rem; }
+    .search-page .search-hit + .search-hit::before { left: 4.5rem; }
+    .search-page .search-swipe + .search-swipe::before { left: 3.25rem; }
+    .search-page .search-strip { --row-bleed: 1rem; }
+  }
   .header-btn .badge, .btn .badge { position: absolute; top: -.25rem; inset-inline-end: -.25rem; }
 
   /* Подвал — над плашкой действий (--page-room). */
@@ -6120,6 +6113,9 @@ html.is-refreshing .load-line { visibility: hidden; }
   }
   /* Узкие экраны (320–359): подписи впритык — текущая 500, иначе Semibold налезает на соседа. */
   @media (max-width: 359px) { .tabbar { padding-inline: 2px; } .tabbar .tab { padding-inline: 0; } }
+  /* Шесть табов (менеджер с закупкой, логистика — «Поиск» шестым) на экране 320: у «Поиска» только значок, иначе подписи соседей
+     слипаются («ПредложенияГалерея»). */
+  @media (max-width: 359px) { .tabbar.is-six .tab[href="/search"] { flex: 0 0 2.75rem; } .tabbar.is-six .tab[href="/search"] > span:not(.tab-mark) { display: none; } }
   /* Растушёвка низа под таб-баром — только под капсулой (16.12.2026, владелец: «снизу слишком размазана»; Apple iOS 26: край
      прокрутки гаснет там, где парят элементы управления, над ними в покое ничего): от верха капсулы прозрачной, к её середине
      70 % цвета страницы и так до края экрана; без размытия. До того начиналась на 16 px выше капсулы и густела до 85 %. Нет
@@ -7446,6 +7442,7 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .swipe-actions form { display: contents; }
   .swipe-btn { display: flex; width: 4.5rem; align-items: center; justify-content: center; border-radius: var(--radius-l); background: var(--color-surface-3); color: var(--color-ink); }
   .swipe-btn-accent { background: var(--color-accent); color: #fff; }
+  .swipe-btn-danger { background: var(--color-danger); color: #fff; }
   @media (hover: hover) and (pointer: fine) { .swipe { overflow: visible; } .swipe-actions { display: none; } }
 }
 

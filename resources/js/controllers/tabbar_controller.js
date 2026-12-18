@@ -70,8 +70,15 @@ export default class extends Controller {
             return;
         }
         event.preventDefault();
-        sections.forget(href);
         const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        // «Поиск» уже на экране — как в App Store: наверх и клавиатура в поле тем же касанием (позже iOS её не покажет),
+        // набранное остаётся выделенным (`global_search_controller`, событие `search:focus`).
+        if (href === '/search' && document.querySelector('[data-search-page]')) {
+            if (scrollTop() > 0) scrollToY(0, reduce ? 'auto' : 'smooth');
+            window.dispatchEvent(new CustomEvent('search:focus'));
+            return;
+        }
+        sections.forget(href);
         const root = new URL(sections.goOf(link));
         if (root.pathname === location.pathname && (location.search === '' || location.search === root.search)) {
             if (scrollTop() > 0) scrollToY(0, reduce ? 'auto' : 'smooth');
