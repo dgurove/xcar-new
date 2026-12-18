@@ -24,10 +24,12 @@
                         @foreach ([0, 1, 2] as $i)<span class="deal-ghost-row"><span class="skeleton deal-ghost-line"></span><span class="skeleton deal-ghost-sum"></span></span>@endforeach
                     </span>
                 </div>
-                {{-- Фрейм с другого хоста (CRM в XCAR Mail, Chat, Pay, Tasks): буфер и лист «Поделиться» — только разрешением `allow`, у
-                     всех хостов (`*`: фрейм грузит то CRM, то сайт). 18.12.2026, владелец: без `web-share` «Поделиться PDF» в шторке
-                     открывал сам файл — `navigator.canShare` во фрейме отвечал «нет», и `share_controller` уходил в скачивание. --}}
-                <iframe class="deal-frame" name="xcar-deal" data-deal-sheet-target="frame" title="Сделка" allow="clipboard-write *; web-share *; publickey-credentials-get *"></iframe>
+                {{-- Страница во фрейме с другого хоста (CRM в XCAR Mail, Chat, Pay, Tasks): возможности телефона браузер ей даёт только
+                     те, что перечислены в `allow`, у всех хостов (`*`: фрейм грузит то CRM, то сайт). Всё, что страница CRM или сделки
+                     зовёт у телефона, — здесь: буфер («Скопировать»), лист «Поделиться» (PDF, фото, ZIP, QR, документы), удержание
+                     экрана при загрузке файлов (`lib/upload.js`), вход по ключу. 18.12.2026, владелец: без `web-share` «Поделиться PDF»
+                     в шторке открывал сам файл — `navigator.canShare` во фрейме отвечал «нет», и `share_controller` уходил в скачивание. --}}
+                <iframe class="deal-frame" name="xcar-deal" data-deal-sheet-target="frame" title="Сделка" allow="clipboard-write *; web-share *; screen-wake-lock *; publickey-credentials-get *"></iframe>
             </div>
         </x-ui.sheet>
     </div>
