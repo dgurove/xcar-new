@@ -128,6 +128,7 @@ final class Give
                 'scheme' => $deal->scheme->value, 'dkp' => $deal->ownerPrice(), 'share' => $deal->share,
                 'cost' => $g->cost !== null && $bid && $g->cost !== $bid->frozenCost() ? [$bid->frozenCost(), $g->cost] : null,
                 'buyer_price' => $garage && $manager?->holdsAsBuyer() ? $g->buyerPrice : null], fn ($v) => $v !== null));
+            $this->carPrice($deal, $g, $by);
             $deal->setRelation('offer', $offer);
             // Покупатель по договору у супер-покупателя — он сам, выбирать некого; вознаграждения у его сделки нет — его
             // снимает сама сделка (`Deal::booted`).
@@ -269,6 +270,24 @@ final class Give
         if (! $price || $price < 1) {
             throw ValidationException::withMessages(['buyer_price' => 'Цена для покупателя']);
         }
+    }
+
+    /**
+     * Счёт за ТС ПРАЙМ / Р.О.С., вписанный шкалой «в счёт | ссылкой» шторки (18.12.2026, `x-deal.invoice-split` в `x-offer.give-deal`):
+     * в договор сделки, равное умолчанию — пустым; проверка — `Deal::carPriceFor`, как в окне денег. Не трогали — не пишется.
+     */
+    private function carPrice(Deal $deal, Giving $g, User $by): void
+    {
+        if ($g->carPrice === null || $deal->isGarage() || ! $deal->schemeOf()->paysCar() || $deal->amount === null) {
+            return;
+        }
+        $car = Deal::carPriceFor($deal->schemeOf(), (int) $deal->cost, $deal->carCap(), $g->carPrice);
+        if ($car === null) {
+            return;
+        }
+        DealContract::for($deal)->update(['car_price' => $car]);
+        $link = (int) $deal->linkDue();
+        $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Счёт '.$deal->schemeOf()->short().' '.Money::rub($car).', подбор '.($link > 0 ? 'ссылкой '.Money::rub($link) : 'в счёте')]);
     }
 
     private function deal(Offer $offer, Giving $g, ?Bid $bid, ?User $manager, bool $garage, ?int $cost, bool $parallel = false): Deal

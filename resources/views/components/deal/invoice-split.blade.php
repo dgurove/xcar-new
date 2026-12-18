@@ -3,19 +3,27 @@
      Остаток — цена продажи минус закупочная, вознаграждение и наличные; заливка слева — что легло в счёт сверх закупочной. Поля — счёт
      целиком (`car_price`, `Deal::carPrice`) и ссылкой: любое двигает другое и полосу (`invoice_split_controller`). Цену, вознаграждение
      и наличные меняют в той же форме: вписанный счёт стоит, ссылка забирает разницу; не вписанный идёт за умолчанием (Р.О.С. — вверх до 50 000 от
-     закупочной, ПРАЙМ — всё в счёте). У Совкомбанка ссылка из нуля — «Вы уверены?» (`Warnings::SELECTION_APART_SOVCOM`). --}}
-@props(['deal', 'id'])
+     закупочной, ПРАЙМ — всё в счёте). У Совкомбанка ссылка из нуля — «Вы уверены?» (`Warnings::SELECTION_APART_SOVCOM`).
+     Без сделки (18.12.2026, владелец по шторке «Принять» Р.О.С.: «почему тут не отображается шкала?») — в форме принятия и «Отдать»
+     (`x-offer.give-deal`): `offer`, `cost`, `sum` вместо сделки; схему берёт отмеченная в той же форме (Р.О.С. — умолчание вверх до
+     50 000, ПРАЙМ — всё в счёте, ДКП и «Напрямую» — шкалы нет), сумму — поле `amount`, если оно есть; `car_price` уходит в форму,
+     только если шкалу тронули (иначе сделка берёт умолчание, а «Отдать другому» — счёт прежней, `CarryDeal`). --}}
+@props(['deal' => null, 'id', 'offer' => null, 'cost' => null, 'sum' => null])
 @php
     use App\Offers\Warnings;
     use App\Support\Money;
-    $cost = (int) $deal->cost;
-    $car = old('car_price') !== null ? (int) Money::rubles(old('car_price')) : (int) $deal->carPrice();
-    $cap = $deal->carCap();
-    $sovcom = $deal->offer->vendor?->parser === \App\Vendors\Parser::Sovcombank;
+    $free = $deal === null;
+    $cost = (int) ($free ? $cost : $deal->cost);
+    $sum = (int) ($free ? $sum : $deal->salePrice());
+    $cap = $free ? $sum : $deal->carCap();
+    $default = $free ? \App\Offers\Deal::rosCar($cost, $cap) : (int) $deal->carPrice();
+    $car = old('car_price') !== null ? (int) Money::rubles(old('car_price')) : $default;
+    $sovcom = ($free ? $offer : $deal->offer)?->vendor?->parser === \App\Vendors\Parser::Sovcombank;
+    $set = $free ? old('car_price') !== null : ($deal->contract?->car_price !== null || old('car_price') !== null);
 @endphp
 <div class="flex flex-col gap-1.5 @error('car_price') field-invalid @enderror" data-controller="invoice-split"
-    data-invoice-split-cost-value="{{ $cost }}" data-invoice-split-sum-value="{{ (int) $deal->salePrice() }}" data-invoice-split-top-value="{{ $deal->rewardOnTop() ? 'true' : 'false' }}" data-invoice-split-car-value="{{ $car }}" data-invoice-split-ros-value="{{ $deal->seller() === \App\Billing\Seller::Ros ? 'true' : 'false' }}" data-invoice-split-step-value="{{ \App\Offers\Deal::ROS_STEP }}"
-    data-invoice-split-set-value="{{ $deal->contract?->car_price !== null || old('car_price') !== null ? 'true' : 'false' }}"
+    data-invoice-split-cost-value="{{ $cost }}" data-invoice-split-sum-value="{{ $sum }}" data-invoice-split-top-value="{{ ! $free && $deal->rewardOnTop() ? 'true' : 'false' }}" data-invoice-split-car-value="{{ $car }}" data-invoice-split-ros-value="{{ ! $free && $deal->seller() === \App\Billing\Seller::Ros ? 'true' : 'false' }}" data-invoice-split-step-value="{{ \App\Offers\Deal::ROS_STEP }}"
+    data-invoice-split-set-value="{{ $set ? 'true' : 'false' }}" @if ($free) data-invoice-split-free-value="true" @endif
     @if ($sovcom) data-invoice-split-ask-value="{{ Warnings::SELECTION_APART_SOVCOM }}" data-invoice-split-title-value="{{ Warnings::TITLE }}"
         data-invoice-split-ok-value="Да, отдельной ссылкой" data-invoice-split-cancel-value="{{ Warnings::cancel() }}" @endif>
     {{-- Шкала над полями везде (11.12.2026, владелец: «регулируемая шкала, как у вознаграждения», вариант Б; до того в окне денег —
@@ -44,6 +52,6 @@
                 value="{{ $cap > $cost ? (int) round(max(0, $cap - $car) / ($cap - $cost) * 100) : 0 }}" data-invoice-split-target="pct" data-action="input->invoice-split#typedPct change->invoice-split#check">
         </div>
     </div>
-    <input type="hidden" name="car_price" value="{{ $car }}" data-invoice-split-target="hidden">
+    <input type="hidden" name="car_price" value="{{ $car }}" data-invoice-split-target="hidden" @if ($free && ! $set) disabled @endif>
     @error('car_price')<p class="field-error">{{ $message }}</p>@enderror
 </div>

@@ -36,6 +36,14 @@
                 data-commission-target="price" data-action="input->commission#input"/>
         </div>
     @endunless
+    {{-- Остаток после вознаграждения — «в счёт | ссылкой» той же шкалой, что в окне денег сделки (18.12.2026, владелец по шторке
+         «Принять» Р.О.С.: «почему тут не отображается шкала?»); у ПРАЙМ / Р.О.С., схему шкала берёт из формы. Параллельная — на
+         деньгах главной, гаражная — своими. --}}
+    @unless ($parallel || $bid?->isGarage())
+        <x-slot:after>
+            <x-deal.invoice-split :offer="$offer" :cost="$floor" :sum="$amount" :id="$prefix.'-split'"/>
+        </x-slot:after>
+    @endunless
     {{-- Параллельной ТС не забирают: вывоз — у главной. Внизу, над кнопками (07.12.2026, макет владельца). --}}
     @unless ($parallel)
         <x-slot:pick>

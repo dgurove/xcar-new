@@ -10,7 +10,17 @@ import { confirmSheet } from '../confirm';
 // уверены?» по концу ввода (`change`), «Ещё подумаю» возвращает всё в счёт.
 export default class extends Controller {
     static targets = ['bar', 'range', 'car', 'link', 'pct', 'hidden', 'rest', 'carText', 'linkText'];
-    static values = { cost: Number, sum: Number, top: Boolean, car: Number, ros: Boolean, step: { type: Number, default: 50000 }, set: Boolean, ask: String, title: String, ok: String, cancel: String };
+    static values = { cost: Number, sum: Number, top: Boolean, car: Number, ros: Boolean, step: { type: Number, default: 50000 }, set: Boolean, ask: String, title: String, ok: String, cancel: String, free: Boolean };
+
+    // Без сделки (18.12.2026, шторка «Принять» / «Отдать», `x-offer.give-deal`): схема — отмеченная в той же форме (Р.О.С. — умолчание
+    // вверх до 50 000, ПРАЙМ — всё в счёте, ДКП и «Напрямую» — шкалы нет), сумма — поле `amount`, если оно есть.
+    get scheme() {
+        return this.freeValue ? (this.form?.querySelector('input[type=radio][name="scheme"]:checked')?.value ?? null) : null;
+    }
+
+    get ros() {
+        return this.freeValue ? this.scheme === 'ros' : this.rosValue;
+    }
 
     connect() {
         this.form = this.element.closest('form');
@@ -33,7 +43,8 @@ export default class extends Controller {
     get cap() {
         const field = (name) => this.form?.querySelector(`[name="${name}"]:not([type=hidden])`) ?? this.form?.querySelector(`[name="${name}"]`);
         const v = (name) => rubles(field(name)?.value) ?? 0;
-        const sum = field('sum') ? v('sum') : this.sumValue;
+        const sumName = this.freeValue ? 'amount' : 'sum';
+        const sum = field(sumName) ? v(sumName) : this.sumValue;
         const side = this.form?.querySelector('input[type=checkbox][name="reward_in_sum"]');
         const onTop = side ? !side.checked : this.topValue;
         return Math.max(0, sum - (onTop ? 0 : v('commission')) - v('cash_part'));
@@ -46,7 +57,7 @@ export default class extends Controller {
     }
 
     get fallback() {
-        return this.rosValue ? rosCar(this.cost, this.cap, this.stepValue) : this.cap;
+        return this.ros ? rosCar(this.cost, this.cap, this.stepValue) : this.cap;
     }
 
     // Что уходит в форму: вписанное (не больше цены минус вознаграждение и наличные) или умолчание. Вписанное больше предела
@@ -107,7 +118,8 @@ export default class extends Controller {
     }
 
     get sumNow() {
-        const field = this.form?.querySelector('[name="sum"]:not([type=hidden])') ?? this.form?.querySelector('[name="sum"]');
+        const name = this.freeValue ? 'amount' : 'sum';
+        const field = this.form?.querySelector(`[name="${name}"]:not([type=hidden])`) ?? this.form?.querySelector(`[name="${name}"]`);
         return field ? (rubles(field.value) ?? 0) : this.sumValue;
     }
 
@@ -154,6 +166,12 @@ export default class extends Controller {
         if (from !== 'link') this.linkTarget.value = nums(link);
         if (this.hasPctTarget && from !== 'pct') this.pctTarget.value = String(rest > 0 ? Math.round(link / rest * 100) : 0);
         this.hiddenTarget.value = car;
+        if (this.freeValue) {
+            // Не тронули — в форму не идёт: сделка возьмёт умолчание, «Отдать другому» — счёт прежней (`CarryDeal`).
+            this.hiddenTarget.disabled = !this.pinned;
+            const scheme = this.scheme;
+            this.element.hidden = scheme !== 'ros' && scheme !== 'prime';
+        }
         this.warn(this.over && car > cap ? `Не больше ${rub(cap)}: сумма сделки${cap < this.sumNow ? ' минус вознаграждение и наличные' : ''}` : null);
         this.restTarget.textContent = nums(Math.max(0, rest));
         const p = rest > 0 ? (shown - cost) / rest * 100 : 0;

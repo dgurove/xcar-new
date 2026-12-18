@@ -98,7 +98,7 @@ class GiveController
 
     private function give(Request $request, Offer $offer, ?Bid $bid, Give $give)
     {
-        $request->merge(array_map(fn ($v) => blank($v) ? null : Money::rubles($v), $request->only(['amount', 'commission', 'owner_price', 'buyer_price', 'cost'])));
+        $request->merge(array_map(fn ($v) => blank($v) ? null : Money::rubles($v), $request->only(['amount', 'commission', 'owner_price', 'buyer_price', 'cost', 'car_price'])));
         $garage = $bid ? $bid->isGarage() : $request->input('to') === 'garage';
         $amount = $bid ? $bid->amount : ($request->integer('amount') ?: null);
         // НДС поставщика не указан — окно спрашивает «С НДС | Без НДС» без отметки (04.12.2026, владелец: «Спрашивать НДС»;
@@ -118,6 +118,8 @@ class GiveController
             'buyer_price' => ['nullable', 'integer', 'min:1'],
             // Закупочная менеджера в сделке — правит админ при принятии (`Giving::cost`), гаражной её не вписывают.
             'cost' => ['nullable', 'integer', 'min:1'],
+            // Счёт за ТС шкалой «в счёт | ссылкой» (`x-deal.invoice-split`, 18.12.2026): только тронутая, проверка — `Deal::carPriceFor`.
+            'car_price' => ['nullable', 'integer', 'min:0'],
             'pickup' => ['nullable', Rule::in(Giving::PICKUP)],
             'where' => ['nullable', Rule::in(array_keys(Giving::WHERE))],
             'arrived_at' => ['nullable', 'date', 'before_or_equal:now'],
@@ -157,7 +159,7 @@ class GiveController
         }
         $money = ['scheme' => $scheme, 'ownerPrice' => $data['owner_price'] ?? null, 'commission' => $data['commission'] ?? null,
             'pickup' => $data['pickup'] ?? null, 'where' => $data['where'] ?? 'owner', 'loss' => $request->boolean('loss'),
-            'buyerPrice' => $data['buyer_price'] ?? null, 'arrivedAt' => $arrivedAt,
+            'buyerPrice' => $data['buyer_price'] ?? null, 'arrivedAt' => $arrivedAt, 'carPrice' => $garage ? null : ($data['car_price'] ?? null),
             'cost' => ! $garage && $request->user()->isAdmin() ? ($data['cost'] ?? null) : null,
             // «Отдать… → Поручить параллельно» (07.11.2026): идущая остаётся, этому — параллельная; вывоз не трогаем.
             'parallel' => $bid && $request->boolean('parallel')];

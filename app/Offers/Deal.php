@@ -681,6 +681,26 @@ class Deal extends Model implements HasMedia
         return max($cost, min($cap, (int) (ceil($cost / self::ROS_STEP) * self::ROS_STEP)));
     }
 
+    /**
+     * Счёт за ТС, вписанный рукой, — одной дверью для окна денег (`UpdateDealMoney`) и шторки «Принять» / «Отдать» (`Give`, 18.12.2026):
+     * равное умолчанию (Р.О.С. — `rosCar`, ПРАЙМ — всё в счёте) — null, хранится пустым; меньше закупочной или больше предела (цена
+     * минус вознаграждение в сумме и наличные) — ошибка `car_price`.
+     */
+    public static function carPriceFor(DealScheme $scheme, int $floor, int $cap, int $car, bool $cash = false): ?int
+    {
+        if ($car === ($scheme->seller() === Seller::Ros ? self::rosCar($floor, $cap) : $cap)) {
+            return null;
+        }
+        if ($car < $floor) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['car_price' => 'Не меньше закупочной '.Money::rub($floor)]);
+        }
+        if ($car > $cap) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['car_price' => 'Не больше '.Money::rub($cap).': цена минус вознаграждение'.($cash ? ' и наличные' : '')]);
+        }
+
+        return $car;
+    }
+
     /** Сколько покупатель платит нам всего, кроме вознаграждения менеджера и наличных мимо счёта: счёт за ТС и ссылка подбора. */
     public function carCap(): int
     {

@@ -231,6 +231,38 @@ class RosSchemeTest extends TestCase
     }
 
     /**
+     * Счёт Р.О.С. шкалой «в счёт | ссылкой» прямо в шторке «Принять» (18.12.2026, Мирошников: «1360 закупочная, 1400 счёт Р.О.С., 100 по
+     * ссылке — как заполнить?»): вписанный — в договор, равный умолчанию — пустым, вне предела — ошибка, как в окне денег.
+     */
+    public function test_accept_sets_ros_car_price(): void
+    {
+        $deal = $this->deal(true);
+        $offer = $deal->offer;
+        $manager = $deal->buyer;
+        // «Отдать» тому же менеджеру снова (подтверждение заводит `Give`): каждый раз новая сделка.
+        $give = fn (?int $car) => app(\App\Offers\Actions\Give::class)(new \App\Offers\Giving($offer->fresh(), $manager, false, 1150000,
+            scheme: DealScheme::Ros, commission: 50000, carPrice: $car), $this->admin)->fresh();
+
+        $now = $give(1000000);
+        $this->assertSame(DealScheme::Ros, $now->scheme);
+        $this->assertSame(1000000, $now->contract->car_price);
+        $this->assertSame(100000, $now->linkDue());
+
+        // Умолчание (закупочная 900 000 вверх до 50 000 — она же) — пустым; не трогали — тоже.
+        $this->assertNull($give(900000)->contract?->car_price);
+        $this->assertNull($give(null)->contract?->car_price);
+
+        foreach ([899999, 1100001] as $bad) {
+            try {
+                $give($bad);
+                $this->fail('счёт '.$bad.' прошёл');
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                $this->assertArrayHasKey('car_price', $e->errors());
+            }
+        }
+    }
+
+    /**
      * Письмо с реквизитами при Р.О.С. — реквизиты нашего юрлица (25.11.2026, Sitrak C7H 7806/046/03674/26): подтверждение переприняли
      * другим менеджером — новой сделке письмо прежней засчитывается; при «страховой напрямую» (реквизиты покупателя) — нет.
      */

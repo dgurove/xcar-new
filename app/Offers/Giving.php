@@ -50,6 +50,8 @@ final readonly class Giving
         public bool $parallel = false,
         // «Не снимать с продажи» (18.11.2026, начальник): до когда остальные ещё видят машину и подтверждают (`PublishDeal::keep`).
         public ?Carbon $keepUntil = null,
+        // Счёт за ТС ПРАЙМ / Р.О.С. шкалой «в счёт | ссылкой» шторки (18.12.2026, `Give::carPrice`); null — не трогали, умолчание.
+        public ?int $carPrice = null,
     ) {}
 
     /** Принять готовое подтверждение: кому, куда и цена — из него. */

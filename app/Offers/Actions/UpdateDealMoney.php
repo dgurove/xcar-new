@@ -99,13 +99,7 @@ final class UpdateDealMoney
             $floor = (int) ($setCost ? $cost : $deal->cost);
             $cashNow = (int) ($setCash ? $cash : $deal->contract->cash_part);
             $cap = max(0, (int) $price - (int) $commission - $cashNow);
-            if ($carPrice === ($scheme->seller() === \App\Billing\Seller::Ros ? Deal::rosCar($floor, $cap) : $cap)) {
-                $carPrice = null;
-            } elseif ($carPrice < $floor) {
-                throw ValidationException::withMessages(['car_price' => 'Не меньше закупочной '.Money::rub($floor)]);
-            } elseif ($carPrice > $cap) {
-                throw ValidationException::withMessages(['car_price' => 'Не больше '.Money::rub($cap).': цена минус вознаграждение'.($cashNow ? ' и наличные' : '')]);
-            }
+            $carPrice = Deal::carPriceFor($scheme, $floor, $cap, $carPrice, (bool) $cashNow);
         }
         $wasLink = $deal->splitsSelection();
         $wasCar = $deal->isPrime() && ! $deal->forGarageBuyer();
