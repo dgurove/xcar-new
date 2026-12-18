@@ -24,7 +24,10 @@
                         @foreach ([0, 1, 2] as $i)<span class="deal-ghost-row"><span class="skeleton deal-ghost-line"></span><span class="skeleton deal-ghost-sum"></span></span>@endforeach
                     </span>
                 </div>
-                <iframe class="deal-frame" name="xcar-deal" data-deal-sheet-target="frame" title="Сделка" allow="clipboard-write; publickey-credentials-get *"></iframe>
+                {{-- Фрейм с другого хоста (CRM в XCAR Mail, Chat, Pay, Tasks): буфер и лист «Поделиться» — только разрешением `allow`, у
+                     всех хостов (`*`: фрейм грузит то CRM, то сайт). 18.12.2026, владелец: без `web-share` «Поделиться PDF» в шторке
+                     открывал сам файл — `navigator.canShare` во фрейме отвечал «нет», и `share_controller` уходил в скачивание. --}}
+                <iframe class="deal-frame" name="xcar-deal" data-deal-sheet-target="frame" title="Сделка" allow="clipboard-write *; web-share *; publickey-credentials-get *"></iframe>
             </div>
         </x-ui.sheet>
     </div>
