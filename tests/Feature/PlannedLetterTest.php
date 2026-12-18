@@ -151,4 +151,34 @@ class PlannedLetterTest extends TestCase
         $this->assertSame(PlannedLetter::SENT, $planned->fresh()->state);
         $this->assertSame(1, Message::where('subject', 'Актуально')->count());
     }
+
+    /** 18.12.2026: поставщик подключил людей, пока письмо ждало менеджера, — они в копии; убранного при планировании не возвращаем. */
+    public function test_people_who_joined_after_planning_go_to_copy(): void
+    {
+        $thread = \App\Mail\Thread::create(['account_id' => $this->account->id, 'subject' => 'RE: 4292/046/04802/26', 'offer_id' => $this->offer->id]);
+        $letter = function (string $from, array $cc, $at) use ($thread) {
+            $m = Message::create(['account_id' => $this->account->id, 'thread_id' => $thread->id, 'direction' => 'in', 'from_email' => $from,
+                'subject' => $thread->subject, 'date_at' => $at, 'text_body' => 'Когда вывоз?']);
+            $m->addresses()->create(['kind' => 'from', 'email' => $from, 'position' => 0]);
+            $m->addresses()->create(['kind' => 'to', 'email' => 'deal@xcar.test', 'position' => 1]);
+            foreach ($cc as $i => $e) {
+                $m->addresses()->create(['kind' => 'cc', 'email' => $e, 'position' => 2 + $i]);
+            }
+
+            return $m;
+        };
+        $parent = $letter('alfa@insurer.test', ['removed@insurer.test'], now()->subHour());
+        $ask = $this->exit('Поставщик согласовал');
+        $planned = app(PlannedLetters::class)->plan($this->offer->fresh(), $ask, $this->account,
+            ['to' => 'alfa@insurer.test', 'subject' => 'Актуально', 'body' => '<p>Подтверждаем актуальность</p>', 'offer' => $this->offer->id,
+                'parent' => $parent->id, 'thread' => $thread->id], $this->admin);
+        $letter('volokhova@insurer.test', ['osipova@insurer.test', 'removed@insurer.test', 'someone@other.test'], now()->addMinute());
+
+        app(TakeExit::class)($this->offer->fresh(), $this->exit('Беру в работу'), Actor::Manager, $this->manager);
+
+        $message = Message::find($planned->refresh()->message_id);
+        $cc = $message->addresses()->where('kind', 'cc')->pluck('email')->map(fn ($e) => mb_strtolower($e))->all();
+        // Кого поставщик сам поставил в копию, хоть и с чужого домена, — тоже (так и у «Ответить»).
+        $this->assertEqualsCanonicalizing(['volokhova@insurer.test', 'osipova@insurer.test', 'someone@other.test'], $cc);
+    }
 }

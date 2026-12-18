@@ -178,6 +178,18 @@ final class PlannedLetters
             $data = $planned->data;
             $parent = ! empty($data['parent']) ? Message::with(['thread.account', 'attachments', 'account'])->find($data['parent']) : null;
             $thread = ! empty($data['thread']) ? Thread::where('account_id', $planned->account_id)->find($data['thread']) : null;
+            // Кого поставщик подключил к переписке после планирования — в копию (18.12.2026, владелец: «все адресаты из последних писем
+            // должны вставать»; письмо ждёт менеджера часами). Кого сотрудник убрал при планировании, не возвращаем.
+            if ($parent) {
+                $split = fn ($list) => array_values(array_filter(array_map(fn ($e) => mb_strtolower(trim($e)), explode(',', (string) $list))));
+                $composer = app(Composer::class);
+                $had = [...$split($data['to'] ?? ''), ...$split($data['cc'] ?? '')];
+                $known = $split($composer->reply($parent, until: $planned->created_at)['cc']);
+                $new = array_diff($split($composer->reply($parent, since: $planned->created_at)['cc']), $had, $known);
+                if ($new) {
+                    $data['cc'] = implode(', ', [...$split($data['cc'] ?? ''), ...$new]);
+                }
+            }
             try {
                 $message = app(Composer::class)->create($planned->account, $data, $parent, $planned->author, $thread, dispatch: false);
             } catch (ValidationException $ex) {

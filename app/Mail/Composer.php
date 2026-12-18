@@ -25,8 +25,11 @@ final class Composer
      * наших ящиков (всех, не только того, с которого отвечаем) и без того, кто уже в «Кому». `$all = false` — только ему.
      * Ещё в копии — участники **всех веток этой машины** с той стороны, кому отвечаем (18.12.2026, Knewstar): письма шагов,
      * напоминания и «Написать» идут через эту же дверь (`replyWith`), поэтому копия у них та же, что у «Ответить».
+     * `$since` — только участники писем позже этого момента (запланированное письмо добирает тех, кто появился после планирования,
+     * `PlannedLetters::release`): без адресатов самого письма, копий вендора и заявки на приём. `$until` — только письма не позже
+     * (кого уже знали к моменту планирования).
      */
-    public function reply(Message $parent, bool $all = true): array
+    public function reply(Message $parent, bool $all = true, ?\DateTimeInterface $since = null, ?\DateTimeInterface $until = null): array
     {
         $account = $parent->account->sender();
         // Письмо вендора, пересланное сотрудником со своего ящика: отвечаем вендору, а не сотруднику, темой из цитаты.
@@ -43,7 +46,7 @@ final class Composer
         $cc = [];
         // Пересланное сотрудником — его адресаты наши, участники переписки с вендором — в цитате; копию не собираем.
         if ($all && ! $forwarded) {
-            foreach ([AddressKind::To, AddressKind::Cc] as $kind) {
+            foreach ($since ? [] : [AddressKind::To, AddressKind::Cc] as $kind) {
                 foreach ($parent->addressesOfKind($kind) as $address) {
                     $cc[] = mb_strtolower($address->email);
                 }
@@ -80,17 +83,21 @@ final class Composer
                     default => [$parent->thread_id],
                 };
                 $incoming = Message::whereIn('thread_id', $threads)->where('direction', Direction::In)->whereKeyNot($parent->id)
+                    ->when($since, fn ($q) => $q->where('date_at', '>', $since))
+                    ->when($until, fn ($q) => $q->where('date_at', '<=', $until))
                     ->where(fn ($q) => $side($q, 'from_email'))
                     ->pluck('id');
                 // И наши письма им же: кого сотрудник дописал в копию руками, а тот ещё не ответил (9770 от 04.12.2026 — следующий
                 // ответ их терял). Берём «Кому» и «Копию» нашего письма, если в них есть та сторона.
                 $sent = Message::whereIn('thread_id', $threads)->where('direction', Direction::Out)->whereKeyNot($parent->id)
+                    ->when($since, fn ($q) => $q->where('date_at', '>', $since))
+                    ->when($until, fn ($q) => $q->where('date_at', '<=', $until))
                     ->whereHas('addresses', fn ($a) => $a->whereIn('kind', [AddressKind::To, AddressKind::Cc])->where(fn ($q) => $side($q, 'email')))
                     ->pluck('id');
                 // Письмо о машине на парковке — ещё и все, кто был в заявке на приём (16.11.2026, владелец: «пришла заявка на трёх
                 // получателей, потом письмо только для нас — акт о приёме должен уйти тем, кто был в заявке, а не в последнем»):
                 // страховая пишет по одной машине в разные ветки (ч.1, ч.3, «RE: … СРОЧНО»), и копия одной ветки их теряла.
-                if ($vehicleId = $parent->thread?->vehicle_id) {
+                if (! $since && ($vehicleId = $parent->thread?->vehicle_id)) {
                     $intake = Request::where('vehicle_id', $vehicleId)->where('type', RequestType::Intake)->whereNotNull('letter_id')->orderBy('id')->value('letter_id');
                     $incoming = $intake && (int) $intake !== $parent->id ? $incoming->push((int) $intake) : $incoming;
                 }
@@ -99,7 +106,7 @@ final class Composer
                 $cc = [...$cc, ...Address::whereIn('message_id', $sent)->whereIn('kind', [AddressKind::To, AddressKind::Cc])
                     ->pluck('email')->map(fn ($e) => mb_strtolower((string) $e))->all()];
             }
-            if ($vendor = $parent->thread?->vendor) {
+            if (! $since && ($vendor = $parent->thread?->vendor)) {
                 array_push($cc, ...array_map('mb_strtolower', $vendor->ccEmails(sale: $parent->account->scope !== Scope::Park)));
             }
             $cc = array_values(array_diff(array_unique(array_filter($cc)), array_map('mb_strtolower', $to), $ours, [mb_strtolower($account->email)]));

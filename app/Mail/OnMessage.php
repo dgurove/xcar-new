@@ -201,22 +201,9 @@ final class OnMessage
      */
     private function toStaff(Message $message, ?Offer $offer): void
     {
-        if (! \App\Offers\SupplierLetters::isReply($message)) {
-            return;
+        if ($sent = SupplierMailNotice::for($message, $offer)) {
+            Notification::send($sent[0], $sent[1]);
         }
-        $vendor = $message->thread?->vendor ?? $offer?->vendor ?? Vendor::find($message->field('vendor_id'));
-        $deal = $offer?->deal;
-        $onDeal = $deal?->isActive() && ! $message->date_at?->lt($deal->created_at);
-        $flagged = $vendor?->letters_to_telegram && $message->account->reply_account_id === null;
-        if (! $vendor || (! $onDeal && ! $flagged)) {
-            return;
-        }
-        // Пара громкому (`OnInsurerReply::queue`): то же правило — по словам счёта.
-        if ($onDeal && $deal->buyer_id && in_array(ReplyKind::of($message), [ReplyKind::Invoice, ReplyKind::ContractReady], true)) {
-            return;
-        }
-        // Тем, кто ведёт сделки и видит почту CRM (24.11.2026 — и модераторам с галкой «Почта»).
-        Notification::send(Notify::dealStaff()->filter->canCrmMail(), new SupplierMailNotice($message, $vendor, $offer));
     }
 
     /** Не ушло — открытая ветка (и окно писем на любой странице) показывает «Не ушло» с «Отправить снова», а не вечное «Отправляется». */

@@ -7,6 +7,7 @@ use App\Logistics\Transport;
 use App\Logistics\TransportEvent;
 use App\Logistics\TransportNotice;
 use App\Mail\Message;
+use App\Notifications\SupplierMailNotice;
 use App\Offers\InsurerReplies;
 use App\Offers\OfferTabs;
 use App\Users\User;
@@ -30,8 +31,13 @@ final class NoteSupplierLetter
             OfferTabs::forget();
             SupplierWrote::dispatch($t, true);
         });
-        // Ведущим логистику — сразу, пушем и в Telegram: поставщик ждёт ответа. Разбор прошлых писем — без пуша.
-        $quiet || DB::afterCommit(fn () => Notification::send(User::logisticsLeads()->get(), TransportNotice::supplierWrote($t->fresh(), InsurerReplies::words($message))));
+        // Ведущим логистику — сразу, пушем и в Telegram: поставщик ждёт ответа. Разбор прошлых писем — без пуша. Кому о том же письме
+        // уходит «Письмо поставщика» почты CRM (`SupplierMailNotice::for`), второго не шлём (18.12.2026, Knewstar: по два на письмо).
+        $quiet || DB::afterCommit(function () use ($t, $message) {
+            $crm = SupplierMailNotice::for($message, $message->thread?->offer ?? $t->offer)[0] ?? collect();
+            $to = User::logisticsLeads()->get()->reject(fn (User $u) => $crm->contains('id', $u->id));
+            $to->isEmpty() || Notification::send($to, TransportNotice::supplierWrote($t->fresh(), InsurerReplies::words($message)));
+        });
     }
 
     /** Письмо разобрано: `done` — «Прочитано», `answered` — ответили в ветку. */

@@ -5,6 +5,9 @@ namespace App\Notifications;
 use App\Mail\Message;
 use App\Offers\Offer;
 use App\Offers\ReplyKind;
+use App\Offers\SupplierLetters;
+use App\Users\User;
+use Illuminate\Support\Collection;
 use App\Telegram\Messages\VendorLetter;
 use App\Vendors\Vendor;
 use Illuminate\Support\Str;
@@ -20,6 +23,32 @@ final class SupplierMailNotice extends Notice
     public function __construct(private Message $letter, private Vendor $from, private ?Offer $offer = null)
     {
         $this->telegramMessage = new VendorLetter($letter, $from, $offer);
+    }
+
+    /**
+     * Кому и что уходит о письме (`Mail\OnMessage::toStaff`) — одна дверь: её же спрашивает уведомление логистики о том же письме
+     * (`NoteSupplierLetter`), чтобы одному человеку не приходило два (18.12.2026, владелец по Knewstar: «АльфаСтрахование пишет»
+     * дважды в 12:19; с 01.12 так было с 12 письмами). Не уходит — null. @return array{0: Collection<int, User>, 1: self}|null
+     */
+    public static function for(Message $message, ?Offer $offer): ?array
+    {
+        if (! SupplierLetters::isReply($message)) {
+            return null;
+        }
+        $vendor = $message->thread?->vendor ?? $offer?->vendor ?? Vendor::find($message->field('vendor_id'));
+        $deal = $offer?->deal;
+        $onDeal = $deal?->isActive() && ! $message->date_at?->lt($deal->created_at);
+        $flagged = $vendor?->letters_to_telegram && $message->account->reply_account_id === null;
+        if (! $vendor || (! $onDeal && ! $flagged)) {
+            return null;
+        }
+        // Пара громкому (`OnInsurerReply::queue`): то же правило — по словам счёта.
+        if ($onDeal && $deal->buyer_id && in_array(ReplyKind::of($message), [ReplyKind::Invoice, ReplyKind::ContractReady], true)) {
+            return null;
+        }
+
+        // Тем, кто ведёт сделки и видит почту CRM (24.11.2026 — и модераторам с галкой «Почта»).
+        return [Notify::dealStaff()->filter->canCrmMail()->values(), new self($message, $vendor, $offer)];
     }
 
     public function label(): string
