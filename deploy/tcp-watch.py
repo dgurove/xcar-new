@@ -121,6 +121,12 @@ def sockets():
             "acked": num("bytes_acked"),
             "unacked": num("unacked"),
             "retrans": int(total.group(1)) if total else 0,
+            # Подробности для разбора (18.12.2026, Иван Орлов на МТС: телефон подтвердил только ответ на подключение,
+            # наш ответ TLS не получил ни разу за 7 повторов, даже пакетами по 1 КБ).
+            "segs_in": num("segs_in"),
+            "delivered": num("delivered"),
+            "mss": num("mss"),
+            "lastrcv": num("lastrcv"),
         })
         peer = None
     return rows
@@ -130,19 +136,38 @@ def stuck(row):
     return row["unacked"] > 0 and row["acked"] <= FIRST_PACKET and row["retrans"] >= 2
 
 
+def kind(row):
+    """Как застряло: наш ответ TLS не дошёл совсем (`none`) или дошёл только первый его пакет (`part`)."""
+    return "none" if row["acked"] <= 1 else "part"
+
+
+KIND_WORDS = {"none": "ответ TLS не доходит совсем", "part": "доходит только начало ответа TLS"}
+
+
 def snapshot():
     table = prefixes()
     ops = {}
     for row in sockets():
         name = operator(row["ip"], table)
-        o = ops.setdefault(name, {"conns": 0, "stuck": 0, "ips": set(), "stuck_ips": set()})
+        o = ops.setdefault(name, {"conns": 0, "stuck": 0, "ips": set(), "stuck_ips": set(), "detail": []})
         o["conns"] += 1
         o["ips"].add(row["ip"])
         if stuck(row):
             o["stuck"] += 1
             o["stuck_ips"].add(row["ip"])
-    return {name: {"conns": o["conns"], "stuck": o["stuck"], "ips": len(o["ips"]),
-                   "stuck_ips": sorted(o["stuck_ips"])} for name, o in ops.items()}
+            o["detail"].append({"ip": row["ip"], "kind": kind(row), **{k: row[k] for k in
+                                ("acked", "unacked", "retrans", "segs_in", "delivered", "mss", "lastrcv")}})
+    snap = {}
+    for name, o in ops.items():
+        snap[name] = {"conns": o["conns"], "stuck": o["stuck"], "ips": len(o["ips"]), "stuck_ips": sorted(o["stuck_ips"])}
+        if o["detail"]:
+            snap[name]["detail"] = o["detail"][:10]
+    return snap
+
+
+def kinds_words(counts):
+    """{"none": 5, "part": 1} → «ответ TLS не доходит совсем 5, доходит только начало ответа TLS 1»."""
+    return ", ".join(f"{KIND_WORDS[k]} {n}" for k, n in sorted(counts.items(), key=lambda x: -x[1]))
 
 
 def record():
@@ -215,14 +240,17 @@ def alert():
         if dt.datetime.strptime(item["ts"], "%Y-%m-%d %H:%M").replace(tzinfo=MSK) < edge:
             continue
         for name, o in item["ops"].items():
-            s = sums.setdefault(name, [0, 0, set()])
+            s = sums.setdefault(name, [0, 0, set(), {}])
             s[0] += o["conns"]
             s[1] += o["stuck"]
             s[2].update(o["stuck_ips"])
-    for name, (conns, bad, ips) in sorted(sums.items()):
+            for d in o.get("detail", []):
+                s[3][d["kind"]] = s[3].get(d["kind"], 0) + 1
+    for name, (conns, bad, ips, kinds) in sorted(sums.items()):
         if name != "свои" and bad >= ALERT_STUCK and bad >= ALERT_SHARE * conns:
             shown = ", ".join(sorted(ips)[:3]) + (f" и ещё {len(ips) - 3}" if len(ips) > 3 else "")
-            print(f"{name}, застряло {bad} из {conns} соединений за {ALERT_MINUTES} минут, адреса {shown}")
+            how = f" ({kinds_words(kinds)})" if kinds else ""
+            print(f"{name}, застряло {bad} из {conns} соединений за {ALERT_MINUTES} минут{how}, адреса {shown}")
 
 
 IP_RE = re.compile(r'"client_ip":"([^"]+)"')
@@ -285,6 +313,9 @@ def failures(days):
 def now():
     for name, o in sorted(snapshot().items(), key=lambda x: -x[1]["conns"]):
         print(f"{name:<11} соединений {o['conns']:>4}, застряло {o['stuck']:>3}  {' '.join(o['stuck_ips'])}")
+        for d in o.get("detail", []):
+            print(f"    {d['ip']:<15} {KIND_WORDS[d['kind']]}: подтверждено {d['acked']} Б, ждёт {d['unacked']} пакетов,"
+                  f" повторов {d['retrans']}, от него пакетов {d['segs_in']}, mss {d['mss']}")
 
 
 if __name__ == "__main__":

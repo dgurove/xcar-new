@@ -150,10 +150,31 @@ self.addEventListener('fetch', (event) => {
                 }).catch(() => {}));
                 return cached;
             }
-            try { return await network; } catch { return caches.match('/offline'); }
+            // Копии нет, а сервер молчит 8 с — экран «Сервер не отвечает» вместо заставки (18.12.2026, Иван Орлов на МТС: наш
+            // ответ TLS терялся по дороге, приложение висело на заставке минутами). Запрос не отменяем: придёт — ляжет в кэш,
+            // а экран сам опрашивает `/up` и перезагружается. 8 с — чтобы на просто медленной сети не пугать зря.
+            const slow = new Promise((r) => setTimeout(() => r(SLOW), 8000));
+            try {
+                const first = await Promise.race([network, slow]);
+                if (first !== SLOW) return first;
+                later(event, network.catch(() => {}));
+                return (await waiting()) || await network;
+            } catch { return caches.match('/offline'); }
         })());
     }
 });
+
+const SLOW = Symbol('slow');
+
+// Экран `/offline` из кэша с пометкой «сервер молчит» (`data-why="slow"`); нет его в кэше — `null`, ждём сеть дальше.
+async function waiting() {
+    try {
+        const page = await caches.match('/offline');
+        if (!page) return null;
+        const html = (await page.text()).replace('data-why="offline"', 'data-why="slow"');
+        return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+    } catch { return null; }
+}
 
 // Файла сборки нет на сервере (404) — окно показано экраном прошлой сборки, а её файлы выкладка уже стёрла (14.12.2026, Катя:
 // XCAR Chat с iPhone три минуты стоял без стилей и скриптов; кэш сборки у воркера iOS выбросил, а app.js, который сам
