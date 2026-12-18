@@ -98,7 +98,7 @@
         <input type="hidden" name="scheme" value="{{ $scheme->value }}">
     @elseif ($scheme || $vatAsk)
         {{-- Схема — сегментом «Р.О.С. | ПРАЙМ | Страховой | Владельцу» (`DealScheme::short`, как «Кто продаёт» окна денег) и одной серой
-             строкой выбранной (`hint`, 18.12.2026, владелец выбрал вариант 2 макета `accept-sheet-2026-12-18`: строки с двумя фразами —
+             строкой выбранной обычным текстом (`hint`, 18.12.2026, владелец выбрал вариант 2 макета `accept-sheet-2026-12-18`: строки с двумя фразами —
              «месиво»; до того строками с 03.11.2026: чипы «ПРАЙМ по счёту / Страховой напрямую» путали). Не умолчание — «Точно?»
              (`data-ask`, `scheme-guard` в `price-guard.js`; сервер — `DealScheme::unusual` и `scheme_ok`). --}}
         @if ($vatAsk)
@@ -130,7 +130,7 @@
                         'data-ask-unknown' => $vatAsk ? DealScheme::unusual($unknownVat, $s) : null], fn ($v) => $v !== null && $v !== '')]])->all();
             @endphp
             <x-ui.segment name="scheme" action="commission#scheme" :value="$scheme?->value" :options="$schemeOptions"/>
-            <p class="text-sm text-ink-muted empty:hidden" data-commission-target="hint">{{ $scheme?->hint() }}</p>
+            <p class="empty:hidden" data-commission-target="hint">{{ $scheme?->hint() }}</p>
             @error('scheme')<p class="field-error">{{ $message }}</p>@enderror
         </div>
     @endif
