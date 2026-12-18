@@ -11,6 +11,8 @@ use App\Notifications\SupplierContractReadyNotice;
 use App\Notifications\SupplierInvoiceArrivedNotice;
 use App\Offers\Actions\Disclose;
 use App\Offers\Actions\FillCommissionOwner;
+use App\Offers\Actions\SetDealDate;
+use App\Offers\DealDates;
 use App\Offers\Actions\TakeSupplierInvoice;
 use App\Offers\SupplierInvoice;
 use App\Offers\SupplierLetters;
@@ -280,7 +282,8 @@ final class OnInsurerReply
         if (! $deal->isActive() || ! InsurerReplies::confirmsPayment($message)) {
             return;
         }
-        $offer = $deal->offer->unsetRelation('positions');
+        $this->paidOut($deal, $message);
+        $offer = $deal->offer->fresh()->unsetRelation('positions');
         $stage = $offer->position(Track::Sale)?->stage;
         $exit = $stage?->exitsFor(Actor::Staff, $deal)->first(fn (Outcome $x) => mb_strtolower(trim($x->label)) === mb_strtolower(Route::SUPPLIER_PAID)
             || ($stage->waits_for === WaitsFor::Supplier && mb_strtolower(trim($x->label)) === 'оплата получена'));
@@ -295,6 +298,36 @@ final class OnInsurerReply
             Disclose::publish($deal);
         } catch (\Throwable $err) {
             \Illuminate\Support\Facades\Log::warning('Оплата по письму поставщика не прошла шаг', ['deal' => $deal->id, 'error' => $err->getMessage()]);
+        }
+    }
+
+    /**
+     * Поставщику платим мы (Р.О.С., ПРАЙМ), а он пишет «Денежные средства на счету» — значит, поставщику оплачено, на каком бы шаге ни
+     * стояла сделка (19.12.2026, владелец по Sitrak C7H 7806/046/03674/26: Р.О.С. перевёл Альфе 08.12, Альфа подтвердила 11.12, а сделка
+     * до 18.12 ждала подтверждения оплаты покупателя, и письмо её не сдвинуло — «странно, что не распозналось», «логично»). Выписки
+     * Р.О.С. у нас нет, так что дата «Оплачено поставщику» — наше последнее письмо ему со словами об оплате («ТС оплачено, прошу
+     * подтвердить…»). Нашего письма нет — не трогаем: деньги мог прислать и сам покупатель, схема тогда неверна, решает человек.
+     * Стоит на шаге нашего перевода — шаг проходит сразу (`SetDealDate::passPaid`),
+     * не дошла — пройдёт при входе (`AdvanceOnPayment::entered`). Оплату покупателя письмо поставщика не подтверждает. Дата от системы,
+     * не рукой: выписка ПРАЙМ её потом уточнит (`StampDealMoney`).
+     */
+    private function paidOut(Deal $deal, Message $message): void
+    {
+        if ($deal->supplier_paid_at || ! $deal->schemeOf()->paysCar() || DealDates::paidColumn($deal) !== 'supplier_paid_at') {
+            return;
+        }
+        $at = $message->date_at ?? now();
+        $ours = Message::where('direction', Direction::Out)->whereIn('thread_id', Thread::where('offer_id', $deal->offer_id)->select('id'))
+            ->where('date_at', '>=', $deal->created_at)->where('date_at', '<=', $at)->orderByDesc('date_at')->limit(20)->get()
+            ->first(fn (Message $m) => preg_match('/(?<!не\s)(?:оплачен|оплатил|переведен|перечислен)|платёжн|платежн/u', mb_strtolower($m->replyText())) === 1);
+        if (! $ours) {
+            return;
+        }
+        try {
+            app(SetDealDate::class)($deal, DealDates::PAID, \Illuminate\Support\Carbon::parse($ours->date_at->toDateString()), null,
+                'по письму поставщика '.$at->format('d.m'));
+        } catch (\Throwable $err) {
+            \Illuminate\Support\Facades\Log::warning('Оплату поставщику по его письму не отметили', ['deal' => $deal->id, 'error' => $err->getMessage()]);
         }
     }
 
@@ -464,6 +497,18 @@ final class OnInsurerReply
             }
 
             return;
+        }
+        // «Денежные средства на счету» пришло раньше, чем шаг его ждал (19.12.2026, Р.О.С. перевёл поставщику до подтверждения оплаты
+        // покупателя, `paidOut`) — «Оплата получена» сам. Письмо — не раньше дня нашей оплаты: прежнее подтверждение не в счёт.
+        if ($deal->supplier_paid_at) {
+            $paid = InsurerReplies::for($deal)->first(fn (Message $m) => InsurerReplies::confirmsPayment($m)
+                && $m->date_at?->gte($deal->supplier_paid_at->copy()->startOfDay()));
+            if ($paid) {
+                $this->paid($deal, $paid);
+                if ($e->offer->fresh()->position(Track::Sale)?->stage_id !== $e->to->id) {
+                    return;
+                }
+            }
         }
         // «ДКП подготовлен» пришло раньше, чем шаг его ждал — «Договор готов» сам (01.12.2026).
         $ready = InsurerReplies::for($deal)->first(fn (Message $m) => \App\Offers\SigningLetter::ready($m));

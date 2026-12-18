@@ -84,5 +84,22 @@ class RosSupplierInvoiceTest extends TestCase
         $this->assertFalse($pay->exitsFor(\App\Workflow\Actor::Staff, $deal->fresh())->contains('label', \App\Workflow\Presets\Route::SUPPLIER_PAID));
         $deal->forceFill(['scheme' => DealScheme::Insurer])->save();
         $this->assertTrue($pay->fresh()->exitsFor(\App\Workflow\Actor::Staff, $deal->fresh())->contains('label', \App\Workflow\Presets\Route::SUPPLIER_PAID));
+        $deal->forceFill(['scheme' => DealScheme::Ros, 'created_at' => now()->subDays(10)])->save();
+
+        // Р.О.С. перевёл Альфе раньше, чем мы подтвердили оплату покупателя (19.12.2026, тот же 7806/046/03674/26): наше «ТС оплачено»
+        // 08.12, их «Денежные средства на счету» 11.12 — «Оплачено поставщику» 08.12 сразу, оплата покупателя не трогается; дошла сделка
+        // до «Перевода поставщику» — шаг проходит сам, «Подтверждение оплаты» — по тому же письму.
+        Message::create(['account_id' => $account, 'thread_id' => $thread->id, 'direction' => 'out', 'from_email' => 'deal@xcar.ru',
+            'date_at' => now()->subDays(3), 'subject' => 'Re: RE: 7806/046/03674/26', 'text_body' => 'Добрый день, ТС оплачено. Прошу подтвердить поступление ДС.']);
+        $funds = Message::create(['account_id' => $account, 'thread_id' => $thread->id, 'direction' => 'in', 'from_email' => 'implementation@alfastrah.ru',
+            'date_at' => now()->subDay(), 'subject' => 'RE: RE: 7806/046/03674/26',
+            'text_body' => 'Добрый день! Денежные средства на счету компании, прошу подготовить и подписать с контрагентом ДКП, после чего передать поврежденное ТС.']);
+        \App\Offers\Events\InsurerReplied::dispatch($deal->fresh(), $funds->fresh());
+        $deal = $deal->fresh();
+        $this->assertSame(now()->subDays(3)->toDateString(), $deal->supplier_paid_at?->toDateString());
+        $this->assertNull($deal->paid_in_at);
+        $this->assertSame('Оплата счёта', $offer->fresh()->unsetRelation('positions')->position(Track::Sale)->stage->name);
+        app(EnterStage::class)($offer->fresh(), $stage('Перевод поставщику'));
+        $this->assertSame('Подготовка договора', $offer->fresh()->unsetRelation('positions')->position(Track::Sale)->stage->name);
     }
 }
