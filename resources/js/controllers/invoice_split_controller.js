@@ -9,7 +9,7 @@ import { confirmSheet } from '../confirm';
 // ПРАЙМ всё в счёте. Меньше закупочной — как вписано: ошибку словами даёт сервер. У Совкомбанка ссылка из нуля спрашивает «Вы
 // уверены?» по концу ввода (`change`), «Ещё подумаю» возвращает всё в счёт.
 export default class extends Controller {
-    static targets = ['bar', 'range', 'car', 'link', 'pct', 'hidden', 'rest', 'carText', 'linkText'];
+    static targets = ['bar', 'range', 'car', 'link', 'pct', 'hidden', 'rest', 'carText', 'linkText', 'carLabel'];
     static values = { cost: Number, sum: Number, top: Boolean, car: Number, ros: Boolean, step: { type: Number, default: 50000 }, set: Boolean, ask: String, title: String, ok: String, cancel: String, free: Boolean };
 
     // Без сделки (18.12.2026, шторка «Принять» / «Отдать», `x-offer.give-deal`): схема — отмеченная в той же форме (Р.О.С. — умолчание
@@ -173,7 +173,8 @@ export default class extends Controller {
             this.element.hidden = scheme !== 'ros' && scheme !== 'prime';
         }
         this.warn(this.over && car > cap ? `Не больше ${rub(cap)}: сумма сделки${cap < this.sumNow ? ' минус вознаграждение и наличные' : ''}` : null);
-        this.restTarget.textContent = nums(Math.max(0, rest));
+        if (this.hasRestTarget) this.restTarget.textContent = nums(Math.max(0, rest));
+        if (this.hasCarLabelTarget) this.carLabelTarget.textContent = `Счёт ${this.ros ? 'Р.О.С.' : 'ПРАЙМ'}`;
         const p = rest > 0 ? (shown - cost) / rest * 100 : 0;
         this.barTarget.hidden = rest <= 0;
         this.barTarget.style.setProperty('--p', `${p}%`);

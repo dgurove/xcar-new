@@ -24,7 +24,7 @@ final class Categories
         'taking' => 'Менеджер берёт сделку',
         'our_mail' => 'Наши письма поставщикам',
         'deals' => 'Ход сделок',
-        'money' => 'Деньги',
+        'money' => 'Оплата',
         'bids' => 'Подтверждения и приём',
         'estimates' => 'Оценки менеджеров',
         'chats' => 'Чаты',
@@ -154,7 +154,7 @@ final class Categories
     {
         return [
             ...($user->hasRole(Role::Manager, Role::SuperBuyer) || ($user->holdsAsBuyer() && $user->canGarage()) ? ['deals' => 'Сделки: дела, счета', 'bids' => 'Выбрали подтверждение'] : []),
-            ...($user->hasRole(Role::Admin) ? ['deals' => 'Сделки: ход за нами', 'money' => 'Деньги'] : []),
+            ...($user->hasRole(Role::Admin) ? ['deals' => 'Сделки: ход за нами', 'money' => 'Оплата'] : []),
             ...($user->hasRole(Role::Parking, Role::ParkAdmin) ? ['park' => 'Парковка: заявки и письма', ...($user->hasRole(Role::ParkAdmin) || $user->parkMoney() ? ['park_money' => 'Парковка: оплаты'] : [])] : []),
             ...($user->hasRole(Role::Logist, Role::Driver, Role::Contractor) || $user->carriesForLogistics() ? ['logistics' => 'Вывоз поручен мне'] : []),
         ];

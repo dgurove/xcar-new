@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XCAR: шторка «Принять», меньше текста, макет 18.12.2026</title>
+<!-- Владелец 18.12.2026 по шторке «Принять» Р.О.С.: «лютейшее месиво, глаза теряются», «не настолько радикально» (А/Б/В отвергнуты).
+     Цифры подтверждения Романа Мирошникова 2610212509: 1 600 000, закупочная 1 360 000, менеджеру 100 000. Ползунки и поля живые. -->
+<style>
+@font-face { font-family: "SF Pro"; src: url("../../public/fonts/sf-pro.woff2") format("woff2-variations"); font-weight: 400 700; }
+:root {
+  --font: "SF Pro", -apple-system, system-ui, sans-serif;
+  --ground: #f7f7f7; --card: #fff; --field: #ececec; --track: #ececec;
+  --ink: #000; --muted: #8a8a8e; --hair: rgb(60 60 67 / .16);
+  --accent: #97bf0d; --share-car: #d4e59a; --mgr: #8e8e93;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html { background: #d6d6db; }
+body { font-family: var(--font); color: var(--ink); -webkit-font-smoothing: antialiased; }
+:where(*) { letter-spacing: min(.4px, max(calc(1.02px - .085em), -.45px, calc(.104em - 2.53px))); }
+.stage { display: flex; flex-wrap: wrap; gap: 40px; padding: 32px 40px 80px; align-items: flex-start; }
+.dev { display: flex; flex-direction: column; gap: 12px; width: 393px; }
+.dev > h3 { font-size: 20px; font-weight: 500; color: #1d1d1f; padding-left: 6px; }
+.sheet { background: var(--ground); border-radius: 38px; padding: 20px 16px 28px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 20px 50px rgb(0 0 0 / .18); }
+.sheet-h { display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 0; }
+.sheet-h b { font-size: 20px; font-weight: 600; }
+.x { width: 36px; height: 36px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .08); display: grid; place-items: center; font-size: 18px; }
+.card { background: var(--card); border-radius: 24px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+.label { font-size: 13px; line-height: 18px; color: var(--muted); }
+.head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.list .row { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.list .row + .row { border-top: .5px solid var(--hair); }
+.row .t { font-size: 15px; line-height: 20px; }
+.row .s { font-size: 13px; line-height: 18px; color: var(--muted); }
+.check { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid #c7c7cc; flex: none; margin-left: auto; display: grid; place-items: center; }
+.on .check { background: var(--accent); border-color: var(--accent); }
+.on .check::after { content: ""; width: 11px; height: 6px; border: solid #fff; border-width: 0 0 2px 2px; transform: rotate(-45deg) translate(1px, -1px); }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.in { height: 44px; border-radius: 12px; background: var(--field); border: 0; padding: 0 14px; font: inherit; font-size: 16px; width: 100%; }
+.grid2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; }
+.grid3 { display: grid; grid-template-columns: 1.35fr 1fr .7fr; gap: 8px; }
+.line { display: flex; justify-content: space-between; align-items: baseline; }
+.line b { font-weight: 600; font-size: 17px; }
+.bar { position: relative; height: 44px; border-radius: 12px; background: var(--track); overflow: hidden; container-type: inline-size; touch-action: pan-y; }
+.fill { position: absolute; inset: 0 auto 0 0; width: var(--p); background: var(--accent); overflow: hidden; }
+.bar.car .fill { background: var(--share-car); }
+.txt { position: absolute; inset: 0 auto 0 0; width: 100cqw; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 13px; white-space: nowrap; pointer-events: none; }
+.txt > :last-child { color: var(--muted); }
+.fill .txt, .fill .txt > :last-child { color: #fff; }
+.bar.car .fill .txt, .bar.car .fill .txt > :last-child { color: var(--ink); }
+.bar input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.segment { display: flex; padding: 2px; border-radius: 12px; background: rgb(118 118 128 / .12); }
+.segment button { flex: 1; font: inherit; font-size: 15px; border: 0; background: none; padding: 8px 4px; border-radius: 10px; cursor: pointer; }
+.segment button.on { background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / .12); font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { height: 34px; padding: 0 14px; border-radius: 17px; background: #fff; box-shadow: 0 0 0 .5px rgb(0 0 0 / .1), 0 2px 8px rgb(0 0 0 / .07); display: inline-flex; align-items: center; font-size: 15px; }
+.chip.on { background: #1d1d1b; color: #fff; }
+.btn { height: 52px; border-radius: 26px; display: grid; place-items: center; font-size: 17px; }
+.btn.main { background: var(--accent); color: #fff; font-weight: 600; box-shadow: 0 4px 16px color-mix(in srgb, var(--accent) 45%, transparent); }
+.btn.quiet { background: #fff; box-shadow: 0 0 0 .5px rgb(0 0 0 / .1), 0 2px 8px rgb(0 0 0 / .07); }
+.note { font-size: 13px; color: var(--muted); max-width: 393px; padding: 0 6px; line-height: 18px; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage"></div>
+<template id="t">
+  <div class="dev">
+    <h3 data-title></h3>
+    <div class="sheet" data-sheet>
+      <div class="sheet-h"><b>Принять подтверждение</b><span class="x">✕</span></div>
+      <div class="card" data-scheme></div>
+      <div class="card">
+        <span class="label" data-pay></span>
+        <div class="field"><span class="label" data-cost-label></span><input class="in" data-cost value="1 360 000"></div>
+        <div class="line" data-margin-row><span class="label">Разница</span><b data-margin></b></div>
+        <div class="field">
+          <div class="head"><span class="label">Вознаграждение</span><span class="label" data-margin-side></span></div>
+          <div class="bar" data-rbar><div class="txt"><span data-rl></span><span data-rr></span></div><div class="fill"><div class="txt"><span data-rl></span><span data-rr></span></div></div><input type="range" min="0" max="100" step="5" data-rrange></div>
+          <div class="grid2"><div class="field"><span class="label" data-mgr-label></span><input class="in" data-reward></div><div class="field"><span class="label" data-pct-label></span><input class="in" data-pct></div></div>
+        </div>
+        <div class="field" data-split>
+          <span class="label" data-split-head></span>
+          <div class="bar car" data-cbar><div class="txt"><span data-cl></span><span data-cr></span></div><div class="fill"><div class="txt"><span data-cl></span><span data-cr></span></div></div><input type="range" min="0" max="100" step="1" data-crange></div>
+          <div data-cgrid><div class="field"><span class="label" data-car-label></span><input class="in" data-car></div><div class="field"><span class="label" data-link-label></span><input class="in" data-link></div><div class="field" data-lpct-box><span class="label">% ссылкой</span><input class="in" data-lpct></div></div>
+        </div>
+      </div>
+      <div class="card"><span class="label">Забирает автомобиль</span><div class="chips"><span class="chip on">Не определено</span><span class="chip">Роман Мирошников</span><span class="chip">Логистика</span><span class="chip">Уже забрал</span></div></div>
+      <div class="btn main">Принять и написать письмо</div>
+      <div class="btn quiet">Принять без письма</div>
+    </div>
+    <p class="note" data-note></p>
+  </div>
+</template>
+<script>
+const nums = (n) => Math.round(n).toLocaleString('ru-RU').replace(/ /g, ' ');
+const rub = (s) => Number(String(s).replace(/\D/g, '')) || 0;
+const SCHEMES = {
+  now: [['ros', 'Через Р.О.С.: Р.О.С. продаёт покупателю, с НДС', 'Покупатель платит Р.О.С. по счёту, Р.О.С. платит поставщику, ДКП с Р.О.С.'],
+        ['prime', 'Через ПРАЙМ: ПРАЙМ продаёт покупателю', 'Покупатель платит ПРАЙМ по счёту, ПРАЙМ платит поставщику, ДКП с ПРАЙМ'],
+        ['insurer', 'Напрямую: страховая продаёт покупателю', 'Покупатель платит страховой сам, нам за подбор по ссылке']],
+  short: [['ros', 'Через Р.О.С., с НДС', 'Счёт и ДКП от Р.О.С.'], ['prime', 'Через ПРАЙМ', 'Счёт и ДКП от ПРАЙМ'], ['insurer', 'Напрямую страховой', 'Нам только подбор ссылкой']],
+  seg: [['ros', 'Р.О.С.', 'Счёт и ДКП от Р.О.С., с НДС'], ['prime', 'ПРАЙМ', 'Счёт и ДКП от ПРАЙМ'], ['insurer', 'Напрямую', 'Покупатель платит страховой, нам подбор ссылкой']],
+};
+const VARIANTS = [
+  { title: 'Сейчас', schemes: 'now', pay: 'Деньги', cost: 'Закупочная менеджера, ₽', marginRow: true, mgr: 'Менеджеру, ₽', pct: '% от разницы', head: (r) => `Остаток ${nums(r)}: в счёт или по ссылке`, carL: 'Счёт и договор, ₽', linkL: 'Ссылкой, ₽', lpct: true,
+    note: 'Как на проде после выкладки шкалы.' },
+  { title: 'Вариант 1, меньше слов', schemes: 'short', pay: 'Оплата', cost: 'Закупочная менеджера', marginRow: false, mgr: 'Менеджеру', pct: '%', head: () => 'Подбор: в счёт или ссылкой', carL: 'Счёт Р.О.С.', linkL: 'Ссылкой', lpct: false,
+    note: 'Схемы строками, но короче. Разница справа у «Вознаграждения», строки «Разница» нет. Остаток не повторяется. Без «, ₽» и без «% ссылкой».' },
+  { title: 'Вариант 2, схема сегментом', schemes: 'seg', pay: 'Оплата', cost: 'Закупочная менеджера', marginRow: false, mgr: 'Менеджеру', pct: '%', head: () => 'Подбор: в счёт или ссылкой', carL: 'Счёт Р.О.С.', linkL: 'Ссылкой', lpct: false, segment: true,
+    note: 'Всё из первого, плюс схема сегментом и одной серой строкой выбранной.' },
+];
+const stage = document.getElementById('stage');
+for (const v of VARIANTS) {
+  const el = document.getElementById('t').content.firstElementChild.cloneNode(true);
+  const $ = (s) => el.querySelector(s), $$ = (s) => el.querySelectorAll(s);
+  const st = { amount: 1600000, reward: 100000, scheme: 'ros', car: null };
+  $('[data-title]').textContent = v.title;
+  $('[data-note]').textContent = v.note;
+  $('[data-pay]').textContent = v.pay;
+  $('[data-cost-label]').textContent = v.cost;
+  $('[data-mgr-label]').textContent = v.mgr;
+  $('[data-pct-label]').textContent = v.pct;
+  $('[data-link-label]').textContent = v.linkL;
+  $('[data-margin-row]').hidden = !v.marginRow;
+  $('[data-cgrid]').className = v.lpct ? 'grid3' : 'grid2';
+  $('[data-lpct-box]').hidden = !v.lpct;
+  const box = $('[data-scheme]');
+  const schemes = SCHEMES[v.schemes];
+  const drawScheme = () => {
+    box.innerHTML = '';
+    if (v.segment) {
+      box.insertAdjacentHTML('beforeend', '<span class="label">Договор и оплата за ТС</span>');
+      const seg = document.createElement('div'); seg.className = 'segment';
+      for (const [k, t] of schemes) {
+        const b = document.createElement('button'); b.textContent = t; b.className = k === st.scheme ? 'on' : '';
+        b.onclick = () => { st.scheme = k; st.car = null; drawScheme(); paint(); }; seg.append(b);
+      }
+      box.append(seg);
+      box.insertAdjacentHTML('beforeend', `<span class="label">${schemes.find((s) => s[0] === st.scheme)[2]}</span>`);
+      return;
+    }
+    box.insertAdjacentHTML('beforeend', '<span class="label">Договор и оплата за ТС</span>');
+    const list = document.createElement('div'); list.className = 'list';
+    for (const [k, t, s] of schemes) {
+      const r = document.createElement('div'); r.className = 'row' + (k === st.scheme ? ' on' : '');
+      r.innerHTML = `<div><div class="t">${t}</div><div class="s">${s}</div></div><span class="check"></span>`;
+      r.onclick = () => { st.scheme = k; st.car = null; drawScheme(); paint(); }; list.append(r);
+    }
+    box.append(list);
+  };
+  const cost = () => rub($('[data-cost]').value);
+  const paint = (from) => {
+    const c = cost(), margin = st.amount - c, cap = st.amount - st.reward;
+    const ros = st.scheme === 'ros', car = st.car ?? (ros ? Math.min(cap, Math.ceil(c / 50000) * 50000) : cap);
+    const rest = cap - c, link = cap - car;
+    $('[data-margin]').textContent = nums(margin) + ' ₽';
+    $('[data-margin-side]').textContent = v.marginRow ? '' : 'разница ' + nums(margin);
+    const p = Math.max(0, Math.min(100, st.reward / margin * 100));
+    $('[data-rbar] .fill').style.setProperty('--p', p + '%');
+    $$('[data-rl]').forEach((e) => e.textContent = 'Менеджеру ' + nums(st.reward));
+    $$('[data-rr]').forEach((e) => e.textContent = 'Подбор ' + nums(margin - st.reward));
+    if (from !== 'rrange') $('[data-rrange]').value = Math.round(p);
+    if (from !== 'reward') $('[data-reward]').value = nums(st.reward);
+    if (from !== 'pct') $('[data-pct]').value = String(Math.round(p * 10) / 10).replace('.', ',');
+    $('[data-split]').hidden = st.scheme === 'insurer';
+    $('[data-split-head]').textContent = v.head(rest);
+    $('[data-car-label]').textContent = v.carL.replace('Р.О.С.', ros ? 'Р.О.С.' : 'ПРАЙМ');
+    const cp = rest > 0 ? (car - c) / rest * 100 : 0;
+    $('[data-cbar] .fill').style.setProperty('--p', cp + '%');
+    $$('[data-cl]').forEach((e) => e.textContent = 'на счёт +' + nums(car - c));
+    $$('[data-cr]').forEach((e) => e.textContent = 'по ссылке ' + nums(link));
+    if (from !== 'crange') $('[data-crange]').value = Math.round(cp);
+    if (from !== 'car') $('[data-car]').value = nums(car);
+    if (from !== 'link') $('[data-link]').value = nums(link);
+    $('[data-lpct]').value = rest > 0 ? Math.round(link / rest * 100) : 0;
+  };
+  $('[data-rrange]').oninput = (e) => { st.reward = Math.round((st.amount - cost()) * e.target.value / 100 / 1000) * 1000; paint('rrange'); };
+  $('[data-reward]').oninput = (e) => { st.reward = rub(e.target.value); paint('reward'); };
+  $('[data-pct]').oninput = (e) => { st.reward = Math.round((st.amount - cost()) * Number(e.target.value.replace(',', '.')) / 100); paint('pct'); };
+  $('[data-crange]').oninput = (e) => { const c = cost(), cap = st.amount - st.reward; st.car = c + Math.round((cap - c) * e.target.value / 100 / 1000) * 1000; paint('crange'); };
+  $('[data-car]').oninput = (e) => { st.car = rub(e.target.value); paint('car'); };
+  $('[data-link]').oninput = (e) => { st.car = st.amount - st.reward - rub(e.target.value); paint('link'); };
+  $('[data-cost]').oninput = () => paint();
+  drawScheme(); paint();
+  stage.append(el);
+}
+</script>
+</body>
+</html>

@@ -134,7 +134,7 @@
 
 @if ($staff && $unpaid)
     <div {!! $wrap('paid') !!}>
-        <x-ui.sheet id="paid" title="Деньги пришли">
+        <x-ui.sheet id="paid" title="Оплата пришла">
             {{-- Та же форма, что «Деньги пришли» у счёта и в шаге сделки (28.10.2026): откуда, номер и скан платёжки. --}}
             <x-billing.pay-form :invoice="$current" :action="'/garage/cars/'.$n.'/payments'" :source="$current->claims()->first()?->source->value" sheet/>
         </x-ui.sheet>

@@ -10,7 +10,7 @@ import { nums, rub, rubles } from '../lib/money';
 // Вознаграждение — ползунком, суммой или процентом от разницы (16.11.2026, `reward_controller`): разницу ему отдаёт
 // shareMargin, доля менеджера `users.deal_share` — предзаполнением куска.
 export default class extends Controller {
-    static targets = ['display', 'amount', 'ours', 'due', 'oursOnly', 'dkpOnly', 'ownerDisplay', 'ownerAmount', 'offset', 'payee', 'price', 'margin', 'loss', 'costDisplay', 'costAmount', 'vatRow'];
+    static targets = ['display', 'amount', 'ours', 'due', 'oursOnly', 'dkpOnly', 'ownerDisplay', 'ownerAmount', 'offset', 'payee', 'price', 'margin', 'loss', 'costDisplay', 'costAmount', 'vatRow', 'hint'];
     static values = { margin: Number, base: Number, amount: Number, cost: Number };
 
     connect() {
@@ -62,6 +62,8 @@ export default class extends Controller {
         if (event) this.schemePicked = true;
         const picked = this.element.querySelector('input[name=scheme]:checked');
         if (this.hasPayeeTarget && picked?.dataset.payee) this.payeeTarget.textContent = picked.dataset.payee;
+        // Кто кому платит — серой строкой под сегментом схемы (18.12.2026, `DealScheme::hint`).
+        if (this.hasHintTarget) this.hintTarget.textContent = picked?.dataset.hint ?? '';
         this.oursOnlyTargets.forEach((el) => { el.hidden = this.dkp; });
         this.dkpOnlyTargets.forEach((el) => { el.hidden = !this.dkp; });
         this.input();

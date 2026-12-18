@@ -78,7 +78,7 @@ final class Search
         return [
             'cars' => ['title' => 'ТС', 'rows' => $cars->top(self::CARS)] + self::more($offers->isNotEmpty(), 'Все предложения', '/offers?q='.urlencode($t->raw)),
             'people' => ['title' => 'Люди', 'rows' => $admin ? self::people(User::query(), $t, fn (User $u) => "/settings/users/{$u->id}") : []],
-            'money' => ['title' => 'Деньги', 'rows' => $admin ? self::money(Invoice::crmMoney(), $t, crm: true) : []],
+            'money' => ['title' => 'Оплата', 'rows' => $admin ? self::money(Invoice::crmMoney(), $t, crm: true) : []],
             'mail' => self::mail($user->canCrmMail() ? Scope::Offers : null, $t, '/work/mail'),
         ];
     }
@@ -93,7 +93,7 @@ final class Search
 
         return [
             'cars' => ['title' => 'ТС', 'rows' => $cars->top(self::CARS)] + self::more($vehicles->isNotEmpty(), 'Все ТС', '/cars?q='.urlencode($t->raw)),
-            'money' => ['title' => 'Деньги', 'rows' => $manage ? self::money(Invoice::ofPark(), $t, crm: false) : []],
+            'money' => ['title' => 'Оплата', 'rows' => $manage ? self::money(Invoice::ofPark(), $t, crm: false) : []],
             // Вендоры — тому, кому их раздел открыт (`park.manage`): помощнику строка вела бы в 403.
             'vendors' => ['title' => 'Вендоры', 'rows' => $user->canManagePark() ? Vendor::onPark()->search($t)->with('party')->orderBy('name')->limit(self::ROWS)->get()
                 ->map(fn (Vendor $v) => new Hit($v->name, "/vendors/{$v->id}", array_filter([$v->party?->inn ? 'ИНН '.$v->party->inn : null])))->all() : []],

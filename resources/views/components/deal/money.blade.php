@@ -108,7 +108,7 @@
             @if ($editMoney)
             {{-- Шторка денег сделки — пунктом «⋯» (15.11.2026: «Изменить» в заголовке «Продажи» было непонятно, что меняет). --}}
             <div data-controller="sheet" class="contents" data-action="deal-money-{{ $deal->id }}:open@window->sheet#open">
-                <x-ui.sheet id="deal-money-{{ $deal->id }}" :title="$deal->isGarageManager() ? 'Деньги сделки' : ($deal->namesBuyer() && $deal->schemeOf()->paysCar() && ! $deal->forGarageBuyer() ? 'Счёт и вознаграждение' : 'Вознаграждение и счёт')">
+                <x-ui.sheet id="deal-money-{{ $deal->id }}" :title="$deal->isGarageManager() ? 'Оплата сделки' : ($deal->namesBuyer() && $deal->schemeOf()->paysCar() && ! $deal->forGarageBuyer() ? 'Счёт и вознаграждение' : 'Вознаграждение и счёт')">
                     @if ($deal->isGarageManager())
                         {{-- Гаражная «платит менеджер»: вознаграждение и услуги подбора ползунком (16.11.2026), в форму — услуги подбора
                              (`deals.share`), счёт со ссылкой встаёт сам (`SyncDealInvoices`). --}}

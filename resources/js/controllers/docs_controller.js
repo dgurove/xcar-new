@@ -210,10 +210,13 @@ export default class extends Controller {
             this.items.splice(first, 0, group);
             start = opened >= 0 ? first : (a ? this.items.findIndex((item) => item.key === this.key(a)) : -1);
         }
-        this.tabsTarget.replaceChildren(...this.items.map((item, i) => {
+        // Вкладки — дверью сегмента (`.segment-fit` в `.segment-row`, 18.12.2026: свой вид вкладок снят).
+        const seg = document.createElement('div');
+        seg.className = 'segment segment-fit';
+        this.tabsTarget.replaceChildren(seg);
+        seg.replaceChildren(...this.items.map((item, i) => {
             const b = document.createElement('button');
             b.type = 'button';
-            b.className = 'docs-tab';
             b.textContent = item.name;
             b.title = item.name;
             b.dataset.action = 'docs#pick';
@@ -278,8 +281,9 @@ export default class extends Controller {
         const item = this.items[i];
         if (!item) return;
         this.index = i;
-        [...this.tabsTarget.children].forEach((b, n) => b.toggleAttribute('aria-current', n === i));
-        this.tabsTarget.children[i]?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+        const tabs = this.tabsTarget.querySelectorAll('.segment > button');
+        tabs.forEach((b, n) => b.toggleAttribute('aria-current', n === i));
+        tabs[i]?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
         clearTimeout(this.countTimer);
         this.countTarget.textContent = '';
         this.countTarget.classList.remove('is-shown');

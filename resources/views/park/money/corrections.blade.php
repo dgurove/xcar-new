@@ -15,11 +15,8 @@
         <form method="post" action="/money/corrections/{{ $message->id }}" class="flex flex-col gap-3" data-controller="corrections" data-turbo-frame="_top"
               data-corrections-reply-value="/mail/{{ $message->thread_id }}/reply/{{ $message->id }}" data-corrections-pane-value="reply-pane-{{ $message->id }}">
             @csrf
-            <div class="segment">
-                @foreach ($names as $key => $label)
-                    <label><input type="radio" name="_tab" value="{{ $key }}" @checked($key === $first) data-action="corrections#tab"><span>{{ $label }} <span class="{{ $key === 'money' ? 'text-danger' : 'text-ink-muted' }}">{{ $sections[$key]->count() }}</span></span></label>
-                @endforeach
-            </div>
+            <x-ui.segment name="_tab" :value="$first" action="corrections#tab"
+                :options="collect($names)->map(fn ($label, $key) => ['label' => new \Illuminate\Support\HtmlString(e($label).' <span class=\''.($key === 'money' ? 'text-danger' : 'text-ink-muted').'\'>'.$sections[$key]->count().'</span>')])->all()"/>
             @foreach ($names as $key => $label)
                 <div data-corrections-target="pane" data-key="{{ $key }}" @if ($key !== $first) hidden @endif>
                     @forelse ($sections[$key] as $x)

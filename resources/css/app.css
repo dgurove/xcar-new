@@ -1138,10 +1138,6 @@ html.is-refreshing .load-line { visibility: hidden; }
   .b2b-x { @apply -ml-1 px-1.5 text-base leading-none text-ink-dim; }
   @media (hover: hover) { .b2b-x:hover { @apply text-danger; } }
   .b2b-yes { @apply text-accent-text; }
-  .segment.b2b-seg { @apply relative mb-1 flex overflow-x-auto; scrollbar-width: none; }
-  /* Вариантов много — листаются вбок, а не наезжают надписями (04.12.2026): пункт не ужимается уже своего текста, края гаснут, как у
-     порядка в окне варианта (`b2b_order_controller`). */
-  .segment.b2b-seg a { @apply px-3; flex: 1 0 auto; }
   .b2b-gh { @apply mt-4 mb-1.5 text-sm text-ink-muted; }
   .b2b-variant > .b2b-gh:first-child { @apply mt-0; }
   .list .row.b2b-prow { @apply min-h-12 gap-1 py-0; }
@@ -2256,10 +2252,8 @@ html.is-refreshing .load-line { visibility: hidden; }
   .valuation-work { @apply flex min-h-0 flex-none flex-col overflow-y-auto pb-3; }
   .sheet-valuation .valuation:not(:has(> [data-valuation-target="result"]:not([hidden]))) .valuation-work { @apply flex-1; }
   .valuation-scroll { @apply -mx-1 min-h-0 flex-1 overflow-y-auto px-1; overscroll-behavior: contain; }
-  /* Сегмент групп: липнет сверху списка, на узком листается вбок, а не жмёт подписи. */
-  .valuation-tabs { @apply sticky top-0 z-[2] flex overflow-x-auto; scrollbar-width: none; padding-block: .375rem; margin: -.375rem 0 .375rem; }
-  .valuation-tabs::-webkit-scrollbar { display: none; }
-  .valuation-tabs button { flex: 1 1 0; }
+  /* Сегмент групп (`.segment-fit` в `.segment-row`, листается вбок сам): липнет сверху списка. */
+  .valuation-tabs { @apply sticky top-0 z-[2]; --row-bleed: 0px; margin-bottom: .375rem; }
   .valuation-all { @apply mb-2 ml-auto block text-sm text-accent-text; }
   .valuation-what { @apply flex-none pt-3 text-center text-sm text-ink-muted; }
   .valuation-what:empty { display: none; }
@@ -2286,8 +2280,6 @@ html.is-refreshing .load-line { visibility: hidden; }
   .valuation-card.is-keep [data-disputed] .valuation-new { @apply text-ink-faint line-through; }
   .valuation-gaps { @apply mt-2 flex flex-wrap gap-2; }
   .valuation-gaps > * { @apply min-w-0 flex-1 basis-56; }
-  .valuation-choice { @apply shrink-0 p-0.5; }
-  .valuation-choice label { @apply min-h-7 px-2.5 text-xs; }
   .valuation-input input, input.valuation-input { @apply w-full; }
   .valuation-input .field { @apply m-0; }
   .valuation-input::placeholder, .valuation-input input::placeholder { text-transform: none; color: var(--color-danger); }
@@ -2295,7 +2287,6 @@ html.is-refreshing .load-line { visibility: hidden; }
     /* Телефон: переключатель спора — узкой строкой под номером, название не съедает. */
     .valuation-card-head { @apply flex-wrap gap-y-1.5; }
     .valuation-card-head .valuation-choice { @apply w-full; }
-    .valuation-choice label { @apply min-h-6; }
     .valuation-bar .btn { @apply whitespace-normal text-center leading-tight; }
   }
   @keyframes valuation-draw { to { stroke-dashoffset: 0; } }
@@ -2530,8 +2521,6 @@ html.is-refreshing .load-line { visibility: hidden; }
   #deal-buyer { scroll-margin-top: calc(var(--header-edge, 0px) + 1rem); }
   /* «Платит — Покупатель | Я» в «Оформлении» сделки менеджера: переключатель ниже, вровень с соседними строками. */
   .deal-form .sale-row-label { color: var(--color-ink); }
-  .deal-pay .segment { padding: .125rem; }
-  .deal-pay .segment label { min-height: 1.75rem; padding-inline: .75rem; }
   .list > * + * { position: relative; }
   /* Строка внутри двух обёрток `contents` (форма вокруг `x-people.pick` — «Выбрать покупателя» в ДКП) — тоже с линией. */
   .list > * + *::after, .list > * + .contents > .row:first-of-type::after, .list > * + .contents > .contents > .row:first-of-type::after, .list > * + .contents > .contents > .contents > .row:first-of-type::after { content: ''; position: absolute; top: 0; left: 1rem; right: 0; height: 1px; background: color-mix(in oklab, var(--color-line) 70%, transparent); pointer-events: none; z-index: 1; }
@@ -3489,20 +3478,19 @@ html.is-refreshing .load-line { visibility: hidden; }
   .estimate-ok circle { stroke-dasharray: 176; stroke-dashoffset: 176; animation: valuation-draw .5s ease-out forwards; }
   .estimate-ok path { stroke-dasharray: 44; stroke-dashoffset: 44; animation: valuation-draw .3s .35s ease-out forwards; }
   @media (prefers-reduced-motion: reduce) { .estimate-ok circle, .estimate-ok path { animation: none; stroke-dashoffset: 0; } }
-  /* Вкладки групп кадров «Поделиться»: название и «N из M» двумя строками — длинное «Фото от страховой» на телефоне не режется. */
-  .share-tabs { border-radius: var(--radius-l); }
-  .share-tabs label { @apply flex-col gap-0 py-1.5 leading-tight text-center; border-radius: var(--radius-m); }
   /* Сроки в шторке «Отдать на оценку» (02.11.2026): подпись слева, сегмент справа; узко — сегмент строкой ниже. */
   .estimate-term { @apply flex flex-wrap items-center gap-x-3 gap-y-1; }
   .estimate-term > span { @apply w-20 shrink-0 text-sm text-ink-muted; }
   .estimate-term > .segment { @apply min-w-64 flex-1; }
-  .estimate-term .segment label { @apply px-2 whitespace-nowrap; }
   /* Переключатель «один из N» — одна дверь `.segment` (16.12.2026, владелец выбрал «как сегменты iOS 26» и велел свести всё к
      одному: «к единым дверям, без мусора»). Серая дорожка, выбранное — белая стеклянная капсула над ней (кромка `--control-edge`, мягкая тень),
      в тёмной — графитовая; подпись цветом текста, у выбранного 600, число серым. Варианты — радио в `label` (`x-ui.segment`, `x-ui.tri`),
      ссылки с `aria-current` (`x-ui.segments` + `x-ui.seg`, ряд `x-ui.toolbar`, `x-ui.sort`), вкладки с `aria-selected`. Во всю
      ширину поровну — `.segment`; по содержимому, длинный листается вбок — `.segment-fit` внутри `.segment-row`. Тон варианта
-     («Новые», «Горящие» — `data-tone`) — цветом подписи выбранного. Свой вид выбранному в другом месте не пишут. */
+     («Новые», «Горящие» — `data-tone`) — цветом подписи выбранного. Свой вид выбранному в другом месте не пишут.
+     18.12.2026 (владелец: «по гайдлайнам Apple слайдер круглый; все такие слайдеры к единой двери, от лишнего кода избавиться»):
+     радио — только `x-ui.segment` (варианты с атрибутами, `fit`, `size="s"`; руками ловит `blade-lint`), размеры и скругления по
+     месту сняты (вкладки «Поделиться», B2B, оценки, документов, поповер сортировки), компактный — один `.segment-s`. */
   .segment { --seg-track: rgb(118 118 128 / .12); @apply grid auto-cols-fr grid-flow-col gap-1 rounded-full p-1; background: var(--seg-track); }
   .dark .segment { --seg-track: rgb(118 118 128 / .24); }
   .segment-fit { display: inline-flex; flex: none; width: max-content; gap: 0; padding: 3px; }
@@ -3520,10 +3508,10 @@ html.is-refreshing .load-line { visibility: hidden; }
     .segment a:hover, .segment label:hover, .segment button:hover { background: rgb(0 0 0 / .045); }
     .dark .segment a:hover, .dark .segment label:hover, .dark .segment button:hover { background: rgb(255 255 255 / .07); }
   }
-  .segment label:has(input:checked), .segment a[aria-current], .segment button[aria-selected="true"] { font-weight: 600;
+  .segment label:has(input:checked), .segment a[aria-current], .segment button[aria-selected="true"], .segment button[aria-current] { font-weight: 600;
     background: linear-gradient(180deg, #fff, #fbfbfc);
     box-shadow: var(--control-edge), 0 3px 8px rgb(0 0 0 / .12), 0 1px 1px rgb(0 0 0 / .05); }
-  .dark .segment label:has(input:checked), .dark .segment a[aria-current], .dark .segment button[aria-selected="true"] { color: #fff;
+  .dark .segment label:has(input:checked), .dark .segment a[aria-current], .dark .segment button[aria-selected="true"], .dark .segment button[aria-current] { color: #fff;
     background: linear-gradient(180deg, #6e6e72, #5a5a5e);
     box-shadow: var(--control-edge), 0 3px 8px rgb(0 0 0 / .4); }
   .segment a[data-tone="fresh"][aria-current] { color: var(--color-fresh); }
@@ -3542,6 +3530,10 @@ html.is-refreshing .load-line { visibility: hidden; }
   @media (hover: hover) { .sort-btn[aria-current]:hover { @apply bg-accent-hover; } }
   .sheet-sort { min-width: 18rem; }
   .pay-methods { @apply flex items-center justify-center gap-4 text-sm text-ink-muted; }
+  /* Компактный (`x-ui.segment size="s"`, `x-ui.sort`): в поповере и строкой рядом с текстом. Других размеров по месту нет. */
+  .segment-s { padding: .125rem; gap: .125rem; }
+  .segment-s > label, .segment-s > a, .segment-s > button { min-height: 1.75rem; padding-inline: .625rem; gap: .25rem; font-size: var(--text-xs); }
+  .segment-s svg { flex-shrink: 0; width: .875rem; height: .875rem; }
   .pay-methods span { @apply flex items-center gap-1.5; }
   .qr-result-again { @apply flex size-10 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-hover; }
   .qr-result-again svg { width: 1.25rem; height: 1.25rem; }
@@ -5439,9 +5431,6 @@ html.is-refreshing .load-line { visibility: hidden; }
 .sheet:popover-open .field-input.field-s, .sheet:popover-open .facet-day .field-input { min-height: 2rem; font-size: var(--text-sm); }
 .sheet:popover-open .facet-submit { padding-top: .25rem; }
 .sheet:popover-open .facet-submit .btn { height: 2.25rem; font-size: var(--text-sm); border-radius: var(--radius-m); }
-.sheet:popover-open .segment { margin-bottom: .5rem; }
-.sheet:popover-open .segment a, .sheet:popover-open .segment label { min-height: 1.75rem; padding-inline: .5rem; gap: .25rem; font-size: var(--text-xs); }
-.sheet:popover-open .segment svg { flex-shrink: 0; width: .875rem; height: .875rem; }
 .sheet.sheet-sort:popover-open { width: 18rem; }
 .sheet.sheet-export:popover-open { width: 26rem; }
 /* Шторка строки подтверждения поповером на ПК — шире: имя, цена и ряд «Написать | Отдать…» (19.11.2026). */
@@ -6168,12 +6157,9 @@ html.is-refreshing .load-line { visibility: hidden; }
   .docs-meta:empty { display: none; }
   .docs-share .docs-ico-phone { display: none; }
   @media (pointer: coarse) { .docs-share .docs-ico-phone { display: block; } .docs-share .docs-ico-desk { display: none; } }
-  /* Несколько документов — сегмент текстовых вкладок, как в iOS: текущая подложкой, остальные серым словом. */
-  .docs-tabs { @apply flex gap-1 overflow-x-auto px-3 pb-2; scrollbar-width: none; touch-action: pan-x; }
-  .docs-tabs::-webkit-scrollbar { display: none; }
-  .docs-tab { @apply h-8 max-w-[12rem] shrink-0 truncate rounded-full px-3 text-sm text-ink-muted; }
-  .docs-tab[aria-current] { @apply bg-surface-3 font-semibold text-ink; }
-  @media (hover: hover) { .docs-tab:not([aria-current]):hover { @apply text-ink; } }
+  /* Несколько документов — сегментом по содержимому (`.segment-fit` в `.segment-row`, `docs_controller`), листается вбок. */
+  .docs-tabs { --row-bleed: 0px; padding: 0 .75rem .5rem; }
+  .docs-tabs .segment button { max-width: 12rem; overflow: hidden; text-overflow: ellipsis; }
   /* Номер страницы — капсулой внизу по центру, пока листают (как в «Файлах»), гаснет сама. */
   .docs-count {
     position: absolute; left: 50%; bottom: calc(var(--home-gap) + .75rem); translate: -50% 0; z-index: 2;

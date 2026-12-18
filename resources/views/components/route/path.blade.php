@@ -831,7 +831,7 @@
                             @endif
                             @foreach ($payNow as $i)
                                 <div data-controller="sheet">
-                                    <x-ui.button type="button" size="sm" data-action="sheet#open">{{ $payNow->count() > 1 ? 'Деньги пришли, счёт '.$i->label() : 'Деньги пришли' }}</x-ui.button>
+                                    <x-ui.button type="button" size="sm" data-action="sheet#open">{{ $payNow->count() > 1 ? 'Оплата пришла, счёт '.$i->label() : 'Оплата пришла' }}</x-ui.button>
                                     <x-ui.sheet :id="'paid-'.$i->id" :title="'Оплата по счёту '.$i->label()">
                                         <x-billing.pay-form :invoice="$i" :action="'/work/money/invoices/'.$i->id.'/payments'" :sources="\App\Billing\PaymentSource::manual()" sheet/>
                                     </x-ui.sheet>

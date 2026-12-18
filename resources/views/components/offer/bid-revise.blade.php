@@ -28,10 +28,7 @@
             <input type="hidden" name="low_ok" value="{{ $errors->has('low') ? '1' : '' }}">
             <p class="text-sm text-ink-muted">{{ $staff ? $who.', было' : 'Было' }}: <span class="nums text-ink">{{ $garage ? 'в гараж' : Money::rub($amount) }}</span></p>
             @if ($canGarage)
-                <div class="segment">
-                    <label><input type="radio" name="kind" value="buyer" data-action="reveal#pick" @checked($kind === 'buyer')>Для покупателя</label>
-                    <label><input type="radio" name="kind" value="garage" data-action="reveal#pick" @checked($kind === 'garage')>В гараж</label>
-                </div>
+                <x-ui.segment name="kind" :value="$kind" pick :options="['buyer' => 'Для покупателя', 'garage' => 'В гараж']"/>
             @else
                 <input type="hidden" name="kind" value="buyer">
             @endif

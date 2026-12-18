@@ -31,7 +31,7 @@
      «визуально выделять вариант, который скорее всего, зелёным обводить») спрашиваем и при известной ставке, кроме вписанной руками:
      над сегментом — откуда она (`SupplierVat::hint`), её вариант обведён лаймом (`.vat-sug`), но не отмечен. --}}
 @props(['action', 'amount', 'cost' => null, 'commission' => null, 'submit' => 'Принять', 'confirm' => null, 'method' => 'post', 'id' => null, 'note' => null,
-    'scheme' => null, 'schemes' => null, 'ownerPrice' => null, 'fee' => true, 'ownerLocked' => false, 'supplierCost' => null, 'priced' => false, 'costEditable' => false, 'schemeLocked' => false, 'offer' => null, 'share' => null, 'prefill' => false, 'letter' => false, 'stored' => false, 'rest' => 'Подбор', 'tone' => null, 'costFirst' => false, 'costLabel' => 'Закупочная менеджера, ₽', 'rubLabel' => 'Менеджеру, ₽', 'vatAsk' => false, 'headed' => false])
+    'scheme' => null, 'schemes' => null, 'ownerPrice' => null, 'fee' => true, 'ownerLocked' => false, 'supplierCost' => null, 'priced' => false, 'costEditable' => false, 'schemeLocked' => false, 'offer' => null, 'share' => null, 'prefill' => false, 'letter' => false, 'stored' => false, 'rest' => 'Подбор', 'tone' => null, 'costFirst' => false, 'costLabel' => 'Закупочная менеджера', 'rubLabel' => 'Менеджеру', 'vatAsk' => false, 'headed' => false])
 @php
     use App\Offers\DealScheme;
     use App\Support\Money;
@@ -97,38 +97,45 @@
     @if ($scheme && $schemeLocked)
         <input type="hidden" name="scheme" value="{{ $scheme->value }}">
     @elseif ($scheme || $vatAsk)
-        {{-- Схема — строками с фразой, кто кому платит, умолчание первым и отмечено (03.11.2026, владелец: чипы «ПРАЙМ по счёту /
-             Страховой напрямую» путали — Land Cruiser 781R приняли через ПРАЙМ, а договор напрямую). Не умолчание — «Точно?»
+        {{-- Схема — сегментом «Р.О.С. | ПРАЙМ | Страховой | Владельцу» (`DealScheme::short`, как «Кто продаёт» окна денег) и одной серой
+             строкой выбранной (`hint`, 18.12.2026, владелец выбрал вариант 2 макета `accept-sheet-2026-12-18`: строки с двумя фразами —
+             «месиво»; до того строками с 03.11.2026: чипы «ПРАЙМ по счёту / Страховой напрямую» путали). Не умолчание — «Точно?»
              (`data-ask`, `scheme-guard` в `price-guard.js`; сервер — `DealScheme::unusual` и `scheme_ok`). --}}
         @if ($vatAsk)
             <div class="flex flex-col gap-2" data-commission-target="vatRow" data-scheme-vat="{{ $vatDefaults['vat']->value }}" data-scheme-novat="{{ $vatDefaults['novat']->value }}" data-scheme-unknown="{{ $vatDefaults['unknown']?->value }}">
                 <span class="field-label">НДС поставщика<x-ui.req/></span>
                 @if ($vatHint)<p class="vat-hint"><x-ui.icon name="recognize" class="size-4 shrink-0"/><span>{{ $vatHint['text'] }}</span></p>@endif
-                <div class="segment" data-action="change->commission#vat">
-                    <label @class(['vat-sug' => $vatHint && $vatHint['rate'] > 0])><input type="radio" name="supplier_vat" value="{{ $vatRate }}" @checked($vatAnswered && ! $vatUnknown && (int) $vatOld > 0) @if ($vatHint && $vatHint['rate'] === 0) data-ask="{{ \App\Offers\Warnings::vatAgainstHint($vatHint, $vatRate) }}" @endif><span>{{ $vatRate === 22 ? 'С НДС' : 'НДС '.\App\Billing\Vat::label($vatRate) }}</span></label>
-                    <label @class(['vat-sug' => $vatHint && $vatHint['rate'] === 0])><input type="radio" name="supplier_vat" value="0" @checked($vatAnswered && ! $vatUnknown && (int) $vatOld === 0) @if ($vatHint && $vatHint['rate'] > 0) data-ask="{{ \App\Offers\Warnings::vatAgainstHint($vatHint, 0) }}" @endif><span>Без НДС</span></label>
-                    <label><input type="radio" name="supplier_vat" value="unknown" @checked($vatUnknown)><span>Неизвестен</span></label>
-                </div>
+                @php
+                    $vatOptions = [
+                        $vatRate => ['label' => $vatRate === 22 ? 'С НДС' : 'НДС '.\App\Billing\Vat::label($vatRate), 'class' => $vatHint && $vatHint['rate'] > 0 ? 'vat-sug' : null,
+                            'attrs' => array_filter(['data-ask' => $vatHint && $vatHint['rate'] === 0 ? \App\Offers\Warnings::vatAgainstHint($vatHint, $vatRate) : null])],
+                        '0' => ['label' => 'Без НДС', 'class' => $vatHint && $vatHint['rate'] === 0 ? 'vat-sug' : null,
+                            'attrs' => array_filter(['data-ask' => $vatHint && $vatHint['rate'] > 0 ? \App\Offers\Warnings::vatAgainstHint($vatHint, 0) : null])],
+                        'unknown' => 'Неизвестен',
+                    ];
+                @endphp
+                <x-ui.segment name="supplier_vat" data-action="change->commission#vat" :options="$vatOptions"
+                    :value="$vatUnknown ? 'unknown' : ($vatAnswered ? ((int) $vatOld > 0 ? $vatRate : 0) : null)"/>
                 @error('supplier_vat')<p class="field-error">{{ $message }}</p>@enderror
             </div>
         @endif
         <div class="vat-gated flex flex-col gap-1.5">
             <span class="field-label">Договор и оплата за ТС</span>
             @if ($errors->has('scheme_check'))<input type="hidden" name="scheme_ok" value="1">@endif
-            <div class="list">
-                @foreach ($schemes ?? DealScheme::casesFor(null) as $s)
-                    <label class="row row-check">
-                        <span class="min-w-0 flex-1"><span class="block">{{ $s->label() }}</span><span class="row-sub">{{ $s->hint() }}</span></span>
-                        <span class="check"><input type="radio" name="scheme" value="{{ $s->value }}" @checked($scheme === $s) data-action="commission#scheme" data-selection="{{ $s->paysSelection() ? 1 : 0 }}" data-payee="{{ $s->payeeLabel() }}" @if ($offer && ($ask = DealScheme::unusual($askOffer, $s))) data-ask="{{ $ask }}" @endif
-                            @if ($vatAsk) data-ask-vat="{{ DealScheme::unusual($withVat, $s) }}" data-ask-novat="{{ DealScheme::unusual($noVat, $s) }}" data-ask-unknown="{{ DealScheme::unusual($unknownVat, $s) }}" @endif></span>
-                    </label>
-                @endforeach
-            </div>
+            @php
+                $schemeOptions = collect($schemes ?? DealScheme::casesFor(null))->mapWithKeys(fn ($s) => [$s->value => ['label' => $s->short(),
+                    'attrs' => array_filter(['data-selection' => $s->paysSelection() ? '1' : '0', 'data-payee' => $s->payeeLabel(), 'data-hint' => $s->hint(),
+                        'data-ask' => $offer ? DealScheme::unusual($askOffer, $s) : null,
+                        'data-ask-vat' => $vatAsk ? DealScheme::unusual($withVat, $s) : null, 'data-ask-novat' => $vatAsk ? DealScheme::unusual($noVat, $s) : null,
+                        'data-ask-unknown' => $vatAsk ? DealScheme::unusual($unknownVat, $s) : null], fn ($v) => $v !== null && $v !== '')]])->all();
+            @endphp
+            <x-ui.segment name="scheme" action="commission#scheme" :value="$scheme?->value" :options="$schemeOptions"/>
+            <p class="text-sm text-ink-muted empty:hidden" data-commission-target="hint">{{ $scheme?->hint() }}</p>
             @error('scheme')<p class="field-error">{{ $message }}</p>@enderror
         </div>
     @endif
     <div class="vat-gated flex flex-col gap-3">
-        @if ($headed)<span class="field-label -mb-1">Деньги</span>@endif
+        @if ($headed)<span class="field-label -mb-1">Оплата</span>@endif
         @if ($costEditable && ! $costFirst)
             <div class="field @error('cost') field-invalid @enderror">
                 <label for="{{ $id }}-cost" class="field-label">{{ $costLabel }}</label>
@@ -146,18 +153,22 @@
                 @error('owner_price')<p class="field-error">{{ $message }}</p>@enderror
             </div>
         @endif
+        {{-- Пустой блок не рисуется: в «Принять» админа строк нет (закупочная полем, разница — в шкале), а пустой ряд давал зазор. --}}
+        @if ((! $priced && ! $headed) || ! $costEditable || ($supplierCost !== null && $supplierCost !== $costNow) || (($margin !== null || $costEditable) && ! $fee))
         <dl class="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-1.5">
             @unless ($priced || $headed)<dt class="text-sm text-ink-muted">Цена подтверждения</dt><dd class="nums text-right">{{ Money::rub($amount) }}</dd>@endunless
             @unless ($costEditable)<dt class="text-sm text-ink-muted">Закупочная</dt><dd class="nums text-right">{{ $cost === null ? 'не указана' : Money::rub($cost) }}</dd>@endunless
             @if ($supplierCost !== null && $supplierCost !== $costNow)<dt class="text-sm text-ink-muted">Закупочная поставщика</dt><dd class="nums text-right">{{ Money::rub($supplierCost) }}</dd>@endif
-            @if ($margin !== null || $costEditable)<dt class="text-sm text-ink-muted" data-commission-target="oursOnly" @if ($dkp) hidden @endif>Разница</dt><dd class="nums text-right font-semibold {{ $margin < 0 ? 'text-danger' : '' }}" data-commission-target="oursOnly margin" @if ($dkp) hidden @endif>{{ $margin === null || ($priced && ! $amount) ? '' : Money::rub($margin) }}</dd>@endif
+            {{-- Разница — справа в шапке шкалы вознаграждения (18.12.2026, «месиво»); строкой — только без шкалы. --}}
+            @if (($margin !== null || $costEditable) && ! $fee)<dt class="text-sm text-ink-muted" data-commission-target="oursOnly" @if ($dkp) hidden @endif>Разница</dt><dd class="nums text-right font-semibold {{ $margin < 0 ? 'text-danger' : '' }}" data-commission-target="oursOnly margin" @if ($dkp) hidden @endif>{{ $margin === null || ($priced && ! $amount) ? '' : Money::rub($margin) }}</dd>@endif
         </dl>
+        @endif
         {{-- Вознаграждение ползунком, суммой или процентом от разницы (`x-deal.reward-split`, 16.11.2026); доля менеджера
              `users.deal_share` — предзаполнением, поле идёт за разницей процентом, пока сумму не вписали руками. --}}
         <div @unless ($fee) hidden @endunless>
             <x-deal.reward-split name="commission" :id="$id" :value="$current === null || $current === '' ? null : (int) $current" :margin="$margin !== null && ($amount || ! $priced) ? $margin : null"
                 :follow="$prefill && $share !== null && $current !== null && $margin !== null && (int) $current === \App\Offers\Deal::shareOf($margin, $share)" :share="$prefill ? $share : null"
-                :show-margin="false" :hidden="['data-commission-target' => 'amount']" :rest="$rest" :tone="$tone" :rub-label="$rubLabel" data-commission-target="display" data-action="input->commission#input"/>
+                :show-margin="true" :hidden="['data-commission-target' => 'amount']" :rest="$rest" :tone="$tone" :rub-label="$rubLabel" data-commission-target="display" data-action="input->commission#input"/>
         </div>
         {{ $after ?? '' }}
     </div>

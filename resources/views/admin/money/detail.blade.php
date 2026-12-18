@@ -39,7 +39,7 @@
             <div class="acts acts-hero">
                 @if ($issued && \App\Billing\FeeTakers::may(auth()->user(), $i))
                     <div data-controller="sheet" class="contents">
-                        <button type="button" class="act" data-action="sheet#open"><span class="btn btn-accent btn-round"><x-ui.icon name="{{ $i->isOwed() ? 'send' : 'done' }}"/></span>{{ $i->isOwed() ? 'Выплатить' : 'Деньги пришли' }}</button>
+                        <button type="button" class="act" data-action="sheet#open"><span class="btn btn-accent btn-round"><x-ui.icon name="{{ $i->isOwed() ? 'send' : 'done' }}"/></span>{{ $i->isOwed() ? 'Выплатить' : 'Оплата пришла' }}</button>
                         <x-ui.sheet :id="'paid-'.$i->id" :title="$i->isOwed() ? 'Выплата '.$i->party->name : ($i->isDocument() ? 'Оплата по счёту '.$i->label() : 'Оплата подбора')">
                             <x-billing.pay-form :invoice="$i" :action="$href.'/payments'" :sources="$sources" sheet/>
                         </x-ui.sheet>

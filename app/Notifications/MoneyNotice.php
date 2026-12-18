@@ -244,7 +244,7 @@ final class MoneyNotice extends Notice
 
     public function label(): string
     {
-        return $this->variantLabel() ?? 'Деньги';
+        return $this->variantLabel() ?? 'Оплата';
     }
 
     public function title(): string

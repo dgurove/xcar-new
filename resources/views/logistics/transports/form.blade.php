@@ -61,7 +61,7 @@
                 </div>
             </section>
             <section class="flex flex-col gap-2">
-                <h2 class="list-head">Деньги</h2>
+                <h2 class="list-head">Оплата</h2>
                 <div class="fields">
                     <x-ui.field name="client_price" label="Заказчику" :value="$sum($t->client_price)" placeholder="₽" data-order-form-target="price"/>
                     <x-ui.field name="executor_cost" label="Исполнителю" :value="$sum($t->executor_cost)" placeholder="₽" data-order-form-target="cost"/>

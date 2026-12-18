@@ -84,7 +84,7 @@ class MoneyInTest extends TestCase
         // Пришло остальное — шаг прошёл сам, в «Истории» — сколько пришло.
         $this->money(800000, 1);
         $this->assertNotSame('Оплата счёта', $this->stage($deal));
-        $this->assertTrue(Offer::find($deal->offer_id)->events()->where('payload->text', 'like', 'Деньги пришли без счёта%')->exists());
+        $this->assertTrue(Offer::find($deal->offer_id)->events()->where('payload->text', 'like', 'Оплата пришла без счёта%')->exists());
     }
 
     public function test_sold_by_hand_passes_pay_step(): void

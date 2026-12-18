@@ -26,10 +26,7 @@
         @if ($declared && ! $on)
             <div class="row estimate-declared" data-select-ask="{{ $m->id }}" hidden>
                 <span class="min-w-0 flex-1 text-sm text-ink-muted nums">{{ $declared === true ? 'Заявленная' : 'Заявленная '.\App\Support\Money::rub($declared) }}</span>
-                <span class="segment shrink-0">
-                    <label><input type="radio" name="declared[{{ $m->id }}]" value="1" disabled data-action="select#count">Показать</label>
-                    <label><input type="radio" name="declared[{{ $m->id }}]" value="0" disabled data-action="select#count">Скрыть</label>
-                </span>
+                <x-ui.segment class="shrink-0" size="s" :name="'declared['.$m->id.']'" disabled action="select#count" :options="['1' => 'Показать', '0' => 'Скрыть']"/>
             </div>
         @endif
         </div>
@@ -39,21 +36,13 @@
 <div class="sheet-foot flex flex-col gap-2">
     <div class="estimate-term">
         <span>На оценку</span>
-        <div class="segment">
-            @foreach (\App\Offers\Estimate::DAYS as $d)
-                <label><input type="radio" name="days" value="{{ $d }}" @checked($d === 2)>{{ \App\Offers\Estimate::daysWord($d) }}</label>
-            @endforeach
-        </div>
+        <x-ui.segment name="days" :value="2" :options="collect(\App\Offers\Estimate::DAYS)->mapWithKeys(fn ($d) => [$d => \App\Offers\Estimate::daysWord($d)])->all()"/>
     </div>
     @if ($exclusive)
         {{-- Эксклюзив — когда оценивает один: при двух и больше (и когда уже кто-то думает) строки нет, решает админ «Взять». --}}
         <div class="estimate-term" data-select-single hidden>
             <span>Эксклюзив</span>
-            <div class="segment">
-                @foreach (\App\Offers\Estimate::EXCLUSIVE as $d)
-                    <label><input type="radio" name="exclusive" value="{{ $d }}" disabled @checked($d === ($pick ? 5 : 0))>{{ $d ? \App\Offers\Estimate::daysWord($d) : 'Нет' }}</label>
-                @endforeach
-            </div>
+            <x-ui.segment name="exclusive" :value="$pick ? 5 : 0" disabled :options="collect(\App\Offers\Estimate::EXCLUSIVE)->mapWithKeys(fn ($d) => [$d => $d ? \App\Offers\Estimate::daysWord($d) : 'Нет'])->all()"/>
         </div>
     @endif
     <button type="submit" class="btn btn-accent mt-1 w-full" data-select-target="submit" disabled>{{ $submit }} <span class="nums" data-select-target="count"></span></button>

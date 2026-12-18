@@ -14,7 +14,7 @@
      `side` — слот справа в строке подписи (тумблер «в сумме / сверху» окна денег, 11.12.2026); `blankZero` — 0 показывается пустым
      полем с подсказкой («сверху — не указано»), а в форму уходит 0, пока поле не тронули (`keep`). --}}
 @props(['name', 'value' => null, 'margin' => null, 'mode' => 'reward', 'label' => 'Вознаграждение', 'id' => null,
-    'hidden' => [], 'follow' => false, 'share' => null, 'showMargin' => true, 'placeholder' => '0', 'error' => null, 'rest' => 'Подбор', 'tone' => null, 'rubLabel' => 'Менеджеру, ₽',
+    'hidden' => [], 'follow' => false, 'share' => null, 'showMargin' => true, 'placeholder' => '0', 'error' => null, 'rest' => 'Подбор', 'tone' => null, 'rubLabel' => 'Менеджеру',
     'blankZero' => false])
 @php
     use App\Support\Money;
@@ -52,7 +52,7 @@
                 data-controller="digits" data-digits-decimals-value="0" data-reward-target="rub" data-action="input->digits#format input->reward#typed {{ $hostAction }}">
         </div>
         <div class="field" data-reward-target="pctBox" @unless ($split) hidden @endunless>
-            <label for="{{ $id }}-pct" class="field-label">% от разницы</label>
+            <label for="{{ $id }}-pct" class="field-label">%</label>
             <input id="{{ $id }}-pct" type="text" inputmode="decimal" autocomplete="off" class="field-input nums" placeholder="0"
                 value="{{ $pct === null ? '' : str_replace('.', ',', (string) $pct) }}" data-reward-target="pct" data-action="input->reward#percent">
         </div>

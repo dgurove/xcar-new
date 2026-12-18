@@ -254,12 +254,12 @@
         {{-- Деньги логиста — отметкой (18.10.2026): заказчик заплатил ему, он — исполнителю. Повторное нажатие снимает. --}}
         @php
             $money = $mine ? array_filter([
-                'client' => $order && $t->client_price ? ['Заказчик', $t->client_price, $t->client_paid_at, 'получено', 'Деньги пришли'] : null,
+                'client' => $order && $t->client_price ? ['Заказчик', $t->client_price, $t->client_paid_at, 'получено', 'Оплата пришла'] : null,
                 'executor' => $t->executor_cost && $t->executor_id && $t->executor_id !== $me->id ? ['Исполнитель', $t->executor_cost, $t->executor_paid_at, 'выплачено', 'Выплачено'] : null,
             ]) : [];
         @endphp
         @if ($money)
-            <h3 class="list-head mt-5">Деньги</h3>
+            <h3 class="list-head mt-5">Оплата</h3>
             <div class="list">
                 @foreach ($money as $side => [$who, $sum, $paidAt, $done, $verb])
                     <form method="post" action="/transports/{{ $id }}/paid" class="row items-center justify-between gap-3"

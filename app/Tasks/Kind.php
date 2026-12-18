@@ -74,7 +74,7 @@ enum Kind: string
             self::AskConsent => 'Спросить менеджера, берёт ли',
             self::Requisites => 'Реквизиты покупателя',
             self::Bill => 'Счёт менеджеру',
-            self::MoneyIn => 'Деньги пришли',
+            self::MoneyIn => 'Оплата пришла',
             self::PayCheck => 'Проверить оплату',
             self::LinkFailed => 'Оплата по ссылке не прошла',
             self::GarageAfter => 'Гараж после продажи',
@@ -246,7 +246,7 @@ enum Kind: string
             'До сделки' => [self::BatchUnpriced, self::BatchEstimates, self::BatchPriced, self::BatchBids, self::BatchRefused, self::BatchDone,
                 self::BatchGallery, self::BatchPurchase, self::BatchAuction],
             'Сделка' => [self::Letter, self::Reply, self::AskConsent, self::TakeApprove, self::Reprice, self::Extra, self::Requisites, self::Contract, self::Reward, self::Step],
-            'Деньги' => [self::Bill, self::MoneyIn, self::PayCheck, self::FeeCheck, self::LinkFailed, self::BatchStatement, self::Payout, self::ManagerPayout, self::GarageAfter],
+            'Оплата' => [self::Bill, self::MoneyIn, self::PayCheck, self::FeeCheck, self::LinkFailed, self::BatchStatement, self::Payout, self::ManagerPayout, self::GarageAfter],
             'Вывоз и документы' => [self::Contact, self::PickupAssign, self::PickupMail, self::PickupLetter, self::Cdek, self::Originals],
         ];
     }

@@ -20,6 +20,8 @@
     $car = old('car_price') !== null ? (int) Money::rubles(old('car_price')) : $default;
     $sovcom = ($free ? $offer : $deal->offer)?->vendor?->parser === \App\Vendors\Parser::Sovcombank;
     $set = $free ? old('car_price') !== null : ($deal->contract?->car_price !== null || old('car_price') !== null);
+    // Чей счёт — в подписи поля; без сделки схему берёт форма (`invoice_split_controller` меняет подпись).
+    $ros = ! $free && $deal->seller() === \App\Billing\Seller::Ros;
 @endphp
 <div class="flex flex-col gap-1.5 @error('car_price') field-invalid @enderror" data-controller="invoice-split"
     data-invoice-split-cost-value="{{ $cost }}" data-invoice-split-sum-value="{{ $sum }}" data-invoice-split-top-value="{{ ! $free && $deal->rewardOnTop() ? 'true' : 'false' }}" data-invoice-split-car-value="{{ $car }}" data-invoice-split-ros-value="{{ ! $free && $deal->seller() === \App\Billing\Seller::Ros ? 'true' : 'false' }}" data-invoice-split-step-value="{{ \App\Offers\Deal::ROS_STEP }}"
@@ -28,28 +30,25 @@
         data-invoice-split-ok-value="Да, отдельной ссылкой" data-invoice-split-cancel-value="{{ Warnings::cancel() }}" @endif>
     {{-- Шкала над полями везде (11.12.2026, владелец: «регулируемая шкала, как у вознаграждения», вариант Б; до того в окне денег —
          только два поля под общей полосой). Поля — счёт, ссылка и доля ссылки от остатка в процентах. --}}
-    <span class="field-label">Остаток <span class="nums" data-invoice-split-target="rest">{{ Money::nums(max(0, $cap - $cost)) }}</span>: в счёт или по ссылке</span>
+    {{-- 18.12.2026 (владелец: «месиво»): шапка без суммы остатка (она на полосе выше — «Подбор N»), поля «Счёт Р.О.С.» и «Ссылкой»,
+         поля «% ссылкой» нет. --}}
+    <span class="field-label">Подбор: в счёт или ссылкой</span>
     <div class="reward-bar reward-bar--car" data-invoice-split-target="bar" style="--p: {{ $cap > $cost ? round((max($cost, min($cap, $car)) - $cost) / ($cap - $cost) * 100, 2) : 0 }}%" @if ($cap <= $cost) hidden @endif>
         <div class="reward-bar-text" aria-hidden="true"><span data-invoice-split-target="carText"></span><span data-invoice-split-target="linkText"></span></div>
         <div class="reward-bar-fill" aria-hidden="true"><div class="reward-bar-text"><span data-invoice-split-target="carText"></span><span data-invoice-split-target="linkText"></span></div></div>
         <input type="range" min="0" max="100" step="1" value="0" class="reward-bar-range" aria-label="Сколько остатка на счёт"
             data-invoice-split-target="range" data-action="input->invoice-split#slide change->invoice-split#check">
     </div>
-    <div class="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(0,.7fr)] gap-2">
+    <div class="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-2">
         <div class="field">
-            <label for="{{ $id }}-car" class="field-label">Счёт и договор, ₽</label>
+            <label for="{{ $id }}-car" class="field-label" data-invoice-split-target="carLabel">Счёт {{ $ros ? 'Р.О.С.' : 'ПРАЙМ' }}</label>
             <input id="{{ $id }}-car" type="text" inputmode="decimal" autocomplete="off" class="field-input nums" value="{{ Money::nums($car) }}"
                 data-controller="digits" data-digits-decimals-value="0" data-invoice-split-target="car" data-action="input->digits#format input->invoice-split#typedCar change->invoice-split#check">
         </div>
         <div class="field">
-            <label for="{{ $id }}-link" class="field-label">Ссылкой, ₽</label>
+            <label for="{{ $id }}-link" class="field-label">Ссылкой</label>
             <input id="{{ $id }}-link" type="text" inputmode="decimal" autocomplete="off" class="field-input nums" value="{{ Money::nums(max(0, $cap - $car)) }}"
                 data-controller="digits" data-digits-decimals-value="0" data-invoice-split-target="link" data-action="input->digits#format input->invoice-split#typedLink change->invoice-split#check">
-        </div>
-        <div class="field">
-            <label for="{{ $id }}-pct" class="field-label">% ссылкой</label>
-            <input id="{{ $id }}-pct" type="text" inputmode="decimal" autocomplete="off" class="field-input nums" placeholder="0"
-                value="{{ $cap > $cost ? (int) round(max(0, $cap - $car) / ($cap - $cost) * 100) : 0 }}" data-invoice-split-target="pct" data-action="input->invoice-split#typedPct change->invoice-split#check">
         </div>
     </div>
     <input type="hidden" name="car_price" value="{{ $car }}" data-invoice-split-target="hidden" @if ($free && ! $set) disabled @endif>

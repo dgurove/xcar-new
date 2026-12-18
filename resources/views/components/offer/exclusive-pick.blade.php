@@ -37,9 +37,6 @@
             <span class="check"><input type="checkbox" name="{{ $prefix }}[none]" value="1" {!! $formAttr !!} data-exclusive-pick-target="none" data-action="exclusive-pick#none" @checked($nobody)></span>
         </label>
     </div>
-    <div class="segment mt-2" data-exclusive-pick-target="days" @if ($preferred === []) hidden @endif>
-        @foreach (array_filter(\App\Offers\Estimate::EXCLUSIVE) as $d)
-            <label><input type="radio" name="{{ $prefix }}[days]" value="{{ $d }}" {!! $formAttr !!} data-action="exclusive-pick#touch" @checked($d === $days)>{{ \App\Offers\Estimate::daysWord($d) }}</label>
-        @endforeach
-    </div>
+    <x-ui.segment class="mt-2" data-exclusive-pick-target="days" :hidden="$preferred === []" :name="$prefix.'[days]'" :value="$days" action="exclusive-pick#touch"
+        :options="collect(array_filter(\App\Offers\Estimate::EXCLUSIVE))->mapWithKeys(fn ($d) => [$d => ['label' => \App\Offers\Estimate::daysWord($d), 'attrs' => array_filter(['form' => $form])]])->all()"/>
 </div>

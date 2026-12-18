@@ -8,7 +8,7 @@
 <div class="contents" data-controller="sheet">
     <button type="button" class="btn btn-s btn-quiet btn-round shrink-0 sort-btn" data-action="sheet#open" aria-controls="{{ $id }}" aria-label="Сортировка: {{ mb_strtolower($sort->label()) }}" @unless ($sort->isDefault()) aria-current="true" @endunless><x-ui.icon name="sort" class="size-5"/></button>
     <x-ui.sheet :id="$id" title="Сортировка" anchor class="sheet-sort">
-        <div class="segment mb-3">
+        <div class="segment segment-s mb-3">
             @foreach ([false => ['По возрастанию', 'asc'], true => ['По убыванию', 'desc']] as $desc => [$label, $icon])
                 <a href="{{ $url($sort->toward((bool) $desc)) }}" data-turbo-action="replace" data-turbo-prefetch="false" @if ($sort->desc === (bool) $desc) aria-current="true" @endif><x-ui.icon :name="$icon" class="size-4"/>{{ $label }}</a>
             @endforeach

@@ -42,7 +42,7 @@ final class MoneyIn
         $deal->loadMissing('offer.vendor');
         if (self::closes($deal)) {
             $got = self::received($deal);
-            $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Деньги пришли без счёта'.($got > 0 ? ': '.Money::rub($got) : ', «Продано» вписано руками').', шаг оплаты пройден']);
+            $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Оплата пришла без счёта'.($got > 0 ? ': '.Money::rub($got) : ', «Продано» вписано руками').', шаг оплаты пройден']);
 
             return $this->advance->pass($deal, $by);
         }

@@ -252,7 +252,7 @@ class DealController
             'button' => ['label' => 'Назначить', 'row' => true]]];
         [$paid, $rest] = $deals->partition(fn (Deal $d) => $d->credited() > 0);
         $groups = collect();
-        foreach ([['do:reward-paid', 'Деньги пришли', $paid, -1], ['do:reward', 'Назначить вознаграждение', $rest, 0]] as [$key, $title, $set, $rank]) {
+        foreach ([['do:reward-paid', 'Оплата пришла', $paid, -1], ['do:reward', 'Назначить вознаграждение', $rest, 0]] as [$key, $title, $set, $rank]) {
             if ($set->isNotEmpty()) {
                 $groups[$key] = ['title' => $title, 'ours' => true, 'rank' => $rank, 'size' => $set->count(), 'rows' => $set->map($row)->values()];
             }

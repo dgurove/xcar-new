@@ -21,7 +21,7 @@
             <button type="button" class="bar-btn" data-docs-target="print" data-action="docs#print" aria-label="Печать" title="Печать" hidden><x-ui.icon name="print" class="size-[18px]"/></button>
             <button type="button" class="bar-btn" data-action="docs#close" aria-label="Закрыть" title="Закрыть"><x-ui.icon name="close" class="size-[18px]"/></button>
         </div>
-        <div class="docs-tabs" data-docs-target="tabs" hidden></div>
+        <div class="segment-row docs-tabs" data-docs-target="tabs" hidden></div>
     </div>
     <div class="docs-body" data-docs-target="body"></div>
     <span class="docs-count" data-docs-target="count" aria-hidden="true"></span>

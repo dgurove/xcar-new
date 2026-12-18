@@ -12,12 +12,12 @@
     $shot = fn (array $s) => '<a href="/help/'.$s[0].'.webp" data-turbo="false" class="block"><img src="/help/'.$s[0].'.webp" width="'.$s[1].'" height="'.$s[2].'" alt="" loading="lazy" class="help-shot" style="max-width: '.$s[1].'px"></a>';
 @endphp
 <x-ui.cabinet title="Как работать">
-    <nav class="segment [grid-auto-columns:auto]" aria-label="Чья часть">
+    <x-ui.segments aria-label="Чья часть">
         @foreach ($people as $key => $p)
-            <a href="/settings/help?who={{ $key }}" data-turbo-action="replace" @if ($who === $key) aria-current="true" @endif>{{ $p['name'] }}</a>
+            <x-ui.seg :href="'/settings/help?who='.$key" data-turbo-action="replace" :current="$who === $key">{{ $p['name'] }}</x-ui.seg>
         @endforeach
-        <a href="/settings/help?who=all" data-turbo-action="replace" @if ($who === 'all') aria-current="true" @endif>Все</a>
-    </nav>
+        <x-ui.seg href="/settings/help?who=all" data-turbo-action="replace" :current="$who === 'all'">Все</x-ui.seg>
+    </x-ui.segments>
 
     <section class="box flex flex-col gap-4">
         <h2>Кто что делает</h2>

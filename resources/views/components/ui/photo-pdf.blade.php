@@ -35,10 +35,8 @@
         </template>
         @if ($split)
             {{-- Радио без формы (`form` на несуществующую): внутри чужой формы (письмо) оно не уходит. --}}
-            <div class="segment mt-4" data-photo-pdf-target="modes" hidden>
-                <label><input type="radio" name="{{ $id }}-mode" value="one" form="{{ $id }}-none" checked data-action="photo-pdf#mode"><span>Одним файлом</span></label>
-                <label><input type="radio" name="{{ $id }}-mode" value="many" form="{{ $id }}-none" data-action="photo-pdf#mode"><span>Отдельными файлами</span></label>
-            </div>
+            <x-ui.segment class="mt-4" data-photo-pdf-target="modes" hidden :name="$id.'-mode'" value="one" action="photo-pdf#mode"
+                :options="['one' => ['label' => 'Одним файлом', 'attrs' => ['form' => $id.'-none']], 'many' => ['label' => 'Отдельными файлами', 'attrs' => ['form' => $id.'-none']]]"/>
         @endif
         <div class="fields mt-4" data-photo-pdf-target="one">
             <x-ui.field name="pdf_name" :id="$id.'-name'" label="Название" :value="$name" placeholder="Как назвать документ" data-photo-pdf-target="name" autocomplete="off"/>

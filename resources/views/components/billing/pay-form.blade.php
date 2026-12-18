@@ -8,7 +8,7 @@
 @props(['invoice', 'action', 'sources' => \App\Billing\PaymentSource::manual(), 'sheet' => false, 'source' => null])
 @php
     use App\Support\Money;
-    $done = $invoice->isOwed() ? 'Перечислено' : ($sheet ? 'Деньги пришли' : 'Оплачен');
+    $done = $invoice->isOwed() ? 'Перечислено' : ($sheet ? 'Оплата пришла' : 'Оплачен');
     // `source` — откуда по умолчанию: подтверждаем заявку менеджера («оплатил наличными») — её способом (28.10.2026).
     $source = old('source', $source && array_key_exists($source, $sources) ? $source : (array_key_first($sources) ?? 'bank'));
 @endphp
@@ -16,11 +16,7 @@
     @csrf
     {{-- Один способ («Оплатил наличными…») — без сегмента: только когда и сколько. --}}
     @if (count($sources) > 1)
-        <div class="segment">
-            @foreach ($sources as $value => $label)
-                <label><input type="radio" name="source" value="{{ $value }}" @checked($source === $value) data-action="reveal#pick"><span>{{ $label }}</span></label>
-            @endforeach
-        </div>
+        <x-ui.segment name="source" :value="$source" pick :options="$sources"/>
     @else
         <input type="hidden" name="source" value="{{ $source }}">
     @endif

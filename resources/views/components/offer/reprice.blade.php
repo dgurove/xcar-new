@@ -102,11 +102,8 @@
                                 <x-ui.person :user="$bid->user" full/>
                                 <span class="nums text-sm text-ink-muted">{{ $bid->isGarage() ? 'в гараж' : Money::rub($bid->amount) }}, закупочная {{ Money::nums($cost) }} → <span data-reprice-target="to">{{ Money::nums($reprice->to_price) }}</span></span>
                             </div>
-                            <div class="segment">
-                                <label><input type="radio" name="bids[{{ $bid->id }}]" value="keep" @checked($chosen === 'keep') data-action="reprice#update">Оставить</label>
-                                <label><input type="radio" name="bids[{{ $bid->id }}]" value="update" @checked($chosen === 'update') data-action="reprice#update">Обновить</label>
-                                @if ($asks)<label><input type="radio" name="bids[{{ $bid->id }}]" value="ask" @checked($chosen === 'ask') data-action="reprice#update">Спросить</label>@endif
-                            </div>
+                            <x-ui.segment :name="'bids['.$bid->id.']'" :value="$chosen" action="reprice#update"
+                                :options="['keep' => 'Оставить', 'update' => 'Обновить'] + ($asks ? ['ask' => 'Спросить'] : [])"/>
                             <p class="text-sm text-danger" data-reprice-target="loss" hidden></p>
                         </div>
                     @endforeach
@@ -121,17 +118,9 @@
                                 $dealAsks = \App\Offers\RepriceAsk::shownFor($deal->buyer, $deal, $offer, (int) $deal->cost, $reprice->to_price) !== null;
                                 $dealChosen = $pick(old('deal'), (int) $deal->cost, $dealAsks);
                             @endphp
-                            <div class="segment">
-                                <label><input type="radio" name="deal" value="keep" @checked($dealChosen === 'keep' || $dealLocked) data-action="reprice#update">Оставить</label>
-                                @if ($dealLocked)
-                                    <label class="opacity-40"><input type="radio" disabled>Уже платили</label>
-                                @else
-                                    <label><input type="radio" name="deal" value="update" @checked($dealChosen === 'update' && ! $dealLocked) data-action="reprice#update">Обновить</label>
-                                    @if ($dealAsks)
-                                        <label><input type="radio" name="deal" value="ask" @checked($dealChosen === 'ask') data-action="reprice#update">Спросить</label>
-                                    @endif
-                                @endif
-                            </div>
+                            <x-ui.segment name="deal" :value="$dealLocked ? 'keep' : $dealChosen" action="reprice#update"
+                                :options="['keep' => 'Оставить'] + ($dealLocked ? ['paid' => ['label' => 'Уже платили', 'disabled' => true, 'class' => 'opacity-40']]
+                                    : ['update' => 'Обновить'] + ($dealAsks ? ['ask' => 'Спросить'] : []))"/>
                             <p class="text-sm text-danger" data-reprice-target="loss" hidden></p>
                             {{-- «Обновить» — новая сумма сделки тут же (16.12.2026, Tank 300 Дикальчука: закупочная стала выше суммы сделки, а
                                  вписать новую было негде); пусто — прежняя, если её хватает (`ApplyReprice::choices`). --}}

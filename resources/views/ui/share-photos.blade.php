@@ -8,11 +8,8 @@
 {{-- Группы кадров — вкладками «Фото от страховой 10 из 47 | Фото при приёме 0 из 9» (02.11.2026, владелец: «Выбрать все»
      у первого блока, а про второй, далеко внизу, не знают): сколько выбрано видно сразу у обеих, «Выбрать все» — своей. --}}
 @if (count($groups) > 1)
-    <div class="segment share-tabs">
-        @foreach ($groups as $i => $g)
-            <label><input type="radio" name="{{ $id }}-tab" value="{{ $i }}" @checked($i === 0) data-action="share#tab"><span>{{ $g['label'] }}</span><span class="nums text-xs" data-share-target="tabCount"></span></label>
-        @endforeach
-    </div>
+    <x-ui.segment fit :name="$id.'-tab'" value="0" action="share#tab"
+        :options="collect($groups)->map(fn ($g) => ['label' => new \Illuminate\Support\HtmlString(e($g['label']).' <span class=\'nums\' data-share-target=\'tabCount\'></span>')])->all()"/>
 @endif
 @foreach ($groups as $i => $g)
     <div class="flex flex-col gap-1.5" data-share-target="group" @if ($i > 0) hidden @endif>

@@ -23,11 +23,11 @@
     $first = $groups->keys()->first();
 @endphp
 @if ($groups->count() > 1)
-    <div class="segment valuation-tabs" role="tablist">
+    <div class="segment-row valuation-tabs"><div class="segment segment-fit" role="tablist">
         @foreach ($groups as $key => [$title, $rows])
             <button type="button" role="tab" data-group="{{ $key }}" @if ($key === $first) aria-selected="true" @endif data-action="valuation#tab">{{ $title }} <span class="nums">{{ $rows->count() }}</span></button>
         @endforeach
-    </div>
+    </div></div>
 @endif
 @foreach ($groups as $key => [$title, $rows])
     <section class="valuation-group" data-group="{{ $key }}" @if ($key !== $first) hidden @endif>

@@ -48,11 +48,11 @@
         @if ($cur)
         <div class="b2b-variant">
             @if ($terms->count() > 1)
-                <nav class="segment b2b-seg" aria-label="Варианты" data-controller="b2b-order" data-action="scroll->b2b-order#edges">
+                <x-ui.segments class="mb-1" aria-label="Варианты">
                     @foreach ($terms as $t)
-                        <a href="?v={{ $t->id }}" data-turbo-action="replace" @if ($t->is($cur)) aria-current="true" @endif>{{ $t->name }}</a>
+                        <x-ui.seg :href="'?v='.$t->id" data-turbo-action="replace" :current="$t->is($cur)">{{ $t->name }}</x-ui.seg>
                     @endforeach
-                </nav>
+                </x-ui.segments>
             @endif
             <h3 class="b2b-gh">Наценка</h3>
             <div class="list">
@@ -135,15 +135,8 @@
                                 @endif
                             </div>
                         @endif
-                        <div class="segment">
-                            <label><input type="radio" name="sign" value="plus" @checked(! $minus) data-action="markup-cell#sync"><span>Плюс</span></label>
-                            <label><input type="radio" name="sign" value="minus" @checked($minus) data-action="markup-cell#sync"><span>Минус</span></label>
-                        </div>
-                        <div class="segment">
-                            @foreach (['rub' => 'Рубли', 'pct' => 'Проценты', 'both' => 'Оба'] as $k => $l)
-                                <label><input type="radio" name="kind" value="{{ $k }}" @checked($kind === $k) data-action="markup-cell#sync"><span>{{ $l }}</span></label>
-                            @endforeach
-                        </div>
+                        <x-ui.segment name="sign" :value="$minus ? 'minus' : 'plus'" action="markup-cell#sync" :options="['plus' => 'Плюс', 'minus' => 'Минус']"/>
+                        <x-ui.segment name="kind" :value="$kind" action="markup-cell#sync" :options="['rub' => 'Рубли', 'pct' => 'Проценты', 'both' => 'Оба']"/>
                         <div class="fields">
                             <div data-markup-cell-target="rub" class="contents" data-action="input->markup-cell#sync">
                                 <x-ui.field name="rub" :id="$sid.'-rub'" :sheet="$sid" label="Рубли, ₽" :value="$rule[1] ? Money::nums(abs($rule[1])) : null" digits/>
@@ -152,10 +145,7 @@
                                 <x-ui.field name="pct" :id="$sid.'-pct'" :sheet="$sid" label="Проценты, %" :value="$rule[2] ? str_replace('.', ',', (string) abs($rule[2])) : null" inputmode="decimal"/>
                             </div>
                         </div>
-                        <div class="segment" data-markup-cell-target="pick">
-                            <label><input type="radio" name="pick" value="min" @checked(($rule[3] ?? 'min') === 'min') data-action="markup-cell#sync"><span>Что меньше</span></label>
-                            <label><input type="radio" name="pick" value="max" @checked(($rule[3] ?? null) === 'max') data-action="markup-cell#sync"><span>Что больше</span></label>
-                        </div>
+                        <x-ui.segment data-markup-cell-target="pick" name="pick" :value="($rule[3] ?? null) === 'max' ? 'max' : 'min'" action="markup-cell#sync" :options="['min' => 'Что меньше', 'max' => 'Что больше']"/>
                         <div class="list">
                             <div class="row justify-between gap-4"><span class="nums">При <span data-markup-cell-target="sample">{{ Money::nums($sample($i)) }}</span> ₽</span><span class="nums" data-markup-cell-target="result"></span></div>
                         </div>

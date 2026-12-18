@@ -110,7 +110,7 @@ final class SovcomPaid
     private function run(Deal $deal, ?User $by): bool
     {
         $moved = false;
-        $note = 'Деньги пришли '.$deal->paid_in_at->format('d.m');
+        $note = 'Оплата пришла '.$deal->paid_in_at->format('d.m');
         for ($i = 0; $i < 6; $i++) {
             $deal = $deal->fresh(['offer.vendor']);
             if (! $deal->isActive()) {

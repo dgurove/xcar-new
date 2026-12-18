@@ -36,11 +36,7 @@
         @if ($only)
             <input type="hidden" name="way" value="{{ $way }}">
         @else
-        <div class="segment">
-            @foreach ($ways as $k => [$label, $verb])
-                <label><input type="radio" name="way" value="{{ $k }}" @checked($way === $k) data-action="reveal#pick"><span>{{ $label }}</span></label>
-            @endforeach
-        </div>
+        <x-ui.segment name="way" :value="$way" pick :options="array_map(fn ($w) => $w[0], $ways)"/>
         @endif
 
         @if ($one)

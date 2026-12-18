@@ -262,7 +262,7 @@ final class SyncDealInvoices
         }
         foreach ($current as $invoice) {
             if ($invoice->isNot($keep) && ! $paid($invoice)) {
-                ($this->void)($invoice, $by, 'Деньги сделки изменены');
+                ($this->void)($invoice, $by, 'Оплата сделки изменена');
             }
         }
         if ($keep) {

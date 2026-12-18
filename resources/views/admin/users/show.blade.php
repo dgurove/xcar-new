@@ -114,7 +114,7 @@
             @if ($overview || $user->hasDeals())
             <x-ui.segments class="mb-5">
                 @if ($overview)<x-ui.seg :href="$base.'/'.$user->id" :current="$pill === 'overview'">Обзор</x-ui.seg>@endif
-                @if ($user->hasDeals())<x-ui.seg :href="$base.'/'.$user->id.'?pill=money'" :current="$pill === 'money'">Деньги</x-ui.seg>@endif
+                @if ($user->hasDeals())<x-ui.seg :href="$base.'/'.$user->id.'?pill=money'" :current="$pill === 'money'">Оплата</x-ui.seg>@endif
                 <x-ui.seg :href="$base.'/'.$user->id.'?pill=activity'" :current="$pill === 'activity'">Активность</x-ui.seg>
             </x-ui.segments>
             @endif

@@ -50,7 +50,7 @@
                                     </a>
                                     <span class="flex shrink-0 flex-col items-end gap-1.5">
                                         <span class="nums">{{ Money::rub((int) $t->{$field}) }}</span>
-                                        <button class="btn btn-s btn-quiet">{{ $pill === 'clients' ? 'Деньги пришли' : 'Выплачено' }}</button>
+                                        <button class="btn btn-s btn-quiet">{{ $pill === 'clients' ? 'Оплата пришла' : 'Выплачено' }}</button>
                                     </span>
                                 </form>
                             @endforeach

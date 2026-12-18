@@ -77,6 +77,10 @@ $doors = [
     // `->` в выражениях атрибутов — не конец тега.
     ['resources/views', '/\.blade\.php$/', '/<x-ui\.pill\b(?:[^>]|->|=>)*?\s:?current\b/', [], 'переключатель — x-ui.segments + x-ui.seg'],
     ['resources/views', '/\.blade\.php$/', '/(class="|@class\(|\'class\'\s*=>)[^"]*?(?<=["\'\s])(tri|segments)(?=["\'\s])/', [], 'переключатель — x-ui.segment / x-ui.segments'],
+    // Радио сегментом руками (`<div class="segment"><label><input type="radio">…`, 18.12.2026, владелец: «все такие слайдеры к единой
+    // двери»): только `x-ui.segment` (варианты с атрибутами, `fit`, `size="s"`). Голый `<label>` с радио — это он; `.choice` — чипы
+    // значений, не переключатель. «Физ. лицо | ИП | Юр. лицо» людей — вкладки-формы (кнопки отправляют соседние формы), не радио.
+    ['resources/views', '/\.blade\.php$/', '/<label><input type="radio"/', ['resources/views/components/people/new-pane.blade.php'], 'радио «один из N» — x-ui.segment'],
 ];
 foreach ($doors as [$where, $type, $pattern, $allowed, $door]) {
     $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator("$root/$where", FilesystemIterator::SKIP_DOTS));

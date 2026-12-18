@@ -17,10 +17,7 @@
 <div class="people-new" data-people-pick-target="newPane" data-mode="person">
     <div data-people-pick-target="form" class="flex flex-col gap-4">
         @if ($link)
-            <div class="segment" role="radiogroup">
-                <label><input type="radio" name="_pp_mode_{{ $uid }}" value="person" checked data-action="people-pick#mode"><span>Ввести данные</span></label>
-                <label><input type="radio" name="_pp_mode_{{ $uid }}" value="link" data-action="people-pick#mode"><span>Ссылкой</span></label>
-            </div>
+            <x-ui.segment role="radiogroup" :name="'_pp_mode_'.$uid" value="person" action="people-pick#mode" :options="['person' => 'Ввести данные', 'link' => 'Ссылкой']"/>
         @endif
         @if ($kind === 'buyer' && $kinds)
             <div class="people-person segment" role="radiogroup">
@@ -75,10 +72,8 @@
                  данные»): «Только для сделки» (по умолчанию) — без доступа; «С доступом» — чем войдёт и что видит, пароль —
                  в панели «Готово». Ссылкой человек приходит сам — там доступ и так есть. --}}
             <div class="people-person people-access flex flex-col gap-2">
-                <div class="segment" role="radiogroup">
-                    <label><input type="radio" name="_pp_access_{{ $uid }}" value="none" checked data-people-field="access"><span>Только для сделки</span></label>
-                    <label><input type="radio" name="_pp_access_{{ $uid }}" value="open" data-people-field="access"><span>С доступом</span></label>
-                </div>
+                <x-ui.segment role="radiogroup" :name="'_pp_access_'.$uid" value="none"
+                    :options="['none' => ['label' => 'Только для сделки', 'attrs' => ['data-people-field' => 'access']], 'open' => ['label' => 'С доступом', 'attrs' => ['data-people-field' => 'access']]]"/>
                 <p class="people-access-none px-1 text-sm text-ink-muted">Данные для договора. Войти и видеть предложения не сможет, доступ можно дать потом.</p>
                 {{-- Чем войдёт и что видит — одной группой полей, как имя выше: без своих заголовков и подсказок. --}}
                 <div class="people-access-open fields">

@@ -8,7 +8,7 @@
     $who = ($payment->created_by ? \App\Users\User::find($payment->created_by)?->name : null) ?? $deal->buyer?->name ?? 'Менеджер';
 @endphp
 <div data-controller="sheet" class="contents" data-action="money-lock-{{ $deal->id }}:open@window->sheet#open">
-    <x-ui.sheet :id="'money-lock-'.$deal->id" title="Деньги сделки">
+    <x-ui.sheet :id="'money-lock-'.$deal->id" title="Оплата сделки">
         @if ($why === 'claim')
             <p class="mb-3 text-ink-muted">Оплата {{ Money::rub($payment->amount) }} от {{ $who }} ждёт ответа: потом деньги правятся</p>
             <div class="list">
