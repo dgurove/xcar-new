@@ -33,7 +33,7 @@ final class GiveEstimate
         $agrees = $estimate->isCorrection() && $amount === $estimate->base_price;
         if ($declared && $amount < $declared && ! $agrees) {
             throw ValidationException::withMessages(['amount' => $estimate->showsDeclared()
-                ? 'Не ниже заявленной '.Money::rub($declared) : 'Оценка ниже допустимой']);
+                ? 'Не ниже базовой '.Money::rub($declared) : 'Оценка ниже допустимой']);
         }
         if ($estimate->isGiven() && $estimate->amount === $amount) {
             return $estimate;

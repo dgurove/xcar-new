@@ -37,6 +37,12 @@
             ? 'Только '.($offer->firstLookUser?->shortName() ?? 'оценившему').', всем после отказа по его подтверждению'
             : 'До конца приёма только '.($offer->firstLookUser?->shortName() ?? 'оценившему').', потом всем' }}</p>
     @endif
+    {{-- Эксклюзив за оценку (`Exclusive`, 19.12.2026, Hongyan 908 2612145551: в «Приёме» его не было видно — только в «Кому
+         показывать»): кому и до когда, потом всем. --}}
+    @php $exclusive = $offer->first_look_until ? collect() : \App\Offers\Exclusive::running($offer); @endphp
+    @if ($exclusive->isNotEmpty())
+        <p class="text-sm text-ink-muted">Только {{ $exclusive->pluck('user')->filter()->map->shortName()->unique()->implode(', ') }} до {{ \App\Support\Ago::at($exclusive->max('exclusive_until'), true, words: false) }}, потом всем</p>
+    @endif
     {{-- После отказа менеджера (19.11.2026, `LapseRefused`): никто не подтвердит до конца приёма — снимется и поставщику «не
          актуально»; «Не снимать» — авто-снятие гаснет. --}}
     @if ($offer->lapse_since)

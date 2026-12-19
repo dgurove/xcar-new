@@ -2,7 +2,7 @@
      которые порог не пробивают, поле с разделителями. Нижний порог не показываем — иначе все напишут ровно его; сервер
      просто не примет цену ниже. compact — в действиях карточки рядом со списком: поле с кнопкой в строку, скидки пилюлями.
      Без offer — цена машины закупки (только compact): своя дверь action и отзыв withdraw, без скидок, гаража и «за менеджера». --}}
-@props(['offer' => null, 'myBid' => null, 'compact' => false, 'action' => null, 'withdraw' => null])
+@props(['offer' => null, 'myBid' => null, 'compact' => false, 'action' => null, 'withdraw' => null, 'note' => null])
 @php
     $asking = $offer ? (int) $offer->asking_price : 0;
     $discounts = $offer ? $offer->bidDiscounts(auth()->user()) : [];
@@ -69,22 +69,26 @@
         <p class="mb-4 text-sm text-ink-muted">Ваша цена <span class="nums font-semibold text-ink">{{ \App\Support\Money::rub($myBid->amount) }}</span>, {{ mb_strtolower($myBid->state->label()) }}@if ($lowMine)<span class="block text-warn">Нужно согласование с поставщиком</span>@endif
             @if ($myExtra)<span class="block">И запросить: {{ $myExtra }}</span>@endif</p>
     @endif
+    {{-- Своя цена — полем сразу под ценой машины (её видно при вводе), в поле сразу продажная: другую пишут поверх; под полем
+         капсулы «продажная, −2 %, −5 %» (отмечена та, чья цена в поле, `bid#update`), комментарий строкой, сроки сноской над
+         кнопкой (слот `note`), на кнопке — сумма (19.12.2026, владелец по макету `notes/mockups/bid-sheet-v6-2026-12-19.html`
+         и сноске `bid-deadline-2026-12-19.html`). Обводки в фокусе нет — только курсор, как в iOS. --}}
+    <input type="hidden" name="amount" data-bid-target="amount" value="{{ old('amount', $myBid?->amount ?? ($asking ?: null)) }}">
+    <label class="bid-amount" for="bid-amount"><input id="bid-amount" type="text" @unless ($garage) required @endunless inputmode="decimal" enterkeyhint="go" data-check-text="Нужна цена" class="field-input nums" aria-label="Ваша цена" placeholder="Своя цена, ₽" data-bid-target="display" data-action="input->bid#input" value="{{ old('amount', $myBid?->amount ? \App\Support\Money::nums($myBid->amount) : ($asking ? \App\Support\Money::nums($asking) : '')) }}" autocomplete="off"><span class="bid-amount-cur">₽</span></label>
+    @error('amount')<p class="mt-1.5 text-sm {{ $errors->has('low') ? 'text-urgent' : 'text-danger' }}">{{ $message }}</p>@enderror
+    <p class="mt-1.5 text-sm text-danger" data-bid-target="error" hidden></p>
     @if ($asking)
-        <div class="flex flex-wrap gap-2">
-            <button type="button" class="btn btn-s btn-quiet nums" data-action="bid#set" data-bid-amount-param="{{ $asking }}">{{ \App\Support\Money::nums($asking) }}</button>
+        <div class="mt-2.5 flex flex-wrap gap-2">
+            <button type="button" class="btn btn-s btn-quiet bid-quick tap-target-after nums" data-bid-target="quick" data-action="bid#set" data-bid-amount-param="{{ $asking }}">{{ \App\Support\Money::nums($asking) }}</button>
             @foreach ($discounts as $percent => $price)
-                <button type="button" class="btn btn-s btn-quiet" data-action="bid#set" data-bid-amount-param="{{ $price }}">−{{ $percent }}%</button>
+                <button type="button" class="btn btn-s btn-quiet bid-quick tap-target-after" data-bid-target="quick" data-action="bid#set" data-bid-amount-param="{{ $price }}">−{{ $percent }}%</button>
             @endforeach
         </div>
     @endif
-    <label for="bid-amount" class="mt-4 block text-sm text-ink-muted">Цена, ₽</label>
-    <input type="hidden" name="amount" data-bid-target="amount" value="{{ old('amount', $myBid?->amount) }}">
-    <input id="bid-amount" type="text" @unless ($garage) required @endunless inputmode="decimal" enterkeyhint="go" data-check-text="Нужна цена" class="field-input nums mt-1.5 text-lg" data-bid-target="display" data-action="input->bid#input" value="{{ old('amount', $myBid?->amount ? \App\Support\Money::nums($myBid->amount) : '') }}" autocomplete="off">
-    @error('amount')<p class="mt-1.5 text-sm {{ $errors->has('low') ? 'text-urgent' : 'text-danger' }}">{{ $message }}</p>@enderror
-    <p class="mt-1.5 text-sm text-danger" data-bid-target="error" hidden></p>
-    <textarea name="comment" rows="2" class="field-input mt-4 !min-h-0 sm:text-sm" placeholder="Комментарий">{{ old('comment', $myBid?->comment) }}</textarea>
+    <textarea name="comment" rows="1" class="field-input bid-note mt-5" placeholder="Комментарий" aria-label="Комментарий">{{ old('comment', $myBid?->comment) }}</textarea>
     @if ($wantExtra)<x-offer.bid-extra :offer="$offer" :my-bid="$myBid" class="mt-3"/>@endif
-    <button type="submit" class="btn btn-accent mt-4 w-full" data-bid-target="submit">{{ $myBid ? 'Изменить предложение' : 'Подтвердить предложение' }}</button>
+    {{ $note }}
+    <button type="submit" class="btn btn-accent mt-3 w-full nums" data-bid-target="submit">@if ($myBid)Изменить@else<span>Подтвердить<span data-bid-target="sum"></span></span>@endif</button>
     @error('manager_id')<p class="mt-1.5 text-sm text-danger">{{ $message }}</p>@enderror
     @if ($garage || $staff)<x-offer.bid-choice :offer="$offer" :garage="$garage" :staff="$staff"/>@endif
 </form>

@@ -39,7 +39,7 @@
                 <span class="money-hero-sum nums">{{ $money($estimate->amount) }} <small>₽</small></span>
                 <span class="money-hero-state text-ink-muted">отправлено {{ \App\Support\Ago::html($estimate->estimated_at, time: true, short: true) }}</span>
                 @if ($correction && ! $estimate->agreed())<span class="money-hero-car nums">цена XCAR {{ \App\Support\Money::rub($estimate->base_price) }}</span>
-                @elseif ($declared)<span class="money-hero-car nums">заявленная {{ \App\Support\Money::rub($declared) }}</span>@endif
+                @elseif ($declared)<span class="money-hero-car nums">базовая {{ \App\Support\Money::rub($declared) }}</span>@endif
             </div>
             <button type="button" class="btn btn-quiet mt-5 w-full" data-action="estimate-edit#show" data-estimate-edit-pane-param="{{ $correction ? 'choose' : 'form' }}">Изменить</button>
             <button type="button" class="retreat-link" data-action="estimate-edit#show" data-estimate-edit-pane-param="decline">Отказаться от оценки</button>
@@ -51,7 +51,7 @@
             <div class="money-hero">
                 <span class="money-hero-cap">Цена XCAR</span>
                 <span class="money-hero-sum nums">{{ $money($estimate->base_price) }} <small>₽</small></span>
-                @if ($declared)<span class="money-hero-car mt-2 nums">заявленная {{ \App\Support\Money::rub($declared) }}</span>@endif
+                @if ($declared)<span class="money-hero-car mt-2 nums">базовая {{ \App\Support\Money::rub($declared) }}</span>@endif
             </div>
             @include('components.offer.estimate-due')
             <form method="post" action="/offers/{{ $offer->number }}/estimate" class="mt-5">
@@ -78,7 +78,7 @@
             </span>
             @error('amount')<span class="mt-2 text-sm text-danger">{{ $message }}</span>@enderror
             @if ($correction)<span class="money-hero-car mt-2 nums">цена XCAR {{ \App\Support\Money::rub($estimate->base_price) }}</span>
-            @elseif ($declared)<span class="money-hero-car mt-2 nums">заявленная {{ \App\Support\Money::rub($declared) }}</span>@endif
+            @elseif ($declared)<span class="money-hero-car mt-2 nums">базовая {{ \App\Support\Money::rub($declared) }}</span>@endif
             {{-- Эксклюзив (`FirstLook`): оценка сразу станет ценой, и машина будет только у него. --}}
             @if ($estimate->exclusive_days && ! $correction)<span class="money-hero-car mt-1 nums">после оценки {{ \App\Offers\Estimate::daysWord($estimate->exclusive_days) }} продаётся только оценившему</span>@endif
         </div>
@@ -101,7 +101,7 @@
             </span>
             @error('wish')<span class="mt-2 text-sm text-danger">{{ $message }}</span>@enderror
             @if ($mark)
-                <span class="money-hero-car mt-2 nums">{{ $correction ? 'цена XCAR' : 'заявленная' }} {{ \App\Support\Money::rub($mark) }}<span class="estimate-diff" data-estimate-edit-target="diff" data-mark="{{ $mark }}"></span></span>
+                <span class="money-hero-car mt-2 nums">{{ $correction ? 'цена XCAR' : 'базовая' }} {{ \App\Support\Money::rub($mark) }}<span class="estimate-diff" data-estimate-edit-target="diff" data-mark="{{ $mark }}"></span></span>
             @endif
         </div>
         <textarea name="reason" rows="1" maxlength="500" placeholder="Причина" aria-label="Причина" class="estimate-note mt-5">{{ old('reason') }}</textarea>

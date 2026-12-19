@@ -14,6 +14,8 @@
     $price = \App\Offers\PriceView::for($offer, $user);
     $bids = $user?->bidsOnSite() ?? false;
     $left = $gallery || $archived || !$bids ? null : $offer->secondsLeft();
+    // У того, кому машина «только вам», — срок эксклюзива вместо общего срока приёма (19.12.2026, `Offer::onlyYouUntil`).
+    $onlyUntil = $only && ! $archived ? $offer->onlyYouUntil($user) : null;
     // Новое и горящее — точкой перед названием, как непрочитанное (владелец 10.10.2026); горящее важнее.
     // Отдано на оценку (11.10.2026): ход менеджера — оранжевой точкой; у черновика номер временный, его не пишем.
     // Открыто только ему (пачка «Открыты только Вам», 11.10.2026) — красной точкой, важнее нового и горящего.
@@ -50,6 +52,7 @@
             @unless ($estimate)<span class="sm:hidden">№ {{ $n }}</span>@endunless
             @if ($estimate)@unless ($estimate->isGiven())<span class="cell-timer sm:hidden"><x-ui.icon name="deadline" class="size-3.5"/><x-offer.estimate-left :estimate="$estimate" word=""/></span>@endunless
             @elseif ($gallery)<x-offer.gallery-left :offer="$offer" word="" class="sm:hidden"/>
+            @elseif ($onlyUntil)<x-offer.only-left :until="$onlyUntil" word="только вам" plain class="cell-timer sm:hidden"/>
             @elseif ($left !== null && $left > 0)<span class="cell-timer sm:hidden {{ $offer->isEndingSoon() ? 'text-urgent' : 'text-ink-muted' }}"><x-ui.icon name="deadline" class="size-3.5"/><span class="nums" data-controller="timer" data-timer-until-value="{{ $offer->closesAt()->toIso8601String() }}" data-timer-done-value="приём закрыт" data-timer-coarse-value="true" data-timer-word-value="">{{ \App\Support\Ago::left($offer->closesAt(), '') }}</span></span>
             @elseif ($archived)<span class="sm:hidden">в архиве</span>
             @elseif ($bids && !$offer->openFor($user))<span class="sm:hidden">приём закрыт</span>@endif
@@ -67,6 +70,7 @@
     <td class="{{ $col->classes() }}">
         @if ($estimate)@unless ($estimate->isGiven())<span class="cell-timer"><x-ui.icon name="deadline" class="size-3.5"/><x-offer.estimate-left :estimate="$estimate" word=""/></span>@endunless
         @elseif ($gallery)<x-offer.gallery-left :offer="$offer"/>
+        @elseif ($onlyUntil)<x-offer.only-left :until="$onlyUntil" word="только вам" plain class="cell-timer"/>
         @elseif ($left !== null && $left > 0)<span class="cell-timer {{ $offer->isEndingSoon() ? 'text-urgent' : 'text-ink-muted' }}"><x-ui.icon name="deadline" class="size-3.5"/><span class="nums" data-controller="timer" data-timer-until-value="{{ $offer->closesAt()->toIso8601String() }}" data-timer-done-value="Приём закрыт" data-timer-coarse-value="true" data-timer-word-value="">{{ \App\Support\Ago::left($offer->closesAt(), '') }}</span></span>
         @elseif ($archived)<span class="text-ink-muted">В архиве</span>
         @elseif ($bids && !$offer->openFor($user))<span class="text-ink-muted">Приём закрыт</span>@endif

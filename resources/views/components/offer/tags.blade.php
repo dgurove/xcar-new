@@ -7,7 +7,8 @@
     $text = array_values(array_filter([
         ...($facts ? [$offer->transmission?->label(), $offer->drive?->label()] : []),
         // Только «с НДС»: без НДС — почти всё, писать это везде незачем (владелец 11.10.2026).
-        $vat && $offer->prices_include_vat ? 'с НДС' : null,
+        // Метка «С НДС» уже есть — второй раз словом не пишем (19.12.2026: «С НДС с НДС» под названием).
+        $vat && $offer->prices_include_vat && ! collect($offer->tags ?? [])->contains(fn ($t) => mb_strtolower(trim($t)) === 'с ндс') ? 'с НДС' : null,
         ...$extra,
     ]));
 @endphp

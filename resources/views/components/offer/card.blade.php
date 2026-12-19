@@ -58,7 +58,10 @@
             {{-- Срок оценки на месте срока приёма; отклонили — словом впереди, срок прежний. --}}
             @unless ($estimate->isGiven())<span class="card-when flex-wrap gap-x-1.5">@if ($estimate->rejected_at)<span class="whitespace-nowrap text-urgent">отклонили,</span>@endif<span class="inline-flex items-center gap-1 whitespace-nowrap"><x-ui.icon name="deadline" class="size-3.5 {{ $estimate->isOverdue() ? 'text-danger' : 'text-ink-muted' }}"/><x-offer.estimate-left :estimate="$estimate"/></span></span>@endunless
         @else
-        <x-offer.when :offer="$offer"/>
+        {{-- У того, кому машина «только вам», — срок эксклюзива, а не общий срок приёма (19.12.2026). --}}
+        @if ($only && ($onlyUntil = $offer->onlyYouUntil(auth()->user())))<x-offer.only-left :until="$onlyUntil"/>
+        @else<x-offer.when :offer="$offer"/>
+        @endif
         @endif
         {{-- «Просмотрено» — в левом верхнем углу кадра (13.10.2026, менеджеры; `ReadOffer`): в разметке всегда,
              показывает `data-viewed` карточки — его ставит и клик (`app.js`), чтобы «Назад» к снимку списка уже знал. Где стоит ТС

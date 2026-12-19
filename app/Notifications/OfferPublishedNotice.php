@@ -24,9 +24,21 @@ final class OfferPublishedNotice extends Notice
         return 'Новое предложение '.$this->offer->titleWithYear();
     }
 
+    /**
+     * Срок — «только вам до …», если машина открыта ему эксклюзивом (19.12.2026, Роман по Hongyan 908: в уведомлении было «приём
+     * подтверждений до 28.12», и он думал, что у него 10 дней, а «только ему» кончилось 19.12); иначе — общий срок приёма.
+     */
     public function text(): ?string
     {
-        return $this->offer->asking_price ? Money::plain($this->offer->asking_price).', приём подтверждений до '.Ago::day($this->offer->bids_close_at, true) : null;
+        if (! $this->offer->asking_price) {
+            return null;
+        }
+        $only = \App\Offers\Exclusive::running($this->offer)->max('exclusive_until')
+            ?? ($this->offer->first_look_until?->isFuture() ? $this->offer->first_look_until : null);
+
+        return Money::plain($this->offer->asking_price).', '.($only
+            ? 'только вам до '.Ago::at($only, true, words: false).', потом всем'
+            : 'приём подтверждений до '.Ago::day($this->offer->bids_close_at, true));
     }
 
     public function href(): string

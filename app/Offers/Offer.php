@@ -1955,6 +1955,28 @@ class Offer extends Model
     }
 
     /** Горящее: до закрытия приёма меньше `HOT_HOURS` (в SQL — `CatalogQuery::ending`). */
+    /**
+     * До когда машина «только вам» этому менеджеру (19.12.2026, Роман по Hongyan 908 2612145551: везде видел «приём до 28.12» и думал,
+     * что у него ещё 10 дней, а эксклюзив за оценку кончился 19.12, и машина ушла всем; владелец: «это очень плохо»). Эксклюзив за
+     * оценку (`offer_estimates.exclusive_until`) или первый взгляд (`first_look_until`) ещё идёт, приём открыт, а он ещё не подтвердил:
+     * подтвердил — остальным не откроется, пока по нему не решат (`SyncViewers::held`), и срок ему уже ни о чём. Иначе null.
+     */
+    public function onlyYouUntil(?User $user): ?Carbon
+    {
+        if (! $user || $this->state !== OfferState::Open) {
+            return null;
+        }
+        $until = Estimate::where('offer_id', $this->id)->where('user_id', $user->id)->whereNull('withdrawn_at')
+            ->where('exclusive_until', '>', now())->max('exclusive_until');
+        $until = $until ? Carbon::parse($until)
+            : ($this->first_look_user_id === $user->id && $this->first_look_until?->isFuture() ? $this->first_look_until : null);
+        if (! $until || $this->bids()->where('user_id', $user->id)->whereIn('state', [BidState::Active, BidState::Accepted])->exists()) {
+            return null;
+        }
+
+        return $until;
+    }
+
     public function isEndingSoon(): bool
     {
         $left = $this->secondsLeft();

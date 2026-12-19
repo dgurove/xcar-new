@@ -14,7 +14,7 @@ import { confirmSheet } from '../confirm';
 // янтарным листом и `low_ok`, недопустимая — поле красным с тряской, на сервер не уходит. На лету не спрашиваем — порог
 // не нащупать вводом.
 export default class extends Controller {
-    static targets = ['display', 'amount', 'submit', 'choice', 'buyer', 'sum', 'garage', 'low', 'error', 'choicePane', 'pricePane', 'ask', 'askError', 'askSubmit'];
+    static targets = ['display', 'amount', 'submit', 'quick', 'choice', 'buyer', 'sum', 'garage', 'low', 'error', 'choicePane', 'pricePane', 'ask', 'askError', 'askSubmit'];
     static values = { asking: Number, garage: Boolean, staff: Boolean, check: String, warn: String, warnExtra: String };
 
     connect() {
@@ -69,6 +69,8 @@ export default class extends Controller {
         this.refuse(null);
         const value = Number(this.split(this.displayTarget.value)[0]) || 0;
         this.amountTarget.value = value || '';
+        // Капсулы быстрых цен: отмечена та, чья цена в поле.
+        this.quickTargets.forEach((button) => button.setAttribute('aria-pressed', String(Number(button.dataset.bidAmountParam) === value)));
         if (this.hasSubmitTarget) this.submitTarget.disabled = !value && !this.garageValue;
         // За кого (08.12.2026): менеджер выбран или «Себе» (`whom=self`) — тогда кнопки жмутся.
         const self = this.element.querySelector('input[name="whom"][value="self"]')?.checked;

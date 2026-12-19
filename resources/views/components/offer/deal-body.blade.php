@@ -16,9 +16,14 @@
 @php
     // Крестик листа — в строке цены (26.10.2026, владелец: «странно, что крестику уделена отдельная строка»); своей строкой —
     // только у оценки (там заголовок) и без цены.
-    $closeInPrice = $inSheet && ! $estimate && $price->shown();
+    // Шторка подтверждения на телефоне — заголовком «Подтвердить предложение» без второй строки (19.12.2026, владелец выбрал «Б»
+    // по макету `notes/mockups/bid-sheet-2026-12-19.html`: «заголовок без названия машины — оно и так известно»).
+    $bidTitle = $inSheet && ! $estimate && $canBid && $prices ? ($myBid ? 'Изменить предложение' : 'Подтвердить предложение') : null;
+    $closeInPrice = $inSheet && ! $estimate && ! $bidTitle && $price->shown();
 @endphp
-@if ($inSheet && ! $closeInPrice)
+@if ($bidTitle)
+    <div class="sheet-bar mb-4 flex items-center justify-between gap-3 lg:hidden"><h2 class="sheet-h">{{ $bidTitle }}</h2><button type="button" class="sheet-close" data-action="sheet#close" aria-label="Закрыть"><x-ui.icon name="close" class="size-[18px]"/></button></div>
+@elseif ($inSheet && ! $closeInPrice)
     <div class="mb-2 flex items-center justify-end lg:hidden">@if ($estimate)<h2 class="mr-auto truncate text-lg" data-estimate-title>{{ $estimate->isCorrection() ? 'Проверить цену' : 'Оценить цену продажи' }}</h2>@endif<button type="button" class="sheet-close" data-action="sheet#close" aria-label="Закрыть"><x-ui.icon name="close" class="size-[18px]"/></button></div>
 @endif
 
@@ -41,23 +46,40 @@
     <x-offer.gallery-left :offer="$offer" class="mt-1 block text-sm"/>
 @endif
 
-{{-- Срок приёма — строкой под ценой, без своей плашки внутри карточки. --}}
-@if ($left !== null && $left > 0)
-    <p class="mt-3 flex items-baseline justify-between gap-3 text-sm text-ink-muted" data-closes-with-timer>
-        Приём закрывается
-        <span class="nums text-base font-semibold {{ $offer->isEndingSoon() ? 'text-urgent' : 'text-ink' }}" data-controller="timer" data-timer-until-value="{{ $offer->closesAt()->toIso8601String() }}" data-timer-done-value="закрыт" data-timer-coarse-value="true" data-timer-word-value="через">{{ \App\Support\Ago::left($offer->closesAt(), 'через') }}</span>
+{{-- Сроки — сноской над кнопкой (19.12.2026, владелец выбрал из макетов `bid-deadline-2026-12-19.html`: строки со значком —
+     «не по гайдлайнам»; срок нужен в тот момент, когда жмут «Подтвердить»). «Только вам» первой строкой (Роман по Hongyan 908:
+     видел только «Приём закрывается через 9 д» и думал, что у него 10 дней; `Offer::onlyYouUntil`: эксклюзив идёт и он ещё не
+     подтвердил). Конец «только вам» приём не закрывает (`data-timer-soft`) — страница перечитывается. --}}
+@php
+    $open = $left !== null && $left > 0;
+    $onlyUntil = $open ? $offer->onlyYouUntil($user) : null;
+    $deadlines = null;
+@endphp
+@if ($open)
+    @php
+        ob_start();
+    @endphp
+    <p class="mt-5 text-center text-base text-ink-muted [text-wrap:balance]" data-closes-with-timer>
+        @if ($onlyUntil)<span class="block">Только вам ещё <span class="nums font-semibold text-danger" data-controller="timer" data-timer-until-value="{{ $onlyUntil->toIso8601String() }}" data-timer-done-value="открыто всем" data-timer-soft data-timer-coarse-value="true" data-timer-word-value="">{{ \App\Support\Ago::left($onlyUntil, '') }}</span>, потом увидят все</span>@endif
+        <span class="block">Приём закроется через <span class="nums {{ $offer->isEndingSoon() ? 'font-semibold text-urgent' : '' }}" data-controller="timer" data-timer-until-value="{{ $offer->closesAt()->toIso8601String() }}" data-timer-done-value="закрыт" data-timer-coarse-value="true" data-timer-word-value="">{{ \App\Support\Ago::left($offer->closesAt(), '') }}</span></span>
     </p>
+    @php
+        $deadlines = new \Illuminate\Support\HtmlString(ob_get_clean());
+    @endphp
+@endif
+@if ($open)
     <p class="mt-3 text-sm text-ink-muted" hidden data-shows-when-closed>Приём подтверждений закрыт</p>
 @elseif (!$gallery && ($user?->bidsOnSite() ?? false) && !$canBid && $offer->state !== \App\Offers\OfferState::Draft)
     <p class="mt-3 text-sm text-ink-muted">Приём подтверждений закрыт</p>
 @endif
+@if ($deadlines && ! ($canBid && $prices)){{ $deadlines }}@endif
 @if ($myBid && ! $canBid)<x-offer.my-bid :offer="$offer" :bid="$myBid" class="mt-3"/>@endif
 
 @guest
     <a href="/login?intended={{ urlencode(request()->getRequestUri()) }}" class="btn btn-accent mt-6 w-full">{{ $gallery ? 'Войти' : 'Войти, чтобы узнать цену' }}</a>
 @else
     @if ($canBid && $prices)
-        <div data-closes-with-timer><x-offer.bid-form :offer="$offer" :my-bid="$myBid"/></div>
+        <div data-closes-with-timer><x-offer.bid-form :offer="$offer" :my-bid="$myBid" :note="$deadlines"/></div>
     @elseif ($wantsInterest)
         @if ($myInterest)
             <p class="flash flash-accent mt-6">{{ $gallery ? ($user->isBuyer() ? 'Сообщим о выходе в продажу' : 'Интерес отправлен') : ($myInterest->state === \App\Offers\InterestState::New ? ($manager ? $manager->shortName().' свяжется с вами' : 'Менеджер свяжется с Вами') : 'С Вами связались') }}</p>

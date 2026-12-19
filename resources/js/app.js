@@ -808,11 +808,12 @@ function timerDone() {
         const row = e.target.closest?.('[data-detail-key]');
         if (row && !row.closest('turbo-frame#detail, dialog')) keys.add(row.dataset.detailKey);
         else page = true;
-        document.querySelectorAll('[data-closes-with-timer]').forEach((el) => {
+        // Мягкий срок («только вам» эксклюзива) приём не закрывает: только перечитать.
+        if (!e.target.hasAttribute?.('data-timer-soft')) document.querySelectorAll('[data-closes-with-timer]').forEach((el) => {
             if (el.matches('button, a')) { el.classList.add('btn-quiet'); el.classList.remove('btn-accent'); el.setAttribute('aria-disabled', 'true'); el.style.pointerEvents = 'none'; }
             else el.hidden = true;
         });
-        document.querySelectorAll('[data-shows-when-closed]').forEach((el) => { el.hidden = false; });
+        if (!e.target.hasAttribute?.('data-timer-soft')) document.querySelectorAll('[data-shows-when-closed]').forEach((el) => { el.hidden = false; });
         clearTimeout(planned);
         planned = setTimeout(() => {
             if (document.querySelector('form[data-dirty], dialog:modal')) return;

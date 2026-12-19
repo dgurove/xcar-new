@@ -18,6 +18,7 @@ use App\Offers\Actions\NotifyViewers;
 use App\Offers\Actions\PublishDueSlots;
 use App\Offers\Actions\RemindCounter;
 use App\Offers\Actions\RemindEstimates;
+use App\Offers\Actions\RemindExclusiveEnding;
 use App\Offers\Actions\RemindUnreadClosing;
 use App\Offers\Actions\ReturnClosedToRated;
 use App\Offers\Actions\SendToAuction;
@@ -44,14 +45,14 @@ class TickOffers extends Command
 
     protected $description = 'Часы предложений: слот 16:00, черновики в галерею, исходы по времени, просрочки, напоминания, «приём закрыт» владельцу, следующие волны показа, новые предложения пачкой после 5 минут тишины, напоминания об оценке, на аукцион без подтверждений, черновики из писем, мягкие напоминания менеджеру о шагах без срока, «Напомнить через…» менеджера, после отказа менеджера никто не подтвердил — в архив и «не актуально», паника по сроку обязывающего предложения, за 3 часа до конца приёма — об избранном, непросмотренных и открытых без подтверждений, за 30 минут — об избранном, приём закрыт без подтверждений — в «Оцененные», эксклюзив оценившего кончился без подтверждения — всем';
 
-    public function handle(PublishDueSlots $slots, TickStages $tick, NotifyBidsClosed $closed, NotifyViewers $waves, NotifyNewOffers $digest, ShowInGallery $gallery, RemindEstimates $estimates, AutoOffer $auto, SendToAuction $auction, RemindStalled $stalled, BindingAlarm $binding, RemindUnreadClosing $unread, ReturnClosedToRated $rated, FirstLook $firstLook, RemindAsks $remind, LapseRefused $lapse, RemindCounter $counterRemind): int
+    public function handle(PublishDueSlots $slots, TickStages $tick, NotifyBidsClosed $closed, NotifyViewers $waves, NotifyNewOffers $digest, ShowInGallery $gallery, RemindEstimates $estimates, AutoOffer $auto, SendToAuction $auction, RemindStalled $stalled, BindingAlarm $binding, RemindUnreadClosing $unread, ReturnClosedToRated $rated, FirstLook $firstLook, RemindAsks $remind, LapseRefused $lapse, RemindCounter $counterRemind, RemindExclusiveEnding $exclusiveEnding): int
     {
-        return $this->holdingSingleRun('offers:tick', function () use ($slots, $tick, $closed, $waves, $digest, $gallery, $estimates, $auto, $auction, $stalled, $binding, $unread, $rated, $firstLook, $remind, $lapse, $counterRemind) {
+        return $this->holdingSingleRun('offers:tick', function () use ($slots, $tick, $closed, $waves, $digest, $gallery, $estimates, $auto, $auction, $stalled, $binding, $unread, $rated, $firstLook, $remind, $lapse, $counterRemind, $exclusiveEnding) {
             // Утренней сводки «Горит» с 13.12.2026 нет (владелец: «о деле говорит задача»): просроченное — красным в задачах и
             // одним пушем в срок (`App\Tasks\Actions\TickTasks` ниже).
             // Слот — первым: выпущенные им предложения тем же тиком уходят менеджерам одним уведомлением (волны).
             // Первый взгляд кончился — до «приём закрыт»: не подтвердили — открывается всем с новым сроком, без «приём закрыт».
-            $counts = ['slot' => $slots(), 'gallery' => $gallery->due(), 'first_look' => $firstLook->due()] + $tick() + ['closing' => $closed->closing(), 'closed' => $closed(), 'auction' => $auction->due(), 'lapse' => $lapse->due(), 'rated' => $rated(), 'waves' => $waves->due(), 'digest' => $digest(), 'unread' => $unread(), 'favorites' => $unread->last(), 'estimates' => $estimates->due(), 'stalled' => $stalled(), 'binding' => $binding(), 'remind' => $remind(), 'counter_remind' => $counterRemind()]
+            $counts = ['slot' => $slots(), 'gallery' => $gallery->due(), 'first_look' => $firstLook->due()] + $tick() + ['closing' => $closed->closing(), 'closed' => $closed(), 'auction' => $auction->due(), 'lapse' => $lapse->due(), 'rated' => $rated(), 'waves' => $waves->due(), 'digest' => $digest(), 'unread' => $unread(), 'favorites' => $unread->last(), 'estimates' => $estimates->due(), 'stalled' => $stalled(), 'binding' => $binding(), 'remind' => $remind(), 'counter_remind' => $counterRemind(), 'exclusive_ending' => $exclusiveEnding()]
                 // Письмо-предложение не завелось черновиком при приходе (выкладка); документы черновиков из писем дочитать —
                 // раз в пять минут, как у парковки: проход читает письма всех их веток.
                 + ['drafts' => $auto->catchUp(), 'read' => now()->minute % 5 === 0 ? AutoScan::sweep(offers: true) : 0]
