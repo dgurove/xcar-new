@@ -89,6 +89,8 @@ final class OnInsurerReply
         $e->live && $this->invoiceArrived($deal->fresh(['offer.vendor']), $message);
         // «ДКП подготовлен» — «Договор готов» сам (01.12.2026, владелец: «зачем показывать это письмо, если менеджер уже выбрал время»).
         $e->live && $this->contractReady($deal->fresh(['offer.vendor']), $message);
+        // «В МРЦ с покупателем подписан ДКП» — шаги подписания проходятся сами (19.12.2026, владелец: «странно, что не распозналось»).
+        $e->live && $this->contractSigned($deal->fresh(['offer.vendor']), $message);
         // «На 12:00 занято, можем на 13:00» — «Поставщик предложил другое время» сам, менеджера спрашивают (01.12.2026).
         $e->live && $this->signingSlots($deal->fresh(['offer.vendor']), $message);
         // «Записали 03.12 в 14:00» на то время, о котором просили, — «Запись подтверждена» сама, менеджеру — шаг «Подписание» (01.12.2026).
@@ -192,6 +194,27 @@ final class OnInsurerReply
 
             return false;
         }
+    }
+
+    /**
+     * Письмо «ДКП подписан» (`SigningLetter::signed`, 19.12.2026, владелец по 7806/046/03674/26 и 0531/046/00572/26: письма «В МРЦ с
+     * покупателем подписан ДКП» пришли, а сделки стояли на подписании — «странно, что не распозналось»): стоит на шаге про договор —
+     * та же дверь, что у «ТС реализовано» (`MarkContractSigned::byLetter`: отметка «договор подписан» и шаги подписания от системы,
+     * «по письму поставщика dd.mm»). Письмо остаётся на разборе: в нём обычно и «просьба выдать ТС» — показать менеджеру решает
+     * человек. Не дошла до подписания — пройдёт при входе (`entered`).
+     */
+    public function contractSigned(Deal $deal, Message $message): bool
+    {
+        if (! $deal->isActive() || $deal->contractSigned() || ! \App\Offers\SigningLetter::signed($message)) {
+            return false;
+        }
+        if (! $deal->offer->unsetRelation('positions')->position(Track::Sale)?->stage?->aboutContract()) {
+            return false;
+        }
+        \App\Offers\Actions\MarkContractSigned::byLetter($deal, $message);
+        Disclose::publish($deal);
+
+        return true;
     }
 
     /**
@@ -509,6 +532,11 @@ final class OnInsurerReply
                     return;
                 }
             }
+        }
+        // «ДКП подписан» пришло раньше, чем сделка дошла до подписания (19.12.2026: Р.О.С. ещё ждал подтверждения оплаты) — шаги подписания сами.
+        $signed = InsurerReplies::for($deal)->first(fn (Message $m) => \App\Offers\SigningLetter::signed($m));
+        if ($signed && $this->contractSigned($deal, $signed)) {
+            return;
         }
         // «ДКП подготовлен» пришло раньше, чем шаг его ждал — «Договор готов» сам (01.12.2026).
         $ready = InsurerReplies::for($deal)->first(fn (Message $m) => \App\Offers\SigningLetter::ready($m));

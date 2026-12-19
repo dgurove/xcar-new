@@ -99,7 +99,23 @@ class RosSupplierInvoiceTest extends TestCase
         $this->assertSame(now()->subDays(3)->toDateString(), $deal->supplier_paid_at?->toDateString());
         $this->assertNull($deal->paid_in_at);
         $this->assertSame('Оплата счёта', $offer->fresh()->unsetRelation('positions')->position(Track::Sale)->stage->name);
+        // «В МРЦ с покупателем подписан ДКП» раньше, чем сделка дошла до подписания (19.12.2026, 0531/046/00651/26): пока ждём оплату
+        // покупателя — ничего, вошли в «Подготовку договора» — шаги подписания проходятся сами. Вопрос и условие — не подписание.
+        $say = fn (string $text) => new Message(['text_body' => $text]);
+        $this->assertTrue(\App\Offers\SigningLetter::signed($say('Добрый день! ДКП подписан скан доверенности и ДКП во вложении')));
+        $this->assertTrue(\App\Offers\SigningLetter::signed($say('Добрый день! В МРЦ покупатель предоставил ДКП, подписанный с их стороны в 3-х экз.')));
+        $this->assertFalse(\App\Offers\SigningLetter::signed($say('Кто-то приехал без документов. Просьба сообщить ДКП подписан? Будут документы?')));
+        $this->assertFalse(\App\Offers\SigningLetter::signed($say('Выдача будет, но не раньше, чем проинформируют из ф-ла, что ДКП подписан.')));
+        $this->assertFalse(\App\Offers\SigningLetter::signed($say('Прошу уведомить по факту подписания ДКП.')));
+        $this->assertFalse(\App\Offers\SigningLetter::signed($say('ДКП не подписан, покупатель не приехал.')));
+        $signed = Message::create(['account_id' => $account, 'thread_id' => $thread->id, 'direction' => 'in', 'from_email' => 'implementation@alfastrah.ru',
+            'date_at' => now(), 'subject' => 'RE: 7806/046/03674/26',
+            'text_body' => 'Добрый день! В МРЦ с покупателем подписан ДКП. ( скан в убытке) При обращении покупателя, просьба выдать ТС, и рег. документы.']);
+        \App\Offers\Events\InsurerReplied::dispatch($deal->fresh(), $signed->fresh());
+        $this->assertNull($deal->fresh()->contract_signed_at);
+        $this->assertSame('Оплата счёта', $offer->fresh()->unsetRelation('positions')->position(Track::Sale)->stage->name);
         app(EnterStage::class)($offer->fresh(), $stage('Перевод поставщику'));
-        $this->assertSame('Подготовка договора', $offer->fresh()->unsetRelation('positions')->position(Track::Sale)->stage->name);
+        $this->assertNotNull($deal->fresh()->contract_signed_at);
+        $this->assertFalse($offer->fresh()->unsetRelation('positions')->position(Track::Sale)->stage->aboutContract());
     }
 }
