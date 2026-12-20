@@ -27,6 +27,10 @@ final class DeferredSheets
         'car.edit' => ['required'],
         // «Внести подтверждение» (`x-offer.bid-for`) — машины окна.
         'offer.bid-for' => [],
+        // «Кто заберёт» с парковки (`x-deal.park-release`) — своей сделки.
+        'deal.receiver' => ['deal'],
+        // «Поручить по машине» (`admin/car/task-plate`).
+        'task.new' => [],
     ];
 
     /** Включить на этот запрос: страница или окно машины, обычный GET без ошибок формы. */

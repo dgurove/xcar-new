@@ -27,5 +27,10 @@
     @endif
 </div>
 @if ($deal->isActive() && ! $pass?->used_at)
+    {{-- Шторка «Кто заберёт» — фоном на странице и в окне машины (`DeferredSheets`, 20.12.2026). --}}
+    @if ($held = \App\Offers\DeferredSheets::hold($sheet, 'deal.receiver', ['deal' => $deal->id]))
+    <div data-controller="sheet" data-action="{{ $sheet }}:open@window->sheet#open" class="contents">{{ $held }}</div>
+    @else
     <x-deal.receiver-sheet :deal="$deal" :receiver="$receiver" :id="$sheet" :action="'/work/deals/'.$deal->id.'/receiver'"/>
+    @endif
 @endif

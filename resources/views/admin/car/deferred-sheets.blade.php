@@ -8,6 +8,12 @@
         @case ('offer.bid-for')
             <x-offer.bid-for :offer="$offer"/>
             @break
+        @case ('deal.receiver')
+            <x-deal.receiver-sheet :deal="$a['deal']" :id="'receiver-crm-'.$a['deal']->id" :action="'/work/deals/'.$a['deal']->id.'/receiver'"/>
+            @break
+        @case ('task.new')
+            @include('tasks.new-sheet', ['id' => 'task-new-'.$offer->number, 'offer' => $offer])
+            @break
         @case ('car.edit')
             @include('admin.offers.car-sheet', ['carForm' => $a['form'], 'carRequired' => $a['required']])
             @break
