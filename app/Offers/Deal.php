@@ -30,6 +30,7 @@ use App\Park\VehicleState;
 use App\Support\Demo\HidesDemo;
 use App\Support\FastAttributes;
 use App\Support\Money;
+use App\Support\ShowMemo;
 use App\Support\Surface;
 use App\Users\User;
 use App\Vendors\DealFormat;
@@ -2428,7 +2429,7 @@ class Deal extends Model implements HasMedia
         if ($this->fullyPaid()) {
             return true;
         }
-        $issued = $this->issuedInvoices()->where('state', '!=', InvoiceState::Void)->get();
+        $issued = $this->issuedForShow();
         $car = $issued->filter(fn (Invoice $i) => $i->kind === ChargeKind::Sale);
 
         return $car->isNotEmpty() && $car->every(fn (Invoice $i) => $i->state === InvoiceState::Paid)
@@ -2439,8 +2440,21 @@ class Deal extends Model implements HasMedia
     {
         // Счёт вознаграждения вендору (наш доход от поставщика) — не оплата покупателя: неоплаченный, он держал шаг «Оплата»
         // сделки, где за машину заплатили целиком (аудит 17.11.2026).
-        $issued = $this->issuedInvoices()->get();
+        $issued = $this->issuedForShow();
 
         return $issued->isNotEmpty() && $issued->every(fn (Invoice $i) => $i->state === InvoiceState::Paid);
+    }
+
+    /**
+     * Наши счета сделки без аннулированных: на показе — из загруженных списком (`Cabinet\DealController::index`, 20.12.2026: два
+     * запроса на строку «Сделок»), в действиях — запросом: связь могла загрузиться раньше, чем записали счёт или оплату.
+     *
+     * @return Collection<int, Invoice>
+     */
+    private function issuedForShow(): Collection
+    {
+        return $this->relationLoaded('invoices') && ShowMemo::on()
+            ? $this->invoices->where('direction', 'issued')->values()
+            : $this->issuedInvoices()->get();
     }
 }
