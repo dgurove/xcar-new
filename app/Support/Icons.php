@@ -100,8 +100,12 @@ final class Icons
         return [$name, $base, $scale];
     }
 
-    /** Рисунок значка в нужном весе: id символа, поле, разметка внутри `<svg>`, разметка ли целиком (всегда нет: спрайт). */
-    public static function shape(Icon $icon, string $weight): array
+    /**
+     * Рисунок значка в нужном весе: id символа, поле, разметка внутри `<svg>`, разметка ли целиком (всегда нет: спрайт).
+     * В спрайте (`$sprite`) толщина — из `--i-wt` кнопки, не тоньше своей (20.12.2026, владелец: «иконки в кнопках абсолютно
+     * поехавшие»): дверь кнопки-значка ставит вес, как у Apple в панелях (`app.css`, «Значок в кнопке»), явный `bold` остаётся.
+     */
+    public static function shape(Icon $icon, string $weight, bool $sprite = false): array
     {
         $sf = self::sf($icon, $weight);
         if ($sf === null) {
@@ -119,7 +123,28 @@ final class Icons
         $side = round(self::SF_FIELD / $scale, 2);
         $box = round(16 - $side / 2, 2).' '.round(16 - $side / 2, 2).' '.$side.' '.$side;
 
+        if ($sprite && $d !== '') {
+            // мелкий символ (крестик, шеврон, галка) в кнопке — на ступень плотнее: `--i-wt2` двери, иначе её `--i-wt`
+            $want = in_array(explode('+', $name)[0], self::SMALL, true) ? 'var(--i-wt2,var(--i-wt,0))' : 'var(--i-wt,0)';
+            $style = 'stroke:var(--i-sk,'.($w ? 'currentColor' : 'none').');stroke-linejoin:round;stroke-width:calc(max('.$want.','.self::STROKE[$stroke].')/'.round($scale, 4).')';
+
+            return [$id, $box, '<path style="'.$style.'" d="'.$d.'"/>', false];
+        }
+
         return [$id, $box, $d === '' ? '' : '<path'.($w ? ' stroke="currentColor" stroke-width="'.$w.'" stroke-linejoin="round"' : '').' d="'.$d.'"/>', false];
+    }
+
+    /**
+     * Поле `<svg>` вокруг `<use>` символа — от нуля, той же стороны (20.12.2026, владелец: «иконки смещённые»): `<use>` кладёт
+     * символ с его полем от точки 0,0, и поле символа с отрицательным началом (SF: `-3.12 -3.12 38.24 38.24`), повторённое у `<svg>`,
+     * сдвигало рисунок на это начало — крестик и шевроны на 2 px вправо-вниз, «⋯» на 1,8 влево-вверх. Разметка внутри (`inline`,
+     * письма, PDF) — с полем символа как есть.
+     */
+    public static function useBox(string $box): string
+    {
+        [, , $w, $h] = array_map('floatval', preg_split('/[\s,]+/', trim($box)));
+
+        return '0 0 '.$w.' '.$h;
     }
 
     /** Адрес спрайта с версией: поменяли значки — новый адрес. */
@@ -144,7 +169,7 @@ final class Icons
         }
         [$id, $box, $inner, $inline] = self::shape($icon, self::weight($icon, $weight === true ? 'fill' : (string) $weight));
         if (self::$sprite && ! $inline) {
-            return '<svg viewBox="'.$box.'" class="'.trim('i '.$class).'"'.$tail.'><use href="'.self::url().'#'.$id.'"/></svg>';
+            return '<svg viewBox="'.self::useBox($box).'" class="'.trim('i '.$class).'"'.$tail.'><use href="'.self::url().'#'.$id.'"/></svg>';
         }
 
         return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'.$box.'" fill="currentColor"'.($class !== '' ? ' class="'.e($class).'"' : '').$tail.'>'.$inner.'</svg>';
@@ -171,7 +196,7 @@ final class Icons
         $symbols = [];
         foreach (Icon::cases() as $icon) {
             foreach ($icon->weights() as $weight) {
-                [$id, $box, $inner, $inline] = self::shape($icon, $weight);
+                [$id, $box, $inner, $inline] = self::shape($icon, $weight, true);
                 if (! $inline && $inner !== '') {
                     $symbols[$id] = '<symbol id="'.$id.'" viewBox="'.$box.'">'.$inner.'</symbol>';
                 }

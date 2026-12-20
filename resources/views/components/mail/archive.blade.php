@@ -10,7 +10,7 @@
 @endphp
 <div class="mt-3">
     <div class="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">
-        <x-ui.icon name="attach" class="size-3.5"/>
+        <x-ui.icon name="attach" class="size-[1.2em]"/>
         <span class="min-w-0 truncate" title="{{ $file->filename }}"><x-ui.file-name :name="$file->filename"/></span>
         @if ($shots->isNotEmpty())<span class="nums">{{ $shots->count() }} фото</span>@endif
         <a href="{{ $base }}/attachments/{{ $file->id }}" download class="letter-link" data-controller="file" data-action="file#share" data-file-name="{{ $file->filename }}">Скачать</a>

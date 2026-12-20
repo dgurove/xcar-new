@@ -28,7 +28,7 @@
                 <span class="letter-who" title="{{ NodeTitle::email($m) }}">{{ NodeTitle::who($m) }}</span>
             @endunless
             <span class="letter-title">@if ($note)<span class="text-ink">{{ NodeTitle::forwarder($m) }}: {{ preg_replace('/\s+/u', ' ', $note) }}</span> @endif{{ $words }}</span>
-            @if ($files)<span class="letter-clip nums"><x-ui.icon name="attach" class="size-3.5"/>{{ $files }}</span>@endif
+            @if ($files)<span class="letter-clip nums"><x-ui.icon name="attach" class="size-[1.2em]"/>{{ $files }}</span>@endif
             {{-- Подпись и дата — одним куском через пробел. --}}
             <span class="letter-meta">@if ($unsent)<span class="letter-tag tag {{ $unsent === \App\Mail\SendState::Failed ? 'tag-danger' : 'tag-urgent' }}">{{ $unsent->label() }}</span> @elseif ($waits)<span class="letter-tag tag tag-urgent">Ждёт ответа</span> @elseif ($tag)<span class="letter-tag tag {{ $intent === Intent::Intake ? 'tag-accent' : '' }}">{{ $tag }}</span> @endif @if ($mailbox)<span class="letter-box">{{ $mailbox }}</span> @endif<span class="letter-when nums">{{ $when }}</span></span>
         </button>

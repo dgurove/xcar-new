@@ -498,7 +498,7 @@ export default class extends Controller {
         const rows = Array.from({ length: 8 }, () => '<div class="blank-row"><i class="blank blank-label"></i><i class="blank blank-value"></i></div>').join('');
         card.innerHTML = '<div class="detail-bar" data-action="pointerdown->detail#grab"><span class="detail-handle" aria-hidden="true"></span>'
             + '<span class="detail-bar-title mr-auto">Фильтр</span>'
-            + '<button type="button" class="bar-btn" data-action="detail#close" aria-label="Закрыть">' + icon('close') + '</button></div>'
+            + '<button type="button" class="bar-btn bar-solo" data-action="detail#close" aria-label="Закрыть">' + icon('close') + '</button></div>'
             + `<div class="detail-body"><div class="blank-list">${rows}</div></div>`;
         return card;
     }
@@ -519,12 +519,12 @@ export default class extends Controller {
         // Полоса — та же, что у окна (`x-ui.row-card`): края равной ширины, состояние посередине — иначе при приходе окна счётчик
         // и кнопки прыгали.
         card.innerHTML = '<div class="detail-bar detail-bar--sides" data-action="pointerdown->detail#grab"><span class="detail-handle" aria-hidden="true"></span>'
-            + '<div class="detail-side">'
-            + `<button type="button" class="bar-btn bar-btn-s" data-action="detail#prev" aria-label="Предыдущая">${icon('up', 'size-4')}</button>`
-            + `<button type="button" class="bar-btn bar-btn-s" data-action="detail#next" aria-label="Следующая">${icon('down', 'size-4')}</button>`
-            + '<span class="detail-count nums" data-detail-target="count"></span></div>'
-            + '<span class="detail-status"></span><div class="detail-side detail-side--end">'
-            + `<button type="button" class="bar-btn" data-action="detail#close" aria-label="Закрыть">${icon('close', 'size-[18px]')}</button></div></div>`
+            + '<div class="detail-side"><span class="bar-group">'
+            + `<button type="button" class="bar-btn bar-btn-s" data-action="detail#prev" aria-label="Предыдущая">${icon('up')}</button>`
+            + `<button type="button" class="bar-btn bar-btn-s" data-action="detail#next" aria-label="Следующая">${icon('down')}</button>`
+            + '</span><span class="detail-count nums" data-detail-target="count"></span></div>'
+            + '<span class="detail-status"></span><div class="detail-side detail-side--end"><span class="bar-group bar-group--tools"></span>'
+            + `<button type="button" class="bar-btn bar-solo" data-action="detail#close" aria-label="Закрыть">${icon('close')}</button></div></div>`
             // Список без кадров у строк (`data-detail-shape="plain"`) — заготовка без кадров; у остальных — две обложки пачек, как в окне.
             + `<div class="detail-body">${row.closest('[data-detail-shape="plain"]') ? '' : `<div class="blank-packs">${'<div class="blank-pack"><i class="blank blank-pack-cap"></i><i class="blank blank-pack-img"></i><i class="blank blank-pack-sub"></i></div>'.repeat(2)}</div>`}`
             + `<div class="detail-head mt-3"><p class="detail-blank-title"></p><div class="detail-marks blank-marks">${bars(3, 'blank-mark')}</div></div>`
@@ -537,7 +537,7 @@ export default class extends Controller {
             body.classList.add('detail-ghost');
             body.setAttribute('inert', '');
             body.innerHTML = ghost.body;
-            card.querySelector('.detail-side--end').insertAdjacentHTML('afterbegin', '<span class="bar-btn"><i class="blank ghost-tool"></i></span>'.repeat(ghost.tools));
+            card.querySelector('.bar-group--tools').insertAdjacentHTML('afterbegin', '<span class="bar-btn"><i class="blank ghost-tool"></i></span>'.repeat(ghost.tools));
             if (ghost.foot) card.insertAdjacentHTML('beforeend', `<div class="detail-foot detail-ghost" inert>${ghost.foot}</div>`);
             const title = body.querySelector('[data-ghost-title]');
             if (title) title.textContent = text(row.querySelector('.cell-name') ?? row.querySelector('.cell-title, .card-title') ?? row);

@@ -23,9 +23,13 @@
          он то там, то там скачет»): слот status, место у него одно в любой карточке. Ровно посередине окна, сколько бы кнопок
          ни было справа (11.12.2026, владелец по окну «Оплат»: «статус по середине шапки, а не смещённо»): стрелки со счётчиком и
          кнопки — двумя равными колонками по краям (`.detail-side`), состояние — между ними. --}}
+    {{-- Кнопки полосы — в плашках, как панель iOS 26 (20.12.2026, владелец: «по HIG надо было в плашки, как у кнопок, а не просто
+         свободно»): «˄ ˅» одной капсулой, инструменты окна с «Открыть страницу» — второй, «×» — кружком (`.bar-group`, `.bar-solo`). --}}
     <div class="detail-side">
-        <button type="button" class="bar-btn bar-btn-s" data-action="detail#prev" aria-label="Предыдущая"><x-ui.icon name="up" class="size-4"/></button>
-        <button type="button" class="bar-btn bar-btn-s" data-action="detail#next" aria-label="Следующая"><x-ui.icon name="down" class="size-4"/></button>
+        <span class="bar-group">
+            <button type="button" class="bar-btn bar-btn-s" data-action="detail#prev" aria-label="Предыдущая"><x-ui.icon name="up"/></button>
+            <button type="button" class="bar-btn bar-btn-s" data-action="detail#next" aria-label="Следующая"><x-ui.icon name="down"/></button>
+        </span>
         <span class="detail-count nums" data-detail-target="count"></span>
     </div>
     {{-- Состояния в полосе больше нет (14.12.2026, владелец: «давай вообще уберём из шапки окна этот статус везде полностью» —
@@ -33,9 +37,8 @@
          середина держит раскладку: стрелки и кнопки — по краям. --}}
     <span class="detail-status"></span>
     <div class="detail-side detail-side--end">
-        <span id="detail-tools" class="contents">{{ $tools }}</span>
-        @if ($href)<a class="bar-btn" href="{{ $href }}" data-turbo-frame="_top" aria-label="Открыть страницу"><x-ui.icon name="fullscreen" class="size-[18px]"/></a>@endif
-        <a class="bar-btn" href="{{ \App\Support\Detail::close() }}" data-turbo-frame="detail" data-turbo-prefetch="false" data-detail-target="close" data-action="detail#close:prevent" aria-label="Закрыть"><x-ui.icon name="close" class="size-[18px]"/></a>
+        <span class="bar-group bar-group--tools"><span id="detail-tools" class="contents">{{ $tools }}</span>@if ($href)<a class="bar-btn" href="{{ $href }}" data-turbo-frame="_top" aria-label="Открыть страницу"><x-ui.icon name="fullscreen"/></a>@endif</span>
+        <a class="bar-btn bar-solo" href="{{ \App\Support\Detail::close() }}" data-turbo-frame="detail" data-turbo-prefetch="false" data-detail-target="close" data-action="detail#close:prevent" aria-label="Закрыть"><x-ui.icon name="close"/></a>
     </div>
 </div>
 <div class="detail-body">

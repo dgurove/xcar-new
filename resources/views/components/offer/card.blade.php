@@ -56,7 +56,7 @@
         </div>
         @if ($estimate)
             {{-- Срок оценки на месте срока приёма; отклонили — словом впереди, срок прежний. --}}
-            @unless ($estimate->isGiven())<span class="card-when flex-wrap gap-x-1.5">@if ($estimate->rejected_at)<span class="whitespace-nowrap text-urgent">отклонили,</span>@endif<span class="inline-flex items-center gap-1 whitespace-nowrap"><x-ui.icon name="deadline" class="size-3.5 {{ $estimate->isOverdue() ? 'text-danger' : 'text-ink-muted' }}"/><x-offer.estimate-left :estimate="$estimate"/></span></span>@endunless
+            @unless ($estimate->isGiven())<span class="card-when flex-wrap gap-x-1.5">@if ($estimate->rejected_at)<span class="whitespace-nowrap text-urgent">отклонили,</span>@endif<span class="inline-flex items-center gap-1 whitespace-nowrap"><x-ui.icon name="deadline" class="size-[1.2em] {{ $estimate->isOverdue() ? 'text-danger' : 'text-ink-muted' }}"/><x-offer.estimate-left :estimate="$estimate"/></span></span>@endunless
         @else
         {{-- У того, кому машина «только вам», — срок эксклюзива, а не общий срок приёма (19.12.2026). --}}
         @if ($only && ($onlyUntil = $offer->onlyYouUntil(auth()->user())))<x-offer.only-left :until="$onlyUntil"/>

@@ -191,7 +191,7 @@ final class IconsCommand extends Command
             foreach ($icon->weights() as $weight) {
                 [$id, $box, , $inline] = Icons::shape($icon, $weight);
                 if (! $inline) {
-                    $map[$icon->value.($weight === $icon->weight() ? '' : '--'.$weight)] = [$id, $box];
+                    $map[$icon->value.($weight === $icon->weight() ? '' : '--'.$weight)] = [$id, Icons::useBox($box)];
                 }
             }
         }

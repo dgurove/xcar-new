@@ -67,5 +67,5 @@
     @if ($hot)<span {{ $attributes->merge(['class' => 'row-signal text-danger']) }} title="{{ $who }}, обязывающее {{ $past ? $word : 'до '.$date.', '.$word }}" aria-label="Срок обязывающего"><x-ui.icon name="deadline" class="size-4"/></span>@if ($fit)<span class="binding-fit" aria-hidden="true"><i>&#8203;</i><span class="nums">{{ $past ? 'срок вышел' : \Illuminate\Support\Str::after($word, 'осталось ') }}</span></span>@endif{{ "" }}@endif
 @elseif ($tag)
     {{-- В строке — красным словом с таймером, без капсулы (20.10.2026, владелец: капсула «истёк» ломала строку). --}}
-    @if ($hot)<span {{ $attributes->merge(['class' => 'binding-tag']) }} title="{{ $who }}, обязывающее {{ $past ? $word : 'до '.$date.', '.$word }}"><x-ui.icon name="deadline" class="size-3.5 shrink-0"/>{{ $past ? 'срок вышел' : \Illuminate\Support\Str::after($word, 'осталось ') }}</span>@endif
+    @if ($hot)<span {{ $attributes->merge(['class' => 'binding-tag']) }} title="{{ $who }}, обязывающее {{ $past ? $word : 'до '.$date.', '.$word }}"><x-ui.icon name="deadline" class="size-[1.2em] shrink-0"/>{{ $past ? 'срок вышел' : \Illuminate\Support\Str::after($word, 'осталось ') }}</span>@endif
 @endif

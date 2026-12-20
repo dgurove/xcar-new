@@ -33,7 +33,7 @@
 <div class="detail-bar" data-action="pointerdown->detail#grab">
     <span class="detail-handle" aria-hidden="true"></span>
     <span class="detail-bar-title mr-auto">Фильтр</span>
-    <a class="bar-btn" href="{{ \App\Support\Detail::close() }}" data-turbo-frame="detail" data-turbo-prefetch="false" data-detail-target="close" data-action="detail#close:prevent" aria-label="Закрыть"><x-ui.icon name="close" class="size-[18px]"/></a>
+    <a class="bar-btn bar-solo" href="{{ \App\Support\Detail::close() }}" data-turbo-frame="detail" data-turbo-prefetch="false" data-detail-target="close" data-action="detail#close:prevent" aria-label="Закрыть"><x-ui.icon name="close"/></a>
 </div>
 <div class="detail-body">
 {{-- «Сохранённые фильтры» — строкой со «›», как параметры (17.11.2026, владелец: «только названия — слишком много места»;

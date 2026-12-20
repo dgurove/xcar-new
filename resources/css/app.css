@@ -313,7 +313,7 @@
   --float-bg: #fff;
   --lift-float: 0 1px 3px rgb(0 0 0 / .05), 0 8px 24px rgb(0 0 0 / .1);
   /* Матовое стекло (`surface-glass`): сколько фона парящего, блик края, тень. */
-  --frost-alpha: 68%; --frost-rim: inset 0 .5px 0 rgb(255 255 255 / .8), inset 0 -.5px 0 rgb(255 255 255 / .35); --lift-frost: 0 6px 28px rgb(0 0 0 / .08);
+  --frost-alpha: 35%; --frost-rim: inset 0 .5px 0 rgb(255 255 255 / .8), inset 0 -.5px 0 rgb(255 255 255 / .35); --lift-frost: 0 6px 28px rgb(0 0 0 / .08);
   --float-gap: max(.5rem, calc(var(--safe-bottom) - .8125rem));
   --float-inset: 1rem;
   /* Меню и поповеры (16.12.2026, iOS 26: меню растёт из кнопки, скругление около 28, подсветка пункта — плашкой внутри). */
@@ -423,7 +423,7 @@ html.kb-open { --home-gap: 0px; }
   /* Парящее (таб-бар, кнопки шапки телефона, строка ввода чата) идёт поверх содержимого — сплошное. */
   --float-bg: #252525;
   --lift-float: 0 8px 24px rgb(0 0 0 / .55);
-  --frost-alpha: 62%; --frost-rim: inset 0 .5px 0 rgb(255 255 255 / .14); --lift-frost: 0 8px 28px rgb(0 0 0 / .45);
+  --frost-alpha: 32%; --frost-rim: inset 0 .5px 0 rgb(255 255 255 / .14); --lift-frost: 0 8px 28px rgb(0 0 0 / .45);
   --menu-bg: var(--color-surface-2);
   --shadow-drop: 0 0 1px 0 rgb(0 0 0 / .5), 0 2px 6px 0 rgb(0 0 0 / .5),
                  0 16px 24px 0 rgb(0 0 0 / .6);
@@ -454,10 +454,12 @@ html.kb-open { --home-gap: 0px; }
 /* Матовое стекло парящего — таб-бар (20.12.2026, владелец выбрал вариант «Б» по макету рядом с App Store: «почему у Apple красивее»,
    «прозрачность и блюр, но не нагружая рендер»): фон парящего на просвет, под ним размытый список светлее, блик по краю внутри,
    тень мягче и шире. Размытие — один небольшой слой (капсула ≈5 % экрана, на ПК её нет), второе на экране после `.top-glass`;
-   у детей своего размытия нет. Без `backdrop-filter` и при «Уменьшить прозрачность» — глухая капсула `surface-float`. */
+   у детей своего размытия нет. Без `backdrop-filter` и при «Уменьшить прозрачность» — глухая капсула `surface-float`. Тем же днём
+   прозрачнее (владелец: «еле видно, что за плашкой»; выбрал «А» из трёх): фон 35 % вместо 68 %, размытие 6 вместо 16 — список под
+   капсулой не растекается в ровный серый. */
 @utility surface-glass {
   background: color-mix(in srgb, var(--float-bg) var(--frost-alpha), transparent); color: var(--control-ink);
-  -webkit-backdrop-filter: saturate(180%) blur(16px); backdrop-filter: saturate(180%) blur(16px);
+  -webkit-backdrop-filter: saturate(180%) blur(6px); backdrop-filter: saturate(180%) blur(6px);
   box-shadow: var(--control-edge), var(--frost-rim), var(--lift-frost);
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { background: var(--float-bg); }
   @media (prefers-reduced-transparency: reduce) { background: var(--float-bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -4941,13 +4943,26 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* Стрелки ‹ › полосы — узкие: высота та же, ширина меньше (место счётчику и состоянию). */
   .bar-btn.bar-btn-s { width: 1.75rem; }
   @media (pointer: coarse) { .bar-btn.bar-btn-s { width: 2rem; } }
+  /* Плашки полосы окна — как панель iOS 26 (20.12.2026, владелец: «по HIG надо было в плашки, как у кнопок, а не просто свободно»):
+     соседние кнопки — одной капсулой (`.bar-group`: «˄ ˅»; инструменты окна с «Открыть страницу»), «×» — кружком (`.bar-solo`), белые
+     дверью `surface-control`, без разделителей внутри; значок и подпись — цветом текста. Пустая капсула инструментов не рисуется.
+     ПК — 36, пальцем — 44. */
+  .bar-group { display: inline-flex; align-items: center; height: 2.25rem; padding-inline: .125rem; border-radius: 999px; @apply surface-control; }
+  .bar-group--tools:not(:has(.bar-btn)) { display: none; }
+  .bar-group .bar-btn, .bar-solo { height: 2.25rem; color: var(--control-ink); }
+  .bar-group .bar-btn { width: 2.25rem; }
+  .bar-group .bar-btn:hover, .bar-solo:hover { background: var(--control-hover); color: var(--control-ink); }
+  .bar-solo { width: 2.25rem; @apply surface-control; }
+  @media (pointer: coarse) {
+    .bar-group, .bar-group .bar-btn, .bar-solo { height: 2.75rem; }
+    .bar-group .bar-btn, .bar-solo { width: 2.75rem; }
+    .bar-group .bar-btn.bar-btn-s { width: 2.5rem; }
+  }
   .detail-body { @apply px-4 pb-4 pt-1; }
   /* Заготовка листа, пока карточка в пути (detail_controller#blank), — по форме карточки: полоса как у карточки (‹ › и
      «4 из 7» на месте), плитки кадров, название из строки, метки, кнопки и поля плашкой строк, как настоящие. Полосы
      ровные, блик один на всю заготовку и едет transform'ом (своим слоем): у каждой полосы свой градиент мигал вразнобой и
      перерисовывался каждый кадр. Прозрачности нет нигде (07.10.2026, владелец: «полупрозрачная — некрасиво»). */
-  .detail-blank .bar-btn > svg { width: 18px; height: 18px; }
-  .detail-blank .bar-btn-s > svg { width: 16px; height: 16px; }
   .detail-blank .detail-body { position: relative; overflow: hidden; }
   .detail-blank .detail-body::after {
     content: ''; position: absolute; inset: 0; pointer-events: none;
@@ -6151,11 +6166,12 @@ html.is-refreshing .load-line { visibility: hidden; }
   }
   /* Узкие экраны (320–359): подписи впритык — текущая 500, иначе Semibold налезает на соседа. */
   @media (max-width: 359px) { .tabbar { padding-inline: 2px; } .tabbar .tab { padding-inline: 0; } }
-  /* Табы — равными долями, как у Apple (20.12.2026: по подписи «Предложения» занимало треть капсулы, значки стояли неровно,
-     таблетка — длинной «сосиской»); шесть табов и экран уже 360 — по подписи, иначе подписи налезают; шесть на 320 — и подпись
-     500, полужирная сходилась с соседней впритык. */
-  .tabbar.is-six .tab { flex: 1 1 auto; min-width: 44px; }
-  @media (max-width: 359px) { .tabbar .tab { flex: 1 1 auto; min-width: 44px; } .tabbar.is-six .tab { font-weight: 500; } }
+  /* Табы — равными долями, как у Apple, длинная подпись — шире на свою ширину (20.12.2026: целиком по подписи «Предложения»
+     занимало треть капсулы, значки стояли неровно, таблетка — длинной «сосиской»); шесть табов и экран уже 360 — по подписи с полем 2
+     (у шести с полем 8 у каждого таба капсула с числом, и ряд не влезал), иначе подписи налезают; шесть на 320 — и подпись 500,
+     полужирная сходилась с соседней впритык. */
+  .tabbar.is-six .tab { flex: 1 1 auto; min-width: 44px; padding-inline: 2px; }
+  @media (max-width: 359px) { .tabbar .tab { flex: 1 1 auto; min-width: 44px; } .tabbar.is-six .tab { font-weight: 500; padding-inline: 0; } }
   /* Шесть табов (менеджер с закупкой, логистика — «Поиск» шестым) на экране 320: у «Поиска» только значок, иначе подписи соседей
      слипаются («ПредложенияГалерея»). */
   @media (max-width: 359px) { .tabbar.is-six .tab[href="/search"] { flex: 0 0 2.75rem; } .tabbar.is-six .tab[href="/search"] > span:not(.tab-mark) { display: none; } }
@@ -6173,9 +6189,10 @@ html.is-refreshing .load-line { visibility: hidden; }
   }
 
   .tab {
-    /* Ширина — по подписи и равная всем доля свободного места (не равные доли: у менеджера сайта с закупкой шесть табов, и
-       «Предложения» в шестой доле налезало на «Галерею»). Таблетка текущего — во всю его ширину. */
-    position: relative; flex: 1 1 0; min-width: 0; padding-inline: 2px; border-radius: 999px;
+    /* Ширина — равная доля, но не уже подписи с полем 8 с каждой стороны (20.12.2026, владелец: «Предложения» не помещается в
+       капсулу, «эпл бы так не сделали»; HIG: подпись без обрезки, у App Store «Приложения» в таблетке с полем): длинный таб шире,
+       остальные делят остаток поровну. Таблетка текущего — во всю его ширину. */
+    position: relative; flex: 1 1 0; min-width: max-content; padding-inline: 8px; border-radius: 999px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
     /* Невыбранный — значок и подпись цветом текста, как таб-бар iOS 26 и Telegram (16.12.2026, владелец: «невыбранный раздел
        чёрный, а не серый»); выбранный — лаймом на серой «таблетке». */
@@ -8645,3 +8662,20 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
 .is-copied .copy-ok { display: inline-block; color: var(--color-accent); opacity: 1; }
 .copy-btn.is-copied { background: var(--color-accent); color: #fff; box-shadow: none; }
 .copy-btn.is-copied .copy-ok { color: #fff; }
+/* Значок рядом с подписью в кнопке и пилюле — от кегля, как символ SF в тексте у Apple (20.12.2026, тот же разбор: у мест вызова
+   были 16 и 20 вперемешку при тексте 13 и 15): поле 1,3em — чернила квадратного ≈ кеглю; у лаймовой кнопки (подпись 600) символ
+   полужирнее. Кнопка из одного значка — правилом ниже, оно сильнее. */
+:where(.btn, .pill) > .i { width: 1.3em; height: 1.3em; }
+:where(.btn-accent, .pill-accent) > .i { --i-sk: currentColor; --i-wt: .45; --i-wt2: .7; }
+/* Значок в кнопке — дверью кнопки, не местом вызова (20.12.2026, владелец после SF Symbols: «иконки в кнопках абсолютно поехавшие,
+   много где слишком мелкие и смещённые»; замер `scripts/icon-audit.mjs`: доля чернил к кнопке была 0,27…0,73 — шапка 0,33, «×» шторок
+   0,28, полоса окна 0,27; у Apple в кнопке 44 символ ≈ 20, это 0,45). Кнопка из одного значка — контейнер, поле символа — 58 % её
+   меньшей стороны (квадратный символ ≈ 0,46, мелкий — крестик, шеврон, галка — ≈ 0,36), вес — medium, у мелких semibold (`--i-wt`,
+   `--i-wt2`: обводку символа спрайт берёт из них, `Icons::shape`; явный `bold` остаётся). Обе стороны у этих кнопок заданы — иначе
+   контейнер схлопнул бы ширину; поля у них нет (размер контейнера считается без поля). Вне слоёв: перебивает `size-…` у `x-ui.icon` в шаблонах. Сторож — `icon-audit`. */
+.btn-round, .header-sq, .sheet-close, .bar-btn:not(.docs-deal), .more-pill:not(.more-pill--word), .chat-attach, .chat-send, .chat-back, .msg-more, .copy-btn { container-type: size; padding: 0; }
+:where(.btn-round, .header-sq, .sheet-close, .bar-btn:not(.docs-deal), .more-pill:not(.more-pill--word), .chat-attach, .chat-send, .chat-back, .msg-more, .copy-btn) > .i { width: 58cqmin; height: 58cqmin; }
+:where(.btn-round, .header-sq, .header-btn-square, .sheet-close, .bar-btn, .more-pill, .chat-attach, .chat-send, .chat-back, .msg-more, .copy-btn, .swipe-btn) > .i { --i-sk: currentColor; --i-wt: .35; --i-wt2: .6; }
+/* Квадрат шапки ПК — 30 высотой, ширина по числу рядом: поле 18. Кнопка свайпа строки — широкая и высокая, значок 26. */
+:where(.header-btn-square) > .i { width: 18px; height: 18px; }
+:where(.swipe-btn) > .i { width: 26px; height: 26px; }

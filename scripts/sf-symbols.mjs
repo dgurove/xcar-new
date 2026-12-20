@@ -57,7 +57,18 @@ function fit(d) {
     return Math.round(Math.min(FIT_MAX, Math.max(FIT_MIN, k)) * 100) / 100
 }
 
-/** Исходник → один плоский путь: каждый контур минус свою маску, всё вместе */
+/**
+ * Середина рисунка — в середину сетки (20.12.2026, владелец: «иконки в кнопках смещённые»): выгрузка ставит символ по линии
+ * текста, и в круглой кнопке шеврон «‹» стоял на 2,3 единицы левее, «Поделиться» — на 1,1 ниже. Кнопка у нас всегда центрует
+ * значок, поэтому середина рамки чернил — в (16, 16).
+ */
+function centered(item) {
+    const c = item.bounds.center
+    item.translate(new paper.Point(16 - c.x, 16 - c.y))
+    return item
+}
+
+/** Исходник → один плоский путь: каждый контур минус свою маску, всё вместе, серединой в середину сетки */
 function flatten(src) {
     let all = null
     for (const { d, cut } of src) {
@@ -65,7 +76,7 @@ function flatten(src) {
         for (const c of cut) item = item.subtract(shape(c), { insert: false })
         all = all ? all.unite(item, { insert: false }) : item
     }
-    const out = all.getPathData(null, 2)
+    const out = centered(all).getPathData(null, 2)
     if (!out) throw new Error('пустой путь')
     return out
 }
@@ -101,7 +112,7 @@ for (const name of want) {
             item.translate(new paper.Point(Number(dx), 0))
             all = all ? all.unite(item, { insert: false }) : item
         }
-        const d = all.getPathData(null, 2)
+        const d = centered(all).getPathData(null, 2)
         cache[name] = { d, fit: fit(d) }
     } catch (e) {
         console.error(`${name}: ${e.message}`)

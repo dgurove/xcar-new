@@ -133,7 +133,7 @@
             @endif
             {{-- «в галерее» в строке убрано (14.11.2026, владелец: «нахер не нужна») — это видно в окне. --}}
             @if ($missing)<span class="text-danger">{{ implode(', ', $missing) }}</span>@endif
-            @if ($late)<span class="binding-tag nums" title="Срок от вендора раньше ближайшего выхода"><x-ui.icon name="deadline" class="size-3.5 shrink-0"/>{{ \App\Support\Ago::at($offer->insurer_deadline_at, false, words: false) }}</span>@endif
+            @if ($late)<span class="binding-tag nums" title="Срок от вендора раньше ближайшего выхода"><x-ui.icon name="deadline" class="size-[1.2em] shrink-0"/>{{ \App\Support\Ago::at($offer->insurer_deadline_at, false, words: false) }}</span>@endif
         </span>
     </td>
         @break

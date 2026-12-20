@@ -62,7 +62,7 @@
         <summary class="letter-head">
             <span class="letter-who" title="{{ $from }}">{{ $who }}@unless ($continuation)<span class="letter-from"> {{ $from }}</span>@endunless</span>
             <span class="letter-title{{ $titled ? '' : ' letter-title--words' }}">{{ $title }}</span>
-            @if ($files->isNotEmpty())<span class="letter-clip nums"><x-ui.icon name="attach" class="size-3.5"/>{{ $files->count() }}</span>@endif
+            @if ($files->isNotEmpty())<span class="letter-clip nums"><x-ui.icon name="attach" class="size-[1.2em]"/>{{ $files->count() }}</span>@endif
             <span class="letter-when nums">{{ \App\Support\Ago::stamp($m->date_at) }}</span>
         </summary>
         @if ($reply)
