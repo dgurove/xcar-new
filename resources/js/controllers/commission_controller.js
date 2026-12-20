@@ -138,7 +138,7 @@ export default class extends Controller {
         if (this.hasLossTarget) this.lossTarget.value = minus ? '1' : '';
         if (minus) {
             this.element.dataset.turboConfirm = `${this.hasPriceTarget ? 'Отдать' : 'Принять'} за ${rub(p)} при закупочной ${rub(this.costValue)}?`;
-            this.element.dataset.turboConfirmText = this.costValue > p ? `Сделка в минус ${rub(this.costValue - p)}` : 'Наценки нет';
+            this.element.dataset.turboConfirmText = this.costValue > p ? `Это на ${rub(this.costValue - p)} ниже закупочной` : 'Наценки нет';
         } else {
             delete this.element.dataset.turboConfirm;
             delete this.element.dataset.turboConfirmText;

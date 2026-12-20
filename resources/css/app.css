@@ -4008,7 +4008,9 @@ html.is-refreshing .load-line { visibility: hidden; }
   .substep { display: flex; align-items: baseline; gap: .5rem; min-width: 0; font-size: var(--text-base); line-height: 1.25rem; }
   /* Галка — вровень с первой строкой: исход с тем, что решили, бывает в две-три строки. */
   .substep-check { flex: none; align-self: flex-start; margin-top: .125rem; display: grid; place-items: center; width: 1rem; height: 1rem; border-radius: 999px; background: var(--color-accent); color: #fff; }
-  .substep-title { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  /* Переносы — целыми словами (`break-word`, 20.12.2026: с `anywhere` флекс ужимал подпись до буквы, и рядом со сроком выходило
+     «Назначит ь цену»); рвётся только слово длиннее строки. */
+  .substep-title { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
   .substeps--done .substep-title { font-weight: 400; }
   .substep-meta { flex: none; font-size: var(--text-sm); color: var(--color-ink-muted); }
   .substeps-next { margin-top: 1rem; font-size: var(--text-sm); line-height: 1.125rem; color: var(--color-ink-muted); }
@@ -4109,8 +4111,12 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* Часы — залитым серым кружком с белыми стрелками, как галка пройденного (05.12.2026, владелец: «часы заполненные, а не контуром»). */
   /* Ждём — серые часы залитым значком (Phosphor clock fill): кружок и стрелки — сам рисунок. */
   .step-check-mark--wait { color: var(--color-ink-dim); }
-  .step-check-label { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  .step-check-label { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
   .step-check-head > .step-check-state { flex: none; margin-left: auto; }
+  /* Шаг «Новая цена продажи» (`x-offer.new-price`, 20.12.2026): цены парами — по краю текста строки хода (кружок 1rem + зазор .5rem),
+     подпись 13/18 серым над значением 15/20, пары через тот же зазор, что пункты тела. */
+  .new-price-facts { display: flex; flex-direction: column; gap: .625rem; padding-left: 1.5rem; font-size: var(--text-base); line-height: 1.25rem; }
+  .new-price-label { display: block; font-size: var(--text-sm); line-height: 1.125rem; color: var(--color-ink-muted); }
   /* Поставщик в главной строке «Ждём договор от АльфаСтрахование» — имя кнопкой письма. */
   .step-check-who { display: inline; color: inherit; font: inherit; }
   button.step-check-who:hover { color: var(--color-ink-muted); }

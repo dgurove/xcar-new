@@ -1,6 +1,6 @@
 {{-- Шаг «Новая цена продажи» в «Ходе сделки» (`x-route.path`, 20.12.2026, `AskNewPrice`; владелец: «почему это всё отдельно, а не в ходе
      сделки, как на всех остальных шагах»): кусками слотов `x-route.who`, языком шага переоценки (`x-route.reprice-step`).
-     `rows` — «Закупочная 1 221 402 ₽ вместо 900 990», серой строкой цена продажи с красным «в минус», живые подтверждения резерва —
+     `rows` — закупочная «прежняя → новая» и цена продажи с разницей «−176 402» красным (`x-offer.margin`; подпись сверху, как в варианте B), живые подтверждения резерва —
      «Кому отдать» (`x-offer.refuse-rows give`). Кто отказался — пройденным подпунктом шага (подпись входа `AskNewPrice`).
      `acts` — «Новая цена…» главной (шторка: цена не ниже закупочной, капсулы от закупочной, срок приёма и «Кому показывать»,
      `SetNewPrice`; вариант B макета `notes/mockups/reprice-step-2026-12-20.html`) и «Отказаться…» (те же «Вы уверены?», что в «Отказе
@@ -19,12 +19,17 @@
         $reprice = Reprice::where('offer_id', $offer->id)->where('state', Reprice::APPLIED)->where('to_price', $floor)->latest('decided_at')->first();
         $floorWas = $reprice && (int) $reprice->from_price !== $floor ? (int) $reprice->from_price : null;
     @endphp
-    <p class="reprice-line nums">Закупочная <b>{{ Money::rub($floor) }}</b>@if ($floorWas) вместо <s>{{ Money::nums($floorWas) }}</s>@endif</p>
-    @if ($asking)
-        <p class="reprice-meta nums"><span>цена продажи {{ Money::rub($asking) }}</span>@if (Margin::below($asking, $floor))<span class="text-danger">в минус {{ Money::nums($floor - $asking) }}</span>@endif</p>
-    @endif
+    {{-- Парами «подпись сверху серым 13, значение 15», как в варианте B макета, — по краю текста «Наш ход», а не кружка (20.12.2026,
+         владелец: «странные отступы»): содержимое строки хода, ритм — общий зазор тела пункта (`.step-check-body`). Прежняя закупочная
+         серым и стрелка, как в `x-offer.price-head`; ниже закупочной — меткой `x-offer.margin`. --}}
+    <div class="new-price-facts">
+        <div><span class="new-price-label">Закупочная</span><span class="nums">@if ($floorWas)<span class="whitespace-nowrap text-ink-muted">{{ Money::nums($floorWas) }}&nbsp;→</span> @endif<span class="whitespace-nowrap">{{ Money::rub($floor) }}</span></span></div>
+        @if ($asking)
+            <div><span class="new-price-label">Цена продажи</span><span class="nums whitespace-nowrap">{{ Money::rub($asking) }}</span><x-offer.margin :m="Margin::of($asking, $floor)"/></div>
+        @endif
+    </div>
     @if ($offer->bids()->where('state', BidState::Active)->exists())
-        <div class="mt-3"><x-offer.refuse-rows :offer="$offer" give/></div>
+        <div class="pl-6"><x-offer.refuse-rows :offer="$offer" give/></div>
     @endif
 @else
     @php

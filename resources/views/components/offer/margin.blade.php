@@ -1,6 +1,13 @@
-{{-- Наценка над закупочной — только в CRM (`Offers\Margin`, 14.10.2026): «в минус 59 200» красным, «+4 600» оранжевым.
+{{-- Наценка над закупочной — только в CRM (`Offers\Margin`, 14.10.2026): ниже закупочной — меткой «Ниже закупочной» красным, ровно
+     по ней — «Без наценки»; насколько ниже — только подсказкой (20.12.2026, владелец: «„в минус …“ — нейрослоп», «„−138 402“ непонятно —
+     какая разница, насколько ниже, ниже — это уже плохо»). Тонкая наценка — «+4 600» оранжевым.
      Менеджерам и покупателям закупочной не видно — вне CRM и не админу метка не рисуется. --}}
 @props(['m' => null])
 @if ($m && \App\Support\Surface::current() === \App\Support\Surface::Crm && auth()->user()?->canManageCrm())
-<span {{ $attributes->class(['ml-1.5 shrink-0 whitespace-nowrap text-sm nums', $m['tone'] === 'loss' ? 'text-danger' : 'text-urgent']) }} title="{{ $m['tone'] === 'loss' ? 'Цена продажи не выше закупочной' : 'Наценка меньше 5 %' }}">{{ $m['tone'] === 'loss' ? 'в минус '.\App\Support\Money::nums(abs($m['diff'])) : '+'.\App\Support\Money::nums($m['diff']) }}</span>
+@php
+    $loss = $m['tone'] === 'loss';
+    $text = $loss ? ($m['diff'] < 0 ? 'Ниже закупочной' : 'Без наценки') : '+'.\App\Support\Money::nums($m['diff']);
+    $hint = $loss ? ($m['diff'] < 0 ? 'На '.\App\Support\Money::rub(abs($m['diff'])).' ниже закупочной' : 'По закупочной') : 'Наценка меньше 5 %';
+@endphp
+<span {{ $attributes->class(['ml-1.5 shrink-0 whitespace-nowrap text-sm', 'nums' => ! $loss, $loss ? 'text-danger' : 'text-urgent']) }} title="{{ $hint }}">{{ $text }}</span>
 @endif

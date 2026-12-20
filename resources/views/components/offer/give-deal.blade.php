@@ -21,7 +21,7 @@
     :offer="$offer" :vat-ask="$offer->supplier_vat_source !== 'human' && ! $bid?->isGarage()" :scheme="DealScheme::choiceFor($offer->vendor?->deal_format, DealScheme::forOffer($offer))" :schemes="DealScheme::casesFor($offer->vendor, $offer)" :owner-price="$offer->owner_price"
     :letter="$letter && ! $parallel && ! $handOver" :fee="! $bid?->user->isSuperBuyer() && ! $bid?->isOurs()" :share="$bid?->isOurs() ? null : $bid?->user->deal_share" prefill :submit="$parallel ? 'Поручить' : ($handOver ? 'Отдать' : ($bid ? 'Принять' : 'Отдать'))" :id="$prefix.'-commission'"
     :headed="(bool) $bid" :note="$note ?? ($parallel ? $handOver?->buyer?->shortName().' остаётся в сделке, друг о друге они не узнают' : ($handOver ? 'Сделка отменится: '.$handOver->buyer?->shortName() : null))"
-    :confirm="$loss ? 'Принять за '.Money::rub($bid->amount).' при закупочной '.Money::rub($floor).'? '.($under > 0 ? 'Сделка в минус '.Money::rub($under) : 'Наценки нет') : null">
+    :confirm="$loss ? 'Принять за '.Money::rub($bid->amount).' при закупочной '.Money::rub($floor).'? '.($under > 0 ? 'Это на '.Money::rub($under).' ниже закупочной' : 'Наценки нет') : null">
     <input type="hidden" name="to" value="deal">
     @if ($parallel)<input type="hidden" name="parallel" value="1">@endif
     @if ($loss && ! $editCost)<input type="hidden" name="loss" value="1">@endif

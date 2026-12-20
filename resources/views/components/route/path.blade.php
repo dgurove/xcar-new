@@ -487,7 +487,7 @@
                     @endif
                     <x-route.who :position="$position" :offer="$offer" :deal="$deal" :named="! $compact" :one="$appt"
                         :merged="$deal?->isActive() && $deal->buyer_id && $position->track === \App\Workflow\Track::Sale && auth()->user()?->canEditDeals()"
-                        :head="$newPrice ? 'Назначить цену продажи' : ($approvalOpen ? 'Ждём согласования' : ($checking ? 'Проверить оплату' : ($signedTurn ? ($signedCame ? 'Проверить подписанный договор' : 'Ждём подписанный договор') : null)))"
+                        :head="$approvalOpen ? 'Ждём согласования' : ($checking ? 'Проверить оплату' : ($signedTurn ? ($signedCame ? 'Проверить подписанный договор' : 'Ждём подписанный договор') : null))"
                         :mark="$approvalOpen ? 'wait' : ($checking || $signedCame ? 'check' : null)" :bare="$approvalOpen || $checking || $signedCame" :calm="$approvalOpen || $checking"
                         :state="($headSince = $approvalOpen?->created_at ?? $checking?->created_at) ? new \Illuminate\Support\HtmlString('<span class=\'nums\' data-controller=\'timer\' data-timer-since-value=\''.$headSince->toIso8601String().'\' data-timer-coarse-value=\'true\'></span>')
                             : ($signedCame ? \App\Support\Ago::html(\App\Offers\Documents\SignedContractPdf::at($deal), true, words: false) : null)">

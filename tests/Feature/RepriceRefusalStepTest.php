@@ -175,11 +175,18 @@ class RepriceRefusalStepTest extends TestCase
 
     public function test_floor_rising_over_asking_on_sale_takes_it_off(): void
     {
-        app(UpdateOffer::class)($this->offer, ['floor_price' => 2166402], null, ['why' => 'Закупочная от оценочной']);
+        // Вход изнутри блока приёма, как у VW 2610162184 (приём → «Выбор подтверждения» → шаг): пройденным — одна строка входа.
+        $choosing = Stage::where('workflow_id', $this->offer->stage()->workflow_id)->where('name', 'Выбор подтверждения')->firstOrFail();
+        app(EnterStage::class)($this->offer->fresh(), $choosing);
+        app(UpdateOffer::class)($this->offer->fresh(), ['floor_price' => 2166402], null, ['why' => 'Закупочная от оценочной']);
 
         $offer = $this->offer->fresh();
         $this->assertNotNull($offer->new_price_at);
         $this->assertSame(0, $offer->viewers()->count());
+        $this->assertSame(Stage::NEW_PRICE, $offer->stage()?->name);
+        $step = \App\Workflow\Path::for($offer, Track::Sale)->firstWhere('state', \App\Workflow\Path::CURRENT);
+        $done = \App\Workflow\Substeps::for($offer->position(Track::Sale), $step['stages'])->where('state', \App\Workflow\Substeps::DONE);
+        $this->assertSame(['Закупочная выше цены продажи'], $done->pluck('name')->values()->all());
     }
 
     public function test_price_below_floor_never_passes_even_with_consent(): void

@@ -604,14 +604,14 @@ class OfferController
                     Facet::toggle('nobids', 'Без подтверждений', fn ($o) => $o->where('offers.state', OfferState::Open)->where('offers.bids_close_at', '>', now())
                         ->where('offers.bids_close_at', '<=', now()->addHours(NoBidsAlarm::HOURS))
                         ->whereDoesntHave('bids', fn ($b) => $b->whereIn('state', [BidState::Active, BidState::Accepted])))->dot('hot')->icon('blocked'),
-                    Facet::toggle('loss', 'В минус', fn ($o) => Margin::scope($o))->dot('loss')->icon('price-drop'),
+                    Facet::toggle('loss', 'Ниже закупочной', fn ($o) => Margin::scope($o))->dot('loss')->icon('price-drop'),
                 ] : []),
                 Facet::toggle('recommended', 'Рекомендуем', fn ($o) => $o->where('recommended', true))->icon('approve'),
             ],
             // Продажная у самой закупочной или ниже (`Offers\Margin`, 14.10.2026) — чип, пока такие есть.
             'priced', 'slots' => [
                 ...self::facets(),
-                ...($admin ? [Facet::toggle('loss', 'В минус', fn ($o) => Margin::scope($o))->dot('loss')->icon('price-drop')] : []),
+                ...($admin ? [Facet::toggle('loss', 'Ниже закупочной', fn ($o) => Margin::scope($o))->dot('loss')->icon('price-drop')] : []),
             ],
             // «Все» (16.11.2026, владелец: «фильтр по этому состоянию, по менеджеру очень не хватает», «фильтры неудобные»): первыми —
             // вкладка (та же раскладка, что группы, `OfferTabs`) и менеджер, кто держит машину (сделка по текущим условиям, иначе

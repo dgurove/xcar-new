@@ -56,7 +56,14 @@ final class Substeps
         // отказ менеджера — «Дмитрий Макаров отказался», иначе исход.
         $fromOutside = $entered && (($from = $entered['from_id'] ?? null) ? ! $byId->has($from)
             : (($entered['from'] ?? null) !== null && ! $stages->contains('name', $entered['from'])));
-        if ($entered && $tail !== [] && $fromOutside) {
+        // «Новая цена продажи» (20.12.2026, `AskNewPrice`) — новое решение: пройденным только то, как на неё пришли (подпись входа:
+        // «Владислав Митрофанов отказался по новой цене»), прежний проход приёма — нет (VW 2610162184 пришёл сюда с «Выбора подтверждения»,
+        // и над отказом стояли «Черновик» и «Срок приёма истёк»).
+        if ($entered && $stage->name === Stage::NEW_PRICE) {
+            $rows->push(['stage' => null, 'name' => (string) ($entered['exit'] ?? $stage->name), 'state' => self::DONE, 'at' => $entered['at'],
+                'user_id' => $entered['user_id'], 'what' => [], 'for' => $entered['for']]);
+            $tail = [];
+        } elseif ($entered && $tail !== [] && $fromOutside) {
             $rows->push(['stage' => null, 'name' => self::returnName($entered, $position), 'state' => self::DONE, 'at' => $entered['at'],
                 'user_id' => $entered['user_id'], 'what' => [], 'for' => $entered['for']]);
             $tail = [];

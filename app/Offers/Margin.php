@@ -79,7 +79,7 @@ final class Margin
         }
 
         return match (self::of($price, $cost)['tone'] ?? null) {
-            'loss' => ['tone' => 'loss', 'title' => $price === $cost ? 'Продать по закупочной, без наценки?' : 'Продать в минус на '.Money::rub($cost - $price).'?', 'text' => $line],
+            'loss' => ['tone' => 'loss', 'title' => $price === $cost ? 'Продать по закупочной, без наценки?' : 'Продать на '.Money::rub($cost - $price).' ниже закупочной?', 'text' => $line],
             'thin' => ['tone' => 'thin', 'title' => 'Наценка всего '.Money::rub($price - $cost).' ('.max(1, (int) floor(($price - $cost) * 100 / $cost)).' %)?', 'text' => $line],
             default => null,
         };
@@ -93,7 +93,7 @@ final class Margin
         return floor($n) == $n ? (int) $n.' '.Plural::of((int) $n, ['раз', 'раза', 'раз']) : str_replace('.', ',', (string) $n).' раза';
     }
 
-    /** То же условие в SQL — чип «В минус» в списке предложений CRM. */
+    /** То же условие в SQL — чип «Ниже закупочной» в списке предложений CRM. */
     public static function scope($query): void
     {
         $query->whereNotNull('offers.asking_price')->whereNotNull('offers.floor_price')
