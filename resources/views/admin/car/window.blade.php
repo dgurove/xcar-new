@@ -17,6 +17,8 @@
     $otherChats = $car->otherChats();
     $chatUnread = $otherChats->sum('unread_for_staff');
     $form = 'detail-edit-'.$n;
+    // Шторки окна — фоном одним запросом (`DeferredSheets`, 20.12.2026).
+    \App\Offers\DeferredSheets::begin($offer, ($car->pastDeal ?? false) ? $deal : null);
     // Заведённая машина — сеткой ниже хода сделки (`x-car.summary`), правка — шторкой «Данные ТС» (23.11.2026, владелец выбрал
     // из макетов; № убытка и VIN — по-прежнему тегами под названием). Пустой черновик — разделами полей, как было.
     $carAside = $offer->state !== OfferState::Draft || $deal || $garageCar || $offer->carEntered();

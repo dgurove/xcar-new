@@ -26,6 +26,8 @@
         <env name="CACHE_STORE" value="array"/>
         <env name="DB_CONNECTION" value="pgsql"/>
         <env name="DB_DATABASE" value="xcar_new_test"/>
+        <!-- Шторки страницы машины в тестах — сразу: тесты смотрят их содержимое, доставку фоном сверяет scripts-проверка (`DeferredSheets`). -->
+        <env name="XCAR_DEFERRED_SHEETS" value="false"/>
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>

@@ -4,6 +4,7 @@ use App\Http\Admin\AlarmController;
 use App\Http\Admin\B2bController;
 use App\Http\Admin\BankController;
 use App\Http\Admin\BidController;
+use App\Http\Admin\CarSheetsController;
 use App\Http\Admin\ChatController;
 use App\Http\Admin\DealContractController;
 use App\Http\Admin\DealController;
@@ -121,6 +122,8 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         Route::get('/offers/{offer}/letters', [MailController::class, 'offerLetters'])->middleware('ability:canCrmMail');
         // Шторки действий окна машины — по первому требованию (`data-lazy-sheets`, `emit_controller`).
         Route::get('/offers/{offer}/window-sheets', [OfferController::class, 'windowSheets']);
+        // Шторки страницы и окна машины фоном (`DeferredSheets`, `lib/deferred-sheets.js`).
+        Route::get('/offers/{offer}/sheets', CarSheetsController::class);
         // «Оплата сделки» страницей (22.11.2026): строка «Оплат» XCAR Pay открывает её шторкой — только «Продажа», вся сделка кнопкой.
         Route::get('/offers/{offer}/money', [OfferController::class, 'money'])->middleware('ability:canEditDeals');
         // Кадры письма прикрепляются: строка хода и ряд фото, пока ImportThreadFiles идёт (attach_controller).

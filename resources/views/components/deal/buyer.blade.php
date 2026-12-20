@@ -168,50 +168,16 @@
         @else
             <x-deal.sale-row :label="'Реквизиты'" :value="$ready ? trim($kindWord.'есть', ', ') : ($gap ?? 'нужны')" :tone="$ready ? null : 'danger'" class="w-full text-left" data-action="sheet#open"/>
         @endif
-        <x-ui.sheet :id="$dataSheet" :title="$ready ? 'Данные покупателя' : 'Данные для '.$for" :open="session('open_sheet') === $dataSheet || ($errors->hasAny(['buyer.*']) && ! preg_match('/^deal-(invoice|contract)-gaps-/', (string) old('_sheet'))) || $ask" tall>
-            @php $buyerParty = $buyer->party ?? \App\Billing\Party::forUser($buyer); @endphp
-            {{-- Карточка организации файлами — в самих полях (`x-billing.card-files` в `buyer-fields`, 27.11.2026). --}}
-            <form method="post" action="/work/deals/{{ $deal->id }}/contract" class="flex flex-col gap-3" id="{{ $dataSheet }}-form">
-                @csrf @method('put')
-                {{-- Вид у заведённого — только физлицо или ИП того же человека; организация — другой покупатель (26.11.2026). --}}
-                <x-billing.buyer-fields :party="$buyerParty" :key="'crm-buyer-'.$deal->id.$key" :scan="$dataSheet.'-form'" :fallback="$buyer->name" :kinds="$buyer->isBuyerDraft() ? null : $buyerParty->sameKinds()" phone>
-                    {{-- Скан одним PDF — под плитками скана, а не над видом покупателя (06.11.2026). --}}
-                    @if ($scanPdf)
-                        <x-slot:scan-after>
-                            <div class="list mt-3">
-                                <x-ui.doc :doc="$scanPdf" class="row">
-                                    <x-ui.file-icon name="skan.pdf"/>
-                                    <span class="min-w-0 flex-1">Скан паспорта</span>
-                                    <x-ui.chevron/>
-                                </x-ui.doc>
-                            </div>
-                        </x-slot:scan-after>
-                    @endif
-                </x-billing.buyer-fields>
-                <x-ui.sheet-foot>Сохранить</x-ui.sheet-foot>
-            </form>
-            {{-- «Отправить реквизиты» поставщику (30.11.2026, владелец: «всегда иметь кнопку в меню „Данные покупателя“») — письмо
-                 шаблоном реквизитов (`Deal::requisitesLetterUrl`); не проверены — сначала проверка (`x-deal.buyer-check`). --}}
-            @if (($buyerParty->readyForInvoice() || $buyerParty->readyForContract()) && auth()->user()?->canEditDeals() && ($reqUrl = $deal->requisitesLetterUrl()))
-                @if ($deal->contract?->needsBuyerCheck())
-                    <div class="mt-3"><x-deal.buyer-check :deal="$deal" then="requisites" label="Отправить реквизиты" class="w-full"/></div>
-                @elseif (\App\Offers\Actions\ChooseRequisites::offers($deal))
-                    {{-- Реквизиты покупателя у поставщика, где выбирают «Р.О.С. или покупатель» (12.12.2026, `ChooseRequisites`): отсюда — это
-                         выбор покупателя, схема «Напрямую» железно, потом окно письма. --}}
-                    <form method="post" action="/work/deals/{{ $deal->id }}/requisites">
-                        @csrf
-                        <input type="hidden" name="who" value="buyer">
-                        <input type="hidden" name="letters" value="{{ $reqUrl }}">
-                        <button class="btn btn-accent btn-s mt-3 w-full gap-2"><x-ui.icon name="send" class="size-4"/>Отправить реквизиты поставщику</button>
-                    </form>
-                @else
-                    <button type="button" class="btn btn-accent btn-s mt-3 w-full gap-2" data-controller="emit" data-action="sheet#close emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $reqUrl }}"><x-ui.icon name="send" class="size-4"/>Отправить реквизиты поставщику</button>
-                @endif
-            @endif
-            @if ($canChange)
-                <button type="button" class="btn btn-quiet btn-s mt-3 w-full" data-controller="emit" data-action="sheet#close emit#send" data-emit-event-param="{{ $chooseSheet }}:open">Другой покупатель</button>
-            @endif
-        </x-ui.sheet>
+        @php
+            $dataOpen = session('open_sheet') === $dataSheet || ($errors->hasAny(['buyer.*']) && ! preg_match('/^deal-(invoice|contract)-gaps-/', (string) old('_sheet'))) || $ask;
+            $dataArgs = ['deal' => $deal->id, 'key' => $key, 'ready' => (bool) $ready, 'for' => $for, 'change' => $canChange, 'lead' => isset(request()->attributes->get('buyer-check-lead', [])[$deal->id])];
+        @endphp
+        {{-- Сама шторка — своим куском, на странице и в окне машины фоном (`DeferredSheets`). --}}
+        @if ($held = \App\Offers\DeferredSheets::hold($dataSheet, 'deal.buyer-data', $dataArgs, $dataOpen))
+            {{ $held }}
+        @else
+            <x-deal.buyer-data-sheet :deal="$deal" :key="$key" :ready="(bool) $ready" :for="$for" :change="$canChange" :open="$dataOpen" :lead="$dataArgs['lead']"/>
+        @endif
     </div>
 @elseif ($buyer || ! $live)
     <div class="row">

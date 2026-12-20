@@ -5,7 +5,7 @@
     $me = auth()->user();
     $newSheet ??= true;
     $tasks = $me?->canEditDeals()
-        ? \App\Tasks\Task::open()->where('offer_id', $offer->id)->where('kind', '!=', \App\Tasks\Kind::Manager->value)->with('users:id')->get()
+        ? \App\Tasks\Task::openOnCar($offer->id)
         : collect();
     $staffList = $me?->canEditDeals() ? \App\Users\User::whereIn('id', \App\Tasks\Owners::staffIds())->with(\App\Users\User::withAvatar())->orderBy('name')->get() : collect();
 @endphp

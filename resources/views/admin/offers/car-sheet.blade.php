@@ -14,7 +14,13 @@
     $carKeys = [...\App\Cars\CarFields::names(\App\Offers\Offer::class, 'car', 'papers', 'specs'), 'show_vin', ...$saleKeys];
     $carOpen = ($errors->hasAny($carKeys) && ! str_starts_with((string) old('_form'), 'handover-')) || array_intersect($hints ?? [], $carKeys);
 @endphp
+{{-- В окне (форма частичная — уходят только тронутые поля) шторка приходит фоном (`DeferredSheets`, 20.12.2026); на странице поля —
+     часть `#offer-form`, а она уходит целиком: там шторка рисуется сразу. --}}
+@if ($carForm !== 'offer-form' && ! ($hints ?? []) && ($held = \App\Offers\DeferredSheets::hold($sheetId, 'car.edit', ['required' => $carRequired], (bool) $carOpen)))
+<div class="contents" data-controller="sheet" data-action="{{ $sheetId }}:open@window->sheet#open">{{ $held }}</div>
+@else
 <x-car.edit-sheet :id="$sheetId" :form="$carForm" :open="$carOpen" :part="implode(' ', $carKeys)">
     <x-car.blocks :lane="$offer" :blocks="['car', 'papers', 'specs']" as="section" :hints="$hints ?? []" :required="$carRequired"/>
     @include('admin.offers.fields.sale', ['as' => 'section', 'fold' => null, 'form' => $carForm])
 </x-car.edit-sheet>
+@endif

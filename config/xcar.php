@@ -290,4 +290,6 @@ return [
     // Черновик вендора с `to_gallery` висит в галерее столько дней, до 23:59 последнего (владелец 08.10.2026).
     'gallery_days' => 3,
     'remind_before_minutes' => 60,
+    // Шторки страницы и окна машины — фоном (`App\Offers\DeferredSheets`, 20.12.2026); false — рисовать сразу, как было.
+    'deferred_sheets' => (bool) env('XCAR_DEFERRED_SHEETS', true),
 ];

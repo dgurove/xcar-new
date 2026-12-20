@@ -30,10 +30,7 @@
     // справа у текущего шага (`x-task.owner`), «Передать задачу…», «Поручить…», поручение — в «⋯» шага. Дела менеджера — строкой
     // «Ждём менеджера», вывоза — у шага «Вывоза».
     $taskStaff = auth()->user()?->canEditDeals() ?? false;
-    $stepTasks = $taskStaff
-        ? \App\Tasks\Task::open()->where('offer_id', $offer->id)->where('kind', '!=', \App\Tasks\Kind::Manager->value)
-            ->with(['users' => fn ($u) => $u->with(\App\Users\User::withAvatar())])->get()
-        : collect();
+    $stepTasks = $taskStaff ? \App\Tasks\Task::openOnCar($offer->id) : collect();
     $laneTasks = $stepTasks->filter(fn ($t) => $t->kind->lane());
     $stepTasks = $stepTasks->reject(fn ($t) => $t->kind->lane());
     // Письмо поставщику о вывозе (Совкомбанк, `Logistics\PickupLetters`; 24.11.2026, владелец: «вкладка кричит, что мы должны

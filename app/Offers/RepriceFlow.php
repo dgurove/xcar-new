@@ -2,6 +2,7 @@
 
 namespace App\Offers;
 
+use App\Support\ShowMemo;
 use App\Support\Money;
 
 /**
@@ -44,6 +45,12 @@ final class RepriceFlow
     }
 
     public static function for(Offer $offer): ?self
+    {
+        // На показ — раз на запрос (20.12.2026: окно сделки спрашивало четырежды — шапка, меню, ход и вкладка сделки).
+        return ShowMemo::get('reprice-flow:'.$offer->id, fn () => self::find($offer));
+    }
+
+    private static function find(Offer $offer): ?self
     {
         $deal = $offer->deal;
         if (! $deal || ! $deal->isActive()) {

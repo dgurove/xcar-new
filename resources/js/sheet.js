@@ -5,6 +5,7 @@
 // 07.10.2026 владелец: окна «постоянно норовят закрыться», сумму в «Ссылке на оплату» не ввести.
 // Открытая шторка — запись в истории (overlays.js): свайп от края и «Назад» закрывают её, а не страницу; закрытие
 // крестиком снимает запись само.
+import { ready as readySheet } from './lib/deferred-sheets';
 import { confirmSheet } from './confirm';
 import { focusField } from './keyboard';
 import * as overlays from './overlays';
@@ -129,6 +130,8 @@ function prepareForms(d) {
 }
 
 export function openSheet(d, { history: withHistory = true } = {}) {
+    // Шторка ещё не пришла (`lib/deferred-sheets.js`): дождаться её и открыть настоящую.
+    if (d.hasAttribute('data-deferred')) { readySheet(d).then((fresh) => fresh && openSheet(fresh, { history: withHistory })); return; }
     if (d.open) d.close();
     d.classList.remove('is-closing');
     d.style.translate = '';

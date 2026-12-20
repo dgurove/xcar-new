@@ -12,6 +12,11 @@ export default class extends Controller {
     static targets = ['input', 'button'];
     static values = { url: { type: String, default: '/reference/vin' } };
 
+    // Поле VIN приходит позже формы — в «Данных ТС» окна, что догружаются фоном (`lib/deferred-sheets.js`).
+    inputTargetConnected() {
+        this.check();
+    }
+
     connect() {
         if (this.hasInputTarget) this.check();
     }

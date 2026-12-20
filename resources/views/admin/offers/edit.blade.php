@@ -24,6 +24,8 @@
     $foldMoney = $published && ($offer->floor_price || $offer->asking_price) && ! $errors->hasAny($moneyKeys) && ! array_intersect($hints, $moneyKeys);
     // Черновик (не в слоте и не на аукционе) — «Показ» строкой в карточке «Цены», отдельной карточки нет.
     $draftShow = $admin && ! $garageCar && ! $deal && $offer->state === OfferState::Draft && ! $offer->isScheduled() && ! $offer->onAuction();
+    // Шторки страницы — фоном одним запросом (`DeferredSheets`, 20.12.2026).
+    \App\Offers\DeferredSheets::begin($offer, ($car->pastDeal ?? false) ? $deal : null);
 @endphp
 <x-ui.shell :title="$offer->titleWithYear()" copy-title :back="['Предложения', '/offers']" cache="no-cache">
     <x-slot:lead><x-ui.cat-icon :category="$offer->category()"/></x-slot:lead>

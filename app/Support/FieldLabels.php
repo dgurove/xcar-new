@@ -102,10 +102,11 @@ final class FieldLabels
         if (isset(self::NAMES[$field])) {
             [$class, $column] = self::NAMES[$field];
 
-            return (string) ($class::withoutGlobalScopes()->whereKey($value)->value($column) ?? $value);
+            // На показ — раз на запрос: «История» подписывает одно и то же значение у каждой записи (20.12.2026).
+            return (string) (ShowMemo::get('label:'.$class.':'.$column.':'.$value, fn () => $class::withoutGlobalScopes()->whereKey($value)->value($column)) ?? $value);
         }
         if ($field === 'settlement_id' || $field === 'sale_settlement_id') {
-            return Settlement::find($value)?->title() ?? (string) $value;
+            return ShowMemo::get('label:settlement:'.$value, fn () => Settlement::find($value)?->title()) ?? (string) $value;
         }
         // Диапазоны наценки (07.11.2026): «до 500 000 +50 000 ₽, до 2 000 000 +10%, дальше +200 000 ₽».
         if ($field === 'floor_rules' && ($rules = Pricing::clean($value))) {

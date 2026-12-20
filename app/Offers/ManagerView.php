@@ -91,7 +91,8 @@ final class ManagerView
         if ($deal->buyer_id) {
             // Поставщик не согласовал — счёт, ссылку и договор не отправить (11.12.2026, `Deal::awaitsSupplier`): галка неактивна.
             $early = $deal->awaitsSupplier();
-            $invoices = Invoice::where('deal_id', $deal->id)->where('direction', 'issued')->where('state', '!=', InvoiceState::Void)->orderBy('id')->get();
+            // На показ — раз на запрос: строка шага и шторка «Что видит менеджер» (20.12.2026).
+            $invoices = \App\Support\ShowMemo::get('manager-view-invoices:'.$deal->id, fn () => Invoice::where('deal_id', $deal->id)->where('direction', 'issued')->where('state', '!=', InvoiceState::Void)->orderBy('id')->get());
             foreach ($invoices as $i) {
                 $out[] = ['key' => 'invoice:'.$i->id, 'group' => 'ours', 'icon' => null, 'file' => 'invoice.pdf', 'media' => null, 'letter' => null, 'edit' => false,
                     'href' => $i->hasPdf() ? '/work/money/invoices/'.$i->id.'/pdf'.$i->pdfStamp() : null,

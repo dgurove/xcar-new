@@ -84,6 +84,18 @@ final class Task extends Model
         return $q->whereNull('tasks.done_at');
     }
 
+    /**
+     * Открытые задачи сотрудников по машине (не дела менеджера) с людьми и аватарами — раз на показ (20.12.2026: окно машины читало
+     * их трижды — шторки задач, ход сделки и строка ответа поставщику).
+     *
+     * @return \Illuminate\Support\Collection<int, self>
+     */
+    public static function openOnCar(int $offerId): \Illuminate\Support\Collection
+    {
+        return \App\Support\ShowMemo::get('car-tasks:'.$offerId, fn () => self::open()->where('offer_id', $offerId)->where('kind', '!=', Kind::Manager->value)
+            ->with(['users' => fn ($u) => $u->with(User::withAvatar())])->get());
+    }
+
     /** Задачи человека. */
     public function scopeOf(Builder $q, User|int $user): Builder
     {

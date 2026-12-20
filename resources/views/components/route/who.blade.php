@@ -160,7 +160,7 @@
     // Письмо поставщика строкой шага — второй строкой что с ним сделать по задаче «Разобрать ответ» (14.12.2026): «Показать
     // менеджеру», «Прочитать», «Ответить»; блока задач над ходом больше нет.
     if ($row && ($row['vendor'] ?? null) && empty($row['sub']) && auth()->user()?->canEditDeals()
-        && ($replyTask = \App\Tasks\Task::open()->where('offer_id', $offer->id)->where('kind', \App\Tasks\Kind::Reply->value)->first())) {
+        && ($replyTask = \App\Tasks\Task::openOnCar($offer->id)->firstWhere('kind', \App\Tasks\Kind::Reply))) {
         $row['sub'] = e(\App\Http\Tasks\TaskController::short($replyTask) ?: $replyTask->title);
     }
 @endphp

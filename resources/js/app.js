@@ -10,6 +10,7 @@ import { Application } from '@hotwired/stimulus';
 import { touchPrefetch, prefetch } from './touch-prefetch';
 import { confirmSheet } from './confirm';
 import { closeSheet } from './sheet';
+import { deferredSheets } from './lib/deferred-sheets';
 import { netGuards } from './net';
 import { priceGuard, schemeGuard, vatGuard } from './price-guard';
 import { live, dropKey, refreshOwn, refreshPage, refreshRows } from './live';
@@ -273,6 +274,7 @@ keyboardInset();
 avatarFallback();
 photoFallback();
 actionRoom();
+deferredSheets();
 watchTopTone();
 // Экран приложения (`x-ui.shell`) — классом у `<html>` (`has-shell`, ставит и сервер в `x-ui.layout`): `:has()` у корня пересчитывал бы
 // стили страницы на каждую вставку узла. Turbo меняет только `<body>` — класс переставляется до отрисовки нового.

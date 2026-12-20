@@ -19,7 +19,12 @@
 <div class="contents" data-controller="sheet">
     {{-- Справа в подписи группы «Резерв» (cap) или кнопкой справа под списком (19.11.2026, владелец: «кнопки слева — бред»). --}}
     <button type="button" {{ $attributes->class($head ? 'letters-act' : ($cap ? 'list-cap-act' : 'btn btn-s btn-quiet gap-1.5')) }} data-action="sheet#open"><x-ui.icon name="add" class="size-4"/>Подтверждение</button>
-    <x-ui.sheet :id="$id" title="Внести подтверждение" :open="$errors->hasAny(['manager_id', 'amount']) && $mine">
+    {{-- Шторка — фоном на странице и в окне машины (`DeferredSheets`, 20.12.2026). --}}
+    @php $bidOpen = $errors->hasAny(['manager_id', 'amount']) && $mine; @endphp
+    @if ($held = \App\Offers\DeferredSheets::hold($id, 'offer.bid-for', [], $bidOpen))
+    {{ $held }}
+    @else
+    <x-ui.sheet :id="$id" title="Внести подтверждение" :open="$bidOpen">
         <form method="post" action="/offers/{{ $offer->number }}/confirmations" class="flex flex-col gap-3" data-controller="reveal give-to" data-action="people:picked->give-to#whom">
             @csrf<input type="hidden" name="bid_for" value="{{ $offer->id }}">
             {{-- За кого — скрытым радио `whom` (ставит `give-to#whom` по строке списка); не `x-ui.segment`: тот вёл бы `reveal` и прятал цену. --}}
@@ -37,5 +42,6 @@
             <x-ui.sheet-foot type="submit">Внести подтверждение</x-ui.sheet-foot>
         </form>
     </x-ui.sheet>
+    @endif
 </div>
 @endif
