@@ -7,7 +7,7 @@
     $kind = $stack['kind'];
     $user = $stack['user'] ?? null;
     $href = $link;
-    $thumbs = $nav ? collect() : collect(($stack['peek'] ?? []) ?: $stack['tasks']->pluck('offer_id'))->map(fn ($id) => $covers[$id] ?? null)->filter()->unique()->take(4);
+    $thumbs = $nav ? collect() : collect(($stack['peek'] ?? []) ?: $stack['tasks']->pluck('offer_id'))->map(fn ($id) => $id === null ? null : ($covers[$id] ?? null))->filter()->unique()->take(4);
     $oldest = $stack['oldest'];
     [$age, $tone] = $oldest ? \App\Http\Tasks\TaskController::when($oldest) : ['', ''];
     $quiet = $stack['tasks']->every(fn ($t) => $t->quiet);

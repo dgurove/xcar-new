@@ -1234,7 +1234,7 @@ class Deal extends Model implements HasMedia
     /** Кто вместо менеджера в строках «Сделок»: «Аукцион» (и прежняя продажа на аукционе), «Покупатель от поставщика». */
     public function holderWord(): ?string
     {
-        return $this->isAuction() ? 'Аукцион' : (self::VIA[$this->via] ?? null);
+        return $this->isAuction() ? 'Аукцион' : ($this->via === null ? null : (self::VIA[$this->via] ?? null));
     }
 
     /**

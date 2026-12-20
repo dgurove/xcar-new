@@ -116,6 +116,17 @@ class Party extends Model implements HasMedia
      */
     public static function seller(Seller $seller): self
     {
+        // На показ (GET в вебе) — раз на запрос (20.12.2026: страница машины спрашивала продавца шесть раз); в действиях и
+        // очереди — из базы: реквизиты могли поправить.
+        if (! app()->runningInConsole() && request()->isMethod('GET')) {
+            return once(fn () => self::sellerRow($seller));
+        }
+
+        return self::sellerRow($seller);
+    }
+
+    private static function sellerRow(Seller $seller): self
+    {
         $c = $seller->config();
 
         return self::firstOrCreate(['seller' => $seller->value], [

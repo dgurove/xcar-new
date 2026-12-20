@@ -1053,8 +1053,11 @@ class User extends Authenticatable implements HasMedia, WebAuthnAuthenticatable
      */
     public function pushLost(): bool
     {
+        // Раз на запрос: страница спрашивает дважды (мета-тег и окно), это на каждой странице (20.12.2026).
+        $id = $this->id;
+
         return ($this->notification_settings['push'] ?? null) === true && ! $this->is_demo
-            && ! Subscription::where('user_id', $this->id)->whereNull('failed_at')->exists();
+            && once(fn () => ! Subscription::where('user_id', $id)->whereNull('failed_at')->exists());
     }
 
     /**

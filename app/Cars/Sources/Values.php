@@ -144,11 +144,11 @@ final class Values
         if ($am === null || $bm === null) {
             return true;
         }
-        $brand = Brand::find((int) substr($ab, 1));
+        $brand = self::brand((int) substr($ab, 1));
         $split = fn (string $t) => array_values(array_filter(preg_split('/[^\p{L}\d]+/u', strtr(mb_strtolower($t), self::LATIN)) ?: [], fn ($w) => $w !== ''));
         $skip = $split(($brand?->name ?? '').' '.($brand?->name_ru ?? '').' '.($brand?->slug ?? '').' класс class серия series');
         $words = function (string $m) use ($split, $skip) {
-            $name = str_starts_with($m, 'n') ? substr($m, 1) : (string) CarModel::find((int) substr($m, 1))?->name;
+            $name = str_starts_with($m, 'n') ? substr($m, 1) : (string) self::model((int) substr($m, 1))?->name;
 
             return array_values(array_diff($split($name), $skip));
         };
@@ -162,6 +162,20 @@ final class Values
         [$short, $long] = mb_strlen(implode('', $x)) <= mb_strlen(implode('', $y)) ? [implode('', $x), implode('', $y)] : [implode('', $y), implode('', $x)];
 
         return mb_strlen($short) >= 6 && str_starts_with($long, $short) && ctype_digit(mb_substr($long, mb_strlen($short)));
+    }
+
+    /**
+     * Марка и модель для сравнения — раз на запрос (20.12.2026: страница машины со спорами источников спрашивала их поштучно,
+     * 43 запроса на окно).
+     */
+    private static function brand(int $id): ?Brand
+    {
+        return once(fn () => Brand::find($id));
+    }
+
+    private static function model(int $id): ?CarModel
+    {
+        return once(fn () => CarModel::find($id));
     }
 
     /** Все слова одного — среди слов другого. */

@@ -90,8 +90,8 @@ final class CarView
     {
         // Окно открывают и подгружают заранее соседям открытой строки — то, что нужно только странице (история, заявки парковки,
         // сводка показов), грузит только страница (12.11.2026).
-        $this->offer->load(['settlement', 'media', 'vendor', ...($this->page ? ['car.events.user.vendor', 'parkVehicle.requests'] : []), ...($this->deals ? [
-            'bids.user', 'interests.user.manager', 'interests.placer', 'purchaseCar.purchase', 'purchaseCar.bids.user',
+        $this->offer->load(['settlement', 'media', 'vendor', ...($this->page ? ['car.events.user.vendor', ...User::withAvatar('car.events.user.media'), 'parkVehicle.requests'] : []), ...($this->deals ? [
+            'bids.user', ...User::withAvatar('bids.user.media'), 'interests.user.manager', 'interests.placer', 'purchaseCar.purchase', 'purchaseCar.bids.user',
             'parkVehicle.yard', 'vendor.workflows', 'positions.stage.block', 'positions.stage.exits.to.block.stages',
             'positions.stage.workflow', 'deal.buyer',
             'openEstimates.user', ...User::withAvatar('openEstimates.user.media'), 'declinedEstimates.user', ...User::withAvatar('declinedEstimates.user.media'),
@@ -178,7 +178,7 @@ final class CarView
         // С 03.12.2026 — и без подтверждений: «Отказ от сделки… → Решу позже» (`RefuseDeal`) ждёт решения здесь же.
         $refusedNow = $admin && ! $garageCar && $state === OfferState::Open && $o->refused_at && ! $o->lapse_since;
         $nowKind = $unsorted ? 'unsorted' : (! $admin || $garageCar ? null : match (true) {
-            $refusedNow => 'refused',
+            $refusedNow => $o->new_price_at ? 'new_price' : 'refused',
             $scheduled => 'slot',
             $auction => 'auction',
             $unsold => 'unsold',
