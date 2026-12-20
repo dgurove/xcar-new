@@ -162,6 +162,14 @@ final class UpdateOffer
             app(SyncViewers::class)($offer);
             app(NotifyViewers::class)($offer, live: true);
         }
+        // Цена продажи стала ниже закупочной у машины в продаже (20.12.2026, «железное правило»): закупочную подняли (оценочная из
+        // письма, парковка, руками) — с витрины снять и спросить новую цену (`AskNewPrice`). После коммита: правка могла идти
+        // внутри переоценки или выставления, их запись — первой.
+        if ($offer->state === OfferState::Open && ! $offer->new_price_at && array_intersect(['floor_price', 'asking_price'], $changed)
+            && \App\Offers\Margin::below($offer->asking_price, $offer->floor_price)) {
+            $id = $offer->id;
+            DB::afterCommit(fn () => app(AskNewPrice::class)(Offer::findOrFail($id), $by, AskNewPrice::FLOOR));
+        }
         // Вендора поставили руками письму, отправителя которого разбор не знал, — запомнить его адрес у вендора.
         if (in_array('vendor_id', $changed, true) && $offer->vendor_id) {
             app(LearnSenders::class)($offer);

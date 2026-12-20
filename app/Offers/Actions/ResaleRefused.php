@@ -31,6 +31,10 @@ final class ResaleRefused
             if ($offer->state !== OfferState::Open || ! $offer->refused_at || $offer->lapse_since) {
                 throw ValidationException::withMessages(['resale' => 'Вернуть так уже нельзя']);
             }
+            // Ждёт новую цену продажи (`AskNewPrice`, 20.12.2026) — только «Новая цена…» (`SetNewPrice`): прежняя ниже закупочной.
+            if ($offer->new_price_at) {
+                throw ValidationException::withMessages(['resale' => 'Сначала новая цена продажи: «Новая цена…»']);
+            }
             // После «Отказ от сделки… → Решу позже» цены и фото не проверялись (`ChangeOfferState` `hold`).
             ChangeOfferState::assertReady($offer);
             // Не Т-Страхование (06.12.2026, владелец: «альфе нет, в продажу на максимальный срок») — обычная продажа на срок поставщика

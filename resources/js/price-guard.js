@@ -65,6 +65,15 @@ async function ask(body, mode, url = '/offers/price-check') {
     if (!warnings?.length) return true;
     const one = warnings.length === 1;
     const publish = mode === 'publish';
+    // Ниже закупочной (20.12.2026, «железное правило», `Margin::asking`): не вопрос — лист только с «Исправить», сервер не пишет и с согласием.
+    const blocked = warnings.filter((w) => w.block);
+    if (blocked.length) {
+        await confirmSheet(blocked.length === 1 ? blocked[0].title : `Цена продажи ниже закупочной у ${blocked.length} ${plural(blocked.length, ['ТС', 'ТС', 'ТС'])}`, {
+            text: blocked.map((w) => (publish || blocked.length > 1 ? `${w.name}\n${w.text}` : w.text)).join('\n'),
+            cancel: 'Исправить', warn: true, noOk: true,
+        });
+        return false;
+    }
     return confirmSheet(one ? warnings[0].title : `Цена под вопросом у ${warnings.length} ${plural(warnings.length, ['ТС', 'ТС', 'ТС'])}`, {
         text: warnings.map((w) => (publish || !one ? `${w.name}\n${w.text}` : w.text)).join('\n'),
         label: publish ? 'Всё равно опубликовать' : mode === 'sold' ? 'Да, верно' : 'Да, сохранить',

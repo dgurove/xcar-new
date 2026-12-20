@@ -40,6 +40,12 @@ class Stage extends Model
      */
     public const REISSUE = 'Новые реквизиты';
 
+    /**
+     * Шаг «Новая цена продажи» (20.12.2026, `Offers\Actions\AskNewPrice`): менеджер отказался по новой закупочной или цена продажи стала
+     * ниже закупочной — машина снята с витрины, решает админ кнопками плашки (`SetNewPrice`, `RefuseDeal::drop`), а не выходами шага.
+     */
+    public const NEW_PRICE = 'Новая цена продажи';
+
     protected $table = 'workflow_stages';
 
     protected function casts(): array

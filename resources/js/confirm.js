@@ -38,6 +38,8 @@ export function confirmSheet(message, options = {}) {
         d.querySelector('h2').textContent = message;
         if (options.warn) d.querySelector('h2').insertAdjacentHTML('beforebegin', '<span class="confirm-warn" aria-hidden="true">!</span>');
         d.querySelector('[data-ok]').textContent = label;
+        // Отказ без «да» (`noOk`, 20.12.2026: цена продажи ниже закупочной) — одна кнопка «нет».
+        if (options.noOk) d.querySelector('[data-ok]').hidden = true;
         // Длинное «Да, подтвердить за 1 410 000 ₽» выталкивало «Ещё подумаю» за край окна (27.11.2026): кнопки не уже надписи,
         // не влезли в ряд — «нет» переносится строкой ниже.
         // Своё «нет» и у формы (18.11.2026, «Запросить счёт…»: «Нет, оплатим обычным способом») — data-turbo-confirm-cancel.

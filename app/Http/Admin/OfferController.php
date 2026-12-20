@@ -23,6 +23,7 @@ use App\Offers\Actions\NoBidsAlarm;
 use App\Offers\Actions\PurgeOffer;
 use App\Offers\Actions\RefuseDeal;
 use App\Offers\Actions\ResaleRefused;
+use App\Offers\Actions\SetNewPrice;
 use App\Offers\Actions\ResolveProposal;
 use App\Offers\Actions\ReturnToSale;
 use App\Offers\Actions\ScheduleOffer;
@@ -947,6 +948,14 @@ class OfferController
      */
     public const PARK_GROUPS = ['Не собрали подтверждений', 'На парковке', 'Не у нас'];
 
+    /**
+     * «Отказ от сделки» — ждущие новую цену продажи первыми своей группой (20.12.2026, `AskNewPrice`): срочное дело Андрея, а не «решу
+     * позже»; группы с подписью, только когда такие есть.
+     */
+    public const REFUSED_GROUPS = ['Новая цена продажи', 'Отказ от сделки'];
+
+    public const REFUSED_GROUP = 'case when offers.new_price_at is not null then 0 else 1 end';
+
     /** Вкладки админа с группами `PARK_GROUPS`. */
     public const PARK_TABS = ['unpriced', 'done'];
 
@@ -1000,6 +1009,9 @@ class OfferController
         }
         if (in_array($preset, self::PARK_TABS, true) && $admin) {
             $q->orderByRaw(self::PARK_GROUP);
+        }
+        if ($preset === 'refused' && $admin) {
+            $q->orderByRaw(self::REFUSED_GROUP);
         }
         if (self::summary($preset) !== null) {
             $q->orderByRaw(OfferTabs::orderSql());
@@ -1067,6 +1079,7 @@ class OfferController
         [$expr, $prefix] = match (true) {
             in_array($preset, self::PARK_TABS, true) && $admin => [self::PARK_GROUP, 'park'],
             $preset === 'estimating' => [self::ESTIMATE_GROUP, 'est'],
+            $preset === 'refused' && $admin => [self::REFUSED_GROUP, 'np'],
             $preset === 'bids' && $admin => [self::PICK_GROUP, ''],
             self::summary($preset) !== null => [OfferTabs::sql(), 'tab:'],
             $preset === self::CARCADE_TAB => [OfferTabs::sql(carcade: true), 'tab:'],
@@ -1657,6 +1670,21 @@ class OfferController
         return back()->with('toast', $offer->bids_close_at ? 'В продаже до '.Ago::day($offer->bids_close_at, true) : 'В продаже без срока')->with(self::gone($request, $offer->refresh()));
     }
 
+    /** Шаг «Новая цена продажи» → «Новая цена…» (`SetNewPrice`, 20.12.2026): цена не ниже закупочной, срок приёма и «Кому показывать». */
+    public function newPrice(Request $request, Offer $offer, SetNewPrice $set)
+    {
+        $data = $request->validate(['asking_price' => ['required', 'string', 'max:20'], 'bids_close_at' => ['nullable', 'date', 'after:now'], 'audience_rules' => ['nullable', 'json']],
+            ['asking_price.required' => 'Нужна цена продажи', 'bids_close_at.after' => 'Срок приёма должен быть позже, чем сейчас']);
+        $price = Money::rubles($data['asking_price']);
+        if ($price <= 0) {
+            throw ValidationException::withMessages(['asking_price' => 'Нужна цена продажи']);
+        }
+        $audience = $request->has('audience_rules') ? (json_decode((string) $request->input('audience_rules'), true) ?: []) : null;
+        $offer = $set($offer, $request->user(), $price, filled($data['bids_close_at'] ?? null) ? Carbon::parse($data['bids_close_at']) : null, $audience);
+
+        return back()->with('toast', $offer->bids_close_at ? 'В продаже до '.Ago::day($offer->bids_close_at, true) : 'В продаже без срока')->with(self::gone($request, $offer->refresh()));
+    }
+
     /**
      * «Отказ от сделки…» (03.12.2026, `RefuseDeal`): «Вернуть в продажу» на часы, «Решу позже» или «Отказаться…» без письма
      * (`drop`, 11.12.2026; и с плашки вкладки «Отказ от сделки», где сделка уже отменена — тогда без причины). Отдать другому —
@@ -1858,15 +1886,15 @@ class OfferController
         if (filled($data['offers'] ?? null)) {
             $risky = PriceGuard::risky(Offer::whereIn('number', $data['offers'])->get());
 
-            return response()->json(['warnings' => $risky->map(fn ($r) => ['name' => $r['offer']->titleWithYear(), 'title' => $r['title'], 'text' => $r['text']])->all()]);
+            return response()->json(['warnings' => $risky->map(fn ($r) => ['name' => $r['offer']->titleWithYear(), 'title' => $r['title'], 'text' => $r['text'], 'block' => $r['tone'] === 'below'])->all()]);
         }
         $offer = Offer::where('number', $data['offer'] ?? 0)->firstOrFail();
         $prices = collect(['asking_price', 'floor_price'])->filter(fn ($k) => $request->has($k))->mapWithKeys(fn ($k) => [$k => Money::rubles($data[$k] ?? null) ?: null])->all();
         $check = $request->boolean('whole')
-            ? Margin::check($prices['asking_price'] ?? $offer->asking_price, $prices['floor_price'] ?? $offer->floor_price)
+            ? Margin::asking($prices['asking_price'] ?? $offer->asking_price, $prices['floor_price'] ?? $offer->floor_price)
             : PriceGuard::after($offer, $prices);
 
-        return response()->json(['warnings' => $check ? [['name' => $offer->titleWithYear(), 'title' => $check['title'], 'text' => $check['text']]] : []]);
+        return response()->json(['warnings' => $check ? [['name' => $offer->titleWithYear(), 'title' => $check['title'], 'text' => $check['text'], 'block' => $check['tone'] === 'below']] : []]);
     }
 
     /** «Убрать из слота» пачкой: машины возвращаются в «Оцененные». */

@@ -9,7 +9,8 @@
      - «Отказаться…» (11.12.2026, владелец: «часто письмо писать и не нужно») — «Вы уверены?» (`refuse#drop`): «Да, отказаться» —
        сразу, без письма (`next=drop`), «Написать поставщику…» — окно письма «не актуально» (`RefuseDeal::drop` при отправке);
        поставщику заплатили — строки нет. --}}
-@props(['offer', 'sheet' => false])
+{{-- `give` — только «Кому отдать» (шаг «Новая цена продажи», 20.12.2026: решения там — кнопками плашки). --}}
+@props(['offer', 'sheet' => false, 'give' => false])
 @php
     use App\Offers\BidState;
     use App\Support\Money;
@@ -59,6 +60,7 @@
             </button>
         </div>
     </div>
+    @unless ($give)
     <div class="mt-3 text-sm text-ink-muted">Или</div>
     <div class="list">
         <div class="bid-line">
@@ -111,4 +113,5 @@
             </div>
         @endif
     </div>
+    @endunless
 </div>

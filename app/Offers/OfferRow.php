@@ -89,7 +89,7 @@ final class OfferRow
             // «Без продажной цены» (22.11.2026, начальник: отдать на оценку пачкой) — галочка, когда менеджеру есть что
             // оценить (`Offer::isEstimable`), а не когда готово к продаже.
             $this->unpriced => $offer->isEstimable() ? [] : ['нет марки и фото'],
-            default => array_map(fn ($m) => 'нет '.match ($m) {
+            default => array_map(fn ($m) => $m === ChangeOfferState::BELOW ? $m : 'нет '.match ($m) {
                 'фотографии' => 'фото', 'марка' => 'марки', 'цена продажи' => 'цены', 'закупочная' => 'закупочной', default => $m,
             }, ChangeOfferState::missing($offer)),
         };

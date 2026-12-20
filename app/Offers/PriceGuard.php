@@ -11,6 +11,9 @@ use Illuminate\Validation\ValidationException;
  * меньше 5 %, продажа от двух закупочных. Спрашивает лист `price_guard_controller` до отправки (`/offers/price-check`),
  * сервер без согласия (`price_ok`) не пишет — ошибкой `price_check`, форма с ней сама ставит согласие на повтор.
  * Двери — человеком: цена продажи, закупочная админом, публикация; система, переоценка и файлы мимо.
+ *
+ * Ниже закупочной — не вопрос, а отказ (20.12.2026, владелец: «железное правило»): `Margin::asking` даёт `below`, согласие его не
+ * снимает, ошибка — без `price_check` (форма не ставит согласие на повтор). По закупочной и тонкая наценка — «Точно?», как было.
  */
 final class PriceGuard
 {
@@ -26,27 +29,31 @@ final class PriceGuard
             return null;
         }
 
-        return Margin::check($asking, $floor);
+        return Margin::asking($asking, $floor);
     }
 
     /** Правка цен одного предложения: под вопросом и без согласия — ошибка у поля цены продажи. */
     public static function assert(Offer $offer, array $data, bool $ok): void
     {
-        if (! $ok && ($check = self::after($offer, $data))) {
-            self::fail($check);
+        if (($check = self::after($offer, $data)) && (! $ok || $check['tone'] === 'below')) {
+            $pick = fn (string $key) => array_key_exists($key, $data) ? ((int) $data[$key] ?: null) : $offer->{$key};
+            self::fail($check, $pick('asking_price'), $pick('floor_price'));
         }
     }
 
     /** Цены целиком (снова в продажу, переоценка открытого): под вопросом и без согласия — ошибка. */
     public static function assertPrices(?int $asking, ?int $floor, bool $ok): void
     {
-        if (! $ok && ($check = Margin::check($asking, $floor))) {
-            self::fail($check);
+        if (($check = Margin::asking($asking, $floor)) && (! $ok || $check['tone'] === 'below')) {
+            self::fail($check, $asking, $floor);
         }
     }
 
-    private static function fail(array $check): never
+    private static function fail(array $check, ?int $asking = null, ?int $floor = null): never
     {
+        if ($check['tone'] === 'below') {
+            throw ValidationException::withMessages(['asking_price' => $asking && $floor ? Margin::belowText($asking, $floor) : $check['title']]);
+        }
         throw ValidationException::withMessages(['asking_price' => $check['title'].' '.$check['text'], 'price_check' => $check['tone']]);
     }
 
@@ -58,13 +65,18 @@ final class PriceGuard
      */
     public static function risky(iterable $offers): Collection
     {
-        return collect($offers)->map(fn (Offer $o) => ($c = Margin::check($o->asking_price, $o->floor_price)) ? ['offer' => $o] + $c : null)->filter()->values();
+        return collect($offers)->map(fn (Offer $o) => ($c = Margin::asking($o->asking_price, $o->floor_price)) ? ['offer' => $o] + $c : null)->filter()->values();
     }
 
     /** Публикация без согласия: ошибка со списком машин. */
     public static function assertPublish(iterable $offers, bool $ok): void
     {
-        if ($ok || ($risky = self::risky($offers))->isEmpty()) {
+        $risky = self::risky($offers);
+        if (($below = $risky->where('tone', 'below'))->isNotEmpty()) {
+            $names = $below->map(fn ($r) => $r['offer']->title().': '.$r['text'])->implode('; ');
+            throw ValidationException::withMessages(['state' => 'Цена продажи ниже закупочной. '.$names]);
+        }
+        if ($ok || $risky->isEmpty()) {
             return;
         }
         $names = $risky->map(fn ($r) => $r['offer']->title().': '.$r['text'])->implode('; ');

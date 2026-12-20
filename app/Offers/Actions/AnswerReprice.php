@@ -5,7 +5,6 @@ namespace App\Offers\Actions;
 use App\Notifications\RepriceAnsweredNotice;
 use App\Notifications\RepriceDecidedNotice;
 use App\Offers\BidState;
-use App\Offers\Binding;
 use App\Offers\Offer;
 use App\Support\Money;
 use App\Offers\OfferEventType;
@@ -30,9 +29,8 @@ use Illuminate\Validation\ValidationException;
  *   счета), `supplier_cost` гаснет, показ всем снимается.
  * - `counter` (админ, `offered`): наша цена, ход снова его (`countered`, срок заново). `agree` — сходимся на ней;
  *   `refuseCounter` — снова его цена (`offered`), решаем заново, как у контрпредложения по подтверждению.
- * - `decline`: менеджер отказался или админ отказал — подтверждение снимается; сделка отменяется, как «Я передумал» —
- *   предложение снова в продаже (`ChangeOfferState` → `Open`, внутри `CancelDeal`); к продаже не готово — в черновики.
- *   Показывали всем, пока думал (`PublishDeal`, 04.11.2026), — приём до конца показа.
+ * - `decline`: менеджер отказался или админ отказал — подтверждение снимается; сделка отменяется, машина снята с витрины и
+ *   ждёт новую цену продажи (`AskNewPrice`, 20.12.2026: до того сразу выходила всем по прежней цене, хоть и ниже новой закупочной).
  * Админам — что ответил менеджер (`RepriceAnsweredNotice`), менеджеру — что решили мы (`RepriceDecidedNotice`).
  */
 final class AnswerReprice
@@ -177,21 +175,14 @@ final class AnswerReprice
                 $ask->bid->update(['state' => BidState::Withdrawn]);
                 $offer->log(OfferEventType::BidWithdrawn, $by, ['bid_id' => $ask->bid_id, 'reprice' => true]);
             } else {
-                // Не готово к продаже (нет фото, марки) — в черновики: сделку отменить важнее, чем выставить.
-                // Публиковали для других, пока думал (04.11.2026), — приём идёт до конца публикации и тем же людям (кого
-                // исключили, тот и в продаже не видит), резервы — живые подтверждения.
-                $published = $offer->showsDealAsOpen();
-                $until = $published ? $offer->deal_show_until : null;
+                // Отказ по новой закупочной (20.12.2026, владелец по VW Tayron 0760/046/16831/26: машина ушла всем по прежней цене
+                // продажи, ниже новой закупочной): сделка отменяется, на витрину машина не выходит — шаг «Новая цена продажи», решает
+                // админ: новая цена или отказ поставщику (`AskNewPrice`). Публикация для других, пока думал (04.11.2026), снята
+                // вместе со сделкой (`PublishDeal::clear`): цена там была прежняя.
+                $stage = AskNewPrice::stage($offer);
                 try {
-                    DB::transaction(function () use ($offer, $by, $published) {
-                        if ($published && $offer->deal_audience_rules) {
-                            $offer->forceFill(['audience_rules' => $offer->deal_audience_rules])->save();
-                        }
-                        // Отказ менеджера (19.11.2026): резерв есть — ждёт админа, нет — сутки всем и «не актуально»; публиковали
-                        // для других — приём, как и был, до конца публикации.
-                        ($this->state)($offer, OfferState::Open, $by, refused: ! $published);
-                    });
-                    $until && $offer->refresh()->update(['bids_close_at' => Binding::clampClose($offer, $until)]);
+                    ($this->state)($offer, OfferState::Open, $by, followRoute: $stage === null, refused: true, hold: true);
+                    app(AskNewPrice::class)($offer->fresh(), $by, AskNewPrice::REPRICE);
                 } catch (ValidationException) {
                     ($this->state)($offer->fresh(), OfferState::Draft, $by);
                 }

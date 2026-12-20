@@ -69,6 +69,10 @@
     // Имена блоков как есть: кто вывозит, видно строкой над путём («Стоит у Сергей К.» имя не склоняет).
     $blockName = fn ($block) => $block->name;
     [$breaks, $moves] = $exits->partition(fn ($x) => $x->to?->block && $x->to->block_id !== $stage->block_id && $x->to->block->isDeadEnd())->all();
+    // «Новая цена продажи» (20.12.2026) — решают кнопками плашки сверху («Новая цена…», «Отказаться…»), выходов в шаге нет.
+    if ($stage->name === \App\Workflow\Stage::NEW_PRICE) {
+        [$breaks, $moves] = [collect(), collect()];
+    }
     // Модератор ведёт сделку целиком (24.11.2026, владелец: «всё по сделке»), выставить в продажу — нет (`Outcome::publishes`),
     // тупик до сделки («Подтверждений нет») — тоже: это решение по продаже (`RouteController::exit`).
     if (! auth()->user()?->canManageCrm()) {

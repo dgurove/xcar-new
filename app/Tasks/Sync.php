@@ -12,6 +12,7 @@ use App\Tasks\Sources\Batches;
 use App\Tasks\Sources\Deals;
 use App\Tasks\Sources\Garage;
 use App\Tasks\Sources\Managers;
+use App\Tasks\Sources\NewPrice;
 use App\Tasks\Sources\Money;
 use App\Tasks\Sources\Pickups;
 use App\Tasks\Sources\Unsorted;
@@ -113,6 +114,7 @@ final class Sync
             ...Garage::drafts($ids),
             ...Money::drafts($ids),
             ...Unsorted::drafts($ids),
+            ...NewPrice::drafts($ids),
             // Пачки — у полной сборки; у `only` — после ответа (`looseLater`).
             ...($batches && $ids === null ? Batches::drafts() : []),
             ...($managers ? Managers::drafts($ids) : []),

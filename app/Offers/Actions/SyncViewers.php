@@ -51,6 +51,11 @@ final class SyncViewers
             }
         }
 
+        // Ждёт новую цену продажи (`AskNewPrice`, 20.12.2026): с витрины снята целиком — ни волн, ни показанным раньше.
+        if (! $deal && $offer->new_price_at) {
+            $open = [];
+        }
+
         $opens = array_map(fn ($delay) => $base->copy()->addMinutes($delay), $open);
         // У публикации сделки — только то, что после неё: резерв, оставшийся с продажи, её волны не держит.
         $since = $deal ? $base : null;

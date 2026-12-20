@@ -4,6 +4,7 @@ namespace App\Workflow\Presets;
 
 use App\Offers\Originals;
 use App\Workflow\Outcome;
+use App\Workflow\Stage;
 
 /**
  * Описание маршрута данными: блоки, этапы по ключам, письма поставщику.
@@ -129,6 +130,12 @@ abstract class Route
                 'name' => 'Выбор подтверждения', 'block' => 'sale', 'waits_for' => 'us', 'limit_minutes' => self::DAY,
                 'exits' => [['Подтверждение принято', 'staff', 'claimed'], ['Подтверждений нет', 'staff', $nobody], ['Возобновить приём', 'staff', 'bidding']],
             ],
+            // Менеджер отказался по новой закупочной или цена продажи стала ниже закупочной (20.12.2026, `AskNewPrice`): машина снята
+            // с витрины, решает админ — новая цена продажи (`SetNewPrice`) или отказ поставщику «не актуально» (`RefuseDeal::drop`).
+            'new_price' => [
+                'name' => Stage::NEW_PRICE, 'block' => 'sale', 'waits_for' => 'us', 'limit_minutes' => 2 * 60,
+                'exits' => [['Подтверждение принято', 'staff', 'claimed'], ['Новая цена назначена', 'staff', 'bidding'], ['Отказаться', 'staff', 'no_bids']],
+            ],
             'claimed' => [
                 'name' => 'Письмо о покупке', 'block' => 'agreement', 'waits_for' => 'supplier', 'limit_minutes' => self::DAY, 'offer_state' => 'sold', 'letter' => 'claimed',
                 'exits' => [['Поставщик согласовал', 'staff', 'manager_confirm'], ['Поставщик отказал', 'staff', 'supplier_declined']],
@@ -153,6 +160,7 @@ abstract class Route
             $accept = array_map(fn (array $to) => ['Подтверждение принято', 'staff', ...$to], $accepted);
             $head['bidding']['exits'] = [...$accept, ['Срок приёма истёк', 'timer', 'choosing']];
             $head['choosing']['exits'] = [...$accept, ...array_slice($head['choosing']['exits'], 1)];
+            $head['new_price']['exits'] = [...$accept, ...array_slice($head['new_price']['exits'], 1)];
             unset($head['claimed'], $head['manager_confirm']);
         }
 

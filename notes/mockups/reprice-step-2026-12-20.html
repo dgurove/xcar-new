@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XCAR CRM: шаг «Новая цена продажи», макет, 20.12.2026</title>
+<style>
+/* Шаг после «Не беру по новой цене»: машина снята с витрины, решает Андрей. Три вида плашки в окне машины CRM, шторка цены и алерт отказа. */
+@font-face { font-family: "SF Pro"; src: url("../../public/fonts/sf-pro.woff2") format("woff2-variations"); font-weight: 400 700; }
+:root { --font: "SF Pro", -apple-system, system-ui, sans-serif; }
+.light { --page: #f7f7f7; --card: #fff; --fill: rgb(120 120 128 / .12); --control: #fff; --control-ink: #000; --edge: rgb(0 0 0 / .14);
+  --ink: #000; --muted: #8a8a8e; --line: rgb(60 60 67 / .18); --accent: #97bf0d; --accent-ink: #000; --accent-text: #5d7a00; --danger: #ff3b30; --sheet: #f2f2f7; --sheet-card: #fff; }
+.dark { --page: #000; --card: #1c1c1e; --fill: rgb(118 118 128 / .24); --control: #2c2c2e; --control-ink: #fff; --edge: rgb(255 255 255 / .11);
+  --ink: #fff; --muted: #8d8d93; --line: rgb(84 84 88 / .55); --accent: #97bf0d; --accent-ink: #000; --accent-text: #a8d11a; --danger: #ff453a; --sheet: #161616; --sheet-card: #1c1c1e; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: #d6d6db; }
+body { font-family: var(--font); -webkit-font-smoothing: antialiased; }
+:where(*) { letter-spacing: min(.4px, max(calc(1.02px - .085em), -.45px, calc(.104em - 2.53px))); }
+.nums { font-variant-numeric: normal; }
+.intro { padding: 28px 40px 0; max-width: 1100px; color: #1d1d1f; }
+.intro h1 { font-size: 26px; font-weight: 600; }
+.intro p { margin-top: 8px; font-size: 15px; line-height: 21px; color: #3c3c43; }
+.variant { padding: 36px 40px 12px; }
+.variant > h2 { font-size: 22px; font-weight: 600; color: #1d1d1f; }
+.variant > p { margin-top: 6px; font-size: 15px; line-height: 21px; color: #3c3c43; max-width: 900px; }
+.stage { display: flex; flex-wrap: wrap; gap: 36px; margin-top: 18px; align-items: flex-start; }
+.dev { display: flex; flex-direction: column; gap: 10px; }
+.dev > h3 { font-size: 15px; font-weight: 600; color: #1d1d1f; padding-left: 4px; }
+.phone { width: 375px; min-height: 640px; border-radius: 44px; overflow: hidden; background: var(--page); color: var(--ink); box-shadow: 0 0 0 10px #1d1d1f, 0 30px 60px rgb(0 0 0 / .25); padding: 54px 12px 28px; position: relative; }
+.pc { width: 560px; border-radius: 18px; background: var(--page); color: var(--ink); padding: 18px; box-shadow: 0 20px 50px rgb(0 0 0 / .2); }
+.win-title { display: flex; align-items: center; gap: 10px; padding: 0 4px 12px; }
+.win-title b { font-size: 22px; line-height: 26px; font-weight: 600; }
+.back { width: 36px; height: 36px; border-radius: 50%; background: var(--control); box-shadow: inset 0 0 0 .5px var(--edge); display: grid; place-items: center; flex: none; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 4px 14px; }
+.tag { font-size: 13px; line-height: 18px; padding: 5px 11px; border-radius: 99px; background: var(--control); box-shadow: inset 0 0 0 .5px var(--edge); color: var(--control-ink); }
+.loss { color: var(--danger); }
+
+/* плашка «что сейчас» */
+.now { background: var(--card); border-radius: 24px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.now h4 { font-size: 15px; line-height: 20px; font-weight: 600; display: flex; align-items: baseline; gap: 8px; }
+.now h4 .when { margin-left: auto; font-size: 13px; font-weight: 400; color: var(--muted); }
+.sub { font-size: 13px; line-height: 18px; color: var(--muted); }
+.pricepair { font-size: 15px; line-height: 20px; }
+.pricepair .from { color: var(--muted); }
+.kv { display: flex; flex-direction: column; gap: 2px; }
+.kv .l { font-size: 13px; line-height: 18px; color: var(--muted); }
+.kv .v { font-size: 15px; line-height: 20px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+.btn { font: inherit; border: 0; cursor: pointer; min-height: 36px; padding: 0 16px; border-radius: 99px; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+.btn-accent { background: var(--accent); color: var(--accent-ink); font-weight: 600; box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .35), 0 2px 10px rgb(151 191 13 / .35); }
+.btn-quiet { background: var(--control); color: var(--control-ink); box-shadow: inset 0 0 0 .5px var(--edge), 0 1px 2px rgb(0 0 0 / .08); }
+.btn-danger { color: var(--danger); }
+.btn-block { width: 100%; min-height: 44px; }
+.row-btns { display: flex; gap: 8px; }
+.row-btns .btn { flex: 1; }
+.field { background: var(--fill); border-radius: 12px; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 14px; font-size: 15px; }
+.field .lab { color: var(--muted); font-size: 15px; flex: none; }
+.field .val { margin-left: auto; font-size: 17px; font-weight: 600; }
+.field.dark-on-card { background: var(--page); }
+.hints { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { font-size: 13px; line-height: 18px; padding: 6px 12px; border-radius: 99px; background: var(--control); box-shadow: inset 0 0 0 .5px var(--edge); color: var(--control-ink); }
+.chip.on { background: var(--ink); color: var(--card); box-shadow: none; font-weight: 600; }
+.list { display: flex; flex-direction: column; }
+.li { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 0; position: relative; }
+.li + .li::before { content: ""; position: absolute; top: 0; left: 36px; right: 0; height: .5px; background: var(--line); }
+.li .ic { width: 24px; height: 24px; flex: none; display: grid; place-items: center; color: var(--muted); }
+.li .t { flex: 1; min-width: 0; font-size: 15px; line-height: 20px; }
+.li .t small { display: block; font-size: 13px; line-height: 18px; color: var(--muted); }
+.li .chev { color: var(--muted); flex: none; }
+.li.accent .t, .li.accent .ic { color: var(--accent-text); }
+.li.danger .t, .li.danger .ic { color: var(--danger); }
+.av { width: 32px; height: 32px; border-radius: 50%; background: #6b7a8f; color: #fff; font-size: 12px; font-weight: 600; display: grid; place-items: center; flex: none; }
+.amount { font-weight: 600; }
+.group-head { font-size: 13px; line-height: 18px; color: var(--muted); padding-top: 2px; }
+.reasonline { display: flex; gap: 10px; align-items: center; }
+.reasonline .av { width: 28px; height: 28px; font-size: 11px; }
+
+/* шторка */
+.sheet-wrap { position: absolute; inset: 0; background: rgb(0 0 0 / .4); display: flex; align-items: flex-end; }
+.sheet { width: 100%; background: var(--sheet); border-radius: 34px 34px 0 0; padding: 16px 16px 30px; color: var(--ink); display: flex; flex-direction: column; gap: 14px; }
+.sheet-bar { display: flex; align-items: center; justify-content: space-between; }
+.sheet-bar b { font-size: 20px; line-height: 25px; font-weight: 600; }
+.x { width: 36px; height: 36px; border-radius: 50%; background: var(--control); box-shadow: inset 0 0 0 .5px var(--edge), 0 2px 8px rgb(0 0 0 / .12); display: grid; place-items: center; }
+.scard { background: var(--sheet-card); border-radius: 24px; padding: 4px 16px; }
+.scard .li + .li::before { left: 0; }
+.big { display: flex; align-items: baseline; gap: 4px; font-size: 22px; line-height: 28px; font-weight: 600; padding: 12px 0 4px; }
+.big .cur { color: var(--muted); }
+.caption-red { font-size: 13px; color: var(--danger); padding-bottom: 10px; }
+
+/* алерт */
+.alert-wrap { position: absolute; inset: 0; background: rgb(0 0 0 / .4); display: grid; place-items: center; }
+.alert { width: 290px; background: var(--sheet-card); border-radius: 30px; padding: 20px 16px 16px; text-align: center; color: var(--ink); display: flex; flex-direction: column; gap: 6px; }
+.alert b { font-size: 17px; line-height: 22px; font-weight: 600; }
+.alert p { font-size: 13px; line-height: 18px; color: var(--ink); }
+.alert .stack { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.alert .btn { min-height: 44px; width: 100%; }
+.alert .btn-red { background: var(--danger); color: #fff; font-weight: 600; }
+.alert .btn-redq { background: var(--fill); color: var(--danger); }
+.alert .btn-cancel { background: var(--fill); color: var(--ink); }
+.dim { opacity: .35; filter: blur(.3px); }
+svg { display: block; }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Шаг «Новая цена продажи», 3 варианта</h1>
+  <p>Пример Volkswagen Tayron X 0760/046/16831/26. Владислав Митрофанов ответил «Не беру по новой цене». Машина уходит с витрины, приём закрыт, Андрею срочная задача и уведомление. Решение одно из двух: новая цена продажи (не ниже закупочной) или отказ с письмом поставщику «не актуально, готовы рассмотреть повторно в случае уценки». Если есть другие подтверждения, ниже строки «Кому отдать».</p>
+</div>
+
+<!-- ============ ВАРИАНТ A ============ -->
+<section class="variant">
+  <h2>A. Цена прямо в плашке</h2>
+  <p>Как «Без подтверждений»: поле цены сразу в плашке, в нём закупочная, округлённая вверх. Чипы наценки от закупочной. Срок и «Кому показывать» берутся как в прошлый раз, поэтому строк нет. Отказ стоит рядом серой кнопкой.</p>
+  <div class="stage">
+    <div class="dev"><h3>Тёмная, 375</h3>
+      <div class="phone dark" id="a-dark"></div>
+    </div>
+    <div class="dev"><h3>Светлая, 375</h3>
+      <div class="phone light" id="a-light"></div>
+    </div>
+    <div class="dev"><h3>«Отказаться…»</h3>
+      <div class="phone dark" id="a-alert"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ВАРИАНТ B ============ -->
+<section class="variant">
+  <h2>B. Две кнопки, цена шторкой</h2>
+  <p>Плашка короткая: кто отказался, что выросло, что было. Две кнопки в ряд: «Новая цена…» лаймом и «Отказаться…». Шторка цены такая же, как «Вернуть в продажу»: крупное поле, чипы, срок и «Кому показывать».</p>
+  <div class="stage">
+    <div class="dev"><h3>Тёмная, 375</h3>
+      <div class="phone dark" id="b-dark"></div>
+    </div>
+    <div class="dev"><h3>Светлая, 375</h3>
+      <div class="phone light" id="b-light"></div>
+    </div>
+    <div class="dev"><h3>Шторка «Новая цена продажи»</h3>
+      <div class="phone dark" id="b-sheet"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ВАРИАНТ C ============ -->
+<section class="variant">
+  <h2>C. Решения строками</h2>
+  <p>Как «Отказ от сделки»: каждая строка и есть действие. «Выставить по новой цене ›» открывает ту же шторку, «Отказаться с письмом поставщику ›» открывает окно письма «не актуально», «Отказаться без письма» показывает «Вы уверены?». Подтверждения резерва стоят над ними.</p>
+  <div class="stage">
+    <div class="dev"><h3>Тёмная, 375, с резервом</h3>
+      <div class="phone dark" id="c-dark"></div>
+    </div>
+    <div class="dev"><h3>Светлая, 375</h3>
+      <div class="phone light" id="c-light"></div>
+    </div>
+    <div class="dev"><h3>ПК, окно машины</h3>
+      <div class="pc dark" id="c-pc"></div>
+    </div>
+  </div>
+</section>
+
+<script>
+const I = {
+  back: '<svg width="16" height="16" viewBox="0 0 16 16"><path d="M10 2.5 4.5 8l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  chev: '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M5 2.5 9.5 7 5 11.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  tag: '<svg width="20" height="20" viewBox="0 0 256 256"><path d="M243.31 136 144 36.69A15.86 15.86 0 0 0 132.69 32H40a8 8 0 0 0-8 8v92.69A15.86 15.86 0 0 0 36.69 144L136 243.31a16 16 0 0 0 22.63 0l84.68-84.68a16 16 0 0 0 0-22.63Zm-96 96L48 132.69V48h84.69L232 147.31ZM96 84a12 12 0 1 1-12-12 12 12 0 0 1 12 12Z" fill="currentColor"/></svg>',
+  mail: '<svg width="20" height="20" viewBox="0 0 256 256"><path d="M224 48H32a8 8 0 0 0-8 8v136a16 16 0 0 0 16 16h176a16 16 0 0 0 16-16V56a8 8 0 0 0-8-8Zm-20.57 16L128 133.15 52.57 64ZM216 192H40V74.19l82.59 75.71a8 8 0 0 0 10.82 0L216 74.19V192Z" fill="currentColor"/></svg>',
+  archive: '<svg width="20" height="20" viewBox="0 0 256 256"><path d="M224 48H32a16 16 0 0 0-16 16v24a16 16 0 0 0 16 16v88a16 16 0 0 0 16 16h160a16 16 0 0 0 16-16v-88a16 16 0 0 0 16-16V64a16 16 0 0 0-16-16Zm-16 144H48v-88h160Zm16-104H32V64h192v24ZM96 136a8 8 0 0 1 8-8h48a8 8 0 0 1 0 16h-48a8 8 0 0 1-8-8Z" fill="currentColor"/></svg>',
+  x: '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  person: '<svg width="20" height="20" viewBox="0 0 256 256"><path d="M230.92 212c-15.23-26.33-38.7-45.21-66.09-54.16a72 72 0 1 0-73.66 0c-27.39 8.94-50.86 27.82-66.09 54.16a8 8 0 1 0 13.85 8c18.84-32.56 52.14-52 89.07-52s70.23 19.44 89.07 52a8 8 0 1 0 13.85-8ZM72 96a56 56 0 1 1 56 56 56.06 56.06 0 0 1-56-56Z" fill="currentColor"/></svg>',
+  date: '<svg width="20" height="20" viewBox="0 0 256 256"><path d="M208 32h-24v-8a8 8 0 0 0-16 0v8H88v-8a8 8 0 0 0-16 0v8H48a16 16 0 0 0-16 16v160a16 16 0 0 0 16 16h160a16 16 0 0 0 16-16V48a16 16 0 0 0-16-16ZM72 48v8a8 8 0 0 0 16 0v-8h80v8a8 8 0 0 0 16 0v-8h24v32H48V48Zm136 160H48V96h160v112Z" fill="currentColor"/></svg>',
+};
+const head = `<div class="win-title"><span class="back">${I.back}</span><b>Volkswagen Tayron X, 2020</b></div>
+  <div class="chips"><span class="tag">0760/046/16831/26</span><span class="tag">Отказ от сделки</span></div>`;
+const who = `<div class="reasonline"><span class="av">ВМ</span><span class="sub" style="color:var(--ink);font-size:15px;line-height:20px">Владислав Митрофанов<span style="display:block;font-size:13px;line-height:18px;color:var(--muted)">Не беру по новой цене</span></span></div>`;
+const prices = `<div class="kv"><span class="l">Закупочная</span><span class="v nums"><span style="color:var(--muted)">1 784 000 →</span> 2 166 402 ₽</span></div>
+    <div class="kv"><span class="l">Цена продажи</span><span class="v nums">1 990 000 ₽ <span class="loss" style="font-size:13px">в минус 176 402</span></span></div>`;
+const hints = (on) => `<div class="hints"><span class="chip nums${on===0?' on':''}">2 170 000</span><span class="chip nums${on===1?' on':''}">+5 %</span><span class="chip nums${on===2?' on':''}">+10 %</span><span class="chip nums">+15 %</span></div>`;
+
+const A = (alert) => `${head}
+  <div class="now${alert?' dim':''}">
+    <h4>Новая цена продажи <span class="when nums">20.12 10:39</span></h4>
+    ${who}
+    ${prices}
+    <div class="field"><span class="lab">Цена продажи, ₽</span><span class="val nums">2 170 000</span></div>
+    ${hints(0)}
+    <div class="row-btns"><button class="btn btn-accent">Выставить в продажу</button><button class="btn btn-quiet" style="flex:0 0 auto">Отказаться…</button></div>
+  </div>`;
+const alertBox = `<div class="alert-wrap"><div class="alert">
+    <b>Вы уверены?</b>
+    <p>Машина уйдёт в архив. Поставщику можно написать, что покупка не актуальна и готовы рассмотреть повторно в случае уценки</p>
+    <div class="stack">
+      <button class="btn btn-red">Написать поставщику…</button>
+      <button class="btn btn-redq">Без письма</button>
+      <button class="btn btn-cancel">Отмена</button>
+    </div></div></div>`;
+document.getElementById('a-dark').innerHTML = A();
+document.getElementById('a-light').innerHTML = A();
+document.getElementById('a-alert').innerHTML = A(true) + alertBox;
+
+const B = (dim) => `${head}
+  <div class="now${dim?' dim':''}">
+    <h4>Новая цена продажи <span class="when nums">20.12 10:39</span></h4>
+    ${who}
+    ${prices}
+    <div class="row-btns"><button class="btn btn-accent">Новая цена…</button><button class="btn btn-quiet">Отказаться…</button></div>
+  </div>`;
+document.getElementById('b-dark').innerHTML = B();
+document.getElementById('b-light').innerHTML = B();
+document.getElementById('b-sheet').innerHTML = B(true) + `<div class="sheet-wrap"><div class="sheet">
+    <div class="sheet-bar"><b>Новая цена продажи</b><span class="x">${I.x}</span></div>
+    <div class="scard">
+      <div class="big nums">2 170 000<span class="cur">₽</span></div>
+      <div class="sub nums" style="padding-bottom:12px">закупочная 2 166 402, было 1 990 000</div>
+    </div>
+    ${hints(0)}
+    <div class="scard list">
+      <div class="li"><span class="ic">${I.date}</span><span class="t">Приём до</span><span class="sub nums" style="font-size:15px">27.12 17:00</span><span class="chev">${I.chev}</span></div>
+      <div class="li"><span class="ic">${I.person}</span><span class="t">Кому показывать</span><span class="sub" style="font-size:15px">Всем сразу</span><span class="chev">${I.chev}</span></div>
+    </div>
+    <button class="btn btn-accent btn-block">Выставить за 2 170 000 ₽</button>
+  </div></div>`;
+
+const C = (reserve) => `${head}
+  <div class="now">
+    <h4>Новая цена продажи <span class="when nums">20.12 10:39</span></h4>
+    ${who}
+    ${prices}
+    ${reserve ? `<div class="group-head">Кому отдать</div>
+    <div class="list">
+      <div class="li"><span class="av">ДМ</span><span class="t">Дмитрий Макаров<small class="nums"><span class="amount" style="color:var(--ink)">1 950 000 ₽</span> <span class="loss">в минус 216 402</span></small></span><span class="chev">${I.chev}</span></div>
+    </div>
+    <div class="group-head">Или</div>` : ''}
+    <div class="list">
+      <div class="li accent"><span class="ic">${I.tag}</span><span class="t">Выставить по новой цене</span><span class="chev">${I.chev}</span></div>
+      <div class="li"><span class="ic">${I.mail}</span><span class="t">Отказаться с письмом поставщику</span><span class="chev">${I.chev}</span></div>
+      <div class="li danger"><span class="ic">${I.archive}</span><span class="t">Отказаться без письма</span></div>
+    </div>
+  </div>`;
+document.getElementById('c-dark').innerHTML = C(true);
+document.getElementById('c-light').innerHTML = C(false);
+document.getElementById('c-pc').innerHTML = C(true);
+</script>
+</body>
+</html>

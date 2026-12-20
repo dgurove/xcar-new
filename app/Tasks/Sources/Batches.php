@@ -105,7 +105,9 @@ final class Batches
     private static function query(Kind $kind): Builder
     {
         if ($tab = self::TABS[$kind->value] ?? null) {
-            return self::tab($tab)->selectRaw('i.offer_id, coalesce(o.tab_at, o.updated_at) as since');
+            // Ждут новую цену продажи — своя срочная задача (`Sources\NewPrice`), не в пачке «Решить по отказам».
+            return self::tab($tab)->when($tab === 'refused', fn ($q) => $q->whereNull('o.new_price_at'))
+                ->selectRaw('i.offer_id, coalesce(o.tab_at, o.updated_at) as since');
         }
 
         return match ($kind) {

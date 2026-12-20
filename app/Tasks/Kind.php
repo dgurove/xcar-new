@@ -39,6 +39,9 @@ enum Kind: string
     case Step = 'step';
     // «Неразобранное» (14.12.2026): черновик из писем без уверенности — каждому сотруднику (`Sources\Unsorted`).
     case Unsorted = 'unsorted';
+    // «Новая цена продажи» (20.12.2026): машина снята с витрины после отказа менеджера по новой закупочной — срочно назначить цену или
+    // отказаться (`Sources\NewPrice`, `Offers\Actions\AskNewPrice`).
+    case NewPrice = 'new_price';
     // Пачки — одно дело над многими машинами одной задачей с числом (`BATCHES`, `Sources\Batches`).
     case BatchUnpriced = 'batch_unpriced';
     case BatchEstimates = 'batch_estimates';
@@ -92,6 +95,7 @@ enum Kind: string
             self::TakeApprove => 'Согласовать «Беру в работу»',
             self::Step => 'Шаг без своего дела',
             self::Unsorted => 'Разобрать письма',
+            self::NewPrice => 'Новая цена продажи',
             self::BatchUnpriced => 'Оценить предложения',
             self::BatchEstimates => 'Проверить оценки',
             self::BatchPriced => 'Опубликовать предложения',
@@ -112,7 +116,7 @@ enum Kind: string
     {
         return match ($this) {
             self::Letter => 'letter',
-            self::Reply, self::Unsorted, self::Contact, self::AskConsent, self::Reprice, self::Extra, self::PickupMail, self::PickupAssign, self::LinkFailed => 'h2',
+            self::Reply, self::Unsorted, self::NewPrice, self::Contact, self::AskConsent, self::Reprice, self::Extra, self::PickupMail, self::PickupAssign, self::LinkFailed => 'h2',
             self::Requisites, self::Bill, self::MoneyIn, self::PickupLetter => 'h4',
             self::Contract, self::Cdek, self::Reward, self::GarageAfter => 'd1',
             self::TakeApprove => 'm30',
@@ -176,7 +180,7 @@ enum Kind: string
             self::Payout, self::BatchStatement => 'bank',
             self::Request, self::BatchPurchase => 'purchase',
             self::ManagerPayout => 'fee',
-            self::BatchUnpriced => 'price',
+            self::BatchUnpriced, self::NewPrice => 'price',
             self::BatchEstimates => 'verify',
             self::BatchPriced => 'share',
             self::BatchRefused => 'blocked',
@@ -195,7 +199,7 @@ enum Kind: string
     /** Срочная по виду: пуш сразу (каждая задача ещё может быть срочной сама — письмо интереса, отказ поставщика). */
     public function urgent(): bool
     {
-        return $this === self::TakeApprove;
+        return $this === self::TakeApprove || $this === self::NewPrice;
     }
 
     /**
@@ -234,6 +238,7 @@ enum Kind: string
             self::BatchAuction => 'auction',
             self::Reward => 'reward',
             self::Unsorted => 'unsorted',
+            self::NewPrice => 'refused',
             default => null,
         };
     }
@@ -243,7 +248,7 @@ enum Kind: string
     public static function groups(): array
     {
         return [
-            'До сделки' => [self::BatchUnpriced, self::BatchEstimates, self::BatchPriced, self::BatchBids, self::BatchRefused, self::BatchDone,
+            'До сделки' => [self::BatchUnpriced, self::BatchEstimates, self::BatchPriced, self::BatchBids, self::NewPrice, self::BatchRefused, self::BatchDone,
                 self::BatchGallery, self::BatchPurchase, self::BatchAuction],
             'Сделка' => [self::Letter, self::Reply, self::AskConsent, self::TakeApprove, self::Reprice, self::Extra, self::Requisites, self::Contract, self::Reward, self::Step],
             'Оплата' => [self::Bill, self::MoneyIn, self::PayCheck, self::FeeCheck, self::LinkFailed, self::BatchStatement, self::Payout, self::ManagerPayout, self::GarageAfter],

@@ -17,6 +17,7 @@ use App\Offers\Events\OfferStateChanged;
 use App\Offers\Exclusive;
 use App\Offers\Offer;
 use App\Offers\OfferEventType;
+use App\Offers\Margin;
 use App\Offers\OfferNumber;
 use App\Offers\OfferState;
 use App\Offers\SaleTerm;
@@ -60,6 +61,10 @@ final class ChangeOfferState
                 return $offer;
             }
             $refused = $refused && $from === OfferState::Sold && $next === OfferState::Open;
+            // Отказ менеджера, а цена продажи ниже закупочной (20.12.2026, VW Tayron 0760/046/16831/26: закупочную подняли переоценкой,
+            // менеджер отказался, и машина ушла всем по прежней цене) — на витрину не выходит, шаг «Новая цена продажи» (`AskNewPrice`).
+            $newPrice = $refused && Margin::below($offer->asking_price, $offer->floor_price);
+            $hold = $hold || $newPrice;
             $publish = true;
             // Продана на аукционе (`SellAtAuction`): черновик, галерея или продажа закрываются сразу, сделкой без менеджера;
             // отмена (`UndoAuctionSale`) — обратно в черновик. Руками «Выдан» так не поставить: нужна идущая сделка аукциона.
@@ -160,6 +165,8 @@ final class ChangeOfferState
                 $offer->refused_at = null;
                 $offer->lapse_since = null;
             }
+            // Шаг «Новая цена продажи» (`AskNewPrice`) — до любой смены состояния: продали, сняли, в архив.
+            $offer->new_price_at = null;
             // Метка «приём закрыт» в «Оцененных» (`ReturnClosedToRated`) — до следующей публикации.
             if ($next !== OfferState::Draft) {
                 $offer->intake_closed_at = null;
@@ -216,6 +223,12 @@ final class ChangeOfferState
                 OfferPublished::dispatch($offer, $by, $at !== null || $batch);
             }
 
+            if ($newPrice) {
+                // После коммита: вошедший сюда `EnterStage` (выход «Отказываюсь») сначала допишет свой шаг, потом — шаг цены.
+                $id = $offer->id;
+                DB::afterCommit(fn () => app(AskNewPrice::class)(Offer::findOrFail($id), $by, AskNewPrice::REFUSED));
+            }
+
             $stage = $offer->stage();
             if ($followRoute && ($exit = $stage?->exitInto($next, $offer->deal()->first()))) {
                 $offer = app(EnterStage::class)($offer, $exit->to, $by, [], $exit);
@@ -250,6 +263,9 @@ final class ChangeOfferState
     /** Готово ли к продаже: марка, цена продажи, фото. Зовёт и постановка в слот — чтобы не выяснять это в 16:00. */
     public static function assertReady(Offer $offer): void
     {
+        if (Margin::below($offer->asking_price, $offer->floor_price)) {
+            throw ValidationException::withMessages(['state' => Margin::belowText((int) $offer->asking_price, (int) $offer->floor_price).': выставить нельзя']);
+        }
         if ($missing = self::missing($offer)) {
             throw ValidationException::withMessages(['state' => 'Чтобы выставить в продажу, не хватает: '.implode(', ', $missing)]);
         }
@@ -268,9 +284,14 @@ final class ChangeOfferState
             // Закупочной нет — продавать не от чего (15.11.2026: оценочная с парковки снята, Альфа ещё не прислала новую).
             'закупочная' => ! $offer->floor_price,
             'цена продажи' => ! $offer->asking_price,
+            // Ниже закупочной — никогда (20.12.2026, `Margin::below`).
+            self::BELOW => Margin::below($offer->asking_price, $offer->floor_price),
             'фотографии' => $offer->visiblePhotos()->isEmpty(),
         ]));
     }
+
+    /** Причина не выставлять: цена продажи ниже закупочной (`missing`). */
+    public const BELOW = 'цена ниже закупочной';
 
     /**
      * Сделка живёт, пока оффер в сделке: выдан (гаражная — в гараже) — завершена, всё остальное — сорвалась. Резерв (остальные живые

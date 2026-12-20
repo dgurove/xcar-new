@@ -25,6 +25,9 @@
         // На парковке — первыми; группы с подписью, только когда такие есть (`OfferController::PARK_GROUPS`).
         in_array($preset, OfferController::PARK_TABS, true) && $admin && $offers->getCollection()->contains(fn ($o) => OfferController::parkGroup($o) < 2)
             => $offers->getCollection()->groupBy(fn ($o) => 'park'.OfferController::parkGroup($o))->sortKeys(),
+        // «Отказ от сделки»: ждущие новую цену продажи — первыми (`OfferController::REFUSED_GROUPS`, 20.12.2026), только когда такие есть.
+        $preset === 'refused' && $admin && $offers->getCollection()->contains(fn ($o) => $o->new_price_at)
+            => $offers->getCollection()->groupBy(fn ($o) => 'np'.($o->new_price_at ? 0 : 1))->sortKeys(),
         default => collect(['' => $offers->getCollection()]),
     };
     // «Срок обязывающего сгорел» и «Горит срок обязывающего» — первыми группами над группами вкладки (`OfferController::HOT`,
@@ -55,6 +58,7 @@
         str_starts_with((string) $key, 'tab:') => \App\Offers\OfferTabs::label(substr($key, 4)),
         str_starts_with((string) $key, 'park') => OfferController::PARK_GROUPS[(int) substr($key, 4)],
         str_starts_with((string) $key, 'est') => OfferController::ESTIMATE_GROUPS[(int) substr($key, 3)],
+        str_starts_with((string) $key, 'np') => OfferController::REFUSED_GROUPS[(int) substr($key, 2)],
         $preset === 'slots' => $list->first()->slot_at->isPast() ? 'Выходит сейчас' : Slots::label($list->first()->slot_at),
         default => OfferController::PICK_GROUPS[$key],
     };

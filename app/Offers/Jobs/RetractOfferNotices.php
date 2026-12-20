@@ -66,7 +66,9 @@ final class RetractOfferNotices implements ShouldQueue
         $key = 'offer:'.$offer->id;
         $sent = DB::table('whatsapp_messages')->where('key', $key)->where('kind', 'group')->whereNotNull('message_id')->exists();
         $gateway = app(\App\WhatsApp\Gateway::class);
-        if (! $sent || ! $gateway->configured() || ! \App\WhatsApp\Queue::narrowed($offer)) {
+        // Ждёт новую цену продажи (`AskNewPrice`) — пост с прежней ценой убираем, хотя приём закрыт.
+        $repricing = $offer->state === OfferState::Open && $offer->new_price_at;
+        if (! $sent || ! $gateway->configured() || ! ($repricing || \App\WhatsApp\Queue::narrowed($offer))) {
             return;
         }
         try {
@@ -98,7 +100,7 @@ final class RetractOfferNotices implements ShouldQueue
         // видна (админ, свой резерв), чтобы проданное не переслали. Убрали (удалили или старше 48 ч — переписали подпись) —
         // строка уходит: вернётся машина в продажу, бот пришлёт её снова. Не вышло — строка остаётся, следующая смена
         // состояния попробует ещё.
-        $onSale = $offer->state === OfferState::Open;
+        $onSale = $offer->state === OfferState::Open && ! $offer->new_price_at;
         foreach ($cards as $card) {
             if (($onSale && ! $gone->has($card->user_id)) || ! $bot->retract((int) $card->chat_id, (int) $card->message_id)) {
                 continue;

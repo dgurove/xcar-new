@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Offers\Offer;
 use App\Offers\OfferState;
-use App\Support\Money;
 use App\Users\Role;
 use App\Users\User;
 use App\Vendors\Vendor;
@@ -36,16 +35,19 @@ class PriceGuardTest extends TestCase
         $this->offer = Offer::create(['vendor_id' => $vendor->id, 'floor_price' => 3200000])->fresh();
     }
 
-    public function test_loss_price_needs_consent(): void
+    /** Ниже закупочной — никогда, и с согласием (20.12.2026, владелец: «железное правило»); по закупочной — «Точно?», как было. */
+    public function test_price_below_floor_never_passes_by_floor_needs_consent(): void
     {
         $n = $this->offer->number;
-        $this->actingAs($this->admin)->post(self::CRM."/offers/{$n}/rate", ['asking_price' => '1 200 000'])
-            ->assertSessionHasErrors(['asking_price', 'price_check']);
+        foreach ([[], ['price_ok' => '1']] as $ok) {
+            $this->actingAs($this->admin)->post(self::CRM."/offers/{$n}/rate", ['asking_price' => '1 200 000'] + $ok)
+                ->assertSessionHasErrors('asking_price')->assertSessionDoesntHaveErrors('price_check');
+        }
         $this->assertNull($this->offer->fresh()->asking_price);
 
-        $this->actingAs($this->admin)->post(self::CRM."/offers/{$n}/rate", ['asking_price' => '1 200 000', 'price_ok' => '1'])
-            ->assertSessionHasNoErrors();
-        $this->assertSame(1200000, $this->offer->fresh()->asking_price);
+        $this->actingAs($this->admin)->post(self::CRM."/offers/{$n}/rate", ['asking_price' => '3 200 000'])->assertSessionHasErrors('price_check');
+        $this->actingAs($this->admin)->post(self::CRM."/offers/{$n}/rate", ['asking_price' => '3 200 000', 'price_ok' => '1'])->assertSessionHasNoErrors();
+        $this->assertSame(3200000, $this->offer->fresh()->asking_price);
     }
 
     public function test_thin_and_typo_need_consent_normal_does_not(): void
@@ -63,21 +65,21 @@ class PriceGuardTest extends TestCase
     {
         $n = $this->offer->number;
         $this->actingAs($this->admin)->postJson(self::CRM.'/offers/price-check', ['offer' => $n, 'asking_price' => '1 200 000'])
-            ->assertOk()->assertJsonPath('warnings.0.title', 'Продать в минус на '.Money::rub(2000000).'?');
+            ->assertOk()->assertJsonPath('warnings.0.title', 'Цена продажи ниже закупочной')->assertJsonPath('warnings.0.block', true);
         $this->actingAs($this->admin)->postJson(self::CRM.'/offers/price-check', ['offer' => $n, 'asking_price' => '3 600 000'])
             ->assertOk()->assertJsonCount(0, 'warnings');
     }
 
-    public function test_publishing_loss_needs_consent(): void
+    public function test_publishing_below_floor_is_refused_even_with_consent(): void
     {
         $this->offer->forceFill(['asking_price' => 1200000])->save();
         $n = $this->offer->number;
-        $this->actingAs($this->admin)->postJson(self::CRM.'/offers/price-check', ['offers' => [$n]])->assertJsonCount(1, 'warnings');
-        $this->actingAs($this->admin)->post(self::CRM.'/offers/schedule', ['offers' => [$n], 'when' => 'now'])
-            ->assertSessionHasErrors('price_check');
-        $this->assertSame(OfferState::Draft, $this->offer->fresh()->state);
-        $this->actingAs($this->admin)->post(self::CRM."/offers/{$n}/state", ['state' => 'open'])
-            ->assertSessionHasErrors('price_check');
+        $this->actingAs($this->admin)->postJson(self::CRM.'/offers/price-check', ['offers' => [$n]])->assertJsonCount(1, 'warnings')->assertJsonPath('warnings.0.block', true);
+        foreach ([[], ['price_ok' => '1']] as $ok) {
+            $this->actingAs($this->admin)->post(self::CRM.'/offers/schedule', ['offers' => [$n], 'when' => 'now'] + $ok)
+                ->assertSessionHasErrors('state')->assertSessionDoesntHaveErrors('price_check');
+            $this->actingAs($this->admin)->post(self::CRM."/offers/{$n}/state", ['state' => 'open'] + $ok)->assertSessionHasErrors('state');
+        }
         $this->assertSame(OfferState::Draft, $this->offer->fresh()->state);
     }
 

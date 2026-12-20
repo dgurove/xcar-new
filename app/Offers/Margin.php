@@ -34,6 +34,36 @@ final class Margin
     }
 
     /**
+     * Цена продажи ниже закупочной — нельзя никогда (20.12.2026, владелец: «железное правило, сейчас сюр»; VW Tayron 0760/046/16831/26
+     * вышел всем за 1 990 000 при закупочной 2 166 402). По закупочной и тонкая наценка — «Точно?» (`check`), ниже — отказ без «да».
+     */
+    public static function below(?int $price, ?int $cost): bool
+    {
+        return $price > 0 && $cost > 0 && $price < $cost;
+    }
+
+    /** Текст отказа: «Цена продажи 1 990 000 ₽ ниже закупочной 2 166 402 ₽». */
+    public static function belowText(int $price, int $cost): string
+    {
+        return 'Цена продажи '.Money::rub($price).' ниже закупочной '.Money::rub($cost);
+    }
+
+    /**
+     * Цена продажи предложения против его закупочной (`PriceGuard`): ниже — `below`, не вопрос, а отказ (лист только с «Исправить»,
+     * сервер не пишет и с согласием); остальное — как `check`. Продажа из гаража и сумма сделки идут `check`: там в минус можно.
+     *
+     * @return array{tone: 'below'|'loss'|'thin'|'typo', title: string, text: string}|null
+     */
+    public static function asking(?int $price, ?int $cost): ?array
+    {
+        if (self::below($price, $cost)) {
+            return ['tone' => 'below', 'title' => 'Цена продажи ниже закупочной', 'text' => 'Закупочная '.Money::rub($cost).' → продажа '.Money::rub($price)];
+        }
+
+        return self::check($price, $cost);
+    }
+
+    /**
      * Цена под вопросом — заголовок листа «Точно?» и строка «было → стало».
      *
      * @return array{tone: 'loss'|'thin'|'typo', title: string, text: string}|null

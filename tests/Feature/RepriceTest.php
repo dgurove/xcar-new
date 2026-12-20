@@ -520,8 +520,11 @@ class RepriceTest extends TestCase
         $this->assertSame(650000, $deal->fresh()->cost);
     }
 
-    /** Отказался, пока показывали всем, — сделка отменена, приём идёт до конца показа. */
-    public function test_declined_while_shown_to_all_keeps_intake_until_show_end(): void
+    /**
+     * Отказался, пока показывали всем, — сделка отменена, показ снят, машина ждёт новую цену продажи (20.12.2026, `AskNewPrice`: до того
+     * приём шёл до конца показа по прежней цене).
+     */
+    public function test_declined_while_shown_to_all_waits_for_new_price(): void
     {
         // Готово к продаже: марка и кадр — иначе отказ увёл бы в черновики.
         $this->offer->update(['brand_id' => Brand::create(['slug' => 'bmw', 'name' => 'BMW'])->id]);
@@ -535,8 +538,10 @@ class RepriceTest extends TestCase
         $offer = $this->offer->fresh();
         $this->assertSame(DealState::Cancelled, $deal->fresh()->state);
         $this->assertSame(OfferState::Open, $offer->state);
-        $this->assertSame($until->timestamp, $offer->bids_close_at->timestamp);
+        $this->assertNotNull($offer->new_price_at);
+        $this->assertTrue($offer->bids_close_at->lte(now()) && $offer->bids_close_at->lt($until));
         $this->assertNull($offer->deal_published_at);
+        $this->assertFalse($offer->isVisibleTo($this->denis));
     }
 
     public function test_accepting_bid_with_open_question_moves_it_to_deal(): void

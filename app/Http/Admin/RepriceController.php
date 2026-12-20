@@ -65,6 +65,11 @@ class RepriceController
         // Пока менеджер сделки думает — опубликовать для других (`PublishDeal`): тот же срок и «Кому», что в шторке публикации.
         $publish = null;
         if (($data['deal'] ?? null) === ApplyReprice::ASK && $request->boolean('show_all')) {
+            // Другим — по цене продажи, а она не ниже новой закупочной (20.12.2026, «железное правило»).
+            $askingNow = (int) ($prices['asking_price'] ?? $offer->asking_price);
+            if (\App\Offers\Margin::below($askingNow, (int) $data['price'])) {
+                throw ValidationException::withMessages(['asking_price' => \App\Offers\Margin::belowText($askingNow, (int) $data['price'])]);
+            }
             $until = filled($data['show_until'] ?? null) ? Carbon::parse($data['show_until']) : Binding::clampClose($offer, Slots::closeFor(now(), 7));
             if ($error = Binding::closeError($offer, $until)) {
                 throw ValidationException::withMessages(['show_until' => $error]);

@@ -65,6 +65,11 @@ class RouteController
         // («Подтверждений нет» на выборе подтверждения) — тоже решение по продаже.
         abort_if(! $request->user()->canManageCrm() && ($exit->loadMissing('to.block')->publishes()
             || (! $offer->deal?->isActive() && $exit->to?->block?->isDeadEnd())), 403);
+        // Шаг «Новая цена продажи» (20.12.2026) — только кнопками плашки: цена не ниже закупочной (`SetNewPrice`) или отказ
+        // (`RefuseDeal::drop`); голый выход выставил бы по прежней цене.
+        if ($exit->loadMissing('from')->from?->name === \App\Workflow\Stage::NEW_PRICE) {
+            throw ValidationException::withMessages(['route' => 'Новая цена продажи: «Новая цена…» или «Отказаться…» в плашке сверху']);
+        }
         // «Беру в работу» за менеджера (и «Уже согласился») сразу — админ (07.12.2026, `User::takesForManager`); модератор просит
         // админа согласовать (`Offers\TakeApprovals`, шторка `x-route.take-approval-sheet` шлёт сюда же с комментарием) — ниже,
         // когда поля шага собраны. Менеджер с `staff_takes` (Сахиб) — модератор жмёт сам, «Вы уверены?» спросил вид.
