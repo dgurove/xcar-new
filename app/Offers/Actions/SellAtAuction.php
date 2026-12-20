@@ -122,6 +122,7 @@ final class SellAtAuction
             ($this->state)($offer->fresh(), OfferState::Delivered, $by, followRoute: false, auction: true);
             // Шаг маршрута больше ничего не ждёт: ни часов, ни «чей ход».
             $offer->positions()->where('track', Track::Sale->value)->update(['deadline_at' => null, 'waits_for' => null]);
+            \App\Workflow\PositionMemo::forget($offer->id);
 
             if (! $outside && $party) {
                 ($this->invoice)($deal->fresh(), $by, $party, ChargeKind::Sale, (float) $price, now()->addDays(3)->endOfDay());

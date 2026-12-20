@@ -272,6 +272,14 @@ class AppServiceProvider extends ServiceProvider
         });
         Event::listen(MediaHasBeenAddedEvent::class, fn (MediaHasBeenAddedEvent $e) => RefreshCar::media($e->media, added: true));
         Event::listen('eloquent.saved: '.Media::class, fn (Media $m) => RefreshCar::media($m));
+        // Шаг маршрута в действии помнится до первой записи позиции и до отката (`Workflow\PositionMemo`, 20.12.2026).
+        Event::listen(['eloquent.saved: '.\App\Workflow\Position::class, 'eloquent.deleted: '.\App\Workflow\Position::class],
+            fn (\App\Workflow\Position $p) => \App\Workflow\PositionMemo::forget($p->offer_id));
+        Event::listen(\Illuminate\Database\Events\TransactionRolledBack::class, function () {
+            \App\Workflow\PositionMemo::flush();
+            // Марки и модели в памяти процесса: заведённая внутри откатанной транзакции не осталась (`Cars\RefCache`).
+            \App\Cars\RefCache::flush();
+        });
         Event::listen('eloquent.deleted: '.Media::class, fn (Media $m) => RefreshCar::media($m, gone: true));
         Auth::provider('xcar-webauthn', fn (Application $app, array $config) => new WebAuthnProvider(
             $app->make('hash'),

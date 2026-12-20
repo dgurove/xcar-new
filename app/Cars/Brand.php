@@ -19,8 +19,13 @@ class Brand extends Model
     /** Марку завели, переименовали или удалили — словарь `Names` перечитает справочник. */
     protected static function booted(): void
     {
-        static::saved(fn () => Names::forget());
-        static::deleted(fn () => Names::forget());
+        // И память процесса машин (`RefCache`, 20.12.2026): у машин сразу новое название.
+        foreach (['saved', 'deleted'] as $event) {
+            static::$event(function (self $m) {
+                Names::forget();
+                RefCache::forget(self::class, $m->getKey());
+            });
+        }
     }
 
     /**

@@ -164,6 +164,7 @@ final class MarkSoldDeal
                     $deal->forceFill(['closed_at' => $at])->save();
                 }
                 $offer->positions()->where('track', Track::Sale->value)->update(['deadline_at' => null, 'waits_for' => null]);
+                \App\Workflow\PositionMemo::forget($offer->id);
             }
 
             return $deal->fresh();

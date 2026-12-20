@@ -307,6 +307,7 @@ class Offer extends Model
             'sale_ended_at' => 'datetime',
             'deal_shown_until' => 'datetime',
             'first_look_until' => 'datetime',
+            'new_price_at' => 'datetime',
             'intake_closed_at' => 'datetime',
             'vendor_interest_at' => 'datetime',
             'vendor_ready_at' => 'datetime',
@@ -409,12 +410,15 @@ class Offer extends Model
     /** Где оффер стоит на ветке маршрута; null — маршрута на ветке нет. */
     public function position(Track $track = Track::Sale): ?Position
     {
-        // На показ (GET в вебе) — запомнить у предложения: окно сделки спрашивало шаг пять раз (16.11.2026). В действиях и
-        // очереди — заново: шаг меняется посреди запроса.
+        // На показ (GET в вебе) — запомнить у предложения: окно сделки спрашивало шаг пять раз (16.11.2026). В действиях — до
+        // первой записи позиции (`PositionMemo`, 20.12.2026), в очереди — заново.
         if (! $this->relationLoaded('positions') && ! app()->runningInConsole() && request()->isMethod('GET')) {
             $this->load('positions.stage.block', 'positions.stage.exits.to');
         }
-        $positions = $this->relationLoaded('positions') ? $this->positions : $this->positions()->with('stage.block', 'stage.exits.to')->get();
+        $fresh = fn () => $this->positions()->with('stage.block', 'stage.exits.to')->get();
+        // В действии — раз до первой записи позиции (`PositionMemo`), а не на каждый вопрос «где машина».
+        $positions = $this->relationLoaded('positions') ? $this->positions
+            : (\App\Workflow\PositionMemo::on() ? \App\Workflow\PositionMemo::get($this->id, $fresh) : $fresh());
 
         // Позиция знает своё предложение без запроса: её проверки («ждёт переоценка», письма) читают его связи.
         return $positions->firstWhere('track', $track)?->setRelation('offer', $this);
@@ -858,12 +862,15 @@ class Offer extends Model
      */
     public function fileViewers(): Collection
     {
-        // Несорвавшиеся сделки — это и есть `held` вместе с идущими параллельными.
-        $ids = Deal::where('offer_id', $this->id)->whereNotNull('buyer_id')->whereNull('deals.cancelled_at')->pluck('buyer_id')
-            ->merge(Car::where('offer_id', $this->id)->whereNotNull('manager_id')->pluck('manager_id'))
-            ->unique()->values();
+        // На показ — раз на запрос: подписи документов и кадров окна спрашивали каждая своё (20.12.2026).
+        return \App\Support\ShowMemo::get('file-viewers:'.$this->id, function () {
+            // Несорвавшиеся сделки — это и есть `held` вместе с идущими параллельными.
+            $ids = Deal::where('offer_id', $this->id)->whereNotNull('buyer_id')->whereNull('deals.cancelled_at')->pluck('buyer_id')
+                ->merge(Car::where('offer_id', $this->id)->whereNotNull('manager_id')->pluck('manager_id'))
+                ->unique()->values();
 
-        return $ids->isEmpty() ? collect() : User::whereIn('id', $ids)->get();
+            return $ids->isEmpty() ? collect() : User::whereIn('id', $ids)->get();
+        });
     }
 
     public function worksWith(User $user): bool

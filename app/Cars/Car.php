@@ -153,14 +153,19 @@ class Car extends Model implements HasMedia
         $this->attributes['plate'] = Patterns::plateKey($value);
     }
 
+    /** Марка и модель — из памяти процесса (`RefBelongsTo`, `RefCache`, 20.12.2026): справочник, а не запрос на каждое чтение машины. */
     public function brand(): BelongsTo
     {
-        return $this->belongsTo(Brand::class);
+        $brand = new Brand;
+
+        return new RefBelongsTo($brand->newQuery(), $this, 'brand_id', $brand->getKeyName(), 'brand');
     }
 
     public function model(): BelongsTo
     {
-        return $this->belongsTo(CarModel::class, 'model_id');
+        $model = new CarModel;
+
+        return new RefBelongsTo($model->newQuery(), $this, 'model_id', $model->getKeyName(), 'model');
     }
 
     // ------------------------------------------------------------ дорожки
