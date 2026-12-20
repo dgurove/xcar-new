@@ -7,18 +7,18 @@ use App\Support\Icons;
 use Illuminate\Console\Command;
 
 /**
- * Собирает значки из словаря смыслов (`Icon`, 14.12.2026): пути Phosphor — в `app/Support/IconGlyphs.php`, значки для CSS —
+ * Собирает значки из словаря смыслов (`Icon`, 14.12.2026; с 20.12.2026 — SF Symbols): пути из `resources/icons/sf-symbols.json` — в `app/Support/IconGlyphs.php`, значки для CSS —
  * в `resources/css/icons.css` (только те `var(--i-…)`, что есть в стилях), словарь для JS — в `resources/js/lib/icon-map.js`, силуэты
  * типов ТС для заглушки кадра — в `resources/js/lib/blank-shapes.js`. Руками эти файлы не правят. `--check` ничего не пишет, а отвечает ошибкой, если файлы отстали от словаря (зовёт
  * `scripts/icons-lint.php`).
  */
 final class IconsCommand extends Command
 {
-    protected $signature = 'icons:build {--check : только сверить, ничего не писать} {--shape=* : напечатать рисунки смыслов JSON-ом (поле и путь, залитый, если есть) — для scripts/icons.mjs}';
+    protected $signature = 'icons:build {--check : только сверить, ничего не писать} {--list : напечатать нужные символы SF — для scripts/sf-symbols.mjs} {--shape=* : напечатать рисунки смыслов JSON-ом (поле и путь, залитый, если есть) — для scripts/icons.mjs}';
 
     protected $description = 'Собрать значки из словаря смыслов Icon';
 
-    private const PHOSPHOR = 'node_modules/@phosphor-icons/core/assets';
+    private const SF = 'resources/icons/sf-symbols.json';
 
     private const GLYPHS = 'app/Support/IconGlyphs.php';
 
@@ -30,6 +30,11 @@ final class IconsCommand extends Command
 
     public function handle(): int
     {
+        if ($this->option('list')) {
+            $this->line(implode("\n", array_keys($this->wanted())));
+
+            return self::SUCCESS;
+        }
         if ($this->option('shape')) {
             return $this->shapes($this->option('shape'));
         }
@@ -69,34 +74,34 @@ final class IconsCommand extends Command
         return self::SUCCESS;
     }
 
-    /** Пути Phosphor всех рисунков словаря в нужных весах: рисунок => [вес => путь]. */
-    private function glyphs(): ?array
+    /** Символы SF всех смыслов во всех их весах: имя => true (виды транспорта — свои, `Icons::OWN`). */
+    private function wanted(): array
     {
         $want = [];
         foreach (Icon::cases() as $icon) {
-            if (isset(Icons::OWN[$icon->glyph()])) {
-                continue;
-            }
             foreach ($icon->weights() as $weight) {
-                $want[$icon->glyph()][$weight] = true;
+                if ($sf = Icons::sf($icon, $weight)) {
+                    $want[$sf[0]] = true;
+                }
             }
         }
         ksort($want);
-        $out = [];
-        foreach ($want as $glyph => $weights) {
-            foreach (['regular', 'fill', 'bold'] as $weight) {
-                if (! isset($weights[$weight])) {
-                    continue;
-                }
-                $file = base_path(self::PHOSPHOR."/{$weight}/{$glyph}".($weight === 'regular' ? '' : "-{$weight}").'.svg');
-                if (! is_file($file)) {
-                    $this->error("Нет рисунка Phosphor «{$glyph}» ({$weight}): {$file}");
 
-                    return null;
-                }
-                preg_match_all('/<path d="([^"]+)"/', file_get_contents($file), $m);
-                $out[$glyph][$weight] = implode('', $m[1]);
+        return $want;
+    }
+
+    /** Плоские пути символов SF из кэша `resources/icons/sf-symbols.json` (его пишет `node scripts/sf-symbols.mjs`): имя => путь. */
+    private function glyphs(): ?array
+    {
+        $cache = is_file(base_path(self::SF)) ? json_decode(file_get_contents(base_path(self::SF)), true) : [];
+        $out = [];
+        foreach (array_keys($this->wanted()) as $name) {
+            if (empty($cache[$name]['d'])) {
+                $this->error("Нет символа SF «{$name}» в ".self::SF.': node scripts/sf-symbols.mjs');
+
+                return null;
             }
+            $out[$name] = [$cache[$name]['d'], (float) ($cache[$name]['fit'] ?? 1)];
         }
 
         return $out;
@@ -105,13 +110,11 @@ final class IconsCommand extends Command
     private function glyphsPhp(array $glyphs): string
     {
         $rows = '';
-        foreach ($glyphs as $glyph => $weights) {
-            $rows .= "        '{$glyph}' => [";
-            $rows .= implode(', ', array_map(fn ($w, $d) => "'{$w}' => '{$d}'", array_keys($weights), $weights));
-            $rows .= "],\n";
+        foreach ($glyphs as $name => [$d, $fit]) {
+            $rows .= "        '{$name}' => ['{$d}', {$fit}],\n";
         }
 
-        return "<?php\n\nnamespace App\\Support;\n\n/**\n * Пути Phosphor (MIT, `@phosphor-icons/core`) для словаря `Icon`, поле 256. Собирает `php artisan icons:build` — руками не править.\n */\nfinal class IconGlyphs\n{\n    public const ALL = [\n{$rows}    ];\n}\n";
+        return "<?php\n\nnamespace App\\Support;\n\n/**\n * Плоские пути SF Symbols 7.2 (сетка 32, вырезы масок уже вычтены) и оптический\n * размер символа (`fit`, ровняет площадь рисунка) для словаря `Icon`. Собирает `php artisan icons:build`\n * из `resources/icons/sf-symbols.json` — руками не править.\n */\nfinal class IconGlyphs\n{\n    public const ALL = [\n{$rows}    ];\n}\n";
     }
 
     /** `--i-<смысл>[--fill|--bold][--<цвет>]` — каждая такая переменная, что встречается в стилях. */

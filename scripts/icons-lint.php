@@ -8,6 +8,8 @@
  * - свой `<svg>` в шаблонах и скриптах мимо двери (кроме того, что не значок: логотипы, картинки, схемы — `ALLOWED`; анимация
  *   или узор — пометкой «не значок» в той же или прошлой строке);
  * - `data:image/svg` в стилях мимо `resources/css/icons.css` (форма, а не значок, — с пометкой «не значок» в той же или прошлой строке);
+ * - значок символом текста (20.12.2026, владелец: «прям ВСЕ, даже стрелочки»): `×`, `✓`, `‹`, `›`, `⌄`, `▾`, `↗`, `⋯` одни внутри тега
+ *   или кнопки в шаблоне, строкой в JS, `content:` в стилях — только символ SF через дверь; `→` между числами и `×` умножения — текст;
  * - отставшие `IconGlyphs`, `icons.css`, `icon-map.js` (`php artisan icons:build --check`).
  * Выход 1 и список мест — если хоть что-то не так.
  *
@@ -29,9 +31,7 @@ const ALLOWED = [
     'resources/views/components/whatsapp/logo.blade.php',      // знак WhatsApp
     'resources/views/components/offer/migtorg-mark.blade.php', // знак Мигторга
     'resources/views/components/ui/pay-mark.blade.php',        // знаки СБП, SberPay, карт
-    'resources/views/components/ui/spark.blade.php',           // знак XCAR
     'resources/views/components/ui/spinner.blade.php',         // кольцо ожидания
-    'resources/views/components/ice/flake.blade.php',          // снежинка заморозки — рисунок
     'resources/views/components/park/yard-plan.blade.php',     // схема парковки
     'resources/views/park/yards/plan-edit.blade.php',          // редактор схемы
     'resources/js/lib/updating.js',                            // кольцо обновления
@@ -78,9 +78,28 @@ $walk = function (string $dir, string $ext) use ($root) {
     return $out;
 };
 
+/** Символ-значок текстом: один (с пробелами) между тегами, в строке JS или в `content:` стилей. */
+const GLYPHS = '×|✓|✔|✕|✖|‹|›|⌄|▾|▴|↗|⋯|✦|✨|★|☆';
+$glyphText = function (string $src, string $at, string $kind) use (&$bad, $line) {
+    $src = preg_replace_callback('/\{\{--.*?--\}\}|\/\*.*?\*\//s', fn ($m) => str_repeat("\n", substr_count($m[0], "\n")), $src);
+    $re = match ($kind) {
+        'blade' => '/>\s*(?:'.GLYPHS.')\s*<|\s(?:'.GLYPHS.')<\/(?:button|a|span)>|>\s*\+\s*<\/button>/u',
+        'js' => '/[\'"`>]\s*(?:'.GLYPHS.')\s*[\'"`<]/u',
+        'css' => '/content:\s*[\'"][^\'"]*(?:'.GLYPHS.'|!|\+)[^\'"]*[\'"]|--mark-glyph/u',
+    };
+    if (preg_match_all($re, $src, $m, PREG_OFFSET_CAPTURE)) {
+        foreach ($m[0] as [$hit, $off]) {
+            $bad[] = $at.':'.$line($src, $off).': значок символом текста «'.trim(strip_tags($hit), " <>'\"`").'» — символ SF через дверь (x-ui.icon, icon(), var(--i-…))';
+        }
+    }
+};
+
 foreach ($walk('resources/views', '.blade.php') as $file) {
     $src = file_get_contents($file);
     $at = $rel($file);
+    if (! str_starts_with($at, 'resources/views/emails/')) {
+        $glyphText($src, $at, 'blade');
+    }
     preg_match_all('/<x-[\w.:-]+\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*>/s', $src, $tags, PREG_OFFSET_CAPTURE);
     foreach ($tags[0] as [$tag, $off]) {
         $isIcon = (bool) preg_match('/^<x-ui\.(icon|row-icon)\b/', $tag);
@@ -152,6 +171,7 @@ foreach ($walk('resources/js', '.js') as $file) {
         continue;
     }
     $src = file_get_contents($file);
+    $glyphText($src, $at, 'js');
     preg_match_all("/\bicon\(\s*'([^']+)'/", $src, $m, PREG_OFFSET_CAPTURE);
     foreach ($m[1] as [$v, $off]) {
         $check(preg_replace('/--(fill|bold)$/', '', $v), $at.':'.$line($src, $off));
@@ -171,6 +191,7 @@ foreach (glob("$root/resources/css/*.css") as $file) {
     if ($at === 'resources/css/icons.css') {
         continue;
     }
+    $glyphText(file_get_contents($file), $at, 'css');
     $rows = file($file);
     foreach ($rows as $i => $row) {
         if (str_contains($row, 'data:image/svg') && ! str_contains($row, 'не значок') && ! str_contains($rows[$i - 1] ?? '', 'не значок')) {

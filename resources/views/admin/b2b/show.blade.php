@@ -29,9 +29,9 @@
         return (int) (round($v / 10_000) * 10_000);
     };
     $sheets = collect([$cur])->filter()->map(fn ($t) => ['id' => 'b2b-term-'.$t->id, 'term' => $t])->push(['id' => 'b2b-term-new', 'term' => null]);
-    // «×» сразу за названием (01.12.2026, владелец: «непонятно как удалять условия и убирать диапазоны»).
+    // Крестик сразу за названием (01.12.2026, владелец: «непонятно как удалять условия и убирать диапазоны»).
     $x = fn (string $action, string $confirm) => '<form method="post" action="'.e($action).'" class="b2b-x-form" data-turbo-confirm="'.e($confirm).'" data-turbo-confirm-danger>'
-        .csrf_field().method_field('delete').'<button class="b2b-x" aria-label="Убрать" data-turbo-confirm-danger>×</button></form>';
+        .csrf_field().method_field('delete').'<button class="b2b-x" aria-label="Убрать" data-turbo-confirm-danger>'.\App\Support\Icons::svg('remove', '', 'size-4').'</button></form>';
     $dropAsk = fn (int $i) => 'Убрать диапазон «'.$rangeLabel($i).'»? Надбавка соседнего займёт его место';
     $open = fn (string $sid) => 'data-controller="emit" data-action="emit#send" data-emit-event-param="'.$sid.':open"';
 @endphp
@@ -79,10 +79,10 @@
                             {!! $x($base.'/conditions/'.$r['key'], 'Убрать условие «'.$r['name'].'» у варианта «'.$cur->name.'»?') !!}
                         </span>
                         @if ($r['kind'] === 'check')
-                            <span class="b2b-pval"><span class="b2b-yes">✓</span></span>
+                            <span class="b2b-pval"><x-ui.icon name="done" bold class="b2b-yes size-4"/></span>
                         @else
                             <button type="button" class="b2b-pval" {!! $open('b2b-cc-'.$r['key']) !!}>
-                                <span @class(['b2b-yes' => $r['value'] === null])>{{ $r['value'] ?? '✓' }}</span><x-ui.chevron/>
+                                @if ($r['value'] === null)<x-ui.icon name="done" bold class="b2b-yes size-4"/>@else<span>{{ $r['value'] }}</span>@endif<x-ui.chevron/>
                             </button>
                         @endif
                     </div>

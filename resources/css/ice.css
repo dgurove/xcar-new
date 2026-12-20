@@ -75,8 +75,8 @@ dialog.ice[open] .ice-drip { animation: ice-drip 3.2s 2.4s ease-in infinite; }
 .ice-zone .badge { background: var(--color-ice); }
 .ice-pulse { animation: ice-pulse .38s var(--ease-out); }
 @keyframes ice-pulse { 35% { transform: scale(.94); } }
-/* снежинка заморозки — рисунок, не значок */
-:root { --ice-flake: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M12 12V2M12 7.5L9.06 5.8M12 7.5l2.94-1.7M12 12l8.66-5M15.9 9.75v-3.4M15.9 9.75l2.94 1.7M12 12l8.66 5M15.9 14.25l2.94-1.7M15.9 14.25v3.4M12 12v10M12 16.5l2.94 1.7M12 16.5l-2.94 1.7M12 12l-8.66 5M8.1 14.25v3.4M8.1 14.25l-2.94-1.7M12 12L3.34 7M8.1 9.75l-2.94 1.7M8.1 9.75v-3.4'/%3E%3C/svg%3E"); }
+/* снежинка заморозки — символ SF смыслом `freeze` (resources/css/icons.css) */
+:root { --ice-flake: var(--i-freeze); }
 
 /* Строка «Аккаунт заморожен» под подтверждением (вариант 4 макетов): значок в ледяном кружке, нажатие — окно. */
 .ice-line { display: flex; width: 100%; align-items: center; gap: .75rem; text-align: left; color: var(--color-ink); }

@@ -185,9 +185,9 @@ export default class extends Controller {
             node.classList.remove('is-uploading');
             node.classList.add('is-failed');
             node.title = e.message || 'Не загрузилось';
-            // Не грузится совсем (файл не тот) — «×» убирает его, отчёт уходит без него.
+            // Не грузится совсем (файл не тот) — крестик убирает его, отчёт уходит без него.
             if (!node.querySelector('.report-drop')) {
-                const drop = Object.assign(document.createElement('button'), { type: 'button', className: 'report-drop', textContent: '×' });
+                const drop = Object.assign(document.createElement('button'), { type: 'button', className: 'report-drop', innerHTML: icon('close', 'size-3.5', 'bold') });
                 drop.setAttribute('aria-label', 'Убрать');
                 drop.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); node.remove(); this.count(); });
                 node.append(drop);
@@ -226,7 +226,7 @@ export default class extends Controller {
         if (this.pending) {
             this.submitTarget.textContent = `Загружается ${this.pending} ${plural(this.pending, ['файл', 'файла', 'файлов'])}`;
         } else if (failed) {
-            this.submitTarget.textContent = `Не загрузилось ${failed}: красное нажать, чтобы повторить, или ×`;
+            this.submitTarget.textContent = `Не загрузилось ${failed}: красное нажать, чтобы повторить, или убрать крестиком`;
         } else {
             const parts = [photos ? `${photos} фото` : '', docs ? `${docs} ${plural(docs, ['документ', 'документа', 'документов'])}` : ''].filter(Boolean);
             this.submitTarget.textContent = parts.length ? `Отправить ${parts.join(' и ')}` : 'Отправить отчёт';

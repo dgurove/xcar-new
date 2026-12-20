@@ -15,7 +15,7 @@ const BLACK = '#000000';
 const SURFACES = ['site', 'crm', 'park', 'logistics', 'partner', 'chat', 'mail', 'pay', 'tasks'];
 
 // Ярлыки манифеста по поверхностям → смыслы значков; тот же список — в PwaController::manifest.
-const SHORTCUT_ICONS = { site: ['cat-car', 'chat', 'notifications'], crm: ['cat-car', 'mail', 'chat', 'wallet'], park: ['label', 'cat-car'], logistics: ['cat-car'], partner: ['cat-car'], chat: ['chat'], mail: ['mail'], pay: ['wallet'], tasks: ['notifications'] };
+const SHORTCUT_ICONS = { site: ['cat-car', 'chat', 'notifications'], crm: ['cat-car', 'mail', 'chat', 'wallet'], park: ['label', 'cat-car'], logistics: ['logistics'], partner: ['cat-car'], chat: ['chat'], mail: ['mail'], pay: ['wallet'], tasks: ['notifications'] };
 
 // Экраны iPhone в точках и плотности; тот же список — в components/ui/startup.blade.php.
 const SCREENS = [
@@ -49,12 +49,31 @@ function kitIcons() {
 
 const kit = kitIcons();
 
+// Ярлыки: заливка кита в безопасной зоне на чёрном.
+async function shortcuts(name, out) {
+    for (const icon of SHORTCUT_ICONS[name]) {
+        const kitIcon = kit[icon];
+        if (!kitIcon) throw new Error(`нет значка «${icon}» в словаре App\\Support\\Icon`);
+        // поле значка бывает не от нуля (символы SF: сетка 32 с полем) — вложенным svg со своим viewBox
+        const s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96"><rect width="96" height="96" fill="${BLACK}"/><svg x="21.6" y="21.6" width="52.8" height="52.8" viewBox="${kitIcon.box}" overflow="visible" fill="white">${kitIcon.inner.replaceAll('currentColor', 'white')}</svg></svg>`;
+        await sharp(Buffer.from(s)).png().toFile(out(`shortcut-${icon}.png`));
+    }
+}
+
+
+// `--shortcuts` — только ярлыки (сменились значки словаря), остальное не трогать
+const onlyShortcuts = process.argv.includes('--shortcuts');
+
 for (const name of SURFACES) {
     const svg = readFileSync(at(`../resources/icons/${name}.svg`), 'utf8');
     const buf = Buffer.from(svg);
     const dir = at(`../public/pwa/${name}/`);
     mkdirSync(dir, { recursive: true });
     const out = (file) => dir + file;
+    if (onlyShortcuts) {
+        await shortcuts(name, out);
+        continue;
+    }
 
     writeFileSync(out('favicon.svg'), svg);
     for (const size of [192, 512, 1024]) await sharp(buf).resize(size, size).png().toFile(out(`icon-${size}.png`));
@@ -74,15 +93,10 @@ for (const name of SURFACES) {
     const mono = existsSync(own) ? readFileSync(own, 'utf8') : svg.replace(/<rect[^>]*\/>\s*/, '').replace(/fill="(white|black|#97BF0D)"/g, 'fill="white"');
     await sharp(Buffer.from(mono)).resize(512, 512).png().toFile(out('icon-mono-512.png'));
 
-    // Ярлыки: заливка кита в безопасной зоне на чёрном.
-    for (const icon of SHORTCUT_ICONS[name]) {
-        const kitIcon = kit[icon];
-        if (!kitIcon) throw new Error(`нет значка «${icon}» в словаре App\\Support\\Icon`);
-        const box = +kitIcon.box.split(' ')[2];
-        const s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${box} ${box}" width="96" height="96"><rect width="${box}" height="${box}" fill="${BLACK}"/><g transform="translate(${box * 0.225} ${box * 0.225}) scale(.55)" fill="white">${kitIcon.inner.replaceAll('currentColor', 'white')}</g></svg>`;
-        await sharp(Buffer.from(s)).png().toFile(out(`shortcut-${icon}.png`));
-    }
+    await shortcuts(name, out);
 }
+
+if (onlyShortcuts) process.exit(0);
 
 // Знаки CRM и P для шапки: без фона, обрезаны по знаку, в двух цветах (как xcar.svg / xcar-white.svg).
 for (const name of ['crm', 'park', 'logistics']) {

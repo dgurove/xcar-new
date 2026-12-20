@@ -208,9 +208,9 @@
     <p class="compose-status" role="alert" data-compose-send-target="error" hidden></p>
     <div class="compose-foot">
         {{-- «Отправить» ждёт настоящей отправки (15.11.2026, владелец: «пока письмо не отправилось, редактор тупо не закрывается,
-             анимация — в редакторе при нажатии на „Отправить“»): крутилка «Отправляем», ушло — зелёная с галкой «Отправлено». --}}
+             анимация — в редакторе при нажатии на „Отправить“»): крутилка «Отправляем», ушло — зелёная с галкой SF «Отправлено». --}}
         <button type="submit" class="btn btn-accent btn-s compose-send" data-compose-send-target="button" @if ($sendWarn !== '') {{ \App\Offers\Warnings::html($sendWarn, ($plan ?? null) ? 'Да, запланировать' : 'Да, отправить') }} @endif>
-            <svg class="compose-send-mark" viewBox="0 0 24 24" aria-hidden="true"><circle class="compose-send-ring" cx="12" cy="12" r="9"/><path class="compose-send-tick" d="M7.5 12.4l3 3 6-6.4"/></svg>{{-- не значок: галка рисуется по линии анимацией --}}
+            <span class="compose-send-mark"><svg class="compose-send-ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>{{-- не значок: кольцо ожидания --}}<x-ui.icon name="recommended" class="compose-send-tick size-full"/></span>
             <span class="compose-send-label" data-compose-send-target="label">{{ ($plan ?? null) ? 'Запланировать' : 'Отправить' }}</span>
         </button>
         <button type="button" class="compose-tool" data-action="photos#pick" aria-label="Приложить файл" title="Приложить файл"><x-ui.icon name="attach" class="size-5"/></button>

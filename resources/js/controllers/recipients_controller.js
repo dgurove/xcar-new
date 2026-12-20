@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { getJson } from '../lib/http.js';
+import { icon } from '../lib/icon';
 
 // Адресаты письма тегами, как в Gmail (28.10.2026, владелец: «пробел ставишь — почта превращается в тег»). Поле формы —
 // прежнее скрытое `to` / `cc` через запятую (сервер и черновик его и читают); теги рисуются отсюда. Пробел, запятая, «;»,
@@ -72,7 +73,7 @@ export default class extends Controller {
             x.type = 'button';
             x.className = 'recipient-x';
             x.setAttribute('aria-label', 'Убрать');
-            x.textContent = '×';
+            x.innerHTML = icon('remove', 'size-3.5');
             x.addEventListener('click', (e) => { e.stopPropagation(); this.list.splice(i, 1); this.render(); this.sync(); });
             chip.append(label, x);
             this.inputTarget.before(chip);

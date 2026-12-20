@@ -27,7 +27,7 @@
             <span class="tab-mark">
                 @if ($tab['icon'] ?? null)
                     {{-- Раздел со значком (CRM, 16.11.2026; смыслы `tab-*`, Fluent filled): у текущего тот же значок зелёным, как в iOS; числа позиций нет. --}}
-                    <x-ui.icon :name="$tab['icon']" :bold="$tab['bold'] ?? false" class="tab-icon size-[25px]"/>
+                    <x-ui.icon :name="$tab['icon']" :bold="$tab['bold'] ?? false" class="tab-icon size-[28px]"/>
                 @elseif (isset($totals[$tab['href']]))
                     <span class="tab-count nums" data-total="{{ $tab['href'] }}">{{ \App\Support\Nav::short($totals[$tab['href']]) }}</span>
                 @else

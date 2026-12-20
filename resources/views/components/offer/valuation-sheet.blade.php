@@ -7,7 +7,7 @@
      сохранения — экран «Готово». Перетаскивание и ⌘V — в любом месте окна. --}}
 @php
     $steps = ['clean' => 'Убираем лишнее', 'match' => 'Ищем предложения', 'drop' => 'Убираем ненайденные', 'value' => 'Ставим оценочные', 'floor' => 'Считаем закупочные', 'done' => 'Готово'];
-    $ring = '<span class="valuation-mark"><span class="valuation-ring"></span><svg viewBox="0 0 24 24" class="valuation-tick"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{{-- не значок: галка рисуется по линии анимацией --}}</span>';
+    $ring = '<span class="valuation-mark"><span class="valuation-ring"></span>'.\App\Support\Icons::svg('done', 'bold', 'valuation-tick').'</span>';
 @endphp
 <x-ui.sheet id="valuation" title="Оценка" tall class="sheet-valuation">
     <div class="valuation" data-controller="valuation" data-valuation-url-value="/offers/valuations/preview" data-valuation-file-url-value="/offers/valuations/file"
@@ -99,7 +99,7 @@
         {{-- 4. Готово. --}}
         <section class="valuation-pane valuation-done" data-valuation-target="done" hidden>
             <div class="valuation-done-body">
-                <svg viewBox="0 0 64 64" class="valuation-ok"><circle cx="32" cy="32" r="28"/><path d="M19 33l9 9 17-19"/></svg>{{-- не значок: галка рисуется по линии анимацией --}}
+                <x-ui.icon name="done-circle" class="valuation-ok sf-draw size-16"/>
                 <h3 data-valuation-target="doneTitle"></h3>
                 <p class="text-ink-muted" data-valuation-target="doneSub"></p>
             </div>

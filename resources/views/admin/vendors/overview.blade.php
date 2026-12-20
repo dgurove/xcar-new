@@ -9,7 +9,7 @@
         @if ($vendor->defaultTags->isNotEmpty())
             <div class="row justify-between gap-3"><span class="shrink-0 text-ink-muted">Метки</span><span class="flex flex-wrap justify-end gap-1">@foreach ($vendor->defaultTags as $t)<span class="tag" style="{{ \App\Offers\Tag::style($t->color) }}">{{ $t->name }}</span>@endforeach</span></div>
         @endif
-        @if ($park)<a href="{{ $park }}" class="row justify-between" data-turbo="false"><span class="text-accent-text">Реквизиты, хранение, прайс</span><span class="text-accent-text">↗</span></a>@endif
+        @if ($park)<a href="{{ $park }}" class="row justify-between" data-turbo="false"><span class="text-accent-text">Реквизиты, хранение, прайс</span><x-ui.icon name="open-in" class="size-5 shrink-0 text-accent-text"/></a>@endif
     </div>
     @if ($vendor->mailAccount || $vendor->senders)
         <div class="list-head">Почта</div>

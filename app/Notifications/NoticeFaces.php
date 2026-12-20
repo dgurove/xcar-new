@@ -158,7 +158,7 @@ final class NoticeFaces
             str_contains($path, '/money') => 'wallet',
             str_contains($path, '/mail') || str_contains($path, 'letters') => 'mail',
             str_contains($path, '/deals') => 'deal',
-            str_contains($path, 'logistics') || str_contains($path, '/transports') => 'cat-car',
+            str_contains($path, 'logistics') || str_contains($path, '/transports') => 'logistics',
             str_contains($path, '/offers') => 'cat-car',
             default => 'notifications',
         };

@@ -312,6 +312,8 @@
   --lift-tint: 0 2px 10px color-mix(in srgb, var(--color-accent) 45%, transparent);
   --float-bg: #fff;
   --lift-float: 0 1px 3px rgb(0 0 0 / .05), 0 8px 24px rgb(0 0 0 / .1);
+  /* Матовое стекло (`surface-glass`): сколько фона парящего, блик края, тень. */
+  --frost-alpha: 68%; --frost-rim: inset 0 .5px 0 rgb(255 255 255 / .8), inset 0 -.5px 0 rgb(255 255 255 / .35); --lift-frost: 0 6px 28px rgb(0 0 0 / .08);
   --float-gap: max(.5rem, calc(var(--safe-bottom) - .8125rem));
   --float-inset: 1rem;
   /* Меню и поповеры (16.12.2026, iOS 26: меню растёт из кнопки, скругление около 28, подсветка пункта — плашкой внутри). */
@@ -421,6 +423,7 @@ html.kb-open { --home-gap: 0px; }
   /* Парящее (таб-бар, кнопки шапки телефона, строка ввода чата) идёт поверх содержимого — сплошное. */
   --float-bg: #252525;
   --lift-float: 0 8px 24px rgb(0 0 0 / .55);
+  --frost-alpha: 62%; --frost-rim: inset 0 .5px 0 rgb(255 255 255 / .14); --lift-frost: 0 8px 28px rgb(0 0 0 / .45);
   --menu-bg: var(--color-surface-2);
   --shadow-drop: 0 0 1px 0 rgb(0 0 0 / .5), 0 2px 6px 0 rgb(0 0 0 / .5),
                  0 16px 24px 0 rgb(0 0 0 / .6);
@@ -448,6 +451,17 @@ html.kb-open { --home-gap: 0px; }
 @utility surface-group { background: var(--color-surface); border-radius: var(--radius-group); }
 @utility surface-control { background: var(--control-bg); color: var(--control-ink); box-shadow: var(--control-edge), var(--lift-control); }
 @utility surface-float { background: var(--float-bg); color: var(--control-ink); box-shadow: var(--control-edge), var(--lift-float); }
+/* Матовое стекло парящего — таб-бар (20.12.2026, владелец выбрал вариант «Б» по макету рядом с App Store: «почему у Apple красивее»,
+   «прозрачность и блюр, но не нагружая рендер»): фон парящего на просвет, под ним размытый список светлее, блик по краю внутри,
+   тень мягче и шире. Размытие — один небольшой слой (капсула ≈5 % экрана, на ПК её нет), второе на экране после `.top-glass`;
+   у детей своего размытия нет. Без `backdrop-filter` и при «Уменьшить прозрачность» — глухая капсула `surface-float`. */
+@utility surface-glass {
+  background: color-mix(in srgb, var(--float-bg) var(--frost-alpha), transparent); color: var(--control-ink);
+  -webkit-backdrop-filter: saturate(180%) blur(16px); backdrop-filter: saturate(180%) blur(16px);
+  box-shadow: var(--control-edge), var(--frost-rim), var(--lift-frost);
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { background: var(--float-bg); }
+  @media (prefers-reduced-transparency: reduce) { background: var(--float-bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
 /* Цветное — выбранная пилюля, текущий раздел шапки, главная кнопка (16.12.2026, владелец: «само выделение некрасивое»): как
    prominent-кнопка iOS, сплошная заливка акцентом и белый текст, без серой обводки (до того лайм ложился поверх `surface-control`
    с серой обводкой). Край — светлая обводка внутри (`--tint-edge`, 16.12.2026: вместо блика сверху), тень — свечение цвета заливки (`--lift-tint`; 16.12.2026,
@@ -501,7 +515,7 @@ html.kb-open { --home-gap: 0px; }
 @layer base {
   /* Значок спрайтом (`Support\Icons`, 21.10.2026; с 14.12.2026 все залитые — Phosphor): краска классом, а не атрибутами у каждого
      из сотен значков; слой base — как у атрибутов, любое правило компонента сильнее. */
-  .i { fill: currentColor; }
+  .i { fill: currentColor; overflow: visible; }
   /* Треугольник у <summary>: `list-none` его прячет везде, кроме Safari — там нужен свой псевдоэлемент (07.10.2026: на iPhone
      у «Расклада» и «Ещё N» стоял чёрный ▶ рядом с нашей стрелкой). */
   summary.list-none::-webkit-details-marker { display: none; }
@@ -772,7 +786,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* Пустые блоки машины одной строкой (`empty_blocks_controller`): названия блоков чипами с «+». */
   .empty-blocks { @apply flex flex-wrap items-center gap-1.5 surface-group px-4 py-3; }
   .empty-blocks-chip { @apply text-accent-text; }
-  .empty-blocks-chip::before { content: '+'; margin-right: .25rem; }
+  .empty-blocks-chip::before { content: ''; display: inline-block; width: .875em; height: .875em; margin-right: .25rem; vertical-align: -.0625em; background: currentColor; -webkit-mask: var(--i-add) center / contain no-repeat; mask: var(--i-add) center / contain no-repeat; }
   /* «Заявленная, минимальная, доля, метки» в блоке «Цены» окошка черновика — свёрнуто строкой с шевроном. */
   .price-more > summary { list-style: none; width: fit-content; }
   .price-more > summary::-webkit-details-marker { display: none; }
@@ -1366,31 +1380,19 @@ html.is-refreshing .load-line { visibility: hidden; }
   @media (hover: hover) { .vin-magic:not(:disabled):hover { background: var(--color-accent-hover); } }
   .vin-magic.is-busy, .vin-magic.is-busy:hover { color: var(--color-accent); background: var(--color-chrome); box-shadow: none; }
   .dark .vin-magic.is-busy, .dark .vin-magic.is-busy:hover { background: #fff; }
-  .vin-magic svg { width: 1.125rem; height: 1.125rem; overflow: visible; }
-  .vin-magic svg path { transform-box: fill-box; transform-origin: center; }
   .vin-box.is-scanning .field-input {
     background: linear-gradient(90deg, var(--color-surface-3) 0, var(--color-accent-soft) 50%, var(--color-surface-3) 100%) 0 0 / 200% 100%;
   }
   @media (prefers-reduced-motion: no-preference) {
     .vin-magic.is-ready { animation: vin-knock .5s cubic-bezier(.2,.8,.2,1) 1; }
     .vin-box.is-scanning .field-input { animation: vin-shimmer 1s linear infinite; }
-    .vin-magic.is-busy svg { animation: spark-glow 1.6s ease-in-out infinite; }
-    .vin-magic.is-busy .spark-1 { animation: spark-big 1.6s ease-in-out infinite; }
-    .vin-magic.is-busy .spark-2 { --dx: 2px; --dy: -2px; animation: spark-blink 1.6s ease-in-out infinite; }
-    .vin-magic.is-busy .spark-3 { --dx: 2px; --dy: 2px; animation: spark-blink 1.6s ease-in-out infinite .55s; }
-    .vin-magic.is-busy .spark-4 { --dx: -2px; --dy: -2px; animation: spark-blink 1.6s ease-in-out infinite 1.1s; }
+    .vin-magic.is-busy .spark { animation: spark-glow 1.6s ease-in-out infinite; }
     .field-filled .field-input, .field-filled.field-input { animation: field-glow 1.2s ease-out 1; }
     .vin-magic.is-shaking { animation: vin-shake .4s ease-in-out 1; }
   }
-  /* Искра x-ui.spark — та же, что у VIN; у предка .spark-busy колдует, как VIN при расшифровке. */
-  .spark { overflow: visible; }
-  .spark path { transform-box: fill-box; transform-origin: center; }
+  /* Искры x-ui.spark — символ SF `sparkles`, тот же у VIN; у предка .spark-busy колдуют (пульс со свечением), как VIN при расшифровке. */
   @media (prefers-reduced-motion: no-preference) {
     .spark-busy .spark { animation: spark-glow 1.6s ease-in-out infinite; }
-    .spark-busy .spark-1 { animation: spark-big 1.6s ease-in-out infinite; }
-    .spark-busy .spark-2 { --dx: 2px; --dy: -2px; animation: spark-blink 1.6s ease-in-out infinite; }
-    .spark-busy .spark-3 { --dx: 2px; --dy: 2px; animation: spark-blink 1.6s ease-in-out infinite .55s; }
-    .spark-busy .spark-4 { --dx: -2px; --dy: -2px; animation: spark-blink 1.6s ease-in-out infinite 1.1s; }
   }
   /* Скан паспорта (x-billing.passport-scan, 11.10.2026): две плитки над полями — разворот с фото и прописка. Пустая —
      значок камеры на мягком фоне, с файлом — миниатюра; подпись под ней, справа искра, пока читаем. */
@@ -1458,12 +1460,6 @@ html.is-refreshing .load-line { visibility: hidden; }
      луча — четверть оборота за цикл, вращение без шва), три малые вспыхивают
      по очереди, каждая отлетая от центра, — блик бежит по граням. */
   @keyframes spark-glow { 0%, 100% { transform: scale(1.1); filter: drop-shadow(0 0 0 transparent); } 50% { transform: scale(1.3); filter: drop-shadow(0 0 6px var(--color-accent)); } }
-  @keyframes spark-big { 0% { transform: scale(.8) rotate(0); opacity: .8; } 50% { transform: scale(1.15) rotate(45deg); opacity: 1; } 100% { transform: scale(.8) rotate(90deg); opacity: .8; } }
-  @keyframes spark-blink {
-    0%, 60%, 100% { transform: scale(0); opacity: 0; translate: 0 0; }
-    20% { transform: scale(1.7); opacity: 1; translate: var(--dx) var(--dy); }
-    42% { transform: scale(.9); opacity: .7; translate: 0 0; }
-  }
   @keyframes field-glow { 0% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 55%, transparent); background-color: var(--color-accent-soft); } 100% { box-shadow: 0 0 0 3px transparent; } }
   @keyframes vin-shake { 25% { translate: -3px 0; } 75% { translate: 3px 0; } }
 
@@ -2239,7 +2235,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .valuation-file .valuation-mark { @apply size-6; }
   .valuation-file[data-state="read"] .valuation-ring { border-top-color: var(--color-accent); animation: spin .8s linear infinite; }
   .valuation-file:not([data-state="read"]) .valuation-ring { @apply hidden; }
-  .valuation-file[data-state="done"] .valuation-tick { @apply block; animation: valuation-draw .35s ease-out forwards; }
+  .valuation-file[data-state="done"] .valuation-tick { @apply block; animation: sf-draw .35s ease-out both; }
   .valuation-file[data-state="fail"] .row-sub { color: var(--color-danger); }
   .valuation-file[data-state="read"] .valuation-file-x, .valuation-file[data-state="done"] .valuation-file-x { @apply hidden; }
   .valuation-file:not([data-state="done"]) .valuation-tick { @apply hidden; }
@@ -2253,14 +2249,12 @@ html.is-refreshing .load-line { visibility: hidden; }
   .valuation-ring { @apply size-4 rounded-full; border: 2px solid color-mix(in oklab, var(--color-ink) 14%, transparent); }
   .valuation-step[data-state="run"] .valuation-ring { border-top-color: var(--color-accent); animation: spin .8s linear infinite; }
   .valuation-step[data-state="done"] .valuation-ring { @apply hidden; }
-  .valuation-tick { @apply absolute inset-0 hidden size-full; fill: none; stroke: var(--color-accent); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; stroke-dashoffset: 24; }
-  .valuation-step[data-state="done"] .valuation-tick { @apply block; animation: valuation-draw .35s ease-out forwards; }
+  .valuation-tick { @apply absolute inset-0 hidden size-full; color: var(--color-accent); }
+  .valuation-step[data-state="done"] .valuation-tick { @apply block; animation: sf-draw .35s ease-out both; }
   .valuation-lines { @apply mt-4 max-h-[40dvh] overflow-hidden text-sm; mask-image: linear-gradient(to bottom, #000 80%, transparent); }
   .valuation-line { @apply truncate rounded-md px-2 py-0.5 text-ink-muted transition-colors duration-300; }
   .valuation-line.is-kept { @apply text-ink; --side: var(--color-accent); --side-w: 3px; }
-  .valuation-ok { @apply size-16 flex-none; fill: none; stroke: var(--color-accent); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
-  .valuation-ok circle { stroke-dasharray: 176; stroke-dashoffset: 176; animation: valuation-draw .5s ease-out forwards; }
-  .valuation-ok path { stroke-dasharray: 44; stroke-dashoffset: 44; animation: valuation-draw .3s .35s ease-out forwards; }
+  .valuation-ok { @apply flex-none; color: var(--color-accent); }
   .valuation-done-body { @apply flex flex-1 flex-col items-center justify-center gap-2 py-10 text-center; }
 
   .valuation-done-body h3 { @apply mt-2 text-lg; }
@@ -2328,8 +2322,10 @@ html.is-refreshing .load-line { visibility: hidden; }
     .valuation-card-head .valuation-choice { @apply w-full; }
     .valuation-bar .btn { @apply whitespace-normal text-center leading-tight; }
   }
-  @keyframes valuation-draw { to { stroke-dashoffset: 0; } }
-  @media (prefers-reduced-motion: reduce) { .valuation-tick, .valuation-ok circle, .valuation-ok path { animation: none !important; stroke-dashoffset: 0; } }
+  /* Появление символа SF «рисуется» (как Draw On у Apple): открывается слева направо. Своих штрихов с stroke-dasharray нет (20.12.2026). */
+  .sf-draw { animation: sf-draw .5s ease-out both; }
+  @keyframes sf-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  @media (prefers-reduced-motion: reduce) { .valuation-tick, .sf-draw { animation: none !important; } }
   .lot-field-btn { @apply flex size-9 items-center justify-center rounded-full transition-colors; background: color-mix(in oklab, #D6514A 18%, transparent); }
   /* «б/н» в пустом номере убытка у вендора без номеров (ТИТ): вписывает значение, лайм — глагол. */
   /* «б/н» — внутри поля справа, как ✨ у VIN (19.10.2026, владелец: «от кнопки б/н всё съезжает»): сетка формы не растёт. */
@@ -2396,15 +2392,16 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* Плашки внимания без заливки цветом (10.11.2026, владелец: «блеклым жёлтым заливаешь — вырвиглаз», выбрал вариант А):
      блок белый (на белом — серый), цвет — только кружок со значком слева (`.flash`, `.doc-alert`, `.box-urgent h2`).
      Строки таблиц и списков — полосой слева (вариант Б, `--stripe`). */
-  .flash { @apply relative block rounded-(--radius-l) bg-surface py-3 pr-4 text-ink; padding-left: 3rem; --mark: var(--color-open); --mark-glyph: '✓'; }
-  .flash::before, .doc-alert::before { content: var(--mark-glyph); position: absolute; left: 1rem; top: .8125rem; display: grid; place-items: center; width: 1.375rem; height: 1.375rem; border-radius: 999px; background: var(--mark); color: #fff; font-size: .8125rem; font-weight: 600; line-height: 1; }
+  .flash { @apply relative block rounded-(--radius-l) bg-surface py-3 pr-4 text-ink; padding-left: 3rem; --mark: var(--color-open); --mark-icon: var(--i-recommended); }
+  /* Метка плашки — залитый кружок SF цветом метки, знак в нём вырезан (20.12.2026: символы SF, а не буква «!» текстом). */
+  .flash::before, .doc-alert::before { content: ''; position: absolute; left: 1rem; top: .8125rem; width: 1.375rem; height: 1.375rem; background: var(--mark); -webkit-mask: var(--mark-icon) center / contain no-repeat; mask: var(--mark-icon) center / contain no-repeat; }
   .sheet .flash, .box .flash, .detail-card .flash { @apply bg-surface-2; }
-  .flash-open   { --mark: var(--color-open); --mark-glyph: '✓'; }
-  .flash-danger { --mark: var(--color-danger); --mark-glyph: '!'; }
-  .flash-accent { --mark: var(--color-accent); --mark-glyph: '✦'; }
-  .flash-urgent { --mark: var(--color-urgent); --mark-glyph: '!'; }
+  .flash-open   { --mark: var(--color-open); --mark-icon: var(--i-recommended); }
+  .flash-danger { --mark: var(--color-danger); --mark-icon: var(--i-attention); }
+  .flash-accent { --mark: var(--color-accent); --mark-icon: var(--i-info); }
+  .flash-urgent { --mark: var(--color-urgent); --mark-icon: var(--i-attention); }
   /* Только заголовок самого блока: шторки внутри него («Изменить подтверждение», «Контрпредложение») — без «!» (22.11.2026). */
-  .box-urgent > .box-head > h2::before { content: '!'; display: inline-grid; place-items: center; width: 1.375rem; height: 1.375rem; margin-right: .5rem; vertical-align: .125rem; border-radius: 999px; background: var(--color-urgent); color: #fff; font-size: .8125rem; font-weight: 600; line-height: 1; }
+  .box-urgent > .box-head > h2::before { content: ''; display: inline-block; width: 1.375rem; height: 1.375rem; margin-right: .5rem; vertical-align: -.3125rem; background: var(--color-urgent); -webkit-mask: var(--i-attention) center / contain no-repeat; mask: var(--i-attention) center / contain no-repeat; }
   .box-nested.box-urgent > .box-head > h2::before { content: none; }
   /* Строка с полосой слева — вариант Б. */
   .stripe, .box-nested.box-urgent { --side: var(--stripe, var(--color-urgent)); }
@@ -3395,15 +3392,13 @@ html.is-refreshing .load-line { visibility: hidden; }
   .pay-mark-big--ok { background: var(--color-accent); color: #10140a; animation: pay-pop .45s cubic-bezier(.3, 1.4, .5, 1) both; }
   .pay-mark-big--wait { background: var(--color-urgent); color: #fff; }
   .pay-mark-big--off { background: var(--color-surface-3); color: var(--color-ink-muted); }
-  .pay-mark-check { width: 2.375rem; height: 2.375rem; }
-  .pay-mark-check path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: pay-draw .45s .3s ease-out forwards; }
+  .pay-mark-check { animation-duration: .45s; animation-delay: .3s; }
   .pay-mark-ring { position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--color-accent); opacity: 0; animation: pay-ring 1.4s .45s ease-out 2; }
   @keyframes pay-pop { from { transform: scale(.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-  @keyframes pay-draw { to { stroke-dashoffset: 0; } }
   @keyframes pay-ring { from { transform: scale(.9); opacity: .8; } to { transform: scale(1.8); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) {
     .pay-mark-big--ok, .pay-mark-ring { animation: none; }
-    .pay-mark-check path { animation: none; stroke-dashoffset: 0; }
+    .pay-mark-check { animation: none; }
   }
 
   /* Пропуск: QR на плашке, состояние полосой сверху; факты и действия — плашками .list строками .row. */
@@ -3538,10 +3533,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* Причина отказа в CRM — словами менеджера, его репликой: пузырь входящего с острым углом у аватара. */
   .estimate-reason { @apply mt-4 whitespace-pre-line rounded-(--radius-l) rounded-tl-[4px] bg-surface-2 px-4 py-3 text-left; overflow-wrap: anywhere; }
   /* Отправили — галочка в круге рисуется, как в разборе «Из текста». */
-  .estimate-ok { @apply mb-3 size-14; fill: none; stroke: var(--color-accent); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
-  .estimate-ok circle { stroke-dasharray: 176; stroke-dashoffset: 176; animation: valuation-draw .5s ease-out forwards; }
-  .estimate-ok path { stroke-dasharray: 44; stroke-dashoffset: 44; animation: valuation-draw .3s .35s ease-out forwards; }
-  @media (prefers-reduced-motion: reduce) { .estimate-ok circle, .estimate-ok path { animation: none; stroke-dashoffset: 0; } }
+  .estimate-ok { color: var(--color-accent); }
   /* Сроки в шторке «Отдать на оценку» (02.11.2026): подпись слева, сегмент справа; узко — сегмент строкой ниже. */
   .estimate-term { @apply flex flex-wrap items-center gap-x-3 gap-y-1; }
   .estimate-term > span { @apply w-20 shrink-0 text-sm text-ink-muted; }
@@ -3910,7 +3902,7 @@ html.is-refreshing .load-line { visibility: hidden; }
 /* «Счета и акты» (05.11.2026): в карточке — логотип крупно над суммой, плашки внимания красным, сумма месяца — справа в
    заголовке группы. */
 @layer components {
-  .doc-alert { @apply relative mb-3 rounded-(--radius-l) bg-surface py-3 pr-4; padding-left: 3rem; --mark: var(--color-danger); --mark-glyph: '!'; }
+  .doc-alert { @apply relative mb-3 rounded-(--radius-l) bg-surface py-3 pr-4; padding-left: 3rem; --mark: var(--color-danger); --mark-icon: var(--i-attention); }
   /* Страница документа: сумма и действия — в строке заголовка (слот `actions`), отдельной шапки нет. */
   .doc-acts { @apply gap-2; }
   .doc-sum { @apply mr-2 text-xl font-semibold whitespace-nowrap; }
@@ -3986,6 +3978,8 @@ html.is-refreshing .load-line { visibility: hidden; }
   .reprice-line > s, .reprice-meta s { color: var(--color-ink-muted); }
   .reprice-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: .125rem .75rem; margin-top: .125rem; font-size: var(--text-sm); color: var(--color-ink-muted); }
   .reprice-letter { color: inherit; }
+  /* «›» за словом ссылки в строке текста («письмо 17.11 ›») — шеврон SF ростом строчных, а не символ текстом. */
+  .chev-inline { display: inline-block; margin-left: -.0625em; vertical-align: -.0625em; }
   /* «Было опубликовано …» у «Цен» машины, что вернулась из «Без подтверждений» (`admin/offers/revived`): красный кружок с «!»
      насквозь на первой строке, перенос — под текст, а не под значок. */
   .revived-line { display: flex; gap: .375rem; align-items: flex-start; }
@@ -6124,8 +6118,9 @@ html.is-refreshing .load-line { visibility: hidden; }
      узкой капсулой по центру, `is-few` ставит `x-ui.tabbar`. */
   .tabbar {
     position: absolute; inset-inline: var(--float-inset); bottom: var(--float-gap); z-index: var(--z-chrome);
-    display: flex; align-items: stretch; height: var(--spacing-tabbar); padding: 4px; border-radius: 999px;
-    @apply surface-float;
+    /* Поле 6 — таблетка выбранного вложена в капсулу концентрично, как у App Store (≈76×49 при капсуле ≈59). */
+    display: flex; align-items: stretch; height: var(--spacing-tabbar); padding: 6px; border-radius: 999px;
+    @apply surface-glass;
   }
   .tabbar.is-few { inset-inline: auto; left: 50%; width: calc(1rem + 5.375rem * var(--tabs)); translate: -50% 0; }
   @media (min-width: 768px) { .tabbar { display: none; } }
@@ -6150,6 +6145,11 @@ html.is-refreshing .load-line { visibility: hidden; }
   }
   /* Узкие экраны (320–359): подписи впритык — текущая 500, иначе Semibold налезает на соседа. */
   @media (max-width: 359px) { .tabbar { padding-inline: 2px; } .tabbar .tab { padding-inline: 0; } }
+  /* Табы — равными долями, как у Apple (20.12.2026: по подписи «Предложения» занимало треть капсулы, значки стояли неровно,
+     таблетка — длинной «сосиской»); шесть табов и экран уже 360 — по подписи, иначе подписи налезают; шесть на 320 — и подпись
+     500, полужирная сходилась с соседней впритык. */
+  .tabbar.is-six .tab { flex: 1 1 auto; min-width: 44px; }
+  @media (max-width: 359px) { .tabbar .tab { flex: 1 1 auto; min-width: 44px; } .tabbar.is-six .tab { font-weight: 500; } }
   /* Шесть табов (менеджер с закупкой, логистика — «Поиск» шестым) на экране 320: у «Поиска» только значок, иначе подписи соседей
      слипаются («ПредложенияГалерея»). */
   @media (max-width: 359px) { .tabbar.is-six .tab[href="/search"] { flex: 0 0 2.75rem; } .tabbar.is-six .tab[href="/search"] > span:not(.tab-mark) { display: none; } }
@@ -6160,7 +6160,8 @@ html.is-refreshing .load-line { visibility: hidden; }
   @media (max-width: 767.98px) {
     body.app-shell::after {
       content: ''; position: absolute; inset: auto 0 0; height: var(--tabbar); z-index: calc(var(--z-chrome) - 1); pointer-events: none;
-      background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--color-ground) 70%, transparent) calc(var(--spacing-tabbar) / 2));
+      /* Под стеклом — слабо (20.12.2026): густая растушёвка прятала список, и стекла не было видно. */
+      background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--color-ground) 25%, transparent) calc(var(--spacing-tabbar) / 2));
     }
     body.app-shell:is(.surface-partner, .surface-chat, .surface-mail, .surface-pay, .chat-open)::after, html.kb-open body.app-shell::after, html.is-embedded body::after { display: none; }
   }
@@ -6168,20 +6169,21 @@ html.is-refreshing .load-line { visibility: hidden; }
   .tab {
     /* Ширина — по подписи и равная всем доля свободного места (не равные доли: у менеджера сайта с закупкой шесть табов, и
        «Предложения» в шестой доле налезало на «Галерею»). Таблетка текущего — во всю его ширину. */
-    position: relative; flex: 1 1 auto; min-width: 44px; padding-inline: 2px; border-radius: 27px;
+    position: relative; flex: 1 1 0; min-width: 0; padding-inline: 2px; border-radius: 999px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
     /* Невыбранный — значок и подпись цветом текста, как таб-бар iOS 26 и Telegram (16.12.2026, владелец: «невыбранный раздел
        чёрный, а не серый»); выбранный — лаймом на серой «таблетке». */
     color: var(--control-ink);
     /* Подписи — как в таб-баре iOS: 10 Medium (14.12.2026, владелец; с 12.12 были 11 regular). */
-    font-size: 10px; font-weight: 500; line-height: 1;
+    /* С 20.12.2026 — 10 полужирным у всех, как у Apple (вариант «Б»): ширина у всех одна, соседей не толкает. */
+    font-size: 10px; font-weight: 600; line-height: 1;
     -webkit-tap-highlight-color: transparent; touch-action: none; user-select: none; -webkit-touch-callout: none;
   }
   .tab:active { opacity: .6; }
   /* Текущий — на серой «таблетке» во всю высоту таба, подпись цветом акцента тем же весом, что у остальных (16.12.2026, владелец:
      «полужирным не выделять, а то всё сдвигается» — полужирная подпись шире и толкала соседей). */
-  .tab[aria-current="page"] { color: var(--color-accent-text); background: rgb(0 0 0 / .06); }
-  .dark .tab[aria-current="page"] { background: rgb(255 255 255 / .1); }
+  .tab[aria-current="page"] { color: var(--color-accent-text); background: rgb(0 0 0 / .07); }
+  .dark .tab[aria-current="page"] { background: rgb(255 255 255 / .12); }
   /* Знак раздела — капсула с числом позиций: серая по содержимому, у текущего лаймовая и не уже
      2.75rem — одной ширины под три цифры; бейдж нового — сверху справа капсулы, у текущего тёмный.
      Аватар кабинета и точка без позиций — той же высоты, чтобы подписи стояли в линию. */
@@ -6197,7 +6199,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   }
   .tab[aria-current="page"] .tab-count { min-width: 2.75rem; background: var(--color-accent); }
   /* Значок раздела CRM (16.11.2026, владелец: «текущий — эта иконка, только зелёная, как на iOS»): цветом текста (с 16.12.2026, до того серый), у текущего — лаймовый. */
-  .tab-icon { display: block; margin-block: -2px; color: inherit; transition: color var(--dur-fast); }
+  .tab-icon { display: block; margin-block: -3px; color: inherit; transition: color var(--dur-fast); }
   .tab[aria-current="page"] .tab-icon { color: var(--color-accent); }
   .tab-dot { width: 8px; height: 8px; border-radius: 4px; background: currentColor; transition: width var(--dur) var(--ease-out), background-color var(--dur-fast); }
   .tab[aria-current="page"] .tab-dot { width: 22px; background: var(--color-accent); }
@@ -6209,6 +6211,8 @@ html.is-refreshing .load-line { visibility: hidden; }
      на её углу, как было. */
   .tab .badge { min-width: 18px; height: 18px; padding-inline: 5px; font-size: 12px; line-height: 18px; }
   .tab-icon ~ [data-badge] > .badge, .tab-mark > .avatar ~ [data-badge] > .badge { top: -7px; left: 50%; }
+  /* У значка — на его углу, а не на нём (20.12.2026, вариант «Б»): «99+» закрывал половину конверта. */
+  .tab-icon ~ [data-badge] > .badge { top: -6px; left: calc(50% + 7px); min-width: 16px; height: 16px; padding-inline: 4px; font-size: 11px; line-height: 16px; }
   .tab[aria-current="page"] .badge { background: var(--color-ink); color: var(--float-bg); }
   /* Счётчики CRM — красные, как в iOS, и на текущем разделе те же (16.11.2026, владелец: «на iOS счётчик не пропадает, когда в
      раздел заходят», «красные, но не вырвиглазно», «в шапке на компьютере тоже»): таб-бар и шапка — токен красного. */
@@ -7415,22 +7419,22 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .compose-send { @apply relative justify-center gap-1.5; min-width: 9.25rem; transition: background-color .3s var(--ease-out), color .3s var(--ease-out); }
   .btn.compose-send[aria-busy="true"] { color: inherit; }
   .btn.compose-send[aria-busy="true"]::after { content: none; }
-  .compose-send-mark { @apply hidden size-[18px] shrink-0; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+  .compose-send-mark { @apply relative hidden size-[18px] shrink-0; }
   .btn.compose-send[data-state] .compose-send-mark { display: block; visibility: visible; }
-  .compose-send-ring { stroke-dasharray: 57; stroke-dashoffset: 40; transform-origin: 12px 12px; animation: spin .8s linear infinite; transition: stroke-dashoffset .35s var(--ease-out); }
-  .compose-send-tick { stroke-dasharray: 14; stroke-dashoffset: 14; }
+  .compose-send-ring { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 57; stroke-dashoffset: 40; transform-origin: 50% 50%; animation: spin .8s linear infinite; transition: opacity .2s; }
+  .compose-send-tick { position: absolute; inset: 0; opacity: 0; }
   .btn.compose-send:disabled { opacity: 1; }
   .btn.compose-send[data-state="sent"] { background: var(--color-open); color: #fff; }
-  .compose-send[data-state="sent"] .compose-send-ring { animation: none; stroke-dashoffset: 0; }
+  .compose-send[data-state="sent"] .compose-send-ring { animation: none; opacity: 0; }
   .compose-send[data-state="sent"] .compose-send-mark { animation: pop .5s .2s var(--ease-spring); }
-  .compose-send[data-state="sent"] .compose-send-tick { animation: valuation-draw .3s .3s var(--ease-out) forwards; }
+  .compose-send[data-state="sent"] .compose-send-tick { opacity: 1; animation: sf-draw .3s .2s var(--ease-out) both; }
   .compose-status { @apply px-4 pb-1 text-sm text-danger; }
   .compose-status.is-quiet { @apply text-ink-muted; }
   .compose.is-sending > [inert] { opacity: .55; transition: opacity .2s; }
   @media (prefers-reduced-motion: reduce) {
     .compose-send-ring { animation-duration: 2.4s; }
     .compose-send[data-state="sent"] .compose-send-mark { animation: none; }
-    .compose-send[data-state="sent"] .compose-send-tick { animation: none; stroke-dashoffset: 0; }
+    .compose-send[data-state="sent"] .compose-send-tick { animation: none; }
   }
   /* Исходное письмо под полем ответа (`compose-fields`): свёрнуто строкой с галкой, раскрыто — цитата серым со своей
      прокруткой. Разметку цитаты пишет `Composer::quote` для почтовых клиентов — тут её поля и цвет приводим к своим. */
@@ -7643,6 +7647,8 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   /* Пришло новое, пока читали историю: «↓ N» над баром. */
   .chat-down { position: absolute; left: 50%; bottom: 4.5rem; translate: -50% 0; z-index: 1; padding: .375rem .875rem; border-radius: 999px; background: var(--color-chrome); color: #fff; font-size: 13px; box-shadow: var(--shadow-drop); }
   .dark .chat-down { background: #fff; color: var(--color-chrome); }
+  .chat-down { display: inline-flex; align-items: center; gap: .25rem; }
+  .chat-down-i { width: .875rem; height: .875rem; }
 
   /* Экран: бар собеседника, полоска ТС, лента. */
   .chat-page { display: flex; flex-direction: column; min-height: 0; }
@@ -7973,7 +7979,7 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .msg.is-mine .msg-text a { color: inherit; }
   .msg-meta { position: absolute; right: .625rem; bottom: .3rem; display: flex; align-items: center; gap: .1875rem; font-size: 11px; line-height: 1; color: var(--color-ink-muted); font-family: var(--font-ui); }
   .msg.is-mine .msg-meta { color: rgb(255 255 255 / .85); }
-  .msg-tick, .msg-clock { width: 1rem; height: .6875rem; flex-shrink: 0; }
+  .msg-tick, .msg-clock { width: .9375rem; height: .9375rem; flex-shrink: 0; }
   /* Без текста в конце (удалённое, только файлы) мета идёт строкой. */
   .msg-bubble:not(:has(.msg-text)) .msg-meta, .msg[data-deleted] .msg-meta { position: static; justify-content: flex-end; margin-top: .25rem; }
   .msg[data-deleted] .msg-text::after { display: none; }

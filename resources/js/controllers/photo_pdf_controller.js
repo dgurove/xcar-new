@@ -3,6 +3,7 @@ import { shrink } from '../lib/image.js';
 import { request } from '../lib/http.js';
 import { closeSheet, openSheet } from '../sheet.js';
 import * as Turbo from '@hotwired/turbo';
+import { icon } from '../lib/icon';
 
 // «Приложить» одним документом (`x-ui.photo-pdf`; 06.11.2026 парковка, 24.11.2026 сделка): кнопка — выбор файлов, телефон
 // показывает своё меню (медиатека, камера, файлы); выбрали — шторка: плитками по порядку, «×» убирает, «‹» ставит раньше,
@@ -104,7 +105,7 @@ export default class extends Controller {
                 tile.className = 'photo-pdf-row';
                 tile.innerHTML = `<span class="photo-pdf-thumb">${kind === 'image' ? '<img alt="">' : `<span class="photo-pdf-ext photo-pdf-ext--${kind}"></span>`}${url ? OPEN : ''}</span>`
                     + `<input type="text" class="field-input" autocomplete="off" placeholder="Название" data-index="${i}" data-action="input->photo-pdf#title focus->photo-pdf#title">`
-                    + `<button type="button" class="photo-pdf-row-x" aria-label="Убрать" data-action="photo-pdf#remove" data-photo-pdf-index-param="${i}">×</button>`;
+                    + `<button type="button" class="photo-pdf-row-x" aria-label="Убрать" data-action="photo-pdf#remove" data-photo-pdf-index-param="${i}">${icon('close', 'size-4')}</button>`;
                 const input = tile.querySelector('input');
                 input.value = this.files[i].title ?? this.defaultTitle(this.files[i], i);
                 this.files[i].title = input.value;
@@ -113,8 +114,8 @@ export default class extends Controller {
                 tile.innerHTML = (kind === 'image' ? '<img alt="">' : `<span class="photo-pdf-ext photo-pdf-ext--${kind}"></span><span class="photo-pdf-fname"></span>`)
                     + (url ? OPEN : '')
                     + `<span class="photo-pdf-n nums">${i + 1}</span>`
-                    + `<button type="button" class="photo-pdf-x" aria-label="Убрать" data-action="photo-pdf#remove" data-photo-pdf-index-param="${i}">×</button>`
-                    + (i ? `<button type="button" class="photo-pdf-up" aria-label="Раньше" data-action="photo-pdf#earlier" data-photo-pdf-index-param="${i}">‹</button>` : '');
+                    + `<button type="button" class="photo-pdf-x" aria-label="Убрать" data-action="photo-pdf#remove" data-photo-pdf-index-param="${i}">${icon('close', 'size-3.5', 'bold')}</button>`
+                    + (i ? `<button type="button" class="photo-pdf-up" aria-label="Раньше" data-action="photo-pdf#earlier" data-photo-pdf-index-param="${i}">${icon('back', 'size-3.5')}</button>` : '');
                 if (kind !== 'image') tile.querySelector('.photo-pdf-fname').textContent = file.name;
             }
             if (url) {
@@ -131,7 +132,7 @@ export default class extends Controller {
         if (this.many) {
             const more = document.createElement('label');
             more.className = 'photo-pdf-add';
-            more.innerHTML = '<span class="photo-pdf-thumb">+</span><span>Ещё файл</span><input type="file" multiple class="sr-only" data-action="change->photo-pdf#add">';
+            more.innerHTML = '<span class="photo-pdf-thumb">' + icon('add', 'size-7') + '</span><span>Ещё файл</span><input type="file" multiple class="sr-only" data-action="change->photo-pdf#add">';
             more.querySelector('input').accept = this.element.querySelector('input[type=file]')?.accept ?? '';
             box.append(more);
         }

@@ -91,14 +91,14 @@
         <p class="reprice-line">{{ \Illuminate\Support\Str::ucfirst($ask->phrase()) }}</p>
         <p class="reprice-meta nums">
             @if ($ask->message_id)
-                <button type="button" class="reprice-letter" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $letters($ask->message_id) }}">письмо {{ Ago::html($ask->asked_at, words: false) }} ›</button>
+                <button type="button" class="reprice-letter" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $letters($ask->message_id) }}">письмо {{ Ago::html($ask->asked_at, words: false) }} <x-ui.icon name="next" class="chev-inline size-[.75em]"/></button>
             @else
                 <span>просьба {{ Ago::html($ask->asked_at, words: false) }}</span>
             @endif
             @if ($phase === ExtraAsk::SUPPLIER)
                 <span>ждём ответа {{ Ago::since($ask->since_at, hours: true) }}</span>
             @elseif ($phase === ExtraAsk::MANAGER && $ask->answer_message_id)
-                <button type="button" class="reprice-letter" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $letters($ask->answer_message_id) }}">ответ {{ Ago::html($ask->answered_at, words: false) }} ›</button>
+                <button type="button" class="reprice-letter" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $letters($ask->answer_message_id) }}">ответ {{ Ago::html($ask->answered_at, words: false) }} <x-ui.icon name="next" class="chev-inline size-[.75em]"/></button>
             @elseif ($phase === ExtraAsk::MANAGER)
                 <span>ответили не письмом {{ Ago::html($ask->answered_at, words: false) }}</span>
             @endif

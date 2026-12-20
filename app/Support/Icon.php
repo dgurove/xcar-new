@@ -5,12 +5,13 @@ namespace App\Support;
 /**
  * Значок по смыслу — одна дверь всех значков (14.12.2026, владелец: «десятки одинаковых иконок — сюр», «при смене иконки в одном
  * месте она менялась везде»). Место вызова называет смысл (`<x-ui.icon name="logistics"/>`, `Icon::Logistics`, в JS `icon('logistics')`),
- * рисунок задан только здесь, в `glyph()`. Стиль — Phosphor (MIT), выбран владельцем из трёх 14.12.2026; свои рисунки, что владелец
- * выбирал раньше поштучно (отправить, ответить, переслать, лайк, «Ещё», таб-бар), — в `Icons::OWN`.
+ * рисунок задан только здесь, в `glyph()`. С 20.12.2026 — SF Symbols (владелец: «все значки на SF Symbols, прям ВСЕ», как в админке
+ * dgurov.com), подобраны по смыслу, как у Apple; прежние поштучные выборы (Telegram, Spark, Remix, Fluent) сняты тем же словом.
+ * Исключение — виды транспорта (`cat-*`, `car`): в SF их нет, силуэты свои (`Icons::OWN`).
  *
- * Новый значок — новый смысл здесь (а не путь в шаблоне), потом `php artisan icons:build`: он кладёт пути Phosphor в
- * `IconGlyphs`, значки для CSS в `resources/css/icons.css`, словарь для JS в `resources/js/lib/icon-map.js`. Что значок
- * идёт мимо двери, ловит `scripts/icons-lint.php` (его зовёт `deploy.sh`).
+ * Новый значок — новый смысл здесь (а не путь в шаблоне), потом `node scripts/sf-symbols.mjs` (докачает символ и вырежет маски в
+ * `resources/icons/sf-symbols.json`) и `php artisan icons:build` (пути в `IconGlyphs`, значки для CSS в `resources/css/icons.css`,
+ * словарь для JS в `resources/js/lib/icon-map.js`). Что значок идёт мимо двери, ловит `scripts/icons-lint.php` (его зовёт `deploy.sh`).
  */
 enum Icon: string
 {
@@ -91,6 +92,8 @@ enum Icon: string
     case Filter = 'filter';
     /** Распознать, разобрать */
     case Recognize = 'recognize';
+    /** Искры у поля, что можно заполнить само (VIN, «Текст про ТС») */
+    case Sparkles = 'sparkles';
     /** Избранное */
     case Favorite = 'favorite';
     /** Видно, показать */
@@ -125,9 +128,10 @@ enum Icon: string
     case MainPhoto = 'main-photo';
 
     // Общение
-    /** Написать */
+    /** Написать в чат (кнопка «Чат» у машины и сделки) — тот же символ, что «Чат» */
     case Write = 'write';
-    /** Чат */
+    /** Чат — везде одним рисунком (20.12.2026, владелец: «разные иконки чата в разных местах, надо одинаковую»): два круглых пузыря,
+     *  как вкладка «Чаты» Telegram (`Icons::OWN` `tg-chats`, в SF такого нет), тот же у вкладки `tab-chats` */
     case Chat = 'chat';
     /** Написать: новое письмо, ответ на письмо, новое сообщение в «Чатах» — квадрат с карандашом, как «Написать» в Mail iOS (16.12.2026, владелец: «у „Ответить“ — иконку „написать“, как в iOS»; 18.12.2026 — Fluent `compose`, «Написать» в чатах был `edit` по ошибке смысла) */
     case Compose = 'compose';
@@ -289,6 +293,8 @@ enum Icon: string
     case Attention = 'attention';
     /** Рекомендуем: залитый кружок с галкой */
     case Recommended = 'recommended';
+    /** Сведения, подсказка: залитый кружок с «i» (метка плашки-сообщения) */
+    case Info = 'info';
     /** Задачи на сегодня: список с галками (счётчик задач в шапке CRM, 15.12.2026) */
     case Tasks = 'tasks';
     /** Доступ закрыт (заморозка) */
@@ -297,6 +303,8 @@ enum Icon: string
     case State = 'state';
     /** Метка, задачи */
     case Label = 'label';
+    /** Заморозка доступа (снежинка) */
+    case Freeze = 'freeze';
 
     // Вид
     /** Списком */
@@ -338,158 +346,180 @@ enum Icon: string
     /** Кабинет без фото — залитый кружок с человеком, как в таб-баре Telegram (16.12.2026, владелец: «если аватарки нет — не ДМ») */
     case TabProfile = 'tab-profile';
 
-    /** Рисунок: имя Phosphor (`node_modules/@phosphor-icons/core`) или свой из `Icons::OWN`. */
+    /**
+     * Рисунок: имя символа SF Symbols (20.12.2026, владелец: «все значки на SF Symbols»; подобраны по смыслу, как у Apple в iOS), свой
+     * вес символа — `имя:medium|semibold|bold`; составной — `a+b@dx` (второй символ сдвинут на dx в сетке 32). Виды транспорта — свои
+     * силуэты из `Icons::OWN` (в SF их нет, решение владельца).
+     */
     public function glyph(): string
     {
         return match ($this) {
-            self::Up => 'caret-up',
-            self::Down, self::Unfold => 'caret-down',
-            self::Pull, self::Desc => 'arrow-down',
-            self::Out, self::Release => 'arrow-up-right',
-            self::Zoom => 'magnifying-glass-plus',
-            self::CameraOff => 'camera-slash',
-            self::CameraSwitch => 'camera-rotate',
-            self::Flashlight => 'flashlight',
-            self::Scan => 'scan',
-            self::MainPhoto => 'star',
-            self::TickSent => 'tick-sent',
-            self::TickRead => 'tick-read',
-            self::TickWait => 'tick-wait',
-            self::Attention => 'warning-circle',
-            self::Tasks => 'list-checks',
-            self::Recommended, self::DoneCircle => 'check-circle',
-            self::Lock => 'lock',
-            self::Next => 'caret-right',
-            self::Back => 'caret-left',
-            self::More => 'dots-big',
-            self::OpenIn => 'arrow-square-out',
-            self::Fullscreen => 'corners-out',
-            self::Drag => 'dots-six-vertical',
-            self::Sort => 'arrows-down-up',
-            self::Asc, self::SendUp => 'arrow-up',
+            // переходы
+            self::Next => 'chevron.right',
+            self::Back => 'chevron.left',
+            self::Unfold => 'chevron.down',
+            self::Up => 'chevron.up',
+            self::Down => 'chevron.down',
+            self::Pull, self::Desc => 'arrow.down',
+            self::More => 'ellipsis',
+            self::OpenIn => 'arrow.up.forward.app',
+            self::Out, self::Release => 'arrow.up.right',
+            self::Fullscreen => 'arrow.up.left.and.arrow.down.right',
+            self::Drag => 'line.3.horizontal',
+            self::Sort => 'arrow.up.arrow.down',
+            self::Asc, self::SendUp => 'arrow.up',
+            // действия
             self::Add => 'plus',
-            self::Close, self::Remove => 'x',
-            self::Cancel => 'x-circle',
+            self::Close, self::Remove => 'xmark',
+            self::Cancel => 'xmark.circle',
             self::Delete => 'trash',
-            self::Undo => 'arrow-u-up-left',
-            self::Edit => 'fluent-compose',
-            self::Compose => 'fluent-compose',
-            self::Done, self::Selected => 'check',
-            self::ReadAll, self::Verify => 'checks',
-            self::Copy => 'copy',
-            self::Share => 'export',
-            self::HomeScreen => 'plus-square',
-            self::Download => 'download-simple',
+            self::Undo => 'arrow.uturn.backward',
+            self::Edit, self::Compose => 'square.and.pencil',
+            self::Done, self::Selected, self::TickSent => 'checkmark',
+            self::TickRead => 'checkmark+checkmark@6',
+            self::DoneCircle => 'checkmark.circle',
+            self::ReadAll => 'envelope.open',
+            self::Verify => 'checkmark.seal',
+            self::Copy => 'document.on.document',
+            self::Share => 'square.and.arrow.up',
+            self::HomeScreen => 'plus.app',
+            self::Download => 'square.and.arrow.down',
             self::Print => 'printer',
             self::Attach => 'paperclip',
-            self::Retry => 'arrow-clockwise',
-            self::Rotate => 'arrow-arc-right',
-            self::Search, self::Inspect => 'magnifying-glass',
-            self::Filter => 'funnel-simple',
-            self::Recognize, self::Fresh => 'sparkle',
-            self::Favorite => 'bookmark-simple',
+            self::Retry => 'arrow.clockwise',
+            self::Rotate => 'rotate.right',
+            self::Search, self::Inspect => 'magnifyingglass',
+            self::Zoom => 'plus.magnifyingglass',
+            self::Filter => 'line.3.horizontal.decrease',
+            self::Recognize, self::Sparkles => 'sparkles',
+            self::Fresh => 'sparkle',
+            self::Favorite => 'bookmark',
             self::Show => 'eye',
-            self::Hide => 'eye-slash',
+            self::Hide => 'eye.slash',
             self::Link => 'link',
-            self::Relations => 'share-network',
-            self::Qr => 'qr-code',
-            self::Archive => 'archive',
-            self::Unarchive => 'box-arrow-up',
-            self::Parcel => 'package',
+            self::Relations => 'point.3.filled.connected.trianglepath.dotted',
+            self::Qr => 'qrcode',
+            self::Archive => 'archivebox',
+            self::Unarchive => 'tray.and.arrow.up',
+            self::Parcel => 'shippingbox',
             self::Camera => 'camera',
-            self::Write, self::Chat => 'chat-teardrop',
-            self::Mail => 'envelope-simple',
-            self::Send, self::Telegram => 'tg-send',
-            self::Reply => 'spark-reply',
-            self::Forward => 'spark-forward',
+            self::CameraOff => 'video.slash',
+            self::CameraSwitch => 'arrow.trianglehead.2.clockwise.rotate.90.camera',
+            self::Flashlight => 'flashlight.on.fill',
+            self::Scan => 'viewfinder',
+            self::MainPhoto => 'star',
+            // общение
+            self::Write, self::Chat, self::TabChats => 'tg-chats',
+            self::Mail => 'envelope',
+            self::Send, self::Telegram => 'paperplane.fill',
+            self::TickWait => 'clock',
+            self::Reply => 'arrowshape.turn.up.left',
+            self::Forward => 'arrowshape.turn.up.right',
             self::Phone => 'phone',
-            self::Mobile => 'device-mobile',
+            self::Mobile => 'iphone',
             self::Notifications => 'bell',
-            self::Bot => 'robot',
-            self::Person => 'user',
-            self::People => 'users',
-            self::Company => 'buildings',
+            self::Bot => 'cpu',
+            // люди
+            self::Person => 'person',
+            self::People => 'person.2',
+            self::Company => 'building.2',
             self::SoleTrader => 'storefront',
-            self::LoginAs => 'sign-in',
-            self::Logout => 'sign-out',
+            self::LoginAs => 'person.badge.key',
+            self::Logout => 'rectangle.portrait.and.arrow.right',
             self::Password => 'key',
-            self::Passkey => 'scan-smiley',
-            self::Deal => 'handshake',
-            self::Wallet => 'wallet',
-            self::Bank => 'bank',
-            self::Card, self::Sberpay => 'credit-card',
-            self::Sbp => 'lightning',
-            self::Cash => 'money',
+            self::Passkey => 'faceid',
+            // деньги
+            self::Deal => 'briefcase',
+            self::Wallet => 'wallet.bifold',
+            self::Bank => 'building.columns',
+            self::Card, self::Sberpay => 'creditcard',
+            self::Sbp => 'bolt',
+            self::Cash => 'banknote',
             self::Expenses => 'receipt',
-            self::Offset => 'arrows-left-right',
-            self::Fee => 'hand-coins',
+            self::Offset => 'arrow.left.arrow.right',
+            self::Fee => 'rublesign.circle',
             self::Price => 'tag',
-            self::PriceDrop => 'trend-down',
-            self::Purchase => 'shopping-cart',
-            self::Sale => 'shopping-bag-open',
-            self::Auction => 'gavel',
-            self::Interest, self::Approve => 'thumbs-up',
-            self::Like => 'remix-like',
+            self::PriceDrop => 'chart.line.downtrend.xyaxis',
+            self::Purchase => 'cart',
+            self::Sale => 'bag',
+            self::Auction => 'hammer',
+            self::Interest, self::Approve => 'hand.thumbsup',
+            self::Like => 'hand.thumbsup.fill',
             self::Brand, self::Reward, self::Bids => 'medal',
-            self::Car, self::CatCar => 'car-profile',
-            self::Logistics, self::CatTruck => 'truck',
-            self::Park => 'warehouse',
-            self::Garage => 'garage',
-            self::Route => 'path',
-            self::Place => 'map-pin',
-            self::Vin => 'barcode',
-            self::Mileage => 'gauge',
-            self::Document => 'file-text',
-            self::Photo => 'image',
-            self::Intake => 'arrow-down-left',
-            self::CatUnknown => 'question-mark',
-            self::CatVan => 'van',
-            self::CatLong => 'truck-trailer',
+            self::Gallery => 'photo.on.rectangle',
+            // машина
+            self::Car => 'car-profile',
+            self::CatCar => 'car-profile-fill',
+            self::CatVan => 'van-fill',
+            self::CatTruck => 'truck-fill',
+            self::CatLong => 'truck-trailer-fill',
             self::CatTrailer => 'trailer',
-            self::CatSpecial => 'bulldozer',
-            self::CatMoto => 'motorcycle',
-            self::Date => 'calendar-blank',
-            self::DateAdded => 'calendar-plus',
+            self::CatSpecial => 'bulldozer-fill',
+            self::CatMoto => 'motorcycle-fill',
+            self::CatUnknown => 'question-mark-bold',
+            self::Logistics => 'truck.box',
+            self::Park => 'parkingsign.square',
+            self::Garage => 'door.garage.closed',
+            self::Route => 'point.topleft.down.to.point.bottomright.curvepath',
+            self::Place => 'mappin.and.ellipse:medium',
+            self::Vin => 'barcode',
+            self::Mileage => 'gauge.with.dots.needle.33percent',
+            self::Document => 'text.document',
+            self::Photo => 'photo',
+            self::Intake => 'arrow.down.left',
+            // время и состояние
+            self::Date => 'calendar',
+            self::DateAdded => 'calendar.badge.plus',
             self::Wait => 'clock',
             self::Deadline => 'timer',
             self::Duration => 'hourglass',
-            self::Urgent => 'fire',
-            self::Alert => 'warning',
-            self::Blocked => 'prohibit',
-            self::State, self::ViewBatches => 'stack',
+            self::Urgent => 'flame',
+            self::Alert => 'exclamationmark.triangle',
+            self::Blocked => 'nosign',
+            self::Attention => 'exclamationmark.circle.fill',
+            self::Recommended => 'checkmark.circle.fill',
+            self::Info => 'info.circle.fill',
+            self::Tasks => 'checklist',
+            self::Lock => 'lock',
+            self::State => 'square.stack.3d.up',
             self::Label => 'flag',
-            self::ViewList, self::Help => 'list',
-            self::ViewGrid, self::Gallery => 'squares-four',
-            self::ViewShelves => 'rows',
-            self::ViewTable => 'table',
-            self::ViewWide => 'arrows-out-line-horizontal',
-            self::ThemeLight => 'sun',
+            self::Freeze => 'snowflake',
+            // вид
+            self::ViewList => 'list.bullet',
+            self::ViewGrid => 'square.grid.2x2',
+            self::ViewShelves => 'rectangle.grid.1x2',
+            self::ViewBatches => 'rectangle.stack',
+            self::ViewTable => 'tablecells',
+            self::ViewWide => 'arrow.left.and.right',
+            self::ThemeLight => 'sun.max',
             self::ThemeDark => 'moon',
-            self::Sound => 'speaker-high',
-            self::Settings => 'gear-six',
-            self::TabOffers => 'tab-feed',
-            self::TabMail => 'tab-mail',
-            self::TabChats => 'tab-chats',
-            self::TabMoney => 'tab-wallet',
-            self::TabTasks => 'tab-tasks',
-            self::TabNotifications => 'tab-bell',
-            self::TabProfile => 'tab-profile',
+            self::Sound => 'speaker.wave.2',
+            self::Settings => 'gearshape',
+            self::Help => 'questionmark.circle',
+            // таб-бар — залитые, как в iOS; масштаб подогнан по глазу к ровному ряду (20.12.2026, владелец: «как будто разные по
+            // размеру»): широкий тяжёлый конверт мельче, квадрат «Задач» мельче, колокол на ступень крупнее
+            self::TabOffers => 'rectangle.stack.fill',
+            self::TabMail => 'envelope.fill*1.06',
+            self::TabMoney => 'wallet.bifold.fill',
+            self::TabTasks => 'checkmark.square.fill*0.95',
+            self::TabNotifications => 'bell.fill*0.97',
+            self::TabProfile => 'person.crop.circle.fill',
         };
     }
 
-    /** Вес по умолчанию: regular — контур Phosphor, fill — залитый, bold — жирный. */
+    /** Вес по умолчанию: regular — контур, fill — залитый символ, bold — полужирный (обводкой). */
     public function weight(): string
     {
         return match ($this) {
-            self::Attention, self::Recommended => 'fill',
-            self::Out, self::Pull, self::Tasks, self::SendUp => 'bold',
-            self::More, self::Send, self::Reply, self::Telegram, self::Like, self::CatCar, self::CatVan, self::CatTruck, self::CatLong, self::CatTrailer, self::CatSpecial, self::CatMoto, self::TabOffers, self::TabMail, self::TabChats, self::TabMoney, self::TabTasks, self::TabNotifications, self::TabProfile => 'fill',
-            self::Intake, self::Release, self::Inspect, self::CatUnknown => 'bold',
+            self::Attention, self::Recommended, self::Info, self::Like, self::Send, self::Telegram, self::Flashlight => 'fill',
+            self::CatCar, self::CatVan, self::CatTruck, self::CatLong, self::CatTrailer, self::CatSpecial, self::CatMoto => 'fill',
+            self::TabOffers, self::TabMail, self::TabChats, self::TabMoney, self::TabTasks, self::TabNotifications, self::TabProfile => 'fill',
+            self::Out, self::Pull, self::Tasks, self::SendUp, self::Intake, self::Release, self::CatUnknown => 'bold',
             default => 'regular',
         };
     }
 
-    /** Веса сверх своего: залитый по `fill` (выбранное, срочное). Нет здесь — `fill` у значка не действует. */
+    /** Веса сверх своего: залитый по `fill` (выбранное, срочное), полужирный по `bold`. Нет здесь — вес у значка не действует. */
     public function weights(): array
     {
         return [$this->weight(), ...match ($this) {

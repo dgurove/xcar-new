@@ -83,5 +83,5 @@
         </div>
     @endif
 
-    @if (auth()->user()->isStaff())<a href="{{ $crm }}" class="btn btn-ghost btn-s mt-4 self-start" data-turbo="false">Продажа и маршруты в CRM ↗</a>@endif
+    @if (auth()->user()->isStaff())<a href="{{ $crm }}" class="btn btn-ghost btn-s mt-4 self-start" data-turbo="false">Продажа и маршруты в CRM<x-ui.icon name="open-in" class="size-4"/></a>@endif
 </div>

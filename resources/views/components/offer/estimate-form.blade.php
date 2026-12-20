@@ -34,7 +34,7 @@
     @if ($given)
         <div data-estimate-edit-target="pane" data-pane="done" data-title="{{ $title }}" @if ($open !== 'done') hidden @endif>
             <div class="money-hero">
-                <svg class="estimate-ok" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"/><path d="M20 33l8 8 16-17"/></svg>{{-- не значок: галка рисуется по линии анимацией --}}
+                <x-ui.icon name="done-circle" class="estimate-ok sf-draw mb-3 size-14"/>
                 <span class="money-hero-cap">{{ match (true) { $estimate->agreed() => 'Согласие с ценой', $correction => 'Ваша цена', default => 'Ваша оценка' } }}</span>
                 <span class="money-hero-sum nums">{{ $money($estimate->amount) }} <small>₽</small></span>
                 <span class="money-hero-state text-ink-muted">отправлено {{ \App\Support\Ago::html($estimate->estimated_at, time: true, short: true) }}</span>

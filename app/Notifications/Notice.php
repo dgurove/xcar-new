@@ -279,7 +279,7 @@ abstract class Notice extends Notification implements ShouldQueue
             'money' => 'wallet',
             'park' => 'park',
             'park_money' => 'wallet',
-            'logistics' => 'cat-car',
+            'logistics' => 'logistics',
             'offers', 'purchases', 'interest' => 'cat-car',
             'letters' => 'mail',
             'people' => 'person',

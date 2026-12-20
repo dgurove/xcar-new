@@ -250,7 +250,7 @@ export default class extends Controller {
             chip.dataset.index = String(i);
             chip.dataset.action = 'people-pick#dropFile';
             chip.setAttribute('aria-label', `Убрать ${file.name}`);
-            chip.innerHTML = '<span class="min-w-0 truncate"></span><span aria-hidden="true">×</span>';
+            chip.innerHTML = '<span class="min-w-0 truncate"></span>' + icon('remove', 'size-3.5 shrink-0');
             chip.firstChild.textContent = file.name;
             box.append(chip);
         });

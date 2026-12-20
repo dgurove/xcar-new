@@ -59,7 +59,7 @@
             <span @class(['pay-mark-big', 'pay-mark-big--'.($link->state === PayLinkState::Paid ? 'ok' : ($processing ? 'wait' : 'off'))])>
                 @if ($link->state === PayLinkState::Paid)
                     <span class="pay-mark-ring" aria-hidden="true"></span>
-                    <svg class="pay-mark-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{{-- не значок: галка рисуется по линии анимацией --}}
+                    <x-ui.icon name="done" bold class="pay-mark-check sf-draw size-[2.375rem]"/>
                 @else
                     <x-ui.icon :name="$icon" class="size-9"/>
                 @endif

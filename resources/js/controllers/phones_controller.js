@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { icon } from '../lib/icon';
 
 // Телефоны чипами — одна дверь ввода номера на всё приложение (02.12.2026, владелец: «несколько телефонов, как адресаты почты
 // чипами: ввёл — новый, быстро удалять и править; ввод номеров везде к единому красивому модулю»). Устроен как адресаты
@@ -124,7 +125,7 @@ export default class extends Controller {
             x.type = 'button';
             x.className = 'phone-chip-x';
             x.setAttribute('aria-label', 'Убрать');
-            x.textContent = '×';
+            x.innerHTML = icon('remove', 'size-3.5');
             x.addEventListener('click', (e) => { e.stopPropagation(); this.remove(i); });
             chip.append(label, x);
             return chip;

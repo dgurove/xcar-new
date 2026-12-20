@@ -17,7 +17,7 @@
             <x-offer.revived-mark/>
             <span>Было опубликовано {!! \App\Support\Ago::html($revived['shown_at'], words: false) !!}@if ($revived['closed_at'])–{!! \App\Support\Ago::html($revived['closed_at'], words: false) !!}@endif{{ $price ? ' за '.$price : '' }}, {{ $said }}@if ($revived['letter'] || $revived['intake']),@endif
             @if ($revived['letter'])
-                <button type="button" class="reprice-letter" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="/offers/{{ $offer->number }}/letters?at={{ $revived['letter']->id }}">{{ $cause }} {!! \App\Support\Ago::html($causeAt, words: false) !!} ›</button>
+                <button type="button" class="reprice-letter" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="/offers/{{ $offer->number }}/letters?at={{ $revived['letter']->id }}">{{ $cause }} {!! \App\Support\Ago::html($causeAt, words: false) !!} <x-ui.icon name="next" class="chev-inline size-[.75em]"/></button>
             @elseif ($revived['intake'])
                 заявка на приём {!! \App\Support\Ago::html($revived['intake_at'], words: false) !!}
             @endif
@@ -28,7 +28,7 @@
             <span>{{ $price ? 'По цене '.$price.' '.$said : mb_ucfirst($said) }}</span>
             @if ($revived['closed_at'])<span>приём закрыт {!! \App\Support\Ago::html($revived['closed_at'], words: false) !!}</span>@endif
             @if ($revived['letter'])
-                <button type="button" class="reprice-letter" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="/offers/{{ $offer->number }}/letters?at={{ $revived['letter']->id }}">письмо {!! \App\Support\Ago::html($causeAt, words: false) !!} ›</button>
+                <button type="button" class="reprice-letter" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="/offers/{{ $offer->number }}/letters?at={{ $revived['letter']->id }}">письмо {!! \App\Support\Ago::html($causeAt, words: false) !!} <x-ui.icon name="next" class="chev-inline size-[.75em]"/></button>
             @endif
         </p>
     @endif

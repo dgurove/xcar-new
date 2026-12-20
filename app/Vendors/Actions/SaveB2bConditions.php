@@ -51,14 +51,14 @@ final class SaveB2bConditions
         return array_filter(self::BUILTIN, fn ($b, $key) => self::builtin($term, $key) === null, ARRAY_FILTER_USE_BOTH);
     }
 
-    /** Встроенное словами: «✓», «10 дней», «за 3 раб. дня», «за 30 дней»; нет — null. */
+    /** Встроенное словами: «да» (галка — значком в шаблоне), «10 дней», «за 3 раб. дня», «за 30 дней»; нет — null. */
     private static function builtin(B2bTerm $term, string $key): ?string
     {
         $days = fn (int $n, bool $work = false) => $n.' '.($work ? 'раб. ' : '').Plural::of($n, ['день', 'дня', 'дней']);
         $v = $term->{$key};
 
         return match (self::BUILTIN[$key][1]) {
-            'check' => $v ? '✓' : null,
+            'check' => $v ? 'да' : null,
             'workdays' => $v ? 'за '.$days((int) $v, true) : null,
             default => $v ? ($key === 'pickup_days' ? 'за ' : '').$days((int) $v) : null,
         };

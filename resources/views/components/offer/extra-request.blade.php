@@ -27,7 +27,7 @@
                             {{-- Когда и где сейчас — одной строкой под просьбой: справа места на телефоне нет, просьба длинная. --}}
                             <span class="row-sub nums">
                                 @if ($ask->message_id)
-                                    <button type="button" class="text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $letter($ask->message_id) }}">письмо {!! Ago::html($ask->asked_at, true, words: false) !!} ›</button>
+                                    <button type="button" class="text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $letter($ask->message_id) }}">письмо {!! Ago::html($ask->asked_at, true, words: false) !!} <x-ui.icon name="next" class="chev-inline size-[.75em]"/></button>
                                 @else
                                     <span>{!! Ago::html($ask->asked_at, true, words: false) !!}</span>
                                 @endif
@@ -41,7 +41,7 @@
                                 @elseif ($phase === ExtraAsk::SHOW && $ask->deal && auth()->user()?->canEditDeals())
                                     {{-- Нажимается (25.11.2026, владелец: «надпись не кликабельная, чё он хочет от меня»): окно «Что видит менеджер» из ответа. --}}
                                     <x-deal.manager-view :deal="$ask->deal" :id="'extra-show-'.$ask->id" :letter="$ask->answer_message_id ? \App\Mail\Message::find($ask->answer_message_id) : null">
-                                        <button type="button" class="text-left text-accent-text" data-action="sheet#open">показать менеджеру ›</button>
+                                        <button type="button" class="text-left text-accent-text" data-action="sheet#open">показать менеджеру <x-ui.icon name="next" class="chev-inline size-[.75em]"/></button>
                                     </x-deal.manager-view>
                                 @elseif ($phase === ExtraAsk::SHOW)
                                     <span class="text-accent-text">показать менеджеру</span>
@@ -52,7 +52,7 @@
                                     @php $decider = $ask->decided_by && $ask->decided_by !== $ask->deal?->buyer_id ? $ask->decider?->shortName() : null; @endphp
                                     <span @class(['text-danger' => $ask->decision === ExtraAsk::DROP])>{{ $ask->decision === ExtraAsk::TAKE ? 'менеджер берёт' : 'менеджер отказался' }}{{ $decider ? ', за него '.$decider : '' }}@if ($ask->decided_at), {!! Ago::html($ask->decided_at, true, words: false) !!}@endif</span>
                                 @elseif ($ask->answer_message_id)
-                                    <button type="button" class="text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $letter($ask->answer_message_id) }}">ответили {!! Ago::html($ask->answered_at, true, words: false) !!} ›</button>
+                                    <button type="button" class="text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $letter($ask->answer_message_id) }}">ответили {!! Ago::html($ask->answered_at, true, words: false) !!} <x-ui.icon name="next" class="chev-inline size-[.75em]"/></button>
                                 @else
                                     <span>ответили не письмом{{ $ask->phone_answer ? ': '.$ask->phone_answer : '' }}</span>
                                 @endif

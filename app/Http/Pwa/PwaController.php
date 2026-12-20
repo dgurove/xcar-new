@@ -32,7 +32,7 @@ class PwaController
                 ['Заявки', '/requests', 'label'], ['ТС', '/cars', 'cat-car'],
             ]],
             Surface::Logistics => ['Перевозки ТС', [
-                ['Перевозки', '/transports', 'cat-car'],
+                ['Перевозки', '/transports', 'logistics'],
             ]],
             Surface::Partner => ['Предложения для XCAR', [
                 ['Предложения', '/offers', 'cat-car'],

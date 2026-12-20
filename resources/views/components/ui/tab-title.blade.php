@@ -103,11 +103,11 @@
     </h1>
     @if ($at !== false)
         <div class="tab-step text-xl sm:text-2xl">
-            @foreach ([[$prev, 'Предыдущая', 'rotate-180'], [$next, 'Следующая', '']] as [$key, $word, $turn])
+            @foreach ([[$prev, 'Предыдущая', 'up'], [$next, 'Следующая', 'down']] as [$key, $word, $turn])
                 @if ($key !== null)
-                    <a href="{{ $href($key) }}" class="bar-btn bar-btn-s" data-turbo-action="replace" data-turbo-prefetch="false" aria-label="{{ $word }}: {{ $pills[$key] }}" title="{{ $pills[$key] }}"><x-ui.icon name="unfold" class="size-4 {{ $turn }}"/></a>
+                    <a href="{{ $href($key) }}" class="bar-btn bar-btn-s" data-turbo-action="replace" data-turbo-prefetch="false" aria-label="{{ $word }}: {{ $pills[$key] }}" title="{{ $pills[$key] }}"><x-ui.icon :name="$turn" class="size-4"/></a>
                 @else
-                    <span class="bar-btn bar-btn-s" aria-disabled="true"><x-ui.icon name="unfold" class="size-4 {{ $turn }}"/></span>
+                    <span class="bar-btn bar-btn-s" aria-disabled="true"><x-ui.icon :name="$turn" class="size-4"/></span>
                 @endif
             @endforeach
         </div>

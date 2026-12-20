@@ -261,7 +261,7 @@ export default class extends Controller {
             this.listTarget.after(pill);
         }
         pill.dataset.count = String(Number(pill.dataset.count) + add);
-        pill.textContent = `↓ ${pill.dataset.count}`;
+        pill.innerHTML = `${icon('down', 'chat-down-i')}<span class="nums">${pill.dataset.count}</span>`;
     }
 
     // К сообщению, на которое отвечали: подсветка на секунду.

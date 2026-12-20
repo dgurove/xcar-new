@@ -52,7 +52,7 @@
         <p class="reprice-meta nums">
             @if ($reprice->value)<span>оценочная @if ($valueWas)<s>{{ Money::nums($valueWas) }}</s> @endif{{ Money::rub($reprice->value) }}</span>@endif
             @if ($letter)
-                <button type="button" class="reprice-letter" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $letters }}">письмо {{ Ago::html($letter->date_at, words: false) }} ›</button>
+                <button type="button" class="reprice-letter" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $letters }}">письмо {{ Ago::html($letter->date_at, words: false) }} <x-ui.icon name="next" class="chev-inline size-[.75em]"/></button>
             @else
                 <span>{{ $reprice->sourceLabel() }}</span>
             @endif

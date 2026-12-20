@@ -65,13 +65,9 @@ lint() {
     if [ -z "$php" ]; then echo "    шаблоны не проверены: нет php"; return; fi
     echo "==> шаблоны"
     "$php" scripts/blade-lint.php
-    # Значки — только смыслом из словаря App\Support\Icon (14.12.2026): ни имени мимо словаря, ни своего <svg>, ни отставших сборок.
+    # Значки — только смыслом из словаря App\Support\Icon (14.12.2026; с 20.12.2026 рисунки SF Symbols из resources/icons/sf-symbols.json,
+    # сети и пакетов не нужно): ни имени мимо словаря, ни своего <svg>, ни символа-значка текстом, ни отставших сборок.
     echo "==> значки"
-    # Рисунки берутся из пакета Phosphor (devDependencies): в рабочем дереве его могли ещё не поставить — ставим только его,
-    # версией из package.json, без правки lock (14.12.2026: иначе проверка падала «Нет рисунка Phosphor»).
-    if [ ! -d node_modules/@phosphor-icons/core ] && command -v npm >/dev/null; then
-        npm install --no-save --no-audit --no-fund --silent "@phosphor-icons/core@$(node -p "require('./package.json').devDependencies['@phosphor-icons/core']")"
-    fi
     "$php" scripts/icons-lint.php
     # Сборка поставщика без внутреннего (Partner XCAR, 07.11.2026): ни «Мигторга», ни разбора документов в его браузере.
     if command -v node >/dev/null; then echo "==> сборка партнёра"; node scripts/partner-lint.mjs; else echo "    сборка партнёра не проверена: нет node"; fi
