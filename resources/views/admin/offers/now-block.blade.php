@@ -7,7 +7,6 @@
     use App\Offers\{OfferState, Slots};
     $kind = match (true) {
         $offer->state === OfferState::Draft && $offer->unsorted_at !== null => 'unsorted',
-        $offer->state === OfferState::Open && $offer->new_price_at => 'new_price',
         $offer->state === OfferState::Open && $offer->refused_at && ! $offer->lapse_since => 'refused',
         $offer->isScheduled() => 'slot',
         $offer->onAuction() => 'auction',
@@ -33,9 +32,6 @@
                 <button class="btn btn-s btn-quiet min-w-0 flex-1">В архив</button>
             </form>
         </div>
-    @elseif ($kind === 'new_price')
-        {{-- «Новая цена продажи» (20.12.2026, `AskNewPrice`): новая цена или отказ поставщику — `x-offer.new-price`. --}}
-        <x-offer.new-price :offer="$offer"/>
     @elseif ($kind === 'refused')
         {{-- «Отказ от сделки» (19.11.2026, начальник: «Менеджер отказался»; 03.12.2026 — и «Отказ от сделки…» админа, `RefuseDeal`): чья
              сделка сорвалась и почему (`close_note`), ниже — те же строки, что в шторке отказа (`x-offer.refuse-rows`): отдать

@@ -88,6 +88,12 @@ class RepriceRefusalStepTest extends TestCase
         $this->assertNotNull($offer->new_price_at);
         $this->assertTrue($offer->bids_close_at->lte(now()));
         $this->assertSame(Stage::NEW_PRICE, $offer->stage()?->name);
+        // В «Ходе сделки» пройденный подпункт — словами отказа и кто, а не именем этапа (20.12.2026, владелец: «галлюцинации»).
+        $entered = $offer->events()->where('type', 'stage_entered')->latest('id')->first();
+        $this->assertSame(['Владислав отказался по новой цене', $this->roman->id], [$entered->payload['label'] ?? null, $entered->user_id]);
+        $step = \App\Workflow\Path::for($offer, Track::Sale)->firstWhere('state', \App\Workflow\Path::CURRENT);
+        $subs = \App\Workflow\Substeps::for($offer->position(Track::Sale), $step['stages'], $deal);
+        $this->assertSame('Владислав отказался по новой цене', $subs->firstWhere('state', \App\Workflow\Substeps::DONE)['name'] ?? null);
         // Никому не видна: ни волн, ни показанным раньше, и «Нового предложения» по прежней цене нет.
         $this->assertSame(0, $offer->viewers()->count());
         $this->assertFalse($offer->isVisibleTo($this->denis));

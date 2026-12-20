@@ -169,7 +169,7 @@ final class AnswerReprice
         $staff = $this->staff($ask, $by);
         // Админ отказал по названной цене — это наше решение, сказать ему; иначе отказался он (или за него) — сказать админам.
         $rejected = $staff && RepriceAsk::find($ask->id)?->isOffered();
-        $ask = $this->locked($ask, function (RepriceAsk $ask, Offer $offer) use ($by, $staff) {
+        $ask = $this->locked($ask, function (RepriceAsk $ask, Offer $offer) use ($by, $staff, $rejected) {
             if ($ask->bid_id) {
                 // Снимается мимо `WithdrawBid`: после конца приёма отозвать своё он не может, а тут меняем мы.
                 $ask->bid->update(['state' => BidState::Withdrawn]);
@@ -182,7 +182,9 @@ final class AnswerReprice
                 $stage = AskNewPrice::stage($offer);
                 try {
                     ($this->state)($offer, OfferState::Open, $by, followRoute: $stage === null, refused: true, hold: true);
-                    app(AskNewPrice::class)($offer->fresh(), $by, AskNewPrice::REPRICE);
+                    // Подпункт шага — как в чате (`said` ниже): отказ менеджера или «Цена … не принята» админа.
+                    app(AskNewPrice::class)($offer->fresh(), $by, AskNewPrice::REPRICE,
+                        said: $rejected ? 'Цена '.Money::rub((int) $ask->offered_price).' не принята' : null, forManager: $staff && ! $rejected);
                 } catch (ValidationException) {
                     ($this->state)($offer->fresh(), OfferState::Draft, $by);
                 }

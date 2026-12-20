@@ -39,11 +39,25 @@ final class AskNewPrice
         self::FLOOR => 'Закупочная выше цены продажи',
     ];
 
+    /**
+     * Пройденный подпункт шага в «Ходе сделки» (`Workflow\Substeps`): как пришли — словами, а не именем этапа; отказ — с именем менеджера
+     * без склонения, как у возврата в приём («Дмитрий Макаров отказался»), %s — имя.
+     */
+    private const SAID = [
+        self::REPRICE => '%s отказался по новой цене',
+        self::REFUSED => '%s отказался',
+        self::FLOOR => 'Закупочная выше цены продажи',
+    ];
+
     public function __construct(private SyncViewers $viewers, private EnterStage $enter) {}
 
-    public function __invoke(Offer $offer, ?User $by, string $why): Offer
+    /**
+     * @param  ?string  $said  подпись подпункта, если не по `$why` («Цена 1 950 000 ₽ не принята» — админ отказал по названной цене)
+     * @param  bool  $forManager  ответил сотрудник за менеджера — «за менеджера» у подпункта
+     */
+    public function __invoke(Offer $offer, ?User $by, string $why, ?string $said = null, bool $forManager = false): Offer
     {
-        return DB::transaction(function () use ($offer, $by, $why) {
+        return DB::transaction(function () use ($offer, $by, $why, $said, $forManager) {
             $offer = Offer::whereKey($offer->id)->lockForUpdate()->firstOrFail();
             if ($offer->state !== OfferState::Open || $offer->new_price_at) {
                 return $offer;
@@ -58,12 +72,20 @@ final class AskNewPrice
             ])->save();
             ($this->viewers)($offer);
             if (($stage = self::stage($offer)) && $offer->stage()?->id !== $stage->id) {
-                $offer = ($this->enter)($offer, $stage, $by);
+                $offer = ($this->enter)($offer, $stage, $by, ['label' => $said ?? self::said($offer, $why)] + ($forManager ? ['for' => 'manager'] : []));
             }
             $offer->log(OfferEventType::Note, $by, ['text' => (self::WHY[$why] ?? self::WHY[self::FLOOR]).': машина снята с витрины до новой цены продажи']);
 
             return $offer;
         });
+    }
+
+    /** Подпись подпункта по причине: менеджер отменённой отказом сделки (`RefuseDeal::lastRefused`) — по имени, нет его — «Менеджер». */
+    private static function said(Offer $offer, string $why): string
+    {
+        $words = self::SAID[$why] ?? self::SAID[self::FLOOR];
+
+        return str_contains($words, '%s') ? sprintf($words, RefuseDeal::lastRefused($offer)?->buyer?->name ?? 'Менеджер') : $words;
     }
 
     /** Этап «Новая цена продажи» маршрута продажи машины; маршрута или этапа нет — null (плашка и задача работают и без него). */

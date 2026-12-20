@@ -478,6 +478,8 @@
                         $signedCame = $signedFiles->isNotEmpty();
                         // Ждём менеджера и напомнить можно — «Напомнить менеджеру» главной кнопкой шага, остальные серые.
                         $nudgeMain = $nudgeUrl && $position->waitsFor() === WaitsFor::Manager;
+                        // «Новая цена продажи» (`AskNewPrice`, 20.12.2026): цены и решение — в самом шаге (`x-offer.new-price`), как у всех.
+                        $newPrice = $stage->name === \App\Workflow\Stage::NEW_PRICE && $offer->new_price_at && auth()->user()?->canManageCrm();
                     @endphp
                     {{-- Карточка встречи — первой, над менеджером (14.12.2026, вариант Б): когда и где, ниже кто и кнопка. --}}
                     @if ($appt)
@@ -485,12 +487,14 @@
                     @endif
                     <x-route.who :position="$position" :offer="$offer" :deal="$deal" :named="! $compact" :one="$appt"
                         :merged="$deal?->isActive() && $deal->buyer_id && $position->track === \App\Workflow\Track::Sale && auth()->user()?->canEditDeals()"
-                        :head="$approvalOpen ? 'Ждём согласования' : ($checking ? 'Проверить оплату' : ($signedTurn ? ($signedCame ? 'Проверить подписанный договор' : 'Ждём подписанный договор') : null))"
+                        :head="$newPrice ? 'Назначить цену продажи' : ($approvalOpen ? 'Ждём согласования' : ($checking ? 'Проверить оплату' : ($signedTurn ? ($signedCame ? 'Проверить подписанный договор' : 'Ждём подписанный договор') : null)))"
                         :mark="$approvalOpen ? 'wait' : ($checking || $signedCame ? 'check' : null)" :bare="$approvalOpen || $checking || $signedCame" :calm="$approvalOpen || $checking"
                         :state="($headSince = $approvalOpen?->created_at ?? $checking?->created_at) ? new \Illuminate\Support\HtmlString('<span class=\'nums\' data-controller=\'timer\' data-timer-since-value=\''.$headSince->toIso8601String().'\' data-timer-coarse-value=\'true\'></span>')
                             : ($signedCame ? \App\Support\Ago::html(\App\Offers\Documents\SignedContractPdf::at($deal), true, words: false) : null)">
                         {{-- Ждём согласования «Беру в работу» за менеджера (07.12.2026, `Offers\TakeApprovals`) — главной строкой шага. --}}
-                        @if ($approvalOpen)
+                        @if ($newPrice)
+                            <x-slot:rows><x-offer.new-price :offer="$offer" part="rows"/></x-slot:rows>
+                        @elseif ($approvalOpen)
                             <x-slot:rows><x-route.take-approval-row :approval="$approvalOpen" :offer="$offer"/></x-slot:rows>
                         @elseif ($checking)
                             <x-slot:rows><x-route.payment-check :payment="$checking" :deal="$deal" :position="$position"/></x-slot:rows>
@@ -538,6 +542,7 @@
                             @foreach ($forKeys as $exit)
                                 <form method="post" action="/offers/{{ $n }}/exit/{{ $exit->id }}">@csrf<input type="hidden" name="for" value="manager"><x-ui.button size="sm" variant="secondary">За менеджера: {{ $exit->label }}</x-ui.button></form>
                             @endforeach
+                            @if ($newPrice)<x-offer.new-price :offer="$offer" part="acts"/>@endif
                         </x-slot:acts>
                     </x-route.who>
                     {{-- «Согласовать с Андреем» — модератору, пока просьбы нет (`x-route.take-approval-sheet`, его же зовёт «Берёт» доп. просьбы). --}}

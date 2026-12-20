@@ -178,7 +178,8 @@ final class CarView
         // С 03.12.2026 — и без подтверждений: «Отказ от сделки… → Решу позже» (`RefuseDeal`) ждёт решения здесь же.
         $refusedNow = $admin && ! $garageCar && $state === OfferState::Open && $o->refused_at && ! $o->lapse_since;
         $nowKind = $unsorted ? 'unsorted' : (! $admin || $garageCar ? null : match (true) {
-            $refusedNow => $o->new_price_at ? 'new_price' : 'refused',
+            // Ждёт новую цену продажи (`AskNewPrice`) — шаг «Хода сделки», а не плашка: всё в нём (20.12.2026, владелец).
+            $refusedNow => $o->new_price_at ? null : 'refused',
             $scheduled => 'slot',
             $auction => 'auction',
             $unsold => 'unsold',
