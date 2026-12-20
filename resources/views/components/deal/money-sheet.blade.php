@@ -6,8 +6,8 @@
      тумблером «в сумме / сверху» (04.12.2026, владелец по 235: «815 это ТС + подбор, 85 это вознаграждение», «то сверху суммы, то из
      разницы с закупом»; `x-deal.reward-side`, `Deal::rewardOnTop`): в сумме — из суммы, чип доли менеджера подсказкой (сам не встаёт),
      сверху — к сумме, доли нет. Подбор — что осталось, делится «счёт | ссылка» шкалой (`x-deal.invoice-split`; вариант Б 11.12.2026 — и вознаграждение в сумме шкалой, `x-deal.reward-split`, общей полосы тогда нет), наличные мимо счёта,
-     НДС. Запись — `PUT /work/deals/{id}/money`. --}}
-@props(['deal', 'submit' => 'Сохранить', 'sheet' => null])
+     НДС. Запись — `PUT /work/deals/{id}/money` одним сохранением с НДС (20.12.2026), ответ — потоком (`DealController::moneyDone`). --}}
+@props(['deal', 'submit' => 'Сохранить', 'sheet' => null, 'sale' => null])
 @php
     use App\Offers\DealContract;
     use App\Support\Money;
@@ -56,7 +56,7 @@
     $rewardBase = $split ? $cost : $owner;
     $rewardBar = ! $garage && ! $deal->forGarageBuyer() && $sum !== null && $rewardBase !== null && ($split || $owner !== null);
 @endphp
-<form method="post" action="/work/deals/{{ $deal->id }}/money" class="flex flex-col gap-4" data-controller="deal-money"
+<form method="post" action="/work/deals/{{ $deal->id }}/money" class="flex flex-col gap-4" data-controller="deal-money" @if ($sale) data-own-fresh @endif
     data-deal-money-mode-value="{{ $garage ? 'garage' : ($owner !== null ? 'payee' : 'car') }}" data-deal-money-cost-value="{{ (int) $cost }}"
     data-deal-money-sum-value="{{ (int) $sum }}" data-deal-money-top-value="{{ $onTop ? 'true' : 'false' }}" data-deal-money-cash-value="{{ $cash }}"
     data-deal-money-owner-value="{{ (int) $owner }}" data-deal-money-fee-value="{{ $fee ? 'true' : 'false' }}"
@@ -65,6 +65,9 @@
     data-action="input->deal-money#paint change->deal-money#paint">
     @csrf @method('put')
     <input type="hidden" name="commission_was" value="{{ $deal->commission ?? '' }}">
+    {{-- Отпечаток денег с открытия (`Deal::moneySig`): поменяли без этого окна — сохранение скажет, а не перезапишет. --}}
+    <input type="hidden" name="money_sig" value="{{ $deal->moneySig() }}">
+    @if ($sale)<input type="hidden" name="_sale" value="{{ $sale }}">@endif
     <div class="list">
         @if ($schemeEdit)
             <x-deal.sale-row label="Покупатель платит" :value="$schemeWord" data-controller="emit" data-action="emit#send" data-emit-event-param="scheme-{{ $deal->id }}:open"/>
@@ -152,7 +155,8 @@
     @if ($contract && auth()->user()?->canEditDeals())
         <div class="flex items-center justify-between gap-3">
             <label class="text-sm text-ink-muted" for="{{ $fid }}-vat">НДС в договоре и счёте за ТС</label>
-            <select id="{{ $fid }}-vat" name="vat_rate" class="field-input w-auto" form="{{ $fid }}-vat-form" onchange="this.form.requestSubmit()">
+            {{-- НДС — полем этой же формы (20.12.2026): уходит с «Сохранить» вместе с деньгами, а не своей отправкой по выбору. --}}
+            <select id="{{ $fid }}-vat" name="vat_rate" class="field-input w-auto">
                 @foreach (\App\Billing\Vat::RATES as $r)
                     <option value="{{ $r }}" @selected($contract->vatRate() === $r)>{{ \App\Billing\Vat::label($r) }}</option>
                 @endforeach
@@ -162,8 +166,3 @@
     @endif
     <x-ui.sheet-foot>{{ $submit }}</x-ui.sheet-foot>
 </form>
-@if ($contract && auth()->user()?->canEditDeals())
-    <form method="post" action="/work/deals/{{ $deal->id }}/contract" id="{{ $fid }}-vat-form" data-sheet-clean hidden>
-        @csrf @method('put')
-    </form>
-@endif

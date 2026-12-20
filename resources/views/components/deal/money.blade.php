@@ -46,7 +46,11 @@
     $optionalBuyer = $deal->isDkp() && $deal->isLive() && ($deal->contract?->buyer_user_id
         || (! $deal->contractSigned() && \App\Offers\Documents\SignedContractPdf::files($deal)->isEmpty()));
 @endphp
-<x-ui.card title="Продажа" {{ $attributes->class('sale-card') }}>
+@php
+    // Как «Продажа» нарисована (окно, страница, что скрыто): ответ окна денег и «Кому платит» рисует её так же (`DealController::moneyDone`).
+    $saleView = json_encode(['c' => (bool) $compact, 'w' => (bool) $window, 's' => array_values((array) $skip)]);
+@endphp
+<x-ui.card title="Продажа" {{ $attributes->class('sale-card') }} data-sale="{{ $deal->id }}">
     @php
         // Редкое со счетами — в «⋯» карточки (15.11.2026, владелец выбрал «счёт файлом, как документ»): «Оплатили без ссылки…»
         // (шторка оплаты ниже, событием `paid-{id}:open`), «Ещё счёт», страница счёта. С 16.11.2026 и на шаге оплаты: «Деньги пришли»
@@ -124,7 +128,7 @@
                     @else
                         {{-- Схема — своей строкой «Схема» (`x-deal.scheme`, 03.11.2026): здесь только вознаграждение. --}}
                         {{-- Цена продажи — полем (18.11.2026, владелец: «цена продажи по итогу часто другая»; и модератору). --}}
-                        <x-deal.money-sheet :deal="$deal"/>
+                        <x-deal.money-sheet :deal="$deal" :sale="$saleView"/>
                     @endif
                 </x-ui.sheet>
             </div>
@@ -496,7 +500,7 @@
         @if ($top !== '')<div class="list mb-3 last:mb-0">{!! $top !!}</div>@endif
     @endif
     {{-- Шторки без своих строк — их открывают сумма в шапке и пункты «⋯» (18.11.2026). --}}
-    @unless ($deal->isAuction())<x-deal.scheme :deal="$deal" bare :price="false" :row="false"/>@endunless
+    @unless ($deal->isAuction())<x-deal.scheme :deal="$deal" bare :price="false" :row="false" :sale="$saleView"/>@endunless
     @if ($payerRow && ! $payerApart)<x-deal.payer :deal="$deal" :action="'/work/deals/'.$deal->id.'/payer'" :editable="$canEdit" :row="false" pick/>@endif
     @if ($deal->isAuction() && $invoices->isEmpty())
         <p class="mt-3 text-sm text-ink-muted">Счёт вне системы</p>

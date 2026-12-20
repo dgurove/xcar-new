@@ -119,6 +119,9 @@ final class UpdateDealMoney
                 $car = $deal->namesBuyer() && ! $deal->forGarageBuyer() ? $deal->garageCar : null;
                 $car && $car->sold_price !== null && $car->update(['sold_price' => $sum]);
             }
+            // Сдвинулось ли то, о чём строка «Истории» ниже (20.12.2026: каждое «Сохранить» без правки вознаграждения писало его снова).
+            $moved = ($garage ? $share !== $deal->share : $commission !== $deal->commission) || $scheme !== $deal->schemeOf() || $onTop !== $onTopWas
+                || ($selection && $setOwner && ($owner ?? $deal->cost) !== $deal->owner_price);
             // Всего, тумблер и вознаграждение — одной записью: доля за ценой (`Deal::saving`) не пересчитывает вписанное.
             $deal->update(($repriced ? ['amount' => $price] : []) + ['reward_on_top' => $onTop] + ($garage
                 ? ['scheme' => $scheme, 'share' => $deal->isGarageManager() ? $share : null]
@@ -128,8 +131,9 @@ final class UpdateDealMoney
                     'owner_price' => $selection ? ($setOwner ? ($owner ?? $deal->cost) : ($deal->owner_price ?? $deal->cost)) : null]));
             // «Вознаграждение 85 000 ₽ сверху»; «в сумме» — только когда было сверху (в сумме — как всегда у обычной сделки).
             $side = $onTop ? ' сверху' : ($onTopWas ? ' в сумме' : '');
-            // Пустая `$note` — вознаграждение не трогали (`MarkGarageSold` с прежним): строки в «Историю» нет.
-            $note !== '' && $deal->offer->log(OfferEventType::Note, $by, ['text' => $note ?? match (true) {
+            // Пустая `$note` — вознаграждение не трогали (`MarkGarageSold` с прежним): строки в «Историю» нет; без своей — только
+            // когда сдвинулось (`$moved`).
+            $note !== '' && ($note !== null || $moved) && $deal->offer->log(OfferEventType::Note, $by, ['text' => $note ?? match (true) {
                 // Гаражная «платит менеджер» — словами вознаграждения (16.11.2026): от разницы цены продажи и закупочной.
                 $garage => ($deal->share && $deal->offer->asking_price && $deal->cost !== null
                     ? 'Вознаграждение '.Money::rub((int) $deal->offer->asking_price - (int) $deal->cost - (int) $deal->share).', ' : '')

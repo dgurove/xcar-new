@@ -81,6 +81,9 @@ export function live() {
         if (!form.matches?.('[data-controller~="save-bar"]')) delete form.dataset.dirty;
         if ((form.method || '').toLowerCase() === 'get') return;
         mutatedAt = performance.now();
+        // Форма, чей ответ сам дочитывает строку и окно (`data-own-fresh`: окно денег и «Кому платит», поток `deal-fresh`), —
+        // второй раз не тянем.
+        if (form.hasAttribute('data-own-fresh')) return;
         // Форма карточки строки (или с `data-live-rows="ключ,ключ"`) — её строка: осталась во вкладке — свежая, ушла —
         // убирается, с числом группы и пилюль (`patch`).
         // Форма в окне поверх открытой карточки (приём и выдача парковки, письма) — про ту же строку.

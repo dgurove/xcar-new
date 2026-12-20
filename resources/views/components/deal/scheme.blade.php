@@ -8,7 +8,7 @@
      (с 18.11.2026 цена и НДС — `x-deal.money-sheet`, суммы договора руками нет). `bare` — только строки, группу `.list` ставит «Деньги». `row` false — без строки,
      одна шторка по событию `scheme-{id}:open` (в «Продаже» CRM — пунктом «⋯» «Кому платит покупатель…», 18.11.2026, владелец: «по
      несколько раз одно и то же» — кому платят, говорит шапка блока). --}}
-@props(['deal', 'bare' => false, 'fixed' => true, 'price' => true, 'row' => true])
+@props(['deal', 'bare' => false, 'fixed' => true, 'price' => true, 'row' => true, 'sale' => null])
 @php
     use App\Offers\DealContract;
     use App\Offers\DealScheme;
@@ -40,8 +40,9 @@
                 </x-ui.sheet-row>
             @endif
             <x-ui.sheet :id="'scheme-'.$deal->id" title="Кому платит покупатель" :open="$errors->has('scheme') || $errors->has('scheme_check')">
-                <form method="post" action="/work/deals/{{ $deal->id }}/scheme" data-controller="autosubmit" data-scheme-guard data-sheet-clean>
+                <form method="post" action="/work/deals/{{ $deal->id }}/scheme" data-controller="autosubmit" data-scheme-guard data-sheet-clean @if ($sale) data-own-fresh @endif>
                     @csrf
+                    @if ($sale)<input type="hidden" name="_sale" value="{{ $sale }}">@endif
                     @if ($errors->has('scheme_check'))<input type="hidden" name="scheme_ok" value="1">@endif
                     <div class="list">
                         @foreach ($choices as $c)

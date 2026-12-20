@@ -107,6 +107,39 @@ class RewardOnTopTest extends TestCase
         $this->actingAs($this->admin)->put('http://crm.xcar.localhost/work/deals/'.$deal->id.'/money', $data)->assertRedirect()->assertSessionHasNoErrors();
     }
 
+    /**
+     * Окно денег одним сохранением (20.12.2026, владелец по Howo 2612125427: «пока менял цену сделки, НДС и т. д., постоянно
+     * страница обновлялась»): НДС и вознаграждение — одним PUT, счёт за ТС один и с новой ставкой, ответ окну — потоком; окно,
+     * открытое до чужой правки, не перезаписывает её; «Сохранить» без правки не пишет вознаграждение в «Историю» снова.
+     */
+    public function test_one_save_with_vat_and_stale_guard(): void
+    {
+        $deal = $this->deal();
+        $sig = $deal->moneySig();
+        $sale = json_encode(['c' => false, 'w' => false, 's' => []]);
+        $this->actingAs($this->admin)->withHeaders(['Accept' => 'text/vnd.turbo-stream.html, text/html'])
+            ->put('http://crm.xcar.localhost/work/deals/'.$deal->id.'/money', ['commission' => '50 000', 'reward_in_sum' => '1', 'vat_rate' => '22', 'money_sig' => $sig, '_sale' => $sale])
+            ->assertOk()->assertHeader('Content-Type', 'text/vnd.turbo-stream.html; charset=utf-8')
+            ->assertSee('action="sheet-done"', false)->assertSee('data-sale="'.$deal->id.'"', false);
+        $deal->refresh();
+        $this->assertSame(50000, $deal->commission);
+        $this->assertSame(22, $deal->contract->vat_rate);
+        $this->assertSame(22, (int) $this->invoice($deal)->vat_rate, 'счёт один и с новой ставкой');
+
+        // Окно, открытое до этой правки, — ошибка, деньги те же.
+        $this->actingAs($this->admin)->from('http://crm.xcar.localhost/offers/'.$deal->offer->number)
+            ->put('http://crm.xcar.localhost/work/deals/'.$deal->id.'/money', ['commission' => '10 000', 'reward_in_sum' => '1', 'money_sig' => $sig])
+            ->assertRedirect()->assertSessionHasErrors('stale');
+        $this->assertSame(50000, $deal->fresh()->commission);
+
+        // Без правки — ни строки вознаграждения в «Истории», ни нового счёта.
+        $invoice = $this->invoice($deal)->id;
+        $notes = $deal->offer->events()->count();
+        $this->money($deal, ['commission' => '50 000', 'reward_in_sum' => '1', 'vat_rate' => '22', 'money_sig' => $deal->fresh()->moneySig()]);
+        $this->assertSame($notes, $deal->offer->events()->count());
+        $this->assertSame($invoice, $this->invoice($deal)->id);
+    }
+
     public function test_toggle_keeps_sum_and_moves_total(): void
     {
         $deal = $this->deal();

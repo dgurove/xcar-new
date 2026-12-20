@@ -17,6 +17,14 @@ export default class extends Controller {
         this.paint();
     }
 
+    // Ответ «Кому платит» морфит открытое окно по новой схеме (20.12.2026, `DealController::moneyDone`): режим, закупочная,
+    // продавец — новые, полоса и подписи перерисовываются.
+    modeValueChanged() { this.paint(); }
+    costValueChanged() { this.paint(); }
+    ownerValueChanged() { this.paint(); }
+    sellerValueChanged() { this.paint(); }
+    rosValueChanged() { this.paint(); }
+
     field(name) {
         return this.element.querySelector(`[name="${name}"]:not([type=hidden])`) ?? this.element.querySelector(`[name="${name}"]`);
     }

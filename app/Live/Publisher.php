@@ -183,10 +183,32 @@ final class Publisher
      * То же для того, что правят пачкой (машина: «✨», импорт, команда по сотне ТС): первое — сразу, всё, что пришло за
      * окно `SOON`, — одним перечитыванием в конце (`PublishRefresh`), а не морф открытой CRM на каждую машину.
      */
+    /**
+     * То же событие уже ставили в этом веб-запросе (20.12.2026: «Сохранить» в окне денег — счёт выставлен, аннулирован, сохранён по
+     * нескольку раз, и каждое ставило то же перечитывание, ~40 запросов к кэшу и лишний хвост `PublishRefresh` у всех): первое
+     * и так уходит после коммита со всеми правками. В консоли и очереди — как было: там один «запрос» на весь процесс.
+     */
+    private static function again(string $key): bool
+    {
+        if (app()->runningInConsole()) {
+            return false;
+        }
+        $seen = request()->attributes;
+        if ($seen->has("live-soon:{$key}")) {
+            return true;
+        }
+        $seen->set("live-soon:{$key}", true);
+
+        return false;
+    }
+
     public function refreshSoon(array|string $topics, array $paths): void
     {
         // Тихий хвост — свой: в общем он сбросил бы раскладку за чужую правку или не сбросил за свою.
         $key = md5(implode(',', (array) $topics).'|'.implode(',', $paths).(self::$calm ? '|calm' : ''));
+        if (self::again($key)) {
+            return;
+        }
         if (Cache::add("live:soon:{$key}", 1, self::SOON)) {
             $this->refresh($topics, $paths);
         } elseif (Cache::add("live:tail:{$key}", 1, 60)) {
@@ -228,6 +250,9 @@ final class Publisher
             return;
         }
         $key = md5('rows|'.implode(',', (array) $topics).'|'.implode(',', array_keys($rows)).(self::$calm ? '|calm' : ''));
+        if (self::again($key.md5(serialize($rows)))) {
+            return;
+        }
         if (Cache::add("live:soon:{$key}", 1, self::SOON)) {
             $this->rows($topics, $rows);
 

@@ -106,6 +106,23 @@ Turbo.StreamActions.reload = function () {
 Turbo.StreamActions.drop = function () {
     dropKey(this.getAttribute('key'));
 };
+// Окно денег и «Кому платит» сохранили (`DealController::moneyDone`, 20.12.2026): своя шторка закрывается, а её поля принимают
+// сохранённое как исходное — морф «Продажи» следом рисует их по серверу (сторож морфа держит только набранное и не сохранённое).
+// Окно денег под «Кому платит» не закрывается: набранное в нём остаётся, остальное встаёт по новой схеме.
+Turbo.StreamActions['sheet-done'] = function () {
+    const dialog = document.getElementById(this.getAttribute('target'));
+    if (!(dialog instanceof HTMLDialogElement)) return;
+    dialog.querySelectorAll('input, textarea').forEach((el) => { el.defaultValue = el.value; });
+    dialog.querySelectorAll('form').forEach((f) => delete f.dataset.dirty);
+    if (dialog.open) closeSheet(dialog);
+};
+// Ход сделки и прочее вокруг «Продажи» — тихо, когда человек отпустит экран: в окне машины — строка и окно (`refreshRows`), на
+// странице — сама страница. Своё живое событие автор пропускает (запрос Turbo), поэтому зовём здесь.
+Turbo.StreamActions['deal-fresh'] = function () {
+    const key = this.getAttribute('key');
+    if (key && document.querySelector('turbo-frame#detail [data-sale]')) refreshRows([key]);
+    else refreshPage();
+};
 
 // Действие тронуло и другие строки (пачка из карточки, «Ответ по списку»): перечитать их, как свои.
 Turbo.StreamActions.rows = function () {
@@ -382,6 +399,8 @@ function pressFeedback() {
     document.addEventListener('turbo:submit-end', (event) => {
         const form = event.target;
         const dialog = form.closest?.('dialog[open]');
+        // Ответ потоком закрывает свою шторку сам (`sheet-done`): иначе первая же отрисовка потом закрыла бы чужую открытую.
+        if (event.detail.fetchResponse?.contentType?.startsWith('text/vnd.turbo-stream')) return;
         if (event.detail.success && dialog?.matches(':modal') && (form.method || 'get').toLowerCase() !== 'get') submittedSheet = dialog;
     });
     document.addEventListener('turbo:before-render', (event) => {

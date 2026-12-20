@@ -464,11 +464,77 @@ class DealController
         return Blade::render('<x-deal.chat-card :deal="$deal" :compact="$compact"/>', ['deal' => $deal, 'compact' => $request->boolean('compact')]);
     }
 
-    /** Деньги сделки — пока по ней нет счёта или есть только неоплаченный подбор по ДКП (`Deal::moneyEditable`). */
+    /**
+     * Деньги сделки — пока по ней нет счёта или есть только неоплаченный подбор по ДКП (`Deal::moneyEditable`).
+     * Одним сохранением (20.12.2026, владелец по Howo 2612125427: «пока менял цену сделки, НДС и т. д., постоянно страница
+     * обновлялась»): НДС договора — полем той же формы, всё под замком строки сделки одной транзакцией, счета встают один раз
+     * (`UpdateDealMoney` → `SyncDealInvoices`). Окно несёт отпечаток денег с открытия (`Deal::moneySig`): поменяли без него —
+     * ошибка, а не перезапись. Ответ окну «Продажи» — потоком (`moneyDone`), без перерисовки страницы.
+     */
     public function money(Request $request, Deal $deal, UpdateDealMoney $update)
     {
         // Отменённая и параллельная — нет (22.11.2026, `Deal::moneyOpen`); закрытая — да, пока не платили (`UpdateDealMoney`).
         abort_unless($deal->moneyOpen(), 404);
+        $toast = DB::transaction(function () use ($request, $deal, $update) {
+            $locked = Deal::whereKey($deal->id)->lockForUpdate()->firstOrFail();
+            if ($request->filled('money_sig') && $request->input('money_sig') !== $locked->moneySig()) {
+                throw ValidationException::withMessages(['stale' => 'Деньги сделки уже поменяли, пока окно было открыто. Проверь и сохрани ещё раз']);
+            }
+            $vat = $this->moneyVat($request, $locked);
+            $calls = 0;
+            $count = function (...$args) use ($update, &$calls) {
+                $calls++;
+                $update(...$args);
+            };
+            $toast = $this->saveMoney($request, $locked, $count);
+            // Сменили только НДС, а деньги ушли мимо `UpdateDealMoney` (гаражная продажа) — счета встают по новой ставке сами.
+            $vat && $calls === 0 && app(\App\Offers\Actions\SyncDealInvoices::class)($locked->fresh(), $request->user());
+
+            return $toast;
+        });
+
+        return $this->moneyDone($request, $deal->fresh(), $toast);
+    }
+
+    /** НДС договора нашего юрлица — полем окна денег; ставка, равная той, что и так стоит (`DealContract::vatRate`), не закрепляется. */
+    private function moneyVat(Request $request, Deal $deal): bool
+    {
+        if (! $request->has('vat_rate') || ! $request->user()->canEditDeals() || ! $deal->hasContract() || ! $deal->schemeOf()->paysCar()) {
+            return false;
+        }
+        $rate = (int) $request->validate(['vat_rate' => ['required', 'integer', Rule::in(\App\Billing\Vat::RATES)]], [], ['vat_rate' => 'НДС'])['vat_rate'];
+        $contract = \App\Offers\DealContract::for($deal);
+        if ($rate === $contract->vatRate()) {
+            return false;
+        }
+        $contract->forceFill(['vat_rate' => $rate])->save();
+        $deal->offer->log(\App\Offers\OfferEventType::Note, $request->user(), ['text' => 'ДКП: '.($rate ? 'НДС '.$rate.' %' : 'без НДС')]);
+
+        return true;
+    }
+
+    /**
+     * Ответ окна денег и «Кому платит»: запрос Turbo из «Продажи» (`_sale` — как она нарисована: окно, страница, что скрыто)
+     * получает поток — шторка закрывается, «Продажа» морфом на месте, тост, остальное (ход сделки) перечитывается само, когда
+     * человек отпустит экран (`deal-fresh`, `live.js`). Иначе — как было, назад.
+     *
+     * @param  ?string  $close  id шторки, что закрыть (по умолчанию окно денег)
+     */
+    private function moneyDone(Request $request, Deal $deal, string $toast, ?string $close = null)
+    {
+        $view = json_decode((string) $request->input('_sale'), true);
+        if (! is_array($view) || ! str_contains((string) $request->header('Accept'), \App\Live\Stream::TYPE)) {
+            return back()->with('toast', $toast);
+        }
+
+        return \App\Live\Stream::view('admin.deals.money-stream', ['deal' => $deal, 'toast' => $toast, 'close' => $close ?? 'deal-money-'.$deal->id,
+            'compact' => (bool) ($view['c'] ?? false), 'window' => (bool) ($view['w'] ?? false),
+            'skip' => array_values(array_filter((array) ($view['s'] ?? []), 'is_string'))]);
+    }
+
+    /** Деньги окна — уже под замком сделки (`money`); вернёт слова тоста. */
+    private function saveMoney(Request $request, Deal $deal, callable $update): string
+    {
         // Поле наличных было в форме — до слияния ниже (оно кладёт ключ всегда): окно гаража его не рисует, и наличные стирались.
         $cashSent = $request->has('cash_part');
         // Услуги подбора из ползунка вознаграждения (16.11.2026): минус — вознаграждение больше разницы, это ошибка; ноль — подбора нет
@@ -550,7 +616,7 @@ class DealController
                 $update($fresh, $request->user(), $fresh->commission, cash: $data['cash_part'] ?? null, setCash: true);
             }
 
-            return back()->with('toast', 'Сумма сделки '.Money::rub($sum));
+            return 'Сумма сделки '.Money::rub($sum);
         }
         // Подбор оплачен, счёт за ТС нет (шторка `x-deal.money-lock`, `Deal::paidLinkOnly`): вписан только счёт — вознаграждение то,
         // что остаётся от суммы сделки за ним и оплаченным подбором; сумма, схема и наличные прежние.
@@ -558,7 +624,7 @@ class DealController
             $update($deal, $request->user(), (int) $deal->salePrice() - (int) $deal->contract->cash_part - (int) $data['car_price'] - $link,
                 carPrice: (int) $data['car_price'], setCarPrice: true);
 
-            return back()->with('toast', 'Счёт за ТС '.Money::rub((int) $data['car_price']));
+            return 'Счёт за ТС '.Money::rub((int) $data['car_price']);
         }
         // Сколько на счёт за ТС ПРАЙМ / Р.О.С. (25.11.2026, шкала «в счёт | ссылкой» шторки) — вместе с ценой, счета ставит `UpdateDealMoney`.
         $update($deal, $request->user(), $commission, $scheme, isset($data['share']) ? (int) $data['share'] : null, sum: $sum, onTop: $onTop,
@@ -566,7 +632,7 @@ class DealController
             carPrice: $data['car_price'] ?? null, setCarPrice: $request->filled('car_price') && $deal->canSplitSelection(),
             cost: $cost, setCost: $cost !== null && $cost !== $deal->cost);
 
-        return back()->with('toast', 'Сохранено');
+        return 'Сохранено';
     }
 
     /**
@@ -598,7 +664,8 @@ class DealController
         // Выбрал человек — схема железная: письма и документы поставщика её больше сами не двигают (`ChooseRequisites`, 12.12.2026).
         $change($deal, $scheme, $request->user(), $request->boolean('scheme_ok'), fixed: true);
 
-        return back()->with('toast', 'Схема: '.$scheme->label());
+        // Из окна денег (20.12.2026): закрывается только «Кому платит», окно денег остаётся открытым уже по новой схеме.
+        return $this->moneyDone($request, $deal->fresh(), 'Схема: '.$scheme->label(), 'scheme-'.$deal->id);
     }
 
     /**

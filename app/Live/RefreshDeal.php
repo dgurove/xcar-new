@@ -29,6 +29,16 @@ final class RefreshDeal
         if (! $offer) {
             return;
         }
+        $buyer = DealContract::where('deal_id', $deal->id)->value('buyer_user_id');
+        // Одно сохранение денег зовёт эту дверь 4–5 раз (деньги, договор, счета; 20.12.2026: ~40 запросов к кэшу событий на
+        // «Сохранить»): в веб-запросе одна сделка с теми же людьми — одно событие, оно и так уходит после коммита.
+        if (! app()->runningInConsole()) {
+            $key = "refresh-deal:{$deal->id}:{$deal->buyer_id}:{$buyer}";
+            if (request()->attributes->has($key)) {
+                return;
+            }
+            request()->attributes->set($key, true);
+        }
         $n = $offer->number;
         $garage = $deal->isGarage();
         $this->publish->refreshSoon(Topics::STAFF, ["/offers/{$n}", '/work/money']);
@@ -39,7 +49,6 @@ final class RefreshDeal
                 ? ['/garage', "/garage/cars/{$n}", '/deals', '/account/money']
                 : ['/deals', "/deals/{$deal->id}", '/account/money']);
         }
-        $buyer = DealContract::where('deal_id', $deal->id)->value('buyer_user_id');
         if ($buyer && $buyer !== $deal->buyer_id) {
             $this->publish->refreshSoon(Topics::user($buyer), ['/account/contract']);
         }

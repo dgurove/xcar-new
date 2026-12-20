@@ -2106,6 +2106,19 @@ class Deal extends Model implements HasMedia
     }
 
     /**
+     * Отпечаток денег сделки (20.12.2026, владелец по Howo 2612125427: деньги правили в два окна): окно денег несёт его с
+     * открытия (`x-deal.money-sheet`, `money_sig`), сохранение под замком сверяет (`DealController::money`). Не совпал — деньги
+     * поменял кто-то другой, пока окно было открыто: ошибка, а не молчаливая перезапись.
+     */
+    public function moneySig(): string
+    {
+        $c = $this->contract;
+
+        return substr(md5(json_encode([$this->amount, $this->commission, $this->scheme?->value, (bool) $this->reward_on_top,
+            $this->cost, $this->owner_price, $this->share, $c?->cash_part, $c?->car_price, $c?->vat_rate])), 0, 12);
+    }
+
+    /**
      * Поручена параллельно (07.11.2026, `Offers\Parallels`): менеджер ведёт её как обычную, маршрута, писем и счетов у неё
      * нет — шаг теневой (`shadowStage`). Действия по машине — только у идущей (`isActive`).
      */
