@@ -49,12 +49,23 @@ final class SupplierLetterWait
     {
         $position = $offer->position(Track::Sale);
         $stage = $position?->stage;
-        if (! $stage || ! Stage::where('workflow_id', $stage->workflow_id)->where('name', self::STAGE)->exists()) {
+        if (! $stage || ! self::waits($stage->workflow_id)) {
             return false;
         }
 
         return self::exitOf($stage) || $stage->asksConsent()
             || ($stage->isLetterStep() && in_array($position->letterStatus(), ['unsent', 'failed', 'bounced'], true));
+    }
+
+    /**
+     * Есть ли в маршруте шаг ожидания письма. В вебе — раз на маршрут за запрос (списки сделок спрашивали строкой на строку,
+     * 20.12.2026); в очереди и командах — заново: `once` там не сбрасывается до перезапуска воркера.
+     */
+    private static function waits(int $workflowId): bool
+    {
+        $exists = fn () => Stage::where('workflow_id', $workflowId)->where('name', self::STAGE)->exists();
+
+        return app()->runningInConsole() ? $exists() : once($exists);
     }
 
     /** Сделка ждёт письма, а оно есть — ход наш: «Спросить менеджера». Отметили — true. */

@@ -15,8 +15,10 @@ use App\Http\Cabinet\InviteController;
 use App\Offers\Actions\SyncViewers;
 use App\Offers\Bid;
 use App\Offers\Deal;
+use App\Offers\DealTabs;
 use App\Offers\Offer;
 use App\Offers\OfferState;
+use App\Offers\Reprice;
 use App\Park\City;
 use App\Park\Roles as ParkRoles;
 use App\Support\Facets\Common;
@@ -267,7 +269,17 @@ class UserController
             ->filter(fn (Chat $c) => $c->allows($me))->values();
         // Пришли из шапки чата — «‹ Чат» вместо «‹ Пользователи».
         $chat = $request->integer('chat') ? Chat::find($request->integer('chat')) : null;
-        $deals = $user->hasDeals() ? Deal::where('buyer_id', $user->id)->with(['offer', 'offer.media', 'buyer'])->latest()->get() : collect();
+        // Строки сделок (`admin.deals.row`) — со связями списка сделок: шаг, счета, переоценка, вендор. Без них карточка менеджера
+        // с сотней сделок стоила тысячу запросов (20.12.2026).
+        $deals = $user->hasDeals() ? Deal::where('buyer_id', $user->id)->with([...DealTabs::WITH, 'offer.deal', 'offer.positions.deal'])->latest()->get() : collect();
+        // Переоценки письмом — одной выборкой, как в списке сделок (`DealTabs::rows`): иначе `Position::repriceUnanswered` спрашивал строку.
+        $letters = Reprice::whereIn('offer_id', $deals->pluck('offer_id')->filter()->unique())->where('state', Reprice::APPLIED)
+            ->where('source', 'letter')->whereNull('answered_at')->distinct()->pluck('offer_id')->flip();
+        foreach ($deals as $deal) {
+            if ($position = $deal->offer?->position()) {
+                $position->letterRepriceKnown = $letters->has($deal->offer_id);
+            }
+        }
         // Отклик на предложения за две недели — менеджеру и супер-покупателю (21.10.2026).
         $response = $user->hasRole(Role::Manager, Role::SuperBuyer) ? (ManagerResponse::of($user) ?? new ManagerResponse(0, 0, 0, null)) : null;
         $interests = $user->isBuyer() ? $user->interests()->with(['offer', 'offer.media'])->latest()->get() : collect();
