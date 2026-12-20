@@ -31,6 +31,9 @@ export default class extends Controller {
         this.form?.addEventListener('input', this.onForm);
         this.form?.addEventListener('change', this.onForm);
         this.follow();
+        // Что поля показали при открытии, — исходное, а не правка (20.12.2026: сервер рисует ползунок с 0, `follow` ставит его
+        // на место, и нетронутое окно денег на закрытие спрашивало «Не сохранять?», `sheet.js` `dirty`).
+        [this.rangeTarget, this.carTarget, this.linkTarget, ...(this.hasPctTarget ? [this.pctTarget] : [])].forEach((el) => { el.defaultValue = el.value; });
     }
 
     disconnect() {
