@@ -5,6 +5,7 @@ namespace App\Workflow;
 use App\Support\ShowMemo;
 use App\Offers\Deal;
 use App\Offers\Offer;
+use App\Offers\OfferEvent;
 use App\Offers\OfferEventType;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -82,8 +83,38 @@ final class Path
             ->when($parallel, fn ($q) => $q->where(fn ($w) => $w
                 ->where(fn ($p) => $p->where('type', OfferEventType::Parallel)->whereIn('payload->do', ['given', 'stage'])->where('payload->deal', $parallel->id))
                 ->when($demoted, fn ($w) => $w->orWhere(fn ($m) => $m->where('type', OfferEventType::StageEntered)->where('created_at', '<', $demoted)))))
-            ->when($since, fn ($q) => $q->where('created_at', '>=', $since))->reorder()->orderBy('id')->get()
-            ->filter(fn ($e) => ($e->payload['track'] ?? Track::Sale->value) === $track->value && ($e->payload['block'] ?? null));
+            ->when($since, fn ($q) => $q->where('created_at', '>=', $since))->reorder()->orderBy('id')->get();
+
+        return self::build($entries, $track);
+    }
+
+    /**
+     * Журналы продажи с начала сделки для списка сделок — одним запросом на все (20.12.2026: «Сделки» сайта читали журнал на
+     * каждую строку, `Turn::since`). Кладёт в тот же `ShowMemo`, что `journal`; параллельные идут своим путём — их не трогаем.
+     *
+     * @param  iterable<Deal>  $deals
+     */
+    public static function primeSale(iterable $deals): void
+    {
+        if (! ShowMemo::on()) {
+            return;
+        }
+        $deals = collect($deals)->filter(fn (Deal $d) => $d->offer && $d->created_at);
+        if ($deals->isEmpty()) {
+            return;
+        }
+        $events = OfferEvent::whereIn('offer_id', $deals->pluck('offer_id')->unique()->values())->where('type', OfferEventType::StageEntered)
+            ->where('created_at', '>=', $deals->min('created_at'))->orderBy('id')->get()->groupBy('offer_id');
+        foreach ($deals as $d) {
+            ShowMemo::get('path-journal:'.$d->offer->id.':'.Track::Sale->value.':'.$d->created_at->getTimestamp().':',
+                fn () => self::build($events->get($d->offer_id, collect())->filter(fn ($e) => $e->created_at->gte($d->created_at))->values(), Track::Sale));
+        }
+    }
+
+    /** Журнал из записей входа в этап (по номеру): пути ветки, откаты сматывают. */
+    private static function build(Collection $entries, Track $track): Collection
+    {
+        $entries = $entries->filter(fn ($e) => ($e->payload['track'] ?? Track::Sale->value) === $track->value && ($e->payload['block'] ?? null));
         $journal = [];
         foreach ($entries as $e) {
             $p = $e->payload;

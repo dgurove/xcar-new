@@ -11,9 +11,15 @@ use Closure;
  */
 final class ShowMemo
 {
+    /** Запоминает ли сейчас: только GET в вебе. */
+    public static function on(): bool
+    {
+        return ! app()->runningInConsole() && request()->isMethodSafe();
+    }
+
     public static function get(string $key, Closure $compute): mixed
     {
-        if (app()->runningInConsole() || ! request()->isMethodSafe()) {
+        if (! self::on()) {
             return $compute();
         }
 

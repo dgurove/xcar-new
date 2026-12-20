@@ -3,6 +3,7 @@
 namespace App\Offers\Documents;
 
 use App\Offers\Deal;
+use App\Support\ShowMemo;
 use App\Workflow\Asks;
 use App\Workflow\Requirement;
 use Illuminate\Support\Collection;
@@ -19,6 +20,13 @@ final class SignedContractPdf
 {
     /** @return Collection<int, Media> */
     public static function files(Deal $deal): Collection
+    {
+        // Строка «Подписанный договор» спрашивает листы, дату и имя по нескольку раз за показ — раз на запрос (20.12.2026).
+        return ShowMemo::get('signed-contract:'.$deal->id, fn () => self::read($deal));
+    }
+
+    /** @return Collection<int, Media> */
+    private static function read(Deal $deal): Collection
     {
         $own = $deal->getMedia('signed_contract');
         $steps = Requirement::with(['stage', 'media'])->where('deal_id', $deal->id)->where('asks', Asks::Document->value)->orderBy('id')->get()

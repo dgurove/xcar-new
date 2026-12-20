@@ -266,12 +266,16 @@ final class Turn
     private static function agreementBlock(int $workflowId): ?int
     {
         return ShowMemo::get('turn-agreement:'.$workflowId, function () use ($workflowId) {
-            $stages = Stage::with(['block', 'exits'])->whereHas('block', fn ($b) => $b->where('workflow_id', $workflowId))->get();
-            $consent = $stages->first(fn (Stage $s) => $s->asksConsent());
-
-            return $consent?->block?->position
-                ?? $stages->first(fn (Stage $s) => $s->block?->name === 'Согласование с поставщиком')?->block?->position;
+            return self::agreementOf(Stage::with(['block', 'exits'])->whereHas('block', fn ($b) => $b->where('workflow_id', $workflowId))->get());
         });
+    }
+
+    private static function agreementOf(Collection $stages): ?int
+    {
+        $consent = $stages->first(fn (Stage $s) => $s->asksConsent());
+
+        return $consent?->block?->position
+            ?? $stages->first(fn (Stage $s) => $s->block?->name === 'Согласование с поставщиком')?->block?->position;
     }
 
     /**
@@ -302,12 +306,44 @@ final class Turn
     /** @return array<int, WaitsFor> кого ждёт этап журнала */
     private static function waits(Collection $journal): array
     {
-        $ids = $journal->pluck('stage_id')->filter()->unique()->values();
+        $ids = self::stageIds($journal);
         if ($ids->isEmpty()) {
             return [];
         }
 
         return ShowMemo::get('turn-waits:'.$ids->implode(','), fn () => Stage::whereIn('id', $ids)->get()
             ->mapWithKeys(fn (Stage $s) => [$s->id => $s->waits_for])->all());
+    }
+
+    private static function stageIds(Collection $journal): Collection
+    {
+        return $journal->pluck('stage_id')->filter()->unique()->values();
+    }
+
+    /**
+     * Списку сделок (`Cabinet\DealController::index`, 20.12.2026) — журналы, кого ждут их этапы и блок согласования маршрутов
+     * разом, а не на строку: те же ключи `ShowMemo`, что читают `since`, `waits` и `agreementBlock`.
+     *
+     * @param  Collection<int, Deal>  $deals
+     */
+    public static function prime(Collection $deals): void
+    {
+        if (! ShowMemo::on() || $deals->isEmpty()) {
+            return;
+        }
+        Path::primeSale($deals);
+        $sets = $deals->filter(fn (Deal $d) => $d->offer)->map(fn (Deal $d) => self::stageIds(Path::journal($d->offer, Track::Sale, $d->created_at)))
+            ->filter(fn (Collection $ids) => $ids->isNotEmpty());
+        $waits = $sets->isEmpty() ? [] : Stage::whereIn('id', $sets->flatten()->unique()->values())->get()->mapWithKeys(fn (Stage $s) => [$s->id => $s->waits_for])->all();
+        foreach ($sets as $ids) {
+            ShowMemo::get('turn-waits:'.$ids->implode(','), fn () => array_intersect_key($waits, array_flip($ids->all())));
+        }
+        $workflows = $deals->flatMap(fn (Deal $d) => $d->offer?->positions->map(fn (Position $p) => $p->stage?->block?->workflow_id) ?? [])->filter()->unique()->values();
+        if ($workflows->isNotEmpty()) {
+            $stages = Stage::with(['block', 'exits'])->whereHas('block', fn ($b) => $b->whereIn('workflow_id', $workflows))->get()->groupBy(fn (Stage $s) => $s->block->workflow_id);
+            foreach ($workflows as $id) {
+                ShowMemo::get('turn-agreement:'.$id, fn () => self::agreementOf($stages->get($id, collect())));
+            }
+        }
     }
 }

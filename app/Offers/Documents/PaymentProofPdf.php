@@ -3,6 +3,7 @@
 namespace App\Offers\Documents;
 
 use App\Offers\Deal;
+use App\Support\ShowMemo;
 use App\Workflow\Requirement;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -28,7 +29,7 @@ final class PaymentProofPdf
             return $open;
         }
 
-        return Requirement::where('deal_id', $deal->id)->whereNotNull('done_at')->whereIn('answer->exit', self::EXITS)->latest('done_at')->first();
+        return ShowMemo::get('payment-proof:'.$deal->id, fn () => Requirement::where('deal_id', $deal->id)->whereNotNull('done_at')->whereIn('answer->exit', self::EXITS)->latest('done_at')->first());
     }
 
     /** @return Collection<int, Media> */

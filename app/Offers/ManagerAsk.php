@@ -50,9 +50,11 @@ final class ManagerAsk
         // Полка «Предложений» и вопрос при входе спрашивают на одной странице — одна выборка на запрос. Память — запроса
         // (`ShowMemo`), а не статика: статика жила весь срок воркера Octane, росла с каждым запросом и могла отдать
         // прежний список, когда номер объекта запроса повторялся (18.11.2026).
-        return ShowMemo::get('manager-ask:'.$me->id, fn () => Deal::with(['offer.media', 'offer.positions.stage.block', 'offer.positions.stage.exits.to', 'openRequirement.stage.exits.to', 'garageCar.offer'])
+        return ShowMemo::get('manager-ask:'.$me->id, fn () => Deal::with(['offer.media', 'offer.positions.stage.block', 'offer.positions.stage.exits.to', 'openRequirement.stage.exits.to', 'garageCar.offer',
+            // Дело и выходы читают договор, счета и вывоз (20.12.2026) — списком, а не на сделку.
+            'contract.buyer.party', 'invoices', 'offer.pickupTask'])
             ->where('buyer_id', $me->id)->live()->whereRaw(Deal::MANAGER_TURN_SQL)->get()
-            ->each(fn (Deal $d) => Parallels::dress($d->loadMissing('shadowStage')))
+            ->each(fn (Deal $d) => Parallels::dress($d->setRelation('buyer', $me)->loadMissing('shadowStage')))
             ->map(fn (Deal $d) => self::for($d))->filter()
             ->sortBy(fn (self $a) => $a->due?->getTimestamp() ?? PHP_INT_MAX)->values());
     }

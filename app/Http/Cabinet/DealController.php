@@ -112,7 +112,7 @@ class DealController
         // Менеджеру — свои разделами «чей ход» целиком: раздел считается в памяти (`managerTask`, `waitsForManager`), и порция
         // соврала бы — выражение запроса `MANAGER_TURN_SQL` шире «Вашего хода» (гаражная без просьбы, оплаченные счета); списки
         // малы — до сотни строк у самого занятого.
-        $deals = $staff ? Portion::of($request, $deals, (clone $deals)->count()) : $deals->get()->each(fn (Deal $d) => Parallels::dress($d->loadMissing('shadowStage')));
+        $deals = $staff ? Portion::of($request, $deals, (clone $deals)->count()) : self::forTurns($deals->get(), $me);
         // Задача менеджера — один раз на сделку: её берут и разделы, и строка (раньше строка считала заново).
         $tasks = $staff ? collect() : $deals->mapWithKeys(fn (Deal $d) => [$d->id => $d->managerTask()]);
         // Чей ход глазами менеджера (`Offers\Turn`, 18.11.2026) — тоже раз на сделку: им живут и разделы, и строка.
@@ -212,6 +212,20 @@ class DealController
             ->when(! $me->hasDeals(), fn ($d) => $d->with('buyer.media'))->of($me);
     }
 
+    /**
+     * Своё менеджеру: задача, чей ход и разделы строки читают просьбы, договор, счета, вывоз и журнал пути — списком, а не на
+     * строку (20.12.2026: 170–500 запросов на «Сделки» на проде). Покупатель — он сам. Потом теневой шаг параллельной.
+     */
+    private static function forTurns(Collection $deals, User $me): Collection
+    {
+        $deals->loadMissing(['shadowStage', 'requirements.stage', 'openRequirement.stage', 'contract.buyer.party', 'invoices', 'offer.pickupTask'])
+            ->each(fn (Deal $d) => $d->buyer_id === $me->id && $d->setRelation('buyer', $me));
+        $deals->each(fn (Deal $d) => Parallels::dress($d));
+        Turn::prime($deals);
+
+        return $deals;
+    }
+
     private static function bids(User $me)
     {
         return Bid::with(['offer', 'offer.media'])->ofManagers()->where('user_id', $me->id)->latest();
@@ -250,6 +264,8 @@ class DealController
             return redirect()->away($deal->crmUrl());
         }
         abort_unless($deal->buyer_id === $me->id, 404);
+        // Покупатель — он сам: шаг, ход и выходы спрашивают его не раз.
+        $deal->setRelation('buyer', $me);
         // Переоформили (отменили и приняли снова) — старая ссылка ленты и Telegram ведёт на новую, без «Сделка отменена».
         if ($next = $deal->successor()) {
             return redirect($next->href());

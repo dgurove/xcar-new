@@ -7,6 +7,7 @@ use App\Live\RefreshDeal;
 use App\Media\DocName;
 use App\Offers\Deal;
 use App\Offers\OfferEventType;
+use App\Support\ShowMemo;
 use App\Users\User;
 use App\Workflow\Asks;
 use App\Workflow\Position;
@@ -110,7 +111,8 @@ final class RemoveManagerFile
     {
         $sha = $media->getCustomProperty('sha');
 
-        return Requirement::with(['stage.exits', 'media'])->where('deal_id', $deal->id)->where('asks', Asks::Document->value)->get()
+        // Страница сделки спрашивает про каждый лист (`refusal`, `returnsStep`) — просьбы читаются раз на показ (20.12.2026).
+        return ShowMemo::get('manager-doc-asks:'.$deal->id, fn () => Requirement::with(['stage.exits', 'media'])->where('deal_id', $deal->id)->where('asks', Asks::Document->value)->get())
             ->filter(fn (Requirement $r) => $r->getMedia('files')->contains(fn (Media $m) => $m->id === $media->id
                 || ($sha && $m->getCustomProperty('sha') === $sha)))
             ->values();
