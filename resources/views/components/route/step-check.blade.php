@@ -24,8 +24,12 @@
             @php $ring = $mark === 'ok' ? 'ok' : (in_array($mark, ['wait', 'ice'], true) ? 'wait' : 'todo'); @endphp
             <div class="step-check-head">
                 <span class="step-check-mark step-check-mark--{{ $ring }}" aria-hidden="true">@if ($ring === 'ok')<x-ui.icon name="done" class="size-2.5"/>@elseif ($ring === 'wait')<x-ui.icon name="wait" fill class="size-[1.2rem]"/>@endif</span>
-                @if ($label)<span class="step-check-label">{{ $label }}</span>@endif
-                @if ($state)<span class="step-check-state step-check-state--{{ $tone }}">{!! $html($state) !!}</span>@endif
+                {{-- Подпись и срок — одной строкой с переносом (20.12.2026, владелец по «Наш / ход» в узкой дорожке): влезают — срок справа,
+                     нет — второй строкой под подписью, как дата в «Напоминаниях» iOS; подпись словами не ломается. --}}
+                <span class="step-check-line">
+                    @if ($label)<span class="step-check-label">{{ $label }}</span>@endif
+                    @if ($state)<span class="step-check-state step-check-state--{{ $tone }}">{!! $html($state) !!}</span>@endif
+                </span>
             </div>
         @endif
     @elseif ($row)

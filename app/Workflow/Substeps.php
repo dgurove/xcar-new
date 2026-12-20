@@ -60,9 +60,12 @@ final class Substeps
         // «Владислав Митрофанов отказался по новой цене»), прежний проход приёма — нет (VW 2610162184 пришёл сюда с «Выбора подтверждения»,
         // и над отказом стояли «Черновик» и «Срок приёма истёк»).
         if ($entered && $stage->name === Stage::NEW_PRICE) {
+            // Событие строкой, кто отказался — второй серой (`what` входа, 20.12.2026).
             $rows->push(['stage' => null, 'name' => (string) ($entered['exit'] ?? $stage->name), 'state' => self::DONE, 'at' => $entered['at'],
-                'user_id' => $entered['user_id'], 'what' => [], 'for' => $entered['for']]);
-            $tail = [];
+                'user_id' => $entered['user_id'], 'what' => $entered['what'] ?? [], 'for' => $entered['for']]);
+
+            // «Дальше» нет: решает админ, выход — новая цена (приём) или отказ, а не «приём подтверждений у менеджера».
+            return $rows->push(['stage' => $stage, 'name' => $stage->name, 'state' => self::NOW, 'at' => $position->entered_at, 'user_id' => null, 'what' => [], 'for' => null]);
         } elseif ($entered && $tail !== [] && $fromOutside) {
             $rows->push(['stage' => null, 'name' => self::returnName($entered, $position), 'state' => self::DONE, 'at' => $entered['at'],
                 'user_id' => $entered['user_id'], 'what' => [], 'for' => $entered['for']]);

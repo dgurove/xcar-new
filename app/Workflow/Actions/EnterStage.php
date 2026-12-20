@@ -58,7 +58,9 @@ final class EnterStage
         $quiet = ! empty($payload['quiet']);
         // Переприём на том же этапе (`Give::handOver`, 25.11.2026): слушатели входа ведут себя как при обычном входе (`StageEntered::$handover`).
         $handover = ! empty($payload['handover']);
-        unset($payload['letter'], $payload['out'], $payload['label'], $payload['for'], $payload['quiet'], $payload['handover']);
+        // Что решили — готовыми строками у входа без выхода (`AskNewPrice`: кто отказался, 20.12.2026), иначе — по выходу (`ExitWhat`).
+        $givenWhat = isset($payload['what']) ? array_values(array_filter((array) $payload['what'], fn ($v) => filled($v))) : null;
+        unset($payload['letter'], $payload['out'], $payload['label'], $payload['for'], $payload['quiet'], $payload['handover'], $payload['what']);
         $to->loadMissing(['workflow', 'block', 'exits.to']);
         $track = $to->workflow->track;
         $now = Carbon::now();
@@ -218,7 +220,7 @@ final class EnterStage
 
         // Что решили выходом (24.11.2026, `Workflow\ExitWhat`): время подписания, слоты поставщика, поля сотрудника, платёжка —
         // строками в событие, журнал пути и «История» показывают их у шага. Платёжка остаётся и в `fields` (прежние записи).
-        $what = $back ? [] : ExitWhat::of($deal?->fresh(), $exit, $payload, $out);
+        $what = $back ? [] : ($givenWhat ?? ExitWhat::of($deal?->fresh(), $exit, $payload, $out));
         $offer->log(OfferEventType::StageEntered, $by, [
             'track' => $track->value, 'from' => $from?->name, 'to' => $to->name, 'block' => $to->block?->name, 'exit' => $exit?->label,
             'from_id' => $from?->id, 'to_id' => $to->id, ...($back ? ['back' => true] : []), ...($letter ? ['letter' => $letter] : []),

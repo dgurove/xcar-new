@@ -40,12 +40,13 @@ final class AskNewPrice
     ];
 
     /**
-     * Пройденный подпункт шага в «Ходе сделки» (`Workflow\Substeps`): как пришли — словами, а не именем этапа; отказ — с именем менеджера
-     * без склонения, как у возврата в приём («Дмитрий Макаров отказался»), %s — имя.
+     * Пройденный подпункт шага в «Ходе сделки» (`Workflow\Substeps`): как пришли — событием, а не именем этапа; кто отказался — второй
+     * строкой серым (`what`, без склонения). 20.12.2026, владелец по снимку дорожки: «Владислав Митрофанов отказался по новой цене»
+     * одной фразой рядом с датой шло в четыре строки.
      */
     private const SAID = [
-        self::REPRICE => '%s отказался по новой цене',
-        self::REFUSED => '%s отказался',
+        self::REPRICE => 'Отказ по новой цене',
+        self::REFUSED => 'Отказ от сделки',
         self::FLOOR => 'Закупочная выше цены продажи',
     ];
 
@@ -72,7 +73,8 @@ final class AskNewPrice
             ])->save();
             ($this->viewers)($offer);
             if (($stage = self::stage($offer)) && $offer->stage()?->id !== $stage->id) {
-                $offer = ($this->enter)($offer, $stage, $by, ['label' => $said ?? self::said($offer, $why)] + ($forManager ? ['for' => 'manager'] : []));
+                $offer = ($this->enter)($offer, $stage, $by, ['label' => $said ?? (self::SAID[$why] ?? self::SAID[self::FLOOR]), 'what' => self::who($offer, $why, $said)]
+                    + ($forManager ? ['for' => 'manager'] : []));
             }
             $offer->log(OfferEventType::Note, $by, ['text' => (self::WHY[$why] ?? self::WHY[self::FLOOR]).': машина снята с витрины до новой цены продажи']);
 
@@ -80,12 +82,13 @@ final class AskNewPrice
         });
     }
 
-    /** Подпись подпункта по причине: менеджер отменённой отказом сделки (`RefuseDeal::lastRefused`) — по имени, нет его — «Менеджер». */
-    private static function said(Offer $offer, string $why): string
+    /** Кто отказался — второй строкой подпункта: менеджер отменённой отказом сделки (`RefuseDeal::lastRefused`); своя подпись или
+     *  закупочная поднялась — без имени. */
+    private static function who(Offer $offer, string $why, ?string $said): array
     {
-        $words = self::SAID[$why] ?? self::SAID[self::FLOOR];
+        $name = $said === null && $why !== self::FLOOR ? RefuseDeal::lastRefused($offer)?->buyer?->name : null;
 
-        return str_contains($words, '%s') ? sprintf($words, RefuseDeal::lastRefused($offer)?->buyer?->name ?? 'Менеджер') : $words;
+        return $name ? [$name] : [];
     }
 
     /** Этап «Новая цена продажи» маршрута продажи машины; маршрута или этапа нет — null (плашка и задача работают и без него). */

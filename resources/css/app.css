@@ -4105,12 +4105,15 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* Часы — залитым серым кружком с белыми стрелками, как галка пройденного (05.12.2026, владелец: «часы заполненные, а не контуром»). */
   /* Ждём — серые часы залитым значком (Phosphor clock fill): кружок и стрелки — сам рисунок. */
   .step-check-mark--wait { color: var(--color-ink-dim); }
-  .step-check-label { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
-  .step-check-head > .step-check-state { flex: none; margin-left: auto; }
-  /* Шаг «Новая цена продажи» (`x-offer.new-price`, 20.12.2026): цены парами — по краю текста строки хода (кружок 1rem + зазор .5rem),
-     подпись 13/18 серым над значением 15/20, пары через тот же зазор, что пункты тела. */
-  .new-price-facts { display: flex; flex-direction: column; gap: .625rem; padding-left: 1.5rem; font-size: var(--text-base); line-height: 1.25rem; }
-  .new-price-label { display: block; font-size: var(--text-sm); line-height: 1.125rem; color: var(--color-ink-muted); }
+  /* Подпись и срок (20.12.2026): `space-between` с переносом — вместе влезают, срок справа; нет — срок второй строкой от края подписи
+     (одиночный элемент строки при `space-between` встаёт в начало), подпись не сжимается до «Наш / ход». */
+  .step-check-line { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: .5rem; }
+  .step-check-label { min-width: 0; overflow-wrap: break-word; }
+  .step-check-line > .step-check-state { flex: none; }
+  /* Шаг «Новая цена продажи» (`x-offer.new-price`, 20.12.2026; владелец выбрал вариант «А, один край»): цены парами от края кружков,
+     как кнопки и строки шага, подпись 13/18 серым над значением 15/20 через 2, пары через 12. */
+  .new-price-facts { display: flex; flex-direction: column; gap: .75rem; font-size: var(--text-base); line-height: 1.25rem; }
+  .new-price-label { display: block; margin-bottom: .125rem; font-size: var(--text-sm); line-height: 1.125rem; color: var(--color-ink-muted); }
   /* Поставщик в главной строке «Ждём договор от АльфаСтрахование» — имя кнопкой письма. */
   .step-check-who { display: inline; color: inherit; font: inherit; }
   button.step-check-who:hover { color: var(--color-ink-muted); }
@@ -5736,6 +5739,9 @@ html.is-refreshing .load-line { visibility: hidden; }
      по правому краю — вровень с датами пунктов шага, по высоте — с названием шага. */
   .task-owner { margin-left: auto; flex: none; display: flex; align-items: center; gap: .5rem; font-size: var(--text-sm); line-height: 1.125rem; align-self: flex-end; }
   .task-owner-faces { display: flex; }
+  /* Заголовок шага без блока над ним (`x-route.path`, 20.12.2026): одна строка по середине строки шага, исполнитель — на ней же. */
+  .step-head--plain { align-items: center; }
+  .step-head--plain > .task-owner { align-self: center; }
   .task-owner-faces .avatar + .avatar { margin-left: -.375rem; outline: 2px solid var(--color-surface); }
   /* Счётчик задач вместо логотипа CRM (`x-task.capsule`, `task_count_controller`, 15.12.2026, владелец выбрал «Стеклянную капсулу
      iOS 26»): стекло кнопок шапки (`--glass*` у `.header`), две группы — просроченные красным «!» и задачи на сегодня списком; цифры

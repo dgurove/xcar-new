@@ -90,10 +90,13 @@ class RepriceRefusalStepTest extends TestCase
         $this->assertSame(Stage::NEW_PRICE, $offer->stage()?->name);
         // В «Ходе сделки» пройденный подпункт — словами отказа и кто, а не именем этапа (20.12.2026, владелец: «галлюцинации»).
         $entered = $offer->events()->where('type', 'stage_entered')->latest('id')->first();
-        $this->assertSame(['Владислав отказался по новой цене', $this->roman->id], [$entered->payload['label'] ?? null, $entered->user_id]);
+        $this->assertSame(['Отказ по новой цене', ['Владислав'], $this->roman->id], [$entered->payload['label'] ?? null, $entered->payload['what'] ?? null, $entered->user_id]);
         $step = \App\Workflow\Path::for($offer, Track::Sale)->firstWhere('state', \App\Workflow\Path::CURRENT);
         $subs = \App\Workflow\Substeps::for($offer->position(Track::Sale), $step['stages'], $deal);
-        $this->assertSame('Владислав отказался по новой цене', $subs->firstWhere('state', \App\Workflow\Substeps::DONE)['name'] ?? null);
+        $done = $subs->firstWhere('state', \App\Workflow\Substeps::DONE);
+        $this->assertSame(['Отказ по новой цене', ['Владислав']], [$done['name'] ?? null, $done['what'] ?? null]);
+        // «Дальше» нет: решает админ, а не «приём подтверждений у менеджера».
+        $this->assertCount(0, $subs->where('state', \App\Workflow\Substeps::WAIT));
         // Никому не видна: ни волн, ни показанным раньше, и «Нового предложения» по прежней цене нет.
         $this->assertSame(0, $offer->viewers()->count());
         $this->assertFalse($offer->isVisibleTo($this->denis));

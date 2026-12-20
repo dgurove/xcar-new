@@ -318,10 +318,13 @@
                         $buyerData = $req?->asks === \App\Workflow\Asks::Buyer;
                     @endphp
                     {{-- «···» — справа от названия и в узкой колонке: длинное название переносится, а не выталкивает кнопку. --}}
-                    <div class="step-head !flex-nowrap !items-start">
+                    {{-- Блок над этапом — словом, без «1 из 2» (16.11.2026, владелец: «достаточно просто „Оплата“»). У «Новой цены продажи» блока
+                         нет: «Приём подтверждений» над ней читался как идущий приём (20.12.2026). Без него заголовок одной строкой — по середине
+                         строки шага, исполнитель и срок — рядом с ним, а не под ним (`step-head--plain`). --}}
+                    @php $kicker = $many && $blockName($block) !== $stage->name && $stage->name !== \App\Workflow\Stage::NEW_PRICE; @endphp
+                    <div @class(['step-head !flex-nowrap', '!items-start' => $kicker, 'step-head--plain' => ! $kicker])>
                         <span class="min-w-0 flex-1">
-                            {{-- Блок над этапом — словом, без «1 из 2» (16.11.2026, владелец: «достаточно просто „Оплата“»). --}}
-                            @if ($many && $blockName($block) !== $stage->name)<span class="step-kicker">{{ $blockName($block) }}</span>@endif
+                            @if ($kicker)<span class="step-kicker">{{ $blockName($block) }}</span>@endif
                             <span class="step-title block">{{ $stage->name }}</span>
                         </span>
                         <x-task.owner :tasks="$stepTasks"/>
