@@ -19,43 +19,24 @@
     $transport = \App\Logistics\Transport::openFor($vehicle);
     $transportLine = $transport ? implode(', ', array_filter([$transport->next(), $transport->carrier(), $transport->destinationLabel()])) : null;
 @endphp
-<x-ui.shell :title="$vehicle->titleWithYear()" :heading="false" :back-row="false" cache="no-cache">
-    {{-- Шапка дела — своя, одной сеткой на обе ширины (12.11.2026, владелец после трёх вариантов: компактная карточка срока
-         «спокойно помещается сюда» — справа в полосе названия, а не строкой во всю ширину и не плитками). ПК: слева название с
-         госномером, коды и пилюли, справа карточка `x-park.stay` шириной колонки «Документы» (22rem) и «⋯»; телефон — столбиком:
-         название и «⋯», коды и пилюли, долг и карточка, строки выдачи. Состояние — на шкале карточки, у названия его нет.
-         «‹» на ПК — как у шелла (`Nav::backFor`), на телефоне — в шапке приложения. --}}
+<x-ui.shell :title="$vehicle->titleWithYear()" copy-title cache="no-cache">
+    {{-- Шапка — дверью шелла, как страница машины CRM (20.12.2026, владелец: «в CRM одни стили, в park другие… к единым дверям»;
+         до того своя сетка `park-head`): «‹» по `Nav::backFor`, значок типа, название, госномер и ключи (`badge`), «Поделиться»
+         круглой кнопкой справа (`actions`), под названием ряд капсул `.car-head` — коды, тревоги, продажа. «⋯» — плашкой действий
+         справа снизу, как «Сделка» CRM. Карточка срока и строки выдачи — верхом правой колонки, на телефоне сразу под шапкой. --}}
     @php
-        $backTo = \App\Support\Nav::backFor('/'.ltrim(request()->path(), '/'), auth()->user());
         $shares = auth()->user()->sharesPark() && $vehicle->photos()->isNotEmpty();
-        $sells = auth()->user()->canManageCrm();
     @endphp
-    <div class="park-head mb-2">
-        <div class="park-head-title has-back flex items-start gap-4">
-            @if ($backTo)<x-ui.back :back="$backTo"/>@endif
-            <h1 class="head-title min-w-0 text-xl sm:text-2xl"><x-ui.cat-icon :category="$vehicle->category"/> <x-ui.copy-text>{{ $vehicle->titleWithYear() }}</x-ui.copy-text><x-car.title-marks :plate="$vehicle->plate" :keys="$vehicle->keys_count" keys-label :vehicle="$vehicle"/></h1>
-        </div>
-        {{-- «⋯» — отмены, перевод, логистика: всё управляющему; приёмщику пустой шторки не показываем. --}}
-        @if ($canManage)
-            <div class="park-head-more"><button type="button" class="more-pill more-pill--light" data-controller="emit" data-action="emit#send" data-emit-event-param="actions:open" aria-label="Действия"><x-ui.icon name="more" class="size-[22px]"/></button></div>
-        @endif
-        <div class="park-head-info flex min-w-0 flex-col gap-3">
-            {{-- Коды, как в окне: убыток с логотипом вендора, VIN и что не так (город — строкой ниже, `x-park.city-pick`). --}}
-            <div class="flex flex-wrap items-center gap-1.5"><x-car.codes :vendor-id="$vehicle->vendor?->id" :ref="$vehicle->ref" :vin="$vehicle->vin"><x-park.alerts :vehicle="$vehicle" :skip="[\App\Park\Alerts::DOCS, 'Город не определён']" :place="false"/></x-car.codes></div>
-            {{-- Пилюли одного вида: документы, «Поделиться» (админам и администраторам парковки, 02.11.2026), продажа (11.10.2026). --}}
-            {{-- Пилюли «Документы» нет (12.11.2026, владелец: «на странице дела уже есть блок с документами, зачем там чип»). --}}
-            @if ($shares || $sells)
-                <div class="flex flex-wrap items-center gap-2">
-                    @if ($shares)<x-ui.share :subject="\App\Offers\Share\Subject::vehicle($vehicle)" variant="pill"/>@endif
-                    <x-park.sale :vehicle="$vehicle"/>
-                </div>
-            @endif
-        </div>
-        <div class="park-head-stay flex min-w-0 flex-col gap-2">
-            @if ($stay['debt'] > 0)<a href="/money?preset=all&car={{ $vehicle->id }}" class="detail-alert">Долг {{ Money::rub($stay['debt']) }}</a>@endif
-            <x-park.stay :vehicle="$vehicle" :total="$stay['total']" :debt="$stay['debt']" :unbilled="$stay['unbilled']" light/>
-        </div>
-        @php ob_start(); @endphp
+    <x-slot:lead><x-ui.cat-icon :category="$vehicle->category"/></x-slot:lead>
+    <x-slot:badge><x-car.title-marks :plate="$vehicle->plate" :keys="$vehicle->keys_count" keys-label :vehicle="$vehicle"/></x-slot:badge>
+    @if ($shares)
+        <x-slot:actions class="!w-auto ml-auto max-md:!order-1"><x-ui.share :subject="\App\Offers\Share\Subject::vehicle($vehicle)" icon/></x-slot:actions>
+    @endif
+    <x-slot:sub class="car-head flex flex-wrap items-center gap-1.5">
+        <x-car.codes :vendor-id="$vehicle->vendor?->id" :ref="$vehicle->ref" :vin="$vehicle->vin" pill><x-park.alerts :vehicle="$vehicle" :skip="[\App\Park\Alerts::DOCS, 'Город не определён']" :place="false" pill/></x-car.codes>
+        <x-park.sale :vehicle="$vehicle"/>
+    </x-slot:sub>
+    @php ob_start(); @endphp
         @php
                     // Выдача по сделке XCAR (18.10.2026): получателя решает менеджер в сделке — здесь не правится; сделка идёт, а
                     // забирать ещё нельзя — словом, чтобы парковка знала, что машину ждёт наш покупатель.
@@ -83,17 +64,13 @@
                         @if (Surface::Logistics->opensFor(auth()->user()))<a href="{{ Surface::Logistics->url('/transports/'.$transport->id) }}" class="text-accent-text" data-turbo="false">Логистика</a>@else<span>Логистика</span>@endif<span class="text-ink-muted">, {{ $transportLine }}</span>
                     </p>
                 @endif
-        @php $lines = trim(ob_get_clean()); @endphp
-        @if ($lines !== '')<div class="park-head-lines flex flex-col gap-2">{!! $lines !!}</div>@endif
-    </div>
+    @php $lines = trim(ob_get_clean()); @endphp
     @if ($errors->any())<p class="field-error -mt-3 mb-4">{{ $errors->first() }}</p>@endif
 
-    {{-- Колонки — по ширине содержимого (@container): с открытой справа шторкой документов дело в одну колонку. --}}
-    <div class="@container">
-    <div class="grid grid-cols-1 items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_22rem]">
-    <div class="flex min-w-0 flex-col gap-4">
+    <x-car.columns>
+    <x-slot:main>
         {{-- Что сейчас — сверху (20.10.2026): письма, что ждут ответа, и текущий шаг с его кнопками. --}}
-        @if (($asks ?? collect())->isNotEmpty())<div class="-mt-3">@include('park.vehicles.now', ['asks' => $asks, 'tasks' => []])</div>@endif
+        @if (($asks ?? collect())->isNotEmpty())<div class="-mt-3">@include('park.vehicles.now', ['asks' => $asks, 'tasks' => [], 'page' => true])</div>@endif
         @if ($cur)@include('park.vehicles.now-step')@endif
         {{-- Машина — страницей, действие — окном (`x-park.act-window`, 12.10.2026): приём, письмо вендору и выдача
              открываются кнопкой текущего шага; поля ТС — своей формой с «Сохранить изменения». --}}
@@ -108,7 +85,6 @@
                         <x-car.blocks :lane="$vehicle" :blocks="\App\Park\VehicleFields::BLOCKS" as="section" :required="['brand_id']"/>
                         @include('park.vehicles.storage-block', ['fold' => null, 'as' => 'section'])
                     </x-car.edit-sheet>
-                    <x-ui.save-bar page/>
                 @else
                     @include('park.vehicles.fields-block')
                 @endif
@@ -128,9 +104,14 @@
         <x-park.date-forms :vehicle="$vehicle"/>
 
         {{-- На телефоне факты дела идут под формой; на ПК — правая колонка (ниже). --}}
-    </div>
-
-    <div class="flex min-w-0 flex-col gap-4">
+    </x-slot:main>
+    <x-slot:aside>
+        {{-- Срок стоянки, долг и строки выдачи — верхом колонки, на телефоне сразу под шапкой (были в шапке, 12.11.2026). --}}
+        <div class="order-first flex min-w-0 flex-col gap-2">
+            @if ($stay['debt'] > 0)<a href="/money?preset=all&car={{ $vehicle->id }}" class="detail-alert">Долг {{ Money::rub($stay['debt']) }}</a>@endif
+            <x-park.stay :vehicle="$vehicle" :total="$stay['total']" :debt="$stay['debt']" :unbilled="$stay['unbilled']" light/>
+            @if ($lines !== '')<div class="flex flex-col gap-2">{!! $lines !!}</div>@endif
+        </div>
         @if (($byQr ?? false) && $vehicle->vendor?->release_by_qr && ! ($pass ?? null)?->isDeal() && $vehicle->state === \App\Park\VehicleState::Stored)@include('park.vehicles.pickup-card')@endif
         {{-- Документы — над фото: их обычно немного. Строками; «+ Добавить» лаймом в строке подписи справа, как в CRM (23.11.2026),
              как «+ Фото» у пустых блоков кадров (20.10.2026). --}}
@@ -229,9 +210,8 @@
             {{-- Лента — одна с окном и CRM (`x-car.history`, `LaneHistory::ofVehicle`): связь с продажей — только админу CRM. --}}
             <x-car.history :events="\App\Cars\LaneHistory::ofVehicle($vehicle, auth()->user())"/>
         </x-ui.card>
-    </div>
-    </div>
-    </div>
+    </x-slot:aside>
+    </x-car.columns>
 
     {{-- Шторки: даты приёма и выдачи, договор, продано, действия «⋯», отмена заявки. --}}
     @if ($canManage)
@@ -328,4 +308,13 @@
     <x-mail.window :url="$window" :title="$vehicle->titleWithYear()"/>
     {{-- Открыли камерой телефона QR покупателя (?pass=) — окно выдачи сразу со сканом. --}}
     <x-park.act-window :url="$scannedPass && $state === VehicleState::Stored ? '/cars/'.$vehicle->id.'/window/release?pass='.urlencode($scannedPass) : null"/>
+    {{-- «⋯» дела — плашкой действий справа снизу, как «Сделка» на странице машины CRM (20.12.2026; был в шапке у названия): отмены,
+         перевод, логистика — управляющему, приёмщику пустой шторки не показываем. Капсула «···» 60×44 — дверь `.action-bar .btn-round`. --}}
+    @if ($canManage)
+        {{-- «Сохранить изменения» данных ТС — в той же плашке, как у CRM (`data-save-bar` формы): своей полосой она легла бы под «···». --}}
+        <x-ui.action-bar>
+            @if (! $state->isFinal() && $carAside)<x-ui.button form="vehicle-form" class="min-w-0 flex-1" data-save-bar-button data-save-bar="vehicle-form" hidden>Сохранить изменения</x-ui.button>@endif
+            <button type="button" class="btn btn-lg btn-quiet btn-round" data-controller="emit" data-action="emit#send" data-emit-event-param="actions:open" aria-label="Действия"><x-ui.icon name="more" class="size-6"/></button>
+        </x-ui.action-bar>
+    @endif
 </x-ui.shell>

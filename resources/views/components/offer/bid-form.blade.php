@@ -74,7 +74,7 @@
          кнопкой (слот `note`), на кнопке — сумма (19.12.2026, владелец по макету `notes/mockups/bid-sheet-v6-2026-12-19.html`
          и сноске `bid-deadline-2026-12-19.html`). Обводки в фокусе нет — только курсор, как в iOS. --}}
     <input type="hidden" name="amount" data-bid-target="amount" value="{{ old('amount', $myBid?->amount ?? ($asking ?: null)) }}">
-    <label class="bid-amount" for="bid-amount"><input id="bid-amount" type="text" @unless ($garage) required @endunless inputmode="decimal" enterkeyhint="go" data-check-text="Нужна цена" class="field-input nums" aria-label="Ваша цена" placeholder="Своя цена, ₽" data-bid-target="display" data-action="input->bid#input" value="{{ old('amount', $myBid?->amount ? \App\Support\Money::nums($myBid->amount) : ($asking ? \App\Support\Money::nums($asking) : '')) }}" autocomplete="off"><span class="bid-amount-cur">₽</span></label>
+    <label class="bid-field" for="bid-amount"><input id="bid-amount" type="text" @unless ($garage) required @endunless inputmode="decimal" enterkeyhint="go" data-check-text="Нужна цена" class="field-input nums" aria-label="Ваша цена" placeholder="Своя цена, ₽" data-bid-target="display" data-action="input->bid#input" value="{{ old('amount', $myBid?->amount ? \App\Support\Money::nums($myBid->amount) : ($asking ? \App\Support\Money::nums($asking) : '')) }}" autocomplete="off"><span class="bid-field-cur">₽</span></label>
     @error('amount')<p class="mt-1.5 text-sm {{ $errors->has('low') ? 'text-urgent' : 'text-danger' }}">{{ $message }}</p>@enderror
     <p class="mt-1.5 text-sm text-danger" data-bid-target="error" hidden></p>
     @if ($asking)

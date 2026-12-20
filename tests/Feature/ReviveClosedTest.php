@@ -79,7 +79,8 @@ class ReviveClosedTest extends TestCase
         $this->assertTrue($offer->takesStaffEntries());
 
         $page = $this->actingAs($admin)->get(\App\Support\Surface::Crm->url('/offers/'.$offer->number))->assertOk();
-        $page->assertSee('Без подтверждений')->assertSee('Внести подтверждение')->assertSee('Интерес');
+        // Шторка «Внести подтверждение» приходит фоном (`DeferredSheets`), на странице — кнопка «+ Подтверждение».
+        $page->assertSee('Без подтверждений')->assertSee('Подтверждение')->assertSee('Интерес');
 
         $bid = app(\App\Offers\Actions\PlaceBidFor::class)($offer, $manager, $admin, 1000000);
         $interest = app(\App\Offers\Actions\RegisterInterest::class)($offer->fresh(), $manager, null, $admin);

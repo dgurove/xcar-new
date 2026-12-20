@@ -16,7 +16,7 @@
     // менеджеров тут же, рядом с продлением.
     $burning = ! $endless && $live && $waiting->isEmpty() && $closeAt->lte(now()->addHours(\App\Offers\Actions\NoBidsAlarm::HOURS));
 @endphp
-<section class="now-card flex w-full flex-col gap-3 rounded-(--radius-l) bg-surface-2 p-3">
+<section class="box now-card flex w-full flex-col gap-3">
     {{-- Срок — нажатием на заголовок (06.12.2026, владелец: «как нормально срок поменять, я охуею до 7 дней по 1ч прокликивать»):
          шторка «Показ» строки «Цен» (`x-offer.showing-row`, событие `showing-{номер}:open`), «Конец приёма» — календарём. --}}
     <button type="button" class="flex flex-wrap items-baseline gap-x-2 text-left" data-controller="emit" data-action="emit#send" data-emit-event-param="showing-{{ $n }}:open">

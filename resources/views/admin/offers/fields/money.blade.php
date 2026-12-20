@@ -4,7 +4,8 @@
      продажи (админ) — рядом в две колонки; срок обязывающего — в «Показе» (модератору — тихой строкой под ценами) (только вендор по комиссии); заявленная, минимальная и доля
      свёрнуты строкой (раскрыты, если вписаны). Метки — не здесь: в окошке под блоком, в редакторе в шапке; «С НДС» — у заголовка «Цены» (`fields/vat-check`). Модератору —
      оценочная, закупочная, НДС и срок (OfferRequest::MODERATOR). Гаражной (`garageOnly`) — только закупочная.
-     `now` — текущий шаг окошка (`floor` | `asking`): лаймовая рамка и фокус, поля шага — `data-save-own` (их несёт своя
+     `now` — текущий шаг окошка (`floor` | `asking`): подпись поля лаймом и фокус (20.12.2026, владелец: рамка обводкой «не по
+     гайдлайнам Apple», выбрал «подпись лаймом»), поля шага — `data-save-own` (их несёт своя
      кнопка «Сохранить и дальше»); `plate` — поля на плашке (фон поверхности); `idp` — начало id полей. Серые подсказки
      заявленной и минимальной считаются на ходу (min-bid), закупочная от оценочной — value-floor. --}}
 @php
@@ -21,7 +22,6 @@
     $valued = \App\Offers\Pricing::valued($offer);
     $more = $offer->publish_price || $offer->min_bid_price || $offer->min_bid_share || $errors->hasAny(['publish_price', 'min_bid_price', 'min_bid_share']);
     $input = 'field-input nums'.($plate ? ' !bg-surface' : '');
-    $ring = '!ring-2 !ring-accent';
     $bindingDays = $offer->vendorBindingDays();
     // Вернулась из «Без подтверждений» (`ReviveClosed`): прежняя цена продажи — бледно в пустом поле и чипами под ценами.
     $was = $admin && ! $garageOnly ? ($offer->revival()['asking'] ?? 0) : 0;
@@ -41,16 +41,16 @@
         <div class="grid grid-cols-2 gap-2">
             <div @class(['field', 'field-invalid' => $errors->has('floor_price'), 'col-span-2' => ! $admin || $garageOnly])>
                 {{-- Поставщик вписал, но не отправил (08.11.2026, `partner_price_at`) — цену у себя он ещё может поправить. --}}
-                <label for="{{ $idp }}floor" class="field-label">Закупочная, ₽@if ($offer->partner_price_at)<span class="text-ink-muted">, у поставщика</span>@endif</label>
-                <input type="text" id="{{ $idp }}floor" name="floor_price" @if ($form) form="{{ $form }}" @endif @if ($now) data-save-own @endif inputmode="decimal" autocomplete="off" enterkeyhint="{{ $admin ? 'next' : 'go' }}" class="{{ $input }} {{ $now === 'floor' ? $ring : '' }}"
+                <label for="{{ $idp }}floor" @class(['field-label', 'text-accent-text' => $now === 'floor'])>Закупочная, ₽@if ($offer->partner_price_at)<span class="text-ink-muted">, у поставщика</span>@endif</label>
+                <input type="text" id="{{ $idp }}floor" name="floor_price" @if ($form) form="{{ $form }}" @endif @if ($now) data-save-own @endif inputmode="decimal" autocomplete="off" enterkeyhint="{{ $admin ? 'next' : 'go' }}" class="{{ $input }}"
                     data-controller="digits" data-action="input->digits#format" data-value-floor-target="floor" value="{{ \App\Support\OldScalar::get('floor_price', $offer->floor_price ? \App\Support\Money::nums($offer->floor_price) : '') }}"
                     @if ($now === 'floor' && ! $valued) data-detail-focus @endif>
                 @error('floor_price')<span class="field-error">{{ $message }}</span>@enderror
             </div>
             @if ($admin && ! $garageOnly)
                 <div class="field @error('asking_price') field-invalid @enderror">
-                    <label for="{{ $idp }}asking" class="field-label">Цена продажи, ₽</label>
-                    <input type="text" id="{{ $idp }}asking" name="asking_price" @if ($was) placeholder="{{ \App\Support\Money::nums($was) }}" @endif @if ($form) form="{{ $form }}" @endif @if ($now) data-save-own @endif inputmode="decimal" autocomplete="off" enterkeyhint="go" class="{{ $input }} {{ $now === 'asking' ? $ring : '' }}"
+                    <label for="{{ $idp }}asking" @class(['field-label', 'text-accent-text' => $now === 'asking'])>Цена продажи, ₽</label>
+                    <input type="text" id="{{ $idp }}asking" name="asking_price" @if ($was) placeholder="{{ \App\Support\Money::nums($was) }}" @endif @if ($form) form="{{ $form }}" @endif @if ($now) data-save-own @endif inputmode="decimal" autocomplete="off" enterkeyhint="go" class="{{ $input }}"
                         data-controller="digits" data-action="input->digits#format" value="{{ \App\Support\OldScalar::get('asking_price', $offer->asking_price ? \App\Support\Money::nums($offer->asking_price) : '') }}"
                         @if ($now === 'asking') data-detail-focus @endif>
                     @error('asking_price')<span class="field-error">{{ $message }}</span>@enderror

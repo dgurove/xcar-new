@@ -4,7 +4,7 @@
      полными фразами (`Park\Alerts::hint`) всплывающим меню, как у значка связи; строку и карточку не открывает.
      place=false — «Нет парковки» не пишем: строка и так стоит в группе «Без парковки»; skip — чего не писать
      (таблица: «Нет типа» — знак вопроса на месте иконки типа); at — место значка в строке, для id меню. --}}
-@props(['vehicle', 'plain' => false, 'place' => true, 'skip' => [], 'at' => 'row'])
+@props(['vehicle', 'plain' => false, 'place' => true, 'skip' => [], 'at' => 'row', 'pill' => false])
 @php
     $alerts = collect(\App\Park\Alerts::of($vehicle))->when(! $place, fn ($a) => $a->reject(fn ($x) => $x['label'] === 'Нет парковки'))
         ->reject(fn ($x) => in_array($x['label'], $skip, true))->values();
@@ -28,6 +28,8 @@
     @endif
 @else
     @foreach ($alerts as $alert)
-        <span class="tag {{ $alert['tone'] === 'danger' ? 'tag-danger' : 'tag-urgent' }}">{{ $alert['label'] }}</span>
+        {{-- `pill` — в шапке ТС капсулой ряда `.car-head`, как метки CRM (20.12.2026): белая капсула, цвет — только у слова (блоки цветом не
+             заливаются); иначе мелким тегом. --}}
+        @if ($pill)<span class="pill pill-plain {{ $alert['tone'] === 'danger' ? 'text-danger' : 'text-urgent' }}">{{ $alert['label'] }}</span>@else<span class="tag {{ $alert['tone'] === 'danger' ? 'tag-danger' : 'tag-urgent' }}">{{ $alert['label'] }}</span>@endif
     @endforeach
 @endif

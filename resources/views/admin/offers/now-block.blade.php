@@ -14,7 +14,7 @@
         default => 'archive',
     };
 @endphp
-<section class="now-card flex w-full flex-col gap-3 rounded-(--radius-l) bg-surface-2 p-3">
+<section class="box now-card flex w-full flex-col gap-3">
     @if ($kind === 'unsorted')
         {{-- «Неразобранное» (14.12.2026, владелец: «в „Из писем“ никто никогда не заходит», «задача для всех»): почта завела черновик, не
              уверенная, что это предложение (`AutoOffer::unsure`). Письма — в окне ниже; решение — две кнопки: предложение (в свою вкладку

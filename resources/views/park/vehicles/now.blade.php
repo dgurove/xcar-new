@@ -17,7 +17,7 @@
 @if ($asks->isNotEmpty() || $steps)
     <div class="mt-3 flex flex-col gap-3">
         @foreach ($asks as $m)
-            <section class="flex flex-col gap-3 rounded-(--radius-l) bg-surface-2 p-3">
+            <section @class(['now-card flex flex-col gap-3', 'box' => $page ?? false])>
                 <div class="flex min-w-0 flex-col gap-0.5">
                     <h2 class="text-base">{{ $words($m) }}</h2>
                     {{-- То же письмо в нескольких ветках — одним блоком (`Mail\Twins`), сколько веток — словом. --}}
@@ -60,7 +60,7 @@
                      принята, — его отправляют через несколько дней), «Указать» — и карточка к следующей ТС без парковки. --}}
                 @include('park.vehicles.steps.yard', ['compact' => true])
             @else
-                <section class="flex items-center gap-3 rounded-(--radius-l) bg-surface-2 p-3">
+                <section @class(['now-card flex items-center gap-3', 'box' => $page ?? false])>
                     <h2 class="min-w-0 flex-1 text-base">{{ \App\Park\Tasks::LABELS[$key] }}</h2>
                     <a href="{{ $href }}" class="btn btn-s btn-accent shrink-0" data-turbo-frame="_top">Открыть дело</a>
                 </section>

@@ -48,12 +48,10 @@
                 @include('admin.offers.share-button')
         </x-slot:actions>
     @endif
-    <x-slot:sub class="offer-head flex flex-wrap items-center gap-1.5">
-        {{-- Номер убытка с логотипом вендора — первой пилюлей ростом с метки, копируется нажатием (04.12.2026, владелец: «очень не
-             хватает перед тегами номера убытка с лого вендора», выбрал вариант Б). Остальные коды — в сводке машины справа
-             (`x-car.summary`), когда она есть. --}}
-        @if ($offer->claim_ref)<x-vendor.ref :vendor-id="$offer->vendor_id" :ref="$offer->claim_ref" :prefix="$offer->leaseRef() ? 'ДЛ' : null" copy class="pill pill-plain nums !items-center gap-1.5 [&_.vendor-logo]:size-[18px]"/>@endif
-        @unless ($carAside)<x-car.codes :offer="$offer" :no-ref="(bool) $offer->claim_ref"/>@endunless
+    <x-slot:sub class="car-head flex flex-wrap items-center gap-1.5">
+        {{-- Коды — капсулами ряда `.car-head`, той же дверью, что шапка ТС на парковке (`x-car.codes pill`, 20.12.2026); при сводке
+             машины справа — только убыток, остальное в сводке. --}}
+        <x-car.codes :offer="$offer" pill :vin="$carAside ? false : null" :number="$carAside ? false : null"/>
         @if ($garageCar)
             {{-- Отданная в гараж — «в гараже», как в сделке, пока идут и бумаги со страховой (владелец 06.10.2026). --}}
             <x-ui.pill tone="plain" href="#garage">В гараже, {{ $garageCar->manager?->shortName() ?? 'взяли под себя' }}</x-ui.pill>
@@ -119,11 +117,9 @@
          (`admin.offers.lanes`: «Продажа», «Вывоз», «Гараж» / «Подтверждения»; у сделки — ход с вывозом под ним и «Продажа» справа, её
          «Подтверждения» — справа над «Историей»), у пустого черновика — поля ТС; справа
          чаты, фото со сводкой ТС и «Документы» строками (сразу под чатами, на телефоне тоже — 08.12.2026), «что сейчас», «Цены», «Показ», заметка сделки, «История». На телефоне
-         одной колонкой по order-* тем же порядком. Колонки — по ширине
-         содержимого (@container): с открытой справа шторкой документов редактор в одну колонку. --}}
-    <div class="@container">
-    <div class="grid grid-cols-1 items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_22rem]">
-        <div class="contents @4xl:col-start-1 @4xl:row-start-1 @4xl:flex @4xl:min-w-0 @4xl:flex-col @4xl:gap-4">
+         одной колонкой по order-* тем же порядком. Колонки — дверь `x-car.columns` (та же у парковки). --}}
+    <x-car.columns>
+        <x-slot:main>
         {{-- Письма и доп. просьбы поставщику — одной карточкой над ходом сделки (23.11.2026, владелец: «письма с доп. просьбой я бы
              объединил и поместил над блоками с ходами сделки»; были двумя карточками во всю ширину внизу). Письма — строками, как в
              «Почте», письмо и ответ — окном поверх страницы; под ними просьбы (`x-offer.extra-request`) и «Сделать доп. просьбу». --}}
@@ -162,9 +158,9 @@
         @if ($admin || ($deals && ($deal || $garageCar)))
             <div class="@container/lanes order-2 min-w-0 @4xl:order-none">@include('admin.offers.lanes')</div>
         @endif
-        </div>
+        </x-slot:main>
 
-        <div class="contents @4xl:col-start-2 @4xl:row-start-1 @4xl:flex @4xl:flex-col @4xl:gap-4">
+        <x-slot:aside>
             {{-- Чат с менеджером сделки — верхом колонки, на телефоне самым верхом страницы, как на странице сделки на xcar
                  (07.10.2026, владелец: «чуть ли не самая важная кнопка во время сделки»). --}}
             {{-- Ссылка менеджеру на его сделку или гараж — в «Поделиться» шапки, только скопировать (23.11.2026, владелец: карточка лишняя). --}}
@@ -251,10 +247,9 @@
 
 
             @include('admin.offers.history', ['cardClass' => 'order-6'])
-        </div>
+        </x-slot:aside>
 
-    </div>
-    </div>
+    </x-car.columns>
 
     {{-- Черновик из писем до первого сохранения: «Отменить» (черновика не было, цепочка снова в «Из писем»), «Не заявка»
          (и цепочку в архив), «Сохранить». Черновик и дальше только «Сохранить»: публикуют из списка по маршруту. --}}

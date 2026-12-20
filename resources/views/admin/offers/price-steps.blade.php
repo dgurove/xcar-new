@@ -13,7 +13,7 @@
     $now = $floorFirst ? 'floor' : ($rate ? 'asking' : null);
     $plain ??= false;
 @endphp
-<section @class(['flex w-full flex-col gap-3', 'rounded-(--radius-l) bg-surface-2 p-3' => ! $plain]) data-controller="reveal">
+<section @class(['flex w-full flex-col gap-3', 'now-card' => ! $plain]) data-controller="reveal">
     @if ($ways)
         <input type="radio" name="_way-{{ $n }}" value="rate" class="sr-only" id="way-rate-{{ $n }}" data-action="reveal#pick" @checked($way === 'rate')>
     @endif
