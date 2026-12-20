@@ -730,7 +730,8 @@ final class Nav
      */
     private static function paidPayAsks(User $user): array
     {
-        $paid = Requirement::where('user_id', $user->id)->whereNull('done_at')->with(['stage', 'deal'])->get()
+        // Счета сделок — списком (20.12.2026): `payStepPaid` на показе берёт загруженные, а не два запроса на просьбу.
+        $paid = Requirement::where('user_id', $user->id)->whereNull('done_at')->with(['stage', 'deal.invoices'])->get()
             ->filter(fn (Requirement $r) => $r->deal?->isActive() && $r->stage?->isPayStep() && $r->deal->payStepPaid());
 
         return ['deals' => $paid->filter(fn ($r) => $r->deal->garage_payer === null)->count(), 'garage' => $paid->filter(fn ($r) => $r->deal->garage_payer !== null)->count()];
