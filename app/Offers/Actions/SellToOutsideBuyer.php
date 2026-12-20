@@ -20,6 +20,8 @@ use App\Users\Actions\AddPerson;
 use App\Users\Actions\IssueInvite;
 use App\Users\User;
 use App\Workflow\Actions\EnterStage;
+use App\Workflow\Presets\Sovcombank;
+use App\Workflow\Stage;
 use App\Workflow\Track;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -121,7 +123,7 @@ final class SellToOutsideBuyer
             $offer->log(OfferEventType::Note, $by, ['text' => Deal::VIA[$via].': сделка, ждём данные покупателя'
                 .($offer->floor_price ? ', '.Money::rub((int) $offer->floor_price) : '')]);
             $offer = $this->sold($offer, $by);
-            ($this->enter)($offer->fresh(), $ask, $by);
+            ($this->enter)($offer->fresh(), $ask, $by, ['undo' => false]);
 
             return $deal->fresh();
         });
@@ -144,14 +146,14 @@ final class SellToOutsideBuyer
     }
 
     /** Шаг «Запрос покупателя у поставщика» маршрута вендора — тот, у кого выход «Поставщик назвал покупателя». */
-    public static function askStage(Offer $offer): ?\App\Workflow\Stage
+    public static function askStage(Offer $offer): ?Stage
     {
         return $offer->vendor?->workflow(Track::Sale)?->stages()->with('exits.to')->get()->first(fn ($s) => self::isAskStage($s));
     }
 
-    public static function isAskStage(\App\Workflow\Stage $stage): bool
+    public static function isAskStage(Stage $stage): bool
     {
-        return $stage->exits->contains(fn ($e) => $e->label === \App\Workflow\Presets\Sovcombank::SUPPLIER_NAMED);
+        return $stage->exits->contains(fn ($e) => $e->label === Sovcombank::SUPPLIER_NAMED);
     }
 
     private function deal(Offer $offer, string $via, ?int $price, ?int $party): Deal
@@ -173,7 +175,7 @@ final class SellToOutsideBuyer
     {
         $entry = $offer->vendor?->workflow(Track::Sale)?->dealEntry($deal->fresh());
         if ($entry) {
-            ($this->enter)($offer->fresh(), $entry, $by);
+            ($this->enter)($offer->fresh(), $entry, $by, ['undo' => false]);
         }
 
         return (bool) $entry;

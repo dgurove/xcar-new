@@ -23,6 +23,7 @@ use App\Offers\OfferEventType;
 use App\Offers\OfferNumber;
 use App\Offers\OfferState;
 use App\Offers\Parallels;
+use App\Offers\VendorInterest;
 use App\Support\Money;
 use App\Users\User;
 use App\Workflow\Actions\EnterStage;
@@ -116,7 +117,7 @@ final class Give
             }
             $bid?->update(['state' => BidState::Accepted, 'decided_at' => now(), 'decided_by' => $by->id]);
             // Интерес поставщику без сделки с его ответом (`VendorInterest`) — до смены состояния: метки снимает `Offer::saving`.
-            $ready = \App\Offers\VendorInterest::readyOf($offer);
+            $ready = VendorInterest::readyOf($offer);
 
             $deal = $this->deal($offer, $g, $bid, $manager, $garage, $cost);
             // Переприём (25–26.11.2026): что про машину и поставщика, а тому же менеджеру и про покупателя, — новой сделке (`CarryDeal`).
@@ -150,7 +151,7 @@ final class Give
             $carried && Disclose::publish($deal->setRelation('offer', $offer));
             $offer->unsetRelation('positions');
             // Поставщик уже ответил на наш интерес — «Письмо о покупке» засчитано, «Поставщик согласовал» проходит сам.
-            \App\Offers\VendorInterest::intoDeal($offer, $ready);
+            VendorInterest::intoDeal($offer, $ready);
             if (! $offer->position(Track::Sale)) {
                 // Маршрута нет — согласовывать не с кем и ждать со страховой нечего: счета сразу, гаражная — сразу «В гараже».
                 ($this->agree)($deal->fresh(), $by);
@@ -378,7 +379,7 @@ final class Give
             $stage = $confirm && Parallels::rank($stage) > Parallels::rank($confirm) ? $confirm : ($stage->workflow->dealEntry($deal) ?? $stage);
         }
 
-        return $stage ? ($this->enter)($offer, $stage, $by, $same ? ['handover' => true] : []) : $offer;
+        return $stage ? ($this->enter)($offer, $stage, $by, ['undo' => false] + ($same ? ['handover' => true] : [])) : $offer;
     }
 
     /**

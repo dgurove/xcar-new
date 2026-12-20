@@ -15,9 +15,9 @@ use App\Offers\Estimate;
 use App\Offers\Events\OfferPublished;
 use App\Offers\Events\OfferStateChanged;
 use App\Offers\Exclusive;
+use App\Offers\Margin;
 use App\Offers\Offer;
 use App\Offers\OfferEventType;
-use App\Offers\Margin;
 use App\Offers\OfferNumber;
 use App\Offers\OfferState;
 use App\Offers\SaleTerm;
@@ -231,14 +231,17 @@ final class ChangeOfferState
 
             $stage = $offer->stage();
             if ($followRoute && ($exit = $stage?->exitInto($next, $offer->deal()->first()))) {
-                $offer = app(EnterStage::class)($offer, $exit->to, $by, [], $exit);
+                // Сделку отменили (из «Продано» снова в продажу или черновик) — откат шага её не вернёт (`StepBack::undoable`, 21.12.2026);
+                // уход в гараж и закрытие сделки — обычные шаги.
+                $cancelled = $from === OfferState::Sold && in_array($next, [OfferState::Open, OfferState::Draft], true);
+                $offer = app(EnterStage::class)($offer, $exit->to, $by, $cancelled ? ['undo' => false] : [], $exit);
             } elseif ($followRoute && $stage && $from === OfferState::Sold && in_array($next, [OfferState::Open, OfferState::Draft], true)) {
                 // Сделку отменили руками: у этапа сделки выхода в продажу или черновик нет — маршрут встаёт на первый этап
                 // этого состояния (черновику — на начало), иначе он висел бы на шаге отменённой сделки.
                 $stages = $stage->workflow->stages()->with(['exits', 'block'])->get();
                 $to = $stages->first(fn ($s) => $s->offer_state === $next) ?? ($next === OfferState::Draft ? $stages->first() : null);
                 if ($to && $to->id !== $stage->id) {
-                    $offer = app(EnterStage::class)($offer, $to, $by);
+                    $offer = app(EnterStage::class)($offer, $to, $by, ['undo' => false]);
                 }
             }
 

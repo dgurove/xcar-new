@@ -161,7 +161,8 @@
         && in_array($offer->id, \App\Offers\DealTabs::rewardIds(), true);
     $undo = \App\Workflow\Actions\StepBack::undoable($offer, $position->track);
     // «Продлить срок» (19.01.2027, начальник): шагу с часами — +1 день, +3 дня, до даты (`ExtendDeadline`).
-    $extend = $position->deadline_at !== null && auth()->user()?->canEditDeals();
+    // На приёме подтверждений нет: его срок — срок приёма машины (`ExtendDeadline::allows`, 21.12.2026).
+    $extend = \App\Workflow\Actions\ExtendDeadline::allows($position) && auth()->user()?->canEditDeals();
     // «Сделать срочным…» / «Снять срочность» у машины в продаже (15.12.2026, владелец: «в доп меню „сделать срочным“»,
     // `MakeUrgent`) — в «⋯» шага «Продажи», в группе продления; шторка «Срочно» — `admin.car.sheets`.
     $urgentMenu = $position->track === \App\Workflow\Track::Sale && auth()->user()?->isAdmin() && $offer->state === \App\Offers\OfferState::Open && ! $offer->refused_at

@@ -22,6 +22,7 @@ use App\Support\Money;
 use App\Users\User;
 use App\Workflow\Actions\PlaceOnStage;
 use App\Workflow\Actions\SetCarPlace;
+use App\Workflow\PositionMemo;
 use App\Workflow\Requirement;
 use App\Workflow\Stage;
 use App\Workflow\Track;
@@ -155,7 +156,7 @@ final class MarkSoldDeal
             $offer->log(OfferEventType::Note, $by, ['text' => self::summary($signed, $managerPaid, $managerPaid ? $paying : $bills, $run, $at, $feeLeft), 'sold' => $snap]);
             Requirement::closeOpen($deal, $stage->id, ['closed_by' => 'staff', 'by' => $by->id, 'exit' => 'Уже продана']);
             if ($run->stop->id !== $stage->id) {
-                ($this->place)($offer->fresh(), $run->stop, $by, payload: ['label' => 'Уже продана', ...($closes ? ['quiet' => true] : [])]);
+                ($this->place)($offer->fresh(), $run->stop, $by, payload: ['label' => 'Уже продана', 'undo' => false, ...($closes ? ['quiet' => true] : [])]);
             }
             // Дата продажи — только у закрытой маршрутом сделки: `closed_at` и есть закрытие (16.11.2026), на идущей он закрыл бы
             // её мимо машины.
@@ -164,7 +165,7 @@ final class MarkSoldDeal
                     $deal->forceFill(['closed_at' => $at])->save();
                 }
                 $offer->positions()->where('track', Track::Sale->value)->update(['deadline_at' => null, 'waits_for' => null]);
-                \App\Workflow\PositionMemo::forget($offer->id);
+                PositionMemo::forget($offer->id);
             }
 
             return $deal->fresh();

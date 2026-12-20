@@ -53,7 +53,7 @@ final class SetNewPrice
             $stage = $offer->stage();
             $exit = $stage?->name === Stage::NEW_PRICE ? $stage->exits()->with('to')->get()->first(fn ($x) => $x->to?->offer_state === OfferState::Open) : null;
             if ($exit) {
-                $offer = ($this->enter)($offer, $exit->to, $by, [], $exit);
+                $offer = ($this->enter)($offer, $exit->to, $by, ['undo' => false], $exit);
             }
             $offer->log(OfferEventType::Note, $by, ['text' => 'Новая цена продажи '.Money::plain($was, sign: false).' → '.Money::plain($price)
                 .', '.($offer->bids_close_at ? 'в продаже до '.Ago::at($offer->bids_close_at, true, words: false) : 'в продаже без срока')]);

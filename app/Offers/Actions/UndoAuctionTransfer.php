@@ -84,7 +84,7 @@ final class UndoAuctionTransfer
             $offer = ($this->state)($offer, OfferState::Draft, $by, followRoute: false);
             $offer->log(OfferEventType::Auction, $by, ['undo' => 'draft']);
             if ($before) {
-                $offer = ($this->enter)($offer->fresh(), $before, $by);
+                $offer = ($this->enter)($offer->fresh(), $before, $by, ['undo' => false]);
             }
 
             return $offer->fresh();

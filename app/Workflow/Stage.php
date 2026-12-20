@@ -102,6 +102,47 @@ class Stage extends Model
     }
 
     /**
+     * Этап сделки: с черновика и приёма до него не дойти, не приняв подтверждение. Без живой сделки на него не откатывают
+     * (21.12.2026, владелец: «Отменить «Отказываюсь»» вело на шаг отменённой сделки, `StepBack::undoable`). `offer_state` тут не
+     * помощник — у большинства шагов сделки он пуст.
+     */
+    public function needsDeal(): bool
+    {
+        return ! in_array($this->id, self::withoutDeal($this->workflow_id), true);
+    }
+
+    /**
+     * Этапы маршрута, куда попадают без сделки: от черновика и приёма по выходам, кроме «Подтверждение принято», до первого этапа
+     * со сделкой («Продано», «Гараж», конец, отказ поставщика); «Новая цена продажи» — без входящего выхода (`AskNewPrice`), тоже здесь.
+     *
+     * @return list<int>
+     */
+    public static function withoutDeal(int $workflowId): array
+    {
+        return once(function () use ($workflowId) {
+            $stages = self::where('workflow_id', $workflowId)->get()->keyBy('id');
+            $dealt = [OfferState::Sold, OfferState::Garage, OfferState::Delivered, OfferState::Cancelled];
+            $queue = $stages->filter(fn (self $s) => in_array($s->offer_state, [OfferState::Draft, OfferState::Open], true) || $s->name === self::NEW_PRICE)->keys()->all();
+            $seen = [];
+            while ($queue) {
+                $id = array_shift($queue);
+                if (isset($seen[$id]) || ! ($stage = $stages->get($id))) {
+                    continue;
+                }
+                $seen[$id] = true;
+                foreach ($stage->loadedExits() as $exit) {
+                    $to = $stages->get($exit->to_stage_id);
+                    if ($to && ! $exit->acceptsBid() && ! in_array($to->offer_state, $dealt, true)) {
+                        $queue[] = $to->id;
+                    }
+                }
+            }
+
+            return array_keys($seen);
+        });
+    }
+
+    /**
      * Исходы для того, кто жмёт, и той ветки, что сейчас идёт: на продаже — сделка (гаражная «платим мы» видит
      * гаражную ветку вместо покупательской), на вывозе — куда везём (`Outcome::fits`). Без сделки — как у обычной.
      *

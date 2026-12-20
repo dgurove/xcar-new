@@ -4,12 +4,10 @@ namespace App\Offers\Actions;
 
 use App\Offers\Deal;
 use App\Users\User;
-use App\Workflow\Actions\EnterStage;
 use App\Workflow\Actions\TakeExit;
 use App\Workflow\Actor;
 use App\Workflow\Asks;
 use App\Workflow\Events\StageEntered;
-use App\Workflow\Stage;
 use App\Workflow\Track;
 
 /**
@@ -31,7 +29,7 @@ final class AdvanceOnBuyerData
             return app(ParallelBuyerReady::class)($deal);
         }
         $stage = $deal->offer?->unsetRelation('positions')->stage(Track::Sale);
-        if (! $deal->isActive() || $stage?->asks !== Asks::Buyer || ! $deal->contract?->buyer?->party?->readyAsBuyer()) {
+        if ($stage?->asks !== Asks::Buyer || ! self::ready($deal)) {
             return false;
         }
         $exit = $stage->exitsFor(Actor::Manager, $deal)->first();
@@ -41,6 +39,12 @@ final class AdvanceOnBuyerData
         ($this->take)($deal->offer, $exit, Actor::Manager, $deal->buyer, ['label' => 'Данные покупателя заполнены']);
 
         return true;
+    }
+
+    /** Данные покупателя для счёта поставщика собраны: шаг `Asks::Buyer` пройдёт сам (им же `StepBack` не отменяет шаг сюда). */
+    public static function ready(Deal $deal): bool
+    {
+        return $deal->isActive() && ! $deal->isParallel() && (bool) $deal->loadMissing('contract.buyer.party')->contract?->buyer?->party?->readyAsBuyer();
     }
 
     /**

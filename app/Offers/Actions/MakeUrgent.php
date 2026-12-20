@@ -32,7 +32,8 @@ final class MakeUrgent
     /** Можно ли сделать срочной: в продаже, приём идёт, ещё не срочная. */
     public static function allows(Offer $offer): bool
     {
-        return $offer->state === OfferState::Open && $offer->bids_close_at?->isFuture() && ! $offer->isUrgent();
+        // Ждёт новую цену продажи (`AskNewPrice`) — машина скрыта, срочной её не сделать (21.12.2026).
+        return $offer->state === OfferState::Open && $offer->bids_close_at?->isFuture() && ! $offer->isUrgent() && ! $offer->new_price_at;
     }
 
     /** «Приём до» по умолчанию: раньшее из нынешнего конца приёма и «через 3 часа», не позже обязывающего. */

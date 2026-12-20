@@ -3,6 +3,7 @@
 namespace App\Workflow\Actions;
 
 use App\Offers\OfferEventType;
+use App\Offers\OfferState;
 use App\Support\Ago;
 use App\Users\User;
 use App\Workflow\Position;
@@ -20,6 +21,9 @@ final class ExtendDeadline
 {
     public function __invoke(Position $position, Carbon $until, User $by): Position
     {
+        if (! self::allows($position)) {
+            throw ValidationException::withMessages(['until' => 'Срок этого шага не продлить']);
+        }
         if (! $until->isFuture()) {
             throw ValidationException::withMessages(['until' => 'Срок должен быть впереди']);
         }
@@ -30,6 +34,15 @@ final class ExtendDeadline
         });
 
         return $position;
+    }
+
+    /**
+     * Шагу есть что продлевать: у него часы, и это не приём подтверждений (21.12.2026). Срок приёма — `bids_close_at` машины,
+     * `Offer` при сохранении переписывает им срок позиции, а закрывает приём он же: продлённый здесь срок ничего не менял.
+     */
+    public static function allows(Position $position): bool
+    {
+        return $position->deadline_at !== null && $position->stage?->offer_state !== OfferState::Open;
     }
 
     /** Новый срок из формы: «+1 день» и «+3 дня» — от нынешнего срока (вышел — от сейчас), «До даты…» — как вписали. */

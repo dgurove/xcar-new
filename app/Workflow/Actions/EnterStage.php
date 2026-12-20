@@ -10,6 +10,7 @@ use App\Offers\Actions\AskSigningTime;
 use App\Offers\Actions\ChangeOfferState;
 use App\Offers\Actions\DeclineBySupplier;
 use App\Offers\Actions\SyncParkRelease;
+use App\Offers\Actions\TakeSupplierInvoice;
 use App\Offers\Binding;
 use App\Offers\Handover;
 use App\Offers\Listeners\MarkSupplierLetter;
@@ -19,6 +20,7 @@ use App\Offers\OfferEventType;
 use App\Offers\OfferState;
 use App\Offers\SaleTerm;
 use App\Offers\Signing;
+use App\Offers\SupplierInvoice;
 use App\Users\User;
 use App\Workflow\Events\StageEntered;
 use App\Workflow\ExitWhat;
@@ -60,7 +62,10 @@ final class EnterStage
         $handover = ! empty($payload['handover']);
         // Что решили — готовыми строками у входа без выхода (`AskNewPrice`: кто отказался, 20.12.2026), иначе — по выходу (`ExitWhat`).
         $givenWhat = isset($payload['what']) ? array_values(array_filter((array) $payload['what'], fn ($v) => filled($v))) : null;
-        unset($payload['letter'], $payload['out'], $payload['label'], $payload['for'], $payload['quiet'], $payload['handover'], $payload['what']);
+        // Вход, который «Отменить шаг» не отменяет (21.12.2026): действие оставило след помимо этапа — скрыло машину, отменило или
+        // завело сделку, сняло счёт (`StepBack::undoable`). Отказ менеджера выходом — так же.
+        $final = ($payload['undo'] ?? true) === false || ($exit?->isRetreat() && ! $back);
+        unset($payload['letter'], $payload['out'], $payload['label'], $payload['for'], $payload['quiet'], $payload['handover'], $payload['what'], $payload['undo']);
         $to->loadMissing(['workflow', 'block', 'exits.to']);
         $track = $to->workflow->track;
         $now = Carbon::now();
@@ -149,8 +154,8 @@ final class EnterStage
         // (`Disclose::payTurn`). Как договор, ещё не отправленный.
         // Только выходом «счёт пришёл» (`TakeSupplierInvoice::EXITS`): ИНСАЙТ платят по договору — счёта у них не бывает.
         $noBill = $track === Track::Sale && ! $back && $deal?->isActive() && $deal->buyer_id && $exit
-            && in_array(mb_strtolower(trim($exit->label)), \App\Offers\Actions\TakeSupplierInvoice::EXITS, true) && $deal->paysSupplierOn($to)
-            && \App\Offers\SupplierInvoice::shown($offer)->isEmpty();
+            && in_array(mb_strtolower(trim($exit->label)), TakeSupplierInvoice::EXITS, true) && $deal->paysSupplierOn($to)
+            && SupplierInvoice::shown($offer)->isEmpty();
         // «Под себя» (`Deal::ownSale`) — менеджера нет: покупателя и цену называем мы.
         $waits = $ours || $awaitsLetter || $carried || $noContract || $noContact || $noBill || ($needsBuyer && $deal->staffLed()) ? WaitsFor::Us : ($needsBuyer ? WaitsFor::Manager : null);
         $deadline = match (true) {
@@ -225,7 +230,7 @@ final class EnterStage
             'track' => $track->value, 'from' => $from?->name, 'to' => $to->name, 'block' => $to->block?->name, 'exit' => $exit?->label,
             'from_id' => $from?->id, 'to_id' => $to->id, ...($back ? ['back' => true] : []), ...($letter ? ['letter' => $letter] : []),
             ...($out ? ['fields' => $out] : []), ...($said ? ['label' => $said] : []), ...($for ? ['for' => $for] : []),
-            ...($what ? ['what' => $what] : []),
+            ...($what ? ['what' => $what] : []), ...($final ? ['undo' => false] : []),
         ]);
         StageEntered::dispatch($offer, $track, $from, $to, $exit, $by, $deal, $letter, $quiet, $handover, $back);
         // Машина сделки на нашей парковке: стало можно забирать — выдача, пропуск, получатель (18.10.2026, одна дверь).

@@ -19,6 +19,7 @@ use App\Workflow\Position;
 use App\Workflow\Requirement;
 use App\Workflow\Stage;
 use App\Workflow\Track;
+use App\Workflow\WaitsFor;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -96,7 +97,7 @@ final class BuyerChangedForSupplier
             $stale = ReplyReview::pending()->where('deal_id', $deal->id)->with('message.attachments')->get()
                 ->filter(fn (ReplyReview $r) => $r->message && SupplierLetters::isInvoice($r->message));
             $stale->isNotEmpty() && ReplyReview::finish($stale, $by);
-            ($this->enter)($offer, $exit->to, $by, ['letters_from' => self::lettersFrom($offer, $position)->toIso8601String()], $exit);
+            ($this->enter)($offer, $exit->to, $by, ['letters_from' => self::lettersFrom($offer, $position)->toIso8601String(), 'undo' => false], $exit);
         });
     }
 
@@ -106,7 +107,7 @@ final class BuyerChangedForSupplier
         $deal->forceFill(['reissue_at' => now()])->save();
         $payload = array_diff_key($position->payload ?? [], array_flip(['letter_id', 'letter_at', 'reply_at', 'letter_by_hand', 'letter_failed', 'letter_bounced']));
         $position->update([
-            'waits_for' => \App\Workflow\WaitsFor::Us,
+            'waits_for' => WaitsFor::Us,
             'deadline_at' => Stage::letterDeadline(now()),
             'reminded_at' => null,
             'overdue_at' => null,

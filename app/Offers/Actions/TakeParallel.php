@@ -17,6 +17,7 @@ use App\Users\User;
 use App\Workflow\Actions\EnterStage;
 use App\Workflow\Actions\TakeExit;
 use App\Workflow\Actor;
+use App\Workflow\Outcome;
 use App\Workflow\Requirement;
 use App\Workflow\Stage;
 use App\Workflow\Track;
@@ -98,15 +99,15 @@ final class TakeParallel
         if ($reissue) {
             ($days = SupplierInvoice::retire($offer, (string) ($main->contract?->buyer?->name ?? $main->buyer?->name)))
                 && $offer->log(OfferEventType::Note, $by, ['text' => 'Взяли в работу другого, счёт поставщика от '.implode(', ', $days).' на прежнего: нужен новый по новым реквизитам']);
-            $reissue instanceof \App\Workflow\Outcome
+            $reissue instanceof Outcome
                 ? app(BuyerChangedForSupplier::class)->forward($deal, $reissue, $by, null)
                 : BuyerChangedForSupplier::again($deal, $offer->unsetRelation('positions')->position(Track::Sale), $by);
         } elseif ($stage && $sent) {
             // Не откатом: у отката шаг письма не ждёт письма (`EnterStage`), а письмо «перевыставить» как раз и нужно.
-            ($this->enter)($offer, Parallels::ready($deal) ? $letter : $buyer, $by, ['label' => $label.', перевыставить счёт']);
+            ($this->enter)($offer, Parallels::ready($deal) ? $letter : $buyer, $by, ['label' => $label.', перевыставить счёт', 'undo' => false]);
         } elseif ($stage && $buyer && ($stage->id === $buyer->id || ($stage->id === $letter?->id && ! Parallels::ready($deal)))) {
             // Шаг реквизитов — данные нового: вход заново заводит просьбу ему, готовые данные проводят шаг сам.
-            ($this->enter)($offer, $buyer, $by, ['label' => $label]);
+            ($this->enter)($offer, $buyer, $by, ['label' => $label, 'undo' => false]);
         } elseif ($stage && ! ($letter && $stage->id === $letter->id)) {
             $this->carry($offer, $stage, $deal, $shadow, $by);
         }

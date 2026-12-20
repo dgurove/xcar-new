@@ -2,11 +2,11 @@
 
 namespace App\Workflow;
 
-use App\Support\ShowMemo;
 use App\Offers\Deal;
 use App\Offers\Offer;
 use App\Offers\OfferEvent;
 use App\Offers\OfferEventType;
+use App\Support\ShowMemo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -122,7 +122,7 @@ final class Path
             $what = $p['what'] ?? collect($p['fields'] ?? [])->map(fn ($v, $k) => $k.': '.$v)->values()->all();
             $entry = ['at' => $e->created_at, 'block' => $p['block'], 'stage' => $p['to'] ?? null, 'stage_id' => $p['to_id'] ?? null,
                 'from' => $p['from'] ?? null, 'from_id' => $p['from_id'] ?? null, 'exit' => $p['label'] ?? $p['exit'] ?? null, 'user_id' => $e->user_id,
-                'raw_exit' => $p['exit'] ?? null, 'what' => (array) $what, 'for' => $p['for'] ?? null];
+                'raw_exit' => $p['exit'] ?? null, 'what' => (array) $what, 'for' => $p['for'] ?? null, 'undo' => ($p['undo'] ?? true) !== false];
             // Снова в этапе, где уже были (откат, «Оплата не поступила», «Отказываюсь»), — всё после прежнего входа
             // из пути уходит. Откат оставляет прежний вход (с ним и выход, которым пришли тогда, — его и отменит
             // следующий откат), обычный возврат — новый: отменять надо уже его («Оплата не поступила»).

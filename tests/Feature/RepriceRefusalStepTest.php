@@ -97,6 +97,12 @@ class RepriceRefusalStepTest extends TestCase
         $this->assertSame(['Отказ по новой цене', ['Владислав']], [$done['name'] ?? null, $done['what'] ?? null]);
         // «Дальше» нет: решает админ, а не «приём подтверждений у менеджера».
         $this->assertCount(0, $subs->where('state', \App\Workflow\Substeps::WAIT));
+        // «Отменить «Отказ по новой цене»» нет: откат вернул бы выбор, а машина осталась бы скрытой (21.12.2026); сервер тоже не пускает.
+        $this->assertNull(\App\Workflow\Actions\StepBack::undoable($offer, Track::Sale));
+        $this->actingAs($this->admin)->post('/offers/'.$offer->number.'/back', ['track' => 'sale']);
+        $this->assertSame(Stage::NEW_PRICE, $offer->fresh()->stage()?->name);
+        // Ни «Продлить» приёма, ни «Сделать срочным» у скрытой машины.
+        $this->assertFalse(\App\Offers\Actions\MakeUrgent::allows($offer->forceFill(['bids_close_at' => now()->addDay()])));
         // Никому не видна: ни волн, ни показанным раньше, и «Нового предложения» по прежней цене нет.
         $this->assertSame(0, $offer->viewers()->count());
         $this->assertFalse($offer->isVisibleTo($this->denis));
@@ -131,6 +137,9 @@ class RepriceRefusalStepTest extends TestCase
         $this->assertNull($offer->refused_at);
         $this->assertTrue($offer->bids_close_at->isFuture());
         $this->assertSame('Приём подтверждений', $offer->stage()?->name);
+        // Назад на «Новую цену продажи» не откатить: там обе кнопки уже отвечали бы «нельзя».
+        $this->assertNull(\App\Workflow\Actions\StepBack::undoable($offer, Track::Sale));
+        $this->assertFalse(\App\Workflow\Actions\ExtendDeadline::allows($offer->position(Track::Sale)));
         $this->assertTrue($offer->isVisibleTo($this->denis));
         // «Новое предложение» — как у любой публикации: отметка волны, пачкой после тишины (`NotifyViewers`, `NotifyNewOffers`).
         $this->assertNotNull($offer->viewers()->where('user_id', $this->denis->id)->value('notified_at'));

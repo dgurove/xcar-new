@@ -73,7 +73,7 @@ final class AskNewPrice
             ])->save();
             ($this->viewers)($offer);
             if (($stage = self::stage($offer)) && $offer->stage()?->id !== $stage->id) {
-                $offer = ($this->enter)($offer, $stage, $by, ['label' => $said ?? (self::SAID[$why] ?? self::SAID[self::FLOOR]), 'what' => self::who($offer, $why, $said)]
+                $offer = ($this->enter)($offer, $stage, $by, ['label' => $said ?? (self::SAID[$why] ?? self::SAID[self::FLOOR]), 'what' => self::who($offer, $why, $said), 'undo' => false]
                     + ($forManager ? ['for' => 'manager'] : []));
             }
             $offer->log(OfferEventType::Note, $by, ['text' => (self::WHY[$why] ?? self::WHY[self::FLOOR]).': машина снята с витрины до новой цены продажи']);
