@@ -100,6 +100,7 @@ final class Backdate
             }
             if ($offer = $t->saleOffer()) {
                 ($this->place)($offer, ($to ?? Point::Ours)->place(), $by);
+                $this->deliver->city($offer, $t->unsetRelation('toYard'));
             }
             $this->deliver->toYard($t->unsetRelation('toYard'), $by);
             Route::continueAt($t->fresh(), $by);

@@ -38,11 +38,7 @@ final class Deliver
             $t->update(['state' => TransportState::Delivered, 'delivered_at' => now()]);
             if ($offer = $t->saleOffer()) {
                 ($this->place)($offer, ($t->destination ?? Point::Ours)->place(), $by);
-                // Города у машины не было, а привезли на нашу парковку — теперь он известен (18.11.2026: 631351/2026 стояла
-                // на Краснопутиловской без города). Вписанный город не трогаем.
-                if (! $offer->settlement_id && ($city = $t->toYard?->settlement_id)) {
-                    app(\App\Offers\Actions\UpdateOffer::class)($offer, ['settlement_id' => $city], null, ['why' => 'Привезли на парковку '.$t->toYard->name]);
-                }
+                $this->city($offer, $t);
             }
             $this->toYard($t, $by);
             // Привезли на стоянку логиста — очередь следующего отрезка маршрута (`Route::sync` откроет его и пошлёт поручение).
@@ -52,6 +48,19 @@ final class Deliver
         TransportMoved::dispatch($t, $by, 'delivered');
 
         return $t;
+    }
+
+    /**
+     * Привезли на нашу парковку — город машины теперь её город (18.11.2026: 631351/2026 стояла на Краснопутиловской без города;
+     * 21.12.2026, владелец по Defender 2610212476, привезённому из Новосибирска на «1 мая»: «почему Новосибирск, если он уже на нашей
+     * парковке»). Город продажи (`sale_settlement_id`) не трогаем. Зовёт и «Уже вывезли» (`Backdate`).
+     */
+    public function city(\App\Offers\Offer $offer, Transport $t): void
+    {
+        $yard = $t->destination === Point::Yard ? $t->toYard : null;
+        if (($city = $yard?->settlement_id) && (int) $offer->settlement_id !== (int) $city) {
+            app(\App\Offers\Actions\UpdateOffer::class)($offer, ['settlement_id' => $city], null, ['why' => 'Привезли на парковку '.$yard->name]);
+        }
     }
 
     /**

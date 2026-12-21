@@ -15,6 +15,7 @@ use App\Http\Admin\OfferController;
 use App\Live\Publisher;
 use App\Live\Topics;
 use App\Logistics\Choices;
+use App\Logistics\Point;
 use App\Logistics\Route;
 use App\Logistics\Transport;
 use App\Logistics\TransportKind;
@@ -30,6 +31,7 @@ use App\Park\PhotoStage;
 use App\Park\Sale;
 use App\Park\Vehicle;
 use App\Park\VehicleState;
+use App\Park\Yard;
 use App\Purchases\Car as PurchaseCar;
 use App\Search\CarWords;
 use App\Search\Term;
@@ -400,6 +402,26 @@ class Offer extends Model
     public function parkVehicle(): HasOne
     {
         return $this->hasOne(Vehicle::class, 'car_id', 'car_id');
+    }
+
+    /**
+     * Наша парковка, где машина стоит сейчас (21.12.2026, владелец по Defender 2610212476: «почему Новосибирск, если он уже на нашей
+     * парковке»): ТС парковки, пока ждёт или стоит, иначе — куда её последним привёз логист (гаражную машину park.xcar не заводит, ТС
+     * парковки у неё нет). Не «на нашей парковке» — null.
+     */
+    public function yardNow(): ?Yard
+    {
+        if ($this->car_place !== CarPlace::Ours) {
+            return null;
+        }
+        $vehicle = $this->parkVehicle;
+        if ($vehicle && in_array($vehicle->state, [VehicleState::Stored, VehicleState::Expected], true) && $vehicle->yard) {
+            return $vehicle->yard;
+        }
+
+        return once(fn () => Transport::query()->where('car_id', $this->car_id)->where('state', TransportState::Delivered)
+            ->where('destination', Point::Yard)->whereNotNull('to_yard_id')
+            ->orderByDesc('delivered_at')->orderByDesc('id')->first()?->toYard);
     }
 
     /** @return list<Flag> */
