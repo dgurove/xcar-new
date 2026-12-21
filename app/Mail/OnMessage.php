@@ -72,6 +72,11 @@ final class OnMessage
         }
         $linked = $this->link->auto($message);
         $thread = $message->thread;
+        // Признак города в их письме (`City::marks`: «СПб», госномер 198…) — ветку видит и этот город, чья бы ни была ТС
+        // (21.12.2026, владелец: питерское письмо не должно уйти только в Москву). Снимается только руками в базе.
+        if ($thread && ! $thread->mark_city_id && $message->account?->scope === Scope::Park && ($marks = City::marksOf($message))) {
+            $thread->forceFill(['mark_city_id' => $marks[0]])->saveQuietly();
+        }
         // Номера сотрудников поставщика — в реестр до того, как письмо что-то впишет в машину (`SupplierPhones`, 03.12.2026).
         try {
             \App\Offers\SupplierPhones::learn($message);

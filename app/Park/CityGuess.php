@@ -18,7 +18,9 @@ use Illuminate\Support\Facades\DB;
  * - `letter` — адрес или город в полях письма вендора, если это город одной из наших парковок;
  * - `contact` — парковка, вписанная у контакта отправителя руками;
  * - `sender` — история отправителя: ТС его заявок с городом от парковки или человека стояли в одном городе;
- * - `vendor` — парковка вендора по умолчанию, иначе его история в одном городе, новый вендор — основной город.
+ * - `vendor` — парковка вендора по умолчанию, иначе его история в одном городе; не узнан или новый — не уверены.
+ *
+ * Признак другого города в их письмах (`City::marks`) делает любую из этих догадок «не уверены» (источник `mark`).
  *
  * На уровне два разных города — не уверены: `city` null, ТС видна управляющим всех городов, пока её не примут
  * (владелец: «если не уверены, пусть и там и там»; «один отправитель бывает и для Питера, и для Москвы»).
@@ -63,14 +65,36 @@ final class CityGuess
             'contact' => fn () => $senders->map(fn ($e) => Contact::yardFor($e)?->settlement_id)->all(),
             'sender' => fn () => $senders->flatMap(fn ($e) => self::senderCities($e))->all(),
         ];
+        $guess = [City::vendorCity($vendorId), 'vendor'];
         foreach ($levels as $source => $found) {
             $cities = array_values(array_unique(array_map('intval', array_filter($found()))));
             if ($cities) {
-                return [count($cities) === 1 ? $cities[0] : null, $source];
+                $guess = [count($cities) === 1 ? $cities[0] : null, $source];
+                break;
             }
         }
 
-        return [City::vendorCity($vendorId), 'vendor'];
+        return self::marked($guess, $theirs);
+    }
+
+    /**
+     * Признак другого города в их письмах (`City::marks`: «СПб», «Ленобласть», госномер 198, убыток «78xx/046/») делает
+     * догадку «не уверены» — видят оба города (21.12.2026, владелец: «чтобы не было, что письмо для Питера пришло, а он его не
+     * видит»; новый питерский эксперт Альфы пишет с alfastrah.ru, и вендор — московская Альфа). Город решает только парковка
+     * или человек, признак — не решение.
+     *
+     * @param  Guess  $guess
+     * @param  Collection<int, Message>  $theirs
+     * @return Guess
+     */
+    private static function marked(array $guess, Collection $theirs): array
+    {
+        if ($guess[0] === null) {
+            return $guess;
+        }
+        $marks = $theirs->flatMap(fn (Message $m) => City::marksOf($m))->unique();
+
+        return $marks->contains(fn (int $c) => $c !== $guess[0]) ? [null, 'mark'] : $guess;
     }
 
     /** Город наших парковок в адресе письма: «г. Санкт-Петербург, Пулковское ш.» → Петербург; чужой город — null. */

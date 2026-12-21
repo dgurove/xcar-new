@@ -7,6 +7,7 @@ use App\Billing\Invoice;
 use App\Cars\Settlement;
 use App\Mail\Account;
 use App\Mail\Candidate;
+use App\Mail\Message;
 use App\Mail\Scope;
 use App\Support\Surface;
 use App\Users\User;
@@ -82,24 +83,80 @@ final class City
     /**
      * Город писем вендора без своей парковки у отправителя (27.10.2026, владелец: «если не уверены, к какому городу заявка,
      * — пусть и там и там»): парковка вендора по умолчанию; без неё — город, где его ТС стояли; стояли в разных (ВСК —
-     * Москва и Питер) — null: не уверены, ТС видна управляющим всех городов, пока её не примут на парковку. Вендор новый —
-     * основной город.
+     * Москва и Питер) — null: не уверены, ТС видна управляющим всех городов, пока её не примут на парковку. Вендор не узнан
+     * или новый, без истории, — тоже null (21.12.2026, владелец: «чтобы не было, что письмо для Питера пришло, а он его не
+     * видит, — это катастрофа»; до того такое шло только Москве).
      */
     public static function vendorCity(?int $vendorId): ?int
     {
         if (! $vendorId) {
-            return self::main();
+            return null;
         }
         if ($home = self::ofVendor($vendorId)) {
             return $home;
         }
         $cities = self::vendorCities()[$vendorId] ?? [];
 
-        return match (count($cities)) {
-            0 => self::main(),
-            1 => $cities[0],
-            default => null,
-        };
+        return count($cities) === 1 ? $cities[0] : null;
+    }
+
+    /**
+     * Признаки города в тексте письма (21.12.2026, владелец: питерское письмо не должно уйти только в Москву). Сейчас — только
+     * Питер: город, адрес, Ленобласть, пригороды, наша парковка, госномер 78/98/178/198/47/147, номер убытка Альфы «78xx/046/»
+     * (на проде 321 питерская ТС против 5 московских). Нет голого «ленинградск» («Ленинградское шоссе» — Москва) и городов-фамилий
+     * (Пушкин, Ломоносов). Признак не решает город сам: догадку другого города он делает «не уверены» (`CityGuess::letters`), а
+     * ветку открывает и этому городу (`mail_threads.mark_city_id`, `threads`). @return list<int>
+     */
+    public static function marks(string $text): array
+    {
+        $text = mb_strtolower($text);
+        if (trim($text) === '') {
+            return [];
+        }
+        $found = [];
+        foreach (self::MARKS as $name => $patterns) {
+            $city = array_search($name, self::options(), true);
+            if ($city === false) {
+                continue;
+            }
+            foreach ($patterns as $re) {
+                if (preg_match($re, $text) === 1) {
+                    $found[] = (int) $city;
+                    break;
+                }
+            }
+        }
+
+        return $found;
+    }
+
+    /** Признаки — по имени города парковки (`options`), текст уже строчными. */
+    private const MARKS = [
+        'Санкт-Петербург' => [
+            '/петербург|(?<!\p{L})питер|(?<!\p{L})(?:спб|с-пб|с\.\s?-?пб)(?!\p{L})/u',
+            '/ленинградск\p{L}*\s+обл|ленобл|(?<!\p{L})лен\.\s?обл/u',
+            '/(?<!\p{L})(?:колпино|гатчин|всеволожск|кудрово|мурино|шушар|парголово|сестрорецк|петергоф|кронштадт|красное\s+село|тосно|выборг)/u',
+            '/краснопутиловск|пулковск/u',
+            // Госномер: буква, три цифры, две буквы, регион — кириллица и похожая латиница, не кусок VIN.
+            '/(?<![\p{L}\d])[авекмнорстухabekmhopctyx]\s?\d{3}\s?[авекмнорстухabekmhopctyx]{2}\s?(?:78|98|178|198|47|147)(?!\d)/u',
+            '/(?<![\p{L}\d])78[\da-zа-я]{2}\/046\//u',
+        ],
+    ];
+
+    /** Текст письма для признаков: тема, текст (или HTML без тегов), имена вложений, поля разбора. */
+    public static function textOf(Message $m): string
+    {
+        $body = (string) ($m->text_body ?: strip_tags((string) $m->html_body));
+        $fields = collect(['city', 'address', 'from_address', 'pickup_address', 'plate', 'claim_ref'])->map(fn ($k) => $m->field($k))->filter(fn ($v) => is_scalar($v))->implode(' ');
+        $files = $m->relationLoaded('attachments') ? $m->attachments->pluck('filename') : $m->attachments()->pluck('filename');
+
+        return implode(' ', [(string) $m->subject, $body, $fields, $files->implode(' ')]);
+    }
+
+    /** Письмо стороны вендора (их или пересланное сотрудником) — его признаки; наше — нет: свои ответы цитируют их. @return list<int> */
+    public static function marksOf(Message $m): array
+    {
+        return ! $m->isOurs() || $m->isForwardedByStaff() ? self::marks(self::textOf($m)) : [];
     }
 
     /** @return array<int, list<int>> вендор → города, где его ТС стояли на парковке */
@@ -213,11 +270,19 @@ final class City
         $t = $q->getModel();
         $park = self::$parkAccounts ??= Account::where('scope', Scope::Park)->pluck('id')->all();
         $q->where(fn ($w) => $w->whereNotIn($t->qualifyColumn('account_id'), $park ?: [0])
+            // Признак города в письмах ветки (`marks`) открывает её этому городу, чья бы ни была ТС (21.12.2026).
+            ->orWhere($t->qualifyColumn('mark_city_id'), $city)
             ->orWhereIn($t->qualifyColumn('vehicle_id'), Vehicle::query()->select('id'))
             ->orWhere(fn ($n) => $n->whereNull($t->qualifyColumn('vehicle_id'))->where(fn ($c) => $c
                 ->whereIn($t->qualifyColumn('candidate_id'), Candidate::query()->select('id'))
                 ->orWhereIn($t->qualifyColumn('vendor_id'), self::vendorIds($city))
-                ->when($city === self::main(), fn ($m) => $m->orWhereNull($t->qualifyColumn('vendor_id'))))));
+                // Вендор не узнан: основной город видит всё, остальные — всё, кроме служебного (рассылки, вход в почту,
+                // бухгалтерия, отказ сервера). Без цепочки: у неё свой город (`candidates`).
+                ->orWhere(fn ($u) => $u->whereNull($t->qualifyColumn('vendor_id'))
+                    ->when($city !== self::main(), fn ($s) => $s->whereNull($t->qualifyColumn('candidate_id'))
+                        ->whereRaw('coalesce('.$t->qualifyColumn('last_intent').", '') not in ('auto', 'billing', 'bounce')")
+                        ->whereExists(fn ($m) => $m->selectRaw('1')->from('mail_messages')->whereColumn('mail_messages.thread_id', $t->qualifyColumn('id'))
+                            ->where('mail_messages.direction', 'in')))))));
     }
 
     /**

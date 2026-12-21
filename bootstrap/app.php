@@ -110,6 +110,7 @@ use App\Offers\Console\AutoAuthorCommand;
 use App\Offers\Share\Console\PreparePdfs;
 use App\Park\Console\AcceptByLettersCommand;
 use App\Park\Console\AutoRequestsCommand;
+use App\Park\Console\CityMarksCommand;
 use App\Park\Console\FindValuesCommand;
 use App\Park\Console\PurgeLettersCommand;
 use App\Park\Console\ReleaseByLettersCommand;
@@ -214,6 +215,7 @@ return Application::configure(basePath: dirname(__DIR__))
         AcceptByLettersCommand::class,
         SpbFactCommand::class,
         AutoRequestsCommand::class,
+        CityMarksCommand::class,
         ReleaseByLettersCommand::class,
         TickBilling::class,
         NudgeInvoices::class,

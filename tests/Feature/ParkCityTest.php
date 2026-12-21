@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Cars\Settlement;
 use App\Mail\Message;
+use App\Mail\Thread;
 use App\Park\Actions\SetCity;
 use App\Park\City;
 use App\Park\CityGuess;
@@ -19,6 +20,7 @@ use App\Vendors\Vendor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Once;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -49,15 +51,17 @@ class ParkCityTest extends TestCase
         Yard::create(['name' => 'Измайловский лес', 'is_active' => true, 'settlement_id' => $this->moscow]);
         Yard::create(['name' => 'Краснопутиловская', 'is_active' => true, 'settlement_id' => $this->spb]);
         $this->vendor = Vendor::create(['name' => 'ВСК тест']);
+        // Ящики парковки `City` помнит на процесс — у каждого теста они свои.
+        (new \ReflectionProperty(City::class, 'parkAccounts'))->setValue(null, null);
         $this->account = DB::table('mail_accounts')->insertGetId(['slug' => 'storage', 'title' => 'storage', 'email' => 'storage@xcar.ru', 'scope' => 'park',
             'imap_host' => 'x', 'imap_username' => 'x', 'imap_password' => 'x', 'smtp_host' => 'x', 'smtp_username' => 'x', 'smtp_password' => 'x']);
     }
 
     /** Заявка из письма отправителя: ТС ждёт приёма, город решает дверь. */
-    private function request(string $from, array $fields = []): Vehicle
+    private function request(string $from, array $fields = [], string $subject = 'приём'): Vehicle
     {
         $vehicle = Vehicle::create(['vendor_id' => $this->vendor->id, 'state' => VehicleState::Expected]);
-        $letter = Message::create(['account_id' => $this->account, 'direction' => 'in', 'from_email' => $from, 'subject' => 'приём',
+        $letter = Message::create(['account_id' => $this->account, 'direction' => 'in', 'from_email' => $from, 'subject' => $subject,
             'parsed' => ['fields' => collect($fields)->map(fn ($v) => ['value' => $v, 'source' => 'body'])->all()]]);
         Request::create(['vehicle_id' => $vehicle->id, 'type' => RequestType::Intake, 'letter_id' => $letter->id]);
 
@@ -153,7 +157,59 @@ class ParkCityTest extends TestCase
 
         $sergey->update(['park_city_id' => null]);
         $spb->forceFill(['city_id' => $this->spb])->saveQuietly();
-        $this->actingAs($sergey)->get(\App\Support\Surface::Park->url('/requests?preset=all'))->assertOk();
+        $this->actingAs($sergey)->get(Surface::Park->url('/requests?preset=all'))->assertOk();
         $this->assertSame(2, Vehicle::count());
+    }
+
+    /**
+     * Признак Питера (21.12.2026, владелец: «чтобы не было, что письмо для Питера пришло, а он его не видит — катастрофа»):
+     * новый питерский эксперт пишет с адреса, что раньше вёл только московские машины, — ТС видят оба города.
+     */
+    public function test_spb_mark_turns_moscow_guess_into_unsure(): void
+    {
+        $this->history('expert@alfastrah.ru', $this->moscow);
+        $marked = $this->request('expert@alfastrah.ru', subject: 'заявка на прием ТС 7858/046/01209/26 Джетур Дашинг С764ВО198');
+        $this->assertSame([null, 'mark'], [$marked->city_id, $marked->city_source]);
+
+        // «Ленинградское шоссе» — Москва; госномер 77-го региона — тоже.
+        $this->assertSame($this->moscow, (int) $this->request('expert@alfastrah.ru', ['address' => 'г. Москва, Ленинградское шоссе, 5'])->city_id);
+        $this->assertSame($this->moscow, (int) $this->request('expert@alfastrah.ru', subject: 'приём Х598АХ777')->city_id);
+
+        $nikita = User::create(['name' => 'Никита', 'phone' => '79000000043', 'roles' => [Role::Parking], 'park_city_id' => $this->spb, 'approved_at' => now()]);
+        Auth::login($nikita);
+        app()->instance(Surface::class, Surface::Park);
+        $this->assertContains($marked->id, Vehicle::pluck('id')->all());
+    }
+
+    public function test_marks(): void
+    {
+        foreach (['г. Санкт-Петербург', 'СПб, Пулковское', 'в Питере', 'Ленинградская обл., Всеволожский р-н', 'ЛенОбл', 'Колпино',
+            'Краснопутиловская 69', 'У040ЕС47', 'М247КС147', 'x 123 ab 198', '785R/046/01637/26'] as $text) {
+            $this->assertSame([$this->spb], City::marks($text), $text);
+        }
+        foreach (['г. Москва, Ленинградское шоссе', 'Ленинградский проспект', 'Р876РМ716', 'XTA219040R0995677', '0760/046/21068/26',
+            'Пушкин Александр', 'спбанк'] as $text) {
+            $this->assertSame([], City::marks($text), $text);
+        }
+    }
+
+    /** Почта парковки: ветка с признаком Питера, неизвестный отправитель — Питеру видны; рассылка без вендора и московская — нет. */
+    public function test_spb_sees_marked_and_unknown_threads(): void
+    {
+        $this->history('akondratov@vsk.ru', $this->moscow);
+        Once::flush(); // город вендора запомнен до его истории — в жизни это другой запрос
+        $thread = fn (array $attrs, string $from, ?string $intent = null) => tap(Thread::forceCreate(['account_id' => $this->account, 'subject' => 't', 'messages_count' => 1, 'last_intent' => $intent, 'last_message_at' => now()] + $attrs),
+            fn ($t) => Message::create(['account_id' => $this->account, 'thread_id' => $t->id, 'direction' => 'in', 'from_email' => $from, 'subject' => 't']));
+        $moscow = $thread(['vendor_id' => $this->vendor->id], 'akondratov@vsk.ru');
+        $marked = $thread(['vendor_id' => $this->vendor->id, 'mark_city_id' => $this->spb], 'akondratov@vsk.ru');
+        $unknown = $thread([], 'new@lizing.ru', 'intake');
+        $spam = $thread([], 'info@biz.mail.ru', 'auto');
+
+        app()->instance(Surface::class, Surface::Park);
+        Auth::login(User::create(['name' => 'Никита', 'phone' => '79000000043', 'roles' => [Role::Parking], 'park_city_id' => $this->spb, 'approved_at' => now()]));
+        $this->assertEqualsCanonicalizing([$marked->id, $unknown->id], Thread::pluck('id')->all());
+
+        Auth::login(User::create(['name' => 'Роман', 'phone' => '79000000017', 'roles' => [Role::Parking], 'park_city_id' => $this->moscow, 'approved_at' => now()]));
+        $this->assertEqualsCanonicalizing([$moscow->id, $marked->id, $unknown->id, $spam->id], Thread::pluck('id')->all());
     }
 }
