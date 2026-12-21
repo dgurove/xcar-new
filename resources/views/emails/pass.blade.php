@@ -11,7 +11,7 @@
     $intake = $pass->isIntake();
     $ink = '#000000'; $muted = '#8a8a8e'; $lime = '#97bf0d'; $limeText = '#669709'; $line = '#e5e5ea'; $urgent = '#ff8800'; $ground = '#f2f2f7';
     $font = "font-family:Onest,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;";
-    [$status, $tone] = ($ready ?? false) ? ['Можно забирать', 'open'] : $pass->status();
+    [$status, $tone] = ($ready ?? false) ? ['Можно приезжать', 'open'] : $pass->status();
     $day = $pass->dayWords();
     $people = $intake
         ? array_values(array_filter([['Собственник', $pass->shortName()], $pass->driver_name ? ['Водитель', \App\Park\Pass::shorten($pass->driver_name)] : null]))

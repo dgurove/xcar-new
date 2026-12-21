@@ -10,8 +10,8 @@ use App\Support\Surface;
 
 /**
  * Пропуск на почту: брендовое письмо, QR и знак XCAR — картинками в теле по Content-ID. Сдача — собственнику, получение —
- * покупателю; `ready` — страховая подтвердила покупателя, тот же QR с «Можно забирать» (21.12.2026: до подтверждения на QR
- * «Ждём подтверждения страховой» — о подтверждении сообщаем письмом).
+ * покупателю; `ready` — страховая подтвердила покупателя, тот же QR с «Можно приезжать» (21.12.2026: до подтверждения на QR
+ * «Ждём подтверждения…» — о подтверждении сообщаем письмом).
  */
 final class MailPass
 {
@@ -40,7 +40,7 @@ final class MailPass
         $html = view('emails.pass', ['pass' => $pass, 'ready' => $ready, 'cid' => $cid, 'pageUrl' => Surface::Site->url($page)])->render();
         $subject = match (true) {
             $pass->isIntake() => 'QR-код для въезда на стоянку: ',
-            $ready => 'Можно забирать ТС: ',
+            $ready => 'Можно приезжать за ТС: ',
             default => 'QR-код для получения ТС: ',
         };
         $message = $this->letters->toBuyer($vehicle, $to ?? $pass->email, $subject.$vehicle->titleWithYear(), $html, $inline);

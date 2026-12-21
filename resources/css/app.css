@@ -3432,21 +3432,38 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* Анкета и QR-код по шагам (21.12.2026, владелец выбрал «А» по макету `notes/mockups/park-qr-steps-v3-2026-12-21.html`):
      обложка с фото ТС во всю ширину от верха экрана, фиксированной высоты, середина кадра видна; название белым по затемнению;
      страница листом наезжает на фото. Шаги: крупный заголовок, плашки полей, «Далее» внизу под пальцем над растушёвкой,
-     «‹» стеклянным кружком и «2 из 4» сверху. На шагах после первого обложки нет (`html.pickup-later`). */
+     «‹» стеклянным кружком и «2 из 4» плашкой сверху. Обложка — на каждом шаге (21.12.2026, владелец: «фотку на каждом этапе»). */
   .pickup-hero { position: relative; max-width: 28rem; margin-inline: auto; height: calc(var(--safe-top) + 13.5rem); background: #1c1c1e var(--hero) center / cover no-repeat; }
-  .pickup-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgb(0 0 0 / .45), rgb(0 0 0 / 0) 32%, rgb(0 0 0 / 0) 42%, rgb(0 0 0 / .72)); }
-  .pickup-hero-logo { position: absolute; z-index: 1; left: 50%; top: calc(var(--safe-top) + 1.25rem); height: 1.75rem; width: auto; transform: translateX(-50%); }
+  .pickup-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgb(0 0 0 / 0) 42%, rgb(0 0 0 / .72)); }
   .pickup-hero-name { position: absolute; z-index: 1; left: 1.25rem; right: 1.25rem; bottom: 2.75rem; color: #fff; font-size: 1.5rem; line-height: 1.75rem; font-weight: 600; text-shadow: 0 1px 12px rgb(0 0 0 / .3); }
   .pickup-main--hero { position: relative; z-index: 1; margin-top: -1.75rem; padding-top: 1.75rem; border-radius: 1.75rem 1.75rem 0 0; background: var(--color-ground); min-height: calc(100dvh - var(--safe-top) - 11.75rem); }
-  .pickup-main--hero .pickup-nav { display: none; }
-  html.pickup-later .pickup-hero { display: none; }
-  html.pickup-later .pickup-main--hero { margin-top: 0; border-radius: 0; padding-top: calc(var(--safe-top) + .5rem); min-height: 100dvh; }
-  html.pickup-later .pickup-main--hero .pickup-nav { display: grid; }
+  /* Шапка над обложкой — как шапка XCAR (21.12.2026, владелец: «блюр сверху, чтобы логотип не висел в воздухе», «4 из 4 в
+     плашку, как шапка xcar»): строка висит над страницей (`fixed`, колонкой 28rem), «‹» и «2 из 4» — кнопками `surface-float`, знак
+     цвета темы посередине. Под ней один слой стекла, как `.top-glass` (цвет страницы 60 %, `blur(12px)`): сплошное до низа кнопок,
+     ниже растворяется той же кривой; при листании страница уходит под него. Слой небольшой и один на экран. */
+  .pickup-main--hero .pickup-nav {
+    --glass-solid: calc(var(--safe-top) + 3.25rem); --glass-fade: 1.5rem;
+    position: fixed; top: 0; left: 50%; z-index: 30; translate: -50% 0; width: 100%; max-width: 28rem; height: auto;
+    grid-template-rows: 2.75rem; margin: 0; padding: calc(var(--safe-top) + .5rem) 1rem 0; pointer-events: none;
+  }
+  .pickup-main--hero .pickup-nav > * { pointer-events: auto; }
+  .pickup-main--hero .pickup-nav::before {
+    content: ""; position: absolute; inset: 0 0 auto; z-index: -1; height: calc(var(--glass-solid) + var(--glass-fade)); pointer-events: none;
+    background: color-mix(in srgb, var(--color-ground) 60%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(12px); backdrop-filter: saturate(180%) blur(12px);
+    --glass-mask: linear-gradient(#000 var(--glass-solid),
+      rgb(0 0 0 / .9) calc(var(--glass-solid) + var(--glass-fade) * .15), rgb(0 0 0 / .72) calc(var(--glass-solid) + var(--glass-fade) * .3),
+      rgb(0 0 0 / .45) calc(var(--glass-solid) + var(--glass-fade) * .5), rgb(0 0 0 / .22) calc(var(--glass-solid) + var(--glass-fade) * .7),
+      rgb(0 0 0 / .08) calc(var(--glass-solid) + var(--glass-fade) * .85), transparent calc(var(--glass-solid) + var(--glass-fade)));
+    -webkit-mask-image: var(--glass-mask); mask-image: var(--glass-mask);
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .pickup-main--hero .pickup-nav::before { background: var(--color-ground); } }
+  @media (prefers-reduced-transparency: reduce) { .pickup-main--hero .pickup-nav::before { background: var(--color-ground); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+  .pickup-main--hero .pickup-count:not([hidden]) { display: flex; align-items: center; height: 2.75rem; padding: 0 1rem; border-radius: 999px; color: var(--control-ink); @apply surface-float; }
   html.pickup-later .pickup-name { display: none; }
   body.pickup-page { display: flow-root; }
   @media (min-width: 640px) {
-    .pickup-hero { margin-top: 1.5rem; border-radius: 1.75rem 1.75rem 0 0; overflow: hidden; height: 15rem; }
-    .pickup-hero-logo { top: 1.25rem; }
+    .pickup-hero { margin-top: calc(var(--safe-top) + 4.25rem); border-radius: 1.75rem 1.75rem 0 0; overflow: hidden; height: 15rem; }
   }
   .pickup-name { font-size: 1.5rem; line-height: 1.75rem; font-weight: 600; padding: 0 .25rem 1rem; }
   .pickup-title { font-size: 1.75rem; line-height: 2.125rem; font-weight: 600; padding: 0 .25rem; }
@@ -3458,7 +3475,8 @@ html.is-refreshing .load-line { visibility: hidden; }
   .pickup-back { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 999px; @apply surface-float; }
   .pickup-back[hidden], .pickup-count[hidden] { display: none; }
   .pickup-count { padding-right: .25rem; font-size: var(--text-base); line-height: 1.25rem; color: var(--color-ink-muted); white-space: nowrap; }
-  .pickup-foot { position: sticky; bottom: 0; z-index: 2; margin: 1.5rem -1rem 0; padding: 1rem 1rem calc(var(--safe-bottom) + 1rem); background: linear-gradient(to top, var(--color-ground) 70%, transparent); }
+  /* Низ шага: сплошной цвет страницы с короткой растушёвкой сверху — строка согласия не ложится на содержимое под ней. */
+  .pickup-foot { position: sticky; bottom: 0; z-index: 2; margin: 1.5rem -1rem 0; padding: 1rem 1rem calc(var(--safe-bottom) + 1rem); background: linear-gradient(to top, var(--color-ground) calc(100% - 1rem), transparent); }
   .pickup-next { width: 100%; min-height: 3.25rem; border-radius: 999px; font-size: 17px; }
   /* Кнопка неактивна, пока форма не готова (`form[data-ready]`, `lib/form-ready.js`; шаги анкеты — `stepper_controller`). */
   .btn.is-off { opacity: .45; box-shadow: none; cursor: default; }

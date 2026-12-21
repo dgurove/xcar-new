@@ -3,12 +3,12 @@
      `photo` — обложка, как страница в App Store (21.12.2026, владелец выбрал «А» по макету
      `notes/mockups/park-qr-steps-v3-2026-12-21.html`, «поменьше места фотке, центральная часть видна»): фото ТС во всю ширину
      от верха экрана фиксированной высоты, название белым по затемнению, страница листом наезжает на фото; без фото — знак
-     сверху и название заголовком. На шагах анкеты после первого обложки нет (`html.pickup-later`, `stepper_controller`). --}}
+     сверху и название заголовком. Обложка на каждом шаге анкеты; знак — в строке навигации над ней, под стеклом, как шапка
+     XCAR (21.12.2026). --}}
 @props(['title', 'home' => true, 'photo' => null, 'name' => null, 'ownNav' => false])
 <x-ui.layout :title="$title" class="pickup-page">
     @if ($photo)
         <div class="pickup-hero" style="--hero: url('{{ $photo }}')">
-            <img src="/images/xcar-white.svg" alt="XCAR" width="180" height="45" class="pickup-hero-logo">
             @if ($name)<div class="pickup-hero-name">{{ $name }}</div>@endif
         </div>
     @endif

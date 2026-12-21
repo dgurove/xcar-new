@@ -73,7 +73,7 @@ class PickupController
         ], $said('', '') + $said('driver_', ' водителя') + [
             'phone.required' => 'Нужен телефон', 'driver_phone.required' => 'Нужен телефон водителя',
             'email.required' => 'Нужна почта',
-            'email.email' => 'Почта с ошибкой', 'pickup_on.required' => 'Нужен день приезда', 'pickup_on.before' => 'Нужна дата в ближайшие полгода',
+            'email.email' => 'Почта с ошибкой', 'pickup_on.required' => 'Нужна дата', 'pickup_on.before' => 'Нужна дата в ближайшие полгода',
             'phone.regex' => 'Номер телефона с ошибкой', 'driver_phone.regex' => 'Номер телефона с ошибкой',
             'pickup_on.after_or_equal' => 'Нужна дата не раньше сегодня',
             'consent.accepted' => 'Нужно согласие на обработку данных',

@@ -140,8 +140,8 @@ class Pass extends Model
         return match (true) {
             (bool) $this->used_at => ['Выдан', 'closed'],
             (bool) $this->revoked_at => ['Недействителен', 'danger'],
-            $this->isDeal(), $this->isConfirmed() => ['Можно забирать', 'open'],
-            default => ['Ждём подтверждения страховой', 'urgent'],
+            $this->isDeal(), $this->isConfirmed() => ['Можно приезжать', 'open'],
+            default => ['Ждём подтверждения…', 'urgent'],
         };
     }
 

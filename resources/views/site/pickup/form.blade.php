@@ -74,7 +74,7 @@
             @endunless
 
             <section class="pickup-step" data-stepper-target="step" @unless ($dateOnly) hidden @endunless>
-                <h1 class="pickup-title">День приезда</h1>
+                <h1 class="pickup-title">{{ $intake ? 'Дата принятия ТС' : 'Дата выдачи ТС' }}</h1>
                 <input type="hidden" name="pickup_on" value="{{ $day }}" data-stepper-target="day" data-rule="day">
                 <div class="pickup-cal mt-5 @error('pickup_on') is-invalid @enderror">
                     <calendar-date class="date-cal" locale="ru-RU" first-day-of-week="1" format-weekday="short" value="{{ $day }}"
@@ -84,7 +84,7 @@
                         <span slot="heading" class="pickup-month" data-stepper-target="month"></span>
                         <calendar-month></calendar-month>
                     </calendar-date>
-                    <p class="form-row-error pickup-day-error" data-stepper-target="dayError" @unless ($errors->has('pickup_on')) hidden @endunless>{{ $errors->first('pickup_on') ?: 'Нужен день приезда' }}</p>
+                    <p class="form-row-error pickup-day-error" data-stepper-target="dayError" @unless ($errors->has('pickup_on')) hidden @endunless>{{ $errors->first('pickup_on') ?: 'Нужна дата' }}</p>
                 </div>
                 @if ($vehicle->destination())<div class="list mt-5"><x-pickup.yard :yard="$vehicle->destination()"/></div>@endif
             </section>

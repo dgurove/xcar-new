@@ -8,7 +8,7 @@ import { firstNotReady } from '../lib/form-ready';
 // неактивна, пока шаг не готов (`lib/form-ready.js`: та же проверка, что у `form[data-ready]`), — без красных ошибок
 // (21.12.2026, владелец: «пока данные не указали — кнопка не активна вместо ошибок»); на последнем шаге — отправка.
 // Ошибка сервера открывает шаг с полем. Шаг — слой истории (`overlays.js`): «Назад» браузера и свайп ведут к прошлому шагу. Обложка с
-// фото — только на первом шаге (`html.pickup-later`). День — календарь Cally прямо в шаге, значение — в скрытое `pickup_on`.
+// фото — на каждом шаге (21.12.2026), `html.pickup-later` прячет только название без фото. День — календарь Cally прямо в шаге, значение — в скрытое `pickup_on`.
 export default class extends Controller {
     static targets = ['step', 'back', 'count', 'next', 'legal', 'day', 'cal', 'dayError', 'month'];
     static values = { submit: String };
