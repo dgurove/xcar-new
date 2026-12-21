@@ -7,6 +7,7 @@
 // ours, broken, lost }) — тип и объём для полосы, file(File) — скачанный файл для «Поделиться», retry() — «Повторить».
 import { Zoom, PAD } from './zoom';
 import { fileName } from './share';
+import { loading, readAll } from './loading';
 
 const ATTACHMENT = /\/mail\/attachments\/\d+\/?$/;
 
@@ -19,20 +20,29 @@ const el = (tag, cls, text) => {
 const none = { destroy() {} };
 
 export async function render(box, item, hooks) {
+    // Ожидание вариантом «Б» (`loading.js`): лист с размытой миниатюрой, полоса и «Загрузка N %»; таблица и письмо — без
+    // листа. Сетка фото, видео и карточка файла открываются сразу — им ждать нечего.
+    const load = ['photos', 'video', 'file'].includes(item.type) ? null
+        : loading(box, item, { paper: !['sheet', 'letter'].includes(item.type), retry: hooks.retry });
+    box.load = load;
+    if (load) box.classList.add('has-load');
     try {
-        switch (item.type) {
-            case 'photos': return photos(box, item, hooks);
-            case 'letter': return await letter(box, item, hooks);
-            case 'image': return image(box, item.src || item.url, hooks, item);
-            case 'sheet':
-            case 'word':
-            case 'text': return await office(box, item, hooks);
-            case 'html': return await page(box, item, hooks);
-            case 'pdf': return await pdf(box, item, hooks, await fetchFile(item.url));
-            case 'video': return video(box, item.url, hooks);
-            case 'file': return card(box, item, hooks);
-            default: return await sniff(box, item, hooks);
-        }
+        const view = await (() => {
+            switch (item.type) {
+                case 'photos': return photos(box, item, hooks);
+                case 'letter': return letter(box, item, hooks);
+                case 'image': return image(box, item.src || item.url, hooks, item);
+                case 'sheet':
+                case 'word':
+                case 'text': return office(box, item, hooks);
+                case 'html': return page(box, item, hooks);
+                case 'pdf': return fetchFile(item.url, box).then((res) => pdf(box, item, hooks, res));
+                case 'video': return video(box, item.url, hooks);
+                case 'file': return card(box, item, hooks);
+                default: return sniff(box, item, hooks);
+            }
+        })();
+        return { ...view, destroy() { view?.destroy?.(); load?.destroy(); } };
     } catch (err) {
         box.classList.remove('docs-wait');
         // Вложение, которого нет ни на диске, ни в ящике, — повторять бесполезно; остальное — «Повторить».
@@ -41,10 +51,18 @@ export async function render(box, item, hooks) {
     }
 }
 
-async function fetchFile(url) {
-    const res = await fetch(url, { credentials: 'same-origin' });
+// Файл целиком, с долей загрузки в слой ожидания (`box.load`, если он есть).
+async function fetchFile(url, box) {
+    // Ниже миниатюры (`loading.js`): на медленной связи сначала размытый лист, потом документ.
+    const res = await fetch(url, { credentials: 'same-origin', priority: box?.load ? 'low' : 'auto' });
     if (!res.ok) throw Object.assign(new Error('http'), { status: res.status });
-    return res;
+    return readAll(res, box?.load);
+}
+
+// Документ показан: серый лист ожидания и слой «Загрузка» уходят. until — подождать настоящей отрисовки.
+function ready(box, until = null) {
+    box.classList.remove('docs-wait');
+    box.load?.done(until);
 }
 
 async function pdf(box, item, hooks, res) {
@@ -55,7 +73,8 @@ async function pdf(box, item, hooks, res) {
     const blob = new Blob([buffer], { type: 'application/pdf' });
     hooks.file?.(new File([blob], fileName(res, item.name), { type: 'application/pdf' }));
     const view = await pdfView(box, new Uint8Array(buffer), hooks);
-    box.classList.remove('docs-wait');
+    // Листы встали — ждём первую нарисованную страницу, чтобы размытая миниатюра не сменилась пустым листом.
+    ready(box, () => !!box.querySelector('.docs-page canvas'));
     let frame = null, url = null;
     return {
         ...view,
@@ -79,9 +98,10 @@ async function pdf(box, item, hooks, res) {
 
 // Ссылка на файл без типа (почта, сделки): решает Content-Type ответа.
 async function sniff(box, item, hooks) {
-    const res = await fetchFile(item.url);
+    const res = await fetch(item.url, { credentials: 'same-origin' });
+    if (!res.ok) throw Object.assign(new Error('http'), { status: res.status });
     const type = res.headers.get('Content-Type') || '';
-    if (type.startsWith('application/pdf')) return pdf(box, item, hooks, res);
+    if (type.startsWith('application/pdf')) return pdf(box, item, hooks, await readAll(res, box.load));
     res.body?.cancel();
     if (type.startsWith('image/') && !type.includes('svg')) return image(box, item.url, hooks, item);
     if (type.startsWith('video/')) return video(box, item.url, hooks);
@@ -113,21 +133,36 @@ function image(box, src, hooks = {}, item = { name: '', type: 'image', url: src 
         Object.assign(stage.style, { width: `${W}px`, height: `${H}px` });
         Object.assign(img.style, { width: `${turned ? H : W}px`, height: `${turned ? W : H}px`, transform: `translate(-50%, -50%) rotate(${rot}deg)` });
     };
-    img.onload = () => { box.classList.remove('docs-wait'); zoom = new Zoom(scroll, stack, layout); };
-    // Картинка не пришла: у вложения письма спрашиваем, есть ли файл вообще.
-    img.onerror = async () => {
-        let status = 0;
-        if (ATTACHMENT.test(new URL(item.url, location.href).pathname)) {
+    let blobUrl = null, dead = false;
+    img.onload = () => { ready(box); zoom = new Zoom(scroll, stack, layout); };
+    // Картинка не пришла: у вложения письма спрашиваем, есть ли файл вообще (ответ уже известен — его и берём).
+    const fail = async (known = 0) => {
+        let status = known;
+        if (!status && ATTACHMENT.test(new URL(item.url, location.href).pathname)) {
             try { status = (await fetch(item.url, { method: 'HEAD', credentials: 'same-origin' })).status; } catch {}
         }
-        if (!box.isConnected) return;
+        if (!box.isConnected || dead) return;
         box.classList.remove('docs-wait');
-        card(box, item, hooks, status === 404 ? 'Файла нет в ящике' : 'Документ не открылся', status !== 404);
+        // «Файла нет в ящике» — только у вложения письма; у документа машины 404 — обычное «не открылся» с «Повторить».
+        const lost = status === 404 && ATTACHMENT.test(new URL(item.url, location.href).pathname);
+        card(box, item, hooks, lost ? 'Файла нет в ящике' : 'Документ не открылся', !lost);
     };
-    img.src = src;
+    img.onerror = () => fail();
+    // Со слоем ожидания — скачиваем сами, чтобы видеть долю; кадр в сетке фото (без слоя) — как обычная картинка.
+    if (box.load) {
+        fetch(src, { credentials: 'same-origin', priority: 'low' })
+            .then(async (res) => {
+                if (!res.ok) throw Object.assign(new Error('http'), { status: res.status });
+                const blob = await (await readAll(res, box.load)).blob();
+                if (dead) return;
+                blobUrl = URL.createObjectURL(blob);
+                img.src = blobUrl;
+            })
+            .catch((err) => fail(err?.status || 0));
+    } else img.src = src;
     return {
         rotate() { rot = (rot + 90) % 360; rotated(rot); zoom?.relayout?.(); },
-        destroy() { zoom?.destroy(); img.onload = img.onerror = null; },
+        destroy() { dead = true; zoom?.destroy(); img.onload = img.onerror = null; if (blobUrl) URL.revokeObjectURL(blobUrl); },
     };
 }
 
@@ -138,11 +173,11 @@ async function office(box, item, hooks) {
     // Word и текст — бумага: пустой лист, пока грузится; Excel — таблица на поле интерфейса.
     const paper = item.type !== 'sheet';
     if (paper) box.classList.add('docs-wait');
-    const res = await fetchFile(url);
+    const res = await fetchFile(url, box);
     // Word и текст — белым листом и в тёмной теме: это бумага, а не интерфейс.
     const wrap = el('div', paper ? 'docs-html docs-paper' : 'docs-html');
     wrap.innerHTML = await res.text();
-    box.classList.remove('docs-wait');
+    ready(box);
     if (paper) {
         const field = el('div', 'docs-field');
         field.append(wrap);
@@ -160,7 +195,7 @@ async function page(box, item, hooks) {
     box.classList.add('docs-wait');
     const url = new URL(item.url, location.href);
     url.searchParams.set('embed', '1');
-    const res = await fetchFile(url);
+    const res = await fetchFile(url, box);
     // Увело на другую страницу (вход, раздел) — это не документ.
     if (res.redirected && new URL(res.url).pathname !== url.pathname) throw Object.assign(new Error('moved'), { status: 0 });
     const html = await res.text();
@@ -197,7 +232,7 @@ async function page(box, item, hooks) {
         frame.style.transform = s === 1 ? '' : `scale(${s})`;
     };
     frame.addEventListener('load', () => {
-        box.classList.remove('docs-wait');
+        ready(box);
         measure();
         zoom = new Zoom(scroll, stack, layout);
         const d = doc();
@@ -225,7 +260,7 @@ async function page(box, item, hooks) {
 // Тело письма — тот же фрагмент, что «Исходное письмо» в ленте (песочница iframe, высота по содержимому).
 async function letter(box, item, hooks) {
     hooks.info?.({ kind: 'letter' });
-    const res = await fetchFile(item.url);
+    const res = await fetchFile(item.url, box);
     const tpl = document.createElement('template');
     tpl.innerHTML = await res.text();
     const frame = tpl.content.querySelector('[data-controller~="frame"]');
@@ -238,6 +273,7 @@ async function letter(box, item, hooks) {
     if (frame) wrap.append(frame);
     else wrap.append(el('p', 'docs-note', 'Письмо не открылось'));
     box.replaceChildren(wrap);
+    ready(box);
     frame?.querySelector('iframe')?.addEventListener('load', (e) => fitLetter(e.target));
     return none;
 }
@@ -334,6 +370,7 @@ function video(box, src, hooks) {
 // Файл, который здесь не показать или не открылся: значок типа (как в ленте писем), имя, почему, «Скачать» или
 // «Повторить».
 function card(box, item, hooks = {}, note = null, retry = false) {
+    box.load?.destroy();
     // Не открылся — ни поворота, ни печати; файла нет в ящике — и «Поделиться» нечем.
     hooks.info?.(note ? { kind: item.type || 'file', broken: true, lost: !retry } : { kind: 'file' });
     const wrap = el('div', 'docs-card');
