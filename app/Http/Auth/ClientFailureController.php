@@ -33,6 +33,10 @@ class ClientFailureController
         // журнал `net`, сводка — `deploy/tcp-watch.py --probes`.
         // Прогоны приходят пачкой (`runs`, все накопленные одним маяком), в журнале — строка на прогон.
         if ($request->input('kind') === 'probe') {
+            // Вкладки, открытые до 22.12.2026 01:25, шлют прогон без пачки — до обновления страницы.
+            if (! $request->has('runs') && $request->has('results')) {
+                $request->merge(['runs' => [$request->only('at', 'app', 'conn', 'results')]]);
+            }
             $probe = $request->validate([
                 'runs' => 'required|array|max:20',
                 'runs.*.at' => 'nullable|integer', 'runs.*.app' => 'nullable|boolean', 'runs.*.conn' => 'nullable|string|max:10',
