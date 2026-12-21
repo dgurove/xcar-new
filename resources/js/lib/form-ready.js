@@ -24,11 +24,14 @@ function requiredNow(el) {
 }
 
 // Поле, которого человек не видит (скрытая ветка, закрытый блок, чужая закрытая шторка), форму не держит: курсор туда не
-// поставить, сервер ответит словами, как раньше.
+// поставить, сервер ответит словами, как раньше. Так же поле, что не нарисовано вовсе (`display: none` стилем): 22.12.2026 в
+// форме письма поле ссылки панели Trix (`input[name=href][required]`, скрытое) держало «Отправить» бледной — письма не уходили.
+// Своя закрытая шторка формы — не скрытое: её поля проверяются, кнопка бледная заранее.
 function unseen(el) {
-    if (el.closest('[hidden], details:not([open])')) return true;
+    if (el.closest('[hidden], details:not([open]), trix-toolbar')) return true;
     const dialog = el.closest('dialog:not([open])');
-    return Boolean(dialog && !dialog.contains(el.form));
+    if (dialog) return !dialog.contains(el.form);
+    return el.type !== 'hidden' && !el.getClientRects().length;
 }
 
 export function fieldReady(el) {
@@ -77,6 +80,9 @@ export function formReady() {
     });
     const touched = (e) => { const form = e.target.form ?? e.target.closest?.('form'); if (form) update(form); };
     document.addEventListener('input', touched);
+    // Шторка открылась, видимость полей сменилась — пересчёт при первом касании формы.
+    document.addEventListener('focusin', touched);
+    document.addEventListener('pointerdown', touched, true);
     document.addEventListener('change', touched);
     // Бледная кнопка: не отправлять, курсор — в первое неготовое поле. Enter в поле — так же.
     const hold = (form, event) => {
