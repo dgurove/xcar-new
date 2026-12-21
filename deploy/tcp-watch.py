@@ -53,6 +53,14 @@ OPERATORS = {
 def prefixes():
     """{(длина, адрес сети): оператор} — из кэша, раз в сутки свежие у RIPEstat."""
     fresh = os.path.exists(CACHE) and time.time() - os.path.getmtime(CACHE) < 86400
+    # Добавили оператора в OPERATORS — список собирается заново сразу, а не через сутки (21.12.2026, Ловител весь день был
+    # бы «прочими», а `hello-agg.py` читает тот же файл).
+    if fresh:
+        try:
+            with open(CACHE) as f:
+                fresh = set(OPERATORS) <= set(json.load(f).values())
+        except Exception:
+            fresh = False
     if not fresh:
         table, ok = {}, True
         for name, numbers in OPERATORS.items():
@@ -121,6 +129,8 @@ def sockets():
         rows.append({
             "ip": peer,
             "acked": num("bytes_acked"),
+            "sent": num("bytes_sent"),
+            "received": num("bytes_received"),
             "unacked": num("unacked"),
             "retrans": int(total.group(1)) if total else 0,
             # Подробности для разбора (18.12.2026, Иван Орлов на МТС: телефон подтвердил только ответ на подключение,
@@ -134,16 +144,28 @@ def sockets():
     return rows
 
 
+# Ждём приветствие дольше этого — оно не дойдёт: живой телефон шлёт его сразу после подключения.
+HELLO_WAIT_MS = 3000
+
+
 def stuck(row):
+    if row["sent"] == 0 and row["lastrcv"] >= HELLO_WAIT_MS:
+        return True
     return row["unacked"] > 0 and row["acked"] <= FIRST_PACKET and row["retrans"] >= 2
 
 
 def kind(row):
-    """Как застряло: наш ответ TLS не дошёл совсем (`none`) или дошёл только первый его пакет (`part`)."""
+    """Как застряло. Ответ сервера: наш ответ TLS не дошёл совсем (`none`) или дошёл только первый его пакет (`part`).
+    Приветствие клиента (21.12.2026, Ловител и МегаФон: сервер ничего не отправил, ждёт): пришёл только первый пакет
+    приветствия, хвост режут по дороге (`hello`), или после подключения не пришло ни байта (`silent` — так из части
+    зарубежных сетей к 94.228.121.160). До 21.12 эти два вида сторож не видел вовсе: неподтверждённого у сервера нет."""
+    if row["sent"] == 0:
+        return "hello" if row["received"] else "silent"
     return "none" if row["acked"] <= 1 else "part"
 
 
-KIND_WORDS = {"none": "ответ TLS не доходит совсем", "part": "доходит только начало ответа TLS"}
+KIND_WORDS = {"none": "ответ TLS не доходит совсем", "part": "доходит только начало ответа TLS",
+              "hello": "приветствие TLS не доходит целиком", "silent": "после подключения не приходит ни байта"}
 
 
 def snapshot():
@@ -158,7 +180,7 @@ def snapshot():
             o["stuck"] += 1
             o["stuck_ips"].add(row["ip"])
             o["detail"].append({"ip": row["ip"], "kind": kind(row), **{k: row[k] for k in
-                                ("acked", "unacked", "retrans", "segs_in", "delivered", "mss", "lastrcv")}})
+                                ("acked", "unacked", "retrans", "received", "segs_in", "delivered", "mss", "lastrcv")}})
     snap = {}
     for name, o in ops.items():
         snap[name] = {"conns": o["conns"], "stuck": o["stuck"], "ips": len(o["ips"]), "stuck_ips": sorted(o["stuck_ips"])}
@@ -317,7 +339,7 @@ def now():
         print(f"{name:<11} соединений {o['conns']:>4}, застряло {o['stuck']:>3}  {' '.join(o['stuck_ips'])}")
         for d in o.get("detail", []):
             print(f"    {d['ip']:<15} {KIND_WORDS[d['kind']]}: подтверждено {d['acked']} Б, ждёт {d['unacked']} пакетов,"
-                  f" повторов {d['retrans']}, от него пакетов {d['segs_in']}, mss {d['mss']}")
+                  f" повторов {d['retrans']}, от него пакетов {d['segs_in']} ({d.get('received', 0)} Б), mss {d['mss']}")
 
 
 if __name__ == "__main__":

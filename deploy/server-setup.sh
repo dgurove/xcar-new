@@ -14,6 +14,7 @@
 #   ./deploy/server-setup.sh tunnel-out  # второй путь: туннель, который держит сам прод (zurich/README.md); печатает
 #                                        # ключ прода — его в zurich/xcar_out.pub и ./zurich/install.sh на Цюрихе
 #   ./deploy/server-setup.sh edge-out    # вход для VPN: туннель прода к HAProxy Цюриха (путь b, zurich/README.md)
+#   ./deploy/server-setup.sh ru-ip       # российские адреса на eth0, на чистом (94.228.121.160) закрыт SSH
 set -euo pipefail
 SSH_HOST="${SSH_HOST:-xcar-next}"
 STEP="${1:-all}"
@@ -72,6 +73,28 @@ if ! command -v docker >/dev/null; then
     curl -fsSL https://get.docker.com | sh >/dev/null
 fi
 fi # STEP=all
+
+if [ "$STEP" = all ] || [ "$STEP" = ru-ip ]; then
+echo "==> российские адреса"
+# 94.228.124.57 (21.12.2026) — для заграницы, VPN и туннелей Цюриха; 94.228.121.160 — чистый, только для России (Route 53
+# `SPB_RU`, zurich/README.md): на нём ни SSH, ни туннелей, чтобы фильтр не принял его за узел VPN. Основной адрес машины
+# (200.169.180.17) даёт DHCP, его здесь нет. После `ufw --force reset` (шаг all) правило SSH ставится заново — поэтому здесь.
+cat > /etc/netplan/60-xcar-ru-ip.yaml <<'EOC'
+network:
+  version: 2
+  ethernets:
+    eth0:
+      addresses:
+        - 94.228.124.57/32
+        - 94.228.121.160/32
+EOC
+chmod 600 /etc/netplan/60-xcar-ru-ip.yaml
+netplan generate
+for ip in 94.228.124.57 94.228.121.160; do
+    ip -4 addr show dev eth0 | grep -q " $ip/" || ip addr add "$ip/32" dev eth0
+done
+ufw insert 1 deny proto tcp to 94.228.121.160 port 22 comment 'чистый адрес для людей: без SSH' >/dev/null
+fi
 
 if [ "$STEP" = all ] || [ "$STEP" = tunnel ]; then
 echo "==> туннель в Цюрих: Telegram и WhatsApp"
