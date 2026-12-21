@@ -185,3 +185,17 @@
   (7b87763b2), probe перевыпущен.
 - 22.12 00:31 прод выключила панель Timeweb (qemu-ga `guest-shutdown`, «hypervisor initiated»): видимо, отказ от адреса
   94.228.121.160 в панели. Сайт лежал около 2 минут. Менять адреса в панели — только ночью и с предупреждением.
+- **22.12 01:10 — все пути замера включены.** Яндекс Облако, каталог `xcar` (облако b1g0aillas3kobtlu0up, каталог
+  b1g4s6t32b0irfmojeq9), сервисный аккаунт `xcar-edge` (editor, certificate-manager.admin), ключ — `~/.config/xcar-edge/yc-key.json`
+  на zurich, профиль `yc` `xcar-edge` (`~/yandex-cloud/bin/yc`). Пути в `NET_PROBES`:
+  `prod` probe.xcar.ru (наш прод), `ya` бакет `xcar-net-probe` на storage.yandexcloud.net, `vk` hb.vkcs.cloud,
+  `vm` ВМ `vm-probe` 89.169.144.193 (обычный адрес облака), `vmw` ВМ `vmw-probe` 84.201.172.181 (подсеть 84.201.172.0/24 целиком в
+  скане белого списка twl, выбран перебором резерва адресов; квота — 2 статических адреса), `cdn` Cloud CDN `ourcdn`
+  (ресурс bc8rgsavdje4hye4klz2, узел 188.72.112.1, AS215013 YCCDN; Host — домен бакета; сертификат Certificate Manager,
+  цепочка до ISRG Root X1). ВМ: 2 vCPU 20 %, 1 ГБ, Ubuntu 24.04, Caddy отдаёт 204; вход `ssh claude@84.201.172.181`, к
+  `vm-probe` — через него (`-o ProxyJump=claude@84.201.172.181 claude@10.128.0.25`).
+- Наблюдение: к новым адресам 94.228.121.160 (Timeweb) и 89.169.144.193 (Яндекс) из-за границы (Цюрих, серверы Let's Encrypt)
+  доходит только рукопожатие, данные — нет; из России — всё. К 84.201.172.181 и к нашему 94.228.124.57 — отовсюду. Поэтому
+  сертификат `vm-probe` выпущен через DNS (lego, Route 53), продлевать так же или снять ВМ после замера.
+- Сводка: `ssh xcar-next 'python3 /srv/xcar/current/deploy/tcp-watch.py --probes --days 2'`. Решение — по строкам МегаФон и
+  Ловител, блок «когда прод не прошёл».
