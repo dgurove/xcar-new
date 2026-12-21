@@ -36,12 +36,20 @@ export function priceGuard() {
         } else {
             // Цена продажи — из поля, «Взять» оценку — суммой оценки; закупочная переоценки зовётся `price`.
             const floorKey = form.dataset.priceGuardFloor || 'floor_price';
-            const asking = form.dataset.priceGuardAsking ?? data.get('asking_price');
+            const whole = mode === 'whole' || data.get('then') === 'open';
+            // Форма шлёт только тронутое (окно машины, страница опубликованной, `save_bar` partial) — и спрашиваем только про
+            // тронутые цены (22.12.2026: сохранение пробега спрашивало «Наценка всего 1 %?» по нетронутой цене, которую тем временем
+            // поменяли в базе, — сервер её и не получил бы).
+            const partial = mode === 'edit' && !whole && form.dataset.saveBarPartialValue === 'true';
+            const touched = (name) => { const el = form.elements.namedItem(name); return !partial || !el || !('defaultValue' in el) || el.value !== el.defaultValue; };
+            const asking = form.dataset.priceGuardAsking ?? (touched('asking_price') ? data.get('asking_price') : null);
+            const floor = data.has(floorKey) && touched(floorKey) ? data.get(floorKey) : null;
+            if (partial && asking === null && floor === null) return;
             body.append('offer', form.dataset.priceGuardOffer);
             if (asking !== null) body.append('asking_price', asking);
-            if (data.has(floorKey)) body.append('floor_price', data.get(floorKey));
+            if (floor !== null) body.append('floor_price', floor);
             // «Сохранить и опубликовать» редактора — цены целиком: публикуют и с прежней ценой под вопросом.
-            if (mode === 'whole' || data.get('then') === 'open') body.append('whole', '1');
+            if (whole) body.append('whole', '1');
         }
         event.preventDefault();
         event.stopImmediatePropagation();

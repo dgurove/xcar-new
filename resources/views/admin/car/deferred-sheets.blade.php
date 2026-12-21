@@ -15,6 +15,8 @@
             @include('tasks.new-sheet', ['id' => 'task-new-'.$offer->number, 'offer' => $offer])
             @break
         @case ('car.edit')
+            {{-- Поля города, что уже стоят в форме окна у «Цен», второй раз не рисуются (`SaleCity::taken`). --}}
+            @php \App\Offers\SaleCity::mark($offer, $a['form'], $a['taken'] ?? []); @endphp
             @include('admin.offers.car-sheet', ['carForm' => $a['form'], 'carRequired' => $a['required']])
             @break
     @endswitch

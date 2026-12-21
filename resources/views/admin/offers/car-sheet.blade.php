@@ -16,7 +16,7 @@
 @endphp
 {{-- В окне (форма частичная — уходят только тронутые поля) шторка приходит фоном (`DeferredSheets`, 20.12.2026); на странице поля —
      часть `#offer-form`, а она уходит целиком: там шторка рисуется сразу. --}}
-@if ($carForm !== 'offer-form' && ! ($hints ?? []) && ($held = \App\Offers\DeferredSheets::hold($sheetId, 'car.edit', ['required' => $carRequired], (bool) $carOpen)))
+@if ($carForm !== 'offer-form' && ! ($hints ?? []) && ($held = \App\Offers\DeferredSheets::hold($sheetId, 'car.edit', ['required' => $carRequired, 'taken' => \App\Offers\SaleCity::taken($offer, $carForm)], (bool) $carOpen)))
 <div class="contents" data-controller="sheet" data-action="{{ $sheetId }}:open@window->sheet#open">{{ $held }}</div>
 @else
 <x-car.edit-sheet :id="$sheetId" :form="$carForm" :open="$carOpen" :part="implode(' ', $carKeys)">

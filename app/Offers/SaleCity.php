@@ -82,4 +82,30 @@ final class SaleCity
     {
         return self::claim($offer, $form.'|fact');
     }
+
+    /**
+     * Что из полей города эта форма уже держит (`city` — город продажи, `fact` — «Город»). Шторка «Данные ТС» окна приходит
+     * фоном отдельным запросом (`DeferredSheets`), где про «Цены» окна ничего не известно: 22.12.2026 поля города вставали в
+     * форму окна второй раз, и копия из закрытой шторки, последняя в форме, перебивала правку у «Цен». Окно передаёт шторке
+     * этот список, шторка отмечает его до рисования (`mark`).
+     *
+     * @return list<'city'|'fact'>
+     */
+    public static function taken(Offer $offer, string $form): array
+    {
+        $seen = request()->attributes->get('sale-city-forms', []);
+
+        return array_keys(array_filter(['city' => isset($seen[$offer->id.'|'.$form]), 'fact' => isset($seen[$offer->id.'|'.$form.'|fact'])]));
+    }
+
+    /** @param  array<int, string>  $taken */
+    public static function mark(Offer $offer, string $form, array $taken): void
+    {
+        if (in_array('city', $taken, true)) {
+            self::claim($offer, $form);
+        }
+        if (in_array('fact', $taken, true)) {
+            self::claimFact($offer, $form);
+        }
+    }
 }

@@ -24,7 +24,7 @@ final class DeferredSheets
     public const PARTS = [
         'deal.buyer-data' => ['deal', 'key', 'ready', 'for', 'change', 'lead'],
         // «Данные ТС» окна (`admin/offers/car-sheet`): форма окна — своя у машины, обязательные — из трёх.
-        'car.edit' => ['required'],
+        'car.edit' => ['required', 'taken'],
         // «Внести подтверждение» (`x-offer.bid-for`) — машины окна.
         'offer.bid-for' => [],
         // «Кто заберёт» с парковки (`x-deal.park-release`) — своей сделки.
@@ -75,7 +75,8 @@ final class DeferredSheets
                 continue;
             }
             if ($part === 'car.edit') {
-                $args = ['form' => 'detail-edit-'.$view->offer->number, 'required' => array_values(array_intersect(['vendor_id', 'claim_ref', 'brand_id'], (array) ($args['required'] ?? [])))];
+                $args = ['form' => 'detail-edit-'.$view->offer->number, 'required' => array_values(array_intersect(['vendor_id', 'claim_ref', 'brand_id'], (array) ($args['required'] ?? []))),
+                    'taken' => array_values(array_intersect(['city', 'fact'], (array) ($args['taken'] ?? [])))];
             }
             $out[] = [$id, $part, $args];
         }

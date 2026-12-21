@@ -28,7 +28,7 @@ function requiredNow(el) {
 // форме письма поле ссылки панели Trix (`input[name=href][required]`, скрытое) держало «Отправить» бледной — письма не уходили.
 // Своя закрытая шторка формы — не скрытое: её поля проверяются, кнопка бледная заранее.
 function unseen(el) {
-    if (el.closest('[hidden], details:not([open]), trix-toolbar')) return true;
+    if (el.closest('[hidden], details:not([open])')) return true;
     const dialog = el.closest('dialog:not([open])');
     if (dialog) return !dialog.contains(el.form);
     return el.type !== 'hidden' && !el.getClientRects().length;
@@ -49,7 +49,18 @@ export function fieldReady(el) {
     return true;
 }
 
-export const fieldsOf = (root) => [...root.querySelectorAll(['input', 'textarea', 'select'].flatMap((tag) => [`${tag}[required]`, `${tag}[data-rule]`, `${tag}[data-required-when]`]).join(', '))];
+// Поля формы — её `elements`, а не всё, что лежит внутри разметки: отвязанные `form="form-free"` (панель Trix, «+ Новый …»
+// шторки людей — `formFree` в `app.js`) форме не принадлежат, а привязанные снаружи `form=` (цены и метки редактора) — её.
+// 22.12.2026 дверь брала поля по вложенности и держала «Отправить» письма отвязанным полем ссылки Trix.
+const RULED = ['input', 'textarea', 'select'].flatMap((tag) => [`${tag}[required]`, `${tag}[data-rule]`, `${tag}[data-required-when]`]).join(', ');
+const NATIVE = 'input[required], textarea[required], select[required]';
+const own = (root, selector) => {
+    const form = root instanceof HTMLFormElement ? root : root.closest?.('form');
+    const pool = root instanceof HTMLFormElement ? [...root.elements] : [...root.querySelectorAll('input, textarea, select')];
+    return pool.filter((el) => el.matches?.(selector) && (!form || el.form === form));
+};
+
+export const fieldsOf = (root) => own(root, RULED);
 
 // Форма без `data-ready` (дверь включилась сама по `required`) — только то, что проверил бы браузер: родное `required` у поля,
 // которое браузер вообще проверяет (`willValidate`: не скрытое `type=hidden`, не выключенное, не только для чтения), пусто или
@@ -58,11 +69,10 @@ export const fieldsOf = (root) => [...root.querySelectorAll(['input', 'textarea'
 const nativeReady = (el) => el.disabled || !el.willValidate || unseen(el) || !(el.validity.valueMissing || el.validity.typeMismatch);
 
 export const firstNotReady = (root, native = false) => native
-    ? [...root.querySelectorAll('input[required], textarea[required], select[required]')].find((el) => !nativeReady(el)) ?? null
+    ? own(root, NATIVE).find((el) => !nativeReady(el)) ?? null
     : fieldsOf(root).find((el) => !fieldReady(el)) ?? null;
 
-const NATIVE = 'input[required], textarea[required], select[required]';
-const isReady = (form) => form instanceof HTMLFormElement && ('ready' in form.dataset || ('check' in form.dataset && Boolean(form.querySelector(NATIVE))));
+const isReady = (form) => form instanceof HTMLFormElement && ('ready' in form.dataset || ('check' in form.dataset && own(form, NATIVE).length > 0));
 const isNative = (form) => !('ready' in form.dataset);
 
 function update(form) {
