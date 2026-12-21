@@ -16,9 +16,6 @@
     $people = $intake
         ? array_values(array_filter([['Собственник', $pass->shortName()], $pass->driver_name ? ['Водитель', \App\Park\Pass::shorten($pass->driver_name)] : null]))
         : [['Покупатель', $pass->shortName()]];
-    // Подсказка — та же, что на странице (`site/pickup/pass`).
-    $tip = $intake ? 'QR-код нужно показать сотруднику стоянки на въезде'
-        : (! ($ready ?? false) && ! $pass->isConfirmed() ? 'QR-код заработает после подтверждения страховой, об этом придёт письмо' : 'QR-код нужно показать сотруднику стоянки');
     $edit = $pass->isLive() && ! $pass->isDeal() ? $pageUrl.'?edit=1' : null;
 @endphp
 <!DOCTYPE html>
@@ -69,7 +66,6 @@
                 @endunless
             </table>
         </td></tr>
-        <tr><td style="padding:12px 16px 0 16px;{{ $font }}font-size:15px;line-height:20px;color:{{ $muted }};">{{ $tip }}</td></tr>
         @if ($yard)
             <tr><td style="padding:16px 0 0 0;">
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#ffffff;border-radius:24px;">

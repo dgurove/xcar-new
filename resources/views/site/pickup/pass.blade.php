@@ -12,7 +12,6 @@
 <x-pickup.layout :title="$intake ? 'QR-код для въезда на стоянку' : 'QR-код для получения ТС'" :photo="$photo" :name="$vehicle->titleWithYear()">
     <x-pickup.ticket :pass="$pass" :qr="$qr" :edit="$own ? $path.'?edit=1' : null"/>
     {{-- Подсказка — та же, что в письме (`emails/pass`). --}}
-    @if ($pass->isLive())<p class="pickup-tip">{{ $intake ? 'QR-код нужно показать сотруднику стоянки на въезде' : (! $pass->isDeal() && ! $pass->isConfirmed() ? 'QR-код заработает после подтверждения страховой, об этом придёт письмо' : 'QR-код нужно показать сотруднику стоянки') }}</p>@endif
     <div class="list mt-4">
         <x-pickup.yard :yard="$vehicle->destination()" :open="request()->boolean('maps')"/>
         @if ($share)

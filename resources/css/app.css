@@ -3474,7 +3474,6 @@ html.is-refreshing .load-line { visibility: hidden; }
   .pickup-cal calendar-month { margin-top: -.875rem; }
   .form-row.is-invalid:focus-within .form-row-label, .pickup-step .form-row.is-invalid .form-row-label { color: var(--color-danger); }
   /* «Отправить на почту»: поле другой почты — только когда выбрана «Другая почта». */
-  .pickup-tip { font-size: var(--text-base); line-height: 1.25rem; color: var(--color-ink-muted); padding: .75rem 1rem 0; }
   .pickup-closed { display: flex; align-items: center; gap: .75rem; padding: 1rem; @apply surface-group; }
   .pickup-empty { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; padding-bottom: 4rem; text-align: center; color: var(--color-ink-muted); }
   .pickup-empty .pickup-title { color: var(--color-ink); margin-top: .5rem; }
