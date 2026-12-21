@@ -67,6 +67,14 @@ sets = [
     rr('@', 'MX', ['10 emx.mail.ru.']),
     rr('@', 'TXT', ['"v=spf1 redirect=_spf.mail.ru"', '"v=DMARC1; p=none; rua=mailto:no_reply@xcar.ru"']),
     rr('mailru._domainkey', 'TXT', [json.dumps(DKIM)]),
+    # Замер связи (22.12.2026, `resources/js/lib/net-probe.js`): пробные входы в Яндекс Облаке, каталог `xcar` (профиль `yc`
+    # `xcar-edge`). cdn — Cloud CDN (ресурс bc8rgsavdje4hye4klz2, источник — бакет xcar-net-probe, сертификат Certificate Manager
+    # fpq8bcv3kclaqlhe8v1u с проверкой CNAME ниже); vm — ВМ на обычном адресе облака; vmw — ВМ на адресе из подсети, что в скане
+    # белого списка twl. После замера лишнее снять вместе с записями.
+    rr('cdn-probe', 'CNAME', ['8b455a93ad6cb0b6.topology.gslb.yccdn.ru.'], TTL),
+    rr('_acme-challenge.cdn-probe', 'CNAME', ['fpq8bcv3kclaqlhe8v1u.cm.yandexcloud.net.'], TTL),
+    rr('vm-probe', 'A', ['89.169.144.193'], TTL),
+    rr('vmw-probe', 'A', ['84.201.172.181'], TTL),
 ]
 print(json.dumps({'Comment': 'xcar.ru: RU to SPb, AE and PL to Zurich, others to ' + ('Zurich' if ZURICH_ON else 'SPb'),
                   'Changes': [{'Action': 'UPSERT', 'ResourceRecordSet': s} for s in sets]}, ensure_ascii=False, indent=1))
