@@ -5955,7 +5955,9 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* Счётчик задач CRM — ровно посередине и на узком телефоне (18.12.2026, владелец: «всегда по середине»): справа тема и аватар,
      поэтому до 400 группы капсулы теснее, а не капсула сдвигается. */
   @media (max-width: 399.98px) { .header .task-glass .tg-group { gap: .25rem; padding-inline: .375rem; } .header .task-glass { padding-inline: .125rem; } }
-  .header-h  { height: 1.875rem; }
+  /* Подписи кнопок рядов ПК — полужирным, как подписи таб-бара телефона (21.12.2026, владелец: «в шапке на ПК логичнее тоже
+     полужирный, а не regular»). */
+  .header-h  { height: 1.875rem; font-weight: 600; }
 
   /* Ряд капсул: внешние углы 8px, между — полный радиус; в шапке край к знаку прямой (как в подвале, 11.10.2026 — у
      поиска и у единственной капсулы «Перевозки» он был скруглён). Квадрат
@@ -7803,7 +7805,9 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .deal-chat { @apply flex items-center gap-3 !py-3; }
   /* Чат сделки в CRM: аватар менеджера, в углу — лаймовый пузырь, чтобы строка читалась как чат, а не как человек. */
   .deal-chat-avatar { position: relative; flex-shrink: 0; display: flex; }
-  .deal-chat-bubble { position: absolute; right: -.25rem; bottom: -.25rem; display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 9999px; background: var(--color-accent); color: #fff; box-shadow: 0 0 0 2px var(--color-surface); }
+  /* Пузырь чата на аватаре — сам значок лаймом, без кружка (21.12.2026, владелец: «нелогично, что они в зелёных кружках, логичнее
+     просто зелёными»); от фото его отделяет вырез цвета карточки — обводка тенями без размытия, как у бейджа. */
+  .deal-chat-bubble { position: absolute; right: -.3125rem; bottom: -.3125rem; display: grid; place-items: center; width: 1.375rem; height: 1.375rem; color: var(--color-accent); --cut: var(--color-surface); filter: drop-shadow(1.5px 0 0 var(--cut)) drop-shadow(-1.5px 0 0 var(--cut)) drop-shadow(0 1.5px 0 var(--cut)) drop-shadow(0 -1.5px 0 var(--cut)); }
   /* Пустая заметка — один заголовок с «Добавить», без отступа под пустым текстом. */
   /* `> .box-head`, а не `> div:first-child`: голый тег после `:has()` пересчитывал все div страницы на каждую вставку узла. */
   .deal-note:not([data-editing]):has(> [data-edit-card-target=view]:empty) > .box-head { margin-bottom: 0; }

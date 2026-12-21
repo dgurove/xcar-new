@@ -6,7 +6,7 @@
 @if ($user)
     <span class="deal-chat-avatar">
         <x-chat.avatar :user="$user" :size="44"/>
-        <span class="deal-chat-bubble"><x-ui.icon name="chat" class="size-[1.25em]"/></span>
+        <span class="deal-chat-bubble"><x-ui.icon name="chat" class="size-full"/></span>
     </span>
 @else
     <x-ui.row-icon name="chat" :tone="$unread ? 'accent' : 'plain'"/>
