@@ -29,6 +29,12 @@ TTL = 300
 # за США, и МегаФон резал к нему подключения как к зарубежному серверу: второй пакет приветствия TLS (с постквантовым ключом
 # оно больше пакета) не доходил. Прежний адрес остаётся на сервере: на него ходит вход через Цюрих (`haproxy.cfg`, `direct`).
 SPB, ZURICH = '94.228.124.57', '188.190.4.62'
+# Россия — на отдельный чистый адрес 94.228.121.160 (21.12.2026, тот же сервер). К вечеру 21.12 МегаФон в офисе и домашний
+# Ловител у Сергея снова не проходили к 94.228.124.57: первый пакет приветствия TLS доходит, второй — никогда (4 из 31). На
+# 94.228.124.57 с того же дня висят SSH-туннели из Цюриха (Telegram, WhatsApp, вход с VPN), и для фильтра он похож на узел VPN.
+# На новом — только 80 и 443, SSH закрыт в ufw, туннелей нет. Из-за границы данные к нему не доходят (из Цюриха проходит только
+# рукопожатие, из российских серверов всё), поэтому остальные страны и запасной путь `front` — на прежнем SPB. Откат — SPB_RU = SPB.
+SPB_RU = '94.228.121.160'
 D = 'xcar.ru.'
 # Имена из панели mail.ru на 10.12.2026; `*` закрывает остальные.
 NAMES = ['@', '*', 'b2b', 'mail', 'chat', 'pay', 'oplata', 'tasks', 'api', 'storage', 'parking', 'park', 'crm',
@@ -53,7 +59,7 @@ def alias(name, target, health=False, **extra):
 sets = [
     rr('front', 'A', [ZURICH], TTL, SetIdentifier='zurich', Failover='PRIMARY', HealthCheckId=CHECK),
     rr('front', 'A', [SPB], TTL, SetIdentifier='spb', Failover='SECONDARY'),
-    rr('edge', 'A', [SPB], TTL, SetIdentifier='russia', GeoLocation={'CountryCode': 'RU'}),
+    rr('edge', 'A', [SPB_RU], TTL, SetIdentifier='russia', GeoLocation={'CountryCode': 'RU'}),
     alias('edge', 'front', True, SetIdentifier='uae', GeoLocation={'CountryCode': 'AE'}),
     alias('edge', 'front', True, SetIdentifier='poland', GeoLocation={'CountryCode': 'PL'}),
     alias('edge', 'front', True, SetIdentifier='others', GeoLocation={'CountryCode': '*'}) if ZURICH_ON
