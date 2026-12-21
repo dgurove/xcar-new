@@ -257,9 +257,10 @@ final class UpdateOffer
     /**
      * Срок приёма поменяли у открытого (17.10.2026, начальник: продлили показ — а машина висит в «Приём закрыт», надо
      * обновлять страницу и жать «Возобновить приём»). Этап «Приём подтверждений» берёт новый срок часами; приём уже
-     * закрылся и маршрут ушёл в «Выбор подтверждения» — продление само проходит его выход обратно в приём.
+     * закрылся и маршрут ушёл в «Выбор подтверждения» — продление само проходит его выход обратно в приём. Зовёт и
+     * `offers:endless-term` (срок записан мимо этой двери).
      */
-    private static function bidsCloseChanged(Offer $offer, ?User $by): Offer
+    public static function bidsCloseChanged(Offer $offer, ?User $by): Offer
     {
         $position = $offer->state === OfferState::Open ? $offer->position(Track::Sale)?->load('stage.exits.to') : null;
         if (! $position?->stage) {

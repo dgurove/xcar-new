@@ -140,6 +140,13 @@ class OfferRequest extends FormRequest
         if ($only !== null) {
             $data = Arr::only($data, $only);
         }
+        // «Конец приёма» шторки «Показ» пустой, а у машины срок уже прошёл: прошедший срок в поле не подставляется (21.12.2026),
+        // пустое тут — «не трогали», а не «снять срок». Иначе сохранение «Кому показывать» у машины с закрытым приёмом стирало срок,
+        // и приём открывался заново без срока.
+        if (array_key_exists('bids_close_at', $data) && blank($data['bids_close_at'])
+            && ($offer = $this->route('offer')) instanceof \App\Offers\Offer && $offer->bids_close_at && ! $offer->bids_close_at->isFuture()) {
+            unset($data['bids_close_at']);
+        }
         // Контакты владельца списком — сам список и первый контакт в прежние поля (их читают логистика и уведомления).
         if (array_key_exists('contacts', $data)) {
             $data = array_merge(Arr::except($data, ['contacts', 'insured_name', 'insured_phone', 'insured_phone2']), OwnerContacts::fields((array) $data['contacts']));
