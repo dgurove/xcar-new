@@ -199,6 +199,16 @@ http://127.0.0.1:2020 {
 	import app
 }
 
+# Адрес замера (22.12.2026, `resources/js/lib/net-probe.js`): телефоны сотрудников раз в полчаса открывают его новым
+# подключением, рядом с такими же пробами входа через Яндекс. Тот же сервер и тот же TLS, что у сайта, но своё имя: соединения
+# с сайтом телефон держит открытыми, и проба по ним ничего бы не проверила. Без PHP, cookie и журнала — пустой ответ.
+{$PROBE_ADDRESS:http://probe.localhost} {
+	import tls-{$REDIRECT_SCHEME:http}
+	header Cache-Control no-store
+	header Access-Control-Allow-Origin *
+	respond 204
+}
+
 # Внутреннее имя: по нему очередь публикует в хаб. Своим блоком — к нему, как к http, политика TLS не цепляется.
 http://app {
 	import common

@@ -62,6 +62,8 @@ services:
       REDIRECT_ADDRESSES: ${REDIRECT_ADDRESSES:-http://redirect.localhost}
       REDIRECT_TO: ${REDIRECT_TO:-localhost}
       REDIRECT_SCHEME: ${REDIRECT_SCHEME:-https}
+      # Адрес замера связи (`deploy/Caddyfile`, `lib/net-probe.js`): на проде probe.xcar.ru.
+      PROBE_ADDRESS: ${PROBE_ADDRESS:-http://probe.localhost}
       CADDY_GLOBAL_EXTRA: ${CADDY_GLOBAL_EXTRA:-}
     # У контейнера свой сетевой стек, хостовый sysctl на него не действует. Проба MTU включается, когда ответ
     # теряется целиком (узкий VPN-туннель, ICMP режут по пути): ядро уменьшает сегменты само, а не шлёт их до таймаута.

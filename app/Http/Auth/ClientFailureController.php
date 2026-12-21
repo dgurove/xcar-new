@@ -29,6 +29,20 @@ class ClientFailureController
 
             return response()->noContent();
         }
+        // Замер связи (22.12.2026, `lib/net-probe.js`): какие пути до нас проходят у этого человека и оператора. В тот же
+        // журнал `net`, сводка — `deploy/tcp-watch.py --probes`.
+        if ($request->input('kind') === 'probe') {
+            $probe = $request->validate([
+                'at' => 'nullable|integer', 'app' => 'nullable|boolean', 'conn' => 'nullable|string|max:10',
+                'results' => 'required|array|max:8',
+                'results.*.path' => 'required|string|max:20', 'results.*.ok' => 'required|boolean',
+                'results.*.ms' => 'nullable|integer|min:0|max:600000', 'results.*.error' => 'nullable|string|max:40',
+            ]);
+            Log::channel('net')->info('probe', [...$probe, 'user' => $request->user()?->id, 'host' => $request->getHost(),
+                'ip' => $request->ip(), 'ua' => mb_substr((string) $request->userAgent(), 0, 160)]);
+
+            return response()->noContent();
+        }
         $data = $request->validate([
             'url' => 'required|string|max:500',
             'status' => 'nullable|integer',

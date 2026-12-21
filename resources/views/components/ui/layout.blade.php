@@ -38,6 +38,7 @@
     <meta name="turbo-refresh-scroll" content="preserve">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="rendered-at" content="{{ now()->timestamp }}">
+    @auth @if (config('xcar.net_probes'))<meta name="net-probes" content="{{ json_encode(config('xcar.net_probes')) }}">@endif @endauth
     <meta name="build" content="{{ \App\Http\Pwa\PwaController::build() }}">
     {{-- Спрайт значков для `lib/icon.js` (тот же адрес с версией, что у `x-ui.icon`). --}}
     <meta name="icons" content="{{ \App\Support\Icons::url() }}">

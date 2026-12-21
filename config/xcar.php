@@ -290,6 +290,12 @@ return [
     // Черновик вендора с `to_gallery` висит в галерее столько дней, до 23:59 последнего (владелец 08.10.2026).
     'gallery_days' => 3,
     'remind_before_minutes' => 60,
+    // Замер связи с телефонов (22.12.2026, `lib/net-probe.js`): какие пути до нас проходят у МегаФона и Ловитела, где режут
+    // приветствие TLS. `NET_PROBES` — «имя=адрес» через пробел; пусто — замера нет. Сводка — `deploy/tcp-watch.py --probes`.
+    'net_probes' => collect(preg_split('/\s+/', trim((string) env('NET_PROBES', '')), -1, PREG_SPLIT_NO_EMPTY))
+        ->mapWithKeys(fn ($pair) => [explode('=', $pair, 2)[0] => explode('=', $pair, 2)[1] ?? ''])
+        ->filter(fn ($url, $name) => preg_match('/^[a-z0-9-]{1,20}$/', $name) && str_starts_with($url, 'https://'))
+        ->all(),
     // Шторки страницы и окна машины — фоном (`App\Offers\DeferredSheets`, 20.12.2026); false — рисовать сразу, как было.
     'deferred_sheets' => (bool) env('XCAR_DEFERRED_SHEETS', true),
 ];

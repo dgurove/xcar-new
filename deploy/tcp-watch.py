@@ -15,6 +15,8 @@
 что застряло прямо сейчас: `--now`. `--alert` — строка для `check.sh`, если у оператора за 10 минут застревает много
 (тревога владельцу). `--failures [--days 4]` — обрывы, о которых сообщили сами страницы (`net-*.log`), на 10 тыс. запросов
 по операторам и дням, без свёрнутого приложения (`hidden`): так видно, у какого оператора беда, ещё до жалоб.
+`--probes [--days 4]` — замер связи с телефонов (`lib/net-probe.js`, 22.12.2026): какой путь до нас проходит у какого
+оператора, и что проходило, когда прод не прошёл.
 """
 import gzip
 import argparse
@@ -317,6 +319,9 @@ def failures(days):
         if os.path.exists(path):
             with open(path, errors="replace") as f:
                 for line in f:
+                    # В том же журнале с 22.12.2026 замер связи (`probe`) — не обрыв.
+                    if "INFO: fail " not in line:
+                        continue
                     try:
                         item = json.loads(line[line.index("{"):line.rindex("}") + 1])
                     except ValueError:
@@ -342,6 +347,62 @@ def now():
                   f" повторов {d['retrans']}, от него пакетов {d['segs_in']} ({d.get('received', 0)} Б), mss {d['mss']}")
 
 
+def probes(days):
+    """Замер связи с телефонов (22.12.2026, `lib/net-probe.js`): по операторам — какой путь до нас проходит, а главное —
+    что проходило в те прогоны, когда наш прод (`prod`) у человека не прошёл. Строки — `net-*.log`, сообщение `probe`."""
+    table = prefixes()
+    runs = []
+    day = dt.datetime.now(MSK).date() - dt.timedelta(days=days - 1)
+    while day <= dt.datetime.now(MSK).date():
+        path = os.path.join(LOGS, f"net-{day:%Y-%m-%d}.log")
+        if os.path.exists(path):
+            with open(path, errors="replace") as f:
+                for line in f:
+                    if "INFO: probe " not in line:
+                        continue
+                    try:
+                        item = json.loads(line[line.index("{"):line.rindex("}") + 1])
+                    except ValueError:
+                        continue
+                    item["op"] = operator(item.get("ip", ""), table)
+                    runs.append(item)
+        day += dt.timedelta(days=1)
+    if not runs:
+        print("замеров нет")
+        return
+    paths = sorted({r["path"] for run in runs for r in run.get("results", [])}, key=lambda p: (p != "prod", p))
+    stats, after_fail = {}, {}
+    for run in runs:
+        res = {r["path"]: r for r in run.get("results", [])}
+        prod_bad = "prod" in res and not res["prod"]["ok"]
+        for path, r in res.items():
+            s = stats.setdefault((run["op"], path), [0, 0, []])
+            s[0] += 1
+            s[1] += bool(r["ok"])
+            if r["ok"] and r.get("ms") is not None:
+                s[2].append(r["ms"])
+            if prod_bad and path != "prod":
+                a = after_fail.setdefault((run["op"], path), [0, 0])
+                a[0] += 1
+                a[1] += bool(r["ok"])
+    ops = sorted({k[0] for k in stats}, key=lambda o: -sum(v[0] for k, v in stats.items() if k[0] == o))
+    print(f"замеров {len(runs)} за {days} дн.; ячейка — прошло/всего и медиана мс")
+    print(f"{'оператор':<12} " + " ".join(f"{p:>16}" for p in paths))
+    for o in ops:
+        cells = []
+        for p in paths:
+            s = stats.get((o, p))
+            ms = sorted(s[2])[len(s[2]) // 2] if s and s[2] else None
+            cells.append(f"{s[1]}/{s[0]} {ms or '-'}" if s else "")
+        print(f"{o:<12} " + " ".join(f"{c:>16}" for c in cells))
+    if after_fail:
+        print("\nкогда прод не прошёл, прошли ли другие пути:")
+        for o in ops:
+            line = [f"{p} {after_fail[(o, p)][1]}/{after_fail[(o, p)][0]}" for p in paths if (o, p) in after_fail]
+            if line:
+                print(f"  {o:<12} " + ", ".join(line))
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--report", action="store_true")
@@ -349,12 +410,15 @@ if __name__ == "__main__":
     parser.add_argument("--now", action="store_true")
     parser.add_argument("--alert", action="store_true")
     parser.add_argument("--failures", action="store_true")
+    parser.add_argument("--probes", action="store_true")
     parser.add_argument("--days", type=int, default=4)
     args = parser.parse_args()
     if args.alert:
         alert()
     elif args.failures:
         failures(args.days)
+    elif args.probes:
+        probes(args.days)
     elif args.report:
         report(args.hours)
     elif args.now:
