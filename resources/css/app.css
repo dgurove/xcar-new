@@ -718,7 +718,7 @@ html.is-refreshing .load-line { visibility: hidden; }
       margin-inline: -1rem; width: calc(100% + 2rem) !important; max-width: none;
     }
     /* Правило 2: ряд капсул страницы — первая капсула вплотную к краю экрана. */
-    .container-site .pills:not(dialog *, #detail *, .detail-card *, .box *), .container-site .toolbar-row:not(dialog *, #detail *, .detail-card *, .box *), .container-site .segment-row:not(dialog *, #detail *, .detail-card *, .box *), .container-site .docs-chips:not(dialog *, #detail *, .detail-card *, .box *), .container-site .marks-row:not(dialog *, #detail *, .detail-card *, .box *), .container-site .car-head:not(dialog *, #detail *, .detail-card *, .box *) { --row-pad: 0px; }
+    .container-site .pills:not(dialog *, #detail *, .detail-card *, .box *), .container-site .toolbar-row:not(dialog *, #detail *, .detail-card *, .box *), .container-site .segment-row:not(dialog *, #detail *, .detail-card *, .box *), .container-site .marks-row:not(dialog *, #detail *, .detail-card *, .box *), .container-site .car-head:not(dialog *, #detail *, .detail-card *, .box *) { --row-pad: 0px; }
     /* Содержимое блока — с полем 16 (правило 1): у таблицы во всю ширину крайние ячейки — тоже 16, а не 12, как у таблицы в полях. */
     .container-site .table-box:not(dialog *, #detail *, .detail-card *, .box *) .table th:first-child, .container-site .table-box:not(dialog *, #detail *, .detail-card *, .box *) .table td:first-child { padding-left: 1rem; }
     .container-site .table-box:not(dialog *, #detail *, .detail-card *, .box *) .table th:nth-last-child(1 of :not(.hidden, .phone-off)), .container-site .table-box:not(dialog *, #detail *, .detail-card *, .box *) .table td:nth-last-child(1 of :not(.hidden, .phone-off)) { padding-right: 1rem; }
@@ -927,7 +927,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .partner-price-panel { display: flex; flex-direction: column; gap: 1rem; }
   .partner-price-panel .box-title { margin-bottom: -.25rem; }
   /* Второй платёж шага (наш подбор под платежом поставщику) — волосяной линией, а не плашкой (16.11.2026). */
-  .pay-split { margin-top: 1.5rem; padding-top: 1.25rem; border-top: var(--hairline) solid var(--color-hairline); }
+
   .partner-floor { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding-top: 1rem; border-top: var(--hairline) solid var(--color-hairline); }
   .partner-floor-sum { font-size: 28px; font-weight: 600; line-height: 1.1; }
   .partner-floor-sum:empty::before { content: '—'; color: var(--color-ink-muted); font-weight: 400; }
@@ -1080,7 +1080,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .check input:checked { background-color: var(--color-accent); box-shadow: none; background-image: var(--i-done--bold--fff); background-size: 62%; }
   .check input:focus-visible { box-shadow: inset 0 0 0 2px var(--color-focus); }
   /* Подгруппа полей внутри карточки («Показ» под описанием ТС): подпись тоном подписи поля, чуть крупнее, без линий. */
-  .form-subtitle { @apply mb-3 text-sm text-ink-muted; }
+
   /* Галки в ряд под полями: текстом подписи поля (13), квадрат 18, шаг как у полей формы. */
   .flags { @apply flex flex-wrap items-center gap-x-6 gap-y-3 pt-1; }
   .flags .check { @apply gap-2 text-sm text-ink; }
@@ -1090,7 +1090,7 @@ html.is-refreshing .load-line { visibility: hidden; }
      в сам switch, и iOS даёт тактильный тик (Safari 17.4+); вид рисует span. */
   .choice { @apply relative inline-flex cursor-pointer select-none; }
   /* Настоящий input поверх всей плитки, невидимый (выбор, галка карточки, слот, время). */
-  .choice input, .card-check input, .slot-pick input, .time-chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .choice input, .card-check input, .slot-pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
   /* Чип — только прямой span после поля: вложенный (подпись по сценарию «Менеджер сам / Покупатель сам») — текст, не
      второй чип внутри первого (28.10.2026). */
   .choice > span { @apply inline-flex items-center rounded-full surface-control px-3.5 py-2 text-sm transition-colors; }
@@ -1198,14 +1198,14 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* Порядок вариантов в окне варианта: капсула как сегмент, пункты по ширине текста; не помещаются — листается, края гаснут
      только там, где есть ещё (`b2b_order_controller` ставит is-left / is-right); стрелки вне капсулы — на них не наезжает. */
   .b2b-order-row { @apply flex items-center gap-1.5; }
-  .b2b-order, .b2b-seg { --fade: 1.5rem; }
+  .b2b-order { --fade: 1.5rem; }
   .b2b-order-step { @apply flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-3 text-ink press-veil; }
   .b2b-order-step:disabled { @apply text-ink-faint; }
   .b2b-order { @apply relative flex min-w-0 flex-1 gap-0.5 overflow-x-auto rounded-full bg-surface-3 p-1; scrollbar-width: none; }
   .b2b-order::-webkit-scrollbar { display: none; }
-  .b2b-order.is-left, .b2b-seg.is-left { mask-image: linear-gradient(to right, transparent, #000 var(--fade)); }
-  .b2b-order.is-right, .b2b-seg.is-right { mask-image: linear-gradient(to left, transparent, #000 var(--fade)); }
-  .b2b-order.is-left.is-right, .b2b-seg.is-left.is-right { mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent); }
+  .b2b-order.is-left { mask-image: linear-gradient(to right, transparent, #000 var(--fade)); }
+  .b2b-order.is-right { mask-image: linear-gradient(to left, transparent, #000 var(--fade)); }
+  .b2b-order.is-left.is-right { mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent); }
   .b2b-order-item { @apply flex min-h-8 shrink-0 items-center whitespace-nowrap rounded-full px-2 text-sm text-ink-muted; }
   .b2b-order-item.is-current { @apply text-ink; background: color-mix(in oklab, var(--color-ink) 14%, var(--color-surface-3)); }
   .b2b-name { display: inline-flex; align-items: center; }
@@ -1240,7 +1240,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* Кнопки дела в строке таблицы человека в «Оплатах» — в ряд у правого края. */
   .money-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; white-space: nowrap; }
   .claim-acts > .btn, .claim-acts > form > .btn, .claim-acts > div > .btn { @apply w-full px-2; }
-  .receipt-shot { @apply mb-4 block w-full rounded-(--radius-m) bg-surface-2 object-contain; max-height: 34dvh; }
+
   /* «Опубликовать»: кнопка называет исход отмеченной строки — «сейчас», «сегодня в 16:00», «завтра в 16:00». */
   .publish-choice [data-when] { display: none; }
   .publish-choice:has(input[value="now"]:checked) [data-when="now"],
@@ -1320,7 +1320,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* «Подписанный договор» (`x-deal.signed-contract`, 15.11.2026): строка «Приложить…» — лаймовым текстом со скрепкой, пока
      файлы уходят (Turbo ставит форме aria-busy) — бледная. */
   .signed-add { @apply cursor-pointer gap-3 text-accent-text; }
-  .signed-upload[aria-busy="true"] .signed-add { @apply pointer-events-none opacity-50; }
+
   .wave-who { @apply min-h-8 cursor-pointer appearance-none bg-transparent pr-6 text-ink outline-none; font-size: 16px; field-sizing: content;
     background-image: var(--i-unfold--bold--9a9a9a);
     background-repeat: no-repeat; background-position: right .25rem center; background-size: 1rem; }
@@ -1357,7 +1357,6 @@ html.is-refreshing .load-line { visibility: hidden; }
   .card:has(.card-check--on input:checked) { box-shadow: inset 0 0 0 3px var(--color-accent); }
   [data-selecting] .card:has(.card-check input:checked) { box-shadow: inset 0 0 0 3px var(--color-accent); }
   [data-selecting] .card-action, [data-selecting] .card-star { pointer-events: none; opacity: .5; }
-
 
   /* ------------------------------------------------- плотность CRM и стоянки */
 
@@ -1432,19 +1431,12 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* Серия и номер паспорта одной строкой (07.11.2026): «серия ____ номер ______», слова приглушены, как подписи. */
   /* Слова — того же размера, что значение (класс поля даёт им тот же шрифт на любой поверхности), одной линией по базовой
      (07.11.2026, владелец: «разные размеры шрифтов и текст на разных уровнях»). */
-  .passport-no { display: flex; align-items: baseline; gap: .5rem; min-width: 0; }
-  .passport-no .passport-no-part { flex: none; width: auto; min-height: 0; padding: 0; background: none; box-shadow: none; color: var(--color-ink-muted); cursor: text; }
-  .passport-no .field-input { min-width: 0; }
-  .passport-no .passport-no-series { flex: 0 0 5.5rem; }
-  .passport-no .passport-no-number { flex: 1 1 0; }
-  .fields .field .passport-no .field-input { text-align: left; }
-  .fields .field > .passport-no { grid-column: 2; }
-  .fields.fields-stack .field > .passport-no { width: 100%; }
+
   /* Паспорт сеткой (18.11.2026): «Кем выдан» и адрес — по высоте текста, а не пустой простынёй. */
   .passport-grid textarea.field-input { field-sizing: content; min-height: 3rem; resize: none; }
   /* Паспорт к новому покупателю (07.11.2026): строка поля, файлы — чипами под ней. */
   .people-passport { cursor: pointer; }
-  .people-passport-pick { grid-column: 2; justify-self: end; color: var(--color-accent-text); }
+
   .people-passport-files { display: flex; flex-wrap: wrap; gap: .5rem; }
   .people-passport-file { max-width: 100%; gap: .375rem; }
   .passport-tile { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .375rem .5rem; }
@@ -1606,14 +1598,13 @@ html.is-refreshing .load-line { visibility: hidden; }
      (теней нет — меняется заливка); в строке списка — меткой у названия (`x-offer.binding tag`). */
   /* `.pill.binding-panic`: `.pill` ниже в файле перебивал заливку и цвет (капсула выходила серой), а `nowrap` выталкивал длинную
      фразу за край окошка на телефоне (03.11.2026) — длинная переносится внутри капсулы. */
-  .binding-panic, .pill.binding-panic { position: relative; display: inline-flex; align-items: center; gap: .3rem; background: var(--color-danger); color: #fff; font-weight: 600; }
-  .pill.binding-panic { flex-shrink: 1; min-width: 0; max-width: 100%; justify-content: flex-start; white-space: normal; text-align: left; line-height: 1.25; padding-block: .3rem; }
+
   /* Мерцание — белой вуалью по прозрачности, а не заливкой: прозрачность анимирует видеокарта, заливка перерисовывалась
      каждый кадр, пока тревога горит (аудит 20.10.2026). Вуаль — ::before: число тревоги идёт позже и стоит поверх. */
-  .binding-panic::before, .header-btn.alarm-btn::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: #fff; opacity: 0; pointer-events: none; animation: binding-pulse 1.6s ease-in-out infinite; }
+  .header-btn.alarm-btn::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: #fff; opacity: 0; pointer-events: none; animation: binding-pulse 1.6s ease-in-out infinite; }
   .binding-tag { display: inline-flex; align-items: center; gap: .2rem; color: var(--color-danger); font-size: var(--text-sm); line-height: 1; white-space: nowrap; }
   @keyframes binding-pulse { 0%, 100% { opacity: 0; } 50% { opacity: .3; } }
-  @media (prefers-reduced-motion: reduce) { .binding-panic::before, .header-btn.alarm-btn::before { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .header-btn.alarm-btn::before { animation: none; } }
   /* Тревога в шапке: красная, мерцает заливкой; число рядом с сиреной. На телефоне, пока она есть, тема уступает место. */
   .header-btn.alarm-btn, .dark .header-btn.alarm-btn { position: relative; background: var(--color-danger); color: #fff; }
   /* Число тревоги — кружком в углу, как у остальных кнопок шапки: белый кружок с красной цифрой на красной кнопке. */
@@ -2210,7 +2201,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .lot-field { @apply absolute inset-y-0 right-2 flex items-center gap-1.5; }
   /* Нашёлся лот — знак на красноватой подложке их цвета: видно, что это кнопка, а не значок. */
   /* Поле не совпадает с лотом Мигторга: «!» у подписи, нажатие — строка «На Мигторге: …» под полем. */
-  .field-note { @apply mt-1 text-sm; color: var(--color-urgent); }
+
   /* «Оценить → Из текста» (valuation_controller, 25.10.2026 как в приложении): источник строками, файл карточкой с
      кольцом хода, этапы с кольцом и галкой, строки текста схлопываются, итог — сегмент по группам и карточки, в конце
      экран «Готово» с галкой обводкой. */
@@ -2446,9 +2437,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .mark-view { @apply flex items-center justify-center overflow-hidden rounded-(--radius-m) bg-surface-3; height: min(50vh, 24rem); }
   .mark-view img { @apply block max-w-full object-contain; max-height: min(50vh, 24rem); }
   /* Рамка нового знака: обводят по кадру пальцем или мышью; кадр под ней не листается и не тянет шторку. */
-  .mark-frame { @apply relative max-w-full; }
-  .mark-frame.is-drawing { cursor: crosshair; touch-action: none; }
-  .mark-box { @apply pointer-events-none absolute rounded-(--radius-s) bg-accent/35; }
+
   /* Кружок значка в начале строки (x-ui.row-icon): 36 — раздел или действие, s (32) — строка «Настроек» и «Денег». До 03.12.2026
      44 и 36 — строка выходила 60 px при общих 44 (правило 12). */
   .row-icon { @apply relative flex size-9 shrink-0 items-center justify-center rounded-full; }
@@ -2551,7 +2540,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .sale-row-value { flex-shrink: 0; max-width: 65%; text-align: right; }
   /* Шкала долей цены продажи (`x-deal.money-scale`, 25.11.2026, вариант 1 макета): 12 px под ценой в той же строке, доли встык через
      2 px; закупочная — постоянные 30 %, остальное — по суммам. Строки долей — с точкой того же цвета у подписи. */
-  .sale-row--scale { flex-wrap: wrap; row-gap: .625rem; }
+
   /* Деньги одной плашкой (25.11.2026, владелец: «убрать разделения, это как одно кликабельное»): цена, шкала и строки долей без
      линий, нажатие — шторка денег. */
   .sale-money { flex-direction: column; align-items: stretch; gap: .375rem; width: 100%; text-align: left; }
@@ -2616,8 +2605,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   [data-editing] .owner-seen { display: none; }
   /* Действия счёта в «Деньгах» сделки — продолжение его строки, без линии сверху (13.11.2026): «Скопировать», «Отправить»
      ссылку и тихое «Оплатили без ссылки…». */
-  .invoice-acts { @apply flex flex-wrap items-center gap-2 px-4 pb-3 -mt-1; }
-  .list > .invoice-acts::after { content: none; }
+
   /* «Отправить менеджеру» (`x-deal.send-row`) — кнопкой под своим документом, без полосы между ними (16.11.2026, вариант Б). */
   .list > .send-under { padding: 0 .75rem .75rem; }
   .list > .send-under::after { content: none; }
@@ -3113,7 +3101,7 @@ html.is-refreshing .load-line { visibility: hidden; }
     /* Место концом строки — значок справа от названия (15.11.2026, владелец: парковка справа в третьей строке). */
     .place.place--end { flex-direction: row-reverse; }
     .table-wrap.is-wide .line-end, .table-wrap.is-wide .line-break { display: none !important; }
-    .table-wrap:not(.is-wide) .table .num-main { display: block; margin-top: 2px; font-size: var(--text-sm); line-height: 1.125rem; --lc: var(--hc); }
+
     .table-wrap:not(.is-wide) .table .cell-main { position: relative; top: round(calc(var(--hc) - var(--lc)), 1px); font-size: var(--text-base); line-height: 1; color: var(--color-ink); }
 
     /* Полоса — фоном ячеек, а не рамкой: у ячейки названия она начинается с текста (после иконки), у последней — кончается
@@ -3567,8 +3555,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .qr-scan-tile { @apply surface-tint flex w-full items-center gap-3 rounded-(--radius-l) px-4 text-lg font-semibold transition-colors; min-height: 4rem; }
   .qr-scan-tile[hidden] { display: none; }
   .qr-scan-tile-icon { @apply flex size-10 shrink-0 items-center justify-center rounded-full bg-white/20; }
-  .release-when { @apply min-w-0 bg-transparent text-right text-ink outline-none; font-size: 16px; }
-  .release-when.field-input { min-height: 0; padding: 0; border-radius: 0; }
+
   .release-list .row { min-height: 3.25rem; }
   .qr-result { @apply flex items-start gap-3 rounded-(--radius-l) p-4; }
   .qr-result[hidden] { display: none; }
@@ -3588,8 +3575,7 @@ html.is-refreshing .load-line { visibility: hidden; }
      под значком QR (владелец 07.10.2026); нажатие копирует; линии между ними нет — это одна вещь. */
   /* Ссылка на оплату строкой (compact): текст жмёт шторку, справа две круглые кнопки. */
   .row.pay-link { @apply gap-2; }
-  .money-hero-photo { @apply mb-2 size-16 overflow-hidden rounded-full bg-surface-3; }
-  .money-hero-photo img { @apply size-full object-cover; }
+
   .pay-amount { @apply bg-transparent text-center font-semibold outline-none; font-size: 30px; line-height: 1.15; field-sizing: content; min-width: 2ch; max-width: 100%; }
   .pay-amount::placeholder { color: var(--color-ink-muted); }
   /* Оценка менеджером (11.10.2026): сумма крупно, как итог money-hero; под ней полоса 48 часов — сколько осталось. */
@@ -3826,8 +3812,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .vendor-name { @apply inline-flex min-w-0 max-w-full items-center; gap: .4em; vertical-align: bottom; }
   .vendor-name-text { @apply truncate; }
   /* Имя целиком, с переносом — где оно своей строкой (счёт в деньгах сделки). */
-  .vendor-name-wrap { display: flex; }
-  .vendor-name-wrap .vendor-name-text { white-space: normal; overflow: visible; overflow-wrap: break-word; }
+
   .tag.vendor-name { padding-left: 4px; }
   /* Столбец «Вендор, № убытка»: логотип с именем и номер в одну строку. Логотип перед названием ТС — только пока
      этого столбца нет (краткая таблица телефона). */
@@ -3987,7 +3972,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .doc-alert { @apply relative mb-3 rounded-(--radius-l) bg-surface py-3 pr-4; padding-left: 3rem; --mark: var(--color-danger); --mark-icon: var(--i-attention); }
   /* Страница документа: сумма и действия — в строке заголовка (слот `actions`), отдельной шапки нет. */
   .doc-acts { @apply gap-2; }
-  .doc-sum { @apply mr-2 text-xl font-semibold whitespace-nowrap; }
+
   /* Строка фактов под названием документа: состояние, сумма, ТС — подряд, тихо (09.11.2026). */
   .doc-facts { @apply -mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-ink-muted; }
   /* Файлы документа строками в плашке «Документы»: без вложенной плашки, линия между строками. */
@@ -3998,7 +3983,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .doc-file { @apply gap-2 pl-2; }
   .file-icon.file-icon-s { width: 1.75rem; height: 1.375rem; margin-inline: 0; padding-bottom: 0; justify-content: center; border-radius: 6px; font-size: 9px; clip-path: none; }
   .file-icon.file-icon-s::before { content: none; }
-  @media (max-width: 639px) { .doc-sum { @apply basis-full; } }
+
 }
 
 /* Прошедшая фаза дела: строка-заголовок раскрывается стрелкой, тело — под ней в той же карточке. */
@@ -4006,8 +3991,6 @@ html.is-refreshing .load-line { visibility: hidden; }
   .phase { @apply surface-group; }
   .phase > summary { background: transparent; }
   .phase > summary::-webkit-details-marker { display: none; }
-  .phase[open] .phase-chevron { rotate: 180deg; }
-  .phase-chevron { transition: rotate var(--dur-fast); }
 
   /* Таймлайн дела: точки на линии слева, как трекинг посылки. Сделанное — лаймовая точка с галкой и строка
      с раскрытием; текущее — крупная лаймовая точка, подсказка и форма; будущее — серая точка и серое слово. */
@@ -4100,13 +4083,13 @@ html.is-refreshing .load-line { visibility: hidden; }
      шага (16.11.2026, владелец: «аватарка кнопке никак не мешает»): в узкой дорожке редактора и на телефоне рядом с ними имя
      сжималось до «Вла…». Одна строка на «Переоценку» и подпункт «сейчас» любого шага пути (`x-route.who`, 04.11.2026). */
   /* Тема раскрытого письма в ленте (16.11.2026) — строкой над его словами. */
-  .letter-subject { margin-bottom: .375rem; font-weight: 600; overflow-wrap: anywhere; }
+
   .step-who { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; align-items: center; gap: .5rem .625rem; margin-top: .625rem; }
   .step-who-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .5rem; }
   .step-who-acts > form, .step-who-acts > div, .step-who-acts > button, .step-who-acts > a { flex: 1 1 auto; min-width: 0; }
   .step-who-acts > form > .btn, .step-who-acts > div > .btn { width: 100%; }
   /* Кнопки за менеджера — без строки «Менеджер» (ждём менеджера словом) своим рядом под состоянием. */
-  .step-who-acts--bare { margin-top: .5rem; }
+
   .step-who-acts .btn { width: 100%; }
   /* Состояние — своя фраза («должен 1 050 000 ₽ · просрочено 10 д»): в узкой дорожке переносится, а не лезет вправо. Отдельной
      строкой сразу под именем (16.11.2026, владелец: «под словом „Менеджер“ странный отступ» — `inline-flex` в строке имени 22,5 px
@@ -4199,7 +4182,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* Поставщик в главной строке «Ждём договор от АльфаСтрахование» — имя кнопкой письма. */
   .step-check-who { display: inline; color: inherit; font: inherit; }
   button.step-check-who:hover { color: var(--color-ink-muted); }
-  .step-check-logo { display: inline-grid !important; width: 1rem !important; height: 1rem !important; margin: 0 .25rem 0 .125rem; vertical-align: -3px; border-radius: 4px; font-size: 9px; }
+
   .step-check-state { font-size: var(--text-sm); color: var(--color-ink-muted); }
   /* Цвет состояния во второй строке строк пункта (`note` у файла, договора, покупателя): красным — нужно от нас, лаймом — пришло. */
   .step-check-state--need, .step-check-state--late { color: var(--color-danger); }
@@ -4247,7 +4230,6 @@ html.is-refreshing .load-line { visibility: hidden; }
   .step-task-dot { position: absolute; top: 0; right: 0; width: .5rem; height: .5rem; border-radius: 999px; background: var(--color-urgent); }
   .step-task-dot--danger { background: var(--color-danger); }
   /* Наш ход — только часы строкой под названием шага, без знака и слова «XCAR» (12.11.2026, владелец). */
-  .step-who--bare { display: block; margin-top: .25rem; }
 
   /* Маршрут вывоза (`x-logistics.route`, 20.10.2026) — как маршрут в Google Картах: слева значки точек на одной линии (старт —
      кольцо, стоянка — точка, цель — метка), между ними отрезки плашкой на линии; линия пройденного — сплошная лаймовая,
@@ -4288,11 +4270,11 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* Лента писем (x-mail.chain): та же линия, узел — письмо с кружком отправителя (.letter-face), у свёрнутых пачек и «ч.2» —
      точка. Свёрнутое письмо — одна строка, раскрытое — свои слова. */
   .chain { display: flex; flex-direction: column; }
-  .chain-subject, .letter { position: relative; display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); column-gap: .5rem; }
-  .chain-subject::before, .letter::before { content: ''; position: absolute; left: calc(.75rem - 1px); top: 0; bottom: 0; width: 2px; background: var(--color-line); }
+  .letter { position: relative; display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); column-gap: .5rem; }
+  .letter::before { content: ''; position: absolute; left: calc(.75rem - 1px); top: 0; bottom: 0; width: 2px; background: var(--color-line); }
   /* Отрезок письма — от центра своего кружка до центра следующего: линия начинается и кончается на кружках. */
   .letter::before { top: .9375rem; bottom: -.9375rem; }
-  .chain-subject:first-child::before, .letter:not(:has(~ .letter))::before { display: none; }
+  .letter:not(:has(~ .letter))::before { display: none; }
   /* Свёрнутые письма ленты (`x-mail.rail fold`, 23.11.2026): высота — сеткой 0fr → 1fr (браузер не меряет строки по кадрам скриптом),
      строки проявляются; раскрыто — линия от последней видимой идёт дальше к скрытым. */
   .rail-more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 240ms var(--ease-out); }
@@ -4309,8 +4291,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .rail-more-dot { display: inline-block; width: .4375rem; height: .4375rem; margin-left: .375rem; border-radius: 999px; background: var(--color-danger); vertical-align: .1em; }
   @media (hover: hover) { .rail-more-btn:hover { color: var(--color-ink); } }
   @media (prefers-reduced-motion: reduce) { .rail-more, .rail-more-in, .rail-more-chev { transition: none; } }
-  .chain-subject > span { grid-column: 2; padding: .25rem 0 .375rem; font-size: var(--text-sm); color: var(--color-ink-muted); }
-  .chain-subject:not(:first-child) > span { padding-top: .75rem; }
+
   .letter-dot { position: relative; z-index: 1; margin-top: .5rem; justify-self: center; width: .75rem; height: .75rem; border-radius: 999px; background: var(--color-line); }
   .letter--ours .letter-dot { background: var(--color-surface); box-shadow: inset 0 0 0 2px var(--color-line); }
   /* Узел письма — кружок отправителя 24 px на линии, без обводок: этап и «ждёт ответа» говорят заголовок и тег. */
@@ -4364,39 +4345,23 @@ html.is-refreshing .load-line { visibility: hidden; }
      группы `.list`: значение строкой 15, под ним поле и источник; «было → в документе» — стрелкой в строке. */
   .scan { display: flex; flex-direction: column; min-height: calc(100dvh - 6.5rem - var(--safe-top) - var(--safe-bottom)); }
   .scan > form { display: flex; flex-direction: column; flex: 1; }
-  .scan .scan-foot { margin-top: auto; }
+
   @media (min-width: 640px) { .scan { min-height: min(32rem, calc(100dvh - 12rem)); } }
   .scan-for { @apply -mt-2 mb-1 flex min-w-0 items-center gap-2 text-sm text-ink-muted; }
   .scan-for > :first-child { @apply truncate; }
-  .scan-docs { @apply grid grid-cols-3 gap-2 sm:grid-cols-4; }
-  .scan-doc { @apply relative flex min-w-0 cursor-pointer flex-col gap-1 select-none; }
-  .scan-doc input, .scan-tile input { position: absolute; inset: 0; z-index: 1; opacity: 0; cursor: pointer; }
-  .scan-sheet { @apply relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-(--radius-s) bg-surface-3; }
-  .scan-sheet img { @apply absolute inset-0 size-full bg-white object-contain; transition: opacity var(--dur-fast); }
-  .scan-sheet .scan-icon { @apply size-10 text-[11px]; }
-  .scan-name { @apply truncate px-0.5 text-xs text-ink-muted; }
-  .scan-grid { @apply grid grid-cols-4 gap-1.5 sm:grid-cols-8; }
+
+  .scan-tile input { position: absolute; inset: 0; z-index: 1; opacity: 0; cursor: pointer; }
+
   .scan-tile { @apply relative block aspect-square cursor-pointer overflow-hidden rounded-(--radius-s) bg-surface-3 select-none; }
   .scan-tile img { @apply absolute inset-0 size-full object-cover; transition: opacity var(--dur-fast); }
-  .scan-check { @apply absolute top-1.5 right-1.5 flex size-[22px] items-center justify-center rounded-full text-transparent; border: 1.5px solid rgb(255 255 255 / .95); background: rgb(0 0 0 / .25); transition: background-color var(--dur-fast), border-color var(--dur-fast); }
-  .scan-doc:has(input:checked) .scan-check, .scan-tile:has(input:checked) .scan-check { border-color: var(--color-accent); background: var(--color-accent); color: #fff; }
-  .scan-doc:has(input:checked) .scan-name { @apply text-ink; }
+
   /* Не отмеченный — бледный. Классом `scan-img` и не от обратного: `:not(:has(…)) img` пересчитывал все картинки страницы на
      каждую вставку узла (29.10.2026). */
-  .scan-img { opacity: .5; }
-  .scan-tile:has(input:checked) .scan-img, .scan-doc:has(input:checked) .scan-img { opacity: 1; }
-  .scan-doc:has(input:focus-visible) .scan-check, .scan-tile:has(input:focus-visible) .scan-check { scale: 1.15; }
+
   /* Окно одной высоты на всех шагах: файлы, чтение, поля не дёргают его вверх-вниз. */
-  @media (min-width: 640px) {
-    .sheet-scan { height: min(44rem, calc(100dvh - 4rem)); }
-    .sheet-scan .scan { min-height: calc(min(44rem, 100dvh - 4rem) - 6.25rem); }
-  }
-  .scan-progress { @apply mt-2 flex items-center gap-3; }
-  .scan-progress .scan-bar { @apply mt-0 flex-1; }
+
   /* Чтение: лист притушен, поверх колдует искра и бежит полоса скана. */
-  .scan-veil { @apply absolute inset-0 flex items-center justify-center text-accent; background: rgb(18 18 18 / .45); }
-  .scan-veil::after { content: ''; position: absolute; inset-inline: 0; height: 30%; top: -30%; background: linear-gradient(to bottom, transparent, color-mix(in oklab, var(--color-accent) 35%, transparent), transparent); }
-  @media (prefers-reduced-motion: no-preference) { .scan-veil::after { animation: scan-sweep 1.8s ease-in-out infinite; } }
+
   /* Блик бежит сдвигом (translate — слой видеокарты), а не top: тот перекладывал страницу каждый кадр. От -высоты до низа
      родителя: у полосы в 30 % — 433 % своей высоты, в 40 % — 350 %. */
   /* «Смотрим документ…» в окне чата (15.12.2026, `x-chat.doc-ask`): присланное фото, по нему бежит та же полоса скана. Фото нет
@@ -4408,11 +4373,9 @@ html.is-refreshing .load-line { visibility: hidden; }
   @keyframes scan-sweep { to { translate: 0 433%; } }
   @keyframes sweep-40 { to { translate: 0 350%; } }
   /* Отмеченный и читается — чуть бледнее (не отмеченный и так бледный, .5). */
-  .scan-doc--busy:has(input:checked) .scan-img { opacity: .6; }
-  .scan-doc--done .scan-check { border-color: var(--color-accent); background: var(--color-accent); color: #fff; }
-  .scan-doc--lost .scan-sheet, .scan-doc--empty .scan-sheet { opacity: .55; }
+
   /* Поле — подпись колонкой слева, как в форме; значение крупно, откуда — мелко под ним. */
-  .scan-field { @apply flex-wrap items-start gap-y-0.5 sm:flex-nowrap; }
+
   /* Спорные поля машины (`x-car.variants`, 07.11.2026): метка в самом поле — оранжевое «или Белый ›» под значением и под
      полем ввода, без плашки (владелец: плашка над блоком — «так нормальные люди не делают»); шторка — варианты строками,
      откуда — ссылками под значением. */
@@ -4465,31 +4428,24 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* Расхождение формы с документом в читалке «Завести» (`x-mail.reader-body`): было → стало целыми значениями. */
   .doc-diff-row { @apply items-start py-3; }
   .doc-diff-change { @apply mt-0.5 flex flex-col; overflow-wrap: anywhere; }
-  .scan-field > .switch, .scan-field > .check, .scan-field > :last-child { @apply self-center; }
+
   /* Подпись колонкой — от 640; на телефоне строкой над значением, иначе «537 142 ₽» не влезало. */
-  .scan-label { @apply w-full shrink-0 text-sm text-ink-muted empty:hidden sm:w-24 sm:pt-px sm:empty:block; }
+
   .phase .list { @apply bg-surface-2; }
-  .scan-from { @apply mt-0.5 block truncate text-xs text-ink-muted; }
+
   /* Кнопка с искрой — белая, при наведении лаймовая: глагол, но не главный на экране. */
   .scan-spark { color: var(--color-ink); transition: color var(--dur-fast); }
   @media (hover: hover) { .scan-spark:hover { color: var(--color-accent-text); } }
   .scan-spark:focus-visible { color: var(--color-accent-text); }
   .scan-bar { @apply mt-3 h-1.5 overflow-hidden rounded-full bg-surface-3; }
   .scan-bar > span { @apply block h-full rounded-full bg-accent; transition: width var(--dur-slow) var(--ease-out); }
-  .scan-spin { @apply size-5 shrink-0 rounded-full; border: 2px solid var(--color-accent); border-top-color: transparent; animation: spin .8s linear infinite; }
-  .scan-value { @apply flex min-w-0 items-center gap-2 truncate; }
+
   /* Было → стало переносится целыми значениями, а не режется (06.11.2026, «Atlas Pro → Atlas…» в окошке рядом с кнопками). */
-  .scan-value.scan-change { @apply flex-wrap gap-x-2 gap-y-0.5; overflow: visible; white-space: normal; }
-  .scan-change > * { @apply min-w-0 shrink-0; overflow-wrap: anywhere; }
-  .scan-same > summary { @apply cursor-pointer list-none; }
-  .scan-same > summary::-webkit-details-marker { display: none; }
-  .scan-same .scan-chevron { @apply ml-1 self-center; transition: rotate var(--dur-fast); }
-  .scan-same[open] .scan-chevron { rotate: 180deg; }
+
   .scan .list-head:first-child, .scan form > .list-head:first-of-type { @apply pt-1; }
-  .scan-foot { position: sticky; z-index: 2; bottom: calc(-1.25rem - var(--safe-bottom)); margin: 1.25rem -1.25rem calc(-1.25rem - var(--safe-bottom)); padding: .75rem 1.25rem calc(1.25rem + var(--safe-bottom)); background: var(--color-surface); }
+
   /* Кнопка в работе — только кольцо: число в ней просвечивало сквозь него. */
-  .scan-foot .btn > * { visibility: var(--busy-part, inherit); }
-  @media (prefers-reduced-motion: reduce) { .scan-spin { animation: none; border-top-color: var(--color-accent); opacity: .5; } }
+
   /* Читалка «Завести» (x-mail.reader-body) в блоке «Документы»: строка хода «Читаю 2 из 4» с полосой и «Стоп», ход —
      на строках документов (`data-scan`): по значку читаемого бежит полоса скана, ждущий притушен, прочитанный — с
      лаймовой галкой в углу значка, без текста — серый. Превью нет. В редакторе предложения своих строк у читалки нет
@@ -4895,7 +4851,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .fields .field { position: relative; display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; column-gap: .75rem; min-height: 2.75rem; padding: 0 1rem; }
   .fields .field::after { content: ''; position: absolute; left: 1rem; right: 0; bottom: -1px; height: 1px; background: color-mix(in oklab, var(--color-line) 70%, transparent); pointer-events: none; z-index: 1; }
   .fields .field-label { @apply text-[15px] text-ink-muted; grid-column: 1; overflow-wrap: break-word; hyphens: manual; text-wrap: balance; }
-  .fields .field > .field-input, .fields .field > .vin-box, .fields .field > .combobox-input { grid-column: 2; }
+  .fields .field > .field-input, .fields .field > .vin-box { grid-column: 2; }
   .fields .field .field-input { min-height: 2.75rem; padding: 0; border-radius: 0; background-color: transparent; text-align: right; text-overflow: ellipsis; box-shadow: none; }
   .fields .field select.field-input { padding: 0 1.25rem 0 0; background-position: right 0 center; text-align-last: right; }
   .fields .field input.field-input::-webkit-date-and-time-value { text-align: right; }
@@ -5329,12 +5285,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* Где машина — текстом у кодов шапки, не чипом. */
   .detail-place { @apply inline-flex items-center gap-1 text-sm text-ink-muted; }
   /* Документы окна машины чипами (12.11.2026): одна строка, прокрутка вбок без полосы, чип — значок типа и имя. */
-  .docs-chips { --row-bleed: 1rem; @apply scroll-row flex w-[calc(100%+2rem)] gap-1.5; }
-  .doc-chip--add { @apply pl-2.5 text-accent-text; }
-  .doc-chip { @apply inline-flex min-h-[1.875rem] max-w-44 shrink-0 items-center gap-1.5 rounded-full surface-control py-1 pl-1 pr-3 text-sm; }
-  .handover-facts { @apply flex flex-wrap items-center gap-x-4 gap-y-1.5; }
-  .handover-facts > span { @apply inline-flex min-w-0 items-center gap-1.5; }
-  .handover-facts > span > svg, .handover-facts > .place > svg { @apply size-4 shrink-0 text-ink-dim; }
+
   /* Запись на подписание (11.11.2026, `Offers\Signing`): время плитками; встреча — листок календаря, время, адрес, действия. */
   .slot-grid { @apply grid grid-cols-3 gap-2; }
   .slot { @apply flex w-full flex-col items-center gap-0.5 rounded-(--radius-m) bg-surface-2 px-2 py-3 transition-colors press-veil; }
@@ -5347,25 +5298,11 @@ html.is-refreshing .load-line { visibility: hidden; }
   .dark .slot-pick:has(input:checked) { background: #fff; color: var(--color-chrome); }
   .dark .slot-pick:has(input:checked) .slot-day { color: color-mix(in oklab, var(--color-chrome) 70%, transparent); }
   .slot-pick:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: -2px; }
-  .slot-pick-time { @apply py-2.5; }
-  .slot-check { position: absolute; top: .5rem; right: .5rem; opacity: 0; transition: opacity .15s; }
-  .slot-pick:has(input:checked) .slot-check { opacity: 1; }
-  .choice-s > span { @apply px-3 py-1.5; }
+
   /* Сетка «день × час» подписания (`x-deal.signing-slots`, 11.11.2026): ряд часов листается вбок до краёв карточки (`.box`
      p-5 / sm:p-6), полосы нет, справа затухает, пока есть куда листать; на ПК 9 часов влезают — ряд обычный. */
   .slot-days { @apply flex flex-col gap-4; }
-  .slot-day-head { @apply mb-2 flex items-baseline gap-3; }
-  .slot-row { display: flex; gap: .5rem; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none;
-    -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; }
-  .slot-row::-webkit-scrollbar { display: none; }
-  .slot-row:not(.is-end) { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent); }
-  .box .slot-row { margin-inline: -1.25rem; padding-inline: 1.25rem; scroll-padding-inline: 1.25rem; }
-  @media (min-width: 640px) { .box .slot-row { margin-inline: -1.5rem; padding-inline: 1.5rem; scroll-padding-inline: 1.5rem; } }
-  .time-chip { @apply relative shrink-0 cursor-pointer select-none; scroll-snap-align: start; }
-  .time-chip-face { @apply flex h-11 min-w-[4.25rem] items-center justify-center rounded-full bg-surface-2 px-3.5 text-base transition-colors; }
-  .time-chip:has(input:checked) .time-chip-face { background: var(--color-chrome); color: #fff; }
-  .dark .time-chip:has(input:checked) .time-chip-face { background: #fff; color: var(--color-chrome); }
-  .time-chip:has(input:focus-visible) .time-chip-face { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+
   /* «Изменить» названное время — сетка раскрывается на месте (не шторкой: шторка перехватывает жесты ряда). */
   .signing-edit > summary { list-style: none; cursor: pointer; }
   .signing-edit > summary::-webkit-details-marker { display: none; }
@@ -5376,7 +5313,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .signing-day-row { display: block; font-size: var(--text-sm); line-height: 1.125rem; color: var(--color-ink-muted); }
   .signing-day-act { color: var(--color-accent-text); }
   .signing-edit:not([open]) .signing-edit-close { display: none; }
-  .slot-pick-time .slot-time { @apply text-base; }
+
   .appt { @apply rounded-(--radius-m) bg-surface-2 p-4; }
   .appt-head { @apply flex items-center gap-4; }
   .appt-cal { @apply flex w-14 shrink-0 flex-col items-center overflow-hidden rounded-(--radius-s) bg-surface pb-1.5; }
@@ -5389,17 +5326,14 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* Телефон — капсулой (контакт получения и телефон в ответе): нажатие звонит, с кем связаться, видно сразу. */
   .call, .reply p a[href^="tel:"] { @apply inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-accent-text; }
   /* Шаг договора в задаче — чек-лист: номер в кружке, сделанное — галочкой; пункты через линию слева, как путь. */
-  .task-steps { @apply mt-5 flex flex-col; }
+
   .task-step { @apply relative flex gap-3 pb-6 last:pb-0; }
   .task-step:not(:last-child)::before { content: ""; position: absolute; left: .8125rem; top: 1.875rem; bottom: .375rem; width: 1.5px; background: var(--color-line); }
   .task-step-mark { @apply flex size-[1.625rem] shrink-0 items-center justify-center rounded-full bg-surface-3 text-sm font-semibold text-ink; }
   .task-step.is-done .task-step-mark, .task-step-mark.is-done { @apply bg-accent text-white; }
-  .task-step-body { @apply min-w-0 flex-1 pt-0.5; }
-  .task-step-title { @apply font-semibold; }
-  .task-step.is-done .task-step-title { @apply text-ink-muted; }
+
   /* Пункт, до которого ещё не дошли (чек-лист получения): приглушён, без кнопки. */
-  .task-step.is-later .task-step-title, .task-step.is-later .task-step-mark { @apply text-ink-muted; }
-  .task-step-body > :not(:first-child) { margin-top: .75rem; }
+
   .reply-more > summary { @apply cursor-pointer list-none; }
   /* Таймер — одно целое: «2 д 6 ч» не рвётся на «2 д» и «6 ч» при переносе строки. */
   [data-controller~="timer"] { white-space: nowrap; }
@@ -5482,7 +5416,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .banner-main > .banner-logo { border-radius: 50%; font-size: .75rem; }
   .banner-icon, .notice-icon { @apply inline-flex items-center justify-center rounded-full bg-surface-3 text-ink-muted; }
   .banner--alarm .banner-icon { background: var(--color-danger); color: #fff; }
-  .banner-line { @apply min-w-0 flex-1 truncate; }
+
   .banner-car { @apply font-semibold; }
   .banner-what, .banner-more { @apply text-ink-muted; }
   .banner-time { @apply shrink-0 text-xs text-ink-muted; }
@@ -6557,7 +6491,6 @@ html.is-refreshing .load-line { visibility: hidden; }
 
 @layer components {
 
-
   .auth-page { background-color: var(--color-chrome); }
   .auth-shade { background: linear-gradient(to bottom, rgb(18 18 18 / .55) 0%, rgb(18 18 18 / .78) 100%); }
 
@@ -6887,7 +6820,7 @@ html.is-refreshing .load-line { visibility: hidden; }
 .surface-park .cards .card--req .card-aside { flex-direction: row; white-space: nowrap; align-self: baseline; }
 /* Шаг словом — на линии букв названия: в выравнивании по базовой линии участвуют оба соседа по строке. */
 .surface-park .cards:not(.cards--grid) > .card--req > .card-body { align-self: baseline; }
-.surface-park .cards .card-extra > .card-due { margin-left: auto; font-size: var(--text-sm); white-space: nowrap; }
+
 /* Откуда заявка (x-park.request-source) — своей строкой под номером, а не в ряд с ним. */
 .surface-park .cards .card-extra:has(> .card-source) { flex-wrap: wrap; overflow: visible; row-gap: .125rem; }
 .surface-park .cards .card-extra > .card-source { flex: 1 0 100%; min-width: 0; margin-top: 0; justify-content: flex-start; }
@@ -7180,8 +7113,8 @@ html[data-theme-switch] #header, html[data-theme-switch] #tabbar, html[data-them
   /* Глаз и поворот — сразу на экране, сервер догоняет (photos_controller#hide/#rotate): иконка — по классу плитки,
      поворот — CSS по --turn (четверти) и --fit (вписать боком), пока не пришёл повёрнутый файл. */
   /* Глаз — состояние кадра: открыт — фото видно, перечёркнут — скрыто. */
-  .photo-cell .photo-eye-off, .photo-cell.is-hidden .photo-eye-on, .photo-cell.is-hidden .photo-star { display: none; }
-  .photo-cell.is-hidden .photo-eye-off { display: block; }
+  .photo-cell.is-hidden .photo-star { display: none; }
+
   /* Значки действий кадра — маской из CSS, а не SVG в каждой кнопке: у машины бывает 240 кадров, и четыре SVG на кадр
      давали 300 КБ HTML карточки строки (аудит 20.10.2026). Цвет — currentColor, как у x-ui.icon. */
   .photo-actions .pa-icon { display: block; width: 1rem; height: 1rem; background: currentColor; -webkit-mask: var(--pa) center / contain no-repeat; mask: var(--pa) center / contain no-repeat; }
@@ -7418,10 +7351,10 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
      огромные» — была колонка 56 px и 12 px зазора). Вся шапка — одним размером текста: подпись, адреса, «Копия», тема;
      поля на сенсорном экране остаются 16 px (иначе iOS приближает страницу). */
   .compose-row { @apply relative flex flex-wrap items-start gap-x-2 border-b border-line/60 px-4 py-1 text-base; }
-  .compose-row > .compose-label, .compose-row > .compose-cc-toggle, .compose-row > .compose-value { @apply flex h-9 items-center; }
+  .compose-row > .compose-label, .compose-row > .compose-cc-toggle { @apply flex h-9 items-center; }
   .compose-row:first-child { @apply rounded-t-(--radius-l); }
   .compose-label { @apply shrink-0 text-ink-muted; }
-  .compose-value { @apply min-w-0 flex-1 truncate; }
+
   .compose-input, .compose-from { @apply h-9 min-w-0 flex-1 bg-transparent py-0 text-base text-ink outline-none; border: 0; }
   .compose-from { @apply cursor-pointer appearance-none truncate pr-6; background: transparent var(--i-unfold--888) no-repeat right center / 1rem; }
   .compose-cc-toggle { @apply shrink-0 text-accent-text; }
@@ -7861,8 +7794,7 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
      высоты, с той же квадратной «‹» на том же месте), бар поля — над таб-баром, а с клавиатурой садится на неё (--kb).
      Таб-бар остаётся (18.11.2026): высота экрана — до него, под клавиатурой он и так спрятан (`--tabbar-edge` тогда 0). */
   @media (max-width: 1023.98px) {
-    body.chat-open .header, body.chat-open .footer,
-    body.chat-open nav:has(> .cabinet-pills), body.chat-open .chat-crm-top { display: none; }
+    body.chat-open .header, body.chat-open .footer, body.chat-open .chat-crm-top { display: none; }
     /* Ряд h1 кабинета: имя собеседника и так в баре чата. flex у него утилитой — снимается только !important. */
     body.chat-open #main > .container-site > .has-back { display: none !important; }
     /* Отступы контейнера — утилиты (слой выше): здесь их снимает !important. */
@@ -8075,9 +8007,7 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
      ниже обычной — строка в две строки. */
   @media (max-width: 639.98px) { .btn.todo-btn { width: 5.75rem; height: 2rem; min-height: 0; padding-inline: .5rem; font-size: var(--text-sm); justify-content: center; } }
   /* Кнопка ответа под строкой сделки — справа (16.11.2026, владелец: «все нормальные люди кнопку справа размещают»). */
-  .row-ask { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; padding: 0 1rem .75rem calc(1rem + 4.5rem + .75rem); margin-top: -.375rem; }
-  .row-ask .ask-action-form { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
-  @media (max-width: 639px) { .row-ask { padding-inline-start: calc(1rem + 3.5rem + .75rem); } }
+
   /* «Ждут вас» на «Предложениях» (`x-deal.ask-card`): кадр с названием и ценой, что сделать и срок; кнопки нет — отвечают в сделке. */
   .ask-card { display: flex; flex-direction: column; gap: .75rem; height: 100%; padding: .875rem; @apply surface-group; }
   .ask-card-head { display: flex; align-items: center; gap: .75rem; min-width: 0; }
@@ -8268,7 +8198,7 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
      (15.10.2026) — выделение текста (номера, VIN) у них остаётся. */
   .table tbody tr, .list, .segment, .menu, .combobox-list, .car-field-hints, .search-link, .chat-row { -webkit-touch-callout: none; }
   img, a { -webkit-user-drag: none; }
-  .card input, .card textarea, .row input, .sheet input, .sheet textarea, .field-input, .phase-body { -webkit-user-select: text; user-select: text; }
+  .card input, .card textarea, .row input, .sheet input, .sheet textarea, .field-input { -webkit-user-select: text; user-select: text; }
   /* Номера — данные, не хром: выделяются и копируются. */
   .tag.nums, .chip.nums, .fact.nums, .vincode { -webkit-user-select: text; user-select: text; }
   /* Тема письма в заголовке окна и страницы ветки — данные (27.11.2026, владелец: «почему я не могу в теме письма
@@ -8399,7 +8329,7 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
 /* Ящики почты CRM (13.10.2026): сегмент «Все ящики | offer@ | deal@» над пилюлями — на телефоне во всю ширину, на ПК по
    содержимому; у письма в ленте, где письма разных ящиков, — метка ящика серым перед датой. */
 @layer components {
-  .mail-boxes { @apply w-full sm:inline-grid sm:w-auto; }
+
   .letter-box { color: var(--color-ink-muted); font-size: var(--text-xs); }
 }
 
@@ -8427,7 +8357,7 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .dark .plan-car { color: color-mix(in oklab, var(--cat, var(--color-ink-muted)) 85%, transparent); }
   /* Перебивает `.cat-passenger` / `.cat-unknown` таблиц (там лайм и бледность с !important). */
   .plan-car.cat-passenger, .plan-car.cat-unknown { color: var(--color-ink-muted) !important; opacity: 1; }
-  .plan-full .spot { cursor: pointer; }
+
   .plan-pick .spot-free { cursor: pointer; }
   .plan.is-lifting .spot-car { opacity: .35; }
   .plan.is-lifting .spot-free .spot-bg { fill: var(--color-accent-soft); }
@@ -8458,7 +8388,7 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .plan-tools { display: flex; align-items: center; gap: .5rem; margin-bottom: .75rem; }
   .plan-stage { position: relative; overflow: hidden; @apply surface-group; }
   .plan-stage > .plan { min-height: 16rem; max-height: calc(100dvh - var(--header-edge) - var(--bottom-room) - 10rem); }
-  .plan-page.has-tray .plan-stage > .plan { max-height: calc(100dvh - var(--header-edge) - var(--bottom-room) - 15rem); }
+
   .plan-stage > .plan-edit { height: calc(100dvh - var(--header-edge) - var(--bottom-room) - 10rem); min-height: 20rem; max-height: none; }
   .plan-zoom { position: absolute; right: .75rem; bottom: .75rem; display: flex; flex-direction: column; padding: .25rem; border-radius: 999px; background: color-mix(in oklab, var(--color-surface-2) 92%, transparent); transition: translate .2s var(--ease-out, ease-out); }
   .plan-zoom-btn { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 999px; color: var(--color-ink); transition: background .15s; }
@@ -8528,7 +8458,7 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
    полосой слева, как строка списка. Письмо: кружок, имя, адрес-кому-дата одним серым текстом (переносится), машина ссылкой,
    справа значки ответа и пересылки; текст и вложения — с отступом под имя; документы карточками в две колонки. */
 @layer components {
-  .toolbar-sep { flex: none; width: 1px; height: 1.25rem; margin-inline: .25rem; background: var(--color-line); }
+
   .inbox-list { --inbox-fs: 14px; --inbox-lh: 1.125rem; overflow: hidden; @apply surface-group; }
   /* Компактнее (17.11.2026, владелец: «шрифты чуть больше, чем должны быть», «больше писем на экране»; выбрал 14 из 14 и 13): три
      строки одним кеглем и одним шагом, отступы строки — 8 px. Телефон — от края до края, как блоки CRM (`.page-bleed` ниже). */
@@ -8549,8 +8479,8 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .inbox-row.is-unread .inbox-who { color: var(--color-ink); font-weight: 600; }
   .inbox-to { color: var(--color-ink-muted); }
   .inbox-clip { flex: none; color: var(--color-ink-muted); }
-  .inbox-unsent, .inbox-box { flex: none; font-size: var(--text-sm); }
-  .inbox-box { color: var(--color-ink-muted); }
+  .inbox-unsent { flex: none; font-size: var(--text-sm); }
+
   .inbox-when { flex: none; font-size: var(--text-sm); color: var(--color-ink-muted); }
   .inbox-subj { display: block; margin-top: .125rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--inbox-fs); line-height: var(--inbox-lh); }
   /* Непрочитанное: имя чёрным полужирным, слова письма и время — чёрным обычным (17.11.2026, владелец). */
@@ -8642,10 +8572,9 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   /* Доп. запрос поставщику над письмами (17.11.2026, `x-offer.extra-request`): последний запрос строкой, справа серым — ждём
      ответа или ответили; кнопка своей строкой. */
   .extra-request { display: flex; flex-direction: column; gap: .75rem; }
-  .extra-request-head { display: flex; align-items: baseline; gap: .75rem; }
+
   .extra-request-title { flex: 1 1 auto; min-width: 0; font-size: var(--text-sm); line-height: 1.125rem; color: var(--color-ink-muted); }
-  .extra-request-state { flex: none; font-size: var(--text-sm); color: var(--color-ink-muted); white-space: nowrap; }
-  .extra-request-text { margin-top: .25rem; }
+
   /* Действия карточки писем страницы машины (`x-mail.letters` слот `tools`, 23.11.2026, владелец выбрал из макетов): в строке темы справа
      лаймовыми словами без подложки, как «Изменить» у карточек. */
   .letters-acts { @apply ml-auto flex flex-wrap justify-end gap-x-4 gap-y-1; }
