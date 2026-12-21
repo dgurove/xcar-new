@@ -6673,7 +6673,7 @@ cookie на `.xcar.localhost`. База `xcar_new` (xcar/xcar). Почта ло�
 
 ## Сервер
 
-`ssh xcar-next` (root@200.169.180.17), см. `CONNECT.md`; пароли —
+`ssh xcar-next` (root@94.228.124.57), см. `CONNECT.md`. **Адрес прода — 94.228.124.57** (21.12.2026): прежний 200.169.180.17 из блока, что по реестру числится за США, МегаФон резал как зарубежный (второй пакет приветствия TLS с постквантовым ключом не доходил); прежний пока на сервере и источник исходящих (Мигторг, Carcade, банки пускают по нему), см. `notes/vpn-dostup-2026-12-01.md`; пароли —
 `CONNECT.local.md` вне git. Раскладка `/srv/xcar/{env,releases,current}`,
 данные на втором диске `/srv/xcar/data/*`, бэкапы — restic в S3
 (`deploy/backup.sh`). Домены `xcar.ru`, `crm.xcar.ru`, `park.xcar.ru`, `logistics.xcar.ru`; `garage.xcar.ru` в
