@@ -45,8 +45,9 @@ final class Tasks
         return match ($key) {
             'pickup' => "park_vehicles.state = 'stored' and park_vehicles.sold_at <= '{$soldBefore}' and not exists (select 1 from park_requests r where r.vehicle_id = park_vehicles.id and r.type = 'release' and r.state in ({$open}) and r.planned_at >= '{$today}')",
             'release' => "park_vehicles.state = 'stored' and exists (select 1 from park_requests r where r.vehicle_id = park_vehicles.id and r.type = 'release' and r.state in ({$open}))",
-            'buyer' => "park_vehicles.state = 'stored' and exists (select 1 from vendors vd where vd.id = park_vehicles.vendor_id and vd.release_by_qr)"
-                .' and exists (select 1 from park_passes p where p.vehicle_id = park_vehicles.id and p.submitted_at is not null and p.confirmed_at is null and p.revoked_at is null and p.used_at is null)',
+            // Анкета покупателя ждёт подтверждения страховой (пропуск на получение без сделки XCAR).
+            'buyer' => "park_vehicles.state = 'stored' and exists (select 1 from park_passes p where p.vehicle_id = park_vehicles.id and p.kind = 'release' and p.deal_id is null"
+                .' and p.submitted_at is not null and p.confirmed_at is null and p.revoked_at is null and p.used_at is null)',
             'inspect' => "park_vehicles.state <> 'cancelled' and ".$waiting("t.last_intent = '".Intent::Inspect->value."'"),
             'docs' => "park_vehicles.state <> 'cancelled' and ".$waiting("t.last_intent = '".Intent::Docs->value."'"),
             'reply' => "park_vehicles.state <> 'cancelled' and ".$waiting("(t.last_intent is null or t.last_intent not in ({$special}))"),

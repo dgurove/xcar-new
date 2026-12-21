@@ -56,6 +56,11 @@
     if ($controllers) $keys['data-controller'] = implode(' ', array_unique($controllers));
     if ($actions) $keys['data-action'] = implode(' ', array_unique($actions));
     $attributes = $attributes->except(['data-controller', 'data-action']);
+    // Обязательное поле кита — правилом двери «кнопка неактивна, пока форма не готова» (`lib/form-ready.js`): действует только
+    // у формы с `data-ready`. Даты и телефоны чипами — своим видом, без правила.
+    if ($required && ! in_array($type, ['date', 'datetime-local', 'tel'], true) && ! $attributes->has('data-rule')) {
+        $attributes = $attributes->merge(['data-rule' => 'filled']);
+    }
     $wiring = array_intersect_key($keys, array_flip(['data-controller', 'data-action']));
     // Текстовое поле (название, ФИО, адрес, почта) — в строках `.fields` подпись сверху, значение под ней во всю ширину (04.12.2026,
     // владелец по шторке «Документ об оплате»: «логичнее поле ввода слева сверху подписывать, а не слева — смещается всё в поле»;

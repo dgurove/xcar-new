@@ -287,7 +287,7 @@ class RequestController
     /** @return array<string, list<mixed>> поля приёма */
     private static function intakeRules(): array
     {
-        return ['yard_id' => ['required', 'exists:park_yards,id'], 'spot' => ['nullable', 'string', 'max:16'], 'accepted_at' => ['nullable', 'date']] + self::inspectionRules();
+        return ['yard_id' => ['required', 'exists:park_yards,id'], 'spot' => ['nullable', 'string', 'max:16'], 'accepted_at' => ['nullable', 'date'], 'pass' => ['nullable', 'string', 'max:200']] + self::inspectionRules();
     }
 
     /** Приём из окна действия (`ActWindowController`): заявки нет (отменили, ТС ждут без письма) — она заводится тут же. */
@@ -313,7 +313,7 @@ class RequestController
             $request->user()->parkMoney() || $rate = array_diff_key($rate, array_flip(['storage_rate', 'storage_rate_note']));
             app(UpdateVehicle::class)($req->vehicle, $rate, $request->user());
         }
-        $intake($req->vehicle, $request->user(), Yard::findOrFail($data['yard_id']), isset($data['accepted_at']) ? Carbon::parse($data['accepted_at']) : null, $data, $req, $data['spot'] ?? null);
+        $intake($req->vehicle, $request->user(), Yard::findOrFail($data['yard_id']), isset($data['accepted_at']) ? Carbon::parse($data['accepted_at']) : null, $data, $req, $data['spot'] ?? null, $data['pass'] ?? null);
 
         // Из окна действия: «Принять и сформировать письмо» — письмо вендору следующим шагом того же окна; «Принять без
         // письма» — окно закрывается, акт приёма ждёт задачей.

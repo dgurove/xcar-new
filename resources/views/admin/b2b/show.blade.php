@@ -122,7 +122,7 @@
                             <button type="submit" form="{{ $sid }}-drop" class="b2b-drop" data-turbo-confirm-danger>Убрать</button>
                         </x-slot:tools>
                     @endif
-                    <form method="post" action="{{ $base }}/cells" class="flex flex-col gap-4" data-controller="markup-cell" data-markup-cell-sample-value="{{ $sample($i) }}">
+                    <form data-ready method="post" action="{{ $base }}/cells" class="flex flex-col gap-4" data-controller="markup-cell" data-markup-cell-sample-value="{{ $sample($i) }}">
                         @csrf @method('put')
                         <input type="hidden" name="range" value="{{ $i }}">
                         @if ($bounds)
@@ -166,7 +166,7 @@
             @php $sid = 'b2b-cc-'.$r['key']; @endphp
             <div class="contents" data-controller="sheet" data-action="{{ $sid }}:open@window->sheet#open">
                 <x-ui.sheet :id="$sid" :title="$r['name']">
-                    <form method="post" action="{{ $base }}/conditions/{{ $r['key'] }}" class="flex flex-col gap-4">
+                    <form data-ready method="post" action="{{ $base }}/conditions/{{ $r['key'] }}" class="flex flex-col gap-4">
                         @csrf @method('put')
                         <div class="fields">
                             @if ($r['kind'] === 'own')
@@ -276,7 +276,7 @@
                 <span class="min-w-0 flex-1 text-accent-text">Сотрудник</span>
             </x-ui.sheet-row>
             <x-ui.sheet id="b2b-person-new" title="Новый сотрудник">
-                <form method="post" action="/settings/b2b/{{ $vendor->id }}/people" class="flex flex-col gap-4">
+                <form data-ready method="post" action="/settings/b2b/{{ $vendor->id }}/people" class="flex flex-col gap-4">
                     @csrf
                     <div class="fields">
                         <x-ui.field name="first_name" id="b2b-person-first" sheet="b2b-person-new" label="Имя" required/>

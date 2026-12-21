@@ -3258,8 +3258,12 @@ html.is-refreshing .load-line { visibility: hidden; }
   }
 
   /* Страницы покупателя (x-pickup.layout): колонка до 28rem на фоне страницы, знак сверху. */
-  .pickup-main { @apply mx-auto flex min-h-dvh w-full max-w-md flex-col px-4; padding-top: calc(var(--safe-top) + 1.25rem); padding-bottom: calc(var(--safe-bottom) + 2rem); }
-  .pickup-logo { @apply mb-6 self-center; }
+  .pickup-main { @apply mx-auto flex min-h-dvh w-full max-w-md flex-col px-4; padding-top: calc(var(--safe-top) + .5rem); padding-bottom: calc(var(--safe-bottom) + 2rem); }
+  /* Строка навигации (`x-pickup.nav`), как в iOS: 44 в высоту, «‹» слева, знак по центру, «2 из 4» справа — один центр по вертикали. */
+  .pickup-nav { display: grid; grid-template-columns: minmax(2.75rem, 1fr) auto minmax(2.75rem, 1fr); align-items: center; height: 2.75rem; margin-bottom: 1.25rem; }
+  .pickup-nav-start { justify-self: start; display: flex; }
+  .pickup-nav-end { justify-self: end; display: flex; }
+  .pickup-logo { display: flex; align-items: center; }
   /* Оплата по ссылке (`site/pay/show`, 02.12.2026, макет А владельца): «что» строкой, сумма крупно (по выбранному способу,
      `pay#roll`), способ выбором строками с радио, почта, одна кнопка. */
   .pay-what { display: flex; align-items: center; gap: .75rem; padding: .75rem; @apply surface-group; }
@@ -3425,21 +3429,69 @@ html.is-refreshing .load-line { visibility: hidden; }
   .form-row.is-invalid .form-row-label, .form-row-error { @apply text-danger; }
   .form-row-error { @apply text-sm; }
   .form-row:focus-within .form-row-label { @apply text-accent-text; }
-  /* Лента дней: две недели кнопками-календариками, листается пальцем. */
-  .day-strip { @apply -mx-4 flex gap-2 overflow-x-auto px-4 pb-1; scrollbar-width: none; scroll-snap-type: x proximity; }
-  .day-strip::-webkit-scrollbar { display: none; }
-  .day-pick { @apply relative shrink-0 cursor-pointer select-none; scroll-snap-align: start; }
-  .day-pick input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
-  .day-pick span { @apply flex w-16 flex-col items-center gap-0.5 rounded-(--radius-l) bg-surface py-2.5 text-ink; }
-  .day-pick small { @apply text-xs text-ink-muted; }
-  .day-pick b { @apply text-lg font-semibold; }
-  .day-pick input:checked + span { background: var(--color-chrome); color: #fff; }
-  .day-pick input:checked + span small { color: rgb(255 255 255 / .7); }
-  .dark .day-pick input:checked + span { background: #fff; color: var(--color-chrome); }
-  .dark .day-pick input:checked + span small { color: rgb(0 0 0 / .55); }
-  .day-pick-date { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 1; }
-  .day-pick span > svg { @apply my-[3px] text-ink-muted; }
-  .day-pick input:focus-visible + span { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+  /* Анкета и QR-код по шагам (21.12.2026, владелец выбрал «А» по макету `notes/mockups/park-qr-steps-v3-2026-12-21.html`):
+     обложка с фото ТС во всю ширину от верха экрана, фиксированной высоты, середина кадра видна; название белым по затемнению;
+     страница листом наезжает на фото. Шаги: крупный заголовок, плашки полей, «Далее» внизу под пальцем над растушёвкой,
+     «‹» стеклянным кружком и «2 из 4» сверху. На шагах после первого обложки нет (`html.pickup-later`). */
+  .pickup-hero { position: relative; max-width: 28rem; margin-inline: auto; height: calc(var(--safe-top) + 13.5rem); background: #1c1c1e var(--hero) center / cover no-repeat; }
+  .pickup-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgb(0 0 0 / .45), rgb(0 0 0 / 0) 32%, rgb(0 0 0 / 0) 42%, rgb(0 0 0 / .72)); }
+  .pickup-hero-logo { position: absolute; z-index: 1; left: 50%; top: calc(var(--safe-top) + 1.25rem); height: 1.75rem; width: auto; transform: translateX(-50%); }
+  .pickup-hero-name { position: absolute; z-index: 1; left: 1.25rem; right: 1.25rem; bottom: 2.75rem; color: #fff; font-size: 1.5rem; line-height: 1.75rem; font-weight: 600; text-shadow: 0 1px 12px rgb(0 0 0 / .3); }
+  .pickup-main--hero { position: relative; z-index: 1; margin-top: -1.75rem; padding-top: 1.75rem; border-radius: 1.75rem 1.75rem 0 0; background: var(--color-ground); min-height: calc(100dvh - var(--safe-top) - 11.75rem); }
+  .pickup-main--hero .pickup-nav { display: none; }
+  html.pickup-later .pickup-hero { display: none; }
+  html.pickup-later .pickup-main--hero { margin-top: 0; border-radius: 0; padding-top: calc(var(--safe-top) + .5rem); min-height: 100dvh; }
+  html.pickup-later .pickup-main--hero .pickup-nav { display: grid; }
+  html.pickup-later .pickup-name { display: none; }
+  body.pickup-page { display: flow-root; }
+  @media (min-width: 640px) {
+    .pickup-hero { margin-top: 1.5rem; border-radius: 1.75rem 1.75rem 0 0; overflow: hidden; height: 15rem; }
+    .pickup-hero-logo { top: 1.25rem; }
+  }
+  .pickup-name { font-size: 1.5rem; line-height: 1.75rem; font-weight: 600; padding: 0 .25rem 1rem; }
+  .pickup-title { font-size: 1.75rem; line-height: 2.125rem; font-weight: 600; padding: 0 .25rem; }
+  .pickup-form { position: relative; display: flex; flex: 1; flex-direction: column; }
+  .pickup-step { flex: 1; }
+  .pickup-step .form-row { padding: .625rem 1rem .6875rem; }
+  .pickup-step .form-row-input { font-size: 17px; line-height: 1.375rem; }
+  .pickup-step .row { min-height: 3.25rem; font-size: 17px; }
+  .pickup-back { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 999px; @apply surface-float; }
+  .pickup-back[hidden], .pickup-count[hidden] { display: none; }
+  .pickup-count { padding-right: .25rem; font-size: var(--text-base); line-height: 1.25rem; color: var(--color-ink-muted); white-space: nowrap; }
+  .pickup-foot { position: sticky; bottom: 0; z-index: 2; margin: 1.5rem -1rem 0; padding: 1rem 1rem calc(var(--safe-bottom) + 1rem); background: linear-gradient(to top, var(--color-ground) 70%, transparent); }
+  .pickup-next { width: 100%; min-height: 3.25rem; border-radius: 999px; font-size: 17px; }
+  /* Кнопка неактивна, пока форма не готова (`form[data-ready]`, `lib/form-ready.js`; шаги анкеты — `stepper_controller`). */
+  .btn.is-off { opacity: .45; box-shadow: none; cursor: default; }
+  .pickup-legal { font-size: var(--text-sm); line-height: 1.125rem; color: var(--color-ink-muted); text-align: center; padding: 0 .75rem .75rem; }
+  .pickup-quiet { display: block; margin-top: .5rem; text-align: center; color: var(--color-ink); padding: .5rem; }
+  .pickup-cal { @apply surface-group; padding: .875rem .75rem .625rem; }
+  .pickup-cal calendar-month::part(button) { width: 2.5rem; height: 2.5rem; font-size: 19px; }
+  .pickup-cal.is-invalid { box-shadow: inset 0 0 0 1.5px var(--color-danger); }
+  .pickup-day-error { padding: .5rem .5rem 0; }
+  /* Месяц словом над сеткой, без выпадающих списков: две недели вперёд — листать стрелками. */
+  .pickup-cal .date-cal::part(header) { padding: 0 .25rem .5rem; }
+  .pickup-month { font-size: 17px; font-weight: 600; }
+  .pickup-cal calendar-month { margin-top: -.875rem; }
+  .form-row.is-invalid:focus-within .form-row-label, .pickup-step .form-row.is-invalid .form-row-label { color: var(--color-danger); }
+  /* «Отправить на почту»: поле другой почты — только когда выбрана «Другая почта». */
+  .pickup-tip { font-size: var(--text-base); line-height: 1.25rem; color: var(--color-ink-muted); padding: .75rem 1rem 0; }
+  .pickup-closed { display: flex; align-items: center; gap: .75rem; padding: 1rem; @apply surface-group; }
+  .pickup-empty { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; padding-bottom: 4rem; text-align: center; color: var(--color-ink-muted); }
+  .pickup-empty .pickup-title { color: var(--color-ink); margin-top: .5rem; }
+  .pickup-empty-icon { display: grid; place-items: center; width: 4rem; height: 4rem; border-radius: 999px; background: var(--color-danger); color: #fff; }
+  /* Билет QR-кода, как в Wallet: факты сеткой, перфорация с вырезами цвета страницы, QR на белом, состояние словом. */
+  .pass-ticket { @apply surface-group; overflow: hidden; }
+  .pass-when { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: 1rem 1rem .25rem 1.25rem; }
+  .pass-when-day { font-size: 1.25rem; line-height: 1.625rem; font-weight: 600; }
+  .pass-people { display: flex; flex-direction: column; gap: .25rem; padding: .375rem 1.25rem 1.125rem; font-size: 17px; line-height: 1.375rem; }
+  .pass-person { display: flex; justify-content: space-between; gap: .75rem; }
+  .pass-perf { position: relative; margin: 0 1.5rem; border-top: 2px dashed var(--color-line); }
+  .pass-perf::before, .pass-perf::after { content: ""; position: absolute; top: -.75rem; width: 1.375rem; height: 1.375rem; border-radius: 999px; background: var(--color-ground); }
+  .pass-perf::before { left: -2.25rem; }
+  .pass-perf::after { right: -2.25rem; }
+  .pass-ticket .pass-qr { width: min(15rem, 70vw); margin: 1.375rem auto .375rem; padding: .625rem; border-radius: 1rem; }
+  .pass-ticket .pass-qr--last { margin-bottom: 1.375rem; }
+  .pass-ticket .pass-state { justify-content: center; padding: .75rem 1rem 1.25rem; font-size: 17px; }
 
   /* Сканер QR (resources/js/qr/scanner.js), как камера iOS: видео во весь экран, окно с лаймовыми уголками и
      затемнением вокруг (код всё равно ищется по всему кадру — окно только подсказка глазу), сверху «закрыть» и

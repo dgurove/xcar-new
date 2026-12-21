@@ -33,14 +33,14 @@
                     <div class="step-head">
                         <span class="step-title">{{ $step->title }}</span>
                     </div>
-                @elseif ($step->key === 'buyer' && $step->state === Step::TODO)
-                    {{-- Анкета покупателя (выдача по QR): не текущий шаг, но с делом — ссылка или «Страховая подтвердила». --}}
+                @elseif (in_array($step->key, ['buyer', 'owner'], true) && $step->state === Step::TODO)
+                    {{-- Анкета покупателя (выдача по QR) или собственника (сдача): не текущий шаг, но с делом — ссылка или «Страховая подтвердила». --}}
                     <div class="step-head">
                         <span class="step-title">{{ $step->title }}</span>
                         @if ($step->at)<span class="fact nums">{{ \App\Support\Ago::html($step->at, true, words: false) }}</span>@endif
                         @foreach ($step->chips as $chip)<span class="fact">{{ $chip }}</span>@endforeach
                     </div>
-                    @include('park.vehicles.steps.buyer')
+                    @include('park.vehicles.steps.'.$step->key)
                 @elseif ($step->key === 'reply')
                     {{-- Письмо, которое ждёт ответа: строкой; ответить — плашкой «Ждут от нас» сверху дела (`park/vehicles/now`). --}}
                     <div class="step-head"><span class="step-title">{{ $step->title }}</span>@if ($step->at)<span class="fact nums">{{ \App\Support\Ago::html($step->at, true, words: false) }}</span>@endif</div>

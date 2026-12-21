@@ -51,7 +51,7 @@
                 <x-ui.check name="buyer_pays_late" :checked="$vendor->buyer_pays_late">Опоздавший покупатель платит</x-ui.check>
                 <div class="fields" data-late><x-ui.field name="buyer_rate_multiplier" label="Множитель, × прайс" :value="\App\Support\Qty::format($vendor->buyer_rate_multiplier)"/></div>
                 <x-ui.check name="release_without_payment" :checked="$vendor->release_without_payment">Выдавать без оплаты</x-ui.check>
-                <x-ui.check name="release_by_qr" :checked="$vendor->release_by_qr">Выдача по QR</x-ui.check>
+                <x-ui.check name="qr" :checked="$vendor->usesQr()">Анкеты и QR</x-ui.check>
                 <x-ui.check name="auto_sale" :checked="$vendor->auto_sale">Сразу в продажу</x-ui.check>
             </div>
             <div class="list-head">Заявки на приёмку</div>

@@ -68,14 +68,14 @@ final class Release
                 } else {
                     $code = Pass::codeFrom((string) ($qr['pass'] ?? ''));
                     $pass = $code ? Pass::where('code', $code)->lockForUpdate()->first() : null;
-                    if (! $pass || $pass->vehicle_id !== $vehicle->id || ! $pass->isLive()) {
+                    if (! $pass || $pass->isIntake() || $pass->vehicle_id !== $vehicle->id || ! $pass->isLive()) {
                         throw ValidationException::withMessages(['pass' => 'Нужен QR покупателя или выдача без QR с причиной']);
                     }
                     if (! $pass->isConfirmed()) {
                         if (empty($qr['confirm'])) {
                             throw ValidationException::withMessages(['pass' => 'Страховая ещё не подтвердила покупателя']);
                         }
-                        ($this->confirm)($pass, $by, 'устно, при выдаче');
+                        ($this->confirm)($pass, $by, 'устно, при выдаче', notify: false);
                     }
                     $pass->update(['used_at' => now(), 'used_by' => $by->id]);
                 }

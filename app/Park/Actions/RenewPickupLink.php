@@ -10,22 +10,24 @@ use App\Users\User;
 use Illuminate\Support\Facades\DB;
 
 /**
- * «Отключить и выдать новую»: ссылку переслали не тому или потеряли. Живой пропуск гаснет, у ТС новый код анкеты,
- * прежний остаётся в ленте (`old`) — по нему анкета отвечает «ссылка больше не действует», а не «код не найден».
+ * «Отключить и выдать новую»: ссылку переслали не тому или потеряли, страховая ответила «не тот человек». Живой пропуск
+ * этого вида гаснет, у ТС новый код анкеты, прежний остаётся в ленте (`old`) — по нему анкета отвечает «ссылка больше не
+ * действует», а не «код не найден». Анкета покупателя — `pickup_code`, собственника — `dropoff_code` (21.12.2026).
  */
 final class RenewPickupLink
 {
-    public function __invoke(Vehicle $vehicle, ?User $by): void
+    public function __invoke(Vehicle $vehicle, ?User $by, string $kind = Pass::RELEASE): void
     {
-        DB::transaction(function () use ($vehicle, $by) {
-            $old = $vehicle->pickup_code;
-            $vehicle->revokePass('ссылка заменена');
+        $column = $kind === Pass::INTAKE ? 'dropoff_code' : 'pickup_code';
+        DB::transaction(function () use ($vehicle, $by, $kind, $column) {
+            $old = $vehicle->{$column};
+            $vehicle->revokePass('ссылка заменена', $kind);
             do {
                 $code = Pass::freshCode();
-            } while (Vehicle::withoutGlobalScope(City::SCOPE)->where('pickup_code', $code)->exists());
-            $vehicle->forceFill(['pickup_code' => $code])->saveQuietly();
+            } while (Vehicle::withoutGlobalScope(City::SCOPE)->where($column, $code)->exists());
+            $vehicle->forceFill([$column => $code])->saveQuietly();
             if ($old) {
-                $vehicle->log(EventType::PickupLinkRenewed, $by, ['old' => $old]);
+                $vehicle->log($kind === Pass::INTAKE ? EventType::DropoffLinkRenewed : EventType::PickupLinkRenewed, $by, ['old' => $old]);
             }
         });
     }

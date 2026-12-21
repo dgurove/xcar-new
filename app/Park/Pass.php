@@ -4,6 +4,7 @@ namespace App\Park;
 
 use App\Mail\Message;
 use App\Offers\Deal;
+use App\Support\Ago;
 use App\Support\FastAttributes;
 use App\Support\Surface;
 use App\Users\User;
@@ -12,17 +13,23 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Пропуск на получение ТС: анкета покупателя и код QR. Заводится, когда покупатель отправил анкету по ссылке
- * `Vehicle::pickupUrl()`; работает после подтверждения страховой (`confirmed_at`), гаснет при выдаче (`used_at`),
- * отказе покупателя или «не покупатель» (`revoked_at`). Живой у ТС один — `Vehicle::pass()`.
+ * Пропуск с QR, двух видов (`kind`). **Получение** (`release`): анкета покупателя по ссылке `Vehicle::pickupUrl()`;
+ * работает после подтверждения страховой (`confirmed_at`), гаснет при выдаче (`used_at`), отказе покупателя или «не
+ * покупатель» (`revoked_at`); живой у ТС один — `Vehicle::pass()`. **Сдача** (`intake`, 21.12.2026): анкета собственника по
+ * ссылке `Vehicle::dropoffUrl()` — сам собственник или его представитель (`name`, `phone`, `email`) и водитель, если везёт
+ * не он (`driver_*`), день приезда — `pickup_on`; работает сразу, гаснет приёмом ТС; живой — `Vehicle::intakePass()`.
  */
-#[Fillable(['vehicle_id', 'code', 'name', 'phone', 'email', 'pickup_on', 'submitted_at', 'confirmed_at', 'confirmed_by', 'confirm_note',
+#[Fillable(['vehicle_id', 'kind', 'code', 'name', 'phone', 'email', 'driver_name', 'driver_phone', 'pickup_on', 'submitted_at', 'confirmed_at', 'confirmed_by', 'confirm_note',
     'request_message_id', 'mailed_at', 'used_at', 'used_by', 'revoked_at', 'revoke_reason', 'deal_id', 'planned_at'])]
 class Pass extends Model
 {
     use FastAttributes;
 
     protected $table = 'park_passes';
+
+    public const RELEASE = 'release';
+
+    public const INTAKE = 'intake';
 
     /** Crockford base32 без I, L, O, U: код читают глазами и вводят руками, путать нечего. */
     private const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
@@ -77,6 +84,17 @@ class Pass extends Model
         return $this->deal_id !== null;
     }
 
+    public function isIntake(): bool
+    {
+        return $this->kind === self::INTAKE;
+    }
+
+    /** Кто привезёт: водитель, если указан, иначе сам собственник или его представитель. */
+    public function bringer(): string
+    {
+        return $this->driver_name ?: $this->name;
+    }
+
     public function confirmer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'confirmed_by');
@@ -111,13 +129,50 @@ class Pass extends Model
     /** Состояние словом и тоном: для анкеты, страницы скана и сканера. */
     public function status(): array
     {
+        if ($this->isIntake()) {
+            return match (true) {
+                (bool) $this->used_at => ['ТС принято', 'closed'],
+                (bool) $this->revoked_at => ['Недействителен', 'danger'],
+                default => [$this->awaited() ?? 'Можно привозить', 'open'],
+            };
+        }
+
         return match (true) {
             (bool) $this->used_at => ['Выдан', 'closed'],
             (bool) $this->revoked_at => ['Недействителен', 'danger'],
-            $this->isDeal() => ['Можно забирать', 'open'],
-            $this->isConfirmed() => ['Подтверждено', 'open'],
+            $this->isDeal(), $this->isConfirmed() => ['Можно забирать', 'open'],
             default => ['Ждём подтверждения страховой', 'urgent'],
         };
+    }
+
+    /** «Ждём сегодня», «Ждём во вторник, 22 декабря»; день прошёл или не назван — null. */
+    public function awaited(): ?string
+    {
+        $day = $this->pickup_on?->copy()->startOfDay();
+        if (! $day || $day->lt(today())) {
+            return null;
+        }
+        if ($day->isToday() || $day->isTomorrow()) {
+            return 'Ждём '.($day->isToday() ? 'сегодня' : 'завтра');
+        }
+        $weekday = ['в понедельник', 'во вторник', 'в среду', 'в четверг', 'в пятницу', 'в субботу', 'в воскресенье'][$day->dayOfWeekIso - 1];
+
+        return 'Ждём '.$weekday.', '.$day->isoFormat('D MMMM');
+    }
+
+    /**
+     * День словами для людей со стороны (21.12.2026, владелец: «не 23.12, а 23 декабря»): «Среда, 23 декабря», по сделке со
+     * временем — «Среда, 23 декабря, 14:00». У сотрудников — по-прежнему «23.12» (`Ago`).
+     */
+    public function dayWords(): ?string
+    {
+        $when = $this->planned_at ?? $this->pickup_on;
+        if (! $when) {
+            return null;
+        }
+        $text = \Illuminate\Support\Str::ucfirst($when->isoFormat('dddd, D MMMM'));
+
+        return $this->planned_at ? $text.', '.$when->format('H:i') : $text;
     }
 
     /** Когда заберут словами: анкета — день, сделка — день и время, если менеджер его назвал; иначе null. */
@@ -129,7 +184,12 @@ class Pass extends Model
     /** «Иванов И. И.» — на странице, которую откроет любой, кто отсканирует код. */
     public function shortName(): string
     {
-        $parts = preg_split('/\s+/u', trim($this->name)) ?: [];
+        return self::shorten($this->name);
+    }
+
+    public static function shorten(?string $name): string
+    {
+        $parts = preg_split('/\s+/u', trim((string) $name)) ?: [];
         $first = array_shift($parts) ?? '';
 
         return trim($first.' '.implode(' ', array_map(fn ($p) => mb_substr($p, 0, 1).'.', $parts)));

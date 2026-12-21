@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Admin\CleanPhotoController;
 use App\Http\Admin\UserController;
 use App\Http\Cabinet\BuyerController;
 use App\Http\Cabinet\BuyerInterestController;
@@ -12,6 +13,7 @@ use App\Http\Cabinet\InviteController;
 use App\Http\Cabinet\ListsController;
 use App\Http\Cabinet\MoneyController;
 use App\Http\Cabinet\NotificationController;
+use App\Http\Cabinet\PartyCardController;
 use App\Http\Cabinet\PassportScanController;
 use App\Http\Cabinet\ProfileController;
 use App\Http\Cabinet\RegionController;
@@ -73,10 +75,13 @@ Route::view('/privacy', 'site.pages.obrabotka-dannyh');
 Route::view('/terms', 'site.pages.soglashenie');
 Route::view('/company', 'site.pages.o-kompanii');
 Route::view('/consent', 'site.pages.soglasie');
-// Выдача по QR: анкета покупателя по ссылке от страховой и страница, которую открывает камера по QR пропуска.
-Route::get('/pickup/{code}', [PickupController::class, 'show'])->where('code', '[0-9A-Za-z]{20}')->middleware('throttle:60,1');
-Route::post('/pickup/{code}', [PickupController::class, 'store'])->where('code', '[0-9A-Za-z]{20}')->middleware('throttle:5,1');
-Route::post('/pickup/{code}/resend', [PickupController::class, 'resend'])->where('code', '[0-9A-Za-z]{20}')->middleware('throttle:3,10');
+// Анкеты и QR стоянки: анкета покупателя (получение) и собственника (сдача) по ссылке от страховой и страница, которую
+// открывает камера по QR пропуска. Вид — `kind` в `defaults`.
+foreach (['pickup' => 'release', 'dropoff' => 'intake'] as $path => $kind) {
+    Route::get("/{$path}/{code}", [PickupController::class, 'show'])->where('code', '[0-9A-Za-z]{20}')->defaults('kind', $kind)->middleware('throttle:60,1');
+    Route::post("/{$path}/{code}", [PickupController::class, 'store'])->where('code', '[0-9A-Za-z]{20}')->defaults('kind', $kind)->middleware('throttle:5,1');
+    Route::post("/{$path}/{code}/resend", [PickupController::class, 'resend'])->where('code', '[0-9A-Za-z]{20}')->defaults('kind', $kind)->middleware('throttle:3,10');
+}
 // В QR адрес заглавными (буквенно-цифровой режим, крупные модули) — путь /P/…, руками набирают /p/….
 Route::get('/pass/{code}', [PickupController::class, 'dealPass'])->where('code', '[0-9A-Za-z]{20}')->middleware('throttle:60,1');
 Route::get('/p/{code}', [PickupController::class, 'scanned'])->where('code', '[0-9A-Za-z]{20}')->middleware('throttle:60,1');
@@ -185,18 +190,18 @@ Route::middleware(['auth', 'wall'])->group(function () {
         Route::post('/parties/{party}/passport/{page}/rotate', [PassportScanController::class, 'rotate'])->whereIn('page', ['main', 'reg'])->middleware('throttle:30,1');
         Route::get('/parties/{party}/passport.pdf', [PassportScanController::class, 'pdf']);
         // Карточка организации файлами (27.11.2026): у ИП и организации — вместо полей, внесём мы.
-        Route::post('/parties/{party}/card', [\App\Http\Cabinet\PartyCardController::class, 'store'])->middleware('throttle:30,1');
-        Route::delete('/parties/{party}/card/{media}', [\App\Http\Cabinet\PartyCardController::class, 'destroy'])->whereNumber('media');
-        Route::get('/parties/{party}/card/live', [\App\Http\Cabinet\PartyCardController::class, 'live']);
-        Route::post('/parties/{party}/card/read', [\App\Http\Cabinet\PartyCardController::class, 'reread'])->middleware('throttle:10,1');
-        Route::post('/parties/{party}/card/{media}/rotate', [\App\Http\Cabinet\PartyCardController::class, 'rotate'])->whereNumber('media')->middleware('throttle:30,1');
+        Route::post('/parties/{party}/card', [PartyCardController::class, 'store'])->middleware('throttle:30,1');
+        Route::delete('/parties/{party}/card/{media}', [PartyCardController::class, 'destroy'])->whereNumber('media');
+        Route::get('/parties/{party}/card/live', [PartyCardController::class, 'live']);
+        Route::post('/parties/{party}/card/read', [PartyCardController::class, 'reread'])->middleware('throttle:10,1');
+        Route::post('/parties/{party}/card/{media}/rotate', [PartyCardController::class, 'rotate'])->whereNumber('media')->middleware('throttle:30,1');
     });
 
     Route::get('/account/invoices/{invoice}/pdf', [MoneyController::class, 'pdf']);
     // Документы и файлы с закрытого диска — на любом хосте.
     Route::get('/files/{media}', [FileController::class, 'show']);
     // Кадр без водяного знака — сотруднику и менеджеру, что уже ответил по машине (`Media\CleanFor`, `MediaUrl`), на любом хосте.
-    Route::get('/clean/{media}/{size?}', [\App\Http\Admin\CleanPhotoController::class, 'show'])->whereNumber('media')->whereIn('size', ['320', '640', '960', 'jpg']);
+    Route::get('/clean/{media}/{size?}', [CleanPhotoController::class, 'show'])->whereNumber('media')->whereIn('size', ['320', '640', '960', 'jpg']);
     // Кадр медиатеки JPEG-ом для «Скачать» в просмотре фото (`/media`, `/hot` — webp с диска мимо PHP).
     Route::get('/jpg/{path}', [JpegController::class, 'show'])->where('path', '(media|hot)/.+\.webp');
 

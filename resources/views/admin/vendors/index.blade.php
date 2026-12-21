@@ -12,7 +12,7 @@
     <div class="list">
         <div data-controller="sheet" data-action="vendor-new:open@window->sheet#open" class="contents">
             <x-ui.sheet id="vendor-new" title="Новый вендор">
-                <form method="post" action="/settings/vendors" class="flex flex-col gap-4">
+                <form data-ready method="post" action="/settings/vendors" class="flex flex-col gap-4">
                     @csrf
                     <div class="fields">
                         <x-ui.field name="name" label="Название" required/>

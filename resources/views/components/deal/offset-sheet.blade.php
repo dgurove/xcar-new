@@ -15,7 +15,7 @@
 @endphp
 <div class="contents" data-controller="sheet" data-action="{{ $id }}:open@window->sheet#open">
     <x-ui.sheet :id="$id" :title="$dkp ? 'Взаимозачёт со страховой' : 'Сумма поставщику'">
-        <form method="post" action="/work/deals/{{ $deal->id }}/owner-price" class="flex flex-col gap-4" data-controller="offset" data-offset-cost-value="{{ $cost }}" data-action="input->offset#calc">
+        <form data-ready method="post" action="/work/deals/{{ $deal->id }}/owner-price" class="flex flex-col gap-4" data-controller="offset" data-offset-cost-value="{{ $cost }}" data-action="input->offset#calc">
             @csrf @method('put')
             <input type="hidden" name="_sheet" value="{{ $id }}">
             <div class="list">

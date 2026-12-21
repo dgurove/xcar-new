@@ -29,7 +29,7 @@
         <div data-controller="sheet" data-action="{{ $ev }}refusal:open@window->sheet#open" class="contents">
             <x-ui.sheet :id="$ev.'refusal'" title="Покупатель отказался">
                 {{-- Приехал, посмотрел и не взял: продажа снимается, ТС снова просто стоит, дальше письмо вендору. --}}
-                <form method="post" action="/requests/{{ $req->id }}/refuse" class="flex flex-col gap-3">
+                <form data-ready method="post" action="/requests/{{ $req->id }}/refuse" class="flex flex-col gap-3">
                     @csrf
                     <x-ui.field name="reason" label="Почему отказался" type="textarea" required/>
                     <x-ui.sheet-foot>Записать отказ</x-ui.sheet-foot>

@@ -10,6 +10,7 @@ use App\Billing\Party;
 use App\Billing\StorageDays;
 use App\Cars\DamageZone;
 use App\Cars\OnCar;
+use App\Cars\Settlement;
 use App\Cars\Vin\VinDecoder;
 use App\Live\Publisher;
 use App\Live\Topics;
@@ -43,7 +44,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
     'contact_name', 'contact_phone', 'flags', 'docs_required', 'value', 'policy_no', 'city_id',
     'cancelled_at', 'cancel_reason', 'spot', 'mileage', 'fuel',
     'owner_party_id', 'contract_kind', 'contract_no', 'contract_at', 'assigned_price', 'storage_rate', 'storage_rate_note', 'storage_total', 'storage_billed_until', 'pts', 'sts', 'body_no', 'chassis_no',
-    'sold_at', 'sold_message_id', 'buyer_free_until', 'pickup_name', 'pickup_phone', 'pickup_code', 'buyer_party_id', 'billing_cadence'])]
+    'sold_at', 'sold_message_id', 'buyer_free_until', 'pickup_name', 'pickup_phone', 'pickup_code', 'dropoff_code', 'buyer_party_id', 'billing_cadence'])]
 class Vehicle extends Model
 {
     use OnCar;
@@ -218,12 +219,18 @@ class Vehicle extends Model
     }
 
     /**
-     * Выдача только по QR — у вендора включено или на машину есть живой пропуск нашей сделки (18.10.2026: выдаём нашему
-     * менеджеру или его покупателю по QR из сделки, `SyncParkRelease`).
+     * Выдача по QR — на машину есть живой пропуск нашей сделки (18.10.2026: выдаём нашему менеджеру или его покупателю по QR
+     * из сделки, `SyncParkRelease`), или у вендора анкеты и QR (`Vendor::usesQr`), а ссылку на анкету покупателя уже
+     * завели (ушла страховой на «продано» или сотрудник завёл руками). Проданные до включения ссылки не получали и выдаются
+     * как раньше (21.12.2026, владелец: «для новых»). `sold_at` — дата без времени, по ней момент включения не сравнить.
      */
     public function releasesByQr(): bool
     {
-        return (bool) $this->vendor?->release_by_qr || $this->dealPass() !== null;
+        if ($this->dealPass() !== null) {
+            return true;
+        }
+
+        return (bool) $this->vendor?->usesQr() && ($this->pickup_code !== null || $this->pass() !== null);
     }
 
     /** Живой (не погашенный и не выданный) пропуск сделки XCAR. Один запрос на экземпляр: экран дела спрашивает его по 4–5 раз. */
@@ -265,9 +272,42 @@ class Vehicle extends Model
         return $this->pickup_code ? Surface::Site->url('/pickup/'.$this->pickup_code) : null;
     }
 
+    /**
+     * Куда ехать человеку со стороны (анкеты, QR-код, 21.12.2026): стоит — её парковка; ждут — парковка заявки на приём,
+     * иначе домашняя парковка вендора.
+     */
+    public function destination(): ?Yard
+    {
+        return $this->yard ?? $this->openRequest(RequestType::Intake)?->yard ?? $this->vendor?->homeYard;
+    }
+
+    /** Ссылка на анкету собственника (сдача на стоянку, 21.12.2026): одна на ТС, код при первой нужде; заменить — `RenewPickupLink`. */
+    public function dropoffUrl(): string
+    {
+        if (! $this->dropoff_code) {
+            do {
+                $code = Pass::freshCode();
+            } while (self::withoutGlobalScope(City::SCOPE)->where('dropoff_code', $code)->exists());
+            $this->forceFill(['dropoff_code' => $code])->saveQuietly();
+        }
+
+        return Surface::Site->url('/dropoff/'.$this->dropoff_code);
+    }
+
+    public function dropoffLink(): ?string
+    {
+        return $this->dropoff_code ? Surface::Site->url('/dropoff/'.$this->dropoff_code) : null;
+    }
+
+    /** Пропуска на получение (сделки и анкеты покупателя); пропуска на сдачу — `intakePasses`. */
     public function passes(): HasMany
     {
-        return $this->hasMany(Pass::class)->latest('id');
+        return $this->hasMany(Pass::class)->where('kind', Pass::RELEASE)->latest('id');
+    }
+
+    public function intakePasses(): HasMany
+    {
+        return $this->hasMany(Pass::class)->where('kind', Pass::INTAKE)->latest('id');
     }
 
     /** Живой пропуск: последний не отозванный (выданный тоже — он и показывает «Выдан»). */
@@ -276,10 +316,17 @@ class Vehicle extends Model
         return $this->passes()->whereNull('revoked_at')->first();
     }
 
-    /** Отказ покупателя, «не продано», «не покупатель»: пропуск гаснет, анкета по той же ссылке снова пустая. */
-    public function revokePass(string $reason): void
+    /** Пропуск на сдачу: последний не отозванный (принятой ТС — тоже, он показывает «ТС принято»). */
+    public function intakePass(): ?Pass
     {
-        $this->passes()->whereNull('revoked_at')->whereNull('used_at')->update(['revoked_at' => now(), 'revoke_reason' => mb_substr($reason, 0, 255)]);
+        return $this->intakePasses()->whereNull('revoked_at')->first();
+    }
+
+    /** Отказ покупателя, «не продано», «не покупатель»: пропуск гаснет, анкета по той же ссылке снова пустая. */
+    public function revokePass(string $reason, string $kind = Pass::RELEASE): void
+    {
+        ($kind === Pass::INTAKE ? $this->intakePasses() : $this->passes())->whereNull('revoked_at')->whereNull('used_at')
+            ->update(['revoked_at' => now(), 'revoke_reason' => mb_substr($reason, 0, 255)]);
     }
 
     /** Телефон покупателя для `tel:` — нормализованный или как записан. */
@@ -385,7 +432,7 @@ class Vehicle extends Model
     /** Город ТС (`CityGuess`): по парковке, вендору или решению человека — столбец «Город» выгрузки. */
     public function city(): BelongsTo
     {
-        return $this->belongsTo(\App\Cars\Settlement::class, 'city_id');
+        return $this->belongsTo(Settlement::class, 'city_id');
     }
 
     /** Скрытие кадра — показ в продаже (CRM), дело на парковке видит все кадры. */

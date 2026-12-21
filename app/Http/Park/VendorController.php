@@ -171,7 +171,7 @@ class VendorController
             'buyer_pays_late' => ['boolean'],
             'billing_edo' => ['boolean'],
             'release_without_payment' => ['boolean'],
-            'release_by_qr' => ['boolean'],
+            'qr' => ['boolean'],
             'auto_sale' => ['boolean'],
             'buyer_rate_multiplier' => ['required', 'numeric', 'between:0,20'],
             'billing_cadence' => ['required', Rule::enum(Cadence::class)],
@@ -192,7 +192,7 @@ class VendorController
             return back()->withInput()->withErrors(['park_senders' => $taken]);
         }
         $requisites = $data['party'] ?? [];
-        unset($data['party']);
+        unset($data['party'], $data['qr']);
         $vendor->update(array_merge($data, [
             'park_senders' => $senders,
             'intake_docs' => array_values($data['intake_docs'] ?? []),
@@ -201,7 +201,8 @@ class VendorController
             'buyer_pays_late' => $request->boolean('buyer_pays_late'),
             'billing_edo' => $request->boolean('billing_edo'),
             'release_without_payment' => $request->boolean('release_without_payment'),
-            'release_by_qr' => $request->boolean('release_by_qr'),
+            // Анкеты и QR — с момента включения: на прежние заявки и продажи не отвечаем; выключили — пусто.
+            'qr_since' => $request->boolean('qr') ? ($vendor->qr_since ?? now()) : null,
             'auto_sale' => $request->boolean('auto_sale'),
             // ИП — по умолчанию: пустое значение, чтобы новый продавец парковки не приходилось вписывать всем.
             'park_seller' => ($data['park_seller'] ?? null) === Seller::Park->value ? null : ($data['park_seller'] ?? null),

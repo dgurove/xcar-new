@@ -102,7 +102,12 @@ class YardController
 
     private function data(Request $request): array
     {
-        $data = $request->validate(['name' => ['required', 'string', 'max:80'], 'address' => ['nullable', 'string', 'max:255'], 'settlement_id' => ['nullable', 'exists:settlements,id'], 'capacity' => ['nullable', 'integer', 'max:10000'], 'notes' => ['nullable', 'string', 'max:2000']]);
+        $data = $request->validate(['name' => ['required', 'string', 'max:80'], 'address' => ['nullable', 'string', 'max:255'], 'settlement_id' => ['nullable', 'exists:settlements,id'], 'capacity' => ['nullable', 'integer', 'max:10000'], 'notes' => ['nullable', 'string', 'max:2000'],
+            // Точка на карте — как её копируют из Яндекс Карт: «59.872576, 30.286108».
+            'point' => ['nullable', 'string', 'regex:/^\s*-?\d{1,2}(?:\.\d+)?\s*[,;\s]\s*-?\d{1,3}(?:\.\d+)?\s*$/']], ['point.regex' => 'Нужны широта и долгота через запятую, как в Яндекс Картах']);
+        [$lat, $lng] = filled($data['point'] ?? null) ? array_map('floatval', preg_split('/\s*[,;\s]\s*/', trim($data['point']))) : [null, null];
+        unset($data['point']);
+        $data += ['lat' => $lat, 'lng' => $lng];
         // Есть схема — вместимость считает она (`SavePlan`), поле «Мест» её не перебивает.
         if ($request->route('yard')?->rows) {
             unset($data['capacity']);

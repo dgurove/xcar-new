@@ -8,7 +8,7 @@
                 <div data-controller="sheet" class="contents">
                     <button type="button" class="btn btn-accent btn-round" data-action="sheet#open" aria-label="Новый вендор"><x-ui.icon name="add" class="size-5"/></button>
                     <x-ui.sheet id="vendor-new" title="Новый вендор">
-                        <form method="post" action="/vendors" class="flex flex-col gap-4">
+                        <form data-ready method="post" action="/vendors" class="flex flex-col gap-4">
                             @csrf
                             <div class="fields">
                                 <x-ui.field name="name" label="Название" required/>

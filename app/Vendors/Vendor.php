@@ -4,6 +4,7 @@ namespace App\Vendors;
 
 use App\Billing\ActForm;
 use App\Billing\Cadence;
+use App\Billing\Jobs\RebuildStorageDays;
 use App\Billing\Party;
 use App\Billing\Seller;
 use App\Cars\Category;
@@ -11,6 +12,7 @@ use App\Mail\Account;
 use App\Mail\Scope;
 use App\Media\MediaUrl;
 use App\Offers\Offer;
+use App\Offers\SigningLetter;
 use App\Offers\Tag;
 use App\Park\City;
 use App\Park\Vehicle;
@@ -18,6 +20,9 @@ use App\Park\VehicleState;
 use App\Park\Yard;
 use App\Search\Term;
 use App\Support\FastAttributes;
+use App\Support\StaffCache;
+use App\Workflow\Actions\ApplyPreset;
+use App\Workflow\Preset;
 use App\Workflow\Track;
 use App\Workflow\Workflow;
 use Closure;
@@ -44,7 +49,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
     'agreement_number', 'agreement_date', 'agreement_until', 'act_form', 'tow_agreement_number', 'tow_agreement_date',
     'deal_format', 'to_gallery', 'drafts_from_migtorg', 'letters_to_telegram', 'pickup_on_arrival', 'pickup_letters', 'claim_ref_optional', 'payment_days', 'offers_include_vat', 'supplier_vat', 'supplier_vat_heavy', 'answer_hours', 'silence_means_buy', 'binding_days',
     'sale_days', 'sale_park_open', 'refusal_not_actual',
-    'storage_payer', 'billing_edo', 'buyer_pays_late', 'release_without_payment', 'release_by_qr', 'auto_sale', 'floor_by_value', 'buyer_rate_multiplier', 'billing_cadence',
+    'storage_payer', 'billing_edo', 'buyer_pays_late', 'release_without_payment', 'qr_since', 'auto_sale', 'floor_by_value', 'buyer_rate_multiplier', 'billing_cadence',
     'senders', 'parser', 'park_senders', 'mail_account_id', 'party_id', 'report_template_id', 'refusal_template_id', 'home_yard_id', 'park_seller',
     'intake_docs', 'intake_note', 'audience_rules', 'intake_report_docs', 'floor_rules', 'signing_office',
 ])]
@@ -60,7 +65,7 @@ class Vendor extends Model implements HasMedia
         // Кто платит хранение, с какого дня покупатель, множитель — сутки его ТС заново (`StorageDays`).
         static::saved(function (self $v) {
             if ($v->wasChanged(['storage_payer', 'buyer_pays_late', 'buyer_rate_multiplier'])) {
-                \App\Billing\Jobs\RebuildStorageDays::dispatch($v->id)->afterCommit();
+                RebuildStorageDays::dispatch($v->id)->afterCommit();
             }
         });
         // Прежняя галка «Цены предложений с НДС» — за ставкой (20.11.2026).
@@ -68,7 +73,7 @@ class Vendor extends Model implements HasMedia
             // Адрес филиала для подписания — без ссылок на карты (16.12.2026, `SigningLetter::bare`).
             $office = $v->signing_office;
             if ($v->isDirty('signing_office') && is_array($office) && ! empty($office['address'])) {
-                $office['address'] = \App\Offers\SigningLetter::bare((string) $office['address']) ?: null;
+                $office['address'] = SigningLetter::bare((string) $office['address']) ?: null;
                 $v->signing_office = $office;
             }
             if ($v->isDirty('supplier_vat')) {
@@ -107,7 +112,7 @@ class Vendor extends Model implements HasMedia
             'claim_ref_optional' => 'bool',
             'silence_means_buy' => 'bool',
             'release_without_payment' => 'bool',
-            'release_by_qr' => 'bool',
+            'qr_since' => 'datetime',
             'sale_days' => 'int',
             'sale_park_open' => 'bool',
             'refusal_not_actual' => 'bool',
@@ -350,7 +355,7 @@ class Vendor extends Model implements HasMedia
             return $own;
         }
         $workflow = $this->workflowOrNew(Track::Sale);
-        app(\App\Workflow\Actions\ApplyPreset::class)($workflow, \App\Workflow\Preset::TBank);
+        app(ApplyPreset::class)($workflow, Preset::TBank);
         $this->unsetRelation('workflows');
 
         return $workflow->fresh();
@@ -426,6 +431,15 @@ class Vendor extends Model implements HasMedia
         return $this->agreement_until !== null && $this->agreement_until->isPast();
     }
 
+    /**
+     * Анкеты и QR стоянки (21.12.2026): на заявку на приём и на «продано» страховой сами уходят ссылки, собственник и
+     * покупатель получают пропуск с QR. `qr_since` — с какого момента: письма и продажи раньше него живут по-старому.
+     */
+    public function usesQr(): bool
+    {
+        return $this->qr_since !== null;
+    }
+
     /** Адрес или домен отправителя → вендор по спискам стороны ящика. Точный адрес важнее домена: tbank.ru — целый банк. */
     public static function forSender(?string $email, Scope $scope): ?self
     {
@@ -448,7 +462,7 @@ class Vendor extends Model implements HasMedia
                 return null;
             }
 
-            return app()->runningInConsole() ? self::find($id) : \App\Support\StaffCache::perRequest('vendor:'.$id, fn () => self::find($id));
+            return app()->runningInConsole() ? self::find($id) : StaffCache::perRequest('vendor:'.$id, fn () => self::find($id));
         }
         $domain = (string) preg_replace('/.*@/u', '', $email);
         $vendor = self::whereJsonContains($column, $email)->first()

@@ -17,7 +17,8 @@ use Illuminate\Support\Collection;
 final class Timeline
 {
     /** @return list<Step> */
-    public static function for(Vehicle $v, ?Request $open, bool $hasLetters, Collection $events, ?Collection $asks = null, ?Pass $pass = null): array
+    /** `$owner` — анкета собственника: пропуск на сдачу, `false` — анкеты ещё нет, `null` — вендор без анкет. */
+    public static function for(Vehicle $v, ?Request $open, bool $hasLetters, Collection $events, ?Collection $asks = null, ?Pass $pass = null, Pass|false|null $owner = null): array
     {
         $steps = [];
         $ir = $open?->type === RequestType::Intake ? $open
@@ -27,6 +28,20 @@ final class Timeline
         $sent = fn (string $what) => $events->contains(fn ($e) => $e->type === EventType::ReportSent && ($e->payload['what'] ?? null) === $what);
 
         $steps[] = new Step('letter', $hasLetters ? 'Письмо' : 'Заведена руками', Step::DONE, at: $v->created_at);
+
+        // Анкета собственника (сдача по QR, 21.12.2026): как «Покупатель» перед выдачей — никогда не текущий, приём на месте.
+        // Принята без анкеты — ждать её уже нечего, шага нет. Ссылку не отправляли (заявка до включения анкет у вендора,
+        // эвакуатор) — анкету никто не ждёт, шага тоже нет: ссылку можно отправить из карточки «Анкета собственника».
+        $linkAt = $owner === false ? $events->where('type', EventType::DropoffLinkSent)->max('created_at') : null;
+        if ($owner !== null && $v->state !== VehicleState::Cancelled && ($owner || (! $v->accepted_at && $linkAt))) {
+            $steps[] = match (true) {
+                ! $owner => new Step('owner', 'Ждём анкету собственника', Step::TODO, null, null,
+                    ['ссылка отправлена '.Ago::day(Carbon::parse($linkAt))]),
+                $v->accepted_at !== null || $owner->used_at !== null => new Step('owner', 'Анкета собственника', Step::DONE, null, $owner->submitted_at,
+                    array_values(array_filter([$owner->driver_name ? 'водитель '.$owner->driver_name : $owner->name]))),
+                default => new Step('owner', 'Собственник заполнил анкету', Step::TODO, null, $owner->submitted_at),
+            };
+        }
 
         if ($v->accepted_at) {
             $chips = array_values(array_filter([$v->yard?->name.($v->spot ? ', '.$v->spot : ''), $ir?->doneBy?->shortName()]));

@@ -6,7 +6,7 @@
      человек заводится сразу (`AddPerson`), роль, группы и «что видит» те же; только для ссылки — срок, название и что
      указывает покупатель (`data-link`), только для данных — имя и телефон (`data-person`); видимость — CSS по сегменту. --}}
 @props(['action', 'admin' => false, 'managers' => collect(), 'groups' => collect()])
-<form method="post" action="{{ $action }}" class="invite-form flex flex-col gap-3">
+<form data-ready method="post" action="{{ $action }}" class="invite-form flex flex-col gap-3">
     @csrf
     <x-ui.segment name="mode" :options="['person' => 'Ввести данные', 'link' => 'Ссылкой']" :value="old('mode', 'person')"/>
     <div data-person class="fields">

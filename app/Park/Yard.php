@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'address', 'settlement_id', 'capacity', 'is_active', 'notes', 'rows'])]
+#[Fillable(['name', 'address', 'settlement_id', 'capacity', 'is_active', 'notes', 'rows', 'lat', 'lng'])]
 class Yard extends Model
 {
     use FastAttributes;
@@ -25,7 +25,7 @@ class Yard extends Model
 
     protected function casts(): array
     {
-        return ['is_active' => 'bool', 'capacity' => 'int', 'rows' => 'array'];
+        return ['is_active' => 'bool', 'capacity' => 'int', 'rows' => 'array', 'lat' => 'float', 'lng' => 'float'];
     }
 
     public function settlement(): BelongsTo
@@ -33,8 +33,17 @@ class Yard extends Model
         return $this->belongsTo(Settlement::class);
     }
 
-    /** Адрес для людей: город и улица; без адреса — название парковки. */
+    /**
+     * Адрес для людей — как в картах (21.12.2026, владелец выбрал): улица и дом, потом город, без кода региона — «ул. Броневая,
+     * 6Я, Санкт-Петербург»; без адреса — название парковки.
+     */
     public function fullAddress(): string
+    {
+        return trim(($this->address ?? '').', '.($this->settlement?->name ?? ''), ', ') ?: $this->name;
+    }
+
+    /** Адрес в документах (реестр к акту, акт передачи): как было — город, потом улица. */
+    public function docAddress(): string
     {
         return trim(($this->settlement?->title() ?? '').', '.($this->address ?? ''), ', ') ?: $this->name;
     }
@@ -43,6 +52,25 @@ class Yard extends Model
     public function mapUrl(): string
     {
         return 'https://yandex.ru/maps/?text='.rawurlencode($this->fullAddress());
+    }
+
+    /**
+     * «Маршрут в картах» (21.12.2026): приложение выбирает человек. Есть точка (`lat`, `lng`) — маршрут к ней, иначе поиск
+     * по адресу: ссылки обычные, телефон сам открывает приложение, если оно стоит, иначе сайт карт.
+     *
+     * @return array<string, string>
+     */
+    public function routes(): array
+    {
+        $q = rawurlencode($this->fullAddress());
+        $point = $this->lat !== null && $this->lng !== null ? ((float) $this->lat).','.((float) $this->lng) : null;
+
+        return [
+            'Яндекс Карты' => $point ? 'https://yandex.ru/maps/?rtext=~'.$point.'&rtt=auto' : 'https://yandex.ru/maps/?text='.$q,
+            '2ГИС' => $point ? 'https://2gis.ru/routeSearch/rsType/car/to/'.((float) $this->lng).','.((float) $this->lat) : 'https://2gis.ru/search/'.$q,
+            'Google Карты' => 'https://www.google.com/maps/dir/?api=1&destination='.($point ?? $q),
+            'Apple Карты' => 'https://maps.apple.com/?daddr='.($point ?? $q),
+        ];
     }
 
     public function vehicles(): HasMany

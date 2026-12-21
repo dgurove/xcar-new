@@ -1,24 +1,22 @@
-{{-- QR пропуска отсканировали обычной камерой: что это, куда ехать и когда. Имя — сокращённо, телефона и почты
-     нет: страницу откроет любой, у кого в руках код. --}}
+{{-- QR-код отсканировали обычной камерой: что это и куда ехать. Имя — сокращённо, телефона и почты нет: страницу откроет
+     любой, у кого в руках код. Вошедшему сотруднику стоянки сюда не попасть — его сразу ведёт в дело (`PickupController::scanned`). --}}
 @php [$status, $tone] = $pass?->status() ?? ['Код не найден', 'danger']; @endphp
-<x-pickup.layout :title="$pass ? 'Пропуск' : 'Код не найден'">
+<x-pickup.layout :title="$pass ? 'QR-код' : 'Код не найден'" :photo="$pass ? $photo : null" :name="$pass?->vehicle->titleWithYear()">
     @if ($pass)
-        <div class="scan-lead">
-            <span class="scan-lead-icon"><x-ui.icon name="qr" class="size-7"/></span>
-            <div class="min-w-0 text-lg font-semibold">QR для сотрудника парковки</div>
+        <h1 class="pickup-title">QR-код для сотрудника стоянки</h1>
+        <div class="list mt-5">
+            @php $w = $pass->planned_at ?? $pass->pickup_on; @endphp
+            <div class="row justify-between gap-3"><span class="text-ink-muted">{{ $pass->isIntake() ? 'Въезд на стоянку' : 'Получение ТС' }}</span><span>{{ $pass->dayWords() }}</span></div>
+            <div class="row justify-between gap-3"><span class="text-ink-muted">{{ $pass->isIntake() ? 'Собственник' : 'Покупатель' }}</span><span>{{ $pass->shortName() }}</span></div>
+            @if ($pass->driver_name)<div class="row justify-between gap-3"><span class="text-ink-muted">Водитель</span><span>{{ \App\Park\Pass::shorten($pass->driver_name) }}</span></div>@endif
+            @unless ($pass->isIntake() && $pass->isLive())<div class="row"><span class="pass-state--{{ $tone }}">{{ $status }}</span></div>@endunless
         </div>
-        <div class="mt-6"><x-pickup.title :vehicle="$pass->vehicle" eyebrow="Пропуск на получение"/></div>
-        <div class="pass-state pass-state--{{ $tone }} mt-4 rounded-(--radius-l)"><x-ui.icon :name="['open' => 'done-circle', 'urgent' => 'retry', 'closed' => 'done-circle', 'danger' => 'close'][$tone]" class="size-5"/>{{ $status }}</div>
-        <div class="list mt-4">
-            @if ($w = $pass->whenLabel('l, j F'))<div class="row justify-between"><span class="text-ink-muted">Когда</span><span>{{ \Illuminate\Support\Str::ucfirst($w) }}</span></div>@endif
-            <x-pickup.yard :yard="$pass->vehicle->yard"/>
-            <div class="row justify-between"><span class="text-ink-muted">Получатель</span><span>{{ $pass->shortName() }}</span></div>
-        </div>
+        @if ($y = $pass->vehicle->destination())<div class="list mt-4"><x-pickup.yard :yard="$y"/></div>@endif
     @else
-        <div class="flex flex-1 flex-col items-center justify-center pb-16 text-center">
-            <span class="scan-lead-icon scan-lead-icon--danger"><x-ui.icon name="close" class="size-7"/></span>
-            <h1 class="mt-4 text-2xl">Код не найден</h1>
-            <p class="mt-2 text-ink-muted">Нужно проверить ссылку из письма</p>
+        <div class="pickup-empty">
+            <span class="pickup-empty-icon"><x-ui.icon name="close" class="size-7"/></span>
+            <h1 class="pickup-title">Код не найден</h1>
+            <p>Нужно проверить ссылку из письма</p>
             <a href="/" class="btn btn-quiet mt-6">На xcar.ru</a>
         </div>
     @endif

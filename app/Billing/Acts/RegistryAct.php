@@ -130,7 +130,7 @@ final class RegistryAct
             'self_signer' => $self->director ?: '____________',
             'self_title' => $ip ? 'Индивидуальный предприниматель '.str_replace('. ', '.', (string) $self->director) : $self->signerTitle(),
             'self_phone' => $self->phone,
-            'yard_address' => $invoice->charges->first(fn ($c) => $c->vehicle?->yard)?->vehicle->yard->fullAddress() ?? $self->legal_address,
+            'yard_address' => $invoice->charges->first(fn ($c) => $c->vehicle?->yard)?->vehicle->yard->docAddress() ?? $self->legal_address,
         ];
     }
 

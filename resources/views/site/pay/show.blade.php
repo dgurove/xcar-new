@@ -104,7 +104,7 @@
                 @endif
             </div>
         @endif
-        <form method="post" action="/pay/{{ $link->code }}" class="pay-form" data-turbo="false" data-pay-target="form" data-action="submit->pay#submit">
+        <form data-ready method="post" action="/pay/{{ $link->code }}" class="pay-form" data-turbo="false" data-pay-target="form" data-action="submit->pay#submit">
             @csrf
             @if ($choose)
                 <div class="list pay-ways" role="radiogroup" aria-label="Способ оплаты">

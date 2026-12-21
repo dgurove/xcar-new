@@ -14,6 +14,7 @@ use App\Mail\Chains\NodeTitle;
 use App\Mail\Direction;
 use App\Mail\Message;
 use App\Mail\Thread;
+use App\Mail\Twins;
 use App\Support\Docs;
 use App\Support\Money;
 use App\Users\User;
@@ -71,6 +72,9 @@ final class CaseView
         $byQr = $vehicle->releasesByQr();
         $pass = $vehicle->pass();
         $pass = $byQr || $pass?->isDeal() ? $pass : null;
+        // Анкета собственника (сдача по QR, 21.12.2026): у вендора с анкетами или если её уже заполнили.
+        $intakePass = $vehicle->intakePass();
+        $dropoff = $intakePass !== null || ((bool) $vehicle->vendor?->usesQr() && $vehicle->state === VehicleState::Expected);
         $ids = $threads->pluck('id');
         // Ждёт ответа — одно правило на почту, дело и ленту: последнее письмо ветки их, с вопросом, и после него
         // мы не писали и не нажимали «Сделано» (`Threads::refresh` → `needs_reply_at`). Само письмо — последнее входящее.
@@ -79,7 +83,7 @@ final class CaseView
             ->orderBy('date_at')->orderBy('id')->get(['id', 'thread_id', 'subject', 'from_name', 'from_email', 'date_at', 'text_body', 'html_body', 'intent'])
             ->groupBy('thread_id')->map->last()->values();
         // Одно и то же письмо в нескольких ветках — одним блоком (`Mail\Twins`, 16.11.2026).
-        $asks = \App\Mail\Twins::collapse($asks);
+        $asks = Twins::collapse($asks);
         // Блок «Письма» над таймлайном — все письма строками, как в «Почте»; этапы — из цепочки кандидата этой ТС.
         $messages = $ids->isEmpty() ? collect() : Message::whereIn('thread_id', $ids)->with(['author', 'attachments', 'account'])->orderBy('date_at')->orderBy('id')->get();
 
@@ -90,7 +94,7 @@ final class CaseView
             'phases' => $vehicle->requests->filter(fn (Request $r) => $r->state === RequestState::Done)->sortBy(fn (Request $r) => ($r->done_at ?? $r->updated_at)->getTimestamp())->values(),
             'others' => $vehicle->requests->filter(fn (Request $r) => $r->isOpen() && $open && $r->isNot($open))->values(),
             'letters' => NodeTitle::count($messages),
-            'steps' => Timeline::for($vehicle, $open, $messages->isNotEmpty() || $vehicle->requests->contains(fn (Request $r) => $r->thread_id), $vehicle->events, $asks, $pass),
+            'steps' => Timeline::for($vehicle, $open, $messages->isNotEmpty() || $vehicle->requests->contains(fn (Request $r) => $r->thread_id), $vehicle->events, $asks, $pass, $dropoff ? ($intakePass ?? false) : null),
             'asks' => $asks,
             'threads' => $threads,
             'messages' => $messages,
@@ -125,6 +129,8 @@ final class CaseView
             'byQr' => $byQr,
             'pass' => $pass,
             'scannedPass' => $byQr && $release ? Pass::codeFrom((string) request()->query('pass')) : null,
+            'dropoff' => $dropoff,
+            'intakePass' => $intakePass,
         ];
     }
 

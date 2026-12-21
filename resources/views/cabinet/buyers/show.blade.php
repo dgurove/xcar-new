@@ -40,7 +40,7 @@
                     <x-ui.chevron/>
                 </x-ui.sheet-row>
                 <x-ui.sheet id="buyer-access" title="Дать доступ">
-                    <form method="post" action="/buyers/{{ $buyer->id }}/access" class="flex flex-col gap-4">
+                    <form data-ready method="post" action="/buyers/{{ $buyer->id }}/access" class="flex flex-col gap-4">
                         @csrf
                         <p class="text-ink-muted">{{ $buyer->shortName() }} войдёт в XCAR и увидит предложения. Пароль покажем после, его нужно будет отправить</p>
                         <div class="fields">

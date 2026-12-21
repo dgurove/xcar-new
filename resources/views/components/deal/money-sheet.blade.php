@@ -56,7 +56,7 @@
     $rewardBase = $split ? $cost : $owner;
     $rewardBar = ! $garage && ! $deal->forGarageBuyer() && $sum !== null && $rewardBase !== null && ($split || $owner !== null);
 @endphp
-<form method="post" action="/work/deals/{{ $deal->id }}/money" class="flex flex-col gap-4" data-controller="deal-money" @if ($sale) data-own-fresh @endif
+<form data-ready method="post" action="/work/deals/{{ $deal->id }}/money" class="flex flex-col gap-4" data-controller="deal-money" @if ($sale) data-own-fresh @endif
     data-deal-money-mode-value="{{ $garage ? 'garage' : ($owner !== null ? 'payee' : 'car') }}" data-deal-money-cost-value="{{ (int) $cost }}"
     data-deal-money-sum-value="{{ (int) $sum }}" data-deal-money-top-value="{{ $onTop ? 'true' : 'false' }}" data-deal-money-cash-value="{{ $cash }}"
     data-deal-money-owner-value="{{ (int) $owner }}" data-deal-money-fee-value="{{ $fee ? 'true' : 'false' }}"

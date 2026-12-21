@@ -372,7 +372,8 @@ enum Intent: string
         return $text;
     }
 
-    private static function body(?string $body): string
+    /** Свои слова письма: без цитаты, подписи, пересланного и приписки Альфы. */
+    public static function body(?string $body): string
     {
         $text = QuotationStripper::strip($body);
         // Пересылка с телефона: своих слов нет, смысл — в пересланном письме.

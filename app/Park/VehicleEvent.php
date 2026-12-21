@@ -65,7 +65,7 @@ class VehicleEvent extends Model
                 ! empty($p['by_mail']) => 'Заведена из письма',
                 default => 'Заведена',
             },
-            EventType::Accepted => 'Принята'.(! empty($p['yard']) ? ' на «'.$p['yard'].'»' : ''),
+            EventType::Accepted => 'Принята'.(! empty($p['yard']) ? ' на «'.$p['yard'].'»' : '').(! empty($p['pass']) ? ', по QR' : (! empty($p['without_qr']) ? ', без QR' : '')),
             EventType::Moved => ! empty($p['transfer']) ? 'Переведена в другой город'.(! empty($p['from']) ? ' с «'.$p['from'].'»' : '').(! empty($p['to']) ? ' на «'.$p['to'].'»' : '').(! empty($p['note']) ? ': '.$p['note'] : '')
                 : 'Переставлена'.(! empty($p['from']) ? ' с «'.$p['from'].'»' : '').(! empty($p['to']) ? ' на «'.$p['to'].'»' : ''),
             EventType::Inspected => 'Осмотрена'.(! empty($p['note']) ? ': '.$p['note'] : ''),
@@ -107,6 +107,10 @@ class VehicleEvent extends Model
             EventType::BuyerForm => 'Покупатель заполнил анкету: '.($p['name'] ?? '').(! empty($p['date']) ? ', заберёт '.$p['date'] : ''),
             EventType::BuyerConfirmed => 'Покупатель подтверждён'.(! empty($p['name']) ? ': '.$p['name'] : '').(! empty($p['note']) ? ', '.$p['note'] : ''),
             EventType::BuyerRejected => 'Не покупатель'.(! empty($p['name']) ? ': '.$p['name'] : '').(! empty($p['reason']) ? ', '.$p['reason'] : ''),
+            EventType::DropoffLinkSent => 'Ссылка на анкету собственника отправлена вендору',
+            EventType::DropoffLinkRenewed => 'Ссылка на анкету собственника заменена, прежняя отключена',
+            EventType::DropoffForm => 'Собственник заполнил анкету: '.($p['name'] ?? '').(! empty($p['driver']) ? ', привезёт водитель '.$p['driver'] : '').(! empty($p['date']) ? ', '.$p['date'] : ''),
+            EventType::DropoffRejected => 'Анкета собственника сброшена'.(! empty($p['name']) ? ': '.$p['name'] : '').(! empty($p['reason']) ? ', '.$p['reason'] : ''),
         };
     }
 }

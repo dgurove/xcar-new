@@ -5,7 +5,7 @@
     $due = \App\Tasks\Due::manual()->setTimezone('Europe/Moscow')->format('Y-m-d\TH:i');
 @endphp
 <x-ui.sheet :id="$id" :title="$offer ? 'Поручить по машине' : 'Поручить'">
-    <form method="post" action="/tasks" class="flex flex-col gap-4" data-turbo-frame="_top">
+    <form data-ready method="post" action="/tasks" class="flex flex-col gap-4" data-turbo-frame="_top">
         @csrf
         @if ($offer)<input type="hidden" name="offer" value="{{ $offer->number }}">@endif
         @if ($offer)<p class="text-sm text-ink-muted">{{ $offer->titleWithYear() }}, {{ $offer->number }}</p>@endif

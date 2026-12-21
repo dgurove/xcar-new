@@ -39,7 +39,7 @@
 @if ($can)
     <div class="contents" data-controller="sheet" data-action="{{ $id }}:open@window->sheet#open">
         <x-ui.sheet :id="$id" title="Не тот файл">
-            <form method="post" action="/work/deals/{{ $deal->id }}/files/{{ $media->id }}/reject" class="flex flex-col gap-4">
+            <form data-ready method="post" action="/work/deals/{{ $deal->id }}/files/{{ $media->id }}/reject" class="flex flex-col gap-4">
                 @csrf
                 <x-ui.file :name="$name" :mime="$media->mime_type" :bytes="$media->size" :size="$sub"/>
                 <div class="fields"><x-ui.field name="reason" :id="$id.'-reason'" label="Что не так" :value="$askWhat" required/></div>

@@ -115,7 +115,7 @@
     @if ($step === 'call')
         <section class="mt-6">
             <h2 class="list-head">Созвонились с владельцем</h2>
-            <form method="post" action="{{ $base }}/call" class="flex flex-col gap-4">
+            <form data-ready method="post" action="{{ $base }}/call" class="flex flex-col gap-4">
                 @csrf
                 <div class="fields">
                     <x-ui.field name="pickup_at" id="trip-at" label="Когда вывоз" type="date" :value="old('pickup_at', $t->pickup_at?->format('Y-m-d'))" :min="now()->format('Y-m-d')" required/>

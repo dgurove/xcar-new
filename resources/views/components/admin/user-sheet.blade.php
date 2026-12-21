@@ -171,7 +171,7 @@
             </form>
         @elseif ($user->isBuyer() && ! $user->hasBuyerAccess())
             {{-- Покупатель без доступа (11.11.2026): дать — чем войдёт (если нечем), пароль шторкой входа. --}}
-            <form method="post" action="{{ $base }}/{{ $user->id }}/access" class="mt-3 flex flex-col gap-3">
+            <form data-ready method="post" action="{{ $base }}/{{ $user->id }}/access" class="mt-3 flex flex-col gap-3">
                 @csrf<input type="hidden" name="grant" value="1"><input type="hidden" name="_user" value="{{ $user->id }}">
                 @unless ($user->hasSignInContact())
                     <div class="fields"><x-ui.field name="contact" label="Телефон или почта" autocomplete="off" autocapitalize="off" required/></div>

@@ -4,6 +4,7 @@ namespace App\Park\Actions;
 
 use App\Http\Admin\MailController;
 use App\Mail\Account;
+use App\Mail\AddressKind;
 use App\Mail\Composer;
 use App\Mail\Direction;
 use App\Mail\Message;
@@ -37,7 +38,9 @@ final class ParkLetter
         $parent ??= Message::whereIn('thread_id', Thread::where('vehicle_id', $vehicle->id)->park()->where('buyer', false)->select('id'))
             ->where('direction', Direction::In)->orderByDesc('date_at')->first();
         $vehicle->loadMissing('vendor.contacts');
-        $to = $parent?->replyToAddress() ?? $vehicle->vendor?->email(ContactRole::Storage, ContactRole::Claims);
+        // Родитель — наше письмо (ответ в ту же ветку, 21.12.2026): писать тем, кому оно ушло, а не себе.
+        $to = ($parent?->isOurs() ? $parent->addressesOfKind(AddressKind::To)->first()?->email : $parent?->replyToAddress())
+            ?? $vehicle->vendor?->email(ContactRole::Storage, ContactRole::Claims);
         if (! $account || ! $to) {
             Log::warning('Парковка: письмо вендору не ушло, нет ящика или адреса', ['vehicle' => $vehicle->id, 'template' => $templateKey]);
 

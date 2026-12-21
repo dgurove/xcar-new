@@ -174,7 +174,7 @@ final class Handover
 
         $mapUrl = null;
         if (($atYard || ($toYard && $vehicle->yard)) && ! $withBuyer) {
-            $fields['address'] ??= $vehicle->yard->fullAddress();
+            $fields['address'] ??= $vehicle->yard->docAddress();
             $mapUrl = $vehicle->yard->mapUrl();
         }
         // Забирать с нашей парковки — звонить управляющему её города, а не страхователю (18.10.2026). Едет к нам — контакт

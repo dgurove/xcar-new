@@ -116,6 +116,11 @@ final class ParkNotice extends Notice
         return (new self('Покупатель заполнил анкету '.$v->titleWithYear(), $name.', заберёт '.Ago::day($on), '/cars/'.$v->id, $v->id))->variant('buyer-form', 'Анкета покупателя');
     }
 
+    public static function dropoffForm(Vehicle $v, string $name, ?CarbonInterface $on): self
+    {
+        return (new self('Собственник заполнил анкету '.$v->titleWithYear(), $name.($on ? ', привезёт '.Ago::day($on) : ''), '/cars/'.$v->id, $v->id))->variant('dropoff-form', 'Анкета собственника');
+    }
+
     /** Просроченный счёт парковки — управляющему: письмо плательщику он пишет сам, автописьма нет. */
     public static function overdue(Invoice $i): self
     {

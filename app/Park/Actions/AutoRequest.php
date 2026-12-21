@@ -97,6 +97,8 @@ final class AutoRequest
         $this->promote->attach($candidate, $request->vehicle);
         Nav::forgetStaffCounts();
         AutoScan::start($request->vehicle);
+        // Вендор с анкетами — страховой сразу ответ со ссылкой для собственника (только на саму заявку, см. `SendDropoffLink`).
+        app(SendDropoffLink::class)->afterRequest($request, $letter);
 
         return $request;
     }

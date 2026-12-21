@@ -46,6 +46,7 @@ use App\Offers\OfferViewer;
 use App\Park\City;
 use App\Park\Events\BuyerFormSubmitted;
 use App\Park\Events\CandidateArrived;
+use App\Park\Events\DropoffFormSubmitted;
 use App\Park\Events\LetterArrived;
 use App\Park\Events\ReleasedWithoutQr;
 use App\Park\Events\VehicleAccepted;
@@ -114,6 +115,7 @@ final class Notify
             VehicleAccepted::class => 'parkHandled',
             VehicleReleased::class => 'parkHandled',
             BuyerFormSubmitted::class => 'parkBuyerForm',
+            DropoffFormSubmitted::class => 'parkDropoffForm',
             ReleasedWithoutQr::class => 'parkWithoutQr',
             InvoiceOverdue::class => 'invoiceOverdue',
             InvoiceIssued::class => 'invoiceIssued',
@@ -536,6 +538,13 @@ final class Notify
     {
         $v = $e->pass->vehicle->load([]);
         Notification::send($this->parkManagers($v->city_id), ParkNotice::buyerForm($v, $e->pass->name, $e->pass->pickup_on));
+    }
+
+    /** Собственник заполнил анкету на сдачу: управляющим города — кого и когда ждать. */
+    public function parkDropoffForm(DropoffFormSubmitted $e): void
+    {
+        $v = $e->pass->vehicle->load([]);
+        Notification::send($this->parkManagers($v->city_id), ParkNotice::dropoffForm($v, $e->pass->bringer(), $e->pass->pickup_on));
     }
 
     /**

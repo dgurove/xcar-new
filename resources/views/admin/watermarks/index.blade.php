@@ -16,7 +16,7 @@
                     <x-ui.chevron/>
                 </x-ui.sheet-row>
                 <x-ui.sheet id="mark-{{ $name }}" :title="$mark['title']">
-                    <form method="post" action="/settings/watermarks/{{ $name }}" class="flex flex-col gap-4">
+                    <form data-ready method="post" action="/settings/watermarks/{{ $name }}" class="flex flex-col gap-4">
                         @csrf @method('put')
                         <x-ui.field name="title" label="Площадка" :value="$mark['title']" required maxlength="40"/>
                         <div class="flags"><x-ui.check name="on" :checked="! $mark['off']">Снимать</x-ui.check></div>

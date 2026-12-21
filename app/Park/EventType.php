@@ -42,4 +42,8 @@ enum EventType: string
     case BuyerRejected = 'buyer_rejected';
     case DatesChanged = 'dates_changed';
     case PickupPlanned = 'pickup_planned';
+    case DropoffLinkSent = 'dropoff_link_sent';
+    case DropoffLinkRenewed = 'dropoff_link_renewed';
+    case DropoffForm = 'dropoff_form';
+    case DropoffRejected = 'dropoff_rejected';
 }

@@ -1,66 +1,99 @@
-{{-- Анкета покупателя по ссылке от страховой: ФИО, телефон, почта одной плашкой, день — лентой на две недели
-     (дальше — «Позже» с системным календарём). После отправки — сразу пропуск с QR и он же на почте; страховой
-     уходит запрос на подтверждение. После подтверждения меняется только день. --}}
+{{-- Анкета по ссылке от страховой — по шагам, как настройка в iOS 26 (21.12.2026, владелец выбрал вариант «В» по макетам
+     `notes/mockups/park-qr-steps-*-2026-12-21.html`): один вопрос на экран, крупный заголовок, «Далее» внизу под пальцем,
+     «‹» стеклянным кружком. Собственник (`kind=intake`): кто привезёт, собственник или представитель, водитель (только если
+     везёт водитель), день. Покупатель (`release`): кто заберёт, день. После подтверждения страховой покупатель меняет
+     только день. Шаги переключает `stepper_controller` без перезагрузки; ошибка сервера открывает шаг с полем. Согласие —
+     строкой над «Получить QR-код». Дальше — QR-код на экране и на почте, страховой — кто приедет. --}}
 @php
+    $intake = $kind === 'intake';
     $today = now()->startOfDay();
-    $picked = old('pickup_on', $pass?->pickup_on?->toDateString());
-    // Подписи дней и месяцев своими: у Carbon «птн», «сбт», у браузера «пт», «сент.» — в одной ленте разнобой.
-    $wd = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
-    $mon = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
-    $days = collect(range(0, 13))->map(fn ($i) => $today->copy()->addDays($i));
-    $later = $picked && ! $days->contains(fn ($d) => $d->toDateString() === $picked) ? \Illuminate\Support\Carbon::parse($picked) : null;
-    $fields = [
-        ['name', 'ФИО', 'text', 'name', 'Фамилия, имя, отчество', 'autocapitalize="words"'],
-        ['phone', 'Телефон', 'tel', 'tel', '+7', 'inputmode="tel"'],
-        ['email', 'Почта', 'email', 'email', 'На неё придёт QR-код', 'inputmode="email" autocapitalize="none" spellcheck="false"'],
-    ];
+    $who = old('who', $pass ? ($pass->driver_name ? 'driver' : 'self') : null);
+    $day = old('pickup_on', $pass?->pickup_on?->toDateString());
+    $submit = $pass ? 'Сохранить' : 'Получить QR-код';
+    // ФИО из пропуска — по полям: фамилия, имя, остальное — отчество.
+    $fio = function (string $field) use ($pass): array {
+        $w = preg_split('/\s+/u', trim((string) $pass?->{$field}), 3, PREG_SPLIT_NO_EMPTY);
+
+        return [$w[0] ?? null, $w[1] ?? null, $w[2] ?? null];
+    };
 @endphp
-<x-pickup.layout :title="$dateOnly ? 'Другой день' : 'Получение'">
-    <x-pickup.title :vehicle="$vehicle" :eyebrow="$pass ? 'Пропуск на получение' : 'Анкета получателя'"/>
-    @if ($vehicle->yard)<div class="list mt-4"><x-pickup.yard :yard="$vehicle->yard"/></div>@endif
+<x-pickup.layout :title="$intake ? 'Въезд на стоянку' : 'Получение ТС'" :photo="$photo" :name="$vehicle->titleWithYear()" :own-nav="! $closed">
     @if ($closed)
-        <div class="pass-state pass-state--closed mt-4 rounded-(--radius-l)"><x-ui.icon name="done-circle" class="size-5"/>ТС уже не на парковке</div>
+        <div class="pickup-closed"><x-ui.icon name="done-circle" class="size-6 text-closed"/><span>{{ $intake ? 'ТС уже на стоянке' : 'ТС уже не на стоянке' }}</span></div>
     @else
-        <form method="post" action="/pickup/{{ $vehicle->pickup_code }}" class="mt-2" data-controller="pickup-date" data-pickup-date-weekdays-value='@json($wd)' data-pickup-date-months-value='@json($mon)'>
+        <form method="post" action="{{ $path }}" class="pickup-form" data-controller="stepper" data-stepper-submit-value="{{ $submit }}" data-action="input->stepper#refresh change->stepper#refresh">
             @csrf
             <input type="text" name="website" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true">
+            <input type="hidden" name="consent" value="1">
+            <x-pickup.nav class="pickup-form-nav">
+                <x-slot:back><button type="button" class="pickup-back" data-stepper-target="back" data-action="stepper#back" aria-label="Назад" hidden><x-ui.icon name="back" class="size-5"/></button></x-slot:back>
+                <x-slot:trailing><span class="pickup-count" data-stepper-target="count" hidden></span></x-slot:trailing>
+            </x-pickup.nav>
+
             @unless ($dateOnly)
-                <div class="list-head">Кто заберёт</div>
-                <div class="list">
-                    @foreach ($fields as [$n, $label, $type, $ac, $ph, $extra])
-                        <label class="form-row {{ $errors->has($n) ? 'is-invalid' : '' }}">
-                            <span class="form-row-label">{{ $label }}</span>
-                            <input name="{{ $n }}" type="{{ $type }}" required autocomplete="{{ $ac }}" {!! $extra !!} class="form-row-input" placeholder="{{ $ph }}" value="{{ old($n, $pass?->{$n}) }}">
-                            @error($n)<span class="form-row-error">{{ $message }}</span>@enderror
-                        </label>
-                    @endforeach
+                @if ($intake)
+                    <section class="pickup-step" data-stepper-target="step">
+                        <h1 class="pickup-title">Кто привезёт ТС?</h1>
+                        <div class="list mt-5">
+                            @foreach (['self' => 'Привезу сам', 'driver' => 'Привезёт водитель'] as $value => $label)
+                                <label class="row row-check pickup-pick"><span class="min-w-0 flex-1">{{ $label }}</span><span class="check"><input type="radio" name="who" value="{{ $value }}" @checked($who === $value) data-rule="choice"></span></label>
+                            @endforeach
+                        </div>
+                    </section>
+                    <section class="pickup-step" data-stepper-target="step" hidden>
+                        <h1 class="pickup-title">Собственник или представитель</h1>
+                        <div class="list mt-5">
+                            @include('site.pickup.field', ['name' => 'last_name', 'label' => 'Фамилия', 'type' => 'text', 'auto' => 'family-name', 'rule' => 'word', 'placeholder' => '', 'given' => $fio('name')[0], 'extra' => 'autocapitalize="words"'])
+                            @include('site.pickup.field', ['name' => 'first_name', 'label' => 'Имя', 'type' => 'text', 'auto' => 'given-name', 'rule' => 'word', 'placeholder' => '', 'given' => $fio('name')[1], 'extra' => 'autocapitalize="words"'])
+                            @include('site.pickup.field', ['name' => 'middle_name', 'label' => 'Отчество', 'type' => 'text', 'auto' => 'additional-name', 'rule' => 'word', 'placeholder' => '', 'given' => $fio('name')[2], 'extra' => 'autocapitalize="words"'])
+                            @include('site.pickup.field', ['name' => 'phone', 'label' => 'Телефон', 'type' => 'tel', 'auto' => 'tel', 'rule' => 'phone', 'placeholder' => '+7', 'extra' => 'inputmode="tel"'])
+                            @include('site.pickup.field', ['name' => 'email', 'label' => 'Почта', 'type' => 'email', 'auto' => 'email', 'rule' => 'email', 'placeholder' => 'Сюда придёт QR-код', 'extra' => 'inputmode="email" autocapitalize="none" spellcheck="false"'])
+                        </div>
+                    </section>
+                    <section class="pickup-step" data-stepper-target="step" data-step-if="driver" hidden>
+                        <h1 class="pickup-title">Водитель</h1>
+                        <div class="list mt-5">
+                            @include('site.pickup.field', ['name' => 'driver_last_name', 'label' => 'Фамилия', 'type' => 'text', 'auto' => 'off', 'rule' => 'word', 'placeholder' => '', 'given' => $fio('driver_name')[0], 'extra' => 'autocapitalize="words"'])
+                            @include('site.pickup.field', ['name' => 'driver_first_name', 'label' => 'Имя', 'type' => 'text', 'auto' => 'off', 'rule' => 'word', 'placeholder' => '', 'given' => $fio('driver_name')[1], 'extra' => 'autocapitalize="words"'])
+                            @include('site.pickup.field', ['name' => 'driver_middle_name', 'label' => 'Отчество', 'type' => 'text', 'auto' => 'off', 'rule' => 'word', 'placeholder' => '', 'given' => $fio('driver_name')[2], 'extra' => 'autocapitalize="words"'])
+                            @include('site.pickup.field', ['name' => 'driver_phone', 'label' => 'Телефон', 'type' => 'tel', 'auto' => 'off', 'rule' => 'phone', 'placeholder' => '+7', 'extra' => 'inputmode="tel"'])
+                        </div>
+                    </section>
+                @else
+                    <section class="pickup-step" data-stepper-target="step">
+                        <h1 class="pickup-title">Кто заберёт ТС?</h1>
+                        <div class="list mt-5">
+                            @include('site.pickup.field', ['name' => 'last_name', 'label' => 'Фамилия', 'type' => 'text', 'auto' => 'family-name', 'rule' => 'word', 'placeholder' => '', 'given' => $fio('name')[0], 'extra' => 'autocapitalize="words"'])
+                            @include('site.pickup.field', ['name' => 'first_name', 'label' => 'Имя', 'type' => 'text', 'auto' => 'given-name', 'rule' => 'word', 'placeholder' => '', 'given' => $fio('name')[1], 'extra' => 'autocapitalize="words"'])
+                            @include('site.pickup.field', ['name' => 'middle_name', 'label' => 'Отчество', 'type' => 'text', 'auto' => 'additional-name', 'rule' => 'word', 'placeholder' => '', 'given' => $fio('name')[2], 'extra' => 'autocapitalize="words"'])
+                            @include('site.pickup.field', ['name' => 'phone', 'label' => 'Телефон', 'type' => 'tel', 'auto' => 'tel', 'rule' => 'phone', 'placeholder' => '+7', 'extra' => 'inputmode="tel"'])
+                            @include('site.pickup.field', ['name' => 'email', 'label' => 'Почта', 'type' => 'email', 'auto' => 'email', 'rule' => 'email', 'placeholder' => 'Сюда придёт QR-код', 'extra' => 'inputmode="email" autocapitalize="none" spellcheck="false"'])
+                        </div>
+                    </section>
+                @endif
+            @endunless
+
+            <section class="pickup-step" data-stepper-target="step" @unless ($dateOnly) hidden @endunless>
+                <h1 class="pickup-title">День приезда</h1>
+                <input type="hidden" name="pickup_on" value="{{ $day }}" data-stepper-target="day" data-rule="day">
+                <div class="pickup-cal mt-5 @error('pickup_on') is-invalid @enderror">
+                    <calendar-date class="date-cal" locale="ru-RU" first-day-of-week="1" format-weekday="short" value="{{ $day }}"
+                        min="{{ $today->toDateString() }}" max="{{ $today->copy()->addMonths(6)->toDateString() }}" data-stepper-target="cal" data-action="change->stepper#pick focusday->stepper#month">
+                        <x-ui.icon slot="previous" name="back" class="size-5" aria-label="Прошлый месяц"/>
+                        <x-ui.icon slot="next" name="next" class="size-5" aria-label="Следующий месяц"/>
+                        <span slot="heading" class="pickup-month" data-stepper-target="month"></span>
+                        <calendar-month></calendar-month>
+                    </calendar-date>
+                    <p class="form-row-error pickup-day-error" data-stepper-target="dayError" @unless ($errors->has('pickup_on')) hidden @endunless>{{ $errors->first('pickup_on') ?: 'Нужен день приезда' }}</p>
                 </div>
-            @endunless
-            <div class="list-head">Когда заберёте</div>
-            <div class="day-strip">
-                @foreach ($days as $i => $d)
-                    <label class="day-pick"><input type="radio" name="pickup_on" value="{{ $d->toDateString() }}" @checked($picked === $d->toDateString()) required>
-                        <span><small>{{ [0 => 'сегодня', 1 => 'завтра'][$i] ?? $wd[$d->dayOfWeekIso - 1] }}</small><b class="nums">{{ $d->day }}</b><small>{{ $mon[$d->month - 1] }}</small></span>
-                    </label>
-                @endforeach
-                {{-- «Позже»: календарь поверх карточки — нажатие попадает прямо в системный выбор даты (iOS
-                     не открывает его программно у скрытого поля). --}}
-                <label class="day-pick">
-                    <input type="radio" name="pickup_on" value="{{ $later?->toDateString() }}" @checked($later) data-pickup-date-target="later">
-                    <span data-pickup-date-target="laterLabel">@if ($later)<small>{{ $wd[$later->dayOfWeekIso - 1] }}</small><b class="nums">{{ $later->day }}</b><small>{{ $mon[$later->month - 1] }}</small>@else<small>&nbsp;</small><x-ui.icon name="add" class="size-6"/><small>позже</small>@endif</span>
-                    <input type="date" class="day-pick-date" min="{{ $today->toDateString() }}" max="{{ $today->copy()->addMonths(6)->toDateString() }}" value="{{ $later?->toDateString() }}" aria-label="Другой день" data-action="change->pickup-date#pick">
-                </label>
+                @if ($vehicle->destination())<div class="list mt-5"><x-pickup.yard :yard="$vehicle->destination()"/></div>@endif
+            </section>
+
+            <div class="pickup-foot">
+                @unless ($pass)<p class="pickup-legal" data-stepper-target="legal" hidden>Нажимая «Получить QR-код», даю <a href="/consent" target="_blank" class="text-accent-text">согласие на обработку персональных данных</a></p>@endunless
+                <button type="submit" class="btn btn-accent pickup-next" data-stepper-target="next" data-action="stepper#next">Далее</button>
+                @if ($pass)<a href="{{ $path }}" class="pickup-quiet">Назад к QR-коду</a>@endif
             </div>
-            @error('pickup_on')<p class="field-error mt-2">{{ $message }}</p>@enderror
-            @unless ($dateOnly)
-                <label class="check mt-6 items-start px-1 text-sm text-ink-muted">
-                    <input type="checkbox" name="consent" value="1" required @checked(old('consent', (bool) $pass))>
-                    <span>Даю <a href="/consent" class="text-accent-text hover:underline">согласие на обработку персональных данных</a></span>
-                </label>
-                @error('consent')<p class="field-error mt-2">{{ $message }}</p>@enderror
-            @endunless
-            <button type="submit" class="btn btn-accent mt-6 w-full">{{ $pass ? 'Сохранить' : 'Получить QR-код' }}</button>
-            @if ($pass)<a href="/pickup/{{ $vehicle->pickup_code }}" class="btn btn-ghost mt-2 w-full">Назад к пропуску</a>@endif
         </form>
     @endif
 </x-pickup.layout>

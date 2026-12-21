@@ -100,6 +100,9 @@
         @if ($byQr ?? false)
             <form method="post" action="/cars/{{ $vehicle->id }}/buyer/confirm" id="buyer-confirm-form">@csrf</form>
         @endif
+        @if (($intakePass ?? null)?->isLive())
+            <form method="post" action="/cars/{{ $vehicle->id }}/buyer/confirm" id="owner-confirm-form">@csrf<input type="hidden" name="kind" value="intake"></form>
+        @endif
         {{-- Даты приёма и выдачи в шагах таймлайна (`x-park.date-edit`): их формы — здесь, вне формы текущего шага. --}}
         <x-park.date-forms :vehicle="$vehicle"/>
 
@@ -112,7 +115,8 @@
             <x-park.stay :vehicle="$vehicle" :total="$stay['total']" :debt="$stay['debt']" :unbilled="$stay['unbilled']" light/>
             @if ($lines !== '')<div class="flex flex-col gap-2">{!! $lines !!}</div>@endif
         </div>
-        @if (($byQr ?? false) && $vehicle->vendor?->release_by_qr && ! ($pass ?? null)?->isDeal() && $vehicle->state === \App\Park\VehicleState::Stored)@include('park.vehicles.pickup-card')@endif
+        @if (($byQr ?? false) && $vehicle->vendor?->usesQr() && ! ($pass ?? null)?->isDeal() && $vehicle->state === \App\Park\VehicleState::Stored)@include('park.vehicles.pickup-card', ['kind' => 'release'])@endif
+        @if (($dropoff ?? false) && $vehicle->state === \App\Park\VehicleState::Expected)@include('park.vehicles.pickup-card', ['kind' => 'intake', 'pass' => $intakePass ?? null])@endif
         {{-- Документы — над фото: их обычно немного. Строками; «+ Добавить» лаймом в строке подписи справа, как в CRM (23.11.2026),
              как «+ Фото» у пустых блоков кадров (20.10.2026). --}}
         <section class="box" data-controller="photos" data-photos-url-value="/cars/{{ $vehicle->id }}/media" data-photos-collection-value="papers">
@@ -187,7 +191,7 @@
                 @if ($vehicle->accepted_at || $pendingCharges->isNotEmpty())<a href="/cars/{{ $vehicle->id }}/invoices/new" class="btn btn-quiet btn-s">Счёт на ТС</a>@endif
             </div>
             <x-ui.sheet id="charge" title="Начислить">
-                <form method="post" action="/cars/{{ $vehicle->id }}/charges" class="flex flex-col gap-3" data-controller="price" data-price-prices-value="{{ json_encode((object) $chargePrices) }}">
+                <form data-ready method="post" action="/cars/{{ $vehicle->id }}/charges" class="flex flex-col gap-3" data-controller="price" data-price-prices-value="{{ json_encode((object) $chargePrices) }}">
                     @csrf
                     <div class="fields">
                         <x-ui.field name="kind" label="За что" :options="$chargeKinds" data-price-target="kind" data-action="change->price#sync"/>
@@ -235,18 +239,34 @@
     @if ($state === VehicleState::Stored)@include('park.vehicles.move-sheet')@endif
     @include('park.vehicles.release-sheets', ['formId' => null, 'handles' => $handles, 'money' => $money])
 
+    @if ($handles && ($intakePass ?? null)?->isLive())
+        <div data-controller="sheet" data-action="owner-reject:open@window->sheet#open" class="contents">
+            <x-ui.sheet id="owner-reject" title="Не тот человек">
+                {{-- Страховая ответила, что привезёт другой: пропуск гаснет, прежняя ссылка отключается, страховой сама уходит новая. --}}
+                <form method="post" action="/cars/{{ $vehicle->id }}/buyer/reject" class="flex flex-col gap-3" data-ready>
+                    @csrf
+                    <input type="hidden" name="kind" value="intake">
+                    <div class="list">
+                        <div class="row justify-between"><span class="min-w-0"><span class="block truncate">{{ $intakePass->bringer() }}</span><span class="block text-sm text-ink-muted">анкета {{ \App\Support\Ago::html($intakePass->submitted_at, true, words: false) }}</span></span></div>
+                    </div>
+                    <x-ui.field name="reason" label="Что ответила страховая" type="textarea" required data-rule="filled"/>
+                    <x-ui.sheet-foot variant="danger">Погасить и отправить новую ссылку</x-ui.sheet-foot>
+                </form>
+            </x-ui.sheet>
+        </div>
+    @endif
     @if ($handles && ($pass ?? null)?->isLive() && ! $pass->isConfirmed())
         <div data-controller="sheet" data-action="buyer-reject:open@window->sheet#open" class="contents">
             <x-ui.sheet id="buyer-reject" title="Не покупатель">
-                {{-- Страховая не подтвердила: пропуск гаснет, та же ссылка снова открывает пустую анкету. Сверху — чья
-                     анкета, чтобы не погасить не того. --}}
-                <form method="post" action="/cars/{{ $vehicle->id }}/buyer/reject" class="flex flex-col gap-3">
+                {{-- Страховая не подтвердила: пропуск гаснет, прежняя ссылка отключается, страховой сама уходит новая
+                     (21.12.2026). Сверху — чья анкета, чтобы не погасить не того. --}}
+                <form method="post" action="/cars/{{ $vehicle->id }}/buyer/reject" class="flex flex-col gap-3" data-ready>
                     @csrf
                     <div class="list">
                         <div class="row justify-between"><span class="min-w-0"><span class="block truncate">{{ $pass->name }}</span><span class="block text-sm text-ink-muted">анкета {{ \App\Support\Ago::html($pass->submitted_at, true, words: false) }}</span></span></div>
                     </div>
-                    <x-ui.field name="reason" label="Что ответила страховая" type="textarea" required/>
-                    <x-ui.sheet-foot variant="danger">Погасить пропуск</x-ui.sheet-foot>
+                    <x-ui.field name="reason" label="Что ответила страховая" type="textarea" required data-rule="filled"/>
+                    <x-ui.sheet-foot variant="danger">Погасить и отправить новую ссылку</x-ui.sheet-foot>
                 </form>
             </x-ui.sheet>
         </div>

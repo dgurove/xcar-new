@@ -7,6 +7,7 @@ use App\Park\Events\VehicleAccepted;
 use App\Park\EventType;
 use App\Park\Inspection;
 use App\Park\InspectionKind;
+use App\Park\Pass;
 use App\Park\Request;
 use App\Park\RequestType;
 use App\Park\Vehicle;
@@ -22,19 +23,30 @@ use Illuminate\Validation\ValidationException;
  * Приём на стоянку одной транзакцией: площадка и место, дата, осмотр записью,
  * копия повреждений и показаний на ТС для списков, закрытие переданной заявки
  * и всех открытых приёмов этой ТС, бумаги вендору, событие для CRM.
+ * Пропуск на сдачу (21.12.2026): по QR (`$pass` — отсканированное) в акт «Сдал» встаёт водитель или собственник из
+ * анкеты; без QR тоже можно (владелец: «принять без QR тоже оставить»), пропуск гаснет приёмом в любом случае.
  */
 final class Intake
 {
     public function __construct(private OpenDocs $openDocs, private IssueTransferObligation $transfer) {}
 
-    public function __invoke(Vehicle $vehicle, User $by, Yard $yard, ?Carbon $at, array $inspection = [], ?Request $request = null, ?string $spot = null): Vehicle
+    public function __invoke(Vehicle $vehicle, User $by, Yard $yard, ?Carbon $at, array $inspection = [], ?Request $request = null, ?string $spot = null, ?string $pass = null): Vehicle
     {
         Nav::forgetStaffCounts();
-        $vehicle = DB::transaction(function () use ($vehicle, $by, $yard, $at, $inspection, $request, $spot) {
+        $vehicle = DB::transaction(function () use ($vehicle, $by, $yard, $at, $inspection, $request, $spot, $pass) {
             $vehicle = Vehicle::whereKey($vehicle->id)->lockForUpdate()->firstOrFail();
             if (! $vehicle->state->isBefore()) {
                 throw ValidationException::withMessages(['state' => 'ТС уже '.mb_strtolower($vehicle->state->label())]);
             }
+            $scanned = null;
+            if (filled($pass)) {
+                $code = Pass::codeFrom((string) $pass);
+                $scanned = $code ? Pass::where('code', $code)->lockForUpdate()->first() : null;
+                if (! $scanned || ! $scanned->isIntake() || $scanned->vehicle_id !== $vehicle->id || ! $scanned->isLive()) {
+                    throw ValidationException::withMessages(['pass' => 'Это не пропуск на сдачу этой ТС']);
+                }
+            }
+            $live = $scanned ?? $vehicle->intakePasses()->whereNull('revoked_at')->whereNull('used_at')->first();
             $spot = Vehicle::takeSpot($yard, $spot);
             $at ??= now();
             $zones = array_values($inspection['damage_zones'] ?? []);
@@ -47,8 +59,10 @@ final class Intake
                 ...(isset($inspection['keys_count']) && $inspection['keys_count'] !== '' ? ['keys_count' => (int) $inspection['keys_count'], 'has_keys' => (int) $inspection['keys_count'] > 0] : []),
             ]);
             Inspection::create(['vehicle_id' => $vehicle->id, 'request_id' => $request?->id, 'kind' => InspectionKind::Intake, 'at' => $at, 'user_id' => $by->id, 'damage_zones' => $zones]
-                + self::fields($inspection));
-            $vehicle->log(EventType::Accepted, $by, array_filter(['yard' => $yard->name, 'yard_id' => $yard->id, 'spot' => $spot, 'day' => $at->toDateString()]));
+                + self::fields($inspection) + ($scanned ? ['signer_name' => $scanned->bringer()] : []));
+            $live?->update(['used_at' => now(), 'used_by' => $by->id]);
+            $vehicle->log(EventType::Accepted, $by, array_filter(['yard' => $yard->name, 'yard_id' => $yard->id, 'spot' => $spot, 'day' => $at->toDateString(),
+                'pass' => $scanned?->id, 'without_qr' => $live && ! $scanned ? true : null]));
             Request::closeOpen($vehicle, [RequestType::Intake], $by, $request);
             ($this->openDocs)($vehicle);
 

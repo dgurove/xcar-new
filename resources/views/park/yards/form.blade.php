@@ -6,6 +6,8 @@
         <x-ui.field name="name" label="Название" :value="$yard?->name" required/>
         <x-ui.combobox name="settlement_id" label="Город" url="/reference/settlements" create="/reference/settlements" :value="$yard?->settlement_id" :text="$yard?->settlement?->title()"/>
         <x-ui.field name="address" label="Адрес" :value="$yard?->address"/>
+        {{-- Точка для «Маршрут в картах» у покупателя и собственника: пусто — карты ищут по адресу. --}}
+        <x-ui.field name="point" label="Точка на карте" placeholder="59.872576, 30.286108" :value="$yard?->lat !== null ? $yard->lat.', '.$yard->lng : null"/>
         {{-- Со схемой мест столько, сколько на ней (`SavePlan`). --}}
         @unless ($yard?->rows)<x-ui.field name="capacity" label="Мест" :value="$yard?->capacity"/>@endunless
         @if ($yard)<x-ui.field name="notes" label="Заметки" type="textarea" :value="$yard->notes"/>@endif

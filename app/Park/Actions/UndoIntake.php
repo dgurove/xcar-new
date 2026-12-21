@@ -56,6 +56,8 @@ final class UndoIntake
             Inspection::where('vehicle_id', $vehicle->id)->where('kind', InspectionKind::Intake)->delete();
             $vehicle->update(['state' => VehicleState::Expected, 'yard_id' => null, 'spot' => null, 'accepted_at' => null, 'storage_billed_until' => null]);
             $vehicle->log(EventType::IntakeUndone, $by, array_filter(['reason' => $reason]));
+            // Пропуск на сдачу, погашенный этим приёмом, снова рабочий.
+            $vehicle->intakePasses()->whereNull('revoked_at')->whereNotNull('used_at')->first()?->update(['used_at' => null, 'used_by' => null]);
             // Заявка, закрытая приёмом, снова в работе — с тем же исполнителем.
             $last = Request::where('vehicle_id', $vehicle->id)->where('type', RequestType::Intake)->where('state', RequestState::Done)->latest('done_at')->first();
             $last?->update(['state' => RequestState::New, 'done_at' => null, 'done_by' => null]);

@@ -68,6 +68,9 @@ class ActWindowController
                 'gaps' => $user->parkHandles() && (! $vehicle->brand_id || ! $vehicle->model_id),
                 'letter' => self::billable($vehicle),
                 'then' => $url('report'),
+                // Приём по QR (21.12.2026): собственник заполнил анкету — главная «Сканировать QR», без QR тоже можно.
+                'intakePass' => ($p = $vehicle->intakePass())?->isLive() ? $p : null,
+                'scannedPass' => Pass::codeFrom((string) $request->query('pass')),
             ]);
         }
 

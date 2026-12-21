@@ -11,7 +11,7 @@
             @endforeach
         </div>
     @endif
-    <form method="post" action="/work/invoices?offer={{ $offer->number }}" id="invoice-form" class="flex flex-col gap-4"
+    <form data-ready method="post" action="/work/invoices?offer={{ $offer->number }}" id="invoice-form" class="flex flex-col gap-4"
         data-controller="deal-invoice" data-deal-invoice-bases-value="{{ json_encode($bases) }}">
         @csrf
         <x-ui.card title="Кому">

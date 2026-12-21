@@ -39,7 +39,7 @@ class ParkReceiverTest extends TestCase
         Notification::fake();
         $city = City::main();
         $yard = Yard::create(['name' => 'Измайловский лес', 'is_active' => true, 'settlement_id' => $city]);
-        $vendor = Vendor::create(['name' => 'ВСК тест', 'release_by_qr' => true]);
+        $vendor = Vendor::create(['name' => 'ВСК тест', 'qr_since' => now()->subDay()]);
         $this->vehicle = Vehicle::create(['vendor_id' => $vendor->id, 'yard_id' => $yard->id, 'state' => VehicleState::Stored,
             'accepted_at' => now()->subDays(5), 'storage_rate' => 300, 'sold_at' => now()->subDay()]);
         $this->receiver = User::create(['name' => 'Роман Приёмщик', 'phone' => '79000000017', 'roles' => [Role::Manager, Role::Parking],

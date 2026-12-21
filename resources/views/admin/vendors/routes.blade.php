@@ -98,7 +98,7 @@
             @endforeach
         @endif
         <x-ui.sheet id="block-new" title="Новый блок">
-            <form method="post" action="/settings/workflows/{{ $w->id }}/blocks" class="flex flex-col gap-4">
+            <form data-ready method="post" action="/settings/workflows/{{ $w->id }}/blocks" class="flex flex-col gap-4">
                 @csrf
                 <div class="fields">
                     <x-ui.field name="name" label="Имя для менеджера" required/>

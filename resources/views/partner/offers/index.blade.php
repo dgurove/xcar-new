@@ -13,7 +13,7 @@
                 </form>
                 <button type="button" @class(['btn btn-s shrink-0 rounded-full', 'btn-accent' => ! $waiting, 'btn-quiet' => $waiting]) data-partner-new data-action="sheet#open"><x-ui.icon name="add" class="size-4"/><span>Новое</span></button>
                 <x-ui.sheet id="claim-find" title="Новое предложение">
-                    <form method="post" action="/offers/find" class="flex flex-col gap-3">
+                    <form data-ready method="post" action="/offers/find" class="flex flex-col gap-3">
                         @csrf
                         <div class="fields">
                             <x-ui.field name="claim_ref" label="Номер убытка" :value="old('claim_ref')" required autocomplete="off"/>

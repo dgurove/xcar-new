@@ -14,7 +14,7 @@
             <x-ui.state :tone="$vendor->is_active ? 'plain' : 'closed'">{{ $vendor->is_active ? $vendor->kind->label() : 'не работаем' }}</x-ui.state>
             @if ($noBank)<x-ui.state tone="urgent">нет реквизитов для счёта</x-ui.state>@endif
             @if ($vendor->agreementExpired())<x-ui.state tone="danger">договор истёк</x-ui.state>@endif
-            @if ($vendor->release_by_qr)<x-ui.state tone="soft">выдача по QR</x-ui.state>@endif
+            @if ($vendor->usesQr())<x-ui.state tone="soft">анкеты и QR</x-ui.state>@endif
             </div>
             @if ($manage)<button type="button" class="btn btn-quiet btn-round shrink-0" data-controller="emit" data-action="emit#send" data-emit-event-param="vendor-form:open" aria-label="Изменить"><x-ui.icon name="edit" class="size-5"/></button>@endif
         </div>

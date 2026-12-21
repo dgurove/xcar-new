@@ -13,7 +13,7 @@
             <x-ui.sheet-row><span class="flex-1 text-accent-text">Добавить номер</span><x-ui.chevron/></x-ui.sheet-row>
         </div>
         <x-ui.sheet id="supplier-phone-new" title="Номер поставщика">
-            <form method="post" action="/settings/supplier-phones" class="flex flex-col gap-4">
+            <form data-ready method="post" action="/settings/supplier-phones" class="flex flex-col gap-4">
                 @csrf
                 <div class="fields">
                     <x-ui.field name="phone" label="Телефон" id="supplier-phone-new-phone" required/>

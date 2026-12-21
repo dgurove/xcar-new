@@ -55,6 +55,7 @@ use App\Mail\Threads;
 use App\Media\PhotoIngest;
 use App\Media\PhotosPdf;
 use App\Media\Thumb;
+use App\Offers\Actions\AddExtraRequest;
 use App\Offers\Actions\AutoOffer;
 use App\Offers\Actions\CheckBuyer;
 use App\Offers\Actions\LogExtraRequest;
@@ -67,7 +68,6 @@ use App\Offers\Actions\StampDealMoney;
 use App\Offers\AuctionWinner;
 use App\Offers\ContractNumber;
 use App\Offers\Deal;
-use App\Offers\OfferEventType;
 use App\Offers\DealContract;
 use App\Offers\DkpDocument;
 use App\Offers\Documents\PaymentProofPdf;
@@ -78,6 +78,7 @@ use App\Offers\Intake\OpenDraft;
 use App\Offers\InterestLetter;
 use App\Offers\Listeners\MarkSupplierLetter;
 use App\Offers\Offer;
+use App\Offers\OfferEventType;
 use App\Offers\OfferNumber;
 use App\Offers\OfferState;
 use App\Offers\PlannedLetter;
@@ -88,6 +89,7 @@ use App\Offers\Signing;
 use App\Offers\SupplierAddress;
 use App\Offers\SupplierNudge;
 use App\Offers\SupplierRequest;
+use App\Offers\VendorInterest;
 use App\Park\Actions\MarkDoc;
 use App\Park\Actions\PurgeLetters;
 use App\Park\Actions\StoreByLetters;
@@ -782,7 +784,7 @@ class MailController
     }
 
     /** Новый вариант доп. запроса из шторки окна письма (`AddExtraRequest`): ответ — строка для списка. */
-    public function addRequest(Request $request, \App\Offers\Actions\AddExtraRequest $add)
+    public function addRequest(Request $request, AddExtraRequest $add)
     {
         $template = $add((string) $request->input('phrase'));
 
@@ -922,11 +924,6 @@ class MailController
             if (! $request->query('account')) {
                 $account = $accounts->firstWhere('id', $parent->account->sender()->id) ?? $account;
             }
-        }
-        // Письмо о приёме у вендора с выдачей по QR — со ссылкой на анкету покупателя: в шаблоне её нет — абзацем
-        // перед подписью (шаблоны в базе заведены раньше, чем появилась выдача по QR).
-        if ($vehicle && $template && $vehicle->vendor?->release_by_qr && $request->query('act') === 'intake' && ! str_contains((string) $template->body, 'pickup_link')) {
-            $template = (clone $template)->forceFill(['body' => self::withPickupNotice((string) $template->body)]);
         }
         // Заявка поставщику на выкуп пачкой (Каркаде, 09.10.2026): все сделки вендора, что ждут заявки, — файлом во
         // вложении; отправили — они идут дальше «Заявка отправлена» (`send`).
@@ -1369,7 +1366,7 @@ class MailController
         }
         // Письмо о покупке ушло без сделки — интерес поставщику выражен (`Offers\VendorInterest`, 13.12.2026).
         if ($interestOffer && (InterestLetter::isTemplate($request->input('template')) || InterestLetter::looksLike($data['body'] ?? ''))) {
-            \App\Offers\VendorInterest::sent($interestOffer, $message, $request->user());
+            VendorInterest::sent($interestOffer, $message, $request->user());
         }
         // Счёт и договор сделки через поставщика ушли письмом — отправлены (`ShowToManager`: номер, `shown_at`, ход дальше).
         if ($this->scope === Scope::Offers && ! empty($data['deal_docs']) && ! empty($data['offer']) && ($deal = Deal::where('offer_id', $data['offer'])->active()->first())) {
@@ -1865,14 +1862,6 @@ class MailController
         return $zones || $note ? trim(implode(', ', $zones).($note ? '. '.$note : ''), '. ') : 'не обнаружены';
     }
 
-    /** Абзац про выдачу по QR — перед «С уважением», а без него — в конец. */
-    private static function withPickupNotice(string $body): string
-    {
-        $at = mb_strpos($body, 'С уважением');
-
-        return $at === false ? rtrim($body)."\n\n".Template::PICKUP_NOTICE : rtrim(mb_substr($body, 0, $at))."\n\n".Template::PICKUP_NOTICE."\n\n".mb_substr($body, $at);
-    }
-
     /**
      * Акт и до 12 кадров приёма или выдачи во вложения письма о машине: письмо о выдаче (`act=release`) и готовые ответы
      * парковки с `attach` (02.11.2026, «Фотоотчёт по приёму», «Подписанный АПП»). @return list<string> пути в outbox
@@ -1965,6 +1954,8 @@ class MailController
         return [
             'ref' => $vehicle->ref ?? '',
             'car' => $vehicle->titleWithYear(),
+            // «Haval Jolion, 2023, госномер В512КМ799»; без марки название уже и есть госномер или убыток.
+            'car_plate' => $vehicle->titleWithYear().($vehicle->plate && $vehicle->carRecord()->titleWithYear() ? ', госномер '.$vehicle->plate : ''),
             'vin' => $vehicle->vin ?? '',
             'plate' => $vehicle->plate ?? '',
             'yard' => $vehicle->yard?->name ?? '',
@@ -1974,7 +1965,9 @@ class MailController
             'damages' => self::damagesLine($vehicle),
             'client' => $vehicle->vendor?->name ?? '',
             'today' => now()->translatedFormat('j F Y'),
-            'pickup_link' => $vehicle->vendor?->release_by_qr ? $vehicle->pickupUrl() : '',
+            // Только уже заведённая ссылка: письмо по ТС не заводит её само — заведённая ссылка включает выдачу по QR.
+            'pickup_link' => $vehicle->pickupLink() ?? '',
+            'dropoff_link' => $vehicle->dropoffLink() ?? '',
         ];
     }
 

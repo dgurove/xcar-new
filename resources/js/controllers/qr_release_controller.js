@@ -9,7 +9,8 @@ import { icon } from '../lib/icon';
 // ответ рисуется карточкой на месте кнопки: иконка в круге, заголовок, человек, пояснение, справа «сканировать снова».
 // Код подошёл — в форму встаёт скрытое `pass`, внизу шага появляется «Выдать». Страховая не подтвердила — оранжевая
 // карточка и «Подтвердила устно, выдаю». Код из адреса (?pass=, отсканировали камерой телефона) проверяется сразу.
-// Значок итога — смыслом (`lib/icon.js`); ожидание — кольцо, не значок.
+// Значок итога — смыслом (`lib/icon.js`); ожидание — кольцо, не значок. Тот же контроллер — приём по QR в окне приёма
+// (21.12.2026, `park/act/intake`: проверка с `kind=intake`, «Принять без QR» — `without`, прячется, когда код подошёл).
 const ICONS = {
     open: icon('done', '', 'bold'),
     urgent: icon('wait'),
@@ -20,7 +21,7 @@ const ICONS = {
 };
 
 export default class extends Controller {
-    static targets = ['pass', 'confirm', 'result', 'scan', 'submit'];
+    static targets = ['pass', 'confirm', 'result', 'scan', 'submit', 'without'];
     static values = { checkUrl: String, preset: String };
 
     connect() {
@@ -54,6 +55,7 @@ export default class extends Controller {
         haptic('error');
         this.passTarget.value = '';
         this.submitTargets.forEach((b) => { b.hidden = true; });
+        this.withoutTargets.forEach((b) => { b.hidden = false; });
         if (data.status === 'unconfirmed') {
             this.scanTarget.hidden = true;
             this.render('urgent', data, '<button type="button" class="btn btn-s btn-accent mt-3" data-action="qr-release#confirmOrally">Подтвердила устно, выдаю</button>');
@@ -70,6 +72,12 @@ export default class extends Controller {
         this.render('open', data);
         this.scanTarget.hidden = true;
         this.submitTargets.forEach((b) => { b.hidden = false; });
+        this.withoutTargets.forEach((b) => { b.hidden = true; });
+    }
+
+    // «Принять без QR»: прочитанный код в форму не идёт.
+    without() {
+        this.passTarget.value = '';
     }
 
     // Карточка итога: иконка тона, заголовок, человек (или ТС), пояснение; справа — сканировать снова.

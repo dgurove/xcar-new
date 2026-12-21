@@ -44,7 +44,7 @@
     {{-- «Продаю»: только цена — её не отклоняем, вознаграждение и счёт дальше наши. --}}
     <div {!! $wrap('selling') !!}>
         <x-ui.sheet id="selling" title="Продаю">
-            <form method="post" action="/garage/cars/{{ $n }}/sold" class="flex flex-col gap-4" {!! $sellForm() !!}>
+            <form data-ready method="post" action="/garage/cars/{{ $n }}/sold" class="flex flex-col gap-4" {!! $sellForm() !!}>
                 @csrf @if ($sellAgain)<input type="hidden" name="price_ok" value="1">@endif
                 <x-ui.field name="sold_price" :label="$sellSide || $blind ? 'Сумма сделки, ₽' : 'За сколько, ₽'" :value="old('sold_price')" required autofocus data-sell-split-target="price" data-action="input->sell-split#update"/>
                 {!! $sellFee('selling') !!}

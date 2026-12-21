@@ -7,7 +7,7 @@
     $manager = $user->manager;
 @endphp
 <x-ui.sheet id="to-manager-{{ $user->id }}" :title="'Сделать менеджером: '.$user->shortName()" wide>
-    <form method="post" action="{{ $base }}/{{ $user->id }}/manager" class="flex flex-col gap-3">
+    <form data-ready method="post" action="{{ $base }}/{{ $user->id }}/manager" class="flex flex-col gap-3">
         @csrf
         <input type="hidden" name="_user" value="{{ $user->id }}">
         <p class="text-sm text-ink-muted">

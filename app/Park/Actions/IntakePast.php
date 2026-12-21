@@ -40,6 +40,8 @@ final class IntakePast
             $locked->log(EventType::Accepted, null, array_filter(['yard' => $locked->yard?->name, 'yard_id' => $locked->yard_id, 'day' => $at->toDateString()]) + $mark);
             Request::where('vehicle_id', $locked->id)->where('type', RequestType::Intake)->whereIn('state', RequestState::open())
                 ->update(['state' => RequestState::Done, 'done_at' => now()]);
+            // Пропуск на сдачу гаснет приёмом: страница собственника говорит «ТС принято», а не держит рабочий QR.
+            $locked->intakePasses()->whereNull('revoked_at')->whereNull('used_at')->update(['used_at' => now()]);
             ($this->openDocs)($locked);
             $vehicle->setRawAttributes($locked->getAttributes(), true);
 

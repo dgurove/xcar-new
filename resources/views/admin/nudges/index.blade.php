@@ -75,7 +75,7 @@
                 @endif
 
                 <x-ui.sheet :id="'nudge-'.$kind" :title="SupplierNudge::TITLES[$kind]">
-                    <form method="post" action="/settings/nudges/{{ $kind }}" class="flex flex-col gap-4">
+                    <form data-ready method="post" action="/settings/nudges/{{ $kind }}" class="flex flex-col gap-4">
                         @csrf @method('put')
                         <x-ui.check name="on" :checked="$rule['on']" :old="false">Напоминать само по рабочим дням в 12:00</x-ui.check>
                         <div class="fields">

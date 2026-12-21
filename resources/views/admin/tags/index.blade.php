@@ -8,7 +8,7 @@
     <div>
         <div data-controller="sheet" data-action="tag-new:open@window->sheet#open" class="contents">
             <x-ui.sheet id="tag-new" title="Новая метка" tall>
-                <form method="post" action="/settings/tags" class="flex flex-col gap-4">
+                <form data-ready method="post" action="/settings/tags" class="flex flex-col gap-4">
                     @csrf
                     <div class="fields">
                         <x-ui.field name="name" label="Название" required maxlength="40"/>

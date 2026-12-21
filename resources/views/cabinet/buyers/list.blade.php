@@ -52,7 +52,7 @@
                     <span class="min-w-0 flex-1 text-accent-text">Новая группа</span>
                 </x-ui.sheet-row>
                 <x-ui.sheet id="group-new" title="Новая группа">
-                    <form method="post" action="/buyers/groups" class="flex flex-col gap-4">
+                    <form data-ready method="post" action="/buyers/groups" class="flex flex-col gap-4">
                         @csrf
                         <x-ui.field name="name" label="Название" required maxlength="60" placeholder="Дилеры, Казань, VIP…"/>
                         <x-ui.sheet-foot>Создать</x-ui.sheet-foot>

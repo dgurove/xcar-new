@@ -95,7 +95,7 @@
                     <x-ui.chevron/>
                 </x-ui.sheet-row>
                 <x-ui.sheet id="password" title="Новый пароль">
-                    <form method="post" action="/account/password" class="flex flex-col gap-3">
+                    <form data-ready method="post" action="/account/password" class="flex flex-col gap-3">
                         @csrf
                         <div class="fields">
                             <x-ui.field name="current" label="Текущий" type="password" autocomplete="current-password" required/>
