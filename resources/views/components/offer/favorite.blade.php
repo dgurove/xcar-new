@@ -15,7 +15,7 @@
             <x-ui.icon name="favorite" :fill="$on" class="size-5"/>
         </button>
     @elseif ($variant === 'compact')
-        <button {{ $attributes->merge(['class' => 'group inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full pl-2.5 pr-3 text-sm transition-colors sm:gap-2 sm:pl-3 sm:pr-4 '.($on ? 'bg-accent-soft text-accent-text' : 'text-ink-muted hover:bg-surface-2 hover:text-ink')]) }} aria-label="{{ $label }}">
+        <button {{ $attributes->merge(['class' => 'group inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full pl-2.5 pr-3 text-sm transition-colors sm:gap-2 sm:pl-3 sm:pr-4 '.($on ? 'bg-accent-soft text-accent-text press-veil' : 'text-ink-muted press-veil hover:text-ink')]) }} aria-label="{{ $label }}">
             <x-ui.icon name="favorite" :fill="$on" class="size-5 {{ $on ? 'text-accent' : 'text-ink-dim' }}"/><span>Избранное</span>
         </button>
     @else
