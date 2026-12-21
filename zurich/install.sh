@@ -2,7 +2,7 @@
 # Ставит на zurich туннель и службу WhatsApp (README.md). Повторный запуск безопасен.
 set -euo pipefail
 cd "$(dirname "$0")"
-PROD=200.169.180.17
+PROD=94.228.124.57
 [ -f ~/.ssh/xcar_tunnel ] || ssh-keygen -q -t ed25519 -N '' -C xcar-tunnel@zurich -f ~/.ssh/xcar_tunnel
 # Служба ходит с BatchMode: без ключа прода в known_hosts она молча падала бы по кругу. Сверьте отпечаток с выводом
 # `ssh xcar-next ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`.
