@@ -4,7 +4,7 @@
      позже срока обязывающего — `Binding::clampClose`) и «+1 ч»; закрыт с подтверждениями — выбирают подтверждение ниже,
      продление серым. Другая дата и кому показывать — строкой «Показ» (шторка). Горит без подтверждений (3 часа до конца, ни
      одного) — ещё «Снизить цену» (шторка) и «Уведомить менеджеров» (`NoBidsAlarm::notify`), 22.10.2026.
-     Без срока (06.12.2026, `SaleTerm`: Альфа на нашей стоянке — до заявки на выдачу) — «Приём без срока», продлевать нечего;
+     Без срока (06.12–21.12.2026 так продавалась Альфа на нашей стоянке; с 21.12 — 2 недели, `SaleTerm`) — «Приём без срока», продлевать нечего;
      дату ставят строкой «Показ». --}}
 @php
     $closeAt = $offer->bids_close_at;
@@ -23,7 +23,6 @@
         {{-- Срочное (15.12.2026, «Сделать срочным…» из «⋯», `MakeUrgent`) — огонёк и слово «Срочно» цветом огня перед сроком. --}}
         <h2 class="flex items-center gap-1 text-base">@if ($offer->isUrgent())<x-ui.icon name="urgent" fill class="size-4 shrink-0 text-fire"/><span><span class="text-fire">Срочно</span>, приём до {{ \App\Support\Ago::day($closeAt, true) }}</span>@else{{ $endless ? 'Приём без срока' : ($live ? 'Приём до '.\App\Support\Ago::day($closeAt, true) : 'Приём закрыт') }}@endif<x-ui.icon name="edit" class="size-4 shrink-0 text-ink-dim"/></h2>
         @if ($endless)
-            @if (\App\Offers\SaleTerm::untilRelease($offer))<span class="text-sm text-ink-muted">до заявки на выдачу</span>@endif
         @elseif ($live)
             <span class="nums text-sm {{ $offer->isEndingSoon() ? 'text-urgent' : 'text-ink-muted' }}" data-controller="timer" data-timer-until-value="{{ $closeAt->toIso8601String() }}" data-timer-done-value="закрыт" data-timer-coarse-value="true">{{ \App\Support\Ago::left($closeAt, 'ещё') }}</span>
         @else

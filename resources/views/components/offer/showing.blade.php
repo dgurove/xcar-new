@@ -6,6 +6,9 @@
 @props(['offer', 'form', 'as' => 'sheet', 'summary' => null])
 @php
     use App\Offers\{AudienceRules, OfferState};
+    // Прошедший срок прошлого показа в поле не подставляем (21.12.2026, Андрей: «проваливаешься — старая архивная дата завершения»):
+    // пусто — как в строке «Показ», 3 дня с выхода.
+    $closeValue = $offer->bids_close_at?->isFuture() ? $offer->bids_close_at->format('Y-m-d\TH:i') : '';
     $mode = match (true) {
         ! auth()->user()->canManageCrm() => null,
         ! $offer->deal && ! $offer->garageCar && in_array($offer->state, [OfferState::Draft, OfferState::Gallery, OfferState::Open], true) => 'offer',
@@ -60,11 +63,11 @@
                     </x-slot:start>
                 @endif
                 <x-slot:end>
-                    <x-offer.close-field :offer="$offer" :id="'f-bids_close_at-'.$n.'-'.$as" :value="$offer->bids_close_at?->format('Y-m-d\TH:i') ?? ''" :required="false" :form="$form" label="Конец приёма"/>
+                    <x-offer.close-field :offer="$offer" :id="'f-bids_close_at-'.$n.'-'.$as" :value="$closeValue" :required="false" :form="$form" label="Конец приёма"/>
                 </x-slot:end>
             </x-audience.field>
         @else
-            <x-offer.close-field :offer="$offer" :id="'f-bids_close_at-'.$n.'-'.$as" :value="$offer->bids_close_at?->format('Y-m-d\TH:i') ?? ''" :required="false" :form="$form" span="col-span-2"/>
+            <x-offer.close-field :offer="$offer" :id="'f-bids_close_at-'.$n.'-'.$as" :value="$closeValue" :required="false" :form="$form" span="col-span-2"/>
             <x-audience.field :value="$ownValue" :rules="$effective" :form="$form" :exclusive="$exclusive"
                 :fresh="$offer->state !== OfferState::Open" :sheet="'audience-'.$n.'-'.$as" class="col-span-2"/>
         @endif

@@ -107,6 +107,7 @@ use App\Offers\Console\TickOffers;
 use App\Offers\Console\ValuationsCommand;
 use App\Offers\Console\SupplierVatCommand;
 use App\Offers\Console\AutoAuthorCommand;
+use App\Offers\Console\EndlessTermCommand;
 use App\Offers\Share\Console\PreparePdfs;
 use App\Park\Console\AcceptByLettersCommand;
 use App\Park\Console\AutoRequestsCommand;
@@ -209,6 +210,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ValuationsCommand::class,
         SupplierVatCommand::class,
         AutoAuthorCommand::class,
+        EndlessTermCommand::class,
         RefillVendors::class,
         TickPark::class,
         StoreByLettersCommand::class,

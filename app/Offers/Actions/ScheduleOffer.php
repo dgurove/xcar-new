@@ -50,6 +50,11 @@ final class ScheduleOffer
             throw ValidationException::withMessages([str_starts_with($when, Slots::DAY) ? 'day' : 'when' => 'Публикация не позже срока обязывающего предложения: '.Binding::date($limit)]);
         }
         if (! $at) {
+            // «Сейчас» — 3 дня с выхода, как обещает «Показ» (`SaleTerm::publishAt`, 21.12.2026); вписанный будущий срок остаётся.
+            if (! $offer->bids_close_at?->isFuture()) {
+                $offer->forceFill(['bids_close_at' => \App\Offers\SaleTerm::publishAt($offer, now())])->save();
+            }
+
             return ($this->change)($offer, OfferState::Open, $by, batch: $batch);
         }
         ChangeOfferState::assertReady($offer);

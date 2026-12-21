@@ -167,7 +167,7 @@ class RefusalTest extends TestCase
      * Поставщик без «не актуально» (06.12.2026, владелец: «альфе нет, в продажу на максимальный срок»): после отказа — обычная
      * продажа на неделю (срок поставщика), без авто-снятия и письма; машина на нашей стоянке — без срока, до заявки на выдачу.
      */
-    public function test_refusal_without_letter_sells_a_week_or_until_release(): void
+    public function test_refusal_without_letter_sells_a_week_or_two_on_our_park(): void
     {
         $this->vendor->update(['refusal_not_actual' => false, 'sale_days' => 7, 'sale_park_open' => true]);
         $roman = $this->manager('79000000002');
@@ -185,13 +185,13 @@ class RefusalTest extends TestCase
         $this->assertSame(OfferState::Open, $offer->fresh()->state);
         $this->assertSame(0, Message::where('direction', Direction::Out)->count());
 
-        // Та же машина на нашей стоянке — без срока.
+        // Та же машина на нашей стоянке — 2 недели (21.12.2026; до того без срока).
         $yard = \App\Park\Yard::create(['name' => 'Стоянка', 'is_active' => true, 'settlement_id' => \App\Park\City::main()]);
         $vehicle = \App\Park\Vehicle::create(['vendor_id' => $this->vendor->id, 'yard_id' => $yard->id, 'state' => \App\Park\VehicleState::Stored,
             'accepted_at' => now(), 'vin' => 'XW8ZZZ61ZHG035221', 'ref' => 'Z691/046/00001/26', 'category' => 'passenger']);
         \Illuminate\Support\Facades\DB::table('offers')->where('id', $offer->id)->update(['car_id' => $vehicle->car_id]);
         $this->assertTrue(\App\Offers\SaleTerm::untilRelease($offer->fresh()));
-        $this->assertNull(\App\Offers\SaleTerm::closeAt($offer->fresh(), now()));
+        $this->assertSame(now()->startOfDay()->addDays(\App\Offers\SaleTerm::PARK_DAYS)->format('Y-m-d').' 17:00', \App\Offers\SaleTerm::closeAt($offer->fresh(), now())->format('Y-m-d H:i'));
     }
 
     /** Вернули до 06.12.2026 (сутки и «не актуально» у любого): у вендора без «не актуально» часы не снимают и не пишут. */
