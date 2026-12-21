@@ -123,6 +123,63 @@
         })();
     </script>
     <script>if (window.name === 'xcar-deal'&& window.top !== window.self) { document.documentElement.classList.add('is-embedded'); const ready = () => parent.postMessage({ xcar: 'deal-ready', back: !!document.querySelector('.chat-head') }, '*'); addEventListener('DOMContentLoaded', () => requestAnimationFrame(() => setTimeout(ready))); addEventListener('turbo:load', ready); }</script>
+    {{-- Стили не пришли (21.12.2026, владелец в Дубае через польскую eSIM: app.css 90 КБ шёл 20–36 с и обрывался, Safari
+         рисовал голую страницу с огромным логотипом). Ошибка загрузки стилей или 8 с без них — страница под экраном «Сервер
+         не отвечает» (свои стили в строке, файл сборки не нужен), стили — новым запросом, по одному за раз; пришли — экран
+         уходит, а если и скрипты не дошли (`window.Stimulus` нет) — перезагрузка, файлы уже в кэше браузера. Сторож воркера
+         выше по-прежнему снимает воркер, если стилей нет под ним. --}}
+    <script>
+        (() => {
+            const root = document.documentElement;
+            const styled = () => !!getComputedStyle(root).getPropertyValue('--color-bar').trim();
+            let note = null;
+            const fail = () => {
+                if (note || styled()) return;
+                note = document.createElement('div');
+                note.setAttribute('role', 'status');
+                note.textContent = 'Сервер не отвечает';
+                note.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;'
+                    + 'font:15px/20px -apple-system,system-ui,sans-serif;color:#8a8a8e;background:' + (root.classList.contains('dark') ? '#000' : '#f7f7f7');
+                root.append(note);
+                const first = document.querySelector('link[rel="stylesheet"][href*="/build/assets/"]');
+                const href = first?.href;
+                let tries = 0, pending = null, since = 0, next = 0, styledAt = 0;
+                // Повтор пришёл, а первый запрос стилей ещё висит: он держит скрипты модуля (Chromium) и не даёт применить
+                // пришедшие стили (WebKit). Вместо него — его копия: созданная скриптом, она ничего не держит, а разметка та же,
+                // и Turbo при следующем переходе не видит «новой сборки» (иначе полная перезагрузка по кругу).
+                const unstick = () => {
+                    if (!first?.isConnected || first.sheet) return;
+                    first.replaceWith(first.cloneNode());
+                };
+                const watch = setInterval(() => {
+                    if (styled()) {
+                        unstick();
+                        if (window.Stimulus) { clearInterval(watch); note.remove(); return; }
+                        styledAt ||= Date.now();
+                        if (Date.now() - styledAt < 4000) return;
+                        clearInterval(watch);
+                        // Скрипты так и не пришли — перезагрузка, но не чаще раза в минуту: иначе на плохой связи петля.
+                        try {
+                            if (Date.now() - Number(sessionStorage.getItem('css-retry-reload') || 0) < 60_000) return note.remove();
+                            sessionStorage.setItem('css-retry-reload', String(Date.now()));
+                        } catch {}
+                        return location.reload();
+                    }
+                    if (!href || Date.now() < next || (pending && Date.now() - since < 10_000)) return;
+                    pending?.remove();
+                    const link = pending = document.createElement('link');
+                    since = Date.now();
+                    link.rel = 'stylesheet';
+                    link.href = href + (href.includes('?') ? '&' : '?') + 'retry=' + (++tries);
+                    link.onload = () => { if (pending === link) pending = null; unstick(); };
+                    link.onerror = () => { link.remove(); if (pending === link) pending = null; next = Date.now() + 2000; };
+                    document.head.append(link);
+                }, 1000);
+            };
+            addEventListener('error', (e) => { if (e.target?.tagName === 'LINK' && e.target.rel === 'stylesheet') fail(); }, true);
+            setTimeout(fail, 8000);
+        })();
+    </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body data-controller="{{ trim('pwa '.$attributes->get('data-controller')) }}" data-nav-tab="{{ \App\Support\Nav::currentTab(auth()->user()) }}" {{ $attributes->except('data-controller')->merge(['class' => 'antialiased surface-'.$surface->value.$skin.(request()->attributes->get('chat-page') ? ' chat-open' : '').(request()->attributes->get('chat-car') ? ' chat-with-car' : '').(request()->attributes->get('chats-wide') ? ' chats-wide' : '')]) }}>
