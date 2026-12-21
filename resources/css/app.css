@@ -416,15 +416,18 @@ html.kb-open { --home-gap: 0px; }
 /* Наведение и нажатие — вуалью поверх фона (background-image): кнопка не становится прозрачной. `!important` нарочно —
    правила `background:` вне слоёв иначе сбрасывали бы вуаль. Сторож — scripts/press-audit.mjs. */
 @property --press-dim { syntax: '<number>'; inherits: false; initial-value: .6; }
+/* Тон состояния ставят три общих правила ниже, дверь его только читает: правила не копируются в каждый класс с @apply.
+   Не наследуется — кнопка внутри нажатой строки не темнеет вместе с ней. */
+@property --veil-on { syntax: '*'; inherits: false; }
 @utility press-veil {
   --press-dim: 1;
-  @media (hover: hover) {
-    &:where(a[href], button, label, summary, [role="button"]):not(:disabled, [aria-disabled="true"]):hover { background-image: linear-gradient(var(--veil-hover), var(--veil-hover)) !important; }
-  }
-  &:where(a[href], button, label, summary, [role="button"]):not(:disabled, [aria-disabled="true"]):active, &.is-pending, &[aria-expanded="true"] {
-    background-image: linear-gradient(var(--veil-press), var(--veil-press)) !important;
-  }
+  background-image: linear-gradient(var(--veil-on, transparent), var(--veil-on, transparent)) !important;
 }
+@media (hover: hover) {
+  a[href]:not(:disabled, [aria-disabled="true"]):hover, button:not(:disabled, [aria-disabled="true"]):hover, label:not(:disabled, [aria-disabled="true"]):hover, summary:not(:disabled, [aria-disabled="true"]):hover, [role="button"]:not(:disabled, [aria-disabled="true"]):hover { --veil-on: var(--veil-hover); }
+}
+/* Селекторами по тегу, а не списком в :where — браузер не проверяет правило на каждом узле. */
+a[href]:not(:disabled, [aria-disabled="true"]):active, button:not(:disabled, [aria-disabled="true"]):active, label:not(:disabled, [aria-disabled="true"]):active, summary:not(:disabled, [aria-disabled="true"]):active, [role="button"]:not(:disabled, [aria-disabled="true"]):active, .is-pending, [aria-expanded="true"] { --veil-on: var(--veil-press); }
 /* Блок страницы — одна дверь: фон и скругление; поля и отступы — у самих блоков. */
 @utility surface-group { background: var(--color-surface); border-radius: var(--radius-group); }
 @utility surface-control { background: var(--control-bg); color: var(--control-ink); box-shadow: var(--control-edge), var(--lift-control); @apply press-veil; }
@@ -1165,7 +1168,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .publish-choice:has(input[value="day"]:checked) [data-when="day"] { display: inline; }
   .publish-choice .publish-day { display: none; }
   .publish-choice:has(input[value="day"]:checked) .publish-day { display: block; }
-  .pill-fire { gap: .25rem; background: var(--color-fire-soft); color: var(--color-fire-text); }
+  .pill.pill-fire { gap: .25rem; background: var(--color-fire-soft); color: var(--color-fire-text); }
   .publish-choice .urgent-until { display: none; }
   .publish-choice:has(input[value="urgent"]:checked) .urgent-until { display: block; }
   .publish-choice:has(input[value="urgent"]:checked) .btn { background: var(--color-fire); color: var(--color-on-tint); }
@@ -2344,7 +2347,9 @@ html.is-refreshing .load-line { visibility: hidden; }
   .table tbody.table-part + tbody.table-part > tr:first-child:not(.table-group) > td { border-top: var(--hairline) solid var(--color-hairline); }
   .table tbody.table-more > tr, .table tbody.table-more > tr:hover { height: auto; cursor: default; background: transparent; }
   .table tbody.table-more > tr > td { padding: 1.25rem .75rem; text-align: center; font-size: var(--text-sm); color: var(--color-ink-muted); }
-  .table tbody tr { @apply row-veil; }
+  /* Нажатие — только у строк, что открывают окно или переходят; наведение — у всех. */
+  .table tbody tr[data-detail-key], .table tbody tr[data-controller~="row-go"] { @apply row-veil; }
+  @media (hover: hover) { .table tbody tr:hover { background-color: var(--color-hover); } }
   .table tbody tr[aria-selected="true"] > td:first-child { @apply side-stripe; --side: var(--color-accent); }
   .table tbody tr.is-dim > td:not(.pick-cell) { opacity: .5; }
   .table tbody tr.is-dim:hover > td, .table tbody tr.is-dim[aria-selected="true"] > td { opacity: 1; }
@@ -6503,8 +6508,8 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
 @layer components {
 
   /* Чип выбора (`.choice`): нажимается подпись `label`, белая капсула — `span` внутри; вуаль — на капсуле. */
-  @media (hover: hover) { .choice:hover > span { background-image: linear-gradient(var(--veil-hover), var(--veil-hover)); } }
-  .choice:active > span { background-image: linear-gradient(var(--veil-press), var(--veil-press)); }
+  @media (hover: hover) { .choice:hover > span { --veil-on: var(--veil-hover); } }
+  .choice:active > span { --veil-on: var(--veil-press); }
 
   .row, .stat { transition: background-color var(--dur-fast), color var(--dur-fast); }
   .row.is-pressed, a.stat:active, .row.is-pending, .stat.is-pending { background: var(--color-hover); transition: background-color 0s 60ms; }
@@ -6515,7 +6520,7 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
 
   .segment label:active, .segment a:active { background: var(--veil-press); }
   :where(a[href], button, [role="button"], summary):not(:where(a.stat, .tab, .card a, .tabbar *, .segment *, :disabled)):active {
-    opacity: var(--press-dim); transition: opacity 0s 60ms;
+    opacity: var(--press-dim, .6); transition: opacity 0s 60ms;
   }
 
 }
