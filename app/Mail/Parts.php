@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Support\FileBytes;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -62,6 +63,20 @@ final class Parts
         return $file !== null ? (string) file_get_contents($file) : null;
     }
 
+    /**
+     * Мусор перед содержимым и неверное имя у отправителя (`Support\FileBytes`): байты чистые, имя и тип вложения — по
+     * содержимому, чтобы просмотр, отдача и документ машины из письма видели картинку, а не «неизвестный файл».
+     */
+    public static function repaired(Attachment $attachment, string $bytes): string
+    {
+        $fix = FileBytes::repair($bytes, (string) $attachment->filename, $attachment->mime);
+        if ($fix['fixed'] && $attachment->exists) {
+            $attachment->forceFill(['filename' => $fix['name'], 'mime' => $fix['mime'], 'size' => strlen($fix['bytes'])])->saveQuietly();
+        }
+
+        return $fix['bytes'];
+    }
+
     /** Часть письма из ящика, уже раскодированная. Своё соединение или переданное (закрепление ветки). */
     public function fetch(Attachment $attachment, ?Imap $imap = null): ?string
     {
@@ -72,7 +87,7 @@ final class Parts
         $read = function (Imap $imap) use ($attachment, $message) {
             $raw = $imap->part($message->folder->path, $message->imap_uid, $attachment->section);
 
-            return $raw === null ? null : Structure::decodeTransfer($raw, (string) $attachment->encoding);
+            return $raw === null ? null : self::repaired($attachment, Structure::decodeTransfer($raw, (string) $attachment->encoding));
         };
         if ($imap) {
             return $read($imap);

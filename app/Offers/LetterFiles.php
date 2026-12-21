@@ -41,6 +41,9 @@ final class LetterFiles
         if ($contents === null) {
             return null;
         }
+        // Мусор перед содержимым и неверное имя у отправителя (21.12.2026, «IMG_9091.WEBP» с «\r\n» перед JPEG) — документ
+        // машины ложится чистым и с настоящим расширением, даже если вложение уже лежало в кэше испорченным.
+        $contents = \App\Mail\Parts::repaired($a, $contents);
         $sha = hash('sha256', $contents);
         if ($same = $offer->getMedia('papers')->first(fn (Media $m) => $m->getCustomProperty('sha') === $sha)) {
             return $same;
