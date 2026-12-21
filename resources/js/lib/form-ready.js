@@ -51,14 +51,23 @@ export function fieldReady(el) {
 
 export const fieldsOf = (root) => [...root.querySelectorAll(['input', 'textarea', 'select'].flatMap((tag) => [`${tag}[required]`, `${tag}[data-rule]`, `${tag}[data-required-when]`]).join(', '))];
 
-export const firstNotReady = (root) => fieldsOf(root).find((el) => !fieldReady(el)) ?? null;
+// Форма без `data-ready` (дверь включилась сама по `required`) — только то, что проверил бы браузер: родное `required` у поля,
+// которое браузер вообще проверяет (`willValidate`: не скрытое `type=hidden`, не выключенное, не только для чтения), пусто или
+// почта не того вида. Правила `data-rule` там не в счёт: их снимают и ставят свои контроллеры (карточка реквизитов в «Данных
+// покупателя» гасит обязательность полей ИП и организации), а знают об этом только формы с `data-ready`.
+const nativeReady = (el) => el.disabled || !el.willValidate || unseen(el) || !(el.validity.valueMissing || el.validity.typeMismatch);
+
+export const firstNotReady = (root, native = false) => native
+    ? [...root.querySelectorAll('input[required], textarea[required], select[required]')].find((el) => !nativeReady(el)) ?? null
+    : fieldsOf(root).find((el) => !fieldReady(el)) ?? null;
 
 const NATIVE = 'input[required], textarea[required], select[required]';
 const isReady = (form) => form instanceof HTMLFormElement && ('ready' in form.dataset || ('check' in form.dataset && Boolean(form.querySelector(NATIVE))));
+const isNative = (form) => !('ready' in form.dataset);
 
 function update(form) {
     if (!isReady(form)) return;
-    const ready = !firstNotReady(form);
+    const ready = !firstNotReady(form, isNative(form));
     form.querySelectorAll('button[type="submit"]:not([formnovalidate])').forEach((b) => {
         b.classList.toggle('is-off', !ready);
         if (ready) b.removeAttribute('aria-disabled');
@@ -86,7 +95,7 @@ export function formReady() {
     document.addEventListener('change', touched);
     // Бледная кнопка: не отправлять, курсор — в первое неготовое поле. Enter в поле — так же.
     const hold = (form, event) => {
-        const field = firstNotReady(form);
+        const field = firstNotReady(form, isNative(form));
         if (!field) return false;
         event.preventDefault();
         event.stopImmediatePropagation();
