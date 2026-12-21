@@ -31,15 +31,20 @@ class ClientFailureController
         }
         // Замер связи (22.12.2026, `lib/net-probe.js`): какие пути до нас проходят у этого человека и оператора. В тот же
         // журнал `net`, сводка — `deploy/tcp-watch.py --probes`.
+        // Прогоны приходят пачкой (`runs`, все накопленные одним маяком), в журнале — строка на прогон.
         if ($request->input('kind') === 'probe') {
             $probe = $request->validate([
-                'at' => 'nullable|integer', 'app' => 'nullable|boolean', 'conn' => 'nullable|string|max:10',
-                'results' => 'required|array|max:8',
-                'results.*.path' => 'required|string|max:20', 'results.*.ok' => 'required|boolean',
-                'results.*.ms' => 'nullable|integer|min:0|max:600000', 'results.*.error' => 'nullable|string|max:40',
+                'runs' => 'required|array|max:20',
+                'runs.*.at' => 'nullable|integer', 'runs.*.app' => 'nullable|boolean', 'runs.*.conn' => 'nullable|string|max:10',
+                'runs.*.results' => 'required|array|max:8',
+                'runs.*.results.*.path' => 'required|string|max:20', 'runs.*.results.*.ok' => 'required|boolean',
+                'runs.*.results.*.ms' => 'nullable|integer|min:0|max:600000', 'runs.*.results.*.error' => 'nullable|string|max:40',
             ]);
-            Log::channel('net')->info('probe', [...$probe, 'user' => $request->user()?->id, 'host' => $request->getHost(),
-                'ip' => $request->ip(), 'ua' => mb_substr((string) $request->userAgent(), 0, 160)]);
+            $who = ['user' => $request->user()?->id, 'host' => $request->getHost(), 'ip' => $request->ip(),
+                'ua' => mb_substr((string) $request->userAgent(), 0, 160)];
+            foreach ($probe['runs'] as $run) {
+                Log::channel('net')->info('probe', [...$run, ...$who]);
+            }
 
             return response()->noContent();
         }

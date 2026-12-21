@@ -20,12 +20,14 @@ function pending() {
     try { return JSON.parse(localStorage.getItem(OUT) || '[]'); } catch { return []; }
 }
 
+// Все накопленные прогоны — одним маяком: по маяку на прогон после долгого обрыва упирались бы в `throttle:30,1` у
+// `/client/failed` вместе с обрывами `net.js`, а принятый браузером маяк уже стёрт отсюда — ответ 429 съел бы самые нужные.
 function send() {
     const list = pending();
     if (!list.length || navigator.onLine === false || !navigator.sendBeacon) return;
-    const left = list.filter((run) => !navigator.sendBeacon('/client/failed',
-        new Blob([JSON.stringify({ _token: csrf(), kind: 'probe', ...run })], { type: 'application/json' })));
-    try { left.length ? localStorage.setItem(OUT, JSON.stringify(left)) : localStorage.removeItem(OUT); } catch {}
+    const sent = navigator.sendBeacon('/client/failed',
+        new Blob([JSON.stringify({ _token: csrf(), kind: 'probe', runs: list })], { type: 'application/json' }));
+    if (sent) try { localStorage.removeItem(OUT); } catch {}
 }
 
 async function one(path, url) {
@@ -46,9 +48,15 @@ async function run() {
         if (Date.now() - Number(localStorage.getItem(AT) || 0) < EVERY) return;
         localStorage.setItem(AT, String(Date.now()));
     } catch { return; }
+    // Ушли в фон посреди замера, хоть на секунду, — прогон не в счёт: iOS замораживает таймеры и сокеты свёрнутого
+    // приложения, по возвращении срок в 10 с истекает разом, и все пути выглядели бы не прошедшими (ревью 22.12.2026).
+    let away = false;
+    const onHide = () => { if (document.hidden) away = true; };
+    document.addEventListener('visibilitychange', onHide);
+    const started = Date.now();
     const results = await Promise.all(Object.entries(list).map(([path, url]) => one(path, url)));
-    // Ушли в фон посреди замера — таймеры iOS стояли, «не дождались» ничего не значит.
-    if (document.hidden) return;
+    document.removeEventListener('visibilitychange', onHide);
+    if (away || document.hidden || Date.now() - started > WAIT + 5000) return;
     const app = !!(navigator.standalone || window.matchMedia?.('(display-mode: standalone)').matches);
     const conn = String(navigator.connection?.type || navigator.connection?.effectiveType || '').slice(0, 10) || null;
     try { localStorage.setItem(OUT, JSON.stringify([...pending(), { at: Date.now(), app, conn, results }].slice(-20))); } catch {}
