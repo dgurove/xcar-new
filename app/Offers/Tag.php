@@ -16,15 +16,8 @@ class Tag extends Model
 
     public const COLORS = ['lime' => 'Лайм', 'orange' => 'Оранжевый', 'red' => 'Красный', 'blue' => 'Синий', 'grey' => 'Серый'];
 
-    /** Цвет метки: фон и текст в светлой теме, фон и текст в тёмной. */
-    public const PALETTE = [
-        'lime' => ['#f0f7d8', '#669709', '#1a2605', '#a6cf3a'],
-        'orange' => ['#fff3e0', '#c26a00', '#2a1a00', '#ffb15c'],
-        'red' => ['#ffebe9', '#e0281e', '#3b1311', '#ff6961'], // красный iOS, как токен `--color-danger` (16.11.2026)
-        'blue' => ['#e3ecfb', '#2456b3', '#101c33', '#8ab4ff'],
-        'grey' => ['#ececec', '#666666', '#2a2a2a', '#9a9a9a'],
-        'amber' => ['#fef3c7', '#92400e', '#3f2606', '#fcd34d'],
-    ];
+    /** Цвета меток — токены `--tag-<цвет>-bg|text` в app.css (в тёмной теме меняются сами). */
+    public const PALETTE = ['lime', 'orange', 'red', 'blue', 'grey', 'amber'];
 
     /** Вендоры, чьим предложениям метка ставится сама (11.10.2026, `VendorTags`). */
     public function vendors(): BelongsToMany
@@ -35,9 +28,9 @@ class Tag extends Model
     /** CSS-переменные цвета для style="" у .tag и .choice-tag. */
     public static function style(?string $color): string
     {
-        $c = self::PALETTE[$color] ?? self::PALETTE['grey'];
+        $c = in_array($color, self::PALETTE, true) ? $color : 'grey';
 
-        return sprintf('--tag-bg:%s;--tag-text:%s;--tag-bg-d:%s;--tag-text-d:%s', ...$c);
+        return "--tag-bg:var(--tag-{$c}-bg);--tag-text:var(--tag-{$c}-text)";
     }
 
     /** Цвет метки у предложения: справочник, иначе свой цвет разовой метки, иначе серый. */

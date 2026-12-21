@@ -7,36 +7,36 @@
   :root { --color-telegram: #229ed9; --color-telegram-hover: #1a8bc2; --tg-wall: #c6d8e6; --tg-bubble: #fff; --tg-bubble-ink: #1d1d1b; --tg-meta: #8a9bab; --tg-key: rgb(38 72 99 / .42); }
   .dark { --tg-wall: #0e1621; --tg-bubble: #182533; --tg-bubble-ink: #e7ecf0; --tg-meta: #6d8196; --tg-key: rgb(255 255 255 / .1); }
 
-  .btn-telegram { background: var(--color-telegram); color: #fff; }
+  .btn-telegram { background: var(--color-telegram); color: var(--color-on-tint); }
   /* «Войти как»: в Telegram не ведём — строка над кнопкой вместо перехода. */
   .tg-stop:not([hidden]) { margin-bottom: .5rem; text-align: center; font-size: var(--text-sm); line-height: 1.4; color: var(--color-danger); animation: tg-step var(--dur) var(--ease-out); }
   /* Ник Telegram у человека — сама ссылка в чат: пилюля фирменного синего с белым знаком, отдельной кнопки нет. */
-  .tag.tag-telegram { --tag-bg: var(--color-telegram); --tag-text: #fff; --tag-bg-d: var(--color-telegram); --tag-text-d: #fff; gap: .25rem; }
-  @media (hover: hover) { a.tag.tag-telegram:hover { --tag-bg: var(--color-telegram-hover); --tag-bg-d: var(--color-telegram-hover); } }
+  .tag.tag-telegram { --tag-bg: var(--color-telegram); --tag-text: var(--color-on-tint); gap: .25rem; }
+  @media (hover: hover) { a.tag.tag-telegram:hover { --tag-bg: var(--color-telegram-hover); } }
   @media (hover: hover) { .btn-telegram:hover { background: var(--color-telegram-hover); } }
   .btn-telegram:active { background: var(--color-telegram-hover); }
 
   /* Знак: синий круг с самолётиком; plain — только самолётик цветом текста (в кнопке). */
-  .tg-logo { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 999px; background: var(--color-telegram); color: #fff; }
+  .tg-logo { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; border-radius: var(--radius-pill); background: var(--color-telegram); color: var(--color-on-tint); }
   .tg-logo > svg { width: 56%; height: 56%; margin-left: -6%; }
-  .tg-tile { background: var(--color-telegram) !important; color: #fff !important; }
+  .tg-tile { background: var(--color-telegram) !important; color: var(--color-on-tint) !important; }
 
   /* Сцена чата: фон переписки, аватар бота, пузырь и inline-кнопка. */
   .tg-scene { position: relative; display: flex; align-items: flex-end; gap: .5rem; padding: 1.25rem .875rem .875rem; border-radius: var(--radius-l); background: var(--tg-wall); overflow: hidden; }
-  .tg-avatar { width: 2rem; height: 2rem; flex-shrink: 0; border-radius: 999px; background: var(--color-chrome); object-fit: cover; }
+  .tg-avatar { width: 2rem; height: 2rem; flex-shrink: 0; border-radius: var(--radius-pill); background: var(--color-chrome); object-fit: cover; }
   .tg-message { position: relative; flex: 1; min-width: 0; max-width: 17rem; font-family: var(--font-ui); }
   /* flow-root: время плавает справа последней строкой и остаётся внутри пузыря, а не наезжает на кнопку под ним. */
   .tg-bubble { position: relative; display: flow-root; padding: .5rem .75rem .375rem; border-radius: 1rem 1rem 1rem .3rem; background: var(--tg-bubble); color: var(--tg-bubble-ink); font-size: var(--text-sm); line-height: 1.4; }
   .tg-bubble b { font-weight: 600; }
   /* Документ в пузыре — карточка бота предложений: PDF, под ним подпись. */
   .tg-file { display: flex; align-items: center; gap: .625rem; margin-bottom: .375rem; }
-  .tg-file-icon { display: inline-flex; width: 2.5rem; height: 2.5rem; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 999px; background: var(--color-telegram); color: #fff; }
-  .tg-file-meta { display: block; color: var(--tg-meta); font-size: 11px; }
+  .tg-file-icon { display: inline-flex; width: 2.5rem; height: 2.5rem; flex-shrink: 0; align-items: center; justify-content: center; border-radius: var(--radius-pill); background: var(--color-telegram); color: var(--color-on-tint); }
+  .tg-file-meta { display: block; color: var(--tg-meta); font-size: var(--text-2xs); }
   /* Номер — хештег: в Telegram он синий и находит все сообщения по машине. */
   .tg-tag { color: var(--color-telegram); }
   .tg-bubble code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92em; }
-  .tg-bubble-meta { float: right; margin: .35rem 0 0 .75rem; color: var(--tg-meta); font-size: 11px; line-height: 1; }
-  .tg-key { margin-top: .25rem; padding: .5rem; border-radius: .6rem; background: var(--tg-key); color: #fff; text-align: center; font-size: var(--text-sm); font-weight: 500; }
+  .tg-bubble-meta { float: right; margin: .35rem 0 0 .75rem; color: var(--tg-meta); font-size: var(--text-2xs); line-height: 1; }
+  .tg-key { margin-top: .25rem; padding: .5rem; border-radius: .6rem; background: var(--tg-key); color: var(--color-on-tint); text-align: center; font-size: var(--text-sm); font-weight: 600; }
   .dark .tg-key { color: #ededed; }
   .tg-typing { position: absolute; left: 0; bottom: 0; display: inline-flex; gap: 3px; padding: .75rem .875rem; border-radius: 1rem 1rem 1rem .3rem; background: var(--tg-bubble); opacity: 0; }
   .tg-typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--tg-meta); animation: typing-dot 1.2s infinite ease-in-out; }
@@ -61,18 +61,18 @@
   .tg-qr { margin-inline: auto; width: 10rem; }
 
   /* Вход через Telegram: ожидание прямо в кнопке. */
-  .tg-spin { width: 1.125rem; height: 1.125rem; border-radius: 999px; border: 2px solid rgb(255 255 255 / .35); border-top-color: #fff; animation: spin .8s linear infinite; }
+  .tg-spin { width: 1.125rem; height: 1.125rem; border-radius: var(--radius-pill); border: 2px solid rgb(255 255 255 / .35); border-top-color: var(--color-on-tint); animation: spin .8s linear infinite; }
 
   /* WhatsApp (03.11.2026): зелёный — его фирменный, то же исключение из «лайм — глагол», что синий Telegram. Текстом —
      темнее: #25d366 на белом не читается. */
   :root { --color-whatsapp: #25d366; --color-whatsapp-hover: #1fb855; --color-whatsapp-ink: #128c4a; --wa-wall: #efeae2; --wa-bubble: #fff; --wa-link: #027eb5; }
   .dark { --color-whatsapp-ink: #25d366; --wa-wall: #0b141a; --wa-bubble: #202c33; --wa-link: #53bdeb; }
-  .btn-whatsapp { background: var(--color-whatsapp); color: #fff; }
+  .btn-whatsapp { background: var(--color-whatsapp); color: var(--color-on-tint); }
   @media (hover: hover) { .btn-whatsapp:hover { background: var(--color-whatsapp-hover); } }
   .btn-whatsapp:active { background: var(--color-whatsapp-hover); }
-  .wa-logo { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 999px; background: var(--color-whatsapp); color: #fff; }
+  .wa-logo { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; border-radius: var(--radius-pill); background: var(--color-whatsapp); color: var(--color-on-tint); }
   .wa-logo > svg { width: 56%; height: 56%; }
-  .wa-tile { background: var(--color-whatsapp) !important; color: #fff !important; }
+  .wa-tile { background: var(--color-whatsapp) !important; color: var(--color-on-tint) !important; }
 
   /* «Куда присылать предложения» (x-offers-feed): два знака внахлёст в строке «Предложений» — вырез цветом плашки. */
   .feed-logos { position: relative; display: inline-flex; width: 2.5rem; height: 2.5rem; flex-shrink: 0; }
@@ -84,7 +84,7 @@
   /* Сцена: шапка чата сверху, переписка по очереди Telegram и WhatsApp — фон, пузырь, кнопка или ссылка. */
   .feed-scene { padding-top: 3rem; transition: background-color .5s var(--ease-out); }
   .feed-scene[data-app="wa"] { background: var(--wa-wall); }
-  .feed-chat { position: absolute; top: .625rem; left: .875rem; right: .875rem; display: flex; color: var(--tg-bubble-ink); font-size: var(--text-sm); font-weight: 500; }
+  .feed-chat { position: absolute; top: .625rem; left: .875rem; right: .875rem; display: flex; color: var(--tg-bubble-ink); font-size: var(--text-sm); font-weight: 600; }
   .feed-chat > span { display: inline-flex; align-items: center; gap: .5rem; min-width: 0; }
   .feed-scene[data-app="tg"] .feed-wa, .feed-scene[data-app="wa"] .feed-tg { display: none; }
   .feed-scene[data-app="wa"] .tg-bubble, .feed-scene[data-app="wa"] .tg-typing { background: var(--wa-bubble); border-radius: .25rem .75rem .75rem .75rem; }
@@ -119,5 +119,5 @@
 @layer components {
   /* Нажатие кнопки и «запустил / остановил бота» — серый текст между сообщениями, без плашки. */
   .msg.msg-event { margin-top: .25rem; }
-  .msg.msg-event .msg-system { padding: 0 .75rem; background: none; font-size: 12px; line-height: 1.4; color: var(--color-ink-muted); }
+  .msg.msg-event .msg-system { padding: 0 .75rem; background: none; font-size: var(--text-xs); line-height: 1.4; color: var(--color-ink-muted); }
 }

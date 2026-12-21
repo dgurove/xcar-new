@@ -8,12 +8,12 @@
     position: fixed; z-index: var(--z-panel);
     top: calc(var(--header-edge) + .5rem);
     right: max(.75rem, env(safe-area-inset-right));
-    padding: .375rem .75rem; border-radius: 999px;
+    padding: .375rem .75rem; border-radius: var(--radius-pill);
     font-size: var(--text-sm); font-weight: 600; line-height: 1.25; color: var(--color-ink);
     @apply surface-float;
     transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
   }
-  .lock-pill.is-ending { background: var(--color-accent); color: #fff; }
+  .lock-pill.is-ending { background: var(--color-accent); color: var(--color-on-tint); }
   html.kb-open .lock-pill { display: none; }
 
   dialog.lock {
@@ -25,9 +25,9 @@
   dialog.lock[open] { animation: dialog-in var(--dur) var(--ease-out); }
   /* Продление поверх живого экрана — затемнение шторки; заморозка — глухой фон: страницы под окном уже нет. */
   /* `--backdrop` — тот же цвет для полосы под часами (`lib/top-tone.js`). */
-  dialog.lock { --backdrop: rgb(18 18 18 / .6); }
+  dialog.lock { --backdrop: var(--backdrop-bg); }
   dialog.lock.is-frozen { --backdrop: var(--color-ground); }
-  dialog.lock::backdrop { background: rgb(18 18 18 / .6); }
+  dialog.lock::backdrop { background: var(--backdrop); }
   dialog.lock.is-frozen::backdrop { background: var(--color-ground); }
   /* `lock_controller` ставит, пока окно открыто (не `html:has(dialog.lock:modal)` — пересчёт стилей на каждую вставку узла). */
   html.lock-open { overflow: hidden; }
@@ -36,7 +36,7 @@
   .lock-mark { width: 3.5rem; height: 3.5rem; }
   .lock-code { text-align: center; font-size: 1.5rem; letter-spacing: .35em; text-indent: .35em; font-weight: 600; }
   .lock-code::placeholder { font-size: var(--text-base); letter-spacing: normal; text-indent: 0; font-weight: 400; }
-  .lock-code.is-wrong { box-shadow: inset 0 0 0 2px var(--color-danger); animation: lock-shake .3s var(--ease-out); }
+  .lock-code.is-wrong { box-shadow: inset 0 0 0 2px var(--color-danger); animation: lock-shake var(--dur-slow) var(--ease-out); }
   @keyframes lock-shake { 25% { translate: -6px 0; } 75% { translate: 6px 0; } }
   .lock-note { min-height: 1.25rem; font-size: var(--text-sm); line-height: 1.4; color: var(--color-ink-muted); }
   .lock-note.is-danger { color: var(--color-danger); }

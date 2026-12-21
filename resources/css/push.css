@@ -10,7 +10,7 @@
   .pu-note { position: relative; z-index: 1; display: flex; gap: .625rem; padding: .625rem .75rem; border-radius: 14px; background: var(--pu-note); color: var(--pu-ink); font-family: var(--font-ui); }
   .pu-note--back { position: absolute; z-index: 0; left: 1.5rem; right: 1.5rem; top: 1.375rem; height: 3.75rem; padding: 0; opacity: .55; transform: translateY(1.125rem) scale(.94); }
   .pu-icon { width: 2.25rem; height: 2.25rem; flex-shrink: 0; border-radius: 9px; }
-  .pu-app { display: flex; justify-content: space-between; gap: .5rem; color: var(--pu-meta); font-size: 11px; line-height: 1.3; text-transform: uppercase; letter-spacing: .02em; }
+  .pu-app { display: flex; justify-content: space-between; gap: .5rem; color: var(--pu-meta); font-size: var(--text-2xs); line-height: 1.3; text-transform: uppercase; letter-spacing: .02em; }
   .pu-title { display: block; margin-top: .125rem; font-size: var(--text-sm); font-weight: 600; line-height: 1.3; }
   .pu-body { display: block; font-size: var(--text-sm); line-height: 1.35; color: var(--pu-meta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* Открыли — уведомление выезжает сверху с пружиной, второе подтягивается под него. */
@@ -43,11 +43,11 @@
   .pu-home-grid { display: grid; width: 100%; grid-template-columns: repeat(4, minmax(0, 3.625rem)); justify-content: space-between; column-gap: .5rem; row-gap: 1rem; }
   .pu-home-app { position: relative; display: flex; flex-direction: column; align-items: center; gap: .375rem; }
   .pu-home-app > i { width: 100%; height: auto; aspect-ratio: 1; border-radius: .8125rem; background: var(--pu-tile); box-shadow: var(--pu-tile-edge); }
-  .pu-home-app > b { height: .4375rem; margin-block: .1875rem; border-radius: 999px; background: var(--pu-ghost); }
+  .pu-home-app > b { height: .4375rem; margin-block: .1875rem; border-radius: var(--radius-pill); background: var(--pu-ghost); }
   .pu-home-app > b { width: calc(var(--w, 60) * 1%); }
   .pu-home-app.is-ours > img { width: 100%; height: auto; aspect-ratio: 1; border-radius: .8125rem; box-shadow: 0 1px 3px rgb(0 0 0 / .18); }
-  .pu-home-app.is-ours > b { width: auto; height: auto; margin: 0; background: none; font-size: 11px; line-height: .8125rem; font-weight: 500; color: var(--pu-label); }
-  .pu-home-app > em { position: absolute; top: -.375rem; right: -.4375rem; min-width: 1.375rem; height: 1.375rem; padding-inline: .375rem; border-radius: 999px; background: var(--color-danger); color: #fff; font-size: var(--text-sm); font-weight: 500; font-style: normal; line-height: 1.375rem; text-align: center; }
+  .pu-home-app.is-ours > b { width: auto; height: auto; margin: 0; background: none; font-size: var(--text-2xs); line-height: .8125rem; font-weight: 400; color: var(--pu-label); }
+  .pu-home-app > em { position: absolute; top: -.375rem; right: -.4375rem; min-width: 1.375rem; height: 1.375rem; padding-inline: .375rem; border-radius: var(--radius-pill); background: var(--color-danger); color: var(--color-on-tint); font-size: var(--text-sm); font-weight: 500; font-style: normal; line-height: 1.375rem; text-align: center; }
 
   @media (prefers-reduced-motion: reduce) {
     .pu-scene.is-playing .pu-note, .pu-scene.is-playing .pu-note--back { animation: none; }
