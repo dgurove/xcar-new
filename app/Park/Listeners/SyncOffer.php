@@ -16,7 +16,6 @@ use App\Park\Events\VehicleAccepted;
 use App\Park\Events\VehicleReleased;
 use App\Park\Events\VehicleRestored;
 use App\Park\Vehicle;
-use App\Users\Role;
 use App\Users\User;
 use App\Workflow\Actions\SetCarPlace;
 use App\Workflow\Actions\TakeExit;
@@ -139,6 +138,6 @@ final class SyncOffer
 
     private function system(): User
     {
-        return User::withRole(Role::Admin)->orderBy('id')->firstOrFail();
+        return \App\Billing\Robot::user();
     }
 }

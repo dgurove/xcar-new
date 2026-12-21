@@ -516,7 +516,8 @@ final class UpdateHandler
 
             return;
         }
-        $owner = Robot::user();
+        // Нажал человек — его именем (21.12.2026: до того робот, то есть владелец); не нашёлся по Telegram — робот.
+        $owner = User::where('telegram_chat_id', $press->fromId)->first() ?? Robot::user();
         app(RecordPayment::class)($invoice, $owner, $invoice->remaining(), null, PaymentSource::Bank, null, 'из Telegram');
         $this->bot->answer($press->queryId, 'Оплачен.');
         $this->bot->edit($press->chatId, $press->messageId, $message->text('Оплачен '.Ago::day(now(), true)), $message->afterDecision());
@@ -549,7 +550,7 @@ final class UpdateHandler
 
             return;
         }
-        $owner = Robot::user();
+        $owner = User::where('telegram_chat_id', $press->fromId)->first() ?? Robot::user();
         app(ConfirmPayment::class)($payment, $owner);
         $this->bot->answer($press->queryId, 'Поступила.');
         $this->bot->edit($press->chatId, $press->messageId, $message->text('Поступила '.Ago::day(now(), true)), $message->afterDecision());

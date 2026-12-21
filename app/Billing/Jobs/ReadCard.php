@@ -16,7 +16,6 @@ use App\Media\Actions\RotatePhoto;
 use App\Media\Thumb;
 use App\Offers\Actions\SyncDealInvoices;
 use App\Offers\DealContract;
-use App\Users\Role;
 use App\Users\User;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -163,7 +162,7 @@ final class ReadCard implements ShouldQueue
         self::kindByInn($party);
         $party->fillFromCard($over);
         $user = User::where('party_id', $party->id)->first();
-        $by = User::find($files->first()->getCustomProperty('by')) ?? User::withRole(Role::Admin)->orderBy('id')->first();
+        $by = User::find($files->first()->getCustomProperty('by')) ?? \App\Billing\Robot::user();
         if ($user && $by) {
             PassportScanController::resyncFor($user, $by, app(SyncDealInvoices::class));
         }

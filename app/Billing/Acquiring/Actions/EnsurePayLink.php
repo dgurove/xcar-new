@@ -28,7 +28,7 @@ final class EnsurePayLink
         if ($open = PayLink::where('invoice_id', $invoice->id)->where('state', PayLinkState::Open)->first()) {
             // Своя ссылка, которую ещё не открывали, — на текущий остаток: зачёт удержанного вознаграждения ложится после
             // выставления, и ссылка оставалась на всю сумму счёта (Kuga, 100 000 вместо 80 000).
-            if ((int) $open->created_by === Robot::user()->id && $amount > 0 && abs((float) $open->amount - $amount) >= 0.01 && ! $open->attempts()->exists()) {
+            if (in_array((int) $open->created_by, Robot::ids(), true) && $amount > 0 && abs((float) $open->amount - $amount) >= 0.01 && ! $open->attempts()->exists()) {
                 $open->update(['amount' => $amount]);
             }
 

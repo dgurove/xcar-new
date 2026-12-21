@@ -143,9 +143,30 @@ final class DealEventNotice extends Notice
      * НДС поставщика узнали из письма или документа (20.11.2026, `Offers\SupplierVat`): счёт за ТС пошёл за ним; оплаченный не
      * трогаем — громко, разобраться руками.
      */
-    public static function supplierVat(Deal $deal, string $what, bool $loud): self
+    /**
+     * НДС поставщика сменился сам или поставщик пишет поперёк выбора (21.12.2026, владелец по 1010580/2026: было «НДС поставщика Без
+     * НДС по документу, счёт за ТС по нему» — ни что было, ни откуда): заголовок «НДС 22 % → без НДС», строками — откуда с цитатой,
+     * чей выбор перебит, что со счётом. Открывает сделку: «Вернуть» и ответ — в её деньгах.
+     *
+     * @param  list<string>  $lines
+     */
+    public static function supplierVat(Deal $deal, string $title, array $lines, bool $loud): self
     {
-        return new self($deal->offer, 'supplier-vat', 'НДС поставщика', $what, null, 'deals', null, loud: $loud, path: self::dealPath($deal));
+        return new self($deal->offer, 'supplier-vat', 'НДС поставщика', $title, implode('. ', $lines), 'deals', null, loud: $loud, path: self::dealPath($deal),
+            tg: Text::lines($deal->offer, ...$lines));
+    }
+
+    /**
+     * Схема сделки сменилась сама — за письмом или документом поставщика (`SchemeFollowsVat`) или плательщиком его счёта
+     * (`SupplierInvoicePayer`), 21.12.2026: раньше только строкой в «Историю». Заголовок «Через Р.О.С. → Напрямую», строкой — почему;
+     * вернуть — «Кому платит покупатель» в деньгах сделки (выбор человека схему закрепляет).
+     */
+    public static function schemeAuto(Deal $deal, \App\Offers\DealScheme $from, \App\Offers\DealScheme $to, string $why): self
+    {
+        $lines = ['Схему сменили '.$why, 'Вернуть можно в деньгах сделки, строкой «Кому платит покупатель»'];
+
+        return new self($deal->offer, 'scheme-auto', 'Схема сделки', $from->label().' → '.$to->label(), implode('. ', $lines), 'deals', null,
+            path: self::dealPath($deal), tg: Text::lines($deal->offer, ...$lines));
     }
 
     /** Сделка отменена; сам менеджер («Отказываюсь») — громко: машину снова продавать. */

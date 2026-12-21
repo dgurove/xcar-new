@@ -113,7 +113,7 @@ final class Search
 
         return [
             'cars' => ['title' => 'ТС', 'rows' => $cars->all(self::LIMIT)] + self::more($offers->isNotEmpty(), 'Все предложения', '/offers?q='.urlencode($t->raw)),
-            'people' => ['title' => 'Люди', 'rows' => $admin ? self::people(User::query(), $t, fn (User $u) => "/settings/users/{$u->id}") : []],
+            'people' => ['title' => 'Люди', 'rows' => $admin ? self::people(User::query()->where('users.system', false), $t, fn (User $u) => "/settings/users/{$u->id}") : []],
             'money' => ['title' => 'Оплаты', 'rows' => $admin ? self::money(Invoice::crmMoney(), $t, crm: true) : []],
             'mail' => self::mail($user->canCrmMail() ? Scope::Offers : null, $t, '/work/mail'),
         ];

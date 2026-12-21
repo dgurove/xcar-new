@@ -64,7 +64,7 @@ use Illuminate\Support\Facades\DB;
     'brand_id', 'no_brand', 'model_id', 'year', 'mileage', 'vin', 'show_vin', 'body', 'transmission', 'drive', 'fuel',
     'engine_volume', 'engine_power', 'color', 'damage_cause', 'damage_zones', 'is_runnable', 'has_keys', 'papers',
     'incident_date', 'description', 'settlement_id', 'sale_settlement_id', 'inspection_address', 'show_address', 'floor_price', 'owner_price', 'value', 'publish_price',
-    'asking_price', 'min_bid_price', 'min_bid_share', 'prices_include_vat', 'supplier_vat', 'supplier_vat_source', 'supplier_vat_message_id', 'supplier_vat_at', 'supplier_vat_note', 'tags', 'tag_colors', 'bids_close_at', 'sort_weight',
+    'asking_price', 'min_bid_price', 'min_bid_share', 'prices_include_vat', 'supplier_vat', 'supplier_vat_source', 'supplier_vat_message_id', 'supplier_vat_at', 'supplier_vat_note', 'supplier_vat_proof', 'supplier_vat_ask', 'tags', 'tag_colors', 'bids_close_at', 'sort_weight',
     'chat_enabled', 'share_locked', 'share_locked_by_estimate', 'audience_rules', 'recommended', 'vendor_id', 'claim_ref', 'insurer_deadline_at', 'car_place',
     'answer_by', 'insured_name', 'insured_phone', 'insured_phone2', 'insured_contacts', 'flags', 'holder', 'docs_required', 'contact_name', 'contact_email',
     'garage_allowed', 'deal_show_until', 'deal_published_at', 'deal_audience_rules', 'binding_until', 'held_by', 'plate', 'sts', 'pts', 'body_no', 'chassis_no', 'policy_no', 'vehicle_category', 'first_look_until', 'first_look_user_id', 'floor_rules', 'value_from', 'b2b_term_id', 'b2b_term',
@@ -137,6 +137,15 @@ class Offer extends Model
                 $o->prices_include_vat = (int) $o->supplier_vat > 0;
             } elseif ($o->isDirty('prices_include_vat')) {
                 $o->supplier_vat = $o->prices_include_vat ? ($o->supplier_vat ?: 22) : ($o->supplier_vat ? 0 : $o->supplier_vat);
+            }
+            // Основание ставки (`supplier_vat_proof`) — только у письма и документа: ставка из другого источника его снимает.
+            // Ставку выбрал человек — вопрос «без НДС поставщика против выбора» (`supplier_vat_ask`) решён.
+            if ($o->isDirty(['supplier_vat', 'supplier_vat_source']) && ! $o->isDirty('supplier_vat_proof')
+                && ! in_array($o->supplier_vat_source, ['letter', 'document'], true)) {
+                $o->supplier_vat_proof = null;
+            }
+            if ($o->isDirty(['supplier_vat', 'supplier_vat_source', 'supplier_vat_at']) && $o->supplier_vat_source === 'human' && ! $o->isDirty('supplier_vat_ask')) {
+                $o->supplier_vat_ask = null;
             }
             // Метка «С НДС» — сама за ставкой (20.11.2026, владелец): другие метки не трогаем.
             if ($o->isDirty('supplier_vat')) {
@@ -290,6 +299,8 @@ class Offer extends Model
             'prices_include_vat' => 'bool',
             'supplier_vat' => 'int',
             'supplier_vat_at' => 'datetime',
+            'supplier_vat_proof' => 'array',
+            'supplier_vat_ask' => 'array',
             'chat_enabled' => 'bool',
             'share_locked' => 'bool',
             'share_locked_by_estimate' => 'bool',

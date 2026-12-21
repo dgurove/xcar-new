@@ -106,6 +106,7 @@ use App\Offers\Console\RepricesFromLettersCommand;
 use App\Offers\Console\TickOffers;
 use App\Offers\Console\ValuationsCommand;
 use App\Offers\Console\SupplierVatCommand;
+use App\Offers\Console\AutoAuthorCommand;
 use App\Offers\Share\Console\PreparePdfs;
 use App\Park\Console\AcceptByLettersCommand;
 use App\Park\Console\AutoRequestsCommand;
@@ -206,6 +207,7 @@ return Application::configure(basePath: dirname(__DIR__))
         MigtorgDropOsago::class,
         ValuationsCommand::class,
         SupplierVatCommand::class,
+        AutoAuthorCommand::class,
         RefillVendors::class,
         TickPark::class,
         StoreByLettersCommand::class,

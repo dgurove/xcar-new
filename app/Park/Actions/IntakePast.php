@@ -12,7 +12,6 @@ use App\Park\Vehicle;
 use App\Park\VehicleState;
 use App\Park\Yard;
 use App\Support\Nav;
-use App\Users\Role;
 use App\Users\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -50,7 +49,7 @@ final class IntakePast
         if ($accepted) {
             // Договор комиссии — обязательство перед вендором с приёма, как у `Intake`; человека нет — от первого админа, как
             // у прочих дел системы (`SyncOffer::system`).
-            if ($system = User::withRole(Role::Admin)->orderBy('id')->first()) {
+            if ($system = \App\Billing\Robot::user()) {
                 ($this->transfer)($vehicle, $system);
             }
             // Без человека и заявки: администраторам «управляющий принял» не уходит (`Notify::parkHandled`).

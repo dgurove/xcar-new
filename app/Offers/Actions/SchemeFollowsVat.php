@@ -54,6 +54,10 @@ final class SchemeFollowsVat
             return null;
         }
         ($this->change)($deal, $want, $by, why: $why);
+        // Сменило письмо или документ, а не человек, — сотрудникам «было → стало» (21.12.2026).
+        if ($why !== null) {
+            \App\Notifications\Notify::toDeals(\App\Notifications\DealEventNotice::schemeAuto($deal, $now, $want, $why));
+        }
 
         return $want;
     }

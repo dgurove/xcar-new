@@ -132,6 +132,7 @@ class User extends Authenticatable implements HasMedia, WebAuthnAuthenticatable
             'garage_price_shown' => 'bool',
             'email_verified_at' => 'datetime',
             'approved_at' => 'datetime',
+            'system' => 'bool',
             'rejected_at' => 'datetime',
             'telegram_linked_at' => 'datetime',
             'whatsapp_linked_at' => 'datetime',
@@ -193,7 +194,8 @@ class User extends Authenticatable implements HasMedia, WebAuthnAuthenticatable
     {
         $raw = $this->attributes['roles'] ?? null;
         if ($this->roleMemo === null || $this->roleMemo[0] !== $raw) {
-            $this->roleMemo = [$raw, ($this->roles ?? collect())->keyBy(fn (Role $r) => $r->value)->all(), []];
+            // Системный «XCAR» (`Billing\Robot`) действует как админ, но роли в базе у него нет — в списки и получатели не попадает.
+            $this->roleMemo = [$raw, $this->isSystem() ? [Role::Admin->value => Role::Admin] : ($this->roles ?? collect())->keyBy(fn (Role $r) => $r->value)->all(), []];
         }
 
         return $this->roleMemo[1];
@@ -793,6 +795,12 @@ class User extends Authenticatable implements HasMedia, WebAuthnAuthenticatable
      * Главный администратор (27.10.2026, владелец): входит «Войти как» и за администраторов, а за него — никто; правят его
      * карточку, закрывают доступ и удаляют только он сам. Роль ставится только в базе — в шторке её нет (`Role::Owner`).
      */
+    /** Системный пользователь «XCAR» — то, что сделал не человек (`Billing\Robot`, 21.12.2026). */
+    public function isSystem(): bool
+    {
+        return (bool) ($this->attributes['system'] ?? false);
+    }
+
     public function isOwner(): bool
     {
         return $this->hasRole(Role::Owner);

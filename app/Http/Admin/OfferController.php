@@ -499,7 +499,7 @@ class OfferController
         // Таблица — порциями по сотне (`Portion`, 31.10.2026); целиком — где порция соврёт: галки «Выбрать все» и «Из таблицы
         // Кати» (призраки — под всеми черновиками). Числа групп — по всему списку, до порции: paginate сужает сам запрос.
         $whole = self::pickable($request->user(), $preset, $searching) || $preset === 'legacy';
-        $groupCounts = ListView::isTable($view) && ! $whole && ! $searching ? self::groupCounts($q, $preset, $admin) : [];
+        $groupCounts = ListView::isTable($view) && ! $whole && ! $searching && ! self::flat($preset, $sort) ? self::groupCounts($q, $preset, $admin) : [];
         $offers = match (true) {
             ListView::isTable($view) && ! $whole => Portion::of($request, $q, $count),
             ListView::isTable($view) => $q->paginate(max($count, 1), total: $count)->withQueryString(),
@@ -998,13 +998,24 @@ class OfferController
      * выбранное поле, последним — заведение. Порядок прохода черновиков не меняется от правки поля: по умолчанию по
      * заведению, новые сверху.
      */
+    /**
+     * «Есть подтверждения» по последнему подтверждению — одним списком, свежие сверху, без групп «Горит срок», «Поставщик ответил»,
+     * «Выбрать»… (21.12.2026, Андрей: «добавилось новое, а я его не вижу, 51 стало»: группы стояли выше сортировки, и новое
+     * подтверждение пряталось внутри своей группы). Порядок (`order`), числа групп и шаблон спрашивают одно и то же.
+     */
+    public static function flat(string $preset, ?Sort $sort): bool
+    {
+        return $preset === 'bids' && $sort?->key === 'lastbid';
+    }
+
     private static function order(Builder $q, string $preset, Sort $sort, bool $admin): void
     {
         $dir = $sort->dir();
-        $pick = in_array($preset, self::OPEN, true) && $admin;
+        $flat = self::flat($preset, $sort);
+        $pick = in_array($preset, self::OPEN, true) && $admin && ! $flat;
         // Горящий обязывающий — выше групп вкладки, как в шаблоне (`admin/offers/index`): иначе порция строк (`Portion`) несла бы
         // сначала всю парковку, а горящие не у нас — во второй сотне.
-        if (in_array($preset, self::HOT, true)) {
+        if (in_array($preset, self::HOT, true) && ! $flat) {
             $q->orderByRaw(Binding::levelSql().' desc');
         }
         if (in_array($preset, self::PARK_TABS, true) && $admin) {

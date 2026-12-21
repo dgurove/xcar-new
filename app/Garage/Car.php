@@ -15,7 +15,6 @@ use App\Offers\OfferEvent;
 use App\Offers\OfferEventType;
 use App\Support\FastAttributes;
 use App\Support\Surface;
-use App\Users\Role;
 use App\Users\User;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -205,7 +204,7 @@ class Car extends Model
         if (! $car->forBuyer() || ! $car->deal || $car->buyerHasPaid()) {
             return;
         }
-        $by ??= User::withRole(Role::Admin)->orderBy('id')->first();
+        $by ??= \App\Billing\Robot::user();
         $by && app(SyncDealInvoices::class)($car->deal->fresh(), $by);
     }
 

@@ -9,9 +9,11 @@
     $admin = auth()->user()->canManageCrm();
     // Группы: «Публикация» — по слоту, «Опубликованные» и «Есть подтверждения» у админа — по тому, что делать. Остальное
     // одной группой.
+    // «Есть подтверждения» по последнему подтверждению — одним списком, свежие сверху (`OfferController::flat`, 21.12.2026).
+    $flatList = OfferController::flat($preset, $sort ?? null);
     $groups = match (true) {
         // «Плитками» (15.10.2026, начальник) — одна сетка без подписей пачек.
-        $searching, $view === \App\Support\ListView::GRID => collect(['' => $offers->getCollection()]),
+        $searching, $flatList, $view === \App\Support\ListView::GRID => collect(['' => $offers->getCollection()]),
         // «Из таблицы Кати»: заведённые черновики, под ними незаведённые номера ($ghosts) своей группой.
         $preset === 'legacy' => collect(['legacy' => $offers->getCollection()])->filter(fn ($list) => $list->isNotEmpty()),
         $preset === 'slots' => $offers->getCollection()->groupBy(fn ($o) => $o->slot_at->format('YmdHi')),
@@ -34,7 +36,7 @@
     // 06.11.2026; две группы — 12.11.2026, `binding_soon`: 2 — сгорел, 1 — горит): строки уже первыми по порядку запроса;
     // остальные — в своих группах, у вкладки без групп — «Остальные». Есть ли такие — по числам групп всего списка (порция
     // их может не иметь) или по самим строкам.
-    $hotTab = ! $searching && $view !== \App\Support\ListView::GRID && in_array($preset, OfferController::HOT, true);
+    $hotTab = ! $searching && ! $flatList && $view !== \App\Support\ListView::GRID && in_array($preset, OfferController::HOT, true);
     if ($hotTab && (($groupCounts['burnt'] ?? 0) + ($groupCounts['hot'] ?? 0) > 0 || $offers->getCollection()->contains(fn ($o) => $o->binding_soon))) {
         $split = collect();
         foreach (['burnt' => 2, 'hot' => 1] as $key => $level) {

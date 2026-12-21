@@ -112,7 +112,9 @@ final class SupplierInvoicePayer
             }
             $who = $offer->vendor?->name ?? 'поставщика';
             if (SchemeFollowsVat::canFollow($deal)) {
-                app(ChangeDealScheme::class)($deal, $want, Robot::user(), true, 'по счёту '.$who.' '.$payer['at']->format('d.m').' на '.$payer['name']);
+                $why = 'по счёту '.$who.' '.$payer['at']->format('d.m').' на '.$payer['name'];
+                app(ChangeDealScheme::class)($deal, $want, Robot::user(), true, $why);
+                \App\Notifications\Notify::toDeals(\App\Notifications\DealEventNotice::schemeAuto($deal, $now, $want, $why));
 
                 return;
             }

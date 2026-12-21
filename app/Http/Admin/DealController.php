@@ -669,6 +669,26 @@ class DealController
     }
 
     /**
+     * Ответ на «без НДС» поставщика поперёк выбора и «Вернуть» после того, как письмо или документ перебили выбор сами (21.12.2026,
+     * `SupplierVat::decide`): ставка — выбором человека с этого часа, счёт за ТС — за ней.
+     */
+    public function supplierVat(Request $request, Deal $deal)
+    {
+        abort_unless($deal->isActive(), 404);
+        $data = $request->validate(['rate' => ['required', 'integer', Rule::in(\App\Billing\Vat::RATES)], 'why' => ['required', Rule::in(['ask', 'restore', 'confirm'])]]);
+        $offer = $deal->offer;
+        $rate = (int) $data['rate'];
+        $word = $rate ? 'НДС '.\App\Billing\Vat::label($rate) : 'без НДС';
+        \App\Offers\SupplierVat::decide($offer, $rate, $request->user(), match ($data['why']) {
+            'ask' => 'Ответ на «без НДС» поставщика',
+            'restore' => 'Вернули ставку, которую сменило письмо или документ поставщика',
+            'confirm' => 'Ставка поставщика верна',
+        });
+
+        return back()->with('toast', \Illuminate\Support\Str::ucfirst($word));
+    }
+
+    /**
      * «Чьи реквизиты отправить» перед письмом поставщику (12.12.2026, `ChooseRequisites`): выбор ставит схему железно, дальше — окно
      * письма шаблоном реквизитов (`letters`, как «Отправить реквизиты» из данных покупателя).
      */

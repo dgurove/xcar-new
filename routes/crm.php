@@ -226,6 +226,8 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         Route::put('/work/deals/{deal}/owner', [DealContractController::class, 'owner']);
         // Схема сделки («Кому платит покупатель», через Р.О.С.) — и модератору (17.11.2026, владелец).
         Route::post('/work/deals/{deal}/scheme', [DealController::class, 'scheme']);
+        // НДС поставщика: ответ на «без НДС» поперёк выбора и «Вернуть» (21.12.2026, `SupplierVat::decide`).
+        Route::post('/work/deals/{deal}/supplier-vat', [DealController::class, 'supplierVat']);
         Route::post('/work/deals/{deal}/requisites', [DealController::class, 'requisites']);
         // «Отправить менеджеру» у счёта и договора (16.11.2026): сотрудник проверил — менеджер видит.
         Route::post('/work/deals/{deal}/invoices/{invoice}/show', [DealContractController::class, 'showInvoice']);

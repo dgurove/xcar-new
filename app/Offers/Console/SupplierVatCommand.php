@@ -63,7 +63,9 @@ final class SupplierVatCommand extends Command
             }
             $rows[] = $row;
             if ($apply) {
-                SupplierVat::put($offer, $found['rate'], $found['source'], $found['message_id'], $found['at']);
+                SupplierVat::put($offer, $found['rate'], $found['source'], $found['message_id'], $found['at'], proof: $found['source'] === 'document'
+                    ? ['quote' => $found['snippet'], 'file' => $found['file'], 'href' => $found['href']]
+                    : ['quote' => $found['snippet'], 'file' => null, 'letter' => '/offers/'.$offer->number.'/letters?at='.$found['message_id'], 'subject' => $found['subject']]);
             }
         }
         // Тип собственника (07.12.2026, `SupplierVat::fromOwner`): где ставки нет, она вендорская или прошлая по собственнику —
@@ -103,7 +105,12 @@ final class SupplierVatCommand extends Command
                 app(\App\Offers\Actions\UpdateOffer::class)($offer, ['supplier_vat' => $rate, 'supplier_vat_source' => 'vendor', 'supplier_vat_at' => now()], null, ['why' => 'НДС поставщика по вендору']);
             }
         }
+        $stale = $this->stale($apply);
         $this->table(['№', 'Вендор', 'Было', 'Стало', 'Откуда', 'Кусок', 'Счёт за ТС'], $rows);
+        if ($stale) {
+            $this->line('Ставка из письма или документа, которую разбор больше не подтверждает, — не трогаю, проверить руками:');
+            $this->table(['№', 'Вендор', 'Ставка', 'Откуда', 'Разбор сейчас'], $stale);
+        }
         if ($held) {
             $this->line('Идущие сделки: НДС по письмам и документам другой — не трогаю, решать руками:');
             $this->table(['№', 'Вендор', 'Было', 'Стало', 'Откуда', 'Кусок', 'Счёт за ТС'], $held);
@@ -117,7 +124,44 @@ final class SupplierVatCommand extends Command
         return self::SUCCESS;
     }
 
-    /** @return array{rate: int, at: \Illuminate\Support\Carbon, message_id: int, source: string, snippet: string}|null */
+    /**
+     * Устаревшие ставки (21.12.2026, 567189/2026: «без НДС» встало из назначения платежа, а исправленный разбор его больше не видит):
+     * ставка из письма или документа, которую тот же источник сейчас не даёт. Прогон обязателен после правки `SupplierVat`. С `--apply`
+     * — строкой в «Историю» один раз; ставку не меняем: прежней не знаем, решает человек.
+     *
+     * @return list<array<int, string|int|null>>
+     */
+    private function stale(bool $apply): array
+    {
+        $out = [];
+        $ids = Offer::query()->whereIn('supplier_vat_source', ['letter', 'document'])->whereIn('state', [OfferState::Draft, OfferState::Gallery, OfferState::Open, OfferState::Sold, OfferState::Garage])->orderBy('id')->pluck('id');
+        foreach ($ids as $id) {
+            $offer = Offer::with('vendor')->find($id);
+            $rate = (int) $offer->supplier_vat;
+            if ($offer->supplier_vat_source === 'letter') {
+                $m = $offer->supplier_vat_message_id ? Message::find($offer->supplier_vat_message_id) : null;
+                $now = $m ? SupplierVat::fromLetter($m) : null;
+                $what = 'письмо '.($offer->supplier_vat_at?->format('d.m') ?? '');
+            } else {
+                $docs = $offer->carRecord() ? SupplierVat::documents($offer->carRecord()) : [];
+                $now = collect($docs)->contains(fn ($d) => $d['rate'] === $rate) ? $rate : ($docs[0]['rate'] ?? null);
+                $what = 'документ '.($offer->supplier_vat_at?->format('d.m') ?? '');
+            }
+            if ($now === $rate) {
+                continue;
+            }
+            $out[] = [$offer->number, $offer->vendor?->name, Vat::label($rate), $what, $now === null ? 'ставки нет' : Vat::label($now)];
+            $text = 'НДС поставщика '.($rate ? Vat::label($rate) : 'без НДС').' по '.($offer->supplier_vat_source === 'letter' ? 'письму' : 'документу')
+                .' больше не подтверждается, проверить';
+            if ($apply && ! $offer->events()->where('type', \App\Offers\OfferEventType::Note)->where('payload->text', $text)->exists()) {
+                $offer->log(\App\Offers\OfferEventType::Note, null, ['text' => $text]);
+            }
+        }
+
+        return $out;
+    }
+
+    /** @return array{rate: int, at: \Illuminate\Support\Carbon, message_id: int, source: string, snippet: string, subject: string}|null */
     private function letter(Offer $offer): ?array
     {
         $threads = Thread::where('offer_id', $offer->id)->pluck('id');
@@ -129,11 +173,8 @@ final class SupplierVatCommand extends Command
             ->orderByDesc('date_at')->orderByDesc('id')->limit(20)->get();
         foreach ($letters as $m) {
             if (($rate = SupplierVat::fromLetter($m)) !== null) {
-                $text = (string) preg_replace('/\s+/u', ' ', $m->ownText());
-                $at = mb_stripos($text, 'НДС');
-
                 return ['rate' => $rate, 'at' => $m->date_at ?? $m->created_at, 'message_id' => $m->id, 'source' => 'letter',
-                    'snippet' => $at === false ? '' : mb_substr($text, max(0, $at - 30), 70)];
+                    'snippet' => SupplierVat::quote($m->ownText(), $rate), 'subject' => (string) $m->subject];
             }
         }
 

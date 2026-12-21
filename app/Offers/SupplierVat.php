@@ -101,17 +101,37 @@ final class SupplierVat
         return ! $buy;
     }
 
+    /**
+     * Текст одной строкой. Распознанный скан пишет ноль буквой: «НДС 22 % - О,00 (Ноль рублей…)», «1 632 о00,о0» (12.12.2026,
+     * доверенность с ДКП по Mazda CX-5 0183/046/01391/26 вышла «22 %», и сделка, оплаченная Альфе напрямую, ушла на Р.О.С.).
+     */
+    private static function flat(string $text): string
+    {
+        $t = (string) preg_replace('/[\s\x{00A0}]+/u', ' ', $text);
+
+        return trim((string) preg_replace('/(?<=\d)[ОOоo]|[ОOоo](?=\d|[,.]\d)/u', '0', $t));
+    }
+
+    /** «Без НДС» из назначения платежа — прочь (`PURPOSE`). */
+    private static function unpurpose(string $t): string
+    {
+        return (string) preg_replace_callback(self::PURPOSE, fn ($m) => (string) preg_replace('/без\s+НДС|НДС\s+не\s+облага\w*/ui', '', $m[0]), $t);
+    }
+
+    /** Текст, по которому решали: одной строкой, без назначения платежа. */
+    private static function clean(string $text): string
+    {
+        return self::unpurpose(self::flat($text));
+    }
+
     /** Ставка из текста или null — ничего про НДС не сказано. */
     public static function fromText(string $text): ?int
     {
-        $t = (string) preg_replace('/[\s\x{00A0}]+/u', ' ', $text);
-        // Распознанный скан пишет ноль буквой: «НДС 22 % - О,00 (Ноль рублей…)», «1 632 о00,о0» (12.12.2026, доверенность с ДКП по
-        // Mazda CX-5 0183/046/01391/26 вышла «22 %», и сделка, оплаченная Альфе напрямую, ушла на Р.О.С.).
-        $t = (string) preg_replace('/(?<=\d)[ОOоo]|[ОOоo](?=\d|[,.]\d)/u', '0', $t);
+        $t = self::flat($text);
         if ($t === '' || preg_match(self::SKIP, $t) || self::ours($t)) {
             return null;
         }
-        $t = (string) preg_replace_callback(self::PURPOSE, fn ($m) => (string) preg_replace('/без\s+НДС|НДС\s+не\s+облага\w*/ui', '', $m[0]), $t);
+        $t = self::unpurpose($t);
         $nds = 'НДС';
         $num = '(\d{1,3}(?:[ \x{00A0}]?\d{3})*(?:[.,]\d{1,2})?)';
         // «в т.ч. НДС 22 % — 46 852,46 руб.», «В том числе НДС 22% - 0,00 руб.», «включая НДС 20 %»: ставка, при нулевой сумме — без НДС.
@@ -170,20 +190,31 @@ final class SupplierVat
     /**
      * Ставка из документов поставщика по машине — самого свежего письма, где она есть (договор комиссии, его счёт или ДКП).
      *
-     * @return array{rate: int, at: Carbon, message_id: ?int, snippet: string}|null
+     * @return array{rate: int, at: Carbon, message_id: ?int, snippet: string, file: string, href: string}|null
      */
     public static function fromDocuments(Car $car): ?array
     {
-        $found = null;
+        return self::documents($car)[0] ?? null;
+    }
+
+    /**
+     * Все документы поставщика по машине, где сказана ставка, свежие первыми: цитата и файл — основанием в сделке (`proof`), другие
+     * ставки — проверкой, не противоречит ли свежий документ остальным (`contradiction`).
+     *
+     * @return list<array{rate: int, at: Carbon, message_id: ?int, snippet: string, file: string, href: string}>
+     */
+    public static function documents(Car $car): array
+    {
+        $found = [];
         foreach (Collect::files($car) as $file) {
             // Вложение письма поставщика (и пересылки сотрудника — `isFromVendor`) или документ машины, приложенный руками (07.12.2026).
             if ($file instanceof Attachment) {
                 if ($file->isPhoto() || ! ($message = $file->message) || ! $message->isFromVendor()) {
                     continue;
                 }
-                [$at, $messageId] = [$message->date_at ?? $message->created_at, $message->id];
+                [$at, $messageId, $href] = [$message->date_at ?? $message->created_at, $message->id, '/work/mail/attachments/'.$file->id];
             } elseif ($file instanceof \App\Mail\Scan\Paper) {
-                [$at, $messageId] = [$file->media->created_at, null];
+                [$at, $messageId, $href] = [$file->media->created_at, null, '/files/'.$file->media->id];
             } else {
                 continue;
             }
@@ -191,14 +222,33 @@ final class SupplierVat
             if (! $text || ! self::saleDocument($text) || ($rate = self::fromText($text)) === null) {
                 continue;
             }
-            if (! $found || $at->gt($found['at'])) {
-                $flat = (string) preg_replace('/\s+/u', ' ', $text);
-                $pos = mb_stripos($flat, 'НДС');
-                $found = ['rate' => $rate, 'at' => $at, 'message_id' => $messageId, 'snippet' => $pos === false ? '' : mb_substr($flat, max(0, $pos - 40), 80)];
-            }
+            $found[] = ['rate' => $rate, 'at' => $at, 'message_id' => $messageId, 'snippet' => self::quote($text, $rate), 'file' => $file->scanName(), 'href' => $href];
         }
+        usort($found, fn ($a, $b) => $b['at'] <=> $a['at']);
 
         return $found;
+    }
+
+    /**
+     * Где в тексте сказана ставка — цитатой для человека: само место «без НДС» / «НДС 22 %», а не первое слово «НДС» (у Совкомбанка оно в
+     * назначении платежа, которое ставкой не считается). Не нашлось — первые слова про НДС.
+     */
+    public static function quote(string $text, int $rate): string
+    {
+        $t = self::clean($text);
+        $word = $rate ? '/(?:в\s*т\.?\s*ч\.?|в\s+том\s+числе|включая)?\s*НДС[^.;]{0,40}?\d{1,2}\s*%/ui'
+            : '/без\s+НДС|НДС\s+не\s+облага\w*|упрощ[её]нн\w*\s+систем\w*\s+налогооблож\w*|(?<![\p{L}])УСН(?![\p{L}])|НДС[^.;]{0,40}?0[,.]00/ui';
+        if (! preg_match($word, $t, $m, PREG_OFFSET_CAPTURE) && ! preg_match('/НДС/u', $t, $m, PREG_OFFSET_CAPTURE)) {
+            return '';
+        }
+        $at = mb_strlen(substr($t, 0, $m[0][1]));
+        $from = max(0, $at - 60);
+        $piece = mb_substr($t, $from, 60 + mb_strlen($m[0][0]) + 40);
+        // Целыми словами: обрезанное слово в начале и в конце — прочь.
+        $piece = $from > 0 ? (string) preg_replace('/^\S*\s/u', '', $piece) : $piece;
+        $piece = (string) preg_replace('/\s\S*$/u', '', $piece);
+
+        return trim(($from > 0 ? '…' : '').$piece.'…');
     }
 
     /**
@@ -284,7 +334,9 @@ final class SupplierVat
     public static function onLetter(Offer $offer, Message $message): void
     {
         if (($rate = self::fromLetter($message)) !== null) {
-            self::put($offer, $rate, 'letter', $message->id, $message->date_at ?? $message->created_at, self::actor($offer));
+            $proof = ['quote' => self::quote($message->ownText(), $rate), 'file' => null,
+                'letter' => '/offers/'.$offer->number.'/letters?at='.$message->id, 'subject' => (string) $message->subject];
+            self::put($offer, $rate, 'letter', $message->id, $message->date_at ?? $message->created_at, self::actor($offer), proof: $proof);
         }
     }
 
@@ -302,7 +354,8 @@ final class SupplierVat
     {
         try {
             if (($offer = $car->offer) && ($doc = self::fromDocuments($car))) {
-                self::put($offer, $doc['rate'], 'document', $doc['message_id'], $doc['at'], self::actor($offer));
+                self::put($offer, $doc['rate'], 'document', $doc['message_id'], $doc['at'], self::actor($offer),
+                    proof: ['quote' => $doc['snippet'], 'file' => $doc['file'], 'href' => $doc['href']]);
             }
         } catch (Throwable $e) {
             Log::warning('НДС поставщика из документов не встал', ['car' => $car->id, 'error' => $e->getMessage()]);
@@ -311,49 +364,203 @@ final class SupplierVat
 
     /**
      * Записать ставку: вписанную человеком не трогаем, прежний автомат свежее — тоже. Сделка идёт и ставка в договоре не вписана
-     * руками — счёт за ТС перевыставляется за ней (`SyncDealInvoices`), админам строкой; оплаченный — громко, разобраться.
+     * руками — счёт за ТС перевыставляется за ней (`SyncDealInvoices`), сотрудникам — что было, что стало и откуда; оплаченный —
+     * громко, разобраться.
+     *
+     * Свежее «без НДС» поставщика сильнее выбора человека (`beatsHuman`), но только если ничто другое о машине не говорит «с НДС»
+     * (`contradiction`, 21.12.2026, 1010580/2026): иначе ставка остаётся, а в сделке вопрос с цитатой (`ask`). Перебитый выбор
+     * помнится в основании (`supplier_vat_proof.was`) — «Вернуть» одним нажатием (`restore`).
+     *
+     * @param  array{quote?: string, file?: ?string, href?: ?string, letter?: ?string, subject?: ?string}|null  $proof  откуда: цитата и файл или письмо
      */
-    public static function put(Offer $offer, int $rate, string $source, ?int $messageId, ?Carbon $at, ?User $by = null, ?string $note = null): bool
+    public static function put(Offer $offer, int $rate, string $source, ?int $messageId, ?Carbon $at, ?User $by = null, ?string $note = null, ?array $proof = null): bool
     {
-        if (! in_array($rate, Vat::RATES, true) || ($offer->supplier_vat_source === 'human' && ! self::beatsHuman($offer, $rate, $source, $at))
+        if (! in_array($rate, Vat::RATES, true)
             || ($offer->supplier_vat_at && $at && $at->lt($offer->supplier_vat_at) && in_array($offer->supplier_vat_source, ['letter', 'document'], true))
             // Тип собственника — слабее письма и документа.
             || ($source === 'owner' && in_array($offer->supplier_vat_source, ['letter', 'document'], true))) {
             return false;
         }
-        if ($offer->supplier_vat === $rate && $offer->supplier_vat_source === $source && $offer->supplier_vat_note === $note) {
+        $was = null;
+        if ($offer->supplier_vat_source === 'human') {
+            if (! self::beatsHuman($offer, $rate, $source, $at)) {
+                return false;
+            }
+            if ($why = self::contradiction($offer, $rate, $at)) {
+                self::ask($offer, $rate, $source, $messageId, $at, $proof, $why);
+
+                return false;
+            }
+            $was = ['rate' => (int) $offer->supplier_vat, 'who' => self::chosenBy($offer)];
+        }
+        // Та же ставка из того же источника — ни записи, ни уведомления (у письма и документа основание обновляется молча).
+        if ($offer->supplier_vat === $rate && $offer->supplier_vat_source === $source && ($source !== 'owner' || $offer->supplier_vat_note === $note)) {
             return false;
         }
-        $was = $offer->supplier_vat;
+        $before = $offer->supplier_vat;
+        $bill = self::billState($offer, $rate);
+        $proof = $proof && in_array($source, ['letter', 'document'], true) ? [...$proof, 'at' => ($at ?? now())->toIso8601String(), 'was' => $was] : null;
         // Схема сделки идёт за ставкой (`SchemeFollowsVat`) только при пользователе: его дают живые письмо и документ (`onLetter`,
         // `onDocuments` — `actor`), ночной прогон и подсказка собственника — нет.
-        app(UpdateOffer::class)($offer, ['supplier_vat' => $rate, 'supplier_vat_source' => $source, 'supplier_vat_message_id' => $messageId, 'supplier_vat_at' => $at ?? now(), 'supplier_vat_note' => $note],
+        app(UpdateOffer::class)($offer, ['supplier_vat' => $rate, 'supplier_vat_source' => $source, 'supplier_vat_message_id' => $messageId,
+            'supplier_vat_at' => $at ?? now(), 'supplier_vat_note' => $note, 'supplier_vat_proof' => $proof, 'supplier_vat_ask' => null],
             $by, ['why' => 'НДС поставщика '.self::fromWord($source)]);
         // Пустой НДС и «без НДС» — одна ставка счёта (`DealContract::vatRate`): перевыставлять и будить сотрудников незачем.
-        if ($was === $rate || ($was === null && $rate === 0)) {
+        if ($before === $rate || ($before === null && $rate === 0)) {
             return true;
         }
-        $deal = Deal::where('offer_id', $offer->id)->active()->latest('id')->first();
-        if ($deal && $deal->contract && $deal->contract->vat_rate === null && $deal->isPrime()) {
-            $deal->unsetRelation('offer');
-            $paid = $deal->issuedInvoices()->where('kind', \App\Billing\ChargeKind::Sale)->where('state', InvoiceState::Paid)
-                ->where('vat_rate', '!=', $rate ?: null)->exists();
-            if (! $paid) {
-                app(SyncDealInvoices::class)($deal->fresh(), $by ?? Robot::user());
-            }
-            $what = 'НДС поставщика '.Vat::label($rate).' '.self::fromWord($source)
-                .($paid ? ', а счёт за ТС уже оплачен с другим НДС, нужно разобраться' : ', счёт за ТС по нему');
-            Notify::toDeals(DealEventNotice::supplierVat($deal, $what, $paid));
+        // Счёт за ТС перевыставил `UpdateOffer` (`followInvoice`); здесь — сказать сотрудникам.
+        if ($bill) {
+            $lines = array_values(array_filter([
+                self::sourceLine($source, $at, $proof),
+                $was ? 'Перебит выбор '.$was['who'] : null,
+                match ($bill['state']) {
+                    'paid' => 'Счёт за ТС уже оплачен с другим НДС, нужно разобраться',
+                    'sent' => 'Счёт за ТС перевыставлен, он уже отправлен, нужно отправить заново',
+                    default => 'Счёт за ТС перевыставлен',
+                },
+            ]));
+            Notify::toDeals(DealEventNotice::supplierVat($bill['deal'], 'НДС '.self::word($before).' → '.self::word($rate), $lines, $bill['state'] !== 'new' || $was !== null));
         }
 
         return true;
     }
 
     /**
+     * Сделка, чей счёт за ТС идёт за НДС поставщика: идущая ПРАЙМ, ставка договора не выбрана руками (`DealContract::vatRate`), и что с
+     * её счётом при новой ставке — `paid` (оплачен с другим НДС, не трогаем), `sent` (ушёл менеджеру или поставщику), `new`. Null — не наша.
+     *
+     * @return array{deal: Deal, state: string}|null
+     */
+    private static function billState(Offer $offer, ?int $rate): ?array
+    {
+        $deal = Deal::where('offer_id', $offer->id)->active()->latest('id')->first();
+        if (! $deal || ! $deal->contract || $deal->contract->vat_rate !== null || ! $deal->isPrime()) {
+            return null;
+        }
+        $sale = fn () => $deal->issuedInvoices()->where('kind', \App\Billing\ChargeKind::Sale)->where('state', '!=', InvoiceState::Void);
+        if ($sale()->where('state', InvoiceState::Paid)->get(['id', 'vat_rate'])->contains(fn ($i) => ($i->vat_rate ?: null) !== ($rate ?: null))) {
+            return ['deal' => $deal, 'state' => 'paid'];
+        }
+
+        return ['deal' => $deal, 'state' => $sale()->where(fn ($q) => $q->whereNotNull('shown_at')->orWhereNotNull('sent_at'))->exists() ? 'sent' : 'new'];
+    }
+
+    /**
+     * Ставка поставщика сменилась (любой дверью: письмо, документ, «Цены», ответ в сделке) — счёт за ТС за ней, если он наш и не оплачен
+     * с другим НДС. Зовёт `UpdateOffer` (21.12.2026: до того правка ставки в «Ценах» счёт не трогала, и он расходился с договором).
+     */
+    public static function followInvoice(Offer $offer, ?User $by): void
+    {
+        $bill = self::billState($offer, $offer->supplier_vat === null ? null : (int) $offer->supplier_vat);
+        if ($bill && $bill['state'] !== 'paid') {
+            $bill['deal']->unsetRelation('offer');
+            app(SyncDealInvoices::class)($bill['deal']->fresh(), $by ?? Robot::user());
+        }
+    }
+
+    /** «22 %» / «без НДС» / «не указан» — в заголовок «было → стало». */
+    private static function word(?int $rate): string
+    {
+        return $rate === null ? 'не указан' : ($rate ? Vat::label($rate) : 'без НДС');
+    }
+
+    /** «Документ «Дк-и-акт….pdf» 18.12, «…НДС не облагается…»» / «Письмо поставщика 18.12, «…»». */
+    public static function sourceLine(string $source, ?Carbon $at, ?array $proof): string
+    {
+        $on = $at ? ' '.$at->format('d.m') : '';
+        $what = match ($source) {
+            'document' => 'Документ'.(! empty($proof['file']) ? ' «'.$proof['file'].'»' : ' поставщика').$on,
+            'letter' => 'Письмо поставщика'.$on,
+            default => 'НДС поставщика '.self::fromWord($source),
+        };
+
+        return $what.(! empty($proof['quote']) ? ', «'.trim($proof['quote'], '…').'»' : '');
+    }
+
+    /**
+     * Кто и когда выбрал нынешнюю ставку руками: «Андрей Кузнецов 14.12, при принятии подтверждения». По «Истории»: последняя правка
+     * ставки человеком (системные — с причиной «НДС поставщика …»).
+     */
+    public static function chosenBy(Offer $offer): string
+    {
+        $event = $offer->events()->where('type', OfferEventType::Updated)->whereNotNull('user_id')
+            ->whereJsonContainsKey('payload->changes->supplier_vat')->reorder('id', 'desc')->with('user')->get()
+            ->first(fn ($e) => ! str_starts_with((string) ($e->payload['why'] ?? ''), 'НДС поставщика'));
+        if (! $event) {
+            return 'человека'.($offer->supplier_vat_at ? ' '.$offer->supplier_vat_at->format('d.m') : '');
+        }
+        $why = (string) ($event->payload['why'] ?? '');
+
+        return trim(($event->user?->shortName() ?? 'человека').' '.$event->created_at->format('d.m').($why !== '' ? ', '.mb_strtolower(mb_substr($why, 0, 1)).mb_substr($why, 1) : ''));
+    }
+
+    /**
+     * «Без НДС» поставщика против выбора человека, а другое о машине говорит «с НДС» — почему верить ему нельзя, или null. Источники:
+     * подсказка собственника (`fromOwner`: Мигторг ЮЛ, письмо «юрлицо»), собственник по договору комиссии — организация (ИП — без вывода:
+     * чаще упрощёнка), другой документ поставщика по машине со ставкой. 21.12.2026, 1010580/2026: скан договора комиссии Совкомбанка
+     * «НДС не облагается» перебил 22 % Андрея, а собственник — ООО «М-ГРУПП».
+     */
+    public static function contradiction(Offer $offer, int $rate, ?Carbon $at = null): ?string
+    {
+        if ($rate !== 0) {
+            return null;
+        }
+        if (($owner = self::fromOwner($offer)) && $owner['rate'] > 0) {
+            return $owner['note'];
+        }
+        $contract = Deal::where('offer_id', $offer->id)->active()->latest('id')->first()?->contract;
+        $party = $contract?->commissioned() ? $contract->seller : null;
+        if ($party && $party->kind === \App\Billing\PartyKind::Company && filled($party->name)) {
+            return 'Собственник по договору комиссии '.$party->name.', организация';
+        }
+        if ($car = $offer->carRecord()) {
+            foreach (self::documents($car) as $doc) {
+                if ($doc['rate'] > 0) {
+                    return 'Документ «'.$doc['file'].'» '.$doc['at']->format('d.m').', '.Vat::label($doc['rate']);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Вопрос вместо смены (`supplier_vat_ask`): ставка человека остаётся, в деньгах сделки строка с цитатой «Без НДС» / «Оставить …»,
+     * сотрудникам уведомление. Тот же вопрос второй раз не задаётся; ответ — выбор человека (`answer`), он новее этого письма или документа.
+     */
+    private static function ask(Offer $offer, int $rate, string $source, ?int $messageId, ?Carbon $at, ?array $proof, string $why): void
+    {
+        $ask = ['rate' => $rate, 'source' => $source, 'message_id' => $messageId, 'at' => ($at ?? now())->toIso8601String(), 'why' => $why, ...($proof ?? [])];
+        $old = $offer->supplier_vat_ask;
+        if ($old && ($old['rate'] ?? null) === $rate && ($old['source'] ?? null) === $source && ($old['at'] ?? null) === $ask['at']) {
+            return;
+        }
+        $offer->forceFill(['supplier_vat_ask' => $ask])->saveQuietly();
+        $offer->log(OfferEventType::Note, null, ['text' => self::sourceLine($source, $at, $proof).'. Ставку не меняли, '.mb_strtolower(mb_substr($why, 0, 1)).mb_substr($why, 1)]);
+        if ($deal = Deal::where('offer_id', $offer->id)->active()->latest('id')->first()) {
+            Notify::toDeals(DealEventNotice::supplierVat($deal, 'Поставщик пишет без НДС, выбрано '.self::word($offer->supplier_vat),
+                [self::sourceLine($source, $at, $proof), $why, 'Решить в деньгах сделки'], false));
+        }
+    }
+
+    /**
+     * Ответ на вопрос или «Вернуть» — выбор человека: `rate` ставится руками, с этого часа (старое письмо или документ его не
+     * перебьют), счёт за ТС — за ним.
+     */
+    public static function decide(Offer $offer, int $rate, User $by, string $why): void
+    {
+        // Счёт за ТС перевыставляет `UpdateOffer` (`followInvoice`).
+        app(UpdateOffer::class)($offer, ['supplier_vat' => $rate, 'supplier_vat_source' => 'human', 'supplier_vat_message_id' => null,
+            'supplier_vat_at' => now(), 'supplier_vat_note' => null, 'supplier_vat_proof' => null, 'supplier_vat_ask' => null], $by, ['why' => $why]);
+    }
+
+    /**
      * Слово поставщика «без НДС» сильнее выбора человека, если сказано позже (12.12.2026, владелец по ГАЗ 2824NE 8192/046/06667/26:
      * при принятии выбрали «С НДС» против подсказки Мигторга, Альфа написала «Счет будет без НДС. Точно на РОС?» и выставила счёт
      * покупателю без НДС, а сделка так и стояла через Р.О.С.; «система должна сама менять схему»). Наоборот — нет: напрямую Альфе
-     * с НДС бывает, это норма (владелец), ручной «без НДС» письмо «С НДС» не перебивает.
+     * с НДС бывает, это норма (владелец), ручной «без НДС» письмо «С НДС» не перебивает. Противоречит другому о машине — не сам,
+     * а вопросом (`contradiction`, `ask`).
      */
     private static function beatsHuman(Offer $offer, int $rate, string $source, ?Carbon $at): bool
     {

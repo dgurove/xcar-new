@@ -25,7 +25,6 @@ use App\Offers\OfferEventType;
 use App\Offers\ReplyKind;
 use App\Offers\ReplyReview;
 use App\Offers\Reprice;
-use App\Users\Role;
 use App\Users\User;
 use App\Vendors\DealFormat;
 use App\Workflow\Actions\TakeExit;
@@ -314,7 +313,7 @@ final class OnInsurerReply
             return;
         }
         try {
-            app(ReadSettled::class)->byLetter($message, fn () => app(TakeExit::class)($offer, $exit, Actor::Staff, User::withRole(Role::Admin)->orderBy('id')->first(),
+            app(ReadSettled::class)->byLetter($message, fn () => app(TakeExit::class)($offer, $exit, Actor::Staff, \App\Billing\Robot::user(),
                 ['label' => $exit->label.', по письму поставщика '.($message->date_at ?? now())->format('d.m')]));
             // Шаг прошёл по письму — разбирать его нечего (30.11.2026).
             ReplyReview::settle($deal, $message);

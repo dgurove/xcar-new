@@ -12,7 +12,6 @@ use App\Mail\Parts;
 use App\Media\Actions\RotatePhoto;
 use App\Media\Thumb;
 use App\Offers\Actions\SyncDealInvoices;
-use App\Users\Role;
 use App\Users\User;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -124,7 +123,7 @@ final class ReadPassport implements ShouldQueue
         // и сделка должна встать к нам сразу, а не ждать менеджера.
         $party->fillFromScan($over);
         $user = User::where('party_id', $party->id)->first();
-        $by = User::find($media->getCustomProperty('by')) ?? User::withRole(Role::Admin)->orderBy('id')->first();
+        $by = User::find($media->getCustomProperty('by')) ?? \App\Billing\Robot::user();
         if ($user && $by) {
             PassportScanController::resyncFor($user, $by, app(SyncDealInvoices::class));
         }

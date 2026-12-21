@@ -348,4 +348,55 @@ class SupplierVatTest extends TestCase
         $this->assertFalse(SupplierVat::put($offer->fresh(), 22, 'document', null, now()->addDay()));
         $this->assertSame(0, $offer->fresh()->supplier_vat);
     }
+
+    /**
+     * 1010580/2026 (21.12.2026): при принятии выбрали 22 %, скан договора комиссии сказал «без НДС», а собственник — организация.
+     * Ставка и счёт остаются, в сделке вопрос; ответ — выбор человека. Без противоречия «без НДС» перебивает, помнит прежние 22 %,
+     * «Вернуть» возвращает и счёт.
+     */
+    public function test_scan_without_vat_asks_against_company_owner_and_restore_undoes(): void
+    {
+        $deal = $this->deal(null);
+        $admin = User::where('phone', '79000000001')->firstOrFail();
+        $offer = $deal->offer->fresh();
+        $this->travel(-1)->days();
+        SupplierVat::decide($offer, 22, $admin, 'При принятии подтверждения');
+        $this->travelBack();
+        $this->assertSame(22, $this->live($deal, ChargeKind::Sale)->sole()->vat_rate);
+        $owner = \App\Billing\Party::create(['kind' => \App\Billing\PartyKind::Company, 'name' => 'ООО «М-ГРУПП»', 'inn' => '7700000000']);
+        $deal->contract->update(['seller_party_id' => $owner->id]);
+
+        $proof = ['quote' => 'Сделка НДС не облагается', 'file' => 'Дк-и-акт.pdf', 'href' => '/files/1'];
+        $this->assertFalse(SupplierVat::put($offer->fresh(), 0, 'document', null, now(), \App\Billing\Robot::user(), proof: $proof));
+        $offer = $offer->fresh();
+        $this->assertSame(22, $offer->supplier_vat, 'собственник — организация: ставку не меняем');
+        $this->assertSame(0, $offer->supplier_vat_ask['rate']);
+        $this->assertStringContainsString('М-ГРУПП', $offer->supplier_vat_ask['why']);
+        $this->assertSame(22, $this->live($deal, ChargeKind::Sale)->sole()->vat_rate, 'счёт не тронут');
+        // Тот же документ — второй раз не спрашиваем.
+        $notes = fn () => $offer->events()->where('payload->text', 'like', '%Ставку не меняли%')->count();
+        SupplierVat::put($offer->fresh(), 0, 'document', null, \Illuminate\Support\Carbon::parse($offer->supplier_vat_ask['at']), \App\Billing\Robot::user(), proof: $proof);
+        $this->assertSame(1, $notes());
+
+        SupplierVat::decide($offer->fresh(), 0, $admin, 'Ответ на «без НДС» поставщика');
+        $this->assertNull($offer->fresh()->supplier_vat_ask);
+        $this->assertNull($this->live($deal, ChargeKind::Sale)->sole()->vat_rate);
+
+        // Без противоречия (собственник — физлицо): «без НДС» перебивает 22 %, помнит, чей выбор, «Вернуть» — назад.
+        $owner->update(['kind' => \App\Billing\PartyKind::Person]);
+        $this->travel(-1)->minutes();
+        SupplierVat::decide($offer->fresh(), 22, $admin, 'При принятии подтверждения');
+        $this->travelBack();
+        $this->assertSame(22, $this->live($deal, ChargeKind::Sale)->sole()->vat_rate);
+        $this->assertTrue(SupplierVat::put($offer->fresh(), 0, 'document', null, now()->addMinute(), \App\Billing\Robot::user(), proof: $proof));
+        $offer = $offer->fresh();
+        $this->assertSame(0, $offer->supplier_vat);
+        $this->assertSame(22, $offer->supplier_vat_proof['was']['rate']);
+        $this->assertStringContainsString('Владелец', $offer->supplier_vat_proof['was']['who']);
+        $this->assertSame('Дк-и-акт.pdf', $offer->supplier_vat_proof['file']);
+        SupplierVat::decide($offer, 22, $admin, 'Вернули ставку');
+        $this->assertSame(22, $offer->fresh()->supplier_vat);
+        $this->assertNull($offer->fresh()->supplier_vat_proof);
+        $this->assertSame(22, $this->live($deal, ChargeKind::Sale)->sole()->vat_rate);
+    }
 }

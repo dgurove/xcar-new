@@ -146,7 +146,8 @@ class UserController
         if ($preset === 'invites' && ! in_array(Surface::current(), [Surface::Crm, Surface::Park], true)) {
             return redirect('/account/invites');
         }
-        $q = User::query()->with(['manager', 'userGroups'])->orderBy('name');
+        // Системный «XCAR» (`Billing\Robot`) — не человек: в «Пользователях» его нет.
+        $q = User::query()->where('users.system', false)->with(['manager', 'userGroups'])->orderBy('name');
         // На парковке — только её люди, и лупой тоже.
         if ($park) {
             $q->withRole(...ParkRoles::ROLES)->whereNotNull('approved_at')->when($preset === 'invites' && ! $searching, fn ($w) => $w->whereRaw('false'));

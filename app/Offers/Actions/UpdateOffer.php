@@ -217,6 +217,8 @@ final class UpdateOffer
         // НДС поставщика ставкой (20.11.2026) — галка за ней ставится в `Offer::saving`, уже после списка изменений: смотрим и её.
         if (array_intersect(['prices_include_vat', 'supplier_vat'], $changed)) {
             app(SchemeFollowsVat::class)($offer, $by);
+            // Счёт за ТС идущей сделки ПРАЙМ — за ставкой, какой бы дверью её ни сменили (21.12.2026, `SupplierVat::followInvoice`).
+            \App\Offers\SupplierVat::followInvoice($offer->fresh(), $by);
         }
         if (in_array('insurer_deadline_at', $changed, true)) {
             // Срок от страховой могли вписать после того, как оффер встал на этап.

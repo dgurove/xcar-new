@@ -13,7 +13,6 @@ use App\Offers\CarPlace;
 use App\Offers\Deal;
 use App\Offers\Handover;
 use App\Offers\Offer;
-use App\Users\Role;
 use App\Users\User;
 use App\Workflow\Actions\PlaceOnStage;
 use App\Workflow\Actions\TakeExit;
@@ -261,6 +260,6 @@ final class SyncHandover
 
     private function system(): User
     {
-        return User::withRole(Role::Admin)->orderBy('id')->firstOrFail();
+        return \App\Billing\Robot::user();
     }
 }
