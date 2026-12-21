@@ -7,7 +7,7 @@
     $reviseMail = $d->drift && $i->paid == 0 && $d->group ? '/mail/new?'.http_build_query(['closing' => $closingKey, 'replaces' => $i->id]) : null;
 @endphp
 @if ($d->drift)
-    <div class="doc-alert">
+    <div class="flash flash-danger mb-3">
         <div>Изменилось после отправки: было <span class="nums">{{ Money::rub($d->drift['was']) }}</span>, сейчас <span class="nums">{{ Money::rub($d->drift['now']) }}</span>@if ($i->paid > 0). По счёту уже платили, исправленный не отправить@endif</div>
         @if ($reviseMail && $manage)
             <div class="mt-3 flex flex-wrap gap-2">
@@ -22,10 +22,10 @@
 @endif
 @if ($d->state === 'resend' && ($prior = \App\Billing\Invoice::ofPark()->where('seller', $i->seller)->where('code', $i->code)->where('revision', '<', $i->revision)->orderByDesc('revision')->first()))
     {{-- Исправлен сам по датам ТС: прежняя редакция ушла страховой, эта — ещё нет. --}}
-    <div class="doc-alert">Исправлен по датам ТС: было <span class="nums">{{ Money::rub($prior->total) }}</span>, стало <span class="nums">{{ Money::rub($i->total) }}</span>, страховой ещё не отправлен</div>
+    <div class="flash flash-danger mb-3">Исправлен по датам ТС: было <span class="nums">{{ Money::rub($prior->total) }}</span>, стало <span class="nums">{{ Money::rub($i->total) }}</span>, страховой ещё не отправлен</div>
 @endif
 @if ($d->state === 'blocked')
-    <div class="doc-alert flex flex-wrap items-center gap-3" data-controller="sheet">
+    <div class="flash flash-danger mb-3 flex flex-wrap items-center gap-3" data-controller="sheet">
         <span class="min-w-0 flex-1">Нет реквизитов {{ $d->party?->name }}, без них счёт не собрать</span>
         @if ($manage)
             <button type="button" class="btn btn-s btn-accent" data-action="sheet#open">Заполнить реквизиты</button>
@@ -35,7 +35,7 @@
 @endif
 @foreach ($held ?? [] as $h)
     {{-- Убрана из документа месяца (`ClosingHolds`): сутки ждут, вернуть — снова в документе. --}}
-    <form method="POST" action="/money/closing/{{ $d->key }}/hold" class="doc-alert flex flex-wrap items-center gap-3">
+    <form method="POST" action="/money/closing/{{ $d->key }}/hold" class="flash flash-danger mb-3 flex flex-wrap items-center gap-3">
         @csrf
         @method('DELETE')
         <input type="hidden" name="vehicle" value="{{ $h['vehicle']->id }}">
@@ -46,5 +46,5 @@
     </form>
 @endforeach
 @if ($skipped)
-    <div class="doc-alert">Не вошли: {{ implode('; ', $skipped) }}</div>
+    <div class="flash flash-danger mb-3">Не вошли: {{ implode('; ', $skipped) }}</div>
 @endif

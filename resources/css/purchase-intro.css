@@ -55,7 +55,7 @@ dialog.pi:focus { outline: none; }
   dialog.pi[open] .pi-go, dialog.pi[open] .pi-later { animation-delay: .74s; }
   dialog.pi.is-closing .pi-card { animation: pi-drop .26s var(--ease-in, ease-in) both; }
   dialog.pi.is-closing .pi-spot { animation: pi-open .34s ease-in both; }
-  .tab.pi-bump .tab-mark, .header a.pi-bump { animation: pi-bump .9s var(--ease-pop) 1; }
+  .tab.pi-bump .tab-mark, .header a.pi-bump { --bump: 1.22; --bump-back: .94; animation: bump .9s var(--ease-pop) 1; }
 }
 @keyframes pi-iris { from { scale: 7; opacity: 0; } 30% { opacity: 1; } }
 @keyframes pi-open { to { scale: 7; opacity: 0; } }
@@ -64,4 +64,3 @@ dialog.pi:focus { outline: none; }
 @keyframes pi-drop { to { opacity: 0; transform: translateY(1rem) scale(.98); } }
 @keyframes pi-fan { from { translate: -50% -38%; rotate: 0deg; opacity: 0; } 40% { opacity: 1; } }
 @keyframes pi-up { from { opacity: 0; transform: translateY(.5rem); } }
-@keyframes pi-bump { 30% { scale: 1.22; } 60% { scale: .94; } }

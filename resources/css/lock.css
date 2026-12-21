@@ -36,8 +36,7 @@
   .lock-mark { width: 3.5rem; height: 3.5rem; }
   .lock-code { text-align: center; font-size: 1.5rem; letter-spacing: .35em; text-indent: .35em; font-weight: 600; }
   .lock-code::placeholder { font-size: var(--text-base); letter-spacing: normal; text-indent: 0; font-weight: 400; }
-  .lock-code.is-wrong { box-shadow: inset 0 0 0 2px var(--color-danger); animation: lock-shake var(--dur-slow) var(--ease-out); }
-  @keyframes lock-shake { 25% { translate: -6px 0; } 75% { translate: 6px 0; } }
+  .lock-code.is-wrong { box-shadow: inset 0 0 0 2px var(--color-danger); --shake: 6px; animation: shake var(--dur-slow) var(--ease-out); }
   .lock-note { min-height: 1.25rem; font-size: var(--text-sm); line-height: 1.4; color: var(--color-ink-muted); }
   .lock-note.is-danger { color: var(--color-danger); }
   .lock-note:empty { display: none; }

@@ -16,7 +16,7 @@
             @php $global = $tags->firstWhere('name', $name); @endphp
             <label class="choice choice-tag" style="{{ \App\Offers\Tag::style(\App\Offers\Tag::colorOf($name, $own)) }}" data-tag-add-target="chip" data-color="{{ \App\Offers\Tag::colorOf($name, $own) }}" data-action="click->tag-add#chip" @if ($global) data-tag-id="{{ $global->id }}" @endif><input type="checkbox" name="tags[]" value="{{ $name }}" @checked(in_array($name, $current)) @if ($form) form="{{ $form }}" @endif><span>{{ $name }}</span></label>
         @endforeach
-        <button type="button" class="choice-add" data-tag-add-target="button" data-action="tag-add#open" aria-label="Своя метка"><x-ui.icon name="add" class="size-4"/></button>
+        <button type="button" class="choice-add" data-tag-add-target="button" data-action="tag-add#open" aria-label="Своя метка"><x-ui.icon name="add" class="size-5"/></button>
         <button type="button" class="choice-add" data-tag-add-target="recolor" data-action="tag-add#recolor" aria-pressed="false">Цвет</button>
         <span class="flex flex-wrap items-center gap-1.5" data-tag-add-target="draft" hidden>
             <input type="text" class="choice-input" maxlength="40" data-tag-add-target="input" data-action="keydown.enter->tag-add#add:prevent keydown.esc->tag-add#close">
