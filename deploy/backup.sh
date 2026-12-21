@@ -3,6 +3,7 @@
 #   backup.sh        # ночной таймер: дамп базы, снимки restic, ротация, логи в S3
 #   backup.sh db     # только локальный дамп базы (перед миграциями)
 #   backup.sh files  # только снимок файлов в restic
+#   backup.sh rotate # только ротация снимков restic
 #   backup.sh logs   # только отправить вчерашние журналы в S3
 #
 # База — pg_dump в формате custom (оглавление проверяется pg_restore --list):
@@ -70,6 +71,10 @@ snapshot_files() {
 rotate() {
     have_s3 || return 0
     echo "==> restic: ротация"
+    # Мёртвый замок держал ротацию 19 ночей (02.12–21.12.2026: прогон 02.12 01:06 умер, не сняв его; снимки шли, а
+    # `forget` падал, и журналы в S3 не уходили). У всех прогонов имя хоста `xcar` и PID 1, так что restic сам замок
+    # мёртвым не признаёт. `unlock` снимает только замки старше 30 минут: живой прогон обновляет свой каждые 5.
+    restic unlock
     for tag in db files; do
         restic forget --tag "$tag" --group-by tags --keep-daily 14 --keep-weekly 8 --keep-monthly 6
     done
@@ -100,6 +105,7 @@ case "$STEP" in
     all)   dump_db; snapshot_db; snapshot_files; rotate; ship_logs ;;
     db)    dump_db ;;
     files) snapshot_files ;;
+    rotate) rotate ;;
     logs)  ship_logs ;;
     *) echo "неизвестный шаг: $STEP" >&2; exit 2 ;;
 esac

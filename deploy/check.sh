@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Проверка живости: страницы, контейнеры, оба диска, свежесть бэкапа, очередь.
+# Проверка живости: страницы, контейнеры, оба диска, бэкап, очередь, DNS зоны из России.
 # С --telegram шлёт сообщение при сбое (TELEGRAM_BOT_TOKEN и TELEGRAM_CHAT_ID в
 # /srv/xcar/env/.env); без него ещё печатает, чем заняты диски.
 set -uo pipefail
@@ -56,6 +56,22 @@ probe() {
     done
     local w
     w="$(docker exec xcar-app-1 php artisan whatsapp:status 2>&1)" || problems+=("WhatsApp: ${w:-не отвечает}")
+    # Зона xcar.ru — у Amazon Route 53 (zurich/edge/route53.py). 21.12.2026 владелец спрашивал, не режут ли нас операторы
+    # за Амазон: нет, телефон спрашивает DNS своего оператора, и запросы с мобильного МегаФона доходили. Если РКН закроет
+    # Амазон, xcar.ru перестанут находить по всей России, с Wi-Fi тоже. Поэтому спрашиваем серверы зоны отсюда, из СПб:
+    # не ответил ни один — беда (план Б в памяти проекта, xcar-vpn-network: NS на DNS RU-CENTER). Яндекс DNS должен
+    # вести Россию туда же, куда зона: чужой адрес значит, что русских увело на вход за границей, а его операторы режут.
+    local ns zone_ip='' ya_ip
+    for ns in ns-1470.awsdns-55.org ns-2036.awsdns-62.co.uk ns-441.awsdns-55.com ns-678.awsdns-20.net; do
+        zone_ip="$(dig +short +time=3 +tries=1 "@$ns" xcar.ru A 2>/dev/null | grep -m1 -E '^[0-9.]+$')"
+        [ -n "$zone_ip" ] && break
+    done
+    if [ -z "$zone_ip" ]; then
+        problems+=("DNS Амазона не отвечает из России, xcar.ru не найти")
+    else
+        ya_ip="$(dig +short +time=3 +tries=1 @77.88.8.8 xcar.ru A 2>/dev/null | grep -m1 -E '^[0-9.]+$')"
+        [ -z "$ya_ip" ] || [ "$ya_ip" = "$zone_ip" ] || problems+=("Яндекс DNS ведёт Россию на $ya_ip, а зона на $zone_ip")
+    fi
 }
 probe
 if [ ${#problems[@]} -gt 0 ]; then sleep 45; probe; fi
@@ -72,6 +88,8 @@ fi
 # Ночной бэкап ставит отметку после снимка файлов в S3.
 last="$(cat "$DATA/backups/last-ok" 2>/dev/null || echo 0)"
 [ $(( $(date +%s) - last )) -lt $((26 * 3600)) ] || problems+=("бэкап в S3 старше суток")
+# Отметка ставится до ротации и журналов: с 02.12 по 21.12.2026 ротация падала каждую ночь, а сторож молчал.
+systemctl is-failed --quiet xcar-backup.service && problems+=("ночной бэкап упал, journalctl -u xcar-backup")
 
 sql() { docker exec xcar-postgres-1 psql -U "$(sed -nE 's/^DB_USERNAME=(.*)$/\1/p' "$ROOT/env/.env.app")" -d "$(sed -nE 's/^DB_DATABASE=(.*)$/\1/p' "$ROOT/env/.env.app")" -tAc "$1" 2>/dev/null; }
 # Упавшая задача — событие, а не состояние сайта: о каждой новой — одно сообщение с её именем, без «снова всё в
