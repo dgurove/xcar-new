@@ -75,7 +75,7 @@
         @endif
         {{-- ТС ещё в «Заявках на приём» парковки (13.10.2026) — капсулой с парковкой, если она известна. --}}
         @if ($admin && $offer->awaitingPark())
-            <span class="pill pill-plain"><x-ui.icon name="wait" class="size-4"/>Ждём на парковке{{ $offer->parkVehicle->yard ? ', '.$offer->parkVehicle->yard->name : '' }}</span>
+            <span class="pill pill-plain"><x-ui.icon name="wait" class="size-4"/>Ждём на парковке{{ $offer->parkVehicle->yard ? ', '.$offer->parkVehicle->yard->label() : '' }}</span>
         @endif
         @if ($admin)
             <div class="contents" data-controller="sheet tag-chips" data-action="change->tag-chips#render">

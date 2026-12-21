@@ -31,7 +31,7 @@
             <span class="field-label">Где ТС</span>
             <div class="flex flex-wrap gap-2">
                 <label class="choice"><input type="radio" name="where" value="owner" @checked($where === 'owner')><span>У страховой</span></label>
-                @if ($stored)<label class="choice"><input type="radio" name="where" value="park" @checked($where === 'park')><span class="inline-flex items-center gap-1.5"><x-park.mark/>{{ $coming ? 'Едет к нам на стоянку' : ($offer->parkVehicle->yard?->name ?? 'На нашей стоянке') }}</span></label>@endif
+                @if ($stored)<label class="choice"><input type="radio" name="where" value="park" @checked($where === 'park')><span class="inline-flex items-center gap-1.5"><x-park.mark/>{{ $coming ? 'Едет к нам на стоянку' : ($offer->parkVehicle->yard?->label() ?? 'На нашей стоянке') }}</span></label>@endif
                 <label class="choice"><input type="radio" name="where" value="arrived" @checked($where === 'arrived')><span><span class="give-to-manager">{{ $manager?->holdsAsBuyer() ? 'Уже у покупателя' : 'Уже у менеджера' }}</span><span class="give-to-buyer">Уже у покупателя</span><span class="give-to-self">Уже у нас</span></span></label>
             </div>
         </div>

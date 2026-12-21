@@ -64,7 +64,7 @@
                                 <label class="field-label" for="{{ $id }}-where">Где ТС</label>
                                 <select id="{{ $id }}-where" name="where" class="field-input">
                                     <option value="owner" @selected($whereNow === 'owner')>У страховой</option>
-                                    @if ($offer->onPark())<option value="park" @selected($whereNow === 'park')>{{ $offer->parkVehicle?->yard?->name ?? 'На нашей стоянке' }}</option>@endif
+                                    @if ($offer->onPark())<option value="park" @selected($whereNow === 'park')>{{ $offer->parkVehicle?->yard?->label() ?? 'На нашей стоянке' }}</option>@endif
                                     <option value="arrived" @selected($whereNow === 'arrived')>Уже вывезли</option>
                                 </select>
                             </div>
