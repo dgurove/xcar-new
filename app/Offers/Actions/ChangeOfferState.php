@@ -235,9 +235,11 @@ final class ChangeOfferState
                 // уход в гараж и закрытие сделки — обычные шаги.
                 $cancelled = $from === OfferState::Sold && in_array($next, [OfferState::Open, OfferState::Draft], true);
                 $offer = app(EnterStage::class)($offer, $exit->to, $by, $cancelled ? ['undo' => false] : [], $exit);
-            } elseif ($followRoute && $stage && $from === OfferState::Sold && in_array($next, [OfferState::Open, OfferState::Draft], true)) {
+            } elseif ($followRoute && $stage && in_array($from, [OfferState::Sold, OfferState::Archived], true) && in_array($next, [OfferState::Open, OfferState::Draft], true)) {
                 // Сделку отменили руками: у этапа сделки выхода в продажу или черновик нет — маршрут встаёт на первый этап
-                // этого состояния (черновику — на начало), иначе он висел бы на шаге отменённой сделки.
+                // этого состояния (черновику — на начало), иначе он висел бы на шаге отменённой сделки. Так же из «Архива»
+                // (21.12.2026: Skoda 2610142049 вернули из архива и выставили, а маршрут остался на «Подтверждений не поступило» —
+                // у тупика архива выходов нет, приём шёл без шага и срока).
                 $stages = $stage->workflow->stages()->with(['exits', 'block'])->get();
                 $to = $stages->first(fn ($s) => $s->offer_state === $next) ?? ($next === OfferState::Draft ? $stages->first() : null);
                 if ($to && $to->id !== $stage->id) {
