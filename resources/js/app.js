@@ -173,19 +173,30 @@ window.Stimulus = application;
 // Галерея — сразу (22.10.2026): пока её кусок не пришёл, нажатие на кадр было ссылкой на картинку, и в приложении с экрана
 // «Домой» она открывалась во весь экран без выхода. Не пришёл кусок — окно берёт новую сборку (reloadForBuild).
 // Внутреннее CRM (лот, двойники, подсветка) — тоже кусками (07.11.2026): в сборке, которую получает partner.xcar.ru, их нет
-// (сторож — `scripts/partner-lint.mjs`).
+// (сторож — `scripts/partner-lint.mjs`). Чат и черновик его поля — сразу (21.12.2026, Митрофанов на плохой связи: кусок чата не
+// пришёл, iOS повторно его не просит, перезагрузку держал сторож петли — скрепка и «Отправить» молчали до закрытия приложения).
+// Кусок не пришёл, а окно не перезагрузилось (раз в 30 с, петля) — тостом, раз на сеанс: молча мёртвые кнопки хуже.
 const controllerName = (path) => path.match(/\/([\w-]+)_controller\.js$/)[1].replace(/_/g, '-');
-const controllers = import.meta.glob(['./controllers/*_controller.js', '!./controllers/{chat,photos,qr_release,share,passkey,vin,draft,editor,combobox,login,tariff_form,car_text,drop_empty,valuation,date,export,yard_editor,lot_field,lots_island,twins,glow,ice,purchase_intro,stepper}_controller.js'], { eager: true });
+const controllers = import.meta.glob(['./controllers/*_controller.js', '!./controllers/{photos,qr_release,share,passkey,vin,editor,combobox,login,tariff_form,car_text,drop_empty,valuation,date,export,yard_editor,lot_field,lots_island,twins,glow,ice,purchase_intro,stepper}_controller.js'], { eager: true });
 for (const [path, module] of Object.entries(controllers)) application.register(controllerName(path), module.default);
-const lazy = new Map(Object.entries(import.meta.glob('./controllers/{chat,photos,qr_release,share,passkey,vin,draft,editor,combobox,login,tariff_form,car_text,drop_empty,valuation,date,export,yard_editor,lot_field,lots_island,twins,glow,ice,purchase_intro,stepper}_controller.js')).map(([path, load]) => [controllerName(path), load]));
+const lazy = new Map(Object.entries(import.meta.glob('./controllers/{photos,qr_release,share,passkey,vin,editor,combobox,login,tariff_form,car_text,drop_empty,valuation,date,export,yard_editor,lot_field,lots_island,twins,glow,ice,purchase_intro,stepper}_controller.js')).map(([path, load]) => [controllerName(path), load]));
 const loadLazy = (root) => {
     for (const [name, load] of lazy) {
         const selector = `[data-controller~="${name}"]`;
         if (!root.matches?.(selector) && !root.querySelector?.(selector)) continue;
         lazy.delete(name);
         // Редактор письма без своего куска не ломается — пишут в запасное поле (`x-ui.editor`); перезагрузка стёрла бы набранное.
-        load().then((module) => application.register(name, module.default)).catch(() => { lazy.set(name, load); if (name !== 'editor') reloadForBuild(); });
+        load().then((module) => application.register(name, module.default)).catch(() => {
+            lazy.set(name, load);
+            if (name !== 'editor' && !reloadForBuild()) chunkLost();
+        });
     }
+};
+let chunkWarned = false;
+const chunkLost = () => {
+    if (chunkWarned) return;
+    chunkWarned = true;
+    window.toast?.('Не загрузилось, нужно закрыть приложение и открыть снова', 'danger');
 };
 loadLazy(document.documentElement);
 new MutationObserver((records) => {

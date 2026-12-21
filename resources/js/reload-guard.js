@@ -44,12 +44,13 @@ document.addEventListener('turbo:reload', (e) => why(`turbo:${e.detail?.reason ?
 
 // Кусок сборки не пришёл (22.10.2026: после выкладки прежней сборки на сервере нет, а окно открыто со старой — у
 // менеджеров на iPhone не грузилась галерея, и кадр открывался голой картинкой во весь экран без выхода): окно
-// перезагружается один раз за полминуты и берёт новую сборку. В петле (storm) — нет.
+// перезагружается один раз за полминуты и берёт новую сборку. В петле (storm) — нет. `true` — перезагружает.
 export function reloadForBuild() {
-    if (storm) return;
+    if (storm) return false;
     const now = Date.now();
-    if (now - (read('chunk-reload-at', 0) || 0) < WINDOW) return;
+    if (now - (read('chunk-reload-at', 0) || 0) < WINDOW) return false;
     write('chunk-reload-at', now);
     why('chunk');
     location.reload();
+    return true;
 }
