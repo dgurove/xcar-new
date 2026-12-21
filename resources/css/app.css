@@ -3442,9 +3442,9 @@ html.is-refreshing .load-line { visibility: hidden; }
      цвета темы посередине. Под ней один слой стекла, как `.top-glass` (цвет страницы 60 %, `blur(12px)`): сплошное до низа кнопок,
      ниже растворяется той же кривой; при листании страница уходит под него. Слой небольшой и один на экран. */
   .pickup-main--hero .pickup-nav {
-    --glass-solid: calc(var(--safe-top) + 3.25rem); --glass-fade: 1.5rem;
+    --glass-solid: calc(var(--safe-top) + 2.75rem); --glass-fade: 1.5rem;
     position: fixed; top: 0; left: 50%; z-index: 30; translate: -50% 0; width: 100%; max-width: 28rem; height: auto;
-    grid-template-rows: 2.75rem; margin: 0; padding: calc(var(--safe-top) + .5rem) 1rem 0; pointer-events: none;
+    grid-template-rows: 2.75rem; margin: 0; padding: var(--safe-top) 1rem 0; pointer-events: none;
   }
   .pickup-main--hero .pickup-nav > * { pointer-events: auto; }
   .pickup-main--hero .pickup-nav::before {
@@ -3463,7 +3463,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   html.pickup-later .pickup-name { display: none; }
   body.pickup-page { display: flow-root; }
   @media (min-width: 640px) {
-    .pickup-hero { margin-top: calc(var(--safe-top) + 4.25rem); border-radius: 1.75rem 1.75rem 0 0; overflow: hidden; height: 15rem; }
+    .pickup-hero { margin-top: calc(var(--safe-top) + 3.75rem); border-radius: 1.75rem 1.75rem 0 0; overflow: hidden; height: 15rem; }
   }
   .pickup-name { font-size: 1.5rem; line-height: 1.75rem; font-weight: 600; padding: 0 .25rem 1rem; }
   .pickup-title { font-size: 1.75rem; line-height: 2.125rem; font-weight: 600; padding: 0 .25rem; }
