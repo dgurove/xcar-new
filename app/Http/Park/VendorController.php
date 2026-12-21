@@ -50,9 +50,16 @@ class VendorController
 
     public function index(Request $request)
     {
+        // Фрейм карточки — только ради окна «Фильтр» (21.12.2026: чипы и сортировка — окном, как в CRM); своей карточки у строки нет.
+        $detail = \App\Support\Detail::of($request, fn () => null);
+        if ($detail->framed()) {
+            return $detail->response();
+        }
         $facets = Facets::for($request, 'park-vendors', Facet::column('kind', 'Тип', ['тип', 'типа', 'типов'], 'vendors.kind')->enum(Kind::class, 'plural'));
         ListPrefs::sync($request, 'park-vendors', keep: [...$facets->keys(), 'sort'], view: false);
         $sort = Sort::from($request->query('sort'), self::SORTS, 'name');
+        // Сортировка — первой строкой окна «Фильтр» (`Facets::sorted`, 21.12.2026): до `apply`, окно рисуется там.
+        $facets->sorted($sort);
         $preset = array_key_exists($request->query('preset', ''), self::PRESETS) ? $request->query('preset') : 'active';
         $q = trim((string) $request->query('q'));
         $vendors = $facets->apply(Vendor::onPark())->with(['contacts', 'party'])->withCount(['vehicles as stored_count' => fn ($q) => $q->where('state', VehicleState::Stored)])
@@ -63,6 +70,7 @@ class VendorController
         $counts = ['active' => $vendors->where('is_active', true)->count(), 'stored' => $vendors->where('stored_count', '>', 0)->count(), 'inactive' => $vendors->where('is_active', false)->count()];
 
         return view('park.vendors.index', [
+            'detail' => $detail,
             // Лупа — по всем вендорам, мимо пилюли и чипа.
             'vendors' => $q !== '' ? $vendors : match ($preset) {
                 'stored' => $vendors->where('stored_count', '>', 0), 'inactive' => $vendors->where('is_active', false), default => $vendors->where('is_active', true)

@@ -41,7 +41,7 @@
     @endif
 
     <x-ui.toolbar :class="$crm && ! $forced ? 'mt-4' : ''" :sort="$letters ? null : $sort" :pills="$pills" :pill="$forced ? '' : $box" pill-param="box" pill-home="chains" :pill-drop="['peek', 'stack']" :counts="$counts" :alerts="['attention' => ! empty($counts['attention'])]" :name="$forced ? 'from-mail' : 'mail'"
-                  search="Найти письмо" search-target="#threads" :q="$q" :facets="$facets" fit>
+                  search="Найти письмо" search-target="#threads" :q="$q" :facets="$facets" fit chips>
         <x-slot:actions>
             {{-- «Пачками» — письма по цепочке, видно последнее (22.11.2026, владелец); включено — лаймовым, помнится у пилюли. --}}
             @if ($letters)

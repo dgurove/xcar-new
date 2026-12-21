@@ -26,7 +26,8 @@
         <div class="title-actions">
             @if ($lone){{ $actions }}@endif
             @if ($search)<button type="button" class="btn btn-s btn-quiet btn-round shrink-0 toolbar-lens" data-lens-for="{{ $name }}" aria-label="Поиск"><x-ui.icon name="search" class="size-5"/></button>@endif
-            @if ($sort)<x-ui.sort :sort="$sort" :url="fn (string $value) => \App\Support\Sort::url($value, 'sort', '/'.ltrim(request()->path(), '/'))" :name="$name"/>@endif
+            {{-- Сортировка — в окне «Фильтр» первой строкой (21.12.2026); кнопкой — только у вкладки без чипов. --}}
+            @if ($sort && ! ($facets && $facets->all()))<x-ui.sort :sort="$sort" :url="fn (string $value) => \App\Support\Sort::url($value, 'sort', '/'.ltrim(request()->path(), '/'))" :name="$name"/>@endif
             {{ $add ?? '' }}
         </div>
     @endif

@@ -10,7 +10,7 @@ namespace App\Support;
  */
 final class Sort
 {
-    /** @param array<string, array{0: string, 1: 'asc'|'desc'}> $options */
+    /** @param array<string, array{0: string, 1: 'asc'|'desc', 2?: array{0: string, 1: string}}> $options */
     private function __construct(public readonly string $key, public readonly bool $desc, public readonly array $options, public readonly string $default) {}
 
     /** @param array<string, array{0: string, 1: 'asc'|'desc'}> $options */
@@ -71,6 +71,31 @@ final class Sort
             // По возрастанию — это и есть умолчание (срок, порядок файла): снимать нечего, круг начинается заново.
             $this->value() === $this->default => '-'.$key,
             default => $this->default,
+        };
+    }
+
+    /**
+     * Направление словами поля (21.12.2026, меню «Сортировать по» в окне «Фильтр»): у дат «Сначала новые / старые», у сроков
+     * «Сначала поздние / ближние», у сумм и чисел «Сначала больше / меньше», у названий «Я → А / А → Я»; иначе «По убыванию /
+     * возрастанию». Третий элемент описания поля — свои слова `[убывание, возрастание]`.
+     *
+     * @return array{0: string, 1: string} [по убыванию, по возрастанию]
+     */
+    public function words(?string $key = null): array
+    {
+        $key ??= $this->key;
+        if (isset($this->options[$key][2]) && is_array($this->options[$key][2])) {
+            return $this->options[$key][2];
+        }
+        $label = mb_strtolower($this->options[$key][0] ?? '');
+
+        return match (true) {
+            (bool) preg_match('/срок|закрыти|дедлайн|до\b/u', $label) => ['Сначала поздние', 'Сначала ближние'],
+            (bool) preg_match('/дата|последн|заведен|создан|появил|поступ|публикац|добавлен|пришл|обновл|продано|оплачено|во вкладке|выдан|принят|время|свеж|когда/u', $label) => ['Сначала новые', 'Сначала старые'],
+            (bool) preg_match('/цен|закупочн|сумм|стоимост|долг|должн|начислен|ставк|₽|оплат|вознагражд/u', $label) => ['Сначала дороже', 'Сначала дешевле'],
+            (bool) preg_match('/номер|подтвержден|предложен|количеств|числ|сколько|пробег|год|дней|сут|счета|задачи|пушей|тс на|занято|свободно/u', $label) => ['Сначала больше', 'Сначала меньше'],
+            (bool) preg_match('/имя|назван|вендор|город|марк|модел|менеджер|покупател|контрагент|исполнител|плательщик|кому|тип|стоянк|парковк|алфавит/u', $label) => ['Я → А', 'А → Я'],
+            default => ['По убыванию', 'По возрастанию'],
         };
     }
 

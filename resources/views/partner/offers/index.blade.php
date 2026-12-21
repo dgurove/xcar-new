@@ -2,7 +2,7 @@
      Цена — прямо в строке (08.11.2026): Enter сохраняет, уходит к нам — «Отправить» у строки или «Отправить N» над списком;
      нажатие по строке — редактор; «+ Новое» — окно «Номер убытка» (`OfferController::find`).
      Вписал цену — строка уходит. Шапки нет: справа от заголовка — аватар с меню (`x-ui.me-menu`). --}}
-<x-ui.shell title="Предложения" :count="$offers->total()">
+<x-ui.shell title="Предложения" :count="$offers->total()" :detail="$detail ?? null">
     <x-slot:actions class="!w-auto ml-auto"><x-ui.me-menu/></x-slot:actions>
     <x-ui.toolbar :sort="$sort" name="partner-offers" :facets="$facets" search="Номер, марка, VIN">
         <x-slot:actions>

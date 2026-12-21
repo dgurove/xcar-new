@@ -176,10 +176,12 @@ class UserController
         if ($term = trim((string) $request->query('q'))) {
             $q->search($term);
         }
-        $facets->apply($q);
         // У менеджеров — ещё «Отклик» (21.10.2026): кто реже всех открывает предложения — сверху.
         $sorts = $preset === 'managers' ? self::SORTS + ['response' => ['Отклик', 'asc']] : self::SORTS;
         $sort = Sort::from($request->query('sort'), $sorts, in_array($preset, ['waiting', 'buyers', 'rejected'], true) && ! $searching ? '-created' : 'name');
+        // Сортировка — первой строкой окна «Фильтр» (`Facets::sorted`, 21.12.2026): до `apply`, окно рисуется там.
+        $facets->sorted($sort);
+        $facets->apply($q);
         $dir = $sort->dir();
         match ($sort->key) {
             'created' => $q->reorder($preset === 'rejected' && ! $searching ? 'rejected_at' : 'created_at', $dir),

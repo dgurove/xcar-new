@@ -148,12 +148,14 @@ class MoneyController
         // «Кроме „Не взял в работу“», другой выбор — на этот раз.
         ListPrefs::sync($request, 'crm-money');
         $facets = self::facets($request, $tab);
+        // Лупа — по всем разделам сразу (мимо пилюли и чипов), открытые и оплаченные.
+        $sort = fn (string $t) => Sort::from($request->query('sort'), self::sorts($t), '-auto');
+        // Сортировка — первой строкой окна «Фильтр» (`Facets::sorted`, 21.12.2026): до `apply`, окно рисуется там.
+        $facets->sorted($sort($tab));
         if ($tab !== 'payouts') {
             $facets->apply(MoneyBook::deals($tab, false));
         }
         $qs = trim((string) $request->query('q'));
-        // Лупа — по всем разделам сразу (мимо пилюли и чипов), открытые и оплаченные.
-        $sort = fn (string $t) => Sort::from($request->query('sort'), self::sorts($t), '-auto');
         $sections = $qs === '' ? [] : collect(array_keys(self::tabs()))->mapWithKeys(fn ($t) => [$t => $this->section($t, $qs, $sort($t))])->all();
         $paid = collect($sections)->flatMap(fn ($s) => $s['paid'])->flatMap(fn ($i) => $i->payments->pluck('id'));
 

@@ -111,6 +111,8 @@ class TransportController
         $preset = array_key_exists((string) $request->query('preset'), $pills) ? $request->query('preset') : $home;
         $q = is_string($q = $request->query('q')) ? $q : '';
         $sort = Sort::from($request->query('sort'), self::SORTS, self::defaultSort($preset));
+        // Сортировка — первой строкой окна «Фильтр» (`Facets::sorted`, 21.12.2026): до `apply`, окно рисуется там.
+        $facets->sorted($sort);
 
         $query = $facets->apply(Transport::listed($user)->step($q !== '' ? 'all' : $preset))
             ->with(self::ROW_WITH)

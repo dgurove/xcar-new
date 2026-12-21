@@ -5,6 +5,7 @@ namespace App\Support\Facets;
 use App\Support\Detail;
 use App\Support\Plural;
 use App\Support\Portion;
+use App\Support\Sort;
 use App\Support\ListPrefs;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -57,6 +58,14 @@ final class Facets
 
     /** Список сохранённых фильтров (`SavedFilter::list`) — у шапки вкладок колеса «Предложений»; пусто — сохранения нет. */
     public ?string $saved = null;
+
+    /** Сортировка экрана (`sorted`) — в окне «Фильтр» первой строкой. */
+    public ?Sort $sort = null;
+
+    private string $sortParam = 'sort';
+
+    /** @var list<array{0: string, 1: string, 2: bool, 3?: string}> */
+    private array $sortToggles = [];
 
     public function __construct(private Request $request, public string $list, Facet ...$facets)
     {
@@ -149,10 +158,48 @@ final class Facets
         return array_any($this->facets, fn (Facet $f) => $f->quick);
     }
 
-    /** Сколько чипов выбрано не по умолчанию — число на кнопке «Фильтр». */
+    /**
+     * Сортировка экрана — первой строкой окна «Фильтр» (21.12.2026, владелец: Андрей путает фильтр и сортировку, «в фильтрах
+     * добавить строку „Сортировать по“»; по снимкам выбран вариант В — строкой, как параметры, экран выбора в том же окне).
+     * Ставит контроллер до `apply` — окно рисуется там же; `toggles` — переключатели вида рядом с сортировкой («По парковкам»):
+     * [подпись, адрес, включён, смысл значка].
+     *
+     * @param  list<array{0: string, 1: string, 2: bool, 3?: string}>  $toggles
+     */
+    public function sorted(Sort $sort, string $param = 'sort', array $toggles = []): self
+    {
+        [$this->sort, $this->sortParam, $this->sortToggles] = [$sort, $param, $toggles];
+
+        return $this;
+    }
+
+    public function sortParam(): string
+    {
+        return $this->sortParam;
+    }
+
+    /** @return list<array{0: string, 1: string, 2: bool, 3?: string}> */
+    public function sortToggles(): array
+    {
+        return $this->sortToggles;
+    }
+
+    /** Сортировка не по умолчанию — она тоже «включено» у кнопки «Фильтр». */
+    public function sortOn(): bool
+    {
+        return $this->sort !== null && ! $this->sort->isDefault();
+    }
+
+    /** Сколько чипов выбрано не по умолчанию. */
     public function activeCount(): int
     {
         return count(array_filter($this->keys(), fn ($k) => $this->on($k) !== $this->facets[$k]->byDefault && ! $this->isImplied($k)));
+    }
+
+    /** Число на кнопке «Фильтр»: чипы и сортировка не по умолчанию (`active` и «По фильтру ничего» сортировку не считают). */
+    public function buttonCount(): int
+    {
+        return $this->activeCount() + ($this->sortOn() ? 1 : 0);
     }
 
     /**
@@ -542,6 +589,11 @@ final class Facets
      */
     public function resetUrl(array $also = []): string
     {
+        // Сортировка — тоже к умолчанию, если она в окне (страница держит окно — `Detail::here`): явным значением, иначе память
+        // списка (`ListPrefs`) подставила бы прежнюю. У списка с рядом чипов сортировка своей кнопкой, «Сбросить» её не трогает.
+        if ($this->sortOn() && Detail::here()) {
+            $also = [$this->sortParam => $this->sort->default, ...$also];
+        }
         $query = array_diff_key($this->request->query(), array_flip([...$this->keys(), 'page', 'peek', Portion::ROWS]));
         $query = array_filter([...$query, ...$also], fn ($v) => $v !== null && (is_string($v) || is_int($v)));
 

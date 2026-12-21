@@ -70,6 +70,8 @@ class GarageController
         )->saving('offers');
         ListPrefs::sync($request, 'crm-garage', keep: array_values(array_diff($facets->keys(), OfferController::ONCE)));
         $sort = Sort::from($request->query('sort'), self::SORTS, 'stage');
+        // Сортировка — первой строкой окна «Фильтр» (`Facets::sorted`, 21.12.2026): до `apply`, окно рисуется там.
+        $facets->sorted($sort);
 
         // Все гаражные машины до расчёта, в любом этапе сделки (16.11.2026, начальник: «всего 5 машин»).
         $q = Car::with(['offer', 'offer.media', 'offer.vendor', 'offer.deal', 'offer.positions.stage.block', 'offer.positions.stage.exits', 'offer.parkVehicle', 'offer.pickupTask.executor', 'manager', 'manager.media', 'costs', 'invoice', 'deal.offer'])

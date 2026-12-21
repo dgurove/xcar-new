@@ -36,10 +36,17 @@ class OfferController
 
     public function index(Request $request)
     {
+        // Фрейм карточки — только ради окна «Фильтр» (21.12.2026: чипы и сортировка — окном, как в CRM); своей карточки у строки нет.
+        $detail = \App\Support\Detail::of($request, fn () => null);
+        if ($detail->framed()) {
+            return $detail->response();
+        }
         $user = $request->user();
         $facets = Facets::for($request, 'partner-offers', Common::city('offers.settlement_id'), Common::category(Car::sql('offers', 'category')));
         ListPrefs::sync($request, 'partner-offers', keep: $facets->keys());
         $sort = Sort::from($request->query('sort'), self::SORTS, '-created');
+        // Сортировка — первой строкой окна «Фильтр» (`Facets::sorted`, 21.12.2026): до `apply`, окно рисуется там.
+        $facets->sorted($sort);
         $searching = filled($request->query('q'));
 
         $q = PartnerOffers::for($user)->notEmptyDraft()->with(['settlement', 'car.brand', 'car.model']);
@@ -59,6 +66,7 @@ class OfferController
         $offers = Portion::of($request, $q, $total);
 
         return view('partner.offers.index', [
+            'detail' => $detail,
             // Всегда таблица порциями (`?vid=` здесь нет: вид у партнёра один).
             'offers' => $offers,
             'covers' => MediaController::covers($offers->getCollection()),

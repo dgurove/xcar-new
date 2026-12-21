@@ -124,6 +124,8 @@ class PurchaseController
         $preset = $facets->selected('preset')[0] ?? 'all';
         $preset = array_key_exists($preset, self::PRESETS) ? $preset : 'all';
         $sort = Sort::from($request->query('sort'), self::SORTS, 'dl');
+        // Сортировка — первой строкой окна «Фильтр» (`Facets::sorted`, 21.12.2026): до `apply`, окно рисуется там.
+        $facets->sorted($sort);
         $kind = Kind::tryFrom((string) $request->query('kind'));
         // Лупа — по всей закупке, мимо типа, состояния и менеджера.
         if ($q !== '') {

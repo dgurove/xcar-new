@@ -650,6 +650,8 @@ class OfferController
         self::forgetBindingSort($request, $askedSort);
         $cols = self::columns($preset, $request->user());
         $sort = self::sortFor($request, $preset, $cols, $admin);
+        // Сортировка — первой строкой окна «Фильтр» (`Facets::sorted`, 21.12.2026): до `apply`, окно рисуется там.
+        $facets->sorted($sort);
         // Поиск лупой идёт по всему разделу — мимо вкладки; выбранные чипы держатся (`Facets::narrows`), умолчание «Кроме Каркаде» — нет.
         $searching = $facets->searching();
         // Вендор ни разу не выбирали — все, кроме Каркаде (их десятки из закупки, оценивают отдельно), на любой вкладке:

@@ -60,6 +60,9 @@ class CatalogController
         $filters = array_filter($request->only(CatalogQuery::FILTERS), fn ($v) => is_scalar($v) && $v !== '');
         $prices = ! $gallery && ($user?->canSeePrices() ?? false);
         $sort = CatalogQuery::sort($filters, $gallery, $prices, $user);
+        // Сортировка объектом — тулбару, заголовкам таблицы и первой строке окна «Фильтр» (`Facets::sorted`, 21.12.2026: до `apply`).
+        $sorting = Sort::from($sort, CatalogQuery::allowedSorts($gallery, $prices, $user), CatalogQuery::defaultSort($user, $gallery));
+        $facets->sorted($sorting);
         // Сужено — чем угодно, кроме сортировки и «Не просмотренных»: запомненная сортировка (ListPrefs) список не сужает,
         // а непросмотренное — сам список захода.
         $narrowed = (bool) array_diff_key($filters, ['sort' => 1, 'unread' => 1]);
@@ -183,7 +186,7 @@ class CatalogController
             'narrowed' => $narrowed,
             'sort' => $sort,
             // Сортировка объектом — тулбару и заголовкам таблицы; строкой `sort` — стрелкам страницы предложения.
-            'sorting' => Sort::from($sort, CatalogQuery::allowedSorts($gallery, $prices, $user), CatalogQuery::defaultSort($user, $gallery)),
+            'sorting' => $sorting,
             'groups' => $groups,
             'exclusive' => $offers->currentPage() === 1 ? $exclusive : collect(),
             'urgent' => $offers->currentPage() === 1 ? $urgent : collect(),

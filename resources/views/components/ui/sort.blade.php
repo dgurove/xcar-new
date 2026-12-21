@@ -4,12 +4,16 @@
      естественным направлением, сегмент переворачивает текущее. Сортировка не по умолчанию — кнопка отмечена.
      Предзагрузки у ссылок нет: ListPrefs запомнил бы сортировку от наведения. --}}
 @props(['sort', 'url', 'name' => 'list', 'toggles' => []])
+{{-- С 21.12.2026 круглая ⇅ — только у списков без окна «Фильтр» (владелец: Андрей путает фильтр и сортировку): где окно есть,
+     сортировка — его первой строкой (`ui/filter-body`, `Facets::sorted`), этой кнопки нет. Без окна путать не с чем — кнопка
+     прежняя (словом «Сортировка» не влезала рядом с разделами «Сделки | Гараж | Покупатели» на телефоне). --}}
 @php $id = 'sort-'.$name; @endphp
 <div class="contents" data-controller="sheet">
     <button type="button" class="btn btn-s btn-quiet btn-round shrink-0 sort-btn" data-action="sheet#open" aria-controls="{{ $id }}" aria-label="Сортировка: {{ mb_strtolower($sort->label()) }}" @unless ($sort->isDefault()) aria-current="true" @endunless><x-ui.icon name="sort" class="size-5"/></button>
     <x-ui.sheet :id="$id" title="Сортировка" anchor class="sheet-sort">
         <div class="segment segment-s mb-3">
-            @foreach ([false => ['По возрастанию', 'asc'], true => ['По убыванию', 'desc']] as $desc => [$label, $icon])
+            @php [$downWord, $upWord] = $sort->words(); @endphp
+            @foreach ([false => [$upWord, 'asc'], true => [$downWord, 'desc']] as $desc => [$label, $icon])
                 <a href="{{ $url($sort->toward((bool) $desc)) }}" data-turbo-action="replace" data-turbo-prefetch="false" @if ($sort->desc === (bool) $desc) aria-current="true" @endif><x-ui.icon :name="$icon" class="size-4"/>{{ $label }}</a>
             @endforeach
         </div>

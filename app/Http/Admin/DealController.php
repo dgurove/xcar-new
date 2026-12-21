@@ -144,6 +144,8 @@ class DealController
         OfferController::forgetBindingSort($request, $askedSort);
         $searching = $facets->searching();
         $sort = Sort::from($request->query('sort'), self::SORTS, 'deadline');
+        // Сортировка — первой строкой окна «Фильтр» (`Facets::sorted`, 21.12.2026): до `apply`, окно рисуется там.
+        $facets->sorted($sort);
 
         // Гаражные — тоже сделки (27.10.2026, владелец: «в сделках их стоит отображать»; с 13.10 их здесь не было).
         $q = Deal::query()->with([...DealTabs::WITH, ...User::withAvatar('buyer.media')])->withCount('parallels')

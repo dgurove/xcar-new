@@ -239,6 +239,8 @@ class VendorController
         );
         ListPrefs::sync($request, 'crm-vendor-offers', keep: array_values(array_diff($facets->keys(), OfferController::ONCE)));
         $sort = Sort::from($request->query('sort'), self::OFFER_SORTS, '-created');
+        // Сортировка — первой строкой окна «Фильтр» (`Facets::sorted`, 21.12.2026): до `apply`, окно рисуется там.
+        $facets->sorted($sort);
         $q = Offer::where('offers.vendor_id', $vendor->id)->with(['bids:id,offer_id,state', 'claimRequest:id,created_at'])
             ->withCount(['bids', 'interests'])->withMax('bids as best_bid', 'amount')->selectRaw(ClaimRequest::LETTER_SQL.' as by_letter');
         // Горит ли срок обязывающего — одним подзапросом (`Binding::select`), строка красит дату.

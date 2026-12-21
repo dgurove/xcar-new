@@ -8,9 +8,10 @@
      всё — без фильтра, снятых меньше — «кроме»; в адрес — только тронутое и стоявшее в адресе. --}}
 @php
     $pane ??= null;
+    $sort = $facets->sort;
     $chips = $facets->chips(true, $pane);
     $state = $facets->state();
-    $carry = collect(request()->query())->except([...$facets->keys(), 'page', 'q', 'peek', 'part', 'rows', 'reset'])->filter(fn ($v) => is_string($v) && $v !== '')->all();
+    $carry = collect(request()->query())->except([...$facets->keys(), 'page', 'q', 'peek', 'part', 'rows', 'reset', ...($facets->sort ? [$facets->sortParam()] : [])])->filter(fn ($v) => is_string($v) && $v !== '')->all();
     $panes = $chips->reject(fn ($c) => $c->facet->toggle || $c->facet->range);
     if ($pane === null) {
         $saved = $facets->savedFilters();
@@ -36,21 +37,41 @@
     <a class="bar-btn bar-solo" href="{{ \App\Support\Detail::close() }}" data-turbo-frame="detail" data-turbo-prefetch="false" data-detail-target="close" data-action="detail#close:prevent" aria-label="Закрыть"><x-ui.icon name="close"/></a>
 </div>
 <div class="detail-body">
+{{-- Сортировка — строкой окна, как параметры фильтра (21.12.2026, владелец: Андрей путает фильтр и сортировку; меню «Сортировать по»
+     первой карточкой вышло «месивом» — выбран вариант В по снимкам): «Сортировка — Дата приёма, сначала старые ›», нажатие — экран
+     того же окна (`data-pane="sort"`, рисуется сразу; направление словами в строке — только не своё у поля, иначе длинное
+     «Последнее подтверждение, сначала новые» не влезало в окно ПК): сверху направление словами поля (`Sort::words`), ниже поля с кружком. Выбор
+     уходит вместе с фильтром по «Показать N» — скрытым полем формы (`filter#sorting`). Ниже в той же группе — переключатели вида,
+     что стояли у сортировки («По парковкам»), они переходят сразу. Сортировку ставит контроллер (`Facets::sorted`). --}}
+@if ($sort)
+    @php
+        $soft = fn (string $w) => preg_match('/^\p{Lu}\p{Ll}/u', $w) ? mb_lcfirst($w) : $w;
+        [$downWord, $upWord] = $sort->words();
+    @endphp
+    <div class="filter-main list mb-4" data-filter-target="main">
+        <button type="button" class="row w-full text-left" data-action="filter#push" data-filter-pane-param="sort">
+            <x-ui.icon name="sort" class="filter-ico size-[18px]"/>
+            <span class="shrink-0">Сортировка</span>
+            <span class="filter-value min-w-0 flex-1 truncate text-right" data-filter-sort-label>{{ $sort->label() }}@if ($sort->dir() !== $sort->options[$sort->key][1]), {{ $soft($sort->desc ? $downWord : $upWord) }}@endif</span>
+            <x-ui.icon name="next" class="size-4 shrink-0 text-ink-dim"/>
+        </button>
+        @foreach ($facets->sortToggles() as $toggle)
+            @php [$label, $href, $on] = $toggle; @endphp
+            <a href="{{ $href }}" class="row" data-turbo-prefetch="false" data-action="filter#go">
+                @isset($toggle[3])<x-ui.icon :name="$toggle[3]" class="filter-ico size-[18px]"/>@endisset
+                <span class="min-w-0 flex-1">{{ $label }}</span>
+                <input type="checkbox" class="switch pointer-events-none shrink-0" tabindex="-1" aria-hidden="true" @checked($on)>
+            </a>
+        @endforeach
+    </div>
+@endif
 {{-- «Сохранённые фильтры» — строкой со «›», как параметры (17.11.2026, владелец: «только названия — слишком много места»;
      выпадающее меню — «категорически не подходит»): нажатие — экран того же окна (`filter#push`, панель `saved`): названия
      одной строкой, у открытого галка; ниже «Сохранить текущий…» и для открытого — «Переименовать…», «Обновить выбранным»,
      «Удалить». Панель — вне GET-формы фильтра (в ней свои формы). Формы — всей страницей (`_top`): формы окна иначе отвечают
      в само окно (`DetailBack`); `filter#send` снимает запись окна «Назад» и помечает окно на перерисовку. --}}
 @if ($facets->saved)
-    <div class="filter-main list mb-4" data-filter-target="main">
-        <button type="button" class="row w-full text-left" data-action="filter#push" data-filter-pane-param="saved">
-            <x-ui.icon name="favorite" class="filter-ico size-[18px]"/>
-            <span class="shrink-0">Сохранённые фильтры</span>
-            <span class="filter-value min-w-0 flex-1 truncate text-right">{{ $here?->name }}</span>
-            <x-ui.icon name="next" class="size-4 shrink-0 text-ink-dim"/>
-        </button>
-    </div>
-    <div class="filter-pane" data-filter-target="pane" data-pane="saved" hidden>
+    <div class="filter-pane" data-filter-target="pane" data-pane="saved" data-static hidden>
         <div class="filter-pane-head"><button type="button" class="filter-back" data-action="filter#pop"><x-ui.icon name="back" class="size-5"/>Сохранённые фильтры</button></div>
         @if ($saved->isNotEmpty())
             <div class="list mb-4">
@@ -108,6 +129,15 @@
     @foreach ($panes as $chip)<input type="hidden" name="{{ $chip->facet->key }}" value="{{ $chip->value }}" data-orig="{{ $state[$chip->facet->key] ?? '' }}" data-filter-value="{{ $chip->facet->key }}">@endforeach
     <div class="filter-pane" data-filter-target="pane" data-pane="">
         <div class="list">
+            {{-- «Сохранённые фильтры» — первой строкой параметров (21.12.2026: отдельной группой висели островком). --}}
+            @if ($facets->saved)
+                <button type="button" class="row w-full text-left" data-action="filter#push" data-filter-pane-param="saved">
+                    <x-ui.icon name="favorite" class="filter-ico size-[18px]"/>
+                    <span class="shrink-0">Сохранённые фильтры</span>
+                    <span class="filter-value min-w-0 flex-1 truncate text-right">{{ $here?->name }}</span>
+                    <x-ui.icon name="next" class="size-4 shrink-0 text-ink-dim"/>
+                </button>
+            @endif
             @foreach ($chips as $chip)
                 @php $f = $chip->facet; $key = $f->key; $orig = $state[$key] ?? ''; @endphp
                 @if ($f->toggle)
@@ -138,6 +168,26 @@
             @endforeach
         </div>
     </div>
+    @if ($sort)
+        @php $sortDesc = $sort->desc; @endphp
+        <div class="filter-pane" data-filter-target="pane" data-pane="sort" data-static hidden>
+            <div class="filter-pane-head"><button type="button" class="filter-back" data-action="filter#pop"><x-ui.icon name="back" class="size-5"/>Сортировка</button></div>
+            <input type="hidden" name="{{ $facets->sortParam() }}" value="{{ $sort->value() }}" data-orig="{{ $sort->value() }}" data-filter-sort>
+            <x-ui.segment class="mb-4" name="filter-sort-dir" :value="$sortDesc ? 'desc' : 'asc'" :options="[
+                'desc' => ['label' => $downWord, 'attrs' => ['form' => 'filter-none', 'data-filter-sort-dir' => '']],
+                'asc' => ['label' => $upWord, 'attrs' => ['form' => 'filter-none', 'data-filter-sort-dir' => '']],
+            ]"/>
+            <div class="list mb-3">
+                @foreach ($sort->options as $key => $opt)
+                    <label class="row row-check">
+                        <span class="min-w-0 flex-1 truncate">{{ $opt[0] }}</span>
+                        <span class="check"><input type="radio" name="filter-sort-key" value="{{ $key }}" form="filter-none" @checked($key === $sort->key)
+                            data-filter-sort-key data-dir="{{ $opt[1] }}" data-label="{{ $opt[0] }}" data-words="{{ json_encode($sort->words($key), JSON_UNESCAPED_UNICODE) }}"></span>
+                    </label>
+                @endforeach
+            </div>
+        </div>
+    @endif
     {{-- Варианты параметров — по открытию (`filter#push`, `X-Filter-Pane`). --}}
     <div data-filter-target="panes"></div>
 </form>

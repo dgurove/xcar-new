@@ -39,7 +39,16 @@ final class Detail
      */
     public static function of(Request $request, Closure $resolve, bool $invoices = false, ?string $keys = null): self
     {
+        // Страница держит фрейм карточки — окну «Фильтр» есть куда открыться (`here`, тулбар ставит чипы окном).
+        $request->attributes->set(self::class, true);
+
         return new self($request, $resolve, $keys ?? ($invoices ? '/^s?\d+$/' : '/^\d+$/'));
+    }
+
+    /** У страницы есть фрейм карточки (`of` звали) — чипы списка можно держать окном «Фильтр». */
+    public static function here(): bool
+    {
+        return request()->attributes->has(self::class);
     }
 
     public static function key(?Request $request = null): ?string

@@ -90,8 +90,10 @@ class RequestController
         } elseif ($t = RequestType::tryFrom($type)) {
             $q->where('type', $t);
         }
-        $facets->apply($q);
         $sort = Sort::from($request->query('sort'), self::SORTS, self::SORT);
+        // Сортировка — первой строкой окна «Фильтр» (`Facets::sorted`, 21.12.2026): до `apply`, окно рисуется там.
+        $facets->sorted($sort);
+        $facets->apply($q);
         $dir = $sort->dir();
         match ($sort->key) {
             'fresh' => $q->orderByRaw("coalesce(letter_at, created_at) {$dir}")->orderBy('id', $dir),

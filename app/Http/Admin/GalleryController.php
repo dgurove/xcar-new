@@ -58,6 +58,8 @@ class GalleryController
         $facets = Facets::for($request, 'crm-gallery', ...$base, ...OfferFilters::for('offers.id', $request->user()->canManageCrm()))->saving('offers');
         ListPrefs::sync($request, 'crm-gallery', keep: array_values(array_diff($facets->keys(), OfferController::ONCE)));
         $sort = Sort::from($request->query('sort'), self::SORTS, $preset === 'interest' ? '-last' : '-fresh');
+        // Сортировка — первой строкой окна «Фильтр» (`Facets::sorted`, 21.12.2026): до `apply`, окно рисуется там.
+        $facets->sorted($sort);
 
         $q = self::base();
         if ($searching) {

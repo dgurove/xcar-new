@@ -827,10 +827,16 @@ class VehicleController
             ->when($state === VehicleState::Released, fn ($v) => $v->addSelect(DB::raw(OutMoney::sql().' as money_state')))
             ->when($scope, fn ($v) => $scope($v))
             ->search($q);
-        $facets->apply($vehicles);
         $sorts = $request->user()?->parkMoney() ? self::SORTS : array_diff_key(self::SORTS, array_flip(['rate', 'amount']));
         // Выданные и документ «Счетов и актов» (владелец 06.11.2026) — по дате выдачи, свежие сверху.
         $sort = Sort::from($request->query('sort'), $sorts, $state === VehicleState::Released || $scope ? '-out' : 'accepted');
+        // Сортировка — первой строкой окна «Фильтр» (`Facets::sorted`, 21.12.2026): до `apply`, окно рисуется там.
+        // «По парковкам» (12.10.2026) — переключатель вида рядом с сортировкой, в окне «Фильтр» строкой со свитчем; у выданных и
+        // документа его нет. Тот же адрес, что в шаблоне «Наличия».
+        $flat = $request->query('flat') === '1';
+        $toggles = $preset === 'out' || $scope ? [] : [['По парковкам', $request->fullUrlWithQuery(['flat' => $flat ? '' : '1', 'peek' => null, 'page' => null]), ! $flat, 'park']];
+        $facets->sorted($sort, toggles: $toggles);
+        $facets->apply($vehicles);
         $dir = $sort->dir();
         match ($sort->key) {
             'fresh' => $vehicles->orderBy('created_at', $sort->dir())->orderBy('id', $sort->dir()),

@@ -28,10 +28,11 @@ export default class extends Controller {
 
     // Варианты параметра грузятся, когда его открыли (`X-Filter-Pane`), — по выбору в окне, а не по странице: выбрали марку —
     // в «Модели» только её модели, числа — при прочем выбранном. Выбор с тех пор поменялся — экран спрашивается заново.
+    // Экраны, нарисованные сразу (`data-static`: «Сохранённые фильтры», «Сортировка»), не спрашиваются.
     async push({ params: { pane } }) {
-        if (pane !== 'saved') {
+        const have = this.paneTargets.find((p) => p.dataset.pane === pane);
+        if (have?.dataset.static === undefined) {
             const url = this.url().toString();
-            const have = this.paneTargets.find((p) => p.dataset.pane === pane);
             if (!have || have.dataset.loaded !== url) {
                 const r = await request(url, { headers: { 'X-Filter-Pane': pane }, accept: 'text/html' });
                 if (!r || !this.hasPanesTarget) return;
@@ -46,6 +47,8 @@ export default class extends Controller {
         this.paneTargets.forEach((p) => { p.hidden = p.dataset.pane !== pane; });
         this.mainTargets.forEach((m) => { m.hidden = true; });
         this.top();
+        // У «Сортировки» выбранное поле — на виду, даже если оно в конце длинного списка.
+        this.paneTargets.find((p) => p.dataset.pane === pane)?.querySelector('[data-filter-sort-key]:checked')?.closest('label')?.scrollIntoView({ block: 'nearest' });
     }
 
     pop() {
@@ -72,6 +75,7 @@ export default class extends Controller {
         else if (t.dataset.filterQuick !== undefined) this.quick(t);
         else if (t.dataset.filterDay !== undefined) this.day(t.dataset.filterDay);
         else if (t.dataset.filterEdge !== undefined) this.range(t.dataset.filterEdge);
+        else if (t.dataset.filterSortKey !== undefined || t.dataset.filterSortDir !== undefined) return this.sorting(t);
         else if (!t.closest('[data-filter-target~="form"]')) return;
         this.dirty();
     }
@@ -239,6 +243,31 @@ export default class extends Controller {
         event.preventDefault();
         this.later.cancel();
         this.leave(this.url().toString());
+    }
+
+    // Экран «Сортировка» (21.12.2026): другое поле — направление его словами и с его направлением по умолчанию; выбор — в скрытое
+    // поле формы (`-ключ` / `ключ`), уходит вместе с фильтром по «Показать». Строка окна пишет выбранное словами.
+    sorting(t) {
+        const form = this.formTarget;
+        const dirs = [...form.querySelectorAll('[data-filter-sort-dir]')];
+        if (t.dataset.filterSortKey !== undefined) {
+            const words = JSON.parse(t.dataset.words);
+            dirs.forEach((d) => {
+                d.checked = d.value === t.dataset.dir;
+                d.closest('label').querySelector('span').textContent = words[d.value === 'desc' ? 0 : 1];
+            });
+        }
+        const key = form.querySelector('[data-filter-sort-key]:checked');
+        const dir = dirs.find((d) => d.checked);
+        const field = form.querySelector('[data-filter-sort]');
+        if (!key || !dir || !field) return;
+        field.value = (dir.value === 'desc' ? '-' : '') + key.value;
+        const word = dir.closest('label').querySelector('span').textContent;
+        const label = this.element.querySelector('[data-filter-sort-label]');
+        if (!label) return;
+        // Направление — словами, только если оно не своё у поля (как в строке, что рисует сервер).
+        label.textContent = dir.value === key.dataset.dir ? key.dataset.label
+            : `${key.dataset.label}, ${/^[А-ЯЁA-Z][а-яёa-z]/.test(word) ? word[0].toLowerCase() + word.slice(1) : word}`;
     }
 
     // Ссылки шторки: сохранённый фильтр, «Сбросить».

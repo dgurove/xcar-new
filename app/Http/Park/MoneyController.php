@@ -67,8 +67,10 @@ class MoneyController
                 default => $q,
             };
         }
-        $facets->apply($q);
         $sort = Sort::from($request->query('sort'), Invoice::SORTS, '-fresh');
+        // Сортировка — первой строкой окна «Фильтр» (`Facets::sorted`, 21.12.2026): до `apply`, окно рисуется там.
+        $facets->sorted($sort);
+        $facets->apply($q);
         $q->sorted($sort);
         $open = $facets->applyTo(self::scoped(Invoice::query()))->where('state', InvoiceState::Issued)->get();
         $parties = Common::ints($facets->selected('party'));

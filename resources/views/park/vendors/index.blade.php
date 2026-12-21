@@ -1,7 +1,7 @@
 {{-- Вендоры на парковке: список плашкой, строка — в карточку вендора. Второй строкой — чего не хватает (реквизиты
      для счёта), тип, если не страховая, и контакт по хранению; справа — сколько ТС стоит. --}}
 @php use App\Vendors\ContactRole; use App\Vendors\Kind; @endphp
-<x-ui.shell title="Вендоры">
+<x-ui.shell title="Вендоры" :detail="$detail ?? null">
     <x-ui.toolbar :sort="$sort" :pills="$presets" :pill="$preset" pill-param="preset" :counts="$counts" name="vendors" :facets="$facets" search="Название, ИНН">
         @if (auth()->user()->isParkAdmin())
             <x-slot:actions>
