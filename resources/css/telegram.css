@@ -1,20 +1,11 @@
-/* Telegram у аккаунта: шторка подключения (x-telegram.connect), карточка в «Сделках», строка профиля, вход.
-   Синий — фирменный цвет Telegram (решение владельца 30.09.2026): кнопку узнают сразу, как «Войти через Google»,
-   поэтому это исключение из «лайм — глагол». Лайм остаётся за успехом («Готово»). Сцена чата повторяет Telegram:
-   фон переписки, пузырь бота, inline-кнопка под ним — пример в точности такой, какое сообщение придёт. */
 
 @layer components {
-  :root { --color-telegram: #229ed9; --color-telegram-hover: #1a8bc2; --tg-wall: #c6d8e6; --tg-bubble: #fff; --tg-bubble-ink: #1d1d1b; --tg-meta: #8a9bab; --tg-key: rgb(38 72 99 / .42); }
+  :root { --color-telegram: #229ed9; --tg-wall: #c6d8e6; --tg-bubble: #fff; --tg-bubble-ink: #1d1d1b; --tg-meta: #8a9bab; --tg-key: rgb(38 72 99 / .42); }
   .dark { --tg-wall: #0e1621; --tg-bubble: #182533; --tg-bubble-ink: #e7ecf0; --tg-meta: #6d8196; --tg-key: rgb(255 255 255 / .1); }
 
-  .btn-telegram { background: var(--color-telegram); color: var(--color-on-tint); }
+  .btn-telegram { background: var(--color-telegram); color: var(--color-on-tint); --veil-hover: var(--veil-hover-tint); --veil-press: var(--veil-press-tint); }
   /* «Войти как»: в Telegram не ведём — строка над кнопкой вместо перехода. */
   .tg-stop:not([hidden]) { margin-bottom: .5rem; text-align: center; font-size: var(--text-sm); line-height: 1.4; color: var(--color-danger); animation: tg-step var(--dur) var(--ease-out); }
-  /* Ник Telegram у человека — сама ссылка в чат: пилюля фирменного синего с белым знаком, отдельной кнопки нет. */
-  .tag.tag-telegram { --tag-bg: var(--color-telegram); --tag-text: var(--color-on-tint); gap: .25rem; }
-  @media (hover: hover) { a.tag.tag-telegram:hover { --tag-bg: var(--color-telegram-hover); } }
-  @media (hover: hover) { .btn-telegram:hover { background: var(--color-telegram-hover); } }
-  .btn-telegram:active { background: var(--color-telegram-hover); }
 
   /* Знак: синий круг с самолётиком; plain — только самолётик цветом текста (в кнопке). */
   .tg-logo { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; border-radius: var(--radius-pill); background: var(--color-telegram); color: var(--color-on-tint); }
@@ -37,10 +28,10 @@
   .tg-bubble code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92em; }
   .tg-bubble-meta { float: right; margin: .35rem 0 0 .75rem; color: var(--tg-meta); font-size: var(--text-2xs); line-height: 1; }
   .tg-key { margin-top: .25rem; padding: .5rem; border-radius: .6rem; background: var(--tg-key); color: var(--color-on-tint); text-align: center; font-size: var(--text-sm); font-weight: 600; }
-  .dark .tg-key { color: #ededed; }
+  .dark .tg-key { color: #ededed; } /* как есть: сцена Telegram */
   .tg-typing { position: absolute; left: 0; bottom: 0; display: inline-flex; gap: 3px; padding: .75rem .875rem; border-radius: 1rem 1rem 1rem .3rem; background: var(--tg-bubble); opacity: 0; }
   .tg-typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--tg-meta); animation: typing-dot 1.2s infinite ease-in-out; }
-  .tg-typing i:nth-child(2) { animation-delay: .2s; }
+  .tg-typing i:nth-child(2) { animation-delay: .2s; } /* как есть: лесенка точек набора */
   .tg-typing i:nth-child(3) { animation-delay: .4s; }
   /* Открыли шторку — бот «печатает», потом приходит сообщение. */
   .tg-scene.is-playing .tg-typing { animation: tg-typing 1s var(--ease-out) both; }
@@ -52,24 +43,19 @@
   /* Шаги в одной шторке: предложение → ожидание → готово. */
   .tg-step:not([hidden]) { display: flex; flex-direction: column; gap: 1.25rem; animation: tg-step var(--dur) var(--ease-out); }
   @keyframes tg-step { from { opacity: 0; transform: scale(.98); } }
-  /* Строка заголовка шага (`x-push.step-bar`, 18.12.2026, как шторка iOS 26): заголовок слева, «×» справа; поясняющая фраза — серым
-     по левому краю под картинкой. */
+  /* Строка заголовка шага (x-push.step-bar): заголовок слева, «×» справа. */
   .tg-bar { display: flex; align-items: center; gap: .75rem; margin-top: -.25rem; }
   .tg-lead { color: var(--color-ink-muted); font-size: var(--text-base); line-height: 1.25rem; }
-
 
   .tg-qr { margin-inline: auto; width: 10rem; }
 
   /* Вход через Telegram: ожидание прямо в кнопке. */
-  .tg-spin { width: 1.125rem; height: 1.125rem; border-radius: var(--radius-pill); border: 2px solid rgb(255 255 255 / .35); border-top-color: var(--color-on-tint); animation: spin .8s linear infinite; }
+  .tg-spin { width: 1.125rem; height: 1.125rem; border-radius: var(--radius-pill); border: 2px solid rgb(255 255 255 / .35); border-top-color: var(--color-on-tint); animation: spin .8s linear infinite; } /* как есть: кольцо на синей кнопке */
 
-  /* WhatsApp (03.11.2026): зелёный — его фирменный, то же исключение из «лайм — глагол», что синий Telegram. Текстом —
-     темнее: #25d366 на белом не читается. */
-  :root { --color-whatsapp: #25d366; --color-whatsapp-hover: #1fb855; --color-whatsapp-ink: #128c4a; --wa-wall: #efeae2; --wa-bubble: #fff; --wa-link: #027eb5; }
+  /* WhatsApp: фирменный зелёный — исключение из «лайм — глагол»; текстом темнее. */
+  :root { --color-whatsapp: #25d366; --color-whatsapp-ink: #128c4a; --wa-wall: #efeae2; --wa-bubble: #fff; --wa-link: #027eb5; }
   .dark { --color-whatsapp-ink: #25d366; --wa-wall: #0b141a; --wa-bubble: #202c33; --wa-link: #53bdeb; }
-  .btn-whatsapp { background: var(--color-whatsapp); color: var(--color-on-tint); }
-  @media (hover: hover) { .btn-whatsapp:hover { background: var(--color-whatsapp-hover); } }
-  .btn-whatsapp:active { background: var(--color-whatsapp-hover); }
+  .btn-whatsapp { background: var(--color-whatsapp); color: var(--color-on-tint); --veil-hover: var(--veil-hover-tint); --veil-press: var(--veil-press-tint); }
   .wa-logo { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; border-radius: var(--radius-pill); background: var(--color-whatsapp); color: var(--color-on-tint); }
   .wa-logo > svg { width: 56%; height: 56%; }
   .wa-tile { background: var(--color-whatsapp) !important; color: var(--color-on-tint) !important; }
@@ -88,7 +74,7 @@
   .feed-chat > span { display: inline-flex; align-items: center; gap: .5rem; min-width: 0; }
   .feed-scene[data-app="tg"] .feed-wa, .feed-scene[data-app="wa"] .feed-tg { display: none; }
   .feed-scene[data-app="wa"] .tg-bubble, .feed-scene[data-app="wa"] .tg-typing { background: var(--wa-bubble); border-radius: .25rem .75rem .75rem .75rem; }
-  .feed-scene[data-app="wa"] .tg-file-icon { background: #e5533d; }
+  .feed-scene[data-app="wa"] .tg-file-icon { background: #e5533d; } /* как есть: значок PDF в сцене WhatsApp */
   .feed-scene[data-app="wa"] .tg-key { display: none; }
   .feed-link { display: none; color: var(--wa-link); }
   .feed-scene[data-app="wa"] .feed-link { display: block; }
@@ -101,8 +87,7 @@
   }
 }
 
-/* Настройки → «Бот Telegram»: переписка бота в CRM. Пузырь — общий .msg чатов; под исходящим inline-кнопки
-   рядами, как в Telegram, шириной пузыря (стопка — сетка по ширине самого широкого); не дошло — строкой под ним. */
+/* Бот Telegram в CRM: пузырь — общий .msg, под исходящим inline-кнопки рядами. */
 @layer components {
   .msg-stack { display: grid; max-width: min(85%, 34rem); gap: .25rem; }
   .msg-stack > .msg-bubble { max-width: none; }
@@ -110,8 +95,7 @@
   .msg-keys { display: grid; gap: .25rem; width: 100%; }
   .msg-keys-row { display: flex; gap: .25rem; }
   .msg-key { display: inline-flex; flex: 1 1 0; min-width: 0; align-items: center; justify-content: center; gap: .25rem; padding: .375rem .625rem; border-radius: .625rem; background: var(--color-surface-3); color: var(--color-ink); font-size: var(--text-sm); text-align: center; overflow-wrap: anywhere; }
-  a.msg-key { color: var(--color-telegram); }
-  @media (hover: hover) { a.msg-key:hover { background: var(--color-hover); } }
+  a.msg-key { color: var(--color-telegram); @apply press-veil; }
   .msg-failed { font-size: var(--text-xs); color: var(--color-danger); }
   .msg-audio { display: block; width: 16rem; max-width: 100%; height: 2.25rem; margin-bottom: .375rem; }
   .msg-text code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92em; }

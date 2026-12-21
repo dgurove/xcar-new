@@ -1,5 +1,4 @@
-/* Кадр паркинга: первый экран и страница входа. Свой размер под ширину и
-   тему, до загрузки — крошечная копия в base64 (LQIP), чтобы не мигало. */
+/* Кадр паркинга на первом экране и входе: свой размер под ширину и тему, до загрузки — LQIP. */
 
 :root {
   --lqip-dark-wide: url("data:image/webp;base64,UklGRmoAAABXRUJQVlA4IF4AAACwBACdASogABEAPrFIn0snJCKhsBgIAOAWCWkAuwAPS6o14qobNH3hin9LtMUAAP7xGTdAmccmnSUIVOWww28H/cLdmJTivcNCu9ga8JEfinIbTA6m1z5TsqGmYAAA");

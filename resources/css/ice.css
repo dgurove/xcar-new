@@ -1,6 +1,3 @@
-/* Заморозка аккаунта менеджера (01.12.2026, `Offers\Debts`, владелец выбрал из макетов).
-   Окно «Ваш аккаунт заморожен» — вариант Б «Ледяная глыба»: событие, поэтому с объёмом и снегом.
-   Кнопки «Предложений» — вариант 1 «Ледяной тон»: плоско, как остальные кнопки кита (владелец: «у нас нигде нет 3д кнопок»). */
 
 :root { --color-ice: #2a9fd6; --color-ice-deep: #1677b3; --color-ice-soft: #e4f5fd; }
 .dark { --color-ice: #5bbcf0; --color-ice-deep: #8fd0f5; --color-ice-soft: rgb(42 159 214 / .2); }
@@ -64,11 +61,9 @@ dialog.ice[open] .ice-drip { animation: ice-drip 3.2s 2.4s ease-in infinite; }
 
 /* Кнопки «Предложений» подо льдом: ледяной тон, снежинка у глагола; нажатие — окно (`ice_controller`). */
 .ice-zone .btn, .ice-zone .pill, .ice-zone .field-input, .ice-zone .chip { background: var(--color-ice-soft); color: var(--color-ice); }
-.ice-zone .btn:hover, .ice-zone .pill:hover { background: var(--color-ice-soft); color: var(--color-ice); }
 /* Ссылки-глаголы зоны («+ Доп. запрос…») — тоже ледяным словом: нажатие откроет окно, а не действие. */
 .ice-zone a, .ice-zone button { color: var(--color-ice); }
 .ice-zone .field-input::placeholder { color: var(--color-ice); opacity: .7; }
-/* `position: static`: у малых кнопок `::before` — ещё и дверь зоны касания (`tap-target`), снежинка стоит в ряд с текстом. */
 .ice-zone .btn-get::before, .ice-zone .btn-accent::before { content: ""; flex: none; position: static; translate: none; width: 1.05em; height: 1.05em; background: currentColor;
   -webkit-mask: var(--ice-flake) center / contain no-repeat; mask: var(--ice-flake) center / contain no-repeat; }
 .ice-zone .btn-get { gap: .3125rem; }
@@ -84,27 +79,19 @@ dialog.ice[open] .ice-drip { animation: ice-drip 3.2s 2.4s ease-in infinite; }
 .ice-line-text { min-width: 0; flex: 1; font-size: var(--text-base); }
 .ice-line-text span { display: block; font-size: var(--text-sm); color: var(--color-ink-muted); }
 
-/* «Сделки» менеджера: сделки, из-за которых заморозка, — красной полосой слева (вариант 1). */
-.deal-iced { --side: var(--color-danger); }
-
 @media (prefers-reduced-motion: reduce) {
   dialog.ice[open] .ice-card, dialog.ice[open] .ice-cube, dialog.ice[open] .ice-glass::after, dialog.ice[open] .ice-drip, .ice-pulse { animation: none; }
   dialog.ice[open] .ice-cracks path { animation: none; stroke-dashoffset: 0; }
   dialog.ice[open] .ice-icicles .ice-i { animation: none; transform: none; }
 }
 
-/* CRM: «Заморозить доступ» — голубая (владелец: «голубую кнопку»), «Снять заморозку» — ледяным тоном. */
-.btn-ice { background: var(--color-ice); color: var(--color-on-tint); }
-@media (hover: hover) { .btn-ice:hover { background: var(--color-ice-deep); } }
+.btn-ice { background: var(--color-ice); color: var(--color-on-tint); --veil-hover: var(--veil-hover-tint); --veil-press: var(--veil-press-tint); }
 .btn-ice-quiet { background: var(--color-ice-soft); color: var(--color-ice-deep); }
 .text-ice-deep { color: var(--color-ice-deep); }
 .step-task > .ice-line-dot { width: 2rem; height: 2rem; }
 
-/* Строки заморозки (03.12.2026, владелец: «компактнее»): плотность — общая у `.list` (правило 12 в app.css); сколько ждём — в шторке
-   справа на линии названия, в блоке (там справа «Снять») — красным в строке дела. */
 .freeze-side { flex-shrink: 0; align-self: flex-start; text-align: right; font-size: var(--text-sm); line-height: 1.25rem; }
 .freeze-side > * { display: block; }
-/* Чипы фильтра шторки: не влезли — лентой вбок, затухают у края (как `.toolbar-chips`), «Выбрать все» справа остаётся в строке. */
 .freeze-chips { display: flex; flex: 1; min-width: 0; gap: .5rem; overflow-x: auto; scrollbar-width: none; padding-right: 1.5rem;
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent); }
 .freeze-chips::-webkit-scrollbar { display: none; }

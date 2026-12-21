@@ -1,17 +1,14 @@
-/* Вводная новой закупки (10.12.2026, `x-purchase.intro`, `purchase_intro_controller`): экран гаснет, вкладка «Закупка» остаётся
-   светлым кругом с лаймовыми кольцами, над ней — карточка цветом всплывающего (`--color-bar`), кадры веером, число набегает.
-   Без теней-украшений: затемнение — тень самого круга (дыра в тёмном слое), карточка плоская. Ничего не движется при
-   `prefers-reduced-motion`. */
+/* Вводная новой закупки (x-purchase.intro): экран гаснет, вкладка светится кругом, над ней карточка. */
 
 dialog.pi { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
   background: transparent; overflow: hidden; color: var(--color-ink); }
 dialog.pi::backdrop { background: transparent; }
 dialog.pi:focus { outline: none; }
 
-/* Круг на вкладке: прозрачный, а всё вокруг — тёмным слоем его тени. Встаёт из широкого круга на вкладку, как диафрагма. */
+/* Круг на вкладке прозрачный, вокруг — тёмный слой его тени. */
 .pi-spot { position: absolute; left: var(--sx, 50%); top: var(--sy, 90%); width: var(--sw, 64px); height: var(--sh, 64px); border-radius: var(--sr, var(--radius-pill));
-  box-shadow: 0 0 0 200vmax rgb(10 12 14 / .55); cursor: pointer; }
-.dark .pi-spot { box-shadow: 0 0 0 200vmax rgb(0 0 0 / .66); }
+  box-shadow: 0 0 0 200vmax rgb(10 12 14 / .55); cursor: pointer; } /* как есть: затемнение вокруг круга */
+.dark .pi-spot { box-shadow: 0 0 0 200vmax rgb(0 0 0 / .66); } /* как есть: затемнение вокруг круга */
 .pi-ring { position: absolute; inset: -2px; border-radius: inherit; border: 2px solid var(--color-accent); opacity: 0; pointer-events: none; }
 
 /* Карточка: над вкладкой (телефон) или под кнопкой шапки (ПК); хвостик смотрит на неё. */
@@ -39,13 +36,12 @@ dialog.pi:focus { outline: none; }
 .pi-later { height: 2.75rem; width: 100%; font-size: var(--text-base); color: var(--color-ink-muted); }
 @media (hover: hover) { .pi-later:hover { color: var(--color-ink); } }
 
-/* Движение. Порядок: гаснет экран и круг стягивается на вкладку → два лаймовых кольца → карточка поднимается → кадры
-   раскрываются веером → число набегает (в контроллере). Закрытие — карточка вниз, круг раскрывается, вкладка вздрагивает. */
+/* Движение вводной; при prefers-reduced-motion ничего не движется. */
 @media (prefers-reduced-motion: no-preference) {
   dialog.pi[open] .pi-spot { animation: pi-iris .7s var(--ease-out) both; }
   dialog.pi[open] .pi-ring { animation: pi-ring 1.6s .55s var(--ease-out) 2 both; }
   dialog.pi[open] .pi-ring + .pi-ring { animation-delay: .85s; }
-  dialog.pi[open] .pi-card { animation: pi-rise .62s .28s var(--ease-spring) both; }
+  dialog.pi[open] .pi-card { animation: pi-rise .62s .28s var(--ease-spring) both; } /* как есть: хореография вводной */
   dialog.pi[open] .pi-photo { animation: pi-fan .7s calc(.5s + (var(--i) + 1) * 70ms) var(--ease-pop) both; }
   dialog.pi[open] .pi-kicker, dialog.pi[open] .pi-title, dialog.pi[open] .pi-lead, dialog.pi[open] .pi-carried, dialog.pi[open] .pi-until,
   dialog.pi[open] .pi-go, dialog.pi[open] .pi-later { animation: pi-up .5s .5s var(--ease-out) both; }
@@ -53,8 +49,9 @@ dialog.pi:focus { outline: none; }
   dialog.pi[open] .pi-lead { animation-delay: .62s; }
   dialog.pi[open] .pi-carried, dialog.pi[open] .pi-until { animation-delay: .68s; }
   dialog.pi[open] .pi-go, dialog.pi[open] .pi-later { animation-delay: .74s; }
+  /* как есть: хореография закрытия */
   dialog.pi.is-closing .pi-card { animation: pi-drop .26s var(--ease-in, ease-in) both; }
-  dialog.pi.is-closing .pi-spot { animation: pi-open .34s ease-in both; }
+  dialog.pi.is-closing .pi-spot { animation: pi-open .34s ease-in both; } /* как есть: хореография закрытия */
   .tab.pi-bump .tab-mark, .header a.pi-bump { --bump: 1.22; --bump-back: .94; animation: bump .9s var(--ease-pop) 1; }
 }
 @keyframes pi-iris { from { scale: 7; opacity: 0; } 30% { opacity: 1; } }

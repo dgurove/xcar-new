@@ -1,6 +1,3 @@
-/* Окно «Уведомления на это устройство» (x-push.offer): шаги и кнопки — те же, что у подключения Telegram (`tg-step`,
-   `tg-lead`, строка заголовка `x-push.step-bar`), своё — сцена: экран, на который сверху выезжает уведомление в том виде, в каком придёт
-   (иконка приложения, имя, «сейчас», заголовок и строка), за ним — второе стопкой. Кнопка лаймовая: это наш глагол. */
 
 @layer components {
   :root { --pu-wall: linear-gradient(160deg, #dfe9c4 0%, #c9dcb0 45%, #b7c9d6 100%); --pu-note: rgb(255 255 255 / .92); --pu-ink: #1d1d1b; --pu-meta: #6b6b6b; }
@@ -14,13 +11,11 @@
   .pu-title { display: block; margin-top: .125rem; font-size: var(--text-sm); font-weight: 600; line-height: 1.3; }
   .pu-body { display: block; font-size: var(--text-sm); line-height: 1.35; color: var(--pu-meta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* Открыли — уведомление выезжает сверху с пружиной, второе подтягивается под него. */
-  .pu-scene.is-playing .pu-note:not(.pu-note--back) { animation: pu-drop .6s .25s var(--ease-spring) both; }
+  .pu-scene.is-playing .pu-note:not(.pu-note--back) { animation: pu-drop .6s .25s var(--ease-spring) both; } /* как есть: хореография сцены */
   .pu-scene.is-playing .pu-note--back { animation: pu-back .5s .7s var(--ease-out) both; }
   @keyframes pu-drop { from { opacity: 0; transform: translateY(-130%); } }
   @keyframes pu-back { from { opacity: 0; transform: translateY(.25rem) scale(.9); } }
 
-  /* Шаги «где разрешить» — строками белой карточкой шторки, номер серым без кружка (18.12.2026, владелец: «зачем зелёный кружок»).
-     С настоящими значками (iPhone: «Поделиться», «На экран „Домой“», значок приложения) — `pu-steps--icons`, номера нет. */
   .pu-steps { display: flex; flex-direction: column; overflow: hidden; border-radius: var(--radius-xl); background: var(--sheet-card, var(--color-surface)); counter-reset: pu; }
   .pu-steps li { position: relative; display: flex; gap: .875rem; align-items: center; min-height: 3rem; padding: .625rem 1rem; font-size: var(--text-base); line-height: 1.25rem; counter-increment: pu; }
   .pu-steps li + li::after { content: ''; position: absolute; top: 0; right: 0; left: 2.5rem; height: var(--hairline, 1px); background: var(--color-line); }
@@ -30,24 +25,21 @@
   .pu-steps--icons li > svg, .pu-app-icon { flex-shrink: 0; width: 1.5rem; height: 1.5rem; }
   .pu-app-icon { border-radius: .375rem; }
 
-  /* Главный экран iPhone с XCAR (`x-push.home-screen`, 18.12.2026): середина настоящего главного экрана iOS 26 в масштабе 0,9 —
-     обои владельца, сетка 4 × 2 (значок 58, скругление 13, подпись 11), чужие приложения — прозрачные плитки iOS 26 без размытия
-     (заливка, блик сверху, кромка в пиксель) с подписью-силуэтом, наш — своим значком со счётчиком; «Поиска» внизу нет (владелец: «зачем там поиск»). Подписи
-     тёмные на светлых обоях и белые на тёмных, как у iOS. */
+  /* Главный экран iPhone с XCAR (x-push.home-screen) — картинка-сцена в масштабе 0,9. */
   .pu-home { position: relative; padding: 1.375rem 1.5rem; overflow: hidden; border-radius: var(--radius-xl);
-    background: #e9e9ea url('/images/push/home-light.webp') center 38% / cover no-repeat; --pu-label: rgb(0 0 0 / .78); --pu-ghost: rgb(0 0 0 / .14);
+    background: #e9e9ea url('/images/push/home-light.webp') center 38% / cover no-repeat; /* как есть: обои главного экрана */ --pu-label: rgb(0 0 0 / .78); --pu-ghost: rgb(0 0 0 / .14);
     --pu-tile: linear-gradient(180deg, rgb(255 255 255 / .72), rgb(255 255 255 / .42)); --pu-tile-edge: inset 0 0 0 .5px rgb(255 255 255 / .9), 0 1px 3px rgb(0 0 0 / .08); }
+  /* как есть: обои главного экрана */
   .dark .pu-home { background-color: #1c1c1e; background-image: url('/images/push/home-dark.webp'); --pu-label: #fff; --pu-ghost: rgb(255 255 255 / .28);
     --pu-tile: linear-gradient(180deg, rgb(255 255 255 / .16), rgb(255 255 255 / .07)); --pu-tile-edge: inset 0 0 0 .5px rgb(255 255 255 / .22), 0 1px 3px rgb(0 0 0 / .3); }
-  /* На узком экране (320) значки ужимаются, а не налезают друг на друга: колонка не шире 58, плитка — квадратом по ширине колонки. */
   .pu-home-grid { display: grid; width: 100%; grid-template-columns: repeat(4, minmax(0, 3.625rem)); justify-content: space-between; column-gap: .5rem; row-gap: 1rem; }
   .pu-home-app { position: relative; display: flex; flex-direction: column; align-items: center; gap: .375rem; }
   .pu-home-app > i { width: 100%; height: auto; aspect-ratio: 1; border-radius: .8125rem; background: var(--pu-tile); box-shadow: var(--pu-tile-edge); }
   .pu-home-app > b { height: .4375rem; margin-block: .1875rem; border-radius: var(--radius-pill); background: var(--pu-ghost); }
   .pu-home-app > b { width: calc(var(--w, 60) * 1%); }
-  .pu-home-app.is-ours > img { width: 100%; height: auto; aspect-ratio: 1; border-radius: .8125rem; box-shadow: 0 1px 3px rgb(0 0 0 / .18); }
+  .pu-home-app.is-ours > img { width: 100%; height: auto; aspect-ratio: 1; border-radius: .8125rem; box-shadow: 0 1px 3px rgb(0 0 0 / .18); } /* как есть: значок на обоях */
   .pu-home-app.is-ours > b { width: auto; height: auto; margin: 0; background: none; font-size: var(--text-2xs); line-height: .8125rem; font-weight: 400; color: var(--pu-label); }
-  .pu-home-app > em { position: absolute; top: -.375rem; right: -.4375rem; min-width: 1.375rem; height: 1.375rem; padding-inline: .375rem; border-radius: var(--radius-pill); background: var(--color-danger); color: var(--color-on-tint); font-size: var(--text-sm); font-weight: 500; font-style: normal; line-height: 1.375rem; text-align: center; }
+  .pu-home-app > em { position: absolute; top: -.375rem; right: -.4375rem; min-width: 1.375rem; height: 1.375rem; padding-inline: .375rem; border-radius: var(--radius-pill); background: var(--color-danger); color: var(--color-on-tint); font-size: var(--text-sm); font-weight: 500; font-style: normal; line-height: 1.375rem; text-align: center; } /* как есть: счётчик значка iOS */
 
   @media (prefers-reduced-motion: reduce) {
     .pu-scene.is-playing .pu-note, .pu-scene.is-playing .pu-note--back { animation: none; }

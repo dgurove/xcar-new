@@ -1,7 +1,4 @@
-/* Замок менеджера (x-lock.panel, 07.10.2026): пилюля отсчёта справа сверху — под шапкой, парящей капсулой (`surface-float`, 16.12.2026); в
-   последнюю минуту лаймовая (нажатие — «продлить», глагол). Окно подтверждения — модальный <dialog> в верхнем слое,
-   выше любых шторок; на телефоне стоит в верхней трети, чтобы клавиатура с кодом его не закрывала. Под заморозкой
-   страницы под ним нет, затемнение глухое. */
+/* Замок менеджера: пилюля отсчёта парит (surface-float); окно — модальный <dialog> в верхнем слое. */
 
 @layer components {
   .lock-pill {
@@ -29,7 +26,7 @@
   dialog.lock.is-frozen { --backdrop: var(--color-ground); }
   dialog.lock::backdrop { background: var(--backdrop); }
   dialog.lock.is-frozen::backdrop { background: var(--color-ground); }
-  /* `lock_controller` ставит, пока окно открыто (не `html:has(dialog.lock:modal)` — пересчёт стилей на каждую вставку узла). */
+  /* Ставит lock_controller, а не `html:has(dialog.lock:modal)` — пересчёт стилей на каждую вставку узла. */
   html.lock-open { overflow: hidden; }
 
   .lock-step:not([hidden]) { display: flex; flex-direction: column; align-items: center; gap: 1rem; text-align: center; animation: tg-step var(--dur) var(--ease-out); }

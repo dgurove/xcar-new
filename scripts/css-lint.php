@@ -25,7 +25,10 @@ const TOKEN_BLOCKS = ['@theme', ':root', '.dark', ':root, :host', ':root,:host',
 const ROWS = '/\b(row|rows|table|tr|menu-item|inbox-row|chat-row|search-link|search-all|search-hit|combobox-option|recipients-option|car-field-hint|bid-line-main|row-danger|activity-day|parsing-pick|deal-menu|date-cal|date-heading|calendar-month|segment|side-nav-item|list|partner-gallery-empty|passport-tile-img)\b/';
 /** Классы, собранные по кусочкам: префиксы и имена библиотек. */
 const DYNAMIC = ['row-icon-', 'state-', 'pill-', 'timeline-', 'file-icon-', 'surface-', 'avatar-hue-', 'cat-', 'col-', 'flash-',
-    'trix-', 'pswp', 'turbo-', 'endOfContent', 'markedContent', 'sortable-', 'bid-row--', 'card--', 'arrive--', 'tone-', 'is-', 'has-'];
+    'trix-', 'pswp', 'turbo-', 'endOfContent', 'markedContent', 'sortable-', 'bid-row--', 'card--', 'arrive--', 'tone-', 'is-', 'has-',
+    'plan-']; // `plan-` — x-park.yard-plan: 'plan-'.$mode
+/** Картинки-сцены: свои оттенки и хореография — сырые цвета, кегли и длительности там нарочно (классы и наведение — проверяются). */
+const SCENES = ['ice.css']; // окно заморозки: лёд, сосульки, капли
 
 $errors = [];
 $classes = [];
@@ -44,19 +47,21 @@ foreach ($files as $file) {
                 $classes[$c][] = "$rel:$line";
             }
         }
+        $scene = in_array(basename($rel), SCENES, true);
         if ($inTokens || str_starts_with($sel, '@keyframes') || str_starts_with($sel, '@property') || str_starts_with($sel, '@font-face')) {
             return;
         }
         $off = 0;
         foreach (preg_split('/;/', preg_replace_callback('~/\*.*?\*/~s', fn ($c) => str_repeat(' ', strlen($c[0])), $body)) as $decl) {
-            $declLine = $line + substr_count($body, "\n", 0, min($off, strlen($body)));
+            $lead = strlen($decl) - strlen(ltrim($decl));
+            $declLine = $line + substr_count($body, "\n", 0, min($off + $lead, strlen($body)));
             $off += strlen($decl) + 1;
             $decl = trim($decl);
             if ($decl === '' || ! str_contains($decl, ':')) {
                 continue;
             }
             [$prop, $value] = array_map('trim', explode(':', $decl, 2));
-            $raw = rawMarked($lines, $declLine);
+            $raw = $scene || rawMarked($lines, $declLine);
             $where = "$rel:$declLine $sel";
             if (! $raw && ! str_starts_with($prop, '--') && ! preg_match('/mask|^content$/', $prop)
                 && preg_match('/#[0-9a-fA-F]{3,8}\b|\brgba?\(\s*\d/', preg_replace('/url\([^)]*\)/', '', $value))) {
@@ -78,7 +83,7 @@ foreach ($files as $file) {
                 $errors[] = "$where — вес $value: только 400 и 600";
             }
             if (in_array($prop, ['background', 'background-color'], true) && preg_match('/:(hover|active)\b/', $sel)
-                && ! preg_match(ROWS, $sel) && ! $raw && ! preg_match('/^(none|transparent|inherit)$/', $value)
+                && ! preg_match(ROWS, $sel) && ! rawMarked($lines, $declLine) && ! preg_match('/^(none|transparent|inherit)$/', $value)
                 && ! in_array('@utility row-veil', array_map('trim', $ctx), true)) {
                 $errors[] = "$where — фон при наведении или нажатии: вуаль press-veil";
             }
@@ -204,6 +209,8 @@ function ownBody(string $inner): string
         }
         if ($d === 0) {
             $out .= $c;
+        } elseif ($c === "\n") {
+            $out .= "\n"; // строки вложенного блока — для номера строки объявлений после него
         }
     }
 
