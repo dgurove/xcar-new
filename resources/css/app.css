@@ -264,7 +264,7 @@
   --fill-track: rgb(120 120 128 / .16); --fill-quiet: rgb(118 118 128 / .12);
   /* Бегунок тумблера и сегмента. */
   --lift-knob: 0 3px 8px rgb(0 0 0 / .15), 0 1px 1px rgb(0 0 0 / .06);
-  --seg-thumb: linear-gradient(180deg, #fff, #fbfbfc);
+  --seg-thumb: linear-gradient(180deg, #fff, #fbfbfc); --seg-num: var(--color-ink-muted);
   /* Пузыри чата: чужой и свой. */
   --msg-in: var(--color-surface); --msg-out: var(--color-accent);
   /* Тон аватара без фото: светлота и насыщенность (оттенок — `--hue` у `.avatar-hue-N`). */
@@ -389,7 +389,8 @@ html.kb-open { --home-gap: 0px; }
   --fill-track: rgb(120 120 128 / .36); --fill-quiet: rgb(118 118 128 / .24); --fill-faint: rgb(255 255 255 / .07);
   --lift-sheet: 0 -8px 32px rgb(0 0 0 / .6);
   --lift-knob: 0 3px 8px rgb(0 0 0 / .4);
-  --seg-thumb: linear-gradient(180deg, #6e6e72, #5a5a5e);
+  /* Выбранный сегмент — как на маке (замер снимка HIG: #4D4D50), а не светлый айфонный #6C6C71: вуалью, шаг от дорожки один везде. */
+  --seg-thumb: rgb(255 255 255 / .16); --seg-num: rgb(235 235 245 / .7);
   --msg-in: #212123; --msg-out: #5e7d0a;
   --avatar-bg: .3 .06; --avatar-ink: .85 .08;
   --shadow-paper: 0 1px 3px rgb(0 0 0 / .5);
@@ -2948,12 +2949,12 @@ html.is-refreshing .load-line { visibility: hidden; }
   @media (pointer: coarse) { .segment-fit > a { min-height: 2.125rem; } }
   .segment label { cursor: pointer; }
   .segment input { @apply absolute inset-0 opacity-0; }
-  .segment .nums { color: var(--color-ink-muted); }
+  .segment .nums { color: var(--nums-ink, var(--color-ink-muted)); }
   @media (hover: hover) {
     .segment a:hover, .segment label:hover, .segment button:hover { background: var(--veil-hover); }
   }
   .segment label:has(input:checked), .segment a[aria-current], .segment button[aria-selected="true"], .segment button[aria-current] { font-weight: 600;
-    background: var(--seg-thumb); box-shadow: var(--control-edge), var(--lift-knob); }
+    --nums-ink: var(--seg-num); background: var(--seg-thumb); box-shadow: var(--control-edge), var(--lift-knob); }
   .segment a[data-tone="fresh"][aria-current] { color: var(--color-fresh); }
   .segment a[data-tone="hot"][aria-current] { color: var(--color-urgent); }
   .segment a[data-tone="urgent"][aria-current] { color: var(--color-fire); }
