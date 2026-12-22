@@ -4665,8 +4665,10 @@ html.is-refreshing .load-line { visibility: hidden; }
   .header-glass .header-btn.alarm-btn { border-radius: var(--radius-pill); }
   .header-me { @apply icon-btn icon-btn-l; --b-i: 54px; color: var(--control-ink); -webkit-tap-highlight-color: transparent; }
   .header-me > .avatar { box-shadow: var(--control-edge); }
-  .header-me[aria-current="page"]::after { content: ''; position: absolute; inset: -3px; border-radius: var(--radius-pill); box-shadow: var(--ring-pick); pointer-events: none; }
-  .header-me .badge { position: absolute; top: -.125rem; right: -.25rem; min-width: 18px; height: 18px; padding-inline: 5px; font-size: var(--text-xs); line-height: 18px; background: var(--color-danger); color: var(--color-on-tint); }
+  /* Мы в кабинете: кольцо — в размере кнопки, аватар внутри него меньше; счётчик поверх кольца. */
+  .header-me[aria-current="page"]::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius-pill); box-shadow: var(--ring-pick); pointer-events: none; }
+  .header-me[aria-current="page"] > :is(.avatar, .header-me-blank) { scale: .82; }
+  .header-me .badge { z-index: 1; position: absolute; top: -.125rem; right: -.25rem; min-width: 18px; height: 18px; padding-inline: 5px; font-size: var(--text-xs); line-height: 18px; background: var(--color-danger); color: var(--color-on-tint); }
   .header-me:active { opacity: .6; }
 
   /* «‹ Раздел» слева на телефоне: капсула под палец, подпись обрезается. */
