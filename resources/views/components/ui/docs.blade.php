@@ -4,9 +4,9 @@
      В плашке: «Это документ» (фото из письма, когда на странице машина — `data-car-doc` — или читалка «Завести»), поворот
      (фото и сканы), «Поделиться» на телефоне, «Скачать» на Android и компьютере, «Печать» на компьютере. Несколько
      документов — вкладки под шапкой. Номер страницы — капсулой внизу, пока листают. --}}
-<dialog class="docs" data-controller="docs" aria-label="Документы"
+<dialog class="docs side-pane" data-controller="docs" aria-label="Документы"
     data-action="keydown.esc@window->docs#escape cancel->docs#cancel close->docs#closed click->docs#backdrop">
-    <div class="docs-edge" data-action="pointerdown->docs#resizeStart" aria-hidden="true"></div>
+    <div class="side-edge" data-action="pointerdown->docs#resizeStart" aria-hidden="true"></div>
     <div class="docs-top" data-action="pointerdown->docs#dragStart">
         <div class="docs-bar">
             <span class="docs-name" data-docs-target="name"></span>

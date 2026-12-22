@@ -64,17 +64,15 @@ export default class extends Controller {
 
     build() {
         const pane = document.createElement('div');
-        pane.className = 'doc-pane';
+        pane.className = 'doc-pane side-pane';
         pane.hidden = true;
-        pane.innerHTML = `<div class="doc-pane-edge" data-edge aria-hidden="true"></div>
-            <div class="doc-pane-head">
-                <span class="doc-pane-name"></span>
-                <span class="doc-pane-tools">
-                    <button type="button" class="doc-pane-btn" data-act="rotate" aria-label="Повернуть" title="Повернуть" hidden>${this.icon('rotate')}</button>
-                    <button type="button" class="doc-pane-btn doc-pane-close" data-act="close" aria-label="Закрыть документ" title="Закрыть документ">${this.icon('close')}</button>
-                </span>
+        pane.innerHTML = `<div class="side-edge" data-edge aria-hidden="true"></div>
+            <div class="sheet-bar flex items-center gap-2">
+                <span class="sheet-h truncate"></span>
+                <button type="button" class="bar-btn bar-solo" data-act="rotate" aria-label="Повернуть" title="Повернуть" hidden>${icon('rotate')}</button>
+                <button type="button" class="sheet-close" data-act="close" aria-label="Закрыть документ" title="Закрыть документ">${icon('close', 'size-5', 'bold')}</button>
             </div>
-            <div class="doc-pane-body"></div>`;
+            <div class="docs-body"></div>`;
         const bar = this.dialog.querySelector(':scope > .sheet-bar');
         bar ? bar.after(pane) : this.dialog.prepend(pane);
         pane.addEventListener('click', (e) => {
@@ -82,7 +80,7 @@ export default class extends Controller {
             if (act === 'close') return this.shut(true);
             if (act) this.tell(act);
         });
-        pane.stage = new Stage(pane.querySelector('.doc-pane-body'));
+        pane.stage = new Stage(pane.querySelector('.docs-body'));
         // Левый край тянут — ширина, как у просмотра документов; отпустили — нарисовать под неё.
         pane.querySelector('[data-edge]').addEventListener('pointerdown', (e) => {
             if (!this.floating()) return;
@@ -126,11 +124,6 @@ export default class extends Controller {
         if (on) this.dialog.dataset.docShut = '1';
         else delete this.dialog.dataset.docShut;
         this.sync();
-    }
-
-    // Значки по смыслу — той же дверью, что в шаблонах (`lib/icon.js`).
-    icon(name) {
-        return icon(name, 'size-5');
     }
 
     rows() {
@@ -186,7 +179,7 @@ export default class extends Controller {
     }
 
     async draw() {
-        const pane = this.pane, body = pane.querySelector('.doc-pane-body');
+        const pane = this.pane, body = pane.stage.host;
         const a = this.link(this.rows().find((r) => r.dataset.docPaneRow === this.dialog.dataset.docPane));
         if (!a || pane.hidden || !body.clientWidth) return;
         const item = docItem(a, new URL(a.href, location.href).pathname);
@@ -194,7 +187,7 @@ export default class extends Controller {
         pane.key = item.key;
         const rotate = pane.querySelector('[data-act="rotate"]');
         rotate.hidden = true;
-        pane.querySelector('.doc-pane-name').textContent = item.name;
+        pane.querySelector('.sheet-h').textContent = item.name;
         if (pane.bust) { item.url += `?v=${pane.bust}`; resetTurn(item); }
         await pane.stage.show(item, {
             info: ({ kind } = {}) => { rotate.hidden = !['image', 'pdf'].includes(kind); },

@@ -3639,12 +3639,16 @@ html.is-refreshing .load-line { visibility: hidden; }
 @layer components {
   /* Шторка внутри ячейки таблицы наследует выравнивание и перенос — возвращаем обычные. */
   td .sheet, th .sheet { text-align: left; white-space: normal; @apply text-base; font-variant-numeric: normal; }
+  /* Основа шторки iOS 26 — одна на `.sheet` и просмотр документов `.docs`: фон цветом страницы, край, тень, затемнение, въезд и уход.
+     Общее — селектором на двоих, не через @apply: тот копирует правила в сборку. Своё — ниже у каждого. */
+  .sheet, .docs {
+    @apply m-0 max-w-none text-ink shadow-(--shadow-drop);
+    background-color: var(--sheet-bg); border-radius: 2.375rem 2.375rem 0 0; overscroll-behavior: contain;
+  }
   .sheet {
-    @apply m-0 w-full max-w-none p-5 text-ink shadow-(--shadow-drop);
-    /* Шторка iOS 26: фон — цвет страницы, серые плашки внутри становятся белыми карточками. */
-    background-color: var(--sheet-bg);
+    @apply w-full p-5;
+    /* Серые плашки внутри становятся белыми карточками. */
     --color-surface-2: var(--sheet-card);
-    border-radius: 2.375rem 2.375rem 0 0;
     margin-top: auto;
     /* Высота — видимая часть (keyboard.js --vv-h, без клавиатуры — всё окно) минус зазор сверху; низ — на клавиатуре. */
     --sheet-gap: 2rem;
@@ -3652,16 +3656,16 @@ html.is-refreshing .load-line { visibility: hidden; }
     margin-bottom: var(--kb, 0px);
     --sheet-pad-b: calc(1.25rem + var(--home-gap));
     padding-bottom: var(--sheet-pad-b);
-    overscroll-behavior: contain;
   }
   /* Затемнение без размытия: blur всей страницы на iPhone давал несколько кадров в секунду. */
   /* `--backdrop` — тот же цвет для полосы под часами (lib/top-tone.js): ::backdrop из скрипта WebKit может не отдать. */
   .sheet { --backdrop: var(--backdrop-bg); }
-  .sheet::backdrop { background: var(--backdrop); }
-  .sheet[open] { animation: sheet-up var(--dur-slow) var(--ease-sheet) both; }
-  .sheet[open]::backdrop { animation: fade var(--dur) both; }
-  .sheet.is-closing { animation: sheet-down var(--dur) var(--ease-in) both; pointer-events: none; }
-  .sheet.is-closing::backdrop { animation: fade var(--dur-fast) reverse both; }
+  .docs { --backdrop: var(--backdrop-light); }
+  .sheet::backdrop, .docs::backdrop { background: var(--backdrop); }
+  .sheet[open], .docs[open] { animation: sheet-up var(--dur-slow) var(--ease-sheet) both; }
+  .sheet[open]::backdrop, .docs[open]::backdrop { animation: fade var(--dur) both; }
+  .sheet.is-closing, .docs.is-closing { animation: sheet-down var(--dur) var(--ease-in) both; pointer-events: none; }
+  .sheet.is-closing::backdrop, .docs.is-closing::backdrop { animation: fade var(--dur-fast) reverse both; }
   /* Окно чтения на телефоне — экран целиком: без ручки и скруглений, «‹» слева, крестик спрятан. */
   @media (max-width: 639.98px) {
     .sheet-tall { height: 100dvh; max-height: none; border-radius: 0; padding-top: calc(.75rem + var(--safe-top)); }
@@ -3702,13 +3706,13 @@ html.is-refreshing .load-line { visibility: hidden; }
     .sheet.is-closing { animation: dialog-in var(--dur-fast) var(--ease-in) reverse both; }
   }
   /* Полоса документа — прямой ребёнок шторки, иначе модальное окно делает её инертной. */
-  .doc-pane { position: relative; }
-  .doc-pane[hidden] { display: none; }
-  .doc-pane-body { position: absolute; inset: 0; overflow: hidden; background: var(--color-surface-2); }
-  .doc-pane-head { position: absolute; top: .5rem; right: .5rem; z-index: 1; }
-  .doc-pane-tools { display: flex; gap: .375rem; }
-  .doc-pane-btn { @apply icon-btn; background: var(--color-surface); color: var(--control-ink); }
-  .doc-pane-btn[hidden], .doc-pane-name, .doc-pane-btn.doc-pane-close, .doc-pane-edge { display: none; }
+  .doc-pane > .docs-body { overflow: hidden; border-bottom-left-radius: inherit; }
+  @media (max-width: 1023.98px) {
+    /* Телефон: от шапки — только поворот, кружком в углу документа. */
+    .doc-pane > .docs-body { position: absolute; inset: 0; }
+    .doc-pane > .sheet-bar { position: absolute; top: .5rem; right: .5rem; z-index: 1; }
+    .doc-pane > .sheet-bar > :is(.sheet-h, .sheet-close) { display: none; }
+  }
   @media (max-width: 1023.98px) {
     .sheet--split > .doc-pane {
       position: sticky; z-index: 2; top: calc(var(--pane-top, 0px) - 1.25rem); height: 40dvh;
@@ -3722,17 +3726,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   @media (min-width: 1024px) {
     /* Шторка своей ширины, сдвинута левее панели; места мало — ужимается, не уже 24rem. */
     .sheet.sheet--split:modal { margin-right: calc(var(--docs-w, 44vw) + 2rem); width: calc(100vw - var(--docs-w, 44vw) - 4rem); }
-    .sheet--split > .doc-pane {
-      position: fixed; z-index: 3; inset: 0 0 0 auto; width: var(--docs-w, 44vw); height: auto;
-      display: flex; flex-direction: column; border-radius: var(--radius-xl) 0 0 var(--radius-xl); background: var(--color-surface);
-      box-shadow: var(--shadow-drop); color: var(--color-ink); animation: docs-in var(--dur) var(--ease-out) both;
-    }
-    .sheet--split > .doc-pane > .doc-pane-edge { display: block; position: absolute; inset: 0 auto 0 -4px; width: 10px; cursor: col-resize; z-index: 2; }
-    .sheet--split > .doc-pane > .doc-pane-head { position: static; display: flex; align-items: center; gap: .75rem; padding: .5rem .5rem .5rem 1.25rem; flex: none; }
-    .sheet--split > .doc-pane .doc-pane-name { display: block; min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-    .sheet--split > .doc-pane .doc-pane-btn.doc-pane-close { display: grid; }
-    .sheet--split > .doc-pane .doc-pane-btn { background: transparent; }
-    .sheet--split > .doc-pane > .doc-pane-body { position: relative; inset: auto; flex: 1; min-height: 0; border-radius: 0 0 0 var(--radius-xl); }
+    .doc-pane { z-index: 3; }
   }
   /* Диалог, который на широком экране стоит в потоке карточкой (блок сделки). */
   .sheet--inflow[open]:not(:modal) {
@@ -4960,24 +4954,13 @@ html.is-refreshing .load-line { visibility: hidden; }
 @layer components {
   /* Документ рядом с формой (x-ui.docs): телефон — лист снизу высотой --docs-h, ПК — колонкой; из модального окна — модальный <dialog>. */
   .docs {
-    @apply fixed z-(--z-panel) flex flex-col text-ink shadow-(--shadow-drop);
-    background: var(--sheet-bg);
-    inset-inline: 0; top: auto; bottom: var(--kb, 0px); height: var(--docs-h, 55dvh);
-    width: auto; max-width: none; max-height: none; margin: 0; border: 0; padding: 0; overflow: visible;
-    border-radius: 2.375rem 2.375rem 0 0;
-    padding-bottom: var(--home-gap);
-    animation: sheet-up var(--dur-slow) var(--ease-out) both;
-    overscroll-behavior: contain;
+    @apply fixed z-(--z-panel) flex w-auto max-h-none flex-col overflow-visible p-0;
+    inset-inline: 0; top: auto; bottom: var(--kb, 0px); height: var(--docs-h, 55dvh); padding-bottom: var(--home-gap);
   }
   .docs:not([open]) { display: none; }
-  .docs { --backdrop: var(--backdrop-light); }
-  .docs::backdrop { background: var(--backdrop); }
-  .docs[open]::backdrop { animation: fade var(--dur) both; }
   .docs.is-instant, .docs.is-instant::backdrop { animation: none; }
-  .docs.is-closing { animation: sheet-down var(--dur) var(--ease-in) both; pointer-events: none; }
-  .docs.is-closing::backdrop { animation: fade var(--dur-fast) reverse both; }
   .docs.is-settling { transition: height var(--dur) var(--ease-out); }
-  .docs-edge { display: none; }
+  .side-edge { display: none; }
   /* Шапка — как у шторок: имя 600, кнопки плашкой, «×» кружком; ручки нет, лист тянется за шапку. */
   .docs-top { @apply relative flex shrink-0 flex-col gap-3 px-5 pb-3 pt-5; touch-action: none; user-select: none; -webkit-user-select: none; }
   .docs-bar { @apply flex items-center gap-2; }
@@ -5097,14 +5080,18 @@ html.is-refreshing .load-line { visibility: hidden; }
     html.docs-settling .action-bar { transition: bottom var(--dur) var(--ease-out); }
   }
   @media (min-width: 1024px) {
-    .docs {
-      inset: var(--header-edge) 0 0 auto; width: var(--docs-w, 44vw); height: auto;
-      border-radius: var(--radius-xl) 0 0 0; padding-bottom: 0; animation: docs-in var(--dur) var(--ease-out) both;
+    /* Панель документа справа (`lib/side-pane.js`): просмотр и документ рядом с полями (`.doc-pane`). Тянут за левый край. */
+    .side-pane {
+      position: fixed; inset: 0 0 0 auto; width: var(--docs-w, 44vw); height: auto; padding: 0; display: flex; flex-direction: column;
+      background-color: var(--sheet-bg); border-radius: var(--radius-xl) 0 0 var(--radius-xl); box-shadow: var(--shadow-drop);
     }
+    .doc-pane, .docs[open] { animation: docs-in var(--dur) var(--ease-out) both; }
+    .docs.is-instant { animation: none; }
     .docs.is-closing { animation: docs-in var(--dur-fast) var(--ease-in) reverse both; }
-    .docs-edge { display: block; position: absolute; inset: 0 auto 0 -4px; width: 10px; cursor: col-resize; z-index: 2; }
+    .docs { top: var(--header-edge); border-bottom-left-radius: 0; }
+    .side-pane > .sheet-bar { @apply px-5 py-3; }
+    .side-edge { display: block; position: absolute; inset: 0 auto 0 -4px; width: 10px; cursor: col-resize; z-index: 2; }
     html.pane-resizing { cursor: col-resize; user-select: none; -webkit-user-select: none; }
-    .docs-top { @apply pt-3; }
     html.docs-open #main { padding-right: var(--docs-w); }
     html.docs-open .action-bar { right: calc(var(--docs-w) + 1.5rem); }
   }
