@@ -355,7 +355,8 @@ def now():
 
 def probes(days):
     """Замер связи с телефонов (22.12.2026, `lib/net-probe.js`): по операторам — какой путь до нас проходит, а главное —
-    что проходило в те прогоны, когда наш прод (`prod`) у человека не прошёл. Строки — `net-*.log`, сообщение `probe`."""
+    что проходило в те прогоны, когда наш прод (`prod`) у человека не прошёл. Строки — `net-*.log`, сообщение `probe`.
+    Не прошёл ни один путь, ни Яндекс, ни VK, — это связь человека, а не вход к нам: такие прогоны отдельной строкой."""
     table = prefixes()
     runs = []
     day = dt.datetime.now(MSK).date() - dt.timedelta(days=days - 1)
@@ -377,9 +378,12 @@ def probes(days):
         print("замеров нет")
         return
     paths = sorted({r["path"] for run in runs for r in run.get("results", [])}, key=lambda p: (p != "prod", p))
-    stats, after_fail = {}, {}
+    stats, after_fail, offline = {}, {}, {}
     for run in runs:
         res = {r["path"]: r for r in run.get("results", [])}
+        if len(res) > 1 and not any(r["ok"] for r in res.values()):
+            offline[run["op"]] = offline.get(run["op"], 0) + 1
+            continue
         prod_bad = "prod" in res and not res["prod"]["ok"]
         for path, r in res.items():
             s = stats.setdefault((run["op"], path), [0, 0, []])
@@ -407,6 +411,9 @@ def probes(days):
             line = [f"{p} {after_fail[(o, p)][1]}/{after_fail[(o, p)][0]}" for p in paths if (o, p) in after_fail]
             if line:
                 print(f"  {o:<12} " + ", ".join(line))
+    if offline:
+        print("\nбез связи (не прошёл ни один путь, в таблицу не входят): "
+              + ", ".join(f"{o} {n}" for o, n in sorted(offline.items(), key=lambda x: -x[1])))
 
 
 def bursts(days):
