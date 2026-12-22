@@ -82,11 +82,10 @@ sets = [
     rr('mailru._domainkey', 'TXT', [json.dumps(DKIM)]),
     # Замер связи (22.12.2026, `resources/js/lib/net-probe.js`): пробные входы в Яндекс Облаке, каталог `xcar` (профиль `yc`
     # `xcar-edge`). cdn — Cloud CDN (ресурс bc8rgsavdje4hye4klz2, источник — бакет xcar-net-probe, сертификат Certificate Manager
-    # fpq8bcv3kclaqlhe8v1u с проверкой CNAME ниже); vm — ВМ на обычном адресе облака; vmw — ВМ на адресе из подсети, что в скане
+    # fpq8bcv3kclaqlhe8v1u с проверкой CNAME ниже); vmw — ВМ на адресе из подсети, что в скане
     # белого списка twl. После замера лишнее снять вместе с записями.
     rr('cdn-probe', 'CNAME', ['8b455a93ad6cb0b6.topology.gslb.yccdn.ru.'], TTL),
     rr('_acme-challenge.cdn-probe', 'CNAME', ['fpq8bcv3kclaqlhe8v1u.cm.yandexcloud.net.'], TTL),
-    rr('vm-probe', 'A', ['89.169.144.193'], TTL),
     rr('vmw-probe', 'A', ['84.201.172.181'], TTL),
     # Залп: пять имён — пять соединений разом (`{n}` в `net-probe.js`); b1…b5 на прод — только со страницы /net-check.
     *[rr(f'w{n}', 'A', ['84.201.172.181'], TTL) for n in range(1, 6)],
