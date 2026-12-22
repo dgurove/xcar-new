@@ -3,7 +3,9 @@
 namespace App\Notifications;
 
 use App\Billing\Payment;
+use App\Mail\AddressKind;
 use App\Mail\Message;
+use App\Mail\Scope;
 use App\Offers\Actions\ReviseBid;
 use App\Offers\Bid;
 use App\Offers\BidKind;
@@ -13,11 +15,13 @@ use App\Offers\Disclosure;
 use App\Offers\ExtraAsk;
 use App\Offers\ExtraWant;
 use App\Offers\Offer;
+use App\Offers\SupplierNudge;
 use App\Support\Ago;
 use App\Support\Money;
 use App\Support\Surface;
 use App\Telegram\Text;
 use App\Users\User;
+use App\Vendors\Vendor;
 use App\Workflow\Outcome;
 use App\Workflow\Requirement;
 use App\Workflow\Stage;
@@ -53,36 +57,45 @@ final class DealEventNotice extends Notice
     /**
      * Наше письмо по сделке ушло; доп. просьба — своими словами. Каждое — своим уведомлением (10.12.2026, владелец про сводку
      * «Письма поставщикам: 3 письма»: «непонятно, чего хочет; надо по отдельности — кто отправил, кому, что в нём, какой номер
-     * убытка»): заголовок «Письмо поставщику» (22.12.2026; было «Алина Ходасевич отправлено письмо»), строки — машина, номер убытка
-     * (11.12.2026, владелец: без вендора, VIN и слова «Убыток»), кто отправил, кому, текст, вложения; «Открыть» — само письмо в окне
-     * писем машины. Только сотрудникам (`Notify::toDeals`): убыток менеджеру не уходит.
+     * убытка»): заголовок «Письмо отправлено», строки «От:» и «Кому:», как в почте (22.12.2026, владелец выбрал сам — двоеточия тут его;
+     * по «Письмо поставщику» без автора: «кто отправил? или нам отправили?»), слова письма, вложения, номер убытка (без VIN и слова
+     * «Убыток»). «От:» есть всегда: письмо робота без автора — «XCAR, автоматически»; его напоминание (`SupplierNudge`) — своим
+     * заголовком и с тем, на какое письмо нет ответа. «Открыть» — само письмо в окне писем машины. Только сотрудникам
+     * (`Notify::toDeals`): убыток менеджеру не уходит.
      */
     public static function ourLetter(Offer $offer, Message $letter, ?User $by): self
     {
         $letter->loadMissing(['addresses', 'attachments']);
-        $offer->loadMissing('vendor');
         $extra = trim((string) ($letter->requests['text'] ?? ''));
-        $words = Str::limit(trim((string) $letter->shownText()), 600);
-        $to = $letter->addressesOfKind(\App\Mail\AddressKind::To)->pluck('email')->filter()->implode(', ');
+        $nudge = $extra === '' && SupplierNudge::isNudge($letter);
+        $body = $extra !== '' ? $extra : (Str::limit(trim((string) $letter->shownText()), 600) ?: (string) $letter->subject);
         $files = $letter->files()->pluck('filename')->filter()->values();
-        $what = $extra !== '' ? 'Доп. просьба поставщику' : 'Письмо поставщику';
-        $who = PaymentLines::by($by);
-        $body = $extra !== '' ? $extra : ($words ?: (string) $letter->subject);
-        $ref = $offer->claim_ref;
-        // Лента — одной строкой: кто, кому, слова письма (переносы — пробелом); машина — капсулой.
-        $line = [$who, $to !== '' ? 'Кому '.$to : null, Str::limit(trim((string) preg_replace('/\s+/u', ' ', $body)), 220)];
-        $tg = array_values(array_filter([
-            $offer->titleWithYear(),
-            $ref ? new \Illuminate\Support\HtmlString('<code>'.e($ref).'</code>') : null,
-            $who,
-            $to !== '' ? 'Кому '.$to : null,
-            $body,
+        // Само уходит, только пока ответа нет; руками «дублируют» и после ответа — там этого не говорим.
+        $asked = $nudge && ! $letter->created_by ? SupplierNudge::unanswered($letter) : null;
+        $head = ['От: '.($by && ! $by->isSystem() ? $by->shortName() : 'XCAR, автоматически'), ($to = self::recipients($letter)) !== '' ? 'Кому: '.$to : null];
+        $tail = [
+            $asked ? 'Нет ответа на письмо от '.Ago::day($asked, true) : null,
             $files->isNotEmpty() ? 'Вложения: '.$files->implode(', ') : null,
-        ]));
+        ];
+        // Лента — одной строкой (переносы письма — пробелом), машина — капсулой; в Telegram машина стоит всегда, даже если письмо её называет.
+        $line = [...$head, Str::limit(trim((string) preg_replace('/\s+/u', ' ', $body)), 180), ...$tail];
+        $tg = array_values(array_filter([$offer->titleWithYear(), ...$head, $body, ...$tail, $offer->number ? Text::tag($offer) : null]));
+        $what = match (true) {
+            $extra !== '' => 'Доп. просьба отправлена',
+            $nudge => 'Напоминание отправлено',
+            default => 'Письмо отправлено',
+        };
 
         return new self($offer, $extra !== '' ? 'extra-ask' : 'our-letter', $extra !== '' ? 'Доп. просьба поставщику' : 'Письмо поставщику ушло',
             $what, $line, 'our_mail', $by,
             path: '/offers/'.$offer->number.'?window='.rawurlencode('/offers/'.$offer->number.'/letters?at='.$letter->id), tg: $tg);
+    }
+
+    /** Кому письмо — названием поставщика; кого по адресу не узнали — адресом. */
+    private static function recipients(Message $letter): string
+    {
+        return $letter->addressesOfKind(AddressKind::To)->pluck('email')->filter()
+            ->map(fn ($email) => Vendor::forSender($email, Scope::Offers)?->name ?? $email)->unique()->implode(', ');
     }
 
     /** Менеджер сам попросил «Доп. запрос…» (27.11.2026, `Offers\ExtraWant`) — громко: ждёт наше письмо. */
@@ -100,7 +113,7 @@ final class DealEventNotice extends Notice
     {
         $manager = $deal->buyer_id === $by->id;
 
-        return new self($deal->offer, 'payment-proof', 'Новый документ об оплате', 'Новый документ об оплате',
+        return new self($deal->offer, 'payment-proof', 'Новый документ об оплате', $manager ? 'Менеджер приложил документ об оплате' : 'Новый документ об оплате',
             [$manager ? 'Нужно переслать поставщику' : null, PaymentLines::managerOf($deal), PaymentLines::by($by, $deal)],
             $manager ? 'managers' : 'deals', $by, loud: $manager, path: self::dealPath($deal));
     }
@@ -112,16 +125,16 @@ final class DealEventNotice extends Notice
             'deals', null, loud: true, path: self::dealPath($deal));
     }
 
-    /** Шаг сделки сдвинул сотрудник: «Шаг «Оплата получена», дальше «Подписание»», строками — кого ждём, чья сделка, кто сдвинул. */
+    /** Шаг сделки сдвинул сотрудник: «Сделка перешла на шаг «Подписание»», строками — что пройдено, кого ждём, чья сделка, кто сдвинул. */
     public static function stageMoved(Deal $deal, Stage $to, ?Outcome $exit, User $by, ?WaitsFor $waits = null): self
     {
-        return new self($deal->offer, 'stage', 'Шаг сделки сдвинули', self::step($exit, $to), [self::waits($waits), PaymentLines::managerOf($deal), PaymentLines::by($by, $deal)], 'deals', $by, path: self::dealPath($deal));
+        return new self($deal->offer, 'stage', 'Шаг сделки сдвинули', self::step($to), [self::passed($exit), self::waits($waits), PaymentLines::managerOf($deal), PaymentLines::by($by, $deal)], 'deals', $by, path: self::dealPath($deal));
     }
 
     /** Менеджер нажал шаг, после которого ждём его или поставщика (ход наш — `OurTurnNotice`). */
     public static function managerStep(Deal $deal, Stage $to, ?Outcome $exit, User $manager, ?WaitsFor $waits = null): self
     {
-        return new self($deal->offer, 'manager-step', 'Менеджер нажал шаг', self::step($exit, $to), [self::waits($waits), PaymentLines::managerOf($deal)], 'managers', $manager, path: self::dealPath($deal));
+        return new self($deal->offer, 'manager-step', 'Менеджер нажал шаг', self::step($to), [self::passed($exit), self::waits($waits), PaymentLines::managerOf($deal)], 'managers', $manager, path: self::dealPath($deal));
     }
 
     /**
@@ -255,10 +268,15 @@ final class DealEventNotice extends Notice
             'money', $by, path: '/work/money/invoices/'.$p->invoice_id);
     }
 
-    private static function step(?Outcome $exit, Stage $to): string
+    private static function step(Stage $to): string
     {
         // «Алина Ходасевич: Оплата подбора» читали как «Алина оплатила подбор» (08.12.2026, владелец): шаг — словом «шаг».
-        return $exit ? 'Шаг «'.trim($exit->label).'», дальше «'.$to->name.'»' : 'Сделка на шаге «'.$to->name.'»';
+        return 'Сделка перешла на шаг «'.$to->name.'»';
+    }
+
+    private static function passed(?Outcome $exit): ?string
+    {
+        return $exit ? 'Пройдено «'.trim($exit->label).'»' : null;
     }
 
     private static function waits(?WaitsFor $waits): ?string

@@ -66,6 +66,25 @@ final class SupplierNudge
         return $rule;
     }
 
+    /**
+     * Это письмо — напоминание (для уведомления, 22.12.2026): по словам письма — журнал пишется после письма, уведомление может успеть
+     * раньше; шаблон в настройках переписали — по журналу.
+     */
+    public static function isNudge(Message $letter): bool
+    {
+        $words = (string) $letter->shownText();
+
+        return collect(self::ASKS)->contains(fn (string $ask) => str_contains($words, $ask)) || SupplierNudgeLog::where('message_id', $letter->id)->exists();
+    }
+
+    /** На какое наше письмо нет ответа — то, на которое отвечает напоминание; не наше или не нашли — null. */
+    public static function unanswered(Message $letter): ?Carbon
+    {
+        $parent = $letter->in_reply_to ? Message::where('account_id', $letter->account_id)->where('message_id', $letter->in_reply_to)->where('direction', Direction::Out)->first() : null;
+
+        return $parent ? ($parent->date_at ?? $parent->sent_at) : null;
+    }
+
     /** Что напоминать на этом шаге (кнопка «Напомнить поставщику»); нечего — null. */
     public static function kindOf(?Position $position): ?string
     {

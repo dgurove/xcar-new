@@ -120,6 +120,7 @@ class StaffNoticeFeedTest extends TestCase
         // Подтверждение Романа — обоим.
         Notification::assertSentTo($this->andrey, DealEventNotice::class, fn (DealEventNotice $n) => $n->kind() === 'DealEventNotice:bid' && str_starts_with($n->brief(), 'Новое подтверждение 1') && $n->text() === 'Менеджер Роман Корабельников');
 
+        $this->vendor->update(['senders' => ['alfastrah.ru']]);
         // Андрей написал поставщику — Дмитрию сразу и отдельно (10.12.2026, владелец: «по отдельности, кто кому, что в нём, убыток»).
         $letter = Message::create(['account_id' => $this->account, 'thread_id' => $this->thread->id, 'direction' => 'out', 'message_id' => uniqid().'@xcar.ru',
             'from_email' => 'deal@xcar.ru', 'subject' => 'RE: 0399/046/02681/26', 'text_body' => 'Подтверждаем актуальность', 'date_at' => now(), 'sent_at' => now(), 'created_by' => $this->andrey->id]);
@@ -128,13 +129,27 @@ class StaffNoticeFeedTest extends TestCase
         MessageSent::dispatch($letter);
         $this->assertSame(0, \DB::table('notice_batch_items')->count(), 'без сводки');
         Notification::assertSentTo($this->dmitry, DealEventNotice::class, function (DealEventNotice $n) use ($letter) {
-            $tg = collect($n->toTelegram()['lines'])->map(fn ($l) => (string) $l)->implode("\n");
-
-            return $n->kind() === 'DealEventNotice:our-letter' && $n->brief() === 'Письмо поставщику' && str_contains($tg, 'Сотрудник Андрей Кузнецов') && ! str_contains($tg, 'АльфаСтрахование') && ! str_contains($tg, 'Убыток')
-                && str_contains($tg, 'Кому implementation@alfastrah.ru') && str_contains($tg, '0399/046/02681/26') && str_contains($tg, 'Подтверждаем актуальность')
-                && str_contains($n->href(), 'letters%3Fat%3D'.$letter->id);
+            return $n->kind() === 'DealEventNotice:our-letter' && str_contains($n->href(), 'letters%3Fat%3D'.$letter->id)
+                && $this->telegram($n) === ['Письмо отправлено', $this->offer->titleWithYear(), 'От: Андрей Кузнецов', 'Кому: АльфаСтрахование', 'Подтверждаем актуальность', '0399/046/02681/26'];
         });
         Notification::assertNotSentTo($this->andrey, DealEventNotice::class);
+
+        // Робот напомнил сам (22.12.2026, владелец: «кто отправил? или нам отправили?» — автора у письма нет, и строка пропала).
+        $nudge = Message::create(['account_id' => $this->account, 'thread_id' => $this->thread->id, 'direction' => 'out', 'message_id' => uniqid().'@xcar.ru', 'in_reply_to' => $letter->message_id,
+            'from_email' => 'deal@xcar.ru', 'subject' => 'RE: 0399/046/02681/26', 'text_body' => 'Просьба подтвердить оплату', 'date_at' => now(), 'sent_at' => now()]);
+        $nudge->addresses()->create(['kind' => 'to', 'email' => 'someone@unknown.example', 'position' => 0]);
+        Notification::fake();
+        MessageSent::dispatch($nudge);
+        Notification::assertSentTo($this->andrey, DealEventNotice::class, fn (DealEventNotice $n) => $this->telegram($n) === ['Напоминание отправлено', $this->offer->titleWithYear(),
+            'От: XCAR, автоматически', 'Кому: someone@unknown.example', 'Просьба подтвердить оплату', 'Нет ответа на письмо от '.\App\Support\Ago::day($letter->date_at, true), '0399/046/02681/26']);
+    }
+
+    /** @return list<string> сообщение Telegram, как его видит сотрудник */
+    private function telegram(DealEventNotice $n): array
+    {
+        $m = TelegramChannel::shape($n->toTelegram(), $n, $this->dmitry);
+
+        return [$m['title'], ...array_map(fn ($l) => strip_tags((string) $l), $m['lines'])];
     }
 
     public function test_switched_off_category_is_journaled_and_telegram_toggle_keeps_feed(): void

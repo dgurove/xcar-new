@@ -90,14 +90,14 @@ final class PaymentLines
     }
 
     /**
-     * Кто сделал, с ролью: «Сотрудник Алина Ходасевич»; робот — «Автоматически». Сам менеджер сделки — null, его строка уже есть
+     * Кто сделал, с ролью: «Сотрудник Алина Ходасевич»; робот — «Сделано автоматически». Сам менеджер сделки — null, его строка уже есть
      * (`managerOf`).
      */
     public static function by(?User $by, ?Deal $deal = null): ?string
     {
         return match (true) {
             $by === null => null,
-            $by->isSystem() => 'Автоматически',
+            $by->isSystem() => 'Сделано автоматически',
             $deal?->buyer_id === $by->id => null,
             $by->isStaff() => 'Сотрудник '.$by->shortName(),
             $by->isManager() => 'Менеджер '.$by->shortName(),
