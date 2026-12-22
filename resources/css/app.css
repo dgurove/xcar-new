@@ -328,12 +328,12 @@ html.kb-open { --home-gap: 0px; }
   body.chat-open { --page-room: 0px; }
 }
 
-/* Тёмная тема — нейтральные серые Telegram macOS: фон #111, блок #1C1C1C, ступень #2A2A2A, выбранное #424242; кнопки — полупрозрачной белой заливкой. */
+/* Тёмная тема — нейтральные серые Telegram macOS: фон #0F0F0F, блок #1C1C1C, ступень #2A2A2A, выбранное #424242; кнопки — полупрозрачной белой заливкой. */
 .dark {
   color-scheme: dark;
   --color-bar: #1c1c1c;
-  --color-ground: #111111;
-  --color-chat: #111111;
+  --color-ground: #0f0f0f;
+  --color-chat: #0f0f0f;
   --color-surface: #1c1c1c;
   --color-wheel: var(--color-ground);
   --color-surface-2: #2a2a2a;
