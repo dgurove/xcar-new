@@ -87,6 +87,13 @@ export function netGuards() {
             }));
         }, get && !retried.has(String(url?.href ?? url)) ? FIRST_TRY : TIMEOUT);
     });
+    // Фрейм или страница загрузились, либо из фрейма уже отправляют форму, — срок прежней загрузки снят. Занятость (aria-busy) у
+    // фрейма общая с отправкой его формы: без этого через 15 с после открытия окна выдачи отправка принималась за обрыв, и окно
+    // перезагружалось посреди неё (22.12.2026, Сергей на парковке, четыре раза за пять минут).
+    const settled = (target) => { if (target) latest.delete(target); };
+    document.addEventListener('turbo:frame-load', (event) => settled(event.target));
+    document.addEventListener('turbo:load', () => settled(document.documentElement));
+    document.addEventListener('turbo:submit-start', (event) => settled(event.target.closest?.('turbo-frame')));
 
     document.addEventListener('turbo:before-fetch-response', async (event) => {
         const { fetchResponse } = event.detail;
