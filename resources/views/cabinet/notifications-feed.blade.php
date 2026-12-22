@@ -1,15 +1,14 @@
 {{-- Лента уведомлений — одна на CRM, сайт и XCAR Tasks (29.11.2026): строки, фильтры, «Всё прочитано», настройки. Строка со сделкой
      открывает её шторкой поверх ленты (`TasksView::sheet`, `x-ui.deal-sheet`): в Tasks — всё, в CRM и на сайте — сделка и машина. --}}
-{{-- Первая строка — вход в настройки. «Всё прочитано» — в подписи первого дня, когда есть что:
-     своей строкой над фильтром она к нему липла (22.12.2026). --}}
-<a href="/account/notifications/settings" class="list">
-    <span class="row">
-        <x-ui.row-icon name="settings" size="s"/>
-        <span class="min-w-0 flex-1">Настройки уведомлений</span>
-        <x-ui.chevron/>
+{{-- Настройки — шестерёнкой справа от заголовка (22.12.2026, владелец: «не строкой, а круглой кнопкой, так логичнее»); в Tasks
+     за ней аватар. --}}
+<div class="title-row title-row--app !mb-0">
+    <h1 class="head-title text-xl sm:text-2xl">Уведомления</h1>
+    <span class="ml-auto flex shrink-0 items-center gap-2">
+        <a href="/account/notifications/settings" class="btn btn-s btn-quiet btn-round" aria-label="Настройки уведомлений" title="Настройки уведомлений"><x-ui.icon name="settings" class="size-5"/></a>
+        @if (\App\Notifications\TasksView::here())<x-ui.me-menu/>@endif
     </span>
-</a>
-
+</div>
 {{-- Фильтр (18.11.2026): все, «Ждут нас» (важные, непрочитанные — числом), непрочитанные. --}}
 <x-ui.segments>
     <x-ui.seg href="/account/notifications" :current="$show === 'all'">Все</x-ui.seg>
@@ -19,12 +18,13 @@
 @if ($items->isEmpty())
     <x-ui.empty>{{ $show === 'all' ? 'Уведомлений пока нет' : 'Здесь пусто' }}</x-ui.empty>
 @else
-    {{-- Группами по дням: у строки только время. --}}
+    {{-- Группами по дням: у строки только время. «Всё прочитано» — кнопкой справа от первого дня, когда есть что. --}}
     @foreach ($items->getCollection()->groupBy(fn ($i) => \App\Notifications\NoticeFaces::day($i->created_at)) as $day => $group)
         <section>
-            <div class="list-head flex items-baseline justify-between">
+            @php $read = $loop->first && $unread; @endphp
+            <div @class(['list-head flex items-center justify-between', '!pb-3 !pr-0' => $read])>
                 <h2 class="font-normal">{{ $day }}</h2>
-                @if ($loop->first && $unread)<form method="post" action="/account/notifications/read">@csrf<button class="list-cap-act"><x-ui.icon name="done" class="size-4"/><span class="self-baseline">Всё прочитано</span></button></form>@endif
+                @if ($read)<form method="post" action="/account/notifications/read">@csrf<button class="btn btn-s btn-quiet"><x-ui.icon name="done" class="size-4"/>Всё прочитано</button></form>@endif
             </div>
             <div class="list" data-fresh-on-back>
                 @foreach ($group as $item)
