@@ -24,7 +24,7 @@
         <section>
             <div class="list-head flex items-baseline justify-between">
                 <h2 class="font-normal">{{ $day }}</h2>
-                @if ($loop->first && $unread)<form method="post" action="/account/notifications/read">@csrf<button class="list-cap-act"><x-ui.icon name="done" class="size-4"/>Всё прочитано</button></form>@endif
+                @if ($loop->first && $unread)<form method="post" action="/account/notifications/read">@csrf<button class="list-cap-act"><x-ui.icon name="done" class="size-4"/><span class="self-baseline">Всё прочитано</span></button></form>@endif
             </div>
             <div class="list" data-fresh-on-back>
                 @foreach ($group as $item)
