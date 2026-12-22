@@ -2,8 +2,9 @@
      владелец: «глянь, как на других этапах — привести к единству»): значок, что происходит («Ждём менеджера», «Ждём счёт»,
      «Поставщик ответил», «Письмо поставщику не отправлено», «Наш ход»), ниже серым срок или дата; просрочено — красной точкой у
      значка; письмо — нажатием строки. На странице у менеджера и водителя — аватар вместо значка (`named`), в окне менеджер — в шапке.
+     told — кто и что ответил, уже сказано письмом над строкой (`x-route.reply-letter inside`, 22.12.2026): строки хода нет, кнопки — есть.
      Слот `acts` — кнопки за менеджера под строкой во всю ширину шага. Под подпунктом «сейчас» в `x-route.path`. --}}
-@props(['position', 'offer', 'deal' => null, 'named' => true, 'merged' => false, 'head' => null, 'mark' => null, 'state' => null, 'bare' => false, 'calm' => false, 'one' => false])
+@props(['position', 'offer', 'deal' => null, 'named' => true, 'merged' => false, 'head' => null, 'mark' => null, 'state' => null, 'bare' => false, 'calm' => false, 'one' => false, 'told' => false])
 @php
     use App\Support\Ago;
     use App\Workflow\WaitsFor;
@@ -154,7 +155,7 @@
     }
     $hasActs = isset($acts) && $acts->hasActualContent();
     $hasRows = isset($rows) && $rows->hasActualContent();
-    $turnShown = ! (! $named && $trip && $trip->state !== \App\Logistics\TransportState::Delivered) && ! $contact && ($side || $what);
+    $turnShown = ! (! $named && $trip && $trip->state !== \App\Logistics\TransportState::Delivered) && ! $contact && ! $told && ($side || $what);
 @endphp
 @php
     // Письмо поставщика строкой шага — второй строкой что с ним сделать по задаче «Разобрать ответ» (14.12.2026): «Показать
@@ -181,7 +182,7 @@
             @if ($contactSeen)<x-deal.contact-shown :deal="$deal" as="task"/>@endif
             @if ($hasRows){{ $rows }}@endif
         </div>
-    @elseif (($side || $what))
+    @elseif (! $told && ($side || $what))
         <div class="step-checks" {{ $attributes }}>
             <x-route.step-check lead :mark="$mk" :label="$title" :state="$sub ? new \Illuminate\Support\HtmlString($sub) : null" :tone="$danger ? 'late' : null">
                 @if ($row)

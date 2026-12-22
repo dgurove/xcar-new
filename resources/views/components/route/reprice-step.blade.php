@@ -4,7 +4,8 @@
      то, что делать сейчас, с кнопками (`Offers\RepriceFlow`): цена — «Принять…» (шторка `x-offer.reprice`) и «Отклонить»;
      менеджер сделки — строкой с аватаром и его ответом (`x-offer.reprice-ask-acts`), публикация для других — «Снять
      публикацию»; ответ поставщику — «Ответить» с готовым текстом. Сделанное — серой строкой, что впереди — «Потом: …». --}}
-@props(['flow'])
+{{-- now, tasks — задача машины (22.12.2026, `Workflow\Now`): срок с исполнителями у шага и «⋯» с передачей. --}}
+@props(['flow', 'now' => null, 'tasks' => []])
 @php
     use App\Offers\RepriceFlow;
     use App\Support\{Ago, Money};
@@ -28,21 +29,24 @@
         $answer === RepriceFlow::WAIT ? 'ответить поставщику' : null,
     ]));
 @endphp
-<div class="step step--current">
+@php $mine = $now && $now->task->kind === \App\Tasks\Kind::Reprice; @endphp
+<div class="step step--current" @if ($mine) data-now="{{ $now->todo }}" @endif>
     <span class="step-dot"></span>
     <div class="step-body">
         <div class="step-head !flex-nowrap !items-start">
             <span class="step-title min-w-0 flex-1">Переоценка</span>
-            @if ($letter || ($answer && $answer !== RepriceFlow::DONE))
+            @if ($mine)<x-task.owner :tasks="[$now->task]"/>@endif
+            @if ($mine || $letter || ($answer && $answer !== RepriceFlow::DONE))
                 <x-ui.more :id="$menu" class="ml-auto mt-0.5 shrink-0">
-                    <div class="menu-group">
+                    @if ($mine)<x-task.menu :tasks="$tasks" :offer="$offer"/>@endif
+                    @if ($letter || ($answer && $answer !== RepriceFlow::DONE))<div class="menu-group">
                         @if ($letter)
                             <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $letters }}"><x-ui.icon name="mail" class="size-4"/>Письмо поставщика</button>
                         @endif
                         @if ($answer && $answer !== RepriceFlow::DONE)
                             <form method="post" action="/offers/{{ $n }}/reprices/{{ $reprice->id }}/answered" class="contents">@csrf<button class="menu-item w-full" role="menuitem"><x-ui.icon name="phone" class="size-5"/>Ответили не письмом</button></form>
                         @endif
-                    </div>
+                    </div>@endif
                 </x-ui.more>
             @endif
         </div>

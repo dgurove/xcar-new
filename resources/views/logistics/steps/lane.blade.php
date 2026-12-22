@@ -1,6 +1,7 @@
 {{-- Под шагом в дорожке «Вывоз» CRM (`x-logistics.steps`): исполнителя нового вывоза — «Выбрать» (окно «Назначить вывоз»). --}}
 @if ($s['key'] === 'executor' && $s['status'] === 'current' && $t->state === \App\Logistics\TransportState::New)
-    <x-ui.button type="button" size="sm" class="mt-2" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $sheet }}:open">Выбрать</x-ui.button>
+    {{-- «Назначить исполнителя» уже главной кнопкой текущего шага (`x-route.path`, 22.12.2026) — здесь серой. --}}
+    <x-ui.button type="button" size="sm" :variant="request()->attributes->get('assign-lead') ? 'secondary' : 'primary'" class="mt-2" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $sheet }}:open">Выбрать</x-ui.button>
 @endif
 {{-- Менеджер забирает сам (30.11.2026, владелец: «как прожать, что вывоз осуществлён») — «Забрал» за него, как его кнопка на сайте. --}}
 @if ($s['key'] === 'picked' && $s['status'] === 'current' && $t->isSelfPickup() && $t->executor && auth()->user()?->canEditDeals() && $t->saleOffer())

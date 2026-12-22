@@ -1183,6 +1183,11 @@ class MailController
         $vehicle = $thread->vehicle;
         $templates = $this->scope === Scope::Park && $mode !== 'forward' ? Template::replies($message->intent) : collect();
         $template = $request->query('template') ? $templates->firstWhere('id', (int) $request->query('template')) : null;
+        // Поставщик спрашивает про вывоз — черновик по факту (22.12.2026, `PickupMail::answer`).
+        if ($mode === 'reply' && $this->scope === Scope::Offers && $thread->offer && blank(strip_tags((string) ($defaults['body'] ?? '')))
+            && ($fact = \App\Logistics\PickupMail::answer($thread->offer, $message))) {
+            $defaults['body'] = Template::html($fact);
+        }
         if ($template) {
             // Адресаты, тема и цитата — ответа, как без шаблона; шаблон даёт только текст.
             $defaults['body'] = $composer->replyWith($message, $sender, $template, $vehicle ? self::vehiclePlaceholders($vehicle) : [])['body'];

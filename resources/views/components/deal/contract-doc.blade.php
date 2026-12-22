@@ -11,7 +11,9 @@
      - отправлен — под строкой «Приложить подписанный» | «Отозвать» (`ShowToManager::recallContract`, заполненный файл убирает); отправлен ли — словом подписи
        «Договор» (`x-deal.doc-cap` в `x-deal.money`).
      `attach` — «Приложить подписанный» кнопкой (19.11.2026; прежде скрепкой справа). `note` — состояние второй строкой (пункт шага). --}}
-@props(['deal', 'attach' => false, 'note' => null, 'noteTone' => 'muted'])
+{{-- lead — договор в текущем шаге оплаты (`x-deal.send-task`, 22.12.2026): «Продажа» ниже его строку не повторяет; calm — не дело шага:
+     кнопки серые, лаймовая в шаге одна. --}}
+@props(['deal', 'attach' => false, 'note' => null, 'noteTone' => 'muted', 'lead' => false, 'calm' => false])
 @php
     use App\Offers\ContractEdit;
     $contract = \App\Offers\DealContract::for($deal);
@@ -32,8 +34,14 @@
     $title = $contract->isTemplate() ? 'Шаблон договора и акта' : 'Договор'.($doc->number() ? ' № '.$doc->number() : ' купли-продажи');
     $name = preg_replace('/\.pdf$/', '', $doc->fileName());
     $sheet = 'contract-edit-'.$deal->id;
+    $leads = request()->attributes->get('contract-doc-lead', []);
+    $repeat = ! $lead && isset($leads[$deal->id]);
+    if ($lead) {
+        request()->attributes->set('contract-doc-lead', $leads + [$deal->id => true]);
+    }
+    $accent = $calm ? 'btn-quiet' : 'btn-accent';
 @endphp
-@if ($edited || ! $contract->missing())
+@if (! $repeat && ($edited || ! $contract->missing()))
     <div class="contents">
         <x-deal.doc-row :href="$base.'/dkp.pdf'" :title="$title" :name="$isPdf ? 'dkp.pdf' : 'dkp.docx'" :bytes="$original?->size" :file="$name.'.pdf'" id="dkp-row-{{ $deal->id }}">
             {{-- Отправлен ли — словом подписи «Договор» над блоком (`x-deal.doc-cap`, 19.11.2026); здесь — только свойство файла. --}}
@@ -74,7 +82,7 @@
         @elseif (! $sent && $staff && $deal->buyer_id)
             <div class="send-under send-pair">
                 @if ($canEdit && ! $edited)
-                    <button type="button" class="btn btn-accent btn-s gap-2" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $sheet }}:open"><x-ui.icon name="edit" class="size-4"/>Заполнить…</button>
+                    <button type="button" class="btn {{ $accent }} btn-s gap-2" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $sheet }}:open"><x-ui.icon name="edit" class="size-4"/>Заполнить…</button>
                 @endif
                 {{-- Поставщик не согласовал — отправлять рано (11.12.2026, `Deal::awaitsSupplier`): слово — у подписи «Договор». --}}
                 {{-- Реквизиты покупателя не проверены — «Проверить и отправить» (26.11.2026, `x-deal.buyer-check`). --}}
@@ -82,11 +90,11 @@
                 @elseif ($deal->rewardBlocks())
                     <x-deal.reward-first :deal="$deal"/>
                 @elseif ($deal->contract?->needsBuyerCheck())
-                    <x-deal.buyer-check :deal="$deal" then="contract" label="Отправить менеджеру" @class(['btn-quiet' => $canEdit && ! $edited])/>
+                    <x-deal.buyer-check :deal="$deal" then="contract" label="Отправить менеджеру" @class(['btn-quiet' => $calm || ($canEdit && ! $edited)])/>
                 @else
                 <form method="post" action="{{ $base }}/contract/show" class="contents">
                     @csrf
-                    <button type="submit" @class(['btn btn-s gap-2', 'btn-quiet' => $canEdit && ! $edited, 'btn-accent' => ! ($canEdit && ! $edited)])><x-ui.icon name="send" class="size-4"/>{{ $edited || ! $canEdit ? 'Отправить менеджеру' : 'Отправить как есть' }}</button>
+                    <button type="submit" @class(['btn btn-s gap-2', 'btn-quiet' => $calm || ($canEdit && ! $edited), 'btn-accent' => ! $calm && ! ($canEdit && ! $edited)])><x-ui.icon name="send" class="size-4"/>{{ $edited || ! $canEdit ? 'Отправить менеджеру' : 'Отправить как есть' }}</button>
                 </form>
                 @endif
             </div>

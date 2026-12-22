@@ -188,6 +188,31 @@ Artisan::command('tabs:index {--force : собрать, даже если тол
     $lifted && $this->info('Заморозок снято: '.$lifted);
 })->purpose('Собрать раскладку вкладок (offer_tab_index)');
 
+// Застрявший ход получения (22.12.2026, `PassTurnOnContact::stuck`): менеджер забирает сам, контакт видит, а ход наш и задачи ни у кого.
+Artisan::command('deals:stuck-turns {--apply : отдать ход менеджеру (просьба и сообщение в чат), без него — список}', function () {
+    foreach (\App\Offers\PassTurnOnContact::stuck() as $deal) {
+        $this->line($deal->offer->number.' '.$deal->offer->titleWithYear().', '.$deal->buyer->shortName().', '.$deal->offer->stage()->name);
+        $this->option('apply') && \App\Offers\PassTurnOnContact::shown($deal);
+    }
+})->purpose('Сделки на получении, где ход застрял у нас');
+
+// Задача и «Ход сделки» говорят одно (22.12.2026, `Workflow\Now`): по каждой открытой задаче рисует окно машины глазами исполнителя и
+// ищет в текущем шаге её дело (`data-now`) и живую кнопку. Промахи — таблицей; есть промахи — код 1. Гонять перед выкладкой правок хода
+// сделки. Только читает.
+Artisan::command('tasks:audit {--kind= : только этот вид} {--show : и ровные строки}', function (\App\Tasks\Audit $audit) {
+    $rows = $audit($this->option('kind') ?: null);
+    $bad = $rows->reject(fn ($r) => $r['ok']);
+    foreach ($rows->groupBy('kind') as $kind => $list) {
+        $this->line(sprintf('%-16s %3d, мимо %d', $kind, $list->count(), $list->reject(fn ($r) => $r['ok'])->count()));
+    }
+    foreach ($this->option('show') ? $rows : $bad as $r) {
+        $this->line(($r['ok'] ? '  ' : '✗ ').$r['number'].' '.$r['key'].' — '.$r['why']);
+    }
+    $this->info('Задач по машинам '.$rows->count().', мимо шага '.$bad->count());
+
+    return $bad->isEmpty() ? 0 : 1;
+})->purpose('Проверить, что действие каждой задачи стоит в ходе сделки');
+
 // Задачи (13.12.2026, `App\Tasks\Sync`): сверка со всем состоянием. Первый прогон после выкладки — `tasks:sync --silent` (не в
 // миграции: гонка с воркерами), `--dry` — посмотреть по людям и откатить.
 Artisan::command('tasks:sync {--dry : показать по людям и ничего не записать} {--silent : без пушей и живых обновлений}', function () {

@@ -86,24 +86,21 @@ class TasksSyncTest extends TestCase
         $this->assertSame(0, Task::open()->staff()->where('offer_id', $offer->id)->count());
     }
 
-    public function test_one_task_per_car_per_person(): void
+    /** Дела одной машины — по очереди (22.12.2026): письмо раньше шага, тихое громкого не держит, вывоз — своей дорожкой. */
+    public function test_one_task_per_car_in_turn(): void
     {
         $liza = User::create(['name' => 'Лиза', 'phone' => '79000000003', 'roles' => [Role::Moderator], 'approved_at' => now()]);
         $alina = User::create(['name' => 'Алина', 'phone' => '79000000004', 'roles' => [Role::Moderator], 'approved_at' => now()]);
-        $owners = new Owners;
         $plan = Sync::plan([
-            new Draft(key: 'a', kind: Kind::Reply, title: 'Прочитать', offerId: 5, users: [$liza->id]),
-            new Draft(key: 'b', kind: Kind::Cdek, title: 'СДЭК', offerId: 5, users: [$liza->id]),
-            new Draft(key: 'c', kind: Kind::Cdek, title: 'СДЭК', offerId: 6, users: [$liza->id]),
-            new Draft(key: 'd', kind: Kind::Contract, title: 'Договор', offerId: 5, users: [$liza->id, $alina->id]),
-            new Draft(key: 'e', kind: Kind::PickupMail, title: 'Письмо про вывоз', offerId: 5, users: [$liza->id]),
-        ], $owners);
-        $this->assertArrayHasKey('a', $plan);
-        // Общая задача: у Лизы по этой машине уже есть — остаётся только у Алины.
-        $this->assertSame([$alina->id], $plan['d'][1]);
-        // Вывоз — своё место (14.12.2026): за делом сделки того же человека не прячется, но второе дело вывоза по машине — нет.
-        $this->assertArrayHasKey('b', $plan, 'вывоз не прячется за делом сделки');
-        $this->assertArrayNotHasKey('e', $plan, 'по той же машине у того же человека — одно дело вывоза');
-        $this->assertArrayHasKey('c', $plan);
+            new Draft(key: 'contract', kind: Kind::Contract, title: 'Договор', offerId: 5, users: [$alina->id]),
+            new Draft(key: 'reply', kind: Kind::Reply, title: 'Прочитать', offerId: 5, users: [$liza->id]),
+            new Draft(key: 'mail', kind: Kind::PickupMail, title: 'Письмо про вывоз', offerId: 5, users: [$liza->id]),
+            new Draft(key: 'cdek', kind: Kind::Cdek, title: 'СДЭК', offerId: 5, users: [$liza->id]),
+            new Draft(key: 'assign', kind: Kind::PickupAssign, title: 'Исполнитель', offerId: 5, users: [$liza->id]),
+            new Draft(key: 'payout', kind: Kind::Payout, title: 'Оплатить', offerId: 6, users: [$liza->id]),
+            new Draft(key: 'check', kind: Kind::PayCheck, title: 'Проверить', offerId: 6, users: [$alina->id]),
+        ], new Owners);
+        $this->assertSame(['reply', 'assign', 'check'], array_values(array_intersect(['reply', 'mail', 'contract', 'assign', 'cdek', 'check', 'payout'], array_keys($plan))));
+        $this->assertSame([$liza->id], $plan['reply'][1]);
     }
 }

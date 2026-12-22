@@ -7,6 +7,7 @@ use App\Tasks\Actions\CancelTask;
 use App\Tasks\Actions\CreateTask;
 use App\Tasks\Actions\FinishTask;
 use App\Tasks\Actions\PassTask;
+use App\Tasks\Actions\SnoozeTask;
 use App\Tasks\Owners;
 use App\Tasks\Task;
 use Illuminate\Http\Request;
@@ -14,7 +15,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * Делегирование (13.12.2026): «Передать…» — задачу другим (свою — любой сотрудник, чужую — админ), «Поручить» — задача руками
- * (текст, кому, срок), «Готово» и «Отменить» у поручения. Системную закрыть руками нельзя: она уходит сама, когда дело сделано.
+ * (текст, кому, срок), «Готово» и «Отменить» у поручения, «Отложить…» с причиной. Системную закрыть руками нельзя: она уходит сама, когда дело сделано.
  */
 final class TaskActionController
 {
@@ -54,6 +55,26 @@ final class TaskActionController
         $pass($task, $request->user(), $users, $data['note'] ?? null, (bool) ($data['pin'] ?? false));
 
         return back()->with('toast', 'Передано: '.\App\Users\User::whereIn('id', $users)->get()->map->shortName()->implode(', '));
+    }
+
+    /** «Отложить…» с причиной (22.12.2026, `SnoozeTask`); `when=now` — вернуть отложенную сейчас. */
+    public function snooze(Request $request, Task $task, SnoozeTask $snooze)
+    {
+        abort_unless($task->snoozableBy($request->user()), 403);
+        if ($request->input('when') === 'now') {
+            $snooze($task, $request->user(), null);
+
+            return back()->with('toast', 'Задача возвращена');
+        }
+        $data = $request->validate([
+            'when' => ['required', 'in:d1,d3,d7,date'],
+            'until' => ['nullable', 'required_if:when,date', 'date', 'after:today', 'before:+6 months'],
+            'why' => ['required', 'string', 'max:240'],
+        ], ['why.required' => 'Почему откладываем', 'until.required_if' => 'До какого дня', 'until.after' => 'День уже прошёл', 'until.before' => 'Не дальше полугода']);
+        $until = SnoozeTask::until($data);
+        $snooze($task, $request->user(), $until, trim($data['why']));
+
+        return back()->with('toast', 'Отложено до '.\App\Support\Ago::at($until, words: false));
     }
 
     public function done(Request $request, Task $task, FinishTask $finish)

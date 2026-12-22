@@ -10,6 +10,7 @@ Route::get('/', [TaskController::class, 'index'])->name('tasks.home');
 Route::middleware('ability:canEditDeals')->group(function () {
     Route::post('/tasks', [TaskActionController::class, 'create']);
     Route::post('/tasks/{task}/pass', [TaskActionController::class, 'pass'])->whereNumber('task');
+    Route::post('/tasks/{task}/snooze', [TaskActionController::class, 'snooze'])->whereNumber('task');
     Route::post('/tasks/{task}/done', [TaskActionController::class, 'done'])->whereNumber('task');
     Route::post('/tasks/{task}/cancel', [TaskActionController::class, 'cancel'])->whereNumber('task');
 });

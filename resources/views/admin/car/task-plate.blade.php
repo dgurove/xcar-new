@@ -1,6 +1,6 @@
 {{-- Шторки задач машины — на странице и в окне машины (14.12.2026: блока задач над ходом сделки больше нет, владелец выбрал макет —
      кто и сколько висит справа у шага «Хода сделки» и «Вывоза», `x-task.owner`). Пункты «⋯» хода (`x-route.path`) открывают их:
-     «Передать задачу…» (`tasks.pass-sheet`), «Отменить поручение» (переспрос и отправка), «Поручить…» (`tasks.new-sheet`). --}}
+     «Передать задачу…» (`tasks.pass-sheet`), «Отложить» (`tasks.snooze-sheet`), «Отменить поручение» (переспрос и отправка), «Поручить…» (`tasks.new-sheet`). --}}
 @php
     $me = auth()->user();
     $newSheet ??= true;
@@ -15,6 +15,7 @@
 @endphp
 @foreach ($tasks as $task)
     @if ($task->passableBy($me))@include('tasks.pass-sheet', ['task' => $task, 'staff' => $staff()])@endif
+    @if ($task->snoozableBy($me) && ! $task->snoozed())@include('tasks.snooze-sheet', ['task' => $task])@endif
     @if ($task->cancellableBy($me))
         <form method="post" action="/tasks/{{ $task->id }}/cancel" class="hidden" data-controller="autosubmit" data-action="task-cancel-{{ $task->id }}:open@window->autosubmit#submit" data-turbo-confirm="Отменить поручение?" data-turbo-confirm-label="Отменить поручение" data-turbo-confirm-danger>@csrf</form>
     @endif

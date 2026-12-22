@@ -6,7 +6,8 @@
      разница — подписи кнопок (`ExtraAsk::labels`). Сделанное — серой строкой, что впереди — «Потом: …».
      Менеджер сам попросил «Доп. запрос…» (27.11.2026, `Offers\ExtraWant`, вариант 4б по макетам): шаг «Доп. запрос менеджера» — что
      отметил, кто и когда, его комментарий; «Написать доп. запрос» — окно письма с его галками, «Не запрашивать…» — ему в чат почему. --}}
-@props(['ask', 'deal'])
+{{-- now, tasks — задача машины (22.12.2026, `Workflow\Now`): срок с исполнителями у шага и «⋯» с передачей. --}}
+@props(['ask', 'deal', 'now' => null, 'tasks' => []])
 @php
     use App\Offers\ExtraAsk;
     use App\Support\Ago;
@@ -26,14 +27,17 @@
         $ask->asks_manager && $phase !== ExtraAsk::MANAGER ? (in_array($phase, [ExtraAsk::WANTED, ExtraAsk::SUPPLIER], true) ? 'его решение' : 'решение менеджера') : null,
     ]));
 @endphp
-<div class="step step--current">
+@php $mine = $now && $now->task->kind === \App\Tasks\Kind::Extra; @endphp
+<div class="step step--current" @if ($mine) data-now="{{ $now->todo }}" @endif>
     <span class="step-dot"></span>
     <div class="step-body">
         <div class="step-head !flex-nowrap !items-start">
             <span class="step-title min-w-0 flex-1">{{ $phase === ExtraAsk::WANTED ? 'Доп. запрос менеджера' : 'Дополнительная просьба' }}</span>
-            @if ($phase !== ExtraAsk::WANTED)
+            @if ($mine)<x-task.owner :tasks="[$now->task]"/>@endif
+            @if ($mine || $phase !== ExtraAsk::WANTED)
             <x-ui.more :id="$menu" class="ml-auto mt-0.5 shrink-0">
-                <div class="menu-group">
+                @if ($mine)<x-task.menu :tasks="$tasks" :offer="$offer"/>@endif
+                @if ($phase !== ExtraAsk::WANTED)<div class="menu-group">
                     @if ($ask->message_id)
                         <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $letters($ask->message_id) }}"><x-ui.icon name="mail" class="size-4"/>Письмо с просьбой</button>
                     @endif
@@ -43,7 +47,7 @@
                     @else
                         <form method="post" action="/offers/{{ $n }}/extra-asks/{{ $ask->id }}/reopen" class="contents">@csrf<button class="menu-item w-full" role="menuitem"><x-ui.icon name="undo" class="size-5"/>Вопрос не решён</button></form>
                     @endif
-                </div>
+                </div>@endif
             </x-ui.more>
             @endif
         </div>

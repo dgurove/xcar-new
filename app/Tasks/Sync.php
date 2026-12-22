@@ -107,7 +107,7 @@ final class Sync
             ->when($ids !== null, fn ($q) => $q->whereIn('offer_id', $ids ?: [0]))->pluck('todo', 'offer_id')
             ->map(fn ($t) => json_decode($t, true))->all();
 
-        // Порядок — чьё дело главнее у человека по одной машине (`dedupe`): согласование, дело сделки, вывоз, гараж, деньги.
+        // Порядок — чьё дело по одной машине первое при равной очереди (`plan`, `Kind::turn`): согласование, дело сделки, вывоз, гараж, деньги.
         return [
             ...Approvals::drafts($ids),
             ...Deals::drafts($todos),
@@ -143,11 +143,16 @@ final class Sync
             // С какого момента — не знает источник (пачка из писем): с открытия задачи, иначе срок ехал бы за часами.
             $fields = self::fields($draft, $owners, $task ? ($task->since ?? $task->created_at) : now());
             if ($task) {
+                // Откладывали (`SnoozeTask`) — срок не раньше дня возврата: вернулась сегодняшней, а не «просрочено 19 дней».
+                if ($task->snoozed_until && ! empty($fields['due_at']) && $task->snoozed_until->gt($fields['due_at'])) {
+                    $fields['due_at'] = $task->snoozed_until->copy()->setTimezone('Europe/Moscow')->setTime(19, 0)->setTimezone(config('app.timezone'));
+                }
                 // jsonb хранит ключи своим порядком — та же кнопка другим порядком не правка.
                 if ($task->action == $fields['action']) {
                     unset($fields['action']);
                 }
-                $task->fill($fields);
+                // Вид — тоже из правил: дело того же ключа могли отнести к другой стопке (22.12.2026).
+                $task->fill($fields + ['kind' => $draft->kind]);
                 // Срок отодвинулся (новый срок шага) — просрочку снова можно сказать.
                 if ($task->isDirty('due_at') && $task->due_at?->isFuture()) {
                     $task->overdue_sent_at = null;
@@ -191,39 +196,45 @@ final class Sync
     }
 
     /**
-     * Черновики → ключ → [черновик, люди]. Одна машина — одна задача у человека (владелец: «только текущее действие»): дело
-     * поменьше по той же машине ждёт, пока у человека есть главное (порядок источников — `drafts`); никого не осталось — не
-     * открывается. Пачки и дела менеджеров не сводятся.
+     * Черновики → ключ → [черновик, люди]. Одна машина — одна задача (22.12.2026, владелец: «делать задачи по очереди»; с 13.12 — одна у
+     * человека, и по 15 машинам висело по две у разных людей, а в ходе сделки — третье): какое дело первое — `Kind::turn`, внутри
+     * очереди — порядок источников (`drafts`); следующее открывается, когда это сделано. Своя очередь — у дорожки вывоза (исполнитель,
+     * СДЭК). Пачки, закупки и дела менеджеров не сводятся.
      *
      * @param  list<Draft>  $drafts
      * @return array<string, array{0: Draft, 1: list<int>}>
      */
     public static function plan(array $drafts, Owners $owners): array
     {
+        // Устойчиво: при равной очереди — порядок источников.
+        usort($drafts, fn (Draft $a, Draft $b) => self::turn($a) <=> self::turn($b));
         $plan = [];
         $busy = [];
         foreach ($drafts as $draft) {
             if (isset($plan[$draft->key])) {
                 continue;
             }
-            $users = $owners->for($draft);
             if ($draft->offerId && $draft->kind !== Kind::Manager) {
-                // Одно дело на машину у человека — своё у сделки и своё у вывоза (14.12.2026): у вывоза в окне машины свой исполнитель
-                // (`x-task.owner` у шага «Вывоза»), и задача вывоза не прячется за делом сделки того же человека (машины Каркаде
-                // целиком у Андрея: «Назначить исполнителя вывоза» пропадало за «Заявкой Каркаде»).
-                $slot = $draft->offerId.($draft->kind->lane() ? ':lane' : '');
-                $users = array_values(array_filter($users, fn (int $u) => ! isset($busy[$slot][$u])));
-                if (! $users) {
+                $slot = $draft->offerId.($draft->kind->lane() && $draft->kind !== Kind::PickupMail ? ':lane' : '');
+                if (isset($busy[$slot])) {
                     continue;
                 }
-                foreach ($users as $u) {
-                    $busy[$slot][$u] = true;
-                }
+                $busy[$slot] = true;
             }
-            $plan[$draft->key] = [$draft, $users];
+            $plan[$draft->key] = [$draft, $owners->for($draft)];
         }
 
         return $plan;
+    }
+
+    /** Очередь черновика: тихое дело громкого не держит, отказ поставщика — раньше всего. */
+    private static function turn(Draft $draft): int
+    {
+        return match (true) {
+            $draft->quiet ?? $draft->kind->quiet() => 9,
+            str_ends_with($draft->key, ':reply:declined') => 0,
+            default => $draft->kind->turn(),
+        };
     }
 
     /** Поля задачи из черновика: срок по норме вида, тихая — без срока. @return array<string, mixed> */

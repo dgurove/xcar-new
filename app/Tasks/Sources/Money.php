@@ -39,8 +39,14 @@ final class Money
         $claimed = Payment::where('state', PaymentState::Claimed)->whereNull('voided_at')
             ->whereHas('invoice', fn ($i) => $scope($i->crmMoney()))->with(['invoice.deal.offer', 'invoice.creditDeal.offer'])->get();
         foreach ($claimed as $payment) {
+            // Проверяем не мы (ПРАЙМ — выписка, у Р.О.С. нет документа, `Payment::staffChecks`) — кнопок у заявки нет, и задачи нет
+            // (22.12.2026).
+            if (! $payment->staffChecks()) {
+                continue;
+            }
             $deal = $payment->invoice?->deal ?? $payment->invoice?->creditDeal;
-            $out[] = new Draft(key: 'money:'.$payment->id.':claimed', kind: Kind::PayCheck,
+            // Подбор принимает только тот, кому можно (`FeeTakers`): «Проверить оплату подбора», а не Алине, у которой кнопок нет.
+            $out[] = new Draft(key: 'money:'.$payment->id.':claimed', kind: $payment->invoice?->kind === \App\Billing\ChargeKind::Selection ? Kind::FeeCheck : Kind::PayCheck,
                 title: 'Проверить оплату '.Rub::rub((float) $payment->amount),
                 offerId: $deal?->offer_id, dealId: $deal?->id, vendorId: $deal?->offer?->vendor_id, since: $payment->created_at,
                 stepDue: $payment->created_at?->copy()->addDay(), action: $deal ? null : ['label' => 'Открыть', 'href' => '/work/money?peek='.$payment->invoice_id, 'window' => 's'.$payment->invoice_id]);

@@ -11,6 +11,11 @@
     $words = $letter ? (\App\Offers\InsurerReplies::words($letter) ?: 'Письмо без текста') : '';
     $at = $offer ? '/offers/'.$offer->number.'/letters?at='.$letter->id : null;
 @endphp
+{{-- Это же письмо — шагом «Хода сделки» (`Workflow\Now`, 22.12.2026): второй раз не показываем. --}}
+@php
+    $letter = $letter && $offer && \App\Support\Surface::current() === \App\Support\Surface::Crm && $offer->position(\App\Workflow\Track::Sale)
+        && \App\Workflow\Now::of($offer)?->letter()?->is($letter) ? null : $letter;
+@endphp
 @if ($letter)
     <div {{ $attributes->class('reply-card rounded-(--radius-m) bg-surface-2 p-3') }}>
         <div class="flex flex-wrap items-baseline gap-x-2">

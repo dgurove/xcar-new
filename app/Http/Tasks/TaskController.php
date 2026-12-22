@@ -136,7 +136,7 @@ final class TaskController
     /** Числа пилюль: открытые, без тихих. @return array<string, int> */
     private function counts(User $user): array
     {
-        $loud = fn (Builder $q) => $q->where('quiet', false)->count();
+        $loud = fn (Builder $q) => $q->where('quiet', false)->awake()->count();
 
         return array_filter([
             'mine' => $loud(Task::open()->staff()->of($user)),
@@ -151,6 +151,9 @@ final class TaskController
      */
     public static function tier(Task $t): int
     {
+        if ($t->snoozed()) {
+            return 10;
+        }
         if ($t->quiet) {
             return 9;
         }
@@ -183,7 +186,13 @@ final class TaskController
      */
     public static function stacks(Collection $tasks): array
     {
-        $out = ['work' => [], 'quiet' => []];
+        $out = ['work' => [], 'quiet' => [], 'snoozed' => []];
+        // Отложенные (`SnoozeTask`, 22.12.2026) — одной стопкой в конце, ближайшие к возврату первыми.
+        [$snoozed, $tasks] = $tasks->partition(fn (Task $t) => $t->snoozed());
+        if ($snoozed->isNotEmpty()) {
+            $list = $snoozed->sortBy(fn (Task $t) => $t->snoozed_until->getTimestamp())->values();
+            $out['snoozed'][] = ['title' => 'Отложено', 'icon' => 'wait'] + self::stack('snoozed', $list);
+        }
         foreach ($tasks->groupBy(fn (Task $t) => $t->kind->value) as $list) {
             $list = self::ordered($list);
             $first = $list->first();
@@ -196,10 +205,12 @@ final class TaskController
                 $out[$section][] = ['count' => $count, 'peek' => $peek] + self::stack($first->kind->value, $list);
             }
         }
-        foreach ($out as &$section) {
+        foreach (['work', 'quiet'] as $name) {
+            $section = &$out[$name];
             usort($section, fn ($a, $b) => [self::tier($a['tasks']->first()), $a['tasks']->first()->due_at?->getTimestamp() ?? PHP_INT_MAX]
                 <=> [self::tier($b['tasks']->first()), $b['tasks']->first()->due_at?->getTimestamp() ?? PHP_INT_MAX]);
         }
+        unset($section);
 
         return array_filter($out);
     }
@@ -218,7 +229,9 @@ final class TaskController
         $out = [];
         foreach ($by as $id => $row) {
             // Число — дела со сроком, как у пилюль: «Без срока» (тихие) у человека в конце стопки, но не в счёт.
-            $out[] = ['count' => $row['tasks']->where('quiet', false)->count()] + self::stack('u'.$id, self::ordered($row['tasks']), $row['user']);
+            // Отложенные — тоже не в счёт, их число — второй строкой (`snoozed`).
+            $asleep = $row['tasks']->filter(fn (Task $t) => $t->snoozed())->count();
+            $out[] = ['count' => $row['tasks']->where('quiet', false)->reject(fn (Task $t) => $t->snoozed())->count(), 'snoozed' => $asleep] + self::stack('u'.$id, self::ordered($row['tasks']), $row['user']);
         }
         // Первыми — у кого больше просроченного, дальше — у кого больше дел.
         usort($out, fn ($a, $b) => [$b['late'], $b['count']] <=> [$a['late'], $a['count']]);
@@ -384,6 +397,9 @@ final class TaskController
     public static function when(Task $t): array
     {
         $span = fn (int $s) => self::span($s);
+        if ($t->snoozed()) {
+            return ['до '.$t->snoozed_until->copy()->setTimezone('Europe/Moscow')->format('d.m'), ''];
+        }
         if ($t->quiet || ! $t->due_at) {
             return [$t->since ? $span((int) $t->since->diffInSeconds(now(), true)) : '', ''];
         }

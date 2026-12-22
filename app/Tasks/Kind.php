@@ -63,6 +63,23 @@ enum Kind: string
         return in_array($this, [self::PickupAssign, self::Cdek, self::PickupMail], true);
     }
 
+    /**
+     * Очередь дел одной машины (22.12.2026, владелец: «делать задачи по очереди, чтобы не было такого, что кликаешь по задаче, а в ходе
+     * сделки другое»): меньше — раньше. Решение и отказ держат всё остальное, дальше письмо поставщика (ждёт ответа), потом дело шага и
+     * деньги; тихое — последним. Дорожка вывоза — своей очередью (`lane`), кроме письма о вывозе: оно — письмо поставщика.
+     */
+    public function turn(): int
+    {
+        return match ($this) {
+            self::TakeApprove, self::NewPrice, self::Unsorted => 0,
+            self::Reprice => 1,
+            self::Reply => 2,
+            self::PickupMail => 3,
+            self::PickupAssign => 4,
+            default => $this->quiet() ? 9 : 5,
+        };
+    }
+
     /** Строка «Кто что делает» без вида: всё, у чего исполнителя нет. */
     public const FALLBACK = 'fallback';
 
@@ -93,7 +110,7 @@ enum Kind: string
             self::Reward => 'Назначить вознаграждение',
             self::FeeCheck => 'Проверить оплату подбора',
             self::TakeApprove => 'Согласовать «Беру в работу»',
-            self::Step => 'Шаг без своего дела',
+            self::Step => 'Прочее по сделкам',
             self::Unsorted => 'Разобрать письма',
             self::NewPrice => 'Новая цена продажи',
             self::BatchUnpriced => 'Оценить предложения',
@@ -133,7 +150,8 @@ enum Kind: string
         return match ($this) {
             self::Letter => 'Написать поставщику',
             self::Reply => 'Разобрать ответы',
-            self::Contract => 'Отправить договор',
+            // И отправить, и проверить подписанный (22.12.2026) — что именно, говорит строка машины.
+            self::Contract => 'Договор',
             self::AskConsent => 'Спросить менеджера',
             self::Requisites => 'Проверить реквизиты',
             self::Bill => 'Отправить счёт',

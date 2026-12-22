@@ -65,7 +65,7 @@ final class ShowToManager
             // Номер и дата счёта — днём отправки (`Numbering::assign`, 16.11.2026): до неё счёт без номера.
             Numbering::assign($invoice);
             $invoice->update(['shown_at' => now(), 'shown_by' => $by->id]);
-            $deal->offer->log(OfferEventType::Note, $by, ['text' => PayOffer::sent($invoice)]);
+            $deal->offer->log(OfferEventType::Note, $by, ['text' => $deal->buyer_id ? PayOffer::sent($invoice) : PayOffer::invoiceName($invoice).' передан покупателю']);
 
             return $invoice;
         });
@@ -90,7 +90,7 @@ final class ShowToManager
      */
     private function toChat(Deal $deal, Invoice $invoice): void
     {
-        if (! self::chats($invoice)) {
+        if (! $deal->buyer || ! self::chats($invoice)) {
             return;
         }
         $link = $invoice->openLink();

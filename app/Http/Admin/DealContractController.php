@@ -53,14 +53,15 @@ class DealContractController
     /** «Отправить менеджеру» у счёта сделки (16.11.2026): до того у менеджера «Счёт готовится». */
     public function showInvoice(Request $request, Deal $deal, \App\Billing\Invoice $invoice, \App\Offers\Actions\ShowToManager $show)
     {
-        abort_unless($invoice->deal_id === $deal->id && $deal->buyer_id, 404);
+        // Менеджера нет (гараж «Себе») — счёт покупателю отдают сами, здесь отмечают (22.12.2026, «Счёт передали покупателю» в шаге).
+        abort_unless($invoice->deal_id === $deal->id && ($deal->buyer_id || ($deal->staffLed() && ! $deal->viaSupplier())), 404);
         // Реквизиты покупателя в счёте — только проверенными (26.11.2026, `CheckBuyer`).
         if (\App\Offers\Actions\CheckBuyer::onInvoice($deal, $invoice)) {
             \App\Offers\Actions\CheckBuyer::gate($deal);
         }
         $show->invoice($deal, $invoice, $request->user());
 
-        return back()->with('toast', \App\Billing\PayOffer::sent($invoice->fresh()));
+        return back()->with('toast', $deal->buyer_id ? \App\Billing\PayOffer::sent($invoice->fresh()) : \App\Billing\PayOffer::invoiceName($invoice->fresh()).' передан покупателю');
     }
 
     /**

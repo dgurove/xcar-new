@@ -1188,7 +1188,9 @@ class Deal extends Model implements HasMedia
         }
         $stage ??= $this->offer?->position(Track::Sale)?->stage;
 
-        return (bool) $stage?->isPayStep();
+        // И на «Проверке оплаты» (22.12.2026): четыре машины в подготовке и продаже 53 дня висели задачей «Проверить оплату» — платить ещё
+        // некому и не за что.
+        return (bool) ($stage?->isPayStep() || $stage?->isPayCheck());
     }
 
     public function namesBuyer(): bool
@@ -1637,7 +1639,7 @@ class Deal extends Model implements HasMedia
      */
     public function paperTodo(): ?array
     {
-        if (! $this->isActive() || ! $this->hasContract() || ! $this->buyer_id || $this->isAuction() || ! $this->contract?->buyer_user_id) {
+        if (! $this->isActive() || ! $this->hasContract() || ! $this->buyer_id || $this->isAuction() || ! $this->contract?->buyer_user_id || ! $this->contractsTurn()) {
             return null;
         }
         $contract = $this->contract;
@@ -1650,7 +1652,12 @@ class Deal extends Model implements HasMedia
         if ($contract->buyer && Party::forUser($contract->buyer)->unreadFields()) {
             return $todo('contract:unread', 'Данные не распознались', 1, $fill);
         }
-        if ($contract->shown_at || ! DealContract::for($this)->sendable() || SignedContractPdf::files($this)->isNotEmpty()) {
+        // Подписанный пришёл, а шаг всё ждёт менеджера — проверить и принять (22.12.2026: три таких до двадцати дней не были ничьей задачей).
+        if (($signed = SignedContractPdf::files($this))->isNotEmpty()) {
+            return $this->contractStepNow()
+                ? $todo('contract:check', 'Проверить подписанный договор', 1, ['label' => 'Проверить', 'row' => true], $signed->max('created_at')) : null;
+        }
+        if ($contract->shown_at || ! DealContract::for($this)->sendable()) {
             return null;
         }
         $sale = $this->invoices->first(fn (Invoice $i) => $i->direction === 'issued' && $i->kind === ChargeKind::Sale && $i->state !== InvoiceState::Void);
@@ -1660,6 +1667,17 @@ class Deal extends Model implements HasMedia
         return $todo($paid ? 'contract:paid' : 'contract:unpaid', $paid ? 'Отправить договор: счёт оплачен' : 'Отправить договор', $paid ? 2 : 3,
             ['label' => 'Отправить договор', 'post' => '/work/deals/'.$this->id.'/contract/show', 'confirm' => 'Отправить договор менеджеру?'],
             $contract->ready_at ?? $contract->updated_at);
+    }
+
+    /**
+     * Черёд ли договора (22.12.2026, владелец по Krone 553219/2026: задача «Отправить договор», а машину ещё не забрали — «задачи по
+     * очереди»; у Совкомбанка 54 договора из 56 отправлены после вывоза). Рано, пока поставщик не согласовал (`awaitsSupplier` — и сервер
+     * менеджеру его не отдаст) и на шаге получения. Бланк прямой сделки не отправляем никогда: он открыт менеджеру сам
+     * (`DealContract::blank`; владелец: «т-страхование это чисто для него, мы там не нажимаем отправить договор»).
+     */
+    public function contractsTurn(): bool
+    {
+        return ! $this->awaitsSupplier() && ! DealContract::for($this)->blank() && ! $this->offer?->position(Track::Sale)?->stage?->handsStep();
     }
 
     /**

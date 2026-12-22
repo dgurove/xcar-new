@@ -28,7 +28,7 @@ final class Counts
             $team = in_array($id, self::ownerIds(), true);
             $row = DB::table('tasks')->join('task_user', 'task_user.task_id', '=', 'tasks.id')
                 ->when($team, fn ($q) => $q->whereIn('task_user.user_id', Owners::staffIds()), fn ($q) => $q->where('task_user.user_id', $id))
-                ->whereNull('tasks.done_at')->where('tasks.quiet', false)
+                ->whereNull('tasks.done_at')->where('tasks.quiet', false)->where(Task::awake(...))
                 ->selectRaw('count(distinct tasks.id) filter (where tasks.due_at <= ?) as now, count(distinct tasks.id) filter (where tasks.due_at < ?) as late, count(distinct tasks.id) as total', [$end, now()])
                 ->first();
 
@@ -47,7 +47,7 @@ final class Counts
 
         return StaffCache::remember(self::key($id).':tabs', 30, function () use ($id) {
             $rows = DB::table('tasks')->join('task_user', 'task_user.task_id', '=', 'tasks.id')->where('task_user.user_id', $id)
-                ->whereNull('tasks.done_at')->where('tasks.quiet', false)->where('tasks.kind', '!=', Kind::Manager->value)
+                ->whereNull('tasks.done_at')->where('tasks.quiet', false)->where(Task::awake(...))->where('tasks.kind', '!=', Kind::Manager->value)
                 ->leftJoin('offer_tab_index as i', fn ($j) => $j->on('i.offer_id', '=', 'tasks.offer_id')->where('i.kind', 'deal'))
                 ->get(['tasks.kind', 'tasks.count', 'i.tab']);
             $out = [];

@@ -65,6 +65,28 @@ final class PickupMail
         return null;
     }
 
+    /**
+     * «А это вывезли?», «Когда вывезут?» — ответ по факту (22.12.2026: Совкомбанк спрашивает так по десятку машин, ответ сотрудник искал
+     * в «Вывозе»): забрали — когда, день назначен — какой. Факта нет — null: обещать нечего. Встаёт черновиком в поле ответа, уходит
+     * только «Отправить».
+     */
+    public static function answer(Offer $offer, Message $message): ?string
+    {
+        $words = InsurerReplies::own($message);
+        if (! str_contains($words, '?') || preg_match('/(?<!\p{L})(?:вывез|вывоз|забрал|забер[её]|заб[еи]ра)\p{L}*/iu', $words) !== 1) {
+            return null;
+        }
+        $t = Transport::where('car_id', $offer->car_id)->where('origin', 'sale')->where('kind', TransportKind::Pickup)
+            ->where('state', '!=', TransportState::Cancelled)->latest('id')->first();
+        $day = fn ($at) => $at->copy()->setTimezone('Europe/Moscow')->format('d.m');
+
+        return match (true) {
+            $t?->picked_at !== null => 'Добрый день! Автомобиль вывезли '.$day($t->picked_at).'.',
+            (bool) $t?->pickup_at?->isFuture() => 'Добрый день! Вывоз назначен на '.$day($t->pickup_at).'.',
+            default => null,
+        };
+    }
+
     /** Наше письмо в ветку, где ждёт письмо поставщика о вывозе, — ответили: дело гаснет. */
     public static function answered(Message $message): void
     {

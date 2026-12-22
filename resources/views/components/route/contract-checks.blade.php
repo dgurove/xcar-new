@@ -32,7 +32,7 @@
         <x-route.step-check :mark="$mark($word[1] ?? null)" label="Наш договор" :state="$word[0] ?? null">
             <div class="list">
                 @if ($ready)
-                    <x-deal.contract-doc :deal="$deal" :note="$word[0] ?? null" :note-tone="$tone($word[1] ?? null)"/>
+                    <x-deal.contract-doc :deal="$deal" :calm="$hasSigned" :note="$word[0] ?? null" :note-tone="$tone($word[1] ?? null)"/>
                 @elseif ($canEdit && $deal->isActive())
                     <x-deal.contract-gaps-sheet :deal="$deal" :note="$word[0] ?? 'нужны данные'" :note-tone="$tone($word[1] ?? 'bad')"/>
                 @endif

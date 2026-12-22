@@ -9,7 +9,7 @@ const port = process.env.PORT || '8012';
 const base = (host) => `http://${host}.xcar.localhost:${port}`;
 const only = process.argv.slice(2);
 const deals = only.length ? only.map((id) => ({ id })) : JSON.parse(execFileSync('php', ['artisan', 'tinker', '--execute',
-    'echo json_encode(App\\Offers\\Deal::whereIn("state", ["active", "parallel"])->whereNotNull("buyer_id")->pluck("id")->map(fn ($id) => ["id" => $id])->all());'],
+    'echo json_encode(App\\Offers\\Deal::whereNull("closed_at")->whereNotNull("buyer_id")->pluck("id")->map(fn ($id) => ["id" => $id])->all());'],
 { encoding: 'utf8' }).trim().split('\n').pop());
 
 const browser = await chromium.launch();

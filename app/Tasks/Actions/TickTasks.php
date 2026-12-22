@@ -15,7 +15,7 @@ final class TickTasks
 {
     public function __invoke(): int
     {
-        $late = Task::open()->staff()->where('quiet', false)->whereNull('overdue_sent_at')->where('due_at', '<', now())
+        $late = Task::open()->staff()->awake()->where('quiet', false)->whereNull('overdue_sent_at')->where('due_at', '<', now())
             ->with('users')->orderBy('due_at')->limit(100)->get();
         foreach ($late as $task) {
             $task->forceFill(['overdue_sent_at' => now()])->save();

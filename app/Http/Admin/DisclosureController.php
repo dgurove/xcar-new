@@ -239,10 +239,14 @@ class DisclosureController
         // «Поставщик ошибся» (30.11.2026, была кнопкой плашки письма в ходе сделки, снятой 03.12.2026): письмо об отказе пропущено, сделка идёт — в «Историю».
         $mistake = $request->query('why') === 'mistake';
         $mistake && $deal->offer->log(\App\Offers\OfferEventType::Note, $request->user(), ['text' => 'Поставщик ошибся: письмо пропущено']);
+        // «Прочитано» у ответа на письмо шага, а исхода в нём нет, — снова ждём поставщика (22.12.2026): до того разбор закрывался, а отметка
+        // ответа (`reply_at`) оставалась, и восемь машин висели «Прочитать» с уже прочитанным письмом.
+        $waits = $request->boolean('read') && $deal->offer->unsetRelation('positions')->position(\App\Workflow\Track::Sale)?->setRelation('offer', $deal->offer)->replyHandled();
 
         // «Прочитано» из вкладки «Поставщик ответил» (30.11.2026, `Position::replyTodo`) — тот же разбор без показа.
         return back(fallback: '/work/deals/'.$deal->id)->with('toast', match (true) {
             $mistake => 'Письмо пропущено',
+            $waits => 'Письмо прочитано, ждём поставщика',
             $request->boolean('read') => 'Письмо прочитано',
             default => 'Менеджеру ничего не показано',
         });

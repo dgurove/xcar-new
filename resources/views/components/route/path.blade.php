@@ -31,8 +31,16 @@
     // «Ждём менеджера», вывоза — у шага «Вывоза».
     $taskStaff = auth()->user()?->canEditDeals() ?? false;
     $stepTasks = $taskStaff ? \App\Tasks\Task::openOnCar($offer->id) : collect();
-    $laneTasks = $stepTasks->filter(fn ($t) => $t->kind->lane());
-    $stepTasks = $stepTasks->reject(fn ($t) => $t->kind->lane());
+    // Что сделать сейчас (22.12.2026, `Workflow\Now`): задача и шаг говорят одно — заголовком, сроком, лаймовой кнопкой. Письмо
+    // поставщика — своим шагом (`x-route.reply-step`), ответ на письмо самого шага — в шаге над исходами.
+    $now = $position->track === \App\Workflow\Track::Sale ? \App\Workflow\Now::of($offer) : null;
+    $letterStep = $now?->separate($position) ?? false;
+    $letterInside = $now?->letter() && ! $letterStep;
+    // Письмо о вывозе — своей строкой в блоке получения (`x-route.pickup-letter`): заголовок и срок шага — не о нём.
+    $nowElse = $now && str_starts_with($now->todo, 'letter-pickup:');
+    $nowTasks = $now && ! $nowElse ? [$now->task] : [];
+    // Менеджер сообщил об оплате по закрытой сделке (`Tasks\Sources\Money` `claimed`) — текущего шага у неё нет, заявка — шагом в конце.
+    $lateClaim = $now?->todo === 'claimed' && ! $deal ? \App\Billing\Payment::with('invoice')->find((int) explode(':', $now->task->key)[1]) : null;
     // Письмо поставщику о вывозе (Совкомбанк, `Logistics\PickupLetters`; 24.11.2026, владелец: «вкладка кричит, что мы должны
     // поставщику отправить акт, захожу — а там ждём оплату», «пока акт не отправлен, „Получение автомобиля“ не закрыт»): дело —
     // в блоке получения пути (блок с шагом «Забрать автомобиль», `Stage::handsStep`). Пройден — он без галки, с делом; текущий
@@ -145,6 +153,18 @@
     if ($checking) {
         $moves = collect();
     }
+    // Гаражная ещё не продана, а шаг уже «Проверка оплаты» (22.12.2026) — проверять нечего (`Position::todo`), кнопок нет.
+    $unsold = $deal && $stage->isPayCheck() && $deal->sellsFromGarage($stage);
+    if ($unsold) {
+        $moves = collect();
+    }
+    // На «Забрать автомобиль» исполнителя ещё нет (22.12.2026, владелец: всё нужное — в шаге): главное — назначить, той же шторкой
+    // дорожки «Вывоз»; «Менеджер забрал» — серой следом.
+    // Открыли из стопки вывоза — дорожка «Вывоз» стоит первой (`admin.offers.lanes`), кнопка — в ней.
+    $laneFirst = $compact && in_array(request('open'), ['pickup_assign', 'cdek'], true);
+    $noTrip = $deal && $stage->handsStep() && auth()->user()?->canEditDeals() && ($trip = $offer->pickup()) && $trip->state === \App\Logistics\TransportState::New && ! $trip->undecided ? $trip : null;
+    $assign = $laneFirst ? null : $noTrip;
+    $assign && request()->attributes->set('assign-lead', true);
     // «Назначить вознаграждение» — делом в ходе сделки (03.12.2026, владелец: «в ходе сделки у админа должно быть „Назначить
     // вознаграждение“, а не оплата поставщику»): сделка во вкладке вознаграждения (`DealTabs::rewardIds`: цена есть или деньги
     // пришли), правит деньги — кнопка шторки «Цена и вознаграждение» на любом шаге. Шаг оплаты без счёта и так ведёт туда же
@@ -200,19 +220,20 @@
     @endif
     @foreach ($path as $step)
         {{-- Переоценка встаёт на место текущего этапа: пройденные — выше, этап — следом за ней. --}}
-        @if ($reflow && $step['state'] === Path::CURRENT)<x-route.reprice-step :flow="$reflow"/>@endif
-        @if ($extra && $step['state'] === Path::CURRENT)<x-route.extra-step :ask="$extra" :deal="$deal"/>@endif
+        @if ($reflow && $step['state'] === Path::CURRENT)<x-route.reprice-step :flow="$reflow" :now="$now" :tasks="$stepTasks"/>@endif
+        @if ($letterStep && $step['state'] === Path::CURRENT)<x-route.reply-step :now="$now" :offer="$offer" :deal="$deal" :tasks="$stepTasks"/>@endif
+        @if ($extra && $step['state'] === Path::CURRENT)<x-route.extra-step :ask="$extra" :deal="$deal" :now="$now" :tasks="$stepTasks"/>@endif
         {{-- Этап ждёт впереди (назначение цены, переоценка, доп. просьба), а письмо о вывозе — нет: своим шагом рядом с ними,
              иначе дело пропало бы и из пути, и из дорожки «Вывоз» (24.11.2026). --}}
-        @if ($pickupLetter && ! $letterInBlock && $step['state'] === Path::CURRENT && ($pricing || $repricing || $extra))
+        @if ($pickupLetter && ! $letterInBlock && $step['state'] === Path::CURRENT && ($pricing || $repricing || $extra || $letterStep))
             <div class="step step--open">
                 <span class="step-dot"></span>
-                <div class="step-body"><div class="step-head"><span class="step-title">{{ $pickupLetter['kind'] === 'act' ? 'Акт вывоза' : 'Дата вывоза' }}</span></div><x-route.pickup-letter :offer="$offer" :due="$pickupLetter"/></div>
+                <div class="step-body"><div class="step-head"><span class="step-title">{{ $pickupLetter['kind'] === 'act' ? 'Акт вывоза' : 'Дата вывоза' }}</span></div><x-route.pickup-letter :offer="$offer" :due="$pickupLetter" :now="$now"/></div>
             </div>
         @endif
         @php
-            // Пока цена не назначена, идёт переоценка или доп. просьба держит сделку, этап маршрута — впереди, без кнопок.
-            if (($pricing || $repricing || $extra) && $step['state'] === Path::CURRENT) $step['state'] = Path::NEXT;
+            // Пока цена не назначена, идёт переоценка, доп. просьба держит сделку или ждёт письмо поставщика, этап маршрута — впереди, без кнопок.
+            if (($pricing || $repricing || $extra || $letterStep) && $step['state'] === Path::CURRENT) $step['state'] = Path::NEXT;
             $block = $step['block'];
             // Только то, что менеджер ответил сам (есть выход): просьбу, закрытую сменой этапа, отменой или оплатой мимо него
             // (`closed_by`), «Менеджер: …» не подписываем.
@@ -223,7 +244,7 @@
                 ->sortBy('done_at');
         @endphp
         @php $unfinished = $letterInBlock && $block->id === $receiptBlock && $step['state'] === Path::DONE; @endphp
-        <div @class(['step', 'step--'.$step['state'], 'step--open' => $unfinished])>
+        <div @class(['step', 'step--'.$step['state'], 'step--open' => $unfinished]) @if ($step['state'] === Path::CURRENT && $now && ! $nowElse) data-now="{{ $now->todo }}" @endif>
             <span class="step-dot">@if ($step['state'] === Path::DONE && ! $unfinished)<x-ui.icon name="done" class="size-3"/>@endif</span>
             <div class="step-body">
                 @if ($step['state'] === Path::DONE)
@@ -271,7 +292,7 @@
                         </div>
                     </details>
                     @if ($unfinished)
-                        <x-route.pickup-letter :offer="$offer" :due="$pickupLetter"/>
+                        <x-route.pickup-letter :offer="$offer" :due="$pickupLetter" :now="$now"/>
                     @endif
                 @elseif ($step['state'] === Path::CURRENT)
                     @php
@@ -322,34 +343,24 @@
                     {{-- Блок над этапом — словом, без «1 из 2» (16.11.2026, владелец: «достаточно просто „Оплата“»). У «Новой цены продажи» блока
                          нет: «Приём подтверждений» над ней читался как идущий приём (20.12.2026). Без него заголовок одной строкой — по середине
                          строки шага, исполнитель и срок — рядом с ним, а не под ним (`step-head--plain`). --}}
-                    @php $kicker = $many && $blockName($block) !== $stage->name && $stage->name !== \App\Workflow\Stage::NEW_PRICE; @endphp
+                    @php
+                        // Наш ход — заголовком дело глаголом (22.12.2026, `Now::heading`: «Отправить договор»), имя этапа — мелкой строкой над ним.
+                        $nowHead = $now?->heading();
+                        $kicker = $nowHead && mb_strtolower($nowHead) !== mb_strtolower($stage->name) ? $stage->name
+                            : ($many && $blockName($block) !== $stage->name && $stage->name !== \App\Workflow\Stage::NEW_PRICE ? $blockName($block) : null);
+                    @endphp
                     <div @class(['step-head !flex-nowrap', '!items-start' => $kicker, 'step-head--plain' => ! $kicker])>
                         <span class="min-w-0 flex-1">
-                            @if ($kicker)<span class="step-kicker">{{ $blockName($block) }}</span>@endif
-                            <span class="step-title block">{{ $stage->name }}</span>
+                            @if ($kicker)<span class="step-kicker">{{ $kicker }}</span>@endif
+                            <span class="step-title block">{{ $nowHead ?? $stage->name }}</span>
                         </span>
-                        <x-task.owner :tasks="$stepTasks"/>
+                        <x-task.owner :tasks="$nowTasks"/>
                         @if ($taskStaff || $breaks->isNotEmpty() || $undo || $extend || $urgentMenu || $forManager->isNotEmpty() || $freezeDebts->isNotEmpty() || $viewMenu || in_array($position->letterStatus(), ['unsent', 'failed', 'bounced'], true))
                             {{-- «⋯» шага — общей пилюлей со шторкой действий (`x-ui.more`, 12.11.2026). --}}
                             @php $stepGroup = $undo || $extend || $urgentMenu || in_array($position->letterStatus(), ['unsent', 'failed', 'bounced'], true); @endphp
                             <x-ui.more :id="$menu" class="ml-auto mt-0.5 shrink-0">
-                                    {{-- Задачи машины: передать, поручить, поручение сделано или отменить (шторки — `admin.car.task-plate`). --}}
-                                    @if ($taskStaff)
-                                        <div class="menu-group">
-                                            @foreach ($stepTasks->merge($laneTasks) as $task)
-                                                @if ($task->passableBy(auth()->user()))
-                                                    <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="task-pass-{{ $task->id }}:open"><x-ui.icon name="people" class="size-5"/><span class="min-w-0 flex-1 truncate text-left">{{ $task->kind->lane() ? 'Передать вывоз' : ($stepTasks->count() > 1 ? 'Передать: '.(\App\Http\Tasks\TaskController::short($task) ?: $task->title) : 'Передать задачу') }}</span></button>
-                                                @endif
-                                                @if ($task->finishableBy(auth()->user()))
-                                                    <form method="post" action="/tasks/{{ $task->id }}/done" class="contents">@csrf<button class="menu-item w-full" role="menuitem"><x-ui.icon name="done" class="size-5"/><span class="min-w-0 flex-1 truncate text-left">Сделано: {{ $task->title }}</span></button></form>
-                                                @endif
-                                                @if ($task->cancellableBy(auth()->user()))
-                                                    <button type="button" class="menu-item w-full text-danger" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="task-cancel-{{ $task->id }}:open"><x-ui.icon name="cancel" class="size-5"/><span class="min-w-0 flex-1 truncate text-left">Отменить поручение</span></button>
-                                                @endif
-                                            @endforeach
-                                            <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="task-new-{{ $n }}:open"><x-ui.icon name="person" class="size-5"/>Поручить</button>
-                                        </div>
-                                    @endif
+                                    {{-- Задачи машины: передать, отложить, поручить, поручение сделано или отменить (шторки — `admin.car.task-plate`). --}}
+                                    <x-task.menu :tasks="$stepTasks" :offer="$offer"/>
                                     @if ($stepGroup)<div class="menu-group">@endif
                                     @if ($urgentMenu === 'make')
                                         <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="urgent:open"><x-ui.icon name="urgent" fill class="size-5 menu-fire"/>Сделать срочным</button>
@@ -489,10 +500,16 @@
                     @if ($appt)
                         <x-deal.appointment :deal="$deal" :confirmed="$position->waitsFor() === \App\Workflow\WaitsFor::Manager" :confirmed-at="$apptAt" :ics="'/work/deals/'.$deal->id.'/signing.ics'" class="mb-3"/>
                     @endif
-                    <x-route.who :position="$position" :offer="$offer" :deal="$deal" :named="! $compact" :one="$appt"
+                    {{-- Отложенная задача — почему и до какого дня, вместо срока (22.12.2026, `Tasks\Actions\SnoozeTask`). --}}
+                    @if ($now?->task->snoozed())
+                        <p class="mb-2 text-sm text-ink-muted">Отложено до {{ \App\Support\Ago::at($now->task->snoozed_until, words: false) }}: {{ $now->task->snooze_why }}</p>
+                    @endif
+                    {{-- Ответ поставщика на письмо этого шага — над исходами шага: письмо и есть его исход (22.12.2026). --}}
+                    @if ($letterInside)<x-route.reply-letter :now="$now" :offer="$offer" :deal="$deal" inside class="mt-2 mb-1"/>@endif
+                    <x-route.who :position="$position" :offer="$offer" :deal="$deal" :named="! $compact" :one="$appt" :told="$letterInside"
                         :merged="$deal?->isActive() && $deal->buyer_id && $position->track === \App\Workflow\Track::Sale && auth()->user()?->canEditDeals()"
-                        :head="$approvalOpen ? 'Ждём согласования' : ($checking ? 'Проверить оплату' : ($signedTurn ? ($signedCame ? 'Проверить подписанный договор' : 'Ждём подписанный договор') : null))"
-                        :mark="$approvalOpen ? 'wait' : ($checking || $signedCame ? 'check' : null)" :bare="$approvalOpen || $checking || $signedCame" :calm="$approvalOpen || $checking"
+                        :head="$unsold ? 'Ещё не продана' : ($approvalOpen ? 'Ждём согласования' : ($checking ? 'Менеджер сообщил об оплате' : ($signedTurn ? ($signedCame ? 'Подписанный договор пришёл' : 'Ждём подписанный договор') : null)))"
+                        :mark="$approvalOpen || $unsold ? 'wait' : ($checking || $signedCame ? 'check' : null)" :bare="$approvalOpen || $checking || $signedCame || $unsold" :calm="$approvalOpen || $checking || $unsold"
                         :state="($headSince = $approvalOpen?->created_at ?? $checking?->created_at) ? new \Illuminate\Support\HtmlString('<span class=\'nums\' data-controller=\'timer\' data-timer-since-value=\''.$headSince->toIso8601String().'\' data-timer-coarse-value=\'true\'></span>')
                             : ($signedCame ? \App\Support\Ago::html(\App\Offers\Documents\SignedContractPdf::at($deal), true, words: false) : null)">
                         {{-- Ждём согласования «Беру в работу» за менеджера (07.12.2026, `Offers\TakeApprovals`) — главной строкой шага. --}}
@@ -502,6 +519,14 @@
                             <x-slot:rows><x-route.take-approval-row :approval="$approvalOpen" :offer="$offer"/></x-slot:rows>
                         @elseif ($checking)
                             <x-slot:rows><x-route.payment-check :payment="$checking" :deal="$deal" :position="$position"/></x-slot:rows>
+                        @elseif ($deal && $stage->isPayCheck() && ! $unsold && ! $letterInside && ($checkSum = (int) $deal->salePrice()) > 0)
+                            {{-- Заявки с суммой нет — сколько и от кого ждём (22.12.2026): «Оплата получена» жмут, сверив с выпиской. --}}
+                            <x-slot:rows>
+                                <x-route.task-row icon="person" static>
+                                    {{ $deal->contract?->buyer?->name ?? $deal->buyer?->name ?? 'Покупатель' }}
+                                    <x-slot:sub>{{ Money::rub($checkSum) }}, найти в выписке</x-slot:sub>
+                                </x-route.task-row>
+                            </x-slot:rows>
                         @elseif ($signedTurn)
                             <x-slot:rows>
                                 @foreach ($signedFiles as $f)<x-route.manager-file :media="$f" :deal="$deal"/>@endforeach
@@ -516,11 +541,9 @@
                             {{-- Наше дело вкладки, не этого шага (30.11.2026, владелец: из «Проверить реквизиты» открыли — а в окне вывоз, «куда
                                  нажимать»): одной кнопкой здесь, без своей плашки. Пока — «Проверить реквизиты» и «Заполнить из файлов». --}}
                             @php
-                                // Только в окне (`compact`): на странице та же кнопка уже в «Деньгах» и договоре.
-                                $tabTodo = $compact && $deal?->isActive() && $deal->contract?->buyer && $position->track === \App\Workflow\Track::Sale && auth()->user()?->canEditDeals()
-                                    ? (\App\Offers\DealTabs::rows(collect([$deal]))->first()['todo'] ?? null) : null;
-                                $tabKey = (string) ($tabTodo['key'] ?? '');
-                                $tabFrom = (string) ($tabTodo['from'] ?? '');
+                                // С 22.12.2026 дело — из задачи (`Now`), разбор — только когда проверка и есть дело: ради чего проверяем (`from`).
+                                $tabKey = $compact && $deal?->contract?->buyer && $now ? $now->todo : '';
+                                $tabFrom = $tabKey === 'verify' ? (string) (\App\Offers\DealTabs::rows(collect([$deal]))->first()['todo']['from'] ?? '') : '';
                             @endphp
                             @if ($tabKey === 'verify:files')
                                 <x-deal.buyer-check :deal="$deal" then="" button="Заполнить реквизиты из файлов" lead class="step-main order-first"/>
@@ -652,6 +675,25 @@
                     @elseif ($viewLive)
                         <x-deal.reply-review :deal="$deal" sheet/>
                     @endif
+                    {{-- Менеджера у сделки нет (через поставщика, аукцион, гараж «Себе»), а счёт не отправлен (22.12.2026, `tasks:audit`: задача
+                         «Выставить счёт» была, а кнопки в шаге — нет): сам счёт и кому его отдать — поставщику письмом, покупателю своими руками. --}}
+                    @php $ownBill = $deal && ! $deal->buyer_id && $now?->todo === 'gap:send' && $canDeals ? $invoices->first(fn ($i) => $i->direction === 'issued' && ! $i->isShownToManager()) : null; @endphp
+                    @if ($ownBill)
+                        <div class="step-checks">
+                            <x-route.step-check mark="need" :label="\App\Billing\PayOffer::heading($ownBill)">
+                                <x-ui.file :name="\App\Billing\PayOffer::invoiceName($ownBill).'.pdf'" :href="'/work/money/invoices/'.$ownBill->id.'/pdf'.$ownBill->pdfStamp()" mime="application/pdf">
+                                    <x-slot:under><span class="nums">{{ Money::rub($ownBill->total) }}, {{ $ownBill->party?->title() }}</span></x-slot:under>
+                                </x-ui.file>
+                                <div class="claim-acts">
+                                    @if ($deal->viaSupplier())
+                                        <button type="button" class="btn btn-s btn-accent w-full gap-2" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="/work/mail/new?offer={{ $n }}&deal_docs=1"><x-ui.icon name="send" class="size-4"/>Отправить поставщику</button>
+                                    @else
+                                        <form method="post" action="/work/deals/{{ $deal->id }}/invoices/{{ $ownBill->id }}/show" class="contents" data-turbo-confirm="Счёт у покупателя?" data-turbo-confirm-text="Встанет номер и дата счёта, дальше ждём оплату" data-turbo-confirm-label="Да, передали">@csrf<button class="btn btn-s btn-accent w-full">Счёт передали покупателю</button></form>
+                                    @endif
+                                </div>
+                            </x-route.step-check>
+                        </div>
+                    @endif
                     @if (! $checking && ($billOn || $ourBills->isNotEmpty() || $ourContract || $proofItem || $slipBill))
                         <div class="step-checks">
                             @if ($billShown && ($billUntil = \App\Offers\SupplierInvoice::payUntil($deal)))
@@ -675,7 +717,7 @@
                                 <x-route.step-check :mark="$i->isShownToManager() ? 'ok' : 'need'" :label="\App\Billing\PayOffer::heading($i)"><x-deal.send-task :deal="$deal" :invoice="$i" :label="\App\Billing\PayOffer::heading($i)"/></x-route.step-check>
                             @endforeach
                             @if ($ourContract)
-                                <x-route.step-check :mark="$ourContract->shownToManager() ? 'ok' : 'need'" label="Договор купли-продажи"><x-deal.send-task :deal="$deal"/></x-route.step-check>
+                                <x-route.step-check :mark="$ourContract->shownToManager() ? 'ok' : 'need'" label="Договор купли-продажи"><x-deal.send-task :deal="$deal" :main="str_starts_with($now?->todo ?? '', 'contract:')"/></x-route.step-check>
                             @endif
                             @if ($proofItem)
                                 <x-route.step-check :mark="$proofMark" label="Документ об оплате" :row="$proofFiles->isEmpty()" state="ждём от менеджера">
@@ -722,7 +764,7 @@
                     @endif
                     {{-- Письмо о вывозе, а блок получения ещё не пройден (текущий или впереди) — делом текущего шага (24.11.2026). --}}
                     @if ($pickupLetter && ! $letterInBlock)
-                        <x-route.pickup-letter :offer="$offer" :due="$pickupLetter"/>
+                        <x-route.pickup-letter :offer="$offer" :due="$pickupLetter" :now="$now"/>
                     @endif
                     @if ($position->fields())
                         <div class="mt-2 text-sm">@foreach ($position->fields() as $k => $v)<div><span class="text-ink-muted">{{ $k === 'contacts' ? 'Контакты' : (collect($stage->staff_fields)->firstWhere('key', $k)['label'] ?? $k) }}:</span> {{ is_array($v) ? collect($v)->map(fn ($c) => is_array($c) ? trim(($c['name'] ?? '').' '.($c['phone'] ?? '')) : (string) $c)->implode('; ') : $v }}</div>@endforeach</div>
@@ -773,7 +815,7 @@
                             <button type="button" class="btn btn-s btn-accent step-main" data-controller="emit" data-action="emit#send" data-emit-event-param="deal-money-{{ $deal->id }}:open">Указать сумму сделки</button>
                         </div>
                     @endif
-                    @if (($wantsInvoice || $billNeeded || $moves->isNotEmpty() || $stage->template_id || $requests || $payNow->isNotEmpty() || $nudgeUrl || $rewardHere || $buyerChange))
+                    @if (($wantsInvoice || $billNeeded || $moves->isNotEmpty() || $stage->template_id || $requests || $payNow->isNotEmpty() || $nudgeUrl || $rewardHere || $buyerChange || $assign))
                         @php
                             // Письмо с реквизитами без реквизитов — не кнопкой, а чего не хватает (03.11.2026, владелец: «почему
                             // „Написать поставщику“, если покупатель так и не заполнен»).
@@ -787,7 +829,7 @@
                                 ? \App\Offers\Deal::awaitingSupplier($offer->vendor_id) : collect();
                             $invoiceButton = $wantsInvoice && $position->gap() !== 'send' && ! ($position->gap() === 'ros_requisites' && ! auth()->user()?->isParkAdmin());
                             // Сколько кнопок в ряду: от трёх лаймовая встаёт своей строкой во всю ширину (`.step-acts--lead`, 17.11.2026).
-                            $actCount = ($requests ? 1 : 0) + ($invoiceButton ? 1 : 0) + ($billNeeded ? 1 : 0) + $payNow->count() + $moves->count()
+                            $actCount = ($assign ? 1 : 0) + ($requests ? 1 : 0) + ($invoiceButton ? 1 : 0) + ($billNeeded ? 1 : 0) + $payNow->count() + $moves->count()
                                 + ($stage->template_id ? 1 : 0) + ($waiting->count() > 1 ? 1 : 0) + ($rewardHere ? 1 : 0);
                             // Вознаграждение — лаймовой, если у шага нет своей главной кнопки нашего хода (главное одно): та же проверка,
                             // что у первого исхода ниже.
@@ -796,7 +838,7 @@
                             // стояли и «Отправить реквизиты», и «Назначить вознаграждение»).
                             $letterMain = $stage->template_id && in_array($position->letterStatus(), ['unsent', 'bounced'], true)
                                 && ! \App\Offers\InterestLetter::skipped($position) && (! $stage->isRequisitesStep() || $deal?->requisitesSendUrl());
-                            $ownMain = $letterMain || $nudgeMain || $wantsInvoice || $billNeeded || $requests || $payNow->isNotEmpty() || ($firstMove
+                            $ownMain = $assign || $letterMain || $nudgeMain || $wantsInvoice || $billNeeded || $requests || $payNow->isNotEmpty() || ($firstMove
                                 && $position->letterStatus() !== 'unsent' && ! ($stage->waits_for === WaitsFor::Supplier && $position->letterStatus() === 'sent')
                                 && $firstMove->label !== \App\Workflow\Presets\Route::SUPPLIER_PAID);
                         @endphp
@@ -805,6 +847,9 @@
                              первой, от трёх кнопок — своей строкой (17.11.2026, владелец: «главное действие — „Спросить менеджера“», а
                              больше всех была серая). --}}
                         <div @class(['step-acts mt-4', 'step-acts--lead' => $actCount >= 3])>
+                            @if ($assign)
+                                <button type="button" class="btn btn-s btn-accent step-main" data-controller="emit" data-action="emit#send" data-emit-event-param="pickup-{{ $n }}:open">Назначить исполнителя</button>
+                            @endif
                             @if ($rewardHere)
                                 <button type="button" @class(['btn btn-s', 'btn-accent step-main' => ! $ownMain, 'btn-quiet' => $ownMain]) data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $rewardEvent }}:open">Назначить вознаграждение</button>
                             @endif
@@ -872,7 +917,7 @@
                                 {{-- «Поставщик подтвердил оплату» — серой всегда: жмут, только когда поставщик написал (письмо проводит шаг само). --}}
                                 @php $variant = $i === 0 && ! $wantsInvoice && $payNow->isEmpty() && $position->letterStatus() !== 'unsent'
                                     && ! ($stage->waits_for === WaitsFor::Supplier && $position->letterStatus() === 'sent')
-                                    && $exit->label !== \App\Workflow\Presets\Route::SUPPLIER_PAID && ! $nudgeMain ? 'primary' : 'secondary'; @endphp
+                                    && $exit->label !== \App\Workflow\Presets\Route::SUPPLIER_PAID && ! $nudgeMain && ! $noTrip ? 'primary' : 'secondary'; @endphp
                                 @php $main = $variant === 'primary' ? 'step-main' : null; @endphp
                                 @if ($replyStep?->is($exit))
                                     <x-ui.button type="button" size="sm" :variant="$variant" :class="$main" data-controller="emit" data-action="emit#send" :data-emit-event-param="'disclose-'.$deal->id.':step'">{{ $label($exit) }}</x-ui.button>
@@ -1105,6 +1150,24 @@
             </div>
         </div>
     @endforeach
+    @if ($lateClaim)
+        <div class="step step--current" data-now="{{ $now->todo }}">
+            <span class="step-dot"></span>
+            <div class="step-body">
+                <div class="step-head step-head--plain !flex-nowrap">
+                    <span class="step-title min-w-0 flex-1">{{ $now->heading() }}</span>
+                    <x-task.owner :tasks="$nowTasks"/>
+                    <x-ui.more :id="'claim-more-'.$lateClaim->id" class="ml-auto shrink-0"><x-task.menu :tasks="$stepTasks" :offer="$offer"/></x-ui.more>
+                </div>
+                <x-route.task-row icon="person" static>
+                    {{ $lateClaim->invoice->party?->name ?? 'Плательщик' }}
+                    <x-slot:sub>{{ Money::rub($lateClaim->amount) }}, сообщил {{ \App\Support\Ago::day($lateClaim->created_at) }}</x-slot:sub>
+                </x-route.task-row>
+                @if ($slip = $lateClaim->slip())<x-deal.slip-row :payment="$lateClaim" :href="\App\Support\Docs::media($slip)['url']" prefix="late-"/>@endif
+                <x-deal.claim-acts :payment="$lateClaim" prefix="late-" class="mt-3"/>
+            </div>
+        </div>
+    @endif
     {{-- Хвост пути после маршрута: у гаражной машины — её продажа и расчёт (дорожка «Продажа», 06.10.2026). --}}
     {{ $slot }}
 </div>

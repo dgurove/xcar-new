@@ -306,7 +306,10 @@ class RouteController
     {
         abort_unless($request->user()->leadsLogistics(), 403);
         $t = $offer->pickup() ?? abort(404);
+        $letter = $t->supplier_wrote_message_id;
         $note->settle($t, $request->user());
+        // То же письмо на разборе сделки — разобрано вместе с ним (22.12.2026).
+        $letter && \App\Offers\ReplyReview::finish(\App\Offers\ReplyReview::where('message_id', $letter), $request->user());
 
         return back(fallback: "/offers/{$offer->number}")->with('toast', 'Письмо прочитано');
     }

@@ -8,6 +8,7 @@ use App\Workflow\Requirement;
 use App\Workflow\Track;
 use App\Workflow\WaitsFor;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -39,6 +40,23 @@ final class PassTurnOnContact
                 StepAsk::post(Requirement::askFor($deal, $position->stage, $position));
             }
         });
+    }
+
+    /**
+     * Сделки, что застряли нашим ходом на получении (22.12.2026, Krone 2611244522: контакт показали 27.11, до правила 04.12, — менеджер
+     * забирает сам и контакт видит, а ход стоял наш, без срока и без задачи у кого бы то ни было): ход — менеджеру.
+     * @return Collection<int, Deal>
+     */
+    public static function stuck(): Collection
+    {
+        return Deal::active()->whereNotNull('buyer_id')->with(['offer.positions.stage.exits.to', 'buyer'])
+            ->whereHas('offer.positions', fn ($q) => $q->where('track', Track::Sale)->where('waits_for', WaitsFor::Us))->get()
+            ->filter(function (Deal $deal) {
+                $stage = $deal->offer?->position(Track::Sale)?->stage;
+
+                return $stage?->handsStep() && $deal->buyerPicksUp() && ! $deal->offer->pickedUp()
+                    && ManagerView::sees($deal, ManagerView::CONTACT) && ! $deal->awaitsContact($stage) && ! $deal->awaitsOurContract($stage);
+            })->values();
     }
 
     /** Контакт скрыли (или его не было, а ход ушёл менеджеру): ход снова наш, без часов, просьба снята. */

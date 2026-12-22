@@ -41,6 +41,22 @@ class PickupController
     /** Вкладки, где ход наш: красный счётчик — все строки. «Везём» — ждём исполнителя. */
     public const OURS = ['pickup_mail', 'pickup_contacts', 'pickup_assign', 'pickup_docs', 'pickup_letters'];
 
+    /**
+     * Пора ли назначать исполнителя (22.12.2026, владелец: «задачи по очереди»; 14 вывозов из 26 по два месяца ждали исполнителя, а
+     * поставщик ещё не согласовал): вендор обязывает вывозить каждую (`pickup_on_arrival`, Совкомбанк) — сразу, остальные — когда сделка
+     * идёт, поставщик согласовал и забирать можно (`Deal::awaitsSupplier`, `Deal::pickupHold` — тем же правилом). Гараж без сделки — наш.
+     * Назначить раньше из окна машины можно, как было.
+     */
+    private const TURN_SQL = "(exists (select 1 from offers po join vendors v on v.id = po.vendor_id where po.car_id = transports.car_id
+            and po.state not in ('archived', 'cancelled') and v.pickup_on_arrival)
+        or exists (select 1 from offers po join vendors v on v.id = po.vendor_id join deals d on d.offer_id = po.id and d.closed_at is null and not d.parallel
+            where po.car_id = transports.car_id and po.state not in ('archived', 'cancelled')
+                and (d.agreed_at is not null or v.deal_format = 'commission' or d.via is not null)
+                and (not coalesce(v.pay_before_pickup, false) or d.prepaid_at is not null
+                    or not exists (select 1 from workflows w where w.vendor_id = v.id and w.track = 'sale' and w.is_active)))
+        or exists (select 1 from offers po join garage_cars g on g.offer_id = po.id where po.car_id = transports.car_id
+            and po.state not in ('archived', 'cancelled') and not exists (select 1 from deals d where d.offer_id = po.id and d.closed_at is null)))";
+
     /** Текущие вывозы продажи у машин, что ещё продаются или в сделке (не архив). */
     private static function base(): Builder
     {
@@ -59,7 +75,7 @@ class PickupController
             'pickup_mail' => $q->supplierWrote(),
             'pickup_contacts' => $q->whereIn('transports.id', \App\Offers\ContactDue::transportIds()),
             // «Не решили, кто вывозит» (`undecided`) — решает менеджер сделки, это не наш ход.
-            'pickup_assign' => $q->where('transports.state', TransportState::New)->where('transports.undecided', false),
+            'pickup_assign' => $q->where('transports.state', TransportState::New)->where('transports.undecided', false)->whereRaw(self::TURN_SQL),
             'pickup_docs' => $q->awaitingDocs(),
             'pickup_letters' => $q->whereIn('transports.id', PickupLetters::dueTransportIds()),
             'pickup_moving' => $q->whereIn('transports.state', [TransportState::Logist, TransportState::Assigned, TransportState::Agreed, TransportState::Moving])->inLogistics(),

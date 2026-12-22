@@ -3312,6 +3312,9 @@ html.is-refreshing .load-line { visibility: hidden; }
   .steps-fold:not(.is-open) .steps > .step[data-far] { display: none; }
   .steps-fold:not(.is-open) .steps > .step[data-end]::before { display: none; }
   .steps-fold:not(.is-open) .steps > .step[data-end] > .step-body { padding-bottom: 0; }
+  /* Письмо поставщика в шаге (`x-route.reply-letter`): слова — цветом текста, до шести строк, целиком — в окне писем. */
+  .step-letter-words { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; width: 100%; margin-top: .125rem; text-align: start; overflow-wrap: anywhere; }
+  .step-letter .letter-docs { grid-template-columns: minmax(0, 1fr); }
   /* Письмо поставщика секцией: кнопки ближе к ней, чем следующая секция. */
   .reply-card > .step-acts { margin-top: -.5rem; }
   .step-acts { display: flex; flex-wrap: wrap; gap: .5rem; }

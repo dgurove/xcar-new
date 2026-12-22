@@ -2,6 +2,8 @@
 
 namespace App\Offers;
 
+use App\Logistics\Actions\NoteSupplierLetter;
+use App\Logistics\Transport;
 use App\Mail\Actions\ReadSettled;
 use App\Mail\Message;
 use App\Support\FastAttributes;
@@ -68,11 +70,14 @@ class ReplyReview extends Model
         $letters = (clone $query)->pluck('message_id')->all();
         $done = $query->update(['state' => self::DONE, 'done_by' => $by?->id, 'done_at' => now()]);
         if ($letters) {
-            DB::afterCommit(function () use ($letters) {
+            DB::afterCommit(function () use ($letters, $by) {
                 $read = app(ReadSettled::class);
                 foreach (array_unique($letters) as $id) {
                     $read->message((int) $id);
                 }
+                // То же письмо отмечено и у вывоза (`Logistics\PickupMail`) — разобрали один раз (22.12.2026: «Прочитано» жали дважды).
+                Transport::query()->supplierWrote()->whereIn('supplier_wrote_message_id', $letters)->get()
+                    ->each(fn (Transport $t) => app(NoteSupplierLetter::class)->settle($t, $by));
             });
         }
 

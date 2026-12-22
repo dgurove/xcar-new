@@ -1,9 +1,10 @@
 {{-- Письмо поставщику о вывозе делом в ходе сделки (24.11.2026, `Logistics\PickupLetters::due`): красной строкой, нажатие — окно письма
      с шаблоном и вложениями; «Без письма — сообщили сами» — тихой кнопкой своей строкой. Ставит `x-route.path`: в блок получения,
      пока акт не отправлен, или в текущий шаг. --}}
-@props(['offer', 'due'])
+{{-- now — дело машины (`Workflow\Now`, 22.12.2026): это оно — метка `data-now` здесь, а не у текущего шага. --}}
+@props(['offer', 'due', 'now' => null])
 @php $t = $due['transport']; @endphp
-<div class="mt-2">
+<div class="mt-2" @if ($now && str_starts_with($now->todo, 'letter-pickup:')) data-now="{{ $now->todo }}" @endif>
     @if ($due['url'])
         <x-route.task-row icon="send" :emit="$due['url']" urgent class="!mt-0">
             {{ $due['title'] }}

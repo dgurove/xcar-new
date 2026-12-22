@@ -21,12 +21,14 @@
         <span class="task-avatar"><x-ui.avatar :user="$user" :size="$nav ? 32 : 36"/></span>
     @else
         <x-ui.row-icon @class(['!size-8' => $nav])>
-            <x-ui.icon :name="$kind->icon()" @class(['size-5' => ! $nav, 'size-[18px]' => $nav])/>
+            <x-ui.icon :name="$stack['icon'] ?? $kind->icon()" @class(['size-5' => ! $nav, 'size-[18px]' => $nav])/>
             @if ($stack['urgent'])<span class="task-dot"></span>@endif
         </x-ui.row-icon>
     @endif
     <span class="min-w-0 flex-1">
-        <span class="task-head-title">{{ $user ? $user->name : $kind->stack() }}</span>
+        <span class="task-head-title">{{ $user ? $user->name : ($stack['title'] ?? $kind->stack()) }}</span>
+        {{-- Сколько у сотрудника отложено (22.12.2026) — админу видно, что прячут. --}}
+        @if ($user && ! empty($stack['snoozed']))<span class="task-head-sub">отложено {{ $stack['snoozed'] }}</span>@endif
         @if (! $nav && ($thumbs->isNotEmpty() || $age !== ''))
             <span class="task-head-sub">@if ($thumbs->isNotEmpty())<span class="task-thumbs">@foreach ($thumbs as $src)<img src="{{ $src }}" alt="" decoding="async">@endforeach</span>@endif{{ "" }}@if ($age !== '')<span class="nums {{ $tone }}">{{ $age }}</span>@endif</span>
         @endif

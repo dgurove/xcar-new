@@ -416,28 +416,6 @@ class Position extends Model
             return $todo('gap:paid-'.$gap, $title, 1, $at, ['label' => $label, 'href' => $href]);
         }
 
-        // «Под себя» по комиссии (28.11.2026, `Deal::ownSale`): не продана — дела нет, машина в гараже; продали — покупатель
-        // за нами («Указать покупателя»), дальше счёт и договор как у ПРАЙМ.
-        if (! $ask && $this->awaitsInvoice() && $this->deal?->staffLed() && in_array($own = $this->deal->invoiceGap(), ['price', 'buyer', 'passport', 'unread', 'files'], true)) {
-            // Покупатель уже есть (сделка через поставщика заводит его сама) — не хватает его данных.
-            $what = $own === 'buyer' ? 'Указать покупателя' : 'Заполнить данные покупателя';
-
-            return $own === 'price' ? null : $todo('gap:own-buyer', $what, 2,
-                button: ['label' => $own === 'buyer' ? 'Указать покупателя' : 'Заполнить', 'href' => '/offers/'.$offer->number.'?buyer=1#invoice-buyer']);
-        }
-
-        // Счёт у менеджера уже есть (отправлен или по нему платили, `Deal::invoiceGap` = null) — «Выставить счёт» не дело
-        // (30.11.2026, JAC 1142118/2025: оплачен по выписке, а висел «Отправить счёт»).
-        if (! $ask && ! $garageUnpriced && $this->awaitsInvoice() && $this->deal?->invoiceGap() !== null) {
-            $gap = $this->gap();
-            $action = self::gapAction($gap, $this->deal);
-
-            // Группа — делом (`button`), а «Данные не распознались» — что случилось, первой и красным (18.11.2026).
-            return $gap === 'unread'
-                ? $todo('gap:unread', $action['title'], 1, button: ['label' => $action['button'], 'href' => $action['url']])
-                : $todo('gap:'.$gap, $action['button'], 2, button: ['label' => $action['button'], 'href' => $action['url']]);
-        }
-
         if ($due = $this->priceAskLate()) {
             return $todo('price-ask', 'Менеджер не ответил про закупочную', 0, $due,
                 ($phone = $this->deal?->buyer?->phone) ? ['label' => 'Телефон менеджера', 'tel' => $phone] : ['label' => 'Открыть', 'href' => '/offers/'.$offer->number]);
@@ -468,6 +446,29 @@ class Position extends Model
 
         if ($at = $this->replyPending()) {
             return $this->replyTodo($todo, $at);
+        }
+
+        // Счёт и покупатель — дело шага: после письма поставщика (22.12.2026, дела по очереди — `Tasks\Kind::turn`).
+        // «Под себя» по комиссии (28.11.2026, `Deal::ownSale`): не продана — дела нет, машина в гараже; продали — покупатель
+        // за нами («Указать покупателя»), дальше счёт и договор как у ПРАЙМ.
+        if (! $ask && $this->awaitsInvoice() && $this->deal?->staffLed() && in_array($own = $this->deal->invoiceGap(), ['price', 'buyer', 'passport', 'unread', 'files'], true)) {
+            // Покупатель уже есть (сделка через поставщика заводит его сама) — не хватает его данных.
+            $what = $own === 'buyer' ? 'Указать покупателя' : 'Заполнить данные покупателя';
+
+            return $own === 'price' ? null : $todo('gap:own-buyer', $what, 2,
+                button: ['label' => $own === 'buyer' ? 'Указать покупателя' : 'Заполнить', 'href' => '/offers/'.$offer->number.'?buyer=1#invoice-buyer']);
+        }
+
+        // Счёт у менеджера уже есть (отправлен или по нему платили, `Deal::invoiceGap` = null) — «Выставить счёт» не дело
+        // (30.11.2026, JAC 1142118/2025: оплачен по выписке, а висел «Отправить счёт»).
+        if (! $ask && ! $garageUnpriced && $this->awaitsInvoice() && $this->deal?->invoiceGap() !== null) {
+            $gap = $this->gap();
+            $action = self::gapAction($gap, $this->deal);
+
+            // Группа — делом (`button`), а «Данные не распознались» — что случилось, первой и красным (18.11.2026).
+            return $gap === 'unread'
+                ? $todo('gap:unread', $action['title'], 1, button: ['label' => $action['button'], 'href' => $action['url']])
+                : $todo('gap:'.$gap, $action['button'], 2, button: ['label' => $action['button'], 'href' => $action['url']]);
         }
 
         // Менеджер сообщил об оплате, проверяем мы (07.12.2026, `PaymentCheck`): «Проверить оплату» — вкладка «Проверить оплату»
@@ -560,6 +561,13 @@ class Position extends Model
             // Гаражная без цены на шаге оплаты счёта — ход менеджера (назвать цену), не наш: дела нет (27.11.2026, Scania 169487
             // попала в «Не распределено» с «Оплата счёта», когда сняли «записать продажу»).
             $garageUnpriced && $this->awaitsInvoice() => null,
+            // Проверять нечего: гаражная ещё не продана (22.12.2026, `Deal::sellsFromGarage`).
+            $this->stage->isPayCheck() && $this->deal?->sellsFromGarage($this->stage) => null,
+            // Менеджера нет, счёт у покупателя — ждём его деньги: их видит выписка (22.12.2026).
+            $this->stage->isPayStep() && $this->deal?->noManager() && $this->deal->hasManagerInvoice() => null,
+            // Ход не наш, а своего дела выше не нашлось — его и нет (22.12.2026, 2612145508: гаражная, деньги пришли раньше цены, — «Забрать
+            // автомобиль» менеджера стояло задачей Андрея).
+            $this->waitsFor() !== WaitsFor::Us => null,
             default => $todo('stage:'.$this->stage->name, $this->fallbackTitle(), 5),
         };
     }

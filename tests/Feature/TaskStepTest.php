@@ -1,0 +1,187 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Mail\Message;
+use App\Mail\Thread;
+use App\Offers\Actions\AcceptBid;
+use App\Offers\Actions\PlaceBid;
+use App\Offers\Actions\SaveDealContract;
+use App\Offers\Deal;
+use App\Offers\DealContract;
+use App\Offers\DealScheme;
+use App\Offers\DealTabs;
+use App\Offers\Offer;
+use App\Offers\OfferState;
+use App\Offers\ReplyReview;
+use App\Offers\TabIndex;
+use App\Tasks\Counts;
+use App\Tasks\Kind;
+use App\Tasks\Sync;
+use App\Tasks\Task;
+use App\Users\Role;
+use App\Users\User;
+use App\Vendors\Vendor;
+use App\Workflow\Actions\ApplyPreset;
+use App\Workflow\Actions\EnterStage;
+use App\Workflow\Preset;
+use App\Workflow\Stage;
+use App\Workflow\Track;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+/**
+ * Задача и «Ход сделки» говорят одно (22.12.2026, `Workflow\Now`; владелец: «задача — отправить договор, а в ходе сделки левая херня»).
+ * Ошибки молчаливые: задача раньше срока, письмо, которое негде закрыть, отложенная, что не вернулась.
+ */
+class TaskStepTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin;
+
+    private Offer $offer;
+
+    /** Договор — после вывоза: на «Забрать автомобиль» дела нет, на оплате — есть. Бланк прямой сделки не отправляем никогда. */
+    public function test_contract_waits_for_pickup(): void
+    {
+        $deal = $this->deal();
+        $this->enter('Забрать автомобиль');
+        $this->assertNull($this->todo($deal), 'машину не забрали — договор рано');
+
+        $this->enter('Оплата счёта');
+        $this->assertSame('contract:unpaid', $deal->fresh()->paperTodo()['key'] ?? null);
+
+        $deal->fresh()->forceFill(['scheme' => DealScheme::OwnerDkp])->save();
+        $this->assertTrue(DealContract::for($deal->fresh())->blank());
+        $this->assertNull($deal->fresh()->paperTodo(), 'бланк открыт менеджеру сам');
+    }
+
+    /** Письмо поставщика — своим шагом с «Прочитано», этап ждёт следом; прочитали — задача закрыта, шаг снова обычный. */
+    public function test_supplier_letter_is_a_step(): void
+    {
+        $deal = $this->deal();
+        $this->enter('Оплата счёта');
+        $letter = $this->letter($deal, 'Всем привет! А это вывезли?');
+        ReplyReview::create(['deal_id' => $deal->id, 'offer_id' => $deal->offer_id, 'message_id' => $letter->id, 'state' => ReplyReview::PENDING]);
+        $this->sync();
+        $this->assertSame(['deal:'.$deal->offer_id.':reply:read'], Task::open()->staff()->where('offer_id', $deal->offer_id)->pluck('key')->all(), 'по машине одна задача');
+
+        $this->window()->assertOk()->assertSee('data-now="reply:read"', false)->assertSee('А это вывезли?')
+            ->assertSee('/work/deals/'.$deal->id.'/reviews/done?read=1', false);
+
+        $this->actingAs($this->admin)->post('http://crm.xcar.localhost/work/deals/'.$deal->id.'/reviews/done?read=1')->assertRedirect();
+        $this->sync();
+        $this->assertFalse(Task::open()->where('kind', Kind::Reply)->exists());
+        $this->window()->assertSee('data-now="verify"', false)->assertDontSee('data-now="reply:read"', false);
+    }
+
+    /** «Прочитано» у ответа на письмо шага — снова ждём поставщика, а не «Прочитать» по кругу. */
+    public function test_read_reply_to_step_letter_waits_again(): void
+    {
+        $deal = $this->deal();
+        $this->enter('Документы поставщику');
+        $position = $deal->fresh()->offer->position(Track::Sale);
+        $position->update(['waits_for' => 'us', 'payload' => ['letter_at' => now()->subDay()->toIso8601String(), 'reply_at' => now()->toIso8601String()]]);
+        $this->assertSame('replied', $position->fresh()->letterStatus());
+
+        $this->actingAs($this->admin)->post('http://crm.xcar.localhost/work/deals/'.$deal->id.'/reviews/done?read=1')->assertRedirect();
+        $this->assertSame('sent', $position->fresh()->letterStatus());
+    }
+
+    /** «Отложить»: из счётчика и стопки — до срока; сверка её не трогает; в срок — снова громкая, на сегодня, а не «просрочено 19 дней». */
+    public function test_snoozed_task_comes_back(): void
+    {
+        $deal = $this->deal();
+        $this->enter('Оплата счёта');
+        $this->sync();
+        $task = Task::open()->staff()->where('offer_id', $deal->offer_id)->sole();
+        $who = $task->users()->first();
+        $task->forceFill(['due_at' => now()->subDays(19)])->save();
+        $before = $this->loud($who);
+
+        $this->actingAs($who)->post('http://crm.xcar.localhost/tasks/'.$task->id.'/snooze', ['when' => 'd3'])->assertSessionHasErrors('why');
+        $this->actingAs($who)->post('http://crm.xcar.localhost/tasks/'.$task->id.'/snooze', ['when' => 'd3', 'why' => 'Машина в залоге'])->assertSessionHasNoErrors();
+        $this->assertTrue($task->fresh()->snoozed());
+        $this->assertSame($before - 1, $this->loud($who));
+        $this->sync();
+        $this->assertTrue($task->fresh()->snoozed(), 'сверка не будит');
+        $this->actingAs($who)->get('http://crm.xcar.localhost/?view=mine')->assertOk()->assertSee('Отложено');
+
+        $this->travel(4)->days();
+        $this->sync();
+        $this->assertFalse($task->fresh()->snoozed());
+        $this->assertNull($task->fresh()->done_at);
+        $this->assertSame($before, $this->loud($who));
+        $this->assertLessThan(2, $task->fresh()->due_at->diffInDays(now()), 'вернулась свежей');
+    }
+
+    private function loud(User $user): int
+    {
+        Counts::forget([$user->id]);
+
+        return Counts::of($user->id)['all'];
+    }
+
+    private function todo(Deal $deal): ?array
+    {
+        return DealTabs::rows(collect([$deal->fresh()]))->first()['todo'];
+    }
+
+    private function sync(): void
+    {
+        Sync::$silent = true;
+        TabIndex::rebuild();
+        Sync::full(true);
+    }
+
+    private function window(): \Illuminate\Testing\TestResponse
+    {
+        return $this->actingAs($this->admin)->get('http://crm.xcar.localhost/?view=staff&peek='.$this->offer->fresh()->number, ['Turbo-Frame' => 'detail']);
+    }
+
+    private function enter(string $name): void
+    {
+        app(EnterStage::class)($this->offer->fresh(), Stage::where('workflow_id', $this->offer->vendor->workflow(Track::Sale)->id)->where('name', $name)->firstOrFail());
+    }
+
+    private function letter(Deal $deal, string $text): Message
+    {
+        $account = DB::table('mail_accounts')->where('slug', 'deal')->value('id') ?? DB::table('mail_accounts')->insertGetId(['slug' => 'deal', 'title' => 'deal', 'email' => 'deal@xcar.ru', 'scope' => 'offers',
+            'imap_host' => 'x', 'imap_username' => 'x', 'imap_password' => 'x', 'smtp_host' => 'x', 'smtp_username' => 'x', 'smtp_password' => 'x']);
+        $thread = Thread::create(['account_id' => $account, 'subject' => 'Убыток', 'offer_id' => $deal->offer_id, 'last_message_at' => now()]);
+
+        return Message::create(['account_id' => $account, 'thread_id' => $thread->id, 'direction' => 'in', 'from_email' => 'expert@sovcomins.ru',
+            'date_at' => now(), 'subject' => 'RE: Убыток', 'text_body' => $text]);
+    }
+
+    private function deal(): Deal
+    {
+        Storage::fake('private');
+        Notification::fake();
+        config(['xcar.mercure.hub' => '']);
+        Sync::$silent = true;
+        $this->app['db']->extend('pgsql_async', fn () => $this->app['db']->connection('pgsql'));
+        $this->admin = User::create(['name' => 'Андрей', 'phone' => '79000000001', 'roles' => [Role::Admin], 'approved_at' => now()]);
+        DB::table('task_owners')->update(['user_ids' => json_encode([$this->admin->id])]);
+        $manager = User::create(['name' => 'Роман Корабельников', 'phone' => '79000000002', 'roles' => [Role::Manager], 'approved_at' => now()]);
+        $vendor = Vendor::create(['name' => 'Совкомбанк тест', 'deal_format' => 'commission']);
+        app(ApplyPreset::class)($vendor->workflowOrNew(Track::Sale), Preset::Sovcombank);
+        $this->offer = Offer::create(['vendor_id' => $vendor->id, 'supplier_vat' => 5, 'floor_price' => 944000, 'asking_price' => 1050000, 'bids_close_at' => now()->addDay()]);
+        $this->offer->forceFill(['state' => OfferState::Open])->save();
+        $this->offer->car->update(['vin' => 'LZZ7CCWD8PC593777', 'year' => 2023, 'pts' => '164302109662152', 'color' => 'Белый']);
+        $this->offer->viewers()->create(['user_id' => $manager->id, 'opens_at' => now()]);
+        $this->enter('Приём подтверждений');
+        $deal = app(AcceptBid::class)(app(PlaceBid::class)($this->offer->fresh(), $manager, 1050000), $this->admin, 30000, scheme: DealScheme::Prime);
+        app(SaveDealContract::class)(DealContract::for($deal->fresh()), ['buyer_id' => 'new', 'new_buyer' => ['phone' => '+7 900 555-44-33'], 'buyer' => ['kind' => 'person',
+            'name' => 'Корабельников Роман', 'birth_at' => '1985-05-05', 'passport' => '11 11 111111', 'passport_issued' => 'ГУ МВД', 'passport_issued_at' => '2010-10-10', 'reg_address' => 'г. Москва']], $this->admin);
+        $this->passportFor($deal->fresh()->contract->buyer);
+        $owner = \App\Billing\Party::create(['kind' => 'company', 'name' => 'ПАО «Совкомбанк»', 'inn' => '4401116480']);
+        DealContract::for($deal->fresh())->update(['seller_party_id' => $owner->id]);
+
+        return $deal->fresh();
+    }
+}

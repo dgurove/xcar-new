@@ -110,6 +110,9 @@ final class DealTabs
         'Оплата поставщику' => 'Оплатить поставщику',
         'Оплата поставщику, в гараж' => 'Оплатить поставщику, ТС в наш гараж',
         'Перевод поставщику' => 'Перевести деньги поставщику',
+        // Менеджера нет (гараж «Себе») — договор прикладываем мы (22.12.2026: задача называлась именем этапа).
+        'Подписанный договор' => 'Приложить подписанный договор',
+        'Письмо поставщика пришло' => 'Отметить письмо поставщика',
     ];
 
     /** Блок шага продажи → вкладка; блок не из таблицы — согласование. Заявка Каркаде — то же письмо, что ещё не ушло. */
@@ -238,8 +241,9 @@ final class DealTabs
                 $todo = null;
             }
             // У шага своего дела нет — наше дело по документам покупателя: не распознались данные, договор не отправлен (18.11.2026).
-            if ($todo === null && ! $repricing) {
-                $todo = $deal->paperTodo();
+            // Тихий акт вывоза его не держит (22.12.2026) — как и дело шага (`Position::todo`, 27.11).
+            if (($todo === null || ($todo['key'] === 'letter-pickup:act' && ! empty($todo['quiet']))) && ! $repricing) {
+                $todo = $deal->paperTodo() ?? $todo;
             }
             // Шаг «Оригиналы» — своей вкладкой: наше дело — отправить, что у нас; остальное — ждём (26.11.2026).
             if (! $repricing && Originals::applies($position?->stage)) {
@@ -402,7 +406,9 @@ final class DealTabs
 
         return StaffCache::remember(self::CACHE.':reward'.($carcade ? ':c' : ''), 30, fn () => $ids === [] ? [] : Deal::active()
             ->whereIntegerInRaw('offer_id', $ids)->whereNull('commission')->with(['credits', 'garageCar', 'offer.vendor', 'buyer'])->get()
-            ->filter(fn (Deal $d) => $d->rewardPending() && ($d->amount !== null || $d->credited() > 0))->pluck('offer_id')->values()->all());
+            // Пока поставщик не согласовал — рано (22.12.2026, владелец: «убрать до согласования»: 45 сделок из 58 ждали ответа Альфы и могли
+            // не состояться); деньги уже пришли — пора и без ответа.
+            ->filter(fn (Deal $d) => $d->rewardPending() && ($d->credited() > 0 || ($d->amount !== null && ! $d->awaitsSupplier())))->pluck('offer_id')->values()->all());
     }
 
     /**

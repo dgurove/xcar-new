@@ -8,7 +8,7 @@
      «Сотрудники» — так же по сотрудникам, только админам; своих задач нет — открывается на них (`TaskController::views`). --}}
 @php
     // «Мои» — разделами, «Менеджеры» — одним списком людей без заголовка.
-    $sections = $view !== 'mine' && ! $who ? ['people' => null] : ['work' => null, 'quiet' => 'Без срока'];
+    $sections = $view !== 'mine' && ! $who ? ['people' => null] : ['work' => null, 'quiet' => 'Без срока', 'snoozed' => null];
     // «Сотрудники» без выбранного — просто список людей ссылками: нажатие — его задачи по делу (`?who=`), сверху «‹ Сотрудники».
     $peopleList = $view === 'staff' && ! $who;
 @endphp
@@ -53,10 +53,10 @@
                                     <div @class(['task-stack', 'is-open' => $isOpen]) data-task-stacks-target="stack" data-key="{{ $st['key'] }}">
                                         <x-task.stack-head :stack="$st" :covers="$covers" :open="$isOpen" :crm="$crm"/>
                                         <div class="task-stack-body" @unless ($isOpen) hidden @endunless>
-                                            @if (! $person && $st['kind']->batch())
+                                            @if (! $person && $st['key'] === $st['kind']->value && $st['kind']->batch())
                                                 @include('tasks.batch', ['kind' => $st['kind'], 'rows' => $batches[$st['kind']->value] ?? null, 'total' => $st['count'], 'hidden' => ! $isOpen])
                                             @else
-                                                <div class="task-rows">@foreach ($st['tasks'] as $task)<x-task.car-row :task="$task" :cover="$covers[$task->offer_id] ?? null" :crm="$crm" :hidden="! $isOpen" :queue="$st['key']" :sub="$person ? $task->title : null"/>@endforeach</div>
+                                                <div class="task-rows">@foreach ($st['tasks'] as $task)<x-task.car-row :task="$task" :cover="$covers[$task->offer_id] ?? null" :crm="$crm" :hidden="! $isOpen" :queue="$st['key']" :sub="$person ? $task->title : ($task->snoozed() ? $task->kind->stack().($task->snooze_why ? ': '.$task->snooze_why : '') : null)"/>@endforeach</div>
                                             @endif
                                         </div>
                                     </div>

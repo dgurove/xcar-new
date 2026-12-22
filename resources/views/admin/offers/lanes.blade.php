@@ -97,7 +97,8 @@
         @endif
 
         @if ($pickupLane || $handover)
-            <div class="flex min-w-0 flex-col gap-4">
+            {{-- Окно открыто из стопки вывоза («Назначить вывоз», «Документы СДЭКом») — вывоз первым: задача и верх окна об одном (22.12.2026). --}}
+            <div @class(['flex min-w-0 flex-col gap-4', 'order-first' => $compact && in_array(request('open'), ['pickup_assign', 'cdek'], true)])>
                 @if ($pickupLane)<x-logistics.lane :offer="$offer" :deal="$deal?->isActive() ? $deal : null" :compact="$compact"/>@endif
                 {{-- Без вывоза (машина на нашей парковке, 16.11.2026: на странице было голым текстом без карточки) — `compact` только в окне. --}}
                 @if ($handover)<x-deal.handover :deal="$deal" :compact="$compact"/>@endif

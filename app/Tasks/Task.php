@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * «Готово» у исполнителя, «Отменить» у автора. Исполнители — `task_user`, несколько: «кто первый сделает, тот и молодец».
  */
 #[Fillable(['key', 'kind', 'origin', 'offer_id', 'deal_id', 'title', 'note', 'action', 'since', 'due_at', 'quiet', 'urgent', 'count',
-    'author_id', 'passed_at', 'passed_by', 'done_at', 'done_by', 'outcome', 'overdue_sent_at'])]
+    'author_id', 'passed_at', 'passed_by', 'done_at', 'done_by', 'outcome', 'overdue_sent_at', 'snoozed_until', 'snooze_why', 'snoozed_by'])]
 final class Task extends Model
 {
     use FastAttributes;
@@ -46,6 +46,7 @@ final class Task extends Model
             'passed_at' => 'datetime',
             'done_at' => 'datetime',
             'overdue_sent_at' => 'datetime',
+            'snoozed_until' => 'datetime',
         ];
     }
 
@@ -74,6 +75,11 @@ final class Task extends Model
         return $this->belongsTo(User::class, 'passed_by');
     }
 
+    public function snoozer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'snoozed_by');
+    }
+
     public function doer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'done_by');
@@ -82,6 +88,24 @@ final class Task extends Model
     public function scopeOpen(Builder $q): Builder
     {
         return $q->whereNull('tasks.done_at');
+    }
+
+    /** Отложена (`Actions\SnoozeTask`, 22.12.2026) — до срока её нет в счётчиках и просрочке. */
+    public function snoozed(): bool
+    {
+        return $this->snoozed_until !== null && $this->snoozed_until->isFuture();
+    }
+
+    /** Не отложенные. */
+    public function scopeAwake(Builder $q): Builder
+    {
+        return $q->where(self::awake(...));
+    }
+
+    /** То же условием — для запросов мимо модели (`Counts`): `where(Task::awake(...))`. */
+    public static function awake($q): void
+    {
+        $q->whereNull('tasks.snoozed_until')->orWhere('tasks.snoozed_until', '<=', now());
     }
 
     /**
@@ -117,7 +141,13 @@ final class Task extends Model
 
     public function late(): bool
     {
-        return $this->due_at !== null && $this->due_at->isPast();
+        return $this->due_at !== null && $this->due_at->isPast() && ! $this->snoozed();
+    }
+
+    /** Отложить может тот же, кто передать: исполнитель свою, админ любую. */
+    public function snoozableBy(User $user): bool
+    {
+        return ! $this->quiet && ! $this->kind->batch() && $this->passableBy($user);
     }
 
     /** Исполнитель ли. */
