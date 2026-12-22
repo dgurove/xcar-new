@@ -92,7 +92,7 @@ final class OfferSubject implements Subject
     public function files(): Collection
     {
         $threads = Thread::where('offer_id', $this->offer->id)->whereIn('account_id', Account::where('scope', Scope::Offers)->select('id'))->select('id');
-        $messages = $this->mail ? Message::whereIn('thread_id', $threads)->with('attachments')->get() : [];
+        $messages = $this->mail ? Message::whereIn('thread_id', $threads)->with(['attachments', 'account'])->get() : [];
 
         return Files::of($messages, $this->papers());
     }

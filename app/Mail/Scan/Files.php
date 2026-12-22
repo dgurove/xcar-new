@@ -2,6 +2,7 @@
 
 namespace App\Mail\Scan;
 
+use App\Mail\Attachment;
 use App\Mail\Extraction\AttachmentClassifier;
 use App\Mail\Extraction\DocumentText;
 use App\Mail\Message;
@@ -24,6 +25,9 @@ final class Files
         if ($photo ?? $file->isPhoto()) {
             return 'фото';
         }
+        if ($file instanceof Attachment && $file->isInsert()) {
+            return 'картинка в письме';
+        }
         $label = Docs::label($file->scanName());
 
         return preg_match('/^[\d\s_\-\[\]()]+$|^\[?untitled\]?$/iu', $label) ? 'скан' : mb_strimwidth($label, 0, 40, '…');
@@ -39,7 +43,7 @@ final class Files
      */
     public static function of(iterable $messages, iterable $papers = []): Collection
     {
-        $files = collect($messages)->flatMap(fn (Message $m) => $m->files());
+        $files = collect($messages)->flatMap(fn (Message $m) => $m->readable());
         // Вердикт «скан или фото» — одним запросом на все вложения (88 запросов на карточку ТС, аудит 20.10.2026).
         DocumentScan::prime($files->pluck('blob_sha'));
 

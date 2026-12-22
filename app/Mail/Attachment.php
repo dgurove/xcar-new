@@ -23,6 +23,9 @@ class Attachment extends Model implements ScanFile
 
     protected $table = 'mail_attachments';
 
+    /** Меньше — логотип или значок подписи. */
+    private const INSERT_MIN = 40_000;
+
     protected function casts(): array
     {
         return ['is_inline' => 'bool', 'size' => 'int', 'pinned_at' => 'datetime'];
@@ -77,6 +80,9 @@ class Attachment extends Model implements ScanFile
     /** Фото — картинка без вида документа в имени: «СТС.jpg» и «акт.png» — документы (шторка, «✨ Распознать»). */
     public function isPhoto(): bool
     {
+        if ($this->isInsert()) {
+            return false;
+        }
         // Скан документа (заявка картинкой) — не фото: его читают вместе с документами (`DocumentScan`, вердикт ставит импорт).
         return $this->isImage() && AttachmentClassifier::kindOf($this->filename) === null && DocumentScan::known($this->blob_sha) !== true;
     }
@@ -119,7 +125,16 @@ class Attachment extends Model implements ScanFile
 
     public function isInline(): bool
     {
-        return (bool) $this->is_inline;
+        return $this->is_inline && ! $this->isInsert();
+    }
+
+    /**
+     * Картинка в тексте письма, крупнее логотипа подписи: бывает таблицей с машиной (22.12.2026, Абсолют: VIN — только в ней).
+     * Читается как документ (`Message::readable`), но вложением письма и файлом машины не становится.
+     */
+    public function isInsert(): bool
+    {
+        return $this->is_inline && $this->isImage() && $this->size >= self::INSERT_MIN;
     }
 
     public function humanSize(): string

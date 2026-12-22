@@ -78,7 +78,7 @@ final class CandidateSubject implements Subject
 
     public function files(): Collection
     {
-        $this->candidate->loadMissing('messages.attachments');
+        $this->candidate->loadMissing(['messages.attachments', 'messages.account']);
 
         return self::own($this->candidate, Files::of($this->candidate->messages));
     }

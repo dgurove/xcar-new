@@ -284,4 +284,10 @@ class Message extends Model
     {
         return $this->attachments->reject(fn (Attachment $a) => $a->is_inline)->values();
     }
+
+    /** Что читает «✨»: вложения, а у писем с предложениями — и крупные картинки из текста (`Attachment::isInsert`). */
+    public function readable(): Collection
+    {
+        return $this->account?->scope === Scope::Offers ? $this->attachments->reject(fn (Attachment $a) => $a->isInline())->values() : $this->files();
+    }
 }

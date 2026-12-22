@@ -52,7 +52,8 @@ final class DocumentFields
                 break;
             }
         }
-        foreach (self::values($text, 'Идентификационный\s*номер(?:\s*\(VIN\))?|\bVIN(?:\s+ТС)?\b|\bВИН\b') as $value) {
+        // «VN» — «VIN», где OCR потерял I (таблица-картинка Абсолюта, 22.12.2026).
+        foreach (self::values($text, 'Идентификационный\s*номер(?:\s*\(VIN\))?|\bV[I1l]?N(?:\s+ТС)?\b|\bВИН\b') as $value) {
             if (preg_match(Patterns::VIN, mb_strtoupper($value), $m) && ($vin = VinText::labelled($m[0]))) {
                 $put('vin', $vin);
                 break;

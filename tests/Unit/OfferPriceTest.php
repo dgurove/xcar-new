@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use App\Mail\Extraction\DocumentFields;
 use App\Mail\Extraction\Templates\Template;
 use App\Mail\Extraction\Templates\Tinkoff;
 use Tests\TestCase;
@@ -28,6 +29,27 @@ class OfferPriceTest extends TestCase
         foreach ($cases as $body => $price) {
             $this->assertSame($price, $this->fields($body)['floor_price'] ?? null, $body);
         }
+    }
+
+    /** Абсолют (22.12.2026): ни «руб.», ни «лот» — три машины стояли без закупочной; первая цена письма — свежая. */
+    public function test_bare_price(): void
+    {
+        $cases = [
+            "Цена 678000,00\n\nVIN номер:\nX896709C2R0FJ3030\nПробег 142099 км" => 678000,
+            'Направляю лот на рассмотрение, Краснодар, цена 678 000,00' => 678000,
+            "Новая цена 430 000\n\nС уважением\n\nТС предварительно готов к продаже.\nЦена 570 000,00" => 430000,
+            'Цена будет к концу недели, пробег 60 000 км' => null,
+            'Оценка 12.12.2026, оценена 500 000' => null,
+        ];
+        foreach ($cases as $body => $price) {
+            $this->assertSame($price, Template::barePrice($body), $body);
+        }
+    }
+
+    /** Таблица-картинка Абсолюта: OCR потерял I в «VIN». */
+    public function test_vin_label_without_i(): void
+    {
+        $this->assertSame('X4869366JM0010203', DocumentFields::extract("VN   X4869366JM0010203\nГод выпуска   2021")['vin']['value'] ?? null);
     }
 
     public function test_owner_price_and_mileage(): void

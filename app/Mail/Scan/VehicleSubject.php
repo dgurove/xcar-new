@@ -84,7 +84,7 @@ final class VehicleSubject implements Subject
 
     public function files(): Collection
     {
-        $this->vehicle->loadMissing('threads.messages.attachments');
+        $this->vehicle->loadMissing(['threads.messages.attachments', 'threads.messages.account']);
 
         // Все письма веток, и наши тоже: документы машины часто лежат в нашей пересылке или ответе вендору. И свои документы
         // ТС (12.10.2026): туда легли сканы из фото (`media:doc-scans`) и то, что кладут руками.

@@ -230,6 +230,10 @@ final class Extractor
                 $guessed = true;
             }
         }
+        if (! isset($fields['floor_price']) && ($bare = Template::barePrice($text))) {
+            $fields['floor_price'] = ['value' => $bare, 'source' => 'body'];
+            $guessed = true;
+        }
         if (preg_match('/готов\w*\s+к\s+передаче\s*[–—:\-]?\s*('.Patterns::PHONE.')\s*([А-ЯЁ][а-яё]+(?:\s+[А-ЯЁ][а-яё]+){0,2})?/u', $text, $m)) {
             $phone = Phone::normalize($m[1]);
             $fields['insured_phone'] ??= ['value' => $phone ? Phone::format($phone) : trim($m[1]), 'source' => 'body'];
