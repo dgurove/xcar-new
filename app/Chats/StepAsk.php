@@ -2,6 +2,8 @@
 
 namespace App\Chats;
 
+use App\Billing\Payment;
+use App\Billing\PaymentSource;
 use App\Chats\Actions\OpenChat;
 use App\Chats\Actions\PlatformMessage;
 use App\Notifications\Notify;
@@ -332,7 +334,7 @@ final class StepAsk
             return;
         }
         if ($reply['system']) {
-            $quote && self::systemReply($quote, $reply);
+            $quote && ! ($reply['text'] === 'Оплата получена' && self::paidByLink($r)) && self::systemReply($quote, $reply);
 
             return;
         }
@@ -371,6 +373,13 @@ final class StepAsk
             return $message;
         });
         $message && \App\Chats\Events\ChatMessagePosted::dispatch($message->load('chat.offer', 'chat.user', 'chat.manager', 'files'));
+    }
+
+    /** Шаг закрыла оплата по ссылке: о ней площадка пишет сама с суммой (`Listeners\AnswerPaidLink`). */
+    private static function paidByLink(Requirement $r): bool
+    {
+        return $r->deal_id && Payment::where('source', PaymentSource::Acquiring)->whereNull('voided_at')->where('created_at', '>=', now()->subMinutes(2))
+            ->whereHas('invoice', fn ($q) => $q->where('deal_id', $r->deal_id))->exists();
     }
 
     /** Сообщение-ответ кнопкой на этот вопрос, если оно есть (`answer`). */

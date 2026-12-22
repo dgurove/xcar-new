@@ -2,10 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Billing\Acquiring\PayerKind;
+use App\Billing\Acquiring\PayLink;
+use App\Billing\Acquiring\PayLinkState;
 use App\Billing\Actions\RecordPayment;
 use App\Billing\Actions\StorePassportScan;
+use App\Billing\Events\PaidOnline;
 use App\Billing\InvoiceState;
+use App\Billing\PaymentSource;
 use App\Chats\Actions\OpenChat;
+use App\Chats\Actions\PlatformMessage;
 use App\Chats\Message;
 use App\Chats\Needs;
 use App\Offers\Actions\AcceptBid;
@@ -16,6 +22,7 @@ use App\Offers\DealContract;
 use App\Offers\DealScheme;
 use App\Offers\Offer;
 use App\Offers\OfferState;
+use App\Support\Money;
 use App\Users\Role;
 use App\Users\User;
 use App\Vendors\Vendor;
@@ -155,5 +162,26 @@ class ChatNeedsTest extends TestCase
 
         $this->assertNotNull($ask->fresh()->need_done_at);
         $this->assertSame(1, Message::where('chat_id', $ask->chat_id)->where('reply_to', $ask->seq)->where('text', 'like', 'Оплата получена:%')->count());
+    }
+
+    /** Оплата по ссылке — всегда сообщением с суммой, цитатой ссылки, и одним (22.12.2026: 403 000 ₽ пришли, а в чате тишина). */
+    public function test_payment_by_link_is_always_told_once(): void
+    {
+        $deal = $this->deal();
+        $this->save($deal, $this->manager);
+        $invoice = $deal->fresh()->issuedInvoices()->where('state', InvoiceState::Issued)->firstOrFail();
+        $link = $invoice->openLink() ?? PayLink::create(['code' => PayLink::freshCode(), 'invoice_id' => $invoice->id,
+            'amount' => $invoice->total, 'payer_kind' => PayerKind::Self, 'state' => PayLinkState::Open, 'created_by' => $this->admin->id]);
+        $chat = app(OpenChat::class)($deal->offer, $deal->buyer, greet: false);
+        $sent = app(PlatformMessage::class)($chat, 'Ссылка на оплату: '.$link->url());
+
+        $amount = (float) $invoice->remaining();
+        $payment = app(RecordPayment::class)($invoice->fresh(), $this->admin, $amount, source: PaymentSource::Acquiring);
+        PaidOnline::dispatch($link->fresh(), $payment);
+
+        $told = Message::where('chat_id', $chat->id)->where('text', 'like', '%плата%получена%')->get();
+        $this->assertCount(1, $told);
+        $this->assertSame('Оплата по ссылке на '.Money::rub($amount).' получена', $told[0]->text);
+        $this->assertSame($sent->seq, $told[0]->reply_to);
     }
 }

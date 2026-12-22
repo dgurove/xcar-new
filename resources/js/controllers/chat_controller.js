@@ -26,7 +26,7 @@ export default class extends Controller {
         this.picked = [];
         this.mode = null; // {kind: 'reply'|'edit', seq}
         this.onVisible = () => document.visibilityState === 'visible' && this.fetch();
-        this.onOpen = () => setTimeout(() => this.fetch(), 50);
+        this.onOpen = () => setTimeout(() => { this.lines(); this.fetch(); }, 50);
         this.onOnline = () => this.retryFailed();
         document.addEventListener('visibilitychange', this.onVisible);
         window.addEventListener('chat:open', this.onOpen);
@@ -49,6 +49,7 @@ export default class extends Controller {
         this.onMediaLoad = (e) => { if (e.target.tagName === 'IMG' && this.pinned) this.listTarget.scrollTop = this.listTarget.scrollHeight; };
         this.listTarget.addEventListener('scroll', this.onListScroll, { passive: true });
         this.listTarget.addEventListener('load', this.onMediaLoad, true);
+        this.lines();
         const kept = this.listTarget.dataset.fromBottom;
         if (kept !== undefined) this.listTarget.scrollTop = this.listTarget.scrollHeight - this.listTarget.clientHeight - Number(kept);
         else this.scroll(this.listTarget.querySelector('#chat-new'));
@@ -152,6 +153,7 @@ export default class extends Controller {
         fresh.classList.toggle('is-end', old.classList.contains('is-end'));
         if (fresh.classList.contains('is-cont')) fresh.querySelector('.msg-author')?.remove();
         old.replaceWith(fresh);
+        this.lines();
     }
 
     append(html) {
@@ -177,6 +179,7 @@ export default class extends Controller {
             if (el.classList.contains('is-mine')) mine = true;
         }
         if (!added) return 0;
+        this.lines();
         // Вниз — если и так были внизу или это своё; иначе читающего не дёргать, показать «↓».
         if (atBottom || mine) this.scroll();
         else this.unseen(1);
@@ -192,6 +195,13 @@ export default class extends Controller {
         const [ph, pm] = t(prev).split(':').map(Number), [h, m] = t(el).split(':').map(Number);
         // Склеилось — хвостик остаётся только у нового, последнего в группе (`is-end`, как в Telegram).
         if (Math.abs(h * 60 + m - (ph * 60 + pm)) < 5) { el.classList.add('is-cont'); el.querySelector('.msg-author')?.remove(); prev.classList.remove('is-end'); }
+    }
+
+    // Пальцем «⌄» стоит всегда: у пузыря в одну строку он лёг бы на время — время левее (`is-line`). Высоты читаются разом.
+    lines() {
+        if (!matchMedia('(pointer: coarse)').matches) return;
+        const all = [...this.listTarget.querySelectorAll('.msg:not(.has-photo) > .msg-bubble.has-more')], h = all.map((b) => b.offsetHeight);
+        all.forEach((b, i) => b.classList.toggle('is-line', h[i] > 0 && h[i] < 44));
     }
 
     lastMessage() {
@@ -229,6 +239,7 @@ export default class extends Controller {
             const days = [...box.querySelectorAll('.chat-day')];
             if (first?.classList.contains('chat-day') && days.length && days[days.length - 1].dataset.day === first.dataset.day) first.remove();
             sentinel.replaceWith(...box.children);
+            this.lines();
             list.scrollTop = list.scrollHeight - keep;
             this.watchTop();
         } finally { this.loadingOlder = false; }
@@ -240,7 +251,8 @@ export default class extends Controller {
     // сообщению под ней: у самой прилипшей Safari на прокрутке отдаёт прежнее.
     placeDays() {
         const list = this.listTarget, days = [...list.querySelectorAll('.chat-day')];
-        const line = list.getBoundingClientRect().top + parseFloat(getComputedStyle(list).paddingTop);
+        if (!days.length) return;
+        const line = list.getBoundingClientRect().top + parseFloat(getComputedStyle(list).paddingTop) + parseFloat(getComputedStyle(days[0]).top);
         const tops = days.map((d) => (d.nextElementSibling?.getBoundingClientRect().top ?? Infinity) - d.offsetHeight);
         days.forEach((d, i) => d.classList.toggle('is-past', tops[i + 1] < line + d.offsetHeight));
     }
@@ -422,6 +434,7 @@ export default class extends Controller {
         fresh.classList.toggle('is-end', old.classList.contains('is-end'));
         if (fresh.classList.contains('is-cont')) fresh.querySelector('.msg-author')?.remove();
         old.replaceWith(fresh);
+        this.lines();
     }
 
     // ------------------------------------------------------------ чип над полем

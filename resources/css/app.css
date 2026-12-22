@@ -6088,7 +6088,7 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .chat-bar { flex-shrink: 0; padding: .5rem 1rem; background: transparent; }
   .chat:not(.chat-screen) .chat-bar { padding: .5rem 0 0; }
   .chat-form { display: flex; align-items: flex-end; gap: .5rem; }
-  .chat-attach { @apply icon-btn icon-btn-l surface-glass; }
+  .chat-attach { @apply icon-btn icon-btn-l surface-float; }
   .chat-input { display: flex; align-items: flex-end; gap: .375rem; flex: 1 1 0; min-width: 0; min-height: var(--hit); padding: .25rem .25rem .25rem 1rem; border-radius: var(--radius-xl); @apply surface-float; }
   .chat-input textarea { display: block; flex: 1 1 0; min-width: 0; max-height: 140px; margin: 0; padding: .4375rem 0; border: 0; outline: 0; resize: none; background: transparent; color: var(--color-ink); font-family: var(--font-ui); font-size: var(--text-input); line-height: 1.375; }
   .chat-input textarea::placeholder { color: var(--color-ink-muted); }
@@ -6108,19 +6108,19 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
 
   /* Экран: бар собеседника, полоска ТС, лента. */
   .chat-page { display: flex; flex-direction: column; min-height: 0; }
-  /* Шапка переписки iOS 26: полосы нет, «‹» и собеседник парят. */
+  /* Шапка переписки iOS 26: полосы нет, «‹» и собеседник парят — глухие, как кнопки шапки: под ними едут лаймовые пузыри. */
   .chat-head { display: flex; flex-shrink: 0; align-items: center; gap: .5rem; min-height: 3.5rem; padding: .5rem 1rem; background: transparent; --chat-b: var(--btn-s); }
-  .chat-back { @apply icon-btn surface-glass; display: none; --b: var(--chat-b, var(--btn-s)); }
-  .chat-who { display: flex; flex: 0 1 auto; align-items: center; gap: .5rem; min-width: 0; height: var(--chat-b, var(--btn-s)); margin-inline: auto; padding: .25rem 1rem .25rem .25rem; border-radius: var(--radius-pill); color: inherit; text-align: left; text-decoration: none; @apply surface-glass; }
+  .chat-back { @apply icon-btn surface-float; display: none; --b: var(--chat-b, var(--btn-s)); }
+  .chat-who { display: flex; flex: 0 1 auto; align-items: center; gap: .5rem; min-width: 0; height: var(--chat-b, var(--btn-s)); margin-inline: auto; padding: .25rem 1rem .25rem .25rem; border-radius: var(--radius-pill); color: inherit; text-align: left; text-decoration: none; @apply surface-float; }
   .chat-who .avatar { --a: min(2rem, calc(var(--chat-b, var(--btn-s)) - .5rem)); width: var(--a) !important; height: var(--a) !important; }
   /* Имя и «в сети» — своими классами: утилиты сильнее слоя компонентов. */
   .chat-who-name { font-size: var(--text-base); line-height: 1.125rem; font-weight: 600; }
   .chat-who-sub { font-size: var(--text-xs); line-height: .875rem; color: var(--color-ink-muted); }
   .chat-head > .chat-who ~ :not(dialog, .chat-car) { flex-shrink: 0; }
-  .chat-head .more-pill { width: var(--chat-b); height: var(--chat-b); @apply surface-glass; }
-  .chat-head > .btn-round { --b: var(--chat-b); @apply surface-glass; }
-  .chat-head > .chip.person { height: var(--chat-b); padding-block: .25rem; @apply surface-glass; }
-  .chat-car { flex-shrink: 0; @apply surface-glass; }
+  .chat-head .more-pill { width: var(--chat-b); height: var(--chat-b); @apply surface-float; }
+  .chat-head > .btn-round { --b: var(--chat-b); @apply surface-float; }
+  .chat-head > .chip.person { height: var(--chat-b); padding-block: .25rem; @apply surface-float; }
+  .chat-car { flex-shrink: 0; @apply surface-float; }
   .chat-car .car-pill-line { font-size: var(--text-sm); }
   /* Дверь в слое компонентов, а не утилитой в разметке: правила мест ниже её поправляют. */
   .car-pill-door { @apply car-pill; }
@@ -6144,13 +6144,16 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .chat-head > .chat-car { flex: 1 1 0; min-width: 0; min-height: var(--chat-b); padding-block: 0; }
   .chat-head:has(> .chat-car) > .chat-who { margin-inline: 0; }
   .chat-page .chat-screen { position: relative; }
-  .chat-page .chat-screen .chat-list { padding-top: calc(var(--chat-top) + .5rem); scroll-padding-top: var(--chat-top); }
+  /* Запас под шапкой — распоркой, а не полем ленты: поле одни браузеры прибавляют к `top` липкого дня, другие нет. */
+  .chat-page .chat-screen .chat-list { padding-top: 0; scroll-padding-top: var(--chat-top); }
+  .chat-page .chat-screen .chat-list::before { min-height: calc(var(--chat-top) + .5rem); }
   .chat-page .chat-screen:has(> .chat-bar) .chat-list { padding-bottom: calc(var(--chat-bar-h, 3.75rem) + .5rem); scroll-padding-bottom: var(--chat-bar-h, 3.75rem); }
-  .chat-page .chat-screen > .chat-bar { position: absolute; inset: auto 0 0; z-index: 2; }
+  .chat-page .chat-screen > .chat-bar { position: absolute; inset: auto 0 0; z-index: var(--z-over-glass); }
   .chat-page .chat-screen > .chat-bar::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
     background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--color-chat) 88%, transparent) 1.75rem); }
-  .chat-page .chat-day { top: -.25rem; } /* отсчёт — от поля ленты, шапка в нём уже учтена */
-  .chat-page .chat-down { bottom: calc(var(--chat-bar-h, 3.75rem) + .5rem); }
+  /* День — над стеклом шапки, под строкой ввода (та же ступень, ниже в разметке). */
+  .chat-page .chat-day { top: calc(var(--chat-top) + .25rem); z-index: var(--z-over-glass); }
+  .chat-page .chat-down { bottom: calc(var(--chat-bar-h, 3.75rem) + .5rem); z-index: var(--z-over-glass); }
   /* ПК: сверху растушёвка цветом ленты под шапкой колонки (стекло на ПК — у шапки оболочки). */
   .chat-page::before { content: ''; position: absolute; inset: 0 0 auto; height: calc(var(--chat-top) + 1rem); z-index: var(--z-glass); pointer-events: none;
     background: linear-gradient(to bottom, var(--color-chat) var(--chat-top), transparent); }
@@ -6357,6 +6360,7 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   @media (pointer: coarse) {
     .msg-more { display: flex; opacity: .7; }
     .msg-bubble.has-more { padding-right: 2rem; }
+    .msg-bubble.is-line .msg-meta { right: 2rem; }
   }
   @media (hover: hover) and (pointer: fine) {
     .msg:hover .msg-more, .msg-more:focus-visible { display: flex; }
