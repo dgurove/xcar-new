@@ -85,6 +85,12 @@ class SupplierPaidTest extends TestCase
         $pdf = $offer->addMedia(\Illuminate\Http\UploadedFile::fake()->create('schet.pdf', 20, 'application/pdf'))->withCustomProperties(['letter' => $letter->id])->toMediaCollection('papers');
         \App\Offers\SupplierInvoice::mark($pdf);
         $this->assertSame('2026-12-21', $until()->format('Y-m-d'));
+        // Перевыставленный счёт без текста (0760/046/15657/26): срок — в цитате первого письма, отсчёт от нового.
+        $body = $letter->text_body;
+        $letter->update(['text_body' => "С уважением, Берсенева Елена\n\nFrom: XCAR <deal@xcar.ru>\nSent: Tuesday, December 8, 2026 8:11 PM\nTo: implementation <implementation@alfastrah.ru>\nSubject: RE: 0328/046/01192/26\n\n".$body]);
+        $this->assertNull(\App\Offers\SupplierInvoice::term($letter->replyText()), 'в своих словах срока нет');
+        $this->assertSame('2026-12-21', $until()->format('Y-m-d'));
+        $letter->update(['text_body' => $body]);
 
         $ask = Requirement::where('deal_id', $deal->id)->whereNull('done_at')->firstOrFail();
         $own = now()->addDays(3);
@@ -108,6 +114,8 @@ class SupplierPaidTest extends TestCase
         $this->assertSame(0, $run('2026-12-22 10:05:00'));
         $this->assertCount(1, $tasks());
         $this->assertStringContainsString('вышел 21.12', $tasks()[0]->title);
+        \App\Tasks\Sync::only([$offer->id]);
+        $this->assertSame('2026-12-22 19:00', \App\Tasks\Task::where('key', 'like', 'supplier-pay:%')->firstOrFail()->due_at->format('Y-m-d H:i'), 'срок у задачи есть — загорится красным');
         $crm = $this->actingAs($this->admin)->get('http://'.config('xcar.crm_host').'/offers/'.$offer->number)->assertOk();
         $crm->assertSee('до 21.12, срок вышел');
         $this->actingAs($deal->buyer)->get(\App\Support\Surface::Site->url('/deals/'.$deal->id))->assertOk()->assertSee('Оплату ждут');

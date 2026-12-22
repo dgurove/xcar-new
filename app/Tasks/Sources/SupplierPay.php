@@ -26,7 +26,7 @@ final class SupplierPay
             $out[] = new Draft(key: 'supplier-pay:'.$r->deal_id.':'.$until->format('Y-m-d'), kind: Kind::PayCheck,
                 title: 'Срок счёта поставщика вышел '.$until->format('d.m').': оплачен ли он и ждёт ли поставщик',
                 offerId: $r->offer_id, dealId: $r->deal_id, vendorId: $r->deal->offer?->vendor_id, stageId: $r->stage_id,
-                since: $until, due: WorkDays::add($until->copy()->startOfDay(), 1)->setTime(19, 0));
+                since: $until, due: WorkDays::add($until->copy()->startOfDay(), 1)->setTime(19, 0), ownDue: true);
         }
 
         return $out;

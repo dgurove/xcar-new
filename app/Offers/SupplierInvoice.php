@@ -98,7 +98,9 @@ final class SupplierInvoice
         }
         $letter = self::shown($offer)->first()?->getCustomProperty('letter');
         $message = $letter ? Message::find($letter) : null;
-        $term = $message?->date_at ? self::term($message->replyText()) : null;
+        // Сначала свои слова письма; нет — письмо целиком с цитатой: перевыставленный счёт Альфа шлёт без текста (0760/046/15657/26,
+        // 11.12.2026), а «пять рабочих дней» стоит в цитате её первого письма. Условие то же, отсчёт — от нового счёта.
+        $term = $message?->date_at ? self::term($message->replyText()) ?? self::term((string) $message->text_body) : null;
         if (! $term) {
             return null;
         }
