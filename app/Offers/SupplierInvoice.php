@@ -2,10 +2,13 @@
 
 namespace App\Offers;
 
+use App\Billing\WorkDays;
+use App\Mail\Message;
 use App\Media\ForManagers;
 use App\Workflow\Actor;
 use App\Workflow\Outcome;
 use App\Workflow\Stage;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
@@ -76,6 +79,49 @@ final class SupplierInvoice
 
             return $m->created_at->timezone('Europe/Moscow')->format('d.m');
         })->all();
+    }
+
+    private const NUMBERS = ['одного' => 1, 'двух' => 2, 'трех' => 3, 'четырех' => 4, 'пяти' => 5, 'шести' => 6, 'семи' => 7, 'восьми' => 8,
+        'девяти' => 9, 'десяти' => 10, 'пятнадцати' => 15, 'двадцати' => 20, 'тридцати' => 30];
+
+    /**
+     * До какого дня поставщик ждёт оплату по показанному счёту (22.12.2026, VW Polo 0328/046/01192/26: Альфа 14.12 написала «оплату
+     * необходимо произвести в течении пяти рабочих дней», а наши часы шага — 14 дней (27.10.2026, владелец), и восемь дней никто не
+     * напомнил). Наш срок не трогаем, это срок поставщика рядом с ним: из текста письма, что принесло счёт, от его даты. В письме срока
+     * нет, счёт добавлен файлом, сделка не на оплате поставщику — null, сами ничего не придумываем. Праздники не учитываем (`WorkDays`).
+     */
+    public static function payUntil(?Deal $deal): ?Carbon
+    {
+        $offer = $deal?->offer;
+        if (! $offer || ! $deal->isActive() || ! self::onPay($deal, $offer->position(\App\Workflow\Track::Sale)?->stage)) {
+            return null;
+        }
+        $letter = self::shown($offer)->first()?->getCustomProperty('letter');
+        $message = $letter ? Message::find($letter) : null;
+        $term = $message?->date_at ? self::term($message->replyText()) : null;
+        if (! $term) {
+            return null;
+        }
+
+        return ($term[1] ? WorkDays::add($message->date_at->copy(), $term[0]) : $message->date_at->copy()->addDays($term[0]))->endOfDay();
+    }
+
+    /** «Оплату необходимо произвести в течении пяти рабочих дней» → [5, рабочие]. @return array{0: int, 1: bool}|null */
+    public static function term(string $text): ?array
+    {
+        $text = str_replace(['ё', '*'], ['е', ''], preg_replace('/\s+/u', ' ', mb_strtolower($text)));
+        if (! preg_match('/оплат\w*[^.!?]{0,60}?в течени[еи] (\d{1,2}|[а-я]+)(?: ?\([^)]*\))? ?(рабочих|банковских|календарных)? ?дн/u', $text, $m)) {
+            return null;
+        }
+        $days = ctype_digit($m[1]) ? (int) $m[1] : (self::NUMBERS[$m[1]] ?? 0);
+
+        return $days > 0 ? [$days, in_array($m[2] ?? '', ['рабочих', 'банковских'], true)] : null;
+    }
+
+    /** Срок поставщика вышел (день срока ещё не «вышел»). */
+    public static function late(?Carbon $until): bool
+    {
+        return $until !== null && $until->isPast();
     }
 
     /** Из чего выбрать: документы (PDF и файлы из писем, без кадров лота), из писем — первыми, новые сверху. */

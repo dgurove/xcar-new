@@ -69,6 +69,62 @@ class SupplierPaidTest extends TestCase
             'date_at' => now(), 'subject' => 'RE: '.$deal->offer->claim_ref, 'text_body' => $text]);
     }
 
+    /**
+     * VW Polo 0328/046/01192/26 (22.12.2026): Альфа 14.12 ждала оплату пять рабочих дней, наш срок шага — 14 дней, и менеджеру никто не
+     * напомнил. Срок поставщика — из его письма; напоминание на третий рабочий день и в последний, по одному разу; дальше — задача
+     * сотруднику. Ошибка молчалива: машину продадут другому, а в системе будет «срок 28.12».
+     */
+    public function test_supplier_term_reminds_manager_and_then_staff(): void
+    {
+        $this->travelTo('2026-12-14 17:55:00');
+        $deal = $this->onInvoice('0328/046/01192/26');
+        $offer = $deal->offer;
+        $letter = $this->letter($deal, "Добрый день!\nВнимание!!! Оплата принимается только от плательщика по счету!!!\nОплату необходимо произвести *в течении пяти рабочих\nдней. Хранение ГОТС будет производится за счет СК в течении десяти дней");
+        $until = fn () => \App\Offers\SupplierInvoice::payUntil(Deal::find($deal->id));
+        $this->assertNull($until(), 'счёт менеджеру не показан — срока нет');
+        $pdf = $offer->addMedia(\Illuminate\Http\UploadedFile::fake()->create('schet.pdf', 20, 'application/pdf'))->withCustomProperties(['letter' => $letter->id])->toMediaCollection('papers');
+        \App\Offers\SupplierInvoice::mark($pdf);
+        $this->assertSame('2026-12-21', $until()->format('Y-m-d'));
+
+        $ask = Requirement::where('deal_id', $deal->id)->whereNull('done_at')->firstOrFail();
+        $own = now()->addDays(3);
+        $ask->update(['remind_at' => $own]);
+        $said = fn () => \App\Chats\Message::where('requirement_id', $ask->id)->where('text', 'like', 'Напоминаем про счёт%')->pluck('text')->all();
+        $run = fn (string $at) => tap(null, fn () => $this->travelTo($at)) ?? count(app(\App\Offers\Actions\RemindSupplierPay::class)());
+
+        $this->assertSame(0, $run('2026-12-16 10:05:00'), 'второй рабочий день');
+        $this->assertSame(0, $run('2026-12-17 09:55:00'), 'ещё рано');
+        $this->assertSame(1, $run('2026-12-17 10:05:00'), 'третий рабочий день');
+        $this->assertSame(0, $run('2026-12-17 10:10:00'), 'второй раз за день — нет');
+        $this->assertSame(0, $run('2026-12-18 10:05:00'));
+        $this->assertSame(1, $run('2026-12-21 10:05:00'), 'последний день');
+        $this->assertStringContainsString('оплату ждут до 21.12', $said()[0]);
+        $this->assertStringContainsString('сегодня последний день оплаты', $said()[1]);
+        $this->assertSame($own->format('c'), $ask->fresh()->remind_at->format('c'), '«Напомнить через…» менеджера цело');
+        $tasks = fn () => \App\Tasks\Sources\SupplierPay::drafts([$offer->id]);
+        $this->assertSame([], $tasks(), 'последний день ещё не просрочка');
+
+        // Срок вышел: менеджеру молчим, сотруднику — задача; оплатил — нет ни того, ни другого.
+        $this->assertSame(0, $run('2026-12-22 10:05:00'));
+        $this->assertCount(1, $tasks());
+        $this->assertStringContainsString('вышел 21.12', $tasks()[0]->title);
+        $crm = $this->actingAs($this->admin)->get('http://'.config('xcar.crm_host').'/offers/'.$offer->number)->assertOk();
+        $crm->assertSee('до 21.12, срок вышел');
+        $this->actingAs($deal->buyer)->get(\App\Support\Surface::Site->url('/deals/'.$deal->id))->assertOk()->assertSee('Оплату ждут');
+        $ask->update(['done_at' => now(), 'answer' => ['closed_by' => 'system', 'quiet' => true]]);
+        $this->assertSame([], $tasks());
+    }
+
+    public function test_supplier_term_is_read_only_when_letter_says_it(): void
+    {
+        $term = \App\Offers\SupplierInvoice::term(...);
+        $this->assertSame([5, true], $term('Оплату необходимо произвести в течении пяти рабочих дней.'));
+        $this->assertSame([10, false], $term('Просим оплатить счёт в течение 10 (десяти) календарных дней'));
+        $this->assertSame([3, true], $term('Оплата в течение 3 банковских дней'));
+        $this->assertNull($term('Оплата принимается только от плательщика! Хранение за счет СК в течении десяти дней'));
+        $this->assertNull($term('Счёт во вложении'));
+    }
+
     public function test_button_passes_payment_without_proof(): void
     {
         $deal = $this->onInvoice();

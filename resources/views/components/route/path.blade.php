@@ -654,6 +654,10 @@
                     @endif
                     @if (! $checking && ($billOn || $ourBills->isNotEmpty() || $ourContract || $proofItem || $slipBill))
                         <div class="step-checks">
+                            @if ($billShown && ($billUntil = \App\Offers\SupplierInvoice::payUntil($deal)))
+                                {{-- Срок поставщика из его письма (22.12.2026): наш срок шага — 14 дней, а Альфа ждёт пять рабочих. --}}
+                                <x-route.step-check :mark="\App\Offers\SupplierInvoice::late($billUntil) ? 'need' : 'wait'" icon="deadline" label="Поставщик ждёт оплату" :state="'до '.$billUntil->format('d.m').(\App\Offers\SupplierInvoice::late($billUntil) ? ', срок вышел' : '')"/>
+                            @endif
                             @if ($billShown)
                                 <x-route.step-check mark="ok" label="Счёт поставщика" :state="\App\Support\Ago::day($billShownAt)">
                                     {{-- Названием «Счёт поставщика» (05.12.2026, ревью В3: подписи над строкой нет, а имя файла бывает «doc0123.pdf»); тип — по файлу. --}}

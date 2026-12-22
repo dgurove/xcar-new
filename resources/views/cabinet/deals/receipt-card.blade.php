@@ -59,6 +59,8 @@
     // Платёж поставщику на его шаге (Альфа «напрямую»): платёжка — ответ шага, закрывает его сама.
     $supplierStep = $live && $requirement && $toSupplier && $deal->paysSupplierOn($requirement->stage);
     $supplierFiles = $toSupplier ? \App\Offers\SupplierInvoice::shown($offer) : collect();
+    // До какого дня ждёт поставщик — из его письма со счётом (22.12.2026, VW Polo 0328/046/01192/26), пока не оплачено.
+    $supplierUntil = $supplierStep ? \App\Offers\SupplierInvoice::payUntil($deal) : null;
     // Шаг оплаты пройден документом — его листы строками, пока сделка идёт, и после подтверждения поставщиком тоже: поставщик бывает
     // просит новый документ (18.12.2026, Freelander 0810/046/01208/25), «Приложить ещё» — `AddPaymentProof`.
     $paidProof = $toSupplier && $mine ? $deal->paidProof() : null;
@@ -203,6 +205,9 @@
                 <div>
                     <x-deal.doc-cap label="Счёт поставщика" :state="$carState[0] ?? null" :tone="($carState[1] ?? '') === 'text-open' ? 'ok' : 'muted'"/>
                     <div class="list">
+                        @if ($supplierUntil)
+                            <div class="row"><span class="min-w-0 flex-1">Оплату ждут</span><span @class(['text-danger' => \App\Offers\SupplierInvoice::late($supplierUntil)])>до {{ $supplierUntil->format('d.m') }}</span></div>
+                        @endif
                         @foreach ($supplierFiles as $f)
                             <x-ui.file name="Счёт поставщика" :mime="$f->mime_type" :bytes="$f->size" :size="'от '.$f->created_at->timezone('Europe/Moscow')->format('d.m')" href="/files/{{ $f->id }}" download class="row"/>
                         @endforeach
