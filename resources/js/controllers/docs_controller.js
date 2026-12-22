@@ -6,7 +6,9 @@ import { Stage, docItem, extOf } from '../docs/stage';
 import { canShareExt, known, saveFile, shareFile, warm } from '../docs/share';
 import { fling } from '../lib/fling';
 import { IOS } from '../lib/ios';
+import { fileIcon } from '../lib/file-icon';
 import { post } from '../lib/http';
+import { icon } from '../lib/icon';
 import { dragEdge, paneWidth } from '../lib/side-pane';
 import { store } from '../lib/store';
 import { pageEdges, scrollByY } from '../lib/scroller';
@@ -16,16 +18,16 @@ import { closeDealMenu, dealMenu, fileToDeal, openDeal } from '../lib/deal-menu'
 // внутри интерфейса, а не в Quick Look, из которого установленное приложение на iPhone не выпускает.
 // Не модальная: поля под ней заполняются, пока смотришь документ. Ссылка внутри модального окна (окно писем,
 // шторка «Оплатить», «···» счёта, «Поделиться») открывает её модально поверх этого окна (`showModal` — верхний
-// слой, живая), вкладки — документы того же окна; Esc и «Закрыть» закрывают сначала её.
+// слой, живая), в списке — документы того же окна; Esc и «Закрыть» закрывают сначала её.
 // Телефон — лист снизу: высота тянется за шапку (точки 30/55/88 % экрана, ниже нижней — закрыть), страница
 // получает отступ на его высоту, поле с фокусом выезжает над листом, с клавиатурой лист ужимается и потом
 // возвращается. «Назад» закрывает лист, а не страницу: своя запись в истории, как у шторок (sheet.js) и фото.
 // От 1024 — панель справа во всю высоту, ширина тянется за левый край, страница сдвигается.
 // Открывает любая ссылка `a[data-doc]` (x-ui.doc) и любая ссылка на файл (`/files/{id}`,
-// `…/mail/attachments/{id}`) без download; вкладки — все документы страницы по порядку, без повторов.
+// `…/mail/attachments/{id}`) без download; в списке — все документы страницы по порядку, без повторов.
 // Рисует ../docs/viewer.js (pdf.js, картинка, Excel и Word с сервера, свой HTML-документ, письмо, фото) —
-// отдельным куском. Полоса — имя документа с расширением (длинное — многоточием посередине: «Длинное наз…ние.docx»);
-// справа плашкой ✨, поворот (фото и сканы), «Поделиться» на телефоне (docs/share.js; HTML-документ — печать, в ней
+// отдельным куском. Шапка — имя документа с расширением (длинное — многоточием посередине: «Длинное наз…ние.docx»), нажатие
+// открывает список документов (`.menu`); кнопки плашкой — внизу, на ПК в строке имени: ✨, поворот (фото и сканы), «Поделиться» на телефоне (docs/share.js; HTML-документ — печать, в ней
 // «Поделиться» системы), «Скачать» на Android и компьютере (на iPhone сохраняет сам лист), «Печать» на компьютере;
 // закрыть — кружком. «Поделиться» нет у файла, который лист не возьмёт (Word и Excel на Android).
 // Высота и ширина помнятся (localStorage); форма, отправленная при открытой шторке, вернётся на ту же
@@ -43,7 +45,7 @@ const EXTS = { pdf: 'pdf', sheet: 'xlsx', word: 'docx', text: 'txt' };
 const html = document.documentElement;
 
 export default class extends Controller {
-    static targets = ['tabs', 'body', 'count', 'rotate', 'share', 'download', 'print', 'scan', 'name', 'deal'];
+    static targets = ['title', 'list', 'body', 'count', 'rotate', 'share', 'download', 'print', 'scan', 'name', 'deal'];
 
     connect() {
         this.items = [];
@@ -69,7 +71,7 @@ export default class extends Controller {
         this.onWide = () => this.relayout();
         // Место имени меняют поворот экрана, ширина панели и набор кнопок.
         this.nameWatch = new ResizeObserver(() => this.fitName());
-        this.nameWatch.observe(this.nameTarget);
+        this.nameWatch.observe(this.titleTarget);
         this.onMove = (e) => this.dragMove(e);
         this.onUp = (e) => this.dragEnd(e);
         this.kb = keyboard().open;
@@ -168,7 +170,7 @@ export default class extends Controller {
     }
 
     // auto — открылся сам (скан на разборе письма): не выше середины, чтобы поля под ним были видны.
-    // host — модальное окно, из которого открыли: шторка над ним, вкладки — его документы.
+    // host — модальное окно, из которого открыли: шторка над ним, в списке — его документы.
     open(a, { instant = false, auto = false, host = null } = {}) {
         // Была открыта в другом слое (на странице, а теперь из окна над ней) — заново в нужном.
         if (this.shown && host !== this.host) this.close(true, false);
@@ -182,8 +184,8 @@ export default class extends Controller {
         this.show(start);
     }
 
-    // Вкладки — документы страницы (или окна, или места `data-docs-scope`), без повторов; фото из писем — одной вкладкой.
-    // a — ссылка, по которой открыли (её место — номер вкладки), null — без открытого (смена карточки).
+    // Список — документы страницы (или окна, или места `data-docs-scope`), без повторов; фото из писем — одной строкой.
+    // a — ссылка, по которой открыли (её место — номер в списке), null — без открытого (смена карточки).
     collect(a = null) {
         const seen = new Set();
         this.items = [];
@@ -193,7 +195,7 @@ export default class extends Controller {
             seen.add(item.key);
             this.items.push(item);
         }
-        // Фото из писем — одной вкладкой «Фото N» с сеткой, а не вкладкой на каждый кадр (в ящике ТС их бывает под сотню).
+        // Фото из писем — одной строкой «Фото N» с сеткой, а не строкой на каждый кадр (в ящике ТС их бывает под сотню).
         let start = a ? this.items.findIndex((item) => item.key === this.key(a)) : -1;
         const shots = this.items.filter((item) => item.type === 'image' && /\/attachments\/\d+/.test(new URL(item.url).pathname));
         if (shots.length > 1) {
@@ -208,26 +210,23 @@ export default class extends Controller {
             this.items.splice(first, 0, group);
             start = opened >= 0 ? first : (a ? this.items.findIndex((item) => item.key === this.key(a)) : -1);
         }
-        // Вкладки — дверью сегмента (`.segment-fit` в `.segment-row`, 18.12.2026: свой вид вкладок снят).
-        const seg = document.createElement('div');
-        seg.className = 'segment segment-fit';
-        this.tabsTarget.replaceChildren(seg);
-        seg.replaceChildren(...this.items.map((item, i) => {
-            const b = document.createElement('button');
-            b.type = 'button';
-            // Имя — своим блоком: в flex-кнопке «…» у голого текста не работает, и длинное резалось с обеих сторон.
-            const label = document.createElement('span');
-            label.className = 'truncate';
-            label.textContent = item.name;
-            b.append(label);
-            b.title = item.name;
-            b.dataset.action = 'docs#pick';
-            b.dataset.index = i;
-            return b;
-        }));
-        // Без открытого документа вкладка нужна и одна — по ней выбирают.
-        this.tabsTarget.hidden = a ? this.items.length < 2 : this.items.length === 0;
+        this.listTarget.replaceChildren(...this.rows());
         return start;
+    }
+
+    // Строки списка документов: в меню под именем и в теле, когда документ не выбран.
+    rows() {
+        return this.items.map((item, i) => {
+            const b = Object.assign(document.createElement('button'), { type: 'button', className: 'menu-item py-2 text-base' });
+            b.setAttribute('role', 'menuitem');
+            b.dataset.action = 'menu#close docs#pick';
+            b.dataset.index = i;
+            const mark = fileIcon(this.ext(item, item.type), 'file-icon-s');
+            const sign = { letter: 'mail', photos: 'gallery', html: 'document' }[item.type];
+            if (sign || !item.ext) mark.innerHTML = icon(sign || 'document', 'size-4');
+            b.append(mark, Object.assign(document.createElement('span'), { className: 'min-w-0 flex-1 break-words', textContent: item.name }));
+            return b;
+        });
     }
 
     // Чья карточка в окошке списка — `data-peek` у `.detail-card` (x-ui.detail); заготовка или пустой фрейм — ''.
@@ -265,10 +264,11 @@ export default class extends Controller {
         this.countTarget.textContent = '';
         this.countTarget.classList.remove('is-shown');
         [this.rotateTarget, this.printTarget, this.scanTarget, this.shareTarget, this.downloadTarget, this.dealTarget].forEach((el) => { el.hidden = true; });
-        const empty = document.createElement('div');
-        empty.className = 'docs-empty';
-        empty.textContent = this.items.length ? 'Документ не выбран' : 'Документов нет';
-        this.bodyTarget.replaceChildren(empty);
+        const box = document.createElement('div');
+        box.className = this.items.length ? 'sheet-actions-list mx-5' : 'docs-empty';
+        if (this.items.length) box.append(...this.rows());
+        else box.textContent = 'Документов нет';
+        this.bodyTarget.replaceChildren(box);
     }
 
     pick(event) {
@@ -280,9 +280,7 @@ export default class extends Controller {
         const item = this.items[i];
         if (!item) return;
         this.index = i;
-        const tabs = this.tabsTarget.querySelectorAll('.segment > button');
-        tabs.forEach((b, n) => b.toggleAttribute('aria-current', n === i));
-        tabs[i]?.scrollIntoView({ inline: 'center', block: 'nearest' });
+        [...this.listTarget.children].forEach((b, n) => { if (n === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
         clearTimeout(this.countTimer);
         this.countTarget.textContent = '';
         this.countTarget.classList.remove('is-shown');
@@ -308,13 +306,17 @@ export default class extends Controller {
     title(name, ext = '') {
         const base = ext && name.toLowerCase().endsWith(`.${ext}`) ? name.slice(0, -ext.length - 1) : name;
         this.named = { base, ext: ext ? `.${ext}` : '' };
-        this.nameTarget.title = base + this.named.ext;
+        this.titleTarget.title = base + this.named.ext;
+        // Один документ — выбирать не из чего: имя не нажимается, стрелки нет.
+        const single = this.items.length < (this.index < 0 ? 1 : 2);
+        this.titleTarget.classList.toggle('is-single', single);
+        this.titleTarget.tabIndex = single ? -1 : 0;
         this.fitName();
     }
 
     fitName() {
         const el = this.nameTarget;
-        if (!this.named || !el.clientWidth && el.textContent) return;
+        if (!this.named || (!this.titleTarget.clientWidth && el.textContent)) return;
         const { base, ext } = this.named;
         const fits = (text) => { el.textContent = text; return el.scrollWidth <= el.clientWidth; };
         if (fits(base + ext)) return;
@@ -473,6 +475,7 @@ export default class extends Controller {
     closed() {
         if (this.shown) return;
         this.element.classList.remove('docs-modal');
+        if (this.listTarget.matches(':popover-open')) this.listTarget.hidePopover();
         html.classList.remove('docs-open');
         this.host?.removeEventListener('close', this.onHostClose);
         this.host = null;
@@ -485,7 +488,7 @@ export default class extends Controller {
 
     // Esc — не поверх фото во весь экран и не поверх шторки-диалога; модальную закрывает cancel.
     escape(event) {
-        if (!this.shown || this.host || document.querySelector('dialog:modal')) return;
+        if (!this.shown || this.host || this.element.querySelector(':popover-open') || document.querySelector('dialog:modal')) return;
         event.preventDefault();
         this.close();
     }
@@ -555,7 +558,8 @@ export default class extends Controller {
     }
 
     dragStart(e) {
-        if (wide.matches || this.drag || (e.pointerType === 'mouse' && (e.button !== 0 || e.target.closest('button, a')))) return;
+        // Плашка и список лежат в шапке, но лист за них не тянут.
+        if (wide.matches || this.drag || e.target.closest('.docs-dock, .menu') || (e.pointerType === 'mouse' && (e.button !== 0 || e.target.closest('button, a')))) return;
         this.drag = { y: e.clientY, h: this.height, moved: false, id: e.pointerId, fling: fling() };
         this.drag.fling.add(e.timeStamp, e.clientY);
         addEventListener('pointermove', this.onMove);
@@ -587,7 +591,7 @@ export default class extends Controller {
         removeEventListener('pointercancel', this.onUp);
         if (!d.moved) return;
         this.element.classList.remove('is-dragging');
-        // Отпустили после перетаскивания — нажатие по вкладке под пальцем не считается.
+        // Отпустили после перетаскивания — нажатие по имени под пальцем не считается.
         const swallow = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
         this.element.addEventListener('click', swallow, { capture: true, once: true });
         setTimeout(() => this.element.removeEventListener('click', swallow, { capture: true }), 50);

@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { placeMenu } from '../lib/menu-place';
+import { toggleMenu } from '../lib/menu-place';
 
 // Небольшое меню под кнопкой (вид списка): popover в top layer — закрывается
 // кликом мимо и Esc сам; место (`lib/menu-place.js`) считаем от той кнопки,
@@ -9,11 +9,9 @@ export default class extends Controller {
 
     toggle(event) {
         const list = this.listTarget;
-        if (list.matches(':popover-open')) { list.hidePopover(); return; }
-        list.showPopover();
+        if (!toggleMenu(list, event.currentTarget)) return;
         // Пункты, что грузятся по открытию (`x-ui.links`): адрес из data-src — ленивый фрейм стоил наблюдателя на строку.
         list.querySelectorAll('turbo-frame[data-src]:not([src])').forEach((frame) => { frame.src = frame.dataset.src; });
-        placeMenu(list, event.currentTarget);
         list.querySelector('[aria-current]')?.focus({ preventScroll: true });
     }
 

@@ -1,9 +1,10 @@
 // «Это…» — файл чата сделки в сделку (10.12.2026, `Chats\Actions\FileToDeal`; владелец выбрал из макетов выпадающий список у
-// кнопки сверху просмотра). Меню тёмное, как контекстное iOS: подпись «Положить в сделку как» и виды строками; уже лёг этим видом —
-// галка. Один кусок для просмотра фото (`chat_controller#view`) и документа (`docs_controller`).
+// кнопки сверху просмотра): общее `.menu` с видами строками, уже лёг этим видом — галка; в просмотре фото — в тёмной теме.
+// Один кусок для просмотра фото (`chat_controller#view`) и документа (`docs_controller`).
 // Виды и слова — те же, что `FileToDeal::KINDS`.
 import { post } from './http';
 import { icon } from './icon';
+import { toggleMenu } from './menu-place';
 
 export const DEAL_KINDS = [
     ['passport', 'Паспорт'],
@@ -13,62 +14,45 @@ export const DEAL_KINDS = [
     ['payment', 'Документ об оплате'],
 ];
 
-
 // Кнопка «Это… ⌄»: значок листа, слово и стрелка вниз.
 export const DEAL_BUTTON = `${icon('document')}<span>Это…</span>${icon('unfold', 'deal-chev')}`;
 
-let shut = null;
+let menu = null;
 
-/** Открыть меню у кнопки; нажатие по виду — onPick(key). Открыто — закрыть (повторное нажатие кнопки). */
+/**
+ * Меню у кнопки; нажатие по виду — onPick(key). Открыто — закрыть (повторное нажатие кнопки). host — окно, в котором кнопка: вне
+ * модального окна меню было бы неактивно.
+ */
 export function dealMenu({ anchor, host = document.body, current = '', onPick }) {
-    if (shut) { const was = shut.anchor === anchor; shut(); if (was) return; }
-    const menu = document.createElement('div');
-    menu.className = 'deal-menu';
-    menu.setAttribute('role', 'menu');
-    menu.innerHTML = '<div class="deal-menu-cap">Положить в сделку как</div>';
+    if (menu?.matches(':popover-open')) { menu.hidePopover(); return; }
+    menu?.remove();
+    const m = menu = document.createElement('div');
+    m.className = host.matches('.lightbox') ? 'menu dark' : 'menu';
+    m.setAttribute('role', 'menu');
+    m.popover = 'auto';
+    m.dataset.align = 'end';
+    m.innerHTML = '<div class="menu-head">Положить в сделку как</div>';
     for (const [key, label] of DEAL_KINDS) {
-        const b = document.createElement('button');
-        b.type = 'button';
+        const b = Object.assign(document.createElement('button'), { type: 'button', className: 'menu-item text-base', textContent: label });
         b.setAttribute('role', 'menuitem');
-        b.className = key === current ? 'is-on' : '';
-        b.innerHTML = `<span>${label}</span>${key === current ? icon('selected') : ''}`;
-        b.addEventListener('click', (e) => { e.stopPropagation(); close(); onPick(key, label); });
-        menu.append(b);
+        if (key === current) b.setAttribute('aria-current', 'true');
+        b.addEventListener('click', () => { m.hidePopover(); onPick(key, label); });
+        m.append(b);
     }
-    menu.addEventListener('pointerdown', (e) => e.stopPropagation());
-    menu.addEventListener('click', (e) => e.stopPropagation());
-    // Под кнопкой, правым краем по ней — в координатах окна-хозяина (просмотр фото во весь экран, шторка документов: у неё
-    // бывает сдвиг перетаскиванием, и fixed внутри сдвинутого узла уехал бы).
-    const place = () => {
-        const r = anchor.getBoundingClientRect();
-        const h = host.getBoundingClientRect();
-        menu.style.top = `${Math.round(r.bottom - h.top + 8)}px`;
-        menu.style.right = `${Math.max(8, Math.round(h.right - r.right))}px`;
-    };
-    host.append(menu);
-    place();
-    anchor.classList.add('is-open');
-    const away = (e) => { if (!menu.contains(e.target) && !anchor.contains(e.target)) close(); };
-    const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(); } };
-    function close() {
-        menu.remove();
-        anchor.classList.remove('is-open');
-        document.removeEventListener('pointerdown', away, true);
+    // Нажатия и Esc — меню, а не просмотру фото под ним: тот закрылся бы.
+    for (const name of ['pointerdown', 'click']) m.addEventListener(name, (e) => e.stopPropagation());
+    const esc = (e) => { if (e.key === 'Escape') e.stopPropagation(); };
+    m.addEventListener('toggle', (e) => {
+        if (e.newState !== 'closed') return;
         document.removeEventListener('keydown', esc, true);
-        window.removeEventListener('resize', place);
-        shut = null;
-    }
-    close.anchor = anchor;
-    shut = close;
-    setTimeout(() => {
-        document.addEventListener('pointerdown', away, true);
-        document.addEventListener('keydown', esc, true);
-        window.addEventListener('resize', place);
+        m.remove();
     });
-    return close;
+    host.append(m);
+    if (toggleMenu(m, anchor)) document.addEventListener('keydown', esc, true);
+    else m.remove();
 }
 
-export const closeDealMenu = () => shut?.();
+export const closeDealMenu = () => { if (menu?.matches(':popover-open')) menu.hidePopover(); };
 
 /**
  * Положить файл в сделку: POST `{файл}/deal` с видом. Ответ — { toast, open, mark } или null (ошибка уже тостом).
