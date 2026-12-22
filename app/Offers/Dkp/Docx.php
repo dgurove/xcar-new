@@ -45,6 +45,12 @@ final class Docx
      */
     public static bool $marks = false;
 
+    /**
+     * Линия под вписанным (22.12.2026, выбор при скачивании — `x-deal.dkp-options`). Выключена — значение идёт обычным текстом строки, а
+     * линия остаётся только там, где данных нет: подпись, дату, пробег вписывают ручкой.
+     */
+    public static bool $lines = true;
+
     public static function tw(float $mm): int
     {
         return (int) min(round($mm * self::MM), round(self::WIDTH * self::MM));
@@ -154,6 +160,9 @@ final class Docx
         if ($value === '') {
             return self::gap($n);
         }
+        if (! self::$lines) {
+            return self::run($value, ['hl' => self::$marks]);
+        }
         $side = max(1, (int) floor(($n * self::nbsp() - self::textMm($value)) / 2 / self::nbsp()));
 
         return self::gap($side).self::run($value, ['u' => true, 'hl' => self::$marks]).self::gap($side);
@@ -172,6 +181,9 @@ final class Docx
         if ($value === '') {
             return self::gap(max(1, (int) floor($w / 2 / $nb))).self::tab(true);
         }
+        if (! self::$lines) {
+            return self::run($value, ['hl' => self::$marks]);
+        }
         // Не влезает в линию — мельче, но не меньше 8 pt (шагом 0,5 pt): «выдан» паспорта и адрес почти у половины шире линии
         // (18.12.2026), а без табуляции хвост строки — «код подразделения» и его поле — съезжал.
         $room = $w - 2 * $nb;
@@ -187,6 +199,12 @@ final class Docx
         }
 
         return self::gap(max(1, (int) floor(($w - $t) / 2 / $nb))).self::run($value, $o).self::tab(true);
+    }
+
+    /** Поле рисуется линией: пустое — всегда, вписанное — пока линии включены. Без линии нет и табуляции до её конца. */
+    private static function lined(?string $value): bool
+    {
+        return self::$lines || trim((string) $value) === '';
     }
 
     // ——— Абзацы ———
@@ -255,6 +273,10 @@ final class Docx
                 $runs .= self::tab();
                 $tabs[] = ['left', $part['col']];
                 $x = $part['col'];
+            } elseif (! self::lined($part['v'] ?? null)) {
+                // Без своей позиции табуляции: на ней кончилась бы следующая пустая линия.
+                $runs .= self::field($part['v'], 0);
+                $x += self::textMm(trim($part['v']));
             } else {
                 $runs .= self::field($part['v'] ?? null, $part['to'] - $x);
                 $tabs[] = [$part['to'] >= self::WIDTH ? 'right' : 'left', $part['to']];
@@ -265,9 +287,16 @@ final class Docx
             'keep' => $o['keep'] ?? true]);
     }
 
-    /** Подсказки под линиями: 8 pt, интервал «точно», каждая — табуляцией по центру своей линии (`at` — середина в мм). */
+    /**
+     * Подсказки под линиями: 8 pt, интервал «точно», каждая — табуляцией по центру своей линии (`at` — середина в мм). `v` — что в поле:
+     * вписано без линии — подсказка не нужна.
+     */
     public function hints(array $hints, bool $keep = true): void
     {
+        $hints = array_values(array_filter($hints, fn ($h) => self::lined($h['v'] ?? null)));
+        if ($hints === []) {
+            return;
+        }
         $runs = '';
         foreach ($hints as $h) {
             $runs .= self::tab().self::run($h['t'], ['sz' => 16]);
@@ -296,7 +325,7 @@ final class Docx
     public function head(?string $city, string $dateRuns): void
     {
         $this->para(self::run('г. ').self::field($city, 60 - self::textMm('г. ')).self::tab().$dateRuns,
-            ['tabs' => [['left', 60], ['right', self::WIDTH]], 'align' => 'left', 'before' => 240]);
+            ['tabs' => [...(self::lined($city) ? [['left', 60]] : []), ['right', self::WIDTH]], 'align' => 'left', 'before' => 240]);
     }
 
     // ——— Таблицы ———
@@ -372,8 +401,31 @@ final class Docx
             .'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'.$body.$sect($last > 0 ? 'rId7' : 'rId6').'</w:body></w:document>';
     }
 
-    /** Файл .docx: оболочка с нашим `document.xml` и названием документа. */
-    public function bytes(string $title): string
+    /**
+     * Разметка для PDF. LibreOffice на конце строки прячет неразрывные пробелы вместе с подчёркиванием: в абзаце по ширине пустая линия
+     * «от ____ г.» пропадала. Там она — знаками «_» той же длины (знак вдвое шире пробела); Word и отпечаток договора прежние.
+     */
+    public function pdfXml(): string
+    {
+        $run = '<w:r>(?:(?!</w:r>).)*</w:r>';
+
+        return preg_replace_callback('~<w:p>(?:(?!</w:p>).)*<w:jc w:val="both"/>(?:(?!</w:p>).)*</w:p>~su', function ($p) use ($run) {
+            $parts = preg_split('~('.$run.')~su', $p[0], -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY);
+            $lined = fn ($i) => str_contains($parts[$i] ?? '', '<w:u ');
+            $out = '';
+            foreach ($parts as $i => $part) {
+                // Рядом подчёркнутое значение или табуляция — это поля вокруг значения, не пустая линия.
+                $out .= $lined($i) && ! $lined($i - 1) && ! $lined($i + 1)
+                    ? preg_replace_callback('~<w:u [^>]*/>(.*<w:t [^>]*>)(\x{00a0}{3,})(?=</w:t>)~su', fn ($m) => $m[1].str_repeat('_', (int) round(mb_strlen($m[2]) / 2)), $part)
+                    : $part;
+            }
+
+            return $out;
+        }, $this->xml());
+    }
+
+    /** Файл .docx: оболочка с нашим `document.xml` и названием документа. `$pdf` — для сборки PDF (`pdfXml`). */
+    public function bytes(string $title, bool $pdf = false): string
     {
         $path = tempnam(sys_get_temp_dir(), 'dkp');
         copy(resource_path('docs/dkp/shell.docx'), $path);
@@ -382,7 +434,7 @@ final class Docx
             if ($zip->open($path) !== true) {
                 throw new RuntimeException('Оболочка договора не открылась');
             }
-            $zip->addFromString('word/document.xml', $this->xml());
+            $zip->addFromString('word/document.xml', $pdf ? $this->pdfXml() : $this->xml());
             if (($core = $zip->getFromName('docProps/core.xml')) !== false) {
                 $zip->addFromString('docProps/core.xml', preg_replace('~<dc:title>.*?</dc:title>~s', '<dc:title>'.htmlspecialchars($title, ENT_XML1).'</dc:title>', $core));
             }

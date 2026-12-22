@@ -83,11 +83,11 @@ final class OwnerText
         $v = fn (string $k) => $person ? $pp[$k] : null;
 
         $d->fields(['**'.$role.'** ', ['to' => $W, 'v' => $p?->name]], ['before' => 200]);
-        $d->hints([['t' => 'фамилия, имя, отчество полностью', 'at' => (Docx::textMm($role.' ', true) + $W) / 2]]);
+        $d->hints([['t' => 'фамилия, имя, отчество полностью', 'at' => (Docx::textMm($role.' ', true) + $W) / 2, 'v' => $p?->name]]);
         $d->fields(['дата рождения ', ['to' => $birth, 'v' => $v('birth')], ' паспорт серия ', ['to' => $series, 'v' => $v('series')],
             ' № ', ['to' => $number, 'v' => $v('number')], ' дата выдачи ', ['to' => $W, 'v' => $v('issued_at')]]);
         $d->fields(['выдан ', ['to' => 128, 'v' => $v('issued_by')], ' код подразделения ', ['to' => $W, 'v' => $v('code')]]);
-        $d->hints([['t' => 'кем выдан', 'at' => (Docx::textMm('выдан ') + 128) / 2]]);
+        $d->hints([['t' => 'кем выдан', 'at' => (Docx::textMm('выдан ') + 128) / 2, 'v' => $v('issued_by')]]);
         $d->fields(['адрес регистрации ', ['to' => $W, 'v' => $person ? $pp['address'] : $p?->legal_address]], ['keep' => false]);
     }
 
@@ -95,7 +95,7 @@ final class OwnerText
     private function name(Docx $d, string $role): void
     {
         $d->fields(['**'.$role.'** ', ['to' => Docx::WIDTH, 'v' => $this->partyOf($role)?->name]], ['before' => 200]);
-        $d->hints([['t' => 'фамилия, имя, отчество полностью', 'at' => (Docx::textMm($role.' ', true) + Docx::WIDTH) / 2]], false);
+        $d->hints([['t' => 'фамилия, имя, отчество полностью', 'at' => (Docx::textMm($role.' ', true) + Docx::WIDTH) / 2, 'v' => $this->partyOf($role)?->name]], false);
     }
 
     /**
@@ -111,7 +111,8 @@ final class OwnerText
         $d->fields(array_merge(...array_map(fn ($x, $i) => [...($x ? [['col' => $x]] : []), '**'.$roles[$i].'**'], $at, array_keys($at))), ['before' => 160]);
         $d->fields(array_merge(...array_map(fn ($x, $i) => [...($x ? [['col' => $x]] : []), ['to' => $x + $sign], ' / ',
             ['to' => $x + $sign + $mid + $name, 'v' => $this->doc->signShort($this->partyOf($roles[$i]))], ' /'], $at, array_keys($at))), ['before' => 300]);
-        $d->hints(array_merge(...array_map(fn ($x) => [['t' => 'подпись', 'at' => $x + $sign / 2], ['t' => 'фамилия, инициалы', 'at' => $x + $sign + $mid + $name / 2]], $at)), false);
+        $d->hints(array_merge(...array_map(fn ($x, $i) => [['t' => 'подпись', 'at' => $x + $sign / 2],
+            ['t' => 'фамилия, инициалы', 'at' => $x + $sign + $mid + $name / 2, 'v' => $this->doc->signShort($this->partyOf($roles[$i]))]], $at, array_keys($at))), false);
     }
 
     /** Таблица ТС: значения по подписи строки бланка, не знаем — клетка пустая. */

@@ -188,4 +188,50 @@ class ContractRecallTest extends TestCase
         $this->assertMatchesRegularExpression('/<w:highlight w:val="yellow"\/><w:u [^>]*\/><w:lang w:val="ru-RU"\/><\/w:rPr><w:t xml:space="preserve">Файзулаев Комил<\/w:t>/u', $word);
         $this->assertDoesNotMatchRegularExpression('/<w:highlight[^>]*\/>(?:<w:u [^>]*\/>)?<w:lang w:val="ru-RU"\/><\/w:rPr><w:t xml:space="preserve">[^<]*ПРАЙМ/u', $word);
     }
+
+    /** Окно скачивания (22.12.2026): сотруднику CRM без жёлтого и линий, менеджеру с ними, выбранное в окне главнее. */
+    public function test_download_window_choice_and_defaults(): void
+    {
+        $deal = $this->deal();
+        $yellow = 'w:highlight w:val="yellow"';
+        $line = '~<w:u [^>]*/><w:lang w:val="ru-RU"/></w:rPr><w:t xml:space="preserve">Файзулаев Комил</w:t>~u';
+        $word = function (string $url): string {
+            $path = tempnam(sys_get_temp_dir(), 'dkp');
+            file_put_contents($path, $this->get($url)->assertOk()->getContent());
+            $zip = new \ZipArchive;
+            $zip->open($path);
+            $xml = (string) $zip->getFromName('word/document.xml');
+            $zip->close();
+            unlink($path);
+
+            return $xml;
+        };
+        $print = Contract::fingerprint($deal);
+
+        $crm = $this->crm.'/work/deals/'.$deal->id.'/dkp.docx';
+        $this->actingAs($this->admin);
+        $xml = $word($crm);
+        $this->assertStringNotContainsString($yellow, $xml);
+        $this->assertStringContainsString('Файзулаев Комил', $xml);
+        $this->assertDoesNotMatchRegularExpression($line, $xml);
+        // Пустые поля — линией и без подчёркиваний.
+        $this->assertMatchesRegularExpression('~<w:u [^>]*/><w:lang w:val="ru-RU"/></w:rPr><w:t xml:space="preserve">\x{00a0}{3,}</w:t>~u', $xml);
+        $xml = $word($crm.'?marks=1&lines=1');
+        $this->assertStringContainsString($yellow, $xml);
+        $this->assertMatchesRegularExpression($line, $xml);
+
+        app(ShowToManager::class)->contract($deal->fresh(), $this->admin);
+        $this->actingAs($this->manager);
+        $site = config('app.url').'/deals/'.$deal->id.'/dkp.docx';
+        $xml = $word($site);
+        $this->assertStringContainsString($yellow, $xml);
+        $this->assertMatchesRegularExpression($line, $xml);
+        $xml = $word($site.'?marks=0&lines=0');
+        $this->assertStringNotContainsString($yellow, $xml);
+        $this->assertDoesNotMatchRegularExpression($line, $xml);
+
+        // Флаги не остались в воркере, отпечаток от вида не зависит, PDF двух видов — разными ключами.
+        $this->assertSame($print, Contract::fingerprint($deal));
+        $this->assertNotSame(Contract::pdfKey(Contract::build($deal)), Contract::pdfKey(Contract::build($deal, lines: false)));
+    }
 }

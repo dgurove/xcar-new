@@ -3,6 +3,7 @@
      23.11.2026, владелец: «мало ли что бывает» — шаблон с прочерками заполняют руками). --}}
 @props(['id', 'base', 'name'])
 @php use App\Offers\ContractEdit; @endphp
+<div class="contents" data-controller="dkp-options">
 <div class="contents" data-controller="sheet" data-action="{{ $id }}:open@window->sheet#open">
     <x-ui.sheet :id="$id" title="Заполнить договор">
         <form method="post" action="{{ $base }}/contract/edited" enctype="multipart/form-data" class="flex flex-col gap-4">
@@ -15,7 +16,7 @@
                     {{-- Строкой документа сделки (`x-deal.doc-row`, как «Счёт за ТС» рядом; 20.11.2026, владелец: чип «⤓ ДКП … .docx» — «уродство»). --}}
                     <div class="list mt-2">
                         <x-deal.doc-row :href="$base.'/dkp.docx?edit=1'" :title="$name" :name="$name.'.docx'" mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document">
-                            <x-slot:dl><a href="{{ $base }}/dkp.docx?edit=1" download class="btn btn-ghost btn-s px-1.5 text-ink-muted" aria-label="Скачать" title="Скачать" data-turbo="false" data-turbo-prefetch="false" data-controller="file" data-action="file#share" data-file-name="{{ $name }}.docx"><x-ui.icon name="download" class="size-5"/></a></x-slot:dl>
+                            <x-slot:dl><button type="button" class="btn btn-ghost btn-s px-1.5 text-ink-muted" data-action="dkp-options#open" data-dkp-options-format-param="docx" aria-label="Скачать" title="Скачать" aria-haspopup="dialog"><x-ui.icon name="download" class="size-5"/></button></x-slot:dl>
                         </x-deal.doc-row>
                     </div>
                 </div>
@@ -35,4 +36,7 @@
             </div>
         </form>
     </x-ui.sheet>
+</div>
+{{-- Окно выбора — вне формы шторки. --}}
+<x-deal.dkp-options :id="$id.'-docx'" :base="$base" :name="$name" format="docx" edit/>
 </div>

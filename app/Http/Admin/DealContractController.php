@@ -640,6 +640,10 @@ class DealContractController
      */
     public static function file(Deal $deal, string $format, bool $attachment = false)
     {
+        // Вид из окна скачивания (`x-deal.dkp-options`). Без выбора: Word — умолчание приложения, PDF — с линиями, это просмотр.
+        $on = self::options(request()->getPathInfo());
+        $marks = request()->boolean('marks', $on['marks']);
+        $lines = request()->boolean('lines', $format === 'pdf' || $on['lines']);
         // Страницы печати больше нет: договор — Word, его PDF и открывают.
         if ($format === 'html') {
             return redirect(request()->getPathInfo().'.pdf');
@@ -655,18 +659,31 @@ class DealContractController
         }
 
         if ($format === 'docx') {
-            return self::download(Contract::docx($deal), $name.'.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', true);
+            return self::download(Contract::docx($deal, $marks, $lines), $name.'.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', true);
         }
         // PDF — через LibreOffice; не отработал (завис, нет в окружении, очередь сборок не дождалась) — словами, а не 500: Word при
         // этом скачивается.
         try {
-            $pdf = Contract::pdf($deal);
+            $pdf = Contract::pdf($deal, $lines);
         } catch (\RuntimeException|LockTimeoutException $e) {
             report($e);
             abort(503, 'PDF сейчас не собрать, есть Word');
         }
 
         return self::download($pdf, $name.'.pdf', 'application/pdf', $attachment);
+    }
+
+    /**
+     * Жёлтое и подчёркивания по умолчанию (22.12.2026, владелец): сотрудники CRM просят чистый договор, менеджеры на сайте — с
+     * выделением и линиями. `$path` — адрес договора: в CRM он под `/work`.
+     *
+     * @return array{marks: bool, lines: bool}
+     */
+    public static function options(string $path): array
+    {
+        $site = ! str_starts_with($path, '/work/');
+
+        return ['marks' => $site, 'lines' => $site];
     }
 
     private static function prefetch(Request $request): bool
