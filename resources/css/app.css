@@ -260,11 +260,12 @@
   --shadow-on-photo: drop-shadow(0 1px 2px rgb(0 0 0 / .55));
   /* Фон под окном (шторка, замок) и под листом документов. */
   --backdrop-bg: rgb(18 18 18 / .6); --backdrop-light: rgb(18 18 18 / .25);
-  /* Серые заливки iOS: дорожка тумблера и тихая подложка сегмента. */
-  --fill-track: rgb(120 120 128 / .16); --fill-quiet: rgb(118 118 128 / .12);
-  /* Бегунок тумблера и сегмента. */
+  /* Серая заливка iOS: дорожка тумблера, выбранный раздел таб-бара и сегмента. */
+  --fill-track: rgb(120 120 128 / .16);
+  /* Бегунок тумблера. */
   --lift-knob: 0 3px 8px rgb(0 0 0 / .15), 0 1px 1px rgb(0 0 0 / .06);
-  --seg-thumb: linear-gradient(180deg, #fff, #fbfbfc); --seg-num: var(--color-ink-muted);
+  /* Число у выбранного сегмента. */
+  --seg-num: var(--color-ink-muted);
   /* Пузыри чата: чужой и свой. */
   --msg-in: var(--color-surface); --msg-out: var(--color-accent);
   /* Тон аватара без фото: светлота и насыщенность (оттенок — `--hue` у `.avatar-hue-N`). */
@@ -386,11 +387,10 @@ html.kb-open { --home-gap: 0px; }
   --lift-float: 0 8px 24px rgb(0 0 0 / .55);
   --frost-alpha: 32%; --frost-rim: inset 0 .5px 0 rgb(255 255 255 / .14); --lift-frost: 0 8px 28px rgb(0 0 0 / .45);
   --menu-bg: var(--color-surface-2);
-  --fill-track: rgb(120 120 128 / .36); --fill-quiet: rgb(118 118 128 / .24); --fill-faint: rgb(255 255 255 / .07);
+  --fill-track: rgb(120 120 128 / .36); --fill-faint: rgb(255 255 255 / .07);
   --lift-sheet: 0 -8px 32px rgb(0 0 0 / .6);
   --lift-knob: 0 3px 8px rgb(0 0 0 / .4);
-  /* Выбранный сегмент — как на маке (замер снимка HIG: #4D4D50), а не светлый айфонный #6C6C71: вуалью, шаг от дорожки один везде. */
-  --seg-thumb: rgb(255 255 255 / .16); --seg-num: rgb(235 235 245 / .7);
+  --seg-num: rgb(235 235 245 / .7);
   --msg-in: #212123; --msg-out: #5e7d0a;
   --avatar-bg: .3 .06; --avatar-ink: .85 .08;
   --shadow-paper: 0 1px 3px rgb(0 0 0 / .5);
@@ -1490,7 +1490,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .toolbar[data-searching] > .toolbar-search { order: 5; flex: 1 1 0; max-width: none; }
   /* Поиск идёт мимо вариантов — выбранный гаснет до обычного серого, чтобы не казалось, что ищем только в нём. */
   .toolbar[data-searching] .toolbar-pills .segment a[aria-current] {
-    background: transparent; box-shadow: none; font-weight: 400; color: var(--color-ink-muted); }
+    background: transparent; font-weight: 400; color: var(--color-ink-muted); }
   .toolbar-cancel { @apply shrink-0 px-1 text-base text-accent-text; order: 6; }
   /* Колонка чатов: поле открыто всегда и во всю её ширину (searchOpen) — чуть выше обычного, как поиск мессенджера. */
   .chat-list-head .toolbar-search { min-height: 2.5rem; }
@@ -1518,14 +1518,13 @@ html.is-refreshing .load-line { visibility: hidden; }
     .toolbar:not(:has(> .toolbar-pills)) > .toolbar-chips { order: 4; flex: 1 1 0; }
     .toolbar:not(:has(> .toolbar-pills)) > .toolbar-actions { order: 5; }
   }
-  .toolbar--fit:has(> .toolbar-chips) { container-type: inline-size; width: 100%; }
+  .toolbar--fit:has(> .toolbar-chips) { width: 100%; }
   @media (min-width: 768px) {
-    @container (min-width: 50rem) {
-      .toolbar--fit > .toolbar-pills { order: -2; flex: 0 0 auto; }
-      .toolbar--fit > .toolbar-chips {
-        order: -1; flex: 1 1 0; flex-basis: 0; min-width: 6rem;
-        -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
-      }
+    /* Чипы — справа в строке переключателя, длинные листаются вбок (выбрали вендора — ряд не прыгает); меньше 14rem места — строкой ниже. */
+    .toolbar--fit > .toolbar-pills { order: -2; flex: 0 1 auto; }
+    .toolbar--fit > .toolbar-chips {
+      order: -1; flex: 1 1 14rem;
+      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
     }
   }
   @media (max-width: 767.98px) {
@@ -1950,7 +1949,8 @@ html.is-refreshing .load-line { visibility: hidden; }
   .sheet-valuation .valuation:not(:has(> [data-valuation-target="result"]:not([hidden]))) .valuation-work { @apply flex-1; }
   .valuation-scroll { @apply -mx-1 min-h-0 flex-1 overflow-y-auto px-1; overscroll-behavior: contain; }
   /* Сегмент групп (`.segment-fit` в `.segment-row`, листается вбок сам): липнет сверху списка. */
-  .valuation-tabs { @apply sticky top-0 z-[2]; --row-bleed: 0px; margin-bottom: .375rem; }
+  .segment-row.valuation-tabs { @apply sticky z-[2]; top: -.75rem; margin-bottom: -.25rem; --row-bleed: .25rem; } /* 4 — поле `.valuation-scroll`: шире — список ездит вбок */
+  .valuation-tabs > .segment { background: var(--float-bg); } /* строки едут под ним — сплошной */
   .valuation-all { @apply mb-2 ml-auto block text-sm text-accent-text; }
   .valuation-what { @apply flex-none pt-3 text-center text-sm text-ink-muted; }
   .valuation-what:empty { display: none; }
@@ -2928,8 +2928,8 @@ html.is-refreshing .load-line { visibility: hidden; }
   .estimate-term { @apply flex flex-wrap items-center gap-x-3 gap-y-1; }
   .estimate-term > span { @apply w-20 shrink-0 text-sm text-ink-muted; }
   .estimate-term > .segment { @apply min-w-64 flex-1; }
-  /* Переключатель «один из N» — одна дверь: серая дорожка, выбранное — белая капсула (в тёмной графитовая). */
-  .segment { --seg-track: var(--fill-quiet); @apply grid auto-cols-fr grid-flow-col gap-1 rounded-full p-1; background: var(--seg-track); }
+  /* Переключатель «один из N» — одна дверь: весь блок — кнопка (`surface-control`), выбранное внутри — плоская серая капсула, как раздел таб-бара. */
+  .segment { @apply grid auto-cols-fr grid-flow-col gap-1 rounded-full p-1 surface-control; }
   .segment-fit { display: inline-flex; flex: none; width: max-content; gap: 0; padding: 3px; }
   .segment-row { --row-bleed: 1rem; @apply scroll-row flex; }
   /* Телефон: помещается — от поля до поля, лишнее место поровну сверх длины слов; не помещается — от левого поля и листается. */
@@ -2938,9 +2938,9 @@ html.is-refreshing .load-line { visibility: hidden; }
     .segment-fit > * { flex: 1 0 auto; }
     .sheet .segment-row:not(.valuation-tabs) { --row-bleed: 1.25rem; } /* поле шторки — 20 */
   }
-  @media (min-width: 768px) { .segment-row { --row-bleed: 0px; } }
+  @media (min-width: 768px) { .segment-row { --row-bleed: .5rem; } } /* запас под обводку и тень */
   .segment label, .segment a, .segment button { @apply relative flex min-h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm;
-    color: var(--color-ink); transition: background-color var(--dur-fast), box-shadow var(--dur-fast); }
+    color: var(--color-ink); transition: background-color var(--dur-fast); }
   .segment-fit > a { min-height: 1.875rem; padding-inline: 1rem; }
   .segment-s { padding: .125rem; gap: .125rem; }
   .segment-s > label, .segment-s > a, .segment-s > button { min-height: 1.75rem; padding-inline: .625rem; gap: .25rem; font-size: var(--text-xs); }
@@ -2954,7 +2954,7 @@ html.is-refreshing .load-line { visibility: hidden; }
     .segment a:hover, .segment label:hover, .segment button:hover { background: var(--veil-hover); }
   }
   .segment label:has(input:checked), .segment a[aria-current], .segment button[aria-selected="true"], .segment button[aria-current] { font-weight: 600;
-    --nums-ink: var(--seg-num); background: var(--seg-thumb); box-shadow: var(--control-edge), var(--lift-knob); }
+    --nums-ink: var(--seg-num); background: var(--fill-track); }
   .segment a[data-tone="fresh"][aria-current] { color: var(--color-fresh); }
   .segment a[data-tone="hot"][aria-current] { color: var(--color-urgent); }
   .segment a[data-tone="urgent"][aria-current] { color: var(--color-fire); }
@@ -4529,6 +4529,10 @@ html.is-refreshing .load-line { visibility: hidden; }
   @media (width >= 64rem) {
     .task-board { display: grid; grid-template-columns: 17rem minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 1rem 1.5rem; align-items: start; }
     .task-top { grid-column: 1; grid-row: 1; margin-bottom: 0; }
+    /* Переключатель — ровно по колонке 17rem: варианты делят место, поля уже (иначе дорожка срезана справа). */
+    .task-board:not(.task-board--flat) .toolbar-pills { flex: 1 1 100%; }
+    .task-board:not(.task-board--flat) .segment-fit { min-width: 100%; }
+    .task-board:not(.task-board--flat) .segment-fit > a { flex: 1 0 auto; padding-inline: .5rem; }
     /* Список сотрудников — одной колонкой, без пустой середины. */
     .task-board--flat { display: block; }
     .task-board--flat .task-top { margin-bottom: 1rem; }
