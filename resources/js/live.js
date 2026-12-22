@@ -5,6 +5,8 @@ import { onResume, RESUME } from './lib/resume';
 import { scrollTop, scrollToY } from './lib/scroller';
 import { visible } from './lib/visible';
 import { setBadge } from './lib/numeric-text';
+import { ask, pauseAfter, whenConnected } from './lib/calm';
+
 
 // Живые обновления — один EventSource на весь сеанс, а не на каждую страницу:
 // Turbo меняет тело, а соединение живёт в модуле; темы перечитываются на
@@ -45,6 +47,7 @@ let restoredNow = false;
 const leftAt = new Map();
 let lastEventId = '';
 let attempts = 0;
+let opening = 0;
 let timer = null;
 let openedAt = 0;
 
@@ -125,9 +128,16 @@ function retopic() {
     open();
 }
 
-function open() {
+// Поток — после первого ответа сервера, а не отдельным соединением рядом с ним (`lib/calm.js`). Пока ждали, могли сменить
+// темы или закрыть поток — открывает только последний вызов.
+async function open() {
     const hub = document.querySelector('meta[name="mercure-hub"]')?.content;
-    if (!hub || !topics || typeof EventSource === 'undefined') return;
+    const mine = ++opening;
+    // Экран «Сервер не отвечает» спрашивает `/up` сам, поток рядом с ним — лишнее соединение.
+    if (!hub || !topics || typeof EventSource === 'undefined' || document.getElementById('offline-why')) return;
+    await whenConnected();
+    if (mine !== opening) return;
+    source?.close();
     const url = new URL(hub, location.origin);
     topics.split(',').filter(Boolean).forEach((t) => url.searchParams.append('topic', t));
     if (lastEventId) url.searchParams.set('lastEventID', lastEventId);
@@ -150,18 +160,26 @@ function open() {
         openedAt = Date.now();
         attempts = 0;
     };
+    // Сам браузер переподключал бы поток каждые ~3 с без конца (22.12.2026: такие повторы продлевали заморозку у МегаФона и
+    // Билайна) — закрываем и открываем заново своей паузой.
+    const current = source;
     source.onerror = () => {
-        if (source.readyState === EventSource.CLOSED) reopen();
-        else setTimeout(() => source?.readyState === EventSource.CONNECTING && document.documentElement.setAttribute('data-net', 'reconnecting'), 2000);
+        current.close();
+        if (current !== source) return;
+        reopen();
+        setTimeout(() => source?.readyState === EventSource.CLOSED && document.documentElement.setAttribute('data-net', 'reconnecting'), 2000);
     };
 }
 
 async function reopen(delay) {
     clearTimeout(timer);
-    delay ??= Math.min(30_000, 1000 * 2 ** attempts++);
+    delay ??= pauseAfter(false, ++attempts);
+    const mine = ++opening;
     timer = setTimeout(async () => {
-        try { await fetch('/live/badges', { headers: { Accept: 'text/vnd.turbo-stream.html' } }); } catch { reopen(); return; }
-        source?.close();
+        // Срок длинный: занятый сервер отвечает до 15 с, и это не молчание.
+        const { response, silent } = await ask('/live/badges', { headers: { Accept: 'text/vnd.turbo-stream.html' } }, 16_000);
+        if (mine !== opening) return;
+        if (!response) { reopen(pauseAfter(silent, ++attempts)); return; }
         open();
     }, delay);
 }

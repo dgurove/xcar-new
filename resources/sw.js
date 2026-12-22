@@ -37,6 +37,8 @@ const NO_LIST_CACHE = self.location.hostname === '__CRM_HOST__' ? /^\/offers$/ :
 
 self.addEventListener('install', (event) => {
     event.waitUntil((async () => {
+        // Обновление после выкладки, а не первая установка: файлы сборки — не в ту же секунду, что запуск (`turn`).
+        if (self.registration.active) await pause(5000);
         const cache = await caches.open(STATIC);
         let assets = [];
         try {
@@ -73,6 +75,35 @@ self.addEventListener('activate', (event) => {
     })());
 });
 
+// Одно соединение на запуске (22.12.2026, `notes/vpn-dostup-2026-12-01.md`). Приложение с иконки рисует экран из кэша, и всё
+// остальное — страница, фото, бейджи, поток — уходило разом, пока соединения ещё нет: iPhone открывал 3–4 сразу, и у МегаФона,
+// Билайна и Ловителя следующие замораживало минуты на две. Теперь первым идёт один запрос, остальные ждут его ответа, но не
+// дольше 4 с: дальше они едут по уже открытому соединению HTTP/2. Ответ был недавно — очереди нет вовсе.
+const FRESH = 60_000, HOLD = 4000;
+let answeredAt = 0;
+let leader = null;
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const connected = () => Date.now() - answeredAt < FRESH;
+const isStatic = (path) => /^\/(media|hot|build|fonts|pwa|images|clean)\/|^\/icons\.svg$/.test(path);
+
+function lead(promise) {
+    const mine = promise.then(() => { answeredAt = Date.now(); }, () => {}).finally(() => { if (leader === mine) leader = null; });
+    leader = mine;
+    return promise;
+}
+
+async function turn() {
+    const until = Date.now() + HOLD;
+    while (!connected() && leader && Date.now() < until) await Promise.race([leader, pause(until - Date.now())]);
+}
+
+// Файл (фото, сборка) ведущим не бывает: он мог прийти с диска браузера, и такой ответ ничего не говорит о соединении.
+async function net(request) {
+    await turn();
+    if (connected() || leader || isStatic(new URL(request.url).pathname)) return fetch(request);
+    return lead(fetch(request));
+}
+
 // Свежие ответы на запуск с иконки — по адресу, несколько секунд (см. fetch ниже).
 const recent = new Map();
 
@@ -106,7 +137,7 @@ self.addEventListener('fetch', (event) => {
     if (request.mode === 'navigate') {
         event.respondWith((async () => {
             const cacheable = !NO_PAGE_CACHE.test(url.pathname) && !NO_LIST_CACHE?.test(url.pathname);
-            const network = (async () => {
+            const network = lead((async () => {
                 const response = (await event.preloadResponse) || (await fetch(request));
                 if (response.redirected && /\/login(\/|$|\?)/.test(new URL(response.url).pathname)) later(event, caches.delete(PAGES));
                 // `no-store` — экраны менеджера под замком (DeviceGate): с ценами в кэш воркера не ложатся.
@@ -117,7 +148,7 @@ self.addEventListener('fetch', (event) => {
                     later(event, store(PAGES, request, response.clone(), PAGES_LIMIT));
                 }
                 return response;
-            })();
+            })());
             const cached = cacheable && await (await caches.open(PAGES)).match(request);
             // Экран менеджера, которого касается замок (X-Lockable, DeviceGate): сначала сеть, кэш — только если она не
             // успела за 0,7 с. Включили замок — сервер отвечает окном подтверждения, и экран с ценами из кэша не мелькает.
@@ -157,11 +188,20 @@ self.addEventListener('fetch', (event) => {
             try {
                 const first = await Promise.race([network, slow]);
                 if (first !== SLOW) return first;
-                later(event, network.catch(() => {}));
+                // Ответил позже — экран «Сервер не отвечает» открывает страницу сразу, а не ждёт своей следующей попытки.
+                later(event, network.then(async () => {
+                    const client = event.resultingClientId && await self.clients.get(event.resultingClientId);
+                    client?.postMessage({ answered: true });
+                }).catch(() => {}));
                 return (await waiting()) || await network;
             } catch { return caches.match('/offline'); }
         })());
+        return;
     }
+    // Остальное — мимо воркера, как и было; пока соединения нет — в очередь. Поток событий и куски видео не трогаем: воркер
+    // iOS засыпает и обрывает длинный ответ.
+    if (connected() || request.headers.has('Range') || (request.headers.get('Accept') || '').includes('text/event-stream')) return;
+    event.respondWith(net(request));
 });
 
 const SLOW = Symbol('slow');
@@ -201,7 +241,7 @@ async function cacheFirst(event, name, request, limit) {
         const hit = await (await caches.open(name)).match(request);
         if (hit) return hit;
     } catch {}
-    const response = await fetch(request);
+    const response = await net(request);
     // Картинка уходит странице сразу (рисуется по мере загрузки), запись в кэш — следом, не задерживая её.
     if (response.ok) later(event, store(name, request, response.clone(), limit));
     return response;
@@ -240,6 +280,10 @@ const surface = () => ['crm', 'park'].find((name) => location.hostname.startsWit
 // Страница просит забыть экраны: выход.
 self.addEventListener('message', (event) => {
     if (event.data?.forgetPages) later(event, caches.delete(PAGES));
+    // Приложение вернулось из фона — соединение, скорее всего, закрыто (`lib/resume.js`).
+    if (event.data?.cold) answeredAt = 0;
+    // Страница ждёт первого ответа сервера, чтобы открыть поток (`lib/calm.js`).
+    if (event.data?.connected) later(event, turn().then(() => event.ports[0]?.postMessage(true)));
 });
 
 // Подписку сменили без нас (истекла, ключи обновились) — подписаться заново теми же настройками; на сервер новую

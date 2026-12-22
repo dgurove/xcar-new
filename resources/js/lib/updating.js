@@ -5,6 +5,8 @@
 // набранное, прокрутка, открытые листы на месте. Окно само спрашивает `/up`: сайт пропал и снова ответил дважды подряд
 // — «Готово», заставка уходит, поток событий открывается заново. Выкладка не состоялась (сайт так и не пропал) — уходит
 // через минуту; дольше пяти минут не висит никогда: дальше обычные «Нет связи» и «Повторить».
+import { ask } from './calm';
+
 const EVERY = 1200, CALM = 60_000, LIMIT = 300_000, MARKS = ['/images/xcar-mark.svg', '/images/xcar-mark-white.svg'];
 
 let box = null;
@@ -16,14 +18,8 @@ export function updating() {
     (window.requestIdleCallback ?? ((f) => setTimeout(f, 3000)))(warm);
 }
 
-async function up() {
-    try {
-        const r = await fetch(`/up?t=${Date.now()}`, { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout?.(4000) });
-        return r.ok;
-    } catch {
-        return false;
-    }
-}
+// Обычными cookie, а не `omit`: без них Safari заводит отдельное соединение (`lib/calm.js`).
+const up = () => ask(`/up?t=${Date.now()}`, { cache: 'no-store' }, 4000);
 
 function start() {
     if (box) return;
@@ -73,12 +69,13 @@ function start() {
         }, done ? 900 : 0);
     };
     const tick = async () => {
-        const ok = await up();
+        const { response, silent } = await up();
+        const ok = !!response?.ok;
         const spent = Date.now() - began;
         if (ok) oks++; else { down = true; oks = 0; }
         if (down && oks >= 2) return finish(true);
         if ((!down && spent > CALM) || spent > LIMIT) return finish(false);
-        setTimeout(tick, EVERY);
+        setTimeout(tick, silent ? 5000 : EVERY);
     };
     setTimeout(tick, EVERY);
 }

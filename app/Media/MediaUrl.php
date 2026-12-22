@@ -54,7 +54,7 @@ final class MediaUrl
         $key = ($conversion ?? '').'@'.($media->getAttributes()['updated_at'] ?? '');
         if (! isset($urls[$key])) {
             $v = $media->updated_at?->timestamp ?? 0;
-            $urls[$key] = self::url($media, $conversion).'?v='.$v;
+            $urls[$key] = self::here(self::url($media, $conversion)).'?v='.$v;
             self::$memo[$media] = $urls;
         }
 
@@ -93,6 +93,18 @@ final class MediaUrl
             ->map(fn ($w) => self::for($media, "w{$w}")." {$w}w")
             ->push(self::for($media).' '.PhotoIngest::MAX_DIMENSION.'w')
             ->implode(', ');
+    }
+
+    /**
+     * Фото — с того же хоста, что и страница (22.12.2026): Caddy отдаёт `/media` и `/hot` на всех именах, а с `xcar.ru` CRM, чат и
+     * парковка заводили ради фото ещё одно соединение — лишние соединения на запуске замораживают мобильные сети
+     * (`resources/js/lib/calm.js`). Вне запроса (очередь, консоль) адрес остаётся полным.
+     */
+    private static function here(string $url): string
+    {
+        $base = rtrim((string) config('app.url'), '/').'/';
+
+        return request()->route() !== null && str_starts_with($url, $base) ? substr($url, strlen($base) - 1) : $url;
     }
 
     private static function url(Media $media, ?string $conversion): string

@@ -13,6 +13,8 @@ document.addEventListener('visibilitychange', () => {
         return;
     }
     const away = hiddenAt ? Date.now() - hiddenAt : 0;
+    // Пока приложение спало, iOS закрыл соединения: воркер снова пускает первым один запрос (`turn` в `sw.js`).
+    if (away > 10_000) navigator.serviceWorker?.controller?.postMessage({ cold: true });
     for (const { fn } of [...show]) fn(away);
 });
 

@@ -2,6 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 import * as Turbo from '@hotwired/turbo';
 import { why } from '../reload-guard';
 import { onResume, RESUME } from '../lib/resume';
+import { whenConnected } from '../lib/calm';
 
 // Приложение на телефоне: воркер, бейдж на иконке, установка на экран «Домой».
 export default class extends Controller {
@@ -39,8 +40,14 @@ export default class extends Controller {
         try { if (Number(localStorage.getItem('sw:off')) > Date.now()) return; } catch {}
         window.swRegistered = true;
         try {
-            const registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
-            onResume(() => registration.update().catch(() => {}), RESUME.worker);
+            // Сценарий воркера iPhone качает своим соединением — не в ту же секунду, что страницу и поток (`lib/calm.js`,
+            // 22.12.2026). Воркера ещё нет — почти сразу: без него нет ни кэша, ни пушей.
+            const later = navigator.serviceWorker.controller ? 10_000 : 1500;
+            setTimeout(async () => {
+                await whenConnected();
+                const registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => null);
+                if (registration) onResume(() => setTimeout(() => registration.update().catch(() => {}), 10_000), RESUME.worker);
+            }, later);
             // Тап по уведомлению (Android): воркер просит окно перейти — обычный визит.
             navigator.serviceWorker.addEventListener('message', (e) => e.data?.navigate && Turbo.visit(e.data.navigate));
             // Вышла новая версия, а окно открыто — воркер просит обновиться (sw.js, activate). Человек что-то делает

@@ -5,10 +5,13 @@
         <p class="text-xl">Обновляем приложение, минуту</p>
         <script>
             (() => {
-                const t = setInterval(() => {
-                    if (!document.querySelector('[data-deploying]')) return clearInterval(t);
-                    fetch('/up', { cache: 'no-store' }).then((r) => r.ok && location.reload()).catch(() => {});
+                // Следующая попытка — после ответа прежней, а не рядом с ней (`lib/calm.js`).
+                const next = () => setTimeout(async () => {
+                    if (!document.querySelector('[data-deploying]')) return;
+                    const r = await fetch('/up', { cache: 'no-store', signal: AbortSignal.timeout?.(8000) }).catch(() => null);
+                    if (r?.ok) location.reload(); else next();
                 }, 10000);
+                next();
             })();
         </script>
     </main>
