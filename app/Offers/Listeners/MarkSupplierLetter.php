@@ -18,6 +18,7 @@ use App\Offers\InterestLetter;
 use App\Offers\Offer;
 use App\Offers\OfferEvent;
 use App\Offers\OfferEventType;
+use App\Offers\TabIndex;
 use App\Users\User;
 use App\Workflow\Position;
 use App\Workflow\Stage;
@@ -26,6 +27,7 @@ use App\Workflow\WaitsFor;
 use Carbon\CarbonInterface;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Письмо поставщику ушло (11.10.2026, начальник: «не понимаю, мы реально отправили письмо и ждём или ещё не отправили»):
@@ -89,6 +91,9 @@ final class MarkSupplierLetter
         PassSupplierDocs::after($offer, $message->author);
         // Поставщик ответил или прислал счёт раньше, чем мы засчитали письмо, — шаг по ним сразу (11.12.2026, Prado).
         ($deal = $offer->deal?->fresh()) && app(\App\Workflow\Actions\SyncSupplierStep::class)($deal);
+        // Задача «Отправить чек» гаснет сразу (22.12.2026): письмо шлёт очередь, и общий пересчёт догонял её четверть минуты — шаг уже ждал
+        // поставщика, а у него стоял Андрей с красными днями.
+        DB::afterCommit(fn () => rescue(fn () => TabIndex::patch([$offer->id], microtime(true)), report: true));
     }
 
     /**

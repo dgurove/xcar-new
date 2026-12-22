@@ -40,13 +40,24 @@ final class Now
                 ->reject(fn (Task $t) => $t->isManual() || $t->kind === Kind::Manager || ($t->kind->lane() && $t->kind !== Kind::PickupMail))
                 ->sortBy(fn (Task $t) => [$t->snoozed() ? 1 : 0, $t->quiet ? 9 : $t->kind->turn(), $t->id])->first();
 
+            // Раскладка догоняет действие за секунды (22.12.2026, 2610182309: письмо ушло, шаг ждёт поставщика, а задача «Отправить чек» ещё
+            // открыта): дело сделки сверяем с самой сделкой — разошлись, значит уже сделано, шаг говорит своё.
+            if ($task && str_starts_with($task->key, 'deal:') && ($deal = self::deal($offer))
+                && (DealTabs::rows(collect([$deal->setRelation('offer', $offer)]))->first()['todo']['key'] ?? null) !== self::todoOf($task)) {
+                return null;
+            }
+
             return $task ? new self($task, self::todoOf($task), $task->snoozed() ? null : self::letterOf($task, $offer)) : null;
         });
     }
 
-    /** Дело из ключа задачи: `deal:12:contract:unpaid` → `contract:unpaid`, `pickup:7:mail` → `mail`. */
+    /** Дело из ключа задачи: `deal:12:contract:unpaid` → `contract:unpaid`, `pickup:7:mail` → `mail`, `supplier-pay:5:2026-12-21` → само. */
     public static function todoOf(Task $task): string
     {
+        if (str_starts_with($task->key, 'supplier-pay:')) {
+            return 'supplier-pay';
+        }
+
         return explode(':', $task->key, 3)[2] ?? $task->kind->value;
     }
 
@@ -119,6 +130,8 @@ final class Now
             $this->todo === 'verify:files' => 'Заполнить реквизиты из файлов',
             $this->todo === 'verify' => 'Проверить реквизиты',
             $this->todo === 'ask-consent' => 'Спросить менеджера',
+            // Срок поставщика вышел (`Tasks\Sources\SupplierPay`): платит менеджер — узнать у него, а не проверять выписку.
+            $this->todo === 'supplier-pay' => 'Узнать об оплате счёта',
             in_array($this->task->kind, [Kind::PayCheck, Kind::FeeCheck], true) => $this->task->kind->label(),
             $stage !== null => DealTabs::TODO_TITLES[$stage] ?? $title,
             // «Написать поставщику: проявить интерес» — в шаге хватает самого дела.

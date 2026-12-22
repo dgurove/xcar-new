@@ -9,7 +9,7 @@
     [$when, $tone] = $first ? \App\Http\Tasks\TaskController::when($first) : ['', ''];
 @endphp
 @if ($first && $people->isNotEmpty())
-    <span class="task-owner" title="{{ $people->pluck('name')->implode(', ') }}">
+    <span class="task-owner" title="{{ $first->title }}, {{ $people->pluck('name')->implode(', ') }}{{ ($due = \App\Http\Tasks\TaskController::due($first->quiet ? null : $first->due_at)) ? ', срок '.$due : '' }}">
         @if ($when !== '')<span @class(['nums', $tone === 'text-danger' ? 'text-danger' : 'text-ink-muted'])>{{ $when }}</span>@endif
         <span class="task-owner-faces">@foreach ($people->take(3) as $u)<x-ui.avatar :user="$u" :size="24"/>@endforeach</span>
     </span>

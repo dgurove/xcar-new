@@ -387,7 +387,9 @@ class Position extends Model
         }
         $offer = $this->offer;
         $ask = $this->extraAsk();
-        $since = $this->block_entered_at ?? $this->entered_at;
+        // С входа в шаг, а не в его блок (22.12.2026, владелец по 2610182309: менеджер только что приложил платёжку, а «Отправить чек» уже
+        // «7 дней» красным — блок «Оплата» начался неделю назад).
+        $since = $this->entered_at ?? $this->block_entered_at;
         $letter = $this->awaitsInvoice() ? null : $this->letterStatus();
         $todo = fn (string $key, string $title, int $rank, ?Carbon $at = null, ?array $button = null) => ['key' => $key, 'title' => $title, 'rank' => $rank, 'since' => $at ?? $since, 'button' => $button];
         $write = fn (string $label) => ($url = $offer->vendorLetterUrl($this->stage)) ? ['label' => $label, 'letters' => $url] : null;

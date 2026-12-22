@@ -141,7 +141,7 @@ final class Sync
         foreach ($plan as $key => [$draft, $users]) {
             $task = $open->pull($key);
             // С какого момента — не знает источник (пачка из писем): с открытия задачи, иначе срок ехал бы за часами.
-            $fields = self::fields($draft, $owners, $task ? ($task->since ?? $task->created_at) : now());
+            $fields = self::fields($draft, $owners, $task ? ($task->since ?? $task->created_at) : now(), $task?->created_at ?? now());
             if ($task) {
                 // Откладывали (`SnoozeTask`) — срок не раньше дня возврата: вернулась сегодняшней, а не «просрочено 19 дней».
                 if ($task->snoozed_until && ! empty($fields['due_at']) && $task->snoozed_until->gt($fields['due_at'])) {
@@ -238,7 +238,7 @@ final class Sync
     }
 
     /** Поля задачи из черновика: срок по норме вида, тихая — без срока. @return array<string, mixed> */
-    private static function fields(Draft $draft, Owners $owners, \DateTimeInterface $opened): array
+    private static function fields(Draft $draft, Owners $owners, \DateTimeInterface $opened, \DateTimeInterface $created): array
     {
         $quiet = $draft->quiet ?? $draft->kind->quiet();
         $since = $draft->since ?? \Illuminate\Support\Carbon::instance($opened);
@@ -247,6 +247,13 @@ final class Sync
             $draft->ownDue => $draft->due,
             default => Due::of($owners->norm($draft->kind), $since, $draft->stepDue),
         };
+
+        // Просроченной задача не рождается (22.12.2026: 66 из 361 — «7 дней» с первой минуты): дело стало нашим, когда она открылась, —
+        // норма с этого момента. Письмо поставщика ждёт с прихода, у дела менеджера срок свой.
+        if ($due && ! in_array($draft->kind, [Kind::Reply, Kind::PickupMail, Kind::Manager], true) && $due->lt($created)) {
+            $norm = $owners->norm($draft->kind);
+            $due = Due::of($norm === 'step' ? 'd1' : $norm, $created);
+        }
 
         return [
             'title' => mb_substr($draft->title, 0, 240),

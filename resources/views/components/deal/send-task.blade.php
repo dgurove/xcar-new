@@ -5,8 +5,9 @@
      договор», а не строкой «Менеджер не видит …» (владелец по 819056). Отправлен — строкой файла, кто видит и с какого времени.
      `invoice` — счёт сделки; без него — договор. Счёт со ссылкой — «Ссылка на оплату подбора N ₽»; счёта за подбор нет (18.11.2026,
      владелец: «только либо по ссылке либо наличкой») — в шторке «К оплате» и сумма; запрошенный счёт — строкой-документом. --}}
-{{-- main — договор и есть дело шага (`Workflow\Now`): его кнопки лаймовые, иначе серые (сначала счёт). --}}
-@props(['deal', 'invoice' => null, 'label' => null, 'main' => false])
+{{-- main — договор и есть дело шага (`Workflow\Now`): его кнопки лаймовые, иначе серые (сначала счёт). calm — счёт не дело шага: кнопка
+     серая, лаймовая в шаге одна. --}}
+@props(['deal', 'invoice' => null, 'label' => null, 'main' => false, 'calm' => false])
 @php
     if ($invoice) {
         $sent = $invoice->isShownToManager();
@@ -88,7 +89,7 @@
         {{-- `label` — за что счёт (пункт шага без подписи над строкой, 05.12.2026, вид В3): им строка, «не видит» — второй строкой. --}}
         {{-- Кнопкой действия с суммой, а не рыжей строкой «Менеджер не видит счёт» (07.12.2026, владелец по 819056); за что счёт — заголовок
              пункта (`label`). Нажатие — та же шторка: PDF и «Отправить менеджеру». --}}
-        <div class="claim-acts"><button type="button" class="btn btn-s btn-accent w-full" data-action="sheet#open" aria-controls="{{ $sheet }}">{{ \App\Billing\PayOffer::sendLabel($invoice) }}{{ $sub ? ' '.$sub : '' }}</button></div>
+        <div class="claim-acts"><button type="button" class="btn btn-s {{ $calm ? 'btn-quiet' : 'btn-accent' }} w-full" data-action="sheet#open" aria-controls="{{ $sheet }}">{{ \App\Billing\PayOffer::sendLabel($invoice) }}{{ $sub ? ' '.$sub : '' }}</button></div>
         <x-ui.sheet :id="$sheet" :title="$invoice ? \App\Billing\PayOffer::name($invoice) : 'Договор'">
             <div class="list">
                 @if ($invoice && $linked)

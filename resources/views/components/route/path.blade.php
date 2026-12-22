@@ -38,6 +38,9 @@
     $letterInside = $now?->letter() && ! $letterStep;
     // Письмо о вывозе — своей строкой в блоке получения (`x-route.pickup-letter`): заголовок и срок шага — не о нём.
     $nowElse = $now && str_starts_with($now->todo, 'letter-pickup:');
+    // Срок счёта поставщика вышел (`Tasks\Sources\SupplierPay`) — спросить менеджера в его чате: главная кнопка шага.
+    $askPaid = $now?->todo === 'supplier-pay' && ($askChat = $offer->deal?->buyer ? \App\Chats\Chat::where('offer_id', $offer->id)->where('user_id', $offer->deal->buyer_id)->value('id') : null)
+        ? '/work/chats/'.$askChat : null;
     $nowTasks = $now && ! $nowElse ? [$now->task] : [];
     // Менеджер сообщил об оплате по закрытой сделке (`Tasks\Sources\Money` `claimed`) — текущего шага у неё нет, заявка — шагом в конце.
     $lateClaim = $now?->todo === 'claimed' && ! $deal ? \App\Billing\Payment::with('invoice')->find((int) explode(':', $now->task->key)[1]) : null;
@@ -714,7 +717,7 @@
                                 </div>
                             @endif
                             @foreach ($ourBills as $i)
-                                <x-route.step-check :mark="$i->isShownToManager() ? 'ok' : 'need'" :label="\App\Billing\PayOffer::heading($i)"><x-deal.send-task :deal="$deal" :invoice="$i" :label="\App\Billing\PayOffer::heading($i)"/></x-route.step-check>
+                                <x-route.step-check :mark="$i->isShownToManager() ? 'ok' : 'need'" :label="\App\Billing\PayOffer::heading($i)"><x-deal.send-task :deal="$deal" :invoice="$i" :label="\App\Billing\PayOffer::heading($i)" :calm="$now && ! str_starts_with($now->todo, 'gap:')"/></x-route.step-check>
                             @endforeach
                             @if ($ourContract)
                                 <x-route.step-check :mark="$ourContract->shownToManager() ? 'ok' : 'need'" label="Договор купли-продажи"><x-deal.send-task :deal="$deal" :main="str_starts_with($now?->todo ?? '', 'contract:')"/></x-route.step-check>
@@ -815,7 +818,7 @@
                             <button type="button" class="btn btn-s btn-accent step-main" data-controller="emit" data-action="emit#send" data-emit-event-param="deal-money-{{ $deal->id }}:open">Указать сумму сделки</button>
                         </div>
                     @endif
-                    @if (($wantsInvoice || $billNeeded || $moves->isNotEmpty() || $stage->template_id || $requests || $payNow->isNotEmpty() || $nudgeUrl || $rewardHere || $buyerChange || $assign))
+                    @if (($wantsInvoice || $billNeeded || $moves->isNotEmpty() || $stage->template_id || $requests || $payNow->isNotEmpty() || $nudgeUrl || $rewardHere || $buyerChange || $assign || $askPaid))
                         @php
                             // Письмо с реквизитами без реквизитов — не кнопкой, а чего не хватает (03.11.2026, владелец: «почему
                             // „Написать поставщику“, если покупатель так и не заполнен»).
@@ -829,7 +832,7 @@
                                 ? \App\Offers\Deal::awaitingSupplier($offer->vendor_id) : collect();
                             $invoiceButton = $wantsInvoice && $position->gap() !== 'send' && ! ($position->gap() === 'ros_requisites' && ! auth()->user()?->isParkAdmin());
                             // Сколько кнопок в ряду: от трёх лаймовая встаёт своей строкой во всю ширину (`.step-acts--lead`, 17.11.2026).
-                            $actCount = ($assign ? 1 : 0) + ($requests ? 1 : 0) + ($invoiceButton ? 1 : 0) + ($billNeeded ? 1 : 0) + $payNow->count() + $moves->count()
+                            $actCount = ($askPaid ? 2 : 0) + ($assign ? 1 : 0) + ($requests ? 1 : 0) + ($invoiceButton ? 1 : 0) + ($billNeeded ? 1 : 0) + $payNow->count() + $moves->count()
                                 + ($stage->template_id ? 1 : 0) + ($waiting->count() > 1 ? 1 : 0) + ($rewardHere ? 1 : 0);
                             // Вознаграждение — лаймовой, если у шага нет своей главной кнопки нашего хода (главное одно): та же проверка,
                             // что у первого исхода ниже.
@@ -838,7 +841,7 @@
                             // стояли и «Отправить реквизиты», и «Назначить вознаграждение»).
                             $letterMain = $stage->template_id && in_array($position->letterStatus(), ['unsent', 'bounced'], true)
                                 && ! \App\Offers\InterestLetter::skipped($position) && (! $stage->isRequisitesStep() || $deal?->requisitesSendUrl());
-                            $ownMain = $assign || $letterMain || $nudgeMain || $wantsInvoice || $billNeeded || $requests || $payNow->isNotEmpty() || ($firstMove
+                            $ownMain = $askPaid || $assign || $letterMain || $nudgeMain || $wantsInvoice || $billNeeded || $requests || $payNow->isNotEmpty() || ($firstMove
                                 && $position->letterStatus() !== 'unsent' && ! ($stage->waits_for === WaitsFor::Supplier && $position->letterStatus() === 'sent')
                                 && $firstMove->label !== \App\Workflow\Presets\Route::SUPPLIER_PAID);
                         @endphp
@@ -847,6 +850,10 @@
                              первой, от трёх кнопок — своей строкой (17.11.2026, владелец: «главное действие — „Спросить менеджера“», а
                              больше всех была серая). --}}
                         <div @class(['step-acts mt-4', 'step-acts--lead' => $actCount >= 3])>
+                            @if ($askPaid)
+                                <a href="{{ $askPaid }}" class="btn btn-s btn-accent step-main" data-turbo-frame="_top">Спросить менеджера</a>
+                                <x-mail.window-button :url="'/offers/'.$n.'/letters'" label="Письма поставщика" class="btn-s"/>
+                            @endif
                             @if ($assign)
                                 <button type="button" class="btn btn-s btn-accent step-main" data-controller="emit" data-action="emit#send" data-emit-event-param="pickup-{{ $n }}:open">Назначить исполнителя</button>
                             @endif
@@ -917,7 +924,7 @@
                                 {{-- «Поставщик подтвердил оплату» — серой всегда: жмут, только когда поставщик написал (письмо проводит шаг само). --}}
                                 @php $variant = $i === 0 && ! $wantsInvoice && $payNow->isEmpty() && $position->letterStatus() !== 'unsent'
                                     && ! ($stage->waits_for === WaitsFor::Supplier && $position->letterStatus() === 'sent')
-                                    && $exit->label !== \App\Workflow\Presets\Route::SUPPLIER_PAID && ! $nudgeMain && ! $noTrip ? 'primary' : 'secondary'; @endphp
+                                    && $exit->label !== \App\Workflow\Presets\Route::SUPPLIER_PAID && ! $nudgeMain && ! $noTrip && ! $askPaid ? 'primary' : 'secondary'; @endphp
                                 @php $main = $variant === 'primary' ? 'step-main' : null; @endphp
                                 @if ($replyStep?->is($exit))
                                     <x-ui.button type="button" size="sm" :variant="$variant" :class="$main" data-controller="emit" data-action="emit#send" :data-emit-event-param="'disclose-'.$deal->id.':step'">{{ $label($exit) }}</x-ui.button>

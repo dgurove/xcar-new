@@ -92,6 +92,39 @@ class TaskStepTest extends TestCase
         $this->assertSame('sent', $position->fresh()->letterStatus());
     }
 
+    /** Блок «Оплата» шёл неделю, а чек отправлять — с этой минуты: задача не просрочена; письмо ушло — её нет сразу, у шага — ни срока, ни аватара. */
+    public function test_step_task_is_not_born_overdue_and_closes_with_the_letter(): void
+    {
+        $deal = $this->deal();
+        $this->enter('Документы поставщику');
+        $position = $deal->fresh()->offer->position(Track::Sale);
+        $position->update(['waits_for' => 'us', 'block_entered_at' => now()->subWeek(), 'entered_at' => now()]);
+        $this->sync();
+        $task = Task::open()->staff()->where('offer_id', $deal->offer_id)->sole();
+        $this->assertSame(Kind::Letter, $task->kind);
+        $this->assertTrue($task->due_at->isFuture(), 'не просрочена с первой минуты');
+        $this->window()->assertSee('data-now="'.\App\Workflow\Now::todoOf($task).'"', false)->assertSee('task-owner', false);
+
+        // Раскладка ещё не пересчитана, а письмо ушло: шаг задаче не верит.
+        $position->fresh()->update(['waits_for' => null, 'payload' => ['letter_at' => now()->toIso8601String(), 'letter_id' => 1]]);
+        $this->assertNull($task->fresh()->done_at);
+        $this->window()->assertDontSee('data-now=', false)->assertDontSee('class="task-owner"', false);
+    }
+
+    /** Письмо шага ушло очередью — задача закрыта тем же событием, а не общим пересчётом. */
+    public function test_sent_letter_closes_task_at_once(): void
+    {
+        $deal = $this->deal();
+        $this->enter('Документы поставщику');
+        $deal->fresh()->offer->position(Track::Sale)->update(['waits_for' => 'us']);
+        $this->sync();
+        $task = Task::open()->staff()->where('offer_id', $deal->offer_id)->sole();
+        $letter = $this->letter($deal, 'Документы во вложении');
+        $letter->forceFill(['direction' => 'out', 'from_email' => 'deal@xcar.ru', 'sent_at' => now()])->save();
+        \App\Mail\Events\MessageSent::dispatch($letter->fresh());
+        $this->assertNotNull($task->fresh()->done_at);
+    }
+
     /** «Отложить»: из счётчика и стопки — до срока; сверка её не трогает; в срок — снова громкая, на сегодня, а не «просрочено 19 дней». */
     public function test_snoozed_task_comes_back(): void
     {
