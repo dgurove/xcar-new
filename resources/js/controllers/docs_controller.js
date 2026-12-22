@@ -2,8 +2,9 @@ import { Controller } from '@hotwired/stimulus';
 import { reduce } from '../sheet';
 import * as overlays from '../overlays';
 import { keyboard } from '../keyboard';
-import { known, shareFile, warm } from '../docs/share';
+import { canShareExt, known, saveFile, shareFile, warm } from '../docs/share';
 import { fling } from '../lib/fling';
+import { IOS } from '../lib/ios';
 import { post } from '../lib/http';
 import { pageEdges, scrollByY } from '../lib/scroller';
 import { closeDealMenu, dealMenu, fileToDeal, openDeal } from '../lib/deal-menu';
@@ -20,9 +21,10 @@ import { closeDealMenu, dealMenu, fileToDeal, openDeal } from '../lib/deal-menu'
 // Открывает любая ссылка `a[data-doc]` (x-ui.doc) и любая ссылка на файл (`/files/{id}`,
 // `…/mail/attachments/{id}`) без download; вкладки — все документы страницы по порядку, без повторов.
 // Рисует ../docs/viewer.js (pdf.js, картинка, Excel и Word с сервера, свой HTML-документ, письмо, фото) —
-// отдельным куском. Полоса — имя документа (длинное — многоточием посередине) и под ним тип с объёмом; справа
-// ✨, поворот (фото и сканы), «Поделиться» на телефоне (лист с самим файлом, docs/share.js; HTML-документ —
-// печать, в ней «Поделиться» системы) или «Скачать» и «Печать» на компьютере, закрыть.
+// отдельным куском. Полоса — имя документа с расширением (длинное — многоточием посередине: «Длинное наз…ние.docx»);
+// справа плашкой ✨, поворот (фото и сканы), «Поделиться» на телефоне (docs/share.js; HTML-документ — печать, в ней
+// «Поделиться» системы), «Скачать» на Android и компьютере (на iPhone сохраняет сам лист), «Печать» на компьютере;
+// закрыть — кружком. «Поделиться» нет у файла, который лист не возьмёт (Word и Excel на Android).
 // Высота и ширина помнятся (localStorage); форма, отправленная при открытой шторке, вернётся на ту же
 // страницу — шторка откроется снова на том же документе. `a[data-doc-auto]` открывается сам.
 // «Это документ» — открытое фото из письма на самом деле документ (ПТС снят на столе, 07.11.2026): у машины страницы
@@ -33,7 +35,9 @@ const ATTACHMENT = /\/mail\/attachments\/(\d+)\/?$/;
 const SNAPS = [.3, .55, .88];
 const wide = matchMedia('(min-width: 1024px)');
 const coarse = matchMedia('(pointer: coarse)');
-const KINDS = { pdf: 'PDF', image: 'Фото', sheet: 'Excel', word: 'Word', text: 'Текст', html: 'Документ', video: 'Видео', letter: 'Письмо' };
+// Расширение, когда в имени его нет: тип известен, а имя — «Счёт поставщика».
+const EXTS = { pdf: 'pdf', sheet: 'xlsx', word: 'docx', text: 'txt' };
+const extOf = (name) => (name || '').match(/.\.(?=[a-z0-9]*[a-z])([a-z0-9]{1,5})$/i)?.[1]?.toLowerCase() || '';
 const store = {
     get(k) { try { return localStorage.getItem(k); } catch { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch {} },
@@ -41,7 +45,7 @@ const store = {
 const html = document.documentElement;
 
 export default class extends Controller {
-    static targets = ['tabs', 'body', 'count', 'rotate', 'download', 'print', 'scan', 'name', 'meta', 'deal'];
+    static targets = ['tabs', 'body', 'count', 'rotate', 'share', 'download', 'print', 'scan', 'name', 'deal'];
 
     connect() {
         this.items = [];
@@ -65,6 +69,9 @@ export default class extends Controller {
         };
         this.onViewport = () => this.fit();
         this.onWide = () => this.relayout();
+        // Место имени меняют поворот экрана, ширина панели и набор кнопок.
+        this.nameWatch = new ResizeObserver(() => this.fitName());
+        this.nameWatch.observe(this.nameTarget);
         this.onMove = (e) => this.dragMove(e);
         this.onUp = (e) => this.dragEnd(e);
         this.kb = keyboard().open;
@@ -98,6 +105,7 @@ export default class extends Controller {
         wide.removeEventListener('change', this.onWide);
         this.host?.removeEventListener('close', this.onHostClose);
         this.cardWatch?.disconnect();
+        this.nameWatch.disconnect();
         clearTimeout(this.countTimer);
         this.view?.destroy();
         this.view = null;
@@ -151,7 +159,7 @@ export default class extends Controller {
         try { photos = a.dataset.docPhotos ? JSON.parse(a.dataset.docPhotos) : null; } catch {}
         return {
             key: this.key(a), url: a.href, type: a.dataset.doc || '', photos,
-            name: a.dataset.docName || a.title || a.textContent.trim() || 'Файл', file: a.title || '',
+            name: a.dataset.docName || a.title || a.textContent.trim() || 'Файл', file: a.title || '', ext: a.dataset.docExt || extOf(a.title) || extOf(a.dataset.docName),
             src: a.dataset.docSrc || null, thread: a.dataset.docThread || null,
             // Файл чата сделки: «Это… ⌄» (`FileToDeal`), ссылка — чтобы перерисовать его пузырь.
             deal: 'docDeal' in a.dataset, link: a,
@@ -217,7 +225,11 @@ export default class extends Controller {
         seg.replaceChildren(...this.items.map((item, i) => {
             const b = document.createElement('button');
             b.type = 'button';
-            b.textContent = item.name;
+            // Имя — своим блоком: в flex-кнопке «…» у голого текста не работает, и длинное резалось с обеих сторон.
+            const label = document.createElement('span');
+            label.className = 'truncate';
+            label.textContent = item.name;
+            b.append(label);
             b.title = item.name;
             b.dataset.action = 'docs#pick';
             b.dataset.index = i;
@@ -262,10 +274,9 @@ export default class extends Controller {
         this.docScope = null;
         this.collect(null);
         this.title('Документ не выбран');
-        this.metaTarget.textContent = '';
         this.countTarget.textContent = '';
         this.countTarget.classList.remove('is-shown');
-        [this.rotateTarget, this.printTarget, this.scanTarget, this.downloadTarget, this.dealTarget].forEach((el) => { el.hidden = true; });
+        [this.rotateTarget, this.printTarget, this.scanTarget, this.shareTarget, this.downloadTarget, this.dealTarget].forEach((el) => { el.hidden = true; });
         const empty = document.createElement('div');
         empty.className = 'docs-empty';
         empty.textContent = this.items.length ? 'Документ не выбран' : 'Документов нет';
@@ -283,18 +294,17 @@ export default class extends Controller {
         this.index = i;
         const tabs = this.tabsTarget.querySelectorAll('.segment > button');
         tabs.forEach((b, n) => b.toggleAttribute('aria-current', n === i));
-        tabs[i]?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+        tabs[i]?.scrollIntoView({ inline: 'center', block: 'nearest' });
         clearTimeout(this.countTimer);
         this.countTarget.textContent = '';
         this.countTarget.classList.remove('is-shown');
-        this.title(item.name);
         this.scanTarget.hidden = !this.scanFile(item);
         this.dealTarget.hidden = !item.deal;
         closeDealMenu();
         this.downloadTarget.href = item.url;
         this.describe({ kind: item.type || null });
-        // Небольшой файл (Excel, Word, текст) телефон берёт сразу — «Поделиться» откроет лист в том же жесте.
-        if (coarse.matches && ['sheet', 'word', 'text'].includes(item.type)) warm(item.url, item.file || item.name).catch(() => {});
+        // Небольшой файл (Excel, Word, текст) iPhone берёт сразу — «Поделиться» откроет лист в том же жесте.
+        if (IOS && ['sheet', 'word', 'text'].includes(item.type)) warm(item.url, item.file || item.name).catch(() => {});
         const token = ++this.token;
         this.view?.destroy();
         this.view = null;
@@ -309,7 +319,10 @@ export default class extends Controller {
         const view = await render(box, item, {
             count: mine((text) => this.pageCount(text)),
             info: mine((info) => this.describe(info)),
-            file: (file) => known(item.url, file),
+            file: (file) => {
+                known(item.url, file);
+                item.ext ||= extOf(file.name);
+            },
             retry: mine(() => this.show(i)),
             rotation: Number(store.get(turn)) || 0,
             rotated: (deg) => store.set(turn, String(deg)),
@@ -318,37 +331,52 @@ export default class extends Controller {
         this.view = view;
     }
 
-    // Имя в полосе: длинное режется посередине — хвост (номер, дата в имени файла) виден всегда.
-    title(name) {
-        const head = document.createElement('span'), tail = document.createElement('span');
-        head.className = 'docs-name-head';
-        tail.className = 'docs-name-tail';
-        const cut = name.length > 18 ? 8 : 0;
-        head.textContent = cut ? name.slice(0, -cut) : name;
-        tail.textContent = cut ? name.slice(-cut) : '';
-        this.nameTarget.replaceChildren(head, tail);
-        this.nameTarget.title = name;
+    // Имя в полосе — с расширением; не влезло — «…» посередине: конец имени и расширение видны всегда. Режет скрипт, а не
+    // text-overflow: тот оставляет после «…» пустоту до хвоста.
+    title(name, ext = '') {
+        const base = ext && name.toLowerCase().endsWith(`.${ext}`) ? name.slice(0, -ext.length - 1) : name;
+        this.named = { base, ext: ext ? `.${ext}` : '' };
+        this.nameTarget.title = base + this.named.ext;
+        this.fitName();
     }
 
-    // Тип и объём под именем («PDF, 3 стр.», «Фото», «Excel») и кнопки полосы по тому, что открылось: поворот — у
-    // фото и сканов (не у своих счетов и актов), печать — PDF и свой документ на компьютере.
-    describe({ kind, pages, count, ours, broken, lost } = {}) {
+    fitName() {
+        const el = this.nameTarget;
+        if (!this.named || !el.clientWidth && el.textContent) return;
+        const { base, ext } = this.named;
+        const fits = (text) => { el.textContent = text; return el.scrollWidth <= el.clientWidth; };
+        if (fits(base + ext)) return;
+        const tail = base.slice(-3).trimStart() + ext;
+        let lo = 1, hi = Math.max(1, base.length - 4);
+        while (lo < hi) {
+            const mid = (lo + hi + 1) >> 1;
+            if (fits(`${base.slice(0, mid).trimEnd()}…${tail}`)) lo = mid; else hi = mid - 1;
+        }
+        el.textContent = `${base.slice(0, lo).trimEnd()}…${tail}`;
+    }
+
+    // Расширение открытого файла; у письма, сетки фото и своего HTML-документа файла нет. webp сервер отдаёт JPEG-ом.
+    ext(item, kind) {
+        if (['letter', 'photos', 'html'].includes(kind)) return '';
+        const ext = kind === 'pdf' || kind === 'word' ? EXTS[kind] : item.ext || EXTS[kind] || '';
+        return ext === 'webp' ? 'jpg' : ext;
+    }
+
+    // Имя и кнопки полосы по тому, что открылось: поворот — у фото и сканов (не у своих счетов и актов), печать — PDF и
+    // свой документ на компьютере, «Поделиться» и «Скачать» — по устройству.
+    describe({ kind, ours, broken, lost } = {}) {
         this.kind = kind;
-        const item = this.items[this.index] ?? {};
-        const ext = (item.file || '').match(/\.([a-z0-9]{1,5})$/i)?.[1]?.toLowerCase();
-        let text = kind === 'photos' ? `${count ?? item.photos?.length ?? ''} фото`.trim()
-            : kind === 'file' ? (ext ? ext.toUpperCase() : 'Файл')
-            : kind === 'sheet' && ext === 'csv' ? 'CSV' : KINDS[kind] || '';
-        if (kind === 'pdf' && pages) text += `, ${pages} стр.`;
-        // «Письмо» под «Письмом» ничего не говорит.
-        if (text === item.name) text = '';
-        this.metaTarget.textContent = text;
-        this.rotateTarget.hidden = broken || !(kind === 'image' || (kind === 'pdf' && !ours));
-        const file = kind && !['letter', 'photos'].includes(kind);
+        const item = this.items[this.index];
+        if (!item) return;
+        const ext = this.ext(item, kind);
+        this.title(item.name, ext);
         const phone = coarse.matches;
-        this.downloadTarget.hidden = !file || lost || (kind === 'html' && (broken || !phone));
-        this.downloadTarget.setAttribute('aria-label', phone ? 'Поделиться' : 'Скачать');
-        this.downloadTarget.title = phone ? 'Поделиться' : 'Скачать';
+        const page = kind === 'html';
+        const file = !!kind && !page && !lost && !['letter', 'photos'].includes(kind);
+        const share = phone && (page ? !broken : file && (canShareExt(ext) || (kind === 'image' && !ext && canShareExt('jpg'))));
+        this.rotateTarget.hidden = broken || !(kind === 'image' || (kind === 'pdf' && !ours));
+        this.shareTarget.hidden = !share;
+        this.downloadTarget.hidden = !file || (IOS && share);
         this.printTarget.hidden = phone || broken || !['pdf', 'html'].includes(kind);
         if (lost) this.scanTarget.hidden = true;
     }
@@ -366,20 +394,25 @@ export default class extends Controller {
         this.view?.rotate?.();
     }
 
-    // «Поделиться» на телефоне — лист с самим файлом; свой HTML-документ файла не имеет — печать, в ней «Поделиться»
-    // системы. На компьютере ссылка просто скачивает (download).
-    share(event) {
-        if (!coarse.matches) return;
-        event.preventDefault();
+    // «Поделиться» на телефоне — лист с самим файлом; свой HTML-документ файла не имеет — печать, в ней «Поделиться» системы.
+    share() {
         const item = this.items[this.index];
         if (!item) return;
         if (this.kind === 'html') { this.view?.print?.(); return; }
         shareFile(item.url, item.file || item.name);
     }
 
+    // «Скачать»: ссылка скачивает сама, на iPhone без листа файлов — дверью `saveFile`.
+    save(event) {
+        if (!IOS) return;
+        event.preventDefault();
+        const item = this.items[this.index];
+        if (item) saveFile(item.url, item.file || item.name);
+    }
+
     warm() {
         const item = this.items[this.index];
-        if (coarse.matches && item && this.kind !== 'html') warm(item.url, item.file || item.name).catch(() => {});
+        if (item && this.kind !== 'html') warm(item.url, item.file || item.name).catch(() => {});
     }
 
     print() {

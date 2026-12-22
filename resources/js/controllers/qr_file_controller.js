@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { IOS } from '../lib/ios';
 
 // QR (x-billing.pay-qr, шторка СБП): «Скачать» — файлом, «Отправить» — системный лист с одним файлом. Файл собирается
 // из data-URI PNG в `png` (чёрное на белом с полем, `Qr::png`; на экране код — SVG) синхронно: до share() нет ни одного
@@ -35,8 +36,7 @@ export default class extends Controller {
     // «Скачать» по устройству: на iPhone в Фото сохраняет только системный лист («Сохранить изображение»), остальным — файлом
     // (Android кладёт его в «Загрузки», галерея его видит; лист «Поделиться» там сохранить в галерею не даёт).
     save() {
-        const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
-        if (ios) this.share(); else this.download();
+        if (IOS) this.share(); else this.download();
     }
 
     download() {

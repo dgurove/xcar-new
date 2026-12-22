@@ -4962,10 +4962,11 @@ html.is-refreshing .load-line { visibility: hidden; }
 @layer components {
   /* Документ рядом с формой (x-ui.docs): телефон — лист снизу высотой --docs-h, ПК — колонкой; из модального окна — модальный <dialog>. */
   .docs {
-    @apply fixed z-(--z-panel) flex flex-col bg-surface text-ink shadow-(--shadow-drop);
+    @apply fixed z-(--z-panel) flex flex-col text-ink shadow-(--shadow-drop);
+    background: var(--sheet-bg);
     inset-inline: 0; top: auto; bottom: var(--kb, 0px); height: var(--docs-h, 55dvh);
     width: auto; max-width: none; max-height: none; margin: 0; border: 0; padding: 0; overflow: visible;
-    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    border-radius: 2.375rem 2.375rem 0 0;
     padding-bottom: var(--home-gap);
     animation: sheet-up var(--dur-slow) var(--ease-out) both;
     overscroll-behavior: contain;
@@ -4979,20 +4980,19 @@ html.is-refreshing .load-line { visibility: hidden; }
   .docs.is-closing::backdrop { animation: fade var(--dur-fast) reverse both; }
   .docs.is-settling { transition: height var(--dur) var(--ease-out); }
   .docs-edge { display: none; }
-  .docs-top { @apply relative shrink-0; touch-action: none; user-select: none; -webkit-user-select: none; }
-  .docs-handle { @apply absolute inset-x-0 top-0 h-4 cursor-grab; }
-  .docs-handle::before { content: ''; display: block; width: 36px; height: 5px; margin: .375rem auto 0; border-radius: var(--radius-pill); background: var(--color-line); }
-  .docs-bar { @apply flex items-center gap-1 pb-2 pl-4 pr-2 pt-4; }
-  .docs-title { @apply mr-auto flex min-w-0 flex-col; }
-  .docs-name { @apply flex min-w-0 text-base font-semibold leading-snug text-ink sm:text-lg; }
-  .docs-name-head { @apply min-w-0 truncate; }
-  .docs-name-tail { flex: none; white-space: pre; }
-  .docs-meta { @apply truncate text-sm text-ink-muted; }
-  .docs-meta:empty { display: none; }
-  .docs-share .docs-ico-phone { display: none; }
-  @media (pointer: coarse) { .docs-share .docs-ico-phone { display: block; } .docs-share .docs-ico-desk { display: none; } }
-  .docs-tabs { --row-bleed: 0px; padding: 0 .75rem .5rem; }
-  .docs-tabs .segment button { max-width: 12rem; overflow: hidden; text-overflow: ellipsis; }
+  /* Шапка — как у шторок: имя 600, кнопки плашкой, «×» кружком; ручки нет, лист тянется за шапку. */
+  .docs-top { @apply relative flex shrink-0 flex-col gap-3 px-5 pb-3 pt-5; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .docs-bar { @apply flex items-center gap-2; }
+  .docs-name { @apply min-w-0 flex-1 overflow-hidden whitespace-nowrap text-base font-semibold leading-snug text-ink sm:text-xl; }
+  .docs-tools { flex: none; }
+  .docs-tools:has(> .docs-deal:not([hidden])) { padding-left: .5rem; }
+  /* Одна кнопка — кружком, как «×». */
+  .docs-tools:not(:has(> .bar-btn:not([hidden]) ~ .bar-btn:not([hidden]))) { padding-inline: 0; }
+  .docs-tools:not(:has(> .bar-btn:not([hidden]))) { display: none; }
+  /* Рядом с поворотом «Это…» на телефоне — значком: имени нужно место. */
+  @media (max-width: 639.98px) { .docs-tools:has(> [data-docs-target="rotate"]:not([hidden])) > .docs-deal > .docs-deal-text { display: none; } }
+  .docs-tabs { --row-bleed: 1.25rem; touch-action: pan-x; }
+  .docs-tabs .segment button { max-width: 12rem; }
   /* Номер страницы — капсулой внизу по центру, пока листают (как в «Файлах»), гаснет сама. */
   .docs-count {
     @apply badge-box badge-scrim; --badge-h: 1.5rem; --badge-x: .625rem; font-size: var(--text-xs); font-weight: 400;
@@ -5064,7 +5064,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .docs-page .textLayer ::selection { background: color-mix(in srgb, var(--color-accent) 40%, transparent); color: transparent; }
   .docs-page .textLayer .endOfContent { display: block; position: absolute; inset: 100% 0 0; z-index: 0; user-select: none; -webkit-user-select: none; }
   /* Excel и Word — таблицы и абзацы с сервера (Support\OfficePreview). */
-  .docs-html { @apply px-4 pb-4 text-sm; }
+  .docs-html { @apply px-5 pb-4 text-sm; }
   .docs-html h3 { @apply mb-1 mt-3 text-sm font-semibold text-ink-muted; }
   .docs-html p { @apply my-1.5; }
   .docs-table { @apply my-2 overflow-x-auto; }
@@ -5075,17 +5075,18 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* Объединённая ячейка (шапка и абзацы актов страховых) — текстом во всю ширину, с переносом. */
   .docs-sheet td[colspan] { white-space: normal; min-width: 24rem; }
   .docs-video { display: block; width: 100%; height: 100%; background: #000; object-fit: contain; } /* как есть: видео на чёрном */
-  .docs-paper { min-height: 100%; padding-top: 1rem; background: #fff; color: #1d1d1b; color-scheme: light; } /* как есть: бумага документа */
+  .docs-field { @apply min-h-full bg-surface-2 p-3.5; }
+  .docs-paper { padding-top: 1rem; border-radius: var(--radius-xs); box-shadow: var(--shadow-paper); background: #fff; color: #1d1d1b; color-scheme: light; } /* как есть: бумага документа */
   .docs-paper h3 { color: #808080; } /* как есть: бумага документа */
   .docs-paper .docs-table td { border-color: #d0d0d0; } /* как есть: бумага документа */
   .docs-paper pre { white-space: pre-wrap; word-break: break-word; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
-  .docs-letter { @apply flex flex-col gap-2 px-3 pb-3; }
+  .docs-letter { @apply flex flex-col gap-2 px-5 pb-3; }
   .docs-thread { @apply self-start text-sm text-accent-text; }
-  .docs-grid { @apply grid gap-1 px-2 pb-2; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); }
+  .docs-grid { @apply grid gap-1 px-5 pb-2; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); }
   .docs-thumb { @apply aspect-[4/3] overflow-hidden rounded-(--radius-s) bg-surface-3; }
   .docs-thumb img { @apply size-full object-cover; }
   .docs-one { @apply absolute inset-0 flex flex-col; }
-  .docs-one-bar { @apply flex shrink-0 items-center justify-between px-3 pb-1.5 text-sm; }
+  .docs-one-bar { @apply flex shrink-0 items-center justify-between px-5 pb-1.5 text-sm; }
   .docs-one-count { @apply text-xs text-ink-muted; }
   .docs-one-body { @apply relative min-h-0 flex-1; }
   .docs-card { @apply absolute inset-0 flex flex-col items-center justify-center gap-1 px-6 pb-8 text-center; }
@@ -5106,8 +5107,7 @@ html.is-refreshing .load-line { visibility: hidden; }
     .docs-edge { display: block; position: absolute; inset: 0 auto 0 -4px; width: 10px; cursor: col-resize; z-index: 2; }
     .docs.is-resizing .docs-body { pointer-events: none; }
     html.docs-resizing { cursor: col-resize; user-select: none; -webkit-user-select: none; }
-    .docs-bar { padding-top: .5rem; }
-    .docs-handle { display: none; }
+    .docs-top { @apply pt-3; }
     html.docs-open #main { padding-right: var(--docs-w); }
     html.docs-open .action-bar { right: calc(var(--docs-w) + 1.5rem); }
   }

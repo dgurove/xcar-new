@@ -4,6 +4,7 @@ import { fileName } from '../docs/share';
 import { copyText, flashCopied } from '../lib/clipboard';
 import { debounce } from '../lib/debounce';
 import { csrf, request } from '../lib/http';
+import { IOS } from '../lib/ios';
 
 // Поделиться оффером или машиной закупки. Текст и файл уходят порознь: вместе
 // мессенджеры теряют файл. Текст кладётся в буфер до первого await — share()
@@ -28,8 +29,6 @@ const MAX_FILES = 10;
 // Сколько ждём системный лист, прежде чем признать его зависшим: промис share
 // тогда не выполняется и не падает, а флаг отправки режет повторные нажатия.
 const SHARE_HANG_MS = 15000;
-// iPad с iPadOS 13 представляется Mac — его выдают касания.
-const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 const PRICES = ['publish_price', 'price'];
 const FROM = ['publish_price'];

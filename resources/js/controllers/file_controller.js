@@ -1,14 +1,17 @@
 import { Controller } from '@hotwired/stimulus';
-import { shareFile, warm } from '../docs/share';
+import { saveFile, warm } from '../docs/share';
+import { IOS } from '../lib/ios';
 
-// Файл наружу с телефона — лист «Поделиться» с самим файлом (docs/share.js): в установленном приложении download
-// открывает Quick Look без выхода, а встроенный браузер уводил из приложения. Вешается на ссылку или на GET-форму
-// (галки + кнопка формата). Ссылка греет файл при касании — лист открывается в том же жесте; форма собирает файл
-// по галкам, её файл качается по нажатию. На компьютере — обычное скачивание.
+// «Скачать» (docs/share.js `saveFile`): на iPhone — лист «Поделиться» с самим файлом, в установленном приложении download
+// открывает Quick Look без выхода; на Android и компьютере — обычное скачивание (лист Android не берёт Word и Excel).
+// Вешается на ссылку или на GET-форму (галки + кнопка формата). Ссылка на iPhone греет файл при касании — лист открывается
+// в том же жесте; форма собирает файл по галкам, её файл качается по нажатию.
 export default class extends Controller {
     connect() {
-        if (!matchMedia('(pointer: coarse)').matches) { this.element.removeAttribute('data-action'); return; }
-        if (this.element.tagName === 'A') {
+        const link = this.element.tagName === 'A';
+        // Ссылка вне iPhone скачивает сама — своим download с именем файла.
+        if (!matchMedia('(pointer: coarse)').matches || (link && !IOS)) { this.element.removeAttribute('data-action'); return; }
+        if (link) {
             this.onDown = () => warm(this.element.href, this.name()).catch(() => {});
             this.element.addEventListener('pointerdown', this.onDown, { passive: true });
         }
@@ -21,7 +24,7 @@ export default class extends Controller {
     share(event) {
         event.preventDefault();
         const url = this.url(event.submitter);
-        if (url) shareFile(url, this.name());
+        if (url) saveFile(url, this.name());
     }
 
     // Подпись файла, если сервер не назвал его сам.
@@ -42,6 +45,6 @@ export default class extends Controller {
             return null;
         }
         // У кнопки может быть свой formaction (акт сверки и Excel из одной формы).
-        return (submitter?.formAction || el.action).split('?')[0] + '?' + new URLSearchParams(data);
+        return (submitter?.hasAttribute('formaction') ? submitter.formAction : el.action).split('?')[0] + '?' + new URLSearchParams(data);
     }
 }

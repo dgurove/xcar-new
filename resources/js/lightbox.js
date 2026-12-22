@@ -215,7 +215,7 @@ export async function openLightbox({ items, index = 0, actions = [], download = 
                 pswp.ui.registerElement({
                     name: 'download', order: 9, isButton: true, tagName: 'a', title: 'Скачать', html: path('download'),
                     onInit: (el, p) => {
-                        // Как «Скачать» везде (file_controller): на телефоне — лист «Поделиться» с файлом, на компьютере — download.
+                        // Как «Скачать» везде (file_controller): на iPhone — лист «Поделиться» с файлом, иначе — download.
                         el.setAttribute('download', '');
                         el.dataset.controller = 'file';
                         el.dataset.action = 'file#share';

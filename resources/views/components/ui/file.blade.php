@@ -16,6 +16,8 @@
     $shown = $title ?? (\App\Support\Surface::current() === \App\Support\Surface::Site ? \App\Support\InternalRefs::fileName($name, $refs) : $name);
     $linkAttrs = new \Illuminate\View\ComponentAttributeBag(array_filter($href && ! $page ? [
         'href' => $href, 'target' => '_blank', 'data-doc' => \App\Support\Docs::type($mime, $name), 'data-doc-name' => $title ?? \App\Support\Docs::label($shown), 'title' => $shown,
+        // Название вместо имени файла — расширение для шапки просмотрщика отдельно.
+        'data-doc-ext' => $title ? (strtolower(pathinfo($name, PATHINFO_EXTENSION)) ?: null) : null,
         'data-doc-auto' => $auto ?: null,
         'data-doc-src' => str_starts_with($href, '/files/') && preg_match('/\.hei[cf]$/i', $name) ? $href.'?jpeg=1' : null,
     ] : ['href' => $href, 'title' => $shown], fn ($v) => $v !== null));
