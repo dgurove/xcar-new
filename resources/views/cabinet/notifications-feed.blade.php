@@ -1,7 +1,7 @@
 {{-- Лента уведомлений — одна на CRM, сайт и XCAR Tasks (29.11.2026): строки, фильтры, «Всё прочитано», настройки. Строка со сделкой
      открывает её шторкой поверх ленты (`TasksView::sheet`, `x-ui.deal-sheet`): в Tasks — всё, в CRM и на сайте — сделка и машина. --}}
-{{-- Первая строка — вход в настройки; «Всё прочитано» — текстовой кнопкой над лентой, когда есть что: в строке
-     настроек она сжимала подпись до двух строк. --}}
+{{-- Первая строка — вход в настройки. «Всё прочитано» — в подписи первого дня, когда есть что:
+     своей строкой над фильтром она к нему липла (22.12.2026). --}}
 <a href="/account/notifications/settings" class="list">
     <span class="row">
         <x-ui.row-icon name="settings" size="s"/>
@@ -10,9 +10,6 @@
     </span>
 </a>
 
-@if ($unread)
-    <form method="post" action="/account/notifications/read" class="-mb-4 -mt-2 flex justify-end">@csrf<button class="btn btn-s btn-quiet"><x-ui.icon name="done" class="size-4"/> Всё прочитано</button></form>
-@endif
 {{-- Фильтр (18.11.2026): все, «Ждут нас» (важные, непрочитанные — числом), непрочитанные. --}}
 <x-ui.segments>
     <x-ui.seg href="/account/notifications" :current="$show === 'all'">Все</x-ui.seg>
@@ -25,7 +22,10 @@
     {{-- Группами по дням: у строки только время. --}}
     @foreach ($items->getCollection()->groupBy(fn ($i) => \App\Notifications\NoticeFaces::day($i->created_at)) as $day => $group)
         <section>
-            <h2 class="list-head">{{ $day }}</h2>
+            <div class="list-head flex items-baseline justify-between">
+                <h2 class="font-normal">{{ $day }}</h2>
+                @if ($loop->first && $unread)<form method="post" action="/account/notifications/read">@csrf<button class="list-cap-act"><x-ui.icon name="done" class="size-4"/>Всё прочитано</button></form>@endif
+            </div>
             <div class="list" data-fresh-on-back>
                 @foreach ($group as $item)
                     @include('cabinet.notification-row')
