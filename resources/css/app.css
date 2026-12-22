@@ -292,8 +292,8 @@
   --lift-tint: 0 2px 10px color-mix(in srgb, var(--color-accent) 45%, transparent);
   --float-bg: #fff;
   --lift-float: 0 1px 3px rgb(0 0 0 / .05), 0 8px 24px rgb(0 0 0 / .1);
-  /* Матовое стекло (`surface-glass`): сколько фона парящего, блик края, тень. */
-  --frost-alpha: 35%; --frost-rim: inset 0 .5px 0 rgb(255 255 255 / .8), inset 0 -.5px 0 rgb(255 255 255 / .35); --lift-frost: 0 6px 28px rgb(0 0 0 / .08);
+  /* Матовое стекло (`surface-glass`): тон с долей прозрачности, размытие, блик края, тень. */
+  --frost-bg: rgb(255 255 255 / .6); --frost-blur: saturate(180%) blur(10px); --frost-rim: inset 0 .5px 0 rgb(255 255 255 / .8), inset 0 -.5px 0 rgb(255 255 255 / .35); --lift-frost: 0 6px 28px rgb(0 0 0 / .08);
   --float-gap: max(.5rem, calc(var(--safe-bottom) - .8125rem));
   --float-inset: 1rem;
   /* Меню и поповеры iOS 26: растут из кнопки, скругление 28, подсветка пункта плашкой внутри. */
@@ -385,7 +385,8 @@ html.kb-open { --home-gap: 0px; }
   /* Парящее (таб-бар, кнопки шапки телефона, строка ввода чата) идёт поверх содержимого — сплошное. */
   --float-bg: #252525;
   --lift-float: 0 8px 24px rgb(0 0 0 / .55);
-  --frost-alpha: 32%; --frost-rim: inset 0 .5px 0 rgb(255 255 255 / .14); --lift-frost: 0 8px 28px rgb(0 0 0 / .45);
+  /* Над чёрным — #1f1f1f, как панель Safari iOS 26: тон светлее фона, а не темнее, иначе над чёрным стекло пропадает. */
+  --frost-bg: rgb(62 62 62 / .5); --frost-rim: inset 0 .5px 0 rgb(255 255 255 / .14); --lift-frost: 0 8px 28px rgb(0 0 0 / .45);
   --menu-bg: var(--color-surface-2);
   --fill-track: rgb(120 120 128 / .36); --fill-faint: var(--control-bg);
   --lift-sheet: 0 -8px 32px rgb(0 0 0 / .6);
@@ -432,12 +433,12 @@ a[href]:not(:disabled, [aria-disabled="true"]):active, button:not(:disabled, [ar
 /* Блок страницы — одна дверь: фон и скругление; поля и отступы — у самих блоков. */
 @utility surface-group { background: var(--color-surface); border-radius: var(--radius-group); }
 @utility surface-control { background: var(--control-bg); color: var(--control-ink); box-shadow: var(--control-edge), var(--lift-control); @apply press-veil; }
-/* Глухое парящее, где читают текст: тост, баннер, поле чата. Парящая кнопка — `surface-glass`. */
+/* Глухое парящее, где читают текст: тост, баннер. Всё остальное парящее — `surface-glass`. */
 @utility surface-float { background: var(--float-bg); color: var(--control-ink); box-shadow: var(--control-edge), var(--lift-float); @apply press-veil; }
 /* Матовое стекло парящего (таб-бар, парящие кнопки): небольшой слой размытия у каждой; без backdrop-filter и при «Уменьшить прозрачность» — глухое. */
 @utility surface-glass {
-  background: color-mix(in srgb, var(--float-bg) var(--frost-alpha), transparent); color: var(--control-ink);
-  -webkit-backdrop-filter: saturate(180%) blur(6px); backdrop-filter: saturate(180%) blur(6px);
+  background: var(--frost-bg); color: var(--control-ink);
+  -webkit-backdrop-filter: var(--frost-blur); backdrop-filter: var(--frost-blur);
   box-shadow: var(--control-edge), var(--frost-rim), var(--lift-frost); @apply press-veil;
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { background: var(--float-bg); }
   @media (prefers-reduced-transparency: reduce) { background: var(--float-bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -2792,7 +2793,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   }
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .pickup-main--hero .pickup-nav::before { background: var(--color-ground); } }
   @media (prefers-reduced-transparency: reduce) { .pickup-main--hero .pickup-nav::before { background: var(--color-ground); -webkit-backdrop-filter: none; backdrop-filter: none; } }
-  .pickup-main--hero .pickup-count:not([hidden]) { display: flex; align-items: center; height: 2.75rem; padding: 0 1rem; border-radius: var(--radius-pill); color: var(--control-ink); @apply surface-float; }
+  .pickup-main--hero .pickup-count:not([hidden]) { display: flex; align-items: center; height: 2.75rem; padding: 0 1rem; border-radius: var(--radius-pill); @apply surface-glass; }
   html.pickup-later .pickup-name { display: none; }
   body.pickup-page { display: flow-root; }
   @media (min-width: 640px) {
@@ -4442,6 +4443,8 @@ html.is-refreshing .load-line { visibility: hidden; }
     -webkit-mask-image: var(--glass-mask); mask-image: var(--glass-mask);
     transition: background-color var(--dur);
   }
+  /* Над полосой `.top-glass` кнопкам своё размытие не нужно: под ними уже размыто, а каждый backdrop-filter — свой слой. */
+  .app-shell > .header { --frost-blur: none; }
   body:not(.surface-partner, .surface-chat, .surface-mail, .surface-pay, .surface-tasks, .chat-open) > .top-glass:has(~ .header.is-scrolled) { --glass-fade: 2.75rem; }
   body.surface-partner > .top-glass, body.surface-chat > .top-glass, body.surface-mail > .top-glass, body.surface-pay > .top-glass,
   body.surface-tasks > .top-glass { --glass-solid: max(0px, calc(var(--safe-top) - .75rem)); --glass-fade: min(.75rem, var(--safe-top)); }
@@ -4451,7 +4454,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   html.is-embedded .top-glass { display: none; }
   @media (max-width: 1023.98px) {
     body.chat-open.app-shell > .app-scroll { --stick-top: 0px; padding-top: 0; }
-    body.chat-open > .top-glass { --glass-solid: var(--chat-top); --glass-fade: 2.5rem; }
+    body.chat-open > .top-glass { --glass-solid: var(--chat-top); }
   }
   /* Открыто окно: под часами полоса цвета подложки (--top-tone), без растушёвки. */
   html.top-tone .top-glass { display: block; height: var(--safe-top); background: var(--top-tone);
@@ -4554,9 +4557,8 @@ html.is-refreshing .load-line { visibility: hidden; }
   .task-owner-faces .avatar + .avatar { margin-left: -.375rem; outline: 2px solid var(--color-surface); }
   /* Счётчик задач вместо логотипа CRM — стеклом кнопок шапки. */
   .task-glass { display: inline-flex; align-items: center; height: 2.5rem; padding-inline: .25rem; border-radius: var(--radius-pill); white-space: nowrap;
-    background: var(--glass); box-shadow: var(--glass-edge), var(--glass-lift); contain: layout paint;
-    color: var(--color-ink); font-family: ui-rounded, var(--font-sans); font-size: var(--text-lg); font-weight: 600; line-height: 1;
-    -webkit-tap-highlight-color: transparent; transition: background-color var(--dur-fast); @apply press-veil; }
+    contain: layout paint; color: var(--color-ink); font-family: ui-rounded, var(--font-sans); font-size: var(--text-lg); font-weight: 600; line-height: 1;
+    -webkit-tap-highlight-color: transparent; transition: background-color var(--dur-fast); @apply surface-glass; }
   .task-glass:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
   .tg-group { display: flex; align-items: center; gap: .375rem; padding-inline: .625rem; max-width: 7.5rem; overflow: hidden;
     transition: max-width .5s var(--ease-pop), padding .5s, opacity var(--dur-slow); }
@@ -4649,11 +4651,10 @@ html.is-refreshing .load-line { visibility: hidden; }
     @apply press-veil;
   }
 
-  /* Стекло шапки поверх глухой полосы: тон, блик, волосяная обводка; на телефоне соседние кнопки — капсулой `.header-glass`. */
-  /* Без размытия и прозрачности: под кнопками глухая полоса, а каждый backdrop-filter — свой слой. */
-  .header, .footer { --glass: var(--float-bg); --glass-edge: var(--control-edge); --glass-lift: var(--lift-float); }
-  .header .header-row, .footer .header-row { --glass: var(--control-bg); --glass-lift: var(--lift-control); }
-  .header .header-btn:not(.alarm-btn), .footer .header-btn { background: var(--glass); color: var(--control-ink); box-shadow: var(--glass-edge), var(--glass-lift); }
+  /* Кнопки шапки — то же стекло, что у таб-бара и чата; на телефоне соседние — капсулой `.header-glass`. Подвал лежит на странице — `surface-control`. */
+  .header .header-btn:not(.alarm-btn) { @apply surface-glass; }
+  .header .header-row { --lift-frost: var(--lift-control); } /* кнопки ряда вплотную: широкая тень соседа темнила бы стекло */
+  .footer .header-btn { @apply surface-control; }
   .header-btn[aria-current="page"], .header-btn-cta, .header .header-btn[aria-current="page"], .header .header-btn-cta { @apply surface-tint; }
   .header .header-row > :last-child, .header .header-row > :last-child.header-sq-wrap > .header-btn { border-top-right-radius: 0; border-bottom-right-radius: 0; }
   /* Счётчик кнопки ряда — красной капсулой внутри кнопки, как у папки в Почте iOS. */
@@ -4668,8 +4669,8 @@ html.is-refreshing .load-line { visibility: hidden; }
   .header .header-row .header-btn-square .badge { position: static; }
   .header .header-row .alarm-btn .badge { background: var(--color-on-tint); color: var(--color-danger); }
   .header-glass { height: 2.5rem; border-radius: var(--radius-pill); }
-  .header-glass { background: var(--glass); box-shadow: var(--glass-edge), var(--glass-lift); }
-  .header-glass .header-btn:not(.alarm-btn) { background: transparent; box-shadow: none; border-radius: var(--radius-pill); }
+  .header-glass { @apply surface-glass; }
+  .header .header-glass .header-btn:not(.alarm-btn) { background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: var(--radius-pill); }
   .header-glass .header-btn.alarm-btn { border-radius: var(--radius-pill); }
   .header-me { @apply icon-btn icon-btn-l; --b-i: 54px; color: var(--control-ink); -webkit-tap-highlight-color: transparent; }
   .header-me > .avatar { box-shadow: var(--control-edge); }
@@ -4961,7 +4962,7 @@ html.is-refreshing .load-line { visibility: hidden; }
 .action-bar-inner > * { pointer-events: auto; }
 .action-bar .btn { flex: 0 1 auto; height: var(--hit); padding-inline: 1.25rem; border-radius: var(--radius-pill); font-size: var(--text-base); box-shadow: var(--control-edge), var(--lift-float); }
 .action-bar .btn-round { flex: none; width: 3.75rem; padding-inline: 0; }
-.action-bar :is(.btn-quiet, .btn-ghost) { @apply surface-glass; box-shadow: var(--control-edge), var(--frost-rim), var(--lift-float); }
+.action-bar .btn-quiet, .action-bar .btn-ghost { @apply surface-glass; }
 
 /* ------------------------------------------------------------- шторка документов */
 
@@ -4990,7 +4991,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .docs-dock { padding-inline: 0; }
   @media (min-width: 1024px) { .docs-dock { --dock-b: var(--btn-s); } }
   @media (max-width: 1023.98px) {
-    .docs-dock { --frost-alpha: 80%; position: absolute; z-index: 2; left: 50%; bottom: calc(var(--home-gap) + .75rem); translate: -50% 0; }
+    .docs-dock { --frost-bg: color-mix(in srgb, var(--float-bg) 80%, transparent); position: absolute; z-index: 2; left: 50%; bottom: calc(var(--home-gap) + .75rem); translate: -50% 0; }
     .docs-scroll::after { content: ''; display: block; height: var(--dock-room, 0px); }
     html.kb-open .docs { --dock-room: .75rem; }
     html.kb-open .docs-dock { display: none; }
@@ -6088,8 +6089,8 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .chat-bar { flex-shrink: 0; padding: .5rem 1rem; background: transparent; }
   .chat:not(.chat-screen) .chat-bar { padding: .5rem 0 0; }
   .chat-form { display: flex; align-items: flex-end; gap: .5rem; }
-  .chat-attach { @apply icon-btn icon-btn-l surface-float; }
-  .chat-input { display: flex; align-items: flex-end; gap: .375rem; flex: 1 1 0; min-width: 0; min-height: var(--hit); padding: .25rem .25rem .25rem 1rem; border-radius: var(--radius-xl); @apply surface-float; }
+  .chat-attach { @apply icon-btn icon-btn-l surface-glass; }
+  .chat-input { display: flex; align-items: flex-end; gap: .375rem; flex: 1 1 0; min-width: 0; min-height: var(--hit); padding: .25rem .25rem .25rem 1rem; border-radius: var(--radius-xl); @apply surface-glass; }
   .chat-input textarea { display: block; flex: 1 1 0; min-width: 0; max-height: 140px; margin: 0; padding: .4375rem 0; border: 0; outline: 0; resize: none; background: transparent; color: var(--color-ink); font-family: var(--font-ui); font-size: var(--text-input); line-height: 1.375; }
   .chat-input textarea::placeholder { color: var(--color-ink-muted); }
   .chat-send { @apply icon-btn surface-tint; transition: background-color var(--dur-fast); }
@@ -6108,19 +6109,19 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
 
   /* Экран: бар собеседника, полоска ТС, лента. */
   .chat-page { display: flex; flex-direction: column; min-height: 0; }
-  /* Шапка переписки iOS 26: полосы нет, «‹» и собеседник парят — глухие, как кнопки шапки: под ними едут лаймовые пузыри. */
+  /* Шапка переписки iOS 26: полосы нет, «‹» и собеседник парят — тем же стеклом, что кнопки шапки. */
   .chat-head { display: flex; flex-shrink: 0; align-items: center; gap: .5rem; min-height: 3.5rem; padding: .5rem 1rem; background: transparent; --chat-b: var(--btn-s); }
-  .chat-back { @apply icon-btn surface-float; display: none; --b: var(--chat-b, var(--btn-s)); }
-  .chat-who { display: flex; flex: 0 1 auto; align-items: center; gap: .5rem; min-width: 0; height: var(--chat-b, var(--btn-s)); margin-inline: auto; padding: .25rem 1rem .25rem .25rem; border-radius: var(--radius-pill); color: inherit; text-align: left; text-decoration: none; @apply surface-float; }
+  .chat-back { @apply icon-btn surface-glass; display: none; --b: var(--chat-b, var(--btn-s)); }
+  .chat-who { display: flex; flex: 0 1 auto; align-items: center; gap: .5rem; min-width: 0; height: var(--chat-b, var(--btn-s)); margin-inline: auto; padding: .25rem 1rem .25rem .25rem; border-radius: var(--radius-pill); color: inherit; text-align: left; text-decoration: none; @apply surface-glass; }
   .chat-who .avatar { --a: min(2rem, calc(var(--chat-b, var(--btn-s)) - .5rem)); width: var(--a) !important; height: var(--a) !important; }
   /* Имя и «в сети» — своими классами: утилиты сильнее слоя компонентов. */
   .chat-who-name { font-size: var(--text-base); line-height: 1.125rem; font-weight: 600; }
   .chat-who-sub { font-size: var(--text-xs); line-height: .875rem; color: var(--color-ink-muted); }
   .chat-head > .chat-who ~ :not(dialog, .chat-car) { flex-shrink: 0; }
-  .chat-head .more-pill { width: var(--chat-b); height: var(--chat-b); @apply surface-float; }
-  .chat-head > .btn-round { --b: var(--chat-b); @apply surface-float; }
-  .chat-head > .chip.person { height: var(--chat-b); padding-block: .25rem; @apply surface-float; }
-  .chat-car { flex-shrink: 0; @apply surface-float; }
+  .chat-head .more-pill { width: var(--chat-b); height: var(--chat-b); @apply surface-glass; }
+  .chat-head > .btn-round { --b: var(--chat-b); @apply surface-glass; }
+  .chat-head > .chip.person { height: var(--chat-b); padding-block: .25rem; @apply surface-glass; }
+  .chat-car { flex-shrink: 0; @apply surface-glass; }
   .chat-car .car-pill-line { font-size: var(--text-sm); }
   /* Дверь в слое компонентов, а не утилитой в разметке: правила мест ниже её поправляют. */
   .car-pill-door { @apply car-pill; }
@@ -6162,6 +6163,7 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
     body.chat-open.chat-with-car { --chat-top: calc(var(--chat-head-h) + 3.25rem); }
     .chat-page::before { display: none; }
     .chat-head { --chat-b: var(--hit); flex-wrap: wrap; row-gap: .5rem; }
+    html:not(.is-embedded) .chat-head { --frost-blur: none; } /* под ней полоса `.top-glass`, как у шапки */
     .chat-head > .chat-car { order: 9; flex: 1 0 100%; padding-block: .25rem; }
     .chat-head:has(> .chat-car) > .chat-who { margin-inline: auto; }
   }
@@ -6184,7 +6186,7 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
     .chat-head { min-height: 0; padding: calc(.5rem + var(--safe-top)) 1rem .5rem; }
     .chat-back { display: inline-flex; }
     /* Справа ничего нет — пустое место ширины «‹», чтобы капсула собеседника стояла по центру экрана. */
-    .chat-head:not(:has(> .chat-who ~ :not(dialog, .chat-car)))::after { content: ''; flex: none; width: 2.5rem; }
+    .chat-head:not(:has(> .chat-who ~ :not(dialog, .chat-car)))::after { content: ''; flex: none; width: var(--chat-b); }
     .chat-screen { --home-gap: max(0px, calc(var(--safe-bottom) - var(--tabbar-edge, 0px))); }
     html.kb-open .chat-screen { --home-gap: 0px; }
     .chat-screen .chat-bar { padding-bottom: max(var(--home-gap), .5rem); }
