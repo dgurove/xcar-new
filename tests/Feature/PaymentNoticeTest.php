@@ -91,12 +91,10 @@ class PaymentNoticeTest extends TestCase
         app(MatchTransaction::class)($this->transfer(550000, 'КАНАТАЕВ ИЛЬЯ АЛЕКСАНДРОВИЧ (ИП)', '771234567890'));
 
         $seen = $this->seen();
-        $this->assertSame('Пришла оплата за ТС 550 000 ₽', $seen[0]);
-        $this->assertContains('ИП Канатаев Илья Александрович → ПРАЙМ', $seen);
-        $this->assertContains('Переводом на расчётный счёт, автоматически по выписке', $seen);
-        $this->assertContains('Счёт '.$this->invoice->label().' оплачен полностью', $seen);
-        $this->assertContains('Менеджер Роман Корабельников', $seen);
-        $this->assertSame('702703/2026', end($seen));
+        // Строки целиком: тот, на кого счёт, второй раз «Покупателем» не повторяется (22.12.2026, было на проде у ИП).
+        unset($seen[1]);
+        $this->assertSame(['Пришла оплата за ТС 550 000 ₽', 'ИП Канатаев Илья Александрович → ПРАЙМ', 'Переводом на расчётный счёт, автоматически по выписке',
+            'Счёт '.$this->invoice->label().' оплачен полностью', 'Менеджер Роман Корабельников', '702703/2026'], array_values($seen));
     }
 
     public function test_someone_else_paid_partly_and_staff_linked_it(): void

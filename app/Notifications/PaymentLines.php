@@ -234,10 +234,11 @@ final class PaymentLines
         return mb_strtoupper($name) === $name ? mb_convert_case(mb_strtolower($name), MB_CASE_TITLE) : $name;
     }
 
+    /** Имя для сравнения: форма ИП снимается до `PartyName::short` — с ней «ИП Канатаев Илья …» и «Канатаев Илья …» были разными людьми. */
     private static function key(string $name): string
     {
-        $name = str_replace('ё', 'е', mb_strtolower(PartyName::short(self::tidy($name))));
+        $name = PartyName::short((string) preg_replace('/^ИП\s+/u', '', self::tidy($name)));
 
-        return trim((string) preg_replace(['/^ип\s+/u', '/[«»"„“”]/u', '/\s+/u'], ['', '', ' '], $name));
+        return trim((string) preg_replace(['/[«»"„“”]/u', '/\s+/u'], ['', ' '], str_replace('ё', 'е', mb_strtolower($name))));
     }
 }
