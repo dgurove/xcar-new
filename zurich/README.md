@@ -160,7 +160,8 @@ Route 53 (аккаунт владельца, пользователь IAM `xcar-
 `front` = Цюрих, пока проверка HTTPS `/up` через Цюрих проходит, иначе прод; почта VK WorkSpace как на mail.ru). Поменять:
 
     export AWS_SHARED_CREDENTIALS_FILE=~/.config/xcar-edge/aws; read Z HC < ~/.config/xcar-edge/ids
-    python3 edge/route53.py $Z $HC > /tmp/b.json && ~/.local/bin/aws route53 change-resource-record-sets --hosted-zone-id $Z --change-batch file:///tmp/b.json
+    # куда вести Россию, скрипт требует явно; как сейчас — edge/russia.sh (одну Россию переключает он же)
+    python3 edge/route53.py $Z $HC --russia=prod > /tmp/b.json && ~/.local/bin/aws route53 change-resource-record-sets --hosted-zone-id $Z --change-batch file:///tmp/b.json
 
 Замер 10.12 (Globalping, resolver — NS Route 53): из России 19 из 20 узлов получили СПб (один московский хостинг Amazon
 считает зарубежным); из VPN-сетей через Цюрих 19 из 20 открыли /login, напрямую 17 из 20 (No ACK напрямую — 0 из 2).

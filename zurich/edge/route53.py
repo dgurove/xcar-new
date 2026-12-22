@@ -17,13 +17,24 @@ Route 53 (HTTPS /up через Цюрих), иначе прод. Почта (VK 
 TTL у `edge` и `front` — 300 (16.12.2026): 60 с было ради быстрого переключения на Цюрих, а без него резолверы зря
 спрашивали Amazon каждую минуту (до 0,3 с к первой загрузке у части узлов). Откат за пять минут.
 
-    python3 route53.py <ID зоны> <ID проверки> [--zurich] > batch.json
+    python3 route53.py <ID зоны> <ID проверки> --russia=prod|half|yandex [--zurich] > batch.json
+
+`--russia` обязателен: без него скрипт молча вернул бы Россию на прод (так 16.12.2026 чуть не вернулся Цюрих). Одну Россию
+переключает `russia.sh`.
 """
 import json
+import os
 import sys
 
 ZONE, CHECK = sys.argv[1].split('/')[-1], sys.argv[2]
 ZURICH_ON = '--zurich' in sys.argv[3:]
+# Россия: доли «прод, Яндекс» (`yandex/README.md`). Проверка ВМ Яндекса не проходит — Route 53 сам отдаёт прод, и при доле 0.
+SHARES = {'prod': (100, 0), 'half': (50, 50), 'yandex': (0, 100)}
+RUSSIA = next((a.split('=', 1)[1] for a in sys.argv[3:] if a.startswith('--russia=')), None)
+if RUSSIA not in SHARES:
+    sys.exit('куда вести Россию: --russia=prod|half|yandex (сейчас — russia.sh)')
+YANDEX = '84.201.172.181'
+YANDEX_CHECK = open(os.path.expanduser('~/.config/xcar-edge/ids-yandex')).read().strip()
 TTL = 300
 # Прод — российский адрес 94.228.124.57 (21.12.2026). Прежний 200.169.180.17 из латиноамериканского блока числится в реестре
 # за США, и МегаФон резал к нему подключения как к зарубежному серверу: второй пакет приветствия TLS (с постквантовым ключом
@@ -33,7 +44,6 @@ SPB, ZURICH = '94.228.124.57', '188.190.4.62'
 # считает 94.228.124.57 узлом VPN из-за туннелей в Цюрих). Через час откатили: на нём хвост приветствия TLS резали всем — офису
 # МегаФона 29 из 29, остальным россиянам 6 из 6, а на 94.228.124.57 в те же минуты у остальных 13 из 13 целиком; из части
 # зарубежных сетей к нему не доходили даже данные. Адрес, видимо, уже был помечен до нас. Следующий опыт — вход в другой сети.
-SPB_RU = SPB
 D = 'xcar.ru.'
 # Имена из панели mail.ru на 10.12.2026; `*` закрывает остальные.
 NAMES = ['@', '*', 'b2b', 'mail', 'chat', 'pay', 'oplata', 'tasks', 'api', 'storage', 'parking', 'park', 'crm',
@@ -58,7 +68,10 @@ def alias(name, target, health=False, **extra):
 sets = [
     rr('front', 'A', [ZURICH], TTL, SetIdentifier='zurich', Failover='PRIMARY', HealthCheckId=CHECK),
     rr('front', 'A', [SPB], TTL, SetIdentifier='spb', Failover='SECONDARY'),
-    rr('edge', 'A', [SPB_RU], TTL, SetIdentifier='russia', GeoLocation={'CountryCode': 'RU'}),
+    rr('ru', 'A', [SPB], TTL, SetIdentifier='prod', Weight=SHARES[RUSSIA][0]),
+    rr('ru', 'A', [YANDEX], TTL, SetIdentifier='yandex', Weight=SHARES[RUSSIA][1], HealthCheckId=YANDEX_CHECK),
+    {'Name': fq('edge'), 'Type': 'A', 'SetIdentifier': 'russia', 'GeoLocation': {'CountryCode': 'RU'},
+     'AliasTarget': {'HostedZoneId': ZONE, 'DNSName': fq('ru'), 'EvaluateTargetHealth': True}},
     alias('edge', 'front', True, SetIdentifier='uae', GeoLocation={'CountryCode': 'AE'}),
     alias('edge', 'front', True, SetIdentifier='poland', GeoLocation={'CountryCode': 'PL'}),
     alias('edge', 'front', True, SetIdentifier='others', GeoLocation={'CountryCode': '*'}) if ZURICH_ON

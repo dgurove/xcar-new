@@ -1,0 +1,9 @@
+[Unit]
+Description=Раз в минуту
+
+[Timer]
+OnCalendar=minutely
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

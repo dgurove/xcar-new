@@ -73,7 +73,9 @@ probe() {
         problems+=("DNS Амазона не отвечает из России, xcar.ru не найти")
     else
         ya_ip="$(dig +short +time=3 +tries=1 @77.88.8.8 xcar.ru A 2>/dev/null | grep -m1 -E '^[0-9.]+$')"
-        [ -z "$ya_ip" ] || [ "$ya_ip" = "$zone_ip" ] || problems+=("Яндекс DNS ведёт Россию на $ya_ip, а зона на $zone_ip")
+        # Входов для России два (`zurich/edge/russia.sh`): прод и ВМ Яндекса. В режиме `half` ответы разные, и это не беда.
+        local known=" 94.228.124.57 84.201.172.181 "
+        [ -z "$ya_ip" ] || [[ "$known" == *" $ya_ip "* ]] || problems+=("Яндекс DNS ведёт Россию на $ya_ip, а зона на $zone_ip")
     fi
 }
 probe

@@ -1,0 +1,29 @@
+# Запасной вход xcar для России — ВМ в Яндекс Облаке (22.12.2026)
+
+Мобильные сети (МегаФон, Билайн) и Ловител по временам замораживают новые соединения iPhone с адресом прода, а к Яндексу в ту же
+минуту пускают (`notes/vpn-dostup-2026-12-01.md`). Вход стоит наготове, людей на нём нет, пока Россия в DNS на проде.
+
+    телефон ──TLS──▶ 84.201.172.181:443 (HAProxy) ── PROXY v2 ──▶ прод 94.228.124.57:443 (Caddy)
+                      имена замера (vmw-probe, w1…w5) ──▶ Caddy на самой ВМ, 127.0.0.1:8443
+
+- TLS на ВМ не расшифровывается, ключей и данных там нет. Адрес человека прод берёт из PROXY (`deploy/Caddyfile`, `allow`).
+- ВМ `vmw-probe` (каталог `xcar`, `yc --profile xcar-edge`), адрес статический, вход `ssh claude@84.201.172.181`.
+- Поставить или обновить: `./yandex/install.sh`.
+
+## Переключить Россию
+
+    ./zurich/edge/russia.sh          # как сейчас
+    ./zurich/edge/russia.sh half     # половина на Яндекс: честное сравнение двух входов в одно время
+    ./zurich/edge/russia.sh yandex   # вся Россия
+    ./zurich/edge/russia.sh prod     # откат
+
+Расходится за 5 минут. ВМ не отвечает на проверку Route 53 (ID — `~/.config/xcar-edge/ids-yandex`) — Россия сама уходит на прод.
+
+## Проверить и сравнить
+
+    curl -s -o /dev/null -w '%{http_code}\n' --resolve crm.xcar.ru:443:84.201.172.181 https://crm.xcar.ru/up
+    ssh claude@84.201.172.181 'sudo XCAR_CONTAINER= XCAR_LOGS=/var/log/xcar python3 /opt/xcar/tcp-watch.py --report --hours 8'
+    ssh xcar-next 'python3 /srv/xcar/current/deploy/tcp-watch.py --report --hours 8'
+    ssh claude@84.201.172.181 'sudo journalctl -u haproxy --since -1h | grep NOSRV'   # приветствие не дошло целиком
+
+Соединения через ВМ в сводке прода идут как «прочие» (адрес ВМ), застревания у людей видны только в сводке самой ВМ.

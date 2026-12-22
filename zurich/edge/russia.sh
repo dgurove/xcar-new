@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Куда вести Россию: прод, пополам или ВМ Яндекса (`yandex/README.md`). Расходится за 5 минут (TTL 300).
+#   ./zurich/edge/russia.sh                    # как сейчас
+#   ./zurich/edge/russia.sh prod|half|yandex   # переключить; откат — prod
+set -euo pipefail
+cd "$(dirname "$0")"
+export AWS_SHARED_CREDENTIALS_FILE=~/.config/xcar-edge/aws AWS_REGION=us-east-1
+aws=~/.local/bin/aws
+read -r Z HC < ~/.config/xcar-edge/ids
+show() { $aws route53 list-resource-record-sets --hosted-zone-id "$Z" --query "ResourceRecordSets[?Name=='ru.xcar.ru.'].[SetIdentifier,ResourceRecords[0].Value,Weight]" --output text; }
+[ $# = 0 ] && { show; exit; }
+if [ "$1" != prod ]; then
+    # Людей ведём только на живой вход: через него сайт отвечает, и адрес человека доходит до прода.
+    curl -fsS -m 15 -o /dev/null --resolve crm.xcar.ru:443:84.201.172.181 https://crm.xcar.ru/up
+fi
+b=$(mktemp); trap 'rm -f "$b"' EXIT
+python3 route53.py "$Z" "$HC" --russia="$1" | python3 -c "
+import json, sys
+b = json.load(sys.stdin); b['Comment'] = 'xcar.ru: Russia $1'
+# Доли (ru) и сама Россия, что на них смотрит (edge): первый запуск заводит обе, дальше меняются только доли.
+b['Changes'] = [c for c in b['Changes'] if c['ResourceRecordSet']['Name'] == 'ru.xcar.ru.' or c['ResourceRecordSet'].get('SetIdentifier') == 'russia']
+json.dump(b, sys.stdout)" > "$b"
+$aws route53 change-resource-record-sets --hosted-zone-id "$Z" --change-batch "file://$b" --query ChangeInfo.Status --output text
+show

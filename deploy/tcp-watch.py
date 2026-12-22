@@ -34,7 +34,8 @@ import urllib.request
 
 LOGS = os.environ.get("XCAR_LOGS", "/srv/xcar/data/storage/logs")
 CACHE = "/var/lib/xcar/ops.json"
-CONTAINER = "xcar-app-1"
+# На запасном входе (`yandex/`) контейнера нет: `XCAR_CONTAINER=` пустой — смотрим сеть самой машины.
+CONTAINER = os.environ.get("XCAR_CONTAINER", "xcar-app-1")
 KEEP_DAYS = 30
 FIRST_PACKET = 1400
 MSK = dt.timezone(dt.timedelta(hours=3))
@@ -114,11 +115,14 @@ def operator(ip, table):
 
 def sockets():
     """Соединения :443 сайта: адрес клиента и счётчики TCP."""
-    pid = subprocess.run(["docker", "inspect", "-f", "{{.State.Pid}}", CONTAINER],
-                         capture_output=True, text=True).stdout.strip()
-    if not pid or pid == "0":
-        return []
-    out = subprocess.run(["nsenter", "-t", pid, "-n", "ss", "-tniH", "state", "established", "( sport :443 )"],
+    inside = []
+    if CONTAINER:
+        pid = subprocess.run(["docker", "inspect", "-f", "{{.State.Pid}}", CONTAINER],
+                             capture_output=True, text=True).stdout.strip()
+        if not pid or pid == "0":
+            return []
+        inside = ["nsenter", "-t", pid, "-n"]
+    out = subprocess.run([*inside, "ss", "-tniH", "state", "established", "( sport :443 )"],
                          capture_output=True, text=True).stdout
     rows, peer = [], None
     for line in out.splitlines():

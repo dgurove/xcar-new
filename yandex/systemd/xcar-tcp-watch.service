@@ -1,0 +1,7 @@
+[Unit]
+Description=Застрявшие соединения запасного входа по операторам (deploy/tcp-watch.py)
+
+[Service]
+Type=oneshot
+Environment=XCAR_CONTAINER= XCAR_LOGS=/var/log/xcar
+ExecStart=/usr/bin/python3 /opt/xcar/tcp-watch.py

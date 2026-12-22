@@ -61,9 +61,17 @@
     <link rel="icon" href="/pwa/{{ $surface->value }}/favicon.ico" sizes="32x32">
     <link rel="apple-touch-icon" sizes="180x180" href="/pwa/{{ $surface->value }}/apple-touch-icon.png">
     {{-- С cookie: без них iPhone качает манифест отдельным соединением. В установленном приложении он не нужен вовсе — читают его
-         при добавлении на экран «Домой» (22.12.2026, `lib/calm.js`: лишние соединения на запуске замораживают мобильные сети). --}}
+         при добавлении на экран «Домой», а в Safari подключаем через 6 с после загрузки: и с cookie он уходил новым соединением рядом
+         со страницей (22.12.2026, `lib/calm.js`: лишние соединения на запуске замораживают мобильные сети). Не iPhone — сразу. --}}
     <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
-    <script>if (navigator.standalone) document.querySelector('link[rel="manifest"]')?.remove()</script>
+    <script>
+        (() => {
+            const link = 'standalone' in navigator && document.querySelector('link[rel="manifest"]');
+            if (!link) return;
+            link.remove();
+            if (!navigator.standalone) addEventListener('load', () => setTimeout(() => document.querySelector('link[rel="manifest"]') || document.head.append(link), 6000), { once: true });
+        })();
+    </script>
     <x-ui.startup/>
     @auth<meta name="badge-count" content="{{ auth()->user()->badgeCount() }}"><meta name="user-id" content="{{ auth()->id() }}">@unless (auth()->user()->wantsSound())<meta name="banner-sound" content="off">@endunless @endauth
     <meta name="surface" content="{{ $surface->value }}">
