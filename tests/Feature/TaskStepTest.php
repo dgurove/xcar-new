@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Mail\Message;
 use App\Mail\Thread;
+use App\Notifications\StalledStepNotice;
 use App\Offers\Actions\AcceptBid;
+use App\Offers\Actions\NudgeSignedContract;
 use App\Offers\Actions\PlaceBid;
 use App\Offers\Actions\SaveDealContract;
 use App\Offers\Deal;
@@ -24,6 +26,7 @@ use App\Users\User;
 use App\Vendors\Vendor;
 use App\Workflow\Actions\ApplyPreset;
 use App\Workflow\Actions\EnterStage;
+use App\Workflow\Actions\RemindStalled;
 use App\Workflow\Preset;
 use App\Workflow\Stage;
 use App\Workflow\Track;
@@ -135,6 +138,42 @@ class TaskStepTest extends TestCase
         $this->assertFalse($stage($vendor, 'Подтверждение оплаты')->isOurPayCheck());
         $this->deal();
         $this->assertTrue($stage($this->offer->vendor, 'Проверка оплаты')->isOurPayCheck());
+    }
+
+    /** Подписанный договор: напоминаем раз в неделю одним сообщением на человека; приложен — у менеджера дела нет, проверяем мы. */
+    public function test_signed_contract_is_reminded_weekly(): void
+    {
+        $this->travelTo(now('Europe/Moscow')->setTime(12, 0));
+        $deal = $this->deal();
+        $deal->forceFill(['paid_in_at' => now(), 'dates_by_hand' => ['paid_in_at']])->save();
+        $this->enter('Подписанный договор');
+        $position = $deal->fresh()->offer->position(Track::Sale);
+        $this->assertSame('Приложить договор', $deal->fresh()->managerTask()['title']);
+        $remind = fn () => app(RemindStalled::class)();
+        $count = fn () => Notification::sent($deal->buyer, StalledStepNotice::class)->count();
+
+        $this->travel(6)->days();
+        $remind();
+        $this->assertSame(0, $count(), 'шесть дней — рано');
+        $this->travel(1)->days();
+        $remind();
+        $remind();
+        $this->assertSame(1, $count(), 'раз в неделю, повторный проход молчит');
+        $this->assertSame('Приложить договор', RemindStalled::ask($position->fresh(), $deal->fresh()));
+
+        // Напомнили руками — неделя заново.
+        $this->travel(5)->days();
+        NudgeSignedContract::run($deal->fresh(), $this->admin);
+        $this->travel(3)->days();
+        $remind();
+        $this->assertSame(1, $count());
+
+        $deal->fresh()->addMediaFromString('подпись')->usingFileName('dkp.pdf')->toMediaCollection('signed_contract');
+        $this->assertNull($deal->fresh()->managerTask());
+        $this->assertSame('contract:check', $deal->fresh()->paperTodo()['key'] ?? null);
+        $this->travel(10)->days();
+        $remind();
+        $this->assertSame(1, $count(), 'приложен — не напоминаем');
     }
 
     /** «Отложить»: из счётчика и стопки — до срока; сверка её не трогает; в срок — снова громкая, на сегодня, а не «просрочено 19 дней». */

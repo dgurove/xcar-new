@@ -425,6 +425,10 @@ class Deal extends Model implements HasMedia
             }
             // Просит подписанный договор, а договора ещё нет — не выбран покупатель или нет его данных (11.11.2026, владелец по
             // Tucson Макарова: «приложите подписанный договор, а он даже реквизиты не указал — что подписывать»): дело — покупатель.
+            // Подписанный договор уже приложен — проверяем мы (`paperTodo` `contract:check`), его дела нет (22.12.2026).
+            if ($req->asks === Asks::Document && $req->stage?->aboutContract() && SignedContractPdf::files($this)->isNotEmpty()) {
+                return null;
+            }
             if ($gap = $this->contractBuyerTask($req)) {
                 return $gap + ['due' => $req->due_at];
             }
