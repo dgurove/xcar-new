@@ -1840,7 +1840,6 @@ html.is-refreshing .load-line { visibility: hidden; }
   .export-table th { @apply whitespace-nowrap pb-1.5 pr-4 text-left text-xs font-normal text-ink-muted; }
   .export-table td { @apply whitespace-nowrap border-t border-line py-1.5 pr-4; }
   .export-table :is(th, td):last-child { @apply pr-0; }
-  .sheet.sheet-export:popover-open { width: 30rem; }
   /* Пока список сужен набранным, скрытые строки просто не рисуются — без анимации и скачка. */
   [data-live-hidden] { display: none !important; }
 
@@ -2974,21 +2973,29 @@ html.is-refreshing .load-line { visibility: hidden; }
   .qr-result--wait .qr-result-icon { @apply bg-surface-3 text-ink-muted; }
   .qr-result-spin { animation: spin 1s linear infinite; }
 
-  /* Меню под кнопкой: popover в верхнем слое, место ставит menu_controller. */
-  .menu { @apply surface-menu text-ink; padding: var(--menu-pad); position: fixed; inset: auto; margin: 0; border: 0; min-width: 11rem; max-height: calc(100dvh - 1rem); overflow-y: auto; overscroll-behavior: contain; }
-  /* Растёт из угла у кнопки, как меню iOS 26 (`data-align="end"` — правый край у кнопки). */
-  .menu:popover-open { transform-origin: left top; animation: menu-in var(--dur-pop) var(--ease-spring) both; }
-  .menu[data-align="end"]:popover-open { transform-origin: right top; }
+  /* Выпадающее у кнопки — одно: меню `.menu`, «⋯» и фильтры (`.sheet` поповером), календарь. Место — --pop-* из `lib/pop.js`.
+     `[popover]`, а не `:popover-open`: где браузер его не знает, он сбросил бы правило целиком. */
+  .menu, .sheet[popover], .date-pop {
+    @apply surface-menu text-ink; position: fixed; inset: auto; top: var(--pop-top, auto); bottom: var(--pop-bottom, auto); left: var(--pop-left, 8px);
+    margin: 0; border: 0; max-width: calc(100vw - 1rem); max-height: var(--pop-max, calc(100dvh - 1rem)); overflow-y: auto; overscroll-behavior: contain;
+  }
+  .menu, .sheet-actions[popover] { min-width: 11rem; padding: var(--menu-pad); }
+  .sheet[popover] { width: 17rem; }
+  .sheet[popover]:not(.sheet-actions) { padding: .75rem; }
+  .sheet-actions[popover] { width: 16rem; }
+  .sheet:popover-open { display: block; }
+  .sheet:not(.sheet-actions):popover-open, .date-pop:popover-open { animation: dialog-in var(--dur) var(--ease-out); }
+  /* Меню растёт из угла у кнопки, как в iOS 26. */
+  .menu:popover-open, .sheet-actions:popover-open { transform-origin: var(--pop-origin, left top); animation: menu-in var(--dur-pop) var(--ease-spring) both; }
   @keyframes menu-in { from { scale: .3; opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .menu:popover-open, .sheet-actions:popover-open { animation: fade var(--dur-fast) ease-out both; } }
   .date-field { position: relative; }
   .date-input { cursor: pointer; display: block; width: 100%; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .date-input.date-empty { color: var(--color-ink-muted); }
-  .date-pop { @apply surface-menu text-ink; border-radius: var(--radius-l); position: fixed; inset: auto; margin: 0; border: 0; padding: .5rem; width: 16.5rem; font-size: var(--text-sm); }
-  .date-pop:popover-open { animation: dialog-in var(--dur) var(--ease-out); }
+  .date-pop { border-radius: var(--radius-l); padding: .5rem; width: 16.5rem; font-size: var(--text-sm); }
   .date-pop::backdrop { background: transparent; }
   @media (max-width: 639.98px) {
-    .date-pop { inset: auto 0 0 0; width: 100%; max-width: none; border-radius: var(--radius-xl) var(--radius-xl) 0 0; padding: .75rem 1rem max(.75rem, var(--home-gap)); font-size: var(--text-base); overflow-y: auto; overscroll-behavior: contain; }
+    .date-pop { inset: auto 0 0 0; width: 100%; max-width: none; max-height: none; border-radius: var(--radius-xl) var(--radius-xl) 0 0; padding: .75rem 1rem max(.75rem, var(--home-gap)); font-size: var(--text-base); overflow-y: auto; overscroll-behavior: contain; }
     .date-pop::backdrop { background: var(--backdrop-light); }
     .date-pop calendar-month::part(button) { width: 2.5rem; height: 2.5rem; }
   }
@@ -3031,7 +3038,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .dark .menu, .dark .combobox-list, .dark .sheet, .dark .box, .dark .detail-card { --color-hover: var(--color-surface-3); }
   /* Пункт меню iOS 26: значок слева, без линий между пунктами, подсветка плашкой. */
   .menu-item {
-    @apply flex w-full items-center gap-3 px-4 text-left text-sm text-ink; min-height: 44px; transition: background-color var(--dur-fast);
+    @apply flex w-full items-center gap-3 px-4 py-1 text-left text-base text-ink; min-height: var(--hit); transition: background-color var(--dur-fast);
     /* Подсветка нажатия — скруглённой плашкой внутри меню, концентрично его краю (iOS 26). */
     border-radius: calc(var(--menu-radius) - var(--menu-pad));
   }
@@ -3744,11 +3751,6 @@ html.is-refreshing .load-line { visibility: hidden; }
   .field-input.bid-note.bid-note:focus { background-color: var(--color-surface-2); }
   .btn.bid-quick[aria-pressed="true"] { background: var(--color-ink); color: var(--color-surface); box-shadow: none; font-weight: 600; }
   @media (max-width: 1023.98px) { .sheet--inflow[open]:not(:modal) { display: none; } }
-  .sheet:popover-open {
-    display: block; position: fixed; inset: auto; top: var(--pop-top, auto); bottom: var(--pop-bottom, auto); left: var(--pop-left, 8px);
-    margin: 0; width: 22rem; max-width: calc(100vw - 1rem); max-height: var(--pop-max, calc(100dvh - 1rem)); overflow-y: auto;
-    @apply surface-menu; padding: 1rem 1rem .75rem; animation: dialog-in var(--dur) var(--ease-out);
-  }
   .sheet:popover-open::before { display: none; }
   .sheet:popover-open::backdrop { background: none; }
   /* Шторка «⋯»: пункты одной белой карточкой, опасное последним. */
@@ -3756,12 +3758,9 @@ html.is-refreshing .load-line { visibility: hidden; }
   .sheet-actions::before { display: none; }
   .sheet-actions-list { overflow: hidden; border-radius: var(--radius-xl); background: var(--color-surface); padding-block: .375rem; }
   .sheet-actions-list > .menu-item:first-child, .sheet-actions-list > form:first-child > .menu-item, .sheet-actions .menu-group > .menu-item:first-child { box-shadow: none; }
-  .sheet-actions .menu-item { min-height: 3.25rem; font-size: var(--text-base); }
+  .sheet-actions:modal .menu-item { min-height: 3.25rem; }
   .sheet-actions-cancel { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 3.25rem; margin-top: .5rem; border-radius: var(--radius-xl); background: var(--color-surface); font-weight: 600; color: var(--color-ink); }
-  /* Поповером — меню iOS 26: растёт из угла кнопки (--pop-origin), касание мимо закрывает. */
-  .sheet-actions:popover-open { width: 16rem; padding: var(--menu-pad); @apply surface-menu; transform-origin: var(--pop-origin, right top); animation: menu-in var(--dur-pop) var(--ease-spring) both; }
   .sheet-actions:popover-open .sheet-actions-list { border-radius: 0; background: transparent; padding-block: 0; }
-  .sheet-actions:popover-open .menu-item { min-height: var(--hit); font-size: var(--text-base); }
   .sheet-actions:popover-open .sheet-actions-cancel { display: none; }
   /* Шторка с поиском — постоянной высоты на телефоне: иначе лист прыгал на каждую букву. */
   .sheet-steady[open] { display: flex; flex-direction: column; }
@@ -3933,8 +3932,13 @@ html.is-refreshing .load-line { visibility: hidden; }
   .bar-group--tools:not(:has(.bar-btn)) { display: none; }
   .bar-group .bar-btn, .bar-solo { --b: var(--btn-s); color: var(--control-ink); }
   .bar-solo { @apply surface-control; }
-  /* Кнопка капсулы со словом: «Это… ⌄» у документа из чата. */
-  .bar-word { @apply press-veil tap-target; display: inline-flex; align-items: center; gap: .25rem; height: 100%; padding-inline: .75rem .5rem; border-radius: inherit; font-size: var(--text-sm); white-space: nowrap; }
+  /* Кнопки снизу окна — парящей плашкой: письмо (`x-mail.dock`) и просмотр документа. Пальцу 52, мышью 44. */
+  .dock { @apply surface-glass; display: flex; padding-inline: .375rem; border-radius: var(--radius-pill); pointer-events: auto; }
+  .dock-btn { @apply icon-btn; --b: var(--dock-b, 3.25rem); color: var(--control-ink); }
+  .dock-btn[hidden], .dock:not(:has(> .dock-btn:not([hidden]))) { display: none; }
+  @media (pointer: fine) { .dock-btn { --b: var(--dock-b, var(--hit)); } }
+  /* Кнопка плашки со словом: «Это… ⌄» у документа из чата. */
+  .dock-btn.dock-word { display: inline-flex; gap: .25rem; width: auto; container-type: normal; --b-i: 1rem; padding-inline: .75rem .5rem !important; font-size: var(--text-base); white-space: nowrap; }
   @media (pointer: coarse) {
     .bar-group { height: var(--hit); }
     .bar-group .bar-btn, .bar-solo { --b: var(--hit); }
@@ -4338,8 +4342,6 @@ html.is-refreshing .load-line { visibility: hidden; }
 }
 
 /* Поповер у кнопки на ПК — плотный, как меню macOS. Вне слоёв — перебивает утилиты разметки. */
-.sheet:popover-open { width: 17rem; padding: .75rem; }
-.sheet.sheet-actions:popover-open { width: 16rem; padding: var(--menu-pad); border-radius: var(--menu-radius); }
 .sheet:popover-open > .sheet-bar { margin-bottom: .5rem; }
 .sheet:popover-open > .sheet-bar h2 { font-size: var(--text-base); }
 .sheet:popover-open .sheet-close { --b: 1.75rem; margin-right: -.25rem; }
@@ -4964,7 +4966,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .docs.is-settling { transition: height var(--dur) var(--ease-out); }
   .side-edge { display: none; }
   /* Шапка — `.sheet-bar` шторок; лист тянется за неё. Имя — кнопка списка документов (`.menu`), длинное режет скрипт. */
-  .docs { --dock-room: 4.75rem; }
+  .docs { --dock-room: 5rem; }
   .docs-bar { @apply shrink-0 px-5 pb-3 pt-5; touch-action: none; user-select: none; -webkit-user-select: none; }
   .docs-title { @apply flex min-w-0 flex-1 items-center gap-1 text-left; min-height: var(--hit); }
   .docs-title.is-single { pointer-events: none; }
@@ -4972,10 +4974,9 @@ html.is-refreshing .load-line { visibility: hidden; }
   .docs-title > .i { flex: none; color: var(--color-ink-muted); }
   .docs-title > .sheet-h { flex: 0 1 auto; overflow: hidden; white-space: nowrap; }
   .docs-menu { width: min(24rem, calc(100vw - 2.5rem)); }
-  /* Кнопки документа — плашкой: до 1024 парит внизу под большим пальцем, на ПК стоит в строке имени. */
-  .docs-dock:not(:has(> .bar-btn:not([hidden]), > .bar-word:not([hidden]))) { display: none; }
+  /* Плашка кнопок документа (`.dock`): до 1024 парит внизу под большим пальцем, на ПК стоит в строке имени. */
   @media (max-width: 1023.98px) {
-    .docs-dock { @apply surface-glass; --frost-alpha: 80%; position: absolute; z-index: 2; left: 50%; bottom: calc(var(--home-gap) + .75rem); translate: -50% 0; box-shadow: var(--control-edge), var(--frost-rim), var(--lift-float); }
+    .docs-dock { --frost-alpha: 80%; position: absolute; z-index: 2; left: 50%; bottom: calc(var(--home-gap) + .75rem); translate: -50% 0; }
     .docs-scroll::after { content: ''; display: block; height: var(--dock-room, 0px); }
     html.kb-open .docs { --dock-room: .75rem; }
     html.kb-open .docs-dock { display: none; }
@@ -6759,14 +6760,9 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .mail-dock { position: sticky; z-index: 3; bottom: calc(var(--bottom-room, 0px) + .75rem); display: flex; align-items: center; justify-content: space-between;
     gap: .75rem; margin-top: auto; padding-top: 1.25rem; pointer-events: none; }
   .mail-dock[hidden] { display: none; }
-  .mail-dock-group { display: flex; padding-inline: .375rem; border-radius: var(--radius-pill); pointer-events: auto; @apply surface-glass; }
-  .mail-dock-btn { @apply icon-btn; --b: 3.25rem; color: var(--control-ink); }
   .mail-dock-reply { pointer-events: auto; @apply surface-glass; }
-  .mail-dock-btn[hidden] { display: none; }
-  .mail-dock-btn .mail-dock-out, .mail-dock-btn.is-archived .mail-dock-in { display: none; }
-  .mail-dock-btn.is-archived .mail-dock-out { display: block; }
-  /* Мышью — в рост кнопок ПК, 44. */
-  @media (pointer: fine) { .mail-dock-btn { --b: var(--hit); } }
+  .dock-btn .mail-dock-out, .dock-btn.is-archived .mail-dock-in { display: none; }
+  .dock-btn.is-archived .mail-dock-out { display: block; }
   /* В окне (верхний слой) таб-бара нет — от низа экрана. */
   dialog .mail-dock { bottom: calc(var(--safe-bottom) + .75rem); }
   /* Кнопка «Ответить» в шапке карточки писем машины (`x-mail.letters`). */

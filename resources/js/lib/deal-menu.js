@@ -4,7 +4,7 @@
 // Виды и слова — те же, что `FileToDeal::KINDS`.
 import { post } from './http';
 import { icon } from './icon';
-import { toggleMenu } from './menu-place';
+import { popped, togglePop } from './pop';
 
 export const DEAL_KINDS = [
     ['passport', 'Паспорт'],
@@ -24,16 +24,15 @@ let menu = null;
  * модального окна меню было бы неактивно.
  */
 export function dealMenu({ anchor, host = document.body, current = '', onPick }) {
-    if (menu?.matches(':popover-open')) { menu.hidePopover(); return; }
+    if (menu && popped(menu)) { menu.hidePopover(); return; }
     menu?.remove();
     const m = menu = document.createElement('div');
     m.className = host.matches('.lightbox') ? 'menu dark' : 'menu';
     m.setAttribute('role', 'menu');
     m.popover = 'auto';
-    m.dataset.align = 'end';
     m.innerHTML = '<div class="menu-head">Положить в сделку как</div>';
     for (const [key, label] of DEAL_KINDS) {
-        const b = Object.assign(document.createElement('button'), { type: 'button', className: 'menu-item text-base', textContent: label });
+        const b = Object.assign(document.createElement('button'), { type: 'button', className: 'menu-item', textContent: label });
         b.setAttribute('role', 'menuitem');
         if (key === current) b.setAttribute('aria-current', 'true');
         b.addEventListener('click', () => { m.hidePopover(); onPick(key, label); });
@@ -48,11 +47,11 @@ export function dealMenu({ anchor, host = document.body, current = '', onPick })
         m.remove();
     });
     host.append(m);
-    if (toggleMenu(m, anchor)) document.addEventListener('keydown', esc, true);
+    if (togglePop(m, anchor, { swallow: true, end: true })) document.addEventListener('keydown', esc, true);
     else m.remove();
 }
 
-export const closeDealMenu = () => { if (menu?.matches(':popover-open')) menu.hidePopover(); };
+export const closeDealMenu = () => { if (menu && popped(menu)) menu.hidePopover(); };
 
 /**
  * Положить файл в сделку: POST `{файл}/deal` с видом. Ответ — { toast, open, mark } или null (ошибка уже тостом).

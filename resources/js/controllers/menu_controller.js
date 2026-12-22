@@ -1,15 +1,17 @@
 import { Controller } from '@hotwired/stimulus';
-import { toggleMenu } from '../lib/menu-place';
+import { popped, togglePop } from '../lib/pop';
 
 // Небольшое меню под кнопкой (вид списка): popover в top layer — закрывается
-// кликом мимо и Esc сам; место (`lib/menu-place.js`) считаем от той кнопки,
+// кликом мимо и Esc сам; место (`lib/pop.js`) считаем от той кнопки,
 // что нажали (без выбора вида их две, видна одна).
 export default class extends Controller {
     static targets = ['list'];
 
     toggle(event) {
         const list = this.listTarget;
-        if (!toggleMenu(list, event.currentTarget)) return;
+        // `data-align="end"` — правым краем по кнопке; `data-room` — сколько места снизу достаточно, чтобы не открываться вверх.
+        const { align, room } = list.dataset;
+        if (!togglePop(list, event.currentTarget, { swallow: true, end: align === 'end', room: Number(room) || Infinity })) return;
         // Пункты, что грузятся по открытию (`x-ui.links`): адрес из data-src — ленивый фрейм стоил наблюдателя на строку.
         list.querySelectorAll('turbo-frame[data-src]:not([src])').forEach((frame) => { frame.src = frame.dataset.src; });
         list.querySelector('[aria-current]')?.focus({ preventScroll: true });
@@ -31,7 +33,7 @@ export default class extends Controller {
     }
 
     close() {
-        if (this.listTarget.matches(':popover-open')) this.listTarget.hidePopover();
+        if (popped(this.listTarget)) this.listTarget.hidePopover();
     }
 
     disconnect() { this.close(); }

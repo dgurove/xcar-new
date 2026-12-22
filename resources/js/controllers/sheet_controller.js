@@ -1,12 +1,11 @@
 import { Controller } from '@hotwired/stimulus';
 import { openSheet, closeSheet, dismiss, backdrop } from '../sheet';
+import { popped, togglePop } from '../lib/pop';
 
 // Поповер вместо шторки (x-ui.sheet anchor) — на ПК с мышью; меню действий «⋯» (`.sheet-actions`) — на любой ширине: в iOS 26
 // оно растёт из самой кнопки, а не шторкой снизу с «Отменой» (16.12.2026, владелец: «доп меню в iOS не так»).
 const POP = matchMedia('(min-width: 1024px) and (pointer: fine)');
 const isMenu = (d) => d.classList.contains('sheet-actions');
-// Открыт поповером. Без атрибута popover селектор не спрашиваем: где поповеров нет, :popover-open бросает.
-const popped = (d) => d.hasAttribute('popover') && d.matches(':popover-open');
 
 // Шторка на <dialog>. Открывается кнопкой в том же контроллере, событием
 // (например deal:open@window) или сразу, если сервер вернул форму с ошибками
@@ -85,84 +84,28 @@ export default class extends Controller {
         backdrop(this.dialogTarget, event);
     }
 
-    // Поповер у нажатой кнопки (её капсулы — у чипа с «×» кнопка внутри). Повторное нажатие закрывает. Где
-    // showPopover({ source }) не поддержан, клик мимо закрывает поповер раньше, чем дойдёт click по той же кнопке, —
-    // только что закрытый по ней не открывается снова.
+    // Поповер у нажатой кнопки (её капсулы — у чипа с «×» кнопка внутри), `lib/pop.js`. Меню действий растёт из угла самой кнопки
+    // (кнопка «перетекает» в меню, iOS 26), остальное — под ней.
     pop(event) {
-        const d = this.dialogTarget;
-        if (popped(d)) { d.hidePopover(); return; }
-        if (performance.now() - (this.dismissed ?? -Infinity) < 300) return;
+        const d = this.dialogTarget, menu = isMenu(d);
         const trigger = event?.currentTarget instanceof Element ? event.currentTarget : null;
-        this.anchor = trigger?.closest('.pill, .btn') ?? trigger;
+        if (!trigger) { openSheet(d); return; }
         if (d.open) d.close();
-        if (!this.onToggle) {
-            this.onToggle = (e) => {
-                if (e.newState === 'closed') { this.dismissed = performance.now(); this.unlisten(); }
-            };
+        if (!this.onToggled) {
             // Закрыт — снова обычный диалог: шторкой он откроется, если окно сузят.
             this.onToggled = (e) => { if (e.newState === 'closed' && !popped(d)) d.removeAttribute('popover'); };
-            this.onPlace = (e) => { if (!(e?.target instanceof Node && d.contains(e.target))) this.placePop(); };
             this.onNarrow = () => { if (!POP.matches && !isMenu(d) && popped(d)) d.hidePopover(); };
-            d.addEventListener('beforetoggle', this.onToggle);
             d.addEventListener('toggle', this.onToggled);
+            POP.addEventListener('change', this.onNarrow);
         }
-        d.popover = 'auto';
-        d.showPopover({ source: trigger ?? undefined });
-        this.placePop();
-        addEventListener('scroll', this.onPlace, { capture: true, passive: true });
-        addEventListener('resize', this.onPlace);
-        POP.addEventListener('change', this.onNarrow);
-        // Меню действий: касание мимо только закрывает его и дальше не идёт, как в iOS 26 — иначе закрытие нажимало то, что под
-        // пальцем (ссылку машины, строку). Поповер закрывается сам (popover="auto"), а щелчок этого касания гасим.
-        if (isMenu(d)) {
-            this.onDownOutside = (e) => {
-                if (!popped(d) || d.contains(e.target) || this.anchor?.contains(e.target)) return;
-                const swallow = (c) => { c.preventDefault(); c.stopPropagation(); };
-                addEventListener('click', swallow, { capture: true, once: true });
-                setTimeout(() => removeEventListener('click', swallow, { capture: true }), 700);
-            };
-            addEventListener('pointerdown', this.onDownOutside, true);
-        }
+        if (!popped(d)) d.popover = 'auto';
+        if (!togglePop(d, trigger.closest('.pill, .btn') ?? trigger, menu ? { over: true, swallow: true } : { room: 320, gap: 8 })) return;
         // С клавиатуры фокус — в поповер (поиск по вариантам или первая галка), мышью — остаётся на чипе.
-        if (event?.detail === 0) d.querySelector('input:not([type="hidden"]), button:not(.sheet-close)')?.focus();
-    }
-
-    // Под кнопкой от её левого края, у правого края экрана — сдвинут влево; снизу мало места — над кнопкой.
-    // Меню действий — как в iOS 26: угол меню лежит на кнопке (кнопка «перетекает» в меню) — у правой половины экрана правыми
-    // краями, у левой левыми; вниз от верха кнопки, у низа экрана — вверх от её низа; растёт из этого угла (--pop-origin).
-    // Место и высоту получает CSS переменными (.sheet:popover-open): шторкой диалог их не видит.
-    placePop() {
-        const d = this.dialogTarget;
-        if (!this.anchor?.isConnected) return;
-        const r = this.anchor.getBoundingClientRect(), w = document.documentElement.clientWidth, h = innerHeight, edge = 8;
-        if (isMenu(d)) {
-            const right = r.left + r.width / 2 > w / 2, need = Math.min(d.scrollHeight, h - edge * 2);
-            const up = h - r.top - edge < need && r.bottom - edge > h - r.top - edge;
-            d.style.setProperty('--pop-top', up ? 'auto' : `${Math.max(edge, r.top)}px`);
-            d.style.setProperty('--pop-bottom', up ? `${Math.max(edge, h - r.bottom)}px` : 'auto');
-            d.style.setProperty('--pop-max', `${Math.max(160, (up ? r.bottom : h - r.top) - edge)}px`);
-            d.style.setProperty('--pop-left', `${Math.max(edge, Math.min(right ? r.right - d.offsetWidth : r.left, w - d.offsetWidth - edge))}px`);
-            d.style.setProperty('--pop-origin', `${right ? 'right' : 'left'} ${up ? 'bottom' : 'top'}`);
-            return;
-        }
-        const gap = 8;
-        const below = h - r.bottom - gap - edge, above = r.top - gap - edge, up = below < 320 && above > below;
-        d.style.setProperty('--pop-top', up ? 'auto' : `${r.bottom + gap}px`);
-        d.style.setProperty('--pop-bottom', up ? `${h - r.top + gap}px` : 'auto');
-        d.style.setProperty('--pop-max', `${Math.max(160, up ? above : below)}px`);
-        d.style.setProperty('--pop-left', `${Math.max(edge, Math.min(r.left, w - d.offsetWidth - edge))}px`);
-    }
-
-    unlisten() {
-        if (!this.onPlace) return;
-        if (this.onDownOutside) removeEventListener('pointerdown', this.onDownOutside, true);
-        removeEventListener('scroll', this.onPlace, { capture: true });
-        removeEventListener('resize', this.onPlace);
-        POP.removeEventListener('change', this.onNarrow);
+        if (event.detail === 0) d.querySelector('input:not([type="hidden"]), button:not(.sheet-close)')?.focus();
     }
 
     unpop() {
-        this.unlisten();
+        if (this.onNarrow) POP.removeEventListener('change', this.onNarrow);
         if (this.hasDialogTarget && popped(this.dialogTarget)) this.dialogTarget.hidePopover();
     }
 }

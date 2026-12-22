@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { togglePop } from '../lib/pop';
 import { keyboard } from '../keyboard';
 import 'cally';
 import { day } from '../lib/when';
@@ -110,14 +111,8 @@ export default class extends Controller {
         // Пустое поле с `now` открывается с временем сейчас (выберут другой день — станет время по умолчанию).
         if (this.hasTimeTarget) this.timeTarget.value = p?.time || (this.nowValue ? moscow()[1] : this.defaultTimeValue);
         if (this.hasClearTarget) this.clearTarget.hidden = !p;
-        const pop = this.popTarget, r = this.textTarget.getBoundingClientRect(), w = document.documentElement.clientWidth;
-        pop.showPopover();
-        // ПК — под полем; снизу не влезает — над ним; нигде не влезает — прижать к низу экрана. Телефон — лист снизу (CSS до 640).
-        if (w >= 640) {
-            const h = pop.offsetHeight, below = r.bottom + 6, above = r.top - 6 - h;
-            pop.style.top = `${below + h <= innerHeight - 8 ? below : (above >= 8 ? above : Math.max(8, innerHeight - h - 8))}px`;
-            pop.style.left = `${Math.max(8, Math.min(r.left, w - pop.offsetWidth - 8))}px`;
-        }
+        // ПК — у поля; телефон — лист снизу (CSS до 640).
+        togglePop(this.popTarget, this.textTarget);
     }
 
     close() {
