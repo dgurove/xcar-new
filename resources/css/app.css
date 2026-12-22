@@ -567,10 +567,9 @@ a[href]:not(:disabled, [aria-disabled="true"]):active, button:not(:disabled, [ar
 /* Лента кнопок вбок: без полосы и резинки, поле под тень вычтено снаружи; --row-bleed — от края до края экрана. */
 @utility scroll-row {
   --row-s: var(--row-start, var(--row-bleed, 0px)); --row-e: var(--row-end, var(--row-bleed, 0px));
-  --row-ps: var(--row-pad, var(--row-s));
   overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
   padding-block: .75rem; margin-block: -.75rem;
-  margin-inline: calc(-1 * var(--row-s)) calc(-1 * var(--row-e)); padding-inline: var(--row-ps) var(--row-e); scroll-padding-inline: var(--row-ps) var(--row-e);
+  margin-inline: calc(-1 * var(--row-s)) calc(-1 * var(--row-e)); padding-inline: var(--row-s) var(--row-e); scroll-padding-inline: var(--row-s) var(--row-e);
   &::-webkit-scrollbar { display: none; }
 }
 /* Зона касания 44×44 по центру нажимаемого, вид не меняется; `-after` — где ::before занят. Сторож — scripts/tap-audit.mjs. */
@@ -720,8 +719,6 @@ html.is-refreshing .load-line { visibility: hidden; }
       /* Ширина — с !important: `w-full` у блока (утилита) иначе перебивал её из слоя утилит, и блок уезжал влево. */
       margin-inline: -1rem; width: calc(100% + 2rem) !important; max-width: none;
     }
-    /* Правило 2: ряд отдельных капсул страницы — первая вплотную к краю экрана. Переключатель `.segment-fit` — в полях (правило 3). */
-    .container-site .pills:not(dialog *, #detail *, .detail-card *, .box *), .container-site .toolbar-row:not(dialog *, #detail *, .detail-card *, .box *), .container-site .marks-row:not(dialog *, #detail *, .detail-card *, .box *), .container-site .car-head:not(dialog *, #detail *, .detail-card *, .box *) { --row-pad: 0px; }
     .container-site .table-box:not(dialog *, #detail *, .detail-card *, .box *) .table th:first-child, .container-site .table-box:not(dialog *, #detail *, .detail-card *, .box *) .table td:first-child { padding-left: 1rem; }
     .container-site .table-box:not(dialog *, #detail *, .detail-card *, .box *) .table th:nth-last-child(1 of :not(.hidden, .phone-off)), .container-site .table-box:not(dialog *, #detail *, .detail-card *, .box *) .table td:nth-last-child(1 of :not(.hidden, .phone-off)) { padding-right: 1rem; }
     /* Срок стоянки страницы машины парковки (`x-park.stay` светлой) — блоком страницы: скругление и поле двери. */
@@ -1779,11 +1776,10 @@ html.is-refreshing .load-line { visibility: hidden; }
   .toolbar-row { --row-bleed: 1rem; min-width: 0; @apply scroll-row; }
   .toolbar-row .pill { --pill-h: var(--btn-s); }
   .toolbar--rows .toolbar-row .pill { height: var(--btn-s); padding-block: 0; }
-  .toolbar-side .filter-btn { height: var(--btn-s); min-height: var(--btn-s); }
   .toolbar-under { display: flex; align-items: center; gap: .5rem; min-width: 0; }
   .toolbar-under:empty { display: none; }
   .toolbar-under > .toolbar-row { flex: 1 1 0; }
-  .toolbar > .toolbar-row--toggles { order: 10; flex-basis: 100%; }
+  .toolbar > .toolbar-row--toggles { order: 10; flex: 0 0 calc(100% + 2rem); }
   .toolbar:has(> .toolbar-row--toggles) { flex-wrap: wrap; row-gap: .75rem; }
   .pill-count-danger .nums { color: var(--color-danger); opacity: 1; }
   @media (min-width: 768px) {
@@ -1801,7 +1797,7 @@ html.is-refreshing .load-line { visibility: hidden; }
     .toolbar-toggles .toolbar-row > div { flex-wrap: wrap; }
   }
   /* «Фильтр» — капсула с подписью; выбрано не по умолчанию — лаймовая с числом и × (как выбранный чип). */
-  .filter-btn { max-width: 14rem; }
+  .filter-btn { --pill-h: var(--btn-s); max-width: 14rem; }
   .filter-btn:not(.facet-on) { @apply p-0; }
   .filter-btn .facet-open { @apply inline-flex min-w-0 items-center gap-1.5; }
   .filter-btn:not(.facet-on) .facet-open { @apply pr-3.5; }
