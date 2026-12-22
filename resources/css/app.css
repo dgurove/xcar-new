@@ -718,8 +718,8 @@ html.is-refreshing .load-line { visibility: hidden; }
       /* Ширина — с !important: `w-full` у блока (утилита) иначе перебивал её из слоя утилит, и блок уезжал влево. */
       margin-inline: -1rem; width: calc(100% + 2rem) !important; max-width: none;
     }
-    /* Правило 2: ряд капсул страницы — первая капсула вплотную к краю экрана. */
-    .container-site .pills:not(dialog *, #detail *, .detail-card *, .box *), .container-site .toolbar-row:not(dialog *, #detail *, .detail-card *, .box *), .container-site .segment-row:not(dialog *, #detail *, .detail-card *, .box *), .container-site .marks-row:not(dialog *, #detail *, .detail-card *, .box *), .container-site .car-head:not(dialog *, #detail *, .detail-card *, .box *) { --row-pad: 0px; }
+    /* Правило 2: ряд отдельных капсул страницы — первая вплотную к краю экрана. Переключатель `.segment-fit` — в полях (правило 3). */
+    .container-site .pills:not(dialog *, #detail *, .detail-card *, .box *), .container-site .toolbar-row:not(dialog *, #detail *, .detail-card *, .box *), .container-site .marks-row:not(dialog *, #detail *, .detail-card *, .box *), .container-site .car-head:not(dialog *, #detail *, .detail-card *, .box *) { --row-pad: 0px; }
     .container-site .table-box:not(dialog *, #detail *, .detail-card *, .box *) .table th:first-child, .container-site .table-box:not(dialog *, #detail *, .detail-card *, .box *) .table td:first-child { padding-left: 1rem; }
     .container-site .table-box:not(dialog *, #detail *, .detail-card *, .box *) .table th:nth-last-child(1 of :not(.hidden, .phone-off)), .container-site .table-box:not(dialog *, #detail *, .detail-card *, .box *) .table td:nth-last-child(1 of :not(.hidden, .phone-off)) { padding-right: 1rem; }
     /* Срок стоянки страницы машины парковки (`x-park.stay` светлой) — блоком страницы: скругление и поле двери. */
@@ -1456,8 +1456,10 @@ html.is-refreshing .load-line { visibility: hidden; }
   .pills { --row-bleed: 1rem; @apply scroll-row flex snap-x gap-2; }
   @media (min-width: 768px) { .pills { @apply mx-0 flex-wrap px-0 pb-0; } }
   /* Тулбар на телефоне — в две строки: пилюли первой навылет, кнопки ниже. */
+  .toolbar-pills { min-width: 0; flex: 1 1 0%; }
   @media (max-width: 767.98px) {
     .toolbar { flex-wrap: wrap; }
+    .toolbar > .toolbar-pills { order: -1; flex: 0 0 calc(100% + 2rem); }
   }
   @media (max-width: 639.98px) { .toolbar .btn:has(> .hidden) { width: var(--btn-s); padding: 0; } } /* кнопки тулбара — 36 px: кругом, а не овалом 44×36 */
   /* Сортировка вынесена в строку заголовка (x-slot:actions шелла) — в тулбаре на телефоне её нет («Оплаты» менеджера). */
@@ -1501,10 +1503,8 @@ html.is-refreshing .load-line { visibility: hidden; }
   @media (max-width: 767.98px) {
     .toolbar-chips { order: 1; flex: 1 1 0; --row-end: 1rem; }
     .toolbar > .toolbar-actions { order: 2; margin-left: auto; }
-    /* Пилюли по своей ширине: короткие делят строку с кнопками, длинные — своей строкой. */
     .toolbar-tools { display: flex; align-items: center; gap: .5rem; flex-shrink: 0; }
     .toolbar-chips { min-width: 5rem; }
-    .toolbar[data-searching] > .toolbar-pills { flex-basis: 100% !important; } /* утилита max-md:flex-initial сильнее слоя компонентов */
     .toolbar:has(> .toolbar-actions) > .toolbar-chips { --row-end: .5rem; }
     .toolbar-chips { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent); }
     /* `.toolbar-wide` — действие с подписью словами: чипам своя строка. */
@@ -1520,7 +1520,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .toolbar--fit:has(> .toolbar-chips) { container-type: inline-size; width: 100%; }
   @media (min-width: 768px) {
     @container (min-width: 50rem) {
-      .toolbar--fit > .toolbar-pills { order: -2; flex: 0 0 auto !important; } /* утилита flex-1 у ряда сильнее слоя компонентов */
+      .toolbar--fit > .toolbar-pills { order: -2; flex: 0 0 auto; }
       .toolbar--fit > .toolbar-chips {
         order: -1; flex: 1 1 0; flex-basis: 0; min-width: 6rem;
         -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
@@ -2931,6 +2931,12 @@ html.is-refreshing .load-line { visibility: hidden; }
   .segment { --seg-track: var(--fill-quiet); @apply grid auto-cols-fr grid-flow-col gap-1 rounded-full p-1; background: var(--seg-track); }
   .segment-fit { display: inline-flex; flex: none; width: max-content; gap: 0; padding: 3px; }
   .segment-row { --row-bleed: 1rem; @apply scroll-row flex; }
+  /* Телефон: помещается — от поля до поля, лишнее место поровну сверх длины слов; не помещается — от левого поля и листается. */
+  @media (max-width: 639.98px) {
+    .segment-fit { min-width: 100%; }
+    .segment-fit > * { flex: 1 0 auto; }
+    .sheet .segment-row:not(.valuation-tabs) { --row-bleed: 1.25rem; } /* поле шторки — 20 */
+  }
   @media (min-width: 768px) { .segment-row { --row-bleed: 0px; } }
   .segment label, .segment a, .segment button { @apply relative flex min-h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm;
     color: var(--color-ink); transition: background-color var(--dur-fast), box-shadow var(--dur-fast); }
@@ -5945,8 +5951,6 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
 @layer components {
   /* Лента дотянута до края — страница не едет резинкой; флик в галерее — один кадр. */
   .photo-strip, .combobox-list, [data-gallery-target="strip"], [data-chat-target="list"] { overscroll-behavior: contain; }
-  .toolbar-pills { @apply scroll-row; }
-  @media (max-width: 767.98px) { .toolbar-pills { --row-bleed: 1rem; } }
   [data-gallery-target="strip"] > * { scroll-snap-stop: always; }
   .photo-cell { touch-action: pan-x pan-y; }
 

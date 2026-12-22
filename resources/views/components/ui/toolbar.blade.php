@@ -114,7 +114,7 @@
     @endisset
 
     @if ($pills)
-        <div class="toolbar-pills min-w-0 flex-1 snap-x max-md:order-first max-md:flex-initial" data-title-anchor>
+        <div class="segment-row toolbar-pills" data-title-anchor>
             <div class="segment segment-fit">
                 @foreach ($pills as $key => $label)
                     <a href="{{ $url([$pillParam => $key === '' || $key === ($pillHome ?? array_key_first($pills)) ? null : $key, 'page' => null, 'rows' => null, ...array_fill_keys($pillDrop, null)]) }}" @if (! empty($alerts[$key]) && (string) $pill !== (string) $key) data-alert @endif @isset($dots[$key]) data-tone="{{ $dots[$key] }}" @endisset data-turbo-action="replace" @isset($bumps[$key]) data-pill-bump="{{ $key }}:{{ $counts[$bumps[$key]] ?? 0 }}" @endisset @if ((string) $pill === (string) $key && ($pillDefault || $key !== array_key_first($pills))) aria-current="true" @endif>
