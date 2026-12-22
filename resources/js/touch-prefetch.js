@@ -6,6 +6,7 @@
 // Штатный hover-префетч на телефоне глушится (эмулированный mouseenter давал
 // второй запрос). Соседи по списку (rel=prev/next) подгружаются заранее.
 import { fetch as turboFetch } from '@hotwired/turbo';
+import { beacon } from './lib/calm';
 
 const TTL = 10_000;
 const pending = new Map();
@@ -14,7 +15,7 @@ document.addEventListener('lock:freeze', () => pending.clear());
 
 function visited(href) {
     const token = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-    try { navigator.sendBeacon?.('/live/visited', new Blob([JSON.stringify({ _token: token, url: href })], { type: 'application/json' })); } catch {}
+    beacon('/live/visited', { _token: token, url: href });
 }
 
 export function prefetch(href, ttl = TTL) {

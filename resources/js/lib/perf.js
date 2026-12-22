@@ -4,6 +4,7 @@
 //
 // Отклик — первая отрисовка нового экрана; кто показывает экран раньше ответа сервера (снимок раздела, скелетон), зовёт
 // `shown()` сам. В адресах — только путь без номеров и вкладка: ни имён, ни цен, ни поиска.
+import { beacon } from './calm';
 import { csrf } from './http';
 
 let press = 0;       // когда палец или мышь нажали в последний раз
@@ -33,8 +34,7 @@ const kindOf = (target) => {
 
 function send(row) {
     if (!(row.ready > 0) || row.ready > 60_000 || document.visibilityState !== 'visible') return;
-    const body = JSON.stringify({ _token: csrf(), ...row, app: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true });
-    try { navigator.sendBeacon?.('/live/perf', new Blob([body], { type: 'application/json' })); } catch {}
+    beacon('/live/perf', { _token: csrf(), ...row, app: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true });
 }
 
 /** Экран ответил на нажатие раньше сервера: снимок раздела или скелетон уже на месте. */
@@ -90,7 +90,7 @@ export function watchDetailLayout() {
         const row = { what: 'layout', to: location.pathname + location.search, top, hdr, vh: innerHeight, vw: innerWidth, st: s?.scrollTop, max: s ? s.scrollHeight - s.clientHeight : null,
             split: d.closest('.split')?.getBoundingClientRect().bottom, h: d.getBoundingClientRect().height, zoom: Math.round((outerWidth / innerWidth) * 100),
             html: document.documentElement.scrollTop, body: document.body.scrollTop };
-        try { navigator.sendBeacon?.('/live/perf', new Blob([JSON.stringify({ _token: csrf(), ...row })], { type: 'application/json' })); } catch {}
+        beacon('/live/perf', { _token: csrf(), ...row });
     };
     const soon = () => { if (!queued) { queued = true; requestAnimationFrame(() => setTimeout(check, 300)); } };
     document.addEventListener('scroll', soon, { capture: true, passive: true });

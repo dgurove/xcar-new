@@ -86,8 +86,9 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const connected = () => Date.now() - answeredAt < FRESH;
 const isStatic = (path) => /^\/(media|hot|build|fonts|pwa|images|clean)\/|^\/icons\.svg$/.test(path);
 
-function lead(promise) {
-    const mine = promise.then(() => { answeredAt = Date.now(); }, () => {}).finally(() => { if (leader === mine) leader = null; });
+// `proves` — говорит ли ответ о соединении: файл мог прийти с диска браузера (быстрее 40 мс), тогда ведущим идёт следующий.
+function lead(promise, proves = () => true) {
+    const mine = promise.then(() => { if (proves()) answeredAt = Date.now(); }, () => {}).finally(() => { if (leader === mine) leader = null; });
     leader = mine;
     return promise;
 }
@@ -97,11 +98,20 @@ async function turn() {
     while (!connected() && leader && Date.now() < until) await Promise.race([leader, pause(until - Date.now())]);
 }
 
-// Файл (фото, сборка) ведущим не бывает: он мог прийти с диска браузера, и такой ответ ничего не говорит о соединении.
+// Файл (фото, сборка) тоже бывает ведущим (22.12.2026, вечер, Ловител: приложение вернулось из фона, фото в очередь не вставало, и
+// вместе с потоком и маяком это были три соединения за секунду — следующие заморозило).
 async function net(request) {
     await turn();
-    if (connected() || leader || isStatic(new URL(request.url).pathname)) return fetch(request);
-    return lead(fetch(request));
+    if (connected() || leader) return fetch(request);
+    const started = Date.now();
+    return lead(fetch(request), isStatic(new URL(request.url).pathname) ? () => Date.now() - started > 40 : undefined);
+}
+
+// Соединение для того, что воркер сам не ведёт, — потока событий и маяков: нет ни ответа, ни ведущего — открываем коротким `/up`.
+async function open() {
+    await turn();
+    if (!connected() && !leader) lead(fetch('/up', { cache: 'no-store' })).catch(() => {});
+    await turn();
 }
 
 // Свежие ответы на запуск с иконки — по адресу, несколько секунд (см. fetch ниже).
@@ -283,7 +293,7 @@ self.addEventListener('message', (event) => {
     // Приложение вернулось из фона — соединение, скорее всего, закрыто (`lib/resume.js`).
     if (event.data?.cold) answeredAt = 0;
     // Страница ждёт первого ответа сервера, чтобы открыть поток (`lib/calm.js`).
-    if (event.data?.connected) later(event, turn().then(() => event.ports[0]?.postMessage(true)));
+    if (event.data?.connected) later(event, open().then(() => event.ports[0]?.postMessage(true)));
 });
 
 // Подписку сменили без нас (истекла, ключи обновились) — подписаться заново теми же настройками; на сервер новую

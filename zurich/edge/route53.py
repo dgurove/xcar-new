@@ -80,6 +80,9 @@ sets = [
     rr('@', 'MX', ['10 emx.mail.ru.']),
     rr('@', 'TXT', ['"v=spf1 redirect=_spf.mail.ru"', '"v=DMARC1; p=none; rua=mailto:no_reply@xcar.ru"']),
     rr('mailru._domainkey', 'TXT', [json.dumps(DKIM)]),
+    # Замер старого входа — всегда на прод (22.12.2026, вечер): без своих записей эти имена ведёт `*`, и после `russia.sh yandex` пачка
+    # `b1…b5` ушла бы через Яндекс, а сравнить нужно именно с продом.
+    *[rr(n, 'A', [SPB], TTL) for n in ('probe', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6')],
     # Замер связи (22.12.2026, `resources/js/lib/net-probe.js`): пробные входы в Яндекс Облаке, каталог `xcar` (профиль `yc`
     # `xcar-edge`). cdn — Cloud CDN (ресурс bc8rgsavdje4hye4klz2, источник — бакет xcar-net-probe, сертификат Certificate Manager
     # fpq8bcv3kclaqlhe8v1u с проверкой CNAME ниже); vmw — ВМ на адресе из подсети, что в скане

@@ -36,3 +36,12 @@ export function whenConnected() {
         try { worker.postMessage({ connected: true }, [port2]); } catch { resolve(); }
     });
 }
+
+// Служебный маяк (что открыли, как быстро) — по уже открытому соединению, а не своим рядом с первым. Уходят со страницы — сразу:
+// ждать уже некогда.
+export function beacon(url, data) {
+    const body = new Blob([JSON.stringify(data)], { type: 'application/json' });
+    const send = () => { try { navigator.sendBeacon?.(url, body); } catch {} };
+    if (document.visibilityState !== 'visible') send();
+    else whenConnected().then(send);
+}

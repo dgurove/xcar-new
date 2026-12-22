@@ -18,6 +18,9 @@ document.addEventListener('visibilitychange', () => {
     for (const { fn } of [...show]) fn(away);
 });
 
+// Сменилась сеть (Wi-Fi на мобильную) — прежнее соединение тоже закрыто.
+window.addEventListener('online', () => navigator.serviceWorker?.controller?.postMessage({ cold: true }));
+
 export function onHide(fn) {
     hide.add(fn);
     return () => hide.delete(fn);

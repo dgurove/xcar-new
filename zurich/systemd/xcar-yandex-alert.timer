@@ -1,0 +1,8 @@
+[Unit]
+Description=Раз в 10 минут
+
+[Timer]
+OnCalendar=*:4/10
+
+[Install]
+WantedBy=timers.target

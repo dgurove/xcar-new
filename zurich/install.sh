@@ -39,7 +39,7 @@ mkdir -p ~/.config/systemd/user
 cp systemd/*.service systemd/*.timer ~/.config/systemd/user/
 systemctl --user daemon-reload
 systemctl --user enable xcar-tunnel xcar-whatsapp xcar-edge
-systemctl --user enable --now xcar-cert.timer
+systemctl --user enable --now xcar-cert.timer xcar-yandex-alert.timer
 systemctl --user restart xcar-tunnel xcar-edge
 systemctl --user --no-pager status xcar-tunnel | head -5
 

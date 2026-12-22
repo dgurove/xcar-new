@@ -1,0 +1,7 @@
+[Unit]
+Description=Тревога о входе xcar через Яндекс (yandex/alert.sh)
+
+[Service]
+Type=oneshot
+ExecStart=%h/projects/xcar-new/yandex/alert.sh
+TimeoutStartSec=180
