@@ -125,6 +125,18 @@ class TaskStepTest extends TestCase
         $this->assertNotNull($task->fresh()->done_at);
     }
 
+    /** «Подтверждение оплаты» — ждём поставщика, деньги шли ему: ни «найти в выписке», ни «ещё не продана». «Проверка оплаты» — наша. */
+    public function test_supplier_confirmation_is_not_our_check(): void
+    {
+        $vendor = Vendor::create(['name' => 'Альфа тест']);
+        app(ApplyPreset::class)($vendor->workflowOrNew(Track::Sale), Preset::Alfa);
+        $stage = fn (Vendor $v, string $name) => Stage::where('workflow_id', $v->fresh()->workflow(Track::Sale)->id)->where('name', $name)->firstOrFail();
+        $this->assertTrue($stage($vendor, 'Подтверждение оплаты')->isPayCheck());
+        $this->assertFalse($stage($vendor, 'Подтверждение оплаты')->isOurPayCheck());
+        $this->deal();
+        $this->assertTrue($stage($this->offer->vendor, 'Проверка оплаты')->isOurPayCheck());
+    }
+
     /** «Отложить»: из счётчика и стопки — до срока; сверка её не трогает; в срок — снова громкая, на сегодня, а не «просрочено 19 дней». */
     public function test_snoozed_task_comes_back(): void
     {

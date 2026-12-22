@@ -1190,7 +1190,7 @@ class Deal extends Model implements HasMedia
 
         // И на «Проверке оплаты» (22.12.2026): четыре машины в подготовке и продаже 53 дня висели задачей «Проверить оплату» — платить ещё
         // некому и не за что.
-        return (bool) ($stage?->isPayStep() || $stage?->isPayCheck());
+        return (bool) ($stage?->isPayStep() || $stage?->isOurPayCheck());
     }
 
     public function namesBuyer(): bool

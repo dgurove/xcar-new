@@ -564,7 +564,7 @@ class Position extends Model
             // попала в «Не распределено» с «Оплата счёта», когда сняли «записать продажу»).
             $garageUnpriced && $this->awaitsInvoice() => null,
             // Проверять нечего: гаражная ещё не продана (22.12.2026, `Deal::sellsFromGarage`).
-            $this->stage->isPayCheck() && $this->deal?->sellsFromGarage($this->stage) => null,
+            $this->stage->isOurPayCheck() && $this->deal?->sellsFromGarage($this->stage) => null,
             // Менеджера нет, счёт у покупателя — ждём его деньги: их видит выписка (22.12.2026).
             $this->stage->isPayStep() && $this->deal?->noManager() && $this->deal->hasManagerInvoice() => null,
             // Ход не наш, а своего дела выше не нашлось — его и нет (22.12.2026, 2612145508: гаражная, деньги пришли раньше цены, — «Забрать

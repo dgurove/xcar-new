@@ -157,7 +157,7 @@
         $moves = collect();
     }
     // Гаражная ещё не продана, а шаг уже «Проверка оплаты» (22.12.2026) — проверять нечего (`Position::todo`), кнопок нет.
-    $unsold = $deal && $stage->isPayCheck() && $deal->sellsFromGarage($stage);
+    $unsold = $deal && $stage->isOurPayCheck() && $deal->sellsFromGarage($stage);
     if ($unsold) {
         $moves = collect();
     }
@@ -522,7 +522,7 @@
                             <x-slot:rows><x-route.take-approval-row :approval="$approvalOpen" :offer="$offer"/></x-slot:rows>
                         @elseif ($checking)
                             <x-slot:rows><x-route.payment-check :payment="$checking" :deal="$deal" :position="$position"/></x-slot:rows>
-                        @elseif ($deal && $stage->isPayCheck() && ! $unsold && ! $letterInside && ($checkSum = (int) $deal->salePrice()) > 0)
+                        @elseif ($deal && $stage->isOurPayCheck() && ! $unsold && ! $letterInside && ($checkSum = (int) $deal->salePrice()) > 0)
                             {{-- Заявки с суммой нет — сколько и от кого ждём (22.12.2026): «Оплата получена» жмут, сверив с выпиской. --}}
                             <x-slot:rows>
                                 <x-route.task-row icon="person" static>
