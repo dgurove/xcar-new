@@ -217,11 +217,12 @@ export default class extends Controller {
     // Строки списка документов: в меню под именем и в теле, когда документ не выбран.
     rows() {
         return this.items.map((item, i) => {
-            const b = Object.assign(document.createElement('button'), { type: 'button', className: 'menu-item py-2 text-base' });
+            const b = Object.assign(document.createElement('button'), { type: 'button', className: 'menu-item' });
             b.setAttribute('role', 'menuitem');
             b.dataset.action = 'menu#close docs#pick';
             b.dataset.index = i;
-            const mark = fileIcon(this.ext(item, item.type), 'file-icon-s');
+            // Листок, как в строках файлов; у письма и фото вместо расширения — знак.
+            const mark = fileIcon(this.ext(item, item.type));
             const sign = { letter: 'mail', photos: 'gallery', html: 'document' }[item.type];
             if (sign || !item.ext) mark.innerHTML = icon(sign || 'document', 'size-4');
             b.append(mark, Object.assign(document.createElement('span'), { className: 'min-w-0 flex-1 break-words', textContent: item.name }));
@@ -265,7 +266,7 @@ export default class extends Controller {
         this.countTarget.classList.remove('is-shown');
         [this.rotateTarget, this.printTarget, this.scanTarget, this.shareTarget, this.downloadTarget, this.dealTarget].forEach((el) => { el.hidden = true; });
         const box = document.createElement('div');
-        box.className = this.items.length ? 'sheet-actions-list mx-5' : 'docs-empty';
+        box.className = this.items.length ? 'docs-pick' : 'docs-empty';
         if (this.items.length) box.append(...this.rows());
         else box.textContent = 'Документов нет';
         this.bodyTarget.replaceChildren(box);

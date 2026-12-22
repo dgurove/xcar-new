@@ -1,6 +1,6 @@
 {{-- Просмотрщик документов — один на страницу (x-ui.shell), рисует docs_controller: на телефоне лист снизу, от 1024 —
-     панель справа (`.side-pane`); над модальным окном (окно писем, «Оплатить») — модально поверх него. Основа и шапка — общие с
-     шторками (`.sheet, .docs`, `.sheet-bar`, 22.12.2026). Имя документа с расширением — кнопка: открывает список документов
+     панель справа (`.side-pane`); над модальным окном (окно писем, «Оплатить») — модально поверх него. Вид — как у
+     карточки строки (`.split-detail, .docs`: белый лист с тенью и ручкой, 22.12.2026), шапка — `.sheet-bar` шторок. Имя документа с расширением — кнопка: открывает список документов
      (`.menu`); документ один — просто имя. Высота тянется за шапку. Кнопки — плашкой `.docs-dock`: на телефоне внизу, на ПК в
      строке имени: «Это…», «Это документ» (фото из письма, когда на странице машина — `data-car-doc` — или читалка «Завести»),
      поворот (фото и сканы), «Поделиться» на телефоне, «Скачать» на Android и компьютере, «Печать» на компьютере. Номер
@@ -8,6 +8,7 @@
 <dialog class="docs side-pane" data-controller="docs" aria-label="Документы"
     data-action="keydown.esc@window->docs#escape cancel->docs#cancel close->docs#closed click->docs#backdrop">
     <div class="side-edge" data-action="pointerdown->docs#resizeStart" aria-hidden="true"></div>
+    <span class="detail-handle" aria-hidden="true"></span>
     <div class="sheet-bar docs-bar flex items-center gap-2" data-controller="menu" data-action="pointerdown->docs#dragStart">
         <button type="button" class="docs-title" data-docs-target="title" data-action="menu#toggle" aria-haspopup="menu" aria-controls="docs-menu"><span class="sheet-h" data-docs-target="name"></span><x-ui.icon name="unfold" class="size-4"/></button>
         <span class="dock docs-dock">

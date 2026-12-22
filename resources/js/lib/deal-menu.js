@@ -47,7 +47,7 @@ export function dealMenu({ anchor, host = document.body, current = '', onPick })
         m.remove();
     });
     host.append(m);
-    if (togglePop(m, anchor, { swallow: true, end: true })) document.addEventListener('keydown', esc, true);
+    if (togglePop(m, anchor, { swallow: true })) document.addEventListener('keydown', esc, true);
     else m.remove();
 }
 

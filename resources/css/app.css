@@ -3646,14 +3646,16 @@ html.is-refreshing .load-line { visibility: hidden; }
 @layer components {
   /* Шторка внутри ячейки таблицы наследует выравнивание и перенос — возвращаем обычные. */
   td .sheet, th .sheet { text-align: left; white-space: normal; @apply text-base; font-variant-numeric: normal; }
-  /* Основа шторки iOS 26 — одна на `.sheet` и просмотр документов `.docs`: фон цветом страницы, край, тень, затемнение, въезд и уход.
-     Общее — селектором на двоих, не через @apply: тот копирует правила в сборку. Своё — ниже у каждого. */
-  .sheet, .docs {
-    @apply m-0 max-w-none text-ink shadow-(--shadow-drop);
-    background-color: var(--sheet-bg); border-radius: 2.375rem 2.375rem 0 0; overscroll-behavior: contain;
+  /* Два вида шторок. Модальное окно — `.sheet`: фон цветом страницы, пункты белыми карточками. Лист поверх живой страницы —
+     `.split-detail` (карточка строки) и `.docs` (документ): белый, с тенью вверх и ручкой, высоту тянут за шапку.
+     Общее — селектором на всех, не через @apply: тот копирует правила в сборку. */
+  .sheet, .docs { @apply m-0 max-w-none text-ink; overscroll-behavior: contain; }
+  @media (max-width: 1023.98px) {
+    .split-detail, .docs { background-color: var(--color-surface); border-radius: var(--radius-xl) var(--radius-xl) 0 0; box-shadow: var(--lift-sheet); }
   }
   .sheet {
-    @apply w-full p-5;
+    @apply w-full p-5 shadow-(--shadow-drop);
+    background-color: var(--sheet-bg); border-radius: 2.375rem 2.375rem 0 0;
     /* Серые плашки внутри становятся белыми карточками. */
     --color-surface-2: var(--sheet-card);
     margin-top: auto;
@@ -4030,8 +4032,6 @@ html.is-refreshing .load-line { visibility: hidden; }
       --home-gap: max(var(--safe-bottom), calc(var(--tabbar-edge) + .5rem));
       position: fixed; inset-inline: 0; bottom: 0; z-index: var(--z-panel); margin-inline: auto; max-width: 36rem;
       top: calc(var(--header-edge) + var(--sheet-half)); overflow: hidden;
-      border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-      box-shadow: var(--lift-sheet);
       /* backwards, а не both: заполненная анимация оставляла сдвиг слоем, и Safari не доставлял нажатия в верх листа. */
       animation: split-up var(--dur-slow) var(--ease-sheet) backwards;
     }
@@ -4973,8 +4973,12 @@ html.is-refreshing .load-line { visibility: hidden; }
   .docs-title.is-single > .i { display: none; }
   .docs-title > .i { flex: none; color: var(--color-ink-muted); }
   .docs-title > .sheet-h { flex: 0 1 auto; overflow: hidden; white-space: nowrap; }
+  .docs-pick { padding: 0 .25rem; }
+  .menu-item:has(> .file-icon) { padding-block: .5rem; }
   .docs-menu { width: min(24rem, calc(100vw - 2.5rem)); }
   /* Плашка кнопок документа (`.dock`): до 1024 парит внизу под большим пальцем, на ПК стоит в строке имени. */
+  .docs-dock { padding-inline: 0; }
+  @media (min-width: 1024px) { .docs-dock { --dock-b: var(--btn-s); } }
   @media (max-width: 1023.98px) {
     .docs-dock { --frost-alpha: 80%; position: absolute; z-index: 2; left: 50%; bottom: calc(var(--home-gap) + .75rem); translate: -50% 0; }
     .docs-scroll::after { content: ''; display: block; height: var(--dock-room, 0px); }
@@ -5090,7 +5094,7 @@ html.is-refreshing .load-line { visibility: hidden; }
     /* Панель документа справа (`lib/side-pane.js`): просмотр и документ рядом с полями (`.doc-pane`). Тянут за левый край. */
     .side-pane {
       position: fixed; inset: 0 0 0 auto; width: var(--docs-w, 44vw); height: auto; padding: 0; display: flex; flex-direction: column;
-      background-color: var(--sheet-bg); border-radius: var(--radius-xl) 0 0 var(--radius-xl); box-shadow: var(--shadow-drop);
+      background-color: var(--color-surface); border-radius: var(--radius-xl) 0 0 var(--radius-xl); box-shadow: var(--shadow-drop);
     }
     .doc-pane, .docs[open] { animation: docs-in var(--dur) var(--ease-out) both; }
     .docs.is-instant { animation: none; }
