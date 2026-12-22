@@ -1,0 +1,7 @@
+[Unit]
+Description=Общий сертификат xcar.ru: продлить и отдать проду (zurich/cert.sh)
+
+[Service]
+Type=oneshot
+ExecStart=%h/projects/xcar-new/zurich/cert.sh
+TimeoutStartSec=1800

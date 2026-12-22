@@ -30,7 +30,14 @@ function send() {
     if (sent) try { localStorage.removeItem(OUT); } catch {}
 }
 
-async function one(path, url) {
+// Адрес с `{n}` — залп: пять имён, то есть пять соединений разом (22.12.2026: одиночное к Яндексу проходило всегда, но и к
+// проду режут не одиночные, а пачку; без залпа замер врал бы в пользу Яндекса). Прошло — только если прошли все.
+export async function one(path, url) {
+    if (url.includes('{n}')) {
+        const list = await Promise.all([1, 2, 3, 4, 5].map((n) => one(path, url.replace('{n}', n))));
+        const bad = list.filter((r) => !r.ok).length;
+        return { path, ok: !bad, ms: Math.max(...list.map((r) => r.ms)), ...(bad ? { error: `не прошло ${bad} из 5` } : {}) };
+    }
     const started = performance.now();
     try {
         await fetch(`${url}${url.includes('?') ? '&' : '?'}r=${Math.random().toString(36).slice(2)}`,

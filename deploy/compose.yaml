@@ -62,6 +62,8 @@ services:
       REDIRECT_ADDRESSES: ${REDIRECT_ADDRESSES:-http://redirect.localhost}
       REDIRECT_TO: ${REDIRECT_TO:-localhost}
       REDIRECT_SCHEME: ${REDIRECT_SCHEME:-https}
+      # Сертификат сайта: `cert` — общий на все имена (`zurich/cert.sh`), иначе Caddy выпускает сам на каждое.
+      SITE_TLS: ${SITE_TLS:-${REDIRECT_SCHEME:-https}}
       # Адрес замера связи (`deploy/Caddyfile`, `lib/net-probe.js`): на проде probe.xcar.ru.
       PROBE_ADDRESS: ${PROBE_ADDRESS:-http://probe.localhost}
       CADDY_GLOBAL_EXTRA: ${CADDY_GLOBAL_EXTRA:-}
@@ -81,6 +83,7 @@ services:
       - ${XCAR_HOT:-/srv/xcar/hot}:/app/storage/app/hot
       # Сертификаты. Терять нельзя: Let's Encrypt считает попытки.
       - caddy_data:/data
+      - ${XCAR_TLS:-/srv/xcar/env/tls}:/etc/xcar-tls:ro
       - caddy_config:/config
 
   # Уведомления и прочее — первыми, сжатые копии кадров (media, 4 размера на кадр) — после них: пачка лотов Мигторга

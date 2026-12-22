@@ -75,6 +75,8 @@ sets = [
     rr('_acme-challenge.cdn-probe', 'CNAME', ['fpq8bcv3kclaqlhe8v1u.cm.yandexcloud.net.'], TTL),
     rr('vm-probe', 'A', ['89.169.144.193'], TTL),
     rr('vmw-probe', 'A', ['84.201.172.181'], TTL),
+    # Залп: пять имён — пять соединений разом (`{n}` в `net-probe.js`); b1…b5 на прод — только со страницы /net-check.
+    *[rr(f'w{n}', 'A', ['84.201.172.181'], TTL) for n in range(1, 6)],
 ]
 print(json.dumps({'Comment': 'xcar.ru: RU to SPb, AE and PL to Zurich, others to ' + ('Zurich' if ZURICH_ON else 'SPb'),
                   'Changes': [{'Action': 'UPSERT', 'ResourceRecordSet': s} for s in sets]}, ensure_ascii=False, indent=1))

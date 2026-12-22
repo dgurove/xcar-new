@@ -79,6 +79,12 @@ probe() {
 probe
 if [ ${#problems[@]} -gt 0 ]; then sleep 45; probe; fi
 
+# Общий сертификат (`SITE_TLS=cert`) продлевает zurich за месяц до срока (xcar-cert.timer), Caddy берёт его при выкладке. Осталось
+# меньше двух недель — что-то из этого не сработало.
+if ! echo | openssl s_client -connect 127.0.0.1:443 -servername crm.xcar.ru 2>/dev/null | openssl x509 -noout -checkend $((14 * 86400)) >/dev/null 2>&1; then
+    problems+=("сертификату сайта меньше двух недель (zurich/cert.sh, потом выкладка)")
+fi
+
 use="$(df --output=pcent / | tail -1 | tr -dc 0-9)"
 [ "${use:-0}" -lt 80 ] || problems+=("корневой диск занят на ${use}%")
 if mountpoint -q "$DATA"; then

@@ -54,6 +54,8 @@ use Illuminate\Support\Facades\Storage;
 
 Route::get('/manifest.webmanifest', [PwaController::class, 'manifest']);
 Route::get('/offline', [PwaController::class, 'offline']);
+// Ручная проверка связи (22.12.2026): один запрос, залп к Яндексу, залп к нам. По ссылке, в меню её нет.
+Route::view('/net-check', 'site.net-check')->middleware('auth');
 Route::post('/offline/loop', [PwaController::class, 'loop'])->middleware('throttle:6,1');
 Route::get('/sw.js', [PwaController::class, 'worker']);
 Route::get('/icons.svg', [PwaController::class, 'icons']);

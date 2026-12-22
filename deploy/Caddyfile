@@ -175,6 +175,14 @@ http://127.0.0.1:2020 {
 }
 (tls-http) {
 }
+# Один сертификат на все имена сайта (22.12.2026, `zurich/cert.sh`): с ним и с одним адресом браузер вправе ехать к сделке CRM из
+# чата по уже открытому соединению, а лишние соединения замораживают iPhone в мобильных сетях. Включает `SITE_TLS=cert`; файлов нет —
+# Caddy не стартует, поэтому сначала файлы. Срок сторожит `check.sh`.
+(tls-cert) {
+	tls /etc/xcar-tls/site.crt /etc/xcar-tls/site.key {
+		curves x25519 secp256r1 secp384r1
+	}
+}
 
 # Хаб живых обновлений — у сайта по https и у внутреннего `http://app` один (по имени).
 (hub) {
@@ -198,7 +206,7 @@ http://127.0.0.1:2020 {
 # (garage — прежний хост гаража: приложение отвечает 301 на xcar.ru/garage, имя держим ради сертификата).
 {$SITE_ADDRESSES:http://localhost} {
 	import common
-	import tls-{$REDIRECT_SCHEME:http}
+	import tls-{$SITE_TLS:http}
 	import hub
 	import app
 }

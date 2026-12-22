@@ -15,6 +15,8 @@
 что застряло прямо сейчас: `--now`. `--alert` — строка для `check.sh`, если у оператора за 10 минут застревает много
 (тревога владельцу). `--failures [--days 4]` — обрывы, о которых сообщили сами страницы (`net-*.log`), на 10 тыс. запросов
 по операторам и дням, без свёрнутого приложения (`hidden`): так видно, у какого оператора беда, ещё до жалоб.
+`--bursts [--days 2]` — залпы: сколько новых соединений телефон открыл за 3 с и у скольких залпов рядом застревание
+(22.12.2026: у iPhone 3 % при одном соединении, 22 % при трёх — отсюда «одно соединение на запуске», `sw.js`).
 `--probes [--days 4]` — замер связи с телефонов (`lib/net-probe.js`, 22.12.2026): какой путь до нас проходит у какого
 оператора, и что проходило, когда прод не прошёл.
 """
@@ -403,6 +405,62 @@ def probes(days):
                 print(f"  {o:<12} " + ", ".join(line))
 
 
+def bursts(days):
+    """Залпы новых соединений по операторам: размер → залпов, из них с застреванием от минуты до него до двух после."""
+    table, since = prefixes(), time.time() - days * 86400
+    new, stalls, seen = {}, {}, set()
+    for name in sorted(os.listdir(LOGS)):
+        path = os.path.join(LOGS, name)
+        if os.path.getmtime(path) < since:
+            continue
+        if name.startswith("tcp-") and name.endswith(".log"):
+            with open(path) as f:
+                for line in f:
+                    try:
+                        item = json.loads(line)
+                    except ValueError:
+                        continue
+                    ts = dt.datetime.strptime(item["ts"], "%Y-%m-%d %H:%M").replace(tzinfo=MSK).timestamp()
+                    for o in item["ops"].values():
+                        for d in o.get("detail", []):
+                            stalls.setdefault(d["ip"], []).append(ts)
+        elif name.startswith("access"):
+            with (gzip.open if name.endswith(".gz") else open)(path, "rt", errors="replace") as f:
+                for line in f:
+                    if '"host":"app"' in line:
+                        continue
+                    try:
+                        r = json.loads(line)
+                        q = r["request"]
+                    except (ValueError, KeyError):
+                        continue
+                    key = (q["client_ip"], q["remote_port"])
+                    if r["ts"] < since or key in seen:
+                        continue
+                    seen.add(key)
+                    phone = "iPhone" in (q["headers"].get("User-Agent") or [""])[0]
+                    new.setdefault(q["client_ip"], []).append((r["ts"] - r.get("duration", 0), phone))
+    sums = {}
+    for ip, items in new.items():
+        op, i = operator(ip, table), 0
+        items.sort()
+        while i < len(items):
+            start, j = items[i][0], i
+            while j < len(items) and items[j][0] - start <= 3:
+                j += 1
+            kind = "iPhone" if any(p for _, p in items[i:j]) else "другое"
+            hit = any(start - 60 <= t <= start + 120 for t in stalls.get(ip, []))
+            for name in (op, "всего"):
+                s = sums.setdefault((name, kind), {}).setdefault(min(j - i, 5), [0, 0])
+                s[0] += 1
+                s[1] += hit
+            i = j
+    print(f"за {days} дн.; ячейка — залпов с застреванием рядом / всего залпов")
+    print(f"{'оператор':<12}{'телефон':<8}" + "".join(f"{str(n) + ('+' if n == 5 else ''):>12}" for n in range(1, 6)))
+    for (name, kind), row in sorted(sums.items(), key=lambda x: (x[0][0] != "всего", x[0])):
+        print(f"{name:<12}{kind:<8}" + "".join(f"{'{1}/{0}'.format(*row[n]) if n in row else '-':>12}" for n in range(1, 6)))
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--report", action="store_true")
@@ -411,6 +469,7 @@ if __name__ == "__main__":
     parser.add_argument("--alert", action="store_true")
     parser.add_argument("--failures", action="store_true")
     parser.add_argument("--probes", action="store_true")
+    parser.add_argument("--bursts", action="store_true")
     parser.add_argument("--days", type=int, default=4)
     args = parser.parse_args()
     if args.alert:
@@ -419,6 +478,8 @@ if __name__ == "__main__":
         failures(args.days)
     elif args.probes:
         probes(args.days)
+    elif args.bursts:
+        bursts(args.days)
     elif args.report:
         report(args.hours)
     elif args.now:

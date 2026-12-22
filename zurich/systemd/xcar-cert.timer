@@ -1,0 +1,10 @@
+[Unit]
+Description=Раз в сутки: пора ли продлить сертификат xcar.ru
+
+[Timer]
+OnCalendar=*-*-* 05:17
+Persistent=true
+RandomizedDelaySec=20m
+
+[Install]
+WantedBy=timers.target
