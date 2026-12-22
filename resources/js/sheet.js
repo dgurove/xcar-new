@@ -169,19 +169,27 @@ export function closeSheet(d, from = 0, viaHistory = false) {
     d.style.setProperty('--from', `${from}px`);
     d.style.translate = '';
     d.style.transition = '';
-    d.classList.add('is-closing');
-    let done = false;
-    const finish = () => {
-        if (done) return;
-        done = true;
+    playOut(d, () => {
         closing.delete(d);
-        d.classList.remove('is-closing');
         d.style.removeProperty('--from');
         d.close();
-    };
-    d.addEventListener('animationend', finish, { once: true });
-    setTimeout(finish, 350);
+    });
     return unwind(d, viaHistory);
+}
+
+// Уход с анимацией: класс is-closing, по её концу или через 350 мс (что раньше) — done, один раз. Второе снимается: иначе
+// конец анимации следующего открытия закрыл бы его.
+export function playOut(el, done) {
+    let timer = 0;
+    const finish = () => {
+        el.removeEventListener('animationend', finish);
+        clearTimeout(timer);
+        el.classList.remove('is-closing');
+        done();
+    };
+    el.classList.add('is-closing');
+    el.addEventListener('animationend', finish);
+    timer = setTimeout(finish, 350);
 }
 
 function unwind(d, viaHistory) {

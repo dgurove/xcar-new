@@ -7,6 +7,7 @@
 // ours, broken, lost }) — тип и объём для полосы, file(File) — скачанный файл для «Поделиться», retry() — «Повторить».
 import { Zoom, PAD } from './zoom';
 import { fileName } from './share';
+import { fileIcon } from '../lib/file-icon';
 import { loading, readAll } from './loading';
 
 const ATTACHMENT = /\/mail\/attachments\/\d+\/?$/;
@@ -375,9 +376,7 @@ function card(box, item, hooks = {}, note = null, retry = false) {
     hooks.info?.(note ? { kind: item.type || 'file', broken: true, lost: !retry } : { kind: 'file' });
     const wrap = el('div', 'docs-card');
     const ext = ((item.file || item.name || '').match(/\.([a-z0-9]{1,5})$/i)?.[1] || item.type || '').toLowerCase();
-    const kind = ext === 'pdf' ? 'pdf' : ['xls', 'xlsx', 'csv', 'ods'].includes(ext) ? 'sheet'
-        : ['doc', 'docx', 'rtf', 'odt', 'txt'].includes(ext) ? 'doc' : ['zip', 'rar', '7z', 'gz', 'tar'].includes(ext) ? 'zip' : null;
-    wrap.append(el('span', `file-icon docs-card-icon${kind ? ` file-icon-${kind}` : ''}`, ext.slice(0, 4) || '?'));
+    wrap.append(fileIcon(ext, 'docs-card-icon'));
     wrap.append(el('div', 'docs-card-name', item.name));
     if (note) wrap.append(el('p', 'docs-note', note));
     if (retry && hooks.retry) {

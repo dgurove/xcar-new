@@ -1,11 +1,14 @@
 import { Controller } from '@hotwired/stimulus';
-import { reduce } from '../sheet';
+import { outside, playOut, reduce } from '../sheet';
 import * as overlays from '../overlays';
 import { keyboard } from '../keyboard';
+import { Stage, docItem, extOf } from '../docs/stage';
 import { canShareExt, known, saveFile, shareFile, warm } from '../docs/share';
 import { fling } from '../lib/fling';
 import { IOS } from '../lib/ios';
 import { post } from '../lib/http';
+import { dragEdge, paneWidth } from '../lib/side-pane';
+import { store } from '../lib/store';
 import { pageEdges, scrollByY } from '../lib/scroller';
 import { closeDealMenu, dealMenu, fileToDeal, openDeal } from '../lib/deal-menu';
 
@@ -37,11 +40,6 @@ const wide = matchMedia('(min-width: 1024px)');
 const coarse = matchMedia('(pointer: coarse)');
 // Расширение, когда в имени его нет: тип известен, а имя — «Счёт поставщика».
 const EXTS = { pdf: 'pdf', sheet: 'xlsx', word: 'docx', text: 'txt' };
-const extOf = (name) => (name || '').match(/.\.(?=[a-z0-9]*[a-z])([a-z0-9]{1,5})$/i)?.[1]?.toLowerCase() || '';
-const store = {
-    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
-    set(k, v) { try { localStorage.setItem(k, v); } catch {} },
-};
 const html = document.documentElement;
 
 export default class extends Controller {
@@ -49,7 +47,7 @@ export default class extends Controller {
 
     connect() {
         this.items = [];
-        this.token = 0;
+        this.stage = new Stage(this.bodyTarget);
         this.onClick = (e) => this.intercept(e);
         this.onFocus = (e) => this.focused(e);
         this.onSubmit = () => this.rememberOpen();
@@ -107,8 +105,7 @@ export default class extends Controller {
         this.cardWatch?.disconnect();
         this.nameWatch.disconnect();
         clearTimeout(this.countTimer);
-        this.view?.destroy();
-        this.view = null;
+        this.stage.clear();
         html.classList.remove('docs-open');
         html.style.removeProperty('--docs-h');
         html.style.removeProperty('--docs-w');
@@ -154,16 +151,9 @@ export default class extends Controller {
         return url.pathname + (own.length ? `?${own.join('&')}` : '');
     }
 
+    // Файл чата сделки (`data-doc-deal`) — с «Это… ⌄» (`FileToDeal`).
     item(a) {
-        let photos = null;
-        try { photos = a.dataset.docPhotos ? JSON.parse(a.dataset.docPhotos) : null; } catch {}
-        return {
-            key: this.key(a), url: a.href, type: a.dataset.doc || '', photos,
-            name: a.dataset.docName || a.title || a.textContent.trim() || 'Файл', file: a.title || '', ext: a.dataset.docExt || extOf(a.title) || extOf(a.dataset.docName),
-            src: a.dataset.docSrc || null, thread: a.dataset.docThread || null,
-            // Файл чата сделки: «Это… ⌄» (`FileToDeal`), ссылка — чтобы перерисовать его пузырь.
-            deal: 'docDeal' in a.dataset, link: a,
-        };
+        return { ...docItem(a, this.key(a)), deal: 'docDeal' in a.dataset };
     }
 
     intercept(e) {
@@ -266,10 +256,8 @@ export default class extends Controller {
     }
 
     blank() {
-        ++this.token;
         clearTimeout(this.countTimer);
-        this.view?.destroy();
-        this.view = null;
+        this.stage.clear();
         this.index = -1;
         this.docScope = null;
         this.collect(null);
@@ -305,30 +293,14 @@ export default class extends Controller {
         this.describe({ kind: item.type || null });
         // Небольшой файл (Excel, Word, текст) iPhone берёт сразу — «Поделиться» откроет лист в том же жесте.
         if (IOS && ['sheet', 'word', 'text'].includes(item.type)) warm(item.url, item.file || item.name).catch(() => {});
-        const token = ++this.token;
-        this.view?.destroy();
-        this.view = null;
-        const box = document.createElement('div');
-        box.className = 'docs-view';
-        this.bodyTarget.replaceChildren(box);
-        const { render } = await (this.viewer ??= import('../docs/viewer.js'));
-        if (token !== this.token) return;
-        // Поворот помнится у документа: скан, пришедший боком, второй раз поворачивать не надо.
-        const turn = `docs:rot:${item.key}`;
-        const mine = (fn) => (...args) => { if (token === this.token) fn(...args); };
-        const view = await render(box, item, {
-            count: mine((text) => this.pageCount(text)),
-            info: mine((info) => this.describe(info)),
+        await this.stage.show(item, {
+            count: (text) => this.pageCount(text),
+            info: (info) => this.describe(info),
             file: (file) => {
                 known(item.url, file);
                 item.ext ||= extOf(file.name);
             },
-            retry: mine(() => this.show(i)),
-            rotation: Number(store.get(turn)) || 0,
-            rotated: (deg) => store.set(turn, String(deg)),
         });
-        if (token !== this.token) { view?.destroy(); return; }
-        this.view = view;
     }
 
     // Имя в полосе — с расширением; не влезло — «…» посередине: конец имени и расширение видны всегда. Режет скрипт, а не
@@ -391,14 +363,14 @@ export default class extends Controller {
     }
 
     rotate() {
-        this.view?.rotate?.();
+        this.stage.rotate();
     }
 
     // «Поделиться» на телефоне — лист с самим файлом; свой HTML-документ файла не имеет — печать, в ней «Поделиться» системы.
     share() {
         const item = this.items[this.index];
         if (!item) return;
-        if (this.kind === 'html') { this.view?.print?.(); return; }
+        if (this.kind === 'html') { this.stage.print(); return; }
         shareFile(item.url, item.file || item.name);
     }
 
@@ -416,7 +388,7 @@ export default class extends Controller {
     }
 
     print() {
-        this.view?.print?.();
+        this.stage.print();
     }
 
     // Куда отдать открытый файл как документ: фото вложения письма (не из архива) — машине страницы или читалке «Завести».
@@ -478,7 +450,7 @@ export default class extends Controller {
 
     relayout() {
         if (!this.shown) return;
-        if (wide.matches) this.setWidth(this.wanted());
+        if (wide.matches) this.setWidth(paneWidth());
         else this.setHeight(this.startHeight());
     }
 
@@ -486,39 +458,28 @@ export default class extends Controller {
     close(instant = false, unwind = true) {
         closeDealMenu();
         if (!this.shown || this.element.classList.contains('is-closing')) return;
-        this.token++;
         if (unwind) overlays.shut('docs');
-        // Ждём конца анимации или 400 мс — что раньше; второе снимается. Иначе оставшийся слушатель animationend
-        // ловил конец анимации следующего открытия и тут же закрывал шторку: второй документ из «···» не открывался.
-        let timer;
         const done = () => {
-            this.element.removeEventListener('animationend', done);
-            clearTimeout(timer);
             if (!this.shown) return;
-            this.element.classList.remove('is-closing');
             this.element.close();
             this.closed();
         };
-        if (instant === true || reduce.matches) { done(); return; }
-        this.element.classList.add('is-closing');
-        this.element.addEventListener('animationend', done);
-        timer = setTimeout(done, 400);
+        if (instant === true || reduce.matches) done();
+        else playOut(this.element, done);
     }
 
     // Диалог закрылся (своей кнопкой или чужим closeSheet — переход по ссылке из модальной шторки): убрать вид.
     // Событие close приходит задачей позже — к тому времени шторку могли открыть снова.
     closed() {
         if (this.shown) return;
-        this.token++;
-        this.element.classList.remove('is-closing', 'docs-modal');
+        this.element.classList.remove('docs-modal');
         html.classList.remove('docs-open');
         this.host?.removeEventListener('close', this.onHostClose);
         this.host = null;
         this.docScope = null;
         if (overlays.isOpen('docs')) overlays.shut('docs');
         clearTimeout(this.countTimer);
-        this.view?.destroy();
-        this.view = null;
+        this.stage.clear();
         this.bodyTarget.replaceChildren();
     }
 
@@ -536,9 +497,7 @@ export default class extends Controller {
 
     // Модальная: нажатие мимо листа (по окну под ней) закрывает её.
     backdrop(event) {
-        if (!this.host || event.target !== this.element) return;
-        const r = this.element.getBoundingClientRect();
-        if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) this.close();
+        if (this.host && outside(this.element, event)) this.close();
     }
 
     // ——— «Назад» на телефоне: своя запись в истории поверх страницы (или окна, над которым шторка) — overlays.js
@@ -590,7 +549,7 @@ export default class extends Controller {
     // Экран повернули, клавиатура поменяла высоту — лист не выше доступного.
     fit() {
         if (!this.shown) return;
-        if (wide.matches) { this.setWidth(this.wanted()); return; }
+        if (wide.matches) { this.setWidth(paneWidth()); return; }
         const max = this.maxHeight();
         if (this.height > max) this.setHeight(max);
     }
@@ -690,31 +649,14 @@ export default class extends Controller {
 
     // ——— ширина на компьютере
 
-    // Ширина, которую выбрал человек (или 44 % экрана); сама панель — в пределах 24rem…60 % экрана сейчас.
-    wanted() {
-        return Number(store.get('docs:w')) || innerWidth * .44;
-    }
-
+    // Своя ширина или 44 % экрана; панель — в пределах 24rem…60 % экрана сейчас.
     setWidth(w) {
-        const max = Math.round(innerWidth * .6);
-        this.width = Math.round(Math.min(max, Math.max(384, w || 0)));
+        this.width = Math.round(Math.min(Math.round(innerWidth * .6), Math.max(384, w || 0)));
         html.style.setProperty('--docs-w', `${this.width}px`);
+        return this.width;
     }
 
     resizeStart(e) {
-        if (!wide.matches || e.button !== 0) return;
-        e.preventDefault();
-        const move = (ev) => this.setWidth(innerWidth - ev.clientX);
-        const up = () => {
-            removeEventListener('pointermove', move);
-            removeEventListener('pointerup', up);
-            this.element.classList.remove('is-resizing');
-            document.documentElement.classList.remove('docs-resizing');
-            store.set('docs:w', String(this.width));
-        };
-        this.element.classList.add('is-resizing');
-        document.documentElement.classList.add('docs-resizing');
-        addEventListener('pointermove', move);
-        addEventListener('pointerup', up);
+        if (wide.matches) dragEdge(e, this.width, (w) => this.setWidth(w));
     }
 }

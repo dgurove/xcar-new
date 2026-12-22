@@ -3727,8 +3727,6 @@ html.is-refreshing .load-line { visibility: hidden; }
       display: flex; flex-direction: column; border-radius: var(--radius-xl) 0 0 var(--radius-xl); background: var(--color-surface);
       box-shadow: var(--shadow-drop); color: var(--color-ink); animation: docs-in var(--dur) var(--ease-out) both;
     }
-    .doc-pane.is-moving { user-select: none; cursor: col-resize; }
-    .doc-pane.is-moving .doc-pane-body { pointer-events: none; }
     .sheet--split > .doc-pane > .doc-pane-edge { display: block; position: absolute; inset: 0 auto 0 -4px; width: 10px; cursor: col-resize; z-index: 2; }
     .sheet--split > .doc-pane > .doc-pane-head { position: static; display: flex; align-items: center; gap: .75rem; padding: .5rem .5rem .5rem 1.25rem; flex: none; }
     .sheet--split > .doc-pane .doc-pane-name { display: block; min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
@@ -5105,8 +5103,7 @@ html.is-refreshing .load-line { visibility: hidden; }
     }
     .docs.is-closing { animation: docs-in var(--dur-fast) var(--ease-in) reverse both; }
     .docs-edge { display: block; position: absolute; inset: 0 auto 0 -4px; width: 10px; cursor: col-resize; z-index: 2; }
-    .docs.is-resizing .docs-body { pointer-events: none; }
-    html.docs-resizing { cursor: col-resize; user-select: none; -webkit-user-select: none; }
+    html.pane-resizing { cursor: col-resize; user-select: none; -webkit-user-select: none; }
     .docs-top { @apply pt-3; }
     html.docs-open #main { padding-right: var(--docs-w); }
     html.docs-open .action-bar { right: calc(var(--docs-w) + 1.5rem); }

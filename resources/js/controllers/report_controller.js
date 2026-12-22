@@ -4,6 +4,7 @@ import { shrink } from '../lib/image';
 import { pool, sha } from '../lib/upload';
 import { plural } from '../lib/plural.js';
 import { icon } from '../lib/icon';
+import { fileIcon } from '../lib/file-icon';
 
 // Форма отчёта о приёме (x-park.report-form). Файлы уходят на сервер сразу при выборе, по одному (29.10.2026, Никита:
 // «работает через раз» — раньше все снимки в исходном размере шли одним запросом с формой и упирались в 64 МБ и 30 с):
@@ -107,13 +108,7 @@ export default class extends Controller {
         row.className = 'file-row report-file is-uploading';
         // Значок как у готовой строки (`x-ui.file-icon`): листок с типом, без миниатюры; вес — второй строкой под именем, как у
         // `x-ui.file` (14.12.2026, «как в iOS»; в значке веса больше нет).
-        const ext = (file.name.split('.').pop() || '?').toLowerCase().replace('jpeg', 'jpg').slice(0, 4);
-        // Цвет по типу — тот же, что у `x-ui.file-icon` (Word синим, Excel зелёным, PDF красным).
-        const tone = ext === 'pdf' ? 'pdf' : ['xls', 'xlsx', 'csv', 'ods'].includes(ext) ? 'sheet'
-            : ['doc', 'docx', 'rtf', 'odt', 'txt'].includes(ext) ? 'doc' : ['zip', 'rar', '7z', 'gz', 'tar'].includes(ext) ? 'zip'
-            : ['jpg', 'png', 'webp', 'heic', 'heif', 'gif'].includes(ext) ? 'image' : null;
-        const icon = Object.assign(document.createElement('span'), { className: `file-icon${tone ? ` file-icon-${tone}` : ''}` });
-        icon.append(Object.assign(document.createElement('span'), { className: 'file-icon-ext', textContent: ext }));
+        const icon = fileIcon(file.name.split('.').pop());
         const name = Object.assign(document.createElement('span'), { className: 'file-name' });
         name.append(Object.assign(document.createElement('span'), { textContent: label }),
             Object.assign(document.createElement('span'), { className: 'file-sub nums', textContent: weight(file.size) }));
