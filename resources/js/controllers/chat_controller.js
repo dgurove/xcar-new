@@ -42,6 +42,7 @@ export default class extends Controller {
         // (18.11.2026; свежая страница метки не несёт — открывается на первом непрочитанном или внизу).
         this.onListScroll = () => {
             this.pinned = this.atBottom();
+            this.placeDays();
             clearTimeout(this.placeTimer);
             this.placeTimer = setTimeout(() => { const l = this.listTarget; l.dataset.fromBottom = String(Math.max(0, Math.round(l.scrollHeight - l.scrollTop - l.clientHeight))); }, 150);
         };
@@ -52,6 +53,7 @@ export default class extends Controller {
         if (kept !== undefined) this.listTarget.scrollTop = this.listTarget.scrollHeight - this.listTarget.clientHeight - Number(kept);
         else this.scroll(this.listTarget.querySelector('#chat-new'));
         this.pinned = this.atBottom();
+        this.placeDays();
         this.status = document.querySelector('[data-chat-status]');
         // Экран чата: строка ввода парит над лентой (16.12.2026) — запас ленты снизу её высотой (растёт поле, чип ответа, превью);
         // стояли внизу — остаёмся внизу.
@@ -233,6 +235,15 @@ export default class extends Controller {
     }
 
     // ------------------------------------------------------------ прокрутка
+
+    // Дата дня прилипает под шапкой; доехала следующая — прежняя уходит, иначе все даты лежат стопкой. Место следующей — по
+    // сообщению под ней: у самой прилипшей Safari на прокрутке отдаёт прежнее.
+    placeDays() {
+        const list = this.listTarget, days = [...list.querySelectorAll('.chat-day')];
+        const line = list.getBoundingClientRect().top + parseFloat(getComputedStyle(list).paddingTop);
+        const tops = days.map((d) => (d.nextElementSibling?.getBoundingClientRect().top ?? Infinity) - d.offsetHeight);
+        days.forEach((d, i) => d.classList.toggle('is-past', tops[i + 1] < line + d.offsetHeight));
+    }
 
     atBottom() {
         const l = this.listTarget;

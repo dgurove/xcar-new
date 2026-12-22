@@ -387,7 +387,7 @@ html.kb-open { --home-gap: 0px; }
   --lift-float: 0 8px 24px rgb(0 0 0 / .55);
   --frost-alpha: 32%; --frost-rim: inset 0 .5px 0 rgb(255 255 255 / .14); --lift-frost: 0 8px 28px rgb(0 0 0 / .45);
   --menu-bg: var(--color-surface-2);
-  --fill-track: rgb(120 120 128 / .36); --fill-faint: rgb(255 255 255 / .07);
+  --fill-track: rgb(120 120 128 / .36); --fill-faint: var(--control-bg);
   --lift-sheet: 0 -8px 32px rgb(0 0 0 / .6);
   --lift-knob: 0 3px 8px rgb(0 0 0 / .4);
   --seg-num: rgb(235 235 245 / .7);
@@ -455,7 +455,7 @@ a[href]:not(:disabled, [aria-disabled="true"]):active, button:not(:disabled, [ar
 }
 @utility icon-btn-s { --b: 1.75rem; }
 @utility icon-btn-l { --b: var(--hit); }
-@utility icon-btn-hit { --b: var(--hit); @media (min-width: 640px) { --b: var(--btn-s); } }
+@utility icon-btn-hit { --b: var(--btn-h, var(--hit)); @media (min-width: 640px) { --b: var(--btn-s); } }
 @utility icon-btn-bare { color: var(--color-ink-muted); @media (hover: hover) { &:hover { color: var(--color-ink); } } }
 /* Подсветка строки (не кнопка): наведение и нажатие тоном --row-hover, выбранное — surface-3 и полоса --side. */
 @utility row-veil {
@@ -483,7 +483,7 @@ a[href]:not(:disabled, [aria-disabled="true"]):active, button:not(:disabled, [ar
 @utility pill-box-s { --pill-h: 1.75rem; --pill-x: .75rem; }
 @utility pill-box-l { --pill-h: var(--hit); --pill-x: 1rem; font-size: var(--text-base); line-height: var(--text-base--line-height); }
 @utility pill-box-xs { --pill-h: 1.25rem; --pill-x: .5rem; gap: .25rem; font-size: var(--text-xs); line-height: var(--text-xs--line-height); }
-@utility surface-soft { background: var(--color-surface-3); color: var(--color-ink); @apply press-veil; }
+@utility surface-soft { background: var(--fill-faint); color: var(--color-ink); @apply press-veil; }
 @utility surface-pick { background: var(--color-pick); color: var(--color-pick-ink); box-shadow: none; }
 /* Счётчик: кружок или капсула по числу, 16, 11/600; тон `badge-danger|accent|muted|ink|scrim`. */
 @utility badge-box {
@@ -740,8 +740,8 @@ html.is-refreshing .load-line { visibility: hidden; }
   .btn > svg { flex-shrink: 0; }
   /* Неактивная, но нажимаемая — нажатие объясняет, почему нельзя (шеринг под запретом). */
   .btn[aria-disabled="true"] { @apply opacity-50; }
-  .btn-s { @apply px-[1.125rem] text-sm; height: var(--hit); }
-  @media (min-width: 640px) { .btn-s { height: 2.5rem; } }
+  .btn-s { @apply px-[1.125rem] text-sm; height: var(--btn-h, var(--hit)); }
+  @media (min-width: 640px) { .btn-s { height: var(--btn-h, 2.5rem); } }
   .btn-xs { @apply px-2.5 text-sm; height: 1.75rem; border-radius: var(--radius-pill); }
   .row-acts { display: flex; justify-content: flex-end; align-items: center; gap: .375rem; white-space: nowrap; }
   .pay-cell { display: flex; align-items: center; gap: .5rem; min-width: 0; }
@@ -1350,7 +1350,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* ------------------------------------------------------------- метки */
 
   /* Серый чип в потоке: факт, таймер, ссылка-справка. */
-  .chip { @apply inline-flex items-center gap-1 rounded-(--radius-s) bg-surface-3 px-2 py-1 text-sm leading-none; }
+  .chip { @apply inline-flex items-center gap-1 rounded-(--radius-s) px-2 py-1 text-sm leading-none; background: var(--fill-faint); }
   /* Кольцо ожидания x-ui.spinner: крутится transform всего рисунка (слой видеокарты), contain держит коробку. */
   .spinner { display: block; flex-shrink: 0; width: .95em; height: .95em; contain: strict; animation: spin .8s linear infinite; }
   @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2s; } }
@@ -1377,9 +1377,9 @@ html.is-refreshing .load-line { visibility: hidden; }
     clip-path: polygon(50.0% 0.0%, 58.7% 12.0%, 71.7% 5.0%, 74.3% 19.5%, 89.1% 18.8%, 85.1% 33.1%, 98.7% 38.9%, 89.0% 50.0%, 98.7% 61.1%, 85.1% 66.9%, 89.1% 81.2%, 74.3% 80.5%, 71.7% 95.0%, 58.7% 88.0%, 50.0% 100.0%, 41.3% 88.0%, 28.3% 95.0%, 25.7% 80.5%, 10.9% 81.2%, 14.9% 66.9%, 1.3% 61.1%, 11.0% 50.0%, 1.3% 38.9%, 14.9% 33.1%, 10.9% 18.8%, 25.7% 19.5%, 28.3% 5.0%, 41.3% 12.0%);
   }
 
-  /* Тег-пилюля: цвет через переменные, нейтральный — серый. */
+  /* Тег-пилюля: цвет через переменные, нейтральный — заливкой кнопок (`--fill-faint`), без обводки и тени. */
   /* Метка — одно слово-факт: не ломается посередине, переносится целиком. */
-  .tag { @apply pill-box pill-box-xs; justify-content: flex-start; background: var(--tag-bg, var(--color-surface-3)); color: var(--tag-text, var(--color-ink-muted)); }
+  .tag { @apply pill-box pill-box-xs; justify-content: flex-start; background: var(--tag-bg, var(--fill-faint)); color: var(--tag-text, var(--color-ink-muted)); }
   /* Тона тега: смысл письма (заявка, продано, ждёт ответа), ошибка данных, служебное. */
   .tag-accent { --tag-bg: var(--color-accent-soft); --tag-text: var(--color-accent-text); }
   .tag-urgent { --tag-bg: var(--color-urgent-soft); --tag-text: var(--color-urgent); }
@@ -1392,6 +1392,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .place > svg, .vincode > svg { @apply size-[1em] shrink-0 text-ink-dim; }
   .tag.place { padding-left: 7px; }
   .tag.vincode { padding-right: 7px; }
+  .tag.vincode, .tag.ref-line { align-items: center; }
   .mark.place > svg { color: inherit; opacity: .8; }
   .vincode { cursor: pointer; position: relative; }
   .pill:has(> .vincode) { position: relative; }
@@ -1449,7 +1450,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .alarm-row { position: relative; }
   .alarm-row::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--color-danger); }
   .banner.is-to-alarm { transition: transform .45s cubic-bezier(.4, 0, .2, 1), opacity .45s; opacity: 0; }
-  .tag-amber { --tag-bg: var(--color-surface-3); --tag-text: var(--color-urgent); }
+  .tag-amber { --tag-text: var(--color-urgent); }
   .tag-recommended { --tag-bg: var(--color-fresh-soft); --tag-text: var(--color-fresh-text); }
 
   /* Пилюля: пресет, раздел, состояние. Активная — лайм с белым. */
@@ -1482,9 +1483,12 @@ html.is-refreshing .load-line { visibility: hidden; }
   .toolbar-tools { display: contents; }
   /* `*`: сортировка и вид обёрнуты в `contents`, порядок встаёт у самих кнопок; порядок вне ряда ничего не меняет. */
   @media (min-width: 768px) { .toolbar > .toolbar-tools * { order: -3; } }
-  .surface-crm .head-actions .btn-s, .surface-park .head-actions .btn-s, .surface-logistics .head-actions .btn-s { height: 2rem; min-height: 2rem; padding-inline: .75rem; }
-  .surface-crm .head-actions .btn-round, .surface-park .head-actions .btn-round, .surface-logistics .head-actions .btn-round { width: 2rem; height: 2rem; }
-  @media (max-width: 639.98px) { .surface-crm .head-actions .btn-s:has(> .hidden.sm\:inline), .surface-park .head-actions .btn-s:has(> .hidden.sm\:inline), .surface-logistics .head-actions .btn-s:has(> .hidden.sm\:inline) { width: 2rem; padding: 0; } }
+  /* Кнопки строки заголовка и тулбара — одного роста 36 на любом экране, кружком и со словом: рост ставит строка, кнопки читают `--btn-h`.
+     Шторка внутри строки — со своим ростом. */
+  .head-actions, .title-actions, .toolbar { --btn-h: var(--btn-s); }
+  .head-actions .pill, .title-actions .pill, .head-title .pill { --pill-h: var(--btn-s); }
+  .head-actions .btn-s, .title-actions .btn-s { padding-inline: .75rem; }
+  .sheet { --btn-h: initial; }
   .toolbar:not([data-searching]) > .toolbar-search, .toolbar:not([data-searching]) > .toolbar-cancel { display: none !important; }
   .toolbar[data-searching] > :not(.toolbar-pills, .toolbar-search, .toolbar-cancel) { display: none !important; }
   .toolbar[data-searching] > .toolbar-search { order: 5; flex: 1 1 0; max-width: none; }
@@ -1492,8 +1496,6 @@ html.is-refreshing .load-line { visibility: hidden; }
   .toolbar[data-searching] .toolbar-pills .segment a[aria-current] {
     background: transparent; font-weight: 400; color: var(--color-ink-muted); }
   .toolbar-cancel { @apply shrink-0 px-1 text-base text-accent-text; order: 6; }
-  /* Колонка чатов: поле открыто всегда и во всю её ширину (searchOpen) — чуть выше обычного, как поиск мессенджера. */
-  .chat-list-head .toolbar-search { min-height: 2.5rem; }
   @media (hover: hover) { .toolbar-cancel:hover { @apply text-accent; } }
   .toolbar-chips { --row-bleed: .5rem; @apply scroll-row min-w-0 basis-full; order: 10; }
   .toolbar:has(> .toolbar-sub) { flex-wrap: wrap; }
@@ -1553,13 +1555,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   @media (max-width: 1023.98px) { .tab-step { display: none; } }
   @media (min-width: 1024px) { .tab-title.has-step .tab-title-chev { display: none; } }
   .title-actions { @apply ml-auto flex shrink-0 items-center gap-2; }
-  .title-actions .btn-s { height: var(--btn-s); padding-inline: .75rem; }
-  .title-actions .btn-round { width: var(--btn-s); height: var(--btn-s); }
-  .toolbar-tools .btn-round, .toolbar-actions .btn-round { width: var(--btn-s); height: var(--btn-s); }
   .has-back.has-tools > .head-title { flex: 1 1 auto; min-width: 0; }
-  .head-tools .btn-round, .head-tools .title-add { width: var(--btn-s); height: var(--btn-s); }
-  .head-tools .btn-s { height: var(--btn-s); }
-  .toolbar-actions .btn-s { height: var(--btn-s); }
   .toolbar-chips .pill { --pill-h: var(--btn-s); }
   .tab-title-btn { @apply relative rounded-(--radius-s) text-left; font: inherit; color: inherit; transition: color var(--dur-fast); }
   .tab-title-chev, .tab-wheel-chev, .tab-wheel-mark { color: var(--color-ink-muted); }
@@ -1779,7 +1775,6 @@ html.is-refreshing .load-line { visibility: hidden; }
   .toolbar-bar { display: flex; align-items: center; gap: .5rem; }
   .toolbar-side { display: flex; align-items: center; gap: .5rem; flex-shrink: 0; }
   .toolbar-side--end { margin-left: auto; min-width: 0; flex-shrink: 1; }
-  .toolbar-side .btn-round { width: var(--btn-s); height: var(--btn-s); }
   .toolbar-row { --row-bleed: 1rem; min-width: 0; @apply scroll-row; }
   .toolbar-row .pill { --pill-h: var(--btn-s); }
   .toolbar--rows .toolbar-row .pill { height: var(--btn-s); padding-block: 0; }
@@ -1789,7 +1784,6 @@ html.is-refreshing .load-line { visibility: hidden; }
   .toolbar-under > .toolbar-row { flex: 1 1 0; }
   .toolbar > .toolbar-row--toggles { order: 10; flex-basis: 100%; }
   .toolbar:has(> .toolbar-row--toggles) { flex-wrap: wrap; row-gap: .75rem; }
-  .toolbar > .toolbar-row--toggles .pill { --pill-h: 2rem; }
   .pill-count-danger .nums { color: var(--color-danger); opacity: 1; }
   @media (min-width: 768px) {
     .toolbar:has(> .toolbar-row--toggles) { flex-wrap: nowrap; }
@@ -4082,7 +4076,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .more-pill::before { content: ''; position: absolute; inset: -.5rem -.25rem; }
   .more-pill.more-pill--word { @apply pill-box; width: auto; height: auto; --pill-x: .75rem; color: var(--color-ink); }
   .more-pill.more-pill--bare { background: transparent; box-shadow: none; }
-  .detail-head--stack .detail-aside { grid-column: 1 / -1; grid-row: 2; text-align: left; margin-top: .125rem; }
+  .detail-head--stack .detail-aside { grid-column: 1 / -1; grid-row: 2; text-align: left; margin-top: .5rem; }
   .binding-chip { @apply pill-box pill-box-s surface-soft; gap: .25rem; --pill-x: .625rem; }
   .binding-pop:popover-open { display: flex; }
   .binding-pop { flex-direction: column; gap: .25rem; padding: .75rem 1rem; max-width: 18rem; text-align: left; font-size: var(--text-base); }
@@ -5593,6 +5587,7 @@ html[data-theme-switch] #header, html[data-theme-switch] #tabbar, html[data-them
     /* Ряд страницы машины шире на поля (--pack-bleed того, в чём лежит). */
     .car-head { flex: 0 0 calc(100% + 2 * var(--pack-bleed, 1rem)) !important; }
     .marks-row > *, .car-head .tag, .car-head .pill, .car-head > span { flex: none; }
+    .detail-marks.marks-row { margin-top: -.375rem; } /* поле ряда 12 минус те же 6 от строки цены, что на ПК */
   }
   .pack-strip-item { flex: none; width: calc(5.5rem * 16 / 9); height: 5.5rem; scroll-snap-align: start; background: var(--color-surface-3); overflow: hidden; }
   .pack-strip-item img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-select: none; user-select: none; }
@@ -6114,17 +6109,17 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   /* Экран: бар собеседника, полоска ТС, лента. */
   .chat-page { display: flex; flex-direction: column; min-height: 0; }
   /* Шапка переписки iOS 26: полосы нет, «‹» и собеседник парят. */
-  .chat-head { display: flex; flex-shrink: 0; align-items: center; gap: .5rem; min-height: 3.5rem; padding: .5rem 1rem; background: transparent; }
-  .chat-back { @apply icon-btn surface-glass; display: none; --b: 2.5rem; }
-  .chat-who { display: flex; flex: 0 1 auto; align-items: center; gap: .5rem; min-width: 0; height: 2.5rem; margin-inline: auto; padding: .25rem 1rem .25rem .25rem; border-radius: var(--radius-pill); color: inherit; text-align: left; text-decoration: none; @apply surface-glass; }
-  .chat-who .avatar { width: 2rem !important; height: 2rem !important; }
+  .chat-head { display: flex; flex-shrink: 0; align-items: center; gap: .5rem; min-height: 3.5rem; padding: .5rem 1rem; background: transparent; --chat-b: var(--btn-s); }
+  .chat-back { @apply icon-btn surface-glass; display: none; --b: var(--chat-b, var(--btn-s)); }
+  .chat-who { display: flex; flex: 0 1 auto; align-items: center; gap: .5rem; min-width: 0; height: var(--chat-b, var(--btn-s)); margin-inline: auto; padding: .25rem 1rem .25rem .25rem; border-radius: var(--radius-pill); color: inherit; text-align: left; text-decoration: none; @apply surface-glass; }
+  .chat-who .avatar { --a: min(2rem, calc(var(--chat-b, var(--btn-s)) - .5rem)); width: var(--a) !important; height: var(--a) !important; }
   /* Имя и «в сети» — своими классами: утилиты сильнее слоя компонентов. */
   .chat-who-name { font-size: var(--text-base); line-height: 1.125rem; font-weight: 600; }
   .chat-who-sub { font-size: var(--text-xs); line-height: .875rem; color: var(--color-ink-muted); }
   .chat-head > .chat-who ~ :not(dialog, .chat-car) { flex-shrink: 0; }
-  .chat-head .more-pill { width: 2.5rem; height: 2.5rem; @apply surface-glass; }
-  .chat-head > .btn-round { width: 2.5rem; height: 2.5rem; @apply surface-glass; }
-  .chat-head > .chip.person { height: 2.5rem; padding-block: .25rem; @apply surface-glass; }
+  .chat-head .more-pill { width: var(--chat-b); height: var(--chat-b); @apply surface-glass; }
+  .chat-head > .btn-round { --b: var(--chat-b); @apply surface-glass; }
+  .chat-head > .chip.person { height: var(--chat-b); padding-block: .25rem; @apply surface-glass; }
   .chat-car { flex-shrink: 0; @apply surface-glass; }
   .chat-car .car-pill-line { font-size: var(--text-sm); }
   /* Дверь в слое компонентов, а не утилитой в разметке: правила мест ниже её поправляют. */
@@ -6140,11 +6135,13 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .car-pill-sub + .car-pill-line { line-height: 1.25rem; }
   .car-pill--compact .car-pill-bar { height: 1.75rem; }
   .car-pill--compact .car-pill-photo { width: 1.75rem; height: 1.75rem; border-radius: var(--radius-xs); }
+  .chat-head > .chat-car .car-pill-photo { width: calc(var(--chat-b) - .5rem); height: calc(var(--chat-b) - .5rem); }
+  .chat-head > .chat-car .car-pill-bar { height: calc(var(--chat-b) - .5rem); }
   /* Лента идёт под парящие бар собеседника и строку ввода. */
   body.chat-open { --chat-head-h: 3.5rem; --chat-top: var(--chat-head-h); }
   .chat-page { position: relative; }
   .chat-page > .chat-head { position: absolute; inset: 0 0 auto; z-index: calc(var(--z-chrome) - 1); }
-  .chat-head > .chat-car { flex: 1 1 0; min-width: 0; min-height: 2.5rem; padding-block: 0; }
+  .chat-head > .chat-car { flex: 1 1 0; min-width: 0; min-height: var(--chat-b); padding-block: 0; }
   .chat-head:has(> .chat-car) > .chat-who { margin-inline: 0; }
   .chat-page .chat-screen { position: relative; }
   .chat-page .chat-screen .chat-list { padding-top: calc(var(--chat-top) + .5rem); scroll-padding-top: var(--chat-top); }
@@ -6152,21 +6149,17 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .chat-page .chat-screen > .chat-bar { position: absolute; inset: auto 0 0; z-index: 2; }
   .chat-page .chat-screen > .chat-bar::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
     background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--color-chat) 88%, transparent) 1.75rem); }
-  .chat-page .chat-day { top: calc(var(--chat-top) + .25rem); }
+  .chat-page .chat-day { top: -.25rem; } /* отсчёт — от поля ленты, шапка в нём уже учтена */
   .chat-page .chat-down { bottom: calc(var(--chat-bar-h, 3.75rem) + .5rem); }
   /* ПК: сверху растушёвка цветом ленты под шапкой колонки (стекло на ПК — у шапки оболочки). */
   .chat-page::before { content: ''; position: absolute; inset: 0 0 auto; height: calc(var(--chat-top) + 1rem); z-index: var(--z-glass); pointer-events: none;
     background: linear-gradient(to bottom, var(--color-chat) var(--chat-top), transparent); }
   @media (max-width: 1023.98px) {
     body.chat-open { --chat-head-h: calc(3.75rem + var(--safe-top)); }
-    .chat-back { --b: var(--hit); }
-    .chat-head > .btn-round { width: var(--hit); height: var(--hit); }
-    .chat-head .more-pill { width: var(--hit); height: var(--hit); }
-    .chat-who { height: var(--hit); }
     body.chat-open.chat-with-car { --chat-top: calc(var(--chat-head-h) + 3.25rem); }
     .chat-page::before { display: none; }
-    .chat-head { flex-wrap: wrap; row-gap: .5rem; }
-    .chat-head > .chat-car { order: 9; flex: 1 0 100%; min-height: var(--hit); padding-block: .25rem; }
+    .chat-head { --chat-b: var(--hit); flex-wrap: wrap; row-gap: .5rem; }
+    .chat-head > .chat-car { order: 9; flex: 1 0 100%; padding-block: .25rem; }
     .chat-head:has(> .chat-car) > .chat-who { margin-inline: auto; }
   }
   .chat-none { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; height: 100%; color: var(--color-ink-muted); }
@@ -6450,7 +6443,8 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .msg.is-failed .msg-bubble::after { content: ''; position: absolute; left: -.75rem; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--color-danger); }
 
   /* Разделители: день липкой пилюлей по центру, «Новые сообщения» лаймовой строкой. */
-  .chat-day { position: sticky; top: .25rem; z-index: 1; align-self: center; margin: .5rem 0 .25rem; padding: .1875rem .625rem; border-radius: var(--radius-pill); background: var(--control-bg); font-size: var(--text-sm); font-weight: 400; color: var(--color-ink-muted); }
+  .chat-day.is-past { visibility: hidden; }
+  .chat-day { position: sticky; top: .25rem; z-index: 1; align-self: center; margin: .5rem 0 .25rem; padding: .1875rem .625rem; border-radius: var(--radius-pill); background: linear-gradient(var(--control-bg), var(--control-bg)) var(--color-chat); font-size: var(--text-sm); font-weight: 400; color: var(--color-ink-muted); }
   .chat-new { align-self: stretch; margin: .5rem -1rem .25rem; padding: .25rem; background: color-mix(in srgb, var(--color-surface) 70%, transparent); text-align: center; font-family: var(--font-ui); font-size: var(--text-sm); color: var(--color-ink-muted); }
   .chat:not(.chat-screen) .chat-new { margin-inline: -.75rem; }
   .chat-more { height: 1px; }
@@ -6542,7 +6536,7 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .proposal.is-accepting .proposal-check { opacity: 1; scale: 1; }
   .proposal.is-accepting .proposal-mark { background: var(--color-accent); color: var(--color-on-tint); transition: background var(--dur); }
   .proposal.is-busy .proposal-acts { pointer-events: none; }
-  .tag-await { gap: .25rem; --tag-bg: var(--color-surface-3); --tag-text: var(--color-ink-muted); }
+  .tag-await { gap: .25rem; --tag-text: var(--color-ink-muted); }
   @media (max-width: 639.98px) { :is(.cell-title, .surface-crm .cards) .tag-await { padding-inline: .3rem; } :is(.cell-title, .surface-crm .cards) .tag-await-text { display: none; } }
   @media (prefers-reduced-motion: no-preference) {
     .proposal { --rise: -6px; animation: rise .5s var(--ease-out) both; }
@@ -6846,6 +6840,10 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
 .copy-btn.is-copied { background: var(--color-accent); color: var(--color-on-tint); box-shadow: none; }
 .copy-btn.is-copied .copy-ok { color: var(--color-on-tint); }
 :where(.btn, .pill) > .i { width: 1.3em; height: 1.3em; }
+/* Кнопка со словом, свёрнутая на телефоне в кружок («Написать», «Из писем»): знак как у круглых рядом, 58 %. */
+@media (max-width: 639.98px) {
+  :where(.btn-s:has(> .hidden.sm\:inline)) > .i { --i: calc(var(--btn-h, var(--hit)) * .58); width: var(--i); height: var(--i); --i-wt: .35; --i-wt2: .6; }
+}
 :where(.btn-accent, .pill-accent) > .i { --i-sk: currentColor; --i-wt: .45; --i-wt2: .7; }
 /* Значок в кнопке — дверью кнопки: символ — 58 % меньшей стороны, вес medium. Вне слоёв: перебивает `size-…` у x-ui.icon.
    Сторож — scripts/icon-audit.mjs. */

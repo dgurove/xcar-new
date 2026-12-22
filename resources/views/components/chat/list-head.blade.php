@@ -19,7 +19,7 @@
             @endif
             <div class="min-w-0 flex-1"><x-ui.toolbar :search="$search" search-target="#chat-rows-body" :search-url="$url" name="chats" search-open/></div>
             @if ($people)
-                <div class="chat-side-only"><button type="button" class="btn btn-accent btn-round size-10 shrink-0 !p-0" data-controller="emit" data-action="emit#send" data-emit-event-param="chat-new:open" aria-label="Написать" title="Написать"><x-ui.icon name="compose" class="size-[22px]"/></button></div>
+                <div class="chat-side-only"><button type="button" class="btn btn-accent btn-round shrink-0" data-controller="emit" data-action="emit#send" data-emit-event-param="chat-new:open" aria-label="Написать" title="Написать"><x-ui.icon name="compose" class="size-5"/></button></div>
             @endif
         </div>
     </div>
