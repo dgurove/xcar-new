@@ -140,7 +140,7 @@ final class Disclose
         // на согласие — его просьба с теми же кнопками уже ушла, второй не шлём.
         $disclosure && app(SettleExtraAsk::class)->shown($deal, notify: ! $turn);
         // Коллегам — строкой (18.11.2026): ответ поставщика ушёл менеджеру.
-        $disclosure && Notify::toDeals(DealEventNotice::disclosed($deal->loadMissing('offer'), $by), $by);
+        $disclosure && Notify::toDeals(DealEventNotice::disclosed($deal->loadMissing('offer', 'buyer'), $by, $disclosure), $by);
 
         return ['disclosure' => $disclosure, 'moved' => $moved];
     }

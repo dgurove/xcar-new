@@ -392,8 +392,8 @@ final class Notify
             // нажал шаг, после которого ждём его или поставщика; сотрудник сдвинул шаг — коллегам. Система (часы) — нет.
             $deal->setRelation('offer', $e->offer);
             self::toDeals($e->by->is($deal->buyer)
-                ? DealEventNotice::managerStep($deal, $e->to, $e->exit, $e->by)
-                : DealEventNotice::stageMoved($deal, $e->to, $e->exit, $e->by), $e->by);
+                ? DealEventNotice::managerStep($deal, $e->to, $e->exit, $e->by, $position?->waitsFor())
+                : DealEventNotice::stageMoved($deal, $e->to, $e->exit, $e->by, $position?->waitsFor()), $e->by);
         }
         // Шаг сдвинул админ галкой в «Показать менеджеру» — его ход уходит в том же уведомлении (`Offers\Actions\Disclose`).
         if (! $deal?->buyer || $e->letter) {
@@ -615,14 +615,14 @@ final class Notify
     public function paymentConfirmed(PaymentConfirmed $e): void
     {
         // «Перевести Альфе» шлёт `paymentRecorded`: подтверждение заявки — тоже запись оплаты, второй раз не надо.
-        $p = $e->payment->load(['invoice.deal.offer', 'invoice.deal.buyer']);
+        $p = $e->payment->load(['invoice.party', 'invoice.deal.offer', 'invoice.deal.buyer']);
         ($p->invoice->deal?->buyer ?? GarageCar::ofInvoice($p->invoice)?->manager)?->notify(MoneyNotice::paymentConfirmed($p));
         $p->invoice->deal?->offer && self::toDeals(DealEventNotice::paymentDecided($p, true, $e->by), $e->by);
     }
 
     public function paymentRejected(PaymentRejected $e): void
     {
-        $p = $e->payment->load(['invoice.deal.offer', 'invoice.deal.buyer']);
+        $p = $e->payment->load(['invoice.party', 'invoice.deal.offer', 'invoice.deal.buyer']);
         ($p->invoice->deal?->buyer ?? GarageCar::ofInvoice($p->invoice)?->manager)?->notify(MoneyNotice::paymentRejected($p));
         $p->invoice->deal?->offer && self::toDeals(DealEventNotice::paymentDecided($p, false, $e->by), $e->by);
     }

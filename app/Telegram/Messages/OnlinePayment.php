@@ -6,6 +6,7 @@ use App\Billing\Acquiring\AcquiringPayment;
 use App\Billing\Acquiring\PayMethod;
 use App\Billing\Invoice;
 use App\Garage\Car;
+use App\Notifications\PaymentLines;
 use App\Support\Money;
 use App\Support\Surface;
 use App\Telegram\Text;
@@ -35,7 +36,7 @@ final class OnlinePayment extends Message
         $head = match ($this->what) {
             'overpaid' => 'Переплата по ссылке, нужно вернуть',
             'receipt' => 'Чек по оплате не пробился',
-            default => 'Оплачено по ссылке',
+            default => 'Пришла оплата '.PaymentLines::forWhat($i).' '.Money::rub($this->attempt->amount),
         };
 
         return $head.($offer ? ' '.$offer->titleWithYear() : '');
@@ -45,15 +46,15 @@ final class OnlinePayment extends Message
     {
         $a = $this->attempt;
         $i = $this->invoice();
-        $sum = match ($this->what) {
-            'overpaid' => Money::rub($a->overpaid()).' сверх счёта',
-            default => Money::rub($a->amount).' '.PayMethod::label($a->method),
-        };
+        $offer = $i->deal?->offer ?? Car::ofInvoice($i)?->offer;
+        // Пришли деньги — кто → кому, как и что со счётом (22.12.2026), сумма и за что — в заголовке.
+        if ($this->what === 'paid') {
+            return Text::lines($offer, ...PaymentLines::route($i), ...['По ссылке '.PayMethod::label($a->method).($i->isDocument() ? '' : ', '.PaymentLines::rest($i)),
+                PaymentLines::invoice($i), PaymentLines::manager($i)]);
+        }
+        $sum = $this->what === 'overpaid' ? Money::rub($a->overpaid()).' сверх счёта' : Money::rub($a->amount).' '.PayMethod::label($a->method);
 
-        return Text::lines($i->deal?->offer ?? Car::ofInvoice($i)?->offer,
-            $sum,
-            $i->nounWithParty().($i->remaining() > 0 && $this->what === 'paid' ? ', остаток '.Money::rub($i->remaining()) : ''),
-            $i->deal?->buyer ? 'Менеджер '.$i->deal->buyer->name : null);
+        return Text::lines($offer, $sum, $i->nounWithParty(), PaymentLines::managerOf($i->deal));
     }
 
     protected function decisions(): array

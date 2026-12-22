@@ -145,7 +145,7 @@ final class PickupLetters
         }
         $offer->unsetRelation('pickupTask');
         if (($due = self::due($offer)) && $due['kind'] === ($e->step === 'picked' ? 'act' : 'date')) {
-            Notify::toDeals(DealEventNotice::pickupLetter($offer, $due['title'], $e->by));
+            Notify::toDeals(DealEventNotice::pickupLetter($offer, $due['title'], $e->by, $due['transport']));
         }
     }
 

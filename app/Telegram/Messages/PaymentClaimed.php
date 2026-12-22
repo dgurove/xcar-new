@@ -3,9 +3,8 @@
 namespace App\Telegram\Messages;
 
 use App\Billing\Payment;
-use App\Billing\PaymentSource;
 use App\Garage\Car;
-use App\Support\Ago;
+use App\Notifications\PaymentLines;
 use App\Support\Money;
 use App\Support\Surface;
 use App\Telegram\Text;
@@ -23,12 +22,10 @@ final class PaymentClaimed extends Message
 
     protected function title(): string
     {
-        $i = $this->payment->invoice;
-        $offer = $i->deal?->offer ?? Car::ofInvoice($i)?->offer;
-
-        // Документ за менеджера приложил сотрудник (05.12.2026) — так и пишем, а не «менеджер сообщил». Имя — строкой ниже,
-        // машина — своей строкой (11.12.2026, владелец: «двоеточие — это нейрослоп»).
-        return $this->bySomeoneElse() ? 'Документ об оплате за менеджера' : 'Менеджер сообщил об оплате';
+        // Документ за менеджера приложил сотрудник (05.12.2026) — так и пишем, а не «менеджер сообщил». Люди — строками с ролью,
+        // машина — своей строкой (11.12.2026, владелец: «двоеточие — это нейрослоп»); за что и сколько — здесь (22.12.2026).
+        return ($this->bySomeoneElse() ? 'Документ об оплате ' : 'Менеджер сообщил об оплате ')
+            .PaymentLines::forWhat($this->payment->invoice).' '.Money::rub($this->payment->amount);
     }
 
     private function bySomeoneElse(): bool
@@ -40,13 +37,9 @@ final class PaymentClaimed extends Message
 
     protected function lines(): array
     {
-        $p = $this->payment;
-        $i = $p->invoice;
+        $i = $this->payment->invoice;
 
-        return Text::lines($i->deal?->offer ?? Car::ofInvoice($i)?->offer,
-            $this->bySomeoneElse() ? $this->by->shortName() : ($i->deal?->buyer?->name ?? $i->party->name),
-            Money::rub($p->amount).($p->source === PaymentSource::Cash ? ' наличными' : '').' от '.Ago::day($p->paid_at).($p->refNumber() ? ', п/п № '.$p->refNumber() : '').($p->slip() ? ', документ об оплате приложен' : ''),
-            $i->nounWithParty());
+        return Text::lines($i->deal?->offer ?? Car::ofInvoice($i)?->offer, ...PaymentLines::claimed($this->payment, $this->by));
     }
 
     protected function decisions(): array

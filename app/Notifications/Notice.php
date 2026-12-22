@@ -151,6 +151,10 @@ abstract class Notice extends Notification implements ShouldQueue
      */
     public static function without(string $title, string $car): string
     {
+        // Машина без марки зовётся просто «ТС» — это слово заголовка («Пришла оплата за ТС»), а не её название (22.12.2026).
+        if ($car === 'ТС') {
+            return $title;
+        }
         // `mb_trim`, не `trim`: тот режет байты, и «—» в списке (E2 80 94) срезал хвост «р» (D1 80) — «Подписанный догово\xD1»,
         // строка ленты не писалась (26.11.2026, 30 `DealEventNotice` в `failed_jobs`).
         // Машина вместе с предлогом перед ней: «Оплата по Kia Rio принята» → «Оплата принята».
@@ -633,7 +637,8 @@ abstract class Notice extends Notification implements ShouldQueue
      */
     public static function glue(?string $text): ?string
     {
-        return $text === null ? null : preg_replace(['/№ (?=\S)/u', '/(?<=\d) (?=\d{3}(?!\d))/u', '/ ₽/u'], ["№\u{00A0}", "\u{00A0}", "\u{00A0}₽"], $text);
+        // Битый байт — «?»: с ним `/u` вернул бы null, и заголовок стал бы пустым.
+        return $text === null ? null : preg_replace(['/№ (?=\S)/u', '/(?<=\d) (?=\d{3}(?!\d))/u', '/ ₽/u'], ["№\u{00A0}", "\u{00A0}", "\u{00A0}₽"], mb_scrub($text, 'UTF-8'));
     }
 
     /**

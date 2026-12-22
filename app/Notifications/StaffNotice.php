@@ -43,7 +43,7 @@ final class StaffNotice extends Notice
 
     public function text(): ?string
     {
-        $lines = array_filter(array_map(fn ($l) => trim((string) $l), $this->parts()['lines']), fn ($l) => $l !== '');
+        $lines = array_filter(array_map(fn ($l) => trim((string) $l), $this->parts()['lines']), fn ($l) => $l !== '' && ! preg_match('/^#\d+$/', $l));
 
         return $lines ? Str::limit(implode(', ', $lines), 300) : null;
     }

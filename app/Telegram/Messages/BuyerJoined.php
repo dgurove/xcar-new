@@ -24,7 +24,6 @@ final class BuyerJoined extends Message
             $this->buyer->buyerLabel(),
             $this->buyer->phone ? $this->buyer->phoneFormatted() : null,
             $this->buyer->email,
-            self::moment($this->buyer->created_at),
         ];
     }
 

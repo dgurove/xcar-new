@@ -118,7 +118,7 @@ class StaffNoticeFeedTest extends TestCase
         Notification::assertSentTo($this->dmitry, DealEventNotice::class, fn (DealEventNotice $n, array $c) => $n->kind() === 'DealEventNotice:opened' && $this->everywhere()($n, $c));
         Notification::assertNotSentTo($this->andrey, DealEventNotice::class, fn (DealEventNotice $n) => $n->kind() === 'DealEventNotice:opened');
         // Подтверждение Романа — обоим.
-        Notification::assertSentTo($this->andrey, DealEventNotice::class, fn (DealEventNotice $n) => $n->kind() === 'DealEventNotice:bid' && str_starts_with($n->brief(), 'Подтверждение 1') && str_starts_with((string) $n->text(), 'Роман Корабельников'));
+        Notification::assertSentTo($this->andrey, DealEventNotice::class, fn (DealEventNotice $n) => $n->kind() === 'DealEventNotice:bid' && str_starts_with($n->brief(), 'Новое подтверждение 1') && $n->text() === 'Менеджер Роман Корабельников');
 
         // Андрей написал поставщику — Дмитрию сразу и отдельно (10.12.2026, владелец: «по отдельности, кто кому, что в нём, убыток»).
         $letter = Message::create(['account_id' => $this->account, 'thread_id' => $this->thread->id, 'direction' => 'out', 'message_id' => uniqid().'@xcar.ru',
@@ -130,8 +130,8 @@ class StaffNoticeFeedTest extends TestCase
         Notification::assertSentTo($this->dmitry, DealEventNotice::class, function (DealEventNotice $n) use ($letter) {
             $tg = collect($n->toTelegram()['lines'])->map(fn ($l) => (string) $l)->implode("\n");
 
-            return $n->kind() === 'DealEventNotice:our-letter' && $n->brief() === 'Андрей Кузнецов отправлено письмо' && ! str_contains($tg, 'АльфаСтрахование') && ! str_contains($tg, 'Убыток')
-                && str_contains($tg, 'Кому: implementation@alfastrah.ru') && str_contains($tg, '0399/046/02681/26') && str_contains($tg, 'Подтверждаем актуальность')
+            return $n->kind() === 'DealEventNotice:our-letter' && $n->brief() === 'Письмо поставщику' && str_contains($tg, 'Сотрудник Андрей Кузнецов') && ! str_contains($tg, 'АльфаСтрахование') && ! str_contains($tg, 'Убыток')
+                && str_contains($tg, 'Кому implementation@alfastrah.ru') && str_contains($tg, '0399/046/02681/26') && str_contains($tg, 'Подтверждаем актуальность')
                 && str_contains($n->href(), 'letters%3Fat%3D'.$letter->id);
         });
         Notification::assertNotSentTo($this->andrey, DealEventNotice::class);
@@ -148,6 +148,20 @@ class StaffNoticeFeedTest extends TestCase
         Notification::assertSentTo($this->andrey, SupplierMailNotice::class, fn ($n, array $c) => in_array('database', $c, true)
             && in_array(WebPushChannel::class, $c, true) && ! in_array(TelegramChannel::class, $c, true));
         $this->assertTrue(Delivery::where('user_id', $this->andrey->id)->where('channel', 'telegram')->where('detail', 'выключено в категории')->exists());
+    }
+
+    /** Люди — только с ролью (22.12.2026, владелец: голое имя под «Сделка открыта» — менеджер это или кто открыл, не понять). */
+    public function test_people_are_named_with_roles(): void
+    {
+        $deal = $this->offer->fresh()->deal->load(['offer', 'buyer']);
+        $lines = fn (DealEventNotice $n) => TelegramChannel::shape($n->toTelegram(), $n, $this->dmitry)['lines'];
+
+        $opened = array_map('strval', $lines(DealEventNotice::dealOpened($deal, $this->andrey)));
+        $this->assertSame([$this->offer->titleWithYear(), 'Менеджер Роман Корабельников', 'Сотрудник Андрей Кузнецов', '<code>0399/046/02681/26</code>'], $opened);
+        // Менеджер сам — одной строкой, без повтора; причина отмены — словами.
+        $deal->close_note = 'Покупатель отказался';
+        $this->assertSame('Покупатель отказался. Менеджер Роман Корабельников', DealEventNotice::dealCancelled($deal, $deal->buyer)->text());
+        $this->assertSame('Менеджер отказался от сделки', DealEventNotice::dealCancelled($deal, $deal->buyer)->title());
     }
 
     public function test_each_event_is_its_own_feed_row(): void

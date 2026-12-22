@@ -83,12 +83,12 @@ final class MoneyNotice extends Notice
      * Telegram-вид: событие с машиной в заголовке («Оплата по Kia Rio, 2021 принята»), VIN, суть, #номер (Telegram\Text).
      * Счёт без машины — заголовок со счётом.
      */
-    private function tg(Invoice $i, string $withCar, string $withoutCar, ?string $line, string $button = 'Открыть сделку'): self
+    private function tg(Invoice $i, string $withCar, string $withoutCar, string|array|null $line, string $button = 'Открыть сделку'): self
     {
         $offer = $i->deal?->offer ?? Car::ofInvoice($i)?->offer;
         $this->telegram = [
             'title' => $offer ? str_replace(':car', $offer->titleWithYear(), $withCar) : $withoutCar,
-            'lines' => Text::lines($offer, $line),
+            'lines' => Text::lines($offer, ...(array) $line),
             'button' => $button,
         ];
 
@@ -133,8 +133,13 @@ final class MoneyNotice extends Notice
     {
         $i = $p->invoice;
 
-        return (new self('Оплата '.Money::rub($p->amount).' '.$i->byWhat().' принята', $i->remaining() > 0 ? 'Остаток '.Money::rub($i->remaining()) : 'Счёт оплачен', self::path($i), $i->deal?->offer?->number))
-            ->tg($i, 'Оплата по :car принята', 'Оплата '.$i->byWhat().' принята', Money::rub($p->amount).', '.self::rest($i))->about($i)->variant('payment-confirmed', 'Оплата принята');
+        // За что и кто заплатил (22.12.2026, владелец: «кто кому заплатил вообще непонятно, за что и в какой форме»).
+        $for = PaymentLines::forWhat($i);
+        $who = explode(' → ', PaymentLines::route($i, $p)[0])[0];
+        $how = PaymentLines::how($p, settled: false);
+
+        return (new self('Оплата '.$for.' '.Money::rub($p->amount).' принята', implode('. ', [$who, $how, Str::ucfirst(PaymentLines::rest($i))]), self::path($i), $i->deal?->offer?->number))
+            ->tg($i, 'Оплата '.$for.' по :car принята', 'Оплата '.$for.' принята', [Money::rub($p->amount).', '.PaymentLines::rest($i), $who, $how])->about($i)->variant('payment-confirmed', 'Оплата принята');
     }
 
     /**
@@ -159,11 +164,10 @@ final class MoneyNotice extends Notice
         $i = $p->invoice;
         // Документ за менеджера приложил сотрудник (`PaymentSlipController`, 05.12.2026) — так и пишем, а не «менеджер сообщил».
         $staff = $by && $i->deal && $by->id !== $i->deal->buyer_id;
-        // Имя — строкой ниже, машина — капсулой (11.12.2026, владелец: «двоеточие — это нейрослоп»).
-        $what = $staff ? 'Документ об оплате за менеджера ' : 'Менеджер сообщил об оплате ';
-        $who = $staff ? $by->shortName() : ($i->deal?->buyer?->shortName() ?? $i->party->name);
+        // Люди — строками с ролью, машина — капсулой (11.12.2026, владелец: «двоеточие — это нейрослоп»).
+        $what = ($staff ? 'Документ об оплате ' : 'Менеджер сообщил об оплате ').PaymentLines::forWhat($i).' '.Money::rub($p->amount);
 
-        $notice = (new self($what.Money::rub($p->amount).' '.$i->byWhat(), $who, Car::ofInvoice($i)?->crmUrl() ?? MoneyController::url($i), $i->deal?->offer?->number, true))->about($i);
+        $notice = (new self($what, implode('. ', PaymentLines::claimed($p, $by)), Car::ofInvoice($i)?->crmUrl() ?? MoneyController::url($i), $i->deal?->offer?->number, true))->about($i);
         $notice->loud = true;
         $notice->actor = $staff ? $by : $i->deal?->buyer;
 
@@ -201,7 +205,7 @@ final class MoneyNotice extends Notice
     {
         $i = $p->invoice;
 
-        return (new self('По ссылке оплачено '.Money::rub($p->amount).' '.$i->byWhat(), $i->deal?->offer?->titleWithYear() ?? Car::ofInvoice($i)?->offer->titleWithYear(),
+        return (new self('Пришла оплата '.PaymentLines::forWhat($i).' '.Money::rub($p->amount), implode('. ', PaymentLines::received($p)),
             Car::ofInvoice($i)?->crmUrl() ?? MoneyController::url($i), $i->deal?->offer?->number, true))->about($i)->variant('paid-online-staff', 'Оплачено по ссылке, сотрудникам');
     }
 

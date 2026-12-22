@@ -4,6 +4,7 @@ namespace App\Telegram\Messages;
 
 use App\Offers\Deal;
 use App\Support\Surface;
+use App\Telegram\Text;
 use App\Users\User;
 
 /**
@@ -37,7 +38,10 @@ final class DealBuyer extends Message
             default => null,
         };
 
-        return [$label, $who, self::moment(now())];
+        // Менеджер оформляет на себя — одной строкой; время Telegram и так пишет, вместо него — какая это машина (номер убытка, 22.12.2026).
+        $same = $this->deal->buyer && ($this->deal->buyer->is($this->buyer) || $this->deal->buyer->name === $this->buyer->name);
+
+        return [$same ? 'Менеджер '.$this->deal->buyer->name.' оформляет на себя' : 'Покупатель '.$label, $same ? null : $who, Text::tag($this->deal->offer)];
     }
 
     protected function decisions(): array
