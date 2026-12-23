@@ -374,7 +374,7 @@ class Bot
     /** Путь текущего запроса (`guard`); вне его — первый живой. */
     private ?string $route = null;
 
-    /** Пути до api.telegram.org (`TELEGRAM_VIA`): «zurich:9443,zurich:9445,direct»; пусто — напрямую. @return list<string> */
+    /** Пути до api.telegram.org (`TELEGRAM_VIA`): «zurich:9443,zurich:9445,149.154.167.220:443,direct»; пусто — напрямую. @return list<string> */
     public static function routes(): array
     {
         return Routes::parse(config('xcar.telegram.via'), Routes::DIRECT);

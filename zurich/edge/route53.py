@@ -86,15 +86,7 @@ sets = [
     # Замер старого входа — всегда на прод (22.12.2026, вечер): без своих записей эти имена ведёт `*`, и после `russia.sh yandex` пачка
     # `b1…b5` ушла бы через Яндекс, а сравнить нужно именно с продом.
     *[rr(n, 'A', [SPB], TTL) for n in ('probe', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6')],
-    # Замер связи (22.12.2026, `resources/js/lib/net-probe.js`): пробные входы в Яндекс Облаке, каталог `xcar` (профиль `yc`
-    # `xcar-edge`). cdn — Cloud CDN (ресурс bc8rgsavdje4hye4klz2, источник — бакет xcar-net-probe, сертификат Certificate Manager
-    # fpq8bcv3kclaqlhe8v1u с проверкой CNAME ниже); vmw — ВМ на адресе из подсети, что в скане
-    # белого списка twl. После замера лишнее снять вместе с записями.
-    rr('cdn-probe', 'CNAME', ['8b455a93ad6cb0b6.topology.gslb.yccdn.ru.'], TTL),
-    rr('_acme-challenge.cdn-probe', 'CNAME', ['fpq8bcv3kclaqlhe8v1u.cm.yandexcloud.net.'], TTL),
-    rr('vmw-probe', 'A', ['84.201.172.181'], TTL),
-    # Залп: пять имён — пять соединений разом (`{n}` в `net-probe.js`); b1…b5 на прод — только со страницы /net-check.
-    *[rr(f'w{n}', 'A', ['84.201.172.181'], TTL) for n in range(1, 6)],
+    # Пробные имена замера (`cdn-probe`, `vmw-probe`, `w1…w5`) сняты 23.12.2026: вход через Яндекс выбран.
 ]
 print(json.dumps({'Comment': f'xcar.ru: RU to {RUSSIA}, AE and PL to Zurich, others to ' + ('Zurich' if ZURICH_ON else RUSSIA),
                   'Changes': [{'Action': 'UPSERT', 'ResourceRecordSet': s} for s in sets]}, ensure_ascii=False, indent=1))

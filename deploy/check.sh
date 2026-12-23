@@ -39,16 +39,17 @@ probe() {
         state="$(docker inspect -f '{{.State.Status}}' "xcar-$name-1" 2>/dev/null || echo missing)"
         [ "$state" = running ] || problems+=("контейнер $name: $state")
     done
-    # Пути к Telegram (zurich/README.md): туннель Цюриха (9443) и туннель прода (9445); приложение переключается само
+    # Пути к Telegram (zurich/README.md): туннель Цюриха (9443), туннель прода (9445) и прямой на второй адрес Telegram, который
+    # с прода не режут; приложение переключается само
     # (`Support\Routes`). Проверка — из контейнера, до самого Telegram: открытый порт ещё ничего не значит — его держит sshd,
     # даже когда дальше не дойти. Беда — только когда не отвечает ни один путь.
     degraded=()
     local tg_ok=0 route
-    for route in zurich:9443 zurich:9445; do
+    for route in zurich:9443 zurich:9445 149.154.167.220:443; do
         c="$(docker exec xcar-app-1 curl -sS -m 8 -o /dev/null -w '%{http_code}' --connect-to "api.telegram.org:443:$route" https://api.telegram.org/ 2>/dev/null)"
         if [ -n "$c" ] && [ "$c" != 000 ]; then tg_ok=1; else degraded+=("путь $route до Telegram не отвечает"); fi
     done
-    [ $tg_ok = 1 ] || problems+=("Telegram недоступен: не отвечают оба туннеля (zurich:9443 и zurich:9445)")
+    [ $tg_ok = 1 ] || problems+=("Telegram недоступен: не отвечают оба туннеля и прямой путь")
     # WhatsApp — служба в Цюрихе теми же туннелями (9444, 9446): на связи, вошла, в группе. Без WHATSAPP_VIA молчит.
     for route in zurich:9444 zurich:9446; do
         c="$(docker exec xcar-app-1 curl -sS -m 8 -o /dev/null -w '%{http_code}' "http://$route/status" 2>/dev/null)"
@@ -124,14 +125,14 @@ report() {
 }
 
 # Тревоги — только главному администратору (TELEGRAM_CHAT_ID — чат Дмитрия; 03.11.2026, владелец: «все ошибки только мне»).
-# К Telegram — первым живым путём: туннель Цюриха, туннель прода, напрямую по IPv6 и IPv4 (блокировка неполная) — лёгший
+# К Telegram — первым живым путём: туннель Цюриха, туннель прода, напрямую на второй адрес Telegram, по IPv6 и IPv4 (блокировка неполная) — лёгший
 # путь не мешает сказать о себе.
 telegram() {
     local token chat args via
     token="$(env_value TELEGRAM_BOT_TOKEN)"; chat="$(env_value TELEGRAM_CHAT_ID)"
     [ -n "$token" ] && [ -n "$chat" ] || return 1
     args=(-sS -m 10 -o /dev/null "https://api.telegram.org/bot$token/sendMessage" --data-urlencode "chat_id=$chat" --data-urlencode "text=$1")
-    for via in 172.18.0.1:9443 172.18.0.1:9445; do curl --connect-to "api.telegram.org:443:$via" "${args[@]}" 2>/dev/null && return 0; done
+    for via in 172.18.0.1:9443 172.18.0.1:9445 149.154.167.220:443; do curl --connect-to "api.telegram.org:443:$via" "${args[@]}" 2>/dev/null && return 0; done
     curl -6 "${args[@]}" 2>/dev/null || curl -4 "${args[@]}"
 }
 stamp=/run/xcar-check.last

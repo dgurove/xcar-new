@@ -125,7 +125,8 @@ fi
 if [ "$STEP" = all ] || [ "$STEP" = tunnel-out ]; then
 echo "==> второй путь в Цюрих: туннель держит прод"
 # Независимо от туннеля Цюриха (03.11.2026: вся связь с Telegram и WhatsApp держалась на одной сессии): прод сам ходит в
-# Цюрих и слушает 9445 (→ Telegram 149.154.166.110:443, адресом IPv4 — цель разрешает sshd Цюриха, а IPv6 оттуда моргает)
+# Цюрих и слушает 9445 (→ Telegram 149.154.167.220:443, адресом IPv4 — цель разрешает sshd Цюриха, а IPv6 оттуда моргает;
+# адрес не тот, что в DNS и у 9443: 23.12.2026 149.154.166.110 дважды пропал из Цюриха на 5 минут, и легли оба туннеля сразу)
 # и 9446 (→ служба WhatsApp). Ключу на Цюрихе можно только эти два проброса (zurich/install.sh).
 ZURICH=188.190.4.62
 [ -f /root/.ssh/xcar_out ] || ssh-keygen -q -t ed25519 -N '' -C xcar-out@prod -f /root/.ssh/xcar_out
@@ -137,7 +138,7 @@ After=network-online.target docker.service
 StartLimitIntervalSec=0
 
 [Service]
-ExecStart=/usr/bin/ssh -NT -i /root/.ssh/xcar_out -o BatchMode=yes -o IdentitiesOnly=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o AddressFamily=inet -L 172.18.0.1:9445:149.154.166.110:443 -L 172.18.0.1:9446:127.0.0.1:9480 claude@188.190.4.62
+ExecStart=/usr/bin/ssh -NT -i /root/.ssh/xcar_out -o BatchMode=yes -o IdentitiesOnly=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o AddressFamily=inet -L 172.18.0.1:9445:149.154.167.220:443 -L 172.18.0.1:9446:127.0.0.1:9480 claude@188.190.4.62
 Restart=always
 RestartSec=5
 

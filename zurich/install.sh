@@ -14,7 +14,7 @@ fi
 # Второй путь — туннель, который держит прод (`deploy/server-setup.sh tunnel-out`): его ключу здесь можно только два
 # проброса — до Telegram (IPv4) и до службы WhatsApp — и с 10.12.2026 слушать 127.0.0.1:18443 и :18080 (вход для VPN,
 # путь b, `server-setup.sh edge-out`). Ни оболочки, ни команд, ни агента. Строку ключа пишем заново: права меняются.
-OUT="restrict,port-forwarding,command=\"/bin/false\",permitopen=\"149.154.166.110:443\",permitopen=\"127.0.0.1:9480\",permitlisten=\"127.0.0.1:18443\",permitlisten=\"127.0.0.1:18080\" $(cat xcar_out.pub)"
+OUT="restrict,port-forwarding,command=\"/bin/false\",permitopen=\"149.154.167.220:443\",permitopen=\"127.0.0.1:9480\",permitlisten=\"127.0.0.1:18443\",permitlisten=\"127.0.0.1:18080\" $(cat xcar_out.pub)"
 install -d -m 700 ~/.ssh
 touch ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys
 KEY="$(cut -d' ' -f2 xcar_out.pub)"
