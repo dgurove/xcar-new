@@ -594,8 +594,8 @@ a[href]:not(:disabled, [aria-disabled="true"]):active, button:not(:disabled, [ar
   /* Safari: `list-none` не прячет треугольник <summary> — нужен свой псевдоэлемент. */
   summary.list-none::-webkit-details-marker { display: none; }
   html {
-    /* Холст под резиновым оверскроллом iOS — цвет полосы, не страницы. */
-    background-color: var(--color-bar);
+    /* Цвет страницы, не полосы: строка состояния прозрачная, и на iPhone под часами виден этот фон (23.12.2026: серый --color-bar над чёрной страницей). */
+    background-color: var(--color-ground);
     /* Резины у корня нет: WebKit слушает html, на body мало. */
     overscroll-behavior: none;
     -webkit-tap-highlight-color: transparent;
