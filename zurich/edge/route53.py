@@ -3,7 +3,7 @@
 `aws route53 change-resource-record-sets` (UPSERT — повтор безопасен).
 
 Сайт: все имена — алиасом на `edge.xcar.ru`. С 11.12.2026 (откат: МегаФон и Ловител резали Цюрих) `edge` везде отдаёт
-прод (СПб). С `--zurich` — по стране: Россия → прод, остальные → `front.xcar.ru`, а тот — Цюрих, пока проходит проверка
+прод (СПб), с 22.12.2026 — доли `ru` (прод или ВМ Яндекса). С `--zurich` — по стране: Россия → `ru`, остальные → `front.xcar.ru`, а тот — Цюрих, пока проходит проверка
 Route 53 (HTTPS /up через Цюрих), иначе прод. Почта (VK WorkSpace) — как была на mail.ru.
 
 ОАЭ — всегда через Цюрих (18.12.2026): у владельца на du (AS15802) путь Петербург → du шёл через сторонний транзит с потерями
@@ -14,13 +14,16 @@ Route 53 (HTTPS /up через Цюрих), иначе прод. Почта (VK 
 его Европой. Путь Польша → Петербург отдавал стили 90 КБ за 20–36 с, часть обрывалась, и страница вставала без стилей; из
 Цюриха — доли секунды. Всю Европу не берём: русские на 1.1.1.1 попадают туда же, а их операторы Цюрих режут. Откат — `poland`.
 
+Остальные страны — туда же, куда Россия (`ru`, 23.12.2026): DNS Google, Cloudflare и Quad9 не говорят, откуда человек, и Route 53
+считал русских с ними иностранцами и вёл на прод, где их соединения застревали (утро 23.12). Откат вместе с Россией — `russia.sh prod`.
+
 TTL у `edge` и `front` — 300 (16.12.2026): 60 с было ради быстрого переключения на Цюрих, а без него резолверы зря
 спрашивали Amazon каждую минуту (до 0,3 с к первой загрузке у части узлов). Откат за пять минут.
 
     python3 route53.py <ID зоны> <ID проверки> --russia=prod|half|yandex [--zurich] > batch.json
 
-`--russia` обязателен: без него скрипт молча вернул бы Россию на прод (так 16.12.2026 чуть не вернулся Цюрих). Одну Россию
-переключает `russia.sh`.
+`--russia` обязателен: без него скрипт молча вернул бы Россию на прод (так 16.12.2026 чуть не вернулся Цюрих). Россию и остальные
+страны переключает `russia.sh`.
 """
 import json
 import os
@@ -75,7 +78,7 @@ sets = [
     alias('edge', 'front', True, SetIdentifier='uae', GeoLocation={'CountryCode': 'AE'}),
     alias('edge', 'front', True, SetIdentifier='poland', GeoLocation={'CountryCode': 'PL'}),
     alias('edge', 'front', True, SetIdentifier='others', GeoLocation={'CountryCode': '*'}) if ZURICH_ON
-    else rr('edge', 'A', [SPB], TTL, SetIdentifier='others', GeoLocation={'CountryCode': '*'}),
+    else alias('edge', 'ru', True, SetIdentifier='others', GeoLocation={'CountryCode': '*'}),
     *[alias(n, 'edge', True) for n in NAMES],
     rr('@', 'MX', ['10 emx.mail.ru.']),
     rr('@', 'TXT', ['"v=spf1 redirect=_spf.mail.ru"', '"v=DMARC1; p=none; rua=mailto:no_reply@xcar.ru"']),
@@ -93,5 +96,5 @@ sets = [
     # Залп: пять имён — пять соединений разом (`{n}` в `net-probe.js`); b1…b5 на прод — только со страницы /net-check.
     *[rr(f'w{n}', 'A', ['84.201.172.181'], TTL) for n in range(1, 6)],
 ]
-print(json.dumps({'Comment': 'xcar.ru: RU to SPb, AE and PL to Zurich, others to ' + ('Zurich' if ZURICH_ON else 'SPb'),
+print(json.dumps({'Comment': f'xcar.ru: RU to {RUSSIA}, AE and PL to Zurich, others to ' + ('Zurich' if ZURICH_ON else RUSSIA),
                   'Changes': [{'Action': 'UPSERT', 'ResourceRecordSet': s} for s in sets]}, ensure_ascii=False, indent=1))

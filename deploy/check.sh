@@ -159,14 +159,15 @@ fi
 # ожидания истекло»; в журнал запросов это не попадает). Сторож `tcp-watch.py` снимает соединения раз в минуту; заметка —
 # не чаще раза в 6 часов на тех же операторов. С 21.12.2026 сторож видит и обрезанное приветствие клиента (виды `hello`, `silent`),
 # поэтому заголовок — «застревают подключения», а не «не доходят ответы»: что именно, пишет скобка.
+# С 23.12.2026 люди идут через ВМ Яндекса (о ней — `yandex/alert.sh`), здесь — только кто попал на наш сервер напрямую; замер вычтен.
 netraw="$(python3 "$(dirname "$0")/tcp-watch.py" --alert 2>/dev/null)"
 netnote="$(printf '%s' "$netraw" | paste -sd ';' | sed 's/;/; /g')"
 if [ -n "$netnote" ]; then
-    echo "xcar: у оператора застревают подключения. $netnote"
+    echo "xcar, вход на нашем сервере: у оператора застревают подключения. $netnote"
     netkey="$(printf '%s\n' "$netraw" | cut -d, -f1 | sort | paste -sd ' ')"
     netstamp=/run/xcar-check.net
     if [ "${1:-}" = "--telegram" ] && { [ "$(cat $netstamp 2>/dev/null)" != "$netkey" ] || [ -n "$(find $netstamp -mmin +360 2>/dev/null)" ]; }; then
-        telegram "xcar: у оператора застревают подключения. $netnote. Подробно покажет python3 /srv/xcar/current/deploy/tcp-watch.py --now" \
+        telegram "xcar, вход на нашем сервере: у оператора застревают подключения. $netnote. Подробно покажет python3 /srv/xcar/current/deploy/tcp-watch.py --now" \
             && echo "$netkey" > $netstamp
     fi
 fi

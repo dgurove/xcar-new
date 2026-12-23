@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Куда вести Россию: прод, пополам или ВМ Яндекса (`yandex/README.md`). Расходится за 5 минут (TTL 300).
+# Куда вести Россию и остальные страны, кроме ОАЭ и Польши: прод, пополам или ВМ Яндекса (`yandex/README.md`). Расходится за 5 минут
+# (TTL 300). Остальные — вместе с Россией с 23.12.2026: русский с DNS Google или Cloudflare для Route 53 иностранец.
 #   ./zurich/edge/russia.sh                    # как сейчас
 #   ./zurich/edge/russia.sh prod|half|yandex   # переключить; откат — prod
 set -euo pipefail
@@ -17,8 +18,8 @@ b=$(mktemp); trap 'rm -f "$b"' EXIT
 python3 route53.py "$Z" "$HC" --russia="$1" | python3 -c "
 import json, sys
 b = json.load(sys.stdin); b['Comment'] = 'xcar.ru: Russia $1'
-# Доли (ru) и сама Россия, что на них смотрит (edge): первый запуск заводит обе, дальше меняются только доли.
-b['Changes'] = [c for c in b['Changes'] if c['ResourceRecordSet']['Name'] == 'ru.xcar.ru.' or c['ResourceRecordSet'].get('SetIdentifier') == 'russia']
+# Доли (ru) и те, кто на них смотрит (edge: Россия и остальные): первый запуск заводит записи, дальше меняются только доли.
+b['Changes'] = [c for c in b['Changes'] if c['ResourceRecordSet']['Name'] == 'ru.xcar.ru.' or c['ResourceRecordSet'].get('SetIdentifier') in ('russia', 'others')]
 json.dump(b, sys.stdout)" > "$b"
 $aws route53 change-resource-record-sets --hosted-zone-id "$Z" --change-batch "file://$b" --query ChangeInfo.Status --output text
 show

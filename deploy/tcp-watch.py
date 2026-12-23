@@ -253,8 +253,52 @@ ALERT_STUCK = 20
 ALERT_SHARE = 0.4
 
 
+def probe_misses(day):
+    """Непрошедшие подключения замера к проду (`lib/net-probe.js`): адрес → [(конец прогона, сколько не прошло)]. Замер нарочно ходит
+    на прод мимо входа людей, и его застревания — не беда человека."""
+    runs = {}
+    path = os.path.join(LOGS, f"net-{day:%Y-%m-%d}.log")
+    if not os.path.exists(path):
+        return runs
+    with open(path, errors="replace") as f:
+        for line in f:
+            if "INFO: probe " not in line:
+                continue
+            try:
+                item = json.loads(line[line.index("{"):line.rindex("}") + 1])
+                missed = 0
+                for r in item["results"]:
+                    if r["path"] in ("prod", "prod5") and not r["ok"]:
+                        many = re.search(r"не прошло (\d+)", r.get("error") or "")
+                        missed += int(many.group(1)) if many else 1
+                if missed:
+                    runs.setdefault(item["ip"], []).append((item["at"] / 1000, missed))
+            except (ValueError, KeyError, TypeError):
+                continue
+    return runs
+
+
+def without_probes(ts, o, runs):
+    """Снимок оператора без подключений замера: они висят от начала прогона (10 с до его конца) ещё около минуты. Больше, чем не прошло
+    у замера, не вычитаем — остальное застряло у человека."""
+    start, left, detail = ts.timestamp(), {}, o.get("detail", [])
+    for ip in o["stuck_ips"]:
+        left[ip] = sum(n for at, n in runs.get(ip, []) if start < at + 75 and start + 60 > at - 12)
+    keep = []
+    for d in detail:
+        if left.get(d["ip"], 0) > 0:
+            left[d["ip"]] -= 1
+        else:
+            keep.append(d)
+    gone = len(detail) - len(keep)
+    # Подробностей в снимке не больше десяти: застряло больше — адреса остаются все.
+    ips = o["stuck_ips"] if o["stuck"] > len(detail) else sorted({d["ip"] for d in keep})
+    return {**o, "conns": o["conns"] - gone, "stuck": o["stuck"] - gone, "stuck_ips": ips, "detail": keep}
+
+
 def alert():
-    """Операторы, у которых за последние 10 снимков застряло не меньше 20 соединение-минут и не меньше 40 %."""
+    """Операторы, у которых за последние 10 снимков застряло не меньше 20 соединение-минут и не меньше 40 %. Без подключений замера:
+    23.12.2026 тревога о Билайне наполовину состояла из них, а люди уже ходили через ВМ Яндекса."""
     lines = []
     today = dt.datetime.now(MSK).date()
     for day in (today - dt.timedelta(days=1), today):
@@ -263,15 +307,21 @@ def alert():
             with open(path) as f:
                 lines += f.readlines()[-ALERT_MINUTES:]
     edge = dt.datetime.now(MSK) - dt.timedelta(minutes=ALERT_MINUTES + 1)
+    runs = {}
+    for day in (today - dt.timedelta(days=1), today):
+        for ip, list_ in probe_misses(day).items():
+            runs.setdefault(ip, []).extend(list_)
     sums = {}
     for line in lines[-ALERT_MINUTES:]:
         try:
             item = json.loads(line)
         except ValueError:
             continue
-        if dt.datetime.strptime(item["ts"], "%Y-%m-%d %H:%M").replace(tzinfo=MSK) < edge:
+        ts = dt.datetime.strptime(item["ts"], "%Y-%m-%d %H:%M").replace(tzinfo=MSK)
+        if ts < edge:
             continue
         for name, o in item["ops"].items():
+            o = without_probes(ts, o, runs)
             s = sums.setdefault(name, [0, 0, set(), {}])
             s[0] += o["conns"]
             s[1] += o["stuck"]
