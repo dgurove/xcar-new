@@ -4441,11 +4441,15 @@ html.is-refreshing .load-line { visibility: hidden; }
   }
   /* Над полосой `.top-glass` кнопкам своё размытие не нужно: под ними уже размыто, а каждый backdrop-filter — свой слой. */
   .app-shell > .header { --frost-blur: none; }
-  body:not(.surface-partner, .surface-chat, .surface-mail, .surface-pay, .surface-tasks, .chat-open) > .top-glass:has(~ .header.is-scrolled) { --glass-fade: 2.75rem; }
+  body:not(.surface-partner, .surface-chat, .surface-mail, .surface-pay, .surface-tasks, .chat-open) > .top-glass.is-scrolled { --glass-fade: 2.75rem; }
+  /* В покое под часами размытия нет: под стеклом пусто, а на iPhone оно мылило логотип (23.12.2026, владелец: «в строку состояния засунут
+     блюр»). Размывает, только когда страница уехала под шапку, как край прокрутки iOS. Где лента листается своим блоком — как было. */
+  body:not(.surface-partner, .surface-chat, .surface-mail, .surface-pay, .surface-tasks, .chat-open, .chats-wide) > .top-glass:not(.is-scrolled) {
+    -webkit-backdrop-filter: none; backdrop-filter: none; }
   body.surface-partner > .top-glass, body.surface-chat > .top-glass, body.surface-mail > .top-glass, body.surface-pay > .top-glass,
   body.surface-tasks > .top-glass { --glass-solid: max(0px, calc(var(--safe-top) - .75rem)); --glass-fade: min(.75rem, var(--safe-top)); }
   @media (min-width: 1024px) {
-    body.chats-wide > .top-glass, body.chats-wide > .top-glass:has(~ .header.is-scrolled) { --glass-solid: var(--header-edge); --glass-fade: 0px; }
+    body.chats-wide > .top-glass, body.chats-wide > .top-glass.is-scrolled { --glass-solid: var(--header-edge); --glass-fade: 0px; }
   }
   html.is-embedded .top-glass { display: none; }
   @media (max-width: 1023.98px) {
