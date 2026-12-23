@@ -33,19 +33,19 @@ foreach ($files as $file) {
 }
 @rmdir($dir);
 
-// Цвет строки состояния до первой отрисовки ($bar в x-ui.layout) — тот же, что у шапки (--color-bar в app.css):
-// разойдутся — строка под часами и шапка станут разного цвета, и нигде не будет ошибки.
+// Цвет строки состояния до первой отрисовки ($bar в x-ui.layout) — тот же, что у страницы (--color-ground в app.css,
+// тёмная — с телефона): разойдутся — строка под часами и страница станут разного цвета, и нигде не будет ошибки.
 $css = file_get_contents(__DIR__.'/../resources/css/app.css');
 $layout = file_get_contents(__DIR__.'/../resources/views/components/ui/layout.blade.php');
-preg_match('/@theme\s*\{[^}]*?--color-bar:\s*(#[0-9a-f]+)/i', $css, $light);
-preg_match('/\n\.dark\s*\{[^}]*?--color-bar:\s*(#[0-9a-f]+)/i', $css, $dark);
+preg_match('/@theme\s*\{[^}]*?--color-ground:\s*(#[0-9a-f]+)/i', $css, $light);
+preg_match('/\n  \.dark\s*\{\s*--color-ground:\s*(#[0-9a-f]+)/i', $css, $dark);
 preg_match("/\\\$bar = \\['light' => '(#[0-9a-f]+)', 'dark' => '(#[0-9a-f]+)'\\]/i", $layout, $bar);
 if (! $light || ! $dark || ! $bar || strcasecmp($light[1], $bar[1]) || strcasecmp($dark[1], $bar[2])) {
-    $bad[] = 'components/ui/layout.blade.php: $bar не совпадает с --color-bar в app.css';
+    $bad[] = 'components/ui/layout.blade.php: $bar не совпадает с --color-ground в app.css';
 }
 preg_match("/'theme_color' => '(#[0-9a-f]+)'/i", file_get_contents(__DIR__.'/../app/Http/Pwa/PwaController.php'), $manifest);
 if (! $manifest || ! $light || strcasecmp($manifest[1], $light[1])) {
-    $bad[] = 'app/Http/Pwa/PwaController.php: theme_color манифеста не совпадает с --color-bar в app.css';
+    $bad[] = 'app/Http/Pwa/PwaController.php: theme_color манифеста не совпадает с --color-ground в app.css';
 }
 
 // Одна дверь на дело (16.10.2026: сумма разбиралась в шестнадцати местах, историю писали пять модулей, клавиатуру

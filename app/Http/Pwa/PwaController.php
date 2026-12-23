@@ -68,10 +68,10 @@ class PwaController
             'display' => 'standalone',
             'display_override' => ['standalone'],
             'orientation' => 'portrait',
-            // Цвет светлой полосы (--color-bar, $bar в x-ui.layout; сверяет blade-lint): чёрный давал на Android чёрный
+            // Цвет светлой страницы (--color-ground, $bar в x-ui.layout; сверяет blade-lint): чёрный давал на Android чёрный
             // экран запуска и белую вспышку следом.
-            'background_color' => '#ffffff',
-            'theme_color' => '#ffffff',
+            'background_color' => '#f7f7f7',
+            'theme_color' => '#f7f7f7',
             'lang' => 'ru',
             'categories' => ['business'],
             'launch_handler' => ['client_mode' => 'navigate-existing'],
