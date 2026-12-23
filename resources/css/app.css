@@ -75,7 +75,7 @@
   --color-chrome-light: #1d1d1b;
   /* Ступень хрома: меню поверх просмотра фото. */
   --color-chrome-2: #2a2a2a;
-  /* Окна, меню и полосы хрома. Мета theme-color — цвета страницы (--color-ground, layout.blade.php). */
+  /* Окна, меню и полосы хрома. Меты theme-color нет: с ней iOS кладёт под прозрачные часы свою подложку (layout.blade.php). */
   --color-bar: #ffffff;
 
   --color-ground: #f7f7f7;

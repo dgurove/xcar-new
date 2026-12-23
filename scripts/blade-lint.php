@@ -33,15 +33,12 @@ foreach ($files as $file) {
 }
 @rmdir($dir);
 
-// Цвет строки состояния до первой отрисовки ($bar в x-ui.layout) — тот же, что у страницы (--color-ground в app.css,
-// тёмная — с телефона): разойдутся — строка под часами и страница станут разного цвета, и нигде не будет ошибки.
+// Цвет страницы (--color-ground в app.css) — тот же, что у фона запуска и theme_color манифеста (Android).
 $css = file_get_contents(__DIR__.'/../resources/css/app.css');
-$layout = file_get_contents(__DIR__.'/../resources/views/components/ui/layout.blade.php');
 preg_match('/@theme\s*\{[^}]*?--color-ground:\s*(#[0-9a-f]+)/i', $css, $light);
-preg_match('/\n  \.dark\s*\{\s*--color-ground:\s*(#[0-9a-f]+)/i', $css, $dark);
-preg_match("/\\\$bar = \\['light' => '(#[0-9a-f]+)', 'dark' => '(#[0-9a-f]+)'\\]/i", $layout, $bar);
-if (! $light || ! $dark || ! $bar || strcasecmp($light[1], $bar[1]) || strcasecmp($dark[1], $bar[2])) {
-    $bad[] = 'components/ui/layout.blade.php: $bar не совпадает с --color-ground в app.css';
+// Меты theme-color нет (23.12.2026): с ней iOS кладёт под прозрачные часы свою подложку её цвета.
+if (str_contains(file_get_contents(__DIR__.'/../resources/views/components/ui/layout.blade.php'), 'name="theme-color"')) {
+    $bad[] = 'components/ui/layout.blade.php: мета theme-color даёт серую полосу под часами на iPhone — не ставить';
 }
 preg_match("/'theme_color' => '(#[0-9a-f]+)'/i", file_get_contents(__DIR__.'/../app/Http/Pwa/PwaController.php'), $manifest);
 if (! $manifest || ! $light || strcasecmp($manifest[1], $light[1])) {
