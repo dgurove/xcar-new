@@ -4,9 +4,9 @@
     // Тема: cookie на общий домен — одна на четыре приложения и известна серверу, поэтому
     // <html class="dark"> и цвет полосы приходят готовыми, без мигания и без подмены мета Turbo.
     $theme = in_array(request()->cookie('theme'), ['dark', 'light'], true) ? request()->cookie('theme') : null;
-    // Цвет строки состояния до первой отрисовки = --color-bar в app.css (дальше его ставит resources/js/theme.js);
+    // Цвет строки состояния до первой отрисовки = --color-ground в app.css, тёмная с телефона (дальше его ставит resources/js/theme.js);
     // расхождение ловит scripts/blade-lint.php.
-    $bar = ['light' => '#ffffff', 'dark' => '#1c1c1c'];
+    $bar = ['light' => '#f7f7f7', 'dark' => '#000000'];
     // Замок менеджера: состояние и конец окна — свежие на каждой странице (узел замка постоянный и сам их не обновит).
     // Окно замка — только на хосте, открытом человеку: на чужом его встречает стена, а /lock там закрыт.
     // Вид приложения одного раздела — того, чьи экраны в нём (20.11.2026, владелец: «блоки во всю ширину»): XCAR Mail — CRM, XCAR Chat —
@@ -48,11 +48,10 @@
     @endif
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    {{-- Строка состояния прозрачная, как в приложениях iOS (15.12.2026, владелец: «как в dgurov»): содержимое уходит под часы, у
-         верхнего края стекло с растушёвкой (`.top-glass`). Прежде стояла глухая `default`: с black-translucent
-         iOS 26–27 делал viewport короче экрана, и таб-бар прыгал — лечится высотой документа в standalone (блок «каркас»
-         в app.css, как в dgurov, проверено там на iPhone). iOS читает мету только при добавлении на экран «Домой». --}}
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    {{-- Строка состояния сплошная, цвета страницы (23.12.2026). С 15.12 стояла прозрачная `black-translucent`: вместе с ней у верхнего края
+         приложения включается размытие, оно ложится поверх шапки и мылит логотип и кнопки (владелец: «блюр поверх блюра»), стилями не
+         гасится. iOS читает мету только при добавлении на экран «Домой». --}}
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="{{ $surface->short() }}">
     {{-- Иначе iOS делает из цены «1 250 000» телефонную ссылку; номера телефонов — сами tel:. --}}
     <meta name="format-detection" content="telephone=no">

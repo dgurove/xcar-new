@@ -75,7 +75,7 @@
   --color-chrome-light: #1d1d1b;
   /* Ступень хрома: меню поверх просмотра фото. */
   --color-chrome-2: #2a2a2a;
-  /* Полосы хрома и строка состояния; тот же цвет — у меты theme-color (layout.blade.php). */
+  /* Окна, меню и полосы хрома. Строка состояния — цвета страницы (--color-ground, layout.blade.php). */
   --color-bar: #ffffff;
 
   --color-ground: #f7f7f7;
@@ -594,7 +594,7 @@ a[href]:not(:disabled, [aria-disabled="true"]):active, button:not(:disabled, [ar
   /* Safari: `list-none` не прячет треугольник <summary> — нужен свой псевдоэлемент. */
   summary.list-none::-webkit-details-marker { display: none; }
   html {
-    /* Цвет страницы, не полосы: строка состояния прозрачная, и на iPhone под часами виден этот фон (23.12.2026: серый --color-bar над чёрной страницей). */
+    /* Цвет страницы, не полосы: этот фон виден на iPhone у строки состояния. */
     background-color: var(--color-ground);
     /* Резины у корня нет: WebKit слушает html, на body мало. */
     overscroll-behavior: none;
@@ -4438,6 +4438,10 @@ html.is-refreshing .load-line { visibility: hidden; }
       rgb(0 0 0 / .08) calc(var(--glass-solid) + var(--glass-fade) * .85), transparent calc(var(--glass-solid) + var(--glass-fade)));
     -webkit-mask-image: var(--glass-mask); mask-image: var(--glass-mask);
     transition: background-color var(--dur);
+  }
+  /* Приложение: строка состояния сплошная, цвета страницы, стекло начинается с того же цвета — иначе при прокрутке под часами видна граница. */
+  @media (display-mode: standalone) {
+    .top-glass { background: linear-gradient(var(--color-ground) var(--safe-top), color-mix(in srgb, var(--color-ground) 60%, transparent) calc(var(--safe-top) + 1.5rem)); }
   }
   /* Над полосой `.top-glass` кнопкам своё размытие не нужно: под ними уже размыто, а каждый backdrop-filter — свой слой. */
   .app-shell > .header { --frost-blur: none; }
