@@ -108,7 +108,7 @@
             @if ($ours && $m->send_state && $m->send_state !== SendState::Sent)
                 <div class="mb-3 flex flex-wrap items-center gap-2">
                     <span class="{{ $m->send_state === SendState::Failed ? 'text-danger' : 'text-urgent' }}">{{ $m->send_state->label() }}</span>
-                    @if ($m->send_error)<span class="text-sm text-danger">{{ $m->send_error }}</span>@endif
+                    @if ($m->send_error)<span class="text-sm text-danger">{{ \App\Mail\SendError::words($m->send_error) }}</span>@endif
                     {{-- Не ушло — отправить снова прямо из письма (04.11.2026: в окне была только красная причина). --}}
                     @if ($m->send_state === SendState::Failed)<form method="post" action="{{ $base }}/messages/{{ $m->id }}/retry" data-turbo-frame="_top">@csrf<x-ui.button size="sm" variant="secondary">Отправить снова</x-ui.button></form>@endif
                 </div>

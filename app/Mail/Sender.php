@@ -9,7 +9,6 @@ use Symfony\Component\Mailer\Transport\TransportInterface;
 use Symfony\Component\Mime\Address as MimeAddress;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\Mime\Part\DataPart;
-use Throwable;
 
 /** Отправка по SMTP ящика и копия в «Отправленные» через APPEND: mail.ru сам её не кладёт. */
 final class Sender
@@ -36,7 +35,6 @@ final class Sender
         self::transport($account)->send($email);
 
         $message->forceFill(['send_state' => SendState::Sent, 'send_error' => null, 'sent_at' => now(), 'size' => strlen($email->toString())])->save();
-        $this->appendToSent($message, $email);
         if ($message->thread) {
             $this->threads->refresh($message->thread);
         }
@@ -101,7 +99,8 @@ final class Sender
         return $email;
     }
 
-    private function appendToSent(Message $message, Email $email): void
+    /** Копия ушедшего письма в «Отправленные» (`Jobs\SaveSentCopy`); не легла — исключение, задача повторит. */
+    public function saveCopy(Message $message): void
     {
         $account = $message->account;
         $folder = $account->folderOf(FolderKind::Sent);
@@ -112,10 +111,8 @@ final class Sender
         }
         $imap = new Imap($account);
         try {
-            $uid = $imap->append($folder->path, $email->toString(), ['\\Seen'], now());
+            $uid = $imap->append($folder->path, $this->build($message)->toString(), ['\\Seen'], $message->sent_at ?? now());
             $message->forceFill(['folder_id' => $folder->id, 'imap_uid' => $uid, 'uid_validity' => $uid ? $folder->uid_validity : null, 'appended_to_sent_at' => now(), 'is_seen' => true])->save();
-        } catch (Throwable $e) {
-            Log::error('Почта: копия в «Отправленные» не сохранилась', ['account' => $account->email, 'message' => $message->id, 'error' => $e->getMessage()]);
         } finally {
             $imap->disconnect();
         }

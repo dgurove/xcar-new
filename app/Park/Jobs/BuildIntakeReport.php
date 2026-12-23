@@ -2,6 +2,7 @@
 
 namespace App\Park\Jobs;
 
+use App\Mail\SendError;
 use App\Notifications\ParkNotice;
 use App\Park\Actions\SendIntakeReport;
 use App\Park\Report;
@@ -38,7 +39,8 @@ final class BuildIntakeReport implements ShouldQueue
             $send($report);
         } catch (Throwable $e) {
             Log::error('Парковка: отчёт о приёме не собрался', ['report' => $report->id, 'error' => $e->getMessage()]);
-            self::fail($report, $e->getMessage());
+            // Своя причина — по-русски («нет файла …»), чужая ошибка кода человеку ничего не скажет, она в журнале.
+            self::fail($report, preg_match('/\p{Cyrillic}/u', $e->getMessage()) ? $e->getMessage() : 'отчёт не собрался, нужно повторить');
         }
     }
 
@@ -50,6 +52,6 @@ final class BuildIntakeReport implements ShouldQueue
             return;
         }
         $report->forceFill(['state' => Report::FAILED, 'error' => mb_substr($reason, 0, 2000)])->syncOriginal();
-        $report->user?->notify(ParkNotice::reportFailed($report->vehicle, $reason));
+        $report->user?->notify(ParkNotice::reportFailed($report->vehicle, SendError::words($reason)));
     }
 }

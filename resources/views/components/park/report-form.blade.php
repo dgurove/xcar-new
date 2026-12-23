@@ -27,10 +27,10 @@
 @elseif ($report)
     <section {{ $attributes->merge(['class' => 'report act-fill']) }}>
         @if ($failed)
-            <div class="mb-3 flex flex-col gap-2 rounded-(--radius-l) bg-danger/10 p-3 text-danger">
-                <span class="text-sm">Прошлый отчёт не ушёл: {{ $failed->error ?: 'причина неизвестна' }}</span>
-                <button type="submit" form="report-retry-{{ $vehicle->id }}" class="btn btn-s btn-accent self-start">Повторить</button>
-            </div>
+            <x-ui.flash tone="danger" class="mb-3">Прошлый отчёт не ушёл
+                <span class="mt-0.5 block text-sm text-ink-muted">{{ \Illuminate\Support\Str::ucfirst(\App\Mail\SendError::words($failed->error) ?? 'Причина неизвестна') }}</span>
+                <button type="submit" form="report-retry-{{ $vehicle->id }}" class="btn btn-s btn-accent mt-2">Повторить</button>
+            </x-ui.flash>
         @endif
         <form method="post" action="/cars/{{ $vehicle->id }}/report" id="{{ $id }}" class="act-fill gap-4"
               data-controller="report" data-report-url-value="/cars/{{ $vehicle->id }}/report/file"

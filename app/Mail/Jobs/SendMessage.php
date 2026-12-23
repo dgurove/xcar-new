@@ -9,7 +9,10 @@ use App\Mail\Sender;
 use App\Mail\SendState;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mailer\Exception\UnexpectedResponseException;
 use App\Live\Publisher;
 use App\Live\Topics;
 use Throwable;
@@ -22,8 +25,15 @@ final class SendMessage implements ShouldQueue
 
     public int $tries = 1;
 
-    public function __construct(public int $messageId)
+    /** Через сколько секунд письмо пробует снова, если сервер ответил «позже» (23.12.2026: mail.ru, 451 трижды за минуту). */
+    public const RETRY_AFTER = [60, 300, 900];
+
+    /** Какая это по счёту повторная попытка; умолчанием у свойства, а не параметром: задачи прежней сборки его не несут. */
+    public int $retry = 0;
+
+    public function __construct(public int $messageId, int $retry = 0)
     {
+        $this->retry = $retry;
         // Долгое соединение: у штатного retry_after 90 с, письмо разбирается дольше.
         $this->onConnection('database-long')->onQueue('mail');
     }
@@ -44,6 +54,15 @@ final class SendMessage implements ShouldQueue
         } catch (Throwable $e) {
             if ($message->send_state === SendState::Sent) {
                 Log::error('Почта: письмо ушло, после отправки — ошибка', ['message' => $message->id, 'error' => $e->getMessage()]);
+            } elseif (($wait = self::RETRY_AFTER[$this->retry] ?? null) && self::temporary($e)) {
+                Log::warning('Почта: сервер просит позже, письмо попробует снова', ['message' => $message->id, 'through' => $wait, 'error' => $e->getMessage()]);
+                // Состояние и задача — вместе: убьют между ними, и письмо осталось бы «в очереди» без задачи.
+                DB::transaction(function () use ($message, $wait) {
+                    $message->forceFill(['send_state' => SendState::Queued])->save();
+                    self::dispatch($message->id, $this->retry + 1)->delay($wait);
+                });
+
+                return;
             } else {
                 Log::error('Почта: письмо не ушло', ['message' => $message->id, 'error' => $e->getMessage()]);
                 $message->forceFill(['send_state' => SendState::Failed, 'send_error' => mb_substr($e->getMessage(), 0, 2000)])->save();
@@ -55,7 +74,21 @@ final class SendMessage implements ShouldQueue
         }
         // Автору — сразу, до слушателей: экран отправки рисует галку (15.11.2026, `mail_sent_controller`).
         self::tellAuthor($message);
+        // Копия в «Отправленные» — своей задачей: зависала до срока этой, и «ушло» терялось вместе с ней (22.12.2026). Ставится до
+        // слушателей: упавший слушатель копию не отменяет.
+        SaveSentCopy::dispatch($message->id);
         MessageSent::dispatch($message);
+    }
+
+    /**
+     * Сервер письмо точно не принял, но просит позже: ответ 4xx или соединение не открылось. Обрыв посреди отправки сюда не
+     * входит — принято ли письмо, неизвестно, и повтор мог бы прийти вторым.
+     */
+    public static function temporary(Throwable $e): bool
+    {
+        return $e instanceof UnexpectedResponseException
+            ? $e->getCode() >= 400 && $e->getCode() < 500
+            : $e instanceof TransportException && str_starts_with($e->getMessage(), 'Connection could not be established');
     }
 
     /** Редактору у автора, что ждёт галки: ушло или нет (`live:mail-sent`, `compose_send_controller`); опрос `state` — запасной путь. */

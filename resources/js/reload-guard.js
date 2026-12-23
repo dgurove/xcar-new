@@ -23,7 +23,10 @@ export const storm = (() => {
     loads.push({ at: now, url: location.pathname + location.search, why: read('reload-why', null), sw: !!navigator.serviceWorker?.controller });
     write('reload-why', null);
     write('reload-loads', loads);
-    if (loads.length < LIMIT) return false;
+    // Петля — тот же адрес снова или перезагрузка с причиной (выкладка, Turbo, кусок сборки). Четыре разные машины, открытые
+    // человеком за полминуты, — не она (23.12.2026: Алине сняли воркер и стёрли кэш посреди работы).
+    const here = location.pathname + location.search;
+    if (loads.filter((l) => l.why || l.url === here).length < LIMIT) return false;
     write('sw-off', true);
     write('reload-loads', []);
     navigator.serviceWorker?.getRegistrations?.().then((list) => list.forEach((r) => r.unregister())).catch(() => {});

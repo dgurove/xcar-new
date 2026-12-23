@@ -10,6 +10,7 @@ use App\Mail\Events\MessageSent;
 use App\Mail\Extraction\Intent;
 use App\Mail\Message;
 use App\Mail\Scope;
+use App\Mail\SendError;
 use App\Notifications\SupplierLetterNotice;
 use App\Offers\Actions\PassSupplierDocs;
 use App\Offers\Deal;
@@ -297,7 +298,7 @@ final class MarkSupplierLetter
             return;
         }
         $again = ($position->payload['letter_failed']['id'] ?? null) === $e->message->id;
-        $position->update(['payload' => [...($position->payload ?? []), 'letter_failed' => ['id' => $e->message->id, 'error' => self::reason((string) $e->message->send_error)]]]);
+        $position->update(['payload' => [...($position->payload ?? []), 'letter_failed' => ['id' => $e->message->id, 'error' => SendError::words($e->message->send_error) ?? '']]]);
         RefreshDeal::of($position->offer->deal);
         if (! $again) {
             $e->message->author?->notify(new SupplierLetterNotice($position->offer, 'failed'));
@@ -367,13 +368,5 @@ final class MarkSupplierLetter
         $position?->setRelation('offer', $offer);
 
         return $position;
-    }
-
-    /** Причина словами: «Mailbox unavailable», «Connection timed out» — первая строка без кодов. */
-    private static function reason(string $error): string
-    {
-        $line = trim((string) strtok($error, "\n"));
-
-        return mb_substr(preg_replace('/^(Expected response code \S+ but got code "\d+", with message ")?/u', '', $line), 0, 160);
     }
 }
