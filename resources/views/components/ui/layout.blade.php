@@ -48,10 +48,11 @@
     @endif
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    {{-- Строка состояния сплошная, цвета страницы (23.12.2026). С 15.12 стояла прозрачная `black-translucent`: вместе с ней у верхнего края
-         приложения включается размытие, оно ложится поверх шапки и мылит логотип и кнопки (владелец: «блюр поверх блюра»), стилями не
-         гасится. iOS читает мету только при добавлении на экран «Домой». --}}
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    {{-- Строка состояния прозрачная, как в приложениях iOS (15.12.2026, владелец: «как в dgurov»): страница уходит под часы, у верхнего края
+         стекло с растушёвкой (`.top-glass`). Глухую `default` не ставить: 23.12.2026 побыла несколько часов, владелец: «сплошная, а не
+         полупрозрачная». Документ с этой метой короче экрана, лечит высота в standalone (блок «каркас» в app.css). iOS читает мету только
+         при добавлении на экран «Домой». --}}
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="{{ $surface->short() }}">
     {{-- Иначе iOS делает из цены «1 250 000» телефонную ссылку; номера телефонов — сами tel:. --}}
     <meta name="format-detection" content="telephone=no">
