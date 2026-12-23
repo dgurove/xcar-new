@@ -2,8 +2,11 @@
 @php
     $surface = \App\Support\Surface::current();
     // Тема: cookie на общий домен — одна на четыре приложения и известна серверу, поэтому
-    // <html class="dark"> приходит готовым, без мигания.
+    // <html class="dark"> и цвет полосы приходят готовыми, без мигания и без подмены мета Turbo.
     $theme = in_array(request()->cookie('theme'), ['dark', 'light'], true) ? request()->cookie('theme') : null;
+    // Цвет строки состояния до первой отрисовки = --color-ground в app.css, тёмная с телефона (дальше его ставит resources/js/theme.js);
+    // расхождение ловит scripts/blade-lint.php.
+    $bar = ['light' => '#f7f7f7', 'dark' => '#000000'];
     // Замок менеджера: состояние и конец окна — свежие на каждой странице (узел замка постоянный и сам их не обновит).
     // Окно замка — только на хосте, открытом человеку: на чужом его встречает стена, а /lock там закрыт.
     // Вид приложения одного раздела — того, чьи экраны в нём (20.11.2026, владелец: «блоки во всю ширину»): XCAR Mail — CRM, XCAR Chat —
@@ -26,6 +29,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
     {{-- Интерфейс только русский: переводчик браузера ломал обрывки («12 д 5 ч», госномера) — 07.10.2026. --}}
     <meta name="google" content="notranslate">
+    <meta name="theme-color" content="{{ $bar[$theme ?? 'light'] }}" data-light="{{ $bar['light'] }}" data-dark="{{ $bar['dark'] }}">
     <meta name="view-transition" content="same-origin">
     {{-- Без превью из кэша: иначе advance на виденный адрес рисует снимок, а через миг молча
          подменяет свежим — скачок после анимации. Ответ обычно уже в руках (префетч). --}}
@@ -44,12 +48,10 @@
     @endif
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    {{-- Строка состояния прозрачная, как в приложениях iOS (15.12.2026, владелец: «как в dgurov»): страница уходит под часы, у верхнего края
-         стекло с растушёвкой (`.top-glass`). Глухую `default` не ставить: 23.12.2026 побыла несколько часов, владелец: «сплошная, а не
-         полупрозрачная». Документ с этой метой короче экрана, лечит высота в standalone (блок «каркас» в app.css). iOS читает мету только
-         при добавлении на экран «Домой». Меты `theme-color` нет и не ставить (23.12.2026): с ней iOS кладёт под часы свою матовую подложку
-         её цвета (без cookie темы сервер отдавал светлую #f7f7f7) — серая размытая полоса над чёрной страницей мылила логотип. В админке
-         dgurov.com её тоже нет. --}}
+    {{-- Строка состояния полностью прозрачная (23.12.2026, владелец: «без всяких заливок и блюров»): страница уходит под часы, своего там
+         ничего не рисуем. Глухую `default` не ставить. Муть под часами на iOS 27.0–27.2 рисует система (WebKit 324438, исправлено в 27.3).
+         Документ с этой метой короче экрана, лечит высота в standalone (блок «каркас» в app.css). iOS читает мету только при
+         добавлении на экран «Домой». --}}
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="{{ $surface->short() }}">
     {{-- Иначе iOS делает из цены «1 250 000» телефонную ссылку; номера телефонов — сами tel:. --}}
@@ -90,6 +92,7 @@
     <script>
         if (matchMedia('(prefers-color-scheme: dark)').matches) {
             document.documentElement.classList.add('dark');
+            document.querySelector('meta[name="theme-color"]').content = @json($bar['dark']);
         }
     </script>
     @endif

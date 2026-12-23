@@ -20,7 +20,7 @@ import { bump } from './lib/bump';
 import './flip';
 import { longPressMenu } from './longpress';
 import { telSheet } from './tel';
-import { setTheme, chosenTheme } from './theme';
+import { setTheme, paintBar, chosenTheme } from './theme';
 import { keyboardInset, focusField } from './keyboard';
 import { actionRoom } from './lib/action-room';
 import { watchTopTone } from './lib/top-tone';
@@ -872,7 +872,10 @@ function systemTheme() {
     const chosen = chosenTheme();
     if (chosen) setTheme(chosen === 'dark', false);
     else if (saved === 'dark' || saved === 'light') setTheme(saved === 'dark');
+    else paintBar();
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => { if (!chosenTheme()) setTheme(e.matches, false); });
+    // Turbo подменяет мету ответом сервера — без cookie там светлая; render идёт и у визита, и у морфа.
+    document.addEventListener('turbo:render', paintBar);
 }
 
 // Шапка знает, что под ней: is-scrolled — страница сдвинута (волосяная линия). Заголовка экрана в шапке нет — там всегда

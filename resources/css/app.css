@@ -1,6 +1,6 @@
 /* XCAR — единственный источник правды по цвету, типографике и скруглениям для всех хостов.
    1. Лайм — глагол: действие, текущий пункт, текущий шаг. На лайме текст белый.
-   2. Тёмное — только хром. Облик iOS 26: шапка прозрачная над прокруткой, размытие одно на экран (`.top-glass`),
+   2. Тёмное — только хром. Облик iOS 26: шапка прозрачная над прокруткой, на ПК под ней размытие (`.top-glass`),
       таб-бар и плашки парят (`surface-float`, `surface-glass`). Края экрана — токены (--safe-*, --header-edge, --bottom-edge…).
    3. У блоков тени нет: тень у нажимаемого (`surface-control`) и парящего (`surface-float`), у шторки и меню — `--shadow-drop`.
    4. Обводок нет, кроме волосяной кромки у нажимаемого.
@@ -75,7 +75,7 @@
   --color-chrome-light: #1d1d1b;
   /* Ступень хрома: меню поверх просмотра фото. */
   --color-chrome-2: #2a2a2a;
-  /* Окна, меню и полосы хрома. Меты theme-color нет: с ней iOS кладёт под прозрачные часы свою подложку (layout.blade.php). */
+  /* Окна, меню и полосы хрома. Мета theme-color — цвета страницы (--color-ground, layout.blade.php). */
   --color-bar: #ffffff;
 
   --color-ground: #f7f7f7;
@@ -243,7 +243,7 @@
 @media (min-resolution: 3dppx) { :root { --hairline: .334px; } }
 /* На body, а не на корне: от --bottom-room хоста. В слое base — умолчание, частные правила его перебивают. */
 @layer base { body { --page-room: var(--bottom-room); } }
-/* Поверхности iOS 26: `surface-control` — нажимаемое, `surface-float` — парящий хром; размытие одно на экран (`.top-glass`). */
+/* Поверхности iOS 26: `surface-control` — нажимаемое, `surface-float` — парящий хром; на ПК под шапкой размытие одно (`.top-glass`). */
 :root {
   --control-bg: #fff;
   /* Вуаль наведения и нажатия (дверь `press-veil`): тон поверх фона кнопки, а не новый фон. */
@@ -4426,37 +4426,37 @@ html.is-refreshing .load-line { visibility: hidden; }
   .app-shell > .header { position: absolute; inset: 0 0 auto; background: transparent; }
   .app-shell > .header::after { display: none; }
   .app-shell > .app-scroll { --stick-top: var(--header-edge); padding-top: var(--header-edge); }
-  /* Край стекла мягкий, как soft scroll edge iOS 26: сплошное до низа кнопок, ниже растворяется. */
-  .top-glass {
-    --glass-solid: calc(var(--header-edge) - .5rem); --glass-fade: 1.5rem;
-    position: absolute; inset: 0 0 auto; height: calc(var(--glass-solid) + var(--glass-fade)); z-index: var(--z-glass); pointer-events: none;
-    background: color-mix(in srgb, var(--color-ground) 60%, transparent);
-    -webkit-backdrop-filter: saturate(180%) blur(12px); backdrop-filter: saturate(180%) blur(12px);
-    --glass-mask: linear-gradient(#000 var(--glass-solid),
-      rgb(0 0 0 / .9) calc(var(--glass-solid) + var(--glass-fade) * .15), rgb(0 0 0 / .72) calc(var(--glass-solid) + var(--glass-fade) * .3),
-      rgb(0 0 0 / .45) calc(var(--glass-solid) + var(--glass-fade) * .5), rgb(0 0 0 / .22) calc(var(--glass-solid) + var(--glass-fade) * .7),
-      rgb(0 0 0 / .08) calc(var(--glass-solid) + var(--glass-fade) * .85), transparent calc(var(--glass-solid) + var(--glass-fade)));
-    -webkit-mask-image: var(--glass-mask); mask-image: var(--glass-mask);
-    transition: background-color var(--dur);
-  }
-  /* Над полосой `.top-glass` кнопкам своё размытие не нужно: под ними уже размыто, а каждый backdrop-filter — свой слой. */
-  .app-shell > .header { --frost-blur: none; }
-  body:not(.surface-partner, .surface-chat, .surface-mail, .surface-pay, .surface-tasks, .chat-open) > .top-glass.is-scrolled { --glass-fade: 2.75rem; }
-  /* В покое под часами размытия нет, а само место залито цветом страницы: под стеклом пусто, на вид то же, а размытие на iPhone мылило
-     логотип (23.12.2026, владелец: «в строку состояния засунут блюр»). Стеклом становится, только когда страница уехала под шапку, как
-     край прокрутки iOS: строка состояния полупрозрачная, глухой её не делать. Где лента листается своим блоком — стекло всегда. `:where` — чтобы цвет окна, колеса и фото ниже был сильнее. */
-  :where(body:not(.surface-partner, .surface-chat, .surface-mail, .surface-pay, .surface-tasks, .chat-open, .chats-wide)) > .top-glass:not(.is-scrolled) {
-    background: linear-gradient(var(--color-ground) var(--safe-top), color-mix(in srgb, var(--color-ground) 60%, transparent) calc(var(--safe-top) + 1.5rem));
-    -webkit-backdrop-filter: none; backdrop-filter: none; }
-  body.surface-partner > .top-glass, body.surface-chat > .top-glass, body.surface-mail > .top-glass, body.surface-pay > .top-glass,
-  body.surface-tasks > .top-glass { --glass-solid: max(0px, calc(var(--safe-top) - .75rem)); --glass-fade: min(.75rem, var(--safe-top)); }
+  /* Телефон и планшет: под часами и шапкой ничего нашего — ни заливки, ни размытия (23.12.2026, владелец: «полностью прозрачная строка
+     состояния без всяких заливок и блюров»). Слой остаётся пустым: краской его кроют только открытое окно, колесо и просмотр фото (ниже).
+     Муть под часами на iOS 27.0–27.2 рисует сама система (WebKit 324438, исправлено в 27.3) — стилями её не лечить. */
+  .top-glass { position: absolute; inset: 0 0 auto; height: var(--safe-top); z-index: var(--z-glass); pointer-events: none; transition: background-color var(--dur); }
+  /* ПК: край стекла мягкий, как soft scroll edge iOS 26: сплошное до низа кнопок, ниже растворяется. */
   @media (min-width: 1024px) {
+    .top-glass {
+      --glass-solid: calc(var(--header-edge) - .5rem); --glass-fade: 1.5rem;
+      height: calc(var(--glass-solid) + var(--glass-fade));
+      background: color-mix(in srgb, var(--color-ground) 60%, transparent);
+      -webkit-backdrop-filter: saturate(180%) blur(12px); backdrop-filter: saturate(180%) blur(12px);
+      --glass-mask: linear-gradient(#000 var(--glass-solid),
+        rgb(0 0 0 / .9) calc(var(--glass-solid) + var(--glass-fade) * .15), rgb(0 0 0 / .72) calc(var(--glass-solid) + var(--glass-fade) * .3),
+        rgb(0 0 0 / .45) calc(var(--glass-solid) + var(--glass-fade) * .5), rgb(0 0 0 / .22) calc(var(--glass-solid) + var(--glass-fade) * .7),
+        rgb(0 0 0 / .08) calc(var(--glass-solid) + var(--glass-fade) * .85), transparent calc(var(--glass-solid) + var(--glass-fade)));
+      -webkit-mask-image: var(--glass-mask); mask-image: var(--glass-mask);
+    }
+    /* Над полосой `.top-glass` кнопкам своё размытие не нужно: под ними уже размыто, а каждый backdrop-filter — свой слой. */
+    .app-shell > .header { --frost-blur: none; }
+    body:not(.surface-partner, .surface-chat, .surface-mail, .surface-pay, .surface-tasks, .chat-open) > .top-glass.is-scrolled { --glass-fade: 2.75rem; }
+    /* В покое под стеклом пусто: размытия нет, стеклом становится, когда страница уехала под шапку. `:where` — чтобы цвет окна, колеса и
+       фото ниже был сильнее. */
+    :where(body:not(.surface-partner, .surface-chat, .surface-mail, .surface-pay, .surface-tasks, .chat-open, .chats-wide)) > .top-glass:not(.is-scrolled) {
+      -webkit-backdrop-filter: none; backdrop-filter: none; }
+    body.surface-partner > .top-glass, body.surface-chat > .top-glass, body.surface-mail > .top-glass, body.surface-pay > .top-glass,
+    body.surface-tasks > .top-glass { --glass-solid: max(0px, calc(var(--safe-top) - .75rem)); --glass-fade: min(.75rem, var(--safe-top)); }
     body.chats-wide > .top-glass, body.chats-wide > .top-glass.is-scrolled { --glass-solid: var(--header-edge); --glass-fade: 0px; }
   }
   html.is-embedded .top-glass { display: none; }
   @media (max-width: 1023.98px) {
     body.chat-open.app-shell > .app-scroll { --stick-top: 0px; padding-top: 0; }
-    body.chat-open > .top-glass { --glass-solid: var(--chat-top); }
   }
   /* Открыто окно: под часами полоса цвета подложки (--top-tone), без растушёвки. */
   html.top-tone .top-glass { display: block; height: var(--safe-top); background: var(--top-tone);
@@ -6165,7 +6165,6 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
     body.chat-open.chat-with-car { --chat-top: calc(var(--chat-head-h) + 3.25rem); }
     .chat-page::before { display: none; }
     .chat-head { --chat-b: var(--hit); flex-wrap: wrap; row-gap: .5rem; }
-    html:not(.is-embedded) .chat-head { --frost-blur: none; } /* под ней полоса `.top-glass`, как у шапки */
     .chat-head > .chat-car { order: 9; flex: 1 0 100%; padding-block: .25rem; }
     .chat-head:has(> .chat-car) > .chat-who { margin-inline: auto; }
   }
