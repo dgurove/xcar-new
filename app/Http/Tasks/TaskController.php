@@ -406,7 +406,8 @@ final class TaskController
         if ($t->due_at->isPast()) {
             $s = (int) $t->due_at->diffInSeconds(now(), true);
 
-            return [$span($s), $s > self::STALE ? 'text-danger' : 'text-ink'];
+            // «Принять по нашей цене» красное с первой минуты (24.12.2026, владелец: «чтобы красным горела»).
+            return [$span($s), $s > self::STALE || $t->kind === Kind::AcceptAgreed ? 'text-danger' : 'text-ink'];
         }
         $at = $t->due_at->copy()->setTimezone('Europe/Moscow');
         $now = now('Europe/Moscow');

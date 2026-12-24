@@ -71,7 +71,10 @@
     // Открыли на письме (`?at=`, «Ответить» из «Ждут ответа» на парковке, 16.11.2026: по Skoda Rapid ответ из блока ч.1 уходил в
     // ветку ч.3 — последнего письма машины) — отвечаем на него, а не на самое новое.
     $atLetter = is_int($focus) ? $messages->first(fn (Message $m) => $m->id === $focus && ! $own($m)) : null;
-    $replyTo = $reply && $replyOpen ? ($atLetter ?? $pool->last(fn (Message $m) => ! $own($m)) ?? $pool->last()) : null;
+    $replyTo = $reply && $replyOpen ? ($atLetter ?? $pool->last(fn (Message $m) => ! $own($m) && ! $service($m)) ?? $pool->last(fn (Message $m) => ! $own($m)) ?? $pool->last()) : null;
+    // «Ещё файлы к письму» своего ответа не держат (24.12.2026, Dongfeng Y-001-523353/25/1: переслали двумя частями, и «Ответить»
+    // открывало окно без редактора) — отвечаем на само письмо.
+    $replyTo = $replyTo && isset($continued[$replyTo->id]) ? $messages->firstWhere('id', $continued[$replyTo->id]) : $replyTo;
     // Окно открыли сразу на ответ — редактор у этого письма открыт, оно раскрыто (готовый текст — только в ответ, не в пересылку).
     $editor = null;
     if ($replyTo) {

@@ -48,4 +48,12 @@ abstract class TestCase extends BaseTestCase
         }
         PassportScanController::resyncFor($user->fresh(), $user, app(SyncDealInvoices::class));
     }
+
+    /**
+     * Поставщику о покупке сообщили (24.12.2026, `SupplierLetters::contacted`): без этого шаг «Письмо о покупке» вперёд не пускает.
+     */
+    protected function supplierTold(\App\Offers\Offer $offer): void
+    {
+        $offer->log(\App\Offers\OfferEventType::Note, null, ['text' => 'Поставщику сообщили без письма', 'by_hand_template' => 0]);
+    }
 }

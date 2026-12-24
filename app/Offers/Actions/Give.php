@@ -22,6 +22,7 @@ use App\Offers\OfferEvent;
 use App\Offers\OfferEventType;
 use App\Offers\OfferNumber;
 use App\Offers\OfferState;
+use App\Offers\SupplierLetters;
 use App\Offers\Parallels;
 use App\Offers\VendorInterest;
 use App\Support\Money;
@@ -443,7 +444,8 @@ final class Give
         if (! $previous || $previous->scheme !== $deal->scheme || (int) $previous->cost !== (int) $deal->cost || $previous->ownerPrice() !== $deal->ownerPrice()) {
             return $offer;
         }
-        $broken = OfferEvent::supplierTalkBroken($offer->id, $agreed->id);
+        // Согласие без единого письма поставщику — отметка по ошибке (24.12.2026, `SupplierLetters::contacted`): дальше её не несём.
+        $broken = OfferEvent::supplierTalkBroken($offer->id, $agreed->id) || ! SupplierLetters::contacted($offer);
 
         return $broken ? $offer : ($this->enter)($offer, $exit->to, $by, ['label' => 'Поставщик согласовал '.$agreed->created_at->format('d.m')], $exit);
     }

@@ -133,6 +133,7 @@ final class Now
             // Срок поставщика вышел (`Tasks\Sources\SupplierPay`): платит менеджер — узнать у него, а не проверять выписку.
             $this->todo === 'supplier-pay' => 'Узнать об оплате счёта',
             in_array($this->task->kind, [Kind::PayCheck, Kind::FeeCheck], true) => $this->task->kind->label(),
+            $this->task->kind === Kind::AcceptAgreed => $this->task->kind->label(),
             $stage !== null => DealTabs::TODO_TITLES[$stage] ?? $title,
             // «Написать поставщику: проявить интерес» — в шаге хватает самого дела.
             str_starts_with($this->todo, 'letter-agree:') || str_starts_with($this->todo, 'letter:') => mb_ucfirst(trim(last(explode(':', $title)))),

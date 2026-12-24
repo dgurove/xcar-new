@@ -10,23 +10,23 @@ use App\Offers\Giving;
 use App\Offers\Events\CounterAnswered;
 use App\Offers\Offer;
 use App\Offers\OfferEventType;
+use App\Offers\OfferState;
 use App\Users\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Ответ менеджера на контрпредложение (26.10.2026). «Согласен» — цена подтверждения становится ценой админа и машина
- * сразу его: «Принять» от имени того, кто предложил (`AcceptBid`), деньги сделки — по умолчанию, админ правит их в сделке.
- * При идущей сделке (резерв, 19.11.2026) — передача ему полностью через `Give`, прежняя отменяется.
- * Цену назвал админ сам — согласия «не выше закупочной» второй раз не спрашиваем. «Отказаться» — подтверждение снимается
+ * Ответ менеджера на контрпредложение (26.10.2026). «Согласен» — цена подтверждения становится ценой админа, приём закрыт, а
+ * машина ждёт «Принять» в «Есть подтверждения» (24.12.2026, владелец по Z691/046/10462/26: сделка открылась ночью сама, и письмо
+ * поставщику никто не написал: «админ снова прожимает там принять, и как обычно отправляем письмо»; `Bid::AGREED_SQL`, задача
+ * `Sources\AgreedBids`). При идущей сделке (резерв, 19.11.2026) — сразу передача ему полностью через `Give`, прежняя отменяется,
+ * согласия «не выше закупочной» второй раз не спрашиваем. «Отказаться» — подтверждение снимается
  * (19.11.2026, владелец: «остаётся его цена — как-то неправильно»; прежде оставалось по своей цене), и после конца приёма тоже:
  * отказ — его ответ, а не отзыв в приёме (`WithdrawBid` после приёма не пускает). Ответить можно и после конца приёма, пока машину никому не отдали. `$staff` — админ отвечает за менеджера
  * (28.10.2026, владелец: «устно подтвердил»): в «Истории» — «за менеджера», админам уведомление не нажавшему.
  */
 final class AnswerCounter
 {
-    public function __construct(private AcceptBid $accept) {}
-
     public function __invoke(Bid $bid, User $manager, bool $agree, ?User $staff = null): Bid
     {
         if ($staff) {
@@ -35,7 +35,7 @@ final class AnswerCounter
         } elseif ($bid->user_id !== $manager->id) {
             throw ValidationException::withMessages(['counter' => 'Это чужое подтверждение']);
         }
-        // «Согласен» открывает сделку — замороженному нельзя (01.12.2026, `Freezes`), «Отказаться» — можно.
+        // «Согласен» ведёт в сделку — замороженному нельзя (01.12.2026, `Freezes`), «Отказаться» — можно.
         if (! $staff && $agree) {
             \App\Offers\Debts\Freezes::guard($manager, 'counter');
         }
@@ -56,12 +56,18 @@ final class AnswerCounter
 
                 return;
             }
+            if (! $offer->deal()->exists() && ! in_array($offer->state, [OfferState::Draft, OfferState::Gallery, OfferState::Open], true)) {
+                throw ValidationException::withMessages(['counter' => 'Контрпредложение уже не действует']);
+            }
             // Согласился сам — новость для админа (`revised_at`, «Новые» во вкладке «Есть подтверждения»).
             $bid->update(['amount' => $amount, 'counter_state' => CounterState::Accepted, 'counter_remind_at' => null] + ($staff ? [] : ['revised_at' => now()]));
             $offer->log(OfferEventType::Counter, $staff ?? $manager, ['bid_id' => $bid->id, 'amount' => $amount, 'state' => 'accepted', ...$for]);
-            $scheme = DealScheme::resolve($offer, null);
             if (! $offer->deal()->exists()) {
-                ($this->accept)($bid, $bid->counterBy ?? $manager, scheme: $scheme, loss: true);
+                // Договорились — другие больше не подтверждают. «Приём закрыт» отдельно не шлём: о согласии уже сказали.
+                if ($offer->bidsOpen()) {
+                    $at = now()->startOfSecond();
+                    $offer->forceFill(['bids_close_at' => $at, 'bids_closed_notified_for' => $at])->save();
+                }
 
                 return;
             }
@@ -69,7 +75,7 @@ final class AnswerCounter
             // прежняя сделка отменяется. Не пустило (машина уже в гараже, гараж не включён…) — цена новая, согласие записано,
             // админам — передать руками; менеджер ошибки не видит, его ответ принят.
             try {
-                app(Give::class)(Giving::bid($bid, scheme: $scheme, loss: true), $bid->counterBy ?? $staff ?? $manager);
+                app(Give::class)(Giving::bid($bid, scheme: DealScheme::resolve($offer, null), loss: true), $bid->counterBy ?? $staff ?? $manager);
             } catch (ValidationException $e) {
                 $stuck = collect($e->errors())->flatten()->first() ?: 'не вышло';
             }

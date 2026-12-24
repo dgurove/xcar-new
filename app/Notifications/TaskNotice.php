@@ -20,6 +20,9 @@ final class TaskNotice extends Notice
 
     public const OVERDUE = 'overdue';
 
+    /** Каждое утро, пока не сделано (`Tasks\Actions\TickTasks::remind`). */
+    public const WAITING = 'waiting';
+
     public const DONE = 'done';
 
     public const CANCELLED = 'cancelled';
@@ -46,6 +49,7 @@ final class TaskNotice extends Notice
             self::PASSED => 'Вам передали задачу',
             self::ASSIGNED => 'Вам поручили',
             self::OVERDUE => 'Срок задачи вышел',
+            self::WAITING => 'Задача ещё не сделана',
             self::DONE => 'Поручение выполнено',
             self::CANCELLED => 'Поручение отменено',
             default => 'Срочная задача',

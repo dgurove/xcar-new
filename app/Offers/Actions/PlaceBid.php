@@ -54,6 +54,10 @@ final class PlaceBid
             if (! $offer->bidsOpen() && ! $offer->canBidInDeal($by)) {
                 throw ValidationException::withMessages(['amount' => 'Приём подтверждений закрыт']);
             }
+            // Согласился на нашу цену (`Bid::agreed`), а приём открыли снова — заново не подтверждает.
+            if ($offer->bids()->where('state', BidState::Active)->where('user_id', $by->id)->where('ours', false)->get()->contains(fn (Bid $b) => $b->agreed())) {
+                throw ValidationException::withMessages(['amount' => 'Цена уже согласована, ждёт решения']);
+            }
             if ($kind === BidKind::Garage) {
                 if (! $offer->garageAllowedFor($by)) {
                     throw ValidationException::withMessages(['amount' => 'Это ТС в гараж не берут']);

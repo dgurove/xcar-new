@@ -28,7 +28,8 @@
 {{-- С подтверждением — и событием give-bid-{id}:open (главная кнопка шторки строки подтверждения, 19.11.2026). --}}
 <div class="contents" data-controller="sheet give-to" data-action="{{ $bid ? 'give-bid-'.$bid->id : 'give-'.$n }}:open@window->sheet#open people:away->give-to#garage">
     {{ $slot }}
-    <x-ui.sheet :id="$id" :title="$title" tall>
+    {{-- «За менеджера: согласен» открывает её сразу (`Admin\BidController::answerCounter`). --}}
+    <x-ui.sheet :id="$id" :title="$title" tall :open="session('open_sheet') === $id">
         {{-- Отдают из «Отказ от сделки…» и сервер вернул ошибку (03.12.2026): причина — снова с формой (`refuse_controller`). --}}
         @if (old('_sheet') === $id && filled(old('refuse.why')))
             <template data-refuse-old data-why="{{ old('refuse.why') }}" data-note="{{ old('refuse.note') }}" data-say="{{ old('refuse.say') }}"></template>

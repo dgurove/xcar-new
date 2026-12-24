@@ -5,7 +5,7 @@ namespace App\Offers\Events;
 use App\Offers\Bid;
 use Illuminate\Foundation\Events\Dispatchable;
 
-/** Менеджер ответил на контрпредложение: согласился (сделка уже открыта) или отказался. */
+/** Менеджер ответил на контрпредложение: согласился (ждёт «Принять», у резерва сделка уже его) или отказался. */
 final class CounterAnswered
 {
     use Dispatchable;

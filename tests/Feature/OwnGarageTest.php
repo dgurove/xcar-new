@@ -78,6 +78,7 @@ class OwnGarageTest extends TestCase
         // Письмо пришло — согласие проходит само, дальше письмо о покупке.
         $this->press($offer, $deal, 'Письмо поставщика пришло');
         $this->assertSame('Письмо о покупке', $this->position($offer)->stage->name);
+        $this->supplierTold($offer);
         $this->press($offer, $deal, 'Поставщик согласовал');
 
         // Шаги менеджера — наш ход, ответы жмёт сотрудник.
@@ -100,6 +101,7 @@ class OwnGarageTest extends TestCase
     public function test_alfa_own_garage_goes_garage_branch_by_itself(): void
     {
         [$offer, $deal] = $this->own(Preset::Alfa, 'Альфа тест', 'Письмо о покупке');
+        $this->supplierTold($offer);
         $this->press($offer, $deal, 'Поставщик согласовал');
         $this->assertSame('Подтверждение покупки, в гараж', $this->position($offer)->stage->name);
     }

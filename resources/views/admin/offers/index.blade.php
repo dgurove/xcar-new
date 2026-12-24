@@ -21,8 +21,8 @@
         \App\Http\Admin\OfferController::summary($preset) !== null => $offers->getCollection()->groupBy(fn ($o) => 'tab:'.\App\Offers\OfferTabs::of($o)),
         // «Предложения из закупок» — подгруппами по вкладке, где машина Каркаде стояла бы (24.11.2026).
         $preset === \App\Http\Admin\OfferController::CARCADE_TAB => $offers->getCollection()->groupBy(fn ($o) => 'tab:'.(\App\Offers\OfferTabs::carcade()[$o->id] ?? \App\Offers\OfferTabs::OTHER)),
-        // «Поставщик ответил» (3, интерес без сделки) — первой, как в порядке запроса (`OfferController::PICK_ORDER`).
-        $preset === 'bids' && $admin => $offers->getCollection()->groupBy(fn ($o) => OfferController::pickGroup($o))->sortBy(fn ($list, $key) => $key === 3 ? -1 : $key),
+        // «Согласились на нашу цену» (5) и «Поставщик ответил» (3, интерес без сделки) — первыми, как в порядке запроса (`OfferController::PICK_ORDER`).
+        $preset === 'bids' && $admin => $offers->getCollection()->groupBy(fn ($o) => OfferController::pickGroup($o))->sortBy(fn ($list, $key) => [5 => -2, 3 => -1][$key] ?? $key),
         $preset === 'estimating' => $offers->getCollection()->groupBy(fn ($o) => 'est'.OfferController::estimateGroup($o))->sortKeys(),
         // На парковке — первыми; группы с подписью, только когда такие есть (`OfferController::PARK_GROUPS`).
         in_array($preset, OfferController::PARK_TABS, true) && $admin && $offers->getCollection()->contains(fn ($o) => OfferController::parkGroup($o) < 2)

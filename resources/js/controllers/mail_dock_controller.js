@@ -12,6 +12,7 @@ export default class extends Controller {
         if (!this.chain) return;
         this.sync = () => this.update();
         this.chain.addEventListener('toggle', this.sync, true);
+        this.chain.addEventListener('turbo:frame-load', this.sync);
         this.observer = new MutationObserver(this.sync);
         this.observer.observe(this.chain, { subtree: true, attributes: true, attributeFilter: ['open'] });
         this.onResize = () => this.fill();
@@ -22,6 +23,7 @@ export default class extends Controller {
 
     disconnect() {
         this.chain?.removeEventListener('toggle', this.sync, true);
+        this.chain?.removeEventListener('turbo:frame-load', this.sync);
         this.observer?.disconnect();
         removeEventListener('resize', this.onResize);
     }
@@ -45,7 +47,8 @@ export default class extends Controller {
 
     update() {
         const d = this.current;
-        this.element.hidden = !d;
+        // Под письмом открыт ответ — плашки нет, как в Mail iOS: она ложилась на «Отправить» (24.12.2026). «Отмена» её вернёт.
+        this.element.hidden = !d || !!d.querySelector('turbo-frame[id^="reply-pane-"] form');
         if (!d || !this.hasArchiveTarget) return;
         // «В архив» — форма письма вне меню; ветка уже в архиве — «Вернуть из архива». Формы нет — кнопки нет.
         const form = d.querySelector(':scope > .letter-acts form[data-mail-act="archive"]');

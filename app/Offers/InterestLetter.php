@@ -141,7 +141,7 @@ final class InterestLetter
     }
 
     /** Наши ушедшие письма (сбой отправки — не в счёт). */
-    private static function ours()
+    public static function ours()
     {
         return Message::where('direction', Direction::Out->value)
             ->where(fn ($q) => $q->whereNull('send_state')->orWhere('send_state', '!=', SendState::Failed->value));

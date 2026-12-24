@@ -225,6 +225,16 @@ class Outcome extends Model
     }
 
     /**
+     * С «Письма о покупке» вперёд по маршруту — только когда поставщик о нас знает (`SupplierLetters::contacted`). Отказ поставщика и
+     * возврат в продажу не держим.
+     */
+    public function needsSupplierContact(): bool
+    {
+        return $this->from && Position::letterAction($this->from)[0] === 'interest'
+            && $this->to && ! $this->to->block?->isDeadEnd() && ! in_array($this->to->offer_state, [OfferState::Open, OfferState::Draft, OfferState::Cancelled, OfferState::Archived], true);
+    }
+
+    /**
      * «Подтверждение принято» — исход, которым маршрут догоняет «Отдать» (`Give`). Кнопкой его не жмут: сделку заводит
      * только «Отдать» или «Принять» у подтверждения, иначе предложение уходит «в сделку» без сделки и менеджера.
      */

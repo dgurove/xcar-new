@@ -3,8 +3,10 @@
 namespace App\Tasks\Sources;
 
 use App\Billing\Bank\Transaction;
+use App\Offers\Bid;
 use App\Offers\Estimate;
 use App\Offers\InterestState;
+use App\Offers\Offer;
 use App\Purchases\Purchase;
 use App\Purchases\PurchaseState;
 use App\Tasks\Draft;
@@ -117,7 +119,9 @@ final class Batches
                 ->groupBy('offer_estimates.offer_id')->selectRaw('offer_estimates.offer_id, min(offer_estimates.updated_at) as since')->toBase(),
             // «Есть подтверждения», приём закрыт — выбрать (шаг «Выбор подтверждения»). Черновики после приёма без подтверждений стоят
             // на том же шаге — это «Без подтверждений», не здесь.
-            Kind::BatchBids => self::tab('bids')->where('o.bids_close_at', '<=', now())->selectRaw('i.offer_id, o.bids_close_at as since'),
+            // Согласился на нашу цену — своя срочная задача (`Sources\AgreedBids`).
+            Kind::BatchBids => self::tab('bids')->where('o.bids_close_at', '<=', now())
+                ->whereNotIn('o.id', Offer::query()->whereRaw(Bid::AGREED_SQL)->select('offers.id')->toBase())->selectRaw('i.offer_id, o.bids_close_at as since'),
             // Новый интерес менеджера к машине, что сейчас в галерее (окно не кончилось; прошлые отклики не копим).
             Kind::BatchGallery => DB::table('interests as x')->join('offers as o', 'o.id', '=', 'x.offer_id')->where('x.state', InterestState::New->value)
                 ->where('o.gallery_until', '>', now())->whereNotIn('o.state', ['archived', 'cancelled', 'sold', 'delivered', 'garage'])

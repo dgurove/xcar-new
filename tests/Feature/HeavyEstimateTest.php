@@ -311,7 +311,7 @@ class HeavyEstimateTest extends TestCase
 
         $d = $this->draft('Howo', '5691/046/00924/26');
         app(AskEstimates::class)($d, [$this->roma], $this->admin, exclusive: 5);
-        app(UpdateOffer::class)($d->fresh(), ['asking_price' => 800000], $this->admin);
+        app(UpdateOffer::class)($d->fresh(), ['asking_price' => 950000], $this->admin);
         app(ChangeOfferState::class)($d->fresh(), OfferState::Open, $this->admin);
         $this->assertTrue($opens($d)->gt(now()));
         $this->actingAs($this->admin)->post('http://crm.xcar.localhost/offers/'.$d->number.'/exclusive-off')->assertSessionHasNoErrors();

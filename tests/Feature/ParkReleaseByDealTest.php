@@ -70,6 +70,7 @@ class ParkReleaseByDealTest extends TestCase
         DB::table('park_vehicles')->where('id', $vehicle->id)->update(['car_id' => $offer->car_id]);
         $deal = app(AcceptBid::class)(app(PlaceBid::class)($offer->fresh(), $this->manager, 1200000), $this->admin, 50000,
             scheme: DealScheme::Insurer, ownerPrice: 900000);
+        $this->supplierTold($offer);
 
         return [$offer->fresh(), $deal, $vehicle->fresh(), $yard];
     }

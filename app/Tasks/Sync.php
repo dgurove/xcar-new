@@ -12,6 +12,7 @@ use App\Tasks\Sources\Batches;
 use App\Tasks\Sources\Deals;
 use App\Tasks\Sources\Garage;
 use App\Tasks\Sources\Managers;
+use App\Tasks\Sources\AgreedBids;
 use App\Tasks\Sources\NewPrice;
 use App\Tasks\Sources\SupplierPay;
 use App\Tasks\Sources\Money;
@@ -116,6 +117,7 @@ final class Sync
             ...Money::drafts($ids),
             ...Unsorted::drafts($ids),
             ...NewPrice::drafts($ids),
+            ...AgreedBids::drafts($ids),
             ...SupplierPay::drafts($ids),
             // Пачки — у полной сборки; у `only` — после ответа (`looseLater`).
             ...($batches && $ids === null ? Batches::drafts() : []),
@@ -169,7 +171,7 @@ final class Sync
             }
             $task = Task::create($fields + ['key' => $key, 'kind' => $draft->kind, 'origin' => Task::SYSTEM,
                 // Срок уже вышел, когда задача только открылась (после простоя или первой сверки), — пуша о просрочке не будет.
-                'overdue_sent_at' => isset($fields['due_at']) && $fields['due_at']?->isPast() ? now() : null]);
+                'overdue_sent_at' => isset($fields['due_at']) && $fields['due_at']?->lte(now()) ? now() : null]);
             $task->users()->sync($users);
             $stats['opened']++;
             array_push($touched, ...$users);
@@ -249,8 +251,8 @@ final class Sync
         };
 
         // Просроченной задача не рождается (22.12.2026: 66 из 361 — «7 дней» с первой минуты): дело стало нашим, когда она открылась, —
-        // норма с этого момента. Письмо поставщика ждёт с прихода, у дела менеджера срок свой.
-        if ($due && ! in_array($draft->kind, [Kind::Reply, Kind::PickupMail, Kind::Manager], true) && $due->lt($created)) {
+        // норма с этого момента. Письмо поставщика ждёт с прихода, у дела менеджера срок свой, согласие на нашу цену красное сразу.
+        if ($due && ! in_array($draft->kind, [Kind::Reply, Kind::PickupMail, Kind::Manager, Kind::AcceptAgreed], true) && $due->lt($created)) {
             $norm = $owners->norm($draft->kind);
             $due = Due::of($norm === 'step' ? 'd1' : $norm, $created);
         }

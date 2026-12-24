@@ -75,6 +75,7 @@ class RefusalTest extends TestCase
             app(PlaceBid::class)($offer->fresh(), $m, 1000000);
         }
         $deal = app(AcceptBid::class)(app(PlaceBid::class)($offer->fresh(), $taker, 1000000), $this->admin, scheme: DealScheme::Prime);
+        $this->supplierTold($offer);
         app(TakeExit::class)($offer->fresh(), $this->position($offer)->stage->exits->firstWhere('label', 'Поставщик согласовал'), Actor::Staff, $this->admin);
         $this->assertSame('Согласие менеджера', $this->position($offer)->stage->name);
 

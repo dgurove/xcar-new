@@ -8,6 +8,7 @@ use App\Mail\Scope;
 use App\Mail\SendState;
 use App\Offers\Listeners\MarkSupplierLetter;
 use App\Workflow\Position;
+use App\Workflow\Track;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -22,10 +23,35 @@ use Illuminate\Support\Collection;
  *   разобраться). Порядок с нашим письмом не важен (10.12.2026, владелец: «прислали счёт —
  *   значит реквизиты у них есть»), письмо с одним файлом без слов счёта — не счёт (17.11.2026, ЭПТС у 5491/046/00861/26);
  * - `isStepLetter` — наше письмо засчитывается письмом шага, `stepLetter` — последнее такое после входа в шаг.
+ * - `contacted` — поставщику вообще писали: без этого «Письмо о покупке» вперёд не пройти (`Workflow\Actions\TakeExit`).
  * Пересчёт шага по этим ответам — `Workflow\Actions\SyncSupplierStep`.
  */
 final class SupplierLetters
 {
+    /**
+     * Поставщик о нашем интересе знает (24.12.2026, владелец по Z691/046/10462/26: «Спросить менеджера и запланировать письмо» прошло
+     * шаг как «Поставщик согласовал», а Альфе никто не писал четыре дня): ему ушло любое наше письмо по машине (и доп. запрос; сбой и
+     * возврат — нет), сотрудник отметил «сообщили сами» (`SkipLetter`) или он сам ответил после начала сделки — объявление о лоте,
+     * которым машина к нам пришла, не ответ.
+     */
+    public static function contacted(Offer $offer): bool
+    {
+        // Шаг своё письмо уже знает (`Position::letterStatus`): засчитано, сообщили сами, переписка была до сделки.
+        $payload = $offer->position(Track::Sale)?->payload ?? [];
+        $bounced = isset($payload['letter_bounced']) ? (int) ($payload['letter_id'] ?? 0) : 0;
+        if ((! $bounced && (isset($payload['letter_at']) || isset($payload['letter_skip'])))
+            || OfferEvent::where('offer_id', $offer->id)->where('type', OfferEventType::Note->value)->whereNotNull('payload->by_hand_template')->exists()) {
+            return true;
+        }
+        if (InterestLetter::ours()->whereKeyNot($bounced)->whereHas('thread', fn ($q) => $q->where('offer_id', $offer->id))->with('addresses')->oldest('id')->get()
+            ->contains(fn (Message $m) => InterestLetter::toSupplier($m, $offer))) {
+            return true;
+        }
+        $since = Deal::where('offer_id', $offer->id)->min('created_at') ?? $offer->position(Track::Sale)?->entered_at;
+
+        return $since && self::replies($offer, Carbon::parse($since), handled: false)->contains(fn (Message $m) => ! InsurerReplies::announces($m));
+    }
+
     /** Ответ поставщика: входящее ящика продаж, от поставщика (или пересылка сотрудника), не автоответ, есть слова или файлы. */
     public static function isReply(Message $message): bool
     {

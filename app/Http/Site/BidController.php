@@ -75,7 +75,7 @@ class BidController
         return response()->json(['zone' => $amount ? $offer->bidZone($amount) : 'ok']);
     }
 
-    /** Ответ на контрпредложение: «Согласен» — сразу сделка, «Отказаться» — подтверждение по своей цене. */
+    /** Ответ на контрпредложение: «Согласен» — цена принята, машина ждёт решения (резерву — сразу сделка), «Отказаться» — подтверждение снимается. */
     public function answerCounter(Request $request, Bid $bid, AnswerCounter $answer)
     {
         $agree = $request->boolean('agree');
@@ -85,7 +85,7 @@ class BidController
         $deal = $bid->offer->deal()->first();
         $mine = $deal && $deal->buyer_id === $request->user()->id;
 
-        return $agree ? redirect($mine ? $deal->href() : '/offers/'.$bid->offer->number)->with('toast', $mine ? 'Сделка открыта' : 'Согласие принято')
+        return $agree ? redirect($mine ? $deal->href() : '/offers/'.$bid->offer->number)->with('toast', $mine ? 'Сделка открыта' : 'Согласие принято, ждёт решения')
             : back()->with('toast', 'Отказ принят, подтверждение снято');
     }
 

@@ -96,6 +96,22 @@ class Bid extends Model
     }
 
     /**
+     * Согласился на нашу цену и ждёт «Принять» (24.12.2026, `AnswerCounter`): сам менеджер её уже не меняет и не отзывает, решение за
+     * админом.
+     */
+    public function agreed(): bool
+    {
+        return $this->counter_state === CounterState::Accepted && $this->state === BidState::Active && ! $this->isGarage();
+    }
+
+    /**
+     * Предложения, где менеджер согласился на нашу цену, а сделки ещё нет: первая группа «Есть подтверждения» и срочная задача
+     * (`Sources\AgreedBids`) — одним условием.
+     */
+    public const AGREED_SQL = "(offers.state in ('open', 'draft', 'gallery') and exists (select 1 from bids ab where ab.offer_id = offers.id and ab.state = 'active'"
+        ." and ab.counter_state = 'accepted' and ab.kind <> 'garage') and not exists (select 1 from deals ad where ad.offer_id = offers.id and ad.closed_at is null and not ad.parallel))";
+
+    /**
      * Отказался от контрпредложения — админу «отказался от N» в строке. Отказ снимает подтверждение (`AnswerCounter`: Withdrawn) —
      * до 24.11.2026 тут ждали Active, и строка говорила голое «отозвано».
      */

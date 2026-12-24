@@ -47,6 +47,10 @@ final class ReviseBid
             if ($bid->state !== BidState::Active || ! in_array($bid->kind, [BidKind::Buyer, BidKind::Garage], true)) {
                 throw ValidationException::withMessages(['amount' => 'Изменить можно только подтверждение, что ждёт решения']);
             }
+            // Согласился на нашу цену — сам её не меняет (24.12.2026, `AnswerCounter`): машина ждёт «Принять».
+            if (! $staff && $bid->agreed()) {
+                throw ValidationException::withMessages(['amount' => 'Цена уже согласована, ждёт решения']);
+            }
             if ($kind === BidKind::Garage) {
                 if (! $staff && ! $offer->garageAllowedFor($by)) {
                     throw ValidationException::withMessages(['amount' => 'Это ТС в гараж не берут']);

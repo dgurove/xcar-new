@@ -54,6 +54,7 @@ class GaragePayerSwitchTest extends TestCase
         app(EnterStage::class)($offer, Stage::where('workflow_id', $workflow->id)->where('name', 'Приём подтверждений')->firstOrFail());
         $bid = app(PlaceBid::class)($offer->fresh(), $manager, null, null, BidKind::Garage);
         $old = app(AcceptBid::class)($bid, $admin, scheme: DealScheme::Insurer);
+        $this->supplierTold($offer);
         // Прежняя «платим мы» с менеджером (до 03.12.2026 окно «Принять» ставило «Мы» само) — её и переводят.
         $old->forceFill(['garage_payer' => GaragePayer::Us, 'buyer_later' => false])->save();
 

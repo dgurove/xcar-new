@@ -87,6 +87,7 @@ class TBankConsentTest extends TestCase
         app(EnterStage::class)($offer, Stage::where('workflow_id', $vendor->fresh()->workflow(Track::Sale)->id)->where('name', 'Приём подтверждений')->firstOrFail());
         $letter && $this->tbankLetter($offer);
         $deal = app(AcceptBid::class)(app(PlaceBid::class)($offer->fresh(), $this->manager, 600000), $this->admin, 0, scheme: DealScheme::OwnerDkp);
+        $this->supplierTold($offer);
 
         return [$offer->fresh(), $deal->fresh()];
     }

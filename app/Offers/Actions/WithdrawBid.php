@@ -17,6 +17,9 @@ final class WithdrawBid
         if ($bid->state === BidState::Active && ! $bid->offer->bidsOpen() && ! $bid->offer->canBidInDeal($by)) {
             throw ValidationException::withMessages(['bid' => 'Приём закрыт, подтверждение уже нельзя отозвать']);
         }
+        if ($bid->agreed()) {
+            throw ValidationException::withMessages(['bid' => 'Цена уже согласована, подтверждение не отозвать']);
+        }
         if ($bid->state === BidState::Active) {
             $bid->update(['state' => BidState::Withdrawn]);
             $bid->offer->log(OfferEventType::BidWithdrawn, $by, ['bid_id' => $bid->id]);

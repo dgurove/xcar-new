@@ -42,6 +42,8 @@ enum Kind: string
     // «Новая цена продажи» (20.12.2026): машина снята с витрины после отказа менеджера по новой закупочной — срочно назначить цену или
     // отказаться (`Sources\NewPrice`, `Offers\Actions\AskNewPrice`).
     case NewPrice = 'new_price';
+    // «Принять по нашей цене» (24.12.2026): менеджер согласился на контрпредложение, сделку открывает человек (`Sources\AgreedBids`).
+    case AcceptAgreed = 'accept_agreed';
     // Пачки — одно дело над многими машинами одной задачей с числом (`BATCHES`, `Sources\Batches`).
     case BatchUnpriced = 'batch_unpriced';
     case BatchEstimates = 'batch_estimates';
@@ -71,7 +73,7 @@ enum Kind: string
     public function turn(): int
     {
         return match ($this) {
-            self::TakeApprove, self::NewPrice, self::Unsorted => 0,
+            self::TakeApprove, self::NewPrice, self::AcceptAgreed, self::Unsorted => 0,
             self::Reprice => 1,
             self::Reply => 2,
             self::PickupMail => 3,
@@ -113,6 +115,7 @@ enum Kind: string
             self::Step => 'Прочее по сделкам',
             self::Unsorted => 'Разобрать письма',
             self::NewPrice => 'Новая цена продажи',
+            self::AcceptAgreed => 'Принять по нашей цене',
             self::BatchUnpriced => 'Оценить предложения',
             self::BatchEstimates => 'Проверить оценки',
             self::BatchPriced => 'Опубликовать предложения',
@@ -193,7 +196,7 @@ enum Kind: string
             self::LinkFailed => 'alert',
             self::Reward => 'reward',
             self::BatchBids => 'bids',
-            self::TakeApprove => 'approve',
+            self::TakeApprove, self::AcceptAgreed => 'approve',
             self::Extra => 'attach',
             self::Payout, self::BatchStatement => 'bank',
             self::Request, self::BatchPurchase => 'purchase',
@@ -217,7 +220,7 @@ enum Kind: string
     /** Срочная по виду: пуш сразу (каждая задача ещё может быть срочной сама — письмо интереса, отказ поставщика). */
     public function urgent(): bool
     {
-        return $this === self::TakeApprove || $this === self::NewPrice;
+        return in_array($this, [self::TakeApprove, self::NewPrice, self::AcceptAgreed], true);
     }
 
     /**
@@ -257,6 +260,7 @@ enum Kind: string
             self::Reward => 'reward',
             self::Unsorted => 'unsorted',
             self::NewPrice => 'refused',
+            self::AcceptAgreed => 'bids',
             default => null,
         };
     }

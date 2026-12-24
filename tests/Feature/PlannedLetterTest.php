@@ -14,6 +14,7 @@ use App\Offers\Offer;
 use App\Offers\OfferState;
 use App\Offers\PlannedLetter;
 use App\Offers\PlannedLetters;
+use App\Offers\SupplierLetters;
 use App\Users\Role;
 use App\Users\User;
 use App\Vendors\Vendor;
@@ -67,6 +68,7 @@ class PlannedLetterTest extends TestCase
         $this->offer->viewers()->create(['user_id' => $this->manager->id, 'opens_at' => now()]);
         app(EnterStage::class)($this->offer, Stage::where('workflow_id', $vendor->fresh()->workflow(Track::Sale)->id)->where('name', 'Приём подтверждений')->firstOrFail());
         $this->deal = app(AcceptBid::class)(app(PlaceBid::class)($this->offer, $this->manager, 1000000), $this->admin, scheme: DealScheme::Prime);
+        $this->supplierTold($this->offer);
     }
 
     private function stage(): Stage
@@ -87,6 +89,53 @@ class PlannedLetterTest extends TestCase
     private function exit(string $label)
     {
         return $this->stage()->exits->firstWhere('label', $label);
+    }
+
+    /**
+     * Поставщику ещё не писали (24.12.2026, Z691/046/10462/26: «Спросить менеджера и запланировать письмо» прошло шаг, а Альфе никто не
+     * писал): ни спросить, ни запланировать; после письма, «сообщили сами» или ответа поставщика — можно.
+     */
+    public function test_step_waits_until_supplier_is_contacted(): void
+    {
+        $this->offer->events()->where('type', 'note')->whereNotNull('payload->by_hand_template')->delete();
+        $offer = $this->offer->fresh();
+        $this->assertFalse(SupplierLetters::contacted($offer));
+        $ask = $this->exit('Поставщик согласовал');
+        foreach ([fn () => $this->plan(), fn () => app(TakeExit::class)($offer, $ask, Actor::Staff, $this->admin)] as $try) {
+            try {
+                $try();
+                $this->fail('прошло без обращения к поставщику');
+            } catch (ValidationException $e) {
+                $this->assertSame('Поставщику ещё не писали', $e->validator->errors()->first('exit'));
+            }
+        }
+        $this->assertSame(0, PlannedLetter::count(), 'план откатился вместе с вопросом');
+        $page = $this->actingAs($this->admin)->get('http://crm.xcar.localhost/offers/'.$offer->number)->assertOk();
+        $page->assertDontSee('Спросить менеджера')->assertSee('Без письма, сообщили сами');
+
+        // Письмо не поставщику не в счёт, поставщику — в счёт.
+        $thread = \App\Mail\Thread::create(['account_id' => $this->account->id, 'subject' => 'x', 'offer_id' => $offer->id]);
+        $write = function (string $to) use ($thread) {
+            $m = Message::create(['account_id' => $this->account->id, 'thread_id' => $thread->id, 'direction' => 'out', 'from_email' => 'deal@xcar.test',
+                'subject' => 'x', 'text_body' => 'Просьба прислать ПТС', 'date_at' => now(), 'sent_at' => now()]);
+            $m->addresses()->create(['kind' => 'to', 'email' => $to]);
+        };
+        $write('colleague@other.test');
+        $this->assertFalse(SupplierLetters::contacted($offer->fresh()));
+        $offer->update(['contact_email' => 'alfa@insurer.test']);
+        $write('alfa@insurer.test');
+        $this->assertTrue(SupplierLetters::contacted($offer->fresh()));
+        $this->actingAs($this->admin)->get('http://crm.xcar.localhost/offers/'.$offer->number)->assertOk()->assertSee('Спросить менеджера');
+        $this->plan();
+        $this->assertSame('Согласие менеджера', $this->stage()->name);
+    }
+
+    public function test_said_by_hand_lets_the_step_go(): void
+    {
+        $this->offer->events()->where('type', 'note')->whereNotNull('payload->by_hand_template')->delete();
+        $this->actingAs($this->admin)->post('http://crm.xcar.localhost/offers/'.$this->offer->fresh()->number.'/letter-skip')->assertRedirect()->assertSessionHasNoErrors();
+        app(TakeExit::class)($this->offer->fresh(), $this->exit('Поставщик согласовал'), Actor::Staff, $this->admin);
+        $this->assertSame('Согласие менеджера', $this->stage()->name);
     }
 
     public function test_letter_waits_for_take_and_goes_once(): void

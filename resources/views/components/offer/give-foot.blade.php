@@ -7,7 +7,7 @@
 @props(['offer', 'label', 'letter' => true, 'off' => false])
 @if ($letter && $offer->dealAsksLetter())
     <div class="sheet-foot flex flex-col gap-2">
-        <x-ui.button block type="submit" variant="primary" name="letter" value="write" :disabled="$off"><span class="vat-off">Нужен НДС поставщика</span><span class="vat-on inline-flex items-center gap-2"><x-ui.icon name="send" class="size-4"/>{{ $label }} и написать письмо</span></x-ui.button>
+        <x-ui.button block type="submit" variant="primary" name="letter" value="write" :disabled="$off"><span class="vat-off">Нужен НДС поставщика</span><span class="vat-on"><span class="inline-flex items-center gap-2"><x-ui.icon name="send" class="size-4"/>{{ $label }} и написать письмо</span></span></x-ui.button>
         <x-ui.button block type="submit" variant="quiet" name="letter" value="skip" :disabled="$off">{{ $label }} без письма</x-ui.button>
     </div>
 @else

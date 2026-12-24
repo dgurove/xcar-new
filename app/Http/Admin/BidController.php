@@ -71,13 +71,23 @@ class BidController
         return back()->with('toast', 'Контрпредложение отправлено '.$bid->user->shortName());
     }
 
-    /** Ответ на контрпредложение за менеджера (28.10.2026): он сказал устно — «Согласен» или «Отказался». */
+    /**
+     * Ответ на контрпредложение за менеджера (28.10.2026): он сказал устно — «Согласен» или «Отказался». Согласен — сразу шторка
+     * «Принять» этого подтверждения (24.12.2026): в сделку его берёт человек, тут же и письмо поставщику.
+     */
     public function answerCounter(Request $request, Bid $bid, AnswerCounter $answer)
     {
         $agree = $request->boolean('agree');
         $answer($bid, $bid->user, $agree, $request->user());
 
-        return back()->with('toast', $agree ? 'За менеджера: согласен, ТС в сделке' : 'За менеджера: отказался');
+        $deal = $agree && $bid->offer->deal()->exists();
+
+        return back()->with('open_sheet', $agree && ! $deal ? 'give-bid-'.$bid->id : null)
+            ->with('toast', match (true) {
+                ! $agree => 'За менеджера: отказался',
+                $deal => 'За менеджера: согласен, ТС в сделке',
+                default => 'За менеджера: согласен, осталось принять',
+            });
     }
 
     public function withdrawCounter(Request $request, Bid $bid, MakeCounter $make)

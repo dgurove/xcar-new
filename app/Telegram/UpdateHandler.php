@@ -252,8 +252,8 @@ final class UpdateHandler
     }
 
     /**
-     * Ответ на контрпредложение из бота (26.10.2026): «Отказаться» — сразу, «Согласен» — переспрашивает: согласие сразу
-     * открывает сделку. Нажать может только сам менеджер.
+     * Ответ на контрпредложение из бота (26.10.2026): «Отказаться» — сразу, «Согласен» — переспрашивает: цену потом
+     * не изменить. Нажать может только сам менеджер.
      */
     private function counter(Press $press): void
     {
@@ -276,7 +276,7 @@ final class UpdateHandler
         }
         $this->confirmed($press, 'counter', $text,
             [['text' => 'Согласен', 'callback_data' => "counter:{$bid->id}:yes"], ['text' => 'Отказаться', 'callback_data' => "counter:{$bid->id}:no"]], $open,
-            ['yes' => [Warnings::telegram('ТС закрепится за вами по этой цене.'), 'Да, согласен', Warnings::CANCEL],
+            ['yes' => [Warnings::telegram('Отозвать подтверждение потом не получится.'), 'Да, согласен', Warnings::CANCEL],
                 'no' => [Warnings::telegram(Warnings::BID_OFF), 'Да, отказываюсь', Warnings::CANCEL]],
             function (string $which) use ($bid, $user, $open) {
                 if (! in_array($which, ['yes', 'no'], true)) {
@@ -286,8 +286,14 @@ final class UpdateHandler
                 app(AnswerCounter::class)($bid, $user, $agree);
                 $deal = $agree ? $bid->offer->deal()->first() : null;
 
-                return [$agree ? 'Сделка открыта' : 'Отказались',
-                    $agree ? 'Согласие '.Ago::day(now(), true).', сделка открыта' : 'Отказ, прежняя цена в силе',
+                // Сделка сразу — только резерву (`AnswerCounter`), остальных принимает админ.
+                $deal = $deal?->buyer_id === $user->id ? $deal : null;
+
+                return [match (true) {
+                    ! $agree => 'Отказались',
+                    $deal !== null => 'Сделка открыта',
+                    default => 'Согласие принято',
+                }, $agree ? 'Согласие '.Ago::day(now(), true).($deal ? ', сделка открыта' : ', ждёт решения') : 'Отказ, подтверждение снято',
                     $deal ? [[TelegramChannel::button('Открыть сделку', Surface::Site->url($deal->href()))]] : $open];
             }, ['sure' => 'sureyes']);
     }

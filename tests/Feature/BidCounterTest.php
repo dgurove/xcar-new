@@ -2,6 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Tasks\Task;
+use App\Tasks\Kind;
+use App\Tasks\Actions\TickTasks;
+use App\Offers\Bid;
+use App\Notifications\TaskNotice;
+use App\Http\Admin\OfferController;
 use App\Notifications\CounterAnsweredNotice;
 use App\Notifications\CounterOfferedNotice;
 use App\Offers\Actions\MakeCounter;
@@ -94,7 +100,11 @@ class BidCounterTest extends TestCase
         $this->actingAs($this->roman)->postJson($url.'/check', ['amount' => '980000'])->assertExactJson(['zone' => 'ok']);
     }
 
-    public function test_agree_to_counter_opens_deal_at_counter_price(): void
+    /**
+     * Согласие сделку не открывает (24.12.2026, владелец по Z691/046/10462/26: сделка открылась ночью сама, и поставщику четыре дня не
+     * писали): машина в «Есть подтверждения» первой группой, срочная задача, «Принять» — за человеком.
+     */
+    public function test_agree_to_counter_waits_for_accept_at_counter_price(): void
     {
         Notification::fake();
         $bid = app(PlaceBid::class)($this->offer, $this->roman, 965000);
@@ -109,9 +119,42 @@ class BidCounterTest extends TestCase
 
         $this->actingAs($this->roman)->post(self::SITE.'/confirmations/'.$bid->id.'/counter/answer', ['agree' => '1'])->assertSessionHasNoErrors();
         $bid = $bid->fresh();
-        $this->assertSame(BidState::Accepted, $bid->state);
+        $this->assertSame(BidState::Active, $bid->state);
         $this->assertSame(CounterState::Accepted, $bid->counter_state);
+        $this->assertSame(970000, (int) $bid->amount);
+        $offer = $this->offer->fresh();
+        $this->assertNull($offer->deal);
+        $this->assertFalse($offer->bidsOpen(), 'приём закрыт: машина обещана');
+        $this->assertSame(5, OfferController::pickGroup(OfferController::scopeFor('bids', Offer::query())->select('offers.*')->selectRaw(Bid::AGREED_SQL.' as agreed_bid')->findOrFail($offer->id)));
+
+        // Менеджер согласованное не меняет и не отзывает.
+        $this->actingAs($this->roman)->post(self::SITE.'/offers/'.$offer->number.'/confirm', ['amount' => '960 000']);
+        try {
+            app(\App\Offers\Actions\WithdrawBid::class)($bid, $this->roman);
+            $this->fail('согласованное подтверждение отозвано');
+        } catch (ValidationException) {
+        }
+        $this->assertSame([970000, BidState::Active], [(int) $bid->fresh()->amount, $bid->fresh()->state]);
+
+        // Одна срочная задача, красная сразу; «Срок вышел» следом не приходит, утром напоминает.
+        \App\Tasks\Sync::only([$offer->id]);
+        $task = Task::open()->where('offer_id', $offer->id)->sole();
+        $this->assertSame([Kind::AcceptAgreed, true, true], [$task->kind, (bool) $task->urgent, $task->due_at->lte(now())]);
+        $this->assertTrue($task->users->contains($this->admin));
+        app(TickTasks::class)();
+        Notification::assertSentToTimes($this->admin, TaskNotice::class, 1);
+        $this->travelTo(now('Europe/Moscow')->addDay()->setTime(9, 0));
+        app(TickTasks::class)();
+        Notification::assertSentToTimes($this->admin, TaskNotice::class, 1);
+        $this->travelTo(now('Europe/Moscow')->setTime(10, 1));
+        app(TickTasks::class)();
+        app(TickTasks::class)();
+        Notification::assertSentToTimes($this->admin, TaskNotice::class, 2);
+
+        $this->actingAs($this->admin)->post(self::CRM.'/confirmations/'.$bid->id.'/accept', ['to' => 'deal', 'supplier_vat' => 0, 'pickup' => 'us', 'scheme' => 'prime'])->assertSessionHasNoErrors();
         $deal = $this->offer->fresh()->deal;
+        \App\Tasks\Sync::only([$offer->id]);
+        $this->assertFalse(Task::open()->whereKey($task->id)->exists());
         $this->assertSame(970000, $deal->amount);
         $this->assertTrue($deal->buyer->is($this->roman));
         Notification::assertSentTo($this->admin, CounterAnsweredNotice::class);
@@ -212,7 +255,18 @@ class BidCounterTest extends TestCase
         $press('777', 'yes'); // переспрашивает, сделки нет
         $this->assertNull($this->offer->fresh()->deal);
         $press('777', 'sure');
-        $this->assertSame(970000, $this->offer->fresh()->deal->amount);
+        $this->assertSame([970000, CounterState::Accepted], [(int) $bid->fresh()->amount, $bid->fresh()->counter_state]);
+        $this->assertNull($this->offer->fresh()->deal, 'сделку открывает «Принять»');
+    }
+
+    /** «Согласен» за менеджера в CRM — сразу шторка «Принять» этого подтверждения. */
+    public function test_agree_for_manager_opens_accept_sheet(): void
+    {
+        $bid = app(PlaceBid::class)($this->offer, $this->roman, 965000);
+        app(MakeCounter::class)($bid, $this->admin, 970000);
+        $this->actingAs($this->admin)->post(self::CRM.'/confirmations/'.$bid->id.'/counter/answer', ['agree' => '1'])
+            ->assertSessionHasNoErrors()->assertSessionHas('open_sheet', 'give-bid-'.$bid->id);
+        $this->assertNull($this->offer->fresh()->deal);
     }
 
     public function test_admin_fixes_typo_in_bid_amount(): void

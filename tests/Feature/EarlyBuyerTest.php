@@ -53,6 +53,7 @@ class EarlyBuyerTest extends TestCase
         app(EnterStage::class)($offer, Stage::where('workflow_id', $vendor->fresh()->workflow(Track::Sale)->id)->where('name', 'Приём подтверждений')->firstOrFail());
         $deal = app(AcceptBid::class)(app(PlaceBid::class)($offer->fresh(), $this->manager, 1200000), $this->admin, 50000,
             scheme: DealScheme::forOffer($offer->fresh()), ownerPrice: 900000);
+        $this->supplierTold($offer);
         $this->exit($offer, 'Поставщик согласовал');
 
         return [$offer->fresh(), $deal->fresh()];

@@ -59,6 +59,8 @@ class ConsentPrecheckTest extends TestCase
         $offer->viewers()->create(['user_id' => $manager->id, 'opens_at' => now()]);
         app(EnterStage::class)($offer, Stage::where('workflow_id', $this->vendor->fresh()->workflow(Track::Sale)->id)->where('name', 'Приём подтверждений')->firstOrFail());
 
+        $this->supplierTold($offer);
+
         return app(AcceptBid::class)(app(PlaceBid::class)($offer->fresh(), $manager, 1000000), $this->admin, scheme: DealScheme::Insurer)->fresh();
     }
 

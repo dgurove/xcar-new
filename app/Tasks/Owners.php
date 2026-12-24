@@ -64,7 +64,10 @@ final class Owners
             }
         }
 
-        return $this->byKind($draft->kind, $draft->vendorId) ?: ($draft->stageId ? ($this->performers[$draft->stageId] ?? []) : []) ?: $this->fallback();
+        // «Принять по нашей цене» — у того же, кто выбирает подтверждения: своей строки в «Кто что делает» у неё нет.
+        $kind = $draft->kind === Kind::AcceptAgreed ? Kind::BatchBids : $draft->kind;
+
+        return $this->byKind($kind, $draft->vendorId) ?: ($draft->stageId ? ($this->performers[$draft->stageId] ?? []) : []) ?: $this->fallback();
     }
 
     /** По «Кто что делает»: строка поставщика, иначе вида. @return list<int> */

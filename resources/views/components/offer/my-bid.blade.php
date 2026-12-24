@@ -19,8 +19,9 @@
     @endphp
     <span class="text-right text-sm {{ $deal ? 'text-accent-text' : 'text-ink-muted' }}">{{ $deal ? ($deal->isGarage() ? 'В гараже' : 'Сделка') : 'Ждёт решения' }}@if ($lowMine)<span class="block text-warn">Нужно согласование с поставщиком</span>@elseif ($zoneMine === 'high')<span class="block text-danger">Больше чем вдвое выше цены, проверить сумму</span>@endif</span>
 @if ($deal)</a>@else</div>@endif
-{{-- Ждёт решения — «Изменить» (22.11.2026, владелец): цена и «Для покупателя» ↔ «В гараж», та же шторка, что у админа. --}}
-@if (! $deal && $bid->state === \App\Offers\BidState::Active && in_array($bid->kind, [\App\Offers\BidKind::Buyer, \App\Offers\BidKind::Garage], true))
+{{-- Ждёт решения — «Изменить» (22.11.2026, владелец): цена и «Для покупателя» ↔ «В гараж», та же шторка, что у админа.
+     Согласился на нашу цену (`Bid::agreed`) — уже не меняет. --}}
+@if (! $deal && ! $bid->agreed() && $bid->state === \App\Offers\BidState::Active && in_array($bid->kind, [\App\Offers\BidKind::Buyer, \App\Offers\BidKind::Garage], true))
     <button type="button" class="btn btn-quiet btn-s mt-2 w-full" data-controller="emit" data-action="emit#send" data-emit-event-param="bid-revise-{{ $bid->id }}:open">Изменить</button>
     <x-offer.bid-revise :bid="$bid" :offer="$offer" :event="'bid-revise-'.$bid->id"/>
 @endif

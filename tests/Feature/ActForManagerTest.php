@@ -48,6 +48,7 @@ class ActForManagerTest extends TestCase
         $offer->viewers()->create(['user_id' => $this->manager->id, 'opens_at' => now()]);
         app(EnterStage::class)($offer, Stage::where('workflow_id', $vendor->fresh()->workflow(Track::Sale)->id)->where('name', 'Приём подтверждений')->firstOrFail());
         $deal = app(AcceptBid::class)(app(PlaceBid::class)($offer, $this->manager, 1000000), $this->admin, scheme: DealScheme::Prime);
+        $this->supplierTold($offer);
         $position = fn () => Position::where('offer_id', $offer->id)->where('track', Track::Sale)->with('stage.exits.to')->firstOrFail();
 
         return [$offer->fresh(), $deal, $position];

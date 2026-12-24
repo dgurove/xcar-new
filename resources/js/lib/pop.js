@@ -31,21 +31,30 @@ export function togglePop(el, anchor, { swallow = false, ...where } = {}) {
     el.showPopover({ source: anchor });
     const move = (e) => { if (anchor.isConnected && !(e?.target instanceof Node && el.contains(e.target))) place(el, anchor, where); };
     const down = (e) => {
+        if (!popped(el)) { off(); return; }
         if (el.contains(e.target) || anchor.contains(e.target)) return;
         const stop = (c) => { c.preventDefault(); c.stopPropagation(); };
         addEventListener('click', stop, { capture: true, once: true });
         setTimeout(() => removeEventListener('click', stop, { capture: true }), 700);
     };
-    const closed = (e) => {
-        if (e.newState !== 'closed') return;
-        shut.set(anchor, performance.now());
+    // Страница сменилась при открытом меню (24.12.2026, «Написать» в «⋯» подтверждения открывало чат): узел ушёл из DOM, а события
+    // закрытия браузер в этом случае не шлёт — `down` оставался и съедал каждое нажатие на следующем экране.
+    const off = () => {
         el.removeEventListener('beforetoggle', closed);
+        document.removeEventListener('turbo:render', gone);
         removeEventListener('scroll', move, { capture: true });
         removeEventListener('resize', move);
         removeEventListener('pointerdown', down, true);
     };
+    const gone = () => { if (!popped(el)) off(); };
+    const closed = (e) => {
+        if (e.newState !== 'closed') return;
+        shut.set(anchor, performance.now());
+        off();
+    };
     move();
     el.addEventListener('beforetoggle', closed);
+    document.addEventListener('turbo:render', gone);
     addEventListener('scroll', move, { capture: true, passive: true });
     addEventListener('resize', move);
     if (swallow) addEventListener('pointerdown', down, true);

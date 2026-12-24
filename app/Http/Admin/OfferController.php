@@ -687,6 +687,10 @@ class OfferController
         if ($admin) {
             $q->selectRaw(Offer::REVIVED_SQL.' as revived_again');
         }
+        // Менеджер согласился на нашу цену — первая группа «Есть подтверждения» (`pickGroup`).
+        if ($admin && $preset === 'bids') {
+            $q->selectRaw(Bid::AGREED_SQL.' as agreed_bid');
+        }
         // «Все» — с какого момента машина в своей вкладке (17.11.2026, `OfferTabs::sinceSql`): «6д 5ч» справа в строке и столбцом.
         if (self::summary($preset) !== null && ! $searching) {
             $q->selectRaw(OfferTabs::sinceSql().' as tab_since');
@@ -925,7 +929,7 @@ class OfferController
      * (скоро закроются — выше), 2 «Приём закрыт» без подтверждений. С 07.10.2026 подтверждения — своя вкладка: в «Есть
      * подтверждения» группы 0 и 1; «Опубликованные» — только 1, группа 2 — вкладка «Приём закрыт» (17.10.2026).
      */
-    public const PICK_GROUPS = ['Выбрать', 'Идёт приём', 'Приём закрыт', 'Поставщик ответил', 'Ждём ответа поставщика'];
+    public const PICK_GROUPS = ['Выбрать', 'Идёт приём', 'Приём закрыт', 'Поставщик ответил', 'Ждём ответа поставщика', 'Согласились на нашу цену'];
 
     /**
      * Срок обязывающего сгорел и горит (`Binding::levelSql`; 12.11.2026, начальник: горит — меньше 5 дней, сгорел — день и
@@ -989,11 +993,12 @@ class OfferController
 
     public const ESTIMATE_BY = "(select e.asked_by from offer_estimates e where e.offer_id = offers.id and e.state in ('asked', 'given') order by e.created_at, e.id limit 1)";
 
-    // Интерес поставщику без сделки (`VendorInterest`, 13.12.2026): ответил — 3 (первой, `PICK_ORDER`), ждём — 4 (последней).
-    public const PICK_GROUP = "case when offers.vendor_ready_at is not null then 3 when bids_close_at is not null and bids_close_at <= now() and exists (select 1 from bids where bids.offer_id = offers.id and bids.state = 'active') then 0 when offers.vendor_interest_at is not null then 4 when bids_close_at is null or bids_close_at > now() then 1 else 2 end";
+    // Интерес поставщику без сделки (`VendorInterest`, 13.12.2026): ответил — 3, ждём — 4 (последней). Менеджер согласился на нашу цену,
+    // осталось «Принять» (`Bid::AGREED_SQL`, 24.12.2026), — 5, самой первой.
+    public const PICK_GROUP = "case when ".Bid::AGREED_SQL." then 5 when offers.vendor_ready_at is not null then 3 when bids_close_at is not null and bids_close_at <= now() and exists (select 1 from bids where bids.offer_id = offers.id and bids.state = 'active') then 0 when offers.vendor_interest_at is not null then 4 when bids_close_at is null or bids_close_at > now() then 1 else 2 end";
 
-    /** Порядок групп: «Поставщик ответил» — первой (дело, срочно), «Ждём ответа поставщика» — последней (тихо). */
-    private const PICK_ORDER = "case (".self::PICK_GROUP.") when 3 then -1 else (".self::PICK_GROUP.") end";
+    /** Порядок групп: «Согласились на нашу цену» и «Поставщик ответил» — первыми (дело, срочно), «Ждём ответа поставщика» — последней. */
+    private const PICK_ORDER = "case (".self::PICK_GROUP.") when 5 then -2 when 3 then -1 else (".self::PICK_GROUP.") end";
 
     /**
      * Порядок вкладки: группы первыми («Публикация» — по слоту, «Опубликованные» у админа — `PICK_GROUP`), внутри —
@@ -1019,6 +1024,10 @@ class OfferController
         // сначала всю парковку, а горящие не у нас — во второй сотне.
         if (in_array($preset, self::HOT, true) && ! $flat) {
             $q->orderByRaw(Binding::levelSql().' desc');
+        }
+        // Согласился на нашу цену — первой и в списке без групп: по своему старому подтверждению она стояла бы внизу.
+        if ($flat && $admin) {
+            $q->orderByRaw(Bid::AGREED_SQL.' desc');
         }
         if (in_array($preset, self::PARK_TABS, true) && $admin) {
             $q->orderByRaw(self::PARK_GROUP);
@@ -1122,6 +1131,9 @@ class OfferController
     /** Группа опубликованного (PICK_GROUPS) — то же правило, что у порядка. */
     public static function pickGroup(Offer $offer): int
     {
+        if ($offer->agreed_bid) {
+            return 5;
+        }
         if ($offer->vendor_ready_at) {
             return 3;
         }

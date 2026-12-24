@@ -5,6 +5,7 @@ namespace App\Workflow\Actions;
 use App\Workflow\Stage;
 
 use App\Offers\Offer;
+use App\Offers\SupplierLetters;
 use App\Users\User;
 use App\Workflow\Actor;
 use App\Workflow\Outcome;
@@ -40,6 +41,12 @@ final class TakeExit
             }
             if (! $exit->to) {
                 throw ValidationException::withMessages(['exit' => 'Кнопка никуда не ведёт']);
+            }
+
+            // «Письмо о покупке» вперёд — только когда поставщику писали (24.12.2026, `SupplierLetters::contacted`): одна проверка на кнопку,
+            // «запланировать письмо», «Уже согласился» и открытую с утра страницу.
+            if ($exit->needsSupplierContact() && ! SupplierLetters::contacted($offer)) {
+                throw ValidationException::withMessages(['exit' => 'Поставщику ещё не писали']);
             }
 
             return ($this->enter)($offer, $exit->to, $by, $payload, $exit);

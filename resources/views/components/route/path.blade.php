@@ -161,6 +161,16 @@
     if ($unsold) {
         $moves = collect();
     }
+    // Поставщику ещё не писали (24.12.2026, `SupplierLetters::contacted`, сервер держит то же — `TakeExit`): сначала письмо или «сообщили
+    // сами», исходы шага — после. Доп. запрос до согласия (`needsPrecheck`) — тоже письмо, он остаётся.
+    $uncontacted = $position->track === \App\Workflow\Track::Sale && $moves->contains(fn ($x) => $x->setRelation('from', $stage)->needsSupplierContact())
+        && ! \App\Offers\SupplierLetters::contacted($offer);
+    if ($uncontacted) {
+        $moves = $moves->reject(fn ($x) => $x->needsSupplierContact() && ! ($asks($x) && $deal?->needsPrecheck($stage)))->values();
+    }
+    $byHand = in_array($position->letterStatus(), ['unsent', 'failed', 'bounced'], true);
+    // Менеджер согласился на нашу цену (`Tasks\Sources\AgreedBids`) — главное дело шага «Принять…» его подтверждения.
+    $agreedBid = $now?->todo === 'accept_agreed' && auth()->user()?->canManageCrm() ? $offer->activeBids->first(fn ($b) => $b->agreed()) : null;
     // На «Забрать автомобиль» исполнителя ещё нет (22.12.2026, владелец: всё нужное — в шаге): главное — назначить, той же шторкой
     // дорожки «Вывоз»; «Менеджер забрал» — серой следом.
     // Открыли из стопки вывоза — дорожка «Вывоз» стоит первой (`admin.offers.lanes`), кнопка — в ней.
@@ -358,9 +368,9 @@
                             <span class="step-title block">{{ $nowHead ?? $stage->name }}</span>
                         </span>
                         <x-task.owner :tasks="$nowTasks"/>
-                        @if ($taskStaff || $breaks->isNotEmpty() || $undo || $extend || $urgentMenu || $forManager->isNotEmpty() || $freezeDebts->isNotEmpty() || $viewMenu || in_array($position->letterStatus(), ['unsent', 'failed', 'bounced'], true))
+                        @if ($taskStaff || $breaks->isNotEmpty() || $undo || $extend || $urgentMenu || $forManager->isNotEmpty() || $freezeDebts->isNotEmpty() || $viewMenu || ($byHand && ! $uncontacted))
                             {{-- «⋯» шага — общей пилюлей со шторкой действий (`x-ui.more`, 12.11.2026). --}}
-                            @php $stepGroup = $undo || $extend || $urgentMenu || in_array($position->letterStatus(), ['unsent', 'failed', 'bounced'], true); @endphp
+                            @php $stepGroup = $undo || $extend || $urgentMenu || ($byHand && ! $uncontacted); @endphp
                             <x-ui.more :id="$menu" class="ml-auto mt-0.5 shrink-0">
                                     {{-- Задачи машины: передать, отложить, поручить, поручение сделано или отменить (шторки — `admin.car.task-plate`). --}}
                                     <x-task.menu :tasks="$stepTasks" :offer="$offer"/>
@@ -382,7 +392,7 @@
                                         <button type="button" class="menu-item is-next w-full" role="menuitem" data-controller="emit" data-action="emit#send" data-emit-event-param="deadline-{{ $position->id }}:open"><x-ui.icon name="date" class="size-5"/>Срок до даты</button>
                                     @endif
                                     {{-- Письмо шага — без письма: сообщили сами (`SkipLetter`, 10.11.2026). --}}
-                                    @if (in_array($position->letterStatus(), ['unsent', 'failed', 'bounced'], true))
+                                    @if ($byHand && ! $uncontacted)
                                         <form method="post" action="/offers/{{ $n }}/letter-skip" class="contents" data-turbo-confirm="Поставщику сообщили не письмом?" data-turbo-confirm-text="Шаг будет ждать ответа поставщика" data-turbo-confirm-label="Сообщили сами">@csrf<button class="menu-item w-full" role="menuitem"><x-ui.icon name="phone" class="size-5"/>Без письма, сообщили сами</button></form>
                                     @endif
                                     @if ($stepGroup)</div>@endif
@@ -892,6 +902,9 @@
                                     <a href="{{ $action['url'] }}" class="btn btn-s btn-accent step-main" data-turbo-frame="_top">{{ $action['button'] }}</a>
                                 @endif
                             @endif
+                            @if ($agreedBid)
+                                <button type="button" class="btn btn-s btn-accent step-main" data-controller="emit" data-action="emit#send" data-emit-event-param="give-bid-{{ $agreedBid->id }}:open">Принять…</button>
+                            @endif
                             @if ($billNeeded)
                                 <button type="button" class="btn btn-s btn-accent step-main" data-controller="emit" data-action="emit#send" data-emit-event-param="invoice-pay-{{ $position->id }}:open">Показать счёт менеджеру</button>
                             @endif
@@ -924,7 +937,7 @@
                                 {{-- «Поставщик подтвердил оплату» — серой всегда: жмут, только когда поставщик написал (письмо проводит шаг само). --}}
                                 @php $variant = $i === 0 && ! $wantsInvoice && $payNow->isEmpty() && $position->letterStatus() !== 'unsent'
                                     && ! ($stage->waits_for === WaitsFor::Supplier && $position->letterStatus() === 'sent')
-                                    && $exit->label !== \App\Workflow\Presets\Route::SUPPLIER_PAID && ! $nudgeMain && ! $noTrip && ! $askPaid ? 'primary' : 'secondary'; @endphp
+                                    && $exit->label !== \App\Workflow\Presets\Route::SUPPLIER_PAID && ! $nudgeMain && ! $noTrip && ! $askPaid && ! $agreedBid ? 'primary' : 'secondary'; @endphp
                                 @php $main = $variant === 'primary' ? 'step-main' : null; @endphp
                                 @if ($replyStep?->is($exit))
                                     <x-ui.button type="button" size="sm" :variant="$variant" :class="$main" data-controller="emit" data-action="emit#send" :data-emit-event-param="'disclose-'.$deal->id.':step'">{{ $label($exit) }}</x-ui.button>
@@ -1002,9 +1015,11 @@
                                         {{-- Менеджер просит сначала ПТС и осмотр (20.11.2026, Корабельников по грузовым Альфы, `Deal::needsPrecheck`):
                                              доп. запрос с отмеченными «Запросить ПТС» и «Согласовать осмотр» — главной; пропустить — рядом. --}}
                                         <x-mail.window-button :url="'/work/mail/new?offer='.$n.'&extra=1'.\App\Offers\Deal::precheckPicks()" label="Отправить доп. запрос" icon="mail" class="btn-s btn-accent step-main"/>
+                                        @if (! $uncontacted)
                                         <form method="post" action="/offers/{{ $n }}/exit/{{ $exit->id }}" data-controller="ask-consent" data-action="submit->ask-consent#ask" @if ($approvalOpen || ! $takeMode) data-ask-consent-take-value="false" @elseif ($takeMode === 'ask') data-ask-consent-approve-value="{{ $takeEvent }}" @elseif ($takeMode === 'warn') data-ask-consent-warn-value="{{ \App\Offers\Warnings::takeFor($deal->buyer) }}" @endif>
                                             @csrf<input type="hidden" name="then_take" value="" data-ask-consent-target="take"><input type="hidden" name="skip_precheck" value="1"><x-ui.button size="sm" variant="secondary">Сразу спросить менеджера</x-ui.button>
                                         </form>
+                                        @endif
                                     @elseif ($asks($exit))
                                         {{-- Спросить или «Уже согласился» — одной шторкой (`ask_consent_controller`, 28.10.2026). --}}
                                         <form method="post" action="/offers/{{ $n }}/exit/{{ $exit->id }}" data-controller="ask-consent" data-action="submit->ask-consent#ask" @if ($approvalOpen || ! $takeMode) data-ask-consent-take-value="false" @elseif ($takeMode === 'ask') data-ask-consent-approve-value="{{ $takeEvent }}" @elseif ($takeMode === 'warn') data-ask-consent-warn-value="{{ \App\Offers\Warnings::takeFor($deal->buyer) }}" @endif @class([$main])>
@@ -1089,6 +1104,10 @@
                                 @else
                                     <x-mail.window-button :url="$offer->vendorLetterUrl($stage)" icon="send" :label="$position->letterStatus() ? 'Написать ещё' : 'Письмо вендору'" class="btn-s"/>
                                 @endif
+                            @endif
+                            {{-- Договорились звонком — рядом с письмом, а не в «⋯»: без одного из двух шаг дальше не идёт. --}}
+                            @if ($uncontacted && $byHand)
+                                <form method="post" action="/offers/{{ $n }}/letter-skip" class="contents" data-turbo-confirm="Поставщику сообщили не письмом?" data-turbo-confirm-text="Шаг будет ждать ответа поставщика" data-turbo-confirm-label="Сообщили сами">@csrf<button class="btn btn-quiet btn-s"><x-ui.icon name="phone" class="size-4"/>Без письма, сообщили сами</button></form>
                             @endif
                             {{-- «Реквизиты уже отправлены» (10.12.2026, владелец по Prado 8392/046/02875/26: Алина ответила Альфе руками «паспорт для
                                  счета во вложении», шаг письма не узнал): ушедшее письмо засчитывается с его временем, нет — «сообщили сами»
