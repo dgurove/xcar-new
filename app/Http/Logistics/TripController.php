@@ -12,6 +12,8 @@ use App\Logistics\Transport;
 use App\Logistics\TransportState;
 use App\Media\Actions\RotatePhoto;
 use App\Media\PhotoIngest;
+use App\Offers\Deal;
+use App\Support\Surface;
 use App\Users\User;
 use Illuminate\Http\Request;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -150,6 +152,11 @@ class TripController
         $t = strlen($code) >= 16 ? Transport::where('trip_code', $code)->first() : null;
         if (! $t || ! $t->executor instanceof User) {
             abort(response()->view('logistics.trip.gone', [], 410));
+        }
+        // Свою сделку менеджер забирает в ней самой (24.12.2026): здесь «Созвонились» и «Забрал» открывались до согласия поставщика.
+        if ($t->isSelfPickup()) {
+            $offer = $t->saleOffer();
+            abort(redirect()->away(($offer ? Deal::forManager($offer, $t->executor)?->personUrl() ?? $offer->garageCar?->url() : null) ?? Surface::Site->url('/deals')));
         }
 
         return $t;

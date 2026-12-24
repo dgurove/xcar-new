@@ -56,7 +56,9 @@ class CarController
     /**
      * Вывозы, что поручили ему как исполнителю (01.12.2026, владелец: «Ананьеву назначили вывоз, а они у него не отображаются»):
      * покупатель или менеджер с галкой «Исполнитель вывоза» живёт на сайте, задачи — в логистике. Открытые, кроме вывоза машины его
-     * же гаража (она уже строкой своей машины). Админу — нет: он видит их в логистике. Строка ведёт на страницу задачи `/trip/…`.
+     * же гаража (она уже строкой своей машины) и сделки, что он забирает сам (`inLogistics`, 24.12.2026, Lada Vesta: вывоз открыт с
+     * «Принять», поставщик ещё не согласовал, а машина стояла в «Вывезти») — «Забрал» у неё в сделке, когда пора (`Handover`).
+     * Админу — нет: он видит их в логистике. Строка ведёт на страницу задачи `/trip/…`.
      *
      * @return \Illuminate\Support\Collection<int, \App\Logistics\Transport>
      */
@@ -67,7 +69,7 @@ class CarController
         }
         $own = ($cars ?? Car::of($user)->with('offer')->get())->map(fn (Car $c) => $c->offer?->car_id)->filter()->all();
 
-        return \App\Logistics\Transport::where('executor_id', $user->id)->open()->whereNotNull('trip_code')
+        return \App\Logistics\Transport::inLogistics()->where('executor_id', $user->id)->open()->whereNotNull('trip_code')
             ->when($own, fn ($q) => $q->whereNotIn('car_id', $own))
             ->with(['offer.media', 'car'])->orderBy('assigned_at')->get()->filter(fn ($t) => $t->offer)->values();
     }

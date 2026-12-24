@@ -54,6 +54,9 @@ class SelfPickupUndoTest extends TestCase
         $t = Transport::openFor($offer->fresh());
         $this->assertSame(Channel::Manager, $t->channel);
         $this->assertSame($roman->id, $t->executor_id);
+        // Своя машина — не «Вывезти» и не страница исполнителя (24.12.2026, Lada Vesta): «Забрал» у неё в сделке.
+        $this->assertCount(0, \App\Http\Garage\CarController::pickups($roman, collect()));
+        $this->get('http://logistics.xcar.localhost/trip/'.$t->trip_code)->assertRedirect($car->url());
 
         // Как у Лады: сделка стоит на «Забрать автомобиль».
         app(\App\Workflow\Actions\EnterStage::class)($offer->fresh(), \App\Workflow\Stage::where('workflow_id', $vendor->fresh()->workflow(Track::Sale)->id)
