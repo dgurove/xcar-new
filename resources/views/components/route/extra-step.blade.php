@@ -79,6 +79,10 @@
             @if ($ask->comment)<p class="reprice-decided">«{{ $ask->comment }}»</p>@endif
             <div class="reprice-acts">
                 <x-mail.window-button :url="\App\Offers\ExtraWant::letterUrl($ask, $offer)" :label="$stageLetter ? 'Написать поставщику' : 'Написать доп. запрос'" icon="mail" class="btn-s btn-accent"/>
+                {{-- «Уже написали» (24.12.2026): после просьбы поставщику ушло обычное письмо — засчитать его, а не слать второе. --}}
+                @if ($wroteLetter = \App\Offers\ExtraWant::letterSince($ask))
+                    <form method="post" action="/offers/{{ $n }}/extra-asks/{{ $ask->id }}/credit" class="contents" data-turbo-confirm="Засчитать письмо {{ Ago::at($wroteLetter->sent_at ?? $wroteLetter->date_at, time: true, words: false) }}?" data-turbo-confirm-text="{{ \Illuminate\Support\Str::limit(trim(preg_replace('/\s+/u', ' ', $wroteLetter->replyText())), 140) }}" data-turbo-confirm-label="Засчитать">@csrf<x-ui.button size="sm" variant="secondary">Уже написали</x-ui.button></form>
+                @endif
                 <div class="contents" data-controller="sheet">
                     <x-ui.button size="sm" variant="secondary" type="button" data-action="sheet#open" aria-controls="extra-skip-{{ $ask->id }}">Не запрашивать…</x-ui.button>
                     <x-ui.sheet :id="'extra-skip-'.$ask->id" title="Не запрашивать">

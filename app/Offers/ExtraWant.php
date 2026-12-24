@@ -2,6 +2,10 @@
 
 namespace App\Offers;
 
+use App\Mail\Direction;
+use App\Mail\Message;
+use App\Mail\Scope;
+use App\Mail\SendState;
 use App\Mail\Template;
 use App\Users\User;
 use Illuminate\Support\Collection;
@@ -99,6 +103,24 @@ final class ExtraWant
 
         return $stage && $stage->isLetterStep() && $stage->block?->name === \App\Workflow\Position::AGREE_BLOCK
             && in_array($position->letterStatus(), ['unsent', 'failed', 'bounced'], true) ? $stage : null;
+    }
+
+    /**
+     * Наше обычное письмо поставщику после просьбы менеджера, последнее ушедшее, — его и засчитывает «Уже написали»
+     * (`SettleExtraAsk::credit`). Просьба уже не ждёт письма — null.
+     */
+    public static function letterSince(ExtraAsk $ask): ?Message
+    {
+        if ($ask->phase() !== ExtraAsk::WANTED || ! $ask->offer) {
+            return null;
+        }
+
+        return Message::where('direction', Direction::Out)->where('date_at', '>', $ask->asked_at)
+            ->where(fn ($q) => $q->where('send_state', SendState::Sent)->orWhereNull('send_state'))
+            ->whereHas('account', fn ($q) => $q->where('scope', Scope::Offers))
+            ->whereHas('thread', fn ($q) => $q->where('offer_id', $ask->offer_id))
+            ->with('addresses')->orderByDesc('date_at')->orderByDesc('id')->get()
+            ->first(fn (Message $m) => InterestLetter::toSupplier($m, $ask->offer));
     }
 
     /** Отмеченное словами через запятую: «ПТС, осмотр»; `lower` — внутри фразы («просит запросить: ПТС, осмотр»). */

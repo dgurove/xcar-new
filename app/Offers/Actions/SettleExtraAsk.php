@@ -12,8 +12,10 @@ use App\Offers\Deal;
 use App\Offers\DealTabs;
 use App\Offers\ExtraAsk;
 use App\Offers\ExtraRequest;
+use App\Offers\ExtraWant;
 use App\Offers\Offer;
 use App\Offers\OfferEventType;
+use App\Offers\SupplierLetters;
 use App\Users\User;
 use App\Workflow\Actions\EnterStage;
 use App\Workflow\Outcome;
@@ -112,6 +114,37 @@ final class SettleExtraAsk
                 'Доп. запрос поставщику отправлять не будем'.($text ? ': '.$text : ''));
         }
         $deal && Disclose::publish($deal);
+        DealTabs::forget();
+    }
+
+    /**
+     * «Уже написали» (24.12.2026, владелец по Dongfeng Y-001-523353/25/1: Андрей попросил ПТС и осмотр обычным письмом, а шаг всё звал
+     * «Написать доп. запрос» — поставщику ушло бы второе такое же): просьбе менеджера засчитывается наше письмо поставщику после неё
+     * (`ExtraWant::letterSince`), дальше — как у запроса с галками; поставщик уже ответил на него — сразу «Показать менеджеру».
+     */
+    public function credit(ExtraAsk $ask, User $by): void
+    {
+        DB::transaction(function () use ($ask, $by) {
+            $ask = ExtraAsk::whereKey($ask->id)->lockForUpdate()->firstOrFail();
+            if ($ask->phase() !== ExtraAsk::WANTED) {
+                throw ValidationException::withMessages(['extra' => 'Доп. запрос уже отправлен или снят']);
+            }
+            if (! $ask->deal?->isActive() || ! ($letter = ExtraWant::letterSince($ask))) {
+                throw ValidationException::withMessages(['extra' => 'Письма поставщику после просьбы менеджера нет']);
+            }
+            $at = $letter->sent_at ?? $letter->date_at;
+            $ask->update(['message_id' => $letter->id, 'asked_by' => $letter->created_by ?? $by->id, 'asked_at' => $at, 'since_at' => $at]);
+            $ask->offer->log(OfferEventType::ExtraRequest, $by, ['state' => 'credited', 'letter' => $letter->id, 'ask' => $ask->id]);
+            if ($reply = SupplierLetters::replies($ask->offer, $at)->last()) {
+                $this->answered($ask->offer, $reply);
+            }
+        });
+        $ask = $ask->fresh(['deal.buyer', 'offer']);
+        $deal = $ask->deal;
+        if ($deal->buyer && $ask->phase() === ExtraAsk::SUPPLIER && $ask->offer->chatOpenFor($deal->buyer)) {
+            app(PlatformMessage::class)(app(OpenChat::class)($ask->offer, $deal->buyer, greet: false), 'Поставщику написали, ждём ответа');
+        }
+        Disclose::publish($deal);
         DealTabs::forget();
     }
 

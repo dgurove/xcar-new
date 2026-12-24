@@ -148,4 +148,55 @@ class ExtraRequestTest extends TestCase
         $this->assertSame(ExtraAsk::SUPPLIER, $ask->fresh()->phase());
         $this->assertSame($letter->id, $ask->fresh()->message_id);
     }
+
+    /**
+     * «Уже написали» (24.12.2026, Dongfeng Y-001-523353/25/1): обычное письмо поставщику после просьбы менеджера засчитывает только
+     * сотрудник, письмо до просьбы и письмо не поставщику — нет; ответ, пришедший раньше нажатия, не теряется.
+     */
+    public function test_plain_letter_is_credited_to_the_managers_request(): void
+    {
+        Notification::fake();
+        Queue::fake();
+        config(['xcar.mercure.hub' => '']);
+        $admin = User::create(['name' => 'Андрей', 'phone' => '79000000001', 'roles' => [Role::Admin], 'approved_at' => now()]);
+        $manager = User::create(['name' => 'Роман', 'phone' => '79000000002', 'roles' => [Role::Manager], 'approved_at' => now()]);
+        $vendor = Vendor::create(['name' => 'Абсолют тест']);
+        app(ApplyPreset::class)($vendor->workflowOrNew(Track::Sale), Preset::Alfa);
+        $offer = Offer::create(['vendor_id' => $vendor->id, 'claim_ref' => 'Y-001-523353/25/1', 'floor_price' => 900000, 'asking_price' => 1000000, 'bids_close_at' => now()->addDay(), 'contact_email' => 'chukanova@absolut-test.ru']);
+        $offer->forceFill(['state' => OfferState::Open])->save();
+        $offer->viewers()->create(['user_id' => $manager->id, 'opens_at' => now()]);
+        app(EnterStage::class)($offer, Stage::where('workflow_id', $vendor->fresh()->workflow(Track::Sale)->id)->where('name', 'Приём подтверждений')->firstOrFail());
+        $bid = app(PlaceBid::class)($offer, $manager, 1000000);
+        $bid->forceFill(['extra_picks' => $this->pick('Запросить ПТС', 'Согласовать осмотр')->pluck('id')->all()])->save();
+        app(AcceptBid::class)($bid, $admin, scheme: DealScheme::Prime);
+        $offer->refresh();
+        $ask = ExtraAsk::where('deal_id', $offer->deal->id)->firstOrFail();
+        $ask->update(['asked_at' => now()->subHours(3), 'frozen_at' => now()->subHours(3)]);
+
+        $account = DB::table('mail_accounts')->insertGetId(['slug' => 'deal', 'title' => 'deal', 'email' => 'deal@xcar.ru', 'scope' => 'offers', 'is_active' => true,
+            'imap_host' => 'x', 'imap_username' => 'x', 'imap_password' => 'x', 'smtp_host' => 'x', 'smtp_username' => 'x', 'smtp_password' => 'x']);
+        $thread = Thread::create(['account_id' => $account, 'offer_id' => $offer->id, 'subject' => $offer->claim_ref, 'last_message_at' => now()]);
+        $write = function (string $direction, string $to, $at, string $text) use ($thread, $account) {
+            $m = Message::create(['thread_id' => $thread->id, 'account_id' => $account, 'direction' => $direction, 'subject' => 'Re', 'text_body' => $text,
+                'from_email' => $direction === 'out' ? 'deal@xcar.ru' : 'chukanova@absolut-test.ru', 'date_at' => $at] + ($direction === 'out' ? ['send_state' => 'sent', 'sent_at' => $at] : []));
+            $m->addresses()->create(['kind' => 'to', 'email' => $to]);
+
+            return $m;
+        };
+        $write('out', 'chukanova@absolut-test.ru', now()->subHours(5), 'До просьбы');
+        $write('out', 'driver@example.com', now()->subHour(), 'Не поставщику');
+        $this->assertNull(ExtraWant::letterSince($ask->fresh()));
+        $url = "http://crm.xcar.localhost/offers/{$offer->number}/extra-asks/{$ask->id}/credit";
+        $this->withoutMiddleware(TouchSeen::class)->actingAs($admin)->post($url)->assertSessionHasErrors('extra');
+        $this->assertSame(ExtraAsk::WANTED, $ask->fresh()->phase());
+
+        $letter = $write('out', 'chukanova@absolut-test.ru', now()->subMinutes(50), 'Прошу прислать ПТС и согласовать осмотр');
+        $reply = $write('in', 'deal@xcar.ru', now()->subMinutes(20), 'ПТС во вложении, осмотр завтра');
+        $this->actingAs($admin)->post($url)->assertSessionHasNoErrors();
+        $ask->refresh();
+        $this->assertSame($letter->id, $ask->message_id);
+        $this->assertSame($reply->id, $ask->answer_message_id);
+        $this->assertSame(ExtraAsk::SHOW, $ask->phase());
+        $this->actingAs($admin)->post($url)->assertSessionHasErrors('extra');
+    }
 }

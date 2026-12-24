@@ -41,6 +41,15 @@ final class ExtraAskController
         return back(fallback: "/offers/{$offer->number}")->with('toast', 'Доп. запрос снят, менеджеру написали в чат');
     }
 
+    /** «Уже написали»: обычное письмо поставщику после просьбы менеджера и есть его доп. запрос. */
+    public function credit(Request $request, Offer $offer, ExtraAsk $ask, SettleExtraAsk $settle)
+    {
+        abort_unless($ask->offer_id === $offer->id, 404);
+        $settle->credit($ask, $request->user());
+
+        return back(fallback: "/offers/{$offer->number}")->with('toast', $ask->fresh()->phase() === ExtraAsk::SUPPLIER ? 'Ждём ответа поставщика' : 'Поставщик уже ответил');
+    }
+
     public function decide(Request $request, Offer $offer, SettleExtraAsk $settle, TakeForManager $take)
     {
         $data = $request->validate(['decision' => ['required', 'in:'.ExtraAsk::TAKE.','.ExtraAsk::DROP]]);

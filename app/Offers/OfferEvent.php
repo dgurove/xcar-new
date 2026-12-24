@@ -151,6 +151,7 @@ class OfferEvent extends Model
             OfferEventType::ExtraRequest => match ($p['state'] ?? null) {
                 'wanted' => 'Менеджер просит доп. запрос'.(! empty($p['bid']) ? ' (из подтверждения)' : '').(! empty($p['text']) ? ': '.$p['text'] : '').(! empty($p['comment']) ? ', «'.$p['comment'].'»' : ''),
                 'skipped' => 'Доп. запрос менеджера не отправляли'.(! empty($p['answer']) ? ': '.$p['answer'] : ''),
+                'credited' => 'Доп. запрос менеджера уже отправлен письмом'.self::askText($p),
                 'answered' => 'Поставщик ответил на доп. просьбу'.self::askText($p),
                 'phone' => 'Доп. просьба: поставщик ответил не письмом'.self::askText($p).(! empty($p['answer']) ? ', ответ: '.$p['answer'] : ''),
                 'reopened' => 'Доп. просьба снова активна: вопрос не решён'.self::askText($p),
