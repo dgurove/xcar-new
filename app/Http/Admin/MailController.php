@@ -949,7 +949,9 @@ class MailController
             $parent = $closingThread->messages()->reorder()->orderByDesc('date_at')->first();
         }
         $defaults = ($offer || $release || $closingThread) && $parent ? $composer->replyWith($parent, $account, $template, $values) : $composer->fresh($account, $template, $values);
-        if ($saleTo ?? null) {
+        if ($offer && ($central = SupplierAddress::central($offer, $request->query('template')))) {
+            $defaults = $central + $defaults;
+        } elseif ($saleTo ?? null) {
             // Кому писали — в копию, а не за борт (01.12.2026, `Composer::readdress`).
             $defaults = $composer->readdress($defaults, $saleTo);
         }

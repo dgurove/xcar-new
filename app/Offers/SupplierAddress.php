@@ -7,6 +7,10 @@ use App\Mail\Direction;
 use App\Mail\Message;
 use App\Mail\Scope;
 use App\Mail\Thread;
+use App\Workflow\Actor;
+use App\Workflow\Outcome;
+use App\Workflow\Stage;
+use App\Workflow\Track;
 
 /**
  * Куда писать поставщику по машине — одна дверь для окна письма (`MailController::compose`) и автомата («не актуально»,
@@ -46,6 +50,35 @@ final class SupplierAddress
         $offer->loadMissing('vendor.contacts');
 
         return $offer->vendor?->ccEmails(sale: true) ?? [];
+    }
+
+    /**
+     * Письмо о нашем решении купить («Выражаем интерес» и письмо шага после согласия менеджера: «Подтверждаем актуальность») у
+     * поставщика с общим адресом «Реализации» — только ему и его «всегда в копии», без участников переписки (24.12.2026, Андрей:
+     * «когда спрашиваем подтверждение менеджера, нежелательно, чтобы добавлялся адрес филиала», «филиалу лучше не знать о наших
+     * действиях»). Остальные письма держат всех, как были (`Composer::reply`). Другое письмо или адреса «Реализации» нет — null.
+     *
+     * @return array{to: string, cc: string}|null
+     */
+    public static function central(Offer $offer, mixed $template): ?array
+    {
+        $offer->loadMissing('vendor.contacts');
+        $to = $offer->vendor?->saleTo();
+        if (! $to || ! ctype_digit((string) $template) || ! (InterestLetter::isTemplate($template) || self::afterConsent($offer, (int) $template))) {
+            return null;
+        }
+
+        return ['to' => $to, 'cc' => implode(', ', array_filter(self::cc($offer), fn ($e) => mb_strtolower($e) !== mb_strtolower($to)))];
+    }
+
+    /** Шаблон письма, которое уходит сразу после согласия менеджера, — в маршруте этой машины. */
+    private static function afterConsent(Offer $offer, int $template): bool
+    {
+        $workflow = $offer->position(Track::Sale)?->stage?->workflow_id;
+
+        return $workflow && Stage::where('workflow_id', $workflow)->with('exits.to')->get()->filter(fn (Stage $s) => $s->asksConsent())
+            ->flatMap(fn (Stage $s) => $s->exits)
+            ->contains(fn (Outcome $x) => $x->actor === Actor::Manager && ! $x->isRetreat() && $x->to?->template_id === $template);
     }
 
     /** С какого ящика: ящик вендора, иначе отвечающий за ящик ветки, иначе deal@ «Предложений». */

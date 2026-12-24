@@ -181,4 +181,45 @@ class PlannedLetterTest extends TestCase
         // Кого поставщик сам поставил в копию, хоть и с чужого домена, — тоже (так и у «Ответить»).
         $this->assertEqualsCanonicalizing(['volokhova@insurer.test', 'osipova@insurer.test', 'someone@other.test'], $cc);
     }
+
+    /** 24.12.2026, Андрей: «филиалу лучше не знать о наших действиях» — письмо шага после согласия только общему адресу «Реализации». */
+    public function test_branch_is_not_in_copy_of_confirmation(): void
+    {
+        $this->offer->vendor->contacts()->create(['name' => 'Реализация', 'role' => \App\Vendors\ContactRole::Sales, 'email' => 'center@insurer.test', 'is_default' => true]);
+        $this->offer->vendor->contacts()->create(['name' => 'Копия', 'role' => \App\Vendors\ContactRole::Sales, 'email' => 'always@insurer.test', 'always_cc' => true]);
+        $thread = \App\Mail\Thread::create(['account_id' => $this->account->id, 'subject' => 'RE: 1', 'offer_id' => $this->offer->id, 'vendor_id' => $this->offer->vendor_id, 'last_message_at' => now()]);
+        $letter = function ($at) use ($thread) {
+            $m = Message::create(['account_id' => $this->account->id, 'thread_id' => $thread->id, 'direction' => 'in', 'from_email' => 'branch@insurer.test',
+                'subject' => 'RE: 1', 'date_at' => $at, 'text_body' => 'ТС у нас']);
+            foreach (['from' => 'branch@insurer.test', 'to' => 'deal@xcar.test', 'cc' => 'office'.$m->id.'@insurer.test'] as $kind => $email) {
+                $m->addresses()->create(['kind' => $kind, 'email' => $email, 'position' => 0]);
+            }
+
+            return $m;
+        };
+        $parent = $letter(now()->subHour());
+        $ask = $this->exit('Поставщик согласовал');
+        $confirm = PlannedLetters::letterFor($ask, $this->deal)->template_id;
+        $window = fn (int $template, string $extra = '') => $this->actingAs($this->admin)->withHeaders(['Turbo-Frame' => 'letters-frame'])
+            ->get("http://crm.xcar.localhost/work/mail/new?offer={$this->offer->fresh()->number}&template={$template}{$extra}")->assertOk()->getContent();
+
+        foreach (['', '&plan='.$ask->id] as $extra) {
+            $page = $window($confirm, $extra);
+            preg_match('/name="to"[^>]*value="([^"]*)"/', $page, $to);
+            preg_match('/name="cc"[^>]*value="([^"]*)"/', $page, $cc);
+            $this->assertSame(['center@insurer.test', 'always@insurer.test'], [$to[1] ?? null, $cc[1] ?? null]);
+        }
+        // Другое письмо по этой машине участников не теряет.
+        $other = \App\Mail\Template::create(['scope' => 'offers', 'name' => 'Другое', 'subject' => 'x', 'body' => 'Просьба отправить счёт']);
+        preg_match('/name="cc"[^>]*value="([^"]*)"/', $window($other->id), $cc);
+        $this->assertStringContainsString('branch@insurer.test', $cc[1]);
+        $this->assertStringContainsString('office'.$parent->id.'@insurer.test', $cc[1]);
+
+        // Филиал написал, пока письмо ждало менеджера, — в копию не встаёт.
+        $planned = app(PlannedLetters::class)->plan($this->offer->fresh(), $ask, $this->account, ['to' => 'center@insurer.test', 'cc' => 'always@insurer.test',
+            'subject' => 'Актуально', 'body' => '<p>Подтверждаем актуальность</p>', 'offer' => $this->offer->id, 'parent' => $parent->id, 'thread' => $thread->id], $this->admin);
+        $letter(now()->addMinute());
+        app(TakeExit::class)($this->offer->fresh(), $this->exit('Беру в работу'), Actor::Manager, $this->manager);
+        $this->assertSame(['always@insurer.test'], Message::find($planned->refresh()->message_id)->addresses()->where('kind', 'cc')->pluck('email')->all());
+    }
 }
