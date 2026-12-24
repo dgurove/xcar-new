@@ -65,7 +65,7 @@
         <span class="cell-sub cell-sub--one">
             @if ($wrote)<span @class(['shrink-0', 'sm:hidden' => $has('step') || $has('letter'), $nextTone])>{{ $nextWord }}</span>@if ($has('letter') && $t->supplierLetter)<span class="sm:hidden min-w-0 truncate text-ink-muted">{{ \App\Offers\InsurerReplies::words($t->supplierLetter) }}</span>@endif
             @elseif ($sale && $deciding)<span class="sm:hidden shrink-0 {{ $sale->tone }}" @if ($sale->hint) title="{{ $sale->hint }}" @endif>{{ $sale->word }}</span>
-            @elseif ($stepHere || (! $manager && ! $to))<span @class(['shrink-0', 'sm:hidden' => $has('step'), $nextTone])>{{ $nextWord }}</span>@endif
+            @elseif ($stepHere || (! $manager && ! $to))<span @class(['shrink-0', 'sm:hidden' => $has('step') || $preset === 'early', $nextTone])>{{ $nextWord }}</span>@endif
             @if ($manager)<span class="sm:hidden min-w-0 truncate">→ {{ $manager->shortName() }}</span>@elseif ($to)<span class="sm:hidden min-w-0 truncate">→ {{ $to }}</span>@endif
         </span>
     </td>

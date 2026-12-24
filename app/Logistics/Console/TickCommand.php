@@ -68,20 +68,20 @@ final class TickCommand extends Command
      */
     public static function stuck(): Collection
     {
-        return Transport::inLogistics()->where('assigned_at', '<', now()->subDay())
+        return Transport::inLogistics()->early(false)->where('assigned_at', '<', now()->subDay())
             ->where(fn ($q) => $q->where('state', TransportState::Logist)
                 ->orWhere(fn ($a) => $a->where('state', TransportState::Assigned)->where('kind', '!=', 'move')))
             ->with(['executor', 'logist', 'car'])->get();
     }
 
-    /** Новый вывоз два часа без исполнителя — ведущим, один раз, днём 9–20 по Москве; старше суток — в утренней сводке. */
+    /** Новый вывоз два часа без исполнителя — ведущим, один раз, днём 9–20 по Москве; старше суток — в утренней сводке. Раннее (`Transport::EARLY_SQL`) не напоминаем. */
     private function waiting(): void
     {
         $hour = now('Europe/Moscow')->hour;
         if ($hour < 9 || $hour >= 20) {
             return;
         }
-        $due = Transport::where('state', TransportState::New)->where('undecided', false)
+        $due = Transport::where('state', TransportState::New)->where('undecided', false)->early(false)
             ->whereBetween('created_at', [now()->subDay(), now()->subHours(2)])->with('car')->get()
             ->reject->isOrder()->reject(fn (Transport $t) => Cache::has('logistics:waiting:'.$t->id));
         if ($due->isNotEmpty()) {
@@ -100,7 +100,7 @@ final class TickCommand extends Command
         }
         // «Отправлено» — после отправки (`SentOnce`): упало посреди — следующий тик (через 15 минут), а не завтра.
         SentOnce::run('logistics:digest:'.$today->toDateString(), now()->addDays(2), function () {
-            $waiting = Transport::where('state', TransportState::New)->where('undecided', false)->where('created_at', '<', now()->subDay())->count();
+            $waiting = Transport::where('state', TransportState::New)->where('undecided', false)->early(false)->where('created_at', '<', now()->subDay())->count();
             $silent = self::stuck()->reject->isOrder()->count();
             if ($waiting + $silent > 0) {
                 Notification::send(User::logisticsLeads()->get(), TransportNotice::stale($waiting, $silent));

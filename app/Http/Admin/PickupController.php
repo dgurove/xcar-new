@@ -51,9 +51,7 @@ class PickupController
             and po.state not in ('archived', 'cancelled') and v.pickup_on_arrival)
         or exists (select 1 from offers po join vendors v on v.id = po.vendor_id join deals d on d.offer_id = po.id and d.closed_at is null and not d.parallel
             where po.car_id = transports.car_id and po.state not in ('archived', 'cancelled')
-                and (d.agreed_at is not null or v.deal_format = 'commission' or d.via is not null)
-                and (not coalesce(v.pay_before_pickup, false) or d.prepaid_at is not null
-                    or not exists (select 1 from workflows w where w.vendor_id = v.id and w.track = 'sale' and w.is_active)))
+                and ".Transport::DEAL_DUE_SQL.")
         or exists (select 1 from offers po join garage_cars g on g.offer_id = po.id where po.car_id = transports.car_id
             and po.state not in ('archived', 'cancelled') and not exists (select 1 from deals d where d.offer_id = po.id and d.closed_at is null)))";
 

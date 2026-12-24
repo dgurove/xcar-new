@@ -56,18 +56,20 @@ final class Responsibility
 
     /**
      * Вывоз горит (одно условие для подгруппы вкладки и счётчика): день вывоза прошёл без «Забрал» (`Transport::isLate`), сутки у
-     * логиста или назначен без созвона (`TickCommand::stuck`), сутки без исполнителя, документы СДЭКом не ушли за сутки.
+     * логиста или назначен без созвона (`TickCommand::stuck`), сутки без исполнителя, документы СДЭКом не ушли за сутки. Рано забирать
+     * (`Transport::EARLY_SQL`, 24.12.2026) — не горит: ждём поставщика, а не человека.
      */
-    public static function lateSql(string $t = 'transports'): string
+    public static function lateSql(): string
     {
         $day = now()->subDay()->toDateTimeString();
         $today = now()->startOfDay()->toDateTimeString();
 
-        return "(({$t}.state = 'agreed' and {$t}.pickup_at < '{$today}')"
-            ." or ({$t}.state in ('logist', 'assigned') and {$t}.assigned_at < '{$day}')"
-            ." or ({$t}.state = 'new' and {$t}.undecided = false and {$t}.executor_id is null and {$t}.created_at < '{$day}')"
-            ." or ({$t}.docs_by_cdek and {$t}.docs_sent_at is null and {$t}.docs_received_at is null and {$t}.executor_id is not null"
-            ." and {$t}.state in ('logist', 'assigned', 'agreed') and {$t}.assigned_at < '{$day}'))";
+        return "(((transports.state = 'agreed' and transports.pickup_at < '{$today}')"
+            ." or (transports.state in ('logist', 'assigned') and transports.assigned_at < '{$day}')"
+            ." or (transports.state = 'new' and transports.undecided = false and transports.executor_id is null and transports.created_at < '{$day}')"
+            ." or (transports.docs_by_cdek and transports.docs_sent_at is null and transports.docs_received_at is null and transports.executor_id is not null"
+            ." and transports.state in ('logist', 'assigned', 'agreed') and transports.assigned_at < '{$day}'))"
+            .' and not '.Transport::EARLY_SQL.')';
     }
 
     /**

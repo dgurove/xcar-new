@@ -713,18 +713,40 @@ class Transport extends Model
     public const AHEAD_UNASSIGNED_SQL = "exists (select 1 from transports ahead where ahead.route_id = transports.route_id and ahead.seq > transports.seq
         and ahead.state = 'planned' and ahead.executor_id is null)";
 
+    /** Сделку (`d`, вендор `v`) пора вывозить: поставщик согласовал и забирать можно (`Deal::awaitsSupplier`, `Deal::pickupHold`). */
+    public const DEAL_DUE_SQL = "((d.agreed_at is not null or v.deal_format = 'commission' or d.via is not null)
+        and (not coalesce(v.pay_before_pickup, false) or d.prepaid_at is not null
+            or not exists (select 1 from workflows w where w.vendor_id = v.id and w.track = 'sale' and w.is_active)))";
+
+    /** Вывозить рано: сделка идёт, а поставщик ещё не согласовал или не подтвердил оплату. Кто обязывает вывозить каждую — никогда не рано. */
+    public const EARLY_SQL = "(transports.kind = 'pickup' and transports.state in ('new', 'logist', 'assigned', 'agreed')
+        and exists (select 1 from offers po join vendors v on v.id = po.vendor_id join deals d on d.offer_id = po.id and d.closed_at is null and not d.parallel
+            where po.car_id = transports.car_id and po.state not in ('archived', 'cancelled') and not coalesce(v.pickup_on_arrival, false)
+                and not ".self::DEAL_DUE_SQL.'))';
+
+    public function scopeEarly(Builder $q, bool $early = true): Builder
+    {
+        return $q->whereRaw(($early ? '' : 'not ').self::EARLY_SQL);
+    }
+
     /**
      * Вкладка списка логистики: без исполнителя, у логиста (и маршрут, где впереди отрезок без исполнителя), в работе, в
-     * пути, готово; иначе — все.
+     * пути, готово; иначе — все. `$split` (ведущим) — ранние вывозы своей вкладкой `early` «Ждут поставщика», а не среди тех, что пора
+     * везти (24.12.2026, Lada Vesta: из 173 «Без исполнителя» забирать можно было 26); поставщик согласовал — машина сама в рабочей.
      */
-    public function scopeStep(Builder $q, string $step): Builder
+    public function scopeStep(Builder $q, string $step, bool $split = false): Builder
     {
+        if ($split && in_array($step, ['new', 'logist', 'work'], true)) {
+            $q->early(false);
+        }
+
         return match ($step) {
             'mail' => $q->supplierWrote(),
             'new' => $q->where('state', TransportState::New),
             'logist' => $q->where(fn ($w) => $w->where('state', TransportState::Logist)
                 ->orWhere(fn ($a) => $a->where('channel', Channel::Logist->value)->whereIn('state', TransportState::OPEN)->whereRaw(self::AHEAD_UNASSIGNED_SQL))),
             'work' => $q->whereIn('state', [TransportState::Assigned, TransportState::Agreed]),
+            'early' => $q->early(),
             'moving' => $q->where('state', TransportState::Moving),
             'done' => $q->where('state', TransportState::Delivered),
             default => $q,
@@ -736,11 +758,11 @@ class Transport extends Model
         return $q->whereIn('state', TransportState::OPEN);
     }
 
-    /** Чей ход у человека: ведущим — без исполнителя, логисту — ждущие его, исполнителю — созвон, вывоз, доставка. */
+    /** Чей ход у человека: ведущим — без исполнителя (раннее не в счёт), логисту — ждущие его, исполнителю — созвон, вывоз, доставка. */
     public function scopeTurnOf(Builder $q, User $user): Builder
     {
         if ($user->leadsLogistics()) {
-            return $q->where('state', TransportState::New);
+            return $q->where('state', TransportState::New)->early(false);
         }
 
         return $q->where(fn ($w) => $w

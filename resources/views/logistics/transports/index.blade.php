@@ -21,7 +21,7 @@
             @elseif ($facets->searching())
                 <x-ui.empty class="mt-6">Ничего не нашлось</x-ui.empty>
             @else
-                <x-ui.empty class="mt-6">{{ match ($preset) { 'mail' => 'Новых писем о вывозе нет', 'new' => 'Всем вывозам выбран исполнитель', 'logist' => 'Логист всех назначил', 'work', 'moving' => 'Вывозов в работе нет', default => 'Вывозов нет' } }}</x-ui.empty>
+                <x-ui.empty class="mt-6">{{ match ($preset) { 'mail' => 'Новых писем о вывозе нет', 'new' => 'Всем вывозам выбран исполнитель', 'logist' => 'Логист всех назначил', 'work', 'moving' => 'Вывозов в работе нет', 'early' => 'Поставщики согласовали все вывозы', default => 'Вывозов нет' } }}</x-ui.empty>
             @endif
         @else
             @if ($pick)

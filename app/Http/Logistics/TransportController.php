@@ -57,6 +57,7 @@ use App\Support\Table\Column;
 use App\Support\Table\Table;
 use App\Users\Role;
 use App\Users\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -91,6 +92,8 @@ class TransportController
         'logist' => 'У логиста',
         'work' => 'В работе',
         'moving' => 'В пути',
+        // Вывозить рано (24.12.2026, `Transport::EARLY_SQL`): назначить заранее можно, но среди срочных не мешают.
+        'early' => 'Ждут поставщика',
         'done' => 'Готово',
         'all' => 'Все',
     ];
@@ -106,7 +109,7 @@ class TransportController
         ListPrefs::sync($request, 'transports', keep: [...$facets->keys(), 'sort'], view: false);
         $pills = self::pills($user);
         $counts = collect($pills)->keys()->reject(fn ($k) => in_array($k, ['done', 'all'], true))
-            ->mapWithKeys(fn ($k) => [$k => $facets->applyTo(Transport::listed($user)->step($k))->count()])->filter()->all();
+            ->mapWithKeys(fn ($k) => [$k => $facets->applyTo(self::step($user, $k))->count()])->filter()->all();
         $home = self::homeOf($user, $pills, fn (string $k) => ($counts[$k] ?? 0) > 0);
         $preset = array_key_exists((string) $request->query('preset'), $pills) ? $request->query('preset') : $home;
         $q = is_string($q = $request->query('q')) ? $q : '';
@@ -114,7 +117,7 @@ class TransportController
         // Сортировка — первой строкой окна «Фильтр» (`Facets::sorted`, 21.12.2026): до `apply`, окно рисуется там.
         $facets->sorted($sort);
 
-        $query = $facets->apply(Transport::listed($user)->step($q !== '' ? 'all' : $preset))
+        $query = $facets->apply(self::step($user, $q !== '' ? 'all' : $preset))
             ->with(self::ROW_WITH)
             ->search($q, crm: $user->leadsLogistics());
         self::sorted($query, $sort);
@@ -130,6 +133,12 @@ class TransportController
             'pick' => self::pickable($user, $preset),
             'columns' => self::table($user, $preset),
         ]);
+    }
+
+    /** Вывозы вкладки; ранние своей вкладкой — только ведущим, у логиста и исполнителя вкладки прежние. */
+    private static function step(User $user, string $step): Builder
+    {
+        return Transport::listed($user)->step($step, $user->leadsLogistics());
     }
 
     /** Связи строки вывоза. */
@@ -179,7 +188,9 @@ class TransportController
         abort_unless($request->user()->leadsLogistics(), 404);
         $t = $open($offer, $request->user());
 
-        return redirect('/transports?preset=new&peek='.($t->route_id ?? $t->id))->with('toast', 'Вывоз заведён');
+        $tab = Transport::whereKey($t->id)->early()->exists() ? 'early' : 'new';
+
+        return redirect('/transports?preset='.$tab.'&peek='.($t->route_id ?? $t->id))->with('toast', 'Вывоз заведён');
     }
 
     /**
@@ -212,13 +223,13 @@ class TransportController
         }
         $facets = self::facets($request);
 
-        return self::homeOf($user, $pills, fn (string $k) => $facets->applyTo(Transport::listed($user)->step($k))->exists());
+        return self::homeOf($user, $pills, fn (string $k) => $facets->applyTo(self::step($user, $k))->exists());
     }
 
     private static function defaultSort(string $preset): string
     {
         return match ($preset) {
-            'new', 'logist', 'mail' => '-created',
+            'new', 'logist', 'mail', 'early' => '-created',
             'done', 'all' => '-when',
             default => 'when',
         };
@@ -284,7 +295,7 @@ class TransportController
     public static function columns(User $user, string $preset): array
     {
         $lead = $user->leadsLogistics();
-        $deciding = in_array($preset, ['new', 'logist'], true);
+        $deciding = in_array($preset, ['new', 'logist', 'early'], true);
 
         return array_values(array_filter([
             self::pickable($user, $preset) ? 'pick' : null,
@@ -293,10 +304,10 @@ class TransportController
             $user->isLogist() && ! $lead ? 'client' : null,
             $user->isStaff() ? 'vendor' : null,
             // Продажа — где решают, кому отдать (и в «Все», поиске); в работе решение уже принято.
-            $lead && ! in_array($preset, ['work', 'moving', 'done'], true) ? 'sale' : null,
+            $lead && ! in_array($preset, ['work', 'moving', 'done', 'early'], true) ? 'sale' : null,
             // Срок обязывающего предложения (19.10.2026, логистика: «хотим сортировать и фильтровать по нему») — только сотрудникам
             // XCAR: это сведения Совкомбанка, логисту и исполнителям их не видно.
-            $lead && $preset !== 'done' ? 'binding' : null,
+            $lead && ! in_array($preset, ['done', 'early'], true) ? 'binding' : null,
             'to',
             'city',
             // Что дальше — своим столбцом там, где шаги разные (на «Без исполнителя» и «У логиста» он у всех один).
@@ -423,7 +434,7 @@ class TransportController
     private static function pills(User $user): array
     {
         return array_filter(self::PRESETS, fn ($label, $key) => match ($key) {
-            'new', 'mail' => $user->leadsLogistics(),
+            'new', 'mail', 'early' => $user->leadsLogistics(),
             'logist' => $user->leadsLogistics() || $user->isLogist(),
             default => true,
         }, ARRAY_FILTER_USE_BOTH);
