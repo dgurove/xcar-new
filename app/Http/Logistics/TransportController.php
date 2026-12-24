@@ -777,7 +777,7 @@ class TransportController
         $me = $request->user();
         $who = FileAccess::toggleFor($transport, $me);
         abort_unless($who && FileAccess::belongs($transport, $media) && FileAccess::visible($transport, $me, $media), 404);
-        FileAccess::toggle($media, $who);
+        FileAccess::toggle($media, $who, $transport);
         $publish->refresh(RefreshLogistics::topics($transport), ["/transports/{$transport->id}"]);
         $transport->unsetRelation('car');
 

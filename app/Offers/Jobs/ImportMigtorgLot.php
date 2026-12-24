@@ -322,7 +322,7 @@ final class ImportMigtorgLot implements ShouldQueue
                             // Тот же кадр принесли руками, пока шла задача (`PhotoIngest` взял оригинал) — второй не нужен.
                             continue;
                         } else {
-                            $ingest->add($offer, 'photos', $temp, 'migtorg-'.(array_search($uuid, $lotPhotos, true) + 1).'.jpg', ['migtorg' => $uuid] + Hidden::incoming($offer));
+                            $ingest->add($offer, 'photos', $temp, 'migtorg-'.(array_search($uuid, $lotPhotos, true) + 1).'.jpg', ['migtorg' => $uuid] + Hidden::late($offer));
                         }
                         $added++;
                     } catch (Throwable $e) {

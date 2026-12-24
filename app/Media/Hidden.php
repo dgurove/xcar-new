@@ -29,16 +29,39 @@ final class Hidden
     }
 
     /**
+     * Кадр, который принесла система (лот Мигторга, письмо), к предложению, чьи фото человек уже разобрал: машину показывали
+     * (`published_at`) или кадры открывали и скрывали глазом (24.12.2026, Tank 300 AUT-26-950262: приём кончился, машина снова
+     * стала черновиком, Мигторг доложил пять кадров — легли открытыми, и после публикации их увидели менеджеры; Андрей: «Не
+     * должны показываться закрытые»). Такой ложится скрытым, пока его не откроют. Приём на парковке — по-прежнему `incoming`.
+     */
+    public static function late(Model $lane): array
+    {
+        return $lane instanceof Offer && self::sorted($lane) ? ['hidden' => true] : self::incoming($lane);
+    }
+
+    private static function sorted(Offer $offer): bool
+    {
+        if ($offer->published_at !== null) {
+            return true;
+        }
+        $photos = fn () => $offer->media()->where('collection_name', 'photos');
+
+        // `eye` пишет глаз; у разобранных раньше — явное «открыт» (`hidden: false` ставил только человек).
+        return $photos()->where('custom_properties->hidden', true)->exists()
+            && $photos()->where(fn ($q) => $q->where('custom_properties->eye', true)->orWhere('custom_properties->hidden', false))->exists();
+    }
+
+    /**
      * Кадр из письма страховой (ветка, ответ по сделке, облако по ссылке): как `incoming`, а у черновика, который уже видят
      * менеджеры (отдан на оценку, в галерее), — тоже скрыт (03.11.2026: кадром бывает скан из письма, а из писем менеджеру
-     * сам не идёт ничего). Руками, с Мигторга и из архива — по `incoming`.
+     * сам не идёт ничего) и у уже разобранного (`late`). Руками и из архива — по `incoming`, с Мигторга — по `late`.
      */
     public static function fromLetter(Model $lane): array
     {
         $offer = $lane instanceof Vehicle ? $lane->offer : $lane;
         $seen = $offer instanceof Offer && $offer->state === OfferState::Draft && ($offer->isGallery() || $offer->estimates()->open()->exists());
 
-        return $seen ? ['hidden' => true] : self::incoming($lane);
+        return $seen ? ['hidden' => true] : self::late($lane);
     }
 
     public static function is(Media $media): bool
@@ -121,7 +144,8 @@ final class Hidden
      */
     private static function write(Media $media): void
     {
-        $media->timestamps = false;
+        // Глаз нажал человек: фото машины разобраны (`sorted`).
+        $media->setCustomProperty('eye', true)->timestamps = false;
         try {
             $media->save();
         } finally {

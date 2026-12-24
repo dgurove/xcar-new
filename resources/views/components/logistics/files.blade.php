@@ -34,7 +34,7 @@
         $blocks = $photos->isNotEmpty() ? \App\Media\PhotoBlocks::of($photos) : [];
         $shots = $pickup ? $t->photos('pickup') : collect();
         $shoots = $pickupEdit && ! $pickupView;
-        $hideBy = $who ? fn ($m) => ! FileAccess::sees($m, $who) : null;
+        $hideBy = $who ? fn ($m) => ! FileAccess::sees($m, $who, $t) : null;
     @endphp
     @if ($blocks || $pickup)
         @php $solo = count($blocks) + ($pickup ? 1 : 0) === 1; @endphp
@@ -80,7 +80,7 @@
                  исполнителю» (логисту — за кого решает этот человек, `FileAccess::toggleFor`) и «Переименовать» — ведущим и логисту. --}}
             @foreach ($papers as $m)
                 @php
-                    $open = $who ? FileAccess::sees($m, $who) : true;
+                    $open = $who ? FileAccess::sees($m, $who, $t) : true;
                     $docName = \App\Media\DocName::of($m);
                     $base = '/transports/'.$t->id.'/files/'.$m->id;
                     $target = $who === 'logist' ? 'логисту' : 'исполнителю';

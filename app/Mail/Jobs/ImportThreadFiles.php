@@ -144,7 +144,13 @@ final class ImportThreadFiles implements ShouldBeUniqueUntilProcessing, ShouldQu
             $report('Читаем письмо');
             $attachments = $importer->attachmentsOf($this->messageId, $this->messageId ? null : $thread->id);
             $hidden = $offer ? Hidden::fromLetter($offer) : [];
-            $properties = $vehicle ? fn (Attachment $a) => self::stageOf($a) + $hidden : $hidden;
+            // Кадр приёма на парковке — по правилу ТС (виден, пока продажа не на витрине), кадр поставщика — как у предложения.
+            $park = $offer && $vehicle ? Hidden::fromLetter($vehicle) : [];
+            $properties = $vehicle ? function (Attachment $a) use ($hidden, $park) {
+                $stage = self::stageOf($a);
+
+                return $stage + ($stage['stage'] === PhotoStage::Vendor->value ? $hidden : $park);
+            } : $hidden;
             $added = $importer->import($model, $attachments, 'photos', 'papers', $properties, $report);
             if ($offer) {
                 $cloud = self::cloud($thread, $offer, $importer, $hidden, $report, $this->job?->uuid());

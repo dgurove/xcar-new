@@ -4,6 +4,7 @@ namespace App\Logistics;
 
 use App\Cars\Car;
 use App\Mail\Extraction\AttachmentClassifier;
+use App\Media\Hidden;
 use App\Users\User;
 use Illuminate\Support\Collection;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -14,16 +15,23 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * менеджеру» (`Media\ForManagers`): `custom_properties.logist` и `executor`; пусто — по умолчанию (`byDefault`): кадр виден
  * обоим; логисту ещё договор комиссии и акт приёма-передачи (19.10.2026, владелец: «только Татьяне»), остальные документы
  * скрыты (оценка с ценой, паспорта); исполнителю документы по умолчанию не видны никогда. Кадры погрузки и выдачи сюда не входят — у них свой блок
- * (`x-logistics.photos`); «скрыто с сайта» (`Media\Hidden`) здесь ни при чём.
+ * (`x-logistics.photos`). «Скрыто с сайта» (`Media\Hidden`) закрывает кадр только исполнителю-менеджеру (24.12.2026, Андрей: «Не
+ * должны показываться закрытые»): своё ТС он забирает сам и видел бы в задаче то, что скрыто от него в сделке; водителю и логисту — нет.
  */
 final class FileAccess
 {
     /** @param  'logist'|'executor'  $who */
-    public static function sees(Media $media, string $who): bool
+    public static function sees(Media $media, string $who, Transport $t): bool
     {
         $mark = $media->getCustomProperty($who);
+        if ($mark !== null) {
+            return (bool) $mark;
+        }
+        if ($who === 'executor' && Hidden::is($media) && $t->executor?->isManager()) {
+            return false;
+        }
 
-        return $mark === null ? self::byDefault($media, $who) : (bool) $mark;
+        return self::byDefault($media, $who);
     }
 
     /**
@@ -46,9 +54,9 @@ final class FileAccess
     }
 
     /** @param  'logist'|'executor'  $who */
-    public static function toggle(Media $media, string $who): bool
+    public static function toggle(Media $media, string $who, Transport $t): bool
     {
-        $media->setCustomProperty($who, $on = ! self::sees($media, $who))->save();
+        $media->setCustomProperty($who, $on = ! self::sees($media, $who, $t))->save();
 
         return $on;
     }
@@ -78,7 +86,7 @@ final class FileAccess
         return match (true) {
             $user->leadsLogistics() && ! $t->isOrder() => true,
             ! self::live($t) => false,
-            $t->hasLogist($user) => self::sees($media, 'logist'),
+            $t->hasLogist($user) => self::sees($media, 'logist', $t),
             $t->isExecutedBy($user) => self::forExecutor($t, $media),
             default => false,
         };
@@ -87,7 +95,7 @@ final class FileAccess
     /** Исполнителю — и со входом, и по ссылке `/trip/{code}`; привёз или сняли — больше ничего. */
     public static function forExecutor(Transport $t, Media $media): bool
     {
-        return self::live($t) && self::sees($media, 'executor') && (! $t->logist_id || self::sees($media, 'logist'));
+        return self::live($t) && self::sees($media, 'executor', $t) && (! $t->logist_id || self::sees($media, 'logist', $t));
     }
 
     /** Задача идёт: не привезена и не отменена. */
