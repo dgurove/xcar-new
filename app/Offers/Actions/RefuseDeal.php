@@ -182,9 +182,10 @@ final class RefuseDeal
      * Что изменится — строками со значком (шторка, как «Передать»): счета, деньги менеджера, оплата поставщику, вывоз, письма
      * поставщику по сделке. Красным — что надо сделать руками.
      *
+     * @param  bool  $auction  шторка «Передать на аукцион» (`TransferToAuction`): отдать другому там нельзя
      * @return list<array{0: string, 1: string, 2: bool}> значок, строка, красным ли
      */
-    public static function effects(Deal $deal): array
+    public static function effects(Deal $deal, bool $auction = false): array
     {
         $lines = [];
         $paid = 0.0;
@@ -219,7 +220,7 @@ final class RefuseDeal
                 $lines[] = ['logistics', 'Менеджер больше не забирает машину сам', false];
             } elseif (! $deal->offer->vendor?->pickup_on_arrival && $trip->created_at?->gte($deal->created_at)) {
                 // `CancelDeal`: вывоз, заказанный под сделку, отменяется; «Отдать» другому его оставляет (`Give`).
-                $lines[] = ['logistics', 'Вывоз отменится, если не отдать другому', false];
+                $lines[] = ['logistics', $auction ? 'Вывоз отменится' : 'Вывоз отменится, если не отдать другому', false];
             }
         }
         $wrote = $deal->offer ? Message::whereIn('thread_id', Thread::where('offer_id', $deal->offer_id)->select('id'))

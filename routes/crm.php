@@ -198,6 +198,8 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         Route::post('/offers/{offer}/garage-holder', [GiveController::class, 'holder']);
         Route::post('/confirmations/{bid}/accept', [GiveController::class, 'accept']);
         Route::post('/offers/{offer}/refuse', [OfferController::class, 'refuse']);
+        // «На аукцион…» у идущей сделки менеджера (24.12.2026, `TransferToAuction`): и модератору, как отказ от сделки.
+        Route::post('/offers/{offer}/auction/transfer', [OfferController::class, 'auctionTransfer']);
         // «Выписка» СберБизнеса — в Настройках, админу и модератору (23.11.2026, владелец: «что привязалось, что нет, привязать
         // руками — модераторы и администраторы», «пусть в настройках остаётся»); подключение банка — только админу.
         Route::get('/settings/bank/statement', [BankController::class, 'index']);

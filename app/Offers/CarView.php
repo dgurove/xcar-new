@@ -17,6 +17,7 @@ use App\Offers\Actions\ReopenDeal;
 use App\Offers\Actions\RestoreDeclined;
 use App\Offers\Actions\ReturnToSale;
 use App\Offers\Actions\SellAtAuction;
+use App\Offers\Actions\TransferToAuction;
 use App\Offers\Actions\UndoAuctionTransfer;
 use App\Park\VehicleState;
 use App\Support\Money;
@@ -254,6 +255,8 @@ final class CarView
             'handGarage' => $handGarage,
             // «Отказ от сделки…» (03.12.2026): идущая сделка менеджера, админ CRM (`RefuseDeal::allows`).
             'refuse' => $dealing && ! $garageCar && RefuseDeal::allows($o, $this->user),
+            // «На аукцион…» (24.12.2026, `TransferToAuction`): идущая сделка менеджера у вендора по комиссии, админ и модератор.
+            'toAuction' => $dealing && ! $garageCar && TransferToAuction::allows($o, $this->user),
             // «Отменить аукцион…» (07.12.2026, `UndoAuctionTransfer`): идущая сделка аукциона, админ CRM.
             'undoAuction' => $dealing && ! $garageCar && UndoAuctionTransfer::allows($o, $this->user),
             'resale' => $resale,
@@ -704,6 +707,9 @@ final class CarView
         // другому, в продажу, решу позже, письмо отказа поставщику), на любом шаге, только админу (владелец: «только админы»).
         if ($dealing && $this->vars['undoAuction']) {
             $red[] = $emit('undo-auction-'.$o->number, 'Отменить аукцион…', 'undo', true);
+        }
+        if ($dealing && $this->vars['toAuction']) {
+            $red[] = $emit('to-auction-'.$o->number, 'На аукцион…', 'auction', true);
         }
         if ($dealing && $this->vars['refuse']) {
             $red[] = $emit('refuse-'.$o->number, 'Отказ от сделки…', 'cancel', true);

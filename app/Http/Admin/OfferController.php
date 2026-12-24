@@ -32,6 +32,7 @@ use App\Offers\Actions\SellToOutsideBuyer;
 use App\Offers\Actions\SendToAuction;
 use App\Offers\Actions\ShowInGallery;
 use App\Offers\Actions\UndoAuctionSale;
+use App\Offers\Actions\TransferToAuction;
 use App\Offers\Actions\UndoAuctionTransfer;
 use App\Offers\Actions\UnlistParkOffer;
 use App\Offers\Actions\UnscheduleOffer;
@@ -2118,6 +2119,21 @@ class OfferController
         $was = $planned ? 'Отправка на аукцион отменена' : 'В черновиках: '.$offer->crmTab();
 
         return redirect("/offers/{$offer->number}")->with('toast', $was)->with(self::gone($request, $offer));
+    }
+
+    /**
+     * «На аукцион…» у идущей сделки менеджера (24.12.2026, `TransferToAuction`, шторка `x-offer.to-auction-sheet`): следом —
+     * окно письма «прошу передать на аукцион», как у «Отправить на аукцион».
+     */
+    public function auctionTransfer(Request $request, Offer $offer, TransferToAuction $transfer)
+    {
+        $say = $request->validate(['say' => ['nullable', 'string', 'max:1000']])['say'] ?? null;
+        $transfer($offer, $request->user(), $say);
+        if (Binding::applies($offer->refresh()) && $request->user()->canCrmMail()) {
+            LetterPrompt::push($request->user(), '/work/mail/new?offer='.$offer->number.'&template='.Template::toAuction()->id.'&then=close');
+        }
+
+        return redirect("/offers/{$offer->number}")->with('toast', 'На аукционе: сделка, ждём данные покупателя')->with(self::gone($request, $offer));
     }
 
     /**

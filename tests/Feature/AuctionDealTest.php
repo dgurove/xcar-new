@@ -65,6 +65,49 @@ class AuctionDealTest extends TestCase
         $this->assertNotNull($deal->fresh()->buyer_party_id);
     }
 
+    /**
+     * «На аукцион…» у идущей сделки менеджера (24.12.2026, Алина по 805607/2026): счёт вставал на сумму менеджера, а не
+     * договора комиссии. Модератор передаёт сам, прежний счёт аннулируется, сделка — на закупочную; с деньгами по сделке — нельзя.
+     */
+    public function test_manager_deal_is_transferred_to_auction(): void
+    {
+        Notification::fake();
+        config(['xcar.mercure.hub' => '']);
+        $admin = User::create(['name' => 'Андрей', 'phone' => '79000000001', 'roles' => [Role::Admin], 'approved_at' => now()]);
+        $alina = User::create(['name' => 'Алина', 'phone' => '79000000002', 'roles' => [Role::Moderator], 'approved_at' => now()]);
+        $roman = User::create(['name' => 'Роман', 'phone' => '79000000003', 'roles' => [Role::Manager], 'approved_at' => now()]);
+        $vendor = Vendor::create(['name' => 'Совкомбанк тест', 'deal_format' => 'commission']);
+        app(ApplyPreset::class)($vendor->workflowOrNew(Track::Sale), Preset::Sovcombank);
+        $offer = app(StartRoute::class)(Offer::create(['vendor_id' => $vendor->id, 'floor_price' => 238333, 'asking_price' => 490000])->fresh(), $admin, Track::Sale)->fresh();
+        $offer->forceFill(['state' => OfferState::Open, 'published_at' => now(), 'bids_close_at' => now()->addDay()])->save();
+        $crm = 'http://crm.xcar.localhost';
+        $this->actingAs($admin)->post("$crm/offers/{$offer->number}/give", ['manager_id' => $roman->id, 'user_id' => $roman->id, 'amount' => '490000',
+            'commission' => '75500', 'scheme' => 'prime', 'supplier_vat' => '0'])->assertSessionHasNoErrors();
+        $was = Deal::where('offer_id', $offer->id)->firstOrFail();
+        $this->actingAs($alina)->post("$crm/work/deals/{$was->id}/buyer-new", ['kind' => 'person'])->assertSessionHasNoErrors();
+        $this->actingAs($alina)->put("$crm/work/deals/{$was->id}/contract", ['buyer_id' => 'draft', 'buyer' => [
+            'kind' => 'person', 'name' => 'Аллахяров Рустам Ильясович', 'birth_at' => '1997-01-01', 'passport' => '4519 391936',
+            'passport_issued' => 'ГУ МВД', 'passport_issued_at' => '2017-01-01', 'passport_code' => '770-001', 'reg_address' => 'г. Нальчик, ул. Ленина, 1',
+        ]])->assertSessionHasNoErrors();
+        $invoice = $was->issuedInvoices()->firstOrFail();
+        $this->assertSame(414500, (int) $invoice->total);
+
+        // Пришла оплата — не передать, пока с ней не решили.
+        $invoice->forceFill(['paid' => 1000])->save();
+        $this->actingAs($alina)->post("$crm/offers/{$offer->number}/auction/transfer")->assertSessionHasErrors('auction');
+        $this->assertNull($was->fresh()->cancelled_at);
+        $invoice->forceFill(['paid' => 0])->save();
+
+        $this->actingAs($alina)->get("$crm/offers/{$offer->number}")->assertOk()->assertSee('to-auction-'.$offer->number);
+        $this->actingAs($alina)->post("$crm/offers/{$offer->number}/auction/transfer", ['say' => 'ТС передано на аукцион'])->assertSessionHasNoErrors();
+        $this->assertNotNull($was->fresh()->cancelled_at);
+        $this->assertSame(\App\Billing\InvoiceState::Void, $invoice->fresh()->state);
+        $deal = Deal::where('offer_id', $offer->id)->active()->firstOrFail();
+        $this->assertSame(['auction', 238333, null], [$deal->via, (int) $deal->amount, $deal->buyer_id]);
+        $this->assertSame('Запрос покупателя у поставщика', $offer->fresh()->stage()->name);
+        $this->assertDatabaseHas('chat_messages', ['text' => 'ТС передано на аукцион']);
+    }
+
     public function test_staff_phone_from_letter_is_not_an_owner_contact(): void
     {
         User::create(['name' => 'Екатерина', 'phone' => '79099119119', 'email' => 'kate@example.test', 'roles' => [Role::Moderator], 'approved_at' => now()]);
