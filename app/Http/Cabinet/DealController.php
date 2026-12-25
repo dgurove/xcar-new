@@ -44,6 +44,7 @@ use App\Offers\Turn;
 use App\Support\Ago;
 use App\Support\ListPrefs;
 use App\Support\ListView;
+use App\Support\Nav;
 use App\Support\Portion;
 use App\Support\SafeBack;
 use App\Support\Sort;
@@ -268,7 +269,7 @@ class DealController
         $deal->setRelation('buyer', $me);
         // Переоформили (отменили и приняли снова) — старая ссылка ленты и Telegram ведёт на новую, без «Сделка отменена».
         if ($next = $deal->successor()) {
-            return redirect($next->href());
+            return redirect(Nav::keepOrigin($next->href(), $me));
         }
         // Отменённая сделка машину не открывает (13.10.2026): кадры, VIN и документы — только пока она ему видна.
         if ($deal->state === DealState::Cancelled && ! $deal->offer->isVisibleTo($me)) {
@@ -276,7 +277,7 @@ class DealController
         }
         // Гаражная сделка живёт в гараже: старые ссылки ленты и Telegram ведут туда же.
         if ($deal->isGarage() && $deal->garageCar()->exists()) {
-            return redirect($deal->href());
+            return redirect(Nav::keepOrigin($deal->href(), $me));
         }
 
         return view('cabinet.deals.show', self::stepData($deal));

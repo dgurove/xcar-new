@@ -14,6 +14,7 @@ use App\Offers\Offer;
 use App\Offers\OfferState;
 use App\Offers\ReadOffer;
 use App\Support\ListContext;
+use App\Support\Nav;
 use App\Users\User;
 use Illuminate\Http\Request;
 
@@ -25,7 +26,7 @@ class OfferController
         // По машине у него сделка — страница сделки, а не витрина (05.12.2026, владелец: «даже если каким-то макаром в предложение
         // попал, его должно в сделку закидывать»): старые ссылки ленты, Telegram, «Назад».
         if ($deal = Deal::forManager($offer, $user)) {
-            return redirect($deal->href());
+            return redirect(Nav::keepOrigin($deal->href(), $user));
         }
         // Ушло с витрины за последние 30 дней — архивная страница (23.11.2026, начальник): без причины, с «Написать». И тогда, когда
         // по прямой ссылке предложение ещё видно (приём закрыт, ждёт решения): для него оно ушло.

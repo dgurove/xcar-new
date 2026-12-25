@@ -2,6 +2,7 @@
 
 namespace App\Search;
 
+use App\Offers\Deal;
 use App\Support\FastAttributes;
 use App\Support\Surface;
 use App\Users\User;
@@ -53,7 +54,34 @@ final class Recent extends Model
     /** @return Collection<int, self> */
     public static function of(User $user, string $kind, int $limit = self::SHOWN): Collection
     {
-        return self::query()->mine($user)->where('kind', $kind)->latest('used_at')->limit($limit)->get();
+        $rows = self::query()->mine($user)->where('kind', $kind)->latest('used_at')->limit($limit)->get();
+
+        return $kind === self::HIT && Surface::current() === Surface::Site ? self::toDeals($rows, $user) : $rows;
+    }
+
+    /**
+     * Машина из истории с тех пор стала его сделкой — плитка ведёт сразу в сделку, как и страница предложения
+     * (`Deal::forManager`): без переадресации, и силуэт на нажатие — сделки, а не предложения.
+     *
+     * @param  Collection<int, self>  $rows
+     * @return Collection<int, self>
+     */
+    private static function toDeals(Collection $rows, User $user): Collection
+    {
+        $numbers = $rows->mapWithKeys(fn (self $r) => preg_match('#^/offers/(\d+)(?:[?\#]|$)#', (string) $r->href, $m) ? [$r->id => $m[1]] : []);
+        if ($numbers->isEmpty()) {
+            return $rows;
+        }
+        // По возрастанию: у машины с двумя сделками остаётся последняя.
+        $deals = Deal::query()->where('buyer_id', $user->id)->notCancelled()->whereHas('offer', fn ($o) => $o->whereIn('number', $numbers->values()))
+            ->with('offer:id,number')->oldest('id')->get()->keyBy(fn (Deal $d) => (string) $d->offer->number);
+        foreach ($rows as $r) {
+            if ($deal = $deals->get((string) $numbers->get($r->id))) {
+                $r->href = $deal->href();
+            }
+        }
+
+        return $rows;
     }
 
     /** Человек — кружком с инициалами (`icon` = `avatar`), а не значком. */

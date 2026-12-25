@@ -41,7 +41,9 @@ const theme = () => (document.documentElement.classList.contains('dark') ? 'd' :
 let viewport = innerWidth;
 addEventListener('resize', () => { viewport = innerWidth; }, { passive: true });
 // Вкладка экрана: колесо CRM, ящик почты, вкладка — и пилюли сайта (`view`: «Новые», «Горящие», заявки и архив сделок).
-const tabOf = (url) => url.searchParams.get('preset') ?? url.searchParams.get('box') ?? url.searchParams.get('tab') ?? url.searchParams.get('view') ?? '';
+// У «Поиска» выдача и пустой экран с историей — разные экраны одного пути.
+const found = (url) => url.pathname === '/search' && (url.searchParams.get('q') ?? '').length > 1;
+const tabOf = (url) => found(url) ? 'found' : url.searchParams.get('preset') ?? url.searchParams.get('box') ?? url.searchParams.get('tab') ?? url.searchParams.get('view') ?? '';
 
 // Свой ключ экрана и запасной — «последний экран этого пути»: ссылка таба ведёт на корень раздела без вкладки.
 function keysOf(href) {
@@ -145,7 +147,9 @@ export function capture() {
     if (out.length < 4) return;
     const shape = [[Math.round(box.width), Math.round(box.height), page], ...out];
     if (JSON.stringify(shape).length > LIMIT) return;
-    for (const key of keysOf(location.href)) {
+    // Выдача поиска запасным «экраном этого пути» не становится: таб «Поиск» открывает историю.
+    const keys = keysOf(location.href);
+    for (const key of found(new URL(location.href)) ? keys.slice(0, 1) : keys) {
         shapes.set(key, shape);
         try { localStorage.setItem(PREFIX + key, JSON.stringify(shape)); } catch {}
     }

@@ -1093,6 +1093,34 @@ final class Nav
         return null;
     }
 
+    /**
+     * Адрес переадресации с объекта на объект (машина → её сделка) — в том же разделе, из которого открыли (25.12.2026,
+     * владелец: «в поиск входишь, и тебя в другой раздел перекидывает»): без `in=` сделка из поиска загоралась в «Сделках».
+     */
+    public static function keepOrigin(string $url, ?User $user): string
+    {
+        $origin = self::origin($user);
+        if ($origin === null) {
+            return $url;
+        }
+        [$path, $hash] = array_pad(explode('#', $url, 2), 2, null);
+
+        return $path.(str_contains($path, '?') ? '&' : '?').'in='.rawurlencode($origin['href']).($hash !== null ? '#'.$hash : '');
+    }
+
+    /**
+     * «‹» страницы объекта: раздел, из которого её открыли, иначе — её собственный.
+     *
+     * @param  array{0: string, 1: string}  $own
+     * @return array{0: string, 1: string}
+     */
+    public static function backTo(array $own, ?User $user): array
+    {
+        $origin = self::origin($user);
+
+        return $origin ? [$origin['label'], $origin['href']] : $own;
+    }
+
     /** Длина самого точного совпадения — чтобы в таб-баре активен был один пункт. */
     public static function matchLength(array $item, string $path): int
     {

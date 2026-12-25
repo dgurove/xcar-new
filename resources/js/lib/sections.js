@@ -64,7 +64,16 @@ function ownerOf(url) {
 // Место раздела — только его адрес (18.11.2026, «застревает в разделе»): когда на экране оказывалась страница одного
 // раздела под адресом другого (отменённый переход дорисовался — `lib/visit-guard.js`), память записывала разделу чужой
 // адрес и чужой снимок, и он открывал другой раздел до перезапуска приложения. Чужое не пишется и не читается.
-const belongs = (url, tab) => { const owner = ownerOf(url); return owner === undefined || owner === pathOf(tab); };
+// «Поиск» помнит только сам поиск — запрос, вкладку, прокрутку (25.12.2026, владелец: «в поиск входишь, и тебя в другой раздел
+// перекидывает»): машина, открытая из выдачи, остаётся в его разделе (`in=/search`), и таб открывал её вместо поиска, а
+// ставшая сделкой уводила в «Сделки».
+const OWN = new Set(['/search']);
+function belongs(url, tab) {
+    const path = pathOf(tab);
+    if (OWN.has(path)) return pathOf(url) === path;
+    const owner = ownerOf(url);
+    return owner === undefined || owner === path;
+}
 
 // Что в месте раздела не помнится — экран открывается своей вкладкой по умолчанию (02.12.2026, владелец про «Наличие» парковки:
 // «выставил „Все“ — при перезаходе опять „Все“, не надо это запоминать, по умолчанию „На парковке“»). Путь → параметры адреса.
@@ -228,7 +237,7 @@ export function sections({ onStale } = {}) {
     document.addEventListener('turbo:before-render', (event) => {
         if (event.detail.isPreview || !here) return;
         remember();
-        if (here.tab) { left.unshift({ tab: here.tab, url: keyOf(here.url) }); left.length = Math.min(left.length, 4); }
+        if (here.tab && belongs(here.url, here.tab)) { left.unshift({ tab: here.tab, url: keyOf(here.url) }); left.length = Math.min(left.length, 4); }
     });
     // Визит уже пошёл (нажатие без задержки) — он сам и есть запрос, второго заранее не шлём.
     document.addEventListener('turbo:visit', (event) => { action = event.detail.action; clearTimeout(warm); });

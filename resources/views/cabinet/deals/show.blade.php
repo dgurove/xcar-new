@@ -17,7 +17,7 @@
     $carCard = $deal->isLive() && $handover && ! ($requirement && $position?->stage->isPickupStep())
         && ((($handover->shows() || ($handover->park && $deal->releasable())) && ! $handover->withBuyer) || $handover->carrier || $handover->canRequest);
 @endphp
-<x-ui.shell :title="$offer->titleWithYear()" copy-title :back="['Сделки', '/deals']">
+<x-ui.shell :title="$offer->titleWithYear()" copy-title :back="\App\Support\Nav::backTo(['Сделки', '/deals'], auth()->user())">
     <x-slot:lead><x-ui.cat-icon :category="$offer->category()"/></x-slot:lead>
     <x-slot:badge><x-car.keys :count="$offer->keys_count" label/></x-slot:badge>
     {{-- Сделка — не объявление (05.10.2026, владелец): под лентой кадров первым делом задача, справа расчёт. ПК: слева работа
