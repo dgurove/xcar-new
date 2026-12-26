@@ -31,8 +31,8 @@
         $surface === \App\Support\Surface::Park => ['Заявки в Telegram', 'Новые заявки на приём и выдачу сразу в бот'],
         // Покупателю — машины от менеджера и его ответы (12.10.2026); сама шторка — при входе и после интереса.
         (bool) $user?->isBuyer() => ['Новые автомобили в Telegram', ($user->manager?->shortName() ?? 'Менеджер').' откроет автомобиль или ответит в чате, сообщение придёт сразу'],
-        // Менеджеру и супер-покупателю — и новые машины пачкой (21.10.2026).
-        (bool) $user?->hasDeals() => ['Новые ТС в Telegram', 'Новые предложения, ваш ход по сделкам и оплаты сразу в бот'],
+        // Менеджеру и супер-покупателю — без описания: что приходит, видно по сообщению в чате (26.12.2026, владелец).
+        (bool) $user?->hasDeals() => ['Сделки в Telegram', null],
         // Модератору — заявки с почты прямо в бот (владелец 02.10.2026: вход без пароля не привлекает).
         (bool) $user?->isModerator() => ['Заявки с почты в Telegram', 'Новые заявки от страховых будут приходить в бот'],
         default => ['Счета и оплаты в Telegram', 'Оплаты, выплаты и просроченные счета с кнопкой решения'],
@@ -54,7 +54,7 @@
             <div class="tg-step" data-telegram-target="step" data-step="offer">
                 <x-push.step-bar :title="$head" target="title" controller="telegram" action="telegram#dismiss" :data-bid="$user->isBuyer() ? 'Ответ менеджера придёт в Telegram' : ($user->hasDeals() ? 'Если выберут, сообщение придёт сразу' : null)"/>
                 <x-telegram.bubble :message="\App\Telegram\Preview::for($user)"/>
-                <p class="tg-lead">{{ $lead }}</p>
+                @if ($lead)<p class="tg-lead">{{ $lead }}</p>@endif
                 <div class="flex flex-col gap-1">
                     @if ($foreign)<p class="tg-stop" data-telegram-target="stop" hidden>Вход как {{ $user->firstName() }}. Telegram {{ $user->isManager() ? 'менеджер' : 'человек' }} подключает сам, со своего телефона</p>@endif
                     <button type="button" class="btn btn-telegram w-full" data-action="telegram#go"><x-telegram.logo plain/>Подключить Telegram</button>
