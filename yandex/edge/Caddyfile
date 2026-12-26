@@ -1,4 +1,5 @@
-# Замер связи xcar: пустой ответ, тот же порядок TLS, что у сайта. Снаружи 80 и 443 держит HAProxy, сюда — только имена замера.
+# Замер связи xcar: пустой ответ, тот же порядок TLS, что у сайта. Снаружи 80 и 443 держит HAProxy, сюда — только имена замера
+# (запасная ВМ, 26.12.2026: проверить её адрес с телефонов).
 # Цепочка — до ISRG Root X1 (Root YE у Apple нет).
 {
 	email dev@dgurov.com
@@ -9,7 +10,7 @@
 		root_common_name "ISRG Root X1"
 	}
 }
-vmw-probe.xcar.ru, w1.xcar.ru, w2.xcar.ru, w3.xcar.ru, w4.xcar.ru, w5.xcar.ru {
+e2-probe.xcar.ru, y1.xcar.ru, y2.xcar.ru, y3.xcar.ru, y4.xcar.ru, y5.xcar.ru {
 	header Cache-Control no-store
 	header Access-Control-Allow-Origin *
 	respond 204

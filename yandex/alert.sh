@@ -1,18 +1,31 @@
 #!/usr/bin/env bash
-# Тревога о запасном входе (22.12.2026): у оператора застревают подключения к ВМ Яндекса или она не отвечает — владельцу в Telegram, не
-# чаще раза в 6 часов на то же самое. Прод о людях, что идут через ВМ, не знает: застревают они на ней. Таймер на zurich — раз в 10 минут.
+# Тревога о входах через Яндекс (22.12.2026; две ВМ — 26.12.2026): у оператора застревают подключения или ВМ не отвечает — владельцу в
+# Telegram, не чаще раза в 6 часов на то же самое. Прод о людях, что идут через ВМ, не знает: застревают они на ней. Таймер на zurich —
+# раз в 10 минут. О лёгшей запасной говорим тоже: без неё основная снова одна.
 set -euo pipefail
-VM="${VM:-claude@84.201.172.181}"
+MAIN=84.201.172.181 SPARE=51.250.40.78
 state=~/.local/state/xcar-yandex; mkdir -p "$state"
-say() { # ключ, текст
+say() { # ключ, что (повтор того же — не чаще раза в 6 часов), текст
     [ "$(cat "$state/$1" 2>/dev/null)" = "$2" ] && [ -z "$(find "$state/$1" -mmin +360)" ] && return
     printf '%s\n' "$3" | ~/bin/tg-send && printf '%s' "$2" > "$state/$1"
 }
-if raw=$(ssh -o BatchMode=yes -o ConnectTimeout=15 "$VM" 'sudo XCAR_CONTAINER= XCAR_LOGS=/var/log/xcar python3 /opt/xcar/tcp-watch.py --alert'); then
-    [ -z "$raw" ] || say net "$(printf '%s\n' "$raw" | cut -d, -f1 | sort | paste -sd ' ')" "xcar, вход через Яндекс: у оператора застревают подключения. $(printf '%s' "$raw" | paste -sd ';' | sed 's/;/; /g')"
+up() { curl -fsS -o /dev/null -m 15 --connect-to "::$1:443" https://crm.xcar.ru/up 2>/dev/null; }
+for ip in $MAIN $SPARE; do
+    if raw=$(ssh -o BatchMode=yes -o ConnectTimeout=15 "claude@$ip" 'sudo XCAR_CONTAINER= XCAR_LOGS=/var/log/xcar python3 /opt/xcar/tcp-watch.py --alert') && [ -n "$raw" ]; then
+        say "net-$ip" "$(printf '%s\n' "$raw" | cut -d, -f1 | sort | paste -sd ' ')" "xcar, вход через Яндекс $ip: у оператора застревают подключения. $(printf '%s' "$raw" | paste -sd ';' | sed 's/;/; /g')"
+    fi
+done
+# Дважды с паузой: выкладка прода — двадцать секунд, это не беда входа. Прод лежит сам — о нём скажет `check.sh`.
+down=(); for ip in $MAIN $SPARE; do up $ip || down+=("$ip"); done
+if [ ${#down[@]} -gt 0 ]; then
+    sleep 60; still=(); for ip in "${down[@]}"; do up "$ip" || still+=("$ip"); done
+    if [ ${#still[@]} -gt 0 ] && up 94.228.124.57; then
+        case "${still[*]}" in
+            "$MAIN") text="основной вход через Яндекс ($MAIN) не отвечает, DNS ведёт людей на запасной $SPARE" ;;
+            "$SPARE") text="запасной вход через Яндекс ($SPARE) не отвечает, люди идут через основной" ;;
+            *) text='не отвечают оба входа через Яндекс, DNS ведёт людей на прод, там часть операторов режет' ;;
+        esac
+        say down "${still[*]}" "xcar: $text"
+    fi
 fi
-# Дважды с паузой: выкладка прода — двадцать секунд, это не беда входа.
-up() { curl -fsS -o /dev/null -m 15 --connect-to ::84.201.172.181:443 https://crm.xcar.ru/up 2>/dev/null; }
-up || { sleep 60; up; } || { curl -fsS -o /dev/null -m 15 --connect-to ::94.228.124.57:443 https://crm.xcar.ru/up 2>/dev/null \
-    && say down down 'xcar: вход через Яндекс не отвечает, прод живой. DNS сам вернёт Россию на прод, проверить — zurich/edge/russia.sh'; }
 exit 0

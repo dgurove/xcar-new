@@ -28,9 +28,9 @@
                 go.addEventListener('click', async () => {
                     go.disabled = true; go.textContent = 'Проверяем';
                     await step('m-prod', 'XCAR, одно соединение', ['https://probe.xcar.ru/']);
-                    await step('m-vmw5', 'Запасной вход, пять разом', names('w'));
+                    await step('m-vmw5', 'Запасной вход, пять разом', names('y'));
                     await sleep(1000);
-                    await step('m-vmw-next', 'Запасной вход, следом', ['https://vmw-probe.xcar.ru/']);
+                    await step('m-vmw-next', 'Запасной вход, следом', ['https://e2-probe.xcar.ru/']);
                     await step('m-prod5', 'XCAR, пять разом', names('b'));
                     await sleep(1000);
                     // Соединение к probe могло остаться открытым — следом спрашиваем именем, к которому ещё не ходили.

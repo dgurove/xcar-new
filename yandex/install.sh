@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
-# Ставит запасной вход на ВМ Яндекса (README.md). Повторный запуск безопасен. Живых людей не трогает, пока Россия на проде.
+# Ставит вход на ВМ Яндекса (README.md): `VM=claude@51.250.40.78 PROBE=1 ./yandex/install.sh` — запасная, без переменных — основная.
+# Повторный запуск безопасен: HAProxy перечитывает настройки, открытые соединения людей доживают в прежнем процессе.
 set -euo pipefail
 cd "$(dirname "$0")"
 VM="${VM:-claude@84.201.172.181}"
-tar -c edge systemd -C ../deploy tcp-watch.py | ssh "$VM" 'set -e
+# Имена замера ведут на запасную ВМ: Caddy (сертификаты для них) нужен только там.
+PROBE="${PROBE:-0}"
+tar -c edge systemd -C ../deploy tcp-watch.py | ssh "$VM" "PROBE=$PROBE"' ; set -e
     d=$(mktemp -d); tar -x -C "$d"
     sudo apt-get install -y -qq haproxy >/dev/null
     sudo install -d /opt/xcar /var/log/xcar /var/lib/xcar
@@ -19,6 +22,7 @@ tar -c edge systemd -C ../deploy tcp-watch.py | ssh "$VM" 'set -e
     for p in 22 80 443; do sudo ufw allow $p/tcp >/dev/null; done; sudo ufw --force enable >/dev/null
     sudo systemctl daemon-reload
     # Сначала Caddy освобождает 80 и 443, потом их занимает HAProxy.
-    sudo systemctl restart caddy; sudo systemctl enable -q haproxy; sudo systemctl restart haproxy
+    if [ "$PROBE" = 1 ]; then sudo systemctl enable -q caddy; sudo systemctl restart caddy; else sudo systemctl disable -q --now caddy; fi
+    sudo systemctl enable -q haproxy; sudo systemctl reload-or-restart haproxy
     sudo systemctl enable -q --now xcar-tcp-watch.timer
-    rm -r "$d"; sleep 2; systemctl is-active caddy haproxy xcar-tcp-watch.timer; sudo ss -ltnp | grep -E ":(80|443|8080|8443) " | awk "{print \$4, \$6}"'
+    rm -r "$d"; sleep 2; systemctl is-active haproxy xcar-tcp-watch.timer; sudo ss -ltnp | grep -E ":(80|443|8080|8443) " | awk "{print \$4, \$6}"'

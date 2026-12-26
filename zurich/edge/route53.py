@@ -36,8 +36,10 @@ SHARES = {'prod': (100, 0), 'half': (50, 50), 'yandex': (0, 100)}
 RUSSIA = next((a.split('=', 1)[1] for a in sys.argv[3:] if a.startswith('--russia=')), None)
 if RUSSIA not in SHARES:
     sys.exit('куда вести Россию: --russia=prod|half|yandex (сейчас — russia.sh)')
-YANDEX = '84.201.172.181'
-YANDEX_CHECK = open(os.path.expanduser('~/.config/xcar-edge/ids-yandex')).read().strip()
+# Две ВМ в разных зонах Яндекса (26.12.2026): `ya` — основная, пока проходит свою проверку, иначе запасная. Доли у `ru` тут не годятся:
+# при доле 0 запасная сравнялась бы с продом, и половина людей ушла бы туда, где операторы режут. Лежат обе — `ru` отдаёт прод.
+YANDEX, YANDEX2 = '84.201.172.181', '51.250.40.78'
+YANDEX_CHECK, YANDEX2_CHECK = (open(os.path.expanduser(f'~/.config/xcar-edge/{f}')).read().strip() for f in ('ids-yandex', 'ids-yandex2'))
 TTL = 300
 # Прод — российский адрес 94.228.124.57 (21.12.2026). Прежний 200.169.180.17 из латиноамериканского блока числится в реестре
 # за США, и МегаФон резал к нему подключения как к зарубежному серверу: второй пакет приветствия TLS (с постквантовым ключом
@@ -72,7 +74,9 @@ sets = [
     rr('front', 'A', [ZURICH], TTL, SetIdentifier='zurich', Failover='PRIMARY', HealthCheckId=CHECK),
     rr('front', 'A', [SPB], TTL, SetIdentifier='spb', Failover='SECONDARY'),
     rr('ru', 'A', [SPB], TTL, SetIdentifier='prod', Weight=SHARES[RUSSIA][0]),
-    rr('ru', 'A', [YANDEX], TTL, SetIdentifier='yandex', Weight=SHARES[RUSSIA][1], HealthCheckId=YANDEX_CHECK),
+    alias('ru', 'ya', True, SetIdentifier='yandex', Weight=SHARES[RUSSIA][1]),
+    rr('ya', 'A', [YANDEX], TTL, SetIdentifier='main', Failover='PRIMARY', HealthCheckId=YANDEX_CHECK),
+    rr('ya', 'A', [YANDEX2], TTL, SetIdentifier='spare', Failover='SECONDARY', HealthCheckId=YANDEX2_CHECK),
     {'Name': fq('edge'), 'Type': 'A', 'SetIdentifier': 'russia', 'GeoLocation': {'CountryCode': 'RU'},
      'AliasTarget': {'HostedZoneId': ZONE, 'DNSName': fq('ru'), 'EvaluateTargetHealth': True}},
     alias('edge', 'front', True, SetIdentifier='uae', GeoLocation={'CountryCode': 'AE'}),
@@ -86,6 +90,8 @@ sets = [
     # Замер старого входа — всегда на прод (22.12.2026, вечер): без своих записей эти имена ведёт `*`, и после `russia.sh yandex` пачка
     # `b1…b5` ушла бы через Яндекс, а сравнить нужно именно с продом.
     *[rr(n, 'A', [SPB], TTL) for n in ('probe', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6')],
+    # Замер запасной ВМ с телефонов (26.12.2026), до того как на неё положиться: одиночное и пачка из пяти.
+    *[rr(n, 'A', [YANDEX2], TTL) for n in ('e2-probe', 'y1', 'y2', 'y3', 'y4', 'y5')],
     # Пробные имена замера (`cdn-probe`, `vmw-probe`, `w1…w5`) сняты 23.12.2026: вход через Яндекс выбран.
 ]
 print(json.dumps({'Comment': f'xcar.ru: RU to {RUSSIA}, AE and PL to Zurich, others to ' + ('Zurich' if ZURICH_ON else RUSSIA),
