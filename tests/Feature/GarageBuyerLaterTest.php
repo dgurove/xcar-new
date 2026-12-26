@@ -182,14 +182,18 @@ class GarageBuyerLaterTest extends TestCase
         $this->assertTrue($deal->paysSupplierSelf());
 
         // Конец пути — сделка закрыта: машина «В продаже» без «Продана» гаража — расчёт закрыт, цена — цена сделки.
-        // Подбора нет (0) — иначе сделку не закрыть (`Billing\FeeGate`).
-        $deal->forceFill(['amount' => 1500000, 'share' => 0])->save();
+        $deal->forceFill(['amount' => 1500000, 'commission' => 100000])->save();
+        // Подбор оплачен — иначе сделку не закрыть (`Billing\FeeGate`).
+        app(\App\Offers\Actions\AgreeDeal::class)($deal->fresh(), $this->admin);
+        app(\App\Offers\Actions\SyncDealInvoices::class)($deal->fresh(), $this->admin);
+        $fee = $deal->issuedInvoices()->where('kind', \App\Billing\ChargeKind::Selection)->sole();
+        app(\App\Billing\Actions\RecordPayment::class)($fee, $this->admin, $fee->remaining(), now(), \App\Billing\PaymentSource::Bank);
         $car = Car::where('offer_id', $deal->offer_id)->firstOrFail();
         $car->moveTo(CarState::Selling);
         app(\App\Offers\Actions\ChangeOfferState::class)($deal->offer->fresh(), OfferState::Delivered, $this->admin);
         $car->refresh();
         $this->assertSame(CarState::Settled, $car->state);
-        $this->assertSame(1500000, $car->sold_price);
+        $this->assertSame($deal->fresh()->salePrice(), $car->sold_price);
     }
 
     public function test_restore_after_supplier_decline_returns_car_to_garage(): void
