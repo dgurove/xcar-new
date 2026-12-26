@@ -41,6 +41,11 @@ function run() {
         if (sizes[i]) item.element.style.fontSize = `${sizes[i]}px`;
         if (item.width) item.element.dataset.fit = markOf(item, item.width);
     });
+    // Мельче кегль — шире разрядка SF Pro (и слово НДС не мельче 11): ужатое по пропорции бывает на пару пикселей шире места.
+    // Второй замер — только ужатых, тоже одной раскладкой на всех (26.12.2026: сумма в шторке подтверждения доходила до края).
+    const small = due.filter((item, i) => sizes[i] && item.recheck);
+    const again = small.map((item) => item.measure());
+    small.forEach((item, i) => { if (again[i]) item.element.style.fontSize = `${again[i]}px`; });
 }
 
 // Первый замер мог пройти до загрузки SF Pro — по запасному шрифту другой ширины.

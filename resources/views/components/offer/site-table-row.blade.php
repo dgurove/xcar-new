@@ -47,7 +47,7 @@
         @switch($key)
         @case('title')
     <td class="{{ $col->classes() }}">
-        <x-ui.row-link :key="$n"><span class="cell-title">@if ($tone && $tone !== 'urgent')<span class="card-tone card-tone--{{ $tone }}" aria-label="{{ $estimate ? 'Нужно оценить' : match ($tone) { 'only' => 'Только вам', 'hot' => 'Горящее', 'urgent' => 'Срочно', default => 'Новое' } }}"></span>@endif<span class="cell-name">{{ $offer->title() }}@if ($year = $offer->carRecord()->year)<span class="cell-year"> {{ $year }}</span>@endif</span>@if ($offer->recommended)<x-offer.recommended/>@endif{{ "" }}@if ($offer->isUrgent())<x-offer.urgent/>@endif{{ "" }}@if ($plainEnd)<span class="line-end sm:hidden">@if ($price->shown()){{ $price::money($price->to) }}@else<span class="text-accent-text">Узнать</span>@endif</span>@endif</span></x-ui.row-link>
+        <x-ui.row-link :key="$n"><span class="cell-title">@if ($tone && $tone !== 'urgent')<span class="card-tone card-tone--{{ $tone }}" aria-label="{{ $estimate ? 'Нужно оценить' : match ($tone) { 'only' => 'Только вам', 'hot' => 'Горящее', 'urgent' => 'Срочно', default => 'Новое' } }}"></span>@endif<span class="cell-name">{{ $offer->title() }}@if ($year = $offer->carRecord()->year)<span class="cell-year"> {{ $year }}</span>@endif</span>@if ($offer->recommended)<x-offer.recommended/>@endif{{ "" }}@if ($offer->isUrgent())<x-offer.urgent/>@endif{{ "" }}@if ($plainEnd)<span class="line-end sm:hidden">@if ($price->shown()){{ $price::money($price->to) }} <x-offer.price-vat :price="$price"/>@else<span class="text-accent-text">Узнать</span>@endif</span>@endif</span></x-ui.row-link>
         <span @class(['cell-sub', 'cell-sub--wrap' => $plainEnd])>
             @unless ($estimate)<span class="sm:hidden">№ {{ $n }}</span>@endunless
             @if ($estimate)@unless ($estimate->isGiven())<span class="cell-timer sm:hidden"><x-ui.icon name="deadline" class="size-[1.2em]"/><x-offer.estimate-left :estimate="$estimate" word=""/></span>@endunless
@@ -90,11 +90,14 @@
             @else
                 {{-- На телефоне (30.10.2026, владелец: «полный пиздец») — одно значение справа и подпись под ним: заявленная, под
                      ней «нужна оценка»; кнопки в строке нет — нажатие открывает карточку с «Оценить». --}}
-                @if ($from)<span class="text-ink-muted max-sm:block max-sm:text-ink">{{ $price::money($from) }}<span class="max-sm:hidden"> → </span></span>@endif{!! $estimate->isCorrection() ? e($price::money($estimate->base_price)) : '<span class="text-urgent max-sm:block max-sm:text-sm">'.($from ? '<span class="sm:hidden">нужна оценка</span><span class="max-sm:hidden">Нужна оценка</span>' : 'Нужна оценка').'</span>' !!}
+                @if ($from)<span class="text-ink-muted max-sm:block max-sm:text-ink">{{ $price::money($from) }}<span class="max-sm:hidden"> → </span></span>@endif
+                @if ($estimate->isCorrection()){{ $price::money($estimate->base_price) }} <x-offer.price-vat :price="$price" slotted/>
+                @else<span class="text-urgent max-sm:block max-sm:text-sm">@if ($from)<span class="sm:hidden">нужна оценка</span><span class="max-sm:hidden">Нужна оценка</span>@else{{ 'Нужна оценка' }}@endif</span>
+                @endif
                 @unless ($estimate->isCorrection())<span @class(['ice-zone' => \App\Offers\Debts\Freezes::here()])><a href="{{ $href }}" class="btn btn-get mt-1 max-sm:hidden">Оценить</a></span>@endunless
             @endif
         @elseif ($gallery)<a href="{{ $myInterest ? $href : $href.(str_contains($href, '?') ? '&' : '?').'interes=1' }}" class="btn btn-get {{ $myInterest ? 'btn-get-done' : ($offer->acceptsInterest() ? '' : 'btn-get-quiet') }}">{{ $user->isBuyer() ? ($myInterest ? 'Сообщим о продаже' : 'Сообщить о продаже') : ($myInterest ? 'Интерес отмечен' : 'Проявить интерес') }}</a>
-        @elseif ($price->shown())@if ($price->withFrom())<span class="hidden text-ink-muted lg:inline">{{ $price::money($price->from) }} → </span>@endif{{ $price::money($price->to) }}@elseif (!$gallery)<span class="text-accent-text">Узнать</span>@endif
+        @elseif ($price->shown())@if ($price->withFrom())<span class="hidden text-ink-muted lg:inline">{{ $price::money($price->from) }} → </span>@endif{{ $price::money($price->to) }} <x-offer.price-vat :price="$price" slotted/>@elseif (!$gallery)<span class="text-accent-text">Узнать</span>@endif
         {{-- Заявленная (менеджеру — закупочная для него) под ценой, пока стрелка «от → до» не влезает. --}}
         @if (! $estimate && $price->shown() && $price->withFrom())<span class="cell-sub lg:hidden">{{ $price::money($price->from) }}</span>@endif
         {{-- Своя цена — столбцом «Ваша цена» от 640 (`mine`), на телефоне — под ценой. --}}

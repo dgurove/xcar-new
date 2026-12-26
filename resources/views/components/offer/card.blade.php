@@ -83,11 +83,11 @@
             <span class="card-price nums" data-controller="fit">
                 @if ($from)<span class="card-price-from">{{ $price::money($from) }}&nbsp;→</span>@endif
                 @if ($estimate->isGiven())<span class="card-price-now">{{ $price::money($estimate->amount) }}&nbsp;₽</span>
-                @elseif ($estimate->isCorrection())<span class="card-price-now">{{ $price::money($estimate->base_price) }}&nbsp;₽</span>
+                @elseif ($estimate->isCorrection())<span class="card-price-now">{{ $price::money($estimate->base_price) }}&nbsp;₽</span> <x-offer.price-vat :price="$price"/>
                 @else<span class="card-price-now font-normal text-urgent">Нужна оценка</span>@endif
             </span>
         @elseif ($prices)
-            @if ($price->shown())<span class="card-price nums" data-controller="fit">@if ($price->withFrom())<span class="card-price-from">{{ $price::money($price->from) }}&nbsp;→</span> @endif<span class="card-price-now">{{ $price::money($price->to) }}&nbsp;₽</span></span>@endif
+            @if ($price->shown())<span class="card-price nums" data-controller="fit">@if ($price->withFrom())<span class="card-price-from">{{ $price::money($price->from) }}&nbsp;→</span> @endif<span class="card-price-now">{{ $price::money($price->to) }}&nbsp;₽</span> <x-offer.price-vat :price="$price"/></span>@endif
             @if ($price->declared)<span class="nums text-xs text-ink-muted">заявленная {{ $price::money($price->declared) }}</span>@endif
         @elseif ($gallery)
             {{-- В «Галерее» срок понятен и так; в «Избранном» и поиске рядом сроки приёма — говорим, чего осталось. --}}

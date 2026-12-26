@@ -220,7 +220,7 @@ class CatalogController
             new Column('number', '№', from: 'sm', cell: 'nums', role: ColRole::Code, rem: 7),
             new Column('city', 'Город', from: 'sm', aside: true, rem: 8, clip: true, role: ColRole::Place),
             $mine ? new Column('mine', 'Ваша цена', from: 'sm', num: true, cell: 'nums', rem: 7) : null,
-            new Column('price', 'Цена', num: true, sort: 'price', cell: 'nums', rem: 9),
+            new Column('price', 'Цена', num: true, sort: 'price', cell: 'nums', rem: 12),
             $deadline ? new Column('deadline', 'Приём', from: 'sm', sort: 'closing', role: ColRole::When, rem: 7) : null,
             new Column('since', 'Прошло', from: 'sm', aside: true, sort: 'published', role: ColRole::When, rem: 5),
         );

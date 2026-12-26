@@ -19,6 +19,12 @@ class Tag extends Model
     /** Цвета меток — токены `--tag-<цвет>-bg|text` в app.css (в тёмной теме меняются сами). */
     public const PALETTE = ['lime', 'orange', 'red', 'blue', 'grey', 'amber'];
 
+    /** «С НДС» и «Без НДС» — не метки (26.12.2026, владелец): НДС пишется словом у цены (`Offer::vatWord`). Одна проверка на все двери. */
+    public static function isVat(mixed $name): bool
+    {
+        return in_array(preg_replace('/\s+/u', ' ', mb_strtolower(trim((string) $name))), ['с ндс', 'без ндс'], true);
+    }
+
     /** Вендоры, чьим предложениям метка ставится сама (11.10.2026, `VendorTags`). */
     public function vendors(): BelongsToMany
     {

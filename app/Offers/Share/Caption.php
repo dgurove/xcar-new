@@ -5,6 +5,7 @@ namespace App\Offers\Share;
 use App\Offers\Offer;
 use App\Offers\OfferNumber;
 use App\Offers\PriceView;
+use App\Offers\Tag;
 use App\Park\Vehicle;
 use App\Purchases\Car;
 use App\Support\Money;
@@ -52,7 +53,7 @@ final class Caption
             ['engine', 'Двигатель', $offer->engine_volume ? implode(', ', array_filter([Units::liters($offer->engine_volume), Units::hp($offer->engine_power)])) : null, true, 'tech'],
             ['mileage', 'Пробег', Units::km($offer->mileage, plain: true), true, 'tech'],
             // Метки на xcar по умолчанию сняты (21.10.2026, владелец), в CRM — как были.
-            ['tags', 'Метки', $offer->tags ? implode(', ', $offer->tags) : null, $crm],
+            ['tags', 'Метки', implode(', ', array_filter($offer->tags ?? [], fn ($t) => ! Tag::isVat($t))) ?: null, $crm],
             // Строкой с глаголом, а не голой датой (владелец 04.10.2026): в тексте без подписей «07.10.2026 17:00» ни о чём не говорит.
             ['until', 'Приём подтверждений до', $offer->bids_close_at ? 'Подтвердить до '.$offer->bids_close_at->translatedFormat('d.m.Y H:i') : null, false],
             // Заявленная — «от», по умолчанию включена (владелец 05.10.2026): «779 000 → 920 000». Закупочной в тексте нет ни у кого:
@@ -145,9 +146,9 @@ final class Caption
             array_filter($rows, fn ($r) => $r[2] !== null && $r[2] !== '')));
     }
 
-    /** Метка НДС у цены — только «с НДС»; без НДС ничего не пишем (владелец 05.10.2026). VIN в тексте — без слова «VIN». */
+    /** НДС у цены — тем же словом, что на сайте (`Offer::vatWord`, 26.12.2026); не указан — ничего. VIN в тексте — без слова «VIN». */
     public static function vatMark(Offer $offer): string
     {
-        return $offer->prices_include_vat ? ' с НДС' : '';
+        return ($word = $offer->vatWord()) ? ' '.$word : '';
     }
 }

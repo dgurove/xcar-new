@@ -17,7 +17,7 @@
                     <span class="block truncate">{{ $single->titleWithYear() }}@if ($single->recommended)<x-offer.recommended/>@endif</span>
                     <span class="row-sub"><span class="tag nums">№ {{ $single->number }}</span></span>
                 </span>
-                @if ($price->shown())<span class="nums shrink-0 text-sm font-semibold">{{ $price::money($price->to) }}&nbsp;₽</span>@endif
+                @if ($price->shown())<span class="nums shrink-0 text-sm font-semibold">{{ $price::money($price->to) }}&nbsp;₽ <x-offer.price-vat :price="$price"/></span>@endif
             </div>
         @else
             <div class="row">

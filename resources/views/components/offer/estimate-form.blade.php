@@ -38,7 +38,7 @@
                 <span class="money-hero-cap">{{ match (true) { $estimate->agreed() => 'Согласие с ценой', $correction => 'Ваша цена', default => 'Ваша оценка' } }}</span>
                 <span class="money-hero-sum nums">{{ $money($estimate->amount) }} <small>₽</small></span>
                 <span class="money-hero-state text-ink-muted">отправлено {{ \App\Support\Ago::html($estimate->estimated_at, time: true, short: true) }}</span>
-                @if ($correction && ! $estimate->agreed())<span class="money-hero-car nums">цена XCAR {{ \App\Support\Money::rub($estimate->base_price) }}</span>
+                @if ($correction && ! $estimate->agreed())<span class="money-hero-car nums">цена XCAR {{ \App\Support\Money::rub($estimate->base_price) }} <x-offer.price-vat :offer="$offer"/></span>
                 @elseif ($declared)<span class="money-hero-car nums">базовая {{ \App\Support\Money::rub($declared) }}</span>@endif
             </div>
             <button type="button" class="btn btn-quiet mt-5 w-full" data-action="estimate-edit#show" data-estimate-edit-pane-param="{{ $correction ? 'choose' : 'form' }}">Изменить</button>
@@ -50,7 +50,7 @@
         <div data-estimate-edit-target="pane" data-pane="choose" data-title="{{ $title }}" @if ($open !== 'choose') hidden @endif>
             <div class="money-hero">
                 <span class="money-hero-cap">Цена XCAR</span>
-                <span class="money-hero-sum nums">{{ $money($estimate->base_price) }} <small>₽</small></span>
+                <span class="money-hero-sum nums">{{ $money($estimate->base_price) }} <small>₽ {{ $offer->vatWord() }}</small></span>
                 @if ($declared)<span class="money-hero-car mt-2 nums">базовая {{ \App\Support\Money::rub($declared) }}</span>@endif
             </div>
             @include('components.offer.estimate-due')
@@ -77,7 +77,7 @@
                 <span class="text-2xl text-ink-muted">₽</span>
             </span>
             @error('amount')<span class="mt-2 text-sm text-danger">{{ $message }}</span>@enderror
-            @if ($correction)<span class="money-hero-car mt-2 nums">цена XCAR {{ \App\Support\Money::rub($estimate->base_price) }}</span>
+            @if ($correction)<span class="money-hero-car mt-2 nums">цена XCAR {{ \App\Support\Money::rub($estimate->base_price) }} <x-offer.price-vat :offer="$offer"/></span>
             @elseif ($declared)<span class="money-hero-car mt-2 nums">базовая {{ \App\Support\Money::rub($declared) }}</span>@endif
             {{-- Эксклюзив (`FirstLook`): оценка сразу станет ценой, и машина будет только у него. --}}
             @if ($estimate->exclusive_days && ! $correction)<span class="money-hero-car mt-1 nums">после оценки {{ \App\Offers\Estimate::daysWord($estimate->exclusive_days) }} продаётся только оценившему</span>@endif

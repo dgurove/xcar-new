@@ -107,7 +107,7 @@ class SupplierVatTest extends TestCase
         $this->assertFalse(SupplierVat::saleDocument('Односторонний абандон, договор купли-продажи предмета лизинга, в том числе НДС 22% в размере 64 136,49'));
     }
 
-    /** Метка «С НДС» — за ставкой; грузовым Альфы 22 % по вендору, легковым — нет; письмо перебивает умолчание (20.11.2026). */
+    /** «с НДС» / «без НДС» у цены — за ставкой, меткой не пишется; грузовым Альфы 22 % по вендору, легковым — нет; письмо перебивает умолчание (20.11.2026). */
     public function test_tag_follows_rate_and_heavy_default(): void
     {
         $alfa = Vendor::create(['name' => 'Альфа тест', 'supplier_vat_heavy' => 22]);
@@ -115,15 +115,16 @@ class SupplierVatTest extends TestCase
         $car = Offer::create(['vendor_id' => $alfa->id, 'claim_ref' => '0790/046/22222/26', 'vehicle_category' => \App\Cars\Category::Passenger]);
         $this->assertSame(22, $truck->fresh()->supplier_vat);
         $this->assertSame('vendor', $truck->fresh()->supplier_vat_source);
-        $this->assertContains(Offer::VAT_TAG, $truck->fresh()->tags);
+        $this->assertSame("с\u{00A0}НДС", $truck->fresh()->vatWord());
+        $this->assertNotContains('С НДС', $truck->fresh()->tags ?? []);
         $this->assertTrue($truck->fresh()->prices_include_vat);
         $this->assertNull($car->fresh()->supplier_vat);
-        $this->assertNotContains(Offer::VAT_TAG, $car->fresh()->tags ?? []);
+        $this->assertNull($car->fresh()->vatWord());
 
         // Альфа написала «Без НДС» — ставка 0, метка снялась; смена типа ТС письмо не перебивает.
         SupplierVat::put($truck->fresh(), 0, 'letter', null, now());
         $this->assertSame(0, $truck->fresh()->supplier_vat);
-        $this->assertNotContains(Offer::VAT_TAG, $truck->fresh()->tags ?? []);
+        $this->assertSame("без\u{00A0}НДС", $truck->fresh()->vatWord());
         $t = $truck->fresh();
         $t->vehicle_category = \App\Cars\Category::Special;
         $t->save();
@@ -196,11 +197,11 @@ class SupplierVatTest extends TestCase
 
         app(\App\Offers\Actions\UpdateOffer::class)($offer->fresh(), ['supplier_vat' => 22, 'supplier_vat_source' => 'human'], $admin);
         $this->assertSame(DealScheme::Ros, $deal->fresh()->schemeOf());
-        $this->assertContains(Offer::VAT_TAG, $offer->fresh()->tags);
+        $this->assertSame("с\u{00A0}НДС", $offer->fresh()->vatWord());
 
         app(\App\Offers\Actions\UpdateOffer::class)($offer->fresh(), ['supplier_vat' => 0, 'supplier_vat_source' => 'human'], $admin);
         $this->assertSame(DealScheme::Insurer, $deal->fresh()->schemeOf());
-        $this->assertNotContains(Offer::VAT_TAG, $offer->fresh()->tags ?? []);
+        $this->assertSame("без\u{00A0}НДС", $offer->fresh()->vatWord());
         // Руками схему Р.О.С. → «напрямую» — НДС снимается тоже.
         app(\App\Offers\Actions\ChangeDealScheme::class)($deal->fresh(), DealScheme::Ros, $admin);
         $this->assertSame(22, $offer->fresh()->supplier_vat);

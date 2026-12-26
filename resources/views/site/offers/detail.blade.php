@@ -26,7 +26,7 @@
             @if ($offer->isUrgent())<x-offer.urgent label/>@endif
             @if ($offer->recommended)<x-offer.recommended label/>@endif
             <x-ui.vin-code :vin="$offer->vinFor(auth()->user())" :copy="$offer->vinOpenTo(auth()->user())" class="tag"/>
-            <x-offer.tags :offer="$offer" :facts="false" :vat="false"/>
+            <x-offer.tags :offer="$offer" :facts="false"/>
         </x-slot:marks>
         <x-slot:line>
             @if ($offer->saleCity())<x-ui.place>{{ $offer->saleCity()->title() }}</x-ui.place>@endif
@@ -39,7 +39,7 @@
         </x-slot:tools>
         <x-slot:aside>
             @if ($price->shown())
-                <span class="nums block whitespace-nowrap text-lg">@if ($price->withFrom())<span class="text-ink-muted">{{ $price::money($price->from) }}&nbsp;→</span> @endif<span class="font-semibold">{{ $price::money($price->to) }}&nbsp;₽</span>@if ($price->vat) <span class="text-xs font-normal text-ink-muted">с НДС</span>@endif</span>
+                <span class="nums block whitespace-nowrap text-lg">@if ($price->withFrom())<span class="text-ink-muted">{{ $price::money($price->from) }}&nbsp;→</span> @endif<span class="font-semibold">{{ $price::money($price->to) }}&nbsp;₽</span> <x-offer.price-vat :price="$price"/></span>
                 @if ($price->declared)<span class="text-xs text-ink-muted nums">заявленная {{ $price::money($price->declared) }}</span>@endif
             @elseif ($gallery)
                 <span class="text-sm text-accent-text">{{ $user?->isBuyer() ? 'Цена при выходе в продажу' : 'Скоро в продаже' }}</span>

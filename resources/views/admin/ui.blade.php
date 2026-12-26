@@ -49,7 +49,7 @@
                 <span class="mark mark-accent">Новый</span><span class="mark mark-urgent">Заканчивается</span><span class="mark mark-glass">Приём закрыт</span><span class="mark mark-glass nums">2 д 21 ч</span>
             </div>
             <div class="mt-4 flex flex-wrap items-center gap-2">
-                <span class="tag">2023</span><span class="tag">Автоматическая</span><span class="tag tag-amber">С НДС</span><span class="tag tag-accent">Срочно</span>
+                <span class="tag">2023</span><span class="tag">Автоматическая</span><span class="tag tag-amber">Оплата по счету</span><span class="tag tag-accent">Срочно</span>
                 <span class="chip">Чип</span><span class="chip nums font-normal">12 дн</span><span class="badge">3</span><span class="badge">99+</span>
             </div>
         </x-ui.card>

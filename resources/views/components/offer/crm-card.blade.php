@@ -55,14 +55,14 @@
         <span class="card-price arrive-late {{ $admin && ($offer->marginMark()['tone'] ?? null) === 'loss' ? 'text-danger' : '' }}">
             @if ($unpriced && $rate && $offer->relationLoaded('openEstimates') && $offer->openEstimates->contains->isGiven())
                 {{-- Менеджер оценил (11.10.2026): закупочная → его оценка, как «закупочная → продажи» у оценённого. --}}
-                @if ($offer->floor_price)<span class="nums text-ink-muted">{{ Money::nums($offer->floor_price) }}&nbsp;→&nbsp;</span>@endif<x-offer.rate-chip :offer="$offer"/>
+                @if ($offer->floor_price)<span class="nums text-ink-muted">{{ Money::nums($offer->floor_price) }}&nbsp;→</span>@endif<x-offer.rate-chip :offer="$offer"/>
             @elseif ($unpriced)
                 @if ($rate)<x-offer.rate-chip :offer="$offer" :chip="false"/>@endif
                 @if ($offer->floor_price)<span class="nums">{{ Money::nums($offer->floor_price) }}&nbsp;₽</span>@elseif ($admin && $offer->parkIntake())<span class="text-sm text-danger">не распознано</span>@endif
             {{-- Закупочная — слева от цены стрелкой (04.10.2026, владелец: «очень важно»), как в таблице. --}}
             {{-- Корректировка: своя цена менеджера — «цена → пилюля» вместо «закупочная → цена»; согласие — галочкой. --}}
-            @elseif ($price->shown() && $proposes)<span class="nums text-ink-muted">{{ $price::money($price->to) }}&nbsp;→&nbsp;</span><x-offer.correction-chip :offer="$offer" part="proposal"/>
-            @elseif ($price->shown())@if ($offer->floor_price)<span class="nums text-ink-muted">{{ Money::nums($offer->floor_price) }}&nbsp;→&nbsp;</span>@endif<span class="nums">{{ $price::money($price->to) }}&nbsp;₽</span>@if ($correcting) <x-offer.correction-chip :offer="$offer" part="agreed"/> <x-offer.correction-chip :offer="$offer" part="waiting"/>@endif
+            @elseif ($price->shown() && $proposes)<span class="nums text-ink-muted">{{ $price::money($price->to) }}&nbsp;→</span><x-offer.correction-chip :offer="$offer" part="proposal"/>
+            @elseif ($price->shown())@if ($offer->floor_price)<span class="nums text-ink-muted">{{ Money::nums($offer->floor_price) }}&nbsp;→</span>@endif<span class="nums">{{ $price::money($price->to) }}&nbsp;₽</span>@if ($correcting) <x-offer.correction-chip :offer="$offer" part="agreed"/> <x-offer.correction-chip :offer="$offer" part="waiting"/>@endif
             @elseif ($offer->floor_price)<span class="nums text-ink-muted">{{ Money::nums($offer->floor_price) }}&nbsp;₽</span>
             @elseif ($gallery)<span class="text-sm text-accent-text">скоро</span>@endif
         </span>

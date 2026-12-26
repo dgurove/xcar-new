@@ -77,7 +77,8 @@ class TagController
     private function data(Request $request, ?Tag $tag = null): array
     {
         return $request->validate([
-            'name' => ['required', 'string', 'max:40', Rule::unique('tags', 'name')->ignore($tag)],
+            'name' => ['required', 'string', 'max:40', Rule::unique('tags', 'name')->ignore($tag),
+                fn (string $key, mixed $value, \Closure $fail) => Tag::isVat($value) && $fail('НДС пишется у цены сам, меткой не заводится')],
             'color' => ['required', Rule::in(array_keys(Tag::COLORS))],
         ]);
     }

@@ -18,7 +18,7 @@
                         <span class="pick-card-media"><x-offer.photo :media="$offer->mainPhoto()" :cat="$offer->category()->icon()" sizes="200px"/></span>
                         <span class="pick-card-body">
                             <span class="line-clamp-2 text-sm leading-snug">{{ $offer->titleWithYear() }}@if ($offer->recommended)<x-offer.recommended/>@endif</span>
-                            @if ($offer->asking_price)<span class="nums text-sm text-ink-muted">{{ \App\Support\Money::rub($offer->asking_price) }}</span>@endif
+                            @if ($offer->asking_price)<span class="nums text-sm text-ink-muted">{{ \App\Support\Money::rub($offer->asking_price) }} <x-offer.price-vat :offer="$offer"/></span>@endif
                         </span>
                         <span class="pick-card-check"><x-ui.icon name="selected" class="size-4"/></span>
                     </label>

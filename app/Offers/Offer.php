@@ -106,8 +106,18 @@ class Offer extends Model
         return ['value'];
     }
 
-    /** Метка ставки поставщика с НДС (`supplier_vat > 0`), ставится и снимается сама. */
-    public const VAT_TAG = 'С НДС';
+    /**
+     * НДС у цены словом после суммы (26.12.2026, владелец: не меткой, а «268 000 → 350 000 ₽ с НДС»): «с НДС», «без НДС» — только когда
+     * ставка поставщика известна; не указана — null, ничего не пишем. Пробел неразрывный.
+     */
+    public function vatWord(): ?string
+    {
+        return match (true) {
+            $this->supplier_vat !== null => (int) $this->supplier_vat > 0 ? "с\u{00A0}НДС" : "без\u{00A0}НДС",
+            (bool) $this->prices_include_vat => "с\u{00A0}НДС",
+            default => null,
+        };
+    }
 
     protected static function booted(): void
     {
@@ -149,10 +159,9 @@ class Offer extends Model
             if ($o->isDirty(['supplier_vat', 'supplier_vat_source', 'supplier_vat_at']) && $o->supplier_vat_source === 'human' && ! $o->isDirty('supplier_vat_ask')) {
                 $o->supplier_vat_ask = null;
             }
-            // Метка «С НДС» — сама за ставкой (20.11.2026, владелец): другие метки не трогаем.
-            if ($o->isDirty('supplier_vat')) {
-                $tags = array_values(array_diff($o->tags ?? [], [self::VAT_TAG]));
-                $o->tags = (int) $o->supplier_vat > 0 ? [...$tags, self::VAT_TAG] : $tags;
+            // Метки «С НДС» нет (26.12.2026, владелец) — НДС пишется словом у цены (`vatWord`): откуда бы ни взялась — отбрасываем.
+            if ($o->tags && array_filter($o->tags, Tag::isVat(...))) {
+                $o->tags = array_values(array_filter($o->tags, fn ($t) => ! Tag::isVat($t)));
             }
         });
         // `opened_at` — вычисленное каталогом (`CatalogQuery::openedAtSql`), колонки нет: в запись не уходит.

@@ -33,7 +33,7 @@
              и «⋯», на телефоне — своей строкой под ним (перенос ряда). --}}
         @if ($offer)
             <x-car.pill class="chat-car" :href="$carOpen ? \App\Chats\Chat::carHref($offer, $user) : null" :target="$carOpen ? '_top' : null" :attrs="$carOpen ? \App\Chats\Chat::sheetAttrs($offer) : ''"
-                :media="$offer->mainPhoto()" :cat="$offer->category()" :name="$offer->titleWithYear()" :end="$price?->shown() ? $price::money($price->to).' ₽' : null"/>
+                :media="$offer->mainPhoto()" :cat="$offer->category()" :name="$offer->titleWithYear()" :end="$price?->shown() ? $price::money($price->to).' ₽' : null" :end-note="$price?->shown() ? $price->vat : null"/>
         @endif
         @if ($readonly && $chat?->manager)
             @if ($inCrm && $user?->canManageCrm())<a href="/settings/users/{{ $chat->manager_id }}?chat={{ $chat->id }}" class="chip person shrink-0"><x-ui.avatar :user="$chat->manager" :size="20"/>{{ $chat->manager->shortName() }}</a>@else<x-ui.person :user="$chat->manager" class="shrink-0"/>@endif

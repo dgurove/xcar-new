@@ -20,7 +20,7 @@
         <aside class="flex flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:gap-6">
             @if ($price->shown())
                 <section class="box">
-                    <div class="nums text-[32px] leading-none" data-controller="fit">@if ($price->withFrom())<span class="text-[.7em] text-ink-muted">{{ $price::money($price->from) }}&nbsp;→</span> @endif{{ $price::money($price->to) }}&nbsp;₽@if ($price->vat) <span class="text-[.55em] font-normal text-ink-muted">с НДС</span>@endif</div>
+                    <div class="nums text-[32px] leading-none" data-controller="fit">@if ($price->withFrom())<span class="text-[.7em] text-ink-muted">{{ $price::money($price->from) }}&nbsp;→</span> @endif{{ $price::money($price->to) }}&nbsp;₽ <x-offer.price-vat :price="$price"/></div>
                     @if ($canChat)<a href="{{ $chatHref }}" class="btn btn-accent relative mt-4 w-full max-lg:hidden" data-controller="emit" data-action="emit#send" data-emit-event-param="chat:open" data-emit-wide-param="1024">Написать@if ($unread)<span class="badge nums ml-1">{{ $unread }}</span>@endif</a>@endif
                 </section>
             @elseif ($canChat)

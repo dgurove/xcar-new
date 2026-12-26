@@ -13,7 +13,7 @@
             @if ($offer->isFavoriteOf(auth()->user()))<x-offer.favorite :offer="$offer" variant="bar"/>@endif
         </x-slot:tools>
         <x-slot:aside>
-            @if ($price->shown())<span class="nums block whitespace-nowrap text-lg">@if ($price->withFrom())<span class="text-ink-muted">{{ $price::money($price->from) }}&nbsp;→</span> @endif<span class="font-semibold">{{ $price::money($price->to) }}&nbsp;₽</span>@if ($price->vat) <span class="text-xs font-normal text-ink-muted">с НДС</span>@endif</span>@endif
+            @if ($price->shown())<span class="nums block whitespace-nowrap text-lg">@if ($price->withFrom())<span class="text-ink-muted">{{ $price::money($price->from) }}&nbsp;→</span> @endif<span class="font-semibold">{{ $price::money($price->to) }}&nbsp;₽</span> <x-offer.price-vat :price="$price"/></span>@endif
         </x-slot:aside>
         <x-slot:actions>
             @if ($canChat)<a href="{{ \App\Chats\Chat::offerPath($offer->number) }}" class="btn btn-s btn-accent relative flex-1 whitespace-nowrap sm:flex-none">Написать@if ($chat?->unread_for_user)<span class="badge nums ml-1">{{ $chat->unread_for_user }}</span>@endif</a>@endif

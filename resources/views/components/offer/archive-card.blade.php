@@ -20,7 +20,7 @@
     </div>
 
     <span class="card-aside">
-        @if ($price->shown())<span class="card-price nums" data-controller="fit">@if ($price->withFrom())<span class="card-price-from">{{ $price::money($price->from) }}&nbsp;→</span> @endif<span class="card-price-now">{{ $price::money($price->to) }}&nbsp;₽</span></span>@endif
+        @if ($price->shown())<span class="card-price nums" data-controller="fit">@if ($price->withFrom())<span class="card-price-from">{{ $price::money($price->from) }}&nbsp;→</span> @endif<span class="card-price-now">{{ $price::money($price->to) }}&nbsp;₽</span> <x-offer.price-vat :price="$price"/></span>@endif
     </span>
     <div class="card-place">@if ($offer->saleCity())<x-ui.place class="truncate text-sm text-ink-muted">{{ $offer->saleCity()->title() }}</x-ui.place>@endif</div>
 

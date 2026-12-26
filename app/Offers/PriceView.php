@@ -19,14 +19,15 @@ final class PriceView
         public readonly bool $visible,
         public readonly ?int $from,
         public readonly ?int $to,
-        public readonly bool $vat,
+        /** «с НДС» / «без НДС» после суммы; null — НДС не указан (`Offer::vatWord`). */
+        public readonly ?string $vat,
         public readonly ?int $declared,
     ) {}
 
     public static function for(Offer $offer, ?User $user, bool $crm = false): self
     {
         if (! $user || $offer->isGallery() || ! $user->canSeePrices()) {
-            return new self(false, null, null, (bool) $offer->prices_include_vat, null);
+            return new self(false, null, null, $offer->vatWord(), null);
         }
         $staffCrm = $crm && $user->isStaff();
         $from = match (true) {
@@ -37,7 +38,7 @@ final class PriceView
         };
         $declared = $staffCrm && $offer->declaredPrice() !== $offer->floor_price ? $offer->declaredPrice() : null;
 
-        return new self(true, $from ?: null, $offer->asking_price ?: null, (bool) $offer->prices_include_vat, $declared);
+        return new self(true, $from ?: null, $offer->asking_price ?: null, $offer->vatWord(), $declared);
     }
 
     /** Есть что показать: цена продажи известна и человеку положено её видеть. */
