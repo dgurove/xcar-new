@@ -34,7 +34,7 @@ import { ask, pauseAfter, whenConnected } from './lib/calm';
 //   telegram {state} — live:telegram для telegram_controller: чат привязан, вход подтверждён или отклонён
 //   offers-bot / whatsapp {state: linked} — live:offers-bot / live:whatsapp для offers_feed_controller: подписка встала
 //   scan {candidate} — live:scan для scan_controller: «✨ Распознать» прочитал файл или закончил
-//   release {} — идёт выкладка, сайт на полминуты пропадёт: live:release для заставки (lib/updating.js)
+//   release {at} — идёт выкладка (at — когда объявили, мс сервера), сайт на полминуты пропадёт: live:release для заставки (lib/updating.js)
 //   lots {count, cars} — новые лоты Мигторга заведены черновиками: live:lots для lots_island_controller
 //   tg-chat / tg-chat-edit {chat, seq} — переписка бота (админам): live:tg-chat* для той же ленты chat_controller
 //   lock {state} — замок менеджера (lock_controller): approved / denied — кнопка под кодом в боте, kicked — вошли с другого

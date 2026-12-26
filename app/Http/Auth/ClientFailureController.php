@@ -52,6 +52,22 @@ class ClientFailureController
 
             return response()->noContent();
         }
+        // Приложение на Android, запущенное заново после «Поделиться» (26.12.2026, `lib/share-watch.js`): рисовала ли страница кадры
+        // и доходили ли касания под заставкой. В журнал `share`, без Telegram.
+        if ($request->input('kind') === 'share-frozen') {
+            $frozen = $request->validate([
+                'at' => 'required|integer', 'path' => 'nullable|string|max:100', 'files' => 'nullable|integer', 'bytes' => 'nullable|integer',
+                'sheet' => 'nullable|string|max:40', 'restart' => 'nullable|integer', 'how' => 'nullable|string|max:20',
+                'opens' => 'required|array|max:8',
+                'opens.*.after' => 'nullable|integer', 'opens.*.ms' => 'nullable|integer', 'opens.*.frames' => 'nullable|integer',
+                'opens.*.gap' => 'nullable|integer', 'opens.*.taps' => 'nullable|integer', 'opens.*.focus' => 'nullable|boolean',
+                'opens.*.w' => 'nullable|integer', 'opens.*.h' => 'nullable|integer',
+            ]);
+            Log::channel('share')->warning('share-frozen', [...$frozen, 'user' => $request->user()?->id, 'host' => $request->getHost(),
+                'ua' => mb_substr((string) $request->userAgent(), 0, 160)]);
+
+            return response()->noContent();
+        }
         $data = $request->validate([
             'url' => 'required|string|max:500',
             'status' => 'nullable|integer',

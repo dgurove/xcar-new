@@ -5,6 +5,9 @@
 // набранное, прокрутка, открытые листы на месте. Окно само спрашивает `/up`: сайт пропал и снова ответил дважды подряд
 // — «Готово», заставка уходит, поток событий открывается заново. Выкладка не состоялась (сайт так и не пропал) — уходит
 // через минуту; дольше пяти минут не висит никогда: дальше обычные «Нет связи» и «Повторить».
+// Минута — от объявления, а не от получения (26.12.2026): телефон, спавший во время выкладки, получает событие из истории
+// хаба, когда всё давно кончилось, и заставка минуту закрывала живой сайт. Возраст — по часам сервера (`Date` ответа `/up`),
+// часы телефона бывают неверны; сервер не ответил — выкладка идёт, заставка встаёт.
 import { ask } from './calm';
 
 const EVERY = 1200, CALM = 60_000, LIMIT = 300_000, MARKS = ['/images/xcar-mark.svg', '/images/xcar-mark-white.svg'];
@@ -12,7 +15,11 @@ const EVERY = 1200, CALM = 60_000, LIMIT = 300_000, MARKS = ['/images/xcar-mark.
 let box = null;
 
 export function updating() {
-    document.addEventListener('live:release', start);
+    document.addEventListener('live:release', async (e) => {
+        const at = e.detail?.at;
+        if (at && ageBy((await up()).response, at) > CALM) return;
+        start(at);
+    });
     // Знак — заранее: когда заставка понадобится, сервер картинку уже не отдаст.
     const warm = () => MARKS.forEach((src) => { new Image().src = src; });
     (window.requestIdleCallback ?? ((f) => setTimeout(f, 3000)))(warm);
@@ -21,7 +28,13 @@ export function updating() {
 // Обычными cookie, а не `omit`: без них Safari заводит отдельное соединение (`lib/calm.js`).
 const up = () => ask(`/up?t=${Date.now()}`, { cache: 'no-store' }, 4000);
 
-function start() {
+// Сколько прошло от объявления по часам сервера; не ответил или времени нет — null.
+const ageBy = (response, at) => {
+    const now = at && response?.ok ? Date.parse(response.headers.get('Date') ?? '') : 0;
+    return now ? Math.max(0, now - at) : null;
+};
+
+function start(at) {
     if (box) return;
     const focused = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
     const keys = (e) => { e.preventDefault(); e.stopPropagation(); };
@@ -72,9 +85,11 @@ function start() {
         const { response, silent } = await up();
         const ok = !!response?.ok;
         const spent = Date.now() - began;
+        // Первый запрос проснувшегося телефона мог не пройти — возраст объявления узнаём и здесь.
+        const age = ageBy(response, at) ?? spent;
         if (ok) oks++; else { down = true; oks = 0; }
         if (down && oks >= 2) return finish(true);
-        if ((!down && spent > CALM) || spent > LIMIT) return finish(false);
+        if ((!down && age > CALM) || spent > LIMIT) return finish(false);
         setTimeout(tick, silent ? 5000 : EVERY);
     };
     setTimeout(tick, EVERY);

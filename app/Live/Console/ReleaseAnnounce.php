@@ -18,7 +18,9 @@ final class ReleaseAnnounce extends Command
 
     public function handle(Publisher $publish): int
     {
-        $publish->everyone('release');
+        // Время объявления: телефон, спавший во время выкладки, получит событие из истории хаба позже — и должен понять, что оно
+        // старое (26.12.2026, Армен: заставка на минуту через 14 минут после выкладки).
+        $publish->everyone('release', ['at' => now()->getTimestampMs()]);
 
         return self::SUCCESS;
     }
