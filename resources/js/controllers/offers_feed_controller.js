@@ -3,12 +3,11 @@ import * as Turbo from '@hotwired/turbo';
 import { openSheet, closeSheet } from '../sheet';
 import { request } from '../lib/http';
 
-// «Куда присылать предложения» (x-offers-feed.sheet): строки Telegram (бот предложений) и WhatsApp, у каждой — ожидание и
+// «Новые предложения в Telegram» (x-offers-feed.sheet): кнопки Telegram (бот предложений) и WhatsApp, у каждой — ожидание и
 // «Готово». Открывает событие offers-feed:open (строка в «Предложениях», строки профиля). Переход — сразу в приложение
 // (tg:// или whatsapp://), нет его — через t.me / wa.me; на ПК — ссылкой в новой вкладке, рядом QR. Ответ — событием хаба
 // (live:offers-bot, live:whatsapp) или, когда человек вернулся на вкладку, вопросом серверу. Под «Войти как» (foreign) всё
-// видно, но никуда не ведёт — привязался бы чужой Telegram или WhatsApp. Сцена сверху раз в 3,5 с меняет переписку
-// Telegram ⇄ WhatsApp (только если на выбор оба).
+// видно, но никуда не ведёт — привязался бы чужой Telegram или WhatsApp.
 const CHANNELS = {
     tg: { live: 'live:offers-bot', state: '/account/offers-bot/state' },
     wa: { live: 'live:whatsapp', state: '/account/whatsapp/state' },
@@ -16,7 +15,7 @@ const CHANNELS = {
 
 export default class extends Controller {
     static targets = ['step', 'scene', 'stop'];
-    static values = { foreign: Boolean, both: Boolean, tgApp: String, tgWeb: String, waApp: String, waWeb: String };
+    static values = { foreign: Boolean, tgApp: String, tgWeb: String, waApp: String, waWeb: String };
 
     connect() {
         this.onOpen = () => this.open();
@@ -28,16 +27,12 @@ export default class extends Controller {
         }));
         window.addEventListener('offers-feed:open', this.onOpen);
         document.addEventListener('visibilitychange', this.onVisible);
-        this.onClose = () => this.still();
-        this.dialog?.addEventListener('close', this.onClose);
     }
 
     disconnect() {
         Object.entries(this.onLive).forEach(([channel, handler]) => document.removeEventListener(CHANNELS[channel].live, handler));
         window.removeEventListener('offers-feed:open', this.onOpen);
         document.removeEventListener('visibilitychange', this.onVisible);
-        this.dialog?.removeEventListener('close', this.onClose);
-        this.still();
     }
 
     get dialog() {
@@ -52,35 +47,19 @@ export default class extends Controller {
         this.play();
     }
 
-    // Приходит сообщение: «печатает», потом PDF; при выборе из двух — переписка по очереди Telegram и WhatsApp.
+    // Бот «отправляет файл», потом приходит сообщение — заново при каждом открытии.
     play() {
         if (!this.hasSceneTarget) return;
-        this.still();
-        const scene = this.sceneTarget;
-        const replay = () => {
-            scene.classList.remove('is-playing');
-            void scene.offsetWidth;
-            scene.classList.add('is-playing');
-        };
-        replay();
-        if (!this.bothValue || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        this.cycle = setInterval(() => {
-            scene.dataset.app = scene.dataset.app === 'tg' ? 'wa' : 'tg';
-            replay();
-        }, 3500);
-    }
-
-    still() {
-        clearInterval(this.cycle);
-        this.cycle = null;
+        this.sceneTarget.classList.remove('is-playing');
+        void this.sceneTarget.offsetWidth;
+        this.sceneTarget.classList.add('is-playing');
     }
 
     show(name) {
         this.stepTargets.forEach((step) => { step.hidden = step.dataset.step !== name; });
-        if (name !== 'pick') this.still();
     }
 
-    // «Подписаться» / «Подключить» / «Открыть Telegram» / «Добавить и WhatsApp».
+    // «Подключить Telegram» / «Открыть Telegram» / «Добавить и WhatsApp».
     go({ params: { channel } }) {
         if (this.foreignValue) {
             if (this.hasStopTarget) this.stopTarget.hidden = false;

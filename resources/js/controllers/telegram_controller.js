@@ -12,7 +12,7 @@ import { request } from '../lib/http';
 // Под «Войти как» (foreign) шторка, строка и карточка те же, а «Подключить» останавливает тостом.
 // Переход в Telegram — сразу в приложение (tg://), а если его нет — через t.me. Ответ приходит событием хаба
 // live:telegram или, когда человек вернулся на вкладку, вопросом серверу. Бот предложений и WhatsApp — своя шторка
-// «Куда присылать» (offers_feed_controller).
+// подключения (offers_feed_controller).
 export default class extends Controller {
     static targets = ['step', 'scene', 'label', 'cancel', 'title', 'stop'];
     static values = {

@@ -1,6 +1,6 @@
 {{-- Профиль: «Новые предложения» — куда они приходят (`Offers\Feed`), группой строк как в «Настройках» iPhone. Подключено —
-     шторка с «Отключить» (у WhatsApp — его номер и группа), нет — «Подписаться» / «Подключить» открывают шторку «Куда
-     присылать» (x-offers-feed.sheet). Так в бот можно подписаться и после × у строки в «Предложениях». --}}
+     шторка с «Отключить» (у WhatsApp — его номер и группа), нет — «Подписаться» / «Подключить» открывают шторку
+     подключения (x-offers-feed.sheet). Так в бот можно подписаться и после × у строки в «Предложениях». --}}
 @php
     $user = auth()->user();
     $feed = new \App\Offers\Feed($user);
@@ -23,8 +23,7 @@
                             <div class="flex flex-col gap-5">
                                 <div class="flex flex-col items-center gap-1 text-center">
                                     <x-telegram.logo class="mb-2 size-16"/>
-                                    <span class="text-lg">Каждое новое ТС лично</span>
-                                    <span class="text-sm text-ink-muted">PDF с текстом для клиента приходит в Telegram</span>
+                                    <span class="text-lg">Новые машины приходят в Telegram</span>
                                 </div>
                                 <form method="post" action="/account/offers-bot" class="list" data-turbo-confirm="Отписаться от бота предложений?" data-turbo-confirm-label="Отписаться" data-turbo-confirm-text="Новые предложения перестанут приходить в Telegram">
                                     @csrf @method('delete')
