@@ -438,6 +438,10 @@ final class Nav
         }
         $links[] = self::link('Избранное', '/account/favorites', icon: 'favorite');
         $links[] = self::link('Уведомления', '/account/notifications', icon: 'notifications');
+        // На ПК «Вопросы» стоят в шапке (`top`), телефону — строкой здесь (26.12.2026): иначе на страницу не попасть.
+        if ($user->isApproved()) {
+            $links[] = self::link('Вопросы', '/faq', icon: 'help');
+        }
 
         // У вошедшего подвала нет (приложение, а не сайт) — о компании и документы живут здесь.
         return array_filter(['' => $links, 'Переходы' => self::switchers($user, $surface, fn ($label, $url, $icon) => self::link($label, $url, icon: $icon)), 'Документы' => [self::link('О компании', '/company'), self::link('Обработка данных', '/privacy'), self::link('Соглашение', '/terms')]]);

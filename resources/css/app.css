@@ -2200,6 +2200,12 @@ html.is-refreshing .load-line { visibility: hidden; }
   .list > * + :has(> .row-icon)::after, .list > * + .contents > .row:first-of-type:has(> .row-icon)::after { left: 4rem; }
   .list > * + :has(> .row-icon-s)::after, .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after { left: 3.75rem; }
   .list > * + .row:has(> .file-icon)::after, .list > * + .row:has(> .contents > .file-icon)::after { left: 4rem; }
+  /* Строка, что раскрывается на месте (`/faq`): нажимается вся, ответ под ней приглушённым. */
+  .fold-row > summary { @apply row-veil; cursor: pointer; list-style: none; }
+  .fold-row > summary::-webkit-details-marker { display: none; }
+  .fold-row > p { padding: .125rem 2.75rem .875rem 1rem; color: var(--color-ink-muted); }
+  .fold-row-mark { transition: rotate var(--dur-fast); }
+  .fold-row[open] .fold-row-mark { rotate: 180deg; }
   .list .row-sub { display: block; margin-top: 2px; line-height: 1.125rem; }
   /* Отступ между частями — справа от каждой, кроме последней: перенесённая часть начинается от края, а не со сдвигом. */
   .list .row-sub > :not(:last-child) { margin-right: .5rem; }
