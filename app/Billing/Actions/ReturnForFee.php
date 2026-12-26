@@ -3,6 +3,7 @@
 namespace App\Billing\Actions;
 
 use App\Billing\FeeGate;
+use App\Garage\CarState;
 use App\Offers\Deal;
 use App\Offers\DealState;
 use App\Offers\Offer;
@@ -19,7 +20,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Закрытая с неоплаченным подбором сделка — снова идёт, сразу на «Оплате подбора» (25.12.2026, владелец: «вернуть все»). Не «Вернуть в
- * работу» (`ReopenDeal`): договор, даты, оплаты, вывоз и этап гаража не трогаются, ждать осталось только подбор. Тихо: ни уведомлений,
+ * работу» (`ReopenDeal`): договор, даты, оплаты и вывоз не трогаются, ждать осталось только подбор. Тихо: ни уведомлений,
  * ни сообщений в чат. Оплатят — закроется сама (`FeeGate`).
  */
 final class ReturnForFee
@@ -60,6 +61,10 @@ final class ReturnForFee
             $deal->activate(['manager_done_at' => null]);
             $offer->forceFill(['state' => OfferState::Sold])->save();
             $offer->log(OfferEventType::StateChanged, $by, ['from' => $from->value, 'to' => OfferState::Sold->value, 'reopen' => true]);
+            // «Расчёт закрыт» поставило закрытие (`CloseGarageDeal`): без цены продажи её ещё называть менеджеру («Продаю»), с ценой — продана.
+            if ($car = $deal->garageCar()->where('state', CarState::Settled)->first()) {
+                $car->sold_price === null ? $car->moveTo(CarState::Selling, ['sold_at' => null], $by) : $car->moveTo(CarState::Sold, by: $by);
+            }
             ($this->enter)($offer->fresh(), $to, $by, ['label' => 'Подбор не оплачен', 'quiet' => true], back: true);
 
             // Ссылка уже у менеджера — его просьба на шаге, но без уведомления и сообщения (вход тихий и сам её не ставит).

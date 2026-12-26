@@ -1770,8 +1770,12 @@ class Offer extends Model
             },
             // Сделка — вкладкой этапа (16.11.2026: сделка — состояние предложения), выданная — «Завершённые».
             // Сделка через поставщика (30.11.2026): забирает не менеджер — покупатель.
-            OfferState::Sold => ($tab = DealTabs::map()[$this->id][0] ?? 'agree') === 'pickup' && $this->deal?->viaSupplier() && ! $this->deal->buyer_id
-                ? 'Покупатель забирает ТС' : ($presets[$tab] ?? 'Сделка'),
+            OfferState::Sold => match (true) {
+                ($tab = ($row = DealTabs::map()[$this->id] ?? null)[0] ?? 'agree') === 'pickup' && $this->deal?->viaSupplier() && ! $this->deal->buyer_id => 'Покупатель забирает ТС',
+                // Долг только за подбор (26.12.2026: сделка не закрывается без него) — не «Ждём оплату ТС»: ТС оплачена.
+                $tab === 'paying' && ($row[4] ?? []) === ['fee'] => $presets['paying_fee'],
+                default => $presets[$tab] ?? 'Сделка',
+            },
             OfferState::Delivered => $presets['finished'],
             // Гаражная после маршрута — «В гараже», расчёт закрыт — «Завершённые» (16.11.2026).
             OfferState::Garage => $this->garageCar?->state === CarState::Settled ? $presets['finished'] : $presets['garage'],
