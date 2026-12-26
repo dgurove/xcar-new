@@ -6,6 +6,7 @@ use App\Live\Publisher;
 use App\Live\Topics;
 use App\Notifications\TaskNotice;
 use App\Offers\Deal;
+use App\Offers\TabIndex;
 use App\Support\Surface;
 use App\Tasks\Sources\Approvals;
 use App\Tasks\Sources\Batches;
@@ -25,8 +26,8 @@ use Throwable;
 
 /**
  * Сверка задач с состоянием — одна дверь (13.12.2026). Зовётся в конце `TabIndex::rebuild()` (все машины и пачки) и
- * `TabIndex::patch($ids)` (тронутые машины в своём POST) под тем же замком: черновики источников против открытых системных задач по
- * ключу. Новое — открыть (исполнители — `Owners`), пропавшее — закрыть (сделал тот, кто в этом запросе поменял машину, иначе
+ * `TabIndex::patch($ids)` (тронутые машины в своём POST): черновики источников против открытых системных задач по ключу. Полная
+ * считает черновики без общего замка и берёт его на запись (`TabIndex::exclusive`, 26.12.2026). Новое — открыть (исполнители — `Owners`), пропавшее — закрыть (сделал тот, кто в этом запросе поменял машину, иначе
  * система; сделку отменили, машину сняли — молча, `moot`), изменилось — обновить молча. Переданную руками раскладка не трогает.
  *
  * Пуш — только по решению владельца: срочное сразу (если оно свежее), срок вышел — один раз (`TickTasks`), передали — `PassTask`.
@@ -129,11 +130,34 @@ final class Sync
     private static function run(?array $ids, bool $managers, bool $loose = false): array
     {
         $owners = new Owners;
+        $from = microtime(true);
         $drafts = $loose ? [...Batches::drafts(), ...array_filter(Money::drafts(), fn (Draft $d) => $d->offerId === null)] : self::drafts($ids, $managers);
+        if ($loose || $ids !== null) {
+            return self::apply($drafts, $owners, $ids, $managers, $loose);
+        }
+
+        // Полная: пока считали черновики (около 3 с на проде), чей-то POST мог сверить свою машину сам — её задачи свежее, не трогаем.
+        return TabIndex::exclusive(function () use ($drafts, $owners, $managers, $from) {
+            $skip = TabIndex::patchedSince($from);
+
+            return self::apply($skip ? array_values(array_filter($drafts, fn (Draft $d) => ! isset($skip[(int) $d->offerId]))) : $drafts,
+                $owners, null, $managers, false, array_keys($skip));
+        });
+    }
+
+    /**
+     * Черновики против открытых задач: открыть, обновить, закрыть. `$skip` — машины, чьи задачи не трогать.
+     *
+     * @param  list<Draft>  $drafts  @param  ?list<int>  $ids  @param  list<int>  $skip
+     * @return array{opened: int, closed: int, updated: int}
+     */
+    private static function apply(array $drafts, Owners $owners, ?array $ids, bool $managers, bool $loose, array $skip = []): array
+    {
         $plan = self::plan($drafts, $owners);
         $open = Task::open()->where('origin', Task::SYSTEM)
             ->when($loose, fn ($q) => $q->whereNull('offer_id')->where(fn ($w) => $w->where('key', 'like', 'batch:%')->orWhere('key', 'like', 'money:%')))
             ->when(! $loose && $ids !== null, fn ($q) => $q->whereIn('offer_id', $ids ?: [0]))
+            ->when($skip, fn ($q) => $q->where(fn ($w) => $w->whereNull('offer_id')->orWhereNotIn('offer_id', $skip)))
             ->when(! $managers, fn ($q) => $q->where('kind', '!=', Kind::Manager->value))
             ->with('users:id')->get()->keyBy('key');
         $touched = [];

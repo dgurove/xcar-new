@@ -86,6 +86,40 @@ class TasksSyncTest extends TestCase
         $this->assertSame(0, Task::open()->staff()->where('offer_id', $offer->id)->count());
     }
 
+    /**
+     * Сохранение не ждёт полного пересчёта вкладок (26.12.2026: замок держался около 7 с, и кнопки CRM и парковки стояли до 10 с), а
+     * пересчёт не затирает машину, которую за это время пересчитал чей-то POST. Ошибка молчалива: строка просто встала бы не туда.
+     */
+    public function test_patch_does_not_wait_for_full_rebuild_and_survives_it(): void
+    {
+        $offer = $this->deal();
+        $tab = fn () => DB::table('offer_tab_index')->where('kind', 'deal')->where('offer_id', $offer->id)->value('tab');
+        $was = $tab();
+        $task = Task::open()->staff()->where('offer_id', $offer->id)->firstOrFail();
+
+        // Полный пересчёт идёт (его замок занят) — свой POST проходит, а не ждёт до срока.
+        $build = \Illuminate\Support\Facades\Cache::lock('tab-index-build', 60);
+        $this->assertTrue($build->get());
+        $from = microtime(true);
+        TabIndex::patch([$offer->id], microtime(true));
+        $this->assertLessThan(5, microtime(true) - $from);
+        $build->release();
+
+        // POST пересчитал машину позже начала полного: её строку и задачу полный не трогает.
+        DB::table('offer_tab_index')->where('kind', 'deal')->where('offer_id', $offer->id)->update(['tab' => 'fresh']);
+        $task->forceFill(['title' => 'Свежая'])->saveQuietly();
+        \Illuminate\Support\Facades\Cache::put('tab-index-patched', [$offer->id => microtime(true) + 60], 60);
+        TabIndex::rebuild();
+        $this->assertSame('fresh', $tab());
+        $this->assertSame('Свежая', $task->fresh()->title);
+
+        // Отметка старая — полный снова главный.
+        \Illuminate\Support\Facades\Cache::forget('tab-index-patched');
+        TabIndex::rebuild();
+        $this->assertSame($was, $tab());
+        $this->assertNotSame('Свежая', $task->fresh()->title);
+    }
+
     /** Дела одной машины — по очереди (22.12.2026): письмо раньше шага, тихое громкого не держит, вывоз — своей дорожкой. */
     public function test_one_task_per_car_in_turn(): void
     {

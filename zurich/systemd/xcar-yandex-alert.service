@@ -4,4 +4,5 @@ Description=Тревога о входе xcar через Яндекс (yandex/al
 [Service]
 Type=oneshot
 ExecStart=%h/projects/xcar-new/yandex/alert.sh
-TimeoutStartSec=180
+# Худшее по срокам скрипта — около 200 с: две ВМ молчат дважды с паузой в минуту, прод, DNS и два ssh.
+TimeoutStartSec=300

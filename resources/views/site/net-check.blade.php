@@ -1,10 +1,11 @@
-{{-- Проверка связи по просьбе (22.12.2026, notes/vpn-dostup-2026-12-01.md): замораживает ли сеть человека пачку соединений к нам и к
-     запасному входу в Яндексе. Последний шаг может закрыть XCAR на этом телефоне минуты на две, поэтому сам не начинается.
+{{-- Проверка связи по просьбе (22.12.2026, notes/vpn-dostup-2026-12-01.md): замораживает ли сеть человека пачку соединений к запасному
+     входу в Яндексе (`m-e2…`) и к прежнему, прямо на наш сервер (`m-prod…`). Люди с 22.12.2026 ходят через основную ВМ Яндекса, поэтому
+     заморозка прежнего входа им не мешает.
      Итог — в журнал `net` тем же видом, что замер (`tcp-watch.py --probes`), и на экран. --}}
 <x-ui.layout title="Проверка связи">
     <main class="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 px-6">
         <h1 class="t-title2">Проверка связи</h1>
-        <p class="text-ink-muted">Займёт до четырёх минут. XCAR на этом телефоне может пару минут не открываться, потом заработает сам. Экран не закрывать</p>
+        <p class="text-ink-muted">Займёт до четырёх минут, экран не закрывать</p>
         <button type="button" class="btn btn-accent" id="net-go">Начать</button>
         <ol class="flex flex-col gap-1 text-sm" id="net-log"></ol>
         <script>
@@ -27,15 +28,15 @@
                 };
                 go.addEventListener('click', async () => {
                     go.disabled = true; go.textContent = 'Проверяем';
-                    await step('m-prod', 'XCAR, одно соединение', ['https://probe.xcar.ru/']);
-                    await step('m-vmw5', 'Запасной вход, пять разом', names('y'));
+                    await step('m-prod', 'Прежний вход, одно соединение', ['https://probe.xcar.ru/']);
+                    await step('m-e25', 'Запасной вход, пять разом', names('y'));
                     await sleep(1000);
-                    await step('m-vmw-next', 'Запасной вход, следом', ['https://e2-probe.xcar.ru/']);
-                    await step('m-prod5', 'XCAR, пять разом', names('b'));
+                    await step('m-e2-next', 'Запасной вход, следом', ['https://e2-probe.xcar.ru/']);
+                    await step('m-prod5', 'Прежний вход, пять разом', names('b'));
                     await sleep(1000);
                     // Соединение к probe могло остаться открытым — следом спрашиваем именем, к которому ещё не ходили.
-                    const ok = await step('m-prod-next', 'XCAR, следом', ['https://b6.xcar.ru/']);
-                    if (!ok) { say('Ждём две минуты'); await sleep(130000); await step('m-prod-later', 'XCAR, через две минуты', ['https://b6.xcar.ru/']); }
+                    const ok = await step('m-prod-next', 'Прежний вход, следом', ['https://b6.xcar.ru/']);
+                    if (!ok) { say('Ждём две минуты'); await sleep(130000); await step('m-prod-later', 'Прежний вход, через две минуты', ['https://b6.xcar.ru/']); }
                     const body = JSON.stringify({ _token: document.querySelector('meta[name="csrf-token"]').content, kind: 'probe', runs: [{ at: Date.now(), app: !!navigator.standalone, results }] });
                     for (let i = 0; i < 3; i++) {
                         const r = await fetch('/client/failed', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }).catch(() => null);

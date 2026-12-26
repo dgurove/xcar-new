@@ -29,7 +29,7 @@ final class SetTaskOwners
             $row->save();
         }
         // Раскладка поменялась — открытые задачи вида к новым людям сразу, а не через минуту.
-        // Под замком раскладки, как и сама сверка в `TabIndex`: две сверки разом открыли бы одну задачу дважды.
-        dispatch(fn () => rescue(fn () => \Illuminate\Support\Facades\Cache::lock('tab-index', 120)->block(20, fn () => Sync::full(false)), report: true))->afterResponse();
+        // Замки — внутри самой сверки (`Sync::full`): две разом открыли бы одну задачу дважды.
+        dispatch(fn () => rescue(fn () => Sync::full(false), report: true))->afterResponse();
     }
 }

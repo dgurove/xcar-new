@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
-# Ставит вход на ВМ Яндекса (README.md): `VM=claude@51.250.40.78 PROBE=1 ./yandex/install.sh` — запасная, без переменных — основная.
+# Ставит вход на ВМ Яндекса (README.md): `./yandex/install.sh` — основная, `./yandex/install.sh spare` — запасная.
 # Повторный запуск безопасен: HAProxy перечитывает настройки, открытые соединения людей доживают в прежнем процессе.
 set -euo pipefail
 cd "$(dirname "$0")"
-VM="${VM:-claude@84.201.172.181}"
-# Имена замера ведут на запасную ВМ: Caddy (сертификаты для них) нужен только там.
-PROBE="${PROBE:-0}"
+# Имена замера ведут на запасную ВМ: Caddy (сертификаты для них) нужен только там. Роль — одним словом, а не отдельной переменной:
+# забытая `PROBE=1` молча гасила бы на запасной замер.
+case "${1:-main}" in
+    main) VM=claude@84.201.172.181 PROBE=0 ;;
+    spare) VM=claude@51.250.40.78 PROBE=1 ;;
+    *) echo "какая ВМ: main (основная) или spare (запасная)" >&2; exit 2 ;;
+esac
 tar -c edge systemd -C ../deploy tcp-watch.py | ssh "$VM" "PROBE=$PROBE"' ; set -e
     d=$(mktemp -d); tar -x -C "$d"
     sudo apt-get install -y -qq haproxy >/dev/null

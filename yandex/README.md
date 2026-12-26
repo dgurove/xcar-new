@@ -15,7 +15,7 @@ Route 53 считал иностранцами и вёл на прод.
 
 - TLS на ВМ не расшифровывается, ключей и данных там нет. Адрес человека прод берёт из PROXY (`deploy/Caddyfile`, `allow`).
 - ВМ `vmw-probe` (каталог `xcar`, `yc --profile xcar-edge`), адрес статический (`vm-try`), вход `ssh claude@84.201.172.181`.
-- Поставить или обновить: `./yandex/install.sh` (основная), `VM=claude@51.250.40.78 PROBE=1 ./yandex/install.sh` (запасная).
+- Поставить или обновить: `./yandex/install.sh` (основная), `./yandex/install.sh spare` (запасная).
 - **Адрес для новой ВМ** — не любой: сначала подсеть из скана белого списка (github.com/openlibrecommunity/twl,
   `code/scan/out/whitelist_ips.txt`, в /24 от 70 ответивших адресов), потом живая проверка на самой ВМ из Цюриха, 9–10 подключений
   из 10. 84.201.169.67 был в списке, а из-за границы отвечал 8 сетям из 30 (проверки Route 53 тоже оттуда), сменили.
@@ -27,11 +27,16 @@ Route 53 считал иностранцами и вёл на прод.
     ./zurich/edge/russia.sh yandex   # вся Россия
     ./zurich/edge/russia.sh prod     # откат
 
-Остальные страны переключаются вместе с Россией. Расходится за 5 минут. ВМ не отвечает на проверку Route 53 (ID — `~/.config/xcar-edge/ids-yandex`) — все сами уходят на прод.
+Остальные страны переключаются вместе с Россией. Расходится за 5 минут. Для `half` и `yandex` хватает одной живой ВМ.
+
+Проверки Route 53 (ID — `~/.config/xcar-edge/ids-yandex` и `ids-yandex2`) разные нарочно: основная — `/up` через ВМ с прода, запасная —
+`http://51.250.40.78/alive`, отвечает сам HAProxy. Лёг прод — людей в крайнем случае уводит на запасную ВМ, а не на прежний вход, который
+операторы режут. На прод DNS ведёт, только когда мертвы обе ВМ.
 
 ## Проверить и сравнить
 
     curl -s -o /dev/null -w '%{http_code}\n' --resolve crm.xcar.ru:443:84.201.172.181 https://crm.xcar.ru/up
+    curl -s http://51.250.40.78/alive; echo                             # запасная жива; она же — второй адрес во всех командах ниже
     ssh claude@84.201.172.181 'sudo XCAR_CONTAINER= XCAR_LOGS=/var/log/xcar python3 /opt/xcar/tcp-watch.py --report --hours 8'
     ssh xcar-next 'python3 /srv/xcar/current/deploy/tcp-watch.py --report --hours 8'
     ssh claude@84.201.172.181 'sudo journalctl -u haproxy --since -1h | grep NOSRV'   # приветствие не дошло целиком

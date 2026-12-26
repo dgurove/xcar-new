@@ -24,6 +24,10 @@ use Illuminate\Support\Facades\DB;
  *   «жму „Взять“ — ничего не происходит»; полный пересчёт до ответа стоил на проде 4 с и 800 запросов, «Взять» и «Сохранить»
  *   шли по 5 с): чьи модели запрос записал (`touch` из `eloquent.saved/deleted`, машина и сделка адреса) — их строки заново,
  *   остальное — как лежит; полный пересчёт — задачей через 5 с, как и был. Тронутых не узнать или их больше `PATCH_MAX` — полный.
+ * - Долгий счёт — без общего замка (26.12.2026): полный пересчёт с задачами держал `tab-index` около 7 с, и каждое сохранение
+ *   (приём, цена, «Взять», данные договора) в эти секунды ждало его до ответа, на проде до 10 с. Пересчёты стоят друг за другом под
+ *   своим замком (`BUILD`), а `tab-index` берут только на запись; машины, что за время счёта пересчитал чей-то POST (`PATCHED`), полный
+ *   не трогает: их строки свежее.
  * - Индекса ещё нет (сразу после выкладки) — читатели считают по-старому.
  * - Модератор (07.12.2026): вкладки, где его условие не как у админа (`OfferController::MODERATOR_OWN`), лежат ещё раз видом
  *   `moder` — по `scopeFor` admin: false; остальные у него те же, что у админа. Его числа колеса — тоже из индекса: условиями
@@ -38,6 +42,15 @@ final class TabIndex
     private const FULL = 'tab-index-full';
 
     private const DIRTY = 'tab-index-dirty';
+
+    /** Замок полного пересчёта: два сразу не считаем. */
+    private const BUILD = 'tab-index-build';
+
+    /** Когда машину пересчитал свой POST (`patch`): id → время. Полный, начатый раньше, её строк не перезаписывает. */
+    private const PATCHED = 'tab-index-patched';
+
+    /** Дольше полный пересчёт не живёт (`BUILD` держится столько же) — старше отметки не нужны. */
+    private const BUILD_TTL = 120;
 
     private const TOUCHED = 'tab-index-touched';
 
@@ -119,12 +132,12 @@ final class TabIndex
      */
     public static function rebuild(?float $since = null, int $wait = 30): void
     {
-        Cache::lock('tab-index', 120)->block($wait, function () use ($since) {
+        Cache::lock(self::BUILD, self::BUILD_TTL)->block($wait, function () use ($since) {
             if ($since !== null && ($v = Cache::get(self::FULL)) !== null && (float) $v >= $since) {
                 return;
             }
             $at = microtime(true);
-            Memo::batch(function () {
+            Memo::batch(function () use ($at) {
                 OfferTabs::reset();
                 $deals = DealTabs::compute();
                 self::$building = $deals;
@@ -136,34 +149,48 @@ final class TabIndex
                     self::$building = null;
                 }
                 $rows = self::rowsOf($deals, $offers, $moder, $carcade);
-                DB::transaction(function () use ($rows) {
-                    DB::table('offer_tab_index')->delete();
-                    foreach (array_chunk($rows, 1000) as $chunk) {
-                        DB::table('offer_tab_index')->insert($chunk);
-                    }
+                self::exclusive(function () use ($rows, $at) {
+                    $skip = self::patchedSince($at);
+                    $rows = $skip ? array_values(array_filter($rows, fn ($r) => ! isset($skip[(int) $r['offer_id']]))) : $rows;
+                    DB::transaction(function () use ($rows, $skip) {
+                        DB::table('offer_tab_index')->when($skip, fn ($q) => $q->whereIntegerNotInRaw('offer_id', array_keys($skip)))->delete();
+                        foreach (array_chunk($rows, 1000) as $chunk) {
+                            DB::table('offer_tab_index')->insert($chunk);
+                        }
+                    });
+                    // Версия — время записи, а не начала счёта: числа, посчитанные за это время по прежним строкам, устарели.
+                    Cache::forever(self::FULL, $at);
+                    Cache::forever(self::VERSION, microtime(true));
                 });
             });
-            Cache::forever(self::FULL, $at);
-            Cache::forever(self::VERSION, $at);
             self::settled();
-            // Задачи — из только что собранной раскладки, под тем же замком (13.12.2026, `App\Tasks\Sync`).
+            // Задачи — из только что собранной раскладки (13.12.2026, `App\Tasks\Sync`), под замком пересчёта; общий берут на запись сами.
             \App\Tasks\Sync::full();
         });
     }
 
+    /** Короткая запись раскладки или задач: одна за другой. @template T @param callable(): T $write @return T */
+    public static function exclusive(callable $write, int $wait = 30): mixed
+    {
+        return Cache::lock('tab-index', 60)->block($wait, $write);
+    }
+
+    /** Машины, что свой POST пересчитал после `$at`: у того, кто считал с `$at`, они уже старые. Звать внутри `exclusive`. @return array<int, true> */
+    public static function patchedSince(float $at): array
+    {
+        return array_map(fn () => true, array_filter(Cache::get(self::PATCHED, []), fn ($t) => $t >= $at));
+    }
+
     /**
      * Строки только этих машин заново (свой POST, `ensure`): сделки и вкладки — теми же дверьми, что полный пересчёт, по списку
-     * номеров; раскладка остальных сделок — из индекса (вкладкам предложений нужна вся, `DealTabs::raw`). Полный индекс уже
-     * собран после правки — ничего не делать. @param list<int> $ids
+     * номеров; раскладка остальных сделок — из индекса (вкладкам предложений нужна вся, `DealTabs::raw`). @param list<int> $ids
      */
     public static function patch(array $ids, float $since): void
     {
-        Cache::lock('tab-index', 120)->block(10, function () use ($ids, $since) {
-            if (($v = Cache::get(self::FULL)) !== null && (float) $v >= $since) {
-                return;
-            }
-            $at = microtime(true);
-            Memo::batch(function () use ($ids) {
+        self::exclusive(function () use ($ids, $since) {
+            // Полный собран после правки — строки в нём уже верные, а задачи он сверяет следом, без этого замка: их — всё равно сейчас.
+            $full = ($v = Cache::get(self::FULL)) !== null && (float) $v >= $since;
+            $full || Memo::batch(function () use ($ids) {
                 OfferTabs::reset();
                 $deals = DealTabs::compute($ids);
                 $all = [];
@@ -186,11 +213,17 @@ final class TabIndex
                     }
                 });
             });
-            Cache::forever(self::VERSION, $at);
+            // Полного ещё не было (сразу после выкладки) — готовым индекс не объявляем: в нём только эти машины.
+            if (! $full && Cache::get(self::VERSION) !== null) {
+                Cache::forever(self::VERSION, microtime(true));
+            }
             self::settled();
             // Задачи тронутых машин — до ответа: строка ушла из «Мои», окно перешло к следующей (`App\Tasks\Sync`).
             \App\Tasks\Sync::only($ids);
-        });
+            // Отметка — в конце: полный пересчёт, начатый до этой минуты, мог прочесть машину прежней.
+            $done = microtime(true);
+            Cache::put(self::PATCHED, array_fill_keys($ids, $done) + array_filter(Cache::get(self::PATCHED, []), fn ($t) => $t >= $done - self::BUILD_TTL), self::BUILD_TTL);
+        }, 10);
     }
 
     /** Строки таблицы из раскладок. @return list<array<string, mixed>> */
