@@ -1457,6 +1457,10 @@ html.is-refreshing .load-line { visibility: hidden; }
   @media (min-width: 768px) { .pills { @apply mx-0 flex-wrap px-0 pb-0; } }
   /* Тулбар на телефоне — в две строки: пилюли первой навылет, кнопки ниже. */
   .toolbar-pills { min-width: 0; flex: 1 1 0%; }
+  /* Не влезли — тают в запасе ленты (`--row-bleed`), а не режутся по прямой; влезли — там пусто, и ничего не видно. */
+  @media (min-width: 768px) {
+    .toolbar-pills { -webkit-mask-image: linear-gradient(to right, transparent, #000 .5rem calc(100% - .5rem), transparent); mask-image: linear-gradient(to right, transparent, #000 .5rem calc(100% - .5rem), transparent); }
+  }
   @media (max-width: 767.98px) {
     .toolbar { flex-wrap: wrap; }
     .toolbar > .toolbar-pills { order: -1; flex: 0 0 calc(100% + 2rem); }
@@ -1783,10 +1787,30 @@ html.is-refreshing .load-line { visibility: hidden; }
   .toolbar:has(> .toolbar-row--toggles) { flex-wrap: wrap; row-gap: .75rem; }
   .pill-count-danger .nums { color: var(--color-danger); opacity: 1; }
   @media (min-width: 768px) {
-    .toolbar:has(> .toolbar-row--toggles) { flex-wrap: nowrap; }
-    .toolbar > .toolbar-row--toggles { order: 0; flex: 0 1 auto; }
+    /* Капсулы не сжимаются: место под ними ужималось, а сами они вылезали на соседа. Не влезли рядом с вкладками — своей строкой. */
+    .toolbar:has(> .toolbar-row--toggles) > .toolbar-pills { flex: 0 1 auto; }
+    .toolbar > .toolbar-row--toggles { order: 0; flex: none; max-width: 100%; }
     .toolbar:has(> .toolbar-row--toggles) > .toolbar-actions { order: 1; }
   }
+  /* Переключатели среди кнопок строки заголовка (`x-ui.toolbar toggles="head"`): «Фильтр» открыт колонкой — они в нём. */
+  @media (min-width: 1024px) {
+    .split:has(> .split-detail > .detail-card[data-peek="filter"]) .title-actions > .toolbar-row--toggles { display: none; }
+  }
+  /* Шапка каталога сайта: на телефоне вкладки первыми, под ними вид, переключатель и «Фильтр» одним рядом. */
+  @media (max-width: 767.98px) {
+    .site-head { display: flex; flex-direction: column; gap: .75rem; }
+    .site-head > .title-row { order: 1; margin: 0; }
+    .site-head > .title-row:not(:has(> .title-actions)), .site-head:has(> .toolbar[data-searching]) > .title-row { display: none; }
+    .site-head .title-actions { flex: 1 1 0; min-width: 0; }
+    .site-head .title-actions > .toolbar-row--toggles {
+      flex: 1 1 0; --row-bleed: .5rem; container-type: inline-size;
+      -webkit-mask-image: linear-gradient(to right, transparent, #000 .5rem calc(100% - .5rem), transparent); mask-image: linear-gradient(to right, transparent, #000 .5rem calc(100% - .5rem), transparent);
+    }
+  }
+  /* Включённый «Фильтр» на телефоне — значком с числом и ×: со словом он резал капсулу соседа. */
+  @media (max-width: 767.98px) { .site-head .filter-btn.facet-on .facet-open > .truncate { display: none; } }
+  /* Рядом ещё и «Выбрать» — капсула без числа, а не с половиной числа у края. */
+  @container (max-width: 12rem) { .site-head .toolbar-row--toggles .pill .nums { display: none; } }
   .toolbar-toggles { min-width: 0; }
   .toolbar-toggles .toolbar-row > div { flex-wrap: nowrap; }
   @media (min-width: 768px) {

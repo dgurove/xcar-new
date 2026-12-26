@@ -24,8 +24,10 @@
      вид из слота `extra`, справа «Фильтр» — `x-ui.filter-button`, окно во фрейме карточки), под ним переключатели вкладки
      (`Facet::quick`); на ПК — теми же рядами. Пилюль, действий и «Сбросить» в этом виде нет.
      window — обычный тулбар с пилюлями, но чипы — окном «Фильтр» (`x-ui.filter-button` у правого края, перед действиями; ряда чипов
-     нет, только быстрые `Facet::quick`): парковка, 02.12.2026, владелец: «такие же классные фильтры, как в CRM». --}}
-@props(['fit' => null, 'rows' => false, 'tools' => true, 'window' => false, 'sort' => null, 'sortParam' => 'sort', 'pills' => [], 'dots' => [], 'pill' => '', 'pillParam' => 'view', 'pillDefault' => true, 'pillHome' => null, 'pillDrop' => [], 'counts' => [], 'badges' => [], 'bumps' => [], 'alerts' => [], 'name' => 'list', 'action' => null, 'search' => null, 'searchTarget' => '#list', 'searchUrl' => null, 'q' => null, 'facets' => null, 'searchOpen' => false, 'sortToggles' => [], 'facetsReset' => true, 'pillQuery' => null, 'chips' => false])
+     нет, только быстрые `Facet::quick`): парковка, 02.12.2026, владелец: «такие же классные фильтры, как в CRM»;
+     toggles="head" — эти переключатели не рядом под вкладками, а среди кнопок строки заголовка, перед «Фильтром»; открыто окно
+     «Фильтр» колонкой — в шапке их нет, они в нём (`.title-actions > .toolbar-row--toggles`; каталог сайта, 26.12.2026, владелец). --}}
+@props(['fit' => null, 'rows' => false, 'tools' => true, 'window' => false, 'sort' => null, 'sortParam' => 'sort', 'pills' => [], 'dots' => [], 'pill' => '', 'pillParam' => 'view', 'pillDefault' => true, 'pillHome' => null, 'pillDrop' => [], 'counts' => [], 'badges' => [], 'bumps' => [], 'alerts' => [], 'name' => 'list', 'action' => null, 'search' => null, 'searchTarget' => '#list', 'searchUrl' => null, 'q' => null, 'facets' => null, 'searchOpen' => false, 'sortToggles' => [], 'facetsReset' => true, 'pillQuery' => null, 'chips' => false, 'toggles' => true])
 @php
     $action ??= '/'.ltrim(request()->path(), '/');
     // pillQuery — параметры, которые несут ссылки пилюль, вместо адреса страницы (архив: пилюли ведут в каталог, и поиск и чипы
@@ -152,14 +154,20 @@
     </div>{!! '<!--/xcar-head-->' !!}
     @endif
 
-    @php $filterBtn = $window && $facets && $facets->all(); @endphp
+    @php
+        $filterBtn = $window && $facets && $facets->all();
+        $headToggles = $window && $toggles === 'head';
+    @endphp
+    @if ($headToggles && ! request()->headers->has('X-List'))
+        {!! '<!--xcar-head-->' !!}<x-ui.facets :facets="$facets" :name="$name" part="toggles"/>{!! '<!--/xcar-head-->' !!}
+    @endif
     @if (isset($actions) || $filterBtn)
         {{-- Действия экрана («+», «Из писем») — последними справа, после лупы и сортировки. --}}
         {!! '<!--xcar-head-->' !!}<div class="toolbar-actions ml-auto flex shrink-0 items-center gap-2">@if ($filterBtn)<x-ui.filter-button :facets="$facets"/>@endif{{ $actions ?? '' }}</div>{!! '<!--/xcar-head-->' !!}
     @endif
 
     {{-- Пока идёт живой поиск, сервер отдаёт страницу ради списка — чипы ему не нужны. --}}
-    @if ($facets && ! request()->headers->has('X-List'))
+    @if ($facets && ! $headToggles && ! request()->headers->has('X-List'))
         @if ($window)
             <x-ui.facets :facets="$facets" :name="$name" part="toggles"/>
         @else

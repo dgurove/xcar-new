@@ -1,16 +1,22 @@
 {{-- Архив предложений менеджера (`/offers/archive`, `Site\ArchiveController`, 23.11.2026): тот же ряд пилюль, что у «Предложений»
      (они ведут туда), «Архив» последней и выбран; лупа, чипы города и типа ТС, плитки или строки. Почему ушло — не видно нигде. --}}
 <x-ui.shell title="Архив" :heading="false" :back="false" :trail="[['Главная', '/'], ['Предложения', '/offers'], ['Архив']]">
-    <div class="hidden md:block">
-        <x-ui.section-title level="h1" :count="$total">Архив</x-ui.section-title>
+    {{-- Шапка — как у «Предложений» (`site/catalog`): кнопки в строке названия, на телефоне под вкладками. --}}
+    <div class="site-head">
+    <div class="title-row">
+        <div class="hidden md:block">
+            <x-ui.section-title level="h1" :count="$total">Архив</x-ui.section-title>
+        </div>
+        {!! '<!--xcar-title-end-->' !!}
     </div>
 
-    <x-ui.toolbar class="md:mt-5" action="/offers" :pill-query="[]" :pills="$views" :dots="['urgent' => 'urgent', 'fresh' => 'fresh', 'ending' => 'hot']" pill="archive" :pill-default="false" name="archive" :facets="$facets" search="Марка, модель, номер, VIN" search-target="#archive-list">
+    <x-ui.toolbar action="/offers" :pill-query="[]" :pills="$views" :dots="['urgent' => 'urgent', 'fresh' => 'fresh', 'ending' => 'hot']" pill="archive" :pill-default="false" name="archive" :facets="$facets" search="Марка, модель, номер, VIN" search-target="#archive-list">
         <x-slot:pillsExtra><x-ui.seg href="/offers/archive" current data-turbo-action="replace">Архив</x-ui.seg></x-slot:pillsExtra>
         <x-slot:extra>
             <x-ui.view-switch :current="$view" :views="\App\Http\Site\ArchiveController::VIEWS"/>
         </x-slot:extra>
     </x-ui.toolbar>
+    </div>
 
     <div class="mt-6" id="archive-list">
         @if ($offers->isEmpty())
