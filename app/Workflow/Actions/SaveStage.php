@@ -2,12 +2,14 @@
 
 namespace App\Workflow\Actions;
 
+use App\Billing\FeeGate;
 use App\Users\User;
 use App\Workflow\Block;
 use App\Workflow\Outcome;
 use App\Workflow\Stage;
 use App\Workflow\Workflow;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Этап целиком: свойства и исходы одним сохранением. Срок поменяли — `retime` (по умолчанию да) доводит его до сделок на этапе
@@ -27,6 +29,10 @@ final class SaveStage
     {
         return DB::transaction(function () use ($workflow, $block, $data, $stage, $by) {
             $stage ??= new Stage(['workflow_id' => $workflow->id, 'position' => ($block->stages()->max('position') ?? -1) + 1]);
+            // Шаги подбора ищут по имени (`FeeGate::isStep`): с другим сделки с долгом перестали бы на них вставать и закрываться.
+            if ($stage->exists && FeeGate::isStep($stage) && trim($data['name']) !== $stage->name) {
+                throw ValidationException::withMessages(['name' => 'Этот этап переименовать нельзя: на нём сделка ждёт оплату подбора']);
+            }
             [$oldMinutes, $oldWorkdays] = [$stage->limit_minutes, (bool) $stage->limit_workdays];
             $stage->fill([
                 'block_id' => $block->id,

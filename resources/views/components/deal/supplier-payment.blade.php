@@ -55,7 +55,7 @@
         // Платёж страховой у Альфы (оплата до вывоза) подтверждает поставщик: пока ждём — что платёжка у нас.
         $insurerState = match (true) {
             $paid => ['оплачено', 'text-open'],
-            \App\Workflow\Requirement::where('deal_id', $deal->id)->whereNotNull('done_at')->whereIn('answer->exit', \App\Offers\Documents\PaymentProofPdf::EXITS)->exists() => ['ждём подтверждения поставщика', 'text-ink-muted'],
+            \App\Offers\Documents\PaymentProofPdf::requirement($deal)?->done_at !== null => ['ждём подтверждения поставщика', 'text-ink-muted'],
             default => ['ждём документ об оплате', 'text-ink-muted'],
         };
         $bill = \App\Offers\SupplierInvoice::shown($offer)->first();

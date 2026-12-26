@@ -6,6 +6,7 @@ use App\Billing\Events\PaymentConfirmed;
 use App\Billing\Events\PaymentRecorded;
 use App\Billing\FeeGate;
 use App\Billing\InvoiceState;
+use App\Offers\Actions\MarkSoldDeal;
 use App\Offers\Actions\MoneyIn;
 use App\Offers\Actions\SetDealDate;
 use App\Offers\Actions\StampDealMoney;
@@ -35,7 +36,8 @@ final class AdvanceOnPayment
     {
         $invoice = $e instanceof PaymentConfirmed ? $e->payment->invoice->refresh() : $e->invoice;
         // Вознаграждение от поставщика и наше обязательство менеджеру — не оплата покупателя, маршрут не двигают.
-        if ($invoice->state !== InvoiceState::Paid || ! $invoice->deal_id || $invoice->isOwed()) {
+        // «Уже продана» ставит на нужный шаг сама (`MarkSoldDeal::paying`).
+        if ($invoice->state !== InvoiceState::Paid || ! $invoice->deal_id || $invoice->isOwed() || MarkSoldDeal::paying($invoice->deal_id)) {
             return;
         }
         // Счетов у сделки бывает два (гаражная «платит менеджер»: машина и наша доля) — шаг оплаты проходит, только когда

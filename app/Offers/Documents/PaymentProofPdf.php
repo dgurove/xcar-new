@@ -22,19 +22,35 @@ final class PaymentProofPdf
     /** Ответ менеджера на шаге оплаты с документом; прежнее название — в ответах до 10.11.2026. */
     public const EXITS = ['Оплатил, документ приложен', 'Платёжное поручение приложено'];
 
-    /** Просьба шага оплаты с файлами: открытая (приложили, шаг ещё не нажат) или последняя пройденная «Оплатил…». */
+    /**
+     * Просьба шага оплаты ТС с файлами: открытая (приложили, шаг ещё не нажат) или последняя пройденная «Оплатил…». Чек за подбор —
+     * никогда: поставщику его не показываем и «поставщику заплатили» по нему не судим (`fee` — он отдельно).
+     */
     public static function requirement(Deal $deal): ?Requirement
     {
-        $open = $deal->openRequirement;
-        $files = $open?->stage?->isPayStep() && $open->getMedia('files')->isNotEmpty();
-        if ($files && ! FeeGate::isStep($open->stage)) {
-            return $open;
-        }
-        // Документ за ТС — раньше документа за подбор: чек подбора поставщику не показываем (25.12.2026, шаг «Оплата подбора» у Альфы).
-        $done = ShowMemo::get('payment-proof:'.$deal->id, fn () => Requirement::with('stage')->where('deal_id', $deal->id)->whereNotNull('done_at')
-            ->whereIn('answer->exit', self::EXITS)->latest('done_at')->get()->sortBy(fn (Requirement $r) => FeeGate::isStep($r->stage) ? 1 : 0)->first());
+        return self::open($deal, false) ?? self::answered($deal)->first(fn (Requirement $r) => ! FeeGate::isStep($r->stage));
+    }
 
-        return $files && (! $done || FeeGate::isStep($done->stage)) ? $open : $done;
+    /** Документ об оплате подбора — тому, кто её проверяет («Проверка оплаты подбора»). @return Collection<int, Media> */
+    public static function fee(Deal $deal): Collection
+    {
+        $req = self::open($deal, true) ?? self::answered($deal)->first(fn (Requirement $r) => FeeGate::isStep($r->stage));
+
+        return $req?->getMedia('files')->sortBy('order_column')->values() ?? collect();
+    }
+
+    private static function open(Deal $deal, bool $fee): ?Requirement
+    {
+        $open = $deal->openRequirement;
+
+        return $open?->stage?->isPayStep() && FeeGate::isStep($open->stage) === $fee && $open->getMedia('files')->isNotEmpty() ? $open : null;
+    }
+
+    /** Пройденные ответы шагов оплаты, последний первым. @return Collection<int, Requirement> */
+    private static function answered(Deal $deal): Collection
+    {
+        return ShowMemo::get('payment-proof:'.$deal->id, fn () => Requirement::with('stage')->where('deal_id', $deal->id)->whereNotNull('done_at')
+            ->whereIn('answer->exit', self::EXITS)->latest('done_at')->get());
     }
 
     /** @return Collection<int, Media> */

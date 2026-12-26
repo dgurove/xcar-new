@@ -3,6 +3,7 @@
 namespace App\Offers\Actions;
 
 use App\Billing\Actions\RecordPayment;
+use App\Billing\ChargeKind;
 use App\Billing\FeeGate;
 use App\Billing\FeeTakers;
 use App\Billing\Invoice;
@@ -46,6 +47,18 @@ use Illuminate\Validation\ValidationException;
  */
 final class MarkSoldDeal
 {
+    /** Сделки, по которым «Уже продана» пишет оплаты прямо сейчас. @var array<int, true> */
+    private static array $paying = [];
+
+    /**
+     * Оплату пишет «Уже продана» — деньги шаг не двигают (`AdvanceOnPayment`, `StampDealMoney`): куда встать, решает она сама, одним
+     * входом и тихо. Иначе на шаге подбора оплата закрывала сделку с уведомлениями, и следом — «Уже продана» второй раз.
+     */
+    public static function paying(?int $dealId): bool
+    {
+        return isset(self::$paying[$dealId]);
+    }
+
     public function __construct(private PlaceOnStage $place, private RecordPayment $pay, private AgreeDeal $agree,
         private MarkSold $markSold, private SetCarPlace $carPlace, private Cancel $cancel) {}
 
@@ -111,7 +124,9 @@ final class MarkSoldDeal
             // Снимок для «Вернуть сделку в работу» (`ReopenDeal`): что сделала именно она, то и откатывается.
             $snap = ['deal' => $deal->id, 'from' => $stage->id, 'place' => $offer->car_place?->value, 'payments' => []];
             // Долг держит только выставленный счёт («Нам должны» — по счетам, `DealDebt`): без него «долг» потерялся бы молча.
-            if ($managerPaid === false && $bills->isEmpty() && ! FeeGate::holds($deal)) {
+            // Ждём один подбор — его держит шаг (`FeeGate`), счёт для этого не нужен; деньги за ТС через нас без счёта — нужен.
+            $carBill = $deal->paid_in_at || ! $deal->schemeOf()->paysCar() || $deal->issuedInvoices()->where('kind', ChargeKind::Sale)->where('state', '!=', InvoiceState::Void)->exists();
+            if ($managerPaid === false && $bills->isEmpty() && ! ($carBill && FeeGate::holds($deal))) {
                 throw ValidationException::withMessages(['deal' => 'Счёта менеджеру по сделке нет, долгу не на чем висеть: нужен счёт в «Деньгах» сделки или ответ «Да»']);
             }
             // Подбор отмечает только принимающий оплату подбора (08.12.2026, `FeeTakers`): у остальных «Да» оплачивает счёт за ТС, а
@@ -119,10 +134,15 @@ final class MarkSoldDeal
             $paying = $bills->filter(fn (Invoice $b) => FeeTakers::may($by, $b))->values();
             $feeLeft = $managerPaid && $paying->count() < $bills->count();
             if ($managerPaid) {
-                foreach ($paying as $bill) {
-                    $snap['payments'][] = ($this->pay)($bill, $by, $bill->remaining(), $at, PaymentSource::Bank, note: 'Уже продана: оплачено вне системы')->id;
+                self::$paying[$deal->id] = true;
+                try {
+                    foreach ($paying as $bill) {
+                        $snap['payments'][] = ($this->pay)($bill, $by, $bill->remaining(), $at, PaymentSource::Bank, note: 'Уже продана: оплачено вне системы')->id;
+                    }
+                } finally {
+                    unset(self::$paying[$deal->id]);
                 }
-                // Оплата сдвигает сделку (даты, шаг) — дальше работаем со свежей.
+                // Оплата меняет даты сделки — дальше работаем со свежей.
                 $deal->refresh()->setRelation('offer', $offer);
                 // Счёта нет (ПРАЙМ без покупателя), а «заплатил» сказал человек — «Продано» его датой, руками: оплаты, по которой
                 // `StampDealMoney` её бы поставил, нет.

@@ -3,6 +3,7 @@
 namespace App\Workflow;
 
 use App\Billing\FeeGate;
+use App\Billing\FeeTakers;
 use App\Offers\Deal;
 use App\Offers\OfferState;
 use App\Support\FastAttributes;
@@ -149,6 +150,11 @@ class Outcome extends Model
         }
         // Подбор не оплачен — вместо закрытия сделка встанет на его оплату (25.12.2026, `Billing\FeeGate`).
         if ($to->offer_state === OfferState::Delivered && FeeGate::ahead($deal)) {
+            // Кроме «Оплата получена» самого шага подбора: она и записывает оплату (`Billing\Actions\TakeFee`).
+            if (FeeTakers::paidExit($this)) {
+                return 'оплата подбора запишется, сделка закроется';
+            }
+
             return 'сделка встанет на «'.FeeGate::PAY_STAGE.'»';
         }
         if ($to->waits_for === WaitsFor::Nobody) {

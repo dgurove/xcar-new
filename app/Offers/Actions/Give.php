@@ -2,6 +2,7 @@
 
 namespace App\Offers\Actions;
 
+use App\Billing\FeeGate;
 use App\Garage\Actions\ReserveCar;
 use App\Garage\Car;
 use App\Garage\Events\GarageChanged;
@@ -156,7 +157,8 @@ final class Give
             if (! $offer->position(Track::Sale)) {
                 // Маршрута нет — согласовывать не с кем и ждать со страховой нечего: счета сразу, гаражная — сразу «В гараже».
                 ($this->agree)($deal->fresh(), $by);
-                if ($garage) {
+                // Подбор не оплачен — ждёт его в «Идёт сделка», оплатили — в гараж сама (`Billing\FeeGate::release`).
+                if ($garage && ! FeeGate::holds($deal)) {
                     ($this->changeState)($offer->fresh(), OfferState::Garage, $by);
                 }
             }

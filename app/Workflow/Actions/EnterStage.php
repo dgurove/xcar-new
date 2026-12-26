@@ -216,8 +216,8 @@ final class EnterStage
 
         // Оплата за ТС подтверждена (поставщик получил, «платим мы» — оплатили сами): у Альфы только теперь можно забирать
         // (`Deal::mayPickUp`, 10.10.2026). Откат шага отметку не снимает — деньги уже ушли.
-        // «Оплата получена» шага подбора — не она: за ТС поставщику этим не заплатили.
-        if ($track === Track::Sale && $deal?->isActive() && ! $deal->prepaid_at && $exit && ! ($offer->vendor?->pay_before_pickup && FeeGate::isStep($from))
+        // «Оплата получена» шага подбора — не она: за ТС платят на своём шаге, подбор даты «Продано» и «Оплачено» не ставит.
+        if ($track === Track::Sale && $deal?->isActive() && ! $deal->prepaid_at && $exit && ! (FeeGate::isStep($from) && FeeGate::carPaidElsewhere($from->workflow_id))
             && in_array(mb_strtolower(trim($exit->label)), ['оплата получена', 'поставщику оплачено', mb_strtolower(Route::SUPPLIER_PAID)], true)) {
             $deal->forceFill(['prepaid_at' => $now])->save();
         }

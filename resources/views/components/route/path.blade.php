@@ -674,8 +674,8 @@
                         $ourContract = $ourDocs && $deal->hasContract() && \App\Offers\DealContract::for($deal)->sendable() && ! ($rewardFirst && ! \App\Offers\DealContract::for($deal)->shownToManager()) ? \App\Offers\DealContract::for($deal) : null;
                         // На «Оплате подбора» — только её документ: чек за ТС поставщику тут не к месту (25.12.2026, `FeeGate`).
                         $feeStep = \App\Billing\FeeGate::isStep($stage);
-                        $proofFiles = ! $deal || ! $canDeals ? collect() : ($feeStep ? ($req?->stage_id === $stage->id ? $req->getMedia('files') : collect()) : \App\Offers\Documents\PaymentProofPdf::files($deal));
-                        $proofHere = $deal && ! $stage->isSupplierDocs() && ($stage->isPayStep() || ($stage->waits_for === WaitsFor::Supplier && $stage->template_id && $position->letterStatus() !== 'sent'));
+                        $proofFiles = ! $deal || ! $canDeals ? collect() : ($feeStep ? \App\Offers\Documents\PaymentProofPdf::fee($deal) : \App\Offers\Documents\PaymentProofPdf::files($deal));
+                        $proofHere = $deal && ! $stage->isSupplierDocs() && ($stage->isPayStep() || $feeStep || ($stage->waits_for === WaitsFor::Supplier && $stage->template_id && $position->letterStatus() !== 'sent'));
                         // Наш счёт документом: пункт по заявке переводом (последней), нет её — счёт, по которому её можно завести
                         // (`AttachPaymentSlip::opensFor`). Заявки уже стоят блоком «Сообщили об оплате» шага (`$claims`) — там и всё.
                         $slipBill = $slipPay && $claims->isEmpty() ? $invoices->first(fn ($i) => $i->direction === 'issued' && $i->isDocument()
@@ -683,7 +683,7 @@
                         $slipClaim = $slipBill?->claims->where('source', \App\Billing\PaymentSource::Bank)->sortByDesc('id')->first();
                         $slipFile = $slipClaim?->slip();
                         $proofItem = ($proofFor && ! $slipPay) || ($proofFiles->isNotEmpty() && $proofHere);
-                        $proofMark = $proofFiles->isEmpty() ? 'wait' : ($stage->isPayStep() && $position->waitsFor() === WaitsFor::Manager ? 'check' : 'ok');
+                        $proofMark = $proofFiles->isEmpty() ? 'wait' : ($feeStep || ($stage->isPayStep() && $position->waitsFor() === WaitsFor::Manager) ? 'check' : 'ok');
                     @endphp
                     {{-- «Что видит менеджер» — пунктом «···»; строкой в шаге — только когда нужен контакт для получения (`ContactDue`). --}}
                     @if ($viewNews)
@@ -739,7 +739,7 @@
                                 <x-route.step-check :mark="$proofMark" label="Документ об оплате" :row="$proofFiles->isEmpty()" state="ждём от менеджера">
                                     {{-- Платёжка на самом деле — чек нашего счёта (16.11.2026, «Это за другое»): пока письмо страховой не ушло — пунктом «⋯»
                                          первого файла (05.12.2026, владелец: зелёное «Это оплата ООО «ПРАЙМ»» под файлом читалось утверждением, «неправда же»). --}}
-                                    @php $primeBill = $proofFiles->isNotEmpty() && ! $stage->isPayStep() ? \App\Billing\Actions\SwapPaymentProof::invoiceTarget($deal) : null; @endphp
+                                    @php $primeBill = $proofFiles->isNotEmpty() && ! $feeStep && ! $stage->isPayStep() ? \App\Billing\Actions\SwapPaymentProof::invoiceTarget($deal) : null; @endphp
                                     @foreach ($proofFiles as $f)
                                         <x-route.manager-file :media="$f" :deal="$deal" :note="$loop->first && $proofMark === 'check' ? 'пришёл, проверить' : null" note-tone="ok">
                                             @if ($loop->first && $primeBill)

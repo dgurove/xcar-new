@@ -201,4 +201,62 @@ class FeeGateTest extends TestCase
         $this->pay($deal, ChargeKind::Selection);
         $this->stands($deal, 'Сделка закрыта');
     }
+
+    /** «Оплата получена» берёт заявку менеджера, а не пишет банк поверх неё; со старой страницы мимо шага — отказ. */
+    public function test_taking_fee_keeps_manager_claim(): void
+    {
+        $deal = $this->deal(Preset::Alfa, 'Подписание');
+        $this->close($deal);
+        TabOwner::create(['preset' => \App\Offers\Responsibility::FEE_TAKER, 'user_id' => $this->admin->id, 'scope' => 'all', 'notify' => false]);
+        TabOwner::forget();
+        $offer = $deal->offer->fresh();
+        $check = $this->stage($offer->stage()->workflow_id, 'Проверка оплаты подбора');
+        $url = Surface::Crm->url("/offers/{$offer->number}/exit/".$check->exits->firstWhere('label', 'Оплата получена')->id);
+        $this->actingAs($this->admin)->post($url)->assertSessionHasErrors('exit');
+        $this->stands($deal, 'Оплата подбора');
+
+        $bill = $deal->issuedInvoices()->where('kind', ChargeKind::Selection)->firstOrFail();
+        $claim = \App\Billing\Payment::create(['invoice_id' => $bill->id, 'party_id' => $bill->party_id, 'amount' => $bill->remaining(), 'paid_at' => now()->subDays(2)->toDateString(),
+            'source' => PaymentSource::Cash, 'state' => \App\Billing\PaymentState::Claimed, 'created_by' => $this->manager->id]);
+        app(EnterStage::class)($offer, $check, $this->admin);
+        $this->actingAs($this->admin)->post($url)->assertSessionHasNoErrors();
+
+        $this->assertSame(1, $bill->payments()->count());
+        $this->assertSame([\App\Billing\PaymentState::Confirmed, PaymentSource::Cash, null], [$claim->refresh()->state, $claim->source, $claim->voided_at]);
+        $this->stands($deal, 'Сделка закрыта');
+    }
+
+    /** «Уже продана» с долгом: сделка на подборе, отменяется целиком; с ответом «Да» на шаге подбора — закрыта одним входом. */
+    public function test_sold_with_debt_can_be_undone_and_closes_once(): void
+    {
+        $deal = $this->deal(Preset::Alfa, 'Подписание');
+        TabOwner::create(['preset' => \App\Offers\Responsibility::FEE_TAKER, 'user_id' => $this->admin->id, 'scope' => 'all', 'notify' => false]);
+        TabOwner::forget();
+        $sold = fn (bool $paid) => app(\App\Offers\Actions\MarkSoldDeal::class)($deal->fresh(), $this->admin, true, $paid, true, now());
+        $sold(false);
+        $this->stands($deal, 'Оплата подбора');
+
+        $deal = $deal->fresh();
+        $this->assertTrue(\App\Offers\Actions\ReopenDeal::allows($deal, $this->admin));
+        $to = \App\Offers\Actions\ReopenDeal::stages($deal)->firstWhere('stage.name', 'Подписание')['stage'];
+        app(\App\Offers\Actions\ReopenDeal::class)($deal, $to, $this->admin);
+        $this->stands($deal, 'Подписание');
+        $this->assertNull($deal->fresh()->contract_signed_at);
+        $this->assertFalse(\App\Offers\Actions\ReopenDeal::allows($deal->fresh(), $this->admin));
+
+        $sold(false);
+        $sold(true);
+        $this->stands($deal, 'Сделка закрыта');
+        $closed = \App\Offers\OfferEvent::where('offer_id', $deal->offer_id)->where('type', \App\Offers\OfferEventType::StageEntered)->where('payload->to', 'Сделка закрыта')->count();
+        $this->assertSame(1, $closed);
+    }
+
+    /** Этапы подбора ищут по имени: переименовать и удалить их нельзя. */
+    public function test_fee_stage_is_guarded(): void
+    {
+        $deal = $this->deal(Preset::Alfa, 'Подписание');
+        $stage = $this->stage($deal->offer->stage()->workflow_id, 'Оплата подбора');
+        $this->expectException(ValidationException::class);
+        app(\App\Workflow\Actions\DeleteStage::class)($stage);
+    }
 }

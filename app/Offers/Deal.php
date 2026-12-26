@@ -443,7 +443,11 @@ class Deal extends Model implements HasMedia
             // Дело — действием, как заголовок шага: «Оплатить поставщику 890 000 ₽» (16.11.2026, без «Оплатите»).
             $label = $pays ? $label : null;
 
-            return ['title' => $pays ? trim($label.' '.($this->supplierPayment() ? Money::rub($this->supplierPayment()) : '')) : $req->title,
+            // Подбор уже оплачен, шаг держит счёт за ТС (Т-Страхование) — просим за ТС, а не «Оплатить подбор».
+            $carLeft = ! $pays && FeeGate::isStep($req->stage) ? FeeGate::carLeft($this) : null;
+
+            return ['title' => $carLeft ? 'Оплатить ТС '.Money::rub($carLeft)
+                : ($pays ? trim($label.' '.($this->supplierPayment() ? Money::rub($this->supplierPayment()) : '')) : $req->title),
                 'due' => $req->due_at, 'kind' => 'ask'];
         }
         // Покупатель — с согласия (10.11.2026, владелец: «реквизиты требовать сразу, как взял в работу, а не когда страховая
@@ -2453,12 +2457,12 @@ class Deal extends Model implements HasMedia
      */
     public function payStepPaid(): bool
     {
+        // На шаге самого подбора решает подбор, а не остальные счета (25.12.2026, `FeeGate::passes`).
+        if (FeeGate::stands($this)) {
+            return FeeGate::passes($this);
+        }
         if ($this->fullyPaid()) {
             return true;
-        }
-        // На шаге самого подбора оплаченная ТС ничего не закрывает (25.12.2026, `FeeGate`).
-        if (FeeGate::stands($this)) {
-            return false;
         }
         $issued = $this->issuedForShow();
         $car = $issued->filter(fn (Invoice $i) => $i->kind === ChargeKind::Sale);

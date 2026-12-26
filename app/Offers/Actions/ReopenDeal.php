@@ -3,6 +3,7 @@
 namespace App\Offers\Actions;
 
 use App\Billing\Actions\VoidPayment;
+use App\Billing\FeeGate;
 use App\Billing\Payment;
 use App\Billing\PaymentState;
 use App\Garage\CarState;
@@ -34,13 +35,25 @@ use Illuminate\Validation\ValidationException;
  * из тех, что она прошла. Машина — снова «Идёт сделка» (гаражная Совкомбанка — снова «продана»), «Поставщику оплачено»
  * снимается, если шаг оплаты поставщику снова впереди. Закрыла «Уже продана» (`MarkSoldDeal`, снимок `sold` в «Истории») —
  * откатывается и её: оплаты аннулируются, отметка договора и даты, вывоз, выдача на парковке, место ТС.
+ * «Уже продана» с неоплаченным подбором сделку не закрыла, а поставила на «Оплату подбора» (`Billing\FeeGate`) — её отменяют здесь
+ * же, у идущей сделки (`undoesSold`).
  */
 final class ReopenDeal
 {
     public function __construct(private EnterStage $enter, private VoidPayment $voidPayment, private MarkSold $markSold, private SetCarPlace $place) {}
 
+    /** Идущая, что «Уже продана» поставила на шаг подбора: отменить её можно, пока она там стоит. */
+    public static function undoesSold(?Deal $deal): bool
+    {
+        return $deal !== null && $deal->isActive() && ! $deal->isAuction() && $deal->offer?->state === OfferState::Sold
+            && FeeGate::stands($deal) && self::snapshotEvent($deal) !== null;
+    }
+
     public static function allows(?Deal $deal, ?User $by = null): bool
     {
+        if ($deal?->isActive()) {
+            return (! $by || $by->canEditDeals()) && self::undoesSold($deal);
+        }
         if (! $deal || $deal->state !== DealState::Done || $deal->isAuction() || ($by && ! $by->canEditDeals())) {
             return false;
         }
@@ -70,15 +83,22 @@ final class ReopenDeal
         $first = Stage::with('workflow')->find($ids[0] ?? 0);
         $order = $first ? $first->workflow->stages()->pluck('workflow_stages.id')->flip() : collect();
 
-        return Stage::whereIn('id', array_unique($ids))->get()->reject(fn (Stage $s) => $s->offer_state === OfferState::Delivered)
+        // На шаг подбора — только с долгом по нему: оплаченный прошёл бы его сам, и сделка тут же закрылась бы снова (`FeeGate`).
+        $noFee = $deal->isActive() || ! FeeGate::owes($deal);
+
+        return Stage::whereIn('id', array_unique($ids))->get()->reject(fn (Stage $s) => $s->offer_state === OfferState::Delivered || ($noFee && FeeGate::isStep($s)))
             ->sortBy(fn (Stage $s) => $order[$s->id] ?? PHP_INT_MAX)
             ->map(fn (Stage $s) => ['stage' => $s, 'at' => $at[$s->id] ?? null])->values();
     }
 
+    /** Последняя «Уже продана» этой сделки; уже отменённая (`unsold`) — нет: второй раз она сняла бы чужие отметки. */
     private static function snapshotEvent(Deal $deal): ?OfferEvent
     {
-        return OfferEvent::where('offer_id', $deal->offer_id)->where('type', OfferEventType::Note->value)->whereNotNull('payload->sold')
-            ->latest('id')->get()->first(fn ($e) => ($e->payload['sold']['deal'] ?? null) === $deal->id);
+        $last = OfferEvent::where('offer_id', $deal->offer_id)->where('type', OfferEventType::Note->value)
+            ->where(fn ($q) => $q->whereNotNull('payload->sold')->orWhereNotNull('payload->unsold'))
+            ->latest('id')->get()->first(fn ($e) => ($e->payload['sold']['deal'] ?? $e->payload['unsold'] ?? null) === $deal->id);
+
+        return isset($last?->payload['sold']) ? $last : null;
     }
 
     /** Снимок «Уже продана», что закрыла эту сделку. */
@@ -104,13 +124,17 @@ final class ReopenDeal
                 throw ValidationException::withMessages(['stage' => 'Этот шаг сделка не проходила']);
             }
             $offer = Offer::whereKey($deal->offer_id)->lockForUpdate()->firstOrFail();
-            $snap = $undoSold ? self::snapshot($deal) : null;
+            // Идущую «возвращают» только отменой «Уже продана» — без неё возвращать нечего.
+            $live = $deal->isActive();
+            $snap = $undoSold || $live ? self::snapshot($deal) : null;
             $dropped = [];
 
-            $deal->activate();
-            $from = $offer->state;
-            $offer->forceFill(['state' => OfferState::Sold])->save();
-            $offer->log(OfferEventType::StateChanged, $by, ['from' => $from->value, 'to' => OfferState::Sold->value, 'reopen' => true]);
+            if (! $live) {
+                $deal->activate();
+                $from = $offer->state;
+                $offer->forceFill(['state' => OfferState::Sold])->save();
+                $offer->log(OfferEventType::StateChanged, $by, ['from' => $from->value, 'to' => OfferState::Sold->value, 'reopen' => true]);
+            }
             if ($car = $deal->garageCar()->where('state', CarState::Settled)->first()) {
                 $car->moveTo(CarState::Sold, by: $by);
             }
@@ -147,8 +171,10 @@ final class ReopenDeal
                 $deal->forceFill(['paid_in_at' => null])->save();
             }
 
-            ($this->enter)($offer->fresh(), $to, $by, ['label' => 'Сделка снова в работе'], back: true);
-            $offer->log(OfferEventType::Note, $by, ['text' => 'Сделка снова в работе: «'.$to->name.'»'.($dropped ? ', снято: '.implode(', ', $dropped) : '')]);
+            $said = $live ? '«Уже продана» отменена' : 'Сделка снова в работе';
+            ($this->enter)($offer->fresh(), $to, $by, ['label' => $said], back: true);
+            $offer->log(OfferEventType::Note, $by, ['text' => $said.': «'.$to->name.'»'.($dropped ? ', снято: '.implode(', ', $dropped) : '')]
+                + ($snap ? ['unsold' => $deal->id] : []));
 
             return $deal->fresh();
         });

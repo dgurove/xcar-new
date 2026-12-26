@@ -52,7 +52,8 @@ final class ChangeOfferState
                 return $offer;
             }
             $from = $offer->state;
-            $closing = $next === OfferState::Delivered;
+            // Гаражная кончается гаражом — и когда его просят сразу (`Give` без маршрута).
+            $closing = $next === OfferState::Delivered || ($next === OfferState::Garage && $from === OfferState::Sold);
             // Гаражная сделка кончается не выдачей покупателю, а гаражом: конец маршрута («Сделка закрыта») ставит
             // машину менеджеру в гараж. Одна дверь — здесь, маршруты и их конечные этапы о гараже не знают.
             if ($next === OfferState::Delivered && $offer->deal()->first()?->isGarage()) {

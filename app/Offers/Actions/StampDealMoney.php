@@ -52,7 +52,7 @@ final class StampDealMoney
         }
         // Деньги за машину пришли без нашего счёта — шаг оплаты проходит сам (`MoneyIn`, 17.11.2026).
         $deal = $deal->fresh();
-        if ($deal->isActive()) {
+        if ($deal->isActive() && ! MarkSoldDeal::paying($deal->id)) {
             app(MoneyIn::class)($deal);
             // Поставщик по комиссии: деньги пришли — ТС забрали, договор подписан (`SovcomPaid`, 30.11.2026).
             $deal = $deal->fresh();

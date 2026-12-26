@@ -779,9 +779,10 @@ class DealController
     {
         $data = $request->validate(['stage_id' => ['required', 'integer'], 'undo_sold' => ['nullable', 'boolean']]);
         $stage = Stage::findOrFail($data['stage_id']);
+        $live = $deal->isActive();
         $reopen($deal, $stage, $request->user(), $request->boolean('undo_sold', true));
 
-        return back()->with('toast', 'Сделка снова в работе: «'.$stage->name.'»');
+        return back()->with('toast', ($live ? '«Уже продана» отменена' : 'Сделка снова в работе').': «'.$stage->name.'»');
     }
 
     /** «Договор уже подписан» (14.11.2026): покупателя и его данных не просим, шаги договора — пройдены (`MarkContractSigned`). */

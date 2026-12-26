@@ -154,7 +154,7 @@ class RouteController
         // «Оплата получена» на «Проверке оплаты подбора» (25.12.2026): отмечает только принимающий оплату подбора (`FeeTakers`), и это
         // запись оплаты, а не только шаг — дальше сделка идёт сама (`FeeGate::release`).
         if (FeeTakers::paidExit($exit) && ($feeDeal = $offer->deal()->first()) && FeeGate::holds($feeDeal)) {
-            app(TakeFee::class)($feeDeal, $request->user());
+            app(TakeFee::class)($feeDeal, $exit, $request->user());
 
             return back(fallback: "/offers/{$offer->number}")->with('toast', $exit->label);
         }

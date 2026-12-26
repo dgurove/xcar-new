@@ -696,7 +696,7 @@ final class CarView
             $sold[] = $post('/work/deals/'.$o->deal->id.'/contract-signed', 'Договор уже подписан', 'document', [], confirm: 'Договор с покупателем уже подписан?', text: 'Данные покупателя больше не нужны, шаги договора и подписания отметятся', confirmLabel: 'Подписан');
         }
         if (($closed = $o->lastDeal) && ReopenDeal::allows($closed, $this->user)) {
-            $sold[] = $emit('reopen', 'Вернуть сделку в работу…', 'undo');
+            $sold[] = $emit('reopen', $closed->isActive() ? 'Отменить «Уже продана»…' : 'Вернуть сделку в работу…', 'undo');
         }
         $red = [];
         if ($dealing && $state === OfferState::Sold && $o->deal?->isActive() && ! $step->declines) {

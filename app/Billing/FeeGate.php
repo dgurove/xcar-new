@@ -3,8 +3,10 @@
 namespace App\Billing;
 
 use App\Billing\Listeners\AdvanceOnPayment;
+use App\Offers\Actions\ChangeOfferState;
 use App\Offers\Actions\MarkSoldDeal;
 use App\Offers\Deal;
+use App\Offers\OfferState;
 use App\Users\User;
 use App\Workflow\Position;
 use App\Workflow\Stage;
@@ -66,6 +68,48 @@ final class FeeGate
         return self::isStep($deal->offer?->position(Track::Sale)?->stage);
     }
 
+    /**
+     * За ТС в этом маршруте платят на своём шаге (Альфа, Совкомбанк, Каркаде); нет — шаг подбора единственный шаг оплаты
+     * (Т-Страхование), и счёт за ТС ждут на нём же.
+     */
+    public static function carPaidElsewhere(int $workflowId): bool
+    {
+        return Stage::where('workflow_id', $workflowId)->whereNotIn('name', [self::PAY_STAGE, FeeTakers::CHECK_STAGE])->with('exits')->get()
+            ->contains(fn (Stage $s) => $s->isPayStep());
+    }
+
+    /**
+     * Шаг подбора пройден деньгами: подбор оплачен или не положен. Неоплаченный счёт за ТС держит, только когда своего шага оплаты
+     * у маршрута нет: иначе оплаченный подбор так и ждали бы от менеджера, а закрытие (`EnterStage`) спрашивает один подбор.
+     */
+    public static function passes(Deal $deal): bool
+    {
+        $stage = $deal->offer?->position(Track::Sale)?->stage;
+
+        return self::isStep($stage) && self::settled($deal) && (! self::carUnpaid($deal) || self::carPaidElsewhere($stage->workflow_id));
+    }
+
+    /** Подбор оплачен, а шаг держит счёт за ТС: сколько по нему осталось; null — держит не он. */
+    public static function carLeft(Deal $deal): ?float
+    {
+        if (! self::stands($deal) || ! self::settled($deal) || self::passes($deal)) {
+            return null;
+        }
+
+        return MarkSoldDeal::unpaid($deal)->where('kind', ChargeKind::Sale)->sum(fn (Invoice $i) => $i->remaining());
+    }
+
+    private static function carUnpaid(Deal $deal): bool
+    {
+        return MarkSoldDeal::unpaid($deal)->contains(fn (Invoice $i) => $i->kind === ChargeKind::Sale);
+    }
+
+    /** Гаражная без маршрута: шага подбора нет, сделка ждёт его просто в «Идёт сделка» (`Give`), оплатили — в гараж. */
+    private static function waitsRouteless(Deal $deal): bool
+    {
+        return $deal->isGarage() && $deal->offer?->state === OfferState::Sold && $deal->offer->position(Track::Sale) === null;
+    }
+
     public static function stage(int $workflowId): ?Stage
     {
         return Stage::where('workflow_id', $workflowId)->where('name', self::PAY_STAGE)->first();
@@ -102,25 +146,32 @@ final class FeeGate
     }
 
     /**
-     * Подбор оплачен (или его нет), а сделка стоит на его шаге — закрыть. Другой неоплаченный счёт (за ТС) держит шаг, как и раньше.
+     * Подбор оплачен (или его нет), а сделка стоит на его шаге — закрыть (`passes`); гаражная без маршрута — в гараж.
      * Зовут `FeeState::touch` после записи денег и `deals:fee-state` ночью.
      */
     public static function release(int $dealId, ?User $by = null): bool
     {
         $deal = Deal::with('offer')->find($dealId);
-        if (! $deal?->isActive() || ! $deal->offer || ! self::stands($deal) || ! self::settled($deal) || MarkSoldDeal::unpaid($deal)->isNotEmpty()) {
+        if (! $deal?->isActive() || ! $deal->offer) {
             return false;
         }
+        if (self::waitsRouteless($deal) && self::settled($deal)) {
+            app(ChangeOfferState::class)($deal->offer, OfferState::Garage, $by);
 
-        return app(AdvanceOnPayment::class)->pass($deal, $by);
+            return true;
+        }
+
+        return self::passes($deal) && app(AdvanceOnPayment::class)->pass($deal, $by);
     }
 
     /** Идущие сделки на шагах подбора, у которых подбор уже оплачен или не положен. @return list<int> */
     public static function ready(): array
     {
         return Deal::active()->whereIn('fee_state', [FeeState::PAID, FeeState::ZERO])
-            ->whereIn('offer_id', Position::where('track', Track::Sale)
+            ->where(fn ($q) => $q->whereIn('offer_id', Position::where('track', Track::Sale)
                 ->whereIn('stage_id', Stage::whereIn('name', [self::PAY_STAGE, FeeTakers::CHECK_STAGE])->select('id'))->select('offer_id'))
+                ->orWhere(fn ($g) => $g->whereNotNull('garage_payer')->whereHas('offer', fn ($o) => $o->where('state', OfferState::Sold))
+                    ->whereNotIn('offer_id', Position::where('track', Track::Sale)->select('offer_id'))))
             ->orderBy('id')->pluck('id')->all();
     }
 }
