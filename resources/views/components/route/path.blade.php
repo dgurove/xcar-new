@@ -58,10 +58,11 @@
     // «Поставщик просит реквизиты» — всегда этими словами (18.11.2026, владелец: «кнопка „Отправить реквизиты“ вводит в
     // заблуждение»): отправка — уже в шаге «Письмо с реквизитами», там и покупатель.
     // «Оплата получена» на «Проверке оплаты подбора» — только у принимающего оплату подбора (08.12.2026, `FeeTakers`); у остальных
-    // при неоплаченном подборе тот же выход — «Дальше без оплаты подбора».
-    $feeBlind = $stage->name === \App\Billing\FeeTakers::CHECK_STAGE && ! \App\Billing\FeeTakers::allows(auth()->user()) && \App\Billing\FeeTakers::unpaid($deal);
-    $label = fn ($x) => $asks($x) ? 'Спросить менеджера' : ($feeBlind && $x->label === \App\Billing\FeeTakers::PAID_EXIT ? \App\Billing\FeeTakers::UNPAID_LABEL : $x->setRelation('from', $stage)->shownLabel($deal));
-    $exits = $stage->exitsFor(Actor::Staff, $deal)->reject(fn ($x) => $x->acceptsBid());
+    // кнопки нет, в строке — кто проверяет. Мимо неоплаченного подбора сделка не закрывается (25.12.2026, `FeeGate`).
+    $feeCheck = $stage->name === \App\Billing\FeeTakers::CHECK_STAGE && \App\Billing\FeeGate::holds($deal);
+    $feeBlind = $feeCheck && ! \App\Billing\FeeTakers::allows(auth()->user());
+    $label = fn ($x) => $asks($x) ? 'Спросить менеджера' : $x->setRelation('from', $stage)->shownLabel($deal);
+    $exits = $stage->exitsFor(Actor::Staff, $deal)->reject(fn ($x) => $x->acceptsBid() || ($feeBlind && $x->label === \App\Billing\FeeTakers::PAID_EXIT));
     // «За менеджера» (28.10.2026, владелец: «он мне уже устно подтвердил»): его ответы шага — пунктами «···», нажимает
     // админ (`RouteController::forManager`, в «Истории» — «за менеджера»).
     $forManager = $deal?->buyer_id && auth()->user()?->canEditDeals() ? $stage->exitsFor(Actor::Manager, $deal) : collect();
@@ -481,7 +482,7 @@
                          документ об оплате не пройдёт и за менеджера); на шагах подписания — до записи, поменять тоже (11.12.2026,
                          `Deal::signingCityOpen`). --}}
                     @if ($deal && ! $checking && $position->track === \App\Workflow\Track::Sale && auth()->user()?->canEditDeals() && ! $deal->contractSigned()
-                        && (($stage->isPayStep() && \App\Offers\Signing::routeBooks($stage)) || $deal->signingCityOpen($stage)))
+                        && ! \App\Billing\FeeGate::isStep($stage) && (($stage->isPayStep() && \App\Offers\Signing::routeBooks($stage)) || $deal->signingCityOpen($stage)))
                         <x-deal.signing-city :deal="$deal" :action="'/work/deals/'.$deal->id.'/signing-city'" search="/reference/settlements" :short="$deal->signsByAppointment() && \App\Offers\Signing::asksTime($stage->loadMissing('exits.to.exits'))" class="signing-city--step mt-3"/>
                     @endif
                     {{-- Шаг подписанного договора (27.11.2026, владелец: «там должен сам договор отображаться и кнопки: скорректировать,
@@ -532,12 +533,12 @@
                             <x-slot:rows><x-route.take-approval-row :approval="$approvalOpen" :offer="$offer"/></x-slot:rows>
                         @elseif ($checking)
                             <x-slot:rows><x-route.payment-check :payment="$checking" :deal="$deal" :position="$position"/></x-slot:rows>
-                        @elseif ($deal && $stage->isOurPayCheck() && ! $unsold && ! $letterInside && ($checkSum = (int) $deal->salePrice()) > 0)
+                        @elseif ($deal && $stage->isOurPayCheck() && ! $unsold && ! $letterInside && ($checkSum = (int) ($feeCheck ? round(\App\Billing\FeeGate::bills($deal)->sum('left')) : $deal->salePrice())) > 0)
                             {{-- Заявки с суммой нет — сколько и от кого ждём (22.12.2026): «Оплата получена» жмут, сверив с выпиской. --}}
                             <x-slot:rows>
                                 <x-route.task-row icon="person" static>
                                     {{ $deal->contract?->buyer?->name ?? $deal->buyer?->name ?? 'Покупатель' }}
-                                    <x-slot:sub>{{ Money::rub($checkSum) }}, найти в выписке</x-slot:sub>
+                                    <x-slot:sub>{{ $feeCheck ? 'подбор ' : '' }}{{ Money::rub($checkSum) }}, {{ $feeBlind ? \App\Billing\FeeTakers::checker() : 'найти в выписке' }}</x-slot:sub>
                                 </x-route.task-row>
                             </x-slot:rows>
                         @elseif ($signedTurn)
@@ -671,7 +672,9 @@
                         $rewardFirst = $ourDocs && $deal->rewardBlocks();
                         $ourBills = $ourDocs ? $invoices->filter(fn ($i) => $i->direction === 'issued' && ! ($rewardFirst && ! $i->isShownToManager()))->values() : collect();
                         $ourContract = $ourDocs && $deal->hasContract() && \App\Offers\DealContract::for($deal)->sendable() && ! ($rewardFirst && ! \App\Offers\DealContract::for($deal)->shownToManager()) ? \App\Offers\DealContract::for($deal) : null;
-                        $proofFiles = $deal && $canDeals ? \App\Offers\Documents\PaymentProofPdf::files($deal) : collect();
+                        // На «Оплате подбора» — только её документ: чек за ТС поставщику тут не к месту (25.12.2026, `FeeGate`).
+                        $feeStep = \App\Billing\FeeGate::isStep($stage);
+                        $proofFiles = ! $deal || ! $canDeals ? collect() : ($feeStep ? ($req?->stage_id === $stage->id ? $req->getMedia('files') : collect()) : \App\Offers\Documents\PaymentProofPdf::files($deal));
                         $proofHere = $deal && ! $stage->isSupplierDocs() && ($stage->isPayStep() || ($stage->waits_for === WaitsFor::Supplier && $stage->template_id && $position->letterStatus() !== 'sent'));
                         // Наш счёт документом: пункт по заявке переводом (последней), нет её — счёт, по которому её можно завести
                         // (`AttachPaymentSlip::opensFor`). Заявки уже стоят блоком «Сообщили об оплате» шага (`$claims`) — там и всё.
@@ -749,7 +752,7 @@
                                             @endif
                                         </x-route.manager-file>
                                     @endforeach
-                                    @if ($proofFiles->isNotEmpty())<a href="/work/deals/{{ $deal->id }}/payment-proof.pdf" target="_blank" class="step-check-link step-check-link--plain" data-doc="pdf" data-doc-name="Документ об оплате">PDF для страховой</a>@endif
+                                    @if ($proofFiles->isNotEmpty() && ! $feeStep)<a href="/work/deals/{{ $deal->id }}/payment-proof.pdf" target="_blank" class="step-check-link step-check-link--plain" data-doc="pdf" data-doc-name="Документ об оплате">PDF для страховой</a>@endif
                                     {{-- «Приложить за менеджера» — серой кнопкой одним видом с заявкой (05.12.2026, владелец: лаймовый «+» и скрепка рядом — «бред»). --}}
                                     @if ($proofFor && ! $slipPay)<div class="claim-acts"><x-deal.payment-proof-sheet :id="'payment-proof-'.$position->id" :deal="$deal" :requirement="$req" :label="$proofFiles->isEmpty() ? 'Приложить за менеджера' : 'Приложить ещё за менеджера'" button="btn btn-s btn-quiet gap-2"/></div>@endif
                                 </x-route.step-check>
@@ -1009,7 +1012,7 @@
                                     </div>
                                 @else
                                     {{-- Закрыть сделку, пока автомобиль не забрали (18.10.2026), — только переспросив. --}}
-                                    @php $confirm = \App\Offers\Deal::closes($exit) && $offer->deal?->closeBlocker() ? 'Автомобиль ещё не забрали. Закрыть сделку?'
+                                    @php $confirm = \App\Offers\Deal::closes($exit) && $offer->deal?->closeBlocker() ? 'Автомобиль ещё не забрали. '.(\App\Billing\FeeGate::ahead($deal) ? 'Продолжить?' : 'Закрыть сделку?')
                                         : $exit->confirm; @endphp
                                     @if ($asks($exit) && $deal?->needsPrecheck($stage))
                                         {{-- Менеджер просит сначала ПТС и осмотр (20.11.2026, Корабельников по грузовым Альфы, `Deal::needsPrecheck`):
@@ -1033,12 +1036,12 @@
                                         @endif
                                     @else
                                         @php
-                                            $next = $exit->consequence();
+                                            $next = $exit->consequence($deal);
                                             // Ответ поставщика, а он после нашего письма молчит — переспросить (18.11.2026, 8771/046/00635/26).
                                             $silent = ! $confirm && $offer->deal && \App\Offers\InsurerReplies::isSupplierAnswer($exit) ? \App\Offers\InsurerReplies::silentSince($offer->deal) : null;
                                             $confirm = $silent ? 'Поставщик ещё не ответил на письмо от '.\App\Support\Ago::at($silent, time: true, words: false).'. Точно «'.$exit->label.'»?' : $confirm;
                                         @endphp
-                                        <form method="post" action="/offers/{{ $n }}/exit/{{ $exit->id }}" @class([$main]) @if ($confirm) data-turbo-confirm="{{ $confirm }}" @if ($next) data-turbo-confirm-text="Дальше: {{ $next }}" @endif @elseif ($next) data-turbo-confirm="{{ $label($exit) }}?" data-turbo-confirm-text="Дальше: {{ $next }}" data-turbo-confirm-label="{{ $label($exit) }}" @endif>
+                                        <form method="post" action="/offers/{{ $n }}/exit/{{ $exit->id }}" @class([$main]) @if ($confirm) data-turbo-confirm="{{ $confirm }}" @if ($next) data-turbo-confirm-text="Дальше: {{ $next }}" @endif @if (str_starts_with($confirm, 'Автомобиль')) data-turbo-confirm-label="{{ \App\Billing\FeeGate::ahead($deal) ? 'Продолжить' : 'Закрыть сделку' }}" @endif @elseif ($next) data-turbo-confirm="{{ $label($exit) }}?" data-turbo-confirm-text="Дальше: {{ $next }}" data-turbo-confirm-label="{{ $label($exit) }}" @endif>
                                             @csrf<x-ui.button size="sm" :variant="$variant">{{ $label($exit) }}</x-ui.button>
                                         </form>
                                     @endif

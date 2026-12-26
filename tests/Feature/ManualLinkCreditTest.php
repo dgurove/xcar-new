@@ -70,6 +70,7 @@ class ManualLinkCreditTest extends TestCase
 
     private function walkTo(Deal $deal, string $name): void
     {
+        $this->supplierTold($this->offer);
         for ($i = 0; $i < 14 && ($o = $this->offer->fresh())->stage()->name !== $name; $i++) {
             $stage = $o->stage();
             $exit = $stage->exitsFor(Actor::Manager, $deal)->first(fn ($e) => $e->label !== 'Отказываюсь');

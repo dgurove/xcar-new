@@ -7,6 +7,7 @@ use App\Billing\Events\InvoiceRecalled;
 use App\Billing\Events\InvoiceShown;
 use App\Billing\Events\InvoiceVoided;
 use App\Billing\Events\PaymentRecorded;
+use App\Billing\FeeGate;
 use App\Chats\StepAsk;
 use App\Offers\Deal;
 use App\Workflow\Position;
@@ -53,6 +54,12 @@ final class PassTurnOnInvoice
             return;
         }
 
+        // Стоим на «Оплате подбора», а показали или оплатили счёт за ТС: ссылка на подбор ещё не у менеджера — ход наш (25.12.2026).
+        $feeGap = FeeGate::isStep($position->stage) && FeeGate::gap($deal) !== null;
+        if (! $back && $feeGap) {
+            return;
+        }
+
         // Ход наш (выставить) или менеджера «Укажите покупателя» (ПРАЙМ) — счёт встал: «Оплатите счёт» с часами. Часы
         // менеджера уже шли — не сбрасываются: 14 дней от «Забрал», указал он покупателя или нет (27.10.2026); мы выставили
         // поздно — от счёта.
@@ -68,7 +75,7 @@ final class PassTurnOnInvoice
                 // Уведомления здесь нет (о счёте говорит своё), а в чат сделки — «Оплатите…» с кнопкой шага (`StepAsk`).
                 StepAsk::post(Requirement::askFor($deal, $position->stage, $position));
             }
-        } elseif ($back && $position->waits_for === null && ! $deal->hasManagerInvoice() && ! $deal->paysSupplierOn($position->stage)) {
+        } elseif ($back && $position->waits_for === null && ($feeGap || ! $deal->hasManagerInvoice()) && ! $deal->paysSupplierOn($position->stage)) {
             // Ход снова менеджера («Укажите покупателя») — часы оплаты от «Забрал» (`Deal::payDue`), наш — без часов.
             $gap = $deal->invoiceGap();
             $position->update(['waits_for' => $deal->managerGap() && ! $deal->staffLed() ? WaitsFor::Manager : WaitsFor::Us,

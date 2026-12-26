@@ -89,6 +89,7 @@ class GarageByConfirmationTest extends TestCase
         $this->assertSame(CarState::Waiting, Car::where('offer_id', $offer->id)->firstOrFail()->state);
 
         // По маршруту: обычной ветки («Беру в работу») гаражной сделке не видно, гаражная доводит до гаража.
+        $this->supplierTold($offer);
         $seen = [];
         for ($i = 0; $i < 10 && ($o = $offer->fresh())->state === OfferState::Sold; $i++) {
             $stage = $o->stage();

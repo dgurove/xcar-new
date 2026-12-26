@@ -27,7 +27,7 @@ final class Alfa extends Route
         $at = array_search('payment', array_keys($blocks), true);
         $blocks = array_slice($blocks, 0, $at, true) + ['requisites' => self::REQUISITES_BLOCK] + array_slice($blocks, $at, null, true);
 
-        return self::withGarageBlocks($blocks);
+        return self::withFeeBlock(self::withGarageBlocks($blocks));
     }
 
     public function stages(): array
@@ -87,6 +87,7 @@ final class Alfa extends Route
             // начальник: «филиал ответит, что договор готов, письмом; спросить свободные слоты и согласовать с покупателем»).
             + self::signing()
             + $garage
+            + $this->selectionSegment('closed_won', block: 'fee')
             + $this->tail();
     }
 

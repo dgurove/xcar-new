@@ -2,6 +2,7 @@
 
 namespace App\Workflow;
 
+use App\Billing\FeeGate;
 use App\Offers\Deal;
 use App\Offers\OfferState;
 use App\Support\FastAttributes;
@@ -140,11 +141,15 @@ class Outcome extends Model
      * получен“, к чему это приведёт — сотрудникам страшно нажимать»): следующий этап и чей там ход. Из самого маршрута, своих
      * текстов у кнопок нет — редактор маршрута получает это даром.
      */
-    public function consequence(): ?string
+    public function consequence(?Deal $deal = null): ?string
     {
         $to = $this->to;
         if (! $to) {
             return null;
+        }
+        // Подбор не оплачен — вместо закрытия сделка встанет на его оплату (25.12.2026, `Billing\FeeGate`).
+        if ($to->offer_state === OfferState::Delivered && FeeGate::ahead($deal)) {
+            return 'сделка встанет на «'.FeeGate::PAY_STAGE.'»';
         }
         if ($to->waits_for === WaitsFor::Nobody) {
             return match ($to->offer_state) {

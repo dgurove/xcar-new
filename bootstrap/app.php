@@ -13,6 +13,7 @@ use App\Billing\Console\CloseMonthCommand;
 use App\Billing\Console\ClosePaidClaims;
 use App\Billing\Console\DocNumbersBackfill;
 use App\Billing\Console\FeeStateCommand;
+use App\Billing\Console\ReopenUnpaidFeeCommand;
 use App\Billing\Console\MonthNumbers;
 use App\Billing\Console\StorageDaysCommand;
 use App\Billing\Console\NudgeInvoices;
@@ -195,6 +196,7 @@ return Application::configure(basePath: dirname(__DIR__))
         NudgeSuppliersCommand::class,
         SupplierStepsCommand::class,
         FeeStateCommand::class,
+        ReopenUnpaidFeeCommand::class,
         AgreementSyncCommand::class,
         ReviveClosedCommand::class,
         ReviveParkedCommand::class,

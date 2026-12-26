@@ -3,6 +3,8 @@
 namespace App\Offers;
 
 use App\Billing\ChargeKind;
+use App\Billing\FeeGate;
+use App\Billing\FeeState;
 use App\Billing\Invoice;
 use App\Billing\InvoiceState;
 use App\Billing\Party;
@@ -907,7 +909,7 @@ class Deal extends Model implements HasMedia
         if (! $this->isActive() || ! $this->buyer_id || ! $this->paysSupplierSelf()) {
             return null;
         }
-        if ($this->openRequirement?->stage?->isPayStep()) {
+        if (($open = $this->openRequirement?->stage)?->isPayStep() && ! FeeGate::isStep($open)) {
             return null;
         }
         $proof = PaymentProofPdf::requirement($this);
@@ -949,7 +951,8 @@ class Deal extends Model implements HasMedia
             return false;
         }
 
-        return MarkSoldDeal::unpaid($this)->isEmpty() && $this->closeBlocker() === null;
+        // Подбор не оплачен (и когда суммы ещё нет) — сделка не закроется, его дело впереди (25.12.2026).
+        return MarkSoldDeal::unpaid($this)->isEmpty() && $this->closeBlocker() === null && ! FeeGate::holds($this);
     }
 
     /** Отметка `manager_done_at` по `doneForManager`: ставится и снимается. Да — изменилась. */
@@ -995,7 +998,8 @@ class Deal extends Model implements HasMedia
             return false;
         }
         $stage ??= $this->offer?->position(Track::Sale)?->stage;
-        if (! $stage || ! ($stage->isPayStep() || Signing::beforeBooking($stage))) {
+        // «Оплата подбора» (25.12.2026, `FeeGate`) — уже после подписания, город ни к чему.
+        if (! $stage || FeeGate::isStep($stage) || ! ($stage->isPayStep() || Signing::beforeBooking($stage))) {
             return false;
         }
 
@@ -1016,7 +1020,7 @@ class Deal extends Model implements HasMedia
         }
         $stage ??= $this->offer?->position(Track::Sale)?->stage;
 
-        return $stage !== null && ($stage->isPayStep() || Signing::beforeBooking($stage)) && Signing::routeBooks($stage);
+        return $stage !== null && ! FeeGate::isStep($stage) && ($stage->isPayStep() || Signing::beforeBooking($stage)) && Signing::routeBooks($stage);
     }
 
     /** Документ об оплате без города подписания не принимается (25.11.2026): шаг оплаты, а город нужен — текст отказа. */
@@ -1565,7 +1569,8 @@ class Deal extends Model implements HasMedia
     public function invoiceGap(): ?string
     {
         if ($this->hasManagerInvoice()) {
-            return null;
+            // Стоим на «Оплате подбора», а у менеджера только счёт за ТС: ссылки на подбор или его суммы нет — ход наш (25.12.2026).
+            return in_array($this->fee_state, [FeeState::UNSENT, FeeState::UNKNOWN], true) && FeeGate::stands($this) ? FeeGate::gap($this) : null;
         }
         // Счёт сформирован, но менеджеру ещё не отправлен — проверить и отправить (16.11.2026). Вознаграждение не назначено — сначала
         // оно (07.12.2026, владелец по 819056: «Алина отправила счёт, не подумав, включено ли вознаграждение в сумму»; `ShowToManager`).
@@ -2450,6 +2455,10 @@ class Deal extends Model implements HasMedia
     {
         if ($this->fullyPaid()) {
             return true;
+        }
+        // На шаге самого подбора оплаченная ТС ничего не закрывает (25.12.2026, `FeeGate`).
+        if (FeeGate::stands($this)) {
+            return false;
         }
         $issued = $this->issuedForShow();
         $car = $issued->filter(fn (Invoice $i) => $i->kind === ChargeKind::Sale);

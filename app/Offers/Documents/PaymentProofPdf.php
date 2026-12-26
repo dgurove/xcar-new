@@ -2,6 +2,7 @@
 
 namespace App\Offers\Documents;
 
+use App\Billing\FeeGate;
 use App\Offers\Deal;
 use App\Support\ShowMemo;
 use App\Workflow\Requirement;
@@ -25,11 +26,15 @@ final class PaymentProofPdf
     public static function requirement(Deal $deal): ?Requirement
     {
         $open = $deal->openRequirement;
-        if ($open?->stage?->isPayStep() && $open->getMedia('files')->isNotEmpty()) {
+        $files = $open?->stage?->isPayStep() && $open->getMedia('files')->isNotEmpty();
+        if ($files && ! FeeGate::isStep($open->stage)) {
             return $open;
         }
+        // Документ за ТС — раньше документа за подбор: чек подбора поставщику не показываем (25.12.2026, шаг «Оплата подбора» у Альфы).
+        $done = ShowMemo::get('payment-proof:'.$deal->id, fn () => Requirement::with('stage')->where('deal_id', $deal->id)->whereNotNull('done_at')
+            ->whereIn('answer->exit', self::EXITS)->latest('done_at')->get()->sortBy(fn (Requirement $r) => FeeGate::isStep($r->stage) ? 1 : 0)->first());
 
-        return ShowMemo::get('payment-proof:'.$deal->id, fn () => Requirement::where('deal_id', $deal->id)->whereNotNull('done_at')->whereIn('answer->exit', self::EXITS)->latest('done_at')->first());
+        return $files && (! $done || FeeGate::isStep($done->stage)) ? $open : $done;
     }
 
     /** @return Collection<int, Media> */

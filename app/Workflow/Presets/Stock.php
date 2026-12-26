@@ -17,7 +17,7 @@ final class Stock extends Route
     {
         $sale = $this->saleBlocks();
 
-        return self::withGarageBlocks([
+        return self::withFeeBlock(self::withGarageBlocks([
             'sale' => $sale['sale'],
             // Два блока, а не два этапа одного: «идёт N дн» менеджер видит с входа в блок — ответ ждём с отправки заявки.
             'request' => ['name' => 'Собираем заявку поставщику', 'text' => 'Отправим поставщику заявку вместе с другими автомобилями'],
@@ -27,7 +27,7 @@ final class Stock extends Route
             'won' => $sale['won'],
             'declined' => $sale['declined'],
             'nobody' => $sale['nobody'],
-        ]);
+        ]));
     }
 
     public function stages(): array
@@ -70,6 +70,7 @@ final class Stock extends Route
                 'exits' => [['Автомобиль забрал', 'manager', 'closed_won'], ['Автомобиль передан', 'staff', 'closed_won']],
             ],
             ...self::garageSegment(confirm: false),
+            ...$this->selectionSegment('closed_won', block: 'fee'),
             ...$this->tail(),
         ];
     }

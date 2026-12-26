@@ -3,6 +3,7 @@
 namespace App\Offers\Actions;
 
 use App\Billing\Bank\Transaction;
+use App\Billing\FeeGate;
 use App\Billing\Listeners\AdvanceOnPayment;
 use App\Billing\Payment;
 use App\Billing\PaymentSource;
@@ -69,6 +70,10 @@ final class MoneyIn
         if (! $stage?->isPayStep() && ! $stage?->isPayCheck()) {
             return false;
         }
+        // Деньги за ТС шаг подбора не закрывают (25.12.2026, `FeeGate`).
+        if (FeeGate::isStep($stage) && FeeGate::holds($deal)) {
+            return false;
+        }
         $base = (float) self::due($deal);
 
         return (in_array('paid_in_at', $deal->dates_by_hand ?? [], true) && $deal->paid_in_at !== null)
@@ -97,7 +102,7 @@ final class MoneyIn
         }
         $stage = $deal->offer?->position(Track::Sale)?->stage;
 
-        return $stage?->isPayStep() && $stage->payExit($deal) !== null;
+        return $stage?->isPayStep() && $stage->payExit($deal) !== null && ! (FeeGate::isStep($stage) && FeeGate::holds($deal));
     }
 
     /**

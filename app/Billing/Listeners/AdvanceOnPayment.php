@@ -4,6 +4,7 @@ namespace App\Billing\Listeners;
 
 use App\Billing\Events\PaymentConfirmed;
 use App\Billing\Events\PaymentRecorded;
+use App\Billing\FeeGate;
 use App\Billing\InvoiceState;
 use App\Offers\Actions\MoneyIn;
 use App\Offers\Actions\SetDealDate;
@@ -86,6 +87,10 @@ final class AdvanceOnPayment
             return;
         }
         $deal = $e->deal ?? $e->offer->deal()->first();
+        // Шаг подбора, а платить за него не нужно (подбор ноль) — ждать тоже нечего.
+        if ($deal?->isActive() && FeeGate::isStep($e->to) && FeeGate::release($deal->id, $e->by)) {
+            return;
+        }
         if ($deal?->isActive() && ($deal->payStepPaid() || MoneyIn::closes($deal->setRelation('offer', $e->offer)))) {
             $this->pass($deal->setRelation('offer', $e->offer), $e->by);
         }
@@ -100,11 +105,15 @@ final class AdvanceOnPayment
         $moved = false;
         $offer = $deal?->offer;
         // Покупатель с гаражом платит свою цену долгом (20.10.2026): его счёт с нашим маршрутом со страховой не связан.
-        if (! $offer || ! $deal->isActive() || $deal->forGarageBuyer()) {
+        if (! $offer || ! $deal->isActive()) {
             return false;
         }
         $offer->unsetRelation('positions');
         $position = $offer->position(Track::Sale);
+        // Шаг подбора проходит только оплаченный подбор (25.12.2026, `FeeGate`): оплаченная ТС его не закрывает.
+        if (FeeGate::isStep($position?->stage) ? FeeGate::holds($deal) : $deal->forGarageBuyer()) {
+            return false;
+        }
         // За ТС платят поставщику сами (Альфа, «Страховой напрямую»): оплата нашего подбора — не оплата поставщику, шаг
         // ждёт платёжку менеджера (18.10.2026: иначе Альфе уходило «счёт оплачен», хотя ей не платили).
         if ($deal->paysSupplierOn($position?->stage)) {

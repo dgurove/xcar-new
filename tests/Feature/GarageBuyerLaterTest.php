@@ -182,7 +182,8 @@ class GarageBuyerLaterTest extends TestCase
         $this->assertTrue($deal->paysSupplierSelf());
 
         // Конец пути — сделка закрыта: машина «В продаже» без «Продана» гаража — расчёт закрыт, цена — цена сделки.
-        $deal->forceFill(['amount' => 1500000])->save();
+        // Подбора нет (0) — иначе сделку не закрыть (`Billing\FeeGate`).
+        $deal->forceFill(['amount' => 1500000, 'share' => 0])->save();
         $car = Car::where('offer_id', $deal->offer_id)->firstOrFail();
         $car->moveTo(CarState::Selling);
         app(\App\Offers\Actions\ChangeOfferState::class)($deal->offer->fresh(), OfferState::Delivered, $this->admin);

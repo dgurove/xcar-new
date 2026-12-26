@@ -73,7 +73,8 @@ final class MarkContractSigned
             : ['closed_by' => 'staff', 'by' => $by->id, 'exit' => 'Договор подписан']);
         ($this->place)($offer, $run->stop, $by, payload: ['label' => $label ?? 'Договор подписан']);
 
-        return $run->closes();
+        // Подбор не оплачен — вместо закрытия сделка встала на «Оплату подбора» (25.12.2026, `Billing\FeeGate`).
+        return ! Deal::findOrFail($deal->id)->isActive();
     }
 
     /** Сделку закрывает сам шаг подписания: последний шаг перед закрытием уходит в него исходом «Договор подписан…». */

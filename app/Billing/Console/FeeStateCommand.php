@@ -2,6 +2,7 @@
 
 namespace App\Billing\Console;
 
+use App\Billing\FeeGate;
 use App\Billing\FeeState;
 use App\Offers\Deal;
 use Illuminate\Console\Command;
@@ -36,6 +37,14 @@ class FeeStateCommand extends Command
                 }
             }
         });
+        // Подбор оплачен, а сделка всё стоит на его шаге (запись мимо моделей, сбой в `FeeState::touch`) — закрыть (`FeeGate`).
+        foreach (FeeGate::ready() as $id) {
+            if ($dry) {
+                $this->line("{$id}: подбор оплачен, шаг пройдёт");
+            } elseif (rescue(fn () => FeeGate::release($id), false)) {
+                $this->line("{$id}: подбор оплачен, шаг пройден");
+            }
+        }
         ksort($tally);
         foreach ($tally as $k => $n) {
             $this->line("{$k}: {$n}");

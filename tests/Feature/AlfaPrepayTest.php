@@ -77,6 +77,7 @@ class AlfaPrepayTest extends TestCase
     /** До этапа оплаты: согласие поставщика, «Беру в работу», подтверждение. */
     private function toPayStep(Offer $offer, Deal $deal): void
     {
+        $this->supplierTold($offer);
         for ($i = 0; $i < 10 && ! ($o = $offer->fresh())->stage()->isPayStep(); $i++) {
             $stage = $o->stage();
             $exit = $stage->exitsFor(Actor::Manager, $deal)->first(fn ($e) => $e->label === 'Беру в работу');

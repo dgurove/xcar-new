@@ -60,6 +60,7 @@ class DkpDealFlowTest extends TestCase
         // письмо (15.11.2026, `TBankConsentTest`); ответ с контактом — сразу контакты менеджеру.
         $this->assertFalse($deal->fresh()->issuedInvoices()->exists());
         $this->assertSame('Ждём письмо поставщика', $offer->fresh()->stage()->name);
+        $this->supplierTold($offer);
         $this->walkTo($offer, $deal->fresh(), 'Связаться с владельцем');
 
         $send && $this->sendToManager($deal);

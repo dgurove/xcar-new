@@ -69,7 +69,9 @@ class AlreadySoldTest extends TestCase
     {
         $deal = $this->deal();
         Notification::fake();
-        $deal = app(MarkSoldDeal::class)($deal, $this->admin, true, null, true, Carbon::parse('2026-11-10'));
+        // Подбор оплачен здесь же (отвечает принимающий подбор).
+        $this->takesFee();
+        $deal = app(MarkSoldDeal::class)($deal, $this->admin, true, true, true, Carbon::parse('2026-11-10'));
 
         $this->assertSame(DealState::Done, $deal->state);
         $this->assertSame('2026-11-10', $deal->closed_at->toDateString());
@@ -79,6 +81,23 @@ class AlreadySoldTest extends TestCase
         $this->assertSame('Сделка закрыта', $offer->stage()->name);
         $this->assertSame(CarPlace::Buyer, $offer->car_place);
         Notification::assertNotSentTo($this->manager, DealStepNotice::class);
+    }
+
+    /** Подбор не оплачен — договор и ТС отмечены, а сделка ждёт на «Оплате подбора» (25.12.2026, `FeeGate`). */
+    public function test_unpaid_fee_holds_already_sold(): void
+    {
+        $deal = app(MarkSoldDeal::class)($this->deal(), $this->admin, true, false, true, Carbon::parse('2026-11-10'));
+
+        $this->assertSame(DealState::Active, $deal->state);
+        $this->assertNotNull($deal->contract_signed_at);
+        $this->assertSame('Оплата подбора', $deal->offer->fresh()->stage()->name);
+        $this->assertSame(CarPlace::Buyer, $deal->offer->fresh()->car_place);
+    }
+
+    /** Админ принимает оплату подбора (`FeeTakers`). */
+    private function takesFee(): void
+    {
+        \App\Offers\TabOwner::create(['preset' => \App\Offers\Responsibility::FEE_TAKER, 'user_id' => $this->admin->id]);
     }
 
     public function test_contract_not_signed_stops_on_contract_step(): void
@@ -94,7 +113,8 @@ class AlreadySoldTest extends TestCase
     {
         $deal = $this->deal();
         $from = $deal->offer->stage();
-        $deal = app(MarkSoldDeal::class)($deal, $this->admin, true, null, true, Carbon::today());
+        $this->takesFee();
+        $deal = app(MarkSoldDeal::class)($deal, $this->admin, true, true, true, Carbon::today());
         $this->assertTrue(ReopenDeal::allows($deal->fresh('offer'), $this->admin));
 
         $deal = app(ReopenDeal::class)($deal, $from, $this->admin);

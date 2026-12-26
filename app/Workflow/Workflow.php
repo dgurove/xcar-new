@@ -2,6 +2,7 @@
 
 namespace App\Workflow;
 
+use App\Billing\FeeGate;
 use App\Offers\Deal;
 use App\Offers\OfferState;
 use App\Support\FastAttributes;
@@ -104,8 +105,9 @@ class Workflow extends Model
         }
         foreach ($stages->slice(1) as $stage) {
             // «Нет реквизитов» (`Asks::Buyer`) с 18.11.2026 — только для параллельных машин: на него ставит `Parallels`, а не исход.
+            // «Оплата подбора» (25.12.2026) — на неё ставит дверь закрытия (`Billing\FeeGate`), где её не ставит исход.
             // «Новая цена продажи» (20.12.2026) — так же: на неё ставит отказ менеджера (`Offers\Actions\AskNewPrice`).
-            if (! in_array($stage->id, $reached, true) && $stage->asks !== Asks::Buyer && $stage->name !== Stage::NEW_PRICE) {
+            if (! in_array($stage->id, $reached, true) && $stage->asks !== Asks::Buyer && $stage->name !== Stage::NEW_PRICE && $stage->name !== FeeGate::PAY_STAGE) {
                 $problems[] = "На этап «{$stage->name}» не ведёт ни один исход";
             }
         }

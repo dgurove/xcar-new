@@ -2,6 +2,7 @@
 
 namespace App\Offers\Actions;
 
+use App\Billing\FeeGate;
 use App\Garage\Actions\CloseGarageDeal;
 use App\Garage\Car as GarageCar;
 use App\Logistics\Actions\Cancel;
@@ -51,6 +52,7 @@ final class ChangeOfferState
                 return $offer;
             }
             $from = $offer->state;
+            $closing = $next === OfferState::Delivered;
             // Гаражная сделка кончается не выдачей покупателю, а гаражом: конец маршрута («Сделка закрыта») ставит
             // машину менеджеру в гараж. Одна дверь — здесь, маршруты и их конечные этапы о гараже не знают.
             if ($next === OfferState::Delivered && $offer->deal()->first()?->isGarage()) {
@@ -59,6 +61,11 @@ final class ChangeOfferState
 
             if ($from === $next) {
                 return $offer;
+            }
+            // Мимо маршрута (руками, без маршрута) сделку с неоплаченным подбором не закрыть (25.12.2026, `Billing\FeeGate`); по
+            // маршруту её раньше ставит на «Оплату подбора» `EnterStage`.
+            if ($closing && ! $auction && FeeGate::holds($offer->deal()->first())) {
+                throw ValidationException::withMessages(['state' => 'Подбор не оплачен, сделку закрыть нельзя']);
             }
             $refused = $refused && $from === OfferState::Sold && $next === OfferState::Open;
             // Отказ менеджера, а цена продажи ниже закупочной (20.12.2026, VW Tayron 0760/046/16831/26: закупочную подняли переоценкой,

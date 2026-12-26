@@ -11,7 +11,7 @@
     $where = $cash ? 'наличными' : 'на '.$invoice->seller->short();
     $prefix = 'check-'.$position->id.'-';
     $file = $payment->slip();
-    // Подбор ссылкой или счётом ещё не оплачен — отдельный долг менеджера, шаг его не ждёт (`Deal::payStepPaid`): строкой без кнопок.
+    // Подбор ссылкой или счётом ещё не оплачен — отдельный долг менеджера, этот шаг его не ждёт (сделку без него не закрыть — `Billing\FeeGate`) (`Deal::payStepPaid`): строкой без кнопок.
     $fee = $deal->invoices()->where('kind', ChargeKind::Selection)->where('state', InvoiceState::Issued)->get()->first(fn ($i) => $i->remaining() > 0);
     $stage = $position->stage;
 @endphp

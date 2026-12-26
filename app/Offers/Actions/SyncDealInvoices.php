@@ -5,6 +5,7 @@ namespace App\Offers\Actions;
 use App\Billing\Actions\IssueInvoice;
 use App\Billing\Actions\VoidInvoice;
 use App\Billing\ChargeKind;
+use App\Billing\FeeGate;
 use App\Billing\Invoice;
 use App\Billing\InvoiceState;
 use App\Billing\Party;
@@ -84,7 +85,8 @@ final class SyncDealInvoices
     private function syncTurn(Deal $deal): void
     {
         $position = Position::where('offer_id', $deal->offer_id)->where('track', Track::Sale->value)->with('stage.exits')->first();
-        if (! $deal->isActive() || ! $position?->stage->isPayStep() || $deal->hasManagerInvoice()) {
+        if (! $deal->isActive() || ! $position?->stage->isPayStep()
+            || ($deal->hasManagerInvoice() && ! (FeeGate::isStep($position->stage) && FeeGate::gap($deal) !== null))) {
             return;
         }
         // Платят поставщику сами по его счёту («Поставщику», ДКП, и гаражная «платит менеджер», 19.11.2026) — ход менеджера, как

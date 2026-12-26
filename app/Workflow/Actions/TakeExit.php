@@ -2,14 +2,15 @@
 
 namespace App\Workflow\Actions;
 
-use App\Workflow\Stage;
-
+use App\Billing\FeeGate;
+use App\Billing\FeeTakers;
 use App\Offers\Offer;
 use App\Offers\SupplierLetters;
 use App\Users\User;
 use App\Workflow\Actor;
 use App\Workflow\Outcome;
 use App\Workflow\Position;
+use App\Workflow\Stage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -43,6 +44,11 @@ final class TakeExit
                 throw ValidationException::withMessages(['exit' => 'Кнопка никуда не ведёт']);
             }
 
+            // «Оплата получена» шага подбора — только когда подбор и правда оплачен (25.12.2026, `Billing\FeeGate`); человек, что его
+            // принимает, сначала записывает оплату (`Billing\Actions\TakeFee`).
+            if (FeeTakers::paidExit($exit) && FeeGate::holds($offer->deal()->first())) {
+                throw ValidationException::withMessages(['exit' => 'Подбор не оплачен. '.FeeTakers::why()]);
+            }
             // «Письмо о покупке» вперёд — только когда поставщику писали (24.12.2026, `SupplierLetters::contacted`): одна проверка на кнопку,
             // «запланировать письмо», «Уже согласился» и открытую с утра страницу.
             if ($exit->needsSupplierContact() && ! SupplierLetters::contacted($offer)) {

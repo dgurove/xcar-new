@@ -2,6 +2,8 @@
 
 namespace App\Workflow\Presets;
 
+use App\Billing\FeeGate;
+use App\Billing\FeeTakers;
 use App\Offers\Originals;
 use App\Workflow\Outcome;
 use App\Workflow\Stage;
@@ -179,6 +181,17 @@ abstract class Route
         return array_slice($blocks, 0, $at, true) + self::garageBlocks() + array_slice($blocks, $at, null, true);
     }
 
+    /**
+     * Блок «Оплата подбора» прямо перед «Сделка закрыта» (25.12.2026) — у маршрутов, где подбор не свой шаг пути: на него ставит дверь
+     * закрытия, пока подбор не оплачен (`Billing\FeeGate`); оплатили раньше — его нет вовсе.
+     */
+    protected static function withFeeBlock(array $blocks): array
+    {
+        $at = array_search('won', array_keys($blocks), true);
+
+        return array_slice($blocks, 0, $at, true) + ['fee' => FeeGate::BLOCK] + array_slice($blocks, $at, null, true);
+    }
+
     /** Блоки гаражной ветки: имена свои — лестница сравнивает блоки по имени. */
     public static function garageBlocks(): array
     {
@@ -290,7 +303,7 @@ abstract class Route
     }
 
     /** $originals — у оплаты подбора развилка: договор на Р.О.С. или ПРАЙМ (`ros`) — в «Оригиналы», остальным — в $next. */
-    protected function selectionSegment(string $next, ?string $originals = null): array
+    protected function selectionSegment(string $next, ?string $originals = null, string $block = 'payment'): array
     {
         $paid = $originals
             ? [['Оплата получена', 'staff', $originals, Outcome::ROS], ['Оплата получена', 'staff', $next, Outcome::NOT_ROS]]
@@ -298,12 +311,12 @@ abstract class Route
 
         return [
             'selection_pay' => [
-                'name' => 'Оплата подбора', 'block' => 'payment', 'waits_for' => 'manager', 'limit_minutes' => 14 * self::DAY, 'asks' => 'document',
+                'name' => FeeGate::PAY_STAGE, 'block' => $block, 'waits_for' => 'manager', 'limit_minutes' => 14 * self::DAY, 'asks' => 'document',
                 'ask_title' => 'Оплатить подбор', 'ask_text' => 'Оплатить можно по ссылке под счётом по СБП или банковской картой, оплата отметится сама. Или по реквизитам из счёта, тогда нужно приложить документ об оплате',
                 'exits' => [['Оплатил, документ приложен', 'manager', 'selection_check']],
             ],
             'selection_check' => [
-                'name' => 'Проверка оплаты подбора', 'block' => 'payment', 'waits_for' => 'us', 'limit_minutes' => self::DAY,
+                'name' => FeeTakers::CHECK_STAGE, 'block' => $block, 'waits_for' => 'us', 'limit_minutes' => self::DAY,
                 'exits' => [...$paid, ['Оплата не поступила', 'staff', 'selection_pay']],
             ],
         ];

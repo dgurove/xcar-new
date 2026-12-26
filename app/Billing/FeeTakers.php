@@ -2,7 +2,6 @@
 
 namespace App\Billing;
 
-use App\Offers\Deal;
 use App\Offers\Responsibility;
 use App\Offers\TabOwner;
 use App\Users\User;
@@ -11,11 +10,11 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Кто руками отмечает оплату подбора (08.12.2026, владелец: «оплату комиссии, если она не включена в счёт, проставлять может ТОЛЬКО
- * Андрей», «у Кати тоже убрать, только для Андрея и Дмитрия»; «сделка может быть полностью закрыта, но подбор не оплачен — это
- * норма»): владелец и админы из строки «Принимает оплату подбора» в «Ответственных» (`Responsibility::FEE_TAKER`, Андрею —
- * миграцией). Счёт подбора (`ChargeKind::Selection`, отдельно от счёта за ТС) — «Оплата получена…», «Поступила» / «Не поступила»
+ * Андрей», «у Кати тоже убрать, только для Андрея и Дмитрия»): владелец и админы из строки «Принимает оплату подбора» в
+ * «Ответственных» (`Responsibility::FEE_TAKER`, Андрею — миграцией). Счёт подбора (`ChargeKind::Selection`, отдельно от счёта за ТС) — «Оплата получена…», «Поступила» / «Не поступила»
  * заявки, «Оплачен» в Telegram, «Уже продана» и дата «Оплачено» (подбор тогда остаётся неоплаченным), выход «Оплата получена» шага
- * «Проверка оплаты подбора». Выписка, эквайринг и зачёт идут, как шли: это не ручная отметка.
+ * «Проверка оплаты подбора» (он и записывает оплату, `Actions\TakeFee`). С неоплаченным подбором сделка не закрывается (25.12.2026,
+ * `FeeGate`). Выписка, эквайринг и зачёт идут, как шли: это не ручная отметка.
  */
 final class FeeTakers
 {
@@ -23,9 +22,6 @@ final class FeeTakers
     public const CHECK_STAGE = 'Проверка оплаты подбора';
 
     public const PAID_EXIT = 'Оплата получена';
-
-    /** Тот же выход у остальных: сделка идёт дальше, подбор остаётся в «Нет оплаты подбора». */
-    public const UNPAID_LABEL = 'Дальше без оплаты подбора';
 
     public static function allows(?User $user): bool
     {
@@ -74,20 +70,5 @@ final class FeeTakers
     public static function paidExit(?Outcome $exit): bool
     {
         return $exit && $exit->label === self::PAID_EXIT && $exit->loadMissing('from')->from?->name === self::CHECK_STAGE;
-    }
-
-    /** У сделки есть неоплаченный счёт подбора. */
-    public static function unpaid(?Deal $deal): bool
-    {
-        return (bool) $deal?->issuedInvoices()->where('kind', ChargeKind::Selection)->where('state', InvoiceState::Issued)->exists();
-    }
-
-    /**
-     * Выход «Оплата получена» шага проверки подбора у того, кто оплату подбора не отмечает, при неоплаченном подборе: тот же выход
-     * (сделка идёт дальше), но словами «Дальше без оплаты подбора» и на кнопке, и в «Истории».
-     */
-    public static function blindExit(?Outcome $exit, ?Deal $deal, ?User $user): bool
-    {
-        return self::paidExit($exit) && ! self::allows($user) && self::unpaid($deal);
     }
 }

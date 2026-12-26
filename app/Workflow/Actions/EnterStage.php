@@ -2,6 +2,7 @@
 
 namespace App\Workflow\Actions;
 
+use App\Billing\FeeGate;
 use App\Mail\Direction;
 use App\Mail\Message;
 use App\Offers\Actions\AgreeDeal;
@@ -33,6 +34,7 @@ use App\Workflow\Track;
 use App\Workflow\WaitsFor;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Поставить оффер на этап: позиция и срок, состояние или место машины, просьба к менеджеру, лента, событие.
@@ -66,6 +68,13 @@ final class EnterStage
         // завело сделку, сняло счёт (`StepBack::undoable`). Отказ менеджера выходом — так же.
         $final = ($payload['undo'] ?? true) === false || ($exit?->isRetreat() && ! $back);
         unset($payload['letter'], $payload['out'], $payload['label'], $payload['for'], $payload['quiet'], $payload['handover'], $payload['what'], $payload['undo']);
+        // Закрыть сделку с неоплаченным подбором нельзя ничем (25.12.2026, `Billing\FeeGate`): вместо закрытия — «Оплата подбора».
+        // Каким бы выходом сюда ни пришли, событие и «История» — уже с настоящим шагом. Закроется сама, когда подбор оплатят.
+        if ($to->offer_state === OfferState::Delivered && FeeGate::holds($offer->deal()->first())) {
+            $to = FeeGate::stage($to->workflow_id)
+                ?? throw ValidationException::withMessages(['exit' => 'Подбор не оплачен, а шага «'.FeeGate::PAY_STAGE.'» в маршруте нет', 'deal' => 'Подбор не оплачен, а шага «'.FeeGate::PAY_STAGE.'» в маршруте нет']);
+            $quiet = false;
+        }
         $to->loadMissing(['workflow', 'block', 'exits.to']);
         $track = $to->workflow->track;
         $now = Carbon::now();
@@ -124,7 +133,9 @@ final class EnterStage
         }
 
         // Платят поставщику сами (Альфа, «Страховой напрямую») — счёт не наш, ждать его нечего: ход менеджера.
-        $noInvoice = $track === Track::Sale && $deal?->isActive() && $to->isPayStep() && ! $deal->hasManagerInvoice() && ! $deal->paysSupplierOn($to);
+        $noInvoice = $track === Track::Sale && $deal?->isActive() && $to->isPayStep() && ! $deal->paysSupplierOn($to)
+            // Шаг подбора смотрит на сам подбор: оплаченный счёт за ТС ссылку на подбор не заменяет (25.12.2026).
+            && (! $deal->hasManagerInvoice() || (FeeGate::isStep($to) && FeeGate::gap($deal) !== null));
         // ПРАЙМ: счёт встанет сам, как только менеджер укажет, кому он (05.10.2026) — ход его, а не наш «Выставите счёт».
         // Гаражная Совкомбанка без цены продажи — тоже его ход: цену он называет, когда продаёт (`Deal::managerGap`).
         $needsBuyer = $noInvoice && $deal->managerGap();
@@ -205,7 +216,8 @@ final class EnterStage
 
         // Оплата за ТС подтверждена (поставщик получил, «платим мы» — оплатили сами): у Альфы только теперь можно забирать
         // (`Deal::mayPickUp`, 10.10.2026). Откат шага отметку не снимает — деньги уже ушли.
-        if ($track === Track::Sale && $deal?->isActive() && ! $deal->prepaid_at && $exit
+        // «Оплата получена» шага подбора — не она: за ТС поставщику этим не заплатили.
+        if ($track === Track::Sale && $deal?->isActive() && ! $deal->prepaid_at && $exit && ! ($offer->vendor?->pay_before_pickup && FeeGate::isStep($from))
             && in_array(mb_strtolower(trim($exit->label)), ['оплата получена', 'поставщику оплачено', mb_strtolower(Route::SUPPLIER_PAID)], true)) {
             $deal->forceFill(['prepaid_at' => $now])->save();
         }

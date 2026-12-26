@@ -3,6 +3,7 @@
 namespace App\Offers\Actions;
 
 use App\Billing\Actions\RecordPayment;
+use App\Billing\FeeGate;
 use App\Billing\FeeTakers;
 use App\Billing\Invoice;
 use App\Billing\InvoiceState;
@@ -41,6 +42,7 @@ use Illuminate\Validation\ValidationException;
  * неоплаченный счёт сделки оплачен (`RecordPayment`, пока сделка идёт — вознаграждение встанет само), «Нет» — счета висят
  * («Оплаты → Нам должны»). Закрытие: вывоз, что ещё не начали, отменён («Вывоз не нужен»), стоит на нашей парковке —
  * выдача (`MarkSold`), иначе ТС у покупателя; сделка закрыта датой продажи, без уведомлений (давно проданная).
+ * Подбор не оплачен (25.12.2026, `Billing\FeeGate`) — договор, вывоз и ТС отмечаются так же, а сделка встаёт на «Оплату подбора».
  */
 final class MarkSoldDeal
 {
@@ -109,11 +111,11 @@ final class MarkSoldDeal
             // Снимок для «Вернуть сделку в работу» (`ReopenDeal`): что сделала именно она, то и откатывается.
             $snap = ['deal' => $deal->id, 'from' => $stage->id, 'place' => $offer->car_place?->value, 'payments' => []];
             // Долг держит только выставленный счёт («Нам должны» — по счетам, `DealDebt`): без него «долг» потерялся бы молча.
-            if ($managerPaid === false && $bills->isEmpty()) {
+            if ($managerPaid === false && $bills->isEmpty() && ! FeeGate::holds($deal)) {
                 throw ValidationException::withMessages(['deal' => 'Счёта менеджеру по сделке нет, долгу не на чем висеть: нужен счёт в «Деньгах» сделки или ответ «Да»']);
             }
             // Подбор отмечает только принимающий оплату подбора (08.12.2026, `FeeTakers`): у остальных «Да» оплачивает счёт за ТС, а
-            // подбор остаётся в «Нет оплаты подбора» — сделка закрыта, подбор не оплачен, это норма.
+            // подбор остаётся неоплаченным, и сделка встаёт на «Оплату подбора» (25.12.2026, `FeeGate`).
             $paying = $bills->filter(fn (Invoice $b) => FeeTakers::may($by, $b))->values();
             $feeLeft = $managerPaid && $paying->count() < $bills->count();
             if ($managerPaid) {
@@ -153,7 +155,16 @@ final class MarkSoldDeal
                 }
             }
 
-            $offer->log(OfferEventType::Note, $by, ['text' => self::summary($signed, $managerPaid, $managerPaid ? $paying : $bills, $run, $at, $feeLeft), 'sold' => $snap]);
+            // Закроется ли — уже после записи оплат: не оплачен подбор — вместо закрытия «Оплата подбора» (дверь — в `EnterStage`).
+            $held = $closes && FeeGate::holds($deal);
+            $closes = $closes && ! $held;
+            $end = $held ? FeeGate::PAY_STAGE : ($closes ? null : $run->stop->name);
+
+            $offer->log(OfferEventType::Note, $by, ['text' => self::summary($signed, $managerPaid, $managerPaid ? $paying : $bills, $run, $at, $feeLeft || $held, $end), 'sold' => $snap]);
+            // Уже стоит на подборе и он не оплачен — остаётся на нём, просьба об оплате живёт.
+            if ($held && FeeGate::isStep($stage)) {
+                return $deal->fresh();
+            }
             Requirement::closeOpen($deal, $stage->id, ['closed_by' => 'staff', 'by' => $by->id, 'exit' => 'Уже продана']);
             if ($run->stop->id !== $stage->id) {
                 ($this->place)($offer->fresh(), $run->stop, $by, payload: ['label' => 'Уже продана', 'undo' => false, ...($closes ? ['quiet' => true] : [])]);
@@ -173,7 +184,7 @@ final class MarkSoldDeal
     }
 
     /** «Уже продана 12.11: договор подписан, менеджер заплатил 120 000 ₽, поставщику оплачено. Сделка закрыта». */
-    private static function summary(bool $signed, ?bool $managerPaid, Collection $bills, FastForward $run, Carbon $at, bool $feeLeft = false): string
+    private static function summary(bool $signed, ?bool $managerPaid, Collection $bills, FastForward $run, Carbon $at, bool $feeLeft, ?string $end): string
     {
         $sum = (int) round($bills->sum(fn (Invoice $i) => $i->remaining()));
         $parts = array_filter([
@@ -183,6 +194,6 @@ final class MarkSoldDeal
             $run->passesSupplierPayout() ? 'поставщику оплачено' : null,
         ]);
 
-        return 'Уже продана '.$at->format('d.m').': '.implode(', ', $parts).'. '.($run->closes() ? 'Сделка закрыта' : 'Сделка встала на «'.$run->stop->name.'»');
+        return 'Уже продана '.$at->format('d.m').': '.implode(', ', $parts).'. '.($end === null ? 'Сделка закрыта' : 'Сделка встала на «'.$end.'»');
     }
 }

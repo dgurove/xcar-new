@@ -15,11 +15,17 @@
     $owed = (int) round($bills->sum(fn ($i) => $i->remaining()));
     $asksMoney = $bills->isNotEmpty() || ! $deal->agreed();
     $asksSupplier = MarkSoldDeal::asksSupplier($deal);
-    $line = function (bool $signed, bool $paid) use ($deal) {
+    // Подбор не оплачен — сделка не закроется, а встанет на «Оплату подбора» (25.12.2026, `Billing\FeeGate`); отметит оплату здесь же
+    // тот, кто принимает подбор, — тогда закроется: ответ на вопрос о деньгах и решает.
+    $held = \App\Billing\FeeGate::holds($deal);
+    $settles = $held && ($feeBills = \App\Billing\FeeGate::bills($deal))->isNotEmpty() && $feeBills->every(fn ($r) => $bills->contains('id', $r['invoice']->id));
+    $line = function (bool $signed, bool $paid) use ($deal, $held, $settles) {
         $run = MarkSoldDeal::run($deal, $signed, $paid);
 
         return match (true) {
             ! $run?->stop => 'Маршрут дальше не идёт, шаг придётся провести вручную',
+            $run->closes() && $settles => 'Все шаги отметятся, ТС у покупателя',
+            $run->closes() && $held => 'Все шаги отметятся, ТС у покупателя. Подбор не оплачен, сделка встанет на «'.\App\Billing\FeeGate::PAY_STAGE.'»',
             $run->closes() => 'Все шаги отметятся, сделка закроется, ТС у покупателя',
             $run->passed === [] => 'Сделка остаётся на «'.$run->stop->name.'»',
             default => 'Шаги до «'.$run->stop->name.'» отметятся, сделка встанет на нём',
@@ -39,9 +45,10 @@
                 <div class="text-sm text-ink-muted">{{ $deal->buyer?->shortName() ?? 'Без менеджера' }}@if ($deal->amount), <span class="text-ink">{{ Money::rub($deal->amount) }}</span>@endif</div>
             </div>
             @if ($asksMoney)
-                <div>
+                <div @if ($settles) data-controller="reveal" @endif>
                     <h3 class="list-head">Менеджер нам заплатил{{ $owed ? ', '.Money::rub($owed) : '' }}</h3>
-                    <x-ui.segment name="manager_paid" :options="['yes' => 'Да', 'no' => 'Нет, пусть висит долг']" :value="old('manager_paid')"/>
+                    <x-ui.segment name="manager_paid" :options="['yes' => 'Да', 'no' => 'Ещё нет']" :value="old('manager_paid')" :pick="$settles"/>
+                    @if ($settles)<p class="mt-3 text-sm text-ink-muted" data-reveal-target="pane" data-reveal-key="no" hidden>Сделка не закроется, встанет на «{{ \App\Billing\FeeGate::PAY_STAGE }}»</p>@endif
                     @error('manager_paid')<p class="field-error">{{ $message }}</p>@enderror
                 </div>
             @endif

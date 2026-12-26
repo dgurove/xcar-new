@@ -72,7 +72,7 @@
     // Город подписания (25.11.2026, вариант А): на шаге оплаты, когда впереди запись на подписание, — «1 Где будет подписание?»
     // над кнопкой документа об оплате, «2 Документ об оплате»; пока города нет — кнопка серая (`Deal::needsSigningCity`, сервер тоже).
     $payStage = $live ? $offer->position(\App\Workflow\Track::Sale)?->stage : null;
-    $cityHere = $payStage && $payStage->isPayStep() && ! $deal->contractSigned() && \App\Offers\Signing::routeBooks($payStage);
+    $cityHere = $payStage && $payStage->isPayStep() && ! \App\Billing\FeeGate::isStep($payStage) && ! $deal->contractSigned() && \App\Offers\Signing::routeBooks($payStage);
     $cityGap = $cityHere && $deal->needsSigningCity($payStage);
     // Сообщил об оплате, проверяем мы (07.12.2026, владелец выбрал вариант Б; `Offers\PaymentCheck`): счёт — «проверяем», документ —
     // строкой оплаты; ни города чипами, ни «Приложить ещё», ни «Наличными…»; город — строкой под счётом.

@@ -3,6 +3,7 @@
 namespace App\Billing\Listeners;
 
 use App\Billing\Events\PaymentClaimed;
+use App\Billing\FeeGate;
 use App\Billing\InvoiceState;
 use App\Billing\PaymentSource;
 use App\Offers\OfferEventType;
@@ -31,7 +32,8 @@ final class AdvanceOnClaim
         }
         // Р.О.С. (Альфа с НДС): дальше — наш перевод этих денег Альфе. По одной заявке «оплатил» шаг не идёт — иначе
         // «Наш ход: переведите» вставал раньше, чем деньги пришли на Р.О.С.; его откроет «Поступило» (`AdvanceOnPayment`).
-        if ($deal->schemeOf()->paysCar() && $deal->offer?->vendor?->pay_before_pickup) {
+        // На шаге подбора переводить поставщику нечего: заявка — на проверку, как у всех.
+        if ($deal->schemeOf()->paysCar() && $deal->offer?->vendor?->pay_before_pickup && ! FeeGate::stands($deal)) {
             return;
         }
         // Сообщил об оплате одного счёта, а другой (машина или доля) ещё не оплачен и не заявлен — шаг ждёт.

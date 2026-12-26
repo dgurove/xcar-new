@@ -2,10 +2,12 @@
 
 namespace App\Workflow;
 
+use App\Billing\FeeGate;
 use App\Offers\Deal;
 use App\Offers\Offer;
 use App\Offers\OfferEvent;
 use App\Offers\OfferEventType;
+use App\Offers\OfferState;
 use App\Support\ShowMemo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -180,6 +182,12 @@ final class Path
                 return $ladder;
             }
             $current = $next->first();
+            // Закрыть с неоплаченным подбором нельзя (25.12.2026, `Billing\FeeGate`): «Оплата подбора» видна впереди заранее.
+            if (FeeGate::ahead($deal) && $current->stages->contains(fn (Stage $s) => $s->offer_state === OfferState::Delivered)
+                && ($fee = $all->first(fn (Block $b) => $b->stages->contains(fn (Stage $s) => $s->name === FeeGate::PAY_STAGE)))
+                && ! $ladder->contains(fn (Block $b) => $b->name === $fee->name)) {
+                $ladder->push($fee);
+            }
             $seen[] = $current->id;
             $ladder->push($current);
         }

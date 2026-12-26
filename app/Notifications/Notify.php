@@ -12,6 +12,7 @@ use App\Billing\Events\PaymentClaimed;
 use App\Billing\Events\PaymentConfirmed;
 use App\Billing\Events\PaymentRecorded;
 use App\Billing\Events\PaymentRejected;
+use App\Billing\FeeGate;
 use App\Billing\Invoice;
 use App\Billing\InvoiceState;
 use App\Chats\AuthorKind;
@@ -368,7 +369,8 @@ final class Notify
             return;
         }
         // Альфа оплачена — теперь можно забирать (10.10.2026): тому, кто забирает, контакт и адрес.
-        if ($deal?->prepaid_at && $e->exit && $e->offer->vendor?->pay_before_pickup
+        // «Оплата получена» шага подбора — не она: ТС к тому времени давно забрали.
+        if ($deal?->prepaid_at && $e->exit && $e->offer->vendor?->pay_before_pickup && ! FeeGate::isStep($e->from)
             && in_array(mb_strtolower(trim($e->exit->label)), ['оплата получена', 'поставщику оплачено', mb_strtolower(Route::SUPPLIER_PAID)], true)) {
             $this->pickupOpened($deal->setRelation('offer', $e->offer));
         }

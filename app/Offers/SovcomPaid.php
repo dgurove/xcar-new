@@ -2,6 +2,7 @@
 
 namespace App\Offers;
 
+use App\Billing\FeeGate;
 use App\Billing\Listeners\AdvanceOnPayment;
 use App\Billing\Robot;
 use App\Logistics\Actions\SelfPickup;
@@ -73,6 +74,8 @@ final class SovcomPaid
         $paid = $deal->payStepPaid() || MoneyIn::closes($deal, $stage);
         if ($stage && self::picksUp($deal, $stage)) {
             $out[] = $stage->name.': «Автомобиль забрал»';
+        } elseif (FeeGate::isStep($stage) && FeeGate::holds($deal)) {
+            // Ждём подбор, а не деньги за ТС.
         } elseif ($stage?->isPayStep()) {
             $out[] = $stage->name.': «Оплатил, документ приложен»'.($paid ? ', «Оплата получена»' : '');
         } elseif ($stage?->isPayCheck() && $paid) {
@@ -128,6 +131,10 @@ final class SovcomPaid
                 $moved = true;
 
                 continue;
+            }
+            // Деньги за ТС пришли, а стоим на подборе — он оплачивается отдельно (25.12.2026, `FeeGate`).
+            if (FeeGate::isStep($stage) && FeeGate::holds($deal)) {
+                break;
             }
             if ($stage->isPayStep() && ($slip = $stage->payExit($deal))) {
                 $offer->log(OfferEventType::Note, null, ['text' => $note.', «Оплатил, документ приложен» отмечено за менеджера']);

@@ -121,6 +121,7 @@ final class DealTabs
         'Реквизиты для договора' => 'invoice',
         'Собираем заявку поставщику' => 'letter',
         'Оплата' => 'paying',
+        'Оплата подбора' => 'paying',
         'Расчёт с поставщиком' => 'payout',
         'Взяли под себя' => 'payout',
         'Оформляем на нас' => 'payout',
@@ -129,7 +130,7 @@ final class DealTabs
         'Оформление документов' => 'docs',
     ];
 
-    private const CACHE = 'deal-tabs:7';
+    private const CACHE = 'deal-tabs:8';
 
     /**
      * Вкладка и наш ли ход одной сделки по её шагу и делу. `$repricing` — вопрос переоценки ещё не закрыт (`RepriceFlow::for`,

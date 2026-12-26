@@ -51,7 +51,7 @@ final class Sovcombank extends Route
         $sale = $this->saleBlocks();
 
         // Порядок — порядок пути: лестница менеджера не возвращается к блоку, что стоит раньше текущего.
-        return [
+        return self::withFeeBlock([
             'sale' => $sale['sale'],
             // Покупателя называет поставщик (аукцион, свой покупатель) — дальше обычный путь сделки: блок перед «Получением» (01.12.2026).
             'insurer_buyer' => ['name' => 'Покупатель от поставщика', 'text' => 'Покупателя называет поставщик: свой или с аукциона'],
@@ -62,7 +62,7 @@ final class Sovcombank extends Route
             'agreement_garage' => ['name' => 'Взяли под себя', 'text' => 'Автомобиль взяли себе: оплачиваем его поставщику и оформляем документы на нас'],
             'won' => $sale['won'],
             'nobody' => $sale['nobody'],
-        ];
+        ]);
     }
 
     public function stages(): array
@@ -115,6 +115,7 @@ final class Sovcombank extends Route
             + self::originalsStage('supplier')
             + $this->insurerBuyer()
             + self::garageSegment(confirm: false)
+            + $this->selectionSegment('closed_won', block: 'fee')
             + $this->tail();
         $stages['garage_payment']['offer_state'] = 'sold';
         unset($stages['supplier_declined']);

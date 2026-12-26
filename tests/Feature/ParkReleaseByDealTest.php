@@ -144,6 +144,10 @@ class ParkReleaseByDealTest extends TestCase
         $pass = $vehicle->fresh()->dealPass();
         app(Release::class)($vehicle->fresh(), $this->keeper, now(), qr: ['pass' => $pass->code]);
 
+        // Подбор не оплачен — выдача сделку не закрывает, ждём на «Оплате подбора»; оплатили — закрылась сама (25.12.2026, `FeeGate`).
+        $this->assertSame('Оплата подбора', $offer->fresh()->stage()->name);
+        $fee = $deal->fresh()->issuedInvoices()->get()->first(fn ($i) => $i->remaining() > 0);
+        app(\App\Billing\Actions\RecordPayment::class)($fee, $this->admin, $fee->remaining(), now(), \App\Billing\PaymentSource::Bank);
         $this->assertSame(\App\Offers\DealState::Done, $deal->fresh()->state);
     }
 
