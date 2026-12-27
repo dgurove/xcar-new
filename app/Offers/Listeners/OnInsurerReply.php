@@ -425,10 +425,18 @@ final class OnInsurerReply
      * Ветку привязали к машине (11.12.2026, владелец по 0790/046/08674/26: Альфа 28.10 попросила реквизиты, 44 дня никто не видел):
      * разбор заводится в момент прихода письма (`queue`), а письмо ветки, которую к машине привязали позже (новая ветка, «Из писем»,
      * руками), мимо него. Зовёт `Thread::updated` при смене машины и `Threads::adoptOrphans`: письма ветки без разбора и без нашего
-     * ответа после них — в разбор, громко — только свежие, за сутки.
+     * ответа после них — в разбор, громко — только свежие, за сутки. Увели от машины или к другой — письма, ждавшие разбора у прежней
+     * сделки, с неё снимаются: задача по чужому письму висела бы, а у новой машины разбор не завёлся бы — он один на письмо (27.12.2026).
      */
     public static function thread(Thread $thread): void
     {
+        $gone = ReplyReview::open()->whereHas('message', fn ($q) => $q->where('thread_id', $thread->id))
+            ->when($thread->offer_id, fn ($q, $id) => $q->where('offer_id', '!=', $id))->with('deal.offer')->get();
+        $gone->each->delete();
+        foreach ($gone->pluck('deal')->filter(fn (?Deal $d) => $d?->isActive())->unique('id') as $left) {
+            ReplyReview::settleStep($left);
+            Disclose::publish($left);
+        }
         $deal = $thread->offer_id ? Deal::where('offer_id', $thread->offer_id)->active()->whereNotNull('buyer_id')->first() : null;
         if (! $deal) {
             return;

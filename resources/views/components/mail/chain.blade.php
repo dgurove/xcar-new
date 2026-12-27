@@ -8,9 +8,9 @@
      reply-open — редактор сразу открыт у письма, на которое отвечаем (с готовым текстом reply-text). candidate — этапы для
      заголовков. «Ч.2» того же письма — узел «Ещё файлы к письму» без текста. fold — разбор письма: раскрыты письмо-заявка и
      то, что ждёт ответа, прочие подряд свёрнуты в «Ещё N писем». read — id писем к прочтению (лента «Прочитать письма» в задачах): раскрыты
-     они, строкой рядом — наше письмо до и после каждого, прочие — «Ещё N писем»; прокрутки к фокусу нет. closed — все свёрнуты. context — pane или window
+     они, строкой — beside (наши рядом, `ReadLetters::card`), прочие — «Ещё N писем»; прокрутки к фокусу нет. closed — все свёрнуты. context — pane или window
      (x-mail.letter-menu). --}}
-@props(['messages', 'base' => '/mail', 'candidate' => null, 'reply' => false, 'subjects' => false, 'focus' => true, 'replyOpen' => false, 'replyText' => null, 'fold' => false, 'read' => [], 'newest' => true, 'closed' => false, 'context' => 'window', 'car' => true])
+@props(['messages', 'base' => '/mail', 'candidate' => null, 'reply' => false, 'subjects' => false, 'focus' => true, 'replyOpen' => false, 'replyText' => null, 'fold' => false, 'read' => [], 'beside' => [], 'newest' => true, 'closed' => false, 'context' => 'window', 'car' => true])
 @php
     use App\Mail\Chains\NodeTitle;
     use App\Mail\Extraction\Intent;
@@ -49,14 +49,7 @@
     $service = fn (Message $m) => ! in_array($m->id, $staged, true) && in_array($m->intent, [Intent::Auto->value, Intent::Billing->value], true);
     // Разбор письма: на виду только письмо-заявка, то, что ждёт ответа, и то, на чём стоит фокус.
     $keep = $fold ? (array_values(array_filter(array_unique([$candidate?->message_id, ...$asks, $focusId]))) ?: array_filter([$lastId])) : [];
-    if ($read) {
-        $keep = $read;
-        foreach ($messages->whereIn('id', $read) as $m) {
-            $keep[] = $messages->last(fn (Message $x) => $own($x) && $x->date_at < $m->date_at)?->id;
-            $keep[] = $messages->first(fn (Message $x) => $own($x) && $x->date_at > $m->date_at)?->id;
-        }
-    }
-    $hidden = fn (Message $m) => $read ? ! in_array($m->id, $keep, true) : $m->id !== $focusId && ($service($m) || ($fold && ! in_array($m->id, $keep, true)));
+    $hidden = fn (Message $m) => $read ? ! in_array($m->id, [...$read, ...$beside], true) : $m->id !== $focusId && ($service($m) || ($fold && ! in_array($m->id, $keep, true)));
     $continued = NodeTitle::continued($messages);
     // Группы: письмо или пачка свёрнутых подряд (служебные, а при fold — и всё, что не на виду).
     $nodes = [];
@@ -68,8 +61,8 @@
         }
         $nodes[] = $hidden($m) ? ['service' => $service($m), 'items' => [$m]] : $m;
     }
-    // Одно служебное письмо подряд — обычный узел; при fold свёрнутое остаётся свёрнутым и в одиночку.
-    $nodes = array_map(fn ($n) => is_array($n) && count($n['items']) === 1 && ! $fold ? $n['items'][0] : $n, $nodes);
+    // Одно служебное письмо подряд — обычный узел; при fold свёрнутое остаётся свёрнутым и в одиночку (в ленте чтения — строкой).
+    $nodes = array_map(fn ($n) => is_array($n) && count($n['items']) === 1 && (! $fold || $read) ? $n['items'][0] : $n, $nodes);
     if ($newest) {
         // Свежие сверху — и внутри свёрнутой пачки служебных тоже.
         $nodes = array_map(fn ($n) => is_array($n) ? ['service' => $n['service'], 'items' => array_reverse($n['items'])] : $n, array_reverse($nodes));

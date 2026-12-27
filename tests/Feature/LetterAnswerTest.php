@@ -285,6 +285,78 @@ class LetterAnswerTest extends TestCase
         $this->assertNotSame('replied', $deal->fresh()->offer->position(Track::Sale)->letterStatus());
     }
 
+    /** Шаг отпускает только последний ответ: прочитали прежнее письмо — новое без разбора остаётся задачей и лентой. */
+    public function test_reading_old_letter_keeps_newer_one(): void
+    {
+        $deal = $this->deal();
+        app(EnterStage::class)($deal->offer->fresh(), $this->stage($deal, 'Документы поставщику'));
+        $old = $this->letter($deal, 'Из залога вывели');
+        $old->forceFill(['date_at' => now()->subHour()])->save();
+        $new = $this->letter($deal, 'Спасибо, приняли', review: false);
+        Message::query()->update(['parse_state' => 'parsed']);
+        $deal->fresh()->offer->position(Track::Sale)->update(['waits_for' => 'us', 'payload' => ['letter_at' => now()->subDay()->toIso8601String(), 'reply_at' => now()->toIso8601String()]]);
+        $status = fn () => $deal->fresh()->offer->position(Track::Sale)->letterStatus();
+        $all = fn () => $this->actingAs($this->admin)->post(self::CRM.'/tasks/letters/read', ['letters' => [$old->id]])->assertRedirect();
+        $all();
+        $all();
+        $this->assertSame('replied', $status(), 'новое письмо не читали');
+        $this->sync();
+        $this->assertSame([$new->id], \App\Offers\ReadLetters::letters(collect([$this->task($deal)]))->pluck('1.id')->all());
+        // В окне машины «Прочитано» у письма без разбора — тоже отпускает шаг.
+        $this->actingAs($this->admin)->post(self::CRM.'/work/deals/'.$deal->id.'/reviews/done?read=1&message='.$new->id)->assertRedirect();
+        $this->assertNotSame('replied', $status());
+    }
+
+    /** Карточки ниже первых грузятся своим адресом: пересылка сотрудника без разбора — тоже. «Ч.2» — вместе с текстом письма. */
+    public function test_reading_feed_cards_load_on_their_own(): void
+    {
+        $deal = $this->deal();
+        $this->admin->forceFill(['email' => 'katya@mail.ru'])->save();
+        app(EnterStage::class)($deal->offer->fresh(), $this->stage($deal, 'Документы поставщику'));
+        $deal->fresh()->offer->position(Track::Sale)->update(['waits_for' => 'us', 'payload' => ['letter_at' => now()->subDay()->toIso8601String(), 'reply_at' => now()->toIso8601String()]]);
+        $first = $this->letter($deal, 'Добрый день, акт прикладываю', review: false);
+        $second = $this->letter($deal, 'Добрый день, акт прикладываю', review: false);
+        $second->forceFill(['from_email' => 'katya@mail.ru', 'parsed' => ['fields' => ['sender' => ['value' => 'expert@sovcomins.ru']]], 'date_at' => now()->addMinute()])->save();
+        Message::query()->update(['parse_state' => 'parsed']);
+        $this->sync();
+        $cars = \App\Offers\ReadLetters::of(collect([$this->task($deal)]));
+        $this->assertCount(1, $cars);
+        $this->actingAs($this->admin);
+        $html = view('tasks.letters', ['whose' => $this->admin->id, 'cars' => collect(range(1, 5))->map(fn () => $cars[0])])->render();
+        $this->assertSame(1, preg_match('#loading="lazy" src="([^"]+)"#', $html, $m));
+        $this->actingAs($this->admin)->get(self::CRM.$m[1])->assertOk()->assertSee('car-pill', false)->assertDontSee('Вернуть');
+
+        $second->forceFill(['from_email' => $first->from_email, 'parsed' => null])->save();
+        $card = \App\Offers\ReadLetters::card($deal->offer->fresh(), collect([$second->fresh()]), $this->admin);
+        $this->assertEqualsCanonicalizing([$first->id, $second->id], $card['open']);
+    }
+
+    /** Без раздела «Почта» переписка закрыта: в карточке письмо и наше рядом, парковка и прочие письма — нет. */
+    public function test_reading_feed_without_mail_access(): void
+    {
+        $deal = $this->deal();
+        $far = $this->letter($deal, 'Давнее письмо поставщика', review: false);
+        $far->forceFill(['date_at' => now()->subDays(5)])->save();
+        $ours = $this->letter($deal, 'Подскажите, залог сняли?', review: false);
+        $ours->forceFill(['direction' => 'out', 'from_email' => 'deal@xcar.ru', 'date_at' => now()->subDay()])->save();
+        $read = $this->letter($deal, 'Из залога вывели');
+        $moder = User::create(['name' => 'Без почты', 'phone' => '79000000009', 'roles' => [Role::Moderator], 'approved_at' => now()]);
+        $ids = fn (User $u) => \App\Offers\ReadLetters::card($deal->offer->fresh(), collect([$read]), $u)['messages']->pluck('id')->all();
+        $this->assertSame([$ours->id, $read->id], $ids($moder));
+        $this->assertSame([$far->id, $ours->id, $read->id], $ids($this->admin));
+    }
+
+    /** Ветку увели от машины — письмо с её сделки снимается, задача не висит. */
+    public function test_unlinked_thread_leaves_the_deal(): void
+    {
+        $deal = $this->deal();
+        $letter = $this->letter($deal, 'Из залога вывели');
+        $letter->thread->update(['offer_id' => null, 'unlinked_at' => now()]);
+        $this->assertFalse(ReplyReview::where('message_id', $letter->id)->exists());
+        $this->sync();
+        $this->assertNull($this->task($deal));
+    }
+
     /** Переоценка в задаче — суммами и в какую сторону: по «Решить по переоценке» снижение на миллион не видно. */
     public function test_reprice_task_names_the_price(): void
     {

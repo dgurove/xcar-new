@@ -209,7 +209,7 @@ export default class extends Controller {
         };
         document.addEventListener('turbo:morph', this.onMorphed);
         this.rowsSeen = new MutationObserver((records) => {
-            if (records.some((r) => [...r.addedNodes].some((n) => n.nodeType === 1 && n.matches('[data-detail-key]')))) this.mark();
+            if (records.some((r) => [...r.addedNodes].some((n) => n.nodeType === 1 && (n.matches('[data-detail-key]') || n.querySelector('[data-detail-key]'))))) this.mark();
             this.follow(records);
         });
         this.element.querySelectorAll('.split-main').forEach((main) => this.rowsSeen.observe(main, { childList: true, subtree: true }));

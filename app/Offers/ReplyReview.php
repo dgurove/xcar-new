@@ -121,11 +121,31 @@ class ReplyReview extends Model
             ->replyHandled(note: 'Вопрос поставщика показали менеджеру');
     }
 
-    /** Писем на разборе не осталось — ответ на письмо шага разобран, снова ждём поставщика (`Position::replyHandled`). */
-    public static function settleStep(Deal $deal): bool
+    /**
+     * Писем на разборе не осталось — ответ на письмо шага разобран, снова ждём поставщика (`Position::replyHandled`). Последний ответ без
+     * разбора («Спасибо», объявление) ещё не читали — шаг держим: закрыли прежнее письмо, а не его (27.12.2026). `$seen` — письмо, что
+     * прочитали сейчас, а разбора у него нет.
+     */
+    public static function settleStep(Deal $deal, ?Message $seen = null): bool
     {
-        return ! self::pending()->where('deal_id', $deal->id)->exists()
-            && (bool) $deal->offer->unsetRelation('positions')->position(\App\Workflow\Track::Sale)?->setRelation('offer', $deal->offer)->replyHandled();
+        $offer = $deal->offer->unsetRelation('positions');
+        $position = $offer->position(\App\Workflow\Track::Sale)?->setRelation('offer', $offer);
+        if ($position?->letterStatus() !== 'replied' || self::pending()->where('deal_id', $deal->id)->exists()) {
+            return false;
+        }
+        $last = SupplierLetters::stepReply($offer);
+
+        return (! $last || $last->is($seen) || self::read($deal, $last)) && $position->replyHandled();
+    }
+
+    /** Письмо или его двойник из другого ящика (сутки, `Mail\Twins`) уже разобрали. */
+    private static function read(Deal $deal, Message $letter): bool
+    {
+        $key = \App\Mail\Twins::key($letter);
+
+        return self::where('deal_id', $deal->id)->where('state', '!=', self::PENDING)->with('message.attachments')->get()
+            ->contains(fn (self $r) => $r->message_id === $letter->id || ($r->message && \App\Mail\Twins::key($r->message) === $key
+                && $r->message->date_at?->diffInHours($letter->date_at, true) <= 24));
     }
 
     /** Менеджер ответил в чате сделки — вопросы поставщика снова у сотрудника, со словами менеджера (`managerSaid`). */

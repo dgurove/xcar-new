@@ -619,7 +619,7 @@ class Position extends Model
     /** Ответ на письмо шага без разбора («Спасибо» и прочее, что `queue` не заводит): тема — по последнему письму поставщика. */
     private function stepReplyTodo(\Closure $todo): array
     {
-        $letter = \App\Offers\SupplierLetters::replies($this->offer, $this->letterAt() ?? $this->entered_at)->first();
+        $letter = \App\Offers\SupplierLetters::stepReply($this->offer);
         $topic = $letter ? LetterTopic::of($letter, $this->offer) : LetterTopic::Read;
 
         return [...$todo('reply:'.$topic->value, $topic->task(), $topic->rank(), $this->replyAt(), ['label' => 'Открыть', 'letters' => '/offers/'.$this->offer->number.'/letters']), 'letter' => $letter];

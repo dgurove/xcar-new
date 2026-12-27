@@ -12,7 +12,7 @@
                 @if ($loop->index < 4)
                     <x-task.letter-card :card="\App\Offers\ReadLetters::card($car['offer'], $car['letters'], auth()->user())" :class="$line"/>
                 @else
-                    <turbo-frame id="read-letter-{{ $car['offer']->id }}" class="block {{ $line }}" loading="lazy" src="/tasks/letters/{{ $car['offer']->number }}?letters={{ $car['letters']->pluck('id')->implode(',') }}"><div class="surface-group mail-pane min-h-96"><x-ui.skeleton :rows="4"/></div></turbo-frame>
+                    <turbo-frame id="read-letter-{{ $car['offer']->id }}" class="block {{ $line }}" loading="lazy" src="/tasks/letters/{{ $car['offer']->number }}?letters={{ $car['letters']->pluck('id')->implode(',') }}"><div class="surface-group mail-pane min-h-96" data-detail-key="{{ $car['offer']->number }}"><x-ui.skeleton :rows="4"/></div></turbo-frame>
                 @endif
             @endforeach
             @if ($ids->count() > 1)

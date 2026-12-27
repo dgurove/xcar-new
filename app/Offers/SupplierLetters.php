@@ -81,6 +81,21 @@ final class SupplierLetters
     }
 
     /**
+     * Ответ на письмо шага, который ждёт прочтения (`Position::letterStatus` — `replied`): самый новый; разобран прежде, а отметка у шага
+     * осталась — всё равно он (закрыли до 27.12.2026, когда шаг не отпускался). Одна дверь: задача, лента «Прочитать письма», `settleStep`.
+     */
+    public static function stepReply(Offer $offer): ?Message
+    {
+        $position = $offer->position(Track::Sale);
+        if ($position?->letterStatus() !== 'replied') {
+            return null;
+        }
+        $since = $position->letterAt() ?? $position->entered_at;
+
+        return self::replies($offer, $since)->first() ?? self::replies($offer, $since, handled: false)->first();
+    }
+
+    /**
      * Ответ на наше письмо шага, а не на доп. запрос (ПТС, осмотр — `ExtraRequest::only`): в ветке письма шага — да; в ветке, где мы
      * писали только доп. запрос, — нет (`MarkSupplierLetter::replyAfter` так считал с 25.11.2026, приход письма — нет; одна дверь).
      */
