@@ -142,7 +142,6 @@
                 </div>
             @endif
             @if ($carShown || $feeShown)
-            <h2 class="box-title">{{ ($due && ! ($carDone && (! $feeShown || $feeDone))) || $carOwes || $feePay ? 'К оплате' : 'Оплата' }}</h2>
             <div class="list">
                 @if ($carShown)
                 <x-deal.pay-row :id="$carId" name="ТС" title="Оплата ТС" :wait="$carWait" :ways="$carWays" :until="$carUntil" :late="$carUntil && $carUntil->isBefore(today())" :done="$carDone" :open="$carOpen"

@@ -213,7 +213,7 @@ class GarageBuyerTest extends TestCase
         $n = $offer->fresh()->number;
         $this->actingAs($this->buyer)->put(self::SITE.'/deals/'.$deal->id.'/contract', ['buyer_id' => 'me'])->assertSessionHasNoErrors();
         $this->assertSame($this->buyer->id, \App\Offers\DealContract::for($deal->fresh())->buyer_user_id);
-        $this->actingAs($this->buyer)->get(self::SITE.'/garage/cars/'.$n)->assertOk()->assertSee('К оплате', false);
+        $this->actingAs($this->buyer)->get(self::SITE.'/garage/cars/'.$n)->assertOk()->assertSee('id="money"', false)->assertSee('pay-line', false);
 
         // Оплачено по старой цене, цены продажи нет — команда ставит её из оплаты, договор встаёт на неё же.
         $this->actingAs($this->buyer)->put(self::SITE.'/garage/cars/'.$n.'/sale-price', ['sale_price' => '1 000 000', 'sale_commission' => '0'])->assertSessionHasNoErrors();
