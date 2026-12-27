@@ -15,10 +15,14 @@ const screens = [
     [3, 'logistics', ['/']],
     [3, 'tasks', ['/']],
 ];
+// PART=2/6 — своя доля экранов: доли гоняют рядом, иначе весь обход идёт минуты
+const [part, parts] = (process.env.PART || '1/1').split('/').map(Number);
+let at = 0;
+for (const s of screens) s[2] = s[2].filter(() => at++ % parts === part - 1);
 const widths = process.env.WIDTHS ? process.env.WIDTHS.split(',').map(Number) : [390, 1440];
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
 const doors = new Map();
-for (const width of widths) for (const [user, host, paths] of screens) {
+for (const width of widths) for (const [user, host, paths] of screens.filter((s) => s[2].length)) {
     const ctx = await browser.newContext({ viewport: { width, height: 844 }, deviceScaleFactor: 2, hasTouch: width < 768, isMobile: width < 768, serviceWorkers: 'block' });
     const page = await ctx.newPage();
     await page.goto(`http://xcar.localhost:${port}/dev/login/${user}`);
@@ -27,7 +31,7 @@ for (const width of widths) for (const [user, host, paths] of screens) {
         await page.goto(base + path).catch(() => {});
         await page.waitForTimeout(1300);
         const rows = await page.evaluate(() => {
-            const SMALL = /^i-(xmark|plus|checkmark|chevron|arrow|minus|line-3-horizontal(-s|$))/;
+            const SMALL = /^i-(xmark|plus-s|checkmark-(s\d|semibold|checkmark)|chevron|arrow-(up|down|left)-(s\d|semibold|right-(s\d|semibold)|left-(s\d|semibold|and-arrow)|arrow|and-right)|line-3-horizontal-s)/;
             const out = [];
             for (const svg of document.querySelectorAll('svg.i')) {
                 const use = svg.querySelector('use');
@@ -65,6 +69,9 @@ for (const width of widths) for (const [user, host, paths] of screens) {
                     const bs = getComputedStyle(btn);
                     const bg = bs.backgroundColor;
                     row.plate = !(bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent') || bs.boxShadow !== 'none' || !!btn.parentElement?.closest('.bar-group, .header-glass');
+                    // плашка с одной кнопкой — ровный круг, как «×» рядом (27.12.2026: поля капсулы делали её овалом 48×44)
+                    const pl = btn.closest('.bar-group'), pr = pl?.getBoundingClientRect();
+                    if (pl && [...pl.querySelectorAll('.bar-btn')].filter((e) => e.offsetWidth).length === 1 && Math.abs(pr.width - pr.height) > 0.75) row.oval = `${pr.width.toFixed(1)}×${pr.height.toFixed(1)}`;
                 } else {
                     row.font = parseFloat(getComputedStyle(svg.parentElement).fontSize);
                     row.ratio = Math.max(ink.w, ink.h) / row.font;
@@ -79,9 +86,10 @@ for (const width of widths) for (const [user, host, paths] of screens) {
             d.n++; d.rows.push(row); d.where.add(`${width} ${host}${path}`);
             const bad = [];
             if (row.only) {
-                const lo = row.small ? 0.3 : 0.4, hi = 0.62;
+                const lo = row.small ? 0.3 : 0.4, hi = row.small ? 0.45 : 0.62;
                 if (row.ratio < lo) bad.push(`мелко ${row.ratio.toFixed(2)}`);
                 if (row.ratio > hi) bad.push(`крупно ${row.ratio.toFixed(2)}`);
+                if (row.oval) bad.push(`овал ${row.oval}`);
                 if (Math.hypot(row.dx, row.dy) > 0.75) bad.push(`сдвиг ${row.dx.toFixed(1)},${row.dy.toFixed(1)}`);
             } else if (row.small ? row.ratio < 0.55 || row.ratio > 1.1 : row.ratio < 0.85 || row.ratio > 1.6) bad.push(`к кеглю ${row.ratio.toFixed(2)}`);
             if (bad.length) d.flags.push(`${row.id} ${bad.join(' ')} (${Math.round(row.w)}×${Math.round(row.h)}, поле ${Math.round(row.box)}) ${width} ${host}${path}`);

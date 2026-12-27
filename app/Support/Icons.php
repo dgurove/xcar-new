@@ -76,7 +76,7 @@ final class Icons
      */
     private const SMALL = ['chevron.right', 'chevron.left', 'chevron.up', 'chevron.down', 'chevron.up.chevron.down', 'xmark', 'plus',
         'checkmark', 'checkmark+checkmark@6', 'arrow.up', 'arrow.down', 'arrow.up.right', 'arrow.down.left', 'arrow.up.arrow.down',
-        'arrow.left.arrow.right', 'arrow.left.and.right', 'line.3.horizontal'];
+        'arrow.left.arrow.right', 'arrow.left.and.right', 'arrow.up.left.and.arrow.down.right', 'line.3.horizontal'];
 
     /**
      * Символ SF, толщина и свой масштаб (null — оптический размер символа) для смысла в весе: `fill` — залитый `имя.fill` (у залитого по умолчанию — он сам), `bold` — тот же

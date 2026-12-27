@@ -3960,10 +3960,12 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* Стрелки ‹ › полосы — узкие: высота та же, ширина меньше (место счётчику и состоянию). */
   .bar-btn.bar-btn-s { width: 1.75rem; }
   @media (pointer: coarse) { .bar-btn.bar-btn-s { width: 2rem; } }
-  /* Кнопки полосы окна — плашками, как панель iOS 26: `.bar-group` капсулой, «×» отдельным кружком. */
-  .bar-group { display: inline-flex; align-items: center; height: var(--btn-s); padding-inline: .125rem; border-radius: var(--radius-pill); @apply surface-control; }
+  /* Кнопки полосы окна — плашками, как панель iOS 26: `.bar-group` капсулой, «×» отдельным кружком. Поля у капсулы нет: с одной
+     кнопкой она ровный круг, как «×». Значок — от роста кнопки, у узких стрелок он тот же, что у соседей. */
+  .bar-group { display: inline-flex; align-items: center; height: var(--btn-s); border-radius: var(--radius-pill); @apply surface-control; }
   .bar-group--tools:not(:has(.bar-btn)) { display: none; }
-  .bar-group .bar-btn, .bar-solo { --b: var(--btn-s); color: var(--control-ink); }
+  .bar-group .bar-btn, .bar-solo { --b: var(--btn-s); --b-i: 58cqh; color: var(--control-ink); }
+  .bar-group .bar-btn.bar-btn-s { width: 2rem; }
   .bar-solo { @apply surface-control; }
   /* Кнопки снизу окна — парящей плашкой: письмо (`x-mail.dock`) и просмотр документа. Пальцу 52, мышью 44. */
   .dock { @apply surface-glass; display: flex; padding-inline: .375rem; border-radius: var(--radius-pill); pointer-events: auto; }
@@ -3975,7 +3977,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   @media (pointer: coarse) {
     .bar-group { height: var(--hit); }
     .bar-group .bar-btn, .bar-solo { --b: var(--hit); }
-    .bar-group .bar-btn.bar-btn-s { width: 2.5rem; }
+    .bar-group .bar-btn.bar-btn-s { width: 2.625rem; }
   }
   .detail-body { @apply px-4 pb-4 pt-1; }
   /* Заготовка листа по форме карточки; блик один на всю заготовку и едет transform. */
@@ -4140,7 +4142,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .detail-status { margin-inline: auto; min-width: 0; padding-inline: .25rem; text-align: center; line-height: 1.2; text-wrap: balance; }
   .detail-bar.detail-bar--sides { display: grid; grid-template-columns: 1fr auto 1fr; }
   .detail-side { display: flex; align-items: center; gap: .25rem; min-width: max-content; }
-  .detail-side--end { justify-content: flex-end; }
+  .detail-side--end { justify-content: flex-end; gap: .5rem; }
   /* Состояние в полосе окна — как заголовок экрана iOS посередине: 15 полужирным цветом текста. */
   .detail-status .state { white-space: normal; display: inline; @apply text-base; font-weight: 600; color: var(--color-ink); }
   .surface-park .detail-marks .vincode > svg, .surface-logistics .detail-marks .vincode > svg { display: none; }

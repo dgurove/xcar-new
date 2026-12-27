@@ -11,7 +11,7 @@ export const ICONS = {
     'more': ['i-ellipsis-s116', '0 0 28.02 28.02'],
     'open-in': ['i-arrow-up-forward-app-s103', '0 0 31.55 31.55'],
     'out': ['i-arrow-up-right-semibold-s85', '0 0 38.24 38.24'],
-    'fullscreen': ['i-arrow-up-left-and-arrow-down-right-s102', '0 0 31.86 31.86'],
+    'fullscreen': ['i-arrow-up-left-and-arrow-down-right-s85', '0 0 38.24 38.24'],
     'drag': ['i-line-3-horizontal-s85', '0 0 38.24 38.24'],
     'sort': ['i-arrow-up-arrow-down-s85', '0 0 38.24 38.24'],
     'asc': ['i-arrow-up-s85', '0 0 38.24 38.24'],
