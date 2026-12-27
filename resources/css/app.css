@@ -3729,7 +3729,6 @@ html.is-refreshing .load-line { visibility: hidden; }
   .alert-acts.is-stack { flex-direction: column; }
   /* Заголовок высокого окна переносится целиком; «‹» и «×» — по первой строке. */
   .sheet-bar .sheet-title { padding-top: .5rem; @apply text-base; font-weight: 600; overflow-wrap: anywhere; }
-  @media (pointer: coarse) { .sheet-bar .sheet-title { padding-top: .75rem; } }
   .sheet-bar .sheet-h { min-width: 0; flex: 1 1 auto; font-size: 1.25rem; line-height: 1.5625rem; font-weight: 600; overflow-wrap: anywhere; }
   @media (min-width: 640px) { .sheet-tall .sheet-back { display: none; } .sheet-tall.sheet-compact { max-width: 28rem; } }
   @keyframes sheet-up   { from { translate: 0 100%; } }
@@ -3828,10 +3827,8 @@ html.is-refreshing .load-line { visibility: hidden; }
     :is(.sheet-steady, .sheet-steady-phone, .sheet-picking:not(.sheet-tall)):modal { height: calc(var(--vv-h, 100dvh) - var(--sheet-gap)); }
   }
   @media (min-width: 640px) { .sheet-steady { height: min(40rem, calc(100dvh - 4rem)); } }
-  /* «×» окна — парящим кружком с толстым крестом. */
+  /* «×» и «‹» окна — кружком 36, как кнопки полосы окна; пальцу 44 даёт зона касания `icon-btn`. */
   .sheet-close { @apply icon-btn surface-glass; }
-  /* Пальцу — 44 px (у окна писем «‹» единственный способ закрыть, под часами). */
-  @media (pointer: coarse) { .sheet-close { --b: var(--hit); } }
   /* Клавиатура на телефоне: лист целиком над ней (--vv-h из keyboard.js). */
   @media (max-width: 639.98px) {
     html.kb-open .sheet:modal { --sheet-gap: .75rem; }
@@ -3974,11 +3971,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   @media (pointer: fine) { .dock-btn { --b: var(--dock-b, var(--hit)); } }
   /* Кнопка плашки со словом: «Это… ⌄» у документа из чата. */
   .dock-btn.dock-word { display: inline-flex; gap: .25rem; width: auto; container-type: normal; --b-i: 1rem; padding-inline: .75rem .5rem !important; font-size: var(--text-base); white-space: nowrap; }
-  @media (pointer: coarse) {
-    .bar-group { height: var(--hit); }
-    .bar-group .bar-btn, .bar-solo { --b: var(--hit); }
-    .bar-group .bar-btn.bar-btn-s { width: 2.625rem; }
-  }
+  @media (pointer: coarse) { .bar-group .bar-btn.bar-btn-s { width: var(--btn-s); } }
   .detail-body { @apply px-4 pb-4 pt-1; }
   /* Заготовка листа по форме карточки; блик один на всю заготовку и едет transform. */
   .detail-blank .detail-body { position: relative; overflow: hidden; }
