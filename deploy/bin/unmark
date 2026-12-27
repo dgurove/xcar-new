@@ -30,8 +30,8 @@
 # модели или onnxruntime — кадр без дочистки, как раньше.
 #
 # Есть ли знак, решает сила k: при найденном месте k — во сколько раз знак на кадре сильнее записанного в реестре.
-# Свой знак даёт k ≈ 1 (на 11 кадрах черновика 89 — 1,00…1,05), чистый кадр — около нуля. Только 0,6 ≤ k ≤ 1,5 —
-# снимаем, иначе кадр не трогаем: снятие несуществующего знака впечатало бы в кадр тёмный негатив логотипа.
+# Свой знак даёт k ≈ 1 (на 11 кадрах черновика 89 — 1,00…1,05), чистый кадр — около нуля. 0,6 ≤ k ≤ 1,5 — снимаем,
+# до 2,6 — снимаем с усилением (тот же логотип плотнее), иначе кадр не трогаем: снятие несуществующего знака впечатало бы в кадр тёмный негатив логотипа.
 import faulthandler
 import json
 import math
@@ -50,6 +50,7 @@ cv2.setNumThreads(1)
 SS = 4  # суперсэмплинг растеризации: край логотипа с точностью до четверти пикселя
 SEARCH = 4  # на сколько пикселей уточняется место от правила площадки
 K_MIN, K_MAX = 0.6, 1.5
+K_DENSE = 2.6  # знак плотнее любого в реестре (площадка сменила логотип): снимается ближайшим с усилением k
 SEARCH_CHOSEN, K_MIN_CHOSEN, K_MAX_CHOSEN = 12, 0.3, 2.0  # знак выбрал человек
 SCALES_CHOSEN = tuple(1 + d / 100 for d in range(-6, 7))  # и масштаб ±6 %: кадр могли обрезать
 
@@ -464,25 +465,39 @@ def remove(folder, src, dst, only=None, polish=True, turns=False):
     for turn, back in ((None, None),) + (TURNS if turns else ()):
         frame = img if turn is None else cv2.rotate(img, turn)
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY).astype(np.float32)
+        # Знаков одной площадки бывает несколько (логотип Мигторга на 22 % и на 33 %): место у них одно, плотность разная.
+        # Берётся тот, чья сила ближе к своей (k ≈ 1), а не первый в пределах допуска.
+        fits, dense = [], []
         for mark in marks:
             at = locate(gray, mark, search=search, scales=scales)
             if at is None:
                 continue
             h, w = at['alpha'].shape
-            crop = gray[at['iy']:at['iy'] + h, at['ix']:at['ix'] + w]
-            k = strength(crop, at['alpha'], mark.white)
+            k = strength(gray[at['iy']:at['iy'] + h, at['ix']:at['ix'] + w], at['alpha'], mark.white)
             if lo <= k <= hi:
-                out = unmark(frame, mark, at)
-                r = time.time()
-                out, refined = refine(out, at, folder) if polish else (out, False)
-                if back is not None:
-                    out = cv2.rotate(out, back)
-                ok = cv2.imwrite(str(dst), out, [cv2.IMWRITE_JPEG_QUALITY, 95])
-                if not ok:
-                    raise ValueError(f'не записался {dst}')
-                return {'mark': mark.name, 'k': round(k, 3), 'x': round(at['x'], 2), 'y': round(at['y'], 2),
-                        's': round(at['s'], 4), 'refined': refined, 'refine_ms': int((time.time() - r) * 1000) if refined else None,
-                        'turned': turn is not None, 'ms': int((time.time() - t) * 1000)}
+                fits.append((abs(math.log(k)), mark, at, k))
+            elif only is None and hi < k <= K_DENSE:
+                dense.append((k, mark, at))
+        # Плотнее всех известных — тот же логотип с другой прозрачностью (27.12.2026, Тонар 4929/046/00515/26: знак на 33 % дал
+        # k = 1,8, вышел за допуск, и 33 кадра остались со знаком). На 102 чистых кадрах такой силы не было ни разу; одиночное
+        # ложное снятие у лота возвращает `MigtorgMarks`.
+        if not fits and dense:
+            k, mark, at = min(dense, key=lambda d: d[0])
+            at['alpha'] = np.minimum(at['alpha'] * k, 0.95)
+            fits.append((0, mark, at, k))
+        if fits:
+            _, mark, at, k = min(fits, key=lambda f: f[0])
+            out = unmark(frame, mark, at)
+            r = time.time()
+            out, refined = refine(out, at, folder) if polish else (out, False)
+            if back is not None:
+                out = cv2.rotate(out, back)
+            ok = cv2.imwrite(str(dst), out, [cv2.IMWRITE_JPEG_QUALITY, 95])
+            if not ok:
+                raise ValueError(f'не записался {dst}')
+            return {'mark': mark.name, 'k': round(k, 3), 'x': round(at['x'], 2), 'y': round(at['y'], 2),
+                    's': round(at['s'], 4), 'refined': refined, 'refine_ms': int((time.time() - r) * 1000) if refined else None,
+                    'turned': turn is not None, 'ms': int((time.time() - t) * 1000)}
     return {'mark': None, 'ms': int((time.time() - t) * 1000)}
 
 

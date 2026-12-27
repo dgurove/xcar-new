@@ -17,7 +17,7 @@ use Throwable;
 /**
  * Снять чужой знак площадки с уже загруженных фото предложений (новые снимает приём фото сам); `--undo` — вернуть.
  * `--migtorg` (21.11.2026, Lada Vesta № 3952: «оригиналы» Мигторга со знаком, приём их не проверял) — живые машины с кадрами
- * Мигторга: первые три кадра проверяются, знак есть — снимается со всех; без `--apply` — только список.
+ * Мигторга: восемь кадров лота проверяются, знак есть — снимается со всех; без `--apply` — только список.
  */
 class UnmarkPhotos extends Command
 {
@@ -60,7 +60,7 @@ class UnmarkPhotos extends Command
 
     /**
      * Живые машины (черновик, галерея, продажа, гараж, идущие сделки) с кадрами Мигторга. Есть снятые — итог по лоту
-     * (`MigtorgMarks::settle`: ложные назад, у лота со знаком — остальные с поворотом). Снятых нет — первые три кадра без
+     * (`MigtorgMarks::settle`: ложные назад, у лота со знаком — остальные с поворотом). Снятых нет — восемь кадров лота без
      * нашего знака, знак на двух — снимается со всех и тот же итог.
      */
     private function migtorg(UnmarkPhoto $unmark): int
@@ -91,8 +91,10 @@ class UnmarkPhotos extends Command
 
                 continue;
             }
-            $sample = $offer->photos()->filter(fn (Media $m) => $m->getCustomProperty('migtorg'))->take(3);
-            // Файл без нашего знака (наш XCAR сбивал проверку) и знак хотя бы на двух кадрах из трёх.
+            // Восемь кадров со всего лота, а не первые три: знак бывает у части (27.12.2026, Тонар: 33 из 79 — старые кадры прошлого лота).
+            $lot = $offer->photos()->filter(fn (Media $m) => $m->getCustomProperty('migtorg'))->values();
+            $sample = $lot->nth(max(1, (int) ceil($lot->count() / 8)))->values();
+            // Файл без нашего знака (наш XCAR сбивал проверку) и знак хотя бы на двух из них.
             $found = $sample->filter(function (Media $m) {
                 $source = UnmarkPhoto::source($m);
                 $clean = is_file($source) ? app(Unmark::class)($source) : null;
@@ -105,7 +107,7 @@ class UnmarkPhotos extends Command
             }
             $touched++;
             if (! $apply) {
-                $this->line("{$line}: знак на {$found} из 3");
+                $this->line("{$line}: знак на {$found} из {$sample->count()}");
 
                 continue;
             }

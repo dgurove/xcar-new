@@ -1,0 +1,12 @@
+{
+  "title": "Мигторг, плотный",
+  "svg": "migtorg.svg",
+  "fills": {
+    "#d6514a": 0.331,
+    "black": 0.331,
+    "white": 0.0
+  },
+  "white": 255,
+  "soft": 0.3,
+  "width": 0.6022
+}

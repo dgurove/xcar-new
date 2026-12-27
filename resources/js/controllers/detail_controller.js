@@ -34,7 +34,12 @@ function fetchCard(href) {
     if (navigator.onLine === false || navigator.connection?.saveData) return null;
     const entry = { at: Date.now() };
     entry.response = fetch(url, { credentials: 'same-origin', headers: { Accept: 'text/html, application/xhtml+xml', 'Turbo-Frame': 'detail', 'X-Sec-Purpose': 'prefetch' } });
-    entry.response.then((r) => { if (!r.ok || r.redirected) cards.delete(url); else entry.ready = true; }, () => cards.delete(url));
+    // Готова — когда скачана целиком, а не когда пошёл ответ: по мобильной сети тело едет секунды, и всё это время в окне стояла
+    // бы прежняя машина (`show`).
+    entry.response.then((r) => {
+        if (!r.ok || r.redirected) { cards.delete(url); return null; }
+        return r.clone().blob().then(() => { entry.ready = true; });
+    }).catch(() => cards.delete(url));
     cards.set(url, entry);
     while (cards.size > 8) cards.delete(cards.keys().next().value);
     return entry;
@@ -71,12 +76,40 @@ export default class extends Controller {
             this.keepScroll = this.swap ? null : this.frameTarget.querySelector('.detail-body')?.scrollTop ?? null;
             this.swap = false;
             // Пока ждали, лист закрыли — карточку не вставлять, иначе лист вернулся бы.
-            const render = e.detail.render;
-            e.detail.render = (...args) => { if (!this.shut) render(...args); };
+            // И карточку машины, с которой уже ушли («˅» дважды, ответ прежней догнал), — тоже (`passed`).
+            const render = e.detail.render, frame = e.detail.newFrame, came = frame?.querySelector('.detail-card')?.dataset.peek;
+            e.detail.render = (...args) => {
+                if (this.shut) return;
+                if (this.passed(came)) { this.skip(frame); return; }
+                clearTimeout(this.blankTimer);
+                render(...args);
+                // Место «7 из 125» — сразу с карточкой: `frame-load` у Turbo приходит через кадры, и до него счётчик был пуст.
+                this.mark();
+            };
             if (!this.opening) return;
             e.preventDefault();
             this.opening.then(() => e.detail.resume());
         };
+        // «˄ ˅» нажали, а карточка встала, пока палец на кнопке: кнопку под ним заменили, `click` не приходит, и нажатие
+        // пропадало (27.12.2026, «плохо перелистывает»). Листаем сами. `touchend` — у прежнего узла: снятый с экрана, он до
+        // документа не всплывает.
+        this.onPress = (e) => {
+            const btn = e.target.closest?.('[data-action~="detail#next"], [data-action~="detail#prev"]');
+            if (!btn || e.button > 0) return;
+            const node = e.target, delta = btn.matches('[data-action~="detail#next"]') ? 1 : -1, x = e.clientX, y = e.clientY;
+            const off = () => { node.removeEventListener('touchend', up); node.removeEventListener('touchcancel', off); window.removeEventListener('pointerup', up); };
+            const up = (ev) => {
+                off();
+                const at = ev.changedTouches?.[0] ?? ev;
+                if (btn.isConnected || Math.hypot(at.clientX - x, at.clientY - y) > 24) return;
+                // Chromium на касании шлёт `click` новой кнопке под пальцем — тогда листает он, а не мы (`onPressed`).
+                this.pressTimer = setTimeout(() => { if (this.open) this.step(delta); }, 120);
+            };
+            node.addEventListener('touchend', up);
+            node.addEventListener('touchcancel', off);
+            window.addEventListener('pointerup', up);
+        };
+        this.onPressed = () => clearTimeout(this.pressTimer);
         // Фрейм просит карточку — отдаём уже идущий ответ, если он есть.
         this.onFetch = (e) => {
             if (e.target !== this.frameTarget || e.detail.fetchOptions.method !== 'GET') return;
@@ -93,6 +126,8 @@ export default class extends Controller {
             }) };
         };
         this.frameTarget.addEventListener('turbo:before-fetch-request', this.onFetch);
+        this.frameTarget.addEventListener('pointerdown', this.onPress);
+        this.frameTarget.addEventListener('click', this.onPressed, true);
         this.prefetching();
         this.onStream = (e) => {
             // Место выделенной строки — до потока: «remove» уберёт её, а «advance» продолжит с этого места.
@@ -102,7 +137,7 @@ export default class extends Controller {
         };
         this.frameTarget.addEventListener('turbo:before-frame-render', this.onRender);
         // Своя отправка из карточки — только после неё ушедшая строка переключает карточку на следующую (`follow`).
-        this.onOwnSubmit = (e) => { if (this.frameTarget.contains(e.target) || e.target.closest?.('dialog')) this.submittedAt = Date.now(); };
+        this.onOwnSubmit = (e) => { if (this.frameTarget.contains(e.target) || e.target.closest?.('dialog')) { this.submittedAt = Date.now(); this.followed = false; } };
         document.addEventListener('turbo:submit-start', this.onOwnSubmit);
         this.onRendered = () => { this.restore(); this.snap(); };
         this.frameTarget.addEventListener('turbo:frame-render', this.onRendered);
@@ -228,6 +263,10 @@ export default class extends Controller {
         document.removeEventListener('turbo:click', this.onLink);
         this.frameTarget.removeEventListener('detail:hold', this.onHold);
         this.frameTarget.removeEventListener('turbo:before-fetch-request', this.onFetch);
+        this.frameTarget.removeEventListener('pointerdown', this.onPress);
+        this.frameTarget.removeEventListener('click', this.onPressed, true);
+        clearTimeout(this.pressTimer);
+        clearTimeout(this.blankTimer);
         this.unprefetch?.();
         document.removeEventListener('detail:advance', this.onAdvance);
         document.removeEventListener('detail:keep', this.onKeep);
@@ -445,10 +484,14 @@ export default class extends Controller {
         this.address(url);
         const card = this.frameTarget.querySelector('.detail-card');
         if (card) {
-            // Лист открыт — лист стоит, меняется содержимое: карточка уже в памяти — встанет сразу, прежняя стоит до неё;
-            // нет — сразу заглушка новой строки, а не бледная прежняя.
+            // Лист открыт — лист стоит, меняется содержимое: карточка уже в памяти — встанет сразу, прежняя стоит до неё, но не
+            // дольше 0,12 с; нет — сразу заглушка новой строки, а не бледная прежняя. 27.12.2026, жалоба: «пропускает машины» —
+            // прежняя стояла, пока телефон рисовал новую, человек жал «˅» ещё раз и перескакивал одну.
             const hit = cards.get(url.href);
-            if (!(hit?.ready && Date.now() - hit.at < KEEP)) this.frameTarget.replaceChildren(this.blank(row));
+            const cover = () => { this.frameTarget.replaceChildren(this.blank(row)); this.mark(); };
+            clearTimeout(this.blankTimer);
+            if (!(hit?.ready && Date.now() - hit.at < KEEP)) cover();
+            else this.blankTimer = setTimeout(() => { if (!this.shut && row === this.current) cover(); }, 120);
             this.mark();
             this.reveal(row);
         } else {
@@ -601,11 +644,15 @@ export default class extends Controller {
         clearTimeout(this.followTimer);
         this.followTimer = setTimeout(() => {
             if (this.shut || this.lastKey !== key || this.dirty || this.keeping || this.staying) return;
+            // В том же ответе едет «дальше» (`advance`): перейдёт оно. Потоки ждут кадра, телефон рисует дольше этих 60 мс, и
+            // переходили оба — через одну машину (27.12.2026).
+            if (this.frameTarget.querySelector('turbo-stream[action="advance"]')) return;
             const rows = this.rows;
             if (rows.some((r) => r.dataset.detailKey === key)) return;
             const next = rows[Math.min(this.lastIndex ?? 0, rows.length - 1)];
             this.submittedAt = 0;
             if (!next) { if (this.open) this.close(); return; }
+            this.followed = true;
             this.show(next);
             // Название без госномера, значков и меток — только марка и год.
             const title = (next.querySelector('.cell-title, .row-title, .card-title') ?? next).cloneNode(true);
@@ -810,6 +857,7 @@ export default class extends Controller {
         }
         this.opening = null;
         this.shut = true;
+        clearTimeout(this.blankTimer);
         this.hold = this.pendingAdvance = false;
         // Запись «Назад» листа снимается шагом истории — он асинхронный. Адрес без ?peek пишем после него: на ПК (без
         // выезда листа) он ложился на запись листа, а шаг назад возвращал прежний адрес с ?peek — перезагрузка и «Назад»
@@ -845,6 +893,24 @@ export default class extends Controller {
         this.step(event.key === 'ArrowDown' ? 1 : -1);
     }
 
+    // Карточка строки, с которой уже ушли: обе в списке, а выбрана другая.
+    passed(key) {
+        const cur = this.current?.dataset.detailKey;
+        return !!key && !!cur && key !== cur && this.rows.some((r) => r.dataset.detailKey === key);
+    }
+
+    // Её не вставляем. Был это ответ на «Сохранить» — его тост, ушедшая строка и числа нужны, а адрес фрейма Turbo уже
+    // переставил на неё: вернуть выбранной строке.
+    skip(frame) {
+        frame.querySelectorAll('turbo-stream').forEach((s) => { if (['toast', 'drop', 'count', 'rows'].includes(s.getAttribute('action'))) Turbo.renderStreamMessage(s.outerHTML); });
+        setTimeout(() => {
+            const row = this.current;
+            if (!row || this.shut || this.chosen === row.dataset.detailKey) return;
+            const url = this.urlFor(row);
+            this.frameTarget.src = url.pathname + url.search;
+        });
+    }
+
     // Стрелки в полосе карточки и ↑/↓: соседняя строка.
     prev() { this.step(-1); }
     next() { this.step(1); }
@@ -867,6 +933,10 @@ export default class extends Controller {
         // Окно сделки или гаража — остаётся на машине (`staying`): после письма перечитается сам шаг (`onLetterClosed`).
         if (this.staying) return false;
         const rows = this.rows, cur = this.current;
+        // Строка ушла раньше ответа (живое обновление), и окно уже на следующей (`follow`): второй раз не переходим.
+        const moved = this.followed;
+        this.followed = false;
+        if (moved && cur?.hasAttribute('data-todo')) { this.show(cur); return true; }
         const from = cur ? rows.indexOf(cur) + 1 : (this.lastIndex ?? 0);
         const next = rows.slice(from).find((r) => r.hasAttribute('data-todo')) ?? rows.slice(0, from).find((r) => r.hasAttribute('data-todo') && r !== cur);
         if (next) {
