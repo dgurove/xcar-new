@@ -2,18 +2,20 @@
 
 namespace App\Offers;
 
-use App\Mail\Direction;
 use App\Mail\Message;
+use App\Mail\Thread;
 use App\Mail\Twins;
+use App\Support\Ago;
 use App\Tasks\Kind;
 use App\Tasks\Task;
+use App\Users\User;
 use App\Workflow\Track;
 use Illuminate\Support\Collection;
 
 /**
  * Лента «Прочитать письма» (27.12.2026, владелец: «чтение списком надо реально удобное, чтобы читать с возможностью перейти в полную ветку, а не
- * скипать не читая»): письма поставщиков, где от нас ничего не ждут (`LetterTopic::justRead`), — целиком, одно под другим, с тем, без чего их
- * не понять: на чём стоит машина и что мы писали до того. Стопка — `TaskController::stacks`, карточка — `x-task.letter-card`.
+ * скипать не читая»): письма поставщиков, где от нас ничего не ждут (`LetterTopic::justRead`). Карточка — машина, вид — модулями почты: тема,
+ * капсула и вся переписка цепочкой (`x-mail.chain` с `read`). Стопка — `TaskController::stacks`, карточка — `x-task.letter-card`.
  */
 final class ReadLetters
 {
@@ -26,10 +28,11 @@ final class ReadLetters
         return $t->kind === Kind::Reply && ! $t->snoozed() && (bool) LetterTopic::tryFrom(explode(':reply:', $t->key, 2)[1] ?? '')?->justRead();
     }
 
-    /** @param Collection<int, Task> $tasks @return Collection<int, array<string, mixed>> письма карточками, новые сверху */
-    public static function of(Collection $tasks): Collection
+    /** @param Collection<int, Task> $tasks @return Collection<int, array<string, mixed>> машины карточками, свежее письмо сверху */
+    public static function of(Collection $tasks, User $viewer): Collection
     {
-        return self::letters($tasks)->map(fn (array $r) => self::card(...$r))->sortByDesc(fn (array $r) => $r['letter']->date_at)->values();
+        return self::letters($tasks)->groupBy(fn (array $r) => $r[0]->id)->map(fn (Collection $g) => self::card($g[0][0], $g->pluck(1), $viewer))
+            ->sortByDesc(fn (array $c) => $c['letters']->first()->date_at)->values();
     }
 
     /** Письма ленты без карточек — ими и число у стопки. @param Collection<int, Task> $tasks @return Collection<int, array{0: Offer, 1: Message}> */
@@ -51,19 +54,22 @@ final class ReadLetters
         })->values();
     }
 
-    /** @return array{offer: Offer, deal: Deal, letter: Message, topic: LetterTopic, stage: ?string, picked: ?\Carbon\CarbonInterface, before: ?Message, after: ?Message} */
-    public static function card(Offer $offer, Message $letter): array
+    /**
+     * @param Collection<int, Message> $letters письма к прочтению
+     * @return array{offer: Offer, letters: Collection<int, Message>, topics: array<int, LetterTopic>, messages: Collection<int, Message>, place: string}
+     */
+    public static function card(Offer $offer, Collection $letters, User $viewer): array
     {
-        $deal = $offer->deal;
-        $review = ReplyReview::where('message_id', $letter->id)->first();
-        $ours = fn () => Message::whereHas('thread', fn ($q) => $q->where('offer_id', $offer->id))->where('direction', Direction::Out);
+        $reviews = ReplyReview::whereIn('message_id', $letters->pluck('id'))->get()->keyBy('message_id');
+        $picked = LetterAnswer::pickedAt($offer, $offer->deal);
 
         return [
-            'offer' => $offer, 'deal' => $deal, 'letter' => $letter,
-            'topic' => $review ? $review->setRelation('message', $letter)->setRelation('offer', $offer)->topic() : LetterTopic::of($letter, $offer),
-            'stage' => $offer->position(Track::Sale)?->stage?->name, 'picked' => LetterAnswer::pickedAt($offer, $deal),
-            'before' => $letter->date_at ? $ours()->where('date_at', '<', $letter->date_at)->latest('date_at')->first() : null,
-            'after' => $letter->date_at ? $ours()->where('date_at', '>', $letter->date_at)->latest('date_at')->first() : null,
+            'offer' => $offer, 'letters' => $letters->sortByDesc('date_at')->values(),
+            'topics' => $letters->mapWithKeys(fn (Message $m) => [$m->id => ($r = $reviews[$m->id] ?? null) ? $r->setRelation('message', $m)->setRelation('offer', $offer)->topic() : LetterTopic::of($m, $offer)])->all(),
+            // Те же письма, что в окне писем машины (`MailController::offerLetters`).
+            'messages' => Thread::ofCar($offer, $viewer)->with(['messages.account', 'messages.thread', 'messages.attachments', 'messages.addresses', 'messages.author'])
+                ->get()->flatMap->messages->merge($letters)->unique('id')->values(),
+            'place' => implode(', ', array_filter([$offer->position(Track::Sale)?->stage?->name ?? $offer->crmPlace($viewer), $picked ? 'забрали '.Ago::day($picked) : null])),
         ];
     }
 }

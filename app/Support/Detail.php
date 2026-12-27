@@ -109,12 +109,12 @@ final class Detail
     /**
      * Адрес списка, от которого строятся ссылки строк и «Закрыть»: страница списка или (автосохранение, поток после
      * формы) — адрес, откуда пришли. Поиск лупой и номер подгруженной страницы или сотни (`page`, `part` — ответ хвоста собран по его адресу) в адрес не едут: перезагрузка с ними
-     * показала бы не тот список. Возвращает путь и параметры (с ?peek=).
+     * показала бы не тот список. Карточка ленты задач (`/tasks/letters/N`, свой фрейм) — кусок списка: адрес — откуда пришли. Возвращает путь и параметры (с ?peek=).
      */
     private static function context(): array
     {
         $request = request();
-        $page = $request->isMethod('GET') && ! $request->expectsJson();
+        $page = $request->isMethod('GET') && ! $request->expectsJson() && ! $request->is('tasks/letters/*');
         $url = $page ? $request->getRequestUri() : (string) $request->header('Referer');
         $parts = parse_url($url) ?: [];
         parse_str($parts['query'] ?? '', $query);

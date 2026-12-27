@@ -231,20 +231,25 @@ class LetterAnswerTest extends TestCase
         $this->sync();
         $this->assertTrue(\App\Offers\ReadLetters::is($this->task($deal)));
         $feed = fn () => $this->actingAs($this->admin)->get(self::CRM.'/?view=mine&open=reply_read', ['Turbo-Frame' => 'read-letters-'.$this->admin->id]);
-        $feed()->assertOk()->assertSee('Конец письма')->assertSee('залог сняли?')->assertSee('Прочитаны все (2)')->assertSee('Вся переписка');
+        $feed()->assertOk()->assertSee('Конец письма')->assertSee('залог сняли?')->assertSee('Прочитаны все (2)')->assertSee('car-pill', false)->assertSee('class="chain', false);
         $this->actingAs($this->admin)->get(self::CRM.'/?view=mine')->assertOk()->assertSee('Прочитать письма')->assertSee('id="read-letters-'.$this->admin->id.'"', false);
         $this->actingAs($this->admin)->get(self::CRM.'/?view=staff&who='.$this->admin->id)->assertSee('Прочитать письма');
 
-        $card = self::CRM.'/tasks/letters/'.$read->id;
-        $this->actingAs($this->admin)->post($card.'/read')->assertRedirect('/tasks/letters/'.$read->id);
+        // Карточка — машина, письма к прочтению — в адресе: закрываются только они.
+        $base = self::CRM.'/tasks/letters/'.$deal->offer->number;
+        $card = fn (string $do = '', ?array $ids = null) => $base.$do.'?letters='.implode(',', $ids ?? [$read->id]);
+        $this->actingAs($this->admin)->post($card('/read'))->assertRedirect('/tasks/letters/'.$deal->offer->number.'?letters='.$read->id);
         $state = fn (Message $m) => ReplyReview::where('message_id', $m->id)->value('state');
         $this->assertSame(['done', 'pending'], [$state($read), $state($other)], 'другое письмо машины ещё не читали');
-        $this->actingAs($this->admin)->get($card)->assertOk()->assertSee('Вернуть');
-        $this->actingAs($this->admin)->post($card.'/back');
+        $this->actingAs($this->admin)->get($card())->assertOk()->assertSee('Вернуть');
+        $this->actingAs($this->admin)->get($card(ids: [$read->id, $other->id]))->assertOk()->assertDontSee('Вернуть')->assertSee('letters='.$other->id, false);
+        $this->actingAs($this->admin)->post($card('/back'));
         $this->assertSame('pending', $state($read));
+        $foreign = $this->letter($this->deal(), 'Из залога вывели');
+        $this->actingAs($this->admin)->post($card('/read', [$foreign->id]))->assertNotFound();
 
         // Тему поправили на дело — из ленты ушло, «Прочитаны все» его не закрывает.
-        $this->actingAs($this->admin)->post($card.'/topic', ['topic' => 'pickup'])->assertRedirect();
+        $this->actingAs($this->admin)->post($card('/topic'), ['topic' => 'pickup', 'message' => $read->id])->assertRedirect();
         $this->actingAs($this->admin)->post(self::CRM.'/tasks/letters/read', ['letters' => [$read->id, $other->id]]);
         $this->assertSame(['pending', 'done'], [$state($read), $state($other)]);
     }
@@ -258,8 +263,9 @@ class LetterAnswerTest extends TestCase
         $forwarded->forceFill(['from_email' => 'katya@mail.ru', 'parse_state' => 'parsed'])->save();
         $this->sync();
         $feed = fn () => $this->actingAs($this->admin)->get(self::CRM.'/?view=mine&open=reply_read', ['Turbo-Frame' => 'read-letters-'.$this->admin->id])->assertOk();
-        $feed()->assertSee('/tasks/letters/'.$forwarded->id.'/read', false);
-        $this->actingAs($this->admin)->post(self::CRM.'/tasks/letters/'.$forwarded->id.'/read')->assertRedirect();
+        $read = '/tasks/letters/'.$deal->offer->number.'/read?letters='.$forwarded->id;
+        $feed()->assertSee($read, false);
+        $this->actingAs($this->admin)->post(self::CRM.$read)->assertRedirect();
         $this->assertNotNull($this->task($deal), 'задача ещё открыта');
         $feed()->assertSee('Все письма прочитаны');
 
@@ -267,9 +273,9 @@ class LetterAnswerTest extends TestCase
         $position = $deal->fresh()->offer->position(Track::Sale);
         $position->update(['waits_for' => 'us', 'payload' => ['letter_at' => now()->subDay()->toIso8601String(), 'reply_at' => now()->toIso8601String()]]);
         $bare = $this->letter($deal, 'Должны снять в ближайшие дни', review: false);
-        $card = self::CRM.'/tasks/letters/'.$bare->id;
-        $this->actingAs($this->admin)->post($card.'/read')->assertRedirect();
-        $this->actingAs($this->admin)->get($card)->assertOk()->assertSee('Вернуть');
+        $card = fn (string $do) => self::CRM.'/tasks/letters/'.$deal->offer->number.$do.'?letters='.$bare->id;
+        $this->actingAs($this->admin)->post($card('/read'))->assertRedirect();
+        $this->actingAs($this->admin)->get($card(''))->assertOk()->assertSee('Вернуть');
     }
 
     /** Переоценка в задаче — суммами и в какую сторону: по «Решить по переоценке» снижение на миллион не видно. */

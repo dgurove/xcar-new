@@ -92,7 +92,7 @@ final class TaskController
             $whose = (int) $frame[1];
             abort_unless($whose === $user->id || $user->isAdmin(), 404);
 
-            return view('tasks.letters', ['whose' => $whose, 'cards' => ReadLetters::of(Task::open()->staff()->of($whose)->where('kind', Kind::Reply->value)->get())]);
+            return view('tasks.letters', ['whose' => $whose, 'cards' => ReadLetters::of(Task::open()->staff()->of($whose)->where('kind', Kind::Reply->value)->get(), $user)]);
         }
         $views = self::views($user);
         $view = array_key_exists($v = (string) $request->query('view'), $views) ? $v : array_key_first($views);

@@ -7,9 +7,10 @@
      (`Mail\Topic`) — в заголовке окна. Действия раскрытого письма — плашкой снизу окна (`x-mail.dock`, 16.12.2026: «Ответить» справа, «Переслать · ⋯» слева);
      reply-open — редактор сразу открыт у письма, на которое отвечаем (с готовым текстом reply-text). candidate — этапы для
      заголовков. «Ч.2» того же письма — узел «Ещё файлы к письму» без текста. fold — разбор письма: раскрыты письмо-заявка и
-     то, что ждёт ответа, прочие подряд свёрнуты в «Ещё N писем». closed — все свёрнуты. context — pane или window
+     то, что ждёт ответа, прочие подряд свёрнуты в «Ещё N писем». read — id писем к прочтению (лента «Прочитать письма» в задачах): раскрыты
+     они, строкой рядом — наше письмо до и после каждого, прочие — «Ещё N писем»; прокрутки к фокусу нет. closed — все свёрнуты. context — pane или window
      (x-mail.letter-menu). --}}
-@props(['messages', 'base' => '/mail', 'candidate' => null, 'reply' => false, 'subjects' => false, 'focus' => true, 'replyOpen' => false, 'replyText' => null, 'fold' => false, 'newest' => true, 'closed' => false, 'context' => 'window', 'car' => true])
+@props(['messages', 'base' => '/mail', 'candidate' => null, 'reply' => false, 'subjects' => false, 'focus' => true, 'replyOpen' => false, 'replyText' => null, 'fold' => false, 'read' => [], 'newest' => true, 'closed' => false, 'context' => 'window', 'car' => true])
 @php
     use App\Mail\Chains\NodeTitle;
     use App\Mail\Extraction\Intent;
@@ -33,6 +34,8 @@
     }
     $lastId = $messages->last()?->id;
     // focus — id письма (строка списка, «Из писем» открывает окно на нём) или true: первое непрочитанное, иначе самое новое.
+    $fold = $fold || $read;
+    $focus = $read ? false : $focus;
     $focusId = is_numeric($focus) && $messages->contains('id', (int) $focus) ? (int) $focus
         : ($focus ? ($messages->first(fn (Message $m) => ! $m->is_seen && ! $m->isOurs())?->id ?? $lastId) : null);
     $staged = collect($candidate?->stages ?? [])->pluck('message_id')->all();
@@ -46,7 +49,14 @@
     $service = fn (Message $m) => ! in_array($m->id, $staged, true) && in_array($m->intent, [Intent::Auto->value, Intent::Billing->value], true);
     // Разбор письма: на виду только письмо-заявка, то, что ждёт ответа, и то, на чём стоит фокус.
     $keep = $fold ? (array_values(array_filter(array_unique([$candidate?->message_id, ...$asks, $focusId]))) ?: array_filter([$lastId])) : [];
-    $hidden = fn (Message $m) => $m->id !== $focusId && ($service($m) || ($fold && ! in_array($m->id, $keep, true)));
+    if ($read) {
+        $keep = $read;
+        foreach ($messages->whereIn('id', $read) as $m) {
+            $keep[] = $messages->last(fn (Message $x) => $own($x) && $x->date_at < $m->date_at)?->id;
+            $keep[] = $messages->first(fn (Message $x) => $own($x) && $x->date_at > $m->date_at)?->id;
+        }
+    }
+    $hidden = fn (Message $m) => $read ? ! in_array($m->id, $keep, true) : $m->id !== $focusId && ($service($m) || ($fold && ! in_array($m->id, $keep, true)));
     $continued = NodeTitle::continued($messages);
     // Группы: письмо или пачка свёрнутых подряд (служебные, а при fold — и всё, что не на виду).
     $nodes = [];
@@ -112,9 +122,9 @@
             </div>
         @else
             @if (isset($continued[$node->id]))
-                <x-mail.letter :common="$windowTitle" :message="$node" :base="$base" :context="$context" :car="$car" title="Ещё файлы к письму" :kind="$own($node) ? 'ours' : ''" :open="! $closed && $node->id === ($focusId ?? $lastId)" :focus="$node->id === $focusId" :reply="$reply" continuation/>
+                <x-mail.letter :common="$windowTitle" :message="$node" :base="$base" :context="$context" :car="$car" title="Ещё файлы к письму" :kind="$own($node) ? 'ours' : ''" :open="! $closed && ($read ? in_array($node->id, $read, true) : $node->id === ($focusId ?? $lastId))" :focus="$node->id === $focusId" :reply="$reply" continuation/>
             @else
-                <x-mail.letter :common="$windowTitle" :message="$node" :base="$base" :context="$context" :car="$car" :editor="$node->id === $replyTo?->id ? $editor : null" :title="NodeTitle::for($node, $candidate)" :titled="NodeTitle::titled($node, $candidate)" :kind="$kind($node)" :repeat="$repeat" :dismiss="$reply && in_array($node->id, $asks, true)" :open="! $closed && ($fold ? (! $node->is_seen || $node->id === $focusId || in_array($node->id, $keep, true)) : $node->id === ($focusId ?? $lastId))" :focus="$node->id === $focusId" :reply="$reply"/>
+                <x-mail.letter :common="$windowTitle" :message="$node" :base="$base" :context="$context" :car="$car" :editor="$node->id === $replyTo?->id ? $editor : null" :title="NodeTitle::for($node, $candidate)" :titled="NodeTitle::titled($node, $candidate)" :kind="$kind($node)" :repeat="$repeat" :dismiss="$reply && in_array($node->id, $asks, true)" :open="! $closed && ($read ? in_array($node->id, $read, true) : ($fold ? (! $node->is_seen || $node->id === $focusId || in_array($node->id, $keep, true)) : $node->id === ($focusId ?? $lastId)))" :focus="$node->id === $focusId" :reply="$reply"/>
             @endif
         @endif
     @empty
