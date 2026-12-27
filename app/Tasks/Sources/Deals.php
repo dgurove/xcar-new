@@ -58,7 +58,7 @@ final class Deals
         return new Draft(
             key: 'deal:'.$offerId.':'.$key,
             kind: $kind,
-            title: self::title($key, (string) ($todo['title'] ?? '')).(! empty($todo['also']) ? ', и ещё: '.$todo['also'] : ''),
+            title: ($todo['task'] ?? self::title($key, (string) ($todo['title'] ?? ''))).(! empty($todo['also']) ? ', и ещё: '.$todo['also'] : ''),
             offerId: $offerId,
             dealId: $todo['deal'] ?? null,
             vendorId: $todo['vendor'] ?? null,

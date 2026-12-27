@@ -86,6 +86,8 @@ class LetterTopicTest extends TestCase
         };
         $this->assertSame('proxy', $of('2026-12-24 - PoA № 679, по ТС.pdf', 'direct'));
         $this->assertSame('proxy', $of('Доверенность на вывоз.pdf', 'commission'));
+        $this->assertSame('proxy', $of('PoA № 679.pdf', 'direct', 'Доверенность во вложении, просьба передать водителю'));
+        $this->assertSame('question', $of('Акт.pdf', 'commission', 'Просьба подтвердить сколько ключей передано'));
         $this->assertSame('contract', $of('договор+купли+продажи.pdf', 'direct'));
         $this->assertSame('files', $of('договор купли-продажи.pdf', 'commission'), 'у комиссии ДКП с покупателем готовим мы');
         $this->assertSame('files', $of('Счет-фактура № ГО2106 от 17 декабря.xlsx', 'supplier'));

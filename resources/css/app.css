@@ -4552,7 +4552,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .task-car-sub { display: block; margin-top: 2px; @apply text-sm; color: var(--color-ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .task-when { flex: none; font-size: var(--text-sm); color: var(--color-ink-muted); white-space: nowrap; }
   /* Лента «Прочитать письма» (`tasks/letters`, `x-task.letter-card`): письма целиком, на ПК — карточками. */
-  #read-letters, .read-card { display: block; }
+  .read-letters, .read-card { display: block; }
   .read-card { padding: .875rem 1rem; }
   .read-feed > .read-card + .read-card { @apply hairline; }
   .read-car { display: block; min-width: 0; }

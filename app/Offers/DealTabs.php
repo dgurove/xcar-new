@@ -365,6 +365,8 @@ final class DealTabs
         return array_filter([
             'key' => (string) $todo['key'],
             'title' => (string) ($todo['title'] ?? ''),
+            // Своё название задачи, длиннее строки списка (переоценка — суммами).
+            'task' => $todo['task'] ?? null,
             'since' => ($todo['since'] ?? null)?->toIso8601String(),
             'button' => $button ?: null,
             'quiet' => ! empty($todo['quiet']),

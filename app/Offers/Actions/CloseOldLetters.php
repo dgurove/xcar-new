@@ -9,6 +9,8 @@ use App\Offers\OfferTabs;
 use App\Offers\ReplyReview;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * Старые письма, где читать уже нечего, закрываются сами (27.12.2026, владелец: «старые закрывать самим, свежие Алина читает списком»): тема
@@ -38,18 +40,22 @@ final class CloseOldLetters
     {
         $n = 0;
         foreach (self::due()->groupBy('deal_id') as $dealId => $rows) {
-            $n += DB::transaction(function () use ($dealId, $rows) {
-                $deal = Deal::with('offer')->whereKey($dealId)->lockForUpdate()->first();
-                // Под замком и заново: тему могли поправить, пока шёл список.
-                $rows = ReplyReview::pending()->whereNull('asked_at')->whereIn('id', $rows->pluck('id'))->with(['message.attachments', 'offer.vendor', 'offer.car', 'deal'])->get()->filter(fn (ReplyReview $r) => self::fits($r));
-                $done = $rows->isEmpty() || ! $deal?->isActive() ? 0 : ReplyReview::finish($rows, null);
-                if ($done) {
-                    ReplyReview::settleStep($deal);
-                    $deal->offer->log(OfferEventType::Note, null, ['text' => ($done > 1 ? 'Письма поставщика закрыты сами' : 'Письмо поставщика закрыто само').': просьб нет, больше '.self::DAYS.' дней, ТС забрали']);
-                }
+            try {
+                $n += DB::transaction(function () use ($dealId, $rows) {
+                    $deal = Deal::with('offer')->whereKey($dealId)->lockForUpdate()->first();
+                    // Под замком и заново: тему могли поправить, пока шёл список.
+                    $rows = ReplyReview::pending()->whereNull('asked_at')->whereIn('id', $rows->pluck('id'))->with(['message.attachments', 'offer.vendor', 'offer.car', 'deal'])->get()->filter(fn (ReplyReview $r) => self::fits($r));
+                    $done = $rows->isEmpty() || ! $deal?->isActive() ? 0 : ReplyReview::finish($rows, null);
+                    if ($done) {
+                        ReplyReview::settleStep($deal);
+                        $deal->offer->log(OfferEventType::Note, null, ['text' => ($done > 1 ? 'Письма поставщика закрыты сами' : 'Письмо поставщика закрыто само').': просьб нет, больше '.self::DAYS.' дней, ТС забрали']);
+                    }
 
-                return $done;
-            });
+                    return $done;
+                });
+            } catch (Throwable $e) {
+                Log::warning('letters: старые письма сделки не закрылись', ['deal' => $dealId, 'error' => $e->getMessage()]);
+            }
         }
         $n && OfferTabs::forget();
 

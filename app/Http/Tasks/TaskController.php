@@ -87,10 +87,12 @@ final class TaskController
                 'total' => Batches::count($kind), 'crm' => $crm]);
         }
         // Лента «Прочитать письма» — кусок по раскрытию стопки (27.12.2026, `Offers\ReadLetters`).
-        if ($request->header('Turbo-Frame') === 'read-letters') {
-            $whose = $user->isAdmin() && ctype_digit((string) $request->query('who')) ? (int) $request->query('who') : $user->id;
+        // Чья лента — в имени фрейма: он постоянный (`data-turbo-permanent`), и общий переезжал бы от одного сотрудника к другому.
+        if (preg_match('/^read-letters-(\d+)$/', (string) $request->header('Turbo-Frame'), $frame)) {
+            $whose = (int) $frame[1];
+            abort_unless($whose === $user->id || $user->isAdmin(), 404);
 
-            return view('tasks.letters', ['cards' => ReadLetters::of(Task::open()->staff()->of($whose)->where('kind', Kind::Reply->value)->get())]);
+            return view('tasks.letters', ['whose' => $whose, 'cards' => ReadLetters::of(Task::open()->staff()->of($whose)->where('kind', Kind::Reply->value)->get())]);
         }
         $views = self::views($user);
         $view = array_key_exists($v = (string) $request->query('view'), $views) ? $v : array_key_first($views);
@@ -209,6 +211,10 @@ final class TaskController
             // «Не наше» или машину с ценой видно сразу. Пустая пачка ждёт сверки, которая её закроет, — не рисуется.
             // Фото под названием — первые машины пачки, как у стопки машины её задач (число и они — одним запросом).
             [$count, $peek] = $first->kind->batch() ? Batches::head($first->kind) : [$list->count(), []];
+            // В ленте — письма, их и считаем (в XCAR Tasks ленты нет, там машины).
+            if ($key === ReadLetters::STACK && Surface::current() === Surface::Crm) {
+                $count = ReadLetters::letters($list)->count();
+            }
             if ($count > 0) {
                 $out[$section][] = ['count' => $count, 'peek' => $peek] + ($key === ReadLetters::STACK ? ['title' => 'Прочитать письма', 'icon' => 'mail'] : []) + self::stack($key, $list);
             }

@@ -384,7 +384,8 @@ function flush() {
 // Строки перечитываются по одной пачке за раз: ответ прежней не ляжет поверх свежей.
 const ROWS_MAX = 40;
 let patching = Promise.resolve();
-const ROW_OUT = 'turbo-frame#detail, dialog';
+// Лента «Прочитать письма» грузится своим фреймом, в ответе её строк нет — страницу из-за неё целиком не перечитываем.
+const ROW_OUT = 'turbo-frame#detail, dialog, .read-letters';
 const rowsOf = (root, key) => [...root.querySelectorAll(`[data-detail-key="${CSS.escape(key)}"]`)].filter((el) => !el.closest(ROW_OUT));
 
 // Тот же адрес с заголовком X-Live-Rows: сервер рисует страницу только с этими строками (числа пилюль и итог — настоящие).

@@ -230,9 +230,10 @@ class LetterAnswerTest extends TestCase
         Message::query()->update(['parse_state' => 'parsed']);
         $this->sync();
         $this->assertTrue(\App\Offers\ReadLetters::is($this->task($deal)));
-        $feed = fn () => $this->actingAs($this->admin)->get(self::CRM.'/?view=mine&open=reply_read', ['Turbo-Frame' => 'read-letters']);
+        $feed = fn () => $this->actingAs($this->admin)->get(self::CRM.'/?view=mine&open=reply_read', ['Turbo-Frame' => 'read-letters-'.$this->admin->id]);
         $feed()->assertOk()->assertSee('Конец письма')->assertSee('залог сняли?')->assertSee('Прочитаны все (2)')->assertSee('Вся переписка');
-        $this->actingAs($this->admin)->get(self::CRM.'/?view=mine')->assertOk()->assertSee('Прочитать письма')->assertSee('id="read-letters"', false);
+        $this->actingAs($this->admin)->get(self::CRM.'/?view=mine')->assertOk()->assertSee('Прочитать письма')->assertSee('id="read-letters-'.$this->admin->id.'"', false);
+        $this->actingAs($this->admin)->get(self::CRM.'/?view=staff&who='.$this->admin->id)->assertSee('Прочитать письма');
 
         $card = self::CRM.'/tasks/letters/'.$read->id;
         $this->actingAs($this->admin)->post($card.'/read')->assertRedirect('/tasks/letters/'.$read->id);
@@ -248,6 +249,29 @@ class LetterAnswerTest extends TestCase
         $this->assertSame(['pending', 'done'], [$state($read), $state($other)]);
     }
 
+    /** Письмо, пересланное сотрудником из личной почты, и письмо без разбора читаются так же; прочитанное не возвращается, пока открыта задача. */
+    public function test_reading_forwarded_and_unreviewed_letters(): void
+    {
+        $deal = $this->deal();
+        $this->admin->forceFill(['email' => 'katya@mail.ru'])->save();
+        $forwarded = $this->letter($deal, 'Из залога вывели');
+        $forwarded->forceFill(['from_email' => 'katya@mail.ru', 'parse_state' => 'parsed'])->save();
+        $this->sync();
+        $feed = fn () => $this->actingAs($this->admin)->get(self::CRM.'/?view=mine&open=reply_read', ['Turbo-Frame' => 'read-letters-'.$this->admin->id])->assertOk();
+        $feed()->assertSee('/tasks/letters/'.$forwarded->id.'/read', false);
+        $this->actingAs($this->admin)->post(self::CRM.'/tasks/letters/'.$forwarded->id.'/read')->assertRedirect();
+        $this->assertNotNull($this->task($deal), 'задача ещё открыта');
+        $feed()->assertSee('Все письма прочитаны');
+
+        app(EnterStage::class)($deal->offer->fresh(), $this->stage($deal, 'Документы поставщику'));
+        $position = $deal->fresh()->offer->position(Track::Sale);
+        $position->update(['waits_for' => 'us', 'payload' => ['letter_at' => now()->subDay()->toIso8601String(), 'reply_at' => now()->toIso8601String()]]);
+        $bare = $this->letter($deal, 'Должны снять в ближайшие дни', review: false);
+        $card = self::CRM.'/tasks/letters/'.$bare->id;
+        $this->actingAs($this->admin)->post($card.'/read')->assertRedirect();
+        $this->actingAs($this->admin)->get($card)->assertOk()->assertSee('Вернуть');
+    }
+
     /** Переоценка в задаче — суммами и в какую сторону: по «Решить по переоценке» снижение на миллион не видно. */
     public function test_reprice_task_names_the_price(): void
     {
@@ -260,6 +284,7 @@ class LetterAnswerTest extends TestCase
         };
         $this->assertSame('Поставщик снизил цену: 944 000 → 800 000 ₽', $title(800000));
         $this->assertSame('Поставщик поднял цену: 944 000 → 990 000 ₽', $title(990000));
+        $this->assertSame('решить по переоценке', $deal->fresh()->offer->position(Track::Sale)->status()['text'], 'в строке списка — коротко');
     }
 
     /** Сами закрываются только старые письма без просьб по вывезенным машинам. */

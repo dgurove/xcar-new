@@ -29,19 +29,26 @@ final class ReadLetters
     /** @param Collection<int, Task> $tasks @return Collection<int, array<string, mixed>> письма карточками, новые сверху */
     public static function of(Collection $tasks): Collection
     {
+        return self::letters($tasks)->map(fn (array $r) => self::card(...$r))->sortByDesc(fn (array $r) => $r['letter']->date_at)->values();
+    }
+
+    /** Письма ленты без карточек — ими и число у стопки. @param Collection<int, Task> $tasks @return Collection<int, array{0: Offer, 1: Message}> */
+    public static function letters(Collection $tasks): Collection
+    {
         $offers = Offer::with(['vendor', 'car', 'deal'])->whereIn('id', $tasks->filter(self::is(...))->pluck('offer_id'))->get()->filter(fn (Offer $o) => $o->deal !== null);
         $reviews = ReplyReview::pending()->whereIn('deal_id', $offers->pluck('deal.id'))->with(['message.attachments', 'offer.vendor'])->get()->filter(fn (ReplyReview $r) => $r->message !== null)->groupBy('deal_id');
 
         return $offers->flatMap(function (Offer $o) use ($reviews) {
             $mine = ($reviews[$o->deal->id] ?? collect())->sortByDesc(fn (ReplyReview $r) => $r->message->date_at)->unique(fn (ReplyReview $r) => Twins::key($r->message));
             $letters = $mine->filter(fn (ReplyReview $r) => $r->topic()->justRead())->pluck('message');
-            // Разбора нет, а ответ на письмо шага ещё не прочитан (`Position::stepReplyTodo`).
-            if ($mine->isEmpty() && ($p = $o->position(Track::Sale)) && ($last = SupplierLetters::replies($o, $p->letterAt() ?? $p->entered_at)->first())) {
+            // Разбора нет, а ответ на письмо шага ещё не прочитан (`Position::stepReplyTodo`); прочитали — отметки `replied` нет, и письмо не
+            // возвращается, пока задача ещё открыта.
+            if ($mine->isEmpty() && ($p = $o->position(Track::Sale)) && $p->letterStatus() === 'replied' && ($last = SupplierLetters::replies($o, $p->letterAt() ?? $p->entered_at)->first())) {
                 $letters = collect([$last]);
             }
 
-            return $letters->map(fn (Message $m) => self::card($o, $m));
-        })->sortByDesc(fn (array $r) => $r['letter']->date_at)->values();
+            return $letters->map(fn (Message $m) => [$o, $m]);
+        })->values();
     }
 
     /** @return array{offer: Offer, deal: Deal, letter: Message, topic: LetterTopic, stage: ?string, picked: ?\Carbon\CarbonInterface, before: ?Message, after: ?Message} */

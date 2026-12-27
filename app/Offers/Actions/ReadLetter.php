@@ -20,6 +20,8 @@ final class ReadLetter
     public function __invoke(Deal $deal, Message $letter, User $by): void
     {
         $this->disclose->dismiss($deal, $by, $letter, exact: true);
+        // Разбора не было (ответ на письмо шага) — закрытый: по нему карточка знает, что прочитано.
+        ReplyReview::firstOrCreate(['message_id' => $letter->id], ['deal_id' => $deal->id, 'offer_id' => $deal->offer_id, 'state' => ReplyReview::DONE, 'done_by' => $by->id, 'done_at' => now()]);
         ReplyReview::settleStep($deal) && Disclose::publish($deal);
         OfferTabs::forget();
     }

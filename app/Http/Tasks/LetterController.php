@@ -81,7 +81,9 @@ final class LetterController
     private static function deal(Message $message): array
     {
         $offer = $message->load(['attachments', 'thread.offer.vendor', 'thread.offer.car'])->thread?->offer;
-        abort_unless($offer?->deal?->isActive() && ! $message->isOurs() && ! InsurerReplies::announces($message), 404);
+        // Письмо на разборе — поставщика, хоть адрес и наш: сотрудник переслал его из личной почты.
+        $known = ReplyReview::where('message_id', $message->id)->exists() || (! $message->isOurs() && ! InsurerReplies::announces($message));
+        abort_unless($offer?->deal?->isActive() && $known, 404);
 
         return [$offer->deal->setRelation('offer', $offer)];
     }

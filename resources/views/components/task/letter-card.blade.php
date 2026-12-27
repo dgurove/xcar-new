@@ -28,7 +28,7 @@
         @if ($before)<p class="read-ours"><span class="nums">Мы писали {{ Ago::day($before->date_at) }}:</span> {{ $said($before) }}</p>@endif
         <div data-controller="clamp" class="read-body">
             <div data-clamp-target="body" class="read-text"><x-mail.letter :message="$m" base="/work/mail" title="" open :car="false"/></div>
-            <button type="button" class="read-more text-accent-text" data-clamp-target="more" data-action="clamp#open" hidden>Показать полностью</button>
+            <button type="button" class="read-more text-accent-text" data-clamp-target="more" data-action="clamp#open" hidden>Показать полностью{{ ($n = $m->files()->count()) ? ', внутри '.$n.' '.\App\Support\Plural::of($n, ['файл', 'файла', 'файлов']) : '' }}</button>
         </div>
         @if ($after)<p class="read-ours"><span class="nums">После этого мы писали {{ Ago::day($after->date_at) }}:</span> {{ $said($after) }}</p>@endif
         <div class="step-acts">
