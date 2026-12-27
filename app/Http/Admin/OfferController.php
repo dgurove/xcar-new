@@ -7,7 +7,6 @@ use App\Cars\Car;
 use App\Cars\Vin\Vin;
 use App\Garage\CarState;
 use App\Live\Rows;
-use App\Logistics\PickupLetters;
 use App\Mail\Candidate;
 use App\Mail\Extraction\Code;
 use App\Mail\LetterPrompt;
@@ -68,6 +67,7 @@ use App\Offers\Responsibility;
 use App\Offers\SaleCity;
 use App\Offers\SaleTerm;
 use App\Offers\Slots;
+use App\Offers\SupplierLetterWait;
 use App\Offers\TabIndex;
 use App\Offers\TabOwner;
 use App\Purchases\Purchase;
@@ -691,6 +691,7 @@ class OfferController
         // Менеджер согласился на нашу цену — первая группа «Есть подтверждения» (`pickGroup`).
         if ($admin && $preset === 'bids') {
             $q->selectRaw(Bid::AGREED_SQL.' as agreed_bid');
+            $q->selectRaw('(offers.vendor_interest_at is null and '.SupplierLetterWait::OFFER_SQL.') as waits_letter');
         }
         // «Все» — с какого момента машина в своей вкладке (17.11.2026, `OfferTabs::sinceSql`): «6д 5ч» справа в строке и столбцом.
         if (self::summary($preset) !== null && ! $searching) {
@@ -930,7 +931,7 @@ class OfferController
      * (скоро закроются — выше), 2 «Приём закрыт» без подтверждений. С 07.10.2026 подтверждения — своя вкладка: в «Есть
      * подтверждения» группы 0 и 1; «Опубликованные» — только 1, группа 2 — вкладка «Приём закрыт» (17.10.2026).
      */
-    public const PICK_GROUPS = ['Выбрать', 'Идёт приём', 'Приём закрыт', 'Поставщик ответил', 'Ждём ответа поставщика', 'Согласились на нашу цену'];
+    public const PICK_GROUPS = ['Выбрать', 'Идёт приём', 'Приём закрыт', 'Поставщик ответил', 'Ждём ответа поставщика', 'Согласились на нашу цену', 'Ждём поставщика'];
 
     /**
      * Срок обязывающего сгорел и горит (`Binding::levelSql`; 12.11.2026, начальник: горит — меньше 5 дней, сгорел — день и
@@ -995,10 +996,11 @@ class OfferController
     public const ESTIMATE_BY = "(select e.asked_by from offer_estimates e where e.offer_id = offers.id and e.state in ('asked', 'given') order by e.created_at, e.id limit 1)";
 
     // Интерес поставщику без сделки (`VendorInterest`, 13.12.2026): ответил — 3, ждём — 4 (последней). Менеджер согласился на нашу цену,
-    // осталось «Принять» (`Bid::AGREED_SQL`, 24.12.2026), — 5, самой первой.
-    public const PICK_GROUP = "case when ".Bid::AGREED_SQL." then 5 when offers.vendor_ready_at is not null then 3 when bids_close_at is not null and bids_close_at <= now() and exists (select 1 from bids where bids.offer_id = offers.id and bids.state = 'active') then 0 when offers.vendor_interest_at is not null then 4 when bids_close_at is null or bids_close_at > now() then 1 else 2 end";
+    // осталось «Принять» (`Bid::AGREED_SQL`, 24.12.2026), — 5, самой первой. Приём закрыт, а письма поставщика ещё нет (Т-Страхование,
+    // `SupplierLetterWait::OFFER_SQL`, 27.12.2026) — 6 «Ждём поставщика», последней: отдавать пока нечего.
+    public const PICK_GROUP = "case when ".Bid::AGREED_SQL." then 5 when offers.vendor_ready_at is not null then 3 when bids_close_at is not null and bids_close_at <= now() and exists (select 1 from bids where bids.offer_id = offers.id and bids.state = 'active') then (case when offers.vendor_interest_at is null and ".SupplierLetterWait::OFFER_SQL." then 6 else 0 end) when offers.vendor_interest_at is not null then 4 when bids_close_at is null or bids_close_at > now() then 1 else 2 end";
 
-    /** Порядок групп: «Согласились на нашу цену» и «Поставщик ответил» — первыми (дело, срочно), «Ждём ответа поставщика» — последней. */
+    /** Порядок групп: «Согласились на нашу цену» и «Поставщик ответил» — первыми (дело, срочно), «Ждём ответа поставщика» и «Ждём поставщика» — последними. */
     private const PICK_ORDER = "case (".self::PICK_GROUP.") when 5 then -2 when 3 then -1 else (".self::PICK_GROUP.") end";
 
     /**
@@ -1145,7 +1147,7 @@ class OfferController
             return 1;
         }
 
-        return $offer->active_bids_count ? 0 : 2;
+        return $offer->active_bids_count ? ($offer->waits_letter ? 6 : 0) : 2;
     }
 
     /**
@@ -1380,10 +1382,6 @@ class OfferController
             if (isset($counts[$tab])) {
                 $counts[$tab.'_our'] = $counts[$tab];
             }
-        }
-        // Письма поставщику о вывозе — красным только дата (27.11.2026): акт вывоза ждёт тихо.
-        if (isset($counts['pickup_letters'])) {
-            $counts['pickup_letters_our'] = min($counts['pickup_letters'], count(PickupLetters::dueTransportIds('date')));
         }
         // Горящее вкладок предложений — отдельным лёгким запросом по горящим машинам (их единицы), а не вторым проходом условий
         // каждой вкладки в общем SELECT: 26.11.2026 так запрос чисел модератора шёл по 25 с и уронил прод.

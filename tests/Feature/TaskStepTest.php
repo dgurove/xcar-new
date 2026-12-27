@@ -104,7 +104,7 @@ class TaskStepTest extends TestCase
         $position->update(['waits_for' => 'us', 'block_entered_at' => now()->subWeek(), 'entered_at' => now()]);
         $this->sync();
         $task = Task::open()->staff()->where('offer_id', $deal->offer_id)->sole();
-        $this->assertSame(Kind::Letter, $task->kind);
+        $this->assertSame(Kind::Docs, $task->kind);
         $this->assertTrue($task->due_at->isFuture(), 'не просрочена с первой минуты');
         $this->window()->assertSee('data-now="'.\App\Workflow\Now::todoOf($task).'"', false)->assertSee('task-owner', false);
 
@@ -201,6 +201,30 @@ class TaskStepTest extends TestCase
         $this->assertNull($task->fresh()->done_at);
         $this->assertSame($before, $this->loud($who));
         $this->assertLessThan(2, $task->fresh()->due_at->diffInDays(now()), 'вернулась свежей');
+    }
+
+    /** Акт вывоза (27.12.2026, владелец: «задачей только если акт нам прислали»): бланк и акт с покупателем — не он. */
+    public function test_pickup_act_is_a_task_only_when_received(): void
+    {
+        $deal = $this->deal();
+        $this->offer->vendor->update(['pickup_letters' => true]);
+        $trip = \App\Logistics\Transport::create(['car_id' => $this->offer->car_id, 'origin' => 'sale', 'kind' => 'pickup', 'state' => 'delivered']);
+        $trip->forceFill(['picked_at' => now()->subDays(3)])->save();
+        $file = fn (string $name) => $this->offer->fresh()->car->addMediaFromString('%PDF-1.4 '.$name)->usingFileName($name)->usingName(pathinfo($name, PATHINFO_FILENAME))->toMediaCollection('papers');
+        $due = fn () => \App\Logistics\PickupLetters::due($this->offer->fresh())['kind'] ?? null;
+        $file('Акт-приема-передачи-736854-26.docx');
+        $file('Дк-и-акт-Прайм-Корабельников-Shacman-1050000.pdf');
+        $file('Акт-осмотра.pdf');
+        $this->assertNull($due());
+        $this->assertTrue(\App\Logistics\PickupLetters::waitsAct($this->offer->fresh()));
+        $this->assertNotSame('letter-pickup:act', $this->todo($deal)['key'] ?? null);
+
+        $file('Дк-и-акт-Прайм-совком-Shacman-944000.pdf');
+        $this->assertSame('act', $due());
+        $this->assertFalse(\App\Logistics\PickupLetters::waitsAct($this->offer->fresh()));
+        $this->assertCount(1, \App\Logistics\PickupLetters::dueTransportIds('act'));
+        $names = \App\Logistics\PickupLetters::files($this->offer->fresh(), \App\Mail\Template::where('attach', \App\Mail\Template::PICKUP_ACT)->firstOrFail())->pluck('file_name')->all();
+        $this->assertSame(['Дк-и-акт-Прайм-совком-Shacman-944000.pdf'], array_values(array_filter($names, fn ($n) => ! str_contains($n, 'осмотра'))));
     }
 
     private function loud(User $user): int

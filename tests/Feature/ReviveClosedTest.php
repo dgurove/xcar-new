@@ -96,4 +96,57 @@ class ReviveClosedTest extends TestCase
         $this->assertSame($manager->id, $deal->buyer_id);
         $this->assertSame(OfferState::Sold, $offer->fresh()->state);
     }
+
+    private function thread(): \App\Mail\Thread
+    {
+        return \App\Mail\Thread::create(['account_id' => $this->account, 'subject' => 'AUT-26-1013306', 'last_message_at' => now()]);
+    }
+
+    private function archive(): Offer
+    {
+        return app(\App\Offers\Actions\ChangeOfferState::class)($this->offer->fresh(), OfferState::Archived, null);
+    }
+
+    /** Из архива — тоже (27.12.2026, владелец: «если по ней пришло письмо, пусть обязательно достаётся из архива»). */
+    public function test_supplier_letter_brings_unsold_back_from_archive(): void
+    {
+        $this->assertNotNull($this->archive()->unsold_closed_at);
+        // Автоответ и наше письмо — не будят.
+        $auto = $this->letter('in', now());
+        $auto->update(['intent' => 'auto']);
+        ReviveClosed::onLetter($this->offer->fresh(), $auto);
+        ReviveClosed::onLetter($this->offer->fresh(), $this->letter('out', now()));
+        $this->assertSame(OfferState::Archived, $this->offer->fresh()->state);
+
+        ReviveClosed::onLetter($this->offer->fresh(), $letter = $this->letter('in', now()));
+        $offer = $this->offer->fresh();
+        $this->assertSame([OfferState::Draft, null, null, null], [$offer->state, $offer->asking_price, $offer->intake_closed_at, $offer->unsold_closed_at]);
+        $was = $offer->revival();
+        $this->assertSame([1030000, $letter->id], [$was['asking'], $was['letter']->id]);
+        $this->assertTrue(Offer::whereKey($offer->id)->whereRaw(Offer::REVIVED_SQL)->exists(), 'красный «!» в строке');
+    }
+
+    /** Письмо легло новой веткой (по номеру или руками) — возвращает привязка. */
+    public function test_linking_thread_brings_back_from_archive(): void
+    {
+        $this->archive();
+        $thread = $this->thread();
+        $this->letter('in', now()->subDays(11))->update(['thread_id' => $thread->id]);
+        app(\App\Mail\Actions\LinkThread::class)($thread, $this->offer->fresh(), files: false);
+        $this->assertSame(OfferState::Archived, $this->offer->fresh()->state, 'письмо до конца приёма');
+
+        $new = $this->thread();
+        $this->letter('in', now())->update(['thread_id' => $new->id]);
+        app(\App\Mail\Actions\LinkThread::class)($new, $this->offer->fresh(), files: false);
+        $this->assertSame(OfferState::Draft, $this->offer->fresh()->state);
+    }
+
+    /** Отказались сами — «принято» от поставщика машину не возвращает. */
+    public function test_letter_does_not_revive_other_archive(): void
+    {
+        $this->offer->forceFill(['intake_closed_at' => null])->save();
+        $this->assertNull($this->archive()->unsold_closed_at);
+        ReviveClosed::onLetter($this->offer->fresh(), $this->letter('in', now()));
+        $this->assertSame(OfferState::Archived, $this->offer->fresh()->state);
+    }
 }

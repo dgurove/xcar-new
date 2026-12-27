@@ -25,7 +25,7 @@
                 <div class="sm:col-span-2" data-reveal-target="pane" data-reveal-key="us" @if (($stage->waits_for?->value ?? 'us') !== 'us') hidden @endif>
                     <div class="field-label mb-2">Кто делает</div>
                     <input type="hidden" name="performer_ids[]" value="">
-                    <x-task.people :staff="\App\Users\User::whereIn('id', \App\Tasks\Owners::staffIds())->with(\App\Users\User::withAvatar())->orderBy('name')->get()" name="performer_ids" :value="old('performer_ids', $stage->performer_ids ?? [])"/>
+                    <x-task.people :staff="\App\Users\User::whereIn('id', \App\Tasks\Owners::staffIds())->with(\App\Users\User::withAvatar())->orderBy('name')->get()" name="performer_ids" :value="old('performer_ids', $stage->performer_ids ?? [])" none="По «Кто что делает»"/>
                 </div>
                 @if ($w->track === Track::Sale)
                     <x-ui.field name="offer_state" label="Что становится с предложением" :options="collect(OfferState::options())->except(OfferState::Garage->value)" placeholder="Не меняется" :value="$stage->offer_state?->value"/>

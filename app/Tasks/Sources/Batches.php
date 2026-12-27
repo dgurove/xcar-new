@@ -4,9 +4,7 @@ namespace App\Tasks\Sources;
 
 use App\Billing\Bank\Transaction;
 use App\Offers\Bid;
-use App\Offers\Estimate;
-use App\Offers\InterestState;
-use App\Offers\Offer;
+use App\Offers\SupplierLetterWait;
 use App\Purchases\Purchase;
 use App\Purchases\PurchaseState;
 use App\Tasks\Draft;
@@ -27,19 +25,12 @@ final class Batches
 {
     /** Пачка — вся вкладка колеса «Предложений». */
     private const TABS = [
-        'batch_unpriced' => 'unpriced',
-        'batch_priced' => 'priced',
         'batch_refused' => 'refused',
-        'batch_done' => 'done',
-        'batch_auction' => 'auction',
         'reward' => 'reward',
     ];
 
     /** Подпись задачи «N …» по числу. */
     private const WORDS = [
-        'batch_unpriced' => ['Оценить %d предложение', 'Оценить %d предложения', 'Оценить %d предложений'],
-        'batch_priced' => ['Опубликовать %d предложение', 'Опубликовать %d предложения', 'Опубликовать %d предложений'],
-        'batch_estimates' => ['Проверить оценки: %d предложение', 'Проверить оценки: %d предложения', 'Проверить оценки: %d предложений'],
         'batch_bids' => ['Выбрать подтверждения: %d машина', 'Выбрать подтверждения: %d машины', 'Выбрать подтверждения: %d машин'],
         'reward' => ['Назначить вознаграждение: %d сделка', 'Назначить вознаграждение: %d сделки', 'Назначить вознаграждение: %d сделок'],
         'batch_statement' => ['Разнести поступления: %d', 'Разнести поступления: %d', 'Разнести поступления: %d'],
@@ -55,11 +46,7 @@ final class Batches
             if ($n === 0) {
                 continue;
             }
-            // «Выбрать подтверждения» — срок шага «Выбор подтверждения» самой ранней машины (1 д), а не норма вида.
-            $due = $kind === Kind::BatchBids ? DB::table('offer_positions')->where('track', 'sale')
-                ->whereIn('offer_id', DB::query()->fromSub(self::query($kind), 'm')->select('m.offer_id'))->min('deadline_at') : null;
-            $out[] = new Draft(key: 'batch:'.$kind->value, kind: $kind, title: self::title($kind, $n), since: $row->since ? Carbon::parse($row->since) : null,
-                stepDue: $due ? Carbon::parse($due) : null, count: $n);
+            $out[] = new Draft(key: 'batch:'.$kind->value, kind: $kind, title: self::title($kind, $n), since: $row->since ? Carbon::parse($row->since) : null, count: $n);
         }
 
         // Закупка с закрытым приёмом — выбрать цены: своя задача на закупку, строка открывает её страницу.
@@ -113,19 +100,13 @@ final class Batches
         }
 
         return match ($kind) {
-            // Ответы менеджеров, что ждут решения (`Estimate::needsDecision`, лаймовый бейдж «На оценке» и «Оцененных»).
-            Kind::BatchEstimates => Estimate::query()->needsDecision()
-                ->whereIn('offer_estimates.offer_id', DB::table('offer_tab_index')->where('kind', 'offer')->whereIn('tab', ['estimating', 'priced'])->select('offer_id'))
-                ->groupBy('offer_estimates.offer_id')->selectRaw('offer_estimates.offer_id, min(offer_estimates.updated_at) as since')->toBase(),
             // «Есть подтверждения», приём закрыт — выбрать (шаг «Выбор подтверждения»). Черновики после приёма без подтверждений стоят
             // на том же шаге — это «Без подтверждений», не здесь.
-            // Согласился на нашу цену — своя срочная задача (`Sources\AgreedBids`).
-            Kind::BatchBids => self::tab('bids')->where('o.bids_close_at', '<=', now())
-                ->whereNotIn('o.id', Offer::query()->whereRaw(Bid::AGREED_SQL)->select('offers.id')->toBase())->selectRaw('i.offer_id, o.bids_close_at as since'),
-            // Новый интерес менеджера к машине, что сейчас в галерее (окно не кончилось; прошлые отклики не копим).
-            Kind::BatchGallery => DB::table('interests as x')->join('offers as o', 'o.id', '=', 'x.offer_id')->where('x.state', InterestState::New->value)
-                ->where('o.gallery_until', '>', now())->whereNotIn('o.state', ['archived', 'cancelled', 'sold', 'delivered', 'garage'])
-                ->groupBy('x.offer_id')->selectRaw('x.offer_id, min(x.created_at) as since'),
+            // Согласился на нашу цену — своя срочная задача (`Sources\AgreedBids`). Ждём письма поставщика (Т-Страхование) — отдавать
+            // пока нечего, не дело (27.12.2026, `SupplierLetterWait::OFFER_SQL`); письмо пришло — дело с его прихода.
+            Kind::BatchBids => DB::table('offer_tab_index as i')->join('offers', 'offers.id', '=', 'i.offer_id')->where('i.kind', 'offer')->where('i.tab', 'bids')
+                ->where('offers.bids_close_at', '<=', now())->whereRaw('not '.Bid::AGREED_SQL)->whereRaw('not '.SupplierLetterWait::OFFER_SQL)
+                ->selectRaw('i.offer_id, greatest(offers.bids_close_at, '.SupplierLetterWait::FIRST_SQL.') as since'),
             Kind::BatchStatement => Transaction::where('state', Transaction::UNMATCHED)->selectRaw('id, created_at as since')->toBase(),
             default => throw new \LogicException('Не пачка: '.$kind->value),
         };

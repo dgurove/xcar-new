@@ -26,6 +26,22 @@ final class SupplierLetterWait
 
     public const EXIT = 'Письмо поставщика пришло';
 
+    /** Письма поставщика по машине `offers` — его ящик или пересылка сотрудника, не автоответ (SQL-зеркало `letter`). */
+    private const LETTERS_SQL = "from mail_messages wm join mail_threads wt on wt.id = wm.thread_id where wt.offer_id = offers.id and wm.direction = 'in'
+        and wm.outside and coalesce(wm.intent, '') not in ('".Intent::Auto->value."', '".Intent::Bounce->value."')";
+
+    /** Когда поставщик впервые написал по машине `offers`. */
+    public const FIRST_SQL = '(select min(wm.date_at) '.self::LETTERS_SQL.')';
+
+    /**
+     * Предложение без сделки, по которому ждём письма поставщика (27.12.2026, владелец по 49 машинам Т-Страхования в «Есть подтверждения»:
+     * «когда письмо придёт — тогда будем думать, кому их отдать; а пока письма нет, нет смысла кому-то в сделку отдавать; назвать „Ждём
+     * поставщика“, и чтобы это не было задачами»): в маршруте поставщика есть этот шаг, а письма ещё нет. Предложение самого поставщика
+     * пришло письмом — оно и есть письмо.
+     */
+    public const OFFER_SQL = "(exists (select 1 from workflows ww join workflow_stages ws on ws.workflow_id = ww.id
+        where ww.vendor_id = offers.vendor_id and ww.track = 'sale' and ws.name = '".self::STAGE."') and not exists (select 1 ".self::LETTERS_SQL.'))';
+
     public static function exitOf(Stage $stage): ?Outcome
     {
         return $stage->loadMissing('exits')->exits->firstWhere('label', self::EXIT);

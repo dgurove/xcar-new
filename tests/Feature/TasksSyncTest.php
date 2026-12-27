@@ -136,5 +136,54 @@ class TasksSyncTest extends TestCase
         ], new Owners);
         $this->assertSame(['reply', 'assign', 'check'], array_values(array_intersect(['reply', 'mail', 'contract', 'assign', 'cdek', 'check', 'payout'], array_keys($plan))));
         $this->assertSame([$liza->id], $plan['reply'][1]);
+
+        // Ответственный один (27.12.2026): назвали двоих — делает первый.
+        $this->assertSame([$alina->id], (new Owners)->for(new Draft(key: 'x', kind: Kind::Contract, title: 'Договор', offerId: 7, users: [$alina->id, $liza->id])));
+    }
+
+    /** Несрочное — не задача (27.12.2026, `Kind::DROPPED`): дело остаётся в раскладке, задачи нет, прежняя закрыта «неактуально». */
+    public function test_dropped_kinds_make_no_tasks(): void
+    {
+        $offer = $this->deal();
+        $todo = fn (string $key, array $more = []) => \App\Tasks\Sources\Deals::draft($offer->id, $more + ['key' => $key, 'title' => 'Дело']);
+        $this->assertNull($todo('stage:Оплата поставщику', ['quiet' => true]));
+        $this->assertNull($todo('request:1'));
+        $this->assertSame(Kind::Docs, $todo('letter:docs', ['title' => 'Отправить документы'])->kind);
+        $this->assertSame([], array_values(array_filter(Sync::drafts(null), fn (Draft $d) => in_array($d->kind, Kind::DROPPED, true))));
+
+        $old = Task::create(['key' => 'batch:batch_done', 'kind' => Kind::BatchDone, 'origin' => Task::SYSTEM, 'title' => 'Без подтверждений: 590', 'count' => 590]);
+        Sync::full(true);
+        $this->assertSame(Task::MOOT, $old->fresh()->outcome);
+    }
+
+    /**
+     * «Ждём поставщика» (27.12.2026, владелец по Т-Страхованию): подтверждения есть, а письма поставщика ещё нет — не дело, своя группа
+     * последней; письмо пришло — «Выбрать» и задача.
+     */
+    public function test_bids_wait_for_supplier_letter(): void
+    {
+        $this->deal();
+        $vendor = Vendor::create(['name' => 'Т тест']);
+        app(ApplyPreset::class)($vendor->workflowOrNew(Track::Sale), Preset::TBank);
+        $offer = Offer::create(['vendor_id' => $vendor->id, 'claim_ref' => 'AUT-26-1013306', 'floor_price' => 900000, 'asking_price' => 1000000, 'bids_close_at' => now()->addDay()]);
+        $offer->forceFill(['state' => OfferState::Open, 'published_at' => now()->subDays(5)])->save();
+        $manager = User::where('phone', '79000000002')->firstOrFail();
+        $offer->viewers()->create(['user_id' => $manager->id, 'opens_at' => now()]);
+        app(PlaceBid::class)($offer->fresh(), $manager, 1000000);
+        $offer->forceFill(['bids_close_at' => now()->subDays(20)])->save();
+        $group = fn () => Offer::whereKey($offer->id)->selectRaw('('.\App\Http\Admin\OfferController::PICK_GROUP.') as g')->value('g');
+        $tasks = fn () => tap(null, fn () => TabIndex::rebuild()) ?? Task::open()->where('kind', Kind::BatchBids->value)->count();
+        $this->assertSame([6, 0], [$group(), $tasks()]);
+        $page = $this->actingAs($this->admin)->get('http://crm.xcar.localhost/offers?preset=bids&vid=table')->assertOk();
+        $page->assertSee('Ждём поставщика');
+
+        $account = DB::table('mail_accounts')->insertGetId(['slug' => 'offer', 'title' => 'offer', 'email' => 'offer@xcar.ru', 'scope' => 'offers',
+            'imap_host' => 'x', 'imap_username' => 'x', 'imap_password' => 'x', 'smtp_host' => 'x', 'smtp_username' => 'x', 'smtp_password' => 'x']);
+        $thread = \App\Mail\Thread::create(['account_id' => $account, 'subject' => 'AUT-26-1013306', 'offer_id' => $offer->id, 'last_message_at' => now()]);
+        \App\Mail\Message::create(['account_id' => $account, 'thread_id' => $thread->id, 'direction' => 'in', 'from_email' => 'm.kardysheva@tinsurance.ru',
+            'subject' => 'AUT-26-1013306', 'date_at' => now(), 'text_body' => 'Предлагаем принять участие в оценке ТС']);
+        $this->assertSame([0, 1], [$group(), $tasks()]);
+        $task = Task::open()->where('kind', Kind::BatchBids->value)->first();
+        $this->assertTrue($task->since->isToday(), 'срок — от письма, а не от конца приёма');
     }
 }

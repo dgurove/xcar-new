@@ -11,6 +11,9 @@ use App\Workflow\Stage;
  * Кто делает задачу — одна дверь (13.12.2026, владелец: «непонятно кому»; ничьих задач нет): передано руками → машина закреплена
  * («И следующие по этой машине», `TaskPin`) → «Кто что делает» по виду и поставщику (`TaskOwner`) → исполнитель этапа (`performer_ids`
  * в редакторе маршрута) → «Всё нераспределённое» (Андрей). Только живые сотрудники (админ, модератор). Собирается раз на сверку.
+ *
+ * Ответственный один (27.12.2026, владелец: «один ответственный»): у задачи на двоих каждый ждал другого — по «Лиза и Алина» Алина
+ * закрыла 86, Лиза одну, письмо «на всех четверых» висело десять дней. Несколько в строке — берётся первый.
  */
 final class Owners
 {
@@ -46,8 +49,16 @@ final class Owners
         return User::withRole(Role::Admin, Role::Moderator)->whereNull('rejected_at')->where('is_demo', false)->pluck('id')->map(fn ($id) => (int) $id)->all();
     }
 
-    /** @return list<int> */
+    /** Исполнитель задачи — один (у дела менеджера — сам менеджер). @return list<int> */
     public function for(Draft $draft): array
+    {
+        $ids = $this->all($draft);
+
+        return $draft->kind === Kind::Manager ? $ids : array_slice($ids, 0, 1);
+    }
+
+    /** @return list<int> */
+    private function all(Draft $draft): array
     {
         if ($draft->users !== null) {
             return $draft->kind === Kind::Manager ? $draft->users : ($this->alive($draft->users) ?: $this->fallback());
@@ -56,9 +67,9 @@ final class Owners
             return $this->pins[$draft->offerId];
         }
         // Закупки и Каркаде — один человек (14.12.2026, владелец: «всем, что связано с закупками и Каркаде, занимается Андрей, убирай
-        // эти задачи у модеров»): заявки Каркаде и любое дело по машине Каркаде — тому, кто в «Кто что делает» ведёт «Закупка: выбрать
+        // эти задачи у модеров»): любое дело по машине Каркаде — тому, кто в «Кто что делает» ведёт «Закупка: выбрать
         // цены» (`Kind::BatchPurchase`). Переданная руками задача (`pins`) — как передали.
-        if ($draft->kind === Kind::Request || ($draft->vendorId && $draft->vendorId === $this->carcade)) {
+        if ($draft->vendorId && $draft->vendorId === $this->carcade) {
             if ($purchases = $this->byKind(Kind::BatchPurchase)) {
                 return $purchases;
             }

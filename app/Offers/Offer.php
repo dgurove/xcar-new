@@ -331,6 +331,7 @@ class Offer extends Model
             'first_look_until' => 'datetime',
             'new_price_at' => 'datetime',
             'intake_closed_at' => 'datetime',
+            'unsold_closed_at' => 'datetime',
             'vendor_interest_at' => 'datetime',
             'vendor_ready_at' => 'datetime',
             'no_bids_alerted_for' => 'datetime',

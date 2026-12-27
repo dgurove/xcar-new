@@ -12,6 +12,7 @@ use App\Mail\Jobs\ImportThreadFiles;
 use App\Mail\Message;
 use App\Mail\Scope;
 use App\Mail\Thread;
+use App\Offers\Actions\ReviveClosed;
 use App\Offers\Actions\ShowInGallery;
 use App\Offers\Offer;
 use App\Offers\OfferState;
@@ -43,6 +44,8 @@ final class LinkThread
         // Письмо вендора по черновику в галерее — предложение уже пришло, интерес не нужен (18.10.2026).
         if ($to instanceof Offer) {
             ShowInGallery::onLetter($to);
+            // Письмо по машине из «Без подтверждений» или архива оттуда легло новой веткой — вернуть её (27.12.2026).
+            ReviveClosed::onThread($to, $thread);
         }
     }
 

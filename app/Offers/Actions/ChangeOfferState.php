@@ -175,6 +175,9 @@ final class ChangeOfferState
             }
             // Шаг «Новая цена продажи» (`AskNewPrice`) — до любой смены состояния: продали, сняли, в архив.
             $offer->new_price_at = null;
+            // В архив из «Без подтверждений» — помним, когда кончился приём: письмо поставщика вернёт машину (`ReviveClosed`, 27.12.2026).
+            // Любой другой ход метку снимает.
+            $offer->unsold_closed_at = $next === OfferState::Archived && ReturnToSale::unsold($offer) ? $offer->intake_closed_at : null;
             // Метка «приём закрыт» в «Оцененных» (`ReturnClosedToRated`) — до следующей публикации.
             if ($next !== OfferState::Draft) {
                 $offer->intake_closed_at = null;

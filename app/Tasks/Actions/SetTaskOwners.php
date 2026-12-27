@@ -8,8 +8,8 @@ use App\Tasks\Sync;
 use App\Tasks\TaskOwner;
 
 /**
- * «Кто что делает» (13.12.2026, только админ): вид задачи (и исключение по поставщику) → люди, норма срока, «Срочное». Открытые
- * задачи этого вида переходят к новым людям при следующей сверке (переданные руками — нет).
+ * «Кто что делает» (13.12.2026, только админ): вид задачи (и исключение по поставщику) → человек, норма срока, «Срочное». Открытые
+ * задачи этого вида переходят к новому человеку при следующей сверке (переданные руками — нет).
  */
 final class SetTaskOwners
 {
@@ -20,7 +20,8 @@ final class SetTaskOwners
             TaskOwner::where('kind', $kind)->where('vendor_id', $vendorId)->delete();
         } else {
             $row = TaskOwner::firstOrNew(['kind' => $kind, 'vendor_id' => $vendorId]);
-            $row->user_ids = array_values(array_intersect(array_map('intval', $userIds), Owners::staffIds()));
+            // Ответственный один (27.12.2026).
+            $row->user_ids = array_slice(array_values(array_intersect(array_map('intval', $userIds), Owners::staffIds())), 0, 1);
             if (! $vendorId && $kind !== Kind::FALLBACK) {
                 $default = Kind::tryFrom($kind)?->norm() ?? 'none';
                 $row->norm = $norm === null || $norm === $default ? null : $norm;

@@ -32,6 +32,8 @@
     [$corrections, $correcting, $proposes, $waits, $garageBids, $priceBids] = [$r->corrections, $r->correcting(), $r->proposes(), $r->waits(), $r->garageBids, $r->priceBids];
     // Приём закрылся, а подтверждения есть — ход наш: «выбрать» оранжевым; без них — «приём закрыт».
     $pick = $admin && $offer->state === OfferState::Open && ! $timer && $offer->bids_close_at;
+    // «Ждём поставщика» (27.12.2026, `SupplierLetterWait::OFFER_SQL`): ход не наш — подтверждения серым.
+    $hot = $pick && $offer->waits_letter ? 'text-ink-muted' : 'text-urgent';
     // Закупочной нет — «Заполнить» в её ячейке (вкладка «Без закупочной цены», дело модератора); там же столбца цены нет,
     // и на телефоне справа стоит закупочная.
     $nofloor = $draft && ! $offer->floor_price && ! $offer->isScheduled();
@@ -97,7 +99,7 @@
 @if ($since)<span class="nums text-ink-muted" title="Во вкладке с {{ $since->format('d.m.Y H:i') }}">{{ \App\Support\Ago::since($since, hours: true) }}</span>
 @elseif ($endCol === 'price')
     @if ($admin && ! $busy && ($margin = $offer->marginMark()))<x-offer.margin :m="$margin"/>@endif
-    @if ($count)<span class="nums {{ $gallery ? 'text-accent-text' : 'text-urgent' }}">{{ $countWord }}</span>
+    @if ($count)<span class="nums {{ $gallery ? 'text-accent-text' : $hot }}">{{ $countWord }}</span>
     @elseif ($offer->floor_price && $has('floor') && ! ($correcting && $waits))<span @class(['cell-main' => $unpriced]) @if ($busy) data-arrive-count @endif>{{ \App\Support\Money::nums($offer->floor_price) }}</span>
     @elseif ($unread && $has('floor'))<span class="text-danger">не распознано</span>@endif
 @elseif ($endCol === 'floor' && $offer->floor_price)<span class="cell-main" @if ($busy) data-arrive-count @endif>{{ \App\Support\Money::nums($offer->floor_price) }}</span>
@@ -162,13 +164,13 @@
         @elseif ($timer)<span class="nums {{ $offer->isEndingSoon() ? 'text-urgent' : 'text-accent-text' }}" data-controller="timer" data-timer-until-value="{{ $offer->bids_close_at->toIso8601String() }}" data-timer-done-value="Приём закрыт" data-timer-coarse-value="true">{{ \App\Support\Ago::left($offer->bids_close_at) }}</span>
         @elseif ($slot)<span class="text-accent-text">{{ $slot }}</span>
         {{-- Во вкладке «Опубликованные» «выбрать» говорит заголовок группы — в строке когда закрылся приём. --}}
-        @elseif ($pick)<span class="nums {{ $count ? 'text-urgent' : 'text-ink-muted' }}">закрыт {{ \App\Support\Ago::html($offer->bids_close_at, true, words: false) }}</span>
+        @elseif ($pick)<span class="nums {{ $count ? $hot : 'text-ink-muted' }}">закрыт {{ \App\Support\Ago::html($offer->bids_close_at, true, words: false) }}</span>
         @else<span class="{{ $tone }}{{ $draft ? ' text-ink-muted' : '' }}">{{ $offer->crmTab() }}</span>@endif
     </td>
         @break
         @case('bids')
     {{-- «2 до 5 440 000, 1 в гараж». --}}
-    <td class="{{ $col->classes() }} {{ $gallery ? 'text-accent-text' : 'text-urgent' }}">@if ($gallery){{ $count ?: '' }}@else{{ $priceBids ?: '' }}@if ($priceBids && $offer->top_bid)<span class="ml-1 text-sm text-ink-muted">до {{ \App\Support\Money::nums($offer->top_bid) }}</span>@endif{{ $priceBids && $garageBids ? ',' : '' }}@if ($garageBids)<span class="ml-1 whitespace-nowrap">{{ $garageBids }} <span class="text-sm">в гараж</span></span>@endif @endif</td>
+    <td class="{{ $col->classes() }} {{ $gallery ? 'text-accent-text' : $hot }}">@if ($gallery){{ $count ?: '' }}@else{{ $priceBids ?: '' }}@if ($priceBids && $offer->top_bid)<span class="ml-1 text-sm text-ink-muted">до {{ \App\Support\Money::nums($offer->top_bid) }}</span>@endif{{ $priceBids && $garageBids ? ',' : '' }}@if ($garageBids)<span class="ml-1 whitespace-nowrap">{{ $garageBids }} <span class="text-sm">в гараж</span></span>@endif @endif</td>
         @break
         @case('value')
     <td class="{{ $col->classes() }}">{{ $offer->value && \App\Offers\Pricing::valued($offer) ? \App\Support\Money::nums($offer->value) : '' }}</td>
@@ -198,7 +200,7 @@
              04.10.2026: «самое важное, никогда нельзя скрывать»). Есть подтверждения — они вместо закупочной. --}}
         {{-- В минус или почти без наценки (`Offers\Margin`, 14.10.2026) — под ценой, только в CRM админу. --}}
         @if ($admin && ! $busy && ($margin = $offer->marginMark()))<x-offer.margin :m="$margin" class="cell-sub max-sm:!ml-0"/>@endif
-        @if ($count)<span class="cell-sub sm:hidden nums {{ $gallery ? '!text-accent-text' : '!text-urgent' }}">{{ $countWord }}</span>
+        @if ($count)<span class="cell-sub sm:hidden nums {{ $gallery ? '!text-accent-text' : '!'.$hot }}">{{ $countWord }}</span>
         @elseif ($offer->floor_price && $has('floor') && ! ($correcting && $waits))<span class="cell-sub sm:hidden" @if ($busy) data-arrive-count @endif>@if ($unpriced)<span class="cell-main">{{ \App\Support\Money::nums($offer->floor_price) }}</span>@else{{ \App\Support\Money::nums($offer->floor_price) }}@endif</span>@endif
     </td>
         @break

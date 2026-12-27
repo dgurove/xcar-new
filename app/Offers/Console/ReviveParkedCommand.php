@@ -29,7 +29,8 @@ class ReviveParkedCommand extends Command
                 continue;
             }
             $n++;
-            $this->line("{$offer->claim_ref} {$offer->title()} (№ {$offer->number}, {$offer->vendor?->name}): показ {$offer->published_at->format('d.m')}–{$offer->intake_closed_at->format('d.m')} за "
+            $closed = ReviveClosed::closedAt($offer)?->format('d.m');
+            $this->line("{$offer->claim_ref} {$offer->title()} (№ {$offer->number}, {$offer->vendor?->name}): показ {$offer->published_at->format('d.m')}–{$closed} за "
                 .number_format((int) $offer->asking_price, 0, '', ' ')." ₽, заявка на приём {$intake->created_at->format('d.m H:i')}");
             if ($this->option('apply') && ! ReviveClosed::onIntake($offer)) {
                 $this->warn('  не вернулась');

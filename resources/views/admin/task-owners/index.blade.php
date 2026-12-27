@@ -1,5 +1,5 @@
 {{-- «Кто что делает» (13.12.2026, `TaskOwnerController`): виды задач группами по ходу работы — справа кто делает и срок; нажатие —
-     шторка: люди галками (несколько — «кто первый сделает»), срок, «Срочное» (пуш сразу). У писем и ответов поставщику —
+     шторка: один человек (27.12.2026, до того галками — несколько), срок, «Срочное» (пуш сразу). У писем, ответов и документов поставщику —
      исключения по поставщику строками ниже (Альфа и Т-Страхование — Андрей). Первая строка — «Всё нераспределённое»: шаг без
      исполнителя и вид без людей. --}}
 @php
@@ -42,7 +42,7 @@
                             <form method="post" action="/settings/tasks/{{ $key }}" class="flex flex-col gap-4">
                                 @csrf @method('put')
                                 <input type="hidden" name="users[]" value="">
-                                <x-task.people :staff="$staff" :value="$r?->user_ids ?? []"/>
+                                <x-task.people :staff="$staff" :value="$r?->user_ids ?? []" :none="$kind ? 'Всё нераспределённое' : null"/>
                                 @if ($kind && ! $kind->quiet())
                                     <div class="fields">
                                         <x-ui.field name="norm" label="Срок" :options="$norms" :value="$norm"/>
@@ -75,7 +75,7 @@
                             </x-ui.sheet>
                         </div>
                     @endforeach
-                    @if (in_array($key, ['letter', 'reply'], true))
+                    @if (in_array($key, ['letter', 'reply', 'docs'], true))
                         <div data-controller="sheet" class="contents">
                             <x-ui.sheet-row><span class="min-w-0 flex-1 truncate pl-4 text-accent-text">+ Исключение по поставщику</span></x-ui.sheet-row>
                             <x-ui.sheet :id="'task-owner-'.$key.'-new'" :title="$label.': исключение'">

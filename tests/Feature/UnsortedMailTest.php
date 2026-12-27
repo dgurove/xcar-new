@@ -25,7 +25,7 @@ class UnsortedMailTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_unsorted_draft_lives_only_in_its_tab_and_is_everyones_task(): void
+    public function test_unsorted_draft_lives_only_in_its_tab_and_has_one_owner(): void
     {
         config(['xcar.mercure.hub' => '']);
         $admin = User::create(['name' => 'Андрей', 'phone' => '79000000001', 'roles' => [Role::Admin], 'approved_at' => now()]);
@@ -44,7 +44,9 @@ class UnsortedMailTest extends TestCase
         $drafts = Unsorted::drafts();
         $this->assertCount(1, $drafts);
         $this->assertSame(Kind::Unsorted, $drafts[0]->kind);
-        $this->assertEqualsCanonicalizing([$admin->id, $moder->id], $drafts[0]->users, 'задача на всех сотрудников');
+        // Один ответственный по «Кто что делает» (27.12.2026; до того — все сотрудники сразу, и письма висели).
+        \App\Tasks\TaskOwner::updateOrCreate(['kind' => Kind::Unsorted->value, 'vendor_id' => null], ['user_ids' => [$moder->id, $admin->id]]);
+        $this->assertSame([$moder->id], (new \App\Tasks\Owners)->for($drafts[0]));
 
         app(SortUnsorted::class)($offer, $moder, archive: false);
         $offer = $offer->fresh();

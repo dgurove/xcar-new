@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 /**
  * Задача (13.12.2026). Системная (`origin = system`) — вывод из состояния машины (`Sync`): появляется, когда нужно действие, и
  * закрывается сама, когда его сделали, — кем угодно и где угодно; кнопки «Закрыть» у неё нет. Ручная (`manual`) — поручение:
- * «Готово» у исполнителя, «Отменить» у автора. Исполнители — `task_user`, несколько: «кто первый сделает, тот и молодец».
+ * «Готово» у исполнителя, «Отменить» у автора. Исполнитель — `task_user`, один (27.12.2026; у прежних задач бывает несколько).
  */
 #[Fillable(['key', 'kind', 'origin', 'offer_id', 'deal_id', 'title', 'note', 'action', 'since', 'due_at', 'quiet', 'urgent', 'count',
     'author_id', 'passed_at', 'passed_by', 'done_at', 'done_by', 'outcome', 'overdue_sent_at', 'snoozed_until', 'snooze_why', 'snoozed_by'])]

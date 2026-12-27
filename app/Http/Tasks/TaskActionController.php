@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
 /**
- * Делегирование (13.12.2026): «Передать…» — задачу другим (свою — любой сотрудник, чужую — админ), «Поручить» — задача руками
+ * Делегирование (13.12.2026): «Передать…» — задачу другому (свою — любой сотрудник, чужую — админ), «Поручить» — задача руками
  * (текст, кому, срок), «Готово» и «Отменить» у поручения, «Отложить…» с причиной. Системную закрыть руками нельзя: она уходит сама, когда дело сделано.
  */
 final class TaskActionController
@@ -24,11 +24,11 @@ final class TaskActionController
         $data = $request->validate([
             'title' => ['required', 'string', 'max:240'],
             'note' => ['nullable', 'string', 'max:2000'],
-            'users' => ['required', 'array', 'min:1'],
+            'users' => ['required', 'array', 'min:1', 'max:1'],
             'users.*' => ['integer'],
             'due_at' => ['nullable', 'date'],
             'offer' => ['nullable', 'string', 'max:32'],
-        ], ['title.required' => 'Что сделать', 'users.required' => 'Кому поручить', 'users.min' => 'Кому поручить']);
+        ], ['title.required' => 'Что сделать', 'users.required' => 'Кому поручить', 'users.min' => 'Кому поручить', 'users.max' => 'Ответственный один']);
         $users = array_values(array_intersect(array_map('intval', $data['users']), Owners::staffIds()));
         if (! $users) {
             return back()->withErrors(['users' => 'Кому поручить'])->withInput();
@@ -43,11 +43,11 @@ final class TaskActionController
     {
         abort_unless($task->passableBy($request->user()), 403);
         $data = $request->validate([
-            'users' => ['required', 'array', 'min:1'],
+            'users' => ['required', 'array', 'min:1', 'max:1'],
             'users.*' => ['integer'],
             'note' => ['nullable', 'string', 'max:2000'],
             'pin' => ['nullable', 'boolean'],
-        ], ['users.required' => 'Кому передать', 'users.min' => 'Кому передать']);
+        ], ['users.required' => 'Кому передать', 'users.min' => 'Кому передать', 'users.max' => 'Ответственный один']);
         $users = array_values(array_intersect(array_map('intval', $data['users']), Owners::staffIds()));
         if (! $users) {
             return back()->withErrors(['users' => 'Кому передать']);

@@ -13,6 +13,8 @@ namespace App\Tasks;
 enum Kind: string
 {
     case Letter = 'letter';
+    // «Отправить документы» поставщику (27.12.2026): бумаги ведёт не тот, кто пишет письма, — своя строка в «Кто что делает».
+    case Docs = 'docs';
     case Reply = 'reply';
     case Extra = 'extra';
     case Contract = 'contract';
@@ -89,6 +91,7 @@ enum Kind: string
     {
         return match ($this) {
             self::Letter => 'Письма поставщику',
+            self::Docs => 'Документы поставщику',
             self::Reply => 'Ответы поставщика',
             self::Extra => 'Доп. просьба',
             self::Contract => 'Договор: заполнить и отправить',
@@ -135,14 +138,13 @@ enum Kind: string
     public function norm(): ?string
     {
         return match ($this) {
-            self::Letter => 'letter',
+            self::Letter, self::Docs => 'letter',
             self::Reply, self::Unsorted, self::NewPrice, self::Contact, self::AskConsent, self::Reprice, self::Extra, self::PickupMail, self::PickupAssign, self::LinkFailed => 'h2',
             self::Requisites, self::Bill, self::MoneyIn, self::PickupLetter => 'h4',
             self::Contract, self::Cdek, self::Reward, self::GarageAfter => 'd1',
             self::TakeApprove => 'm30',
             self::PayCheck, self::FeeCheck, self::Originals, self::Step => 'step',
-            self::BatchUnpriced, self::BatchEstimates, self::BatchPriced, self::BatchBids, self::BatchRefused, self::BatchDone,
-            self::BatchGallery, self::BatchPurchase, self::BatchStatement => 'd1',
+            self::BatchBids, self::BatchRefused, self::BatchPurchase, self::BatchStatement => 'd1',
             default => null,
         };
     }
@@ -152,6 +154,7 @@ enum Kind: string
     {
         return match ($this) {
             self::Letter => 'Написать поставщику',
+            self::Docs => 'Отправить документы',
             self::Reply => 'Разобрать ответы',
             // И отправить, и проверить подписанный (22.12.2026) — что именно, говорит строка машины.
             self::Contract => 'Договор',
@@ -178,7 +181,7 @@ enum Kind: string
         return match ($this) {
             self::Letter, self::Unsorted => 'mail',
             self::Reply => 'reply',
-            self::Contract, self::Originals => 'document',
+            self::Contract, self::Originals, self::Docs => 'document',
             self::PayCheck, self::FeeCheck => 'wallet',
             self::PickupAssign => 'logistics',
             self::PickupLetter => 'forward',
@@ -211,6 +214,14 @@ enum Kind: string
         };
     }
 
+    /**
+     * Больше не задачи (27.12.2026, владелец по «Оплатить поставщику»: «надо оплатить когда-то, но это не срочно, я бы вообще это задачей
+     * не делал, чтобы не засорять; когда захотим что-то оплатить — отфильтруем по неоплаченным»): дело есть, но оно не срочное и найдётся
+     * в своей вкладке. Источники таких не заводят, открытые закрываются «неактуально» (`Sync`); сами значения живут ради истории.
+     */
+    public const DROPPED = [self::Payout, self::ManagerPayout, self::Request, self::BatchUnpriced, self::BatchEstimates, self::BatchPriced,
+        self::BatchDone, self::BatchGallery, self::BatchAuction];
+
     /** Тихая: без срока, внизу «Без срока», в число не входит (владелец: «бабки на счёте редко есть», «акты долго доставать»). */
     public function quiet(): bool
     {
@@ -229,8 +240,7 @@ enum Kind: string
      * во вкладку. «Назначить вознаграждение» — тоже пачка: вся вкладка, а не главное дело одной сделки (владелец: «у Андрея 1, а во
      * вкладке 53»). Закупка — не пачка: своя задача на закупку, строка открывает её страницу.
      */
-    public const BATCHES = [self::BatchUnpriced, self::BatchEstimates, self::BatchPriced, self::BatchBids, self::BatchRefused, self::BatchDone,
-        self::BatchGallery, self::BatchStatement, self::BatchAuction, self::Reward];
+    public const BATCHES = [self::BatchBids, self::BatchRefused, self::BatchStatement, self::Reward];
 
     public function batch(): bool
     {
@@ -248,15 +258,9 @@ enum Kind: string
             self::Cdek => 'pickup_docs',
             self::PickupMail => 'pickup_mail',
             self::GarageAfter => 'garage',
-            self::BatchUnpriced => 'unpriced',
-            self::BatchEstimates => 'estimating',
-            self::BatchPriced => 'priced',
             self::BatchBids => 'bids',
             self::BatchRefused => 'refused',
-            self::BatchDone => 'done',
-            self::BatchGallery => 'interest',
             self::BatchPurchase => 'purchases',
-            self::BatchAuction => 'auction',
             self::Reward => 'reward',
             self::Unsorted => 'unsorted',
             self::NewPrice => 'refused',
@@ -265,15 +269,13 @@ enum Kind: string
         };
     }
 
-    /** Виды в «Кто что делает» — группами по ходу работы. @return array<string, list<self>> */
-    /** Строки «Кто что делает». Заявок Каркаде нет: их ведёт тот, кто на «Закупка: выбрать цены» (`Owners::for`, 14.12.2026). */
+    /** Виды в «Кто что делает» — группами по ходу работы; дела по Каркаде — у того, кто на «Закупка: выбрать цены» (`Owners::for`). @return array<string, list<self>> */
     public static function groups(): array
     {
         return [
-            'До сделки' => [self::BatchUnpriced, self::BatchEstimates, self::BatchPriced, self::BatchBids, self::NewPrice, self::BatchRefused, self::BatchDone,
-                self::BatchGallery, self::BatchPurchase, self::BatchAuction],
-            'Сделка' => [self::Letter, self::Reply, self::AskConsent, self::TakeApprove, self::Reprice, self::Extra, self::Requisites, self::Contract, self::Reward, self::Step],
-            'Оплата' => [self::Bill, self::MoneyIn, self::PayCheck, self::FeeCheck, self::LinkFailed, self::BatchStatement, self::Payout, self::ManagerPayout, self::GarageAfter],
+            'До сделки' => [self::Unsorted, self::BatchBids, self::NewPrice, self::BatchRefused, self::BatchPurchase],
+            'Сделка' => [self::Letter, self::Reply, self::Docs, self::AskConsent, self::TakeApprove, self::Reprice, self::Extra, self::Requisites, self::Contract, self::Reward, self::Step],
+            'Оплата' => [self::Bill, self::MoneyIn, self::PayCheck, self::FeeCheck, self::LinkFailed, self::BatchStatement, self::GarageAfter],
             'Вывоз и документы' => [self::Contact, self::PickupAssign, self::PickupMail, self::PickupLetter, self::Cdek, self::Originals],
         ];
     }

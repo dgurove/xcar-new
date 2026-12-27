@@ -2,7 +2,7 @@
      — плашкой первым в окне вывоза и в дорожке «Вывоз» CRM, видом секции шага:
      когда, его слова (нажатие — письмо в окне писем), «Ответить» — окно писем с ответом на это письмо, «Прочитано» — дело гаснет.
      Ведущим логистику; писем без почты CRM не открыть — тогда только слова и «Прочитано». `action` — адрес «Прочитано» своего хоста. --}}
-@props(['t', 'action'])
+@props(['t', 'action', 'alone' => false])
 @php
     $me = auth()->user();
     $letter = $me?->leadsLogistics() && $t->supplierWrote() ? $t->supplierLetter : null;
@@ -11,9 +11,9 @@
     $words = $letter ? (\App\Offers\InsurerReplies::words($letter) ?: 'Письмо без текста') : '';
     $at = $offer ? '/offers/'.$offer->number.'/letters?at='.$letter->id : null;
 @endphp
-{{-- Это же письмо — шагом «Хода сделки» (`Workflow\Now`, 22.12.2026): второй раз не показываем. --}}
+{{-- Это же письмо — шагом «Хода сделки» (`Workflow\Now`, 22.12.2026): второй раз не показываем; `alone` — хода сделки в этом окне нет. --}}
 @php
-    $letter = $letter && $offer && \App\Support\Surface::current() === \App\Support\Surface::Crm && $offer->position(\App\Workflow\Track::Sale)
+    $letter = ! $alone && $letter && $offer && \App\Support\Surface::current() === \App\Support\Surface::Crm && $offer->position(\App\Workflow\Track::Sale)
         && \App\Workflow\Now::of($offer)?->letter()?->is($letter) ? null : $letter;
 @endphp
 @if ($letter)

@@ -72,6 +72,10 @@ final class Audit
         }
         $todo = \App\Workflow\Now::todoOf($task);
         $step = $x->query('//*[@data-now="'.$todo.'"]')->item(0);
+        // Сделки ещё нет — письмо о вывозе у модератора плашкой, без хода сделки (27.12.2026).
+        if (! $step && $task->kind === Kind::PickupMail && $x->query('//form[contains(@action,"/pickup-letter-done")]')->length) {
+            return [true, 'у себя'];
+        }
         if (! $step) {
             $other = $x->query('//*[@data-now]')->item(0);
 

@@ -207,7 +207,8 @@ final class Sync
         // Пропали — сделано (кем — `Actor`), или дело ушло само: сделку закрыли, машину сняли.
         $live = $open->isEmpty() ? [] : Deal::active()->whereIn('offer_id', $open->pluck('offer_id')->filter()->unique())->pluck('offer_id')->flip()->all();
         foreach ($open as $task) {
-            $moot = $task->offer_id !== null && ! isset($live[$task->offer_id]) && (str_starts_with($task->key, 'deal:') || str_starts_with($task->key, 'mgr:'));
+            // Вид больше не задача (`Kind::DROPPED`) — тоже не «сделано».
+            $moot = in_array($task->kind, Kind::DROPPED, true) || $task->offer_id !== null && ! isset($live[$task->offer_id]) && (str_starts_with($task->key, 'deal:') || str_starts_with($task->key, 'mgr:'));
             $task->forceFill(['done_at' => now(), 'outcome' => $moot ? Task::MOOT : Task::DONE, 'done_by' => $moot ? null : Actor::id()])->save();
             $stats['closed']++;
             array_push($touched, ...$task->users->pluck('id')->map(fn ($id) => (int) $id)->all());

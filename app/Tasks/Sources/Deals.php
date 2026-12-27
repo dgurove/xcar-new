@@ -45,6 +45,14 @@ final class Deals
             return null;
         }
         $kind = self::kind($key, ! empty($todo['quiet']));
+        // «Отправить документы» — бумаги, своим видом (27.12.2026): письма ведёт один человек, документы — другой.
+        if ($kind === Kind::Letter && ($todo['title'] ?? null) === 'Отправить документы') {
+            $kind = Kind::Docs;
+        }
+        // Не срочное — видно в своей вкладке, не задача (`Kind::DROPPED`).
+        if (in_array($kind, Kind::DROPPED, true)) {
+            return null;
+        }
         $quiet = $kind->quiet() || (! empty($todo['quiet']) && $kind !== Kind::Originals);
 
         return new Draft(
