@@ -6,8 +6,8 @@ use App\Logistics\Transport;
 use App\Mail\Message;
 use App\Offers\Deal;
 use App\Offers\DealTabs;
+use App\Offers\LetterTopic;
 use App\Offers\Offer;
-use App\Offers\ReplyKind;
 use App\Offers\ReplyReview;
 use App\Offers\SupplierLetters;
 use App\Support\ShowMemo;
@@ -63,10 +63,10 @@ final class Now
 
     private static function letterOf(Task $task, Offer $offer): ?Message
     {
-        if ($task->kind === Kind::PickupMail) {
+        if (str_starts_with($task->key, 'pickup:') && $task->kind === Kind::PickupMail) {
             return Transport::whereKey((int) explode(':', $task->key)[1])->supplierWrote()->with('supplierLetter.attachments')->first()?->supplierLetter;
         }
-        if ($task->kind !== Kind::Reply) {
+        if (! str_contains($task->key, ':reply:')) {
             return null;
         }
         $deal = self::deal($offer);
@@ -99,14 +99,20 @@ final class Now
     /** Письмо — своим шагом перед этапом; ответ на письмо самого шага — внутри него. */
     public function separate(Position $position): bool
     {
-        // Отказ — тоже своим шагом: дальше по сделке спрашивать и писать нечего.
-        return $this->letter !== null && ($this->aboutPickup() || $this->action() === 'declined' || $position->letterStatus() !== 'replied');
+        // Отказ и отдельная просьба («пришлите паспорт», «вывезли?») — тоже своим шагом: исходы этапа на неё не ответ.
+        return $this->letter !== null && ($this->aboutPickup() || $this->topic()->aside() || $position->letterStatus() !== 'replied');
     }
 
-    /** Что с письмом сделать (`ReplyKind::ACTIONS`): declined, invoice, answer, show, read. */
+    /** Чего хочет поставщик (`LetterTopic`) — из ключа задачи; у письма о вывозе до сделки — вывоз. */
+    public function topic(): LetterTopic
+    {
+        return $this->aboutPickup() ? LetterTopic::Pickup : (LetterTopic::tryFrom(explode(':', $this->todo, 2)[1] ?? '') ?? LetterTopic::Read);
+    }
+
+    /** Что с письмом сделать (`LetterTopic::action`): declined, invoice, answer, show, read. */
     public function action(): string
     {
-        return $this->aboutPickup() ? 'answer' : (explode(':', $this->todo, 2)[1] ?? ($this->letter ? ReplyKind::of($this->letter)->action() : 'read'));
+        return $this->topic()->action();
     }
 
     /**
@@ -122,7 +128,8 @@ final class Now
         $stage = str_starts_with($this->todo, 'stage:') ? substr($this->todo, 6) : null;
 
         return match (true) {
-            $this->letter !== null => 'Письмо поставщика',
+            // Не «Письмо поставщика», а что с ним сделать (27.12.2026, владелец: «непонятно, что именно делать нужно»).
+            $this->letter !== null => $this->topic()->task(),
             $this->todo === 'contract:missing' => 'Заполнить договор',
             $this->todo === 'contract:check' => $title,
             in_array($this->todo, ['contract:unread', 'gap:unread'], true) => 'Внести данные покупателя',

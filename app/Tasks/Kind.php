@@ -16,6 +16,9 @@ enum Kind: string
     // «Отправить документы» поставщику (27.12.2026): бумаги ведёт не тот, кто пишет письма, — своя строка в «Кто что делает».
     case Docs = 'docs';
     case Reply = 'reply';
+    // Письма поставщика по теме (27.12.2026, `Offers\LetterTopic`): решение (отказ, цена) — Андрей, про вывоз — Лиза, остальные — `Reply`, Алина.
+    case LetterDecide = 'letter_decide';
+    case LetterPickup = 'letter_pickup';
     case Extra = 'extra';
     case Contract = 'contract';
     case Request = 'request';
@@ -77,7 +80,7 @@ enum Kind: string
         return match ($this) {
             self::TakeApprove, self::NewPrice, self::AcceptAgreed, self::Unsorted => 0,
             self::Reprice => 1,
-            self::Reply => 2,
+            self::Reply, self::LetterDecide, self::LetterPickup => 2,
             self::PickupMail => 3,
             self::PickupAssign => 4,
             default => $this->quiet() ? 9 : 5,
@@ -92,7 +95,9 @@ enum Kind: string
         return match ($this) {
             self::Letter => 'Письма поставщику',
             self::Docs => 'Документы поставщику',
-            self::Reply => 'Ответы поставщика',
+            self::Reply => 'Письма поставщика: документы, оплата, прочее',
+            self::LetterDecide => 'Письма поставщика: отказ и цена',
+            self::LetterPickup => 'Письма поставщика: вывоз',
             self::Extra => 'Доп. просьба',
             self::Contract => 'Договор: заполнить и отправить',
             self::Request => 'Заявка Каркаде',
@@ -105,7 +110,7 @@ enum Kind: string
             self::GarageAfter => 'Гараж после продажи',
             self::Contact => 'Показать контакты менеджеру',
             self::PickupLetter => 'Письмо поставщику о вывозе',
-            self::PickupMail => 'Поставщик написал про вывоз',
+            self::PickupMail => 'Письма про вывоз до сделки',
             self::Cdek => 'Документы СДЭКом',
             self::Originals => 'Оригиналы',
             self::PickupAssign => 'Назначить исполнителя вывоза',
@@ -139,7 +144,7 @@ enum Kind: string
     {
         return match ($this) {
             self::Letter, self::Docs => 'letter',
-            self::Reply, self::Unsorted, self::NewPrice, self::Contact, self::AskConsent, self::Reprice, self::Extra, self::PickupMail, self::PickupAssign, self::LinkFailed => 'h2',
+            self::Reply, self::LetterDecide, self::LetterPickup, self::Unsorted, self::NewPrice, self::Contact, self::AskConsent, self::Reprice, self::Extra, self::PickupMail, self::PickupAssign, self::LinkFailed => 'h2',
             self::Requisites, self::Bill, self::MoneyIn, self::PickupLetter => 'h4',
             self::Contract, self::Cdek, self::Reward, self::GarageAfter => 'd1',
             self::TakeApprove => 'm30',
@@ -155,7 +160,9 @@ enum Kind: string
         return match ($this) {
             self::Letter => 'Написать поставщику',
             self::Docs => 'Отправить документы',
-            self::Reply => 'Разобрать ответы',
+            self::Reply => 'Письма поставщиков',
+            self::LetterDecide => 'Решить по письму',
+            self::LetterPickup => 'Ответить про вывоз',
             // И отправить, и проверить подписанный (22.12.2026) — что именно, говорит строка машины.
             self::Contract => 'Договор',
             self::AskConsent => 'Спросить менеджера',
@@ -163,7 +170,7 @@ enum Kind: string
             self::Bill => 'Отправить счёт',
             self::PickupAssign => 'Назначить вывоз',
             self::PickupLetter => 'Письмо о вывозе',
-            self::PickupMail => 'Ответить про вывоз',
+            self::PickupMail => 'Вывоз: письма до сделки',
             self::GarageAfter => 'Счёт за гараж',
             self::Payout => 'Оплатить поставщику',
             self::Request => 'Заявки Каркаде',
@@ -180,7 +187,8 @@ enum Kind: string
     {
         return match ($this) {
             self::Letter, self::Unsorted => 'mail',
-            self::Reply => 'reply',
+            self::Reply, self::LetterPickup => 'reply',
+            self::LetterDecide => 'approve',
             self::Contract, self::Originals, self::Docs => 'document',
             self::PayCheck, self::FeeCheck => 'wallet',
             self::PickupAssign => 'logistics',
@@ -274,7 +282,7 @@ enum Kind: string
     {
         return [
             'До сделки' => [self::Unsorted, self::BatchBids, self::NewPrice, self::BatchRefused, self::BatchPurchase],
-            'Сделка' => [self::Letter, self::Reply, self::Docs, self::AskConsent, self::TakeApprove, self::Reprice, self::Extra, self::Requisites, self::Contract, self::Reward, self::Step],
+            'Сделка' => [self::Letter, self::LetterDecide, self::LetterPickup, self::Reply, self::Docs, self::AskConsent, self::TakeApprove, self::Reprice, self::Extra, self::Requisites, self::Contract, self::Reward, self::Step],
             'Оплата' => [self::Bill, self::MoneyIn, self::PayCheck, self::FeeCheck, self::LinkFailed, self::BatchStatement, self::GarageAfter],
             'Вывоз и документы' => [self::Contact, self::PickupAssign, self::PickupMail, self::PickupLetter, self::Cdek, self::Originals],
         ];

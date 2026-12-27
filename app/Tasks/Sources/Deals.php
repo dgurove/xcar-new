@@ -3,7 +3,7 @@
 namespace App\Tasks\Sources;
 
 use App\Offers\DealTabs;
-use App\Offers\ReplyKind;
+use App\Offers\LetterTopic;
 use App\Tasks\Draft;
 use App\Tasks\Kind;
 use Illuminate\Support\Carbon;
@@ -58,7 +58,7 @@ final class Deals
         return new Draft(
             key: 'deal:'.$offerId.':'.$key,
             kind: $kind,
-            title: self::title($key, (string) ($todo['title'] ?? '')),
+            title: self::title($key, (string) ($todo['title'] ?? '')).(! empty($todo['also']) ? ', и ещё: '.$todo['also'] : ''),
             offerId: $offerId,
             dealId: $todo['deal'] ?? null,
             vendorId: $todo['vendor'] ?? null,
@@ -76,7 +76,8 @@ final class Deals
         return match (true) {
             str_starts_with($key, 'letter-pickup:') => Kind::PickupLetter,
             str_starts_with($key, 'letter') || $key === 'bounced' => Kind::Letter,
-            str_starts_with($key, 'reply') => Kind::Reply,
+            // Письмо поставщика — по теме (27.12.2026, `LetterTopic`): решение, вывоз или остальное.
+            str_starts_with($key, 'reply') => LetterTopic::tryFrom(substr($key, 6))?->owner() ?? Kind::Reply,
             $key === 'ask-consent' => Kind::AskConsent,
             in_array($key, ['requisites', 'verify', 'verify:files', 'gap:paid-buyer', 'gap:paid-passport', 'gap:own-buyer', 'gap:unread'], true) => Kind::Requisites,
             $key === 'gap:commission' => Kind::Reward,
@@ -111,11 +112,7 @@ final class Deals
             str_starts_with($key, 'letter-pickup:') => $title,
             in_array($title, ['Написать поставщику', 'Отправить документы'], true) && str_starts_with($key, 'letter') => $title === 'Отправить документы' ? 'Отправить документы поставщику' : $title,
             str_starts_with($key, 'letter') => 'Написать поставщику: '.$lc,
-            $key === 'reply:read' => 'Прочитать ответ поставщика',
-            $key === 'reply:show' => 'Показать менеджеру ответ поставщика',
-            $key === 'reply:invoice' => 'Поставщик прислал счёт: показать менеджеру',
-            $key === 'reply:declined' => 'Поставщик отказал: решить по сделке',
-            str_starts_with($key, 'reply') => ReplyKind::ACTIONS[substr($key, 6)] ?? $title,
+            str_starts_with($key, 'reply') => LetterTopic::tryFrom(substr($key, 6))?->task() ?? $title,
             $key === 'ask-consent' => 'Спросить менеджера, берёт ли в работу',
             $key === 'price-offer' => 'Решить по новой цене менеджера',
             $key === 'extra-show' => 'Показать менеджеру ответ на доп. просьбу',

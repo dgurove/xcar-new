@@ -235,13 +235,14 @@ class DisclosureController
 
     public function dismiss(Request $request, Deal $deal, Disclose $disclose)
     {
-        $disclose->dismiss($deal, $request->user());
+        $only = $request->integer('message') ? self::letterOf($deal, $request->integer('message')) : null;
+        $disclose->dismiss($deal, $request->user(), $only);
         // «Поставщик ошибся» (30.11.2026, была кнопкой плашки письма в ходе сделки, снятой 03.12.2026): письмо об отказе пропущено, сделка идёт — в «Историю».
         $mistake = $request->query('why') === 'mistake';
         $mistake && $deal->offer->log(\App\Offers\OfferEventType::Note, $request->user(), ['text' => 'Поставщик ошибся: письмо пропущено']);
         // «Прочитано» у ответа на письмо шага, а исхода в нём нет, — снова ждём поставщика (22.12.2026): до того разбор закрывался, а отметка
         // ответа (`reply_at`) оставалась, и восемь машин висели «Прочитать» с уже прочитанным письмом.
-        $waits = $request->boolean('read') && $deal->offer->unsetRelation('positions')->position(\App\Workflow\Track::Sale)?->setRelation('offer', $deal->offer)->replyHandled();
+        $waits = $request->boolean('read') && ! \App\Offers\ReplyReview::pending()->where('deal_id', $deal->id)->exists() && $deal->offer->unsetRelation('positions')->position(\App\Workflow\Track::Sale)?->setRelation('offer', $deal->offer)->replyHandled();
 
         // «Прочитано» из вкладки «Поставщик ответил» (30.11.2026, `Position::replyTodo`) — тот же разбор без показа.
         return back(fallback: '/work/deals/'.$deal->id)->with('toast', match (true) {
@@ -250,5 +251,24 @@ class DisclosureController
             $request->boolean('read') => 'Письмо прочитано',
             default => 'Менеджеру ничего не показано',
         });
+    }
+
+    /** «Это про другое…» (27.12.2026, `SetLetterTopic`): тему письма называет сотрудник. */
+    public function topic(Request $request, Deal $deal, \App\Offers\Actions\SetLetterTopic $set)
+    {
+        abort_unless($deal->isActive(), 404);
+        $data = $request->validate(['message' => ['required', 'integer'], 'topic' => ['required', \Illuminate\Validation\Rule::enum(\App\Offers\LetterTopic::class)]]);
+        $topic = \App\Offers\LetterTopic::from($data['topic']);
+        $set($deal, self::letterOf($deal, (int) $data['message']), $topic, $request->user());
+
+        return back(fallback: '/offers/'.$deal->offer->number)->with('toast', $topic->task());
+    }
+
+    private static function letterOf(Deal $deal, int $id): Message
+    {
+        $message = Message::with('thread')->find($id);
+        abort_unless($message?->thread?->offer_id === $deal->offer_id, 404);
+
+        return $message;
     }
 }

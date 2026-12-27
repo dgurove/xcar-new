@@ -12,15 +12,16 @@
     $words = InsurerReplies::words($m) ?: ($m->files()->isNotEmpty() ? 'Письмо без текста, с файлами' : 'Письмо без текста');
     $review = $pickup || ! $deal ? null : \App\Offers\ReplyReview::leadOf($deal);
     $more = $review ? $review['letters']->count() - 1 : 0;
+    // Что сделать — темой письма (27.12.2026, `LetterTopic`): просят — «Ответить», есть что дать менеджеру — «Показать», к сведению — «Прочитано».
     $action = $now->action();
-    // Спрашивает — главное «Ответить», хоть дело и «прочитать»: «А это вывезли?» прочитанным не закроешь.
-    $asks = $action === 'read' && str_contains(InsurerReplies::own($m), '?');
-    $main = $inside ? null : ($asks ? 'answer' : $action);
+    $main = $inside ? null : $action;
+    $also = $review['also'] ?? [];
+    $files = $now->topic() === \App\Offers\LetterTopic::Files ? \App\Offers\LetterTopic::filesNote($m) : null;
     $canShow = $review && $deal->buyer_id && $deal->isActive();
     $button = $now->task->action ?? [];
     // «Реквизиты» — выбор, чьи (`ChooseRequisites`), или сразу письмо с нашими: та же дверь, что у письма и шага реквизитов.
     $requisites = ! $pickup && $action === 'answer' && ($button['label'] ?? null) === 'Реквизиты' ? ($button['letters'] ?? $deal?->requisitesSendUrl()) : null;
-    $done = $pickup ? '/offers/'.$n.'/pickup-letter-done' : '/work/deals/'.$deal?->id.'/reviews/done?read=1';
+    $done = $pickup ? '/offers/'.$n.'/pickup-letter-done' : '/work/deals/'.$deal?->id.'/reviews/done?read=1&message='.$m->id;
     $tone = fn (string $key) => $main === $key ? 'btn-accent step-main' : 'btn-quiet';
 @endphp
 <div {{ $attributes->class('step-letter') }}>
@@ -31,6 +32,8 @@
     @else
         <p class="step-letter-words">{{ $words }}</p>
     @endif
+    @if ($files)<p class="mt-1 text-sm text-ink-muted">В файлах: {{ $files }}</p>@endif
+    @if ($also)<p class="mt-1 text-sm">Ещё просят: {{ collect($also)->map(fn ($t) => mb_lcfirst($t->short()))->implode(', ') }}</p>@endif
     @if ($more > 0 && $mail)
         <button type="button" class="mt-1 block text-sm text-accent-text" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $at }}">Ещё {{ $more }} {{ \App\Support\Plural::of($more, ['письмо', 'письма', 'писем']) }}</button>
     @endif
@@ -51,4 +54,5 @@
             <button type="button" class="btn btn-s {{ in_array($main, ['show', 'invoice'], true) && ! ($action === 'invoice' && ! $deal->paysSupplierSelf()) ? 'btn-accent step-main' : 'btn-quiet' }}" data-controller="emit" data-action="emit#send" data-emit-event-param="disclose-{{ $deal->id }}:open">{{ $action === 'invoice' && $deal->paysSupplierSelf() ? 'Показать счёт менеджеру' : 'Показать менеджеру' }}</button>
         @endif
     </div>
+    @if ($deal && ! $pickup && auth()->user()?->canEditDeals())<x-deal.letter-topic :deal="$deal" :message="$m" :topic="$now->topic()"/>@endif
 </div>

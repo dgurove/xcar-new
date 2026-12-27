@@ -35,7 +35,7 @@ final class TakeSupplierInvoice
         return DB::transaction(function () use ($deal, $by) {
             $deal = Deal::whereKey($deal->id)->lockForUpdate()->firstOrFail();
             $reviews = ReplyReview::pending()->where('deal_id', $deal->id)->with('message.attachments')->get();
-            $letters = $reviews->pluck('message')->filter(fn ($m) => $m && \App\Offers\SupplierLetters::isInvoice($m));
+            $letters = $reviews->pluck('message')->filter(fn ($m) => $m && (\App\Offers\SupplierLetters::isInvoice($m) || \App\Offers\LetterTopic::of($m) === \App\Offers\LetterTopic::Invoice));
             if ($letters->isEmpty()) {
                 throw ValidationException::withMessages(['invoice' => 'Письма со счётом на разборе нет']);
             }

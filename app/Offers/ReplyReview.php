@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
  * нём не знает ничего, пока админ не покажет выбранное (`Actions\Disclose`) или не решит «Ничего не показывать». Ставит
  * `Listeners\OnInsurerReply::queue`, письмо — одно на строку.
  */
-#[Fillable(['deal_id', 'offer_id', 'message_id', 'state', 'done_by', 'done_at'])]
+#[Fillable(['deal_id', 'offer_id', 'message_id', 'state', 'done_by', 'done_at', 'topic', 'topic_by'])]
 class ReplyReview extends Model
 {
     use FastAttributes;
@@ -33,6 +33,33 @@ class ReplyReview extends Model
     protected function casts(): array
     {
         return ['done_at' => 'datetime'];
+    }
+
+    /** Чего хочет поставщик (`LetterTopic`): поправил сотрудник («Это про другое…») — его слово, иначе по словам письма. */
+    public function topic(): LetterTopic
+    {
+        return ($this->topic ? LetterTopic::tryFrom($this->topic) : null) ?? LetterTopic::of($this->message, $this->offer);
+    }
+
+    /**
+     * Письма разбора одной машины: главное и что ещё просят. Одно и то же письмо из двух ящиков — один раз (`Mail\Twins`).
+     *
+     * @param  Collection<int, self>  $reviews
+     * @return array{letter: Message, topic: LetterTopic, letters: Collection<int, Message>, also: list<LetterTopic>}|null
+     */
+    private static function sorted(Collection $reviews): ?array
+    {
+        $rows = $reviews->filter(fn (self $r) => $r->message !== null)
+            ->sortByDesc(fn (self $r) => $r->message->date_at?->getTimestamp() ?? 0)->unique(fn (self $r) => \App\Mail\Twins::key($r->message))
+            ->map(fn (self $r) => ['letter' => $r->message, 'topic' => $r->topic()])->values();
+        $lead = LetterTopic::lead($rows);
+        if (! $lead) {
+            return null;
+        }
+        $also = $rows->reject(fn (array $r) => $r['letter']->is($lead['letter']))->pluck('topic')
+            ->filter(fn (LetterTopic $t) => $t->asks() && $t !== $lead['topic'])->unique()->values()->all();
+
+        return $lead + ['letters' => $rows->pluck('letter'), 'also' => $also];
     }
 
     public function deal(): BelongsTo
@@ -111,19 +138,15 @@ class ReplyReview extends Model
 
     /**
      * Письма разбора одной сделки для шторки отказа (`x-deal.declined-sheet`): главное
-     * (`ReplyKind::lead`), его вид и все письма, новые сверху. Раз на запрос. Писем нет — null.
+     * (`LetterTopic::lead`), его тема, все письма, новые сверху, и что ещё просят. Раз на запрос. Писем нет — null.
      *
-     * @return array{letter: Message, kind: ReplyKind, letters: Collection<int, Message>}|null
+     * @return array{letter: Message, topic: LetterTopic, letters: Collection<int, Message>, also: list<LetterTopic>}|null
      */
     public static function leadOf(Deal $deal): ?array
     {
         $id = $deal->id;
         $load = function () use ($id) {
-            $letters = self::pending()->where('deal_id', $id)->with('message.attachments')->get()->pluck('message')->filter()
-                ->sortByDesc(fn (Message $m) => $m->date_at?->getTimestamp() ?? 0)->values();
-            $lead = ReplyKind::lead($letters);
-
-            return $lead ? ['letter' => $lead, 'kind' => ReplyKind::of($lead), 'letters' => $letters] : null;
+            return self::sorted(self::pending()->where('deal_id', $id)->with(['message.attachments', 'offer.vendor'])->get());
         };
 
         return \App\Support\Memo::fresh() ? $load() : once($load);
@@ -141,20 +164,19 @@ class ReplyReview extends Model
     }
 
     /**
-     * Что делать с письмами на разборе (30.11.2026, вкладка «Поставщик ответил» группами по делу, `ReplyKind::ACTIONS`): offer_id →
-     * когда пришло первое, главное письмо (`ReplyKind::lead`) и его вид. Одним запросом на все идущие сделки, как `waiting`.
+     * Что делать с письмами на разборе (30.11.2026, вкладка «Поставщик ответил» группами по делу; с 27.12.2026 — по теме, `LetterTopic`):
+     * offer_id → когда пришло первое, главное письмо, его тема и что ещё просят. Одним запросом на все идущие сделки, как `waiting`.
      *
-     * @return Collection<int, array{since: Carbon, letter: Message, kind: ReplyKind, count: int}>
+     * @return Collection<int, array{since: Carbon, letter: Message, topic: LetterTopic, also: list<LetterTopic>, count: int}>
      */
     public static function leads(): Collection
     {
-        $load = fn () => self::pending()->whereHas('deal', fn ($q) => $q->active())->with('message.attachments')->get()
+        $load = fn () => self::pending()->whereHas('deal', fn ($q) => $q->active())->with(['message.attachments', 'offer.vendor'])->get()
             ->filter(fn (self $r) => $r->message !== null)->groupBy('offer_id')
             ->map(function (Collection $rows) {
-                $letters = $rows->pluck('message');
-                $lead = ReplyKind::lead($letters);
+                $lead = self::sorted($rows);
 
-                return ['since' => $rows->min('created_at'), 'letter' => $lead, 'kind' => ReplyKind::of($lead), 'count' => $letters->count()];
+                return ['since' => $rows->min('created_at'), 'letter' => $lead['letter'], 'topic' => $lead['topic'], 'also' => $lead['also'], 'count' => $lead['letters']->count()];
             });
 
         return \App\Support\Memo::fresh() ? $load() : once($load);

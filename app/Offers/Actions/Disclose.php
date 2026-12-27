@@ -225,12 +225,20 @@ final class Disclose
         return true;
     }
 
-    /** «Ничего не показывать»: письма разобраны, менеджеру — ничего. Под тем же замком, что и показ. */
-    public function dismiss(Deal $deal, User $by): void
+    /**
+     * «Ничего не показывать»: письма разобраны, менеджеру — ничего. Под тем же замком, что и показ. `$only` — «Прочитано» у одного письма
+     * (27.12.2026): закрывает его, его двойников и письма, где от нас ничего не ждут; другая просьба по той же машине остаётся.
+     */
+    public function dismiss(Deal $deal, User $by, ?Message $only = null): void
     {
-        DB::transaction(function () use ($deal, $by) {
+        DB::transaction(function () use ($deal, $by, $only) {
             Deal::whereKey($deal->id)->lockForUpdate()->firstOrFail();
-            $this->done(ReplyReview::pending()->where('deal_id', $deal->id)->get(), $by);
+            $reviews = ReplyReview::pending()->where('deal_id', $deal->id)->with(['message.attachments', 'offer.vendor'])->get();
+            if ($only) {
+                $key = \App\Mail\Twins::key($only);
+                $reviews = $reviews->filter(fn (ReplyReview $r) => ! $r->message || $r->message_id === $only->id || \App\Mail\Twins::key($r->message) === $key || ! $r->topic()->asks())->values();
+            }
+            $this->done($reviews, $by);
         });
         self::publish($deal);
     }

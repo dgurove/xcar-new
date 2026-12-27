@@ -20,7 +20,7 @@ use App\Offers\ExtraWant;
 use App\Offers\Offer;
 use App\Offers\OfferEventType;
 use App\Offers\PaymentCheck;
-use App\Offers\ReplyKind;
+use App\Offers\LetterTopic;
 use App\Offers\ReplyReview;
 use App\Offers\Reprice;
 use App\Offers\RepriceAsk;
@@ -530,7 +530,7 @@ class Position extends Model
         return match (true) {
             // Ответ на письмо шага без разбора («Спасибо» и прочее, что `OnInsurerReply::queue` не заводит): прочитать и отметить шаг.
             // Сделку отменили — ответ по ней не дело (11.12.2026: `reply_at` оставался, и машина висела «Прочитать»).
-            $letter === 'replied' && $this->deal?->isActive() => $todo('reply:read', ReplyKind::ACTIONS['read'], 4, $this->replyAt(), ['label' => 'Открыть письмо', 'letters' => '/offers/'.$offer->number.'/letters']),
+            $letter === 'replied' && $this->deal?->isActive() => $this->stepReplyTodo($todo),
             $letter === 'bounced' => $todo('bounced', 'Письмо поставщику не дошло', 1, button: $write('Написать снова')),
             // Письмо с реквизитами, а реквизитов нет совсем (18.11.2026, владелец: три случая; `Deal::requisitesState`): платит
             // покупатель — «Запросить реквизиты» у менеджера; запросили на этом шаге — ход его («requisites-asked», вкладка «Спросить
@@ -576,7 +576,7 @@ class Position extends Model
 
     /**
      * Письма поставщика на разборе — дело по тому, что в главном письме (30.11.2026, владелец: «во вкладке „Поставщик ответил“ всё
-     * в одну кучу свалено, она не понимает, что ей делать»; `ReplyKind::ACTIONS`): отказал — окно машины («Поставщик отказал…» в
+     * в одну кучу свалено, она не понимает, что ей делать»; с 27.12.2026 — по теме, `LetterTopic`): отказал — окно машины («Поставщик отказал…» в
      * нём); счёт и что дать менеджеру — страница со шторкой «Что видит менеджер» (`?review=1`); просят или спрашивают — окно писем
      * на этом письме с ответом; прочее — «Прочитано» одним нажатием (то же «Не показывать»). `letter` — письмо для строки.
      */
@@ -586,19 +586,20 @@ class Position extends Model
         $lead = ReplyReview::leads()->get($this->offer_id);
         // Просят реквизиты, а счёт — на нас (Р.О.С., ПРАЙМ): менеджеру показывать нечего, отвечаем сами (09.12.2026, Z691/046/02300/26:
         // письмо показали Корабельникову, Андрей писал Альфе руками).
-        $asks = $lead && $lead['kind'] === ReplyKind::Requisites && $this->deal;
+        $asks = $lead && $lead['topic'] === LetterTopic::Requisites && $this->deal;
         // Чьи реквизиты — ещё не выбрали (12.12.2026, `ChooseRequisites`): «Реквизиты» открывает окно машины, выбор — в шаге.
         $choose = $asks && ! $this->deal->scheme_fixed_at && $this->offer->vendor?->pay_before_pickup
             && \App\Offers\Actions\ChooseRequisites::offers($this->deal) && $this->deal->requisitesSendUrl();
         $requisites = ! $choose && $asks && ($this->deal->schemeOf()->paysCar() || $this->deal->isGarageUs())
             ? $this->deal->requisitesSendUrl() : null;
-        $action = $requisites || $choose ? 'answer' : ($lead ? $lead['kind']->action() : 'read');
+        $topic = $lead['topic'] ?? LetterTopic::Read;
+        $action = $topic->action();
         $button = match (true) {
             (bool) $choose => ['label' => 'Реквизиты', 'row' => true],
             (bool) $requisites => ['label' => 'Реквизиты', 'letters' => $requisites],
             $action === 'declined' || ! $lead => ['label' => 'Открыть', 'row' => true],
             $action === 'answer' => ['label' => 'Ответить', 'letters' => '/offers/'.$number.'/letters?'.http_build_query(['reply' => 1, 'at' => $lead['letter']->id])],
-            $action === 'read' && $this->deal => ['label' => 'Прочитано', 'post' => '/work/deals/'.$this->deal->id.'/reviews/done?read=1'],
+            $action === 'read' && $this->deal => ['label' => 'Прочитано', 'post' => '/work/deals/'.$this->deal->id.'/reviews/done?read=1'.($lead ? '&message='.$lead['letter']->id : '')],
             // Счёт поставщика, а платим мы («Через Р.О.С.», ПРАЙМ): менеджеру показывать нечего — «Счёт получен» (`TakeSupplierInvoice`;
             // до 03.12.2026 — кнопкой плашки письма в ходе сделки, плашку сняли).
             $action === 'invoice' && $this->deal && ! $this->deal->paysSupplierSelf() => ['label' => 'Счёт получен', 'post' => '/work/deals/'.$this->deal->id.'/reviews/invoice'],
@@ -606,7 +607,17 @@ class Position extends Model
         };
 
         // Группы — по срочности дела, а не по алфавиту (`rank`).
-        return [...$todo('reply:'.$action, ReplyKind::ACTIONS[$action], (int) array_search($action, array_keys(ReplyKind::ACTIONS), true), $at, $button), 'letter' => $lead['letter'] ?? null, 'letters' => $lead['count'] ?? 0];
+        return [...$todo('reply:'.$topic->value, $topic->task(), $topic->rank(), $at, $button), 'letter' => $lead['letter'] ?? null, 'letters' => $lead['count'] ?? 0,
+            'also' => array_map(fn (LetterTopic $t) => mb_lcfirst($t->short()), $lead['also'] ?? [])];
+    }
+
+    /** Ответ на письмо шага без разбора («Спасибо» и прочее, что `queue` не заводит): тема — по последнему письму поставщика. */
+    private function stepReplyTodo(\Closure $todo): array
+    {
+        $letter = \App\Offers\SupplierLetters::replies($this->offer, $this->letterAt() ?? $this->entered_at)->first();
+        $topic = $letter ? LetterTopic::of($letter, $this->offer) : LetterTopic::Read;
+
+        return [...$todo('reply:'.$topic->value, $topic->task(), $topic->rank(), $this->replyAt(), ['label' => 'Открыть', 'letters' => '/offers/'.$this->offer->number.'/letters']), 'letter' => $letter];
     }
 
     /** Дело шага «Письмо с реквизитами», когда реквизитов нет совсем (`todo`). */

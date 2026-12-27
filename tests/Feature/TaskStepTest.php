@@ -71,15 +71,15 @@ class TaskStepTest extends TestCase
         $letter = $this->letter($deal, 'Всем привет! А это вывезли?');
         ReplyReview::create(['deal_id' => $deal->id, 'offer_id' => $deal->offer_id, 'message_id' => $letter->id, 'state' => ReplyReview::PENDING]);
         $this->sync();
-        $this->assertSame(['deal:'.$deal->offer_id.':reply:read'], Task::open()->staff()->where('offer_id', $deal->offer_id)->pluck('key')->all(), 'по машине одна задача');
+        $this->assertSame(['deal:'.$deal->offer_id.':reply:pickup'], Task::open()->staff()->where('offer_id', $deal->offer_id)->pluck('key')->all(), 'по машине одна задача');
 
-        $this->window()->assertOk()->assertSee('data-now="reply:read"', false)->assertSee('А это вывезли?')
+        $this->window()->assertOk()->assertSee('data-now="reply:pickup"', false)->assertSee('А это вывезли?')
             ->assertSee('/work/deals/'.$deal->id.'/reviews/done?read=1', false);
 
         $this->actingAs($this->admin)->post('http://crm.xcar.localhost/work/deals/'.$deal->id.'/reviews/done?read=1')->assertRedirect();
         $this->sync();
         $this->assertFalse(Task::open()->where('kind', Kind::Reply)->exists());
-        $this->window()->assertSee('data-now="verify"', false)->assertDontSee('data-now="reply:read"', false);
+        $this->window()->assertSee('data-now="verify"', false)->assertDontSee('data-now="reply:pickup"', false);
     }
 
     /** «Прочитано» у ответа на письмо шага — снова ждём поставщика, а не «Прочитать» по кругу. */
@@ -230,6 +230,37 @@ class TaskStepTest extends TestCase
         $this->assertSame('act', $due());
         $names = \App\Logistics\PickupLetters::files($this->offer->fresh(), \App\Mail\Template::where('attach', \App\Mail\Template::PICKUP_ACT)->firstOrFail())->pluck('file_name')->all();
         $this->assertSame(['Дк-и-акт-Прайм-совком-Shacman-944000.pdf'], array_values(array_filter($names, fn ($n) => ! str_contains($n, 'осмотра'))));
+    }
+
+    /** Письма по теме (27.12.2026, `LetterTopic`): кому задача, «и ещё», «Прочитано» не закрывает чужую просьбу, тему можно поправить. */
+    public function test_letter_topic_picks_owner_and_keeps_other_requests(): void
+    {
+        $deal = $this->deal();
+        $liza = User::create(['name' => 'Лиза', 'phone' => '79000000009', 'roles' => [Role::Moderator], 'approved_at' => now()]);
+        \App\Tasks\TaskOwner::updateOrCreate(['kind' => Kind::LetterPickup->value, 'vendor_id' => null], ['user_ids' => [$liza->id]]);
+        $queue = fn (string $text, int $ago) => tap($this->letter($deal, $text), function (Message $m) use ($deal, $ago) {
+            $m->update(['date_at' => now()->subHours($ago)]);
+            \App\Offers\Listeners\OnInsurerReply::queue($deal->fresh(), $m->fresh(['account', 'attachments']), loud: false);
+        });
+        $deal->forceFill(['created_at' => now()->subDay()])->save();
+        $passport = $queue('Пришлите паспорт покупателя пожалуйста.', 5);
+        $pickup = $queue('А это вывезли?', 3);
+        $queue('Из залога вывели', 1);
+        $this->sync();
+        $task = Task::open()->staff()->where('offer_id', $deal->offer_id)->sole();
+        $this->assertSame([Kind::LetterPickup, [$liza->id]], [$task->kind, $task->users->pluck('id')->all()], 'к сведению просьбу не прячет, вывоз — Лизе');
+        $this->assertStringContainsString('и ещё: паспорт', $task->title);
+
+        // Прочитали про вывоз — паспорт остаётся задачей.
+        $this->actingAs($this->admin)->post('http://crm.xcar.localhost/work/deals/'.$deal->id.'/reviews/done?read=1&message='.$pickup->id)->assertRedirect();
+        $this->sync();
+        $this->assertSame('deal:'.$deal->offer_id.':reply:passport', Task::open()->staff()->where('offer_id', $deal->offer_id)->sole()->key);
+
+        // «Это про другое…» — задача уходит тому, чья тема.
+        $this->actingAs($this->admin)->post('http://crm.xcar.localhost/work/deals/'.$deal->id.'/reviews/topic', ['message' => $passport->id, 'topic' => 'client'])->assertRedirect();
+        $this->sync();
+        $task = Task::open()->staff()->where('offer_id', $deal->offer_id)->sole();
+        $this->assertSame(['deal:'.$deal->offer_id.':reply:client', [$liza->id]], [$task->key, $task->users->pluck('id')->all()]);
     }
 
     /** Письмо пришло, пока сделка была закрыта, — открыли снова, и оно в разборе (27.12.2026, Lixiang 7806/046/05065/26). */

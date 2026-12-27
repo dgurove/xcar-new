@@ -10,7 +10,7 @@
     $keep = (bool) $offer?->vendor?->pickup_on_arrival;
     // Поставщик написал, что отказывает (30.11.2026): причина — его словами.
     $lead = \App\Offers\ReplyReview::leadOf($deal);
-    $said = $lead && $lead['kind'] === \App\Offers\ReplyKind::Declined ? \App\Offers\InsurerReplies::words($lead['letter']) : null;
+    $said = $lead && $lead['topic'] === \App\Offers\LetterTopic::Declined ? \App\Offers\InsurerReplies::words($lead['letter']) : null;
 @endphp
 <div data-controller="sheet" data-action="declined:open@window->sheet#open" class="contents">
     <x-ui.sheet id="declined-{{ $deal->id }}" title="Поставщик отказал">

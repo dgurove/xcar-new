@@ -277,7 +277,7 @@ final class Sync
 
         // Просроченной задача не рождается (22.12.2026: 66 из 361 — «7 дней» с первой минуты): дело стало нашим, когда она открылась, —
         // норма с этого момента. Письмо поставщика ждёт с прихода, у дела менеджера срок свой, согласие на нашу цену красное сразу.
-        if ($due && ! in_array($draft->kind, [Kind::Reply, Kind::PickupMail, Kind::Manager, Kind::AcceptAgreed], true) && $due->lt($created)) {
+        if ($due && ! in_array($draft->kind, [Kind::Reply, Kind::LetterDecide, Kind::LetterPickup, Kind::PickupMail, Kind::Manager, Kind::AcceptAgreed], true) && $due->lt($created)) {
             $norm = $owners->norm($draft->kind);
             $due = Due::of($norm === 'step' ? 'd1' : $norm, $created);
         }

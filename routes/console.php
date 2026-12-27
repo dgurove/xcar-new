@@ -134,6 +134,27 @@ Artisan::command('deals:reply-sweep {--dry}', function () {
 })->purpose('Письма поставщика без разбора по идущим сделкам');
 
 /*
+ * Как система понимает письма поставщиков (27.12.2026, `Offers\LetterTopic`): сколько пришло по темам, сколько «Прочитать», где сотрудники
+ * тему поправили — по этим письмам правят правила. Только читает.
+ */
+Artisan::command('letters:topics {--days=30} {--show= : письма этой темы}', function () {
+    $rows = ReplyReview::with(['message.attachments', 'offer.vendor', 'offer.car'])->where('created_at', '>=', now()->subDays((int) $this->option('days')))->orderBy('id')->get()
+        ->filter(fn (ReplyReview $r) => $r->message !== null)->map(fn (ReplyReview $r) => [$r, \App\Offers\LetterTopic::of($r->message, $r->offer), $r->topic()]);
+    $line = fn (ReplyReview $r) => $r->offer?->claim_ref.' '.$r->message->date_at?->format('d.m').': '.\Illuminate\Support\Str::limit(\App\Offers\InsurerReplies::words($r->message), 110);
+    if ($show = $this->option('show')) {
+        $rows->filter(fn ($x) => $x[2]->value === $show)->each(fn ($x) => $this->line($line($x[0])));
+
+        return;
+    }
+    foreach ($rows->groupBy(fn ($x) => $x[2]->value)->sortByDesc->count() as $topic => $list) {
+        $this->line(sprintf('%4d  %3d %%  %s', $list->count(), round($list->count() * 100 / max(1, $rows->count())), \App\Offers\LetterTopic::from($topic)->short()));
+    }
+    $fixed = $rows->filter(fn ($x) => $x[0]->topic_by && $x[1] !== $x[2]);
+    $this->info('Писем '.$rows->count().', тему поправили у '.$fixed->count());
+    $fixed->each(fn ($x) => $this->line($x[1]->short().' → '.$x[2]->short().' | '.$line($x[0])));
+})->purpose('Письма поставщиков по темам и поправки сотрудников');
+
+/*
  * Разово (10.11.2026): разборы писем, по которым сотрудник уже сдвинул шаг, и разборы ушедших сделок — разобраны. Дальше это
  * делает `Offers\Listeners\CloseReviews` на каждый шаг и ответ поставщику.
  */

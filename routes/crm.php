@@ -376,6 +376,7 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         // «Попросить новый документ об оплате» после пройденного шага (18.12.2026, `AskPaymentProof`).
         Route::post('/work/deals/{deal}/payment-proof/ask', [PaymentProofController::class, 'ask']);
         Route::post('/work/deals/{deal}/reviews/done', [DisclosureController::class, 'dismiss']);
+        Route::post('/work/deals/{deal}/reviews/topic', [DisclosureController::class, 'topic']);
         Route::post('/work/deals/{deal}/reviews/invoice', [DisclosureController::class, 'ourInvoice']);
         Route::get('/work/garage', [GarageController::class, 'index']);
         Route::get('/work/deals/{deal}/chat', [DealController::class, 'chat']);

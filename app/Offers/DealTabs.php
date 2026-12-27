@@ -167,7 +167,7 @@ final class DealTabs
             // Контакт менеджеру, что забирает сам (25.11.2026, `ContactDue`) — машина в «Менеджер забирает ТС», счётчик — у «Показать
             // контакты» раздела «Вывоз».
             $key === 'contact' => 'pickup',
-            // Ответ поставщика на разбор — на каком бы шаге ни пришёл; группы — что с ним сделать (`reply:<дело>`, `ReplyKind::ACTIONS`).
+            // Ответ поставщика на разбор — на каком бы шаге ни пришёл; группы — что с ним сделать (`reply:<тема>`, `LetterTopic`).
             str_starts_with($key, 'reply') => 'answered',
             str_starts_with($key, 'stage:Проверка оплаты') => 'check',
             $key === 'gap:commission' => 'reward',
@@ -368,6 +368,8 @@ final class DealTabs
             'since' => ($todo['since'] ?? null)?->toIso8601String(),
             'button' => $button ?: null,
             'quiet' => ! empty($todo['quiet']),
+            // Что ещё просят письма той же машины (`LetterTopic`, 27.12.2026).
+            'also' => ! empty($todo['also']) ? implode(', ', $todo['also']) : null,
             'deal' => $deal->id,
             'vendor' => $deal->offer?->vendor_id,
             'stage' => $position?->stage_id,
