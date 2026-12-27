@@ -1,6 +1,6 @@
 {{-- Одна оплата сделки строкой, вся она — в своей шторке (27.12.2026, владелец выбрал вариант Б макета `notes/mockups/pay-cards-2026-12-27.html`:
      «так нравится гораздо больше»). Строка: что оплачивают (`name`), чем (`ways`, `way`) или состояние (`state`), сколько осталось (`left`).
-     Шторка: остаток крупно, способы списком с галкой, под ними содержимое выбранного (слоты `link`, `bill`, `cash`, кнопка — в `.sheet-foot`), файлы
+     Шторка: остаток строкой обычным весом (27.12.2026, владелец о крупной сумме по центру с серой подписью: «нейрослоп»), способы списком с галкой, под ними содержимое выбранного (слоты `link`, `bill`, `cash`, кнопка — в `.sheet-foot`), файлы
      оплаченного (`files`), а под кнопкой — сколько уже отдали полосой и прежние оплаты строками, как операции в банке (`history`; `paid` — сколько пришло,
      `got` — слово; 27.12.2026, владелец: «не сверху полоску, а снизу, не прятать и не мелко»). Частью оплачено — «оплачено N ₽» и полоса и в строке. `until` — до какого дня ждут. Способ один — без списка. Выбор ничего не меняет в базе. Показывать нечего — просто строка.
      Одна на «ТС» и «Услуги подбора» у менеджера и в CRM. --}}
@@ -31,14 +31,7 @@
         <button type="button" class="row pay-line w-full text-left" data-action="sheet#open" aria-haspopup="dialog" aria-controls="{{ $id }}">{!! $line !!}</button>
         <x-ui.sheet :id="$id" :title="$title" :open="$open">
             <div class="pay-body" data-controller="reveal" @if (! $state && ! $part) data-reveal-label-selector-value="#{{ $id }}-way" @endif>
-                <div>
-                    <div class="pay-total nums">{{ $sum }}</div>
-                    @if ($done)
-                        <p class="text-center text-sm text-ink-muted">оплачено</p>
-                    @elseif ($total && $left < $total)
-                        <p class="text-center text-sm text-ink-muted">осталось из <span class="nums">{{ Money::rub($total) }}</span></p>
-                    @endif
-                </div>
+                <div class="pay-got"><span>{{ $done ? $got : ($part ? 'Осталось' : 'К оплате') }}</span><span class="nums">{{ $sum }}</span></div>
                 @if (count($panes) > 1)
                     <div class="list" role="radiogroup" aria-label="Способ оплаты">
                         @foreach (array_keys($panes) as $key)
@@ -57,7 +50,7 @@
                 @if ($filled($history))
                     <section class="pay-history">
                         @if ($part)
-                            <div class="pay-got"><span>{{ $got }}</span><span class="nums">{{ Money::rub($paid) }}</span></div>
+                            <div class="pay-got"><span>{{ $got }}</span><span class="nums">{{ Money::nums($paid) }} <span class="text-ink-muted">из {{ Money::rub($total) }}</span></span></div>
                             <span class="pay-bar"><span style="width: {{ $width }}%"></span></span>
                         @endif
                         <div class="list">{{ $history }}</div>
