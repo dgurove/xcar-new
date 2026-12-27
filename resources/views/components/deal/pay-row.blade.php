@@ -29,7 +29,7 @@
 @if ($body)
     <div class="contents" data-controller="sheet" @if ($event) data-action="{{ $event }}:open@window->sheet#open" @endif>
         <button type="button" class="row pay-line w-full text-left" data-action="sheet#open" aria-haspopup="dialog" aria-controls="{{ $id }}">{!! $line !!}</button>
-        <x-ui.sheet :id="$id" :title="$title" :open="$open" class="pay-sheet">
+        <x-ui.sheet :id="$id" :title="$title" :open="$open">
             <div class="pay-body" data-controller="reveal" @if (! $state && ! $part) data-reveal-label-selector-value="#{{ $id }}-way" @endif>
                 <div>
                     <div class="pay-total nums">{{ $sum }}</div>
@@ -43,7 +43,7 @@
                     <div class="list" role="radiogroup" aria-label="Способ оплаты">
                         @foreach (array_keys($panes) as $key)
                             <label class="row row-check">
-                                <x-ui.row-icon :name="$icons[$key]" size="s"/>
+                                <x-ui.row-icon :name="$icons[$key]"/>
                                 <span class="min-w-0 flex-1">{{ $ways[$key] }}</span>
                                 <span class="check"><input type="radio" name="{{ $id }}-way" value="{{ $key }}" @checked($key === $way) data-action="reveal#pick" data-reveal-label="{{ $word($key) }}"></span>
                             </label>

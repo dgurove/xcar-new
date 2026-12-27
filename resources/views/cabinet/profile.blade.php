@@ -41,7 +41,7 @@
                 </div>
                 @if ($user->phone || $user->login)
                     {{-- Чем входит — фактом под полями: телефон и логин здесь не меняют. --}}
-                    <div class="flex flex-wrap gap-x-3 px-4 text-sm text-ink-muted">@if ($user->phone)<x-ui.tel :value="$user->phone" class="fact"/>@endif @if ($user->login)<span class="fact nums">{{ $user->login }}</span>@endif</div>
+                    <div class="flex flex-wrap gap-x-3 text-sm text-ink-muted">@if ($user->phone)<x-ui.tel :value="$user->phone" class="fact"/>@endif @if ($user->login)<span class="fact nums">{{ $user->login }}</span>@endif</div>
                 @endif
                 <div class="sheet-foot flex flex-col gap-2">
                     <x-ui.button block>Сохранить</x-ui.button>

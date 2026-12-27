@@ -85,11 +85,6 @@
   --color-wheel: var(--color-surface);
   --color-surface-2: #f7f7f7;
   --color-surface-3: #ececec;
-  /* Шторка iOS 26: фон — цвет страницы, пункты и поля — белыми карточками. */
-  --sheet-bg: var(--color-ground);
-  --sheet-card: #ffffff;
-  /* Прежняя серая плашка окна (`--color-surface-2` вне шторок) — для высокого окна писем, оно белое. */
-  --plate: #f7f7f7;
   --color-hover: #e9e9e9;
   --color-line: #d0d0d0;
   /* Волосяная линия края полос хрома (шапка, таб-бар, плашка действий), как у iOS. */
@@ -339,9 +334,6 @@ html.kb-open { --home-gap: 0px; }
   --color-wheel: var(--color-ground);
   --color-surface-2: #2a2a2a;
   --color-surface-3: #424242;
-  --sheet-bg: #1c1c1c;
-  --sheet-card: #2a2a2a;
-  --plate: #2a2a2a;
   --color-hover: #2a2a2a;
   --color-line: #303030;
   --color-hairline: rgb(84 84 88 / .6);
@@ -961,7 +953,7 @@ html.is-refreshing .load-line { visibility: hidden; }
     min-height: 3.25rem;
   }
   .copy-field { @apply flex w-full items-start gap-2 rounded-(--radius-m) bg-surface-3 px-4 py-2.5 text-left text-ink; }
-  .sheet .copy-field, .box .box-nested .copy-field { @apply bg-surface; }
+  .box .box-nested .copy-field { @apply bg-surface; }
   @media (hover: hover) { .copy-field:hover { @apply text-accent-text; } }
   /* Поле не шире своего места — и в сетке, и во флексе: без min-width: 0 содержимое распирает колонку. */
   .field { min-width: 0; }
@@ -1079,8 +1071,6 @@ html.is-refreshing .load-line { visibility: hidden; }
   .act .btn { width: var(--hit); height: var(--hit); padding: 0; }
   .act .btn svg { @apply size-5; }
 
-  /* В шторке и в карточке строки лежат на белом — берут второй фон. */
-  .sheet .row { @apply bg-surface-2; }
   .box .row { background: none; }
 
   /* Строка с тумблером справа (настройки): label.row, .switch — ml-auto; выключенный тумблер — строка приглушена. */
@@ -1243,8 +1233,6 @@ html.is-refreshing .load-line { visibility: hidden; }
   .audience-pick-head { @apply sticky top-0 z-[1] flex items-center gap-2 px-1 pt-1; }
   .audience-pick .list { max-height: 22rem; overflow-y: auto; overscroll-behavior: contain; }
   .sheet .audience-pick .list { max-height: none; overflow: visible; }
-  .sheet .audience-pick-head { @apply z-[2] -mx-2 -mt-2 rounded-t-(--radius-l) bg-surface-2 px-3 pb-2 pt-3; }
-  .dark .sheet .audience-pick-head { background: var(--color-surface-3); }
 
   .card-check { display: none; position: absolute; left: .75rem; top: .75rem; z-index: 2; }
   .card-check span { @apply tick; --tick: 1.75rem; background: var(--on-scrim); box-shadow: var(--shadow-drop); }
@@ -1759,7 +1747,6 @@ html.is-refreshing .load-line { visibility: hidden; }
   .facet-all { @apply ml-auto shrink-0 whitespace-nowrap px-1 py-2 text-sm text-accent-text; }
   @media (hover: hover) { .facet-all:hover { @apply text-accent; } }
   .facet-submit { @apply sticky bottom-0 -mx-1 bg-surface px-1 pb-1 pt-2; }
-  .sheet:modal .facet-submit { background: var(--sheet-bg); }
   /* Число бледнеет переменной, а не селектором `[aria-busy] .nums`: aria-busy на <html> — пересчёт всех цен страницы. */
   .facet-submit [aria-busy] { --counting: .5; }
   .facet-submit .nums { opacity: var(--counting, 1); }
@@ -2089,7 +2076,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .row[aria-current="true"] { box-shadow: var(--ring-pick); }
 
   .me-card { display: flex; width: 100%; align-items: center; gap: .875rem; padding: .875rem 1rem; @apply surface-group; text-align: left; color: var(--color-ink); }
-  .sheet .me-card { background: var(--sheet-card); }
+  .sheet .me-card { background: none; padding-inline: 0; }
   .me-card-blank { flex-shrink: 0; color: var(--color-ink); }
   .me-card-text { display: flex; min-width: 0; flex: 1 1 auto; flex-direction: column; }
   .me-card-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; @apply text-lg; font-weight: 600; }
@@ -2100,8 +2087,6 @@ html.is-refreshing .load-line { visibility: hidden; }
 
   /* Сгруппированный список, как Настройки iOS: одна плашка на группу, строки через волосяную линию. */
   .list { @apply flex flex-col overflow-clip surface-group; }
-  .sheet .list, .detail-card .list { @apply bg-surface-2; }
-  .sheet .list, .sheet .fields { border-radius: var(--radius-xl); }
   .bid-row--ok .bid-amount { color: var(--color-open); }
   .bid-row--low { @apply side-stripe; --side: var(--color-urgent); }
   .bid-row--low .bid-amount { color: var(--color-urgent); }
@@ -2181,7 +2166,6 @@ html.is-refreshing .load-line { visibility: hidden; }
   .pay-bar { @apply progress-bar; flex-basis: 100%; }
   .pay-line:has(> .pay-bar) { flex-wrap: wrap; row-gap: .5rem; padding-bottom: .75rem; }
   .pay-got { display: flex; justify-content: space-between; gap: .75rem; margin-bottom: .5rem; font-size: var(--text-lg); line-height: var(--text-lg--line-height); font-weight: 600; }
-  .pay-history > .pay-got, .pay-history > .pay-bar { margin-inline: .25rem; }
   .pay-history > .list { margin-top: .875rem; }
   .pay-history .money-line { min-height: 3.75rem; font-size: var(--text-lg); line-height: var(--text-lg--line-height); }
   .pay-history .row-icon-open { color: var(--color-ink-muted); }
@@ -2741,8 +2725,8 @@ html.is-refreshing .load-line { visibility: hidden; }
   .pay-sbp-wait[hidden], .pay-sbp-qr[hidden], .pay-sbp-done[hidden] { display: none; }
   .pay-sbp-done { padding: 2.5rem 0 1.5rem; }
   .pay-done-title { @apply t-title1; margin-top: .5rem; }
-  /* Поиск банка липнет под заголовком шторки (`pay#stick`: --pay-bar, --pay-sheet-bg), листается шторка целиком. */
-  .pay-bank-search-wrap { position: sticky; top: var(--pay-bar, 0px); z-index: 2; margin: 0 -1.25rem; padding: 0 1.25rem .75rem; background: var(--pay-sheet-bg, var(--color-surface)); }
+  /* Поиск банка липнет под заголовком шторки (`pay#stick`: --pay-bar), листается шторка целиком. */
+  .pay-bank-search-wrap { position: sticky; top: var(--pay-bar, 0px); z-index: 2; margin: 0 -1.25rem; padding: 0 1.25rem .75rem; background: var(--color-surface); }
   .pay-bank-search { display: flex; align-items: center; gap: .5rem; padding: 0 .875rem; border-radius: var(--radius-m); background: var(--color-surface-3); }
   .pay-bank-search input { min-width: 0; flex: 1; height: 2.75rem; border: 0; background: transparent; color: var(--color-ink); outline: none; }
   .pay-bank { gap: .75rem; width: 100%; }
@@ -3692,10 +3676,10 @@ html.is-refreshing .load-line { visibility: hidden; }
 /* ------------------------------------------------------------- шторки */
 
 @layer components {
-  /* Шторка внутри ячейки таблицы наследует выравнивание и перенос — возвращаем обычные. */
-  td .sheet, th .sheet { text-align: left; white-space: normal; @apply text-base; font-variant-numeric: normal; }
-  /* Два вида шторок. Модальное окно — `.sheet`: фон цветом страницы, пункты белыми карточками. Лист поверх живой страницы —
-     `.split-detail` (карточка строки) и `.docs` (документ): белый, с тенью вверх и ручкой, высоту тянут за шапку.
+  /* Шторка внутри ячейки или суммы наследует выравнивание и перенос — возвращаем обычные. */
+  .sheet { text-align: left; white-space: normal; @apply text-base; font-variant-numeric: normal; }
+  /* Шторки белые: модальное окно — `.sheet`, лист поверх живой страницы — `.split-detail` (карточка строки) и `.docs` (документ), с тенью
+     вверх и ручкой, высоту тянут за шапку. Строки и поля — прямо на белом, без плашек: одно правило на окна и блоки ниже, вне слоёв.
      Общее — селектором на всех, не через @apply: тот копирует правила в сборку. */
   .sheet, .docs { @apply m-0 max-w-none text-ink; overscroll-behavior: contain; }
   @media (max-width: 1023.98px) {
@@ -3703,9 +3687,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   }
   .sheet {
     @apply w-full p-5 shadow-(--shadow-drop);
-    background-color: var(--sheet-bg); border-radius: 2.375rem 2.375rem 0 0;
-    /* Серые плашки внутри становятся белыми карточками. */
-    --color-surface-2: var(--sheet-card);
+    background-color: var(--color-surface); border-radius: 2.375rem 2.375rem 0 0;
     margin-top: auto;
     /* Высота — видимая часть (keyboard.js --vv-h, без клавиатуры — всё окно) минус зазор сверху; низ — на клавиатуре. */
     --sheet-gap: 2rem;
@@ -3740,7 +3722,6 @@ html.is-refreshing .load-line { visibility: hidden; }
   }
   /* Подтверждение — алерт iOS 26 по центру: две кнопки рядом, три — столбиком. */
   .sheet.sheet-alert { width: min(20rem, calc(100% - 2rem)); max-width: none; border-radius: 2rem; padding: 1.25rem; }
-  .sheet.sheet-alert { --sheet-bg: var(--color-surface); --color-surface-2: var(--color-ground); }
   .alert-acts { display: flex; flex-direction: row-reverse; flex-wrap: wrap; gap: .5rem; }
   .alert-acts > .btn { flex: 1 0 auto; max-width: 100%; min-height: var(--hit); height: auto; padding: .5rem 1rem; border-radius: var(--radius-pill); font-size: var(--text-base); line-height: 1.25; white-space: normal; }
   .alert-acts.is-stack { flex-direction: column; }
@@ -3790,7 +3771,6 @@ html.is-refreshing .load-line { visibility: hidden; }
     overflow: visible; border-radius: var(--radius-xl); box-shadow: none; animation: none; padding: 1.5rem;
   }
   .sheet--inflow[open]:not(:modal) .sheet-close { display: none; }
-  .sheet--inflow[open]:not(:modal) { background-color: var(--color-surface); --color-surface-2: var(--color-ground); }
   /* Форма подтверждения: своя цена крупным полем, в фокусе без обводки и тона. */
   .bid-field { display: flex; align-items: center; gap: .25rem; min-height: 3.5rem; padding-right: 1.125rem; border-radius: var(--radius-l); background-color: var(--color-surface-2); @apply text-xl; font-weight: 600; cursor: text; }
   .bid-field > .field-input, .bid-field > .field-input.field-input:focus { flex: 0 1 auto; width: auto; field-sizing: content; min-width: 2ch; min-height: 3.5rem; padding-block: 0; padding-left: 1.125rem; padding-right: 0; background: transparent; font: inherit; }
@@ -3854,9 +3834,9 @@ html.is-refreshing .load-line { visibility: hidden; }
   @media (min-width: 640px) and (max-height: 500px) and (pointer: coarse) {
     html.kb-open .sheet:modal { margin-bottom: var(--kb, 0px); --sheet-gap: .75rem; }
   }
-  .sheet:modal > .sheet-bar { position: sticky; top: -1.25rem; z-index: 3; margin: -1.25rem -1.25rem 1rem; padding: 1.25rem 1rem 0 1.25rem; background: var(--sheet-bg); }
+  .sheet:modal > .sheet-bar { position: sticky; top: -1.25rem; z-index: 3; margin: -1.25rem -1.25rem 1rem; padding: 1.25rem 1rem 0 1.25rem; background: var(--color-surface); }
   /* Край прокрутки под шапкой шторки — растушёвкой, а не срезом. */
-  .sheet:modal > .sheet-bar:not(.sheet-bar--bare)::after { content: ""; position: absolute; inset: 100% 0 auto; height: 1rem; background: linear-gradient(var(--sheet-bg), transparent); pointer-events: none; }
+  .sheet:modal > .sheet-bar:not(.sheet-bar--bare)::after { content: ""; position: absolute; inset: 100% 0 auto; height: 1rem; background: linear-gradient(var(--color-surface), transparent); pointer-events: none; }
   /* «×» — над растушёвкой: иначе её край срезал тень кружка ровной линией. */
   .sheet-bar > .sheet-close { position: relative; z-index: 1; }
   .sheet:modal > .sheet-bar--bare { background: none; pointer-events: none; }
@@ -3867,7 +3847,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .sheet-foot {
     position: sticky; z-index: 3; bottom: calc(-1 * var(--sheet-pad-b, 1.25rem));
     margin: 0 -1.25rem calc(-1 * var(--sheet-pad-b, 1.25rem)); padding: .75rem 1.25rem var(--sheet-pad-b, 1.25rem);
-    background: var(--sheet-bg);
+    background: var(--color-surface);
   }
   /* Под кнопкой ещё что-то видимое — без отрицательного отступа; скрытые панели не в счёт. */
   .sheet-foot:has(~ :not([hidden], [type="hidden"], .toasts)),
@@ -4355,8 +4335,8 @@ html.is-refreshing .load-line { visibility: hidden; }
   .notice-what { @apply mt-0.5 line-clamp-2 text-sm text-ink-muted; }
   .notice-what--mini { @apply line-clamp-none truncate; }
   .notice-day { @apply mt-3 text-sm text-ink-muted; }
-  .notice-card { border-radius: var(--radius-xl); background: var(--sheet-card, var(--color-surface)); padding-inline: 1rem; }
-  .sheet .notice-day { padding-inline: 1rem; margin-bottom: .375rem; }
+  .notice-card { border-radius: var(--radius-xl); background: var(--color-surface); padding-inline: 1rem; }
+  .sheet .notice-card { border-radius: 0; padding-inline: 0; }
   .notice-day:first-child { @apply mt-0; }
   .notice-mini { @apply flex items-center gap-2.5 py-2.5; }
   .notice-mini:hover .font-semibold { @apply text-accent-text; }
@@ -4391,12 +4371,11 @@ html.is-refreshing .load-line { visibility: hidden; }
 .sheet:popover-open .sheet-close { --b: 1.75rem; margin-right: -.25rem; }
 .sheet:popover-open .list { margin-bottom: .5rem; }
 .sheet:popover-open .list:last-child { margin-bottom: 0; }
-.sheet:popover-open .list .row { min-height: 2.25rem; padding: .375rem .75rem; gap: .5rem; font-size: var(--text-sm); }
-.sheet:popover-open .list > * + *::after { left: .75rem; }
+.sheet:popover-open .list .row { min-height: 2.25rem; padding: .375rem .5rem; gap: .5rem; font-size: var(--text-sm); }
 .sheet:popover-open .list .row .nums { font-size: var(--text-xs); }
 .sheet:popover-open .list .row-sub { font-size: var(--text-xs); }
 .sheet:popover-open .list .row > svg { width: 1rem; height: 1rem; }
-.sheet:popover-open .list-cap { padding: .25rem .75rem .25rem; font-size: var(--text-xs); }
+.sheet:popover-open .list-cap { padding: .25rem 0; font-size: var(--text-xs); }
 .sheet:popover-open .facet-mark { width: 1.25rem; height: 1.25rem; }
 /* Размер аватара — его inline-стилем (`x-ui.avatar :size`), иначе не перебить. */
 .sheet:popover-open .avatar.facet-mark { width: 1.25rem !important; height: 1.25rem !important; font-size: 9px !important; }
@@ -4410,53 +4389,36 @@ html.is-refreshing .load-line { visibility: hidden; }
 .sheet.sheet-export:popover-open { width: 26rem; }
 .sheet.sheet-actions.bid-sheet:popover-open { width: 21rem; }
 
-/* Шторки оплаты (`x-deal.pay-row`) стоят внутри плашки и окна — у них, как у всех шторок, белые карточки. */
-.detail-card .list:not(:where(.pay-sheet *)), .detail-card .fields:not(:where(.pay-sheet *)), .box .list:not(:where(.pay-sheet *)) { background: none; border-radius: 0; }
-.detail-card .list:not(:where(.pay-sheet *)), .box .list:not(:where(.pay-sheet *)) { overflow: visible; }
-.detail-card .list:not(:where(.pay-sheet *)).overflow-y-auto, .box .list:not(:where(.pay-sheet *)).overflow-y-auto { overflow-y: auto; margin-inline: -.5rem; padding-inline: .5rem; }
-.detail-card .route-contact .fields { background: var(--color-surface-2); border-radius: var(--radius-l); }
-.detail-card .route-contact .fields .field { padding-inline: 1rem; }
-.detail-card .route-contact .fields .field::after { left: 1rem; }
+/* Белое — плашка блока, окно строки, шторка: строки и поля прямо на нём, своих плашек нет. Одно правило на всех. */
+:is(.detail-card, .box, .sheet) .list { background: none; border-radius: 0; overflow: visible; }
+:is(.detail-card, .box, .sheet) .list.overflow-y-auto { overflow-y: auto; margin-inline: -.5rem; padding-inline: .5rem; }
 /* Строка — по краю заголовка, подсветка чуть шире. */
-.detail-card .list .row:not(:where(.pay-sheet *)), .box .list .row:not(:where(.pay-sheet *)) { margin-inline: -.5rem; padding-inline: .5rem; border-radius: var(--radius-m); }
+:is(.detail-card, .box, .sheet) .list .row { margin-inline: -.5rem; padding-inline: .5rem; border-radius: var(--radius-m); }
 /* Строка-кнопка w-full — шире на сдвиг с обеих сторон, «›» у края. */
-.detail-card .list .row:not(:where(.pay-sheet *)).w-full, .detail-card .list .row:not(:where(.pay-sheet *)).sale-row, .box .list .row:not(:where(.pay-sheet *)).w-full, .box .list .row:not(:where(.pay-sheet *)).sale-row, .detail-card .list .row:not(:where(.pay-sheet *)).sale-money, .box .list .row:not(:where(.pay-sheet *)).sale-money { width: calc(100% + 1rem); }
-.detail-card .list:not(:where(.pay-sheet *)) > * + *::after, .detail-card .list:not(:where(.pay-sheet *)) > * + .contents > .row:first-of-type::after, .detail-card .list:not(:where(.pay-sheet *)) > * + .contents > .contents > .row:first-of-type::after, .box .list:not(:where(.pay-sheet *)) > * + *::after, .box .list:not(:where(.pay-sheet *)) > * + .contents > .row:first-of-type::after, .box .list:not(:where(.pay-sheet *)) > * + .contents > .contents > .row:first-of-type::after { left: 0; }
-.detail-card .list:not(:where(.pay-sheet *)) > * + .row::after, .detail-card .list:not(:where(.pay-sheet *)) > * + .contents > .row:first-of-type::after, .box .list:not(:where(.pay-sheet *)) > * + .row::after, .box .list:not(:where(.pay-sheet *)) > * + .contents > .row:first-of-type::after { left: .5rem; right: .5rem; }
-.detail-card .fields:not(:where(.pay-sheet *)) .field { padding-inline: 0; }
+:is(.detail-card, .box, .sheet) .list .row.w-full, :is(.detail-card, .box, .sheet) .list .row.sale-row, :is(.detail-card, .box, .sheet) .list .row.sale-money { width: calc(100% + 1rem); }
+:is(.detail-card, .box, .sheet) .list > * + *::after, :is(.detail-card, .box, .sheet) .list > * + .contents > .row:first-of-type::after, :is(.detail-card, .box, .sheet) .list > * + .contents > .contents > .row:first-of-type::after { left: 0; }
+:is(.detail-card, .box, .sheet) .list > * + .row::after, :is(.detail-card, .box, .sheet) .list > * + .contents > .row:first-of-type::after { left: .5rem; right: .5rem; }
 /* Строка со значком — линия от текста. */
-.detail-card .list:not(:where(.pay-sheet *)) > * + .row:has(> .row-icon)::after, .box .list:not(:where(.pay-sheet *)) > * + .row:has(> .row-icon)::after, .detail-card .list:not(:where(.pay-sheet *)) > * + .contents > .row:first-of-type:has(> .row-icon)::after, .box .list:not(:where(.pay-sheet *)) > * + .contents > .row:first-of-type:has(> .row-icon)::after { left: 3.5rem; }
-.detail-card .list:not(:where(.pay-sheet *)) > * + .row:has(> .row-icon-s)::after, .box .list:not(:where(.pay-sheet *)) > * + .row:has(> .row-icon-s)::after, .detail-card .list:not(:where(.pay-sheet *)) > * + .contents > .row:first-of-type:has(> .row-icon-s)::after, .box .list:not(:where(.pay-sheet *)) > * + .contents > .row:first-of-type:has(> .row-icon-s)::after { left: 3.25rem; }
-.surface-crm .detail-card .list:not(:where(.pay-sheet *)) > * + .row:has(> .row-icon)::after, .surface-crm .box .list:not(:where(.pay-sheet *)) > * + .row:has(> .row-icon)::after, .surface-crm .detail-card .list:not(:where(.pay-sheet *)) > * + .contents > .row:first-of-type:has(> .row-icon)::after, .surface-crm .box .list:not(:where(.pay-sheet *)) > * + .contents > .row:first-of-type:has(> .row-icon)::after { left: 3.25rem; }
-.surface-crm .detail-card .list:not(:where(.pay-sheet *)) > * + .row:has(> .row-icon-s)::after, .surface-crm .box .list:not(:where(.pay-sheet *)) > * + .row:has(> .row-icon-s)::after, .surface-crm .detail-card .list:not(:where(.pay-sheet *)) > * + .contents > .row:first-of-type:has(> .row-icon-s)::after, .surface-crm .box .list:not(:where(.pay-sheet *)) > * + .contents > .row:first-of-type:has(> .row-icon-s)::after { left: 3rem; }
-.detail-card .fields:not(:where(.pay-sheet *)) .field::after { left: 0; }
-.detail-card .list-head, .box .list-head { padding-inline: 0; }
-/* Кнопка под строками плашки — по её краю, как строки. */
-.box .list > .send-under:not(:where(.pay-sheet *)), .box .list > .contents > .send-under:not(:where(.pay-sheet *)) { padding: .5rem 0 .25rem; }
+:is(.detail-card, .box, .sheet) .list > * + .row:has(> .row-icon)::after, :is(.detail-card, .box, .sheet) .list > * + .contents > .row:first-of-type:has(> .row-icon)::after { left: 3.5rem; }
+:is(.detail-card, .box, .sheet) .list > * + .row:has(> .row-icon-s)::after, :is(.detail-card, .box, .sheet) .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after { left: 3.25rem; }
+.surface-crm :is(.detail-card, .box, .sheet) .list > * + .row:has(> .row-icon)::after, .surface-crm :is(.detail-card, .box, .sheet) .list > * + .contents > .row:first-of-type:has(> .row-icon)::after { left: 3.25rem; }
+.surface-crm :is(.detail-card, .box, .sheet) .list > * + .row:has(> .row-icon-s)::after, .surface-crm :is(.detail-card, .box, .sheet) .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after { left: 3rem; }
+:is(.detail-card, .box, .sheet) .list-head { padding-inline: 0; }
+.sheet :is(.list-cap, .search-group-head) { --group-x: 0rem; }
+/* Кнопка под строками — по их краю. */
+:is(.box, .sheet) .list > .send-under, :is(.box, .sheet) .list > .contents > .send-under { padding: .5rem 0 .25rem; }
+:is(.detail-card, .sheet) .fields { background: none; border-radius: 0; }
+:is(.detail-card, .sheet) .fields .field { padding-inline: 0; }
+:is(.detail-card, .sheet) .fields .field::after { left: 0; }
+:is(.detail-card, .sheet) .route-contact .fields { background: var(--color-surface-2); border-radius: var(--radius-l); }
+:is(.detail-card, .sheet) .route-contact .fields .field { padding-inline: 1rem; }
+:is(.detail-card, .sheet) .route-contact .fields .field::after { left: 1rem; }
 .detail-card .box.now-card { background: none; padding: 0; border-radius: 0; }
-
-/* Высокое окно писем (`sheet-tall`) — белое, без плашек. */
-.sheet.sheet-tall { --sheet-bg: var(--color-surface); --color-surface-2: var(--plate); }
-.sheet.sheet-tall .list, .sheet.sheet-tall .fields { background: none; border-radius: 0; }
-.sheet.sheet-tall .list { overflow: visible; }
-.sheet.sheet-tall .list.overflow-y-auto { overflow-y: auto; margin-inline: -.5rem; padding-inline: .5rem; }
-.sheet.sheet-tall .route-contact .fields { background: var(--color-surface-2); border-radius: var(--radius-l); }
-.sheet.sheet-tall .route-contact .fields .field { padding-inline: 1rem; }
-.sheet.sheet-tall .route-contact .fields .field::after { left: 1rem; }
-.sheet.sheet-tall .list .row { margin-inline: -.5rem; padding-inline: .5rem; border-radius: var(--radius-m); }
-.sheet.sheet-tall .list .row.w-full, .sheet.sheet-tall .list .row.sale-row, .sheet.sheet-tall .list .row.sale-money { width: calc(100% + 1rem); }
-.sheet.sheet-tall .list > * + *::after, .sheet.sheet-tall .list > * + .contents > .row:first-of-type::after, .sheet.sheet-tall .list > * + .contents > .contents > .row:first-of-type::after { left: 0; }
-.sheet.sheet-tall .list > * + .row::after, .sheet.sheet-tall .list > * + .contents > .row:first-of-type::after { left: .5rem; right: .5rem; }
-.sheet.sheet-tall .fields .field { padding-inline: 0; }
-.sheet.sheet-tall .list > * + .row:has(> .row-icon)::after, .sheet.sheet-tall .list > * + .contents > .row:first-of-type:has(> .row-icon)::after { left: 3.5rem; }
-.sheet.sheet-tall .list > * + .row:has(> .row-icon-s)::after, .sheet.sheet-tall .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after { left: 3.25rem; }
-.surface-crm .sheet.sheet-tall .list > * + .row:has(> .row-icon)::after, .surface-crm .sheet.sheet-tall .list > * + .contents > .row:first-of-type:has(> .row-icon)::after { left: 3.25rem; }
-.surface-crm .sheet.sheet-tall .list > * + .row:has(> .row-icon-s)::after, .surface-crm .sheet.sheet-tall .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after { left: 3rem; }
-.sheet.sheet-tall .fields .field::after { left: 0; }
-.sheet.sheet-tall .list-head { padding-inline: 0; }
-.sheet.sheet-tall .row:not(.list .row) { background: none; padding-inline: 0; }
-.sheet.sheet-tall .audience-pick { background: none; padding: 0; border-radius: 0; }
-.sheet.sheet-tall .audience-pick-head { margin: 0; padding: 0 0 .5rem; border-radius: 0; background: var(--color-surface); }
+/* Пустому полю на белом нужен край: линия и под последним. */
+.sheet .fields { border-bottom: var(--hairline, 1px) solid var(--color-line); }
+.sheet .row:not(.list .row) { background: none; padding-inline: 0; }
+.sheet .audience-pick { background: none; padding: 0; border-radius: 0; }
+.sheet .audience-pick-head { z-index: 2; margin: 0; padding: 0 0 .5rem; border-radius: 0; background: var(--color-surface); }
 
 /* ------------------------------------------------------------- каркас */
 
@@ -4815,7 +4777,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .search-all { @apply inline-flex items-center gap-0.5 rounded-(--radius-s) text-sm font-normal text-accent-text; }
   .search-all > svg { color: currentColor; }
   .search-rows { @apply flex flex-col overflow-clip surface-group; }
-  .sheet .search-rows { @apply bg-surface-2; }
+  .sheet .search-rows { background: none; border-radius: 0; }
   .search-hit { position: relative; display: flex; align-items: center; }
   .search-hit + .search-hit { @apply hairline; --hair-start: .75rem; }
   /* Строка выдачи поиска: картинка слева и два этажа. */

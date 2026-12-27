@@ -367,13 +367,12 @@ export default class extends Controller {
         panes[pane].animate([{ opacity: 0, transform: `translateX(${back ? -24 : 24}px)` }, { opacity: 1, transform: 'none' }], { duration: 300, easing: ease });
     }
 
-    // Поиск банка липнет под заголовком шторки: высота заголовка и фон — в переменные (измеряются только у открытой).
+    // Поиск банка липнет под заголовком шторки: высота заголовка — в переменную (измеряется только у открытой).
     stick() {
         const dialog = this.dialogTarget;
         const bar = dialog.querySelector('.sheet-bar');
         if (!bar) return;
         dialog.style.setProperty('--pay-bar', `${Math.max(0, bar.offsetHeight - parseFloat(getComputedStyle(bar).paddingTop))}px`);
-        dialog.style.setProperty('--pay-sheet-bg', getComputedStyle(bar).backgroundColor);
     }
 
     poll() {

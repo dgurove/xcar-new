@@ -16,7 +16,7 @@
   @keyframes pu-drop { from { opacity: 0; transform: translateY(-130%); } }
   @keyframes pu-back { from { opacity: 0; transform: translateY(.25rem) scale(.9); } }
 
-  .pu-steps { display: flex; flex-direction: column; overflow: hidden; border-radius: var(--radius-xl); background: var(--sheet-card, var(--color-surface)); counter-reset: pu; }
+  .pu-steps { display: flex; flex-direction: column; overflow: hidden; border-radius: var(--radius-xl); counter-reset: pu; }
   .pu-steps li { position: relative; display: flex; gap: .875rem; align-items: center; min-height: 3rem; padding: .625rem 1rem; font-size: var(--text-base); line-height: 1.25rem; counter-increment: pu; }
   .pu-steps li + li::after { content: ''; position: absolute; top: 0; right: 0; left: 2.5rem; height: var(--hairline, 1px); background: var(--color-line); }
   .pu-steps li::before { content: counter(pu); flex-shrink: 0; width: .75rem; color: var(--color-ink-muted); font-variant-numeric: normal; text-align: center; }

@@ -6,7 +6,7 @@
     $tag = $href ? 'a' : ($opens ? 'button' : 'div');
 @endphp
 <{{ $tag }} @if ($href) href="{{ $href }}" @elseif ($opens) type="button" data-action="sheet#open" aria-haspopup="dialog" aria-controls="{{ $opens }}" @endif {{ $attributes->class(['row money-line', 'w-full text-left' => $opens]) }}>
-    <x-ui.row-icon :name="$icon" :tone="$tone" size="s"/>
+    <x-ui.row-icon :name="$icon" :tone="$tone"/>
     <span class="min-w-0 flex-1">
         <span class="block {{ $strike ? 'text-ink-muted line-through' : '' }}">{{ $title }}</span>
         @if ($sub !== null && $sub !== '')<span class="row-sub">{{ $sub }}</span>@endif
