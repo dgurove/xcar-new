@@ -2147,9 +2147,11 @@ html.is-refreshing .load-line { visibility: hidden; }
   .share-dot { display: inline-block; width: .625rem; height: .625rem; border-radius: var(--radius-xs); margin-right: .5rem; flex-shrink: 0; }
   /* Сумма к переводу поставщику — числом окна (17), не 26: была крупнее всего в окне. */
   .pay-sum { font-size: var(--text-base); font-weight: 600; }
-  /* Деньги сделки менеджера: сумма, «К оплате», покупатель и договор, вознаграждение — каждое своей карточкой. */
+  /* Деньги сделки менеджера: сумма с «К оплате», покупатель и договор, вознаграждение — каждое своей карточкой. */
   .deal-money { display: flex; flex-direction: column; gap: 1rem; scroll-margin-top: calc(var(--header-edge, 0px) + 1rem); }
   .deal-money-line { padding-block: 1rem; }
+  .deal-sum { @apply hairline-after; --hair-top: auto; --hair-bottom: 0; display: flex; flex-direction: column; gap: .5rem; margin-bottom: 1rem; padding-bottom: 1rem; }
+  .deal-sum > div { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; }
   /* Оплата строкой (`x-deal.pay-row`): что и чем слева, сколько осталось справа; нажатие — шторка только этой оплаты. */
   .list .row.pay-line { min-height: 3.75rem; }
   .pay-line-title, .pay-line-sum { font-size: var(--text-lg); line-height: var(--text-lg--line-height); }

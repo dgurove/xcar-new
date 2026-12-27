@@ -21,7 +21,7 @@
     $icons = ['link' => 'card', 'bill' => 'document', 'cash' => 'cash'];
 @endphp
 @php ob_start(); @endphp
-    <span class="min-w-0 flex-1"><span class="pay-line-title block">{{ $name }}</span>@if ($sub)<span id="{{ $id }}-way" @class(['row-sub', 'text-danger' => $late])>{{ $sub }}</span>@endif</span>
+    <span class="min-w-0 flex-1"><span class="pay-line-title block">{{ $name }}</span>@if ($sub)<span id="{{ $id }}-way" @class(['row-sub', 'text-danger' => $late && ! ($part && $state === null)])>{{ $sub }}</span>@endif</span>
     <span @class(['pay-line-sum nums', 'is-calm' => $done || $left === null])>{{ $sum }}</span>
     @if ($done)<x-ui.icon name="selected" class="size-4 shrink-0 text-accent"/>@elseif ($body)<x-ui.chevron/>@endif
     @if ($part)<span class="pay-bar"><span style="width: {{ $width }}%"></span></span>@endif

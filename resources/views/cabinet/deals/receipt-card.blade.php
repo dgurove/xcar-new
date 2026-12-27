@@ -90,12 +90,6 @@
             $sumShown = $deal->amount !== null && ! $deal->forGarageBuyer();
             $offsetShown = $direct && $deal->offset() && ! $deal->isDirect();
         @endphp
-        @if ($sumShown || $offsetShown)
-            <div class="box deal-money-line flex flex-col gap-2">
-                @if ($sumShown)<div class="flex items-baseline gap-3"><span class="min-w-0 flex-1">Сумма сделки</span><span class="nums shrink-0 text-lg font-semibold">{{ Money::rub($deal->salePrice()) }}</span></div>@endif
-                @if ($offsetShown)<div class="flex items-baseline gap-3"><span class="min-w-0 flex-1">Взаимозачёт со страховой</span><span class="nums shrink-0 text-ink-muted">−{{ Money::rub($deal->offset()) }}</span></div>@endif
-            </div>
-        @endif
 
         {{-- «К оплате»: ТС и услуги подбора строками, каждая оплата целиком в своей шторке (27.12.2026, вариант Б, `x-deal.pay-row`). --}}
         @php
@@ -131,6 +125,13 @@
             $cityTo = ['action' => '/deals/'.$deal->id.'/signing-city', 'search' => '/deals/'.$deal->id.'/signing-city/places'];
         @endphp
         <div class="box">
+            {{-- Сумма сделки и что к оплате — одной карточкой (27.12.2026, владелец: «логичнее эти два блока объединить»). --}}
+            @if ($sumShown || $offsetShown)
+                <div class="deal-sum">
+                    @if ($sumShown)<div><span class="pay-line-title">Сумма сделки</span><span class="pay-line-sum nums">{{ Money::rub($deal->salePrice()) }}</span></div>@endif
+                    @if ($offsetShown)<div><span>Взаимозачёт со страховой</span><span class="nums shrink-0 text-ink-muted">−{{ Money::rub($deal->offset()) }}</span></div>@endif
+                </div>
+            @endif
             <h2 class="box-title">{{ $carDone && (! $feeShown || $feeDone) ? 'Оплата' : 'К оплате' }}</h2>
             <div class="list">
                 <x-deal.pay-row :id="$carId" name="ТС" title="Оплата ТС" :ways="$carWays" :until="$carUntil" :late="$carUntil && $carUntil->isBefore(today())" :done="$carDone" :open="$carOpen"
