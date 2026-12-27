@@ -238,6 +238,7 @@
   /* Зона касания и малая круглая кнопка. */
   --hit: 2.75rem;
   --btn-s: 2.25rem;
+  --btn-l: 3.125rem;
 }
 @media (min-resolution: 2dppx) { :root { --hairline: .5px; } }
 @media (min-resolution: 3dppx) { :root { --hairline: .334px; } }
@@ -731,7 +732,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .btn {
     @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-(--radius-xl) px-7 font-normal leading-none
       transition-colors select-none disabled:opacity-50 disabled:pointer-events-none press-veil;
-    height: 3.5rem;
+    height: var(--btn-l);
   }
   /* Иконка в кнопке не сжимается: в узкой кнопке плашки (min-w-0 flex-1) «+» у «Расход» сплющивался до 7 px. */
   .btn > svg { flex-shrink: 0; }
@@ -1759,6 +1760,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .facet-all { @apply ml-auto shrink-0 whitespace-nowrap px-1 py-2 text-sm text-accent-text; }
   @media (hover: hover) { .facet-all:hover { @apply text-accent; } }
   .facet-submit { @apply sticky bottom-0 -mx-1 bg-surface px-1 pb-1 pt-2; }
+  .sheet:modal .facet-submit { background: var(--sheet-bg); }
   /* Число бледнеет переменной, а не селектором `[aria-busy] .nums`: aria-busy на <html> — пересчёт всех цен страницы. */
   .facet-submit [aria-busy] { --counting: .5; }
   .facet-submit .nums { opacity: var(--counting, 1); }
@@ -2832,7 +2834,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .pickup-count { padding-right: .25rem; @apply text-base; color: var(--color-ink-muted); white-space: nowrap; }
   /* Низ шага: сплошной цвет страницы с короткой растушёвкой сверху — строка согласия не ложится на содержимое под ней. */
   .pickup-foot { position: sticky; bottom: 0; z-index: 2; margin: 1.5rem -1rem 0; padding: 1rem 1rem calc(var(--safe-bottom) + 1rem); background: linear-gradient(to top, var(--color-ground) calc(100% - 1rem), transparent); }
-  .pickup-next { width: 100%; min-height: 3.25rem; border-radius: var(--radius-pill); font-size: var(--text-lg); }
+  .pickup-next { width: 100%; min-height: var(--btn-l); border-radius: var(--radius-pill); font-size: var(--text-lg); }
   .pickup-legal { @apply text-sm; color: var(--color-ink-muted); text-align: center; padding: 0 .75rem .75rem; }
   .pickup-quiet { display: block; margin-top: .5rem; text-align: center; color: var(--color-ink); padding: .5rem; }
   .pickup-cal { @apply surface-group; padding: .875rem .75rem .625rem; }
@@ -4983,9 +4985,9 @@ html.is-refreshing .load-line { visibility: hidden; }
 .action-bar-inner { justify-content: flex-end; gap: .5rem; min-height: 0; padding-block: .625rem; }
 @media (min-width: 768px) { .action-bar-inner { padding-block: 0; } }
 .action-bar-inner > * { pointer-events: auto; }
-.action-bar .btn { flex: 0 1 auto; height: var(--hit); padding-inline: 1.25rem; border-radius: var(--radius-pill); font-size: var(--text-base); box-shadow: var(--control-edge), var(--lift-float); }
-.action-bar .btn-round { flex: none; width: 3.75rem; padding-inline: 0; }
-.action-bar .btn-quiet, .action-bar .btn-ghost { @apply surface-glass; }
+.action-bar .btn:not(:where(dialog *)) { flex: 0 1 auto; height: var(--hit); padding-inline: 1.25rem; border-radius: var(--radius-pill); font-size: var(--text-base); box-shadow: var(--control-edge), var(--lift-float); }
+.action-bar .btn-round:not(:where(dialog *)) { flex: none; width: 3.75rem; padding-inline: 0; }
+.action-bar .btn-quiet:not(:where(dialog *)), .action-bar .btn-ghost:not(:where(dialog *)) { @apply surface-glass; }
 
 /* ------------------------------------------------------------- шторка документов */
 
