@@ -106,8 +106,8 @@
             // Счёт нашего юрлица: к оплате, проверяем оплату, оплачен.
             $carPay = ! $checking && $ours && $sale && $mine && $sale->state === InvoiceState::Issued && $sale->remaining() > 0;
             $saleWord = $ours && ($sale || $cb) ? ($checking && $sale ? ['проверяем оплату', 'muted'] : \App\Billing\DocWord::manager($sale, $cbReady)) : null;
-            // «Ещё» — когда документ уже есть: заявка без документа (или документ убрали в CRM, 05.12.2026) — «Приложить документ».
-            $slipMore = $sale && $salePayments->contains(fn ($p) => $p->state !== \App\Billing\PaymentState::Claimed || $p->slip() !== null);
+            // «Ещё» — только когда документ об оплате уже приложен: полученные наличные или перевод без документа — «Приложить документ» (27.12.2026).
+            $slipMore = $sale && $salePayments->contains(fn ($p) => $p->slip() !== null);
             $saleNo = $sale ? (str_starts_with($sale->label(), '№') ? $sale->label() : '№ '.$sale->label()) : null;
             $carOwes = $carPay && $left($sale) > 0;
             $carDone = $ours ? $sale?->state === InvoiceState::Paid : (bool) $deal->prepaid_at;
