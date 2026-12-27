@@ -55,6 +55,9 @@
                                         <div class="task-stack-body" @unless ($isOpen) hidden @endunless>
                                             @if (! $person && $st['key'] === $st['kind']->value && $st['kind']->batch())
                                                 @include('tasks.batch', ['kind' => $st['kind'], 'rows' => $batches[$st['kind']->value] ?? null, 'total' => $st['count'], 'hidden' => ! $isOpen])
+                                            @elseif (! $person && $crm && $st['key'] === \App\Offers\ReadLetters::STACK)
+                                                {{-- Сами письма лентой (27.12.2026); живой морф фрейм не трогает — прочитанное не прыгает под пальцем. --}}
+                                                <turbo-frame id="read-letters" data-turbo-permanent data-src="/?{{ http_build_query(array_filter(['view' => $view, 'who' => $who?->id, 'open' => $st['key']])) }}"><x-ui.skeleton :rows="4"/></turbo-frame>
                                             @else
                                                 @if (! $person && in_array($st['key'], ['letter_pickup', 'pickup_mail'], true))<x-task.fact-replies :tasks="$st['tasks']"/>@endif
                                                 <div class="task-rows">@foreach ($st['tasks'] as $task)<x-task.car-row :task="$task" :cover="$covers[$task->offer_id] ?? null" :crm="$crm" :hidden="! $isOpen" :queue="$st['key']" :sub="$person ? $task->title : ($task->snoozed() ? $task->kind->stack().($task->snooze_why ? ': '.$task->snooze_why : '') : null)"/>@endforeach</div>

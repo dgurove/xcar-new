@@ -121,6 +121,13 @@ class ReplyReview extends Model
             ->replyHandled(note: 'Вопрос поставщика показали менеджеру');
     }
 
+    /** Писем на разборе не осталось — ответ на письмо шага разобран, снова ждём поставщика (`Position::replyHandled`). */
+    public static function settleStep(Deal $deal): bool
+    {
+        return ! self::pending()->where('deal_id', $deal->id)->exists()
+            && (bool) $deal->offer->unsetRelation('positions')->position(\App\Workflow\Track::Sale)?->setRelation('offer', $deal->offer)->replyHandled();
+    }
+
     /** Менеджер ответил в чате сделки — вопросы поставщика снова у сотрудника, со словами менеджера (`managerSaid`). */
     public static function back(Deal $deal): int
     {

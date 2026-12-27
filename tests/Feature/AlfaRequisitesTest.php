@@ -574,7 +574,7 @@ class AlfaRequisitesTest extends TestCase
 
         // Без файла — нельзя.
         $this->actingAs($this->admin)->post($crm('/work/deals/'.$deal->id.'/payment-proof'), ['pass' => 1])->assertSessionHasErrors('payment_proof');
-        $this->actingAs($this->admin)->followingRedirects()->get($crm('/work/deals/'.$deal->id))->assertSee('Приложить документ об оплате за менеджера');
+        $this->actingAs($this->admin)->followingRedirects()->get($crm('/work/deals/'.$deal->id))->assertSee('Приложить за менеджера');
         // С 25.11.2026 у Альфы без города подписания документ об оплате не принимается (`Deal::signingCityGap`).
         if ($deal->fresh()->signingCityGap($offer->fresh()->stage())) {
             $deal->forceFill(['signing_settlement_id' => \App\Park\City::main() ?? \App\Cars\Settlement::query()->value('id')])->save();

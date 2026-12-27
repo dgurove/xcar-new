@@ -4551,6 +4551,26 @@ html.is-refreshing .load-line { visibility: hidden; }
   .task-car-name .cell-year { flex: none; }
   .task-car-sub { display: block; margin-top: 2px; @apply text-sm; color: var(--color-ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .task-when { flex: none; font-size: var(--text-sm); color: var(--color-ink-muted); white-space: nowrap; }
+  /* Лента «Прочитать письма» (`tasks/letters`, `x-task.letter-card`): письма целиком, на ПК — карточками. */
+  #read-letters, .read-card { display: block; }
+  .read-card { padding: .875rem 1rem; }
+  .read-feed > .read-card + .read-card { @apply hairline; }
+  .read-car { display: block; min-width: 0; }
+  .read-where { margin-left: .375rem; }
+  .read-ours { margin-top: .625rem; @apply text-sm; color: var(--color-ink-muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+  .read-body { margin-top: .75rem; }
+  .read-text { max-height: 24rem; overflow: hidden; }
+  .read-text.is-open { max-height: none; }
+  .read-text.is-long { mask-image: linear-gradient(to bottom, black calc(100% - 3rem), transparent); }
+  .read-text .letter-body { padding-bottom: 0; }
+  /* Дата и файлы — ниже, в самом письме: у раскрытого в строке имени они повтор. */
+  .read-text .letter-when, .read-text .letter-clip { display: none; }
+  .read-more { margin-top: .25rem; @apply text-sm; }
+  .read-card > .step-acts { margin-top: .75rem; }
+  .read-topic { display: block; margin-top: .625rem; }
+  .read-done { display: flex; align-items: center; gap: .5rem; min-height: 1.75rem; }
+  .read-done-word { flex: none; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; @apply text-sm; color: var(--color-ink-muted); }
+  .read-all { display: flex; justify-content: center; padding: 1rem; }
   .task-nav { display: none; }
   @media (width >= 64rem) {
     .task-board { display: grid; grid-template-columns: 17rem minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 1rem 1.5rem; align-items: start; }
@@ -4575,6 +4595,10 @@ html.is-refreshing .load-line { visibility: hidden; }
     .task-main .task-rows > .row:first-child::after { content: none; }
     .task-main .task-stack:not(.is-open) { display: none; }
     .task-rows { @apply surface-group; overflow: hidden; }
+    .read-feed { display: flex; flex-direction: column; gap: .75rem; }
+    .read-feed > .read-card { @apply surface-group; }
+    .read-feed > .read-card + .read-card::before { content: none; }
+    .read-card > .step-acts > * { flex: none; }
   }
   .task-owner { margin-left: auto; flex: none; display: flex; align-items: center; gap: .5rem; @apply text-sm; align-self: flex-end; }
   .task-owner-faces { display: flex; }

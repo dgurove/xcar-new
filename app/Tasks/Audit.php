@@ -54,6 +54,8 @@ final class Audit
             return [false, 'нет исполнителя или машины'];
         }
         $request = Request::create(Surface::Crm->url('/?open='.$task->kind->value.'&peek='.$task->offer->number), 'GET');
+        // Страница читает сессию (`session('open-pay')`), а в консоли её нет — пустая, в памяти.
+        $request->setLaravelSession(new \Illuminate\Session\Store('audit', new \Illuminate\Session\ArraySessionHandler(5)));
         app()->instance('request', $request);
         app()->instance(Surface::class, Surface::Crm);
         auth()->setUser($user);
@@ -84,8 +86,8 @@ final class Audit
         // Кнопки шага — видимые: не в шторках и не в «⋯».
         $shown = './/*[(self::button or self::a) and not(ancestor::dialog) and not(ancestor::*[@hidden]) and %s]';
         $acts = $x->query(sprintf($shown, '(contains(concat(" ",@class," ")," btn ") or contains(@class,"step-task"))'), $step)->length;
-        // «Отправить» у строки ссылки (`x-ui.share-link`) — кнопка строки, а не шага.
-        $lime = $x->query(sprintf($shown, 'contains(@class,"btn-accent") and not(contains(@data-action,"copy#share"))'), $step)->length;
+        // «Отправить» у строки ссылки (`x-ui.share-link`) и «Скачать» у документа (лаймовая — решение владельца 27.12.2026) — кнопки строки, а не шага.
+        $lime = $x->query(sprintf($shown, 'contains(@class,"btn-accent") and not(contains(@data-action,"copy#share")) and normalize-space(.)!="Скачать"'), $step)->length;
         $title = trim((string) $x->query('.//*[contains(@class,"step-title")]', $step)->item(0)?->textContent);
 
         $red = $x->query(sprintf($shown, 'contains(@class,"btn-danger") or contains(@class,"step-task")'), $step)->length;

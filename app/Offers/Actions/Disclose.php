@@ -241,16 +241,16 @@ final class Disclose
     /**
      * «Ничего не показывать»: письма разобраны, менеджеру — ничего. Под тем же замком, что и показ. `$only` — «Прочитано» у одного письма
      * (27.12.2026): закрывает его, его двойников и письма «просто прочитать»; другая просьба и то, что надо показать менеджеру
-     * (контакты, файлы, запись), остаются.
+     * (контакты, файлы, запись), остаются. `$exact` — только оно и двойники (лента «Прочитать письма»: каждое читают отдельно).
      */
-    public function dismiss(Deal $deal, User $by, ?Message $only = null): void
+    public function dismiss(Deal $deal, User $by, ?Message $only = null, bool $exact = false): void
     {
-        DB::transaction(function () use ($deal, $by, $only) {
+        DB::transaction(function () use ($deal, $by, $only, $exact) {
             Deal::whereKey($deal->id)->lockForUpdate()->firstOrFail();
             $reviews = ReplyReview::open()->where('deal_id', $deal->id)->when(! $only, fn ($q) => $q->pending())->with(['message.attachments', 'offer.vendor'])->get();
             if ($only) {
                 $key = \App\Mail\Twins::key($only);
-                $reviews = $reviews->filter(fn (ReplyReview $r) => ! $r->message || $r->message_id === $only->id || \App\Mail\Twins::key($r->message) === $key || ($r->state === ReplyReview::PENDING && $r->topic()->action() === 'read'))->values();
+                $reviews = $reviews->filter(fn (ReplyReview $r) => ! $r->message || $r->message_id === $only->id || \App\Mail\Twins::key($r->message) === $key || (! $exact && $r->state === ReplyReview::PENDING && $r->topic()->action() === 'read'))->values();
             }
             $this->done($reviews, $by);
         });

@@ -73,4 +73,19 @@ class LetterTopicTest extends TestCase
         $this->assertSame(LetterTopic::Declined, LetterTopic::lead(collect([$row(9, LetterTopic::Declined), $row(1, LetterTopic::Docs)]))['topic']);
         $this->assertSame([Kind::LetterDecide, Kind::LetterPickup, Kind::Reply], [LetterTopic::Price->owner(), LetterTopic::Pickup->owner(), LetterTopic::Docs->owner()]);
     }
+
+    /** «Во вложении» — о чём письмо, говорят названия файлов (27.12.2026). */
+    public function test_files_by_name(): void
+    {
+        $of = function (string $file, string $format, string $text = 'Добрый день! Во вложении') {
+            $m = (new Message(['direction' => 'in', 'from_email' => 'x@tbank.ru', 'text_body' => $text]))->setRelation('attachments', collect([new \App\Mail\Attachment(['filename' => $file, 'mime' => 'application/pdf'])]));
+
+            return LetterTopic::of($m, (new Offer)->setRelation('vendor', new Vendor(['deal_format' => $format])))->value;
+        };
+        $this->assertSame('proxy', $of('2026-12-24 - PoA № 679, по ТС.pdf', 'direct'));
+        $this->assertSame('proxy', $of('Доверенность на вывоз.pdf', 'commission'));
+        $this->assertSame('contract', $of('договор+купли+продажи.pdf', 'direct'));
+        $this->assertSame('files', $of('договор купли-продажи.pdf', 'commission'), 'у комиссии ДКП с покупателем готовим мы');
+        $this->assertSame('files', $of('Счет-фактура № ГО2106 от 17 декабря.xlsx', 'supplier'));
+    }
 }

@@ -5,6 +5,7 @@ namespace App\Http\Tasks;
 use App\Live\Rows;
 use App\Offers\CarWindow;
 use App\Offers\OfferNumber;
+use App\Offers\ReadLetters;
 use App\Support\Detail;
 use App\Support\Surface;
 use App\Tasks\Kind;
@@ -84,6 +85,12 @@ final class TaskController
 
             return view('tasks.batch', ['kind' => $kind, 'rows' => $rows, 'covers' => self::coversOf($rows->pluck('offer')->filter()),
                 'total' => Batches::count($kind), 'crm' => $crm]);
+        }
+        // Лента «Прочитать письма» — кусок по раскрытию стопки (27.12.2026, `Offers\ReadLetters`).
+        if ($request->header('Turbo-Frame') === 'read-letters') {
+            $whose = $user->isAdmin() && ctype_digit((string) $request->query('who')) ? (int) $request->query('who') : $user->id;
+
+            return view('tasks.letters', ['cards' => ReadLetters::of(Task::open()->staff()->of($whose)->where('kind', Kind::Reply->value)->get())]);
         }
         $views = self::views($user);
         $view = array_key_exists($v = (string) $request->query('view'), $views) ? $v : array_key_first($views);
@@ -193,7 +200,8 @@ final class TaskController
             $list = $snoozed->sortBy(fn (Task $t) => $t->snoozed_until->getTimestamp())->values();
             $out['snoozed'][] = ['title' => 'Отложено', 'icon' => 'wait'] + self::stack('snoozed', $list);
         }
-        foreach ($tasks->groupBy(fn (Task $t) => $t->kind->value) as $list) {
+        // Письма, где только прочитать, — своей стопкой: в ней сами письма, а не строки машин (27.12.2026, `Offers\ReadLetters`).
+        foreach ($tasks->groupBy(fn (Task $t) => ReadLetters::is($t) ? ReadLetters::STACK : $t->kind->value) as $key => $list) {
             $list = self::ordered($list);
             $first = $list->first();
             $section = $list->every(fn (Task $t) => $t->quiet) ? 'quiet' : 'work';
@@ -202,7 +210,7 @@ final class TaskController
             // Фото под названием — первые машины пачки, как у стопки машины её задач (число и они — одним запросом).
             [$count, $peek] = $first->kind->batch() ? Batches::head($first->kind) : [$list->count(), []];
             if ($count > 0) {
-                $out[$section][] = ['count' => $count, 'peek' => $peek] + self::stack($first->kind->value, $list);
+                $out[$section][] = ['count' => $count, 'peek' => $peek] + ($key === ReadLetters::STACK ? ['title' => 'Прочитать письма', 'icon' => 'mail'] : []) + self::stack($key, $list);
             }
         }
         foreach (['work', 'quiet'] as $name) {

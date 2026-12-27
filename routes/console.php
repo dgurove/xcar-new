@@ -95,6 +95,8 @@ Schedule::command('storage:gc')->dailyAt('04:30');
 Schedule::command('offers:prune-drafts')->dailyAt('04:40');
 // «Без подтверждений» старше 14 дней без писем — в архив, письмо вернёт (27.12.2026, `Offers\Actions\ArchiveUnsold`).
 Schedule::command('tasks:audit --nightly')->dailyAt('03:15')->withoutOverlapping(60)->runInBackground();
+// Прочитать нечего и некому: старые письма без просьб по вывезенным машинам (27.12.2026, `CloseOldLetters`).
+Schedule::command('letters:close-old')->dailyAt('04:45')->withoutOverlapping(60)->runInBackground();
 Schedule::command('offers:archive-unsold')->dailyAt('04:35')->withoutOverlapping(60)->runInBackground();
 Schedule::call(fn () => ReadOffer::prune())->dailyAt('04:45')->name('offer-reads:prune');
 Schedule::call(fn () => Delivery::prune())->dailyAt('04:47')->name('notice-deliveries:prune');
@@ -211,6 +213,18 @@ Artisan::command('tabs:index {--force : собрать, даже если тол
     $lifted = rescue(fn () => app(\App\Offers\Debts\Actions\SettleFreezes::class)->sweep(), 0, report: true);
     $lifted && $this->info('Заморозок снято: '.$lifted);
 })->purpose('Собрать раскладку вкладок (offer_tab_index)');
+
+Artisan::command('letters:close-old {--dry : только список}', function (\App\Offers\Actions\CloseOldLetters $close) {
+    if ($this->option('dry')) {
+        foreach ($due = \App\Offers\Actions\CloseOldLetters::due() as $r) {
+            $this->line($r->offer->claim_ref.' '.$r->message->date_at->format('d.m').' '.$r->topic()->short().': '.\Illuminate\Support\Str::limit(\App\Offers\InsurerReplies::words($r->message) ?: $r->message->files()->pluck('filename')->implode(', '), 110));
+        }
+        $this->info('Закроется писем: '.$due->count());
+
+        return;
+    }
+    $this->info('Закрыто писем: '.$close());
+})->purpose('Старые письма поставщиков без просьб по вывезенным машинам — закрыть');
 
 Artisan::command('offers:archive-unsold {--dry : только список по поставщикам} {--limit=500}', function (\App\Offers\Actions\ArchiveUnsold $archive) {
     if ($this->option('dry')) {

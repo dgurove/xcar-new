@@ -1,6 +1,6 @@
 {{-- «Это про другое…» у письма поставщика (27.12.2026, `SetLetterTopic`): система поняла письмо не так — назвать тему, и задача уйдёт тому, кто
      её делает. Темы — списком с тем, кому они (`LetterTopic::owner`). --}}
-@props(['deal', 'message', 'topic'])
+@props(['deal', 'message', 'topic', 'action' => null, 'button' => 'mt-2 block text-sm text-accent-text'])
 @php
     use App\Offers\LetterTopic;
     $owners = new \App\Tasks\Owners;
@@ -8,9 +8,9 @@
     $names = \App\Users\User::whereIn('id', $who->filter()->unique())->get()->mapWithKeys(fn ($u) => [$u->id => $u->firstName()]);
 @endphp
 <div data-controller="sheet" class="contents">
-    <button type="button" class="mt-2 block text-sm text-accent-text" data-action="sheet#open">Это про другое…</button>
+    <button type="button" class="{{ $button }}" data-action="sheet#open">Это про другое…</button>
     <x-ui.sheet :id="'letter-topic-'.$message->id" title="О чём письмо">
-        <form method="post" action="/work/deals/{{ $deal->id }}/reviews/topic" class="flex flex-col gap-4">
+        <form method="post" action="{{ $action ?? '/work/deals/'.$deal->id.'/reviews/topic' }}" class="flex flex-col gap-4">
             @csrf
             <input type="hidden" name="message" value="{{ $message->id }}">
             <div class="list">

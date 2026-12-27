@@ -218,6 +218,69 @@ class LetterAnswerTest extends TestCase
         $this->assertSame(ReplyReview::ASKED, $review->fresh()->state);
     }
 
+    /** Лента «Прочитать письма»: письмо целиком и что мы писали до него; «Прочитано» — только его, «Вернуть» — снова дело; просьбы в ней нет. */
+    public function test_reading_feed(): void
+    {
+        $deal = $this->deal();
+        $ours = $this->letter($deal, 'Подскажите, залог сняли?', review: false);
+        $ours->forceFill(['direction' => 'out', 'from_email' => 'deal@xcar.ru', 'date_at' => now()->subDay()])->save();
+        $long = 'Из залога вывели. '.str_repeat('Подробности ниже по тексту. ', 30).'Конец письма';
+        $read = $this->letter($deal, $long);
+        $other = $this->letter($deal, 'Должны снять в ближайшие дни');
+        Message::query()->update(['parse_state' => 'parsed']);
+        $this->sync();
+        $this->assertTrue(\App\Offers\ReadLetters::is($this->task($deal)));
+        $feed = fn () => $this->actingAs($this->admin)->get(self::CRM.'/?view=mine&open=reply_read', ['Turbo-Frame' => 'read-letters']);
+        $feed()->assertOk()->assertSee('Конец письма')->assertSee('залог сняли?')->assertSee('Прочитаны все (2)')->assertSee('Вся переписка');
+        $this->actingAs($this->admin)->get(self::CRM.'/?view=mine')->assertOk()->assertSee('Прочитать письма')->assertSee('id="read-letters"', false);
+
+        $card = self::CRM.'/tasks/letters/'.$read->id;
+        $this->actingAs($this->admin)->post($card.'/read')->assertRedirect('/tasks/letters/'.$read->id);
+        $state = fn (Message $m) => ReplyReview::where('message_id', $m->id)->value('state');
+        $this->assertSame(['done', 'pending'], [$state($read), $state($other)], 'другое письмо машины ещё не читали');
+        $this->actingAs($this->admin)->get($card)->assertOk()->assertSee('Вернуть');
+        $this->actingAs($this->admin)->post($card.'/back');
+        $this->assertSame('pending', $state($read));
+
+        // Тему поправили на дело — из ленты ушло, «Прочитаны все» его не закрывает.
+        $this->actingAs($this->admin)->post($card.'/topic', ['topic' => 'pickup'])->assertRedirect();
+        $this->actingAs($this->admin)->post(self::CRM.'/tasks/letters/read', ['letters' => [$read->id, $other->id]]);
+        $this->assertSame(['pending', 'done'], [$state($read), $state($other)]);
+    }
+
+    /** Переоценка в задаче — суммами и в какую сторону: по «Решить по переоценке» снижение на миллион не видно. */
+    public function test_reprice_task_names_the_price(): void
+    {
+        $deal = $this->deal();
+        $title = function (int $price) use ($deal): string {
+            \App\Offers\Actions\DetectReprice::open($deal->offer->fresh(), $price, 'manual');
+            $this->sync();
+
+            return str_replace("\u{00A0}", ' ', (string) $this->task($deal)?->title);
+        };
+        $this->assertSame('Поставщик снизил цену: 944 000 → 800 000 ₽', $title(800000));
+        $this->assertSame('Поставщик поднял цену: 944 000 → 990 000 ₽', $title(990000));
+    }
+
+    /** Сами закрываются только старые письма без просьб по вывезенным машинам. */
+    public function test_old_letters_close_themselves(): void
+    {
+        $deal = $this->deal();
+        $deal->forceFill(['created_at' => now()->subDays(60)])->save();
+        $old = fn (string $text, int $days = 20) => tap($this->letter($deal, $text), fn (Message $m) => $m->forceFill(['date_at' => now()->subDays($days)])->save());
+        [$read, $asks, $fresh, $asked] = [$old('Из залога вывели'), $old('Когда планируете вывоз?'), $old('Должны снять в ближайшие дни', 3), $old('Коллеги, абандон прикладываю')];
+        ReplyReview::where('message_id', $asked->id)->update(['asked_at' => now()->subDays(15)]);
+        $close = app(\App\Offers\Actions\CloseOldLetters::class);
+        $this->assertSame(0, $close(), 'машину не забрали');
+
+        $car = $deal->offer->car_id;
+        $t = Transport::where('car_id', $car)->latest('id')->first() ?? Transport::create(['car_id' => $car, 'origin' => 'sale', 'kind' => 'pickup', 'state' => 'new']);
+        $t->forceFill(['state' => 'delivered', 'picked_at' => now()->subDays(18)])->saveQuietly();
+        $this->assertSame(1, $close());
+        $state = fn (Message $m) => ReplyReview::where('message_id', $m->id)->value('state');
+        $this->assertSame(['done', 'pending', 'pending', 'pending'], array_map($state, [$read, $asks, $fresh, $asked]));
+    }
+
     private function answer(Deal $deal, Message $letter, string $text, array $files = []): \Illuminate\Testing\TestResponse
     {
         return $this->actingAs($this->admin)->post(self::CRM.'/offers/'.$deal->offer->number.'/letters/'.$letter->id.'/answer', ['letter' => $letter->id, 'reply_text' => $text, 'files' => $files]);

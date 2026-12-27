@@ -5,6 +5,7 @@ namespace App\Offers;
 use App\Mail\Extraction\AttachmentClassifier;
 use App\Mail\Message;
 use App\Tasks\Kind;
+use App\Vendors\DealFormat;
 use Illuminate\Support\Collection;
 
 /**
@@ -36,6 +37,7 @@ enum LetterTopic: string
     case Invoice = 'invoice';
     case Contract = 'contract';
     case Contacts = 'contacts';
+    case Proxy = 'proxy';
     case Booked = 'booked';
     case Paid = 'paid';
     case Files = 'files';
@@ -63,6 +65,7 @@ enum LetterTopic: string
             self::Invoice => 'Поставщик прислал счёт',
             self::Contract => 'Показать менеджеру: договор готов',
             self::Contacts => 'Показать менеджеру контакты и адрес',
+            self::Proxy => 'Показать менеджеру доверенность',
             self::Booked => 'Показать менеджеру: запись подтвердили',
             self::Paid => 'Показать менеджеру: оплата получена',
             self::Files => 'Посмотреть файлы поставщика',
@@ -92,6 +95,7 @@ enum LetterTopic: string
             self::Invoice => 'Счёт',
             self::Contract => 'Договор готов',
             self::Contacts => 'Контакты, где ТС',
+            self::Proxy => 'Доверенность прислали',
             self::Booked => 'Запись подтвердили',
             self::Paid => 'Оплата получена',
             self::Files => 'Файлы',
@@ -127,6 +131,12 @@ enum LetterTopic: string
     public function asks(): bool
     {
         return in_array($this->action(), ['answer', 'declined', 'invoice'], true) || in_array($this, [self::Slots, self::Contract], true);
+    }
+
+    /** Ни ответа, ни дела — только прочитать: лента «Прочитать письма» (`ReadLetters`), старые закрываются сами (`CloseOldLetters`). */
+    public function justRead(): bool
+    {
+        return in_array($this, [self::Files, self::Internal, self::Read], true);
     }
 
     /** Вопрос или просьба: показали менеджеру — поставщик всё ещё ждёт ответа (`ReplyReview::ask`). */
@@ -235,12 +245,12 @@ enum LetterTopic: string
             ReplyKind::Booking => self::Booked,
             ReplyKind::Handover => self::Contacts,
             ReplyKind::Docs => self::Docs,
-            default => self::rest($message, $text),
+            default => self::rest($message, $text, $offer),
         };
     }
 
     /** Просьбы нет: договор файлом, где машина, «можно забирать», файлы — остальное прочитать. */
-    private static function rest(Message $message, string $text): self
+    private static function rest(Message $message, string $text, ?Offer $offer = null): self
     {
         if (preg_match('/(?:проект|макет)?\s*(?<!\p{L})дкп(?!\p{L})[^.!?]{0,30}(?:во\s+вложении|готов(?!и)|подписан(?!\s+с\s+нашей))|во\s+вложении[^.!?]{0,20}(?<!\p{L})дкп(?!\p{L})|для\s+подписания\s+(?:дкп|документов)|подписать\s+дкп\s+в\s+офисе/u', $text)) {
             return self::Contract;
@@ -253,6 +263,18 @@ enum LetterTopic: string
         // «Во вложении новый счёт. Ждём оплату» — счёт, хоть слова и не шаблон Альфы.
         if ($files && preg_match('/(?:новый|верный|исправленн\p{L}+)\s+сч[её]т/u', $text)) {
             return self::Invoice;
+        }
+
+        // «Во вложении» — о чём письмо, говорят названия файлов (27.12.2026): доверенность и ДКП поставщика ждут менеджера; у комиссии
+        // (Совкомбанк) ДКП с покупателем готовим мы.
+        if ($files && ! str_contains($text, '?')) {
+            $names = mb_strtolower($message->files()->pluck('filename')->implode(' | '));
+            if (preg_match('/доверенност|(?<!\p{L})poa(?!\p{L})/u', $names)) {
+                return self::Proxy;
+            }
+            if ($offer?->vendor?->deal_format !== DealFormat::Commission && preg_match('/купли[^\p{L}]*продажи|(?<!\p{L})дкп(?!\p{L})/u', $names)) {
+                return self::Contract;
+            }
         }
 
         return match (true) {
@@ -298,7 +320,7 @@ enum LetterTopic: string
     }
 
     /**
-     * Главное письмо сделки на разборе: отказ, иначе самое новое из тех, где от нас чего-то ждут, иначе самое новое. До 27.12.2026 —
+     * Главное письмо сделки на разборе: отказ, иначе самое новое из тех, где от нас чего-то ждут, иначе то, что показать менеджеру, иначе самое новое. До 27.12.2026 —
      * просто самое новое, и «Принято» после «пришлите паспорт» прятало просьбу.
      *
      * @param  Collection<int, array{letter: Message, topic: self}>  $rows
@@ -308,6 +330,7 @@ enum LetterTopic: string
     {
         $rows = $rows->sortByDesc(fn (array $r) => $r['letter']->date_at?->getTimestamp() ?? 0)->values();
 
-        return $rows->first(fn (array $r) => $r['topic'] === self::Declined) ?? $rows->first(fn (array $r) => $r['topic']->asks()) ?? $rows->first();
+        return $rows->first(fn (array $r) => $r['topic'] === self::Declined) ?? $rows->first(fn (array $r) => $r['topic']->asks())
+            ?? $rows->first(fn (array $r) => ! $r['topic']->justRead()) ?? $rows->first();
     }
 }

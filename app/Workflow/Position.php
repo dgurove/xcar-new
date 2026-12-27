@@ -429,7 +429,12 @@ class Position extends Model
 
         // Переоценка — раньше «Разобрать ответ» (04.11.2026, владелец: острый вопрос — она, а не письмо).
         if ($this->repricePending()) {
-            return $todo('reprice', 'Решить по переоценке', 0, $offer->pendingReprice->created_at, ['label' => 'Открыть', 'href' => '/offers/'.$offer->number]);
+            // Суммами (27.12.2026: четыре снижения на 1,15 млн ₽ до трёх недель стояли без решения — по «Решить по переоценке» не видно).
+            $r = $offer->pendingReprice;
+            $title = $r->from_price && $r->to_price
+                ? 'Поставщик '.($r->to_price < $r->from_price ? 'снизил' : 'поднял').' цену: '.\App\Support\Money::plain($r->from_price, sign: false).' → '.\App\Support\Money::rub($r->to_price) : 'Решить по переоценке';
+
+            return $todo('reprice', $title, 0, $r->created_at, ['label' => 'Открыть', 'href' => '/offers/'.$offer->number]) + ['group' => 'Решить по переоценке'];
         }
 
         if ($answer = $this->repriceUnanswered()) {

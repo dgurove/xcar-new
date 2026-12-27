@@ -97,13 +97,21 @@ final class LetterAnswer
     /** Машину забрали — когда: вывоз или «Автомобиль забрал» менеджера; `$after` — только если позже этого момента. */
     private static function pickedFact(Offer $offer, ?Deal $deal, ?\DateTimeInterface $after = null): ?string
     {
+        $at = self::pickedAt($offer, $deal);
+
+        return $at && (! $after || $at->gt($after)) ? 'Добрый день! Автомобиль вывезли '.self::day($at).'.' : null;
+    }
+
+    /** Когда машину забрали; не забрали — null. */
+    public static function pickedAt(Offer $offer, ?Deal $deal): ?\Carbon\CarbonInterface
+    {
         $at = self::transport($offer)?->picked_at;
         if (! $at && $deal) {
             $done = Requirement::where('deal_id', $deal->id)->whereNotNull('done_at')->whereRaw("lower(answer->>'exit') = 'автомобиль забрал'")->latest('done_at')->value('done_at');
             $at = $done ? Carbon::parse($done) : null;
         }
 
-        return $at && (! $after || $at->gt($after)) ? 'Добрый день! Автомобиль вывезли '.self::day($at).'.' : null;
+        return $at;
     }
 
     private static function pickup(Offer $offer, ?Deal $deal, string $words): self
