@@ -64,12 +64,21 @@ final class LetterAnswer
         return $this->text !== null && $this->files === [] && $this->missing === null;
     }
 
-    /** Файлы ответа в outbox. @param list<string> $keys @return list<string> */
-    public function attach(StoreOutboxFile $outbox, array $keys): array
+    /**
+     * Отмеченные файлы ответа в outbox. Не собрался хоть один (убрали, скан не читается) — null: письмо «во вложении» без него не уходит.
+     *
+     * @param  list<string>  $keys
+     * @return list<string>|null
+     */
+    public function attach(StoreOutboxFile $outbox, array $keys): ?array
     {
         $out = [];
-        foreach (array_intersect_key($this->files, array_flip($keys)) as $file) {
-            foreach (($file['make'])() as [$name, $bytes]) {
+        foreach (array_unique($keys) as $key) {
+            $made = isset($this->files[$key]) ? ($this->files[$key]['make'])() : [];
+            if ($made === []) {
+                return null;
+            }
+            foreach ($made as [$name, $bytes]) {
                 $out[] = $outbox->put($name, $bytes);
             }
         }

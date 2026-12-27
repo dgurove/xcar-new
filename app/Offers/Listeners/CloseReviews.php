@@ -78,7 +78,7 @@ final class CloseReviews
     private static function answeredBy(Deal $deal, Message $m, \DateTimeInterface $at): \Illuminate\Support\Collection
     {
         $threads = array_filter([$m->thread_id, $m->in_reply_to ? Message::where('message_id', $m->in_reply_to)->whereHas('thread', fn ($q) => $q->where('offer_id', $deal->offer_id))->value('thread_id') : null]);
-        $open = ReplyReview::open()->where('deal_id', $deal->id)->where('message_id', '!=', $m->id)->with('message')->get()->filter(fn (ReplyReview $r) => $r->message !== null);
+        $open = ReplyReview::open()->where('deal_id', $deal->id)->where('message_id', '!=', $m->id)->with('message.attachments')->get()->filter(fn (ReplyReview $r) => $r->message !== null);
         $hit = $open->filter(fn (ReplyReview $r) => in_array($r->message->thread_id, $threads, true) && $r->message->date_at?->lte($at));
         $keys = $hit->map(fn (ReplyReview $r) => \App\Mail\Twins::key($r->message))->all();
 

@@ -87,7 +87,7 @@ final class SetManagerView
         $disclose = [...array_map(fn ($l) => ['kind' => 'text', 'value' => $l], $words), ...$disclose];
         $moved = false;
         if ($disclose || $step || $letter || $reviews) {
-            $result = ($this->disclose)($deal, $by, $disclose, $step, null, $letter, card: $letter === null && ! $reviews,
+            $result = ($this->disclose)($deal, $by, $disclose, $step, null, $letter, card: $letter === null && ! $reviews, shown: $show !== [],
                 lead: $contact && $words === [] ? \App\Offers\ContactPurpose::lead($deal, $letter) : null);
             $moved = $result['moved'];
             // Контакт без телефона (одно имя) — `Disclose` флаг не ставит.

@@ -61,20 +61,20 @@ final class Disclose
      * @param  list<array{kind: string, value: string, media?: int}>  $items  сверенные `Disclosures::picked`
      * @return array{disclosure: ?Disclosure, moved: bool} показали и сдвинули ли шаг (галка шага устарела — не сдвигаем)
      */
-    public function __invoke(Deal $deal, User $by, array $items, ?Outcome $step = null, ?int $invoice = null, ?Message $message = null, bool $card = false, ?string $lead = null): array
+    public function __invoke(Deal $deal, User $by, array $items, ?Outcome $step = null, ?int $invoice = null, ?Message $message = null, bool $card = false, ?string $lead = null, bool $shown = false): array
     {
         // Номер сотрудника поставщика менеджеру не уходит ни пунктом, ни текстом (`SupplierPhones`, 03.12.2026) — последняя стена.
         SupplierPhones::guard($items);
 
         // Вопрос шага, что откроет показ (переход шага, `PassTurnOnContact`), придержан и уходит этим же сообщением (`StepAsk::hold`,
         // `claim`, 11.12.2026): одно событие — одно сообщение.
-        return StepAsk::hold($deal->id, fn () => $this->show($deal, $by, $items, $step, $invoice, $message, $card, $lead));
+        return StepAsk::hold($deal->id, fn () => $this->show($deal, $by, $items, $step, $invoice, $message, $card, $lead, $shown));
     }
 
     /** @return array{disclosure: ?Disclosure, moved: bool} */
-    private function show(Deal $deal, User $by, array $items, ?Outcome $step, ?int $invoice, ?Message $message, bool $card, ?string $lead): array
+    private function show(Deal $deal, User $by, array $items, ?Outcome $step, ?int $invoice, ?Message $message, bool $card, ?string $lead, bool $shown): array
     {
-        [$disclosure, $moved, $turn] = DB::transaction(function () use ($deal, $by, $items, $step, $invoice, $message, $card, $lead) {
+        [$disclosure, $moved, $turn] = DB::transaction(function () use ($deal, $by, $items, $step, $invoice, $message, $card, $lead, $shown) {
             $deal = Deal::whereKey($deal->id)->lockForUpdate()->firstOrFail();
             // Показ одного письма из окна писем (16.11.2026) разбирает его и письма не новее него (17.11.2026, владелец по сделке 123:
             // «показано же менеджеру, зачем всё ещё висит „Показать менеджеру?“» — Альфа 14.11 просила коллегу прислать ПТС, а ответ
@@ -111,7 +111,8 @@ final class Disclose
             }
             // Вопрос и просьба поставщика показом не закрываются, а ждут менеджера (27.12.2026, `ReplyReview::ask`): ответ нужен поставщику.
             // Показали одно письмо — прежние с другим вопросом остаются на разборе: менеджер их не видел.
-            [$questions, $rest] = $disclosure && $deal->buyer_id ? $reviews->partition(fn (ReplyReview $r) => $r->message && $r->topic()->needsAnswer()) : [collect(), $reviews];
+            // `$shown` — показали наш счёт или договор: пунктами показа они не идут (`SetManagerView`), а вопрос поставщика тот же.
+            [$questions, $rest] = ($disclosure || $shown) && $deal->buyer_id ? $reviews->partition(fn (ReplyReview $r) => $r->message && $r->topic()->needsAnswer()) : [collect(), $reviews];
             if ($message && $questions->isNotEmpty()) {
                 $topic = $questions->firstWhere('message_id', $message->id)?->topic();
                 $questions = $questions->filter(fn (ReplyReview $r) => $r->topic() === $topic)->values();
@@ -239,7 +240,8 @@ final class Disclose
 
     /**
      * «Ничего не показывать»: письма разобраны, менеджеру — ничего. Под тем же замком, что и показ. `$only` — «Прочитано» у одного письма
-     * (27.12.2026): закрывает его, его двойников и письма, где от нас ничего не ждут; другая просьба по той же машине остаётся.
+     * (27.12.2026): закрывает его, его двойников и письма «просто прочитать»; другая просьба и то, что надо показать менеджеру
+     * (контакты, файлы, запись), остаются.
      */
     public function dismiss(Deal $deal, User $by, ?Message $only = null): void
     {
@@ -248,7 +250,7 @@ final class Disclose
             $reviews = ReplyReview::open()->where('deal_id', $deal->id)->when(! $only, fn ($q) => $q->pending())->with(['message.attachments', 'offer.vendor'])->get();
             if ($only) {
                 $key = \App\Mail\Twins::key($only);
-                $reviews = $reviews->filter(fn (ReplyReview $r) => ! $r->message || $r->message_id === $only->id || \App\Mail\Twins::key($r->message) === $key || ($r->state === ReplyReview::PENDING && ! $r->topic()->asks()))->values();
+                $reviews = $reviews->filter(fn (ReplyReview $r) => ! $r->message || $r->message_id === $only->id || \App\Mail\Twins::key($r->message) === $key || ($r->state === ReplyReview::PENDING && $r->topic()->action() === 'read'))->values();
             }
             $this->done($reviews, $by);
         });

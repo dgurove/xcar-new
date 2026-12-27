@@ -269,28 +269,18 @@ class DisclosureController
     /** «Отправить» у готового ответа под письмом (27.12.2026, `Offers\LetterAnswer`) — и у письма о вывозе, где сделки ещё нет. */
     public function answer(Request $request, \App\Offers\Offer $offer, Message $message, \App\Offers\Actions\AnswerLetter $answer)
     {
-        $data = $request->validate(['text' => ['required', 'string', 'max:5000'], 'files' => ['array'], 'files.*' => ['string', 'max:60']]);
-        $answer($offer, $message, $request->user(), $data['text'], $data['files'] ?? []);
+        $data = $request->validate(['reply_text' => ['required', 'string', 'max:5000'], 'files' => ['array'], 'files.*' => ['string', 'max:60']], ['reply_text.required' => 'Нужен текст ответа']);
+        $answer($offer, $message, $request->user(), $data['reply_text'], $data['files'] ?? []);
 
         return back(fallback: '/offers/'.$offer->number)->with('toast', 'Ответ отправляется');
     }
 
     /** «Запросить у менеджера» (27.12.2026): просят паспорт или подписанный договор, а их нет — просьба менеджеру, письмо ждёт его. */
-    public function askManager(Request $request, \App\Offers\Offer $offer, Message $message)
+    public function askManager(Request $request, \App\Offers\Offer $offer, Message $message, \App\Offers\Actions\AskManagerForLetter $ask)
     {
         $deal = $offer->deal;
         abort_unless($deal?->buyer_id && $deal->isActive(), 404);
-        self::letterOf($deal, $message->id);
-        $reviews = ReplyReview::pending()->where('deal_id', $deal->id)->with(['message.attachments', 'offer.vendor'])->get();
-        $topic = $reviews->firstWhere('message_id', $message->id)?->topic() ?? \App\Offers\LetterTopic::of($message, $offer);
-        match (\App\Offers\LetterAnswer::for($offer, $message, $topic)?->ask) {
-            'buyer' => app(\App\Offers\Actions\AskBuyer::class)->nudge($deal, $request->user()),
-            'signed' => \App\Offers\Actions\NudgeSignedContract::run($deal, $request->user()),
-            default => throw ValidationException::withMessages(['answer' => 'Запрашивать уже нечего, документ в сделке']),
-        };
-        ReplyReview::ask($reviews->filter(fn (ReplyReview $r) => $r->message && $r->topic() === $topic)->values(), $request->user());
-        ReplyReview::hold($deal);
-        Disclose::publish($deal);
+        $ask($deal, self::letterOf($deal, $message->id), $request->user());
 
         return back(fallback: '/offers/'.$offer->number)->with('toast', 'Менеджеру отправлено, письмо ждёт его ответа');
     }

@@ -54,6 +54,9 @@ class Template extends Model implements HasMedia
     /** Письмо о дне вывоза (`Logistics\PickupLetters`): только метка — по ней шаблон и находят, название правят свободно. */
     public const PICKUP_DATE = 'pickdate';
 
+    /** Куда слать оригиналы (`originalsAddress`): метка — шаблон переименуют или поправят, а прежний адрес не вернётся. */
+    public const ORIGINALS = 'origaddr';
+
     /**
      * Сообщение менеджеру из письма поставщика (01.12.2026, владелец: в «Сообщение менеджеру» вставал текст письма — «каждый раз
      * приходится стирать, ещё и бэкспейсом — пытка»; «наш текст по шаблону»): вид шаблона, какой именно — меткой в `attach`
@@ -68,7 +71,7 @@ class Template extends Model implements HasMedia
     ];
 
     /** Вложения писем CRM, что ставит маршрут: по ним письмо и находят, правка текста их не снимает, удалить шаблон нельзя. */
-    public const ROUTE_ATTACH = [self::SALE_DOCS, self::PICKUP_ACT, self::PICKUP_DATE];
+    public const ROUTE_ATTACH = [self::SALE_DOCS, self::PICKUP_ACT, self::PICKUP_DATE, self::ORIGINALS];
 
     public function scopeLetters($query)
     {
@@ -343,7 +346,8 @@ class Template extends Model implements HasMedia
      */
     public static function originalsAddress(): self
     {
-        return self::firstOrCreate(['scope' => Scope::Offers, 'name' => 'Поставщику: адрес для оригиналов'], [
+        return self::firstOrCreate(['scope' => Scope::Offers, 'attach' => self::ORIGINALS], [
+            'name' => 'Поставщику: адрес для оригиналов',
             'subject' => '{{ claim_ref }}',
             'body' => "Добрый день!\n\nОригиналы документов просим направить СДЭК: Москва, проезд Черепановых, 32, получатель Чекалов Владимир Александрович.",
         ]);

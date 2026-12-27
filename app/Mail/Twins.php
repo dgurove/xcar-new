@@ -12,9 +12,16 @@ use Illuminate\Support\Collection;
  */
 final class Twins
 {
+    /**
+     * Отправитель, слова и файлы (27.12.2026: «Добрый день! Во вложении» с актом и то же со счётом — два письма, и пустые письма с разными
+     * файлами — тоже; «Прочитано» закрывало оба). Ни слов, ни файлов — письмо само по себе.
+     */
     public static function key(Message $m): string
     {
-        return mb_strtolower((string) $m->from_email).'|'.mb_strtolower((string) preg_replace('/\s+/u', ' ', trim($m->ownText())));
+        $words = mb_strtolower((string) preg_replace('/\s+/u', ' ', trim($m->ownText())));
+        $files = $m->loadMissing('attachments')->files()->map(fn (Attachment $a) => mb_strtolower((string) $a->filename).':'.$a->size)->sort()->implode('|');
+
+        return mb_strtolower((string) $m->from_email).'|'.($words === '' && $files === '' ? '#'.$m->id : $words.'|'.$files);
     }
 
     /** Ждущие ответа письма без двойников: из каждой группы — самое новое, у него `twins` — сколько веток. */

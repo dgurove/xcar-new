@@ -38,6 +38,13 @@ abstract class TestCase extends BaseTestCase
         }
     }
 
+    /** Тихая сверка задач (`Sync::$silent`) — на один тест: статик переживал его, и следующий не получал `TaskNotice` (27.12.2026). */
+    protected function tearDown(): void
+    {
+        \App\Tasks\Sync::$silent = false;
+        parent::tearDown();
+    }
+
     protected function passportFor(User $user): void
     {
         $party = Party::forUser($user);

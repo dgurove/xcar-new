@@ -103,6 +103,11 @@ class LetterAnswerTest extends TestCase
         $this->assertTrue(\App\Chats\Message::where('ask', \App\Chats\Needs::SIGNED)->exists());
         $this->sync();
         $this->assertFalse(str_contains((string) $this->task($deal)?->key, ':reply:'));
+
+        // Разбор закрыт, а ответ шага ещё ждёт — письмо не пропадает: разбор заводится снова.
+        ReplyReview::where('message_id', $letter->id)->delete();
+        $this->actingAs($this->admin)->post(self::CRM.'/offers/'.$deal->offer->number.'/letters/'.$letter->id.'/ask')->assertSessionHasNoErrors();
+        $this->assertSame(ReplyReview::ASKED, ReplyReview::where('message_id', $letter->id)->sole()->state);
     }
 
     /** Менеджер молчит четыре рабочих часа — письмо снова у сотрудника; «Ответ не нужен» закрывает и то, что у менеджера. */
@@ -163,16 +168,59 @@ class LetterAnswerTest extends TestCase
         \App\Offers\Actions\CheckBuyer::mark($deal->fresh(), $this->admin);
         $answer = LetterAnswer::for($deal->offer->fresh(), $letter);
         $this->assertSame(['passport'], array_keys($answer->files), (string) $answer->missing);
+        // Галку сняли, а текст готовый — «во вложении» без вложения не уходит.
+        $this->answer($deal, $letter, $answer->text)->assertSessionHasErrors('answer');
+        $this->answer($deal, $letter, $answer->text, ['passport', 'signed'])->assertSessionHasErrors('answer');
+        $this->assertSame(0, Message::where('direction', 'out')->count());
         $this->answer($deal, $letter, $answer->text, ['passport'])->assertSessionHasNoErrors();
         $this->assertSame(1, Attachment::where('message_id', Message::where('direction', 'out')->sole()->id)->where('filename', 'like', '%аспорт%')->count());
 
         $other = Offer::create(['vendor_id' => $deal->offer->vendor_id]);
-        $this->actingAs($this->admin)->post(self::CRM.'/offers/'.$other->fresh()->number.'/letters/'.$letter->id.'/answer', ['text' => 'Привет'])->assertNotFound();
+        $this->actingAs($this->admin)->post(self::CRM.'/offers/'.$other->fresh()->number.'/letters/'.$letter->id.'/answer', ['reply_text' => 'Привет'])->assertNotFound();
+    }
+
+    /** Ошибка в «Сообщении менеджеру» не подставляет его текст в ответ поставщику. */
+    public function test_manager_text_never_lands_in_supplier_answer(): void
+    {
+        $deal = $this->deal();
+        $letter = $this->letter($deal, 'По какому адресу направить оригиналы документов?');
+        $this->sync();
+        $this->actingAs($this->admin)->withSession(['_old_input' => ['text' => 'Не говори поставщику про скидку']]);
+        $this->window($deal)->assertOk()->assertSee('name="reply_text"', false)->assertSee('проезд Черепановых')->assertDontSee('</textarea>Не говори', false);
+        preg_match('/<textarea name="reply_text"[^>]*>(.*?)<\/textarea>/su', $this->window($deal)->getContent(), $m);
+        $this->assertStringNotContainsString('скидку', $m[1]);
+    }
+
+    /** «Ответ не нужен» у вопроса — контакты и файлы того же поставщика остаются делом, «спасибо» закрывается. Пустые письма с разными файлами — не двойники. */
+    public function test_dismiss_keeps_what_must_be_shown(): void
+    {
+        $deal = $this->deal();
+        $state = fn (Message $m) => ReplyReview::where('message_id', $m->id)->value('state');
+        $file = fn (string $name) => tap($this->letter($deal, ''), fn (Message $m) => Attachment::create(['message_id' => $m->id, 'filename' => $name, 'mime' => 'application/pdf', 'size' => 100, 'part' => '2']));
+        $contacts = $this->letter($deal, 'ТС находится на стоянке, можно забирать: Иван +7 921 111-22-33');
+        [$act, $bill] = [$file('акт.pdf'), $file('письмо.pdf')];
+        $read = $this->letter($deal, 'Из залога вывели');
+        $ask = $this->letter($deal, 'А это вывезли?');
+        $this->actingAs($this->admin)->post(self::CRM.'/work/deals/'.$deal->id.'/reviews/done?read=1&message='.$ask->id)->assertRedirect();
+        $this->assertSame(['done', 'done', 'pending', 'pending', 'pending'], array_map($state, [$ask, $read, $contacts, $act, $bill]));
+        $this->actingAs($this->admin)->post(self::CRM.'/work/deals/'.$deal->id.'/reviews/done?read=1&message='.$act->id)->assertRedirect();
+        $this->assertSame(['done', 'pending'], array_map($state, [$act, $bill]));
+    }
+
+    /** Показали менеджеру только наш договор — вопрос поставщика всё равно ждёт; разбор закрытой сделки напоминания не глушит. */
+    public function test_showing_our_contract_keeps_the_question(): void
+    {
+        $deal = $this->deal();
+        $review = ReplyReview::where('message_id', $this->letter($deal, 'Пришлите подписанный ДКП, пожалуйста.')->id)->sole();
+        app(\App\Offers\Actions\Disclose::class)($deal->fresh(), $this->admin, [], shown: true);
+        $this->assertSame(ReplyReview::ASKED, $review->fresh()->state);
+        app(\App\Offers\Actions\Disclose::class)($deal->fresh(), $this->admin, []);
+        $this->assertSame(ReplyReview::ASKED, $review->fresh()->state);
     }
 
     private function answer(Deal $deal, Message $letter, string $text, array $files = []): \Illuminate\Testing\TestResponse
     {
-        return $this->actingAs($this->admin)->post(self::CRM.'/offers/'.$deal->offer->number.'/letters/'.$letter->id.'/answer', ['text' => $text, 'files' => $files]);
+        return $this->actingAs($this->admin)->post(self::CRM.'/offers/'.$deal->offer->number.'/letters/'.$letter->id.'/answer', ['letter' => $letter->id, 'reply_text' => $text, 'files' => $files]);
     }
 
     private function sent(Message $m): void

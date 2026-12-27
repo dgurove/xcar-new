@@ -40,12 +40,14 @@ final class AnswerLetter
             throw ValidationException::withMessages(['answer' => $error]);
         }
         $topic = ReplyReview::where('message_id', $letter->id)->with(['message.attachments', 'offer.vendor'])->first()?->topic();
-        $answer = $files ? LetterAnswer::for($offer, $letter, $topic) : null;
-        $keys = array_values(array_intersect($files, array_keys($answer->files ?? [])));
-        // Файла, что обещали, уже нет (убрали, пока писали) — письмо «во вложении» без вложения не уходит.
-        $attached = $answer ? $answer->attach($this->outbox, $keys) : [];
-        if ($files && (count($keys) < count($files) || $attached === [])) {
+        $answer = LetterAnswer::for($offer, $letter, $topic);
+        $attached = $files ? $answer?->attach($this->outbox, $files) : [];
+        if ($attached === null) {
             throw ValidationException::withMessages(['answer' => 'Документ не собрался, приложить его в письме']);
+        }
+        // Галку сняли, а текст остался готовый — «Паспорт во вложении» без паспорта (27.12.2026).
+        if ($attached === [] && $answer?->files && preg_match('/во\s+вложени/iu', $text)) {
+            throw ValidationException::withMessages(['answer' => 'В тексте «во вложении», а документ не отмечен']);
         }
 
         return DB::transaction(function () use ($letter, $account, $by, $text, $attached) {
