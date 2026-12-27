@@ -377,6 +377,9 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         Route::post('/work/deals/{deal}/payment-proof/ask', [PaymentProofController::class, 'ask']);
         Route::post('/work/deals/{deal}/reviews/done', [DisclosureController::class, 'dismiss']);
         Route::post('/work/deals/{deal}/reviews/topic', [DisclosureController::class, 'topic']);
+        // Готовый ответ поставщику под письмом и «Запросить у менеджера» (27.12.2026, `Offers\LetterAnswer`).
+        Route::post('/offers/{offer}/letters/{message}/answer', [DisclosureController::class, 'answer'])->whereNumber('message');
+        Route::post('/offers/{offer}/letters/{message}/ask', [DisclosureController::class, 'askManager'])->whereNumber('message');
         Route::post('/work/deals/{deal}/reviews/invoice', [DisclosureController::class, 'ourInvoice']);
         Route::get('/work/garage', [GarageController::class, 'index']);
         Route::get('/work/deals/{deal}/chat', [DealController::class, 'chat']);

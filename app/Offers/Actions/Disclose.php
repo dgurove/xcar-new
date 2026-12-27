@@ -109,10 +109,22 @@ final class Disclose
                 // Ждал контакта на связи с владельцем — теперь ход менеджера и вопрос в чат (04.12.2026).
                 PassTurnOnContact::shown($deal);
             }
-            $this->done($reviews, $by);
+            // Вопрос и просьба поставщика показом не закрываются, а ждут менеджера (27.12.2026, `ReplyReview::ask`): ответ нужен поставщику.
+            // Показали одно письмо — прежние с другим вопросом остаются на разборе: менеджер их не видел.
+            [$questions, $rest] = $disclosure && $deal->buyer_id ? $reviews->partition(fn (ReplyReview $r) => $r->message && $r->topic()->needsAnswer()) : [collect(), $reviews];
+            if ($message && $questions->isNotEmpty()) {
+                $topic = $questions->firstWhere('message_id', $message->id)?->topic();
+                $questions = $questions->filter(fn (ReplyReview $r) => $r->topic() === $topic)->values();
+            }
+            $this->done($rest, $by);
+            ReplyReview::ask($questions, $by);
             $letter = $letters->max('id');
             $fits = $invoice ? $step?->stage_id === $deal->offer->position(Track::Sale)?->stage_id : $step?->is(self::stepExit($deal, $letters));
             $moved = $step && $fits && ($this->take)($deal->offer, $step, Actor::Staff, $by, $letter ? ['letter' => $letter] : []);
+            // Шаг прошёл показом («Поставщик просит реквизиты») — его вопрос дальше ведёт сам шаг; отдельная просьба (паспорт, вывоз) ждёт.
+            $moved && $this->done($questions->reject(fn (ReplyReview $r) => $r->topic()->aside())->values(), $by);
+            // Ответ на письмо шага — у менеджера: ход не наш, пока он не ответит (вернётся — разбором, `ReplyReview::back`).
+            ! $moved && $questions->isNotEmpty() && ReplyReview::hold($deal);
             // «Договор готов» письмом (11.11.2026, `SigningLetter`): адрес филиала — сделке, а филиал — вендору, если пуст.
             $moved && mb_strtolower(trim($step->label)) === 'договор готов' && self::keepOffice($deal, $letters);
             $disclosure && $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Показали менеджеру: '.$disclosure->summary()]);
@@ -233,10 +245,10 @@ final class Disclose
     {
         DB::transaction(function () use ($deal, $by, $only) {
             Deal::whereKey($deal->id)->lockForUpdate()->firstOrFail();
-            $reviews = ReplyReview::pending()->where('deal_id', $deal->id)->with(['message.attachments', 'offer.vendor'])->get();
+            $reviews = ReplyReview::open()->where('deal_id', $deal->id)->when(! $only, fn ($q) => $q->pending())->with(['message.attachments', 'offer.vendor'])->get();
             if ($only) {
                 $key = \App\Mail\Twins::key($only);
-                $reviews = $reviews->filter(fn (ReplyReview $r) => ! $r->message || $r->message_id === $only->id || \App\Mail\Twins::key($r->message) === $key || ! $r->topic()->asks())->values();
+                $reviews = $reviews->filter(fn (ReplyReview $r) => ! $r->message || $r->message_id === $only->id || \App\Mail\Twins::key($r->message) === $key || ($r->state === ReplyReview::PENDING && ! $r->topic()->asks()))->values();
             }
             $this->done($reviews, $by);
         });

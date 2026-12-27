@@ -39,6 +39,28 @@ final class TaskActionController
         return back()->with('toast', count($users) > 1 ? 'Поручено' : 'Поручено: '.\App\Users\User::find($users[0])?->shortName());
     }
 
+    /**
+     * «Ответить по факту (N)» (27.12.2026, `Offers\FactReplies`): отмеченным письмам — факт из системы, каждому в свою ветку. Текст считает
+     * сервер в момент отправки; факта уже нет или ответили — письмо пропускается, остальные уходят.
+     */
+    public function letters(Request $request, \App\Offers\Actions\AnswerLetter $answer)
+    {
+        $data = $request->validate(['on' => ['required', 'array', 'min:1', 'max:60'], 'on.*' => ['integer']], ['on.required' => 'Письма не отмечены']);
+        $rows = \App\Offers\FactReplies::all()->whereIn('letter.id', array_map('intval', $data['on']));
+        $sent = 0;
+        foreach ($rows as $row) {
+            try {
+                $answer($row['offer'], $row['letter'], $request->user(), $row['text']);
+                $sent++;
+            } catch (\Illuminate\Validation\ValidationException) {
+                // Ответили или адреса нет — письмо остаётся задачей.
+            }
+        }
+        $left = count(array_unique($data['on'])) - $sent;
+
+        return back()->with($sent ? 'toast' : 'toast-danger', $sent ? 'Ответы отправляются: '.$sent.($left ? ', не ушло: '.$left : '') : 'Отвечать уже не на что');
+    }
+
     public function pass(Request $request, Task $task, PassTask $pass)
     {
         abort_unless($task->passableBy($request->user()), 403);

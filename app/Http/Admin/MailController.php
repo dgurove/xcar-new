@@ -1185,10 +1185,11 @@ class MailController
         $vehicle = $thread->vehicle;
         $templates = $this->scope === Scope::Park && $mode !== 'forward' ? Template::replies($message->intent) : collect();
         $template = $request->query('template') ? $templates->firstWhere('id', (int) $request->query('template')) : null;
-        // Поставщик спрашивает про вывоз — черновик по факту (22.12.2026, `PickupMail::answer`).
+        // Ответ система знает — черновиком (22.12.2026; с 27.12.2026 — `Offers\LetterAnswer`): с документами он уходит из самой задачи, текст
+        // «во вложении» без вложения сюда не ставим.
         if ($mode === 'reply' && $this->scope === Scope::Offers && $thread->offer && blank(strip_tags((string) ($defaults['body'] ?? '')))
-            && ($fact = \App\Logistics\PickupMail::answer($thread->offer, $message))) {
-            $defaults['body'] = Template::html($fact);
+            && ($fact = \App\Offers\LetterAnswer::for($thread->offer, $message))?->text && $fact->files === []) {
+            $defaults['body'] = Template::html($fact->text);
         }
         if ($template) {
             // Адресаты, тема и цитата — ответа, как без шаблона; шаблон даёт только текст.

@@ -63,6 +63,7 @@ use App\Offers\Events\OfferPublished;
 use App\Offers\Events\OfferStateChanged;
 use App\Offers\Listeners\ApplySigningWish;
 use App\Offers\Listeners\CloseReviews;
+use App\Offers\Listeners\ManagerReplied;
 use App\Offers\Listeners\FollowParallels;
 use App\Offers\Listeners\MarkSupplierLetter;
 use App\Offers\Listeners\MarkSupplierLetterWait;
@@ -259,6 +260,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(Login::class, RecordLogin::class);
         Event::listen(ChatMessagePosted::class, ScheduleAutoReply::class);
         Event::listen(ChatMessagePosted::class, MailGuestReply::class);
+        Event::listen(ChatMessagePosted::class, ManagerReplied::class);
         Event::subscribe(Passkeys::class);
         Event::listen(MediaHasBeenAddedEvent::class, StampOnAdd::class);
         // Машина поменялась (поля из любой двери, файлы) — её экраны перечитываются на всех хостах.

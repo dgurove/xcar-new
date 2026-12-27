@@ -92,6 +92,10 @@ final class SupplierNudge
         if (! $kind || $position->track !== Track::Sale || $position->waitsFor() !== WaitsFor::Supplier || $position->letterStatus() !== 'sent') {
             return null;
         }
+        // Поставщик сам ждёт от нас ответа (27.12.2026, `ReplyReview::ASKED`: вопрос у менеджера) — торопить его не с чем.
+        if (ReplyReview::open()->where('offer_id', $position->offer_id)->exists()) {
+            return null;
+        }
         // Оптом (Каркаде) поставщик отвечает списком — по одной машине не напоминаем.
         if ($position->offer?->vendor?->deal_format === DealFormat::Wholesale) {
             return null;

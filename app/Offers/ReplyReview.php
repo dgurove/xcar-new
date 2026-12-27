@@ -21,18 +21,24 @@ use Illuminate\Support\Facades\DB;
  * нём не знает ничего, пока админ не покажет выбранное (`Actions\Disclose`) или не решит «Ничего не показывать». Ставит
  * `Listeners\OnInsurerReply::queue`, письмо — одно на строку.
  */
-#[Fillable(['deal_id', 'offer_id', 'message_id', 'state', 'done_by', 'done_at', 'topic', 'topic_by'])]
+#[Fillable(['deal_id', 'offer_id', 'message_id', 'state', 'done_by', 'done_at', 'topic', 'topic_by', 'asked_at', 'back_at'])]
 class ReplyReview extends Model
 {
     use FastAttributes;
 
     public const PENDING = 'pending';
 
+    /** Вопрос поставщика у менеджера (27.12.2026): задачи у сотрудника нет, письмо не закрыто (`ask`, `back`). */
+    public const ASKED = 'asked';
+
     public const DONE = 'done';
+
+    /** Менеджер молчит дольше (рабочие часы, `Tasks\Due`) — письмо возвращается сотруднику. */
+    private const SILENCE = 'h4';
 
     protected function casts(): array
     {
-        return ['done_at' => 'datetime'];
+        return ['done_at' => 'datetime', 'asked_at' => 'datetime', 'back_at' => 'datetime'];
     }
 
     /** Чего хочет поставщик (`LetterTopic`): поправил сотрудник («Это про другое…») — его слово, иначе по словам письма. */
@@ -45,13 +51,13 @@ class ReplyReview extends Model
      * Письма разбора одной машины: главное и что ещё просят. Одно и то же письмо из двух ящиков — один раз (`Mail\Twins`).
      *
      * @param  Collection<int, self>  $reviews
-     * @return array{letter: Message, topic: LetterTopic, letters: Collection<int, Message>, also: list<LetterTopic>}|null
+     * @return array{letter: Message, topic: LetterTopic, review: self, letters: Collection<int, Message>, also: list<LetterTopic>}|null
      */
     private static function sorted(Collection $reviews): ?array
     {
         $rows = $reviews->filter(fn (self $r) => $r->message !== null)
             ->sortByDesc(fn (self $r) => $r->message->date_at?->getTimestamp() ?? 0)->unique(fn (self $r) => \App\Mail\Twins::key($r->message))
-            ->map(fn (self $r) => ['letter' => $r->message, 'topic' => $r->topic()])->values();
+            ->map(fn (self $r) => ['letter' => $r->message, 'topic' => $r->topic(), 'review' => $r])->values();
         $lead = LetterTopic::lead($rows);
         if (! $lead) {
             return null;
@@ -87,28 +93,107 @@ class ReplyReview extends Model
         return $q->where('reply_reviews.state', self::PENDING);
     }
 
+    /** Поставщик ещё без ответа: ждёт нас или менеджера. */
+    public function scopeOpen(Builder $q): Builder
+    {
+        return $q->whereIn('reply_reviews.state', [self::PENDING, self::ASKED]);
+    }
+
+    /**
+     * Вопрос показали менеджеру (27.12.2026: из 56 писем с вопросом, закрытых показом, на 28 поставщик ждал ответа больше трёх дней или не
+     * дождался; Knewstar 4292/046/04802/26): письмо ждёт менеджера, а не закрыто. Закрывает его ответ поставщику или «Ответ не нужен».
+     *
+     * @param  Collection<int, self>  $reviews
+     */
+    public static function ask(Collection $reviews, User $by): void
+    {
+        if ($reviews->isEmpty()) {
+            return;
+        }
+        self::pending()->whereIn('id', $reviews->pluck('id'))->update(['state' => self::ASKED, 'asked_at' => now(), 'back_at' => null]);
+        self::readSoon($reviews->pluck('message_id')->all(), $by);
+    }
+
+    /** Вопрос пришёл ответом на письмо шага — ход по шагу не наш, пока менеджер не ответит: вернётся разбором (`back`). */
+    public static function hold(Deal $deal): void
+    {
+        $deal->offer->unsetRelation('positions')->position(\App\Workflow\Track::Sale)?->setRelation('offer', $deal->offer)
+            ->replyHandled(note: 'Вопрос поставщика показали менеджеру');
+    }
+
+    /** Менеджер ответил в чате сделки — вопросы поставщика снова у сотрудника, со словами менеджера (`managerSaid`). */
+    public static function back(Deal $deal): int
+    {
+        return self::where('deal_id', $deal->id)->where('state', self::ASKED)->update(['state' => self::PENDING, 'back_at' => now()]);
+    }
+
+    /** Молчит дольше четырёх рабочих часов — вернуть сотруднику (`offers:tick`). @return int сколько писем */
+    public static function sweep(): int
+    {
+        $rows = self::where('state', self::ASKED)->whereHas('deal', fn ($q) => $q->active())->with('deal.offer')->get()
+            ->filter(fn (self $r) => \App\Tasks\Due::of(self::SILENCE, $r->asked_at)?->isPast());
+        foreach ($rows->groupBy('deal_id') as $list) {
+            self::whereIn('id', $list->pluck('id'))->where('state', self::ASKED)->update(['state' => self::PENDING, 'back_at' => now()]);
+            Actions\Disclose::publish($list->first()->deal);
+            \App\Offers\OfferTabs::forget();
+        }
+
+        return $rows->count();
+    }
+
+    /**
+     * Вопросы поставщика, что сейчас у менеджера, — строкой в ходе сделки. @return Collection<int, self> новые сверху
+     */
+    public static function askedOf(Deal $deal): Collection
+    {
+        return self::where('deal_id', $deal->id)->where('state', self::ASKED)->with(['message.attachments', 'offer.vendor'])->get()
+            ->filter(fn (self $r) => $r->message !== null)->sortByDesc(fn (self $r) => $r->message->date_at?->getTimestamp() ?? 0)
+            ->unique(fn (self $r) => \App\Mail\Twins::key($r->message))->values();
+    }
+
+    /**
+     * Что менеджер написал после показа — рядом с письмом, чтобы ответить поставщику его словами. Последние три сообщения; «Напомните
+     * в …» — не ответ. @return Collection<int, \App\Chats\Message>
+     */
+    public function managerSaid(): Collection
+    {
+        $buyer = $this->deal?->buyer_id;
+        if (! $this->asked_at || ! $buyer) {
+            return collect();
+        }
+
+        return \App\Chats\Message::whereHas('chat', fn ($q) => $q->where('offer_id', $this->offer_id)->where('user_id', $buyer))
+            ->where('author_id', $buyer)->where('created_at', '>=', $this->asked_at)->whereNull('deleted_at')
+            ->where(fn ($q) => $q->whereNull('text')->orWhere('text', 'not like', 'Напомните %'))
+            ->with('files')->latest('id')->limit(3)->get()->reverse()->values();
+    }
+
     /**
      * Закрыть разбор писем — одна дверь (показали менеджеру, «Ничего не показывать», шаг, ответ поставщику, просьба реквизитов
      * по письму): письма разобраны — значит прочитаны (`ReadSettled::message`, 23.11.2026). @return int сколько закрыто
      */
     public static function finish(Builder|Collection $reviews, ?User $by): int
     {
-        $query = $reviews instanceof Builder ? $reviews->pending() : self::pending()->whereIn('id', $reviews->pluck('id'));
+        $query = $reviews instanceof Builder ? $reviews->open() : self::open()->whereIn('id', $reviews->pluck('id'));
         $letters = (clone $query)->pluck('message_id')->all();
         $done = $query->update(['state' => self::DONE, 'done_by' => $by?->id, 'done_at' => now()]);
-        if ($letters) {
-            DB::afterCommit(function () use ($letters, $by) {
-                $read = app(ReadSettled::class);
-                foreach (array_unique($letters) as $id) {
-                    $read->message((int) $id);
-                }
-                // То же письмо отмечено и у вывоза (`Logistics\PickupMail`) — разобрали один раз (22.12.2026: «Прочитано» жали дважды).
-                Transport::query()->supplierWrote()->whereIn('supplier_wrote_message_id', $letters)->get()
-                    ->each(fn (Transport $t) => app(NoteSupplierLetter::class)->settle($t, $by));
-            });
-        }
+        self::readSoon($letters, $by);
 
         return $done;
+    }
+
+    /** Письма разобраны или у менеджера — прочитаны; то же письмо у вывоза — тоже. @param list<int> $letters */
+    private static function readSoon(array $letters, ?User $by): void
+    {
+        $letters && DB::afterCommit(function () use ($letters, $by) {
+            $read = app(ReadSettled::class);
+            foreach (array_unique($letters) as $id) {
+                $read->message((int) $id);
+            }
+            // То же письмо отмечено и у вывоза (`Logistics\PickupMail`) — разобрали один раз (22.12.2026: «Прочитано» жали дважды).
+            Transport::query()->supplierWrote()->whereIn('supplier_wrote_message_id', $letters)->get()
+                ->each(fn (Transport $t) => app(NoteSupplierLetter::class)->settle($t, $by));
+        });
     }
 
     /**
@@ -130,7 +215,7 @@ class ReplyReview extends Model
     {
         // Только идущие сделки: разбор отменённой или закрытой не держит машину в «Ваш ход» и не липнет к следующей сделке.
         $load = fn () => self::pending()->whereHas('deal', fn ($q) => $q->active())
-            ->selectRaw('offer_id, min(created_at) as at')->groupBy('offer_id')
+            ->selectRaw('offer_id, min(coalesce(back_at, created_at)) as at')->groupBy('offer_id')
             ->pluck('at', 'offer_id')->map(fn ($at) => Carbon::parse($at));
 
         return \App\Support\Memo::fresh() ? $load() : once($load);
@@ -140,7 +225,7 @@ class ReplyReview extends Model
      * Письма разбора одной сделки для шторки отказа (`x-deal.declined-sheet`): главное
      * (`LetterTopic::lead`), его тема, все письма, новые сверху, и что ещё просят. Раз на запрос. Писем нет — null.
      *
-     * @return array{letter: Message, topic: LetterTopic, letters: Collection<int, Message>, also: list<LetterTopic>}|null
+     * @return array{letter: Message, topic: LetterTopic, review: self, letters: Collection<int, Message>, also: list<LetterTopic>}|null
      */
     public static function leadOf(Deal $deal): ?array
     {
@@ -176,7 +261,7 @@ class ReplyReview extends Model
             ->map(function (Collection $rows) {
                 $lead = self::sorted($rows);
 
-                return ['since' => $rows->min('created_at'), 'letter' => $lead['letter'], 'topic' => $lead['topic'], 'also' => $lead['also'], 'count' => $lead['letters']->count()];
+                return ['since' => $rows->map(fn (self $r) => $r->back_at ?? $r->created_at)->min(), 'letter' => $lead['letter'], 'topic' => $lead['topic'], 'also' => $lead['also'], 'count' => $lead['letters']->count()];
             });
 
         return \App\Support\Memo::fresh() ? $load() : once($load);

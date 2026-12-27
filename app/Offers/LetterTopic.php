@@ -55,7 +55,7 @@ enum LetterTopic: string
             self::Passport => 'Отправить паспорт или доверенность',
             self::PayProof => 'Отправить документ об оплате',
             self::Docs => 'Отправить подписанные документы',
-            self::Originals => 'Ответить, куда отправить оригиналы',
+            self::Originals => 'Дать адрес для оригиналов',
             self::Slots => 'Выбрать время подписания',
             self::Inspection => 'Ответить про осмотр',
             self::Status => 'Ответить по статусу сделки',
@@ -127,6 +127,12 @@ enum LetterTopic: string
     public function asks(): bool
     {
         return in_array($this->action(), ['answer', 'declined', 'invoice'], true) || in_array($this, [self::Slots, self::Contract], true);
+    }
+
+    /** Вопрос или просьба: показали менеджеру — поставщик всё ещё ждёт ответа (`ReplyReview::ask`). */
+    public function needsAnswer(): bool
+    {
+        return $this->action() === 'answer';
     }
 
     /**

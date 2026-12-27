@@ -23,7 +23,7 @@ final class SetLetterTopic
             Deal::whereKey($deal->id)->lockForUpdate()->firstOrFail();
             $review = ReplyReview::firstOrNew(['message_id' => $message->id]);
             $was = $review->exists ? $review->setRelation('message', $message)->topic() : LetterTopic::of($message, $deal->offer);
-            $review->fill(['deal_id' => $deal->id, 'offer_id' => $deal->offer_id, 'state' => ReplyReview::PENDING, 'topic' => $topic->value, 'topic_by' => $by->id, 'done_at' => null, 'done_by' => null])->save();
+            $review->fill(['deal_id' => $deal->id, 'offer_id' => $deal->offer_id, 'state' => ReplyReview::PENDING, 'topic' => $topic->value, 'topic_by' => $by->id, 'done_at' => null, 'done_by' => null, 'asked_at' => null, 'back_at' => null])->save();
             $was !== $topic && $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Письмо поставщика: «'.$was->short().'» → «'.$topic->short().'»', 'letter' => $message->id]);
         });
         Disclose::publish($deal);

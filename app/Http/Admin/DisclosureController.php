@@ -98,6 +98,7 @@ class DisclosureController
         }
 
         return back(fallback: '/work/deals/'.$deal->id)->with('toast', match (true) {
+            $items !== [] && ! $moved && ReplyReview::askedOf($deal)->isNotEmpty() => 'Показано, ждём ответа менеджера',
             $items !== [] => $moved ? 'Показано менеджеру, шаг пройден' : 'Показано менеджеру',
             $moved => 'Шаг пройден',
             default => 'Ответ разобран',
@@ -248,6 +249,7 @@ class DisclosureController
         return back(fallback: '/work/deals/'.$deal->id)->with('toast', match (true) {
             $mistake => 'Письмо пропущено',
             $waits => 'Письмо прочитано, ждём поставщика',
+            $request->boolean('read') && $only && ReplyReview::where('message_id', $only->id)->first()?->topic()->needsAnswer() => 'Письмо закрыто без ответа',
             $request->boolean('read') => 'Письмо прочитано',
             default => 'Менеджеру ничего не показано',
         });
@@ -262,6 +264,35 @@ class DisclosureController
         $set($deal, self::letterOf($deal, (int) $data['message']), $topic, $request->user());
 
         return back(fallback: '/offers/'.$deal->offer->number)->with('toast', $topic->task());
+    }
+
+    /** «Отправить» у готового ответа под письмом (27.12.2026, `Offers\LetterAnswer`) — и у письма о вывозе, где сделки ещё нет. */
+    public function answer(Request $request, \App\Offers\Offer $offer, Message $message, \App\Offers\Actions\AnswerLetter $answer)
+    {
+        $data = $request->validate(['text' => ['required', 'string', 'max:5000'], 'files' => ['array'], 'files.*' => ['string', 'max:60']]);
+        $answer($offer, $message, $request->user(), $data['text'], $data['files'] ?? []);
+
+        return back(fallback: '/offers/'.$offer->number)->with('toast', 'Ответ отправляется');
+    }
+
+    /** «Запросить у менеджера» (27.12.2026): просят паспорт или подписанный договор, а их нет — просьба менеджеру, письмо ждёт его. */
+    public function askManager(Request $request, \App\Offers\Offer $offer, Message $message)
+    {
+        $deal = $offer->deal;
+        abort_unless($deal?->buyer_id && $deal->isActive(), 404);
+        self::letterOf($deal, $message->id);
+        $reviews = ReplyReview::pending()->where('deal_id', $deal->id)->with(['message.attachments', 'offer.vendor'])->get();
+        $topic = $reviews->firstWhere('message_id', $message->id)?->topic() ?? \App\Offers\LetterTopic::of($message, $offer);
+        match (\App\Offers\LetterAnswer::for($offer, $message, $topic)?->ask) {
+            'buyer' => app(\App\Offers\Actions\AskBuyer::class)->nudge($deal, $request->user()),
+            'signed' => \App\Offers\Actions\NudgeSignedContract::run($deal, $request->user()),
+            default => throw ValidationException::withMessages(['answer' => 'Запрашивать уже нечего, документ в сделке']),
+        };
+        ReplyReview::ask($reviews->filter(fn (ReplyReview $r) => $r->message && $r->topic() === $topic)->values(), $request->user());
+        ReplyReview::hold($deal);
+        Disclose::publish($deal);
+
+        return back(fallback: '/offers/'.$offer->number)->with('toast', 'Менеджеру отправлено, письмо ждёт его ответа');
     }
 
     private static function letterOf(Deal $deal, int $id): Message

@@ -62,7 +62,9 @@ final class CarryDeal
         $same = $previous->buyer_id !== null && $previous->buyer_id === $deal->buyer_id;
         $deal->forceFill(['from_deal_id' => $previous->id])->save();
 
-        $moved = ReplyReview::where('deal_id', $previous->id)->where('state', ReplyReview::PENDING)->update(['deal_id' => $deal->id]);
+        $moved = ReplyReview::open()->where('deal_id', $previous->id)
+            // Вопрос был у прежнего менеджера — у нового его ещё не спрашивали (27.12.2026).
+            ->update(['deal_id' => $deal->id] + ($same ? [] : ['state' => ReplyReview::PENDING, 'asked_at' => null, 'back_at' => null]));
         // Платило поставщику наше юрлицо (ПРАЙМ / Р.О.С.) — деньги не прежнего покупателя; «страховой напрямую» и ДКП платил он сам.
         if ($previous->schemeOf() === $deal->schemeOf() && $deal->isPrime() && ($previous->supplier_paid_at || $previous->prepaid_at)) {
             $deal->forceFill(['supplier_paid_at' => $deal->supplier_paid_at ?? $previous->supplier_paid_at, 'prepaid_at' => $deal->prepaid_at ?? $previous->prepaid_at])->save();

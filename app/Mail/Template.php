@@ -337,6 +337,18 @@ class Template extends Model implements HasMedia
         ]);
     }
 
+    /**
+     * Куда слать оригиналы (27.12.2026, готовый ответ на «по какому адресу направить оригиналы?», `Offers\LetterAnswer`): адрес — из письма
+     * Алины от 25.12, правится в настройках почты.
+     */
+    public static function originalsAddress(): self
+    {
+        return self::firstOrCreate(['scope' => Scope::Offers, 'name' => 'Поставщику: адрес для оригиналов'], [
+            'subject' => '{{ claim_ref }}',
+            'body' => "Добрый день!\n\nОригиналы документов просим направить СДЭК: Москва, проезд Черепановых, 32, получатель Чекалов Владимир Александрович.",
+        ]);
+    }
+
     public static function reissue(?self $base = null): self
     {
         return self::firstOrCreate(['scope' => Scope::Offers, 'name' => 'Поставщику: перевыставить счёт'], [

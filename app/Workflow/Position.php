@@ -153,7 +153,7 @@ class Position extends Model
      * `reply_at`; ход — поставщику, срок шага — от нашего письма или от сейчас. Ответит снова — `OnInsurerReply::mark`.
      * false — не было ответа на разбор (или наше письмо старше его).
      */
-    public function replyHandled(?Message $letter = null): bool
+    public function replyHandled(?Message $letter = null, ?string $note = null): bool
     {
         if ($this->letterStatus() !== 'replied') {
             return false;
@@ -172,7 +172,7 @@ class Position extends Model
         ]);
         // «Ответ не нужен» письма не оставляет — отметка в истории (25.11.2026): переприём или откат не вернут разобранный ответ
         // (`MarkSupplierLetter::replyAfter`).
-        $letter || $this->offer?->log(OfferEventType::Note, null, ['text' => 'Ответ поставщика разобран, ждём его', 'reply_handled' => true]);
+        $letter || $this->offer?->log(OfferEventType::Note, null, ['text' => $note ?? 'Ответ поставщика разобран, ждём его', 'reply_handled' => true]);
 
         return true;
     }

@@ -36,6 +36,7 @@
     $now = $position->track === \App\Workflow\Track::Sale ? \App\Workflow\Now::of($offer) : null;
     $letterStep = $now?->separate($position) ?? false;
     $letterInside = $now?->letter() && ! $letterStep;
+    $askedLetters = $taskStaff && $deal && $position->track === \App\Workflow\Track::Sale ? \App\Offers\ReplyReview::askedOf($deal) : collect();
     // Письмо о вывозе — своей строкой в блоке получения (`x-route.pickup-letter`): заголовок и срок шага — не о нём.
     $nowElse = $now && str_starts_with($now->todo, 'letter-pickup:');
     // Срок счёта поставщика вышел (`Tasks\Sources\SupplierPay`) — спросить менеджера в его чате: главная кнопка шага.
@@ -236,6 +237,8 @@
         {{-- Переоценка встаёт на место текущего этапа: пройденные — выше, этап — следом за ней. --}}
         @if ($reflow && $step['state'] === Path::CURRENT)<x-route.reprice-step :flow="$reflow" :now="$now" :tasks="$stepTasks"/>@endif
         @if ($letterStep && $step['state'] === Path::CURRENT)<x-route.reply-step :now="$now" :offer="$offer" :deal="$deal" :tasks="$stepTasks"/>@endif
+        {{-- Вопрос поставщика у менеджера — своей строкой рядом с текущим шагом (27.12.2026, `ReplyReview::ASKED`). --}}
+        @if ($step['state'] === Path::CURRENT && $askedLetters->isNotEmpty())<x-route.asked-step :review="$askedLetters->first()" :more="$askedLetters->count() - 1" :offer="$offer" :deal="$deal"/>@endif
         @if ($extra && $step['state'] === Path::CURRENT)<x-route.extra-step :ask="$extra" :deal="$deal" :now="$now" :tasks="$stepTasks"/>@endif
         {{-- Этап ждёт впереди (назначение цены, переоценка, доп. просьба), а письмо о вывозе — нет: своим шагом рядом с ними,
              иначе дело пропало бы и из пути, и из дорожки «Вывоз» (24.11.2026). --}}

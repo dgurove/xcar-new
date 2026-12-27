@@ -21,6 +21,12 @@
     $button = $now->task->action ?? [];
     // «Реквизиты» — выбор, чьи (`ChooseRequisites`), или сразу письмо с нашими: та же дверь, что у письма и шага реквизитов.
     $requisites = ! $pickup && $action === 'answer' && ($button['label'] ?? null) === 'Реквизиты' ? ($button['letters'] ?? $deal?->requisitesSendUrl()) : null;
+    // Готовый ответ (27.12.2026, `LetterAnswer`): факт или документ — текстом и «Отправить»; нет — чего не хватает. Реквизиты — своей кнопкой.
+    $sending = $mail && \App\Offers\LetterAnswer::sending($m);
+    $answer = $mail && ! $requisites && ! $sending && $action === 'answer' && auth()->user()?->canEditDeals() ? \App\Offers\LetterAnswer::for($offer, $m, $now->topic()) : null;
+    $prepared = $answer && ($answer->text !== null || $answer->ask);
+    // Вопрос вернулся от менеджера: его слова — рядом с письмом.
+    $asked = ($review['review'] ?? null)?->asked_at ? $review['review'] : null;
     $done = $pickup ? '/offers/'.$n.'/pickup-letter-done' : '/work/deals/'.$deal?->id.'/reviews/done?read=1&message='.$m->id;
     $tone = fn (string $key) => $main === $key ? 'btn-accent step-main' : 'btn-quiet';
 @endphp
@@ -37,8 +43,11 @@
     @if ($more > 0 && $mail)
         <button type="button" class="mt-1 block text-sm text-accent-text" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $at }}">Ещё {{ $more }} {{ \App\Support\Plural::of($more, ['письмо', 'письма', 'писем']) }}</button>
     @endif
+    @if ($asked)<x-route.manager-said :review="$asked"/>@endif
+    @if ($sending)<p class="mt-2 text-sm text-ink-muted">Ответ отправляется</p>@endif
+    @if ($answer)<x-route.letter-answer :answer="$answer" :offer="$offer" :letter="$m" :accent="! $inside"/>@endif
     {{-- От трёх кнопок главная — своей строкой во всю ширину (`.step-acts--lead`), как у кнопок шага. --}}
-    <div @class(['step-acts mt-3', 'step-acts--lead' => $main !== null && ($canShow || $action === 'declined')])>
+    <div @class(['step-acts mt-3', 'step-acts--lead' => $main !== null && ! $prepared && ($canShow || $action === 'declined')])>
         @if ($action === 'declined' && $deal)
             <button type="button" class="btn btn-s btn-danger step-main" data-controller="emit" data-action="emit#send" data-emit-event-param="declined:open">Закрыть сделку: поставщик отказал</button>
         @elseif ($action === 'invoice' && $deal && ! $deal->paysSupplierSelf())
@@ -47,9 +56,9 @@
         @if ($requisites)
             <x-deal.requisites-choice :deal="$deal" :url="$requisites" class="btn-s {{ $tone('answer') }}"/>
         @elseif ($mail)
-            <button type="button" class="btn btn-s {{ $tone('answer') }}" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $at }}&reply=1">Ответить</button>
+            <button type="button" class="btn btn-s {{ $prepared || $sending ? 'btn-quiet' : $tone('answer') }}" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $at }}&reply=1">{{ $answer?->text !== null ? 'Другой ответ' : 'Ответить' }}</button>
         @endif
-        <form method="post" action="{{ $done }}" @class(['step-main' => $main === 'read'])>@csrf<button class="btn btn-s {{ $main === 'read' ? 'btn-accent' : 'btn-quiet' }}">Прочитано</button></form>
+        <form method="post" action="{{ $done }}" @class(['step-main' => $main === 'read'])>@csrf<button class="btn btn-s {{ $main === 'read' ? 'btn-accent' : 'btn-quiet' }}">{{ $action === 'answer' ? 'Ответ не нужен' : 'Прочитано' }}</button></form>
         @if ($canShow)
             <button type="button" class="btn btn-s {{ in_array($main, ['show', 'invoice'], true) && ! ($action === 'invoice' && ! $deal->paysSupplierSelf()) ? 'btn-accent step-main' : 'btn-quiet' }}" data-controller="emit" data-action="emit#send" data-emit-event-param="disclose-{{ $deal->id }}:open">{{ $action === 'invoice' && $deal->paysSupplierSelf() ? 'Показать счёт менеджеру' : 'Показать менеджеру' }}</button>
         @endif

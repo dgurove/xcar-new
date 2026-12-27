@@ -3332,6 +3332,13 @@ html.is-refreshing .load-line { visibility: hidden; }
   .steps-fold:not(.is-open) .steps > .step[data-end] > .step-body { padding-bottom: 0; }
   /* Письмо поставщика в шаге (`x-route.reply-letter`): слова — цветом текста, до шести строк, целиком — в окне писем. */
   .step-letter-words { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; width: 100%; margin-top: .125rem; text-align: start; overflow-wrap: anywhere; }
+  /* Готовый ответ поставщику (`x-route.letter-answer`). */
+  .letter-answer { display: flex; flex-direction: column; gap: .5rem; margin-top: .75rem; }
+  .step-letter .letter-answer textarea.field-input { min-height: 2.75rem; resize: none; }
+  /* Дело в две строки («Отправить паспорт или доверенность») не ложится на подпись письма. */
+  .step-head--plain + .step-letter { padding-top: .375rem; }
+  .fact-replies { padding: .25rem 1rem .75rem; }
+  @media (width >= 64rem) { .fact-replies { padding-inline: 0; } }
   .step-letter .letter-docs { grid-template-columns: minmax(0, 1fr); }
   /* Письмо поставщика секцией: кнопки ближе к ней, чем следующая секция. */
   .reply-card > .step-acts { margin-top: -.5rem; }

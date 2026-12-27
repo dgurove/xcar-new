@@ -28,6 +28,8 @@ use Illuminate\Events\Dispatcher;
  * - ответил из самого ящика (deal@) почтовой программой или с телефона (04.12.2026, BMW X5 2611244523: «Судом уже грозятся» висело
  *   в «Прочитать», хотя ответили через два часа): письмо пришло синком «Отправленных» — исходящее без автора и без `sent_at`
  *   (то, что шлёт CRM, их ставит; наши автописьма разбор не закрывают), кто ответил — неизвестно.
+ * Вопрос, что показали менеджеру (`ReplyReview::ASKED`, 27.12.2026), и вернувшийся от него закрывает только ответ поставщику или «Ответ не
+ * нужен»: шаг сделки на «пришлите паспорт» не ответ.
  * Шаг менеджера разбор не гасит — менеджер письма не видел. В «Истории» — чем разобрано.
  */
 final class CloseReviews
@@ -43,7 +45,7 @@ final class CloseReviews
             return;
         }
         $deal = $e->deal ?? $e->offer->deal;
-        $deal && self::close($e->offer, ReplyReview::pending()->where('deal_id', $deal->id), $e->by, 'шагом «'.($e->exit?->label ?? $e->to->name).'»');
+        $deal && self::close($e->offer, ReplyReview::pending()->whereNull('asked_at')->where('deal_id', $deal->id), $e->by, 'шагом «'.($e->exit?->label ?? $e->to->name).'»');
     }
 
     public function answered(MessageSent $e): void
@@ -54,8 +56,7 @@ final class CloseReviews
         }
         $deal = Deal::where('offer_id', $offer->id)->active()->first();
         $at = $m->sent_at ?? $m->date_at ?? now();
-        $deal && self::close($offer, ReplyReview::pending()->where('deal_id', $deal->id)
-            ->whereHas('message', fn ($q) => $q->where('thread_id', $m->thread_id)->where('date_at', '<=', $at)), $by, 'ответом поставщику');
+        $deal && self::close($offer, self::answeredBy($deal, $m, $at), $by, 'ответом поставщику');
     }
 
     public function staffMail(MessageParsed $e): void
@@ -67,9 +68,21 @@ final class CloseReviews
             return;
         }
         $deal = Deal::where('offer_id', $offer->id)->active()->first();
-        $deal && self::close($offer, ReplyReview::pending()->where('deal_id', $deal->id)
-            ->whereHas('message', fn ($q) => $q->where('thread_id', $m->thread_id)->where('date_at', '<=', $m->date_at ?? now())->whereKeyNot($m->id)),
-            $by, 'ответом поставщику из почты');
+        $deal && self::close($offer, self::answeredBy($deal, $m, $m->date_at ?? now()), $by, 'ответом поставщику из почты');
+    }
+
+    /**
+     * На что отвечает письмо: письма его ветки не новее него; ответ с другого ящика ложится новой веткой (`Composer::create`) — тогда ветки
+     * письма, на которое отвечали (27.12.2026); и двойники тех же писем из второго ящика (`Mail\Twins`) — иначе разбор всплывал снова.
+     */
+    private static function answeredBy(Deal $deal, Message $m, \DateTimeInterface $at): \Illuminate\Support\Collection
+    {
+        $threads = array_filter([$m->thread_id, $m->in_reply_to ? Message::where('message_id', $m->in_reply_to)->whereHas('thread', fn ($q) => $q->where('offer_id', $deal->offer_id))->value('thread_id') : null]);
+        $open = ReplyReview::open()->where('deal_id', $deal->id)->where('message_id', '!=', $m->id)->with('message')->get()->filter(fn (ReplyReview $r) => $r->message !== null);
+        $hit = $open->filter(fn (ReplyReview $r) => in_array($r->message->thread_id, $threads, true) && $r->message->date_at?->lte($at));
+        $keys = $hit->map(fn (ReplyReview $r) => \App\Mail\Twins::key($r->message))->all();
+
+        return $open->filter(fn (ReplyReview $r) => in_array(\App\Mail\Twins::key($r->message), $keys, true))->values();
     }
 
     /**
