@@ -10,9 +10,9 @@
     use App\Support\Money;
     $filled = fn ($slot) => $slot !== null && trim((string) $slot) !== '';
     $panes = array_filter(array_intersect_key(['link' => $link, 'bill' => $bill, 'cash' => $cash], $ways), $filled);
-    $way = isset($panes[$way]) ? $way : array_key_first($panes);
+    $way = isset($panes[$way ?? '']) ? $way : array_key_first($panes);
     $word = fn (string $k) => $ways[$k].($until ? ', до '.$until->format('d.m') : '');
-    $sub = $state ?? (isset($ways[$way]) ? $word($way) : (reset($ways) ?: null));
+    $sub = $state ?? (isset($ways[$way ?? '']) ? $word($way) : (reset($ways) ?: null));
     $part = ! $done && $total && $paid > 0 && $left !== null;
     $sub = $part && $state === null ? mb_strtolower($got).' '.Money::rub($paid) : $sub;
     $width = $part ? max(2, min(100, round($paid / $total * 100, 1))) : 0;
