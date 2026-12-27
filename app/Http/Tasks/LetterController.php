@@ -10,6 +10,7 @@ use App\Offers\LetterTopic;
 use App\Offers\Offer;
 use App\Offers\ReadLetters;
 use App\Offers\ReplyReview;
+use App\Workflow\Track;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
@@ -25,7 +26,7 @@ final class LetterController
         $letters = self::letters($request, $offer);
         $reviews = ReplyReview::whereIn('message_id', $letters->pluck('id'))->get()->keyBy('message_id');
         $moved = $reviews->filter(fn (ReplyReview $r) => $r->state !== ReplyReview::DONE && ! $r->topic()->justRead());
-        $left = $letters->reject(fn (Message $m) => isset($moved[$m->id]) || ($reviews[$m->id] ?? null)?->state === ReplyReview::DONE);
+        $left = $letters->filter(fn (Message $m) => self::unread($reviews[$m->id] ?? null, $offer));
 
         return view('tasks.letter', ['card' => ReadLetters::card($offer, $left->isEmpty() ? $letters : $left, $request->user()),
             // Прочитано — капсулой с «Вернуть»; тему поправили на дело — капсулой, что передано.
@@ -75,11 +76,24 @@ final class LetterController
     private static function close(Collection $letters, Request $request, ReadLetter $read): void
     {
         foreach ($letters as $m) {
-            $review = ReplyReview::where('message_id', $m->id)->first();
-            if (! $review || ($review->state === ReplyReview::PENDING && $review->topic()->justRead())) {
+            if (self::unread(ReplyReview::where('message_id', $m->id)->first(), $m->thread->offer)) {
                 $read($m->thread->offer->deal->setRelation('offer', $m->thread->offer), $m, $request->user());
             }
         }
+    }
+
+    /**
+     * Ещё читать: разбора нет или он ждёт с темой «только прочитать». Закрыт, а шаг всё ещё «ответили» и других писем на разборе нет (закрыли
+     * до 27.12.2026, когда шаг не отпускался) — тоже: «Прочитано» отпустит шаг, иначе задача висела бы вечно.
+     */
+    private static function unread(?ReplyReview $review, Offer $offer): bool
+    {
+        return match ($review?->state) {
+            null => true,
+            ReplyReview::PENDING => $review->topic()->justRead(),
+            ReplyReview::DONE => $offer->position(Track::Sale)?->letterStatus() === 'replied' && ! ReplyReview::pending()->where('deal_id', $offer->deal->id)->exists(),
+            default => false,
+        };
     }
 
     private static function to(Offer $offer, Collection $letters)

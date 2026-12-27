@@ -28,11 +28,11 @@ final class ReadLetters
         return $t->kind === Kind::Reply && ! $t->snoozed() && (bool) LetterTopic::tryFrom(explode(':reply:', $t->key, 2)[1] ?? '')?->justRead();
     }
 
-    /** @param Collection<int, Task> $tasks @return Collection<int, array<string, mixed>> машины карточками, свежее письмо сверху */
-    public static function of(Collection $tasks, User $viewer): Collection
+    /** Машины ленты, свежее письмо сверху. @param Collection<int, Task> $tasks @return Collection<int, array{offer: Offer, letters: Collection<int, Message>}> */
+    public static function of(Collection $tasks): Collection
     {
-        return self::letters($tasks)->groupBy(fn (array $r) => $r[0]->id)->map(fn (Collection $g) => self::card($g[0][0], $g->pluck(1), $viewer))
-            ->sortByDesc(fn (array $c) => $c['letters']->first()->date_at)->values();
+        return self::letters($tasks)->groupBy(fn (array $r) => $r[0]->id)->map(fn (Collection $g) => ['offer' => $g[0][0], 'letters' => $g->pluck(1)->sortByDesc('date_at')->values()])
+            ->sortByDesc(fn (array $c) => $c['letters'][0]->date_at)->values();
     }
 
     /** Письма ленты без карточек — ими и число у стопки. @param Collection<int, Task> $tasks @return Collection<int, array{0: Offer, 1: Message}> */

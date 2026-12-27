@@ -245,7 +245,8 @@ class LetterAnswerTest extends TestCase
         $this->actingAs($this->admin)->get($card(ids: [$read->id, $other->id]))->assertOk()->assertDontSee('Вернуть')->assertSee('letters='.$other->id, false);
         $this->actingAs($this->admin)->post($card('/back'));
         $this->assertSame('pending', $state($read));
-        $foreign = $this->letter($this->deal(), 'Из залога вывели');
+        $foreign = $this->letter($deal, 'Из залога вывели', review: false);
+        $foreign->thread->update(['offer_id' => null]);
         $this->actingAs($this->admin)->post($card('/read', [$foreign->id]))->assertNotFound();
 
         // Тему поправили на дело — из ленты ушло, «Прочитаны все» его не закрывает.
@@ -276,6 +277,12 @@ class LetterAnswerTest extends TestCase
         $card = fn (string $do) => self::CRM.'/tasks/letters/'.$deal->offer->number.$do.'?letters='.$bare->id;
         $this->actingAs($this->admin)->post($card('/read'))->assertRedirect();
         $this->actingAs($this->admin)->get($card(''))->assertOk()->assertSee('Вернуть');
+
+        // Письмо закрыли раньше, а шаг остался «ответили» — читается снова, и «Прочитано» отпускает шаг.
+        $deal->fresh()->offer->position(Track::Sale)->update(['waits_for' => 'us', 'payload' => ['letter_at' => now()->subDay()->toIso8601String(), 'reply_at' => now()->toIso8601String()]]);
+        $this->actingAs($this->admin)->get($card(''))->assertOk()->assertDontSee('Вернуть');
+        $this->actingAs($this->admin)->post($card('/read'))->assertRedirect();
+        $this->assertNotSame('replied', $deal->fresh()->offer->position(Track::Sale)->letterStatus());
     }
 
     /** Переоценка в задаче — суммами и в какую сторону: по «Решить по переоценке» снижение на миллион не видно. */
