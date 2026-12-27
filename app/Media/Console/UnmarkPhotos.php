@@ -61,7 +61,7 @@ class UnmarkPhotos extends Command
     /**
      * Живые машины (черновик, галерея, продажа, гараж, идущие сделки) с кадрами Мигторга. Есть снятые — итог по лоту
      * (`MigtorgMarks::settle`: ложные назад, у лота со знаком — остальные с поворотом). Снятых нет — восемь кадров лота без
-     * нашего знака, знак на двух — снимается со всех и тот же итог.
+     * нашего знака, знак хотя бы на одном фото — снимается со всех и тот же итог.
      */
     private function migtorg(UnmarkPhoto $unmark): int
     {
@@ -81,9 +81,12 @@ class UnmarkPhotos extends Command
             $line = $offer->number.' '.$offer->title().' ('.$offer->carRecord()->claim_ref.')';
             $state = $marks->settle($offer, false);
             if ($state['unmarked']) {
+                if (! $state['marked'] && ! $state['false']) {
+                    continue;
+                }
                 if (! $state['marked']) {
                     $touched++;
-                    $this->line("{$line}: ложных {$state['unmarked']} из {$state['total']}".($apply ? ', возвращено '.$marks->settle($offer)['undone'] : ''));
+                    $this->line("{$line}: ложных {$state['false']} из {$state['total']}".($apply ? ', возвращено '.$marks->settle($offer)['undone'] : ''));
                 } elseif ($state['unmarked'] < $state['total']) {
                     $this->line("{$line}: со знаком, снято {$state['unmarked']} из {$state['total']}".($apply ? ', дочищено '.$marks->settle($offer)['added'] : ', остальные проверю с поворотом'));
                     $touched++;
@@ -94,15 +97,15 @@ class UnmarkPhotos extends Command
             // Восемь кадров со всего лота, а не первые три: знак бывает у части (27.12.2026, Тонар: 33 из 79 — старые кадры прошлого лота).
             $lot = $offer->photos()->filter(fn (Media $m) => $m->getCustomProperty('migtorg'))->values();
             $sample = $lot->nth(max(1, (int) ceil($lot->count() / 8)))->values();
-            // Файл без нашего знака (наш XCAR сбивал проверку) и знак хотя бы на двух из них.
+            // Файл без нашего знака (наш XCAR сбивал проверку); хватает одного фото со знаком, бумага — не в счёт (`MigtorgMarks::paper`).
             $found = $sample->filter(function (Media $m) {
                 $source = UnmarkPhoto::source($m);
                 $clean = is_file($source) ? app(Unmark::class)($source) : null;
                 $clean && @unlink($clean['path']);
 
-                return (bool) $clean;
+                return $clean && ! MigtorgMarks::paper($source);
             })->count();
-            if ($found < min(2, $sample->count())) {
+            if (! $found) {
                 continue;
             }
             $touched++;
