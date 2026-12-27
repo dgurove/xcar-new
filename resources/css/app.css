@@ -445,7 +445,7 @@ a[href]:not(:disabled, [aria-disabled="true"]):active, button:not(:disabled, [ar
 }
 /* Цветное нажимаемое (лайм): сплошная заливка, белый текст, светлая кромка внутри, свечение цветом заливки. */
 @utility surface-tint { background: var(--color-accent); color: var(--color-on-tint); box-shadow: var(--tint-edge), var(--lift-tint); --veil-hover: var(--veil-hover-tint); --veil-press: var(--veil-press-tint); @apply press-veil; }
-/* Кнопка-значок: круг, значок по центру, зона касания 44, вуаль. Размер `--b`: -s 28, обычная 36, -l 44, -hit 44 и 36 от 640.
+/* Кнопка-значок: круг, значок по центру, зона касания 44, вуаль. Размер `--b`: -s 28, обычная 36, -l 44.
    `!important` у значка бьёт `size-6` x-ui.icon. */
 @utility icon-btn {
   --b: var(--btn-s);
@@ -456,7 +456,6 @@ a[href]:not(:disabled, [aria-disabled="true"]):active, button:not(:disabled, [ar
 }
 @utility icon-btn-s { --b: 1.75rem; }
 @utility icon-btn-l { --b: var(--hit); }
-@utility icon-btn-hit { --b: var(--btn-h, var(--hit)); @media (min-width: 640px) { --b: var(--btn-s); } }
 @utility icon-btn-bare { color: var(--color-ink-muted); @media (hover: hover) { &:hover { color: var(--color-ink); } } }
 /* Подсветка строки (не кнопка): наведение и нажатие тоном --row-hover, выбранное — surface-3 и полоса --side. */
 @utility row-veil {
@@ -738,8 +737,9 @@ html.is-refreshing .load-line { visibility: hidden; }
   .btn > svg { flex-shrink: 0; }
   /* Неактивная, но нажимаемая — нажатие объясняет, почему нельзя (шеринг под запретом). */
   .btn[aria-disabled="true"] { @apply opacity-50; }
-  .btn-s { @apply px-[1.125rem] text-sm; height: var(--btn-h, var(--hit)); }
-  @media (min-width: 640px) { .btn-s { height: var(--btn-h, 2.5rem); } }
+  /* Обычная кнопка — 36 на любом экране, пальцу 44 даёт зона касания; рядом с полем ввода — ростом с поле. */
+  .btn-s { @apply px-[1.125rem] text-sm; height: var(--btn-s); }
+  .field-input + .btn-s { align-self: stretch; height: auto; min-height: var(--btn-s); }
   .btn-xs { @apply px-2.5 text-sm; height: 1.75rem; border-radius: var(--radius-pill); }
   .row-acts { display: flex; justify-content: flex-end; align-items: center; gap: .375rem; white-space: nowrap; }
   .pay-cell { display: flex; align-items: center; gap: .5rem; min-width: 0; }
@@ -755,15 +755,14 @@ html.is-refreshing .load-line { visibility: hidden; }
   .btn-danger { @apply surface-control; color: var(--color-danger); }
   .btn-glass  { color: var(--color-on-tint); background: var(--fill-on-dark); backdrop-filter: blur(10px); --veil-hover: var(--veil-hover-light); --veil-press: var(--veil-press-light); }
   .btn-block  { @apply w-full; }
-  /* Круглая кнопка-иконка: 44px под палец, 36px от планшета. */
-  .btn-round  { @apply icon-btn icon-btn-hit; }
+  /* Круглая кнопка-иконка: 36, как кнопка со словом. */
+  .btn-round  { @apply icon-btn; }
   .btn-round.btn-lg { width: 3.5rem; height: 3.5rem; }
   .btn-get { @apply rounded-full bg-accent-soft text-sm font-semibold text-accent-text; height: 2rem; padding-inline: .875rem; gap: .375rem; flex: none; }
-  .btn-get-quiet { @apply surface-control; }
+  .btn-get-quiet { @apply surface-control; font-weight: 400; }
   .btn-get-burning { background: var(--color-urgent); color: var(--color-on-tint); --veil-hover: var(--veil-hover-tint); --veil-press: var(--veil-press-tint); }
   .btn-get-done { @apply bg-surface-3 text-ink-muted; }
-  .btn-icon { @apply icon-btn icon-btn-hit; color: var(--control-ink); --icon-inset: .6875rem; }
-  @media (min-width: 640px) { .btn-icon { --icon-inset: .4375rem; } }
+  .btn-icon { @apply icon-btn; color: var(--control-ink); --icon-inset: .4375rem; }
   /* Бейдж — в углу значка, а не пустого поля вокруг него. */
   .btn.btn-icon .badge { top: calc(var(--icon-inset) - .5rem); inset-inline-end: calc(var(--icon-inset) - .5rem); }
   .btn-fire { background: var(--color-fire); color: var(--color-on-tint); --veil-hover: var(--veil-hover-tint); --veil-press: var(--veil-press-tint); }
@@ -944,7 +943,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   @media (min-width: 640px) { .surface-partner .table-wrap .table td.grow .cell-name { font-size: var(--text-base); } }
   .retreat-link { @apply mx-auto -mt-1 block px-4 py-3 text-sm text-ink-muted hover:text-ink; }
   /* «Назад» и «Вперёд» полосы страниц: на телефоне одним шевроном, круглые. */
-  @media (max-width: 639.98px) { .pager-step { width: var(--hit); padding: 0; } }
+  @media (max-width: 639.98px) { .pager-step { width: var(--btn-s); padding: 0; } }
 
   /* ------------------------------------------------------------- поля */
 
@@ -1273,7 +1272,6 @@ html.is-refreshing .load-line { visibility: hidden; }
   @media (min-width: 640px) {
     .surface-crm .field-input, .surface-park .field-input, .form-dense .field-input { font-size: var(--text-sm); min-height: 2.25rem; padding-block: .375rem; }
     .surface-crm .box, .surface-park .box { padding: 1rem; }
-    .surface-crm .btn-s, .surface-park .btn-s { height: var(--btn-s); }
   }
 
   .vin-box { @apply relative; }
@@ -1485,12 +1483,9 @@ html.is-refreshing .load-line { visibility: hidden; }
   .toolbar-tools { display: contents; }
   /* `*`: сортировка и вид обёрнуты в `contents`, порядок встаёт у самих кнопок; порядок вне ряда ничего не меняет. */
   @media (min-width: 768px) { .toolbar > .toolbar-tools * { order: -3; } }
-  /* Кнопки строки заголовка и тулбара — одного роста 36 на любом экране, кружком и со словом: рост ставит строка, кнопки читают `--btn-h`.
-     Шторка внутри строки — со своим ростом. */
-  .head-actions, .title-actions, .toolbar { --btn-h: var(--btn-s); }
+  /* Строка заголовка и тулбар: чипы и «⋯» — ростом с кнопками, 36. */
   .head-actions .pill, .title-actions .pill, .head-title .pill { --pill-h: var(--btn-s); }
   .head-actions .btn-s, .title-actions .btn-s { padding-inline: .75rem; }
-  .sheet { --btn-h: initial; }
   .toolbar:not([data-searching]) > .toolbar-search, .toolbar:not([data-searching]) > .toolbar-cancel { display: none !important; }
   .toolbar[data-searching] > :not(.toolbar-pills, .toolbar-search, .toolbar-cancel) { display: none !important; }
   .toolbar[data-searching] > .toolbar-search { order: 5; flex: 1 1 0; max-width: none; }
@@ -4096,7 +4091,8 @@ html.is-refreshing .load-line { visibility: hidden; }
   .detail-menu { grid-column: 2; grid-row: 1; margin-block: -.125rem; }
   .more-pill { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 1.75rem; border-radius: var(--radius-pill); @apply surface-control; transition: background-color var(--dur-fast), color var(--dur-fast); }
   .more-pill::before { content: ''; position: absolute; inset: -.5rem -.25rem; }
-  .more-pill.more-pill--word { @apply pill-box; width: auto; height: auto; --pill-x: .75rem; color: var(--color-ink); }
+  .more-pill.more-pill--word { @apply pill-box; width: auto; height: auto; --pill-h: var(--btn-s); --pill-x: .75rem; color: var(--color-ink); }
+  .head-actions .more-pill:not(.more-pill--word), .title-actions .more-pill:not(.more-pill--word) { width: var(--btn-s); height: var(--btn-s); }
   .more-pill.more-pill--bare { background: transparent; box-shadow: none; }
   .detail-head--stack .detail-aside { grid-column: 1 / -1; grid-row: 2; text-align: left; margin-top: .5rem; }
   .binding-chip { @apply pill-box pill-box-s surface-soft; gap: .25rem; --pill-x: .625rem; }
@@ -5751,7 +5747,7 @@ html[data-theme-switch] #header, html[data-theme-switch] #tabbar, html[data-them
   .detail-card .box:not(.deal-chat):not(.box-urgent) { padding: 0; border-radius: 0; background: none; }
   .detail-card .box h2.box-title { font-size: var(--text-sm); font-weight: 400; color: var(--color-ink-muted); }
   .detail-body .step--current .step-title, .detail-body .step--ask .step-title { font-size: var(--text-base); }
-  .detail-body .btn-s { font-size: var(--text-base); }
+  .detail-body .btn-s { padding-inline: .875rem; }
   .step-acts > .btn-s, .step-acts > * > .btn-s, .step-who-acts > .btn-s, .step-who-acts > * > .btn-s, .signing-edit > summary .btn-s,
   .claim-acts > .btn-s, .claim-acts > * > .btn-s, .claim-acts > * > * > .btn-s, .step-check-body .send-pair > .btn-s, .step-check-body .send-pair > * > .btn-s {
     height: auto; min-height: 2.25rem; padding-block: .375rem; font-size: var(--text-sm); line-height: 1.25; white-space: normal;
@@ -6901,7 +6897,7 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
 :where(.btn, .pill) > .i { width: 1.3em; height: 1.3em; }
 /* Кнопка со словом, свёрнутая на телефоне в кружок («Написать», «Из писем»): знак как у круглых рядом, 58 %. */
 @media (max-width: 639.98px) {
-  :where(.btn-s:has(> .hidden.sm\:inline)) > .i { --i: calc(var(--btn-h, var(--hit)) * .58); width: var(--i); height: var(--i); --i-wt: .35; --i-wt2: .6; }
+  :where(.btn-s:has(> .hidden.sm\:inline)) > .i { --i: calc(var(--btn-s) * .58); width: var(--i); height: var(--i); --i-wt: .35; --i-wt2: .6; }
 }
 :where(.btn-accent, .pill-accent) > .i { --i-sk: currentColor; --i-wt: .45; --i-wt2: .7; }
 /* Значок в кнопке — дверью кнопки: символ — 58 % меньшей стороны, вес medium. Вне слоёв: перебивает `size-…` у x-ui.icon.
