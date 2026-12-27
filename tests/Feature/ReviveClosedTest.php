@@ -149,4 +149,40 @@ class ReviveClosedTest extends TestCase
         ReviveClosed::onLetter($this->offer->fresh(), $this->letter('in', now()));
         $this->assertSame(OfferState::Archived, $this->offer->fresh()->state);
     }
+
+    /** «Без подтверждений» уходят в архив сами: 14 дней без писем (27.12.2026); что терять нельзя — остаётся. */
+    public function test_unsold_goes_to_archive_after_two_weeks_without_letters(): void
+    {
+        \Illuminate\Support\Facades\Notification::fake();
+        $run = fn () => app(\App\Offers\Actions\ArchiveUnsold::class)();
+        $close = fn (int $days) => $this->offer->forceFill(['intake_closed_at' => now()->subDays($days)])->save();
+        $close(13);
+        $this->assertSame(0, $run());
+        $close(15);
+        // Свежее письмо в ветке — рано.
+        $thread = $this->thread();
+        $thread->update(['offer_id' => $this->offer->id]);
+        $letter = $this->letter('in', now()->subDays(3));
+        $letter->update(['thread_id' => $thread->id]);
+        $this->assertSame(0, $run());
+        $letter->update(['date_at' => now()->subDays(20)]);
+        // Вывоз от владельца идёт — остаётся.
+        $trip = \App\Logistics\Transport::create(['car_id' => $this->offer->car_id, 'origin' => 'sale', 'kind' => 'pickup', 'state' => 'new']);
+        $this->assertSame(0, $run());
+        $trip->update(['state' => 'cancelled']);
+        // Вендор, чьи машины вывозим все, — тоже.
+        $this->offer->vendor->update(['pickup_on_arrival' => true]);
+        $this->assertSame(0, $run());
+        $this->offer->vendor->update(['pickup_on_arrival' => false]);
+
+        $this->assertSame(1, $run());
+        $offer = $this->offer->fresh();
+        $this->assertSame(OfferState::Archived, $offer->state);
+        $this->assertNotNull($offer->unsold_closed_at);
+        \Illuminate\Support\Facades\Notification::assertNothingSent();
+        $this->assertSame(0, DB::table('mail_messages')->where('direction', 'out')->count(), 'поставщику не пишем');
+
+        ReviveClosed::onLetter($offer, $this->letter('in', now()));
+        $this->assertSame(OfferState::Draft, $this->offer->fresh()->state);
+    }
 }
