@@ -173,8 +173,6 @@ class PayLink extends Model
             && $invoice->seller === Seller::Prime
             // Счёт ПРАЙМ за машину по сделке платят по счёту, без ссылки (Совкомбанк, 05.10.2026); ссылка — у подбора и доли.
             && ! ($invoice->deal_id && $invoice->kind === ChargeKind::Sale)
-            // Подбор счётом-договором платят переводом (27.12.2026): открытая ссылка дала бы заплатить дважды.
-            && ! $invoice->isFeeContract()
             && ($invoice->deal_id || $invoice->isService() || Car::ofInvoice($invoice)) && app(\App\Billing\Acquiring\Gateways::class)->online();
     }
 
@@ -287,7 +285,7 @@ class PayLink extends Model
         return match (true) {
             ! $i => 'Оплата по ссылке',
             $i->isService() => $i->receiptTitle() ?: 'Оплата по ссылке',
-            $i->isDocument() => 'Оплата по счёту '.$i->label(),
+            $i->isDocument() && ! $i->isFeeContract() => 'Оплата по счёту '.$i->label(),
             default => 'Оплата '.\App\Billing\PayOffer::what($i),
         };
     }

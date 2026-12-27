@@ -27,7 +27,6 @@ Route::middleware('ability:canEditDeals')->group(function () {
     Route::post('/work/deals/{deal}/invoices/{invoice}/issue', [DealContractController::class, 'issueInvoice']);
     // Подбор счётом-договором и акт к нему (27.12.2026, `IssueFeeContract`).
     Route::post('/work/deals/{deal}/invoices/{invoice}/fee-contract', [FeeContractController::class, 'issue'])->middleware('throttle:20,1');
-    Route::post('/work/deals/{deal}/invoices/{invoice}/fee-contract/link', [FeeContractController::class, 'link']);
     Route::get('/work/money/invoices/{invoice}/fee-act', [FeeContractController::class, 'act']);
     Route::post('/work/deals/{deal}/invoices/{invoice}/nudge', [DealContractController::class, 'nudgeInvoice']);
     // Счета и деньги сделки — модератору тоже (18.11.2026, владелец: «у модераторов должен быть полный доступ ко всему, что

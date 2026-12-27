@@ -78,9 +78,15 @@
             @if ($selection->state === InvoiceState::Paid)<span class="shrink-0 text-open">оплачен</span>@else<span class="nums shrink-0">{{ Money::rub($selection->remaining()) }}</span>@endif
         </{{ $copyLink ? 'button' : 'div' }}>
     @php $linkRow = trim(ob_get_clean()); $feeOpen = $canEdit && $open->has('selection'); @endphp
-    @unless ($feeOpen){!! $linkRow !!}@endunless
+    {{-- Подбор оплачен по счёту-договору — счёт и акт вместо строки ссылки. --}}
+    @if (! $feeOpen && $selection->isFeeContract())
+        <x-deal.fee-contract-file :deal="$deal" :invoice="$selection" :href="$selection->hasPdf() ? '/work/money/invoices/'.$selection->id.'/pdf'.$selection->pdfStamp() : \App\Http\Admin\MoneyController::url($selection)" :download="$selection->hasPdf()"/>
+        <x-deal.fee-act :invoice="$selection"/>
+    @elseif (! $feeOpen)
+        {!! $linkRow !!}
+    @endif
     </div>
-    {{-- Подбор — способ оплаты переключателем (27.12.2026); наличные за оба счёта — кнопкой ниже. --}}
+    {{-- Подбор — способ оплаты строкой с меню (27.12.2026); наличные за оба счёта — кнопкой ниже. --}}
     @if ($feeOpen){!! $feeWays($selection, '<div class="list">'.$linkRow.'</div>', false) !!}@endif
     @if ($canEdit && $open->isNotEmpty())
         {{-- Реквизиты покупателя в счёте не проверены — «Проверить и отправить менеджеру» (26.11.2026, `x-deal.buyer-check`). --}}

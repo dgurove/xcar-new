@@ -1,17 +1,18 @@
-{{-- «Выставить счёт…» в «По счёту» способов оплаты подбора (`x-deal.fee-ways`, 27.12.2026, `IssueFeeContract`): кнопка и шторка «Кто платит» — ИП и организации менеджера строками
+{{-- «Выставить счёт за подбор…» под способом «По счёту на ИП или ООО» (`x-deal.pay-way`, 27.12.2026, `IssueFeeContract`): кнопка (`again` — пункт
+     «⋯» у выставленного, на другого плательщика) и шторка «Кто платит» — ИП и организации менеджера строками
      (чего не хватает счёту — полями под выбранным), «Другой плательщик» — ИНН и карточка файлом. Одна на CRM и сделку менеджера. --}}
-@props(['deal', 'invoice', 'button' => 'btn btn-quiet btn-s'])
+@props(['deal', 'invoice', 'button' => 'btn btn-quiet btn-s', 'again' => false])
 @if (\App\Billing\Actions\IssueFeeContract::offered($invoice, auth()->user()))
     @php
         $staff = \App\Support\Surface::inCrm();
         $id = 'fee-contract-'.$invoice->id;
         $here = (int) old('fee_contract') === $invoice->id;
         $extra = \App\Http\FeeContractController::extra(request(), $invoice);
-        $parties = \App\Billing\Actions\IssueFeeContract::parties($deal, $extra);
+        $parties = \App\Billing\Actions\IssueFeeContract::parties($deal, $extra)->when($again, fn ($all) => $all->where('id', '!=', $invoice->party_id)->values());
         $current = $here ? old('payer') : ($parties->isEmpty() ? 'new' : 'party:'.$parties->first()->id);
     @endphp
-    <div class="contents" data-controller="sheet">
-        <button type="button" {{ $attributes->class($button) }} data-action="sheet#open" aria-controls="{{ $id }}">Выставить счёт…</button>
+    <div class="contents" data-controller="sheet" data-action="{{ $id }}:open@window->sheet#open">
+        @unless ($again)<button type="button" {{ $attributes->class($button) }} data-action="sheet#open" aria-controls="{{ $id }}">Выставить счёт за подбор…</button>@endunless
         <x-ui.sheet :id="$id" title="Счёт-договор за подбор" :open="$here && $errors->any()">
             <form method="post" action="{{ $staff ? '/work' : '' }}/deals/{{ $deal->id }}/invoices/{{ $invoice->id }}/fee-contract" enctype="multipart/form-data" class="flex flex-col gap-4" data-controller="reveal" data-ready>
                 @csrf
@@ -48,6 +49,6 @@
             </form>
         </x-ui.sheet>
     </div>
-@elseif ($why = \App\Billing\Actions\IssueFeeContract::blocked($invoice))
+@elseif (! $again && $why = \App\Billing\Actions\IssueFeeContract::blocked($invoice))
     <p class="text-sm text-ink-muted">{{ $why }}</p>
 @endif

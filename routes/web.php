@@ -295,7 +295,6 @@ Route::middleware(['auth', 'wall'])->group(function () {
             Route::put('/deals/{deal}/payer', [DealContractController::class, 'payer']);
             // Подбор счётом-договором на ИП или организацию (27.12.2026, `IssueFeeContract`).
             Route::post('/deals/{deal}/invoices/{invoice}/fee-contract', [FeeContractController::class, 'issue'])->middleware('throttle:20,1');
-            Route::post('/deals/{deal}/invoices/{invoice}/fee-contract/link', [FeeContractController::class, 'link']);
             Route::get('/deals/{deal}/dkp', [DealContractController::class, 'show']);
             Route::get('/deals/{deal}/dkp.pdf', [DealContractController::class, 'show']);
             Route::get('/deals/{deal}/dkp.docx', [DealContractController::class, 'show']);

@@ -43,6 +43,5 @@
         @endisset
         <x-ui.field name="note" label="Заметка"/>
     </div>
-    @if ($sheet && $source === 'cash' && count($sources) === 1 && $invoice->isFeeContract())<p class="text-sm text-ink-muted">Счёт-договор перестанет действовать</p>@endif
     <div @class(['sheet-foot' => $sheet])><x-ui.button block>{{ $done }}</x-ui.button></div>
 </form>

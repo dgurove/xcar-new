@@ -102,8 +102,8 @@
                     @endif
                     @if ($paidBy->contains->isDocument() || ($deal->moneyOpen() && $issued->isNotEmpty()))
                     <div class="menu-group">
-                        {{-- Подбор — «Наличными» в способах оплаты (`x-deal.fee-ways`), в «⋯» его нет. --}}
-                        @foreach ($paidBy->filter->isDocument()->reject(fn ($i) => \App\Billing\Actions\IssueFeeContract::reversible($i)) as $i)
+                        {{-- Подбор — «Наличными» в способах оплаты (`x-deal.pay-way`), в «⋯» его нет. --}}
+                        @foreach ($paidBy->filter->isDocument()->reject->isFeeContract() as $i)
                             <button type="button" class="menu-item is-next w-full" data-controller="emit" data-action="emit#send" data-emit-event-param="paid-{{ $i->id }}:open"><x-ui.icon name="cash" class="size-5"/>Оплатили без ссылки{{ $paidBy->filter->isDocument()->count() > 1 ? ($i->isDocument() ? ' по счёту '.$i->label() : ' за подбор') : '' }}</button>
                         @endforeach
                         @if ($deal->moneyOpen() && $issued->isNotEmpty())<a href="/work/invoices/new?offer={{ $offer->number }}" class="menu-item w-full"><x-ui.icon name="add" class="size-5"/>Ещё счёт</a>@endif
@@ -186,7 +186,7 @@
         $otherBills = $ourBills->reject(fn ($i) => $i->is($sale) || $i->is($selection));
         // Счёт за ТС и ссылка на подбор — одной группой «Счёт и подбор» под «Покупателем», одна кнопка «Отправить менеджеру» (25.11.2026,
         // владелец: «блоки со ссылкой на подбор и счётом объединить и у них обоих сделать кнопку отправить, которая и то и то отправляет»).
-        $joint = $sale && $selection && $sale->isDocument() && ! $selection->isDocument() && ! in_array($deal->schemeOf(), [\App\Offers\DealScheme::Insurer, \App\Offers\DealScheme::OwnerDkp], true);
+        $joint = $sale && $selection && $sale->isDocument() && (! $selection->isDocument() || $selection->isFeeContract()) && ! in_array($deal->schemeOf(), [\App\Offers\DealScheme::Insurer, \App\Offers\DealScheme::OwnerDkp], true);
         $canEdit = auth()->user()?->canEditDeals();
         $contract = $contractRow ? \App\Offers\DealContract::for($deal) : null;
         // Сделка на шаге подписанного договора — покупатель и договор в шаге «Хода сделки» (`x-deal.contract-step`, 27.11.2026);
@@ -229,7 +229,7 @@
 
             return view('admin.deals.money-bill', compact('deal', 'i', 'link', 'linkState', 'pdf', 'paidBy', 'payerRow', 'payerId', 'inStep', 'withSum', 'joint', 'fee'))->render();
         };
-        // Неоплаченный подбор: способ оплаты переключателем и его содержимое (27.12.2026, `x-deal.fee-ways`). `$row` — своя строка ссылки.
+        // Неоплаченный подбор: способ оплаты строкой с меню и его содержимое (27.12.2026, `x-deal.pay-way`). `$row` — своя строка ссылки.
         $feeWays = fn ($i, ?string $row = null, bool $cash = true) => view('admin.deals.money-fee', ['deal' => $deal, 'i' => $i, 'paidBy' => $paidBy, 'row' => $row, 'cash' => $cash,
             'link' => $l = $last($i, true), 'linkState' => $l ? \App\Http\Admin\MoneyLinks::short($l)[0] : null,
             'pdf' => $i->hasPdf() ? '/work/money/invoices/'.$i->id.'/pdf'.$i->pdfStamp() : null])->render();
@@ -554,9 +554,9 @@
     {{-- Шторки «Оплатили без ссылки…» — их открывает пункт «⋯» карточки. --}}
     @foreach ($paidBy as $i)
         <div class="contents" data-controller="sheet" data-action="paid-{{ $i->id }}:open@window->sheet#open">
-            {{-- Подбор наличными — и когда выставлен счёт-договор: он отменится сам (`IssueFeeContract::forCash`). --}}
-            @php $asBill = $i->isDocument() && ! \App\Billing\Actions\IssueFeeContract::reversible($i); @endphp
-            <x-ui.sheet id="paid-{{ $i->id }}" :title="$asBill ? 'Оплата по счёту '.$i->label() : 'Оплатил наличными'">
+            {{-- Подбор — наличными и когда выставлен счёт-договор: перевод по нему находит выписка. --}}
+            @php $asBill = $i->isDocument() && ! $i->isFeeContract(); @endphp
+            <x-ui.sheet id="paid-{{ $i->id }}" :title="$asBill ? 'Оплата по счёту '.$i->label() : ($i->kind === \App\Billing\ChargeKind::Selection ? 'Оплатили подбор наличными' : 'Оплатили наличными')">
                 @if ($asBill)
                     <x-billing.pay-form :invoice="$i" :action="'/work/money/invoices/'.$i->id.'/payments'" sheet/>
                 @else

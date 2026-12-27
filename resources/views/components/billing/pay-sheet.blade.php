@@ -26,11 +26,14 @@
     $way = $only && $pick ? $pick : old('way', $pick ?? ($online ? 'link' : ($transfer ? 'transfer' : 'cash')));
     $ways = array_filter(['link' => $online ? ['По ссылке', 'Получить ссылку'] : null, 'transfer' => $transfer ? ['По счёту', 'Я оплатил'] : null, 'cash' => ['Наличными', 'Отдал наличными']]);
     $me = auth()->user();
+    // За что платят — словом в заголовке: у ТС и подбора свои шторки (27.12.2026).
+    $for = $invoices->every(fn ($i) => $i->kind === \App\Billing\ChargeKind::Selection) ? ['подбора', 'подбор'] : ($invoices->every(fn ($i) => $i->kind === \App\Billing\ChargeKind::Sale) ? ['ТС', 'ТС'] : null);
+    $title = ! $only ? 'Оплатить' : ($for ? ['link' => 'Оплата '.$for[0], 'transfer' => 'Оплата '.$for[0].' по счёту', 'cash' => 'Наличные за '.$for[1]][$way] : ['link' => 'Оплата онлайн', 'transfer' => 'Перевод по счёту', 'cash' => 'Наличными'][$way]);
     // Перевод на Р.О.С. — только с документом об оплате (04.12.2026, владелец: «обязательно платёжку должны прикладывать»): его
     // выписки у нас нет, проверяем по документу (`Payment::staffChecks`). ПРАЙМ находит выписка — документ по желанию.
     $slipNeeded = $invoices->contains(fn ($i) => $i->seller === \App\Billing\Seller::Ros);
 @endphp
-<x-ui.sheet :id="$id" :title="$only ? (['link' => 'Оплата онлайн', 'transfer' => 'Перевод по счёту', 'cash' => 'Наличными'][$way] ?? 'Оплатить') : 'Оплатить'" :open="$open">
+<x-ui.sheet :id="$id" :title="$title" :open="$open">
     <form method="post" action="{{ $action }}" enctype="multipart/form-data" class="flex flex-col gap-4" data-controller="reveal pay-amount autosubmit">
         @csrf
         @if ($only)
@@ -97,8 +100,6 @@
             <div class="fields">
                 <x-ui.field name="paid_at" id="{{ $id }}-date-cash" label="Когда отдали" type="date" :value="now()->toDateString()" max="{{ now()->toDateString() }}"/>
             </div>
-            {{-- Был счёт-договор — деньги лягут на подбор без него (`IssueFeeContract::forCash`). --}}
-            @if ($invoices->contains(fn ($i) => $i->isFeeContract()))<p class="text-sm text-ink-muted">Счёт-договор перестанет действовать</p>@endif
             <x-ui.sheet-foot>Отдал наличными</x-ui.sheet-foot>
         </div>
         @endif

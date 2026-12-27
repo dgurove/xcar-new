@@ -388,17 +388,18 @@ class Invoice extends Model implements HasMedia
 
     /**
      * Подбор ПРАЙМ счётом-договором (27.12.2026, владелец; ставит `Actions\IssueFeeContract`, меняет решение 11.12 «никогда по счёту»):
-     * договор — условиями в самом счёте, акт — после оплаты (`hasFeeAct`), ссылки на оплату у него нет.
+     * договор — условиями в самом счёте, акт — после оплаты (`hasFeeAct`). Ссылка и наличные остаются, заплатили ими — метка снимается.
      */
     public function isFeeContract(): bool
     {
         return $this->requested_at !== null && self::feeByLink($this->kind, $this->seller);
     }
 
-    /** Акт об оказании услуг подбора: счёт-договор оплачен целиком. */
+    /** Акт об оказании услуг подбора: счёт-договор оплачен целиком и только переводами. */
     public function hasFeeAct(): bool
     {
-        return $this->isFeeContract() && $this->state === InvoiceState::Paid && $this->number !== null;
+        return $this->isFeeContract() && $this->state === InvoiceState::Paid && $this->number !== null
+            && ! $this->payments()->where('source', '!=', PaymentSource::Bank)->exists();
     }
 
     /** Машина в условиях счёта-договора и в акте: «Voyah Free 2026 г.в., VIN EDAV…». */

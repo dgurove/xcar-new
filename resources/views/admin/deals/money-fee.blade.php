@@ -1,4 +1,4 @@
-{{-- Неоплаченный подбор в «Продаже» CRM (кусок `x-deal.money`): способ оплаты переключателем, под ним — его содержимое (27.12.2026, владелец).
+{{-- Неоплаченный подбор в «Продаже» CRM (кусок `x-deal.money`): способ оплаты строкой с меню, под ней — его содержимое (27.12.2026, владелец).
      `i` — счёт подбора, `link`, `linkState`, `pdf`, `paidBy` — как у `admin.deals.money-bill`; `row` — своя строка ссылки (группа «Счёт и
      подбор»), там же наличные — общей кнопкой группы (`cash` false). --}}
 @php
@@ -6,14 +6,15 @@
     $me = auth()->user();
     $contract = $i->isFeeContract();
     $takes = ($cash ?? true) && $paidBy->contains('id', $i->id);
-    $ways = IssueFeeContract::ways($i, $me, $takes);
+    $ways = IssueFeeContract::ways($i, $me, cash: $takes);
+    // В группе «Счёт и подбор» отправка и напоминание — общими кнопками под строками.
+    $group = isset($row);
+    $feeWay = (int) old('fee_contract') === $i->id || $contract ? 'bill' : 'link';
     $nudge = $i->isShownToManager() && \App\Billing\Actions\NudgeInvoice::allows($i);
 @endphp
-<x-deal.fee-ways :invoice="$i" :ways="$ways">
+<x-deal.pay-way :id="'fee-way-'.$i->id" label="Оплата подбора" :ways="$ways" :way="$feeWay">
     <x-slot:link>
-        @if ($contract)
-            <x-deal.fee-to-link :deal="$deal" :invoice="$i"/>
-        @elseif (isset($row))
+        @if ($group)
             {!! $row !!}
         @elseif (! $i->isShownToManager())
             {{-- Ссылка — строкой, как документ (18.11.2026, владелец выбрал вариант В): под названием состояние, справа «Отправить ссылку». --}}
@@ -38,8 +39,9 @@
     <x-slot:bill>
         @if ($contract)
             <div class="list">
-                <x-deal.doc-row :href="$pdf ?? \App\Http\Admin\MoneyController::url($i)" :title="trim('Счёт-договор '.($i->number ? $i->label() : ''))" name="schet.pdf" :download="(bool) $pdf"><span>{{ $i->party?->shortTitle() }}</span></x-deal.doc-row>
-                @if (! $i->isShownToManager())
+                <x-deal.fee-contract-file :deal="$deal" :invoice="$i" :href="$pdf ?? \App\Http\Admin\MoneyController::url($i)" :download="(bool) $pdf"/>
+                @if ($group)
+                @elseif (! $i->isShownToManager())
                     <x-deal.send-row :deal="$deal" :action="'/work/deals/'.$deal->id.'/invoices/'.$i->id.'/show'"/>
                 @elseif ($nudge)
                     <div class="send-under send-pair"><x-deal.nudge-sheet :deal="$deal" :invoice="$i" icon="notifications"/></div>
@@ -51,6 +53,6 @@
     </x-slot:bill>
     <x-slot:cash>
         {{-- Шторка — дата и сумма, остаток платят по ссылке (`KeepPayLink` ставит её на остаток). --}}
-        <button type="button" class="btn btn-quiet btn-s w-full" data-controller="emit" data-action="emit#send" data-emit-event-param="paid-{{ $i->id }}:open">Оплатили наличными…</button>
+        <button type="button" class="btn btn-quiet btn-s w-full" data-controller="emit" data-action="emit#send" data-emit-event-param="paid-{{ $i->id }}:open">Оплатили подбор наличными…</button>
     </x-slot:cash>
-</x-deal.fee-ways>
+</x-deal.pay-way>

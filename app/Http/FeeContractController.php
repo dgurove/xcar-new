@@ -7,13 +7,12 @@ use App\Billing\Documents\FeeActPdf;
 use App\Billing\Invoice;
 use App\Billing\PartyRules;
 use App\Billing\PayOffer;
-use App\Offers\Actions\ShowToManager;
 use App\Offers\Deal;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Подбор счётом-договором (27.12.2026, `IssueFeeContract`): выставить, перейти на ссылку, акт — одни на CRM, XCAR Pay и страницу
+ * Подбор счётом-договором (27.12.2026, `IssueFeeContract`): выставить и акт — одни на CRM, XCAR Pay и страницу
  * сделки менеджера.
  */
 class FeeContractController
@@ -49,23 +48,6 @@ class FeeContractController
         $request->session()->forget('fee-party:'.$invoice->id);
 
         return back()->with('toast', $done->isShownToManager() ? PayOffer::invoiceName($done).' в чате' : 'Счёт-договор готов, номер встанет при отправке');
-    }
-
-    /** Выбрали «По ссылке», а выставлен счёт-договор: он гаснет сам. Менеджеру — сразу «Оплатить», сотруднику — ссылка в чат менеджеру. */
-    public function link(Request $request, Deal $deal, Invoice $invoice, IssueFeeContract $issue, ShowToManager $show)
-    {
-        $this->guard($request, $deal, $invoice);
-        $staff = $request->user()->id !== $deal->buyer_id;
-        $fresh = $issue->toLink($invoice, $request->user(), tell: $staff);
-        if ($staff && ! $fresh->shown_at && ! $deal->awaitsSupplier() && ! $deal->rewardBlocks()) {
-            $show->invoice($deal, $fresh, $request->user());
-            $fresh = $fresh->fresh();
-        }
-        $link = $fresh->openLink();
-
-        // Менеджеру — сразу шторка оплаты, она и есть ответ.
-        return ! $staff && $link ? back()->with('open-link', $link->id)
-            : back()->with('toast', $staff && $fresh->shown_at ? 'Ссылка на оплату в чате' : 'Подбор по ссылке');
     }
 
     public function act(Request $request, Invoice $invoice)

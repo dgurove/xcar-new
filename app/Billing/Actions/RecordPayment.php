@@ -27,7 +27,6 @@ final class RecordPayment
         $payment = DB::transaction(function () use ($invoice, $by, $amount, $at, $source, $ref, $note, $claim) {
             // Робот эквайринга и выписки смотрит без области демо: счёт уже выбран, прятать его здесь не от кого.
             $invoice = Invoice::withoutGlobalScope('demo')->whereKey($invoice->id)->lockForUpdate()->firstOrFail();
-            $source === PaymentSource::Cash && $invoice = IssueFeeContract::forCash($invoice, $by);
             if ($invoice->state !== InvoiceState::Issued) {
                 throw ValidationException::withMessages(['amount' => 'Счёт '.mb_strtolower($invoice->state->label())]);
             }
@@ -35,6 +34,8 @@ final class RecordPayment
             if ($amount <= 0 || $amount > $invoice->remaining() + 0.005) {
                 throw ValidationException::withMessages(['amount' => 'Не больше остатка '.Money::rub($invoice->remaining())]);
             }
+            // Счёт-договор закрывают не переводом — это снова просто подбор, акта по нему нет.
+            $source !== PaymentSource::Bank && IssueFeeContract::drop($invoice);
             $row = ['invoice_id' => $invoice->id, 'party_id' => $invoice->party_id, 'amount' => $amount, 'paid_at' => Carbon::instance($at ?? now())->toDateString(), 'source' => $source, 'ref' => $ref, 'note' => $note, 'state' => PaymentState::Confirmed];
             if ($claim) {
                 $claim->update($row + ['decided_at' => now()]);
@@ -66,10 +67,6 @@ final class RecordPayment
             return [$payment, $numbered];
         });
         [$payment] = $payment;
-        // Наличные вместо счёта-договора легли на другой счёт (`IssueFeeContract::forCash`) — дальше о нём.
-        if ($payment->invoice_id !== $invoice->id) {
-            $invoice = Invoice::withoutGlobalScope('demo')->findOrFail($payment->invoice_id);
-        }
         PaymentRecorded::dispatch($invoice->fresh(), $by);
         // Просили оплатить (`Chats\Needs`) — счёт оплачен, и других неоплаченных счетов у сделки нет: в чат «Оплата получена».
         // По ссылке — только отметка: о каждой такой оплате пишет `Chats\Listeners\AnswerPaidLink`.
@@ -78,7 +75,7 @@ final class RecordPayment
             && ! $fresh->deal->issuedInvoices()->where('state', InvoiceState::Issued)->exists()) {
             \App\Chats\Needs::done($fresh->deal, \App\Chats\Needs::PAY, $by,
                 // Счёт-договор: «Оплата получена» и акт шлёт `Chats\Listeners\SendFeeAct`.
-                $source === PaymentSource::Acquiring || $fresh->isFeeContract() ? null : 'Оплата получена: '.Money::rub($fresh->paid));
+                $source === PaymentSource::Acquiring || $fresh->hasFeeAct() ? null : 'Оплата получена: '.Money::rub($fresh->paid));
         }
 
         return $payment;

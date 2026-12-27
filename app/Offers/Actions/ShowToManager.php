@@ -93,7 +93,8 @@ final class ShowToManager
         if (! $deal->buyer || ! self::chats($invoice)) {
             return;
         }
-        $link = $invoice->openLink();
+        // Счёт-договор уходит файлом: ссылка на подбор стоит в сделке рядом.
+        $link = $invoice->isFeeContract() ? null : $invoice->openLink();
         $turn = $deal->offer?->chatOpenFor($deal->buyer) ? StepAsk::claim($deal) : null;
         $text = self::chatText($invoice, $link, $turn);
         rescue(function () use ($deal, $invoice, $text, $turn) {
@@ -105,7 +106,7 @@ final class ShowToManager
         }, report: true);
     }
 
-    /** Менеджер счёт уже видит, а документ сменился (ссылка стала счётом-договором, `IssueFeeContract`) — PDF сообщением в чат. */
+    /** Менеджер счёт уже видит, а документ сменился (к ссылке выставили счёт-договор, `IssueFeeContract`) — PDF сообщением в чат. */
     public function resend(Invoice $invoice): void
     {
         $this->toChat($invoice->deal, $invoice);

@@ -2,10 +2,6 @@
 
 namespace App\Billing\Actions;
 
-use App\Billing\Acquiring\AcquiringPayment;
-use App\Billing\Acquiring\Actions\CancelPayLink;
-use App\Billing\Acquiring\Actions\EnsurePayLink;
-use App\Billing\Acquiring\SbpLink;
 use App\Billing\Charge;
 use App\Billing\Invoice;
 use App\Billing\InvoiceState;
@@ -34,34 +30,29 @@ use Illuminate\Validation\ValidationException;
  * (`Documents\FeeActPdf`). Только ИП и организации: они платят со своего расчётного счёта, чек не нужен (54-ФЗ, ст. 2 п. 9); у
  * физлица и самозанятого остаются ссылка и наличные.
  *
- * Счёт подбора ПРАЙМ тот же: признак — `requested_at`, заказчик — `party_id`. Ссылка гаснет (не заплатили бы дважды). Менеджер счёт
- * уже видит — номер сразу и PDF ему в чат, иначе — при «Отправить менеджеру». Сумма сменилась — `SyncDealInvoices::slot` ставит
+ * Счёт подбора ПРАЙМ тот же: признак — `requested_at`, заказчик — `party_id`. Ссылка и наличные остаются: долг один, что оплатили
+ * первым, то его и закрыло (владелец: «какая там разница, действует счёт, не действует»). Оплатили не по счёту — признак снимается
+ * (`drop`). Плательщика сменили — новый номер. Менеджер счёт уже видит — номер сразу и PDF ему в чат, иначе — при «Отправить менеджеру». Сумма сменилась — `SyncDealInvoices::slot` ставит
  * новый такой же. Выставляют сотрудники и сам менеджер, когда ссылка уже у него.
  */
 final class IssueFeeContract
 {
-    /** По ссылке ещё могут заплатить: счёт-договор рядом дал бы оплатить дважды. */
-    public const PAYING = 'По ссылке ещё могут заплатить, счёт можно выставить примерно через час';
-
     /** Чтение карточки файлом идёт в самом запросе: предел запроса 30 с (`octane.max_execution_time`), реестру и чтению — вместе меньше. */
     private const REGISTRY_SECONDS = 7;
 
-    public function __construct(private CancelPayLink $cancel, private EnsurePayLink $ensure, private ShowToManager $show, private VoidInvoice $void, private IssueInvoice $issue) {}
+    public function __construct(private ShowToManager $show) {}
 
     /**
-     * Способы оплаты подбора этому человеку — переключателем над оплатой (`x-deal.fee-ways`): по ссылке, счётом-договором, наличными.
+     * Способы оплаты подбора этому человеку — строкой «Способ оплаты» (`x-deal.pay-way`). Способы друг друга не отменяют: долг один, что
+     * оплатили первым, то его и закрыло.
      *
      * @return array<string, string>
      */
-    public static function ways(Invoice $invoice, User $user, bool $cash = true): array
+    public static function ways(Invoice $invoice, User $user, bool $link = true, bool $cash = true): array
     {
-        // По счёту-договору уже платят (или менеджеру его не сменить) — выбирать нечего.
-        if ($invoice->isFeeContract() && ! (self::reversible($invoice) && self::allows($invoice, $user))) {
-            return ['bill' => 'По счёту'];
-        }
-        $bill = self::allows($invoice, $user) && ($invoice->isFeeContract() || in_array(self::blocked($invoice), [null, self::PAYING], true));
+        $bill = $invoice->isFeeContract() || self::offered($invoice, $user);
 
-        return array_filter(['link' => 'По ссылке', 'bill' => $bill ? 'По счёту' : null, 'cash' => $cash ? 'Наличными' : null]);
+        return array_filter(['link' => $link ? 'СБП или картой' : null, 'bill' => $bill ? 'По счёту на ИП или ООО' : null, 'cash' => $cash ? 'Наличными' : null]);
     }
 
     /** Показывать ли «Выставить счёт…» этому человеку. */
@@ -83,31 +74,12 @@ final class IssueFeeContract
 
         return match (true) {
             ! $deal?->buyer_id || ! Invoice::feeByLink($invoice->kind, $invoice->seller) || $invoice->direction !== 'issued' || $invoice->state !== InvoiceState::Issued => 'Счёт на эту оплату уже не выставить',
-            $invoice->isFeeContract() => 'Счёт-договор уже выставлен',
             $invoice->paid > 0 => 'Часть подбора уже оплачена',
             $invoice->claims()->exists() => 'Об оплате уже сообщили, сначала её нужно проверить',
-            self::paying($invoice) => self::PAYING,
             $deal->awaitsSupplier() && ! $invoice->shown_at => ShowToManager::SUPPLIER_FIRST,
             $deal->rewardBlocks() && ! $invoice->shown_at => ShowToManager::REWARD_FIRST,
             default => null,
         };
-    }
-
-    /** Сменить способ можно, пока по счёту-договору не платили. */
-    public static function reversible(Invoice $invoice): bool
-    {
-        return $invoice->isFeeContract() && $invoice->state === InvoiceState::Issued && $invoice->paid <= 0 && ! $invoice->claims()->exists();
-    }
-
-    /**
-     * По ссылке ещё могут заплатить: банк попытку не закрыл (ЮKassa держит страницу около часа, шлюз Сбера — полчаса; статус сводит
-     * `acquiring:sync`). У QR-наклейки страницы банка нет, её попытка ждёт выписку дни — считаем только свежую. Всё же заплатили позже —
-     * деньги лягут на подбор, а счёт-договор погаснет (`SettleAcquiring`).
-     */
-    private static function paying(Invoice $invoice): bool
-    {
-        return AcquiringPayment::whereIn('link_id', $invoice->payLinks()->select('id'))->whereIn('status', ['pending', 'waiting_for_capture'])
-            ->where(fn ($q) => $q->where('provider', '!=', app(SbpLink::class)->name())->orWhere('created_at', '>=', now()->subMinutes(AcquiringPayment::FRESH_MINUTES)))->exists();
     }
 
     /**
@@ -215,12 +187,13 @@ final class IssueFeeContract
             if ($party->invoiceGaps()) {
                 throw ValidationException::withMessages(['payer' => 'Осталось заполнить данные плательщика']);
             }
-            // Номер прежнего счёта на подбор (до 18.11.2026) — его дня и на другого плательщика: у счёта-договора свой, днём отправки.
+            // Тот же плательщик — счёт у него уже есть.
+            if ($invoice->isFeeContract() && $invoice->party_id === $party->id) {
+                return null;
+            }
+            // Прежний номер — другого плательщика или счёта до 18.11.2026: у этого счёта свой, днём отправки.
             $invoice->forceFill(['requested_at' => now(), 'requested_by' => $by->id, 'party_id' => $party->id, 'number' => null, 'code' => null])->save();
             Charge::where('invoice_id', $invoice->id)->update(['party_id' => $party->id]);
-            foreach ($invoice->payLinks()->get() as $link) {
-                ($this->cancel)($link, $by);
-            }
             if ($invoice->isShownToManager()) {
                 Numbering::assign($invoice);
             }
@@ -229,6 +202,9 @@ final class IssueFeeContract
 
             return $invoice;
         });
+        if (! $done) {
+            return $invoice->fresh(['deal.offer', 'deal.buyer', 'party']);
+        }
         if ($done->isShownToManager()) {
             $this->show->resend($done);
         }
@@ -241,55 +217,19 @@ final class IssueFeeContract
     }
 
     /**
-     * Выбрали другой способ, по ссылке или наличными: счёт-договор перестаёт действовать сам (27.12.2026, владелец: отдельная кнопка
-     * «Вернуть ссылку» — «костыль», способ выбирают переключателем). Номера ещё нет — тот же счёт снова без документа; номер был
-     * (документ у людей на руках) — счёт-договор аннулирован, вместо него новый подбор на ту же сумму. Новый встаёт раньше, чем гаснет
-     * прежний, и берёт его сроки и «показан»: ход, часы шага и просрочка не начинаются заново. `$tell` — ссылку менеджеру в чат.
+     * Подбор оплатили ссылкой или наличными, а не переводом по счёту-договору: договора по нему нет (он заключается оплатой счёта) —
+     * тот же счёт снова без документа, плательщик — менеджер, акта не будет. Зовёт `RecordPayment` под замком счёта, до записи оплаты.
+     * По счёту уже приходили деньги — он остаётся документом.
      */
-    public function toLink(Invoice $invoice, User $by, bool $tell = false): Invoice
+    public static function drop(Invoice $invoice): void
     {
-        $fresh = DB::transaction(function () use ($invoice, $by) {
-            $invoice = Invoice::withoutGlobalScope('demo')->whereKey($invoice->id)->lockForUpdate()->firstOrFail();
-            if (! $invoice->isFeeContract()) {
-                return $invoice;
-            }
-            if (! self::reversible($invoice)) {
-                throw ValidationException::withMessages(['payer' => 'По счёту-договору уже платили']);
-            }
-            $deal = $invoice->deal;
-            $party = Party::forUser($deal->buyer);
-            $name = PayOffer::invoiceName($invoice);
-            if ($invoice->number) {
-                $lines = $invoice->charges()->whereNull('voided_at')->get()->map(fn (Charge $c) => ['title' => $c->title, 'qty' => $c->qty, 'unit' => $c->unit, 'price' => $c->price, 'kind' => $c->kind->value])->all();
-                $next = ($this->issue)($party, $by, 'issued', $invoice->kind, $invoice->due_at, lines: $lines, dealId: $deal->id, offerId: $invoice->offer_id, seller: $invoice->seller, vatRate: $invoice->vat_rate);
-                $next->forceFill($invoice->only(['shown_at', 'shown_by', 'overdue_at', 'reminded_at', 'nudged_at', 'nudge_at']))->save();
-                ($this->void)($invoice, $by, 'Выбрали другой способ оплаты');
-                $invoice = $next;
-            } else {
-                $invoice->forceFill(['requested_at' => null, 'requested_by' => null, 'party_id' => $party->id])->save();
-                Charge::where('invoice_id', $invoice->id)->update(['party_id' => $party->id]);
-            }
-            ($this->ensure)($invoice);
-            $deal->offer->log(OfferEventType::Note, $by, ['text' => $name.' отменён, выбрали другой способ оплаты']);
-
-            return $invoice->fresh(['deal.offer', 'deal.buyer', 'party']);
-        });
-        if ($tell && $fresh->shown_at) {
-            $this->show->resend($fresh);
+        if (! $invoice->isFeeContract() || $invoice->paid > 0) {
+            return;
         }
-        self::refresh($fresh);
-
-        return $fresh;
-    }
-
-    /** Наличными по счёту-договору не платят: он гаснет, деньги ложатся на подбор без документа (`RecordPayment`, `ClaimPayment`). */
-    public static function forCash(Invoice $invoice, User $by): Invoice
-    {
-        if ($invoice->isFeeContract() && ! self::reversible($invoice)) {
-            throw ValidationException::withMessages(['amount' => 'По счёту-договору уже платили, остаток тоже по нему']);
-        }
-
-        return $invoice->isFeeContract() ? app(self::class)->toLink($invoice, $by) : $invoice;
+        $party = $invoice->deal?->buyer ? Party::forUser($invoice->deal->buyer)->id : $invoice->party_id;
+        $invoice->forceFill(['requested_at' => null, 'requested_by' => null, 'party_id' => $party])->save();
+        $invoice->unsetRelation('party');
+        Charge::where('invoice_id', $invoice->id)->update(['party_id' => $party]);
     }
 
     private static function refresh(Invoice $invoice): void

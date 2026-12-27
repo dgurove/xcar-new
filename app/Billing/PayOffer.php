@@ -38,10 +38,10 @@ final class PayOffer
         return $links->count() === 1 ? $links->first() : null;
     }
 
-    /** Будет ли у счёта ссылка на оплату, когда его отправят (сейчас или после отправки). */
+    /** Платят ли прежде всего ссылкой (сейчас или после отправки). У счёта-договора она тоже есть, но зовём его счётом. */
     public static function linked(Invoice $i): bool
     {
-        return PayLink::linkable($i);
+        return PayLink::linkable($i) && ! $i->isFeeContract();
     }
 
     /** За что платят — родительным, после «оплату»: «подбора», «ТС». */

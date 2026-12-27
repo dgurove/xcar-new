@@ -30,7 +30,6 @@ final class ClaimPayment
         Nav::forgetStaffCounts();
         $payment = DB::transaction(function () use ($invoice, $by, $amount, $at, $slip, $ref, $source) {
             $invoice = Invoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
-            $source === PaymentSource::Cash && $invoice = IssueFeeContract::forCash($invoice, $by);
             if ($invoice->state !== InvoiceState::Issued || $invoice->isOwed()) {
                 throw ValidationException::withMessages(['amount' => 'Счёт '.mb_strtolower($invoice->state->label())]);
             }
