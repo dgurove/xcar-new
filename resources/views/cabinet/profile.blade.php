@@ -143,7 +143,7 @@
             <x-telegram.row/>
 
             <button type="button" class="row w-full text-left" hidden data-pwa-target="install" data-action="pwa#install">
-                <x-ui.row-icon name="download" size="s"/>
+                <x-ui.row-icon name="home-screen" size="s"/>
                 <span class="min-w-0 flex-1">Установить приложение</span>
             </button>
         </div>

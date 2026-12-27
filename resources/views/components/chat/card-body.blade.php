@@ -1,16 +1,12 @@
-{{-- Содержимое карточки чата сделки — как диалог в списке мессенджера: слева значок (аватар собеседника с пузырём или
-     пузырь), имя, время, последнее сообщение, у непрочитанного — счётчик; переписки нет — «Сообщений пока нет». Одно на
+{{-- Содержимое карточки чата сделки — как диалог в списке мессенджера: слева аватар собеседника с пузырём в углу,
+     имя, время, последнее сообщение, у непрочитанного — счётчик; переписки нет — «Сообщений пока нет». Одно на
      сторону менеджера (`cabinet.deals.chat-card`, «Чат с XCAR») и сотрудника (`x-deal.chat-card`, менеджер сделки) —
-     11.11.2026: было две копии разметки. user — аватар собеседника; без него — значок пузыря (лаймовый у непрочитанного). --}}
+     11.11.2026: было две копии разметки. user — собеседник; без него — знак XCAR, как у администрации в «Чатах» (27.12.2026, владелец: «логичнее аватарку, а не иконку чата»). --}}
 @props(['chat', 'title', 'unread' => 0, 'user' => null])
-@if ($user)
-    <span class="deal-chat-avatar">
-        <x-chat.avatar :user="$user" :size="44"/>
-        <span class="deal-chat-bubble"><x-ui.icon name="chat" class="size-full"/></span>
-    </span>
-@else
-    <x-ui.row-icon name="chat" :tone="$unread ? 'accent' : 'plain'"/>
-@endif
+<span class="deal-chat-avatar">
+    <x-chat.avatar :user="$user" :size="44"/>
+    <span class="deal-chat-bubble"><x-ui.icon name="chat" class="size-full"/></span>
+</span>
 <span class="min-w-0 flex-1">
     <span class="flex items-baseline gap-2">
         <span class="truncate">{{ $title }}</span>

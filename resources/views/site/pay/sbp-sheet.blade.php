@@ -42,7 +42,7 @@
         <div class="pay-wait-missed" data-pay-target="missed" data-controller="qr-file" data-qr-file-name-value="QR оплаты по СБП.png" hidden>
             <span class="pay-wait-q">Приложение не открывается?</span>
             <span class="qr" role="img" aria-label="QR-код оплаты по СБП" data-pay-target="saveQr"></span>
-            <button type="button" class="pay-wait-save" data-action="qr-file#save"><x-ui.icon name="download" class="size-[17px]"/>Скачать QR-код</button>
+            <x-ui.download label="Скачать QR-код" class="mt-1" data-action="qr-file#save"/>
         </div>
         <button type="button" class="pay-wait-other" data-action="pay#banks"><span>Другой банк</span><x-ui.chevron/></button>
     </div>

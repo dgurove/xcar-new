@@ -6,15 +6,11 @@ import { IOS } from '../lib/ios';
 // await, иначе Safari теряет жест. В share только files — с текстом мессенджеры теряют файл. Листа нет (ПК) — «Отправить»
 // прячется.
 export default class extends Controller {
-    static targets = ['share', 'download'];
-    static values = { name: String, main: Boolean, png: String };
+    static targets = ['share'];
+    static values = { name: String, png: String };
 
     connect() {
-        // Листа нет — «Скачать QR» остаётся одна и становится главной, если в шторке нет своей главной.
-        if (this.hasShareTarget && !navigator.share) {
-            this.shareTarget.hidden = true;
-            if (this.mainValue) this.downloadTarget.classList.replace('btn-quiet', 'btn-accent');
-        }
+        if (this.hasShareTarget && !navigator.share) this.shareTarget.hidden = true;
     }
 
     file() {

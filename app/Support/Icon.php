@@ -360,7 +360,8 @@ enum Icon: string
             self::Unfold => 'chevron.down',
             self::Up => 'chevron.up',
             self::Down => 'chevron.down',
-            self::Pull, self::Desc => 'arrow.down',
+            // «Скачать» — простой стрелкой: в квадратике её путали с «Поделиться» (27.12.2026, владелец).
+            self::Pull, self::Desc, self::Download => 'arrow.down',
             self::More => 'ellipsis',
             self::OpenIn => 'arrow.up.forward.app',
             self::Out, self::Release => 'arrow.up.right',
@@ -383,7 +384,6 @@ enum Icon: string
             self::Copy => 'document.on.document',
             self::Share => 'square.and.arrow.up',
             self::HomeScreen => 'plus.app',
-            self::Download => 'square.and.arrow.down',
             self::Print => 'printer',
             self::Attach => 'paperclip',
             self::Retry => 'arrow.clockwise',

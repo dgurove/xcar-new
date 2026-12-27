@@ -35,7 +35,7 @@ export const ICONS = {
     'copy': ['i-document-on-document-s94', '0 0 34.57 34.57'],
     'share': ['i-square-and-arrow-up-s96', '0 0 33.85 33.85'],
     'home-screen': ['i-plus-app-s103', '0 0 31.55 31.55'],
-    'download': ['i-square-and-arrow-down-s98', '0 0 33.16 33.16'],
+    'download': ['i-arrow-down-s85', '0 0 38.24 38.24'],
     'print': ['i-printer-s102', '0 0 31.86 31.86'],
     'attach': ['i-paperclip-s96', '0 0 33.85 33.85'],
     'retry': ['i-arrow-clockwise-s94', '0 0 34.57 34.57'],

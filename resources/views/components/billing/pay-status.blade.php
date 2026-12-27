@@ -86,7 +86,7 @@
                 @elseif ($link->payer_email)
                     <div class="list"><div class="row"><span class="shrink-0 text-ink-muted">Чек</span><span class="min-w-0 flex-1 truncate text-right">{{ $link->payer_email }}</span></div></div>
                 @endif
-                <x-billing.pay-qr :link="$link" :main="false"/>
+                <x-billing.pay-qr :link="$link"/>
                 <x-ui.share-link :url="$link->url()" :title="$link->title()" :text="$text" editable :rows="5"/>
                 <x-billing.link-attempts :link="$link"/>
                 @if ($live)

@@ -8,6 +8,7 @@
 import { Zoom, PAD } from './zoom';
 import { fileName } from './share';
 import { fileIcon } from '../lib/file-icon';
+import { icon } from '../lib/icon';
 import { loading, readAll } from './loading';
 
 const ATTACHMENT = /\/mail\/attachments\/\d+\/?$/;
@@ -385,7 +386,8 @@ function card(box, item, hooks = {}, note = null, retry = false) {
         b.addEventListener('click', () => hooks.retry());
         wrap.append(b);
     } else if (!note) {
-        const a = el('a', 'btn btn-quiet btn-s mt-2', 'Скачать');
+        const a = el('a', 'btn btn-accent btn-s mt-2 gap-1.5', 'Скачать');
+        a.insertAdjacentHTML('afterbegin', icon('download', 'size-4'));
         a.href = item.url;
         a.setAttribute('download', '');
         a.dataset.controller = 'file';

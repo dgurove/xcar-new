@@ -38,7 +38,7 @@
                 <div class="order-1 min-w-0">@include('cabinet.deals.step', ['carCard' => $carCard])</div>
             @endif
             @if ($carCard)<div class="order-1 min-w-0">@include('cabinet.deals.car-card')</div>@endif
-            <div class="order-1 min-w-0">@include('cabinet.deals.receipt-card')</div>
+            <div class="order-3 min-w-0">@include('cabinet.deals.receipt-card')</div>
             @if ($deal->buyer_asked_at && $deal->isLive())<x-deal.buyer-ask-sheet :deal="$deal"/>@endif
             @include('cabinet.deals.buyer-draft')
             @include('cabinet.deals.path', ['class' => 'order-5'])
@@ -57,10 +57,10 @@
 
         <aside class="contents lg:sticky lg:top-[calc(var(--stick-top)+1rem)] lg:col-start-2 lg:row-start-1 lg:flex lg:flex-col lg:gap-4 lg:self-start">
             {{-- Чат — как диалог мессенджера, а не кнопкой в заголовке (06.10.2026, владелец): на ПК первым в боковой
-                 колонке, на телефоне — самым верхом, над задачей. --}}
-            {{-- На телефоне — под задачей (10.11.2026, владелец: «пишут в чат, а не кнопку жмут»: чат стоял над делом). --}}
-            @if ($offer->chatOpenFor(auth()->user()))<div class="order-1 min-w-0">@include('cabinet.deals.chat-card')</div>@endif
-            <x-offer.my-note :offer="$offer" class="order-3 min-w-0"/>
+                 колонке, на телефоне — под задачей (10.11.2026, владелец: «пишут в чат, а не кнопку жмут»: чат стоял над делом) и
+                 над деньгами (27.12.2026: «обычно чат сверху, а не под оплатой»). --}}
+            @if ($offer->chatOpenFor(auth()->user()))<div class="order-2 min-w-0">@include('cabinet.deals.chat-card')</div>@endif
+            <x-offer.my-note :offer="$offer" class="order-4 min-w-0"/>
             <x-offer.facts :offer="$offer" :full="true" class="order-7"/>
             @if ($docs->isNotEmpty())
                 <section class="order-8 min-w-0">
