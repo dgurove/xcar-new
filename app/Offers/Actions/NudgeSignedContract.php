@@ -19,7 +19,7 @@ final class NudgeSignedContract
     {
         $chat = app(OpenChat::class)($deal->offer, $deal->buyer, greet: false);
         app(PlatformMessage::class)($chat, 'Нужно фото подписанного договора купли-продажи: '.$deal->offer->title()
-            .', кнопка «Приложить подписанный» в сделке', ask: \App\Chats\Needs::SIGNED);
+            .', кнопка «Приложить подписанный договор» в сделке', ask: \App\Chats\Needs::SIGNED);
         // Неделя автоматического напоминания (`RemindStalled`) — от этого.
         $deal->offer->position(Track::Sale)?->update(['reminded_at' => now()]);
         $deal->offer->log(OfferEventType::Note, $by, ['text' => 'Напомнили менеджеру приложить подписанный договор']);

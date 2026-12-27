@@ -1,9 +1,9 @@
-{{-- Платёжка поставщику строкой блока «Поставщику» (16.11.2026): пока шаг оплаты ждёт документ — «Платёжка — Приложить ›» (шторка
-     `x-deal.payment-proof-sheet`, та же, что в шаге; приложили — «Оплата приложена, шаг пройден»); после — файлом PDF для поставщика
+{{-- Платёжка поставщику строкой блока «Поставщику» (16.11.2026): пока шаг оплаты ждёт документ — «Приложить за менеджера» (`x-deal.pay-doc`,
+     та же, что в шаге; приложили — «Оплата приложена, шаг пройден»); после — файлом PDF для поставщика
      с тем, что дальше («ждём подтверждения», «оплачено»). Ждёт из `supplier-rows`: $deal, $proofOpen, $proofReq, $proofFiles,
      $proofSent, $proofState. --}}
 @if ($proofOpen)
-    <div class="send-under"><x-deal.payment-proof-sheet :id="'payment-proof-card-'.$deal->id" :deal="$deal" :requirement="$proofReq" :label="$proofFiles->isEmpty() ? 'Приложить документ об оплате' : 'Приложить ещё документ об оплате'"/></div>
+    <div class="send-under"><x-deal.pay-doc :id="'payment-proof-card-'.$deal->id" :url="'/work/deals/'.$deal->id.'/payment-proof/doc'" :fields="['pass' => '1']" :deal="$deal" staff :more="$proofFiles->isNotEmpty()" :label="$proofFiles->isEmpty() ? 'Приложить документ об оплате' : null"/></div>
 @elseif ($proofSent)
     <x-deal.doc-row :href="'/work/deals/'.$deal->id.'/payment-proof.pdf'" title="Документ об оплате" :name="\App\Offers\Documents\PaymentProofPdf::fileName($deal)">
         @if ($proofState)<span @class(['text-open' => str_starts_with($proofState, 'оплачено')])>{{ $proofState }}</span>@endif

@@ -755,7 +755,7 @@
                                     @endforeach
                                     @if ($proofFiles->isNotEmpty() && ! $feeStep)<a href="/work/deals/{{ $deal->id }}/payment-proof.pdf" target="_blank" class="step-check-link step-check-link--plain" data-doc="pdf" data-doc-name="Документ об оплате">PDF для страховой</a>@endif
                                     {{-- «Приложить за менеджера» — серой кнопкой одним видом с заявкой (05.12.2026, владелец: лаймовый «+» и скрепка рядом — «бред»). --}}
-                                    @if ($proofFor && ! $slipPay)<div class="claim-acts"><x-deal.payment-proof-sheet :id="'payment-proof-'.$position->id" :deal="$deal" :requirement="$req" :label="$proofFiles->isEmpty() ? 'Приложить за менеджера' : 'Приложить ещё за менеджера'"/></div>@endif
+                                    @if ($proofFor && ! $slipPay)<div class="claim-acts"><x-deal.pay-doc :id="'payment-proof-'.$position->id" :url="'/work/deals/'.$deal->id.'/payment-proof/doc'" :fields="['pass' => '1']" :deal="$deal" staff :more="$proofFiles->isNotEmpty()"/></div>@endif
                                 </x-route.step-check>
                             @endif
                             @if ($slipBill)

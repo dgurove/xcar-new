@@ -100,18 +100,16 @@
             </div>
         @endif
         {{-- Подписанный — кнопкой словами, а не скрепкой в строке (19.11.2026, владелец: «тупо иконка скрепки — непонятно»): до отправки —
-             серой во всю ширину под выбором (подписали вне системы), после — лаймовой рядом с «Отозвать». «Отозвать» — по своей
-             ширине, остальное — подписанному: поровну на телефоне «Приложить подписанный» вылезал за кнопку (23.11.2026). --}}
+             под выбором (подписали вне системы), после — над «Отозвать», обе во всю ширину. --}}
         @if (! $sent && $canAttach && $staff)
             <div class="send-under"><x-deal.attach-signed :deal="$deal" :base="$base"/></div>
         @elseif ($sent && ($canAttach || $canRecall))
             <div class="send-under send-pair">
-                @if ($canAttach)<x-deal.attach-signed :deal="$deal" :base="$base" label="Приложить подписанный" primary/>@endif
+                @if ($canAttach)<x-deal.attach-signed :deal="$deal" :base="$base"/>@endif
                 @if ($canRecall)
                     <form method="post" action="{{ $base }}/contract/recall" class="contents" data-turbo-confirm="Отозвать {{ mb_strtolower(mb_substr($title, 0, 1)).mb_substr($title, 1) }}? Менеджер перестанет его видеть{{ $edited ? ', заполненный файл удалится' : '' }}">
                         @csrf
-                        {{-- Одна — во всю ширину, как кнопки шага; рядом с «Приложить подписанный» — по своей ширине. --}}
-                        <button type="submit" @class(['btn btn-quiet btn-s', '!flex-none !px-4' => $canAttach])>Отозвать</button>
+                        <button type="submit" class="btn btn-quiet btn-s w-full">Отозвать</button>
                     </form>
                 @endif
             </div>

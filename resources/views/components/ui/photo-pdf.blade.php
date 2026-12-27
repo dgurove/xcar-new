@@ -11,16 +11,16 @@
      объединяются в один PDF — хочу акт отдельно»): выбрано больше одного — сегмент «Одним файлом | Отдельными файлами», отдельными —
      у каждого файла своё название (у файла — его имя), каждый уходит своим документом тем же адресом. Там, где документ один
      (документ об оплате, скан оригинала), его нет. `inputId` — id поля выбора: пункт меню `<label for>` в другом месте открывает
-     тот же выбор («Приложить ещё» в «⋯» документа об оплате, `x-deal.slip-row`). Кнопка — `x-ui.attach` (`primary`, `foot`); `button` — свой
+     тот же выбор («Приложить ещё» в «⋯» документа об оплате, `x-deal.slip-row`). Кнопка — `x-ui.attach`; `button` — свой
      вид, где это не «Приложить» (камера, инструмент письма, круглое действие). Слот `with` — поля в шторке, что уходят вместе с файлом. --}}
 @props(['id', 'url', 'name' => '', 'chips' => [], 'kind' => null, 'stage' => null, 'vehicle' => null, 'append' => null, 'label' => 'Из фото',
-    'button' => null, 'primary' => false, 'foot' => false, 'with' => null, 'always' => false, 'title' => 'Документ из фото', 'icon' => 'camera', 'word' => false, 'fields' => [], 'split' => false, 'inputId' => null])
+    'button' => null, 'with' => null, 'always' => false, 'title' => 'Документ из фото', 'icon' => 'camera', 'word' => false, 'fields' => [], 'split' => false, 'inputId' => null])
 @php $accept = 'image/*,.heic,.heif,.pdf'.($word ? ',.doc,.docx' : ''); @endphp
 <span class="contents" data-controller="sheet photo-pdf" data-photo-pdf-url-value="{{ $url }}" data-photo-pdf-name-value="{{ $name }}" @if ($word) data-photo-pdf-word-value="true" @endif @if ($split) data-photo-pdf-split-value="true" @endif
       @if ($fields) data-photo-pdf-fields-value="{{ json_encode($fields) }}" @endif
       @if ($kind) data-photo-pdf-kind-value="{{ $kind }}" @endif @if ($stage) data-photo-pdf-stage-value="{{ $stage }}" @endif @if ($vehicle) data-photo-pdf-vehicle-value="{{ $vehicle }}" @endif @if ($append) data-photo-pdf-append-value="{{ $append }}" @endif {{ $attributes }}>
     @if ($button === null)
-        <x-ui.attach :label="$label" :primary="$primary" :foot="$foot"><input type="file" accept="{{ $accept }}" multiple class="sr-only" data-action="change->photo-pdf#add" @if ($inputId) id="{{ $inputId }}" @endif></x-ui.attach>
+        <x-ui.attach :label="$label"><input type="file" accept="{{ $accept }}" multiple class="sr-only" data-action="change->photo-pdf#add" @if ($inputId) id="{{ $inputId }}" @endif></x-ui.attach>
     @else
     <label class="{{ $button }} cursor-pointer" aria-label="{{ $label ?: $title }}" title="{{ $label ?: $title }}">
         @if (isset($trigger))

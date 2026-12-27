@@ -10,10 +10,10 @@
     $more = $p?->slip() !== null;
 @endphp
 @if ($can)
-    <x-ui.photo-pdf :id="$prefix.'slip-'.$invoice->id.'-'.($p?->id ?? 'new')" :url="'/work/money/invoices/'.$invoice->id.'/slip'" :fields="$p ? ['payment' => (string) $p->id] : []"
-        title="Документ об оплате" :input-id="$inputId" :name="'Документ об оплате '.($invoice->deal?->offer?->title() ?? '')"
-        :label="$label ?? ($more ? 'Приложить ещё' : 'Приложить за менеджера')"
-        :button="$button" icon="attach" always {{ $attributes }}>
-        @isset($trigger)<x-slot:trigger>{{ $trigger }}</x-slot:trigger>@endisset
-    </x-ui.photo-pdf>
+    <x-deal.pay-doc :id="$prefix.'slip-'.$invoice->id.'-'.($p?->id ?? 'new')" :url="'/work/money/invoices/'.$invoice->id.'/slip'" :deal="$invoice->deal" staff :more="$more"
+        :label="$label" :fields="$p ? ['payment' => (string) $p->id] : []" :input-id="$inputId" :button="$button" icon="attach" always {{ $attributes }}>
+        @isset($trigger)
+            <x-slot:trigger>{{ $trigger }}</x-slot:trigger>
+        @endisset
+    </x-deal.pay-doc>
 @endif

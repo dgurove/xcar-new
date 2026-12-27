@@ -52,8 +52,6 @@
         };
     };
     $nums = fn (float $v) => Money::nums($v, fmod($v, 1) ? 2 : 0);
-    // Шаг договора: подписанный — главной кнопкой (приложенный закрывает шаг сам, `MarkContractSigned`).
-    $signStep = $live && $requirement?->asks === \App\Workflow\Asks::Document && $requirement->stage?->aboutContract() && ! $requirement->stage->isPayStep();
     $signedFiles = \App\Offers\Documents\SignedContractPdf::files($deal);
     // Альфа (ПРАЙМ / Р.О.С.): договор — после подтверждённой оплаты, до неё строки договора нет.
     $contractRow = $deal->hasContract() && ! $deal->contractAfterPay();
@@ -151,17 +149,16 @@
                                 @endif
                             </div>
                             @if ($carPay && $cityGap)
-                                <div class="sheet-foot"><x-ui.attach label="Приложить документ об оплате" foot disabled/></div>
+                                <div class="sheet-foot"><x-ui.attach label="Приложить документ об оплате" disabled/></div>
                             @elseif ($carPay)
                                 {{-- «Приложить» одним документом (24.11.2026, `x-ui.photo-pdf`): фото и файлы — одно платёжное поручение
                                      чеком «я оплатил» на сумму поля (`MoneyController::payDoc`). --}}
                                 <div class="sheet-foot">
-                                    <x-ui.photo-pdf :id="'slip-'.$sale->id" :url="$payTo.'/doc'" :fields="['invoice' => (string) $sale->id]" title="Документ об оплате" :name="'Документ об оплате '.$deal->offer->title()"
-                                        :label="$slipMore ? 'Приложить ещё документ' : 'Приложить документ об оплате'" foot>
+                                    <x-deal.pay-doc :id="'slip-'.$sale->id" :url="$payTo.'/doc'" :fields="['invoice' => (string) $sale->id]" :deal="$deal" :more="$slipMore">
                                         @if ($carOwes)
                                             <x-slot:with><x-ui.field name="amount" :id="'slip-'.$sale->id.'-amount'" label="Сумма, ₽" :value="$nums($left($sale))" data-digits-decimals-value="2"/></x-slot:with>
                                         @endif
-                                    </x-ui.photo-pdf>
+                                    </x-deal.pay-doc>
                                 </div>
                             @endif
                         @elseif ($supplierDocs)
@@ -190,18 +187,16 @@
                                 <div>@include('cabinet.deals.exits', ['exits' => $deal->managerExits($requirement->stage)])</div>
                             @endif
                             @if ($supplierStep && $cityGap)
-                                <div class="sheet-foot"><x-ui.attach label="Приложить документ об оплате" foot disabled/></div>
+                                <div class="sheet-foot"><x-ui.attach label="Приложить документ об оплате" disabled/></div>
                             @elseif ($supplierStep)
                                 <div class="sheet-foot">
-                                    <x-ui.photo-pdf :id="'supplier-proof-'.$deal->id" :url="'/deals/'.$deal->id.'/files/doc'" title="Документ об оплате" :name="'Документ об оплате '.$deal->offer->title()"
-                                        :label="$stepProofs->isEmpty() ? 'Приложить документ об оплате' : 'Приложить ещё документ'" :foot="$stepProofs->isEmpty()"/>
+                                    <x-deal.pay-doc :id="'supplier-proof-'.$deal->id" :url="'/deals/'.$deal->id.'/files/doc'" :deal="$deal" :more="$stepProofs->isNotEmpty()"/>
                                 </div>
                             @elseif ($paidProof)
                                 {{-- Ещё документ к той же оплате (18.12.2026): шаг не трогаем, сотрудникам — уведомление переслать поставщику. --}}
                                 @if ($proofAsk)<p class="text-sm text-ink-muted">{{ $proofAsk->text }}</p>@endif
                                 <div class="sheet-foot">
-                                    <x-ui.photo-pdf :id="'paid-proof-'.$deal->id" :url="'/deals/'.$deal->id.'/pay-proof/doc'" title="Документ об оплате" :name="'Документ об оплате '.$deal->offer->title()"
-                                        :label="$proofAsk ? 'Приложить новый документ' : 'Приложить ещё документ'" :foot="(bool) $proofAsk"/>
+                                    <x-deal.pay-doc :id="'paid-proof-'.$deal->id" :url="'/deals/'.$deal->id.'/pay-proof/doc'" :deal="$deal" more :label="$proofAsk ? 'Приложить новый документ' : null"/>
                                 </div>
                             @endif
                         @endif
@@ -251,10 +246,9 @@
                             @if ($feePay && $selection->isFeeContract())
                                 <div class="list"><x-deal.fee-contract-file :deal="$deal" :invoice="$selection" :href="'/account/invoices/'.$selection->id.'/pdf'.$selection->pdfStamp()"/></div>
                                 <div class="sheet-foot">
-                                    <x-ui.photo-pdf :id="'slip-'.$selection->id" :url="$payTo.'/doc'" :fields="['invoice' => (string) $selection->id]" title="Документ об оплате" :name="'Документ об оплате подбора '.$deal->offer->title()"
-                                        label="Приложить документ об оплате" foot>
+                                    <x-deal.pay-doc :id="'slip-'.$selection->id" :url="$payTo.'/doc'" :fields="['invoice' => (string) $selection->id]" :deal="$deal" what="Документ об оплате подбора">
                                         <x-slot:with><x-ui.field name="amount" :id="'slip-'.$selection->id.'-amount'" label="Сумма, ₽" :value="$nums($left($selection))" data-digits-decimals-value="2"/></x-slot:with>
-                                    </x-ui.photo-pdf>
+                                    </x-deal.pay-doc>
                                 </div>
                             @elseif ($feePay)
                                 <div class="sheet-foot"><x-deal.fee-contract :deal="$deal" :invoice="$selection" button="btn btn-accent w-full"/></div>
@@ -334,7 +328,7 @@
                         @if ($signedFiles->isNotEmpty())
                             <x-deal.signed-contract :deal="$deal" :base="'/deals/'.$deal->id" bare own/>
                         @elseif ($canSign)
-                            <div class="send-under"><x-deal.attach-signed :deal="$deal" :base="'/deals/'.$deal->id" :primary="$signStep"/></div>
+                            <div class="send-under"><x-deal.attach-signed :deal="$deal" :base="'/deals/'.$deal->id"/></div>
                         @endif
                     @endif
                 </div>

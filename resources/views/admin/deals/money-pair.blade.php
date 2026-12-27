@@ -42,7 +42,7 @@
             :left="$saleDone ? (float) $sale->total : $sale->remaining()" :total="(float) $sale->total" :state="$saleDone ? 'оплачено' : ($sale->claimed() >= $sale->remaining() ? 'ждём подтверждения' : null)" got="Получено" :paid="(float) $sale->paid" :open="$editing($sale)">
             <x-slot:bill>
                 <div class="list"><x-deal.doc-row :href="$pdf" title="Счёт за ТС" name="schet.pdf" :download="$sale->hasPdf()"><span>{{ $sale->seller?->config()['name'] }}</span></x-deal.doc-row></div>
-                @if ($slipHere)<div class="sheet-foot"><x-deal.slip-attach :invoice="$sale" label="Приложить за менеджера" foot/></div>@endif
+                @if ($slipHere)<div class="sheet-foot"><x-deal.slip-attach :invoice="$sale"/></div>@endif
             </x-slot:bill>
             <x-slot:cash>
                 @if ($saleOpen)<x-deal.cash-form :id="'pay-car-'.$deal->id" :action="'/work/money/invoices/'.$sale->id.'/payments'" :left="$sale->remaining()" :fields="['source' => 'cash']" date="Когда" done="Записать наличные"/>@endif
