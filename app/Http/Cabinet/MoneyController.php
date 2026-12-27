@@ -126,7 +126,7 @@ class MoneyController
         $invoice = $deal->issuedInvoices()->whereKey((int) $request->input('invoice'))->firstOrFail();
         abort_unless($invoice->isVisibleToManager($me) && ! $invoice->isOwed(), 404);
         // Чек по счёту и наличные — с городом подписания (25.11.2026); ссылку на оплату картой не держим.
-        if ($request->input('way') !== 'link' && ($gap = $deal->signingCityGap($deal->offer->position(\App\Workflow\Track::Sale)?->stage))) {
+        if ($request->input('way') !== 'link' && $invoice->kind !== \App\Billing\ChargeKind::Selection && ($gap = $deal->signingCityGap($deal->offer->position(\App\Workflow\Track::Sale)?->stage))) {
             return redirect($deal->href().'#money')->with('toast', $gap);
         }
 
@@ -153,8 +153,8 @@ class MoneyController
         $me = $request->user();
         $invoice = $deal->issuedInvoices()->whereKey((int) $request->input('invoice'))->firstOrFail();
         abort_unless($invoice->isVisibleToManager($me) && ! $invoice->isOwed(), 404);
-        // Город подписания — до документа об оплате (25.11.2026).
-        if ($gap = $deal->signingCityGap($deal->offer->position(\App\Workflow\Track::Sale)?->stage)) {
+        // Город подписания — до документа об оплате за ТС (25.11.2026); подбор от него не зависит.
+        if ($invoice->kind !== \App\Billing\ChargeKind::Selection && $gap = $deal->signingCityGap($deal->offer->position(\App\Workflow\Track::Sale)?->stage)) {
             return response()->json(['message' => $gap], 422);
         }
         $doc = $photos->fromRequest($request, $deal->offer->title());
@@ -164,7 +164,7 @@ class MoneyController
 
             return response()->json(['reload' => true, 'name' => $doc['name'], 'pages' => $doc['pages']]);
         }
-        $pay = $request->duplicate($request->query->all(), ['way' => 'transfer', 'invoice' => $invoice->id], null, null, ['slip' => $doc['file']]);
+        $pay = $request->duplicate($request->query->all(), ['way' => 'transfer', 'invoice' => $invoice->id, 'amount' => $request->input('amount')], null, null, ['slip' => $doc['file']]);
         [$toast, $link] = $choice($pay, $invoice, $me);
         session()->flash('toast', $toast);
         $link && session()->flash('open-link', $link->id);

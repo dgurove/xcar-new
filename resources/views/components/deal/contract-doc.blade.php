@@ -103,10 +103,10 @@
              серой во всю ширину под выбором (подписали вне системы), после — лаймовой рядом с «Отозвать». «Отозвать» — по своей
              ширине, остальное — подписанному: поровну на телефоне «Приложить подписанный» вылезал за кнопку (23.11.2026). --}}
         @if (! $sent && $canAttach && $staff)
-            <div class="send-under"><x-deal.attach-signed :deal="$deal" :base="$base" wide/></div>
+            <div class="send-under"><x-deal.attach-signed :deal="$deal" :base="$base"/></div>
         @elseif ($sent && ($canAttach || $canRecall))
             <div class="send-under send-pair">
-                @if ($canAttach)<x-deal.attach-signed :deal="$deal" :base="$base" primary/>@endif
+                @if ($canAttach)<x-deal.attach-signed :deal="$deal" :base="$base" label="Приложить подписанный" primary/>@endif
                 @if ($canRecall)
                     <form method="post" action="{{ $base }}/contract/recall" class="contents" data-turbo-confirm="Отозвать {{ mb_strtolower(mb_substr($title, 0, 1)).mb_substr($title, 1) }}? Менеджер перестанет его видеть{{ $edited ? ', заполненный файл удалится' : '' }}">
                         @csrf

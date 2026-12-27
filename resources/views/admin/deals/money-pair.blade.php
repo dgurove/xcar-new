@@ -20,19 +20,12 @@
         $sale->paid > 0 || $selection->paid > 0 => ['осталось '.Money::rub($left), 'due'],
         default => ['отправлены '.\App\Support\Ago::day(max($sale->shown_at, $selection->shown_at)), 'ok'],
     };
-    $link = $selection->state !== InvoiceState::Paid ? $last($selection, true) : null;
-    $sub = function ($i, ?string $state = null) {
-        $parts = [$i->paid > 0 ? 'из '.Money::rub((float) $i->total) : ($i->seller?->config()['name'] ?? null), $state];
-
-        return implode(', ', array_filter($parts));
-    };
     $pdf = $sale->hasPdf() ? '/work/money/invoices/'.$sale->id.'/pdf'.$sale->pdfStamp() : \App\Http\Admin\MoneyController::url($sale);
     $payments = collect($pair)->flatMap(fn ($i, $k) => $i->payments->map(fn ($p) => [$p, $k]))->sortBy(fn ($r) => [$r[0]->paid_at, $r[0]->id])->values();
     $recall = $canEdit && collect($pair)->contains(fn ($i) => \App\Offers\Actions\ShowToManager::canRecallInvoice($i));
     $nudge = $canEdit && collect($pair)->contains(fn ($i) => \App\Billing\Actions\NudgeInvoice::allows($i));
-    // Подбор отмечает только принимающий оплату подбора (08.12.2026, `FeeTakers`): остальным «Оплатили наличными…» — за счёт за ТС.
+    // Подбор отмечает только принимающий оплату подбора (08.12.2026, `FeeTakers`): остальным «Наличными» — только за ТС.
     $feeOk = \App\Billing\FeeTakers::allows(auth()->user());
-    $payable = $feeOk || ($sale->state === InvoiceState::Issued && $sale->remaining() > 0);
     $source = fn ($p) => match (true) {
         $p->source === PaymentSource::Cash => 'Наличными',
         $p->source === PaymentSource::Acquiring => 'По ссылке',
@@ -41,53 +34,28 @@
         default => $p->source->label(),
     };
 @endphp
-<x-deal.doc-cap label="Счёт и подбор" :state="$word[0]" :tone="$word[1]"/>
+<x-deal.doc-cap :label="$open->isEmpty() ? 'Оплата' : 'К оплате'" :state="$word[0]" :tone="$word[1]"/>
 <div class="flex flex-col gap-2 mb-3 last:mb-0">
+    {{-- ТС и услуги подбора строками, счёт, ссылка и наличные — в шторке своей строки (27.12.2026, вариант Б, `x-deal.pay-row`). --}}
     <div class="list">
-        <a href="{{ $pdf }}" target="_blank" data-doc="pdf" data-doc-name="Счёт за ТС" class="row pair-row">
-            <x-ui.file-icon name="schet.pdf" mime="application/pdf"/>
-            <span class="min-w-0 flex-1"><span class="block">Счёт за ТС</span>@if ($s = $sub($sale))<span class="row-sub">{{ $s }}</span>@endif</span>
-            @if ($sale->state === InvoiceState::Paid)<span class="shrink-0 text-open">оплачен</span>@else<span class="nums shrink-0">{{ Money::rub($sale->remaining()) }}</span>@endif
-        </a>
-    @php ob_start(); @endphp
-        {{-- Нажатие по строке — ссылка на подбор в буфер (02.12.2026, владелец: «выставил ссылку — а как её скопировать?»; пункт
-             «⋯» не находили), как строка счёта открывает PDF. --}}
-        @php $copyLink = $selection->state !== InvoiceState::Paid ? $selection->openLink() : null; @endphp
-        <{{ $copyLink ? 'button' : 'div' }} @if ($copyLink) type="button" data-controller="copy" data-copy-text-value="{{ $copyLink->url() }}" data-copy-done-value="Ссылка на подбор в буфере" data-action="copy#copy" @endif class="row pair-row w-full text-left">
-            <x-ui.row-icon name="link" tile/>
-            {{-- Заголовок — что со ссылкой, подпись — сама ссылка (02.12.2026, владелец: «вместо „ООО ПРАЙМ, не открывали“ — саму
-                 ссылку, и не „Подбор по ссылке“, а „Ссылку не открывали“»). --}}
-            @php
-                $linkWord = match (true) {
-                    $selection->state === InvoiceState::Paid => 'Подбор оплачен',
-                    $early => 'Поставщик не согласовал',
-                    ! $sent || ! $link => 'Ссылка не отправлена',
-                    default => match ($link->status()[0]) {
-                        'paid' => 'Подбор оплачен',
-                        'canceled' => 'Ссылка отменена',
-                        'error' => 'Оплата не открылась',
-                        'new' => 'Ссылку не открывали',
-                        'pending' => 'Ссылку открыли',
-                        'abandoned' => 'Открыли, не оплатили',
-                        'declined' => 'Оплата не прошла',
-                        default => 'Ждём оплату по ссылке',
-                    },
-                };
-            @endphp
-            <span class="min-w-0 flex-1"><span class="block">{{ $linkWord }}</span>@if ($copyLink)<span class="row-sub block truncate">{{ preg_replace('#^https?://#', '', $copyLink->url()) }}</span>@endif</span>
-            @if ($selection->state === InvoiceState::Paid)<span class="shrink-0 text-open">оплачен</span>@else<span class="nums shrink-0">{{ Money::rub($selection->remaining()) }}</span>@endif
-        </{{ $copyLink ? 'button' : 'div' }}>
-    @php $linkRow = trim(ob_get_clean()); $feeOpen = $canEdit && $open->has('selection'); @endphp
-    {{-- Подбор оплачен по счёту-договору — счёт и акт вместо строки ссылки. --}}
-    @if (! $feeOpen && $selection->isFeeContract())
-        <x-deal.fee-contract-file :deal="$deal" :invoice="$selection" :href="$selection->hasPdf() ? '/work/money/invoices/'.$selection->id.'/pdf'.$selection->pdfStamp() : \App\Http\Admin\MoneyController::url($selection)" :download="$selection->hasPdf()"/>
-        <x-deal.fee-act :invoice="$selection"/>
-    @elseif (! $feeOpen)
-        {!! $linkRow !!}
-    @endif
+        @php
+            $saleOpen = $canEdit && $open->has('sale');
+            $saleDone = $sale->state === InvoiceState::Paid;
+            // «Приложить за менеджера» документ об оплате (04.12.2026, владелец: прислал мимо сайта): заявка за него на остаток, дальше как его «Оплатил».
+            $slipHere = $saleOpen && \App\Billing\Actions\AttachPaymentSlip::opensFor($sale);
+        @endphp
+        <x-deal.pay-row :id="'pay-car-'.$deal->id" name="ТС" title="Оплата ТС" :ways="array_filter(['bill' => 'По счёту', 'cash' => $saleOpen ? 'Наличными' : null])" :done="$saleDone"
+            :left="$saleDone ? (float) $sale->total : $sale->remaining()" :total="(float) $sale->total" :state="$saleDone ? 'оплачено' : ($sale->claimed() >= $sale->remaining() ? 'ждём подтверждения' : null)">
+            <x-slot:bill>
+                <div class="list"><x-deal.doc-row :href="$pdf" title="Счёт за ТС" name="schet.pdf" :download="$sale->hasPdf()"><span>{{ $sale->seller?->config()['name'] }}</span></x-deal.doc-row></div>
+                @if ($slipHere)<div class="sheet-foot"><x-deal.slip-attach :invoice="$sale" label="Приложить за менеджера" foot/></div>@endif
+            </x-slot:bill>
+            <x-slot:cash>
+                @if ($saleOpen)<x-deal.cash-form :id="'pay-car-'.$deal->id" :action="'/work/money/invoices/'.$sale->id.'/payments'" :left="$sale->remaining()" :fields="['source' => 'cash']" date="Когда" done="Записать наличные"/>@endif
+            </x-slot:cash>
+        </x-deal.pay-row>
+        {!! $feeWays($selection, true, $canEdit && $feeOk) !!}
     </div>
-    {{-- Подбор — способ оплаты строкой с меню (27.12.2026); наличные за оба счёта — кнопкой ниже. --}}
-    @if ($feeOpen){!! $feeWays($selection, '<div class="list">'.$linkRow.'</div>', false) !!}@endif
     @if ($canEdit && $open->isNotEmpty())
         {{-- Реквизиты покупателя в счёте не проверены — «Проверить и отправить менеджеру» (26.11.2026, `x-deal.buyer-check`). --}}
         @if ($early)
@@ -100,18 +68,6 @@
                 <button type="submit" class="btn btn-accent btn-s w-full gap-2"><x-ui.icon name="send" class="size-4"/>Отправить менеджеру</button>
             </form>
         @endif
-        {{-- Рядом — «Приложить за менеджера» документ об оплате счёта за ТС за менеджера (04.12.2026, владелец: прислал мимо сайта): заявка за него
-             на остаток, дальше как его «Оплатил». --}}
-        @php $slipHere = \App\Billing\Actions\AttachPaymentSlip::opensFor($sale); @endphp
-        <div @class(['grid gap-2', 'grid-cols-2' => $slipHere && $payable])>
-            @if ($payable)
-            <div class="contents" data-controller="sheet">
-                <button type="button" class="btn btn-quiet btn-s w-full" data-action="sheet#open" aria-controls="pay-new-{{ $deal->id }}">Оплатили наличными…</button>
-                <x-deal.payment-sheet :deal="$deal" :bills="$pair" :id="'pay-new-'.$deal->id"/>
-            </div>
-            @endif
-            @if ($slipHere)<x-deal.slip-attach :invoice="$sale" label="Приложить за менеджера"/>@endif
-        </div>
         @if ($sent && ($nudge || $recall))
             <div @class(['grid gap-2', 'grid-cols-2' => $nudge && $recall])>
                 @if ($nudge)<x-deal.nudge-sheet :deal="$deal" :invoice="$sale->isShownToManager() ? $sale : $selection" :action="'/work/deals/'.$deal->id.'/bills/nudge'" what="счёт и ссылку на подбор" icon="notifications" class="w-full"/>@endif

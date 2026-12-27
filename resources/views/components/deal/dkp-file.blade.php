@@ -1,7 +1,7 @@
 {{-- Договор у менеджера на сайте (19.11.2026, владелец: «пусть он изначально как docx отображается… и просто есть возможность
      скачать и в таком формате и в таком»): строкой файла со значком Word (`x-ui.file` по виду), нажатие — просмотр PDF в шторке
      документов, справа — выбор формата (`x-deal.dkp-download`). Исправленный сотрудником PDF-ом — значок PDF и только PDF. --}}
-@props(['deal', 'title'])
+@props(['deal', 'title', 'note' => null])
 @php
     $edited = \App\Offers\ContractEdit::has($deal);
     $original = $edited ? \App\Offers\ContractEdit::original($deal) : null;
@@ -9,6 +9,6 @@
     $base = '/deals/'.$deal->id;
 @endphp
 {{-- Строкой `x-ui.file` (05.12.2026: была её копия руками); просмотр — PDF, значок — тип оригинала. --}}
-<x-ui.file :href="$base.'/dkp.pdf'" :name="$isPdf ? 'dkp.pdf' : 'dkp.docx'" mime="application/pdf" :bytes="$original?->size" :title="$title" {{ $attributes }}>
+<x-ui.file :href="$base.'/dkp.pdf'" :name="$isPdf ? 'dkp.pdf' : 'dkp.docx'" mime="application/pdf" :bytes="$original?->size" :title="$title" :note="$note" {{ $attributes }}>
     <x-deal.dkp-download :deal="$deal" :base="$base" :name="$title" :word="! $isPdf"/>
 </x-ui.file>

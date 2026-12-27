@@ -47,7 +47,7 @@ class FeeContractController
         $done = $issue($invoice, $request->user(), $party);
         $request->session()->forget('fee-party:'.$invoice->id);
 
-        return back()->with('toast', $done->isShownToManager() ? PayOffer::invoiceName($done).' в чате' : 'Счёт-договор готов, номер встанет при отправке');
+        return back()->with('toast', $done->isShownToManager() ? PayOffer::invoiceName($done).' в чате' : 'Счёт-договор готов, номер встанет при отправке')->with('open-pay', 'fee');
     }
 
     public function act(Request $request, Invoice $invoice)

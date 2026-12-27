@@ -1,8 +1,8 @@
-{{-- Документы черновика у поставщика: «Добавить документ» и список; имя — своё у своих, у остальных «Документ N»; корзина —
+{{-- Документы черновика у поставщика: «Приложить документ» и список; имя — своё у своих, у остальных «Документ N»; корзина —
      только у своих. Адрес — свой (`/files/{id}`), просмотр — шторкой документов. --}}
 @php $papers = \App\Http\Partner\MediaController::shown($offer)['papers']; $me = auth()->id(); @endphp
 <div id="partner-papers" data-controller="photos" data-photos-url-value="/offers/{{ $offer->id }}/media" data-photos-collection-value="papers">
-    <div class="mb-2 flex items-center gap-2"><label class="btn btn-quiet btn-s relative cursor-pointer"><input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx,.xls,.xlsx" multiple class="sr-only" data-photos-target="input" data-action="change->photos#upload"><x-ui.icon name="add" class="size-4"/> Добавить документ</label></div>
+    <div class="mb-2 flex items-center gap-2"><x-ui.attach label="Приложить документ" fit><input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx,.xls,.xlsx" multiple class="sr-only" data-photos-target="input" data-action="change->photos#upload"></x-ui.attach></div>
     <div hidden data-photos-target="progress" class="mb-3">
         <div class="mb-1 text-sm text-ink-muted" data-label></div>
         <div class="h-1.5 overflow-hidden rounded-full bg-surface-3"><div class="h-full bg-accent transition-[width]" data-bar style="width:0"></div></div>

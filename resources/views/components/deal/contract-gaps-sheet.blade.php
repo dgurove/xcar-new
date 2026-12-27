@@ -31,7 +31,7 @@
         <div class="send-under"><button type="button" class="btn btn-quiet btn-s w-full gap-2" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $fill }}:open"><x-ui.icon name="edit" class="size-4"/>Заполнить…</button></div>
     @endif
     @if ($canAttach)
-        <div class="send-under"><x-deal.attach-signed :deal="$deal" :base="$base" wide/></div>
+        <div class="send-under"><x-deal.attach-signed :deal="$deal" :base="$base"/></div>
     @endif
     @if ($canFill)<x-deal.contract-fill-sheet :id="$fill" :base="$base" :name="$name"/>@endif
     @if (\App\Offers\ContractFill::once($deal))<x-deal.contract-fill :deal="$deal"/>@endif

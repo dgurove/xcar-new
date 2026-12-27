@@ -1,4 +1,4 @@
-{{-- «Выставить счёт за подбор…» под способом «По счёту на ИП или ООО» (`x-deal.pay-way`, 27.12.2026, `IssueFeeContract`): кнопка (`again` — пункт
+{{-- «Выставить счёт…» под способом «По счёту на ИП или ООО» шторки оплаты (`x-deal.pay-row`, 27.12.2026, `IssueFeeContract`): кнопка (`again` — пункт
      «⋯» у выставленного, на другого плательщика) и шторка «Кто платит» — ИП и организации менеджера строками
      (чего не хватает счёту — полями под выбранным), «Другой плательщик» — ИНН и карточка файлом. Одна на CRM и сделку менеджера. --}}
 @props(['deal', 'invoice', 'button' => 'btn btn-quiet btn-s', 'again' => false])
@@ -12,7 +12,7 @@
         $current = $here ? old('payer') : ($parties->isEmpty() ? 'new' : 'party:'.$parties->first()->id);
     @endphp
     <div class="contents" data-controller="sheet" data-action="{{ $id }}:open@window->sheet#open">
-        @unless ($again)<button type="button" {{ $attributes->class($button) }} data-action="sheet#open" aria-controls="{{ $id }}">Выставить счёт за подбор…</button>@endunless
+        @unless ($again)<button type="button" {{ $attributes->class($button) }} data-action="sheet#open" aria-controls="{{ $id }}">Выставить счёт…</button>@endunless
         <x-ui.sheet :id="$id" title="Счёт-договор за подбор" :open="$here && $errors->any()">
             <form method="post" action="{{ $staff ? '/work' : '' }}/deals/{{ $deal->id }}/invoices/{{ $invoice->id }}/fee-contract" enctype="multipart/form-data" class="flex flex-col gap-4" data-controller="reveal" data-ready>
                 @csrf

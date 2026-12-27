@@ -40,10 +40,9 @@
     @endif
     {{-- Реквизиты текстом не вставляют (27.11.2026, владелец: «текстовое поле „реквизиты целиком“ надо убрать»; 30.11 вернули,
          01.12.2026 снова сняли) — только файлы карточки. --}}
-    <label class="btn btn-quiet btn-block cursor-pointer">
-        <x-ui.icon name="attach" class="size-5"/> {{ $files->isEmpty() ? 'Приложить карточку организации' : 'Приложить ещё' }}
+    <x-ui.attach :label="$files->isEmpty() ? 'Приложить карточку организации' : 'Приложить ещё'">
         <input type="file" class="sr-only" multiple accept="image/*,application/pdf,.pdf,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" data-action="change->card-files#add">
-    </label>
+    </x-ui.attach>
     <p class="px-1 text-sm text-ink-muted" data-card-files-target="hint">{{ $files->isEmpty() ? 'PDF, Word или фото, можно несколько' : 'Реквизиты можно не заполнять: внесём сами' }}</p>
     <p class="field-error hidden" data-card-files-target="error"></p>
 </div>

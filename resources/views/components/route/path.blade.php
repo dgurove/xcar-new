@@ -549,9 +549,7 @@
                                 @foreach ($signedFiles as $f)<x-route.manager-file :media="$f" :deal="$deal"/>@endforeach
                                 @if ($signedFiles->count() > 1)<a href="/work/deals/{{ $deal->id }}/signed-contract.pdf" target="_blank" class="step-check-link step-check-link--plain" data-doc="pdf" data-doc-name="Подписанный договор">Открыть одним PDF</a>@endif
                                 {{-- «Приложить за менеджера» — серой кнопкой со скрепкой, как у документа об оплате (05.12.2026, владелец: лаймовый «+» «выглядит как кнопка», «со скрепкой делали»). --}}
-                                <div class="claim-acts"><x-deal.attach-signed :deal="$deal" :base="'/work/deals/'.$deal->id" button="btn btn-s btn-quiet gap-2">
-                                    <x-slot:trigger><x-ui.icon name="attach" class="size-4"/>{{ $signedCame ? 'Приложить ещё за менеджера' : 'Приложить за менеджера' }}</x-slot:trigger>
-                                </x-deal.attach-signed></div>
+                                <div class="claim-acts"><x-deal.attach-signed :deal="$deal" :base="'/work/deals/'.$deal->id" label="Приложить за менеджера" more="Приложить ещё за менеджера"/></div>
                             </x-slot:rows>
                         @endif
                         <x-slot:acts>
@@ -757,7 +755,7 @@
                                     @endforeach
                                     @if ($proofFiles->isNotEmpty() && ! $feeStep)<a href="/work/deals/{{ $deal->id }}/payment-proof.pdf" target="_blank" class="step-check-link step-check-link--plain" data-doc="pdf" data-doc-name="Документ об оплате">PDF для страховой</a>@endif
                                     {{-- «Приложить за менеджера» — серой кнопкой одним видом с заявкой (05.12.2026, владелец: лаймовый «+» и скрепка рядом — «бред»). --}}
-                                    @if ($proofFor && ! $slipPay)<div class="claim-acts"><x-deal.payment-proof-sheet :id="'payment-proof-'.$position->id" :deal="$deal" :requirement="$req" :label="$proofFiles->isEmpty() ? 'Приложить за менеджера' : 'Приложить ещё за менеджера'" button="btn btn-s btn-quiet gap-2"/></div>@endif
+                                    @if ($proofFor && ! $slipPay)<div class="claim-acts"><x-deal.payment-proof-sheet :id="'payment-proof-'.$position->id" :deal="$deal" :requirement="$req" :label="$proofFiles->isEmpty() ? 'Приложить за менеджера' : 'Приложить ещё за менеджера'"/></div>@endif
                                 </x-route.step-check>
                             @endif
                             @if ($slipBill)

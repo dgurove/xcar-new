@@ -43,12 +43,12 @@
                 @endforeach
                 <form method="post" action="/purchases/{{ $n }}/file" enctype="multipart/form-data" data-controller="autosubmit">
                     @csrf
-                    <label class="btn btn-quiet w-full cursor-pointer"><x-ui.icon name="add" class="size-5"/> Загрузить файл поставщика<input type="file" name="file" accept=".xlsx" class="sr-only" tabindex="-1" data-action="change->autosubmit#submit"></label>
+                    <x-ui.attach label="Приложить файл поставщика"><input type="file" name="file" accept=".xlsx" class="sr-only" tabindex="-1" data-action="change->autosubmit#submit"></x-ui.attach>
                 </form>
                 {{-- Ответ поставщика с итоговыми ценами: строки с ценой станут черновиками предложений. --}}
                 <form method="post" action="/purchases/{{ $n }}/counter" enctype="multipart/form-data" data-controller="autosubmit">
                     @csrf
-                    <label class="btn btn-quiet w-full cursor-pointer"><x-ui.icon name="attach" class="size-5"/> Загрузить контрпредложение<input type="file" name="file" accept=".xlsx" class="sr-only" tabindex="-1" data-action="change->autosubmit#submit"></label>
+                    <x-ui.attach label="Приложить контрпредложение"><input type="file" name="file" accept=".xlsx" class="sr-only" tabindex="-1" data-action="change->autosubmit#submit"></x-ui.attach>
                 </form>
                 @if ($purchase->cars()->exists())
                     {{-- Файл — шторкой документов: в установленном приложении download открывает Quick Look без выхода. Галки в адрес

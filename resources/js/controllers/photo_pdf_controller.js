@@ -13,7 +13,7 @@ import { icon } from '../lib/icon';
 // (строка вложения письма) встаёт в `append`, `reload` — страница перечитывается (сделка: тост пришёл с сервера).
 // `split` — можно «Отдельными файлами»: каждый файл своим документом и своим названием (запросы по очереди).
 export default class extends Controller {
-    static targets = ['pages', 'name', 'save', 'error', 'bar', 'more', 'modes', 'one'];
+    static targets = ['pages', 'name', 'save', 'error', 'bar', 'more', 'modes', 'one', 'with'];
     static values = { url: String, kind: String, stage: String, vehicle: String, append: String, name: String, word: Boolean, fields: Object, split: Boolean };
 
     connect() {
@@ -156,6 +156,8 @@ export default class extends Controller {
             this.progress(from + (to - from) * 0.6 * (i + 1) / files.length);
         }
         for (const [k, v] of Object.entries(this.fieldsValue)) form.append(k, v);
+        // Поля места вызова (слот `with`: сумма оплаты).
+        if (this.hasWithTarget) this.withTarget.querySelectorAll('input[name]').forEach((f) => form.append(f.name, f.value));
         form.append('name', name);
         if (this.kindValue) form.append('kind', this.kindValue);
         if (this.stageValue) form.append('stage', this.stageValue);

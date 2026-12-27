@@ -99,7 +99,7 @@ export default class extends Controller {
             POP.addEventListener('change', this.onNarrow);
         }
         if (!popped(d)) d.popover = 'auto';
-        if (!togglePop(d, trigger.querySelector('[data-pop-anchor]') ?? trigger.closest('.pill, .btn') ?? trigger, menu ? { over: true, swallow: true } : { room: 320, gap: 8 })) return;
+        if (!togglePop(d, trigger.closest('.pill, .btn') ?? trigger, menu ? { over: true, swallow: true } : { room: 320, gap: 8 })) return;
         // С клавиатуры фокус — в поповер (поиск по вариантам или первая галка), мышью — остаётся на чипе.
         if (event.detail === 0) d.querySelector('input:not([type="hidden"]), button:not(.sheet-close)')?.focus();
     }

@@ -1,0 +1,57 @@
+{{-- Одна оплата сделки строкой, вся она — в своей шторке (27.12.2026, владелец выбрал вариант Б макета `notes/mockups/pay-cards-2026-12-27.html`:
+     «так нравится гораздо больше»). Строка: что оплачивают (`name`), чем (`ways`, `way`) или состояние (`state`), сколько осталось (`left`).
+     Шторка: остаток крупно, способы списком с галкой, под ними содержимое выбранного (слоты `link`, `bill`, `cash`, кнопка — в `.sheet-foot`),
+     прежние оплаты (`history`). `until` — до какого дня ждут. Способ один — без списка. Выбор ничего не меняет в базе. Показывать нечего — просто строка.
+     Одна на «ТС» и «Услуги подбора» у менеджера и в CRM. --}}
+@props(['id', 'name', 'title', 'left' => null, 'total' => null, 'done' => false, 'ways' => [], 'way' => null, 'state' => null, 'until' => null, 'late' => false,
+    'open' => false, 'event' => null, 'link' => null, 'bill' => null, 'cash' => null, 'history' => null])
+@php
+    use App\Support\Money;
+    $filled = fn ($slot) => $slot !== null && trim((string) $slot) !== '';
+    $panes = array_filter(array_intersect_key(['link' => $link, 'bill' => $bill, 'cash' => $cash], $ways), $filled);
+    $way = isset($panes[$way]) ? $way : array_key_first($panes);
+    $word = fn (string $k) => $ways[$k].($until ? ', до '.$until->format('d.m') : '');
+    $sub = $state ?? (isset($ways[$way]) ? $word($way) : (reset($ways) ?: null));
+    $body = $panes || $filled($history);
+    $sum = $left === null ? 'уточним' : Money::rub($done ? ($total ?? $left) : $left);
+    $icons = ['link' => 'card', 'bill' => 'document', 'cash' => 'cash'];
+@endphp
+@php ob_start(); @endphp
+    <span class="min-w-0 flex-1"><span class="pay-line-title block">{{ $name }}</span>@if ($sub)<span id="{{ $id }}-way" @class(['row-sub', 'text-danger' => $late])>{{ $sub }}</span>@endif</span>
+    <span @class(['pay-line-sum nums', 'is-calm' => $done || $left === null])>{{ $sum }}</span>
+    @if ($done)<x-ui.icon name="selected" class="size-4 shrink-0 text-accent"/>@elseif ($body)<x-ui.chevron/>@endif
+@php $line = trim(ob_get_clean()); @endphp
+@if ($body)
+    <div class="contents" data-controller="sheet" @if ($event) data-action="{{ $event }}:open@window->sheet#open" @endif>
+        <button type="button" class="row pay-line w-full text-left" data-action="sheet#open" aria-haspopup="dialog" aria-controls="{{ $id }}">{!! $line !!}</button>
+        <x-ui.sheet :id="$id" :title="$title" :open="$open" class="pay-sheet">
+            <div class="pay-body" data-controller="reveal" @if (! $state) data-reveal-label-selector-value="#{{ $id }}-way" @endif>
+                <div>
+                    <div class="pay-total nums">{{ $sum }}</div>
+                    @if ($done)
+                        <p class="text-center text-sm text-ink-muted">оплачено</p>
+                    @elseif ($total && $left < $total)
+                        <p class="text-center text-sm text-ink-muted">осталось из <span class="nums">{{ Money::rub($total) }}</span></p>
+                    @endif
+                </div>
+                @if (count($panes) > 1)
+                    <div class="list" role="radiogroup" aria-label="Способ оплаты">
+                        @foreach (array_keys($panes) as $key)
+                            <label class="row row-check">
+                                <x-ui.row-icon :name="$icons[$key]" size="s"/>
+                                <span class="min-w-0 flex-1">{{ $ways[$key] }}</span>
+                                <span class="check"><input type="radio" name="{{ $id }}-way" value="{{ $key }}" @checked($key === $way) data-action="reveal#pick" data-reveal-label="{{ $word($key) }}"></span>
+                            </label>
+                        @endforeach
+                    </div>
+                @endif
+                @foreach ($panes as $key => $pane)
+                    <div data-reveal-target="pane" data-reveal-key="{{ $key }}" @if ($key !== $way) hidden @endif>{{ $pane }}</div>
+                @endforeach
+                @if ($filled($history))<div class="pay-history">{{ $history }}</div>@endif
+            </div>
+        </x-ui.sheet>
+    </div>
+@else
+    <div class="row pay-line">{!! $line !!}</div>
+@endif

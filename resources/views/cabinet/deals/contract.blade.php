@@ -49,11 +49,8 @@
 @endphp
 <section @if ($part !== 'doc') id="dkp-buyer" @endif class="min-w-0">
     @unless ($embedded)<h2 class="list-head">{{ $garage ? 'Договор купли-продажи' : 'Покупатель' }}</h2>@endunless
-    {{-- `capped` — подпись «Покупатель» над плашкой, в плашке имя и состояние (18.11.2026, владелец про карточку денег: «Покупатель
-         над блоком, а не в блоке, чтобы имя нормально влезало»). --}}
-    {{-- Состояние — справа в строке подписи, в плашке только имя (18.11.2026, владелец). --}}
-    @if ($capped && $buyer)<div class="list-cap !px-0 flex justify-between gap-3"><span>Покупатель</span><span @class(['text-open' => $ready, 'text-urgent' => ! $ready])>{{ $ready ? 'данные есть' : ($gap ?? 'нужны данные') }}</span></div>@endif
-    <div @class(["list", "list-solo" => $capped])>
+    {{-- `capped` — строкой в два этажа внутри плашки документов сделки: «Покупатель», под ним имя (27.12.2026, вариант Б «К оплате»). --}}
+    <div class="{{ $capped ? 'contents' : 'list' }}">
         @if ($part !== 'doc')
         @if ($buyer)
             {{-- Строка «Покупатель — имя ›» (26.11.2026, владелец: «когда прикрепили покупателя, его невозможно убрать… продумать, как
@@ -72,7 +69,7 @@
                     <span class="sale-row-label !flex-none text-ink">Покупатель</span>
                     <span class="sale-row-value min-w-0 !max-w-none flex-1"><span class="block truncate">{{ $isMe ? ($garage ? 'Ваши данные' : 'Я сам') : $buyerName }}</span><span @class(['block text-sm', 'text-open' => $ready, 'text-urgent' => ! $ready])>{{ $ready ? 'данные есть' : ($gap ?? 'нужны данные') }}</span></span>
                 @elseif ($capped)
-                    <x-ui.icon :name="$buyer->buyerIcon()" class="size-5 shrink-0 text-ink-muted"/><span class="min-w-0 flex-1 truncate">{{ $isMe ? ($garage ? 'Ваши данные' : 'Я сам') : $buyerName }}</span>
+                    <x-ui.row-icon :name="$buyer->buyerIcon()"/><span class="min-w-0 flex-1"><span class="block">Покупатель</span><span class="row-sub block truncate">{{ $isMe ? ($garage ? 'Ваши данные' : 'Я сам') : $buyerName }}@unless ($ready), <span class="text-danger">{{ $gap ?? 'нужны данные' }}</span>@endunless</span></span>
                 @else
                     <span class="min-w-0 flex-1"><span class="block truncate">{{ $isMe ? ($garage ? 'Ваши данные' : 'Я сам') : $buyerName }}</span><span @class(['block text-sm', 'text-open' => $ready, 'text-urgent' => ! $ready])>{{ $ready ? 'данные есть' : ($gap ?? 'нужны данные') }}</span></span>
                 @endif

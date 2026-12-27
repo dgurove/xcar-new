@@ -73,7 +73,7 @@
                         <div class="row flex-wrap items-center gap-x-2 gap-y-2" data-report-target="slot" data-kind="{{ $kind }}" data-action="photo-pdf:saved->report#pdf">
                             <span class="min-w-0 flex-1 {{ $k === ReportDoc::Other ? 'text-ink-muted' : '' }}">{{ $k->label() }}</span>
                             {{-- Из фото — камера или галерея одним PDF с названием (06.11.2026, Сергей; `x-ui.photo-pdf`): PDF собирается сразу. --}}
-                            <x-ui.photo-pdf :id="'pdf-'.$vehicle->id.'-'.$kind" :url="'/cars/'.$vehicle->id.'/report/pdf'" :kind="$kind"
+                            <x-ui.photo-pdf :id="'pdf-'.$vehicle->id.'-'.$kind" :url="'/cars/'.$vehicle->id.'/report/pdf'" :kind="$kind" button="btn btn-s btn-quiet shrink-0 rounded-full"
                                 :name="$k === ReportDoc::Other ? '' : $k->label()" :chips="array_values(array_unique(array_filter([$k === ReportDoc::Other ? null : $k->label(), 'Акт приёма', 'АПП', 'Направление на хранение'])))"/>
                             <label class="btn btn-s btn-quiet shrink-0 rounded-full" aria-label="Файл"><x-ui.icon name="attach" class="size-4"/><span class="hidden sm:inline">Файл</span>
                                 <input type="file" accept="{{ $k === ReportDoc::Other ? '' : 'image/*,.pdf,application/pdf' }}" multiple class="sr-only" data-action="change->report#files">

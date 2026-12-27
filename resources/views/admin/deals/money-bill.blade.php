@@ -35,7 +35,7 @@
         <div class="send-under send-pair">
             <button type="button" class="btn btn-quiet btn-s" data-controller="emit" data-action="emit#send" data-emit-event-param="paid-{{ $i->id }}:open">Оплатили наличными…</button>
             {{-- Документ об оплате за менеджера (04.12.2026): заявка за него на остаток с этим документом. --}}
-            <x-deal.slip-attach :invoice="$i" label="Приложить за менеджера" button="btn btn-quiet btn-s gap-2"/>
+            <x-deal.slip-attach :invoice="$i" label="Приложить за менеджера"/>
         </div>
         @if (! ($link && $link->isOpen()) && \App\Billing\Actions\NudgeInvoice::allows($i))<div class="send-under send-pair"><x-deal.nudge-sheet :deal="$deal" :invoice="$i" icon="notifications"/></div>@endif
     @endif

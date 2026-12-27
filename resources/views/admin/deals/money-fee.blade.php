@@ -1,58 +1,74 @@
-{{-- Неоплаченный подбор в «Продаже» CRM (кусок `x-deal.money`): способ оплаты строкой с меню, под ней — его содержимое (27.12.2026, владелец).
-     `i` — счёт подбора, `link`, `linkState`, `pdf`, `paidBy` — как у `admin.deals.money-bill`; `row` — своя строка ссылки (группа «Счёт и
-     подбор»), там же наличные — общей кнопкой группы (`cash` false). --}}
+{{-- Подбор строкой «К оплате» в «Продаже» CRM (кусок `x-deal.money`): способы, ссылка, счёт-договор и наличные — в шторке строки
+     (`x-deal.pay-row`, 27.12.2026, вариант Б). `i` — счёт подбора, `pdf`, `cash` — можно ли записать наличные; `group` — вместе со счётом за ТС
+     (`admin.deals.money-pair`): отправка и напоминание там общие, отсюда только строка. --}}
 @php
-    use App\Billing\Actions\IssueFeeContract; use App\Support\Money;
+    use App\Billing\Actions\IssueFeeContract; use App\Billing\InvoiceState; use App\Support\Money;
     $me = auth()->user();
+    $group ??= false;
     $contract = $i->isFeeContract();
-    $takes = ($cash ?? true) && $paidBy->contains('id', $i->id);
-    $ways = IssueFeeContract::ways($i, $me, cash: $takes);
-    // В группе «Счёт и подбор» отправка и напоминание — общими кнопками под строками.
-    $group = isset($row);
-    $feeWay = (int) old('fee_contract') === $i->id || $contract ? 'bill' : 'link';
-    $nudge = $i->isShownToManager() && \App\Billing\Actions\NudgeInvoice::allows($i);
+    $paid = $i->state === InvoiceState::Paid;
+    $can = $me->canEditDeals() && ! $paid && $i->remaining() > 0;
+    $ways = $can ? IssueFeeContract::ways($i, $me, cash: $cash) : [$contract ? 'bill' : 'link' => $contract ? 'По счёту на ИП или ООО' : 'СБП или картой'];
+    $way = (int) old('fee_contract') === $i->id || $contract ? 'bill' : 'link';
+    $shown = $i->isShownToManager();
+    $nudge = $can && $shown && \App\Billing\Actions\NudgeInvoice::allows($i);
+    $id = 'pay-fee-'.$i->id;
+    $copy = $can ? $i->openLink() : null;
+    // Заголовок строки — что со ссылкой, под ним сама ссылка (02.12.2026, владелец).
+    $linkWord = match (true) {
+        $deal->awaitsSupplier() && ! $shown => 'Поставщик не согласовал',
+        ! $shown || ! $link => 'Ссылка не отправлена',
+        default => match ($link->status()[0]) {
+            'paid' => 'Подбор оплачен',
+            'canceled' => 'Ссылка отменена',
+            'error' => 'Оплата не открылась',
+            'new' => 'Ссылку не открывали',
+            'pending' => 'Ссылку открыли',
+            'abandoned' => 'Открыли, не оплатили',
+            'declined' => 'Оплата не прошла',
+            default => 'Ждём оплату по ссылке',
+        },
+    };
+    ob_start();
 @endphp
-<x-deal.pay-way :id="'fee-way-'.$i->id" label="Оплата подбора" :ways="$ways" :way="$feeWay">
+<x-deal.pay-row :id="$id" name="Услуги подбора" title="Оплата услуг подбора" :ways="$ways" :way="$way" :done="$paid" :left="$paid ? (float) $i->total : $i->remaining()" :total="(float) $i->total"
+    :open="session('open-pay') === 'fee' || (int) old('fee_contract') === $i->id" :state="$paid ? 'оплачено' : ($i->claimed() >= $i->remaining() ? 'ждём подтверждения' : null)">
     <x-slot:link>
-        @if ($group)
-            {!! $row !!}
-        @elseif (! $i->isShownToManager())
-            {{-- Ссылка — строкой, как документ (18.11.2026, владелец выбрал вариант В): под названием состояние, справа «Отправить ссылку». --}}
-            <div class="list"><div class="row">
-                <x-ui.row-icon name="link" tile/>
-                <span class="min-w-0 flex-1"><span class="block">Ссылка на оплату</span><span class="row-sub">{{ $deal->awaitsSupplier() ? 'поставщик не согласовал' : 'не выставлена' }}@if ($i->paid > 0), на <span class="nums">{{ Money::rub($i->remaining()) }}</span>@endif</span></span>
-                <x-deal.issue-button :deal="$deal" :invoice="$i" reward/>
-            </div></div>
-        @elseif ($link && $link->isOpen())
-            {{-- Ссылка уже у менеджера — вместо «Отправить» лаймовая «🔔 Напомнить» (11.12.2026, владелец). --}}
-            <div class="list">
-                <x-ui.share-link variant="row" :url="$link->url()" title="Оплата по ссылке" :text="$link->message()" done="Ссылка на оплату в буфере" label="Ссылка на оплату" :sub="$linkState" :share="false">
-                    @if ($nudge)
-                        <x-slot:action><x-deal.nudge-sheet :deal="$deal" :invoice="$i" icon="notifications" pill/></x-slot:action>
-                    @endif
-                </x-ui.share-link>
-            </div>
-        @else
+        @if ($copy)
+            <div class="list"><x-ui.share-link variant="row" :url="$copy->url()" :title="$copy->title()" :label="$linkWord" done="Ссылка на подбор в буфере" :share="false"/></div>
+        @elseif ($can && $shown)
             <div class="list"><x-billing.pay-status :invoice="$i" staff/></div>
+        @elseif ($can)
+            <div class="list"><div class="row"><x-ui.row-icon name="link" tile/><span class="min-w-0 flex-1">{{ $linkWord }}</span></div></div>
         @endif
     </x-slot:link>
     <x-slot:bill>
         @if ($contract)
             <div class="list">
                 <x-deal.fee-contract-file :deal="$deal" :invoice="$i" :href="$pdf ?? \App\Http\Admin\MoneyController::url($i)" :download="(bool) $pdf"/>
-                @if ($group)
-                @elseif (! $i->isShownToManager())
-                    <x-deal.send-row :deal="$deal" :action="'/work/deals/'.$deal->id.'/invoices/'.$i->id.'/show'"/>
-                @elseif ($nudge)
-                    <div class="send-under send-pair"><x-deal.nudge-sheet :deal="$deal" :invoice="$i" icon="notifications"/></div>
-                @endif
+                <x-deal.fee-act :invoice="$i"/>
             </div>
-        @else
-            <x-deal.fee-contract :deal="$deal" :invoice="$i" button="btn btn-accent btn-s w-full"/>
+        @elseif ($can)
+            <div class="sheet-foot"><x-deal.fee-contract :deal="$deal" :invoice="$i" button="btn btn-accent w-full"/></div>
         @endif
     </x-slot:bill>
     <x-slot:cash>
-        {{-- Шторка — дата и сумма, остаток платят по ссылке (`KeepPayLink` ставит её на остаток). --}}
-        <button type="button" class="btn btn-quiet btn-s w-full" data-controller="emit" data-action="emit#send" data-emit-event-param="paid-{{ $i->id }}:open">Оплатили подбор наличными…</button>
+        {{-- Остаток платят по ссылке (`KeepPayLink` ставит её на остаток). --}}
+        @if ($can && $cash)<x-deal.cash-form :id="$id" :action="'/work/money/invoices/'.$i->id.'/payments'" :left="$i->remaining()" :fields="['source' => 'cash']" date="Когда" done="Записать наличные"/>@endif
     </x-slot:cash>
-</x-deal.pay-way>
+</x-deal.pay-row>
+@php $payRow = trim(ob_get_clean()); @endphp
+@if ($group)
+    {!! $payRow !!}
+@else
+    <div class="list">
+        {!! $payRow !!}
+        @if ($contract && ! $shown)
+            <x-deal.send-row :deal="$deal" :action="'/work/deals/'.$deal->id.'/invoices/'.$i->id.'/show'"/>
+        @elseif (! $shown)
+            <div class="send-under empty:hidden"><x-deal.issue-button :deal="$deal" :invoice="$i" block reward/></div>
+        @elseif ($nudge)
+            <div class="send-under"><x-deal.nudge-sheet :deal="$deal" :invoice="$i" icon="notifications" class="w-full"/></div>
+        @endif
+    </div>
+@endif

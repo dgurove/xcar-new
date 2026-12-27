@@ -22,7 +22,6 @@
     }.' '.$deal->offer->title();
 @endphp
 <div id="requirement-attach">
-    <x-ui.photo-pdf :id="'req-'.$requirement->id" :url="'/deals/'.$deal->id.'/files/doc'" :split="$what !== 'pay'" :title="['contract' => 'Договор купли-продажи', 'pay' => 'Документ об оплате', 'doc' => 'Документ'][$what]" :name="$docName" icon="attach" always
-        :word="$what !== 'pay'" :label="$has ? 'Приложить ещё' : $attachLabel"
-        :button="$has ? 'btn btn-quiet w-full gap-2' : 'btn btn-accent w-full gap-2'"/>
+    <x-ui.photo-pdf :id="'req-'.$requirement->id" :url="'/deals/'.$deal->id.'/files/doc'" :split="$what !== 'pay'" :title="['contract' => 'Договор купли-продажи', 'pay' => 'Документ об оплате', 'doc' => 'Документ'][$what]" :name="$docName"
+        :word="$what !== 'pay'" :label="$has ? 'Приложить ещё' : $attachLabel" :primary="! $has"/>
 </div>

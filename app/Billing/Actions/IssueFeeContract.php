@@ -43,7 +43,7 @@ final class IssueFeeContract
     public function __construct(private ShowToManager $show) {}
 
     /**
-     * Способы оплаты подбора этому человеку — строкой «Способ оплаты» (`x-deal.pay-way`). Способы друг друга не отменяют: долг один, что
+     * Способы оплаты подбора этому человеку — списком в шторке оплаты (`x-deal.pay-row`). Способы друг друга не отменяют: долг один, что
      * оплатили первым, то его и закрыло.
      *
      * @return array<string, string>

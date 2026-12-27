@@ -7,9 +7,9 @@
      Город выбран — одной строкой «Подписание: Брянск / без записи, в рабочее время ›», выбор — шторкой (07.12.2026, владелец: «почему
      тут выбор города, если город выбран, или он не выбран, ничего не понимаю»); чипами — пока не выбран. --}}
 {{-- `short` — ниже на той же странице дни подписания со своим пояснением (11.12.2026): под Москвой второй строки нет, без повтора.
-     `plain` — в шаге менеджера на сайте (11.12.2026, владелец: «не круглую иконку, а просто иконку гео, чтобы выровнять „Указать…“ с
+     `pay` — в шторке оплаты: после выбора она откроется снова. `plain` — в шаге менеджера на сайте (11.12.2026, владелец: «не круглую иконку, а просто иконку гео, чтобы выровнять „Указать…“ с
      „Подписание…“», «заполненным и более прозрачным»): значок 24 без подложки в той же сетке, что шапка шага (`x-deal.turn-head`). --}}
-@props(['deal', 'action', 'search', 'step' => null, 'short' => false, 'plain' => false])
+@props(['deal', 'action', 'search', 'step' => null, 'short' => false, 'plain' => false, 'pay' => false])
 @php
     $moscow = \App\Park\City::main();
     $chosen = $deal->signingCity;
@@ -19,7 +19,7 @@
         $here && $here->id !== $moscow ? ['id' => $here->id, 'name' => $here->name, 'note' => 'где ТС'] : null,
         $chosen && $chosen->id !== $moscow && $chosen->id !== $here?->id ? ['id' => $chosen->id, 'name' => $chosen->name, 'note' => null] : null,
     ])->filter()->values();
-    $sheet = 'signing-city-'.$deal->id.($step ? '-s' : '');
+    $sheet = 'signing-city-'.$deal->id.($step || $pay ? '-s' : '');
 @endphp
 @if ($chosen && ! ($errors ?? null)?->has('settlement_id'))
     <div {{ $attributes->class(['signing-city-line contents']) }} data-controller="sheet">

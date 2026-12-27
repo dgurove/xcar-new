@@ -3,9 +3,9 @@
      должны ВМЕСТЕ»; «по ссылке за машину НИКОГДА не платят — только по счёту или наличными; по ссылке только подбор»). Стоит
      сразу под шагом (`cabinet.deals.show`, гараж — `garage.cars.show`); чек-листа договора, карточек «Договор и счёт»,
      «Договор уже подписан?», «Укажите покупателя» и денег справа больше нет — всё здесь, порядком CRM («Продажа»):
-     сумма сделки → «Оплата ТС» (кому, покупатель, способ оплаты со счётом, договор) → «Оплата услуг подбора» (способ оплаты: СБП или
-     картой, счёт-договор, наличные) → вознаграждение, каждое своей карточкой (27.12.2026, владелец: «на экране не очевидно, что речь
-     именно об оплате подбора»; способ — строкой с меню, `x-deal.pay-way`). Дело шага менеджера — главной кнопкой здесь же: платёжка, подписанный договор.
+     сумма сделки → «К оплате» (ТС и услуги подбора строками, способ, счёт, ссылка и документы — в шторке строки, `x-deal.pay-row`) →
+     покупатель и договор → вознаграждение, каждое своей карточкой (27.12.2026, владелец: две карточки со способами — «дикое месиво»,
+     выбрал вариант Б, `notes/mockups/pay-cards-2026-12-27.html`).
      Вход: $deal, $offer, $invoices, $requirement, $position. --}}
 @php
     use App\Support\Money;
@@ -51,7 +51,7 @@
             default => null,
         };
     };
-    $buyers = \App\Support\People::buyersOf($me);
+    $nums = fn (float $v) => Money::nums($v, fmod($v, 1) ? 2 : 0);
     // Шаг договора: подписанный — главной кнопкой (приложенный закрывает шаг сам, `MarkContractSigned`).
     $signStep = $live && $requirement?->asks === \App\Workflow\Asks::Document && $requirement->stage?->aboutContract() && ! $requirement->stage->isPayStep();
     $signedFiles = \App\Offers\Documents\SignedContractPdf::files($deal);
@@ -78,7 +78,6 @@
     // Сообщил об оплате, проверяем мы (07.12.2026, владелец выбрал вариант Б; `Offers\PaymentCheck`): счёт — «проверяем», документ —
     // строкой оплаты; ни города чипами, ни «Приложить ещё», ни «Наличными…»; город — строкой под счётом.
     $checking = $live && $mine && $payStage?->isPayStep() && \App\Offers\PaymentCheck::waiting()->has($deal->offer_id);
-    $carTitle = $ours ? ($sale?->seller ?? $deal->seller())->config()['name'] : ($scheme === DealScheme::Insurer ? 'Поставщику' : 'Собственнику');
     // Единый счёт ПРАЙМ (07.12.2026, владелец: «мы ввели вознаграждение, выставили счёт — и уже тогда видят стоимость ТС, это цена ТС +
     // услуги подбора»; `Deal::hidesCost`): число — только по счёту, до него «уточним».
     $blindCar = $ours && ! $deal->forGarageBuyer() && $deal->hidesCost();
@@ -100,281 +99,249 @@
             </div>
         @endif
 
-        {{-- За ТС: кому, сумма, состояние; ниже покупатель, счёт, договор, оплаты и кнопки — одной группой. --}}
-        <div class="box deal-money-card">
-            {{-- Состояние денег — словом подписи «Счёт» ниже (19.11.2026), в шапке только что и сколько. --}}
-            <div class="deal-money-head">
-                <span class="min-w-0 flex-1">Оплата ТС</span>
-                <span @class(['nums shrink-0', 'font-normal text-ink-muted' => $carSum === null])>{{ $carSum !== null ? Money::rub((int) $carSum) : 'уточним' }}</span>
-            </div>
-
-            @php ob_start(); @endphp
-            @if ($buyerShown)
-                {{-- Якорь шапки шага «Указать покупателя» (`Offers\Turn::BUYER_TARGET`, 11.12.2026). --}}
-                <div id="deal-buyer">
-                    @if ($pickHere && $optionalBuyer && ! $cb)
-                        @php $draftParty = $contract->draftParty; @endphp
-                        <div class="contents" data-controller="sheet">
+        {{-- «К оплате»: ТС и услуги подбора строками, каждая оплата целиком в своей шторке (27.12.2026, вариант Б, `x-deal.pay-row`). --}}
+        @php
+            $payTo = '/account/money/deals/'.$deal->id.'/pay';
+            $oldPay = fn ($i) => $i && $errors->any() && old('invoice') == $i->id ? old('way') : null;
+            // Счёт нашего юрлица: к оплате, проверяем оплату, оплачен.
+            $carPay = ! $checking && $ours && $sale && $mine && $sale->state === InvoiceState::Issued && $sale->remaining() > 0;
+            $saleWord = $ours && ($sale || $cb) ? ($checking && $sale ? ['проверяем оплату', 'muted'] : \App\Billing\DocWord::manager($sale, $cbReady)) : null;
+            // «Ещё» — когда документ уже есть: заявка без документа (или документ убрали в CRM, 05.12.2026) — «Приложить документ».
+            $slipMore = $sale && $salePayments->contains(fn ($p) => $p->state !== \App\Billing\PaymentState::Claimed || $p->slip() !== null);
+            $saleNo = $sale ? (str_starts_with($sale->label(), '№') ? $sale->label() : '№ '.$sale->label()) : null;
+            $carOwes = $carPay && $left($sale) > 0;
+            $carDone = $ours ? $sale?->state === InvoiceState::Paid : (bool) $deal->prepaid_at;
+            $supplierDocs = ! $ours && ($supplierFiles->isNotEmpty() || $proofs->isNotEmpty() || $stepProofs->isNotEmpty() || $supplierStep);
+            $carWays = match (true) {
+                // Пока не выбран город подписания, платят только по счёту: город спрашиваем перед документом об оплате.
+                $ours => array_filter(['bill' => 'По счёту', 'cash' => $carOwes && ! $cityGap ? 'Наличными' : null]),
+                $scheme === DealScheme::Insurer || $toSupplier => ['bill' => 'По счёту поставщика'],
+                default => ['bill' => 'Собственнику'],
+            };
+            $carUntil = $carOwes ? $sale->due_at : $supplierUntil;
+            $feePay = $payable($selection);
+            $feePayments = $selection ? $selection->allPayments()->get()->reject(fn ($p) => $p->source === \App\Billing\PaymentSource::Offset) : collect();
+            $feeDone = $selection?->state === InvoiceState::Paid;
+            $feeShown = $direct || $selection;
+            $feeId = $selection ? 'pay-fee-'.$selection->id : 'pay-fee';
+            $carId = 'pay-car-'.$deal->id;
+            $asked = fn ($i) => $i && (int) request('invoice') === $i->id;
+            $carOpen = $oldPay($sale) !== null || $errors->has('settlement_id') || session('open-pay') === 'car' || ($carPay && (request()->boolean('pay') || $asked($sale)));
+            $feeLink = $feePay ? $selection->openLink() : null;
+            $feeOpen = $feePay && ($oldPay($selection) !== null || (int) old('fee_contract') === $selection->id || session('open-pay') === 'fee' || ($feeLink && session('open-link') === $feeLink->id)
+                || $asked($selection) || (! $carPay && request()->boolean('pay')));
+            $cityTo = ['action' => '/deals/'.$deal->id.'/signing-city', 'search' => '/deals/'.$deal->id.'/signing-city/places'];
+        @endphp
+        <div class="box">
+            <h2 class="box-title">{{ $carDone && (! $feeShown || $feeDone) ? 'Оплата' : 'К оплате' }}</h2>
+            <div class="list">
+                <x-deal.pay-row :id="$carId" name="ТС" title="Оплата ТС" :ways="$carWays" :until="$carUntil" :late="$carUntil && $carUntil->isBefore(today())" :done="$carDone" :open="$carOpen"
+                    :left="$carSum === null ? null : (float) ($ours && $sale ? ($left($sale) > 0 ? $left($sale) : ($carDone ? $sale->total : $sale->remaining())) : $carSum)"
+                    :total="$carSum === null ? null : (float) $carSum" :way="$oldPay($sale) === 'cash' ? 'cash' : 'bill'"
+                    :state="$carOwes ? null : ($ours ? ($carDone ? 'оплачено' : ($saleWord[0] ?? null)) : ($carState[0] ?? null))">
+                    <x-slot:bill>
+                        @if ($ours && $sale)
+                            @if ($carPay && $cityGap)
+                                <x-deal.signing-city :deal="$deal" pay :action="$cityTo['action']" :search="$cityTo['search']"/>
+                            @endif
                             <div class="list">
-                                <button type="button" class="row w-full text-left" data-action="sheet#open">
-                                    <x-ui.row-icon name="person"/>
-                                    <span class="min-w-0 flex-1"><span class="block">Покупатель</span><span @class(['row-sub', 'text-urgent' => $draftParty])>{{ $draftParty ? 'не сохранён' : 'не обязательно' }}</span></span>
-                                    <x-ui.chevron/>
-                                </button>
+                                <x-deal.doc-row :href="'/account/invoices/'.$sale->id.'/pdf'.$sale->pdfStamp()" :title="'Счёт '.$saleNo" name="schet.pdf"><span>{{ $sale->seller?->config()['name'] }}</span></x-deal.doc-row>
+                                @if ($cityHere && ! $cityGap)
+                                    <x-deal.signing-city :deal="$deal" pay :action="$cityTo['action']" :search="$cityTo['search']"/>
+                                @endif
                             </div>
-                            <x-ui.sheet id="deal-buyer-optional" title="Покупатель" :open="request()->boolean('buyer')">
-                                @include('cabinet.deals.buyer-picker')
-                            </x-ui.sheet>
-                        </div>
-                    @elseif ($pickHere)
-                        <div class="list-cap !px-0">Покупатель</div>
-                        @include('cabinet.deals.buyer-picker')
-                    @else
-                        @include('cabinet.deals.contract', ['part' => 'buyer', 'embedded' => true, 'labels' => true, 'capped' => true, 'after' => ''])
-                    @endif
-                </div>
-            @endif
-
-            @php $buyerBlock = trim(ob_get_clean()); @endphp
-
-            {{-- Счёт и договор — своими группами с подписью и состоянием справа (19.11.2026, владелец: «разделить на строки, подписать
-                 красиво»), как «Покупатель»: «Счёт — к оплате до 03.12», «Договор — готов». Кнопки — под строкой документа и не уходят,
-                 пока счёт не оплачен целиком (владелец: «вдруг он часть оплатил, а потом доприложил ещё»): приложил — «Приложить ещё». --}}
-            @php
-                $carPay = ! $checking && $ours && $sale && $mine && $sale->state === InvoiceState::Issued && $sale->remaining() > 0;
-                $saleWord = $ours && ($sale || $cb) ? ($checking && $sale ? ['проверяем оплату', 'muted'] : \App\Billing\DocWord::manager($sale, $cbReady)) : null;
-                // «Ещё» — когда документ уже есть: заявка без документа (или документ убрали в CRM, 05.12.2026) — «Приложить документ».
-                $slipMore = $sale && $salePayments->contains(fn ($p) => $p->state !== \App\Billing\PaymentState::Claimed || $p->slip() !== null);
-                $saleNo = $sale ? (str_starts_with($sale->label(), '№') ? $sale->label() : '№ '.$sale->label()) : null;
-            @endphp
-            @php ob_start(); @endphp
-            @if ($saleWord)
-                <div>
-                    <x-deal.doc-cap label="Счёт" :state="$saleWord[0]" :tone="$saleWord[1]"/>
-                    @if ($sale)
-                        <div class="list">
-                            {{-- К оплате — строкой, что открывает «по счёту» с PDF и QR; оплачен — файлом. --}}
-                            @if ($carPay)
-                                <div class="contents" data-controller="sheet">
-                                    <button type="button" class="row w-full text-left" data-action="sheet#open">
-                                        <x-ui.file-icon name="schet.pdf"/><span class="min-w-0 flex-1 truncate">Счёт {{ $saleNo }} <span class="text-ink-muted">от {{ \App\Support\Ago::day($sale->issued_at) }}</span></span><x-ui.chevron/>
-                                    </button>
-                                    <x-billing.pay-sheet :id="'pay-'.$sale->id.'-transfer'" pick="transfer" only :invoices="collect([$sale])" :action="'/account/money/deals/'.$deal->id.'/pay'" pdf="/account/invoices/{id}/pdf" :buyers="$buyers"
-                                        :open="($errors->any() && old('way') === 'transfer' && old('invoice') == $sale->id) || request()->boolean('pay') || (int) request('invoice') === $sale->id"/>
+                            @if ($carPay && $cityGap)
+                                <div class="sheet-foot"><x-ui.attach label="Приложить документ об оплате" foot disabled/></div>
+                            @elseif ($carPay)
+                                {{-- «Приложить» одним документом (24.11.2026, `x-ui.photo-pdf`): фото и файлы — одно платёжное поручение
+                                     чеком «я оплатил» на сумму поля (`MoneyController::payDoc`). --}}
+                                <div class="sheet-foot">
+                                    <x-ui.photo-pdf :id="'slip-'.$sale->id" :url="$payTo.'/doc'" :fields="['invoice' => (string) $sale->id]" title="Документ об оплате" :name="'Документ об оплате '.$deal->offer->title()"
+                                        :label="$slipMore ? 'Приложить ещё документ' : 'Приложить документ об оплате'" foot>
+                                        @if ($carOwes)
+                                            <x-slot:with><x-ui.field name="amount" :id="'slip-'.$sale->id.'-amount'" label="Сумма, ₽" :value="$nums($left($sale))" data-digits-decimals-value="2"/></x-slot:with>
+                                        @endif
+                                    </x-ui.photo-pdf>
                                 </div>
-                            @else
-                                <x-ui.file :name="'Счёт '.$saleNo" mime="application/pdf" :href="'/account/invoices/'.$sale->id.'/pdf'.$sale->pdfStamp()" download class="row"/>
                             @endif
-                            @if ($checking && $cityHere)
-                                <x-deal.signing-city :deal="$deal" :action="'/deals/'.$deal->id.'/signing-city'" :search="'/deals/'.$deal->id.'/signing-city/places'"/>
+                        @elseif ($supplierDocs)
+                            @if ($supplierStep && $cityGap)
+                                <x-deal.signing-city :deal="$deal" pay :action="$cityTo['action']" :search="$cityTo['search']"/>
                             @endif
-                            @if ($carPay && $cityHere)
-                                <div class="send-under">
-                                    <x-deal.signing-city :deal="$deal" step="1" :action="'/deals/'.$deal->id.'/signing-city'" :search="'/deals/'.$deal->id.'/signing-city/places'"/>
-                                    {{-- Город выбран — он строкой (`x-deal.signing-city`), «1 / 2» не нужны. --}}
-                                    @if ($cityGap)
-                                        <p class="signing-city-q mt-4 is-off"><span class="signing-city-num is-wait">2</span><span>Документ об оплате</span></p>
+                            @if ($supplierUntil || $supplierFiles->isNotEmpty() || $proofs->isNotEmpty() || $stepProofs->isNotEmpty() || ($supplierStep && $cityHere && ! $cityGap))
+                                <div class="list">
+                                    @if ($supplierUntil)
+                                        <div class="row"><span class="min-w-0 flex-1">Оплату ждут</span><span @class(['text-danger' => \App\Offers\SupplierInvoice::late($supplierUntil)])>до {{ $supplierUntil->format('d.m') }}</span></div>
+                                    @endif
+                                    @foreach ($supplierFiles as $f)
+                                        <x-ui.file name="Счёт поставщика" :mime="$f->mime_type" :bytes="$f->size" :size="'от '.$f->created_at->timezone('Europe/Moscow')->format('d.m')" href="/files/{{ $f->id }}" download class="row"/>
+                                    @endforeach
+                                    {{-- Свои листы — именем, как приложил, с «⋯ → Убрать» (04.12.2026, `x-deal.own-file`). --}}
+                                    @foreach ($proofs->concat($stepProofs) as $m)
+                                        <x-deal.own-file :media="$m" :deal="$deal" :action="'/deals/'.$deal->id.'/files/'.$m->id" class="row"/>
+                                    @endforeach
+                                    @if ($supplierStep && $cityHere && ! $cityGap)
+                                        <x-deal.signing-city :deal="$deal" pay :action="$cityTo['action']" :search="$cityTo['search']"/>
                                     @endif
                                 </div>
                             @endif
-                            @if ($carPay && $cityGap)
-                                <div class="send-under">
-                                    <button type="button" class="btn btn-s btn-quiet w-full gap-2 opacity-50" disabled><x-ui.icon name="attach" class="size-4"/>Приложить документ об оплате</button>
-                                    <p class="field-error">Сначала нужен город подписания</p>
+                            {{-- Лист уже приложен, а шаг не отвечен (приложили до 18.11) — ответ шага «Оплатил, документ приложен». --}}
+                            @if ($supplierStep && $stepProofs->isNotEmpty() && ! $cityGap)
+                                <div>@include('cabinet.deals.exits', ['exits' => $deal->managerExits($requirement->stage)])</div>
+                            @endif
+                            @if ($supplierStep && $cityGap)
+                                <div class="sheet-foot"><x-ui.attach label="Приложить документ об оплате" foot disabled/></div>
+                            @elseif ($supplierStep)
+                                <div class="sheet-foot">
+                                    <x-ui.photo-pdf :id="'supplier-proof-'.$deal->id" :url="'/deals/'.$deal->id.'/files/doc'" title="Документ об оплате" :name="'Документ об оплате '.$deal->offer->title()"
+                                        :label="$stepProofs->isEmpty() ? 'Приложить документ об оплате' : 'Приложить ещё документ'" :foot="$stepProofs->isEmpty()"/>
                                 </div>
-                            @elseif ($carPay)
-                                <div class="send-under">
-                                    {{-- «Приложить» одним документом (24.11.2026, `x-ui.photo-pdf`): фото и файлы — одно платёжное поручение
-                                         чеком «я оплатил» на остаток (`MoneyController::payDoc`). --}}
-                                    <x-ui.photo-pdf :id="'slip-'.$sale->id" :url="'/account/money/deals/'.$deal->id.'/pay/doc'" :fields="['invoice' => (string) $sale->id]" title="Документ об оплате"
-                                        :name="'Документ об оплате '.$deal->offer->title()" icon="attach" always :label="$slipMore ? 'Приложить ещё' : 'Приложить документ об оплате'"
-                                        :button="\Illuminate\Support\Arr::toCssClasses(['btn btn-s w-full gap-2', 'btn-accent' => $left($sale) > 0, 'btn-quiet' => $left($sale) <= 0])"/>
+                            @elseif ($paidProof)
+                                {{-- Ещё документ к той же оплате (18.12.2026): шаг не трогаем, сотрудникам — уведомление переслать поставщику. --}}
+                                @if ($proofAsk)<p class="text-sm text-ink-muted">{{ $proofAsk->text }}</p>@endif
+                                <div class="sheet-foot">
+                                    <x-ui.photo-pdf :id="'paid-proof-'.$deal->id" :url="'/deals/'.$deal->id.'/pay-proof/doc'" title="Документ об оплате" :name="'Документ об оплате '.$deal->offer->title()"
+                                        :label="$proofAsk ? 'Приложить новый документ' : 'Приложить ещё документ'" :foot="(bool) $proofAsk"/>
                                 </div>
                             @endif
-                        </div>
-                        @error('slip')<p class="field-error">{{ $message }}</p>@enderror
-                    @endif
-                </div>
-            @endif
-            @php $saleDoc = trim(ob_get_clean()); @endphp
-            @if (! $carPay)
-                <x-deal.pay-way :id="'car-way-'.$deal->id" :ways="$toSupplier && ! $ours && $scheme === DealScheme::Insurer ? ['bill' => 'По счёту'] : []" :to="$carTitle"/>
-                {!! $buyerBlock !!}
-                {!! $saleDoc !!}
-            @else
-                {{-- Пока не выбран город подписания, платят только по счёту: город спрашиваем перед документом об оплате. --}}
-                <x-deal.pay-way :id="'car-way-'.$sale->id" :ways="array_filter(['bill' => 'По счёту', 'cash' => $cityGap ? null : 'Наличными'])" :way="$errors->any() && old('way') === 'cash' && old('invoice') == $sale->id ? 'cash' : 'bill'" :to="$carTitle">
-                    <x-slot:under>{!! $buyerBlock !!}</x-slot:under>
-                    <x-slot:bill>{!! $saleDoc !!}</x-slot:bill>
+                        @endif
+                    </x-slot:bill>
                     <x-slot:cash>
-                        <div class="contents" data-controller="sheet">
-                            <button type="button" class="btn btn-accent btn-s w-full" data-action="sheet#open">Отдал за ТС наличными…</button>
-                            <x-billing.pay-sheet :id="'pay-'.$sale->id.'-cash'" pick="cash" only :invoices="collect([$sale])" :action="'/account/money/deals/'.$deal->id.'/pay'" pdf="/account/invoices/{id}/pdf" :buyers="$buyers"
-                                :open="$errors->any() && old('way') === 'cash' && old('invoice') == $sale->id"/>
-                        </div>
+                        @if ($carOwes && ! $cityGap)
+                            <x-deal.cash-form :id="$carId" :action="$payTo" :left="$left($sale)" :fields="['way' => 'cash', 'invoice' => $sale->id]"/>
+                        @endif
                     </x-slot:cash>
-                </x-deal.pay-way>
-            @endif
-            {{-- Что уже внесено: платёжки, наличные, переводы. --}}
-            @if ($saleWord && $sale && $salePayments->isNotEmpty())
-                <div class="list">
-                    @foreach ($salePayments as $p)
-                        <x-money.payment :payment="$p" :slip="'/account/money/invoices/'.$sale->id.'/payments/'.$p->id.'/slip'"/>
-                    @endforeach
-                </div>
-            @endif
+                    <x-slot:history>
+                        @if ($ours && $sale && $salePayments->isNotEmpty())
+                            <div class="list">
+                                @foreach ($salePayments as $p)
+                                    <x-money.payment :payment="$p" :slip="'/account/money/invoices/'.$sale->id.'/payments/'.$p->id.'/slip'"/>
+                                @endforeach
+                            </div>
+                        @endif
+                    </x-slot:history>
+                </x-deal.pay-row>
 
-            {{-- Поставщику (ДКП, «страховой напрямую»): его счёт и наши платёжки. Платёжка — ответ шага, закрывает его сама; кнопка
-                 не уходит — «Приложить ещё». --}}
-            @if (! $ours && ($supplierFiles->isNotEmpty() || $proofs->isNotEmpty() || $stepProofs->isNotEmpty() || $supplierStep))
-                <div>
-                    <x-deal.doc-cap label="Счёт поставщика" :state="$carState[0] ?? null" :tone="($carState[1] ?? '') === 'text-open' ? 'ok' : 'muted'"/>
-                    <div class="list">
-                        @if ($supplierUntil)
-                            <div class="row"><span class="min-w-0 flex-1">Оплату ждут</span><span @class(['text-danger' => \App\Offers\SupplierInvoice::late($supplierUntil)])>до {{ $supplierUntil->format('d.m') }}</span></div>
-                        @endif
-                        @foreach ($supplierFiles as $f)
-                            <x-ui.file name="Счёт поставщика" :mime="$f->mime_type" :bytes="$f->size" :size="'от '.$f->created_at->timezone('Europe/Moscow')->format('d.m')" href="/files/{{ $f->id }}" download class="row"/>
-                        @endforeach
-                        {{-- Свои листы — именем, как приложил, с «⋯ → Убрать» (04.12.2026, `x-deal.own-file`). --}}
-                        @foreach ($proofs->concat($stepProofs) as $m)
-                            <x-deal.own-file :media="$m" :deal="$deal" :action="'/deals/'.$deal->id.'/files/'.$m->id" class="row"/>
-                        @endforeach
-                        @if ($paidProof && ! $supplierStep)
-                            {{-- Ещё документ к той же оплате (18.12.2026): шаг не трогаем, сотрудникам — уведомление переслать поставщику. --}}
-                            <div class="send-under">
-                                @if ($proofAsk)<p class="mb-3 text-sm text-ink-muted">{{ $proofAsk->text }}</p>@endif
-                                <x-ui.photo-pdf :id="'paid-proof-'.$deal->id" :url="'/deals/'.$deal->id.'/pay-proof/doc'" title="Документ об оплате" :name="'Документ об оплате '.$deal->offer->title()" icon="attach" always
-                                    :label="$proofAsk ? 'Приложить новый документ' : 'Приложить ещё'"
-                                    :button="\Illuminate\Support\Arr::toCssClasses(['btn btn-s w-full gap-2', 'btn-accent' => $proofAsk, 'btn-quiet' => ! $proofAsk])"/>
-                            </div>
-                        @endif
-                        @if ($supplierStep && $cityHere)
-                            <div class="send-under">
-                                <x-deal.signing-city :deal="$deal" step="1" :action="'/deals/'.$deal->id.'/signing-city'" :search="'/deals/'.$deal->id.'/signing-city/places'"/>
-                                <p @class(['signing-city-q mt-4', 'is-off' => $cityGap])><span @class(['signing-city-num', 'is-wait' => $cityGap])>2</span><span>Документ об оплате</span></p>
-                            </div>
-                        @endif
-                        @if ($supplierStep && $cityGap)
-                            <div class="send-under">
-                                <button type="button" class="btn btn-s btn-quiet w-full gap-2 opacity-50" disabled><x-ui.icon name="attach" class="size-4"/>Приложить документ об оплате</button>
-                                <p class="field-error">Сначала нужен город подписания</p>
-                            </div>
-                        @elseif ($supplierStep)
-                            {{-- «Приложить» одним документом (24.11.2026, `x-ui.photo-pdf`): фото и файлы — один документ об оплате. --}}
-                            <div class="send-under">
-                                <x-ui.photo-pdf :id="'supplier-proof-'.$deal->id" :url="'/deals/'.$deal->id.'/files/doc'" title="Документ об оплате" :name="'Документ об оплате '.$deal->offer->title()" icon="attach" always
-                                    :label="$stepProofs->isEmpty() ? 'Приложить документ об оплате' : 'Приложить ещё'"
-                                    :button="\Illuminate\Support\Arr::toCssClasses(['btn btn-s w-full gap-2', 'btn-accent' => $stepProofs->isEmpty(), 'btn-quiet' => $stepProofs->isNotEmpty()])"/>
-                            </div>
-                        @endif
-                    </div>
-                    {{-- Лист уже приложен, а шаг не отвечен (приложили до 18.11) — ответ шага «Оплатил, документ приложен». --}}
-                    @if ($supplierStep && $stepProofs->isNotEmpty() && ! $cityGap)<div class="mt-3">@include('cabinet.deals.exits', ['exits' => $deal->managerExits($requirement->stage)])</div>@endif
-                </div>
-            @endif
-
-            {{-- Договор — сразу за счётом, своей группой: «в обработке», «готов» (файл Word или PDF), «подписан». Подписанный — строкой
-                 и кнопкой «Приложить подписанный» / «Приложить ещё» (на шаге договора — лаймовой). --}}
-            @if ($contractRow && ($cb || $signedFiles->isNotEmpty() || $contract->blank()) && ($picking || $contract->shownToManager()))
-                @php
-                    $shown = $contract->shownToManager() || ($contract->shown_at && \App\Offers\ContractEdit::has($deal));
-                    $dealWord = match (true) {
-                        $signedFiles->isNotEmpty() => ['подписан', 'ok'],
-                        $contract->blank() => ['наш шаблон или свой', 'muted'],
-                        $shown => ['готов', 'ok'],
-                        $contract->missing() && ! $cbReady => ['нужны данные', 'bad'],
-                        default => ['в обработке', 'muted'],
-                    };
-                    $canSign = $live && \App\Offers\Actions\AttachSignedContract::allows($deal);
-                @endphp
-                <div>
-                    <x-deal.doc-cap label="Договор" :state="$dealWord[0]" :tone="$dealWord[1]"/>
-                    {{-- Строк нет (договор ещё у нас) — одна кнопка без плашки вокруг (19.11.2026, владелец: «кривая вёрстка»). --}}
-                    @if (! $shown && $signedFiles->isEmpty() && $canSign)
-                        <x-deal.attach-signed :deal="$deal" :base="'/deals/'.$deal->id" :primary="$signStep" wide/>
-                    @elseif ($shown || $signedFiles->isNotEmpty())
-                        <div class="list">
-                            @if ($shown)
-                                @php $dkp = new \App\Offers\DkpDocument($contract); @endphp
-                                <x-deal.dkp-file :deal="$deal" :title="$contract->isTemplate() ? 'Шаблон договора и акта' : 'Договор'.($dkp->number() ? ' № '.$dkp->number() : ' купли-продажи')" class="row"/>
-                            @endif
-                            @if ($signedFiles->isNotEmpty())
-                                <x-deal.signed-contract :deal="$deal" :base="'/deals/'.$deal->id" bare own/>
-                            @elseif ($canSign)
-                                <div class="send-under"><x-deal.attach-signed :deal="$deal" :base="'/deals/'.$deal->id" :primary="$signStep" wide/></div>
-                            @endif
-                        </div>
-                        @error('files')<p class="field-error">{{ $message }}</p>@enderror
-                        @error('files.*')<p class="field-error">{{ $message }}</p>@enderror
-                    @endif
-                </div>
-            @endif
-        </div>
-
-        {{-- Подбор — своей карточкой, когда он не внутри счёта за ТС (27.12.2026): СБП или картой, счётом-договором, наличными. Способы друг
-             друга не отменяют (`IssueFeeContract`). --}}
-        @if ($direct || $selection)
-            @php
-                $feePay = $payable($selection);
-                $feeState = $stateOf($selection);
-                $feePayments = $selection ? $selection->allPayments()->get()->reject(fn ($p) => $p->source === \App\Billing\PaymentSource::Offset) : collect();
-            @endphp
-            <div class="box deal-money-card">
-                <div>
-                    <div class="deal-money-head">
-                        <span class="min-w-0 flex-1">Оплата услуг подбора</span>
-                        @if ($selection || ! $deal->rewardPending())<span class="nums shrink-0">{{ Money::rub((int) ($selection ? $selection->total : $deal->ours())) }}</span>@else<span class="shrink-0 font-normal text-ink-muted">уточним</span>@endif
-                    </div>
-                    @if ($feeState)<div @class(['text-sm', $feeState[1]])>{{ $feeState[0] }}</div>@endif
-                </div>
-                @if ($feePay)
+                {{-- Подбор, когда он не внутри счёта за ТС: СБП или картой, счётом-договором, наличными. Способы друг друга не отменяют
+                     (`IssueFeeContract`). --}}
+                @if ($feeShown)
                     @php
-                        $payTo = '/account/money/deals/'.$deal->id.'/pay';
-                        $feeOld = $errors->any() && old('invoice') == $selection->id ? old('way') : null;
+                        $feeWays = $feePay ? \App\Billing\Actions\IssueFeeContract::ways($selection, $me, link: \App\Billing\Acquiring\PayLink::eligible($selection)) : ['link' => 'СБП или картой'];
                         $feeWay = match (true) {
-                            $feeOld === 'cash' => 'cash',
-                            (int) old('fee_contract') === $selection->id, $feeOld === 'transfer', $feeOld === null && $selection->isFeeContract() => 'bill',
+                            ! $feePay => null,
+                            $oldPay($selection) === 'cash' => 'cash',
+                            (int) old('fee_contract') === $selection->id, $oldPay($selection) === 'transfer', $oldPay($selection) === null && $selection->isFeeContract() => 'bill',
                             default => 'link',
                         };
+                        $feeSum = $selection ? (float) $selection->total : ($deal->rewardPending() ? null : (float) $deal->ours());
                     @endphp
-                    <x-deal.pay-way :id="'fee-way-'.$selection->id" :way="$feeWay" :ways="\App\Billing\Actions\IssueFeeContract::ways($selection, $me, link: \App\Billing\Acquiring\PayLink::eligible($selection))">
+                    <x-deal.pay-row :id="$feeId" name="Услуги подбора" title="Оплата услуг подбора" :ways="$feeWays" :way="$feeWay" :done="$feeDone" :open="$feeOpen" :total="$feeSum"
+                        :left="$selection ? ($left($selection) > 0 ? $left($selection) : ($feeDone ? $feeSum : $selection->remaining())) : $feeSum"
+                        :state="$feePay ? null : ($feeDone ? 'оплачено' : ($stateOf($selection)[0] ?? null))">
                         <x-slot:link>
-                            <div class="contents" data-controller="sheet">
-                                <button type="button" class="btn btn-accent btn-s w-full" data-action="sheet#open">Оплатить подбор</button>
-                                <x-billing.pay-sheet :id="'pay-'.$selection->id.'-link'" pick="link" only :invoices="collect([$selection])" :action="$payTo" pdf="/account/invoices/{id}/pdf" :buyers="$buyers"
-                                    :open="session('open-link') === $selection->openLink()?->id && $selection->openLink() !== null"/>
-                            </div>
+                            @if ($feePay && $feeLink)
+                                <div class="list"><x-ui.share-link variant="row" :url="$feeLink->url()" :title="$feeLink->title()" :text="$feeLink->message()" label="Ссылка на оплату" done="Ссылка на оплату в буфере" :share="false"/></div>
+                                <div class="sheet-foot"><a href="{{ $feeLink->url() }}" target="_blank" rel="noopener" data-turbo="false" class="btn btn-accent w-full">Оплатить {{ Money::rub($feeLink->amount) }}</a></div>
+                            @elseif ($feePay)
+                                <form method="post" action="{{ $payTo }}">
+                                    @csrf<input type="hidden" name="way" value="link"><input type="hidden" name="invoice" value="{{ $selection->id }}">
+                                    <x-ui.sheet-foot>Получить ссылку на оплату</x-ui.sheet-foot>
+                                </form>
+                            @endif
                         </x-slot:link>
                         <x-slot:bill>
-                            @if ($selection->isFeeContract())
+                            @if ($feePay && $selection->isFeeContract())
                                 <div class="list"><x-deal.fee-contract-file :deal="$deal" :invoice="$selection" :href="'/account/invoices/'.$selection->id.'/pdf'.$selection->pdfStamp()"/></div>
-                                <div class="contents" data-controller="sheet">
-                                    <button type="button" class="btn btn-accent btn-s w-full" data-action="sheet#open">Оплатил подбор по счёту…</button>
-                                    <x-billing.pay-sheet :id="'pay-'.$selection->id.'-transfer'" pick="transfer" only :invoices="collect([$selection])" :action="$payTo" pdf="/account/invoices/{id}/pdf" :buyers="$buyers"
-                                        :open="$feeOld === 'transfer'"/>
+                                <div class="sheet-foot">
+                                    <x-ui.photo-pdf :id="'slip-'.$selection->id" :url="$payTo.'/doc'" :fields="['invoice' => (string) $selection->id]" title="Документ об оплате" :name="'Документ об оплате подбора '.$deal->offer->title()"
+                                        label="Приложить документ об оплате" foot>
+                                        <x-slot:with><x-ui.field name="amount" :id="'slip-'.$selection->id.'-amount'" label="Сумма, ₽" :value="$nums($left($selection))" data-digits-decimals-value="2"/></x-slot:with>
+                                    </x-ui.photo-pdf>
                                 </div>
-                            @else
-                                <x-deal.fee-contract :deal="$deal" :invoice="$selection" button="btn btn-accent btn-s w-full"/>
+                            @elseif ($feePay)
+                                <div class="sheet-foot"><x-deal.fee-contract :deal="$deal" :invoice="$selection" button="btn btn-accent w-full"/></div>
                             @endif
                         </x-slot:bill>
                         <x-slot:cash>
-                            <div class="contents" data-controller="sheet">
-                                <button type="button" class="btn btn-accent btn-s w-full" data-action="sheet#open">Отдал за подбор наличными…</button>
-                                <x-billing.pay-sheet :id="'pay-'.$selection->id.'-cash'" pick="cash" only :invoices="collect([$selection])" :action="$payTo" pdf="/account/invoices/{id}/pdf" :buyers="$buyers"
-                                    :open="$feeOld === 'cash'"/>
-                            </div>
+                            @if ($feePay)<x-deal.cash-form :id="$feeId" :action="$payTo" :left="$left($selection)" :fields="['way' => 'cash', 'invoice' => $selection->id]"/>@endif
                         </x-slot:cash>
-                    </x-deal.pay-way>
+                        <x-slot:history>
+                            @if ($feePayments->isNotEmpty())
+                                <div class="list">
+                                    @if (! $feePay && $selection->isFeeContract())<x-billing.pdf-button :invoice="$selection" :url="'/account/invoices/'.$selection->id.'/pdf'.$selection->pdfStamp()"/><x-deal.fee-act :invoice="$selection"/>@endif
+                                    @foreach ($feePayments as $p)
+                                        <x-money.payment :payment="$p" :slip="'/account/money/invoices/'.$selection->id.'/payments/'.$p->id.'/slip'"/>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </x-slot:history>
+                    </x-deal.pay-row>
                 @endif
-                @if ($feePayments->isNotEmpty())
-                    <div class="list">
-                        @if (! $feePay && $selection->isFeeContract())<x-billing.pdf-button :invoice="$selection" :url="'/account/invoices/'.$selection->id.'/pdf'.$selection->pdfStamp()"/><x-deal.fee-act :invoice="$selection"/>@endif
-                        @foreach ($feePayments as $p)
-                            <x-money.payment :payment="$p" :slip="'/account/money/invoices/'.$selection->id.'/payments/'.$p->id.'/slip'"/>
-                        @endforeach
-                    </div>
-                @endif
+            </div>
+            @error('slip')<p class="field-error">{{ $message }}</p>@enderror
+        </div>
+
+        {{-- Покупатель и договор — строками одной плашки, под ними «Приложить подписанный договор» (на шаге договора лаймовая). --}}
+        @php
+            $contractHere = $contractRow && ($cb || $signedFiles->isNotEmpty() || $contract->blank()) && ($picking || $contract->shownToManager());
+            $pickBlock = $buyerShown && $pickHere && ! ($optionalBuyer && ! $cb);
+        @endphp
+        @if ($pickBlock)
+            {{-- Якорь шапки шага «Указать покупателя» (`Offers\Turn::BUYER_TARGET`, 11.12.2026). --}}
+            <div class="box" id="deal-buyer">
+                <h2 class="box-title">Покупатель</h2>
+                @include('cabinet.deals.buyer-picker')
+            </div>
+        @endif
+        @if (($buyerShown && ! $pickBlock) || $contractHere)
+            <div class="box">
+                <div class="list">
+                    @if ($buyerShown && ! $pickBlock)
+                        <div id="deal-buyer">
+                            @if ($pickHere)
+                                @php $draftParty = $contract->draftParty; @endphp
+                                <div class="contents" data-controller="sheet">
+                                    <button type="button" class="row w-full text-left" data-action="sheet#open">
+                                        <x-ui.row-icon name="person"/>
+                                        <span class="min-w-0 flex-1"><span class="block">Покупатель</span><span @class(['row-sub', 'text-danger' => $draftParty])>{{ $draftParty ? 'не сохранён' : 'не обязательно' }}</span></span>
+                                        <x-ui.chevron/>
+                                    </button>
+                                    <x-ui.sheet id="deal-buyer-optional" title="Покупатель" :open="request()->boolean('buyer')">
+                                        @include('cabinet.deals.buyer-picker')
+                                    </x-ui.sheet>
+                                </div>
+                            @else
+                                @include('cabinet.deals.contract', ['part' => 'buyer', 'embedded' => true, 'labels' => true, 'capped' => true, 'after' => ''])
+                            @endif
+                        </div>
+                    @endif
+                    @if ($contractHere)
+                        @php
+                            $shown = $contract->shownToManager() || ($contract->shown_at && \App\Offers\ContractEdit::has($deal));
+                            $canSign = $live && \App\Offers\Actions\AttachSignedContract::allows($deal);
+                            $dealWord = match (true) {
+                                $signedFiles->isNotEmpty() => 'подписан',
+                                $contract->blank() => 'наш шаблон или свой',
+                                $shown => $canSign ? 'нужна подпись' : 'готов',
+                                $contract->missing() && ! $cbReady => 'нужны данные покупателя',
+                                default => 'в обработке',
+                            };
+                        @endphp
+                        @if ($shown)
+                            @php $dkp = new \App\Offers\DkpDocument($contract); @endphp
+                            <x-deal.dkp-file :deal="$deal" :title="$contract->isTemplate() ? 'Шаблон договора и акта' : 'Договор'" :note="($dkp->number() ? '№ '.$dkp->number().', ' : '').$dealWord" class="row"/>
+                        @elseif ($signedFiles->isEmpty())
+                            <div class="row"><x-ui.row-icon name="document"/><span class="min-w-0 flex-1"><span class="block">Договор</span><span class="row-sub">{{ $dealWord }}</span></span></div>
+                        @endif
+                        @if ($signedFiles->isNotEmpty())
+                            <x-deal.signed-contract :deal="$deal" :base="'/deals/'.$deal->id" bare own/>
+                        @elseif ($canSign)
+                            <div class="send-under"><x-deal.attach-signed :deal="$deal" :base="'/deals/'.$deal->id" :primary="$signStep"/></div>
+                        @endif
+                    @endif
+                </div>
+                @error('files')<p class="field-error">{{ $message }}</p>@enderror
+                @error('files.*')<p class="field-error">{{ $message }}</p>@enderror
             </div>
         @endif
 

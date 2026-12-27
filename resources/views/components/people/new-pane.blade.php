@@ -31,10 +31,9 @@
                  вводить, если прикрепить паспорт»): кнопка, под ней что будет, ниже «или вручную» — имя без звёздочки
                  (сервер требует имя или паспорт). Страницы можно в любом порядке — `ReadPassport` разложит сам. --}}
             <div class="people-person flex flex-col gap-2">
-                <label class="btn btn-quiet btn-block cursor-pointer">
-                    <x-ui.icon name="attach" class="size-5"/> Прикрепить паспорт
+                <x-ui.attach label="Приложить паспорт">
                     <input type="file" class="sr-only" accept="image/*,application/pdf" multiple data-people-pick-target="passport" data-action="change->people-pick#passport">
-                </label>
+                </x-ui.attach>
                 <div class="people-passport-files" data-people-pick-target="passportFiles" hidden></div>
                 <p class="px-1 text-sm text-ink-muted">Разворот с фото и прописка, фото или PDF. Имя и данные паспорта заполнятся сами.</p>
                 <div class="mt-1 flex items-center gap-3 text-sm text-ink-muted"><span class="h-px flex-1 bg-line"></span>или вручную<span class="h-px flex-1 bg-line"></span></div>

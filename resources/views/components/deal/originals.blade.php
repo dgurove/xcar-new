@@ -110,10 +110,10 @@
                     @endforeach
                     @if ($scanAsk && $o->kind === 'buyer_dkp')
                         {{-- Скан ДКП с покупателем — подписанный договор сделки: одно место, его же видит «Ждём договор». --}}
-                        <x-deal.attach-signed :deal="$deal" :base="'/work/deals/'.$deal->id" label="Скан" :button="'btn btn-s btn-quiet flex-1 gap-2'"/>
+                        <x-deal.attach-signed :deal="$deal" :base="'/work/deals/'.$deal->id" label="Приложить скан" more="Приложить ещё скан"/>
                     @elseif ($scanAsk)
                         <x-ui.photo-pdf :id="'original-scan-'.$o->id" :url="$base.'/'.$o->id.'/scan'" :title="$o->title" :name="$o->title.' '.$deal->offer->title()"
-                            icon="attach" :label="$scans->isEmpty() ? 'Скан' : 'Ещё скан'" always button="btn btn-s btn-quiet flex-1 gap-2"/>
+                            :label="$scans->isEmpty() ? 'Приложить скан' : 'Приложить ещё скан'"/>
                     @endif
                 </div>
             @endif

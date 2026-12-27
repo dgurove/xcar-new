@@ -506,7 +506,8 @@ class DealController
         $data = $request->validate(['settlement_id' => ['required', 'integer', 'exists:settlements,id']], ['settlement_id.required' => 'Город не выбран']);
         $deal = $set($deal, Settlement::findOrFail($data['settlement_id']), $request->user());
 
-        return $this->back($request, $deal)->with('toast', 'Город подписания: '.$deal->signingCity?->name);
+        // Город выбирали в шторке оплаты — она откроется снова, дальше документ об оплате.
+        return $this->back($request, $deal)->with('toast', 'Город подписания: '.$deal->signingCity?->name)->with('open-pay', $request->boolean('pay') ? 'car' : null);
     }
 
     /** Поиск города в шторке «Другой город…» — тот же справочник, что у CRM (`ReferenceController::settlements`). */

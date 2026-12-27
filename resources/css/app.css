@@ -1224,7 +1224,6 @@ html.is-refreshing .load-line { visibility: hidden; }
   .wave-ask-row { @apply grid w-full grid-cols-[1fr_1.3fr_1.3fr] gap-1.5; }
   .wave-ask-btn { @apply min-h-10 whitespace-nowrap rounded-(--radius-m) surface-control px-1 text-accent-text; }
   /* «Кому» готовой волны — системный выбор тем же текстом, шеврон фоном справа (16px — iOS не зумит). */
-  .signed-add { @apply cursor-pointer gap-3 text-accent-text; }
 
   .wave-who { @apply min-h-8 cursor-pointer appearance-none bg-transparent pr-6 text-ink outline-none; font-size: var(--text-input); field-sizing: content;
     background-image: var(--i-unfold--bold--9a9a9a);
@@ -2163,15 +2162,22 @@ html.is-refreshing .load-line { visibility: hidden; }
   .money-ends b { font-weight: 600; }
   .money-ends + .money-scale { flex-basis: auto; }
   .share-dot { display: inline-block; width: .625rem; height: .625rem; border-radius: var(--radius-xs); margin-right: .5rem; flex-shrink: 0; }
-  .signed-add.sale-row { cursor: pointer; }
   /* Сумма к переводу поставщику — числом окна (17), не 26: была крупнее всего в окне. */
   .pay-sum { font-size: var(--text-base); font-weight: 600; }
-  /* Деньги сделки менеджера: сумма, «Оплата ТС», «Оплата услуг подбора», вознаграждение — каждое своей карточкой. */
+  /* Деньги сделки менеджера: сумма, «К оплате», покупатель и договор, вознаграждение — каждое своей карточкой. */
   .deal-money { display: flex; flex-direction: column; gap: 1rem; scroll-margin-top: calc(var(--header-edge, 0px) + 1rem); }
-  .deal-money-card { display: flex; flex-direction: column; gap: .75rem; }
   .deal-money-line { padding-block: 1rem; }
-  .deal-money-card .list > .send-under { padding: .25rem 0 0; }
-  .deal-money-head { display: flex; align-items: flex-start; gap: .75rem; @apply t-title3; }
+  /* Оплата строкой (`x-deal.pay-row`): что и чем слева, сколько осталось справа; нажатие — шторка только этой оплаты. */
+  .list .row.pay-line { min-height: 3.75rem; }
+  .pay-line-title, .pay-line-sum { font-size: var(--text-lg); line-height: var(--text-lg--line-height); }
+  .pay-line-sum { flex-shrink: 0; font-weight: 600; white-space: nowrap; }
+  .pay-line-sum.is-calm { font-weight: 400; color: var(--color-ink-muted); }
+  .pay-total { font-size: 2.125rem; line-height: 2.5rem; font-weight: 600; text-align: center; }
+  /* Способы, содержимое выбранного, прежние оплаты, кнопка: форма способа раскрыта в ту же колонку, кнопка — последней. */
+  .pay-body { display: flex; flex-direction: column; gap: .875rem; }
+  .pay-body > [data-reveal-target~="pane"]:not([hidden]), .pay-body > [data-reveal-target~="pane"] > form { display: contents; }
+  .pay-body .pay-history { order: 1; }
+  .pay-body .sheet-foot { order: 2; }
   .deal-money .profit-sum { font-size: var(--text-lg); }
   #deal-buyer { scroll-margin-top: calc(var(--header-edge, 0px) + 1rem); }
   /* «Платит — Покупатель | Я» в «Оформлении» сделки менеджера: переключатель ниже, вровень с соседними строками. */
@@ -3008,7 +3014,6 @@ html.is-refreshing .load-line { visibility: hidden; }
   .sheet[popover] { width: 17rem; }
   .sheet[popover]:not(.sheet-actions) { padding: .75rem; }
   .sheet-actions[popover] { width: 16rem; }
-  .sheet-actions[popover]:has(.menu-radio) { width: 18rem; }
   .sheet:popover-open { display: block; }
   .sheet:not(.sheet-actions):popover-open, .date-pop:popover-open { animation: dialog-in var(--dur) var(--ease-out); }
   /* Меню растёт из угла у кнопки, как в iOS 26. */
@@ -3089,8 +3094,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   .menu-item { @apply row-veil; }
   /* Кольцо фокуса — внутри пункта: снаружи его срезал бы край меню. */
   .menu-item:focus-visible { outline-offset: -2px; }
-  .menu-item:has(.menu-radio:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: -2px; }
-  .menu-item[aria-current]::after, .menu-item:has(.menu-radio:checked)::after {
+  .menu-item[aria-current]::after {
     content: ''; flex: none; width: 1.125rem; height: 1.125rem; margin-inline-start: auto; background: var(--color-accent);
     mask: var(--i-selected--bold) center / contain no-repeat;
   }
@@ -4399,26 +4403,29 @@ html.is-refreshing .load-line { visibility: hidden; }
 .sheet.sheet-export:popover-open { width: 26rem; }
 .sheet.sheet-actions.bid-sheet:popover-open { width: 21rem; }
 
-.detail-card .list, .detail-card .fields, .box .list { background: none; border-radius: 0; }
-.detail-card .list, .box .list { overflow: visible; }
-.detail-card .list.overflow-y-auto, .box .list.overflow-y-auto { overflow-y: auto; margin-inline: -.5rem; padding-inline: .5rem; }
+/* Шторки оплаты (`x-deal.pay-row`) стоят внутри плашки и окна — у них, как у всех шторок, белые карточки. */
+.detail-card .list:not(:where(.pay-sheet *)), .detail-card .fields:not(:where(.pay-sheet *)), .box .list:not(:where(.pay-sheet *)) { background: none; border-radius: 0; }
+.detail-card .list:not(:where(.pay-sheet *)), .box .list:not(:where(.pay-sheet *)) { overflow: visible; }
+.detail-card .list:not(:where(.pay-sheet *)).overflow-y-auto, .box .list:not(:where(.pay-sheet *)).overflow-y-auto { overflow-y: auto; margin-inline: -.5rem; padding-inline: .5rem; }
 .detail-card .route-contact .fields { background: var(--color-surface-2); border-radius: var(--radius-l); }
 .detail-card .route-contact .fields .field { padding-inline: 1rem; }
 .detail-card .route-contact .fields .field::after { left: 1rem; }
 /* Строка — по краю заголовка, подсветка чуть шире. */
-.detail-card .list .row, .box .list .row { margin-inline: -.5rem; padding-inline: .5rem; border-radius: var(--radius-m); }
+.detail-card .list .row:not(:where(.pay-sheet *)), .box .list .row:not(:where(.pay-sheet *)) { margin-inline: -.5rem; padding-inline: .5rem; border-radius: var(--radius-m); }
 /* Строка-кнопка w-full — шире на сдвиг с обеих сторон, «›» у края. */
-.detail-card .list .row.w-full, .detail-card .list .row.sale-row, .box .list .row.w-full, .box .list .row.sale-row, .detail-card .list .row.sale-money, .box .list .row.sale-money { width: calc(100% + 1rem); }
-.detail-card .list > * + *::after, .detail-card .list > * + .contents > .row:first-of-type::after, .detail-card .list > * + .contents > .contents > .row:first-of-type::after, .box .list > * + *::after, .box .list > * + .contents > .row:first-of-type::after, .box .list > * + .contents > .contents > .row:first-of-type::after { left: 0; }
-.detail-card .list > * + .row::after, .detail-card .list > * + .contents > .row:first-of-type::after, .box .list > * + .row::after, .box .list > * + .contents > .row:first-of-type::after { left: .5rem; right: .5rem; }
-.detail-card .fields .field { padding-inline: 0; }
+.detail-card .list .row:not(:where(.pay-sheet *)).w-full, .detail-card .list .row:not(:where(.pay-sheet *)).sale-row, .box .list .row:not(:where(.pay-sheet *)).w-full, .box .list .row:not(:where(.pay-sheet *)).sale-row, .detail-card .list .row:not(:where(.pay-sheet *)).sale-money, .box .list .row:not(:where(.pay-sheet *)).sale-money { width: calc(100% + 1rem); }
+.detail-card .list:not(:where(.pay-sheet *)) > * + *::after, .detail-card .list:not(:where(.pay-sheet *)) > * + .contents > .row:first-of-type::after, .detail-card .list:not(:where(.pay-sheet *)) > * + .contents > .contents > .row:first-of-type::after, .box .list:not(:where(.pay-sheet *)) > * + *::after, .box .list:not(:where(.pay-sheet *)) > * + .contents > .row:first-of-type::after, .box .list:not(:where(.pay-sheet *)) > * + .contents > .contents > .row:first-of-type::after { left: 0; }
+.detail-card .list:not(:where(.pay-sheet *)) > * + .row::after, .detail-card .list:not(:where(.pay-sheet *)) > * + .contents > .row:first-of-type::after, .box .list:not(:where(.pay-sheet *)) > * + .row::after, .box .list:not(:where(.pay-sheet *)) > * + .contents > .row:first-of-type::after { left: .5rem; right: .5rem; }
+.detail-card .fields:not(:where(.pay-sheet *)) .field { padding-inline: 0; }
 /* Строка со значком — линия от текста. */
-.detail-card .list > * + .row:has(> .row-icon)::after, .box .list > * + .row:has(> .row-icon)::after, .detail-card .list > * + .contents > .row:first-of-type:has(> .row-icon)::after, .box .list > * + .contents > .row:first-of-type:has(> .row-icon)::after { left: 3.5rem; }
-.detail-card .list > * + .row:has(> .row-icon-s)::after, .box .list > * + .row:has(> .row-icon-s)::after, .detail-card .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after, .box .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after { left: 3.25rem; }
-.surface-crm .detail-card .list > * + .row:has(> .row-icon)::after, .surface-crm .box .list > * + .row:has(> .row-icon)::after, .surface-crm .detail-card .list > * + .contents > .row:first-of-type:has(> .row-icon)::after, .surface-crm .box .list > * + .contents > .row:first-of-type:has(> .row-icon)::after { left: 3.25rem; }
-.surface-crm .detail-card .list > * + .row:has(> .row-icon-s)::after, .surface-crm .box .list > * + .row:has(> .row-icon-s)::after, .surface-crm .detail-card .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after, .surface-crm .box .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after { left: 3rem; }
-.detail-card .fields .field::after { left: 0; }
+.detail-card .list:not(:where(.pay-sheet *)) > * + .row:has(> .row-icon)::after, .box .list:not(:where(.pay-sheet *)) > * + .row:has(> .row-icon)::after, .detail-card .list:not(:where(.pay-sheet *)) > * + .contents > .row:first-of-type:has(> .row-icon)::after, .box .list:not(:where(.pay-sheet *)) > * + .contents > .row:first-of-type:has(> .row-icon)::after { left: 3.5rem; }
+.detail-card .list:not(:where(.pay-sheet *)) > * + .row:has(> .row-icon-s)::after, .box .list:not(:where(.pay-sheet *)) > * + .row:has(> .row-icon-s)::after, .detail-card .list:not(:where(.pay-sheet *)) > * + .contents > .row:first-of-type:has(> .row-icon-s)::after, .box .list:not(:where(.pay-sheet *)) > * + .contents > .row:first-of-type:has(> .row-icon-s)::after { left: 3.25rem; }
+.surface-crm .detail-card .list:not(:where(.pay-sheet *)) > * + .row:has(> .row-icon)::after, .surface-crm .box .list:not(:where(.pay-sheet *)) > * + .row:has(> .row-icon)::after, .surface-crm .detail-card .list:not(:where(.pay-sheet *)) > * + .contents > .row:first-of-type:has(> .row-icon)::after, .surface-crm .box .list:not(:where(.pay-sheet *)) > * + .contents > .row:first-of-type:has(> .row-icon)::after { left: 3.25rem; }
+.surface-crm .detail-card .list:not(:where(.pay-sheet *)) > * + .row:has(> .row-icon-s)::after, .surface-crm .box .list:not(:where(.pay-sheet *)) > * + .row:has(> .row-icon-s)::after, .surface-crm .detail-card .list:not(:where(.pay-sheet *)) > * + .contents > .row:first-of-type:has(> .row-icon-s)::after, .surface-crm .box .list:not(:where(.pay-sheet *)) > * + .contents > .row:first-of-type:has(> .row-icon-s)::after { left: 3rem; }
+.detail-card .fields:not(:where(.pay-sheet *)) .field::after { left: 0; }
 .detail-card .list-head, .box .list-head { padding-inline: 0; }
+/* Кнопка под строками плашки — по её краю, как строки. */
+.box .list > .send-under:not(:where(.pay-sheet *)), .box .list > .contents > .send-under:not(:where(.pay-sheet *)) { padding: .5rem 0 .25rem; }
 .detail-card .box.now-card { background: none; padding: 0; border-radius: 0; }
 
 /* Высокое окно писем (`sheet-tall`) — белое, без плашек. */

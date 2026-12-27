@@ -11,12 +11,9 @@
     @elseif (auth()->user()?->canEditDeals() && $deal->isActive())
         <form method="post" action="/work/deals/{{ $deal->id }}/supplier-contract" enctype="multipart/form-data" class="contents" data-controller="autosubmit">
             @csrf
-            <label class="row sale-row cursor-pointer">
-                <span class="sale-row-label">Договор от страховой</span>
-                <span class="sale-row-value text-accent-text">Приложить</span>
-                <x-ui.icon name="attach" class="size-5 shrink-0 text-ink-dim"/>
+            <div class="send-under"><x-ui.attach label="Приложить договор от страховой">
                 <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.heic,.doc,.docx" class="sr-only" data-action="change->autosubmit#submit">
-            </label>
+            </x-ui.attach></div>
         </form>
     @endif
 @endif

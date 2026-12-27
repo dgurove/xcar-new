@@ -102,7 +102,7 @@
                     @endif
                     @if ($paidBy->contains->isDocument() || ($deal->moneyOpen() && $issued->isNotEmpty()))
                     <div class="menu-group">
-                        {{-- Подбор — «Наличными» в способах оплаты (`x-deal.pay-way`), в «⋯» его нет. --}}
+                        {{-- Подбор — «Наличными» в способах оплаты (`x-deal.pay-row`), в «⋯» его нет. --}}
                         @foreach ($paidBy->filter->isDocument()->reject->isFeeContract() as $i)
                             <button type="button" class="menu-item is-next w-full" data-controller="emit" data-action="emit#send" data-emit-event-param="paid-{{ $i->id }}:open"><x-ui.icon name="cash" class="size-5"/>Оплатили без ссылки{{ $paidBy->filter->isDocument()->count() > 1 ? ($i->isDocument() ? ' по счёту '.$i->label() : ' за подбор') : '' }}</button>
                         @endforeach
@@ -229,10 +229,9 @@
 
             return view('admin.deals.money-bill', compact('deal', 'i', 'link', 'linkState', 'pdf', 'paidBy', 'payerRow', 'payerId', 'inStep', 'withSum', 'joint', 'fee'))->render();
         };
-        // Неоплаченный подбор: способ оплаты строкой с меню и его содержимое (27.12.2026, `x-deal.pay-way`). `$row` — своя строка ссылки.
-        $feeWays = fn ($i, ?string $row = null, bool $cash = true) => view('admin.deals.money-fee', ['deal' => $deal, 'i' => $i, 'paidBy' => $paidBy, 'row' => $row, 'cash' => $cash,
-            'link' => $l = $last($i, true), 'linkState' => $l ? \App\Http\Admin\MoneyLinks::short($l)[0] : null,
-            'pdf' => $i->hasPdf() ? '/work/money/invoices/'.$i->id.'/pdf'.$i->pdfStamp() : null])->render();
+        // Подбор строкой «К оплате» со своей шторкой (27.12.2026, `x-deal.pay-row`); `$group` — вместе со счётом за ТС.
+        $feeWays = fn ($i, bool $group = false, ?bool $cash = null) => view('admin.deals.money-fee', ['deal' => $deal, 'i' => $i, 'group' => $group, 'cash' => $cash ?? $paidBy->contains('id', $i->id),
+            'link' => $last($i, true), 'pdf' => $i->hasPdf() ? '/work/money/invoices/'.$i->id.'/pdf'.$i->pdfStamp() : null])->render();
     @endphp
     {{-- «Итог» — первой группой (22.11.2026, владелец по макету: «вёрстка ужасная», «все те же функции, что на странице, по деньгам»):
          цена продажи, кому за машину, вознаграждение менеджера, услуги подбора; цена и вознаграждение нажатием — «Цена и
@@ -424,7 +423,7 @@
          шапка — сумма и слово, ниже ссылка, отметки и поступления. --}}
     @if ($selection && ($selRows !== '' || $feeOpen) && ! $joint)
         {{-- Юрлицо ссылки, как у менеджера («ООО «ПРАЙМ»»): услуги подбора — ссылкой на оплату, не счётом (18.11.2026); сумма — в «Итоге». --}}
-        <div @class([$feeOpen ? 'mb-5' : 'mb-3'])><x-deal.doc-cap :label="'Услуги подбора'.(($selection->seller ?? \App\Billing\Seller::Prime) === \App\Billing\Seller::Prime ? '' : ', '.$selection->seller->config()['name'])" :state="$selWord[0] ?? null" :tone="str_contains($selWord[1] ?? '', 'open') ? 'ok' : (str_contains($selWord[1] ?? '', 'danger') ? 'bad' : (str_contains($selWord[1] ?? '', 'urgent') ? 'due' : 'muted'))" class="mt-4"/>
+        <div @class([$feeOpen ? 'mb-5' : 'mb-3'])><x-deal.doc-cap :label="($feeOpen ? 'К оплате' : 'Услуги подбора').(($selection->seller ?? \App\Billing\Seller::Prime) === \App\Billing\Seller::Prime ? '' : ', '.$selection->seller->config()['name'])" :state="$selWord[0] ?? null" :tone="str_contains($selWord[1] ?? '', 'open') ? 'ok' : (str_contains($selWord[1] ?? '', 'danger') ? 'bad' : (str_contains($selWord[1] ?? '', 'urgent') ? 'due' : 'muted'))" class="mt-4"/>
         @if ($feeOpen){!! $feeWays($selection) !!}@endif
         @if ($selRows !== '')<div @class(['list', 'mt-3' => $feeOpen])>{!! $selRows !!}</div>@endif</div>
     @endif
