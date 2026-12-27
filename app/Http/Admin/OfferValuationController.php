@@ -10,6 +10,7 @@ use App\Offers\ValuationSheet;
 use App\Offers\ValuationText;
 use App\Vendors\Vendor;
 use Illuminate\Http\Request;
+use Illuminate\Process\Exceptions\ProcessTimedOutException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
@@ -39,7 +40,12 @@ final class OfferValuationController
         }
         abort_unless(str_starts_with((string) $file->getMimeType(), 'image/'), 422, 'Нужна картинка или таблица');
 
-        return response()->json(ValuationPhoto::read($file->getRealPath()));
+        try {
+            return response()->json(ValuationPhoto::read($file->getRealPath()));
+        } catch (ProcessTimedOutException) {
+            // Сервер занят: окно говорит «Не получилось прочитать, можно повторить», ошибкой 500 это не считается.
+            return response()->json(['message' => 'Не получилось прочитать, можно повторить'], 503);
+        }
     }
 
     public function preview(Request $request, MatchValuations $match)

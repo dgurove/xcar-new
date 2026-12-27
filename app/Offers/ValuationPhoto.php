@@ -3,6 +3,7 @@
 namespace App\Offers;
 
 use App\Media\PhotoIngest;
+use Illuminate\Process\Exceptions\ProcessTimedOutException;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Process;
 
@@ -21,8 +22,15 @@ final class ValuationPhoto
 
     private const SCALES = [1, 1.5, 2];
 
-    /** @return array{text: string, sure: bool} */
-    public static function read(string $path): array
+    /** Экран ждёт ответа (предел запроса — 30 с); бот читает в очереди и ждёт дольше (`ValuationFromChat::READ`). */
+    public const WAIT = 25;
+
+    /**
+     * @return array{text: string, sure: bool}
+     *
+     * @throws ProcessTimedOutException не успели за `$seconds`: сервер занят
+     */
+    public static function read(string $path, int $seconds = self::WAIT): array
     {
         // Скрин с айфона файлом — HEIC: GD его не читает, и окно с ботом отвечали «не нашёл номеров» (03.11.2026).
         $ingest = app(PhotoIngest::class);
@@ -35,7 +43,7 @@ final class ValuationPhoto
                 return ['text' => '', 'sure' => false];
             }
             try {
-                return self::read($jpg);
+                return self::read($jpg, $seconds);
             } finally {
                 @unlink($jpg);
             }
@@ -57,7 +65,7 @@ final class ValuationPhoto
                 imagecopyresampled($copy, $image, 0, 0, 0, 0, (int) ($w * $k), (int) ($h * $k), $w, $h);
                 imagepng($copy, $files[] = "{$dir}/shot-{$i}.png");
             }
-            $texts = self::ocr($files);
+            $texts = self::ocr($files, $seconds);
         } finally {
             array_map('unlink', glob($dir.'/*') ?: []);
             @rmdir($dir);
@@ -103,13 +111,13 @@ final class ValuationPhoto
     }
 
     /** @return list<string> текст каждой картинки по порядку; не прочлась — пусто */
-    private static function ocr(array $files): array
+    private static function ocr(array $files, int $seconds): array
     {
         if (! $files) {
             return [];
         }
-        // Запрос ждёт ответа: на проде три масштаба скрина — 12–15 с, предел у сервера 30.
-        $result = Process::timeout(25)->run(['nice', '-n', '5', config('xcar.ocr', 'ocr'), ...$files]);
+        // На проде три масштаба скрина — 12–15 с, на занятом сервере (выкладка) — 30 и больше (27.12.2026).
+        $result = Process::timeout($seconds)->run(['nice', '-n', '5', config('xcar.ocr', 'ocr'), ...$files]);
         $texts = array_fill_keys($files, '');
         foreach (preg_split('/\R/', $result->output()) ?: [] as $line) {
             $row = json_decode($line, true);

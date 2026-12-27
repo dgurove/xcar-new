@@ -14,6 +14,7 @@ use App\Telegram\Bot;
 use App\Users\User;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Process\Exceptions\ProcessTimedOutException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -25,7 +26,8 @@ use Throwable;
  * (03.11.2026, как в окне) или текст «номер сумма» читаются тем же путём, что окно «Оценить → Из текста»:
  * `ValuationPhoto` / `ValuationSheet` → `ValuationText` → `MatchValuations`; подпись к файлу — вместе с ним. Ответ — что по
  * каждому номеру и кнопки «Проставить N» / «Завести N» (`UpdateHandler::valuation` → `ApplyValuations`), без кнопки
- * ничего не пишется. Очередь чтения — своим работником (`database-scan`): OCR 10–15 с, бот за это время не стоит.
+ * ничего не пишется. Очередь чтения — своим работником (`database-scan`): OCR 10–15 с, бот за это время не стоит. На занятом
+ * сервере чтение дольше (27.12.2026: при выкладке не уложилось в 25 с, и пришло «упала задача») — ждём до `READ`, не успели — словами.
  */
 final class ValuationFromChat implements ShouldQueue
 {
@@ -35,7 +37,10 @@ final class ValuationFromChat implements ShouldQueue
 
     public const SHEET = 'sheet';
 
-    public int $timeout = 120;
+    /** Сколько секунд ждать OCR: очередь никого не держит. */
+    public const READ = 180;
+
+    public int $timeout = 300;
 
     /** @param  array{kind: string, file_id: string, file_unique_id: string}|null  $file */
     public function __construct(public int $chatId, public int $userId, public ?array $file = null, public ?string $text = null)
@@ -54,7 +59,14 @@ final class ValuationFromChat implements ShouldQueue
         if ($this->file) {
             $bot->typing($this->chatId);
             $got = $bot->file($this->file['file_id'], $this->file['file_unique_id']);
-            $read = $got ? self::read($kind, Storage::disk('private')->path($got[1])) : '';
+            try {
+                $read = $got ? self::read($kind, Storage::disk('private')->path($got[1])) : '';
+            } catch (ProcessTimedOutException) {
+                Log::warning('Telegram: оценка из фото не прочиталась вовремя', ['chat' => $this->chatId]);
+                $this->say($bot, 'Фото не прочиталось, сервер занят. Нужно прислать его ещё раз через пару минут');
+
+                return;
+            }
             $text = trim($read."\n".$text);
         }
         $rows = ValuationText::parse($text)['rows'];
@@ -81,7 +93,7 @@ final class ValuationFromChat implements ShouldQueue
     private static function read(?string $kind, string $path): string
     {
         if ($kind !== self::SHEET) {
-            return ValuationPhoto::read($path)['text'];
+            return ValuationPhoto::read($path, self::READ)['text'];
         }
         try {
             return ValuationSheet::read($path)['text'];
