@@ -54,6 +54,8 @@ final class UnmarkPhoto
             @unlink($clean['path']);
         }
         $media->setCustomProperty('unmarked', $clean['mark']);
+        // Сила знака: по ней `MigtorgMarks` узнаёт сомнительное снятие.
+        isset($clean['k']) && $media->setCustomProperty('unmark_k', $clean['k']);
         // Знак выбрал человек: решение по лоту (`MigtorgMarks`) такой кадр не откатывает.
         $mark === null || $media->setCustomProperty('unmark_chosen', true);
         $this->refresh($media);
@@ -110,6 +112,7 @@ final class UnmarkPhoto
         copy($backup, $this->source($media));
         @unlink($backup);
         $media->forgetCustomProperty('unmarked');
+        $media->forgetCustomProperty('unmark_k');
         $media->forgetCustomProperty('unmark_chosen');
         $this->refresh($media);
 

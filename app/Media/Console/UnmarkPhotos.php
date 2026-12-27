@@ -80,11 +80,9 @@ class UnmarkPhotos extends Command
             $offer = Offer::find($id);
             $line = $offer->number.' '.$offer->title().' ('.$offer->carRecord()->claim_ref.')';
             $state = $marks->settle($offer, false);
-            if ($state['unmarked']) {
-                if (! $state['marked'] && ! $state['false']) {
-                    continue;
-                }
-                if (! $state['marked']) {
+            // Знак снят у части — остальные кадры проверяются выборкой ниже, как у лота без снятых.
+            if ($state['marked'] || $state['false']) {
+                if ($state['false']) {
                     $touched++;
                     $this->line("{$line}: ложных {$state['false']} из {$state['total']}".($apply ? ', возвращено '.$marks->settle($offer)['undone'] : ''));
                 } elseif ($state['unmarked'] < $state['total']) {
@@ -95,15 +93,18 @@ class UnmarkPhotos extends Command
                 continue;
             }
             // Восемь кадров со всего лота, а не первые три: знак бывает у части (27.12.2026, Тонар: 33 из 79 — старые кадры прошлого лота).
-            $lot = $offer->photos()->filter(fn (Media $m) => $m->getCustomProperty('migtorg'))->values();
+            $lot = $offer->photos()->filter(fn (Media $m) => $m->getCustomProperty('migtorg') && ! $m->getCustomProperty('unmarked'))->values();
+            if ($lot->isEmpty()) {
+                continue;
+            }
             $sample = $lot->nth(max(1, (int) ceil($lot->count() / 8)))->values();
-            // Файл без нашего знака (наш XCAR сбивал проверку); хватает одного фото со знаком, бумага — не в счёт (`MigtorgMarks::paper`).
+            // Файл без нашего знака (наш XCAR сбивал проверку); хватает одного кадра со знаком.
             $found = $sample->filter(function (Media $m) {
                 $source = UnmarkPhoto::source($m);
                 $clean = is_file($source) ? app(Unmark::class)($source) : null;
                 $clean && @unlink($clean['path']);
 
-                return $clean && ! MigtorgMarks::paper($source);
+                return (bool) $clean;
             })->count();
             if (! $found) {
                 continue;

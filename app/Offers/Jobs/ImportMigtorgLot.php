@@ -374,6 +374,7 @@ final class ImportMigtorgLot implements ShouldQueue
         $unmark->replace($media, $file, $ingest);
         @unlink(UnmarkPhoto::markedPath($media));
         $media->forgetCustomProperty('unmarked');
+        $media->forgetCustomProperty('unmark_k');
         $media->setCustomProperty('migtorg', $uuid);
         $media->save();
         $unmark($media->refresh());

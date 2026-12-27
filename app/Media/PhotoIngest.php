@@ -151,7 +151,7 @@ final class PhotoIngest
             // Оригинал Мигторга (`migtorg`) — тоже: обычно он без их знака, но у части лотов «оригинал» отдают со знаком
             // (21.11.2026, Lada Vesta № 3952: все 29 кадров с «MIG TORG», снятие их пропускало). Знака нет — `Unmark` молчит.
             if ($collection === 'photos' && $model instanceof Offer && ! isset($properties['partner']) && ($clean = app(Unmark::class)($path))) {
-                $properties += ['unmarked' => $clean['mark']];
+                $properties += ['unmarked' => $clean['mark']] + (isset($clean['k']) ? ['unmark_k' => $clean['k']] : []);
             }
             $webp = $this->shrink($clean['path'] ?? $path, $max);
             // Кадр со знаком остаётся на закрытом диске: «Вернуть со знаком» в просмотрщике и выборка для уточнения знака.

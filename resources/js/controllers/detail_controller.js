@@ -80,7 +80,7 @@ export default class extends Controller {
             const render = e.detail.render, frame = e.detail.newFrame, came = frame?.querySelector('.detail-card')?.dataset.peek;
             e.detail.render = (...args) => {
                 if (this.shut) return;
-                if (this.passed(came)) { this.skip(frame); return; }
+                if (this.passed(came)) { this.skip(frame, came); return; }
                 clearTimeout(this.blankTimer);
                 render(...args);
                 // Место «7 из 125» — сразу с карточкой: `frame-load` у Turbo приходит через кадры, и до него счётчик был пуст.
@@ -899,10 +899,17 @@ export default class extends Controller {
         return !!key && !!cur && key !== cur && this.rows.some((r) => r.dataset.detailKey === key);
     }
 
-    // Её не вставляем. Был это ответ на «Сохранить» — его тост, ушедшая строка и числа нужны, а адрес фрейма Turbo уже
-    // переставил на неё: вернуть выбранной строке.
-    skip(frame) {
-        frame.querySelectorAll('turbo-stream').forEach((s) => { if (['toast', 'drop', 'count', 'rows'].includes(s.getAttribute('action'))) Turbo.renderStreamMessage(s.outerHTML); });
+    // Её не вставляем. Был это ответ на «Сохранить» — его тост, ушедшая строка, числа, окно письма и перечитывание списка нужны
+    // (второй раз сервер их не пришлёт), а адрес фрейма Turbo уже переставил на неё: вернуть выбранной строке. `advance` и `hold` —
+    // про ту машину, эту они бы увели. Не сохранилось — красный тост с ошибкой, нажатие открывает ту машину (28.12.2026).
+    skip(frame, key) {
+        frame.querySelectorAll('turbo-stream').forEach((s) => { if (['toast', 'drop', 'count', 'rows', 'letters', 'reload'].includes(s.getAttribute('action'))) Turbo.renderStreamMessage(s.outerHTML); });
+        const error = [...frame.querySelectorAll('.field-error')].find((n) => !n.hidden && n.textContent.trim())?.textContent.trim();
+        const row = error && this.rows.find((r) => r.dataset.detailKey === key);
+        if (row) {
+            const url = this.urlFor(row), name = (row.querySelector('.cell-name') ?? row.querySelector('.cell-title, .card-title'))?.textContent.replace(/\s+/g, ' ').trim();
+            window.toast?.(`${name ? `${name.slice(0, 60)}, не сохранено` : 'Не сохранено'}. ${error}`, { kind: 'danger', href: url.pathname + url.search });
+        }
         setTimeout(() => {
             const row = this.current;
             if (!row || this.shut || this.chosen === row.dataset.detailKey) return;

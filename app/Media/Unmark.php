@@ -18,7 +18,7 @@ final class Unmark
      * $mark — знак выбрал человек (шторка «Водяной знак»): только он, место и масштаб ищутся шире, порог ниже.
      * $turns — и кадр, повёрнутый на бок (знак Мигторга ставят до поворота снимка; `MigtorgMarks` у лота со знаком).
      *
-     * @return array{path: string, mark: string}|null чистый кадр во временном JPEG (удалить — забота вызвавшего)
+     * @return array{path: string, mark: string, k: ?float}|null чистый кадр во временном JPEG (удалить — забота вызвавшего)
      */
     public function __invoke(string $path, ?string $mark = null, bool $turns = false): ?array
     {
@@ -40,7 +40,7 @@ final class Unmark
                 return $this->none($out);
             }
 
-            return ['path' => $out, 'mark' => (string) $answer['mark']];
+            return ['path' => $out, 'mark' => (string) $answer['mark'], 'k' => isset($answer['k']) ? (float) $answer['k'] : null];
         } catch (Throwable $e) {
             Log::warning('unmark упал', ['file' => basename($path), 'error' => $e->getMessage()]);
 

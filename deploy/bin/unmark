@@ -51,6 +51,8 @@ SS = 4  # суперсэмплинг растеризации: край лого
 SEARCH = 4  # на сколько пикселей уточняется место от правила площадки
 K_MIN, K_MAX = 0.6, 1.5
 K_DENSE = 2.6  # знак плотнее любого в реестре (площадка сменила логотип): снимается ближайшим с усилением k
+K_PAPER = 0.9, 1.15  # лист, а не фото: строки таблицы похожи на край логотипа, верим только точной силе
+PAPER = 0.45  # лист — почти белого не меньше 45 % (сметы и акты от 49 %, фото и со снегом до 36 %)
 SEARCH_CHOSEN, K_MIN_CHOSEN, K_MAX_CHOSEN = 12, 0.3, 2.0  # знак выбрал человек
 SCALES_CHOSEN = tuple(1 + d / 100 for d in range(-6, 7))  # и масштаб ±6 %: кадр могли обрезать
 
@@ -182,6 +184,7 @@ class Mark:
         self.soft = float(conf.get('soft', 0))
         self.width = float(conf['width'])
         self.cx, self.cy = float(conf.get('cx', 0.5)), float(conf.get('cy', 0.5))
+        self.drift = conf.get('drift')  # на сколько px знак бывает мимо правила по x и y; дальше — не он
         self.fills = {k.lower(): float(v) for k, v in conf['fills'].items()}
         self.raster = None
         if conf.get('png'):
@@ -455,6 +458,23 @@ def marks_in(folders):
 TURNS = ((cv2.ROTATE_90_CLOCKWISE, cv2.ROTATE_90_COUNTERCLOCKWISE), (cv2.ROTATE_90_COUNTERCLOCKWISE, cv2.ROTATE_90_CLOCKWISE))
 
 
+def is_paper(img):
+    """Лист (смета, акт, бланк), а не фото: почти белый без цвета."""
+    s = cv2.resize(img, (96, 96), interpolation=cv2.INTER_AREA).astype(int)
+    hi, lo = s.max(2), s.min(2)
+    return float(((lo > 200) & (hi > 215) & (hi - lo < 25)).mean()) >= PAPER
+
+
+def on_place(mark, at, shape):
+    """Знак площадка кладёт точно в своё место. Ложная находка — где угодно в пределах поиска (28.12.2026: у 767 настоящих
+    мимо правила не больше 2,5 px по ширине и 1 px по высоте, у шести ложных на сметах — 3,4–4,5 px)."""
+    if not mark.drift:
+        return True
+    H, W = shape[:2]
+    return (abs(at['x'] - (mark.cx * W - mark.w * at['s'] / 2)) <= mark.drift[0]
+            and abs(at['y'] - (mark.cy * H - mark.h * at['s'] / 2)) <= mark.drift[1])
+
+
 def remove(folder, src, dst, only=None, polish=True, turns=False):
     t = time.time()
     img = fit_side(read(src))
@@ -462,6 +482,9 @@ def remove(folder, src, dst, only=None, polish=True, turns=False):
     if only is not None and not marks:
         raise ValueError(f'знака {only} в реестре нет')
     search, scales, lo, hi = (SEARCH_CHOSEN, SCALES_CHOSEN, K_MIN_CHOSEN, K_MAX_CHOSEN) if only else (SEARCH, (1.0,), K_MIN, K_MAX)
+    top = K_DENSE
+    if only is None and is_paper(img):
+        (lo, hi), top = K_PAPER, 0
     for turn, back in ((None, None),) + (TURNS if turns else ()):
         frame = img if turn is None else cv2.rotate(img, turn)
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY).astype(np.float32)
@@ -470,17 +493,17 @@ def remove(folder, src, dst, only=None, polish=True, turns=False):
         fits, dense = [], []
         for mark in marks:
             at = locate(gray, mark, search=search, scales=scales)
-            if at is None:
+            if at is None or only is None and not on_place(mark, at, frame.shape):
                 continue
             h, w = at['alpha'].shape
             k = strength(gray[at['iy']:at['iy'] + h, at['ix']:at['ix'] + w], at['alpha'], mark.white)
             if lo <= k <= hi:
                 fits.append((abs(math.log(k)), mark, at, k))
-            elif only is None and hi < k <= K_DENSE:
+            elif only is None and hi < k <= top:
                 dense.append((k, mark, at))
         # Плотнее всех известных — тот же логотип с другой прозрачностью (27.12.2026, Тонар 4929/046/00515/26: знак на 33 % дал
-        # k = 1,8, вышел за допуск, и 33 кадра остались со знаком). На 102 чистых кадрах такой силы не было ни разу; одиночное
-        # ложное снятие у лота возвращает `MigtorgMarks`.
+        # k = 1,8, вышел за допуск, и 33 кадра остались со знаком). На 102 чистых кадрах такой силы не было ни разу; единственное
+        # на лот снятие с необычной силой возвращает `MigtorgMarks`.
         if not fits and dense:
             k, mark, at = min(dense, key=lambda d: d[0])
             at['alpha'] = np.minimum(at['alpha'] * k, 0.95)

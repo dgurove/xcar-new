@@ -42,7 +42,7 @@ class MigtorgUnmarkTest extends TestCase
         $this->assertSame('uuid-1', $media->getCustomProperty('migtorg'));
     }
 
-    /** Лот без знака: одиночное «снятие» на листе осмотра ложное — кадр возвращается как был (4370, 2611113876). */
+    /** Единственное на лот снятие с необычной силой — ложное: кадр возвращается как был; с силой своего знака — остаётся (Jetour 2611113876). */
     public function test_lone_unmark_in_clean_lot_is_undone(): void
     {
         $fake = new class
@@ -57,7 +57,7 @@ class MigtorgUnmarkTest extends TestCase
                 $out = tempnam(sys_get_temp_dir(), 'clean').'.jpg';
                 copy($path, $out);
 
-                return ['path' => $out, 'mark' => 'migtorg'];
+                return ['path' => $out, 'mark' => 'migtorg', 'k' => 0.65];
             }
         };
         $this->app->instance(Unmark::class, $fake);
@@ -77,6 +77,10 @@ class MigtorgUnmarkTest extends TestCase
         $this->assertFalse($result['marked']);
         $this->assertSame(1, $result['undone']);
         $this->assertNull($lone->refresh()->getCustomProperty('unmarked'));
+
+        $lone->setCustomProperty('unmarked', 'migtorg')->setCustomProperty('unmark_k', 1.02)->save();
+        $this->assertSame(0, app(MigtorgMarks::class)->settle($offer->fresh())['undone'], 'свой знак обратно не возвращается');
+        $this->assertSame('migtorg', $lone->refresh()->getCustomProperty('unmarked'));
         $this->assertTrue(MigtorgMarks::marked(75, 78));
         $this->assertFalse(MigtorgMarks::marked(2, 101));
         $this->assertTrue(MigtorgMarks::marked(2, 5));
