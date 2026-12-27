@@ -230,7 +230,7 @@
             return view('admin.deals.money-bill', compact('deal', 'i', 'link', 'linkState', 'pdf', 'paidBy', 'payerRow', 'payerId', 'inStep', 'withSum', 'joint', 'fee'))->render();
         };
         // Подбор строкой «К оплате» со своей шторкой (27.12.2026, `x-deal.pay-row`); `$group` — вместе со счётом за ТС.
-        $feeWays = fn ($i, bool $group = false, ?bool $cash = null) => view('admin.deals.money-fee', ['deal' => $deal, 'i' => $i, 'group' => $group, 'cash' => $cash ?? $paidBy->contains('id', $i->id),
+        $feeWays = fn ($i, bool $group = false, ?bool $cash = null, ?array $bills = null) => view('admin.deals.money-fee', ['bills' => $bills, 'deal' => $deal, 'i' => $i, 'group' => $group, 'cash' => $cash ?? $paidBy->contains('id', $i->id),
             'link' => $last($i, true), 'pdf' => $i->hasPdf() ? '/work/money/invoices/'.$i->id.'/pdf'.$i->pdfStamp() : null])->render();
     @endphp
     {{-- «Итог» — первой группой (22.11.2026, владелец по макету: «вёрстка ужасная», «все те же функции, что на странице, по деньгам»):

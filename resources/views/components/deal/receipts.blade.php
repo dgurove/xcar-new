@@ -1,13 +1,14 @@
 {{-- Поступления по нашему счёту сделки — строками под документом в «Продаже» (`admin.deals.money-bill`, 23.11.2026, начальник:
      «видно, что пришло и сколько осталось»; владелец: «как принято — „Оплата от 12.11.2026 (ООО «ПРАЙМ», Сбербанк)“, и нажимается»).
-     Строка: «Оплата от дд.мм.гггг», под ней — откуда: перевод — наше юрлицо счёта и его банк (Р.О.С. — Альфа-Банк), по ссылке (и
-     ручной, засчитанной в сделку) — «по ссылке, Сбербанк» (ЮKassa перечисляет на счёт юрлица), наличные, вознаграждение. Нажатие —
+     Строка — как операция в банке (27.12.2026, владелец: «нормально, как строки транзакций»): чем заплатили, под ним день и откуда (перевод — банк
+     нашего юрлица, у ссылки — куда ЮKassa перечислила), справа сумма. Вписанную руками (`bills` — ['sale' => счёт, 'selection' => ссылка] группы) нажатие
+     правит (`x-deal.payment-sheet`); остальные — нажатие открывает
      сама операция выписки в «Настройки → Выписка» (у ссылки — перечисление ЮMoney, куда она вошла); операции нет — окно счёта (у
      засчитанной ссылки — её счёт). Остаток — словом подписи группы, здесь не повторяется. Только подтверждённые деньги
      (`Invoice::payments`); заявки менеджера — своими строками с ответами ниже. --}}
-@props(['invoice'])
+@props(['invoice', 'deal' => null, 'bills' => null])
 @php
-    use App\Billing\PaymentSource; use App\Support\Money;
+    use App\Billing\PaymentSource;
     $payments = $invoice->payments;
     $ids = $payments->pluck('id');
     // Операции выписки и перечисления ЮMoney — одним запросом на счёт.
@@ -39,12 +40,15 @@
         str_contains(mb_strtoupper($bank), 'АЛЬФА') => 'Альфа-Банк',
         default => trim(preg_replace('/^(ПАО|АО|ООО)\s+/u', '', str_replace(['«', '»', '"'], '', $bank))),
     };
-    $from = fn ($p) => implode(', ', array_filter([match ($real($p)->source) {
-        PaymentSource::Acquiring, PaymentSource::Credit => 'по ссылке',
-        PaymentSource::Cash => 'наличными',
-        PaymentSource::Offset => 'вознаграждением',
-        default => $seller['name'] ?? null,
-    }, in_array($real($p)->source, [PaymentSource::Cash, PaymentSource::Offset], true) ? null : $bank,
+    $what = fn ($p) => match ($real($p)->source) {
+        PaymentSource::Acquiring, PaymentSource::Credit => ['card', 'По ссылке'],
+        PaymentSource::Cash => ['cash', 'Наличные'],
+        PaymentSource::Offset => ['offset', 'Вознаграждение'],
+        default => ['bank', 'Перевод'],
+    };
+    $from = fn ($p) => implode(', ', array_filter([
+        ($at = $real($p)->paid_at ?? $real($p)->created_at) ? \App\Support\Ago::day($at) : null,
+        in_array($real($p)->source, [PaymentSource::Cash, PaymentSource::Offset], true) ? null : $bank,
         $p->source === PaymentSource::Credit && ($linkParts[$p->credit_invoice_id] ?? 1) > 1 ? 'частями' : null]));
     // Куда ведёт строка: операция выписки (`?peek=`), у засчитанной ссылки без операции — её счёт; наличные и вознаграждение
     // смотреть негде — строка не нажимается.
@@ -59,13 +63,15 @@
     };
 @endphp
 @foreach ($payments as $p)
-    @php $to = $href($p); @endphp
-    <{{ $to ? 'a' : 'div' }} @if ($to) href="{{ $to }}" data-turbo-frame="_top" @endif class="row deal-receipt">
-        <span class="min-w-0 flex-1">
-            <span class="block">Оплата{{ ($at = $real($p)->paid_at ?? $real($p)->created_at) ? ' от '.$at->format('d.m.Y') : '' }}</span>
-            <span class="row-sub truncate">{{ $from($p) }}</span>
-        </span>
-        <span class="nums shrink-0">{{ Money::rub((float) $p->amount) }}</span>
-        @if ($to)<x-ui.chevron/>@else<x-ui.chevron-space/>@endif
-    </{{ $to ? 'a' : 'div' }}>
+    @php $to = $href($p); [$icon, $title] = $what($p); @endphp
+    @if (! $to && $bills && \App\Http\Admin\DealContractController::manualPayment($p))
+        <div class="contents" data-controller="sheet">
+            <x-money.line :icon="$icon" :title="$title" :sub="$from($p)" :amount="$p->amount" :opens="'pay-'.$p->id"/>
+            <x-deal.payment-sheet :deal="$deal" :bills="$bills" :payment="$p" :id="'pay-'.$p->id"/>
+        </div>
+    @elseif ($to)
+        <x-money.line :icon="$icon" :title="$title" :sub="$from($p)" :amount="$p->amount" :href="$to" data-turbo-frame="_top" chevron/>
+    @else
+        <x-money.line :icon="$icon" :title="$title" :sub="$from($p)" :amount="$p->amount"/>
+    @endif
 @endforeach

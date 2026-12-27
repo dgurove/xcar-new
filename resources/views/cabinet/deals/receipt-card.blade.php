@@ -137,7 +137,7 @@
             <div class="list">
                 <x-deal.pay-row :id="$carId" name="ТС" title="Оплата ТС" :ways="$carWays" :until="$carUntil" :late="$carUntil && $carUntil->isBefore(today())" :done="$carDone" :open="$carOpen"
                     :left="$carSum === null ? null : (float) ($ours && $sale ? ($left($sale) > 0 ? $left($sale) : ($carDone ? $sale->total : $sale->remaining())) : $carSum)"
-                    :total="$carSum === null ? null : (float) $carSum" :way="$oldPay($sale) === 'cash' ? 'cash' : 'bill'"
+                    :total="$carSum === null ? null : (float) $carSum" :way="$oldPay($sale) === 'cash' ? 'cash' : 'bill'" :paid="$ours && $sale ? (float) $sale->paid : 0"
                     :state="$carOwes ? null : ($ours ? ($carDone ? 'оплачено' : ($saleWord[0] ?? null)) : ($carState[0] ?? null))">
                     <x-slot:bill>
                         @if ($ours && $sale)
@@ -213,11 +213,9 @@
                     </x-slot:cash>
                     <x-slot:history>
                         @if ($ours && $sale && $salePayments->isNotEmpty())
-                            <div class="list">
                                 @foreach ($salePayments as $p)
                                     <x-money.payment :payment="$p" :slip="'/account/money/invoices/'.$sale->id.'/payments/'.$p->id.'/slip'"/>
                                 @endforeach
-                            </div>
                         @endif
                     </x-slot:history>
                 </x-deal.pay-row>
@@ -235,7 +233,7 @@
                         };
                         $feeSum = $selection ? (float) $selection->total : ($deal->rewardPending() ? null : (float) $deal->ours());
                     @endphp
-                    <x-deal.pay-row :id="$feeId" name="Услуги подбора" title="Оплата услуг подбора" :ways="$feeWays" :way="$feeWay" :done="$feeDone" :open="$feeOpen" :total="$feeSum"
+                    <x-deal.pay-row :id="$feeId" name="Услуги подбора" title="Оплата услуг подбора" :ways="$feeWays" :way="$feeWay" :done="$feeDone" :open="$feeOpen" :total="$feeSum" :paid="(float) ($selection?->paid ?? 0)"
                         :left="$selection ? ($left($selection) > 0 ? $left($selection) : ($feeDone ? $feeSum : $selection->remaining())) : $feeSum"
                         :state="$feePay ? null : ($feeDone ? 'оплачено' : ($stateOf($selection)[0] ?? null))">
                         <x-slot:link>
@@ -267,14 +265,14 @@
                         </x-slot:cash>
                         <x-slot:history>
                             @if ($feePayments->isNotEmpty())
-                                <div class="list">
-                                    @if (! $feePay && $selection->isFeeContract())<x-billing.pdf-button :invoice="$selection" :url="'/account/invoices/'.$selection->id.'/pdf'.$selection->pdfStamp()"/><x-deal.fee-act :invoice="$selection"/>@endif
                                     @foreach ($feePayments as $p)
                                         <x-money.payment :payment="$p" :slip="'/account/money/invoices/'.$selection->id.'/payments/'.$p->id.'/slip'"/>
                                     @endforeach
-                                </div>
                             @endif
                         </x-slot:history>
+                        <x-slot:files>
+                            @if ($feePayments->isNotEmpty() && ! $feePay && $selection->isFeeContract())<x-billing.pdf-button :invoice="$selection" :url="'/account/invoices/'.$selection->id.'/pdf'.$selection->pdfStamp()"/><x-deal.fee-act :invoice="$selection"/>@endif
+                        </x-slot:files>
                     </x-deal.pay-row>
                 @endif
             </div>

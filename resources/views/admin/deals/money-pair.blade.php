@@ -4,7 +4,7 @@
      «справа — что осталось, в подписи — полная»; «перед „Напомнить“ колокольчик»). Кусок `x-deal.money`: `deal`, `sale`, `selection`,
      `billRows` (заявки менеджера), `last` (живая ссылка счёта), `canEdit`. --}}
 @php
-    use App\Support\Money; use App\Billing\InvoiceState; use App\Billing\PaymentSource;
+    use App\Support\Money; use App\Billing\InvoiceState;
     $pair = ['sale' => $sale, 'selection' => $selection];
     $sent = $sale->isShownToManager() && $selection->isShownToManager();
     $open = collect($pair)->filter(fn ($i) => $i->state === InvoiceState::Issued && $i->remaining() > 0);
@@ -21,18 +21,12 @@
         default => ['отправлены '.\App\Support\Ago::day(max($sale->shown_at, $selection->shown_at)), 'ok'],
     };
     $pdf = $sale->hasPdf() ? '/work/money/invoices/'.$sale->id.'/pdf'.$sale->pdfStamp() : \App\Http\Admin\MoneyController::url($sale);
-    $payments = collect($pair)->flatMap(fn ($i, $k) => $i->payments->map(fn ($p) => [$p, $k]))->sortBy(fn ($r) => [$r[0]->paid_at, $r[0]->id])->values();
     $recall = $canEdit && collect($pair)->contains(fn ($i) => \App\Offers\Actions\ShowToManager::canRecallInvoice($i));
     $nudge = $canEdit && collect($pair)->contains(fn ($i) => \App\Billing\Actions\NudgeInvoice::allows($i));
     // Подбор отмечает только принимающий оплату подбора (08.12.2026, `FeeTakers`): остальным «Наличными» — только за ТС.
     $feeOk = \App\Billing\FeeTakers::allows(auth()->user());
-    $source = fn ($p) => match (true) {
-        $p->source === PaymentSource::Cash => 'Наличными',
-        $p->source === PaymentSource::Acquiring => 'По ссылке',
-        $p->source === PaymentSource::Bank && ! \App\Http\Admin\DealContractController::manualPayment($p) => 'Из выписки',
-        $p->source === PaymentSource::Bank => 'Безнал',
-        default => $p->source->label(),
-    };
+    // Правка оплаты не прошла — её шторка стоит внутри шторки суммы: открыть обе.
+    $editing = fn ($i) => $i->payments->contains(fn ($p) => old('_sheet') === 'pay-'.$p->id);
 @endphp
 <x-deal.doc-cap :label="$open->isEmpty() ? 'Оплата' : 'К оплате'" :state="$word[0]" :tone="$word[1]"/>
 <div class="flex flex-col gap-2 mb-3 last:mb-0">
@@ -45,7 +39,7 @@
             $slipHere = $saleOpen && \App\Billing\Actions\AttachPaymentSlip::opensFor($sale);
         @endphp
         <x-deal.pay-row :id="'pay-car-'.$deal->id" name="ТС" title="Оплата ТС" :ways="array_filter(['bill' => 'По счёту', 'cash' => $saleOpen ? 'Наличными' : null])" :done="$saleDone"
-            :left="$saleDone ? (float) $sale->total : $sale->remaining()" :total="(float) $sale->total" :state="$saleDone ? 'оплачено' : ($sale->claimed() >= $sale->remaining() ? 'ждём подтверждения' : null)">
+            :left="$saleDone ? (float) $sale->total : $sale->remaining()" :total="(float) $sale->total" :state="$saleDone ? 'оплачено' : ($sale->claimed() >= $sale->remaining() ? 'ждём подтверждения' : null)" got="Получено" :paid="(float) $sale->paid" :open="$editing($sale)">
             <x-slot:bill>
                 <div class="list"><x-deal.doc-row :href="$pdf" title="Счёт за ТС" name="schet.pdf" :download="$sale->hasPdf()"><span>{{ $sale->seller?->config()['name'] }}</span></x-deal.doc-row></div>
                 @if ($slipHere)<div class="sheet-foot"><x-deal.slip-attach :invoice="$sale" label="Приложить за менеджера" foot/></div>@endif
@@ -53,8 +47,9 @@
             <x-slot:cash>
                 @if ($saleOpen)<x-deal.cash-form :id="'pay-car-'.$deal->id" :action="'/work/money/invoices/'.$sale->id.'/payments'" :left="$sale->remaining()" :fields="['source' => 'cash']" date="Когда" done="Записать наличные"/>@endif
             </x-slot:cash>
+            <x-slot:history><x-deal.receipts :invoice="$sale" :deal="$deal" :bills="$canEdit ? $pair : null"/></x-slot:history>
         </x-deal.pay-row>
-        {!! $feeWays($selection, true, $canEdit && $feeOk) !!}
+        {!! $feeWays($selection, true, $canEdit && $feeOk, $canEdit && $feeOk ? $pair : null) !!}
     </div>
     @if ($canEdit && $open->isNotEmpty())
         {{-- Реквизиты покупателя в счёте не проверены — «Проверить и отправить менеджеру» (26.11.2026, `x-deal.buyer-check`). --}}
@@ -83,27 +78,4 @@
     @foreach ($pair as $i)
         @if ($i->claims->isNotEmpty())<div class="list">{!! $billRows($i, false, true) !!}</div>@endif
     @endforeach
-    @if ($payments->isNotEmpty())
-        <div class="list-cap !px-0 mt-2">Получено</div>
-        <div class="list">
-            @foreach ($payments as [$p, $k])
-                @php $manual = $canEdit && ($feeOk || $k !== 'selection') && \App\Http\Admin\DealContractController::manualPayment($p); @endphp
-                @if ($manual)
-                    <div class="contents" data-controller="sheet">
-                        <button type="button" class="row sale-row" data-action="sheet#open" aria-controls="pay-{{ $p->id }}">
-                            <span class="min-w-0 flex-1"><span class="block">{{ $source($p) }}, {{ $p->paid_at->format('d.m') }}</span><span class="row-sub">{{ $k === 'sale' ? 'за счёт за ТС' : 'за подбор' }}</span></span>
-                            <span class="nums shrink-0">{{ Money::rub((float) $p->amount) }}</span><x-ui.chevron/>
-                        </button>
-                        <x-deal.payment-sheet :deal="$deal" :bills="$pair" :payment="$p" :id="'pay-'.$p->id"/>
-                    </div>
-                @else
-                    {{-- Пришло банком или по ссылке — просто строкой (04.12.2026: вела в прежнюю карточку счёта «Оплат», а всё о ней — здесь). --}}
-                    <div class="row sale-row">
-                        <span class="min-w-0 flex-1"><span class="block">{{ $source($p) }}, {{ $p->paid_at->format('d.m') }}</span><span class="row-sub">{{ $k === 'sale' ? 'за счёт за ТС' : 'за подбор' }}</span></span>
-                        <span class="nums shrink-0">{{ Money::rub((float) $p->amount) }}</span>
-                    </div>
-                @endif
-            @endforeach
-        </div>
-    @endif
 </div>

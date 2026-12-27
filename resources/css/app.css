@@ -2138,7 +2138,6 @@ html.is-refreshing .load-line { visibility: hidden; }
   .sale-row { width: 100%; text-align: left; }
   .list:not(:has(.row-chev)) .row-chev-space { display: none; }
   .sale-row-label { min-width: 0; flex: 1 1 auto; color: var(--color-ink-muted); }
-  .deal-receipt { min-height: 0; padding-block: .5rem; }
   .sale-row-value { flex-shrink: 0; max-width: 65%; text-align: right; }
 
   .sale-money { flex-direction: column; align-items: stretch; gap: .375rem; width: 100%; text-align: left; }
@@ -2176,8 +2175,16 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* Способы, содержимое выбранного, прежние оплаты, кнопка: форма способа раскрыта в ту же колонку, кнопка — последней. */
   .pay-body { display: flex; flex-direction: column; gap: .875rem; }
   .pay-body > [data-reveal-target~="pane"]:not([hidden]), .pay-body > [data-reveal-target~="pane"] > form { display: contents; }
-  .pay-body .pay-history { order: 1; }
-  .pay-body .sheet-foot { order: 2; }
+  .pay-body .sheet-foot { order: 1; }
+  .pay-body .pay-history { order: 2; margin-top: .5rem; }
+  /* Сколько уже отдали: в строке — полосой под ней, в шторке — под кнопкой, и оплаты строками, как операции в банке. */
+  .pay-bar { @apply progress-bar; flex-basis: 100%; }
+  .pay-line:has(> .pay-bar) { flex-wrap: wrap; row-gap: .5rem; padding-bottom: .75rem; }
+  .pay-got { display: flex; justify-content: space-between; gap: .75rem; margin-bottom: .5rem; font-size: var(--text-lg); line-height: var(--text-lg--line-height); font-weight: 600; }
+  .pay-history > .pay-got, .pay-history > .pay-bar { margin-inline: .25rem; }
+  .pay-history > .list { margin-top: .875rem; }
+  .pay-history .money-line { min-height: 3.75rem; font-size: var(--text-lg); line-height: var(--text-lg--line-height); }
+  .pay-history .row-icon-open { color: var(--color-ink-muted); }
   .deal-money .profit-sum { font-size: var(--text-lg); }
   #deal-buyer { scroll-margin-top: calc(var(--header-edge, 0px) + 1rem); }
   /* «Платит — Покупатель | Я» в «Оформлении» сделки менеджера: переключатель ниже, вровень с соседними строками. */

@@ -5,6 +5,7 @@
     use App\Billing\Actions\IssueFeeContract; use App\Billing\InvoiceState; use App\Support\Money;
     $me = auth()->user();
     $group ??= false;
+    $bills ??= null;
     $contract = $i->isFeeContract();
     $paid = $i->state === InvoiceState::Paid;
     $can = $me->canEditDeals() && ! $paid && $i->remaining() > 0;
@@ -32,7 +33,7 @@
     ob_start();
 @endphp
 <x-deal.pay-row :id="$id" name="Услуги подбора" title="Оплата услуг подбора" :ways="$ways" :way="$way" :done="$paid" :left="$paid ? (float) $i->total : $i->remaining()" :total="(float) $i->total"
-    :open="session('open-pay') === 'fee' || (int) old('fee_contract') === $i->id" :state="$paid ? 'оплачено' : ($i->claimed() >= $i->remaining() ? 'ждём подтверждения' : null)">
+    got="Получено" :paid="(float) $i->paid" :open="session('open-pay') === 'fee' || $i->payments->contains(fn ($p) => old('_sheet') === 'pay-'.$p->id) || (int) old('fee_contract') === $i->id" :state="$paid ? 'оплачено' : ($i->claimed() >= $i->remaining() ? 'ждём подтверждения' : null)">
     <x-slot:link>
         @if ($copy)
             <div class="list"><x-ui.share-link variant="row" :url="$copy->url()" :title="$copy->title()" :label="$linkWord" done="Ссылка на подбор в буфере" :share="false"/></div>
@@ -56,6 +57,7 @@
         {{-- Остаток платят по ссылке (`KeepPayLink` ставит её на остаток). --}}
         @if ($can && $cash)<x-deal.cash-form :id="$id" :action="'/work/money/invoices/'.$i->id.'/payments'" :left="$i->remaining()" :fields="['source' => 'cash']" date="Когда" done="Записать наличные"/>@endif
     </x-slot:cash>
+    <x-slot:history><x-deal.receipts :invoice="$i" :deal="$deal" :bills="$bills"/></x-slot:history>
 </x-deal.pay-row>
 @php $payRow = trim(ob_get_clean()); @endphp
 @if ($group)

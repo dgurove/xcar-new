@@ -2,7 +2,7 @@
      счетов, у которых шапки нет), «Отправить менеджеру», ссылка на оплату, «Деньги пришли?» и заявки менеджера с ответами.
      «Оплачено» — словом шапки (`Billing\PayWord`), строкой не повторяется. --}}
 {{-- `joint` (25.11.2026) — группа «Счёт и подбор» строки и кнопки рисует сама (`x-deal.money`): отсюда — только заявки менеджера.
-     `fee` (27.12.2026) — неоплаченный подбор, его способы оплаты — `admin.deals.money-fee`: отсюда поступления и заявки. --}}
+     `fee` (27.12.2026) — неоплаченный подбор, его способы оплаты — `admin.deals.money-fee`: отсюда только заявки (поступления — в шторке строки). --}}
 @php use App\Support\Money; use App\Billing\InvoiceState; $joint ??= false; $fee ??= false; @endphp
 @if (! $joint && ! $fee && $i->isDocument())
     {{-- Счёт — файлом, как документ (15.11.2026, владелец: «счёт должен быть не страницей, а кнопкой „Скачать PDF“»). --}}
@@ -42,7 +42,7 @@
 @endif
 @if (! $joint && ! $fee && ! $i->openLink() && ($i->isDocument() || $i->isShownToManager()))<x-billing.pay-status :invoice="$i" staff/>@endif
 {{-- Что уже пришло — строками (23.11.2026, начальник: «видно поступления и сколько осталось»). --}}
-@unless ($joint)<x-deal.receipts :invoice="$i"/>@endunless
+@unless ($joint || $fee)<x-deal.receipts :invoice="$i"/>@endunless
 @foreach ($i->claims as $p)
     <x-money.payment :payment="$p" :slip="'/work/money/invoices/'.$i->id.'/payments/'.$p->id.'/slip'" staff>
         @unless ($inStep)
