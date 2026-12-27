@@ -96,7 +96,7 @@ export default class extends Controller {
         this.prefetching();
         this.onStream = (e) => {
             // Место выделенной строки — до потока: «remove» уберёт её, а «advance» продолжит с этого места.
-            if (this.current) this.lastIndex = this.rows.indexOf(this.current);
+            this.place(this.current);
             const render = e.detail.render;
             e.detail.render = async (stream) => { await render(stream); this.mark(); };
         };
@@ -562,7 +562,14 @@ export default class extends Controller {
         this.current?.removeAttribute('aria-selected');
         row?.setAttribute('aria-selected', 'true');
         // Чья карточка и на каком месте — чтобы, когда строка уйдёт из списка, открыть вставшую на её место (`follow`).
-        if (row) { this.lastKey = row.dataset.detailKey; this.lastIndex = this.rows.indexOf(row); }
+        if (row) { this.lastKey = row.dataset.detailKey; this.place(row); }
+    }
+
+    // Место строки среди видимых. Строка в закрытой стопке задач («Отложено») места не имеет — прежнее остаётся: по нему `follow`
+    // откроет вставшую туда.
+    place(row) {
+        const i = row ? this.rows.indexOf(row) : -1;
+        if (i >= 0) this.lastIndex = i;
     }
 
     // Открытая строка ушла из списка после своего действия в карточке — поправили дату выдачи, и ТС уехала в другой месяц,
@@ -587,7 +594,9 @@ export default class extends Controller {
         if (!key || this.shut || !this.submittedAt || Date.now() - this.submittedAt > 8000) return;
         if (this.keeping || this.staying) return;
         const sel = `[data-detail-key="${CSS.escape(key)}"]`;
-        const gone = records.some((r) => [...r.removedNodes].some((n) => n.nodeType === 1 && (n.matches(sel) || n.querySelector(sel))));
+        // На экране задач отложенная не удаляется, а уходит в закрытую стопку «Отложено» (27.12.2026): видимой строки больше нет — тоже ушла.
+        const gone = records.some((r) => [...r.removedNodes].some((n) => n.nodeType === 1 && (n.matches(sel) || n.querySelector(sel))))
+            || (!!document.querySelector('#list[data-tasks]') && !this.rows.some((r) => r.dataset.detailKey === key));
         if (!gone) return;
         clearTimeout(this.followTimer);
         this.followTimer = setTimeout(() => {

@@ -215,7 +215,10 @@ class Deal extends Model implements HasMedia
     /** Снова идёт: открыть и сделать текущими условиями машины (переоткрыть, взять параллельную в работу). */
     public function activate(array $fill = []): void
     {
+        $closed = $this->closed_at;
         $this->forceFill(['closed_at' => null, 'cancelled_at' => null, 'parallel' => false, ...$fill])->save();
+        // Пока сделка была закрыта, письма поставщика в разбор не шли (`OnInsurerReply::queue`) — догнать (27.12.2026).
+        $closed && \Illuminate\Support\Facades\DB::afterCommit(fn () => rescue(fn () => \App\Offers\Listeners\OnInsurerReply::reopened($this->fresh(), $closed), report: true));
     }
 
     /** Стала параллельной (главную переключили на другого менеджера, `TakeParallel`). */

@@ -94,6 +94,7 @@ Schedule::command('queue:prune-batches')->daily();
 Schedule::command('storage:gc')->dailyAt('04:30');
 Schedule::command('offers:prune-drafts')->dailyAt('04:40');
 // «Без подтверждений» старше 14 дней без писем — в архив, письмо вернёт (27.12.2026, `Offers\Actions\ArchiveUnsold`).
+Schedule::command('tasks:audit --nightly')->dailyAt('03:15')->withoutOverlapping(60)->runInBackground();
 Schedule::command('offers:archive-unsold')->dailyAt('04:35')->withoutOverlapping(60)->runInBackground();
 Schedule::call(fn () => ReadOffer::prune())->dailyAt('04:45')->name('offer-reads:prune');
 Schedule::call(fn () => Delivery::prune())->dailyAt('04:47')->name('notice-deliveries:prune');
@@ -214,7 +215,25 @@ Artisan::command('deals:stuck-turns {--apply : отдать ход менедж�
 // Задача и «Ход сделки» говорят одно (22.12.2026, `Workflow\Now`): по каждой открытой задаче рисует окно машины глазами исполнителя и
 // ищет в текущем шаге её дело (`data-now`) и живую кнопку. Промахи — таблицей; есть промахи — код 1. Гонять перед выкладкой правок хода
 // сделки. Только читает.
-Artisan::command('tasks:audit {--kind= : только этот вид} {--show : и ровные строки}', function (\App\Tasks\Audit $audit) {
+Artisan::command('tasks:audit {--kind= : только этот вид} {--show : и ровные строки} {--nightly : все виды по одному процессу, промахи — владельцу}', function (\App\Tasks\Audit $audit) {
+    // Каждую ночь на проде (27.12.2026: у Лизы четыре «Ответить про вывоз» из пяти стояли без кнопки, узнали случайно). Вид — своим
+    // процессом: окна всех задач разом не влезают в память.
+    if ($this->option('nightly')) {
+        // Без свежей раскладки каждое окно считало бы вкладки всех сделок само (полминуты на окно).
+        Artisan::call('tabs:index', ['--force' => true]);
+        $misses = [];
+        foreach (\App\Tasks\Task::open()->staff()->whereNotNull('offer_id')->distinct()->pluck('kind')->map(fn ($k) => $k instanceof \App\Tasks\Kind ? $k->value : $k) as $kind) {
+            $run = rescue(fn () => \Illuminate\Support\Facades\Process::path(base_path())->timeout(600)->run([PHP_BINARY, 'artisan', 'tasks:audit', '--kind='.$kind]), report: true);
+            $bad = array_values(array_filter(explode("\n", (string) $run?->output()), fn ($l) => str_starts_with($l, '✗')));
+            array_push($misses, ...array_map(fn ($l) => trim(mb_substr($l, 1)), $bad));
+            ! $bad && (! $run || $run->failed()) && $misses[] = $kind.': проверка не прошла';
+        }
+        array_map(fn ($l) => $this->line($l), $misses);
+        $misses && \App\Telegram\Jobs\NotifyOwner::dispatch(new \App\Telegram\Messages\TasksAuditDigest($misses));
+        $this->info('Промахов '.count($misses));
+
+        return 0;
+    }
     $rows = $audit($this->option('kind') ?: null);
     $bad = $rows->reject(fn ($r) => $r['ok']);
     foreach ($rows->groupBy('kind') as $kind => $list) {

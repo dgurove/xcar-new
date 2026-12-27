@@ -102,8 +102,11 @@ final class OnMessage
             // Новое письмо поставщика по машине из «Без подтверждений» — снова в работу, в «Без продажной цены» (18.11.2026).
             // Ответ поставщика на наш интерес без сделки — «Поставщик ответил» в «Есть подтверждения» (`VendorInterest`, 13.12.2026).
             \App\Offers\VendorInterest::onLetter($offer, $message) || ReviveClosed::onLetter($offer, $message);
+            // Поставщик отказал, а теперь пишет, что машина готова, — сказать: в архиве такое письмо никто не видит (27.12.2026).
+            MessageStep::once($message, 'supplier-back', fn () => \App\Offers\SupplierBack::onLetter($offer, $message));
             try {
-                app(FillFromLetter::class)($offer, $message);
+                // Заново: письмо могло вернуть машину из архива (и привязка ветки выше — тоже), а поля пишутся только черновику.
+                app(FillFromLetter::class)($offer->refresh(), $message);
                 // «Новая стоимость – 433 200 руб.» по машине с закупочной — переоценка на решение админа, сама цена не меняется.
                 app(DetectReprice::class)($offer->refresh(), $message);
                 // «Сделка НДС не облагается», «Без НДС.» / «C НДС.» — НДС поставщика для счёта за ТС (`SupplierVat`, 20.11.2026).

@@ -16,7 +16,8 @@ use Throwable;
  * архива»; вкладку «держат пустой», а в ней стояло 590 машин): 14 дней с конца приёма и столько же без писем по машине, наших и
  * поставщика. Поставщику не пишем, людям тоже; строка — в «Истории». Вернёт письмо или заявка на приём (`ReviveClosed`,
  * `offers.unsold_closed_at`). Не трогаем то, что терять нельзя: ТС на нашей парковке или едет к нам, вывоз от владельца, вендор, чьи
- * машины вывозим все (`pickup_on_arrival`). Интерес поставщику и подтверждение за менеджера — это уже «Есть подтверждения». Раз в сутки
+ * машины вывозим все (`pickup_on_arrival`), живой срок обязывающего (`binding_until`: поставщик держит цену, а в архиве тревоги о сроке
+ * нет), свежий интерес менеджера и открытую оценку. Интерес поставщику и подтверждение за менеджера — это уже «Есть подтверждения». Раз в сутки
  * — `offers:archive-unsold`.
  */
 final class ArchiveUnsold
@@ -35,7 +36,10 @@ final class ArchiveUnsold
                 ->whereColumn('t.offer_id', 'offers.id')->where('m.date_at', '>', $edge))
             ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('park_vehicles as v')->whereColumn('v.car_id', 'offers.car_id')->whereIn('v.state', ['expected', 'stored']))
             ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('transports as tr')->whereColumn('tr.car_id', 'offers.car_id')->where('tr.state', '<>', 'cancelled'))
-            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('vendors as pv')->whereColumn('pv.id', 'offers.vendor_id')->where('pv.pickup_on_arrival', true));
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('vendors as pv')->whereColumn('pv.id', 'offers.vendor_id')->where('pv.pickup_on_arrival', true))
+            ->where(fn ($q) => $q->whereNull('offers.binding_until')->orWhere('offers.binding_until', '<=', now()))
+            ->whereDoesntHave('interests', fn ($q) => $q->where('interests.created_at', '>', $edge))
+            ->whereDoesntHave('estimates', fn ($q) => $q->open());
     }
 
     public function __invoke(int $limit = 500): int

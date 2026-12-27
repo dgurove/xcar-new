@@ -161,6 +161,14 @@ final class DealEventNotice extends Notice
             path: Notice::dealPathOr($offer, '/offers/'.$offer->number.'#pickup'));
     }
 
+    /** Поставщик отказал, а теперь снова отдаёт ТС (`Offers\SupplierBack`, 27.12.2026) — «Восстановить» на странице машины. */
+    public static function supplierBack(Offer $offer, string $words): self
+    {
+        return new self($offer, 'supplier-back', 'Поставщик снова отдаёт ТС', 'Поставщик снова отдаёт ТС',
+            [$offer->vendor ? $offer->vendor->name.': '.\Illuminate\Support\Str::limit($words, 160) : \Illuminate\Support\Str::limit($words, 160),
+                'Сделку закрыли отказом, вернуть её можно кнопкой «Восстановить»'], 'deals', null, loud: true, path: '/offers/'.$offer->number);
+    }
+
     /** Сделка открыта: подтверждение принято или машину отдали. */
     public static function dealOpened(Deal $deal, ?User $by): self
     {

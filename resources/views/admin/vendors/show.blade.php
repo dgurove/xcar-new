@@ -62,6 +62,8 @@
                      на выдачу), после отказа менеджера сутки и «не актуально» — только у кого так договорились (Т-Страхование). --}}
                 <x-ui.check name="sale_park_open" :checked="$vendor->sale_park_open">На нашей стоянке продаётся 2 недели</x-ui.check>
                 <x-ui.check name="refusal_not_actual" :checked="$vendor->refusal_not_actual">Сутки после отказа менеджера, потом «не актуально»</x-ui.check>
+                {{-- Т-Страхование и похожие (27.12.2026, `SupplierLetterWait::OFFER_SQL`): до письма отдавать машину рано — «Ждём поставщика». --}}
+                <x-ui.check name="waits_letter" :checked="$vendor->waits_letter">Отдавать менеджеру только после письма поставщика</x-ui.check>
                 {{-- Метки по умолчанию (11.10.2026, начальник): черновик вендора получает их сам, у одного предложения их можно
                      снять. Та же связь — «Ставится вендорам» в «Настройках → Метки». --}}
                 @php $mine = $vendor->defaultTags->pluck('id')->all(); @endphp

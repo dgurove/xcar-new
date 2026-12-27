@@ -157,6 +157,8 @@
         {{-- Модератору — у машины в сделке или гараже (17.11.2026: вся работа со сделкой); у черновика дорожек у него нет, как было. --}}
         @if ($admin || ($deals && ($deal || $garageCar)))
             <div class="@container/lanes order-2 min-w-0 @4xl:order-none">@include('admin.offers.lanes')</div>
+        @elseif ($deals)
+            <x-logistics.moderator-letters :offer="$offer"/>
         @endif
         </x-slot:main>
 

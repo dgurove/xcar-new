@@ -36,11 +36,12 @@ final class SupplierLetterWait
     /**
      * Предложение без сделки, по которому ждём письма поставщика (27.12.2026, владелец по 49 машинам Т-Страхования в «Есть подтверждения»:
      * «когда письмо придёт — тогда будем думать, кому их отдать; а пока письма нет, нет смысла кому-то в сделку отдавать; назвать „Ждём
-     * поставщика“, и чтобы это не было задачами»): в маршруте поставщика есть этот шаг, а письма ещё нет. Предложение самого поставщика
-     * пришло письмом — оно и есть письмо.
+     * поставщика“, и чтобы это не было задачами»): поставщик присылает письмо до сделки (`vendors.waits_letter`), а его ещё нет. По шагу
+     * маршрута не судим: копия маршрута Т-Страхования встаёт любому поставщику без своего (`Vendor::saleWorkflow`), и машины, заведённые
+     * не из почты, ждали бы вечно. Отдал сам через b2b (`partner_claimed_at`) — ждать нечего.
      */
-    public const OFFER_SQL = "(exists (select 1 from workflows ww join workflow_stages ws on ws.workflow_id = ww.id
-        where ww.vendor_id = offers.vendor_id and ww.track = 'sale' and ws.name = '".self::STAGE."') and not exists (select 1 ".self::LETTERS_SQL.'))';
+    public const OFFER_SQL = "(offers.partner_claimed_at is null and exists (select 1 from vendors wv where wv.id = offers.vendor_id and wv.waits_letter)
+        and not exists (select 1 ".self::LETTERS_SQL.'))';
 
     public static function exitOf(Stage $stage): ?Outcome
     {

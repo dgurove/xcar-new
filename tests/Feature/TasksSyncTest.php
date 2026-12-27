@@ -163,7 +163,7 @@ class TasksSyncTest extends TestCase
     public function test_bids_wait_for_supplier_letter(): void
     {
         $this->deal();
-        $vendor = Vendor::create(['name' => 'Т тест']);
+        $vendor = Vendor::create(['name' => 'Т тест', 'waits_letter' => true]);
         app(ApplyPreset::class)($vendor->workflowOrNew(Track::Sale), Preset::TBank);
         $offer = Offer::create(['vendor_id' => $vendor->id, 'claim_ref' => 'AUT-26-1013306', 'floor_price' => 900000, 'asking_price' => 1000000, 'bids_close_at' => now()->addDay()]);
         $offer->forceFill(['state' => OfferState::Open, 'published_at' => now()->subDays(5)])->save();
@@ -174,6 +174,13 @@ class TasksSyncTest extends TestCase
         $group = fn () => Offer::whereKey($offer->id)->selectRaw('('.\App\Http\Admin\OfferController::PICK_GROUP.') as g')->value('g');
         $tasks = fn () => tap(null, fn () => TabIndex::rebuild()) ?? Task::open()->where('kind', Kind::BatchBids->value)->count();
         $this->assertSame([6, 0], [$group(), $tasks()]);
+        // Поставщик, что писем не обещал (маршрут — копия того же), и отдавший машину сам через b2b — не ждут.
+        $vendor->update(['waits_letter' => false]);
+        $this->assertSame(0, $group());
+        $vendor->update(['waits_letter' => true]);
+        $offer->forceFill(['partner_claimed_at' => now()])->save();
+        $this->assertSame(0, $group());
+        $offer->forceFill(['partner_claimed_at' => null])->save();
         $page = $this->actingAs($this->admin)->get('http://crm.xcar.localhost/offers?preset=bids&vid=table')->assertOk();
         $page->assertSee('Ждём поставщика');
 

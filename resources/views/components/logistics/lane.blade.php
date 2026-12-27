@@ -93,7 +93,7 @@
             </div>
         @endif
         {{-- Забрали, а акт нам ещё не прислали (27.12.2026): не дело, просто сказать; пришлют — встанет «Отправить поставщику акт вывоза». --}}
-        @if (\App\Logistics\PickupLetters::waitsAct($offer))<p class="mb-3 text-sm text-ink-muted">Ждём акт вывоза</p>@endif
+        <x-logistics.waits-act :offer="$offer" class="mb-3"/>
         @if ($deal?->isActive() && ! $deal->isGarage())
             <x-deal.handover :deal="$deal" compact lane class="mb-4"/>
         @endif

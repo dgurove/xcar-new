@@ -108,9 +108,7 @@
             {{-- Дорожки — те же, что на странице (`admin.offers.lanes`), но короче (`compact`, 12.11.2026, владелец: «информация по
                  несколько раз дублируется»): путь — текущим шагом, вывоз — без лесенки, деньги — без числа шапки, без ДКП. --}}
             @if ($admin || ($deals && ($deal || $garageCar)))<div class="@container/lanes min-w-0">@include('admin.offers.lanes', ['compact' => true])</div>
-            {{-- Сделки ещё нет — дорожек модератору не видно, а письмо поставщика про вывоз ждёт его (27.12.2026: задача «Ответить поставщику
-                 про вывоз» у Лизы стояла без кнопки, и четыре из пяти висели). --}}
-            @elseif ($deals && ($trip = $offer->pickup()) && $trip->supplierWrote())<x-logistics.supplier-wrote :t="$trip" :action="'/offers/'.$n.'/pickup-letter-done'" alone/>
+            @elseif ($deals)<x-logistics.moderator-letters :offer="$offer"/>
             @endif
             @if ($carAside)<section><x-car.summary :offer="$offer" :sheet="'car-edit-'.$n" as="section" :codes="false" :place="false"/></section>@endif
             {{-- Документы в сделке и гараже — тем же разделом, что у продающейся и на странице (23.11.2026, владелец: «в окне сделки

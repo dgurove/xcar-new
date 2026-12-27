@@ -175,6 +175,15 @@ class ReviveClosedTest extends TestCase
         $this->assertSame(0, $run());
         $this->offer->vendor->update(['pickup_on_arrival' => false]);
 
+        // Поставщик ещё держит цену, менеджер только что заинтересовался — тоже остаётся.
+        $this->offer->forceFill(['binding_until' => now()->addDays(10)])->save();
+        $this->assertSame(0, $run());
+        $this->offer->forceFill(['binding_until' => now()->subDay()])->save();
+        $manager = User::create(['name' => 'Роман', 'phone' => '79000000002', 'roles' => [Role::Manager], 'approved_at' => now()]);
+        $interest = app(\App\Offers\Actions\RegisterInterest::class)($this->offer->fresh(), $manager, null, User::where('phone', '79000000001')->first());
+        $this->assertSame(0, $run());
+        DB::table('interests')->where('id', $interest->id)->update(['created_at' => now()->subDays(20)]);
+
         $this->assertSame(1, $run());
         $offer = $this->offer->fresh();
         $this->assertSame(OfferState::Archived, $offer->state);
@@ -184,5 +193,38 @@ class ReviveClosedTest extends TestCase
 
         ReviveClosed::onLetter($offer, $this->letter('in', now()));
         $this->assertSame(OfferState::Draft, $this->offer->fresh()->state);
+    }
+
+    /** Письмо только с госномером (ТИТ без номеров убытка) — тоже к архивной машине; команда видит и архив. */
+    public function test_plate_letter_and_command_reach_archive(): void
+    {
+        $this->offer->car->update(['plate' => 'Х139КН750']);
+        $this->archive();
+        $thread = $this->thread();
+        $letter = $this->letter('in', now());
+        $letter->update(['thread_id' => $thread->id, 'subject' => 'Годные остатки Volkswagen Amarok Х139КН750', 'parsed' => ['own_text' => 'Цена актуальна', 'keys' => ['plate:'.\App\Mail\Extraction\Patterns::plateKey('Х139КН750')]]]);
+        $this->assertSame($this->offer->id, app(\App\Mail\Actions\LinkThread::class)->auto($letter->fresh())?->id);
+        $this->assertSame(OfferState::Draft, $this->offer->fresh()->state);
+
+        $this->offer->fresh()->forceFill(['state' => OfferState::Archived, 'unsold_closed_at' => now()->subDay()])->save();
+        $this->artisan('offers:revive-closed --apply')->assertSuccessful();
+        $this->assertSame(OfferState::Draft, $this->offer->fresh()->state);
+    }
+
+    /** Поставщик отказал, а потом «готова к передаче» — громко; «принято» — нет (27.12.2026, Granta 917590/2026). */
+    public function test_supplier_back_after_decline(): void
+    {
+        $manager = User::create(['name' => 'Роман', 'phone' => '79000000002', 'roles' => [Role::Manager], 'approved_at' => now()]);
+        $this->offer->forceFill(['state' => OfferState::Cancelled, 'intake_closed_at' => null])->save();
+        (new \App\Offers\Deal)->forceFill(['offer_id' => $this->offer->id, 'buyer_id' => $manager->id, 'close_reason' => 'supplier', 'closed_at' => now()->subDay(), 'cancelled_at' => now()->subDay()])->save();
+        $says = function (string $text) {
+            $m = $this->letter('in', now());
+            $m->update(['text_body' => $text, 'parsed' => ['own_text' => $text]]);
+
+            return \App\Offers\SupplierBack::says($this->offer->fresh(), $m->fresh());
+        };
+        $this->assertTrue($says('Катя, привет! Тут готова к передаче ТС - 8-965-795-64-82 Анна'));
+        $this->assertFalse($says('Принято, спасибо'));
+        $this->assertFalse($says('Неактуально, ТС готово к передаче другому покупателю'));
     }
 }

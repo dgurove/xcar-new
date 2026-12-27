@@ -439,6 +439,21 @@ final class OnInsurerReply
     }
 
     /**
+     * Закрытую сделку открыли снова (27.12.2026, Lixiang L7 7806/046/05065/26: закрыли 24.12, 25.12 Альфа написала «документы только до
+     * 28.12 14:00», 26.12 сделку вернули из-за неоплаченного подбора — письма никто не увидел): письма, пришедшие, пока она была закрыта,
+     * — в разбор.
+     */
+    public static function reopened(Deal $deal, \DateTimeInterface $closed): void
+    {
+        if (! $deal->isActive() || ! $deal->buyer_id) {
+            return;
+        }
+        foreach (self::unread(Message::where('mail_messages.date_at', '>=', $closed), collect([$deal->offer_id => $deal])) as ['deal' => $d, 'message' => $m]) {
+            self::queue($d, $m, loud: $m->date_at?->gt(now()->subDays(3)) ?? false);
+        }
+    }
+
+    /**
      * Ручная проверка «где ещё висяки» (`deals:reply-sweep`, без расписания): все письма без разбора по идущим сделкам за 90 дней.
      * Разовым прогоном 11.12.2026 разобраны письма до 03.11, когда разбора ещё не было; дальше их ловят `queue` и `thread`.
      * `$dry` — только список.

@@ -216,15 +216,45 @@ class TaskStepTest extends TestCase
         $file('Дк-и-акт-Прайм-Корабельников-Shacman-1050000.pdf');
         $file('Акт-осмотра.pdf');
         $this->assertNull($due());
-        $this->assertTrue(\App\Logistics\PickupLetters::waitsAct($this->offer->fresh()));
+        $this->assertNotNull(\App\Logistics\PickupLetters::waitsAct($this->offer->fresh()));
         $this->assertNotSame('letter-pickup:act', $this->todo($deal)['key'] ?? null);
+        // Акт пришёл с чужим названием — отправить или отметить можно руками со страницы машины.
+        $this->actingAs($this->admin)->get('http://crm.xcar.localhost/offers/'.$this->offer->fresh()->number)->assertOk()->assertSee('Ждём акт вывоза')->assertSee('Сообщили сами');
 
         $file('Дк-и-акт-Прайм-совком-Shacman-944000.pdf');
         $this->assertSame('act', $due());
-        $this->assertFalse(\App\Logistics\PickupLetters::waitsAct($this->offer->fresh()));
+        $this->assertNull(\App\Logistics\PickupLetters::waitsAct($this->offer->fresh()));
         $this->assertCount(1, \App\Logistics\PickupLetters::dueTransportIds('act'));
+        // «Забрал» нажали назавтра после акта — он тот же.
+        $trip->fresh()->forceFill(['picked_at' => now()->addDay()])->save();
+        $this->assertSame('act', $due());
         $names = \App\Logistics\PickupLetters::files($this->offer->fresh(), \App\Mail\Template::where('attach', \App\Mail\Template::PICKUP_ACT)->firstOrFail())->pluck('file_name')->all();
         $this->assertSame(['Дк-и-акт-Прайм-совком-Shacman-944000.pdf'], array_values(array_filter($names, fn ($n) => ! str_contains($n, 'осмотра'))));
+    }
+
+    /** Письмо пришло, пока сделка была закрыта, — открыли снова, и оно в разборе (27.12.2026, Lixiang 7806/046/05065/26). */
+    public function test_letter_during_closed_deal_is_reviewed_after_reopen(): void
+    {
+        $deal = $this->deal();
+        $deal->forceFill(['closed_at' => now()->subDays(3)])->save();
+        $this->letter($deal, 'Если клиент не заберет документы на ТС до 14 ч., ТС можно забрать только после праздников');
+        $this->assertSame(0, ReplyReview::pending()->where('deal_id', $deal->id)->count());
+        $deal->fresh()->activate();
+        $this->assertSame(1, ReplyReview::pending()->where('deal_id', $deal->id)->count());
+    }
+
+    /** Слова поставщика: отказ — отказом, а не «Прочитать»; «принято» — не разбор (27.12.2026). */
+    public function test_supplier_words(): void
+    {
+        $says = fn (string $text) => new Message(['direction' => 'in', 'from_email' => 'x@sovcomins.ru', 'text_body' => $text]);
+        foreach (['Лот реализован.', 'Вынуждены отозвать предложение.'] as $text) {
+            $this->assertTrue(\App\Offers\InsurerReplies::declines($says($text)), $text);
+        }
+        $this->assertFalse(\App\Offers\InsurerReplies::declines($says('ГОТС поступили на реализацию')));
+        foreach (['Понял. Телефон передал.', 'Запросил.', 'Спасибо за ответ!'] as $text) {
+            $this->assertTrue(\App\Offers\InsurerReplies::isThanks($says($text)), $text);
+        }
+        $this->assertFalse(\App\Offers\InsurerReplies::isThanks($says('Запросил. Когда заберёте?')));
     }
 
     private function loud(User $user): int

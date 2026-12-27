@@ -301,6 +301,7 @@ class VendorController
             'sale_days' => ['nullable', 'integer', 'between:1,60'],
             'sale_park_open' => ['boolean'],
             'refusal_not_actual' => ['boolean'],
+            'waits_letter' => ['boolean'],
             'audience_rules' => ['nullable', 'json'],
             // Ящик продажи — только из ящиков CRM: парковочный отсюда не выбрать.
             'mail_account_id' => ['nullable', Rule::exists('mail_accounts', 'id')->where('scope', Scope::Offers->value)->whereNull('reply_account_id')],
@@ -339,6 +340,7 @@ class VendorController
             'sale_days' => $request->filled('sale_days') ? $request->integer('sale_days') : null,
             'sale_park_open' => $request->boolean('sale_park_open'),
             'refusal_not_actual' => $request->boolean('refusal_not_actual'),
+            'waits_letter' => $request->boolean('waits_letter'),
         ]));
 
         // Метки по умолчанию из шторки «Продажа» (11.10.2026): та же связь, что «Ставится вендорам» у метки.

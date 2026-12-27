@@ -151,6 +151,10 @@ final class LinkThread
         // убытка и VIN («Годные остатки Tenet T4 Х871СВ763», 16.10.2026), а машина уже заведена.
         if ($plate = Patterns::plateKey($this->keyed($message, 'plate')[0] ?? null)) {
             $live = Offer::whereCar('plate', $plate)->whereNotIn('offers.state', [OfferState::Archived, OfferState::Cancelled])->limit(2)->get();
+            // Живого нет — убранное в архив из «Без подтверждений»: письмо его вернёт (`ReviveClosed`, 27.12.2026).
+            if ($live->isEmpty()) {
+                $live = Offer::whereCar('plate', $plate)->where('offers.state', OfferState::Archived)->whereNotNull('offers.unsold_closed_at')->limit(2)->get();
+            }
             if ($live->count() === 1) {
                 $this($thread, $live->first());
 

@@ -47,14 +47,15 @@ final class PickupLetters
 
     /**
      * Когда нам прислали подписанный акт вывоза `pt` от поставщика `pv`: скан или фото в документах машины с «акт» в названии, не
-     * раньше дня вывоза. Не он: бланк поставщика (Word), акт осмотра и акт с нашим покупателем — его называют «…акт-Прайм-Светлаков-…»,
+     * раньше чем за день до вывоза («Забрал» жмут и назавтра). Назвали иначе («WhatsApp Image…») — отправляют или отмечают руками
+     * из дорожки «Вывоз» (`waitsAct`). Не он: бланк поставщика (Word), акт осмотра и акт с нашим покупателем — его называют «…акт-Прайм-Светлаков-…»,
      * а с поставщиком — «…акт-Прайм-совком-…» или по номеру дела.
      */
     public const ACT_SQL = "(select max(am.created_at) from media am where am.model_type = 'App\\Cars\\Car' and am.model_id = pt.car_id
-        and am.collection_name = 'papers' and am.created_at >= date_trunc('day', pt.picked_at) and am.file_name !~* '\.(docx?|rtf|odt|xlsx?)$'
+        and am.collection_name = 'papers' and am.created_at >= date_trunc('day', pt.picked_at) - interval '1 day' and am.file_name !~* '\.(docx?|rtf|odt|xlsx?)$'
         and concat_ws(' ', am.name, am.file_name) ~* '(^|[^а-яё])(акт|апп)([^а-яё]|$)|при[её]ма.{0,3}передач'
         and concat_ws(' ', am.name, am.file_name) !~* 'акт[^а-яё]{0,3}осмотр'
-        and concat_ws(' ', am.name, am.file_name) !~* ('прайм[^а-яёa-z0-9]+(?!' || lower(left(split_part(pv.name, ' ', 1), 6)) || ')[а-яёa-z]'))";
+        and concat_ws(' ', am.name, am.file_name) !~* ('пра(?:й|и[^а-яё]?)м[^а-яёa-z0-9]+(?!' || lower(left(split_part(pv.name, ' ', 1), 6)) || ')[а-яёa-z]'))";
 
     /**
      * Дело одним условием над вывозом `pt` и машиной `po` (вендор с галкой). Миграция `pickup_letters` закрыла прошлое: дата — у
@@ -82,16 +83,21 @@ final class PickupLetters
         if (! $kind) {
             return null;
         }
-        // По метке вложения, а не названию: его правят в настройках почты.
-        $template = Template::where('scope', Scope::Offers)->where('attach', $kind === 'act' ? Template::PICKUP_ACT : Template::PICKUP_DATE)->orderBy('id')->value('id');
-
         return [
             'kind' => $kind,
             'title' => $kind === 'act' ? 'Отправить поставщику акт вывоза' : 'Сообщить поставщику дату вывоза',
             'since' => $kind === 'act' ? self::actAt($t) : ($t->agreed_at ?? $t->updated_at),
             'transport' => $t,
-            'url' => $template ? "/work/mail/new?offer={$offer->number}&template={$template}&pickup={$t->id}:{$kind}" : null,
+            'url' => self::url($offer, $t, $kind),
         ];
+    }
+
+    /** Окно письма о вывозе. Шаблон — по метке вложения, а не названию: его правят в настройках почты. */
+    public static function url(Offer $offer, Transport $t, string $kind): ?string
+    {
+        $template = Template::where('scope', Scope::Offers)->where('attach', $kind === 'act' ? Template::PICKUP_ACT : Template::PICKUP_DATE)->orderBy('id')->value('id');
+
+        return $template ? "/work/mail/new?offer={$offer->number}&template={$template}&pickup={$t->id}:{$kind}" : null;
     }
 
     public static function kindOf(Transport $t): ?string
@@ -115,12 +121,12 @@ final class PickupLetters
         return ($at = $t->getAttributes()['act_at']) ? Carbon::parse($at) : null;
     }
 
-    /** Машину забрали, а акт поставщику не ушёл: его ещё не прислали — ждём. */
-    public static function waitsAct(Offer $offer): bool
+    /** Вывоз, где машину забрали, а акт ещё не прислали (или не узнали его по названию) — ждём; иначе null. */
+    public static function waitsAct(Offer $offer): ?Transport
     {
         $t = $offer->vendor?->pickup_letters ? $offer->pickupTask : null;
 
-        return $t && $t->state !== TransportState::Cancelled && $t->picked_at && ! $t->supplier_act_at && ! self::actAt($t);
+        return $t && $t->state !== TransportState::Cancelled && $t->picked_at && ! $t->supplier_act_at && ! self::actAt($t) ? $t : null;
     }
 
     /**
@@ -222,6 +228,6 @@ final class PickupLetters
     {
         $vendor = preg_quote(mb_strtolower(mb_substr(explode(' ', (string) $offer->vendor?->name)[0], 0, 6)), '/');
 
-        return preg_match('/прайм[^а-яёa-z0-9]+(?!'.$vendor.')[а-яёa-z]/iu', $m->name.' '.$m->file_name) === 1;
+        return preg_match('/пра(?:й|и[^а-яё]?)м[^а-яёa-z0-9]+(?!'.$vendor.')[а-яёa-z]/iu', $m->name.' '.$m->file_name) === 1;
     }
 }

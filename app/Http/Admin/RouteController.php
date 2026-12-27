@@ -298,8 +298,10 @@ class RouteController
     {
         $kind = $request->validate(['kind' => ['required', 'in:date,act']])['kind'];
         $due = PickupLetters::due($offer);
-        abort_unless($due && $due['kind'] === $kind, 409, 'Это письмо уже не ждёт');
-        app(MarkPickupLetter::class)($due['transport'], $kind, $request->user());
+        // Акта среди документов не узнали (`waitsAct`) — отметить руками можно и так.
+        $trip = $due && $due['kind'] === $kind ? $due['transport'] : ($kind === 'act' ? PickupLetters::waitsAct($offer) : null);
+        abort_unless((bool) $trip, 409, 'Это письмо уже не ждёт');
+        app(MarkPickupLetter::class)($trip, $kind, $request->user());
 
         return back(fallback: "/offers/{$offer->number}")->with('toast', 'Без письма: отмечено');
     }

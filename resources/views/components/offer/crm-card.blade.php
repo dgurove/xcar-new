@@ -43,7 +43,7 @@
             @if ($timer)<span class="nums {{ $offer->isEndingSoon() ? 'text-urgent' : 'text-accent-text' }}" data-controller="timer" data-timer-until-value="{{ $offer->bids_close_at->toIso8601String() }}" data-timer-done-value="приём закрыт" data-timer-coarse-value="true" data-timer-word-value="">{{ \App\Support\Ago::left($offer->bids_close_at, '') }}</span>
             @elseif ($r->slot)<span class="text-accent-text">{{ $r->slot }}</span>
             @elseif (! $draft || filled(request('q')))<span class="{{ $r->tone }}">{{ $r->stateWord }}@if ($r->line?->who)<span class="text-ink-muted">, {{ $r->line->who }}</span>@endif</span>@endif
-            @if ($r->countWord)<span class="{{ $gallery ? 'text-accent-text' : 'text-urgent' }}">{{ $r->countWord }}</span>@endif
+            @if ($r->countWord)<span class="{{ $gallery ? 'text-accent-text' : ($offer->waits_letter && ! $timer ? 'text-ink-muted' : 'text-urgent') }}">{{ $r->countWord }}</span>@endif
             @if ($missing)<span class="text-danger">{{ implode(', ', $missing) }}</span>@endif
             @if ($admin && ! $busy)<x-offer.margin :m="$offer->marginMark()" class="!ml-0"/>@endif
             @if ($admin && $offer->reprice_pending)<span class="text-urgent">переоценка</span>@endif
