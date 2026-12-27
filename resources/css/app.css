@@ -2164,9 +2164,6 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* Сколько уже отдали: в строке — полосой под ней, в шторке — под кнопкой, и оплаты строками, как операции в банке. */
   .pay-bar { @apply progress-bar; flex-basis: 100%; }
   .pay-line:has(> .pay-bar) { flex-wrap: wrap; row-gap: .5rem; padding-bottom: .75rem; }
-  /* «Получено» и шкала — от текста строк, как линии между ними: значок строки 2.25rem и зазор .75rem. */
-  .pay-history > :is(.pay-got, .pay-bar) { margin-left: 3rem; }
-  .pay-history > .pay-bar { width: auto; }
   .pay-got { display: flex; justify-content: space-between; gap: .75rem; margin-bottom: .5rem; font-size: var(--text-lg); line-height: var(--text-lg--line-height); font-weight: 600; }
   .pay-history > .list { margin-top: .875rem; }
   .pay-history .money-line { min-height: 3.75rem; font-size: var(--text-lg); line-height: var(--text-lg--line-height); }
@@ -4420,6 +4417,11 @@ html.is-refreshing .load-line { visibility: hidden; }
 :is(.detail-card, .box, .sheet) .list > * + .row:has(> .row-icon-s)::after, :is(.detail-card, .box, .sheet) .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after { left: 3.25rem; }
 :is(.detail-card, .box, .sheet) .list-head { padding-inline: 0; }
 .sheet :is(.list-cap, .search-group-head) { --group-x: 0rem; }
+/* Шторка оплаты — один левый край: заголовок, рисунок значка, листок файла, поля, кнопка, «Оплачено» и шкала. Колонка значка — в листок файла. */
+.pay-body .row > .row-icon { width: 1.875rem; margin-inline: 0; justify-content: flex-start; }
+.pay-body .row > .row-icon > svg { margin-left: -.0625rem; }
+.pay-body .row .file-icon { margin-inline: 0; }
+.sheet .pay-body .list > * + .row:has(> .row-icon)::after, .sheet .pay-body .list > * + .row:has(> .file-icon)::after { left: 3.125rem; }
 /* Кнопка под строками — по их краю. */
 :is(.box, .sheet) .list > .send-under, :is(.box, .sheet) .list > .contents > .send-under { padding: .5rem 0 .25rem; }
 .detail-card .box.now-card { background: none; padding: 0; border-radius: 0; }
