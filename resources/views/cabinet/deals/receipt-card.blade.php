@@ -114,7 +114,16 @@
             $feePay = $payable($selection);
             $feePayments = $selection ? $selection->allPayments()->get()->reject(fn ($p) => $p->source === \App\Billing\PaymentSource::Offset) : collect();
             $feeDone = $selection?->state === InvoiceState::Paid;
-            $feeShown = $direct || $selection;
+            // Закрытая сделка: «уточним» уже не про что, строка без суммы не нужна; у покупателя с гаражом платят и после закрытия
+            // (`holderEditable`). Открыть нечего — подписью чего ждать.
+            $due = $live || $picking;
+            $carShown = $due || $carSum !== null || $sale || $supplierDocs;
+            $feeShown = ($direct || $selection) && ($due || $selection || (! $deal->rewardPending() && $deal->ours() > 0));
+            $carWait = match (true) {
+                ! $due => '',
+                $ours, $toSupplier, $scheme === DealScheme::Insurer => 'счёт пришлём',
+                default => 'собственнику',
+            };
             $feeId = $selection ? 'pay-fee-'.$selection->id : 'pay-fee';
             $carId = 'pay-car-'.$deal->id;
             $asked = fn ($i) => $i && (int) request('invoice') === $i->id;
@@ -132,9 +141,11 @@
                     @if ($offsetShown)<div><span>Взаимозачёт со страховой</span><span class="nums shrink-0 text-ink-muted">−{{ Money::rub($deal->offset()) }}</span></div>@endif
                 </div>
             @endif
-            <h2 class="box-title">{{ $carDone && (! $feeShown || $feeDone) ? 'Оплата' : 'К оплате' }}</h2>
+            @if ($carShown || $feeShown)
+            <h2 class="box-title">{{ ($due && ! ($carDone && (! $feeShown || $feeDone))) || $carOwes || $feePay ? 'К оплате' : 'Оплата' }}</h2>
             <div class="list">
-                <x-deal.pay-row :id="$carId" name="ТС" title="Оплата ТС" :ways="$carWays" :until="$carUntil" :late="$carUntil && $carUntil->isBefore(today())" :done="$carDone" :open="$carOpen"
+                @if ($carShown)
+                <x-deal.pay-row :id="$carId" name="ТС" title="Оплата ТС" :wait="$carWait" :ways="$carWays" :until="$carUntil" :late="$carUntil && $carUntil->isBefore(today())" :done="$carDone" :open="$carOpen"
                     :left="$carSum === null ? null : (float) ($ours && $sale ? ($left($sale) > 0 ? $left($sale) : ($carDone ? $sale->total : $sale->remaining())) : $carSum)"
                     :total="$carSum === null ? null : (float) $carSum" :way="$oldPay($sale) === 'cash' ? 'cash' : 'bill'" :paid="$ours && $sale ? (float) $sale->paid : 0"
                     :state="$carOwes ? null : ($ours ? ($carDone ? 'оплачено' : ($saleWord[0] ?? null)) : ($carState[0] ?? null))">
@@ -215,6 +226,7 @@
                         @endif
                     </x-slot:history>
                 </x-deal.pay-row>
+                @endif
 
                 {{-- Подбор, когда он не внутри счёта за ТС: СБП или картой, счётом-договором, наличными. Способы друг друга не отменяют
                      (`IssueFeeContract`). --}}
@@ -229,7 +241,7 @@
                         };
                         $feeSum = $selection ? (float) $selection->total : ($deal->rewardPending() ? null : (float) $deal->ours());
                     @endphp
-                    <x-deal.pay-row :id="$feeId" name="Услуги подбора" title="Оплата услуг подбора" :ways="$feeWays" :way="$feeWay" :done="$feeDone" :open="$feeOpen" :total="$feeSum" :paid="(float) ($selection?->paid ?? 0)"
+                    <x-deal.pay-row :id="$feeId" name="Услуги подбора" title="Оплата услуг подбора" :wait="$due ? 'ссылку пришлём' : ''" :ways="$feeWays" :way="$feeWay" :done="$feeDone" :open="$feeOpen" :total="$feeSum" :paid="(float) ($selection?->paid ?? 0)"
                         :left="$selection ? ($left($selection) > 0 ? $left($selection) : ($feeDone ? $feeSum : $selection->remaining())) : $feeSum"
                         :state="$feePay ? null : ($feeDone ? 'оплачено' : ($stateOf($selection)[0] ?? null))">
                         <x-slot:link>
@@ -271,6 +283,7 @@
                     </x-deal.pay-row>
                 @endif
             </div>
+            @endif
             @error('slip')<p class="field-error">{{ $message }}</p>@enderror
         </div>
 
