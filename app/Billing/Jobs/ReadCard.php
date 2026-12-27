@@ -19,6 +19,8 @@ use App\Offers\DealContract;
 use App\Users\User;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Process\Exceptions\ProcessTimedOutException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -50,23 +52,67 @@ final class ReadCard implements ShouldQueue
         if ($files->isEmpty()) {
             return;
         }
+        $texts = self::texts($files, $this->timeout - 60);
+        self::store($files, $texts, self::parsed($texts));
+        self::apply($party->fresh());
+    }
+
+    /**
+     * Одна карточка в самом запросе (`StorePartyCard::readNow`): реестр уже спросили по введённому ИНН, `$seconds` — предел на чтение.
+     * false — в карточке другой ИНН, а введённого в ней нет вовсе (ИНН банка из его строки — не чужая карточка).
+     */
+    public static function now(Party $party, Media $media, int $seconds): bool
+    {
+        $files = collect([$media]);
+        $texts = self::texts($files, $seconds);
+        $read = self::parsed($texts, registry: false);
+        $inn = $read['fields']['inn'] ?? null;
+        if ($inn && $inn !== $party->inn) {
+            if (! str_contains((string) preg_replace('/\D+/', '', implode('', array_filter($texts))), (string) $party->inn)) {
+                return false;
+            }
+            $read['fields'] = ['inn' => $party->inn] + $read['fields'];
+            $read['checked'] = array_values(array_diff($read['checked'], ['inn']));
+        }
+        self::store($files, $texts, $read);
+        $party->fillFromCard(only: $media->refresh());
+
+        return true;
+    }
+
+    /** Текст каждого файла: старый Word — через LibreOffice, остальное — слоем или OCR. @return array<int, ?string> */
+    private static function texts(Collection $files, int $seconds): array
+    {
+        $end = microtime(true) + $seconds;
         $texts = [];
         $word = $files->filter(fn (Media $m) => preg_match('/\.(doc|rtf|odt)$/i', $m->file_name));
         foreach ($word as $m) {
-            $texts[$m->id] = self::office($m);
+            $texts[$m->id] = self::office($m, (int) max(1, min(60, $end - microtime(true))));
         }
         DocumentText::read(Paper::wrap($files->reject(fn (Media $m) => array_key_exists($m->id, $texts))), function (Paper $file, ?string $text, ?int $turn = null) use (&$texts) {
             $texts[$file->media->id] = $text;
             $text && $turn && ! $file->media->getCustomProperty('turned') && self::upright($file->media, $turn, $text);
-        }, $this->timeout - 60);
+        }, (int) max(1, $end - microtime(true)));
+
+        return $texts;
+    }
+
+    /** @param  array<int, ?string>  $texts */
+    private static function parsed(array $texts, bool $registry = true): array
+    {
         $all = trim(implode("\n", array_filter($texts)));
-        $result = $all === '' ? ['fields' => [], 'checked' => [], 'differs' => []] : self::verify(CardText::parse($all));
+
+        return $all === '' ? ['fields' => [], 'checked' => [], 'differs' => []] : self::verify(CardText::parse($all), $registry);
+    }
+
+    /** Прочитанное — в свойства каждого файла. */
+    private static function store(Collection $files, array $texts, array $result): void
+    {
         foreach ($files as $m) {
             $m->refresh()->setCustomProperty('read', blank($texts[$m->id] ?? null) ? 'failed' : 'done')
                 ->setCustomProperty('fields', $result['fields'])->setCustomProperty('checked', $result['checked'])
                 ->setCustomProperty('differs', $result['differs'])->forgetCustomProperty('read_tries')->save();
         }
-        self::apply($party->fresh());
     }
 
     /**
@@ -76,7 +122,7 @@ final class ReadCard implements ShouldQueue
      * @param  array{fields: array<string, string>, checked: list<string>}  $read
      * @return array{fields: array<string, string>, checked: list<string>, differs: array<string, string>, ip?: bool}
      */
-    public static function verify(array $read): array
+    public static function verify(array $read, bool $registry = true): array
     {
         $fields = $read['fields'];
         $checked = array_flip($read['checked']);
@@ -93,7 +139,7 @@ final class ReadCard implements ShouldQueue
             $checked[$key] = true;
         };
         $bank = isset($fields['bik']) ? Banks::find($fields['bik']) : null;
-        $reg = isset($fields['inn']) ? Egrul::find($fields['inn']) : null;
+        $reg = $registry && isset($fields['inn']) ? Egrul::find($fields['inn']) : null;
         // ИНН банка из его строки — не покупателя (04.12.2026, ИП Мирзаев: ЕГРЮЛ по ИНН ТБанка вписал «АО «ТБАНК»» и его директора).
         if ($reg && $bank && self::isBank($reg['name'], $bank['name'])) {
             unset($fields['inn'], $checked['inn']);
@@ -204,7 +250,7 @@ final class ReadCard implements ShouldQueue
     }
 
     /** Старый Word, RTF, ODT — текстом через LibreOffice (он в образе для просмотра Word); кэш по отпечатку, как у `DocumentText`. */
-    private static function office(Media $m): ?string
+    private static function office(Media $m, int $seconds = 60): ?string
     {
         $path = $m->getPath();
         if (! is_file($path)) {
@@ -218,9 +264,11 @@ final class ReadCard implements ShouldQueue
         $dir = sys_get_temp_dir().'/xcar-card-'.bin2hex(random_bytes(5));
         @mkdir($dir, 0700, true);
         try {
-            Process::timeout(60)->env(['HOME' => $dir])->run(['soffice', '--headless', '--convert-to', 'txt:Text (encoded):UTF8', '--outdir', $dir, $path]);
+            Process::timeout($seconds)->env(['HOME' => $dir])->run(['soffice', '--headless', '--convert-to', 'txt:Text (encoded):UTF8', '--outdir', $dir, $path]);
             $out = glob($dir.'/*.txt')[0] ?? null;
             $text = $out ? (string) file_get_contents($out) : null;
+        } catch (ProcessTimedOutException) {
+            $text = null;
         } finally {
             array_map('unlink', glob($dir.'/*') ?: []);
             @rmdir($dir);

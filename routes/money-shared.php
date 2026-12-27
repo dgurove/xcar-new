@@ -4,6 +4,7 @@ use App\Http\Admin\DealContractController;
 use App\Http\Admin\MoneyController;
 use App\Http\Admin\PayLinkController;
 use App\Http\Admin\PaymentSlipController;
+use App\Http\FeeContractController;
 use Illuminate\Support\Facades\Route;
 
 // «Оплаты» одним куском на два хоста (22.11.2026): crm.xcar.ru и XCAR Pay (pay.xcar.ru). Подключают `routes/crm.php` и
@@ -24,6 +25,10 @@ Route::middleware('ability:canEditDeals')->group(function () {
     Route::get('/work/money/invoices/{invoice}/act', [MoneyController::class, 'act']);
     // Кнопки строки: «Выставить» счёт сделки (16.11.2026) и «Напомнить менеджеру» (19.11.2026, `NudgeInvoice`).
     Route::post('/work/deals/{deal}/invoices/{invoice}/issue', [DealContractController::class, 'issueInvoice']);
+    // Подбор счётом-договором и акт к нему (27.12.2026, `IssueFeeContract`).
+    Route::post('/work/deals/{deal}/invoices/{invoice}/fee-contract', [FeeContractController::class, 'issue'])->middleware('throttle:20,1');
+    Route::post('/work/deals/{deal}/invoices/{invoice}/fee-contract/link', [FeeContractController::class, 'link']);
+    Route::get('/work/money/invoices/{invoice}/fee-act', [FeeContractController::class, 'act']);
     Route::post('/work/deals/{deal}/invoices/{invoice}/nudge', [DealContractController::class, 'nudgeInvoice']);
     // Счета и деньги сделки — модератору тоже (18.11.2026, владелец: «у модераторов должен быть полный доступ ко всему, что
     // касается договоров и счетов»): оплаты и аннулирование счёта, заявки менеджера об оплате, ссылки у счёта.

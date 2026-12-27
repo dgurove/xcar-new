@@ -2,15 +2,30 @@
 
 namespace Tests\Feature;
 
+use App\Billing\Acquiring\AcquiringPayment;
+use App\Billing\Acquiring\Actions\CreatePayLink;
+use App\Billing\Acquiring\Actions\EnsurePayLink;
+use App\Billing\Acquiring\Actions\SettleAcquiring;
+use App\Billing\Acquiring\Checkout;
+use App\Billing\Acquiring\PayerKind;
+use App\Billing\Acquiring\PayLink;
+use App\Billing\Actions\IssueFeeContract;
 use App\Billing\Actions\RecordPayment;
-use App\Billing\Acquiring\PayLinkState;
+use App\Billing\Actions\VoidPayment;
+use App\Billing\Bank\Actions\MatchTransaction;
+use App\Billing\Bank\Transaction;
+use App\Billing\Documents\PaymentQr;
 use App\Billing\InvoiceState;
 use App\Billing\Party;
+use App\Billing\PartyKind;
 use App\Billing\PaymentSource;
+use App\Billing\Seller;
+use App\Chats\Message;
 use App\Offers\Actions\AcceptBid;
 use App\Offers\Actions\PlaceBid;
 use App\Offers\Actions\SaveDealContract;
 use App\Offers\Actions\SetDealPayer;
+use App\Offers\Actions\SyncDealInvoices;
 use App\Offers\Deal;
 use App\Offers\DealContract;
 use App\Offers\DealScheme;
@@ -27,6 +42,7 @@ use App\Workflow\Preset;
 use App\Workflow\Stage;
 use App\Workflow\Track;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -125,10 +141,10 @@ class DealPayerTest extends TestCase
 
     /**
      * У комиссии плательщика нет (18.11.2026, владелец: «плательщик указывается только для выставления договора счёта (ДКП)»;
-     * «по ссылке просто почта»): сторона счёта — менеджер, у ссылки ни имени, ни почты. Счёта-документа за подбор нет никогда
-     * (11.12.2026: «Запросить счёт…» снят), подбор всегда от ПРАЙМ — даже с остатком `fee_seller` от прежнего выбора Р.О.С.
+     * «по ссылке просто почта»): сторона счёта — менеджер, у ссылки ни имени, ни почты, номера и PDF нет, пока не выставили
+     * счёт-договор. Подбор всегда от ПРАЙМ — даже с остатком `fee_seller` от прежнего выбора Р.О.С.
      */
-    public function test_selection_is_never_an_invoice_document(): void
+    public function test_selection_by_link_is_not_a_document(): void
     {
         $deal = $this->deal(DealScheme::Insurer, 'supplier');
         $invoice = $deal->issuedInvoices()->sole();
@@ -138,12 +154,134 @@ class DealPayerTest extends TestCase
         $this->assertNull($invoice->openLink()?->payer_name);
         $this->assertNull($invoice->openLink()?->payer_email);
 
-        $this->actingAs($this->manager)->post('/deals/'.$deal->id.'/invoices/'.$invoice->id.'/paper')->assertStatus(405);
-        $invoice->forceFill(['requested_at' => now()])->save();
-        $this->assertFalse($invoice->fresh()->isDocument());
-
         $deal->forceFill(['fee_seller' => 'ros'])->save();
         $this->assertSame(\App\Billing\Seller::Prime, $deal->fresh()->feeSeller());
+    }
+
+    /**
+     * Подбор счётом-договором (27.12.2026): ссылка гаснет и не заводится снова (не заплатили бы дважды), смена суммы держит заказчика,
+     * выписка находит счёт по назначению, акт — только после оплаты, чужому ни счёта, ни акта.
+     */
+    public function test_fee_contract_replaces_link_keeps_payer_and_is_paid_by_statement(): void
+    {
+        $deal = $this->deal(DealScheme::Insurer, 'supplier');
+        $link = $deal->issuedInvoices()->sole();
+        $this->assertNotNull($link->openLink());
+        $payer = Party::create(['kind' => 'ip', 'name' => 'Поляков Юрий Александрович', 'inn' => '642203039760', 'ogrn' => '321645100052922', 'legal_address' => 'г. Новоузенск, ул. Гоголя, д. 6']);
+        $this->manager->party()->associate($payer)->save();
+
+        $this->actingAs($this->manager)->post('/deals/'.$deal->id.'/invoices/'.$link->id.'/fee-contract', ['payer' => 'party:'.$payer->id])->assertSessionHasNoErrors()->assertRedirect();
+        $contract = $this->sale($deal);
+        $this->assertTrue($contract->isFeeContract());
+        $this->assertNotNull($contract->number);
+        $this->assertNull($contract->openLink());
+        $this->assertFalse(PayLink::linkable($contract));
+
+        // Вознаграждение меньше — подбор больше: новый счёт-договор на того же заказчика, прежний аннулирован.
+        $deal->fresh()->forceFill(['amount' => $deal->amount + 10000])->save();
+        app(SyncDealInvoices::class)($deal->fresh(), $this->admin);
+        $next = $this->sale($deal);
+        $this->assertNotSame($contract->id, $next->id);
+        $this->assertEqualsWithDelta($contract->total + 10000, $next->total, 0.01);
+        $this->assertTrue($next->isFeeContract());
+        $this->assertSame($payer->id, $next->party_id);
+        $this->sendToManager($deal->fresh());
+        $next = $next->fresh();
+        $this->assertNotNull($next->number);
+        $this->actingAs($this->manager)->get('/account/invoices/'.$next->id.'/fee-act')->assertNotFound();
+
+        $tx = Transaction::create(['external_id' => 'fee-1', 'account' => '40702810340000004750', 'booked_at' => now(), 'direction' => 'in', 'amount' => $next->total,
+            'counterparty' => 'Поляков Юрий Александрович (ИП)', 'counterparty_inn' => '642203039760', 'purpose' => PaymentQr::purpose($next), 'doc_number' => '15', 'state' => Transaction::UNMATCHED]);
+        app(MatchTransaction::class)($tx);
+        $this->assertSame(InvoiceState::Paid, $next->fresh()->state);
+
+        $this->actingAs($this->manager)->get('/account/invoices/'.$next->id.'/fee-act')->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $act = Message::where('text', 'like', 'Оплата получена%')->get();
+        $this->assertCount(1, $act);
+        $this->assertSame(['Акт '.$next->fileNo().'.pdf'], $act->first()->files->pluck('name')->all());
+
+        // Оплату поправили — вторых «Оплата получена» и акта нет.
+        app(VoidPayment::class)($next->payments()->sole(), $this->admin, 'Исправлено');
+        app(RecordPayment::class)($next->fresh(), $this->admin, $next->total, now()->subDay(), PaymentSource::Bank);
+        $this->assertSame(1, Message::where('text', 'like', 'Оплата получена%')->count());
+
+        $other = User::create(['name' => 'Пётр Чужой', 'phone' => '79000000003', 'roles' => [Role::Manager], 'approved_at' => now()]);
+        $this->actingAs($other)->get('/account/invoices/'.$next->id.'/fee-act')->assertNotFound();
+        $this->actingAs($other)->get('/account/invoices/'.$next->id.'/pdf')->assertNotFound();
+    }
+
+    /** ИНН физлица — счёт на ИП; выбрали ссылку или наличные — счёт-договор гаснет сам, сроки и «показан» остаются (27.12.2026, ревью). */
+    public function test_fee_contract_gives_way_to_link_and_cash_and_keeps_terms(): void
+    {
+        $deal = $this->deal(DealScheme::Insurer, 'supplier');
+        $invoice = $deal->issuedInvoices()->sole();
+        $person = Party::create(['kind' => 'person', 'name' => 'Поляков Юрий Александрович', 'inn' => '642203039760', 'reg_address' => 'г. Новоузенск']);
+        Http::fake();
+        $issue = app(IssueFeeContract::class);
+        $party = $issue->party($deal, $this->admin, ['payer' => 'new', 'inn' => '642203039760']);
+        $this->assertNotSame($person->id, $party->id);
+        $this->assertSame(PartyKind::Entrepreneur, $party->kind);
+        // Дописанный ОГРН проверяется контрольной суммой: опечатка в счёт не уходит.
+        try {
+            $issue->party($deal, $this->admin, ['payer' => 'party:'.$party->id, 'gap' => ['ogrn' => '321645100052923']], $party->id);
+            $this->fail('ОГРНИП с ошибкой принят');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('gap.ogrn', $e->errors());
+        }
+        $party->fill(['name' => 'Поляков Юрий Александрович', 'ogrn' => '321645100052922', 'legal_address' => 'г. Новоузенск'])->save();
+
+        // Срок прошёл — выставить счёт-договор и вернуться просрочку не снимает.
+        $due = now()->subDays(3)->toDateString();
+        $shown = now()->subDays(17)->startOfSecond();
+        $invoice->forceFill(['due_at' => $due, 'overdue_at' => now()->subDays(2), 'shown_at' => $shown])->save();
+        $contract = $issue($invoice->fresh(), $this->admin, $party->fresh());
+        $this->assertSame($due, $contract->due_at->toDateString());
+        $deal->fresh()->forceFill(['commission' => null])->save();
+        $this->assertTrue($deal->fresh()->rewardBlocks());
+
+        $turn = $deal->offer->fresh()->position(Track::Sale)?->only(['stage_id', 'waits_for', 'deadline_at']);
+        $this->actingAs($this->manager)->post('/deals/'.$deal->id.'/invoices/'.$contract->id.'/fee-contract/link')->assertSessionHasNoErrors()->assertRedirect();
+        $link = $deal->fresh()->issuedInvoices()->where('state', InvoiceState::Issued)->sole();
+        $this->assertSame(InvoiceState::Void, $contract->fresh()->state);
+        $this->assertFalse($link->isFeeContract());
+        $this->assertNotNull($link->openLink());
+        $this->assertEquals($contract->total, $link->total);
+        $this->assertSame($due, $link->due_at->toDateString());
+        $this->assertNotNull($link->overdue_at);
+        $this->assertEquals($shown, $link->shown_at);
+        $this->assertEquals($turn, $deal->offer->fresh()->position(Track::Sale)?->only(['stage_id', 'waits_for', 'deadline_at']));
+
+        // Наличными при счёте-договоре — деньги на подбор без документа, акта нет.
+        $again = $issue($link, $this->admin, $party->fresh());
+        app(RecordPayment::class)($again, $this->admin, $again->total, now(), PaymentSource::Cash);
+        $this->assertSame(InvoiceState::Void, $again->fresh()->state);
+        $paid = $deal->fresh()->issuedInvoices()->where('state', InvoiceState::Paid)->sole();
+        $this->assertFalse($paid->isFeeContract());
+        $this->assertSame(0, Message::where('text', 'like', 'Оплата получена%')->whereHas('files')->count());
+    }
+
+    /** Страницу банка открыли до счёта-договора, заплатили после: платёж — за подбор по ссылке, счёт-договор гаснет (27.12.2026, ревью). */
+    public function test_late_link_payment_does_not_pay_fee_contract(): void
+    {
+        $deal = $this->deal(DealScheme::Insurer, 'supplier');
+        $invoice = $deal->issuedInvoices()->sole();
+        $link = $invoice->openLink();
+        $try = AcquiringPayment::create(['link_id' => $link->id, 'provider' => 'yookassa', 'external_id' => 'late-1', 'amount' => $link->amount, 'status' => 'pending']);
+        $party = Party::create(['kind' => 'ip', 'name' => 'Поляков Юрий Александрович', 'inn' => '642203039760', 'ogrn' => '321645100052922', 'legal_address' => 'г. Новоузенск']);
+        try {
+            app(IssueFeeContract::class)($invoice, $this->admin, $party);
+            $this->fail('банк ещё не закрыл попытку');
+        } catch (ValidationException $e) {
+            $this->assertSame([IssueFeeContract::PAYING], $e->errors()['payer']);
+        }
+        $try->update(['status' => 'canceled']);
+        $contract = app(IssueFeeContract::class)($invoice->fresh(), $this->admin, $party);
+        $try->update(['status' => 'pending']);
+        app(SettleAcquiring::class)($try, new Checkout('late-1', 'succeeded', $link->amount, $link->amount, 'bank_card', null, 'succeeded', []));
+        $this->assertSame(InvoiceState::Void, $contract->fresh()->state);
+        $paid = $deal->fresh()->issuedInvoices()->where('state', InvoiceState::Paid)->sole();
+        $this->assertFalse($paid->isFeeContract());
+        $this->assertSame(PaymentSource::Acquiring, $paid->payments()->sole()->source);
     }
 
     public function test_paid_invoice_keeps_its_payer(): void

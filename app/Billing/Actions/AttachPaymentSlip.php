@@ -85,7 +85,8 @@ final class AttachPaymentSlip
         }
 
         return $deal->issuedInvoices()->where('state', InvoiceState::Issued)->with('claims')->orderBy('id')->get()
-            ->first(fn (Invoice $i) => ! $i->isOwed() && $i->isDocument()
+            // Документ об оплате чаще всего за ТС: счёт-договор за подбор — после него.
+            ->sortBy(fn (Invoice $i) => $i->isFeeContract() ? 1 : 0)->first(fn (Invoice $i) => ! $i->isOwed() && $i->isDocument()
                 && ($i->claims->contains('source', PaymentSource::Bank) || round($i->remaining() - $i->claimed(), 2) > 0));
     }
 

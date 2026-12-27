@@ -22,16 +22,24 @@ final class InvoicePdf
     /** Имя файла, как было у сохранённого: «Счет П-12-2026.pdf» у счетов парковки с кодом, иначе «schet-217-2026.pdf». */
     public static function fileName(Invoice $invoice): string
     {
+        if ($invoice->isFeeContract()) {
+            return trim('Счет-договор '.$invoice->fileNo()).'.pdf';
+        }
+
         return str_replace(['/', '\\'], '-', ($invoice->code ? 'Счет '.$invoice->fileNo() : 'schet-'.$invoice->number.'-'.$invoice->year).'.pdf');
     }
 
     /** Ответ «открыть PDF» — одна дверь CRM, парковки, кабинета и гаража. */
     public function response(Invoice $invoice)
     {
-        $name = self::fileName($invoice);
+        return self::inline($this->render($invoice), self::fileName($invoice));
+    }
 
-        return response($this->render($invoice), 200, ['Content-Type' => 'application/pdf',
-            'Content-Disposition' => "inline; filename=\"".preg_replace('/[^\x20-\x7e]/', '_', $name)."\"; filename*=UTF-8''".rawurlencode($name),
+    /** PDF на экран с русским именем файла. */
+    public static function inline(string $body, string $name)
+    {
+        return response($body, 200, ['Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.preg_replace('/[^\x20-\x7e]/', '_', $name)."\"; filename*=UTF-8''".rawurlencode($name),
             'Cache-Control' => 'private, no-store']);
     }
 }

@@ -27,6 +27,7 @@ final class RecordPayment
         $payment = DB::transaction(function () use ($invoice, $by, $amount, $at, $source, $ref, $note, $claim) {
             // Робот эквайринга и выписки смотрит без области демо: счёт уже выбран, прятать его здесь не от кого.
             $invoice = Invoice::withoutGlobalScope('demo')->whereKey($invoice->id)->lockForUpdate()->firstOrFail();
+            $source === PaymentSource::Cash && $invoice = IssueFeeContract::forCash($invoice, $by);
             if ($invoice->state !== InvoiceState::Issued) {
                 throw ValidationException::withMessages(['amount' => 'Счёт '.mb_strtolower($invoice->state->label())]);
             }
@@ -65,6 +66,10 @@ final class RecordPayment
             return [$payment, $numbered];
         });
         [$payment] = $payment;
+        // Наличные вместо счёта-договора легли на другой счёт (`IssueFeeContract::forCash`) — дальше о нём.
+        if ($payment->invoice_id !== $invoice->id) {
+            $invoice = Invoice::withoutGlobalScope('demo')->findOrFail($payment->invoice_id);
+        }
         PaymentRecorded::dispatch($invoice->fresh(), $by);
         // Просили оплатить (`Chats\Needs`) — счёт оплачен, и других неоплаченных счетов у сделки нет: в чат «Оплата получена».
         // По ссылке — только отметка: о каждой такой оплате пишет `Chats\Listeners\AnswerPaidLink`.
@@ -72,7 +77,8 @@ final class RecordPayment
         if ($fresh->state === InvoiceState::Paid && $fresh->deal
             && ! $fresh->deal->issuedInvoices()->where('state', InvoiceState::Issued)->exists()) {
             \App\Chats\Needs::done($fresh->deal, \App\Chats\Needs::PAY, $by,
-                $source === PaymentSource::Acquiring ? null : 'Оплата получена: '.Money::rub($fresh->paid));
+                // Счёт-договор: «Оплата получена» и акт шлёт `Chats\Listeners\SendFeeAct`.
+                $source === PaymentSource::Acquiring || $fresh->isFeeContract() ? null : 'Оплата получена: '.Money::rub($fresh->paid));
         }
 
         return $payment;

@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Billing\Invoice;
 use App\Billing\Payment;
 use App\Mail\AddressKind;
 use App\Mail\Message;
@@ -237,6 +238,13 @@ final class DealEventNotice extends Notice
     public static function recalled(Deal $deal, string $what, User $by): self
     {
         return new self($deal->offer, 'recalled', $what.' отозван', $what.' отозван у менеджера', [PaymentLines::managerOf($deal), PaymentLines::by($by, $deal)], 'deals', $by, path: self::dealPath($deal));
+    }
+
+    /** Менеджер сам выставил счёт-договор за подбор (27.12.2026, `IssueFeeContract`). */
+    public static function feeContract(Deal $deal, Invoice $invoice, User $manager): self
+    {
+        return new self($deal->offer, 'fee-contract', 'Счёт-договор за подбор', 'Менеджер выставил счёт-договор за подбор',
+            [$invoice->party->shortTitle(), Money::rub($invoice->total), self::who($deal, $manager)], 'deals', $manager, path: self::dealPath($deal));
     }
 
     /** Новое подтверждение менеджера. */

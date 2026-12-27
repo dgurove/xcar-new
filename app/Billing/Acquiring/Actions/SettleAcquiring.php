@@ -7,6 +7,7 @@ use App\Billing\Acquiring\Checkout;
 use App\Billing\Acquiring\Gateways;
 use App\Billing\Acquiring\PayLinkState;
 use App\Billing\Acquiring\PayMethod;
+use App\Billing\Actions\IssueFeeContract;
 use App\Billing\Actions\RecordPayment;
 use App\Billing\Events\OnlinePaymentTrouble;
 use App\Billing\Events\PaidOnline;
@@ -64,6 +65,12 @@ final class SettleAcquiring
             }
             $link = $attempt->link()->lockForUpdate()->first();
             $invoice = Invoice::withoutGlobalScope('demo')->find($link->invoice_id);
+            // Страницу банка открыли до счёта-договора, а заплатили после (27.12.2026): деньги — за подбор по ссылке, счёт-договор гаснет,
+            // иначе его закрыл бы чужой платёж, а плательщику по счёту ушёл бы акт.
+            if ($invoice->isFeeContract() && IssueFeeContract::reversible($invoice)) {
+                $invoice = app(IssueFeeContract::class)->toLink($invoice, Robot::user());
+                $link->update(['invoice_id' => $invoice->id]);
+            }
             // Надбавка за карту и копейки СБП в счёт не ложатся.
             $base = round($fresh->amount - $attempt->surcharge, 2);
             $amount = round(min($base, $invoice->remaining()), 2);

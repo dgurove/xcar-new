@@ -288,7 +288,8 @@
         </div>
 
         {{-- Подбор (ДКП, «страховой напрямую») — ООО «ПРАЙМ» ссылкой на оплату или наличными; счёта за подбор нет (по просьбе). --}}
-        @if ($direct)
+        {{-- Подбор, отделённый от счёта за ТС, — тем же блоком, когда он выставлен (27.12.2026: до того менеджер видел его только в чате). --}}
+        @if ($direct || $selection)
             @php $feePay = $payable($selection); @endphp
             <div class="deal-money-row deal-money-block flex flex-col gap-3">
                 <div class="flex items-start gap-3">
@@ -296,27 +297,46 @@
                     @if ($selection || ! $deal->rewardPending())<span class="nums shrink-0">{{ Money::rub((int) ($selection ? ($selection->state === InvoiceState::Paid ? $selection->total : $selection->remaining()) : $deal->ours())) }}</span>@else<span class="shrink-0 text-ink-muted">уточним</span>@endif
                 </div>
                 @if ($feePay)
-                    @php $online = app(\App\Billing\Acquiring\Gateways::class)->online() && \App\Billing\Acquiring\PayLink::eligible($selection); @endphp
-                    @if ($online)
-                        <div class="list">
-                            <div class="contents" data-controller="sheet">
-                                <div class="row">
-                                    <x-ui.row-icon name="link" tile/>
-                                    <span class="min-w-0 flex-1">Ссылка на оплату</span>
-                                    <button type="button" class="btn btn-accent btn-xs shrink-0" data-action="sheet#open">Оплатить</button>
+                    @php
+                        $payTo = '/account/money/deals/'.$deal->id.'/pay';
+                        $feeWays = \App\Billing\Actions\IssueFeeContract::ways($selection, $me);
+                        if (! app(\App\Billing\Acquiring\Gateways::class)->online() || ! ($selection->isFeeContract() || \App\Billing\Acquiring\PayLink::eligible($selection))) unset($feeWays['link']);
+                    @endphp
+                    <x-deal.fee-ways :invoice="$selection" :ways="$feeWays">
+                        <x-slot:link>
+                            @if ($selection->isFeeContract())
+                                <x-deal.fee-to-link :deal="$deal" :invoice="$selection"/>
+                            @else
+                                <div class="contents" data-controller="sheet">
+                                    <button type="button" class="btn btn-accent btn-block" data-action="sheet#open">Оплатить</button>
+                                    <x-billing.pay-sheet :id="'pay-'.$selection->id.'-link'" pick="link" only :invoices="collect([$selection])" :action="$payTo" pdf="/account/invoices/{id}/pdf" :buyers="$buyers"
+                                        :open="session('open-link') === $selection->openLink()?->id && $selection->openLink() !== null"/>
                                 </div>
-                                <x-billing.pay-sheet :id="'pay-'.$selection->id.'-link'" pick="link" only :invoices="collect([$selection])" :action="'/account/money/deals/'.$deal->id.'/pay'" pdf="/account/invoices/{id}/pdf" :buyers="$buyers"
-                                    :open="session('open-link') === $selection->openLink()?->id && $selection->openLink() !== null"/>
+                            @endif
+                        </x-slot:link>
+                        <x-slot:bill>
+                            @if ($selection->isFeeContract())
+                                <div class="list"><x-billing.pdf-button :invoice="$selection" :url="'/account/invoices/'.$selection->id.'/pdf'.$selection->pdfStamp()"/></div>
+                                <div class="contents" data-controller="sheet">
+                                    <button type="button" class="btn btn-accent btn-block" data-action="sheet#open">Оплатил по счёту…</button>
+                                    <x-billing.pay-sheet :id="'pay-'.$selection->id.'-transfer'" pick="transfer" only :invoices="collect([$selection])" :action="$payTo" pdf="/account/invoices/{id}/pdf" :buyers="$buyers"
+                                        :open="$errors->any() && old('way') === 'transfer' && old('invoice') == $selection->id"/>
+                                </div>
+                            @else
+                                <x-deal.fee-contract :deal="$deal" :invoice="$selection" button="btn btn-accent btn-block"/>
+                            @endif
+                        </x-slot:bill>
+                        <x-slot:cash>
+                            <div class="contents" data-controller="sheet">
+                                <button type="button" class="btn btn-accent btn-block" data-action="sheet#open">Оплатил наличными…</button>
+                                <x-billing.pay-sheet :id="'pay-'.$selection->id.'-cash'" pick="cash" only :invoices="collect([$selection])" :action="$payTo" pdf="/account/invoices/{id}/pdf" :buyers="$buyers"
+                                    :open="$errors->any() && old('way') === 'cash' && old('invoice') == $selection->id"/>
                             </div>
-                        </div>
-                    @endif
-                    <div class="contents" data-controller="sheet">
-                        <button type="button" class="btn btn-quiet btn-block" data-action="sheet#open">Оплатил наличными…</button>
-                        <x-billing.pay-sheet :id="'pay-'.$selection->id.'-cash'" pick="cash" only :invoices="collect([$selection])" :action="'/account/money/deals/'.$deal->id.'/pay'" pdf="/account/invoices/{id}/pdf" :buyers="$buyers"
-                            :open="$errors->any() && old('way') === 'cash' && old('invoice') == $selection->id"/>
-                    </div>
+                        </x-slot:cash>
+                    </x-deal.fee-ways>
                 @elseif ($selection && $selection->allPayments()->exists())
                     <div class="list">
+                        @if ($selection->isFeeContract())<x-billing.pdf-button :invoice="$selection" :url="'/account/invoices/'.$selection->id.'/pdf'.$selection->pdfStamp()"/><x-deal.fee-act :invoice="$selection"/>@endif
                         @foreach ($selection->allPayments()->get()->reject(fn ($p) => $p->source === \App\Billing\PaymentSource::Offset) as $p)
                             <x-money.payment :payment="$p" :slip="'/account/money/invoices/'.$selection->id.'/payments/'.$p->id.'/slip'"/>
                         @endforeach

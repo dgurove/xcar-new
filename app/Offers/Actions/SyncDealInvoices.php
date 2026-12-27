@@ -252,6 +252,8 @@ final class SyncDealInvoices
         $paid = fn (Invoice $i) => $i->claims->isNotEmpty() || $i->payments->contains(fn ($p) => ! $p->source->isSoft());
 
         $keep = $current->first(fn (Invoice $i) => $fits($i) || $paid($i));
+        // Подбор стоял счётом-договором, сумма сменилась — и новый такой же, на того же заказчика (27.12.2026, `IssueFeeContract`).
+        $contract = $current->first(fn (Invoice $i) => $i->isFeeContract());
         // Сменилась только ставка НДС, а не платили — тот же счёт с новой ставкой, без новой нумерации (14.11.2026). НДС
         // «сверху» меняет итог — такой перевыставляется.
         if ($keep && ! $paid($keep) && ! $vatFits($keep)) {
@@ -270,7 +272,13 @@ final class SyncDealInvoices
         if ($keep) {
             return;
         }
+        if ($contract && Invoice::feeByLink($kind, $seller)) {
+            $want['party'] = $contract->party;
+        }
         $invoice = ($this->issue)($want['party'], $by, 'issued', $kind, $this->dueFor($deal, $kind), lines: $want['lines'], dealId: $deal->id, offerId: $deal->offer_id, seller: $seller, vatRate: $want['vat'] ?? null);
+        if ($contract && Invoice::feeByLink($kind, $seller)) {
+            $invoice->forceFill(['requested_at' => $contract->requested_at, 'requested_by' => $contract->requested_by])->save();
+        }
         $deal->offer->log(OfferEventType::Note, $by, ['text' => $invoice->isDocument() ? \App\Billing\PayOffer::invoiceName($invoice).' на '.Money::rub($invoice->total).', '.$want['party']->name : 'Подбор к оплате: '.Money::rub($invoice->total)]);
     }
 

@@ -15,8 +15,8 @@ final class Egrul
 {
     private const URL = 'https://egrul.nalog.ru';
 
-    /** @return array{name: string, full: string, ogrn: ?string, kpp: ?string, director: ?string, ip: bool}|null */
-    public static function find(string $inn): ?array
+    /** `$seconds` — сколько ждать реестр всего: в запросе человека меньше, чем в очереди. @return array{name: string, full: string, ogrn: ?string, kpp: ?string, director: ?string, ip: bool}|null */
+    public static function find(string $inn, int $seconds = 50): ?array
     {
         if (! Checksum::inn($inn) || app()->runningUnitTests()) {
             return null;
@@ -25,7 +25,7 @@ final class Egrul
         if ($hit !== null) {
             return $hit ?: null;
         }
-        $row = self::row($inn);
+        $row = self::row($inn, $seconds);
         if ($row === false) {
             return null;
         }
@@ -36,16 +36,18 @@ final class Egrul
     }
 
     /** Строка ответа, [] — нет такого ИНН, false — реестр не ответил (не кэшируем). @return array<string, mixed>|false */
-    private static function row(string $inn): array|false
+    private static function row(string $inn, int $seconds): array|false
     {
+        $end = microtime(true) + $seconds;
+        $wait = fn () => max(1, min(10, (int) ceil($end - microtime(true))));
         try {
-            $t = Http::asForm()->timeout(10)->post(self::URL.'/', ['query' => $inn])->throw()->json('t');
+            $t = Http::asForm()->timeout($wait())->post(self::URL.'/', ['query' => $inn])->throw()->json('t');
             if (! $t) {
                 return false;
             }
-            for ($try = 0; $try < 4; $try++) {
+            for ($try = 0; $try < 4 && microtime(true) < $end; $try++) {
                 usleep(400_000);
-                $res = Http::timeout(10)->get(self::URL.'/search-result/'.$t);
+                $res = Http::timeout($wait())->get(self::URL.'/search-result/'.$t);
                 if ($res->successful() && is_array($rows = $res->json('rows'))) {
                     return collect($rows)->firstWhere('i', $inn) ?? [];
                 }

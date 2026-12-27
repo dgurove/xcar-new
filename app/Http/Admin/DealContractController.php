@@ -124,7 +124,7 @@ class DealContractController
         \App\Billing\FeeTakers::guard($request->user(), $invoice, 'for');
         $record($invoice, $request->user(), $amount, $at, $source);
 
-        return back()->with('toast', 'Записано: '.\App\Support\Money::rub($amount).' '.($invoice->isDocument() ? 'за счёт за ТС' : 'за подбор'));
+        return back()->with('toast', 'Записано: '.\App\Support\Money::rub($amount).' '.($invoice->kind === \App\Billing\ChargeKind::Selection ? 'за подбор' : 'за счёт за ТС'));
     }
 
     /** Правка вписанной руками оплаты: прежняя гаснет, новая встаёт с новыми полями (одной транзакцией). */
@@ -138,7 +138,7 @@ class DealContractController
             \App\Billing\FeeTakers::guard($request->user(), $invoice, 'for');
             $record($invoice, $request->user(), $amount, $at, $source);
             $deal->offer->log(\App\Offers\OfferEventType::Note, $request->user(), ['text' => 'Оплата исправлена: '.\App\Support\Money::rub((float) $payment->amount).' → '
-                .\App\Support\Money::rub($amount).($source === \App\Billing\PaymentSource::Cash ? ' наличными' : ' безналом').' '.($invoice->isDocument() ? 'за счёт за ТС' : 'за подбор')]);
+                .\App\Support\Money::rub($amount).($source === \App\Billing\PaymentSource::Cash ? ' наличными' : ' безналом').' '.($invoice->kind === \App\Billing\ChargeKind::Selection ? 'за подбор' : 'за счёт за ТС')]);
         });
 
         return back()->with('toast', 'Оплата исправлена');

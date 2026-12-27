@@ -372,40 +372,65 @@ class Invoice extends Model implements HasMedia
     }
 
     /**
-     * Комиссия ПРАЙМ — только ссылкой или наличными (18.11.2026, владелец: «счёт на комиссию мы больше не формируем, только либо
-     * по ссылке либо наличкой»; «PDF вообще не нужен»): у подбора от ПРАЙМ нет ни номера, ни PDF, ни «Счёт № N». Подбор Р.О.С.
-     * (ссылки у неё нет) — счётом, как был.
+     * Комиссия ПРАЙМ по умолчанию — ссылкой или наличными (18.11.2026, владелец: «PDF вообще не нужен»): ни номера, ни PDF, пока не
+     * выставили счёт-договор (`isFeeContract`). Подбор Р.О.С. (ссылки у неё нет) — счётом, как был.
      */
     public static function feeByLink(ChargeKind $kind, ?Seller $seller): bool
     {
         return $kind === ChargeKind::Selection && $seller === Seller::Prime;
     }
 
-    /**
-     * Счёт как документ — номер, PDF, «Счёт № N». Подбор ПРАЙМ — никогда (11.12.2026, владелец: «подбор отдельно от ТС — всегда
-     * наличкой или по ссылке, никогда по счёту: для счёта нужны ещё договор и акт»; «Запросить счёт…» снят).
-     */
+    /** Счёт как документ — номер, PDF, «Счёт № N». Подбор ПРАЙМ — только счётом-договором (`isFeeContract`). */
     public function isDocument(): bool
     {
-        return ! self::feeByLink($this->kind, $this->seller);
+        return ! self::feeByLink($this->kind, $this->seller) || $this->requested_at !== null;
+    }
+
+    /**
+     * Подбор ПРАЙМ счётом-договором (27.12.2026, владелец; ставит `Actions\IssueFeeContract`, меняет решение 11.12 «никогда по счёту»):
+     * договор — условиями в самом счёте, акт — после оплаты (`hasFeeAct`), ссылки на оплату у него нет.
+     */
+    public function isFeeContract(): bool
+    {
+        return $this->requested_at !== null && self::feeByLink($this->kind, $this->seller);
+    }
+
+    /** Акт об оказании услуг подбора: счёт-договор оплачен целиком. */
+    public function hasFeeAct(): bool
+    {
+        return $this->isFeeContract() && $this->state === InvoiceState::Paid && $this->number !== null;
+    }
+
+    /** Машина в условиях счёта-договора и в акте: «Voyah Free 2026 г.в., VIN EDAV…». */
+    public function feeCar(): string
+    {
+        $car = $this->carOffer()?->invoiceTitle() ?? '';
+
+        return trim((string) preg_replace(['/^ТС\s+/u', '/\s+VIN\s+/u'], ['', ', VIN '], $car));
+    }
+
+    /** До какого дня действует оферта счёта-договора: 14 дней со дня счёта. */
+    public function offerUntil(): \Carbon\CarbonInterface
+    {
+        return $this->issued_at->copy()->addDays(14);
     }
 
     /** Чем назвать в тексте: «счёт № 197» или, у комиссии без счёта, «подбор» (уведомления, Telegram). */
     public function noun(): string
     {
-        return $this->isDocument() ? 'счёт '.$this->label() : 'подбор';
+        return $this->isDocument() ? ($this->isFeeContract() ? 'счёт-договор ' : 'счёт ').$this->label() : 'подбор';
     }
 
     /** «по счёту № 197» / «за подбор» — к оплате: «Оплата 88 190 ₽ за подбор принята». */
     public function byWhat(): string
     {
-        return $this->isDocument() ? 'по счёту '.$this->label() : 'за подбор';
+        return $this->isDocument() ? ($this->isFeeContract() ? 'по счёту-договору ' : 'по счёту ').$this->label() : 'за подбор';
     }
 
     /** «Счёт № 197, ООО «СТАР»» / «Подбор» — кто платит, только у документа: у комиссии плательщика нет (18.11.2026). */
     public function nounWithParty(): string
     {
-        return $this->isDocument() ? 'Счёт '.$this->label().', '.$this->party->name : 'Подбор';
+        return $this->isDocument() ? ($this->isFeeContract() ? 'Счёт-договор ' : 'Счёт ').$this->label().', '.$this->party->name : 'Подбор';
     }
 
     public function isOwed(): bool
@@ -618,10 +643,10 @@ class Invoice extends Model implements HasMedia
         return $this->label();
     }
 
-    /** Дата акта — дата счёта. */
+    /** Дата акта — дата счёта; у счёта-договора за подбор — день оплаты. */
     public function actDate(): ?\Carbon\CarbonInterface
     {
-        return $this->issued_at;
+        return $this->isFeeContract() ? $this->paid_at : $this->issued_at;
     }
 
     /** Договор вендора реестра словами: «Договор № E240020/06/03/22 от 16.02.2022 г.», у вывоза — договор эвакуации. */

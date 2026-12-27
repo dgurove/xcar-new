@@ -6,7 +6,7 @@
     use App\Billing\InvoiceState;
     $i = $invoice;
 @endphp
-<x-ui.sheet :id="'invoice-'.$i->id" :title="$i->isDocument() ? 'Счёт '.$i->label().' от '.\App\Support\Ago::day($i->issued_at) : \App\Billing\PayOffer::name($i)" :open="(int) request('invoice') === $i->id">
+<x-ui.sheet :id="'invoice-'.$i->id" :title="$i->isDocument() ? ($i->isFeeContract() ? 'Счёт-договор ' : 'Счёт ').$i->label().' от '.\App\Support\Ago::day($i->issued_at) : \App\Billing\PayOffer::name($i)" :open="(int) request('invoice') === $i->id">
     <div class="list">
         {{-- Кто платит — только у счёта-документа: у комиссии плательщика нет (18.11.2026). --}}
         @if ($i->isDocument() && $i->party_id !== auth()->user()->party_id)

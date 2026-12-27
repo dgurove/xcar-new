@@ -104,6 +104,10 @@ final class PaymentQr
             return 'Оплата '.$offer->invoiceTitle().'. '.$vat;
         }
 
+        if ($invoice->isFeeContract()) {
+            return 'Оплата по счёту-договору № '.$invoice->docNo().' от '.$invoice->issued_at->format('d.m.Y').' за услуги подбора ТС. '.$vat;
+        }
+
         return 'Оплата по счёту № '.$invoice->docNo().' от '.$invoice->issued_at->format('d.m.Y').'. '.$vat;
     }
 }

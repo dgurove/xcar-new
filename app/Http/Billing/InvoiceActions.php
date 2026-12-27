@@ -56,7 +56,7 @@ trait InvoiceActions
         if (isset($data['slip'])) {
             $payment->addMediaFromRequest('slip')->toMediaCollection('slip');
         }
-        $paid = $invoice->fresh()->state === InvoiceState::Paid;
+        $paid = $payment->invoice()->first()->state === InvoiceState::Paid;
         $say = $this->invoiceToasts();
 
         return back()->with('toast', $invoice->isOwed() ? ($paid ? $say['owedPaid'] : $say['owedRecorded']) : ($paid ? 'Оплачен' : 'Оплата записана'));

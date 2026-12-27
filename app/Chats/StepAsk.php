@@ -334,7 +334,7 @@ final class StepAsk
             return;
         }
         if ($reply['system']) {
-            $quote && ! ($reply['text'] === 'Оплата получена' && self::paidByLink($r)) && self::systemReply($quote, $reply);
+            $quote && ! ($reply['text'] === 'Оплата получена' && self::paidApart($r)) && self::systemReply($quote, $reply);
 
             return;
         }
@@ -375,11 +375,12 @@ final class StepAsk
         $message && \App\Chats\Events\ChatMessagePosted::dispatch($message->load('chat.offer', 'chat.user', 'chat.manager', 'files'));
     }
 
-    /** Шаг закрыла оплата по ссылке: о ней площадка пишет сама с суммой (`Listeners\AnswerPaidLink`). */
-    private static function paidByLink(Requirement $r): bool
+    /** Шаг закрыла оплата, о которой площадка пишет сама: по ссылке (`Listeners\AnswerPaidLink`) или счёта-договора (`Listeners\SendFeeAct`). */
+    private static function paidApart(Requirement $r): bool
     {
-        return $r->deal_id && Payment::where('source', PaymentSource::Acquiring)->whereNull('voided_at')->where('created_at', '>=', now()->subMinutes(2))
-            ->whereHas('invoice', fn ($q) => $q->where('deal_id', $r->deal_id))->exists();
+        return $r->deal_id && Payment::whereNull('voided_at')->where('updated_at', '>=', now()->subMinutes(2))
+            ->whereHas('invoice', fn ($q) => $q->where('deal_id', $r->deal_id))->with('invoice')->get()
+            ->contains(fn (Payment $p) => $p->source === PaymentSource::Acquiring || $p->invoice->hasFeeAct());
     }
 
     /** Сообщение-ответ кнопкой на этот вопрос, если оно есть (`answer`). */

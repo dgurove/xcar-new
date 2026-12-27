@@ -235,10 +235,10 @@ class Party extends Model implements HasMedia
      * справочник БИК — `checked`) пишется поверх, остальное — только в пустое; `$over` — «Распознать заново» и поворот: всё поверх.
      * У ИП нет КПП и руководителя; карточка ИП у организации (и наоборот) — только цифры: название и ФИО решает человек.
      */
-    public function fillFromCard(bool $over = false): bool
+    public function fillFromCard(bool $over = false, ?Media $only = null): bool
     {
-        $file = $this->getMedia('card')->first(fn (Media $m) => $m->getCustomProperty('read') === 'done');
-        if (! $file || ! in_array($this->kind, [PartyKind::Company, PartyKind::Entrepreneur], true)) {
+        $file = $only ?? $this->getMedia('card')->first(fn (Media $m) => $m->getCustomProperty('read') === 'done');
+        if (! $file || $file->getCustomProperty('read') !== 'done' || ! in_array($this->kind, [PartyKind::Company, PartyKind::Entrepreneur], true)) {
             return false;
         }
         $read = array_intersect_key((array) $file->getCustomProperty('fields', []), array_flip(self::CARD_FIELDS));
@@ -294,6 +294,12 @@ class Party extends Model implements HasMedia
 
         return $this->kind === PartyKind::Entrepreneur && ! preg_match('/^(ип|индивидуальный\s+предприниматель)\b/iu', $name)
             ? 'Индивидуальный предприниматель '.$name : $name;
+    }
+
+    /** На экране и в уведомлениях: «ИП Поляков Юрий Александрович»; полностью (`title`) — в документах. */
+    public function shortTitle(): string
+    {
+        return (string) preg_replace('/^(ип|индивидуальный\s+предприниматель)\s+/iu', 'ИП ', $this->title());
     }
 
     /** Обе страницы скана паспорта прикреплены. */
@@ -592,7 +598,7 @@ class Party extends Model implements HasMedia
         return implode(', ', array_filter(match ($this->kind) {
             PartyKind::Person => [$this->passport ? 'паспорт '.$this->passport : null, $this->passport_issued, $this->reg_address],
             PartyKind::SelfEmployed => [$this->inn ? 'ИНН '.$this->inn : null, 'самозанятый', $this->reg_address],
-            PartyKind::Entrepreneur => [$this->inn ? 'ИНН '.$this->inn : null, $this->ogrn ? 'ОГРНИП '.$this->ogrn : null, $this->legal_address],
+            PartyKind::Entrepreneur => [$this->inn ? 'ИНН '.$this->inn : null, $this->ogrn ? 'ОГРНИП '.$this->ogrn : null, $this->legal_address ?: $this->reg_address],
             default => [$this->inn ? 'ИНН '.$this->inn : null, $this->kpp ? 'КПП '.$this->kpp : null, $this->ogrn ? 'ОГРН '.$this->ogrn : null, $this->legal_address],
         }));
     }

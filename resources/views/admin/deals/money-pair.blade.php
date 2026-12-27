@@ -49,6 +49,7 @@
             <span class="min-w-0 flex-1"><span class="block">Счёт за ТС</span>@if ($s = $sub($sale))<span class="row-sub">{{ $s }}</span>@endif</span>
             @if ($sale->state === InvoiceState::Paid)<span class="shrink-0 text-open">оплачен</span>@else<span class="nums shrink-0">{{ Money::rub($sale->remaining()) }}</span>@endif
         </a>
+    @php ob_start(); @endphp
         {{-- Нажатие по строке — ссылка на подбор в буфер (02.12.2026, владелец: «выставил ссылку — а как её скопировать?»; пункт
              «⋯» не находили), как строка счёта открывает PDF. --}}
         @php $copyLink = $selection->state !== InvoiceState::Paid ? $selection->openLink() : null; @endphp
@@ -76,7 +77,11 @@
             <span class="min-w-0 flex-1"><span class="block">{{ $linkWord }}</span>@if ($copyLink)<span class="row-sub block truncate">{{ preg_replace('#^https?://#', '', $copyLink->url()) }}</span>@endif</span>
             @if ($selection->state === InvoiceState::Paid)<span class="shrink-0 text-open">оплачен</span>@else<span class="nums shrink-0">{{ Money::rub($selection->remaining()) }}</span>@endif
         </{{ $copyLink ? 'button' : 'div' }}>
+    @php $linkRow = trim(ob_get_clean()); $feeOpen = $canEdit && $open->has('selection'); @endphp
+    @unless ($feeOpen){!! $linkRow !!}@endunless
     </div>
+    {{-- Подбор — способ оплаты переключателем (27.12.2026); наличные за оба счёта — кнопкой ниже. --}}
+    @if ($feeOpen){!! $feeWays($selection, '<div class="list">'.$linkRow.'</div>', false) !!}@endif
     @if ($canEdit && $open->isNotEmpty())
         {{-- Реквизиты покупателя в счёте не проверены — «Проверить и отправить менеджеру» (26.11.2026, `x-deal.buyer-check`). --}}
         @if ($early)

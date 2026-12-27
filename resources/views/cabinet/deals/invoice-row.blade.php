@@ -8,7 +8,7 @@
         <x-ui.row-icon name="wallet" size="s"/>
         <span class="min-w-0 flex-1">
             {{-- Комиссия без счёта (18.11.2026) — «Оплата подбора», без номера и PDF. --}}
-            <span class="block whitespace-nowrap">{{ $invoice->isDocument() ? 'Счёт '.$invoice->label() : \App\Billing\PayOffer::name($invoice) }}</span>
+            <span class="block whitespace-nowrap">{{ $invoice->isDocument() ? ($invoice->isFeeContract() ? 'Счёт-договор ' : 'Счёт ').$invoice->label() : \App\Billing\PayOffer::name($invoice) }}</span>
             <span class="row-sub"><x-billing.light :invoice="$invoice"/>{{ $invoice->claimed() > 0 ? ', ждёт подтверждения' : '' }}</span>
         </span>
         <span class="nums shrink-0 font-semibold">{{ \App\Support\Money::rub($invoice->remaining() > 0 ? $invoice->remaining() : $invoice->total) }}</span>

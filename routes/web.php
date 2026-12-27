@@ -18,6 +18,7 @@ use App\Http\Cabinet\PassportScanController;
 use App\Http\Cabinet\ProfileController;
 use App\Http\Cabinet\RegionController;
 use App\Http\Cabinet\ShowingController;
+use App\Http\FeeContractController;
 use App\Http\Garage\CarController as GarageCarController;
 use App\Http\Garage\PickupController as GaragePickupController;
 use App\Http\Garage\SettlementController as GarageSettlementController;
@@ -200,6 +201,7 @@ Route::middleware(['auth', 'wall'])->group(function () {
     });
 
     Route::get('/account/invoices/{invoice}/pdf', [MoneyController::class, 'pdf']);
+    Route::get('/account/invoices/{invoice}/fee-act', [FeeContractController::class, 'act']);
     // Документы и файлы с закрытого диска — на любом хосте.
     Route::get('/files/{media}', [FileController::class, 'show']);
     // Кадр без водяного знака — сотруднику и менеджеру, что уже ответил по машине (`Media\CleanFor`, `MediaUrl`), на любом хосте.
@@ -291,6 +293,9 @@ Route::middleware(['auth', 'wall'])->group(function () {
             Route::post('/deals/{deal}/picked', [DealController::class, 'picked']);
             Route::put('/deals/{deal}/contract', [DealContractController::class, 'update']);
             Route::put('/deals/{deal}/payer', [DealContractController::class, 'payer']);
+            // Подбор счётом-договором на ИП или организацию (27.12.2026, `IssueFeeContract`).
+            Route::post('/deals/{deal}/invoices/{invoice}/fee-contract', [FeeContractController::class, 'issue'])->middleware('throttle:20,1');
+            Route::post('/deals/{deal}/invoices/{invoice}/fee-contract/link', [FeeContractController::class, 'link']);
             Route::get('/deals/{deal}/dkp', [DealContractController::class, 'show']);
             Route::get('/deals/{deal}/dkp.pdf', [DealContractController::class, 'show']);
             Route::get('/deals/{deal}/dkp.docx', [DealContractController::class, 'show']);

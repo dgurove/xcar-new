@@ -105,6 +105,12 @@ final class ShowToManager
         }, report: true);
     }
 
+    /** Менеджер счёт уже видит, а документ сменился (ссылка стала счётом-договором, `IssueFeeContract`) — PDF сообщением в чат. */
+    public function resend(Invoice $invoice): void
+    {
+        $this->toChat($invoice->deal, $invoice);
+    }
+
     /**
      * Текст сообщения со счётом одним куском, без повторов (11.12.2026, владелец: «зачем по два раза одно и то же»): с вопросом шага —
      * «Привет, нужно оплатить подбор 80 000 ₽» / «… счёт за ТС на 400 000 ₽», без — «Ссылка на оплату подбора 80 000 ₽ по СБП или
@@ -145,7 +151,7 @@ final class ShowToManager
         if (! $deal?->buyer) {
             return false;
         }
-        if (! $invoice->isDocument()) {
+        if (! $invoice->isDocument() || $invoice->isFeeContract()) {
             return true;
         }
 

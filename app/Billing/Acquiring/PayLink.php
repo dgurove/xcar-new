@@ -173,6 +173,8 @@ class PayLink extends Model
             && $invoice->seller === Seller::Prime
             // Счёт ПРАЙМ за машину по сделке платят по счёту, без ссылки (Совкомбанк, 05.10.2026); ссылка — у подбора и доли.
             && ! ($invoice->deal_id && $invoice->kind === ChargeKind::Sale)
+            // Подбор счётом-договором платят переводом (27.12.2026): открытая ссылка дала бы заплатить дважды.
+            && ! $invoice->isFeeContract()
             && ($invoice->deal_id || $invoice->isService() || Car::ofInvoice($invoice)) && app(\App\Billing\Acquiring\Gateways::class)->online();
     }
 

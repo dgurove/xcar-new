@@ -102,8 +102,8 @@
                     @endif
                     @if ($paidBy->contains->isDocument() || ($deal->moneyOpen() && $issued->isNotEmpty()))
                     <div class="menu-group">
-                        {{-- Подбор — кнопкой «Оплатил наличными…» под своей ссылкой, в «⋯» его нет. --}}
-                        @foreach ($paidBy->filter->isDocument() as $i)
+                        {{-- Подбор — «Наличными» в способах оплаты (`x-deal.fee-ways`), в «⋯» его нет. --}}
+                        @foreach ($paidBy->filter->isDocument()->reject(fn ($i) => \App\Billing\Actions\IssueFeeContract::reversible($i)) as $i)
                             <button type="button" class="menu-item is-next w-full" data-controller="emit" data-action="emit#send" data-emit-event-param="paid-{{ $i->id }}:open"><x-ui.icon name="cash" class="size-5"/>Оплатили без ссылки{{ $paidBy->filter->isDocument()->count() > 1 ? ($i->isDocument() ? ' по счёту '.$i->label() : ' за подбор') : '' }}</button>
                         @endforeach
                         @if ($deal->moneyOpen() && $issued->isNotEmpty())<a href="/work/invoices/new?offer={{ $offer->number }}" class="menu-item w-full"><x-ui.icon name="add" class="size-5"/>Ещё счёт</a>@endif
@@ -222,13 +222,17 @@
     @endphp
     {{-- Счёт строкой документа — без суммы (она в шапке), под ним «Отправить», ссылка, «Деньги пришли?», заявки менеджера. --}}
     @php
-        $billRows = function ($i, bool $withSum, bool $joint = false) use ($deal, $last, $paidBy, $payerRow, $payerId, $inStep) {
+        $billRows = function ($i, bool $withSum, bool $joint = false, bool $fee = false) use ($deal, $last, $paidBy, $payerRow, $payerId, $inStep) {
             $link = $i->state !== InvoiceState::Paid ? $last($i, true) : null;
             $linkState = $link ? \App\Http\Admin\MoneyLinks::short($link)[0] : null;
             $pdf = $i->hasPdf() ? '/work/money/invoices/'.$i->id.'/pdf'.$i->pdfStamp() : null;
 
-            return view('admin.deals.money-bill', compact('deal', 'i', 'link', 'linkState', 'pdf', 'paidBy', 'payerRow', 'payerId', 'inStep', 'withSum', 'joint'))->render();
+            return view('admin.deals.money-bill', compact('deal', 'i', 'link', 'linkState', 'pdf', 'paidBy', 'payerRow', 'payerId', 'inStep', 'withSum', 'joint', 'fee'))->render();
         };
+        // Неоплаченный подбор: способ оплаты переключателем и его содержимое (27.12.2026, `x-deal.fee-ways`). `$row` — своя строка ссылки.
+        $feeWays = fn ($i, ?string $row = null, bool $cash = true) => view('admin.deals.money-fee', ['deal' => $deal, 'i' => $i, 'paidBy' => $paidBy, 'row' => $row, 'cash' => $cash,
+            'link' => $l = $last($i, true), 'linkState' => $l ? \App\Http\Admin\MoneyLinks::short($l)[0] : null,
+            'pdf' => $i->hasPdf() ? '/work/money/invoices/'.$i->id.'/pdf'.$i->pdfStamp() : null])->render();
     @endphp
     {{-- «Итог» — первой группой (22.11.2026, владелец по макету: «вёрстка ужасная», «все те же функции, что на странице, по деньгам»):
          цена продажи, кому за машину, вознаграждение менеджера, услуги подбора; цена и вознаграждение нажатием — «Цена и
@@ -242,7 +246,8 @@
         };
         // Кому платит покупатель — словами (`DealScheme::short` — подпись сегмента, здесь по-человечески).
         // Подбор: строки ссылки и отметок — своей группой ниже; нечего показывать (оплачен) — его слово под «Услугами подбора».
-        $selRows = $selection ? trim($billRows($selection, false)) : '';
+        $feeOpen = $selection && $selection->state === InvoiceState::Issued && $selection->remaining() > 0;
+        $selRows = $selection ? trim($billRows($selection, false, fee: $feeOpen)) : '';
         $selWord = $selection ? \App\Billing\PayWord::of($selection) : null;
         // «Платим мы» — строкой «В гараж» (`garagePayerLine`), покупатель с гаражом платит ПРАЙМ (`SyncDealInvoices::prime`).
         $schemeWord = $deal->isAuction() || ($deal->isGarageUs() && ! $deal->forGarageBuyer()) ? null : ($deal->forGarageBuyer() ? 'через ПРАЙМ' : match ($deal->schemeOf()) {
@@ -311,7 +316,7 @@
                             <span class="sale-money-line"><span><span class="share-dot share-dot--car"></span>Подбор в счёте</span><span class="nums">{{ Money::rub($over) }}</span></span>
                         @endif
                         @if ($link > 0 || $bill === null)
-                            <span class="sale-money-line"><span><span class="share-dot share-dot--link"></span>Подбор по ссылке@if ($link > 0) <span class="text-sm text-ink-muted">{{ $deal->feeSeller()->config()['name'] ?? '' }}</span>@endif</span>@if ($link > 0)<span class="nums">{{ Money::rub($link) }}</span>@else<span class="text-ink-muted">нет</span>@endif</span>
+                            <span class="sale-money-line"><span><span class="share-dot share-dot--link"></span>{{ $selection?->isFeeContract() ? 'Подбор по счёту' : 'Подбор по ссылке' }}@if ($link > 0) <span class="text-sm text-ink-muted">{{ $deal->feeSeller()->config()['name'] ?? '' }}</span>@endif</span>@if ($link > 0)<span class="nums">{{ Money::rub($link) }}</span>@else<span class="text-ink-muted">нет</span>@endif</span>
                         @endif
                     @endif
                     @if ($cashNow)
@@ -391,7 +396,7 @@
                 // счёта за ТС (ПРАЙМ / Р.О.С. одной суммой).
                 $selWhere = match (true) {
                     $deal->isGarageManager() || ($selRow && $selRow[1] === null) => null,
-                    (bool) $selection => \App\Billing\Invoice::feeByLink($selection->kind, $selection->seller) ? 'отдельно по ссылке' : 'отдельным счётом',
+                    (bool) $selection => $selection->isFeeContract() ? 'счётом-договором' : (\App\Billing\Invoice::feeByLink($selection->kind, $selection->seller) ? 'отдельно по ссылке' : 'отдельным счётом'),
                     $deal->splitsSelection() => 'отдельно по ссылке',
                     $deal->isPrime() => 'в счёте за ТС',
                     default => null,
@@ -405,7 +410,7 @@
                     @elseif ($selRow)
                         <span class="sale-row-value {{ $selRow[2] }} {{ str_contains($selRow[2], 'text-danger') ? '' : 'text-accent-text' }}">{{ $selRow[1] }}</span>
                     @else
-                        <span class="sale-row-value nums text-accent-text">{{ Money::rub((float) $selection->total) }}@if ($selRows === '' && $selWord)<span class="block text-sm {{ $selWord[1] }}">{{ $selWord[0] }}</span>@endif</span>
+                        <span class="sale-row-value nums text-accent-text">{{ Money::rub((float) $selection->total) }}@if ($selRows === '' && ! $feeOpen && $selWord)<span class="block text-sm {{ $selWord[1] }}">{{ $selWord[0] }}</span>@endif</span>
                     @endif
                     @if ($selEdit)<x-ui.chevron/>@else<x-ui.chevron-space/>@endif
                 </{{ $selTag }}>
@@ -417,10 +422,11 @@
     @endif
     {{-- Услуги подбора (ДКП, «страховой», доля гаража) — своим блоком сразу под «Итогом», над «Покупателем» (23.11.2026, владелец):
          шапка — сумма и слово, ниже ссылка, отметки и поступления. --}}
-    @if ($selection && $selRows !== '' && ! $joint)
+    @if ($selection && ($selRows !== '' || $feeOpen) && ! $joint)
         {{-- Юрлицо ссылки, как у менеджера («ООО «ПРАЙМ»»): услуги подбора — ссылкой на оплату, не счётом (18.11.2026); сумма — в «Итоге». --}}
-        <div class="mb-3"><x-deal.doc-cap :label="'Услуги подбора'.(($selection->seller ?? \App\Billing\Seller::Prime) === \App\Billing\Seller::Prime ? '' : ', '.$selection->seller->config()['name'])" :state="$selWord[0] ?? null" :tone="str_contains($selWord[1] ?? '', 'open') ? 'ok' : (str_contains($selWord[1] ?? '', 'danger') ? 'bad' : (str_contains($selWord[1] ?? '', 'urgent') ? 'due' : 'muted'))" class="mt-4"/>
-        @if ($selRows !== '')<div class="list">{!! $selRows !!}</div>@endif</div>
+        <div @class([$feeOpen ? 'mb-5' : 'mb-3'])><x-deal.doc-cap :label="'Услуги подбора'.(($selection->seller ?? \App\Billing\Seller::Prime) === \App\Billing\Seller::Prime ? '' : ', '.$selection->seller->config()['name'])" :state="$selWord[0] ?? null" :tone="str_contains($selWord[1] ?? '', 'open') ? 'ok' : (str_contains($selWord[1] ?? '', 'danger') ? 'bad' : (str_contains($selWord[1] ?? '', 'urgent') ? 'due' : 'muted'))" class="mt-4"/>
+        @if ($feeOpen){!! $feeWays($selection) !!}@endif
+        @if ($selRows !== '')<div @class(['list', 'mt-3' => $feeOpen])>{!! $selRows !!}</div>@endif</div>
     @endif
     @if ($supplierBlock)
         {{-- Покупатель платит поставщику или собственнику сам (ДКП, «страховой напрямую») — блок «Поставщику» / «Собственнику». --}}
@@ -548,8 +554,10 @@
     {{-- Шторки «Оплатили без ссылки…» — их открывает пункт «⋯» карточки. --}}
     @foreach ($paidBy as $i)
         <div class="contents" data-controller="sheet" data-action="paid-{{ $i->id }}:open@window->sheet#open">
-            <x-ui.sheet id="paid-{{ $i->id }}" :title="$i->isDocument() ? 'Оплата по счёту '.$i->label() : 'Оплатил наличными'">
-                @if ($i->isDocument())
+            {{-- Подбор наличными — и когда выставлен счёт-договор: он отменится сам (`IssueFeeContract::forCash`). --}}
+            @php $asBill = $i->isDocument() && ! \App\Billing\Actions\IssueFeeContract::reversible($i); @endphp
+            <x-ui.sheet id="paid-{{ $i->id }}" :title="$asBill ? 'Оплата по счёту '.$i->label() : 'Оплатил наличными'">
+                @if ($asBill)
                     <x-billing.pay-form :invoice="$i" :action="'/work/money/invoices/'.$i->id.'/payments'" sheet/>
                 @else
                     <x-billing.pay-form :invoice="$i" :action="'/work/money/invoices/'.$i->id.'/payments'" :sources="['cash' => 'Наличные']" source="cash" sheet/>

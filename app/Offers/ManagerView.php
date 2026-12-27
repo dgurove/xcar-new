@@ -96,7 +96,7 @@ final class ManagerView
             foreach ($invoices as $i) {
                 $out[] = ['key' => 'invoice:'.$i->id, 'group' => 'ours', 'icon' => null, 'file' => 'invoice.pdf', 'media' => null, 'letter' => null, 'edit' => false,
                     'href' => $i->hasPdf() ? '/work/money/invoices/'.$i->id.'/pdf'.$i->pdfStamp() : null,
-                    'label' => ($i->kind === \App\Billing\ChargeKind::Selection ? 'Счёт за подбор' : 'Счёт за ТС').($i->code ? ' № '.$i->code : ''),
+                    'label' => ($i->isFeeContract() ? 'Счёт-договор за подбор' : ($i->kind === \App\Billing\ChargeKind::Selection ? 'Счёт за подбор' : 'Счёт за ТС')).($i->code ? ' № '.$i->code : ''),
                     'sub' => $i->shown_at ? 'отправлен '.Ago::day($i->shown_at) : ($early ? 'поставщик не согласовал' : 'не отправлен'),
                     'visible' => $i->shown_at !== null, 'can' => $i->shown_at ? ShowToManager::canRecallInvoice($i) : ! $early];
             }

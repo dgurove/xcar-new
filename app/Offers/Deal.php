@@ -2471,7 +2471,7 @@ class Deal extends Model implements HasMedia
         $car = $issued->filter(fn (Invoice $i) => $i->kind === ChargeKind::Sale);
 
         return $car->isNotEmpty() && $car->every(fn (Invoice $i) => $i->state === InvoiceState::Paid)
-            && $issued->reject(fn (Invoice $i) => $i->state === InvoiceState::Paid)->every(fn (Invoice $i) => $i->kind === ChargeKind::Selection && ! $i->isDocument());
+            && $issued->reject(fn (Invoice $i) => $i->state === InvoiceState::Paid)->every(fn (Invoice $i) => Invoice::feeByLink($i->kind, $i->seller));
     }
 
     public function fullyPaid(): bool

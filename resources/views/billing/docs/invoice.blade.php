@@ -28,7 +28,10 @@
     $logo = public_path('images/xcar-doc.png');
     // В шторке документов (?embed=1) — только лист: печать у шторки.
     $embed = ! $pdf && request()->boolean('embed');
+    // Подбор счётом-договором (27.12.2026, `Actions\IssueFeeContract`): стороны и условия договора в самом счёте.
+    $fee = $invoice->isFeeContract();
     $basis = match (true) {
+        $fee => null,
         (bool) $invoice->vehicle => $invoice->vehicle->titleWithYear().($invoice->vehicle->vin ? ', VIN '.$invoice->vehicle->vin : '').($invoice->vehicle->ref ? ', '.$invoice->vehicle->ref : '').($invoice->vehicle->contract_no ? ', договор № '.$invoice->vehicle->contract_no : ''),
         $registry => $invoice->basisText(),
         // Сделка — «Оплата ТС Exeed LX» (19.11.2026, владелец: без «Сделка по предложению № …» и года).
@@ -41,57 +44,9 @@
 <html lang="ru">
 <head>
     <meta charset="utf-8">
-    <title>Счёт {{ $invoice->label() }}</title>
+    <title>{{ $fee ? 'Счёт-договор' : 'Счёт' }} {{ $invoice->label() }}</title>
     <style>
-        @if ($pdf)
-        @font-face { font-family: "Onest"; font-weight: 400; src: url("file://{{ $fonts }}/Onest-Regular.ttf"); }
-        @font-face { font-family: "Onest"; font-weight: 500; src: url("file://{{ $fonts }}/Onest-Medium.ttf"); }
-        @font-face { font-family: "Onest"; font-weight: 600; src: url("file://{{ $fonts }}/Onest-SemiBold.ttf"); }
-        @font-face { font-family: "Onest"; font-weight: 700; src: url("file://{{ $fonts }}/Onest-SemiBold.ttf"); }
-        @page { size: A4; margin: 14mm 14mm 14mm 18mm; }
-        body { margin: 0; }
-        /* dompdf ставит строку Onest ниже середины ячейки (19.11.2026, владелец: «всё по вертикали ниже центра») — поднимаем
-           текст на 0,5 мм: сверху меньше, снизу больше на столько же. Браузер центрирует сам. */
-        .bank td { padding-top: .4mm !important; padding-bottom: 1.4mm !important; }
-        .items th { padding-top: .7mm !important; padding-bottom: 1.7mm !important; }
-        .items td { padding-top: 1.1mm !important; padding-bottom: 2.1mm !important; }
-        @else
-        @font-face { font-family: "Onest"; font-weight: 100 900; font-display: swap; src: url("/fonts/onest-var.woff2") format("woff2"); }
-        body { margin: 0 auto; padding: 14mm 14mm 14mm 18mm; max-width: 210mm; box-sizing: border-box; background: #fff; }
-        @endif
-        body { font-family: "Onest", -apple-system, sans-serif; font-size: 9pt; line-height: 1.2; color: #1d1d1b; }
-        table { width: 100%; border-collapse: collapse; }
-        td, th { vertical-align: top; text-align: left; font-weight: 400; padding: 0; }
-        b { font-weight: 600; }
-        .muted { color: #808080; }
-        .r { text-align: right; white-space: nowrap; }
-        .logo { height: 7mm; width: auto; display: block; margin-bottom: 4mm; }
-        .bank td { border: 1px solid #d0d0d0; padding: .9mm 2mm; }
-        .bank .k { width: 21mm; white-space: nowrap; }
-        .bank .v { width: 44mm; }
-        .bank small { display: block; font-size: 7.5pt; line-height: 1.1; color: #808080; margin-top: .2mm; }
-        .qr { width: 34mm; padding-left: 4mm; }
-        .qr img { width: 34mm; height: 34mm; display: block; }
-        h1 { font-size: 14pt; font-weight: 500; margin: 6mm 0 0; padding-bottom: 2.5mm; border-bottom: 1.5px solid #1d1d1b; }
-        .parties { margin-top: 3mm; }
-        .parties td { padding: .8mm 0; }
-        .parties td.l { width: 28mm; color: #808080; }
-        .items { margin-top: 5mm; }
-        .items th { font-size: 7.5pt; color: #808080; padding: 1.2mm 2mm; border-top: 1px solid #d0d0d0; border-bottom: 1px solid #d0d0d0; }
-        .items td { padding: 1.6mm 2mm; border-bottom: 1px solid #d0d0d0; }
-        .items .n { width: 7mm; }
-        .total { margin-top: 3mm; }
-        .total td { padding: .4mm 0; text-align: right; }
-        .total td.s { width: 38mm; white-space: nowrap; }
-        .total .main td { font-weight: 600; }
-        .words { margin-top: 3mm; }
-        .terms { margin: 3mm 0 0; padding: 0 0 4mm 4.5mm; border-bottom: 1.5px solid #1d1d1b; }
-        .terms li { padding-left: .5mm; }
-        .sign { margin-top: 10mm; width: auto; }
-        .sign td { vertical-align: bottom; padding-right: 3mm; }
-        .sign .line { width: 55mm; border-bottom: 1px solid #1d1d1b; height: 6mm; }
-        .print { position: fixed; top: 12px; right: 12px; }
-        @media print { .print { display: none; } body { padding: 0; } }
+        @include('billing.docs.sheet-css')
     </style>
 </head>
 <body>
@@ -114,18 +69,18 @@
         </tr></table>
     @endif
 
-    <h1>Счёт на оплату {!! $nb($invoice->label()) !!} от {{ $invoice->issued_at->locale('ru')->isoFormat('D MMMM YYYY') }} г.</h1>
+    <h1>{{ $fee ? 'Счёт-договор' : 'Счёт на оплату' }} {!! $nb($invoice->label()) !!} от {{ $invoice->issued_at->locale('ru')->isoFormat('D MMMM YYYY') }} г.</h1>
 
     <table class="parties">
-        <tr><td class="l">Поставщик</td><td>{{ $self->name }}@if ($self->details()), {{ $self->details() }}@endif</td></tr>
-        <tr><td class="l">Покупатель</td><td>{{ $p->title() }}@if ($p->invoiceDetails()), {{ $p->invoiceDetails() }}@endif</td></tr>
+        <tr><td class="l">{{ $fee ? 'Исполнитель' : 'Поставщик' }}</td><td>{{ $self->name }}@if ($fee && $self->signed_by) в лице {{ $self->signed_by }}, действующего на основании {{ $self->director_basis ?: 'Устава' }}@endif{{ '' }}@if ($self->details()), {{ $self->details() }}@endif</td></tr>
+        <tr><td class="l">{{ $fee ? 'Заказчик' : 'Покупатель' }}</td><td>{{ $p->title() }}@if ($p->invoiceDetails()), {{ $p->invoiceDetails() }}@endif</td></tr>
         @if ($basis)<tr><td class="l">Основание</td><td>{!! $nb($basis) !!}</td></tr>@endif
     </table>
 
     <table class="items">
         <tr><th class="n">№</th><th>Наименование</th><th class="r">Кол-во</th><th class="r">Ед.</th><th class="r">Цена, ₽</th><th class="r">Сумма, ₽</th></tr>
         @foreach ($lines as $i => $c)
-            <tr><td class="n">{{ $i + 1 }}</td><td>{!! $nb($registry ? $c->title : $invoice->lineTitle($c)) !!}</td><td class="r">{{ \App\Support\Qty::format($c->qty, '.', ' ') }}</td><td class="r">{{ $c->unitLabel() }}</td><td class="r">{{ $c->price === null ? '' : Money::nums($c->price, 2) }}</td><td class="r">{{ Money::nums($c->amount, 2) }}</td></tr>
+            <tr><td class="n">{{ $i + 1 }}</td><td>{!! $nb($registry ? $c->title : $invoice->lineTitle($c)) !!}</td><td class="r">{{ \App\Support\Qty::format($c->qty, '.', ' ') }}</td><td class="r">{{ $invoice->isFeeContract() ? 'усл.' : $c->unitLabel() }}</td><td class="r">{{ $c->price === null ? '' : Money::nums($c->price, 2) }}</td><td class="r">{{ Money::nums($c->amount, 2) }}</td></tr>
         @endforeach
     </table>
 
@@ -150,11 +105,15 @@
 
     {{-- Условия — нумерованным списком обычным цветом, как в 1С (владелец 31.10.2026); назначение платежа остаётся: по нему
          выписка находит счёт. --}}
+    @if ($fee)
+        @include('billing.docs.fee-terms')
+    @else
     <ol class="terms">
         @if ($invoice->due_at)<li>Оплатить до {{ $invoice->due_at->format('d.m.Y') }}</li>@endif
         @if ($invoice->notes)<li>{{ $invoice->notes }}</li>@endif
         <li>В назначении платежа обязательно указывать: {!! $nb(\App\Billing\Documents\PaymentQr::purpose($invoice)) !!}</li>
     </ol>
+    @endif
 
     <table class="sign"><tr>
         <td><b>{{ $self->signerTitle() }}</b></td>

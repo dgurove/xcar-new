@@ -37,6 +37,9 @@ final class CreatePayLink
             if ($invoice->deal_id && $invoice->kind === \App\Billing\ChargeKind::Sale) {
                 throw ValidationException::withMessages(['amount' => 'За ТС по ссылке не платят: по счёту или наличными']);
             }
+            if ($invoice->isFeeContract()) {
+                throw ValidationException::withMessages(['amount' => 'Выставлен счёт-договор, оплата по нему']);
+            }
             // Ссылка — только к счёту, который менеджеру уже отправили (17.11.2026, начальник: «пока не нажали „Отправить“,
             // ссылка не выставляется и не отображается», иначе «Оплаты» захламлялись счетами, которых менеджер не видит).
             // Одна дверь для всех путей: сама со счётом (`EnsurePayLink`), CRM, кабинет, смена плательщика, `acquiring:backfill-links`.

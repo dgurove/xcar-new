@@ -80,7 +80,7 @@
             @if ($pdf && $one)
                 <div class="list">
                     {{-- Счёт файлом со «Скачать», как любой документ сделки (`x-deal.doc-row`, 05.12.2026; был «›»). --}}
-                    <x-deal.doc-row :href="str_replace('{id}', $first->id, $pdf)" :title="'Счёт '.$first->label()" :date="\App\Support\Ago::day($first->issued_at)" name="schet.pdf" :file="\App\Billing\Documents\InvoicePdf::fileName($first)"/>
+                    <x-deal.doc-row :href="str_replace('{id}', $first->id, $pdf)" :title="($first->isFeeContract() ? 'Счёт-договор ' : 'Счёт ').$first->label()" :date="\App\Support\Ago::day($first->issued_at)" name="schet.pdf" :file="\App\Billing\Documents\InvoicePdf::fileName($first)"/>
                 </div>
             @endif
             <div class="fields">
@@ -97,6 +97,8 @@
             <div class="fields">
                 <x-ui.field name="paid_at" id="{{ $id }}-date-cash" label="Когда отдали" type="date" :value="now()->toDateString()" max="{{ now()->toDateString() }}"/>
             </div>
+            {{-- Был счёт-договор — деньги лягут на подбор без него (`IssueFeeContract::forCash`). --}}
+            @if ($invoices->contains(fn ($i) => $i->isFeeContract()))<p class="text-sm text-ink-muted">Счёт-договор перестанет действовать</p>@endif
             <x-ui.sheet-foot>Отдал наличными</x-ui.sheet-foot>
         </div>
         @endif

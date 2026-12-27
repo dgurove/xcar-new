@@ -6,5 +6,5 @@
 {{-- PDF рисуется при открытии из текущих данных (17.11.2026, `InvoicePdf`): веса до открытия нет. --}}
 @if ($invoice->hasPdf() && $invoice->state !== \App\Billing\InvoiceState::Void)
     {{-- Строкой документа сделки (`x-deal.doc-row`, 05.12.2026: была её копия руками). --}}
-    <x-deal.doc-row :href="$url" :title="'Счёт '.$invoice->label()" :date="\App\Support\Ago::day($invoice->issued_at)" name="schet.pdf" :file="'Счёт '.$invoice->label().'.pdf'" {{ $attributes }}/>
+    <x-deal.doc-row :href="$url" :title="($invoice->isFeeContract() ? 'Счёт-договор ' : 'Счёт ').$invoice->label()" :date="$invoice->isFeeContract() ? null : \App\Support\Ago::day($invoice->issued_at)" name="schet.pdf" :file="'Счёт '.$invoice->label().'.pdf'" {{ $attributes }}/>
 @endif

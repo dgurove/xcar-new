@@ -52,7 +52,10 @@ final class Numbering
         }
         $year = (int) now()->format('Y');
         [$code, $day] = self::codeFor($invoice->seller, (bool) $invoice->park, $invoice->kind, $invoice->deal_id);
-        $invoice->forceFill(['year' => $year, 'number' => self::next($invoice->seller, $year), 'code' => $code, 'issued_at' => $day->toDateString()])->save();
+        $invoice->forceFill(['year' => $year, 'number' => self::next($invoice->seller, $year), 'code' => $code, 'issued_at' => $day->toDateString()]);
+        // Срок оплаты счёта-договора — до конца его оферты; срок подбора уже идёт (или прошёл) — он и остаётся.
+        $invoice->isFeeContract() && $invoice->due_at ??= $invoice->offerUntil();
+        $invoice->save();
         DocNumbers::link($code, ['invoice_id' => $invoice->id, 'deal_id' => $invoice->deal_id]);
 
         return true;
