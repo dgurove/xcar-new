@@ -962,7 +962,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   input.field-input:is([type="date"], [type="datetime-local"], [type="time"], [type="month"]) { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; }
   input.field-input::-webkit-date-and-time-value { text-align: left; margin: 0; }
   /* Фокус поля — на ступень плотнее серого, без лайма. */
-  .field-input:focus:not(.fields *) { background: color-mix(in oklab, var(--color-ink) 5%, var(--color-surface-3)); }
+  .field-input:focus { background-color: color-mix(in oklab, var(--color-ink) 5%, var(--color-surface-3)); }
   /* Автозаполнение браузера: заливку перекрывает тень цвета поля. Отдельными селекторами, без :is списком. */
   .field-input:-webkit-autofill { -webkit-box-shadow: 0 0 0 100px var(--color-surface-3) inset; box-shadow: 0 0 0 100px var(--color-surface-3) inset; -webkit-text-fill-color: var(--color-ink); caret-color: var(--color-ink); transition: background-color 9999s 0s; }
   .field-input:-webkit-autofill:focus { -webkit-box-shadow: 0 0 0 100px color-mix(in oklab, var(--color-accent) 8%, var(--color-surface-3)) inset; box-shadow: 0 0 0 100px color-mix(in oklab, var(--color-accent) 8%, var(--color-surface-3)) inset; }
@@ -1876,7 +1876,6 @@ html.is-refreshing .load-line { visibility: hidden; }
   .valuation-scroll.is-busy { opacity: .45; pointer-events: none; transition: opacity var(--dur-fast); }
   .valuation-sources[hidden] ~ .valuation-history-frame { display: none; }
   .route-contact { display: flex; align-items: center; gap: .25rem; }
-  .fields .field.route-contact-field > .field-input { grid-column: 1 / -1; }
   .route-contact-x { @apply icon-btn icon-btn-s icon-btn-bare; margin-right: -.375rem; }
   .valuation-history-head { margin-top: 1.5rem; }
   .valuation-run > summary { list-style: none; cursor: pointer; }
@@ -2165,6 +2164,9 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* Сколько уже отдали: в строке — полосой под ней, в шторке — под кнопкой, и оплаты строками, как операции в банке. */
   .pay-bar { @apply progress-bar; flex-basis: 100%; }
   .pay-line:has(> .pay-bar) { flex-wrap: wrap; row-gap: .5rem; padding-bottom: .75rem; }
+  /* «Получено» и шкала — от текста строк, как линии между ними: значок строки 2.25rem и зазор .75rem. */
+  .pay-history > :is(.pay-got, .pay-bar) { margin-left: 3rem; }
+  .pay-history > .pay-bar { width: auto; }
   .pay-got { display: flex; justify-content: space-between; gap: .75rem; margin-bottom: .5rem; font-size: var(--text-lg); line-height: var(--text-lg--line-height); font-weight: 600; }
   .pay-history > .list { margin-top: .875rem; }
   .pay-history .money-line { min-height: 3.75rem; font-size: var(--text-lg); line-height: var(--text-lg--line-height); }
@@ -3012,7 +3014,8 @@ html.is-refreshing .load-line { visibility: hidden; }
   @keyframes menu-in { from { scale: .3; opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .menu:popover-open, .sheet-actions:popover-open { animation: fade var(--dur-fast) ease-out both; } }
   .date-field { position: relative; }
-  .date-input { cursor: pointer; display: block; width: 100%; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Дата — кнопка с видом поля: справа календарь, как «⌄» у выбора из списка. Фоном: слова поля переписывает `date_controller`. */
+  .field-input.date-input { cursor: pointer; display: block; width: 100%; padding-right: 2.75rem; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background-image: var(--i-date--808080); background-repeat: no-repeat; background-position: right .75rem center; background-size: 1.25rem; }
   .date-input.date-empty { color: var(--color-ink-muted); }
   .date-pop { border-radius: var(--radius-l); padding: .5rem; width: 16.5rem; font-size: var(--text-sm); }
   .date-pop::backdrop { background: transparent; }
@@ -3025,9 +3028,6 @@ html.is-refreshing .load-line { visibility: hidden; }
   .date-quick > .chip { @apply whitespace-nowrap px-3 py-1.5; }
   .date-quick--inline { margin: 0; flex-basis: 100%; }
   .date-field > .date-quick--inline { margin-top: .5rem; }
-  .fields .close-field > .date-field { display: contents; }
-  .fields .close-field > .date-field > .date-input { grid-column: 2; }
-  .fields .close-field > .date-field > .date-quick--inline { grid-column: 1 / -1; justify-content: flex-end; margin: 0 0 .625rem; }
   .date-cal { display: block; width: 100%; --date-accent: var(--color-accent); }
   .date-cal calendar-month { --color-accent: var(--date-accent); --color-text-on-accent: var(--color-on-tint); }
   .date-cal::part(header) { display: flex; align-items: center; justify-content: space-between; gap: .25rem; margin-bottom: .25rem; }
@@ -3203,8 +3203,8 @@ html.is-refreshing .load-line { visibility: hidden; }
   .file-ext { color: var(--color-ink-faint); }
   .fname { display: inline-block; max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
   .file-sub { @apply truncate text-sm text-ink-muted; }
-  .file-acts { @apply -mr-1 flex shrink-0 items-center gap-1.5; }
-  .file-acts .btn-s { padding-inline: .25rem !important; height: var(--btn-s); }
+  .file-acts { @apply flex shrink-0 items-center gap-1.5; }
+  .file-acts > .more-pill--bare:last-child { margin-right: -.25rem; }
   /* Значок файла — листок 30×38 с загнутым углом, тон по типу. */
   .file-icon { @apply relative flex shrink-0 flex-col items-center justify-end bg-surface-3 pb-[5px] text-[9px] font-semibold uppercase leading-none text-ink-muted;
     width: 30px; height: 38px; margin-inline: 3px; border-radius: var(--radius-xs); letter-spacing: .02em;
@@ -3818,8 +3818,6 @@ html.is-refreshing .load-line { visibility: hidden; }
   .people-done-mark { @apply flex size-14 items-center justify-center rounded-full bg-accent text-on-tint; }
   .people-value { display: flex; align-items: center; justify-content: space-between; gap: .25rem; min-width: 0; cursor: pointer; text-align: left; }
   .people-value > span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .fields .people-value { justify-content: flex-end; }
-  .fields .people-value > span { flex: initial; }
   @media (max-width: 639.98px) {
     :is(.sheet-steady, .sheet-steady-phone, .sheet-picking:not(.sheet-tall)):modal { height: calc(var(--vv-h, 100dvh) - var(--sheet-gap)); }
   }
@@ -3855,47 +3853,66 @@ html.is-refreshing .load-line { visibility: hidden; }
   .sheet :is(form, div):has(~ :not([hidden], [type="hidden"], .toasts)) > :is(form, div) > .sheet-foot { margin-bottom: 0; padding-bottom: .75rem; }
   .sheet:not(:modal) .sheet-foot { position: static; margin: 0; padding: 0; }
 
-  /* Поля строками, как в Настройках iOS: подпись серым слева, ввод справа без рамки, строка 44. */
-  .fields { display: grid; grid-template-columns: fit-content(60%) minmax(0, 1fr); overflow: clip; border-radius: var(--radius-l); background: var(--color-surface-2); }
-  .fields .field { @apply hairline-after; --hair-start: 1rem; --hair-top: auto; --hair-bottom: calc(-1 * var(--hairline)); display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; column-gap: .75rem; min-height: var(--hit); padding: 0 1rem; }
-  .fields .field-label { @apply text-base text-ink-muted; grid-column: 1; overflow-wrap: break-word; hyphens: manual; text-wrap: balance; }
-  .fields .field > .field-input, .fields .field > .vin-box { grid-column: 2; }
-  .fields .field .field-input { min-height: var(--hit); padding: 0; border-radius: 0; background-color: transparent; text-align: right; text-overflow: ellipsis; box-shadow: none; }
-  .fields .field select.field-input { padding: 0 1.25rem 0 0; background-position: right 0 center; text-align-last: right; }
-  .fields .field input.field-input::-webkit-date-and-time-value { text-align: right; }
-  /* Поле с textarea — столбиком; flex колонкой, а не `:has(…) > *` — пересчёт стилей всей страницы. */
-  .fields .field:has(> textarea) { display: flex; flex-direction: column; align-items: stretch; padding-block: .625rem; gap: .25rem; }
-  .fields .field textarea.field-input { min-height: 3rem; text-align: left; }
-  .fields.fields-stack .field { display: flex; flex-direction: column; align-items: stretch; gap: .125rem; min-height: 0; padding-block: .5rem; }
-  .fields.fields-stack .field > .field-label { @apply text-sm; padding-block: 0; }
-  .fields.fields-stack .field .field-input { min-height: 1.5rem; text-align: left; justify-content: flex-start; }
-  .fields.fields-stack .field textarea.field-input { min-height: 1.5rem; resize: none; field-sizing: content; }
-  .fields.fields-stack .field input.field-input::-webkit-date-and-time-value { text-align: left; }
-  .fields.fields-stack .field-error { text-align: left; padding-bottom: 0; }
-  .fields .field.field-text { display: flex; flex-direction: column; align-items: stretch; gap: .125rem; min-height: 0; padding-block: .5rem; }
-  .fields .field.field-text > .field-label { @apply text-sm; padding-block: 0; }
-  .fields .field.field-text .field-input { min-height: 1.5rem; text-align: left; text-overflow: clip; }
-  .fields .field.field-text > .field-error { text-align: left; padding-bottom: 0; }
-  .fields .field-error { grid-column: 1 / -1; padding-bottom: .5rem; text-align: right; }
-  .fields .field-invalid .field-input { box-shadow: none; --tw-ring-shadow: 0 0 #0000; }
-  .fields .field-invalid .field-label { @apply text-danger; }
-  .fields .field:not(:has(> textarea)) > .field-label { padding-block: .625rem; }
-  .fields .vin-box .field-input { padding-right: 2.25rem; }
-  .fields label.field-input { justify-content: flex-end; }
+  /* Группа полей. В шторке и окне строки — серые поля с подписью сверху (дверь `.field-input`), сумма с датой — в ряд (`fields-pair`). */
+  .fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+  .fields textarea.field-input { min-height: 5rem; resize: none; }
+  .fields-pair { grid-template-columns: minmax(0, 1fr) auto; }
+  .fields-pair .date-input { min-width: 8.5rem; }
+  /* На фоне страницы — строками, как в Настройках iOS: подпись серым слева, ввод справа без рамки, строка 44. */
+  .fields:not(:where(.sheet *, .detail-card *)) {
+    grid-template-columns: fit-content(60%) minmax(0, 1fr); gap: 0; overflow: clip; border-radius: var(--radius-l); background: var(--color-surface-2);
+    .field { @apply hairline-after; --hair-start: 1rem; --hair-top: auto; --hair-bottom: calc(-1 * var(--hairline)); display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; column-gap: .75rem; min-height: var(--hit); padding: 0 1rem; }
+    .field-label { @apply text-base text-ink-muted; grid-column: 1; overflow-wrap: break-word; hyphens: manual; text-wrap: balance; }
+    .field > .field-input, .field > .vin-box { grid-column: 2; }
+    .field .field-input { min-height: var(--hit); padding: 0; border-radius: 0; background-color: transparent; text-align: right; text-overflow: ellipsis; box-shadow: none; }
+    .field select.field-input { padding: 0 1.25rem 0 0; background-position: right 0 center; text-align-last: right; }
+    .field .date-input { padding-right: 1.75rem; background-position: right 0 center; }
+    .field input.field-input::-webkit-date-and-time-value { text-align: right; }
+    /* Поле с textarea — столбиком; flex колонкой, а не `:has(…) > *` — пересчёт стилей всей страницы. */
+    .field:has(> textarea) { display: flex; flex-direction: column; align-items: stretch; padding-block: .625rem; gap: .25rem; }
+    .field textarea.field-input { min-height: 3rem; text-align: left; }
+    &.fields-stack .field { display: flex; flex-direction: column; align-items: stretch; gap: .125rem; min-height: 0; padding-block: .5rem; }
+    &.fields-stack .field > .field-label { @apply text-sm; padding-block: 0; }
+    &.fields-stack .field .field-input { min-height: 1.5rem; text-align: left; justify-content: flex-start; }
+    &.fields-stack .field textarea.field-input { min-height: 1.5rem; resize: none; field-sizing: content; }
+    &.fields-stack .field input.field-input::-webkit-date-and-time-value { text-align: left; }
+    &.fields-stack .field-error { text-align: left; padding-bottom: 0; }
+    .field.field-text { display: flex; flex-direction: column; align-items: stretch; gap: .125rem; min-height: 0; padding-block: .5rem; }
+    .field.field-text > .field-label { @apply text-sm; padding-block: 0; }
+    .field.field-text .field-input { min-height: 1.5rem; text-align: left; text-overflow: clip; }
+    .field.field-text > .field-error { text-align: left; padding-bottom: 0; }
+    .field-error { grid-column: 1 / -1; padding-bottom: .5rem; text-align: right; }
+    .field-invalid .field-input { box-shadow: none; --tw-ring-shadow: 0 0 #0000; }
+    .field-invalid .field-label { @apply text-danger; }
+    .field:not(:has(> textarea)) > .field-label { padding-block: .625rem; }
+    .vin-box .field-input { padding-right: 2.25rem; }
+    label.field-input { justify-content: flex-end; }
+    .field:focus-within { background: color-mix(in oklab, var(--color-accent) 6%, transparent); }
+    .field.route-contact-field > .field-input { grid-column: 1 / -1; }
+    .close-field > .date-field { display: contents; }
+    .close-field > .date-field > .date-input { grid-column: 2; }
+    .close-field > .date-field > .date-quick--inline { grid-column: 1 / -1; justify-content: flex-end; margin: 0 0 .625rem; }
+    .people-value { justify-content: flex-end; }
+    .people-value > span { flex: initial; }
+    .field .phones { justify-content: flex-end; padding-block: .4375rem; }
+    .field .phones-input { text-align: right; }
+    .field .phone-chip { background: var(--color-surface-3); }
+    .combobox-list.is-inline { grid-column: 1 / -1; margin: 0 -1rem; padding: 0; border-radius: 0; background: transparent; }
+    .combobox-list.is-inline .combobox-option { @apply hairline; --hair-start: 1rem; position: relative; border-radius: 0; padding-inline: 1rem; }
+  }
   /* Чипы-подсказки в шторке — одной строкой с прокруткой вбок от края до края листа; нажатый — цветом. */
   .sheet-chips { --row-bleed: 1.25rem; @apply scroll-row flex gap-2; }
   .sheet-chips > .chip { @apply shrink-0 whitespace-nowrap px-3 py-2; }
   .chip[aria-pressed="true"] { background: var(--color-accent-soft); color: var(--color-accent); }
-  .fields .car-field-box { @apply flex items-center justify-end gap-1.5; }
-  .car-field-text { @apply min-w-0 flex-1 bg-transparent text-right outline-none placeholder:text-ink-muted; font-size: var(--text-input); min-height: var(--hit); }
+  .car-field-box { @apply flex items-center gap-1.5; padding-block: 0 !important; }
+  .car-field-text { @apply min-w-0 flex-1 bg-transparent outline-none placeholder:text-ink-muted; font-size: var(--text-input); min-height: var(--hit); }
   .car-field-mark { @apply shrink-0 text-accent-text; }
   .car-field-clear { @apply icon-btn icon-btn-s icon-btn-bare; margin-right: -.25rem; }
   .car-field-mark[hidden], .car-field-clear[hidden], .car-field-hints[hidden] { display: none; }
-  .fields .car-field-hints { grid-column: 1 / -1; display: flex; flex-direction: column; }
+  .car-field-hints { display: flex; flex-direction: column; }
   .car-field-hint { @apply relative flex min-w-0 flex-col justify-center px-4 py-2 text-left; min-height: 3.25rem; }
   .car-field-hint { @apply hairline; --hair-start: 1rem; }
   .car-field-hint { @apply row-veil; }
-  .fields .field:focus-within { background: color-mix(in oklab, var(--color-accent) 6%, transparent); }
 
   .table-box { overflow: clip; }
   /* Блоки таблицы — как группы Настроек iOS: шапка и заголовок группы над блоком; фон строки через :where — наведение его перебивает. */
@@ -4401,21 +4418,11 @@ html.is-refreshing .load-line { visibility: hidden; }
 /* Строка со значком — линия от текста. */
 :is(.detail-card, .box, .sheet) .list > * + .row:has(> .row-icon)::after, :is(.detail-card, .box, .sheet) .list > * + .contents > .row:first-of-type:has(> .row-icon)::after { left: 3.5rem; }
 :is(.detail-card, .box, .sheet) .list > * + .row:has(> .row-icon-s)::after, :is(.detail-card, .box, .sheet) .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after { left: 3.25rem; }
-.surface-crm :is(.detail-card, .box, .sheet) .list > * + .row:has(> .row-icon)::after, .surface-crm :is(.detail-card, .box, .sheet) .list > * + .contents > .row:first-of-type:has(> .row-icon)::after { left: 3.25rem; }
-.surface-crm :is(.detail-card, .box, .sheet) .list > * + .row:has(> .row-icon-s)::after, .surface-crm :is(.detail-card, .box, .sheet) .list > * + .contents > .row:first-of-type:has(> .row-icon-s)::after { left: 3rem; }
 :is(.detail-card, .box, .sheet) .list-head { padding-inline: 0; }
 .sheet :is(.list-cap, .search-group-head) { --group-x: 0rem; }
 /* Кнопка под строками — по их краю. */
 :is(.box, .sheet) .list > .send-under, :is(.box, .sheet) .list > .contents > .send-under { padding: .5rem 0 .25rem; }
-:is(.detail-card, .sheet) .fields { background: none; border-radius: 0; }
-:is(.detail-card, .sheet) .fields .field { padding-inline: 0; }
-:is(.detail-card, .sheet) .fields .field::after { left: 0; }
-:is(.detail-card, .sheet) .route-contact .fields { background: var(--color-surface-2); border-radius: var(--radius-l); }
-:is(.detail-card, .sheet) .route-contact .fields .field { padding-inline: 1rem; }
-:is(.detail-card, .sheet) .route-contact .fields .field::after { left: 1rem; }
 .detail-card .box.now-card { background: none; padding: 0; border-radius: 0; }
-/* Пустому полю на белом нужен край: линия и под последним. */
-.sheet .fields { border-bottom: var(--hairline, 1px) solid var(--color-line); }
 .sheet .row:not(.list .row) { background: none; padding-inline: 0; }
 .sheet .audience-pick { background: none; padding: 0; border-radius: 0; }
 .sheet .audience-pick-head { z-index: 2; margin: 0; padding: 0 0 .5rem; border-radius: 0; background: var(--color-surface); }
@@ -5568,9 +5575,6 @@ html[data-theme-switch] #header, html[data-theme-switch] #tabbar, html[data-them
   .combobox-option-stack > span:last-child { @apply text-xs leading-snug; }
   .combobox-create { @apply text-accent-text; }
   .combobox-list.is-inline { position: static; inset: auto; max-height: none; overflow: visible; margin-top: .25rem; box-shadow: none; }
-  .fields .combobox-list.is-inline { grid-column: 1 / -1; margin: 0 -1rem; padding: 0; border-radius: 0; background: transparent; }
-  .fields .combobox-list.is-inline .combobox-option { position: relative; border-radius: 0; padding-inline: 1rem; }
-  .fields .combobox-list.is-inline .combobox-option { @apply hairline; --hair-start: 1rem; }
 
   .photo-row { @apply -mx-4 flex gap-1 px-4 sm:mx-0 sm:px-0; }
   .photos-all { @apply -my-1 inline-flex min-h-8 shrink-0 items-center text-sm text-accent-text hover:text-accent-hover; }
@@ -5746,6 +5750,7 @@ html[data-theme-switch] #header, html[data-theme-switch] #tabbar, html[data-them
   /* Поля в карточке строки: плотнее, чем в редакторе, и не шире своей колонки (дата-время и VIN распирали её). */
   .detail-edit .field { min-width: 0; gap: .25rem; }
   .detail-edit .field-input { min-width: 0; width: 100%; min-height: 2.5rem; padding-block: .375rem; padding-inline: .625rem; }
+  .detail-edit .date-input { padding-right: 2.25rem; background-position-x: right .5rem; }
   .detail-edit select.field-input { padding-right: 1.75rem; background-position: right 8px center; }
   .detail-edit textarea.field-input { min-height: 4.5rem; }
   .detail-edit .vin-box .field-input { padding-right: 3rem; }
@@ -5888,9 +5893,6 @@ dialog.lightbox:not(.lb-one) .lb-pill--bottom { bottom: calc(var(--lb-strip-bott
   .phone-chip-x { display: grid; height: 100%; place-items: center; padding-inline: .5rem .625rem; color: var(--color-ink-muted); }
   @media (hover: hover) { .phone-chip-x:hover { color: var(--color-ink); } }
   .phone-chip.is-bad { background: color-mix(in oklab, var(--color-danger) 15%, transparent); color: var(--color-danger); }
-  .fields .field .phones { justify-content: flex-end; padding-block: .4375rem; }
-  .fields .field .phones-input { text-align: right; }
-  .fields .field .phone-chip { background: var(--color-surface-3); }
   .recipients-pop { @apply absolute top-full left-4 z-(--z-pop) mt-1 flex w-80 max-w-[calc(100%-2rem)] flex-col overflow-hidden rounded-(--radius-m) bg-surface py-1; box-shadow: var(--control-edge), var(--shadow-drop); }
   .recipients-option { @apply flex flex-col px-3 py-2 text-left; }
   .recipients-option { @apply row-veil; }

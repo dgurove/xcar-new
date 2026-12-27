@@ -16,7 +16,7 @@
                     {{-- Строкой документа сделки (`x-deal.doc-row`, как «Счёт за ТС» рядом; 20.11.2026, владелец: чип «⤓ ДКП … .docx» — «уродство»). --}}
                     <div class="list mt-2">
                         <x-deal.doc-row :href="$base.'/dkp.docx?edit=1'" :title="$name" :name="$name.'.docx'" mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document">
-                            <x-slot:dl><button type="button" class="btn btn-ghost btn-s px-1.5 text-ink-muted" data-action="dkp-options#open" data-dkp-options-format-param="docx" aria-label="Скачать" title="Скачать" aria-haspopup="dialog"><x-ui.icon name="download" class="size-5"/></button></x-slot:dl>
+                            <x-slot:dl><x-ui.download data-action="dkp-options#open" data-dkp-options-format-param="docx" aria-haspopup="dialog"/></x-slot:dl>
                         </x-deal.doc-row>
                     </div>
                 </div>

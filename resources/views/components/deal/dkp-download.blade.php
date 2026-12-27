@@ -12,7 +12,7 @@
 @endphp
 <span class="contents" data-controller="dkp-options">
     <span class="contents" data-controller="sheet">
-        <button type="button" class="btn btn-ghost btn-s px-1.5 text-ink-muted" data-action="sheet#open" aria-label="Скачать" title="Скачать" aria-haspopup="dialog" aria-controls="{{ $id }}"><x-ui.icon name="download" class="size-5"/></button>
+        <x-ui.download data-action="sheet#open" aria-haspopup="dialog" :aria-controls="$id"/>
         <x-ui.sheet :id="$id" anchor bare class="sheet-actions">
             <div class="sheet-actions-list" data-action="click->sheet#item">
                 <div class="menu-group">

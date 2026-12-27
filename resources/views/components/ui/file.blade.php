@@ -51,7 +51,7 @@
     @endif
     @if (($download && $href) || $slot->isNotEmpty())
         <span class="file-acts">
-            @if ($download && $href)<a href="{{ $href }}" download class="btn btn-ghost btn-s px-1.5 text-ink-muted" aria-label="Скачать" title="Скачать" data-controller="file" data-action="file#share" @if ($file) data-file-name="{{ $file }}" @endif><x-ui.icon name="download" class="size-5"/></a>@endif
+            @if ($download && $href)<x-ui.download :href="$href" :file="$file"/>@endif
             {{ $slot }}
         </span>
     @endif
