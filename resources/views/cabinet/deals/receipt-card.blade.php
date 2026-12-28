@@ -138,7 +138,7 @@
             @if ($sumShown || $offsetShown)
                 <div class="deal-sum">
                     @if ($sumShown)<div><span class="pay-line-title">Сумма сделки</span><span class="pay-line-sum nums">{{ Money::rub($deal->salePrice()) }}</span></div>@endif
-                    @if ($offsetShown)<div><span>Взаимозачёт со страховой</span><span class="nums shrink-0 text-ink-muted">−{{ Money::rub($deal->offset()) }}</span></div>@endif
+                    @if ($offsetShown)<div><span class="text-ink-muted">Взаимозачёт со страховой</span><span class="nums shrink-0 text-ink-muted">−{{ Money::rub($deal->offset()) }}</span></div>@endif
                 </div>
             @endif
             @if ($carShown || $feeShown)
