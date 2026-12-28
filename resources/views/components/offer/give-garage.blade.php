@@ -53,7 +53,7 @@
          выбранному «Кому» (`.give-garage`). --}}
     <x-offer.pickup-choice :offer="$offer" garage :manager="$bid?->isOurs() ? null : $bid?->user"/>
     {{-- У гаражной строки об отмене нет (13.11.2026): тому же менеджеру чаще меняют условия гаража, а не отбирают машину. --}}
-    @if ($handOver && ! $handOver->isGarage())<p class="text-sm text-ink-muted">{{ $handOver->buyer ? 'Сделка с '.$handOver->buyer->shortName().' отменится' : 'Прежняя сделка отменится' }}</p>@endif
+    @if ($handOver && ! $handOver->isGarage())<x-offer.give-previous :offer="$offer"/>@endif
     <x-offer.keep-selling :offer="$offer" :prefix="$prefix.'-garage'"/>
     <x-offer.give-foot :offer="$offer" :letter="! $handOver" :label="$handOver?->isGarage() ? 'Сохранить' : ($handOver ? 'Отдать' : 'В гараж')"/>
 </form>

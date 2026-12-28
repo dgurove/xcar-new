@@ -7,6 +7,7 @@ import { confirmSheet } from '../confirm';
 // - `carry` — перед открытием шторки «Отдать» кладёт поля скрытыми `refuse[…]` прямо в её формы (`GiveController` пишет причину
 //   прежней сделке); закрыли шторку не отдав — убираются, перерисовали страницу — уходят вместе со старой шторкой. Сервер вернул
 //   ошибку — шторка открывается заново с `<template data-refuse-old>` (old()), причина снова уходит с формой;
+//   Сегмент «В резерв | Отклонить» прежнего подтверждения (`x-offer.give-previous`) при этом спрятан: отказавшегося в резерв не ставим;
 // - `drop` — «Отказаться…» (11.12.2026, владелец: «часто письмо писать и не нужно»): «Вы уверены?» с выбором, обе кнопки красные
 //   (владелец: «а то ощущение, что вторая — не отказ, а просто написать»): «Отказаться и написать поставщику…» — `mail`,
 //   «Отказаться без письма» — форма с `next=drop` (машина в архив);
@@ -49,10 +50,13 @@ export default class extends Controller {
         const dialog = id && document.getElementById(id);
         if (!(dialog instanceof HTMLDialogElement)) return;
         const values = this.values();
+        const previous = (hidden) => dialog.querySelectorAll('[data-give-previous]').forEach((el) => { el.hidden = hidden; });
         dialog.querySelectorAll('form').forEach((form) => inject(form, values));
+        previous(true);
         // Закрыли, не отдав, — причина больше ни к чему. Отправка закрывает шторку после ответа: данные формы уже собраны.
         dialog.addEventListener('close', () => setTimeout(() => {
             dialog.querySelectorAll('input[data-refuse-carried]').forEach((i) => i.remove());
+            previous(false);
         }, 0), { once: true });
     }
 

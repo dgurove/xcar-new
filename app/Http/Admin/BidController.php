@@ -6,6 +6,7 @@ use App\Offers\Actions\AnswerCounter;
 use App\Offers\Actions\DeclineBid;
 use App\Offers\Actions\MakeCounter;
 use App\Offers\Actions\PlaceBidFor;
+use App\Offers\Actions\RestoreBid;
 use App\Offers\Actions\ReviseBid;
 use App\Offers\Bid;
 use App\Offers\BidKind;
@@ -57,6 +58,14 @@ class BidController
         $decline($bid, $request->user());
 
         return back()->with('toast', 'Подтверждение отклонено');
+    }
+
+    /** «Вернуть в резерв» у отклонённого (28.12.2026, `RestoreBid`). */
+    public function restore(Request $request, Bid $bid, RestoreBid $restore)
+    {
+        $restore($bid, $request->user());
+
+        return back()->with('toast', $bid->offer->deal()->exists() ? 'В резерве: '.$bid->user->shortName() : 'Подтверждение возвращено: '.$bid->user->shortName());
     }
 
     /** Контрпредложение к подтверждению (26.10.2026): своя цена выше цены менеджера, комментарий по желанию. */

@@ -106,7 +106,11 @@ final class Give
                 // (25.11.2026: переприём отменял вывоз с назначенным водителем, `tellPickupWorkers` ниже его уже не находил).
                 $trip = Transport::openFor($offer);
                 $keepTrip = $same || ($trip && ! $trip->isSelfPickup());
-                ($this->cancelDeal)($previous, $by, keepCar: $same, keepPickup: $keepTrip, same: $same);
+                $keepBid = $g->keepPrevious && self::keepsPrevious($previous, $manager);
+                ($this->cancelDeal)($previous, $by, keepCar: $same, keepBid: $keepBid, keepPickup: $keepTrip, same: $same);
+                if ($keepBid) {
+                    $offer->log(OfferEventType::BidDeclined, $by, ['bid_id' => $previous->bid_id, 'reserve' => true, 'amount' => $previous->bid->amount, 'manager' => $previous->buyer->name]);
+                }
                 if ($previous->bid) {
                     BidDeclined::dispatch($previous->bid->refresh(), $by);
                 }
@@ -199,6 +203,18 @@ final class Give
 
             return $deal;
         });
+    }
+
+    /**
+     * Встанет ли подтверждение прежнего менеджера в резерв, когда сделку отдают другому (28.12.2026, Camry 2612256050: принятое
+     * молча стало «отклонено», хотя остальные подтверждения при принятии ждут резервом). Нет — у гаражной, «Себе», у того же
+     * менеджера и когда у него уже есть живое подтверждение (`bids_one_active`). Шторка спрашивает по нему же (`x-offer.give-previous`).
+     */
+    public static function keepsPrevious(Deal $previous, ?User $to = null): bool
+    {
+        return ! $previous->isGarage() && $previous->buyer_id && $previous->buyer_id !== $to?->id
+            && $previous->bid?->state === BidState::Accepted && ! $previous->bid->isOurs()
+            && ! Bid::where('offer_id', $previous->offer_id)->where('user_id', $previous->bid->user_id)->where('state', BidState::Active)->where('ours', false)->exists();
     }
 
     /**

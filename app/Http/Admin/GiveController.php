@@ -125,6 +125,8 @@ class GiveController
             'arrived_at' => ['nullable', 'date', 'before_or_equal:now'],
             // «Не снимать с продажи» (`x-offer.keep-selling`): сколько ещё часов остальные видят машину.
             'keep_hours' => ['nullable', 'required_if_accepted:keep', 'integer', 'min:1', 'max:168'],
+            // Подтверждение прежнего менеджера, когда отдают другому (`x-offer.give-previous`, 28.12.2026).
+            'previous' => ['nullable', Rule::in(['reserve', 'decline'])],
         ], ['supplier_vat.required' => 'С НДС, без НДС или неизвестен', 'arrived_at.before_or_equal' => 'Не позже, чем сейчас',
             'keep_hours.required_if_accepted' => 'Сколько часов', 'keep_hours.integer' => 'Целое число часов',
             'keep_hours.min' => 'Хотя бы час', 'keep_hours.max' => 'Не больше недели']);
@@ -162,7 +164,9 @@ class GiveController
             'buyerPrice' => $data['buyer_price'] ?? null, 'arrivedAt' => $arrivedAt, 'carPrice' => $garage ? null : ($data['car_price'] ?? null),
             'cost' => ! $garage && $request->user()->isAdmin() ? ($data['cost'] ?? null) : null,
             // «Отдать… → Поручить параллельно» (07.11.2026): идущая остаётся, этому — параллельная; вывоз не трогаем.
-            'parallel' => $bid && $request->boolean('parallel')];
+            'parallel' => $bid && $request->boolean('parallel'),
+            // Из «Отказ от сделки…» (`refuse[…]`) — отказавшегося в резерв не ставим.
+            'keepPrevious' => ($data['previous'] ?? 'reserve') === 'reserve' && ! $request->filled('refuse.why')];
         if ($money['parallel']) {
             $money['pickup'] = null;
         } elseif ($request->boolean('keep')) {

@@ -117,7 +117,12 @@ class OfferEvent extends Model
                 default => 'Подтверждение принято'.(isset($p['amount']) ? ': '.Money::rub((int) $p['amount']) : '')
                     .(($who = self::bidManager($p)) !== '' ? ', '.$who : ''),
             },
-            OfferEventType::BidDeclined => 'Подтверждение отклонено',
+            OfferEventType::BidDeclined => match (true) {
+                // Отдали другому, прежнее ждёт (`Give`); вернули отклонённое (`RestoreBid`).
+                ! empty($p['reserve']) => 'В резерве: '.($p['manager'] ?? '').(isset($p['amount']) ? ', '.Money::rub((int) $p['amount']) : ''),
+                ! empty($p['restored']) => 'Подтверждение возвращено: '.($p['manager'] ?? '').(isset($p['amount']) ? ', '.Money::rub((int) $p['amount']) : ''),
+                default => 'Подтверждение отклонено',
+            },
             OfferEventType::BidWithdrawn => 'Подтверждение отозвано',
             // Контрпредложение (26.10.2026): сделали, менеджер согласился или отказался, отозвали.
             OfferEventType::Counter => match ($p['state'] ?? 'pending') {

@@ -10,6 +10,7 @@ use App\Notifications\OfferPublishedNotice;
 use App\Offers\Actions\AcceptBid;
 use App\Offers\Actions\LapseRefused;
 use App\Offers\Actions\PlaceBid;
+use App\Offers\Bid;
 use App\Offers\BidState;
 use App\Offers\DealScheme;
 use App\Offers\Offer;
@@ -291,8 +292,52 @@ class RefusalTest extends TestCase
         $this->assertSame('Менеджер отказался', $deal->fresh()->close_note);
         $this->assertSame($denis->id, $offer->fresh()->deal->buyer_id);
         $this->assertSame(OfferState::Sold, $offer->fresh()->state);
+        // Отказавшийся в резерв не встаёт и из отклонённых не возвращается (28.12.2026).
+        $refused = Bid::findOrFail($deal->bid_id);
+        $this->assertSame(BidState::Declined, $refused->state);
+        $this->actingAs($this->admin)->post('http://crm.xcar.localhost/confirmations/'.$refused->id.'/restore')->assertSessionHasErrors('state');
         // Сообщение пустое — в чат не пишем.
         $this->assertFalse(\App\Chats\Message::whereHas('chat', fn ($c) => $c->where('offer_id', $offer->id)->where('user_id', $roman->id))->where('text', 'Отказ согласован')->exists());
+    }
+
+    /** Отдали другому (28.12.2026, Camry 2612256050): подтверждение прежнего — в резерв или отклонить, отклонённое можно вернуть. */
+    public function test_handover_keeps_previous_bid_in_reserve_or_declines(): void
+    {
+        [$roman, $denis] = [$this->manager('79000000002'), $this->manager('79000000003')];
+        [$offer, $deal] = $this->taken($roman, [$denis]);
+        $mine = Bid::findOrFail($deal->bid_id);
+        $his = $offer->bids()->where('user_id', $denis->id)->firstOrFail();
+        $crm = 'http://crm.xcar.localhost';
+        $give = fn (Bid $b, array $more = []) => $this->actingAs($this->admin)->post($crm.'/confirmations/'.$b->id.'/accept',
+            ['to' => 'deal', 'supplier_vat' => 0, 'scheme' => DealScheme::Prime->value, 'scheme_ok' => 1] + $more)->assertSessionHasNoErrors();
+
+        $this->actingAs($this->admin)->get($crm.'/offers/'.$offer->number)->assertOk()->assertSee('name="previous" value="reserve"', false);
+        $give($his);
+        $this->assertSame([BidState::Active, BidState::Accepted], [$mine->fresh()->state, $his->fresh()->state]);
+        $this->assertSame([900000, null], [$mine->fresh()->cost, $mine->fresh()->decided_at]);
+        $this->assertSame($denis->id, $offer->fresh()->deal->buyer_id);
+        // Прежний менеджер о чужой сделке не узнаёт: ни имени, ни записи «Истории».
+        $this->flushSession(); // тост админа — в общей сессии теста
+        $this->actingAs($roman)->get(\App\Support\Surface::Site->url('/deals?view=bids'))->assertOk()->assertDontSee('резерв')->assertDontSee($denis->name);
+        $this->assertTrue($offer->events()->where('payload->reserve', true)->firstOrFail()->adminOnly());
+        $this->actingAs($this->admin)->get($crm.'/offers/'.$offer->number)->assertSee('Резерв')->assertSee('В резерве: '.$roman->name);
+
+        // Обратно ему — тем же «Отдать…», второго нажатия не нужно; теперь прежнее отклоняем.
+        $give($mine->fresh(), ['previous' => 'decline']);
+        $this->assertSame([BidState::Accepted, BidState::Declined], [$mine->fresh()->state, $his->fresh()->state]);
+
+        $this->actingAs($roman)->post($crm.'/confirmations/'.$his->id.'/restore');
+        $this->assertSame(BidState::Declined, $his->fresh()->state);
+        $this->actingAs($this->admin)->get($crm.'/offers/'.$offer->number)->assertSee('Вернуть в резерв');
+        $this->actingAs($this->admin)->post($crm.'/confirmations/'.$his->id.'/restore')->assertSessionHasNoErrors();
+        $this->assertSame(BidState::Active, $his->fresh()->state);
+        $this->actingAs($this->admin)->post($crm.'/confirmations/'.$his->id.'/restore')->assertSessionHasErrors('state');
+
+        // Новая цена тому же менеджеру: второе подтверждение рядом со сделкой не остаётся.
+        $this->actingAs($this->admin)->post($crm.'/offers/'.$offer->number.'/give', ['to' => 'deal', 'manager_id' => $roman->id, 'amount' => 1100000,
+            'supplier_vat' => 0, 'scheme' => DealScheme::Prime->value, 'scheme_ok' => 1])->assertSessionHasNoErrors();
+        $this->assertSame($roman->id, $offer->fresh()->deal->buyer_id);
+        $this->assertSame(0, $offer->bids()->where('user_id', $roman->id)->where('state', BidState::Active)->count());
     }
 
     public function test_refuse_drop_archives_after_letter_only(): void

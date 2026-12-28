@@ -45,7 +45,9 @@
     $haggle = $boss && $active && ! $garage && ! $ours;
     $who = $bid->user;
     $talk = ! $ours && $who->hasDeals() && ($active || $accepted);
-    $sheet = $active || $accepted;
+    // «Вернуть в резерв» (28.12.2026, Андрей по Camry): у отклонённого строка нажимается, если его можно вернуть (`RestoreBid`).
+    $restore = $boss && ! $active && ! $accepted && \App\Offers\Actions\RestoreBid::allows($bid, $offer, auth()->user());
+    $sheet = $active || $accepted || $restore;
     $diffText = $diff ? ($diff > 0 ? '+' : '−').Money::nums(abs($diff)) : null;
     $alerts = $high || ($loss && $active) || (! $active && ! $accepted) || $counter || $bid->counterDeclined();
     // На чём сошлись (24.11.2026, владелец: «кто решил — видно, что решили — нет»): отказался от контрпредложения — «отказался от N»
@@ -60,7 +62,7 @@
      в строке — лишь контрпредложение и «отклонено». Кнопок в строке нет:
      нажатие — шторка (`x-ui.more`): шапка с ценой и комментарием, «Написать» и главная «Принять…» / «Отдать…» в ряд, ниже
      списком «Изменить…» (цена и вид, 22.11.2026), «Контрпредложение…», ответ за менеджера и красное «Отклонить…». Отклонённые — серой строкой. --}}
-<div @class(['bid-line', 'bid-row--loss' => ($loss && $active) || $high, 'bid-row--low' => $low && ! ($loss && $active), 'bid-row--ok' => $active && ! $garage && ! $low && ! $loss && ! $high, 'bid-line--off' => ! $sheet])>
+<div @class(['bid-line', 'bid-row--loss' => ($loss && $active) || $high, 'bid-row--low' => $low && ! ($loss && $active), 'bid-row--ok' => $active && ! $garage && ! $low && ! $loss && ! $high, 'bid-line--off' => ! $active && ! $accepted])>
     @php ob_start(); @endphp
         <span class="bid-amount nums font-semibold">{{ $garage ? 'В гараж' : Money::rub($price) }}</span>
         @if ($diffText)<span class="bid-line-diff nums">{{ $diffText }}</span>@elseif ($inGarage)<span class="bid-line-diff nums">в гараже {{ $inGarage }}</span>@endif
@@ -133,6 +135,11 @@
                     <form method="post" action="/confirmations/{{ $n }}/counter/answer" data-turbo-confirm="{{ \App\Offers\Warnings::TITLE }}" data-turbo-confirm-text="За менеджера: согласен на {{ Money::rub($bid->counter_amount) }}{{ $give ? '. ТС сразу уйдёт ему в сделку, сделка '.$offer->deal->buyer?->shortName().' отменится' : '. Приём закроется, дальше откроется «Принять»' }}" data-turbo-confirm-label="Да, согласен" data-turbo-confirm-cancel="{{ \App\Offers\Warnings::cancel() }}">@csrf<input type="hidden" name="agree" value="1"><button type="submit" class="menu-item w-full"><x-ui.icon name="done" class="size-5 text-ink-muted"/>За менеджера: согласен…</button></form>
                     <form method="post" action="/confirmations/{{ $n }}/counter/answer" data-turbo-confirm="{{ \App\Offers\Warnings::TITLE }}" data-turbo-confirm-text="За менеджера: отказался от {{ Money::rub($bid->counter_amount) }}. Его подтверждение снимется" data-turbo-confirm-label="Да, отказался" data-turbo-confirm-cancel="{{ \App\Offers\Warnings::cancel() }}" data-turbo-confirm-danger>@csrf<input type="hidden" name="agree" value="0"><button type="submit" class="menu-item w-full"><x-ui.icon name="cancel" class="size-5 text-ink-muted"/>За менеджера: отказался…</button></form>
                     <form method="post" action="/confirmations/{{ $n }}/counter/withdraw" data-turbo-confirm="Отозвать контрпредложение?" data-turbo-confirm-label="Отозвать">@csrf<button type="submit" class="menu-item w-full"><x-ui.icon name="undo" class="size-5 text-ink-muted"/>Отозвать контрпредложение…</button></form>
+                </div>
+            @endif
+            @if ($restore)
+                <div class="menu-group">
+                    <form method="post" action="/confirmations/{{ $n }}/restore">@csrf<button type="submit" class="menu-item w-full"><x-ui.icon name="undo" class="size-5 text-ink-muted"/>{{ $give ? 'Вернуть в резерв' : 'Вернуть подтверждение' }}</button></form>
                 </div>
             @endif
             @if ($active && $boss)
