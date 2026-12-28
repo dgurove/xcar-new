@@ -7,7 +7,9 @@ use App\Logistics\Actions\SelfPickup;
 use App\Logistics\Channel;
 use App\Logistics\Transport;
 use App\Offers\CarPlace;
+use App\Offers\Actions\MarkContractSigned;
 use App\Offers\Deal;
+use App\Offers\DealTabs;
 use App\Offers\Listeners\SyncHandover;
 use App\Offers\Offer;
 use App\Offers\OfferEventType;
@@ -81,10 +83,14 @@ final class SyncOffer
         }
         $by = $e->by ?? $this->system();
         $offer->log(OfferEventType::Note, $e->by, ['text' => 'Выдана с парковки'.($e->vehicle->yard ? ' «'.$e->vehicle->yard->name.'»' : '')]);
+        // Во вкладках: выдана без нашей оплаты — «Проверить, кто купил ТС» (`ParkHanded`).
+        DealTabs::forget();
         if ($car = $offer->garageCar()->first()) {
             // Выдали её менеджеру (без менеджера — нам): стоит у него, подготовка начинается.
             ($this->setPlace)($offer, $car->manager_id ? CarPlace::Keeper : CarPlace::WithUs, $by);
             $car->startPrep($by);
+            // Гаражная сделка на шагах подписания: выдали — договор подписан (28.12.2026, Polo 0328/046/01192/26).
+            DB::afterCommit(fn () => ($deal = $offer->deal()->first()) && MarkContractSigned::byRelease($deal));
 
             return;
         }

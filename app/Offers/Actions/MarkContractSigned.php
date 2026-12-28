@@ -2,10 +2,15 @@
 
 namespace App\Offers\Actions;
 
+use App\Billing\Robot;
 use App\Offers\Deal;
 use App\Offers\FastForward;
+use App\Offers\LetterTopic;
 use App\Offers\Offer;
 use App\Offers\OfferEventType;
+use App\Offers\ParkHanded;
+use App\Offers\ReplyReview;
+use App\Offers\Signing;
 use App\Users\User;
 use App\Workflow\Actions\PlaceOnStage;
 use App\Workflow\Asks;
@@ -70,7 +75,8 @@ final class MarkContractSigned
         // говорит `AttachSignedContract::byHolder` вместе с файлом (11.12.2026), здесь молча (`quiet`), чтобы не было второго сообщения без файла.
         Requirement::closeOpen($deal, $stage->id, $by->id === $deal->buyer_id
             ? ['by' => $by->id, 'exit' => 'Договор приложен', 'quiet' => true]
-            : ['closed_by' => 'staff', 'by' => $by->id, 'exit' => 'Договор подписан']);
+            // Сдвинула система (`byRelease`) — под вопросом в чате слова площадки, а не «За менеджера».
+            : ['closed_by' => $by->system ? 'system' : 'staff', 'by' => $by->id, 'exit' => 'Договор подписан']);
         ($this->place)($offer, $run->stop, $by, payload: ['label' => $label ?? 'Договор подписан']);
 
         // Подбор не оплачен — вместо закрытия сделка встала на «Оплату подбора» (25.12.2026, `Billing\FeeGate`).
@@ -109,6 +115,42 @@ final class MarkContractSigned
                 app(self::class)->advance($deal, $by, $label);
             });
         }, report: true);
+    }
+
+    /**
+     * ТС выдали покупателю с нашей парковки (`ParkHanded`), а поставщик оплату подтвердил — договор подписан: выдают только после
+     * подписания (28.12.2026, владелец). Шаги подписания проходятся от системы, у гаражных так же. Только маршрут с записью у
+     * поставщика (Альфа): где подписанный договор прикладывают нам, выдача его не заменяет. Письма поставщика о записи и готовом договоре
+     * больше не дело. Да — сделка сдвинулась.
+     */
+    public static function byRelease(Deal $deal): bool
+    {
+        $offer = Offer::find($deal->offer_id);
+        $stage = $offer?->stage();
+        if (! $deal->isActive() || $deal->isAuction() || $deal->isParallel() || ! $deal->prepaid_at || ! $stage?->aboutContract()
+            || ! Signing::routeBooks($stage) || ! ($at = ParkHanded::at($deal))) {
+            return false;
+        }
+
+        return (bool) rescue(function () use ($deal, $offer, $stage, $at) {
+            $by = Robot::user();
+
+            return DB::transaction(function () use ($deal, $offer, $stage, $at, $by) {
+                $deal = Deal::whereKey($deal->id)->lockForUpdate()->firstOrFail();
+                if (! $deal->isActive()) {
+                    return false;
+                }
+                foreach (ReplyReview::pending()->where('deal_id', $deal->id)->with('message.attachments')->get() as $review) {
+                    if ($review->message && in_array(LetterTopic::of($review->message, $offer), [LetterTopic::Slots, LetterTopic::Contract, LetterTopic::Booked], true)) {
+                        ReplyReview::settle($deal, $review->message);
+                    }
+                }
+                self::mark($deal, $by, $at);
+                app(self::class)->advance($deal, $by, 'Договор подписан, ТС выдана '.$at->format('d.m'));
+
+                return Offer::findOrFail($deal->offer_id)->stage()?->id !== $stage->id;
+            });
+        }, false, report: true);
     }
 
     /** Отметка и строка «Истории» — общие с «Уже продана…». */

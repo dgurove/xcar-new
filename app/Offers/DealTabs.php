@@ -169,7 +169,8 @@ final class DealTabs
             $key === 'contact' => 'pickup',
             // Ответ поставщика на разбор — на каком бы шаге ни пришёл; группы — что с ним сделать (`reply:<тема>`, `LetterTopic`).
             str_starts_with($key, 'reply') => 'answered',
-            str_starts_with($key, 'stage:Проверка оплаты') => 'check',
+            // Выдана без нашей оплаты (`ParkHanded`, 28.12.2026) — проверить там же, где оплаты.
+            str_starts_with($key, 'stage:Проверка оплаты') || $key === 'handed-unpaid' => 'check',
             $key === 'gap:commission' => 'reward',
             // Деньги пришли, а покупателя или его данных нет — реквизиты, а не деньги (30.11.2026, владелец): «Проверить реквизиты».
             in_array($key, ['gap:paid-buyer', 'gap:paid-passport'], true) => 'verify',

@@ -14,6 +14,8 @@ use Illuminate\Support\Carbon;
  *   и дня из его предложения («13.11») — кнопка «Запись подтверждена» с этим временем (`x-deal.signing-confirm-sheet`);
  * — `slots` «есть на 13.11 11, 12, 13» или «на 12:00 занято, можем на 13:00» (`instead`) — время «Поставщик предложил другое
  *   время»: само (`OnInsurerReply::signingSlots`, 01.12.2026) или шторкой (`x-deal.signing-slots-sheet`);
+ * — `day` «ближайшая запись только на завтра», «на среду» (28.12.2026) — день без часов: менеджера спрашивают, в какой день от него
+ *   он сможет (`OnInsurerReply::signingDay`);
  * — `none` «никто не просил запись», «не записан» — ход наш, написать снова.
  * «Не записали» шаг не двигает. Другое время — двигает само (01.12.2026). «Записали» с временем в самом письме, равным тому, о
  * котором просили (`exact`), — тоже само (`OnInsurerReply::signingBooked`, 01.12.2026, владелец по Z691/046/01866/26: «как только
@@ -27,7 +29,7 @@ final class SigningReply
     /** @param  list<Carbon>  $slots */
     /** `exact` — время «записали» названо в самом письме поставщика, а не выведено из нашего письма. `asked` — о каком просили. */
     private function __construct(public readonly string $kind, public readonly Message $message, public readonly ?Carbon $at = null, public readonly array $slots = [],
-        public readonly bool $exact = false, public readonly ?Carbon $asked = null) {}
+        public readonly bool $exact = false, public readonly ?Carbon $asked = null, public readonly ?Carbon $day = null) {}
 
     public static function of(Deal $deal): ?self
     {
@@ -53,6 +55,10 @@ final class SigningReply
         $ours = $letters->filter(fn (Message $m) => $m->direction === Direction::Out && $m->date_at < $last->date_at)->last();
         $asked = ($ours ? self::date(self::own($ours), $base) : null) ?? $deal->signing_at?->copy()->timezone('Europe/Moscow')
             ?? Signing::days($deal, past: true)?->first() ?? Signing::wish($deal, past: true)?->first();
+        // День, о котором и просили, — не «другой»: нужно время, решает сотрудник.
+        if (($day = self::nearestDay($text, $base)) && ! self::offered($text, $base) && ! Signing::days($deal, past: true)?->contains(fn (Carbon $d) => $d->isSameDay($day))) {
+            return new self('day', $last, day: $day);
+        }
         if (preg_match('/никто\s+не\s+просил|не\s+записан|записи\s+нет|не\s+смогли\s+записать/u', $text)) {
             return new self('none', $last);
         }
@@ -106,6 +112,30 @@ final class SigningReply
 
         return array_values(array_filter(array_map(fn ($x) => (int) $x[1] >= 7 && (int) $x[1] <= 21
             ? Carbon::create($day->year, $day->month, $day->day, (int) $x[1], (int) $x[2], 0, 'Europe/Moscow') : null, $h)));
+    }
+
+    private const WEEKDAYS = ['понедельник' => 1, 'вторник' => 2, 'сред' => 3, 'четверг' => 4, 'пятниц' => 5];
+
+    /**
+     * «Ближайшая запись только на завтра», «Ближайшая запись на среду» (Альфа, 14.12 и 24.12.2026) — день без часов, от дня письма. Есть
+     * время («только пятница: 12:00, 13:00»), «записали» или день уже прошёл — null.
+     */
+    public static function nearestDay(string $text, Carbon $base): ?Carbon
+    {
+        if (preg_match(self::BOOKED, $text) || preg_match('/\d{1,2}:\d{2}/u', $text)
+            || ! preg_match('/ближайш\w*\s+(?:свободн\w*\s+)?(?:запись|время|дата|день|окно)[^.!?\n]{0,20}?(послезавтра|завтра|понедельник|вторник|сред[уа]|четверг|пятниц[уа]|\d{1,2}(?:\.\d{1,2}(?:\.\d{2,4})?|\s*(?:-?го\s+)?числ))/u', $text, $m)) {
+            return null;
+        }
+        $from = $base->copy()->timezone('Europe/Moscow')->startOfDay();
+        $week = collect(self::WEEKDAYS)->first(fn (int $n, string $word) => str_starts_with($m[1], $word));
+        $day = match (true) {
+            $m[1] === 'завтра' => $from->copy()->addDay(),
+            $m[1] === 'послезавтра' => $from->copy()->addDays(2),
+            $week !== null => $from->copy()->addDays((($week - $from->dayOfWeekIso + 6) % 7) + 1),
+            default => self::date($m[1], $base),
+        };
+
+        return $day && $day->gte(now('Europe/Moscow')->startOfDay()) ? $day : null;
     }
 
     /** Своё письма без шапки цитаты («Исходное письмо, 12.11.2026 13:32, …», «From: … Sent: …») — её дата не наша. */
@@ -173,6 +203,7 @@ final class SigningReply
         return match ($this->kind) {
             'booked' => $this->at ? 'Записали на '.Signing::short($this->at) : 'Записали, время не названо',
             'slots' => 'Предлагают '.$this->slots[0]->format('d.m').': '.implode(', ', array_map(fn (Carbon $s) => $s->format('G:i'), $this->slots)),
+            'day' => 'Ближайшая запись '.$this->day->locale('ru')->isoFormat('dd').' '.$this->day->format('d.m'),
             default => 'Не записали',
         };
     }

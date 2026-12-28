@@ -92,6 +92,8 @@ final class OnInsurerReply
         $e->live && $this->contractSigned($deal->fresh(['offer.vendor']), $message);
         // «На 12:00 занято, можем на 13:00» — «Поставщик предложил другое время» сам, менеджера спрашивают (01.12.2026).
         $e->live && $this->signingSlots($deal->fresh(['offer.vendor']), $message);
+        // «Ближайшая запись только на завтра» — то же, но день без часов (28.12.2026).
+        $e->live && $this->signingDay($deal->fresh(['offer.vendor']), $message);
         // «Записали 03.12 в 14:00» на то время, о котором просили, — «Запись подтверждена» сама, менеджеру — шаг «Подписание» (01.12.2026).
         $e->live && $this->signingBooked($deal->fresh(['offer.vendor']), $message);
         // Поставщик по комиссии дал контакт, у кого забирать, — менеджеру сам, только контакт (30.11.2026, `ShowContactFromLetter`).
@@ -155,6 +157,30 @@ final class OnInsurerReply
             return true;
         } catch (\Throwable $err) {
             \Illuminate\Support\Facades\Log::warning('Другое время по письму не прошло шаг', ['deal' => $deal->id, 'error' => $err->getMessage()]);
+
+            return false;
+        }
+    }
+
+    /** Назвали только день (`SigningReply` `day`, 28.12.2026) — менеджера спрашивают о дне от него (`OfferSigningDay`), разбор снимается. */
+    public function signingDay(Deal $deal, Message $message): bool
+    {
+        if (! $deal->isActive() || ! ($reply = \App\Offers\SigningReply::of($deal)) || $reply->kind !== 'day' || $reply->message->id !== $message->id) {
+            return false;
+        }
+        $exit = $deal->offer->unsetRelation('positions')->position(Track::Sale)?->stage?->loadedExits()->first(fn (Outcome $x) => \App\Offers\Signing::slotsExit($x));
+        if (! $exit) {
+            return false;
+        }
+        try {
+            app(ReadSettled::class)->byLetter($message, fn () => app(\App\Offers\Actions\OfferSigningDay::class)($deal, $exit, Robot::user(), $reply->day,
+                'по письму поставщика '.($message->date_at ?? now())->format('d.m')));
+            ReplyReview::settle($deal, $message);
+            Disclose::publish($deal);
+
+            return true;
+        } catch (\Throwable $err) {
+            \Illuminate\Support\Facades\Log::warning('Ближайший день по письму не прошёл шаг', ['deal' => $deal->id, 'error' => $err->getMessage()]);
 
             return false;
         }

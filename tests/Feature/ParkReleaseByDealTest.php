@@ -151,6 +151,49 @@ class ParkReleaseByDealTest extends TestCase
         $this->assertSame(\App\Offers\DealState::Done, $deal->fresh()->state);
     }
 
+    /** Выдали, пока сделка стояла на «Записи» (28.12.2026, Polo 0328/046/01192/26), — договор подписан, шаги и просьбы позади. */
+    public function test_release_before_signing_step_passes_signing(): void
+    {
+        [$offer, $deal, $vehicle] = $this->deal();
+        $this->paid($offer, $deal);
+        foreach (['Договор готов', 'Время согласовано'] as $label) {
+            $o = $offer->fresh();
+            $exit = $o->stage()->exits->first(fn ($e) => $e->label === $label);
+            app(TakeExit::class)($o, $exit, $exit->actor, $exit->actor === Actor::Manager ? $this->manager : $this->admin);
+        }
+        $this->assertSame('Запись на подписание', $offer->fresh()->stage()->name);
+        app(Release::class)($vehicle->fresh(), $this->keeper, now(), to: \App\Park\ReleasedTo::Buyer, qr: ['without' => 'Нет QR']);
+        $this->assertSame('Оплата подбора', $offer->fresh()->stage()->name);
+        $this->assertNotNull($deal->fresh()->contract_signed_at);
+        $this->assertFalse(\App\Offers\Signing::wishDue($deal->fresh()));
+        $this->assertSame(0, \App\Offers\ParkHanded::unpaid()->count());
+    }
+
+    /** Выдали без нашей оплаты — проверить, кто купил; оплата подтвердилась позже — о дне подписания уже не спрашиваем (0790/046/09216/26). */
+    public function test_release_without_payment_asks_staff_then_payment_skips_signing(): void
+    {
+        [$offer, $deal, $vehicle] = $this->deal();
+        app(Release::class)($vehicle->fresh(), $this->keeper, now()->addMinute(), to: \App\Park\ReleasedTo::Buyer, qr: ['without' => 'Нет QR']);
+        $position = $offer->fresh()->position(Track::Sale);
+        $this->assertTrue($position->needsUs());
+        $this->assertSame('handed-unpaid', $position->todo()['key']);
+        $this->assertSame(1, \App\Workflow\Position::query()->needsUs()->where('offer_id', $offer->id)->count());
+
+        $this->paid($offer, $deal);
+        $this->assertSame('Оплата подбора', $offer->fresh()->stage()->name);
+        $this->assertSame(0, $deal->fresh()->openRequirement()->whereHas('stage', fn ($q) => $q->where('name', 'Время подписания'))->count());
+        $this->assertNull($offer->fresh()->position(Track::Sale)->handedUnpaid());
+    }
+
+    /** Выдали поставщику, а не покупателю, — не подписание. */
+    public function test_release_to_vendor_is_not_signing(): void
+    {
+        [$offer, $deal, $vehicle] = $this->deal();
+        $this->paid($offer, $deal);
+        app(Release::class)($vehicle->fresh(), $this->keeper, now(), to: \App\Park\ReleasedTo::Vendor, qr: ['without' => 'Забрал поставщик']);
+        $this->assertSame('Подготовка договора', $offer->fresh()->stage()->name);
+    }
+
     /** Ответы Альфы на запись (тексты с прода): «есть на 13.11 11,12,13» → наше «13:00» → «записали» — запись на 13.11 13:00. */
     public function test_signing_reply_booked_from_our_answer(): void
     {

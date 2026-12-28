@@ -2,11 +2,13 @@
 
 namespace App\Offers;
 
+use App\Billing\WorkDays;
 use App\Mail\LetterPrompt;
 use App\Mail\Template;
 use App\Users\User;
 use App\Workflow\Actor;
 use App\Workflow\Outcome;
+use App\Workflow\Position;
 use App\Workflow\Stage;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -258,7 +260,9 @@ final class Signing
     public static function wishDue(Deal $deal): bool
     {
         // Не в Москве — без записи, дня нет (11.12.2026, смена города после вопроса).
-        return $deal->signing_asked_at !== null && ! self::named($deal) && $deal->signing_at === null && $deal->isActive() && $deal->signsByAppointment();
+        // Договор уже подписан (письмом поставщика, выдачей ТС) — дня не ждём (28.12.2026: вопрос висел и после подписания).
+        return $deal->signing_asked_at !== null && ! self::named($deal) && $deal->signing_at === null && $deal->isActive() && ! $deal->contractSigned()
+            && $deal->signsByAppointment();
     }
 
     /**
@@ -381,15 +385,30 @@ final class Signing
     public static function workdays(Deal $deal, int $count = 5): Collection
     {
         $office = self::office($deal);
-        $day = now('Europe/Moscow')->startOfDay();
+        $nearest = self::nearest($deal->offer?->position());
+        $day = $nearest?->copy() ?? now('Europe/Moscow')->startOfDay();
         $out = collect();
-        for ($i = 0; $out->count() < $count && $i < 21; $i++, $day->addDay()) {
-            if (in_array($day->dayOfWeekIso, $office['days'], true) && ($i > 0 || self::todayTimes($deal)->isNotEmpty())) {
+        for ($i = 0; $out->count() < $count && $i < 28; $i++, $day->addDay()) {
+            // День, что назвал сам поставщик, предлагаем и в праздник: он в этот день работает.
+            $open = $nearest?->isSameDay($day) || (in_array($day->dayOfWeekIso, $office['days'], true) && ! WorkDays::holiday($day));
+            if ($open && (! $day->isToday() || self::todayTimes($deal)->isNotEmpty())) {
                 $out->push($day->copy());
             }
         }
 
         return $out;
+    }
+
+    /**
+     * Ближайшая запись поставщика — днём без часов («Ближайшая запись только на завтра», 28.12.2026, `SigningReply` `day`): лежит у
+     * позиции «Времени подписания» (`OfferSigningDay`), раньше неё дни не предлагаем. Прошла или шаг другой — null.
+     */
+    public static function nearest(?Position $position): ?Carbon
+    {
+        $day = $position?->payload['nearest'] ?? null;
+        $day = $day ? Carbon::createFromFormat('!Y-m-d', (string) $day, 'Europe/Moscow') : null;
+
+        return $day && $day->gte(now('Europe/Moscow')->startOfDay()) ? $day : null;
     }
 
     /** Часы филиала, что сегодня ещё впереди: начало слота не раньше, чем через час. @return Collection<int, Carbon> */

@@ -84,7 +84,7 @@ final class Deals
             str_starts_with($key, 'gap:paid') => Kind::MoneyIn,
             str_starts_with($key, 'gap:') => Kind::Bill,
             str_starts_with($key, 'stage:Проверка оплаты подбора') => Kind::FeeCheck,
-            str_starts_with($key, 'stage:Проверка оплаты') => Kind::PayCheck,
+            str_starts_with($key, 'stage:Проверка оплаты') || $key === 'handed-unpaid' => Kind::PayCheck,
             // «Приложить подписанный договор» у гаража «Себе» — тоже договор (22.12.2026: стояло «Шагом без своего дела»).
             str_starts_with($key, 'contract') || $key === 'stage:Подписанный договор' => Kind::Contract,
             $key === 'contact' => Kind::Contact,

@@ -9,6 +9,7 @@ use App\Logistics\Events\TransportMoved;
 use App\Logistics\Events\TransportRequested;
 use App\Logistics\Point;
 use App\Notifications\YourTurnNotice;
+use App\Offers\Actions\MarkContractSigned;
 use App\Offers\CarPlace;
 use App\Offers\Deal;
 use App\Offers\Handover;
@@ -174,6 +175,10 @@ final class SyncHandover
     /** Выдали с нашей парковки менеджеру сделки (13.11.2026, `SyncOffer::released`): вывоза нет — шаг получения проходит так. */
     public function handedFromPark(Deal $deal, User $by): void
     {
+        // Раньше «Подписания» — на подготовке договора, выборе времени, записи — тоже (28.12.2026: из десяти таких выдач сдвинулась одна).
+        if (MarkContractSigned::byRelease($deal)) {
+            return;
+        }
         $offer = $deal->offer->unsetRelation('positions');
         $stage = $offer->position(Track::Sale)?->stage;
         // Альфа: машину выдают у нас только после подписания ДКП (13.11.2026, X6 № 2610041185 — «ТС передаётся покупателю при

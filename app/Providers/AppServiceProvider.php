@@ -70,6 +70,7 @@ use App\Offers\Listeners\MarkSupplierLetterWait;
 use App\Offers\Listeners\OnInsurerReply;
 use App\Offers\Listeners\OpenOriginals;
 use App\Offers\Listeners\RetractWhenGone;
+use App\Offers\Listeners\SignedOnRelease;
 use App\Offers\Listeners\SkipSigningBooking;
 use App\Offers\Listeners\SyncHandover;
 use App\Offers\Listeners\SyncManagerDone;
@@ -179,6 +180,8 @@ class AppServiceProvider extends ServiceProvider
         foreach (self::PLAIN_COMPONENTS as $plain) {
             $blaze->add(resource_path("views/components/{$plain}.blade.php"), compile: false);
         }
+        // Первым: ТС уже выдали — подписание позади, шаги проходятся (28.12.2026, `Offers\ParkHanded`).
+        Event::subscribe(SignedOnRelease::class);
         // До `Notify`: «Время подписания», названное заранее, проходит само — «Ваш ход» по нему не уходит.
         Event::subscribe(ApplySigningWish::class);
         // До `Notify`: подписание не в Москве — «Время подписания» и запись проходятся сразу (25.11.2026).

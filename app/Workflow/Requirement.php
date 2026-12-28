@@ -7,6 +7,7 @@ use App\Chats\Message;
 use App\Chats\StepAsk;
 use App\Offers\Deal;
 use App\Offers\Offer;
+use App\Offers\Signing;
 use App\Support\Ago;
 use App\Support\FastAttributes;
 use App\Users\User;
@@ -174,7 +175,10 @@ class Requirement extends Model implements HasMedia
             'deal_id' => $deal->id,
             'stage_id' => $stage->id,
             'user_id' => $deal->buyer_id,
-            'title' => $stage->managerTitle($deal),
+            // Поставщик назвал только день ближайшей записи (28.12.2026, `Signing::nearest`) — он в самом вопросе.
+            'title' => ($day = Signing::nearest($position))
+                ? 'Ближайшая запись '.$day->locale('ru')->isoFormat('dd').' '.$day->format('d.m').', какой день подойдёт?'
+                : $stage->managerTitle($deal),
             // Гаражная сделка цены не называла: «по цене подтверждения» (до 16.11.2026 — «по Вашей цене») ей не про неё.
             'text' => $deal->isGarage() ? preg_replace('/ по (Вашей цене|цене подтверждения)/u', '', (string) $stage->managerText()) ?: null : $stage->managerText(),
             'asks' => $stage->asks,

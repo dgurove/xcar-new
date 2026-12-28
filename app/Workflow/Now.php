@@ -134,6 +134,7 @@ final class Now
             $this->todo === 'contract:check' => $title,
             in_array($this->todo, ['contract:unread', 'gap:unread'], true) => 'Внести данные покупателя',
             str_starts_with($this->todo, 'contract:') => 'Отправить договор',
+            $this->todo === 'handed-unpaid' => 'Проверить, кто купил ТС',
             $this->todo === 'verify:files' => 'Заполнить реквизиты из файлов',
             $this->todo === 'verify' => 'Проверить реквизиты',
             $this->todo === 'ask-consent' => 'Спросить менеджера',

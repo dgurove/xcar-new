@@ -19,6 +19,7 @@ use App\Offers\ExtraAsk;
 use App\Offers\ExtraWant;
 use App\Offers\Offer;
 use App\Offers\OfferEventType;
+use App\Offers\ParkHanded;
 use App\Offers\PaymentCheck;
 use App\Offers\LetterTopic;
 use App\Offers\ReplyReview;
@@ -186,13 +187,19 @@ class Position extends Model
         if ($ask = $this->extraAsk()) {
             return in_array($ask->phase(), [ExtraAsk::SHOW, ExtraAsk::WANTED], true) || $this->repricePending() || $this->priceAskLate() !== null || $this->priceOffered() !== null
                 || $this->replyPending() !== null || $this->repriceUnanswered() !== null || $this->moneyArrived() !== null || $this->pickupLetter() !== null
-                || $this->contactDue() !== null || $this->paymentClaimed() !== null;
+                || $this->contactDue() !== null || $this->paymentClaimed() !== null || $this->handedUnpaid() !== null;
         }
 
         return ($this->waitsFor() === WaitsFor::Us && ! $this->carried()) || in_array($this->letterStatus(), ['unsent', 'failed', 'bounced', 'replied'], true)
             || $this->consentLate() || $this->repricePending() || $this->priceAskLate() !== null || $this->priceOffered() !== null || $this->replyPending() !== null
             || $this->repriceUnanswered() !== null || $this->moneyArrived() !== null || $this->pickupLetter() !== null || $this->contactDue() !== null
-            || $this->paymentClaimed() !== null;
+            || $this->paymentClaimed() !== null || $this->handedUnpaid() !== null;
+    }
+
+    /** ТС выдали с нашей парковки, а оплаты поставщику нет (28.12.2026, `Offers\ParkHanded`): когда выдали. */
+    public function handedUnpaid(): ?Carbon
+    {
+        return $this->track === Track::Sale ? ParkHanded::unpaid()->get($this->offer_id) : null;
     }
 
     /**
@@ -453,6 +460,12 @@ class Position extends Model
 
         if ($at = $this->replyPending()) {
             return $this->replyTodo($todo, $at);
+        }
+
+        // Выдана с нашей парковки, а поставщику никто не платил (28.12.2026, `ParkHanded`): купил, похоже, другой — проверить и закрыть.
+        if ($at = $this->handedUnpaid()) {
+            return $todo('handed-unpaid', 'Проверить, кто купил ТС', 1, $at, ['label' => 'Открыть', 'href' => '/offers/'.$offer->number])
+                + ['task' => 'ТС выдана '.$at->format('d.m').' без оплаты, проверить, кто купил'];
         }
 
         // Счёт и покупатель — дело шага: после письма поставщика (22.12.2026, дела по очереди — `Tasks\Kind::turn`).
@@ -836,6 +849,7 @@ class Position extends Model
             and '.PickupLetters::DUE_SQL.")
         or (offer_positions.track = 'sale' and ".ContactDue::DUE_SQL.")
         or (offer_positions.track = 'sale' and ".PaymentCheck::DUE_SQL.")
+        or (offer_positions.track = 'sale' and ".ParkHanded::DUE_SQL.")
         or (offer_positions.track = 'sale' and exists (select 1 from reprice_asks a join deals d on d.id = a.deal_id
             where a.offer_id = offer_positions.offer_id and a.state in ('pending', 'countered') and a.due_at < now() and ".Deal::ACTIVE_D."))
         or (offer_positions.track = 'sale' and exists (select 1 from reprice_asks a join deals d on d.id = a.deal_id

@@ -158,6 +158,8 @@
     if ($checking) {
         $moves = collect();
     }
+    // Выдана с нашей парковки, а поставщику никто не платил (28.12.2026, `Offers\ParkHanded`): шаг говорит это первым, исходы остаются.
+    $handed = $deal?->isActive() && ! $checking && auth()->user()?->canEditDeals() ? $position->handedUnpaid() : null;
     // Гаражная ещё не продана, а шаг уже «Проверка оплаты» (22.12.2026) — проверять нечего (`Position::todo`), кнопок нет.
     $unsold = $deal && $stage->isOurPayCheck() && $deal->sellsFromGarage($stage);
     if ($unsold) {
@@ -529,10 +531,10 @@
                     @if ($letterInside)<x-route.reply-letter :now="$now" :offer="$offer" :deal="$deal" inside class="mt-2 mb-1"/>@endif
                     <x-route.who :position="$position" :offer="$offer" :deal="$deal" :named="! $compact" :one="$appt" :told="$letterInside"
                         :merged="$deal?->isActive() && $deal->buyer_id && $position->track === \App\Workflow\Track::Sale && auth()->user()?->canEditDeals()"
-                        :head="$unsold ? 'Ещё не продана' : ($approvalOpen ? 'Ждём согласования' : ($checking ? 'Менеджер сообщил об оплате' : ($signedTurn ? ($signedCame ? 'Подписанный договор пришёл' : 'Ждём подписанный договор') : null)))"
-                        :mark="$approvalOpen || $unsold ? 'wait' : ($checking || $signedCame ? 'check' : null)" :bare="$approvalOpen || $checking || $signedCame || $unsold" :calm="$approvalOpen || $checking || $unsold"
-                        :state="($headSince = $approvalOpen?->created_at ?? $checking?->created_at) ? new \Illuminate\Support\HtmlString('<span class=\'nums\' data-controller=\'timer\' data-timer-since-value=\''.$headSince->toIso8601String().'\' data-timer-coarse-value=\'true\'></span>')
-                            : ($signedCame ? \App\Support\Ago::html(\App\Offers\Documents\SignedContractPdf::at($deal), true, words: false) : null)">
+                        :head="$handed ? 'ТС выдана, оплаты нет' : ($unsold ? 'Ещё не продана' : ($approvalOpen ? 'Ждём согласования' : ($checking ? 'Менеджер сообщил об оплате' : ($signedTurn ? ($signedCame ? 'Подписанный договор пришёл' : 'Ждём подписанный договор') : null))))"
+                        :mark="$handed ? 'check' : ($approvalOpen || $unsold ? 'wait' : ($checking || $signedCame ? 'check' : null))" :bare="$handed || $approvalOpen || $checking || $signedCame || $unsold" :calm="$handed || $approvalOpen || $checking || $unsold"
+                        :state="$handed ? \App\Support\Ago::day($handed) : (($headSince = $approvalOpen?->created_at ?? $checking?->created_at) ? new \Illuminate\Support\HtmlString('<span class=\'nums\' data-controller=\'timer\' data-timer-since-value=\''.$headSince->toIso8601String().'\' data-timer-coarse-value=\'true\'></span>')
+                            : ($signedCame ? \App\Support\Ago::html(\App\Offers\Documents\SignedContractPdf::at($deal), true, words: false) : null))">
                         {{-- Ждём согласования «Беру в работу» за менеджера (07.12.2026, `Offers\TakeApprovals`) — главной строкой шага. --}}
                         @if ($newPrice)
                             <x-slot:rows><x-offer.new-price :offer="$offer" part="rows"/></x-slot:rows>
@@ -564,6 +566,9 @@
                                 $tabKey = $compact && $deal?->contract?->buyer && $now ? $now->todo : '';
                                 $tabFrom = $tabKey === 'verify' ? (string) (\App\Offers\DealTabs::rows(collect([$deal]))->first()['todo']['from'] ?? '') : '';
                             @endphp
+                            @if ($handed)
+                                <button type="button" class="btn btn-s btn-danger" data-controller="emit" data-action="emit#send" data-emit-event-param="declined:open">Закрыть сделку…</button>
+                            @endif
                             @if ($tabKey === 'verify:files')
                                 <x-deal.buyer-check :deal="$deal" then="" button="Заполнить реквизиты из файлов" lead class="step-main order-first"/>
                             @elseif ($tabKey === 'verify' && $tabFrom !== 'letter:requisites' && ! $contractStep)

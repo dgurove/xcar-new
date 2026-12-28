@@ -184,6 +184,37 @@ class SigningRescheduleTest extends TestCase
         $this->assertSame('2026-12-02 14:00', $reply->at->format('Y-m-d H:i'));
     }
 
+    /** «Ближайшая запись только на завтра» — день без часов (28.12.2026, Polo): менеджера спрашивают о дне не раньше него. */
+    public function test_nearest_day_asks_manager_from_that_day(): void
+    {
+        $base = now();
+        foreach (['Ближайшая запись на среду.' => 3, 'Ближайшая запись на четверг.' => 4, 'Сегодня записи нет, ближайшая запись в пятницу' => 5] as $text => $iso) {
+            $this->assertSame($iso, SigningReply::nearestDay(mb_strtolower($text), $base)?->dayOfWeekIso, $text);
+        }
+        foreach (['Записали на среду', 'На завтра времени нет.', 'Ближайшая запись на пятницу: 12:00, 13:00', 'Пропуск только завтра'] as $text) {
+            $this->assertNull(SigningReply::nearestDay(mb_strtolower($text), $base), $text);
+        }
+        $deal = $this->deal();
+        app(SaveSigningWish::class)($deal, $this->manager, ['2026-12-02']);
+        $this->sent($deal);
+        Carbon::setTestNow(\Illuminate\Support\Carbon::parse('2026-12-02 14:27'));
+        $letter = $this->letter($deal, "Добрый день. Ближайшая запись только на завтра .\nС уважением, Фартушняк Дарья", now());
+        OnInsurerReply::queue($deal->fresh(), $letter);
+        InsurerReplied::dispatch($deal->fresh(), $letter);
+        $this->assertSame('Время подписания', $this->stageName($deal));
+        $this->assertSame('Ближайшая запись чт 03.12, какой день подойдёт?', $deal->fresh()->openRequirement?->title);
+        $this->assertSame('2026-12-03', \App\Offers\Signing::workdays($deal->fresh())->first()->toDateString());
+        // Новый год: 31.12–10.01 — выходные (перенос Правительства), дня в праздник не предлагаем.
+        $was = now();
+        Carbon::setTestNow(Carbon::parse('2026-12-28 10:00', 'Europe/Moscow'));
+        $this->assertSame(['2026-12-28', '2026-12-29', '2026-12-30', '2027-01-11', '2027-01-12'],
+            \App\Offers\Signing::workdays($deal->fresh())->map->toDateString()->all());
+        Carbon::setTestNow($was);
+        $this->assertFalse(ReplyReview::pending()->where('message_id', $letter->id)->exists());
+        app(SaveSigningWish::class)($deal->fresh(), $this->manager, ['2026-12-04']);
+        $this->assertSame('Запись на подписание', $this->stageName($deal));
+    }
+
     /**
      * «Записали 03.12 в 14:00» на то время, о котором просили, — «Запись подтверждена» сама, разбора нет (01.12.2026, владелец по
      * Z691/046/01866/26: «как только подтвердили — сразу менеджеру; только если не уверены — спрашивать нас»). Другое время или без
