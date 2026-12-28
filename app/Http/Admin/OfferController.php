@@ -1925,22 +1925,16 @@ class OfferController
     {
         $data = $request->validate(['offer' => ['nullable', 'integer'], 'offers' => ['nullable', 'array', 'max:500'], 'offers.*' => ['integer'],
             'asking_price' => ['nullable', 'string', 'max:20'], 'floor_price' => ['nullable', 'string', 'max:20'], 'whole' => ['boolean']]);
-        $admin = $request->user()->canManageCrm();
         if (filled($data['offers'] ?? null)) {
-            abort_unless($admin, 403);
             $risky = PriceGuard::risky(Offer::whereIn('number', $data['offers'])->get());
 
             return response()->json(['warnings' => $risky->map(fn ($r) => ['name' => $r['offer']->titleWithYear(), 'title' => $r['title'], 'text' => $r['text'], 'block' => $r['tone'] === 'below'])->all()]);
         }
         $offer = Offer::where('number', $data['offer'] ?? 0)->firstOrFail();
         $prices = collect(['asking_price', 'floor_price'])->filter(fn ($k) => $request->has($k))->mapWithKeys(fn ($k) => [$k => Money::rubles($data[$k] ?? null) ?: null])->all();
-        abort_unless($admin || $request->user()->canEditDeals() || $offer->isEditableBy($request->user()), 404);
-        if (! $admin) {
-            unset($prices['asking_price']);
-        }
-        $check = ! $admin ? null : ($request->boolean('whole')
+        $check = $request->boolean('whole')
             ? Margin::asking($prices['asking_price'] ?? $offer->asking_price, $prices['floor_price'] ?? $offer->floor_price)
-            : PriceGuard::after($offer, $prices));
+            : PriceGuard::after($offer, $prices);
 
         return response()->json(['warnings' => $check ? [['name' => $offer->titleWithYear(), 'title' => $check['title'], 'text' => $check['text'], 'block' => $check['tone'] === 'below']] : [],
             'markdown' => Markdown::question($offer, $prices, $request->boolean('whole'))]);

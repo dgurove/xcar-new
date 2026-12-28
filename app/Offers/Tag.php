@@ -25,6 +25,12 @@ class Tag extends Model
         return in_array(preg_replace('/\s+/u', ' ', mb_strtolower(trim((string) $name))), ['с ндс', 'без ндс'], true);
     }
 
+    /** Не заводится меткой и с ТС снимается: НДС и «Уценка» — её ставит цена продажи (`Offers\Markdown`, 28.12.2026; ручная с 20.10 стояла рядом с ней второй). */
+    public static function isBuiltIn(mixed $name): bool
+    {
+        return self::isVat($name) || mb_strtolower(trim((string) $name)) === 'уценка';
+    }
+
     /** Вендоры, чьим предложениям метка ставится сама (11.10.2026, `VendorTags`). */
     public function vendors(): BelongsToMany
     {

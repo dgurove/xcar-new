@@ -160,8 +160,8 @@ class Offer extends Model
                 $o->supplier_vat_ask = null;
             }
             // Метки «С НДС» нет (26.12.2026, владелец) — НДС пишется словом у цены (`vatWord`): откуда бы ни взялась — отбрасываем.
-            if ($o->tags && array_filter($o->tags, Tag::isVat(...))) {
-                $o->tags = array_values(array_filter($o->tags, fn ($t) => ! Tag::isVat($t)));
+            if ($o->tags && array_filter($o->tags, Tag::isBuiltIn(...))) {
+                $o->tags = array_values(array_filter($o->tags, fn ($t) => ! Tag::isBuiltIn($t)));
             }
         });
         // `opened_at` — вычисленное каталогом (`CatalogQuery::openedAtSql`), колонки нет: в запись не уходит.

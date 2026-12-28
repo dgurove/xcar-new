@@ -94,21 +94,6 @@ final class OfferValuationController
         return view('admin.offers.valuation-history', compact('runs', 'vendors'));
     }
 
-    /** Вопрос «Установить метку „Уценка“?» до сохранения пачки (28.12.2026, `Offers\Markdown`): одна — цены, несколько — сколько ТС. */
-    public function lowered(Request $request)
-    {
-        $data = $request->validate(['token' => ['required', 'string'], 'offers' => ['array'], 'offers.*' => ['integer'], 'keep' => ['array'], 'keep.*' => ['in:keep,overwrite']]);
-        $saved = Cache::get("valuation:{$data['token']}");
-        $rows = $saved && $saved['user'] === $request->user()->id
-            ? ApplyValuations::lowered($request->user(), $saved, array_map('intval', $data['offers'] ?? []), $data['keep'] ?? []) : [];
-
-        return response()->json(['text' => match (count($rows)) {
-            0 => null,
-            1 => $rows[0]['name']."\n".$rows[0]['text'],
-            default => 'Закупочная снижается у '.count($rows).' ТС',
-        }]);
-    }
-
     public function apply(Request $request, ApplyValuations $apply)
     {
         $data = $request->validate(['token' => ['required', 'string'], 'offers' => ['array'], 'offers.*' => ['integer'], 'keep' => ['array'], 'keep.*' => ['in:keep,overwrite'],

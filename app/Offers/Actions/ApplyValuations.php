@@ -9,7 +9,6 @@ use App\Cars\Vin\Vin;
 use App\Offers\Intake\DraftSource;
 use App\Offers\Intake\OpenDraft;
 use App\Offers\Jobs\ImportMigtorgLot;
-use App\Offers\Markdown;
 use App\Offers\Offer;
 use App\Offers\Pricing;
 use App\Offers\ValuationRun;
@@ -153,19 +152,6 @@ final class ApplyValuations
         }
 
         return $set;
-    }
-
-    /**
-     * У кого закупочная станет ниже — вопрос про метку «Уценка» до сохранения, один на пачку (28.12.2026, `Markdown`): «Название» и строка
-     * цен. @return list<array{name: string, text: string}>
-     */
-    public static function lowered(User $user, array $saved, array $ids, array $keep = []): array
-    {
-        $ids = array_values(array_intersect($ids, array_keys($saved['amounts'])));
-
-        return Offer::query()->inCrm($user)->whereKey($ids)->get()
-            ->map(fn (Offer $o) => ($text = Markdown::question($o, self::prices($o, $saved, $keep))) ? ['name' => $o->titleWithYear(), 'text' => $text] : null)
-            ->filter()->values()->all();
     }
 
     /**

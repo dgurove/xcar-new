@@ -78,7 +78,7 @@ class TagController
     {
         return $request->validate([
             'name' => ['required', 'string', 'max:40', Rule::unique('tags', 'name')->ignore($tag),
-                fn (string $key, mixed $value, \Closure $fail) => Tag::isVat($value) && $fail('НДС пишется у цены сам, меткой не заводится')],
+                fn (string $key, mixed $value, \Closure $fail) => Tag::isBuiltIn($value) && $fail(Tag::isVat($value) ? 'НДС пишется у цены сам, меткой не заводится' : '«Уценка» ставится сама, когда снижают цену продажи')],
             'color' => ['required', Rule::in(array_keys(Tag::COLORS))],
         ]);
     }

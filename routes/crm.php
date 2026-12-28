@@ -107,11 +107,7 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
     // «Оценить → Из текста»: оценочные из сообщения — модератору тоже, он ставит закупочную.
     Route::post('/offers/valuations/file', [OfferValuationController::class, 'file'])->middleware('throttle:10,1');
     Route::post('/offers/valuations/preview', [OfferValuationController::class, 'preview']);
-    Route::post('/offers/valuations/lowered', [OfferValuationController::class, 'lowered']);
     Route::post('/offers/valuations', [OfferValuationController::class, 'apply']);
-    // «Точно?» перед ценой под вопросом (02.11.2026, `PriceGuard`) и вопрос про метку «Уценка» (28.12.2026, `Markdown`): форма цены
-    // спрашивает до отправки. Модератору — только про метку: он снижает закупочную, а цену продажи не видит.
-    Route::post('/offers/price-check', [OfferController::class, 'priceCheck'])->middleware('throttle:60,1');
     // История окна (17.11.2026): последние сохранения окна и бота.
     Route::get('/offers/valuations/history', [OfferValuationController::class, 'history']);
     // «Из таблицы Кати» (10.10.2026): номера списком, «Завести» и «Убрать» — только админу.
@@ -456,6 +452,9 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
         Route::post('/offers/{offer}/keep-on-sale', [OfferController::class, 'keepOnSale']);
         // Шаг «Новая цена продажи» (20.12.2026, `SetNewPrice`): цена не ниже закупочной — и снова в продажу.
         Route::post('/offers/{offer}/new-price', [OfferController::class, 'newPrice']);
+        // «Точно?» перед ценой под вопросом (02.11.2026, `PriceGuard`) и вопрос про метку «Уценка» (28.12.2026, `Markdown`): форма цены и
+        // публикация спрашивают до отправки.
+        Route::post('/offers/price-check', [OfferController::class, 'priceCheck'])->middleware('throttle:60,1');
         // Пачкой из «Оцененных» и «Публикации»: галочки строк, `offers[]` — номера.
         Route::post('/offers/schedule', [OfferController::class, 'scheduleMany']);
         Route::post('/offers/unschedule', [OfferController::class, 'unscheduleMany']);

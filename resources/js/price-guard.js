@@ -11,7 +11,7 @@ import { startSending } from './lib/sending';
 // уходит как есть: сервер без согласия не пишет и сам ставит `price_ok` на повтор (ошибка `price_check`).
 //
 // «Установить метку „Уценка“?» (28.12.2026, владелец; `Offers\Markdown`) — тот же запрос отвечает и строкой `markdown`, если новая цена
-// ниже прежней: второй лист после «Точно?». «Да, установить» | «Нет, без метки» уходят полем `markdown`; закрыли лист — цена не
+// продажи ниже прежней: второй лист после «Точно?». «Да, установить» | «Нет, без метки» уходят полем `markdown`; закрыли лист — цена не
 // сохраняется. Режим `markdown` — только этот вопрос («Новая цена продажи»: «Точно?» у неё свой).
 export function priceGuard() {
     window.addEventListener('submit', (event) => {
@@ -94,8 +94,8 @@ async function ask(body, mode, url = '/offers/price-check', agreed = false, chec
     return markdown === null ? false : { markdown };
 }
 
-// Лист «Установить метку „Уценка“?»: '1' — да, '0' — без метки, null — закрыли. Им же пачка «Оценить из текста» (`valuation_controller`).
-export async function askMarkdown(text) {
+// Лист «Установить метку „Уценка“?»: '1' — да, '0' — без метки, null — закрыли.
+async function askMarkdown(text) {
     const answer = await confirmSheet('Установить метку «Уценка»?', {
         text, label: 'Да, установить', alt: { label: 'Нет, без метки' }, only: true, danger: false,
     });

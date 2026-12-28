@@ -60,8 +60,9 @@
             @elseif ($archived)<span class="sm:hidden">в архиве</span>
             @elseif ($bids && !$offer->openFor($user))<span class="sm:hidden">приём закрыт</span>@endif
             @if ($plainEnd && ($price->withFrom() && $price->shown() || $myBid))<span class="line-end sm:hidden">@if ($price->shown() && $price->withFrom())<span>{{ $price::money($price->from) }}</span>@endif{{ "" }}@if ($myBid?->hasPendingCounter())<span class="text-accent-text">контр {{ $price::money($myBid->counter_amount) }}</span>@elseif ($myBid)<span>{{ $myBid->isGarage() ? 'в гараж' : 'ваша '.$price::money($myBid->amount) }}</span>@endif</span><span class="line-break sm:hidden"></span>@endif
-            {{-- На телефоне — только там, где точка другого цвета (срочное, горящее): жёлтая говорит сама, а слово давало третий этаж. --}}
-            @if ($markdown)<span @class(['max-sm:hidden' => $tone === 'markdown'])>уценка</span>@endif
+            {{-- На телефоне — только там, где точка другого цвета (срочное, горящее): жёлтая говорит сама, а слово давало третий этаж.
+                 У слова тогда своя жёлтая точка (28.12.2026, владелец: видны обе отметки). --}}
+            @if ($markdown)<span @class(['whitespace-nowrap', 'max-sm:hidden' => $tone === 'markdown'])>@if ($tone !== 'markdown')<span class="card-tone card-tone--markdown"></span>@endif{{ "" }}уценка</span>@endif
             @if ($city)<x-ui.place class="sm:hidden">{{ $city }}</x-ui.place>@endif
             {{-- Открывал — «просмотрено» (`ReadOffer`); показывает `data-viewed` строки, его же ставит клик (`app.js`). --}}
             @if ($user && ! $archived)<span class="row-viewed">просмотрено</span>@endif

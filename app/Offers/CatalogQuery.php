@@ -316,7 +316,7 @@ final class CatalogQuery
             'urgent' => ! $gallery && $urgent > 0,
             'recommended' => $recommended > 0,
             'ending' => ! $gallery && ! $user?->isBuyer(),
-            // «Уценка» (28.12.2026, `Markdown`) — пока такие есть; покупателю и в галерее нет.
+            // «Уценка» (28.12.2026, `Markdown`) — пока такие есть; гостю и в галерее нет.
             'markdown' => $markdown > 0 && Markdown::shownTo($user, $gallery),
             'favorite' => false,
             default => true,
