@@ -4428,7 +4428,7 @@ html.is-refreshing .load-line { visibility: hidden; }
 .pay-body .row > .row-icon { width: 1.875rem; margin-inline: 0; justify-content: flex-start; }
 .pay-body .row > .row-icon > svg { margin-left: -.0625rem; }
 .pay-body .row .file-icon { margin-inline: 0; }
-.sheet .pay-body .list > * + .row:has(> .row-icon)::after, .sheet .pay-body .list > * + .row:has(> .file-icon)::after { left: 3.125rem; }
+.sheet .pay-body .list > * + .row:has(> .row-icon)::after, .sheet .pay-body .list > * + .row:has(> .file-icon)::after, .sheet .pay-body .list > * + .row:has(> .contents > .file-icon)::after { left: 3.125rem; }
 /* Кнопка под строками — по их краю. */
 :is(.box, .sheet) .list > .send-under, :is(.box, .sheet) .list > .contents > .send-under { padding: .5rem 0 .25rem; }
 .detail-card .box.now-card { background: none; padding: 0; border-radius: 0; }
