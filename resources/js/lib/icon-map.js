@@ -102,7 +102,7 @@ export const ICONS = {
     'price-drop': ['i-chart-line-downtrend-xyaxis-s108', '0 0 30.09 30.09'],
     'purchase': ['i-cart-s106', '0 0 30.66 30.66'],
     'sale': ['i-bag-s94', '0 0 34.57 34.57'],
-    'auction': ['i-hammer-s99', '0 0 32.83 32.83'],
+    'auction': ['i-gavel', '0 0 32 32'],
     'bids': ['i-medal-s94', '0 0 34.57 34.57'],
     'gallery': ['i-photo-on-rectangle-s107', '0 0 30.37 30.37'],
     'interest': ['i-hand-thumbsup-s94', '0 0 34.57 34.57'],

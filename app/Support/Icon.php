@@ -7,7 +7,7 @@ namespace App\Support;
  * месте она менялась везде»). Место вызова называет смысл (`<x-ui.icon name="logistics"/>`, `Icon::Logistics`, в JS `icon('logistics')`),
  * рисунок задан только здесь, в `glyph()`. С 20.12.2026 — SF Symbols (владелец: «все значки на SF Symbols, прям ВСЕ», как в админке
  * dgurov.com), подобраны по смыслу, как у Apple; прежние поштучные выборы (Telegram, Spark, Remix, Fluent) сняты тем же словом.
- * Исключение — виды транспорта (`cat-*`, `car`): в SF их нет, силуэты свои (`Icons::OWN`).
+ * Исключение — виды транспорта (`cat-*`, `car`): в SF их нет, силуэты свои (`Icons::OWN`), там же пузыри чата и молоток аукциона.
  *
  * Новый значок — новый смысл здесь (а не путь в шаблоне), потом `node scripts/sf-symbols.mjs` (докачает символ и вырежет маски в
  * `resources/icons/sf-symbols.json`) и `php artisan icons:build` (пути в `IconGlyphs`, значки для CSS в `resources/css/icons.css`,
@@ -442,7 +442,7 @@ enum Icon: string
             self::PriceDrop => 'chart.line.downtrend.xyaxis',
             self::Purchase => 'cart',
             self::Sale => 'bag',
-            self::Auction => 'hammer',
+            self::Auction => 'gavel',
             self::Interest, self::Approve => 'hand.thumbsup',
             self::Like => 'hand.thumbsup.fill',
             self::Brand, self::Reward, self::Bids => 'medal',
