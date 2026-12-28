@@ -560,19 +560,20 @@ final class CarView
             if (! $this->page && ($noteDeal = $this->garageCar?->deal ?? $this->deal) && blank($noteDeal->notes)) {
                 $work[] = [$emit('deal-note-'.$noteDeal->id, 'Заметка', 'edit')];
             }
-            // Задачи по машине (13–14.12.2026): у сделки и гаража — в «⋯» «Хода сделки» (`x-route.path`), одно место; здесь — только
-            // у машины без хода. Шторки — `admin.car.task-plate`.
+            // «Задача сотруднику» и дела по машине — только в «⋯» «Хода сделки» (`x-task.menu`; 28.12.2026, владелец: «должна быть не в
+            // доп. меню сделки, а в доп. меню хода сделки»; у черновика стояла в обоих). Здесь — передать и отменить уже стоящую, если
+            // хода у машины нет (архив, неразобранное). Шторки — `admin.car.task-plate`.
             $taskItems = [];
-            foreach ($v['dealing'] ? [] : \App\Tasks\Task::open()->where('offer_id', $o->id)->where('kind', '!=', \App\Tasks\Kind::Manager->value)->with('users:id')->get() as $task) {
+            foreach ($v['dealing'] || $this->lanes()['sale'] ? [] : \App\Tasks\Task::open()->where('offer_id', $o->id)->where('kind', '!=', \App\Tasks\Kind::Manager->value)->with('users:id')->get() as $task) {
                 if ($task->passableBy($this->user)) {
                     $taskItems[] = $emit('task-pass-'.$task->id, 'Передать задачу…', 'people');
                 }
                 if ($task->cancellableBy($this->user)) {
-                    $taskItems[] = $emit('task-cancel-'.$task->id, 'Отменить поручение', 'cancel', true);
+                    $taskItems[] = $emit('task-cancel-'.$task->id, 'Отменить задачу', 'cancel', true);
                 }
             }
-            if (! $v['dealing']) {
-                $work[] = [...$taskItems, $emit('task-new-'.$n, 'Поручить…', 'person')];
+            if ($taskItems) {
+                $work[] = $taskItems;
             }
         }
 

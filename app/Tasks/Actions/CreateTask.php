@@ -15,7 +15,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
- * «Поручить» (13.12.2026): задача руками — что сделать, кому (одному, 27.12.2026), срок (по
+ * «Задача сотруднику» (13.12.2026): задача руками — что сделать, кому (одному, 27.12.2026), срок (по
  * умолчанию сегодня к 19:00, после 17:00 — завтра к 12:00), машина — если поручили из её окна. Исполнителям — пуш.
  */
 final class CreateTask
@@ -37,7 +37,7 @@ final class CreateTask
             'author_id' => $by->id,
         ]);
         $task->users()->sync($userIds);
-        $offer?->log(OfferEventType::Note, $by, ['text' => 'Поручение «'.$task->title.'», делает '.User::whereIn('id', $userIds)->pluck('name')->implode(', ')]);
+        $offer?->log(OfferEventType::Note, $by, ['text' => 'Задача сотруднику «'.$task->title.'», делает '.User::whereIn('id', $userIds)->pluck('name')->implode(', ')]);
         Sync::touched(array_values(array_unique([...$userIds, $by->id])));
         $to = User::whereIn('id', $userIds)->where('id', '!=', $by->id)->get();
         if ($to->isNotEmpty() && ! Sync::$silent) {

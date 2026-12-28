@@ -27,7 +27,7 @@
     // Деньги сделки на этапах оплаты; её же ветка решает, какие кнопки видны (гараж «платим мы» — гаражные).
     $deal = $offer->deal?->isActive() ? $offer->deal : null;
     // Задачи сотрудников по машине (14.12.2026, владелец выбрал макет: блока задач над ходом нет): кто делает и сколько висит —
-    // справа у текущего шага (`x-task.owner`), «Передать задачу…», «Поручить…», поручение — в «⋯» шага. Дела менеджера — строкой
+    // справа у текущего шага (`x-task.owner`), «Передать задачу…», «Задача сотруднику» — в «⋯» шага. Дела менеджера — строкой
     // «Ждём менеджера», вывоза — у шага «Вывоза».
     $taskStaff = auth()->user()?->canEditDeals() ?? false;
     $stepTasks = $taskStaff ? \App\Tasks\Task::openOnCar($offer->id) : collect();
@@ -222,7 +222,11 @@
         <div class="step step--{{ Path::CURRENT }}">
             <span class="step-dot"></span>
             <div class="step-body">
-                <div class="step-head"><span class="step-title">Назначение цены</span></div>
+                <div class="step-head step-head--plain !flex-nowrap">
+                    <span class="step-title min-w-0 flex-1">Назначение цены</span>
+                    {{-- Задача сотруднику и у черновика — здесь, а не в «⋯» машины (28.12.2026, владелец). --}}
+                    @if ($taskStaff)<x-ui.more :id="'price-more-'.$position->id" class="ml-auto shrink-0"><x-task.menu :tasks="$stepTasks" :offer="$offer"/></x-ui.more>@endif
+                </div>
                 <p class="step-hint text-ink-muted">Ждём нас</p>
                 <form method="post" action="/offers/{{ $n }}/rate" class="mt-3 flex max-w-sm gap-2" data-controller="bid" data-bid-asking-value="0" data-price-guard="edit" data-price-guard-offer="{{ $n }}">
                     @csrf @if ($errors->has('price_check'))<input type="hidden" name="price_ok" value="1">@endif

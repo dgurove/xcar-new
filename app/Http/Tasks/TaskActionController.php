@@ -28,15 +28,15 @@ final class TaskActionController
             'users.*' => ['integer'],
             'due_at' => ['nullable', 'date'],
             'offer' => ['nullable', 'string', 'max:32'],
-        ], ['title.required' => 'Что сделать', 'users.required' => 'Кому поручить', 'users.min' => 'Кому поручить', 'users.max' => 'Ответственный один']);
+        ], ['title.required' => 'Что сделать', 'users.required' => 'Кому поставить задачу', 'users.min' => 'Кому поставить задачу', 'users.max' => 'Ответственный один']);
         $users = array_values(array_intersect(array_map('intval', $data['users']), Owners::staffIds()));
         if (! $users) {
-            return back()->withErrors(['users' => 'Кому поручить'])->withInput();
+            return back()->withErrors(['users' => 'Кому поставить задачу'])->withInput();
         }
         $offer = ! empty($data['offer']) ? OfferNumber::find($data['offer']) : null;
         $create($request->user(), $data['title'], $users, isset($data['due_at']) ? Carbon::parse($data['due_at']) : null, $data['note'] ?? null, $offer);
 
-        return back()->with('toast', count($users) > 1 ? 'Поручено' : 'Поручено: '.\App\Users\User::find($users[0])?->shortName());
+        return back()->with('toast', count($users) > 1 ? 'Задача поставлена' : 'Задача поставлена: '.\App\Users\User::find($users[0])?->shortName());
     }
 
     /**
@@ -112,6 +112,6 @@ final class TaskActionController
         abort_unless($task->cancellableBy($request->user()), 403);
         $cancel($task, $request->user());
 
-        return back()->with('toast', 'Поручение отменено');
+        return back()->with('toast', 'Задача отменена');
     }
 }

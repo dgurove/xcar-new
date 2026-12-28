@@ -135,7 +135,7 @@ enum Kind: string
             self::BatchStatement => 'Разнести поступления',
             self::BatchAuction => 'На аукцион',
             self::Manager => 'Задача менеджера',
-            self::Manual => 'Поручение',
+            self::Manual => 'Задача от коллеги',
         };
     }
 
@@ -177,7 +177,7 @@ enum Kind: string
             self::ManagerPayout => 'Оплатить вывоз',
             self::BatchUnpriced => 'Оценить',
             self::BatchPriced => 'Опубликовать',
-            self::Manual => 'Поручения',
+            self::Manual => 'Задачи от коллег',
             default => $this->label(),
         };
     }

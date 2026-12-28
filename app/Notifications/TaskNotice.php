@@ -47,11 +47,11 @@ final class TaskNotice extends Notice
         // Событие заголовком, без имени (кто — аватаром строки, `actor`): глагол прошедшего времени у имени требует рода.
         return match ($this->why) {
             self::PASSED => 'Вам передали задачу',
-            self::ASSIGNED => 'Вам поручили',
+            self::ASSIGNED => 'Вам поставили задачу',
             self::OVERDUE => 'Срок задачи вышел',
             self::WAITING => 'Задача ещё не сделана',
-            self::DONE => 'Поручение выполнено',
-            self::CANCELLED => 'Поручение отменено',
+            self::DONE => 'Задача выполнена',
+            self::CANCELLED => 'Задача отменена',
             default => 'Срочная задача',
         };
     }
