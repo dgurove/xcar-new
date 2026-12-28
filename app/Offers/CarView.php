@@ -265,7 +265,9 @@ final class CarView
             // архив — как корзина»).
             'restore' => $restore = $state === OfferState::Cancelled && RestoreDeclined::allows($o, $this->user),
             'purge' => $admin && ! $restore && in_array($state, [OfferState::Archived, OfferState::Cancelled], true),
-            'askMenu' => ($correct || $rate) && $o->openEstimates->isEmpty() && $o->declinedEstimates->isEmpty(),
+            // «Отдать на оценку» в «⋯» — всегда, пока отдать можно (28.12.2026, Андрей: «двоим отдал на оценку, третьему после не
+            // даёт» — пункт пропадал после первого, оставалась только «Отдать ещё» под оценками). Кто уже думает — отмечен в шторке.
+            'askMenu' => $correct || $rate,
             'chats' => $this->chats,
             // «Сделать доп. запрос» над письмами (17.11.2026, `ExtraRequest`): сотруднику сделок с почтой (с 24.11.2026 и модератору),
             // у машины есть поставщик, не архив.
@@ -613,7 +615,7 @@ final class CarView
                 $groups[] = [$post('/offers/'.$n.'/value-stale', 'Оценочная неактуальна', 'undo', [], confirm: 'Оценочная неактуальна?',
                     text: 'Оценочная и закупочная от неё снимутся, ТС уйдёт в «Без закупочной» до новой оценки', confirmLabel: 'Снять')];
             }
-            if ($v['askMenu']) {
+            if ($v['askMenu'] && $v['managers']->isNotEmpty()) {
                 $groups[] = [$emit('estimate-ask-'.$n, $v['correct'] ? 'Спросить менеджеров' : 'Отдать на оценку', 'people')];
             }
             if ($o->auctionActions() !== [] && $nowKind !== 'auction') {

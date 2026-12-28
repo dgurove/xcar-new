@@ -7,7 +7,7 @@
 @if ($car->sellsAtAuction())<x-offer.auction-sale-sheet :offer="$offer"/>@endif
 @if ($publishItems && ! $publishButton)<x-offer.urgent-sheet :offer="$offer"/><x-offer.day-sheet :offer="$offer"/>@endif
 @if (($intake ?? false) && \App\Offers\Actions\MakeUrgent::allows($offer))<x-offer.urgent-sheet :offer="$offer" open/>@endif
-@if ($askMenu && $managers->isNotEmpty())<x-offer.estimate-ask :offer="$offer" :managers="$managers" :trigger="false"/>@endif
+@if ($askMenu && $managers->isNotEmpty())<x-offer.estimate-ask :offer="$offer" :managers="$managers"/>@endif
 @if ($giveMenu)<x-offer.give-sheet :offer="$offer"/>@endif
 {{-- «Отказ от сделки…» (03.12.2026, `RefuseDeal`): шторка и «Отдать другому менеджеру» из неё (у сделки «Отдать…» в меню нет). --}}
 @if ($refuse ?? false)

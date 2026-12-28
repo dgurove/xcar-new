@@ -106,6 +106,9 @@
                 <button type="submit" class="row w-full text-left"><x-ui.row-icon name="done" size="s"/><span class="min-w-0 flex-1">Оставить <span class="nums">{{ \App\Support\Money::rub($price) }}</span></span></button>
             </form>
         @endif
-        <x-offer.estimate-ask :offer="$offer" :managers="$managers" :label="$correction ? 'Спросить ещё' : 'Отдать ещё'"/>
+        {{-- Шторка одна с пунктом «⋯» — среди шторок машины (`admin.car.sheets`): здесь она второй раз не рисуется. --}}
+        @if ($managers->isNotEmpty())
+            <button type="button" class="row w-full text-left text-accent-text" data-controller="emit" data-action="emit#send" data-emit-event-param="estimate-ask-{{ $n }}:open"><x-ui.row-icon name="add" tone="accent" size="s"/><span class="min-w-0 flex-1">{{ $correction ? 'Спросить ещё' : 'Отдать ещё' }}</span></button>
+        @endif
     </div>
 </div>
