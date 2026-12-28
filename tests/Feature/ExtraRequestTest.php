@@ -255,5 +255,22 @@ class ExtraRequestTest extends TestCase
         $this->assertSame($reply->id, $ask->answer_message_id);
         $this->assertSame(ExtraAsk::SHOW, $ask->phase());
         $this->actingAs($admin)->post($url)->assertSessionHasErrors('extra');
+
+        // Рассылка о лоте — не ответ (28.12.2026, Camry Z691/046/14297/26), ответ по делу и рассылка с файлом — ответ.
+        $settle = app(\App\Offers\Actions\SettleExtraAsk::class);
+        $settle->reopen($ask, $admin);
+        $this->travel(5)->minutes();
+        $lot = $write('in', 'deal@xcar.ru', now(), 'Добрый день! ГОТС поступили на реализацию. Подтвердить актуальность предложения необходимо до 30.12');
+        $settle->answered($offer, $lot);
+        $this->assertSame(ExtraAsk::SUPPLIER, $ask->fresh()->phase());
+        $this->assertStringStartsWith('Ждём поставщика', $ask->fresh()->status());
+        $settle->answered($offer, $write('in', 'deal@xcar.ru', now(), 'Осмотр согласован на завтра'));
+        $this->assertSame(ExtraAsk::SHOW, $ask->fresh()->phase());
+        $settle->reopen($ask, $admin);
+        $this->travel(5)->minutes();
+        $lot = $write('in', 'deal@xcar.ru', now(), 'ГОТС поступили на реализацию');
+        $lot->attachments()->create(['filename' => 'ptc.pdf', 'mime' => 'application/pdf', 'size' => 10, 'path' => 'x/ptc.pdf', 'is_inline' => false]);
+        $settle->answered($offer, $lot->fresh());
+        $this->assertSame(ExtraAsk::SHOW, $ask->fresh()->phase());
     }
 }

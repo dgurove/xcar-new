@@ -13,6 +13,7 @@ use App\Offers\DealTabs;
 use App\Offers\ExtraAsk;
 use App\Offers\ExtraRequest;
 use App\Offers\ExtraWant;
+use App\Offers\InsurerReplies;
 use App\Offers\Offer;
 use App\Offers\OfferEventType;
 use App\Offers\SupplierLetters;
@@ -66,10 +67,13 @@ final class SettleExtraAsk
 
     /**
      * Первый ответ поставщика по машине (любая ветка, не автоответ — `OnMessage`): ждавшие его просьбы отвечены. На согласовании —
-     * наш ход «Показать менеджеру»; иначе просьба решена ответом, этап идёт дальше.
+     * наш ход «Показать менеджеру»; иначе просьба решена ответом, этап идёт дальше. Рассылка о лоте — не ответ (`answers`).
      */
     public function answered(Offer $offer, Message $message): void
     {
+        if (! self::answers($message)) {
+            return;
+        }
         $at = $message->date_at ?? now();
         $asks = ExtraAsk::open()->where('offer_id', $offer->id)->whereNull('answered_at')->where('since_at', '<', $at)->with('deal')->get();
         foreach ($asks as $ask) {
@@ -79,6 +83,15 @@ final class SettleExtraAsk
             $manager || $this->thaw($ask);
         }
         $asks->isNotEmpty() && $offer->deal && Disclose::publish($offer->deal);
+    }
+
+    /**
+     * Письмо отвечает на просьбу: рассылка «ГОТС поступили на реализацию» без файлов — нет (28.12.2026, владелец по Camry
+     * Z691/046/14297/26: просьбу об осмотре она закрыла, и через две минуты её пришлось посылать заново). С файлами — да: там бывает ПТС.
+     */
+    private static function answers(Message $message): bool
+    {
+        return ! InsurerReplies::announces($message) || InsurerReplies::hasFiles($message);
     }
 
     /** Ответ показали менеджеру (`Disclose`): ход его — «Беру в работу» / «Я передумал» (уведомление с кнопками). */
@@ -135,7 +148,7 @@ final class SettleExtraAsk
             $at = $letter->sent_at ?? $letter->date_at;
             $ask->update(['message_id' => $letter->id, 'asked_by' => $letter->created_by ?? $by->id, 'asked_at' => $at, 'since_at' => $at]);
             $ask->offer->log(OfferEventType::ExtraRequest, $by, ['state' => 'credited', 'letter' => $letter->id, 'ask' => $ask->id]);
-            if ($reply = SupplierLetters::replies($ask->offer, $at)->last()) {
+            if ($reply = SupplierLetters::replies($ask->offer, $at)->last(fn (Message $m) => self::answers($m))) {
                 $this->answered($ask->offer, $reply);
             }
         });

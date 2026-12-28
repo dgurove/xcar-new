@@ -6,8 +6,9 @@
      казалось, что письмо по сделке не ушло): письма парковки — своей лентой «Письма парковки» ниже, кнопка — по письмам
      сделки.
      `tools` (страница машины CRM, 23.11.2026, владелец: «две кнопки поровну, сверху над письмами, под заголовком»): вместо значка
-     в строке темы справа (не влезли — строкой ниже) лаймовыми словами «Ответить» / «Написать» и кнопки слота (владелец выбрал из макетов); `above` — между рядом и письмами (доп. просьбы). --}}
-@props(['messages', 'url', 'asks' => [], 'stages' => [], 'reply' => true, 'split' => false, 'fold' => null])
+     в строке темы справа (не влезли — строкой ниже) лаймовыми словами «Ответить» / «Написать» и кнопки слота (владелец выбрал из макетов); `above` — свой раздел над письмами, через линию (доп. просьбы, 28.12.2026).
+     count — число писем у темы: в сделке его нет, рядом с номером убытка читалось его продолжением (28.12.2026). --}}
+@props(['messages', 'url', 'asks' => [], 'stages' => [], 'reply' => true, 'split' => false, 'fold' => null, 'count' => true])
 @php
     $all = collect($messages)->sortBy(fn ($m) => $m->date_at?->getTimestamp() ?? 0)->values();
     $park = $split ? $all->filter(fn ($m) => $m->account?->scope === \App\Mail\Scope::Park)->values() : collect();
@@ -17,8 +18,9 @@
 @endphp
 @if ($all->isNotEmpty())
     <div {{ $attributes }}>
+        @isset($above)<div class="letters-above">{{ $above }}</div>@endisset
         <div @class(['letters-head', 'letters-head--acts' => isset($tools)])>
-            <h2>{{ \App\Mail\Topic::of($main->isNotEmpty() ? $main : $all) ?? 'Письма' }} <span class="nums font-normal text-ink-muted">{{ \App\Mail\Chains\NodeTitle::count($main->isNotEmpty() ? $main : $all) }}</span></h2>
+            <h2>{{ \App\Mail\Topic::of($main->isNotEmpty() ? $main : $all) ?? 'Письма' }}@if ($count) <span class="nums font-normal text-ink-muted">{{ \App\Mail\Chains\NodeTitle::count($main->isNotEmpty() ? $main : $all) }}</span>@endif</h2>
             @if ($reply && ! isset($tools))
                 <button type="button" class="letter-ib -my-2 -mr-2" data-controller="emit" data-action="emit#send" data-emit-event-param="letters:open" data-emit-url-param="{{ $url.(str_contains($url, '?') ? '&' : '?').'reply=1' }}" title="{{ $ours ? 'Написать' : 'Ответить' }}" aria-label="{{ $ours ? 'Написать' : 'Ответить' }}"><x-ui.icon name="reply" class="size-5"/></button>
             @endif
@@ -29,7 +31,6 @@
                 </div>
             @endisset
         </div>
-        @isset($above){{ $above }}@endisset
         @if ($main->isNotEmpty())<x-mail.rail :messages="$main" :url="$url" :asks="$asks" :stages="$stages" :fold="$fold"/>@endif
         @if ($park->isNotEmpty())
             <p class="mt-4 mb-1 text-sm text-ink-muted">Письма парковки <span class="nums">{{ \App\Mail\Chains\NodeTitle::count($park) }}</span></p>

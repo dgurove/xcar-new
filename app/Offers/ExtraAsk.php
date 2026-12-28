@@ -3,6 +3,7 @@
 namespace App\Offers;
 
 use App\Mail\Message;
+use App\Support\Ago;
 use App\Support\FastAttributes;
 use App\Users\User;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -129,6 +130,26 @@ class ExtraAsk extends Model
             $this->answered_at === null => self::SUPPLIER,
             $this->shown_at === null => self::SHOW,
             default => self::MANAGER,
+        };
+    }
+
+    /** Где просьба сейчас — одним состоянием для строки над письмами (`x-offer.extra-request`, 28.12.2026). */
+    public function status(): string
+    {
+        $day = fn (?\Carbon\CarbonInterface $at) => $at ? ' '.Ago::at($at, words: false) : '';
+        // Нажал сотрудник — кто за менеджера.
+        $for = $this->decided_by && $this->decided_by !== $this->deal?->buyer_id && $this->decider ? ', за него '.$this->decider->shortName() : '';
+
+        return match (true) {
+            $this->decision === self::TAKE => 'Менеджер берёт'.$day($this->decided_at).$for,
+            $this->decision === self::DROP => 'Менеджер отказался'.$day($this->decided_at).$for,
+            $this->decision === self::SKIPPED => 'Не запрашивали',
+            $this->decision === self::GONE => 'Сделка отменена',
+            $this->phase() === self::WANTED => 'Просит '.($this->wanter?->shortName() ?? 'менеджер'),
+            $this->phase() === self::SUPPLIER => 'Ждём поставщика '.Ago::since($this->since_at, hours: true),
+            $this->phase() === self::MANAGER => 'Ждём менеджера',
+            $this->answer_message_id !== null => 'Поставщик ответил '.Ago::at($this->answered_at, true, words: false),
+            default => 'Ответили не письмом'.($this->phone_answer ? ': '.$this->phone_answer : ''),
         };
     }
 
