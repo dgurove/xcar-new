@@ -873,7 +873,6 @@ function headerState() {
     const onScroll = () => {
         const scrolled = scrollTop() > 4;
         document.getElementById('header')?.classList.toggle('is-scrolled', scrolled);
-        document.querySelector('body > .top-glass')?.classList.toggle('is-scrolled', scrolled);
     };
     onPageScroll(onScroll);
     // После отрисовки — следующим кадром: чтение прокрутки прямо в обработчике заставляло браузер разложить новую
