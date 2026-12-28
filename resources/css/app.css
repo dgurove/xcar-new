@@ -293,7 +293,7 @@
   --lift-float: 0 1px 3px rgb(0 0 0 / .05), 0 8px 24px rgb(0 0 0 / .1);
   /* Матовое стекло (`surface-glass`): тон с долей прозрачности, размытие, блик края, тень. */
   --edge-tint: color-mix(in srgb, var(--color-ground) 80%, transparent); /* тон стекла под шапкой, `edge-glass` */
-  --edge-tint-low: color-mix(in srgb, var(--color-ground) 50%, transparent); /* снизу, за таб-баром */
+  --edge-tint-low: color-mix(in srgb, var(--color-ground) 20%, transparent); /* снизу, за таб-баром */
   --frost-bg: rgb(255 255 255 / .6); --frost-blur: saturate(180%) blur(10px); --frost-rim: inset 0 .5px 0 rgb(255 255 255 / .8), inset 0 -.5px 0 rgb(255 255 255 / .35); --lift-frost: 0 6px 28px rgb(0 0 0 / .08);
   --float-gap: max(.5rem, calc(var(--safe-bottom) - .8125rem));
   --float-inset: 1rem;
@@ -385,7 +385,7 @@ html.kb-open { --home-gap: 0px; }
   --lift-float: 0 8px 24px rgb(0 0 0 / .55);
   /* Над чёрным — #1f1f1f, как панель Safari iOS 26: тон светлее фона, а не темнее, иначе над чёрным стекло пропадает. */
   --edge-tint: color-mix(in srgb, var(--color-ground) 60%, transparent);
-  --edge-tint-low: color-mix(in srgb, var(--color-ground) 40%, transparent);
+  --edge-tint-low: color-mix(in srgb, var(--color-ground) 30%, transparent);
   --frost-bg: rgb(62 62 62 / .5); --frost-rim: inset 0 .5px 0 rgb(255 255 255 / .14); --lift-frost: 0 8px 28px rgb(0 0 0 / .45);
   --menu-bg: var(--color-surface-2);
   --fill-track: rgb(120 120 128 / .36); --fill-faint: var(--control-bg);
