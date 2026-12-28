@@ -17,9 +17,14 @@
     // `ask` — вопрос площадки без просьбы шага (11.11.2026: «Когда покупатель сможет подписать?» — `x-chat.signing-keys`).
     // Ход сделки сообщением менеджера (`ask` answer/act, `ManagerSays`) — обычный пузырь, кнопок под ним нет.
     // Напоминание площадки (`ask` need:…, `Chats\Needs`) — обычный пузырь: на него отвечают сообщением «… сами».
-    $stepKeys = !$deleted && !$system && ($m->requirement_id || ($m->ask && !\App\Chats\ManagerSays::is($m) && !\App\Chats\Needs::is($m->ask)));
+    $stepKeys = !$deleted && !$system && ($m->requirement_id || ($m->ask && $m->ask !== \App\Offers\PriceTalk::ASK && !\App\Chats\ManagerSays::is($m) && !\App\Chats\Needs::is($m->ask)));
     // Просьба нового документа об оплате (`Needs::PROOF`, 18.12.2026) — пузырь площадки с «Приложить» в сделку, пока не приложили.
     $proofKeys = !$deleted && !$system && $m->ask === \App\Chats\Needs::PROOF && !$m->need_done_at;
+    // Новая цена сделки (28.12.2026, `Offers\PriceTalk`) — кнопки только под последним словом о ней: нашим (`ask = price`) или ответом менеджера.
+    $priceTalk = !$deleted && !$system && ($m->ask === \App\Offers\PriceTalk::ASK || ($m->ask === 'answer' && $m->reply_to)) ? \App\Offers\PriceTalk::inChat($chat) : null;
+    $priceTalk = $priceTalk?->keyMessage($chat)?->id === $m->id ? $priceTalk : null;
+    // Цену менеджера ниже закупочной видят наши, ему об этом не говорим.
+    $priceLow = $priceTalk && $priceTalk->state === \App\Offers\PriceTalk::PROPOSED && !$priceTalk->acceptable() && \App\Chats\Chat::staffView($user);
     $docPick = !$deleted && !$stepKeys && ($docAsk ?? null) && $m->author_kind === AuthorKind::Participant && $m->files->isNotEmpty()
         && $m->created_at->gte($docAsk->created_at->copy()->subDays(2));
     // «Это…» в просмотре файла — файл в сделку (10.12.2026, `FileToDeal`): идущая сделка чата, сотруднику — любой, менеджеру — свой.
@@ -44,7 +49,7 @@
     $photoSized = $images->isNotEmpty() && $images->every(fn ($f) => $f->width && $f->height);
     $photoTop = $images->isNotEmpty() && !$authorShown && !$reply;
 @endphp
-<div class="msg {{ $system ? 'is-system' : ($mine ? 'is-mine' : 'is-their') }} {{ $cont ? 'is-cont' : '' }} {{ ($end ?? true) ? 'is-end' : '' }} {{ $mine && !$system && $m->seq <= $readSeq ? 'is-read' : '' }} {{ $m->edited_at && !$deleted ? 'is-edited' : '' }} {{ $photoOnly ? 'is-photo' : '' }} {{ $photoSized ? 'has-photo' : '' }} {{ $photoTop ? 'photo-top' : '' }} {{ $docs->isNotEmpty() ? 'has-file' : '' }} {{ $stepKeys || $docPick || $proofKeys ? 'has-step' : '' }}" data-seq="{{ $m->seq }}" data-day="{{ $day }}" data-author="{{ $m->author_id ?? $m->author_kind->value }}" @if ($own) data-own @endif @if ($del) data-del @endif @if ($deleted) data-deleted @endif @if (!$system && !$readonly && !$deleted) data-action="contextmenu->chat#menu:prevent pointerdown->chat#press pointerup->chat#release pointercancel->chat#release pointermove->chat#drag" @endif>
+<div class="msg {{ $system ? 'is-system' : ($mine ? 'is-mine' : 'is-their') }} {{ $cont ? 'is-cont' : '' }} {{ ($end ?? true) ? 'is-end' : '' }} {{ $mine && !$system && $m->seq <= $readSeq ? 'is-read' : '' }} {{ $m->edited_at && !$deleted ? 'is-edited' : '' }} {{ $photoOnly ? 'is-photo' : '' }} {{ $photoSized ? 'has-photo' : '' }} {{ $photoTop ? 'photo-top' : '' }} {{ $docs->isNotEmpty() ? 'has-file' : '' }} {{ $stepKeys || $docPick || $proofKeys || $priceTalk ? 'has-step' : '' }}" data-seq="{{ $m->seq }}" data-day="{{ $day }}" data-author="{{ $m->author_id ?? $m->author_kind->value }}" @if ($own) data-own @endif @if ($del) data-del @endif @if ($deleted) data-deleted @endif @if (!$system && !$readonly && !$deleted) data-action="contextmenu->chat#menu:prevent pointerdown->chat#press pointerup->chat#release pointercancel->chat#release pointermove->chat#drag" @endif>
     @if ($system)
         <div class="msg-system">{{ $m->text }}</div>
     @else
@@ -82,7 +87,7 @@
                 @if ($m->text)<div class="msg-text">{!! \App\Support\Linkify::html($m->text) !!}</div>@endif
                 <div class="msg-deleted">Удалено@if ($m->deletedBy): {{ $m->deletedBy->is($user) ? 'вами' : $m->deletedBy->shortName() }}@endif, <span class="nums">{!! \App\Support\Ago::html($m->deleted_at, true, words: false) !!}</span></div>
             @elseif ($m->text && ! $echo)
-                <div @class(['msg-text', 'no-meta' => $photoDeal])>{!! \App\Support\Linkify::html($m->text) !!}</div>
+                <div @class(['msg-text', 'no-meta' => $photoDeal])>{!! \App\Support\Linkify::html($m->text) !!}@if ($priceLow)<br><span class="text-danger">Ниже закупочной</span>@endif</div>
             @endif
             @if ($photoDeal)
                 <div class="msg-text msg-photo-deal"><x-ui.icon name="done" class="size-3.5"/>{{ $photoDeal }}</div>
@@ -98,6 +103,8 @@
             @else
                 <x-chat.step-keys :message="$m" :chat="$chat" :user="$user" :readonly="$readonly"/>
             @endif
+        @elseif ($priceTalk)
+            <x-chat.price-keys :talk="$priceTalk" :chat="$chat" :user="$user" :readonly="$readonly"/>
         @elseif ($proofKeys)
             <x-chat.proof-keys :message="$m" :chat="$chat" :user="$user"/>
         @elseif ($docPick)

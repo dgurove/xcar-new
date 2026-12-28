@@ -19,6 +19,7 @@ use App\Offers\Actions\ReopenDeal;
 use App\Offers\Actions\RestoreDeclined;
 use App\Offers\Actions\SetDealDate;
 use App\Offers\Actions\SetReceiver;
+use App\Offers\Actions\TalkPrice;
 use App\Offers\Actions\UpdateDealMoney;
 use App\Offers\Binding;
 use App\Offers\CarWindow;
@@ -482,6 +483,9 @@ class DealController
             if ($request->filled('money_sig') && $request->input('money_sig') !== $locked->moneySig()) {
                 throw ValidationException::withMessages(['stale' => 'Деньги сделки уже поменяли, пока окно было открыто. Проверь и сохрани ещё раз']);
             }
+            // Финал новой цены (28.12.2026, `PriceTalk`): сумма — та, на которой сошлись, а не из формы; деньги и цена — одной записью.
+            $talk = $request->filled('talk') ? app(TalkPrice::class)->settling($locked, $request) : null;
+            $talk && $request->merge(['sum' => (string) $talk->price, 'loss' => 1, 'scheme' => null, 'cost' => null]);
             $vat = $this->moneyVat($request, $locked);
             $calls = 0;
             $count = function (...$args) use ($update, &$calls) {
@@ -491,6 +495,11 @@ class DealController
             $toast = $this->saveMoney($request, $locked, $count);
             // Сменили только НДС, а деньги ушли мимо `UpdateDealMoney` (гаражная продажа) — счета встают по новой ставке сами.
             $vat && $calls === 0 && app(\App\Offers\Actions\SyncDealInvoices::class)($locked->fresh(), $request->user());
+            if ($talk) {
+                app(TalkPrice::class)->settled($talk, $request->user());
+
+                return 'Цена '.Money::rub($talk->price).' согласована';
+            }
 
             return $toast;
         });

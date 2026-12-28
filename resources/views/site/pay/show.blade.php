@@ -23,6 +23,8 @@
         $link->state === PayLinkState::Paid => ['done', 'open', 'Оплачено'],
         $link->state === PayLinkState::Canceled => ['cancel', 'muted', 'Ссылка больше не действует'],
         (bool) $processing => ['wait', 'urgent', 'Банк проверяет оплату'],
+        // Новая цена сделки согласована, вознаграждение и подбор ещё делят (28.12.2026).
+        (bool) $updating => ['wait', 'urgent', 'Сумма обновляется'],
         default => [null, null, null],
     };
 @endphp
@@ -56,7 +58,7 @@
             $paidAt = $link->paid_at ? \Illuminate\Support\Carbon::parse($link->paid_at)->timezone(config('app.timezone')) : null;
         @endphp
         <div class="pay-state">
-            <span @class(['pay-mark-big', 'pay-mark-big--'.($link->state === PayLinkState::Paid ? 'ok' : ($processing ? 'wait' : 'off'))])>
+            <span @class(['pay-mark-big', 'pay-mark-big--'.($link->state === PayLinkState::Paid ? 'ok' : ($processing || $updating ? 'wait' : 'off'))])>
                 @if ($link->state === PayLinkState::Paid)
                     <span class="pay-mark-ring" aria-hidden="true"></span>
                     <x-ui.icon name="done" bold class="pay-mark-check sf-draw size-[2.375rem]"/>
@@ -64,7 +66,7 @@
                     <x-ui.icon :name="$icon" class="size-9"/>
                 @endif
             </span>
-            @if ($link->state === PayLinkState::Canceled)
+            @if ($link->state === PayLinkState::Canceled || ($updating && ! $processing))
                 <h1 class="mt-6 text-xl">{{ $title }}</h1>
             @else
                 <span class="pay-sum pay-sum--state nums">{{ Money::exact($amount) }}</span>
@@ -78,7 +80,7 @@
             </div>
         @endif
         @if ($mail && $link->state === PayLinkState::Paid)<span class="mt-4 flex items-center justify-center gap-2 text-sm text-ink-muted"><x-ui.icon name="mail" class="size-4"/>Чек на {{ $mail }}</span>@endif
-        @if ($processing)
+        @if ($processing || $updating)
             <x-ui.button :href="'/pay/'.$link->code.'?back=1'" block class="mt-5">Обновить</x-ui.button>
         @endif
     @else

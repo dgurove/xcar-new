@@ -18,6 +18,7 @@ use App\Tasks\Sources\NewPrice;
 use App\Tasks\Sources\SupplierPay;
 use App\Tasks\Sources\Money;
 use App\Tasks\Sources\Pickups;
+use App\Tasks\Sources\PriceTalks;
 use App\Tasks\Sources\Unsorted;
 use App\Users\User;
 use Illuminate\Support\Facades\DB;
@@ -119,6 +120,7 @@ final class Sync
             ...Unsorted::drafts($ids),
             ...NewPrice::drafts($ids),
             ...AgreedBids::drafts($ids),
+            ...PriceTalks::drafts($ids),
             ...SupplierPay::drafts($ids),
             // Пачки — у полной сборки; у `only` — после ответа (`looseLater`).
             ...($batches && $ids === null ? Batches::drafts() : []),
@@ -226,7 +228,7 @@ final class Sync
      * Черновики → ключ → [черновик, люди]. Одна машина — одна задача (22.12.2026, владелец: «делать задачи по очереди»; с 13.12 — одна у
      * человека, и по 15 машинам висело по две у разных людей, а в ходе сделки — третье): какое дело первое — `Kind::turn`, внутри
      * очереди — порядок источников (`drafts`); следующее открывается, когда это сделано. Своя очередь — у дорожки вывоза (исполнитель,
-     * СДЭК). Пачки, закупки и дела менеджеров не сводятся.
+     * СДЭК) и у новой цены сделки (28.12.2026: письма и сроки шага во время разговора о цене идут как шли). Пачки, закупки и дела менеджеров не сводятся.
      *
      * @param  list<Draft>  $drafts
      * @return array<string, array{0: Draft, 1: list<int>}>
@@ -242,7 +244,11 @@ final class Sync
                 continue;
             }
             if ($draft->offerId && $draft->kind !== Kind::Manager) {
-                $slot = $draft->offerId.($draft->kind->lane() && $draft->kind !== Kind::PickupMail ? ':lane' : '');
+                $slot = $draft->offerId.match (true) {
+                    ! $draft->kind->aside() => '',
+                    $draft->kind === Kind::PriceTalk => ':price',
+                    default => ':lane',
+                };
                 if (isset($busy[$slot])) {
                     continue;
                 }

@@ -25,6 +25,7 @@ use App\Offers\Deal;
 use App\Offers\DealContract;
 use App\Offers\OfferEventType;
 use App\Offers\PassTurnOnContract;
+use App\Offers\PriceTalk;
 use App\Support\Money;
 use App\Users\User;
 use App\Workflow\Requirement;
@@ -45,6 +46,14 @@ final class ShowToManager
     /** Поставщик ещё не согласовал — ни счёта, ни ссылки, ни договора (11.12.2026, `Deal::awaitsSupplier`). */
     public const SUPPLIER_FIRST = 'Поставщик ещё не согласовал, отправим после согласия';
 
+    /** Новая цена согласована, деньги не поделены — отправлять на прежнюю сумму нечего (28.12.2026, `PriceTalk::settling`). */
+    private static function priced(Deal $deal, bool $shown): void
+    {
+        if (! $shown && PriceTalk::settling($deal)) {
+            throw ValidationException::withMessages(['show' => PriceTalk::MONEY_FIRST]);
+        }
+    }
+
     public function invoice(Deal $deal, Invoice $invoice, User $by): Invoice
     {
         $fresh = $deal->fresh();
@@ -54,6 +63,7 @@ final class ShowToManager
         if ($fresh->rewardBlocks() && ! $invoice->shown_at) {
             throw ValidationException::withMessages(['show' => self::REWARD_FIRST]);
         }
+        self::priced($fresh, (bool) $invoice->shown_at);
         $shown = DB::transaction(function () use ($deal, $invoice, $by) {
             $invoice = Invoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
             if ($invoice->deal_id !== $deal->id || $invoice->direction !== 'issued' || $invoice->state === InvoiceState::Void) {
@@ -245,6 +255,7 @@ final class ShowToManager
         if ($deal->fresh()->rewardBlocks() && ! $contract->shown_at) {
             throw ValidationException::withMessages(['show' => self::REWARD_FIRST]);
         }
+        self::priced($deal->fresh(), $contract->shown_at !== null);
         if (! $contract->sendable()) {
             throw ValidationException::withMessages(['show' => 'Договор ещё не готов: '.implode(', ', $contract->missing())]);
         }

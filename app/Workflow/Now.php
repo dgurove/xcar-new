@@ -37,7 +37,7 @@ final class Now
 
         return ShowMemo::get('now:'.$offer->id, function () use ($offer) {
             $task = Task::openOnCar($offer->id)
-                ->reject(fn (Task $t) => $t->isManual() || $t->kind === Kind::Manager || ($t->kind->lane() && $t->kind !== Kind::PickupMail))
+                ->reject(fn (Task $t) => $t->isManual() || $t->kind === Kind::Manager || $t->kind->aside())
                 ->sortBy(fn (Task $t) => [$t->snoozed() ? 1 : 0, $t->quiet ? 9 : $t->kind->turn(), $t->id])->first();
 
             // Раскладка догоняет действие за секунды (22.12.2026, 2610182309: письмо ушло, шаг ждёт поставщика, а задача «Отправить чек» ещё

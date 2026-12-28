@@ -46,6 +46,10 @@ final class StartCheckout
                 throw ValidationException::withMessages(['link' => 'Ссылка '.mb_strtolower($link->state->label())]);
             }
             $invoice = $link->invoice;
+            // Новая цена согласована, а деньги ещё не поделены (28.12.2026): по прежней сумме не платят.
+            if (\App\Offers\PriceTalk::settling($invoice->deal)) {
+                throw ValidationException::withMessages(['link' => 'Сумма обновляется']);
+            }
             // Демо-кабинет для проверяющих: страница оплаты настоящая, а платёж по ней — нет.
             if ($invoice->is_demo) {
                 throw ValidationException::withMessages(['link' => 'Оплата сейчас недоступна']);

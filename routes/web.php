@@ -151,6 +151,8 @@ Route::middleware(['auth', 'wall'])->group(function () {
     Route::post('/confirmations/{bid}/counter/remind', [BidController::class, 'remindCounter']);
     // Выросла закупочная — ответ менеджера (28.10.2026, `AnswerReprice`).
     Route::post('/reprice-asks/{ask}', [BidController::class, 'answerReprice']);
+    // Новая цена в идущей сделке — ответ менеджера из чата (28.12.2026, `PriceTalk`); путь `deals` общий с XCAR Chat.
+    Route::post('/deals/{deal}/price-talk', [\App\Http\Cabinet\PriceTalkController::class, 'store'])->whereNumber('deal');
     Route::post('/offers/{offer}/interest', [InterestController::class, 'store'])->middleware('throttle:30,1');
     Route::delete('/offers/{offer}/interest', [InterestController::class, 'destroy']);
     Route::post('/offers/{offer}/favorites', [FavoriteController::class, 'toggle']);

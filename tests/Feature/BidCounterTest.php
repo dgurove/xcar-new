@@ -280,4 +280,141 @@ class BidCounterTest extends TestCase
         // Менеджеру сюда нельзя.
         $this->actingAs($this->roman)->post('http://crm.xcar.localhost/confirmations/'.$bid->id.'/amount', ['amount' => '1'])->assertStatus(403);
     }
+
+    /** Сделка Романа за 1 000 000 при закупочной 900 000, платит страховой сам — как у Андрея с Mercedes (28.12.2026, `Offers\PriceTalk`). */
+    private function priceDeal(): \App\Offers\Deal
+    {
+        $bid = app(PlaceBid::class)($this->offer->fresh(), $this->roman, 1000000);
+        $this->actingAs($this->admin)->post(self::CRM.'/confirmations/'.$bid->id.'/accept', ['to' => 'deal', 'supplier_vat' => 0, 'pickup' => 'us', 'scheme' => 'prime'])->assertSessionHasNoErrors();
+        $deal = $this->offer->fresh()->deal;
+        app(\App\Offers\Actions\UpdateDealMoney::class)($deal, $this->admin, 30000, \App\Offers\DealScheme::Insurer);
+
+        return $deal->fresh();
+    }
+
+    private function priceAsk(\App\Offers\Deal $deal, array $data, ?User $by = null): \Illuminate\Testing\TestResponse
+    {
+        $talk = \App\Offers\PriceTalk::where('deal_id', $deal->id)->latest('id')->first();
+        $by ??= $this->admin;
+
+        return $this->actingAs($by)->post(($by->is($this->admin) ? self::CRM.'/work' : self::SITE).'/deals/'.$deal->id.'/price-talk', $data + ['talk' => $talk?->id, 'seen' => $talk?->price]);
+    }
+
+    public function test_price_talk_rounds_and_money_once_at_the_end(): void
+    {
+        Notification::fake();
+        config(['xcar.yookassa.shop_id' => '1', 'xcar.yookassa.secret' => 'test']);
+        $deal = $this->priceDeal();
+        $talk = fn () => \App\Offers\PriceTalk::where('deal_id', $deal->id)->latest('id')->first();
+        $this->priceAsk($deal, ['do' => 'open', 'price' => ''])->assertSessionHasNoErrors();
+        $this->assertSame('asked', $talk()->state);
+        // Второй не открыть; ход менеджера — задачи у нас нет.
+        $this->priceAsk($deal, ['do' => 'open', 'price' => '950 000'])->assertSessionHasErrors('talk');
+        \App\Tasks\Sync::only([$deal->offer_id]);
+        $this->assertFalse(Task::open()->where('kind', Kind::PriceTalk->value)->exists());
+        Notification::assertSentTo($this->roman, \App\Notifications\PriceTalkNotice::class, fn ($n) => $n->title() === 'Какую цену предлагает покупатель?' && ! str_contains(json_encode($n->toTelegram(), JSON_UNESCAPED_UNICODE), '900'));
+
+        $this->priceAsk($deal, ['do' => 'price', 'price' => '1 000 000'], $this->roman)->assertSessionHasErrors('price');
+        $this->priceAsk($deal, ['do' => 'price', 'price' => '920 000'], $this->roman)->assertSessionHasNoErrors();
+        $this->assertSame(['proposed', 920000], [$talk()->state, $talk()->price]);
+        \App\Offers\TabIndex::rebuild();
+        \App\Tasks\Sync::only([$deal->offer_id]);
+        $task = Task::open()->where('kind', Kind::PriceTalk->value)->sole();
+        $this->assertTrue($task->urgent && $task->users->contains($this->admin));
+        $this->assertTrue(Task::open()->where('offer_id', $deal->offer_id)->where('kind', '!=', Kind::PriceTalk->value)->exists(), 'дело шага идёт своей задачей');
+        Notification::assertSentTo($this->admin, \App\Notifications\PriceTalkAnsweredNotice::class);
+
+        $this->priceAsk($deal, ['do' => 'counter', 'price' => '910 000'])->assertSessionHasErrors('price');
+        $this->priceAsk($deal, ['do' => 'counter', 'price' => '960 000'])->assertSessionHasNoErrors();
+        // Окно с прежней ценой — отказ, а не согласие с чужой.
+        $this->priceAsk($deal, ['do' => 'agree', 'seen' => 920000], $this->roman)->assertSessionHasErrors('talk');
+        $this->priceAsk($deal, ['do' => 'agree'], $this->roman)->assertSessionHasNoErrors();
+        $this->priceAsk($deal, ['do' => 'agree'], $this->roman)->assertSessionHasErrors('talk');
+        $this->assertSame(['agreed', 1000000], [$talk()->state, (int) $deal->fresh()->amount]);
+        $this->assertTrue(\App\Offers\PriceTalk::settling($deal->fresh()));
+        // Деньги не поделены: ссылку на прежнюю сумму не отправить и по ней не заплатить.
+        $bill = $deal->fresh()->issuedInvoices()->where('state', \App\Billing\InvoiceState::Issued)->firstOrFail();
+        $bill->update(['shown_at' => null]);
+        try {
+            app(\App\Offers\Actions\ShowToManager::class)->invoice($deal->fresh(), $bill, $this->admin);
+            $this->fail('ссылка ушла по прежней сумме');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('show', $e->errors());
+        }
+        $link = $bill->openLink() ?? $bill->payLinks()->create(['code' => 'priceta2kabc', 'payer_kind' => \App\Billing\Acquiring\PayerKind::Self, 'amount' => $bill->total, 'state' => \App\Billing\Acquiring\PayLinkState::Open]);
+        $this->get(self::SITE.'/pay/'.$link->code)->assertOk()->assertSee('Сумма обновляется')->assertDontSee('Почта для чека');
+        $this->post(self::SITE.'/pay/'.$link->code, ['email' => 'a@example.com', 'via' => 'card'])->assertSessionHasErrors('link');
+
+        $this->actingAs($this->admin)->put(self::CRM.'/work/deals/'.$deal->id.'/money', ['talk' => $talk()->id, 'seen' => 960000, 'sum' => '1 000 000', 'commission' => '25 000', 'reward_in_sum' => '1', 'money_sig' => $deal->fresh()->moneySig()])->assertSessionHasNoErrors();
+        $fresh = $deal->fresh();
+        $this->assertSame(['done', 960000, 25000, 900000], [$talk()->state, (int) $fresh->amount, (int) $fresh->commission, (int) $fresh->cost]);
+        $this->assertSame(960000, (int) $fresh->bid->amount);
+        $chat = $talk()->chat();
+        $said = $chat->messages()->orderBy('seq')->pluck('text')->map(fn ($t) => str_replace("\u{a0}", ' ', (string) $t))->all();
+        $this->assertSame(['Какую цену предлагает покупатель?', 'Предлагаю 920 000 ₽', 'Контрпредложение 960 000 ₽', 'Согласен', 'Цена 960 000 ₽ согласована'],
+            array_values(array_filter($said, fn ($t) => preg_match('/^(Какую цену|Предлагаю|Контрпредложение|Согласен|Цена )/u', $t))));
+        \App\Tasks\Sync::only([$deal->offer_id]);
+        $this->assertFalse(Task::open()->where('kind', Kind::PriceTalk->value)->exists());
+    }
+
+    public function test_price_talk_keep_and_who_may(): void
+    {
+        $deal = $this->priceDeal();
+        $lisa = User::create(['name' => 'Лиза', 'phone' => '79000000050', 'roles' => [Role::Moderator], 'approved_at' => now()]);
+        $this->actingAs($lisa)->post(self::CRM.'/work/deals/'.$deal->id.'/price-talk', ['do' => 'open'])->assertStatus(404);
+        $this->priceAsk($deal, ['do' => 'agree'], $this->denis)->assertNotFound();
+        $this->priceAsk($deal, ['do' => 'open', 'price' => '899 000'])->assertSessionHasErrors('price');
+        $this->priceAsk($deal, ['do' => 'open', 'price' => '1 000 000'])->assertSessionHasErrors('price');
+        $this->assertSame(0, \App\Offers\PriceTalk::count());
+        $this->priceAsk($deal, ['do' => 'open', 'price' => '950 000'])->assertSessionHasNoErrors();
+        $this->priceAsk($deal, ['do' => 'price', 'price' => '890 000'], $this->roman)->assertSessionHasNoErrors();
+        $talk = \App\Offers\PriceTalk::sole();
+        // Ниже закупочной — видит админ, принять нельзя; менеджеру закупочная не названа.
+        $this->actingAs($this->admin)->put(self::CRM.'/work/deals/'.$deal->id.'/money', ['talk' => $talk->id, 'seen' => 890000, 'commission' => '0'])->assertSessionHasErrors('stale');
+        $chat = $talk->chat();
+        $this->actingAs($this->admin)->get(self::CRM.'/work/chats/'.$chat->id)->assertOk()->assertSee('Ниже закупочной')->assertDontSee('Принять…');
+        $this->actingAs($this->roman)->get(self::SITE.'/chats/'.$chat->id)->assertOk()->assertDontSee('Ниже закупочной')->assertDontSee('закупочн')->assertSee('Ждём ответа XCAR');
+        $this->priceAsk($deal, ['do' => 'keep'])->assertSessionHasNoErrors();
+        $fresh = $deal->fresh();
+        $this->assertSame(['kept', 1000000, true], [$talk->fresh()->state, (int) $fresh->amount, $fresh->isActive()]);
+        $this->assertTrue(\App\Offers\PriceTalk::allows($fresh->load('offer'), $this->admin));
+    }
+
+    /** Сделку изменили другим путём — разговор о цене окончен сам, кнопки гаснут. */
+    public function test_price_talk_ends_when_deal_changes(): void
+    {
+        $deal = $this->priceDeal();
+        $open = function () use ($deal): \App\Offers\PriceTalk {
+            \App\Offers\PriceTalk::query()->delete();
+            $this->priceAsk($deal->fresh(), ['do' => 'open', 'price' => '950 000'])->assertSessionHasNoErrors();
+
+            return \App\Offers\PriceTalk::sole();
+        };
+        $over = function (string $why) use ($open, $deal, &$change) {
+            $talk = $open();
+            \Illuminate\Support\Facades\DB::beginTransaction();
+            $change();
+            $this->assertNull(\App\Offers\PriceTalk::liveFor($deal->fresh()), $why);
+            $this->assertSame(1, \App\Offers\Actions\TalkPrice::sweep(), $why);
+            $this->assertSame('void', $talk->fresh()->state, $why);
+            \Illuminate\Support\Facades\DB::rollBack();
+        };
+        $change = fn () => $deal->fresh()->forceFill(['amount' => 990000])->save();
+        $over('сумму поменяли');
+        $change = fn () => $deal->fresh()->forceFill(['fee_state' => \App\Billing\FeeState::PAID])->save();
+        $over('подбор оплачен');
+        $change = fn () => $deal->fresh()->issuedInvoices()->where('state', \App\Billing\InvoiceState::Issued)->firstOrFail()->update(['paid' => 1000]);
+        $over('часть уже заплатили');
+        $change = fn () => $deal->fresh()->forceFill(['buyer_id' => $this->denis->id])->save();
+        $over('другой менеджер');
+        $change = fn () => \App\Offers\Reprice::create(['offer_id' => $deal->offer_id, 'from_price' => 900000, 'to_price' => 910000, 'state' => \App\Offers\Reprice::PENDING, 'source' => 'edit']);
+        $over('переоценка');
+        $change = fn () => app(\App\Offers\Actions\CancelDeal::class)($deal->fresh(), $this->admin);
+        $over('сделку отменили');
+        // Подписан договор ПРАЙМ — цена закреплена; страховой напрямую — ещё нет.
+        $deal->fresh()->forceFill(['contract_signed_at' => now()])->save();
+        $this->assertTrue(\App\Offers\PriceTalk::fits($deal->fresh()));
+        $deal->fresh()->forceFill(['scheme' => 'prime'])->save();
+        $this->assertFalse(\App\Offers\PriceTalk::fits($deal->fresh()));
+    }
 }

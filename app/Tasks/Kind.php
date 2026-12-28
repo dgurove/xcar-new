@@ -49,6 +49,8 @@ enum Kind: string
     case NewPrice = 'new_price';
     // «Принять по нашей цене» (24.12.2026): менеджер согласился на контрпредложение, сделку открывает человек (`Sources\AgreedBids`).
     case AcceptAgreed = 'accept_agreed';
+    // «Ответить по цене» (28.12.2026, `Offers\PriceTalk`): менеджер сделки назвал цену или согласился на нашу (`Sources\PriceTalks`).
+    case PriceTalk = 'price_talk';
     // Пачки — одно дело над многими машинами одной задачей с числом (`BATCHES`, `Sources\Batches`).
     case BatchUnpriced = 'batch_unpriced';
     case BatchEstimates = 'batch_estimates';
@@ -68,6 +70,12 @@ enum Kind: string
     public function lane(): bool
     {
         return in_array($this, [self::PickupAssign, self::Cdek, self::PickupMail], true);
+    }
+
+    /** Дело не шага «Хода сделки»: своя очередь и своё место — дорожка вывоза, цена сделки в «Продаже» и в чате (28.12.2026). */
+    public function aside(): bool
+    {
+        return $this === self::PriceTalk || ($this->lane() && $this !== self::PickupMail);
     }
 
     /**
@@ -124,6 +132,7 @@ enum Kind: string
             self::Unsorted => 'Разобрать письма',
             self::NewPrice => 'Новая цена продажи',
             self::AcceptAgreed => 'Принять по нашей цене',
+            self::PriceTalk => 'Ответить по цене',
             self::BatchUnpriced => 'Оценить предложения',
             self::BatchEstimates => 'Проверить оценки',
             self::BatchPriced => 'Опубликовать предложения',
@@ -144,7 +153,7 @@ enum Kind: string
     {
         return match ($this) {
             self::Letter, self::Docs => 'letter',
-            self::Reply, self::LetterDecide, self::LetterPickup, self::Unsorted, self::NewPrice, self::Contact, self::AskConsent, self::Reprice, self::Extra, self::PickupMail, self::PickupAssign, self::LinkFailed => 'h2',
+            self::Reply, self::LetterDecide, self::LetterPickup, self::Unsorted, self::NewPrice, self::PriceTalk, self::Contact, self::AskConsent, self::Reprice, self::Extra, self::PickupMail, self::PickupAssign, self::LinkFailed => 'h2',
             self::Requisites, self::Bill, self::MoneyIn, self::PickupLetter => 'h4',
             self::Contract, self::Cdek, self::Reward, self::GarageAfter => 'd1',
             self::TakeApprove => 'm30',
@@ -212,7 +221,7 @@ enum Kind: string
             self::Payout, self::BatchStatement => 'bank',
             self::Request, self::BatchPurchase => 'purchase',
             self::ManagerPayout => 'fee',
-            self::BatchUnpriced, self::NewPrice => 'price',
+            self::BatchUnpriced, self::NewPrice, self::PriceTalk => 'price',
             self::BatchEstimates => 'verify',
             self::BatchPriced => 'share',
             self::BatchRefused => 'blocked',
@@ -239,7 +248,7 @@ enum Kind: string
     /** Срочная по виду: пуш сразу (каждая задача ещё может быть срочной сама — письмо интереса, отказ поставщика). */
     public function urgent(): bool
     {
-        return in_array($this, [self::TakeApprove, self::NewPrice, self::AcceptAgreed], true);
+        return in_array($this, [self::TakeApprove, self::NewPrice, self::AcceptAgreed, self::PriceTalk], true);
     }
 
     /**
@@ -282,7 +291,7 @@ enum Kind: string
     {
         return [
             'До сделки' => [self::Unsorted, self::BatchBids, self::NewPrice, self::BatchRefused, self::BatchPurchase],
-            'Сделка' => [self::Letter, self::LetterDecide, self::LetterPickup, self::Reply, self::Docs, self::AskConsent, self::TakeApprove, self::Reprice, self::Extra, self::Requisites, self::Contract, self::Reward, self::Step],
+            'Сделка' => [self::Letter, self::LetterDecide, self::LetterPickup, self::Reply, self::Docs, self::AskConsent, self::TakeApprove, self::Reprice, self::PriceTalk, self::Extra, self::Requisites, self::Contract, self::Reward, self::Step],
             'Оплата' => [self::Bill, self::MoneyIn, self::PayCheck, self::FeeCheck, self::LinkFailed, self::BatchStatement, self::GarageAfter],
             'Вывоз и документы' => [self::Contact, self::PickupAssign, self::PickupMail, self::PickupLetter, self::Cdek, self::Originals],
         ];

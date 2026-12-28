@@ -19,14 +19,16 @@
     {{-- Поставщик не согласовал — отправлять рано (11.12.2026, `Deal::awaitsSupplier`): кнопки нет, слово «поставщик не согласовал» —
          у самого документа (`Billing\DocWord`, `DealContract::word`). --}}
 @elseif ($deal->buyer_id && auth()->user()?->canEditDeals())
-    @if ($deal->rewardBlocks())
+    @if (\App\Offers\PriceTalk::settling($deal))
+        @if ($pill)<x-deal.price-hold :deal="$deal" pill/>@else<div class="send-under"><x-deal.price-hold :deal="$deal"/></div>@endif
+    @elseif ($deal->rewardBlocks())
         @if ($pill)<x-deal.reward-first :deal="$deal" pill/>@else<div class="send-under"><x-deal.reward-first :deal="$deal"/></div>@endif
     @elseif ($check)
         <div class="send-under"><x-deal.buyer-check :deal="$deal" :then="$then" :label="$label" class="w-full"/></div>
     @elseif ($pill)
-        <form method="post" action="{{ $action }}" class="contents">@csrf<button type="submit" class="btn btn-accent btn-xs ml-1">Отправить</button></form>
+        <form method="post" action="{{ $action }}" class="contents" {!! \App\Offers\PriceTalk::sendConfirm($deal) !!}>@csrf<button type="submit" class="btn btn-accent btn-xs ml-1">Отправить</button></form>
     @else
-    <form method="post" action="{{ $action }}" class="send-under">
+    <form method="post" action="{{ $action }}" class="send-under" {!! \App\Offers\PriceTalk::sendConfirm($deal) !!}>
         @csrf
         <button type="submit" class="btn btn-accent btn-s w-full gap-2"><x-ui.icon name="send" class="size-4"/>{{ $label }}</button>
     </form>

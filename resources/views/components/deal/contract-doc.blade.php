@@ -87,12 +87,14 @@
                 {{-- Поставщик не согласовал — отправлять рано (11.12.2026, `Deal::awaitsSupplier`): слово — у подписи «Договор». --}}
                 {{-- Реквизиты покупателя не проверены — «Проверить и отправить» (26.11.2026, `x-deal.buyer-check`). --}}
                 @if ($deal->awaitsSupplier())
+                @elseif (\App\Offers\PriceTalk::settling($deal))
+                    <x-deal.price-hold :deal="$deal"/>
                 @elseif ($deal->rewardBlocks())
                     <x-deal.reward-first :deal="$deal"/>
                 @elseif ($deal->contract?->needsBuyerCheck())
                     <x-deal.buyer-check :deal="$deal" then="contract" label="Отправить менеджеру" @class(['btn-quiet' => $calm || ($canEdit && ! $edited)])/>
                 @else
-                <form method="post" action="{{ $base }}/contract/show" class="contents">
+                <form method="post" action="{{ $base }}/contract/show" class="contents" {!! \App\Offers\PriceTalk::sendConfirm($deal) !!}>
                     @csrf
                     <button type="submit" @class(['btn btn-s gap-2', 'btn-quiet' => $calm || ($canEdit && ! $edited), 'btn-accent' => ! $calm && ! ($canEdit && ! $edited)])><x-ui.icon name="send" class="size-4"/>{{ $edited || ! $canEdit ? 'Отправить менеджеру' : 'Отправить как есть' }}</button>
                 </form>

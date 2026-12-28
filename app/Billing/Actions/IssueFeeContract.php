@@ -78,6 +78,8 @@ final class IssueFeeContract
             $invoice->claims()->exists() => 'Об оплате уже сообщили, сначала её нужно проверить',
             $deal->awaitsSupplier() && ! $invoice->shown_at => ShowToManager::SUPPLIER_FIRST,
             $deal->rewardBlocks() && ! $invoice->shown_at => ShowToManager::REWARD_FIRST,
+            // Новая цена согласована — сумма подбора вот-вот другая (28.12.2026).
+            \App\Offers\PriceTalk::settling($deal) => 'Сумма обновляется',
             default => null,
         };
     }

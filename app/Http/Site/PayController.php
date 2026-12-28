@@ -41,7 +41,9 @@ class PayController
     {
         $link = $this->link($code);
         $sbp = $gateways->sbp($link->invoice);
-        $qr = $request->boolean('sbp') && $sbp ? $this->sbpAttempt($link, $sbp->name(), $settle) : null;
+        // Новая цена согласована, деньги не поделены (28.12.2026, `PriceTalk`) — «Сумма обновляется», платить пока нечего.
+        $updating = $link->isOpen() && \App\Offers\PriceTalk::settling($link->invoice->deal);
+        $qr = $request->boolean('sbp') && $sbp && ! $updating ? $this->sbpAttempt($link, $sbp->name(), $settle) : null;
         if ($request->boolean('sbp') && ! $qr && $link->isOpen()) {
             // QR протух или банк отказал — обычный экран: отказ словами, «Оплатить» заведёт новый.
             return redirect('/pay/'.$code.'?back=1');
@@ -68,6 +70,7 @@ class PayController
         // Без копий (02.12.2026): воркер приложения показывал страницу из кэша — со стёртой почтой и прежним состоянием ссылки.
         return response()->view('site.pay.show', [
             'link' => $link, 'invoice' => $link->invoice, 'self' => $link->invoice->seller->party(),
+            'updating' => $updating && $link->isOpen(),
             'processing' => $back && $pending?->isPending(), 'failed' => $request->boolean('failed'),
             'declined' => $last?->status === 'canceled' ? $last : null,
             'qr' => $qr, 'ways' => $this->ways($link, $gateways), 'pick' => $request->input('sbp') === 'pick',

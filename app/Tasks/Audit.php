@@ -26,6 +26,8 @@ final class Audit
         'pickup_assign' => '//*[contains(@class,"order-first")]//button[starts-with(@data-emit-event-param,"pickup-") and contains(@class,"btn")]',
         'cdek' => '//*[contains(@class,"order-first")]//form[contains(@action,"/docs")]',
         'unsorted' => '//form[contains(@action,"/sorted")]',
+        // Новая цена сделки — кнопками под своей строкой «Продажи» (28.12.2026).
+        'price_talk' => '//button[contains(@data-emit-event-param,"price-sale-") and contains(@class,"btn")]',
         'garage_after' => '//*[contains(@class,"box")]//button[contains(@class,"btn")]',
     ];
 

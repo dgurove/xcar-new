@@ -3,13 +3,16 @@
 // (ClipboardItem с Promise — Safari и Chrome), оно разрешится ответом. Не вышло — writeText после ответа. Потом — та же страница.
 import { Controller } from '@hotwired/stimulus';
 import { request } from '../lib/http';
+import { confirmSheet } from '../confirm';
 
 export default class extends Controller {
-    static values = { url: String };
+    static values = { url: String, title: String, ask: String };
 
     async issue(event) {
         event.preventDefault();
         if (this.element.disabled) return;
+        // О новой цене сделки ещё говорят (`PriceTalk::sendWarning`, 28.12.2026) — переспросить, на какую сумму уходит.
+        if (this.askValue && !(await confirmSheet(this.titleValue, { text: this.askValue, label: 'Отправить' }))) return;
         this.element.disabled = true;
         // 422 — отказ словами (поставщик ещё не согласовал, `DealContractController::issueInvoice`).
         const reply = request(this.urlValue, { method: 'POST', statuses: [422] })

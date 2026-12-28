@@ -64,6 +64,8 @@ class TickOffers extends Command
                 // Срок оплаты у поставщика подходит (`RemindSupplierPay`, 22.12.2026) — раз в пять минут: читает письма со счётом.
                 + ['supplier_pay' => now()->minute % 5 === 0 ? rescue(fn () => count(app(\App\Offers\Actions\RemindSupplierPay::class)()), 0, report: true) : 0]
                 // Вопрос поставщика у менеджера дольше четырёх рабочих часов — снова сотруднику (`ReplyReview::sweep`, 27.12.2026).
+                // Новая цена сделки, что стала не нужна: заплатили, подписали, отменили (`TalkPrice::sweep`, 28.12.2026).
+                + ['price_talks' => rescue(fn () => \App\Offers\Actions\TalkPrice::sweep(), 0, report: true)]
                 + ['asked' => rescue(fn () => \App\Offers\ReplyReview::sweep(), 0, report: true)]
                 // Срок задачи вышел — один пуш исполнителям (`App\Tasks\Actions\TickTasks`, 13.12.2026).
                 + ['tasks' => rescue(fn () => app(\App\Tasks\Actions\TickTasks::class)(), 0, report: true)]

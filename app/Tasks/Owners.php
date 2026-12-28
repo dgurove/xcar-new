@@ -77,8 +77,18 @@ final class Owners
 
         // «Принять по нашей цене» — у того же, кто выбирает подтверждения: своей строки в «Кто что делает» у неё нет.
         $kind = $draft->kind === Kind::AcceptAgreed ? Kind::BatchBids : $draft->kind;
+        // Новую цену сделки (28.12.2026) решает только админ: строка «Кто что делает», нет её — кто согласует «Беру в работу».
+        if ($kind === Kind::PriceTalk) {
+            return $this->admins($this->byKind($kind)) ?: $this->admins($this->byKind(Kind::TakeApprove)) ?: $this->fallback();
+        }
 
         return $this->byKind($kind, $draft->vendorId) ?: ($draft->stageId ? ($this->performers[$draft->stageId] ?? []) : []) ?: $this->fallback();
+    }
+
+    /** Из людей строки — только админы. @param list<int> $ids @return list<int> */
+    private function admins(array $ids): array
+    {
+        return $ids ? User::withRole(Role::Admin)->whereIn('id', $ids)->pluck('id')->map(fn ($id) => (int) $id)->values()->all() : [];
     }
 
     /** По «Кто что делает»: строка поставщика, иначе вида. @return list<int> */

@@ -75,7 +75,11 @@
         // где строки покупателя нет.
         $schemeEdit = ! $deal->isAuction() && $deal->moneyOpen() && count(\App\Offers\DealScheme::casesFor($offer->vendor, $offer)) > 1 && $deal->moneyEditable() && auth()->user()?->canEditDeals();
         $payerEdit = $payerRow && auth()->user()?->canEditDeals() && ! \App\Offers\Actions\SetDealPayer::locked($deal);
-        $moreMoney = $editMoney || $withContract || $schemeEdit || $payerEdit || $paidBy->contains->isDocument() || ($deal->moneyOpen() && $issued->isNotEmpty());
+        // Новая цена (28.12.2026, `Offers\PriceTalk`): решает только админ, модератор видит, на чём остановились.
+        $priceTalk = auth()->user()?->canEditDeals() ? \App\Offers\PriceTalk::liveFor($deal) : null;
+        $priceStaff = (bool) auth()->user()?->canManageCrm();
+        $priceItem = $priceStaff && ($priceTalk || \App\Offers\PriceTalk::allows($deal, auth()->user()));
+        $moreMoney = $priceItem || $editMoney || $withContract || $schemeEdit || $payerEdit || $paidBy->contains->isDocument() || ($deal->moneyOpen() && $issued->isNotEmpty());
     @endphp
     @if ($moneyLock)<x-deal.money-lock :deal="$deal" :lock="$moneyLock"/>@endif
     {{-- «Изменить» — лаймовым словом в заголовке, как у ТС, цен, ДКП и заметки (07.10.2026), а не чипом среди схемы. --}}
@@ -100,6 +104,9 @@
                             @if ($offsetEdit)<button type="button" class="menu-item is-next w-full" data-controller="emit" data-action="emit#send" data-emit-event-param="offset-{{ $deal->id }}:open"><x-ui.icon name="offset" class="size-5"/>Взаимозачёт со страховой</button>@endif
                         </div>
                     @endif
+                    @if ($priceItem)
+                        <div class="menu-group"><x-deal.price-talk-item :deal="$deal" :talk="$priceTalk" :id="'price-talk-sale-'.$deal->id"/></div>
+                    @endif
                     @if ($paidBy->contains->isDocument() || ($deal->moneyOpen() && $issued->isNotEmpty()))
                     <div class="menu-group">
                         {{-- Подбор — «Наличными» в способах оплаты (`x-deal.pay-row`), в «⋯» его нет. --}}
@@ -112,6 +119,7 @@
                 </x-ui.more>
             @endif
             @if ($offsetEdit)<x-deal.offset-sheet :deal="$deal"/>@endif
+            @if ($priceItem && ! $priceTalk)<x-deal.price-talk-sheet :deal="$deal" :id="'price-talk-sale-'.$deal->id"/>@endif
             {{-- Закупочная ПРАЙМ / Р.О.С. — полем шторки денег (25.11.2026, владелец: «без отдельного окна»). --}}
             @if ($editMoney)
             {{-- Шторка денег сделки — пунктом «⋯» (15.11.2026: «Изменить» в заголовке «Продажи» было непонятно, что меняет). --}}
@@ -276,6 +284,7 @@
     @if ($topPrice || $supplierSum || $shown || $rewardRow || $garageBuyer || ($feeBilled && $selection))
         {{-- Без своей подписи (22.11.2026, владелец: «шрифты скачут» — «Продажа» и «Итог» стояли двумя подписями подряд): список
              сразу под заголовком; числа одного вида — 15 обычным, полужирным только цена продажи. --}}
+        @if ($priceTalk)<x-deal.price-talk-row :deal="$deal" :talk="$priceTalk"/>@endif
         <div class="list mb-3">
             @if ($schemeWord)
                 @if ($schemeEdit)<x-deal.sale-row label="Покупатель платит" :value="$schemeWord" data-controller="emit" data-action="emit#send" data-emit-event-param="scheme-{{ $deal->id }}:open"/>@else<div class="row sale-row"><span class="sale-row-label">Покупатель платит</span><span class="sale-row-value">{{ $schemeWord }}</span><x-ui.chevron-space/></div>@endif

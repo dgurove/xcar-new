@@ -405,6 +405,8 @@ Route::domain(config('xcar.crm_host'))->middleware(['auth', 'ability:isStaff'])-
     });
 
     Route::middleware('ability:canManageCrm')->group(function () {
+        // Новая цена в идущей сделке (28.12.2026, `PriceTalk`): открывает и отвечает только админ, менеджер — из чата сайта.
+        Route::post('/work/deals/{deal}/price-talk', [\App\Http\Admin\PriceTalkController::class, 'store']);
         // Шеринг PDF: маршруты без домена на хосте CRM отбивает ResolveSurface — свои копии.
         Route::match(['get', 'post'], '/offers/{offer}/pdf', [ShareController::class, 'pdf']);
         Route::get('/offers/{offer}/share-photos', [ShareController::class, 'photos']);

@@ -12,6 +12,12 @@
     // Вид сотрудника — в CRM и у сотрудника в XCAR Chat (`Chat::staffView`); карточка человека и меню — только в CRM.
     $crm = \App\Chats\Chat::staffView($user);
     $inCrm = \App\Support\Surface::inCrm();
+    // Идёт сделка этого менеджера — в капсуле ТС сумма сделки, а не цена продажи (28.12.2026: в чате стояло 2 370 000, а сделка на
+    // 2 270 000). Новая цена сделки — пунктом «⋯», только админу (`Offers\PriceTalk`).
+    $deal = $offer && $chat?->exists && ! $chat->manager_id && $chat->user_id && ($d = $offer->deal) && $d->buyer_id === $chat->user_id && $d->isActive() ? $d : null;
+    $dealSum = $deal && ! $deal->isGarage() ? $deal->salePrice() : null;
+    $talk = $deal && $crm && ! $readonly && $user?->canManageCrm() ? \App\Offers\PriceTalk::liveFor($deal) : null;
+    $talkNew = $deal && $crm && ! $readonly && ! $talk && \App\Offers\PriceTalk::allows($deal, $user);
     // Экран чата — экран приложения без шапки и таб-бара на телефоне: `body.chat-open` (x-ui.layout).
     request()->attributes->set('chat-page', true);
     // Машина капсулой под шапкой — лента уходит под обе (`body.chat-with-car`: верх ленты ниже на высоту капсулы, 16.12.2026).
@@ -33,7 +39,7 @@
              и «⋯», на телефоне — своей строкой под ним (перенос ряда). --}}
         @if ($offer)
             <x-car.pill class="chat-car" :href="$carOpen ? \App\Chats\Chat::carHref($offer, $user) : null" :target="$carOpen ? '_top' : null" :attrs="$carOpen ? \App\Chats\Chat::sheetAttrs($offer) : ''"
-                :media="$offer->mainPhoto()" :cat="$offer->category()" :name="$offer->titleWithYear()" :end="$price?->shown() ? $price::money($price->to).' ₽' : null" :end-note="$price?->shown() ? $price->vat : null"/>
+                :media="$offer->mainPhoto()" :cat="$offer->category()" :name="$offer->titleWithYear()" :end="$dealSum ? \App\Support\Money::rub($dealSum) : ($price?->shown() ? $price::money($price->to).' ₽' : null)" :end-note="$price?->shown() ? $price->vat : null"/>
         @endif
         @if ($readonly && $chat?->manager)
             @if ($inCrm && $user?->canManageCrm())<a href="/settings/users/{{ $chat->manager_id }}?chat={{ $chat->id }}" class="chip person shrink-0"><x-ui.avatar :user="$chat->manager" :size="20"/>{{ $chat->manager->shortName() }}</a>@else<x-ui.person :user="$chat->manager" class="shrink-0"/>@endif
@@ -41,11 +47,15 @@
         @if ($crm && ! $readonly && $chat?->exists && ! $chat->manager_id && $user?->isAdmin())
             {{-- Спам и реклама — удалить чат целиком (06.10.2026). --}}
             <x-ui.more :id="'chat-more-'.$chat->id" class="shrink-0">
+                @if ($talk || $talkNew)
+                    <div class="menu-group"><x-deal.price-talk-item :deal="$deal" :talk="$talk" :id="'price-talk-chat-'.$deal->id"/></div>
+                @endif
                 <div class="menu-group">
                     <form method="post" action="{{ \App\Chats\Chat::base() }}/{{ $chat->id }}" data-turbo-frame="_top" data-turbo-confirm="Удалить чат целиком? Вернуть его нельзя" data-turbo-confirm-label="Удалить">@csrf @method('delete')<button class="menu-item w-full text-danger" role="menuitem"><x-ui.icon name="delete" class="size-5"/>Удалить чат</button></form>
                 
                 </div>
             </x-ui.more>
+            @if ($talkNew)<x-deal.price-talk-sheet :deal="$deal" :id="'price-talk-chat-'.$deal->id"/>@endif
         @endif
         @if ($sheet)<x-chat.contact :user="$other" :name="$name" :status="$seen" :chats="$chats" :me="$user"/>@endif
     </div>
