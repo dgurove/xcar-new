@@ -234,6 +234,8 @@
   --hit: 2.75rem;
   --btn-s: 2.25rem;
   --btn-l: 3.125rem;
+  /* Строка подписи в кнопке: 12/16, 13/18, 15/20, 17/22. При line-height 1 Chrome ставит заглавные ниже середины. */
+  --line-ui: round(1.32em, 2px);
 }
 @media (min-resolution: 2dppx) { :root { --hairline: .5px; } }
 @media (min-resolution: 3dppx) { :root { --hairline: .334px; } }
@@ -722,9 +724,9 @@ html.is-refreshing .load-line { visibility: hidden; }
   }
 
   .btn {
-    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-(--radius-xl) px-7 font-normal leading-none
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-(--radius-xl) px-7 font-normal
       transition-colors select-none disabled:opacity-50 disabled:pointer-events-none press-veil;
-    height: var(--btn-l);
+    height: var(--btn-l); line-height: var(--line-ui);
   }
   /* Иконка в кнопке не сжимается: в узкой кнопке плашки (min-w-0 flex-1) «+» у «Расход» сплющивался до 7 px. */
   .btn > svg { flex-shrink: 0; }
