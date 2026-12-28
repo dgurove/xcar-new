@@ -15,7 +15,7 @@
 @if ($parallels->isNotEmpty())
     {{-- Строкой подтверждения (19.11.2026, вариант В): справа чат и «Взять», «Снять» — в шторке строки. --}}
     <div>
-    @unless ($bare ?? false)<div id="parallel" class="list-cap scroll-mt-24 !px-1">Параллельно <span class="nums">{{ $parallels->count() }}</span></div>@endunless
+    @unless ($bare ?? false)<div id="parallel" class="list-cap scroll-mt-24"><span>Параллельно <span class="nums">{{ $parallels->count() }}</span></span></div>@endunless
     <div class="list">
         @foreach ($parallels as $p)
             @php
@@ -66,7 +66,7 @@
                     </div>
                 </x-ui.more>
                 @if ($p->collectsBuyer() || $p->contract?->buyer_user_id)
-                    <div class="px-4 pb-3"><div class="list"><x-deal.buyer :deal="$p" :auto-open="false"/></div></div>
+                    <div class="pb-2 pl-14 pr-2"><div class="list"><x-deal.buyer :deal="$p" :auto-open="false"/></div></div>
                 @endif
             </div>
         @endforeach

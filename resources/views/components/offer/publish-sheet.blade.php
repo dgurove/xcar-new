@@ -64,12 +64,12 @@
              ушли всем): кому из оценивших сразу и на сколько, или «Никому» — тогда как в «Кому показывать». --}}
         @if ($estimates->isNotEmpty())
             <div>
-                <p class="list-cap !px-1">Эксклюзив за оценку</p>
+                <p class="list-cap">Эксклюзив за оценку</p>
                 <x-offer.exclusive-pick :offer="$offer" :estimates="$estimates" :form="$form"/>
             </div>
         @elseif ($pack->isNotEmpty())
             <div class="exclusive-pack">
-                <p class="list-cap !px-1">Эксклюзив за оценку</p>
+                <p class="list-cap">Эксклюзив за оценку</p>
                 <div class="flex flex-col gap-4">
                     @foreach ($pack as $item)
                         <x-offer.exclusive-pick :offer="$item['offer']" :estimates="$item['estimates']" :form="$form" pack/>

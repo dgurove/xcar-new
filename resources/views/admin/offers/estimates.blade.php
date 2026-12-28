@@ -12,8 +12,8 @@
 @endphp
 <div @class(['mt-4' => ! $correction])>
     {{-- Корректировка — о какой цене ответы: строкой сверху; у оценки над группой поле цены, ей хватает подписи. --}}
-    @if ($correction)<p class="mb-2 flex items-baseline justify-between gap-3 px-1"><span class="text-sm text-ink-muted">Цена продажи</span><span class="nums font-semibold">{{ \App\Support\Money::rub($price) }}</span></p>
-    @elseif ($offer->openEstimates->isNotEmpty() || $offer->declinedEstimates->isNotEmpty())<p class="list-cap !px-1">Оценки менеджеров</p>@endif
+    @if ($correction)<p class="mb-2 flex items-baseline justify-between gap-3"><span class="text-sm text-ink-muted">Цена продажи</span><span class="nums font-semibold">{{ \App\Support\Money::rub($price) }}</span></p>
+    @elseif ($offer->openEstimates->isNotEmpty() || $offer->declinedEstimates->isNotEmpty())<p class="list-cap">Оценки менеджеров</p>@endif
     <div class="list">
         @foreach ($offer->openEstimates as $e)
             @if ($e->agreed())

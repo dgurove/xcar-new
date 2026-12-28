@@ -51,7 +51,7 @@
                         <x-slot:trigger><button type="button" class="bid-line-main" data-action="sheet#open" aria-haspopup="dialog" aria-controls="interest-menu-{{ $interest->id }}">{!! $main !!}</button></x-slot:trigger>
                         <div class="bid-sheet-head">
                             <div class="flex items-center gap-3"><x-ui.avatar :user="$interest->user" :size="40"/><div class="min-w-0 flex-1"><div class="bid-line-name">{{ $name }}</div>{!! $sub !!}</div></div>
-                            @if ($interest->comment)<p class="mt-2 text-sm">{{ $interest->comment }}</p>@endif
+                            @if ($interest->comment)<p class="mt-2 pl-13 text-sm">{{ $interest->comment }}</p>@endif
                             @if ($talk && $talk->hasDeals() && $me?->canEditDeals())<div class="bid-sheet-acts"><x-offer.chat-button :offer="$offer" :user="$talk" :chats="$chats"/></div>@endif
                         </div>
                         @if ($closable)

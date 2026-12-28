@@ -33,7 +33,7 @@
     {{-- Окно машины (`compact`, 12.11.2026): принятое не повторяется — его цена справа в шапке, менеджер в сведениях. --}}
     @if ($showAccepted)
         <div>
-            <div class="list-cap !px-1">Принято</div>
+            <div class="list-cap">Принято</div>
             <div class="list"><x-offer.bid :bid="$accepted" :offer="$offer" :parked="$parked" :chats="$chats" :deal-url="($inside ?? false) ? null : $offer->crmPath()" :deal="$offer->deal?->bid_id === $accepted->id ? $offer->deal : null"/></div>
         </div>
     @endif
@@ -43,7 +43,7 @@
     @if ($active->isNotEmpty() || ($add && $capActive))
         <div>
             @if ($capActive)
-                <div class="list-cap !items-center !px-1 justify-between">@if ($active->isNotEmpty())<span>Резерв <span class="nums">{{ $active->count() }}</span></span>@endif @if ($add)<x-offer.bid-for :offer="$offer" cap class="ml-auto"/>@endif</div>
+                <div class="list-cap !items-center justify-between">@if ($active->isNotEmpty())<span>Резерв <span class="nums">{{ $active->count() }}</span></span>@endif @if ($add)<x-offer.bid-for :offer="$offer" cap class="ml-auto"/>@endif</div>
             @endif
             @if ($active->isNotEmpty())
                 <div class="list">
@@ -63,10 +63,10 @@
     {{-- Та же машина в закупке (29.10.2026, владелец: «не видно в подтверждениях, сколько за неё предлагали в закупке»):
          последняя цена каждого менеджера и наша — группой после подтверждений продажи. --}}
     @if (auth()->user()?->canManageCrm() && $offer->purchaseCar?->hasPrices())
-        <div @class(['px-1 text-sm text-ink-muted', 'mt-2' => $offer->bids->isNotEmpty()])>В закупке № {{ $offer->purchaseCar->purchase->number }}</div>
+        <div @class(['text-sm text-ink-muted', 'mt-2' => $offer->bids->isNotEmpty()])>В закупке № {{ $offer->purchaseCar->purchase->number }}</div>
         @include('admin.offers.purchase-prices', ['car' => $offer->purchaseCar])
     @endif
     @if ($add && ! $capActive)
-        <div class="list-cap !px-1 justify-end"><x-offer.bid-for :offer="$offer" cap/></div>
+        <div class="list-cap justify-end"><x-offer.bid-for :offer="$offer" cap/></div>
     @endif
 </div>

@@ -2,7 +2,7 @@
      (`Offers\VendorTags`), снять у одного предложения можно. Та же связь — «Метки по умолчанию» в шторке «Продажа» вендора.
      Вендоры строками с галкой, как выбор менеджеров. --}}
 <div>
-    <p class="list-cap !px-1">Ставится вендорам</p>
+    <p class="list-cap">Ставится вендорам</p>
     <div class="list">
         @foreach ($vendors as $v)
             <label class="row row-check">

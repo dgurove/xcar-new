@@ -107,11 +107,11 @@
                     </div>
                     <span class="bid-line-end">{!! $sum !!}</span>
                 </div>
-                @if ($alerts)<div class="bid-line-sub mt-2">{!! $alert !!}</div>@endif
-                @if ($bid->comment)<p class="mt-2 text-sm">{{ $bid->comment }}</p>@endif
+                @if ($alerts)<div class="bid-line-sub mt-1 pl-13">{!! $alert !!}</div>@endif
+                @if ($bid->comment)<p class="mt-2 pl-13 text-sm">{{ $bid->comment }}</p>@endif
                 {{-- Просит доп. запрос, если примут (27.11.2026, `bids.extra_picks`) — видно при выборе, кого принять. --}}
-                @if ($bid->extra_picks)<p class="mt-2 text-sm">Просит запросить: {{ \App\Offers\ExtraWant::wordsOf($bid->extra_picks, lower: true) }}</p>@endif
-                @if ($bid->byStaff())<p class="mt-1 text-sm text-ink-muted">внёс {{ $bid->placedBy?->shortName() }}</p>@endif
+                @if ($bid->extra_picks)<p class="mt-2 pl-13 text-sm">Просит запросить: {{ \App\Offers\ExtraWant::wordsOf($bid->extra_picks, lower: true) }}</p>@endif
+                @if ($bid->byStaff())<p class="mt-1 pl-13 text-sm text-ink-muted">внёс {{ $bid->placedBy?->shortName() }}</p>@endif
                 @if ($talk || ($active && $hands) || $dealUrl)
                     <div class="bid-sheet-acts">
                         @if ($talk)<x-offer.chat-button :offer="$offer" :user="$who" :chats="$chats"/>@endif

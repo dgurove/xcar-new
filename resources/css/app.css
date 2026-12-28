@@ -4424,6 +4424,10 @@ html.is-refreshing .load-line { visibility: hidden; }
 :is(.detail-card, .box, .sheet) .list.overflow-y-auto { overflow-y: auto; margin-inline: -.5rem; padding-inline: .5rem; }
 /* Строка — по краю заголовка, подсветка чуть шире. */
 :is(.detail-card, .box, .sheet) .list .row { margin-inline: -.5rem; padding-inline: .5rem; border-radius: var(--radius-m); }
+/* Строка подтверждения — так же: аватар по краю подписи, «›» у края, полоса слева от аватара, линия от имени (28.12.2026, владелец: «с вёрсткой чет не то»). */
+:is(.detail-card, .box, .sheet) .list .bid-line { margin-inline: -.5rem; }
+:is(.detail-card, .box, .sheet) .list .bid-line-main { padding-inline: .5rem; border-radius: var(--radius-m); }
+:is(.detail-card, .box, .sheet) .list > * + .bid-line::after { left: 3.5rem; right: .5rem; }
 /* Строка-кнопка w-full — шире на сдвиг с обеих сторон, «›» у края. */
 :is(.detail-card, .box, .sheet) .list .row.w-full, :is(.detail-card, .box, .sheet) .list .row.sale-row, :is(.detail-card, .box, .sheet) .list .row.sale-money { width: calc(100% + 1rem); }
 :is(.detail-card, .box, .sheet) .list > * + *::after, :is(.detail-card, .box, .sheet) .list > * + .contents > .row:first-of-type::after, :is(.detail-card, .box, .sheet) .list > * + .contents > .contents > .row:first-of-type::after { left: 0; }
@@ -4434,7 +4438,7 @@ html.is-refreshing .load-line { visibility: hidden; }
 /* Строки оплаты делит шкала и воздух, линии между ними нет. */
 .row.pay-line::after { content: none; }
 :is(.detail-card, .box, .sheet) .list-head { padding-inline: 0; }
-.sheet :is(.list-cap, .search-group-head) { --group-x: 0rem; }
+:is(.detail-card, .box, .sheet) .list-cap, .sheet .search-group-head { --group-x: 0rem; }
 /* Шторка оплаты — один левый край: заголовок, рисунок значка, листок файла, поля, кнопка, «Оплачено» и шкала. Колонка значка — в листок файла. */
 .pay-body .row > .row-icon { width: 1.875rem; margin-inline: 0; justify-content: flex-start; }
 .pay-body .row > .row-icon > svg { margin-left: -.0625rem; }

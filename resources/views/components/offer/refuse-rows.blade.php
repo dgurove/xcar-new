@@ -72,7 +72,7 @@
                 </button>
                 {{-- На сколько часов — тут же, под строкой: никто не подтвердит — в архив и поставщику «не актуально» (только
                      Т-Страхование, `SaleTerm::refusalLapses`); у остальных — срок поставщика строкой. --}}
-                <div class="refuse-resale flex flex-col gap-3 px-4 pb-3" data-refuse-target="resale" hidden>
+                <div class="refuse-resale flex flex-col gap-3 px-2 pb-3" data-refuse-target="resale" hidden>
                     @if (\App\Offers\SaleTerm::refusalLapses($offer))
                         <x-ui.segment name="hours" :options="collect(\App\Offers\Actions\ResaleRefused::HOURS)->mapWithKeys(fn ($h) => [$h => $h.' ч'])->all()" value="24"/>
                         <p class="text-sm text-ink-muted">Если за это время никто не подтвердит, машина снимется с продажи, а поставщику уйдёт «не актуально»</p>
