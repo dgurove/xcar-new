@@ -626,7 +626,7 @@ a[href]:not(:disabled, [aria-disabled="true"]):active, button:not(:disabled, [ar
   .box-head { margin-bottom: .75rem; }
   .box-head:not(:has(~ :not(input, [hidden], script, template))) { margin-bottom: 0; }
   /* «Изменить / Готово» в заголовке карточки — тихой ссылкой; -mr-3 — текст по краю содержимого. */
-  .edit-card-toggle { @apply -my-1 -mr-3 rounded-full px-3 py-1 text-sm text-accent-text transition-[background-color,font-weight] duration-(--dur) active:scale-[.97] press-veil; }
+  .edit-card-toggle { @apply -mx-3 -my-1 rounded-full px-3 py-1 text-sm text-accent-text transition-[background-color,font-weight] duration-(--dur) active:scale-[.97] press-veil; }
   [data-editing] .edit-card-toggle { @apply font-semibold; }
   .mview-act { @apply -my-1 shrink-0 cursor-pointer rounded-full px-3 py-1 text-sm text-accent-text transition-[background-color] duration-(--dur) active:scale-[.97] press-veil; }
   .mview-act [data-on] { display: none; }
@@ -811,7 +811,10 @@ html.is-refreshing .load-line { visibility: hidden; }
   .hand-effects { display: flex; flex-direction: column; gap: .375rem; font-size: var(--text-sm); color: var(--color-ink-muted); }
   .hand-effects > li { display: flex; align-items: flex-start; gap: .5rem; }
   .hand-effects > li > svg { margin-top: .125rem; }
-  .showing-row { @apply flex w-full items-center gap-3 rounded-(--radius-m) bg-surface px-3 py-2 text-left; }
+  /* На белом — от края колонки, как суммы над ней: плитка на белом не видна, а отступ сбивал края (28.12.2026, владелец:
+     «вёрстка не оч»). Плитка — только на сером, в «Ценах» окна черновика. */
+  .showing-row { @apply flex w-full items-center gap-3 py-2 text-left; }
+  .now-card .showing-row { @apply rounded-(--radius-m) bg-surface px-3; }
   /* Пустые блоки машины одной строкой (`empty_blocks_controller`): названия блоков чипами с «+». */
   .empty-blocks { @apply flex flex-wrap items-center gap-1.5 surface-group px-4 py-3; }
   .empty-blocks-chip { @apply text-accent-text; }

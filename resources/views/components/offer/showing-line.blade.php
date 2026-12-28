@@ -24,7 +24,7 @@
                 <span class="block"><x-offer.published-for :offer="$offer" cap/></span>
                 <span class="block text-sm text-ink-muted">{{ AudienceRules::summary(AudienceRules::forDeal($offer)) }}</span>
             @else
-                <span class="block">Не опубликована для других менеджеров</span>
+                <span class="block">Не опубликована для других</span>
             @endif
         </span>
         <x-ui.icon name="next" class="size-4 shrink-0 text-ink-dim"/>
