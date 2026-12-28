@@ -12,7 +12,7 @@
                     $tag = $open ? null : ($offer->state === \App\Offers\OfferState::Sold || $offer->state === \App\Offers\OfferState::Delivered ? 'Продан' : 'Снят');
                     $price = \App\Offers\PriceView::for($offer, auth()->user());
                     // Из галереи: пока черновик — ждём продажи, цены нет ни у кого (12.10.2026: цена утекала мимо `PriceView`).
-                    $status = $offer->isGallery() ? 'сообщим о продаже' : ($interest->state === \App\Offers\InterestState::New ? ($manager ? $manager->shortName().' свяжется' : 'Менеджер свяжется') : $interest->state->label());
+                    $status = $offer->isGallery() ? 'ещё не в продаже' : ($interest->state === \App\Offers\InterestState::New ? ($manager ? $manager->shortName().' свяжется' : 'Менеджер свяжется') : $interest->state->label());
                 @endphp
                 <{{ $open ? 'a' : 'div' }} @if ($open) href="/offers/{{ $offer->number }}" @endif class="row {{ $open ? '' : 'opacity-70' }}">
                     <span class="row-photo"><x-offer.photo :media="$offer->mainPhoto()" :cat="$offer->category()->icon()" sizes="72px"/></span>

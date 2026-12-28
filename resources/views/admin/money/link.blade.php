@@ -36,8 +36,8 @@
     $applied = $i->creditDeal ? app(\App\Offers\Actions\ApplyDealCredits::class)->applied($i) : 0;
     $creditWord = match (true) {
         ! $i->creditDeal => null,
-        $i->paid <= 0 => 'засчитаем, когда оплатят',
-        \App\Offers\DealCredit::room($i->creditDeal) === null && $applied <= 0 => 'засчитаем, когда выставим счёт',
+        $i->paid <= 0 => 'зачтётся после оплаты',
+        \App\Offers\DealCredit::room($i->creditDeal) === null && $applied <= 0 => 'зачтётся, когда будет счёт',
         $applied >= $i->paid - 0.005 => 'в зачёт '.Money::rub($applied),
         $applied > 0 => 'в зачёт '.Money::rub($applied).', сверх '.Money::rub($i->paid - $applied),
         default => 'сверх сделки '.Money::rub($i->paid),

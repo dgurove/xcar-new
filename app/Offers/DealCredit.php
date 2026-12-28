@@ -57,8 +57,8 @@ final class DealCredit
         $out = fn (string $label, ?string $note = null) => ['label' => $label, 'note' => $note];
         if (! $offer) {
             return match (true) {
-                $text !== '' => $out('Сохранить ТС', $manual->credit_deal_id ? 'зачёт в сделку снимем' : null),
-                (bool) $manual->credit_deal_id => $out('Отвязать от сделки', 'зачёт снимем'),
+                $text !== '' => $out('Сохранить ТС', $manual->credit_deal_id ? 'зачёт в сделку снимется' : null),
+                (bool) $manual->credit_deal_id => $out('Отвязать от сделки', 'зачёт снимется'),
                 default => $out('Сохранить'),
             };
         }
@@ -68,11 +68,11 @@ final class DealCredit
         }
         $paid = (float) $manual->paid;
         if ($paid <= 0) {
-            return $out('Привязать к сделке', 'засчитаем, когда оплатят');
+            return $out('Привязать к сделке', 'зачтётся после оплаты');
         }
         $room = self::room($deal);
         if ($room === null) {
-            return $out('Привязать к сделке', 'засчитаем, когда выставим счёт');
+            return $out('Привязать к сделке', 'зачтётся, когда будет счёт');
         }
         // Уже засчитанное этой же ссылкой в эту сделку снова свободно: при привязке зачёт кладётся заново.
         if ($manual->credit_deal_id === $deal->id) {

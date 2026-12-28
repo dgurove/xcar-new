@@ -3,7 +3,7 @@
      Шторка: остаток строкой обычным весом (27.12.2026, владелец о крупной сумме по центру с серой подписью: «нейрослоп»), способы списком с галкой, под ними содержимое выбранного (слоты `link`, `bill`, `cash`, кнопка — в `.sheet-foot`), файлы
      оплаченного (`files`), а под кнопкой — сколько уже отдали полосой и прежние оплаты строками, как операции в банке (`history`; `paid` — сколько пришло,
      `got` — слово; 27.12.2026, владелец: «не сверху полоску, а снизу, не прятать и не мелко»). Частью оплачено — «оплачено N ₽» и полоса и в строке. `until` — до какого дня ждут. Способ один — без списка. Выбор ничего не меняет в базе. Показывать нечего — просто строка.
-     Нажимается — всегда с «›» и шкалой, и пустой тоже; нечего открыть — сумма спокойная, подписью чего ждать (`wait`: «счёт пришлём»), а не способ
+     Нажимается — всегда с «›» и шкалой, и пустой тоже; нечего открыть — сумма спокойная, подписью чего ждать (`wait`: «Ждём счёт поставщика»), а не способ
      оплаты (27.12.2026, владелец: «не очевидно, что строка кликабельна»). Одна на «ТС» и «Услуги подбора» у менеджера и в CRM. --}}
 @props(['id', 'name', 'title', 'left' => null, 'total' => null, 'done' => false, 'ways' => [], 'way' => null, 'state' => null, 'until' => null, 'late' => false,
     'open' => false, 'event' => null, 'link' => null, 'bill' => null, 'cash' => null, 'files' => null, 'history' => null, 'paid' => 0, 'got' => 'Оплачено', 'wait' => null])
@@ -20,8 +20,9 @@
     $body = $panes || $filled($history) || $filled($files);
     $idle = ! $body && $wait !== null;
     $sub = $idle && $state === null ? ($wait ?: null) : $sub;
+    $sub = $sub ? mb_ucfirst($sub) : null;
     $scale = $part || ($body && ! $done && $total && $left && $state === null);
-    $sum = $left === null ? 'уточним' : Money::rub($done ? ($total ?? $left) : $left);
+    $sum = $left === null ? '' : Money::rub($done ? ($total ?? $left) : $left);
     $icons = ['link' => 'card', 'bill' => 'document', 'cash' => 'cash'];
 @endphp
 @php ob_start(); @endphp
@@ -35,7 +36,7 @@
         <button type="button" class="row pay-line w-full text-left" data-action="sheet#open" aria-haspopup="dialog" aria-controls="{{ $id }}">{!! $line !!}</button>
         <x-ui.sheet :id="$id" :title="$title" :open="$open">
             <div class="pay-body" data-controller="reveal" @if (! $state && ! $part) data-reveal-label-selector-value="#{{ $id }}-way" @endif>
-                <div class="pay-got"><span>{{ $done ? $got : ($part ? 'Осталось' : 'К оплате') }}</span><span class="nums">{{ $sum }}</span></div>
+                @if ($sum)<div class="pay-got"><span>{{ $done ? $got : ($part ? 'Осталось' : 'К оплате') }}</span><span class="nums">{{ $sum }}</span></div>@endif
                 @if (count($panes) > 1)
                     <div class="list" role="radiogroup" aria-label="Способ оплаты">
                         @foreach (array_keys($panes) as $key)

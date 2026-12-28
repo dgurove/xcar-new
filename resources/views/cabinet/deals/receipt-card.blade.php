@@ -98,6 +98,8 @@
             // Счёт нашего юрлица: к оплате, проверяем оплату, оплачен.
             $carPay = ! $checking && $ours && $sale && $mine && $sale->state === InvoiceState::Issued && $sale->remaining() > 0;
             $saleWord = $ours && ($sale || $cb) ? ($checking && $sale ? ['проверяем оплату', 'muted'] : \App\Billing\DocWord::manager($sale, $cbReady)) : null;
+            // Чьи данные нужны — словом: рядом не видно, что речь о покупателе (28.12.2026).
+            $saleWord = $saleWord && $saleWord[0] === 'нужны данные' ? ['нужны данные покупателя', $saleWord[1]] : $saleWord;
             // «Ещё» — только когда документ об оплате уже приложен: полученные наличные или перевод без документа — «Приложить документ» (27.12.2026).
             $slipMore = $sale && $salePayments->contains(fn ($p) => $p->slip() !== null);
             $saleNo = $sale ? (str_starts_with($sale->label(), '№') ? $sale->label() : '№ '.$sale->label()) : null;
@@ -114,14 +116,15 @@
             $feePay = $payable($selection);
             $feePayments = $selection ? $selection->allPayments()->get()->reject(fn ($p) => $p->source === \App\Billing\PaymentSource::Offset) : collect();
             $feeDone = $selection?->state === InvoiceState::Paid;
-            // Закрытая сделка: «уточним» уже не про что, строка без суммы не нужна; у покупателя с гаражом платят и после закрытия
+            // Закрытая сделка: строка без суммы не нужна; у покупателя с гаражом платят и после закрытия
             // (`holderEditable`). Открыть нечего — подписью чего ждать.
             $due = $live || $picking;
             $carShown = $due || $carSum !== null || $sale || $supplierDocs;
             $feeShown = ($direct || $selection) && ($due || $selection || (! $deal->rewardPending() && $deal->ours() > 0));
             $carWait = match (true) {
                 ! $due => '',
-                $ours, $toSupplier, $scheme === DealScheme::Insurer => 'счёт пришлём',
+                $toSupplier, $scheme === DealScheme::Insurer => 'ждём счёт поставщика',
+                $ours => 'счёт не выставлен',
                 default => 'собственнику',
             };
             $feeId = $selection ? 'pay-fee-'.$selection->id : 'pay-fee';
@@ -240,7 +243,7 @@
                         };
                         $feeSum = $selection ? (float) $selection->total : ($deal->rewardPending() ? null : (float) $deal->ours());
                     @endphp
-                    <x-deal.pay-row :id="$feeId" name="Услуги подбора" title="Оплата услуг подбора" :wait="$due ? 'ссылку пришлём' : ''" :ways="$feeWays" :way="$feeWay" :done="$feeDone" :open="$feeOpen" :total="$feeSum" :paid="(float) ($selection?->paid ?? 0)"
+                    <x-deal.pay-row :id="$feeId" name="Услуги подбора" title="Оплата услуг подбора" :wait="$due ? 'счёт не выставлен' : ''" :ways="$feeWays" :way="$feeWay" :done="$feeDone" :open="$feeOpen" :total="$feeSum" :paid="(float) ($selection?->paid ?? 0)"
                         :left="$selection ? ($left($selection) > 0 ? $left($selection) : ($feeDone ? $feeSum : $selection->remaining())) : $feeSum"
                         :state="$feePay ? null : ($feeDone ? 'оплачено' : ($stateOf($selection)[0] ?? null))">
                         <x-slot:link>
@@ -308,7 +311,7 @@
                                 <div class="contents" data-controller="sheet">
                                     <button type="button" class="row w-full text-left" data-action="sheet#open">
                                         <x-ui.row-icon name="person"/>
-                                        <span class="min-w-0 flex-1"><span class="block">Покупатель</span><span @class(['row-sub', 'text-danger' => $draftParty])>{{ $draftParty ? 'не сохранён' : 'не обязательно' }}</span></span>
+                                        <span class="min-w-0 flex-1"><span class="block">Покупатель</span><span @class(['row-sub', 'text-danger' => $draftParty])>{{ $draftParty ? 'Не сохранён' : 'Не обязательно' }}</span></span>
                                         <x-ui.chevron/>
                                     </button>
                                     <x-ui.sheet id="deal-buyer-optional" title="Покупатель" :open="request()->boolean('buyer')">
@@ -334,9 +337,9 @@
                         @endphp
                         @if ($shown)
                             @php $dkp = new \App\Offers\DkpDocument($contract); @endphp
-                            <x-deal.dkp-file :deal="$deal" :title="$contract->isTemplate() ? 'Шаблон договора и акта' : 'Договор'" :note="($dkp->number() ? '№ '.$dkp->number().', ' : '').$dealWord" class="row"/>
+                            <x-deal.dkp-file :deal="$deal" :title="$contract->isTemplate() ? 'Шаблон договора и акта' : 'Договор'" :note="$dkp->number() ? '№ '.$dkp->number().', '.$dealWord : mb_ucfirst($dealWord)" class="row"/>
                         @elseif ($signedFiles->isEmpty())
-                            <div class="row"><x-ui.row-icon name="document"/><span class="min-w-0 flex-1"><span class="block">Договор</span><span class="row-sub">{{ $dealWord }}</span></span></div>
+                            <div class="row"><x-ui.row-icon name="document"/><span class="min-w-0 flex-1"><span class="block">Договор</span><span class="row-sub">{{ mb_ucfirst($dealWord) }}</span></span></div>
                         @endif
                         @if ($signedFiles->isNotEmpty())
                             <x-deal.signed-contract :deal="$deal" :base="'/deals/'.$deal->id" bare own/>

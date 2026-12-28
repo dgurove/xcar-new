@@ -239,7 +239,7 @@
     @php
         $topPrice = ($supplierBlock || $carBlock) && ! $deal->forGarageBuyer() && ! $deal->isGarageManager();
         $supplierSum = ! $supplierBlock ? null : match (true) {
-            $deal->isDirect() && $deal->owner_price === null => 'уточним',
+            $deal->isDirect() && $deal->owner_price === null => 'не указана',
             $deal->paysSupplierSelf() && $deal->supplierPayment() !== null => Money::rub((int) $deal->supplierPayment()),
             default => null,
         };
@@ -306,7 +306,7 @@
                         : ['car' => $over, 'link' => $link, 'mgr' => $reward, 'cash' => $cashNow]"/>
                     <span class="sale-money-line"><span><span class="share-dot share-dot--cost"></span>{{ $bill !== null ? 'Закупочная' : $payee }}</span><span class="nums">{{ $bill === null && $supplierSum ? $supplierSum : Money::rub($base) }}</span></span>
                     @if ($rewardRow)
-                        <span class="sale-money-line"><span><span class="share-dot share-dot--mgr"></span>{{ $onTop ? 'Вознаграждение сверху' : 'Вознаграждение в сумме' }}</span>@if ($onTop && $deal->commission !== null && ! $reward)<span class="text-ink-muted">не указано</span>@elseif ($deal->commission !== null)<span class="nums">{{ Money::rub($reward) }}</span>@elseif ($editMoney)<span class="text-accent-text">Назначить</span>@elseif ($lockWord)<span class="{{ $lockAct ? 'text-accent-text' : 'text-ink-muted' }}">{{ $lockWord }}</span>@else<span class="text-ink-muted">назначим</span>@endif</span>
+                        <span class="sale-money-line"><span><span class="share-dot share-dot--mgr"></span>{{ $onTop ? 'Вознаграждение сверху' : 'Вознаграждение в сумме' }}</span>@if ($onTop && $deal->commission !== null && ! $reward)<span class="text-ink-muted">не указано</span>@elseif ($deal->commission !== null)<span class="nums">{{ Money::rub($reward) }}</span>@elseif ($editMoney)<span class="text-accent-text">Назначить</span>@elseif ($lockWord)<span class="{{ $lockAct ? 'text-accent-text' : 'text-ink-muted' }}">{{ $lockWord }}</span>@else<span class="text-ink-muted">не назначено</span>@endif</span>
                     @endif
                     @if ($pending)
                         <span class="sale-money-line"><span><span class="share-dot share-dot--car"></span>Подбор</span><span class="text-ink-muted">после вознаграждения</span></span>
@@ -379,7 +379,7 @@
                 @php $rewardTag = $editMoney || $moneyLock ? 'button' : 'div'; @endphp
                 <{{ $rewardTag }} @if ($rewardTag === 'button') type="button" data-controller="emit" data-action="emit#send" data-emit-event-param="{{ $editMoney ? 'deal-money-'.$deal->id : 'money-lock-'.$deal->id }}:open" @endif class="row sale-row">
                     <span class="sale-row-label">Вознаграждение</span>
-                    @if ($deal->commission !== null)<span class="sale-row-value nums">{{ Money::rub((int) $deal->commission) }}</span>@elseif ($editMoney)<span class="sale-row-value text-accent-text">Назначить</span>@elseif ($lockWord)<span class="sale-row-value {{ $lockAct ? 'text-accent-text' : 'text-ink-muted' }}">{{ $lockWord }}</span>@else<span class="sale-row-value text-ink-muted">назначим</span>@endif
+                    @if ($deal->commission !== null)<span class="sale-row-value nums">{{ Money::rub((int) $deal->commission) }}</span>@elseif ($editMoney)<span class="sale-row-value text-accent-text">Назначить</span>@elseif ($lockWord)<span class="sale-row-value {{ $lockAct ? 'text-accent-text' : 'text-ink-muted' }}">{{ $lockWord }}</span>@else<span class="sale-row-value text-ink-muted">не назначено</span>@endif
                     @if ($rewardTag === 'button')<x-ui.chevron/>@else<x-ui.chevron-space/>@endif
                 </{{ $rewardTag }}>
             @endif
@@ -405,7 +405,7 @@
                 <{{ $selTag }} @if ($selEdit) type="button" data-controller="emit" data-action="emit#send" data-emit-event-param="deal-money-{{ $deal->id }}:open" @endif class="row sale-row">
                     <span class="sale-row-label">Услуги подбора@if ($selWhere)<span class="block text-sm text-ink-muted">{{ $selWhere }}</span>@endif</span>
                     @if ($selRow && $selRow[1] === null)
-                        @if ($selEdit)<span class="sale-row-value text-accent-text">Назначить</span>@else<span class="sale-row-value text-ink-muted">назначим</span>@endif
+                        @if ($selEdit)<span class="sale-row-value text-accent-text">Назначить</span>@else<span class="sale-row-value text-ink-muted">не назначены</span>@endif
                     @elseif ($selRow)
                         <span class="sale-row-value {{ $selRow[2] }} {{ str_contains($selRow[2], 'text-danger') ? '' : 'text-accent-text' }}">{{ $selRow[1] }}</span>
                     @else

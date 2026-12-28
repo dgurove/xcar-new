@@ -39,7 +39,7 @@
         @elseif ($handover->buyerPicks)
             {{-- Контакт ещё не показали (15.11.2026, владелец: у менеджера было только «заберите у владельца» — он не знал, что
                  контакт будет): ждать, а не искать. --}}
-            <x-ui.info-row icon="person"><span class="text-ink-muted">Контакт владельца пришлём</span></x-ui.info-row>
+            <x-ui.info-row icon="person"><span class="text-ink-muted">Ждём контакт владельца</span></x-ui.info-row>
         @endif
     </x-ui.info>
 </section>

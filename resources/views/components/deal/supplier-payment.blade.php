@@ -60,7 +60,7 @@
         };
         $bill = \App\Offers\SupplierInvoice::shown($offer)->first();
     }
-    $sum = fn ($v) => $v === null ? 'уточним' : Money::rub((int) $v);
+    $sum = fn ($v) => $v === null ? 'не указана' : Money::rub((int) $v);
 @endphp
 @if ($kind)
     {{-- Поставщику или собственнику платит покупатель («страховой напрямую», ДКП) — карточки нет (16.11.2026, владелец: «блок не
@@ -97,7 +97,7 @@
                 <div>
                     <span class="block">{{ $offer->vendor?->name ?? 'Страховая' }}</span>
                     <span class="block text-sm text-ink-muted">платит {{ $buyerWho }} напрямую</span>
-                    <span class="nums mt-1 block pay-sum">{{ $deal->isDirect() && $deal->owner_price === null ? 'уточним' : Money::rub((int) $deal->supplierPayment()) }}</span>
+                    <span class="nums mt-1 block pay-sum">{{ $deal->isDirect() && $deal->owner_price === null ? 'не указана' : Money::rub((int) $deal->supplierPayment()) }}</span>
                 </div>
                 @if ($bill || $proofOpen || $proofSent)
                     <div class="list">

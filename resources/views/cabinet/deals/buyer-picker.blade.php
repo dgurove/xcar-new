@@ -39,7 +39,7 @@
         <input type="hidden" name="buyer_id" value="me">
         <button type="submit" class="row w-full text-left">
             <x-ui.avatar :user="$me" :size="28"/>
-            <span class="min-w-0 flex-1"><span class="block">Я сам</span><span @class(['row-sub', 'text-open' => $me->party?->readyAsBuyer(), 'text-urgent' => ! $me->party?->readyAsBuyer()])>{{ $me->party?->readyAsBuyer() ? 'данные есть' : 'нужны данные' }}</span></span>
+            <span class="min-w-0 flex-1"><span class="block">Я сам</span><span @class(['row-sub', 'text-open' => $me->party?->readyAsBuyer(), 'text-urgent' => ! $me->party?->readyAsBuyer()])>{{ $me->party?->readyAsBuyer() ? 'Данные есть' : 'Нужны данные' }}</span></span>
             <x-ui.chevron/>
         </button>
     </form>
@@ -49,7 +49,7 @@
             <input type="hidden" name="buyer_id" value="{{ $b->id }}">
             <button type="submit" class="row w-full text-left">
                 <x-ui.avatar :user="$b" :size="28"/>
-                <span class="min-w-0 flex-1"><span class="block truncate">{{ $b->buyerLabel() }}</span><span class="row-sub {{ $state($b)[1] }}">{{ $state($b)[0] }}</span></span>
+                <span class="min-w-0 flex-1"><span class="block truncate">{{ $b->buyerLabel() }}</span><span class="row-sub {{ $state($b)[1] }}">{{ mb_ucfirst($state($b)[0]) }}</span></span>
                 <x-ui.chevron/>
             </button>
         </form>
