@@ -1,6 +1,7 @@
 import { confirmSheet } from './confirm';
 import { post } from './lib/http';
 import { plural } from './lib/plural';
+import { startSending } from './lib/sending';
 
 // «Точно?» перед ценой продажи под вопросом (02.11.2026, владелец: Lexus RX 2610142042 — закупочная 3 200 000, вписали
 // продажу 1 200 000 и опубликовали). Форма с `data-price-guard` до отправки спрашивает сервер (`/offers/price-check`,
@@ -54,7 +55,8 @@ export function priceGuard() {
         event.preventDefault();
         event.stopImmediatePropagation();
         const submitter = event.submitter;
-        ask(body, mode, form.dataset.priceGuardUrl).then((ok) => {
+        const checked = startSending(form.closest('turbo-frame#detail'));
+        ask(body, mode, form.dataset.priceGuardUrl, checked).then((ok) => {
             if (!ok) return;
             // Согласие — на эту отправку: Turbo собирает данные формы синхронно, дальше поле не нужно.
             const input = setOk(form);
@@ -64,12 +66,14 @@ export function priceGuard() {
     }, { capture: true });
 }
 
-async function ask(body, mode, url = '/offers/price-check') {
+async function ask(body, mode, url = '/offers/price-check', checked = null) {
     let warnings;
     try {
         const r = await post(url, body, { quiet: true, timeout: 8000 });
         warnings = r?.ok ? (await r.json()).warnings : null;
     } catch { warnings = null; }
+    // Отправка формы идёт следом в том же такте — ожидание ей и достаётся.
+    if (checked) setTimeout(checked);
     if (!warnings?.length) return true;
     const one = warnings.length === 1;
     const publish = mode === 'publish';

@@ -887,10 +887,14 @@ class MailController
         // ссылками над текстом (`pick[]`, город — `city`), письмо собирает `ExtraRequest` и уходит ответом в ветку
         // поставщика, как письмо этапа.
         // Письмо о покупке — галки у любой машины (28.12.2026, Андрей: «когда интерес выражаешь — как Рома просит осмотр»); менеджер ждёт
-        // доп. запрос, а в адресе галок нет (шаблон выбран пилюлей) — отмечены его.
+        // доп. запрос, а в адресе галок нет (шаблон выбран пилюлей) — отмечены его. «Комплектность и подмены» отмечена сразу (тот же день,
+        // владелец: «по умолчанию, с возможностью отключить»), пока не выбрали в шторке (`picked`).
         $interest = $offer && $template && InterestLetter::isTemplate($template->id);
         $extra = $offer && ($request->boolean('extra') || $interest)
-            ? ExtraRequest::picked($request->hasAny(['extra', 'pick']) ? (array) $request->query('pick', []) : (ExtraAsk::wanted($offer->deal)?->picks ?? [])) : null;
+            ? ExtraRequest::picked([
+                ...($request->hasAny(['extra', 'pick']) ? (array) $request->query('pick', []) : (ExtraAsk::wanted($offer->deal)?->picks ?? [])),
+                ...($interest && ! $request->boolean('picked') ? Template::requests()->where('interest', 'on')->pluck('id') : []),
+            ]) : null;
         $extraCity = null;
         if ($extra !== null) {
             $extraCity = trim((string) $request->query('city', '')) ?: ExtraRequest::cityOf($offer, $extra);
@@ -1071,7 +1075,7 @@ class MailController
         }
 
         return view('admin.mail.compose-frame', ['frame' => $request->header('Turbo-Frame'), 'account' => $account, 'accounts' => $accounts, 'thread' => $thread, 'parent' => $parent, 'report' => $release ? 'release' : null, 'defaults' => $defaults, 'invoice' => $invoice,
-            'mode' => 'new', 'templates' => $extra !== null && (! $interest || $extra->isNotEmpty()) ? collect() : Template::where('scope', $this->scope)->letters()->orderBy('name')->get()
+            'mode' => 'new', 'templates' => $extra !== null && (! $interest || ($extra->isNotEmpty() && ! ExtraRequest::routine($extra))) ? collect() : Template::where('scope', $this->scope)->letters()->orderBy('name')->get()
                 // Письмо о покупке по машине уже уходило или не нужно — его пилюли нет (07.12.2026, `Offers\InterestLetter`).
                 ->when($offer && InterestLetter::blockError($offer), fn ($all) => $all->reject(fn (Template $t) => InterestLetter::isTemplate($t->id))->values()), 'offer' => $offer, 'vehicle' => $vehicle, 'base' => $this->base,
             // Черновик после «Принять» (BidController::accepted): отправили — окно закрывается, человек идёт дальше по списку.
@@ -1092,7 +1096,7 @@ class MailController
                 ? ['why' => array_key_exists((string) $request->query('why'), RefuseDeal::WHY) ? (string) $request->query('why') : null,
                     'note' => mb_substr((string) $request->query('note'), 0, 500), 'say' => mb_substr((string) $request->query('say'), 0, 1000),
                     'deal' => $offer->state === OfferState::Sold] : null,
-            'extra' => $extra, 'extraCity' => $extraCity, 'extraAll' => $extra !== null ? Template::requests()->get() : collect(),
+            'extra' => $extra, 'extraCity' => $extraCity, 'extraAll' => $extra !== null ? ExtraRequest::options((bool) $interest, $extra) : collect(),
             // Менеджер сам просил «Доп. запрос…» (27.11.2026, `ExtraWant`): кто и его комментарий — строкой над галками.
             'extraWant' => $extra !== null ? ExtraAsk::wanted($offer->deal)?->loadMissing('wanter') : null,
             // Просим подтвердить оплату, а платёжки в системе нет (платил ПРАЙМ) — прикладывают скрепкой.
@@ -1230,7 +1234,9 @@ class MailController
         $account = Senders::for($request->user())->firstWhere('slug', $data['account']);
         abort_unless($account, 404);
         // Доп. запрос поставщику — что спросили, словами на момент отправки (`mail_messages.requests`).
-        if ($this->scope === Scope::Offers && ! empty($data['extra'])) {
+        // Отмеченное сразу в письме «Выражаем интерес…» — слова самого письма, не запрос (`ExtraRequest::routine`).
+        if ($this->scope === Scope::Offers && ! empty($data['extra'])
+            && ! (InterestLetter::isTemplate($request->input('template')) && ExtraRequest::routine(ExtraRequest::picked($data['extra'])))) {
             $data['requests'] = ExtraRequest::record(ExtraRequest::picked($data['extra']), $data['extra_city'] ?? null,
                 stage: ! empty($data['offer']) && ctype_digit((string) $request->input('template')));
         }

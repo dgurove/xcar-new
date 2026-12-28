@@ -1,6 +1,7 @@
 import * as Turbo from '@hotwired/turbo';
 import { markDirty } from './lib/sections';
 import { canceled } from './lib/visit-guard';
+import { sending } from './lib/sending';
 import { onResume, RESUME } from './lib/resume';
 import { scrollTop, scrollToY } from './lib/scroller';
 import { visible } from './lib/visible';
@@ -293,17 +294,30 @@ addEventListener('scroll', () => { movedAt = performance.now(); }, { capture: tr
 // запроса, а ответ тяжёлого списка приходит через 0,3–0,7 с — морф 28 тыс. узлов замораживал телефон на 2,5 с посреди
 // жеста (аудит 20.10.2026). Одна дверь для всех морфов страницы: живое `refresh`, таймер на нуле, возврат из фона.
 const moving = () => fingers > 0 || performance.now() - movedAt < 600;
+// Ответ пришёл под открытое окно или под своё нажатие в пути (28.12.2026, «Взять» оценку «виснет»: морф стирал вопрос про цену) —
+// обновление (`session.refresh`, свои визиты форм — нет) не встаёт вовсе, а ставится ждать заново.
+const inWay = (visit) => 'method' in (visit?.refresh ?? {}) && (sending() || !!document.querySelector('dialog:modal'));
+function putOff(visit) {
+    visit.cancel();
+    if (Turbo.navigator.currentVisit === visit) delete Turbo.navigator.currentVisit;
+    document.documentElement.removeAttribute('aria-busy');
+    Turbo.session.adapter?.hideVisitProgressBar?.();
+    refreshPage();
+}
 document.addEventListener('turbo:before-render', (e) => {
-    if (e.detail.renderMethod !== 'morph' || !moving()) return;
+    const visit = Turbo.navigator.currentVisit;
+    if (e.detail.renderMethod !== 'morph' || !(moving() || inWay(visit))) return;
     e.preventDefault();
     // Пока вставка ждала, человек мог уйти в другой раздел (нажатие таба — тоже «палец на экране»): визит отменён, и
     // его страница поверх нового раздела не встаёт (18.11.2026, «застревает в разделе» — `lib/visit-guard.js`). Отрисовку
     // Turbo всё равно надо отпустить: не отпущенная держала бы все следующие.
-    const visit = Turbo.navigator.currentVisit;
     const render = e.detail.render;
-    e.detail.render = (...args) => (canceled(visit) ? undefined : render(...args));
-    const go = () => (moving() && !canceled(visit) ? setTimeout(go, 250) : e.detail.resume());
-    setTimeout(go, 250);
+    e.detail.render = (...args) => {
+        if (canceled(visit)) return undefined;
+        return inWay(visit) ? putOff(visit) : render(...args);
+    };
+    const go = () => (moving() && !canceled(visit) && !inWay(visit) ? setTimeout(go, 250) : e.detail.resume());
+    setTimeout(go, inWay(visit) ? 0 : 250);
 });
 // Вернулись из фона — чуть позже: долгий фон и так перечитывает страницу визитом (app.js freshness), он идёт первым, а
 // ждущее, пришедшее до него, снимет его turbo:load.
@@ -328,6 +342,7 @@ const visiting = () => document.documentElement.hasAttribute('aria-busy') && per
 // окном, её не трогают; остальное (палец, прокрутка, набор) ждут как обычно.
 const busy = (modal = true) => document.visibilityState !== 'visible'
     || visiting()
+    || sending()
     || fingers > 0 || performance.now() - movedAt < 600
     || (modal && editing()) || document.querySelector(modal ? '[data-searching], dialog:modal' : '[data-searching]')
     || (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) && (modal || !document.activeElement.closest('dialog')));

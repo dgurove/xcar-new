@@ -36,7 +36,7 @@ class MailTemplateController
     {
         $ask = ! $this->park() && $request->query('kind') === Template::REQUEST;
 
-        return $this->form(new Template(['scope' => $this->park() ? Scope::Park : Scope::Offers, 'kind' => $ask ? Template::REQUEST : Template::LETTER]));
+        return $this->form(new Template(['scope' => $this->park() ? Scope::Park : Scope::Offers, 'kind' => $ask ? Template::REQUEST : Template::LETTER, 'interest' => $ask ? 'list' : null]));
     }
 
     /** Порядок доп. запросов (= порядок фраз письма) — перетаскиванием в списке. */
@@ -149,6 +149,7 @@ class MailTemplateController
                 'body' => ['required', 'string', 'max:300'],
                 'choices' => ['nullable', 'string', 'max:2000'],
                 'attach' => ['nullable', Rule::in([Template::PAY_PROOF])],
+                'interest' => ['nullable', Rule::in(array_keys(Template::INTEREST))],
             ], [], ['name' => 'Название в списке', 'body' => 'Что попросить']);
             // Пишут одно — что попросить; без названия оно собирается само (15.12.2026, `ExtraRequest::nameOf`).
             $data['body'] = \App\Offers\ExtraRequest::tidy((string) $data['body']);
@@ -156,7 +157,7 @@ class MailTemplateController
             $choices = array_values(array_unique(array_filter(array_map(fn ($c) => trim((string) $c), preg_split('/\R/u', (string) ($data['choices'] ?? '')) ?: []))));
 
             return ['name' => $data['name'], 'body' => $data['body'], 'choices' => $choices ? array_slice($choices, 0, 20) : null,
-                'attach' => $data['attach'] ?? null, 'kind' => Template::REQUEST, 'scope' => Scope::Offers, 'subject' => null, 'intent' => null];
+                'attach' => $data['attach'] ?? null, 'interest' => $data['interest'] ?? null, 'kind' => Template::REQUEST, 'scope' => Scope::Offers, 'subject' => null, 'intent' => null];
         }
         $data = $request->validate([
             'name' => ['required', 'string', 'max:80'],

@@ -20,6 +20,8 @@
                     <x-ui.field name="body" label="Что попросить" :value="$template->body" placeholder="прислать фото VIN" required
                                 oninput="this.form.querySelector('[data-sample]').textContent = this.value.trim().replace(/^просьба\s+/i, '').replace(/[\s.,;]+$/, '').replace(/\x7b\x7b ?city ?\x7d\x7d/, ((this.form.elements.choices?.value ?? '').split('\n')[0] || '').trim()) || '…'"/>
                     <x-ui.field name="name" label="Название в списке" :value="$template->name" :placeholder="$template->body ? \App\Offers\ExtraRequest::nameOf(\App\Offers\ExtraRequest::tidy((string) $template->body)) : 'Прислать фото VIN'"/>
+                    {{-- Где галка стоит в письме о покупке (28.12.2026, `Template::INTEREST`). --}}
+                    <x-ui.field name="interest" label="В письме «Выражаем интерес»" :options="['' => 'Нет', ...\App\Mail\Template::INTEREST]" :value="$template->interest"/>
                     @if ($template->choices || str_contains((string) $template->body, 'city'))
                         <x-ui.field name="choices" label="Варианты города" type="textarea" :value="$choicesText" placeholder="в Москве"/>
                     @endif

@@ -15,6 +15,7 @@ import { netGuards } from './net';
 import { netProbe } from './lib/net-probe';
 import { shareWatch } from './lib/share-watch';
 import { priceGuard, schemeGuard, vatGuard } from './price-guard';
+import { startSending, stopAll } from './lib/sending';
 import { live, dropKey, refreshOwn, refreshPage, refreshRows } from './live';
 import { onMorphAttribute, onMorphElement } from './lib/morph-guard';
 import { bump } from './lib/bump';
@@ -371,28 +372,12 @@ function pressFeedback() {
     // Снимается слушателем на самой форме, а не на document (08.12.2026, Андрей: окно Haval бледное, ничего не нажать): живое
     // обновление успевало заменить форму до ответа, `turbo:submit-end` уходил с оторванного узла и до document не всплывал —
     // окно оставалось «Сохраняем…» навсегда, на всех машинах. Подстраховка — новая страница или минута без ответа.
-    const sending = new Set();
-    const settle = (wait) => {
-        if (!sending.delete(wait)) return;
-        clearTimeout(wait.timer);
-        clearTimeout(wait.limit);
-        wait.toast?.close();
-        if (![...sending].some((other) => other.frame === wait.frame)) wait.frame?.classList.remove('is-sending');
-    };
     document.addEventListener('turbo:submit-start', (event) => {
         const form = event.target;
         if (event.detail.formSubmission.method.toLowerCase() === 'get' || form.matches?.('[data-controller~="compose-send"]')) return;
-        const frame = form.closest('turbo-frame#detail');
-        const wait = { frame };
-        wait.timer = setTimeout(() => {
-            frame?.classList.add('is-sending');
-            wait.toast = window.toast?.('Сохраняем…', { sticky: true });
-        }, 400);
-        wait.limit = setTimeout(() => settle(wait), 60_000);
-        sending.add(wait);
-        form.addEventListener('turbo:submit-end', () => settle(wait), { once: true });
+        form.addEventListener('turbo:submit-end', startSending(form.closest('turbo-frame#detail')), { once: true });
     });
-    document.addEventListener('turbo:load', () => [...sending].forEach(settle));
+    document.addEventListener('turbo:load', stopAll);
     window.addEventListener('submit', (event) => {
         const form = event.target;
         if (!form?.dataset?.sending || Date.now() - Number(form.dataset.sending) > 60_000) return;
@@ -543,7 +528,8 @@ function freshness() {
         setTimeout(() => {
             if (location.href !== url || Turbo.navigator.currentVisit) return;
             window.xcarRefreshedAt = Date.now();
-            Turbo.visit(url, { action: 'replace' });
+            // Как живое обновление: пришло под нажатие — уступит ему (`live.js`).
+            Turbo.session.refresh(url);
         }, 0);
     };
     // Адрес снимка — свой: на «Назад» location уже прежний, когда Turbo снимает уходящую страницу, и время ложилось

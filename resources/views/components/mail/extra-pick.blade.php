@@ -19,7 +19,7 @@
     $sheet = 'extra-pick-'.$frame;
 @endphp
 <div class="contents" data-controller="sheet compose-requests" data-compose-requests-frame-value="{{ $frame }}"
-     data-compose-requests-base-value="{{ request()->fullUrlWithQuery(['extra' => 1, 'pick' => null, 'city' => null]) }}"
+     data-compose-requests-base-value="{{ request()->fullUrlWithQuery(['extra' => 1, 'picked' => 1, 'pick' => null, 'city' => null]) }}"
      data-compose-requests-add-value="{{ url('/work/mail/requests') }}"
      data-compose-requests-picks-value="{{ json_encode(array_map('strval', $pickedIds)) }}" data-compose-requests-city-value="{{ (string) $city }}">
     {{-- Лаймовой кнопкой справа на первой строке текста (владелец выбрал из вариантов; строку с отмеченным в шапке снял: «два раза
@@ -34,7 +34,7 @@
             @if ($want)
                 <p class="text-sm text-ink-muted">Просит {{ $want->wanter?->shortName() ?? 'менеджер' }}: {{ \App\Offers\ExtraWant::words($want, lower: true) }}@if ($want->comment), «{{ $want->comment }}»@endif</p>
             @endif
-            <div class="toolbar-search search-field">
+            <div class="toolbar-search search-field max-w-none">
                 <x-ui.icon name="search" class="size-4 shrink-0 text-ink-muted"/>
                 <input type="search" placeholder="Найти или добавить" autocomplete="off" aria-label="Найти или добавить запрос" data-compose-requests-target="search"
                        data-action="input->compose-requests#filter keydown.enter->compose-requests#enter:prevent">

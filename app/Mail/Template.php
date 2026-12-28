@@ -16,7 +16,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  * Вид `request` — не письмо, а фраза доп. запроса поставщику (17.11.2026, `Offers\ExtraRequest`): галка `name`, фраза `body`
  * после «Просьба …», порядок `position`, варианты `{{ city }}` — `choices`, `attach = payment` — PDF оплаты во вложении.
  */
-#[Fillable(['name', 'scope', 'subject', 'body', 'intent', 'attach', 'kind', 'position', 'choices'])]
+#[Fillable(['name', 'scope', 'subject', 'body', 'intent', 'attach', 'kind', 'position', 'choices', 'interest'])]
 class Template extends Model implements HasMedia
 {
     use FastAttributes, InteractsWithMedia;
@@ -41,6 +41,9 @@ class Template extends Model implements HasMedia
     public const LETTER = 'letter';
 
     public const REQUEST = 'request';
+
+    /** Доп. запрос в письме «Выражаем интерес…» (`interest`, 28.12.2026): в списке / ещё и отмечен сразу; пусто — там его нет. */
+    public const INTEREST = ['list' => 'В списке', 'on' => 'Отмечен сразу'];
 
     /** Доп. запрос прикладывает PDF оплаты (`PaymentProofPdf`), если он есть и ещё не уходил по этой машине. */
     public const PAY_PROOF = 'payment';

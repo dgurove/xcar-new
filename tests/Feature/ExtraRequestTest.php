@@ -136,7 +136,7 @@ class ExtraRequestTest extends TestCase
 
         DB::table('mail_accounts')->insert(['slug' => 'deal', 'title' => 'deal', 'email' => 'deal@xcar.ru', 'scope' => 'offers', 'is_active' => true,
             'imap_host' => 'x', 'imap_username' => 'x', 'imap_password' => 'x', 'smtp_host' => 'x', 'smtp_username' => 'x', 'smtp_password' => 'x']);
-        $this->withoutMiddleware(TouchSeen::class)->actingAs($admin)->withHeader('Turbo-Frame', 'letters-frame')->get('http://crm.xcar.localhost'.$url)->assertOk()->assertSee('Просьба прислать ПТС и согласовать осмотр перед принятием решения.', false);
+        $this->withoutMiddleware(TouchSeen::class)->actingAs($admin)->withHeader('Turbo-Frame', 'letters-frame')->get('http://crm.xcar.localhost'.$url)->assertOk()->assertSee('на стоянку, прислать ПТС и согласовать осмотр перед принятием решения.', false);
         $this->actingAs($admin)->post('http://crm.xcar.localhost/work/mail', ['account' => 'deal', 'to' => 'implementation@alfastrah.ru', 'subject' => $offer->claim_ref,
             'body' => '<div>'.$body.'</div>', 'offer' => $offer->id, 'template' => (string) $position()->stage->template_id, 'extra' => $picked->pluck('id')->all()])->assertRedirect();
         $letter = Message::where('direction', 'out')->latest('id')->firstOrFail();
@@ -150,7 +150,8 @@ class ExtraRequestTest extends TestCase
     }
 
     /**
-     * «Доп. запрос» в письме о покупке у любой машины (28.12.2026, Андрей): без галок — прежнее письмо и сделка не ждёт, с галкой —
+     * «Доп. запрос» в письме о покупке у любой машины (28.12.2026, Андрей): «Комплектность и подмены» отмечена сразу и сделку не
+     * держит, сняли — прежнее письмо, в списке только уместное до покупки; с другой галкой —
      * одно письмо, засчитано шагу, просьба ждёт поставщика.
      */
     public function test_purchase_letter_takes_requests_without_the_managers_ask(): void
@@ -184,18 +185,21 @@ class ExtraRequestTest extends TestCase
         $picked = $this->pick('Согласовать осмотр');
         $frame = fn (string $url) => $this->withoutMiddleware(TouchSeen::class)->actingAs($admin)->withHeader('Turbo-Frame', 'letters-frame')->get('http://crm.xcar.localhost'.$url)->assertOk();
 
-        // Без галок: кнопка есть, просьбы в тексте нет, пилюли шаблонов на месте; ушло — просьба не заведена.
+        // По умолчанию — только комплектность, без «перед принятием решения»; пилюли шаблонов на месте; ушло — просьба не заведена.
         $plain = $sold('Z691/046/00001/26');
         $url = $plain->vendorLetterUrl();
         $this->assertStringNotContainsString('extra=1', $url);
-        $frame($url)->assertSee('compose-extra"', false)->assertSee('compose-templates', false)->assertDontSee('name="extra[]"', false)->assertDontSee('перед принятием решения', false);
-        $this->assertNull($send($plain, [])->requests);
+        $frame($url)->assertSee('compose-extra"', false)->assertSee('compose-templates', false)->assertSee('Просьба сообщить о полной комплектности и отсутствии подмен согласно акту приёма-передачи на стоянку.', false)
+            ->assertSee('Согласовать осмотр')->assertDontSee('Подтвердить оплату')->assertDontSee('Контакты филиала для вывоза')->assertDontSee('перед принятием решения', false);
+        // Сняли в шторке — письмо без просьбы.
+        $frame($url.'&extra=1&picked=1')->assertSee('compose-extra"', false)->assertDontSee('name="extra[]"', false)->assertDontSee('Просьба сообщить', false);
+        $this->assertNull($send($plain, ['extra' => $this->pick('Комплектность и подмены')->pluck('id')->all()])->requests);
         $this->assertSame('sent', $plain->fresh()->position()->letterStatus());
         $this->assertSame(0, ExtraAsk::where('offer_id', $plain->id)->count());
 
         // С галкой: одно письмо, шаг засчитан, просьба ждёт поставщика.
         $asked = $sold('Z691/046/00002/26');
-        $frame($asked->vendorLetterUrl().'&extra=1&pick[]='.$picked->first()->id)->assertSee('согласовать осмотр перед принятием решения', false)->assertSee('name="extra[]"', false);
+        $frame($asked->vendorLetterUrl().'&extra=1&picked=1&pick[]='.$picked->first()->id)->assertSee('согласовать осмотр перед принятием решения', false)->assertSee('name="extra[]"', false);
         $letter = $send($asked, ['extra' => $picked->pluck('id')->all()]);
         $this->assertTrue($letter->requests['stage']);
         $this->assertSame('sent', $asked->fresh()->position()->letterStatus());

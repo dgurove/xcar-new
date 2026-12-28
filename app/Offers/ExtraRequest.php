@@ -127,10 +127,32 @@ final class ExtraRequest
      */
     public static function tail(Offer $offer, Collection $picked): string
     {
+        if (self::routine($picked)) {
+            return '';
+        }
         $deal = $offer->deal;
         $stage = $offer->position(Track::Sale)?->stage->name;
 
         return $deal && $deal->isActive() && in_array($stage, self::BEFORE_TAKE, true) && ! ExtraAsk::consented($deal) ? ' '.self::BEFORE_DECISION : '';
+    }
+
+    /**
+     * Только то, что в письме «Выражаем интерес…» отмечено сразу («Комплектность и подмены», 28.12.2026): это строка самого письма, а не
+     * доп. запрос — ход сделки не ждёт, менеджеру в чат не пишем, «перед принятием решения» не дописываем.
+     */
+    public static function routine(Collection $picked): bool
+    {
+        return $picked->isNotEmpty() && $picked->every(fn (Template $t) => $t->interest === 'on');
+    }
+
+    /**
+     * Список шторки «Доп. запрос»: в письме «Выражаем интерес…» — только уместное до покупки и то, что уже отмечено (просил менеджер).
+     *
+     * @return Collection<int, Template>
+     */
+    public static function options(bool $interest, Collection $picked): Collection
+    {
+        return Template::requests()->get()->filter(fn (Template $t) => ! $interest || $t->interest !== null || $picked->contains('id', $t->id))->values();
     }
 
     /** Шаги сделки до «Беру в работу». */

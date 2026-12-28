@@ -33,7 +33,7 @@ final class AddExtraRequest
 
             return $same ?? Template::create([
                 'name' => ExtraRequest::nameOf($phrase), 'body' => $phrase, 'kind' => Template::REQUEST, 'scope' => Scope::Offers,
-                'subject' => null, 'intent' => null, 'attach' => null, 'choices' => null,
+                'subject' => null, 'intent' => null, 'attach' => null, 'choices' => null, 'interest' => 'list',
                 'position' => (int) Template::requests()->max('position') + 1,
             ]);
         });
