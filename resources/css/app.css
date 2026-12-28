@@ -88,15 +88,16 @@
   --color-hover: #e9e9e9;
   --color-line: #d0d0d0;
   /* Волосяная линия края полос хрома (шапка, таб-бар, плашка действий), как у iOS. */
-  --color-hairline: rgb(60 60 67 / .29);
+  --color-hairline: rgb(60 60 60 / .29);
 
-  /* Текст ступенями iOS: ink — label, ink-muted — secondaryLabel, ink-faint — tertiaryLabel; сплошными цветами, не rgba. */
+  /* Текст ступенями iOS: ink — label, ink-muted — secondaryLabel, ink-faint — tertiaryLabel; сплошными цветами, не rgba.
+     Серые везде ровные, R = G = B: системные серые Apple чуть холодные, владелец синеву в сером не любит; сторож — css-lint. */
   --color-ink: #000000;
-  --color-ink-muted: #8a8a8e;
-  --color-ink-faint: #c4c4c7;
+  --color-ink-muted: #8a8a8a;
+  --color-ink-faint: #c4c4c4;
   --control-ink: #000000;
   --color-ink-dim: #a7a7a7;
-  --color-focus: #8e8e93;
+  --color-focus: #8e8e8e;
   --color-ink-invert: #ffffff;
   /* Текст и значок на цветной заливке (лайм, красный, огонь). */
   --color-on-tint: #ffffff;
@@ -128,7 +129,7 @@
   --color-warn-soft: #fef3c7;
   /* Жёлтый iOS: «!» хода менеджера в шапке шага. */
   --color-yellow: #ffcc00;
-  --color-on-yellow: #1c1c1e;
+  --color-on-yellow: #1c1c1c;
   --color-recommended: #229ed9;
   --color-fresh: #229ed9;
   --color-fresh-soft: #e3f1fb;
@@ -260,7 +261,7 @@
   /* Фон под окном (шторка, замок) и под листом документов. */
   --backdrop-bg: rgb(18 18 18 / .6); --backdrop-light: rgb(18 18 18 / .25);
   /* Серая заливка iOS: дорожка тумблера, выбранный раздел таб-бара и сегмента. */
-  --fill-track: rgb(120 120 128 / .16);
+  --fill-track: rgb(120 120 120 / .16);
   /* Бегунок тумблера. */
   --lift-knob: 0 3px 8px rgb(0 0 0 / .15), 0 1px 1px rgb(0 0 0 / .06);
   /* Число у выбранного сегмента. */
@@ -342,7 +343,7 @@ html.kb-open { --home-gap: 0px; }
   --color-surface-3: #424242;
   --color-hover: #2a2a2a;
   --color-line: #303030;
-  --color-hairline: rgb(84 84 88 / .6);
+  --color-hairline: rgb(84 84 84 / .6);
   --color-ink: #ffffff;
   --color-ink-muted: #8e8e8e;
   --color-ink-faint: #5c5c5c;
@@ -356,13 +357,13 @@ html.kb-open { --home-gap: 0px; }
   --color-open-soft: #263709;
   --color-urgent-soft: #3a2504;
   --color-closed: #a3a3a3;
-  --color-closed-soft: #3a3a3c;
+  --color-closed-soft: #3a3a3a;
   --color-word: #6ea4ff;
   --color-word-soft: #17263f;
-  --color-share-cost: #48484a;
+  --color-share-cost: #484848;
   --color-share-car: #4d6414;
   --color-share-mgr: #d9a821;
-  --color-share-cash: #5a5a5e;
+  --color-share-cash: #5a5a5a;
   --color-danger: #ff453a;
   --color-danger-soft: #3b1311;
   --color-req-release: #d0587a;
@@ -390,11 +391,11 @@ html.kb-open { --home-gap: 0px; }
   --frost-bg-dense: rgb(44 44 44 / .7); --tab-on: rgb(255 255 255 / .08);
   --frost-bg: rgb(62 62 62 / .5); --frost-rim: inset 0 .5px 0 rgb(255 255 255 / .14); --lift-frost: 0 8px 28px rgb(0 0 0 / .45);
   --menu-bg: var(--color-surface-2);
-  --fill-track: rgb(120 120 128 / .36); --fill-faint: var(--control-bg);
+  --fill-track: rgb(120 120 120 / .36); --fill-faint: var(--control-bg);
   --lift-sheet: 0 -8px 32px rgb(0 0 0 / .6);
   --lift-knob: 0 3px 8px rgb(0 0 0 / .4);
-  --seg-num: rgb(235 235 245 / .7);
-  --msg-in: #212123; --msg-out: #5e7d0a;
+  --seg-num: rgb(235 235 235 / .7);
+  --msg-in: #212121; --msg-out: #5e7d0a;
   --avatar-bg: .3 .06; --avatar-ink: .85 .08;
   --shadow-paper: 0 1px 3px rgb(0 0 0 / .5);
   --tag-orange-bg: #2a1a00; --tag-orange-text: #ffb15c;

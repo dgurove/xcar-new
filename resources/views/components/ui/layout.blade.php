@@ -151,7 +151,7 @@
                 note.setAttribute('role', 'status');
                 note.textContent = 'Сервер не отвечает';
                 note.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;'
-                    + 'font:15px/20px -apple-system,system-ui,sans-serif;color:#8a8a8e;background:' + (root.classList.contains('dark') ? '#000' : '#f7f7f7');
+                    + 'font:15px/20px -apple-system,system-ui,sans-serif;color:#8a8a8a;background:' + (root.classList.contains('dark') ? '#000' : '#f7f7f7');
                 root.append(note);
                 const first = document.querySelector('link[rel="stylesheet"][href*="/build/assets/"]');
                 const href = first?.href;

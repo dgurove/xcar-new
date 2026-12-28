@@ -9,6 +9,7 @@
  * - ручную кривую `cubic-bezier(.2, .8, .2, 1)` (это `--ease-out`) и длительности до секунды числом (`.2s`, `150ms`);
  * - вес 500 (только таб-бар) и 700;
  * - `:hover` / `:active` с фоном у кнопки — наведение и нажатие только вуалью `press-veil` (строки, меню, календарь — списком ROWS);
+ * - серый с синевой (синий канал выше красного и зелёного) — и в токенах, и в шаблонах, и в PHP: серые только ровные, R = G = B;
  * - класс, которого нет ни в шаблонах, ни в скриптах, ни в PHP (собранные по кусочкам — списком DYNAMIC).
  * Выход 1 и список мест.
  *
@@ -29,6 +30,8 @@ const DYNAMIC = ['row-icon-', 'state-', 'pill-', 'timeline-', 'file-icon-', 'sur
     'plan-']; // `plan-` — x-park.yard-plan: 'plan-'.$mode
 /** Картинки-сцены: свои оттенки и хореография — сырые цвета, кегли и длительности там нарочно (классы и наведение — проверяются). */
 const SCENES = ['ice.css']; // окно заморозки: лёд, сосульки, капли
+/** Холодный тон нарочно: лёд окна заморозки и страница под Telegram. */
+const COLD = ['ice.css', 'telegram.css'];
 
 $errors = [];
 $classes = [];
@@ -119,12 +122,41 @@ foreach ($classes as $c => $where) {
     }
 }
 
+foreach (coldGreys($root) as $e) {
+    $errors[] = $e;
+}
+
 if ($errors) {
     echo implode("\n", array_unique($errors))."\n";
-    echo count(array_unique($errors))." мест — сырое значение или мёртвый класс; токен или дверь (пометка «как есть» — для исключений)\n";
+    echo count(array_unique($errors))." мест — сырое значение, синева в сером или мёртвый класс; токен или дверь (пометка «как есть» — для исключений)\n";
     exit(1);
 }
-echo "стили: сырые значения только в токенах\n";
+echo "стили: сырые значения только в токенах, серые ровные\n";
+
+/** Серые с синевой: каналы почти равны (разброс до 14), но синий выше обоих. Системные серые Apple такие все (#8e8e93, 120 120 128). */
+function coldGreys(string $root): array
+{
+    $found = [];
+    foreach (['resources/css', 'resources/views', 'resources/js', 'app'] as $dir) {
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator("$root/$dir", FilesystemIterator::SKIP_DOTS)) as $f) {
+            if (! in_array($f->getExtension(), ['css', 'php', 'js'], true) || in_array($f->getBasename(), [...COLD, 'icons.css'], true)) {
+                continue;
+            }
+            $lines = explode("\n", file_get_contents($f->getPathname()));
+            foreach ($lines as $i => $text) {
+                preg_match_all('/#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})(?:[0-9a-f]{2})?\b|rgba?\(\s*(\d{1,3})[ ,]+(\d{1,3})[ ,]+(\d{1,3})/i', $text, $m, PREG_SET_ORDER);
+                foreach ($m as $c) {
+                    [$r, $g, $b] = $c[1] !== '' ? array_map('hexdec', array_slice($c, 1, 3)) : array_map('intval', array_slice($c, 4, 3));
+                    if ($b > $r && $b > $g && $b - min($r, $g) <= 14 && ! rawMarked($lines, $i + 1)) {
+                        $found[] = substr($f->getPathname(), strlen($root) + 1).':'.($i + 1)." — серый с синевой {$c[0]}: ровный, R = G = B";
+                    }
+                }
+            }
+        }
+    }
+
+    return $found;
+}
 
 /** «как есть» в той же или прошлой строке — нарочное исключение. */
 function rawMarked(array $lines, int $line): bool

@@ -7,7 +7,7 @@ dialog.pi:focus { outline: none; }
 
 /* Круг на вкладке прозрачный, вокруг — тёмный слой его тени. */
 .pi-spot { position: absolute; left: var(--sx, 50%); top: var(--sy, 90%); width: var(--sw, 64px); height: var(--sh, 64px); border-radius: var(--sr, var(--radius-pill));
-  box-shadow: 0 0 0 200vmax rgb(10 12 14 / .55); cursor: pointer; } /* как есть: затемнение вокруг круга */
+  box-shadow: 0 0 0 200vmax rgb(12 12 12 / .55); cursor: pointer; } /* как есть: затемнение вокруг круга */
 .dark .pi-spot { box-shadow: 0 0 0 200vmax rgb(0 0 0 / .66); } /* как есть: затемнение вокруг круга */
 .pi-ring { position: absolute; inset: -2px; border-radius: inherit; border: 2px solid var(--color-accent); opacity: 0; pointer-events: none; }
 

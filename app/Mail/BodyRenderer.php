@@ -403,7 +403,7 @@ final class BodyRenderer
         $plain = $this->isPlain($message);
         $theme = in_array($cookie = request()->cookie('theme'), ['dark', 'light'], true) ? $cookie : null;
         $dark = fn (string $root) => "{$root}{color-scheme:dark}{$root},{$root} body{background:transparent;color:#ededed}"
-            ."{$root} a{color:#a6cf3a}{$root} blockquote{border-left-color:#38383a;color:#a3a3a3}";
+            ."{$root} a{color:#a6cf3a}{$root} blockquote{border-left-color:#383838;color:#a3a3a3}";
         $themed = $plain ? $dark('html.dark').'@media (prefers-color-scheme:dark){'.$dark('html:not(.light)').'}' : '';
         // Свёрстанное письмо в тёмной теме (17.11.2026, владелец: «фон в чёрный, текст обрабатывать, не выкидывая форматирование»):
         // цвета перекрашивает `lib/mail-dark.js` по вычисленным стилям (`data-styled`), здесь — только чтобы до него не мигнул белый
