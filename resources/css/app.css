@@ -294,6 +294,7 @@
   /* Матовое стекло (`surface-glass`): тон с долей прозрачности, размытие, блик края, тень. */
   --edge-tint: color-mix(in srgb, var(--color-ground) 80%, transparent); /* тон стекла под шапкой, `edge-glass` */
   --edge-tint-low: color-mix(in srgb, var(--color-ground) 20%, transparent); /* снизу, за таб-баром */
+  --frost-bg-dense: rgb(255 255 255 / .8); --tab-on: #e5e5e8; /* таб-бар: плотнее, под ним нет тона шапки; таблетка раздела глухая */
   --frost-bg: rgb(255 255 255 / .6); --frost-blur: saturate(180%) blur(10px); --frost-rim: inset 0 .5px 0 rgb(255 255 255 / .8), inset 0 -.5px 0 rgb(255 255 255 / .35); --lift-frost: 0 6px 28px rgb(0 0 0 / .08);
   --float-gap: max(.5rem, calc(var(--safe-bottom) - .8125rem));
   --float-inset: 1rem;
@@ -386,6 +387,7 @@ html.kb-open { --home-gap: 0px; }
   /* Над чёрным — #1f1f1f, как панель Safari iOS 26: тон светлее фона, а не темнее, иначе над чёрным стекло пропадает. */
   --edge-tint: color-mix(in srgb, var(--color-ground) 60%, transparent);
   --edge-tint-low: color-mix(in srgb, var(--color-ground) 30%, transparent);
+  --frost-bg-dense: rgb(39 39 39 / .8); --tab-on: #404043;
   --frost-bg: rgb(62 62 62 / .5); --frost-rim: inset 0 .5px 0 rgb(255 255 255 / .14); --lift-frost: 0 8px 28px rgb(0 0 0 / .45);
   --menu-bg: var(--color-surface-2);
   --fill-track: rgb(120 120 128 / .36); --fill-faint: var(--control-bg);
@@ -4898,7 +4900,7 @@ html.is-refreshing .load-line { visibility: hidden; }
     position: absolute; inset-inline: var(--float-inset); bottom: var(--float-gap); z-index: var(--z-chrome);
     /* Поле 6 — таблетка выбранного вложена в капсулу концентрично, как у App Store (≈76×49 при капсуле ≈59). */
     display: flex; align-items: stretch; height: var(--spacing-tabbar); padding: 6px; border-radius: var(--radius-pill);
-    @apply surface-glass;
+    @apply surface-glass; --frost-bg: var(--frost-bg-dense);
   }
   .tabbar.is-few { inset-inline: auto; left: 50%; width: calc(1rem + 5.375rem * var(--tabs)); translate: -50% 0; }
   @media (min-width: 768px) { .tabbar { display: none; } }
@@ -4925,7 +4927,7 @@ html.is-refreshing .load-line { visibility: hidden; }
   /* Тот же край снизу, за капсулой таб-бара: сплошной под ней, ноль у её верха (`--tabbar`) — над капсулой всё чёткое.
      Размытие слабое и одним слоем: за капсулой оно складывается с её стеклом, 12 px шапки превращали строки в пятна. */
   .bottom-glass {
-    --edge: calc(var(--tabbar) - 1.5rem); --edge-at: auto 0 0; --edge-dir: to bottom; --edge-blur: 4px; --edge-soft-show: none; --edge-tint: var(--edge-tint-low);
+    --edge: calc(var(--tabbar) - 1.5rem); --edge-at: auto 0 0; --edge-dir: to bottom; --edge-blur: 3px; --edge-soft-show: none; --edge-tint: var(--edge-tint-low);
     @apply edge-glass; position: absolute; inset: auto 0 0; z-index: calc(var(--z-chrome) - 1); pointer-events: none;
   }
   @media (min-width: 768px) { .bottom-glass { display: none; } }
@@ -4942,7 +4944,7 @@ html.is-refreshing .load-line { visibility: hidden; }
     -webkit-tap-highlight-color: transparent; touch-action: none; user-select: none; -webkit-touch-callout: none;
   }
   .tab:active { opacity: .6; }
-  .tab[aria-current="page"] { color: var(--color-accent-text); background: var(--fill-track); }
+  .tab[aria-current="page"] { color: var(--color-accent-text); background: var(--tab-on); }
   /* Место под капсулу — одной ширины у всех табов, иначе выбранная раздвигает соседей. */
   .tab-mark { position: relative; display: flex; align-items: center; justify-content: center; height: 22px; min-width: 2.75rem; }
   .tab-count {
