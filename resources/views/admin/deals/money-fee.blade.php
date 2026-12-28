@@ -9,7 +9,7 @@
     $contract = $i->isFeeContract();
     $paid = $i->state === InvoiceState::Paid;
     $can = $me->canEditDeals() && ! $paid && $i->remaining() > 0;
-    $ways = $can ? IssueFeeContract::ways($i, $me, cash: $cash) : [$contract ? 'bill' : 'link' => $contract ? 'По счёту на юрлицо' : 'СБП или картой'];
+    $ways = $can ? IssueFeeContract::ways($i, $me, cash: $cash) : [$contract ? 'bill' : 'link' => $contract ? 'Счёт-договор' : 'СБП или картой'];
     $way = (int) old('fee_contract') === $i->id || $contract ? 'bill' : 'link';
     $shown = $i->isShownToManager();
     $nudge = $can && $shown && \App\Billing\Actions\NudgeInvoice::allows($i);

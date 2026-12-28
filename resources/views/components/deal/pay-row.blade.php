@@ -12,8 +12,8 @@
     $filled = fn ($slot) => $slot !== null && trim((string) $slot) !== '';
     $panes = array_filter(array_intersect_key(['link' => $link, 'bill' => $bill, 'cash' => $cash], $ways), $filled);
     $way = isset($panes[$way ?? '']) ? $way : array_key_first($panes);
-    // Есть из чего выбирать — строка говорит, что выбрано (28.12.2026, владелец: «Выбран счёт на юрлицо»), способ один — просто им.
-    $chosen = ['link' => 'Выбрана ссылка на оплату', 'bill' => str_replace('По счёту', 'Выбран счёт', $ways['bill'] ?? ''), 'cash' => 'Выбрана оплата наличными'];
+    // Есть из чего выбирать — строка говорит, что выбрано (28.12.2026, владелец: «Выбран счёт-договор»), способ один — просто им.
+    $chosen = ['link' => 'Выбрана ссылка на оплату', 'bill' => 'Выбран '.mb_lcfirst(str_replace('По счёту', 'счёт', $ways['bill'] ?? '')), 'cash' => 'Выбрана оплата наличными'];
     $word = fn (string $k) => (count($panes) > 1 ? $chosen[$k] : $ways[$k]).($until ? ', до '.$until->format('d.m') : '');
     $sub = $state ?? (isset($ways[$way ?? '']) ? $word($way) : (reset($ways) ?: null));
     $part = ! $done && $total && $paid > 0 && $left !== null;

@@ -52,7 +52,7 @@ final class IssueFeeContract
     {
         $bill = $invoice->isFeeContract() || self::offered($invoice, $user);
 
-        return array_filter(['link' => $link ? 'СБП или картой' : null, 'bill' => $bill ? 'По счёту на юрлицо' : null, 'cash' => $cash ? 'Наличными' : null]);
+        return array_filter(['link' => $link ? 'СБП или картой' : null, 'bill' => $bill ? 'Счёт-договор' : null, 'cash' => $cash ? 'Наличными' : null]);
     }
 
     /** Показывать ли «Выставить счёт…» этому человеку. */
