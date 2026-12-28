@@ -404,7 +404,7 @@ final class SupplierVat
         // `onDocuments` — `actor`), ночной прогон и подсказка собственника — нет.
         app(UpdateOffer::class)($offer, ['supplier_vat' => $rate, 'supplier_vat_source' => $source, 'supplier_vat_message_id' => $messageId,
             'supplier_vat_at' => $at ?? now(), 'supplier_vat_note' => $note, 'supplier_vat_proof' => $proof, 'supplier_vat_ask' => null],
-            $by, ['why' => 'НДС поставщика '.self::fromWord($source)]);
+            $by, ['why' => self::sourceWord($source, $rate)]);
         // Пустой НДС и «без НДС» — одна ставка счёта (`DealContract::vatRate`): перевыставлять и будить сотрудников незачем.
         if ($before === $rate || ($before === null && $rate === 0)) {
             return true;
@@ -412,7 +412,7 @@ final class SupplierVat
         // Счёт за ТС перевыставил `UpdateOffer` (`followInvoice`); здесь — сказать сотрудникам.
         if ($bill) {
             $lines = array_values(array_filter([
-                self::sourceLine($source, $at, $proof),
+                self::sourceLine($source, $at, $proof, $rate),
                 $was ? 'Перебит выбор '.$was['who'] : null,
                 match ($bill['state']) {
                     'paid' => 'Счёт за ТС уже оплачен с другим НДС, нужно разобраться',
@@ -466,13 +466,13 @@ final class SupplierVat
     }
 
     /** «Документ «Дк-и-акт….pdf» 18.12, «…НДС не облагается…»» / «Письмо поставщика 18.12, «…»». */
-    public static function sourceLine(string $source, ?Carbon $at, ?array $proof): string
+    public static function sourceLine(string $source, ?Carbon $at, ?array $proof, int $rate = 0): string
     {
         $on = $at ? ' '.$at->format('d.m') : '';
         $what = match ($source) {
             'document' => 'Документ'.(! empty($proof['file']) ? ' «'.$proof['file'].'»' : ' поставщика').$on,
             'letter' => 'Письмо поставщика'.$on,
-            default => 'НДС поставщика '.self::fromWord($source),
+            default => self::sourceWord($source, $rate),
         };
 
         return $what.(! empty($proof['quote']) ? ', «'.trim($proof['quote'], '…').'»' : '');
@@ -573,9 +573,14 @@ final class SupplierVat
             && $at !== null && (! $offer->supplier_vat_at || $at->gt($offer->supplier_vat_at));
     }
 
-    /** «по письму» / «по документу» / «по собственнику» — в «Историю» и уведомление. */
-    public static function fromWord(?string $source): string
+    /** «НДС поставщика по письму» / «НДС поставщика, собственник юрлицо» — в «Историю» и уведомление. Начало держит `chosenBy`. */
+    private static function sourceWord(string $source, int $rate): string
     {
-        return match ($source) { 'letter' => 'по письму', 'document' => 'по документу', 'owner' => 'по собственнику', 'vendor' => 'как у вендора', default => '' };
+        return 'НДС поставщика'.match ($source) {
+            'letter' => ' по письму', 'document' => ' по документу', 'vendor' => ' как у вендора',
+            // 28.12.2026, владелец: «по собственнику» непонятно — пишем, кто собственник.
+            'owner' => $rate > 0 ? ', собственник юрлицо' : ', собственник физлицо',
+            default => '',
+        };
     }
 }

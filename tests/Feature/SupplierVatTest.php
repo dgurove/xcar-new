@@ -90,6 +90,9 @@ class SupplierVatTest extends TestCase
         $offer = $offer->fresh();
         $this->assertSame(22, $offer->supplier_vat);
         $this->assertSame('owner', $offer->supplier_vat_source);
+        // 28.12.2026, владелец: «по собственнику» непонятно — в «Истории» кто собственник, в «Ценах» ничего.
+        $this->assertSame('НДС поставщика, собственник юрлицо', $offer->events()->reorder('id', 'desc')->get()->pluck('payload.why')->filter()->first());
+        $this->assertStringNotContainsString('собственник', view('admin.offers.fields.vat-check', ['offer' => $offer])->render());
         $this->assertSame("Описание лота на Мигторге: собственник ЮЛ, значит скорее с НДС 22\u{00A0}%", SupplierVat::hint($offer)['text']);
 
         SupplierVat::put($offer, 0, 'letter', null, now());
