@@ -293,6 +293,7 @@
   --lift-float: 0 1px 3px rgb(0 0 0 / .05), 0 8px 24px rgb(0 0 0 / .1);
   /* Матовое стекло (`surface-glass`): тон с долей прозрачности, размытие, блик края, тень. */
   --edge-tint: color-mix(in srgb, var(--color-ground) 80%, transparent); /* тон стекла под шапкой, `edge-glass` */
+  --edge-tint-low: color-mix(in srgb, var(--color-ground) 50%, transparent); /* снизу, за таб-баром */
   --frost-bg: rgb(255 255 255 / .6); --frost-blur: saturate(180%) blur(10px); --frost-rim: inset 0 .5px 0 rgb(255 255 255 / .8), inset 0 -.5px 0 rgb(255 255 255 / .35); --lift-frost: 0 6px 28px rgb(0 0 0 / .08);
   --float-gap: max(.5rem, calc(var(--safe-bottom) - .8125rem));
   --float-inset: 1rem;
@@ -384,6 +385,7 @@ html.kb-open { --home-gap: 0px; }
   --lift-float: 0 8px 24px rgb(0 0 0 / .55);
   /* Над чёрным — #1f1f1f, как панель Safari iOS 26: тон светлее фона, а не темнее, иначе над чёрным стекло пропадает. */
   --edge-tint: color-mix(in srgb, var(--color-ground) 60%, transparent);
+  --edge-tint-low: color-mix(in srgb, var(--color-ground) 40%, transparent);
   --frost-bg: rgb(62 62 62 / .5); --frost-rim: inset 0 .5px 0 rgb(255 255 255 / .14); --lift-frost: 0 8px 28px rgb(0 0 0 / .45);
   --menu-bg: var(--color-surface-2);
   --fill-track: rgb(120 120 128 / .36); --fill-faint: var(--control-bg);
@@ -436,19 +438,19 @@ a[href]:not(:disabled, [aria-disabled="true"]):active, button:not(:disabled, [ar
 /* Стекло у верхнего края под шапкой: `--edge` — низ шапки. Край гаснет по кривой iOS (снята с её полосы под часами, 29.12.2026) —
    сигмоидой, ноль у начала содержимого (`--edge` + 24). Слоёв два, оба псевдоэлементами: `::after` — основной, `::before` — узкая полоса
    слабого размытия под его краем: у iOS к краю убывает сам радиус, а один слой смешивал резкое с размытым, и фото под логотипом двоило.
-   Свой край без узкой полосы — `--edge-h`, `--edge-own`, `--edge-soft-show: none`. */
+   Свой край без узкой полосы — `--edge-h`, `--edge-own`, `--edge-soft-show: none`; от низа экрана — `--edge-at`, `--edge-shift`, `--edge-dir`. */
 @utility edge-glass {
-  &::before, &::after { content: ""; position: absolute; inset: 0 0 auto; pointer-events: none; }
+  &::before, &::after { content: ""; position: absolute; inset: var(--edge-at, 0 0 auto); pointer-events: none; }
   &::before {
-    display: var(--edge-soft-show, block); top: calc(var(--edge) - 2.25rem); height: 3.75rem; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
-    --edge-soft: linear-gradient(to top, transparent, rgb(0 0 0 / .05) .25rem, rgb(0 0 0 / .13) .5rem, rgb(0 0 0 / .28) .75rem, rgb(0 0 0 / .48) 1rem,
+    display: var(--edge-soft-show, block); margin: var(--edge-shift, calc(var(--edge) - 2.25rem) 0 0); height: 3.75rem; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+    --edge-soft: linear-gradient(var(--edge-dir, to top), transparent, rgb(0 0 0 / .05) .25rem, rgb(0 0 0 / .13) .5rem, rgb(0 0 0 / .28) .75rem, rgb(0 0 0 / .48) 1rem,
       rgb(0 0 0 / .68) 1.25rem, rgb(0 0 0 / .83) 1.5rem, rgb(0 0 0 / .96) 2rem, #000 2.5rem);
     -webkit-mask-image: var(--edge-soft); mask-image: var(--edge-soft);
   }
   &::after {
     height: var(--edge-h, calc(var(--edge) + 1.5rem)); background: var(--edge-tint);
     -webkit-backdrop-filter: saturate(180%) blur(12px); backdrop-filter: saturate(180%) blur(12px);
-    --edge-mask: linear-gradient(to top, transparent, rgb(0 0 0 / .05) .5rem, rgb(0 0 0 / .16) 1rem, rgb(0 0 0 / .36) 1.5rem, rgb(0 0 0 / .61) 2rem,
+    --edge-mask: linear-gradient(var(--edge-dir, to top), transparent, rgb(0 0 0 / .05) .5rem, rgb(0 0 0 / .16) 1rem, rgb(0 0 0 / .36) 1.5rem, rgb(0 0 0 / .61) 2rem,
       rgb(0 0 0 / .81) 2.5rem, rgb(0 0 0 / .92) 3rem, rgb(0 0 0 / .97) 3.5rem, #000 4.25rem);
     -webkit-mask-image: var(--edge-own, var(--edge-mask)); mask-image: var(--edge-own, var(--edge-mask));
   }
@@ -4920,14 +4922,15 @@ html.is-refreshing .load-line { visibility: hidden; }
   @media (max-width: 359px) { .tabbar .tab { flex: 1 1 auto; min-width: 44px; } .tabbar.is-six .tab { font-weight: 500; padding-inline: 0; } }
   /* Шесть табов на 320: у «Поиска» только значок. */
   @media (max-width: 359px) { .tabbar.is-six .tab[href="/search"] { flex: 0 0 2.75rem; } .tabbar.is-six .tab[href="/search"] > span:not(.tab-mark) { display: none; } }
-  /* Растушёвка низа — только под капсулой таб-бара. */
-  @media (max-width: 767.98px) {
-    body.app-shell::after {
-      content: ''; position: absolute; inset: auto 0 0; height: var(--tabbar); z-index: calc(var(--z-chrome) - 1); pointer-events: none;
-      background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--color-ground) 25%, transparent) calc(var(--spacing-tabbar) / 2));
-    }
-    body.app-shell:is(.surface-partner, .surface-chat, .surface-mail, .surface-pay, .chat-open)::after, html.kb-open body.app-shell::after, html.is-embedded body::after { display: none; }
+  /* Тот же край снизу, за капсулой таб-бара: сплошной под ней, ноль у её верха (`--tabbar`) — над капсулой всё чёткое. */
+  .bottom-glass {
+    --edge: calc(var(--tabbar) - 1.5rem); --edge-at: auto 0 0; --edge-shift: 0 0 calc(var(--edge) - 2.25rem); --edge-dir: to bottom; --edge-tint: var(--edge-tint-low);
+    @apply edge-glass; position: absolute; inset: auto 0 0; z-index: calc(var(--z-chrome) - 1); pointer-events: none;
   }
+  @media (min-width: 768px) { .bottom-glass { display: none; } }
+  /* Открытое окно — под капсулой его строки: слой над окном (узел ниже в разметке), под таб-баром. */
+  html.detail-open .bottom-glass { z-index: var(--z-panel); }
+  body.chat-open > .bottom-glass, html.kb-open .bottom-glass, html.is-embedded .bottom-glass { display: none; }
 
   .tab {
     position: relative; flex: 1 1 0; min-width: max-content; padding-inline: 8px; border-radius: var(--radius-pill);

@@ -106,6 +106,6 @@
     {{-- Дом силуэта загрузки (`lib/shape.js`): постоянный пустой узел внутри body — силуэт встаёт под шапку и таб-бар (они парят над
          #scroller, 16.12.2026), а не над ними; на нажатие в body ничего не вставляется, в снимок кэша силуэт не попадает. --}}
     @unless ($bare)<div id="shape-host" class="shape-host" data-turbo-permanent aria-hidden="true"></div>@endunless
-    @unless ($partner || \App\Support\Surface::current()->tabless())<x-ui.tabbar/>@endunless
+    @unless ($partner || \App\Support\Surface::current()->tabless())<div class="bottom-glass" aria-hidden="true"></div><x-ui.tabbar/>@endunless
     @unless ($bare)<x-ui.toasts/>@endunless
 </x-ui.layout>
