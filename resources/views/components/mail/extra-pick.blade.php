@@ -19,7 +19,7 @@
     $sheet = 'extra-pick-'.$frame;
 @endphp
 <div class="contents" data-controller="sheet compose-requests" data-compose-requests-frame-value="{{ $frame }}"
-     data-compose-requests-base-value="{{ request()->fullUrlWithQuery(['pick' => null, 'city' => null]) }}"
+     data-compose-requests-base-value="{{ request()->fullUrlWithQuery(['extra' => 1, 'pick' => null, 'city' => null]) }}"
      data-compose-requests-add-value="{{ url('/work/mail/requests') }}"
      data-compose-requests-picks-value="{{ json_encode(array_map('strval', $pickedIds)) }}" data-compose-requests-city-value="{{ (string) $city }}">
     {{-- Лаймовой кнопкой справа на первой строке текста (владелец выбрал из вариантов; строку с отмеченным в шапке снял: «два раза

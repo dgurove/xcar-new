@@ -886,15 +886,20 @@ class MailController
         // Доп. запрос поставщику (17.11.2026, владелец по CTTM Cargoline: «Сделать доп. запрос» над письмами машины): галки —
         // ссылками над текстом (`pick[]`, город — `city`), письмо собирает `ExtraRequest` и уходит ответом в ветку
         // поставщика, как письмо этапа.
-        $extra = $offer && $request->boolean('extra') ? ExtraRequest::picked((array) $request->query('pick', [])) : null;
+        // Письмо о покупке — галки у любой машины (28.12.2026, Андрей: «когда интерес выражаешь — как Рома просит осмотр»); менеджер ждёт
+        // доп. запрос, а в адресе галок нет (шаблон выбран пилюлей) — отмечены его.
+        $interest = $offer && $template && InterestLetter::isTemplate($template->id);
+        $extra = $offer && ($request->boolean('extra') || $interest)
+            ? ExtraRequest::picked($request->hasAny(['extra', 'pick']) ? (array) $request->query('pick', []) : (ExtraAsk::wanted($offer->deal)?->picks ?? [])) : null;
         $extraCity = null;
         if ($extra !== null) {
             $extraCity = trim((string) $request->query('city', '')) ?: ExtraRequest::cityOf($offer, $extra);
             // С письмом шага (`template`, «Письмо о покупке») — одним письмом: «Выражаем интерес… Просьба прислать ПТС и согласовать
             // осмотр» (30.11.2026, владелец по Beiben Z691/046/08214/26, `ExtraWant::stageLetter`).
-            $template = $template
+            // Без галок письмо о покупке — сам шаблон: по нему дальше вложения и адресаты.
+            $template = $interest && $extra->isEmpty() ? $template : ($template
                 ? new Template(['subject' => $template->subject, 'body' => ExtraRequest::withLetter((string) $template->body, $offer, $extra, $extraCity)])
-                : new Template(['subject' => '{{ claim_ref }}', 'body' => ExtraRequest::text($offer, $extra, $extraCity)]);
+                : new Template(['subject' => '{{ claim_ref }}', 'body' => ExtraRequest::text($offer, $extra, $extraCity)]));
         }
         if ($vehicle) {
             // Письмо о машине отвечает в ту ветку, которой приехала заявка.
@@ -1066,7 +1071,7 @@ class MailController
         }
 
         return view('admin.mail.compose-frame', ['frame' => $request->header('Turbo-Frame'), 'account' => $account, 'accounts' => $accounts, 'thread' => $thread, 'parent' => $parent, 'report' => $release ? 'release' : null, 'defaults' => $defaults, 'invoice' => $invoice,
-            'mode' => 'new', 'templates' => $extra !== null ? collect() : Template::where('scope', $this->scope)->letters()->orderBy('name')->get()
+            'mode' => 'new', 'templates' => $extra !== null && (! $interest || $extra->isNotEmpty()) ? collect() : Template::where('scope', $this->scope)->letters()->orderBy('name')->get()
                 // Письмо о покупке по машине уже уходило или не нужно — его пилюли нет (07.12.2026, `Offers\InterestLetter`).
                 ->when($offer && InterestLetter::blockError($offer), fn ($all) => $all->reject(fn (Template $t) => InterestLetter::isTemplate($t->id))->values()), 'offer' => $offer, 'vehicle' => $vehicle, 'base' => $this->base,
             // Черновик после «Принять» (BidController::accepted): отправили — окно закрывается, человек идёт дальше по списку.

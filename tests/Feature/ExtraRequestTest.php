@@ -150,6 +150,59 @@ class ExtraRequestTest extends TestCase
     }
 
     /**
+     * «Доп. запрос» в письме о покупке у любой машины (28.12.2026, Андрей): без галок — прежнее письмо и сделка не ждёт, с галкой —
+     * одно письмо, засчитано шагу, просьба ждёт поставщика.
+     */
+    public function test_purchase_letter_takes_requests_without_the_managers_ask(): void
+    {
+        Notification::fake();
+        Queue::fake();
+        config(['xcar.mercure.hub' => '']);
+        $admin = User::create(['name' => 'Андрей', 'phone' => '79000000001', 'roles' => [Role::Admin], 'approved_at' => now()]);
+        $manager = User::create(['name' => 'Иван', 'phone' => '79000000002', 'roles' => [Role::Manager], 'approved_at' => now()]);
+        $vendor = Vendor::create(['name' => 'Альфа тест']);
+        app(ApplyPreset::class)($vendor->workflowOrNew(Track::Sale), Preset::Alfa);
+        DB::table('mail_accounts')->insert(['slug' => 'deal', 'title' => 'deal', 'email' => 'deal@xcar.ru', 'scope' => 'offers', 'is_active' => true,
+            'imap_host' => 'x', 'imap_username' => 'x', 'imap_password' => 'x', 'smtp_host' => 'x', 'smtp_username' => 'x', 'smtp_password' => 'x']);
+        $sold = function (string $claim) use ($vendor, $manager, $admin) {
+            $offer = Offer::create(['vendor_id' => $vendor->id, 'claim_ref' => $claim, 'floor_price' => 900000, 'asking_price' => 1000000, 'bids_close_at' => now()->addDay()]);
+            $offer->forceFill(['state' => OfferState::Open])->save();
+            $offer->viewers()->create(['user_id' => $manager->id, 'opens_at' => now()]);
+            app(EnterStage::class)($offer, Stage::where('workflow_id', $vendor->fresh()->workflow(Track::Sale)->id)->where('name', 'Приём подтверждений')->firstOrFail());
+            app(AcceptBid::class)(app(PlaceBid::class)($offer, $manager, 1000000), $admin, scheme: DealScheme::Prime);
+
+            return $offer->refresh();
+        };
+        $send = function (Offer $offer, array $more) use ($admin) {
+            $this->actingAs($admin)->post('http://crm.xcar.localhost/work/mail', ['account' => 'deal', 'to' => 'implementation@alfastrah.ru', 'subject' => $offer->claim_ref,
+                'body' => '<div>Выражаем интерес в покупке ТС</div>', 'offer' => $offer->id, 'template' => (string) $offer->position()->stage->template_id] + $more)->assertRedirect()->assertSessionHasNoErrors();
+            $letter = Message::where('direction', 'out')->latest('id')->firstOrFail();
+            MessageSent::dispatch($letter);
+
+            return $letter;
+        };
+        $picked = $this->pick('Согласовать осмотр');
+        $frame = fn (string $url) => $this->withoutMiddleware(TouchSeen::class)->actingAs($admin)->withHeader('Turbo-Frame', 'letters-frame')->get('http://crm.xcar.localhost'.$url)->assertOk();
+
+        // Без галок: кнопка есть, просьбы в тексте нет, пилюли шаблонов на месте; ушло — просьба не заведена.
+        $plain = $sold('Z691/046/00001/26');
+        $url = $plain->vendorLetterUrl();
+        $this->assertStringNotContainsString('extra=1', $url);
+        $frame($url)->assertSee('compose-extra"', false)->assertSee('compose-templates', false)->assertDontSee('name="extra[]"', false)->assertDontSee('перед принятием решения', false);
+        $this->assertNull($send($plain, [])->requests);
+        $this->assertSame('sent', $plain->fresh()->position()->letterStatus());
+        $this->assertSame(0, ExtraAsk::where('offer_id', $plain->id)->count());
+
+        // С галкой: одно письмо, шаг засчитан, просьба ждёт поставщика.
+        $asked = $sold('Z691/046/00002/26');
+        $frame($asked->vendorLetterUrl().'&extra=1&pick[]='.$picked->first()->id)->assertSee('согласовать осмотр перед принятием решения', false)->assertSee('name="extra[]"', false);
+        $letter = $send($asked, ['extra' => $picked->pluck('id')->all()]);
+        $this->assertTrue($letter->requests['stage']);
+        $this->assertSame('sent', $asked->fresh()->position()->letterStatus());
+        $this->assertSame(ExtraAsk::SUPPLIER, ExtraAsk::where('offer_id', $asked->id)->sole()->phase());
+    }
+
+    /**
      * «Уже написали» (24.12.2026, Dongfeng Y-001-523353/25/1): обычное письмо поставщику после просьбы менеджера засчитывает только
      * сотрудник, письмо до просьбы и письмо не поставщику — нет; ответ, пришедший раньше нажатия, не теряется.
      */

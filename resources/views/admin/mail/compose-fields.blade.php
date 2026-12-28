@@ -146,7 +146,7 @@
         @if ($templates->isNotEmpty() && $mode !== 'forward')
             <div class="compose-templates">
                 @foreach ($templates as $t)
-                    <a href="{{ request()->fullUrlWithQuery(['template' => $t->id]) }}" class="compose-template" @if (request()->query('template') == $t->id) aria-current="true" @endif data-turbo-frame="{{ $mode === 'new' ? 'letters-frame' : $frame }}" data-turbo-prefetch="false">{{ $t->name }}</a>
+                    <a href="{{ request()->fullUrlWithQuery(['template' => $t->id, 'extra' => null, 'pick' => null, 'city' => null]) }}" class="compose-template" @if (request()->query('template') == $t->id) aria-current="true" @endif data-turbo-frame="{{ $mode === 'new' ? 'letters-frame' : $frame }}" data-turbo-prefetch="false">{{ $t->name }}</a>
                 @endforeach
             </div>
         @endif
