@@ -292,6 +292,7 @@
   --float-bg: #fff;
   --lift-float: 0 1px 3px rgb(0 0 0 / .05), 0 8px 24px rgb(0 0 0 / .1);
   /* Матовое стекло (`surface-glass`): тон с долей прозрачности, размытие, блик края, тень. */
+  --edge-tint: color-mix(in srgb, var(--color-ground) 80%, transparent); /* тон стекла под шапкой, `edge-glass` */
   --frost-bg: rgb(255 255 255 / .6); --frost-blur: saturate(180%) blur(10px); --frost-rim: inset 0 .5px 0 rgb(255 255 255 / .8), inset 0 -.5px 0 rgb(255 255 255 / .35); --lift-frost: 0 6px 28px rgb(0 0 0 / .08);
   --float-gap: max(.5rem, calc(var(--safe-bottom) - .8125rem));
   --float-inset: 1rem;
@@ -382,6 +383,7 @@ html.kb-open { --home-gap: 0px; }
   --float-bg: #252525;
   --lift-float: 0 8px 24px rgb(0 0 0 / .55);
   /* Над чёрным — #1f1f1f, как панель Safari iOS 26: тон светлее фона, а не темнее, иначе над чёрным стекло пропадает. */
+  --edge-tint: color-mix(in srgb, var(--color-ground) 60%, transparent);
   --frost-bg: rgb(62 62 62 / .5); --frost-rim: inset 0 .5px 0 rgb(255 255 255 / .14); --lift-frost: 0 8px 28px rgb(0 0 0 / .45);
   --menu-bg: var(--color-surface-2);
   --fill-track: rgb(120 120 128 / .36); --fill-faint: var(--control-bg);
@@ -431,6 +433,32 @@ a[href]:not(:disabled, [aria-disabled="true"]):active, button:not(:disabled, [ar
 @utility surface-control { background: var(--control-bg); color: var(--control-ink); box-shadow: var(--control-edge), var(--lift-control); @apply press-veil; }
 /* Глухое парящее, где читают текст: тост, баннер. Всё остальное парящее — `surface-glass`. */
 @utility surface-float { background: var(--float-bg); color: var(--control-ink); box-shadow: var(--control-edge), var(--lift-float); @apply press-veil; }
+/* Стекло у верхнего края под шапкой: `--edge` — низ шапки. Край гаснет по кривой iOS (снята с её полосы под часами, 29.12.2026) —
+   сигмоидой, ноль у начала содержимого (`--edge` + 24). Слоёв два, оба псевдоэлементами: `::after` — основной, `::before` — узкая полоса
+   слабого размытия под его краем: у iOS к краю убывает сам радиус, а один слой смешивал резкое с размытым, и фото под логотипом двоило.
+   Свой край без узкой полосы — `--edge-h`, `--edge-own`, `--edge-soft-show: none`. */
+@utility edge-glass {
+  &::before, &::after { content: ""; position: absolute; inset: 0 0 auto; pointer-events: none; }
+  &::before {
+    display: var(--edge-soft-show, block); top: calc(var(--edge) - 2.25rem); height: 3.75rem; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+    --edge-soft: linear-gradient(to top, transparent, rgb(0 0 0 / .05) .25rem, rgb(0 0 0 / .13) .5rem, rgb(0 0 0 / .28) .75rem, rgb(0 0 0 / .48) 1rem,
+      rgb(0 0 0 / .68) 1.25rem, rgb(0 0 0 / .83) 1.5rem, rgb(0 0 0 / .96) 2rem, #000 2.5rem);
+    -webkit-mask-image: var(--edge-soft); mask-image: var(--edge-soft);
+  }
+  &::after {
+    height: var(--edge-h, calc(var(--edge) + 1.5rem)); background: var(--edge-tint);
+    -webkit-backdrop-filter: saturate(180%) blur(12px); backdrop-filter: saturate(180%) blur(12px);
+    --edge-mask: linear-gradient(to top, transparent, rgb(0 0 0 / .05) .5rem, rgb(0 0 0 / .16) 1rem, rgb(0 0 0 / .36) 1.5rem, rgb(0 0 0 / .61) 2rem,
+      rgb(0 0 0 / .81) 2.5rem, rgb(0 0 0 / .92) 3rem, rgb(0 0 0 / .97) 3.5rem, #000 4.25rem);
+    -webkit-mask-image: var(--edge-own, var(--edge-mask)); mask-image: var(--edge-own, var(--edge-mask));
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { --edge-tint: var(--color-ground); }
+  @media (prefers-reduced-transparency: reduce) {
+    --edge-tint: var(--color-ground);
+    &::before { display: none; }
+    &::after { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+}
 /* Матовое стекло парящего (таб-бар, парящие кнопки): небольшой слой размытия у каждой; без backdrop-filter и при «Уменьшить прозрачность» — глухое. */
 @utility surface-glass {
   background: var(--frost-bg); color: var(--control-ink);
@@ -2804,25 +2832,15 @@ html.is-refreshing .load-line { visibility: hidden; }
   .pickup-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 42%, color-mix(in srgb, var(--color-chrome) 72%, transparent)); }
   .pickup-hero-name { position: absolute; z-index: 1; left: 1.25rem; right: 1.25rem; bottom: 2.75rem; color: var(--color-on-tint); font-size: 1.5rem; line-height: 1.75rem; font-weight: 600; text-shadow: 0 1px 12px rgb(0 0 0 / .3); } /* как есть: текст на фото */
   .pickup-main--hero { position: relative; z-index: 1; margin-top: -1.75rem; padding-top: 1.75rem; border-radius: var(--menu-radius) var(--menu-radius) 0 0; background: var(--color-ground); min-height: calc(100dvh - var(--safe-top) - 11.75rem); }
-  /* Шапка над обложкой — fixed, под ней один слой стекла, как `.top-glass`. */
+  /* Шапка над обложкой — fixed, под ней то же стекло, что `.top-glass`. */
   .pickup-main--hero .pickup-nav {
-    --glass-solid: calc(var(--safe-top) + 2.75rem); --glass-fade: 1.5rem;
+    --edge: calc(var(--safe-top) + 3.25rem);
     position: fixed; top: 0; left: 50%; z-index: var(--z-action); translate: -50% 0; width: 100%; max-width: 28rem; height: auto;
     grid-template-rows: 2.75rem; margin: 0; padding: var(--safe-top) 1rem 0; pointer-events: none;
   }
   .pickup-main--hero .pickup-nav > * { pointer-events: auto; }
-  .pickup-main--hero .pickup-nav::before {
-    content: ""; position: absolute; inset: 0 0 auto; z-index: -1; height: calc(var(--glass-solid) + var(--glass-fade)); pointer-events: none;
-    background: color-mix(in srgb, var(--color-ground) 60%, transparent);
-    -webkit-backdrop-filter: saturate(180%) blur(12px); backdrop-filter: saturate(180%) blur(12px);
-    --glass-mask: linear-gradient(#000 var(--glass-solid),
-      rgb(0 0 0 / .9) calc(var(--glass-solid) + var(--glass-fade) * .15), rgb(0 0 0 / .72) calc(var(--glass-solid) + var(--glass-fade) * .3),
-      rgb(0 0 0 / .45) calc(var(--glass-solid) + var(--glass-fade) * .5), rgb(0 0 0 / .22) calc(var(--glass-solid) + var(--glass-fade) * .7),
-      rgb(0 0 0 / .08) calc(var(--glass-solid) + var(--glass-fade) * .85), transparent calc(var(--glass-solid) + var(--glass-fade)));
-    -webkit-mask-image: var(--glass-mask); mask-image: var(--glass-mask);
-  }
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .pickup-main--hero .pickup-nav::before { background: var(--color-ground); } }
-  @media (prefers-reduced-transparency: reduce) { .pickup-main--hero .pickup-nav::before { background: var(--color-ground); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+  .pickup-main--hero .pickup-nav { @apply edge-glass; }
+  .pickup-main--hero .pickup-nav::before, .pickup-main--hero .pickup-nav::after { z-index: -1; }
   .pickup-main--hero .pickup-count:not([hidden]) { display: flex; align-items: center; height: 2.75rem; padding: 0 1rem; border-radius: var(--radius-pill); @apply surface-glass; }
   html.pickup-later .pickup-name { display: none; }
   body.pickup-page { display: flow-root; }
@@ -4466,38 +4484,27 @@ html.is-refreshing .load-line { visibility: hidden; }
   .app-shell > .header::after { display: none; }
   .app-shell > .app-scroll { --stick-top: var(--header-edge); padding-top: var(--header-edge); }
   /* Край стекла под часами и шапкой — один на любой ширине и ВСЕГДА, без включения при листании (29.12.2026, владелец: «размытие должно быть
-     под всей шапкой и всегда»): в покое под ним ровный цвет страницы, поэтому его не видно. Мягкий, как soft scroll edge iOS 26:
-     сплошное до низа кнопок, ниже растворяется и кончается в 16 px под шапкой; содержимое начинается с 24, поэтому заголовок не мылит. */
-  .top-glass {
-    --glass-solid: calc(var(--header-edge) - .5rem); --glass-fade: 1.5rem; --glass-tint: color-mix(in srgb, var(--color-ground) 60%, transparent);
-    position: absolute; inset: 0 0 auto; height: calc(var(--glass-solid) + var(--glass-fade)); z-index: var(--z-glass); pointer-events: none;
-    background: var(--glass-tint);
-    -webkit-backdrop-filter: saturate(180%) blur(12px); backdrop-filter: saturate(180%) blur(12px);
-    --glass-mask: linear-gradient(#000 var(--glass-solid),
-      rgb(0 0 0 / .9) calc(var(--glass-solid) + var(--glass-fade) * .15), rgb(0 0 0 / .72) calc(var(--glass-solid) + var(--glass-fade) * .3),
-      rgb(0 0 0 / .45) calc(var(--glass-solid) + var(--glass-fade) * .5), rgb(0 0 0 / .22) calc(var(--glass-solid) + var(--glass-fade) * .7),
-      rgb(0 0 0 / .08) calc(var(--glass-solid) + var(--glass-fade) * .85), transparent calc(var(--glass-solid) + var(--glass-fade)));
-    -webkit-mask-image: var(--glass-mask); mask-image: var(--glass-mask);
-    transition: background-color var(--dur);
-  }
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .top-glass { --glass-tint: var(--color-ground); } }
-  @media (prefers-reduced-transparency: reduce) { .top-glass { --glass-tint: var(--color-ground); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+     под всей шапкой и всегда»): в покое под ним ровный цвет страницы, поэтому его не видно. Кончается там, где
+     начинается содержимое (24 px под шапкой), поэтому заголовок не мылит. */
+  .top-glass { --edge: var(--header-edge); @apply edge-glass; position: absolute; inset: 0 0 auto; height: var(--safe-top); z-index: var(--z-glass); pointer-events: none; }
   /* Над полосой `.top-glass` кнопкам своё размытие не нужно: под ними уже размыто, а каждый backdrop-filter — свой слой. */
   .app-shell > .header { --frost-blur: none; }
-  /* Приложения без шапки: стекло только под часами. */
+  /* Приложения без шапки: стекло только под часами, край короткий. */
   body.surface-partner > .top-glass, body.surface-chat > .top-glass, body.surface-mail > .top-glass, body.surface-pay > .top-glass,
-  body.surface-tasks > .top-glass { --glass-solid: max(0px, calc(var(--safe-top) - var(--clock-fade, .75rem))); --glass-fade: min(var(--clock-fade, .75rem), var(--safe-top)); }
-  @media (min-width: 1024px) { body.chats-wide > .top-glass { --glass-solid: var(--header-edge); --glass-fade: 0px; } }
+  body.surface-tasks > .top-glass { --edge-soft-show: none; --edge-h: var(--safe-top);
+    --edge-own: linear-gradient(to top, transparent, rgb(0 0 0 / .45) calc(var(--clock-fade, .75rem) / 2), #000 var(--clock-fade, .75rem)); }
+  @media (min-width: 1024px) { body.chats-wide > .top-glass { --edge-soft-show: none; --edge-h: var(--header-edge); --edge-own: none; } }
   html.is-embedded .top-glass { display: none; }
   @media (max-width: 1023.98px) {
     body.chat-open.app-shell > .app-scroll { --stick-top: 0px; padding-top: 0; }
-    body.chat-open > .top-glass { --glass-solid: var(--chat-top); }
+    body.chat-open > .top-glass { --edge: var(--chat-top); --edge-soft-show: initial; --edge-h: initial; --edge-own: initial; }
   }
   /* Открыто окно: стекло под шапкой остаётся, а поверх него под часами — цвет подложки (--top-tone): сама подложка iOS туда не доходит. */
-  html.top-tone .top-glass { --clock-fade: 0px; display: block; background: linear-gradient(var(--top-tone), var(--top-tone)) top / 100% var(--safe-top) no-repeat, var(--glass-tint); }
+  html.top-tone .top-glass { --clock-fade: 0px; display: block; }
+  html.top-tone .top-glass::after { background: linear-gradient(var(--top-tone), var(--top-tone)) top / 100% var(--safe-top) no-repeat, var(--edge-tint); }
   /* Колесо и просмотр фото — под часами их цвет; колесо живёт в <html>, поэтому и фон html. */
   html.wheel-open { background: var(--color-wheel); }
-  html.wheel-open .top-glass, body.viewer-open > .top-glass { height: var(--safe-top); -webkit-backdrop-filter: none; backdrop-filter: none; -webkit-mask-image: none; mask-image: none; }
+  html.wheel-open .top-glass::before, html.wheel-open .top-glass::after, body.viewer-open > .top-glass::before, body.viewer-open > .top-glass::after { display: none; }
   html.wheel-open .top-glass { background: var(--color-wheel); }
   body.viewer-open > .top-glass { background: #000; } /* как есть: просмотр фото — чёрный */
   .app-shell { position: fixed; inset: 0; min-height: 0; display: flex; flex-direction: column; overflow: clip; }
