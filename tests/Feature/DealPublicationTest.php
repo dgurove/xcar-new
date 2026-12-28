@@ -11,6 +11,7 @@ use App\Offers\Actions\PublishDeal;
 use App\Offers\Actions\WithdrawBid;
 use App\Offers\AudienceRules;
 use App\Offers\BidState;
+use App\Offers\CarView;
 use App\Offers\Offer;
 use App\Offers\OfferState;
 use App\Users\Role;
@@ -85,6 +86,22 @@ class DealPublicationTest extends TestCase
         $this->assertTrue($offer->showsDealAsOpen());
         $this->assertSame(1100000, $offer->min_bid_price);
         $this->assertEqualsWithDelta(0.7, $offer->min_bid_share, 0.0001);
+    }
+
+    /** Пункт «Опубликовать для других» — в «Сделке» страницы и «⋯» окна (28.12.2026); идёт публикация или модератор — нет. */
+    public function test_menu_offers_publication_on_page_and_in_window(): void
+    {
+        $offer = $this->setupCase();
+        $moderator = User::create(['name' => 'Модератор', 'phone' => '79000000005', 'roles' => [Role::Moderator], 'approved_at' => now()]);
+        $labels = fn (User $user, bool $page) => collect(CarView::for($offer->fresh(), $user, page: $page)->actions())->flatten(1)->pluck('label')->all();
+        foreach ([true, false] as $page) {
+            $this->assertContains('Опубликовать для других', $labels($this->admin, $page));
+            $this->assertNotContains('Опубликовать для других', $labels($moderator, $page));
+        }
+
+        app(PublishDeal::class)($offer->fresh(), [['type' => 'user', 'id' => $this->armen->id, 'delay' => 0], ['type' => 'rest', 'id' => null, 'delay' => null]], now()->addDays(3), $this->admin);
+        $this->assertNotContains('Опубликовать для других', $labels($this->admin, true));
+        $this->assertNotContains('Опубликовать для других', $labels($this->admin, false));
     }
 
     public function test_publication_to_chosen_full_cycle(): void

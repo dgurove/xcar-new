@@ -243,12 +243,14 @@ export default class extends Controller {
 
     // Ответ на «Кому?»: «Всем» — готово; «Всем, кроме» — сразу список, кому не показывать; «Выбранным» — список, кому.
     // Единственная волна стала выбранными — следом «Через 1 день — Всем»: иначе остальные не увидят никогда (видно, ×).
+    // Публикация сделки для других (deal) — только выбранным, «Всем» само не встаёт (28.12.2026, владелец: «могут проглядеть, что
+    // эта волна сама добавилась, не убрать её — и всё»): у ТС есть менеджер, остальных добавляют «Добавить волну».
     answer(i, kind) {
         const w = this.waves[i];
         const was = w.kind;
         if (kind === 'only') {
             if (was !== 'only') Object.assign(w, { kind: 'only', who: [], except: [], carry: [] });
-            if (this.waves.length === 1) this.waves.push({ delay: w.delay + DAY, kind: 'all', who: [], except: [], carry: [] });
+            if (this.waves.length === 1 && !this.dealValue) this.waves.push({ delay: w.delay + DAY, kind: 'all', who: [], except: [], carry: [] });
             this.picking = { wave: i, mode: 'who' };
         } else {
             if (was !== 'all') Object.assign(w, { kind: 'all', who: [], except: [], carry: [] });
